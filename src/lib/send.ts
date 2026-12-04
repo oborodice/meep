@@ -7,7 +7,8 @@ import { getMemo, getOutbox, removeOutboxEntry, type OutboxEntry } from './db'
 // Background Sync で、画面と Service Worker が同じ頼みごとを指すための名前
 export const SYNC_TAG = 'outbox'
 
-// 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる
+// 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる。
+// ログインが要るとき(401)は UnauthorizedError を投げる
 export async function sendAll(): Promise<void> {
   for (const entry of await getOutbox()) await send(entry)
 }
@@ -24,13 +25,13 @@ async function send(entry: OutboxEntry): Promise<void> {
   }
 
   if (response.ok) return removeOutboxEntry(entry)
-  // 400等は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)。
-  // 401(未ログイン・期限切れ)は、ログインすれば送れるため捨てずに残す(下で投げる)。
-  // (後で)401では送り直しを止め、画面に「要ログイン」と出す
-  if (response.status >= 400 && response.status < 500 && response.status !== 401) {
+  // 401(未ログイン・期限切れ)は、ログインすれば送れるため捨てずに残す
+  if (response.status === 401) throw new api.UnauthorizedError()
+  // 400等は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)
+  if (response.status >= 400 && response.status < 500) {
     console.error(`Dropped outbox entry: ${entry.op} ${entry.id} (${response.status})`)
     return removeOutboxEntry(entry)
   }
-  // 401・500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
+  // 500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
   throw new Error(`Failed to send outbox entry: ${entry.op} ${entry.id} (${response.status})`)
 }

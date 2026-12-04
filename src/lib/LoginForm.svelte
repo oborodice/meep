@@ -1,0 +1,43 @@
+<script lang="ts">
+  import { session } from './session.svelte'
+  import { resumeSync } from './sync'
+
+  let passphrase = $state('')
+  let error = $state('')
+  let submitting = $state(false)
+
+  async function onsubmit(e: SubmitEvent) {
+    e.preventDefault()
+    submitting = true
+    error = ''
+    const result = await session.login(passphrase)
+    submitting = false
+    if (result === 'ok') {
+      passphrase = ''
+      resumeSync()
+    } else if (result === 'invalid') {
+      error = '合言葉が違います'
+    } else {
+      error = 'ログインできませんでした。通信を確かめて、もう一度試してください'
+    }
+  }
+</script>
+
+<form class="card border border-base-300 bg-base-100" {onsubmit}>
+  <div class="card-body gap-3">
+    <h1 class="card-title">jeep</h1>
+    <input
+      class="input w-full"
+      type="password"
+      autocomplete="current-password"
+      placeholder="合言葉"
+      aria-label="合言葉"
+      required
+      bind:value={passphrase}
+    />
+    {#if error}
+      <p class="text-sm text-error" role="alert">{error}</p>
+    {/if}
+    <button class="btn btn-primary" type="submit" disabled={submitting}>ログイン</button>
+  </div>
+</form>

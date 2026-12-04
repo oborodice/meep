@@ -1,15 +1,22 @@
 <script lang="ts">
+  import LoginForm from './lib/LoginForm.svelte'
   import MemoCard from './lib/MemoCard.svelte'
   import MemoForm from './lib/MemoForm.svelte'
   import { memos } from './lib/memos.svelte'
+  import { session } from './lib/session.svelte'
 </script>
 
 <main class="mx-auto max-w-xl space-y-4 p-4">
-  <MemoForm />
+  <!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す。ログインできたら、いつもの画面に戻る -->
+  {#if session.loginRequired}
+    <LoginForm />
+  {:else}
+    <MemoForm />
 
-  <ul class="space-y-2">
-    {#each memos.list as memo (memo.id)}
-      <li><MemoCard {memo} /></li>
-    {/each}
-  </ul>
+    <ul class="space-y-2">
+      {#each memos.list as memo (memo.id)}
+        <li><MemoCard {memo} /></li>
+      {/each}
+    </ul>
+  {/if}
 </main>

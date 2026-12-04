@@ -2,6 +2,7 @@ import * as api from './api'
 import { applyRemote, getSeq, onQueued } from './db'
 import { memos } from './memos.svelte'
 import { SYNC_TAG, sendAll } from './send'
+import { session } from './session.svelte'
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
 const RETRY_MIN_MS = 5_000
@@ -54,6 +55,11 @@ function requestBackgroundSync(): void {
     })
 }
 
+// ログインし直した後に呼ぶ。止めていた送信と受け取りを再開する(送った後に受け取る)
+export function resumeSync(): void {
+  void sendOutbox()
+}
+
 function startPolling(): void {
   stopPolling()
   pullTimer = setInterval(() => void pull(), PULL_INTERVAL_MS)
@@ -65,6 +71,8 @@ function stopPolling(): void {
 
 // 送信待ちを全部送る。送っている最中に呼ばれたら、終わった後にもう一度送る
 async function sendOutbox(): Promise<void> {
+  // ログインが要る間は送らない(送っても 401 になるだけ)。ログインし直したら resumeSync で再開する
+  if (session.loginRequired) return
   if (sending) {
     sendAgain = true
     return
@@ -79,6 +87,8 @@ async function sendOutbox(): Promise<void> {
     retryDelay = RETRY_MIN_MS
     void pull()
   } catch (error) {
+    // ログインが要るときは送り直さない(送信待ちは残したまま、画面でログインを促す)
+    if (error instanceof api.UnauthorizedError) return session.requireLogin()
     console.error(error)
     retryTimer = setTimeout(sendOutbox, retryDelay)
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS)
@@ -91,12 +101,13 @@ async function sendOutbox(): Promise<void> {
 // 失敗したら記録だけして、次のきっかけで受け取り直す
 async function pull(): Promise<void> {
   // オフラインと分かっているときは、失敗するだけなので受け取らない
-  if (pulling || !navigator.onLine) return
+  if (pulling || !navigator.onLine || session.loginRequired) return
   pulling = true
   try {
     const { memos: remote, seq } = await api.getMemos(await getSeq())
     memos.applyRemote(await applyRemote(remote, seq))
   } catch (error) {
+    if (error instanceof api.UnauthorizedError) return session.requireLogin()
     console.error(error)
   } finally {
     pulling = false
