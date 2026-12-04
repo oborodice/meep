@@ -1,16 +1,5 @@
 import { deleteMemo, getAllMemos, putMemo, type AppliedChanges } from './db'
-
-export type Memo = {
-  readonly id: string
-  readonly body: string
-  readonly createdAt: number
-  readonly updatedAt: number
-}
-
-// 空白・改行だけのメモは空とみなす
-export function isBlank(body: string): boolean {
-  return body.trim() === ''
-}
+import type { Memo } from './memo'
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
 const SAVE_DELAY_MS = 500

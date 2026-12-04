@@ -1,6 +1,7 @@
 <script lang="ts">
   import { autosize } from './autosize'
-  import { isBlank, memos, type Memo } from './memos.svelte'
+  import { isBlank, type Memo } from './memo'
+  import { memos } from './memos.svelte'
 
   let { memo }: { memo: Memo } = $props()
 

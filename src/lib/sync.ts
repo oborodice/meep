@@ -1,6 +1,7 @@
 import * as api from './api'
-import { applyRemote, getMemo, getOutbox, getSeq, onQueued, removeOutboxEntry, type OutboxEntry } from './db'
+import { applyRemote, getSeq, onQueued } from './db'
 import { memos } from './memos.svelte'
+import { sendAll } from './send'
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
 const RETRY_MIN_MS = 5_000
@@ -54,7 +55,7 @@ async function sendOutbox(): Promise<void> {
   try {
     do {
       sendAgain = false
-      for (const entry of await getOutbox()) await send(entry)
+      await sendAll()
     } while (sendAgain)
     retryDelay = RETRY_MIN_MS
     void pull()
@@ -81,26 +82,4 @@ async function pull(): Promise<void> {
   } finally {
     pulling = false
   }
-}
-
-async function send(entry: OutboxEntry): Promise<void> {
-  let response: Response
-  if (entry.op === 'put') {
-    const memo = await getMemo(entry.id)
-    // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
-    if (!memo) return
-    response = await api.putMemo(memo)
-  } else {
-    response = await api.deleteMemo(entry.id)
-  }
-
-  if (response.ok) return removeOutboxEntry(entry)
-  // 400等は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)。
-  // 認証を入れたら、401はここで捨てずに「要ログイン」として扱う
-  if (response.status >= 400 && response.status < 500) {
-    console.error(`Dropped outbox entry: ${entry.op} ${entry.id} (${response.status})`)
-    return removeOutboxEntry(entry)
-  }
-  // 500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
-  throw new Error(`Failed to send outbox entry: ${entry.op} ${entry.id} (${response.status})`)
 }

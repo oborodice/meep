@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { autosize, resize } from './autosize'
-  import { isBlank, memos } from './memos.svelte'
+  import { isBlank } from './memo'
+  import { memos } from './memos.svelte'
 
   let body = $state('')
   let input: HTMLTextAreaElement

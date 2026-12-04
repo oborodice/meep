@@ -1,0 +1,32 @@
+import * as api from './api'
+import { getMemo, getOutbox, removeOutboxEntry, type OutboxEntry } from './db'
+
+// 送信待ちを送る処理。画面にもSvelteにも頼らないため、Service Workerからも使える。
+// いつ送るか・失敗したらいつ送り直すかは、呼び出し側が決める
+
+// 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる
+export async function sendAll(): Promise<void> {
+  for (const entry of await getOutbox()) await send(entry)
+}
+
+async function send(entry: OutboxEntry): Promise<void> {
+  let response: Response
+  if (entry.op === 'put') {
+    const memo = await getMemo(entry.id)
+    // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
+    if (!memo) return
+    response = await api.putMemo(memo)
+  } else {
+    response = await api.deleteMemo(entry.id)
+  }
+
+  if (response.ok) return removeOutboxEntry(entry)
+  // 400等は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)。
+  // 認証を入れたら、401はここで捨てずに「要ログイン」として扱う
+  if (response.status >= 400 && response.status < 500) {
+    console.error(`Dropped outbox entry: ${entry.op} ${entry.id} (${response.status})`)
+    return removeOutboxEntry(entry)
+  }
+  // 500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
+  throw new Error(`Failed to send outbox entry: ${entry.op} ${entry.id} (${response.status})`)
+}

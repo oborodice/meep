@@ -1,4 +1,4 @@
-import type { Memo } from './memos.svelte'
+import type { Memo } from './memo'
 
 // サーバー(/api)の呼び方をここに集める。画面側で外と通信するのはこのファイルだけ。
 // 応答の扱い(成功・送り直し等)は呼び出し側が決めるため、Response をそのまま返す

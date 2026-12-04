@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPObjectStore } from 'idb'
 import type { RemoteMemo } from './api'
-import type { Memo } from './memos.svelte'
+import type { Memo } from './memo'
 
 // 送信待ち。メモごとに最新の1件だけ持つ(同じメモを何度編集しても上書きされて1件のまま)。
 // put は「このメモを今の内容にする」、delete は「このメモを消す」。
