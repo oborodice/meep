@@ -39,6 +39,11 @@ const db = openDB<JeepDB>('jeep', DB_VERSION, {
     db.createObjectStore('outbox', { keyPath: 'id' })
     db.createObjectStore('meta')
   },
+  // 新しい版がこのデータベースを開こうとしたら、こちらの接続を閉じて譲る。
+  // 古いタブや Service Worker が開いたままだと、新しい版の作り直しが待たされるため。閉じた側は、次に開いたときに新しい版で動く
+  blocking() {
+    void db.then((db) => db.close())
+  },
 })
 
 export async function getAllMemos(): Promise<Memo[]> {

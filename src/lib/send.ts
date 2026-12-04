@@ -4,6 +4,9 @@ import { getMemo, getOutbox, removeOutboxEntry, type OutboxEntry } from './db'
 // 送信待ちを送る処理。画面にもSvelteにも頼らないため、Service Workerからも使える。
 // いつ送るか・失敗したらいつ送り直すかは、呼び出し側が決める
 
+// Background Sync で、画面と Service Worker が同じ頼みごとを指すための名前
+export const SYNC_TAG = 'outbox'
+
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる
 export async function sendAll(): Promise<void> {
   for (const entry of await getOutbox()) await send(entry)

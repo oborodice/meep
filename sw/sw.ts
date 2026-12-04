@@ -1,4 +1,5 @@
-// Service Worker。アプリ本体を端末にキャッシュし、オフラインでも開けるようにする
+// Service Worker。アプリ本体を端末にキャッシュし、オフラインでも開けるようにする。
+// 画面を閉じた後も、つながったら送信待ちを送る(Background Sync)
 import {
   cleanupOutdatedCaches,
   createHandlerBoundToURL,
@@ -6,6 +7,7 @@ import {
   type PrecacheEntry,
 } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { SYNC_TAG, sendAll } from '../src/lib/send'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] }
 
@@ -22,3 +24,9 @@ registerRoute(
     denylist: [/^\/api\//],
   }),
 )
+
+// ブラウザに起こされたら、送信待ちを送る(頼むのは画面の src/lib/sync.ts)。
+// 失敗したら(500等・通信の失敗)、ブラウザが間を空けて何度か起こし直す
+self.addEventListener('sync', (event) => {
+  if (event.tag === SYNC_TAG) event.waitUntil(sendAll())
+})

@@ -1,7 +1,7 @@
 import * as api from './api'
 import { applyRemote, getSeq, onQueued } from './db'
 import { memos } from './memos.svelte'
-import { sendAll } from './send'
+import { SYNC_TAG, sendAll } from './send'
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
 const RETRY_MIN_MS = 5_000
@@ -19,9 +19,13 @@ let pullTimer: ReturnType<typeof setInterval> | undefined
 // 同期を始める。いつ送り、いつ受け取るかは、ここにまとめる。
 // 送信待ちは、積んだとき・開いたとき(前に送り損ねた分)・オンラインに戻ったとき・画面に戻ったときに送る。
 // 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバーへ入れておく)と、
-// 画面を開いている間の一定間隔。画面が裏にある間は受け取りを止め、通信と電池を使わない
+// 画面を開いている間の一定間隔。画面が裏にある間は受け取りを止め、通信と電池を使わない。
+// 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)
 export function startSync(): void {
-  onQueued(() => void sendOutbox())
+  onQueued(() => {
+    void sendOutbox()
+    if (document.visibilityState === 'hidden') requestBackgroundSync()
+  })
   addEventListener('online', () => void sendOutbox())
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
@@ -29,10 +33,25 @@ export function startSync(): void {
       startPolling()
     } else {
       stopPolling()
+      requestBackgroundSync()
     }
   })
   void sendOutbox()
   if (document.visibilityState === 'visible') startPolling()
+}
+
+// ブラウザに「つながったら送信待ちを送って」と頼む(Background Sync)。
+// ブラウザは、画面を閉じた後でも、つながったときに Service Worker を起こして送らせる(sw/sw.ts)。
+// 送信待ちが空なら Service Worker は何もしないため、中身を確かめずに頼む。
+// 対応していないブラウザ(iPhone・Firefox)と、Service Worker のない開発サーバーでは何もしない(次に開いたときに送る)。
+// 許可されていないブラウザ(Brave は既定で拒否)も、対応していないのと同じ扱いにし、エラーを出さない
+function requestBackgroundSync(): void {
+  if (!('serviceWorker' in navigator)) return
+  void navigator.serviceWorker.ready
+    .then((registration) => registration.sync?.register(SYNC_TAG))
+    .catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === 'NotAllowedError')) console.error(error)
+    })
 }
 
 function startPolling(): void {
