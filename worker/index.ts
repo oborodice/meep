@@ -1,11 +1,9 @@
-export default {
-  async fetch(request) {
-    const url = new URL(request.url)
+import { Hono } from 'hono'
 
-    if (url.pathname === '/api/health') {
-      return Response.json({ ok: true })
-    }
+const app = new Hono<{ Bindings: Env }>().basePath('/api')
 
-    return Response.json({ error: 'Not Found' }, { status: 404 })
-  },
-} satisfies ExportedHandler<Env>
+app.get('/health', (c) => c.json({ ok: true }))
+
+app.notFound((c) => c.json({ error: 'Not Found' }, 404))
+
+export default app
