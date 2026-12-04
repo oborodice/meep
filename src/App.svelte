@@ -1,10 +1,17 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import MemoCard from './lib/MemoCard.svelte'
   import { memos } from './lib/memos.svelte'
 
   let body = $state('')
   let input: HTMLTextAreaElement
   const isBlank = $derived(body.trim() === '')
+
+  // 開いたらすぐ書けるよう、入力欄を選んでおく。
+  // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
+  onMount(() => {
+    if (matchMedia('(pointer: fine)').matches) input.focus()
+  })
 
   function onsubmit(e: SubmitEvent) {
     e.preventDefault()
