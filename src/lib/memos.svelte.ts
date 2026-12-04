@@ -18,4 +18,9 @@ export const memos = {
     list.unshift(memo)
     return memo
   },
+
+  remove(id: string): void {
+    const i = list.findIndex((memo) => memo.id === id)
+    if (i !== -1) list.splice(i, 1)
+  },
 }
