@@ -10,5 +10,11 @@ A simple, card-style notes app (PWA) built on Cloudflare Workers, D1, and R2.
 $ mise install
 $ npm install
 $ npm run db:migrate
-$ npm run dev
+$ npm run dev       # http://localhost:5173
+```
+
+The dev server doesn't run the service worker, so PWA features (install, offline start, Background Sync) don't work there. To try them, run:
+
+```console
+$ npm run preview   # builds, then serves at http://localhost:4173
 ```
