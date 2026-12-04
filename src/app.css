@@ -1,5 +1,5 @@
 /* クラス名を探す範囲を src/ に限る。
-   プロジェクト直下の Markdown や worker-configuration.d.ts まで探すと、
+   src/ 以外の Markdown や worker-configuration.d.ts まで探すと、
    使っていない daisyUI の部品の CSS まで出力されてしまうため */
 @import 'tailwindcss' source('./');
 @plugin 'daisyui';
