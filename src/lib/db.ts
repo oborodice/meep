@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPObjectStore } from 'idb'
+import type { RemoteMemo } from './api'
 import type { Memo } from './memos.svelte'
 
 // 送信待ち。メモごとに最新の1件だけ持つ(同じメモを何度編集しても上書きされて1件のまま)。
@@ -16,18 +17,27 @@ interface JeepDB extends DBSchema {
     key: string
     value: OutboxEntry
   }
+  // 同期の状態。seq は、サーバーからどの番号まで受け取ったか
+  meta: {
+    key: 'seq'
+    value: number
+  }
 }
+
+// 受け取った変更のうち、端末に反映したもの
+export type AppliedChanges = { saved: Memo[]; deleted: string[] }
 
 // データの形を変えたら、バージョンを上げる。
 // 開発中は、上げたら全部消して今の形で作り直す(手元のデータは消える)。
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 const db = openDB<JeepDB>('jeep', DB_VERSION, {
   upgrade(db) {
     for (const name of [...db.objectStoreNames]) db.deleteObjectStore(name)
     db.createObjectStore('memos', { keyPath: 'id' })
     db.createObjectStore('outbox', { keyPath: 'id' })
+    db.createObjectStore('meta')
   },
 })
 
@@ -37,6 +47,33 @@ export async function getAllMemos(): Promise<Memo[]> {
 
 export async function getMemo(id: string): Promise<Memo | undefined> {
   return (await db).get('memos', id)
+}
+
+export async function getSeq(): Promise<number> {
+  return (await (await db).get('meta', 'seq')) ?? 0
+}
+
+// サーバーから受け取った変更を反映し、受け取った番号を覚える(1つのトランザクション)。
+// - 削除されたメモは消す。送信待ちに手元の編集があっても消す(削除を優先する)
+// - 送信待ちにあるメモは上書きしない(まだ送っていない手元の変更を優先する。送れば後から届いた方として勝つ)
+export async function applyRemote(remote: RemoteMemo[], seq: number): Promise<AppliedChanges> {
+  const tx = (await db).transaction(['memos', 'outbox', 'meta'], 'readwrite')
+  const memos = tx.objectStore('memos')
+  const outbox = tx.objectStore('outbox')
+  const applied: AppliedChanges = { saved: [], deleted: [] }
+
+  for (const { deletedAt, ...memo } of remote) {
+    if (deletedAt !== null) {
+      await Promise.all([memos.delete(memo.id), outbox.delete(memo.id)])
+      applied.deleted.push(memo.id)
+    } else if (!(await outbox.get(memo.id))) {
+      await memos.put(memo)
+      applied.saved.push(memo)
+    }
+  }
+  await tx.objectStore('meta').put(seq, 'seq')
+  await tx.done
+  return applied
 }
 
 export async function getOutbox(): Promise<OutboxEntry[]> {

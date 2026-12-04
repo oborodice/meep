@@ -1,4 +1,4 @@
-import { deleteMemo, getAllMemos, putMemo } from './db'
+import { deleteMemo, getAllMemos, putMemo, type AppliedChanges } from './db'
 
 export type Memo = {
   readonly id: string
@@ -17,6 +17,11 @@ const SAVE_DELAY_MS = 500
 
 const list = $state<Memo[]>([])
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>()
+
+// 書いた時刻の新しい順に並べる
+function sortList(): void {
+  list.sort((a, b) => b.createdAt - a.createdAt)
+}
 
 function indexOf(id: string): number {
   return list.findIndex((memo) => memo.id === id)
@@ -68,7 +73,7 @@ export const memos = {
     const stored = await getAllMemos()
     const known = new Set(list.map((memo) => memo.id))
     list.push(...stored.filter((memo) => !known.has(memo.id)))
-    list.sort((a, b) => b.createdAt - a.createdAt)
+    sortList()
   },
 
   add(body: string): Memo {
@@ -92,5 +97,22 @@ export const memos = {
     list.splice(i, 1)
     cancelSave(id)
     deleteMemo(id)
+  },
+
+  // ほかの端末の変更(IndexedDB に反映済み)を一覧に出す。送信待ちには積まない
+  applyRemote({ saved, deleted }: AppliedChanges): void {
+    for (const id of deleted) {
+      cancelSave(id)
+      const i = indexOf(id)
+      if (i !== -1) list.splice(i, 1)
+    }
+    for (const memo of saved) {
+      // 入力中(保存を待っている)のメモは上書きしない。手元の編集が後から送られて勝つ
+      if (pendingSaves.has(memo.id)) continue
+      const i = indexOf(memo.id)
+      if (i === -1) list.push(memo)
+      else list[i] = memo
+    }
+    if (saved.length > 0) sortList()
   },
 }
