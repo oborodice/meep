@@ -9,5 +9,6 @@ A simple, card-style notes app (PWA) built on Cloudflare Workers, D1, and R2.
 ```console
 $ mise install
 $ npm install
+$ npm run db:migrate
 $ npm run dev
 ```

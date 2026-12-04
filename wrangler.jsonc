@@ -9,5 +9,15 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jeep",
+      // 仮のID。手元(ローカル)で動かすだけなら、どんな値でも動く。
+      // デプロイするときに、wrangler d1 create で作った本物のIDの扱いを決める
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
