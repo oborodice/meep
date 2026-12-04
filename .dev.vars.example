@@ -1,0 +1,2 @@
+# 手元の開発用。本番では `wrangler secret put PASSPHRASE` で設定する
+PASSPHRASE=change-me

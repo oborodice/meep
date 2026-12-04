@@ -25,11 +25,12 @@ async function send(entry: OutboxEntry): Promise<void> {
 
   if (response.ok) return removeOutboxEntry(entry)
   // 400等は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)。
-  // 認証を入れたら、401はここで捨てずに「要ログイン」として扱う
-  if (response.status >= 400 && response.status < 500) {
+  // 401(未ログイン・期限切れ)は、ログインすれば送れるため捨てずに残す(下で投げる)。
+  // (後で)401では送り直しを止め、画面に「要ログイン」と出す
+  if (response.status >= 400 && response.status < 500 && response.status !== 401) {
     console.error(`Dropped outbox entry: ${entry.op} ${entry.id} (${response.status})`)
     return removeOutboxEntry(entry)
   }
-  // 500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
+  // 401・500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
   throw new Error(`Failed to send outbox entry: ${entry.op} ${entry.id} (${response.status})`)
 }

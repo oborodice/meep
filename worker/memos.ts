@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { requireDevice } from './auth'
 
 type MemoRow = {
   id: string
@@ -28,6 +29,9 @@ function withNextSeq(db: D1Database, statement: D1PreparedStatement) {
 }
 
 const memos = new Hono<{ Bindings: Env }>()
+
+// メモは、ログインした端末からだけ読み書きできる
+memos.use(requireDevice)
 
 // since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。
 // 返す seq は、次に取得するときの since に使う
