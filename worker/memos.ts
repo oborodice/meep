@@ -15,6 +15,17 @@ const timestamp = z.int().min(0) // ミリ秒
 const idParam = z.object({ id: z.uuid() })
 const memoInput = z.object({ body: z.string(), createdAt: timestamp, updatedAt: timestamp })
 
+// 変更のたびに、番号を1つ増やしてから書き込む(1つのトランザクション)。
+// statement の中では、増やした番号を CURRENT_SEQ で読む
+const CURRENT_SEQ = "(SELECT value FROM counters WHERE name = 'memos_seq')"
+
+function withNextSeq(db: D1Database, statement: D1PreparedStatement) {
+  return db.batch([
+    db.prepare("UPDATE counters SET value = value + 1 WHERE name = 'memos_seq'"),
+    statement,
+  ])
+}
+
 const memos = new Hono<{ Bindings: Env }>()
 
 // since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。
@@ -50,19 +61,34 @@ memos.put('/:id', zValidator('param', idParam), zValidator('json', memoInput), a
   const { id } = c.req.valid('param')
   const { body, createdAt, updatedAt } = c.req.valid('json')
 
-  // batch は1つのトランザクションで実行される。番号を増やしてから、その番号でメモを保存する
-  await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE counters SET value = value + 1 WHERE name = 'memos_seq'"),
+  await withNextSeq(
+    c.env.DB,
     c.env.DB.prepare(
       `INSERT INTO memos (id, body, created_at, updated_at, deleted_at, seq)
-       VALUES (?, ?, ?, ?, NULL, (SELECT value FROM counters WHERE name = 'memos_seq'))
+       VALUES (?, ?, ?, ?, NULL, ${CURRENT_SEQ})
        ON CONFLICT (id) DO UPDATE SET
          body = excluded.body,
          updated_at = excluded.updated_at,
          seq = excluded.seq
        WHERE memos.deleted_at IS NULL`,
     ).bind(id, body, createdAt, updatedAt),
-  ])
+  )
+
+  return c.body(null, 204)
+})
+
+// メモを削除する。削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。
+// すでに削除済みのメモ・サーバーにないメモには何もしない(同じ削除を何度送っても結果は変わらない)
+memos.delete('/:id', zValidator('param', idParam), async (c) => {
+  const { id } = c.req.valid('param')
+
+  await withNextSeq(
+    c.env.DB,
+    c.env.DB.prepare(
+      `UPDATE memos SET deleted_at = ?, seq = ${CURRENT_SEQ}
+       WHERE id = ? AND deleted_at IS NULL`,
+    ).bind(Date.now(), id),
+  )
 
   return c.body(null, 204)
 })
