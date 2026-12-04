@@ -13,6 +13,7 @@ type MemoRow = {
 
 const timestamp = z.int().min(0) // ミリ秒
 const idParam = z.object({ id: z.uuid() })
+const sinceQuery = z.object({ since: z.coerce.number().int().min(0).default(0) })
 const memoInput = z.object({ body: z.string(), createdAt: timestamp, updatedAt: timestamp })
 
 // 変更のたびに、番号を1つ増やしてから書き込む(1つのトランザクション)。
@@ -30,11 +31,8 @@ const memos = new Hono<{ Bindings: Env }>()
 
 // since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。
 // 返す seq は、次に取得するときの since に使う
-memos.get('/', async (c) => {
-  const since = Number(c.req.query('since') ?? 0)
-  if (!Number.isSafeInteger(since) || since < 0) {
-    return c.json({ error: 'since must be a non-negative integer' }, 400)
-  }
+memos.get('/', zValidator('query', sinceQuery), async (c) => {
+  const { since } = c.req.valid('query')
 
   const { results } = await c.env.DB.prepare(
     'SELECT id, body, created_at, updated_at, deleted_at, seq FROM memos WHERE seq > ? ORDER BY seq',
