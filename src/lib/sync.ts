@@ -1,3 +1,4 @@
+import * as api from './api'
 import { getMemo, getOutbox, onQueued, removeOutboxEntry, type OutboxEntry } from './db'
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
@@ -41,20 +42,14 @@ async function sendOutbox(): Promise<void> {
 }
 
 async function send(entry: OutboxEntry): Promise<void> {
-  const url = `/api/memos/${entry.id}`
   let response: Response
   if (entry.op === 'put') {
     const memo = await getMemo(entry.id)
     // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
     if (!memo) return
-    const { body, createdAt, updatedAt } = memo
-    response = await fetch(url, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ body, createdAt, updatedAt }),
-    })
+    response = await api.putMemo(memo)
   } else {
-    response = await fetch(url, { method: 'DELETE' })
+    response = await api.deleteMemo(entry.id)
   }
 
   if (response.ok) return removeOutboxEntry(entry)
