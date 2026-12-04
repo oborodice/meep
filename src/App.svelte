@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import MemoCard from './lib/MemoCard.svelte'
+  import { autosize, resize } from './lib/autosize'
   import { memos } from './lib/memos.svelte'
 
   let body = $state('')
@@ -13,13 +14,16 @@
     if (matchMedia('(pointer: fine)').matches) input.focus()
   })
 
-  function onsubmit(e: SubmitEvent) {
+  async function onsubmit(e: SubmitEvent) {
     e.preventDefault()
     if (isBlank) return
     memos.add(body)
     body = ''
     // ボタンで追加すると選択がボタンに移るため、続けて書けるよう入力欄に戻す
     input.focus()
+    // 空にした値が入力欄に反映されてから、高さを戻す
+    await tick()
+    resize(input)
   }
 
   // Ctrl+Enter(Mac は Cmd+Enter)で追加する。Enter だけなら改行
@@ -34,10 +38,12 @@
   <form class="space-y-2" {onsubmit}>
     <textarea
       class="textarea w-full"
+      rows="2"
       placeholder="メモ"
       bind:this={input}
       bind:value={body}
       {onkeydown}
+      {@attach autosize}
     ></textarea>
     <button class="btn btn-primary" type="submit" disabled={isBlank}>追加</button>
   </form>

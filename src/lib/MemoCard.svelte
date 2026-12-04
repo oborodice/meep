@@ -8,7 +8,7 @@
 <article class="card bg-base-100 border border-base-300">
   <div class="card-body flex-row items-start gap-2">
     <textarea
-      class="textarea textarea-ghost flex-1 resize-none overflow-hidden"
+      class="textarea textarea-ghost flex-1"
       rows="1"
       aria-label="メモ"
       value={memo.body}
