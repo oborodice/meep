@@ -39,7 +39,8 @@
     <textarea
       class="textarea w-full"
       rows="2"
-      placeholder="メモ"
+      placeholder="メモを入力…"
+      aria-label="メモを入力"
       bind:this={input}
       bind:value={body}
       {onkeydown}
