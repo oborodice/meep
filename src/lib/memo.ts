@@ -1,4 +1,4 @@
-// メモの形。画面・端末の保存・通信のどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
+// メモの形と決まり。画面・端末の保存・通信・サーバーのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
 export type Memo = {
   readonly id: string
   readonly body: string
@@ -9,4 +9,17 @@ export type Memo = {
 // 空白・改行だけのメモは空とみなす
 export function isBlank(body: string): boolean {
   return body.trim() === ''
+}
+
+// 本文の長さの上限(文字数。JS の length と同じ数え方)。サーバーはこれを超える本文を 400 で受け付けない。
+// D1 の1行あたりの上限(約2MB)に確実に収めるため。一時メモには十分な長さ
+export const MAX_BODY_LENGTH = 100_000
+
+export function isTooLong(body: string): boolean {
+  return body.length > MAX_BODY_LENGTH
+}
+
+// 長すぎるときに出す、今の文字数と上限(例: 123,456 / 100,000文字)
+export function lengthLabel(body: string): string {
+  return `${body.length.toLocaleString()} / ${MAX_BODY_LENGTH.toLocaleString()}文字`
 }

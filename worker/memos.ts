@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { MAX_BODY_LENGTH } from '../src/lib/memo'
 import { requireDevice } from './auth'
 
 type MemoRow = {
@@ -15,7 +16,11 @@ type MemoRow = {
 const timestamp = z.int().min(0) // ミリ秒
 const idParam = z.object({ id: z.uuid() })
 const sinceQuery = z.object({ since: z.coerce.number().int().min(0).default(0) })
-const memoInput = z.object({ body: z.string(), createdAt: timestamp, updatedAt: timestamp })
+const memoInput = z.object({
+  body: z.string().max(MAX_BODY_LENGTH),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+})
 
 // 変更のたびに、番号を1つ増やしてから書き込む(1つのトランザクション)。
 // statement の中では、増やした番号を CURRENT_SEQ で読む

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { autosize, resize } from './autosize'
-  import { isBlank } from './memo'
+  import { isBlank, isTooLong, lengthLabel } from './memo'
   import { memos } from './memos.svelte'
 
   let body = $state('')
   let input: HTMLTextAreaElement
   const blank = $derived(isBlank(body))
+  const tooLong = $derived(isTooLong(body))
 
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
@@ -16,7 +17,7 @@
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault()
-    if (blank) return
+    if (blank || tooLong) return
     memos.add(body)
     body = ''
     // ボタンで追加すると選択がボタンに移るため、続けて書けるよう入力欄に戻す
@@ -35,6 +36,10 @@
 </script>
 
 <form class="space-y-2" {onsubmit}>
+  <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
+  {#if tooLong}
+    <p class="text-sm text-error" role="alert">長すぎます({lengthLabel(body)})。短くしてください</p>
+  {/if}
   <textarea
     class="textarea w-full"
     rows="2"
@@ -45,5 +50,5 @@
     {onkeydown}
     {@attach autosize}
   ></textarea>
-  <button class="btn btn-primary" type="submit" disabled={blank}>追加</button>
+  <button class="btn btn-primary" type="submit" disabled={blank || tooLong}>追加</button>
 </form>
