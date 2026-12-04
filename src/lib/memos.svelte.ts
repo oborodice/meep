@@ -7,6 +7,11 @@ export type Memo = {
   readonly updatedAt: number
 }
 
+// 空白・改行だけのメモは空とみなす
+export function isBlank(body: string): boolean {
+  return body.trim() === ''
+}
+
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
 const SAVE_DELAY_MS = 500
 

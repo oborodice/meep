@@ -1,8 +1,14 @@
 <script lang="ts">
   import { autosize } from './autosize'
-  import { memos, type Memo } from './memos.svelte'
+  import { isBlank, memos, type Memo } from './memos.svelte'
 
   let { memo }: { memo: Memo } = $props()
+
+  // 本文を空(空白・改行だけを含む)にして入力欄から離れたら、カードを消す(Keep と同じ)。
+  // 入力中は消さない。全部消して書き直す途中でカードが消えると困るため
+  function onblur() {
+    if (isBlank(memo.body)) memos.remove(memo.id)
+  }
 </script>
 
 <article class="card bg-base-100 border border-base-300">
@@ -13,6 +19,7 @@
       aria-label="メモ"
       value={memo.body}
       oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
+      {onblur}
       {@attach autosize}
     ></textarea>
     <button

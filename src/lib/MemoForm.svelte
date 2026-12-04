@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { autosize, resize } from './autosize'
-  import { memos } from './memos.svelte'
+  import { isBlank, memos } from './memos.svelte'
 
   let body = $state('')
   let input: HTMLTextAreaElement
-  const isBlank = $derived(body.trim() === '')
+  const blank = $derived(isBlank(body))
 
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
@@ -15,7 +15,7 @@
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault()
-    if (isBlank) return
+    if (blank) return
     memos.add(body)
     body = ''
     // ボタンで追加すると選択がボタンに移るため、続けて書けるよう入力欄に戻す
@@ -44,5 +44,5 @@
     {onkeydown}
     {@attach autosize}
   ></textarea>
-  <button class="btn btn-primary" type="submit" disabled={isBlank}>追加</button>
+  <button class="btn btn-primary" type="submit" disabled={blank}>追加</button>
 </form>
