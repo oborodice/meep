@@ -3,6 +3,7 @@
   import { memos } from './lib/memos.svelte'
 
   let body = $state('')
+  let input: HTMLTextAreaElement
   const isBlank = $derived(body.trim() === '')
 
   function onsubmit(e: SubmitEvent) {
@@ -10,6 +11,8 @@
     if (isBlank) return
     memos.add(body)
     body = ''
+    // ボタンで追加すると選択がボタンに移るため、続けて書けるよう入力欄に戻す
+    input.focus()
   }
 
   // Ctrl+Enter(Mac は Cmd+Enter)で追加する。Enter だけなら改行
@@ -22,7 +25,13 @@
 
 <main class="mx-auto max-w-xl space-y-4 p-4">
   <form class="space-y-2" {onsubmit}>
-    <textarea class="textarea w-full" bind:value={body} placeholder="メモ" {onkeydown}></textarea>
+    <textarea
+      class="textarea w-full"
+      placeholder="メモ"
+      bind:this={input}
+      bind:value={body}
+      {onkeydown}
+    ></textarea>
     <button class="btn btn-primary" type="submit" disabled={isBlank}>追加</button>
   </form>
 
