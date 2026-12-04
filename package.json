@@ -13,7 +13,7 @@
     "db:migrate": "wrangler d1 migrations apply jeep --local"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.72.0",
+    "@cloudflare/vite-plugin": "1.72.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tailwindcss/vite": "4.3.5",
     "@tsconfig/svelte": "5.0.9",
@@ -22,7 +22,7 @@
     "typescript": "6.0.3",
     "vite": "8.4.1",
     "vite-plugin-pwa": "2.0.0",
-    "wrangler": "4.170.0"
+    "wrangler": "4.171.0"
   },
   "dependencies": {
     "@hono/zod-validator": "0.9.1",
