@@ -1,7 +1,7 @@
-import { zValidator } from '@hono/zod-validator'
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
+import { validate } from './validate'
 
 // 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる(docs/auth.md)
 
@@ -73,7 +73,7 @@ const auth = new Hono<{ Bindings: Env }>()
 
 // 合言葉が合えば、端末トークンを作って渡す。D1 にはハッシュだけを残す。
 // 失敗が続いたら、しばらくは合言葉を確かめずに 429 を返す
-auth.post('/login', zValidator('json', loginInput), async (c) => {
+auth.post('/login', validate('json', loginInput), async (c) => {
   const { passphrase } = c.req.valid('json')
   if (!c.env.PASSPHRASE) throw new Error('PASSPHRASE is not configured')
 

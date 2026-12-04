@@ -1,8 +1,8 @@
-import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { MAX_BODY_LENGTH } from '../src/lib/memo'
 import { requireDevice } from './auth'
+import { validate } from './validate'
 
 type MemoRow = {
   id: string
@@ -40,7 +40,7 @@ memos.use(requireDevice)
 
 // since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。
 // 返す seq は、次に取得するときの since に使う
-memos.get('/', zValidator('query', sinceQuery), async (c) => {
+memos.get('/', validate('query', sinceQuery), async (c) => {
   const { since } = c.req.valid('query')
 
   const { results } = await c.env.DB.prepare(
@@ -64,7 +64,7 @@ memos.get('/', zValidator('query', sinceQuery), async (c) => {
 // メモを追加・編集する。なければ作り、あれば本文と編集した時刻を上書きする(書いた時刻は最初の値のまま)。
 // 同じ内容を何度送っても結果は変わらないため、送信の再試行で重複しない。
 // 削除済みのメモは生き返らせない(削除を優先する)
-memos.put('/:id', zValidator('param', idParam), zValidator('json', memoInput), async (c) => {
+memos.put('/:id', validate('param', idParam), validate('json', memoInput), async (c) => {
   const { id } = c.req.valid('param')
   const { body, createdAt, updatedAt } = c.req.valid('json')
 
@@ -86,7 +86,7 @@ memos.put('/:id', zValidator('param', idParam), zValidator('json', memoInput), a
 
 // メモを削除する。削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。
 // すでに削除済みのメモ・サーバーにないメモには何もしない(同じ削除を何度送っても結果は変わらない)
-memos.delete('/:id', zValidator('param', idParam), async (c) => {
+memos.delete('/:id', validate('param', idParam), async (c) => {
   const { id } = c.req.valid('param')
 
   await withNextSeq(
