@@ -13,4 +13,11 @@ void memos.load().catch(console.error)
 
 startSync()
 
+// ブラウザに、端末の保存データ(メモ・送信待ち)を容量が足りないときにも消さないよう頼む。
+// 既に許可されていれば頼まない(ブラウザによっては、頼むたびに確認を出すため)
+void navigator.storage
+  .persisted()
+  .then((persisted) => persisted || navigator.storage.persist())
+  .catch(console.error)
+
 export default app

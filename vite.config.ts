@@ -19,6 +19,9 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'sw',
       filename: 'sw.ts',
+      // キャッシュする対象に、タブのアイコンを足す(既定は JS・CSS・HTML と manifest のアイコンだけ)。
+      // maskable.svg は PNG を作るための元の絵なので入れない
+      includeAssets: ['icon.svg'],
       manifest: {
         name: 'jeep',
         short_name: 'jeep',
