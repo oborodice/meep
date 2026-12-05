@@ -19,7 +19,11 @@ export function isTooLong(body: string): boolean {
   return body.length > MAX_BODY_LENGTH
 }
 
-// 長すぎるときに出す、今の文字数と上限(例: 123,456 / 100,000文字)
+// 長すぎるときに出す、今の文字数と上限(例: 123,456 / 100,000文字)。
+// 桁区切りは画面の言葉(日本語)に合わせる。端末の言語の設定に任せると、ドイツ語では 123.456 のように変わるため。
+// 多言語にするときは、端末の設定ではなく、アプリで選んだ言語を渡す
+const NUMBER_LOCALE = 'ja-JP'
+
 export function lengthLabel(body: string): string {
-  return `${body.length.toLocaleString()} / ${MAX_BODY_LENGTH.toLocaleString()}文字`
+  return `${body.length.toLocaleString(NUMBER_LOCALE)} / ${MAX_BODY_LENGTH.toLocaleString(NUMBER_LOCALE)}文字`
 }

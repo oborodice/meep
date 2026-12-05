@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MAX_BODY_LENGTH, isBlank, isTooLong, lengthLabel } from './memo'
 
 describe('isBlank', () => {
@@ -34,5 +34,13 @@ describe('lengthLabel', () => {
 
   it('文字数は isTooLong と同じく JS の length で数える(絵文字は2文字)', () => {
     expect(lengthLabel('😀'.repeat(60_000))).toBe('120,000 / 100,000文字')
+  })
+
+  it('桁区切りは、端末の言語の設定によらず日本語の形にする', () => {
+    // テストを動かす機械の言語の設定は変えられないため、桁区切りに日本語を渡しているかを見る
+    const format = vi.spyOn(Number.prototype, 'toLocaleString')
+    lengthLabel('a')
+    expect(format.mock.calls).toEqual([['ja-JP'], ['ja-JP']])
+    format.mockRestore()
   })
 })
