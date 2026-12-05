@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { autosize } from './autosize'
+  import { autosize } from '../autosize'
   import { urlAt } from './link'
-  import { isBlank, isTooLong, lengthLabel, type Memo } from './memo'
+  import { isBlank, isTooLong, lengthLabel, type Memo } from '../shared/memo'
   import { memos } from './memos.svelte'
 
   let { memo }: { memo: Memo } = $props()

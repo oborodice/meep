@@ -1,4 +1,4 @@
-import { countOutbox } from './db'
+import { countOutbox } from '../shared/db'
 
 // 同期の状態。画面に「送れていないメモがあるか」を出すために使う(SyncStatus.svelte)。
 // 数え直す・失敗を記録するのは、送る処理(sync.ts)が行う

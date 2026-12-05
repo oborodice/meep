@@ -1,6 +1,6 @@
 <script lang="ts">
   import { session } from './session.svelte'
-  import { resumeSync } from './sync'
+  import { resumeSync } from '../sync/sync'
 
   let passphrase = $state('')
   let error = $state('')

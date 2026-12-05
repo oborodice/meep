@@ -7,8 +7,8 @@ import {
   type PrecacheEntry,
 } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
-import { UnauthorizedError } from '../src/lib/api'
-import { SYNC_TAG, sendAll } from '../src/lib/send'
+import { UnauthorizedError } from '../src/lib/shared/api'
+import { SYNC_TAG, sendAll } from '../src/lib/shared/send'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] }
 
@@ -26,7 +26,7 @@ registerRoute(
   }),
 )
 
-// ブラウザに起こされたら、送信待ちを送る(頼むのは画面の src/lib/sync.ts)。
+// ブラウザに起こされたら、送信待ちを送る(頼むのは画面の src/lib/sync/sync.ts)。
 // 失敗したら(500等・通信の失敗)、ブラウザが間を空けて何度か起こし直す。
 // ログインが要るとき(401)は起こし直しても送れないため、失敗にしない(送信待ちは残り、ログインした後に画面が送る)
 self.addEventListener('sync', (event) => {

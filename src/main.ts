@@ -1,8 +1,8 @@
 import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
-import { memos } from './lib/memos.svelte'
-import { startSync } from './lib/sync'
+import { memos } from './lib/memos/memos.svelte'
+import { startSync } from './lib/sync/sync'
 
 const app = mount(App, {
   target: document.getElementById('app')!,

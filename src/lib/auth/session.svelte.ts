@@ -1,4 +1,4 @@
-import * as api from './api'
+import * as api from '../shared/api'
 
 // この端末でログインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
 // 覚えていなければ、開いた時点でログイン画面を出す(サーバーの 401 を待つと、その間いつもの画面が一瞬見えるため)。

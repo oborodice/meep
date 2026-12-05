@@ -1,8 +1,8 @@
-import * as api from './api'
-import { applyRemote, getSeq, onQueued } from './db'
-import { memos } from './memos.svelte'
-import { SYNC_TAG, sendAll } from './send'
-import { session } from './session.svelte'
+import * as api from '../shared/api'
+import { applyRemote, getSeq, onQueued } from '../shared/db'
+import { memos } from '../memos/memos.svelte'
+import { SYNC_TAG, sendAll } from '../shared/send'
+import { session } from '../auth/session.svelte'
 import { syncStatus } from './sync-status.svelte'
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
