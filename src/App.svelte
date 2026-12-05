@@ -5,6 +5,7 @@
   import { memos } from './lib/memos.svelte'
   import { session } from './lib/session.svelte'
   import SyncStatus from './lib/SyncStatus.svelte'
+  import UndoRemove from './lib/UndoRemove.svelte'
 </script>
 
 <main class="mx-auto max-w-xl space-y-4 p-4">
@@ -20,5 +21,7 @@
         <li><MemoCard {memo} /></li>
       {/each}
     </ul>
+
+    <UndoRemove />
   {/if}
 </main>

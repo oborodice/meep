@@ -9,7 +9,7 @@
   // 本文を空(空白・改行だけを含む)にして入力欄から離れたら、カードを消す(Keep と同じ)。
   // 入力中は消さない。全部消して書き直す途中でカードが消えると困るため
   function removeIfBlank() {
-    if (isBlank(memo.body)) memos.remove(memo.id)
+    if (isBlank(memo.body)) memos.removeNow(memo.id)
   }
 
   // 入力欄から離れずにタブを閉じると blur が起きず、空のカードが残るため、閉じるときも同じように片付ける
