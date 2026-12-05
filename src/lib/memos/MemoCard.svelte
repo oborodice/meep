@@ -1,12 +1,24 @@
 <script lang="ts">
   import { autosize } from '../autosize'
+  import { Collapsible } from './collapsible.svelte'
   import { urlAt } from './link'
   import { isBlank, isTooLong, lengthLabel, type Memo } from '#shared/memo'
   import { memos } from './memos.svelte'
 
   let { memo }: { memo: Memo } = $props()
+  let article: HTMLElement
   let textarea: HTMLTextAreaElement
   let linkElement = $state<HTMLAnchorElement>()
+
+  // 長い本文は、この行数で止めて折りたたむ
+  const collapsible = new Collapsible(10)
+
+  // 本文が変わったとき(入力・ほかの端末やタブからの変更)に確かめ直す。
+  // ほかからの変更では入力のイベントが起きず、高さも合わせ直されないため、ここで合わせる
+  $effect(() => {
+    void memo.body
+    collapsible.measure()
+  })
 
   // カーソルがある URL。入力欄を選んでいて、カーソルが URL の上にあるときだけ「リンクを開く」を出す
   // (本文は常に入力欄なので、URL そのものはリンクにできないため)
@@ -43,7 +55,7 @@
 <!-- カーソルの移動(クリック・矢印キー・入力)は、どれも選択の変化として知らされる -->
 <svelte:document onselectionchange={updateLink} />
 
-<article class="card bg-base-100 border border-base-300">
+<article class="card bg-base-100 border border-base-300" bind:this={article}>
   <div class="card-body gap-2">
     <!-- 長すぎる本文は端末には保存するが、サーバーが受け付けないため送れない。短くすれば送られる。
          本文が長いので、気付けるよう本文より上に出す -->
@@ -55,19 +67,28 @@
     <div class="flex items-start gap-2">
       <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
       <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <!-- 折りたたんでいる間は、下の端を薄くして続きがあることを示す -->
         <textarea
-          class="textarea textarea-ghost w-full"
+          class={[
+            'textarea textarea-ghost w-full',
+            collapsible.collapsed && 'mask-b-from-70%',
+          ]}
+          style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
           rows="1"
           aria-label="メモ"
           value={memo.body}
           bind:this={textarea}
           oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
-          onfocus={updateLink}
+          onfocus={() => {
+            collapsible.expand()
+            updateLink()
+          }}
           onblur={(e) => {
             hideLinkUnlessTo(e.relatedTarget)
             removeIfBlank()
           }}
           {@attach autosize}
+          {@attach collapsible.attach}
         ></textarea>
         <!-- 押しても入力欄を選んだままにする(押した瞬間に入力欄から離れ、ボタンが消えてしまうのを防ぐ) -->
         {#if link}
@@ -82,6 +103,16 @@
           >
             リンクを開く: {link}
           </a>
+        {/if}
+        {#if collapsible.long}
+          <button
+            class="btn btn-ghost btn-xs self-start"
+            type="button"
+            aria-expanded={collapsible.expanded}
+            onclick={() => collapsible.toggle(article)}
+          >
+            {collapsible.expanded ? 'たたむ' : 'すべて表示'}
+          </button>
         {/if}
       </div>
       <button
