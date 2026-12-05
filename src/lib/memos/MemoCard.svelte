@@ -56,7 +56,8 @@
 <svelte:document onselectionchange={updateLink} />
 
 <article class="card bg-base-100 border border-base-300" bind:this={article}>
-  <div class="card-body gap-2">
+  <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
+  <div class="card-body gap-2 p-4">
     <!-- 長すぎる本文は端末には保存するが、サーバーが受け付けないため送れない。短くすれば送られる。
          本文が長いので、気付けるよう本文より上に出す -->
     {#if isTooLong(memo.body)}
@@ -67,10 +68,11 @@
     <div class="flex items-start gap-2">
       <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <!-- 折りたたんでいる間は、下の端を薄くして続きがあることを示す -->
+        <!-- daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
+             折りたたんでいる間は、下の端を薄くして続きがあることを示す -->
         <textarea
           class={[
-            'textarea textarea-ghost w-full',
+            'textarea textarea-ghost min-h-0 w-full',
             collapsible.collapsed && 'mask-b-from-70%',
           ]}
           style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
