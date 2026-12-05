@@ -3,6 +3,7 @@ import { applyRemote, getSeq, onQueued } from './db'
 import { memos } from './memos.svelte'
 import { SYNC_TAG, sendAll } from './send'
 import { session } from './session.svelte'
+import { syncStatus } from './sync-status.svelte'
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
 const RETRY_MIN_MS = 5_000
@@ -24,12 +25,15 @@ let pullTimer: ReturnType<typeof setInterval> | undefined
 // 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)
 export function startSync(): void {
   onQueued(() => {
+    void syncStatus.refresh()
     void sendOutbox()
     if (document.visibilityState === 'hidden') requestBackgroundSync()
   })
   addEventListener('online', () => void sendOutbox())
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+      // 裏にある間に Service Worker が送った分を、数え直す
+      void syncStatus.refresh()
       void sendOutbox()
       startPolling()
     } else {
@@ -37,6 +41,7 @@ export function startSync(): void {
       requestBackgroundSync()
     }
   })
+  void syncStatus.refresh()
   void sendOutbox()
   if (document.visibilityState === 'visible') startPolling()
 }
@@ -85,15 +90,18 @@ async function sendOutbox(): Promise<void> {
       await sendAll()
     } while (sendAgain)
     retryDelay = RETRY_MIN_MS
+    syncStatus.setFailing(false)
     void pull()
   } catch (error) {
     // ログインが要るときは送り直さない(送信待ちは残したまま、画面でログインを促す)
     if (error instanceof api.UnauthorizedError) return session.requireLogin()
     console.error(error)
+    syncStatus.setFailing(true)
     retryTimer = setTimeout(sendOutbox, retryDelay)
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS)
   } finally {
     sending = false
+    void syncStatus.refresh()
   }
 }
 

@@ -85,6 +85,10 @@ export async function getOutbox(): Promise<OutboxEntry[]> {
   return (await db).getAll('outbox')
 }
 
+export async function countOutbox(): Promise<number> {
+  return (await db).count('outbox')
+}
+
 // 送り終えた送信待ちを消す。送っている間に同じメモが積み直されていたら(token が違えば)消さない
 export async function removeOutboxEntry(entry: OutboxEntry): Promise<void> {
   const tx = (await db).transaction('outbox', 'readwrite')
