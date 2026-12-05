@@ -1,9 +1,24 @@
+// 一番上の設定ファイル(vite.config.ts・drizzle.config.ts)用の設定。
+// src/・worker/・sw/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
 {
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" },
-    { "path": "./tsconfig.worker.json" },
-    { "path": "./tsconfig.sw.json" }
-  ]
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["ES2024"],
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "module": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["vite.config.ts", "drizzle.config.ts"]
 }

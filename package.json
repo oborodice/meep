@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "npm run build && vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.sw.json",
+    "check": "svelte-check --tsconfig ./src/tsconfig.json && tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p sw/tsconfig.json",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",
