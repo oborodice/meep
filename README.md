@@ -23,6 +23,6 @@ $ npm run preview   # builds, then serves at http://localhost:4173
 ## Checks
 
 ```console
-$ npm test        # unit tests (Vitest)
+$ npm test        # unit and integration tests (Vitest)
 $ npm run check   # type checks
 ```
