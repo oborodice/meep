@@ -19,3 +19,10 @@ The dev server doesn't run the service worker, so PWA features (install, offline
 ```console
 $ npm run preview   # builds, then serves at http://localhost:4173
 ```
+
+## Checks
+
+```console
+$ npm test        # unit tests (Vitest)
+$ npm run check   # type checks
+```

@@ -1,4 +1,4 @@
-// 一番上の設定ファイル(vite.config.ts・drizzle.config.ts)用の設定。
+// 一番上の設定ファイル(vite.config.ts・vitest.config.ts・drizzle.config.ts)用の設定。
 // src/・sw/・worker/・shared/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
 {
   "compilerOptions": {
@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "drizzle.config.ts"]
+  "include": ["vite.config.ts", "vitest.config.ts", "drizzle.config.ts"]
 }
