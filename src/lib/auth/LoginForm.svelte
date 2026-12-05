@@ -28,6 +28,10 @@
 <form class="card border border-base-300 bg-base-100" {onsubmit}>
   <div class="card-body gap-3">
     <h1 class="card-title">jeep</h1>
+    <!-- 見えないユーザー名の欄。合言葉だけでログインするが、パスワードの管理機能(ブラウザの保存・1Password 等)は
+         ユーザー名で「どのアカウントの合言葉か」を覚えるため、ないと保存や自動入力がうまく働かないことがある
+         (ブラウザもコンソールで置くよう案内する)。サーバーには送らない -->
+    <input type="text" name="username" autocomplete="username" value="jeep" hidden />
     <input
       class="input w-full"
       type="password"
