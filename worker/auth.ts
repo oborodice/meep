@@ -7,7 +7,7 @@ import type { AppEnv } from './env'
 import { devices, loginThrottle } from './schema'
 import { validate } from './validate'
 
-// 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる(docs/auth.md)
+// 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 
 const TOKEN_COOKIE = 'jeep_token'
 // この期間使わなかった端末は、ログインし直す。使うたびに延びる
