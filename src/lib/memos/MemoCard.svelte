@@ -73,7 +73,7 @@
           }}
           {@attach autosize}
           {@attach collapsible.attach}
-          {@attach bubble.attach}
+          {@attach bubble.attachTextarea}
         ></textarea>
         <!-- 押しても入力欄を選んだままにする(押した瞬間に入力欄から離れ、吹き出しが消えてしまうのを防ぐ)。
              URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
@@ -86,9 +86,9 @@
             aria-label="リンクを開く: {current.url}"
             target="_blank"
             rel="noopener noreferrer"
-            bind:this={bubble.element}
             onpointerdown={(e) => e.preventDefault()}
             onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
+            {@attach bubble.attachBubble}
             {@attach (element) => bubble.place(element, current)}
           >
             リンクを開く ↗

@@ -14,15 +14,23 @@ type Current = {
 export class LinkBubble {
   // 出している URL と、吹き出しを置く目安の位置。出していないときは null
   current = $state<Current | null>(null)
-  // 吹き出しの要素(bind:this で受け取る)
-  element: HTMLAnchorElement | undefined
-
+  // 入力欄と吹き出しの要素。どちらも、離れた先が自分たちかを見るときに読むだけで、画面の表示には使わないため、
+  // $state にせず、付けたときに覚える(attachTextarea・attachBubble)
   #textarea: HTMLTextAreaElement | undefined
+  #bubble: HTMLElement | undefined
 
-  // 入力欄に付ける({@attach bubble.attach})。
-  // アロー関数にしているのは、{@attach bubble.attach} と関数だけを渡しても this がこの LinkBubble を指すように
-  attach = (textarea: HTMLTextAreaElement) => {
+  // 入力欄・吹き出しに付ける({@attach bubble.attachTextarea}・{@attach bubble.attachBubble})。
+  // どちらもアロー関数にしているのは、関数だけを渡しても this がこの LinkBubble を指すように。
+  // 吹き出しは、消えたら忘れる
+  attachTextarea = (textarea: HTMLTextAreaElement) => {
     this.#textarea = textarea
+  }
+
+  attachBubble = (bubble: HTMLElement) => {
+    this.#bubble = bubble
+    return () => {
+      this.#bubble = undefined
+    }
   }
 
   // カーソルが動いたとき(onselectionchange)と、入力欄が選び直されたとき(onfocus)に呼ぶ。
@@ -39,7 +47,7 @@ export class LinkBubble {
 
   // 入力欄・吹き出しから離れたときに呼ぶ。入力欄から吹き出しへ移るとき(Tab)と、その逆は、消さずに残す
   hideUnlessTo(next: EventTarget | null) {
-    if (next !== this.element && next !== this.#textarea) this.current = null
+    if (next !== this.#bubble && next !== this.#textarea) this.current = null
   }
 
   // 吹き出しを置く({@attach} で吹き出しに付け、current が変わるたびに呼ぶ)。幅は出してみないと分からないため、出した後に決める。
