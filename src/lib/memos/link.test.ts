@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import { urlAt } from './link'
+
+// 本文の中の text の位置(カーソルを text の始まりに置いたときの position)
+function at(body: string, text: string): number {
+  const index = body.indexOf(text)
+  if (index < 0) throw new Error(`"${text}" is not in the body`)
+  return index
+}
+
+describe('urlAt', () => {
+  describe('カーソルの位置', () => {
+    const url = 'https://example.com/a'
+    const body = `メモ ${url} を見る`
+    const start = at(body, url)
+    const end = start + url.length
+
+    it('URL の上にあれば、その URL と始まる位置を返す', () => {
+      expect(urlAt(body, start + 5)).toEqual({ url, start })
+    })
+
+    it('URL のすぐ前とすぐ後ろでも返す', () => {
+      expect(urlAt(body, start)?.url).toBe(url)
+      expect(urlAt(body, end)?.url).toBe(url)
+    })
+
+    it('URL から離れていれば null', () => {
+      expect(urlAt(body, start - 1)).toBeNull()
+      expect(urlAt(body, end + 1)).toBeNull()
+    })
+
+    it('URL が2つあれば、カーソルのある方を返す', () => {
+      const two = 'https://a.example https://b.example'
+      expect(urlAt(two, at(two, 'b.example'))?.url).toBe('https://b.example')
+    })
+  })
+
+  describe('開ける URL', () => {
+    it('http も開ける', () => {
+      expect(urlAt('http://example.com', 0)?.url).toBe('http://example.com')
+    })
+
+    it('http・https 以外は開かない', () => {
+      expect(urlAt('javascript:alert(1)', 0)).toBeNull()
+      expect(urlAt('ftp://example.com', 0)).toBeNull()
+    })
+
+    it('URL として読めないものは開かない', () => {
+      expect(urlAt('https://[x', 0)).toBeNull()
+    })
+  })
+
+  describe('URL の区切り', () => {
+    it('日本語の文に続けて書いても、URL の始まりから見つける', () => {
+      const body = '詳しくはhttps://example.com'
+      expect(urlAt(body, body.length)).toEqual({ url: 'https://example.com', start: at(body, 'https') })
+    })
+
+    it.each([
+      ['半角の空白', ' '],
+      ['全角の空白', '　'],
+      ['タブ', '\t'],
+    ])('%sで区切る', (_, space) => {
+      const body = `https://example.com${space}次`
+      expect(urlAt(body, 0)?.url).toBe('https://example.com')
+      expect(urlAt(body, at(body, '次'))).toBeNull()
+    })
+
+    it('改行で区切る', () => {
+      const body = 'https://example.com\n次の行'
+      expect(urlAt(body, 0)?.url).toBe('https://example.com')
+      expect(urlAt(body, at(body, '次'))).toBeNull()
+    })
+
+    it('日本語の括弧・句読点で区切る', () => {
+      expect(urlAt('「https://example.com」', 1)?.url).toBe('https://example.com')
+      expect(urlAt('『https://example.com』', 1)?.url).toBe('https://example.com')
+      expect(urlAt('（https://example.com）', 1)?.url).toBe('https://example.com')
+      expect(urlAt('https://example.com、次', 0)?.url).toBe('https://example.com')
+      expect(urlAt('https://example.com。', 0)?.url).toBe('https://example.com')
+    })
+
+    it.each(['「', '『', '（', '<'])('後ろに %s が続いても区切る', (mark) => {
+      expect(urlAt(`https://example.com${mark}公式`, 0)?.url).toBe('https://example.com')
+    })
+
+    it('< > " で区切る', () => {
+      expect(urlAt('<https://example.com>', 1)?.url).toBe('https://example.com')
+      expect(urlAt('"https://example.com"', 1)?.url).toBe('https://example.com')
+    })
+
+    it.each(['.', ',', '!', '?', ':', ';', "'", ']', '’'])('後ろに続く %s は URL に含めない', (mark) => {
+      expect(urlAt(`https://example.com${mark}`, 0)?.url).toBe('https://example.com')
+    })
+
+    it('後ろに続く記号が2つ以上でも、全部 URL に含めない', () => {
+      expect(urlAt('(詳しくはhttps://example.com).', 5)?.url).toBe('https://example.com')
+    })
+
+    it('URL の途中の記号は残す', () => {
+      const url = 'https://example.com:8080/a.b?q=1,2'
+      expect(urlAt(url, 0)?.url).toBe(url)
+    })
+
+    it('URL の中の日本語は残す', () => {
+      const url = 'https://ja.wikipedia.org/wiki/日本'
+      expect(urlAt(url, 0)?.url).toBe(url)
+    })
+
+    it('閉じ括弧は、URL の中の開き括弧と対になっていれば残す', () => {
+      const wiki = 'https://ja.wikipedia.org/wiki/Foo_(bar)'
+      expect(urlAt(wiki, 0)?.url).toBe(wiki)
+      expect(urlAt(`(${wiki})`, 1)?.url).toBe(wiki)
+      expect(urlAt(`${wiki}.`, 0)?.url).toBe(wiki)
+    })
+
+    it('URL を囲む括弧は URL に含めない', () => {
+      expect(urlAt('(https://example.com)', 1)?.url).toBe('https://example.com')
+    })
+  })
+})
