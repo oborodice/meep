@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { validate } from './validate'
 
@@ -17,10 +17,6 @@ function post(body: unknown) {
 }
 
 describe('validate', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
   it('正しい値は、確かめた値として次に渡す', async () => {
     const res = await post({ name: 'abc' })
     expect(res.status).toBe(200)

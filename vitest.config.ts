@@ -8,8 +8,14 @@ const INTEGRATION = '**/*.integration.test.ts'
 
 export default defineConfig({
   test: {
+    // テストごとに、差し替えた関数(vi.spyOn)とグローバル(vi.stubGlobal)を元に戻す。
+    // 手で戻すと、確かめる処理が途中で失敗したときに戻らず、後のテストに残るため
+    restoreMocks: true,
+    unstubGlobals: true,
+    // どのプロジェクトにも extends: true を付け、上の設定を引き継ぐ(付けないと、プロジェクトは上の設定を引き継がない)
     projects: [
       {
+        extends: true,
         // ユニットテスト: 保存場所・通信・画面の描画に頼らず、テストの中だけで答えが確かめられるもの。Node.js で動かす
         test: {
           name: 'unit',
@@ -18,6 +24,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         // サーバーの結合テスト: 手元の workerd の中で Worker を動かし、wrangler.jsonc どおりの D1 を渡す。
         // D1 はテストのファイルごとに分けられ、終わったら消える(本番にも、手元の開発用の D1 にも触らない)
         plugins: [

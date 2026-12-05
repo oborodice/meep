@@ -41,6 +41,5 @@ describe('lengthLabel', () => {
     const format = vi.spyOn(Number.prototype, 'toLocaleString')
     lengthLabel('a')
     expect(format.mock.calls).toEqual([['ja-JP'], ['ja-JP']])
-    format.mockRestore()
   })
 })

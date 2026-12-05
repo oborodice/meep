@@ -16,7 +16,6 @@ beforeEach(() => {
     removeItem: (key: string) => stored.delete(key),
   })
   vi.stubGlobal('document', { documentElement: { dataset } })
-  return () => vi.unstubAllGlobals()
 })
 
 describe('readTheme', () => {
