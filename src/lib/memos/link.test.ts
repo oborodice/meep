@@ -40,6 +40,11 @@ describe('urlAt', () => {
       expect(urlAt('http://example.com', 0)?.url).toBe('http://example.com')
     })
 
+    it('大文字で書いても見つける', () => {
+      expect(urlAt('HTTPS://example.com', 0)?.url).toBe('HTTPS://example.com')
+      expect(urlAt('Http://example.com', 0)?.url).toBe('Http://example.com')
+    })
+
     it('http・https 以外は開かない', () => {
       expect(urlAt('javascript:alert(1)', 0)).toBeNull()
       expect(urlAt('ftp://example.com', 0)).toBeNull()

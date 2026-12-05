@@ -1,7 +1,8 @@
 // 本文の中の URL を見つける(カーソルが URL の上にあるときに「リンクを開く」を出すため)。
-// 開けるのは http・https だけにする(javascript: 等を開かないように)。
+// 開けるのは http・https だけにする(javascript: 等を開かないように)。大文字で書いたもの(HTTPS:// 等)も見つける
+// (スマホの入力で、先頭が大文字になることがあるため)。
 // 空白と、日本語の括弧・句読点で区切る(「https://example.com」のように、続けて書かれることが多いため)
-const URL_PATTERN = /https?:\/\/[^\s<>"「」『』（）、。]+/g
+const URL_PATTERN = /https?:\/\/[^\s<>"「」『』（）、。]+/gi
 // URL の後ろに続けて書かれやすい記号は、URL に含めない(「https://example.com.」の . 等)。
 // 閉じ括弧は、URL の中の開き括弧と対になっていれば残す(https://ja.wikipedia.org/wiki/Foo_(bar) 等)
 function trimTrailing(url: string): string {
