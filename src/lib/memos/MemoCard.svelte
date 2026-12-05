@@ -95,7 +95,7 @@
         <!-- 押しても入力欄を選んだままにする(押した瞬間に入力欄から離れ、ボタンが消えてしまうのを防ぐ) -->
         {#if link}
           <a
-            class="link link-primary truncate px-3 text-sm"
+            class="link truncate px-3 text-sm"
             href={link}
             target="_blank"
             rel="noopener noreferrer"
