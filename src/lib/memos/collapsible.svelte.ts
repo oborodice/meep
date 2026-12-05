@@ -22,18 +22,25 @@ export class Collapsible {
   // 入力欄に付ける({@attach collapsible.attach})。付けた時点で一度確かめる(画面の側の $effect が先に動き、
   // まだ入力欄を知らないことがあるため)。幅が変わったとき(画面の回転・ウィンドウの大きさの変更)は、
   // 折り返しが変わるため確かめ直す。
+  // 確かめ直すのは次の描画の前まで待つ。知らせを受けたその場で入力欄の高さを変えると、その変化がまた同じ描画の中で
+  // 知らされ、ブラウザが「ResizeObserver loop completed with undelivered notifications.」の警告を出すため。
   // アロー関数にしているのは、{@attach collapsible.attach} と関数だけを渡しても this がこの Collapsible を指すように
   attach = (textarea: HTMLTextAreaElement) => {
     this.#textarea = textarea
     this.measure()
     let width = textarea.clientWidth
+    let frame = 0
     const observer = new ResizeObserver(() => {
       if (textarea.clientWidth === width) return
       width = textarea.clientWidth
-      this.measure()
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => this.measure())
     })
     observer.observe(textarea)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }
 
   // 高さを中身に合わせ直し、折りたたむほど長いかを確かめる。本文が変わったときに呼ぶ
