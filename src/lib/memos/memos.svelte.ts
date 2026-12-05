@@ -1,5 +1,5 @@
-import { deleteMemo, getAllMemos, putMemo, type AppliedChanges } from '../shared/db'
-import type { Memo } from '../shared/memo'
+import { deleteMemo, getAllMemos, putMemo, type AppliedChanges } from '#shared/db'
+import type { Memo } from '#shared/memo'
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
 const SAVE_DELAY_MS = 500

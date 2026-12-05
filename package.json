@@ -3,11 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "imports": {
+    "#shared/*": "./shared/*.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "npm run build && vite preview",
-    "check": "svelte-check --tsconfig ./src/tsconfig.json && tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p sw/tsconfig.json",
+    "check": "svelte-check --tsconfig ./src/tsconfig.json && tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p sw/tsconfig.json && tsc -p shared/tsconfig.json",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",

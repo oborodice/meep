@@ -1,5 +1,5 @@
 // 一番上の設定ファイル(vite.config.ts・drizzle.config.ts)用の設定。
-// src/・worker/・sw/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
+// src/・sw/・worker/・shared/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
 {
   "compilerOptions": {
     "target": "es2024",

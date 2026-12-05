@@ -7,8 +7,8 @@ import {
   type PrecacheEntry,
 } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
-import { UnauthorizedError } from '../src/lib/shared/api'
-import { SYNC_TAG, sendAll } from '../src/lib/shared/send'
+import { UnauthorizedError } from '#shared/api'
+import { SYNC_TAG, sendAll } from '#shared/send'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] }
 

@@ -1,7 +1,7 @@
-import * as api from '../shared/api'
-import { applyRemote, getSeq, onQueued } from '../shared/db'
+import * as api from '#shared/api'
+import { applyRemote, getSeq, onQueued } from '#shared/db'
 import { memos } from '../memos/memos.svelte'
-import { SYNC_TAG, sendAll } from '../shared/send'
+import { SYNC_TAG, sendAll } from '#shared/send'
 import { session } from '../auth/session.svelte'
 import { syncStatus } from './sync-status.svelte'
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { autosize, resize } from '../autosize'
-  import { isBlank, isTooLong, lengthLabel } from '../shared/memo'
+  import { isBlank, isTooLong, lengthLabel } from '#shared/memo'
   import { memos } from './memos.svelte'
 
   let body = $state('')

@@ -1,0 +1,7 @@
+// shared/ 用の設定。ここのファイルは画面のほか、Service Worker(sw/)とWorker(worker/)からも読み込むため、
+// document や Svelte の状態を使えない、Service Worker と同じ環境で確かめる(設定は sw/ のものを使う)。
+// エディタでも、使った時点で赤線が出る
+{
+  "extends": "../sw/tsconfig.json",
+  "include": ["**/*.ts"]
+}
