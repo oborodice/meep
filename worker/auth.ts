@@ -1,6 +1,10 @@
+import { and, eq, gt, sql } from 'drizzle-orm'
+import type { DrizzleD1Database } from 'drizzle-orm/d1'
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
+import type { AppEnv } from './env'
+import { devices, loginThrottle } from './schema'
 import { validate } from './validate'
 
 // 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる(docs/auth.md)
@@ -32,7 +36,7 @@ async function hashToken(token: string): Promise<string> {
 }
 
 // 端末トークンを Cookie で渡す。JS から読めず(HttpOnly)、ほかのサイトからのリクエストには付かない(SameSite=Strict)
-function setTokenCookie(c: Context<{ Bindings: Env }>, token: string): void {
+function setTokenCookie(c: Context<AppEnv>, token: string): void {
   setCookie(c, TOKEN_COOKIE, token, {
     httpOnly: true,
     secure: true,
@@ -43,42 +47,47 @@ function setTokenCookie(c: Context<{ Bindings: Env }>, token: string): void {
 }
 
 // 総当たり対策。止めているなら、受け付けるまでの残り(ミリ秒)を返す。止めていなければ 0
-async function getLockRemaining(db: D1Database, now: number): Promise<number> {
+async function getLockRemaining(db: DrizzleD1Database, now: number): Promise<number> {
   const row = await db
-    .prepare('SELECT locked_until FROM login_throttle WHERE id = 1')
-    .first<{ locked_until: number }>()
+    .select({ lockedUntil: loginThrottle.lockedUntil })
+    .from(loginThrottle)
+    .where(eq(loginThrottle.id, 1))
+    .get()
   if (!row) throw new Error('login_throttle is not initialized')
-  return Math.max(0, row.locked_until - now)
+  return Math.max(0, row.lockedUntil - now)
 }
 
 // 失敗を数え、上限に達したら止める(止めたら数え直す)。右辺の failures は書き換える前の値
-async function recordFailure(db: D1Database, now: number): Promise<void> {
+async function recordFailure(db: DrizzleD1Database, now: number): Promise<void> {
+  const reachesLimit = sql`${loginThrottle.failures} + 1 >= ${MAX_LOGIN_FAILURES}`
   await db
-    .prepare(
-      `UPDATE login_throttle
-       SET failures = CASE WHEN failures + 1 >= ?1 THEN 0 ELSE failures + 1 END,
-           locked_until = CASE WHEN failures + 1 >= ?1 THEN ?2 ELSE locked_until END
-       WHERE id = 1`,
-    )
-    .bind(MAX_LOGIN_FAILURES, now + LOGIN_LOCK_MS)
-    .run()
+    .update(loginThrottle)
+    .set({
+      failures: sql`CASE WHEN ${reachesLimit} THEN 0 ELSE ${loginThrottle.failures} + 1 END`,
+      lockedUntil: sql`CASE WHEN ${reachesLimit} THEN ${now + LOGIN_LOCK_MS} ELSE ${loginThrottle.lockedUntil} END`,
+    })
+    .where(eq(loginThrottle.id, 1))
 }
 
 // 成功したら数え直す(失敗がなければ書き込まない)
-async function resetFailures(db: D1Database): Promise<void> {
-  await db.prepare('UPDATE login_throttle SET failures = 0 WHERE id = 1 AND failures > 0').run()
+async function resetFailures(db: DrizzleD1Database): Promise<void> {
+  await db
+    .update(loginThrottle)
+    .set({ failures: 0 })
+    .where(and(eq(loginThrottle.id, 1), gt(loginThrottle.failures, 0)))
 }
 
-const auth = new Hono<{ Bindings: Env }>()
+const app = new Hono<AppEnv>()
 
 // 合言葉が合えば、端末トークンを作って渡す。D1 にはハッシュだけを残す。
 // 失敗が続いたら、しばらくは合言葉を確かめずに 429 を返す
-auth.post('/login', validate('json', loginInput), async (c) => {
+app.post('/login', validate('json', loginInput), async (c) => {
   const { passphrase } = c.req.valid('json')
   if (!c.env.PASSPHRASE) throw new Error('PASSPHRASE is not configured')
 
+  const db = c.var.db
   const now = Date.now()
-  const lockRemaining = await getLockRemaining(c.env.DB, now)
+  const lockRemaining = await getLockRemaining(db, now)
   if (lockRemaining > 0) {
     c.header('Retry-After', String(Math.ceil(lockRemaining / 1000)))
     return c.json({ error: 'Too many failed attempts' }, 429)
@@ -87,45 +96,45 @@ auth.post('/login', validate('json', loginInput), async (c) => {
   // 比べる時間から合言葉を推測されないよう、ハッシュにして長さを揃え、一定時間で比べる
   const [given, expected] = await Promise.all([sha256(passphrase), sha256(c.env.PASSPHRASE)])
   if (!crypto.subtle.timingSafeEqual(given, expected)) {
-    await recordFailure(c.env.DB, now)
+    await recordFailure(db, now)
     return c.json({ error: 'Invalid passphrase' }, 401)
   }
-  await resetFailures(c.env.DB)
+  await resetFailures(db)
 
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)))
   const userAgent = (c.req.header('user-agent') ?? '').slice(0, USER_AGENT_MAX_LENGTH)
-  await c.env.DB.prepare(
-    `INSERT INTO devices (id, token_hash, user_agent, created_at, last_used_at)
-     VALUES (?, ?, ?, ?, ?)`,
-  )
-    .bind(crypto.randomUUID(), await hashToken(token), userAgent, now, now)
-    .run()
+  await db.insert(devices).values({
+    id: crypto.randomUUID(),
+    tokenHash: await hashToken(token),
+    userAgent,
+    createdAt: now,
+    lastUsedAt: now,
+  })
 
   setTokenCookie(c, token)
   return c.body(null, 204)
 })
 
 // 端末トークンがない・知らない・期限切れなら 401 を返す(リダイレクトはしない。裏で送っているときに気付けるように)
-export const requireDevice: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
+export const requireDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, TOKEN_COOKIE)
   if (!token) return c.json({ error: 'Unauthorized' }, 401)
 
+  const db = c.var.db
   const now = Date.now()
-  const device = await c.env.DB.prepare(
-    'SELECT id, last_used_at FROM devices WHERE token_hash = ? AND last_used_at > ?',
-  )
-    .bind(await hashToken(token), now - TOKEN_TTL_MS)
-    .first<{ id: string; last_used_at: number }>()
+  const device = await db
+    .select({ id: devices.id, lastUsedAt: devices.lastUsedAt })
+    .from(devices)
+    .where(and(eq(devices.tokenHash, await hashToken(token)), gt(devices.lastUsedAt, now - TOKEN_TTL_MS)))
+    .get()
   if (!device) return c.json({ error: 'Unauthorized' }, 401)
 
   // 使うたびに期限を延ばす(D1 と Cookie の両方)
-  if (now - device.last_used_at > TOUCH_INTERVAL_MS) {
-    await c.env.DB.prepare('UPDATE devices SET last_used_at = ? WHERE id = ?')
-      .bind(now, device.id)
-      .run()
+  if (now - device.lastUsedAt > TOUCH_INTERVAL_MS) {
+    await db.update(devices).set({ lastUsedAt: now }).where(eq(devices.id, device.id))
     setTokenCookie(c, token)
   }
   await next()
 }
 
-export default auth
+export default app
