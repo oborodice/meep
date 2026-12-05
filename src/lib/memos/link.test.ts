@@ -112,6 +112,11 @@ describe('urlAt', () => {
       expect(urlAt(url, 0)?.url).toBe(url)
     })
 
+    // 直さないと決めた動き。URL の後ろに文を続けるときは、空白か括弧・句読点で区切って書いてもらう
+    it('区切らずに続けた日本語は URL に含める(パスの日本語と見分けられないため)', () => {
+      expect(urlAt('https://example.comを見る', 0)?.url).toBe('https://example.comを見る')
+    })
+
     it('閉じ括弧は、URL の中の開き括弧と対になっていれば残す', () => {
       const wiki = 'https://ja.wikipedia.org/wiki/Foo_(bar)'
       expect(urlAt(wiki, 0)?.url).toBe(wiki)
