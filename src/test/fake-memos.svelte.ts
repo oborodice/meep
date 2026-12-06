@@ -12,6 +12,8 @@ const initial = () => ({
 
 export const fakeMemos = $state({
   ...initial(),
+  // 保存済みのメモを読み込む。既定では、すぐ読み込み終わる
+  load: vi.fn(async () => {}),
   add: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
