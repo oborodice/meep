@@ -125,6 +125,12 @@ describe("足す", () => {
     expect(categories.add("次")?.position).toBe(8);
   });
 
+  it("名前の前後の空白・改行を取り除いて保存する(取り除いた後の長さで確かめる)", async () => {
+    const { categories } = await load();
+    expect(categories.add(" \n買い物　")?.name).toBe("買い物");
+    expect(categories.add(` ${"あ".repeat(MAX_CATEGORY_NAME_LENGTH)} `)).toBeDefined();
+  });
+
   it("名前は上限ちょうどまで認める", async () => {
     const { categories } = await load();
     expect(categories.add("あ".repeat(MAX_CATEGORY_NAME_LENGTH))).toBeDefined();
@@ -158,6 +164,12 @@ describe("名前を変える", () => {
     expect(await getCategory("b")).toEqual(renamed);
     expect(await getOutbox()).toEqual([helpers.entry("b", "put", "categories")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [renamed], deleted: [] }]);
+  });
+
+  it("名前の前後の空白・改行を取り除いて保存する", async () => {
+    const { categories } = await loadThree();
+    categories.rename("b", "  新しい名前\n");
+    expect(categories.get("b")?.name).toBe("新しい名前");
   });
 
   it.each([

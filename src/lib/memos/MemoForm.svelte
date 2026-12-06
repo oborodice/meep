@@ -4,6 +4,9 @@
   import { isBlank, isTooLong, lengthLabel } from "#shared/memo";
   import { memos } from "./memos.svelte";
 
+  // 書いたメモを入れるカテゴリ。省くと未分類(すべてのメモの画面)
+  let { categoryId = null }: { categoryId?: string | null } = $props();
+
   let body = $state("");
   let input: HTMLTextAreaElement;
   const blank = $derived(isBlank(body));
@@ -18,7 +21,7 @@
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
     if (blank || tooLong) return;
-    memos.add(body);
+    memos.add(body, categoryId);
     body = "";
     // ボタンで追加すると選択がボタンに移るため、続けて書けるよう入力欄に戻す
     input.focus();

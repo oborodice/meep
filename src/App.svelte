@@ -1,7 +1,7 @@
 <script lang="ts">
   import LoginForm from "./lib/auth/LoginForm.svelte";
-  import MemoCard from "./lib/memos/card/MemoCard.svelte";
   import MemoForm from "./lib/memos/MemoForm.svelte";
+  import MemoList from "./lib/memos/MemoList.svelte";
   import { memos } from "./lib/memos/memos.svelte";
   import AppShell from "./lib/nav/AppShell.svelte";
   import { route } from "./lib/nav/route.svelte";
@@ -11,6 +11,7 @@
   import UndoTrash from "./lib/memos/UndoTrash.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import TrashList from "./lib/memos/TrashList.svelte";
+  import CategoryPage from "./lib/categories/CategoryPage.svelte";
 </script>
 
 <!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す(テーマは選べる)。ログインできたら、いつもの画面に戻る -->
@@ -29,20 +30,14 @@
     {/snippet}
 
     <SyncStatus />
-    {#if route.current === "all"}
+    {#if route.current.kind === "all"}
       <MemoForm />
-      <!-- メモがないときの表示は、端末の保存から読み終えてから出す(読み込みの間に一瞬出ないように) -->
-      {#if memos.list.length > 0}
-        <ul class="space-y-2">
-          {#each memos.list as memo (memo.id)}
-            <li><MemoCard {memo} /></li>
-          {/each}
-        </ul>
-      {:else if memos.loaded}
-        <p class="text-sm text-base-content/70">
-          メモはまだありません。上の欄に書くと、ここに並びます
-        </p>
-      {/if}
+      <MemoList list={memos.list} empty="メモはまだありません。上の欄に書くと、ここに並びます" />
+    {:else if route.current.kind === "category"}
+      <!-- カテゴリを切り替えたら、書きかけの欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されないように) -->
+      {#key route.current.id}
+        <CategoryPage id={route.current.id} />
+      {/key}
     {:else}
       <TrashList />
     {/if}

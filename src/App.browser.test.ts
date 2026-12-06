@@ -4,12 +4,18 @@ import { render } from "vitest-browser-svelte";
 import { memo } from "#shared/test/memo";
 import App from "./App.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
+import { category } from "#shared/test/categories";
+import { TRASH, categoryRoute } from "./lib/nav/routes";
+import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
+vi.mock("./lib/categories/categories.svelte", async () => ({
+  categories: (await import("./test/fake-categories.svelte")).fakeCategories,
+}));
 vi.mock("./lib/auth/session.svelte", async () => ({
   session: (await import("./test/fake-session.svelte")).fakeSession,
 }));
@@ -39,6 +45,7 @@ beforeEach(() => {
   fakeSession.loginRequired = false;
   resetRoute();
   resetMemos();
+  resetCategories();
   resetSyncStatus();
 });
 
@@ -124,7 +131,7 @@ describe("メモがないとき", () => {
 
 describe("ゴミ箱", () => {
   it("ゴミ箱が空だと伝え、書く欄・メモの一覧は出さない。知らせと取り消しは出す", async () => {
-    fakeRoute.current = "trash";
+    fakeRoute.current = TRASH;
     fakeMemos.list = [memo("a", "メモA")];
     noticesAreDue();
     await render(App);
@@ -136,7 +143,7 @@ describe("ゴミ箱", () => {
   });
 
   it("ゴミ箱のメモを並べる(すべてのメモは出さない)", async () => {
-    fakeRoute.current = "trash";
+    fakeRoute.current = TRASH;
     fakeMemos.list = [memo("a", "メモA")];
     fakeMemos.trashed = [memo("b", "メモB", { trashedAt: 1 })];
     await render(App);
@@ -147,8 +154,32 @@ describe("ゴミ箱", () => {
   it("画面を切り替えたら、中身も切り替える", async () => {
     await render(App);
     await expect.element(memoInput).toBeInTheDocument();
-    fakeRoute.current = "trash";
+    fakeRoute.current = TRASH;
     await expect.element(emptyTrash).toBeVisible();
     await expect.element(memoInput).not.toBeInTheDocument();
+  });
+});
+
+describe("カテゴリ", () => {
+  beforeEach(() => {
+    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+  });
+
+  it("そのカテゴリの見出し・書く欄・メモを出し、ほかのメモは出さない", async () => {
+    fakeRoute.current = categoryRoute("c1");
+    fakeMemos.list = [memo("a", "買い物のメモ", { categoryId: "c1" }), memo("b", "未分類のメモ")];
+    await render(App);
+    await expect.element(page.getByRole("heading", { level: 2 })).toHaveTextContent("買い物");
+    await expect.element(memoInput).toBeInTheDocument();
+    await expect.element(memoCards).toHaveValue("買い物のメモ");
+  });
+
+  it("別のカテゴリに切り替えたら、書きかけの欄を空にする(ほかのカテゴリに持ち越さない)", async () => {
+    fakeRoute.current = categoryRoute("c1");
+    await render(App);
+    await memoInput.fill("書きかけ");
+    fakeRoute.current = categoryRoute("c2");
+    await expect.element(page.getByRole("heading", { level: 2 })).toHaveTextContent("仕事");
+    await expect.element(memoInput).toHaveValue("");
   });
 });

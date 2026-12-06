@@ -2,11 +2,18 @@ import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { category } from "#shared/test/categories";
+import { isOneLine } from "../../test/one-line";
+import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
+import { TRASH, categoryRoute } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import AppShell from "./AppShell.svelte";
 import { SIDEBAR_KEY } from "./sidebar-open";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
+vi.mock("../categories/categories.svelte", async () => ({
+  categories: (await import("../../test/fake-categories.svelte")).fakeCategories,
+}));
 vi.mock("./route.svelte", async () => ({
   route: (await import("../../test/fake-route.svelte")).fakeRoute,
 }));
@@ -31,6 +38,7 @@ function show() {
 
 beforeEach(() => {
   resetRoute();
+  resetCategories();
 });
 
 // 画面の大きさを、ほかのテストの既定(414×896)に戻す。測るテストが、変えた大きさで動かないように
@@ -43,8 +51,39 @@ it("上の列に、今の画面の名前と、右に置くものを出し、そ�
   await expect.element(title).toHaveTextContent("すべてのメモ");
   await expect.element(action).toBeVisible();
   await expect.element(content).toBeVisible();
-  fakeRoute.current = "trash";
+  fakeRoute.current = TRASH;
   await expect.element(title).toHaveTextContent("ゴミ箱");
+});
+
+it("カテゴリの画面では、カテゴリの名前を出す(名前を変えたら変わる)", async () => {
+  fakeCategories.list = [category("c1", "買い物")];
+  fakeRoute.current = categoryRoute("c1");
+  await show();
+  await expect.element(title).toHaveTextContent("買い物");
+  fakeCategories.list = [category("c1", "食べ物")];
+  await expect.element(title).toHaveTextContent("食べ物");
+});
+
+it("ないカテゴリ(読み終える前・消された)の画面では、名前を空にする", async () => {
+  fakeRoute.current = categoryRoute("none");
+  await show();
+  await expect.element(title).toHaveTextContent("");
+});
+
+it("長い名前は1行で切り、マウスを乗せると全体が出る(title)。右に置くものは押し縮めない", async () => {
+  await page.viewport(NARROW.width, NARROW.height);
+  const long = "とても長いカテゴリの名前".repeat(4);
+  fakeCategories.list = [category("c1", long)];
+  fakeRoute.current = categoryRoute("c1");
+  await show();
+  await expect.element(title).toHaveAttribute("title", long);
+  const heading = title.element();
+  expect(heading.scrollWidth).toBeGreaterThan(heading.clientWidth);
+  // 右に置くものは押し縮められず(文字が折れず、1行のまま)、画面の中に収まったまま
+  const right = action.element();
+  expect(right.getBoundingClientRect().right).toBeLessThanOrEqual(NARROW.width);
+  expect(right.scrollWidth).toBeLessThanOrEqual(right.clientWidth);
+  expect(isOneLine(right)).toBe(true);
 });
 
 describe("狭い画面", () => {

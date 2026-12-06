@@ -1,19 +1,19 @@
 // 今どの画面を出しているか。URL のパスで決め、戻る・進むで切り替わる(スマホの戻るで一覧に戻れるように)。
 // サーバーと Service Worker は、知らないパスにも index.html を返すため、どのパスで開いてもここに来る
-import { PATHS, parse, type Route } from "./routes";
+import { ALL, isSame, parse, pathOf, type Route } from "./routes";
 
 // 知らないパスで開いたら、すべてのメモを出し、URL も / に直す(履歴は増やさない)
 function initial(): Route {
   const route = parse(location.pathname);
   if (route) return route;
-  history.replaceState(null, "", PATHS.all);
-  return "all";
+  history.replaceState(null, "", pathOf(ALL));
+  return ALL;
 }
 
 let current = $state<Route>(initial());
 
 addEventListener("popstate", () => {
-  current = parse(location.pathname) ?? "all";
+  current = parse(location.pathname) ?? ALL;
 });
 
 export const route = {
@@ -22,12 +22,21 @@ export const route = {
   },
   // その画面のパス(リンクの href に使う)
   path(to: Route): string {
-    return PATHS[to];
+    return pathOf(to);
+  },
+  // 今の画面か(サイドバーの印に使う)
+  is(to: Route): boolean {
+    return isSame(current, to);
   },
   // 画面を切り替え、履歴に積む。今の画面と同じなら、何もしない(戻るが空振りしないように)
   go(to: Route): void {
-    if (to === current) return;
-    history.pushState(null, "", PATHS[to]);
+    if (isSame(to, current)) return;
+    history.pushState(null, "", pathOf(to));
+    current = to;
+  },
+  // 画面を切り替え、今の履歴を置き換える(なくなったカテゴリを開いたとき等。戻るで、なくなった画面に戻らないように)
+  replace(to: Route): void {
+    history.replaceState(null, "", pathOf(to));
     current = to;
   },
 };

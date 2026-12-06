@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
   import { NAMES } from "./routes";
   import Sidebar from "./Sidebar.svelte";
@@ -12,6 +13,14 @@
   let drawerOpen = $state(false);
   // 広い画面で、サイドバーを開いておくか。端末に覚える
   let sidebarOpen = $state(readSidebarOpen());
+
+  // 今の画面の名前。カテゴリは、その名前(読み終える前・ないカテゴリは空)
+  const title = $derived.by(() => {
+    const current = route.current;
+    return current.kind === "category"
+      ? (categories.get(current.id)?.name ?? "")
+      : NAMES[current.kind];
+  });
 
   function toggleSidebar() {
     sidebarOpen = !sidebarOpen;
@@ -49,9 +58,10 @@
 >
   {@render menuButton("md:hidden", drawerOpen, () => (drawerOpen = !drawerOpen))}
   {@render menuButton("hidden md:inline-flex", sidebarOpen, toggleSidebar)}
-  <!-- 今の画面の名前(サイドバーを隠しても、今どこを見ているかが分かるように) -->
-  <h1 class="font-bold">{NAMES[route.current]}</h1>
-  <div class="ml-auto flex items-center gap-2">
+  <!-- 今の画面の名前(サイドバーを隠しても、今どこを見ているかが分かるように)。長い名前は1行で切る(全体はカテゴリの画面の見出しに出す) -->
+  <h1 class="min-w-0 truncate font-bold" {title}>{title}</h1>
+  <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->
+  <div class="ml-auto flex shrink-0 items-center gap-2">
     {@render actions()}
   </div>
 </header>

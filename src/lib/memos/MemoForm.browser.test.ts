@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cdp, page, userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH } from "#shared/memo";
+import { pressKeyWhileComposing } from "../../test/ime";
 import MemoForm from "./MemoForm.svelte";
 import { memos } from "./memos.svelte";
 
@@ -20,10 +21,6 @@ function pressEnterWith(modifier: string) {
   return userEvent.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
 }
 
-// Chromium の操作の窓口(CDP)のうち、使う分。窓口の型は @vitest/browser-playwright の型を読み込むと付くが、
-// 読み込むと Node.js の型まで src/ に入り、src/ で Node.js を使っても型チェックで止まらなくなるため、ここに書く
-type ChromiumSession = { send(method: string, params: Record<string, unknown>): Promise<unknown> };
-
 // マウスが主の端末(PC)か。開いたときに入力欄を選ぶかが変わる
 function pointerIsFine(fine: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -40,16 +37,23 @@ describe("追加する", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文");
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null);
     await expect.element(input).toHaveValue("");
     await expect.element(input).toHaveFocus();
+  });
+
+  it("カテゴリを渡すと、そのカテゴリに入れて追加する", async () => {
+    await render(MemoForm, { categoryId: "c1" });
+    await userEvent.fill(input, "本文");
+    await userEvent.click(addButton);
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1");
   });
 
   it.each(["Control", "Meta"])("%s+Enter で追加する(Mac は Cmd+Enter)", async (modifier) => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await pressEnterWith(modifier);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文");
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null);
   });
 
   it("Enter だけなら、改行し、追加しない", async () => {
@@ -63,20 +67,8 @@ describe("追加する", () => {
   it("変換中の Ctrl+Enter では、追加しない(変換を確定するつもりのキーで、追加してしまわないように)", async () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
-    // 本物の変換(IME)を起こし、変換中のまま Ctrl+Enter を押す。Chromium の操作の窓口(CDP)を使う
-    const session = cdp() as unknown as ChromiumSession;
-    await session.send("Input.imeSetComposition", {
-      text: "へんかん",
-      selectionStart: 4,
-      selectionEnd: 4,
-    });
-    await session.send("Input.dispatchKeyEvent", {
-      type: "rawKeyDown",
-      key: "Enter",
-      code: "Enter",
-      windowsVirtualKeyCode: 13,
-      modifiers: 2, // Ctrl
-    });
+    // 本物の変換(IME)を起こし、変換中のまま Ctrl+Enter を押す(2 は Ctrl)
+    await pressKeyWhileComposing("へんかん", "Enter", 2);
     expect(memos.add).not.toHaveBeenCalled();
   });
 

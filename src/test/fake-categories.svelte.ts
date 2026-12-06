@@ -1,0 +1,30 @@
+// ブラウザのテストで、カテゴリの状態(src/lib/categories/categories.svelte.ts)の代わりに使う。
+// 本物と同じく、値を変えると画面に伝わる($state)。端末の保存・送信はしない(categories の結合テストで確かめている)
+import { vi } from "vitest";
+import type { Category } from "#shared/category";
+
+const initial = () => ({
+  // サイドバーに出す並び。テストの中から変える
+  list: [] as Category[],
+  // 端末の保存から読み終えたか。テストの中から変える
+  loaded: true,
+});
+
+export const fakeCategories = $state({
+  ...initial(),
+  get(id: string): Category | undefined {
+    return fakeCategories.list.find((category) => category.id === id);
+  },
+  load: vi.fn(async () => {}),
+  add: vi.fn(),
+  rename: vi.fn(),
+  remove: vi.fn(),
+});
+
+// 始めの状態(カテゴリなし・読み終えた)に戻す。前のテストで変えた値を残さないため
+export function resetCategories(): void {
+  Object.assign(fakeCategories, initial());
+  fakeCategories.add.mockReset();
+  fakeCategories.rename.mockReset();
+  fakeCategories.remove.mockReset();
+}
