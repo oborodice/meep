@@ -50,7 +50,7 @@ app.get("/", validate("query", sinceQuery), async (c) => {
     .orderBy(memos.seq);
 
   return c.json({
-    memos: results.map(({ seq: _, ...memo }) => memo),
+    memos: results.map(({ seq: _seq, ...memo }) => memo),
     seq: results.at(-1)?.seq ?? since,
   });
 });

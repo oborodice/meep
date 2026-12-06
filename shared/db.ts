@@ -34,7 +34,8 @@ const DB_VERSION = 3;
 
 const db = openDB<JeepDB>("jeep", DB_VERSION, {
   upgrade(db) {
-    for (const name of [...db.objectStoreNames]) db.deleteObjectStore(name);
+    // 回しながら消すため、先に名前の一覧を写しておく
+    for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name);
     db.createObjectStore("memos", { keyPath: "id" });
     db.createObjectStore("outbox", { keyPath: "id" });
     db.createObjectStore("meta");
