@@ -1,6 +1,8 @@
-// テストの設定。vite.config.ts とは分け、アプリのビルド用のプラグイン(Cloudflare・PWA 等)をテストに持ち込まない。
+// テストの設定。vite.config.ts とは分け、アプリのビルド用のプラグイン(Cloudflare・PWA 等)はテストに持ち込まず、
+// 要るプロジェクトにだけ、要るもの(Svelte)を入れる。
 // 動かす環境ごとに「プロジェクト」を分け、npm test 1つで全部を動かす
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
+import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vitest/config'
 
 // 結合テスト(保存場所・通信につないで確かめる)のファイル名。ユニットテストと分けるため
@@ -21,6 +23,22 @@ export default defineConfig({
           name: 'unit',
           include: ['shared/**/*.test.ts', 'src/**/*.test.ts', 'sw/**/*.test.ts', 'worker/**/*.test.ts'],
           exclude: [INTEGRATION],
+        },
+      },
+      {
+        extends: true,
+        // 端末の結合テスト: 端末の保存(IndexedDB)につないで確かめる。Node.js で動かし、IndexedDB は fake-indexeddb で置く。
+        // $state・$effect を使うファイル(*.svelte.ts)を動かすため、Svelte のプラグインを入れ、ブラウザ向けとして扱う。
+        // ブラウザ向けにするには2つとも要る(どちらかが欠けると、$effect が動かない):
+        // - environment: *.svelte.ts をブラウザ向けに変換させる(src/test/browser-build.ts)
+        // - resolve.conditions: Svelte 自体も、ブラウザ向けのものを読み込む
+        plugins: [svelte()],
+        resolve: { conditions: ['browser'] },
+        test: {
+          name: 'device',
+          environment: './src/test/browser-build.ts',
+          include: [`shared/${INTEGRATION}`, `src/${INTEGRATION}`],
+          setupFiles: ['./src/test/indexeddb.ts'],
         },
       },
       {
