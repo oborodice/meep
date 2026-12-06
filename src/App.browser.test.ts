@@ -42,10 +42,10 @@ beforeEach(() => {
   resetSyncStatus();
 });
 
-// 同期の知らせと「元に戻す」の知らせが、出るはずの状態にする(送れていないメモと、取り消せるメモがある)
+// 同期の知らせと「元に戻す」の知らせが、出るはずの状態にする(送れていないメモと、ゴミ箱に入れた直後のメモがある)
 function noticesAreDue() {
   Object.assign(fakeSyncStatus, { pending: 1, online: false });
-  fakeMemos.removed = memo("x", "消したメモ");
+  fakeMemos.justTrashed = "x";
 }
 
 describe("ログインが要るとき", () => {

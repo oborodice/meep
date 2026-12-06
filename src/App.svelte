@@ -8,7 +8,7 @@
   import { session } from "./lib/auth/session.svelte";
   import SyncButton from "./lib/sync/SyncButton.svelte";
   import SyncStatus from "./lib/sync/SyncStatus.svelte";
-  import UndoRemove from "./lib/memos/UndoRemove.svelte";
+  import UndoTrash from "./lib/memos/UndoTrash.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
 </script>
 
@@ -46,6 +46,6 @@
       <p class="text-sm text-base-content/70">ゴミ箱は空です</p>
     {/if}
 
-    <UndoRemove />
+    <UndoTrash />
   </AppShell>
 {/if}

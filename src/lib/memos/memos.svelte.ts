@@ -3,17 +3,25 @@ import type { Memo } from "#shared/memo";
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
 const SAVE_DELAY_MS = 500;
-// 削除は、この時間だけ取り消せる。その間は端末とサーバーに削除を反映しない
-// (サーバーは削除済みのメモを生き返らせないため、取り消せる間は送らずに待つ)
-const UNDO_REMOVE_MS = 5_000;
+// ゴミ箱に入れた直後は、この時間だけ取り消しを出す。ゴミ箱に入れるのはふつうの編集なのですぐ保存し、
+// 取り消すときは、ゴミ箱から戻す編集を送る
+const UNDO_TRASH_MS = 5_000;
 
-const list = $state<Memo[]>([]);
+// このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ
+const all = $state<Memo[]>([]);
+// すべてのメモ(ゴミ箱の外)と、ゴミ箱(入れた時刻の新しい順)
+const list = $derived(all.filter((memo) => memo.trashedAt === null));
+const trashed = $derived(
+  all
+    .filter((memo): memo is Memo & { trashedAt: number } => memo.trashedAt !== null)
+    .sort((a, b) => b.trashedAt - a.trashedAt),
+);
 // 端末の保存から読み終えたか(読み終えるまでは、メモがないとは言えない)
 let loaded = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
-// 取り消せる間の、削除したメモ(一度に1つだけ)
-let removed = $state<Memo | null>(null);
-let removeTimer: ReturnType<typeof setTimeout> | undefined;
+// 取り消しを出している、ゴミ箱に入れたメモのID(一度に1つだけ)
+let justTrashed = $state<string | null>(null);
+let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
 // 同じブラウザのほかのタブに、このタブでの変更を知らせる。IndexedDB はタブ同士で共有されるが、
 // 一覧はタブごとに持つため、知らせないとオフラインの間は揃わず、古い一覧のタブで編集すると上書きしてしまう。
@@ -35,18 +43,18 @@ function storeMemo(memo: Memo): void {
 
 // 書いた時刻の新しい順に並べる
 function sortList(): void {
-  list.sort((a, b) => b.createdAt - a.createdAt);
+  all.sort((a, b) => b.createdAt - a.createdAt);
 }
 
 function indexOf(id: string): number {
-  return list.findIndex((memo) => memo.id === id);
+  return all.findIndex((memo) => memo.id === id);
 }
 
 function saveNow(id: string): void {
   const i = indexOf(id);
   if (i === -1) return;
   // $state のプロキシのままでは IndexedDB に保存できず、ほかのタブにも送れないため、素のオブジェクトにする
-  storeMemo($state.snapshot(list[i]));
+  storeMemo($state.snapshot(all[i]));
 }
 
 function saveLater(id: string): void {
@@ -71,28 +79,27 @@ function deleteNow(id: string): void {
   notifyOtherTabs({ saved: [], deleted: [id] });
 }
 
-// 取り消せる状態を終える(確定・取り消し・ほかで削除されたとき)
-function clearRemoved(): void {
-  clearTimeout(removeTimer);
-  removed = null;
+// 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除されたとき)
+function clearUndo(): void {
+  clearTimeout(undoTimer);
+  justTrashed = null;
 }
 
-// 取り消せる間の削除を確定する
-function commitRemoval(): void {
-  if (!removed) return;
-  const { id } = removed;
-  clearRemoved();
-  deleteNow(id);
+// ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
+function setTrashedAt(i: number, trashedAt: number | null): void {
+  const { id } = all[i];
+  cancelSave(id);
+  all[i] = { ...all[i], trashedAt };
+  saveNow(id);
 }
 
-// 画面を離れる前に、間を置いている保存と、取り消せる間の削除を済ませる
+// 画面を離れる前に、間を置いている保存を済ませる
 function flushPending(): void {
   for (const [id, timer] of pendingSaves) {
     clearTimeout(timer);
     saveNow(id);
   }
   pendingSaves.clear();
-  commitRemoval();
 }
 
 addEventListener("pagehide", flushPending);
@@ -101,8 +108,14 @@ document.addEventListener("visibilitychange", () => {
 });
 
 export const memos = {
+  // すべてのメモ(ゴミ箱の外)。書いた時刻の新しい順
   get list(): readonly Memo[] {
     return list;
+  },
+
+  // ゴミ箱の中のメモ。ゴミ箱に入れた時刻の新しい順
+  get trashed(): readonly Memo[] {
+    return trashed;
   },
 
   // 端末の保存から読み終えたか。メモがないときの表示を、読み込みの間に出さないために使う
@@ -113,8 +126,8 @@ export const memos = {
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
   async load(): Promise<void> {
     const stored = await getAllMemos();
-    const known = new Set(list.map((memo) => memo.id));
-    list.push(...stored.filter((memo) => !known.has(memo.id)));
+    const known = new Set(all.map((memo) => memo.id));
+    all.push(...stored.filter((memo) => !known.has(memo.id)));
     sortList();
     loaded = true;
   },
@@ -128,7 +141,7 @@ export const memos = {
       updatedAt: now,
       trashedAt: null,
     };
-    list.unshift(memo);
+    all.unshift(memo);
     storeMemo(memo);
     return memo;
   },
@@ -136,43 +149,46 @@ export const memos = {
   update(id: string, patch: { body?: string }): void {
     const i = indexOf(id);
     if (i === -1) return;
-    list[i] = { ...list[i], ...patch, updatedAt: Date.now() };
+    all[i] = { ...all[i], ...patch, updatedAt: Date.now() };
     saveLater(id);
   },
 
-  // 取り消せる間の、削除したメモ(取り消しの表示に使う)
-  get removed(): Memo | null {
-    return removed;
+  // 取り消しを出している、ゴミ箱に入れたメモのID(取り消しの表示に使う)
+  get justTrashed(): string | null {
+    return justTrashed;
   },
 
-  // 一覧からすぐ外し、少し待ってから削除を確定する(その間は undoRemove で戻せる)
-  remove(id: string): void {
+  // ゴミ箱に入れてすぐ保存し、少しの間だけ取り消しを出す(取り消せるのは直前の1つだけ)。
+  // 直した時刻は変えない(本文を直したわけではないため)
+  moveToTrash(id: string): void {
+    const i = indexOf(id);
+    if (i === -1 || all[i].trashedAt !== null) return;
+    setTrashedAt(i, Date.now());
+    clearUndo();
+    justTrashed = id;
+    undoTimer = setTimeout(clearUndo, UNDO_TRASH_MS);
+  },
+
+  // ゴミ箱から戻して、すぐ保存する(元の位置は、書いた時刻で決まる)
+  restore(id: string): void {
+    const i = indexOf(id);
+    if (i === -1 || all[i].trashedAt === null) return;
+    setTrashedAt(i, null);
+    if (justTrashed === id) clearUndo();
+  },
+
+  // 直前にゴミ箱に入れたメモを戻す
+  undoTrash(): void {
+    if (justTrashed) memos.restore(justTrashed);
+  },
+
+  // ゴミ箱に入れずに、取り消しも出さずに、完全に削除する。空にしたカード(取り消して空のカードに戻す意味がないため)と、
+  // ゴミ箱の「完全に削除」(画面で確かめてから呼ぶ)で使う
+  deleteForever(id: string): void {
     const i = indexOf(id);
     if (i === -1) return;
-    // 保存を待っている編集は先に保存し、取り消したときに最新の内容で戻せるようにする
-    if (pendingSaves.has(id)) {
-      cancelSave(id);
-      saveNow(id);
-    }
-    // 前に削除したメモは、ここで確定する(取り消せるのは直前の1つだけ)
-    commitRemoval();
-    removed = $state.snapshot(list[i]);
-    list.splice(i, 1);
-    removeTimer = setTimeout(commitRemoval, UNDO_REMOVE_MS);
-  },
-
-  undoRemove(): void {
-    if (!removed) return;
-    list.push(removed);
-    sortList();
-    clearRemoved();
-  },
-
-  // 取り消しを出さずに、すぐ削除する(空にしたカードを消すとき。取り消して空のカードに戻す意味がないため)
-  removeNow(id: string): void {
-    const i = indexOf(id);
-    if (i === -1) return;
-    list.splice(i, 1);
+    if (justTrashed === id) clearUndo();
+    all.splice(i, 1);
     cancelSave(id);
     deleteNow(id);
   },
@@ -181,20 +197,18 @@ export const memos = {
   // ここでは保存も送信待ちへの積み込みもしない
   applyRemote({ saved, deleted }: AppliedChanges): void {
     for (const id of deleted) {
-      // 取り消せる間に、ほかで削除された。もう取り消せないため、取り消しの表示を消す
-      if (removed?.id === id) clearRemoved();
+      // 取り消しを出している間に、ほかで削除された。もう戻せないため、取り消しの表示を消す
+      if (justTrashed === id) clearUndo();
       cancelSave(id);
       const i = indexOf(id);
-      if (i !== -1) list.splice(i, 1);
+      if (i !== -1) all.splice(i, 1);
     }
     for (const memo of saved) {
       // 入力中(保存を待っている)のメモは上書きしない。手元の編集が後から送られて勝つ
       if (pendingSaves.has(memo.id)) continue;
-      // 取り消せる間の削除したメモは、一覧に戻さない(この後、削除が確定する)
-      if (removed?.id === memo.id) continue;
       const i = indexOf(memo.id);
-      if (i === -1) list.push(memo);
-      else list[i] = memo;
+      if (i === -1) all.push(memo);
+      else all[i] = memo;
     }
     if (saved.length > 0) sortList();
   },

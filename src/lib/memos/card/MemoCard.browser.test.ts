@@ -9,7 +9,7 @@ import { syncStatus } from "../../sync/sync-status.svelte";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
-  memos: { update: vi.fn(), remove: vi.fn(), removeNow: vi.fn() },
+  memos: { update: vi.fn(), moveToTrash: vi.fn(), deleteForever: vi.fn() },
 }));
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
@@ -62,45 +62,45 @@ describe("書く", () => {
 });
 
 describe("空にしたとき", () => {
-  it("空(空白・改行だけ)にして入力欄から離れたら、取り消しを出さずに消す", async () => {
+  it("空(空白・改行だけ)にして入力欄から離れたら、ゴミ箱に入れずに完全に削除する", async () => {
     await shown("本文");
     await userEvent.fill(input, " \n ");
     leave();
-    expect(memos.removeNow).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
   it("入力中は消さない(全部消して書き直す途中で、カードが消えないように)", async () => {
     await shown("本文");
     await userEvent.fill(input, " \n ");
-    expect(memos.removeNow).not.toHaveBeenCalled();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
   });
 
   it("入力欄から離れずに画面を閉じても、消す", async () => {
     await shown("本文");
     await userEvent.fill(input, " \n ");
     closePage();
-    expect(memos.removeNow).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
   it("選んでいないカードは、空でも、画面を閉じたときに消さない(離れたときと同じく、書いていたカードだけを片付ける)", async () => {
     await shown(" ");
     closePage();
-    expect(memos.removeNow).not.toHaveBeenCalled();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
   });
 
   it("空でなければ、離れても消さない", async () => {
     await shown("本文");
     await userEvent.click(input);
     leave();
-    expect(memos.removeNow).not.toHaveBeenCalled();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
   });
 });
 
 describe("削除のボタン", () => {
-  it("押したら、取り消せる形で消す", async () => {
+  it("押したら、ゴミ箱に入れる", async () => {
     await shown("本文");
     await userEvent.click(deleteButton);
-    expect(memos.remove).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(memos.moveToTrash).toHaveBeenCalledExactlyOnceWith(ID);
   });
 });
 

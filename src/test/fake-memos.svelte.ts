@@ -4,10 +4,11 @@ import { vi } from "vitest";
 import type { Memo } from "#shared/memo";
 
 const initial = () => ({
-  // 一覧に出すメモ。テストの中から変える
+  // すべてのメモ・ゴミ箱に出すメモ。テストの中から変える
   list: [] as Memo[],
-  // 取り消せるメモ。テストの中から変える
-  removed: null as Memo | null,
+  trashed: [] as Memo[],
+  // 取り消しを出している、ゴミ箱に入れたメモのID。テストの中から変える
+  justTrashed: null as string | null,
   // 端末の保存から読み終えたか。テストの中から変える
   loaded: true,
 });
@@ -18,12 +19,13 @@ export const fakeMemos = $state({
   load: vi.fn(async () => {}),
   add: vi.fn(),
   update: vi.fn(),
-  remove: vi.fn(),
-  removeNow: vi.fn(),
-  undoRemove: vi.fn(),
+  moveToTrash: vi.fn(),
+  restore: vi.fn(),
+  undoTrash: vi.fn(),
+  deleteForever: vi.fn(),
 });
 
-// 始めの状態(メモなし・取り消せるメモなし・読み終えた)に戻す。前のテストで変えた値を残さないため
+// 始めの状態(メモなし・ゴミ箱は空・取り消しなし・読み終えた)に戻す。前のテストで変えた値を残さないため
 export function resetMemos(): void {
   Object.assign(fakeMemos, initial());
 }

@@ -1,9 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { memo } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
-import UndoRemove from "./UndoRemove.svelte";
+import UndoTrash from "./UndoTrash.svelte";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -17,25 +16,25 @@ beforeEach(() => {
   resetMemos();
 });
 
-it("消した直後に出し、取り消せなくなったら消す", async () => {
-  await render(UndoRemove);
-  fakeMemos.removed = memo("a");
-  await expect.element(notice).toHaveTextContent("メモを削除しました 元に戻す");
-  fakeMemos.removed = null;
+it("ゴミ箱に入れた直後に出し、取り消しの時間が過ぎたら消す", async () => {
+  await render(UndoTrash);
+  fakeMemos.justTrashed = "a";
+  await expect.element(notice).toHaveTextContent("ゴミ箱に移しました 元に戻す");
+  fakeMemos.justTrashed = null;
   await expect.element(notice).not.toBeInTheDocument();
 });
 
-it("「元に戻す」を押したら、消したメモを戻す", async () => {
-  fakeMemos.removed = memo("a");
-  await render(UndoRemove);
+it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
   await userEvent.click(page.getByRole("button", { name: "元に戻す" }));
-  expect(fakeMemos.undoRemove).toHaveBeenCalledOnce();
+  expect(fakeMemos.undoTrash).toHaveBeenCalledOnce();
 });
 
-it("続けて消したら、出し直す(新しく消したことが分かるように)", async () => {
-  fakeMemos.removed = memo("a");
-  await render(UndoRemove);
+it("続けて入れたら、出し直す(新しく入れたことが分かるように)", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
   const first = notice.element();
-  fakeMemos.removed = memo("b");
+  fakeMemos.justTrashed = "b";
   await expect.poll(() => notice.element()).not.toBe(first);
 });

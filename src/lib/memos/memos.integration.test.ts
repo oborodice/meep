@@ -13,7 +13,7 @@ type Memos = (typeof import("./memos.svelte"))["memos"];
 let browser: Browser;
 
 beforeEach(() => {
-  // 保存までの間(0.5秒)と取り消せる間(5秒)を待たずに進め、時刻も決めるため、偽の時計を使う
+  // 保存までの間(0.5秒)と取り消しを出す間(5秒)を待たずに進め、時刻も決めるため、偽の時計を使う
   useFakeClock(NOW);
   // memos.svelte.ts は、一覧や保存を待っている編集をファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules();
@@ -66,6 +66,16 @@ describe("読み込み", () => {
   it("端末のメモを、書いた時刻の新しい順に並べる", async () => {
     const { memos } = await loadThree();
     expect(ids(memos.list)).toEqual(["c", "b", "a"]);
+  });
+
+  it("ゴミ箱の中のメモは、すべてのメモには出さず、ゴミ箱に出す", async () => {
+    const { memos, helpers } = await load();
+    await helpers.saveSent(writtenAt("a", 1));
+    await helpers.saveSent({ ...writtenAt("b", 2), trashedAt: 5 });
+
+    await memos.load();
+    expect(ids(memos.list)).toEqual(["a"]);
+    expect(ids(memos.trashed)).toEqual(["b"]);
   });
 
   it("読み込む前に書いたメモは残し、端末にあっても重ねない", async () => {
@@ -142,103 +152,159 @@ describe("編集", () => {
 describe("相手がないとき", () => {
   it.each([
     ["一覧にないメモを編集する", (memos: Memos) => memos.update("unknown", { body: "本文" })],
-    ["一覧にないメモを消す", (memos: Memos) => memos.remove("unknown")],
-    ["一覧にないメモをすぐ消す", (memos: Memos) => memos.removeNow("unknown")],
-    ["消したものがないのに取り消す", (memos: Memos) => memos.undoRemove()],
+    ["一覧にないメモをゴミ箱に入れる", (memos: Memos) => memos.moveToTrash("unknown")],
+    ["一覧にないメモを戻す", (memos: Memos) => memos.restore("unknown")],
+    ["ゴミ箱にないメモを戻す", (memos: Memos) => memos.restore("b")],
+    ["一覧にないメモを完全に削除する", (memos: Memos) => memos.deleteForever("unknown")],
+    ["ゴミ箱に入れていないのに取り消す", (memos: Memos) => memos.undoTrash()],
     [
       "このタブにないメモの削除を受け取る",
       (memos: Memos) => memos.applyRemote({ saved: [], deleted: ["unknown"] }),
     ],
   ])("%s と、何もしない", async (_, act) => {
-    const { memos } = await loadThree();
+    const { memos, getOutbox } = await loadThree();
     act(memos);
     await wait(5000);
     expect(memos.list).toEqual([writtenAt("c", 3), writtenAt("b", 2), writtenAt("a", 1)]);
-    expect(memos.removed).toBeNull();
+    expect(memos.trashed).toEqual([]);
+    expect(memos.justTrashed).toBeNull();
+    expect(await getOutbox()).toEqual([]);
     expect(browser.otherTabs.posted).toEqual([]);
   });
 });
 
-describe("消す", () => {
-  it("一覧からすぐ外して取り消しを出し、5秒たったら端末から消して送信待ちに積み、ほかのタブに知らせる", async () => {
+describe("ゴミ箱に入れる", () => {
+  it("すべてのメモから外してゴミ箱に移し、すぐ保存して送信待ちに積み、ほかのタブに知らせる(直した時刻は変えない)", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
-    memos.remove("b");
+    memos.moveToTrash("b");
+    const trashed = { ...writtenAt("b", 2), trashedAt: NOW };
     expect(ids(memos.list)).toEqual(["c", "a"]);
-    expect(memos.removed).toEqual(writtenAt("b", 2));
+    expect(memos.trashed).toEqual([trashed]);
 
-    await wait(4999);
-    expect(await getMemo("b")).toEqual(writtenAt("b", 2));
-    expect(await getOutbox()).toEqual([]);
-
-    await wait(1);
-    expect(memos.removed).toBeNull();
-    expect(await getMemo("b")).toBeUndefined();
-    expect(await getOutbox()).toEqual([helpers.entry("b", "delete")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
+    await idle();
+    expect(await getMemo("b")).toEqual(trashed);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [trashed], deleted: [] }]);
   });
 
-  it("取り消すと、元の位置に戻り、5秒たっても消さない", async () => {
-    const { memos, getMemo } = await loadThree();
-    memos.remove("b");
-    memos.undoRemove();
-    expect(ids(memos.list)).toEqual(["c", "b", "a"]);
-    expect(memos.removed).toBeNull();
-
-    await wait(5000);
-    expect(await getMemo("b")).toEqual(writtenAt("b", 2));
-    expect(browser.otherTabs.posted).toEqual([]);
-  });
-
-  it("取り消した後に別のメモを消しても、そのメモは5秒の間取り消せる(前の5秒は引き継がない)", async () => {
-    const { memos, getMemo } = await loadThree();
-    memos.remove("b");
-    memos.undoRemove();
+  it("ゴミ箱は、入れた時刻の新しい順に並べる", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("c");
     await wait(1000);
-    memos.remove("c");
-
-    await wait(4999);
-    expect(memos.removed?.id).toBe("c");
-    expect(await getMemo("c")).toEqual(writtenAt("c", 3));
-    await wait(1);
-    expect(await getMemo("c")).toBeUndefined();
+    memos.moveToTrash("a");
+    expect(ids(memos.trashed)).toEqual(["a", "c"]);
   });
 
-  it("保存を待っている編集は先に保存し、取り消すと最新の内容で戻る", async () => {
+  it("保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
     const { memos, getMemo } = await loadThree();
     memos.update("b", { body: "編集" });
-    memos.remove("b");
-    await idle();
-    expect(await getMemo("b")).toEqual(editedAt("b", 2, "編集"));
-
-    memos.undoRemove();
-    expect(inList(memos, "b")).toEqual(editedAt("b", 2, "編集"));
+    memos.moveToTrash("b");
+    await wait(500);
+    const trashed = { ...editedAt("b", 2, "編集"), trashedAt: NOW };
+    expect(await getMemo("b")).toEqual(trashed);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [trashed], deleted: [] }]);
   });
 
-  it("続けて消したら、前の削除はその場で確定し、取り消せるのは後のものだけ", async () => {
-    const { memos, getMemo } = await loadThree();
-    memos.remove("b");
-    memos.remove("c");
-    await idle();
-    expect(await getMemo("b")).toBeUndefined();
-    expect(memos.removed?.id).toBe("c");
+  it("取り消しを5秒だけ出す。ゴミ箱の中身は、その後も変えない", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("b");
+    expect(memos.justTrashed).toBe("b");
+    await wait(4999);
+    expect(memos.justTrashed).toBe("b");
+    await wait(1);
+    expect(memos.justTrashed).toBeNull();
+    expect(ids(memos.trashed)).toEqual(["b"]);
+  });
 
-    memos.undoRemove();
-    expect(ids(memos.list)).toEqual(["c", "a"]);
+  it("続けて入れたら、取り消しは後のものに替わり、そこから5秒出す。前のものはゴミ箱に残る", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("b");
+    await wait(1000);
+    memos.moveToTrash("c");
+    expect(memos.justTrashed).toBe("c");
+
+    await wait(4999);
+    expect(memos.justTrashed).toBe("c");
+    await wait(1);
+    expect(memos.justTrashed).toBeNull();
+    expect(ids(memos.trashed)).toEqual(["c", "b"]);
+  });
+
+  it("ゴミ箱の中のメモをもう一度入れても、何もしない(入れた時刻を変えない)", async () => {
+    const { memos, getOutbox, helpers } = await loadThree();
+    memos.moveToTrash("b");
+    await wait(1000);
+    memos.moveToTrash("b");
+    expect(memos.trashed).toEqual([{ ...writtenAt("b", 2), trashedAt: NOW }]);
+    await idle();
+    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
   });
 });
 
-describe("すぐ消す(空にしたカード)", () => {
-  it("取り消しを出さずに端末から消し、保存を待っている編集は保存しない", async () => {
+describe("ゴミ箱から戻す", () => {
+  it("書いた時刻の位置に戻し、すぐ保存して送信待ちに積み、ほかのタブに知らせる", async () => {
+    const { memos, getMemo, getOutbox, helpers } = await loadThree();
+    memos.moveToTrash("b");
+    await idle();
+    browser.otherTabs.posted.length = 0;
+
+    memos.restore("b");
+    expect(ids(memos.list)).toEqual(["c", "b", "a"]);
+    expect(memos.trashed).toEqual([]);
+    await idle();
+    expect(await getMemo("b")).toEqual(writtenAt("b", 2));
+    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [writtenAt("b", 2)], deleted: [] }]);
+  });
+
+  it("取り消しを出しているメモを戻したら、取り消しを消す", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("b");
+    memos.restore("b");
+    expect(memos.justTrashed).toBeNull();
+  });
+
+  it("取り消しを出していない、前に入れたメモを戻しても、取り消しは出したまま", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("b");
+    memos.moveToTrash("c");
+    memos.restore("b");
+    expect(memos.justTrashed).toBe("c");
+  });
+
+  it("取り消すと、直前に入れたメモを戻す", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.moveToTrash("b");
+    memos.undoTrash();
+    expect(ids(memos.list)).toEqual(["c", "b", "a"]);
+    expect(memos.justTrashed).toBeNull();
+    await idle();
+    expect(await getMemo("b")).toEqual(writtenAt("b", 2));
+  });
+});
+
+describe("完全に削除する(空にしたカード・ゴミ箱の完全に削除)", () => {
+  it("ゴミ箱に入れず、取り消しも出さずに端末から消し、保存を待っている編集は保存しない", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
     memos.update("b", { body: "" });
-    memos.removeNow("b");
+    memos.deleteForever("b");
     expect(ids(memos.list)).toEqual(["c", "a"]);
-    expect(memos.removed).toBeNull();
+    expect(memos.justTrashed).toBeNull();
 
     await wait(500);
     expect(await getMemo("b")).toBeUndefined();
     expect(await getOutbox()).toEqual([helpers.entry("b", "delete")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
+  });
+
+  it("ゴミ箱の中のメモも消す。取り消しを出していれば消す(もう戻せないため)", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.moveToTrash("b");
+    memos.deleteForever("b");
+    expect(memos.trashed).toEqual([]);
+    expect(memos.justTrashed).toBeNull();
+    await idle();
+    expect(await getMemo("b")).toBeUndefined();
   });
 });
 
@@ -246,16 +312,13 @@ describe("画面を離れるとき", () => {
   it.each([
     ["画面を閉じる(pagehide)", () => browser.dispatch("pagehide")],
     ["画面が裏に回る", () => browser.setVisibility("hidden")],
-  ])("%s と、保存を待っている編集と、取り消せる間の削除を、その場で済ませる", async (_, leave) => {
+  ])("%s と、保存を待っている編集を、その場で保存する", async (_, leave) => {
     const { memos, getMemo } = await loadThree();
     memos.update("a", { body: "編集" });
-    memos.remove("b");
 
     leave();
     await idle();
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "編集"));
-    expect(await getMemo("b")).toBeUndefined();
-    expect(memos.removed).toBeNull();
   });
 });
 
@@ -303,19 +366,23 @@ describe("受け取った変更(applyRemote)", () => {
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
   });
 
-  it("取り消せる間のメモがほかで削除されたら、取り消しの表示を消す", async () => {
+  it("ゴミ箱に入れた・戻したメモは、ゴミ箱とすべてのメモの間で移す", async () => {
     const { memos } = await loadThree();
-    memos.remove("b");
-    memos.applyRemote({ saved: [], deleted: ["b"] });
-    expect(memos.removed).toBeNull();
+    memos.applyRemote({ saved: [{ ...writtenAt("b", 2), trashedAt: 5 }], deleted: [] });
+    expect(ids(memos.list)).toEqual(["c", "a"]);
+    expect(ids(memos.trashed)).toEqual(["b"]);
+
+    memos.applyRemote({ saved: [writtenAt("b", 2)], deleted: [] });
+    expect(ids(memos.list)).toEqual(["c", "b", "a"]);
+    expect(memos.trashed).toEqual([]);
   });
 
-  it("取り消せる間のメモがほかで保存されても、一覧に戻さない(この後、削除が確定する)", async () => {
+  it("取り消しを出しているメモがほかで削除されたら、取り消しを消す", async () => {
     const { memos } = await loadThree();
-    memos.remove("b");
-    memos.applyRemote({ saved: [writtenAt("b", 2, "ほかの端末の内容")], deleted: [] });
-    expect(ids(memos.list)).toEqual(["c", "a"]);
-    expect(memos.removed?.id).toBe("b");
+    memos.moveToTrash("b");
+    memos.applyRemote({ saved: [], deleted: ["b"] });
+    expect(memos.justTrashed).toBeNull();
+    expect(memos.trashed).toEqual([]);
   });
 
   it("ほかのタブからの知らせも、同じく一覧に出す", async () => {
@@ -326,7 +393,7 @@ describe("受け取った変更(applyRemote)", () => {
 });
 
 describe("画面に伝わる", () => {
-  it("一覧の変化(書く・編集・消す・受け取る)が、画面に伝わる", async () => {
+  it("一覧の変化(書く・編集・ゴミ箱に入れる・戻す・消す・受け取る)が、画面に伝わる", async () => {
     const { memos, watch, flushSync } = await load();
     const seen = watch(() => memos.list.map((memo) => memo.body).join(","));
     const added = memos.add("1");
@@ -335,17 +402,31 @@ describe("画面に伝わる", () => {
     flushSync();
     memos.applyRemote({ saved: [writtenAt("x", 0)], deleted: [] });
     flushSync();
-    memos.removeNow(added.id);
+    memos.moveToTrash(added.id);
     flushSync();
-    expect(seen).toEqual(["", "1", "2", "2,x", "x"]);
+    memos.restore(added.id);
+    flushSync();
+    memos.deleteForever(added.id);
+    flushSync();
+    expect(seen).toEqual(["", "1", "2", "2,x", "x", "2,x", "x"]);
+  });
+
+  it("ゴミ箱の変化が、画面に伝わる", async () => {
+    const { memos, watch, flushSync } = await loadThree();
+    const seen = watch(() => ids(memos.trashed).join(","));
+    memos.moveToTrash("b");
+    flushSync();
+    memos.restore("b");
+    flushSync();
+    expect(seen).toEqual(["", "b", ""]);
   });
 
   it("取り消しの表示が、画面に伝わる", async () => {
     const { memos, watch, flushSync } = await loadThree();
-    const seen = watch(() => memos.removed?.id ?? null);
-    memos.remove("b");
+    const seen = watch(() => memos.justTrashed);
+    memos.moveToTrash("b");
     flushSync();
-    memos.undoRemove();
+    memos.undoTrash();
     flushSync();
     expect(seen).toEqual([null, "b", null]);
   });
