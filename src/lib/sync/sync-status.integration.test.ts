@@ -1,19 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { memo, remove, save } from '#shared/test/memos'
+import { stubBrowser, type Browser } from '../../test/browser'
 
-// ブラウザの window の代わり。オンライン・オフラインの知らせを送るのに使う
-let windowEvents: EventTarget
+// ブラウザの代わり。テストごとに load で置き直す
+let browser: Browser
 
 beforeEach(() => {
-  windowEvents = new EventTarget()
-  vi.stubGlobal('addEventListener', windowEvents.addEventListener.bind(windowEvents))
   // 読み込んだときの値を確かめるため、テストごとに読み込み直す
   vi.resetModules()
 })
 
 // オンラインかを決めてから読み込む。見張りの補助も、同じ Svelte を使うように一緒に読み込み直す
 async function load(onLine = true) {
-  vi.stubGlobal('navigator', { onLine })
+  browser = stubBrowser({ onLine })
   const { syncStatus } = await import('./sync-status.svelte')
   const { watch, flushSync } = await import('../../test/watch.svelte')
   return { syncStatus, watch, flushSync }
@@ -27,9 +26,9 @@ describe('オンラインか', () => {
   it('オフライン・オンラインの知らせで変わり、画面に伝わる', async () => {
     const { syncStatus, watch, flushSync } = await load()
     const seen = watch(() => syncStatus.online)
-    windowEvents.dispatchEvent(new Event('offline'))
+    browser.dispatch('offline')
     flushSync()
-    windowEvents.dispatchEvent(new Event('online'))
+    browser.dispatch('online')
     flushSync()
     expect(seen).toEqual([true, false, true])
   })

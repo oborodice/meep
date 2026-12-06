@@ -1,30 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteMemo } from '#shared/api'
 import { server } from '#shared/test/server'
+import { stubBrowser, type Browser, type BrowserOptions } from '../../test/browser'
+import { idle, useFakeClock, wait } from '../../test/clock'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 
-// ブラウザの代わり
-
-// 画面(document)の代わり。表か裏か(visibilityState)と、その切り替えの知らせを持つ
-let page: EventTarget & { visibilityState: DocumentVisibilityState }
-// window の代わり。オンラインに戻った知らせを送るのに使う
-let windowEvents: EventTarget
-
-function setVisibility(state: DocumentVisibilityState): void {
-  page.visibilityState = state
-  page.dispatchEvent(new Event('visibilitychange'))
-}
+// ブラウザの代わり。テストごとに load で置き直す
+let browser: Browser
 
 // 準備
 
 beforeEach(() => {
-  // 送り直し(5秒〜5分)と受け取り(30秒ごと)の間隔は待てないため、偽の時計で進める。
-  // IndexedDB の代わりは setImmediate で動くため、それは偽にしない
-  vi.useFakeTimers({
-    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
-  })
+  // 送り直し(5秒〜5分)と受け取り(30秒ごと)の間隔は待てないため、偽の時計で進める
+  useFakeClock()
   // sync.ts は、送っている最中か・次の送り直しまでの間等をファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules()
 })
@@ -40,36 +30,9 @@ function silenceErrors() {
 
 // 読み込む処理
 
-type Options = {
-  loggedIn?: boolean
-  onLine?: boolean
-  visible?: boolean
-  serviceWorker?: unknown
-}
-
 // ブラウザの仕組みを置いてから、同期の処理と、それが使う状態・補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
-async function load({ loggedIn = true, onLine = true, visible = true, serviceWorker }: Options = {}) {
-  const stored = new Map(loggedIn ? [['jeep:logged-in', '1']] : [])
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => stored.set(key, value),
-    removeItem: (key: string) => stored.delete(key),
-  })
-  page = Object.assign(new EventTarget(), {
-    visibilityState: (visible ? 'visible' : 'hidden') as DocumentVisibilityState,
-  })
-  vi.stubGlobal('document', page)
-  windowEvents = new EventTarget()
-  vi.stubGlobal('addEventListener', windowEvents.addEventListener.bind(windowEvents))
-  vi.stubGlobal('navigator', serviceWorker === undefined ? { onLine } : { onLine, serviceWorker })
-  // ほかのタブへの知らせ。本物では、前のテストで読み込んだものの通り道も残っていて、知らせが届いてしまう(テスト同士が混ざる)ため、何もしない代わりを置く
-  vi.stubGlobal(
-    'BroadcastChannel',
-    class {
-      addEventListener() {}
-      postMessage() {}
-    },
-  )
+async function load(options?: BrowserOptions) {
+  browser = stubBrowser(options)
   return {
     ...(await import('./sync')),
     ...(await import('./sync-status.svelte')),
@@ -81,22 +44,6 @@ async function load({ loggedIn = true, onLine = true, visible = true, serviceWor
 }
 
 // 待つ処理
-
-// Node.js の setImmediate。偽の時計で止まらず、IndexedDB の代わりもこれで動く。
-// src/ の型チェックはブラウザ向けで Node.js の型がないため、ここで型を付けて取り出す
-const setImmediate = (globalThis as unknown as { setImmediate: (callback: () => void) => void }).setImmediate
-
-// 端末の保存(IndexedDB の代わり)と、送る・受け取る処理が終わるのを待つ。
-// 終わったかは確かめず、100回順番を譲り、その間に終わる分を待つ(今のテストでは足りている)
-async function idle(): Promise<void> {
-  for (let i = 0; i < 100; i++) await new Promise<void>((resolve) => setImmediate(resolve))
-}
-
-// 偽の時計を進め、その間に動いた処理が終わるまで待つ
-async function wait(ms: number): Promise<void> {
-  vi.advanceTimersByTime(ms)
-  await idle()
-}
 
 // 開けるまで待たせる仕掛け。送っている最中・受け取りの最中を作るのに使う
 function gate() {
@@ -165,7 +112,7 @@ describe('送る時機', () => {
     await idle()
 
     status = 204
-    windowEvents.dispatchEvent(new Event('online'))
+    browser.dispatch('online')
     await idle()
     expect(sends(sent.requests())).toEqual(['PUT /api/memos/a', 'PUT /api/memos/a'])
   })
@@ -180,7 +127,7 @@ describe('送る時機', () => {
     await idle()
 
     status = 204
-    setVisibility('visible')
+    browser.setVisibility('visible')
     await idle()
     expect(sends(sent.requests())).toEqual(['PUT /api/memos/a', 'PUT /api/memos/a'])
   })
@@ -291,12 +238,12 @@ describe('受け取る', () => {
     await wait(30 * SECOND)
     expect(pulls(sent.requests())).toHaveLength(first + 1)
 
-    setVisibility('hidden')
+    browser.setVisibility('hidden')
     await wait(60 * SECOND)
     expect(pulls(sent.requests())).toHaveLength(first + 1)
 
     // 戻ったときは、送り終えたときにも受け取るため、その分を除いて数える
-    setVisibility('visible')
+    browser.setVisibility('visible')
     await idle()
     const back = pulls(sent.requests()).length
     await wait(30 * SECOND)
@@ -448,11 +395,11 @@ describe('同期の状態', () => {
     await idle()
     expect(syncStatus.pending).toBe(1)
 
-    setVisibility('hidden')
+    browser.setVisibility('hidden')
     // Service Worker が送り、送信待ちから消した
     const [entry] = await getOutbox()
     await removeOutboxEntry(entry)
-    setVisibility('visible')
+    browser.setVisibility('visible')
     await idle()
     expect(syncStatus.pending).toBe(0)
   })
@@ -471,7 +418,7 @@ describe('画面を閉じた後に任せる(Background Sync)', () => {
     await idle()
     expect(register).not.toHaveBeenCalled()
 
-    setVisibility('hidden')
+    browser.setVisibility('hidden')
     await idle()
     expect(register).toHaveBeenCalledWith('outbox')
   })
@@ -496,13 +443,13 @@ describe('画面を閉じた後に任せる(Background Sync)', () => {
     startSync()
     await idle()
 
-    setVisibility('hidden')
+    browser.setVisibility('hidden')
     await idle()
     expect(error).not.toHaveBeenCalled()
 
     failure = new Error('unexpected')
-    setVisibility('visible')
-    setVisibility('hidden')
+    browser.setVisibility('visible')
+    browser.setVisibility('hidden')
     await idle()
     expect(error).toHaveBeenCalledWith(failure)
   })
@@ -512,7 +459,7 @@ describe('画面を閉じた後に任せる(Background Sync)', () => {
     const error = silenceErrors()
     const { startSync } = await load({ serviceWorker: { ready: Promise.resolve({}) } })
     startSync()
-    setVisibility('hidden')
+    browser.setVisibility('hidden')
     await idle()
     expect(error).not.toHaveBeenCalled()
   })
@@ -522,7 +469,7 @@ describe('画面を閉じた後に任せる(Background Sync)', () => {
     const error = silenceErrors()
     const { startSync } = await load()
     startSync()
-    setVisibility('hidden')
+    browser.setVisibility('hidden')
     await idle()
     expect(error).not.toHaveBeenCalled()
   })
