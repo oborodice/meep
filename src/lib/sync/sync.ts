@@ -11,17 +11,20 @@ const RETRY_MAX_MS = 5 * 60_000;
 // 画面を開いている間、ほかの端末の変更をこの間隔で受け取る
 const PULL_INTERVAL_MS = 30_000;
 
-let sending = false;
+// 送っている最中の処理(終わるまで待てるように持つ)
+let sending: Promise<boolean> | undefined;
 let sendAgain = false;
 let retryDelay = RETRY_MIN_MS;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
-let pulling = false;
+// 受け取りの最中の処理(終わるまで待てるように持つ)
+let pulling: Promise<boolean> | undefined;
 let pullTimer: ReturnType<typeof setInterval> | undefined;
 
 // 同期を始める。いつ送り、いつ受け取るかは、ここにまとめる。
-// 送信待ちは、積んだとき・開いたとき(前に送り損ねた分)・オンラインに戻ったとき・画面に戻ったときに送る。
+// 送信待ちは、積んだとき・開いたとき(前に送り損ねた分)・オンラインに戻ったとき・画面に戻ったとき・
+// 同期ボタンを押したとき(syncNow)に送る。
 // 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバーへ入れておく)・ウィンドウを選んだとき・
-// 画面を開いている間の一定間隔。画面が裏にある間は受け取りを止め、通信と電池を使わない。
+// 同期ボタンを押したとき・画面を開いている間の一定間隔。画面が裏にある間は受け取りを止め、通信と電池を使わない。
 // 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)
 export function startSync(): void {
   onQueued(() => {
@@ -70,6 +73,15 @@ export function resumeSync(): void {
   void sendOutbox();
 }
 
+// 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。両方できたかを返す。
+// 受け取りの最中なら、それが終わるのを待ってから、もう一度受け取る(押す前に始まった受け取りには、
+// 押す直前のほかの端末の変更が入っていないかもしれないため)。送り終えたときの受け取りと重なり、2回受け取ることがあるが、害はない
+export async function syncNow(): Promise<boolean> {
+  if (!(await sendOutbox())) return false;
+  await pulling;
+  return pull();
+}
+
 function startPolling(): void {
   stopPolling();
   pullTimer = setInterval(() => void pull(), PULL_INTERVAL_MS);
@@ -79,15 +91,23 @@ function stopPolling(): void {
   clearInterval(pullTimer);
 }
 
-// 送信待ちを全部送る。送っている最中に呼ばれたら、終わった後にもう一度送る
-async function sendOutbox(): Promise<void> {
+// 送信待ちを全部送り、送れたかを返す。送っている最中に呼ばれたら、終わった後にもう一度送り、その終わりを待つ
+function sendOutbox(): Promise<boolean> {
   // ログインが要る間は送らない(送っても 401 になるだけ)。ログインし直したら resumeSync で再開する
-  if (session.loginRequired) return;
+  if (session.loginRequired) return Promise.resolve(false);
   if (sending) {
     sendAgain = true;
-    return;
+    return sending;
   }
-  sending = true;
+  sending = runSend().finally(() => {
+    sending = undefined;
+    void syncStatus.refresh();
+  });
+  return sending;
+}
+
+// 送信待ちを、送っている間の積み直しがなくなるまで送る。送れたら受け取り、失敗したら送り直しを予約する
+async function runSend(): Promise<boolean> {
   clearTimeout(retryTimer);
   try {
     do {
@@ -97,32 +117,38 @@ async function sendOutbox(): Promise<void> {
     retryDelay = RETRY_MIN_MS;
     syncStatus.setFailing(false);
     void pull();
+    return true;
   } catch (error) {
     // ログインが要るときは送り直さない(送信待ちは残したまま、画面でログインを促す)
-    if (error instanceof api.UnauthorizedError) return session.requireLogin();
+    if (error instanceof api.UnauthorizedError) {
+      session.requireLogin();
+      return false;
+    }
     console.error(error);
     syncStatus.setFailing(true);
     retryTimer = setTimeout(sendOutbox, retryDelay);
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
-  } finally {
-    sending = false;
-    void syncStatus.refresh();
+    return false;
   }
 }
 
-// 前回より後にサーバーで変わった分を受け取り、端末と画面に反映する。
-// 失敗したら記録だけして、次のきっかけで受け取り直す
-async function pull(): Promise<void> {
+// 前回より後にサーバーで変わった分を受け取り、端末と画面に反映し、受け取れたかを返す。
+// 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録だけして、次のきっかけで受け取り直す
+function pull(): Promise<boolean> {
   // オフラインと分かっているときは、失敗するだけなので受け取らない
-  if (pulling || !navigator.onLine || session.loginRequired) return;
-  pulling = true;
+  if (!navigator.onLine || session.loginRequired) return Promise.resolve(false);
+  pulling ??= receive().finally(() => (pulling = undefined));
+  return pulling;
+}
+
+async function receive(): Promise<boolean> {
   try {
     const { memos: remote, seq } = await api.getMemos(await getSeq());
     memos.applyRemote(await applyRemote(remote, seq));
+    return true;
   } catch (error) {
-    if (error instanceof api.UnauthorizedError) return session.requireLogin();
-    console.error(error);
-  } finally {
-    pulling = false;
+    if (error instanceof api.UnauthorizedError) session.requireLogin();
+    else console.error(error);
+    return false;
   }
 }

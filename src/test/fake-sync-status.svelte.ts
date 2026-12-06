@@ -1,5 +1,7 @@
 // ブラウザのテストで、同期の状態(src/lib/sync/sync-status.svelte.ts)の代わりに使う。
 // 本物と同じく、値を変えると画面に伝わる($state)。テストの中から変える
+import type { SyncResult } from "../lib/sync/sync-status.svelte";
+
 const INITIAL = {
   // 送信待ちの件数
   pending: 0,
@@ -9,6 +11,8 @@ const INITIAL = {
   failing: false,
   // 送信待ちが1日より長く残っているか
   stale: false,
+  // 同期ボタンを押した結果
+  result: null as SyncResult | null,
 };
 
 export const fakeSyncStatus = $state({

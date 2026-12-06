@@ -18,7 +18,7 @@ vi.mock("./lib/memos/memos.svelte", async () => ({
 vi.mock("./lib/sync/sync-status.svelte", async () => ({
   syncStatus: (await import("./test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
-vi.mock("./lib/sync/sync", () => ({ resumeSync: vi.fn() }));
+vi.mock("./lib/sync/sync", () => ({ resumeSync: vi.fn(), syncNow: vi.fn() }));
 
 const loginForm = page.getByLabelText("合言葉");
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
@@ -26,6 +26,7 @@ const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
 const themeSelect = page.getByRole("combobox", { name: "表示" });
 const syncNotice = page.getByText(/^オフラインです/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
+const syncButton = page.getByRole("button", { name: "同期する" });
 
 function memo(id: string, body: string): Memo {
   return { id, body, createdAt: 1, updatedAt: 1 };
@@ -44,7 +45,7 @@ function noticesAreDue() {
 }
 
 describe("ログインが要るとき", () => {
-  it("ログイン画面だけを出し、メモの入力欄・一覧・知らせは出さない", async () => {
+  it("ログイン画面だけを出し、メモの入力欄・一覧・知らせ・同期ボタンは出さない", async () => {
     fakeSession.loginRequired = true;
     fakeMemos.list = [memo("a", "メモA")];
     noticesAreDue();
@@ -54,6 +55,7 @@ describe("ログインが要るとき", () => {
     await expect.element(memoCards).not.toBeInTheDocument();
     await expect.element(syncNotice).not.toBeInTheDocument();
     await expect.element(undoButton).not.toBeInTheDocument();
+    await expect.element(syncButton).not.toBeInTheDocument();
   });
 
   it("テーマは選べる", async () => {
@@ -64,13 +66,14 @@ describe("ログインが要るとき", () => {
 });
 
 describe("ログインが要らないとき", () => {
-  it("入力欄・メモごとのカード・知らせを出し、ログイン画面は出さない", async () => {
+  it("入力欄・メモごとのカード・知らせ・同期ボタンを出し、ログイン画面は出さない", async () => {
     fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
     noticesAreDue();
     await render(App);
     await expect.element(memoInput).toBeInTheDocument();
     await expect.element(syncNotice).toBeInTheDocument();
     await expect.element(undoButton).toBeInTheDocument();
+    await expect.element(syncButton).toBeInTheDocument();
     await expect.element(memoCards.nth(0)).toHaveValue("メモA");
     await expect.element(memoCards.nth(1)).toHaveValue("メモB");
     await expect.element(loginForm).not.toBeInTheDocument();

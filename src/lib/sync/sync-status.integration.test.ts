@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memo, remove, save, saveSent } from "#shared/test/memos";
 import { at } from "#shared/test/time";
 import { stubBrowser, type Browser } from "../../test/browser";
+import { useFakeClock, wait } from "../../test/clock";
 
 // ブラウザの代わり。テストごとに load で置き直す
 let browser: Browser;
@@ -14,9 +15,9 @@ beforeEach(() => {
 // オンラインかを決めてから読み込む。見張りの補助も、同じ Svelte を使うように一緒に読み込み直す
 async function load(onLine = true) {
   browser = stubBrowser({ onLine });
-  const { syncStatus, STALE_AFTER } = await import("./sync-status.svelte");
+  const { syncStatus, STALE_AFTER, RESULT_SHOWN_MS } = await import("./sync-status.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
-  return { syncStatus, STALE_AFTER, watch, flushSync };
+  return { syncStatus, STALE_AFTER, RESULT_SHOWN_MS, watch, flushSync };
 }
 
 describe("オンラインか", () => {
@@ -140,5 +141,45 @@ describe("送れていないか", () => {
     syncStatus.setFailing(false);
     flushSync();
     expect(seen).toEqual([false, true, false]);
+  });
+});
+
+describe("同期ボタンを押した結果", () => {
+  beforeEach(() => {
+    useFakeClock();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("開いたときはなく、出すと画面に伝わり、しばらくしたら消える", async () => {
+    const { syncStatus, RESULT_SHOWN_MS, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.result);
+    syncStatus.showResult(true);
+    flushSync();
+    await wait(RESULT_SHOWN_MS - 1);
+    flushSync();
+    expect(seen).toEqual([null, "done"]);
+    await wait(1);
+    flushSync();
+    expect(seen).toEqual([null, "done", null]);
+  });
+
+  it("できなかったら、できなかったとする", async () => {
+    const { syncStatus } = await load();
+    syncStatus.showResult(false);
+    expect(syncStatus.result).toBe("failed");
+  });
+
+  it("出している間にもう一度出したら、そこから数え直す(前の分の時間で消さない)", async () => {
+    const { syncStatus, RESULT_SHOWN_MS } = await load();
+    syncStatus.showResult(true);
+    await wait(RESULT_SHOWN_MS - 1);
+    syncStatus.showResult(false);
+    await wait(RESULT_SHOWN_MS - 1);
+    expect(syncStatus.result).toBe("failed");
+    await wait(1);
+    expect(syncStatus.result).toBe(null);
   });
 });

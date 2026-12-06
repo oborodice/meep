@@ -2,8 +2,11 @@
   import { syncStatus } from "./sync-status.svelte";
 
   // 送れていないメモがあるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
-  // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)
-  const notice = $derived.by(() => {
+  // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)。
+  // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)
+  const notice = $derived(pendingNotice() ?? resultNotice());
+
+  function pendingNotice() {
     const { pending, online, failing, stale } = syncStatus;
     if (pending === 0) return null;
     if (stale) {
@@ -18,7 +21,15 @@
       return { text: `${pending}件をまだ送れていません。自動で送り直しています`, urgent: false };
     }
     return null;
-  });
+  }
+
+  function resultNotice() {
+    if (syncStatus.result === "done") return { text: "最新です", urgent: false };
+    if (syncStatus.result === "failed") {
+      return { text: "最新にできませんでした", urgent: false };
+    }
+    return null;
+  }
 </script>
 
 <!-- ふだんは自動で送り直し、利用者がすることはないため、目立つ色(赤・黄)にせず控えめな色にする。

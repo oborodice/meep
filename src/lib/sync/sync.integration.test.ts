@@ -317,6 +317,83 @@ describe("受け取る", () => {
   });
 });
 
+describe("同期ボタン(syncNow)", () => {
+  it("送信待ちを送ってから受け取り、できたとする。端末と画面に反映する", async () => {
+    const { syncNow, memos, helpers } = await load();
+    const sent = server(answers(204, { memos: [helpers.remote("x")], seq: 7 }));
+    await helpers.save(helpers.memo("a"));
+
+    const done = syncNow();
+    await idle();
+    expect(await done).toBe(true);
+    expect(sent.requests()[0]).toBe("PUT /api/memos/a");
+    expect(sent.requests().at(-1)).toMatch(/^GET \/api\/memos\?since=/);
+    expect(memos.list.map((memo) => memo.id)).toContain("x");
+  });
+
+  it("送れなかったら、受け取らず、できなかったとする", async () => {
+    const sent = server(answers(500));
+    silenceErrors();
+    const { syncNow, helpers } = await load();
+    await helpers.save(helpers.memo("a"));
+
+    const done = syncNow();
+    await idle();
+    expect(await done).toBe(false);
+    expect(pulls(sent.requests())).toEqual([]);
+  });
+
+  it("受け取れなかったら、できなかったとする", async () => {
+    server((url) => (isPull(url) ? 500 : 204));
+    silenceErrors();
+    const { syncNow } = await load();
+    const done = syncNow();
+    await idle();
+    expect(await done).toBe(false);
+  });
+
+  it("オフラインと分かっているときは、できなかったとする", async () => {
+    server(answers());
+    const { syncNow } = await load({ onLine: false });
+    const done = syncNow();
+    await idle();
+    expect(await done).toBe(false);
+  });
+
+  it("送って 401 なら、できなかったとし、ログインが要る状態にする", async () => {
+    server(answers(401));
+    const { syncNow, session, helpers } = await load();
+    await helpers.save(helpers.memo("a"));
+    const done = syncNow();
+    await idle();
+    expect(await done).toBe(false);
+    expect(session.loginRequired).toBe(true);
+  });
+
+  it("受け取りの最中に押したら、その終わりを待ち、もう一度受け取る(押す前に始まった受け取りでは足りないため)", async () => {
+    const pulling = gate();
+    const sent = server(async (url) => {
+      if (isPull(url)) await pulling.opened;
+      return answers()(url);
+    });
+    const { startSync, syncNow } = await load();
+    startSync();
+    await idle();
+    expect(pulls(sent.requests())).toHaveLength(1);
+
+    let result: boolean | undefined;
+    void syncNow().then((ok) => (result = ok));
+    await idle();
+    expect(pulls(sent.requests())).toHaveLength(1);
+    expect(result).toBeUndefined();
+
+    pulling.open();
+    await idle();
+    expect(pulls(sent.requests())).toHaveLength(2);
+    expect(result).toBe(true);
+  });
+});
+
 describe("ログインが要るとき(401)", () => {
   it("送って 401 なら、ログインが要る状態にして止める(送り直さず、送れていないとも出さない)", async () => {
     const sent = server(answers(401));

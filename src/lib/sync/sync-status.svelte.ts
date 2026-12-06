@@ -13,6 +13,15 @@ let pendingIds = $state.raw<ReadonlySet<string>>(new Set());
 let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
+// 同期ボタンを押した結果(できた・できなかった)
+export type SyncResult = "done" | "failed";
+
+// 同期ボタンを押した結果(しばらく出してから消す)
+let result = $state<SyncResult | null>(null);
+let resultTimer: ReturnType<typeof setTimeout> | undefined;
+
+// 同期ボタンの結果を出しておく時間
+export const RESULT_SHOWN_MS = 3_000;
 
 addEventListener("online", () => (online = true));
 addEventListener("offline", () => (online = false));
@@ -50,5 +59,15 @@ export const syncStatus = {
 
   setFailing(value: boolean): void {
     failing = value;
+  },
+
+  // 同期ボタンを押した結果(できた・できなかった)。RESULT_SHOWN_MS の後に消える
+  get result(): SyncResult | null {
+    return result;
+  },
+  showResult(ok: boolean): void {
+    result = ok ? "done" : "failed";
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(() => (result = null), RESULT_SHOWN_MS);
   },
 };

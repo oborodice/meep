@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
@@ -70,4 +70,32 @@ it("ふだんの知らせは、赤にしない(自動で送り直し、利用者
   Object.assign(fakeSyncStatus, { pending: 1, online: false });
   await render(SyncStatus);
   await expect.element(notice).not.toHaveClass("text-error");
+});
+
+describe("同期ボタンを押した結果", () => {
+  it.each([
+    ["できたら", "done", "最新です"],
+    ["できなかったら", "failed", "最新にできませんでした"],
+  ] as const)("%s、送れていない知らせがなければ、控えめに伝える", async (_, result, text) => {
+    fakeSyncStatus.result = result;
+    await render(SyncStatus);
+    await expect.element(notice).toHaveTextContent(text);
+    await expect.element(notice).not.toHaveClass("text-error");
+  });
+
+  it("送れていない知らせがあれば、そちらを出す(そちらのほうが詳しいため)", async () => {
+    Object.assign(fakeSyncStatus, { pending: 2, failing: true, result: "failed" });
+    await render(SyncStatus);
+    await expect
+      .element(notice)
+      .toHaveTextContent("2件をまだ送れていません。自動で送り直しています");
+  });
+
+  it("結果が消えたら、知らせも消す", async () => {
+    fakeSyncStatus.result = "done";
+    await render(SyncStatus);
+    await expect.element(notice).toBeInTheDocument();
+    fakeSyncStatus.result = null;
+    await expect.element(notice).not.toBeInTheDocument();
+  });
 });
