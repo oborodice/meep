@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { UnauthorizedError } from "./api";
 import { getMemo, getOutbox } from "./db";
 import { sendAll } from "./send";
+import { category, removeCategory, saveCategory } from "./test/categories";
 import { entry, memo, remove, save } from "./test/memos";
 import { server } from "./test/server";
 
@@ -16,7 +17,9 @@ describe("送り終えたもの", () => {
 
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/memos/a"]);
-    expect(sent.bodies()).toEqual([{ body: "2回目", createdAt: 1, updatedAt: 1, trashedAt: null }]);
+    expect(sent.bodies()).toEqual([
+      { body: "2回目", createdAt: 1, updatedAt: 1, trashedAt: null, categoryId: null },
+    ]);
     // ないとサーバーが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);
@@ -49,6 +52,29 @@ describe("送り終えたもの", () => {
   });
 });
 
+describe("カテゴリ", () => {
+  it("put は、最新の中身をカテゴリの API に PUT で送り、送信待ちから消す", async () => {
+    const sent = server();
+    await saveCategory(category("c", "1回目", { position: 2, createdAt: 10, updatedAt: 20 }));
+
+    await sendAll();
+    expect(sent.requests()).toEqual(["PUT /api/categories/c"]);
+    expect(sent.bodies()).toEqual([{ name: "1回目", position: 2, createdAt: 10, updatedAt: 20 }]);
+    expect(sent.contentTypes()).toEqual(["application/json"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("delete は、カテゴリの API に DELETE で送り、送信待ちから消す", async () => {
+    const sent = server();
+    await saveCategory(category("c"));
+    await removeCategory("c");
+
+    await sendAll();
+    expect(sent.requests()).toEqual(["DELETE /api/categories/c"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+});
+
 describe("送れなかったもの", () => {
   it.each([400, 404])(
     "%d は、送り直しても直らないため、記録して捨て、後ろを続けて送る",
@@ -60,7 +86,7 @@ describe("送れなかったもの", () => {
 
       await sendAll();
       expect(sent.requests()).toEqual(["PUT /api/memos/a", "PUT /api/memos/b"]);
-      expect(error).toHaveBeenCalledWith(`Dropped outbox entry: put a (${status})`);
+      expect(error).toHaveBeenCalledWith(`Dropped outbox entry: memos put a (${status})`);
       expect(await getOutbox()).toEqual([]);
     },
   );
@@ -80,7 +106,7 @@ describe("送れなかったもの", () => {
     await save(memo("a"));
     await save(memo("b"));
 
-    await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: put a (500)");
+    await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: memos put a (500)");
     expect(sent.requests()).toEqual(["PUT /api/memos/a"]);
     expect(await getOutbox()).toEqual([entry("a", "put"), entry("b", "put")]);
   });
@@ -121,5 +147,19 @@ describe("送っている間の変化", () => {
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/memos/a", "PUT /api/memos/c"]);
     expect(await getOutbox()).toEqual([entry("b", "delete")]);
+  });
+
+  it("送信待ちを読んだ後にカテゴリが消されていたら、送らずに次へ進む(削除の送信待ちは残り、次に送る)", async () => {
+    const sent = server(async (url) => {
+      if (url.endsWith("/a")) await removeCategory("b");
+      return 204;
+    });
+    await save(memo("a"));
+    await saveCategory(category("b"));
+    await save(memo("c"));
+
+    await sendAll();
+    expect(sent.requests()).toEqual(["PUT /api/memos/a", "PUT /api/memos/c"]);
+    expect(await getOutbox()).toEqual([entry("b", "delete", "categories")]);
   });
 });

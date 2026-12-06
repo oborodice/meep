@@ -25,15 +25,15 @@ export function deleted(id: string): RemoteMemo {
   return { ...memo(id), deletedAt: 5 };
 }
 
-// 送信待ちの形(印は積むたびに変わり、時刻は積んだときで決まるため、何でもよい)
-export function entry(id: string, op: OutboxEntry["op"]) {
-  return { id, op, token: expect.any(String), queuedAt: expect.any(Number) };
+// 送信待ちの形(印は積むたびに変わり、時刻は積んだときで決まるため、何でもよい)。省くとメモの送信待ち
+export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["store"] = "memos") {
+  return { id, store, op, token: expect.any(String), queuedAt: expect.any(Number) };
 }
 
-// putMemo・deleteMemo は保存の終わりを待たずに戻るため、送る処理への知らせ(onQueued)を受けるまで待つ
+// putMemo・deleteMemo(カテゴリも同じ)は保存の終わりを待たずに戻るため、送る処理への知らせ(onQueued)を受けるまで待つ
 const listeners: (() => void)[] = [];
 onQueued(() => listeners.shift()?.());
-function queued(): Promise<void> {
+export function queued(): Promise<void> {
   return new Promise((resolve) => listeners.push(resolve));
 }
 

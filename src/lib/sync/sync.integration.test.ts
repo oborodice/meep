@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MemosResponse } from "#shared/api";
+import type { CategoriesResponse, MemosResponse } from "#shared/api";
 import { server } from "#shared/test/server";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
@@ -40,6 +40,7 @@ async function load(options?: BrowserOptions) {
     ...(await import("../memos/memos.svelte")),
     ...(await import("#shared/db")),
     helpers: await import("#shared/test/memos"),
+    categoryHelpers: await import("#shared/test/categories"),
   };
 }
 
@@ -54,19 +55,26 @@ function gate() {
 
 // サーバーの応え方
 
-// 受け取り(GET /api/memos?since=)か。送る(PUT・DELETE)の URL には付かない
+// 受け取り(GET /api/memos?since=・GET /api/categories?since=)か。送る(PUT・DELETE)の URL には付かない
 function isPull(url: string): boolean {
   return url.includes("?since=");
 }
 
-// 受け取りには changes を、送る(PUT・DELETE)には status で応える。
+// メモの受け取りか。1回の受け取りで、カテゴリ・メモの順に1回ずつ受け取るため、受け取った回数はこれで数える
+function isMemoPull(url: string): boolean {
+  return url.includes("/api/memos?since=");
+}
+
+// メモの受け取りには changes を、カテゴリの受け取りには categories を、送る(PUT・DELETE)には status で応える。
 // 途中で応えを変えるときは、今の値を返す関数を渡す
 function answers(
   status: number | (() => number) = 204,
   changes: MemosResponse | (() => MemosResponse) = { memos: [], seq: 0 },
+  categories: CategoriesResponse = { categories: [], seq: 0 },
 ) {
   return (url: string) => {
-    if (isPull(url)) return Response.json(typeof changes === "function" ? changes() : changes);
+    if (isMemoPull(url)) return Response.json(typeof changes === "function" ? changes() : changes);
+    if (isPull(url)) return Response.json(categories);
     return typeof status === "function" ? status() : status;
   };
 }
@@ -76,9 +84,9 @@ function sends(requests: string[]): string[] {
   return requests.filter((request) => !isPull(request));
 }
 
-// 受け取りのリクエストだけ
+// メモの受け取りのリクエストだけ(受け取った回数を数える)
 function pulls(requests: string[]): string[] {
-  return requests.filter(isPull);
+  return requests.filter(isMemoPull);
 }
 
 describe("送る時機", () => {
@@ -207,9 +215,34 @@ describe("受け取る", () => {
 
     startSync();
     await idle();
-    expect(sent.requests()).toEqual(["PUT /api/memos/a", "GET /api/memos?since=0"]);
-    expect(await getSeq()).toBe(7);
+    expect(sent.requests()).toEqual([
+      "PUT /api/memos/a",
+      "GET /api/categories?since=0",
+      "GET /api/memos?since=0",
+    ]);
+    expect(await getSeq("memos")).toBe(7);
     expect(memos.list.map((memo) => memo.id)).toEqual(["x"]);
+  });
+
+  it("カテゴリを先に受け取り、端末に保存する。番号はメモと別に覚え、次はそこから受け取る", async () => {
+    const { startSync, getSeq, getAllCategories, categoryHelpers: categories } = await load();
+    const sent = server(
+      answers(204, { memos: [], seq: 3 }, { categories: [categories.remoteCategory("c")], seq: 5 }),
+    );
+
+    startSync();
+    await idle();
+    expect(await getAllCategories()).toEqual([categories.category("c")]);
+    expect(await getSeq("categories")).toBe(5);
+    expect(await getSeq("memos")).toBe(3);
+
+    await wait(30 * SECOND);
+    expect(sent.requests().filter(isPull)).toEqual([
+      "GET /api/categories?since=0",
+      "GET /api/memos?since=0",
+      "GET /api/categories?since=5",
+      "GET /api/memos?since=3",
+    ]);
   });
 
   it("前回受け取った番号から受け取る", async () => {
@@ -285,7 +318,7 @@ describe("受け取る", () => {
   it("受け取りの最中は、重ねて受け取らない", async () => {
     const pulling = gate();
     const sent = server(async (url) => {
-      if (isPull(url)) await pulling.opened;
+      if (isMemoPull(url)) await pulling.opened;
       return answers()(url);
     });
     const { startSync } = await load();
@@ -302,7 +335,7 @@ describe("受け取る", () => {
   it("失敗したら記録だけして、次のきっかけで受け取り直す", async () => {
     let failing = true;
     const sent = server((url) =>
-      failing && isPull(url) ? 500 : answers(204, { memos: [], seq: 3 })(url),
+      failing && isMemoPull(url) ? 500 : answers(204, { memos: [], seq: 3 })(url),
     );
     const error = silenceErrors();
     const { startSync, getSeq } = await load();
@@ -313,7 +346,7 @@ describe("受け取る", () => {
     failing = false;
     await wait(30 * SECOND);
     expect(pulls(sent.requests())).toHaveLength(2);
-    expect(await getSeq()).toBe(3);
+    expect(await getSeq("memos")).toBe(3);
   });
 });
 
@@ -373,7 +406,7 @@ describe("同期ボタン(syncNow)", () => {
   it("受け取りの最中に押したら、その終わりを待ち、もう一度受け取る(押す前に始まった受け取りでは足りないため)", async () => {
     const pulling = gate();
     const sent = server(async (url) => {
-      if (isPull(url)) await pulling.opened;
+      if (isMemoPull(url)) await pulling.opened;
       return answers()(url);
     });
     const { startSync, syncNow } = await load();
@@ -408,8 +441,11 @@ describe("ログインが要るとき(401)", () => {
     expect(sent.requests()).toEqual(["PUT /api/memos/a"]);
   });
 
-  it("受け取って 401 なら、ログインが要る状態にする", async () => {
-    server((url) => (isPull(url) ? 401 : 204));
+  it.each([
+    ["カテゴリ", (url: string) => isPull(url) && !isMemoPull(url)],
+    ["メモ", isMemoPull],
+  ])("%sを受け取って 401 なら、ログインが要る状態にする", async (_, unauthorized) => {
+    server((url) => (unauthorized(url) ? 401 : answers()(url)));
     const { startSync, session } = await load();
     startSync();
     await idle();
@@ -438,6 +474,7 @@ describe("ログインが要るとき(401)", () => {
     expect(sent.requests()).toEqual([
       "POST /api/auth/login",
       "PUT /api/memos/a",
+      "GET /api/categories?since=0",
       "GET /api/memos?since=0",
     ]);
   });

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { MemosResponse } from "#shared/api";
 import { MAX_BODY_LENGTH } from "#shared/memo";
-import { api, find, latestSeq, logIn, newId, pull, put, putRaw, remove } from "./test/memos";
+import { api, find, memosSeq, logIn, newId, pull, put, putRaw, remove } from "./test/memos";
 
 beforeAll(logIn);
 
@@ -20,7 +20,7 @@ describe("差分の受け取り(GET)", () => {
   it("since より後に変わったメモだけを、変わった順に返す", async () => {
     const [a, b, c] = [newId(), newId(), newId()];
     await put(a, "a");
-    const since = await latestSeq();
+    const since = await memosSeq();
     await put(c, "c");
     await put(b, "b");
 
@@ -31,18 +31,26 @@ describe("差分の受け取り(GET)", () => {
   });
 
   it("変わったものがなければ空で、番号は since のまま", async () => {
-    const since = await latestSeq();
+    const since = await memosSeq();
     expect(await pull(since)).toEqual({ memos: [], seq: since });
   });
 
   it("メモの形は画面の Memo と同じ名前で、中の番号(seq)は出さない", async () => {
     const id = newId();
-    const since = await latestSeq();
+    const since = await memosSeq();
     await put(id, "形", { createdAt: 10, updatedAt: 20 });
 
     const { memos } = await pull(since);
     expect(memos).toEqual([
-      { id, body: "形", createdAt: 10, updatedAt: 20, trashedAt: null, deletedAt: null },
+      {
+        id,
+        body: "形",
+        createdAt: 10,
+        updatedAt: 20,
+        trashedAt: null,
+        categoryId: null,
+        deletedAt: null,
+      },
     ]);
   });
 });
@@ -60,19 +68,28 @@ describe("追加と編集(PUT)", () => {
   // オフラインで書いて、送る前にゴミ箱に入れると、送信待ちは1件にまとまり、初めからゴミ箱に入って届く
   it("初めて届いたメモがゴミ箱に入っていても、そのまま保存する", async () => {
     const id = newId();
-    const since = await latestSeq();
+    const since = await memosSeq();
     await put(id, "本文", { trashedAt: 300 });
     expect((await pull(since)).memos).toMatchObject([{ id, trashedAt: 300 }]);
+  });
+
+  it("入っているカテゴリも上書きし、未分類にも戻せる", async () => {
+    const id = newId();
+    const categoryId = newId();
+    await put(id, "本文", { categoryId });
+    expect(await find(id)).toMatchObject({ categoryId });
+    await put(id, "本文", { categoryId: null });
+    expect(await find(id)).toMatchObject({ categoryId: null });
   });
 
   it("ゴミ箱に入れる・戻すも上書きで、差分で伝わる", async () => {
     const id = newId();
     await put(id, "本文");
-    const since = await latestSeq();
+    const since = await memosSeq();
     await put(id, "本文", { updatedAt: 2, trashedAt: 300 });
     expect((await pull(since)).memos).toMatchObject([{ id, trashedAt: 300 }]);
 
-    const trashed = await latestSeq();
+    const trashed = await memosSeq();
     await put(id, "本文", { updatedAt: 3 });
     expect((await pull(trashed)).memos).toMatchObject([{ id, trashedAt: null }]);
   });
@@ -80,7 +97,7 @@ describe("追加と編集(PUT)", () => {
   it("編集も差分で伝わる", async () => {
     const id = newId();
     await put(id, "最初");
-    const since = await latestSeq();
+    const since = await memosSeq();
     await put(id, "編集");
 
     const { memos } = await pull(since);
@@ -100,7 +117,7 @@ describe("追加と編集(PUT)", () => {
   it("同じ内容を送り直しても番号は進み、差分にもう一度出る", async () => {
     const id = newId();
     await put(id, "同じ");
-    const since = await latestSeq();
+    const since = await memosSeq();
     await put(id, "同じ");
 
     const { memos, seq } = await pull(since);
@@ -122,7 +139,7 @@ describe("削除(DELETE)", () => {
   it("削除の印が付き、差分で伝わる", async () => {
     const id = newId();
     await put(id, "消す");
-    const since = await latestSeq();
+    const since = await memosSeq();
     await remove(id);
 
     const { memos } = await pull(since);
@@ -146,7 +163,7 @@ describe("削除(DELETE)", () => {
     const id = newId();
     await put(id, "消す");
     await remove(id);
-    const since = await latestSeq();
+    const since = await memosSeq();
     await put(id, "生き返らせたい");
 
     expect((await pull(since)).memos).toEqual([]);
@@ -159,7 +176,7 @@ describe("削除(DELETE)", () => {
     await put(id, "消す");
     await remove(id);
     const first = (await find(id))?.deletedAt;
-    const since = await latestSeq();
+    const since = await memosSeq();
     await remove(id);
 
     expect((await pull(since)).memos).toEqual([]);
@@ -168,7 +185,7 @@ describe("削除(DELETE)", () => {
 
   it("サーバーにないメモを消しても、何もしない", async () => {
     const id = newId();
-    const since = await latestSeq();
+    const since = await memosSeq();
     await remove(id);
 
     expect((await pull(since)).memos).toEqual([]);
@@ -177,7 +194,7 @@ describe("削除(DELETE)", () => {
 });
 
 describe("受け付ける値", () => {
-  const memo = { body: "本文", createdAt: 1, updatedAt: 1, trashedAt: null };
+  const memo = { body: "本文", createdAt: 1, updatedAt: 1, trashedAt: null, categoryId: null };
 
   async function expectInvalid(res: Response): Promise<void> {
     expect(res.status).toBe(400);
@@ -226,7 +243,7 @@ describe("受け付ける値", () => {
 
   it("知らない項目は無視する(端末から番号や削除の印は書き換えられない)", async () => {
     const id = newId();
-    const since = await latestSeq();
+    const since = await memosSeq();
     expect((await putRaw(id, { ...memo, seq: 999_999, deletedAt: 5 })).status).toBe(204);
 
     expect((await pull(since)).memos).toEqual([{ id, ...memo, deletedAt: null }]);
@@ -251,6 +268,8 @@ describe("受け付ける値", () => {
     ["trashedAt", "小数", 1.5],
     ["trashedAt", "文字", "1"],
     ["trashedAt", "ない", undefined],
+    ["categoryId", "UUID でない", "not-a-uuid"],
+    ["categoryId", "ない", undefined],
   ])("%s が%sなら 400", async (key, _, value) => {
     await expectInvalid(await putRaw(newId(), { ...memo, [key]: value }));
   });

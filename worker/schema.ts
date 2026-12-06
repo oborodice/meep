@@ -14,13 +14,31 @@ export const memos = sqliteTable(
     createdAt: integer("created_at").notNull(), // 端末で書いた時刻。並び順に使う
     updatedAt: integer("updated_at").notNull(), // 端末で編集した時刻
     trashedAt: integer("trashed_at"), // ゴミ箱に入れた時刻。null ならゴミ箱に入っていない(戻したら null に戻る)
+    // 入っているカテゴリの ID。null なら未分類。カテゴリを消しても書き換えない(消えたカテゴリの ID のままのこともある)ため、外部キーにしない
+    categoryId: text("category_id"),
     deletedAt: integer("deleted_at"), // 削除した時刻。null なら削除されていない
     seq: integer("seq").notNull(), // サーバーが変更のたびに振る番号。差分の取得に使う
   },
   (t) => [uniqueIndex("memos_seq").on(t.seq)],
 );
 
-// 増え続ける番号を数える。memos.seq に振る番号はここから取る。
+// カテゴリ。メモと同じく、削除したカテゴリも差分として伝えるために残す(論理削除)。
+// 番号(seq)は、メモと同じ counters の番号から取る(メモとカテゴリで番号は重ならない)
+export const categories = sqliteTable(
+  "categories",
+  {
+    id: text("id").primaryKey(), // 端末で作ったUUID
+    name: text("name").notNull(),
+    position: integer("position").notNull(), // サイドバーでの並び順(小さいほど上)
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    deletedAt: integer("deleted_at"), // 削除した時刻。null なら削除されていない
+    seq: integer("seq").notNull(),
+  },
+  (t) => [uniqueIndex("categories_seq").on(t.seq)],
+);
+
+// 増え続ける番号を数える。memos.seq・categories.seq に振る番号はここから取る。
 // メモの最大の番号に1を足す方式にしないのは、古い削除済みのメモを本当に消したときに
 // 最大の番号が下がり、番号を使い回すおそれがあるため。最初の行は migrations/0001_seed_rows.sql で入れる
 export const counters = sqliteTable("counters", {

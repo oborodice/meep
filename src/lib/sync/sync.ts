@@ -1,5 +1,5 @@
 import * as api from "#shared/api";
-import { applyRemote, getSeq, onQueued } from "#shared/db";
+import { applyRemote, applyRemoteCategories, getSeq, onQueued } from "#shared/db";
 import { memos } from "../memos/memos.svelte";
 import { SYNC_TAG, sendAll } from "#shared/send";
 import { session } from "../auth/session.svelte";
@@ -143,7 +143,12 @@ function pull(): Promise<boolean> {
 
 async function receive(): Promise<boolean> {
   try {
-    const { memos: remote, seq } = await api.getMemos(await getSeq());
+    // カテゴリを先に受け取る(新しいカテゴリに入ったメモが、カテゴリより先に届かないように)
+    const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
+      await getSeq("categories"),
+    );
+    await applyRemoteCategories(remoteCategories, categoriesSeq);
+    const { memos: remote, seq } = await api.getMemos(await getSeq("memos"));
     memos.applyRemote(await applyRemote(remote, seq));
     return true;
   } catch (error) {

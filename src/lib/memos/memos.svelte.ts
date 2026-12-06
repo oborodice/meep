@@ -140,6 +140,7 @@ export const memos = {
       createdAt: now,
       updatedAt: now,
       trashedAt: null,
+      categoryId: null,
     };
     all.unshift(memo);
     storeMemo(memo);

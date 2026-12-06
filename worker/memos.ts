@@ -1,5 +1,4 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
-import type { BatchItem } from "drizzle-orm/batch";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -7,35 +6,17 @@ import type { MemoInput, MemosResponse } from "#shared/api";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { requireDevice } from "./auth";
 import type { AppEnv } from "./env";
-import { counters, memos } from "./schema";
-import { validate } from "./validate";
+import { memos } from "./schema";
+import { currentSeq, withNextSeq } from "./seq";
+import { idParam, sinceQuery, timestamp, validate } from "./validate";
 
-const timestamp = z.int().min(0); // ミリ秒
-const idParam = z.object({ id: z.uuid() });
-const sinceQuery = z.object({ since: z.coerce.number().int().min(0).default(0) });
 const memoInput = z.object({
   body: z.string().max(MAX_BODY_LENGTH),
   createdAt: timestamp,
   updatedAt: timestamp,
   trashedAt: timestamp.nullable(),
+  categoryId: z.uuid().nullable(),
 }) satisfies z.ZodType<MemoInput>;
-
-// 変更のたびに、番号を1つ増やしてから書き込む(全部で1つのトランザクション)。
-// statement の中では、増やした番号を currentSeq で読む。1件ごとに増やすため、まとめて書いても番号は重ならない
-const SEQ_COUNTER = "memos_seq";
-const currentSeq = sql`(SELECT ${counters.value} FROM ${counters} WHERE ${counters.name} = ${SEQ_COUNTER})`;
-
-function withNextSeq(
-  db: DrizzleD1Database,
-  [first, ...rest]: readonly [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]],
-) {
-  const bump = () =>
-    db
-      .update(counters)
-      .set({ value: sql`${counters.value} + 1` })
-      .where(eq(counters.name, SEQ_COUNTER));
-  return db.batch([bump(), first, ...rest.flatMap((statement) => [bump(), statement])]);
-}
 
 // メモに削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。
 // すでに削除済みのメモ・サーバーにないメモには何もしない(同じ削除を何度送っても結果は変わらない)。
@@ -82,16 +63,25 @@ app.get("/", validate("query", sinceQuery), async (c) => {
 // 削除済みのメモは生き返らせない(削除を優先する)
 app.put("/:id", validate("param", idParam), validate("json", memoInput), async (c) => {
   const { id } = c.req.valid("param");
-  const { body, createdAt, updatedAt, trashedAt } = c.req.valid("json");
+  const { body, createdAt, updatedAt, trashedAt, categoryId } = c.req.valid("json");
 
   const db = c.var.db;
   await withNextSeq(db, [
     db
       .insert(memos)
-      .values({ id, body, createdAt, updatedAt, trashedAt, deletedAt: null, seq: currentSeq })
+      .values({
+        id,
+        body,
+        createdAt,
+        updatedAt,
+        trashedAt,
+        categoryId,
+        deletedAt: null,
+        seq: currentSeq,
+      })
       .onConflictDoUpdate({
         target: memos.id,
-        set: { body, updatedAt, trashedAt, seq: currentSeq },
+        set: { body, updatedAt, trashedAt, categoryId, seq: currentSeq },
         setWhere: isNull(memos.deletedAt),
       }),
   ]);

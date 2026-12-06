@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DAY_MS } from "#shared/time";
 import worker from "./index";
-import { find, latestSeq, logIn, newId, pull, put } from "./test/memos";
+import { find, memosSeq, logIn, newId, pull, put } from "./test/memos";
 
 // 定期処理が動く時刻
 const NOW = 100 * DAY_MS;
@@ -40,7 +40,7 @@ describe("ゴミ箱の期限切れ(定期処理)", () => {
   it("まとめて消したメモも、1件ずつ別の番号で差分に出る(ほかの端末に伝わる)", async () => {
     const ids = [newId(), newId()];
     for (const id of ids) await put(id, "本文", { trashedAt: NOW - 40 * DAY_MS });
-    const since = await latestSeq();
+    const since = await memosSeq();
 
     await runScheduled();
     const { memos, seq } = await pull(since);
@@ -50,7 +50,7 @@ describe("ゴミ箱の期限切れ(定期処理)", () => {
 
   it("消すものがなければ、何も変えない(番号も進めない)", async () => {
     await runScheduled();
-    const since = await latestSeq();
+    const since = await memosSeq();
     await runScheduled();
     expect(await pull(since)).toEqual({ memos: [], seq: since });
   });

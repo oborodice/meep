@@ -1,3 +1,4 @@
+import type { Category } from "./category";
 import type { Memo } from "./memo";
 
 // サーバー(/api)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
@@ -13,14 +14,24 @@ export class UnauthorizedError extends Error {
 
 // API で受け渡す形。サーバー(worker/)も、返す値・受け取る形がこれに合うかを型チェックで確かめる(satisfies)
 
-// サーバーから受け取るメモ。削除したメモは deletedAt に時刻が入る
-export type RemoteMemo = Memo & { deletedAt: number | null };
+// サーバーから受け取る形(メモ・カテゴリ)。削除したものは deletedAt に時刻が入る
+export type Remote<T> = T & { deletedAt: number | null };
+
+export type RemoteMemo = Remote<Memo>;
 
 // メモの受け取り(GET /api/memos)で返る形。seq は次に受け取るときの since
 export type MemosResponse = { memos: RemoteMemo[]; seq: number };
 
 // メモの追加・編集(PUT /api/memos/:id)で送る形
-export type MemoInput = Pick<Memo, "body" | "createdAt" | "updatedAt" | "trashedAt">;
+export type MemoInput = Pick<Memo, "body" | "createdAt" | "updatedAt" | "trashedAt" | "categoryId">;
+
+export type RemoteCategory = Remote<Category>;
+
+// カテゴリの受け取り(GET /api/categories)で返る形。seq は次に受け取るときの since
+export type CategoriesResponse = { categories: RemoteCategory[]; seq: number };
+
+// カテゴリの追加・変更(PUT /api/categories/:id)で送る形
+export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "updatedAt">;
 
 // ログイン(POST /api/auth/login)で送る形
 export type LoginInput = { passphrase: string };
@@ -33,16 +44,55 @@ export async function getMemos(since: number): Promise<MemosResponse> {
   return response.json();
 }
 
-export function putMemo({ id, body, createdAt, updatedAt, trashedAt }: Memo): Promise<Response> {
+export function putMemo({
+  id,
+  body,
+  createdAt,
+  updatedAt,
+  trashedAt,
+  categoryId,
+}: Memo): Promise<Response> {
   return fetch(`/api/memos/${id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ body, createdAt, updatedAt, trashedAt } satisfies MemoInput),
+    body: JSON.stringify({
+      body,
+      createdAt,
+      updatedAt,
+      trashedAt,
+      categoryId,
+    } satisfies MemoInput),
   });
 }
 
 export function deleteMemo(id: string): Promise<Response> {
   return fetch(`/api/memos/${id}`, { method: "DELETE" });
+}
+
+// since より後に変わったカテゴリを受け取る(メモと同じ形)。失敗したら投げる
+export async function getCategories(since: number): Promise<CategoriesResponse> {
+  const response = await fetch(`/api/categories?since=${since}`);
+  if (response.status === 401) throw new UnauthorizedError();
+  if (!response.ok) throw new Error(`Failed to fetch categories (${response.status})`);
+  return response.json();
+}
+
+export function putCategory({
+  id,
+  name,
+  position,
+  createdAt,
+  updatedAt,
+}: Category): Promise<Response> {
+  return fetch(`/api/categories/${id}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name, position, createdAt, updatedAt } satisfies CategoryInput),
+  });
+}
+
+export function deleteCategory(id: string): Promise<Response> {
+  return fetch(`/api/categories/${id}`, { method: "DELETE" });
 }
 
 // 合言葉でログインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)

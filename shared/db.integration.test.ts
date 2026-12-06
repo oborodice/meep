@@ -1,13 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   applyRemote,
+  applyRemoteCategories,
+  getAllCategories,
   getAllMemos,
+  getCategory,
   getMemo,
   getOutbox,
   getSeq,
   putMemo,
   removeOutboxEntry,
 } from "./db";
+import {
+  category,
+  deletedCategory,
+  remoteCategory,
+  removeCategory,
+  saveCategory,
+} from "./test/categories";
 import { deleted, entry, failNextWrite, memo, remote, remove, save, saveSent } from "./test/memos";
 import { at } from "./test/time";
 
@@ -65,7 +75,7 @@ describe("書き込みと送信待ち", () => {
 
 describe("受け取った変更の反映(applyRemote)", () => {
   it("まだ何も受け取っていなければ、番号は0(初めは全件を受け取る)", async () => {
-    expect(await getSeq()).toBe(0);
+    expect(await getSeq("memos")).toBe(0);
   });
 
   it("削除されていないメモは保存し、削除されたメモは消す。反映したものを返し、番号を覚える", async () => {
@@ -74,7 +84,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
     const applied = await applyRemote([remote("new"), deleted("gone")], 10);
     expect(applied).toEqual({ saved: [memo("new")], deleted: ["gone"] });
     expect(await getAllMemos()).toEqual([memo("new")]);
-    expect(await getSeq()).toBe(10);
+    expect(await getSeq("memos")).toBe(10);
   });
 
   it("手元にあるメモも、送信待ちがなければ、受け取った内容で上書きする", async () => {
@@ -83,6 +93,12 @@ describe("受け取った変更の反映(applyRemote)", () => {
     const applied = await applyRemote([remote("a", "新しい内容")], 1);
     expect(applied.saved).toEqual([memo("a", "新しい内容")]);
     expect(await getMemo("a")).toEqual(memo("a", "新しい内容"));
+  });
+
+  it("入っているカテゴリも、受け取ったとおりに保存する", async () => {
+    const categorized = memo("a", "a", { categoryId: "c" });
+    await applyRemote([{ ...categorized, deletedAt: null }], 1);
+    expect(await getMemo("a")).toEqual(categorized);
   });
 
   it("ゴミ箱に入れた時刻も、受け取ったとおりに保存する", async () => {
@@ -116,7 +132,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
 
     await expect(applyRemote([remote("new"), deleted("gone")], 10)).rejects.toThrow();
     expect(await getAllMemos()).toEqual([memo("gone")]);
-    expect(await getSeq()).toBe(0);
+    expect(await getSeq("memos")).toBe(0);
   });
 
   it("手元で消して、まだ送っていないメモは、受け取っても生き返らない", async () => {
@@ -154,5 +170,42 @@ describe("送り終えた後(removeOutboxEntry)", () => {
 
     await expect(removeOutboxEntry(sent)).resolves.toBeUndefined();
     expect(await getOutbox()).toEqual([]);
+  });
+});
+
+// カテゴリは、メモと同じ仕組み(送信待ち・受け取りの決まり)で保存する。ここでは、カテゴリのストアと番号に入ることを確かめる
+describe("カテゴリ", () => {
+  it("保存すると、カテゴリと、カテゴリの送信待ち(put)が残る。消すと delete になる", async () => {
+    await saveCategory(category("c", "買い物"));
+    expect(await getCategory("c")).toEqual(category("c", "買い物"));
+    expect(await getOutbox()).toEqual([entry("c", "put", "categories")]);
+
+    await removeCategory("c");
+    expect(await getCategory("c")).toBeUndefined();
+    expect(await getOutbox()).toEqual([entry("c", "delete", "categories")]);
+  });
+
+  it("受け取ったカテゴリを保存・削除し、番号はメモと別に覚える", async () => {
+    await applyRemote([], 3);
+    await applyRemoteCategories([remoteCategory("gone")], 4);
+
+    const applied = await applyRemoteCategories(
+      [remoteCategory("new"), deletedCategory("gone")],
+      10,
+    );
+    expect(applied).toEqual({ saved: [category("new")], deleted: ["gone"] });
+    expect(await getAllCategories()).toEqual([category("new")]);
+    expect(await getSeq("categories")).toBe(10);
+    expect(await getSeq("memos")).toBe(3);
+    // メモのストアには入れない
+    expect(await getAllMemos()).toEqual([]);
+  });
+
+  it("送信待ちのあるカテゴリは、受け取った内容で上書きしない", async () => {
+    await saveCategory(category("c", "手元の名前"));
+    const applied = await applyRemoteCategories([remoteCategory("c", "サーバーの名前")], 1);
+
+    expect(applied.saved).toEqual([]);
+    expect(await getCategory("c")).toEqual(category("c", "手元の名前"));
   });
 });

@@ -7,9 +7,11 @@ export type Memo = {
   // ゴミ箱に入れた時刻。null ならゴミ箱に入っていない。
   // ゴミ箱に入れる・戻すは、本文の編集と同じく、メモを上書きして送る(削除とは別。削除は生き返らせないため)
   readonly trashedAt: number | null;
+  // 入っているカテゴリの ID。null なら未分類。消えたカテゴリの ID のままのこともある(画面では未分類として出す)
+  readonly categoryId: string | null;
 };
 
-// 空白・改行だけのメモは空とみなす
+// 空白・改行だけの文字は空とみなす。メモの本文(空のメモ)と、カテゴリの名前(空白だけの名前は認めない)で使う
 export function isBlank(body: string): boolean {
   return body.trim() === "";
 }

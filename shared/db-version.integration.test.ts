@@ -6,7 +6,7 @@ import { getSeq } from "./db";
 
 it("新しい版がデータベースを開こうとしたら、接続を閉じて譲る(新しい版を待たせない)", async () => {
   // アプリの接続を開いておく
-  await getSeq();
+  await getSeq("memos");
   const { version } = (await indexedDB.databases()).find(({ name }) => name === "jeep") ?? {};
   if (!version) throw new Error("jeep database is not opened");
 
