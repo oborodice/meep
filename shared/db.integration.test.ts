@@ -87,6 +87,16 @@ describe('受け取った変更の反映(applyRemote)', () => {
     expect(await countOutbox()).toBe(1)
   })
 
+  // 終わりの失敗(tx.done)を受けきれないと、expect は通っても、テスト全体の実行が「処理されなかったエラー」で失敗する。それで確かめる
+  it('途中で失敗したら、何も反映せず、番号も進めない(次の受け取りでやり直せる)', async () => {
+    await saveSent(memo('gone'))
+    failNextWrite()
+
+    await expect(applyRemote([remote('new'), deleted('gone')], 10)).rejects.toThrow()
+    expect(await getAllMemos()).toEqual([memo('gone')])
+    expect(await getSeq()).toBe(0)
+  })
+
   it('手元で消して、まだ送っていないメモは、受け取っても生き返らない', async () => {
     await save(memo('a'))
     await remove('a')

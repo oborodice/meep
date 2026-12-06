@@ -67,17 +67,21 @@ export async function applyRemote(remote: RemoteMemo[], seq: number): Promise<Ap
   const outbox = tx.objectStore('outbox')
   const applied: AppliedChanges = { saved: [], deleted: [] }
 
-  for (const { deletedAt, ...memo } of remote) {
-    if (deletedAt !== null) {
-      await Promise.all([memos.delete(memo.id), outbox.delete(memo.id)])
-      applied.deleted.push(memo.id)
-    } else if (!(await outbox.get(memo.id))) {
-      await memos.put(memo)
-      applied.saved.push(memo)
+  const write = async () => {
+    for (const { deletedAt, ...memo } of remote) {
+      if (deletedAt !== null) {
+        await Promise.all([memos.delete(memo.id), outbox.delete(memo.id)])
+        applied.deleted.push(memo.id)
+      } else if (!(await outbox.get(memo.id))) {
+        await memos.put(memo)
+        applied.saved.push(memo)
+      }
     }
+    await tx.objectStore('meta').put(seq, 'seq')
   }
-  await tx.objectStore('meta').put(seq, 'seq')
-  await tx.done
+  // 途中で失敗する(トランザクションが取り消される)と、書き込みも tx.done も失敗する。
+  // 書き込みの失敗で先に抜けると tx.done の失敗を誰も受けず、処理されなかったエラーになるため、両方を一緒に待つ
+  await Promise.all([write(), tx.done])
   return applied
 }
 
