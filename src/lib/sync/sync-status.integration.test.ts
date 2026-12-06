@@ -1,63 +1,66 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { memo, remove, save } from '#shared/test/memos'
-import { stubBrowser, type Browser } from '../../test/browser'
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { memo, remove, save } from "#shared/test/memos";
+import { stubBrowser, type Browser } from "../../test/browser";
 
 // ブラウザの代わり。テストごとに load で置き直す
-let browser: Browser
+let browser: Browser;
 
 beforeEach(() => {
   // 読み込んだときの値を確かめるため、テストごとに読み込み直す
-  vi.resetModules()
-})
+  vi.resetModules();
+});
 
 // オンラインかを決めてから読み込む。見張りの補助も、同じ Svelte を使うように一緒に読み込み直す
 async function load(onLine = true) {
-  browser = stubBrowser({ onLine })
-  const { syncStatus } = await import('./sync-status.svelte')
-  const { watch, flushSync } = await import('../../test/watch.svelte')
-  return { syncStatus, watch, flushSync }
+  browser = stubBrowser({ onLine });
+  const { syncStatus } = await import("./sync-status.svelte");
+  const { watch, flushSync } = await import("../../test/watch.svelte");
+  return { syncStatus, watch, flushSync };
 }
 
-describe('オンラインか', () => {
-  it.each([true, false])('開いたときは、ブラウザの見立て(navigator.onLine が %s)に合わせる', async (onLine) => {
-    expect((await load(onLine)).syncStatus.online).toBe(onLine)
-  })
+describe("オンラインか", () => {
+  it.each([true, false])(
+    "開いたときは、ブラウザの見立て(navigator.onLine が %s)に合わせる",
+    async (onLine) => {
+      expect((await load(onLine)).syncStatus.online).toBe(onLine);
+    },
+  );
 
-  it('オフライン・オンラインの知らせで変わり、画面に伝わる', async () => {
-    const { syncStatus, watch, flushSync } = await load()
-    const seen = watch(() => syncStatus.online)
-    browser.dispatch('offline')
-    flushSync()
-    browser.dispatch('online')
-    flushSync()
-    expect(seen).toEqual([true, false, true])
-  })
-})
+  it("オフライン・オンラインの知らせで変わり、画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.online);
+    browser.dispatch("offline");
+    flushSync();
+    browser.dispatch("online");
+    flushSync();
+    expect(seen).toEqual([true, false, true]);
+  });
+});
 
-describe('送信待ちの件数', () => {
-  it('数え直すまでは0で、数え直すと送信待ちの件数になり、画面に伝わる', async () => {
-    const { syncStatus, watch, flushSync } = await load()
-    const seen = watch(() => syncStatus.pending)
-    await save(memo('a'))
-    await save(memo('b'))
-    await remove('b')
-    flushSync()
-    expect(seen).toEqual([0])
+describe("送信待ちの件数", () => {
+  it("数え直すまでは0で、数え直すと送信待ちの件数になり、画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.pending);
+    await save(memo("a"));
+    await save(memo("b"));
+    await remove("b");
+    flushSync();
+    expect(seen).toEqual([0]);
 
-    await syncStatus.refresh()
-    flushSync()
-    expect(seen).toEqual([0, 2])
-  })
-})
+    await syncStatus.refresh();
+    flushSync();
+    expect(seen).toEqual([0, 2]);
+  });
+});
 
-describe('送れていないか', () => {
-  it('開いたときは立っておらず、立てる・下ろすと画面に伝わる', async () => {
-    const { syncStatus, watch, flushSync } = await load()
-    const seen = watch(() => syncStatus.failing)
-    syncStatus.setFailing(true)
-    flushSync()
-    syncStatus.setFailing(false)
-    flushSync()
-    expect(seen).toEqual([false, true, false])
-  })
-})
+describe("送れていないか", () => {
+  it("開いたときは立っておらず、立てる・下ろすと画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.failing);
+    syncStatus.setFailing(true);
+    flushSync();
+    syncStatus.setFailing(false);
+    flushSync();
+    expect(seen).toEqual([false, true, false]);
+  });
+});

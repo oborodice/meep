@@ -1,12 +1,12 @@
 <script lang="ts">
-  import LoginForm from './lib/auth/LoginForm.svelte'
-  import MemoCard from './lib/memos/MemoCard.svelte'
-  import MemoForm from './lib/memos/MemoForm.svelte'
-  import { memos } from './lib/memos/memos.svelte'
-  import { session } from './lib/auth/session.svelte'
-  import SyncStatus from './lib/sync/SyncStatus.svelte'
-  import UndoRemove from './lib/memos/UndoRemove.svelte'
-  import ThemeSelect from './lib/theme/ThemeSelect.svelte'
+  import LoginForm from "./lib/auth/LoginForm.svelte";
+  import MemoCard from "./lib/memos/MemoCard.svelte";
+  import MemoForm from "./lib/memos/MemoForm.svelte";
+  import { memos } from "./lib/memos/memos.svelte";
+  import { session } from "./lib/auth/session.svelte";
+  import SyncStatus from "./lib/sync/SyncStatus.svelte";
+  import UndoRemove from "./lib/memos/UndoRemove.svelte";
+  import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
 </script>
 
 <main class="mx-auto max-w-xl space-y-4 p-4">

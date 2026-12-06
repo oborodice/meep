@@ -1,6 +1,6 @@
 # jeep
 
-*One letter before Keep. No bloat, no bugs, all torque.*
+_One letter before Keep. No bloat, no bugs, all torque._
 
 A simple, card-style notes app (PWA) built on Cloudflare Workers, D1, and R2.
 

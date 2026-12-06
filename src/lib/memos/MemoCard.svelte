@@ -1,34 +1,34 @@
 <script lang="ts">
-  import { autosize } from '../autosize'
-  import { Collapsible } from './collapsible.svelte'
-  import { LinkBubble } from './link-bubble.svelte'
-  import { isBlank, isTooLong, lengthLabel, type Memo } from '#shared/memo'
-  import { memos } from './memos.svelte'
+  import { autosize } from "../autosize";
+  import { Collapsible } from "./collapsible.svelte";
+  import { LinkBubble } from "./link-bubble.svelte";
+  import { isBlank, isTooLong, lengthLabel, type Memo } from "#shared/memo";
+  import { memos } from "./memos.svelte";
 
-  let { memo }: { memo: Memo } = $props()
-  let article: HTMLElement
-  let textarea: HTMLTextAreaElement
+  let { memo }: { memo: Memo } = $props();
+  let article: HTMLElement;
+  let textarea: HTMLTextAreaElement;
 
   // 長い本文は、この行数で止めて折りたたむ
-  const collapsible = new Collapsible(10)
-  const bubble = new LinkBubble()
+  const collapsible = new Collapsible(10);
+  const bubble = new LinkBubble();
 
   // 本文が変わったとき(入力・ほかの端末やタブからの変更)に確かめ直す。
   // ほかからの変更では入力のイベントが起きず、高さも合わせ直されないため、ここで合わせる
   $effect(() => {
-    void memo.body
-    collapsible.measure()
-  })
+    void memo.body;
+    collapsible.measure();
+  });
 
   // 本文を空(空白・改行だけを含む)にして入力欄から離れたら、カードを消す(Keep と同じ)。
   // 入力中は消さない。全部消して書き直す途中でカードが消えると困るため
   function removeIfBlank() {
-    if (isBlank(memo.body)) memos.removeNow(memo.id)
+    if (isBlank(memo.body)) memos.removeNow(memo.id);
   }
 
   // 入力欄から離れずにタブを閉じると blur が起きず、空のカードが残るため、閉じるときも同じように片付ける
   function onpagehide() {
-    if (document.activeElement === textarea) removeIfBlank()
+    if (document.activeElement === textarea) removeIfBlank();
   }
 </script>
 
@@ -54,8 +54,8 @@
              折りたたんでいる間は、下の端を薄くして続きがあることを示す -->
         <textarea
           class={[
-            'textarea textarea-ghost min-h-0 w-full',
-            collapsible.collapsed && 'mask-b-from-70%',
+            "textarea textarea-ghost min-h-0 w-full",
+            collapsible.collapsed && "mask-b-from-70%",
           ]}
           style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
           rows="1"
@@ -64,17 +64,16 @@
           bind:this={textarea}
           oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
           onfocus={() => {
-            collapsible.expand()
-            bubble.update()
+            collapsible.expand();
+            bubble.update();
           }}
           onblur={(e) => {
-            bubble.hideUnlessTo(e.relatedTarget)
-            removeIfBlank()
+            bubble.hideUnlessTo(e.relatedTarget);
+            removeIfBlank();
           }}
           {@attach autosize}
           {@attach collapsible.attach}
-          {@attach bubble.attachTextarea}
-        ></textarea>
+          {@attach bubble.attachTextarea}></textarea>
         <!-- 押しても入力欄を選んだままにする(押した瞬間に入力欄から離れ、吹き出しが消えてしまうのを防ぐ)。
              URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
              背景はカードより一段濃くし、本文と見分けやすくする -->
@@ -101,7 +100,7 @@
             aria-expanded={collapsible.expanded}
             onclick={() => collapsible.toggle(article)}
           >
-            {collapsible.expanded ? 'たたむ' : 'すべて表示'}
+            {collapsible.expanded ? "たたむ" : "すべて表示"}
           </button>
         {/if}
       </div>

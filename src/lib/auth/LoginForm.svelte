@@ -1,26 +1,26 @@
 <script lang="ts">
-  import { session } from './session.svelte'
-  import { resumeSync } from '../sync/sync'
+  import { session } from "./session.svelte";
+  import { resumeSync } from "../sync/sync";
 
-  let passphrase = $state('')
-  let error = $state('')
-  let submitting = $state(false)
+  let passphrase = $state("");
+  let error = $state("");
+  let submitting = $state(false);
 
   async function onsubmit(e: SubmitEvent) {
-    e.preventDefault()
-    submitting = true
-    error = ''
-    const result = await session.login(passphrase)
-    submitting = false
-    if (result.kind === 'ok') {
-      passphrase = ''
-      resumeSync()
-    } else if (result.kind === 'invalid') {
-      error = '合言葉が違います'
-    } else if (result.kind === 'locked') {
-      error = `失敗が続いたため、しばらくログインできません。${result.minutes}分ほど待ってから、もう一度試してください`
+    e.preventDefault();
+    submitting = true;
+    error = "";
+    const result = await session.login(passphrase);
+    submitting = false;
+    if (result.kind === "ok") {
+      passphrase = "";
+      resumeSync();
+    } else if (result.kind === "invalid") {
+      error = "合言葉が違います";
+    } else if (result.kind === "locked") {
+      error = `失敗が続いたため、しばらくログインできません。${result.minutes}分ほど待ってから、もう一度試してください`;
     } else {
-      error = 'ログインできませんでした。通信を確かめて、もう一度試してください'
+      error = "ログインできませんでした。通信を確かめて、もう一度試してください";
     }
   }
 </script>

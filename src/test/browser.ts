@@ -1,76 +1,82 @@
 // 端末の結合テストで使う、ブラウザの仕組みの代わり。画面のファイルは読み込んだときにこれらを使うため、読み込む前に置く
-import { vi } from 'vitest'
+import { vi } from "vitest";
 
 // この端末でログインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
-export const LOGGED_IN_KEY = 'jeep:logged-in'
+export const LOGGED_IN_KEY = "jeep:logged-in";
 
 export type BrowserOptions = {
   // この端末でログインしたことがあるか(localStorage の印)
-  loggedIn?: boolean
+  loggedIn?: boolean;
   // ブラウザがオンラインと見ているか(navigator.onLine)
-  onLine?: boolean
+  onLine?: boolean;
   // 画面が表にあるか(document.visibilityState)
-  visible?: boolean
+  visible?: boolean;
   // navigator.serviceWorker。省くと、Service Worker のないブラウザになる
-  serviceWorker?: unknown
-}
+  serviceWorker?: unknown;
+};
 
-export type Browser = ReturnType<typeof stubBrowser>
+export type Browser = ReturnType<typeof stubBrowser>;
 
-export function stubBrowser({ loggedIn = true, onLine = true, visible = true, serviceWorker }: BrowserOptions = {}) {
-  const stored = new Map(loggedIn ? [[LOGGED_IN_KEY, '1']] : [])
-  vi.stubGlobal('localStorage', {
+export function stubBrowser({
+  loggedIn = true,
+  onLine = true,
+  visible = true,
+  serviceWorker,
+}: BrowserOptions = {}) {
+  const stored = new Map(loggedIn ? [[LOGGED_IN_KEY, "1"]] : []);
+  vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => stored.set(key, value),
     removeItem: (key: string) => stored.delete(key),
-  })
+  });
 
   // 画面(document)の代わり。表か裏か(visibilityState)と、その切り替えの知らせを持つ
   const page = Object.assign(new EventTarget(), {
-    visibilityState: (visible ? 'visible' : 'hidden') as DocumentVisibilityState,
-  })
-  vi.stubGlobal('document', page)
+    visibilityState: (visible ? "visible" : "hidden") as DocumentVisibilityState,
+  });
+  vi.stubGlobal("document", page);
 
   // window の代わり。オンライン・オフライン・画面を離れる(pagehide)の知らせを送るのに使う
-  const windowEvents = new EventTarget()
-  vi.stubGlobal('addEventListener', windowEvents.addEventListener.bind(windowEvents))
+  const windowEvents = new EventTarget();
+  vi.stubGlobal("addEventListener", windowEvents.addEventListener.bind(windowEvents));
 
-  vi.stubGlobal('navigator', serviceWorker === undefined ? { onLine } : { onLine, serviceWorker })
+  vi.stubGlobal("navigator", serviceWorker === undefined ? { onLine } : { onLine, serviceWorker });
 
   // ほかのタブへの知らせ(BroadcastChannel)の代わり。送った知らせを覚え、ほかのタブからの知らせを届けられる。
   // 本物では、前のテストで読み込んだものの通り道も同じプロセスに残っていて、知らせが届いてしまう(テスト同士が混ざる)ため、代わりを置く
-  const posted: unknown[] = []
-  const channels: EventTarget[] = []
+  const posted: unknown[] = [];
+  const channels: EventTarget[] = [];
   vi.stubGlobal(
-    'BroadcastChannel',
+    "BroadcastChannel",
     class extends EventTarget {
       constructor() {
-        super()
-        channels.push(this)
+        super();
+        channels.push(this);
       }
       postMessage(data: unknown) {
-        posted.push(data)
+        posted.push(data);
       }
     },
-  )
+  );
 
   return {
     // 画面を表・裏に切り替え、その知らせを送る
     setVisibility(state: DocumentVisibilityState): void {
-      page.visibilityState = state
-      page.dispatchEvent(new Event('visibilitychange'))
+      page.visibilityState = state;
+      page.dispatchEvent(new Event("visibilitychange"));
     },
     // window の知らせ(online・offline・pagehide)を送る
     dispatch(type: string): void {
-      windowEvents.dispatchEvent(new Event(type))
+      windowEvents.dispatchEvent(new Event(type));
     },
     otherTabs: {
       // このタブが、ほかのタブに送った知らせ
       posted,
       // ほかのタブからの知らせを届ける
       send(data: unknown): void {
-        for (const channel of channels) channel.dispatchEvent(new MessageEvent('message', { data }))
+        for (const channel of channels)
+          channel.dispatchEvent(new MessageEvent("message", { data }));
       },
     },
-  }
+  };
 }

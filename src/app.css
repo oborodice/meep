@@ -1,7 +1,7 @@
 /* クラス名を探す範囲を src/ に限る。
    src/ 以外の Markdown や worker-configuration.d.ts まで探すと、
    使っていない daisyUI の部品の CSS まで出力されてしまうため */
-@import 'tailwindcss' source('./');
+@import "tailwindcss" source('./');
 /* 明るいテーマは下で手直しして定義するため、daisyUI の既定の明るいテーマは読み込まない。
    既定のものも読み込むと、端末が暗くてライトを選んだときに既定の赤のほうが優先され、手直しが効かない
    (既定の明るいテーマの指定のほうが、CSS の優先度が高いため) */
@@ -13,7 +13,7 @@
    明るさを71%から56%に下げ、比は5.2)。暗いテーマの赤は既定のまま(比は5.5)。
    赤は文字(text-error)にだけ使っている */
 @plugin 'daisyui/theme' {
-  name: 'light';
+  name: "light";
   default: true;
   --color-error: oklch(56% 0.194 13.428);
 }

@@ -5,10 +5,10 @@
   "compatibility_date": "2026-12-04",
   "assets": {
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*"],
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   "d1_databases": [
     {
@@ -17,7 +17,7 @@
       // 仮のID。手元(ローカル)で動かすだけなら、どんな値でも動く。
       // デプロイするときに、wrangler d1 create で作った本物のIDの扱いを決める
       "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ]
+      "migrations_dir": "migrations",
+    },
+  ],
 }

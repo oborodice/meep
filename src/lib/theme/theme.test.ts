@@ -1,74 +1,74 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from "vitest";
 // 描画の前にテーマを当てる index.html のスクリプトを、文字として読む(Vite の ?raw)
-import indexHtml from '../../../index.html?raw'
-import { THEME_KEY, applyTheme, readTheme, saveTheme } from './theme'
+import indexHtml from "../../../index.html?raw";
+import { THEME_KEY, applyTheme, readTheme, saveTheme } from "./theme";
 
 // Node.js には localStorage と <html> がないため、使う分だけの代わりを置く
-let stored: Map<string, string>
-let dataset: DOMStringMap
+let stored: Map<string, string>;
+let dataset: DOMStringMap;
 
 beforeEach(() => {
-  stored = new Map()
-  dataset = {}
-  vi.stubGlobal('localStorage', {
+  stored = new Map();
+  dataset = {};
+  vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => stored.set(key, value),
     removeItem: (key: string) => stored.delete(key),
-  })
-  vi.stubGlobal('document', { documentElement: { dataset } })
-})
+  });
+  vi.stubGlobal("document", { documentElement: { dataset } });
+});
 
-describe('readTheme', () => {
-  it('何も覚えていなければ、端末に合わせる', () => {
-    expect(readTheme()).toBe('system')
-  })
+describe("readTheme", () => {
+  it("何も覚えていなければ、端末に合わせる", () => {
+    expect(readTheme()).toBe("system");
+  });
 
-  it.each(['light', 'dark'] as const)('%s を覚えていれば、それを返す', (choice) => {
-    stored.set(THEME_KEY, choice)
-    expect(readTheme()).toBe(choice)
-  })
+  it.each(["light", "dark"] as const)("%s を覚えていれば、それを返す", (choice) => {
+    stored.set(THEME_KEY, choice);
+    expect(readTheme()).toBe(choice);
+  });
 
-  it('知らない値を覚えていれば、端末に合わせる', () => {
-    stored.set(THEME_KEY, 'blue')
-    expect(readTheme()).toBe('system')
-  })
-})
+  it("知らない値を覚えていれば、端末に合わせる", () => {
+    stored.set(THEME_KEY, "blue");
+    expect(readTheme()).toBe("system");
+  });
+});
 
-describe('applyTheme', () => {
-  it('ライト・ダークは、<html> の data-theme に当てる', () => {
-    applyTheme('dark')
-    expect(dataset.theme).toBe('dark')
-  })
+describe("applyTheme", () => {
+  it("ライト・ダークは、<html> の data-theme に当てる", () => {
+    applyTheme("dark");
+    expect(dataset.theme).toBe("dark");
+  });
 
-  it('端末に合わせるときは、data-theme を外す', () => {
-    dataset.theme = 'dark'
-    applyTheme('system')
-    expect(dataset).not.toHaveProperty('theme')
-  })
+  it("端末に合わせるときは、data-theme を外す", () => {
+    dataset.theme = "dark";
+    applyTheme("system");
+    expect(dataset).not.toHaveProperty("theme");
+  });
 
-  it('端末には覚えない(ほかのタブで選ばれたときにも使うため)', () => {
-    applyTheme('dark')
-    expect(stored.size).toBe(0)
-  })
-})
+  it("端末には覚えない(ほかのタブで選ばれたときにも使うため)", () => {
+    applyTheme("dark");
+    expect(stored.size).toBe(0);
+  });
+});
 
-describe('saveTheme', () => {
-  it('ライト・ダークは、端末に覚えて画面に当てる', () => {
-    saveTheme('light')
-    expect(stored.get(THEME_KEY)).toBe('light')
-    expect(dataset.theme).toBe('light')
-  })
+describe("saveTheme", () => {
+  it("ライト・ダークは、端末に覚えて画面に当てる", () => {
+    saveTheme("light");
+    expect(stored.get(THEME_KEY)).toBe("light");
+    expect(dataset.theme).toBe("light");
+  });
 
-  it('端末に合わせるときは、覚えた値を消して data-theme を外す', () => {
-    saveTheme('dark')
-    saveTheme('system')
-    expect(stored.has(THEME_KEY)).toBe(false)
-    expect(dataset).not.toHaveProperty('theme')
-  })
-})
+  it("端末に合わせるときは、覚えた値を消して data-theme を外す", () => {
+    saveTheme("dark");
+    saveTheme("system");
+    expect(stored.has(THEME_KEY)).toBe(false);
+    expect(dataset).not.toHaveProperty("theme");
+  });
+});
 
-describe('THEME_KEY', () => {
-  it('index.html のスクリプトも同じキーで読む(片方だけ変えると、描画の前にテーマが当たらなくなる)', () => {
-    expect(indexHtml).toContain(`localStorage.getItem('${THEME_KEY}')`)
-  })
-})
+describe("THEME_KEY", () => {
+  it("index.html のスクリプトも同じキーで読む(片方だけ変えると、描画の前にテーマが当たらなくなる)", () => {
+    expect(indexHtml).toContain(`localStorage.getItem("${THEME_KEY}")`);
+  });
+});

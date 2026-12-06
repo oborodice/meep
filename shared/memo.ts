@@ -1,29 +1,29 @@
 // メモの形と決まり。画面・端末の保存・通信・サーバーのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
 export type Memo = {
-  readonly id: string
-  readonly body: string
-  readonly createdAt: number
-  readonly updatedAt: number
-}
+  readonly id: string;
+  readonly body: string;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+};
 
 // 空白・改行だけのメモは空とみなす
 export function isBlank(body: string): boolean {
-  return body.trim() === ''
+  return body.trim() === "";
 }
 
 // 本文の長さの上限(文字数。JS の length と同じ数え方)。サーバーはこれを超える本文を 400 で受け付けない。
 // D1 の1行あたりの上限(約2MB)に確実に収めるため。一時メモには十分な長さ
-export const MAX_BODY_LENGTH = 100_000
+export const MAX_BODY_LENGTH = 100_000;
 
 export function isTooLong(body: string): boolean {
-  return body.length > MAX_BODY_LENGTH
+  return body.length > MAX_BODY_LENGTH;
 }
 
 // 長すぎるときに出す、今の文字数と上限(例: 123,456 / 100,000文字)。
 // 桁区切りは画面の言葉(日本語)に合わせる。端末の言語の設定に任せると、ドイツ語では 123.456 のように変わるため。
 // 多言語にするときは、端末の設定ではなく、アプリで選んだ言語を渡す
-const NUMBER_LOCALE = 'ja-JP'
+const NUMBER_LOCALE = "ja-JP";
 
 export function lengthLabel(body: string): string {
-  return `${body.length.toLocaleString(NUMBER_LOCALE)} / ${MAX_BODY_LENGTH.toLocaleString(NUMBER_LOCALE)}文字`
+  return `${body.length.toLocaleString(NUMBER_LOCALE)} / ${MAX_BODY_LENGTH.toLocaleString(NUMBER_LOCALE)}文字`;
 }

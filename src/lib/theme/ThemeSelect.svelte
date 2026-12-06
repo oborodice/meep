@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { applyTheme, readTheme, saveTheme, THEME_KEY } from './theme'
+  import { applyTheme, readTheme, saveTheme, THEME_KEY } from "./theme";
 
-  let choice = $state(readTheme())
+  let choice = $state(readTheme());
 
   // ほかのタブで選び直されたら、このタブにも当てる(storage の知らせは、変えたタブ以外にだけ届く)
   function onstorage(e: StorageEvent) {
-    if (e.key !== THEME_KEY && e.key !== null) return
-    choice = readTheme()
-    applyTheme(choice)
+    if (e.key !== THEME_KEY && e.key !== null) return;
+    choice = readTheme();
+    applyTheme(choice);
   }
 </script>
 
