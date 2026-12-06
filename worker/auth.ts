@@ -3,6 +3,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
+import type { LoginInput } from "#shared/api";
 import type { AppEnv } from "./env";
 import { devices, loginThrottle } from "./schema";
 import { validate } from "./validate";
@@ -20,7 +21,9 @@ const LOGIN_LOCK_MS = 15 * 60 * 1000;
 // 端末の一覧で見分けるために残す User-Agent の長さの上限(普通は数百文字)
 const USER_AGENT_MAX_LENGTH = 500;
 
-const loginInput = z.object({ passphrase: z.string().min(1).max(1000) });
+const loginInput = z.object({
+  passphrase: z.string().min(1).max(1000),
+}) satisfies z.ZodType<LoginInput>;
 
 async function sha256(text: string): Promise<ArrayBuffer> {
   return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));

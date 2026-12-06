@@ -11,11 +11,22 @@ export class UnauthorizedError extends Error {
   }
 }
 
+// API で受け渡す形。サーバー(worker/)も、返す値・受け取る形がこれに合うかを型チェックで確かめる(satisfies)
+
 // サーバーから受け取るメモ。削除したメモは deletedAt に時刻が入る
 export type RemoteMemo = Memo & { deletedAt: number | null };
 
+// メモの受け取り(GET /api/memos)で返る形。seq は次に受け取るときの since
+export type MemosResponse = { memos: RemoteMemo[]; seq: number };
+
+// メモの追加・編集(PUT /api/memos/:id)で送る形
+export type MemoInput = Pick<Memo, "body" | "createdAt" | "updatedAt">;
+
+// ログイン(POST /api/auth/login)で送る形
+export type LoginInput = { passphrase: string };
+
 // since より後に変わったメモを受け取る。返る seq は次の since。失敗したら投げる
-export async function getMemos(since: number): Promise<{ memos: RemoteMemo[]; seq: number }> {
+export async function getMemos(since: number): Promise<MemosResponse> {
   const response = await fetch(`/api/memos?since=${since}`);
   if (response.status === 401) throw new UnauthorizedError();
   if (!response.ok) throw new Error(`Failed to fetch memos (${response.status})`);
@@ -26,7 +37,7 @@ export function putMemo({ id, body, createdAt, updatedAt }: Memo): Promise<Respo
   return fetch(`/api/memos/${id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ body, createdAt, updatedAt }),
+    body: JSON.stringify({ body, createdAt, updatedAt } satisfies MemoInput),
   });
 }
 
@@ -39,6 +50,6 @@ export function login(passphrase: string): Promise<Response> {
   return fetch("/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ passphrase }),
+    body: JSON.stringify({ passphrase } satisfies LoginInput),
   });
 }

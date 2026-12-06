@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RemoteMemo } from "#shared/api";
+import type { MemosResponse } from "#shared/api";
 import { server } from "#shared/test/server";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
@@ -54,8 +54,6 @@ function gate() {
 
 // サーバーの応え方
 
-type Changes = { memos: RemoteMemo[]; seq: number };
-
 // 受け取り(GET /api/memos?since=)か。送る(PUT・DELETE)の URL には付かない
 function isPull(url: string): boolean {
   return url.includes("?since=");
@@ -65,7 +63,7 @@ function isPull(url: string): boolean {
 // 途中で応えを変えるときは、今の値を返す関数を渡す
 function answers(
   status: number | (() => number) = 204,
-  changes: Changes | (() => Changes) = { memos: [], seq: 0 },
+  changes: MemosResponse | (() => MemosResponse) = { memos: [], seq: 0 },
 ) {
   return (url: string) => {
     if (isPull(url)) return Response.json(typeof changes === "function" ? changes() : changes);

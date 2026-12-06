@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { RemoteMemo } from "#shared/api";
+import type { MemosResponse } from "#shared/api";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { loginCookie } from "./test/login";
 
@@ -32,7 +32,7 @@ async function remove(id: string): Promise<void> {
   expect(res.status).toBe(204);
 }
 
-async function pull(since?: number): Promise<{ memos: RemoteMemo[]; seq: number }> {
+async function pull(since?: number): Promise<MemosResponse> {
   const res = await api(since === undefined ? "" : `?since=${since}`);
   expect(res.status).toBe(200);
   return res.json();
@@ -223,7 +223,7 @@ describe("受け付ける値", () => {
   it("since が空なら、省いたときと同じく全件を返す", async () => {
     const res = await api("?since=");
     expect(res.status).toBe(200);
-    const { memos } = await res.json<{ memos: RemoteMemo[] }>();
+    const { memos } = await res.json<MemosResponse>();
     expect(memos).toEqual((await pull()).memos);
   });
 

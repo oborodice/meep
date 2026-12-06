@@ -3,6 +3,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { MemoInput, MemosResponse } from "#shared/api";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { requireDevice } from "./auth";
 import type { AppEnv } from "./env";
@@ -16,7 +17,7 @@ const memoInput = z.object({
   body: z.string().max(MAX_BODY_LENGTH),
   createdAt: timestamp,
   updatedAt: timestamp,
-});
+}) satisfies z.ZodType<MemoInput>;
 
 // 変更のたびに、番号を1つ増やしてから書き込む(1つのトランザクション)。
 // statement の中では、増やした番号を currentSeq で読む
@@ -52,7 +53,7 @@ app.get("/", validate("query", sinceQuery), async (c) => {
   return c.json({
     memos: results.map(({ seq: _seq, ...memo }) => memo),
     seq: results.at(-1)?.seq ?? since,
-  });
+  } satisfies MemosResponse);
 });
 
 // メモを追加・編集する。なければ作り、あれば本文と編集した時刻を上書きする(書いた時刻は最初の値のまま)。
