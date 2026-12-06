@@ -2,8 +2,6 @@ import { expect, it } from "vitest";
 import { INSET, LINE, measuredTextarea, PADDING } from "../../test/measured-textarea";
 import { textPosition } from "./text-position";
 
-// 上端と高さは、行ではなく文字の箱のものが返る(直すかを決めるまで、この差に左右されない確かめにする)
-
 // 見える行は既定で10行(スクロールしないように)
 function textarea(value: string, rows = 10): HTMLTextAreaElement {
   return measuredTextarea(value, { rows });
@@ -22,6 +20,13 @@ function textareaLines(input: HTMLTextAreaElement): number {
 
 it("1行目の先頭は、枠と余白の内側から始まる", () => {
   expect(textPosition(textarea("あい"), 0).left).toBe(INSET);
+});
+
+it("上端と高さは、文字の箱のもの(行の上下の隙間を除き、行の中に収まる)", () => {
+  const { top, height } = textPosition(textarea("あい"), 0);
+  expect(height).toBeLessThan(LINE);
+  expect(top).toBeGreaterThan(INSET);
+  expect(top + height).toBeLessThan(INSET + LINE);
 });
 
 it("改行の後の文字は、1行下の左端", () => {

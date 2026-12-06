@@ -32,7 +32,8 @@ const COPIED = [
 
 export type TextPosition = { top: number; left: number; height: number };
 
-// index(文字と文字の間を 0 から数える)にある文字の、行の上端・左端・行の高さ
+// index(文字と文字の間を 0 から数える)にある文字の、上端・左端・高さ。
+// 上端と高さは、行ではなく文字の箱(字の大きさ分)のもの。行の高さが字より大きいと、行の上下に少しずつ隙間が残る
 export function textPosition(textarea: HTMLTextAreaElement, index: number): TextPosition {
   const style = getComputedStyle(textarea);
   const mirror = document.createElement("div");
