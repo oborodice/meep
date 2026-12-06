@@ -1,0 +1,17 @@
+// ブラウザのテストで、同期の状態(src/lib/sync/sync-status.svelte.ts)の代わりに使う。
+// 本物と同じく、値を変えると画面に伝わる($state)。テストの中から変える
+const INITIAL = {
+  // 送信待ちの件数
+  pending: 0,
+  // ブラウザがオンラインと見ているか
+  online: true,
+  // 前回送ったときに失敗したか
+  failing: false,
+};
+
+export const fakeSyncStatus = $state({ ...INITIAL });
+
+// 始めの状態(送信待ちなし・オンライン・送れている)に戻す。前のテストで変えた値を残さないため
+export function resetSyncStatus(): void {
+  Object.assign(fakeSyncStatus, INITIAL);
+}

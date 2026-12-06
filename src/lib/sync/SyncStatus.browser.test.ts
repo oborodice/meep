@@ -1,0 +1,54 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
+import SyncStatus from "./SyncStatus.svelte";
+
+// 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
+// 上で読み込んだ fakeSyncStatus はまだ使えず、中で読み込む(読み込んだものは同じものになる)
+vi.mock("./sync-status.svelte", async () => ({
+  syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
+
+const notice = page.getByRole("status");
+
+beforeEach(() => {
+  resetSyncStatus();
+});
+
+it.each([
+  ["オフラインでも", { online: false }],
+  ["送れていなくても", { failing: true }],
+])("送信待ちがなければ、%s出さない", async (_, state) => {
+  Object.assign(fakeSyncStatus, state);
+  await render(SyncStatus);
+  await expect.element(notice).not.toBeInTheDocument();
+});
+
+it("オフラインなら、送れていなくても、つながったら送ると伝える", async () => {
+  Object.assign(fakeSyncStatus, { pending: 2, online: false, failing: true });
+  await render(SyncStatus);
+  await expect.element(notice).toHaveTextContent("オフラインです。2件は、つながったら送ります");
+});
+
+it("つながっていて送れていないなら、送り直していると伝える", async () => {
+  Object.assign(fakeSyncStatus, { pending: 2, failing: true });
+  await render(SyncStatus);
+  await expect.element(notice).toHaveTextContent("2件をまだ送れていません。自動で送り直しています");
+});
+
+it("つながっていて送れているなら、送信待ちがあっても出さない(送っている途中で、すぐ終わるため)", async () => {
+  fakeSyncStatus.pending = 2;
+  await render(SyncStatus);
+  await expect.element(notice).not.toBeInTheDocument();
+});
+
+it("状態が変わったら、文言も変える", async () => {
+  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  await render(SyncStatus);
+  await expect.element(notice).toHaveTextContent("オフラインです。1件は、つながったら送ります");
+  fakeSyncStatus.pending = 3;
+  await expect.element(notice).toHaveTextContent("オフラインです。3件は、つながったら送ります");
+  Object.assign(fakeSyncStatus, { online: true, failing: true });
+  await expect.element(notice).toHaveTextContent("3件をまだ送れていません。自動で送り直しています");
+});
