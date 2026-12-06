@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { memo, remove, save } from "#shared/test/memos";
+import { memo, remove, save, saveSent } from "#shared/test/memos";
 import { stubBrowser, type Browser } from "../../test/browser";
 
 // ブラウザの代わり。テストごとに load で置き直す
@@ -50,6 +50,43 @@ describe("送信待ちの件数", () => {
     await syncStatus.refresh();
     flushSync();
     expect(seen).toEqual([0, 2]);
+  });
+});
+
+describe("送れるのを待っているメモ", () => {
+  // b を送り終え、a を送信待ちに積み、数え直した後(saveSent は送信待ちの先頭を送るため、b を先にする)
+  async function loadWithPending(onLine = true) {
+    const loaded = await load(onLine);
+    await saveSent(memo("b"));
+    await save(memo("a"));
+    await loaded.syncStatus.refresh();
+    return loaded;
+  }
+
+  it("オフラインなら、送信待ちのメモだけが待っている", async () => {
+    const { syncStatus } = await loadWithPending(false);
+    expect(syncStatus.isWaiting("a")).toBe(true);
+    expect(syncStatus.isWaiting("b")).toBe(false);
+  });
+
+  it("前回送ったときに失敗したら、送信待ちのメモは待っている", async () => {
+    const { syncStatus } = await loadWithPending();
+    syncStatus.setFailing(true);
+    expect(syncStatus.isWaiting("a")).toBe(true);
+  });
+
+  it("つながっていて送れているなら、送信待ちでも待っていない(送っている途中で、すぐ終わるため)", async () => {
+    const { syncStatus } = await loadWithPending();
+    expect(syncStatus.isWaiting("a")).toBe(false);
+  });
+
+  it("数え直して送信待ちから消えたら、待っていない。画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await loadWithPending(false);
+    const seen = watch(() => syncStatus.isWaiting("a"));
+    await saveSent(memo("a"));
+    await syncStatus.refresh();
+    flushSync();
+    expect(seen).toEqual([true, false]);
   });
 });
 

@@ -4,10 +4,16 @@ import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import MemoCard from "./MemoCard.svelte";
 import { memos } from "./memos.svelte";
+import { syncStatus } from "../sync/sync-status.svelte";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("./memos.svelte", () => ({
   memos: { update: vi.fn(), remove: vi.fn(), removeNow: vi.fn() },
+}));
+
+// 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
+vi.mock("../sync/sync-status.svelte", () => ({
+  syncStatus: { isWaiting: vi.fn(() => false) },
 }));
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -94,6 +100,26 @@ describe("削除のボタン", () => {
     await shown("本文");
     await userEvent.click(deleteButton);
     expect(memos.remove).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+});
+
+describe("送れるのを待っている印", () => {
+  // 印の中身(読み上げの名前等)は、WaitingMark のテストで確かめている
+  const mark = page.getByRole("img", { name: "まだ送っていません" });
+
+  it("送れるのを待っているメモに付ける(どれが届いていないか分かるように)", async () => {
+    vi.mocked(syncStatus.isWaiting).mockImplementation((id) => id === ID);
+    // 次のテストに持ち越さないよう、初めの答え(待っていない)に戻す
+    onTestFinished(() => {
+      vi.mocked(syncStatus.isWaiting).mockReset();
+    });
+    await shown("本文");
+    await expect.element(mark).toBeVisible();
+  });
+
+  it("待っていないメモには付けない", async () => {
+    await shown("本文");
+    await expect.element(mark).not.toBeInTheDocument();
   });
 });
 

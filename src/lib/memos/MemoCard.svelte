@@ -4,6 +4,8 @@
   import { LinkBubble } from "./link-bubble.svelte";
   import { isBlank, isTooLong, lengthLabel, type Memo } from "#shared/memo";
   import { memos } from "./memos.svelte";
+  import { syncStatus } from "../sync/sync-status.svelte";
+  import WaitingMark from "../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
   let article: HTMLElement;
@@ -104,14 +106,21 @@
           </button>
         {/if}
       </div>
-      <button
-        class="btn btn-ghost btn-square btn-sm"
-        type="button"
-        aria-label="削除"
-        onclick={() => memos.remove(memo.id)}
-      >
-        ×
-      </button>
+      <!-- 送れるのを待っているメモ(オフライン・送れなかったとき)に付ける印。どれが届いていないかを示す。
+           ×の左に横に並べ、出し入れでカードの高さが変わらないようにする(1行のメモでも) -->
+      <div class="flex items-center gap-1">
+        {#if syncStatus.isWaiting(memo.id)}
+          <WaitingMark />
+        {/if}
+        <button
+          class="btn btn-ghost btn-square btn-sm"
+          type="button"
+          aria-label="削除"
+          onclick={() => memos.remove(memo.id)}
+        >
+          ×
+        </button>
+      </div>
     </div>
   </div>
 </article>

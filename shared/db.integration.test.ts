@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   applyRemote,
-  countOutbox,
   getAllMemos,
   getMemo,
   getOutbox,
+  getOutboxIds,
   getSeq,
   putMemo,
   removeOutboxEntry,
@@ -31,7 +31,7 @@ describe("書き込みと送信待ち", () => {
     await save(memo("a", "2回目"));
 
     expect(await getMemo("a")).toEqual(memo("a", "2回目"));
-    expect(await countOutbox()).toBe(1);
+    expect(await getOutboxIds()).toEqual(["a"]);
     const [second] = await getOutbox();
     expect(second.token).not.toBe(first.token);
   });
@@ -84,7 +84,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toEqual(memo("a", "手元の編集"));
-    expect(await countOutbox()).toBe(1);
+    expect(await getOutboxIds()).toEqual(["a"]);
   });
 
   // 終わりの失敗(tx.done)を受けきれないと、expect は通っても、テスト全体の実行が「処理されなかったエラー」で失敗する。それで確かめる
@@ -122,7 +122,7 @@ describe("送り終えた後(removeOutboxEntry)", () => {
     await save(memo("a", "送っている間の編集"));
 
     await removeOutboxEntry(sent);
-    expect(await countOutbox()).toBe(1);
+    expect(await getOutboxIds()).toEqual(["a"]);
   });
 
   it("送っている間に、受け取った削除で送信待ちが消えていたら、何もしない", async () => {

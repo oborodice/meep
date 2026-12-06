@@ -9,7 +9,11 @@ const INITIAL = {
   failing: false,
 };
 
-export const fakeSyncStatus = $state({ ...INITIAL });
+export const fakeSyncStatus = $state({
+  ...INITIAL,
+  // このメモが、送れるのを待っているか(App のテストでは、カードに印を付けない)
+  isWaiting: (_id: string) => false,
+});
 
 // 始めの状態(送信待ちなし・オンライン・送れている)に戻す。前のテストで変えた値を残さないため
 export function resetSyncStatus(): void {

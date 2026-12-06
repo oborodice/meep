@@ -90,8 +90,9 @@ export async function getOutbox(): Promise<OutboxEntry[]> {
   return (await db).getAll("outbox");
 }
 
-export async function countOutbox(): Promise<number> {
-  return (await db).count("outbox");
+// 送信待ちにあるメモの ID
+export async function getOutboxIds(): Promise<string[]> {
+  return (await db).getAllKeys("outbox");
 }
 
 // 送り終えた送信待ちを消す。送っている間に同じメモが積み直されていたら(token が違えば)消さない
