@@ -47,9 +47,11 @@ export function textPosition(textarea: HTMLTextAreaElement, index: number): Text
     overflowWrap: "break-word",
   });
   const value = textarea.value;
-  // 印は index の1文字だけにし、続きの文字も後ろに置く(続きがないと、折り返す位置が入力欄と変わるため)
+  // 印は index の1文字だけにし、続きの文字も後ろに置く(続きがないと、折り返す位置が入力欄と変わるため)。
+  // 本文の終わりには文字がないため、幅のない文字(ゼロ幅スペース)を置く。幅のある文字を置くと、行の右の端近くでは
+  // その文字が行に収まらず、直前の語ごと次の行へ送られ、カーソルより1行下を測ってしまうため
   const marker = document.createElement("span");
-  marker.textContent = value[index] ?? ".";
+  marker.textContent = value[index] ?? "\u200b";
   mirror.append(value.slice(0, index), marker, value.slice(index + 1));
   document.body.append(mirror);
   const border = { top: parseFloat(style.borderTopWidth), left: parseFloat(style.borderLeftWidth) };

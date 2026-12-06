@@ -30,11 +30,14 @@ it("改行の後の文字は、1行下の左端", () => {
   expect(textPosition(input, 2)).toEqual({ ...first, top: first.top + LINE });
 });
 
-it("文字の後ろ(末尾)も測れ、前の文字より右にある", () => {
-  const input = textarea("あい");
-  const end = textPosition(input, 2);
-  expect(end.top).toBe(textPosition(input, 0).top);
-  expect(end.left).toBeGreaterThan(textPosition(input, 1).left);
+it("文字の後ろ(本文の終わり)も、最後の文字と同じ行の、その右を測る(行の右の端近くでも。入力欄のカーソルと同じ)", () => {
+  // 1行目に「見て 」、2行目に URL が右の端近くまで並ぶ
+  const value = "見て https://example.com";
+  const input = textarea(value);
+  const last = textPosition(input, value.length - 1);
+  const end = textPosition(input, value.length);
+  expect(end.top).toBe(last.top);
+  expect(end.left).toBeGreaterThan(last.left);
 });
 
 it("長い行は、入力欄と同じ所で折り返す(最後の文字が、入力欄の中身の最後の行にある)", () => {

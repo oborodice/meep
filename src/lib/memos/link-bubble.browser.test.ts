@@ -5,8 +5,7 @@ import { textPosition } from "./text-position";
 
 // 吹き出しの横の位置を確かめる。縦の位置は、textPosition の上端と高さが行ではなく文字の箱のものになっている件が
 // 決まってから確かめる(今の動きを正しいものとして固めないため)。出す・消すの動きは MemoCard のテストで確かめている
-// 「見て 」の後ろに置いても1行に収まる、短い URL。
-// 本文の終わりを行の右の端近くに置くと、測った位置が1つ下の行になる件があるため、収まる長さにする
+// 「見て 」の後ろに置いても1行に収まる、短い URL(URL の始まりが、行の左の端にならないように)
 const URL = "https://a.jp";
 
 // 言葉の後ろに URL を置いた本文と、その URL の始まり(行の左の端ではない所から始まる)
@@ -54,8 +53,7 @@ describe("吹き出しの左", () => {
   it("URL が前の行から折り返しているときは、入力欄の左の端にそろえる", () => {
     const value = `${"あ".repeat(8)}${URL}/${"a".repeat(40)}`;
     const start = value.indexOf(URL);
-    // カーソルは URL の中(本文の終わりは、測った位置が1つ下の行になる件があるため避ける)
-    const end = value.length - 1;
+    const end = value.length;
     const { input, bubble } = cursorAt(end, value);
     // カーソルは、URL の始まりより下の行にある
     expect(textPosition(input, end).top).toBeGreaterThan(textPosition(input, start).top);
