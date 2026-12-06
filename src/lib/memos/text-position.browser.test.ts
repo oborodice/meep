@@ -1,30 +1,12 @@
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it } from "vitest";
+import { INSET, LINE, measuredTextarea, PADDING } from "../../test/measured-textarea";
 import { textPosition } from "./text-position";
 
-// 枠・余白・字の大きさ・行の高さを決めた入力欄。文字の左端は、枠と余白の内側(INSET)から始まる。
-// 字の大きさと行の高さは、ページの既定(16px と、その1.5倍)と違う値にする(複製に写していないと、ずれて分かるように)。
 // 上端と高さは、行ではなく文字の箱のものが返る(直すかを決めるまで、この差に左右されない確かめにする)
-const BORDER = 2;
-const PADDING = 8;
-const INSET = BORDER + PADDING;
-const LINE = 26;
 
+// 見える行は既定で10行(スクロールしないように)
 function textarea(value: string, rows = 10): HTMLTextAreaElement {
-  const element = document.createElement("textarea");
-  Object.assign(element.style, {
-    boxSizing: "border-box",
-    width: "200px",
-    border: `${BORDER}px solid`,
-    padding: `${PADDING}px`,
-    fontSize: "20px",
-    lineHeight: `${LINE}px`,
-    resize: "none",
-  });
-  element.rows = rows;
-  element.value = value;
-  document.body.append(element);
-  onTestFinished(() => element.remove());
-  return element;
+  return measuredTextarea(value, { rows });
 }
 
 // 測った位置から数えた、最初の文字から最後の文字までの行の数
