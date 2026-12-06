@@ -23,6 +23,7 @@ $ npm run preview   # builds, then serves at http://localhost:4173
 ## Checks
 
 ```console
-$ npm test        # unit and integration tests (Vitest)
-$ npm run check   # type checks
+$ npm test   # unit and integration tests (Vitest)
 ```
+
+Each commit formats and lints the staged files and runs the type checks (Lefthook, set up by `npm install`).

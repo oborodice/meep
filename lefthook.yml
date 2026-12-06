@@ -1,0 +1,17 @@
+# npx は、プロジェクトに入っている道具だけを使う(--no)。
+# 道具への付け足しは -- の後に書く(前に書くと npm が受け取り、道具に届かない)
+pre-commit:
+  jobs:
+    # どのファイルを整形するかは Oxfmt が決めるため、全部を渡す。
+    # 整形するものが1つもないとき(画像だけ等)に、止めないようにする(--no-error-on-unmatched-pattern)
+    - name: format
+      run: npx --no -- oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
+      run: npx --no -- oxlint --fix --deny-warnings {staged_files}
+      stage_fixed: true
+    # 型の誤りは、変えていないファイルにも出るため、全体を見る
+    - name: check
+      glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
+      run: npm run check

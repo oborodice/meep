@@ -40,6 +40,7 @@
     "@types/node": "26.6.11",
     "drizzle-kit": "0.31.11",
     "fake-indexeddb": "6.2.9",
+    "lefthook": "2.3.1",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "svelte-check": "4.7.9",
@@ -52,6 +53,7 @@
   "allowScripts": {
     "esbuild": false,
     "workerd": false,
-    "fsevents": false
+    "fsevents": false,
+    "lefthook@2.3.1": true
   }
 }
