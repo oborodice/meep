@@ -1,0 +1,248 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_CATEGORY_NAME_LENGTH, type Category } from "#shared/category";
+import { category } from "#shared/test/categories";
+import { memo } from "#shared/test/memo";
+import { stubBrowser, type Browser } from "../../test/browser";
+import { idle, useFakeClock } from "../../test/clock";
+
+// 作った・変えた時刻(Date.now)。偽の時計で、この時刻から始める
+const NOW = 1_000_000;
+
+let browser: Browser;
+
+beforeEach(() => {
+  useFakeClock(NOW);
+  // categories.svelte.ts は、カテゴリの一覧をファイルの中に持つため、テストごとに読み込み直す
+  vi.resetModules();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+// ブラウザの仕組みを置いてから、カテゴリ・メモの状態と、それが使う補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
+async function load() {
+  browser = stubBrowser();
+  return {
+    ...(await import("./categories.svelte")),
+    ...(await import("../memos/memos.svelte")),
+    ...(await import("#shared/db")),
+    ...(await import("../../test/watch.svelte")),
+    helpers: await import("#shared/test/memos"),
+    categoryHelpers: await import("#shared/test/categories"),
+  };
+}
+
+function ids(list: readonly { id: string }[]): string[] {
+  return list.map(({ id }) => id);
+}
+
+// 3つのカテゴリを、端末に送り終えた状態で置き、読み込む(並び順は a・b・c)
+async function loadThree() {
+  const loaded = await load();
+  for (const [position, id] of ["a", "b", "c"].entries())
+    await loaded.categoryHelpers.saveCategorySent(category(id, id, { position }));
+  await loaded.categories.load();
+  return loaded;
+}
+
+describe("読み込みと並び", () => {
+  it("端末のカテゴリを、並び順の番号の小さい順に並べる", async () => {
+    const { categories, categoryHelpers } = await load();
+    await categoryHelpers.saveCategory(category("x", "x", { position: 2 }));
+    await categoryHelpers.saveCategory(category("y", "y", { position: 0 }));
+    await categoryHelpers.saveCategory(category("z", "z", { position: 1 }));
+    await categories.load();
+    expect(ids(categories.list)).toEqual(["y", "z", "x"]);
+  });
+
+  it("並び順の番号が同じなら作った時刻の順、それも同じなら ID の順に並べる", async () => {
+    const { categories } = await load();
+    categories.applyRemote({
+      saved: [
+        category("b", "b", { position: 0, createdAt: 2 }),
+        category("c", "c", { position: 0, createdAt: 1 }),
+        category("a", "a", { position: 0, createdAt: 2 }),
+      ],
+      deleted: [],
+    });
+    expect(ids(categories.list)).toEqual(["c", "a", "b"]);
+  });
+
+  it("読み込む前に足したカテゴリは残し、端末にあっても重ねない", async () => {
+    const { categories, categoryHelpers } = await load();
+    const added = categories.add("先に足した");
+    await idle();
+    await categoryHelpers.saveCategory(category("x", "x", { position: 5 }));
+
+    await categories.load();
+    expect(ids(categories.list)).toEqual([added?.id, "x"]);
+  });
+
+  it("読み終えたかは、読み終えたときに立ち、画面に伝わる", async () => {
+    const { categories, watch, flushSync } = await load();
+    const seen = watch(() => categories.loaded);
+    await categories.load();
+    flushSync();
+    expect(seen).toEqual([false, true]);
+  });
+
+  it("ID でカテゴリを取り出す。ないカテゴリは undefined", async () => {
+    const { categories } = await loadThree();
+    expect(categories.get("b")).toEqual(category("b", "b", { position: 1 }));
+    expect(categories.get("none")).toBeUndefined();
+  });
+});
+
+describe("足す", () => {
+  it("並びの一番下に足し、すぐ保存して送信待ちに積み、ほかのタブに知らせる", async () => {
+    const { categories, getCategory, getOutbox, helpers } = await loadThree();
+    const added = categories.add("買い物");
+    const expected: Category = {
+      id: expect.any(String),
+      name: "買い物",
+      position: 3,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    expect(added).toEqual(expected);
+    expect(ids(categories.list)).toEqual(["a", "b", "c", added?.id]);
+
+    await idle();
+    expect(await getCategory(added!.id)).toEqual(added);
+    expect(await getOutbox()).toEqual([helpers.entry(added!.id, "put", "categories")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [added], deleted: [] }]);
+  });
+
+  it("初めてのカテゴリの並び順の番号は 0", async () => {
+    const { categories } = await load();
+    expect(categories.add("最初")?.position).toBe(0);
+  });
+
+  it("並び順の番号は、今の一番大きい番号に1を足す(間が空いていても詰めない)", async () => {
+    const { categories } = await load();
+    categories.applyRemote({ saved: [category("x", "x", { position: 7 })], deleted: [] });
+    expect(categories.add("次")?.position).toBe(8);
+  });
+
+  it("名前は上限ちょうどまで認める", async () => {
+    const { categories } = await load();
+    expect(categories.add("あ".repeat(MAX_CATEGORY_NAME_LENGTH))).toBeDefined();
+  });
+
+  it.each([
+    ["空", ""],
+    ["空白・改行だけ", " \n　"],
+    ["上限を超える", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1)],
+  ])("名前が%sなら、足さずに undefined を返す", async (_, name) => {
+    const { categories, getOutbox } = await load();
+    expect(categories.add(name)).toBeUndefined();
+    expect(categories.list).toEqual([]);
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+  });
+});
+
+describe("名前を変える", () => {
+  it("名前と変えた時刻を変え、すぐ保存して送信待ちに積み、ほかのタブに知らせる(並びは変えない)", async () => {
+    const { categories, getCategory, getOutbox, helpers } = await loadThree();
+    categories.rename("b", "新しい名前");
+    const renamed = category("b", "新しい名前", { position: 1, updatedAt: NOW });
+    expect(categories.list).toEqual([
+      category("a", "a", { position: 0 }),
+      renamed,
+      category("c", "c", { position: 2 }),
+    ]);
+
+    await idle();
+    expect(await getCategory("b")).toEqual(renamed);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "put", "categories")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [renamed], deleted: [] }]);
+  });
+
+  it.each([
+    ["空白・改行だけ", " \n"],
+    ["上限を超える", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1)],
+  ])("名前が%sなら、何もしない", async (_, name) => {
+    const { categories, getOutbox } = await loadThree();
+    categories.rename("b", name);
+    expect(categories.get("b")?.name).toBe("b");
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("ないカテゴリなら、何もしない", async () => {
+    const { categories, getOutbox } = await loadThree();
+    categories.rename("none", "名前");
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+    expect(ids(categories.list)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("消す", () => {
+  it("中のメモをゴミ箱に入れてから、カテゴリを並びと端末から消し、送信待ちに積み、ほかのタブに知らせる", async () => {
+    const { categories, memos, getCategory, getOutbox, helpers } = await loadThree();
+    await helpers.saveSent(memo("m1", "m1", { categoryId: "b" }));
+    await helpers.saveSent(memo("m2", "m2", { categoryId: "c" }));
+    await memos.load();
+
+    categories.remove("b");
+    expect(ids(categories.list)).toEqual(["a", "c"]);
+    expect(ids(memos.trashed)).toEqual(["m1"]);
+    expect(ids(memos.list)).toEqual(["m2"]);
+
+    await idle();
+    expect(await getCategory("b")).toBeUndefined();
+    expect(await getOutbox()).toEqual([
+      helpers.entry("b", "delete", "categories"),
+      helpers.entry("m1", "put"),
+    ]);
+    expect(browser.otherTabs.posted).toContainEqual({ saved: [], deleted: ["b"] });
+  });
+
+  it("ないカテゴリなら、何もしない", async () => {
+    const { categories, getOutbox } = await loadThree();
+    categories.remove("none");
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+  });
+});
+
+describe("受け取った変更(applyRemote)", () => {
+  it("保存されたカテゴリは足すか置き換え、削除されたカテゴリは外す。端末には保存しない", async () => {
+    const { categories, getOutbox } = await loadThree();
+    categories.applyRemote({
+      saved: [
+        category("x", "x", { position: 9 }),
+        category("a", "名前が変わった", { position: 0 }),
+      ],
+      deleted: ["b"],
+    });
+    expect(categories.list.map(({ name }) => name)).toEqual(["名前が変わった", "c", "x"]);
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("ほかのタブからの知らせも、同じく出す", async () => {
+    const { categories } = await loadThree();
+    browser.otherTabs.send({ saved: [category("x", "x", { position: 9 })], deleted: ["a"] });
+    expect(ids(categories.list)).toEqual(["b", "c", "x"]);
+  });
+});
+
+describe("画面に伝わる", () => {
+  it("並びの変化(足す・名前を変える・受け取る・消す)が、画面に伝わる", async () => {
+    const { categories, watch, flushSync } = await load();
+    const seen = watch(() => categories.list.map(({ name }) => name).join(","));
+    const added = categories.add("1");
+    flushSync();
+    categories.rename(added!.id, "2");
+    flushSync();
+    categories.applyRemote({ saved: [category("x", "x", { position: 5 })], deleted: [] });
+    flushSync();
+    categories.remove(added!.id);
+    flushSync();
+    expect(seen).toEqual(["", "1", "2", "2,x", "x"]);
+  });
+});

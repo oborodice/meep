@@ -38,6 +38,7 @@ async function load(options?: BrowserOptions) {
     ...(await import("./sync-status.svelte")),
     ...(await import("../auth/session.svelte")),
     ...(await import("../memos/memos.svelte")),
+    ...(await import("../categories/categories.svelte")),
     ...(await import("#shared/db")),
     helpers: await import("#shared/test/memos"),
     categoryHelpers: await import("#shared/test/categories"),
@@ -224,15 +225,20 @@ describe("受け取る", () => {
     expect(memos.list.map((memo) => memo.id)).toEqual(["x"]);
   });
 
-  it("カテゴリを先に受け取り、端末に保存する。番号はメモと別に覚え、次はそこから受け取る", async () => {
-    const { startSync, getSeq, getAllCategories, categoryHelpers: categories } = await load();
+  it("カテゴリを先に受け取り、端末と画面に反映する。番号はメモと別に覚え、次はそこから受け取る", async () => {
+    const { startSync, getSeq, getAllCategories, categories, categoryHelpers } = await load();
     const sent = server(
-      answers(204, { memos: [], seq: 3 }, { categories: [categories.remoteCategory("c")], seq: 5 }),
+      answers(
+        204,
+        { memos: [], seq: 3 },
+        { categories: [categoryHelpers.remoteCategory("c")], seq: 5 },
+      ),
     );
 
     startSync();
     await idle();
-    expect(await getAllCategories()).toEqual([categories.category("c")]);
+    expect(await getAllCategories()).toEqual([categoryHelpers.category("c")]);
+    expect(categories.list).toEqual([categoryHelpers.category("c")]);
     expect(await getSeq("categories")).toBe(5);
     expect(await getSeq("memos")).toBe(3);
 

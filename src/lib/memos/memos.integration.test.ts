@@ -118,6 +118,71 @@ describe("書く", () => {
   });
 });
 
+describe("カテゴリ", () => {
+  it("カテゴリを渡して書くと、そのカテゴリに入れて保存する", async () => {
+    const { memos, getMemo } = await load();
+    const added = memos.add("本文", "c1");
+    expect(added.categoryId).toBe("c1");
+    await idle();
+    expect(await getMemo(added.id)).toEqual(added);
+  });
+
+  it("カテゴリのメモは、そのカテゴリのゴミ箱の外のメモだけを、書いた時刻の新しい順に返す", async () => {
+    const { memos, helpers } = await load();
+    await helpers.saveSent(memo("a", "a", { createdAt: 1, categoryId: "c1" }));
+    await helpers.saveSent(memo("b", "b", { createdAt: 2, categoryId: "c2" }));
+    await helpers.saveSent(memo("c", "c", { createdAt: 3, categoryId: "c1" }));
+    await helpers.saveSent(memo("d", "d", { createdAt: 4, categoryId: "c1", trashedAt: 5 }));
+    await helpers.saveSent(memo("e", "e", { createdAt: 5 }));
+    await memos.load();
+
+    expect(ids(memos.inCategory("c1"))).toEqual(["c", "a"]);
+  });
+
+  it("カテゴリのメモをまとめてゴミ箱に入れ、すぐ保存する。入っているカテゴリは変えず、取り消しは出さない", async () => {
+    const { memos, getMemo, getOutbox, helpers } = await load();
+    await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
+    await helpers.saveSent(memo("b", "b", { categoryId: "c2" }));
+    await helpers.saveSent(memo("c", "c", { categoryId: "c1" }));
+    await memos.load();
+
+    memos.moveCategoryToTrash("c1");
+    expect(ids(memos.list)).toEqual(["b"]);
+    expect(memos.justTrashed).toBeNull();
+    await idle();
+    expect(await getMemo("a")).toEqual(memo("a", "a", { categoryId: "c1", trashedAt: NOW }));
+    expect(await getMemo("c")).toEqual(memo("c", "c", { categoryId: "c1", trashedAt: NOW }));
+    expect(await getOutbox()).toEqual([helpers.entry("a", "put"), helpers.entry("c", "put")]);
+  });
+
+  it("まとめてゴミ箱に入れるとき、もうゴミ箱にあるメモは触らない(入れた時刻を変えない)", async () => {
+    const { memos, getOutbox, helpers } = await load();
+    await helpers.saveSent(memo("a", "a", { categoryId: "c1", trashedAt: 5 }));
+    await memos.load();
+
+    memos.moveCategoryToTrash("c1");
+    await idle();
+    expect(memos.trashed).toEqual([memo("a", "a", { categoryId: "c1", trashedAt: 5 })]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("まとめてゴミ箱に入れるとき、保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
+    const { memos, helpers } = await load();
+    await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
+    await memos.load();
+
+    memos.update("a", { body: "編集" });
+    memos.moveCategoryToTrash("c1");
+    await wait(500);
+    expect(browser.otherTabs.posted).toEqual([
+      {
+        saved: [memo("a", "編集", { categoryId: "c1", updatedAt: NOW, trashedAt: NOW })],
+        deleted: [],
+      },
+    ]);
+  });
+});
+
 describe("編集", () => {
   it("一覧にはすぐ出し、端末への保存は入力が0.5秒止まってから1回だけ行う", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
@@ -420,6 +485,23 @@ describe("画面に伝わる", () => {
     memos.restore("b");
     flushSync();
     expect(seen).toEqual(["", "b", ""]);
+  });
+
+  it("カテゴリのメモの変化(そのカテゴリに書く・ゴミ箱に入れる・受け取る)が、画面に伝わる", async () => {
+    const { memos, watch, flushSync } = await load();
+    const seen = watch(() =>
+      memos
+        .inCategory("c1")
+        .map((memo) => memo.body)
+        .join(","),
+    );
+    const added = memos.add("1", "c1");
+    flushSync();
+    memos.applyRemote({ saved: [memo("x", "x", { createdAt: 0, categoryId: "c1" })], deleted: [] });
+    flushSync();
+    memos.moveToTrash(added.id);
+    flushSync();
+    expect(seen).toEqual(["", "1", "1,x", "x"]);
   });
 
   it("取り消しの表示が、画面に伝わる", async () => {

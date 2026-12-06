@@ -132,7 +132,13 @@ export const memos = {
     loaded = true;
   },
 
-  add(body: string): Memo {
+  // そのカテゴリのメモ(ゴミ箱の外)。書いた時刻の新しい順
+  inCategory(categoryId: string): readonly Memo[] {
+    return list.filter((memo) => memo.categoryId === categoryId);
+  },
+
+  // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)
+  add(body: string, categoryId: string | null = null): Memo {
     const now = Date.now();
     const memo: Memo = {
       id: crypto.randomUUID(),
@@ -140,7 +146,7 @@ export const memos = {
       createdAt: now,
       updatedAt: now,
       trashedAt: null,
-      categoryId: null,
+      categoryId,
     };
     all.unshift(memo);
     storeMemo(memo);
@@ -168,6 +174,15 @@ export const memos = {
     clearUndo();
     justTrashed = id;
     undoTimer = setTimeout(clearUndo, UNDO_TRASH_MS);
+  },
+
+  // カテゴリを消すときに、中のメモ(ゴミ箱の外)をまとめてゴミ箱に入れ、すぐ保存する。取り消しは出さない
+  // (カテゴリの削除は、確かめてから行うため)。入っているカテゴリは書き換えない(消したカテゴリは生き返らないため、
+  // ゴミ箱から戻すと未分類として出る)。もうゴミ箱にあるメモは触らない
+  moveCategoryToTrash(categoryId: string): void {
+    const now = Date.now();
+    for (const [i, memo] of all.entries())
+      if (memo.categoryId === categoryId && memo.trashedAt === null) setTrashedAt(i, now);
   },
 
   // ゴミ箱から戻して、すぐ保存する(元の位置は、書いた時刻で決まる)

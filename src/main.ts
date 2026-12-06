@@ -1,6 +1,7 @@
 import { mount } from "svelte";
 import "./app.css";
 import App from "./App.svelte";
+import { categories } from "./lib/categories/categories.svelte";
 import { memos } from "./lib/memos/memos.svelte";
 import { startSync } from "./lib/sync/sync";
 
@@ -8,8 +9,9 @@ const app = mount(App, {
   target: document.getElementById("app")!,
 });
 
-// 画面は先に出し、保存済みのメモは読み込めたら一覧に足す(開いたらすぐ書けるようにするため)
+// 画面は先に出し、保存済みのメモ・カテゴリは読み込めたら足す(開いたらすぐ書けるようにするため)
 void memos.load().catch(console.error);
+void categories.load().catch(console.error);
 
 startSync();
 

@@ -1,5 +1,6 @@
 import * as api from "#shared/api";
 import { applyRemote, applyRemoteCategories, getSeq, onQueued } from "#shared/db";
+import { categories } from "../categories/categories.svelte";
 import { memos } from "../memos/memos.svelte";
 import { SYNC_TAG, sendAll } from "#shared/send";
 import { session } from "../auth/session.svelte";
@@ -147,7 +148,7 @@ async function receive(): Promise<boolean> {
     const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
       await getSeq("categories"),
     );
-    await applyRemoteCategories(remoteCategories, categoriesSeq);
+    categories.applyRemote(await applyRemoteCategories(remoteCategories, categoriesSeq));
     const { memos: remote, seq } = await api.getMemos(await getSeq("memos"));
     memos.applyRemote(await applyRemote(remote, seq));
     return true;
