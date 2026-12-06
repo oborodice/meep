@@ -1,5 +1,6 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import app from "./index";
 import { loginCookie } from "./test/login";
 
 let cookie: string;
@@ -59,6 +60,30 @@ describe("エラーの返し方", () => {
     const logged = warn.mock.calls[0].join(" ");
     expect(logged).toContain(`PUT /api/memos/${id}`);
     expect(logged).not.toContain("{bad");
+  });
+
+  it("予期しないエラー(D1の障害等)は、記録に残し、中身を返さず 500", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    // 使うと失敗する D1。アプリはそのままに、渡す環境の D1 だけを差し替える
+    // (call() で呼ぶ Worker は wrangler.jsonc どおりの D1 を使い、差し替えられないため、Hono のアプリを直接呼ぶ)
+    const brokenDB = {
+      prepare() {
+        throw new Error("D1 is down: internal detail");
+      },
+    };
+    const res = await app.request(
+      "/api/auth/login",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ passphrase: env.PASSPHRASE }),
+      },
+      { ...env, DB: brokenDB },
+    );
+    expect(res.status).toBe(500);
+    expect(await res.text()).toBe("Internal Server Error");
+    expect(error).toHaveBeenCalledOnce();
+    expect(String(error.mock.calls[0][0])).toContain("D1 is down");
   });
 });
 
