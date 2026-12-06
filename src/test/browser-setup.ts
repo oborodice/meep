@@ -9,3 +9,9 @@ import "../app.css";
 afterEach(() => {
   cleanup();
 });
+
+// 部品が端末に覚えたもの(テーマ)と、画面に当てたもの(<html> の data-theme)を消す。次のテストに残さないため
+afterEach(() => {
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
+});

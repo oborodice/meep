@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { THEME_KEY } from "./theme";
@@ -21,11 +21,6 @@ function darkWasChosen() {
   localStorage.setItem(THEME_KEY, "dark");
   document.documentElement.dataset.theme = "dark";
 }
-
-afterEach(() => {
-  localStorage.clear();
-  delete document.documentElement.dataset.theme;
-});
 
 describe("開いたとき", () => {
   it("覚えたテーマを選んでおく", async () => {
