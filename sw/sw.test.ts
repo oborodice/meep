@@ -1,0 +1,74 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { UnauthorizedError } from "#shared/api";
+import { SYNC_TAG, sendAll } from "#shared/send";
+
+// キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える
+vi.mock("workbox-precaching", () => ({
+  cleanupOutdatedCaches: vi.fn(),
+  createHandlerBoundToURL: vi.fn(),
+  precacheAndRoute: vi.fn(),
+}));
+vi.mock("workbox-routing", () => ({
+  NavigationRoute: vi.fn(),
+  registerRoute: vi.fn(),
+}));
+// 送信待ちを送る処理は、テストごとに結果を決める(送る中身は shared/send の結合テストで確かめている)。
+// 本物の shared/send は、読み込むだけで端末の保存(IndexedDB)を開くため、合図の名前ごと置き換える
+vi.mock("#shared/send", () => ({ SYNC_TAG: "outbox", sendAll: vi.fn() }));
+
+// ブラウザの sync イベント(sw/background-sync.d.ts)のうち、Service Worker が使う分
+type SyncNotice = Pick<SyncEvent, "tag" | "waitUntil">;
+
+// ブラウザに起こされた(sync の知らせが来た)ときの処理。Service Worker を読み込んだときに取り出す
+let syncListener: (event: SyncNotice) => void;
+
+// Service Worker を読み込むのは1度だけにする(読み込み直すと、置き換えた sendAll や UnauthorizedError が、
+// テストの側と別のものになるため)。self を使うのは読み込むときだけなので、置き換えはテストごとに戻されてよい
+beforeAll(async () => {
+  vi.stubGlobal("self", {
+    __WB_MANIFEST: [],
+    addEventListener: (type: string, listener: (event: SyncNotice) => void) => {
+      if (type === "sync") syncListener = listener;
+    },
+  });
+  await import("./sw");
+});
+
+// tag の知らせを送り、ブラウザに渡した処理(waitUntil)を返す。渡さなければ undefined。
+// 包んで返す(async の関数から Promise をそのまま返すと、受け取る側がその結果まで待ってしまうため)
+function sync(tag: string): { waited: Promise<unknown> | undefined } {
+  let waited: Promise<unknown> | undefined;
+  syncListener({ tag, waitUntil: (promise) => (waited = promise) });
+  return { waited };
+}
+
+beforeEach(() => {
+  vi.mocked(sendAll).mockResolvedValue();
+});
+
+describe("ブラウザに起こされたとき(sync)", () => {
+  it("送信待ちを送り、送り終わるまでブラウザに待ってもらう", async () => {
+    const { waited } = sync(SYNC_TAG);
+    expect(sendAll).toHaveBeenCalledOnce();
+    await expect(waited).resolves.toBeUndefined();
+  });
+
+  it("知らない合図なら、何もしない", () => {
+    const { waited } = sync("other");
+    expect(sendAll).not.toHaveBeenCalled();
+    expect(waited).toBeUndefined();
+  });
+
+  it("ログインが要る(401)なら、失敗にしない(起こし直しても送れないため)", async () => {
+    vi.mocked(sendAll).mockRejectedValue(new UnauthorizedError());
+    const { waited } = sync(SYNC_TAG);
+    await expect(waited).resolves.toBeUndefined();
+  });
+
+  it("ほかの失敗(500・通信の失敗等)は、失敗として返す(ブラウザに起こし直してもらうため)", async () => {
+    const error = new Error("Failed to send outbox entry");
+    vi.mocked(sendAll).mockRejectedValue(error);
+    const { waited } = sync(SYNC_TAG);
+    await expect(waited).rejects.toBe(error);
+  });
+});
