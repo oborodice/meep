@@ -251,6 +251,18 @@ describe("受け取る", () => {
     expect(pulls(sent.requests())).toHaveLength(back + 1);
   });
 
+  it("ウィンドウを選んだら、30秒を待たずに受け取る(ほかのアプリに移っていて、タブが見えたまま戻ってきたとき)", async () => {
+    const sent = server(answers());
+    const { startSync } = await load();
+    startSync();
+    await idle();
+    const first = pulls(sent.requests()).length;
+
+    browser.dispatch("focus");
+    await idle();
+    expect(pulls(sent.requests())).toHaveLength(first + 1);
+  });
+
   it("裏で開いたときは、30秒ごとには受け取らない", async () => {
     const sent = server(answers());
     const { startSync } = await load({ visible: false });

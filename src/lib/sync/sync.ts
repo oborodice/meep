@@ -20,7 +20,7 @@ let pullTimer: ReturnType<typeof setInterval> | undefined;
 
 // 同期を始める。いつ送り、いつ受け取るかは、ここにまとめる。
 // 送信待ちは、積んだとき・開いたとき(前に送り損ねた分)・オンラインに戻ったとき・画面に戻ったときに送る。
-// 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバーへ入れておく)と、
+// 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバーへ入れておく)・ウィンドウを選んだとき・
 // 画面を開いている間の一定間隔。画面が裏にある間は受け取りを止め、通信と電池を使わない。
 // 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)
 export function startSync(): void {
@@ -30,6 +30,10 @@ export function startSync(): void {
     if (document.visibilityState === "hidden") requestBackgroundSync();
   });
   addEventListener("online", () => void sendOutbox());
+  // ウィンドウを選んだときも、30秒を待たずに受け取る。ほかのアプリに移っていて、ブラウザに戻ってきたときは、
+  // タブは見えたままで visibilitychange が起きないため。タブを切り替えて戻ったときは両方起きるが、受け取りが重なるだけで害はない。
+  // ウィンドウを選んだまま(ほかのアプリに移らず)スマホで書いて戻ってきたときは、どちらも起きない
+  addEventListener("focus", () => void pull());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       // 裏にある間に Service Worker が送った分を、数え直す

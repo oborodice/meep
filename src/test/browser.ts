@@ -36,7 +36,7 @@ export function stubBrowser({
   });
   vi.stubGlobal("document", page);
 
-  // window の代わり。オンライン・オフライン・画面を離れる(pagehide)の知らせを送るのに使う
+  // window の代わり。オンライン・オフライン・ウィンドウを選んだ(focus)・画面を離れる(pagehide)の知らせを送るのに使う
   const windowEvents = new EventTarget();
   vi.stubGlobal("addEventListener", windowEvents.addEventListener.bind(windowEvents));
 
@@ -65,7 +65,7 @@ export function stubBrowser({
       page.visibilityState = state;
       page.dispatchEvent(new Event("visibilitychange"));
     },
-    // window の知らせ(online・offline・pagehide)を送る
+    // window の知らせ(online・offline・focus・pagehide)を送る
     dispatch(type: string): void {
       windowEvents.dispatchEvent(new Event(type));
     },
