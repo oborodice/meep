@@ -3,12 +3,15 @@
 // 動かす環境ごとに「プロジェクト」を分け、npm test 1つで全部を動かす
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 // 結合テスト(保存場所・通信につないで確かめる)のファイル名。ユニットテストと分けるため
 const INTEGRATION = "**/*.integration.test.ts";
 // $state 等を使うファイル(*.svelte.ts)のユニットテストのファイル名。Svelte の変換が要るため、ほかのユニットテストと分ける
 const SVELTE_UNIT = "**/*.svelte.test.ts";
+// 本物のブラウザで動かすテスト(部品・画面を測る処理)のファイル名
+const IN_BROWSER = "**/*.browser.test.ts";
 
 // *.svelte.ts($state・$effect を使うファイル)を動かすプロジェクトの設定。Node.js で動かすが、ブラウザ向けとして扱う。
 // ブラウザ向けにするには2つとも要る(どちらかが欠けると、$effect が動かない):
@@ -39,7 +42,23 @@ export default defineConfig({
             "sw/**/*.test.ts",
             "worker/**/*.test.ts",
           ],
-          exclude: [INTEGRATION, SVELTE_UNIT],
+          exclude: [INTEGRATION, SVELTE_UNIT, IN_BROWSER],
+        },
+      },
+      {
+        extends: true,
+        // 本物のブラウザで動かすテスト: 部品を描いて操作する・画面を測る。Playwright で、画面を出さない Chromium を動かす
+        // (ブラウザ本体は、npm install の後に postinstall で入れる)
+        plugins: [svelte()],
+        test: {
+          name: "browser",
+          include: [`src/${IN_BROWSER}`],
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            headless: true,
+            instances: [{ browser: "chromium" }],
+          },
         },
       },
       {

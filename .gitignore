@@ -5,6 +5,8 @@ npm-debug.log*
 
 node_modules
 dist
+# Vitest のブラウザのテストが、失敗したときの画面の写真を残す
+.vitest
 *.local
 
 # Editor directories and files
