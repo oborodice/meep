@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import app from "./index";
+import { app } from "./index";
 import { loginCookie } from "./test/login";
 
 let cookie: string;

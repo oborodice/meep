@@ -4,6 +4,7 @@ import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { LoginInput } from "#shared/api";
+import { DAY_MS } from "#shared/time";
 import type { AppEnv } from "./env";
 import { devices, loginThrottle } from "./schema";
 import { validate } from "./validate";
@@ -12,9 +13,9 @@ import { validate } from "./validate";
 
 const TOKEN_COOKIE = "jeep_token";
 // この期間使わなかった端末は、ログインし直す。使うたびに延びる
-const TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const TOKEN_TTL_MS = 90 * DAY_MS;
 // 最後に使った時刻は、前回からこれ以上空いたときだけ書き直す(リクエストのたびにD1へ書かないため)
-const TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const TOUCH_INTERVAL_MS = DAY_MS;
 // 合言葉の失敗がこの回数続いたら、しばらくログインを受け付けない(総当たり対策)
 const MAX_LOGIN_FAILURES = 5;
 const LOGIN_LOCK_MS = 15 * 60 * 1000;

@@ -1,11 +1,12 @@
 import { getOutbox } from "#shared/db";
+import { DAY_MS } from "#shared/time";
 
 // 同期の状態。画面に「送れていないメモがあるか」を出すために使う(SyncStatus.svelte)。
 // 数え直す・失敗を記録するのは、送る処理(sync.ts)が行う
 
 // 送信待ちがこれより長く残っていたら、理由を問わず目立たせる(裏で詰まっていることに気付けるように)。
 // 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
-export const STALE_AFTER = 24 * 60 * 60 * 1000;
+export const STALE_AFTER = DAY_MS;
 
 // 送信待ちにあるメモの ID
 let pendingIds = $state.raw<ReadonlySet<string>>(new Set());

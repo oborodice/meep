@@ -20,19 +20,38 @@ const memoInput = z.object({
   trashedAt: timestamp.nullable(),
 }) satisfies z.ZodType<MemoInput>;
 
-// 変更のたびに、番号を1つ増やしてから書き込む(1つのトランザクション)。
-// statement の中では、増やした番号を currentSeq で読む
+// 変更のたびに、番号を1つ増やしてから書き込む(全部で1つのトランザクション)。
+// statement の中では、増やした番号を currentSeq で読む。1件ごとに増やすため、まとめて書いても番号は重ならない
 const SEQ_COUNTER = "memos_seq";
 const currentSeq = sql`(SELECT ${counters.value} FROM ${counters} WHERE ${counters.name} = ${SEQ_COUNTER})`;
 
-function withNextSeq(db: DrizzleD1Database, statement: BatchItem<"sqlite">) {
-  return db.batch([
+function withNextSeq(
+  db: DrizzleD1Database,
+  [first, ...rest]: readonly [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]],
+) {
+  const bump = () =>
     db
       .update(counters)
       .set({ value: sql`${counters.value} + 1` })
-      .where(eq(counters.name, SEQ_COUNTER)),
-    statement,
-  ]);
+      .where(eq(counters.name, SEQ_COUNTER));
+  return db.batch([bump(), first, ...rest.flatMap((statement) => [bump(), statement])]);
+}
+
+// メモに削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。
+// すでに削除済みのメモ・サーバーにないメモには何もしない(同じ削除を何度送っても結果は変わらない)。
+// API の削除と、ゴミ箱の期限切れ(trash.ts)で使う
+export async function markDeleted(
+  db: DrizzleD1Database,
+  ids: readonly string[],
+  now: number,
+): Promise<void> {
+  const [first, ...rest] = ids.map((id) =>
+    db
+      .update(memos)
+      .set({ deletedAt: now, seq: currentSeq })
+      .where(and(eq(memos.id, id), isNull(memos.deletedAt))),
+  );
+  if (first) await withNextSeq(db, [first, ...rest]);
 }
 
 const app = new Hono<AppEnv>();
@@ -66,8 +85,7 @@ app.put("/:id", validate("param", idParam), validate("json", memoInput), async (
   const { body, createdAt, updatedAt, trashedAt } = c.req.valid("json");
 
   const db = c.var.db;
-  await withNextSeq(
-    db,
+  await withNextSeq(db, [
     db
       .insert(memos)
       .values({ id, body, createdAt, updatedAt, trashedAt, deletedAt: null, seq: currentSeq })
@@ -76,25 +94,15 @@ app.put("/:id", validate("param", idParam), validate("json", memoInput), async (
         set: { body, updatedAt, trashedAt, seq: currentSeq },
         setWhere: isNull(memos.deletedAt),
       }),
-  );
+  ]);
 
   return c.body(null, 204);
 });
 
-// メモを削除する。削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。
-// すでに削除済みのメモ・サーバーにないメモには何もしない(同じ削除を何度送っても結果は変わらない)
+// メモを削除する(markDeleted)。ゴミ箱の「完全に削除」・空にしたカードで送られる
 app.delete("/:id", validate("param", idParam), async (c) => {
   const { id } = c.req.valid("param");
-
-  const db = c.var.db;
-  await withNextSeq(
-    db,
-    db
-      .update(memos)
-      .set({ deletedAt: Date.now(), seq: currentSeq })
-      .where(and(eq(memos.id, id), isNull(memos.deletedAt))),
-  );
-
+  await markDeleted(c.var.db, [id], Date.now());
   return c.body(null, 204);
 });
 

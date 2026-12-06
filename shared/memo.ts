@@ -14,6 +14,9 @@ export function isBlank(body: string): boolean {
   return body.trim() === "";
 }
 
+// ゴミ箱に残す日数。過ぎたメモは、サーバーの定期処理(worker/trash.ts)が完全に削除する。ゴミ箱の画面の説明にも使う
+export const TRASH_DAYS = 30;
+
 // 本文の長さの上限(文字数。JS の length と同じ数え方)。サーバーはこれを超える本文を 400 で受け付けない。
 // D1 の1行あたりの上限(約2MB)に確実に収めるため。一時メモには十分な長さ
 export const MAX_BODY_LENGTH = 100_000;

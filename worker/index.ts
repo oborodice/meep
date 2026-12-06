@@ -4,9 +4,11 @@ import { HTTPException } from "hono/http-exception";
 import auth from "./auth";
 import type { AppEnv } from "./env";
 import memos from "./memos";
+import { purgeExpiredTrash } from "./trash";
 import { invalidRequest } from "./validate";
 
-const app = new Hono<AppEnv>().basePath("/api");
+// テストから、環境を差し替えて直接呼べるように、Hono のアプリも出す
+export const app = new Hono<AppEnv>().basePath("/api");
 
 // D1 を Drizzle で使えるようにし、各処理に c.var.db で渡す
 app.use(async (c, next) => {
@@ -32,4 +34,10 @@ app.onError((err, c) => {
   return c.text("Internal Server Error", 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // 定期処理(wrangler.jsonc の triggers)。ゴミ箱の期限切れを消す
+  async scheduled(controller, env) {
+    await purgeExpiredTrash(drizzle(env.DB), controller.scheduledTime);
+  },
+} satisfies ExportedHandler<Env>;
