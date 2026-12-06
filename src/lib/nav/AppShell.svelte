@@ -1,0 +1,73 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import { route } from "./route.svelte";
+  import { NAMES } from "./routes";
+  import Sidebar from "./Sidebar.svelte";
+  import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
+
+  // actions: 上の列の右に置くもの。children: 画面の中身
+  let { actions, children }: { actions: Snippet; children: Snippet } = $props();
+
+  // 狭い画面で、サイドバーを引き出しているか。いつも閉じて始める
+  let drawerOpen = $state(false);
+  // 広い画面で、サイドバーを開いておくか。端末に覚える
+  let sidebarOpen = $state(readSidebarOpen());
+
+  function toggleSidebar() {
+    sidebarOpen = !sidebarOpen;
+    saveSidebarOpen(sidebarOpen);
+  }
+</script>
+
+<!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
+{#snippet menuButton(shownOn: string, expanded: boolean, onclick: () => void)}
+  <button
+    type="button"
+    class={["btn btn-ghost btn-square btn-sm", shownOn]}
+    aria-label="メニュー"
+    aria-expanded={expanded}
+    {onclick}
+  >
+    <svg
+      class="size-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+{/snippet}
+
+<!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように
+     (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる) -->
+<header
+  class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-base-300 bg-base-100 px-4"
+>
+  {@render menuButton("md:hidden", drawerOpen, () => (drawerOpen = !drawerOpen))}
+  {@render menuButton("hidden md:inline-flex", sidebarOpen, toggleSidebar)}
+  <!-- 今の画面の名前(サイドバーを隠しても、今どこを見ているかが分かるように) -->
+  <h1 class="font-bold">{NAMES[route.current]}</h1>
+  <div class="ml-auto flex items-center gap-2">
+    {@render actions()}
+  </div>
+</header>
+
+<!-- daisyUI の drawer: 狭い画面では、画面の上に重ねて引き出す。広い画面(md: 768px 以上)では、
+     開いておくなら横に並べ(md:drawer-open)、閉じたらすっかり隠す。サイドバーは上の列の下から始め、上の列を隠さない
+     (狭い画面で引き出したときも、同じボタンで閉じられるように) -->
+<div class={["drawer", sidebarOpen && "md:drawer-open"]}>
+  <input id="sidebar" type="checkbox" class="drawer-toggle" bind:checked={drawerOpen} />
+  <div class="drawer-content">
+    <main class="mx-auto max-w-xl space-y-4 p-4">
+      {@render children()}
+    </main>
+  </div>
+  <div class="drawer-side top-14 h-[calc(100dvh-3.5rem)]">
+    <label for="sidebar" aria-label="メニューを閉じる" class="drawer-overlay"></label>
+    <Sidebar onnavigate={() => (drawerOpen = false)} />
+  </div>
+</div>

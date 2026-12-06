@@ -8,6 +8,8 @@ const initial = () => ({
   list: [] as Memo[],
   // 取り消せるメモ。テストの中から変える
   removed: null as Memo | null,
+  // 端末の保存から読み終えたか。テストの中から変える
+  loaded: true,
 });
 
 export const fakeMemos = $state({
@@ -21,7 +23,7 @@ export const fakeMemos = $state({
   undoRemove: vi.fn(),
 });
 
-// 始めの状態(メモなし・取り消せるメモなし)に戻す。前のテストで変えた値を残さないため
+// 始めの状態(メモなし・取り消せるメモなし・読み終えた)に戻す。前のテストで変えた値を残さないため
 export function resetMemos(): void {
   Object.assign(fakeMemos, initial());
 }

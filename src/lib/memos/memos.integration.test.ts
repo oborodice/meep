@@ -76,6 +76,14 @@ describe("読み込み", () => {
     await memos.load();
     expect(ids(memos.list)).toEqual([added.id, "a"]);
   });
+
+  it("読み終えたかは、読み終えたときに立ち、画面に伝わる(メモがなくても立つ)", async () => {
+    const { memos, watch, flushSync } = await load();
+    const seen = watch(() => memos.loaded);
+    await memos.load();
+    flushSync();
+    expect(seen).toEqual([false, true]);
+  });
 });
 
 describe("書く", () => {

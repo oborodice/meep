@@ -8,6 +8,8 @@ const SAVE_DELAY_MS = 500;
 const UNDO_REMOVE_MS = 5_000;
 
 const list = $state<Memo[]>([]);
+// 端末の保存から読み終えたか(読み終えるまでは、メモがないとは言えない)
+let loaded = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
 // 取り消せる間の、削除したメモ(一度に1つだけ)
 let removed = $state<Memo | null>(null);
@@ -103,12 +105,18 @@ export const memos = {
     return list;
   },
 
+  // 端末の保存から読み終えたか。メモがないときの表示を、読み込みの間に出さないために使う
+  get loaded(): boolean {
+    return loaded;
+  },
+
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
   async load(): Promise<void> {
     const stored = await getAllMemos();
     const known = new Set(list.map((memo) => memo.id));
     list.push(...stored.filter((memo) => !known.has(memo.id)));
     sortList();
+    loaded = true;
   },
 
   add(body: string): Memo {

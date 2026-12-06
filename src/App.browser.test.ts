@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import type { Memo } from "#shared/memo";
 import App from "./App.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
+import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 
@@ -19,6 +20,9 @@ vi.mock("./lib/sync/sync-status.svelte", async () => ({
   syncStatus: (await import("./test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 vi.mock("./lib/sync/sync", () => ({ resumeSync: vi.fn(), syncNow: vi.fn() }));
+vi.mock("./lib/nav/route.svelte", async () => ({
+  route: (await import("./test/fake-route.svelte")).fakeRoute,
+}));
 
 const loginForm = page.getByLabelText("合言葉");
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
@@ -27,6 +31,9 @@ const themeSelect = page.getByRole("combobox", { name: "表示" });
 const syncNotice = page.getByText(/^オフラインです/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
 const syncButton = page.getByRole("button", { name: "同期する" });
+const menuButton = page.getByRole("button", { name: "メニュー" });
+const noMemos = page.getByText("メモはまだありません。上の欄に書くと、ここに並びます");
+const emptyTrash = page.getByText("ゴミ箱は空です");
 
 function memo(id: string, body: string): Memo {
   return { id, body, createdAt: 1, updatedAt: 1 };
@@ -34,6 +41,7 @@ function memo(id: string, body: string): Memo {
 
 beforeEach(() => {
   fakeSession.loginRequired = false;
+  resetRoute();
   resetMemos();
   resetSyncStatus();
 });
@@ -45,7 +53,7 @@ function noticesAreDue() {
 }
 
 describe("ログインが要るとき", () => {
-  it("ログイン画面だけを出し、メモの入力欄・一覧・知らせ・同期ボタンは出さない", async () => {
+  it("ログイン画面だけを出し、メモの入力欄・一覧・知らせ・同期ボタン・メニューは出さない", async () => {
     fakeSession.loginRequired = true;
     fakeMemos.list = [memo("a", "メモA")];
     noticesAreDue();
@@ -56,6 +64,7 @@ describe("ログインが要るとき", () => {
     await expect.element(syncNotice).not.toBeInTheDocument();
     await expect.element(undoButton).not.toBeInTheDocument();
     await expect.element(syncButton).not.toBeInTheDocument();
+    await expect.element(menuButton).not.toBeInTheDocument();
   });
 
   it("テーマは選べる", async () => {
@@ -66,7 +75,7 @@ describe("ログインが要るとき", () => {
 });
 
 describe("ログインが要らないとき", () => {
-  it("入力欄・メモごとのカード・知らせ・同期ボタンを出し、ログイン画面は出さない", async () => {
+  it("入力欄・メモごとのカード・知らせ・同期ボタン・メニューを出し、ログイン画面は出さない", async () => {
     fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
     noticesAreDue();
     await render(App);
@@ -74,7 +83,9 @@ describe("ログインが要らないとき", () => {
     await expect.element(syncNotice).toBeInTheDocument();
     await expect.element(undoButton).toBeInTheDocument();
     await expect.element(syncButton).toBeInTheDocument();
+    await expect.element(menuButton).toBeInTheDocument();
     await expect.element(memoCards.nth(0)).toHaveValue("メモA");
+    await expect.element(noMemos).not.toBeInTheDocument();
     await expect.element(memoCards.nth(1)).toHaveValue("メモB");
     await expect.element(loginForm).not.toBeInTheDocument();
   });
@@ -96,4 +107,43 @@ it("ログインが要るかが変わったら、画面を切り替える", asyn
   await expect.element(memoInput).toBeInTheDocument();
   await expect.element(memoCards).toHaveValue("メモA");
   await expect.element(loginForm).not.toBeInTheDocument();
+});
+
+describe("メモがないとき", () => {
+  it("読み終えて空なら、書くとここに並ぶと伝える", async () => {
+    await render(App);
+    await expect.element(memoInput).toBeInTheDocument();
+    await expect.element(noMemos).toBeVisible();
+  });
+
+  it("読み終えるまでは伝えない(読み込みの間に一瞬出ないように)", async () => {
+    fakeMemos.loaded = false;
+    await render(App);
+    await expect.element(memoInput).toBeInTheDocument();
+    await expect.element(noMemos).not.toBeInTheDocument();
+    fakeMemos.loaded = true;
+    await expect.element(noMemos).toBeVisible();
+  });
+});
+
+describe("ゴミ箱", () => {
+  it("ゴミ箱が空だと伝え、書く欄・メモの一覧は出さない。知らせと取り消しは出す", async () => {
+    fakeRoute.current = "trash";
+    fakeMemos.list = [memo("a", "メモA")];
+    noticesAreDue();
+    await render(App);
+    await expect.element(emptyTrash).toBeVisible();
+    await expect.element(memoInput).not.toBeInTheDocument();
+    await expect.element(memoCards).not.toBeInTheDocument();
+    await expect.element(syncNotice).toBeInTheDocument();
+    await expect.element(undoButton).toBeInTheDocument();
+  });
+
+  it("画面を切り替えたら、中身も切り替える", async () => {
+    await render(App);
+    await expect.element(memoInput).toBeInTheDocument();
+    fakeRoute.current = "trash";
+    await expect.element(emptyTrash).toBeVisible();
+    await expect.element(memoInput).not.toBeInTheDocument();
+  });
 });
