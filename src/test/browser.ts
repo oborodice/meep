@@ -1,6 +1,9 @@
 // 端末の結合テストで使う、ブラウザの仕組みの代わり。画面のファイルは読み込んだときにこれらを使うため、読み込む前に置く
 import { vi } from 'vitest'
 
+// この端末でログインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
+export const LOGGED_IN_KEY = 'jeep:logged-in'
+
 export type BrowserOptions = {
   // この端末でログインしたことがあるか(localStorage の印)
   loggedIn?: boolean
@@ -15,7 +18,7 @@ export type BrowserOptions = {
 export type Browser = ReturnType<typeof stubBrowser>
 
 export function stubBrowser({ loggedIn = true, onLine = true, visible = true, serviceWorker }: BrowserOptions = {}) {
-  const stored = new Map(loggedIn ? [['jeep:logged-in', '1']] : [])
+  const stored = new Map(loggedIn ? [[LOGGED_IN_KEY, '1']] : [])
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => stored.set(key, value),
