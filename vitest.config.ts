@@ -7,6 +7,18 @@ import { defineConfig } from "vitest/config";
 
 // 結合テスト(保存場所・通信につないで確かめる)のファイル名。ユニットテストと分けるため
 const INTEGRATION = "**/*.integration.test.ts";
+// $state 等を使うファイル(*.svelte.ts)のユニットテストのファイル名。Svelte の変換が要るため、ほかのユニットテストと分ける
+const SVELTE_UNIT = "**/*.svelte.test.ts";
+
+// *.svelte.ts($state・$effect を使うファイル)を動かすプロジェクトの設定。Node.js で動かすが、ブラウザ向けとして扱う。
+// ブラウザ向けにするには2つとも要る(どちらかが欠けると、$effect が動かない):
+// - environment(BROWSER_BUILD): *.svelte.ts をブラウザ向けに変換させる(src/test/browser-build.ts)
+// - resolve.conditions: Svelte 自体も、ブラウザ向けのものを読み込む
+const svelteInBrowser = {
+  plugins: [svelte()],
+  resolve: { conditions: ["browser"] },
+};
+const BROWSER_BUILD = "./src/test/browser-build.ts";
 
 export default defineConfig({
   test: {
@@ -27,21 +39,27 @@ export default defineConfig({
             "sw/**/*.test.ts",
             "worker/**/*.test.ts",
           ],
-          exclude: [INTEGRATION],
+          exclude: [INTEGRATION, SVELTE_UNIT],
+        },
+      },
+      {
+        extends: true,
+        // *.svelte.ts のユニットテスト: 保存場所・通信に頼らず確かめる。保存場所は使わないため、IndexedDB は置かない
+        ...svelteInBrowser,
+        test: {
+          name: "unit-svelte",
+          environment: BROWSER_BUILD,
+          include: [`src/${SVELTE_UNIT}`],
         },
       },
       {
         extends: true,
         // 端末の結合テスト: 端末の保存(IndexedDB)につないで確かめる。Node.js で動かし、IndexedDB は fake-indexeddb で置く。
-        // $state・$effect を使うファイル(*.svelte.ts)を動かすため、Svelte のプラグインを入れ、ブラウザ向けとして扱う。
-        // ブラウザ向けにするには2つとも要る(どちらかが欠けると、$effect が動かない):
-        // - environment: *.svelte.ts をブラウザ向けに変換させる(src/test/browser-build.ts)
-        // - resolve.conditions: Svelte 自体も、ブラウザ向けのものを読み込む
-        plugins: [svelte()],
-        resolve: { conditions: ["browser"] },
+        // 画面のメモの状態等(*.svelte.ts)も動かすため、ブラウザ向けとして扱う
+        ...svelteInBrowser,
         test: {
           name: "device",
-          environment: "./src/test/browser-build.ts",
+          environment: BROWSER_BUILD,
           include: [`shared/${INTEGRATION}`, `src/${INTEGRATION}`],
           setupFiles: ["./src/test/indexeddb.ts"],
         },
