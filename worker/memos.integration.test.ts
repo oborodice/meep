@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { MemosResponse } from "#shared/api";
+import type { MemoInput, MemosResponse } from "#shared/api";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { loginCookie } from "./test/login";
 
@@ -23,8 +23,13 @@ function putRaw(id: string, body: unknown): Promise<Response> {
   return api(`/${id}`, { method: "PUT", body: JSON.stringify(body) });
 }
 
-async function put(id: string, body: string, createdAt = 1, updatedAt = createdAt): Promise<void> {
-  expect((await putRaw(id, { body, createdAt, updatedAt })).status).toBe(204);
+// 時刻は名前で渡す。省くと、書いた時刻は 1、直した時刻は書いた時刻と同じ、ゴミ箱には入っていない
+async function put(
+  id: string,
+  body: string,
+  { createdAt = 1, updatedAt = createdAt, trashedAt = null }: Partial<Omit<MemoInput, "body">> = {},
+): Promise<void> {
+  expect((await putRaw(id, { body, createdAt, updatedAt, trashedAt })).status).toBe(204);
 }
 
 async function remove(id: string): Promise<void> {
@@ -82,21 +87,43 @@ describe("差分の受け取り(GET)", () => {
   it("メモの形は画面の Memo と同じ名前で、中の番号(seq)は出さない", async () => {
     const id = newId();
     const since = await latestSeq();
-    await put(id, "形", 10, 20);
+    await put(id, "形", { createdAt: 10, updatedAt: 20 });
 
     const { memos } = await pull(since);
-    expect(memos).toEqual([{ id, body: "形", createdAt: 10, updatedAt: 20, deletedAt: null }]);
+    expect(memos).toEqual([
+      { id, body: "形", createdAt: 10, updatedAt: 20, trashedAt: null, deletedAt: null },
+    ]);
   });
 });
 
 describe("追加と編集(PUT)", () => {
   it("編集すると、本文と更新時刻を上書きし、作成時刻は最初のまま", async () => {
     const id = newId();
-    await put(id, "最初", 100, 100);
-    await put(id, "編集", 999, 200);
+    await put(id, "最初", { createdAt: 100 });
+    await put(id, "編集", { createdAt: 999, updatedAt: 200 });
 
     const memo = (await pull()).memos.find((m) => m.id === id);
     expect(memo).toMatchObject({ body: "編集", createdAt: 100, updatedAt: 200 });
+  });
+
+  // オフラインで書いて、送る前にゴミ箱に入れると、送信待ちは1件にまとまり、初めからゴミ箱に入って届く
+  it("初めて届いたメモがゴミ箱に入っていても、そのまま保存する", async () => {
+    const id = newId();
+    const since = await latestSeq();
+    await put(id, "本文", { trashedAt: 300 });
+    expect((await pull(since)).memos).toMatchObject([{ id, trashedAt: 300 }]);
+  });
+
+  it("ゴミ箱に入れる・戻すも上書きで、差分で伝わる", async () => {
+    const id = newId();
+    await put(id, "本文");
+    const since = await latestSeq();
+    await put(id, "本文", { updatedAt: 2, trashedAt: 300 });
+    expect((await pull(since)).memos).toMatchObject([{ id, trashedAt: 300 }]);
+
+    const trashed = await latestSeq();
+    await put(id, "本文", { updatedAt: 3 });
+    expect((await pull(trashed)).memos).toMatchObject([{ id, trashedAt: null }]);
   });
 
   it("編集も差分で伝わる", async () => {
@@ -132,8 +159,8 @@ describe("追加と編集(PUT)", () => {
 
   it("端末の時刻(updatedAt)が古くても、サーバーに後から届いた方を採用する", async () => {
     const id = newId();
-    await put(id, "新しい編集", 1, 2000);
-    await put(id, "古い編集", 1, 1000);
+    await put(id, "新しい編集", { updatedAt: 2000 });
+    await put(id, "古い編集", { updatedAt: 1000 });
 
     const memo = (await pull()).memos.find((m) => m.id === id);
     expect(memo).toMatchObject({ body: "古い編集", updatedAt: 1000 });
@@ -154,7 +181,7 @@ describe("削除(DELETE)", () => {
 
   it("削除の時刻は、サーバーの時計で付ける", async () => {
     const id = newId();
-    await put(id, "消す", 1, 1);
+    await put(id, "消す");
     const before = Date.now();
     await remove(id);
     const after = Date.now();
@@ -199,7 +226,7 @@ describe("削除(DELETE)", () => {
 });
 
 describe("受け付ける値", () => {
-  const memo = { body: "本文", createdAt: 1, updatedAt: 1 };
+  const memo = { body: "本文", createdAt: 1, updatedAt: 1, trashedAt: null };
 
   async function expectInvalid(res: Response): Promise<void> {
     expect(res.status).toBe(400);
@@ -256,7 +283,7 @@ describe("受け付ける値", () => {
     expect((await pull(999_998)).memos).toEqual([]);
   });
 
-  it.each(["createdAt", "updatedAt"])("%s は 0 から受け付ける", async (key) => {
+  it.each(["createdAt", "updatedAt", "trashedAt"])("%s は 0 から受け付ける", async (key) => {
     expect((await putRaw(newId(), { ...memo, [key]: 0 })).status).toBe(204);
   });
 
@@ -269,6 +296,10 @@ describe("受け付ける値", () => {
     ["updatedAt", "小数", 1.5],
     ["updatedAt", "文字", "1"],
     ["updatedAt", "ない", undefined],
+    ["trashedAt", "負の数", -1],
+    ["trashedAt", "小数", 1.5],
+    ["trashedAt", "文字", "1"],
+    ["trashedAt", "ない", undefined],
   ])("%s が%sなら 400", async (key, _, value) => {
     await expectInvalid(await putRaw(newId(), { ...memo, [key]: value }));
   });

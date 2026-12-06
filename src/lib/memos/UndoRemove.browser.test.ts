@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import type { Memo } from "#shared/memo";
+import { memo } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import UndoRemove from "./UndoRemove.svelte";
 
@@ -12,10 +12,6 @@ vi.mock("./memos.svelte", async () => ({
 }));
 
 const notice = page.getByRole("status");
-
-function memo(id: string): Memo {
-  return { id, body: "本文", createdAt: 1, updatedAt: 1 };
-}
 
 beforeEach(() => {
   resetMemos();

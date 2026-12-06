@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
+import { memo as makeMemo } from "#shared/test/memo";
 import MemoCard from "./MemoCard.svelte";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
@@ -42,7 +43,7 @@ function closePage() {
 // body のメモのカードを出す。本物の memos と同じく、編集したら新しい本文をカードに渡し直す。
 // 返す changeTo は、ほかの端末やタブで本文が変わったときの代わり
 async function shown(body: string) {
-  let memo: Memo = { id: ID, body, createdAt: 1, updatedAt: 1 };
+  let memo: Memo = makeMemo(ID, body);
   const { rerender } = await render(MemoCard, { memo });
   const changeTo = (next: string) => {
     memo = { ...memo, body: next };

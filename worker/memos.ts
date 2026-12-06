@@ -17,6 +17,7 @@ const memoInput = z.object({
   body: z.string().max(MAX_BODY_LENGTH),
   createdAt: timestamp,
   updatedAt: timestamp,
+  trashedAt: timestamp.nullable(),
 }) satisfies z.ZodType<MemoInput>;
 
 // 変更のたびに、番号を1つ増やしてから書き込む(1つのトランザクション)。
@@ -56,22 +57,23 @@ app.get("/", validate("query", sinceQuery), async (c) => {
   } satisfies MemosResponse);
 });
 
-// メモを追加・編集する。なければ作り、あれば本文と編集した時刻を上書きする(書いた時刻は最初の値のまま)。
+// メモを追加・編集する。なければ作り、あれば本文・編集した時刻・ゴミ箱に入れた時刻を上書きする(書いた時刻は最初の値のまま)。
+// ゴミ箱に入れる・戻すも、ここで送る。
 // 同じ内容を何度送っても結果は変わらないため、送信の再試行で重複しない。
 // 削除済みのメモは生き返らせない(削除を優先する)
 app.put("/:id", validate("param", idParam), validate("json", memoInput), async (c) => {
   const { id } = c.req.valid("param");
-  const { body, createdAt, updatedAt } = c.req.valid("json");
+  const { body, createdAt, updatedAt, trashedAt } = c.req.valid("json");
 
   const db = c.var.db;
   await withNextSeq(
     db,
     db
       .insert(memos)
-      .values({ id, body, createdAt, updatedAt, deletedAt: null, seq: currentSeq })
+      .values({ id, body, createdAt, updatedAt, trashedAt, deletedAt: null, seq: currentSeq })
       .onConflictDoUpdate({
         target: memos.id,
-        set: { body, updatedAt, seq: currentSeq },
+        set: { body, updatedAt, trashedAt, seq: currentSeq },
         setWhere: isNull(memos.deletedAt),
       }),
   );

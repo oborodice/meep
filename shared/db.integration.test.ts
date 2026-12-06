@@ -85,6 +85,12 @@ describe("受け取った変更の反映(applyRemote)", () => {
     expect(await getMemo("a")).toEqual(memo("a", "新しい内容"));
   });
 
+  it("ゴミ箱に入れた時刻も、受け取ったとおりに保存する", async () => {
+    const trashed = memo("a", "a", { trashedAt: 300 });
+    await applyRemote([{ ...trashed, deletedAt: null }], 1);
+    expect(await getMemo("a")).toEqual(trashed);
+  });
+
   it("削除を優先する: 送信待ちに手元の編集があっても、メモも送信待ちも消す", async () => {
     await save(memo("a", "手元の編集"));
     const applied = await applyRemote([deleted("a")], 1);

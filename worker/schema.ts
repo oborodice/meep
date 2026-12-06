@@ -13,6 +13,7 @@ export const memos = sqliteTable(
     body: text("body").notNull(),
     createdAt: integer("created_at").notNull(), // 端末で書いた時刻。並び順に使う
     updatedAt: integer("updated_at").notNull(), // 端末で編集した時刻
+    trashedAt: integer("trashed_at"), // ゴミ箱に入れた時刻。null ならゴミ箱に入っていない(戻したら null に戻る)
     deletedAt: integer("deleted_at"), // 削除した時刻。null なら削除されていない
     seq: integer("seq").notNull(), // サーバーが変更のたびに振る番号。差分の取得に使う
   },

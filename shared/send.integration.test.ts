@@ -16,7 +16,7 @@ describe("送り終えたもの", () => {
 
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/memos/a"]);
-    expect(sent.bodies()).toEqual([{ body: "2回目", createdAt: 1, updatedAt: 1 }]);
+    expect(sent.bodies()).toEqual([{ body: "2回目", createdAt: 1, updatedAt: 1, trashedAt: null }]);
     // ないとサーバーが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);

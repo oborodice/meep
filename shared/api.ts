@@ -20,7 +20,7 @@ export type RemoteMemo = Memo & { deletedAt: number | null };
 export type MemosResponse = { memos: RemoteMemo[]; seq: number };
 
 // メモの追加・編集(PUT /api/memos/:id)で送る形
-export type MemoInput = Pick<Memo, "body" | "createdAt" | "updatedAt">;
+export type MemoInput = Pick<Memo, "body" | "createdAt" | "updatedAt" | "trashedAt">;
 
 // ログイン(POST /api/auth/login)で送る形
 export type LoginInput = { passphrase: string };
@@ -33,11 +33,11 @@ export async function getMemos(since: number): Promise<MemosResponse> {
   return response.json();
 }
 
-export function putMemo({ id, body, createdAt, updatedAt }: Memo): Promise<Response> {
+export function putMemo({ id, body, createdAt, updatedAt, trashedAt }: Memo): Promise<Response> {
   return fetch(`/api/memos/${id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ body, createdAt, updatedAt } satisfies MemoInput),
+    body: JSON.stringify({ body, createdAt, updatedAt, trashedAt } satisfies MemoInput),
   });
 }
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import type { Memo } from "#shared/memo";
+import { memo } from "#shared/test/memo";
 import App from "./App.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
@@ -34,10 +34,6 @@ const syncButton = page.getByRole("button", { name: "同期する" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
 const noMemos = page.getByText("メモはまだありません。上の欄に書くと、ここに並びます");
 const emptyTrash = page.getByText("ゴミ箱は空です");
-
-function memo(id: string, body: string): Memo {
-  return { id, body, createdAt: 1, updatedAt: 1 };
-}
 
 beforeEach(() => {
   fakeSession.loginRequired = false;

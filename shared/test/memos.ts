@@ -10,11 +10,10 @@ import {
   type OutboxEntry,
 } from "../db";
 import type { Memo } from "../memo";
+import { memo } from "./memo";
 
-// 端末のメモ
-export function memo(id: string, body = id): Memo {
-  return { id, body, createdAt: 1, updatedAt: 1 };
-}
+// 端末のメモ(作り方は ./memo。ここからも読み込めるようにする)
+export { memo };
 
 // サーバーから受け取るメモ
 export function remote(id: string, body = id): RemoteMemo {

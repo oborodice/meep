@@ -121,7 +121,13 @@ export const memos = {
 
   add(body: string): Memo {
     const now = Date.now();
-    const memo: Memo = { id: crypto.randomUUID(), body, createdAt: now, updatedAt: now };
+    const memo: Memo = {
+      id: crypto.randomUUID(),
+      body,
+      createdAt: now,
+      updatedAt: now,
+      trashedAt: null,
+    };
     list.unshift(memo);
     storeMemo(memo);
     return memo;

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Memo } from "#shared/memo";
+import { memo } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
 
@@ -35,7 +36,7 @@ async function load() {
 
 // 書いた時刻を決めたメモ(並び順を確かめるため)
 function writtenAt(id: string, createdAt: number, body = id): Memo {
-  return { id, body, createdAt, updatedAt: createdAt };
+  return memo(id, body, { createdAt, updatedAt: createdAt });
 }
 
 // 本文と直した時刻だけ変えたメモ(書いた時刻はそのまま)
@@ -90,7 +91,13 @@ describe("書く", () => {
   it("一覧の先頭に足し、端末に保存して送信待ちに積み、ほかのタブに知らせる", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
     const added = memos.add("本文");
-    expect(added).toEqual({ id: expect.any(String), body: "本文", createdAt: NOW, updatedAt: NOW });
+    expect(added).toEqual({
+      id: expect.any(String),
+      body: "本文",
+      createdAt: NOW,
+      updatedAt: NOW,
+      trashedAt: null,
+    });
     expect(ids(memos.list)).toEqual([added.id, "c", "b", "a"]);
 
     await idle();

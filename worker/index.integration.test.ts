@@ -40,7 +40,7 @@ describe("エラーの返し方", () => {
     const res = await call(`/api/memos/${crypto.randomUUID()}`, {
       method: "PUT",
       headers: { cookie },
-      body: JSON.stringify({ body: "本文", createdAt: 1, updatedAt: 1 }),
+      body: JSON.stringify({ body: "本文", createdAt: 1, updatedAt: 1, trashedAt: null }),
     });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid request" });
