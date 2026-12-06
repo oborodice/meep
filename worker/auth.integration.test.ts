@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { devices, loginThrottle } from './schema'
+import { loginCookie } from './test/login'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -14,20 +15,23 @@ const TOKEN_COOKIE = 'jeep_token'
 // D1 を直接読み書きするとき(アプリと同じく Drizzle で。列の名前と型を schema.ts と合わせて確かめられるように)
 const db = drizzle(env.DB)
 
-function login(passphrase: string = env.PASSPHRASE, headers: Record<string, string> = {}): Promise<Response> {
+// 送った中身をそのままログインに送り、応答を返す(受け付ける値を確かめるときは、これを直接使う)
+function postLogin(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
   return exports.default.fetch('https://jeep.test/api/auth/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
-    body: JSON.stringify({ passphrase }),
+    body: JSON.stringify(body),
   })
 }
 
-// ログインして、端末トークンを返す
+function login(passphrase: string = env.PASSPHRASE, headers: Record<string, string> = {}): Promise<Response> {
+  return postLogin({ passphrase }, headers)
+}
+
+// ログインして、端末トークン(Cookie の値)を返す
 async function loginToken(headers: Record<string, string> = {}): Promise<string> {
-  const res = await login(env.PASSPHRASE, headers)
-  expect(res.status).toBe(204)
-  const token = new RegExp(`${TOKEN_COOKIE}=([^;]+)`).exec(res.headers.get('set-cookie') ?? '')?.[1]
-  if (!token) throw new Error('No token cookie')
+  const [name, token] = (await loginCookie(headers)).split('=')
+  expect(name).toBe(TOKEN_COOKIE)
   return token
 }
 
@@ -100,6 +104,24 @@ describe('ログイン', () => {
     const row = await deviceRow(token)
     expect(row).toBeDefined()
     expect(JSON.stringify(row)).not.toContain(token)
+  })
+
+  it('合言葉は1000文字まで受け付けて照合する', async () => {
+    expect((await login('a'.repeat(1000))).status).toBe(401)
+  })
+
+  it.each([
+    ['空', { passphrase: '' }],
+    ['1001文字', { passphrase: 'a'.repeat(1001) }],
+    ['文字でない', { passphrase: 1 }],
+    ['ない', {}],
+  ])('合言葉が%sなら、照合せずに 400(失敗にも数えない)', async (_, body) => {
+    for (let i = 0; i < 5; i++) {
+      const res = await postLogin(body)
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({ error: 'Invalid request' })
+    }
+    expect((await login()).status).toBe(204)
   })
 
   it('User-Agent は、500文字までに切って残す', async () => {
