@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import type { Memo } from "#shared/memo";
+import App from "./App.svelte";
+import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
+import { fakeSession } from "./test/fake-session.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
+
+// 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
+// vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
+vi.mock("./lib/auth/session.svelte", async () => ({
+  session: (await import("./test/fake-session.svelte")).fakeSession,
+}));
+vi.mock("./lib/memos/memos.svelte", async () => ({
+  memos: (await import("./test/fake-memos.svelte")).fakeMemos,
+}));
+vi.mock("./lib/sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("./test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
+vi.mock("./lib/sync/sync", () => ({ resumeSync: vi.fn() }));
+
+const loginForm = page.getByLabelText("合言葉");
+const memoInput = page.getByRole("textbox", { name: "メモを入力" });
+const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
+const themeSelect = page.getByRole("combobox", { name: "表示" });
+const syncNotice = page.getByText(/^オフラインです/);
+const undoButton = page.getByRole("button", { name: "元に戻す" });
+
+function memo(id: string, body: string): Memo {
+  return { id, body, createdAt: 1, updatedAt: 1 };
+}
+
+beforeEach(() => {
+  fakeSession.loginRequired = false;
+  resetMemos();
+  resetSyncStatus();
+});
+
+// 同期の知らせと「元に戻す」の知らせが、出るはずの状態にする(送れていないメモと、取り消せるメモがある)
+function noticesAreDue() {
+  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  fakeMemos.removed = memo("x", "消したメモ");
+}
+
+describe("ログインが要るとき", () => {
+  it("ログイン画面だけを出し、メモの入力欄・一覧・知らせは出さない", async () => {
+    fakeSession.loginRequired = true;
+    fakeMemos.list = [memo("a", "メモA")];
+    noticesAreDue();
+    await render(App);
+    await expect.element(loginForm).toBeInTheDocument();
+    await expect.element(memoInput).not.toBeInTheDocument();
+    await expect.element(memoCards).not.toBeInTheDocument();
+    await expect.element(syncNotice).not.toBeInTheDocument();
+    await expect.element(undoButton).not.toBeInTheDocument();
+  });
+
+  it("テーマは選べる", async () => {
+    fakeSession.loginRequired = true;
+    await render(App);
+    await expect.element(themeSelect).toBeInTheDocument();
+  });
+});
+
+describe("ログインが要らないとき", () => {
+  it("入力欄・メモごとのカード・知らせを出し、ログイン画面は出さない", async () => {
+    fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
+    noticesAreDue();
+    await render(App);
+    await expect.element(memoInput).toBeInTheDocument();
+    await expect.element(syncNotice).toBeInTheDocument();
+    await expect.element(undoButton).toBeInTheDocument();
+    await expect.element(memoCards.nth(0)).toHaveValue("メモA");
+    await expect.element(memoCards.nth(1)).toHaveValue("メモB");
+    await expect.element(loginForm).not.toBeInTheDocument();
+  });
+
+  it("テーマを選べる", async () => {
+    await render(App);
+    await expect.element(themeSelect).toBeInTheDocument();
+  });
+});
+
+it("ログインが要るかが変わったら、画面を切り替える", async () => {
+  fakeMemos.list = [memo("a", "メモA")];
+  await render(App);
+  await expect.element(memoInput).toBeInTheDocument();
+  fakeSession.loginRequired = true;
+  await expect.element(loginForm).toBeInTheDocument();
+  await expect.element(memoInput).not.toBeInTheDocument();
+  fakeSession.loginRequired = false;
+  await expect.element(memoInput).toBeInTheDocument();
+  await expect.element(memoCards).toHaveValue("メモA");
+  await expect.element(loginForm).not.toBeInTheDocument();
+});
