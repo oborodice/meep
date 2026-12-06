@@ -1,5 +1,5 @@
 // テストの設定。vite.config.ts とは分け、アプリのビルド用のプラグイン(Cloudflare・PWA 等)はテストに持ち込まず、
-// 要るプロジェクトにだけ、要るもの(Svelte)を入れる。
+// 要るプロジェクトにだけ、要るもの(Svelte・Tailwind)を入れる。
 // 動かす環境ごとに「プロジェクト」を分け、npm test 1つで全部を動かす
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
