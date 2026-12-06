@@ -3,6 +3,7 @@
 // 動かす環境ごとに「プロジェクト」を分け、npm test 1つで全部を動かす
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import tailwindcss from "@tailwindcss/vite";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
@@ -49,10 +50,12 @@ export default defineConfig({
         extends: true,
         // 本物のブラウザで動かすテスト: 部品を描いて操作する・画面を測る。Playwright で、画面を出さない Chromium を動かす
         // (ブラウザ本体は、npm install の後に postinstall で入れる)
-        plugins: [svelte()],
+        // アプリと同じ CSS(Tailwind・daisyUI)を当てる。当てないと、行の高さ等が本物と違い、測った値が合わない
+        plugins: [svelte(), tailwindcss()],
         test: {
           name: "browser",
           include: [`src/${IN_BROWSER}`],
+          setupFiles: ["./src/test/browser-setup.ts"],
           browser: {
             enabled: true,
             provider: playwright(),

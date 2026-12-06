@@ -37,7 +37,7 @@ beforeEach(() => {
 
 describe("追加する", () => {
   it("「追加」を押すと追加し、入力欄を空にして、入力欄に戻す(続けて書けるように)", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
     expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文");
@@ -46,14 +46,14 @@ describe("追加する", () => {
   });
 
   it.each(["Control", "Meta"])("%s+Enter で追加する(Mac は Cmd+Enter)", async (modifier) => {
-    render(MemoForm);
+    await render(MemoForm);
     await userEvent.fill(input, "本文");
     await pressEnterWith(modifier);
     expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文");
   });
 
   it("Enter だけなら、改行し、追加しない", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     await userEvent.fill(input, "一行目");
     await userEvent.keyboard("{Enter}");
     expect(memos.add).not.toHaveBeenCalled();
@@ -61,7 +61,7 @@ describe("追加する", () => {
   });
 
   it("変換中の Ctrl+Enter では、追加しない(変換を確定するつもりのキーで、追加してしまわないように)", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     await userEvent.fill(input, "本文");
     // 本物の変換(IME)を起こし、変換中のまま Ctrl+Enter を押す。Chromium の操作の窓口(CDP)を使う
     const session = cdp() as unknown as ChromiumSession;
@@ -81,7 +81,7 @@ describe("追加する", () => {
   });
 
   it("追加したら、入力欄の高さを元に戻す", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     const empty = textarea().offsetHeight;
     await userEvent.fill(input, "1\n2\n3\n4\n5");
     expect(textarea().offsetHeight).toBeGreaterThan(empty);
@@ -92,7 +92,7 @@ describe("追加する", () => {
 
 describe("追加しないとき", () => {
   it("空(空白・改行だけ)なら、ボタンを押せず、Ctrl+Enter でも追加しない", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     await userEvent.fill(input, " \n ");
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
@@ -100,7 +100,7 @@ describe("追加しないとき", () => {
   });
 
   it("長すぎるなら、文字数を添えて注意を出し、ボタンを押せず、Ctrl+Enter でも追加しない", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     const body = "あ".repeat(MAX_BODY_LENGTH + 1);
     await userEvent.fill(input, body);
     await expect
@@ -112,7 +112,7 @@ describe("追加しないとき", () => {
   });
 
   it("上限ちょうどなら、注意を出さず、追加できる", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     await userEvent.fill(input, "あ".repeat(MAX_BODY_LENGTH));
     await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
     await expect.element(addButton).toBeEnabled();
@@ -121,13 +121,13 @@ describe("追加しないとき", () => {
 
 describe("開いたとき", () => {
   it("マウスが主の端末(PC)では、入力欄を選んでおく(すぐ書けるように)", async () => {
-    render(MemoForm);
+    await render(MemoForm);
     await expect.element(input).toHaveFocus();
   });
 
   it("スマホでは、入力欄を選ばない(開くたびにキーボードが出ないように)", async () => {
     pointerIsFine(false);
-    render(MemoForm);
+    await render(MemoForm);
     await expect.element(input).not.toHaveFocus();
   });
 });
