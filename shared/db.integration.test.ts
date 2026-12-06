@@ -1,76 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { RemoteMemo } from './api'
 import {
-  type OutboxEntry,
   applyRemote,
   countOutbox,
-  deleteMemo,
   getAllMemos,
   getMemo,
   getOutbox,
   getSeq,
-  onQueued,
   putMemo,
   removeOutboxEntry,
 } from './db'
-import type { Memo } from './memo'
-
-// 端末のメモ
-function memo(id: string, body = id): Memo {
-  return { id, body, createdAt: 1, updatedAt: 1 }
-}
-
-// サーバーから受け取るメモ
-function remote(id: string, body = id): RemoteMemo {
-  return { ...memo(id, body), deletedAt: null }
-}
-
-// サーバーから受け取る、削除の知らせ
-function deleted(id: string): RemoteMemo {
-  return { ...memo(id), deletedAt: 5 }
-}
-
-// 送信待ちの形(印は積むたびに変わるため、何でもよい)
-function entry(id: string, op: OutboxEntry['op']) {
-  return { id, op, token: expect.any(String) }
-}
-
-// putMemo・deleteMemo は保存の終わりを待たずに戻るため、送る処理への知らせ(onQueued)を受けるまで待つ
-const listeners: (() => void)[] = []
-onQueued(() => listeners.shift()?.())
-function queued(): Promise<void> {
-  return new Promise((resolve) => listeners.push(resolve))
-}
-
-async function save(m: Memo): Promise<void> {
-  const done = queued()
-  putMemo(m)
-  await done
-}
-
-async function remove(id: string): Promise<void> {
-  const done = queued()
-  deleteMemo(id)
-  await done
-}
-
-// 保存して、送り終えた状態にする(送信待ちのない、手元のメモ)
-async function saveSent(m: Memo): Promise<void> {
-  await save(m)
-  const [sent] = await getOutbox()
-  await removeOutboxEntry(sent)
-}
-
-// 次の書き込みの後で失敗させる。容量の不足等で失敗したときと同じく、書き込みを送った後に、トランザクションごと取り消す。
-// (IndexedDB に保存できない値を渡す方法は使わない。その場で例外になるだけで、トランザクションは取り消されないため)
-function failNextWrite(): void {
-  const put = IDBObjectStore.prototype.put
-  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (this: IDBObjectStore, ...args) {
-    const request = put.apply(this, args)
-    request.addEventListener('success', () => this.transaction.abort())
-    return request
-  })
-}
+import { deleted, entry, failNextWrite, memo, remote, remove, save, saveSent } from './test/memos'
 
 describe('書き込みと送信待ち', () => {
   it('保存すると、メモと送信待ち(put)が両方残る', async () => {
