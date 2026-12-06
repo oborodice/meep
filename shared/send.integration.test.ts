@@ -3,19 +3,7 @@ import { UnauthorizedError } from './api'
 import { getMemo, getOutbox } from './db'
 import { sendAll } from './send'
 import { entry, memo, remove, save } from './test/memos'
-
-// サーバーの代わり。送られたリクエストを覚え、answer が返す状態の番号で応える(通信の失敗は answer の中で投げる)
-function server(answer: (url: string) => number | Promise<number> = () => 204) {
-  const fetch = vi.fn(async (url: string, _init?: RequestInit) => new Response(null, { status: await answer(url) }))
-  vi.stubGlobal('fetch', fetch)
-  return {
-    // 送られたリクエスト(メソッドと URL)
-    requests: () => fetch.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${url}`),
-    // 送られた本文と、その形(Content-Type)
-    bodies: () => fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body))),
-    contentTypes: () => fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('content-type')),
-  }
-}
+import { server } from './test/server'
 
 // 送信待ちは ID の順に読まれるため、どのテストも a・b・c の順に送る。
 // 送る順番は決まりではない(別々のメモ同士は、どちらを先に送っても結果が変わらない)が、どこで止まったか・何が先に起きたかを確かめるのに使う
