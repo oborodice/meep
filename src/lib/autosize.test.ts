@@ -1,14 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { autosize } from "./autosize";
 
-// 入力欄の代わり。content は中身の高さ。
+// 入力欄の代わり。content は中身の高さ、border は上下の枠の太さの合計。
 // 本物と同じく、scrollHeight は、高さが決まっていれば中身より低くならない(縮めるには、先に高さを外す(auto)必要がある)
 class FakeTextarea extends EventTarget {
   style = {} as CSSStyleDeclaration;
   content: number;
-  constructor(content: number) {
+  border: number;
+  constructor(content: number, border = 0) {
     super();
     this.content = content;
+    this.border = border;
+  }
+  // 枠の内側と外側の高さ(差が枠の太さになる)
+  get clientHeight(): number {
+    return this.scrollHeight;
+  }
+  get offsetHeight(): number {
+    return this.scrollHeight + this.border;
   }
   get scrollHeight(): number {
     const height = this.style.height;
@@ -17,8 +26,8 @@ class FakeTextarea extends EventTarget {
 }
 
 // 中身の高さが content の入力欄に、高さ合わせを付けた後
-function attached(content: number) {
-  const input = new FakeTextarea(content);
+function attached(content: number, border = 0) {
+  const input = new FakeTextarea(content, border);
   const detach = autosize(input as unknown as HTMLTextAreaElement);
   return { input, detach };
 }
@@ -41,6 +50,11 @@ describe("入力欄に付ける(autosize)", () => {
     expect(input.style.height).toBe("200px");
     typeTo(input, 80);
     expect(input.style.height).toBe("80px");
+  });
+
+  it("上下の枠の分を足す(高さに枠も含まれるため)", () => {
+    const { input } = attached(120, 2);
+    expect(input.style.height).toBe("122px");
   });
 
   it("外したら、入力しても合わせない", () => {

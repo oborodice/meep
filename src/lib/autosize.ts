@@ -1,7 +1,9 @@
-// textarea の高さを中身に合わせる
+// textarea の高さを中身に合わせる。
+// アプリは box-sizing: border-box で、高さに上下の枠も含まれる。scrollHeight(中身と余白)だけにすると、枠の分だけ中身が隠れるため、枠の分を足す
 export function resize(textarea: HTMLTextAreaElement): void {
   textarea.style.height = "auto";
-  textarea.style.height = `${textarea.scrollHeight}px`;
+  const border = textarea.offsetHeight - textarea.clientHeight;
+  textarea.style.height = `${textarea.scrollHeight + border}px`;
 }
 
 // 入力のたびに高さを合わせる({@attach autosize} で使う)。
