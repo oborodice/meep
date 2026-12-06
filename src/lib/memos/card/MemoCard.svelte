@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { autosize } from "../autosize";
+  import { autosize } from "../../autosize";
   import { Collapsible } from "./collapsible.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
   import { isBlank, isTooLong, lengthLabel, type Memo } from "#shared/memo";
-  import { memos } from "./memos.svelte";
-  import { syncStatus } from "../sync/sync-status.svelte";
-  import WaitingMark from "../sync/WaitingMark.svelte";
+  import { memos } from "../memos.svelte";
+  import { syncStatus } from "../../sync/sync-status.svelte";
+  import WaitingMark from "../../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
   let article: HTMLElement;

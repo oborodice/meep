@@ -1,6 +1,6 @@
 <script lang="ts">
   import LoginForm from "./lib/auth/LoginForm.svelte";
-  import MemoCard from "./lib/memos/MemoCard.svelte";
+  import MemoCard from "./lib/memos/card/MemoCard.svelte";
   import MemoForm from "./lib/memos/MemoForm.svelte";
   import { memos } from "./lib/memos/memos.svelte";
   import { session } from "./lib/auth/session.svelte";

@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished } from "vitest";
-import { BORDER, measuredTextarea, PADDING } from "../../test/measured-textarea";
-import { resize } from "../autosize";
+import { BORDER, measuredTextarea, PADDING } from "../../../test/measured-textarea";
+import { resize } from "../../autosize";
 import { Collapsible } from "./collapsible.svelte";
 
 // 本物のブラウザで測らないと分からないこと(折り返しの数え方・折りたたんだ高さ・幅の変化)を確かめる。
