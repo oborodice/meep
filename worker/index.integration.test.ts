@@ -1,5 +1,5 @@
 import { exports } from 'cloudflare:workers'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { loginCookie } from './test/login'
 
 let cookie: string
@@ -43,6 +43,22 @@ describe('エラーの返し方', () => {
     })
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'Invalid request' })
+  })
+
+  it('JSON として読めない本文も、ほかと同じ形の 400 にし、記録に残す(本文は残さない)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const id = crypto.randomUUID()
+    const res = await call(`/api/memos/${id}`, {
+      method: 'PUT',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: '{bad',
+    })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid request' })
+    expect(warn).toHaveBeenCalledOnce()
+    const logged = warn.mock.calls[0].join(' ')
+    expect(logged).toContain(`PUT /api/memos/${id}`)
+    expect(logged).not.toContain('{bad')
   })
 })
 

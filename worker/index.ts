@@ -1,8 +1,10 @@
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import auth from './auth'
 import type { AppEnv } from './env'
 import memos from './memos'
+import { invalidRequest } from './validate'
 
 const app = new Hono<AppEnv>().basePath('/api')
 
@@ -17,5 +19,17 @@ app.route('/auth', auth)
 app.route('/memos', memos)
 
 app.notFound((c) => c.json({ error: 'Not Found' }, 404))
+
+// Hono が自分で投げる 400(JSON として読めない本文等)も、invalidRequest で返し、記録に残す。
+// Hono の文言には送られてきた値が入らないため、記録に残しても本文は漏れない。
+// それ以外のエラーは、Hono の既定と同じに扱う(HTTPException はその応答を返し、ほかは記録して 500)
+app.onError((err, c) => {
+  if (err instanceof HTTPException) {
+    if (err.status !== 400) return err.getResponse()
+    return invalidRequest(c, 'request', err.message)
+  }
+  console.error(err)
+  return c.text('Internal Server Error', 500)
+})
 
 export default app
