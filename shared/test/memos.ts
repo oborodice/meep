@@ -26,9 +26,9 @@ export function deleted(id: string): RemoteMemo {
   return { ...memo(id), deletedAt: 5 };
 }
 
-// 送信待ちの形(印は積むたびに変わるため、何でもよい)
+// 送信待ちの形(印は積むたびに変わり、時刻は積んだときで決まるため、何でもよい)
 export function entry(id: string, op: OutboxEntry["op"]) {
-  return { id, op, token: expect.any(String) };
+  return { id, op, token: expect.any(String), queuedAt: expect.any(Number) };
 }
 
 // putMemo・deleteMemo は保存の終わりを待たずに戻るため、送る処理への知らせ(onQueued)を受けるまで待つ

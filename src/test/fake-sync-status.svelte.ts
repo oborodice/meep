@@ -7,6 +7,8 @@ const INITIAL = {
   online: true,
   // 前回送ったときに失敗したか
   failing: false,
+  // 送信待ちが1日より長く残っているか
+  stale: false,
 };
 
 export const fakeSyncStatus = $state({

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memo, remove, save, saveSent } from "#shared/test/memos";
+import { at } from "#shared/test/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 
 // ブラウザの代わり。テストごとに load で置き直す
@@ -13,9 +14,9 @@ beforeEach(() => {
 // オンラインかを決めてから読み込む。見張りの補助も、同じ Svelte を使うように一緒に読み込み直す
 async function load(onLine = true) {
   browser = stubBrowser({ onLine });
-  const { syncStatus } = await import("./sync-status.svelte");
+  const { syncStatus, STALE_AFTER } = await import("./sync-status.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
-  return { syncStatus, watch, flushSync };
+  return { syncStatus, STALE_AFTER, watch, flushSync };
 }
 
 describe("オンラインか", () => {
@@ -75,6 +76,15 @@ describe("送れるのを待っているメモ", () => {
     expect(syncStatus.isWaiting("a")).toBe(true);
   });
 
+  it("つながっていて送れていても、送信待ちが長く残っていれば、待っている(裏で詰まっていても、どのメモか分かるように)", async () => {
+    at(1_000);
+    const { syncStatus, STALE_AFTER } = await loadWithPending();
+    at(1_000 + STALE_AFTER + 1);
+    await syncStatus.refresh();
+    expect(syncStatus.isWaiting("a")).toBe(true);
+    expect(syncStatus.isWaiting("b")).toBe(false);
+  });
+
   it("つながっていて送れているなら、送信待ちでも待っていない(送っている途中で、すぐ終わるため)", async () => {
     const { syncStatus } = await loadWithPending();
     expect(syncStatus.isWaiting("a")).toBe(false);
@@ -87,6 +97,37 @@ describe("送れるのを待っているメモ", () => {
     await syncStatus.refresh();
     flushSync();
     expect(seen).toEqual([true, false]);
+  });
+});
+
+describe("送信待ちが長く残っているか", () => {
+  const QUEUED = 1_000;
+
+  it("積んでから1日ちょうどまでは残っていないとし、それを過ぎたら残っているとする。画面に伝わる", async () => {
+    const { syncStatus, STALE_AFTER, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.stale);
+    at(QUEUED);
+    await save(memo("a"));
+    at(QUEUED + STALE_AFTER);
+    await syncStatus.refresh();
+    flushSync();
+    expect(syncStatus.stale).toBe(false);
+    at(QUEUED + STALE_AFTER + 1);
+    await syncStatus.refresh();
+    flushSync();
+    expect(seen).toEqual([false, true]);
+  });
+
+  it("送り終えて数え直したら、残っていないとする", async () => {
+    const { syncStatus, STALE_AFTER } = await load();
+    at(QUEUED);
+    await save(memo("a"));
+    at(QUEUED + STALE_AFTER + 1);
+    await syncStatus.refresh();
+    expect(syncStatus.stale).toBe(true);
+    await saveSent(memo("a"));
+    await syncStatus.refresh();
+    expect(syncStatus.stale).toBe(false);
   });
 });
 

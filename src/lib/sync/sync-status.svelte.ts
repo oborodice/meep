@@ -1,10 +1,16 @@
-import { getOutboxIds } from "#shared/db";
+import { getOutbox } from "#shared/db";
 
 // 同期の状態。画面に「送れていないメモがあるか」を出すために使う(SyncStatus.svelte)。
 // 数え直す・失敗を記録するのは、送る処理(sync.ts)が行う
 
+// 送信待ちがこれより長く残っていたら、理由を問わず目立たせる(裏で詰まっていることに気付けるように)。
+// 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
+export const STALE_AFTER = 24 * 60 * 60 * 1000;
+
 // 送信待ちにあるメモの ID
 let pendingIds = $state.raw<ReadonlySet<string>>(new Set());
+// 送信待ちが STALE_AFTER より長く残っているか
+let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
 
@@ -25,14 +31,21 @@ export const syncStatus = {
     return failing;
   },
 
-  // このメモが、送れるのを待っているか(送信待ちにあり、オフライン・前回送ったときに失敗した)。カードの印に使う。
-  // 上の1行(SyncStatus.svelte)と同じく、送っている途中(すぐ終わる)は含めない。書くたびに印が一瞬出て、ちらつかないように
+  // 送信待ちが1日より長く残っているか(数え直したときに確かめる)
+  get stale(): boolean {
+    return stale;
+  },
+  // このメモが、送れるのを待っているか(送信待ちにあり、オフライン・前回送ったときに失敗した・送信待ちが長く残っている)。
+  // カードの印に使う。上の1行(SyncStatus.svelte)が出る条件と同じにし、送っている途中(すぐ終わる)は含めない。
+  // 書くたびに印が一瞬出て、ちらつかないように
   isWaiting(id: string): boolean {
-    return (!online || failing) && pendingIds.has(id);
+    return (!online || failing || stale) && pendingIds.has(id);
   },
 
   async refresh(): Promise<void> {
-    pendingIds = new Set(await getOutboxIds());
+    const outbox = await getOutbox();
+    pendingIds = new Set(outbox.map(({ id }) => id));
+    stale = outbox.some(({ queuedAt }) => Date.now() - queuedAt > STALE_AFTER);
   },
 
   setFailing(value: boolean): void {

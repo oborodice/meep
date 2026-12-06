@@ -5,8 +5,9 @@ import type { Memo } from "./memo";
 // 送信待ち。メモごとに最新の1件だけ持つ(同じメモを何度編集しても上書きされて1件のまま)。
 // put は「このメモを今の内容にする」、delete は「このメモを消す」。
 // 中身は持たず、送るときに memos から最新の内容を読む。
-// token は積むたびに変わる。送っている間に積み直されたかを見分け、新しい変更を消さないために使う
-export type OutboxEntry = { id: string; op: "put" | "delete"; token: string };
+// token は積むたびに変わる。送っている間に積み直されたかを見分け、新しい変更を消さないために使う。
+// queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)
+export type OutboxEntry = { id: string; op: "put" | "delete"; token: string; queuedAt: number };
 
 interface JeepDB extends DBSchema {
   memos: {
@@ -30,7 +31,7 @@ export type AppliedChanges = { saved: Memo[]; deleted: string[] };
 // データの形を変えたら、バージョンを上げる。
 // 開発中は、上げたら全部消して今の形で作り直す(手元のデータは消える)。
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 const db = openDB<JeepDB>("jeep", DB_VERSION, {
   upgrade(db) {
@@ -90,11 +91,6 @@ export async function getOutbox(): Promise<OutboxEntry[]> {
   return (await db).getAll("outbox");
 }
 
-// 送信待ちにあるメモの ID
-export async function getOutboxIds(): Promise<string[]> {
-  return (await db).getAllKeys("outbox");
-}
-
 // 送り終えた送信待ちを消す。送っている間に同じメモが積み直されていたら(token が違えば)消さない
 export async function removeOutboxEntry(entry: OutboxEntry): Promise<void> {
   const tx = (await db).transaction("outbox", "readwrite");
@@ -119,12 +115,17 @@ function writeWithOutbox(
   op: OutboxEntry["op"],
   write: (memos: MemosStore) => Promise<unknown>,
 ): void {
-  const entry: OutboxEntry = { id, op, token: crypto.randomUUID() };
+  const token = crypto.randomUUID();
+  const now = Date.now();
   db.then((db) => {
     const tx = db.transaction(["memos", "outbox"], "readwrite");
+    const outbox = tx.objectStore("outbox");
     return Promise.all([
       write(tx.objectStore("memos")),
-      tx.objectStore("outbox").put(entry),
+      // まだ送っていない前の変更があれば、その積んだ時刻を引き継ぐ
+      outbox
+        .get(id)
+        .then((current) => outbox.put({ id, op, token, queuedAt: current?.queuedAt ?? now })),
       tx.done,
     ]);
   })

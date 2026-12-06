@@ -4,12 +4,12 @@ import {
   getAllMemos,
   getMemo,
   getOutbox,
-  getOutboxIds,
   getSeq,
   putMemo,
   removeOutboxEntry,
 } from "./db";
 import { deleted, entry, failNextWrite, memo, remote, remove, save, saveSent } from "./test/memos";
+import { at } from "./test/time";
 
 describe("書き込みと送信待ち", () => {
   it("保存すると、メモと送信待ち(put)が両方残る", async () => {
@@ -31,9 +31,25 @@ describe("書き込みと送信待ち", () => {
     await save(memo("a", "2回目"));
 
     expect(await getMemo("a")).toEqual(memo("a", "2回目"));
-    expect(await getOutboxIds()).toEqual(["a"]);
+    expect(await getOutbox()).toEqual([entry("a", "put")]);
     const [second] = await getOutbox();
     expect(second.token).not.toBe(first.token);
+  });
+
+  it("積んだ時刻を覚え、送り終えるまでは、積み直しても最初の時刻のまま(長く送れていないことに気付けるように)", async () => {
+    at(100);
+    await save(memo("a", "1回目"));
+    at(200);
+    await remove("a");
+    expect(await getOutbox()).toEqual([{ ...entry("a", "delete"), queuedAt: 100 }]);
+  });
+
+  it("送り終えた後に積み直したら、その時刻になる", async () => {
+    at(100);
+    await saveSent(memo("a", "1回目"));
+    at(200);
+    await save(memo("a", "2回目"));
+    expect(await getOutbox()).toEqual([{ ...entry("a", "put"), queuedAt: 200 }]);
   });
 
   it("片方だけ残らない: 途中で失敗したら、メモも送信待ちも残さない", async () => {
@@ -84,7 +100,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toEqual(memo("a", "手元の編集"));
-    expect(await getOutboxIds()).toEqual(["a"]);
+    expect(await getOutbox()).toEqual([entry("a", "put")]);
   });
 
   // 終わりの失敗(tx.done)を受けきれないと、expect は通っても、テスト全体の実行が「処理されなかったエラー」で失敗する。それで確かめる
@@ -122,7 +138,7 @@ describe("送り終えた後(removeOutboxEntry)", () => {
     await save(memo("a", "送っている間の編集"));
 
     await removeOutboxEntry(sent);
-    expect(await getOutboxIds()).toEqual(["a"]);
+    expect(await getOutbox()).toEqual([entry("a", "put")]);
   });
 
   it("送っている間に、受け取った削除で送信待ちが消えていたら、何もしない", async () => {

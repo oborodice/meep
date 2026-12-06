@@ -52,3 +52,22 @@ it("状態が変わったら、文言も変える", async () => {
   Object.assign(fakeSyncStatus, { online: true, failing: true });
   await expect.element(notice).toHaveTextContent("3件をまだ送れていません。自動で送り直しています");
 });
+
+it.each([
+  ["オフラインでも", { online: false }],
+  ["送れていなくても", { failing: true }],
+  ["つながっていて送れていても", {}],
+])("送信待ちが1日より長く残っていたら、%s、通信を確かめるよう赤で伝える", async (_, state) => {
+  Object.assign(fakeSyncStatus, { pending: 2, stale: true, ...state });
+  await render(SyncStatus);
+  await expect
+    .element(notice)
+    .toHaveTextContent("2件を1日以上送れていません。通信の状態を確かめてください");
+  await expect.element(notice).toHaveClass("text-error");
+});
+
+it("ふだんの知らせは、赤にしない(自動で送り直し、利用者がすることはないため)", async () => {
+  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  await render(SyncStatus);
+  await expect.element(notice).not.toHaveClass("text-error");
+});
