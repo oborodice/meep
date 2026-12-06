@@ -135,6 +135,15 @@ describe("ゴミ箱", () => {
     await expect.element(undoButton).toBeInTheDocument();
   });
 
+  it("ゴミ箱のメモを並べる(すべてのメモは出さない)", async () => {
+    fakeRoute.current = "trash";
+    fakeMemos.list = [memo("a", "メモA")];
+    fakeMemos.trashed = [memo("b", "メモB", { trashedAt: 1 })];
+    await render(App);
+    await expect.element(memoCards).toHaveValue("メモB");
+    await expect.element(emptyTrash).not.toBeInTheDocument();
+  });
+
   it("画面を切り替えたら、中身も切り替える", async () => {
     await render(App);
     await expect.element(memoInput).toBeInTheDocument();

@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { memo as makeMemo } from "#shared/test/memo";
+import { lines } from "../../../test/lines";
 import MemoCard from "./MemoCard.svelte";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
@@ -19,7 +20,6 @@ vi.mock("../../sync/sync-status.svelte", () => ({
 
 const ID = "00000000-0000-4000-8000-000000000001";
 // 折りたたむのは、10行を超えたとき
-const lines = (count: number) => Array.from({ length: count }, (_, i) => `${i + 1}行目`).join("\n");
 const TEN_LINES = lines(10);
 const ELEVEN_LINES = lines(11);
 

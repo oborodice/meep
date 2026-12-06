@@ -1,0 +1,76 @@
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import { memo } from "#shared/test/memo";
+import { lines } from "../../../test/lines";
+import TrashCard from "./TrashCard.svelte";
+import { memos } from "../memos.svelte";
+import { syncStatus } from "../../sync/sync-status.svelte";
+
+// メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
+vi.mock("../memos.svelte", () => ({
+  memos: { update: vi.fn(), restore: vi.fn(), deleteForever: vi.fn() },
+}));
+
+// 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
+vi.mock("../../sync/sync-status.svelte", () => ({
+  syncStatus: { isWaiting: vi.fn(() => false) },
+}));
+
+const ID = "00000000-0000-4000-8000-000000000001";
+const body = page.getByRole("textbox", { name: "メモ" });
+const restoreButton = page.getByRole("button", { name: "戻す" });
+const deleteButton = page.getByRole("button", { name: "完全に削除" });
+const showAll = page.getByRole("button", { name: "すべて表示" });
+
+async function shown(text: string, ondelete = vi.fn()) {
+  await render(TrashCard, { memo: memo(ID, text, { trashedAt: 1 }), ondelete });
+  return ondelete;
+}
+
+it("本文は読むだけで、書き換えられない(直すときは、戻してから直す)", async () => {
+  await shown("本文");
+  await expect.element(body).toHaveValue("本文");
+  await expect.element(body).toHaveAttribute("readonly");
+  await userEvent.type(body, "足す");
+  await expect.element(body).toHaveValue("本文");
+  expect(memos.update).not.toHaveBeenCalled();
+});
+
+it("「戻す」を押したら、ゴミ箱から戻す", async () => {
+  await shown("本文");
+  await userEvent.click(restoreButton);
+  expect(memos.restore).toHaveBeenCalledExactlyOnceWith(ID);
+});
+
+it("「完全に削除」を押したら、確かめるよう知らせるだけで、まだ消さない", async () => {
+  const ondelete = await shown("本文");
+  await userEvent.click(deleteButton);
+  expect(ondelete).toHaveBeenCalledOnce();
+  expect(memos.deleteForever).not.toHaveBeenCalled();
+});
+
+describe("長い本文", () => {
+  it("10行を超えたら、たたんで出し、「すべて表示」で全文を出す", async () => {
+    await shown(lines(11));
+    const textarea = body.element() as HTMLTextAreaElement;
+    await expect.poll(() => textarea.clientHeight).toBeLessThan(textarea.scrollHeight);
+    await userEvent.click(showAll);
+    await expect.poll(() => textarea.clientHeight).toBeGreaterThanOrEqual(textarea.scrollHeight);
+  });
+
+  it("10行まではたたまず、「すべて表示」も出さない", async () => {
+    await shown(lines(10));
+    await expect.element(body).toBeVisible();
+    await expect.element(showAll).not.toBeInTheDocument();
+  });
+});
+
+it("送れるのを待っているメモには、印を付ける", async () => {
+  vi.mocked(syncStatus.isWaiting).mockImplementation((id) => id === ID);
+  onTestFinished(() => {
+    vi.mocked(syncStatus.isWaiting).mockReset();
+  });
+  await shown("本文");
+  await expect.element(page.getByRole("img", { name: "まだ送っていません" })).toBeVisible();
+});

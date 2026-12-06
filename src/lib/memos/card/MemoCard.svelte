@@ -1,5 +1,6 @@
 <script lang="ts">
   import { autosize } from "../../autosize";
+  import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
   import { isBlank, isTooLong, lengthLabel, type Memo } from "#shared/memo";
@@ -11,8 +12,8 @@
   let article: HTMLElement;
   let textarea: HTMLTextAreaElement;
 
-  // 長い本文は、この行数で止めて折りたたむ
-  const collapsible = new Collapsible(10);
+  // 長い本文は、決まった行数で止めて折りたたむ
+  const collapsible = new Collapsible();
   const bubble = new LinkBubble();
 
   // 本文が変わったとき(入力・ほかの端末やタブからの変更)に確かめ直す。
@@ -95,16 +96,7 @@
             リンクを開く ↗
           </a>
         {/if}
-        {#if collapsible.long}
-          <button
-            class="btn btn-ghost btn-xs self-start"
-            type="button"
-            aria-expanded={collapsible.expanded}
-            onclick={() => collapsible.toggle(article)}
-          >
-            {collapsible.expanded ? "たたむ" : "すべて表示"}
-          </button>
-        {/if}
+        <CollapseToggle {collapsible} card={() => article} class="self-start" />
       </div>
       <!-- 送れるのを待っているメモ(オフライン・送れなかったとき)に付ける印。どれが届いていないかを示す。
            ×の左に横に並べ、出し入れでカードの高さが変わらないようにする(1行のメモでも) -->

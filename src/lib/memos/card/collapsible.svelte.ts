@@ -1,5 +1,8 @@
 import { resize } from "../../autosize";
 
+// 折りたたむまでの行数。すべてのメモのカードとゴミ箱のカードで揃える
+export const COLLAPSED_LINES = 10;
+
 // 長い本文を、決まった行数で止めて折りたたむ(一覧で場所を取りすぎないように)。カード1枚ごとに1つ作る。
 // 全文は「すべて表示」を押したときと、本文を選んで書き始めたとき(続きが隠れたまま編集しないように)に出す。
 // 入力欄から離れても勝手にはたたまない(画面が急に縮み、見ていた場所がずれないように)
@@ -15,7 +18,7 @@ export class Collapsible {
   #lines: number;
   #textarea: HTMLTextAreaElement | undefined;
 
-  constructor(lines: number) {
+  constructor(lines = COLLAPSED_LINES) {
     this.#lines = lines;
   }
 

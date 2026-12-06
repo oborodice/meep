@@ -10,6 +10,7 @@
   import SyncStatus from "./lib/sync/SyncStatus.svelte";
   import UndoTrash from "./lib/memos/UndoTrash.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
+  import TrashList from "./lib/memos/TrashList.svelte";
 </script>
 
 <!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す(テーマは選べる)。ログインできたら、いつもの画面に戻る -->
@@ -43,7 +44,7 @@
         </p>
       {/if}
     {:else}
-      <p class="text-sm text-base-content/70">ゴミ箱は空です</p>
+      <TrashList />
     {/if}
 
     <UndoTrash />
