@@ -1,6 +1,6 @@
 // ブラウザのテストで、マウスを乗せられない画面(スマホ。`(hover: none)`)にする。テストの終わりに戻す。
 // Chromium の操作の窓口(CDP)の、タッチの画面のまね(開発者ツールの端末のまねと同じもの)を使う。
-// 画面の作り(`hover` 等)を直接替える `Emulation.setEmulatedMedia` では、`hover` は替わらなかった(2026-12-07に確かめた)
+// CSSのメディアの条件(`@media` の `hover` 等)を直接替える `Emulation.setEmulatedMedia` では、`hover` は替わらなかった(2026-12-07に確かめた)
 import { onTestFinished } from "vitest";
 import { cdp } from "vitest/browser";
 
