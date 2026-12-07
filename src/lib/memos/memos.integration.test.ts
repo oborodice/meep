@@ -166,6 +166,32 @@ describe("カテゴリ", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
+  it("直前にゴミ箱に入れたメモがそのカテゴリのものなら、まとめて入れたときに取り消しの表示を消す(押すと未分類に戻り、分かりにくいため)", async () => {
+    const { memos, helpers } = await load();
+    await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
+    await helpers.saveSent(memo("b", "b", { categoryId: "c1" }));
+    await memos.load();
+
+    memos.moveToTrash("a");
+    expect(memos.justTrashed).toBe("a");
+    memos.moveCategoryToTrash("c1");
+    expect(memos.justTrashed).toBeNull();
+  });
+
+  it("直前にゴミ箱に入れたメモがほかのカテゴリ・未分類のものなら、取り消しの表示はそのまま", async () => {
+    const { memos, helpers } = await load();
+    await helpers.saveSent(memo("a", "a", { categoryId: "c2" }));
+    await helpers.saveSent(memo("b", "b"));
+    await helpers.saveSent(memo("c", "c", { categoryId: "c1" }));
+    await memos.load();
+
+    for (const id of ["a", "b"]) {
+      memos.moveToTrash(id);
+      memos.moveCategoryToTrash("c1");
+      expect(memos.justTrashed).toBe(id);
+    }
+  });
+
   it("まとめてゴミ箱に入れるとき、保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
     const { memos, helpers } = await load();
     await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));

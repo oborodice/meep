@@ -165,11 +165,11 @@ describe("カテゴリ", () => {
     fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
   });
 
-  it("そのカテゴリの見出し・書く欄・メモを出し、ほかのメモは出さない", async () => {
+  it("上の列にそのカテゴリの名前を出し、書く欄・メモを出し、ほかのメモは出さない", async () => {
     fakeRoute.current = categoryRoute("c1");
     fakeMemos.list = [memo("a", "買い物のメモ", { categoryId: "c1" }), memo("b", "未分類のメモ")];
     await render(App);
-    await expect.element(page.getByRole("heading", { level: 2 })).toHaveTextContent("買い物");
+    await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("買い物");
     await expect.element(memoInput).toBeInTheDocument();
     await expect.element(memoCards).toHaveValue("買い物のメモ");
   });
@@ -179,7 +179,7 @@ describe("カテゴリ", () => {
     await render(App);
     await memoInput.fill("書きかけ");
     fakeRoute.current = categoryRoute("c2");
-    await expect.element(page.getByRole("heading", { level: 2 })).toHaveTextContent("仕事");
+    await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("仕事");
     await expect.element(memoInput).toHaveValue("");
   });
 });

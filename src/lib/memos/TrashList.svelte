@@ -1,20 +1,20 @@
 <script lang="ts">
   import { TRASH_DAYS, type Memo } from "#shared/memo";
+  import ConfirmDialog from "../ConfirmDialog.svelte";
   import TrashCard from "./card/TrashCard.svelte";
   import { memos } from "./memos.svelte";
 
   // 完全に削除するかを確かめているメモ
-  let target = $state<Memo | null>(null);
-  let dialog: HTMLDialogElement;
+  let target: Memo | null = null;
+  let confirmDialog: ConfirmDialog;
 
   function ask(memo: Memo) {
     target = memo;
-    dialog.showModal();
+    confirmDialog.open();
   }
 
   function deleteTarget() {
     if (target) memos.deleteForever(target.id);
-    dialog.close();
   }
 </script>
 
@@ -30,24 +30,10 @@
   <p class="text-sm text-base-content/70">ゴミ箱は空です</p>
 {/if}
 
-<!-- 完全に削除は取り消せないため、確かめてから消す。開いたときは「キャンセル」を選んだ状態にする(うっかり消さないように)。
-     Esc・外側を押したときも、キャンセルと同じく閉じる -->
-<dialog
-  class="modal"
-  aria-labelledby="delete-forever-title"
-  bind:this={dialog}
-  onclose={() => (target = null)}
->
-  <div class="modal-box">
-    <p id="delete-forever-title">完全に削除します。元に戻せません</p>
-    <div class="modal-action">
-      <form method="dialog">
-        <button class="btn">キャンセル</button>
-      </form>
-      <button class="btn btn-error" type="button" onclick={deleteTarget}>完全に削除</button>
-    </div>
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button tabindex="-1">閉じる</button>
-  </form>
-</dialog>
+<!-- 完全に削除は取り消せないため、確かめてから消す -->
+<ConfirmDialog
+  bind:this={confirmDialog}
+  message="完全に削除します。元に戻せません"
+  confirmLabel="完全に削除"
+  onconfirm={deleteTarget}
+/>

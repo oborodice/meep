@@ -21,7 +21,6 @@ vi.mock("../nav/route.svelte", async () => ({
   route: (await import("../../test/fake-route.svelte")).fakeRoute,
 }));
 
-const heading = page.getByRole("heading", { level: 2 });
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
 const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
 const empty = page.getByText("このカテゴリにメモはありません。上の欄に書くと、ここに入ります");
@@ -33,15 +32,15 @@ beforeEach(() => {
   fakeCategories.list = [category("c1", "買い物")];
 });
 
-it("カテゴリの名前を見出しに出し、書く欄と、そのカテゴリのメモ(ほかのカテゴリ・未分類は出さない)を並べる", async () => {
+it("書く欄と、そのカテゴリのメモ(ほかのカテゴリ・未分類は出さない)を並べる(名前は上の列に出すため、見出しは出さない)", async () => {
   fakeMemos.list = [
     memo("a", "買い物のメモ", { categoryId: "c1" }),
     memo("b", "仕事のメモ", { categoryId: "c2" }),
     memo("c", "未分類のメモ"),
   ];
   await render(CategoryPage, { id: "c1" });
-  await expect.element(heading).toHaveTextContent("買い物");
   await expect.element(memoInput).toBeInTheDocument();
+  await expect.element(page.getByRole("heading")).not.toBeInTheDocument();
   await expect.element(memoCards).toHaveValue("買い物のメモ");
   await expect.element(empty).not.toBeInTheDocument();
 });
@@ -51,15 +50,6 @@ it("書いたメモは、このカテゴリに入れる", async () => {
   await memoInput.fill("本文");
   await page.getByRole("button", { name: "追加" }).click();
   expect(fakeMemos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1");
-});
-
-it("長い名前も、見出しでは折り返して全体を出す(画面の幅からはみ出さない)", async () => {
-  const long = "とても長いカテゴリの名前".repeat(4);
-  fakeCategories.list = [category("c1", long)];
-  await render(CategoryPage, { id: "c1" });
-  await expect.element(heading).toHaveTextContent(long);
-  const element = heading.element();
-  expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
 });
 
 it("メモがなければ、書くとここに入ると伝える", async () => {
@@ -87,13 +77,13 @@ it("カテゴリを読み終えるまでは、ないカテゴリでも移らな�
   expect(fakeRoute.replace).not.toHaveBeenCalled();
   fakeCategories.list = [category("c1-not-yet", "後から読めた")];
   fakeCategories.loaded = true;
-  await expect.element(heading).toHaveTextContent("後から読めた");
+  await expect.element(memoInput).toBeInTheDocument();
   expect(fakeRoute.replace).not.toHaveBeenCalled();
 });
 
 it("開いている間にカテゴリが消されたら、すべてのメモに移る", async () => {
   await render(CategoryPage, { id: "c1" });
-  await expect.element(heading).toBeInTheDocument();
+  await expect.element(memoInput).toBeInTheDocument();
   fakeCategories.list = [];
   await expect.poll(() => fakeRoute.replace.mock.calls).toEqual([[ALL]]);
 });

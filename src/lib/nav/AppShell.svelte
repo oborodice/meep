@@ -3,6 +3,7 @@
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
   import { NAMES } from "./routes";
+  import PageTitle from "./PageTitle.svelte";
   import Sidebar from "./Sidebar.svelte";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 
@@ -22,6 +23,9 @@
       : NAMES[current.kind];
   });
 
+  // 上の列の高さ(名前を広げると高くなる)。サイドバーを、その下から出すため。測るまでは、1行分の高さ(top-14)を使う
+  let headerHeight: number | undefined = $state();
+
   function toggleSidebar() {
     sidebarOpen = !sidebarOpen;
     saveSidebarOpen(sidebarOpen);
@@ -29,12 +33,12 @@
 </script>
 
 <!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
-{#snippet menuButton(shownOn: string, expanded: boolean, onclick: () => void)}
+{#snippet menuButton(shownOn: string, open: boolean, onclick: () => void)}
   <button
     type="button"
     class={["btn btn-ghost btn-square btn-sm", shownOn]}
     aria-label="メニュー"
-    aria-expanded={expanded}
+    aria-expanded={open}
     {onclick}
   >
     <svg
@@ -54,12 +58,12 @@
 <!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように
      (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる) -->
 <header
-  class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-base-300 bg-base-100 px-4"
+  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-2"
+  bind:offsetHeight={headerHeight}
 >
   {@render menuButton("md:hidden", drawerOpen, () => (drawerOpen = !drawerOpen))}
   {@render menuButton("hidden md:inline-flex", sidebarOpen, toggleSidebar)}
-  <!-- 今の画面の名前(サイドバーを隠しても、今どこを見ているかが分かるように)。長い名前は1行で切る(全体はカテゴリの画面の見出しに出す) -->
-  <h1 class="min-w-0 truncate font-bold" {title}>{title}</h1>
+  <PageTitle {title} />
   <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->
   <div class="ml-auto flex shrink-0 items-center gap-2">
     {@render actions()}
@@ -76,7 +80,11 @@
       {@render children()}
     </main>
   </div>
-  <div class="drawer-side top-14 h-[calc(100dvh-3.5rem)]">
+  <div
+    class="drawer-side top-14 h-[calc(100dvh-3.5rem)]"
+    style:top={headerHeight === undefined ? undefined : `${headerHeight}px`}
+    style:height={headerHeight === undefined ? undefined : `calc(100dvh - ${headerHeight}px)`}
+  >
     <label for="sidebar" aria-label="メニューを閉じる" class="drawer-overlay"></label>
     <Sidebar onnavigate={() => (drawerOpen = false)} />
   </div>

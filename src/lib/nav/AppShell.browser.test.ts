@@ -1,11 +1,12 @@
 import { createRawSnippet } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { isOneLine } from "../../test/one-line";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
-import { TRASH, categoryRoute } from "./routes";
+import { resetMemos } from "../../test/fake-memos.svelte";
+import { ALL, TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import AppShell from "./AppShell.svelte";
 import { SIDEBAR_KEY } from "./sidebar-open";
@@ -17,10 +18,15 @@ vi.mock("../categories/categories.svelte", async () => ({
 vi.mock("./route.svelte", async () => ({
   route: (await import("../../test/fake-route.svelte")).fakeRoute,
 }));
+// サイドバーのカテゴリの削除のボタンが、中のメモを数えるため
+vi.mock("../memos/memos.svelte", async () => ({
+  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+}));
 
 const menuButton = page.getByRole("button", { name: "メニュー" });
 // 閉じたサイドバーは見えなくなり、読み上げの対象からも外れる。閉じたことを確かめるため、見えないものも探す
 const sidebar = page.getByRole("navigation", { name: "メモの一覧", includeHidden: true });
+const header = page.getByRole("banner");
 const title = page.getByRole("heading", { level: 1 });
 const content = page.getByText("画面の中身");
 const action = page.getByText("右の部品");
@@ -29,17 +35,27 @@ const action = page.getByText("右の部品");
 const NARROW = { width: 400, height: 800 };
 const WIDE = { width: 1200, height: 800 };
 
-function show() {
+// height: 画面の中身の高さ(スクロールさせるときに指定する)
+function show(height?: string) {
+  const style = height ? ` style="height: ${height}"` : "";
   return render(AppShell, {
     actions: createRawSnippet(() => ({ render: () => "<span>右の部品</span>" })),
-    children: createRawSnippet(() => ({ render: () => "<p>画面の中身</p>" })),
+    children: createRawSnippet(() => ({ render: () => `<p${style}>画面の中身</p>` })),
   });
 }
 
 beforeEach(() => {
   resetRoute();
   resetCategories();
+  resetMemos();
 });
+
+// 上の列の下端より下から始まるか(上の列の裏に隠れないか)
+function expectBelowHeader(element: Element) {
+  expect(element.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    header.element().getBoundingClientRect().bottom,
+  );
+}
 
 // 画面の大きさを、ほかのテストの既定(414×896)に戻す。測るテストが、変えた大きさで動かないように
 afterEach(async () => {
@@ -70,20 +86,59 @@ it("ないカテゴリ(読み終える前・消された)の画面では、名�
   await expect.element(title).toHaveTextContent("");
 });
 
-it("長い名前は1行で切り、マウスを乗せると全体が出る(title)。右に置くものは押し縮めない", async () => {
-  await page.viewport(NARROW.width, NARROW.height);
-  const long = "とても長いカテゴリの名前".repeat(4);
-  fakeCategories.list = [category("c1", long)];
-  fakeRoute.current = categoryRoute("c1");
-  await show();
-  await expect.element(title).toHaveAttribute("title", long);
-  const heading = title.element();
-  expect(heading.scrollWidth).toBeGreaterThan(heading.clientWidth);
-  // 右に置くものは押し縮められず(文字が折れず、1行のまま)、画面の中に収まったまま
-  const right = action.element();
-  expect(right.getBoundingClientRect().right).toBeLessThanOrEqual(NARROW.width);
-  expect(right.scrollWidth).toBeLessThanOrEqual(right.clientWidth);
-  expect(isOneLine(right)).toBe(true);
+// 名前を広げる・畳む等、名前そのものの振る舞いは PageTitle.browser.test.ts で確かめる。ここでは上の列との組み合わせを見る
+describe("長い名前", () => {
+  const LONG = "とても長いカテゴリの名前".repeat(4);
+  const expandButton = title.getByRole("button");
+
+  beforeEach(async () => {
+    await page.viewport(NARROW.width, NARROW.height);
+    fakeCategories.list = [category("c1", LONG)];
+    fakeRoute.current = categoryRoute("c1");
+  });
+
+  it("名前の方を縮め、右に置くものは押し縮めない(広げても)", async () => {
+    await show();
+    for (const press of [false, true]) {
+      if (press) await expandButton.click();
+      // 右に置くものは押し縮められず(文字が折れず、1行のまま)、画面の中に収まったまま
+      const right = action.element();
+      expect(right.getBoundingClientRect().right).toBeLessThanOrEqual(NARROW.width);
+      expect(right.scrollWidth).toBeLessThanOrEqual(right.clientWidth);
+      expect(isOneLine(right)).toBe(true);
+    }
+  });
+
+  it("広げると上の列が高くなり、中身はその下に出す(名前と中身が重ならない)", async () => {
+    await show();
+    await expandButton.click();
+    expect(header.element().getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
+      expandButton.element().getBoundingClientRect().bottom,
+    );
+    expectBelowHeader(content.element());
+  });
+
+  it("広い画面でも、広げたまま下へスクロールすると、横に並べたサイドバーは上の列の下に止まる", async () => {
+    // 広い画面(768px 以上)のうち、長い名前が切れる幅
+    await page.viewport(800, 800);
+    // 横に並べたサイドバーは、スクロールしたときに止まる位置だけが上の列の高さで決まるため、中身を長くしてスクロールする
+    await show("3000px");
+    onTestFinished(() => window.scrollTo(0, 0));
+    await expect.element(sidebar).toBeVisible();
+    await expandButton.click();
+    await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
+    window.scrollTo(0, 1000);
+    await expect.poll(() => window.scrollY).toBe(1000);
+    expectBelowHeader(sidebar.element());
+  });
+
+  it("広げたままサイドバーを引き出しても、上の列の下から出す", async () => {
+    await show();
+    await expandButton.click();
+    await menuButton.click();
+    await expect.element(sidebar).toBeVisible();
+    expectBelowHeader(sidebar.element());
+  });
 });
 
 describe("狭い画面", () => {
@@ -105,13 +160,29 @@ describe("狭い画面", () => {
     await show();
     await menuButton.click();
     await expect.element(sidebar).toBeVisible();
-    const header = menuButton.element().closest("header");
-    if (!header) throw new Error("The menu button is not in the header");
-    expect(sidebar.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      header.getBoundingClientRect().bottom,
-    );
+    expectBelowHeader(sidebar.element());
     await menuButton.click();
     await expect.element(sidebar).not.toBeVisible();
+  });
+
+  it("今のカテゴリを消して、すべてのメモに移っても、引き出したサイドバーは開いたまま(選んで移ったのではないため)", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    fakeRoute.current = categoryRoute("c1");
+    // 本物と同じく、消したら並びから外し、移ったら今の画面を変える
+    fakeCategories.remove.mockImplementationOnce((id: string) => {
+      fakeCategories.list = fakeCategories.list.filter((item) => item.id !== id);
+    });
+    fakeRoute.replace.mockImplementationOnce((to: Route) => {
+      fakeRoute.current = to;
+    });
+    await show();
+    await menuButton.click();
+    await page.getByRole("button", { name: "「買い物」を削除" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "削除", exact: true }).click();
+    await expect.element(title).toHaveTextContent("すべてのメモ");
+    expect(fakeRoute.replace).toHaveBeenCalledExactlyOnceWith(ALL);
+    await expect.element(sidebar).toBeVisible();
+    await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
   });
 
   it("画面を選んだら、引き出したサイドバーを閉じる", async () => {

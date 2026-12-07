@@ -87,11 +87,12 @@ export const categories = {
     return category;
   },
 
-  // 名前を変えて、すぐ保存する(名前の前後の空白は取り除く)。名前を認めないときは何もしない
+  // 名前を変えて、すぐ保存する(名前の前後の空白は取り除く)。名前を認めないとき・今と同じ名前のときは何もしない
+  // (変えていないのに、保存して送らないように)
   rename(id: string, rawName: string): void {
     const name = normalize(rawName);
     const i = indexOf(id);
-    if (i === -1 || !isValidName(name)) return;
+    if (i === -1 || !isValidName(name) || all[i].name === name) return;
     all[i] = { ...all[i], name, updatedAt: Date.now() };
     // $state のプロキシのままでは IndexedDB に保存できないため、素のオブジェクトにする
     store($state.snapshot(all[i]));

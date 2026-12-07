@@ -1,5 +1,7 @@
 <script lang="ts">
+  import type { Category } from "#shared/category";
   import AddCategory from "../categories/AddCategory.svelte";
+  import CategoryActions from "../categories/CategoryActions.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
   import { ALL, categoryRoute, NAMES, TRASH, type Route } from "./routes";
@@ -19,18 +21,34 @@
   }
 </script>
 
-<!-- 長い名前は1行で切って「…」にし、マウスを乗せると全体を出す(title)。スマホでは、開いた画面の見出しで全体が見える -->
-{#snippet item(to: Route, name: string, spaced = false)}
-  <li class={{ "mt-2": spaced }}>
+<!-- 長い名前は1行で切って「…」にし、マウスを乗せると全体を出す(title)。スマホでは、上の列の名前を押すと全体が見える -->
+<!-- カテゴリの行は、右端に名前の変更と削除のボタン(鉛筆・ゴミ箱)を置き、名前はその手前で切る。
+     ボタンは、マウスを乗せた行・選んだ行・今の画面の行に出す。マウスを乗せられない画面(スマホ)では、どの行にもいつも出す。
+     「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
+{#snippet item(to: Route, name: string, spaced = false, category?: Category)}
+  {@const active = route.is(to)}
+  <li class={["group relative", { "mt-2": spaced }]}>
     <a
       href={route.path(to)}
-      class={{ "menu-active": route.is(to) }}
-      aria-current={route.is(to) ? "page" : undefined}
+      class={{ "menu-active": active, "pr-[4.5rem]": category }}
+      aria-current={active ? "page" : undefined}
       title={name}
       onclick={(e) => go(e, to)}
     >
       <span class="truncate">{name}</span>
     </a>
+    {#if category}
+      <div
+        class={[
+          "absolute top-1/2 right-1 -translate-y-1/2 p-0",
+          "group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100",
+          // 今の画面の行は背景が濃いため、ボタンも行の文字と同じ色にする
+          active ? "text-neutral-content opacity-100" : "opacity-0",
+        ]}
+      >
+        <CategoryActions {category} />
+      </div>
+    {/if}
   </li>
 {/snippet}
 
@@ -41,8 +59,8 @@
 <nav aria-label="メモの一覧" class="min-h-full w-60 bg-base-200 p-2">
   <ul class="menu w-full">
     {@render item(ALL, NAMES.all)}
-    {#each categories.list as { id, name } (id)}
-      {@render item(categoryRoute(id), name)}
+    {#each categories.list as category (category.id)}
+      {@render item(categoryRoute(category.id), category.name, false, category)}
     {/each}
     <li>
       {#if adding}

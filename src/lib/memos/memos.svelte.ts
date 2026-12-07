@@ -178,11 +178,13 @@ export const memos = {
 
   // カテゴリを消すときに、中のメモ(ゴミ箱の外)をまとめてゴミ箱に入れ、すぐ保存する。取り消しは出さない
   // (カテゴリの削除は、確かめてから行うため)。入っているカテゴリは書き換えない(消したカテゴリは生き返らないため、
-  // ゴミ箱から戻すと未分類として出る)。もうゴミ箱にあるメモは触らない
+  // ゴミ箱から戻すと未分類として出る)。もうゴミ箱にあるメモは触らない。
+  // 直前にゴミ箱に入れたメモがこのカテゴリのものなら、その取り消しの表示も消す(押すと、消したカテゴリではなく未分類に戻り、分かりにくいため)
   moveCategoryToTrash(categoryId: string): void {
     const now = Date.now();
     for (const [i, memo] of all.entries())
       if (memo.categoryId === categoryId && memo.trashedAt === null) setTrashedAt(i, now);
+    if (justTrashed !== null && all[indexOf(justTrashed)]?.categoryId === categoryId) clearUndo();
   },
 
   // ゴミ箱から戻して、すぐ保存する(元の位置は、書いた時刻で決まる)

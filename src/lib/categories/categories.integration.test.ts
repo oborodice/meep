@@ -183,6 +183,15 @@ describe("名前を変える", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
+  it("前後の空白を取り除くと今と同じ名前なら、何もしない(変えた時刻も変えず、保存も送信もしない)", async () => {
+    const { categories, getOutbox } = await loadThree();
+    categories.rename("b", "  b ");
+    expect(categories.get("b")).toEqual(category("b", "b", { position: 1 }));
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+
   it("ないカテゴリなら、何もしない", async () => {
     const { categories, getOutbox } = await loadThree();
     categories.rename("none", "名前");

@@ -19,8 +19,6 @@
 </script>
 
 {#if current}
-  <!-- 上の列とサイドバーでは長い名前が切れるため、ここで折り返して全体を出す -->
-  <h2 class="text-lg font-bold wrap-break-word">{current.name}</h2>
   <MemoForm categoryId={id} />
   <MemoList {list} empty="このカテゴリにメモはありません。上の欄に書くと、ここに入ります" />
 {/if}
