@@ -101,7 +101,7 @@ export function deleteCategory(id: string): Promise<Response> {
   return fetch(`/api/categories/${id}`, { method: "DELETE" });
 }
 
-// 画像(大きい画像かサムネイル)を置く。本文は画像の中身そのもので、形式は画像の形式(Content-Type)で伝える
+// 画像(大きい画像かサムネイル)を置く。本文は画像の中身そのもの。形式は、画像(Blob)が持つ形式を Content-Type に付けて伝える
 export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Response> {
   return fetch(`/api/images/${id}/${kind}`, {
     method: "PUT",

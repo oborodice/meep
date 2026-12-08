@@ -61,7 +61,7 @@ async function request({ id, store, op }: OutboxEntry): Promise<Response | undef
   return category && api.putCategory(category);
 }
 
-// 画像の大きい画像とサムネイルを、順に置く。どちらかが失敗したら、残りは送らずにその応答を返す。
+// 大きい画像とサムネイルを、順に置く。どちらかが失敗したら、残りは送らずにその応答を返す。
 // 送り直すと、置けた方も送り直すが、サーバーは1度置いた画像を書き換えずに成功を返すため困らない
 async function sendImage(id: string): Promise<Response | undefined> {
   let response: Response | undefined;
