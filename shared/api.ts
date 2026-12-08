@@ -40,11 +40,16 @@ export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "
 // ログイン(POST /api/auth/login)で送る形
 export type LoginInput = { passphrase: string };
 
+// 受け取りに失敗していたら投げる。ログインが要る(401)なら UnauthorizedError、ほかの失敗は what を添えて投げる
+function throwIfFailed(response: Response, what: string): void {
+  if (response.status === 401) throw new UnauthorizedError();
+  if (!response.ok) throw new Error(`Failed to fetch ${what} (${response.status})`);
+}
+
 // since より後に変わったメモを受け取る。返る seq は次の since。失敗したら投げる
 export async function getMemos(since: number): Promise<MemosResponse> {
   const response = await fetch(`/api/memos?since=${since}`);
-  if (response.status === 401) throw new UnauthorizedError();
-  if (!response.ok) throw new Error(`Failed to fetch memos (${response.status})`);
+  throwIfFailed(response, "memos");
   return response.json();
 }
 
@@ -78,8 +83,7 @@ export function deleteMemo(id: string): Promise<Response> {
 // since より後に変わったカテゴリを受け取る(メモと同じ形)。失敗したら投げる
 export async function getCategories(since: number): Promise<CategoriesResponse> {
   const response = await fetch(`/api/categories?since=${since}`);
-  if (response.status === 401) throw new UnauthorizedError();
-  if (!response.ok) throw new Error(`Failed to fetch categories (${response.status})`);
+  throwIfFailed(response, "categories");
   return response.json();
 }
 
@@ -108,6 +112,15 @@ export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Resp
     headers: { "content-type": image.type },
     body: image,
   });
+}
+
+// 画像(大きい画像かサムネイル)を読む。まだサーバーにない(ほかの端末で付けて、まだ届いていない。404)なら undefined。
+// ログインが要る(401)なら UnauthorizedError、ほかの失敗も投げる
+export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
+  const response = await fetch(`/api/images/${id}/${kind}`);
+  if (response.status === 404) return undefined;
+  throwIfFailed(response, `image ${id}/${kind}`);
+  return response.blob();
 }
 
 // 合言葉でログインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)

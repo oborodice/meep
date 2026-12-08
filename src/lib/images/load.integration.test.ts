@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from "vitest";
+import { UnauthorizedError } from "#shared/api";
+import { getImage, getOutbox } from "#shared/db";
+import { saveImage } from "#shared/test/images";
+import { failNextWrite } from "#shared/test/memos";
+import { server } from "#shared/test/server";
+import { loadImage } from "./load";
+
+// サーバーが返す画像(中身で見分けられるよう、種類を入れる)。Content-Type は Blob の形式から付く
+function image(text: string): Response {
+  return new Response(new Blob([text], { type: "image/webp" }));
+}
+
+// Blob は toEqual では中身を比べないため、中身(text)で確かめる
+async function text(blob: Blob | undefined): Promise<string | undefined> {
+  return blob?.text();
+}
+
+describe("端末の保存にあるとき", () => {
+  it("サーバーに聞かずに、端末の画像を返す", async () => {
+    const sent = server();
+    await saveImage("i");
+
+    expect(await text(await loadImage("i", "large"))).toBe("i-large");
+    expect(await text(await loadImage("i", "thumb"))).toBe("i-thumb");
+    expect(sent.requests()).toEqual([]);
+  });
+});
+
+describe("端末の保存にないとき", () => {
+  it("サーバーから読み、端末に残してから返す(送信待ちには積まない)", async () => {
+    const sent = server(() => image("from-server"));
+
+    const loaded = await loadImage("i", "thumb");
+    expect(await text(loaded)).toBe("from-server");
+    expect(loaded?.type).toBe("image/webp");
+    expect(sent.requests()).toEqual(["GET /api/images/i/thumb"]);
+
+    const stored = await getImage("i", "thumb");
+    expect(await text(stored)).toBe("from-server");
+    expect(stored?.type).toBe("image/webp");
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("サムネイルを読んで残しても、大きい画像は別に読む", async () => {
+    const sent = server((url) => image(url.endsWith("/large") ? "large" : "thumb"));
+    await loadImage("i", "thumb");
+
+    expect(await text(await loadImage("i", "large"))).toBe("large");
+    expect(sent.requests()).toEqual(["GET /api/images/i/thumb", "GET /api/images/i/large"]);
+  });
+
+  it("サーバーにもまだない(404)なら undefined。端末には何も残さず、次はまた聞く(後で届くことがあるため)", async () => {
+    const sent = server(() => 404);
+
+    expect(await loadImage("i", "thumb")).toBeUndefined();
+    expect(await getImage("i", "thumb")).toBeUndefined();
+    await loadImage("i", "thumb");
+    expect(sent.requests()).toEqual(["GET /api/images/i/thumb", "GET /api/images/i/thumb"]);
+  });
+
+  it("端末に残せなくても(容量の不足等)、読めた画像は返し、失敗を記録する", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    server(() => image("from-server"));
+    failNextWrite();
+
+    expect(await text(await loadImage("i", "thumb"))).toBe("from-server");
+    expect(error).toHaveBeenCalledOnce();
+    expect(await getImage("i", "thumb")).toBeUndefined();
+  });
+});
+
+describe("読めないとき", () => {
+  it("ログインが要る(401)なら UnauthorizedError", async () => {
+    server(() => 401);
+    await expect(loadImage("i", "thumb")).rejects.toThrow(UnauthorizedError);
+  });
+
+  it("500 なら投げ、端末には何も残さない", async () => {
+    server(() => 500);
+    await expect(loadImage("i", "thumb")).rejects.toThrow("Failed to fetch image i/thumb (500)");
+    expect(await getImage("i", "thumb")).toBeUndefined();
+  });
+
+  it("通信の失敗も投げる", async () => {
+    server(() => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(loadImage("i", "thumb")).rejects.toThrow("Failed to fetch");
+  });
+});

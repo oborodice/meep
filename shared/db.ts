@@ -101,6 +101,11 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
   return (await (await db).get("images", [id, kind]))?.blob;
 }
 
+// サーバーから読んだ画像を、端末に残す。送信待ちには積まない(サーバーから来たものを送り返さないため)
+export async function putReceivedImage(id: string, kind: ImageKind, blob: Blob): Promise<void> {
+  await (await db).put("images", { id, kind, blob });
+}
+
 // サーバーからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
 export async function getSeq(store: SyncedStore): Promise<number> {
   return (await (await db).get("meta", `${store}Seq`)) ?? 0;

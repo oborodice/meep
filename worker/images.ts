@@ -50,15 +50,16 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   return c.body(null, 204);
 });
 
-// 画像を返す。同じ ID の中身は変わらないため、ブラウザに長く覚えさせる(1年)。
-// private: 共有のキャッシュ(途中の中継)には残させない(ログインした端末だけが読めるため)
+// 画像を返す。ブラウザには覚えさせない(no-store)。画面は読んだ画像を端末の保存に残すため、
+// ブラウザのキャッシュにも残すと、置き場所が2つになる。
+// private: 共有のキャッシュ(途中の中継)にも残させない(ログインした端末だけが読めるため)
 app.get("/:id/:kind", validate("param", imageParam), async (c) => {
   const { id, kind } = c.req.valid("param");
   const image = await c.env.IMAGES.get(key(id, kind));
   if (!image) return c.json({ error: "Not Found" }, 404);
   return c.body(image.body, 200, {
     "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",
-    "cache-control": "private, max-age=31536000, immutable",
+    "cache-control": "private, no-store",
     // 返した形式どおりに扱わせ、ブラウザに中身から形式を推し量らせない
     "x-content-type-options": "nosniff",
   });
