@@ -1,5 +1,13 @@
 import * as api from "./api";
-import { getCategory, getMemo, getOutbox, removeOutboxEntry, type OutboxEntry } from "./db";
+import {
+  getCategory,
+  getImage,
+  getMemo,
+  getOutbox,
+  removeOutboxEntry,
+  type OutboxEntry,
+} from "./db";
+import { IMAGE_KINDS } from "./image";
 
 // 送信待ちを送る処理。画面にもSvelteにも頼らないため、Service Workerからも使える。
 // いつ送るか・失敗したらいつ送り直すかは、呼び出し側が決める
@@ -8,14 +16,20 @@ import { getCategory, getMemo, getOutbox, removeOutboxEntry, type OutboxEntry } 
 export const SYNC_TAG = "outbox";
 
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる。
-// ログインが要るとき(401)は UnauthorizedError を投げる
+// ログインが要るとき(401)は UnauthorizedError を投げる。
+// 画像は、メモ・カテゴリより先に送る(送信待ちは ID の順に読まれるため、並べ直す)。
+// メモが先に届くと、ほかの端末が、まだサーバーにない画像を読みに行くため
 export async function sendAll(): Promise<void> {
-  for (const entry of await getOutbox()) await send(entry);
+  const outbox = await getOutbox();
+  const images = outbox.filter(({ store }) => store === "images");
+  const others = outbox.filter(({ store }) => store !== "images");
+  for (const entry of [...images, ...others]) await send(entry);
 }
 
 async function send(entry: OutboxEntry): Promise<void> {
   const response = await request(entry);
   // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
+  // (画像は、今は端末から消さないため起きない)
   if (!response) return;
 
   if (response.ok) return removeOutboxEntry(entry);
@@ -34,8 +48,9 @@ async function send(entry: OutboxEntry): Promise<void> {
   );
 }
 
-// 送信待ちを、メモ・カテゴリの API に送る。送る中身が端末にもうなければ、送らずに undefined を返す
+// 送信待ちを、メモ・カテゴリ・画像の API に送る。送る中身が端末にもうなければ、送らずに undefined を返す
 async function request({ id, store, op }: OutboxEntry): Promise<Response | undefined> {
+  if (store === "images") return sendImage(id);
   if (store === "memos") {
     if (op === "delete") return api.deleteMemo(id);
     const memo = await getMemo(id);
@@ -44,4 +59,17 @@ async function request({ id, store, op }: OutboxEntry): Promise<Response | undef
   if (op === "delete") return api.deleteCategory(id);
   const category = await getCategory(id);
   return category && api.putCategory(category);
+}
+
+// 画像の大きい画像とサムネイルを、順に置く。どちらかが失敗したら、残りは送らずにその応答を返す。
+// 送り直すと、置けた方も送り直すが、サーバーは1度置いた画像を書き換えずに成功を返すため困らない
+async function sendImage(id: string): Promise<Response | undefined> {
+  let response: Response | undefined;
+  for (const kind of IMAGE_KINDS) {
+    const image = await getImage(id, kind);
+    if (!image) return undefined;
+    response = await api.putImage(id, kind, image);
+    if (!response.ok) return response;
+  }
+  return response;
 }

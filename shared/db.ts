@@ -1,21 +1,29 @@
 import { openDB, type DBSchema, type IDBPObjectStore } from "idb";
 import type { Remote, RemoteCategory, RemoteMemo } from "./api";
 import type { Category } from "./category";
+import { IMAGE_KINDS, type ImageKind } from "./image";
 import type { Memo } from "./memo";
 
 // サーバーと同期するもの(ストアの名前と、入れる形)。どれも ID で見分け、同じ仕組みで送り・受け取る
 type Synced = { memos: Memo; categories: Category };
 export type SyncedStore = keyof Synced;
 
-// 送信待ち。メモ・カテゴリごとに最新の1件だけ持つ(同じものを何度変えても上書きされて1件のまま)。
-// store は、メモかカテゴリか(ID は UUID なので、メモとカテゴリで重ならない)。
-// put は「これを今の内容にする」、delete は「これを消す」。
+// 端末に残す画像。大きい画像とサムネイルを、別々に1つずつ持つ(ほかの端末で付けた画像は、出したものだけを持つため)。
+// 自分で付けた画像も、サーバーから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す
+type StoredImage = { id: string; kind: ImageKind; blob: Blob };
+
+// 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
+export type OutboxStore = SyncedStore | "images";
+
+// 送信待ち。メモ・カテゴリ・画像ごとに最新の1件だけ持つ(同じものを何度変えても上書きされて1件のまま)。
+// store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
+// put は「これを今の内容にする」(画像は、大きい画像とサムネイルの両方を置く)、delete は「これを消す」(画像では、今は使わない)。
 // 中身は持たず、送るときに store から最新の内容を読む。
 // token は積むたびに変わる。送っている間に積み直されたかを見分け、新しい変更を消さないために使う。
 // queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)
 export type OutboxEntry = {
   id: string;
-  store: SyncedStore;
+  store: OutboxStore;
   op: "put" | "delete";
   token: string;
   queuedAt: number;
@@ -29,6 +37,10 @@ interface JeepDB extends DBSchema {
   categories: {
     key: string;
     value: Category;
+  };
+  images: {
+    key: [string, ImageKind];
+    value: StoredImage;
   };
   outbox: {
     key: string;
@@ -49,7 +61,7 @@ export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
 // データの形を変えたら、バージョンを上げる。
 // 開発中は、上げたら全部消して今の形で作り直す(手元のデータは消える)。
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
-const DB_VERSION = 7;
+const DB_VERSION = 8;
 
 const db = openDB<JeepDB>("jeep", DB_VERSION, {
   upgrade(db) {
@@ -57,6 +69,7 @@ const db = openDB<JeepDB>("jeep", DB_VERSION, {
     for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name);
     db.createObjectStore("memos", { keyPath: "id" });
     db.createObjectStore("categories", { keyPath: "id" });
+    db.createObjectStore("images", { keyPath: ["id", "kind"] });
     db.createObjectStore("outbox", { keyPath: "id" });
     db.createObjectStore("meta");
   },
@@ -81,6 +94,11 @@ export async function getAllCategories(): Promise<Category[]> {
 
 export async function getCategory(id: string): Promise<Category | undefined> {
   return (await db).get("categories", id);
+}
+
+// 端末に残した画像。なければ undefined
+export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
+  return (await (await db).get("images", [id, kind]))?.blob;
 }
 
 // サーバーからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
@@ -152,11 +170,11 @@ export function onQueued(listener: () => void): void {
   queuedListeners.push(listener);
 }
 
-type Store<S extends SyncedStore> = IDBPObjectStore<JeepDB, (S | "outbox")[], S, "readwrite">;
+type Store<S extends OutboxStore> = IDBPObjectStore<JeepDB, (S | "outbox")[], S, "readwrite">;
 
-// メモ・カテゴリへの書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
+// メモ・カテゴリ・画像への書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
 // 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出す
-function writeWithOutbox<S extends SyncedStore>(
+function writeWithOutbox<S extends OutboxStore>(
   storeName: S,
   id: string,
   op: OutboxEntry["op"],
@@ -200,4 +218,12 @@ export function putCategory(category: Category): void {
 
 export function deleteCategory(id: string): void {
   writeWithOutbox("categories", id, "delete", (categories) => categories.delete(id));
+}
+
+// 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
+// 画像は作った後に変えないため、同じ ID で2度呼ぶことは考えない
+export function putImage(id: string, images: Readonly<Record<ImageKind, Blob>>): void {
+  writeWithOutbox("images", id, "put", (store) =>
+    Promise.all(IMAGE_KINDS.map((kind) => store.put({ id, kind, blob: images[kind] }))),
+  );
 }

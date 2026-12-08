@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { UnauthorizedError } from "./api";
-import { getMemo, getOutbox } from "./db";
+import { getImage, getMemo, getOutbox } from "./db";
 import { sendAll } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
 import { entry, memo, remove, save } from "./test/memos";
+import { saveImage } from "./test/images";
 import { server } from "./test/server";
 
 // 送信待ちは ID の順に読まれるため、どのテストも a・b・c の順に送る。
@@ -171,5 +172,92 @@ describe("送っている間の変化", () => {
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/memos/a", "PUT /api/memos/c"]);
     expect(await getOutbox()).toEqual([entry("b", "delete", "categories")]);
+  });
+});
+
+describe("画像", () => {
+  it("大きい画像とサムネイルを、それぞれ PUT で中身のまま送り、送信待ちから消す", async () => {
+    const sent = server();
+    await saveImage("i");
+
+    await sendAll();
+    expect(sent.requests()).toEqual(["PUT /api/images/i/large", "PUT /api/images/i/thumb"]);
+    // Blob は toEqual では中身を比べないため、中身(text)で確かめる
+    const bodies = await Promise.all(sent.rawBodies().map((body) => (body as Blob).text()));
+    expect(bodies).toEqual(["i-large", "i-thumb"]);
+    expect(sent.contentTypes()).toEqual(["image/webp", "image/webp"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  // 決めた動き。自分で付けた画像は、オフラインでも大きく見られるよう、送った後も端末に残す
+  it.each([
+    ["送り終えても", 204],
+    ["400 で捨てても", 400],
+  ])("%s、端末の画像は消さない", async (_, status) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    server(() => status);
+    await saveImage("i");
+
+    await sendAll();
+    expect(await getOutbox()).toEqual([]);
+    expect(await (await getImage("i", "large"))?.text()).toBe("i-large");
+    expect(await (await getImage("i", "thumb"))?.text()).toBe("i-thumb");
+  });
+
+  it("画像は、ID の順に関わらず、メモ・カテゴリより先に送る", async () => {
+    const sent = server();
+    // 送信待ちは ID の順に読まれるため、画像の ID を後ろにする
+    await save(memo("a"));
+    await saveCategory(category("b"));
+    await saveImage("z");
+
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "PUT /api/images/z/large",
+      "PUT /api/images/z/thumb",
+      "PUT /api/memos/a",
+      "PUT /api/categories/b",
+    ]);
+  });
+
+  it("大きい画像が 400 なら、サムネイルは送らずに記録して捨て、後ろを続けて送る", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sent = server((url) => (url.endsWith("/i/large") ? 400 : 204));
+    await saveImage("i");
+    await save(memo("a"));
+
+    await sendAll();
+    expect(sent.requests()).toEqual(["PUT /api/images/i/large", "PUT /api/memos/a"]);
+    expect(error).toHaveBeenCalledWith("Dropped outbox entry: images put i (400)");
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("サムネイルが 500 なら、残して止まる(メモも送らない)。送り直すと、大きい画像から送り直す", async () => {
+    let failing = true;
+    const sent = server((url) => (failing && url.endsWith("/i/thumb") ? 500 : 204));
+    await saveImage("i");
+    await save(memo("a"));
+
+    await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: images put i (500)");
+    expect(sent.requests()).toEqual(["PUT /api/images/i/large", "PUT /api/images/i/thumb"]);
+    expect(await getOutbox()).toEqual([entry("a", "put"), entry("i", "put", "images")]);
+
+    failing = false;
+    await sendAll();
+    expect(sent.requests().slice(2)).toEqual([
+      "PUT /api/images/i/large",
+      "PUT /api/images/i/thumb",
+      "PUT /api/memos/a",
+    ]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("401 は、残して止まる", async () => {
+    const sent = server(() => 401);
+    await saveImage("i");
+
+    await expect(sendAll()).rejects.toThrow(UnauthorizedError);
+    expect(sent.requests()).toEqual(["PUT /api/images/i/large"]);
+    expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
   });
 });

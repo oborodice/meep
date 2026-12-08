@@ -11,11 +11,14 @@ export function server(answer: Answer = () => 204) {
     return typeof response === "number" ? new Response(null, { status: response }) : response;
   });
   vi.stubGlobal("fetch", fetch);
+  // 送られた本文そのもの(画像等、JSON ではないものも)
+  const rawBodies = () => fetch.mock.calls.map(([, init]) => init?.body);
   return {
     // 送られたリクエスト(メソッドと URL)
     requests: () => fetch.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${url}`),
-    // 送られた本文と、その形(Content-Type)
-    bodies: () => fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body))),
+    rawBodies,
+    // 送られた本文(JSON を読んだもの)と、その形(Content-Type)
+    bodies: () => rawBodies().map((body) => JSON.parse(String(body))),
     contentTypes: () =>
       fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get("content-type")),
   };

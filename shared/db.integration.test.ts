@@ -5,9 +5,11 @@ import {
   getAllCategories,
   getAllMemos,
   getCategory,
+  getImage,
   getMemo,
   getOutbox,
   getSeq,
+  putImage,
   putMemo,
   removeOutboxEntry,
 } from "./db";
@@ -19,6 +21,7 @@ import {
   saveCategory,
 } from "./test/categories";
 import { deleted, entry, failNextWrite, memo, remote, remove, save, saveSent } from "./test/memos";
+import { images, saveImage } from "./test/images";
 import { at } from "./test/time";
 
 describe("書き込みと送信待ち", () => {
@@ -207,5 +210,35 @@ describe("カテゴリ", () => {
 
     expect(applied.saved).toEqual([]);
     expect(await getCategory("c")).toEqual(category("c", "手元の名前"));
+  });
+});
+
+describe("画像", () => {
+  // Blob は toEqual では中身を比べないため、中身(text)と形式で確かめる
+  it("付けた画像を残すと、大きい画像とサムネイルが別々に(中身も形式もそのまま)残り、送信待ち(put)に積まれる", async () => {
+    await saveImage("i");
+    const large = await getImage("i", "large");
+    const thumb = await getImage("i", "thumb");
+    expect(await large?.text()).toBe("i-large");
+    expect(large?.type).toBe("image/webp");
+    expect(await thumb?.text()).toBe("i-thumb");
+    expect(thumb?.type).toBe("image/webp");
+    expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
+  });
+
+  it("残していない画像は undefined", async () => {
+    await saveImage("i");
+    expect(await getImage("other", "large")).toBeUndefined();
+  });
+
+  it("片方だけ残らない: 途中で失敗したら、画像も送信待ちも残さない", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    failNextWrite();
+    putImage("i", images("i"));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+
+    expect(await getImage("i", "large")).toBeUndefined();
+    expect(await getImage("i", "thumb")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
   });
 });

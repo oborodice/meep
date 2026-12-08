@@ -1,4 +1,5 @@
 import type { Category } from "./category";
+import type { ImageKind } from "./image";
 import type { Memo } from "./memo";
 
 // サーバー(/api)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
@@ -98,6 +99,15 @@ export function putCategory({
 
 export function deleteCategory(id: string): Promise<Response> {
   return fetch(`/api/categories/${id}`, { method: "DELETE" });
+}
+
+// 画像(大きい画像かサムネイル)を置く。本文は画像の中身そのもので、形式は画像の形式(Content-Type)で伝える
+export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Response> {
+  return fetch(`/api/images/${id}/${kind}`, {
+    method: "PUT",
+    headers: { "content-type": image.type },
+    body: image,
+  });
 }
 
 // 合言葉でログインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
