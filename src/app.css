@@ -1,7 +1,14 @@
-/* クラス名を探す範囲を src/ に限る。
-   src/ 以外の Markdown や worker-configuration.d.ts まで探すと、
-   使っていない daisyUI の部品の CSS まで出力されてしまうため */
+/* クラス名を探す範囲。広く探すと、クラスではない言葉まで拾い、
+   使っていない daisyUI の部品の CSS が出てしまうため、次のものは探さない
+   - src/ の外(Markdown・worker-configuration.d.ts 等)
+   - テスト(src/test/ と *.test.ts。変数名の stack 等)
+   - 属性の値の言葉(type="checkbox"・role="status")。
+     checkbox・status をクラスとして使うときは、ここから消す */
 @import "tailwindcss" source('./');
+@source not "./test";
+@source not "./**/*.test.ts";
+@source not inline("checkbox status");
+
 /* 明るいテーマは下で手直しして定義するため、daisyUI の既定の明るいテーマは読み込まない。
    既定のものも読み込むと、端末が暗くてライトを選んだときに既定の赤のほうが優先され、手直しが効かない
    (既定の明るいテーマの指定のほうが、CSS の優先度が高いため) */
