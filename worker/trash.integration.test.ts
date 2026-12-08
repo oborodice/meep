@@ -3,7 +3,8 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DAY_MS } from "#shared/time";
 import worker from "./index";
-import { find, memosSeq, logIn, newId, pull, put } from "./test/memos";
+import { logIn, newId } from "./test/api";
+import { find, memosSeq, pull, put } from "./test/memos";
 
 // 定期処理が動く時刻
 const NOW = 100 * DAY_MS;

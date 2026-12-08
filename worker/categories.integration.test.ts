@@ -2,7 +2,8 @@ import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategoriesResponse, CategoryInput, RemoteCategory } from "#shared/api";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
-import { callApi, memosSeq, logIn, newId, put as putMemo } from "./test/memos";
+import { callApi, logIn, newId } from "./test/api";
+import { memosSeq, put as putMemo } from "./test/memos";
 
 beforeAll(logIn);
 

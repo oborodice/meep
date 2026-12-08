@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import auth from "./auth";
 import categories from "./categories";
+import images from "./images";
 import type { AppEnv } from "./env";
 import memos from "./memos";
 import { purgeExpiredTrash } from "./trash";
@@ -21,6 +22,7 @@ app.get("/health", (c) => c.json({ ok: true }));
 app.route("/auth", auth);
 app.route("/memos", memos);
 app.route("/categories", categories);
+app.route("/images", images);
 
 app.notFound((c) => c.json({ error: "Not Found" }, 404));
 

@@ -1,0 +1,204 @@
+import { exports } from "cloudflare:workers";
+import { beforeAll, describe, expect, it } from "vitest";
+import { MAX_IMAGE_BYTES } from "#shared/image";
+import { callApi, logIn, newId } from "./test/api";
+
+beforeAll(logIn);
+
+// 送る中身。ArrayBuffer の上のものに限る(SharedArrayBuffer の上のものは、fetch の本文として型が通らないことがある)
+type Bytes = Uint8Array<ArrayBuffer>;
+
+// 頭だけ本物の形にした中身(サーバーは画像として読まず、頭の数バイトで形式を見るだけのため)。
+// 長さを決めると、残りを fill で埋める
+function webp(length = 32, fill = 0): Bytes {
+  const bytes = new Uint8Array(length).fill(fill);
+  bytes.set(new TextEncoder().encode("RIFF"), 0);
+  bytes.set(new TextEncoder().encode("WEBP"), 8);
+  return bytes;
+}
+
+function jpeg(length = 32): Bytes {
+  const bytes = new Uint8Array(length);
+  bytes.set([0xff, 0xd8, 0xff], 0);
+  return bytes;
+}
+
+// 頭が RIFF で、その後が WAVE(WebP と同じ RIFF の形の、別の中身)
+function wav(): Bytes {
+  const bytes = webp();
+  bytes.set(new TextEncoder().encode("WAVE"), 8);
+  return bytes;
+}
+
+function putImage(path: string, bytes: Bytes, type: string = "image/webp"): Promise<Response> {
+  return callApi(`/images/${path}`, {
+    method: "PUT",
+    body: bytes,
+    headers: { "content-type": type },
+  });
+}
+
+function getImage(path: string): Promise<Response> {
+  return callApi(`/images/${path}`);
+}
+
+async function bytesOf(res: Response): Promise<Uint8Array> {
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+describe("置く(PUT)と返す(GET)", () => {
+  it.each([
+    ["large", "image/webp", webp()],
+    ["thumb", "image/jpeg", jpeg()],
+  ] as const)("%s(%s)を置き、同じ中身と形式で返す", async (kind, type, bytes) => {
+    const id = newId();
+    expect((await putImage(`${id}/${kind}`, bytes, type)).status).toBe(204);
+
+    const res = await getImage(`${id}/${kind}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe(type);
+    expect(await bytesOf(res)).toEqual(bytes);
+  });
+
+  it("大きい画像とサムネイルは、同じ ID でも別々に置く", async () => {
+    const id = newId();
+    const [large, thumb] = [webp(40, 1), webp(40, 2)];
+    await putImage(`${id}/large`, large);
+    await putImage(`${id}/thumb`, thumb);
+    expect(await bytesOf(await getImage(`${id}/large`))).toEqual(large);
+    expect(await bytesOf(await getImage(`${id}/thumb`))).toEqual(thumb);
+  });
+
+  it("1度置いた画像は書き換えない。同じ ID で2回目が来ても 204 を返し、前の中身のまま", async () => {
+    const id = newId();
+    const first = webp(32, 1);
+    await putImage(`${id}/large`, first);
+    expect((await putImage(`${id}/large`, webp(32, 2))).status).toBe(204);
+    expect(await bytesOf(await getImage(`${id}/large`))).toEqual(first);
+  });
+
+  it("返すときは、ブラウザに長く覚えさせ(中身が変わらないため)、共有のキャッシュには残させず、形式を推し量らせない", async () => {
+    const id = newId();
+    await putImage(`${id}/thumb`, webp());
+    const res = await getImage(`${id}/thumb`);
+    expect(res.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("置いていない画像は 404", async () => {
+    const id = newId();
+    expect((await getImage(`${id}/large`)).status).toBe(404);
+    // サムネイルだけ置いても、大きい画像はない
+    await putImage(`${id}/thumb`, webp());
+    expect((await getImage(`${id}/large`)).status).toBe(404);
+  });
+});
+
+describe("受け付ける値", () => {
+  it.each(["large", "thumb"] as const)(
+    "%s は、上限ちょうどの大きさまで受け付け、1バイトでも超えたら 400",
+    async (kind) => {
+      const max = MAX_IMAGE_BYTES[kind];
+      expect((await putImage(`${newId()}/${kind}`, webp(max))).status).toBe(204);
+      const id = newId();
+      expect((await putImage(`${id}/${kind}`, webp(max + 1))).status).toBe(400);
+      expect((await getImage(`${id}/${kind}`)).status).toBe(404);
+    },
+  );
+
+  it("送る側が付けた大きさ(Content-Length)が上限を超えていれば、中身が上限に収まっていても 400(中身を読む前に断る)", async () => {
+    const id = newId();
+    const res = await callApi(`/images/${id}/thumb`, {
+      method: "PUT",
+      body: webp(),
+      headers: {
+        "content-type": "image/webp",
+        "content-length": String(MAX_IMAGE_BYTES.thumb + 1),
+      },
+    });
+    expect(res.status).toBe(400);
+    expect((await getImage(`${id}/thumb`)).status).toBe(404);
+  });
+
+  it("大きさを付けずに(少しずつ流して)送られても、読んだ中身が上限を1バイトでも超えたら 400", async () => {
+    const id = newId();
+    const bytes = webp(MAX_IMAGE_BYTES.thumb + 1);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes);
+        controller.close();
+      },
+    });
+    const res = await callApi(`/images/${id}/thumb`, {
+      method: "PUT",
+      body,
+      headers: { "content-type": "image/webp" },
+    });
+    expect(res.status).toBe(400);
+    expect((await getImage(`${id}/thumb`)).status).toBe(404);
+  });
+
+  it("空の中身は 400", async () => {
+    expect((await putImage(`${newId()}/large`, new Uint8Array())).status).toBe(400);
+  });
+
+  it.each(["image/png", "image/gif", "application/octet-stream", "text/html"])(
+    "WebP・JPEG 以外の形式(%s)は 400",
+    async (type) => {
+      const id = newId();
+      expect((await putImage(`${id}/large`, webp(), type)).status).toBe(400);
+      expect((await getImage(`${id}/large`)).status).toBe(404);
+    },
+  );
+
+  it.each([
+    ["WebP と言って JPEG の中身", "image/webp", jpeg()],
+    ["JPEG と言って WebP の中身", "image/jpeg", webp()],
+    [
+      "WebP と言って画像ではない中身",
+      "image/webp",
+      new Uint8Array(new TextEncoder().encode("<html>not an image</html>")),
+    ],
+    ["WebP と言って、頭は RIFF でも WebP ではない中身(WAV の音声)", "image/webp", wav()],
+    [
+      "JPEG と言って、頭の2バイトだけが JPEG の中身",
+      "image/jpeg",
+      new Uint8Array([0xff, 0xd8, 0x00, 0x00]),
+    ],
+  ] as const)("中身が形式と違うもの(%s)は 400", async (_, type, bytes) => {
+    const id = newId();
+    expect((await putImage(`${id}/large`, bytes, type)).status).toBe(400);
+    expect((await getImage(`${id}/large`)).status).toBe(404);
+  });
+
+  it.each([
+    ["UUID ではない ID", "not-a-uuid/large"],
+    ["large・thumb 以外", `${crypto.randomUUID()}/original`],
+  ])("%s は、置くのも返すのも 400", async (_, path) => {
+    expect((await putImage(path, webp())).status).toBe(400);
+    expect((await getImage(path)).status).toBe(400);
+  });
+});
+
+it("ログインしていない端末から送られたものは、置かない", async () => {
+  const id = newId();
+  await exports.default.fetch(`https://jeep.test/api/images/${id}/large`, {
+    method: "PUT",
+    body: webp(),
+    headers: { "content-type": "image/webp" },
+  });
+  expect((await getImage(`${id}/large`)).status).toBe(404);
+});
+
+it("ログインしていない端末は、置くのも返すのも 401", async () => {
+  const id = newId();
+  await putImage(`${id}/large`, webp());
+  const url = `https://jeep.test/api/images/${id}/large`;
+  const put = await exports.default.fetch(url, {
+    method: "PUT",
+    body: webp(),
+    headers: { "content-type": "image/webp" },
+  });
+  expect(put.status).toBe(401);
+  expect((await exports.default.fetch(url)).status).toBe(401);
+});
