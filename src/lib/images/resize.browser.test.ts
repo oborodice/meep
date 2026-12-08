@@ -127,9 +127,9 @@ function animatedGif(): Blob {
   return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
 }
 
-// 作った画像を、向きの情報を使わずに読み、指した場所(0〜1 の割合)の点を返す(赤・緑・青・透明さ。どれも 0〜255。透明さは 0 が透明)
+// 作った画像を読み、指した場所(0〜1 の割合)の点を返す(赤・緑・青・透明さ。どれも 0〜255。透明さは 0 が透明)
 async function pixelAt(blob: Blob, x: number, y: number): Promise<Uint8ClampedArray> {
-  const bitmap = await createImageBitmap(blob, { imageOrientation: "none" });
+  const bitmap = await createImageBitmap(blob);
   const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
   context.drawImage(bitmap, 0, 0);
   return context.getImageData(Math.floor(x * bitmap.width), Math.floor(y * bitmap.height), 1, 1)
@@ -144,7 +144,7 @@ async function colorAt(blob: Blob, x: number, y: number): Promise<Color> {
 }
 
 async function sizeOf(blob: Blob): Promise<{ width: number; height: number }> {
-  const { width, height } = await createImageBitmap(blob, { imageOrientation: "none" });
+  const { width, height } = await createImageBitmap(blob);
   return { width, height };
 }
 
@@ -170,8 +170,8 @@ describe("大きさ", () => {
 
   it("上限より小さい画像は、大きくしない", async () => {
     const resized = await resizeImage(await png(300, 200));
-    expect(await sizeOf(resized.large)).toEqual({ width: 300, height: 200 });
     expect(resized).toMatchObject({ width: 300, height: 200 });
+    expect(await sizeOf(resized.large)).toEqual({ width: 300, height: 200 });
   });
 
   it.each([

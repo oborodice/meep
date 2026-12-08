@@ -1,11 +1,10 @@
-// 画像の決まり。サーバーと、これから作る画面の処理(縮める・送る)で同じ値を使うため、ここに1か所でまとめる
+// 画像の決まり。サーバーと、画面の処理(縮める処理と、これから作る送る処理)で同じ値を使うため、ここに1か所でまとめる
 
 // 1枚の画像について置くもの。large は大きく見る画面で出す画像、thumb はカードのサムネイル
 export const IMAGE_KINDS = ["large", "thumb"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 
-// 受け付ける画像の形式。画面は、どのブラウザでも WebP で作る(src/lib/images/webp.ts)。
-// 元が GIF でも作り直すため、動く GIF は最初の1コマの止まった画像になる(動きを残すことは、今はしない)
+// 受け付ける画像の形式。画面は、どのブラウザでも WebP で作る(src/lib/images/webp.ts)
 export const IMAGE_TYPES = ["image/webp"] as const;
 export type ImageType = (typeof IMAGE_TYPES)[number];
 
@@ -14,7 +13,7 @@ export function isImageType(type: string | undefined): type is ImageType {
 }
 
 // メモが持つ画像の1枚。URL は持たず、ID から決まった形で作る(/api/images/<id>/large・…/thumb)。
-// 幅と高さ(ピクセル)は、読み終える前から表示の枠の形を決めるため。どの画像のものにするかは仮で、大きい画像のもの(縮める処理で決める)
+// 幅と高さ(ピクセル)は、読み終える前から表示の枠の形を決めるため。大きい画像のもの(src/lib/images/resize.ts で、そう作る)
 export type MemoImage = {
   readonly id: string;
   readonly width: number;
