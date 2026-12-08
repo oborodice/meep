@@ -14,7 +14,7 @@ export function putRaw(id: string, body: unknown): Promise<Response> {
   return api(`/${id}`, { method: "PUT", body: JSON.stringify(body) });
 }
 
-// 本文のほかは名前で渡す。省くと、書いた時刻は 1、直した時刻は書いた時刻と同じ、ゴミ箱には入っていない、未分類
+// 本文のほかは名前で渡す。省くと、書いた時刻は 1、直した時刻は書いた時刻と同じ、ゴミ箱には入っていない、未分類、画像なし
 export async function put(
   id: string,
   body: string,
@@ -23,9 +23,10 @@ export async function put(
     updatedAt = createdAt,
     trashedAt = null,
     categoryId = null,
+    images = [],
   }: Partial<Omit<MemoInput, "body">> = {},
 ): Promise<void> {
-  const memo: MemoInput = { body, createdAt, updatedAt, trashedAt, categoryId };
+  const memo: MemoInput = { body, createdAt, updatedAt, trashedAt, categoryId, images };
   expect((await putRaw(id, memo)).status).toBe(204);
 }
 

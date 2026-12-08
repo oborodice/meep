@@ -2,7 +2,16 @@
 // (読み込むと、それだけで IndexedDB を開く)。メモに項目が増えたら、ここだけを直す
 import type { Memo } from "../memo";
 
-// 本文を省くと ID と同じにする。書いた・直した時刻は 1、ゴミ箱には入っていない、未分類。変えたい項目は fields で上書きする
+// 本文を省くと ID と同じにする。書いた・直した時刻は 1、ゴミ箱には入っていない、未分類、画像なし。変えたい項目は fields で上書きする
 export function memo(id: string, body = id, fields: Partial<Omit<Memo, "id" | "body">> = {}): Memo {
-  return { id, body, createdAt: 1, updatedAt: 1, trashedAt: null, categoryId: null, ...fields };
+  return {
+    id,
+    body,
+    createdAt: 1,
+    updatedAt: 1,
+    trashedAt: null,
+    categoryId: null,
+    images: [],
+    ...fields,
+  };
 }

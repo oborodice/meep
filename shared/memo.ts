@@ -1,3 +1,5 @@
+import type { MemoImage } from "./image";
+
 // メモの形と決まり。画面・端末の保存・通信・サーバーのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
 export type Memo = {
   readonly id: string;
@@ -9,6 +11,8 @@ export type Memo = {
   readonly trashedAt: number | null;
   // 入っているカテゴリの ID。null なら未分類。消えたカテゴリの ID のままのこともある(画面では未分類として出す)
   readonly categoryId: string | null;
+  // 付けた画像(付けた順)。なければ空
+  readonly images: readonly MemoImage[];
 };
 
 // 空白・改行だけの文字は空とみなす。メモの本文(空のメモ)と、カテゴリの名前(空白だけの名前は認めない)で使う

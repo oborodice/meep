@@ -23,7 +23,10 @@ export type RemoteMemo = Remote<Memo>;
 export type MemosResponse = { memos: RemoteMemo[]; seq: number };
 
 // メモの追加・編集(PUT /api/memos/:id)で送る形
-export type MemoInput = Pick<Memo, "body" | "createdAt" | "updatedAt" | "trashedAt" | "categoryId">;
+export type MemoInput = Pick<
+  Memo,
+  "body" | "createdAt" | "updatedAt" | "trashedAt" | "categoryId" | "images"
+>;
 
 export type RemoteCategory = Remote<Category>;
 
@@ -51,6 +54,7 @@ export function putMemo({
   updatedAt,
   trashedAt,
   categoryId,
+  images,
 }: Memo): Promise<Response> {
   return fetch(`/api/memos/${id}`, {
     method: "PUT",
@@ -61,6 +65,7 @@ export function putMemo({
       updatedAt,
       trashedAt,
       categoryId,
+      images,
     } satisfies MemoInput),
   });
 }

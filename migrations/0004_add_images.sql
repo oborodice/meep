@@ -1,0 +1,1 @@
+ALTER TABLE `memos` ADD `images` text DEFAULT '[]' NOT NULL;

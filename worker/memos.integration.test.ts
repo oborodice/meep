@@ -1,10 +1,26 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { MemosResponse } from "#shared/api";
+import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { logIn, newId } from "./test/api";
 import { api, find, memosSeq, pull, put, putRaw, remove } from "./test/memos";
 
 beforeAll(logIn);
+
+// putRaw で送る、正しいメモの中身(受け付ける値を確かめるときは、ここから1か所だけ変える)
+const memo = {
+  body: "本文",
+  createdAt: 1,
+  updatedAt: 1,
+  trashedAt: null,
+  categoryId: null,
+  images: [],
+};
+
+// メモに付ける画像の1枚(ID は毎回新しく作る)。変えたい項目は fields で上書きする(確かめるため、正しくない値も入れられる)
+function image(fields: Record<string, unknown> = {}): MemoImage {
+  return { id: newId(), width: 1600, height: 1200, type: "image/webp", ...fields } as MemoImage;
+}
 
 describe("差分の受け取り(GET)", () => {
   it("since を省くと、削除したものも含めて全件を返す", async () => {
@@ -50,6 +66,7 @@ describe("差分の受け取り(GET)", () => {
         updatedAt: 20,
         trashedAt: null,
         categoryId: null,
+        images: [],
         deletedAt: null,
       },
     ]);
@@ -81,6 +98,28 @@ describe("追加と編集(PUT)", () => {
     expect(await find(id)).toMatchObject({ categoryId });
     await put(id, "本文", { categoryId: null });
     expect(await find(id)).toMatchObject({ categoryId: null });
+  });
+
+  it("付けた画像を、付けた順のまま返し、上書きで付け替え・空にもできる", async () => {
+    const id = newId();
+    const images = [image(), image({ type: "image/jpeg", width: 1, height: 1 }), image()];
+    await put(id, "本文", { images });
+    expect((await find(id))?.images).toEqual(images);
+
+    const replaced = [images[2]!];
+    await put(id, "本文", { images: replaced });
+    expect((await find(id))?.images).toEqual(replaced);
+    await put(id, "本文", { images: [] });
+    expect((await find(id))?.images).toEqual([]);
+  });
+
+  it("画像の知らない項目は残さない", async () => {
+    const id = newId();
+    const known = image();
+    expect(
+      (await putRaw(id, { ...memo, images: [{ ...known, url: "https://example.com/x" }] })).status,
+    ).toBe(204);
+    expect((await find(id))?.images).toEqual([known]);
   });
 
   it("ゴミ箱に入れる・戻すも上書きで、差分で伝わる", async () => {
@@ -195,8 +234,6 @@ describe("削除(DELETE)", () => {
 });
 
 describe("受け付ける値", () => {
-  const memo = { body: "本文", createdAt: 1, updatedAt: 1, trashedAt: null, categoryId: null };
-
   async function expectInvalid(res: Response): Promise<void> {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid request" });
@@ -250,6 +287,42 @@ describe("受け付ける値", () => {
     expect((await pull(since)).memos).toEqual([{ id, ...memo, deletedAt: null }]);
     // 送った番号が使われていれば、その番号の直前からの差分に出る
     expect((await pull(999_998)).memos).toEqual([]);
+  });
+
+  it("画像は上限の枚数ちょうどまで受け付け、1枚でも超えたら 400", async () => {
+    const images = (count: number) => Array.from({ length: count }, () => image());
+    expect((await putRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(204);
+    await expectInvalid(await putRaw(newId(), { ...memo, images: images(MAX_IMAGES + 1) }));
+  });
+
+  it("同じ画像(同じ ID)を2度持つメモは 400", async () => {
+    const twice = image();
+    await expectInvalid(await putRaw(newId(), { ...memo, images: [twice, image(), twice] }));
+  });
+
+  it.each([
+    ["ない", undefined],
+    ["null", null],
+    ["並びでない", image()],
+  ])("画像の一覧が%sなら 400", async (_, images) => {
+    await expectInvalid(await putRaw(newId(), { ...memo, images }));
+  });
+
+  it.each([
+    ["id", "UUID でない", "not-a-uuid"],
+    ["id", "ない", undefined],
+    ["width", "0", 0],
+    ["width", "小数", 1.5],
+    ["width", "文字", "1"],
+    ["width", "ない", undefined],
+    ["height", "0", 0],
+    ["height", "小数", 1.5],
+    ["height", "文字", "1"],
+    ["height", "ない", undefined],
+    ["type", "WebP・JPEG 以外", "image/png"],
+    ["type", "ない", undefined],
+  ])("画像の %s が%sなら 400", async (key, _, value) => {
+    await expectInvalid(await putRaw(newId(), { ...memo, images: [image({ [key]: value })] }));
   });
 
   it.each(["createdAt", "updatedAt", "trashedAt"])("%s は 0 から受け付ける", async (key) => {

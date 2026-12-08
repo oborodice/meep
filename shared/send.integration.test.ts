@@ -12,14 +12,24 @@ import { server } from "./test/server";
 describe("送り終えたもの", () => {
   it("put は、最新の中身を PUT で送り、送信待ちから消す", async () => {
     const sent = server();
+    // どの項目も既定と違う値にする(送る処理が項目を落として既定の値を送っても、気づけるように)
+    const latest = memo("a", "2回目", {
+      createdAt: 10,
+      updatedAt: 20,
+      trashedAt: 30,
+      categoryId: "c1",
+      images: [
+        { id: "i1", width: 1600, height: 1200, type: "image/webp" },
+        { id: "i2", width: 300, height: 400, type: "image/jpeg" },
+      ],
+    });
     await save(memo("a", "1回目"));
-    await save(memo("a", "2回目"));
+    await save(latest);
 
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/memos/a"]);
-    expect(sent.bodies()).toEqual([
-      { body: "2回目", createdAt: 1, updatedAt: 1, trashedAt: null, categoryId: null },
-    ]);
+    const { id: _id, ...sentBody } = latest;
+    expect(sent.bodies()).toEqual([sentBody]);
     // ないとサーバーが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);

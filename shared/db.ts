@@ -49,7 +49,7 @@ export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
 // データの形を変えたら、バージョンを上げる。
 // 開発中は、上げたら全部消して今の形で作り直す(手元のデータは消える)。
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 
 const db = openDB<JeepDB>("jeep", DB_VERSION, {
   upgrade(db) {

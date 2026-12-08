@@ -147,6 +147,7 @@ export const memos = {
       updatedAt: now,
       trashedAt: null,
       categoryId,
+      images: [],
     };
     all.unshift(memo);
     storeMemo(memo);

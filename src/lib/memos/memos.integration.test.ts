@@ -108,6 +108,7 @@ describe("書く", () => {
       updatedAt: NOW,
       trashedAt: null,
       categoryId: null,
+      images: [],
     });
     expect(ids(memos.list)).toEqual([added.id, "c", "b", "a"]);
 
