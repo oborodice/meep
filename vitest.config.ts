@@ -84,6 +84,10 @@ export default defineConfig({
           environment: BROWSER_BUILD,
           include: [`shared/${INTEGRATION}`, `src/${INTEGRATION}`],
           setupFiles: ["./src/test/indexeddb.ts"],
+          // 1件の時間切れを、既定の5秒から30秒に延ばす。テストの中で読み込み直す(vi.resetModules の後に import)ファイルは、
+          // 最初のテストで Svelte の変換を待つ。PC が忙しいと5秒を超えて落ち、打ち切られたテストが裏で動き続けて次のテストも巻き添えにした。
+          // CPU を使い切る状態で測ると、最初のテストが一番遅くて15.5秒(ほかは3.1秒以内)だったため、その約2倍にする(2026-12-08)
+          testTimeout: 30_000,
         },
       },
       {
