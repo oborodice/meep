@@ -102,7 +102,7 @@ describe("追加と編集(PUT)", () => {
 
   it("付けた画像を、付けた順のまま返し、上書きで付け替え・空にもできる", async () => {
     const id = newId();
-    const images = [image(), image({ type: "image/jpeg", width: 1, height: 1 }), image()];
+    const images = [image(), image({ width: 1, height: 1 }), image()];
     await put(id, "本文", { images });
     expect((await find(id))?.images).toEqual(images);
 
@@ -319,7 +319,8 @@ describe("受け付ける値", () => {
     ["height", "小数", 1.5],
     ["height", "文字", "1"],
     ["height", "ない", undefined],
-    ["type", "WebP・JPEG 以外", "image/png"],
+    ["type", "JPEG", "image/jpeg"],
+    ["type", "PNG", "image/png"],
     ["type", "ない", undefined],
   ])("画像の %s が%sなら 400", async (key, _, value) => {
     await expectInvalid(await putRaw(newId(), { ...memo, images: [image({ [key]: value })] }));

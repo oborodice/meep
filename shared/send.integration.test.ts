@@ -20,7 +20,7 @@ describe("送り終えたもの", () => {
       categoryId: "c1",
       images: [
         { id: "i1", width: 1600, height: 1200, type: "image/webp" },
-        { id: "i2", width: 300, height: 400, type: "image/jpeg" },
+        { id: "i2", width: 300, height: 400, type: "image/webp" },
       ],
     });
     await save(memo("a", "1回目"));

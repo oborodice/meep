@@ -48,15 +48,15 @@ async function bytesOf(res: Response): Promise<Uint8Array> {
 
 describe("置く(PUT)と返す(GET)", () => {
   it.each([
-    ["large", "image/webp", webp()],
-    ["thumb", "image/jpeg", jpeg()],
-  ] as const)("%s(%s)を置き、同じ中身と形式で返す", async (kind, type, bytes) => {
+    ["large", webp(40, 1)],
+    ["thumb", webp(40, 2)],
+  ] as const)("%s を置き、同じ中身と形式(WebP)で返す", async (kind, bytes) => {
     const id = newId();
-    expect((await putImage(`${id}/${kind}`, bytes, type)).status).toBe(204);
+    expect((await putImage(`${id}/${kind}`, bytes)).status).toBe(204);
 
     const res = await getImage(`${id}/${kind}`);
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe(type);
+    expect(res.headers.get("content-type")).toBe("image/webp");
     expect(await bytesOf(res)).toEqual(bytes);
   });
 
@@ -142,8 +142,8 @@ describe("受け付ける値", () => {
     expect((await putImage(`${newId()}/large`, new Uint8Array())).status).toBe(400);
   });
 
-  it.each(["image/png", "image/gif", "application/octet-stream", "text/html"])(
-    "WebP・JPEG 以外の形式(%s)は 400",
+  it.each(["image/jpeg", "image/png", "image/gif", "application/octet-stream", "text/html"])(
+    "WebP 以外の形式(%s)は 400",
     async (type) => {
       const id = newId();
       expect((await putImage(`${id}/large`, webp(), type)).status).toBe(400);
@@ -153,18 +153,12 @@ describe("受け付ける値", () => {
 
   it.each([
     ["WebP と言って JPEG の中身", "image/webp", jpeg()],
-    ["JPEG と言って WebP の中身", "image/jpeg", webp()],
     [
       "WebP と言って画像ではない中身",
       "image/webp",
       new Uint8Array(new TextEncoder().encode("<html>not an image</html>")),
     ],
     ["WebP と言って、頭は RIFF でも WebP ではない中身(WAV の音声)", "image/webp", wav()],
-    [
-      "JPEG と言って、頭の2バイトだけが JPEG の中身",
-      "image/jpeg",
-      new Uint8Array([0xff, 0xd8, 0x00, 0x00]),
-    ],
   ] as const)("中身が形式と違うもの(%s)は 400", async (_, type, bytes) => {
     const id = newId();
     expect((await putImage(`${id}/large`, bytes, type)).status).toBe(400);

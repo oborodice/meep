@@ -1,12 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import {
-  IMAGE_KINDS,
-  isImageType,
-  MAX_IMAGE_BYTES,
-  type ImageKind,
-  type ImageType,
-} from "#shared/image";
+import { IMAGE_KINDS, isImageType, MAX_IMAGE_BYTES, type ImageKind } from "#shared/image";
 import { requireDevice } from "./auth";
 import type { AppEnv } from "./env";
 import { invalidRequest, validate } from "./validate";
@@ -19,10 +13,9 @@ function key(id: string, kind: ImageKind): string {
   return `images/${id}/${kind}`;
 }
 
-// 中身の頭の数バイトで、本当にその形式かを確かめる。送られてきた形式(Content-Type)だけを信じると、
+// 中身の頭の数バイトで、本当に WebP かを確かめる(RIFF・4バイト・WEBP)。送られてきた形式(Content-Type)だけを信じると、
 // 画像ではないものを画像として置き、そのまま返してしまうため
-function looksLike(type: ImageType, bytes: Uint8Array): boolean {
-  if (type === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+function isWebp(bytes: Uint8Array): boolean {
   const text = (start: number, end: number) => String.fromCharCode(...bytes.subarray(start, end));
   return text(0, 4) === "RIFF" && text(8, 12) === "WEBP";
 }
@@ -50,7 +43,7 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   if (bytes.length > MAX_IMAGE_BYTES[kind]) {
     return invalidRequest(c, "body", `${bytes.length} bytes`);
   }
-  if (!looksLike(type, bytes)) return invalidRequest(c, "body", `not ${type}`);
+  if (!isWebp(bytes)) return invalidRequest(c, "body", `not ${type}`);
 
   if (await c.env.IMAGES.head(key(id, kind))) return c.body(null, 204);
   await c.env.IMAGES.put(key(id, kind), bytes, { httpMetadata: { contentType: type } });
