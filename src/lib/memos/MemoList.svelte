@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Memo } from "#shared/memo";
   import MemoCard from "./card/MemoCard.svelte";
+  import IncrementalList from "./IncrementalList.svelte";
   import { memos } from "./memos.svelte";
 
   // list: 並べるメモ。empty: メモがないときに伝える文言
@@ -9,11 +10,9 @@
 
 <!-- メモがないときの表示は、端末の保存から読み終えてから出す(読み込みの間に一瞬出ないように) -->
 {#if list.length > 0}
-  <ul class="space-y-2">
-    {#each list as memo (memo.id)}
-      <li><MemoCard {memo} /></li>
-    {/each}
-  </ul>
+  <IncrementalList items={list}>
+    {#snippet item(memo)}<MemoCard {memo} />{/snippet}
+  </IncrementalList>
 {:else if memos.loaded}
   <p class="text-sm text-base-content/70">{empty}</p>
 {/if}

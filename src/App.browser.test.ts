@@ -5,11 +5,13 @@ import { memo } from "#shared/test/memo";
 import App from "./App.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
-import { TRASH, categoryRoute } from "./lib/nav/routes";
+import { ALL, TRASH, categoryRoute } from "./lib/nav/routes";
+import { STEP } from "./lib/memos/IncrementalList.svelte";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
+import { scrollToBottom } from "./test/scroll";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -182,4 +184,24 @@ describe("カテゴリ", () => {
     await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("仕事");
     await expect.element(memoInput).toHaveValue("");
   });
+});
+
+it(`カードを少しずつ描画するのは画面ごと。ほかの画面に移ると、最初の ${STEP} 件に戻る`, async () => {
+  fakeCategories.list = [category("c1", "買い物")];
+  fakeMemos.list = Array.from({ length: STEP + 10 }, (_, i) =>
+    memo(`m${i}`, `メモ${i}`, { categoryId: "c1" }),
+  );
+  await render(App);
+  const count = () => document.querySelectorAll("main li").length;
+  await expect.poll(count).toBe(STEP);
+  scrollToBottom();
+  await expect.poll(count).toBe(STEP + 10);
+  // カテゴリの画面へ移ると、そこでまた最初から
+  fakeRoute.current = categoryRoute("c1");
+  await expect.element(memoInput).toBeInTheDocument();
+  await expect.poll(count).toBe(STEP);
+  // すべてのメモへ戻っても、最初から
+  fakeRoute.current = ALL;
+  await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("すべてのメモ");
+  await expect.poll(count).toBe(STEP);
 });

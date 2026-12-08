@@ -2,6 +2,7 @@
   import { TRASH_DAYS, type Memo } from "#shared/memo";
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import TrashCard from "./card/TrashCard.svelte";
+  import IncrementalList from "./IncrementalList.svelte";
   import { memos } from "./memos.svelte";
 
   // 完全に削除するかを確かめているメモ
@@ -21,11 +22,9 @@
 <!-- ゴミ箱の中身。入れた時刻の新しい順に並べ、メモごとに戻す・完全に削除するができる -->
 {#if memos.trashed.length > 0}
   <p class="text-sm text-base-content/70">{TRASH_DAYS}日たつと完全に削除されます</p>
-  <ul class="space-y-2">
-    {#each memos.trashed as memo (memo.id)}
-      <li><TrashCard {memo} ondelete={() => ask(memo)} /></li>
-    {/each}
-  </ul>
+  <IncrementalList items={memos.trashed}>
+    {#snippet item(memo)}<TrashCard {memo} ondelete={() => ask(memo)} />{/snippet}
+  </IncrementalList>
 {:else if memos.loaded}
   <p class="text-sm text-base-content/70">ゴミ箱は空です</p>
 {/if}

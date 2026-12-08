@@ -1,5 +1,5 @@
 import { createRawSnippet } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
@@ -10,6 +10,7 @@ import { ALL, TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import AppShell from "./AppShell.svelte";
 import { SIDEBAR_KEY } from "./sidebar-open";
+import { scrollPageTo } from "../../test/scroll";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -123,11 +124,10 @@ describe("長い名前", () => {
     await page.viewport(800, 800);
     // 横に並べたサイドバーは、スクロールしたときに止まる位置だけが上の列の高さで決まるため、中身を長くしてスクロールする
     await show("3000px");
-    onTestFinished(() => window.scrollTo(0, 0));
     await expect.element(sidebar).toBeVisible();
     await expandButton.click();
     await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
-    window.scrollTo(0, 1000);
+    scrollPageTo(1000);
     await expect.poll(() => window.scrollY).toBe(1000);
     expectBelowHeader(sidebar.element());
   });
