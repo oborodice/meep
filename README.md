@@ -20,6 +20,14 @@ The dev server doesn't run the service worker, so PWA features (install, offline
 $ npm run preview   # builds, then serves at http://localhost:4173
 ```
 
+## API
+
+Other tools can list memos and move them to the trash through `/api/v1`, sending `API_TOKEN` as a bearer token. The API is described in [`openapi.yml`](openapi.yml) (OpenAPI 3.1), which is generated from the code. After changing the API, regenerate it:
+
+```console
+$ npm run openapi
+```
+
 ## Checks
 
 ```console
