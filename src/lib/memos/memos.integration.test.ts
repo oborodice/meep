@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Memo } from "#shared/memo";
 import { memo } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
+import { resized } from "../../test/images";
 import { idle, useFakeClock, wait } from "../../test/clock";
 
 // 書いた・直した時刻(Date.now)。偽の時計で、この時刻から始める
@@ -116,6 +117,36 @@ describe("書く", () => {
     expect(await getMemo(added.id)).toEqual(added);
     expect(await getOutbox()).toEqual([helpers.entry(added.id, "put")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [added], deleted: [] }]);
+  });
+});
+
+describe("画像を付けて書く", () => {
+  it("画像ごとに ID を振って、付けた順にメモに持たせ、画像を端末に残して、メモと一緒に送信待ちに積む", async () => {
+    const { memos, getImage, getMemo, getOutbox, helpers } = await load();
+    const added = memos.add("", null, [resized("a", 1600, 1200), resized("b", 300, 400)]);
+    expect(added.body).toBe("");
+    expect(added.images).toEqual([
+      { id: expect.any(String), width: 1600, height: 1200, type: "image/webp" },
+      { id: expect.any(String), width: 300, height: 400, type: "image/webp" },
+    ]);
+    const [a, b] = added.images.map(({ id }) => id);
+    expect(a).not.toBe(b);
+
+    await idle();
+    expect(await getMemo(added.id)).toEqual(added);
+    expect(await (await getImage(a, "large"))?.text()).toBe("a-large");
+    expect(await (await getImage(a, "thumb"))?.text()).toBe("a-thumb");
+    expect(await (await getImage(b, "large"))?.text()).toBe("b-large");
+    // 送信待ちは ID の順に並ぶため、並びは比べない(画像を先に送るのは、送る処理が並べ直す)
+    const outbox = await getOutbox();
+    expect(outbox).toHaveLength(3);
+    expect(outbox).toEqual(
+      expect.arrayContaining([
+        helpers.entry(a, "put", "images"),
+        helpers.entry(b, "put", "images"),
+        helpers.entry(added.id, "put"),
+      ]),
+    );
   });
 });
 

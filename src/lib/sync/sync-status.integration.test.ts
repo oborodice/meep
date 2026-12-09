@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveImage } from "#shared/test/images";
 import { memo, remove, save, saveSent } from "#shared/test/memos";
 import { at } from "#shared/test/time";
 import { stubBrowser, type Browser } from "../../test/browser";
@@ -52,6 +53,14 @@ describe("送信待ちの件数", () => {
     await syncStatus.refresh();
     flushSync();
     expect(seen).toEqual([0, 2]);
+  });
+
+  it("画像は数えない(件数は、書いたメモ・カテゴリの数で伝える)", async () => {
+    const { syncStatus } = await load();
+    await saveImage("i");
+    await save(memo("a"));
+    await syncStatus.refresh();
+    expect(syncStatus.pending).toBe(1);
   });
 });
 

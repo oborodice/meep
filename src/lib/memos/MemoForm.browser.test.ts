@@ -1,16 +1,51 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
+import { resizeImage, type ResizedImage } from "../images/resize";
+import { resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
 import { memos } from "./memos.svelte";
 
 // 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("./memos.svelte", () => ({ memos: { add: vi.fn() } }));
+// 画像を付ける決まり(上限・付けられないとき・URL の片付け等)は、Attachments のテストで確かめている。ここでは書く欄とのつなぎを確かめる。
+// 画像を縮める処理を見張る。ふだんは本物のまま動き、縮め終わるのを待たせる・すぐ返すときだけ差し替える
+vi.mock("../images/resize", { spy: true });
+// 保存を消さないよう頼む処理。本物のブラウザに頼まないよう差し替える(頼むことは、Attachments のテストで確かめている)
+vi.mock("../images/persist", () => ({ requestPersistentStorage: vi.fn() }));
+
+// 差し替えは、テストの終わりに本物に戻す(設定の restoreMocks は、vi.mock の見張りの差し替えを戻さないため)
+afterEach(() => {
+  vi.mocked(resizeImage).mockReset();
+});
 
 const input = page.getByRole("textbox", { name: "メモを入力" });
 const addButton = page.getByRole("button", { name: "追加" });
+const fileInput = page.getByLabelText("付ける画像のファイル");
+const attachButton = page.getByRole("button", { name: "画像を付ける" });
+const thumbnails = page.getByRole("list", { name: "付ける画像" }).getByRole("img");
+
+// 選ぶ画像(色を塗った PNG)
+async function png(name: string, width = 40, height = 30): Promise<File> {
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "red";
+  context.fillRect(0, 0, width, height);
+  return new File([await canvas.convertToBlob({ type: "image/png" })], name, { type: "image/png" });
+}
+
+// 縮める処理を、ファイルの名前の縮めた画像をすぐ返すものに差し替える(本物の縮める時間を待たずに済むように)
+function resizeQuickly() {
+  vi.mocked(resizeImage).mockImplementation(async (file) => resized((file as File).name));
+}
+
+// 付けた画像として memos.add に渡したものの名前(中身の頭)
+async function addedNames(): Promise<string[]> {
+  const [, , images] = vi.mocked(memos.add).mock.lastCall!;
+  return Promise.all(images!.map(async ({ large }) => (await large.text()).replace(/-large$/, "")));
+}
 
 function textarea(): HTMLTextAreaElement {
   return input.element() as HTMLTextAreaElement;
@@ -37,7 +72,7 @@ describe("追加する", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null);
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, []);
     await expect.element(input).toHaveValue("");
     await expect.element(input).toHaveFocus();
   });
@@ -46,14 +81,14 @@ describe("追加する", () => {
     await render(MemoForm, { categoryId: "c1" });
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1");
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", []);
   });
 
   it.each(["Control", "Meta"])("%s+Enter で追加する(Mac は Cmd+Enter)", async (modifier) => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await pressEnterWith(modifier);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null);
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, []);
   });
 
   it("Enter だけなら、改行し、追加しない", async () => {
@@ -121,5 +156,84 @@ describe("開いたとき", () => {
     pointerIsFine(false);
     await render(MemoForm);
     await expect.element(input).not.toHaveFocus();
+  });
+});
+
+describe("画像を付ける", () => {
+  it("選ぶと縮めてサムネイルを出し、本文が空でも追加でき、付けた順に渡す。追加したらサムネイルを消す", async () => {
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [await png("a.png", 40, 30), await png("b.png", 20, 50)]);
+    await expect.poll(() => thumbnails.all().length).toBe(2);
+    await expect.element(addButton).toBeEnabled();
+
+    await userEvent.click(addButton);
+    const [body, categoryId, images] = vi.mocked(memos.add).mock.lastCall!;
+    expect([body, categoryId]).toEqual(["", null]);
+    // 本物の縮める処理を通った画像(大きさで、選んだ順を見分ける)
+    expect(images!.map(({ width, height, type }) => ({ width, height, type }))).toEqual([
+      { width: 40, height: 30, type: "image/webp" },
+      { width: 20, height: 50, type: "image/webp" },
+    ]);
+    await expect.element(page.getByRole("list", { name: "付ける画像" })).not.toBeInTheDocument();
+  });
+
+  it("「外す」を押した画像は、渡さない", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [await png("a"), await png("b"), await png("c")]);
+    await userEvent.click(page.getByRole("button", { name: "画像2を外す" }));
+    await expect.poll(() => thumbnails.all().length).toBe(2);
+    await userEvent.click(addButton);
+    expect(await addedNames()).toEqual(["a", "c"]);
+  });
+
+  it("縮めている間は、追加も、ほかの画像を選ぶこともできず、縮めていると伝える", async () => {
+    let finish!: (image: ResizedImage) => void;
+    vi.mocked(resizeImage).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    await userEvent.upload(fileInput, [await png("a")]);
+    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮めています…");
+    await expect.element(addButton).toBeDisabled();
+    await expect.element(attachButton).toBeDisabled();
+    await expect.element(fileInput).toBeDisabled();
+    await pressEnterWith("Control");
+    expect(memos.add).not.toHaveBeenCalled();
+
+    finish(resized("a"));
+    await expect.element(page.getByRole("status")).not.toBeInTheDocument();
+    await expect.element(addButton).toBeEnabled();
+    await expect.element(attachButton).toBeEnabled();
+    await expect.element(fileInput).toBeEnabled();
+  });
+
+  it("「画像を付ける」は、キーボードでも押せ、ファイルを選ぶ欄を開く", async () => {
+    await render(MemoForm);
+    const opened = vi.spyOn(fileInput.element() as HTMLInputElement, "click");
+    // 入力欄から Tab で移る(本文が空で「追加」は押せないため、飛ばされる)
+    await userEvent.click(input);
+    await userEvent.tab();
+    await expect.element(attachButton).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(opened).toHaveBeenCalledOnce();
+  });
+
+  it("付けられなかった画像を、名前を添えて伝える(本物の縮める処理で、読めないファイル)", async () => {
+    await render(MemoForm);
+    const text = new File(["not an image"], "memo.txt", { type: "text/plain" });
+    await userEvent.upload(fileInput, [text, await png("a.png")]);
+    await expect.element(page.getByRole("alert")).toHaveTextContent("memo.txt: 読めない画像です");
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+  });
+
+  it("書く欄が消えたら、付けた画像のサムネイルの URL を片付ける", async () => {
+    resizeQuickly();
+    const revoked = vi.spyOn(URL, "revokeObjectURL");
+    const { unmount } = await render(MemoForm);
+    await userEvent.upload(fileInput, [await png("a")]);
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    const { src } = thumbnails.element() as HTMLImageElement;
+    unmount();
+    expect(revoked).toHaveBeenCalledExactlyOnceWith(src);
   });
 });

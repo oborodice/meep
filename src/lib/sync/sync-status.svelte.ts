@@ -8,7 +8,8 @@ import { DAY_MS } from "#shared/time";
 // 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
 export const STALE_AFTER = DAY_MS;
 
-// 送信待ちにあるメモの ID
+// 送信待ちにあるメモ・カテゴリの ID。画像は数えない(件数は、書いたものの数で伝えるため。
+// 画像はメモより先に送るため、画像が残っている間は、たいていそのメモも残っている)
 let pendingIds = $state.raw<ReadonlySet<string>>(new Set());
 // 送信待ちが STALE_AFTER より長く残っているか
 let stale = $state(false);
@@ -54,7 +55,7 @@ export const syncStatus = {
 
   async refresh(): Promise<void> {
     const outbox = await getOutbox();
-    pendingIds = new Set(outbox.map(({ id }) => id));
+    pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
     stale = outbox.some(({ queuedAt }) => Date.now() - queuedAt > STALE_AFTER);
   },
 

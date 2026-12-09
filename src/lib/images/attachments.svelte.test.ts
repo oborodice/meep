@@ -1,0 +1,239 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_IMAGES } from "#shared/image";
+import { resized } from "../../test/images";
+import { Attachments } from "./attachments.svelte";
+import { requestPersistentStorage } from "./persist";
+import { ImageTooLargeError, resizeImage, UnreadableImageError, type ResizedImage } from "./resize";
+
+// 縮める処理は差し替える(本物で縮めることは、resize のブラウザのテストと、書く欄のテストで確かめている)
+vi.mock("./resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./resize")>()),
+  resizeImage: vi.fn(),
+}));
+// 保存を消さないよう頼む処理(1回だけ頼むことは、persist のテストで確かめている)
+vi.mock("./persist", () => ({ requestPersistentStorage: vi.fn() }));
+
+// 選ぶファイル(中身は使わない。縮める処理を差し替えるため)
+function file(name: string): File {
+  return new File([""], name, { type: "image/png" });
+}
+
+function files(count: number, from = 1): File[] {
+  return Array.from({ length: count }, (_, i) => file(`${from + i}`));
+}
+
+// 溜めた画像の名前(中身の頭)
+async function names(attachments: Attachments): Promise<string[]> {
+  return Promise.all(
+    attachments.images.map(async ({ large }) => (await large.text()).replace(/-large$/, "")),
+  );
+}
+
+// 縮め終わるのを、テストから進める形にする。finish(i) で、i 番目に縮め始めた画像を縮め終える
+function resizeOnDemand() {
+  const pending: (() => void)[] = [];
+  vi.mocked(resizeImage).mockImplementation(
+    (f) =>
+      new Promise<ResizedImage>((resolve) =>
+        pending.push(() => resolve(resized((f as File).name))),
+      ),
+  );
+  return {
+    started: () => pending.length,
+    finish: (i: number) => pending[i](),
+  };
+}
+
+beforeEach(() => {
+  // ふだんは、ファイルの名前の縮めた画像をすぐ返す
+  vi.mocked(resizeImage).mockReset();
+  vi.mocked(resizeImage).mockImplementation(async (f) => resized((f as File).name));
+  vi.mocked(requestPersistentStorage).mockReset();
+});
+
+describe("足す", () => {
+  it("選んだ順に溜め、続けて選ぶと後に足す", async () => {
+    const attachments = new Attachments();
+    await attachments.add([file("a"), file("b")]);
+    await attachments.add([file("c")]);
+    expect(await names(attachments)).toEqual(["a", "b", "c"]);
+    expect(attachments.errors).toEqual([]);
+  });
+
+  it("サムネイルの URL は、縮めたサムネイルから作る(大きい画像ではなく)", async () => {
+    const createObjectURL = vi.spyOn(URL, "createObjectURL");
+    const attachments = new Attachments();
+    await attachments.add([file("a")]);
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(await (createObjectURL.mock.calls[0][0] as Blob).text()).toBe("a-thumb");
+    expect(attachments.items.map(({ url }) => url)).toEqual([
+      createObjectURL.mock.results[0].value,
+    ]);
+  });
+
+  it("1枚ずつ縮める(一度に縮めると、大きな写真でメモリが足りなくなるため)", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    const adding = attachments.add([file("a"), file("b")]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    // 1枚目を縮め終えるまで、2枚目に取りかからない
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(started()).toBe(1);
+    finish(0);
+    await vi.waitFor(() => expect(started()).toBe(2));
+    finish(1);
+    await adding;
+    expect(await names(attachments)).toEqual(["a", "b"]);
+  });
+
+  it("縮めている間は「縮めている途中」で、画像を選べない。縮め終えたら戻る", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    expect([attachments.resizing, attachments.canPick]).toEqual([false, true]);
+    const adding = attachments.add([file("a")]);
+    expect([attachments.resizing, attachments.canPick]).toEqual([true, false]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    finish(0);
+    await adding;
+    expect([attachments.resizing, attachments.canPick]).toEqual([false, true]);
+  });
+
+  it("選んだら、ブラウザに保存を消さないよう頼む", async () => {
+    const attachments = new Attachments();
+    await attachments.add([file("a")]);
+    expect(requestPersistentStorage).toHaveBeenCalled();
+  });
+
+  it("1枚も選ばなかったら、何もしない(前の知らせも残す・保存も頼まない)", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments();
+    await attachments.add([file("x.heic")]);
+    vi.mocked(requestPersistentStorage).mockReset();
+
+    await attachments.add([]);
+    expect(attachments.errors).toEqual(["x.heic: 読めない画像です"]);
+    expect(requestPersistentStorage).not.toHaveBeenCalled();
+  });
+});
+
+describe(`上限(${MAX_IMAGES}枚)`, () => {
+  it("超えた分は足さずに、そう伝え、上限に達したら選べない", async () => {
+    const attachments = new Attachments();
+    const chosen = files(MAX_IMAGES + 2);
+    await attachments.add(chosen);
+    expect(await names(attachments)).toEqual(chosen.slice(0, MAX_IMAGES).map(({ name }) => name));
+    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。2枚は付けませんでした`]);
+    expect(attachments.canPick).toBe(false);
+  });
+
+  it("もう付けた枚数を引いた残りで数える", async () => {
+    const attachments = new Attachments();
+    await attachments.add(files(8));
+    await attachments.add(files(4, 9));
+    expect(await names(attachments)).toEqual(files(MAX_IMAGES).map(({ name }) => name));
+    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。2枚は付けませんでした`]);
+  });
+
+  it("上限ちょうどなら、伝えない", async () => {
+    const attachments = new Attachments();
+    await attachments.add(files(MAX_IMAGES));
+    expect(attachments.images).toHaveLength(MAX_IMAGES);
+    expect(attachments.errors).toEqual([]);
+  });
+});
+
+describe("付けられない画像", () => {
+  it.each([
+    ["読めない画像", new UnreadableImageError(), "読めない画像です"],
+    ["縮めても大きすぎる画像", new ImageTooLargeError("large"), "大きすぎて付けられません"],
+  ])("%sは足さずに、名前を添えて伝え、ほかの画像は足す", async (_, error, message) => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(error);
+    const attachments = new Attachments();
+    await attachments.add([file("x"), file("a")]);
+    expect(await names(attachments)).toEqual(["a"]);
+    expect(attachments.errors).toEqual([`x: ${message}`]);
+  });
+
+  it("思わぬ失敗は、付けられなかったと伝え、記録する", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("unexpected");
+    vi.mocked(resizeImage).mockRejectedValueOnce(failure);
+    const attachments = new Attachments();
+    await attachments.add([file("x")]);
+    expect(attachments.errors).toEqual(["x: 付けられませんでした"]);
+    expect(error).toHaveBeenCalledExactlyOnceWith(failure);
+  });
+
+  it("知らせは、次に選んだとき・空にしたときに消す", async () => {
+    const attachments = new Attachments();
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    await attachments.add([file("x")]);
+    await attachments.add([file("a")]);
+    expect(attachments.errors).toEqual([]);
+
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    await attachments.add([file("x")]);
+    attachments.clear();
+    expect(attachments.errors).toEqual([]);
+  });
+});
+
+describe("外す・空にする・使い終える", () => {
+  // 作った URL を覚え、片付けた URL を見張る
+  function watchUrls() {
+    const created: string[] = [];
+    const createObjectURL = URL.createObjectURL.bind(URL);
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      const url = createObjectURL(blob);
+      created.push(url);
+      return url;
+    });
+    return { created, revoked: vi.spyOn(URL, "revokeObjectURL") };
+  }
+
+  it("外すと、その画像を除き、その URL を片付ける", async () => {
+    const { created, revoked } = watchUrls();
+    const attachments = new Attachments();
+    await attachments.add([file("a"), file("b"), file("c")]);
+    attachments.remove(1);
+    expect(await names(attachments)).toEqual(["a", "c"]);
+    expect(revoked.mock.calls).toEqual([[created[1]]]);
+  });
+
+  it("空にすると、すべて除き、すべての URL を片付ける。その後も足せる", async () => {
+    const { created, revoked } = watchUrls();
+    const attachments = new Attachments();
+    await attachments.add([file("a"), file("b")]);
+    attachments.clear();
+    expect(attachments.items).toEqual([]);
+    expect(revoked.mock.calls).toEqual([[created[0]], [created[1]]]);
+
+    await attachments.add([file("c")]);
+    expect(await names(attachments)).toEqual(["c"]);
+  });
+
+  it("使い終えると、すべての URL を片付ける", async () => {
+    const { created, revoked } = watchUrls();
+    const attachments = new Attachments();
+    await attachments.add([file("a")]);
+    attachments.dispose();
+    expect(attachments.items).toEqual([]);
+    expect(revoked.mock.calls).toEqual([[created[0]]]);
+  });
+
+  it("縮めている途中に使い終えたら、縮め終えた画像は足さず、URL も作らない(片付ける人がいないため)", async () => {
+    const { created } = watchUrls();
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    const adding = attachments.add([file("a"), file("b")]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    attachments.dispose();
+    finish(0);
+    await adding;
+    expect(attachments.items).toEqual([]);
+    expect(created).toEqual([]);
+    // 残りの画像にも取りかからない
+    expect(started()).toBe(1);
+    expect(attachments.resizing).toBe(false);
+  });
+});

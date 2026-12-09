@@ -1,5 +1,7 @@
-import { deleteMemo, getAllMemos, putMemo, type AppliedChanges } from "#shared/db";
+import { deleteMemo, getAllMemos, putImage, putMemo, type AppliedChanges } from "#shared/db";
+import type { MemoImage } from "#shared/image";
 import type { Memo } from "#shared/memo";
+import type { ResizedImage } from "../images/resize";
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
 const SAVE_DELAY_MS = 500;
@@ -39,6 +41,13 @@ function notifyOtherTabs(changes: AppliedChanges): void {
 function storeMemo(memo: Memo): void {
   putMemo(memo);
   notifyOtherTabs({ saved: [memo], deleted: [] });
+}
+
+// 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモに持たせる形
+function storeImage({ large, thumb, width, height, type }: ResizedImage): MemoImage {
+  const id = crypto.randomUUID();
+  putImage(id, { large, thumb });
+  return { id, width, height, type };
 }
 
 // 書いた時刻の新しい順に並べる
@@ -137,8 +146,8 @@ export const memos = {
     return list.filter((memo) => memo.categoryId === categoryId);
   },
 
-  // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)
-  add(body: string, categoryId: string | null = null): Memo {
+  // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける
+  add(body: string, categoryId: string | null = null, images: readonly ResizedImage[] = []): Memo {
     const now = Date.now();
     const memo: Memo = {
       id: crypto.randomUUID(),
@@ -147,7 +156,7 @@ export const memos = {
       updatedAt: now,
       trashedAt: null,
       categoryId,
-      images: [],
+      images: images.map(storeImage),
     };
     all.unshift(memo);
     storeMemo(memo);

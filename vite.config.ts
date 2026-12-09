@@ -22,6 +22,9 @@ export default defineConfig({
       // キャッシュする対象に、タブのアイコンを足す(既定は JS・CSS・HTML と manifest のアイコンだけ)。
       // maskable.svg は PNG を作るための元の絵なので入れない
       includeAssets: ["icon.svg"],
+      // キャッシュする対象に、WebP を作るライブラリの WebAssembly(.wasm)も足す(既定は JS・CSS・HTML だけ)。
+      // オフラインでも画像を付けられるように。読み込むのは画像を付けるときだけ(開くときには読まない)
+      injectManifest: { globPatterns: ["**/*.{js,css,html,wasm}"] },
       manifest: {
         name: "jeep",
         short_name: "jeep",

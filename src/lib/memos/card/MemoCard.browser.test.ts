@@ -42,8 +42,8 @@ function closePage() {
 
 // body のメモのカードを出す。本物の memos と同じく、編集したら新しい本文をカードに渡し直す。
 // 返す changeTo は、ほかの端末やタブで本文が変わったときの代わり
-async function shown(body: string) {
-  let memo: Memo = makeMemo(ID, body);
+async function shown(body: string, overrides: Partial<Memo> = {}) {
+  let memo: Memo = makeMemo(ID, body, overrides);
   const { rerender } = await render(MemoCard, { memo });
   const changeTo = (next: string) => {
     memo = { ...memo, body: next };
@@ -84,6 +84,14 @@ describe("空にしたとき", () => {
 
   it("選んでいないカードは、空でも、画面を閉じたときに消さない(離れたときと同じく、書いていたカードだけを片付ける)", async () => {
     await shown(" ");
+    closePage();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
+  it("画像があれば、本文を空にして離れても、閉じても消さない(画像だけのメモ)", async () => {
+    await shown("本文", { images: [{ id: "i", width: 10, height: 10, type: "image/webp" }] });
+    await userEvent.fill(input, " \n ");
+    leave();
     closePage();
     expect(memos.deleteForever).not.toHaveBeenCalled();
   });
