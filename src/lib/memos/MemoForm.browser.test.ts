@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
+import { paste } from "../../test/paste";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
@@ -173,6 +174,16 @@ describe("画像を付ける", () => {
       { width: 20, height: 50, type: "image/webp" },
     ]);
     await expect.element(page.getByRole("list", { name: "付ける画像" })).not.toBeInTheDocument();
+  });
+
+  it("本文の欄に画像を貼ると、選んだときと同じく付ける", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    expect(paste(await input.element(), [await png("a.png")])).toBe(true);
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await userEvent.click(addButton);
+    const [, , images] = vi.mocked(memos.add).mock.lastCall!;
+    expect(images).toHaveLength(1);
   });
 
   it("「外す」を押した画像は、渡さない", async () => {

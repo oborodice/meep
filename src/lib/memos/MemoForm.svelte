@@ -5,6 +5,7 @@
   import { Attachments } from "../images/attachments.svelte";
   import ImageErrors from "../images/ImageErrors.svelte";
   import ImagePicker from "../images/ImagePicker.svelte";
+  import { onImagePaste } from "../images/paste";
   import ImageRemoveButton from "../images/ImageRemoveButton.svelte";
   import { memos } from "./memos.svelte";
 
@@ -61,6 +62,7 @@
     bind:this={input}
     bind:value={body}
     {onkeydown}
+    onpaste={onImagePaste((files) => void attachments.add(files))}
     {@attach autosize}></textarea>
   {#if attachments.items.length > 0}
     <ul class="flex flex-wrap gap-2" aria-label="付ける画像">

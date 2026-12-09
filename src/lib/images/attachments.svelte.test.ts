@@ -103,6 +103,95 @@ describe("足す", () => {
   });
 });
 
+// 貼り付け等は、「画像を付ける」を押せない間(縮めている途中)にも来る
+describe("縮めている途中に足す", () => {
+  it("前の画像を縮め終えてから縮め、来た順に溜める", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    const first = attachments.add([file("a")]);
+    const second = attachments.add([file("b")]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    finish(0);
+    await first;
+    await vi.waitFor(() => expect(started()).toBe(2));
+    finish(1);
+    await second;
+    expect(await names(attachments)).toEqual(["a", "b"]);
+  });
+
+  it("全部を縮め終えるまで「縮めている途中」のまま", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    const first = attachments.add([file("a")]);
+    const second = attachments.add([file("b")]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    finish(0);
+    await first;
+    expect(attachments.resizing).toBe(true);
+    await vi.waitFor(() => expect(started()).toBe(2));
+    finish(1);
+    await second;
+    expect(attachments.resizing).toBe(false);
+  });
+
+  it("残りの枚数は、縮め始めるときに数える(上限を超えて溜めない)", async () => {
+    const attachments = new Attachments();
+    const first = attachments.add(files(MAX_IMAGES - 1));
+    const second = attachments.add(files(2, 100));
+    await Promise.all([first, second]);
+    expect(attachments.items).toHaveLength(MAX_IMAGES);
+    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`]);
+  });
+
+  it("前の知らせを消さず、後に足す", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    // 前の呼び出しの1枚目は読めず、2枚目を縮めている途中に、次が来る
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const first = attachments.add([file("x"), file("a")]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    expect(attachments.errors).toEqual(["x: 読めない画像です"]);
+
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const second = attachments.add([file("y")]);
+    expect(attachments.errors).toEqual(["x: 読めない画像です"]);
+    finish(0);
+    await Promise.all([first, second]);
+    expect(attachments.errors).toEqual(["x: 読めない画像です", "y: 読めない画像です"]);
+  });
+
+  it("上限を超えた知らせも、前の知らせを消さずに後に足す", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments(() => MAX_IMAGES - 1);
+    await Promise.all([attachments.add([file("x")]), attachments.add([file("a"), file("b")])]);
+    expect(attachments.errors).toEqual([
+      "x: 読めない画像です",
+      `画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`,
+    ]);
+  });
+
+  it("前の画像で思わぬ失敗をしても、次は縮める", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new Error("boom"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const attachments = new Attachments();
+    await Promise.all([attachments.add([file("x")]), attachments.add([file("a")])]);
+    expect(await names(attachments)).toEqual(["a"]);
+  });
+
+  it("順番を待つ間に使い終えたら、縮めない", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    const first = attachments.add([file("a")]);
+    const second = attachments.add([file("b")]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    attachments.dispose();
+    finish(0);
+    await Promise.all([first, second]);
+    expect(started()).toBe(1);
+    expect(attachments.resizing).toBe(false);
+  });
+});
+
 describe(`上限(${MAX_IMAGES}枚)`, () => {
   it("超えた分は足さずに、そう伝え、上限に達したら選べない", async () => {
     const attachments = new Attachments();

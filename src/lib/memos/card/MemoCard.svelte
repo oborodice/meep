@@ -4,6 +4,7 @@
   import { Attachments } from "../../images/attachments.svelte";
   import ImageErrors from "../../images/ImageErrors.svelte";
   import ImagePicker from "../../images/ImagePicker.svelte";
+  import { onImagePaste } from "../../images/paste";
   import { keepFocus } from "../../keep-focus";
   import { CardFocus } from "./card-focus.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
@@ -80,6 +81,7 @@
           aria-label="メモ"
           value={memo.body}
           oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
+          onpaste={onImagePaste((files) => void attach(files))}
           onfocus={() => {
             collapsible.expand();
             bubble.update();

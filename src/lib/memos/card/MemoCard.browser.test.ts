@@ -7,6 +7,7 @@ import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
 import { resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
+import { paste } from "../../../test/paste";
 import MemoCard from "./MemoCard.svelte";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
@@ -135,9 +136,11 @@ describe("画像を付ける・外す", () => {
     return new File([""], name, { type: "image/png" });
   }
 
-  // 付け足した画像として memos.addImages に渡したものの名前(中身の頭)
-  async function addedNames(): Promise<string[]> {
-    const [, images] = vi.mocked(memos.addImages).mock.lastCall!;
+  // 付け足した画像として memos.addImages に渡したものの名前(中身の頭)。call は何回目の呼び出しか(0から。省くと最後)
+  async function addedNames(
+    call = vi.mocked(memos.addImages).mock.calls.length - 1,
+  ): Promise<string[]> {
+    const [, images] = vi.mocked(memos.addImages).mock.calls[call];
     return Promise.all(
       images.map(async ({ large }) => (await large.text()).replace(/-large$/, "")),
     );
@@ -164,6 +167,22 @@ describe("画像を付ける・外す", () => {
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     expect(vi.mocked(memos.addImages).mock.lastCall![0]).toBe(ID);
     expect(await addedNames()).toEqual(["a", "b"]);
+  });
+
+  it("本文に画像を貼ると、縮め終えたらメモに付け足す", async () => {
+    await shown("本文");
+    expect(paste(await input.element(), [file("a")])).toBe(true);
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    expect(await addedNames()).toEqual(["a"]);
+  });
+
+  it("続けて貼ると、貼った順に1回ずつ付け足す(先の分を付けるときに、後の分を持っていかない)", async () => {
+    await shown("本文");
+    const textarea = await input.element();
+    paste(textarea, [file("a")]);
+    paste(textarea, [file("b")]);
+    await expect.poll(() => memos.addImages).toHaveBeenCalledTimes(2);
+    expect([await addedNames(0), await addedNames(1)]).toEqual([["a"], ["b"]]);
   });
 
   it(`もう付いている画像と合わせて上限(${MAX_IMAGES}枚)を数え、超えた分は付けずにそう伝える`, async () => {

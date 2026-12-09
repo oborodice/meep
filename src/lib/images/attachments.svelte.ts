@@ -4,15 +4,18 @@ import { ImageTooLargeError, resizeImage, UnreadableImageError, type ResizedImag
 // 付ける画像(縮めたもの)と、サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly image: ResizedImage; readonly url: string };
 
-// メモに付ける前の画像。選んだ画像を縮めて溜め、外す・付けられなかった理由を伝える。書く欄・カード1つごとに1つ作る。
+// メモに付ける前の画像。選んだ・貼り付けた画像を縮めて溜め、外す・付けられなかった理由を伝える。書く欄・カード1つごとに1つ作る。
 // サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。使い終えたら(書く欄・カードが消えるとき)、dispose を呼ぶ
 export class Attachments {
   // もうメモに付いている枚数(カードで付け足すとき)。上限の枚数は、これと合わせて数える
   #attached: () => number;
   #items = $state<Attachment[]>([]);
-  // 縮めている途中か(その間は、ほかの画像を選べない)
+  // 縮めている途中か(その間は、「画像を付ける」で選べない。貼り付け等で来た画像は、順番を待たせる)
   #resizing = $state(false);
-  // 付けられなかった画像の知らせ(次に選ぶか、空にするまで出す)
+  // 足す順番を待っている・縮めている呼び出しの数と、最後の呼び出し(次はその後に縮める)
+  #pending = 0;
+  #last: Promise<void> = Promise.resolve();
+  // 付けられなかった画像の知らせ(縮めていないときに次に選ぶか、空にするまで出す)
   #errors = $state<string[]>([]);
   // 使い終えたか。縮めている途中に使い終えたら、縮め終えた画像は足さずに捨てる(URL を作ると、片付ける人がいないため)
   #disposed = false;
@@ -47,28 +50,40 @@ export class Attachments {
     return Math.max(0, MAX_IMAGES - this.#attached() - this.#items.length);
   }
 
-  // 選んだ画像を、1枚ずつ縮めて足す(一度に縮めると、大きな写真でメモリが足りなくなるため)。
-  // 上限の枚数を超えた分は足さず、そう伝える
-  async add(files: readonly File[]): Promise<void> {
-    if (files.length === 0) return;
-    const room = this.#room();
-    this.#errors =
-      files.length > room
-        ? [`画像は${MAX_IMAGES}枚までです。${files.length - room}枚は付けませんでした`]
-        : [];
+  // 選んだ・貼り付けた画像を、1枚ずつ縮めて足す(一度に縮めると、大きな写真でメモリが足りなくなるため)。
+  // 縮めている途中に呼ばれたら(貼り付け等)、前の呼び出しが終わってから縮める。
+  // 上限の枚数を超えた分は足さず、そう伝える(残りの枚数は、縮め始めるときに数える)。
+  // 知らせは、縮めていないときに呼ばれたら消し、縮めている途中なら後に足す
+  add(files: readonly File[]): Promise<void> {
+    if (files.length === 0) return Promise.resolve();
+    if (this.#pending === 0) this.#errors = [];
+    this.#pending += 1;
     this.#resizing = true;
-    try {
-      for (const file of files.slice(0, room)) {
-        try {
-          const image = await resizeImage(file);
-          if (this.#disposed) return;
-          this.#items.push({ image, url: URL.createObjectURL(image.thumb) });
-        } catch (error) {
-          this.#errors.push(errorMessage(file, error));
-        }
+    this.#last = this.#last
+      .then(() => this.#resize(files))
+      .finally(() => {
+        this.#pending -= 1;
+        if (this.#pending === 0) this.#resizing = false;
+      });
+    return this.#last;
+  }
+
+  async #resize(files: readonly File[]): Promise<void> {
+    if (this.#disposed) return;
+    const room = this.#room();
+    if (files.length > room) {
+      this.#errors.push(
+        `画像は${MAX_IMAGES}枚までです。${files.length - room}枚は付けませんでした`,
+      );
+    }
+    for (const file of files.slice(0, room)) {
+      try {
+        const image = await resizeImage(file);
+        if (this.#disposed) return;
+        this.#items.push({ image, url: URL.createObjectURL(image.thumb) });
+      } catch (error) {
+        this.#errors.push(errorMessage(file, error));
       }
-    } finally {
-      this.#resizing = false;
     }
   }
 
