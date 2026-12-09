@@ -2,22 +2,14 @@ import { gt, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { MemoInput, MemosResponse } from "#shared/api";
-import { IMAGE_TYPES, MAX_IMAGES } from "#shared/image";
+import { MAX_IMAGES } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { requireDevice } from "./auth";
 import type { AppEnv } from "../env";
 import { markDeleted } from "../mark-deleted";
 import { memos } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
-import { idParam, sinceQuery, timestamp, validate } from "../validate";
-
-// 画像の1枚。幅と高さは1以上の整数(ピクセル)
-const memoImage = z.object({
-  id: z.uuid(),
-  width: z.int().min(1),
-  height: z.int().min(1),
-  type: z.enum(IMAGE_TYPES),
-});
+import { idParam, memoImage, sinceQuery, timestamp, validate } from "../validate";
 
 const memoInput = z.object({
   body: z.string().max(MAX_BODY_LENGTH),

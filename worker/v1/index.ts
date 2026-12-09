@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { OpenAPIHono } from "@hono/zod-openapi";
 import { bearerAuth } from "hono/bearer-auth";
 import type { AppEnv } from "../env";
 import { sameSecret } from "../secret";
@@ -6,7 +6,7 @@ import memos from "./memos";
 
 // 外部から使う API(/api/v1 の下)。roundrobin 等が、専用トークン(API_TOKEN)を
 // Authorization: Bearer で送って使う。外に約束した形のため、今ある操作の形は変えない(変えるなら版を分ける)
-const app = new Hono<AppEnv>();
+const app = new OpenAPIHono<AppEnv>();
 
 // トークンがない・違うときの応答(画面用の API の 401 と同じ形)
 const unauthorized = { message: { error: "Unauthorized" } };

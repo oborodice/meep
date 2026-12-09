@@ -1,10 +1,18 @@
 import { zValidator } from "@hono/zod-validator";
 import type { Context, ValidationTargets } from "hono";
 import { z, type ZodType } from "zod";
+import { IMAGE_TYPES, type MemoImage } from "#shared/image";
 
-// メモとカテゴリの API で共通に使う値の決まり
+// メモとカテゴリの API(画面用・外部用)で共通に使う値の決まり
 export const timestamp = z.int().min(0); // ミリ秒
 export const idParam = z.object({ id: z.uuid() });
+// メモに付けた画像の1枚。幅と高さは1以上の整数(ピクセル)。画面用の受け取りと、外部用の返す形で使う
+export const memoImage = z.object({
+  id: z.uuid(),
+  width: z.int().min(1),
+  height: z.int().min(1),
+  type: z.enum(IMAGE_TYPES),
+}) satisfies z.ZodType<MemoImage>;
 // 差分の受け取りの since。省くと 0(全件)
 export const sinceQuery = z.object({ since: z.coerce.number().int().min(0).default(0) });
 
@@ -23,7 +31,13 @@ export function validate<Target extends keyof ValidationTargets, Schema extends 
   target: Target,
   schema: Schema,
 ) {
-  return zValidator(target, schema, (result, c) => {
-    if (!result.success) return invalidRequest(c, target, result.error.issues);
-  });
+  return zValidator(target, schema, invalidRequestHook);
+}
+
+// 確かめた結果を受け、正しくなければ invalidRequest で返す。validate と、外部用の API(v1/。@hono/zod-openapi の defaultHook)で使う
+export function invalidRequestHook(
+  result: { success: true } | { success: false; target: string; error: { issues: unknown } },
+  c: Context,
+) {
+  if (!result.success) return invalidRequest(c, result.target, result.error.issues);
 }
