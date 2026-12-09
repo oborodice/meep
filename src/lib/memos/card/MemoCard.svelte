@@ -1,5 +1,6 @@
 <script lang="ts">
   import { autosize } from "../../autosize";
+  import CardThumbnails from "./CardThumbnails.svelte";
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
@@ -114,5 +115,6 @@
         </button>
       </div>
     </div>
+    <CardThumbnails images={memo.images} />
   </div>
 </article>

@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
-import { memo as makeMemo } from "#shared/test/memo";
+import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
 import MemoCard from "./MemoCard.svelte";
 import { memos } from "../memos.svelte";
@@ -12,6 +12,9 @@ import { syncStatus } from "../../sync/sync-status.svelte";
 vi.mock("../memos.svelte", () => ({
   memos: { update: vi.fn(), moveToTrash: vi.fn(), deleteForever: vi.fn() },
 }));
+
+// 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバーに触らないように)
+vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
 vi.mock("../../sync/sync-status.svelte", () => ({
@@ -89,7 +92,7 @@ describe("空にしたとき", () => {
   });
 
   it("画像があれば、本文を空にして離れても、閉じても消さない(画像だけのメモ)", async () => {
-    await shown("本文", { images: [{ id: "i", width: 10, height: 10, type: "image/webp" }] });
+    await shown("本文", { images: [memoImage("i")] });
     await userEvent.fill(input, " \n ");
     leave();
     closePage();
@@ -102,6 +105,13 @@ describe("空にしたとき", () => {
     leave();
     expect(memos.deleteForever).not.toHaveBeenCalled();
   });
+});
+
+it("画像があれば、付いている画像を出す(出し方は CardThumbnails のテスト)", async () => {
+  await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
+  await expect
+    .poll(() => page.getByRole("list", { name: "付いている画像" }).getByRole("listitem").all())
+    .toHaveLength(2);
 });
 
 describe("削除のボタン", () => {

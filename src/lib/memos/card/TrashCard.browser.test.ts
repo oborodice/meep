@@ -1,7 +1,8 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { memo } from "#shared/test/memo";
+import type { Memo } from "#shared/memo";
+import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
 import TrashCard from "./TrashCard.svelte";
 import { memos } from "../memos.svelte";
@@ -11,6 +12,9 @@ import { syncStatus } from "../../sync/sync-status.svelte";
 vi.mock("../memos.svelte", () => ({
   memos: { update: vi.fn(), restore: vi.fn(), deleteForever: vi.fn() },
 }));
+
+// 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバーに触らないように)
+vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
 vi.mock("../../sync/sync-status.svelte", () => ({
@@ -23,8 +27,8 @@ const restoreButton = page.getByRole("button", { name: "戻す" });
 const deleteButton = page.getByRole("button", { name: "完全に削除" });
 const showAll = page.getByRole("button", { name: "すべて表示" });
 
-async function shown(text: string, ondelete = vi.fn()) {
-  await render(TrashCard, { memo: memo(ID, text, { trashedAt: 1 }), ondelete });
+async function shown(text: string, ondelete = vi.fn(), images: Memo["images"] = []) {
+  await render(TrashCard, { memo: memo(ID, text, { trashedAt: 1, images }), ondelete });
   return ondelete;
 }
 
@@ -48,6 +52,13 @@ it("「完全に削除」を押したら、確かめるよう知らせるだけ�
   await userEvent.click(deleteButton);
   expect(ondelete).toHaveBeenCalledOnce();
   expect(memos.deleteForever).not.toHaveBeenCalled();
+});
+
+it("画像があれば、付いている画像を出す(出し方は CardThumbnails のテスト)", async () => {
+  await shown("本文", vi.fn(), [memoImage("i1"), memoImage("i2")]);
+  await expect
+    .poll(() => page.getByRole("list", { name: "付いている画像" }).getByRole("listitem").all())
+    .toHaveLength(2);
 });
 
 describe("長い本文", () => {

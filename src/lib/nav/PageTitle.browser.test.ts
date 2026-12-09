@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { isOneLine } from "../../test/one-line";
 import PageTitle from "./PageTitle.svelte";
+import { nextFrame } from "../../test/frame";
 
 const LONG = "とても長いカテゴリの名前".repeat(4);
 const title = page.getByRole("heading", { level: 1 });
@@ -55,11 +56,6 @@ it("切れていない名前は、押せない", async () => {
   await expect.element(title).toHaveTextContent("買い物");
   await expect.element(expandButton).not.toBeInTheDocument();
 });
-
-// 次の描画まで待つ(出した直後の大きさの知らせ等を、済ませてから次へ進むため)
-function nextFrame() {
-  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-}
 
 it("名前・幅が変わったら、切れているかを見直す", async () => {
   const { rerender } = await render(PageTitle, { title: "買い物" });

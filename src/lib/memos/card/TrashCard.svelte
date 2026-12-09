@@ -1,5 +1,6 @@
 <script lang="ts">
   import { autosize } from "../../autosize";
+  import CardThumbnails from "./CardThumbnails.svelte";
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
   import type { Memo } from "#shared/memo";
@@ -35,6 +36,7 @@
       value={memo.body}
       {@attach autosize}
       {@attach collapsible.attach}></textarea>
+    <CardThumbnails images={memo.images} />
     <div class="flex items-center gap-1">
       <CollapseToggle {collapsible} card={() => article} />
       <!-- ボタンは本文の下の右に、文字で並べる(何が起きるかが分かり、スマホでも押しやすいように) -->
