@@ -25,7 +25,8 @@
 </script>
 
 {#if url}
-  <img class="size-full object-contain" src={url} alt={label} />
+  <!-- マウスで払うときに、画像そのものを持ち上げて運ぶ動き(ドラッグ)にならないように -->
+  <img class="size-full object-contain" src={url} alt={label} draggable="false" />
 {/if}
 {#if large.failed}
   <p class="absolute bottom-4 rounded-box bg-black/70 px-3 py-1 text-sm" role="alert">

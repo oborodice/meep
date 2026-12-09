@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
@@ -88,6 +88,76 @@ it("矢印キーでも移る。端より先には行かない", async () => {
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
   await userEvent.keyboard("{ArrowRight}{ArrowRight}");
   await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
+});
+
+// 払う決まり(どれだけ払えば移るか等)は、swipe のテストで確かめている。ここでは、払う所と移る先のつなぎだけ
+describe("左右に払う", () => {
+  // 払う所(画像の外側。画像が替わっても同じ要素)。画像が出てから探す
+  async function swipeArea(): Promise<HTMLElement> {
+    await expect.element(dialog.getByRole("img")).toBeInTheDocument();
+    return (await dialog.getByRole("img").element()).parentElement!;
+  }
+
+  // 1本の指の知らせを送る(押すのは払う所に、動かす・離すのは画面全体に)
+  function send(target: EventTarget, type: string, x: number) {
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        clientX: x,
+        bubbles: true,
+      }),
+    );
+  }
+
+  // 払う所に、x0 から x1 まで横に払う(速さで移らないよう、ゆっくり)
+  async function swipeOn(area: HTMLElement, x0: number, x1: number) {
+    send(area, "pointerdown", x0);
+    send(window, "pointermove", x1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    send(window, "pointerup", x1);
+  }
+
+  it("左へ払うと次の画像、右へ払うと前の画像に移る", async () => {
+    await show(1);
+    const area = await swipeArea();
+    await swipeOn(area, 600, 100);
+    await expect.element(dialog.getByRole("img", { name: "画像3" })).toBeInTheDocument();
+    await swipeOn(area, 100, 600);
+    await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
+    await swipeOn(area, 100, 600);
+    await expect.element(dialog.getByText("1 / 3")).toBeInTheDocument();
+  });
+
+  it("端では移らない", async () => {
+    await show(0);
+    await swipeOn(await swipeArea(), 100, 600);
+    await expect.element(dialog.getByText("1 / 3")).toBeInTheDocument();
+  });
+
+  it("最後の画像で左へ払うと、端なので指の動きの一部しか動かさない", async () => {
+    await show(2);
+    const area = await swipeArea();
+    send(area, "pointerdown", 300);
+    send(window, "pointermove", 210);
+    await expect.poll(() => area.style.transform).toBe("translateX(-30px)");
+    send(window, "pointerup", 210);
+  });
+
+  it("払っている間は、画像を指に付いて動かす", async () => {
+    await show(1);
+    const area = await swipeArea();
+    send(area, "pointerdown", 300);
+    send(window, "pointermove", 250);
+    await expect.poll(() => area.style.transform).toBe("translateX(-50px)");
+    // 払っている間は、指に遅れないよう、戻すときの動きを付けない
+    expect(area.classList).not.toContain("transition-transform");
+    send(window, "pointerup", 250);
+    await expect.poll(() => area.style.transform).toBe("translateX(0px)");
+    // 離したら、元の位置へ動いて戻る
+    expect(area.classList).toContain("transition-transform");
+  });
 });
 
 it("1枚だけなら、前へ・次へを出さない", async () => {

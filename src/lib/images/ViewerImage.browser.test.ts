@@ -41,6 +41,8 @@ it("サムネイルと大きい画像を読み、大きい画像を名前を付�
   await expect.poll(() => urlOf(large)).toBeDefined();
   await expect.element(image).toHaveAttribute("src", urlOf(large));
   await expect.element(failure).not.toBeInTheDocument();
+  // マウスで払うときに、画像そのものを運ぶ動きにならないように
+  await expect.element(image).toHaveAttribute("draggable", "false");
 });
 
 it("大きい画像を読み終えるまでは、サムネイルを出しておく", async () => {

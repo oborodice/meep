@@ -2,9 +2,10 @@
   import { onMount } from "svelte";
   import type { MemoImage } from "#shared/image";
   import { openBackLayer } from "../nav/back-layer";
+  import { Swipe } from "./swipe.svelte";
   import ViewerImage from "./ViewerImage.svelte";
 
-  // 画像を画面いっぱいに大きく出す。前へ・次へ(矢印キーでも)で移り、閉じる・Esc・スマホの「戻る」で閉じる。
+  // 画像を画面いっぱいに大きく出す。前へ・次へ(矢印キー・左右に払うのでも)で移り、閉じる・Esc・スマホの「戻る」で閉じる。
   // 閉じたら onclose を呼ぶ(呼んだ側が、この画面を消す)
   let {
     images,
@@ -37,6 +38,11 @@
     index = Math.min(Math.max(index + step, 0), images.length - 1);
   }
 
+  const swipe = new Swipe({
+    canMove: (step) => index + step >= 0 && index + step < images.length,
+    onswipe: move,
+  });
+
   function onkeydown(e: KeyboardEvent) {
     if (e.key === "ArrowLeft") move(-1);
     else if (e.key === "ArrowRight") move(1);
@@ -51,10 +57,20 @@
   onclose={onDialogClose}
   {onkeydown}
 >
-  <div class="relative flex size-full items-center justify-center p-12">
-    {#key images[index].id}
-      <ViewerImage id={images[index].id} label="画像{index + 1}" />
-    {/key}
+  <div class="relative size-full">
+    <!-- 払う所は、画面いっぱい(ボタンは、この上に重ねる)。払っている間は指に付いて動き、離したら動いて戻る -->
+    <div
+      class={[
+        "flex size-full items-center justify-center p-12",
+        !swipe.dragging && "transition-transform",
+      ]}
+      style:transform="translateX({swipe.offset}px)"
+      {@attach swipe.attach}
+    >
+      {#key images[index].id}
+        <ViewerImage id={images[index].id} label="画像{index + 1}" />
+      {/key}
+    </div>
     <p class="absolute top-4 left-4 text-sm">{index + 1} / {images.length}</p>
     <button
       class="btn btn-circle absolute top-2 right-2"
