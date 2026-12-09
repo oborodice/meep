@@ -34,6 +34,11 @@ describe("parse", () => {
     expect(parse("/trash/")).toBeNull();
     expect(parse("/trash/x")).toBeNull();
     expect(parse("/category")).toBeNull();
+  });
+
+  it("カテゴリの ID の符号が壊れていたら、投げずに null(知らないパスと同じ扱い)", () => {
+    expect(parse("/category/%E0")).toBeNull();
+    expect(parse("/category/%")).toBeNull();
     expect(parse("/categoryabc")).toBeNull();
   });
 });

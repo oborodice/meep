@@ -25,13 +25,20 @@ export function pathOf(route: Route): string {
   }
 }
 
-// パスから画面を決める。知らないパスなら null。カテゴリがあるかは、ここでは確かめない(カテゴリの画面で確かめる)
+// パスから画面を決める。知らないパス(符号を戻せないカテゴリの ID も)なら null。
+// カテゴリがあるかは、ここでは確かめない(カテゴリの画面で確かめる)
 export function parse(path: string): Route | null {
   if (path === "/") return ALL;
   if (path === "/trash") return TRASH;
   if (path.startsWith(CATEGORY_PREFIX)) {
     const id = path.slice(CATEGORY_PREFIX.length);
-    if (id !== "" && !id.includes("/")) return categoryRoute(decodeURIComponent(id));
+    if (id === "" || id.includes("/")) return null;
+    // 手で打ち間違えた URL 等で、符号が壊れていると、戻すときに投げる(開いたときに読むため、画面が出なくなる)
+    try {
+      return categoryRoute(decodeURIComponent(id));
+    } catch {
+      return null;
+    }
   }
   return null;
 }
