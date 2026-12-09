@@ -9,7 +9,7 @@ A simple, card-style notes app (PWA) built on Cloudflare Workers, D1, and R2.
 ```console
 $ mise install
 $ npm install
-$ cp .dev.vars.example .dev.vars   # then set your own PASSPHRASE
+$ cp .dev.vars.example .dev.vars   # then set your own PASSPHRASE and API_TOKEN (e.g. openssl rand -hex 32)
 $ npm run db:migrate
 $ npm run dev                      # http://localhost:5173
 ```
