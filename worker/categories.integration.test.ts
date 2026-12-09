@@ -1,43 +1,12 @@
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CategoriesResponse, CategoryInput, RemoteCategory } from "#shared/api";
+import type { CategoryInput } from "#shared/api";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { callApi, logIn, newId } from "./test/api";
+import { categoriesSeq, find, pull, put, putRaw, remove } from "./test/categories";
 import { memosSeq, put as putMemo } from "./test/memos";
 
 beforeAll(logIn);
-
-function putRaw(id: string, body: unknown): Promise<Response> {
-  return callApi(`/categories/${id}`, { method: "PUT", body: JSON.stringify(body) });
-}
-
-// 名前のほかは名前で渡す。省くと、並び順は 0、作った・変えた時刻は 1
-async function put(
-  id: string,
-  name: string,
-  { position = 0, createdAt = 1, updatedAt = createdAt }: Partial<Omit<CategoryInput, "name">> = {},
-): Promise<void> {
-  const category: CategoryInput = { name, position, createdAt, updatedAt };
-  expect((await putRaw(id, category)).status).toBe(204);
-}
-
-async function remove(id: string): Promise<void> {
-  expect((await callApi(`/categories/${id}`, { method: "DELETE" })).status).toBe(204);
-}
-
-async function pull(since?: number): Promise<CategoriesResponse> {
-  const res = await callApi(`/categories${since === undefined ? "" : `?since=${since}`}`);
-  expect(res.status).toBe(200);
-  return res.json();
-}
-
-async function find(id: string): Promise<RemoteCategory | undefined> {
-  return (await pull()).categories.find((category) => category.id === id);
-}
-
-async function categoriesSeq(): Promise<number> {
-  return (await pull()).seq;
-}
 
 describe("差分の受け取り(GET)", () => {
   it("since より後に変わったカテゴリだけを、変わった順に返す(削除したものも含む)", async () => {

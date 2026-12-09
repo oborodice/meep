@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { bearerAuth } from "hono/bearer-auth";
 import type { AppEnv } from "../env";
 import { sameSecret } from "../secret";
+import memos from "./memos";
 
 // 外部から使う API(/api/v1 の下)。roundrobin 等が、専用トークン(API_TOKEN)を
 // Authorization: Bearer で送って使う。外に約束した形のため、今ある操作の形は変えない(変えるなら版を分ける)
@@ -22,5 +23,7 @@ app.use(
     invalidToken: unauthorized,
   }),
 );
+
+app.route("/memos", memos);
 
 export default app;
