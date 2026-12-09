@@ -12,7 +12,7 @@ export function isImageType(type: string | undefined): type is ImageType {
   return IMAGE_TYPES.includes(type as ImageType);
 }
 
-// メモが持つ画像の1枚。URL は持たず、ID から決まった形で作る(/api/images/<id>/large・…/thumb)。
+// メモが持つ画像の1枚。URL は持たず、ID から決まった形で作る(/api/app/images/<id>/large・…/thumb)。
 // 幅と高さ(ピクセル)は、読み終える前から表示の枠の形を決めるため。大きい画像のもの(src/lib/images/resize.ts で、そう作る)
 export type MemoImage = {
   readonly id: string;

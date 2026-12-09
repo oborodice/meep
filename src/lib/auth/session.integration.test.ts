@@ -48,7 +48,7 @@ describe("合言葉でログインする(login)", () => {
     const { session } = await load(false);
 
     expect(await session.login("合言葉")).toEqual({ kind: "ok" });
-    expect(sent.requests()).toEqual(["POST /api/auth/login"]);
+    expect(sent.requests()).toEqual(["POST /api/app/auth/login"]);
     expect(sent.bodies()).toEqual([{ passphrase: "合言葉" }]);
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(session.loginRequired).toBe(false);

@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import type { MemoInput, MemosResponse, RemoteMemo } from "#shared/api";
 import { callApi } from "./api";
 
-// メモの API(/api/memos の下)を呼ぶ
+// メモの API(/api/app/memos の下)を呼ぶ
 export function api(path: string, init: RequestInit = {}): Promise<Response> {
   return callApi(`/memos${path}`, init);
 }

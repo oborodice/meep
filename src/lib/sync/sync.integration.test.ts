@@ -56,14 +56,14 @@ function gate() {
 
 // サーバーの応え方
 
-// 受け取り(GET /api/memos?since=・GET /api/categories?since=)か。送る(PUT・DELETE)の URL には付かない
+// 受け取り(GET /api/app/memos?since=・GET /api/app/categories?since=)か。送る(PUT・DELETE)の URL には付かない
 function isPull(url: string): boolean {
   return url.includes("?since=");
 }
 
 // メモの受け取りか。1回の受け取りで、カテゴリ・メモの順に1回ずつ受け取るため、受け取った回数はこれで数える
 function isMemoPull(url: string): boolean {
-  return url.includes("/api/memos?since=");
+  return url.includes("/api/app/memos?since=");
 }
 
 // メモの受け取りには changes を、カテゴリの受け取りには categories を、送る(PUT・DELETE)には status で応える。
@@ -98,7 +98,7 @@ describe("送る時機", () => {
 
     startSync();
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a"]);
   });
 
   it("積んだとき、すぐに送る", async () => {
@@ -109,7 +109,7 @@ describe("送る時機", () => {
 
     await helpers.save(helpers.memo("a"));
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a"]);
   });
 
   it("オンラインに戻ったとき、送り直しを待たずに送る", async () => {
@@ -124,7 +124,7 @@ describe("送る時機", () => {
     status = 204;
     browser.dispatch("online");
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/memos/a", "PUT /api/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/a"]);
   });
 
   it("画面に戻ったとき、送り直しを待たずに送る(裏にある間に送り損ねた分)", async () => {
@@ -139,7 +139,7 @@ describe("送る時機", () => {
     status = 204;
     browser.setVisibility("visible");
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/memos/a", "PUT /api/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/a"]);
   });
 
   it("送っている最中に積まれたら、二重には送らず、終わった後にもう一度送る", async () => {
@@ -162,7 +162,7 @@ describe("送る時機", () => {
     await idle();
     sending.open();
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/memos/a", "PUT /api/memos/b"]);
+    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/b"]);
     expect(maxInFlight).toBe(1);
   });
 });
@@ -217,9 +217,9 @@ describe("受け取る", () => {
     startSync();
     await idle();
     expect(sent.requests()).toEqual([
-      "PUT /api/memos/a",
-      "GET /api/categories?since=0",
-      "GET /api/memos?since=0",
+      "PUT /api/app/memos/a",
+      "GET /api/app/categories?since=0",
+      "GET /api/app/memos?since=0",
     ]);
     expect(await getSeq("memos")).toBe(7);
     expect(memos.list.map((memo) => memo.id)).toEqual(["x"]);
@@ -244,10 +244,10 @@ describe("受け取る", () => {
 
     await wait(30 * SECOND);
     expect(sent.requests().filter(isPull)).toEqual([
-      "GET /api/categories?since=0",
-      "GET /api/memos?since=0",
-      "GET /api/categories?since=5",
-      "GET /api/memos?since=3",
+      "GET /api/app/categories?since=0",
+      "GET /api/app/memos?since=0",
+      "GET /api/app/categories?since=5",
+      "GET /api/app/memos?since=3",
     ]);
   });
 
@@ -262,9 +262,9 @@ describe("受け取る", () => {
     await wait(30 * SECOND);
     await wait(30 * SECOND);
     expect(pulls(sent.requests())).toEqual([
-      "GET /api/memos?since=0",
-      "GET /api/memos?since=7",
-      "GET /api/memos?since=9",
+      "GET /api/app/memos?since=0",
+      "GET /api/app/memos?since=7",
+      "GET /api/app/memos?since=9",
     ]);
   });
 
@@ -365,8 +365,8 @@ describe("同期ボタン(syncNow)", () => {
     const done = syncNow();
     await idle();
     expect(await done).toBe(true);
-    expect(sent.requests()[0]).toBe("PUT /api/memos/a");
-    expect(sent.requests().at(-1)).toMatch(/^GET \/api\/memos\?since=/);
+    expect(sent.requests()[0]).toBe("PUT /api/app/memos/a");
+    expect(sent.requests().at(-1)).toMatch(/^GET \/api\/app\/memos\?since=/);
     expect(memos.list.map((memo) => memo.id)).toContain("x");
   });
 
@@ -444,7 +444,7 @@ describe("ログインが要るとき(401)", () => {
     expect(session.loginRequired).toBe(true);
     expect(syncStatus.failing).toBe(false);
     await wait(10 * MINUTE);
-    expect(sent.requests()).toEqual(["PUT /api/memos/a"]);
+    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
   });
 
   it.each([
@@ -478,10 +478,10 @@ describe("ログインが要るとき(401)", () => {
     resumeSync();
     await idle();
     expect(sent.requests()).toEqual([
-      "POST /api/auth/login",
-      "PUT /api/memos/a",
-      "GET /api/categories?since=0",
-      "GET /api/memos?since=0",
+      "POST /api/app/auth/login",
+      "PUT /api/app/memos/a",
+      "GET /api/app/categories?since=0",
+      "GET /api/app/memos?since=0",
     ]);
   });
 });

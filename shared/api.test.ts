@@ -42,7 +42,7 @@ describe("メモ", () => {
   it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
     fetchMock.mockResolvedValue(json({ memos: [], seq: 7 }));
     expect(await getMemos(3)).toEqual({ memos: [], seq: 7 });
-    expect(lastCall()).toEqual(["/api/memos?since=3", undefined]);
+    expect(lastCall()).toEqual(["/api/app/memos?since=3", undefined]);
   });
 
   it("送るときは、ID をパスに、決まった項目だけを JSON で送る(ID は本文に入れない)", async () => {
@@ -50,7 +50,7 @@ describe("メモ", () => {
     const response = await putMemo(m);
     expect(response.status).toBe(200);
     const [url, init] = lastCall();
-    expect(url).toBe("/api/memos/m1");
+    expect(url).toBe("/api/app/memos/m1");
     expect(init).toMatchObject({ method: "PUT", headers: { "content-type": "application/json" } });
     expect(sentJson()).toEqual({
       body: "本文",
@@ -64,7 +64,7 @@ describe("メモ", () => {
 
   it("削除は、ID のパスに DELETE を送る", async () => {
     await deleteMemo("m1");
-    expect(lastCall()).toEqual(["/api/memos/m1", { method: "DELETE" }]);
+    expect(lastCall()).toEqual(["/api/app/memos/m1", { method: "DELETE" }]);
   });
 });
 
@@ -72,14 +72,14 @@ describe("カテゴリ", () => {
   it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
     fetchMock.mockResolvedValue(json({ categories: [], seq: 2 }));
     expect(await getCategories(1)).toEqual({ categories: [], seq: 2 });
-    expect(lastCall()).toEqual(["/api/categories?since=1", undefined]);
+    expect(lastCall()).toEqual(["/api/app/categories?since=1", undefined]);
   });
 
   it("送るときは、ID をパスに、決まった項目だけを JSON で送る", async () => {
     const c = { id: "c1", name: "仕事", position: 2, createdAt: 3, updatedAt: 4 };
     await putCategory(c);
     const [url, init] = lastCall();
-    expect(url).toBe("/api/categories/c1");
+    expect(url).toBe("/api/app/categories/c1");
     expect(init).toMatchObject({ method: "PUT", headers: { "content-type": "application/json" } });
     expect(sentJson()).toEqual({
       name: c.name,
@@ -91,7 +91,7 @@ describe("カテゴリ", () => {
 
   it("削除は、ID のパスに DELETE を送る", async () => {
     await deleteCategory("c1");
-    expect(lastCall()).toEqual(["/api/categories/c1", { method: "DELETE" }]);
+    expect(lastCall()).toEqual(["/api/app/categories/c1", { method: "DELETE" }]);
   });
 });
 
@@ -114,7 +114,7 @@ describe("画像", () => {
     const image = new Blob(["x"], { type: "image/webp" });
     await putImage("i1", "thumb", image);
     expect(lastCall()).toEqual([
-      "/api/images/i1/thumb",
+      "/api/app/images/i1/thumb",
       { method: "PUT", headers: { "content-type": "image/webp" }, body: image },
     ]);
   });
@@ -122,7 +122,7 @@ describe("画像", () => {
   it("読むときは、中身を返す", async () => {
     fetchMock.mockResolvedValue(new Response(new Blob(["中身"], { type: "image/webp" })));
     const blob = await getImage("i1", "large");
-    expect(lastCall()[0]).toBe("/api/images/i1/large");
+    expect(lastCall()[0]).toBe("/api/app/images/i1/large");
     expect(await blob!.text()).toBe("中身");
   });
 
@@ -142,7 +142,7 @@ describe("画像", () => {
 it("ログインは、合言葉を JSON で POST する", async () => {
   await login("ひみつ");
   const [url, init] = lastCall();
-  expect(url).toBe("/api/auth/login");
+  expect(url).toBe("/api/app/auth/login");
   expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json" } });
   expect(sentJson()).toEqual({ passphrase: "ひみつ" });
 });

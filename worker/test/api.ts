@@ -10,9 +10,9 @@ export async function logIn(): Promise<void> {
   cookie = await loginCookie();
 }
 
-// ログインした端末として、/api の下を呼ぶ(path は /api より後。例: /categories)
+// ログインした端末として、画面用の API(/api/app の下)を呼ぶ(path は /api/app より後。例: /categories)
 export function callApi(path: string, init: RequestInit = {}): Promise<Response> {
-  return exports.default.fetch(`https://jeep.test/api${path}`, {
+  return exports.default.fetch(`https://jeep.test/api/app${path}`, {
     ...init,
     headers: { "content-type": "application/json", cookie, ...init.headers },
   });

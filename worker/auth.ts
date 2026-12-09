@@ -45,7 +45,7 @@ function setTokenCookie(c: Context<AppEnv>, token: string): void {
     httpOnly: true,
     secure: true,
     sameSite: "Strict",
-    path: "/api",
+    path: "/api/app",
     maxAge: TOKEN_TTL_MS / 1000,
   });
 }

@@ -34,7 +34,7 @@ describe("端末の保存にないとき", () => {
     const loaded = await loadImage("i", "thumb");
     expect(await text(loaded)).toBe("from-server");
     expect(loaded?.type).toBe("image/webp");
-    expect(sent.requests()).toEqual(["GET /api/images/i/thumb"]);
+    expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb"]);
 
     const stored = await getImage("i", "thumb");
     expect(await text(stored)).toBe("from-server");
@@ -47,7 +47,7 @@ describe("端末の保存にないとき", () => {
     await loadImage("i", "thumb");
 
     expect(await text(await loadImage("i", "large"))).toBe("large");
-    expect(sent.requests()).toEqual(["GET /api/images/i/thumb", "GET /api/images/i/large"]);
+    expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/large"]);
   });
 
   it("サーバーにもまだない(404)なら undefined。端末には何も残さず、次はまた聞く(後で届くことがあるため)", async () => {
@@ -56,7 +56,7 @@ describe("端末の保存にないとき", () => {
     expect(await loadImage("i", "thumb")).toBeUndefined();
     expect(await getImage("i", "thumb")).toBeUndefined();
     await loadImage("i", "thumb");
-    expect(sent.requests()).toEqual(["GET /api/images/i/thumb", "GET /api/images/i/thumb"]);
+    expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/thumb"]);
   });
 
   it("端末に残せなくても(容量の不足等)、読めた画像は返し、失敗を記録する", async () => {

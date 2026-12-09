@@ -171,7 +171,7 @@ describe("受け付ける値", () => {
   });
 
   it("ログインしていなければ 401", async () => {
-    const res = await exports.default.fetch("https://jeep.test/api/categories");
+    const res = await exports.default.fetch("https://jeep.test/api/app/categories");
     expect(res.status).toBe(401);
   });
 });

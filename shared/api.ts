@@ -2,8 +2,11 @@ import type { Category } from "./category";
 import type { ImageKind } from "./image";
 import type { Memo } from "./memo";
 
-// サーバー(/api)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
+// サーバーの画面用の API(/api/app)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
 // 応答の扱い(成功・送り直し等)は呼び出し側が決めるため、Response をそのまま返す
+
+// 画面用の API のパスの頭(外部用の /api/v1 とは分ける)
+const APP_API = "/api/app";
 
 // サーバーが 401(未ログイン・期限切れ)を返したことを表す。受け取った側は送り直しを止め、ログインを促す
 export class UnauthorizedError extends Error {
@@ -20,10 +23,10 @@ export type Remote<T> = T & { deletedAt: number | null };
 
 export type RemoteMemo = Remote<Memo>;
 
-// メモの受け取り(GET /api/memos)で返る形。seq は次に受け取るときの since
+// メモの受け取り(GET /api/app/memos)で返る形。seq は次に受け取るときの since
 export type MemosResponse = { memos: RemoteMemo[]; seq: number };
 
-// メモの追加・編集(PUT /api/memos/:id)で送る形
+// メモの追加・編集(PUT /api/app/memos/:id)で送る形
 export type MemoInput = Pick<
   Memo,
   "body" | "createdAt" | "updatedAt" | "trashedAt" | "categoryId" | "images"
@@ -31,13 +34,13 @@ export type MemoInput = Pick<
 
 export type RemoteCategory = Remote<Category>;
 
-// カテゴリの受け取り(GET /api/categories)で返る形。seq は次に受け取るときの since
+// カテゴリの受け取り(GET /api/app/categories)で返る形。seq は次に受け取るときの since
 export type CategoriesResponse = { categories: RemoteCategory[]; seq: number };
 
-// カテゴリの追加・変更(PUT /api/categories/:id)で送る形
+// カテゴリの追加・変更(PUT /api/app/categories/:id)で送る形
 export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "updatedAt">;
 
-// ログイン(POST /api/auth/login)で送る形
+// ログイン(POST /api/app/auth/login)で送る形
 export type LoginInput = { passphrase: string };
 
 // 受け取りに失敗していたら投げる。ログインが要る(401)なら UnauthorizedError、ほかの失敗は what を添えて投げる
@@ -48,7 +51,7 @@ function throwIfFailed(response: Response, what: string): void {
 
 // since より後に変わったメモを受け取る。返る seq は次の since。失敗したら投げる
 export async function getMemos(since: number): Promise<MemosResponse> {
-  const response = await fetch(`/api/memos?since=${since}`);
+  const response = await fetch(`${APP_API}/memos?since=${since}`);
   throwIfFailed(response, "memos");
   return response.json();
 }
@@ -62,7 +65,7 @@ export function putMemo({
   categoryId,
   images,
 }: Memo): Promise<Response> {
-  return fetch(`/api/memos/${id}`, {
+  return fetch(`${APP_API}/memos/${id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -77,12 +80,12 @@ export function putMemo({
 }
 
 export function deleteMemo(id: string): Promise<Response> {
-  return fetch(`/api/memos/${id}`, { method: "DELETE" });
+  return fetch(`${APP_API}/memos/${id}`, { method: "DELETE" });
 }
 
 // since より後に変わったカテゴリを受け取る(メモと同じ形)。失敗したら投げる
 export async function getCategories(since: number): Promise<CategoriesResponse> {
-  const response = await fetch(`/api/categories?since=${since}`);
+  const response = await fetch(`${APP_API}/categories?since=${since}`);
   throwIfFailed(response, "categories");
   return response.json();
 }
@@ -94,7 +97,7 @@ export function putCategory({
   createdAt,
   updatedAt,
 }: Category): Promise<Response> {
-  return fetch(`/api/categories/${id}`, {
+  return fetch(`${APP_API}/categories/${id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name, position, createdAt, updatedAt } satisfies CategoryInput),
@@ -102,12 +105,12 @@ export function putCategory({
 }
 
 export function deleteCategory(id: string): Promise<Response> {
-  return fetch(`/api/categories/${id}`, { method: "DELETE" });
+  return fetch(`${APP_API}/categories/${id}`, { method: "DELETE" });
 }
 
 // 画像(大きい画像かサムネイル)を置く。本文は画像の中身そのもの。形式は、画像(Blob)が持つ形式を Content-Type に付けて伝える
 export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Response> {
-  return fetch(`/api/images/${id}/${kind}`, {
+  return fetch(`${APP_API}/images/${id}/${kind}`, {
     method: "PUT",
     headers: { "content-type": image.type },
     body: image,
@@ -117,7 +120,7 @@ export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Resp
 // 画像(大きい画像かサムネイル)を読む。まだサーバーにない(ほかの端末で付けて、まだ届いていない。404)なら undefined。
 // ログインが要る(401)なら UnauthorizedError、ほかの失敗も投げる
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
-  const response = await fetch(`/api/images/${id}/${kind}`);
+  const response = await fetch(`${APP_API}/images/${id}/${kind}`);
   if (response.status === 404) return undefined;
   throwIfFailed(response, `image ${id}/${kind}`);
   return response.blob();
@@ -125,7 +128,7 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
 
 // 合言葉でログインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
 export function login(passphrase: string): Promise<Response> {
-  return fetch("/api/auth/login", {
+  return fetch(`${APP_API}/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ passphrase } satisfies LoginInput),

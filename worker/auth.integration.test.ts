@@ -17,7 +17,7 @@ const db = drizzle(env.DB);
 
 // 送った中身をそのままログインに送り、応答を返す(受け付ける値を確かめるときは、これを直接使う)
 function postLogin(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
-  return exports.default.fetch("https://jeep.test/api/auth/login", {
+  return exports.default.fetch("https://jeep.test/api/app/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
@@ -40,7 +40,7 @@ async function loginToken(headers: Record<string, string> = {}): Promise<string>
 
 // ログインが要る API を、そのトークンで呼ぶ
 function useToken(token?: string): Promise<Response> {
-  return exports.default.fetch("https://jeep.test/api/memos", {
+  return exports.default.fetch("https://jeep.test/api/app/memos", {
     headers: token === undefined ? {} : { cookie: `${TOKEN_COOKIE}=${token}` },
   });
 }
@@ -93,12 +93,12 @@ describe("ログイン", () => {
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
-  it("Cookie は JS から読めず、ほかのサイトからは付かず、/api だけに付き、90日で切れる", async () => {
+  it("Cookie は JS から読めず、ほかのサイトからは付かず、画面用の API(/api/app)だけに付き、90日で切れる", async () => {
     const cookie = (await login()).headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/; HttpOnly/);
     expect(cookie).toMatch(/; Secure/);
     expect(cookie).toMatch(/; SameSite=Strict/);
-    expect(cookie).toMatch(/; Path=\/api/);
+    expect(cookie).toMatch(/; Path=\/api\/app;/);
     expect(cookie).toMatch(`; Max-Age=${(90 * DAY) / SECOND}`);
   });
 

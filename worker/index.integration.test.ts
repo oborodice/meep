@@ -21,14 +21,19 @@ describe("エラーの返し方", () => {
     expect(await res.json()).toEqual({ error: "Not Found" });
   });
 
+  it("画面用の API は /api/app の下だけにあり、/api の直下では 404", async () => {
+    const res = await call("/api/memos?since=0", { headers: { cookie } });
+    expect(res.status).toBe(404);
+  });
+
   it("知らないメソッドも 404", async () => {
-    const res = await call("/api/memos", { method: "POST", headers: { cookie } });
+    const res = await call("/api/app/memos", { method: "POST", headers: { cookie } });
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "Not Found" });
   });
 
   it("ログインしていなければ、値を確かめる前に 401(値が正しくなくても)", async () => {
-    const res = await call("/api/memos/not-a-uuid", {
+    const res = await call("/api/app/memos/not-a-uuid", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ body: 1 }),
@@ -37,7 +42,7 @@ describe("エラーの返し方", () => {
   });
 
   it("JSON でも Content-Type が付いていなければ、ほかと同じ形の 400", async () => {
-    const res = await call(`/api/memos/${crypto.randomUUID()}`, {
+    const res = await call(`/api/app/memos/${crypto.randomUUID()}`, {
       method: "PUT",
       headers: { cookie },
       body: JSON.stringify({
@@ -55,7 +60,7 @@ describe("エラーの返し方", () => {
   it("JSON として読めない本文も、ほかと同じ形の 400 にし、記録に残す(本文は残さない)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const id = crypto.randomUUID();
-    const res = await call(`/api/memos/${id}`, {
+    const res = await call(`/api/app/memos/${id}`, {
       method: "PUT",
       headers: { cookie, "content-type": "application/json" },
       body: "{bad",
@@ -64,7 +69,7 @@ describe("エラーの返し方", () => {
     expect(await res.json()).toEqual({ error: "Invalid request" });
     expect(warn).toHaveBeenCalledOnce();
     const logged = warn.mock.calls[0].join(" ");
-    expect(logged).toContain(`PUT /api/memos/${id}`);
+    expect(logged).toContain(`PUT /api/app/memos/${id}`);
     expect(logged).not.toContain("{bad");
   });
 
@@ -78,7 +83,7 @@ describe("エラーの返し方", () => {
       },
     };
     const res = await app.request(
-      "/api/auth/login",
+      "/api/app/auth/login",
       {
         method: "POST",
         headers: { "content-type": "application/json" },
