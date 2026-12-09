@@ -2,17 +2,25 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { logIn, newId } from "../test/api";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
-import { put, remove } from "../test/memos";
+import { find, memosSeq, put, remove } from "../test/memos";
 import type { ExternalMemo, ExternalMemosResponse } from "./memos";
 
 // メモとカテゴリは、画面用の API(ログインした端末)で入れ、外部用の API で取得する
 beforeAll(logIn);
 
-// 専用トークンを付けて、外部用のメモの取得を呼ぶ
-function fetchMemos(query = ""): Promise<Response> {
-  return exports.default.fetch(`https://jeep.test/api/v1/memos${query}`, {
-    headers: { authorization: `Bearer ${env.API_TOKEN}` },
+// 外部用のメモの API(/api/v1/memos の下)を呼ぶ。token: false なら、専用トークンを付けない
+function fetchMemos(
+  path = "",
+  { token = true, ...init }: RequestInit & { token?: boolean } = {},
+): Promise<Response> {
+  return exports.default.fetch(`https://jeep.test/api/v1/memos${path}`, {
+    ...init,
+    headers: token ? { authorization: `Bearer ${env.API_TOKEN}` } : {},
   });
+}
+
+function deleteMemo(id: string): Promise<Response> {
+  return fetchMemos(`/${id}`, { method: "DELETE" });
 }
 
 async function getMemos(query = ""): Promise<ExternalMemo[]> {
@@ -28,7 +36,7 @@ function only(memos: ExternalMemo[], ids: string[]): ExternalMemo[] {
 
 describe("GET /api/v1/memos", () => {
   it("専用トークンがなければ 401(入り口の確かめを通る)", async () => {
-    const res = await exports.default.fetch("https://jeep.test/api/v1/memos");
+    const res = await fetchMemos("", { token: false });
     expect(res.status).toBe(401);
   });
 
@@ -127,5 +135,67 @@ describe("カテゴリで絞る", () => {
     const res = await fetchMemos("?category=abc");
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "Invalid request" });
+  });
+});
+
+describe("DELETE /api/v1/memos/:id", () => {
+  it("ゴミ箱に入れ(時刻はサーバーの時計)、取得から外す。本文・時刻・カテゴリは変えない", async () => {
+    const id = newId();
+    await put(id, "本文", { createdAt: 10, updatedAt: 20 });
+
+    const before = Date.now();
+    expect((await deleteMemo(id)).status).toBe(204);
+    const after = Date.now();
+
+    expect(only(await getMemos(), [id])).toEqual([]);
+    const trashed = await find(id);
+    expect(trashed).toMatchObject({ body: "本文", createdAt: 10, updatedAt: 20, categoryId: null });
+    expect(trashed?.trashedAt).toBeGreaterThanOrEqual(before);
+    expect(trashed?.trashedAt).toBeLessThanOrEqual(after);
+  });
+
+  it("番号を振り、画面用の差分の受け取りで、ほかの端末に伝わる", async () => {
+    const id = newId();
+    await put(id, "本文");
+    const seq = await memosSeq();
+
+    await deleteMemo(id);
+    expect(await memosSeq()).toBe(seq + 1);
+  });
+
+  it("もうゴミ箱にあれば、何もせず 204(ゴミ箱に入れた時刻も番号も変えない)", async () => {
+    const id = newId();
+    await put(id, "本文", { trashedAt: 5 });
+    const seq = await memosSeq();
+
+    expect((await deleteMemo(id)).status).toBe(204);
+    expect((await find(id))?.trashedAt).toBe(5);
+    expect(await memosSeq()).toBe(seq);
+  });
+
+  it("ない・削除したメモなら 404", async () => {
+    const deleted = newId();
+    await put(deleted, "削除");
+    await remove(deleted);
+
+    for (const id of [newId(), deleted]) {
+      const res = await deleteMemo(id);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "Not Found" });
+    }
+  });
+
+  it("ID の形でなければ、ほかと同じ形の 400", async () => {
+    const res = await deleteMemo("not-a-uuid");
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid request" });
+  });
+
+  it("専用トークンがなければ 401", async () => {
+    const id = newId();
+    await put(id, "本文");
+    const res = await fetchMemos(`/${id}`, { method: "DELETE", token: false });
+    expect(res.status).toBe(401);
+    expect((await find(id))?.trashedAt).toBeNull();
   });
 });

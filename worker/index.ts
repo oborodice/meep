@@ -32,6 +32,7 @@ app.get("/health", (c) => c.json({ ok: true }));
 app.route("/app", appApi);
 app.route("/v1", v1);
 
+// 知らない URL と、各 API の「ない」(c.notFound())の応答
 app.notFound((c) => c.json({ error: "Not Found" }, 404));
 
 // Hono が自分で投げる 400(JSON として読めない本文等)も、invalidRequest で返し、記録に残す。

@@ -63,7 +63,7 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
 app.get("/:id/:kind", validate("param", imageParam), async (c) => {
   const { id, kind } = c.req.valid("param");
   const image = await c.env.IMAGES.get(imageKey(id, kind));
-  if (!image) return c.json({ error: "Not Found" }, 404);
+  if (!image) return c.notFound();
   return c.body(image.body, 200, {
     "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",
     "cache-control": "private, no-store",

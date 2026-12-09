@@ -1,11 +1,12 @@
-import { and, asc, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { MemoImage } from "#shared/image";
 import { categoryOf, inCategory } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { categories, memos } from "../schema";
-import { validate } from "../validate";
+import { currentSeq, withNextSeq } from "../seq";
+import { idParam, validate } from "../validate";
 
 // 外部用の API で返すメモの形(外に約束した形。項目を足すのはよいが、今ある項目は変えない)。
 // 時刻は UNIX 時間のミリ秒。category は今入っているカテゴリ(未分類・消えたカテゴリなら null)
@@ -66,6 +67,27 @@ app.get("/", validate("query", memosQuery), async (c) => {
       };
     }),
   } satisfies ExternalMemosResponse);
+});
+
+// メモをゴミ箱に入れる(完全には消さない。間違えても画面から戻せ、30日たてば定期処理で消える)。
+// ゴミ箱に入れた時刻はサーバーの時計で付け、番号を振って、ほかの端末に差分として伝える。
+// もうゴミ箱にあるなら、書き込みの条件で何も変えない(送り直しても結果は変わらない。番号の数え上げだけは進む)。
+// ない・削除したメモなら 404
+app.delete("/:id", validate("param", idParam), async (c) => {
+  const { id } = c.req.valid("param");
+  const db = c.var.db;
+
+  const live = and(eq(memos.id, id), isNull(memos.deletedAt));
+  const [memo] = await db.select({ id: memos.id }).from(memos).where(live);
+  if (!memo) return c.notFound();
+
+  await withNextSeq(db, [
+    db
+      .update(memos)
+      .set({ trashedAt: Date.now(), seq: currentSeq })
+      .where(and(live, isNull(memos.trashedAt))),
+  ]);
+  return c.body(null, 204);
 });
 
 export default app;

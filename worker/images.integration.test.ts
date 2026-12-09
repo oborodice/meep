@@ -85,9 +85,11 @@ describe("置く(PUT)と返す(GET)", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
   });
 
-  it("置いていない画像は 404", async () => {
+  it("置いていない画像は 404(知らない URL と同じ形)", async () => {
     const id = newId();
-    expect((await getImage(`${id}/large`)).status).toBe(404);
+    const res = await getImage(`${id}/large`);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Not Found" });
     // サムネイルだけ置いても、大きい画像はない
     await putImage(`${id}/thumb`, webp());
     expect((await getImage(`${id}/large`)).status).toBe(404);
