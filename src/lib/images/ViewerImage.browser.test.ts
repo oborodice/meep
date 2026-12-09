@@ -1,0 +1,90 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import { loadImage } from "./load";
+import ViewerImage from "./ViewerImage.svelte";
+import { webp } from "../../test/images";
+
+// 画像の読み方は差し替える(読めない・ログインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
+vi.mock("./load", () => ({ loadImage: vi.fn() }));
+
+const image = page.getByRole("img", { name: "画像1" });
+const failure = page.getByRole("alert");
+
+// 種類ごとに、読み終わるのをテストから進める形にする
+function loadOnDemand() {
+  const finish = new Map<string, (blob: Blob | undefined) => void>();
+  vi.mocked(loadImage).mockImplementation(
+    (_, kind) => new Promise((resolve) => finish.set(kind, resolve)),
+  );
+  return (kind: "thumb" | "large", blob: Blob | undefined) => finish.get(kind)!(blob);
+}
+
+function show() {
+  return render(ViewerImage, { id: "i", label: "画像1" });
+}
+
+beforeEach(() => {
+  vi.mocked(loadImage).mockReset();
+});
+
+it("サムネイルと大きい画像を読み、大きい画像を名前を付けて出す", async () => {
+  const thumb = webp();
+  const large = webp();
+  vi.mocked(loadImage).mockImplementation(async (_, kind) => (kind === "large" ? large : thumb));
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  await show();
+  await expect.poll(() => loadImage).toHaveBeenCalledWith("i", "large");
+  expect(loadImage).toHaveBeenCalledWith("i", "thumb");
+  const urlOf = (blob: Blob) =>
+    createObjectURL.mock.results[createObjectURL.mock.calls.findIndex(([b]) => b === blob)]?.value;
+  await expect.poll(() => urlOf(large)).toBeDefined();
+  await expect.element(image).toHaveAttribute("src", urlOf(large));
+  await expect.element(failure).not.toBeInTheDocument();
+});
+
+it("大きい画像を読み終えるまでは、サムネイルを出しておく", async () => {
+  const finish = loadOnDemand();
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  await show();
+  await expect.element(image).not.toBeInTheDocument();
+  finish("thumb", webp());
+  await expect.element(image).toHaveAttribute("src", createObjectURL.mock.results[0]?.value);
+  finish("large", webp());
+  await expect.poll(() => createObjectURL).toHaveBeenCalledTimes(2);
+  await expect.element(image).toHaveAttribute("src", createObjectURL.mock.results[1].value);
+});
+
+it("大きい画像が先に読めたら、後からサムネイルが届いても、大きい画像のまま", async () => {
+  const finish = loadOnDemand();
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  await show();
+  finish("large", webp());
+  await expect.poll(() => createObjectURL).toHaveBeenCalledOnce();
+  const large = createObjectURL.mock.results[0].value;
+  await expect.element(image).toHaveAttribute("src", large);
+  finish("thumb", webp());
+  await expect.poll(() => createObjectURL).toHaveBeenCalledTimes(2);
+  await expect.element(image).toHaveAttribute("src", large);
+});
+
+it("大きい画像を読めなければ、サムネイルのまま、そう伝える", async () => {
+  const finish = loadOnDemand();
+  await show();
+  finish("thumb", webp());
+  finish("large", undefined);
+  await expect.element(failure).toHaveTextContent("大きい画像を読めませんでした");
+  await expect.element(image).toBeInTheDocument();
+});
+
+it("消えたら、作った URL を片付ける", async () => {
+  vi.mocked(loadImage).mockImplementation(async () => webp());
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  const revoked = vi.spyOn(URL, "revokeObjectURL");
+  const { unmount } = await show();
+  await expect.poll(() => createObjectURL).toHaveBeenCalledTimes(2);
+  unmount();
+  expect(revoked.mock.calls.map(([url]) => url).sort()).toEqual(
+    createObjectURL.mock.results.map(({ value }) => value).sort(),
+  );
+});

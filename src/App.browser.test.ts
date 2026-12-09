@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { memo } from "#shared/test/memo";
+import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
@@ -12,6 +12,9 @@ import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { scrollToBottom } from "./test/scroll";
+import { markHistory } from "./test/history";
+import { webp } from "./test/images";
+import { viewer } from "./lib/images/viewer.svelte";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -28,6 +31,7 @@ vi.mock("./lib/sync/sync-status.svelte", async () => ({
   syncStatus: (await import("./test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 vi.mock("./lib/sync/sync", () => ({ resumeSync: vi.fn(), syncNow: vi.fn() }));
+vi.mock("./lib/images/load", () => ({ loadImage: vi.fn(async () => webp()) }));
 vi.mock("./lib/nav/route.svelte", async () => ({
   route: (await import("./test/fake-route.svelte")).fakeRoute,
 }));
@@ -204,4 +208,45 @@ it(`カードを少しずつ描画するのは画面ごと。ほかの画面に�
   fakeRoute.current = ALL;
   await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("すべてのメモ");
   await expect.poll(count).toBe(STEP);
+});
+
+describe("画像を大きく見る", () => {
+  let mark: ReturnType<typeof markHistory>;
+
+  beforeEach(() => {
+    mark = markHistory();
+  });
+
+  afterEach(async () => {
+    viewer.close();
+    await mark.settled();
+  });
+
+  it("カードの画像を押すと、大きく見る画面を出し、閉じると一覧に戻る", async () => {
+    fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
+    await render(App);
+    const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
+    await userEvent.click(page.getByRole("button", { name: "画像1を大きく見る" }));
+    await expect.element(dialog.getByRole("img", { name: "画像1" })).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "閉じる" }));
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(memoCards.nth(0)).toHaveValue("メモA");
+  });
+
+  // 開くと選択が画面へ移り、カードからはいったん離れる。閉じると、選択がカードの本文に戻る
+  it("選んでいるカードから開いて閉じると、カードは選んだまま。本文が空でも、画像があれば消さない", async () => {
+    fakeMemos.list = [memo("a", "", { images: [memoImage("i")] })];
+    await render(App);
+    const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
+    const removeButton = page.getByRole("button", { name: "画像1を外す" });
+    await userEvent.click(memoCards.nth(0));
+    await expect.element(removeButton).toBeInTheDocument();
+    await userEvent.click(page.getByRole("button", { name: "画像1を大きく見る" }));
+    await expect.element(dialog).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "閉じる" }));
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(memoCards.nth(0)).toHaveFocus();
+    await expect.element(removeButton).toBeInTheDocument();
+    expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+  });
 });

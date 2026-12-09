@@ -6,10 +6,12 @@
 <script lang="ts">
   import type { MemoImage } from "#shared/image";
   import ImageRemoveButton from "../../images/ImageRemoveButton.svelte";
+  import { viewer } from "../../images/viewer.svelte";
+  import { keepFocus } from "../../keep-focus";
   import CardThumbnail from "./CardThumbnail.svelte";
 
   // カードに付いている画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
-  // 枠に収まらない分は、最後の枠に「+N」で数を出す。
+  // 枠に収まらない分は、最後の枠に「+N」で数を出す。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
   // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せる
   let { images, onremove }: { images: readonly MemoImage[]; onremove?: (id: string) => void } =
     $props();
@@ -22,6 +24,21 @@
   const frame = "aspect-square overflow-hidden rounded-box bg-base-200";
 </script>
 
+<!-- 押すと、start 枚目(0から数える)の画像から大きく見る。
+     押してもカードを選ばない(押した瞬間に選ぶと「×」と「画像を付ける」が出てカードの形が変わり、
+     閉じた後も選択がこのボタンに戻って、選んだままになるため) -->
+{#snippet openButton(start: number, label: string, className: string, text = "")}
+  <button
+    class={[className, "cursor-zoom-in"]}
+    type="button"
+    aria-label={label}
+    onpointerdown={keepFocus}
+    onclick={() => viewer.open(images, start)}
+  >
+    {text}
+  </button>
+{/snippet}
+
 {#if images.length > 0}
   <!-- 列の数は、枠の数に合わせる -->
   <ul
@@ -32,14 +49,21 @@
     {#each shown as image, i (image.id)}
       <li class="relative">
         <div class={frame}><CardThumbnail id={image.id} label="画像{i + 1}" /></div>
+        <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
+        {@render openButton(i, `画像${i + 1}を大きく見る`, "absolute inset-0 rounded-box")}
         {#if onremove}
           <ImageRemoveButton n={i + 1} onclick={() => onremove(image.id)} />
         {/if}
       </li>
     {/each}
     {#if overflow}
-      <li class={[frame, "grid place-items-center text-lg"]} aria-label="ほかに{rest}枚">
-        +{rest}
+      <li class={frame} aria-label="ほかに{rest}枚">
+        {@render openButton(
+          shown.length,
+          `画像${shown.length + 1}から大きく見る`,
+          "grid size-full place-items-center text-lg",
+          `+${rest}`,
+        )}
       </li>
     {/if}
   </ul>

@@ -12,6 +12,7 @@
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import TrashList from "./lib/memos/TrashList.svelte";
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
+  import ImageViewerHost from "./lib/images/ImageViewerHost.svelte";
 </script>
 
 <!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す(テーマは選べる)。ログインできたら、いつもの画面に戻る -->
@@ -43,5 +44,6 @@
     {/if}
 
     <UndoTrash />
+    <ImageViewerHost />
   </AppShell>
 {/if}

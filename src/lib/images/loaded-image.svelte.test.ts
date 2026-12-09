@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnauthorizedError } from "#shared/api";
 import { loadImage } from "./load";
-import { Thumbnail } from "./thumbnail.svelte";
+import { LoadedImage } from "./loaded-image.svelte";
 
 // 画像の読み方は差し替える(端末の保存・サーバーから読むことは、load の結合テストで確かめている)
 vi.mock("./load", () => ({ loadImage: vi.fn() }));
@@ -22,67 +22,87 @@ beforeEach(() => {
 });
 
 describe("読む", () => {
-  it("サムネイルを読み、その URL を作る", async () => {
+  it("サムネイルを読み、その URL を作る。出せなかった印は立てない", async () => {
     const blob = image();
     vi.mocked(loadImage).mockResolvedValue(blob);
     const createObjectURL = vi.spyOn(URL, "createObjectURL");
-    const thumbnail = new Thumbnail("i");
-    expect(thumbnail.url).toBeNull();
+    const loaded = new LoadedImage("i", "thumb");
+    expect(loaded.url).toBeNull();
 
-    await thumbnail.load();
+    await loaded.load();
     expect(loadImage).toHaveBeenCalledExactlyOnceWith("i", "thumb");
     expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(blob);
-    expect(thumbnail.url).toBe(createObjectURL.mock.results[0].value);
+    expect(loaded.url).toBe(createObjectURL.mock.results[0].value);
+    expect(loaded.failed).toBe(false);
+  });
+
+  it("渡した種類(大きい画像)を読む", async () => {
+    vi.mocked(loadImage).mockResolvedValue(image("large"));
+    await new LoadedImage("i", "large").load();
+    expect(loadImage).toHaveBeenCalledExactlyOnceWith("i", "large");
   });
 
   it("もう出していれば、読み直さない", async () => {
     vi.mocked(loadImage).mockResolvedValue(image());
-    const thumbnail = new Thumbnail("i");
-    await thumbnail.load();
-    await thumbnail.load();
+    const loaded = new LoadedImage("i", "thumb");
+    await loaded.load();
+    await loaded.load();
     expect(loadImage).toHaveBeenCalledOnce();
   });
 
   it("読んでいる途中にまた呼ばれても、重ねて読まない", async () => {
     const finish = loadOnDemand();
-    const thumbnail = new Thumbnail("i");
-    const first = thumbnail.load();
-    await thumbnail.load();
+    const loaded = new LoadedImage("i", "thumb");
+    const first = loaded.load();
+    await loaded.load();
     expect(loadImage).toHaveBeenCalledOnce();
     finish(image());
     await first;
-    expect(thumbnail.url).not.toBeNull();
+    expect(loaded.url).not.toBeNull();
   });
 });
 
 describe("出せないとき", () => {
   it("まだサーバーにない(undefined)なら出さず、次に呼ばれたら読み直す", async () => {
     vi.mocked(loadImage).mockResolvedValueOnce(undefined).mockResolvedValueOnce(image());
-    const thumbnail = new Thumbnail("i");
-    await thumbnail.load();
-    expect(thumbnail.url).toBeNull();
-    await thumbnail.load();
-    expect(thumbnail.url).not.toBeNull();
+    const loaded = new LoadedImage("i", "thumb");
+    await loaded.load();
+    expect(loaded.url).toBeNull();
+    expect(loaded.failed).toBe(true);
+    await loaded.load();
+    expect(loaded.url).not.toBeNull();
+    expect(loaded.failed).toBe(false);
+  });
+
+  it("読み直している間は、出せなかった印を下ろす", async () => {
+    vi.mocked(loadImage).mockResolvedValueOnce(undefined);
+    const loaded = new LoadedImage("i", "thumb");
+    await loaded.load();
+    loadOnDemand();
+    void loaded.load();
+    expect(loaded.failed).toBe(false);
   });
 
   it("読めなかったら(500・通信の失敗等)出さずに記録し、次に呼ばれたら読み直す", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const failure = new Error("Failed to fetch image i/thumb (500)");
     vi.mocked(loadImage).mockRejectedValueOnce(failure).mockResolvedValueOnce(image());
-    const thumbnail = new Thumbnail("i");
-    await thumbnail.load();
-    expect(thumbnail.url).toBeNull();
+    const loaded = new LoadedImage("i", "thumb");
+    await loaded.load();
+    expect(loaded.url).toBeNull();
+    expect(loaded.failed).toBe(true);
     expect(error).toHaveBeenCalledExactlyOnceWith(failure);
-    await thumbnail.load();
-    expect(thumbnail.url).not.toBeNull();
+    await loaded.load();
+    expect(loaded.url).not.toBeNull();
   });
 
   it("ログインが要る(401)なら、出さず、記録もしない(同期の処理がログイン画面にするため)", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(loadImage).mockRejectedValue(new UnauthorizedError());
-    const thumbnail = new Thumbnail("i");
-    await thumbnail.load();
-    expect(thumbnail.url).toBeNull();
+    const loaded = new LoadedImage("i", "thumb");
+    await loaded.load();
+    expect(loaded.url).toBeNull();
+    expect(loaded.failed).toBe(true);
     expect(error).not.toHaveBeenCalled();
   });
 });
@@ -91,32 +111,33 @@ describe("使い終える", () => {
   it("作った URL を片付ける", async () => {
     vi.mocked(loadImage).mockResolvedValue(image());
     const revoked = vi.spyOn(URL, "revokeObjectURL");
-    const thumbnail = new Thumbnail("i");
-    await thumbnail.load();
-    const url = thumbnail.url;
-    thumbnail.dispose();
+    const loaded = new LoadedImage("i", "thumb");
+    await loaded.load();
+    const url = loaded.url;
+    loaded.dispose();
     expect(revoked).toHaveBeenCalledExactlyOnceWith(url);
-    expect(thumbnail.url).toBeNull();
+    expect(loaded.url).toBeNull();
   });
 
   it("読んでいる途中に使い終えたら、読めても URL を作らない。その後は読まない", async () => {
     const finish = loadOnDemand();
     const createObjectURL = vi.spyOn(URL, "createObjectURL");
-    const thumbnail = new Thumbnail("i");
-    const loading = thumbnail.load();
-    thumbnail.dispose();
+    const loaded = new LoadedImage("i", "thumb");
+    const loading = loaded.load();
+    loaded.dispose();
     finish(image());
     await loading;
     expect(createObjectURL).not.toHaveBeenCalled();
-    expect(thumbnail.url).toBeNull();
+    expect(loaded.url).toBeNull();
+    expect(loaded.failed).toBe(false);
 
-    await thumbnail.load();
+    await loaded.load();
     expect(loadImage).toHaveBeenCalledOnce();
   });
 
   it("出す前に使い終えても、片付けるものがなければ何もしない", () => {
     const revoked = vi.spyOn(URL, "revokeObjectURL");
-    new Thumbnail("i").dispose();
+    new LoadedImage("i", "thumb").dispose();
     expect(revoked).not.toHaveBeenCalled();
   });
 });

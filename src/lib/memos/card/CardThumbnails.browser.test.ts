@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import type { MemoImage } from "#shared/image";
 import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../../images/load";
+import { viewer } from "../../images/viewer.svelte";
 import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { webp } from "../../../test/images";
 
@@ -20,6 +21,10 @@ const thumbnails = list.getByRole("img");
 beforeEach(() => {
   vi.mocked(loadImage).mockReset();
   vi.mocked(loadImage).mockImplementation(async () => webp());
+});
+
+afterEach(() => {
+  viewer.close();
 });
 
 it("画像がなければ、何も出さない", async () => {
@@ -104,6 +109,46 @@ describe("外せるとき(カードを選んでいる間)", () => {
   it("外せないとき(onremove を渡さない)は、「×」を出さない", async () => {
     await render(CardThumbnails, { images: images(2) });
     await expect.poll(() => thumbnails.all()).toHaveLength(2);
-    await expect.element(page.getByRole("button")).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: /を外す/ })).not.toBeInTheDocument();
+  });
+});
+
+// 大きく見る画面そのものは、ImageViewer のテストで確かめる。ここでは、どの並びのどの画像から開くかだけ
+describe("押して大きく見る", () => {
+  it("押した画像から、付いている画像の並びで開く", async () => {
+    const all = images(3);
+    await render(CardThumbnails, { images: all });
+    await userEvent.click(page.getByRole("button", { name: "画像2を大きく見る" }));
+    expect(viewer.current).toEqual({ images: all, start: 1 });
+  });
+
+  it("「+N」を押すと、その枠の画像から開く", async () => {
+    const all = images(THUMBNAIL_SLOTS + 2);
+    await render(CardThumbnails, { images: all });
+    await userEvent.click(
+      page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS}から大きく見る` }),
+    );
+    expect(viewer.current).toEqual({ images: all, start: THUMBNAIL_SLOTS - 1 });
+  });
+
+  it("外せるときも、画像を押せば開く。「×」を押しても開かない", async () => {
+    const all = images(THUMBNAIL_SLOTS + 1);
+    await render(CardThumbnails, { images: all, onremove: vi.fn() });
+    await userEvent.click(page.getByRole("button", { name: "画像1を外す" }));
+    expect(viewer.current).toBeNull();
+    await userEvent.click(
+      page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 1}を大きく見る` }),
+    );
+    expect(viewer.current).toEqual({ images: all, start: THUMBNAIL_SLOTS });
+  });
+
+  it("押しても、選択を今の場所に残す(カードの本文を選んだままにする)", async () => {
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    await render(CardThumbnails, { images: images(1) });
+    await userEvent.click(page.getByRole("button", { name: "画像1を大きく見る" }));
+    expect(document.activeElement).toBe(input);
+    input.remove();
   });
 });

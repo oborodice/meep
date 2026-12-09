@@ -1,0 +1,26 @@
+import { afterEach, expect, it } from "vitest";
+import { memoImage } from "#shared/test/memo";
+import { viewer } from "./viewer.svelte";
+
+afterEach(() => {
+  viewer.close();
+});
+
+it("始めは何も出していない", () => {
+  expect(viewer.current).toBeNull();
+});
+
+it("開くと、画像の並びと始めの画像を持つ。閉じると何も出さない", () => {
+  const images = [memoImage("a"), memoImage("b")];
+  viewer.open(images, 1);
+  expect(viewer.current).toEqual({ images, start: 1 });
+  viewer.close();
+  expect(viewer.current).toBeNull();
+});
+
+it("並びは開いたときのものを持つ(後で元の並びが変わっても、出している画像は変えない)", () => {
+  const images = [memoImage("a"), memoImage("b")];
+  viewer.open(images, 0);
+  images.pop();
+  expect(viewer.current?.images).toHaveLength(2);
+});

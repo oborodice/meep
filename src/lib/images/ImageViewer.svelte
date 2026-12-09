@@ -1,0 +1,88 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import type { MemoImage } from "#shared/image";
+  import { openBackLayer } from "../nav/back-layer";
+  import ViewerImage from "./ViewerImage.svelte";
+
+  // 画像を画面いっぱいに大きく出す。前へ・次へ(矢印キーでも)で移り、閉じる・Esc・スマホの「戻る」で閉じる。
+  // 閉じたら onclose を呼ぶ(呼んだ側が、この画面を消す)
+  let {
+    images,
+    start,
+    onclose,
+  }: { images: readonly MemoImage[]; start: number; onclose: () => void } = $props();
+
+  // svelte-ignore state_referenced_locally
+  let index = $state(start);
+  let dialog: HTMLDialogElement;
+  let layer: ReturnType<typeof openBackLayer> | undefined;
+
+  // どの閉じ方(閉じるボタン・Esc・スマホの「戻る」)も、dialog を閉じ、閉じた知らせ(close)で片付ける。
+  // 消す前に dialog を閉じるのは、開いたまま消すと、選択が開く前の場所に戻らず、ページ全体に落ちるため
+  onMount(() => {
+    dialog.showModal();
+    // 「戻る」で印が戻ったら、dialog を閉じる(印はもう戻っているため、close では戻さない)
+    layer = openBackLayer(() => dialog.close());
+    // 閉じずに消えるのは、画面ごと切り替わるとき(ログイン画面になった等)だけのため、選択は戻さない
+    return () => layer?.dispose();
+  });
+
+  // dialog が閉じたら、履歴の印を戻し(「戻る」で閉じたときは、もう戻っている)、呼んだ側に知らせる
+  function onDialogClose() {
+    layer?.dispose();
+    onclose();
+  }
+
+  function move(step: number) {
+    index = Math.min(Math.max(index + step, 0), images.length - 1);
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key === "ArrowLeft") move(-1);
+    else if (e.key === "ArrowRight") move(1);
+  }
+</script>
+
+<!-- 画面いっぱいに出す(dialog の既定の大きさの上限と余白を外す) -->
+<dialog
+  class="m-0 h-dvh max-h-none w-dvw max-w-none bg-black/90 p-0 text-white"
+  aria-label="画像を大きく見る"
+  bind:this={dialog}
+  onclose={onDialogClose}
+  {onkeydown}
+>
+  <div class="relative flex size-full items-center justify-center p-12">
+    {#key images[index].id}
+      <ViewerImage id={images[index].id} label="画像{index + 1}" />
+    {/key}
+    <p class="absolute top-4 left-4 text-sm">{index + 1} / {images.length}</p>
+    <button
+      class="btn btn-circle absolute top-2 right-2"
+      type="button"
+      aria-label="閉じる"
+      onclick={() => dialog.close()}
+    >
+      ×
+    </button>
+    {#if images.length > 1}
+      <button
+        class="btn btn-circle absolute left-2"
+        type="button"
+        aria-label="前の画像"
+        disabled={index === 0}
+        onclick={() => move(-1)}
+      >
+        ‹
+      </button>
+      <button
+        class="btn btn-circle absolute right-2"
+        type="button"
+        aria-label="次の画像"
+        disabled={index === images.length - 1}
+        onclick={() => move(1)}
+      >
+        ›
+      </button>
+    {/if}
+  </div>
+</dialog>
