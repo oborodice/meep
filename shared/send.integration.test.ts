@@ -5,6 +5,7 @@ import { sendAll } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
 import { entry, memo, remove, save } from "./test/memos";
 import { saveImage } from "./test/images";
+import { memoImage } from "./test/memo";
 import { server } from "./test/server";
 
 // 送信待ちは ID の順に読まれるため、どのテストも a・b・c の順に送る。
@@ -172,6 +173,24 @@ describe("送っている間の変化", () => {
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/memos/a", "PUT /api/memos/c"]);
     expect(await getOutbox()).toEqual([entry("b", "delete", "categories")]);
+  });
+  it("送信待ちを読んだ後に画像が外されていたら、送らずに次へ進む(外したときに、送信待ちからも外れている)", async () => {
+    const sent = server(async (url) => {
+      if (url.endsWith("/x/large")) await save(memo("a", "a", { images: [memoImage("x")] }));
+      return 204;
+    });
+    await saveImage("x");
+    await saveImage("y");
+    await save(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
+
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "PUT /api/images/x/large",
+      "PUT /api/images/x/thumb",
+      "PUT /api/memos/a",
+    ]);
+    // 外した画像の送信待ちはない。メモは送っている間に直したため、次にもう一度送る
+    expect(await getOutbox()).toEqual([entry("a", "put")]);
   });
 });
 

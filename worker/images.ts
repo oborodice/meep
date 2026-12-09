@@ -8,9 +8,16 @@ import { invalidRequest, validate } from "./validate";
 // 画像の ID(端末で振った UUID)と、どれを置くか(large・thumb)
 const imageParam = z.object({ id: z.uuid(), kind: z.enum(IMAGE_KINDS) });
 
-// R2 の中の置き場所
-function key(id: string, kind: ImageKind): string {
-  return `images/${id}/${kind}`;
+// R2 の中の置き場所。画像ごとに images/{ID}/ の下に、大きい画像とサムネイルを置く
+export const IMAGE_PREFIX = "images/";
+
+export function imageKey(id: string, kind: ImageKind): string {
+  return `${IMAGE_PREFIX}${id}/${kind}`;
+}
+
+// 置き場所から、画像の ID を取り出す
+export function imageIdOf(key: string): string {
+  return key.slice(IMAGE_PREFIX.length).split("/")[0];
 }
 
 // 中身の頭の数バイトで、本当に WebP かを確かめる(RIFF・4バイト・WEBP)。送られてきた形式(Content-Type)だけを信じると、
@@ -45,8 +52,8 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   }
   if (!isWebp(bytes)) return invalidRequest(c, "body", `not ${type}`);
 
-  if (await c.env.IMAGES.head(key(id, kind))) return c.body(null, 204);
-  await c.env.IMAGES.put(key(id, kind), bytes, { httpMetadata: { contentType: type } });
+  if (await c.env.IMAGES.head(imageKey(id, kind))) return c.body(null, 204);
+  await c.env.IMAGES.put(imageKey(id, kind), bytes, { httpMetadata: { contentType: type } });
   return c.body(null, 204);
 });
 
@@ -55,7 +62,7 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
 // private: 共有のキャッシュ(途中の中継)にも残させない(ログインした端末だけが読めるため)
 app.get("/:id/:kind", validate("param", imageParam), async (c) => {
   const { id, kind } = c.req.valid("param");
-  const image = await c.env.IMAGES.get(key(id, kind));
+  const image = await c.env.IMAGES.get(imageKey(id, kind));
   if (!image) return c.json({ error: "Not Found" }, 404);
   return c.body(image.body, 200, {
     "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",

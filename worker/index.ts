@@ -6,6 +6,7 @@ import categories from "./categories";
 import images from "./images";
 import type { AppEnv } from "./env";
 import memos from "./memos";
+import { purgeOrphanImages } from "./image-cleanup";
 import { purgeExpiredTrash } from "./trash";
 import { invalidRequest } from "./validate";
 
@@ -40,8 +41,10 @@ app.onError((err, c) => {
 
 export default {
   fetch: app.fetch,
-  // 定期処理(wrangler.jsonc の triggers)。ゴミ箱の期限切れを消す
+  // 定期処理(wrangler.jsonc の triggers)。ゴミ箱の期限切れを消し、その後で、どのメモにも付いていない画像を消す
   async scheduled(controller, env) {
-    await purgeExpiredTrash(drizzle(env.DB), controller.scheduledTime);
+    const db = drizzle(env.DB);
+    await purgeExpiredTrash(db, controller.scheduledTime);
+    await purgeOrphanImages(db, env.IMAGES, controller.scheduledTime);
   },
 } satisfies ExportedHandler<Env>;

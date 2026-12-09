@@ -239,6 +239,29 @@ describe("カードで画像を付け足す・外す", () => {
     expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
   });
 
+  // 端末から消す決まりそのものは、端末の保存(db)のテストで確かめている。ここでは、外す・消すとつながっていることだけ
+  it("付け足して、まだ送っていない画像を外すと、端末から消し、送らない", async () => {
+    const { memos, getImage, getOutbox, helpers } = await loadWithImages([]);
+    memos.addImages("b", [resized("x")]);
+    const [{ id }] = inList(memos, "b")!.images;
+    await idle();
+    memos.removeImage("b", id);
+    await idle();
+    expect(await getImage(id, "large")).toBeUndefined();
+    expect(await getImage(id, "thumb")).toBeUndefined();
+    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+  });
+
+  it("完全に削除すると、付いていた画像も端末から消す", async () => {
+    const { memos, getImage } = await loadWithImages([]);
+    memos.addImages("b", [resized("x")]);
+    const [{ id }] = inList(memos, "b")!.images;
+    await idle();
+    memos.deleteForever("b");
+    await idle();
+    expect(await getImage(id, "large")).toBeUndefined();
+  });
+
   it("付いていない画像を外そうとしても、何もしない", async () => {
     const { memos, getOutbox } = await loadWithImages();
     memos.removeImage("b", "none");

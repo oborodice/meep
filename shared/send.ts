@@ -29,7 +29,7 @@ export async function sendAll(): Promise<void> {
 async function send(entry: OutboxEntry): Promise<void> {
   const response = await request(entry);
   // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
-  // (画像は、今は端末から消さないため起きない)
+  // (画像は、外されて端末から消えた。そのとき送信待ちからも外れているため、何もしない)
   if (!response) return;
 
   if (response.ok) return removeOutboxEntry(entry);
