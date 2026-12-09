@@ -4,7 +4,7 @@ import type { AppEnv } from "../env";
 import { sameSecret } from "../secret";
 import memos from "./memos";
 
-// 外部から使う API(/api/v1 の下)。roundrobin 等が、専用トークン(API_TOKEN)を
+// 外部から使う API(/api/v1 の下)。ほかの道具が、専用トークン(API_TOKEN)を
 // Authorization: Bearer で送って使う。外に約束した形のため、今ある操作の形は変えない(変えるなら版を分ける)
 const app = new OpenAPIHono<AppEnv>();
 
@@ -23,6 +23,13 @@ app.use(
     invalidToken: unauthorized,
   }),
 );
+
+// 仕様(openapi.yml)に、専用トークンの送り方を載せる
+app.openAPIRegistry.registerComponent("securitySchemes", "apiToken", {
+  type: "http",
+  scheme: "bearer",
+  description: "The API token (API_TOKEN on the server), sent as `Authorization: Bearer <token>`",
+});
 
 app.route("/memos", memos);
 

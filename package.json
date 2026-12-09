@@ -17,6 +17,7 @@
     "format:check": "oxfmt --check",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
+    "openapi": "vitest run --project unit worker/v1/openapi.test.ts --update",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply jeep --local"
   },
@@ -54,7 +55,8 @@
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2",
     "vitest-browser-svelte": "3.1.0",
-    "wrangler": "4.171.0"
+    "wrangler": "4.171.0",
+    "yaml": "2.9.1"
   },
   "allowScripts": {
     "esbuild": false,

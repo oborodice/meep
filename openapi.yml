@@ -1,0 +1,172 @@
+openapi: 3.1.0
+info:
+  title: jeep API
+  version: "1"
+  description: The external API of jeep, for other tools to read and tidy up the
+    memos written in the app. Send the API token with every request.
+servers:
+  - url: /api/v1
+security:
+  - apiToken: []
+components:
+  securitySchemes:
+    apiToken:
+      type: http
+      scheme: bearer
+      description: "The API token (API_TOKEN on the server), sent as `Authorization:
+        Bearer <token>`"
+  schemas:
+    Memo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Memo ID
+        body:
+          type: string
+          description: Memo text (may be empty when the memo has images)
+        createdAt:
+          type: integer
+          description: When the memo was written (UNIX time in milliseconds)
+        updatedAt:
+          type: integer
+          description: When the memo was last edited (UNIX time in milliseconds)
+        category:
+          type:
+            - object
+            - "null"
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+          required:
+            - id
+            - name
+          description: The category the memo is in, or null when uncategorized
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              width:
+                type: integer
+                minimum: 1
+              height:
+                type: integer
+                minimum: 1
+              type:
+                type: string
+                enum:
+                  - image/webp
+            required:
+              - id
+              - width
+              - height
+              - type
+          description: Images attached to the memo, in the order they were attached. Only
+            metadata; the image data cannot be fetched with this API yet
+      required:
+        - id
+        - body
+        - createdAt
+        - updatedAt
+        - category
+        - images
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+  parameters: {}
+paths:
+  /memos:
+    get:
+      operationId: listMemos
+      summary: List memos
+      description: Returns the memos that are not in the trash, oldest first (ties by
+        ID). Memos whose category was deleted count as uncategorized.
+      parameters:
+        - schema:
+            anyOf:
+              - type: string
+                enum:
+                  - none
+              - type: string
+                format: uuid
+            description: A category ID to get only the memos in that category, or `none` to
+              get only the uncategorized ones. Omit to get all
+          required: false
+          description: A category ID to get only the memos in that category, or `none` to
+            get only the uncategorized ones. Omit to get all
+          name: category
+          in: query
+      responses:
+        "200":
+          description: The memos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  memos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Memo"
+                required:
+                  - memos
+        "400":
+          description: "`category` is neither a category ID nor `none`"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: The API token is missing or wrong
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /memos/{id}:
+    delete:
+      operationId: trashMemo
+      summary: Move a memo to the trash
+      description: "Moves the memo to the trash instead of deleting it for good: it
+        can be restored from the app, and is deleted after 30 days. A memo
+        already in the trash is left as it is, so retrying is safe."
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: id
+          in: path
+      responses:
+        "204":
+          description: Moved to the trash (or already there)
+        "400":
+          description: The ID is not a UUID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: The API token is missing or wrong
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No such memo, or it has been deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+webhooks: {}

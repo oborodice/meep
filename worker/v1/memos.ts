@@ -1,6 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { categoryOf, inCategory } from "#shared/memo";
+import { categoryOf, inCategory, TRASH_DAYS } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { categories, memos } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
@@ -10,15 +10,23 @@ import { idParam, invalidRequestHook, memoImage } from "../validate";
 // 返す JSON がこの形と合っているかは、型チェックで確かめられる
 
 // 外部用の API で返すメモの形(外に約束した形。項目を足すのはよいが、今ある項目は変えない)。
-// 時刻は UNIX 時間のミリ秒。category は今入っているカテゴリ(未分類・消えたカテゴリなら null)
+// 説明の文は、仕様(openapi.yml)に出る。外部の人が読むため、英語で書く
+const MS = "UNIX time in milliseconds";
 const externalMemo = z
   .object({
-    id: z.uuid(),
-    body: z.string(),
-    createdAt: z.int(),
-    updatedAt: z.int(),
-    category: z.object({ id: z.uuid(), name: z.string() }).nullable(),
-    images: z.array(memoImage),
+    id: z.uuid().describe("Memo ID"),
+    body: z.string().describe("Memo text (may be empty when the memo has images)"),
+    createdAt: z.int().describe(`When the memo was written (${MS})`),
+    updatedAt: z.int().describe(`When the memo was last edited (${MS})`),
+    category: z
+      .object({ id: z.uuid(), name: z.string() })
+      .nullable()
+      .describe("The category the memo is in, or null when uncategorized"),
+    images: z
+      .array(memoImage)
+      .describe(
+        "Images attached to the memo, in the order they were attached. Only metadata; the image data cannot be fetched with this API yet",
+      ),
   })
   .openapi("Memo");
 const externalMemosResponse = z.object({ memos: z.array(externalMemo) });
@@ -32,34 +40,50 @@ const error = (description: string) => ({
   description,
   content: { "application/json": { schema: errorResponse } },
 });
+// 専用トークンの確かめ(index.ts)で返る 401。どの API にも載せる
+const unauthorizedResponse = error("The API token is missing or wrong");
 
 // category を省くと全部、none なら未分類だけ、カテゴリの ID ならそのカテゴリだけ
 const UNCATEGORIZED = "none";
 const memosQuery = z.object({
-  category: z.union([z.literal(UNCATEGORIZED), z.uuid()]).optional(),
+  category: z
+    .union([z.literal(UNCATEGORIZED), z.uuid()])
+    .optional()
+    .describe(
+      "A category ID to get only the memos in that category, or `none` to get only the uncategorized ones. Omit to get all",
+    ),
 });
 
 const listMemos = createRoute({
   method: "get",
   path: "/",
+  operationId: "listMemos",
+  summary: "List memos",
+  description:
+    "Returns the memos that are not in the trash, oldest first (ties by ID). Memos whose category was deleted count as uncategorized.",
   request: { query: memosQuery },
   responses: {
     200: {
-      description: "ゴミ箱以外の、今あるメモ(書いた順)",
+      description: "The memos",
       content: { "application/json": { schema: externalMemosResponse } },
     },
-    400: error("category が、カテゴリの ID でも none でもない"),
+    400: error("`category` is neither a category ID nor `none`"),
+    401: unauthorizedResponse,
   },
 });
 
 const trashMemo = createRoute({
   method: "delete",
   path: "/{id}",
+  operationId: "trashMemo",
+  summary: "Move a memo to the trash",
+  description: `Moves the memo to the trash instead of deleting it for good: it can be restored from the app, and is deleted after ${TRASH_DAYS} days. A memo already in the trash is left as it is, so retrying is safe.`,
   request: { params: idParam },
   responses: {
-    204: { description: "ゴミ箱に入れた(もうゴミ箱にあったときも)" },
-    400: error("ID が UUID でない"),
-    404: error("ない・削除したメモ"),
+    204: { description: "Moved to the trash (or already there)" },
+    400: error("The ID is not a UUID"),
+    401: unauthorizedResponse,
+    404: error("No such memo, or it has been deleted"),
   },
 });
 
