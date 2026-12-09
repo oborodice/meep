@@ -7,6 +7,7 @@ import type { LoginInput } from "#shared/api";
 import { DAY_MS } from "#shared/time";
 import type { AppEnv } from "./env";
 import { devices, loginThrottle } from "./schema";
+import { sameSecret, sha256 } from "./secret";
 import { validate } from "./validate";
 
 // 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
@@ -25,10 +26,6 @@ const USER_AGENT_MAX_LENGTH = 500;
 const loginInput = z.object({
   passphrase: z.string().min(1).max(1000),
 }) satisfies z.ZodType<LoginInput>;
-
-async function sha256(text: string): Promise<ArrayBuffer> {
-  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-}
 
 function toHex(bytes: ArrayBuffer | Uint8Array): string {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -97,9 +94,7 @@ app.post("/login", validate("json", loginInput), async (c) => {
     return c.json({ error: "Too many failed attempts" }, 429);
   }
 
-  // 比べる時間から合言葉を推測されないよう、ハッシュにして長さを揃え、一定時間で比べる
-  const [given, expected] = await Promise.all([sha256(passphrase), sha256(c.env.PASSPHRASE)]);
-  if (!crypto.subtle.timingSafeEqual(given, expected)) {
+  if (!(await sameSecret(passphrase, c.env.PASSPHRASE))) {
     await recordFailure(db, now);
     return c.json({ error: "Invalid passphrase" }, 401);
   }

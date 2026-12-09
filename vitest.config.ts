@@ -101,6 +101,7 @@ export default defineConfig({
               bindings: {
                 // .dev.vars の合言葉には頼らない(CI 等、.dev.vars がない所でも動くように)
                 PASSPHRASE: "test-passphrase",
+                API_TOKEN: "test-api-token",
                 // テストの前に D1 に当てるマイグレーション(worker/test/apply-migrations.ts で当てる)
                 TEST_MIGRATIONS: await readD1Migrations("./migrations"),
               },

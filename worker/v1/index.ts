@@ -1,0 +1,26 @@
+import { Hono } from "hono";
+import { bearerAuth } from "hono/bearer-auth";
+import type { AppEnv } from "../env";
+import { sameSecret } from "../secret";
+
+// 外部から使う API(/api/v1 の下)。roundrobin 等が、専用トークン(API_TOKEN)を
+// Authorization: Bearer で送って使う。外に約束した形のため、今ある操作の形は変えない(変えるなら版を分ける)
+const app = new Hono<AppEnv>();
+
+// トークンがない・違うときの応答(画面用の API の 401 と同じ形)
+const unauthorized = { message: { error: "Unauthorized" } };
+
+// 専用トークンだけで通す(ログインした端末の Cookie では通さない)。
+// サーバーに API_TOKEN が入っていなければ、誰も通さない(外部用を使っていないだけの、ふつうの状態のため、
+// 合言葉がないときのように投げず、断るだけにする)。
+// bearerAuth は、英数字と ._~+/- (末尾の = は許す)以外の文字を含むトークンを、比べる前に 400 で断るため、
+// API_TOKEN はその文字だけで作る
+app.use(
+  bearerAuth<AppEnv>({
+    verifyToken: (token, c) => (c.env.API_TOKEN ? sameSecret(token, c.env.API_TOKEN) : false),
+    noAuthenticationHeader: unauthorized,
+    invalidToken: unauthorized,
+  }),
+);
+
+export default app;

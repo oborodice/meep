@@ -11,6 +11,10 @@
   "triggers": {
     "crons": ["0 19 * * *"],
   },
+  // 秘密の値(wrangler secret put で入れる。手元は .dev.vars)。ここに並べた名前から、wrangler types が型を作る
+  "secrets": {
+    "required": ["PASSPHRASE", "API_TOKEN"],
+  },
   "observability": {
     "enabled": true,
   },
