@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { dataTransfer } from "../../test/data-transfer";
-import { paste } from "../../test/paste";
+import { dataTransfer } from "../../../test/data-transfer";
+import { paste } from "../../../test/paste";
 import { pastedImages, onImagePaste } from "./paste";
 
 // 貼り付けた中身は、本物のブラウザの DataTransfer で作る

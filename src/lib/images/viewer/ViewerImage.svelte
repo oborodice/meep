@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
-  import { LoadedImage } from "./loaded-image.svelte";
+  import { LoadedImage } from "../loaded-image.svelte";
 
   // 大きく見る画面の画像1枚。大きい画像を読み終えるまでは、サムネイル(ふつうはもう読んである)を引き伸ばして出しておく。
   // 大きい画像を読めなければ(オフラインで端末にもない等)、サムネイルのまま、そう伝える(次に開いたときに読み直す)

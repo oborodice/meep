@@ -1,5 +1,10 @@
 import { MAX_IMAGES } from "#shared/image";
-import { ImageTooLargeError, resizeImage, UnreadableImageError, type ResizedImage } from "./resize";
+import {
+  ImageTooLargeError,
+  resizeImage,
+  UnreadableImageError,
+  type ResizedImage,
+} from "../resize";
 
 // 付ける画像(縮めたもの)と、サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly image: ResizedImage; readonly url: string };

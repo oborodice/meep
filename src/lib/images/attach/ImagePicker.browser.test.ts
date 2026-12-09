@@ -4,12 +4,12 @@ import { render } from "vitest-browser-svelte";
 import { MAX_IMAGES } from "#shared/image";
 import { Attachments } from "./attachments.svelte";
 import ImagePicker from "./ImagePicker.svelte";
-import { resizeImage, type ResizedImage } from "./resize";
-import { resized } from "../../test/images";
+import { resizeImage, type ResizedImage } from "../resize";
+import { resized } from "../../../test/images";
 
 // 縮める処理は差し替える(縮めている間の表示を確かめるため。縮めることは、resize のテストで確かめている)
-vi.mock("./resize", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./resize")>()),
+vi.mock("../resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../resize")>()),
   resizeImage: vi.fn(),
 }));
 

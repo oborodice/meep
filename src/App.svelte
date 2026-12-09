@@ -12,8 +12,8 @@
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import TrashList from "./lib/memos/TrashList.svelte";
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
-  import ImageViewerHost from "./lib/images/ImageViewerHost.svelte";
-  import { preventFileDrop } from "./lib/images/drop.svelte";
+  import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
+  import { preventFileDrop } from "./lib/images/attach/drop.svelte";
 </script>
 
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように -->

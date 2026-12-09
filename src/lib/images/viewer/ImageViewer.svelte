@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { MemoImage } from "#shared/image";
-  import { openBackLayer } from "../nav/back-layer";
+  import { openBackLayer } from "../../nav/back-layer";
   import { Swipe } from "./swipe.svelte";
   import ViewerImage from "./ViewerImage.svelte";
 

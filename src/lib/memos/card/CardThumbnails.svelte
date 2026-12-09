@@ -5,8 +5,8 @@
 
 <script lang="ts">
   import type { MemoImage } from "#shared/image";
-  import ImageRemoveButton from "../../images/ImageRemoveButton.svelte";
-  import { viewer } from "../../images/viewer.svelte";
+  import ImageRemoveButton from "../../images/attach/ImageRemoveButton.svelte";
+  import { viewer } from "../../images/viewer/viewer.svelte";
   import { keepFocus } from "../../keep-focus";
   import CardThumbnail from "./CardThumbnail.svelte";
 

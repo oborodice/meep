@@ -14,7 +14,7 @@ import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte"
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
 import { webp } from "./test/images";
-import { viewer } from "./lib/images/viewer.svelte";
+import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、

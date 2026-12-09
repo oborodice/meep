@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { autosize } from "../../autosize";
-  import { Attachments } from "../../images/attachments.svelte";
-  import ImageErrors from "../../images/ImageErrors.svelte";
-  import ImagePicker from "../../images/ImagePicker.svelte";
-  import { onImagePaste } from "../../images/paste";
-  import { DROP_OUTLINE, DropZone } from "../../images/drop.svelte";
+  import { Attachments } from "../../images/attach/attachments.svelte";
+  import ImageErrors from "../../images/attach/ImageErrors.svelte";
+  import ImagePicker from "../../images/attach/ImagePicker.svelte";
+  import { onImagePaste } from "../../images/attach/paste";
+  import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
   import { keepFocus } from "../../keep-focus";
   import { CardFocus } from "./card-focus.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";

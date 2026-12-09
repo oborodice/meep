@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
-import { loadImage } from "./load";
+import { loadImage } from "../load";
 import ImageViewer from "./ImageViewer.svelte";
-import { markHistory } from "../../test/history";
-import { webp } from "../../test/images";
+import { markHistory } from "../../../test/history";
+import { webp } from "../../../test/images";
 
 // 画像の読み方は差し替える(1枚の出し方は、ViewerImage のテストで確かめている)
-vi.mock("./load", () => ({ loadImage: vi.fn() }));
+vi.mock("../load", () => ({ loadImage: vi.fn() }));
 
 const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
 const previous = dialog.getByRole("button", { name: "前の画像" });

@@ -4,7 +4,7 @@ import { render } from "vitest-browser-svelte";
 import type { MemoImage } from "#shared/image";
 import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../../images/load";
-import { viewer } from "../../images/viewer.svelte";
+import { viewer } from "../../images/viewer/viewer.svelte";
 import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { webp } from "../../../test/images";
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drag } from "../../test/drop";
+import { drag } from "../../../test/drop";
 import { DropZone, preventFileDrop } from "./drop.svelte";
 
 // ドラッグの知らせは、本物のブラウザの DragEvent と DataTransfer で作る

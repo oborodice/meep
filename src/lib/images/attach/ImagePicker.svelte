@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { keepFocus } from "../keep-focus";
+  import { keepFocus } from "../../keep-focus";
   import type { Attachments } from "./attachments.svelte";
 
   // 「画像を付ける」のボタンと、縮めている間の表示。書く欄とカードで使う。

@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
-import { loadImage } from "./load";
+import { loadImage } from "../load";
 import ImageViewerHost from "./ImageViewerHost.svelte";
 import { viewer } from "./viewer.svelte";
-import { markHistory } from "../../test/history";
-import { webp } from "../../test/images";
+import { markHistory } from "../../../test/history";
+import { webp } from "../../../test/images";
 
 // 大きく見る画面そのものは、ImageViewer のテストで確かめる。ここでは、開いた・閉じたとのつなぎだけ
-vi.mock("./load", () => ({ loadImage: vi.fn(async () => webp()) }));
+vi.mock("../load", () => ({ loadImage: vi.fn(async () => webp()) }));
 
 const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
 

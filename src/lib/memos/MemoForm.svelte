@@ -2,12 +2,12 @@
   import { onDestroy, onMount, tick } from "svelte";
   import { autosize, resize } from "../autosize";
   import { isEmptyMemo, isTooLong, lengthLabel } from "#shared/memo";
-  import { Attachments } from "../images/attachments.svelte";
-  import ImageErrors from "../images/ImageErrors.svelte";
-  import ImagePicker from "../images/ImagePicker.svelte";
-  import { onImagePaste } from "../images/paste";
-  import { DROP_OUTLINE, DropZone } from "../images/drop.svelte";
-  import ImageRemoveButton from "../images/ImageRemoveButton.svelte";
+  import { Attachments } from "../images/attach/attachments.svelte";
+  import ImageErrors from "../images/attach/ImageErrors.svelte";
+  import ImagePicker from "../images/attach/ImagePicker.svelte";
+  import { onImagePaste } from "../images/attach/paste";
+  import { DROP_OUTLINE, DropZone } from "../images/attach/drop.svelte";
+  import ImageRemoveButton from "../images/attach/ImageRemoveButton.svelte";
   import { memos } from "./memos.svelte";
 
   // 書いたメモを入れるカテゴリ。省くと未分類(すべてのメモの画面)

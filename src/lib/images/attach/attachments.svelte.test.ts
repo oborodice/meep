@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
-import { resized } from "../../test/images";
+import { resized } from "../../../test/images";
 import { Attachments } from "./attachments.svelte";
-import { ImageTooLargeError, resizeImage, UnreadableImageError, type ResizedImage } from "./resize";
+import {
+  ImageTooLargeError,
+  resizeImage,
+  UnreadableImageError,
+  type ResizedImage,
+} from "../resize";
 
 // 縮める処理は差し替える(本物で縮めることは、resize のブラウザのテストと、書く欄のテストで確かめている)
-vi.mock("./resize", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./resize")>()),
+vi.mock("../resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../resize")>()),
   resizeImage: vi.fn(),
 }));
 

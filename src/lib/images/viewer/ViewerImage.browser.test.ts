@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { loadImage } from "./load";
+import { loadImage } from "../load";
 import ViewerImage from "./ViewerImage.svelte";
-import { webp } from "../../test/images";
+import { webp } from "../../../test/images";
 
 // 画像の読み方は差し替える(読めない・ログインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
-vi.mock("./load", () => ({ loadImage: vi.fn() }));
+vi.mock("../load", () => ({ loadImage: vi.fn() }));
 
 const image = page.getByRole("img", { name: "画像1" });
 const failure = page.getByRole("alert");
