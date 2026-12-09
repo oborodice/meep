@@ -1,5 +1,4 @@
 import { MAX_IMAGES } from "#shared/image";
-import { requestPersistentStorage } from "./persist";
 import { ImageTooLargeError, resizeImage, UnreadableImageError, type ResizedImage } from "./resize";
 
 // 付ける画像(縮めたもの)と、サムネイルを出すための URL(ページの中だけで使う)
@@ -41,7 +40,6 @@ export class Attachments {
   // 上限の枚数を超えた分は足さず、そう伝える
   async add(files: readonly File[]): Promise<void> {
     if (files.length === 0) return;
-    requestPersistentStorage();
     const room = MAX_IMAGES - this.#items.length;
     this.#errors =
       files.length > room

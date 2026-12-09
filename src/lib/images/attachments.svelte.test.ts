@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
 import { resized } from "../../test/images";
 import { Attachments } from "./attachments.svelte";
-import { requestPersistentStorage } from "./persist";
 import { ImageTooLargeError, resizeImage, UnreadableImageError, type ResizedImage } from "./resize";
 
 // 縮める処理は差し替える(本物で縮めることは、resize のブラウザのテストと、書く欄のテストで確かめている)
@@ -10,8 +9,6 @@ vi.mock("./resize", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./resize")>()),
   resizeImage: vi.fn(),
 }));
-// 保存を消さないよう頼む処理(1回だけ頼むことは、persist のテストで確かめている)
-vi.mock("./persist", () => ({ requestPersistentStorage: vi.fn() }));
 
 // 選ぶファイル(中身は使わない。縮める処理を差し替えるため)
 function file(name: string): File {
@@ -48,7 +45,6 @@ beforeEach(() => {
   // ふだんは、ファイルの名前の縮めた画像をすぐ返す
   vi.mocked(resizeImage).mockReset();
   vi.mocked(resizeImage).mockImplementation(async (f) => resized((f as File).name));
-  vi.mocked(requestPersistentStorage).mockReset();
 });
 
 describe("足す", () => {
@@ -98,21 +94,12 @@ describe("足す", () => {
     expect([attachments.resizing, attachments.canPick]).toEqual([false, true]);
   });
 
-  it("選んだら、ブラウザに保存を消さないよう頼む", async () => {
-    const attachments = new Attachments();
-    await attachments.add([file("a")]);
-    expect(requestPersistentStorage).toHaveBeenCalled();
-  });
-
-  it("1枚も選ばなかったら、何もしない(前の知らせも残す・保存も頼まない)", async () => {
+  it("1枚も選ばなかったら、何もしない(前の知らせも残す)", async () => {
     vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
     const attachments = new Attachments();
     await attachments.add([file("x.heic")]);
-    vi.mocked(requestPersistentStorage).mockReset();
-
     await attachments.add([]);
     expect(attachments.errors).toEqual(["x.heic: 読めない画像です"]);
-    expect(requestPersistentStorage).not.toHaveBeenCalled();
   });
 });
 

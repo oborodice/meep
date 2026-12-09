@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from "svelte";
   import { autosize, resize } from "../autosize";
-  import { isBlank, isTooLong, lengthLabel } from "#shared/memo";
+  import { isEmptyMemo, isTooLong, lengthLabel } from "#shared/memo";
   import { Attachments } from "../images/attachments.svelte";
   import { memos } from "./memos.svelte";
 
@@ -12,12 +12,10 @@
   const attachments = new Attachments();
   let input: HTMLTextAreaElement;
   let fileInput: HTMLInputElement;
-  const blank = $derived(isBlank(body));
+  const empty = $derived(isEmptyMemo(body, attachments.items.length));
   const tooLong = $derived(isTooLong(body));
   // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
-  const canAdd = $derived(
-    (!blank || attachments.items.length > 0) && !tooLong && !attachments.resizing,
-  );
+  const canAdd = $derived(!empty && !tooLong && !attachments.resizing);
 
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため

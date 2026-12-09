@@ -13,8 +13,6 @@ vi.mock("./memos.svelte", () => ({ memos: { add: vi.fn() } }));
 // 画像を付ける決まり(上限・付けられないとき・URL の片付け等)は、Attachments のテストで確かめている。ここでは書く欄とのつなぎを確かめる。
 // 画像を縮める処理を見張る。ふだんは本物のまま動き、縮め終わるのを待たせる・すぐ返すときだけ差し替える
 vi.mock("../images/resize", { spy: true });
-// 保存を消さないよう頼む処理。本物のブラウザに頼まないよう差し替える(頼むことは、Attachments のテストで確かめている)
-vi.mock("../images/persist", () => ({ requestPersistentStorage: vi.fn() }));
 
 // 差し替えは、テストの終わりに本物に戻す(設定の restoreMocks は、vi.mock の見張りの差し替えを戻さないため)
 afterEach(() => {

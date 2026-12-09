@@ -15,9 +15,15 @@ export type Memo = {
   readonly images: readonly MemoImage[];
 };
 
-// 空白・改行だけの文字は空とみなす。メモの本文(空のメモ)と、カテゴリの名前(空白だけの名前は認めない)で使う
+// 空白・改行だけの文字は空とみなす。メモの本文(下の isEmptyMemo)と、カテゴリの名前(空白だけの名前は認めない)で使う
 export function isBlank(body: string): boolean {
   return body.trim() === "";
+}
+
+// 空のメモ: 本文が空(空白・改行だけ)で、画像も付いていない。画像だけのメモは空ではない。
+// 書く欄(空なら追加しない)とカード(空にして離れたら消す)の両方がこれを使い、判定が食い違わないようにする
+export function isEmptyMemo(body: string, imageCount: number): boolean {
+  return isBlank(body) && imageCount === 0;
 }
 
 // ゴミ箱に残す日数。過ぎたメモは、サーバーの定期処理(worker/trash.ts)が完全に削除する。ゴミ箱の画面の説明にも使う

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_BODY_LENGTH, isBlank, isTooLong, lengthLabel } from "./memo";
+import { MAX_BODY_LENGTH, isBlank, isEmptyMemo, isTooLong, lengthLabel } from "./memo";
 
 describe("isBlank", () => {
   it("空白・改行だけなら空とみなす", () => {
@@ -9,6 +9,20 @@ describe("isBlank", () => {
 
   it("文字が1つでもあれば空ではない", () => {
     expect(isBlank(" a ")).toBe(false);
+  });
+});
+
+describe("isEmptyMemo", () => {
+  it("本文が空(空白・改行だけ)で、画像もなければ空", () => {
+    expect(isEmptyMemo(" \n", 0)).toBe(true);
+  });
+
+  it("本文が空でも、画像があれば空ではない(画像だけのメモ)", () => {
+    expect(isEmptyMemo(" \n", 1)).toBe(false);
+  });
+
+  it("本文があれば、画像がなくても空ではない", () => {
+    expect(isEmptyMemo("a", 0)).toBe(false);
   });
 });
 

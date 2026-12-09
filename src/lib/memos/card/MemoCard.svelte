@@ -3,7 +3,7 @@
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
-  import { isBlank, isTooLong, lengthLabel, type Memo } from "#shared/memo";
+  import { isEmptyMemo, isTooLong, lengthLabel, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
@@ -23,15 +23,15 @@
     collapsible.measure();
   });
 
-  // 本文を空(空白・改行だけを含む)にして入力欄から離れたら、カードを消す(Keep と同じ)。画像があれば消さない(画像だけのメモ)。
+  // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にして入力欄から離れたら、カードを消す(Keep と同じ)。
   // 入力中は消さない。全部消して書き直す途中でカードが消えると困るため
-  function removeIfBlank() {
-    if (isBlank(memo.body) && memo.images.length === 0) memos.deleteForever(memo.id);
+  function removeIfEmpty() {
+    if (isEmptyMemo(memo.body, memo.images.length)) memos.deleteForever(memo.id);
   }
 
   // 入力欄から離れずにタブを閉じると blur が起きず、空のカードが残るため、閉じるときも同じように片付ける
   function onpagehide() {
-    if (document.activeElement === textarea) removeIfBlank();
+    if (document.activeElement === textarea) removeIfEmpty();
   }
 </script>
 
@@ -72,7 +72,7 @@
           }}
           onblur={(e) => {
             bubble.hideUnlessTo(e.relatedTarget);
-            removeIfBlank();
+            removeIfEmpty();
           }}
           {@attach autosize}
           {@attach collapsible.attach}
