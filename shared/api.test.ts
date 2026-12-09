@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { memo, memoImage } from "./test/memo";
+import {
+  deleteCategory,
+  deleteMemo,
+  getCategories,
+  getImage,
+  getMemos,
+  login,
+  putCategory,
+  putImage,
+  putMemo,
+  UnauthorizedError,
+} from "./api";
+
+// 通信(fetch)は差し替え、呼んだパス・送り方・送った中身と、応答の扱いを確かめる。
+// 本物のサーバーとのやり取りは、送る・受け取る処理の結合テストとサーバーのテストで確かめている
+
+const fetchMock = vi.fn<typeof fetch>();
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+});
+
+// 呼んだパスと、送り方(method・headers・body)
+function lastCall(): [string, RequestInit | undefined] {
+  const [url, init] = fetchMock.mock.lastCall!;
+  return [url as string, init];
+}
+
+// 最後に送った中身を、JSON として読む
+function sentJson(): unknown {
+  return JSON.parse(lastCall()[1]!.body as string);
+}
+
+function json(value: unknown, status = 200): Response {
+  return new Response(JSON.stringify(value), { status });
+}
+
+describe("メモ", () => {
+  it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
+    fetchMock.mockResolvedValue(json({ memos: [], seq: 7 }));
+    expect(await getMemos(3)).toEqual({ memos: [], seq: 7 });
+    expect(lastCall()).toEqual(["/api/memos?since=3", undefined]);
+  });
+
+  it("送るときは、ID をパスに、決まった項目だけを JSON で送る(ID は本文に入れない)", async () => {
+    const m = memo("m1", "本文", { trashedAt: 5, categoryId: "c1", images: [memoImage("i1")] });
+    const response = await putMemo(m);
+    expect(response.status).toBe(200);
+    const [url, init] = lastCall();
+    expect(url).toBe("/api/memos/m1");
+    expect(init).toMatchObject({ method: "PUT", headers: { "content-type": "application/json" } });
+    expect(sentJson()).toEqual({
+      body: "本文",
+      createdAt: 1,
+      updatedAt: 1,
+      trashedAt: 5,
+      categoryId: "c1",
+      images: [memoImage("i1")],
+    });
+  });
+
+  it("削除は、ID のパスに DELETE を送る", async () => {
+    await deleteMemo("m1");
+    expect(lastCall()).toEqual(["/api/memos/m1", { method: "DELETE" }]);
+  });
+});
+
+describe("カテゴリ", () => {
+  it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
+    fetchMock.mockResolvedValue(json({ categories: [], seq: 2 }));
+    expect(await getCategories(1)).toEqual({ categories: [], seq: 2 });
+    expect(lastCall()).toEqual(["/api/categories?since=1", undefined]);
+  });
+
+  it("送るときは、ID をパスに、決まった項目だけを JSON で送る", async () => {
+    const c = { id: "c1", name: "仕事", position: 2, createdAt: 3, updatedAt: 4 };
+    await putCategory(c);
+    const [url, init] = lastCall();
+    expect(url).toBe("/api/categories/c1");
+    expect(init).toMatchObject({ method: "PUT", headers: { "content-type": "application/json" } });
+    expect(sentJson()).toEqual({
+      name: c.name,
+      position: c.position,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+    });
+  });
+
+  it("削除は、ID のパスに DELETE を送る", async () => {
+    await deleteCategory("c1");
+    expect(lastCall()).toEqual(["/api/categories/c1", { method: "DELETE" }]);
+  });
+});
+
+describe("受け取りの失敗", () => {
+  it("401 なら、ログインが要ると投げる", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    await expect(getMemos(0)).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(getCategories(0)).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("ほかの失敗は、何を受け取れなかったかと状態の番号を添えて投げる", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+    await expect(getMemos(0)).rejects.toThrow("Failed to fetch memos (500)");
+    await expect(getCategories(0)).rejects.toThrow("Failed to fetch categories (500)");
+  });
+});
+
+describe("画像", () => {
+  it("置くときは、種類までのパスに、画像の中身をその形式で送る", async () => {
+    const image = new Blob(["x"], { type: "image/webp" });
+    await putImage("i1", "thumb", image);
+    expect(lastCall()).toEqual([
+      "/api/images/i1/thumb",
+      { method: "PUT", headers: { "content-type": "image/webp" }, body: image },
+    ]);
+  });
+
+  it("読むときは、中身を返す", async () => {
+    fetchMock.mockResolvedValue(new Response(new Blob(["中身"], { type: "image/webp" })));
+    const blob = await getImage("i1", "large");
+    expect(lastCall()[0]).toBe("/api/images/i1/large");
+    expect(await blob!.text()).toBe("中身");
+  });
+
+  it("まだサーバーにない(404)なら、ないと返す", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+    expect(await getImage("i1", "large")).toBeUndefined();
+  });
+
+  it("401 ならログインが要ると投げ、ほかの失敗は画像の ID と種類を添えて投げる", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    await expect(getImage("i1", "large")).rejects.toBeInstanceOf(UnauthorizedError);
+    fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+    await expect(getImage("i1", "thumb")).rejects.toThrow("Failed to fetch image i1/thumb (500)");
+  });
+});
+
+it("ログインは、合言葉を JSON で POST する", async () => {
+  await login("ひみつ");
+  const [url, init] = lastCall();
+  expect(url).toBe("/api/auth/login");
+  expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json" } });
+  expect(sentJson()).toEqual({ passphrase: "ひみつ" });
+});
+
+it("UnauthorizedError は Error の一種で、記録に出したときに分かる名前を持つ", () => {
+  const error = new UnauthorizedError();
+  expect(error.name).toBe("UnauthorizedError");
+  expect(error).toBeInstanceOf(Error);
+});

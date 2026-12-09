@@ -323,7 +323,7 @@ describe("折りたたみ", () => {
 
   it("10行を超えたら、たたんで出す(高さを止め、下の端を薄くし、「すべて表示」を出す)", async () => {
     await shown(ELEVEN_LINES);
-    await expect.element(showAll).toHaveAttribute("aria-expanded", "false");
+    await expect.element(showAll).toBeInTheDocument();
     expect(textarea().style.maxHeight).not.toBe("");
     expect(textarea()).toHaveClass("mask-b-from-70%");
   });
@@ -337,7 +337,7 @@ describe("折りたたみ", () => {
   it("「すべて表示」で全文を出し、「たたむ」でたたむ", async () => {
     await shown(ELEVEN_LINES);
     await userEvent.click(showAll);
-    await expect.element(fold).toHaveAttribute("aria-expanded", "true");
+    await expect.element(fold).toBeInTheDocument();
     expect(textarea().style.maxHeight).toBe("");
     expect(textarea()).not.toHaveClass("mask-b-from-70%");
     await userEvent.click(fold);

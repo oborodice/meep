@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL, TRASH, categoryRoute } from "./routes";
 
+// パスの細かい決まり(符号の戻し・どのパスを知らないとみなすか・同じ画面か)は、routes のテストで確かめている。
+// ここでは、開いたとき・戻る・切り替えるときに、URL と履歴をどう扱うかを確かめる
+
 // Node.js には URL と履歴がないため、使う分だけの代わりを置く。
 // 履歴(entries)は積んだパスを並べ、戻る(back)で1つ前のパスにして popstate を送る
 let path: string;
@@ -47,31 +50,18 @@ beforeEach(() => {
 });
 
 describe("開いたとき", () => {
-  it.each([
-    ["/", ALL],
-    ["/trash", TRASH],
-    ["/category/c1", categoryRoute("c1")],
-  ])("%s で開いたら、その画面を出す", async (start, current) => {
+  it("パスの画面を出し、URL はそのまま", async () => {
+    const [start, current] = ["/category/c1", categoryRoute("c1")];
     const route = await load(start);
     expect(route.current).toEqual(current);
     expect(history.replaceState).not.toHaveBeenCalled();
   });
 
-  // ID に使えない文字が入っていても、パスから戻せる(ID は UUID なので、ふつうは起きない)
-  it("カテゴリの ID は、パスに書けるよう符号にし、開いたときに戻す", async () => {
-    const route = await load("/category/a%2Fb");
-    expect(route.current).toEqual(categoryRoute("a/b"));
-    expect(route.path(categoryRoute("a/b"))).toBe("/category/a%2Fb");
+  it("知らないパスで開いたら、すべてのメモを出し、URL を / に直す(履歴は増やさない)", async () => {
+    const route = await load("/foo");
+    expect(route.current).toEqual(ALL);
+    expect(entries).toEqual(["/"]);
   });
-
-  it.each(["/foo", "/trash/x", "/category", "/category/", "/category/a/b"])(
-    "知らないパス(%s)で開いたら、すべてのメモを出し、URL を / に直す(履歴は増やさない)",
-    async (start) => {
-      const route = await load(start);
-      expect(route.current).toEqual(ALL);
-      expect(entries).toEqual(["/"]);
-    },
-  );
 });
 
 describe("切り替える(go)", () => {
@@ -136,17 +126,14 @@ describe("置き換える(replace)", () => {
 });
 
 describe("今の画面か(is)", () => {
-  it("同じ画面なら true。カテゴリは ID まで見る", async () => {
+  it("今の画面と同じなら true、違えば false", async () => {
     const route = await load("/category/c1");
     expect(route.is(categoryRoute("c1"))).toBe(true);
-    expect(route.is(categoryRoute("c2"))).toBe(false);
-    expect(route.is(ALL)).toBe(false);
+    expect(route.is(TRASH)).toBe(false);
   });
 });
 
 it("リンクに使うパスを返す", async () => {
   const route = await load();
-  expect(route.path(ALL)).toBe("/");
   expect(route.path(TRASH)).toBe("/trash");
-  expect(route.path(categoryRoute("c1"))).toBe("/category/c1");
 });
