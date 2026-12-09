@@ -2,9 +2,9 @@ import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategoryInput } from "#shared/api";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
-import { callApi, logIn, newId } from "./test/api";
-import { categoriesSeq, find, pull, put, putRaw, remove } from "./test/categories";
-import { memosSeq, put as putMemo } from "./test/memos";
+import { callApi, logIn, newId } from "../test/api";
+import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
+import { memosSeq, put as putMemo } from "../test/memos";
 
 beforeAll(logIn);
 

@@ -28,7 +28,7 @@
       "migrations_dir": "migrations",
     },
   ],
-  // 画像の置き場所(縮めた画像とサムネイル。worker/images.ts)。手元では、D1 と同じく手元のファイルで再現される
+  // 画像の置き場所(縮めた画像とサムネイル。worker/app/images.ts)。手元では、D1 と同じく手元のファイルで再現される
   "r2_buckets": [
     {
       "binding": "IMAGES",

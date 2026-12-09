@@ -5,10 +5,10 @@ import { getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { LoginInput } from "#shared/api";
 import { DAY_MS } from "#shared/time";
-import type { AppEnv } from "./env";
-import { devices, loginThrottle } from "./schema";
-import { sameSecret, sha256 } from "./secret";
-import { validate } from "./validate";
+import type { AppEnv } from "../env";
+import { devices, loginThrottle } from "../schema";
+import { sameSecret, sha256 } from "../secret";
+import { validate } from "../validate";
 
 // 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 

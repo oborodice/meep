@@ -17,7 +17,7 @@ export const memos = sqliteTable(
     trashedAt: integer("trashed_at"), // ゴミ箱に入れた時刻。null ならゴミ箱に入っていない(戻したら null に戻る)
     // 入っているカテゴリの ID。null なら未分類。カテゴリを消しても書き換えない(消えたカテゴリの ID のままのこともある)ため、外部キーにしない
     categoryId: text("category_id"),
-    // 付けた画像の一覧(ID・幅・高さ・形式)。JSON の文字で持つ。画像の中身は R2 に置く(images.ts)
+    // 付けた画像の一覧(ID・幅・高さ・形式)。JSON の文字で持つ。画像の中身は R2 に置く(app/images.ts)
     images: text("images", { mode: "json" }).$type<MemoImage[]>().notNull().default([]),
     deletedAt: integer("deleted_at"), // 削除した時刻。null なら削除されていない
     seq: integer("seq").notNull(), // サーバーが変更のたびに振る番号。差分の取得に使う

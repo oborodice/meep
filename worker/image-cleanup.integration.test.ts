@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { memoImage } from "#shared/test/memo";
 import { DAY_MS } from "#shared/time";
 import { purgeOrphanImages } from "./image-cleanup";
-import { imageKey } from "./images";
+import { imageKey } from "./app/images";
 import worker from "./index";
 import { logIn, newId } from "./test/api";
 import { put, remove } from "./test/memos";

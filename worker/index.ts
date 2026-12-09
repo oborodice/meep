@@ -1,11 +1,8 @@
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import auth from "./auth";
-import categories from "./categories";
-import images from "./images";
+import appApi from "./app";
 import type { AppEnv } from "./env";
-import memos from "./memos";
 import { purgeOrphanImages } from "./image-cleanup";
 import { purgeExpiredTrash } from "./trash";
 import { invalidRequest } from "./validate";
@@ -19,13 +16,6 @@ app.use(async (c, next) => {
   c.set("db", drizzle(c.env.DB));
   await next();
 });
-
-// 画面用の API(/api/app の下)。ログインした端末の Cookie で守る。画面と一緒に変えてよい(外に約束した形ではない)
-const appApi = new Hono<AppEnv>();
-appApi.route("/auth", auth);
-appApi.route("/memos", memos);
-appApi.route("/categories", categories);
-appApi.route("/images", images);
 
 // 動いているかの確かめ(ログインなし。画面用でも外部用でもない)
 app.get("/health", (c) => c.json({ ok: true }));

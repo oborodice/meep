@@ -1,7 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAX_IMAGE_BYTES } from "#shared/image";
-import { callApi, logIn, newId } from "./test/api";
+import { callApi, logIn, newId } from "../test/api";
 
 beforeAll(logIn);
 

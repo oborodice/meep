@@ -5,10 +5,10 @@ import type { CategoriesResponse, CategoryInput } from "#shared/api";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { isBlank } from "#shared/memo";
 import { requireDevice } from "./auth";
-import type { AppEnv } from "./env";
-import { categories } from "./schema";
-import { currentSeq, withNextSeq } from "./seq";
-import { idParam, sinceQuery, timestamp, validate } from "./validate";
+import type { AppEnv } from "../env";
+import { categories } from "../schema";
+import { currentSeq, withNextSeq } from "../seq";
+import { idParam, sinceQuery, timestamp, validate } from "../validate";
 
 const categoryInput = z.object({
   // 空白だけの名前は認めない(画面も同じ決まりで、追加・変更させない)

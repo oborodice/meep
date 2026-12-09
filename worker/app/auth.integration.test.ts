@@ -2,8 +2,8 @@ import { env, exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { devices, loginThrottle } from "./schema";
-import { loginCookie } from "./test/login";
+import { devices, loginThrottle } from "../schema";
+import { loginCookie } from "../test/login";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

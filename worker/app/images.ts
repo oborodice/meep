@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { IMAGE_KINDS, isImageType, MAX_IMAGE_BYTES, type ImageKind } from "#shared/image";
 import { requireDevice } from "./auth";
-import type { AppEnv } from "./env";
-import { invalidRequest, validate } from "./validate";
+import type { AppEnv } from "../env";
+import { invalidRequest, validate } from "../validate";
 
 // 画像の ID(端末で振った UUID)と、どれを置くか(large・thumb)
 const imageParam = z.object({ id: z.uuid(), kind: z.enum(IMAGE_KINDS) });

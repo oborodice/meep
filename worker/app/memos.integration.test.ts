@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { MemosResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
-import { logIn, newId } from "./test/api";
-import { api, find, memosSeq, pull, put, putRaw, remove } from "./test/memos";
+import { logIn, newId } from "../test/api";
+import { api, find, memosSeq, pull, put, putRaw, remove } from "../test/memos";
 
 beforeAll(logIn);
 

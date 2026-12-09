@@ -2,7 +2,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { and, isNotNull, isNull, lte } from "drizzle-orm";
 import { TRASH_DAYS } from "#shared/memo";
 import { DAY_MS } from "#shared/time";
-import { markDeleted } from "./memos";
+import { markDeleted } from "./app/memos";
 import { memos } from "./schema";
 
 // ゴミ箱に入れてから TRASH_DAYS 日たったメモを、完全に削除する(削除の印を付け、ほかの端末へは差分で伝える)。
