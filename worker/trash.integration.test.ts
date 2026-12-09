@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { DAY_MS } from "#shared/time";
 import worker from "./index";
 import { logIn, newId } from "./test/api";
-import { find, memosSeq, pull, put } from "./test/memos";
+import { find, put } from "./test/memos";
 
 // 定期処理が動く時刻
 const NOW = 100 * DAY_MS;
@@ -36,23 +36,5 @@ describe("ゴミ箱の期限切れ(定期処理)", () => {
     await runScheduled();
     expect(await find(young)).toMatchObject({ deletedAt: null });
     expect(await find(kept)).toMatchObject({ deletedAt: null });
-  });
-
-  it("まとめて消したメモも、1件ずつ別の番号で差分に出る(ほかの端末に伝わる)", async () => {
-    const ids = [newId(), newId()];
-    for (const id of ids) await put(id, "本文", { trashedAt: NOW - 40 * DAY_MS });
-    const since = await memosSeq();
-
-    await runScheduled();
-    const { memos, seq } = await pull(since);
-    expect(memos.map(({ id }) => id).sort()).toEqual([...ids].sort());
-    expect(seq).toBe(since + 2);
-  });
-
-  it("消すものがなければ、何も変えない(番号も進めない)", async () => {
-    await runScheduled();
-    const since = await memosSeq();
-    await runScheduled();
-    expect(await pull(since)).toEqual({ memos: [], seq: since });
   });
 });

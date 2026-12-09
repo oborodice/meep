@@ -1,5 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
-import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { gt, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { MemoInput, MemosResponse } from "#shared/api";
@@ -7,6 +6,7 @@ import { IMAGE_TYPES, MAX_IMAGES } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { requireDevice } from "./auth";
 import type { AppEnv } from "../env";
+import { markDeleted } from "../mark-deleted";
 import { memos } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
 import { idParam, sinceQuery, timestamp, validate } from "../validate";
@@ -34,23 +34,6 @@ const memoInput = z.object({
       "duplicate image id",
     ),
 }) satisfies z.ZodType<MemoInput>;
-
-// メモに削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。
-// すでに削除済みのメモ・サーバーにないメモには何もしない(同じ削除を何度送っても結果は変わらない)。
-// API の削除と、ゴミ箱の期限切れ(trash.ts)で使う
-export async function markDeleted(
-  db: DrizzleD1Database,
-  ids: readonly string[],
-  now: number,
-): Promise<void> {
-  const [first, ...rest] = ids.map((id) =>
-    db
-      .update(memos)
-      .set({ deletedAt: now, seq: currentSeq })
-      .where(and(eq(memos.id, id), isNull(memos.deletedAt))),
-  );
-  if (first) await withNextSeq(db, [first, ...rest]);
-}
 
 const app = new Hono<AppEnv>();
 

@@ -1,24 +1,13 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { IMAGE_KINDS, isImageType, MAX_IMAGE_BYTES, type ImageKind } from "#shared/image";
+import { IMAGE_KINDS, isImageType, MAX_IMAGE_BYTES } from "#shared/image";
 import { requireDevice } from "./auth";
 import type { AppEnv } from "../env";
+import { imageKey } from "../image-keys";
 import { invalidRequest, validate } from "../validate";
 
 // 画像の ID(端末で振った UUID)と、どれを置くか(large・thumb)
 const imageParam = z.object({ id: z.uuid(), kind: z.enum(IMAGE_KINDS) });
-
-// R2 の中の置き場所。画像ごとに images/{ID}/ の下に、大きい画像とサムネイルを置く
-export const IMAGE_PREFIX = "images/";
-
-export function imageKey(id: string, kind: ImageKind): string {
-  return `${IMAGE_PREFIX}${id}/${kind}`;
-}
-
-// 置き場所から、画像の ID を取り出す
-export function imageIdOf(key: string): string {
-  return key.slice(IMAGE_PREFIX.length).split("/")[0];
-}
 
 // 中身の頭の数バイトで、本当に WebP かを確かめる(RIFF・4バイト・WEBP)。送られてきた形式(Content-Type)だけを信じると、
 // 画像ではないものを画像として置き、そのまま返してしまうため

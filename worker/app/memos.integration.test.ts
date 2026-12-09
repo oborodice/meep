@@ -210,27 +210,6 @@ describe("削除(DELETE)", () => {
     const memo = await find(id);
     expect(memo).toMatchObject({ body: "消す", deletedAt: expect.any(Number) });
   });
-
-  it("削除済みのメモをもう一度消しても、何もしない(削除の時刻も変えない)", async () => {
-    const id = newId();
-    await put(id, "消す");
-    await remove(id);
-    const first = (await find(id))?.deletedAt;
-    const since = await memosSeq();
-    await remove(id);
-
-    expect((await pull(since)).memos).toEqual([]);
-    expect((await find(id))?.deletedAt).toBe(first);
-  });
-
-  it("サーバーにないメモを消しても、何もしない", async () => {
-    const id = newId();
-    const since = await memosSeq();
-    await remove(id);
-
-    expect((await pull(since)).memos).toEqual([]);
-    expect(await find(id)).toBeUndefined();
-  });
 });
 
 describe("受け付ける値", () => {

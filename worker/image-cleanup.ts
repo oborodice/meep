@@ -1,7 +1,7 @@
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { isNull } from "drizzle-orm";
 import { DAY_MS } from "#shared/time";
-import { IMAGE_PREFIX, imageIdOf } from "./app/images";
+import { IMAGE_PREFIX, imageIdOf } from "./image-keys";
 import { memos } from "./schema";
 
 // 置いてから、この日数がたっても、どのメモにも付いていない画像を消す。
