@@ -38,6 +38,8 @@ beforeEach(async () => {
   resetCategories();
   resetMemos();
   resetRoute();
+  // 行に出すカテゴリは、今あるカテゴリ(中のメモを数えるのに使う)
+  fakeCategories.list = [SHOPPING];
   await render(CategoryActions, { category: SHOPPING });
 });
 

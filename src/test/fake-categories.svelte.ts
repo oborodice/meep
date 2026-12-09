@@ -12,6 +12,9 @@ const initial = () => ({
 
 export const fakeCategories = $state({
   ...initial(),
+  get ids(): ReadonlySet<string> {
+    return new Set(fakeCategories.list.map((category) => category.id));
+  },
   get(id: string): Category | undefined {
     return fakeCategories.list.find((category) => category.id === id);
   },

@@ -15,6 +15,24 @@ export type Memo = {
   readonly images: readonly MemoImage[];
 };
 
+// メモが今入っているカテゴリの ID。入っているカテゴリが消えていれば、未分類(null)とみなす。
+// existing は、今あるカテゴリの ID。画面のカテゴリの画面と、外部用の API の絞り込みの両方がこれを使い、判定が食い違わないようにする
+export function categoryOf(
+  memo: Pick<Memo, "categoryId">,
+  existing: ReadonlySet<string>,
+): string | null {
+  return memo.categoryId !== null && existing.has(memo.categoryId) ? memo.categoryId : null;
+}
+
+// そのカテゴリ(null なら未分類)に今入っているメモだけを、並びを変えずに取り出す
+export function inCategory<M extends Pick<Memo, "categoryId">>(
+  memos: readonly M[],
+  categoryId: string | null,
+  existing: ReadonlySet<string>,
+): M[] {
+  return memos.filter((memo) => categoryOf(memo, existing) === categoryId);
+}
+
 // 空白・改行だけの文字は空とみなす。メモの本文(下の isEmptyMemo)と、カテゴリの名前(空白だけの名前は認めない)で使う
 export function isBlank(body: string): boolean {
   return body.trim() === "";

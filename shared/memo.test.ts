@@ -1,5 +1,53 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_BODY_LENGTH, isBlank, isEmptyMemo, isTooLong, lengthLabel } from "./memo";
+import {
+  MAX_BODY_LENGTH,
+  categoryOf,
+  inCategory,
+  isBlank,
+  isEmptyMemo,
+  isTooLong,
+  lengthLabel,
+} from "./memo";
+
+// 今あるカテゴリ
+const EXISTING: ReadonlySet<string> = new Set(["c1", "c2"]);
+
+describe("categoryOf", () => {
+  it("入っているカテゴリが今あれば、その ID", () => {
+    expect(categoryOf({ categoryId: "c1" }, EXISTING)).toBe("c1");
+  });
+
+  it("未分類なら null", () => {
+    expect(categoryOf({ categoryId: null }, EXISTING)).toBeNull();
+  });
+
+  it("入っているカテゴリが消えていれば、未分類(null)", () => {
+    expect(categoryOf({ categoryId: "gone" }, EXISTING)).toBeNull();
+  });
+});
+
+describe("inCategory", () => {
+  const memos = [
+    { id: "a", categoryId: "c1" },
+    { id: "b", categoryId: "c2" },
+    { id: "c", categoryId: null },
+    { id: "d", categoryId: "c1" },
+    { id: "e", categoryId: "gone" },
+  ];
+  const ids = (list: { id: string }[]) => list.map((memo) => memo.id);
+
+  it("そのカテゴリに入っているメモだけを、並びを変えずに取り出す", () => {
+    expect(ids(inCategory(memos, "c1", EXISTING))).toEqual(["a", "d"]);
+  });
+
+  it("未分類(null)なら、未分類のメモと、消えたカテゴリのメモ", () => {
+    expect(ids(inCategory(memos, null, EXISTING))).toEqual(["c", "e"]);
+  });
+
+  it("消えたカテゴリの ID では、何も取り出さない", () => {
+    expect(inCategory(memos, "gone", EXISTING)).toEqual([]);
+  });
+});
 
 describe("isBlank", () => {
   it("空白・改行だけなら空とみなす", () => {

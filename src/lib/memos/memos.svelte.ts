@@ -1,6 +1,6 @@
 import { deleteMemo, getAllMemos, putImage, putMemo, type AppliedChanges } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
-import type { Memo } from "#shared/memo";
+import { categoryOf, type Memo } from "#shared/memo";
 import type { ResizedImage } from "../images/resize";
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
@@ -149,11 +149,6 @@ export const memos = {
     loaded = true;
   },
 
-  // そのカテゴリのメモ(ゴミ箱の外)。書いた時刻の新しい順
-  inCategory(categoryId: string): readonly Memo[] {
-    return list.filter((memo) => memo.categoryId === categoryId);
-  },
-
   // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける
   add(body: string, categoryId: string | null = null, images: readonly ResizedImage[] = []): Memo {
     const now = Date.now();
@@ -217,11 +212,14 @@ export const memos = {
   // (カテゴリの削除は、確かめてから行うため)。入っているカテゴリは書き換えない(消したカテゴリは生き返らないため、
   // ゴミ箱から戻すと未分類として出る)。もうゴミ箱にあるメモは触らない。
   // 直前にゴミ箱に入れたメモがこのカテゴリのものなら、その取り消しの表示も消す(押すと、消したカテゴリではなく未分類に戻り、分かりにくいため)
-  moveCategoryToTrash(categoryId: string): void {
+  // existing は、今あるカテゴリの ID(消すカテゴリも含む)
+  moveCategoryToTrash(categoryId: string, existing: ReadonlySet<string>): void {
     const now = Date.now();
+    const isIn = (memo: Memo) => categoryOf(memo, existing) === categoryId;
     for (const [i, memo] of all.entries())
-      if (memo.categoryId === categoryId && memo.trashedAt === null) setTrashedAt(i, now);
-    if (justTrashed !== null && all[indexOf(justTrashed)]?.categoryId === categoryId) clearUndo();
+      if (isIn(memo) && memo.trashedAt === null) setTrashedAt(i, now);
+    const undoable = justTrashed === null ? undefined : all[indexOf(justTrashed)];
+    if (undoable && isIn(undoable)) clearUndo();
   },
 
   // ゴミ箱から戻して、すぐ保存する(元の位置は、書いた時刻で決まる)

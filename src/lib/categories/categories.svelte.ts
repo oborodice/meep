@@ -56,6 +56,11 @@ export const categories = {
     return loaded;
   },
 
+  // 今あるカテゴリの ID(メモが今入っているカテゴリを決めるのに使う。#shared/memo の categoryOf)
+  get ids(): ReadonlySet<string> {
+    return new Set(all.map((category) => category.id));
+  },
+
   // その ID のカテゴリ(ない・消えたなら undefined)
   get(id: string): Category | undefined {
     return all.find((category) => category.id === id);
@@ -102,7 +107,7 @@ export const categories = {
   remove(id: string): void {
     const i = indexOf(id);
     if (i === -1) return;
-    memos.moveCategoryToTrash(id);
+    memos.moveCategoryToTrash(id, categories.ids);
     all.splice(i, 1);
     deleteCategory(id);
     notifyOtherTabs({ saved: [], deleted: [id] });

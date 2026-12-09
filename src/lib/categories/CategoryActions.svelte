@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { MAX_CATEGORY_NAME_LENGTH, type Category } from "#shared/category";
-  import { isBlank } from "#shared/memo";
+  import { inCategory, isBlank } from "#shared/memo";
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
@@ -27,7 +27,7 @@
   }
 
   function askRemove() {
-    count = memos.inCategory(category.id).length;
+    count = inCategory(memos.list, category.id, categories.ids).length;
     removeDialog.open();
   }
 

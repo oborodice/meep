@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { inCategory } from "#shared/memo";
   import MemoForm from "../memos/MemoForm.svelte";
   import MemoList from "../memos/MemoList.svelte";
   import { memos } from "../memos/memos.svelte";
@@ -9,7 +10,8 @@
   let { id }: { id: string } = $props();
 
   const current = $derived(categories.get(id));
-  const list = $derived(memos.inCategory(id));
+  // そのカテゴリに今入っているメモ(ゴミ箱の外)。書いた時刻の新しい順
+  const list = $derived(inCategory(memos.list, id, categories.ids));
 
   // ないカテゴリ(消された・打ち間違い)なら、すべてのメモに移し、URL も直す(戻るで、ないカテゴリに戻らないように)。
   // 端末の保存から読み終えるまでは、まだないとは言えないため待つ。開いている間にほかで消されたときも、ここで移る

@@ -17,10 +17,6 @@ export const fakeMemos = $state({
   ...initial(),
   // 保存済みのメモを読み込む。既定では、すぐ読み込み終わる
   load: vi.fn(async () => {}),
-  // そのカテゴリのメモ。本物と同じく、すべてのメモ(list)から取り出す
-  inCategory(categoryId: string): Memo[] {
-    return fakeMemos.list.filter((memo) => memo.categoryId === categoryId);
-  },
   add: vi.fn(),
   update: vi.fn(),
   moveToTrash: vi.fn(),
