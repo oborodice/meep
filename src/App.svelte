@@ -13,7 +13,11 @@
   import TrashList from "./lib/memos/TrashList.svelte";
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/ImageViewerHost.svelte";
+  import { preventFileDrop } from "./lib/images/drop.svelte";
 </script>
+
+<!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように -->
+<svelte:window ondragover={preventFileDrop} ondrop={preventFileDrop} />
 
 <!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す(テーマは選べる)。ログインできたら、いつもの画面に戻る -->
 {#if session.loginRequired}

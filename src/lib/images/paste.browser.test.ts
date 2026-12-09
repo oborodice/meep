@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { clipboard, paste } from "../../test/paste";
+import { dataTransfer } from "../../test/data-transfer";
+import { paste } from "../../test/paste";
 import { pastedImages, onImagePaste } from "./paste";
 
 // 貼り付けた中身は、本物のブラウザの DataTransfer で作る
@@ -11,22 +12,22 @@ function image(name: string, type = "image/png"): File {
 describe("pastedImages", () => {
   it("画像だけなら、貼った順にすべて返す", () => {
     const files = [image("a.png"), image("b.webp", "image/webp")];
-    expect(pastedImages(clipboard(files)).map((f) => f.name)).toEqual(["a.png", "b.webp"]);
+    expect(pastedImages(dataTransfer(files)).map((f) => f.name)).toEqual(["a.png", "b.webp"]);
   });
 
   it("文字も入っていれば、何も返さない(Excel・Word 等からのコピー)", () => {
-    expect(pastedImages(clipboard([image("a.png")], "セルの文字"))).toEqual([]);
+    expect(pastedImages(dataTransfer([image("a.png")], "セルの文字"))).toEqual([]);
   });
 
   it("文字がなく、HTML だけなら、画像を返す(ブラウザで「画像をコピー」したとき等)", () => {
-    const data = clipboard([image("a.png")]);
+    const data = dataTransfer([image("a.png")]);
     data.setData("text/html", '<img src="a.png">');
     expect(pastedImages(data).map((f) => f.name)).toEqual(["a.png"]);
   });
 
   it("画像でないファイルは拾わない", () => {
     const files = [image("a.pdf", "application/pdf"), image("b.png")];
-    expect(pastedImages(clipboard(files)).map((f) => f.name)).toEqual(["b.png"]);
+    expect(pastedImages(dataTransfer(files)).map((f) => f.name)).toEqual(["b.png"]);
   });
 
   it("中身がなければ、何も返さない", () => {

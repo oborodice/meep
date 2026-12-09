@@ -15,6 +15,7 @@ import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
 import { webp } from "./test/images";
 import { viewer } from "./lib/images/viewer.svelte";
+import { drag } from "./test/drop";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -248,5 +249,18 @@ describe("画像を大きく見る", () => {
     await expect.element(memoCards.nth(0)).toHaveFocus();
     await expect.element(removeButton).toBeInTheDocument();
     expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+  });
+});
+
+describe("ファイルを落とす", () => {
+  // 書く欄・カードへの落とし方は、それぞれのテストで確かめている。ここでは、その外に落としたときだけ
+  it("書く欄・カードの外にファイルを落としても、ブラウザで開かない(アプリから離れない)", async () => {
+    await render(App);
+    await expect.element(memoInput).toBeInTheDocument();
+    const file = new File([""], "a.png", { type: "image/png" });
+    expect(drag(document.body, "dragover", [file])).toBe(true);
+    expect(drag(document.body, "drop", [file])).toBe(true);
+    // 文字は、ブラウザに任せる
+    expect(drag(document.body, "drop", [], "文字")).toBe(false);
   });
 });

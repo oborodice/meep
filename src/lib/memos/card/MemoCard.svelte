@@ -5,6 +5,7 @@
   import ImageErrors from "../../images/ImageErrors.svelte";
   import ImagePicker from "../../images/ImagePicker.svelte";
   import { onImagePaste } from "../../images/paste";
+  import { DROP_OUTLINE, DropZone } from "../../images/drop.svelte";
   import { keepFocus } from "../../keep-focus";
   import { CardFocus } from "./card-focus.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
@@ -41,6 +42,9 @@
     if (images.length > 0) memos.addImages(memo.id, images);
   }
 
+  // カードの全体に、画像のファイルを落として付け足す(選んでいないカードにも)
+  const dropZone = new DropZone((files) => void attach(files));
+
   // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ)。
   // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため
   function removeIfEmpty() {
@@ -55,7 +59,16 @@
 <!-- カーソルの移動(クリック・矢印キー・入力)は、どれも選択の変化として知らされる -->
 <svelte:document onselectionchange={() => bubble.update()} />
 
-<article class="card bg-base-100 border border-base-300" bind:this={article} {@attach focus.attach}>
+<!-- ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
+<article
+  class={[
+    "card bg-base-100 border border-base-300",
+    dropZone.over && [DROP_OUTLINE, "outline-offset-2"],
+  ]}
+  bind:this={article}
+  {@attach focus.attach}
+  {@attach dropZone.attach}
+>
   <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
   <div class="card-body gap-2 p-4">
     <!-- 長すぎる本文は端末には保存するが、サーバーが受け付けないため送れない。短くすれば送られる。

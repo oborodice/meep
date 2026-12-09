@@ -8,6 +8,7 @@ import { resizeImage, UnreadableImageError, type ResizedImage } from "../../imag
 import { resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
 import { paste } from "../../../test/paste";
+import { drag, dropFiles } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
@@ -174,6 +175,17 @@ describe("画像を付ける・外す", () => {
     expect(paste(await input.element(), [file("a")])).toBe(true);
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     expect(await addedNames()).toEqual(["a"]);
+  });
+
+  it("選んでいないカードにも、画像のファイルを落とすと付け足す。持って来ている間は点線で囲む", async () => {
+    await shown("本文");
+    const card = page.getByRole("article");
+    drag(await card.element(), "dragenter", [file("a")]);
+    await expect.element(card).toHaveClass("outline-dashed");
+    dropFiles(await card.element(), [file("a")]);
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    expect(await addedNames()).toEqual(["a"]);
+    await expect.element(card).not.toHaveClass("outline-dashed");
   });
 
   it("続けて貼ると、貼った順に1回ずつ付け足す(先の分を付けるときに、後の分を持っていかない)", async () => {

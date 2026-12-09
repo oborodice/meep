@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
+import { drag, dropFiles } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
@@ -184,6 +185,18 @@ describe("画像を付ける", () => {
     await userEvent.click(addButton);
     const [, , images] = vi.mocked(memos.add).mock.lastCall!;
     expect(images).toHaveLength(1);
+  });
+
+  it("書く欄に画像のファイルを落とすと、選んだときと同じく付ける。持って来ている間は点線で囲む", async () => {
+    resizeQuickly();
+    const { container } = await render(MemoForm);
+    const form = container.querySelector("form")!;
+    const file = await png("a.png");
+    drag(form, "dragenter", [file]);
+    await expect.element(form).toHaveClass("outline-dashed");
+    dropFiles(form, [file]);
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await expect.element(form).not.toHaveClass("outline-dashed");
   });
 
   it("「外す」を押した画像は、渡さない", async () => {

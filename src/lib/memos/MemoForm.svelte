@@ -6,6 +6,7 @@
   import ImageErrors from "../images/ImageErrors.svelte";
   import ImagePicker from "../images/ImagePicker.svelte";
   import { onImagePaste } from "../images/paste";
+  import { DROP_OUTLINE, DropZone } from "../images/drop.svelte";
   import ImageRemoveButton from "../images/ImageRemoveButton.svelte";
   import { memos } from "./memos.svelte";
 
@@ -27,6 +28,8 @@
   });
 
   onDestroy(() => attachments.dispose());
+  // 書く欄の全体に、画像のファイルを落として付ける
+  const dropZone = new DropZone((files) => void attachments.add(files));
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
@@ -49,7 +52,12 @@
   }
 </script>
 
-<form class="space-y-2" {onsubmit}>
+<!-- ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
+<form
+  class={["space-y-2 rounded-box", dropZone.over && [DROP_OUTLINE, "outline-offset-4"]]}
+  {onsubmit}
+  {@attach dropZone.attach}
+>
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
   {#if tooLong}
     <p class="text-sm text-error" role="alert">長すぎます({lengthLabel(body)})。短くしてください</p>
