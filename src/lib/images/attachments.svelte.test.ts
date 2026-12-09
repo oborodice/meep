@@ -121,6 +121,30 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。2枚は付けませんでした`]);
   });
 
+  it("メモにもう付いている枚数も合わせて数える(カードで付け足すとき)", async () => {
+    const attachments = new Attachments(() => 8);
+    await attachments.add(files(4));
+    expect(await names(attachments)).toEqual(["1", "2"]);
+    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。2枚は付けませんでした`]);
+    expect(attachments.canPick).toBe(false);
+  });
+
+  it("もう付いている枚数が上限を超えていても(ほかの端末で付けた等)、付けずにそう伝える", async () => {
+    const attachments = new Attachments(() => MAX_IMAGES + 1);
+    expect(attachments.canPick).toBe(false);
+    await attachments.add(files(1));
+    expect(attachments.images).toEqual([]);
+    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`]);
+  });
+
+  it("付いている枚数は、その都度数える(外して減れば、また選べる)", () => {
+    let attached = MAX_IMAGES;
+    const attachments = new Attachments(() => attached);
+    expect(attachments.canPick).toBe(false);
+    attached -= 1;
+    expect(attachments.canPick).toBe(true);
+  });
+
   it("上限ちょうどなら、伝えない", async () => {
     const attachments = new Attachments();
     await attachments.add(files(MAX_IMAGES));
@@ -197,6 +221,21 @@ describe("外す・空にする・使い終える", () => {
 
     await attachments.add([file("c")]);
     expect(await names(attachments)).toEqual(["c"]);
+  });
+
+  it("取り出すと、溜めた画像を選んだ順に返して空にし、URL を片付ける。知らせは残す(カードで、メモに付けるとき)", async () => {
+    const { created, revoked } = watchUrls();
+    vi.mocked(resizeImage).mockImplementation(async (f) => {
+      if ((f as File).name === "bad") throw new UnreadableImageError();
+      return resized((f as File).name);
+    });
+    const attachments = new Attachments();
+    await attachments.add([file("a"), file("bad"), file("b")]);
+    const taken = await Promise.all(attachments.take().map(({ large }) => large.text()));
+    expect(taken).toEqual(["a-large", "b-large"]);
+    expect(attachments.items).toEqual([]);
+    expect(revoked.mock.calls).toEqual([[created[0]], [created[1]]]);
+    expect(attachments.errors).toEqual(["bad: 読めない画像です"]);
   });
 
   it("使い終えると、すべての URL を片付ける", async () => {

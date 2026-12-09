@@ -1,5 +1,5 @@
-import { beforeEach, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import type { MemoImage } from "#shared/image";
 import { memoImage } from "#shared/test/memo";
@@ -82,4 +82,28 @@ it("付いている画像が変わったら(ほかの端末で外した・付け
   await expect.element(thumbnails.nth(0)).toHaveAccessibleName("画像1");
   await expect.element(thumbnails.nth(1)).toHaveAttribute("src", urlOf(c.id));
   expect(revoked).toHaveBeenCalledExactlyOnceWith(urlOf(a.id));
+});
+
+describe("外せるとき(カードを選んでいる間)", () => {
+  it("全部の画像を並べ(「+N」にまとめない)、1枚ずつ「×」を出す", async () => {
+    await render(CardThumbnails, { images: images(THUMBNAIL_SLOTS + 2), onremove: vi.fn() });
+    await expect.poll(() => thumbnails.all()).toHaveLength(THUMBNAIL_SLOTS + 2);
+    await expect.element(list.getByText(/^\+/)).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 2}を外す` }))
+      .toBeInTheDocument();
+  });
+
+  it("「×」を押すと、その画像の ID を渡す", async () => {
+    const onremove = vi.fn();
+    await render(CardThumbnails, { images: images(3), onremove });
+    await userEvent.click(page.getByRole("button", { name: "画像2を外す" }));
+    expect(onremove).toHaveBeenCalledExactlyOnceWith("i1");
+  });
+
+  it("外せないとき(onremove を渡さない)は、「×」を出さない", async () => {
+    await render(CardThumbnails, { images: images(2) });
+    await expect.poll(() => thumbnails.all()).toHaveLength(2);
+    await expect.element(page.getByRole("button")).not.toBeInTheDocument();
+  });
 });

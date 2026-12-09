@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Memo } from "#shared/memo";
-import { memo } from "#shared/test/memo";
+import { MAX_IMAGES } from "#shared/image";
+import { memo, memoImage } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { resized } from "../../test/images";
 import { idle, useFakeClock, wait } from "../../test/clock";
@@ -147,6 +148,124 @@ describe("画像を付けて書く", () => {
         helpers.entry(added.id, "put"),
       ]),
     );
+  });
+});
+
+describe("カードで画像を付け足す・外す", () => {
+  // 画像を付けたメモ b を、端末に送り終えた状態で置いて読み込む(a・c は画像なし)
+  async function loadWithImages(images = [memoImage("i1"), memoImage("i2")]) {
+    const loaded = await load();
+    for (const [i, id] of ["a", "b", "c"].entries())
+      await loaded.helpers.saveSent({ ...writtenAt(id, i + 1), images: id === "b" ? images : [] });
+    await loaded.memos.load();
+    return loaded;
+  }
+
+  it("付け足すと、後ろに付けた順に足し、画像を端末に残して送信待ちに積み、メモもすぐ保存して、ほかのタブに知らせる", async () => {
+    const { memos, getImage, getMemo, getOutbox, helpers } = await loadWithImages();
+    memos.addImages("b", [resized("x", 30, 20), resized("y")]);
+    const b = inList(memos, "b")!;
+    expect(b.images).toEqual([
+      memoImage("i1"),
+      memoImage("i2"),
+      { id: expect.any(String), width: 30, height: 20, type: "image/webp" },
+      { id: expect.any(String), width: 10, height: 10, type: "image/webp" },
+    ]);
+    expect(b.updatedAt).toBe(NOW);
+    const [x, y] = b.images.slice(2).map(({ id }) => id);
+
+    await idle();
+    expect(await getMemo("b")).toEqual(b);
+    expect(await (await getImage(x, "thumb"))?.text()).toBe("x-thumb");
+    expect(await (await getImage(y, "large"))?.text()).toBe("y-large");
+    expect(await getOutbox()).toEqual(
+      expect.arrayContaining([
+        helpers.entry(x, "put", "images"),
+        helpers.entry(y, "put", "images"),
+        helpers.entry("b", "put"),
+      ]),
+    );
+    expect(await getOutbox()).toHaveLength(3);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
+  });
+
+  it("付け足した画像は、すぐに端末から読める(カードのサムネイルが、付けた直後に読むため)", async () => {
+    const { memos } = await loadWithImages([]);
+    const { loadImage } = await import("../images/load");
+    // サーバーには聞かない(聞いたら落とす)
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 500 })),
+    );
+    memos.addImages("b", [resized("x")]);
+    const [{ id }] = inList(memos, "b")!.images;
+    expect(await (await loadImage(id, "thumb"))?.text()).toBe("x-thumb");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it(`上限(${MAX_IMAGES}枚)を超える分は付けず、端末にも残さない(サーバーが受け付けず、送れなくなるため)`, async () => {
+    const { memos, getOutbox } = await loadWithImages(
+      Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`i${i}`)),
+    );
+    memos.addImages("b", [resized("x"), resized("y")]);
+    expect(inList(memos, "b")!.images).toHaveLength(MAX_IMAGES);
+    await idle();
+    // 付けた1枚とメモだけを積む
+    expect(await getOutbox()).toHaveLength(2);
+  });
+
+  it("上限に達していれば、何もしない(直した時刻も変えず、保存もしない)", async () => {
+    const full = Array.from({ length: MAX_IMAGES }, (_, i) => memoImage(`i${i}`));
+    const { memos, getOutbox } = await loadWithImages(full);
+    memos.addImages("b", [resized("x")]);
+    expect(inList(memos, "b")).toEqual({ ...writtenAt("b", 2), images: full });
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+
+  it("外すと、その画像だけを除き、すぐ保存して、ほかのタブに知らせる", async () => {
+    const { memos, getMemo, getOutbox, helpers } = await loadWithImages([
+      memoImage("i1"),
+      memoImage("i2"),
+      memoImage("i3"),
+    ]);
+    memos.removeImage("b", "i2");
+    const b = { ...writtenAt("b", 2), updatedAt: NOW, images: [memoImage("i1"), memoImage("i3")] };
+    expect(inList(memos, "b")).toEqual(b);
+    await idle();
+    expect(await getMemo("b")).toEqual(b);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
+  });
+
+  it("付いていない画像を外そうとしても、何もしない", async () => {
+    const { memos, getOutbox } = await loadWithImages();
+    memos.removeImage("b", "none");
+    expect(inList(memos, "b")).toEqual({
+      ...writtenAt("b", 2),
+      images: [memoImage("i1"), memoImage("i2")],
+    });
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("保存を待っている本文の編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
+    const { memos, getMemo } = await loadWithImages();
+    memos.update("b", { body: "編集" });
+    memos.removeImage("b", "i1");
+    await wait(500);
+    const b = { ...editedAt("b", 2, "編集"), images: [memoImage("i2")] };
+    expect(await getMemo("b")).toEqual(b);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
+  });
+
+  it("ないメモには、付けも外しもしない", async () => {
+    const { memos, getOutbox } = await loadWithImages();
+    memos.addImages("none", [resized("x")]);
+    memos.removeImage("none", "i1");
+    await idle();
+    expect(await getOutbox()).toEqual([]);
   });
 });
 

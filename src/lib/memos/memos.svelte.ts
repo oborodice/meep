@@ -1,5 +1,5 @@
 import { deleteMemo, getAllMemos, putImage, putMemo, type AppliedChanges } from "#shared/db";
-import type { MemoImage } from "#shared/image";
+import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import type { Memo } from "#shared/memo";
 import type { ResizedImage } from "../images/resize";
 
@@ -102,6 +102,14 @@ function setTrashedAt(i: number, trashedAt: number | null): void {
   saveNow(id);
 }
 
+// 付いている画像を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
+function setImages(i: number, images: MemoImage[]): void {
+  const { id } = all[i];
+  cancelSave(id);
+  all[i] = { ...all[i], images, updatedAt: Date.now() };
+  saveNow(id);
+}
+
 // 画面を離れる前に、間を置いている保存を済ませる
 function flushPending(): void {
   for (const [id, timer] of pendingSaves) {
@@ -168,6 +176,25 @@ export const memos = {
     if (i === -1) return;
     all[i] = { ...all[i], ...patch, updatedAt: Date.now() };
     saveLater(id);
+  },
+
+  // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像はもう端末に残して送信待ちに積んだため、メモもすぐ残す)。
+  // 上限の枚数を超える分は付けない(サーバーが受け付けず、送れなくなるため。ふつうは画面が先に止める)
+  addImages(id: string, images: readonly ResizedImage[]): void {
+    const i = indexOf(id);
+    if (i === -1) return;
+    const room = MAX_IMAGES - all[i].images.length;
+    if (images.length === 0 || room <= 0) return;
+    setImages(i, [...all[i].images, ...images.slice(0, room).map(storeImage)]);
+  },
+
+  // 画像を1枚外し、すぐ保存する。外した画像は、端末とサーバーに残る(片付けは、完全に削除したときの片付けと一緒に作る)
+  removeImage(id: string, imageId: string): void {
+    const i = indexOf(id);
+    if (i === -1) return;
+    const images = all[i].images.filter((image) => image.id !== imageId);
+    if (images.length === all[i].images.length) return;
+    setImages(i, images);
   },
 
   // 取り消しを出している、ゴミ箱に入れたメモのID(取り消しの表示に使う)

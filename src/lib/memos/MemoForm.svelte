@@ -3,6 +3,9 @@
   import { autosize, resize } from "../autosize";
   import { isEmptyMemo, isTooLong, lengthLabel } from "#shared/memo";
   import { Attachments } from "../images/attachments.svelte";
+  import ImageErrors from "../images/ImageErrors.svelte";
+  import ImagePicker from "../images/ImagePicker.svelte";
+  import ImageRemoveButton from "../images/ImageRemoveButton.svelte";
   import { memos } from "./memos.svelte";
 
   // 書いたメモを入れるカテゴリ。省くと未分類(すべてのメモの画面)
@@ -11,7 +14,6 @@
   let body = $state("");
   const attachments = new Attachments();
   let input: HTMLTextAreaElement;
-  let fileInput: HTMLInputElement;
   const empty = $derived(isEmptyMemo(body, attachments.items.length));
   const tooLong = $derived(isTooLong(body));
   // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
@@ -24,13 +26,6 @@
   });
 
   onDestroy(() => attachments.dispose());
-
-  function onchange(e: Event & { currentTarget: HTMLInputElement }) {
-    const files = [...(e.currentTarget.files ?? [])];
-    // 同じファイルをもう一度選べるように、選んだものを空にする
-    e.currentTarget.value = "";
-    void attachments.add(files);
-  }
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
@@ -72,48 +67,14 @@
       {#each attachments.items as { url }, i (url)}
         <li class="relative">
           <img class="size-16 rounded-box object-cover" src={url} alt="付ける画像{i + 1}" />
-          <button
-            class="btn btn-circle btn-xs absolute -top-2 -right-2"
-            type="button"
-            aria-label="画像{i + 1}を外す"
-            onclick={() => attachments.remove(i)}
-          >
-            ×
-          </button>
+          <ImageRemoveButton n={i + 1} onclick={() => attachments.remove(i)} />
         </li>
       {/each}
     </ul>
   {/if}
-  {#if attachments.errors.length > 0}
-    <ul class="text-sm text-error" role="alert">
-      {#each attachments.errors as message, i (i)}
-        <li>{message}</li>
-      {/each}
-    </ul>
-  {/if}
+  <ImageErrors errors={attachments.errors} />
   <div class="flex items-center gap-2">
     <button class="btn btn-primary" type="submit" disabled={!canAdd}>追加</button>
-    <!-- ファイルを選ぶ欄は隠し、ボタンから開く(隠した欄には Tab で移れないため、キーボードでも押せるボタンにする) -->
-    <button
-      class="btn btn-ghost"
-      type="button"
-      disabled={!attachments.canPick}
-      onclick={() => fileInput.click()}
-    >
-      画像を付ける
-    </button>
-    <input
-      class="hidden"
-      type="file"
-      accept="image/*"
-      multiple
-      aria-label="付ける画像のファイル"
-      disabled={!attachments.canPick}
-      bind:this={fileInput}
-      {onchange}
-    />
-    {#if attachments.resizing}
-      <span class="text-sm" role="status">画像を縮めています…</span>
-    {/if}
+    <ImagePicker {attachments} onpick={(files) => void attachments.add(files)} />
   </div>
 </form>

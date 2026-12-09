@@ -2,7 +2,10 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lengthLabel, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
+import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
+import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
+import { resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
 import MemoCard from "./MemoCard.svelte";
 import { memos } from "../memos.svelte";
@@ -10,11 +13,23 @@ import { syncStatus } from "../../sync/sync-status.svelte";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
-  memos: { update: vi.fn(), moveToTrash: vi.fn(), deleteForever: vi.fn() },
+  memos: {
+    update: vi.fn(),
+    moveToTrash: vi.fn(),
+    deleteForever: vi.fn(),
+    addImages: vi.fn(),
+    removeImage: vi.fn(),
+  },
 }));
 
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバーに触らないように)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
+
+// 画像を縮める処理。ふだんは、ファイルの名前の縮めた画像をすぐ返す(縮めることは、resize のテストで確かめている)
+vi.mock("../../images/resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../images/resize")>()),
+  resizeImage: vi.fn(async (file: File) => resized(file.name)),
+}));
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
 vi.mock("../../sync/sync-status.svelte", () => ({
@@ -43,17 +58,21 @@ function closePage() {
   window.dispatchEvent(new PageTransitionEvent("pagehide"));
 }
 
-// body のメモのカードを出す。本物の memos と同じく、編集したら新しい本文をカードに渡し直す。
+// body のメモのカードを出す。本物の memos と同じく、編集したら新しい本文を、画像を外したら残りの画像をカードに渡し直す。
 // 返す changeTo は、ほかの端末やタブで本文が変わったときの代わり
 async function shown(body: string, overrides: Partial<Memo> = {}) {
   let memo: Memo = makeMemo(ID, body, overrides);
-  const { rerender } = await render(MemoCard, { memo });
-  const changeTo = (next: string) => {
-    memo = { ...memo, body: next };
-    return rerender({ memo });
+  const rendered = await render(MemoCard, { memo });
+  const change = (patch: Partial<Memo>) => {
+    memo = { ...memo, ...patch };
+    return rendered.rerender({ memo });
   };
+  const changeTo = (next: string) => change({ body: next });
   vi.mocked(memos.update).mockImplementation((_, patch) => void changeTo(patch.body ?? memo.body));
-  return { changeTo };
+  vi.mocked(memos.removeImage).mockImplementation(
+    (_, imageId) => void change({ images: memo.images.filter(({ id }) => id !== imageId) }),
+  );
+  return { changeTo, unmount: rendered.unmount };
 }
 
 describe("書く", () => {
@@ -104,6 +123,116 @@ describe("空にしたとき", () => {
     await userEvent.click(input);
     leave();
     expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+});
+
+describe("画像を付ける・外す", () => {
+  const attachButton = page.getByRole("button", { name: "画像を付ける" });
+  const fileInput = page.getByLabelText("付ける画像のファイル");
+  const removeButton = (n: number) => page.getByRole("button", { name: `画像${n}を外す` });
+
+  function file(name: string): File {
+    return new File([""], name, { type: "image/png" });
+  }
+
+  // 付け足した画像として memos.addImages に渡したものの名前(中身の頭)
+  async function addedNames(): Promise<string[]> {
+    const [, images] = vi.mocked(memos.addImages).mock.lastCall!;
+    return Promise.all(
+      images.map(async ({ large }) => (await large.text()).replace(/-large$/, "")),
+    );
+  }
+
+  it("選ぶまでは「画像を付ける」も「×」も出さず、本文を選ぶと出し、カードから離れたら隠す", async () => {
+    await shown("本文", { images: [memoImage("i1")] });
+    await expect.element(attachButton).not.toBeInTheDocument();
+    await expect.element(removeButton(1)).not.toBeInTheDocument();
+
+    await userEvent.click(input);
+    await expect.element(attachButton).toBeInTheDocument();
+    await expect.element(removeButton(1)).toBeInTheDocument();
+
+    leave();
+    await expect.element(attachButton).not.toBeInTheDocument();
+    await expect.element(removeButton(1)).not.toBeInTheDocument();
+  });
+
+  it("選んだ画像を縮め終えたら、選んだ順にメモに付け足す", async () => {
+    await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [file("a"), file("b")]);
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    expect(vi.mocked(memos.addImages).mock.lastCall![0]).toBe(ID);
+    expect(await addedNames()).toEqual(["a", "b"]);
+  });
+
+  it(`もう付いている画像と合わせて上限(${MAX_IMAGES}枚)を数え、超えた分は付けずにそう伝える`, async () => {
+    const images = Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`i${i}`));
+    await shown("本文", { images });
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [file("a"), file("b")]);
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    expect(await addedNames()).toEqual(["a"]);
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(`画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`);
+  });
+
+  it("「×」を押すと、その画像を外す。押しても本文を選んだまま(続けて外せるように)", async () => {
+    await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
+    await userEvent.click(input);
+    await userEvent.click(removeButton(2));
+    expect(memos.removeImage).toHaveBeenCalledExactlyOnceWith(ID, "i2");
+    await expect.element(input).toHaveFocus();
+  });
+
+  it("本文が空で最後の画像を外しても、カードの中にいる間は消さず、離れたら消す", async () => {
+    await shown("", { images: [memoImage("i1")] });
+    await userEvent.click(input);
+    await userEvent.click(removeButton(1));
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+    leave();
+    expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("縮めている途中は、カードから離れても縮めていると出したまま。縮め終えたら付け足して、表示を消す", async () => {
+    let finish!: (image: ResizedImage) => void;
+    vi.mocked(resizeImage).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [file("a")]);
+    leave();
+    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮めています…");
+
+    finish(resized("a"));
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    await expect.element(page.getByRole("status")).not.toBeInTheDocument();
+    await expect.element(attachButton).not.toBeInTheDocument();
+  });
+
+  it("付けられなかった画像は付け足さず、知らせはカードから離れても出したまま", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [file("a.heic")]);
+    await expect.element(page.getByRole("alert")).toHaveTextContent("a.heic: 読めない画像です");
+    leave();
+    await expect.element(attachButton).not.toBeInTheDocument();
+    await expect.element(page.getByRole("alert")).toHaveTextContent("a.heic: 読めない画像です");
+    expect(memos.addImages).not.toHaveBeenCalled();
+  });
+
+  it("縮めている途中にカードが消えたら、縮め終えても付けない", async () => {
+    let finish!: (image: ResizedImage) => void;
+    vi.mocked(resizeImage).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const { unmount } = await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [file("a")]);
+    await expect.poll(() => resizeImage).toHaveBeenCalledOnce();
+    unmount();
+    finish(resized("a"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(memos.addImages).not.toHaveBeenCalled();
   });
 });
 

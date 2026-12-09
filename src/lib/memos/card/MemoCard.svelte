@@ -1,5 +1,11 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { autosize } from "../../autosize";
+  import { Attachments } from "../../images/attachments.svelte";
+  import ImageErrors from "../../images/ImageErrors.svelte";
+  import ImagePicker from "../../images/ImagePicker.svelte";
+  import { keepFocus } from "../../keep-focus";
+  import { CardFocus } from "./card-focus.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
@@ -11,7 +17,6 @@
 
   let { memo }: { memo: Memo } = $props();
   let article: HTMLElement;
-  let textarea: HTMLTextAreaElement;
 
   // 長い本文は、決まった行数で止めて折りたたむ
   const collapsible = new Collapsible();
@@ -24,23 +29,32 @@
     collapsible.measure();
   });
 
-  // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にして入力欄から離れたら、カードを消す(Keep と同じ)。
-  // 入力中は消さない。全部消して書き直す途中でカードが消えると困るため
+  // 付け足す画像。縮め終えたら、すぐメモに付ける(カードはもうメモのため、「追加」のボタンはない)。
+  // 上限の枚数は、もう付いている画像と合わせて数える
+  const attachments = new Attachments(() => memo.images.length);
+  onDestroy(() => attachments.dispose());
+
+  async function attach(files: File[]) {
+    await attachments.add(files);
+    const images = attachments.take();
+    if (images.length > 0) memos.addImages(memo.id, images);
+  }
+
+  // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ)。
+  // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため
   function removeIfEmpty() {
     if (isEmptyMemo(memo.body, memo.images.length)) memos.deleteForever(memo.id);
   }
 
-  // 入力欄から離れずにタブを閉じると blur が起きず、空のカードが残るため、閉じるときも同じように片付ける
-  function onpagehide() {
-    if (document.activeElement === textarea) removeIfEmpty();
-  }
+  // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す操作を出す
+  // (一覧に何枚も並ぶため、いつも出すと、見るだけのときに邪魔で、間違えて押しやすい)
+  const focus = new CardFocus(removeIfEmpty);
 </script>
 
-<svelte:window {onpagehide} />
 <!-- カーソルの移動(クリック・矢印キー・入力)は、どれも選択の変化として知らされる -->
 <svelte:document onselectionchange={() => bubble.update()} />
 
-<article class="card bg-base-100 border border-base-300" bind:this={article}>
+<article class="card bg-base-100 border border-base-300" bind:this={article} {@attach focus.attach}>
   <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
   <div class="card-body gap-2 p-4">
     <!-- 長すぎる本文は端末には保存するが、サーバーが受け付けないため送れない。短くすれば送られる。
@@ -65,20 +79,16 @@
           rows="1"
           aria-label="メモ"
           value={memo.body}
-          bind:this={textarea}
           oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
           onfocus={() => {
             collapsible.expand();
             bubble.update();
           }}
-          onblur={(e) => {
-            bubble.hideUnlessTo(e.relatedTarget);
-            removeIfEmpty();
-          }}
+          onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
           {@attach autosize}
           {@attach collapsible.attach}
           {@attach bubble.attachTextarea}></textarea>
-        <!-- 押しても入力欄を選んだままにする(押した瞬間に入力欄から離れ、吹き出しが消えてしまうのを防ぐ)。
+        <!-- 押しても入力欄を選んだままにする(入力欄から離れると、吹き出しが消えるため)。
              URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
              背景はカードより一段濃くし、本文と見分けやすくする -->
         {#if bubble.current}
@@ -89,7 +99,7 @@
             aria-label="リンクを開く: {current.url}"
             target="_blank"
             rel="noopener noreferrer"
-            onpointerdown={(e) => e.preventDefault()}
+            onpointerdown={keepFocus}
             onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
             {@attach bubble.attachBubble}
             {@attach (element) => bubble.place(element, current)}
@@ -115,6 +125,16 @@
         </button>
       </div>
     </div>
-    <CardThumbnails images={memo.images} />
+    <CardThumbnails
+      images={memo.images}
+      onremove={focus.selected ? (id) => memos.removeImage(memo.id, id) : undefined}
+    />
+    <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
+    <ImageErrors errors={attachments.errors} />
+    {#if focus.selected || attachments.resizing}
+      <div class="flex items-center gap-2">
+        <ImagePicker {attachments} onpick={(files) => void attach(files)} />
+      </div>
+    {/if}
   </div>
 </article>

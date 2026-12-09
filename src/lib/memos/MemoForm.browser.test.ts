@@ -205,17 +205,6 @@ describe("画像を付ける", () => {
     await expect.element(fileInput).toBeEnabled();
   });
 
-  it("「画像を付ける」は、キーボードでも押せ、ファイルを選ぶ欄を開く", async () => {
-    await render(MemoForm);
-    const opened = vi.spyOn(fileInput.element() as HTMLInputElement, "click");
-    // 入力欄から Tab で移る(本文が空で「追加」は押せないため、飛ばされる)
-    await userEvent.click(input);
-    await userEvent.tab();
-    await expect.element(attachButton).toHaveFocus();
-    await userEvent.keyboard("{Enter}");
-    expect(opened).toHaveBeenCalledOnce();
-  });
-
   it("付けられなかった画像を、名前を添えて伝える(本物の縮める処理で、読めないファイル)", async () => {
     await render(MemoForm);
     const text = new File(["not an image"], "memo.txt", { type: "text/plain" });

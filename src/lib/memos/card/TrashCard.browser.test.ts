@@ -61,6 +61,13 @@ it("画像があれば、付いている画像を出す(出し方は CardThumbna
     .toHaveLength(2);
 });
 
+it("本文を選んでも、画像を付けることも外すこともできない(ゴミ箱の中は読むだけ。直すときは、戻してから直す)", async () => {
+  await shown("本文", vi.fn(), [memoImage("i1")]);
+  await userEvent.click(body);
+  await expect.element(page.getByRole("button", { name: "画像1を外す" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "画像を付ける" })).not.toBeInTheDocument();
+});
+
 describe("長い本文", () => {
   it("10行を超えたら、たたんで出し、「すべて表示」で全文を出す", async () => {
     await shown(lines(11));

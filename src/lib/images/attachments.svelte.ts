@@ -4,9 +4,11 @@ import { ImageTooLargeError, resizeImage, UnreadableImageError, type ResizedImag
 // 付ける画像(縮めたもの)と、サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly image: ResizedImage; readonly url: string };
 
-// メモに付ける前の画像。選んだ画像を縮めて溜め、外す・付けられなかった理由を伝える。書く欄1つごとに1つ作る。
-// サムネイルの URL は、外したとき・空にしたときに片付ける。使い終えたら(書く欄が消えるとき)、dispose を呼ぶ
+// メモに付ける前の画像。選んだ画像を縮めて溜め、外す・付けられなかった理由を伝える。書く欄・カード1つごとに1つ作る。
+// サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。使い終えたら(書く欄・カードが消えるとき)、dispose を呼ぶ
 export class Attachments {
+  // もうメモに付いている枚数(カードで付け足すとき)。上限の枚数は、これと合わせて数える
+  #attached: () => number;
   #items = $state<Attachment[]>([]);
   // 縮めている途中か(その間は、ほかの画像を選べない)
   #resizing = $state(false);
@@ -14,6 +16,10 @@ export class Attachments {
   #errors = $state<string[]>([]);
   // 使い終えたか。縮めている途中に使い終えたら、縮め終えた画像は足さずに捨てる(URL を作ると、片付ける人がいないため)
   #disposed = false;
+
+  constructor(attached: () => number = () => 0) {
+    this.#attached = attached;
+  }
 
   get items(): readonly Attachment[] {
     return this.#items;
@@ -33,14 +39,19 @@ export class Attachments {
 
   // 画像を選べるか(縮めている途中でなく、上限の枚数に達していない)
   get canPick(): boolean {
-    return !this.#resizing && this.#items.length < MAX_IMAGES;
+    return !this.#resizing && this.#room() > 0;
+  }
+
+  // あと何枚付けられるか(上限を超えて付いていても、負にはしない)
+  #room(): number {
+    return Math.max(0, MAX_IMAGES - this.#attached() - this.#items.length);
   }
 
   // 選んだ画像を、1枚ずつ縮めて足す(一度に縮めると、大きな写真でメモリが足りなくなるため)。
   // 上限の枚数を超えた分は足さず、そう伝える
   async add(files: readonly File[]): Promise<void> {
     if (files.length === 0) return;
-    const room = MAX_IMAGES - this.#items.length;
+    const room = this.#room();
     this.#errors =
       files.length > room
         ? [`画像は${MAX_IMAGES}枚までです。${files.length - room}枚は付けませんでした`]
@@ -64,6 +75,14 @@ export class Attachments {
   remove(i: number): void {
     URL.revokeObjectURL(this.#items[i].url);
     this.#items.splice(i, 1);
+  }
+
+  // 溜めた画像を取り出して空にする(カードで、縮め終えた画像をメモに付けるとき)。知らせは残す
+  take(): ResizedImage[] {
+    const images = this.images;
+    for (const { url } of this.#items) URL.revokeObjectURL(url);
+    this.#items = [];
+    return images;
   }
 
   // 付けた画像と知らせを空にする(メモを追加したとき)
