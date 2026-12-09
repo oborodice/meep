@@ -153,6 +153,16 @@ describe("送れていないか", () => {
   });
 });
 
+describe("画面が古いか", () => {
+  it("開いたときは古くなく、古いとすると画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.outdated);
+    syncStatus.setOutdated();
+    flushSync();
+    expect(seen).toEqual([false, true]);
+  });
+});
+
 describe("同期ボタンを押した結果", () => {
   beforeEach(() => {
     useFakeClock();

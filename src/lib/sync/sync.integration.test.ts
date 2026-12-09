@@ -433,6 +433,49 @@ describe("同期ボタン(syncNow)", () => {
   });
 });
 
+describe("画面が古いとき(409)", () => {
+  it("送って 409 なら、古い状態にして止める(送信待ちは残し、送り直さず、送れていないとも出さない)", async () => {
+    const sent = server(answers(409));
+    const { startSync, syncStatus, getOutbox, helpers } = await load();
+    await helpers.save(helpers.memo("a"));
+    startSync();
+    await idle();
+
+    expect(syncStatus.outdated).toBe(true);
+    expect(syncStatus.failing).toBe(false);
+    await wait(10 * MINUTE);
+    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+    expect(await getOutbox()).toHaveLength(1);
+  });
+
+  it.each([
+    ["カテゴリ", (url: string) => isPull(url) && !isMemoPull(url)],
+    ["メモ", isMemoPull],
+  ])("%sを受け取って 409 なら、古い状態にして、もう受け取らない", async (_, outdated) => {
+    const sent = server((url) => (outdated(url) ? 409 : answers()(url)));
+    const { startSync, syncStatus } = await load();
+    startSync();
+    await idle();
+    expect(syncStatus.outdated).toBe(true);
+
+    const before = sent.requests().length;
+    await wait(10 * MINUTE);
+    expect(sent.requests()).toHaveLength(before);
+  });
+
+  it("古い間は、積んでも送らない(送っても 409 になるだけのため)", async () => {
+    const sent = server((url) => (isMemoPull(url) ? 409 : answers()(url)));
+    const { startSync, syncStatus, helpers } = await load();
+    startSync();
+    await idle();
+    expect(syncStatus.outdated).toBe(true);
+
+    await helpers.save(helpers.memo("a"));
+    await wait(MINUTE);
+    expect(sends(sent.requests())).toEqual([]);
+  });
+});
+
 describe("ログインが要るとき(401)", () => {
   it("送って 401 なら、ログインが要る状態にして止める(送り直さず、送れていないとも出さない)", async () => {
     const sent = server(answers(401));

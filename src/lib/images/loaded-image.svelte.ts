@@ -1,4 +1,4 @@
-import { UnauthorizedError } from "#shared/api";
+import { waitsForUser } from "#shared/api";
 import type { ImageKind } from "#shared/image";
 import { loadImage } from "./load";
 
@@ -6,7 +6,7 @@ import { loadImage } from "./load";
 // 出す1枚ごとに1つ作る(カードのサムネイル・大きく見る画面)。
 // まだサーバーにない(ほかの端末で付けて、まだ届いていない)・読めなかったときは、url は null のまま、failed を立てる。
 // 次に load を呼んだときに読み直す。
-// ログインが要る(401)ときは記録しない(ログインが切れたことは、同期の処理が見つけてログイン画面にするため)。
+// ログインが要る(401)・画面が古い(409)ときは記録しない(どちらも、同期の処理が見つけて画面に出すため)。
 // 使い終えたら(出す所が消えるとき)、dispose を呼ぶ
 export class LoadedImage {
   #url = $state<string | null>(null);
@@ -42,7 +42,7 @@ export class LoadedImage {
       if (image) this.#url = URL.createObjectURL(image);
       else this.#failed = true;
     } catch (error) {
-      if (!(error instanceof UnauthorizedError)) console.error(error);
+      if (!waitsForUser(error)) console.error(error);
       this.#failed = true;
     } finally {
       this.#loading = false;

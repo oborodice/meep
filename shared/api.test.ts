@@ -9,8 +9,10 @@ import {
   login,
   putCategory,
   putImage,
+  OutdatedError,
   putMemo,
   UnauthorizedError,
+  waitsForUser,
 } from "./api";
 
 // 通信(fetch)は差し替え、呼んだパス・送り方・送った中身と、応答の扱いを確かめる。
@@ -22,6 +24,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
 });
+
+// どの呼び出しにも付く、この画面の版の印(テストでは決まった値。vitest.config.ts)
+const BUILD = { "x-jeep-build": "test-build" };
 
 // 呼んだパスと、送り方(method・headers・body)
 function lastCall(): [string, RequestInit | undefined] {
@@ -42,7 +47,7 @@ describe("メモ", () => {
   it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
     fetchMock.mockResolvedValue(json({ memos: [], seq: 7 }));
     expect(await getMemos(3)).toEqual({ memos: [], seq: 7 });
-    expect(lastCall()).toEqual(["/api/app/memos?since=3", undefined]);
+    expect(lastCall()).toEqual(["/api/app/memos?since=3", { headers: BUILD }]);
   });
 
   it("送るときは、ID をパスに、決まった項目だけを JSON で送る(ID は本文に入れない)", async () => {
@@ -51,7 +56,10 @@ describe("メモ", () => {
     expect(response.status).toBe(200);
     const [url, init] = lastCall();
     expect(url).toBe("/api/app/memos/m1");
-    expect(init).toMatchObject({ method: "PUT", headers: { "content-type": "application/json" } });
+    expect(init).toMatchObject({
+      method: "PUT",
+      headers: { "content-type": "application/json", ...BUILD },
+    });
     expect(sentJson()).toEqual({
       body: "本文",
       createdAt: 1,
@@ -64,7 +72,7 @@ describe("メモ", () => {
 
   it("削除は、ID のパスに DELETE を送る", async () => {
     await deleteMemo("m1");
-    expect(lastCall()).toEqual(["/api/app/memos/m1", { method: "DELETE" }]);
+    expect(lastCall()).toEqual(["/api/app/memos/m1", { method: "DELETE", headers: BUILD }]);
   });
 });
 
@@ -72,7 +80,7 @@ describe("カテゴリ", () => {
   it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
     fetchMock.mockResolvedValue(json({ categories: [], seq: 2 }));
     expect(await getCategories(1)).toEqual({ categories: [], seq: 2 });
-    expect(lastCall()).toEqual(["/api/app/categories?since=1", undefined]);
+    expect(lastCall()).toEqual(["/api/app/categories?since=1", { headers: BUILD }]);
   });
 
   it("送るときは、ID をパスに、決まった項目だけを JSON で送る", async () => {
@@ -80,7 +88,10 @@ describe("カテゴリ", () => {
     await putCategory(c);
     const [url, init] = lastCall();
     expect(url).toBe("/api/app/categories/c1");
-    expect(init).toMatchObject({ method: "PUT", headers: { "content-type": "application/json" } });
+    expect(init).toMatchObject({
+      method: "PUT",
+      headers: { "content-type": "application/json", ...BUILD },
+    });
     expect(sentJson()).toEqual({
       name: c.name,
       position: c.position,
@@ -91,7 +102,7 @@ describe("カテゴリ", () => {
 
   it("削除は、ID のパスに DELETE を送る", async () => {
     await deleteCategory("c1");
-    expect(lastCall()).toEqual(["/api/app/categories/c1", { method: "DELETE" }]);
+    expect(lastCall()).toEqual(["/api/app/categories/c1", { method: "DELETE", headers: BUILD }]);
   });
 });
 
@@ -100,6 +111,12 @@ describe("受け取りの失敗", () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
     await expect(getMemos(0)).rejects.toBeInstanceOf(UnauthorizedError);
     await expect(getCategories(0)).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("409 なら、この画面が古いと投げる", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 409 }));
+    await expect(getMemos(0)).rejects.toBeInstanceOf(OutdatedError);
+    await expect(getCategories(0)).rejects.toBeInstanceOf(OutdatedError);
   });
 
   it("ほかの失敗は、何を受け取れなかったかと状態の番号を添えて投げる", async () => {
@@ -115,14 +132,14 @@ describe("画像", () => {
     await putImage("i1", "thumb", image);
     expect(lastCall()).toEqual([
       "/api/app/images/i1/thumb",
-      { method: "PUT", headers: { "content-type": "image/webp" }, body: image },
+      { method: "PUT", headers: { "content-type": "image/webp", ...BUILD }, body: image },
     ]);
   });
 
   it("読むときは、中身を返す", async () => {
     fetchMock.mockResolvedValue(new Response(new Blob(["中身"], { type: "image/webp" })));
     const blob = await getImage("i1", "large");
-    expect(lastCall()[0]).toBe("/api/app/images/i1/large");
+    expect(lastCall()).toEqual(["/api/app/images/i1/large", { headers: BUILD }]);
     expect(await blob!.text()).toBe("中身");
   });
 
@@ -131,9 +148,11 @@ describe("画像", () => {
     expect(await getImage("i1", "large")).toBeUndefined();
   });
 
-  it("401 ならログインが要ると投げ、ほかの失敗は画像の ID と種類を添えて投げる", async () => {
+  it("401 ならログインが要る、409 なら画面が古いと投げ、ほかの失敗は画像の ID と種類を添えて投げる", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
     await expect(getImage("i1", "large")).rejects.toBeInstanceOf(UnauthorizedError);
+    fetchMock.mockResolvedValue(new Response(null, { status: 409 }));
+    await expect(getImage("i1", "large")).rejects.toBeInstanceOf(OutdatedError);
     fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
     await expect(getImage("i1", "thumb")).rejects.toThrow("Failed to fetch image i1/thumb (500)");
   });
@@ -143,12 +162,26 @@ it("ログインは、合言葉を JSON で POST する", async () => {
   await login("ひみつ");
   const [url, init] = lastCall();
   expect(url).toBe("/api/app/auth/login");
-  expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json" } });
+  expect(init).toMatchObject({
+    method: "POST",
+    headers: { "content-type": "application/json", ...BUILD },
+  });
   expect(sentJson()).toEqual({ passphrase: "ひみつ" });
 });
 
-it("UnauthorizedError は Error の一種で、記録に出したときに分かる名前を持つ", () => {
-  const error = new UnauthorizedError();
-  expect(error.name).toBe("UnauthorizedError");
+it.each([
+  ["UnauthorizedError", UnauthorizedError],
+  ["OutdatedError", OutdatedError],
+])("%s は Error の一種で、記録に出したときに分かる名前を持つ", (name, ErrorClass) => {
+  const error = new ErrorClass();
+  expect(error.name).toBe(name);
   expect(error).toBeInstanceOf(Error);
+});
+
+it.each([
+  ["ログインが要る(401)", new UnauthorizedError(), true],
+  ["画面が古い(409)", new OutdatedError(), true],
+  ["ほかの失敗", new Error("Failed to fetch memos (500)"), false],
+])("%sは、利用者の操作を待つ失敗か: %s", (_, error, expected) => {
+  expect(waitsForUser(error)).toBe(expected);
 });

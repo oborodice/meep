@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { app } from "../index";
+import { currentBuild } from "../test/build";
 import { loginCookie } from "../test/login";
 
 // 外部から使う API の入り口(/api/v1)。まだ操作がないため、通ったかは 404(知らない URL)で見る
@@ -70,7 +71,7 @@ describe("画面用の API と分ける", () => {
 
   it("専用トークンでは、画面用の API は使えない", async () => {
     const res = await exports.default.fetch("https://jeep.test/api/app/memos", {
-      headers: bearer(env.API_TOKEN),
+      headers: { ...bearer(env.API_TOKEN), ...currentBuild },
     });
     expect(res.status).toBe(401);
   });

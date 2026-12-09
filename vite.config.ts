@@ -9,6 +9,9 @@ const THEME_COLOR = "#3f4a2a";
 
 // https://vite.dev/config/
 export default defineConfig({
+  // 画面とサーバーの版の印(shared/build.ts)。ビルドした時刻から作り、画面・Service Worker・サーバーのどれにも同じ値が入る
+  // (どのビルドにも効くことを、2026-12-10にビルドしたものを見て確かめた)
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   plugins: [
     svelte(),
     tailwindcss(),

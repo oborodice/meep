@@ -15,6 +15,8 @@ let pendingIds = $state.raw<ReadonlySet<string>>(new Set());
 let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
+// この画面が古く、サーバーが受け付けないか(409。shared/build.ts)。開き直して新しい版になるまで戻らない
+let outdated = $state(false);
 // 同期ボタンを押した結果(できた・できなかった)
 export type SyncResult = "done" | "failed";
 
@@ -40,6 +42,14 @@ export const syncStatus = {
   // 前回送ったときに失敗したか(ログインが要るときは含めない)
   get failing(): boolean {
     return failing;
+  },
+
+  // この画面が古く、送ることも受け取ることもできないか
+  get outdated(): boolean {
+    return outdated;
+  },
+  setOutdated(): void {
+    outdated = true;
   },
 
   // 送信待ちが1日より長く残っているか(数え直したときに確かめる)

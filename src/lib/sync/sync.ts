@@ -92,10 +92,15 @@ function stopPolling(): void {
   clearInterval(pullTimer);
 }
 
+// 送ることも受け取ることもしない間か。ログインが要る間(送っても 401 になるだけ。ログインし直したら resumeSync で再開する)と、
+// 画面が古い間(送っても 409 になるだけ。開き直して新しい版になったら送る)
+function paused(): boolean {
+  return session.loginRequired || syncStatus.outdated;
+}
+
 // 送信待ちを全部送り、送れたかを返す。送っている最中に呼ばれたら、終わった後にもう一度送り、その終わりを待つ
 function sendOutbox(): Promise<boolean> {
-  // ログインが要る間は送らない(送っても 401 になるだけ)。ログインし直したら resumeSync で再開する
-  if (session.loginRequired) return Promise.resolve(false);
+  if (paused()) return Promise.resolve(false);
   if (sending) {
     sendAgain = true;
     return sending;
@@ -125,6 +130,11 @@ async function runSend(): Promise<boolean> {
       session.requireLogin();
       return false;
     }
+    // 画面が古いときも送り直さない(送信待ちは残したまま、画面で新しい版にするよう促す)
+    if (error instanceof api.OutdatedError) {
+      syncStatus.setOutdated();
+      return false;
+    }
     console.error(error);
     syncStatus.setFailing(true);
     retryTimer = setTimeout(sendOutbox, retryDelay);
@@ -137,7 +147,7 @@ async function runSend(): Promise<boolean> {
 // 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録だけして、次のきっかけで受け取り直す
 function pull(): Promise<boolean> {
   // オフラインと分かっているときは、失敗するだけなので受け取らない
-  if (!navigator.onLine || session.loginRequired) return Promise.resolve(false);
+  if (!navigator.onLine || paused()) return Promise.resolve(false);
   pulling ??= receive().finally(() => (pulling = undefined));
   return pulling;
 }
@@ -154,6 +164,7 @@ async function receive(): Promise<boolean> {
     return true;
   } catch (error) {
     if (error instanceof api.UnauthorizedError) session.requireLogin();
+    else if (error instanceof api.OutdatedError) syncStatus.setOutdated();
     else console.error(error);
     return false;
   }

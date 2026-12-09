@@ -11,6 +11,8 @@ const INITIAL = {
   failing: false,
   // 送信待ちが1日より長く残っているか
   stale: false,
+  // この画面が古く、送ることも受け取ることもできないか
+  outdated: false,
   // 同期ボタンを押した結果
   result: null as SyncResult | null,
 };

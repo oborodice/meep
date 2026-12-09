@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { UnauthorizedError } from "#shared/api";
+import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { loadImage } from "./load";
 import { LoadedImage } from "./loaded-image.svelte";
 
@@ -96,9 +96,12 @@ describe("出せないとき", () => {
     expect(loaded.url).not.toBeNull();
   });
 
-  it("ログインが要る(401)なら、出さず、記録もしない(同期の処理がログイン画面にするため)", async () => {
+  it.each([
+    ["ログインが要る(401)", new UnauthorizedError()],
+    ["画面が古い(409)", new OutdatedError()],
+  ])("%sなら、出さず、記録もしない(同期の処理が画面に出すため)", async (_, thrown) => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(loadImage).mockRejectedValue(new UnauthorizedError());
+    vi.mocked(loadImage).mockRejectedValue(thrown);
     const loaded = new LoadedImage("i", "thumb");
     await loaded.load();
     expect(loaded.url).toBeNull();

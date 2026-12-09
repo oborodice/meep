@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { CategoryInput } from "#shared/api";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { callApi, logIn, newId } from "../test/api";
+import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
 import { memosSeq, put as putMemo } from "../test/memos";
 
@@ -140,7 +141,9 @@ describe("受け付ける値", () => {
   });
 
   it("ログインしていなければ 401", async () => {
-    const res = await exports.default.fetch("https://jeep.test/api/app/categories");
+    const res = await exports.default.fetch("https://jeep.test/api/app/categories", {
+      headers: currentBuild,
+    });
     expect(res.status).toBe(401);
   });
 });

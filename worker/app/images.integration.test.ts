@@ -2,6 +2,7 @@ import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAX_IMAGE_BYTES } from "#shared/image";
 import { callApi, logIn, newId } from "../test/api";
+import { currentBuild } from "../test/build";
 
 beforeAll(logIn);
 
@@ -181,7 +182,7 @@ it("ログインしていない端末から送られたものは、置かない"
   await exports.default.fetch(`https://jeep.test/api/app/images/${id}/large`, {
     method: "PUT",
     body: webp(),
-    headers: { "content-type": "image/webp" },
+    headers: { "content-type": "image/webp", ...currentBuild },
   });
   expect((await getImage(`${id}/large`)).status).toBe(404);
 });
@@ -193,8 +194,8 @@ it("ログインしていない端末は、置くのも返すのも 401", async 
   const put = await exports.default.fetch(url, {
     method: "PUT",
     body: webp(),
-    headers: { "content-type": "image/webp" },
+    headers: { "content-type": "image/webp", ...currentBuild },
   });
   expect(put.status).toBe(401);
-  expect((await exports.default.fetch(url)).status).toBe(401);
+  expect((await exports.default.fetch(url, { headers: currentBuild })).status).toBe(401);
 });

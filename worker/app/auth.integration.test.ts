@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { devices, loginThrottle } from "../schema";
+import { currentBuild } from "../test/build";
 import { loginCookie } from "../test/login";
 
 const SECOND = 1000;
@@ -19,7 +20,7 @@ const db = drizzle(env.DB);
 function postLogin(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
   return exports.default.fetch("https://jeep.test/api/app/auth/login", {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: { "content-type": "application/json", ...currentBuild, ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -41,7 +42,8 @@ async function loginToken(headers: Record<string, string> = {}): Promise<string>
 // ログインが要る API を、そのトークンで呼ぶ
 function useToken(token?: string): Promise<Response> {
   return exports.default.fetch("https://jeep.test/api/app/memos", {
-    headers: token === undefined ? {} : { cookie: `${TOKEN_COOKIE}=${token}` },
+    headers:
+      token === undefined ? currentBuild : { ...currentBuild, cookie: `${TOKEN_COOKIE}=${token}` },
   });
 }
 

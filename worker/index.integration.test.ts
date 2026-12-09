@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { app } from "./index";
+import { currentBuild } from "./test/build";
 import { loginCookie } from "./test/login";
 
 let cookie: string;
@@ -10,8 +11,15 @@ beforeAll(async () => {
   cookie = await loginCookie();
 });
 
-function call(path: string, init: RequestInit = {}): Promise<Response> {
-  return exports.default.fetch(`https://jeep.test${path}`, init);
+// 今の版の画面から呼ぶ(画面用の API は、版の印がないと 409 で断るため)
+function call(
+  path: string,
+  init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {},
+): Promise<Response> {
+  return exports.default.fetch(`https://jeep.test${path}`, {
+    ...init,
+    headers: { ...currentBuild, ...init.headers },
+  });
 }
 
 describe("エラーの返し方", () => {
@@ -86,7 +94,7 @@ describe("エラーの返し方", () => {
       "/api/app/auth/login",
       {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...currentBuild },
         body: JSON.stringify({ passphrase: env.PASSPHRASE }),
       },
       { ...env, DB: brokenDB },
@@ -98,9 +106,29 @@ describe("エラーの返し方", () => {
   });
 });
 
+describe("版の印(画面が古いか)", () => {
+  it("画面用の API は、版の印が違えば、ログインや中身の確かめより先に 409(古い画面の送信を 400 で捨てさせないため)", async () => {
+    const res = await exports.default.fetch(`https://jeep.test/api/app/memos/not-a-uuid`, {
+      method: "PUT",
+      headers: { "x-jeep-build": "old-build", "content-type": "application/json" },
+      body: "{bad",
+    });
+    expect(res.status).toBe(409);
+  });
+
+  it("ログインも、版の印が違えば 409", async () => {
+    const res = await exports.default.fetch("https://jeep.test/api/app/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ passphrase: env.PASSPHRASE }),
+    });
+    expect(res.status).toBe(409);
+  });
+});
+
 describe("/api/health", () => {
-  it("ログインしなくても 200", async () => {
-    const res = await call("/api/health");
+  it("ログインしなくても、版の印がなくても 200(画面用の API ではないため)", async () => {
+    const res = await exports.default.fetch("https://jeep.test/api/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });

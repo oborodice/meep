@@ -1,10 +1,20 @@
 <script lang="ts">
+  import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
 
   // 送れていないメモがあるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)。
-  // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)
-  const notice = $derived(pendingNotice() ?? resultNotice());
+  // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)。
+  // 画面が古いときは、何よりも先に出す(送ることも受け取ることもできず、利用者が開き直す番のため)
+  const notice = $derived(outdatedNotice() ?? pendingNotice() ?? resultNotice());
+
+  function outdatedNotice() {
+    if (!syncStatus.outdated) return null;
+    return {
+      text: `${OUTDATED_MESSAGE}(送れていないメモは、開き直した後に送ります)`,
+      urgent: true,
+    };
+  }
 
   function pendingNotice() {
     const { pending, online, failing, stale } = syncStatus;
@@ -33,7 +43,7 @@
 </script>
 
 <!-- ふだんは自動で送り直し、利用者がすることはないため、目立つ色(赤・黄)にせず控えめな色にする。
-     1日より長く送れていないときは、利用者が通信を確かめる番なので、赤にする -->
+     1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にする -->
 {#if notice}
   <p class={["text-sm", notice.urgent ? "text-error" : "text-base-content/70"]} role="status">
     {notice.text}

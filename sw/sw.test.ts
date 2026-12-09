@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { UnauthorizedError } from "#shared/api";
+import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { SYNC_TAG, sendAll } from "#shared/send";
 
 // キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える
@@ -59,8 +59,11 @@ describe("ブラウザに起こされたとき(sync)", () => {
     expect(waited).toBeUndefined();
   });
 
-  it("ログインが要る(401)なら、失敗にしない(起こし直しても送れないため)", async () => {
-    vi.mocked(sendAll).mockRejectedValue(new UnauthorizedError());
+  it.each([
+    ["ログインが要る(401)", new UnauthorizedError()],
+    ["画面が古い(409)", new OutdatedError()],
+  ])("%sなら、失敗にしない(起こし直しても送れないため)", async (_, error) => {
+    vi.mocked(sendAll).mockRejectedValue(error);
     const { waited } = sync(SYNC_TAG);
     await expect(waited).resolves.toBeUndefined();
   });

@@ -63,6 +63,13 @@ describe("合言葉でログインする(login)", () => {
     expect(localStorage.getItem(LOGGED_IN_KEY)).toBeNull();
   });
 
+  it("409 は、画面が古い。ログインが要るまま", async () => {
+    server(() => 409);
+    const { session } = await load(false);
+    expect(await session.login("合言葉")).toEqual({ kind: "outdated" });
+    expect(session.loginRequired).toBe(true);
+  });
+
   it.each([
     ["60秒", 1, "60"],
     ["61秒", 2, "61"],

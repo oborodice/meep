@@ -1,5 +1,6 @@
 <script lang="ts">
   import { session } from "./session.svelte";
+  import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
 
   let passphrase = $state("");
@@ -19,6 +20,8 @@
       error = "合言葉が違います";
     } else if (result.kind === "locked") {
       error = `失敗が続いたため、しばらくログインできません。${result.minutes}分ほど待ってから、もう一度試してください`;
+    } else if (result.kind === "outdated") {
+      error = OUTDATED_MESSAGE;
     } else {
       error = "ログインできませんでした。通信を確かめて、もう一度試してください";
     }

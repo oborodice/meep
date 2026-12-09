@@ -72,6 +72,24 @@ it("ふだんの知らせは、赤にしない(自動で送り直し、利用者
   await expect.element(notice).not.toHaveClass("text-error");
 });
 
+it.each([
+  ["送信待ちがなくても", {}],
+  ["送信待ちが1日より長く残っていても", { pending: 2, stale: true }],
+  ["同期ボタンを押した結果があっても", { result: "done" }],
+] as const)(
+  "画面が古ければ、%s、開き直すよう赤で伝える(送ることも受け取ることもできないため)",
+  async (_, state) => {
+    Object.assign(fakeSyncStatus, { outdated: true, ...state });
+    await render(SyncStatus);
+    await expect
+      .element(notice)
+      .toHaveTextContent(
+        "新しい版があります。jeep を全部閉じて、開き直してください(送れていないメモは、開き直した後に送ります)",
+      );
+    await expect.element(notice).toHaveClass("text-error");
+  },
+);
+
 describe("同期ボタンを押した結果", () => {
   it.each([
     ["できたら", "done", "最新です"],

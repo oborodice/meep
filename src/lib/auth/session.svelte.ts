@@ -16,11 +16,12 @@ function setLoginRequired(value: boolean): void {
 }
 
 // invalid は合言葉の誤り、locked は失敗が続いてしばらく受け付けない状態(minutes はあと何分か)、
-// failed はそれ以外(通信の失敗・サーバーの不調等)
+// outdated はこの画面が古い(409。shared/build.ts)、failed はそれ以外(通信の失敗・サーバーの不調等)
 export type LoginResult =
   | { kind: "ok" }
   | { kind: "invalid" }
   | { kind: "locked"; minutes: number }
+  | { kind: "outdated" }
   | { kind: "failed" };
 
 export const session = {
@@ -41,6 +42,7 @@ export const session = {
         return { kind: "ok" };
       }
       if (response.status === 401) return { kind: "invalid" };
+      if (response.status === 409) return { kind: "outdated" };
       if (response.status === 429) {
         // サーバーが返す残りの秒数(Retry-After)を、分に切り上げる
         const seconds = Number(response.headers.get("retry-after"));

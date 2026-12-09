@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { UnauthorizedError } from "./api";
+import { OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
 import { sendAll } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
@@ -103,12 +103,15 @@ describe("送れなかったもの", () => {
     },
   );
 
-  it("401 は、ログインすれば送れるため、残して止まる(後ろも送らない)", async () => {
-    const sent = server(() => 401);
+  it.each([
+    ["401 は、ログインすれば", 401, UnauthorizedError],
+    ["409(画面が古い)は、新しい版にすれば", 409, OutdatedError],
+  ])("%s送れるため、残して止まる(後ろも送らない)", async (_, status, ErrorClass) => {
+    const sent = server(() => status);
     await save(memo("a"));
     await save(memo("b"));
 
-    await expect(sendAll()).rejects.toThrow(UnauthorizedError);
+    await expect(sendAll()).rejects.toThrow(ErrorClass);
     expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
     expect(await getOutbox()).toEqual([entry("a", "put"), entry("b", "put")]);
   });
@@ -271,11 +274,14 @@ describe("画像", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
-  it("401 は、残して止まる", async () => {
-    const sent = server(() => 401);
+  it.each([
+    [401, UnauthorizedError],
+    [409, OutdatedError],
+  ])("%i は、残して止まる", async (status, ErrorClass) => {
+    const sent = server(() => status);
     await saveImage("i");
 
-    await expect(sendAll()).rejects.toThrow(UnauthorizedError);
+    await expect(sendAll()).rejects.toThrow(ErrorClass);
     expect(sent.requests()).toEqual(["PUT /api/app/images/i/large"]);
     expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
   });

@@ -25,6 +25,8 @@ const svelteInBrowser = {
 const BROWSER_BUILD = "./src/test/browser-build.ts";
 
 export default defineConfig({
+  // 画面とサーバーの版の印(shared/build.ts)。テストでは決まった値にする
+  define: { __BUILD_ID__: JSON.stringify("test-build") },
   test: {
     // テストごとに、差し替えた関数(vi.spyOn)とグローバル(vi.stubGlobal)を元に戻す。
     // 手で戻すと、確かめる処理が途中で失敗したときに戻らず、後のテストに残るため
