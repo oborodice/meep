@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 // どの呼び出しにも付く、この画面の版の印(テストでは決まった値。vitest.config.ts)
-const BUILD = { "x-jeep-build": "test-build" };
+const BUILD = { "x-meep-build": "test-build" };
 
 // 呼んだパスと、送り方(method・headers・body)
 function lastCall(): [string, RequestInit | undefined] {

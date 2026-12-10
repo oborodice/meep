@@ -18,7 +18,7 @@ let loaded = $state(false);
 
 // 同じブラウザのほかのタブに、このタブでの変更を知らせる。一覧はタブごとに持つため、
 // 知らせないと、ほかのタブのサイドバーが古いままになる。自分が送った知らせは自分には届かない
-const otherTabs = new BroadcastChannel("jeep-categories");
+const otherTabs = new BroadcastChannel("meep-categories");
 otherTabs.addEventListener("message", (e: MessageEvent<Changes>) => categories.applyRemote(e.data));
 
 function notifyOtherTabs(changes: Changes): void {

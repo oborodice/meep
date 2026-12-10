@@ -13,7 +13,7 @@ export async function logIn(): Promise<void> {
 
 // ログインした端末として、今の版の画面から、画面用の API(/api/app の下)を呼ぶ(path は /api/app より後。例: /categories)
 export function callApi(path: string, init: RequestInit = {}): Promise<Response> {
-  return exports.default.fetch(`https://jeep.test/api/app${path}`, {
+  return exports.default.fetch(`https://meep.test/api/app${path}`, {
     ...init,
     headers: { "content-type": "application/json", cookie, ...currentBuild, ...init.headers },
   });

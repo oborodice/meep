@@ -13,7 +13,7 @@ function fetchMemos(
   path = "",
   { token = true, ...init }: RequestInit & { token?: boolean } = {},
 ): Promise<Response> {
-  return exports.default.fetch(`https://jeep.test/api/v1/memos${path}`, {
+  return exports.default.fetch(`https://meep.test/api/v1/memos${path}`, {
     ...init,
     headers: token ? { authorization: `Bearer ${env.API_TOKEN}` } : {},
   });

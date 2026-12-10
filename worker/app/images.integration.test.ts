@@ -179,7 +179,7 @@ describe("受け付ける値", () => {
 
 it("ログインしていない端末から送られたものは、置かない", async () => {
   const id = newId();
-  await exports.default.fetch(`https://jeep.test/api/app/images/${id}/large`, {
+  await exports.default.fetch(`https://meep.test/api/app/images/${id}/large`, {
     method: "PUT",
     body: webp(),
     headers: { "content-type": "image/webp", ...currentBuild },
@@ -190,7 +190,7 @@ it("ログインしていない端末から送られたものは、置かない"
 it("ログインしていない端末は、置くのも返すのも 401", async () => {
   const id = newId();
   await putImage(`${id}/large`, webp());
-  const url = `https://jeep.test/api/app/images/${id}/large`;
+  const url = `https://meep.test/api/app/images/${id}/large`;
   const put = await exports.default.fetch(url, {
     method: "PUT",
     body: webp(),

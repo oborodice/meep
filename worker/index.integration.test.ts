@@ -16,7 +16,7 @@ function call(
   path: string,
   init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {},
 ): Promise<Response> {
-  return exports.default.fetch(`https://jeep.test${path}`, {
+  return exports.default.fetch(`https://meep.test${path}`, {
     ...init,
     headers: { ...currentBuild, ...init.headers },
   });
@@ -108,16 +108,16 @@ describe("エラーの返し方", () => {
 
 describe("版の印(画面が古いか)", () => {
   it("画面用の API は、版の印が違えば、ログインや中身の確かめより先に 409(古い画面の送信を 400 で捨てさせないため)", async () => {
-    const res = await exports.default.fetch(`https://jeep.test/api/app/memos/not-a-uuid`, {
+    const res = await exports.default.fetch(`https://meep.test/api/app/memos/not-a-uuid`, {
       method: "PUT",
-      headers: { "x-jeep-build": "old-build", "content-type": "application/json" },
+      headers: { "x-meep-build": "old-build", "content-type": "application/json" },
       body: "{bad",
     });
     expect(res.status).toBe(409);
   });
 
   it("ログインも、版の印が違えば 409", async () => {
-    const res = await exports.default.fetch("https://jeep.test/api/app/auth/login", {
+    const res = await exports.default.fetch("https://meep.test/api/app/auth/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ passphrase: env.PASSPHRASE }),
@@ -128,7 +128,7 @@ describe("版の印(画面が古いか)", () => {
 
 describe("/api/health", () => {
   it("ログインしなくても、版の印がなくても 200(画面用の API ではないため)", async () => {
-    const res = await exports.default.fetch("https://jeep.test/api/health");
+    const res = await exports.default.fetch("https://meep.test/api/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });

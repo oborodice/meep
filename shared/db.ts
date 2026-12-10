@@ -29,7 +29,7 @@ export type OutboxEntry = {
   queuedAt: number;
 };
 
-interface JeepDB extends DBSchema {
+interface MeepDB extends DBSchema {
   memos: {
     key: string;
     value: Memo;
@@ -63,7 +63,7 @@ export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
 const DB_VERSION = 8;
 
-const db = openDB<JeepDB>("jeep", DB_VERSION, {
+const db = openDB<MeepDB>("meep", DB_VERSION, {
   upgrade(db) {
     // 回しながら消すため、先に名前の一覧を写しておく
     for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name);
@@ -187,19 +187,19 @@ export function onQueued(listener: () => void): void {
 
 // 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち
 type WriteStores<S extends OutboxStore> = (S | "images" | "outbox")[];
-type Store<S extends OutboxStore> = IDBPObjectStore<JeepDB, WriteStores<S>, S, "readwrite">;
+type Store<S extends OutboxStore> = IDBPObjectStore<MeepDB, WriteStores<S>, S, "readwrite">;
 
 // 外れた画像を消すのに使う、同じトランザクションの中の置き場所(画像・送信待ち)
-type ImageCleanupStores<T extends StoreNames<JeepDB>[]> = {
-  images: IDBPObjectStore<JeepDB, T, "images", "readwrite">;
-  outbox: IDBPObjectStore<JeepDB, T, "outbox", "readwrite">;
+type ImageCleanupStores<T extends StoreNames<MeepDB>[]> = {
+  images: IDBPObjectStore<MeepDB, T, "images", "readwrite">;
+  outbox: IDBPObjectStore<MeepDB, T, "outbox", "readwrite">;
 };
 
 // メモに付いていた画像(before)のうち、次に付ける画像(next)にないものを、端末から消す(大きい画像とサムネイルの両方)。
 // まだ送っていなければ、送信待ちからも外す(どのメモにも付いていない画像を、サーバーに送らないように)。
 // 1枚の画像は1つのメモにしか付かないため、ほかのメモを調べずに消してよい。
 // 書き込みと同じトランザクションの中で呼ぶ(メモと画像の片方だけ変わらないように)
-async function dropRemovedImages<T extends StoreNames<JeepDB>[]>(
+async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
   { images, outbox }: ImageCleanupStores<T>,
   before: readonly MemoImage[],
   next: readonly MemoImage[],

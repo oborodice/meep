@@ -4,7 +4,7 @@
 export type ThemeChoice = "system" | "light" | "dark";
 
 // index.html の、描画の前にテーマを当てるスクリプトと同じキーにする
-export const THEME_KEY = "jeep:theme";
+export const THEME_KEY = "meep:theme";
 
 export function readTheme(): ThemeChoice {
   const stored = localStorage.getItem(THEME_KEY);

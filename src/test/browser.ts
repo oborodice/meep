@@ -2,7 +2,7 @@
 import { vi } from "vitest";
 
 // この端末でログインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
-export const LOGGED_IN_KEY = "jeep:logged-in";
+export const LOGGED_IN_KEY = "meep:logged-in";
 
 export type BrowserOptions = {
   // この端末でログインしたことがあるか(localStorage の印)

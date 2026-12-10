@@ -8,12 +8,12 @@ import { requireCurrentBuild } from "./build-check";
 const app = new Hono<AppEnv>().use(requireCurrentBuild).get("/", (c) => c.body(null, 204));
 
 it("版の印がこのサーバーと同じなら、通す", async () => {
-  const res = await app.request("/", { headers: { "x-jeep-build": "test-build" } });
+  const res = await app.request("/", { headers: { "x-meep-build": "test-build" } });
   expect(res.status).toBe(204);
 });
 
 it.each([
-  ["違えば", { "x-jeep-build": "old-build" }],
+  ["違えば", { "x-meep-build": "old-build" }],
   ["付いていなければ(印を送らない古い画面)", {}],
 ])("版の印が%s、409 で断る", async (_, headers) => {
   const res = await app.request("/", { headers });

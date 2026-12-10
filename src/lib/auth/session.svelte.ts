@@ -3,7 +3,7 @@ import * as api from "#shared/api";
 // この端末でログインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
 // 覚えていなければ、開いた時点でログイン画面を出す(サーバーの 401 を待つと、その間いつもの画面が一瞬見えるため)。
 // 覚えていても、トークンが切れていれば 401 でログイン画面に切り替わる
-const LOGGED_IN_KEY = "jeep:logged-in";
+const LOGGED_IN_KEY = "meep:logged-in";
 
 // ログインが要るかどうか。サーバーが 401 を返したら立て(sync.ts)、ログインし直したら下ろす
 let loginRequired = $state(localStorage.getItem(LOGGED_IN_KEY) === null);

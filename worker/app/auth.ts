@@ -12,7 +12,7 @@ import { validate } from "../validate";
 
 // 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 
-const TOKEN_COOKIE = "jeep_token";
+const TOKEN_COOKIE = "meep_token";
 // この期間使わなかった端末は、ログインし直す。使うたびに延びる
 const TOKEN_TTL_MS = 90 * DAY_MS;
 // 最後に使った時刻は、前回からこれ以上空いたときだけ書き直す(リクエストのたびにD1へ書かないため)

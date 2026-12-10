@@ -5,4 +5,4 @@ declare const __BUILD_ID__: string;
 export const BUILD_ID: string = __BUILD_ID__;
 
 // 版の印を送るヘッダーの名前
-export const BUILD_HEADER = "x-jeep-build";
+export const BUILD_HEADER = "x-meep-build";

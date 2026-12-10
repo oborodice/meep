@@ -11,14 +11,14 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 // 端末トークンの Cookie の名前。auth.ts の値は使わない(名前は決めた約束なので、auth.ts で変わったら気付けるように)
-const TOKEN_COOKIE = "jeep_token";
+const TOKEN_COOKIE = "meep_token";
 
 // D1 を直接読み書きするとき(アプリと同じく Drizzle で。列の名前と型を schema.ts と合わせて確かめられるように)
 const db = drizzle(env.DB);
 
 // 送った中身をそのままログインに送り、応答を返す(受け付ける値を確かめるときは、これを直接使う)
 function postLogin(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
-  return exports.default.fetch("https://jeep.test/api/app/auth/login", {
+  return exports.default.fetch("https://meep.test/api/app/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json", ...currentBuild, ...headers },
     body: JSON.stringify(body),
@@ -48,14 +48,14 @@ function withToken(token?: string): Record<string, string> {
 
 // ログインが要る API を、そのトークンで呼ぶ
 function useToken(token?: string): Promise<Response> {
-  return exports.default.fetch("https://jeep.test/api/app/memos", {
+  return exports.default.fetch("https://meep.test/api/app/memos", {
     headers: withToken(token),
   });
 }
 
 // ログアウトする。token を省くと、Cookie を付けない
 function logout(token?: string): Promise<Response> {
-  return exports.default.fetch("https://jeep.test/api/app/auth/logout", {
+  return exports.default.fetch("https://meep.test/api/app/auth/logout", {
     method: "POST",
     headers: withToken(token),
   });

@@ -28,7 +28,7 @@ let undoTimer: ReturnType<typeof setTimeout> | undefined;
 // 同じブラウザのほかのタブに、このタブでの変更を知らせる。IndexedDB はタブ同士で共有されるが、
 // 一覧はタブごとに持つため、知らせないとオフラインの間は揃わず、古い一覧のタブで編集すると上書きしてしまう。
 // 自分が送った知らせは自分には届かない
-const otherTabs = new BroadcastChannel("jeep-memos");
+const otherTabs = new BroadcastChannel("meep-memos");
 otherTabs.addEventListener("message", (e: MessageEvent<AppliedChanges>) =>
   memos.applyRemote(e.data),
 );

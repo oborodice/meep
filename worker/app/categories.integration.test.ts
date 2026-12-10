@@ -141,7 +141,7 @@ describe("受け付ける値", () => {
   });
 
   it("ログインしていなければ 401", async () => {
-    const res = await exports.default.fetch("https://jeep.test/api/app/categories", {
+    const res = await exports.default.fetch("https://meep.test/api/app/categories", {
       headers: currentBuild,
     });
     expect(res.status).toBe(401);

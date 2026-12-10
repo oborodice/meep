@@ -1,5 +1,5 @@
 {
-  "name": "jeep",
+  "name": "meep",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
     "cf-typegen": "wrangler types",
     "openapi": "vitest run --project unit worker/v1/openapi.test.ts --update",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply jeep --local"
+    "db:migrate": "wrangler d1 migrations apply meep --local"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.4",

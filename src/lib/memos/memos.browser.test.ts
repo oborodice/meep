@@ -8,7 +8,7 @@ import { resized } from "../../test/images";
 // ここでは、本物のブラウザの IndexedDB で動きが変わりうることだけを確かめる。
 // 使うのは、テスト用のブラウザの中のデータベース(アプリを開いたブラウザのものとは別)。テストごとに中身を空にする
 afterEach(async () => {
-  const db = await openDB("jeep");
+  const db = await openDB("meep");
   for (const store of db.objectStoreNames) await db.clear(store);
   db.close();
 });

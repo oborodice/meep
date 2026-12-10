@@ -6,7 +6,7 @@ import { loginCookie } from "../test/login";
 
 // 外部から使う API の入り口(/api/v1)。まだ操作がないため、通ったかは 404(知らない URL)で見る
 
-const URL = "https://jeep.test/api/v1/nothing";
+const URL = "https://meep.test/api/v1/nothing";
 
 function call(headers: Record<string, string> = {}): Promise<Response> {
   return exports.default.fetch(URL, { headers });
@@ -70,7 +70,7 @@ describe("画面用の API と分ける", () => {
   });
 
   it("専用トークンでは、画面用の API は使えない", async () => {
-    const res = await exports.default.fetch("https://jeep.test/api/app/memos", {
+    const res = await exports.default.fetch("https://meep.test/api/app/memos", {
       headers: { ...bearer(env.API_TOKEN), ...currentBuild },
     });
     expect(res.status).toBe(401);
