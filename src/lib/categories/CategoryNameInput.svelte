@@ -1,0 +1,58 @@
+<script lang="ts">
+  import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
+  import { isBlank } from "#shared/memo";
+
+  // カテゴリの名前の入力欄。サイドバーの行の中で、カテゴリを足すときと、名前を変えるときに使う。
+  // initial: 初めに入れておく名前(変えるときは今の名前)。
+  // onfinish: 終えたときに1回だけ呼ぶ。name は書いた名前で、やめた(Esc)・空(空白だけ)なら null。
+  // byKey は、Enter・Esc で終えたか(離れて終えたときは false。キーで終えたら、選択を戻す先を決めてもらうため)
+  let {
+    initial = "",
+    onfinish,
+  }: { initial?: string; onfinish: (name: string | null, byKey: boolean) => void } = $props();
+
+  // 初めの名前は、出したときの値だけを使う(書いている途中に、ほかの端末で名前が変わっても、書いた名前を消さない)
+  // svelte-ignore state_referenced_locally
+  let name = $state(initial);
+  // 終えたか(Enter・Esc で終えた後に、入力欄が消えて離れた扱いになっても、もう一度は終えない)
+  let done = false;
+
+  function finish(cancel: boolean, byKey: boolean) {
+    if (done) return;
+    done = true;
+    onfinish(cancel || isBlank(name) ? null : name, byKey);
+  }
+
+  // Enter で終え、Esc でやめる。変換中の Enter(変換の確定)・Esc(変換の取り消し)では、終えない・やめない
+  function onkeydown(e: KeyboardEvent) {
+    if (e.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      finish(false, true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      finish(true, true);
+    }
+  }
+
+  // 出したらすぐ書けるよう、入力欄を選び、入れておいた名前を全部選ぶ(打てば置き換わり、矢印キーで直すこともできる)
+  function focusOnMount(input: HTMLInputElement) {
+    input.focus();
+    input.select();
+  }
+</script>
+
+<!-- 外を押す・Tab で離れたときも、書いた名前で終える(打った名前が消えないように)。
+     サイドバーの一覧(daisyUI の menu)の中に置くため、一覧の項目の見た目が付かないよう、形と色を決めておく。
+     決めないと、マウスを乗せると指の形になり(押している間だけ文字を書く形に戻り、離すと指に戻っていた)、
+     押している間は今の画面の項目と同じ濃い背景になり(続けて押すとちらついた)、選んでいる間は背景が薄く灰色になる -->
+<input
+  class="input input-sm w-full cursor-text bg-base-100 text-sm text-base-content"
+  aria-label="カテゴリの名前"
+  placeholder="カテゴリの名前"
+  maxlength={MAX_CATEGORY_NAME_LENGTH}
+  bind:value={name}
+  {onkeydown}
+  onblur={() => finish(false, false)}
+  {@attach focusOnMount}
+/>

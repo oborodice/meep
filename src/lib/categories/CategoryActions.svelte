@@ -1,42 +1,24 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { MAX_CATEGORY_NAME_LENGTH, type Category } from "#shared/category";
-  import { inCategory, isBlank } from "#shared/memo";
+  import type { Category } from "#shared/category";
+  import { inCategory } from "#shared/memo";
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
   import { ALL, categoryRoute } from "../nav/routes";
   import { categories } from "./categories.svelte";
 
-  // サイドバーのカテゴリの行の右端に置く、名前の変更と削除のボタン。どちらも確かめの画面で行う
-  let { category }: { category: Category } = $props();
+  // サイドバーのカテゴリの行の右端に置く、名前の変更と削除のボタン。
+  // 名前の変更は、行がその場で入力欄に変わる(onrename で行に頼む)。削除は、中のメモがゴミ箱に移る大きな操作のため、確かめの画面で行う
+  let { category, onrename }: { category: Category; onrename: () => void } = $props();
 
-  // 行ごとにあるため、名前の変更の画面の見出しの ID も、行ごとに分ける
-  const renameTitleId = $props.id();
-
-  let renameDialog: HTMLDialogElement;
   let removeDialog: ConfirmDialog;
-  // 名前の変更の入力欄に書いている名前
-  let name = $state("");
   // 消すと、ゴミ箱に移るメモの数(確かめの画面を開いたときに数える)
   let count = $state(0);
-
-  function askRename() {
-    name = category.name;
-    renameDialog.showModal();
-  }
 
   function askRemove() {
     count = inCategory(memos.list, category.id, categories.ids).length;
     removeDialog.open();
-  }
-
-  // 空なら「変更」を押せず、Enter でも送られない(押せないボタンのフォームは送られないため)。
-  // 変えていなければ、層が保存も送信もしない
-  function rename(e: SubmitEvent) {
-    e.preventDefault();
-    categories.rename(category.id, name);
-    renameDialog.close();
   }
 
   // 開いているカテゴリを消したら、すべてのメモに移る(履歴には積まず、戻るで消したカテゴリに戻らないように)。
@@ -87,31 +69,9 @@
 
 <!-- 読み上げの名前にカテゴリの名前を入れる(行ごとにあるため。また、メモのカードの削除(×)と同じ名前にならないように) -->
 <div class="flex">
-  {@render iconButton(`「${category.name}」の名前を変更`, "名前を変更", askRename, pencil)}
+  {@render iconButton(`「${category.name}」の名前を変更`, "名前を変更", onrename, pencil)}
   {@render iconButton(`「${category.name}」を削除`, "削除", askRemove, trash)}
 </div>
-
-<!-- 名前の変更。開いたときは入力欄を選ぶ。Enter で変え、Esc・外側・「キャンセル」でやめる -->
-<dialog class="modal" aria-labelledby={renameTitleId} bind:this={renameDialog}>
-  <div class="modal-box">
-    <form onsubmit={rename}>
-      <p id={renameTitleId} class="mb-3 font-bold">カテゴリの名前を変更</p>
-      <input
-        class="input w-full"
-        aria-label="カテゴリの名前"
-        maxlength={MAX_CATEGORY_NAME_LENGTH}
-        bind:value={name}
-      />
-      <div class="modal-action">
-        <button class="btn" type="button" onclick={() => renameDialog.close()}>キャンセル</button>
-        <button class="btn btn-primary" type="submit" disabled={isBlank(name)}>変更</button>
-      </div>
-    </form>
-  </div>
-  <form method="dialog" class="modal-backdrop">
-    <button tabindex="-1">閉じる</button>
-  </form>
-</dialog>
 
 <!-- 削除。中のメモはゴミ箱に移ることを伝え、確かめてから消す -->
 <ConfirmDialog

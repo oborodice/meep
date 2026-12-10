@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { category } from "#shared/test/categories";
 import { memo } from "#shared/test/memo";
-import { pressKeyWhileComposing } from "../../test/ime";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
@@ -29,10 +27,9 @@ const askRenameButton = page.getByRole("button", { name: "「買い物」の名�
 const askRemoveButton = page.getByRole("button", { name: "「買い物」を削除" });
 
 // 確かめの画面は、名前(読み上げで最初に読まれる言葉)で探す
-const renameDialog = page.getByRole("dialog", { name: "カテゴリの名前を変更" });
-const nameInput = renameDialog.getByRole("textbox", { name: "カテゴリの名前" });
-const renameButton = renameDialog.getByRole("button", { name: "変更" });
 const removeDialog = page.getByRole("dialog", { name: /を削除します/ });
+
+const onrename = vi.fn();
 
 beforeEach(async () => {
   resetCategories();
@@ -40,73 +37,14 @@ beforeEach(async () => {
   resetRoute();
   // 行に出すカテゴリは、今あるカテゴリ(中のメモを数えるのに使う)
   fakeCategories.list = [SHOPPING];
-  await render(CategoryActions, { category: SHOPPING });
+  onrename.mockReset();
+  await render(CategoryActions, { category: SHOPPING, onrename });
 });
 
-describe("名前の変更", () => {
-  it("開くと、今の名前を入れた入力欄を選んでおく", async () => {
-    await askRenameButton.click();
-    await expect.element(nameInput).toHaveValue("買い物");
-    await expect.element(nameInput).toHaveFocus();
-  });
-
-  it.each([
-    ["Enter", () => userEvent.keyboard("{Enter}")],
-    ["「変更」", () => renameButton.click()],
-  ])("%sで名前を変えて閉じる", async (_, submit) => {
-    await askRenameButton.click();
-    await nameInput.fill("食べ物");
-    await submit();
-    expect(fakeCategories.rename).toHaveBeenCalledExactlyOnceWith("c1", "食べ物");
-    await expect.element(renameDialog).not.toBeInTheDocument();
-  });
-
-  it.each([
-    ["空", ""],
-    ["空白だけ", "   "],
-  ])(
-    "名前が%sなら、「変更」を押せず、Enter でも変えない(閉じずに直せるように)",
-    async (_, name) => {
-      await askRenameButton.click();
-      await nameInput.fill(name);
-      await expect.element(renameButton).toBeDisabled();
-      await userEvent.keyboard("{Enter}");
-      expect(fakeCategories.rename).not.toHaveBeenCalled();
-      await expect.element(renameDialog).toBeVisible();
-    },
-  );
-
-  it.each([
-    ["Esc", () => userEvent.keyboard("{Escape}")],
-    ["「キャンセル」", () => renameDialog.getByRole("button", { name: "キャンセル" }).click()],
-  ])("%sで、変えずに閉じる", async (_, cancel) => {
-    await askRenameButton.click();
-    await nameInput.fill("食べ物");
-    await cancel();
-    expect(fakeCategories.rename).not.toHaveBeenCalled();
-    await expect.element(renameDialog).not.toBeInTheDocument();
-  });
-
-  it("開き直すと、書きかけではなく、今の名前を入れておく", async () => {
-    await askRenameButton.click();
-    await nameInput.fill("書きかけ");
-    await userEvent.keyboard("{Escape}");
-    await askRenameButton.click();
-    await expect.element(nameInput).toHaveValue("買い物");
-  });
-
-  it(`名前は ${MAX_CATEGORY_NAME_LENGTH} 文字より先は打てない`, async () => {
-    await askRenameButton.click();
-    await expect.element(nameInput).toHaveAttribute("maxlength", String(MAX_CATEGORY_NAME_LENGTH));
-  });
-
-  it("変換中の Enter(変換の確定)では、変えない", async () => {
-    await askRenameButton.click();
-    await nameInput.fill("");
-    await pressKeyWhileComposing("たべもの", "Enter");
-    expect(fakeCategories.rename).not.toHaveBeenCalled();
-    await expect.element(renameDialog).toBeVisible();
-  });
+it("鉛筆を押すと、名前を変えたいと行に知らせる(行が、その場で入力欄に変わる。確かめの画面は出さない)", async () => {
+  await askRenameButton.click();
+  expect(onrename).toHaveBeenCalledOnce();
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 });
 
 describe("削除", () => {

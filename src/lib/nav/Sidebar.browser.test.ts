@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
-import { contrastWithBackground } from "../../test/color";
+import { holdMouseDown } from "../../test/chromium";
+import { contrastWithBackground, cssColor } from "../../test/color";
 import { isOneLine } from "../../test/one-line";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
@@ -99,6 +100,71 @@ it("足すボタンを押すと、同じ場所が名前の入力欄に変わり�
   await userEvent.keyboard("{Escape}");
   await expect.element(nameInput).not.toBeInTheDocument();
   await expect.element(addButton).toBeVisible();
+});
+
+describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput のテスト)", () => {
+  beforeEach(() => {
+    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+  });
+
+  it("鉛筆を押すと、その行が今の名前の入力欄に変わり、ほかの行はそのまま", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    const items = page.getByRole("listitem");
+    await expect
+      .element(items.nth(1).getByRole("textbox", { name: "カテゴリの名前" }))
+      .toHaveValue("買い物");
+    await expect.element(shopping).not.toBeInTheDocument();
+    await expect.element(page.getByRole("link", { name: "仕事" })).toBeVisible();
+  });
+
+  it("入力欄にマウスを乗せると、文字を書く形になる(一覧の項目と同じ指の形にしない)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    await userEvent.hover(nameInput);
+    expect(getComputedStyle(nameInput.element()).cursor).toBe("text");
+  });
+
+  it("入力欄を押している間も、選んでいる間も、背景は入力欄の色のまま(一覧の項目の濃い背景・薄い灰色にしない)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    const input = nameInput.element();
+    // 入力欄の色(daisyUI の bg-base-100)
+    const expected = cssColor("var(--color-base-100)");
+    await userEvent.hover(nameInput);
+    expect(getComputedStyle(input).backgroundColor).toBe(expected);
+    // 押している間(:active)。マウスのボタンを押したままにする
+    await holdMouseDown(input);
+    expect(input.matches(":active")).toBe(true);
+    expect(getComputedStyle(input).backgroundColor).toBe(expected);
+  });
+
+  it("Enter で名前を変え、行に戻って、その行のリンクを選ぶ(キーボードで続けて動けるように)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    await userEvent.keyboard("食べ物{Enter}");
+    expect(fakeCategories.rename).toHaveBeenCalledExactlyOnceWith("c1", "食べ物");
+    await expect.element(nameInput).not.toBeInTheDocument();
+    await expect.element(page.getByRole("listitem").nth(1).getByRole("link")).toHaveFocus();
+  });
+
+  it("Esc では変えずに行に戻り、その行のリンクを選ぶ", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    await userEvent.keyboard("食べ物{Escape}");
+    expect(fakeCategories.rename).not.toHaveBeenCalled();
+    await expect.element(shopping).toHaveFocus();
+  });
+
+  it("外を押して離れたときは、書いた名前で変え、選択は押した所のまま", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    await userEvent.keyboard("食べ物");
+    await userEvent.click(document.body);
+    expect(fakeCategories.rename).toHaveBeenCalledExactlyOnceWith("c1", "食べ物");
+    await expect.element(nameInput).not.toBeInTheDocument();
+    await expect.element(shopping).not.toHaveFocus();
+  });
 });
 
 describe("カテゴリの名前の変更と削除のボタン", () => {

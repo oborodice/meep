@@ -2,6 +2,7 @@
   import type { Category } from "#shared/category";
   import AddCategory from "../categories/AddCategory.svelte";
   import CategoryActions from "../categories/CategoryActions.svelte";
+  import CategoryNameInput from "../categories/CategoryNameInput.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
   import { ALL, categoryRoute, NAMES, TRASH, type Route } from "./routes";
@@ -11,6 +12,26 @@
 
   // 新しいカテゴリの名前を入力しているか
   let adding = $state(false);
+  // 名前を変えているカテゴリの ID(その行が、名前の入力欄に変わる)
+  let renaming = $state<string | null>(null);
+  // 名前の変更をキーで終えたとき、行のリンクに戻ったら選ぶカテゴリの ID(キーボードで続けて動けるように)
+  let refocus: string | null = null;
+
+  // 書いた名前で変える(変えていなければ、層が保存も送信もしない)。やめた・空なら変えない
+  function finishRename(category: Category, name: string | null, byKey: boolean) {
+    renaming = null;
+    if (byKey) refocus = category.id;
+    if (name !== null) categories.rename(category.id, name);
+  }
+
+  // 名前の変更をキーで終え、行のリンクに戻ったら、そのリンクを選ぶ
+  function focusIfReturning(id: string) {
+    return (link: HTMLAnchorElement) => {
+      if (refocus !== id) return;
+      refocus = null;
+      link.focus();
+    };
+  }
 
   // リンクのままにし、新しいタブで開く等(修飾キー付き・左以外のボタン)はブラウザに任せる
   function go(e: MouseEvent, to: Route) {
@@ -23,31 +44,40 @@
 
 <!-- 長い名前は1行で切って「…」にし、マウスを乗せると全体を出す(title)。スマホでは、上の列の名前を押すと全体が見える -->
 <!-- カテゴリの行は、右端に名前の変更と削除のボタン(鉛筆・ゴミ箱)を置き、名前はその手前で切る。
+     鉛筆を押すと、その行が名前の入力欄に変わる(カテゴリを追加するときと同じ形。確かめの画面を出すほどの操作ではないため)。
      ボタンは、マウスを乗せた行・選んだ行・今の画面の行に出す。マウスを乗せられない画面(スマホ)では、どの行にもいつも出す。
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, spaced = false, category?: Category)}
   {@const active = route.is(to)}
   <li class={["group relative", { "mt-2": spaced }]}>
-    <a
-      href={route.path(to)}
-      class={{ "menu-active": active, "pr-18": category }}
-      aria-current={active ? "page" : undefined}
-      title={name}
-      onclick={(e) => go(e, to)}
-    >
-      <span class="truncate">{name}</span>
-    </a>
-    {#if category}
-      <div
-        class={[
-          "absolute top-1/2 right-1 -translate-y-1/2 p-0",
-          "group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100",
-          // 今の画面の行は背景が濃いため、ボタンも行の文字と同じ色にする
-          active ? "text-neutral-content opacity-100" : "opacity-0",
-        ]}
+    {#if category && renaming === category.id}
+      <CategoryNameInput
+        initial={category.name}
+        onfinish={(name, byKey) => finishRename(category, name, byKey)}
+      />
+    {:else}
+      <a
+        href={route.path(to)}
+        class={{ "menu-active": active, "pr-18": category }}
+        aria-current={active ? "page" : undefined}
+        title={name}
+        onclick={(e) => go(e, to)}
+        {@attach category && focusIfReturning(category.id)}
       >
-        <CategoryActions {category} />
-      </div>
+        <span class="truncate">{name}</span>
+      </a>
+      {#if category}
+        <div
+          class={[
+            "absolute top-1/2 right-1 -translate-y-1/2 p-0",
+            "group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100",
+            // 今の画面の行は背景が濃いため、ボタンも行の文字と同じ色にする
+            active ? "text-neutral-content opacity-100" : "opacity-0",
+          ]}
+        >
+          <CategoryActions {category} onrename={() => (renaming = category.id)} />
+        </div>
+      {/if}
     {/if}
   </li>
 {/snippet}
