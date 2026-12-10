@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
@@ -226,15 +226,13 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     expect(isShown("買い物")).toBe(true);
   });
 
-  // 今の画面の行は背景が濃く、ほかの行は薄い。どちらの行でも、どの状態でも、アイコンが背景から見分けられる
+  // 今の画面の行は青く塗り、ほかの行は塗らない。どちらの行でも、どの状態でも、アイコンが背景から見分けられる
   // (WCAG がアイコン等に求める 3:1 以上)。明るいテーマ・暗いテーマの両方で確かめる
   it.each(["light", "dark"])(
     "アイコンは背景にまぎれない(今の画面の行・ほかの行の、そのまま・マウスを乗せた・Tab で選んだとき。%s のテーマ)",
     async (theme) => {
+      // テーマは、テストの終わりに browser-setup.ts が戻す
       document.documentElement.dataset.theme = theme;
-      onTestFinished(() => {
-        delete document.documentElement.dataset.theme;
-      });
       await render(Sidebar, { onnavigate: () => {} });
       for (const name of ["買い物", "仕事"]) {
         const buttons = [
@@ -304,6 +302,20 @@ it("今の画面のリンクに、今の画面だと印を付ける(カテゴリ
   fakeRoute.current = ALL;
   await expect.element(all).toHaveAttribute("aria-current", "page");
 });
+
+it.each(["light", "dark"])(
+  "今の画面の行は、アプリの青を薄く塗り、文字は読める色にする(daisyUI の既定の黒にしない。%s のテーマ)",
+  async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    fakeRoute.current = ALL;
+    await render(Sidebar, { onnavigate: () => {} });
+    const link = all.element();
+    expect(getComputedStyle(link).backgroundColor).toBe(
+      cssColor("color-mix(in oklab, var(--color-primary) 20%, transparent)"),
+    );
+    expect(await contrastWithBackground(link)).toBeGreaterThanOrEqual(4.5);
+  },
+);
 
 it("長い名前は1行で切り、マウスを乗せると全体が出る(title)", async () => {
   const long = "とても長いカテゴリの名前".repeat(4);

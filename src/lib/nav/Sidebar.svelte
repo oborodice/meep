@@ -71,8 +71,7 @@
           class={[
             "absolute top-1/2 right-1 -translate-y-1/2 p-0",
             "group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100",
-            // 今の画面の行は背景が濃いため、ボタンも行の文字と同じ色にする
-            active ? "text-neutral-content opacity-100" : "opacity-0",
+            active ? "opacity-100" : "opacity-0",
           ]}
         >
           <CategoryActions {category} onrename={() => (renaming = category.id)} />
@@ -88,7 +87,11 @@
      行の高さはほかの行にそろえる(スマホで押しやすいように)。
      押すと、同じ場所が名前の入力欄に変わる -->
 <nav aria-label="メモの一覧" class="min-h-full w-60 bg-base-200 p-2">
-  <ul class="menu w-full">
+  <!-- 今の画面の行は、アプリの青を薄く塗り、文字はふつうの色にする。daisyUI の既定(neutral)は、どちらのテーマでも黒に近く、
+       暗いテーマでは周りと見分けにくく、明るいテーマでは、ほかが青の中でそこだけ白黒に見えたため -->
+  <ul
+    class="menu w-full [--menu-active-bg:color-mix(in_oklab,var(--color-primary)_20%,transparent)] [--menu-active-fg:var(--color-base-content)]"
+  >
     {@render item(ALL, NAMES.all)}
     {#each categories.list as category (category.id)}
       {@render item(categoryRoute(category.id), category.name, category)}
