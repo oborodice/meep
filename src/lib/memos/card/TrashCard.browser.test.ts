@@ -23,8 +23,8 @@ vi.mock("../../sync/sync-status.svelte", () => ({
 
 const ID = "00000000-0000-4000-8000-000000000001";
 const body = page.getByRole("textbox", { name: "メモ" });
-const restoreButton = page.getByRole("button", { name: "戻す" });
-const deleteButton = page.getByRole("button", { name: "完全に削除" });
+const restoreButton = page.getByRole("button", { name: "復元" });
+const deleteButton = page.getByRole("button", { name: "完全削除" });
 const showAll = page.getByRole("button", { name: "すべて表示" });
 
 async function shown(text: string, ondelete = vi.fn(), images: Memo["images"] = []) {
@@ -49,13 +49,25 @@ it("本文を選んでいる間は、すべてのメモのカードと同じく�
   expect(getComputedStyle(card).borderTopColor).not.toBe(before);
 });
 
-it("「戻す」を押したら、ゴミ箱から戻す", async () => {
+it("「復元」「完全削除」はアイコンで出し、マウスを重ねたときにも名前を出す", async () => {
+  await shown("本文");
+  for (const [button, name] of [
+    [restoreButton, "復元"],
+    [deleteButton, "完全削除"],
+  ] as const) {
+    await expect.element(button).toHaveAttribute("title", name);
+    await expect.element(button).toHaveTextContent("");
+    expect(button.element().querySelector("svg")).not.toBeNull();
+  }
+});
+
+it("「復元」を押したら、ゴミ箱から戻す", async () => {
   await shown("本文");
   await userEvent.click(restoreButton);
   expect(memos.restore).toHaveBeenCalledExactlyOnceWith(ID);
 });
 
-it("「完全に削除」を押したら、確かめるよう知らせるだけで、まだ消さない", async () => {
+it("「完全削除」を押したら、確かめるよう知らせるだけで、まだ消さない", async () => {
   const ondelete = await shown("本文");
   await userEvent.click(deleteButton);
   expect(ondelete).toHaveBeenCalledOnce();

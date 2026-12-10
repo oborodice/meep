@@ -26,7 +26,7 @@ function trashed(id: string) {
 
 // そのメモのカードの「完全に削除」を押す
 async function askToDelete(index: number) {
-  await userEvent.click(page.getByRole("button", { name: "完全に削除" }).nth(index));
+  await userEvent.click(page.getByRole("button", { name: "完全削除" }).nth(index));
 }
 
 beforeEach(() => {

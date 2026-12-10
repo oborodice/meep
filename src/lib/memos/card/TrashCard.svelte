@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { autosize } from "../../autosize";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CollapseToggle from "./CollapseToggle.svelte";
@@ -22,6 +23,44 @@
   });
 </script>
 
+{#snippet iconButton(label: string, className: string, onclick: () => void, icon: Snippet)}
+  <button
+    class={["btn btn-ghost btn-square btn-sm", className]}
+    type="button"
+    aria-label={label}
+    title={label}
+    {onclick}
+  >
+    <svg
+      class="size-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {@render icon()}
+    </svg>
+  </button>
+{/snippet}
+
+<!-- 左に曲がって戻る矢印 -->
+{#snippet restoreIcon()}
+  <path d="M9 14 4 9l5-5" />
+  <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+{/snippet}
+
+<!-- ×の入ったゴミ箱(Keep・Gmail の「完全に削除」と同じ形。ゴミ箱の中で、ゴミ箱に入れるのではなく、ゴミ箱からも消すと分かるように) -->
+{#snippet deleteForeverIcon()}
+  <path d="M3 6h18" />
+  <path d="M8 6V4h8v2" />
+  <path d="M19 6l-1 14H6L5 6" />
+  <path d="m10 11 4 4" />
+  <path d="m14 11-4 4" />
+{/snippet}
+
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
      見た目をすべてのメモのカードと揃え、折りたたみの仕組みも同じものを使うため、読むだけの入力欄で出す
      (本文を選んで写すこともできる)。選んでいる間は、すべてのメモのカードと同じく、枠の線を濃くする -->
@@ -42,17 +81,15 @@
     <CardThumbnails images={memo.images} />
     <div class="flex items-center gap-1">
       <CollapseToggle {collapsible} card={() => article} />
-      <!-- ボタンは本文の下の右に、文字で並べる(何が起きるかが分かり、スマホでも押しやすいように) -->
+      <!-- ボタンは本文の下の右に、アイコンで並べる(すべてのメモのカードの「×」・画像のボタンと同じく、場所を取らないように)。
+           何をするかは、マウスを重ねたとき(title)と読み上げで、名前(上の列のボタンと同じく名詞の形)で伝える。
+           完全削除は赤にする(取り消せないため) -->
       <div class="ml-auto flex items-center gap-1">
         {#if syncStatus.isWaiting(memo.id)}
           <WaitingMark />
         {/if}
-        <button class="btn btn-ghost btn-sm" type="button" onclick={() => memos.restore(memo.id)}>
-          戻す
-        </button>
-        <button class="btn btn-ghost btn-sm text-error" type="button" onclick={ondelete}>
-          完全に削除
-        </button>
+        {@render iconButton("復元", "", () => memos.restore(memo.id), restoreIcon)}
+        {@render iconButton("完全削除", "text-error", ondelete, deleteForeverIcon)}
       </div>
     </div>
   </div>
