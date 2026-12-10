@@ -1,10 +1,14 @@
-# jeep
+<p align="center">
+  <img src="public/icon.svg" width="128" height="128" alt="">
+</p>
 
-_One letter before Keep. No bloat, no bugs, all torque._
+<h1 align="center">Meep</h1>
 
-A simple, card-style notes app (PWA) built on Cloudflare Workers, D1, and R2.
+_Burns hotter than Keep. No bloat, no bugs, all spark._
 
-## Getting Started
+A simple, card-style notes app (PWA) that you self-host on Cloudflare Workers, D1, and R2.
+
+## Development
 
 ```console
 $ mise install
