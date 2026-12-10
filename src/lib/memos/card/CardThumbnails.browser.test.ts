@@ -119,7 +119,7 @@ describe("押して大きく見る", () => {
     const all = images(3);
     await render(CardThumbnails, { images: all });
     await userEvent.click(page.getByRole("button", { name: "画像2を大きく見る" }));
-    expect(viewer.current).toEqual({ images: all, start: 1 });
+    expect(viewer.current).toEqual({ items: all, start: 1 });
   });
 
   it("「+N」を押すと、その枠の画像から開く", async () => {
@@ -128,7 +128,7 @@ describe("押して大きく見る", () => {
     await userEvent.click(
       page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS}から大きく見る` }),
     );
-    expect(viewer.current).toEqual({ images: all, start: THUMBNAIL_SLOTS - 1 });
+    expect(viewer.current).toEqual({ items: all, start: THUMBNAIL_SLOTS - 1 });
   });
 
   it("外せるときも、画像を押せば開く。「×」を押しても開かない", async () => {
@@ -139,7 +139,7 @@ describe("押して大きく見る", () => {
     await userEvent.click(
       page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 1}を大きく見る` }),
     );
-    expect(viewer.current).toEqual({ images: all, start: THUMBNAIL_SLOTS });
+    expect(viewer.current).toEqual({ items: all, start: THUMBNAIL_SLOTS });
   });
 
   it("押しても、選択を今の場所に残す(カードの本文を選んだままにする)", async () => {

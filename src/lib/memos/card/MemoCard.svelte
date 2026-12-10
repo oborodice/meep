@@ -61,10 +61,7 @@
 
 <!-- ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
 <article
-  class={[
-    "card bg-base-100 border border-base-300",
-    dropZone.over && [DROP_OUTLINE, "outline-offset-2"],
-  ]}
+  class={["card bg-base-100 border border-base-300", dropZone.over && DROP_OUTLINE]}
   bind:this={article}
   {@attach focus.attach}
   {@attach dropZone.attach}
@@ -147,9 +144,7 @@
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
     {#if focus.selected || attachments.resizing}
-      <div class="flex items-center gap-2">
-        <ImagePicker {attachments} onpick={(files) => void attach(files)} />
-      </div>
+      <ImagePicker {attachments} onpick={(files) => void attach(files)} />
     {/if}
   </div>
 </article>

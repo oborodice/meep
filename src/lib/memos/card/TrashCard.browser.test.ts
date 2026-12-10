@@ -65,7 +65,7 @@ it("本文を選んでも、画像を付けることも外すこともできな�
   await shown("本文", vi.fn(), [memoImage("i1")]);
   await userEvent.click(body);
   await expect.element(page.getByRole("button", { name: "画像1を外す" })).not.toBeInTheDocument();
-  await expect.element(page.getByRole("button", { name: "画像を付ける" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "画像を添付" })).not.toBeInTheDocument();
 });
 
 describe("長い本文", () => {

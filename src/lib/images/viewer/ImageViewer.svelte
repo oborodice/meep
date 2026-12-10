@@ -1,17 +1,18 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { MemoImage } from "#shared/image";
   import { openBackLayer } from "../../nav/back-layer";
   import { Swipe } from "./swipe.svelte";
+  import ViewerBlobImage from "./ViewerBlobImage.svelte";
   import ViewerImage from "./ViewerImage.svelte";
+  import type { ViewerItem } from "./viewer.svelte";
 
   // 画像を画面いっぱいに大きく出す。前へ・次へ(矢印キー・左右に払うのでも)で移り、閉じる・Esc・スマホの「戻る」で閉じる。
   // 閉じたら onclose を呼ぶ(呼んだ側が、この画面を消す)
   let {
-    images,
+    items,
     start,
     onclose,
-  }: { images: readonly MemoImage[]; start: number; onclose: () => void } = $props();
+  }: { items: readonly ViewerItem[]; start: number; onclose: () => void } = $props();
 
   // svelte-ignore state_referenced_locally
   let index = $state(start);
@@ -35,11 +36,11 @@
   }
 
   function move(step: number) {
-    index = Math.min(Math.max(index + step, 0), images.length - 1);
+    index = Math.min(Math.max(index + step, 0), items.length - 1);
   }
 
   const swipe = new Swipe({
-    canMove: (step) => index + step >= 0 && index + step < images.length,
+    canMove: (step) => index + step >= 0 && index + step < items.length,
     onswipe: move,
   });
 
@@ -67,11 +68,17 @@
       style:transform="translateX({swipe.offset}px)"
       {@attach swipe.attach}
     >
-      {#key images[index].id}
-        <ViewerImage id={images[index].id} label="画像{index + 1}" />
+      <!-- 1枚ごとに作り直す(読み込み・URL を、その画像の間だけ持つため) -->
+      {#key index}
+        {@const item = items[index]}
+        {#if "id" in item}
+          <ViewerImage id={item.id} label="画像{index + 1}" />
+        {:else}
+          <ViewerBlobImage blob={item.blob} label="画像{index + 1}" />
+        {/if}
       {/key}
     </div>
-    <p class="absolute top-4 left-4 text-sm">{index + 1} / {images.length}</p>
+    <p class="absolute top-4 left-4 text-sm">{index + 1} / {items.length}</p>
     <button
       class="btn btn-circle absolute top-2 right-2"
       type="button"
@@ -80,7 +87,7 @@
     >
       ×
     </button>
-    {#if images.length > 1}
+    {#if items.length > 1}
       <button
         class="btn btn-circle absolute left-2"
         type="button"
@@ -94,7 +101,7 @@
         class="btn btn-circle absolute right-2"
         type="button"
         aria-label="次の画像"
-        disabled={index === images.length - 1}
+        disabled={index === items.length - 1}
         onclick={() => move(1)}
       >
         ›

@@ -129,7 +129,7 @@ describe("空にしたとき", () => {
 });
 
 describe("画像を付ける・外す", () => {
-  const attachButton = page.getByRole("button", { name: "画像を付ける" });
+  const attachButton = page.getByRole("button", { name: "画像を添付" });
   const fileInput = page.getByLabelText("付ける画像のファイル");
   const removeButton = (n: number) => page.getByRole("button", { name: `画像${n}を外す` });
 
@@ -147,7 +147,7 @@ describe("画像を付ける・外す", () => {
     );
   }
 
-  it("選ぶまでは「画像を付ける」も「×」も出さず、本文を選ぶと出し、カードから離れたら隠す", async () => {
+  it("選ぶまでは「画像を添付」も「×」も出さず、本文を選ぶと出し、カードから離れたら隠す", async () => {
     await shown("本文", { images: [memoImage("i1")] });
     await expect.element(attachButton).not.toBeInTheDocument();
     await expect.element(removeButton(1)).not.toBeInTheDocument();

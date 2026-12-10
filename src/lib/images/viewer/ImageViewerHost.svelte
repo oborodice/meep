@@ -8,8 +8,8 @@
 
 <!-- 大きく見る画面は、開くときに初めて読み込む(開くときに読む画面のサイズに入れないため) -->
 {#if viewer.current}
-  {@const { images, start } = viewer.current}
+  {@const { items, start } = viewer.current}
   {#await import("./ImageViewer.svelte") then { default: ImageViewer }}
-    <ImageViewer {images} {start} onclose={viewer.close} />
+    <ImageViewer {items} {start} onclose={viewer.close} />
   {/await}
 {/if}

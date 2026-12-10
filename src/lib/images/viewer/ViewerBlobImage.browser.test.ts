@@ -1,0 +1,26 @@
+import { expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import ViewerBlobImage from "./ViewerBlobImage.svelte";
+import { webp } from "../../../test/images";
+
+const image = page.getByRole("img", { name: "画像1" });
+
+it("渡した画像を、名前を付けてそのまま出す(読み込まない)", async () => {
+  const blob = webp();
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  await render(ViewerBlobImage, { blob, label: "画像1" });
+  expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(blob);
+  await expect.element(image).toHaveAttribute("src", createObjectURL.mock.results[0].value);
+  // マウスで払うときに、画像そのものを運ぶ動きにならないように(付いている画像と同じ)
+  await expect.element(image).toHaveAttribute("draggable", "false");
+});
+
+it("消えるときに、作った URL を片付ける", async () => {
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  const revoked = vi.spyOn(URL, "revokeObjectURL");
+  const { unmount } = await render(ViewerBlobImage, { blob: webp(), label: "画像1" });
+  expect(revoked).not.toHaveBeenCalled();
+  unmount();
+  expect(revoked).toHaveBeenCalledExactlyOnceWith(createObjectURL.mock.results[0].value);
+});

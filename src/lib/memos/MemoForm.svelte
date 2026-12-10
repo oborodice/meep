@@ -8,6 +8,7 @@
   import { onImagePaste } from "../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../images/attach/drop.svelte";
   import ImageRemoveButton from "../images/attach/ImageRemoveButton.svelte";
+  import { viewer } from "../images/viewer/viewer.svelte";
   import { memos } from "./memos.svelte";
 
   // 書いたメモを入れるカテゴリ。省くと未分類(すべてのメモの画面)
@@ -52,9 +53,14 @@
   }
 </script>
 
-<!-- ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
+<!-- 入力欄・付ける画像・ボタンを1つの枠で囲む。入力欄は枠線を消し、枠の中で書く形にする。
+     選んでいる間は、枠の線を濃くする(入力欄の枠線の代わりに、書いているところだと分かるように)。
+     ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
 <form
-  class={["space-y-2 rounded-box", dropZone.over && [DROP_OUTLINE, "outline-offset-4"]]}
+  class={[
+    "space-y-2 rounded-box border border-base-300 bg-base-100 p-2 focus-within:border-base-content/40",
+    dropZone.over && DROP_OUTLINE,
+  ]}
   {onsubmit}
   {@attach dropZone.attach}
 >
@@ -63,7 +69,7 @@
     <p class="text-sm text-error" role="alert">長すぎます({lengthLabel(body)})。短くしてください</p>
   {/if}
   <textarea
-    class="textarea w-full"
+    class="textarea textarea-ghost w-full focus:outline-none"
     rows="2"
     placeholder="メモを入力…"
     aria-label="メモを入力"
@@ -77,14 +83,26 @@
       {#each attachments.items as { url }, i (url)}
         <li class="relative">
           <img class="size-16 rounded-box object-cover" src={url} alt="付ける画像{i + 1}" />
+          <!-- 押すと、その画像から大きく見る(縮めた大きい画像で)。画像に重ねて押せる所を置く(カードのサムネイルと同じ) -->
+          <button
+            class="absolute inset-0 cursor-zoom-in rounded-box"
+            type="button"
+            aria-label="画像{i + 1}を大きく見る"
+            onclick={() =>
+              viewer.open(
+                attachments.images.map(({ large }) => ({ blob: large })),
+                i,
+              )}
+          ></button>
           <ImageRemoveButton n={i + 1} onclick={() => attachments.remove(i)} />
         </li>
       {/each}
     </ul>
   {/if}
   <ImageErrors errors={attachments.errors} />
+  <!-- 一番下の列。左に画像を付けるボタン、右に追加 -->
   <div class="flex items-center gap-2">
-    <button class="btn btn-primary" type="submit" disabled={!canAdd}>追加</button>
     <ImagePicker {attachments} onpick={(files) => void attachments.add(files)} />
+    <button class="btn btn-primary btn-sm ml-auto" type="submit" disabled={!canAdd}>追加</button>
   </div>
 </form>

@@ -1,8 +1,8 @@
 // ファイルを落として画像を付ける(書く欄とカードで使う)。
 // 文字やリンクを落としたときは何もしない(ブラウザに任せ、本文の欄に入る)
 
-// ファイルを持って上に来ている間に、落とせる所を囲む点線(枠からの離れ方は、使う側で決める)
-export const DROP_OUTLINE = "outline-2 outline-dashed outline-primary";
+// ファイルを持って上に来ている間に、落とせる所を囲む点線(書く欄もカードも枠線を持つため、枠の少し外に出す)
+export const DROP_OUTLINE = "outline-2 outline-dashed outline-primary outline-offset-2";
 
 // ファイルを持って来ているか(文字やリンクではなく)
 function hasFiles(e: DragEvent): boolean {

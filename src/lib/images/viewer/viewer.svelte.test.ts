@@ -13,7 +13,7 @@ it("始めは何も出していない", () => {
 it("開くと、画像の並びと始めの画像を持つ。閉じると何も出さない", () => {
   const images = [memoImage("a"), memoImage("b")];
   viewer.open(images, 1);
-  expect(viewer.current).toEqual({ images, start: 1 });
+  expect(viewer.current).toEqual({ items: images, start: 1 });
   viewer.close();
   expect(viewer.current).toBeNull();
 });
@@ -22,5 +22,5 @@ it("並びは開いたときのものを持つ(後で元の並びが変わって
   const images = [memoImage("a"), memoImage("b")];
   viewer.open(images, 0);
   images.pop();
-  expect(viewer.current?.images).toHaveLength(2);
+  expect(viewer.current?.items).toHaveLength(2);
 });

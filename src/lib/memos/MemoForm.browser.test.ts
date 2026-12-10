@@ -8,6 +8,7 @@ import { drag, dropFiles } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
+import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
 
 // 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
@@ -24,7 +25,7 @@ afterEach(() => {
 const input = page.getByRole("textbox", { name: "メモを入力" });
 const addButton = page.getByRole("button", { name: "追加" });
 const fileInput = page.getByLabelText("付ける画像のファイル");
-const attachButton = page.getByRole("button", { name: "画像を付ける" });
+const attachButton = page.getByRole("button", { name: "画像を添付" });
 const thumbnails = page.getByRole("list", { name: "付ける画像" }).getByRole("img");
 
 // 選ぶ画像(色を塗った PNG)
@@ -65,6 +66,30 @@ function pointerIsFine(fine: boolean) {
 
 beforeEach(() => {
   pointerIsFine(true);
+});
+
+it("入力欄の下の列の、左に画像を付けるボタン、右の端に追加を置く(どちらも枠の中)", async () => {
+  await render(MemoForm);
+  const form = input.element().closest("form")!.getBoundingClientRect();
+  const field = input.element().getBoundingClientRect();
+  const attach = attachButton.element().getBoundingClientRect();
+  const add = addButton.element().getBoundingClientRect();
+  // 同じ列で、入力欄より下
+  expect(attach.top).toBeGreaterThanOrEqual(field.bottom);
+  expect(Math.abs(attach.top + attach.height / 2 - (add.top + add.height / 2))).toBeLessThan(1);
+  // 左の端と右の端(枠の内側の余白の分だけ内側)
+  expect(attach.left - form.left).toBeLessThan(16);
+  expect(form.right - add.right).toBeLessThan(16);
+  expect(form.bottom - add.bottom).toBeLessThan(16);
+});
+
+it("入力欄を選ぶと、枠の線を濃くする(入力欄の枠線を消したため、書いているところだと分かるように)", async () => {
+  await render(MemoForm);
+  const form = input.element().closest("form")!;
+  input.element().blur();
+  const before = getComputedStyle(form).borderColor;
+  (input.element() as HTMLTextAreaElement).focus();
+  await expect.poll(() => getComputedStyle(form).borderColor).not.toBe(before);
 });
 
 describe("追加する", () => {
@@ -159,7 +184,7 @@ describe("開いたとき", () => {
   });
 });
 
-describe("画像を付ける", () => {
+describe("画像を添付", () => {
   it("選ぶと縮めてサムネイルを出し、本文が空でも追加でき、付けた順に渡す。追加したらサムネイルを消す", async () => {
     await render(MemoForm);
     await userEvent.upload(fileInput, [await png("a.png", 40, 30), await png("b.png", 20, 50)]);
@@ -197,6 +222,22 @@ describe("画像を付ける", () => {
     dropFiles(form, [file]);
     await expect.poll(() => thumbnails.all().length).toBe(1);
     await expect.element(form).not.toHaveClass("outline-dashed");
+  });
+
+  it("付ける画像を押すと、その画像から、付ける画像を並べて大きく見る(縮めた大きい画像で)", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    try {
+      await userEvent.upload(fileInput, [await png("a"), await png("b")]);
+      await userEvent.click(page.getByRole("button", { name: "画像2を大きく見る" }));
+      const { items, start } = viewer.current!;
+      expect(start).toBe(1);
+      expect(
+        await Promise.all(items.map(async (item) => "blob" in item && (await item.blob.text()))),
+      ).toEqual(["a-large", "b-large"]);
+    } finally {
+      viewer.close();
+    }
   });
 
   it("「外す」を押した画像は、渡さない", async () => {

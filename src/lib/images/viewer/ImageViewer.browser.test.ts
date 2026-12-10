@@ -4,10 +4,11 @@ import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../load";
 import ImageViewer from "./ImageViewer.svelte";
+import type { ViewerItem } from "./viewer.svelte";
 import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
 
-// 画像の読み方は差し替える(1枚の出し方は、ViewerImage のテストで確かめている)
+// 画像の読み方は差し替える(1枚の出し方は、ViewerImage・ViewerBlobImage のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
 
 const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
@@ -20,8 +21,8 @@ const onclose = vi.fn();
 let result: Awaited<ReturnType<typeof render>> | undefined;
 let mark: ReturnType<typeof markHistory>;
 
-async function show(start = 0, list = images) {
-  result = await render(ImageViewer, { images: list, start, onclose });
+async function show(start = 0, list: readonly ViewerItem[] = images) {
+  result = await render(ImageViewer, { items: list, start, onclose });
 }
 
 beforeEach(() => {
@@ -44,6 +45,22 @@ it("画面いっぱいに開き、始めの画像と、何枚目かを出す", a
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
   await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
   expect(loadImage).toHaveBeenCalledWith("b", "large");
+});
+
+it("付ける前の画像(書く欄)は、渡した画像をそのまま出し、読み込まない。付いている画像と同じく移れる", async () => {
+  const blobs = [webp(), webp()];
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  await show(
+    1,
+    blobs.map((blob) => ({ blob })),
+  );
+  await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
+  await expect.element(dialog.getByText("2 / 2")).toBeInTheDocument();
+  expect(createObjectURL).toHaveBeenCalledWith(blobs[1]);
+  await userEvent.click(previous);
+  await expect.element(dialog.getByRole("img", { name: "画像1" })).toBeInTheDocument();
+  expect(createObjectURL).toHaveBeenCalledWith(blobs[0]);
+  expect(loadImage).not.toHaveBeenCalled();
 });
 
 it("前へ・次へで移る。端では押せない", async () => {

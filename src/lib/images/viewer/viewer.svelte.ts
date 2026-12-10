@@ -1,7 +1,9 @@
-import type { MemoImage } from "#shared/image";
+// 大きく見る画像1枚。メモに付いている画像は ID で読み、付ける前の画像(書く欄)は、縮めた大きい画像をそのまま出す
+// (付ける前の画像は、まだ端末にもサーバーにも保存していないため)
+export type ViewerItem = { readonly id: string } | { readonly blob: Blob };
 
 // 大きく見る画面で、今出している画像の並びと、始めに出す画像。出していなければ null
-type Viewing = { readonly images: readonly MemoImage[]; readonly start: number };
+type Viewing = { readonly items: readonly ViewerItem[]; readonly start: number };
 
 let current = $state<Viewing | null>(null);
 
@@ -12,8 +14,8 @@ export const viewer = {
   get current(): Viewing | null {
     return current;
   },
-  open(images: readonly MemoImage[], start: number): void {
-    current = { images: [...images], start };
+  open(items: readonly ViewerItem[], start: number): void {
+    current = { items: [...items], start };
   },
   close(): void {
     current = null;
