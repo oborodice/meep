@@ -20,6 +20,8 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 // 受け取りの最中の処理(終わるまで待てるように持つ)
 let pulling: Promise<boolean> | undefined;
 let pullTimer: ReturnType<typeof setInterval> | undefined;
+// 止めているか(pauseSync。ログアウトの間)
+let stopped = false;
 
 // 同期を始める。いつ送り、いつ受け取るかは、ここにまとめる。
 // 送信待ちは、積んだとき・開いたとき(前に送り損ねた分)・オンラインに戻ったとき・画面に戻ったとき・
@@ -69,9 +71,17 @@ function requestBackgroundSync(): void {
     });
 }
 
-// ログインし直した後に呼ぶ。止めていた送信と受け取りを再開する(送った後に受け取る)
+// ログインし直した後・ログアウトをやめた後に呼ぶ。止めていた送信と受け取りを再開する(送った後に受け取る)
 export function resumeSync(): void {
+  stopped = false;
   void sendOutbox();
+}
+
+// 送ることも受け取ることも止め、送っている最中・受け取りの最中のものが終わるまで待つ(ログアウトで端末のデータを消す前に呼ぶ。
+// 消した後に、受け取ったものが書き戻されないように)。resumeSync で再開する
+export async function pauseSync(): Promise<void> {
+  stopped = true;
+  await Promise.all([sending, pulling]);
 }
 
 // 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。両方できたかを返す。
@@ -93,9 +103,9 @@ function stopPolling(): void {
 }
 
 // 送ることも受け取ることもしない間か。ログインが要る間(送っても 401 になるだけ。ログインし直したら resumeSync で再開する)と、
-// 画面が古い間(送っても 409 になるだけ。開き直して新しい版になったら送る)
+// 画面が古い間(送っても 409 になるだけ。開き直して新しい版になったら送る)と、止めている間(pauseSync)
 function paused(): boolean {
-  return session.loginRequired || syncStatus.outdated;
+  return session.loginRequired || syncStatus.outdated || stopped;
 }
 
 // 送信待ちを全部送り、送れたかを返す。送っている最中に呼ばれたら、終わった後にもう一度送り、その終わりを待つ

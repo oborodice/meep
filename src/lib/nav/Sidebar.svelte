@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Category } from "#shared/category";
   import AddCategory from "../categories/AddCategory.svelte";
+  import LogoutButton from "../auth/LogoutButton.svelte";
   import CategoryActions from "../categories/CategoryActions.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
@@ -52,7 +53,7 @@
   </li>
 {/snippet}
 
-<!-- 並びは、上から「すべてのメモ → 各カテゴリ → カテゴリを足す → ゴミ箱」。ゴミ箱は画面の下に固定せず、続けて並べる。
+<!-- 並びは、上から「すべてのメモ → 各カテゴリ → カテゴリを足す → ゴミ箱 → ログアウト」。ゴミ箱は画面の下に固定せず、続けて並べる。
      カテゴリを足す行は、足したカテゴリが出る並びの一番下に置き、文字を薄く小さくして、カテゴリの1つに見えないようにする。
      行の高さはほかの行にそろえる(スマホで押しやすいように)。
      押すと、同じ場所が名前の入力欄に変わる -->
@@ -87,5 +88,9 @@
       {/if}
     </li>
     {@render item(TRASH, NAMES.trash, true)}
+    <!-- ログアウトは、めったに使わないため、一番下に離して薄く置く -->
+    <li class="mt-6">
+      <LogoutButton />
+    </li>
   </ul>
 </nav>

@@ -7,6 +7,7 @@ import {
   getImage,
   getMemos,
   login,
+  logout,
   putCategory,
   putImage,
   OutdatedError,
@@ -167,6 +168,13 @@ it("ログインは、合言葉を JSON で POST する", async () => {
     headers: { "content-type": "application/json", ...BUILD },
   });
   expect(sentJson()).toEqual({ passphrase: "ひみつ" });
+});
+
+it("ログアウトは、中身なしで POST する", async () => {
+  await logout();
+  const [url, init] = lastCall();
+  expect(url).toBe("/api/app/auth/logout");
+  expect(init).toEqual({ method: "POST", headers: BUILD });
 });
 
 it.each([

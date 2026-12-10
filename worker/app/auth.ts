@@ -1,7 +1,7 @@
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, not, sql, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { LoginInput } from "#shared/api";
 import { DAY_MS } from "#shared/time";
@@ -20,6 +20,11 @@ const TOUCH_INTERVAL_MS = DAY_MS;
 // 合言葉の失敗がこの回数続いたら、しばらくログインを受け付けない(総当たり対策)
 const MAX_LOGIN_FAILURES = 5;
 const LOGIN_LOCK_MS = 15 * 60 * 1000;
+// 期限内の端末か(最後に使ってから TOKEN_TTL_MS たっていない)。使える端末を探すときと、期限切れの行を消すときで、境目をそろえる
+function isAlive(now: number): SQL {
+  return gt(devices.lastUsedAt, now - TOKEN_TTL_MS);
+}
+
 // 端末の一覧で見分けるために残す User-Agent の長さの上限(普通は数百文字)
 const USER_AGENT_MAX_LENGTH = 500;
 
@@ -36,15 +41,18 @@ async function hashToken(token: string): Promise<string> {
   return toHex(await sha256(token));
 }
 
-// 端末トークンを Cookie で渡す。JS から読めず(HttpOnly)、ほかのサイトからのリクエストには付かない(SameSite=Strict)
+// 端末トークンの Cookie の決まり。JS から読めず(HttpOnly)、ほかのサイトからのリクエストには付かない(SameSite=Strict)。
+// 渡すときと消すときで同じにする(Path が違うと、別の Cookie として残るため)
+const TOKEN_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "Strict",
+  path: "/api/app",
+} as const;
+
+// 端末トークンを Cookie で渡す
 function setTokenCookie(c: Context<AppEnv>, token: string): void {
-  setCookie(c, TOKEN_COOKIE, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "Strict",
-    path: "/api/app",
-    maxAge: TOKEN_TTL_MS / 1000,
-  });
+  setCookie(c, TOKEN_COOKIE, token, { ...TOKEN_COOKIE_OPTIONS, maxAge: TOKEN_TTL_MS / 1000 });
 }
 
 // 総当たり対策。止めているなら、受け付けるまでの残り(ミリ秒)を返す。止めていなければ 0
@@ -99,6 +107,8 @@ app.post("/login", validate("json", loginInput), async (c) => {
     return c.json({ error: "Invalid passphrase" }, 401);
   }
   await resetFailures(db);
+  // 期限切れの端末の行を、ついでに消す(ログインし直すたびに行が増え、残り続けるため)
+  await db.delete(devices).where(not(isAlive(now)));
 
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
   const userAgent = (c.req.header("user-agent") ?? "").slice(0, USER_AGENT_MAX_LENGTH);
@@ -114,6 +124,15 @@ app.post("/login", validate("json", loginInput), async (c) => {
   return c.body(null, 204);
 });
 
+// ログアウトする。この端末の行を消し(盗まれたトークンも使えなくなる)、Cookie も消す。
+// Cookie がない・知らないトークンでも 204(もう締め出されているため、画面はそのままログアウトを進めてよい)
+app.post("/logout", async (c) => {
+  const token = getCookie(c, TOKEN_COOKIE);
+  if (token) await c.var.db.delete(devices).where(eq(devices.tokenHash, await hashToken(token)));
+  deleteCookie(c, TOKEN_COOKIE, TOKEN_COOKIE_OPTIONS);
+  return c.body(null, 204);
+});
+
 // 端末トークンがない・知らない・期限切れなら 401 を返す(リダイレクトはしない。裏で送っているときに気付けるように)
 export const requireDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, TOKEN_COOKIE);
@@ -124,12 +143,7 @@ export const requireDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
   const device = await db
     .select({ id: devices.id, lastUsedAt: devices.lastUsedAt })
     .from(devices)
-    .where(
-      and(
-        eq(devices.tokenHash, await hashToken(token)),
-        gt(devices.lastUsedAt, now - TOKEN_TTL_MS),
-      ),
-    )
+    .where(and(eq(devices.tokenHash, await hashToken(token)), isAlive(now)))
     .get();
   if (!device) return c.json({ error: "Unauthorized" }, 401);
 

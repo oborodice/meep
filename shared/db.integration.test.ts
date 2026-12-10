@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   applyRemote,
   applyRemoteCategories,
+  clearAll,
   getAllCategories,
   getAllMemos,
   getCategory,
@@ -245,6 +246,25 @@ describe("画像", () => {
 });
 
 // 画像が外れた(メモを保存・削除した・受け取った)ら、その画像を端末から消し、まだ送っていなければ送信待ちからも外す
+describe("全部消す(clearAll)", () => {
+  it("メモ・カテゴリ・画像・送信待ち・受け取った番号を、全部消す", async () => {
+    await save(memo("a"));
+    await saveCategory(category("c"));
+    await saveImage("i");
+    await applyRemote([remote("b")], 7);
+    await applyRemoteCategories([remoteCategory("d")], 8);
+
+    await clearAll();
+    expect(await getAllMemos()).toEqual([]);
+    expect(await getAllCategories()).toEqual([]);
+    expect(await getImage("i", "large")).toBeUndefined();
+    expect(await getImage("i", "thumb")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+    expect(await getSeq("memos")).toBe(0);
+    expect(await getSeq("categories")).toBe(0);
+  });
+});
+
 describe("外れた画像の片付け", () => {
   // 大きい画像とサムネイルの両方が、端末に残っているか
   async function stored(id: string): Promise<boolean[]> {

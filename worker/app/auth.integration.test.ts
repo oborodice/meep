@@ -39,11 +39,25 @@ async function loginToken(headers: Record<string, string> = {}): Promise<string>
   return token;
 }
 
+// 今の版の画面から、そのトークンの Cookie を付けて送るヘッダー。token を省くと、Cookie を付けない
+function withToken(token?: string): Record<string, string> {
+  return token === undefined
+    ? currentBuild
+    : { ...currentBuild, cookie: `${TOKEN_COOKIE}=${token}` };
+}
+
 // ログインが要る API を、そのトークンで呼ぶ
 function useToken(token?: string): Promise<Response> {
   return exports.default.fetch("https://jeep.test/api/app/memos", {
-    headers:
-      token === undefined ? currentBuild : { ...currentBuild, cookie: `${TOKEN_COOKIE}=${token}` },
+    headers: withToken(token),
+  });
+}
+
+// ログアウトする。token を省くと、Cookie を付けない
+function logout(token?: string): Promise<Response> {
+  return exports.default.fetch("https://jeep.test/api/app/auth/logout", {
+    method: "POST",
+    headers: withToken(token),
   });
 }
 
@@ -102,6 +116,25 @@ describe("ログイン", () => {
     expect(cookie).toMatch(/; SameSite=Strict/);
     expect(cookie).toMatch(/; Path=\/api\/app;/);
     expect(cookie).toMatch(`; Max-Age=${(90 * DAY) / SECOND}`);
+  });
+
+  it("ログインすると、90日使っていない端末の行を消す(89日の端末は残す)", async () => {
+    const expired = await loginToken();
+    const recent = await loginToken();
+    await setLastUsedAt(expired, Date.now() - (90 * DAY + SECOND));
+    await setLastUsedAt(recent, Date.now() - 89 * DAY);
+
+    await loginToken();
+    expect(await deviceRow(expired)).toBeUndefined();
+    expect(await deviceRow(recent)).toBeDefined();
+  });
+
+  it("合言葉が違えば、期限切れの端末の行も消さない", async () => {
+    const expired = await loginToken();
+    await setLastUsedAt(expired, Date.now() - (90 * DAY + SECOND));
+
+    expect((await login("wrong")).status).toBe(401);
+    expect(await deviceRow(expired)).toBeDefined();
   });
 
   it("D1 には、トークンそのものではなく、ハッシュだけを残す", async () => {
@@ -194,6 +227,39 @@ describe("ログインが要る API", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("set-cookie")).toBeNull();
     expect((await deviceRow(token))?.lastUsedAt).toBe(lastUsedAt);
+  });
+});
+
+describe("ログアウト", () => {
+  it("204 で、この端末の行を消し、以後そのトークンは 401", async () => {
+    const token = await loginToken();
+    expect((await logout(token)).status).toBe(204);
+    expect(await deviceRow(token)).toBeUndefined();
+    expect((await useToken(token)).status).toBe(401);
+  });
+
+  it("ほかの端末は、そのまま使える", async () => {
+    const leaving = await loginToken();
+    const staying = await loginToken();
+    await logout(leaving);
+    expect((await useToken(staying)).status).toBe(200);
+  });
+
+  it("Cookie を、渡したときと同じ決まりで消す", async () => {
+    const cookie = (await logout(await loginToken())).headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(new RegExp(`^${TOKEN_COOKIE}=;`));
+    expect(cookie).toMatch(/; Max-Age=0/);
+    expect(cookie).toMatch(/; Path=\/api\/app;/);
+    expect(cookie).toMatch(/; HttpOnly/);
+    expect(cookie).toMatch(/; Secure/);
+    expect(cookie).toMatch(/; SameSite=Strict/);
+  });
+
+  it.each([
+    ["Cookie がなくても", undefined],
+    ["知らないトークンでも", "0".repeat(64)],
+  ])("%s 204(もう締め出されているため)", async (_, token) => {
+    expect((await logout(token)).status).toBe(204);
   });
 });
 

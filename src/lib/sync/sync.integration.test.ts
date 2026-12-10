@@ -529,6 +529,66 @@ describe("ログインが要るとき(401)", () => {
   });
 });
 
+describe("止めている間(pauseSync。ログアウトの間)", () => {
+  it("止めると、積んでも・送り直しの時刻が来ても、送りも受け取りもしない", async () => {
+    const sent = server(answers(500));
+    silenceErrors();
+    const { startSync, pauseSync, helpers } = await load();
+    await helpers.save(helpers.memo("a"));
+    startSync();
+    await idle();
+    expect(sends(sent.requests())).toHaveLength(1);
+
+    await pauseSync();
+    await helpers.save(helpers.memo("b"));
+    browser.dispatch("focus");
+    await wait(10 * MINUTE);
+    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+  });
+
+  it.each([
+    ["送っている最中", (url: string) => !isPull(url)],
+    ["受け取りの最中", isMemoPull],
+  ])("%sなら、終わるまで待つ", async (_, held) => {
+    const response = gate();
+    server(async (url) => {
+      if (held(url)) await response.opened;
+      return answers()(url);
+    });
+    const { startSync, pauseSync, helpers } = await load();
+    await helpers.save(helpers.memo("a"));
+    startSync();
+    await idle();
+
+    let paused = false;
+    void pauseSync().then(() => (paused = true));
+    await idle();
+    expect(paused).toBe(false);
+    response.open();
+    await idle();
+    expect(paused).toBe(true);
+  });
+
+  it("再開(resumeSync)すると、送ってから受け取る", async () => {
+    const sent = server(answers());
+    const { startSync, pauseSync, resumeSync, helpers } = await load();
+    startSync();
+    await idle();
+    await pauseSync();
+    await helpers.save(helpers.memo("a"));
+    await idle();
+    const before = sent.requests().length;
+
+    resumeSync();
+    await idle();
+    expect(sent.requests().slice(before)).toEqual([
+      "PUT /api/app/memos/a",
+      "GET /api/app/categories?since=0",
+      "GET /api/app/memos?since=0",
+    ]);
+  });
+});
+
 describe("同期の状態", () => {
   it("送れなかったら「送れていない」を立て、送れたら下ろす", async () => {
     let status = 500;

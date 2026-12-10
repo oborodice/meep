@@ -162,3 +162,8 @@ export function login(passphrase: string): Promise<Response> {
     body: JSON.stringify({ passphrase } satisfies LoginInput),
   });
 }
+
+// ログアウトする。サーバーがこの端末の行と、端末トークンの Cookie を消す
+export function logout(): Promise<Response> {
+  return call("/auth/logout", { method: "POST" });
+}

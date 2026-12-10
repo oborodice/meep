@@ -18,6 +18,8 @@ vi.mock("./route.svelte", async () => ({
 vi.mock("../categories/categories.svelte", async () => ({
   categories: (await import("../../test/fake-categories.svelte")).fakeCategories,
 }));
+// ログアウトのボタンが、端末のデータを消し、サーバーに伝えるため(中身は LogoutButton と logout のテストで確かめている)
+vi.mock("../auth/logout", () => ({ logout: vi.fn() }));
 // カテゴリの削除のボタンが、中のメモを数えるため
 vi.mock("../memos/memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
@@ -57,7 +59,7 @@ it("すべてのメモ・カテゴリ・ゴミ箱へのリンクを、それぞ�
   await expect.element(trash).toHaveAttribute("href", "/trash");
 });
 
-it("上から、すべてのメモ → カテゴリ(並びどおり) → カテゴリを足すボタン → ゴミ箱の順に並べる(足したカテゴリが出る所に、足すボタンを置く)", async () => {
+it("上から、すべてのメモ → カテゴリ(並びどおり) → カテゴリを足すボタン → ゴミ箱 → ログアウトの順に並べる(足したカテゴリが出る所に、足すボタンを置く)", async () => {
   fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
   await render(Sidebar, { onnavigate: () => {} });
   const items = page.getByRole("listitem");
@@ -69,7 +71,11 @@ it("上から、すべてのメモ → カテゴリ(並びどおり) → カテ�
     .element(items.nth(3).getByRole("button", { name: "カテゴリを追加" }))
     .toBeInTheDocument();
   await expect.element(items.nth(4)).toHaveTextContent("ゴミ箱");
-  await expect.element(items).toHaveLength(5);
+  // ログアウトの行は、確かめの画面も中に持つため、最初のボタンで確かめる
+  await expect
+    .element(items.nth(5).getByRole("button", { name: "ログアウト" }).first())
+    .toBeInTheDocument();
+  await expect.element(items).toHaveLength(6);
 });
 
 it("カテゴリがなくても、足すボタンを出す(最初のカテゴリを足せるように)", async () => {
@@ -123,9 +129,8 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
         .toBeInTheDocument();
     }
     await expect.element(items.nth(0).getByRole("button")).not.toBeInTheDocument();
-    await expect
-      .element(page.getByRole("listitem").last().getByRole("button"))
-      .not.toBeInTheDocument();
+    // ゴミ箱の行(後ろにログアウトの行がある)
+    await expect.element(items.nth(4).getByRole("button")).not.toBeInTheDocument();
   });
 
   it("今の画面の行にはいつも出し、ほかの行には、マウスを乗せたときだけ出す", async () => {
