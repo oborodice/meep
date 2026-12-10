@@ -5,7 +5,7 @@ import { THEME_KEY } from "./theme";
 import ThemeSelect from "./ThemeSelect.svelte";
 
 // 本物の theme.ts とブラウザの保存場所を使う(覚える・当てる処理は数行で、置き換えるより確か)
-const select = page.getByRole("combobox", { name: "表示" });
+const select = page.getByRole("combobox", { name: "テーマ" });
 
 function appliedTheme(): string | undefined {
   return document.documentElement.dataset.theme;
@@ -46,7 +46,7 @@ describe("選んだとき", () => {
   it("端末に合わせるは、覚えたものを消し、画面からも外す", async () => {
     darkWasChosen();
     await render(ThemeSelect);
-    await userEvent.selectOptions(select, "端末に合わせる");
+    await userEvent.selectOptions(select, "自動");
     expect(localStorage.getItem(THEME_KEY)).toBeNull();
     expect(appliedTheme()).toBeUndefined();
   });
@@ -77,4 +77,21 @@ describe("ほかのタブで選び直されたとき", () => {
     await expect.element(select).toHaveValue("system");
     expect(appliedTheme()).toBeUndefined();
   });
+});
+
+it("どれを選んでも、幅が変わらない(右上の並びがずれないように)", async () => {
+  await render(ThemeSelect);
+  const widths = [];
+  for (const choice of ["system", "light", "dark"]) {
+    await userEvent.selectOptions(select, choice);
+    widths.push(select.element().getBoundingClientRect().width);
+  }
+  expect(new Set(widths).size).toBe(1);
+});
+
+it.each(["system", "light", "dark"])("%s を選んでも、文字が欠けずに収まる", async (choice) => {
+  await render(ThemeSelect);
+  await userEvent.selectOptions(select, choice);
+  const element = select.element();
+  expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
 });

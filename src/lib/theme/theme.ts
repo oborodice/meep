@@ -1,6 +1,6 @@
-// 画面の色(テーマ)。「端末に合わせる」(既定)・「ライト」・「ダーク」から選ぶ。
+// 画面の色(テーマ)。「自動」(端末に合わせる。既定)・「ライト」・「ダーク」から選ぶ。
 // ライト・ダークを選んだら端末に覚え(localStorage)、<html> の data-theme で daisyUI の色を切り替える。
-// 「端末に合わせる」では data-theme を付けず、daisyUI が端末の設定(prefers-color-scheme)に従う
+// 「自動」では data-theme を付けず、daisyUI が端末の設定(prefers-color-scheme)に従う
 export type ThemeChoice = "system" | "light" | "dark";
 
 // index.html の、描画の前にテーマを当てるスクリプトと同じキーにする
