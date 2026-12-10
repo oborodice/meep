@@ -24,8 +24,11 @@
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
      見た目をすべてのメモのカードと揃え、折りたたみの仕組みも同じものを使うため、読むだけの入力欄で出す
-     (本文を選んで写すこともできる) -->
-<article class="card bg-base-100 border border-base-300" bind:this={article}>
+     (本文を選んで写すこともできる)。選んでいる間は、すべてのメモのカードと同じく、枠の線を濃くする -->
+<article
+  class="card bg-base-100 border border-base-300 focus-within:border-base-content/40"
+  bind:this={article}
+>
   <div class="card-body gap-2 p-4">
     <textarea
       class={["textarea textarea-ghost min-h-0 w-full", collapsible.collapsed && "mask-b-from-70%"]}

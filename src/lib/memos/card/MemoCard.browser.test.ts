@@ -85,6 +85,14 @@ describe("書く", () => {
   });
 });
 
+it("選んでいる間は、カードの枠の線を濃くする(書く欄と同じ。入力欄には枠線がないため)", async () => {
+  await shown("本文");
+  const card = page.getByRole("article").element();
+  const before = getComputedStyle(card).borderTopColor;
+  textarea().focus();
+  expect(getComputedStyle(card).borderTopColor).not.toBe(before);
+});
+
 describe("カードの空いた所を押す", () => {
   // カードの空いた所(本文の外の、内側の余白。左上の角の近く)
   function blank() {

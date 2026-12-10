@@ -41,6 +41,14 @@ it("本文は読むだけで、書き換えられない(直すときは、戻し
   expect(memos.update).not.toHaveBeenCalled();
 });
 
+it("本文を選んでいる間は、すべてのメモのカードと同じく、枠の線を濃くする", async () => {
+  await shown("本文");
+  const card = page.getByRole("article").element();
+  const before = getComputedStyle(card).borderTopColor;
+  (body.element() as HTMLTextAreaElement).focus();
+  expect(getComputedStyle(card).borderTopColor).not.toBe(before);
+});
+
 it("「戻す」を押したら、ゴミ箱から戻す", async () => {
   await shown("本文");
   await userEvent.click(restoreButton);

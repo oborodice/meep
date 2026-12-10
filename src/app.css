@@ -30,6 +30,29 @@
   --color-primary-content: #ffffff;
 }
 
+/* 入力欄・選択欄を選んだとき(選択欄は、一覧を開いている間も)は、外側の線(daisyUI の既定。文字の色で、暗いテーマでは白)を出さず、枠の線を少し濃くするだけにする。
+   既定の線は目立ちすぎるため、書く欄(MemoForm.svelte)の選んだときの枠に合わせる。
+   カードのように入力欄の枠線を消したもの(textarea-ghost)は、囲んでいる枠のほうを濃くする。
+   ハイコントラストの表示では、daisyUI の既定のままにする */
+@media not (forced-colors: active) {
+  :where(.input, .select, .textarea):where(:focus, :focus-within, :open) {
+    --input-color: color-mix(in oklab, var(--color-base-content) 40%, #0000);
+    outline: none;
+  }
+}
+
+/* キーボードで来たときの外側の線を、daisyUI のボタンと同じ文字の色でそろえる(マウス・指で押したときは出さない)
+   - 選択欄: どこにいるかが分かるよう、上で消した線を戻す。入力欄は、ブラウザがマウスで押したときもキーボードと
+     同じ扱いにし、分けられないため、枠の線とカーソルで分かるようにする
+   - daisyUI のボタン(btn)でないボタン(画像を大きく見る・ページの名前):
+     ブラウザの既定は青で、ここだけ色が違って見えるため。サイドバーの一覧(menu)の中のボタンは除く
+     (daisyUI が、線の代わりに背景を薄く塗って示しているため) */
+.select:focus-visible:not(:open),
+:where(button:not(.btn, .menu li > *)):focus-visible {
+  outline: 2px solid var(--color-base-content);
+  outline-offset: 2px;
+}
+
 /* 暗いテーマも、主の色だけをアプリの色にする(明るいテーマと同じ理由。同じ青で、白い文字との比も同じ) */
 @plugin 'daisyui/theme' {
   name: "dark";

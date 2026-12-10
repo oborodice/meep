@@ -69,7 +69,7 @@
     <p class="text-sm text-error" role="alert">長すぎます({lengthLabel(body)})。短くしてください</p>
   {/if}
   <textarea
-    class="textarea textarea-ghost w-full focus:outline-none"
+    class="textarea textarea-ghost w-full"
     rows="2"
     placeholder="メモを入力…"
     aria-label="メモを入力"

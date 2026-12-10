@@ -78,11 +78,15 @@
 <!-- カーソルの移動(クリック・矢印キー・入力)は、どれも選択の変化として知らされる -->
 <svelte:document onselectionchange={() => bubble.update()} />
 
-<!-- ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
+<!-- 選んでいる間は、枠の線を濃くする(書く欄と同じ。入力欄には枠線がないため)。
+     ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため) -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <article
-  class={["card bg-base-100 border border-base-300", dropZone.over && DROP_OUTLINE]}
+  class={[
+    "card bg-base-100 border border-base-300 focus-within:border-base-content/40",
+    dropZone.over && DROP_OUTLINE,
+  ]}
   bind:this={article}
   {onpointerdown}
   {onclick}
