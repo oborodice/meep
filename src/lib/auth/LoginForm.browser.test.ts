@@ -29,6 +29,11 @@ function holdLogin(): (result: LoginResult) => void {
   return resolve;
 }
 
+it("見出しに、アプリの名前(設定の名前。テストでは Test App)を出す", async () => {
+  await render(LoginForm);
+  await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Test App");
+});
+
 describe("ログインの結果", () => {
   it("通ったら、合言葉の欄を空にし、同期を再開する", async () => {
     await render(LoginForm);
@@ -49,7 +54,7 @@ describe("ログインの結果", () => {
     [
       "画面が古い",
       { kind: "outdated" },
-      "新しい版があります。jeep を全部閉じて、開き直してください",
+      "新しい版があります。Test App を全部閉じて、開き直してください",
     ],
     [
       "通信できない等",

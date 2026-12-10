@@ -8,6 +8,8 @@ dist
 # Vitest のブラウザのテストが、失敗したときの画面の写真を残す
 .vitest
 *.local
+# 自分の設定(app.config.ts の既定値を上書きする)
+app.config.local.ts
 
 # Editor directories and files
 .vscode/*

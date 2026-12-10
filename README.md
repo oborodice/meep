@@ -24,9 +24,17 @@ The dev server doesn't run the service worker, so PWA features (install, offline
 $ npm run preview   # builds, then serves at http://localhost:4173
 ```
 
+## Configuration
+
+- The defaults (for now, just the app name) are in [`app.config.ts`](app.config.ts).
+- To change them, create `app.config.local.ts` (ignored by git) and set only what you want to change.
+- Settings are read when the dev server starts or the app is built, so restart the dev server after changing them.
+
 ## API
 
-Other tools can list memos and move them to the trash through `/api/v1`, sending `API_TOKEN` as a bearer token. The API is described in [`openapi.yml`](openapi.yml) (OpenAPI 3.1), which is generated from the code. After changing the API, regenerate it:
+- Other tools can list memos and move them to the trash through `/api/v1`.
+- Send `API_TOKEN` as a bearer token with every request.
+- The API is described in [`openapi.yml`](openapi.yml) (OpenAPI 3.1), generated from the code. After changing the API, regenerate it:
 
 ```console
 $ npm run openapi

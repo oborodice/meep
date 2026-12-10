@@ -84,7 +84,7 @@ it.each([
     await expect
       .element(notice)
       .toHaveTextContent(
-        "新しい版があります。jeep を全部閉じて、開き直してください(送れていないメモは、開き直した後に送ります)",
+        "新しい版があります。Test App を全部閉じて、開き直してください(送れていないメモは、開き直した後に送ります)",
       );
     await expect.element(notice).toHaveClass("text-error");
   },

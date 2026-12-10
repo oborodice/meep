@@ -3,6 +3,10 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { appNameInHtml, loadAppConfig } from "./vite/app-config.ts";
+
+// アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
+const appConfig = await loadAppConfig(new URL("./app.config.local.ts", import.meta.url));
 
 // アプリの色。index.html の theme-color と、アイコン(public/icon.svg・public/maskable.svg)の光の色も同じにする
 const THEME_COLOR = "#2563eb";
@@ -11,10 +15,15 @@ const THEME_COLOR = "#2563eb";
 export default defineConfig({
   // 画面とサーバーの版の印(shared/build.ts)。ビルドした時刻から作り、画面・Service Worker・サーバーのどれにも同じ値が入る
   // (どのビルドにも効くことを、2026-12-10にビルドしたものを見て確かめた)
-  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
+  // アプリの名前(shared/app.ts)も、同じく画面・Service Worker・サーバーに入る
+  define: {
+    __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+    __APP_NAME__: JSON.stringify(appConfig.appName),
+  },
   plugins: [
     svelte(),
     tailwindcss(),
+    appNameInHtml(appConfig.appName),
     cloudflare(),
     // 画面(client)のビルドにだけ使う。Worker のビルドにまで manifest 等が出力されないように
     ...VitePWA({
@@ -29,8 +38,8 @@ export default defineConfig({
       // オフラインでも画像を付けられるように。読み込むのは画像を付けるときだけ(開くときには読まない)
       injectManifest: { globPatterns: ["**/*.{js,css,html,wasm}"] },
       manifest: {
-        name: "jeep",
-        short_name: "jeep",
+        name: appConfig.appName,
+        short_name: appConfig.appName,
         description: "A simple, card-style notes app",
         lang: "ja",
         start_url: "/",
