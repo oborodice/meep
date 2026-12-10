@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { cdp, page, userEvent } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../load";
@@ -8,14 +8,13 @@ import { SLOP_PX } from "./swipe.svelte";
 import type { ViewerItem } from "./viewer.svelte";
 import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
+import { emulateMedia } from "../../../test/chromium";
 import { contrastWithBackground } from "../../../test/color";
 
 // 画像の読み方は差し替える(1枚の出し方は、ViewerImage・ViewerBlobImage のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
 
 // Chromium の操作の窓口(CDP)のうち、使う分(端末の明るい・暗いの設定をまねる)
-type ChromiumSession = { send(method: string, params: Record<string, unknown>): Promise<unknown> };
-
 const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
 const previous = dialog.getByRole("button", { name: "前の画像" });
 const next = dialog.getByRole("button", { name: "次の画像" });
@@ -96,13 +95,7 @@ describe.each([
 });
 
 it("テーマが「自動」で端末が暗いときも、暗いテーマと同じく薄くする", async () => {
-  const session = cdp() as unknown as ChromiumSession;
-  await session.send("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-color-scheme", value: "dark" }],
-  });
-  onTestFinished(async () => {
-    await session.send("Emulation.setEmulatedMedia", { features: [] });
-  });
+  await emulateMedia([{ name: "prefers-color-scheme", value: "dark" }]);
   await show(1);
   await expect.element(dialog).toBeVisible();
   expect(backgroundAlpha()).toBeCloseTo(0.4);

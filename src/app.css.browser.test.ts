@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import { cdp, userEvent } from "vitest/browser";
-import { contrastWithBackground } from "./test/color";
+import { userEvent } from "vitest/browser";
+import { emulateMedia } from "./test/chromium";
+import { contrastWithBackground, cssColor } from "./test/color";
 
 // 画面に要素を足す(テストが終わったら外す)
 function added<K extends keyof HTMLElementTagNameMap>(
@@ -12,19 +13,6 @@ function added<K extends keyof HTMLElementTagNameMap>(
   onTestFinished(() => element.remove());
   return element;
 }
-
-// CSS の色の書き方を、画面に出る色(getComputedStyle の書き方)にする
-function colorOf(css: string): string {
-  const probe = document.body.appendChild(document.createElement("div"));
-  try {
-    probe.style.color = css;
-    return getComputedStyle(probe).color;
-  } finally {
-    probe.remove();
-  }
-}
-
-type ChromiumSession = { send(method: string, params: Record<string, unknown>): Promise<unknown> };
 
 // app.css で手直ししたテーマの色・選んだときの線を、画面に出る見た目で確かめる。
 // アプリの色(vite.config.ts の THEME_COLOR。アイコン・スマホの上部のバーの色)
@@ -55,19 +43,13 @@ describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を�
       expect(style.outlineStyle).toBe("none");
       // 書く欄の選んだときの枠(border-base-content/40)と同じ色
       expect(style.borderTopColor).toBe(
-        colorOf("color-mix(in oklab, var(--color-base-content) 40%, transparent)"),
+        cssColor("color-mix(in oklab, var(--color-base-content) 40%, transparent)"),
       );
     },
   );
 
   it("ハイコントラストの表示では、daisyUI の既定のまま(外側の線を消さない)", async () => {
-    const session = cdp() as unknown as ChromiumSession;
-    await session.send("Emulation.setEmulatedMedia", {
-      features: [{ name: "forced-colors", value: "active" }],
-    });
-    onTestFinished(async () => {
-      await session.send("Emulation.setEmulatedMedia", { features: [] });
-    });
+    await emulateMedia([{ name: "forced-colors", value: "active" }]);
     const field = added("input", "input");
     await userEvent.click(field);
     expect(getComputedStyle(field).outlineStyle).not.toBe("none");

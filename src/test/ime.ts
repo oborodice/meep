@@ -1,9 +1,5 @@
 // ブラウザのテストで、本物の変換(IME)を起こし、変換中のままキーを押す。Chromium の操作の窓口(CDP)を使う
-import { cdp } from "vitest/browser";
-
-// 窓口のうち、使う分。窓口の型は @vitest/browser-playwright の型を読み込むと付くが、
-// 読み込むと Node.js の型まで src/ に入り、src/ で Node.js を使っても型チェックで止まらなくなるため、ここに書く
-type ChromiumSession = { send(method: string, params: Record<string, unknown>): Promise<unknown> };
+import { chromium } from "./chromium";
 
 // 押せるキーと、CDP で送る中身
 const KEYS = {
@@ -17,7 +13,7 @@ export async function pressKeyWhileComposing(
   key: keyof typeof KEYS,
   modifiers = 0,
 ): Promise<void> {
-  const session = cdp() as unknown as ChromiumSession;
+  const session = chromium();
   await session.send("Input.imeSetComposition", {
     text,
     selectionStart: text.length,

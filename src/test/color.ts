@@ -32,6 +32,17 @@ function backgroundOf(element: Element): Rgb {
   );
 }
 
+// CSS の色の書き方(var(--color-base-100)・color-mix(...) 等)を、getComputedStyle が返す書き方にする(比べるため)
+export function cssColor(css: string): string {
+  const probe = document.body.appendChild(document.createElement("div"));
+  try {
+    probe.style.color = css;
+    return getComputedStyle(probe).color;
+  } finally {
+    probe.remove();
+  }
+}
+
 // WCAG の相対輝度
 function luminance(rgb: Rgb): number {
   const [r, g, b] = rgb.map((value) => {
