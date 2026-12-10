@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-// アプリの色。index.html の theme-color と、アイコン(public/icon.svg・public/maskable.svg)も同じ色にする
+// アプリの色。index.html の theme-color と、アイコン(public/icon.svg・public/maskable.svg)の光の色も同じにする
 const THEME_COLOR = "#3f4a2a";
 
 // https://vite.dev/config/
