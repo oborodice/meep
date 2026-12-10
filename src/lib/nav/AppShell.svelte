@@ -38,6 +38,7 @@
     type="button"
     class={["btn btn-ghost btn-square btn-sm", shownOn]}
     aria-label="メニュー"
+    title="メニュー"
     aria-expanded={open}
     {onclick}
   >

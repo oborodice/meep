@@ -31,6 +31,11 @@ function opened(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 300));
 }
 
+it("歯車は、読み上げとマウスを重ねたときに「設定」と伝える", async () => {
+  await show();
+  await expect.element(gear).toHaveAttribute("title", "設定");
+});
+
 it("閉じて始め、歯車を押すと中身を出す", async () => {
   await show();
   expect(isOpen()).toBe(false);

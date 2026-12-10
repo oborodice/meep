@@ -9,7 +9,7 @@ import SyncButton from "./SyncButton.svelte";
 vi.mock("./sync", () => ({ syncNow: vi.fn() }));
 vi.mock("./sync-status.svelte", () => ({ syncStatus: { showResult: vi.fn() } }));
 
-const button = page.getByRole("button", { name: "同期する" });
+const button = page.getByRole("button", { name: "同期" });
 
 // 終わるまで待たせる同期。返した finish で、結果を決めて終わらせる
 function pendingSync() {
@@ -22,9 +22,9 @@ function pendingSync() {
   return (ok: boolean) => finish(ok);
 }
 
-it("読み上げとマウスを重ねたときに「同期する」と伝える", async () => {
+it("読み上げとマウスを重ねたときに「同期」と伝える", async () => {
   await render(SyncButton);
-  await expect.element(button).toHaveAttribute("title", "同期する");
+  await expect.element(button).toHaveAttribute("title", "同期");
 });
 
 it.each([

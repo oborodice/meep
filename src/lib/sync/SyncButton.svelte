@@ -20,8 +20,8 @@
 <button
   type="button"
   class="btn btn-ghost btn-square btn-sm"
-  aria-label="同期する"
-  title="同期する"
+  aria-label="同期"
+  title="同期"
   disabled={syncing}
   {onclick}
 >

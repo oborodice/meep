@@ -14,6 +14,7 @@
   type="button"
   class="btn btn-ghost btn-square btn-sm"
   aria-label="設定"
+  title="設定"
   popovertarget={id}
   style:anchor-name={anchor}
 >
