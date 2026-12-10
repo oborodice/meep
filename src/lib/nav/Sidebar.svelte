@@ -47,9 +47,9 @@
      鉛筆を押すと、その行が名前の入力欄に変わる(カテゴリを追加するときと同じ形。確かめの画面を出すほどの操作ではないため)。
      ボタンは、マウスを乗せた行・選んだ行・今の画面の行に出す。マウスを乗せられない画面(スマホ)では、どの行にもいつも出す。
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
-{#snippet item(to: Route, name: string, spaced = false, category?: Category)}
+{#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
-  <li class={["group relative", { "mt-2": spaced }]}>
+  <li class="group relative">
     {#if category && renaming === category.id}
       <CategoryNameInput
         initial={category.name}
@@ -83,6 +83,7 @@
 {/snippet}
 
 <!-- 並びは、上から「すべてのメモ → 各カテゴリ → カテゴリを足す → ゴミ箱」。ゴミ箱は画面の下に固定せず、続けて並べる。
+     行の間はどれも同じにする(すべてのメモとカテゴリの間を空けていないため、ゴミ箱の前だけ空けると、そろわずに見える)。
      カテゴリを足す行は、足したカテゴリが出る並びの一番下に置き、文字を薄く小さくして、カテゴリの1つに見えないようにする。
      行の高さはほかの行にそろえる(スマホで押しやすいように)。
      押すと、同じ場所が名前の入力欄に変わる -->
@@ -90,7 +91,7 @@
   <ul class="menu w-full">
     {@render item(ALL, NAMES.all)}
     {#each categories.list as category (category.id)}
-      {@render item(categoryRoute(category.id), category.name, false, category)}
+      {@render item(categoryRoute(category.id), category.name, category)}
     {/each}
     <li>
       {#if adding}
@@ -116,6 +117,6 @@
         </button>
       {/if}
     </li>
-    {@render item(TRASH, NAMES.trash, true)}
+    {@render item(TRASH, NAMES.trash)}
   </ul>
 </nav>

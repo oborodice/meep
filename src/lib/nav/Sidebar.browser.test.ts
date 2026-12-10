@@ -73,6 +73,16 @@ it("上から、すべてのメモ → カテゴリ(並びどおり) → カテ�
   await expect.element(items).toHaveLength(5);
 });
 
+it("行の間はどれも同じ(ゴミ箱の前だけ空けない)", async () => {
+  fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+  await render(Sidebar, { onnavigate: () => {} });
+  const rows = page.getByRole("listitem").elements();
+  const gaps = rows
+    .slice(1)
+    .map((row, i) => row.getBoundingClientRect().top - rows[i].getBoundingClientRect().bottom);
+  expect(new Set(gaps).size).toBe(1);
+});
+
 it("カテゴリがなくても、足すボタンを出す(最初のカテゴリを足せるように)", async () => {
   await render(Sidebar, { onnavigate: () => {} });
   await expect.element(addButton).toBeVisible();
