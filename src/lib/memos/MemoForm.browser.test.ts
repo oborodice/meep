@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { cssColor } from "../../test/color";
 import { lengthLabel, MAX_BODY_LENGTH } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
@@ -83,13 +84,17 @@ it("入力欄の下の列の、左に画像を付けるボタン、右の端に�
   expect(form.bottom - add.bottom).toBeLessThan(16);
 });
 
-it("入力欄を選ぶと、枠の線を濃くする(入力欄の枠線を消したため、書いているところだと分かるように)", async () => {
+it("枠の線は、文字の色の20%。入力欄を選ぶと60%に濃くする(入力欄の枠線を消したため、書いているところだと分かるように)", async () => {
   await render(MemoForm);
   const form = input.element().closest("form")!;
   input.element().blur();
-  const before = getComputedStyle(form).borderColor;
+  expect(getComputedStyle(form).borderTopColor).toBe(
+    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
+  );
   (input.element() as HTMLTextAreaElement).focus();
-  await expect.poll(() => getComputedStyle(form).borderColor).not.toBe(before);
+  await expect
+    .poll(() => getComputedStyle(form).borderTopColor)
+    .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"));
 });
 
 describe("追加する", () => {

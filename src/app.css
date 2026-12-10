@@ -30,13 +30,13 @@
   --color-primary-content: #ffffff;
 }
 
-/* 入力欄・選択欄を選んだとき(選択欄は、一覧を開いている間も)は、外側の線(daisyUI の既定。文字の色で、暗いテーマでは白)を出さず、枠の線を少し濃くするだけにする。
+/* 入力欄・選択欄を選んだとき(選択欄は、一覧を開いている間も)は、外側の線(daisyUI の既定。文字の色で、暗いテーマでは白)を出さず、枠の線を濃くする(いつもの20%から60%に)だけにする。
    既定の線は目立ちすぎるため、書く欄(MemoForm.svelte)の選んだときの枠に合わせる。
    カードのように入力欄の枠線を消したもの(textarea-ghost)は、囲んでいる枠のほうを濃くする。
    ハイコントラストの表示では、daisyUI の既定のままにする */
 @media not (forced-colors: active) {
   :where(.input, .select, .textarea):where(:focus, :focus-within, :open) {
-    --input-color: color-mix(in oklab, var(--color-base-content) 40%, #0000);
+    --input-color: color-mix(in oklab, var(--color-base-content) 60%, #0000);
     outline: none;
   }
 }

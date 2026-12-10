@@ -41,9 +41,9 @@ describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を�
       await userEvent.click(field);
       const style = getComputedStyle(field);
       expect(style.outlineStyle).toBe("none");
-      // 書く欄の選んだときの枠(border-base-content/40)と同じ色
+      // 書く欄の選んだときの枠(border-base-content/60)と同じ色
       expect(style.borderTopColor).toBe(
-        cssColor("color-mix(in oklab, var(--color-base-content) 40%, transparent)"),
+        cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
       );
     },
   );

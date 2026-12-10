@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { cssColor } from "../../../test/color";
 import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
@@ -41,12 +42,16 @@ it("本文は読むだけで、書き換えられない(直すときは、戻し
   expect(memos.update).not.toHaveBeenCalled();
 });
 
-it("本文を選んでいる間は、すべてのメモのカードと同じく、枠の線を濃くする", async () => {
+it("枠の線は、すべてのメモのカードと同じく、文字の色の20%。本文を選んでいる間は60%に濃くする", async () => {
   await shown("本文");
   const card = page.getByRole("article").element();
-  const before = getComputedStyle(card).borderTopColor;
+  expect(getComputedStyle(card).borderTopColor).toBe(
+    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
+  );
   (body.element() as HTMLTextAreaElement).focus();
-  expect(getComputedStyle(card).borderTopColor).not.toBe(before);
+  expect(getComputedStyle(card).borderTopColor).toBe(
+    cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
+  );
 });
 
 it("「復元」「完全削除」はアイコンで出し、マウスを重ねたときにも名前を出す", async () => {

@@ -63,9 +63,9 @@
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
      見た目をすべてのメモのカードと揃え、折りたたみの仕組みも同じものを使うため、読むだけの入力欄で出す
-     (本文を選んで写すこともできる)。選んでいる間は、すべてのメモのカードと同じく、枠の線を濃くする -->
+     (本文を選んで写すこともできる)。枠の線の濃さは、すべてのメモのカードと同じ(選んでいる間は濃くする) -->
 <article
-  class="card bg-base-100 border border-base-300 focus-within:border-base-content/40"
+  class="card bg-base-100 border border-base-content/20 focus-within:border-base-content/60"
   bind:this={article}
 >
   <div class="card-body gap-2 p-4">

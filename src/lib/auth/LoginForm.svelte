@@ -29,7 +29,8 @@
   }
 </script>
 
-<form class="card border border-base-300 bg-base-100" {onsubmit}>
+<!-- 枠の線は、メモのカードと同じ濃さ(文字の色の20%。暗いテーマでも背景に溶けないように) -->
+<form class="card border border-base-content/20 bg-base-100" {onsubmit}>
   <div class="card-body gap-3">
     <h1 class="card-title">{APP_NAME}</h1>
     <!-- 見えないユーザー名の欄。合言葉だけでログインするが、パスワードの管理機能(ブラウザの保存・1Password 等)は
