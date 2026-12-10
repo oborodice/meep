@@ -11,7 +11,7 @@
   import CardThumbnail from "./CardThumbnail.svelte";
 
   // カードに付いている画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
-  // 枠に収まらない分は、最後の枠に「+N」で数を出す。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
+  // 枠に収まらない分は、最後の枠に「+N」で数を出す(その枠の画像を、後ろに薄く出す)。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
   // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せる
   let { images, onremove }: { images: readonly MemoImage[]; onremove?: (id: string) => void } =
     $props();
@@ -57,11 +57,15 @@
       </li>
     {/each}
     {#if overflow}
-      <li class={frame} aria-label="ほかに{rest}枚">
+      <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない) -->
+      <li class={[frame, "relative"]} aria-label="ほかに{rest}枚">
+        <div class="size-full opacity-40">
+          <CardThumbnail id={images[shown.length].id} label="" />
+        </div>
         {@render openButton(
           shown.length,
           `画像${shown.length + 1}から大きく見る`,
-          "grid size-full place-items-center text-lg",
+          "absolute inset-0 grid place-items-center text-lg font-semibold",
           `+${rest}`,
         )}
       </li>

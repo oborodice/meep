@@ -110,6 +110,7 @@
       class="btn btn-circle absolute top-2 right-2"
       type="button"
       aria-label="閉じる"
+      title="閉じる"
       onclick={() => dialog.close()}
     >
       ×
@@ -120,6 +121,7 @@
         class="btn btn-circle absolute top-1/2 left-2 -translate-y-1/2"
         type="button"
         aria-label="前の画像"
+        title="前の画像"
         disabled={index === 0}
         onclick={() => move(-1)}
       >
@@ -129,6 +131,7 @@
         class="btn btn-circle absolute top-1/2 right-2 -translate-y-1/2"
         type="button"
         aria-label="次の画像"
+        title="次の画像"
         disabled={index === items.length - 1}
         onclick={() => move(1)}
       >

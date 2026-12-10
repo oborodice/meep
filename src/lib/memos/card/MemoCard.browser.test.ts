@@ -85,6 +85,44 @@ describe("書く", () => {
   });
 });
 
+describe("カードの空いた所を押す", () => {
+  // カードの空いた所(本文の外の、内側の余白。左上の角の近く)
+  function blank() {
+    return page.getByRole("article");
+  }
+  const corner = { position: { x: 4, y: 4 } };
+
+  it("本文を書けるようにし、本文の終わりにカーソルを置く", async () => {
+    await shown("買い物\n牛乳");
+    await userEvent.click(blank(), corner);
+    await expect.element(input).toHaveFocus();
+    expect([textarea().selectionStart, textarea().selectionEnd]).toEqual([6, 6]);
+  });
+
+  it("書いている間に押しても、本文から離れず、カーソルも動かさない", async () => {
+    await shown("買い物\n牛乳");
+    await userEvent.click(input);
+    textarea().setSelectionRange(1, 1);
+    await userEvent.click(blank(), corner);
+    await expect.element(input).toHaveFocus();
+    expect(textarea().selectionStart).toBe(1);
+  });
+
+  it("空にして書いている間に押しても、カードを消さない(離れていないため)", async () => {
+    await shown("本文");
+    await userEvent.fill(input, "");
+    await userEvent.click(blank(), corner);
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+    await expect.element(input).toHaveFocus();
+  });
+
+  it("ボタンを押したときは、本文を選ばない(ボタンの働きだけにする)", async () => {
+    await shown("本文");
+    await userEvent.click(deleteButton);
+    await expect.element(input).not.toHaveFocus();
+  });
+});
+
 describe("空にしたとき", () => {
   it("空(空白・改行だけ)にして入力欄から離れたら、ゴミ箱に入れずに完全に削除する", async () => {
     await shown("本文");
@@ -280,11 +318,16 @@ describe("削除のボタン", () => {
     await userEvent.click(deleteButton);
     expect(memos.moveToTrash).toHaveBeenCalledExactlyOnceWith(ID);
   });
+
+  it("マウスを重ねたときにも、名前を出す(「×」だけでは何をするか分かりにくいため)", async () => {
+    await shown("本文");
+    await expect.element(deleteButton).toHaveAttribute("title", "削除");
+  });
 });
 
 describe("送れるのを待っている印", () => {
   // 印の中身(読み上げの名前等)は、WaitingMark のテストで確かめている
-  const mark = page.getByRole("img", { name: "まだ送っていません" });
+  const mark = page.getByRole("img", { name: "未送信" });
 
   it("送れるのを待っているメモに付ける(どれが届いていないか分かるように)", async () => {
     vi.mocked(syncStatus.isWaiting).mockImplementation((id) => id === ID);

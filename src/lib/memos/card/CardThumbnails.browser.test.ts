@@ -15,6 +15,15 @@ function images(count: number): MemoImage[] {
   return Array.from({ length: count }, (_, i) => memoImage(`i${i}`));
 }
 
+// 要素が、outer の中で、どれだけの濃さで見えるか(outer までの親の濃さを掛け合わせる。どの親で薄くしているかに頼らない)
+function opacityWithin(element: Element, outer: Element): number {
+  let opacity = 1;
+  for (let at: Element | null = element; at && at !== outer; at = at.parentElement) {
+    opacity *= Number(getComputedStyle(at).opacity);
+  }
+  return opacity;
+}
+
 const list = page.getByRole("list", { name: "付いている画像" });
 const thumbnails = list.getByRole("img");
 
@@ -45,11 +54,22 @@ it(`${THUMBNAIL_SLOTS}枚までは、付けた順に全部出す`, async () => {
   await expect.element(list.getByText(/^\+/)).not.toBeInTheDocument();
 });
 
-it(`${THUMBNAIL_SLOTS + 1}枚からは、${THUMBNAIL_SLOTS - 1}枚と、残りの枚数(+N)を出す。残りは読まない`, async () => {
+it(`${THUMBNAIL_SLOTS + 1}枚からは、${THUMBNAIL_SLOTS - 1}枚と、残りの枚数(+N)を出す。「+N」の枠の画像は後ろに薄く出し、その先は読まない`, async () => {
   await render(CardThumbnails, { images: images(THUMBNAIL_SLOTS + 1) });
   await expect.poll(() => thumbnails.all()).toHaveLength(THUMBNAIL_SLOTS - 1);
-  await expect.element(list.getByRole("listitem", { name: "ほかに2枚" })).toHaveTextContent("+2");
-  expect(loadImage).toHaveBeenCalledTimes(THUMBNAIL_SLOTS - 1);
+  const more = list.getByRole("listitem", { name: "ほかに2枚" });
+  await expect.element(more).toHaveTextContent("+2");
+  // 薄く出す画像は、名前を付けない(読み上げでは「+N」のボタンが伝える)
+  await expect.poll(() => more.element().querySelector("img")).not.toBeNull();
+  const faded = more.element().querySelector("img")!;
+  expect(faded.alt).toBe("");
+  expect(opacityWithin(faded, more.element())).toBeLessThan(1);
+  expect(
+    vi
+      .mocked(loadImage)
+      .mock.calls.map(([id]) => id)
+      .sort(),
+  ).toEqual(images(THUMBNAIL_SLOTS).map(({ id }) => id));
 });
 
 it("読み終えるまでは、空の枠を出す", async () => {

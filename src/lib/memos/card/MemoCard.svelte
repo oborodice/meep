@@ -19,6 +19,7 @@
 
   let { memo }: { memo: Memo } = $props();
   let article: HTMLElement;
+  let textarea: HTMLTextAreaElement;
 
   // 長い本文は、決まった行数で止めて折りたたむ
   const collapsible = new Collapsible();
@@ -54,15 +55,37 @@
   // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す操作を出す
   // (一覧に何枚も並ぶため、いつも出すと、見るだけのときに邪魔で、間違えて押しやすい)
   const focus = new CardFocus(removeIfEmpty);
+
+  // 押した所が、カードの空いた所か(本文・ボタン・リンク等、それ自体を押して使う物でない所)
+  function isBlank(target: EventTarget | null): boolean {
+    return target instanceof Element && !target.closest("textarea, button, a, input, label");
+  }
+
+  // 本文を書いている間に空いた所を押しても、本文から離れない(離れると、空のカードが消え、画像の操作が隠れるため)
+  function onpointerdown(e: PointerEvent) {
+    if (isBlank(e.target) && document.activeElement === textarea) e.preventDefault();
+  }
+
+  // 空いた所を押したら、本文を書けるようにする(本文の終わりにカーソルを置く。書いている間なら、カーソルは動かさない)。
+  // 触れた瞬間ではなく、押し終えたときにする(スマホで、カードに触れて一覧をスクロールしただけで、キーボードが出ないように)
+  function onclick(e: MouseEvent) {
+    if (!isBlank(e.target) || document.activeElement === textarea) return;
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+  }
 </script>
 
 <!-- カーソルの移動(クリック・矢印キー・入力)は、どれも選択の変化として知らされる -->
 <svelte:document onselectionchange={() => bubble.update()} />
 
-<!-- ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
+<!-- ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
+     空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため) -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <article
   class={["card bg-base-100 border border-base-300", dropZone.over && DROP_OUTLINE]}
   bind:this={article}
+  {onpointerdown}
+  {onclick}
   {@attach focus.attach}
   {@attach dropZone.attach}
 >
@@ -82,6 +105,7 @@
         <!-- daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
              折りたたんでいる間は、下の端を薄くして続きがあることを示す -->
         <textarea
+          bind:this={textarea}
           class={[
             "textarea textarea-ghost min-h-0 w-full",
             collapsible.collapsed && "mask-b-from-70%",
@@ -131,6 +155,7 @@
           class="btn btn-ghost btn-square btn-sm"
           type="button"
           aria-label="削除"
+          title="削除"
           onclick={() => memos.moveToTrash(memo.id)}
         >
           ×

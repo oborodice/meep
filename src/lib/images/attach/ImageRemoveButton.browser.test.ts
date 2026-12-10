@@ -12,6 +12,11 @@ it("何枚目かを名前に入れ、押すと知らせる", async () => {
   expect(onclick).toHaveBeenCalledOnce();
 });
 
+it("マウスを重ねたときにも、名前を出す(「×」だけでは何をするか分かりにくいため)", async () => {
+  await render(ImageRemoveButton, { n: 3, onclick: vi.fn() });
+  await expect.element(button).toHaveAttribute("title", "画像3を外す");
+});
+
 it("押しても、入力欄から選択を移さない(続けて外せるように)", async () => {
   const textarea = document.body.appendChild(document.createElement("textarea"));
   try {

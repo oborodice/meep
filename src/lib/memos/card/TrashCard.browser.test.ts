@@ -90,5 +90,5 @@ it("送れるのを待っているメモには、印を付ける", async () => {
     vi.mocked(syncStatus.isWaiting).mockReset();
   });
   await shown("本文");
-  await expect.element(page.getByRole("img", { name: "まだ送っていません" })).toBeVisible();
+  await expect.element(page.getByRole("img", { name: "未送信" })).toBeVisible();
 });
