@@ -232,6 +232,13 @@ describe("広い画面", () => {
     expect(localStorage.getItem(SIDEBAR_KEY)).toBeNull();
   });
 
+  it("閉じたら、すぐ隠す(暗い幕を出して滑らせない。閉じた一瞬に中身が暗くなり、光ったように見えたため)", async () => {
+    await show();
+    await menuButton.click();
+    const overlay = page.getByLabelText("メニューを閉じる", { exact: true }).element();
+    expect(getComputedStyle(overlay.parentElement!).visibility).toBe("hidden");
+  });
+
   it("閉じたことを覚えていたら、閉じて始める", async () => {
     localStorage.setItem(SIDEBAR_KEY, "1");
     await show();

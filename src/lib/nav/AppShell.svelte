@@ -80,8 +80,11 @@
       {@render children()}
     </main>
   </div>
+  <!-- 広い画面では、閉じるときに動かさず、すぐ隠す(md:transition-none)。daisyUI は、開いておく(drawer-open)のを
+       やめると、狭い画面の引き出しと同じく、暗い幕を出したまま滑らせて隠すため、閉じた一瞬だけ中身が暗くなり、
+       また明るくなる(光ったように見える) -->
   <div
-    class="drawer-side top-14 h-[calc(100dvh-3.5rem)]"
+    class="drawer-side top-14 h-[calc(100dvh-3.5rem)] md:transition-none md:*:transition-none"
     style:top={headerHeight === undefined ? undefined : `${headerHeight}px`}
     style:height={headerHeight === undefined ? undefined : `calc(100dvh - ${headerHeight}px)`}
   >
