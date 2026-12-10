@@ -8,7 +8,8 @@ import { appNameInHtml, loadAppConfig } from "./vite/app-config.ts";
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig(new URL("./app.config.local.ts", import.meta.url));
 
-// アプリの色。index.html の theme-color と、アイコン(public/icon.svg・public/maskable.svg)の光の色も同じにする
+// アプリの色。index.html の theme-color と、アイコン(public/icon.svg・public/maskable.svg)の光の色と、
+// 画面の主の色(src/app.css の --color-primary)も同じにする
 const THEME_COLOR = "#2563eb";
 
 // https://vite.dev/config/
