@@ -26,7 +26,7 @@ $ npm run preview   # builds, then serves at http://localhost:4173
 
 ## Configuration
 
-- The defaults (for now, just the app name) are in [`app.config.ts`](app.config.ts).
+- The defaults (the app name and description) are in [`app.config.ts`](app.config.ts).
 - To change them, create `app.config.local.ts` (ignored by git) and set only what you want to change.
 - Settings are read when the dev server starts or the app is built, so restart the dev server after changing them.
 

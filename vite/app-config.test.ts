@@ -24,8 +24,8 @@ describe("設定の読み込み", () => {
   });
 
   it("自分の設定があれば、書いた項目だけ既定値に勝つ", async () => {
-    const local = localConfig('export default { appName: "My Notes" };\n');
-    expect(await loadAppConfig(local)).toEqual({ ...defaults, appName: "My Notes" });
+    const local = localConfig('export default { name: "My Notes" };\n');
+    expect(await loadAppConfig(local)).toEqual({ ...defaults, name: "My Notes" });
   });
 });
 

@@ -18,12 +18,12 @@ export default defineConfig({
   // アプリの名前(shared/app.ts)も、同じく画面・Service Worker・サーバーに入る
   define: {
     __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
-    __APP_NAME__: JSON.stringify(appConfig.appName),
+    __APP_NAME__: JSON.stringify(appConfig.name),
   },
   plugins: [
     svelte(),
     tailwindcss(),
-    appNameInHtml(appConfig.appName),
+    appNameInHtml(appConfig.name),
     cloudflare(),
     // 画面(client)のビルドにだけ使う。Worker のビルドにまで manifest 等が出力されないように
     ...VitePWA({
@@ -38,9 +38,9 @@ export default defineConfig({
       // オフラインでも画像を付けられるように。読み込むのは画像を付けるときだけ(開くときには読まない)
       injectManifest: { globPatterns: ["**/*.{js,css,html,wasm}"] },
       manifest: {
-        name: appConfig.appName,
-        short_name: appConfig.appName,
-        description: "A simple, card-style notes app",
+        name: appConfig.name,
+        short_name: appConfig.name,
+        description: appConfig.description,
         lang: "ja",
         start_url: "/",
         display: "standalone",
