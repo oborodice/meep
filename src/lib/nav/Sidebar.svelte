@@ -30,7 +30,7 @@
   <li class={["group relative", { "mt-2": spaced }]}>
     <a
       href={route.path(to)}
-      class={{ "menu-active": active, "pr-[4.5rem]": category }}
+      class={{ "menu-active": active, "pr-18": category }}
       aria-current={active ? "page" : undefined}
       title={name}
       onclick={(e) => go(e, to)}
