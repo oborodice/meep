@@ -21,10 +21,9 @@
   "d1_databases": [
     {
       "binding": "DB",
+      // ID(database_id)は書かない。デプロイのときに wrangler が、この名前の D1 を自分のアカウントで探し、なければ作る。
+      // 手元からデプロイすると、見つけた ID をここに書き足す。コミットせずに捨ててよい(次のデプロイも同じ D1 につなぐ)
       "database_name": "meep",
-      // 仮のID。手元(ローカル)で動かすだけなら、どんな値でも動く。
-      // デプロイするときに、wrangler d1 create で作った本物のIDの扱いを決める
-      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
     },
   ],
