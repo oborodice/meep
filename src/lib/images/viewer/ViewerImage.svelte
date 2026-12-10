@@ -4,7 +4,9 @@
 
   // 大きく見る画面の画像1枚のうち、メモに付いている画像(ID で読む。付ける前の画像は ViewerBlobImage)。大きい画像を読み終えるまでは、サムネイル(ふつうはもう読んである)を引き伸ばして出しておく。
   // 大きい画像を読めなければ(オフラインで端末にもない等)、サムネイルのまま、そう伝える(次に開いたときに読み直す)
-  let { id, label }: { id: string; label: string } = $props();
+  // onready: 出せる状態になったら呼ぶ(絵を描けた、または、どちらも読めず「読めませんでした」を出した)。
+  // 大きく見る画面が、移る前の画像をそれまで出しておくために使う
+  let { id, label, onready }: { id: string; label: string; onready?: () => void } = $props();
 
   // 画像の ID は、この1枚の間は変わらない(出す側が、画像ごとに作り直す)
   // svelte-ignore state_referenced_locally
@@ -22,11 +24,21 @@
   });
 
   const url = $derived(large.url ?? thumb.url);
+
+  $effect(() => {
+    if (thumb.failed && large.failed) onready?.();
+  });
 </script>
 
 {#if url}
   <!-- マウスで払うときに、画像そのものを持ち上げて運ぶ動き(ドラッグ)にならないように -->
-  <img class="size-full object-contain" src={url} alt={label} draggable="false" />
+  <img
+    class="size-full object-contain"
+    src={url}
+    alt={label}
+    draggable="false"
+    onload={() => onready?.()}
+  />
 {/if}
 {#if large.failed}
   <p class="absolute bottom-4 rounded-box bg-black/70 px-3 py-1 text-sm" role="alert">

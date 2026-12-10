@@ -1,15 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { cdp, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../load";
 import ImageViewer from "./ImageViewer.svelte";
+import { SLOP_PX } from "./swipe.svelte";
 import type { ViewerItem } from "./viewer.svelte";
 import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
+import { contrastWithBackground } from "../../../test/color";
 
 // 画像の読み方は差し替える(1枚の出し方は、ViewerImage・ViewerBlobImage のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
+
+// Chromium の操作の窓口(CDP)のうち、使う分(端末の明るい・暗いの設定をまねる)
+type ChromiumSession = { send(method: string, params: Record<string, unknown>): Promise<unknown> };
 
 const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
 const previous = dialog.getByRole("button", { name: "前の画像" });
@@ -39,6 +44,11 @@ afterEach(async () => {
   await mark.settled();
 });
 
+// 払う所・押すと閉じる所(画面いっぱい。画像を重ねる入れ物の外側で、画像が替わっても同じ要素)。画像が出てから探す
+function imageArea(): HTMLElement {
+  return dialog.element().querySelector("img")!.parentElement!.parentElement!;
+}
+
 it("画面いっぱいに開き、始めの画像と、何枚目かを出す", async () => {
   await show(1);
   await expect.element(dialog).toBeVisible();
@@ -63,6 +73,55 @@ it("付ける前の画像(書く欄)は、渡した画像をそのまま出し�
   expect(loadImage).not.toHaveBeenCalled();
 });
 
+// 背景の黒の濃さ(0〜1)
+function backgroundAlpha(): number {
+  const match = /rgba?\([^)]*?([\d.]+)\)$/.exec(getComputedStyle(dialog.element()).backgroundColor);
+  return match ? Number(match[1]) : 1;
+}
+
+describe.each([
+  ["light", 0.7],
+  ["dark", 0.4],
+])("%s のテーマ", (theme, alpha) => {
+  it(`後ろのページを透かし(黒の濃さ ${alpha})、ぼかし、何枚目かの文字は読める(比4.5以上)`, async () => {
+    document.documentElement.dataset.theme = theme;
+    await show(1);
+    await expect.element(dialog).toBeVisible();
+    expect(backgroundAlpha()).toBeCloseTo(alpha);
+    expect(getComputedStyle(dialog.element()).backdropFilter).toMatch(/blur/);
+    expect(
+      await contrastWithBackground(dialog.getByText("2 / 3").element()),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+it("テーマが「自動」で端末が暗いときも、暗いテーマと同じく薄くする", async () => {
+  const session = cdp() as unknown as ChromiumSession;
+  await session.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: "dark" }],
+  });
+  onTestFinished(async () => {
+    await session.send("Emulation.setEmulatedMedia", { features: [] });
+  });
+  await show(1);
+  await expect.element(dialog).toBeVisible();
+  expect(backgroundAlpha()).toBeCloseTo(0.4);
+});
+
+it("前へ・次へは、画面の縦の真ん中の、左右の端に出す(画面の外に出ない)", async () => {
+  await show(1);
+  await expect.element(previous).toBeVisible();
+  for (const [button, side] of [
+    [previous, "left"],
+    [next, "right"],
+  ] as const) {
+    const box = button.element().getBoundingClientRect();
+    expect(Math.abs((box.top + box.bottom) / 2 - window.innerHeight / 2)).toBeLessThan(1);
+    if (side === "left") expect(box.left).toBeLessThan(16);
+    else expect(window.innerWidth - box.right).toBeLessThan(16);
+  }
+});
+
 it("前へ・次へで移る。端では押せない", async () => {
   await show(0);
   await expect.element(previous).toBeDisabled();
@@ -84,7 +143,8 @@ it("移ったら、次の画像を読み、前の画像で作った URL を片�
   const first = createObjectURL.mock.results.map(({ value }) => value);
   await userEvent.click(next);
   await expect.poll(() => loadImage).toHaveBeenCalledWith("b", "large");
-  expect(revoked.mock.calls.map(([url]) => url).sort()).toEqual(first.sort());
+  // 前の画像は、次の画像を出せるようになってから消す
+  await expect.poll(() => revoked.mock.calls.map(([url]) => url).sort()).toEqual(first.sort());
   await expect.poll(() => createObjectURL).toHaveBeenCalledTimes(4);
   await expect
     .element(dialog.getByRole("img", { name: "画像2" }))
@@ -92,6 +152,53 @@ it("移ったら、次の画像を読み、前の画像で作った URL を片�
       "src",
       expect.toBeOneOf(createObjectURL.mock.results.slice(2).map(({ value }) => value)),
     );
+});
+
+describe("移るとき", () => {
+  // 画像ごとに、読み終わるのをテストから進める形にする(大きい画像は読み終えない)
+  function loadOnDemand() {
+    const finish = new Map<string, () => void>();
+    vi.mocked(loadImage).mockImplementation((id, kind) =>
+      kind === "thumb"
+        ? new Promise((resolve) => finish.set(id, () => resolve(webp())))
+        : new Promise(() => {}),
+    );
+    return (id: string) => finish.get(id)!();
+  }
+
+  // 重ねた入れ物のうち、見えている(透明でない)ものの中の画像の名前。読み込んでいる途中で画像がまだなければ "" にする
+  function visible(): string[] {
+    return [...imageArea().children]
+      .filter((layer) => getComputedStyle(layer).opacity !== "0")
+      .map((layer) => layer.querySelector("img")?.alt ?? "");
+  }
+
+  it("次の画像を出せるまでは、前の画像を出しておく(何もない画面が一瞬見えないように)", async () => {
+    const finish = loadOnDemand();
+    await show(0);
+    finish("a");
+    await expect.poll(visible).toEqual(["画像1"]);
+    await userEvent.click(next);
+    await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(visible()).toEqual(["画像1"]);
+    finish("b");
+    await expect.poll(visible).toEqual(["画像2"]);
+    await expect.element(dialog.getByRole("img", { name: "画像1" })).not.toBeInTheDocument();
+  });
+
+  it("続けて移ったら、途中の画像は出さずに、着いた画像を出す", async () => {
+    const finish = loadOnDemand();
+    await show(0);
+    finish("a");
+    await expect.poll(visible).toEqual(["画像1"]);
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
+    await expect.element(dialog.getByRole("img", { name: "画像2" })).not.toBeInTheDocument();
+    finish("c");
+    await expect.poll(visible).toEqual(["画像3"]);
+  });
 });
 
 it("矢印キーでも移る。端より先には行かない", async () => {
@@ -109,10 +216,10 @@ it("矢印キーでも移る。端より先には行かない", async () => {
 
 // 払う決まり(どれだけ払えば移るか等)は、swipe のテストで確かめている。ここでは、払う所と移る先のつなぎだけ
 describe("左右に払う", () => {
-  // 払う所(画像の外側。画像が替わっても同じ要素)。画像が出てから探す
+  // 払う所。画像が出てから探す
   async function swipeArea(): Promise<HTMLElement> {
     await expect.element(dialog.getByRole("img")).toBeInTheDocument();
-    return (await dialog.getByRole("img").element()).parentElement!;
+    return imageArea();
   }
 
   // 1本の指の知らせを送る(押すのは払う所に、動かす・離すのは画面全体に)
@@ -207,6 +314,51 @@ it("閉じたら、選択を開く前の場所に戻す", async () => {
   await expect.poll(() => onclose).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(input);
   input.remove();
+});
+
+describe("絵の外を押す", () => {
+  // 出している画像の要素(枠いっぱい。正方形の絵を、縦長の画面で真ん中に描くため、上下に余白がある)
+  const picture = dialog.getByRole("img", { name: "画像1" });
+
+  // 読み終えた絵が出るまで待つ(絵の大きさが分かってから押す)
+  async function shown() {
+    await show();
+    await expect
+      .poll(() => (picture.element() as HTMLImageElement).naturalWidth)
+      .toBeGreaterThan(0);
+  }
+
+  it("絵の上下の余白を押すと、閉じる", async () => {
+    await shown();
+    await userEvent.click(picture, { position: { x: 20, y: 5 } });
+    await expectClosed();
+  });
+
+  it("画像の周りの余白(画像の要素の外)を押しても、閉じる", async () => {
+    await shown();
+    const area = imageArea();
+    await userEvent.click(page.elementLocator(area), { position: { x: 5, y: 5 } });
+    await expectClosed();
+  });
+
+  it("絵の上を押しても、閉じない(見ている途中で、うっかり閉じないように)", async () => {
+    await shown();
+    await userEvent.click(picture);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(onclose).not.toHaveBeenCalled();
+    await expect.element(dialog).toBeVisible();
+  });
+
+  it("押してから動かして離したときは、閉じない(払った後の指で閉じないように)", async () => {
+    await shown();
+    const area = imageArea();
+    const box = area.getBoundingClientRect();
+    const at = (x: number) => ({ clientX: x, clientY: box.top + 5, bubbles: true });
+    area.dispatchEvent(new PointerEvent("pointerdown", { ...at(100), isPrimary: true, button: 0 }));
+    area.dispatchEvent(new MouseEvent("click", at(100 + SLOP_PX)));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(onclose).not.toHaveBeenCalled();
+  });
 });
 
 it("Esc で閉じ、履歴の印を戻して、1回知らせる", async () => {

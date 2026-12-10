@@ -20,8 +20,8 @@ function loadOnDemand() {
   return (kind: "thumb" | "large", blob: Blob | undefined) => finish.get(kind)!(blob);
 }
 
-function show() {
-  return render(ViewerImage, { id: "i", label: "画像1" });
+function show(onready = vi.fn()) {
+  return render(ViewerImage, { id: "i", label: "画像1", onready });
 }
 
 beforeEach(() => {
@@ -77,6 +77,26 @@ it("大きい画像を読めなければ、サムネイルのまま、そう伝�
   finish("large", undefined);
   await expect.element(failure).toHaveTextContent("大きい画像を読めませんでした");
   await expect.element(image).toBeInTheDocument();
+});
+
+it("絵を描けたら、出せるようになったと知らせる(描く前は知らせない)", async () => {
+  const finish = loadOnDemand();
+  const onready = vi.fn();
+  await show(onready);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(onready).not.toHaveBeenCalled();
+  finish("thumb", webp());
+  await expect.poll(() => onready).toHaveBeenCalled();
+});
+
+it("サムネイルも大きい画像も読めなければ、出せるようになったと知らせる(読めないと伝えるため)", async () => {
+  const finish = loadOnDemand();
+  const onready = vi.fn();
+  await show(onready);
+  finish("thumb", undefined);
+  finish("large", undefined);
+  await expect.poll(() => onready).toHaveBeenCalled();
+  await expect.element(failure).toBeInTheDocument();
 });
 
 it("消えたら、作った URL を片付ける", async () => {

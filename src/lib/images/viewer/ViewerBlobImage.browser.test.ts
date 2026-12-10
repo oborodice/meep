@@ -16,6 +16,22 @@ it("渡した画像を、名前を付けてそのまま出す(読み込まない
   await expect.element(image).toHaveAttribute("draggable", "false");
 });
 
+it("絵を描けたら、出せるようになったと知らせる", async () => {
+  const onready = vi.fn();
+  await render(ViewerBlobImage, { blob: webp(), label: "画像1", onready });
+  await expect.poll(() => onready).toHaveBeenCalled();
+});
+
+it("読めない画像でも、出せるようになったと知らせる(前の画像を出したままにしないように)", async () => {
+  const onready = vi.fn();
+  await render(ViewerBlobImage, {
+    blob: new Blob(["x"], { type: "image/webp" }),
+    label: "画像1",
+    onready,
+  });
+  await expect.poll(() => onready).toHaveBeenCalled();
+});
+
 it("消えるときに、作った URL を片付ける", async () => {
   const createObjectURL = vi.spyOn(URL, "createObjectURL");
   const revoked = vi.spyOn(URL, "revokeObjectURL");
