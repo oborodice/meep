@@ -3,7 +3,7 @@
   import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { logout } from "./logout";
 
-  // サイドバーの一番下に置く、ログアウトのボタン。押したら確かめ、送れていないものが残っていれば、もう一度確かめる
+  // 設定のメニュー(上の列の歯車)に置く、ログアウトのボタン。押したら確かめ、送れていないものが残っていれば、もう一度確かめる
   let confirmDialog: ConfirmDialog;
   let unsentDialog: ConfirmDialog;
   // 送れていないメモ・カテゴリの数(画像だけなら 0)
@@ -28,16 +28,17 @@
   }
 </script>
 
+<!-- 文字の左端を、メニューのほかの行(「テーマ」)にそろえる。ボタンの内側の余白の分だけ左右へ広げる -->
 <button
   type="button"
-  class="text-base-content/60"
+  class="btn btn-ghost btn-sm -mx-2 w-[calc(100%+1rem)] justify-start px-2 font-normal"
   disabled={busy}
   onclick={() => confirmDialog.open()}
 >
   ログアウト
 </button>
 {#if error}
-  <p class="px-3 text-xs text-error" role="alert">{error}</p>
+  <p class="text-xs text-error" role="alert">{error}</p>
 {/if}
 
 <ConfirmDialog

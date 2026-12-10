@@ -10,6 +10,8 @@
   import SyncStatus from "./lib/sync/SyncStatus.svelte";
   import UndoTrash from "./lib/memos/UndoTrash.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
+  import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
+  import LogoutButton from "./lib/auth/LogoutButton.svelte";
   import TrashList from "./lib/memos/TrashList.svelte";
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
@@ -19,11 +21,13 @@
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように -->
 <svelte:window ondragover={preventFileDrop} ondrop={preventFileDrop} />
 
-<!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す(テーマは選べる)。ログインできたら、いつもの画面に戻る -->
+<!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す(設定のメニューで、テーマは選べる)。ログインできたら、いつもの画面に戻る -->
 {#if session.loginRequired}
   <main class="mx-auto max-w-xl space-y-4 p-4">
     <div class="flex justify-end">
-      <ThemeSelect />
+      <SettingsMenu>
+        <ThemeSelect />
+      </SettingsMenu>
     </div>
     <LoginForm />
   </main>
@@ -31,7 +35,11 @@
   <AppShell>
     {#snippet actions()}
       <SyncButton />
-      <ThemeSelect />
+      <SettingsMenu>
+        <ThemeSelect />
+        <hr class="border-base-300" />
+        <LogoutButton />
+      </SettingsMenu>
     {/snippet}
 
     <SyncStatus />

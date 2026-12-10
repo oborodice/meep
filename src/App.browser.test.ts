@@ -45,6 +45,8 @@ const syncNotice = page.getByText(/^オフラインです/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
 const syncButton = page.getByRole("button", { name: "同期する" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
+const settingsButton = page.getByRole("button", { name: "設定" });
+const logoutButton = page.getByRole("button", { name: "ログアウト" });
 const noMemos = page.getByText("メモはまだありません。上の欄に書くと、ここに並びます");
 const emptyTrash = page.getByText("ゴミ箱は空です");
 
@@ -77,10 +79,12 @@ describe("ログインが要るとき", () => {
     await expect.element(menuButton).not.toBeInTheDocument();
   });
 
-  it("テーマは選べる", async () => {
+  it("設定のメニューで、テーマは選べる(ログアウトは出さない)", async () => {
     fakeSession.loginRequired = true;
     await render(App);
-    await expect.element(themeSelect).toBeInTheDocument();
+    await settingsButton.click();
+    await expect.element(themeSelect).toBeVisible();
+    await expect.element(logoutButton).not.toBeInTheDocument();
   });
 });
 
@@ -100,9 +104,34 @@ describe("ログインが要らないとき", () => {
     await expect.element(loginForm).not.toBeInTheDocument();
   });
 
-  it("テーマを選べる", async () => {
+  it("設定のメニューで、テーマを選べ、ログアウトできる", async () => {
     await render(App);
-    await expect.element(themeSelect).toBeInTheDocument();
+    await settingsButton.click();
+    await expect.element(themeSelect).toBeVisible();
+    await expect.element(logoutButton).toBeVisible();
+  });
+
+  it("メニューの幅は中身に合わせ、右に余白を余らせない", async () => {
+    await render(App);
+    await settingsButton.click();
+    await expect.element(themeSelect).toBeVisible();
+    // 開くときの動き(少し縮めた所から広げる)が終わるのを待つ
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const select = themeSelect.element().getBoundingClientRect();
+    const menu = themeSelect.element().closest("[popover]")!.getBoundingClientRect();
+    // メニューの内側の余白(12px)と枠(1px)の分だけ
+    expect(menu.right - select.right).toBeLessThanOrEqual(13);
+  });
+
+  it("メニューのログアウトを押すと確かめを出し、やめてもメニューは開いたまま(確かめの画面がメニューの中にあっても閉じない)", async () => {
+    await render(App);
+    await settingsButton.click();
+    await logoutButton.click();
+    const dialog = page.getByRole("dialog", { name: /^ログアウトします/ });
+    await expect.element(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(logoutButton).toBeVisible();
   });
 });
 
