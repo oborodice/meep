@@ -117,3 +117,25 @@ describe.each(["light", "dark"])("%s のテーマで、キーボードでボタ�
     expect(getComputedStyle(inMenu).outlineStyle).toBe("none");
   });
 });
+
+describe.each(["light", "dark"])(
+  "%s のテーマで、枠のないボタン(btn-ghost)にマウスを乗せたとき",
+  (theme) => {
+    it("平たいまま(枠線・影なし)、文字の色を薄く(10%)重ねるだけにする(daisyUI の既定は、枠線と影で浮き上がる)", async () => {
+      document.documentElement.dataset.theme = theme;
+      const button = added("button", "btn btn-ghost btn-square btn-sm");
+      button.textContent = "×";
+      await userEvent.hover(button);
+      const style = getComputedStyle(button);
+      // 色は少しずつ変わるため、変わり終わるのを待つ
+      await expect
+        .poll(() => style.backgroundColor)
+        .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 10%, transparent)"));
+      expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+      // 影は、透明で大きさのないものだけ
+      await expect
+        .poll(() => style.boxShadow)
+        .toBe("rgba(0, 0, 0, 0) 0px 0px 0px 0px inset, rgba(0, 0, 0, 0) 0px 0px 0px 0px");
+    });
+  },
+);

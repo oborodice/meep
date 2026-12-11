@@ -53,6 +53,18 @@
   outline-offset: 2px;
 }
 
+/* 枠のないボタン(btn-ghost。カードの削除・画像を添付・上の列のメニュー等)は、マウスを乗せても平たいまま、
+   文字の色を薄く重ねるだけにする。daisyUI の既定は、濃い背景に枠線と影が付いて浮き上がる形になり、
+   アイコンだけの小さなボタンでは、そこだけ角張った枠が目立ったため */
+@media (hover: hover) {
+  .btn-ghost:hover {
+    --btn-bg: color-mix(in oklab, currentColor 10%, transparent);
+    --btn-border: transparent;
+    --btn-inset: 0 0 0 0 transparent;
+    --btn-shadow: 0 0 0 0 transparent;
+  }
+}
+
 /* 暗いテーマも、主の色だけをアプリの色にする(明るいテーマと同じ理由。同じ青で、白い文字との比も同じ) */
 @plugin 'daisyui/theme' {
   name: "dark";
