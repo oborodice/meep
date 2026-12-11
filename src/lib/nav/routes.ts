@@ -1,5 +1,5 @@
 // アプリの画面と、それぞれのパス。読み込んだだけでは URL に触れない(テストの置き換えからも読み込めるように)。
-// 画面は「すべてのメモ」(/)・「ゴミ箱」(/trash)・カテゴリ(/category/<ID>)
+// 画面は「全てのメモ」(/)・「ゴミ箱」(/trash)・カテゴリ(/category/<ID>)
 export type Route = { kind: "all" } | { kind: "trash" } | { kind: "category"; id: string };
 
 export const ALL: Route = { kind: "all" };
@@ -9,8 +9,8 @@ export function categoryRoute(id: string): Route {
   return { kind: "category", id };
 }
 
-// すべてのメモ・ゴミ箱の名前(上の列とサイドバーに出す)。カテゴリの名前は、カテゴリの層から読む
-export const NAMES = { all: "すべてのメモ", trash: "ゴミ箱" } as const;
+// 全てのメモ・ゴミ箱の名前(上の列とサイドバーに出す)。カテゴリの名前は、カテゴリの層から読む
+export const NAMES = { all: "全てのメモ", trash: "ゴミ箱" } as const;
 
 const CATEGORY_PREFIX = "/category/";
 

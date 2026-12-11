@@ -76,7 +76,7 @@
      明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない -->
 <dialog
   class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-blur-sm"
-  aria-label="画像を大きく見る"
+  aria-label="画像の拡大表示"
   bind:this={dialog}
   onclose={onDialogClose}
   {onkeydown}

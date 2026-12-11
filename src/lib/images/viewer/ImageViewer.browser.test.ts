@@ -15,7 +15,7 @@ import { contrastWithBackground } from "../../../test/color";
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
 
 // Chromium の操作の窓口(CDP)のうち、使う分(端末の明るい・暗いの設定をまねる)
-const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
+const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
 const previous = dialog.getByRole("button", { name: "前の画像" });
 const next = dialog.getByRole("button", { name: "次の画像" });
 const closeButton = dialog.getByRole("button", { name: "閉じる" });
@@ -56,7 +56,7 @@ it("画面いっぱいに開き、始めの画像と、何枚目かを出す", a
   expect(loadImage).toHaveBeenCalledWith("b", "large");
 });
 
-it("付ける前の画像(書く欄)は、渡した画像をそのまま出し、読み込まない。付いている画像と同じく移れる", async () => {
+it("付ける前の画像(書く欄)は、渡した画像をそのまま出し、読み込まない。添付した画像と同じく移れる", async () => {
   const blobs = [webp(), webp()];
   const createObjectURL = vi.spyOn(URL, "createObjectURL");
   await show(

@@ -13,7 +13,7 @@
   let { memo, ondelete }: { memo: Memo; ondelete: () => void } = $props();
   let article: HTMLElement;
 
-  // 長い本文は、すべてのメモのカードと同じ行数で止めて折りたたむ
+  // 長い本文は、全てのメモのカードと同じ行数で止めて折りたたむ
   const collapsible = new Collapsible();
 
   // ほかの端末やタブから本文が変わったときに、高さと長さを確かめ直す
@@ -62,8 +62,8 @@
 {/snippet}
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
-     見た目をすべてのメモのカードと揃え、折りたたみの仕組みも同じものを使うため、読むだけの入力欄で出す
-     (本文を選んで写すこともできる)。枠の線の濃さは、すべてのメモのカードと同じ(選んでいる間は濃くする) -->
+     見た目を全てのメモのカードと揃え、折りたたみの仕組みも同じものを使うため、読むだけの入力欄で出す
+     (本文を選んで写すこともできる)。枠の線の濃さは、全てのメモのカードと同じ(選んでいる間は濃くする) -->
 <article
   class="card bg-base-100 border border-base-content/20 focus-within:border-base-content/60"
   bind:this={article}
@@ -81,7 +81,7 @@
     <CardThumbnails images={memo.images} />
     <div class="flex items-center gap-1">
       <CollapseToggle {collapsible} card={() => article} />
-      <!-- ボタンは本文の下の右に、アイコンで並べる(すべてのメモのカードの「×」・画像のボタンと同じく、場所を取らないように)。
+      <!-- ボタンは本文の下の右に、アイコンで並べる(全てのメモのカードの「×」・画像のボタンと同じく、場所を取らないように)。
            何をするかは、マウスを重ねたとき(title)と読み上げで、名前(上の列のボタンと同じく名詞の形)で伝える。
            完全削除は赤にする(取り消せないため) -->
       <div class="ml-auto flex items-center gap-1">

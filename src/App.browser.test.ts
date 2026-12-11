@@ -47,8 +47,8 @@ const syncButton = page.getByRole("button", { name: "同期" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
 const settingsButton = page.getByRole("button", { name: "設定" });
 const logoutButton = page.getByRole("button", { name: "ログアウト" });
-const noMemos = page.getByText("メモはまだありません。上の欄に書くと、ここに並びます");
-const emptyTrash = page.getByText("ゴミ箱は空です");
+const noMemos = page.getByText("メモはまだありません。上の欄から追加すると、ここに並びます。");
+const emptyTrash = page.getByText("ゴミ箱は空です。");
 
 beforeEach(() => {
   fakeSession.loginRequired = false;
@@ -178,7 +178,7 @@ describe("ゴミ箱", () => {
     await expect.element(undoButton).toBeInTheDocument();
   });
 
-  it("ゴミ箱のメモを並べる(すべてのメモは出さない)", async () => {
+  it("ゴミ箱のメモを並べる(全てのメモは出さない)", async () => {
     fakeRoute.current = TRASH;
     fakeMemos.list = [memo("a", "メモA")];
     fakeMemos.trashed = [memo("b", "メモB", { trashedAt: 1 })];
@@ -234,13 +234,13 @@ it(`カードを少しずつ描画するのは画面ごと。ほかの画面に�
   fakeRoute.current = categoryRoute("c1");
   await expect.element(memoInput).toBeInTheDocument();
   await expect.poll(count).toBe(STEP);
-  // すべてのメモへ戻っても、最初から
+  // 全てのメモへ戻っても、最初から
   fakeRoute.current = ALL;
-  await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("すべてのメモ");
+  await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
   await expect.poll(count).toBe(STEP);
 });
 
-describe("画像を大きく見る", () => {
+describe("画像の拡大表示", () => {
   let mark: ReturnType<typeof markHistory>;
 
   beforeEach(() => {
@@ -255,8 +255,8 @@ describe("画像を大きく見る", () => {
   it("カードの画像を押すと、大きく見る画面を出し、閉じると一覧に戻る", async () => {
     fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
     await render(App);
-    const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
-    await userEvent.click(page.getByRole("button", { name: "画像1を大きく見る" }));
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
     await expect.element(dialog.getByRole("img", { name: "画像1" })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "閉じる" }));
     await expect.element(dialog).not.toBeInTheDocument();
@@ -267,11 +267,11 @@ describe("画像を大きく見る", () => {
   it("選んでいるカードから開いて閉じると、カードは選んだまま。本文が空でも、画像があれば消さない", async () => {
     fakeMemos.list = [memo("a", "", { images: [memoImage("i")] })];
     await render(App);
-    const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
-    const removeButton = page.getByRole("button", { name: "画像1を外す" });
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    const removeButton = page.getByRole("button", { name: "画像1を削除" });
     await userEvent.click(memoCards.nth(0));
     await expect.element(removeButton).toBeInTheDocument();
-    await userEvent.click(page.getByRole("button", { name: "画像1を大きく見る" }));
+    await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
     await expect.element(dialog).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "閉じる" }));
     await expect.element(dialog).not.toBeInTheDocument();

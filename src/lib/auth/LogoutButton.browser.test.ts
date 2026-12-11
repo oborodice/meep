@@ -10,7 +10,7 @@ vi.mock("./logout", () => ({ logout: vi.fn() }));
 // 確かめの画面にも同じ名前のボタンがあるため、最初の1つ(サイドバーに置くボタン)を指す
 const logoutButton = page.getByRole("button", { name: "ログアウト" }).first();
 const confirmDialog = page.getByRole("dialog", { name: /^ログアウトします/ });
-const unsentDialog = page.getByRole("dialog", { name: /^送れていない/ });
+const unsentDialog = page.getByRole("dialog", { name: /^未送信の/ });
 const alert = page.getByRole("alert");
 
 beforeEach(() => {
@@ -30,7 +30,7 @@ describe("確かめ", () => {
     await expect
       .element(
         page.getByRole("dialog", {
-          name: "ログアウトします。この端末に保存したメモは消えます(サーバーには残ります)",
+          name: "ログアウトします。この端末に保存したメモは削除されます（サーバーには残ります）。",
         }),
       )
       .toBeVisible();
@@ -51,12 +51,12 @@ describe("送れていないものが残っているとき", () => {
     [
       "メモ・カテゴリがあれば、数を伝える",
       2,
-      "送れていないメモが2件あります。ログアウトすると消え、元に戻せません",
+      "未送信のメモが2件あります。ログアウトすると削除され、元に戻せません。",
     ],
     [
       "画像だけなら、画像と伝える",
       0,
-      "送れていない画像があります。ログアウトすると消え、元に戻せません",
+      "未送信の画像があります。ログアウトすると削除され、元に戻せません。",
     ],
   ])("%s", async (_, count, message) => {
     vi.mocked(logout).mockResolvedValueOnce({ kind: "unsent", count });
@@ -65,11 +65,11 @@ describe("送れていないものが残っているとき", () => {
     await expect.element(page.getByRole("dialog", { name: message })).toBeVisible();
   });
 
-  it("もう一度確かめ、進めたら、消してログアウトする", async () => {
+  it("もう一度確かめ、進めたら、削除してログアウトする", async () => {
     vi.mocked(logout).mockResolvedValueOnce({ kind: "unsent", count: 1 });
     await render(LogoutButton);
     await confirmLogout();
-    await unsentDialog.getByRole("button", { name: "消してログアウト" }).click();
+    await unsentDialog.getByRole("button", { name: "削除してログアウト" }).click();
     expect(vi.mocked(logout).mock.calls).toEqual([
       [{ discardUnsent: false }],
       [{ discardUnsent: true }],
@@ -90,12 +90,12 @@ describe("ログアウトできなかったとき", () => {
     [
       "画面が古い",
       { kind: "outdated" },
-      "新しい版があります。Test App を全部閉じて、開き直してください",
+      "ログアウトできませんでした。新しいバージョンで開き直してから、再度試してください。",
     ],
     [
       "通信できない等",
       { kind: "failed" },
-      "ログアウトできませんでした。通信を確かめて、もう一度試してください",
+      "ログアウトできませんでした。通信の状態を確認し、再度試してください。",
     ],
   ])("%sときは、そう伝える", async (_, result, message) => {
     vi.mocked(logout).mockResolvedValueOnce(result);

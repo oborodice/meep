@@ -28,13 +28,17 @@ it.each([
 it("オフラインなら、送れていなくても、つながったら送ると伝える", async () => {
   Object.assign(fakeSyncStatus, { pending: 2, online: false, failing: true });
   await render(SyncStatus);
-  await expect.element(notice).toHaveTextContent("オフラインです。2件は、つながったら送ります");
+  await expect
+    .element(notice)
+    .toHaveTextContent("オフラインです。未送信のメモ2件は、オンラインに復帰したら送信します。");
 });
 
 it("つながっていて送れていないなら、送り直していると伝える", async () => {
   Object.assign(fakeSyncStatus, { pending: 2, failing: true });
   await render(SyncStatus);
-  await expect.element(notice).toHaveTextContent("2件をまだ送れていません。自動で送り直しています");
+  await expect
+    .element(notice)
+    .toHaveTextContent("未送信のメモが2件あります。自動で再送信しています。");
 });
 
 it("つながっていて送れているなら、送信待ちがあっても出さない(送っている途中で、すぐ終わるため)", async () => {
@@ -46,11 +50,17 @@ it("つながっていて送れているなら、送信待ちがあっても出�
 it("状態が変わったら、文言も変える", async () => {
   Object.assign(fakeSyncStatus, { pending: 1, online: false });
   await render(SyncStatus);
-  await expect.element(notice).toHaveTextContent("オフラインです。1件は、つながったら送ります");
+  await expect
+    .element(notice)
+    .toHaveTextContent("オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。");
   fakeSyncStatus.pending = 3;
-  await expect.element(notice).toHaveTextContent("オフラインです。3件は、つながったら送ります");
+  await expect
+    .element(notice)
+    .toHaveTextContent("オフラインです。未送信のメモ3件は、オンラインに復帰したら送信します。");
   Object.assign(fakeSyncStatus, { online: true, failing: true });
-  await expect.element(notice).toHaveTextContent("3件をまだ送れていません。自動で送り直しています");
+  await expect
+    .element(notice)
+    .toHaveTextContent("未送信のメモが3件あります。自動で再送信しています。");
 });
 
 it.each([
@@ -62,7 +72,7 @@ it.each([
   await render(SyncStatus);
   await expect
     .element(notice)
-    .toHaveTextContent("2件を1日以上送れていません。通信の状態を確かめてください");
+    .toHaveTextContent("未送信のメモが2件、1日以上残っています。通信の状態を確認してください。");
   await expect.element(notice).toHaveClass("text-error");
 });
 
@@ -84,7 +94,7 @@ it.each([
     await expect
       .element(notice)
       .toHaveTextContent(
-        "新しい版があります。Test App を全部閉じて、開き直してください(送れていないメモは、開き直した後に送ります)",
+        "新しいバージョンがあります。Test App を全て閉じて、開き直してください。未送信のメモは、開き直した後に送信します。",
       );
     await expect.element(notice).toHaveClass("text-error");
   },
@@ -92,8 +102,8 @@ it.each([
 
 describe("同期ボタンを押した結果", () => {
   it.each([
-    ["できたら", "done", "最新です"],
-    ["できなかったら", "failed", "最新にできませんでした"],
+    ["できたら", "done", "同期しました。"],
+    ["できなかったら", "failed", "同期できませんでした。"],
   ] as const)("%s、送れていない知らせがなければ、控えめに伝える", async (_, result, text) => {
     fakeSyncStatus.result = result;
     await render(SyncStatus);
@@ -106,7 +116,7 @@ describe("同期ボタンを押した結果", () => {
     await render(SyncStatus);
     await expect
       .element(notice)
-      .toHaveTextContent("2件をまだ送れていません。自動で送り直しています");
+      .toHaveTextContent("未送信のメモが2件あります。自動で再送信しています。");
   });
 
   it("結果が消えたら、知らせも消す", async () => {

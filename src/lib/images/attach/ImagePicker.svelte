@@ -53,12 +53,12 @@
   type="file"
   accept="image/*"
   multiple
-  aria-label="付ける画像のファイル"
+  aria-label="添付する画像のファイル"
   disabled={!attachments.canPick}
   bind:this={fileInput}
   {onchange}
 />
 <!-- 縮めていることは、ボタンの回る印で見せるため、文字は読み上げにだけ伝える -->
 {#if attachments.resizing}
-  <span class="sr-only" role="status">画像を縮めています…</span>
+  <span class="sr-only" role="status">画像を縮小しています…</span>
 {/if}

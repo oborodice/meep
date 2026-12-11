@@ -13,10 +13,10 @@ vi.mock("./memos.svelte", async () => ({
 }));
 
 const cards = page.getByRole("textbox", { name: "メモ" });
-const note = page.getByText("30日たつと完全に削除されます");
-const empty = page.getByText("ゴミ箱は空です");
+const note = page.getByText("30日経過すると自動で完全に削除されます。");
+const empty = page.getByText("ゴミ箱は空です。");
 // 確かめの画面は、名前(読み上げで最初に読まれる言葉)で探す
-const dialog = page.getByRole("dialog", { name: "完全に削除します。元に戻せません" });
+const dialog = page.getByRole("dialog", { name: "完全に削除します。復元できません。" });
 const confirmButton = dialog.getByRole("button", { name: "完全に削除" });
 const cancelButton = dialog.getByRole("button", { name: "キャンセル" });
 

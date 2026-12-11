@@ -70,12 +70,14 @@ it("大きい画像が先に読めたら、後からサムネイルが届いて�
   await expect.element(image).toHaveAttribute("src", large);
 });
 
-it("大きい画像を読めなければ、サムネイルのまま、そう伝える", async () => {
+it("大きい画像を読めなければ、サムネイルのまま、縮小版を出していると添えて伝える", async () => {
   const finish = loadOnDemand();
   await show();
   finish("thumb", webp());
   finish("large", undefined);
-  await expect.element(failure).toHaveTextContent("大きい画像を読めませんでした");
+  await expect
+    .element(failure)
+    .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
   await expect.element(image).toBeInTheDocument();
 });
 
@@ -96,7 +98,7 @@ it("サムネイルも大きい画像も読めなければ、出せるように�
   finish("thumb", undefined);
   finish("large", undefined);
   await expect.poll(() => onready).toHaveBeenCalled();
-  await expect.element(failure).toBeInTheDocument();
+  expect(failure.element().textContent?.trim()).toBe("画像を読み込めませんでした。");
 });
 
 it("消えたら、作った URL を片付ける", async () => {

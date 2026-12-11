@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { holdMouseDown } from "../../test/chromium";
@@ -24,7 +24,7 @@ vi.mock("../memos/memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
 }));
 
-const all = page.getByRole("link", { name: "すべてのメモ" });
+const all = page.getByRole("link", { name: "全てのメモ" });
 const trash = page.getByRole("link", { name: "ゴミ箱" });
 const shopping = page.getByRole("link", { name: "買い物" });
 const addButton = page.getByRole("button", { name: "カテゴリを追加" });
@@ -41,6 +41,16 @@ function actionsOf(name: string) {
   return page.getByRole("button", { name: `「${name}」の名前を変更` });
 }
 
+// ボタンのアイコン。マウスを乗せた・選んだときの背景はボタンの内側の枠に塗るため、色の比はアイコンで測る
+function icon(button: Locator): Element {
+  return button.element().querySelector("svg")!;
+}
+
+// 色が少しずつ変わり終わるのを待つ(daisyUI の一覧の色の変わり方は0.2秒。出ないことを確かめるため、決まった時間を待つ)
+function transitionEnd(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 300));
+}
+
 // 見えているか(ボタンは、出さない間も押せる場所に置き、包む要素ごと透明にしている)。
 // 透明さは子に受け継がれた値として出ないため、ボタンから上へたどって掛け合わせる
 function isShown(name: string): boolean {
@@ -50,7 +60,7 @@ function isShown(name: string): boolean {
   return opacity > 0;
 }
 
-it("すべてのメモ・カテゴリ・ゴミ箱へのリンクを、それぞれのパスで並べる", async () => {
+it("全てのメモ・カテゴリ・ゴミ箱へのリンクを、それぞれのパスで並べる", async () => {
   fakeCategories.list = [category("c1", "買い物")];
   await render(Sidebar, { onnavigate: () => {} });
   await expect.element(all).toHaveAttribute("href", "/");
@@ -58,11 +68,11 @@ it("すべてのメモ・カテゴリ・ゴミ箱へのリンクを、それぞ�
   await expect.element(trash).toHaveAttribute("href", "/trash");
 });
 
-it("上から、すべてのメモ → カテゴリ(並びどおり) → カテゴリを足すボタン → ゴミ箱の順に並べる(足したカテゴリが出る所に、足すボタンを置く)", async () => {
+it("上から、全てのメモ → カテゴリ(並びどおり) → カテゴリを足すボタン → ゴミ箱の順に並べる(足したカテゴリが出る所に、足すボタンを置く)", async () => {
   fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
   await render(Sidebar, { onnavigate: () => {} });
   const items = page.getByRole("listitem");
-  await expect.element(items.nth(0)).toHaveTextContent("すべてのメモ");
+  await expect.element(items.nth(0)).toHaveTextContent("全てのメモ");
   // カテゴリの行は、ボタンと確かめの画面も中に持つため、リンクで確かめる
   await expect.element(items.nth(1).getByRole("link")).toHaveTextContent("買い物");
   await expect.element(items.nth(2).getByRole("link")).toHaveTextContent("仕事");
@@ -183,7 +193,7 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     fakeRoute.current = categoryRoute("c1");
   });
 
-  it("カテゴリの行にだけ置く(すべてのメモ・ゴミ箱には置かない)", async () => {
+  it("カテゴリの行にだけ置く(全てのメモ・ゴミ箱には置かない)", async () => {
     await render(Sidebar, { onnavigate: () => {} });
     const items = page.getByRole("listitem");
     for (const [i, name] of [
@@ -209,7 +219,7 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     expect(isShown("仕事")).toBe(false);
     await userEvent.hover(page.getByRole("link", { name: "仕事" }));
     await expect.poll(() => isShown("仕事")).toBe(true);
-    await userEvent.hover(page.getByRole("link", { name: "すべてのメモ" }));
+    await userEvent.hover(page.getByRole("link", { name: "全てのメモ" }));
     await expect.poll(() => isShown("仕事")).toBe(false);
   });
 
@@ -224,6 +234,42 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     await render(Sidebar, { onnavigate: () => {} });
     await expect.poll(() => isShown("仕事")).toBe(true);
     expect(isShown("買い物")).toBe(true);
+  });
+
+  it("ボタンにマウスを乗せても・押しても、2つのボタンを包む枠には背景を出さない(daisyUI の一覧が、行の項目と同じく塗るため)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    const button = actionsOf("仕事");
+    const wrapper = button.element().closest("li > *")!;
+    await userEvent.hover(button);
+    await transitionEnd();
+    expect(getComputedStyle(wrapper).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(wrapper).cursor).toBe("auto");
+    await holdMouseDown(button.element());
+    await transitionEnd();
+    expect(getComputedStyle(wrapper).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("マウスを乗せたときの背景は、行の上下の端まで届かせない(ボタンより一回り小さく塗る)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    const button = actionsOf("仕事");
+    await userEvent.hover(button);
+    const painted = button.element().firstElementChild as HTMLElement;
+    await expect.poll(() => getComputedStyle(painted).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(button.element()).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    const row = page.getByRole("link", { name: "仕事" }).element().getBoundingClientRect();
+    const area = painted.getBoundingClientRect();
+    expect(area.top).toBeGreaterThanOrEqual(row.top + 2);
+    expect(area.bottom).toBeLessThanOrEqual(row.bottom - 2);
+  });
+
+  it("Tab で選んだときも、ボタンの内側の枠に背景を出す(どこにいるかが分かるように)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    const button = actionsOf("仕事");
+    page.getByRole("link", { name: "仕事" }).element().focus();
+    await userEvent.keyboard("{Tab}");
+    await expect.element(button).toHaveFocus();
+    const painted = button.element().firstElementChild as HTMLElement;
+    await expect.poll(() => getComputedStyle(painted).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 
   // 今の画面の行は青く塗り、ほかの行は塗らない。どちらの行でも、どの状態でも、アイコンが背景から見分けられる
@@ -243,13 +289,13 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
         if (name === "買い物")
           for (const button of buttons)
             expect(
-              await contrastWithBackground(button.element()),
+              await contrastWithBackground(icon(button)),
               `${name} そのまま`,
             ).toBeGreaterThanOrEqual(3);
         for (const button of buttons) {
           await userEvent.hover(button);
           expect(
-            await contrastWithBackground(button.element()),
+            await contrastWithBackground(icon(button)),
             `${name} マウス`,
           ).toBeGreaterThanOrEqual(3);
         }
@@ -260,10 +306,9 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
           (before[before.indexOf(button.element()) - 1] as HTMLElement).focus();
           await userEvent.keyboard("{Tab}");
           await expect.element(button).toHaveFocus();
-          expect(
-            await contrastWithBackground(button.element()),
-            `${name} Tab`,
-          ).toBeGreaterThanOrEqual(3);
+          expect(await contrastWithBackground(icon(button)), `${name} Tab`).toBeGreaterThanOrEqual(
+            3,
+          );
         }
       }
     },

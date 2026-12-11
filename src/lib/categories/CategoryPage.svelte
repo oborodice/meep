@@ -13,7 +13,7 @@
   // そのカテゴリに今入っているメモ(ゴミ箱の外)。書いた時刻の新しい順
   const list = $derived(inCategory(memos.list, id, categories.ids));
 
-  // ないカテゴリ(消された・打ち間違い)なら、すべてのメモに移し、URL も直す(戻るで、ないカテゴリに戻らないように)。
+  // ないカテゴリ(消された・打ち間違い)なら、全てのメモに移し、URL も直す(戻るで、ないカテゴリに戻らないように)。
   // 端末の保存から読み終えるまでは、まだないとは言えないため待つ。開いている間にほかで消されたときも、ここで移る
   $effect(() => {
     if (categories.loaded && !current) route.replace(ALL);
@@ -22,5 +22,5 @@
 
 {#if current}
   <MemoForm categoryId={id} />
-  <MemoList {list} empty="このカテゴリにメモはありません。上の欄に書くと、ここに入ります" />
+  <MemoList {list} empty="このカテゴリにメモはありません。上の欄から追加すると、ここに入ります。" />
 {/if}

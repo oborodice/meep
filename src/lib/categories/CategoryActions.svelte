@@ -21,7 +21,7 @@
     removeDialog.open();
   }
 
-  // 開いているカテゴリを消したら、すべてのメモに移る(履歴には積まず、戻るで消したカテゴリに戻らないように)。
+  // 開いているカテゴリを消したら、全てのメモに移る(履歴には積まず、戻るで消したカテゴリに戻らないように)。
   // ほかのカテゴリを消したときは、今の画面のまま
   function remove() {
     const viewing = route.is(categoryRoute(category.id));
@@ -32,27 +32,33 @@
 
 <!-- アイコンだけのボタン。label: 読み上げの名前。title: マウスを乗せたときに出す名前。icon: アイコンの線。
      色は行の文字色に合わせる。マウスを乗せた・選んだときの背景も、決まった灰色ではなく行の文字色を薄く重ねる
-     (今の画面の行は青く塗っていて、決まった灰色を重ねると、そこだけ浮いて見えるため) -->
+     (今の画面の行は青く塗っていて、決まった灰色を重ねると、そこだけ浮いて見えるため)。
+     背景は、ボタン(押せる広さ。行と同じ高さ)ではなく、内側の一回り小さい枠に塗る。ボタンに塗ると、行の上下の端まで届き、
+     行からはみ出しそうに見えたため -->
 {#snippet iconButton(label: string, title: string, onclick: () => void, icon: Snippet)}
   <button
     type="button"
-    class="btn btn-square btn-ghost btn-sm text-current hover:border-transparent hover:bg-current/15 focus-visible:bg-current/15"
+    class="group/icon btn btn-square btn-ghost btn-sm text-current hover:bg-transparent"
     aria-label={label}
     {title}
     {onclick}
   >
-    <svg
-      class="size-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
+    <span
+      class="grid size-6 place-items-center rounded-field group-hover/icon:bg-current/15 group-focus-visible/icon:bg-current/15"
     >
-      {@render icon()}
-    </svg>
+      <svg
+        class="size-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        {@render icon()}
+      </svg>
+    </span>
   </button>
 {/snippet}
 
@@ -76,7 +82,7 @@
 <!-- 削除。中のメモはゴミ箱に移ることを伝え、確かめてから消す -->
 <ConfirmDialog
   bind:this={removeDialog}
-  message={`「${category.name}」を削除します。${count > 0 ? `中のメモ${count}件はゴミ箱に移ります` : "中のメモはありません"}`}
+  message={`「${category.name}」を削除します。${count > 0 ? `中のメモ${count}件はゴミ箱に移動します。` : "中のメモはありません。"}`}
   confirmLabel="削除"
   onconfirm={remove}
 />

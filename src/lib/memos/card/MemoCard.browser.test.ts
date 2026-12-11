@@ -181,8 +181,8 @@ describe("空にしたとき", () => {
 
 describe("画像を付ける・外す", () => {
   const attachButton = page.getByRole("button", { name: "画像を添付" });
-  const fileInput = page.getByLabelText("付ける画像のファイル");
-  const removeButton = (n: number) => page.getByRole("button", { name: `画像${n}を外す` });
+  const fileInput = page.getByLabelText("添付する画像のファイル");
+  const removeButton = (n: number) => page.getByRole("button", { name: `画像${n}を削除` });
 
   function file(name: string): File {
     return new File([""], name, { type: "image/png" });
@@ -248,7 +248,7 @@ describe("画像を付ける・外す", () => {
     expect([await addedNames(0), await addedNames(1)]).toEqual([["a"], ["b"]]);
   });
 
-  it(`もう付いている画像と合わせて上限(${MAX_IMAGES}枚)を数え、超えた分は付けずにそう伝える`, async () => {
+  it(`もう添付した画像と合わせて上限(${MAX_IMAGES}枚)を数え、超えた分は付けずにそう伝える`, async () => {
     const images = Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`i${i}`));
     await shown("本文", { images });
     await userEvent.click(input);
@@ -257,7 +257,9 @@ describe("画像を付ける・外す", () => {
     expect(await addedNames()).toEqual(["a"]);
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent(`画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`);
+      .toHaveTextContent(
+        `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた1枚は添付できませんでした。`,
+      );
   });
 
   it("「×」を押すと、その画像を外す。押しても本文を選んだまま(続けて外せるように)", async () => {
@@ -284,7 +286,7 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(input);
     await userEvent.upload(fileInput, [file("a")]);
     leave();
-    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮めています…");
+    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮小しています…");
 
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
@@ -297,10 +299,14 @@ describe("画像を付ける・外す", () => {
     await shown("本文");
     await userEvent.click(input);
     await userEvent.upload(fileInput, [file("a.heic")]);
-    await expect.element(page.getByRole("alert")).toHaveTextContent("a.heic: 読めない画像です");
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("a.heic: 対応していない形式か、壊れたファイルです。");
     leave();
     await expect.element(attachButton).not.toBeInTheDocument();
-    await expect.element(page.getByRole("alert")).toHaveTextContent("a.heic: 読めない画像です");
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("a.heic: 対応していない形式か、壊れたファイルです。");
     expect(memos.addImages).not.toHaveBeenCalled();
   });
 
@@ -318,10 +324,10 @@ describe("画像を付ける・外す", () => {
   });
 });
 
-it("画像があれば、付いている画像を出す(出し方は CardThumbnails のテスト)", async () => {
+it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)", async () => {
   await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
   await expect
-    .poll(() => page.getByRole("list", { name: "付いている画像" }).getByRole("listitem").all())
+    .poll(() => page.getByRole("list", { name: "添付した画像" }).getByRole("listitem").all())
     .toHaveLength(2);
 });
 
@@ -359,12 +365,12 @@ describe("送れるのを待っている印", () => {
 });
 
 describe("長すぎるとき", () => {
-  it("送れないことを、文字数を添えて伝える", async () => {
+  it("長すぎることを、文字数を添えて伝える(書く欄と同じ文)", async () => {
     const body = "あ".repeat(MAX_BODY_LENGTH + 1);
     await shown(body);
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent(`長すぎるため送れません(${lengthLabel(body)})。短くすると送られます`);
+      .toHaveTextContent(`メモが長すぎます（${lengthLabel(body)}）。`);
   });
 
   it("上限ちょうどなら、何も出さない", async () => {
@@ -374,10 +380,10 @@ describe("長すぎるとき", () => {
 });
 
 describe("折りたたみ", () => {
-  const showAll = page.getByRole("button", { name: "すべて表示" });
-  const fold = page.getByRole("button", { name: "たたむ" });
+  const showAll = page.getByRole("button", { name: "全て表示" });
+  const fold = page.getByRole("button", { name: "折りたたむ" });
 
-  it("10行を超えたら、たたんで出す(高さを止め、下の端を薄くし、「すべて表示」を出す)", async () => {
+  it("10行を超えたら、たたんで出す(高さを止め、下の端を薄くし、「全て表示」を出す)", async () => {
     await shown(ELEVEN_LINES);
     await expect.element(showAll).toBeInTheDocument();
     expect(textarea().style.maxHeight).not.toBe("");
@@ -390,7 +396,7 @@ describe("折りたたみ", () => {
     expect(textarea().style.maxHeight).toBe("");
   });
 
-  it("「すべて表示」で全文を出し、「たたむ」でたたむ", async () => {
+  it("「全て表示」で全文を出し、「折りたたむ」でたたむ", async () => {
     await shown(ELEVEN_LINES);
     await userEvent.click(showAll);
     await expect.element(fold).toBeInTheDocument();

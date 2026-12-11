@@ -23,7 +23,9 @@ vi.mock("../nav/route.svelte", async () => ({
 
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
 const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
-const empty = page.getByText("このカテゴリにメモはありません。上の欄に書くと、ここに入ります");
+const empty = page.getByText(
+  "このカテゴリにメモはありません。上の欄から追加すると、ここに入ります。",
+);
 
 beforeEach(() => {
   resetRoute();
@@ -64,7 +66,7 @@ it("メモを読み終えるまでは、メモがないと伝えない", async (
   await expect.element(empty).not.toBeInTheDocument();
 });
 
-it("ないカテゴリなら、すべてのメモに移る(URL も置き換える)", async () => {
+it("ないカテゴリなら、全てのメモに移る(URL も置き換える)", async () => {
   await render(CategoryPage, { id: "none" });
   await expect.poll(() => fakeRoute.replace.mock.calls).toEqual([[ALL]]);
   await expect.element(memoInput).not.toBeInTheDocument();
@@ -81,7 +83,7 @@ it("カテゴリを読み終えるまでは、ないカテゴリでも移らな�
   expect(fakeRoute.replace).not.toHaveBeenCalled();
 });
 
-it("開いている間にカテゴリが消されたら、すべてのメモに移る", async () => {
+it("開いている間にカテゴリが消されたら、全てのメモに移る", async () => {
   await render(CategoryPage, { id: "c1" });
   await expect.element(memoInput).toBeInTheDocument();
   fakeCategories.list = [];

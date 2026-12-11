@@ -57,7 +57,7 @@ describe("開いたとき", () => {
     expect(history.replaceState).not.toHaveBeenCalled();
   });
 
-  it("知らないパスで開いたら、すべてのメモを出し、URL を / に直す(履歴は増やさない)", async () => {
+  it("知らないパスで開いたら、全てのメモを出し、URL を / に直す(履歴は増やさない)", async () => {
     const route = await load("/foo");
     expect(route.current).toEqual(ALL);
     expect(entries).toEqual(["/"]);
@@ -93,7 +93,7 @@ describe("切り替える(go)", () => {
     expect(route.current).toEqual(ALL);
   });
 
-  it("戻った先が知らないパスなら、すべてのメモを出す", async () => {
+  it("戻った先が知らないパスなら、全てのメモを出す", async () => {
     const route = await load();
     route.go(TRASH);
     // 履歴の1つ前を、知らないパスにしておく

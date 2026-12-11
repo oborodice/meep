@@ -45,7 +45,10 @@
     <SyncStatus />
     {#if route.current.kind === "all"}
       <MemoForm />
-      <MemoList list={memos.list} empty="メモはまだありません。上の欄に書くと、ここに並びます" />
+      <MemoList
+        list={memos.list}
+        empty="メモはまだありません。上の欄から追加すると、ここに並びます。"
+      />
     {:else if route.current.kind === "category"}
       <!-- カテゴリを切り替えたら、書きかけの欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されないように) -->
       {#key route.current.id}

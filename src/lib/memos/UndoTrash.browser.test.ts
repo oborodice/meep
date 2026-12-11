@@ -19,7 +19,7 @@ beforeEach(() => {
 it("ゴミ箱に入れた直後に出し、取り消しの時間が過ぎたら消す", async () => {
   await render(UndoTrash);
   fakeMemos.justTrashed = "a";
-  await expect.element(notice).toHaveTextContent("ゴミ箱に移しました 元に戻す");
+  await expect.element(notice).toHaveTextContent("ゴミ箱に移動しました。 元に戻す");
   fakeMemos.justTrashed = null;
   await expect.element(notice).not.toBeInTheDocument();
 });

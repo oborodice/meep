@@ -11,7 +11,7 @@
   import { viewer } from "../images/viewer/viewer.svelte";
   import { memos } from "./memos.svelte";
 
-  // 書いたメモを入れるカテゴリ。省くと未分類(すべてのメモの画面)
+  // 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)
   let { categoryId = null }: { categoryId?: string | null } = $props();
 
   let body = $state("");
@@ -53,7 +53,7 @@
   }
 </script>
 
-<!-- 入力欄・付ける画像・ボタンを1つの枠で囲む。入力欄は枠線を消し、枠の中で書く形にする。
+<!-- 入力欄・添付する画像・ボタンを1つの枠で囲む。入力欄は枠線を消し、枠の中で書く形にする。
      枠の線は、文字の色を薄くした色(20%)にする(daisyUI の base-300 は、暗いテーマで背景より暗く、背景に溶けて見えにくいため。
      入力欄の枠線と同じ濃さ)。選んでいる間は、60%に濃くする(入力欄の枠線の代わりに、書いているところだと分かるように)。
      ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
@@ -67,7 +67,9 @@
 >
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
   {#if tooLong}
-    <p class="text-sm text-error" role="alert">長すぎます({lengthLabel(body)})。短くしてください</p>
+    <p class="text-sm text-error" role="alert">
+      メモが長すぎます（{lengthLabel(body)}）。
+    </p>
   {/if}
   <textarea
     class="textarea textarea-ghost w-full"
@@ -80,15 +82,15 @@
     onpaste={onImagePaste((files) => void attachments.add(files))}
     {@attach autosize}></textarea>
   {#if attachments.items.length > 0}
-    <ul class="flex flex-wrap gap-2" aria-label="付ける画像">
+    <ul class="flex flex-wrap gap-2" aria-label="添付する画像">
       {#each attachments.items as { url }, i (url)}
         <li class="relative">
-          <img class="size-16 rounded-box object-cover" src={url} alt="付ける画像{i + 1}" />
+          <img class="size-16 rounded-box object-cover" src={url} alt="添付する画像{i + 1}" />
           <!-- 押すと、その画像から大きく見る(縮めた大きい画像で)。画像に重ねて押せる所を置く(カードのサムネイルと同じ) -->
           <button
             class="absolute inset-0 cursor-zoom-in rounded-box"
             type="button"
-            aria-label="画像{i + 1}を大きく見る"
+            aria-label="画像{i + 1}を拡大表示"
             onclick={() =>
               viewer.open(
                 attachments.images.map(({ large }) => ({ blob: large })),

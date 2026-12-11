@@ -65,7 +65,7 @@ afterEach(async () => {
 
 it("上の列に、今の画面の名前と、右に置くものを出し、その下に画面の中身を出す", async () => {
   await show();
-  await expect.element(title).toHaveTextContent("すべてのメモ");
+  await expect.element(title).toHaveTextContent("全てのメモ");
   await expect.element(action).toBeVisible();
   await expect.element(content).toBeVisible();
   fakeRoute.current = TRASH;
@@ -174,7 +174,7 @@ describe("狭い画面", () => {
     await expect.element(sidebar).not.toBeVisible();
   });
 
-  it("今のカテゴリを消して、すべてのメモに移っても、引き出したサイドバーは開いたまま(選んで移ったのではないため)", async () => {
+  it("今のカテゴリを消して、全てのメモに移っても、引き出したサイドバーは開いたまま(選んで移ったのではないため)", async () => {
     fakeCategories.list = [category("c1", "買い物")];
     fakeRoute.current = categoryRoute("c1");
     // 本物と同じく、消したら並びから外し、移ったら今の画面を変える
@@ -188,7 +188,7 @@ describe("狭い画面", () => {
     await menuButton.click();
     await page.getByRole("button", { name: "「買い物」を削除" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "削除", exact: true }).click();
-    await expect.element(title).toHaveTextContent("すべてのメモ");
+    await expect.element(title).toHaveTextContent("全てのメモ");
     expect(fakeRoute.replace).toHaveBeenCalledExactlyOnceWith(ALL);
     await expect.element(sidebar).toBeVisible();
     await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");

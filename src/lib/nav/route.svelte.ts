@@ -2,7 +2,7 @@
 // サーバーと Service Worker は、知らないパスにも index.html を返すため、どのパスで開いてもここに来る
 import { ALL, isSame, parse, pathOf, type Route } from "./routes";
 
-// 知らないパスで開いたら、すべてのメモを出し、URL も / に直す(履歴は増やさない)
+// 知らないパスで開いたら、全てのメモを出し、URL も / に直す(履歴は増やさない)
 function initial(): Route {
   const route = parse(location.pathname);
   if (route) return route;

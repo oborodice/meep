@@ -11,7 +11,7 @@ import { webp } from "../../../test/images";
 // 大きく見る画面そのものは、ImageViewer のテストで確かめる。ここでは、開いた・閉じたとのつなぎだけ
 vi.mock("../load", () => ({ loadImage: vi.fn(async () => webp()) }));
 
-const dialog = page.getByRole("dialog", { name: "画像を大きく見る" });
+const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
 
 let mark: ReturnType<typeof markHistory>;
 

@@ -57,7 +57,9 @@ describe("削除", () => {
     await askRemoveButton.click();
     await expect
       .element(
-        page.getByRole("dialog", { name: "「買い物」を削除します。中のメモ2件はゴミ箱に移ります" }),
+        page.getByRole("dialog", {
+          name: "「買い物」を削除します。中のメモ2件はゴミ箱に移動します。",
+        }),
       )
       .toBeVisible();
   });
@@ -65,7 +67,7 @@ describe("削除", () => {
   it("中にメモがなければ、ないと伝える", async () => {
     await askRemoveButton.click();
     await expect
-      .element(page.getByRole("dialog", { name: "「買い物」を削除します。中のメモはありません" }))
+      .element(page.getByRole("dialog", { name: "「買い物」を削除します。中のメモはありません。" }))
       .toBeVisible();
   });
 
@@ -74,7 +76,7 @@ describe("削除", () => {
     await expect.element(removeDialog.getByRole("button", { name: "キャンセル" })).toHaveFocus();
   });
 
-  it("開いているカテゴリを消したら、すべてのメモに移る(履歴には積まない)", async () => {
+  it("開いているカテゴリを消したら、全てのメモに移る(履歴には積まない)", async () => {
     fakeRoute.current = categoryRoute("c1");
     await askRemoveButton.click();
     await removeDialog.getByRole("button", { name: "削除" }).click();

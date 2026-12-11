@@ -4,14 +4,14 @@ import { render } from "vitest-browser-svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 
 // 確かめの画面は、名前(読み上げで最初に読まれる言葉 = 確かめる文言)で探す
-const dialog = page.getByRole("dialog", { name: "消します。元に戻せません" });
+const dialog = page.getByRole("dialog", { name: "削除します。元に戻せません。" });
 const confirmButton = dialog.getByRole("button", { name: "消す" });
 const cancelButton = dialog.getByRole("button", { name: "キャンセル" });
 
 const onconfirm = vi.fn();
 
 // 描いて、開く
-async function open(message = "消します。元に戻せません") {
+async function open(message = "削除します。元に戻せません。") {
   const result = await render(ConfirmDialog, { message, confirmLabel: "消す", onconfirm });
   result.component.open();
   return result;
@@ -23,7 +23,7 @@ beforeEach(() => {
 
 it("開くまでは出さない", async () => {
   await render(ConfirmDialog, {
-    message: "消します。元に戻せません",
+    message: "削除します。元に戻せません。",
     confirmLabel: "消す",
     onconfirm,
   });

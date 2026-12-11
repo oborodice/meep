@@ -19,7 +19,7 @@
         role="status"
         in:fly|global={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200 }}
       >
-        <span>ゴミ箱に移しました</span>
+        <span>ゴミ箱に移動しました。</span>
         <button class="btn btn-sm" type="button" onclick={undo}>元に戻す</button>
       </div>
     {/key}

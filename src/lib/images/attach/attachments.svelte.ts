@@ -6,7 +6,7 @@ import {
   type ResizedImage,
 } from "../resize";
 
-// 付ける画像(縮めたもの)と、サムネイルを出すための URL(ページの中だけで使う)
+// 添付する画像(縮めたもの)と、サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly image: ResizedImage; readonly url: string };
 
 // メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書く欄・カード1つごとに1つ作る。
@@ -78,7 +78,7 @@ export class Attachments {
     const room = this.#room();
     if (files.length > room) {
       this.#errors.push(
-        `画像は${MAX_IMAGES}枚までです。${files.length - room}枚は付けませんでした`,
+        `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${files.length - room}枚は添付できませんでした。`,
       );
     }
     for (const file of files.slice(0, room)) {
@@ -120,8 +120,10 @@ export class Attachments {
 }
 
 function errorMessage(file: File, error: unknown): string {
-  if (error instanceof UnreadableImageError) return `${file.name}: 読めない画像です`;
-  if (error instanceof ImageTooLargeError) return `${file.name}: 大きすぎて付けられません`;
+  if (error instanceof UnreadableImageError)
+    return `${file.name}: 対応していない形式か、壊れたファイルです。`;
+  if (error instanceof ImageTooLargeError)
+    return `${file.name}: ファイルサイズが上限を超えるため、添付できません。`;
   console.error(error);
-  return `${file.name}: 付けられませんでした`;
+  return `${file.name}: 添付できませんでした。`;
 }

@@ -12,7 +12,7 @@
   onDestroy(() => URL.revokeObjectURL(url));
 </script>
 
-<!-- 見た目と払うときの扱いは、付いている画像(ViewerImage)と揃える -->
+<!-- 見た目と払うときの扱いは、添付した画像(ViewerImage)と揃える -->
 <img
   class="size-full object-contain"
   src={url}

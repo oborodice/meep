@@ -73,7 +73,7 @@ describe("読み込み", () => {
     expect(ids(memos.list)).toEqual(["c", "b", "a"]);
   });
 
-  it("ゴミ箱の中のメモは、すべてのメモには出さず、ゴミ箱に出す", async () => {
+  it("ゴミ箱の中のメモは、全てのメモには出さず、ゴミ箱に出す", async () => {
     const { memos, helpers } = await load();
     await helpers.saveSent(writtenAt("a", 1));
     await helpers.saveSent({ ...writtenAt("b", 2), trashedAt: 5 });
@@ -431,7 +431,7 @@ describe("相手がないとき", () => {
 });
 
 describe("ゴミ箱に入れる", () => {
-  it("すべてのメモから外してゴミ箱に移し、すぐ保存して送信待ちに積み、ほかのタブに知らせる(直した時刻は変えない)", async () => {
+  it("全てのメモから外してゴミ箱に移し、すぐ保存して送信待ちに積み、ほかのタブに知らせる(直した時刻は変えない)", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
     memos.moveToTrash("b");
     const trashed = { ...writtenAt("b", 2), trashedAt: NOW };
@@ -623,7 +623,7 @@ describe("受け取った変更(applyRemote)", () => {
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
   });
 
-  it("ゴミ箱に入れた・戻したメモは、ゴミ箱とすべてのメモの間で移す", async () => {
+  it("ゴミ箱に入れた・戻したメモは、ゴミ箱と全てのメモの間で移す", async () => {
     const { memos } = await loadThree();
     memos.applyRemote({ saved: [{ ...writtenAt("b", 2), trashedAt: 5 }], deleted: [] });
     expect(ids(memos.list)).toEqual(["c", "a"]);

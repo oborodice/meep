@@ -22,14 +22,27 @@ it("長くなければ出さない", async () => {
   await expect.element(button).not.toBeInTheDocument();
 });
 
-it("たたんでいる間は「すべて表示」、開いている間は「たたむ」で、開いているかを読み上げに伝える", async () => {
+it("文字ではなくアイコンで出し、たたんでいる間は「全て表示」、開いている間は「折りたたむ」と名前(読み上げ・title)で伝え、開いているかも読み上げに伝える", async () => {
   const c = collapsible(true);
   await render(CollapseToggle, { collapsible: c, card: () => card });
-  await expect.element(button).toHaveTextContent("すべて表示");
+  await expect.element(button).toHaveTextContent("");
+  expect(button.element().querySelector("svg")).not.toBeNull();
+  await expect.element(button).toHaveAccessibleName("全て表示");
+  await expect.element(button).toHaveAttribute("title", "全て表示");
   await expect.element(button).toHaveAttribute("aria-expanded", "false");
   c.expanded = true;
-  await expect.element(button).toHaveTextContent("たたむ");
+  await expect.element(button).toHaveAccessibleName("折りたたむ");
+  await expect.element(button).toHaveAttribute("title", "折りたたむ");
   await expect.element(button).toHaveAttribute("aria-expanded", "true");
+});
+
+it("山形は、たたんでいる間は下向き、開いている間は上向き(向きで、押すと何が起きるかを示す)", async () => {
+  const c = collapsible(true);
+  await render(CollapseToggle, { collapsible: c, card: () => card });
+  const chevron = () => getComputedStyle(button.element().querySelector("svg")!).rotate;
+  expect(chevron()).toBe("none");
+  c.expanded = true;
+  await expect.poll(chevron).toBe("180deg");
 });
 
 it("押すと、カードを渡して切り替える", async () => {

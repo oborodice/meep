@@ -11,7 +11,7 @@ const UNDO_TRASH_MS = 5_000;
 
 // このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ
 const all = $state<Memo[]>([]);
-// すべてのメモ(ゴミ箱の外)と、ゴミ箱(入れた時刻の新しい順)
+// 全てのメモ(ゴミ箱の外)と、ゴミ箱(入れた時刻の新しい順)
 const list = $derived(all.filter((memo) => memo.trashedAt === null));
 const trashed = $derived(
   all
@@ -102,7 +102,7 @@ function setTrashedAt(i: number, trashedAt: number | null): void {
   saveNow(id);
 }
 
-// 付いている画像を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
+// 添付した画像を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
 function setImages(i: number, images: MemoImage[]): void {
   const { id } = all[i];
   cancelSave(id);
@@ -125,7 +125,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 export const memos = {
-  // すべてのメモ(ゴミ箱の外)。書いた時刻の新しい順
+  // 全てのメモ(ゴミ箱の外)。書いた時刻の新しい順
   get list(): readonly Memo[] {
     return list;
   },

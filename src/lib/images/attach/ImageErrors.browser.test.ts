@@ -11,7 +11,10 @@ it("知らせがなければ、何も出さない", async () => {
 });
 
 it("知らせを、1件ずつ並べて伝える。なくなったら隠す", async () => {
-  const errors = ["a.heic: 読めない画像です", "b.heic: 読めない画像です"];
+  const errors = [
+    "a.heic: 対応していない形式か、壊れたファイルです。",
+    "b.heic: 対応していない形式か、壊れたファイルです。",
+  ];
   const { rerender } = await render(ImageErrors, { errors });
   await expect.element(alert).toBeInTheDocument();
   expect(

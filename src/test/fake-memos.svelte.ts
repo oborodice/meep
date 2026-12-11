@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import type { Memo } from "#shared/memo";
 
 const initial = () => ({
-  // すべてのメモ・ゴミ箱に出すメモ。テストの中から変える
+  // 全てのメモ・ゴミ箱に出すメモ。テストの中から変える
   list: [] as Memo[],
   trashed: [] as Memo[],
   // 取り消しを出している、ゴミ箱に入れたメモのID。テストの中から変える

@@ -14,7 +14,7 @@ vi.mock("../resize", async (importOriginal) => ({
 }));
 
 const attachButton = page.getByRole("button", { name: "画像を添付" });
-const fileInput = page.getByLabelText("付ける画像のファイル");
+const fileInput = page.getByLabelText("添付する画像のファイル");
 const status = page.getByRole("status");
 
 function file(name: string): File {
@@ -72,7 +72,7 @@ it("縮めている間は、選べず、ボタンのアイコンを回る印に�
   const attachments = new Attachments();
   await show(attachments);
   const adding = attachments.add([file("a")]);
-  await expect.element(status).toHaveTextContent("画像を縮めています…");
+  await expect.element(status).toHaveTextContent("画像を縮小しています…");
   expect(status.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
   expect(attachButton.element().querySelector(".loading")).not.toBeNull();
   expect(attachButton.element().querySelector("svg")).toBeNull();

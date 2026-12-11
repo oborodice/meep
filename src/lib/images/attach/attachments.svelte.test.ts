@@ -52,6 +52,11 @@ beforeEach(() => {
   vi.mocked(resizeImage).mockImplementation(async (f) => resized((f as File).name));
 });
 
+// 上限を超えた分を付けなかったときの知らせ(n: 付けなかった枚数)
+function overLimit(n: number): string {
+  return `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${n}枚は添付できませんでした。`;
+}
+
 describe("足す", () => {
   it("選んだ順に溜め、続けて選ぶと後に足す", async () => {
     const attachments = new Attachments();
@@ -104,7 +109,7 @@ describe("足す", () => {
     const attachments = new Attachments();
     await attachments.add([file("x.heic")]);
     await attachments.add([]);
-    expect(attachments.errors).toEqual(["x.heic: 読めない画像です"]);
+    expect(attachments.errors).toEqual(["x.heic: 対応していない形式か、壊れたファイルです。"]);
   });
 });
 
@@ -145,7 +150,7 @@ describe("縮めている途中に足す", () => {
     const second = attachments.add(files(2, 100));
     await Promise.all([first, second]);
     expect(attachments.items).toHaveLength(MAX_IMAGES);
-    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`]);
+    expect(attachments.errors).toEqual([overLimit(1)]);
   });
 
   it("前の知らせを消さず、後に足す", async () => {
@@ -155,14 +160,17 @@ describe("縮めている途中に足す", () => {
     vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
     const first = attachments.add([file("x"), file("a")]);
     await vi.waitFor(() => expect(started()).toBe(1));
-    expect(attachments.errors).toEqual(["x: 読めない画像です"]);
+    expect(attachments.errors).toEqual(["x: 対応していない形式か、壊れたファイルです。"]);
 
     vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
     const second = attachments.add([file("y")]);
-    expect(attachments.errors).toEqual(["x: 読めない画像です"]);
+    expect(attachments.errors).toEqual(["x: 対応していない形式か、壊れたファイルです。"]);
     finish(0);
     await Promise.all([first, second]);
-    expect(attachments.errors).toEqual(["x: 読めない画像です", "y: 読めない画像です"]);
+    expect(attachments.errors).toEqual([
+      "x: 対応していない形式か、壊れたファイルです。",
+      "y: 対応していない形式か、壊れたファイルです。",
+    ]);
   });
 
   it("上限を超えた知らせも、前の知らせを消さずに後に足す", async () => {
@@ -170,8 +178,8 @@ describe("縮めている途中に足す", () => {
     const attachments = new Attachments(() => MAX_IMAGES - 1);
     await Promise.all([attachments.add([file("x")]), attachments.add([file("a"), file("b")])]);
     expect(attachments.errors).toEqual([
-      "x: 読めない画像です",
-      `画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`,
+      "x: 対応していない形式か、壊れたファイルです。",
+      overLimit(1),
     ]);
   });
 
@@ -203,7 +211,7 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     const chosen = files(MAX_IMAGES + 2);
     await attachments.add(chosen);
     expect(await names(attachments)).toEqual(chosen.slice(0, MAX_IMAGES).map(({ name }) => name));
-    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。2枚は付けませんでした`]);
+    expect(attachments.errors).toEqual([overLimit(2)]);
     expect(attachments.canPick).toBe(false);
   });
 
@@ -212,14 +220,14 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     await attachments.add(files(8));
     await attachments.add(files(4, 9));
     expect(await names(attachments)).toEqual(files(MAX_IMAGES).map(({ name }) => name));
-    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。2枚は付けませんでした`]);
+    expect(attachments.errors).toEqual([overLimit(2)]);
   });
 
   it("メモにもう付いている枚数も合わせて数える(カードで付け足すとき)", async () => {
     const attachments = new Attachments(() => 8);
     await attachments.add(files(4));
     expect(await names(attachments)).toEqual(["1", "2"]);
-    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。2枚は付けませんでした`]);
+    expect(attachments.errors).toEqual([overLimit(2)]);
     expect(attachments.canPick).toBe(false);
   });
 
@@ -228,7 +236,7 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     expect(attachments.canPick).toBe(false);
     await attachments.add(files(1));
     expect(attachments.images).toEqual([]);
-    expect(attachments.errors).toEqual([`画像は${MAX_IMAGES}枚までです。1枚は付けませんでした`]);
+    expect(attachments.errors).toEqual([overLimit(1)]);
   });
 
   it("付いている枚数は、その都度数える(外して減れば、また選べる)", () => {
@@ -249,8 +257,12 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
 
 describe("付けられない画像", () => {
   it.each([
-    ["読めない画像", new UnreadableImageError(), "読めない画像です"],
-    ["縮めても大きすぎる画像", new ImageTooLargeError("large"), "大きすぎて付けられません"],
+    ["読めない画像", new UnreadableImageError(), "対応していない形式か、壊れたファイルです。"],
+    [
+      "縮めても大きすぎる画像",
+      new ImageTooLargeError("large"),
+      "ファイルサイズが上限を超えるため、添付できません。",
+    ],
   ])("%sは足さずに、名前を添えて伝え、ほかの画像は足す", async (_, error, message) => {
     vi.mocked(resizeImage).mockRejectedValueOnce(error);
     const attachments = new Attachments();
@@ -265,7 +277,7 @@ describe("付けられない画像", () => {
     vi.mocked(resizeImage).mockRejectedValueOnce(failure);
     const attachments = new Attachments();
     await attachments.add([file("x")]);
-    expect(attachments.errors).toEqual(["x: 付けられませんでした"]);
+    expect(attachments.errors).toEqual(["x: 添付できませんでした。"]);
     expect(error).toHaveBeenCalledExactlyOnceWith(failure);
   });
 
@@ -329,7 +341,7 @@ describe("外す・空にする・使い終える", () => {
     expect(taken).toEqual(["a-large", "b-large"]);
     expect(attachments.items).toEqual([]);
     expect(revoked.mock.calls).toEqual([[created[0]], [created[1]]]);
-    expect(attachments.errors).toEqual(["bad: 読めない画像です"]);
+    expect(attachments.errors).toEqual(["bad: 対応していない形式か、壊れたファイルです。"]);
   });
 
   it("使い終えると、すべての URL を片付ける", async () => {

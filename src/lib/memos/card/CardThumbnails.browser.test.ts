@@ -24,7 +24,7 @@ function opacityWithin(element: Element, outer: Element): number {
   return opacity;
 }
 
-const list = page.getByRole("list", { name: "付いている画像" });
+const list = page.getByRole("list", { name: "添付した画像" });
 const thumbnails = list.getByRole("img");
 
 beforeEach(() => {
@@ -80,7 +80,7 @@ it("読み終えるまでは、空の枠を出す", async () => {
   expect(thumbnails.all()).toHaveLength(0);
 });
 
-it("付いている画像が変わったら(ほかの端末で外した・付けた)、残った画像はそのまま出し、新しい画像だけを読む。外した画像の URL は片付ける", async () => {
+it("添付した画像が変わったら(ほかの端末で外した・付けた)、残った画像はそのまま出し、新しい画像だけを読む。外した画像の URL は片付ける", async () => {
   // 画像ごとに別の Blob を返し、URL を作ったときに渡された Blob から、どの画像の URL かを引く(読み終える順は決まっていない)
   const blobs = new Map<string, Blob>();
   vi.mocked(loadImage).mockImplementation(async (id) => {
@@ -115,49 +115,47 @@ describe("外せるとき(カードを選んでいる間)", () => {
     await expect.poll(() => thumbnails.all()).toHaveLength(THUMBNAIL_SLOTS + 2);
     await expect.element(list.getByText(/^\+/)).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 2}を外す` }))
+      .element(page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 2}を削除` }))
       .toBeInTheDocument();
   });
 
   it("「×」を押すと、その画像の ID を渡す", async () => {
     const onremove = vi.fn();
     await render(CardThumbnails, { images: images(3), onremove });
-    await userEvent.click(page.getByRole("button", { name: "画像2を外す" }));
+    await userEvent.click(page.getByRole("button", { name: "画像2を削除" }));
     expect(onremove).toHaveBeenCalledExactlyOnceWith("i1");
   });
 
   it("外せないとき(onremove を渡さない)は、「×」を出さない", async () => {
     await render(CardThumbnails, { images: images(2) });
     await expect.poll(() => thumbnails.all()).toHaveLength(2);
-    await expect.element(page.getByRole("button", { name: /を外す/ })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: /を削除/ })).not.toBeInTheDocument();
   });
 });
 
 // 大きく見る画面そのものは、ImageViewer のテストで確かめる。ここでは、どの並びのどの画像から開くかだけ
 describe("押して大きく見る", () => {
-  it("押した画像から、付いている画像の並びで開く", async () => {
+  it("押した画像から、添付した画像の並びで開く", async () => {
     const all = images(3);
     await render(CardThumbnails, { images: all });
-    await userEvent.click(page.getByRole("button", { name: "画像2を大きく見る" }));
+    await userEvent.click(page.getByRole("button", { name: "画像2を拡大表示" }));
     expect(viewer.current).toEqual({ items: all, start: 1 });
   });
 
   it("「+N」を押すと、その枠の画像から開く", async () => {
     const all = images(THUMBNAIL_SLOTS + 2);
     await render(CardThumbnails, { images: all });
-    await userEvent.click(
-      page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS}から大きく見る` }),
-    );
+    await userEvent.click(page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS}から拡大表示` }));
     expect(viewer.current).toEqual({ items: all, start: THUMBNAIL_SLOTS - 1 });
   });
 
   it("外せるときも、画像を押せば開く。「×」を押しても開かない", async () => {
     const all = images(THUMBNAIL_SLOTS + 1);
     await render(CardThumbnails, { images: all, onremove: vi.fn() });
-    await userEvent.click(page.getByRole("button", { name: "画像1を外す" }));
+    await userEvent.click(page.getByRole("button", { name: "画像1を削除" }));
     expect(viewer.current).toBeNull();
     await userEvent.click(
-      page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 1}を大きく見る` }),
+      page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 1}を拡大表示` }),
     );
     expect(viewer.current).toEqual({ items: all, start: THUMBNAIL_SLOTS });
   });
@@ -167,7 +165,7 @@ describe("押して大きく見る", () => {
     document.body.append(input);
     input.focus();
     await render(CardThumbnails, { images: images(1) });
-    await userEvent.click(page.getByRole("button", { name: "画像1を大きく見る" }));
+    await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
     expect(document.activeElement).toBe(input);
     input.remove();
   });

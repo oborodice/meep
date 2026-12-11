@@ -2,7 +2,7 @@
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
 
-  // 送れていないメモがあるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
+  // 未送信のメモがあるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)。
   // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)。
   // 画面が古いときは、何よりも先に出す(送ることも受け取ることもできず、利用者が開き直す番のため)
@@ -11,7 +11,7 @@
   function outdatedNotice() {
     if (!syncStatus.outdated) return null;
     return {
-      text: `${OUTDATED_MESSAGE}(送れていないメモは、開き直した後に送ります)`,
+      text: `${OUTDATED_MESSAGE}未送信のメモは、開き直した後に送信します。`,
       urgent: true,
     };
   }
@@ -21,22 +21,28 @@
     if (pending === 0) return null;
     if (stale) {
       return {
-        text: `${pending}件を1日以上送れていません。通信の状態を確かめてください`,
+        text: `未送信のメモが${pending}件、1日以上残っています。通信の状態を確認してください。`,
         urgent: true,
       };
     }
     if (!online)
-      return { text: `オフラインです。${pending}件は、つながったら送ります`, urgent: false };
+      return {
+        text: `オフラインです。未送信のメモ${pending}件は、オンラインに復帰したら送信します。`,
+        urgent: false,
+      };
     if (failing) {
-      return { text: `${pending}件をまだ送れていません。自動で送り直しています`, urgent: false };
+      return {
+        text: `未送信のメモが${pending}件あります。自動で再送信しています。`,
+        urgent: false,
+      };
     }
     return null;
   }
 
   function resultNotice() {
-    if (syncStatus.result === "done") return { text: "最新です", urgent: false };
+    if (syncStatus.result === "done") return { text: "同期しました。", urgent: false };
     if (syncStatus.result === "failed") {
-      return { text: "最新にできませんでした", urgent: false };
+      return { text: "同期できませんでした。", urgent: false };
     }
     return null;
   }

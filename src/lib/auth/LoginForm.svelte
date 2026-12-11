@@ -18,13 +18,13 @@
       passphrase = "";
       resumeSync();
     } else if (result.kind === "invalid") {
-      error = "合言葉が違います";
+      error = "合言葉が違います。";
     } else if (result.kind === "locked") {
-      error = `失敗が続いたため、しばらくログインできません。${result.minutes}分ほど待ってから、もう一度試してください`;
+      error = `失敗が続いたため、しばらくログインできません。${result.minutes}分ほど待ってから、再度試してください。`;
     } else if (result.kind === "outdated") {
       error = OUTDATED_MESSAGE;
     } else {
-      error = "ログインできませんでした。通信を確かめて、もう一度試してください";
+      error = "ログインできませんでした。通信の状態を確認し、再度試してください。";
     }
   }
 </script>

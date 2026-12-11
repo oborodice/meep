@@ -33,7 +33,7 @@
   });
 
   // 付け足す画像。縮め終えたら、すぐメモに付ける(カードはもうメモのため、「追加」のボタンはない)。
-  // 上限の枚数は、もう付いている画像と合わせて数える
+  // 上限の枚数は、もう添付した画像と合わせて数える
   const attachments = new Attachments(() => memo.images.length);
   onDestroy(() => attachments.dispose());
 
@@ -96,10 +96,11 @@
   <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
   <div class="card-body gap-2 p-4">
     <!-- 長すぎる本文は端末には保存するが、サーバーが受け付けないため送れない。短くすれば送られる。
+         知らせは書く欄と同じ文にする(送れていないことは「未送信」の印で分かるため)。
          本文が長いので、気付けるよう本文より上に出す -->
     {#if isTooLong(memo.body)}
       <p class="text-sm text-error" role="alert">
-        長すぎるため送れません({lengthLabel(memo.body)})。短くすると送られます
+        メモが長すぎます（{lengthLabel(memo.body)}）。
       </p>
     {/if}
     <div class="flex items-start gap-2">

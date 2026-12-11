@@ -10,7 +10,7 @@
   import { keepFocus } from "../../keep-focus";
   import CardThumbnail from "./CardThumbnail.svelte";
 
-  // カードに付いている画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
+  // カードに添付した画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
   // 枠に収まらない分は、最後の枠に「+N」で数を出す(その枠の画像を、後ろに薄く出す)。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
   // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せる
   let { images, onremove }: { images: readonly MemoImage[]; onremove?: (id: string) => void } =
@@ -44,13 +44,13 @@
   <ul
     class="grid gap-2"
     style:grid-template-columns="repeat({THUMBNAIL_SLOTS}, minmax(0, 1fr))"
-    aria-label="付いている画像"
+    aria-label="添付した画像"
   >
     {#each shown as image, i (image.id)}
       <li class="relative">
         <div class={frame}><CardThumbnail id={image.id} label="画像{i + 1}" /></div>
         <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
-        {@render openButton(i, `画像${i + 1}を大きく見る`, "absolute inset-0 rounded-box")}
+        {@render openButton(i, `画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
         {#if onremove}
           <ImageRemoveButton n={i + 1} onclick={() => onremove(image.id)} />
         {/if}
@@ -64,7 +64,7 @@
         </div>
         {@render openButton(
           shown.length,
-          `画像${shown.length + 1}から大きく見る`,
+          `画像${shown.length + 1}から拡大表示`,
           "absolute inset-0 grid place-items-center text-lg font-semibold",
           `+${rest}`,
         )}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALL, TRASH, categoryRoute, isSame, parse, pathOf } from "./routes";
 
 describe("pathOf", () => {
-  it("すべてのメモは /、ゴミ箱は /trash、カテゴリは /category/<ID>", () => {
+  it("全てのメモは /、ゴミ箱は /trash、カテゴリは /category/<ID>", () => {
     expect(pathOf(ALL)).toBe("/");
     expect(pathOf(TRASH)).toBe("/trash");
     expect(pathOf(categoryRoute("abc"))).toBe("/category/abc");
@@ -14,7 +14,7 @@ describe("pathOf", () => {
 });
 
 describe("parse", () => {
-  it("/ はすべてのメモ、/trash はゴミ箱、/category/<ID> はそのカテゴリ", () => {
+  it("/ は全てのメモ、/trash はゴミ箱、/category/<ID> はそのカテゴリ", () => {
     expect(parse("/")).toEqual(ALL);
     expect(parse("/trash")).toEqual(TRASH);
     expect(parse("/category/abc")).toEqual(categoryRoute("abc"));

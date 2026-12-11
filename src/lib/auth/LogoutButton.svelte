@@ -1,6 +1,5 @@
 <script lang="ts">
   import ConfirmDialog from "../ConfirmDialog.svelte";
-  import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { logout } from "./logout";
 
   // 設定のメニュー(上の列の歯車)に置く、ログアウトのボタン。押したら確かめ、送れていないものが残っていれば、もう一度確かめる
@@ -21,9 +20,10 @@
       unsentCount = result.count;
       unsentDialog.open();
     } else if (result.kind === "outdated") {
-      error = OUTDATED_MESSAGE;
+      // 画面が古いことは同期の行にも出る(logout.ts)ため、ここでは押したログアウトがどうなったかを伝える
+      error = "ログアウトできませんでした。新しいバージョンで開き直してから、再度試してください。";
     } else if (result.kind === "failed") {
-      error = "ログアウトできませんでした。通信を確かめて、もう一度試してください";
+      error = "ログアウトできませんでした。通信の状態を確認し、再度試してください。";
     }
   }
 </script>
@@ -43,7 +43,7 @@
 
 <ConfirmDialog
   bind:this={confirmDialog}
-  message="ログアウトします。この端末に保存したメモは消えます(サーバーには残ります)"
+  message="ログアウトします。この端末に保存したメモは削除されます（サーバーには残ります）。"
   confirmLabel="ログアウト"
   onconfirm={() => void run(false)}
 />
@@ -52,8 +52,8 @@
 <ConfirmDialog
   bind:this={unsentDialog}
   message={unsentCount > 0
-    ? `送れていないメモが${unsentCount}件あります。ログアウトすると消え、元に戻せません`
-    : "送れていない画像があります。ログアウトすると消え、元に戻せません"}
-  confirmLabel="消してログアウト"
+    ? `未送信のメモが${unsentCount}件あります。ログアウトすると削除され、元に戻せません。`
+    : "未送信の画像があります。ログアウトすると削除され、元に戻せません。"}
+  confirmLabel="削除してログアウト"
   onconfirm={() => void run(true)}
 />

@@ -25,9 +25,9 @@ afterEach(() => {
 
 const input = page.getByRole("textbox", { name: "メモを入力" });
 const addButton = page.getByRole("button", { name: "追加" });
-const fileInput = page.getByLabelText("付ける画像のファイル");
+const fileInput = page.getByLabelText("添付する画像のファイル");
 const attachButton = page.getByRole("button", { name: "画像を添付" });
-const thumbnails = page.getByRole("list", { name: "付ける画像" }).getByRole("img");
+const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
 
 // 選ぶ画像(色を塗った PNG)
 async function png(name: string, width = 40, height = 30): Promise<File> {
@@ -162,7 +162,7 @@ describe("追加しないとき", () => {
     await userEvent.fill(input, body);
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent(`長すぎます(${lengthLabel(body)})。短くしてください`);
+      .toHaveTextContent(`メモが長すぎます（${lengthLabel(body)}）。`);
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe("画像を添付", () => {
       { width: 40, height: 30, type: "image/webp" },
       { width: 20, height: 50, type: "image/webp" },
     ]);
-    await expect.element(page.getByRole("list", { name: "付ける画像" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("list", { name: "添付する画像" })).not.toBeInTheDocument();
   });
 
   it("本文の欄に画像を貼ると、選んだときと同じく付ける", async () => {
@@ -229,12 +229,12 @@ describe("画像を添付", () => {
     await expect.element(form).not.toHaveClass("outline-dashed");
   });
 
-  it("付ける画像を押すと、その画像から、付ける画像を並べて大きく見る(縮めた大きい画像で)", async () => {
+  it("添付する画像を押すと、その画像から、添付する画像を並べて大きく見る(縮めた大きい画像で)", async () => {
     resizeQuickly();
     await render(MemoForm);
     try {
       await userEvent.upload(fileInput, [await png("a"), await png("b")]);
-      await userEvent.click(page.getByRole("button", { name: "画像2を大きく見る" }));
+      await userEvent.click(page.getByRole("button", { name: "画像2を拡大表示" }));
       const { items, start } = viewer.current!;
       expect(start).toBe(1);
       expect(
@@ -249,7 +249,7 @@ describe("画像を添付", () => {
     resizeQuickly();
     await render(MemoForm);
     await userEvent.upload(fileInput, [await png("a"), await png("b"), await png("c")]);
-    await userEvent.click(page.getByRole("button", { name: "画像2を外す" }));
+    await userEvent.click(page.getByRole("button", { name: "画像2を削除" }));
     await expect.poll(() => thumbnails.all().length).toBe(2);
     await userEvent.click(addButton);
     expect(await addedNames()).toEqual(["a", "c"]);
@@ -261,7 +261,7 @@ describe("画像を添付", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.upload(fileInput, [await png("a")]);
-    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮めています…");
+    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮小しています…");
     await expect.element(addButton).toBeDisabled();
     await expect.element(attachButton).toBeDisabled();
     await expect.element(fileInput).toBeDisabled();
@@ -279,7 +279,9 @@ describe("画像を添付", () => {
     await render(MemoForm);
     const text = new File(["not an image"], "memo.txt", { type: "text/plain" });
     await userEvent.upload(fileInput, [text, await png("a.png")]);
-    await expect.element(page.getByRole("alert")).toHaveTextContent("memo.txt: 読めない画像です");
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("memo.txt: 対応していない形式か、壊れたファイルです。");
     await expect.poll(() => thumbnails.all().length).toBe(1);
   });
 
