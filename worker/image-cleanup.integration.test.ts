@@ -8,16 +8,12 @@ import { purgeOrphanImages } from "./image-cleanup";
 import { imageKey } from "./image-keys";
 import worker from "./index";
 import { signIn, newId } from "./test/api";
+import { upload } from "./test/images";
 import { save, remove } from "./test/memos";
 
 beforeAll(signIn);
 
 const KINDS = ["large", "thumb"] as const;
-
-// 画像を、大きい画像とサムネイルの両方とも R2 に置く(中身は見ないため、何でもよい)
-async function upload(id: string): Promise<void> {
-  for (const kind of KINDS) await env.IMAGES.put(imageKey(id, kind), "x");
-}
 
 // 両方とも残っているか(片方だけ残ることはない前提で、両方を見る)
 async function stored(id: string): Promise<boolean[]> {

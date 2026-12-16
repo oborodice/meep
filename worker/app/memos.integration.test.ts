@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { MEMO_FIELDS, type MemosResponse } from "#shared/api";
+import { MEMO_FIELDS, type MemoPatchResponse, type MemosResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { signIn, newId } from "../test/api";
+import { upload } from "../test/images";
 import { api, find, memosSeq, pull, save, sendRaw, remove } from "../test/memos";
 
 beforeAll(signIn);
@@ -121,7 +122,7 @@ describe("追加と編集(PATCH)", () => {
     const known = image();
     expect(
       (await sendRaw(id, { ...memo, images: [{ ...known, url: "https://example.com/x" }] })).status,
-    ).toBe(204);
+    ).toBe(200);
     expect((await find(id))?.images).toEqual([known]);
   });
 
@@ -197,7 +198,7 @@ describe("追加と編集(PATCH)", () => {
         images: [image()],
       }[field];
       await save(id, "本文");
-      expect((await sendRaw(id, { ...memo, [field]: next, changed: [field] })).status).toBe(204);
+      expect((await sendRaw(id, { ...memo, [field]: next, changed: [field] })).status).toBe(200);
       expect((await find(id))?.[field]).toEqual(next);
     },
   );
@@ -239,6 +240,38 @@ describe("追加と編集(PATCH)", () => {
 
     const memo = await find(id);
     expect(memo).toMatchObject({ body: "古い編集", updatedAt: 1000 });
+  });
+});
+
+describe("置かれていない画像", () => {
+  async function missing(id: string, fields: Record<string, unknown>): Promise<string[]> {
+    const res = await sendRaw(id, { ...memo, ...fields });
+    expect(res.status).toBe(200);
+    return (await res.json<MemoPatchResponse>()).missingImages;
+  }
+
+  it("付いている画像のうち、置かれていないものを、付いた順に返す(大きい画像かサムネイルの片方だけでも、ないとする)", async () => {
+    const [kept, absent, largeOnly, thumbOnly] = [image(), image(), image(), image()];
+    await upload(kept.id);
+    await upload(largeOnly.id, ["large"]);
+    await upload(thumbOnly.id, ["thumb"]);
+
+    const images = [absent, kept, largeOnly, thumbOnly];
+    expect(await missing(newId(), { images })).toEqual([absent.id, largeOnly.id, thumbOnly.id]);
+  });
+
+  it("全部置かれていれば空", async () => {
+    const kept = image();
+    await upload(kept.id);
+    expect(await missing(newId(), { images: [kept] })).toEqual([]);
+  });
+
+  // 本文を直すたびに R2 を読まないように。画像の一覧を変えていなければ、前に送ったときに確かめている
+  it("画像の一覧を変えていなければ、確かめない", async () => {
+    const id = newId();
+    const absent = image();
+    await missing(id, { images: [absent] });
+    expect(await missing(id, { body: "直した", images: [absent], changed: ["body"] })).toEqual([]);
   });
 });
 
@@ -308,14 +341,14 @@ describe("受け付ける値", () => {
 
   it("本文は上限ちょうどまで受け付け、1文字でも超えたら 400", async () => {
     expect((await sendRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH) })).status).toBe(
-      204,
+      200,
     );
     await expectInvalid(await sendRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH + 1) }));
   });
 
   // 決めた動き。画面は空のメモを送らずに消すが、古い画面や送信待ちに残った編集から届いても害はないため、そのまま保存する
   it("本文が空でも受け付ける", async () => {
-    expect((await sendRaw(newId(), { ...memo, body: "" })).status).toBe(204);
+    expect((await sendRaw(newId(), { ...memo, body: "" })).status).toBe(200);
   });
 
   it.each([
@@ -328,7 +361,7 @@ describe("受け付ける値", () => {
   it("知らない項目は無視する(端末から番号や削除の印は書き換えられない)", async () => {
     const id = newId();
     const since = await memosSeq();
-    expect((await sendRaw(id, { ...memo, seq: 999_999, deletedAt: 5 })).status).toBe(204);
+    expect((await sendRaw(id, { ...memo, seq: 999_999, deletedAt: 5 })).status).toBe(200);
 
     expect((await pull(since)).memos).toEqual([{ id, ...fields, deletedAt: null }]);
     // 送った番号が使われていれば、その番号の直前からの差分に出る
@@ -337,7 +370,7 @@ describe("受け付ける値", () => {
 
   it("画像は上限の枚数ちょうどまで受け付け、1枚でも超えたら 400", async () => {
     const images = (count: number) => Array.from({ length: count }, () => image());
-    expect((await sendRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(204);
+    expect((await sendRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(200);
     await expectInvalid(await sendRaw(newId(), { ...memo, images: images(MAX_IMAGES + 1) }));
   });
 
@@ -381,7 +414,7 @@ describe("受け付ける値", () => {
   });
 
   it.each(["createdAt", "updatedAt", "trashedAt"])("%s は 0 から受け付ける", async (key) => {
-    expect((await sendRaw(newId(), { ...memo, [key]: 0 })).status).toBe(204);
+    expect((await sendRaw(newId(), { ...memo, [key]: 0 })).status).toBe(200);
   });
 
   it.each([

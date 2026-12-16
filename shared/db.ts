@@ -271,6 +271,33 @@ export async function clearAll(): Promise<void> {
   await Promise.all([...stores.map((name) => tx.objectStore(name).clear()), tx.done]);
 }
 
+// サーバーに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。
+// 積み直したら true。送る処理が、その場で送るため、送る処理への知らせ(onQueued)は出さない
+export async function requeueImages(ids: readonly string[]): Promise<boolean> {
+  const tx = (await db).transaction(["images", "outbox"], "readwrite");
+  const images = tx.objectStore("images");
+  const outbox = tx.objectStore("outbox");
+  const now = Date.now();
+  const queue = async () => {
+    let queued = false;
+    for (const id of ids) {
+      const kept = await Promise.all(IMAGE_KINDS.map((kind) => images.getKey([id, kind])));
+      if (kept.includes(undefined)) continue;
+      await outbox.put({
+        id,
+        store: "images",
+        op: "put",
+        token: crypto.randomUUID(),
+        queuedAt: now,
+      });
+      queued = true;
+    }
+    return queued;
+  };
+  const [queued] = await Promise.all([queue(), tx.done]);
+  return queued;
+}
+
 // メモの put の送信待ちで、変えた項目の名前。ない(前の版で積んだ)なら全部
 export function changedOf(entry: OutboxEntry): readonly MemoField[] {
   return entry.changed ?? MEMO_FIELDS;

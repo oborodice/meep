@@ -6,6 +6,7 @@ import {
   getMemo,
   getOutbox,
   removeOutboxEntry,
+  requeueImages,
   type OutboxEntry,
 } from "./db";
 import { IMAGE_KINDS } from "./image";
@@ -30,20 +31,33 @@ export function sendAll(): Promise<void> {
   return navigator.locks.request(SEND_LOCK, sendOutbox);
 }
 
+// メモの応答で、サーバーに置かれていない画像を積み直したら、送信待ちを読み直して、その画像も送る
 async function sendOutbox(): Promise<void> {
-  const outbox = await getOutbox();
-  const images = outbox.filter(({ store }) => store === "images");
-  const others = outbox.filter(({ store }) => store !== "images");
-  for (const entry of [...images, ...others]) await send(entry);
+  let requeued: boolean;
+  do {
+    const outbox = await getOutbox();
+    const images = outbox.filter(({ store }) => store === "images");
+    const others = outbox.filter(({ store }) => store !== "images");
+    requeued = false;
+    for (const entry of [...images, ...others]) {
+      if (await send(entry)) requeued = true;
+    }
+  } while (requeued);
 }
 
-async function send(entry: OutboxEntry): Promise<void> {
+// 1件を送る。サーバーに置かれていない画像を積み直したら true
+async function send(entry: OutboxEntry): Promise<boolean> {
   const response = await request(entry);
   // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
   // (画像は、外されて端末から消えた。そのとき送信待ちからも外れているため、何もしない)
-  if (!response) return;
+  if (!response) return false;
 
-  if (response.ok) return removeOutboxEntry(entry);
+  if (response.ok) {
+    // 積み直してから、メモの送信待ちを消す(間で止まっても、画像の送り直しを失わないように)
+    const requeued = await requeueMissingImages(entry, response);
+    await removeOutboxEntry(entry);
+    return requeued;
+  }
   // 401(未サインイン・期限切れ)は、サインインすれば送れるため捨てずに残す
   if (response.status === 401) throw new api.UnauthorizedError();
   // 409(画面が古い)は、新しい版にすれば送れるため捨てずに残す(古い画面の送信が断られて、書いたメモが消えないように)
@@ -54,12 +68,21 @@ async function send(entry: OutboxEntry): Promise<void> {
     console.error(
       `Dropped outbox entry: ${entry.store} ${entry.op} ${entry.id} (${response.status})`,
     );
-    return removeOutboxEntry(entry);
+    await removeOutboxEntry(entry);
+    return false;
   }
   // 500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
   throw new Error(
     `Failed to send outbox entry: ${entry.store} ${entry.op} ${entry.id} (${response.status})`,
   );
+}
+
+// メモを送った応答に、サーバーに置かれていない画像があれば、送信待ちに積み直す。積み直したら true。
+// 画像を送った後、メモが届くまでに日がたつと、サーバーの掃除(worker/image-cleanup.ts)が、どのメモにも付いていない画像として消すため
+async function requeueMissingImages(entry: OutboxEntry, response: Response): Promise<boolean> {
+  if (entry.store !== "memos" || response.status !== 200) return false;
+  const { missingImages }: api.MemoPatchResponse = await response.json();
+  return missingImages.length > 0 && requeueImages(missingImages);
 }
 
 // 送信待ちを、メモ・カテゴリ・画像の API に送る。送る中身が端末にもうなければ、送らずに undefined を返す

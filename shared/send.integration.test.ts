@@ -136,6 +136,44 @@ describe("同時に送る", () => {
   });
 });
 
+describe("サーバーに置かれていない画像", () => {
+  // メモの応答で、置かれていない画像を返すサーバー(1回目だけ。送り直した後は置かれている)
+  function serverMissing(ids: string[]) {
+    let answered = false;
+    return server((url) => {
+      if (!url.includes("/memos/") || answered) return 204;
+      answered = true;
+      return Response.json({ missingImages: ids });
+    });
+  }
+
+  // 前に送った画像が、メモが届く前に、サーバーの掃除で消えていたとき
+  it("メモの応答で返った画像を積み直し、同じ送信の中で送り直す", async () => {
+    const sent = serverMissing(["x"]);
+    await saveImage("x");
+    await save(memo("a", "a", { images: [memoImage("x")] }));
+
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "PUT /api/app/images/x/large",
+      "PUT /api/app/images/x/thumb",
+      "PATCH /api/app/memos/a",
+      "PUT /api/app/images/x/large",
+      "PUT /api/app/images/x/thumb",
+    ]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("端末に残っていない画像は、積み直さず、送り終える", async () => {
+    const sent = serverMissing(["absent"]);
+    await save(memo("a", "a", { images: [memoImage("absent")] }));
+
+    await sendAll();
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+});
+
 describe("変えた項目", () => {
   it("送り終えたメモを直すと、変えた項目の名前を添えて送る(中身は全部の項目)", async () => {
     const sent = server();

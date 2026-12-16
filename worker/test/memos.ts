@@ -35,7 +35,7 @@ export async function save(
   }: Partial<Omit<MemoInput, "body">> & { changed?: MemoField[] } = {},
 ): Promise<void> {
   const memo = { body, createdAt, updatedAt, trashedAt, categoryId, images, changed };
-  expect((await sendRaw(id, memo)).status).toBe(204);
+  expect((await sendRaw(id, memo)).status).toBe(200);
 }
 
 export async function remove(id: string): Promise<void> {

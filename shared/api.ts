@@ -72,6 +72,10 @@ export type MemoInput = Pick<Memo, MemoField>;
 // (本文を触らない操作(ゴミ箱に入れる等)で、古い本文を送って、ほかの端末で直した本文を消さないように)
 export type MemoPatch = MemoInput & { changed: MemoField[] };
 
+// メモの追加・編集の応答。missingImages は、メモに付いているのに、サーバーに置かれていない画像の ID。
+// 端末は、これを送り直す(画像を送った後、メモが届くまでに日がたつと、サーバーの掃除が画像を消すため)
+export type MemoPatchResponse = { missingImages: string[] };
+
 export type RemoteCategory = Remote<Category>;
 
 // カテゴリの受け取り(GET /api/app/categories)で返る形。seq は次に受け取るときの since
@@ -98,7 +102,8 @@ export async function getMemos(since: number): Promise<MemosResponse> {
   return response.json();
 }
 
-// メモを送る。changed は、変えた項目の名前(サーバーは、すでにあるメモでは、この項目だけを書き換える)
+// メモを送る。changed は、変えた項目の名前(サーバーは、すでにあるメモでは、この項目だけを書き換える)。
+// 成功すると 200 で、本文は MemoPatchResponse(置かれていない画像)
 export function patchMemo(
   { id, body, createdAt, updatedAt, trashedAt, categoryId, images }: Memo,
   changed: readonly MemoField[],

@@ -13,7 +13,9 @@ import {
   getSeq,
   putImage,
   putMemo,
+  putReceivedImage,
   removeOutboxEntry,
+  requeueImages,
 } from "./db";
 import {
   category,
@@ -26,6 +28,11 @@ import { deleted, entry, failNextWrite, memo, remote, remove, save, saveSent } f
 import { images, saveImage } from "./test/images";
 import { at } from "./test/time";
 import { memoImage } from "./test/memo";
+
+// 送信待ちを全部、送り終えたことにする
+async function clearOutbox(): Promise<void> {
+  for (const entry of await getOutbox()) await removeOutboxEntry(entry);
+}
 
 describe("書き込みと送信待ち", () => {
   it("保存すると、メモと送信待ち(put)が両方残る", async () => {
@@ -265,6 +272,21 @@ describe("画像", () => {
     expect(await thumb?.text()).toBe("i-thumb");
     expect(thumb?.type).toBe("image/webp");
     expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
+  });
+
+  it("積み直す(requeueImages)と、端末に両方残っている画像だけを送信待ちに積み、積んだかを返す", async () => {
+    await saveImage("both");
+    await putReceivedImage("thumbOnly", "thumb", new Blob(["x"]));
+    await clearOutbox();
+
+    expect(await requeueImages(["both", "thumbOnly", "absent"])).toBe(true);
+    expect(await getOutbox()).toEqual([entry("both", "put", "images")]);
+  });
+
+  it("積み直せる画像がなければ、何も積まず false", async () => {
+    await putReceivedImage("thumbOnly", "thumb", new Blob(["x"]));
+    expect(await requeueImages(["thumbOnly", "absent"])).toBe(false);
+    expect(await getOutbox()).toEqual([]);
   });
 
   it("残していない画像は undefined", async () => {
