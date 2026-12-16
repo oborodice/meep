@@ -728,6 +728,21 @@ describe("受け取った変更(applyRemote)", () => {
     expect(memos.trashed).toEqual([]);
   });
 
+  it("取り消しを出しているメモがほかでゴミ箱から戻されたら、取り消しを消す(押しても何も起きないため)", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("b");
+    memos.applyRemote({ saved: [writtenAt("b", 2)], deleted: [] });
+    expect(memos.justTrashed).toBeNull();
+    expect(ids(memos.list)).toEqual(["c", "b", "a"]);
+  });
+
+  it("取り消しを出しているメモが、ほかでゴミ箱の中のまま変わっても、取り消しはそのまま", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("b");
+    memos.applyRemote({ saved: [{ ...writtenAt("b", 2), trashedAt: 9 }], deleted: [] });
+    expect(memos.justTrashed).toBe("b");
+  });
+
   it("ほかのタブからの知らせも、同じく一覧に出す", async () => {
     const { memos } = await loadThree();
     browser.otherTabs.send({ saved: [writtenAt("new", 4)], deleted: ["b"] });

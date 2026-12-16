@@ -93,7 +93,7 @@ function deleteNow(id: string): void {
   notifyOtherTabs({ saved: [], deleted: [id] });
 }
 
-// 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除されたとき)
+// 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除された・ほかで戻されたとき)
 function clearUndo(): void {
   clearTimeout(undoTimer);
   justTrashed = null;
@@ -286,6 +286,8 @@ export const memos = {
       const i = indexOf(memo.id);
       if (i === -1) all.push(memo);
       else all[i] = memo;
+      // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
+      if (justTrashed === memo.id && memo.trashedAt === null) clearUndo();
     }
     if (saved.length > 0) sortList();
   },
