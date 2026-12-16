@@ -34,6 +34,7 @@ export default defineConfig({
       srcDir: "sw",
       filename: "sw.ts",
       // キャッシュする対象に、タブのアイコンを足す(既定は JS・CSS・HTML と manifest のアイコンだけ)。
+      // サインイン画面も、名前の上にこの絵を出すため、通信がないときに開いても絵が欠けないように。
       // maskable.svg は PNG を作るための元の絵なので入れない
       includeAssets: ["icon.svg"],
       // キャッシュする対象に、WebP を作るライブラリの WebAssembly(.wasm)も足す(既定は JS・CSS・HTML だけ)。

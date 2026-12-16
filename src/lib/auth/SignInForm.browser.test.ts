@@ -12,6 +12,7 @@ vi.mock("../sync/sync", () => ({ resumeSync: vi.fn() }));
 const passphrase = page.getByLabelText("パスフレーズ");
 const signInButton = page.getByRole("button", { name: "サインイン" });
 const alert = page.getByRole("alert");
+const heading = page.getByRole("heading", { level: 1 });
 // 入れるパスフレーズ
 const TYPED = "パスフレーズです";
 
@@ -31,14 +32,51 @@ function holdSignIn(): (result: SignInResult) => void {
 
 it("見出しに、アプリの名前(設定の名前。テストでは Test App)を出す", async () => {
   await render(SignInForm);
-  await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Test App");
+  await expect.element(heading).toHaveTextContent("Test App");
 });
 
-it("見出しは18pxで太め(前の枠の見出しと同じ)", async () => {
+it("見出しは24pxの太字で、真ん中にそろえる", async () => {
   await render(SignInForm);
-  const style = getComputedStyle(page.getByRole("heading", { level: 1 }).element());
-  expect(style.fontSize).toBe("18px");
-  expect(Number(style.fontWeight)).toBeGreaterThanOrEqual(600);
+  const style = getComputedStyle(heading.element());
+  expect(style.fontSize).toBe("24px");
+  expect(style.fontWeight).toBe("700");
+  expect(style.textAlign).toBe("center");
+});
+
+describe("アイコン", () => {
+  it("ホーム画面・タブと同じ絵を、64pxで真ん中に出し、飾りとして読み上げない", async () => {
+    await render(SignInForm);
+    const icon = heading.element().parentElement!.querySelector("img")!;
+    expect(icon.getAttribute("src")).toBe("/icon.svg");
+    expect(icon.alt).toBe("");
+    const box = icon.getBoundingClientRect();
+    const form = passphrase.element().closest("form")!.getBoundingClientRect();
+    expect([box.width, box.height]).toEqual([64, 64]);
+    expect(box.left - form.left).toBeCloseTo(form.right - box.right, 0);
+  });
+
+  it("絵を読み込める(置き場所の名前を変えたり、消したりしても気づけるように)", async () => {
+    await render(SignInForm);
+    const icon = heading.element().parentElement!.querySelector("img")!;
+    await icon.decode();
+    expect(icon.naturalWidth).toBeGreaterThan(0);
+  });
+
+  it("白い四角が背景に溶けないよう、四角の角丸(12px)に合わせて縁取る", async () => {
+    await render(SignInForm);
+    const style = getComputedStyle(heading.element().parentElement!.querySelector("img")!);
+    expect(style.borderTopWidth).toBe("1px");
+    expect(style.borderTopLeftRadius).toBe("12px");
+  });
+});
+
+it("アイコンと名前を1つのまとまりにし、名前と下の欄の間(24px)は、アイコンと名前の間(12px)より広い", async () => {
+  await render(SignInForm);
+  const icon = heading.element().parentElement!.querySelector("img")!.getBoundingClientRect();
+  const name = heading.element().getBoundingClientRect();
+  const input = passphrase.element().getBoundingClientRect();
+  expect(name.top - icon.bottom).toBe(12);
+  expect(input.top - name.bottom).toBe(24);
 });
 
 it("枠(カード)では囲まない(画面にほかに何もなく、枠で囲んだものはメモ1枚の印でもあるため)", async () => {
