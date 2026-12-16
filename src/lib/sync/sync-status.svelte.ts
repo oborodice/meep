@@ -57,7 +57,7 @@ export const syncStatus = {
     return stale;
   },
   // このメモが、送れるのを待っているか(送信待ちにあり、オフライン・前回送ったときに失敗した・送信待ちが長く残っている)。
-  // カードの印に使う。上の1行(SyncStatus.svelte)が出る条件と同じにし、送っている途中(すぐ終わる)は含めない。
+  // カードの印に使う。同期の知らせ(SyncStatus.svelte)が出る条件と同じにし、送っている途中(すぐ終わる)は含めない。
   // 書くたびに印が一瞬出て、ちらつかないように
   isWaiting(id: string): boolean {
     return (!online || failing || stale) && pendingIds.has(id);

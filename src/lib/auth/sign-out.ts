@@ -36,7 +36,7 @@ async function tellServer(): Promise<SignOutResult | undefined> {
 export async function signOut({ discardUnsent = false } = {}): Promise<SignOutResult> {
   if (!discardUnsent) {
     await syncNow();
-    // 数え方(画像は数えない)は、同期の行と同じにする
+    // 数え方(画像は数えない)は、同期の知らせと同じにする
     await syncStatus.refresh();
     if ((await getOutbox()).length > 0) return { kind: "unsent", count: syncStatus.pending };
   }

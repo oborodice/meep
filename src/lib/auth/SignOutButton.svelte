@@ -24,7 +24,7 @@
       unsentCount = result.count;
       unsentDialog.open();
     } else if (result.kind === "outdated") {
-      // 画面が古いことは同期の行にも出る(sign-out.ts)ため、ここでは押したサインアウトがどうなったかを伝える
+      // 画面が古いことは同期の知らせにも出る(sign-out.ts)ため、ここでは押したサインアウトがどうなったかを伝える
       error = "サインアウトできませんでした。更新してから、再度試してください。";
       outdated = true;
     } else if (result.kind === "failed") {

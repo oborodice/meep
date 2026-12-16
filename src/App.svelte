@@ -7,9 +7,8 @@
   import { route } from "./lib/nav/route.svelte";
   import { session } from "./lib/auth/session.svelte";
   import SyncButton from "./lib/sync/SyncButton.svelte";
-  import SyncStatus from "./lib/sync/SyncStatus.svelte";
   import { syncStatus } from "./lib/sync/sync-status.svelte";
-  import UndoTrash from "./lib/memos/UndoTrash.svelte";
+  import Notices from "./lib/Notices.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import { followThemeElsewhere } from "./lib/theme/theme";
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
@@ -18,6 +17,9 @@
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
+
+  // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
+  let noticesSpace = $state(0);
 </script>
 
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように。
@@ -50,11 +52,14 @@
       </SettingsMenu>
     {/snippet}
 
-    <SyncStatus />
-    <!-- 画面が古い(サーバーが 409 を返した)間は、書く欄・カードを操作できなくする(inert)。書いても送れず、
-         端末に溜まり続けるため(端末に保存する形を変える版では、更新したときに消える)。同期の行の更新ボタンは、この外に置く -->
+    <!-- 画面が古い(サーバーが 409 を返した)間は、書く欄・カードを操作できなくする(inert。取り消しは Notices.svelte で同じく止める)。書いても送れず、
+         端末に溜まり続けるため(端末に保存する形を変える版では、更新したときに消える)。同期の知らせの更新ボタンは、この外(Notices.svelte)に置く -->
     <!-- 縦に並べ、残りの高さまで広げる(メモがないときの文言を、残りの高さの上下の真ん中に出すため) -->
-    <div class="flex flex-1 flex-col gap-4" inert={syncStatus.outdated}>
+    <div
+      class="flex flex-1 flex-col gap-4"
+      style:padding-bottom="{noticesSpace}px"
+      inert={syncStatus.outdated}
+    >
       {#if route.current.kind === "all"}
         <MemoForm />
         <MemoList
@@ -69,9 +74,8 @@
       {:else}
         <TrashList />
       {/if}
-
-      <UndoTrash />
     </div>
+    <Notices bind:space={noticesSpace} />
     <ImageViewerHost />
   </AppShell>
 {/if}

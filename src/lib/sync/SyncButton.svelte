@@ -17,7 +17,7 @@
 </script>
 
 <!-- 同期ボタン。ほかの端末の変更を30秒待たずに見たいとき、送れたかを確かめたいときに押す。
-     同期している間は押せなくし、アイコンを回す。結果は上の1行(SyncStatus.svelte)に出す -->
+     同期している間は押せなくし、アイコンを回す。結果は同期の知らせ(SyncStatus.svelte。画面の下に重ねて出す)に出す -->
 <button
   type="button"
   class="btn btn-ghost btn-square btn-sm"

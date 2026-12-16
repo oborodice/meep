@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
+import { contrastWithBackground } from "../../test/color";
 import SyncStatus from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -74,6 +75,23 @@ it.each([
     .element(notice)
     .toHaveTextContent("未送信のメモが2件、1日以上残っています。通信の状態を確認してください。");
   await expect.element(notice).toHaveClass("text-error");
+});
+
+describe.each(["light", "dark"])("%s のテーマ", (theme) => {
+  it.each([
+    ["ふだんの知らせ", { pending: 1, online: false }],
+    ["赤の知らせ", { pending: 1, stale: true }],
+  ])("%sの文字は、知らせの枠の背景に対して、色の比が4.5以上", async (_, state) => {
+    document.documentElement.dataset.theme = theme;
+    onTestFinished(() => {
+      delete document.documentElement.dataset.theme;
+    });
+    Object.assign(fakeSyncStatus, state);
+    await render(SyncStatus);
+    await expect.element(notice).toBeVisible();
+    const text = notice.element().querySelector("span")!;
+    expect(await contrastWithBackground(text)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 it("ふだんの知らせは、赤にしない(自動で送り直し、利用者がすることはないため)", async () => {

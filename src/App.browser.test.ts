@@ -163,18 +163,43 @@ describe("サインインが要らないとき", () => {
   });
 });
 
-describe("画面が古いとき", () => {
-  it("書く欄・カード・取り消しを操作できなくし、同期の行の更新ボタンは操作できる", async () => {
+describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱の取り消し)", () => {
+  it("出し入れしても、書く欄は動かない(押そうとした所がずれないように)", async () => {
     fakeMemos.list = [memo("a", "メモA")];
-    fakeMemos.justTrashed = "x";
+    await render(App);
+    const top = () => memoInput.element().getBoundingClientRect().top;
+    const before = top();
+    noticesAreDue();
+    await expect.element(undoButton).toBeVisible();
+    expect(top()).toBe(before);
+  });
+
+  it("出ている間、一番下まで動かせば、最後のカードは知らせに隠れない", async () => {
+    fakeMemos.list = Array.from({ length: 10 }, (_, i) => memo(`m${i}`, `メモ${i}`));
+    noticesAreDue();
+    await render(App);
+    await expect.element(undoButton).toBeVisible();
+    const last = () => memoCards.last().element().closest("article")!.getBoundingClientRect();
+    const notices = () => syncNotice.element().closest('[role="status"]')!.getBoundingClientRect();
+    // 余白は、知らせを描いた後に足すため、足し終わるまで、一番下まで動かし直して確かめる
+    await expect
+      .poll(() => {
+        scrollToBottom();
+        return last().bottom <= notices().top;
+      })
+      .toBe(true);
+  });
+});
+
+describe("画面が古いとき", () => {
+  // 取り消しと更新ボタンは、Notices のテストで確かめている
+  it("書く欄・カードを操作できなくする", async () => {
+    fakeMemos.list = [memo("a", "メモA")];
     fakeSyncStatus.outdated = true;
     await render(App);
-    const updateButton = page.getByRole("button", { name: "更新する" });
-    await expect.element(updateButton).toBeVisible();
-    expect(isInert(updateButton.element())).toBe(false);
+    await expect.element(memoInput).toBeVisible();
     expect(isInert(memoInput.element())).toBe(true);
     expect(isInert(memoCards.element())).toBe(true);
-    expect(isInert(undoButton.element())).toBe(true);
   });
 
   it("古くなければ、操作できる", async () => {

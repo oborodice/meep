@@ -1,0 +1,82 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import { fakeMemos, resetMemos } from "../test/fake-memos.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../test/fake-sync-status.svelte";
+import { isInert } from "../test/inert";
+import NoticesWithSpace from "../test/NoticesWithSpace.svelte";
+
+// 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
+// 上で読み込んだものはまだ使えず、中で読み込む(読み込んだものは同じものになる)
+vi.mock("./sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
+vi.mock("./memos/memos.svelte", async () => ({
+  memos: (await import("../test/fake-memos.svelte")).fakeMemos,
+}));
+
+const syncNotice = page.getByText(/^オフラインです/);
+const undoButton = page.getByRole("button", { name: "元に戻す" });
+
+// 一覧の下に空けておく余白(Notices が決めた値)
+function space(): number {
+  return Number(document.querySelector("[data-space]")!.getAttribute("data-space"));
+}
+
+// 知らせの囲みの高さ
+function noticesHeight(): number {
+  return undoButton.element().closest(".toast")!.getBoundingClientRect().height;
+}
+
+beforeEach(() => {
+  resetMemos();
+  resetSyncStatus();
+});
+
+// 同期の知らせと取り消しが、両方出る状態にする
+function bothDue() {
+  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  fakeMemos.justTrashed = "x";
+}
+
+it("画面の下に、同期の知らせ、その下に取り消しの順に積む(押したばかりの操作の知らせを下に)", async () => {
+  bothDue();
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  const sync = syncNotice.element().closest('[role="status"]')!.getBoundingClientRect();
+  const undo = undoButton.element().getBoundingClientRect();
+  expect(sync.bottom).toBeLessThanOrEqual(undo.top);
+  expect(innerHeight - undo.bottom).toBeLessThan(40);
+});
+
+it("知らせが出たら、余白をその高さまで広げる", async () => {
+  await render(NoticesWithSpace);
+  expect(space()).toBe(0);
+  bothDue();
+  await expect.element(undoButton).toBeVisible();
+  await expect.poll(space).toBe(noticesHeight());
+});
+
+it("知らせが消えても、余白は狭めない(一番下まで動かしていたときに、一覧がずれないように)", async () => {
+  bothDue();
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  await expect.poll(space).toBeGreaterThan(0);
+  const shown = space();
+  Object.assign(fakeSyncStatus, { pending: 0, online: true });
+  fakeMemos.justTrashed = null;
+  await expect.element(undoButton).not.toBeInTheDocument();
+  // 知らせの高さは、消えた後に少し遅れて伝わるため、伝わるのを待ってから比べる
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(space()).toBe(shown);
+});
+
+it("画面が古い間は、取り消しを操作できなくし、同期の知らせの更新ボタンは操作できる", async () => {
+  fakeSyncStatus.outdated = true;
+  fakeMemos.justTrashed = "x";
+  await render(NoticesWithSpace);
+  const updateButton = page.getByRole("button", { name: "更新する" });
+  await expect.element(updateButton).toBeVisible();
+  expect(isInert(updateButton.element())).toBe(false);
+  expect(isInert(undoButton.element())).toBe(true);
+});

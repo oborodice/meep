@@ -51,11 +51,18 @@
   }
 </script>
 
-<!-- ふだんは自動で送り直し、利用者がすることはないため、目立つ色(赤・黄)にせず控えめな色にする。
+<!-- 画面の下に重ねて出す知らせの1つ(Notices.svelte。出し入れで、書く欄や一覧がずれないように)。
+     ふだんは自動で送り直し、利用者がすることはないため、目立つ色(赤・黄)にせず控えめな色にする。
      1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にする。
-     画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため) -->
+     画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため)。
+     文言と更新ボタンは1つの span に入れ、知らせの枠(alert。中を横に並べる)の中でも、文として続けて折り返す -->
 {#if notice}
-  <p class={["text-sm", notice.urgent ? "text-error" : "text-base-content/70"]} role="status">
-    {notice.text}{#if syncStatus.outdated}<UpdateButton />{/if}
-  </p>
+  <div
+    class={["alert text-sm", notice.urgent ? "text-error" : "text-base-content/70"]}
+    role="status"
+  >
+    <span
+      >{notice.text}{#if syncStatus.outdated}<UpdateButton />{/if}</span
+    >
+  </div>
 {/if}
