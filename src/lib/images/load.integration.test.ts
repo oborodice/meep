@@ -70,6 +70,51 @@ describe("端末の保存にないとき", () => {
   });
 });
 
+describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
+  // 開けるまでサーバーの応えを待たせる
+  function slowServer(answer: () => Response | number) {
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    const sent = server(async () => {
+      await opened;
+      return answer();
+    });
+    return { sent, open };
+  }
+
+  it("サーバーには1回だけ頼み、両方に同じ画像を返す", async () => {
+    const { sent, open } = slowServer(() => image("from-server"));
+    const first = loadImage("i", "large");
+    const second = loadImage("i", "large");
+    open();
+
+    expect(await text(await first)).toBe("from-server");
+    expect(await text(await second)).toBe("from-server");
+    expect(sent.requests()).toEqual(["GET /api/app/images/i/large"]);
+  });
+
+  it("大きさが違えば、別に読む", async () => {
+    const { sent, open } = slowServer(() => image("from-server"));
+    const large = loadImage("i", "large");
+    const thumb = loadImage("i", "thumb");
+    open();
+    await Promise.all([large, thumb]);
+    expect(sent.requests()).toEqual(["GET /api/app/images/i/large", "GET /api/app/images/i/thumb"]);
+  });
+
+  it("失敗したら、両方に同じ失敗を返し、次はまた読みに行く", async () => {
+    const { sent, open } = slowServer(() => 500);
+    const first = loadImage("i", "thumb");
+    const second = loadImage("i", "thumb");
+    open();
+    await expect(first).rejects.toThrow("Failed to fetch image i/thumb (500)");
+    await expect(second).rejects.toThrow("Failed to fetch image i/thumb (500)");
+
+    await expect(loadImage("i", "thumb")).rejects.toThrow();
+    expect(sent.requests()).toHaveLength(2);
+  });
+});
+
 describe("読めないとき", () => {
   it("サインインが要る(401)なら UnauthorizedError", async () => {
     server(() => 401);
