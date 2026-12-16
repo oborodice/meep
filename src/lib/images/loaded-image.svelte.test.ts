@@ -97,7 +97,7 @@ describe("出せないとき", () => {
   });
 
   it.each([
-    ["ログインが要る(401)", new UnauthorizedError()],
+    ["サインインが要る(401)", new UnauthorizedError()],
     ["画面が古い(409)", new OutdatedError()],
   ])("%sなら、出さず、記録もしない(同期の処理が画面に出すため)", async (_, thrown) => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

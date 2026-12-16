@@ -66,7 +66,7 @@ describe("ブラウザに起こされたとき(sync)", () => {
   });
 
   it.each([
-    ["ログインが要る(401)", new UnauthorizedError()],
+    ["サインインが要る(401)", new UnauthorizedError()],
     ["画面が古い(409)", new OutdatedError()],
   ])("%sなら、失敗にしない(起こし直しても送れないため)", async (_, error) => {
     vi.mocked(sendAll).mockRejectedValue(error);

@@ -19,7 +19,7 @@ function added<K extends keyof HTMLElementTagNameMap>(
 const APP_COLOR = "rgb(37, 99, 235)";
 
 describe.each(["light", "dark"])("%s のテーマ", (theme) => {
-  it("主の色のボタン(「追加」「ログイン」等)は、アプリの色で塗り、文字を読める(比4.5以上)", async () => {
+  it("主の色のボタン(「追加」「サインイン」等)は、アプリの色で塗り、文字を読める(比4.5以上)", async () => {
     document.documentElement.dataset.theme = theme;
     const button = added("button", "btn btn-primary");
     button.textContent = "追加";

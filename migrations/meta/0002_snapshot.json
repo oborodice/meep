@@ -81,8 +81,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "login_throttle": {
-      "name": "login_throttle",
+    "sign_in_throttle": {
+      "name": "sign_in_throttle",
       "columns": {
         "id": {
           "name": "id",
@@ -111,9 +111,9 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {
-        "login_throttle_single_row": {
-          "name": "login_throttle_single_row",
-          "value": "\"login_throttle\".\"id\" = 1"
+        "sign_in_throttle_single_row": {
+          "name": "sign_in_throttle_single_row",
+          "value": "\"sign_in_throttle\".\"id\" = 1"
         }
       }
     },

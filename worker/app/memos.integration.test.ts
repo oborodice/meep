@@ -2,10 +2,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { MemosResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
-import { logIn, newId } from "../test/api";
+import { signIn, newId } from "../test/api";
 import { api, find, memosSeq, pull, put, putRaw, remove } from "../test/memos";
 
-beforeAll(logIn);
+beforeAll(signIn);
 
 // putRaw で送る、正しいメモの中身(受け付ける値を確かめるときは、ここから1か所だけ変える)
 const memo = {

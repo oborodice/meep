@@ -1,10 +1,10 @@
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAX_IMAGE_BYTES } from "#shared/image";
-import { callApi, logIn, newId } from "../test/api";
+import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
 
-beforeAll(logIn);
+beforeAll(signIn);
 
 // 送る中身。ArrayBuffer の上のものに限る(SharedArrayBuffer の上のものは、fetch の本文として型が通らないことがある)
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -177,7 +177,7 @@ describe("受け付ける値", () => {
   });
 });
 
-it("ログインしていない端末から送られたものは、置かない", async () => {
+it("サインインしていない端末から送られたものは、置かない", async () => {
   const id = newId();
   await exports.default.fetch(`https://meep.test/api/app/images/${id}/large`, {
     method: "PUT",
@@ -187,7 +187,7 @@ it("ログインしていない端末から送られたものは、置かない"
   expect((await getImage(`${id}/large`)).status).toBe(404);
 });
 
-it("ログインしていない端末は、置くのも返すのも 401", async () => {
+it("サインインしていない端末は、置くのも返すのも 401", async () => {
   const id = newId();
   await putImage(`${id}/large`, webp());
   const url = `https://meep.test/api/app/images/${id}/large`;

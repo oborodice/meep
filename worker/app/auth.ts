@@ -3,23 +3,23 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
-import type { LoginInput } from "#shared/api";
+import type { SignInInput } from "#shared/api";
 import { DAY_MS } from "#shared/time";
 import type { AppEnv } from "../env";
-import { devices, loginThrottle } from "../schema";
+import { devices, signInThrottle } from "../schema";
 import { sameSecret, sha256 } from "../secret";
 import { validate } from "../validate";
 
-// 合言葉でログインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
+// 合言葉でサインインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 
 const TOKEN_COOKIE = "meep_token";
-// この期間使わなかった端末は、ログインし直す。使うたびに延びる
+// この期間使わなかった端末は、サインインし直す。使うたびに延びる
 const TOKEN_TTL_MS = 90 * DAY_MS;
 // 最後に使った時刻は、前回からこれ以上空いたときだけ書き直す(リクエストのたびにD1へ書かないため)
 const TOUCH_INTERVAL_MS = DAY_MS;
-// 合言葉の失敗がこの回数続いたら、しばらくログインを受け付けない(総当たり対策)
-const MAX_LOGIN_FAILURES = 5;
-const LOGIN_LOCK_MS = 15 * 60 * 1000;
+// 合言葉の失敗がこの回数続いたら、しばらくサインインを受け付けない(総当たり対策)
+const MAX_SIGN_IN_FAILURES = 5;
+const SIGN_IN_LOCK_MS = 15 * 60 * 1000;
 // 期限内の端末か(最後に使ってから TOKEN_TTL_MS たっていない)。使える端末を探すときと、期限切れの行を消すときで、境目をそろえる
 function isAlive(now: number): SQL {
   return gt(devices.lastUsedAt, now - TOKEN_TTL_MS);
@@ -28,9 +28,9 @@ function isAlive(now: number): SQL {
 // 端末の一覧で見分けるために残す User-Agent の長さの上限(普通は数百文字)
 const USER_AGENT_MAX_LENGTH = 500;
 
-const loginInput = z.object({
+const signInInput = z.object({
   passphrase: z.string().min(1).max(1000),
-}) satisfies z.ZodType<LoginInput>;
+}) satisfies z.ZodType<SignInInput>;
 
 function toHex(bytes: ArrayBuffer | Uint8Array): string {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -58,39 +58,39 @@ function setTokenCookie(c: Context<AppEnv>, token: string): void {
 // 総当たり対策。止めているなら、受け付けるまでの残り(ミリ秒)を返す。止めていなければ 0
 async function getLockRemaining(db: DrizzleD1Database, now: number): Promise<number> {
   const row = await db
-    .select({ lockedUntil: loginThrottle.lockedUntil })
-    .from(loginThrottle)
-    .where(eq(loginThrottle.id, 1))
+    .select({ lockedUntil: signInThrottle.lockedUntil })
+    .from(signInThrottle)
+    .where(eq(signInThrottle.id, 1))
     .get();
-  if (!row) throw new Error("login_throttle is not initialized");
+  if (!row) throw new Error("sign_in_throttle is not initialized");
   return Math.max(0, row.lockedUntil - now);
 }
 
 // 失敗を数え、上限に達したら止める(止めたら数え直す)。右辺の failures は書き換える前の値
 async function recordFailure(db: DrizzleD1Database, now: number): Promise<void> {
-  const reachesLimit = sql`${loginThrottle.failures} + 1 >= ${MAX_LOGIN_FAILURES}`;
+  const reachesLimit = sql`${signInThrottle.failures} + 1 >= ${MAX_SIGN_IN_FAILURES}`;
   await db
-    .update(loginThrottle)
+    .update(signInThrottle)
     .set({
-      failures: sql`CASE WHEN ${reachesLimit} THEN 0 ELSE ${loginThrottle.failures} + 1 END`,
-      lockedUntil: sql`CASE WHEN ${reachesLimit} THEN ${now + LOGIN_LOCK_MS} ELSE ${loginThrottle.lockedUntil} END`,
+      failures: sql`CASE WHEN ${reachesLimit} THEN 0 ELSE ${signInThrottle.failures} + 1 END`,
+      lockedUntil: sql`CASE WHEN ${reachesLimit} THEN ${now + SIGN_IN_LOCK_MS} ELSE ${signInThrottle.lockedUntil} END`,
     })
-    .where(eq(loginThrottle.id, 1));
+    .where(eq(signInThrottle.id, 1));
 }
 
 // 成功したら数え直す(失敗がなければ書き込まない)
 async function resetFailures(db: DrizzleD1Database): Promise<void> {
   await db
-    .update(loginThrottle)
+    .update(signInThrottle)
     .set({ failures: 0 })
-    .where(and(eq(loginThrottle.id, 1), gt(loginThrottle.failures, 0)));
+    .where(and(eq(signInThrottle.id, 1), gt(signInThrottle.failures, 0)));
 }
 
 const app = new Hono<AppEnv>();
 
 // 合言葉が合えば、端末トークンを作って渡す。D1 にはハッシュだけを残す。
 // 失敗が続いたら、しばらくは合言葉を確かめずに 429 を返す
-app.post("/login", validate("json", loginInput), async (c) => {
+app.post("/sign-in", validate("json", signInInput), async (c) => {
   const { passphrase } = c.req.valid("json");
   if (!c.env.PASSPHRASE) throw new Error("PASSPHRASE is not configured");
 
@@ -107,7 +107,7 @@ app.post("/login", validate("json", loginInput), async (c) => {
     return c.json({ error: "Invalid passphrase" }, 401);
   }
   await resetFailures(db);
-  // 期限切れの端末の行を、ついでに消す(ログインし直すたびに行が増え、残り続けるため)
+  // 期限切れの端末の行を、ついでに消す(サインインし直すたびに行が増え、残り続けるため)
   await db.delete(devices).where(not(isAlive(now)));
 
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
@@ -124,9 +124,9 @@ app.post("/login", validate("json", loginInput), async (c) => {
   return c.body(null, 204);
 });
 
-// ログアウトする。この端末の行を消し(盗まれたトークンも使えなくなる)、Cookie も消す。
-// Cookie がない・知らないトークンでも 204(もう締め出されているため、画面はそのままログアウトを進めてよい)
-app.post("/logout", async (c) => {
+// サインアウトする。この端末の行を消し(盗まれたトークンも使えなくなる)、Cookie も消す。
+// Cookie がない・知らないトークンでも 204(もう締め出されているため、画面はそのままサインアウトを進めてよい)
+app.post("/sign-out", async (c) => {
   const token = getCookie(c, TOKEN_COOKIE);
   if (token) await c.var.db.delete(devices).where(eq(devices.tokenHash, await hashToken(token)));
   deleteCookie(c, TOKEN_COOKIE, TOKEN_COOKIE_OPTIONS);

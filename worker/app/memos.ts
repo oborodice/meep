@@ -29,7 +29,7 @@ const memoInput = z.object({
 
 const app = new Hono<AppEnv>();
 
-// メモは、ログインした端末からだけ読み書きできる
+// メモは、サインインした端末からだけ読み書きできる
 app.use(requireDevice);
 
 // since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。

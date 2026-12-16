@@ -16,7 +16,7 @@ import { IMAGE_KINDS } from "./image";
 export const SYNC_TAG = "outbox";
 
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる。
-// ログインが要るとき(401)は UnauthorizedError、画面が古いとき(409)は OutdatedError を投げる。
+// サインインが要るとき(401)は UnauthorizedError、画面が古いとき(409)は OutdatedError を投げる。
 // 画像は、メモ・カテゴリより先に送る(送信待ちは ID の順に読まれるため、並べ直す)。
 // メモが先に届くと、ほかの端末が、まだサーバーにない画像を読みに行くため
 export async function sendAll(): Promise<void> {
@@ -33,7 +33,7 @@ async function send(entry: OutboxEntry): Promise<void> {
   if (!response) return;
 
   if (response.ok) return removeOutboxEntry(entry);
-  // 401(未ログイン・期限切れ)は、ログインすれば送れるため捨てずに残す
+  // 401(未サインイン・期限切れ)は、サインインすれば送れるため捨てずに残す
   if (response.status === 401) throw new api.UnauthorizedError();
   // 409(画面が古い)は、新しい版にすれば送れるため捨てずに残す(古い画面の送信が断られて、書いたメモが消えないように)
   if (response.status === 409) throw new api.OutdatedError();

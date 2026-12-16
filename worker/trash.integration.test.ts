@@ -3,13 +3,13 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DAY_MS } from "#shared/time";
 import worker from "./index";
-import { logIn, newId } from "./test/api";
+import { signIn, newId } from "./test/api";
 import { find, put } from "./test/memos";
 
 // 定期処理が動く時刻
 const NOW = 100 * DAY_MS;
 
-beforeAll(logIn);
+beforeAll(signIn);
 
 // 定期処理を、NOW に動いたものとして動かす。Worker の定期処理を、本番と同じ形の引数で直接呼ぶ。
 // テストの仕組みの exports.default.scheduled は、渡したものをそのまま引数にして呼ぶため(時刻が日付の形のまま届く)、使わない

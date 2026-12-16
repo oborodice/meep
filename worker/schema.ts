@@ -49,23 +49,23 @@ export const counters = sqliteTable("counters", {
   value: integer("value").notNull(),
 });
 
-// ログインした端末。端末トークンそのものは持たず、ハッシュだけを持つ(このテーブルが漏れても、なりすませないように)
+// サインインした端末。端末トークンそのものは持たず、ハッシュだけを持つ(このテーブルが漏れても、なりすませないように)
 export const devices = sqliteTable("devices", {
   id: text("id").primaryKey(), // サーバーで作ったUUID
   tokenHash: text("token_hash").notNull().unique(), // 端末トークンのSHA-256(16進数)
-  userAgent: text("user_agent").notNull(), // ログインしたときのUser-Agent。端末の一覧で見分けるため
-  createdAt: integer("created_at").notNull(), // ログインした時刻
+  userAgent: text("user_agent").notNull(), // サインインしたときのUser-Agent。端末の一覧で見分けるため
+  createdAt: integer("created_at").notNull(), // サインインした時刻
   lastUsedAt: integer("last_used_at").notNull(), // 最後に使った時刻。長く使わなければ切れる
 });
 
-// ログインの失敗の記録(総当たり対策)。行は1つだけ(id = 1。最初の行は migrations/0001_seed_rows.sql で入れる)。
+// サインインの失敗の記録(総当たり対策)。行は1つだけ(id = 1。最初の行は migrations/0001_seed_rows.sql で入れる)。
 // 端末ごと・IPアドレスごとではなく、全体で数える(いくつものIPアドレスから試されても止められるように)
-export const loginThrottle = sqliteTable(
-  "login_throttle",
+export const signInThrottle = sqliteTable(
+  "sign_in_throttle",
   {
     id: integer("id").primaryKey(),
     failures: integer("failures").notNull(), // 続けて失敗した回数。成功したとき・止めたときに0に戻す
-    lockedUntil: integer("locked_until").notNull(), // この時刻まで、ログインを受け付けない
+    lockedUntil: integer("locked_until").notNull(), // この時刻まで、サインインを受け付けない
   },
-  (t) => [check("login_throttle_single_row", sql`${t.id} = 1`)],
+  (t) => [check("sign_in_throttle_single_row", sql`${t.id} = 1`)],
 );

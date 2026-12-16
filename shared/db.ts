@@ -247,7 +247,7 @@ function writeWithOutbox<S extends OutboxStore>(
     .catch(console.error);
 }
 
-// 端末に保存したものを全部消す(ログアウトしたとき)。メモ・カテゴリ・画像・送信待ち・受け取った番号。
+// 端末に保存したものを全部消す(サインアウトしたとき)。メモ・カテゴリ・画像・送信待ち・受け取った番号。
 // 1つのトランザクションで消し、一部だけ残らないようにする。置き場所を足しても消し漏れないよう、名前は書き並べずに読む
 export async function clearAll(): Promise<void> {
   const database = await db;

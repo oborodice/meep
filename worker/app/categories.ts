@@ -23,7 +23,7 @@ const categoryInput = z.object({
 
 const app = new Hono<AppEnv>();
 
-// カテゴリも、ログインした端末からだけ読み書きできる
+// カテゴリも、サインインした端末からだけ読み書きできる
 app.use(requireDevice);
 
 // since より後に変わったカテゴリを返す(削除したカテゴリも含む)。メモの受け取りと同じ形

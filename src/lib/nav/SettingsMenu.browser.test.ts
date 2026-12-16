@@ -59,7 +59,7 @@ it("もう一度押す・Esc・外を押すと閉じる", async () => {
   expect(isOpen()).toBe(false);
 });
 
-it("中を押しても閉じない(テーマを選び直す・ログアウトを確かめる間、開いたままにする)", async () => {
+it("中を押しても閉じない(テーマを選び直す・サインアウトを確かめる間、開いたままにする)", async () => {
   await show();
   await gear.click();
   await inside.click();
@@ -106,7 +106,7 @@ it("開いている間は、歯車に薄い背景を付け(どのボタンで開
 
 it("中身の後ろに画面に出ない要素(確かめの dialog)が続いても、下の余白は上と同じ", async () => {
   await show();
-  // ログアウトのボタンの後ろに、確かめの画面が続く形をまねる(閉じている間は、名前で探せないため、メニューの中から探す)
+  // サインアウトのボタンの後ろに、確かめの画面が続く形をまねる(閉じている間は、名前で探せないため、メニューの中から探す)
   document.querySelector("[popover] button")!.after(document.createElement("dialog"));
   await gear.click();
   await expect.element(inside).toBeVisible();

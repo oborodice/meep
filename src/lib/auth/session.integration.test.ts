@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "#shared/test/server";
-import { LOGGED_IN_KEY, stubBrowser } from "../../test/browser";
+import { SIGNED_IN_KEY, stubBrowser } from "../../test/browser";
 
 beforeEach(() => {
   // 読み込んだときの値を確かめるため、テストごとに読み込み直す
   vi.resetModules();
 });
 
-// ログインしたことがあるかを決めてから、ログインの状態と見張りの補助を読み込む(見張りの補助も、同じ Svelte を使うように一緒に読み込み直す)
-async function load(loggedIn = true) {
-  stubBrowser({ loggedIn });
+// サインインしたことがあるかを決めてから、サインインの状態と見張りの補助を読み込む(見張りの補助も、同じ Svelte を使うように一緒に読み込み直す)
+async function load(signedIn = true) {
+  stubBrowser({ signedIn });
   const { session } = await import("./session.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
   return { session, watch, flushSync };
@@ -25,49 +25,49 @@ function locked(seconds?: string): Response {
 
 describe("開いたとき", () => {
   it.each([
-    ["印があれば、ログインは要らない", true, false],
-    ["印がなければ、ログインが要る", false, true],
-  ])("%s", async (_, loggedIn, required) => {
-    const { session } = await load(loggedIn);
-    expect(session.loginRequired).toBe(required);
+    ["印があれば、サインインは要らない", true, false],
+    ["印がなければ、サインインが要る", false, true],
+  ])("%s", async (_, signedIn, required) => {
+    const { session } = await load(signedIn);
+    expect(session.signInRequired).toBe(required);
   });
 });
 
-describe("ログインが要る状態にする(requireLogin)", () => {
-  it("印を消し、ログインが要る状態にする", async () => {
+describe("サインインが要る状態にする(requireSignIn)", () => {
+  it("印を消し、サインインが要る状態にする", async () => {
     const { session } = await load();
-    session.requireLogin();
-    expect(session.loginRequired).toBe(true);
-    expect(localStorage.getItem(LOGGED_IN_KEY)).toBeNull();
+    session.requireSignIn();
+    expect(session.signInRequired).toBe(true);
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
   });
 });
 
-describe("合言葉でログインする(login)", () => {
-  it("合言葉を送り、成功したら印を付けて、ログインが要らない状態にする", async () => {
+describe("合言葉でサインインする(signIn)", () => {
+  it("合言葉を送り、成功したら印を付けて、サインインが要らない状態にする", async () => {
     const sent = server();
     const { session } = await load(false);
 
-    expect(await session.login("合言葉")).toEqual({ kind: "ok" });
-    expect(sent.requests()).toEqual(["POST /api/app/auth/login"]);
+    expect(await session.signIn("合言葉")).toEqual({ kind: "ok" });
+    expect(sent.requests()).toEqual(["POST /api/app/auth/sign-in"]);
     expect(sent.bodies()).toEqual([{ passphrase: "合言葉" }]);
     expect(sent.contentTypes()).toEqual(["application/json"]);
-    expect(session.loginRequired).toBe(false);
-    expect(localStorage.getItem(LOGGED_IN_KEY)).not.toBeNull();
+    expect(session.signInRequired).toBe(false);
+    expect(localStorage.getItem(SIGNED_IN_KEY)).not.toBeNull();
   });
 
-  it("401 は、合言葉の誤り。ログインが要るまま", async () => {
+  it("401 は、合言葉の誤り。サインインが要るまま", async () => {
     server(() => 401);
     const { session } = await load(false);
-    expect(await session.login("違う合言葉")).toEqual({ kind: "invalid" });
-    expect(session.loginRequired).toBe(true);
-    expect(localStorage.getItem(LOGGED_IN_KEY)).toBeNull();
+    expect(await session.signIn("違う合言葉")).toEqual({ kind: "invalid" });
+    expect(session.signInRequired).toBe(true);
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
   });
 
-  it("409 は、画面が古い。ログインが要るまま", async () => {
+  it("409 は、画面が古い。サインインが要るまま", async () => {
     server(() => 409);
     const { session } = await load(false);
-    expect(await session.login("合言葉")).toEqual({ kind: "outdated" });
-    expect(session.loginRequired).toBe(true);
+    expect(await session.signIn("合言葉")).toEqual({ kind: "outdated" });
+    expect(session.signInRequired).toBe(true);
   });
 
   it.each([
@@ -80,16 +80,16 @@ describe("合言葉でログインする(login)", () => {
     async (_, minutes, seconds) => {
       server(() => locked(seconds));
       const { session } = await load(false);
-      expect(await session.login("合言葉")).toEqual({ kind: "locked", minutes });
-      expect(session.loginRequired).toBe(true);
+      expect(await session.signIn("合言葉")).toEqual({ kind: "locked", minutes });
+      expect(session.signInRequired).toBe(true);
     },
   );
 
   it.each([400, 500])("そのほかの応答(%d 等)は、失敗", async (status) => {
     server(() => status);
     const { session } = await load(false);
-    expect(await session.login("合言葉")).toEqual({ kind: "failed" });
-    expect(session.loginRequired).toBe(true);
+    expect(await session.signIn("合言葉")).toEqual({ kind: "failed" });
+    expect(session.signInRequired).toBe(true);
   });
 
   it("通信の失敗は、記録して失敗にする", async () => {
@@ -99,20 +99,20 @@ describe("合言葉でログインする(login)", () => {
     });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { session } = await load(false);
-    expect(await session.login("合言葉")).toEqual({ kind: "failed" });
+    expect(await session.signIn("合言葉")).toEqual({ kind: "failed" });
     expect(error).toHaveBeenCalledWith(failure);
-    expect(session.loginRequired).toBe(true);
+    expect(session.signInRequired).toBe(true);
   });
 });
 
 describe("画面に伝わる", () => {
-  it("ログインが要るかの変化(ログインする・ログインが要る状態にする)が、画面に伝わる", async () => {
+  it("サインインが要るかの変化(サインインする・サインインが要る状態にする)が、画面に伝わる", async () => {
     server();
     const { session, watch, flushSync } = await load(false);
-    const seen = watch(() => session.loginRequired);
-    await session.login("合言葉");
+    const seen = watch(() => session.signInRequired);
+    await session.signIn("合言葉");
     flushSync();
-    session.requireLogin();
+    session.requireSignIn();
     flushSync();
     expect(seen).toEqual([true, false, true]);
   });

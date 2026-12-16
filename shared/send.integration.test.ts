@@ -104,7 +104,7 @@ describe("送れなかったもの", () => {
   );
 
   it.each([
-    ["401 は、ログインすれば", 401, UnauthorizedError],
+    ["401 は、サインインすれば", 401, UnauthorizedError],
     ["409(画面が古い)は、新しい版にすれば", 409, OutdatedError],
   ])("%s送れるため、残して止まる(後ろも送らない)", async (_, status, ErrorClass) => {
     const sent = server(() => status);

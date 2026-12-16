@@ -6,7 +6,7 @@
 //
 // ビルドのときに vite.config.ts が2つを合わせ(app.config.local.ts が勝つ)、画面・manifest 等に入れる
 export interface AppConfig {
-  // アプリの名前。タブの題・ホーム画面の名前・ログイン画面の見出し・画面の知らせに出る
+  // アプリの名前。タブの題・ホーム画面の名前・サインイン画面の見出し・画面の知らせに出る
   name: string;
   // アプリの説明。インストールの画面等に出る(manifest の description)
   description: string;

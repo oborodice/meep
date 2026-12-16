@@ -2,7 +2,7 @@
   import { onDestroy } from "svelte";
   import { viewer } from "./viewer.svelte";
 
-  // これが消えるとき(ログイン画面に切り替わった等)は、閉じたことにする(戻ったときに、勝手に開き直さないように)
+  // これが消えるとき(サインイン画面に切り替わった等)は、閉じたことにする(戻ったときに、勝手に開き直さないように)
   onDestroy(viewer.close);
 </script>
 

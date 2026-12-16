@@ -2,7 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { app } from "../index";
 import { currentBuild } from "../test/build";
-import { loginCookie } from "../test/login";
+import { signInCookie } from "../test/sign-in";
 
 // 外部から使う API の入り口(/api/v1)。まだ操作がないため、通ったかは 404(知らない URL)で見る
 
@@ -61,10 +61,10 @@ describe("専用トークン", () => {
 describe("画面用の API と分ける", () => {
   let cookie: string;
   beforeAll(async () => {
-    cookie = await loginCookie();
+    cookie = await signInCookie();
   });
 
-  it("ログインした端末の Cookie では通さない", async () => {
+  it("サインインした端末の Cookie では通さない", async () => {
     const res = await call({ cookie });
     expect(res.status).toBe(401);
   });

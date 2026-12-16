@@ -38,7 +38,7 @@ vi.mock("./lib/nav/route.svelte", async () => ({
   route: (await import("./test/fake-route.svelte")).fakeRoute,
 }));
 
-const loginForm = page.getByLabelText("合言葉");
+const signInForm = page.getByLabelText("合言葉");
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
 const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
 const themeSelect = page.getByRole("combobox", { name: "テーマ" });
@@ -47,12 +47,12 @@ const undoButton = page.getByRole("button", { name: "元に戻す" });
 const syncButton = page.getByRole("button", { name: "同期" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
 const settingsButton = page.getByRole("button", { name: "設定" });
-const logoutButton = page.getByRole("button", { name: "ログアウト" });
+const signOutButton = page.getByRole("button", { name: "サインアウト" });
 const noMemos = page.getByText("メモはまだありません。上の欄から追加すると、ここに並びます。");
 const emptyTrash = page.getByText("ゴミ箱は空です。");
 
 beforeEach(() => {
-  fakeSession.loginRequired = false;
+  fakeSession.signInRequired = false;
   resetRoute();
   resetMemos();
   resetCategories();
@@ -65,13 +65,13 @@ function noticesAreDue() {
   fakeMemos.justTrashed = "x";
 }
 
-describe("ログインが要るとき", () => {
-  it("ログイン画面だけを出し、メモの入力欄・一覧・知らせ・同期ボタン・メニューは出さない", async () => {
-    fakeSession.loginRequired = true;
+describe("サインインが要るとき", () => {
+  it("サインイン画面だけを出し、メモの入力欄・一覧・知らせ・同期ボタン・メニューは出さない", async () => {
+    fakeSession.signInRequired = true;
     fakeMemos.list = [memo("a", "メモA")];
     noticesAreDue();
     await render(App);
-    await expect.element(loginForm).toBeInTheDocument();
+    await expect.element(signInForm).toBeInTheDocument();
     await expect.element(memoInput).not.toBeInTheDocument();
     await expect.element(memoCards).not.toBeInTheDocument();
     await expect.element(syncNotice).not.toBeInTheDocument();
@@ -80,17 +80,17 @@ describe("ログインが要るとき", () => {
     await expect.element(menuButton).not.toBeInTheDocument();
   });
 
-  it("設定のメニューで、テーマは選べる(ログアウトは出さない)", async () => {
-    fakeSession.loginRequired = true;
+  it("設定のメニューで、テーマは選べる(サインアウトは出さない)", async () => {
+    fakeSession.signInRequired = true;
     await render(App);
     await settingsButton.click();
     await expect.element(themeSelect).toBeVisible();
-    await expect.element(logoutButton).not.toBeInTheDocument();
+    await expect.element(signOutButton).not.toBeInTheDocument();
   });
 });
 
-describe("ログインが要らないとき", () => {
-  it("入力欄・メモごとのカード・知らせ・同期ボタン・メニューを出し、ログイン画面は出さない", async () => {
+describe("サインインが要らないとき", () => {
+  it("入力欄・メモごとのカード・知らせ・同期ボタン・メニューを出し、サインイン画面は出さない", async () => {
     fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
     noticesAreDue();
     await render(App);
@@ -102,14 +102,14 @@ describe("ログインが要らないとき", () => {
     await expect.element(memoCards.nth(0)).toHaveValue("メモA");
     await expect.element(noMemos).not.toBeInTheDocument();
     await expect.element(memoCards.nth(1)).toHaveValue("メモB");
-    await expect.element(loginForm).not.toBeInTheDocument();
+    await expect.element(signInForm).not.toBeInTheDocument();
   });
 
-  it("設定のメニューで、テーマを選べ、ログアウトできる", async () => {
+  it("設定のメニューで、テーマを選べ、サインアウトできる", async () => {
     await render(App);
     await settingsButton.click();
     await expect.element(themeSelect).toBeVisible();
-    await expect.element(logoutButton).toBeVisible();
+    await expect.element(signOutButton).toBeVisible();
   });
 
   it("メニューの幅は中身に合わせ、右に余白を余らせない", async () => {
@@ -124,15 +124,15 @@ describe("ログインが要らないとき", () => {
     expect(menu.right - select.right).toBeLessThanOrEqual(13);
   });
 
-  it("メニューのログアウトを押すと確かめを出し、やめてもメニューは開いたまま(確かめの画面がメニューの中にあっても閉じない)", async () => {
+  it("メニューのサインアウトを押すと確かめを出し、やめてもメニューは開いたまま(確かめの画面がメニューの中にあっても閉じない)", async () => {
     await render(App);
     await settingsButton.click();
-    await logoutButton.click();
-    const dialog = page.getByRole("dialog", { name: /^ログアウトします/ });
+    await signOutButton.click();
+    const dialog = page.getByRole("dialog", { name: /^サインアウトします/ });
     await expect.element(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "キャンセル" }).click();
     await expect.element(dialog).not.toBeInTheDocument();
-    await expect.element(logoutButton).toBeVisible();
+    await expect.element(signOutButton).toBeVisible();
   });
 });
 
@@ -159,17 +159,17 @@ describe("画面が古いとき", () => {
   });
 });
 
-it("ログインが要るかが変わったら、画面を切り替える", async () => {
+it("サインインが要るかが変わったら、画面を切り替える", async () => {
   fakeMemos.list = [memo("a", "メモA")];
   await render(App);
   await expect.element(memoInput).toBeInTheDocument();
-  fakeSession.loginRequired = true;
-  await expect.element(loginForm).toBeInTheDocument();
+  fakeSession.signInRequired = true;
+  await expect.element(signInForm).toBeInTheDocument();
   await expect.element(memoInput).not.toBeInTheDocument();
-  fakeSession.loginRequired = false;
+  fakeSession.signInRequired = false;
   await expect.element(memoInput).toBeInTheDocument();
   await expect.element(memoCards).toHaveValue("メモA");
-  await expect.element(loginForm).not.toBeInTheDocument();
+  await expect.element(signInForm).not.toBeInTheDocument();
 });
 
 // 空のときの文言は、どの画面でも、前のもの(書く欄)の下に残った画面の高さの、上下の真ん中あたりに出す

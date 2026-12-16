@@ -20,7 +20,7 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 // 受け取りの最中の処理(終わるまで待てるように持つ)
 let pulling: Promise<boolean> | undefined;
 let pullTimer: ReturnType<typeof setInterval> | undefined;
-// 止めているか(pauseSync。ログアウトの間)
+// 止めているか(pauseSync。サインアウトの間)
 let stopped = false;
 
 // 同期を始める。いつ送り、いつ受け取るかは、ここにまとめる。
@@ -71,13 +71,13 @@ function requestBackgroundSync(): void {
     });
 }
 
-// ログインし直した後・ログアウトをやめた後に呼ぶ。止めていた送信と受け取りを再開する(送った後に受け取る)
+// サインインし直した後・サインアウトをやめた後に呼ぶ。止めていた送信と受け取りを再開する(送った後に受け取る)
 export function resumeSync(): void {
   stopped = false;
   void sendOutbox();
 }
 
-// 送ることも受け取ることも止め、送っている最中・受け取りの最中のものが終わるまで待つ(ログアウトで端末のデータを消す前に呼ぶ。
+// 送ることも受け取ることも止め、送っている最中・受け取りの最中のものが終わるまで待つ(サインアウトで端末のデータを消す前に呼ぶ。
 // 消した後に、受け取ったものが書き戻されないように)。resumeSync で再開する
 export async function pauseSync(): Promise<void> {
   stopped = true;
@@ -102,10 +102,10 @@ function stopPolling(): void {
   clearInterval(pullTimer);
 }
 
-// 送ることも受け取ることもしない間か。ログインが要る間(送っても 401 になるだけ。ログインし直したら resumeSync で再開する)と、
+// 送ることも受け取ることもしない間か。サインインが要る間(送っても 401 になるだけ。サインインし直したら resumeSync で再開する)と、
 // 画面が古い間(送っても 409 になるだけ。更新して新しい版になったら送る)と、止めている間(pauseSync)
 function paused(): boolean {
-  return session.loginRequired || syncStatus.outdated || stopped;
+  return session.signInRequired || syncStatus.outdated || stopped;
 }
 
 // 送信待ちを全部送り、送れたかを返す。送っている最中に呼ばれたら、終わった後にもう一度送り、その終わりを待つ
@@ -135,9 +135,9 @@ async function runSend(): Promise<boolean> {
     void pull();
     return true;
   } catch (error) {
-    // ログインが要るときは送り直さない(送信待ちは残したまま、画面でログインを促す)
+    // サインインが要るときは送り直さない(送信待ちは残したまま、画面でサインインを促す)
     if (error instanceof api.UnauthorizedError) {
-      session.requireLogin();
+      session.requireSignIn();
       return false;
     }
     // 画面が古いときも送り直さない(送信待ちは残したまま、画面で新しい版にするよう促す)
@@ -173,7 +173,7 @@ async function receive(): Promise<boolean> {
     memos.applyRemote(await applyRemote(remote, seq));
     return true;
   } catch (error) {
-    if (error instanceof api.UnauthorizedError) session.requireLogin();
+    if (error instanceof api.UnauthorizedError) session.requireSignIn();
     else if (error instanceof api.OutdatedError) syncStatus.setOutdated();
     else console.error(error);
     return false;

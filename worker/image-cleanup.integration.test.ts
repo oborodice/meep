@@ -7,10 +7,10 @@ import { DAY_MS } from "#shared/time";
 import { purgeOrphanImages } from "./image-cleanup";
 import { imageKey } from "./image-keys";
 import worker from "./index";
-import { logIn, newId } from "./test/api";
+import { signIn, newId } from "./test/api";
 import { put, remove } from "./test/memos";
 
-beforeAll(logIn);
+beforeAll(signIn);
 
 const KINDS = ["large", "thumb"] as const;
 

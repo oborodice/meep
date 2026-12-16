@@ -6,8 +6,8 @@ import {
   getCategories,
   getImage,
   getMemos,
-  login,
-  logout,
+  signIn,
+  signOut,
   putCategory,
   putImage,
   OutdatedError,
@@ -108,7 +108,7 @@ describe("カテゴリ", () => {
 });
 
 describe("受け取りの失敗", () => {
-  it("401 なら、ログインが要ると投げる", async () => {
+  it("401 なら、サインインが要ると投げる", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
     await expect(getMemos(0)).rejects.toBeInstanceOf(UnauthorizedError);
     await expect(getCategories(0)).rejects.toBeInstanceOf(UnauthorizedError);
@@ -149,7 +149,7 @@ describe("画像", () => {
     expect(await getImage("i1", "large")).toBeUndefined();
   });
 
-  it("401 ならログインが要る、409 なら画面が古いと投げ、ほかの失敗は画像の ID と種類を添えて投げる", async () => {
+  it("401 ならサインインが要る、409 なら画面が古いと投げ、ほかの失敗は画像の ID と種類を添えて投げる", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
     await expect(getImage("i1", "large")).rejects.toBeInstanceOf(UnauthorizedError);
     fetchMock.mockResolvedValue(new Response(null, { status: 409 }));
@@ -159,10 +159,10 @@ describe("画像", () => {
   });
 });
 
-it("ログインは、合言葉を JSON で POST する", async () => {
-  await login("ひみつ");
+it("サインインは、合言葉を JSON で POST する", async () => {
+  await signIn("ひみつ");
   const [url, init] = lastCall();
-  expect(url).toBe("/api/app/auth/login");
+  expect(url).toBe("/api/app/auth/sign-in");
   expect(init).toMatchObject({
     method: "POST",
     headers: { "content-type": "application/json", ...BUILD },
@@ -170,10 +170,10 @@ it("ログインは、合言葉を JSON で POST する", async () => {
   expect(sentJson()).toEqual({ passphrase: "ひみつ" });
 });
 
-it("ログアウトは、中身なしで POST する", async () => {
-  await logout();
+it("サインアウトは、中身なしで POST する", async () => {
+  await signOut();
   const [url, init] = lastCall();
-  expect(url).toBe("/api/app/auth/logout");
+  expect(url).toBe("/api/app/auth/sign-out");
   expect(init).toEqual({ method: "POST", headers: BUILD });
 });
 
@@ -187,7 +187,7 @@ it.each([
 });
 
 it.each([
-  ["ログインが要る(401)", new UnauthorizedError(), true],
+  ["サインインが要る(401)", new UnauthorizedError(), true],
   ["画面が古い(409)", new OutdatedError(), true],
   ["ほかの失敗", new Error("Failed to fetch memos (500)"), false],
 ])("%sは、利用者の操作を待つ失敗か: %s", (_, error, expected) => {

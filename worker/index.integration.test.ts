@@ -2,13 +2,13 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { app } from "./index";
 import { currentBuild } from "./test/build";
-import { loginCookie } from "./test/login";
+import { signInCookie } from "./test/sign-in";
 
 let cookie: string;
 
-// ログインして、端末トークンの Cookie を覚える
+// サインインして、端末トークンの Cookie を覚える
 beforeAll(async () => {
-  cookie = await loginCookie();
+  cookie = await signInCookie();
 });
 
 // 今の版の画面から呼ぶ(画面用の API は、版の印がないと 409 で断るため)
@@ -40,7 +40,7 @@ describe("エラーの返し方", () => {
     expect(await res.json()).toEqual({ error: "Not Found" });
   });
 
-  it("ログインしていなければ、値を確かめる前に 401(値が正しくなくても)", async () => {
+  it("サインインしていなければ、値を確かめる前に 401(値が正しくなくても)", async () => {
     const res = await call("/api/app/memos/not-a-uuid", {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -91,7 +91,7 @@ describe("エラーの返し方", () => {
       },
     };
     const res = await app.request(
-      "/api/app/auth/login",
+      "/api/app/auth/sign-in",
       {
         method: "POST",
         headers: { "content-type": "application/json", ...currentBuild },
@@ -107,7 +107,7 @@ describe("エラーの返し方", () => {
 });
 
 describe("版の印(画面が古いか)", () => {
-  it("画面用の API は、版の印が違えば、ログインや中身の確かめより先に 409(古い画面の送信を 400 で捨てさせないため)", async () => {
+  it("画面用の API は、版の印が違えば、サインインや中身の確かめより先に 409(古い画面の送信を 400 で捨てさせないため)", async () => {
     const res = await exports.default.fetch(`https://meep.test/api/app/memos/not-a-uuid`, {
       method: "PUT",
       headers: { "x-meep-build": "old-build", "content-type": "application/json" },
@@ -116,8 +116,8 @@ describe("版の印(画面が古いか)", () => {
     expect(res.status).toBe(409);
   });
 
-  it("ログインも、版の印が違えば 409", async () => {
-    const res = await exports.default.fetch("https://meep.test/api/app/auth/login", {
+  it("サインインも、版の印が違えば 409", async () => {
+    const res = await exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ passphrase: env.PASSPHRASE }),
@@ -127,7 +127,7 @@ describe("版の印(画面が古いか)", () => {
 });
 
 describe("/api/health", () => {
-  it("ログインしなくても、版の印がなくても 200(画面用の API ではないため)", async () => {
+  it("サインインしなくても、版の印がなくても 200(画面用の API ではないため)", async () => {
     const res = await exports.default.fetch("https://meep.test/api/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });

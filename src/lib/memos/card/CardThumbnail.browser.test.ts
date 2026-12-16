@@ -7,7 +7,7 @@ import { nextFrame } from "../../../test/frame";
 import { webp } from "../../../test/images";
 import { scrollPageTo, spaceAbove } from "../../../test/scroll";
 
-// 画像の読み方は差し替える(読めない・ログインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
+// 画像の読み方は差し替える(読めない・サインインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
 
 const thumbnail = page.getByRole("img", { name: "画像1" });

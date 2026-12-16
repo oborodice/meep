@@ -34,7 +34,7 @@
     dialog.showModal();
     // 「戻る」で印が戻ったら、dialog を閉じる(印はもう戻っているため、close では戻さない)
     backLayer = openBackLayer(() => dialog.close());
-    // 閉じずに消えるのは、画面ごと切り替わるとき(ログイン画面になった等)だけのため、選択は戻さない
+    // 閉じずに消えるのは、画面ごと切り替わるとき(サインイン画面になった等)だけのため、選択は戻さない
     return () => backLayer?.dispose();
   });
 

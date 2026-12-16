@@ -52,7 +52,7 @@ it("読めなかったら(オフラインで端末にもない等)、押せな�
   await expect.element(button).toBeDisabled();
 });
 
-it("読むのに失敗したら(通信の失敗等)、押せないまま。ログインが要るときは記録しない(同期の処理が画面に出すため)", async () => {
+it("読むのに失敗したら(通信の失敗等)、押せないまま。サインインが要るときは記録しない(同期の処理が画面に出すため)", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(loadImage).mockRejectedValueOnce(new Error("通信の失敗"));
   await render(ImageDownloadButton, { id: "a" });

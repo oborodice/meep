@@ -1,5 +1,5 @@
 <script lang="ts">
-  import LoginForm from "./lib/auth/LoginForm.svelte";
+  import SignInForm from "./lib/auth/SignInForm.svelte";
   import MemoForm from "./lib/memos/MemoForm.svelte";
   import MemoList from "./lib/memos/MemoList.svelte";
   import { memos } from "./lib/memos/memos.svelte";
@@ -12,7 +12,7 @@
   import UndoTrash from "./lib/memos/UndoTrash.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
-  import LogoutButton from "./lib/auth/LogoutButton.svelte";
+  import SignOutButton from "./lib/auth/SignOutButton.svelte";
   import TrashList from "./lib/memos/TrashList.svelte";
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
@@ -22,15 +22,15 @@
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように -->
 <svelte:window ondragover={preventFileDrop} ondrop={preventFileDrop} />
 
-<!-- サーバーがログインを求めたら(401)、ログイン画面だけを出す(設定のメニューで、テーマは選べる)。ログインできたら、いつもの画面に戻る -->
-{#if session.loginRequired}
+<!-- サーバーがサインインを求めたら(401)、サインイン画面だけを出す(設定のメニューで、テーマは選べる)。サインインできたら、いつもの画面に戻る -->
+{#if session.signInRequired}
   <main class="mx-auto max-w-xl space-y-4 p-4">
     <div class="flex justify-end">
       <SettingsMenu>
         <ThemeSelect />
       </SettingsMenu>
     </div>
-    <LoginForm />
+    <SignInForm />
   </main>
 {:else}
   <AppShell>
@@ -39,7 +39,7 @@
       <SettingsMenu>
         <ThemeSelect />
         <hr class="border-line" />
-        <LogoutButton />
+        <SignOutButton />
       </SettingsMenu>
     {/snippet}
 

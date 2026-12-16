@@ -2,9 +2,9 @@ import { env, exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { devices, loginThrottle } from "../schema";
+import { devices, signInThrottle } from "../schema";
 import { currentBuild } from "../test/build";
-import { loginCookie } from "../test/login";
+import { signInCookie } from "../test/sign-in";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -16,25 +16,25 @@ const TOKEN_COOKIE = "meep_token";
 // D1 を直接読み書きするとき(アプリと同じく Drizzle で。列の名前と型を schema.ts と合わせて確かめられるように)
 const db = drizzle(env.DB);
 
-// 送った中身をそのままログインに送り、応答を返す(受け付ける値を確かめるときは、これを直接使う)
-function postLogin(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
-  return exports.default.fetch("https://meep.test/api/app/auth/login", {
+// 送った中身をそのままサインインに送り、応答を返す(受け付ける値を確かめるときは、これを直接使う)
+function postSignIn(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
+  return exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
     method: "POST",
     headers: { "content-type": "application/json", ...currentBuild, ...headers },
     body: JSON.stringify(body),
   });
 }
 
-function login(
+function signIn(
   passphrase: string = env.PASSPHRASE,
   headers: Record<string, string> = {},
 ): Promise<Response> {
-  return postLogin({ passphrase }, headers);
+  return postSignIn({ passphrase }, headers);
 }
 
-// ログインして、端末トークン(Cookie の値)を返す
-async function loginToken(headers: Record<string, string> = {}): Promise<string> {
-  const [name, token] = (await loginCookie(headers)).split("=");
+// サインインして、端末トークン(Cookie の値)を返す
+async function signInToken(headers: Record<string, string> = {}): Promise<string> {
+  const [name, token] = (await signInCookie(headers)).split("=");
   expect(name).toBe(TOKEN_COOKIE);
   return token;
 }
@@ -46,16 +46,16 @@ function withToken(token?: string): Record<string, string> {
     : { ...currentBuild, cookie: `${TOKEN_COOKIE}=${token}` };
 }
 
-// ログインが要る API を、そのトークンで呼ぶ
+// サインインが要る API を、そのトークンで呼ぶ
 function useToken(token?: string): Promise<Response> {
   return exports.default.fetch("https://meep.test/api/app/memos", {
     headers: withToken(token),
   });
 }
 
-// ログアウトする。token を省くと、Cookie を付けない
-function logout(token?: string): Promise<Response> {
-  return exports.default.fetch("https://meep.test/api/app/auth/logout", {
+// サインアウトする。token を省くと、Cookie を付けない
+function signOut(token?: string): Promise<Response> {
+  return exports.default.fetch("https://meep.test/api/app/auth/sign-out", {
     method: "POST",
     headers: withToken(token),
   });
@@ -87,30 +87,30 @@ async function setLastUsedAt(token: string, time: number): Promise<void> {
 }
 
 async function expireLock(): Promise<void> {
-  await db.update(loginThrottle).set({ lockedUntil: Date.now() - 1 });
+  await db.update(signInThrottle).set({ lockedUntil: Date.now() - 1 });
 }
 
 // 失敗の数はサーバーに1つしかなく、このファイルのテスト同士で共有されるため、テストごとに戻す
 beforeEach(async () => {
-  await db.update(loginThrottle).set({ failures: 0, lockedUntil: 0 });
+  await db.update(signInThrottle).set({ failures: 0, lockedUntil: 0 });
 });
 
-describe("ログイン", () => {
+describe("サインイン", () => {
   it("合言葉が合えば 204 で、端末トークンを Cookie で渡す", async () => {
-    const token = await loginToken();
+    const token = await signInToken();
     expect(token).toMatch(/^[0-9a-f]{64}$/);
     expect((await useToken(token)).status).toBe(200);
   });
 
   it("合言葉が違えば 401", async () => {
-    const res = await login("wrong");
+    const res = await signIn("wrong");
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "Invalid passphrase" });
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
   it("Cookie は JS から読めず、ほかのサイトからは付かず、画面用の API(/api/app)だけに付き、90日で切れる", async () => {
-    const cookie = (await login()).headers.get("set-cookie") ?? "";
+    const cookie = (await signIn()).headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/; HttpOnly/);
     expect(cookie).toMatch(/; Secure/);
     expect(cookie).toMatch(/; SameSite=Strict/);
@@ -118,34 +118,34 @@ describe("ログイン", () => {
     expect(cookie).toMatch(`; Max-Age=${(90 * DAY) / SECOND}`);
   });
 
-  it("ログインすると、90日使っていない端末の行を消す(89日の端末は残す)", async () => {
-    const expired = await loginToken();
-    const recent = await loginToken();
+  it("サインインすると、90日使っていない端末の行を消す(89日の端末は残す)", async () => {
+    const expired = await signInToken();
+    const recent = await signInToken();
     await setLastUsedAt(expired, Date.now() - (90 * DAY + SECOND));
     await setLastUsedAt(recent, Date.now() - 89 * DAY);
 
-    await loginToken();
+    await signInToken();
     expect(await deviceRow(expired)).toBeUndefined();
     expect(await deviceRow(recent)).toBeDefined();
   });
 
   it("合言葉が違えば、期限切れの端末の行も消さない", async () => {
-    const expired = await loginToken();
+    const expired = await signInToken();
     await setLastUsedAt(expired, Date.now() - (90 * DAY + SECOND));
 
-    expect((await login("wrong")).status).toBe(401);
+    expect((await signIn("wrong")).status).toBe(401);
     expect(await deviceRow(expired)).toBeDefined();
   });
 
   it("D1 には、トークンそのものではなく、ハッシュだけを残す", async () => {
-    const token = await loginToken();
+    const token = await signInToken();
     const row = await deviceRow(token);
     expect(row).toBeDefined();
     expect(JSON.stringify(row)).not.toContain(token);
   });
 
   it("合言葉は1000文字まで受け付けて照合する", async () => {
-    expect((await login("a".repeat(1000))).status).toBe(401);
+    expect((await signIn("a".repeat(1000))).status).toBe(401);
   });
 
   it.each([
@@ -155,20 +155,20 @@ describe("ログイン", () => {
     ["ない", {}],
   ])("合言葉が%sなら、照合せずに 400(失敗にも数えない)", async (_, body) => {
     for (let i = 0; i < 5; i++) {
-      const res = await postLogin(body);
+      const res = await postSignIn(body);
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: "Invalid request" });
     }
-    expect((await login()).status).toBe(204);
+    expect((await signIn()).status).toBe(204);
   });
 
   it("User-Agent は、500文字までに切って残す", async () => {
-    const token = await loginToken({ "user-agent": "a".repeat(600) });
+    const token = await signInToken({ "user-agent": "a".repeat(600) });
     expect((await deviceRow(token))?.userAgent).toBe("a".repeat(500));
   });
 });
 
-describe("ログインが要る API", () => {
+describe("サインインが要る API", () => {
   it("Cookie がなければ 401", async () => {
     const res = await useToken();
     expect(res.status).toBe(401);
@@ -179,36 +179,36 @@ describe("ログインが要る API", () => {
     expect((await useToken("0".repeat(64))).status).toBe(401);
   });
 
-  it("端末ごとに別のトークンになり、どれも使える(ログインしても、ほかの端末を追い出さない)", async () => {
-    const first = await loginToken();
-    const second = await loginToken();
+  it("端末ごとに別のトークンになり、どれも使える(サインインしても、ほかの端末を追い出さない)", async () => {
+    const first = await signInToken();
+    const second = await signInToken();
     expect(second).not.toBe(first);
     expect((await useToken(first)).status).toBe(200);
     expect((await useToken(second)).status).toBe(200);
   });
 
   it("端末の行を消すと、その端末だけが 401 になる(なくした端末を締め出す手順)", async () => {
-    const lost = await loginToken();
-    const kept = await loginToken();
+    const lost = await signInToken();
+    const kept = await signInToken();
     await db.delete(devices).where(eq(devices.tokenHash, await hash(lost)));
     expect((await useToken(lost)).status).toBe(401);
     expect((await useToken(kept)).status).toBe(200);
   });
 
   it("89日使っていない端末は、まだ使える", async () => {
-    const token = await loginToken();
+    const token = await signInToken();
     await setLastUsedAt(token, Date.now() - 89 * DAY);
     expect((await useToken(token)).status).toBe(200);
   });
 
   it("90日使っていない端末は 401", async () => {
-    const token = await loginToken();
+    const token = await signInToken();
     await setLastUsedAt(token, Date.now() - (90 * DAY + SECOND));
     expect((await useToken(token)).status).toBe(401);
   });
 
   it("前回から1日以上空いて使うと、期限を延ばす(D1 を書き直し、Cookie も渡し直す)", async () => {
-    const token = await loginToken();
+    const token = await signInToken();
     const before = Date.now();
     await setLastUsedAt(token, before - (DAY + MINUTE));
 
@@ -219,7 +219,7 @@ describe("ログインが要る API", () => {
   });
 
   it("前回から1日たっていなければ、何も書き直さない(リクエストのたびに D1 へ書かないため)", async () => {
-    const token = await loginToken();
+    const token = await signInToken();
     const lastUsedAt = Date.now() - 23 * HOUR;
     await setLastUsedAt(token, lastUsedAt);
 
@@ -230,23 +230,23 @@ describe("ログインが要る API", () => {
   });
 });
 
-describe("ログアウト", () => {
+describe("サインアウト", () => {
   it("204 で、この端末の行を消し、以後そのトークンは 401", async () => {
-    const token = await loginToken();
-    expect((await logout(token)).status).toBe(204);
+    const token = await signInToken();
+    expect((await signOut(token)).status).toBe(204);
     expect(await deviceRow(token)).toBeUndefined();
     expect((await useToken(token)).status).toBe(401);
   });
 
   it("ほかの端末は、そのまま使える", async () => {
-    const leaving = await loginToken();
-    const staying = await loginToken();
-    await logout(leaving);
+    const leaving = await signInToken();
+    const staying = await signInToken();
+    await signOut(leaving);
     expect((await useToken(staying)).status).toBe(200);
   });
 
   it("Cookie を、渡したときと同じ決まりで消す", async () => {
-    const cookie = (await logout(await loginToken())).headers.get("set-cookie") ?? "";
+    const cookie = (await signOut(await signInToken())).headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(new RegExp(`^${TOKEN_COOKIE}=;`));
     expect(cookie).toMatch(/; Max-Age=0/);
     expect(cookie).toMatch(/; Path=\/api\/app;/);
@@ -259,19 +259,19 @@ describe("ログアウト", () => {
     ["Cookie がなくても", undefined],
     ["知らないトークンでも", "0".repeat(64)],
   ])("%s 204(もう締め出されているため)", async (_, token) => {
-    expect((await logout(token)).status).toBe(204);
+    expect((await signOut(token)).status).toBe(204);
   });
 });
 
 describe("総当たり対策", () => {
   async function fail(times: number): Promise<void> {
-    for (let i = 0; i < times; i++) expect((await login("wrong")).status).toBe(401);
+    for (let i = 0; i < times; i++) expect((await signIn("wrong")).status).toBe(401);
   }
 
   it("5回続けて失敗すると、合言葉が合っていても 429 と Retry-After(残りの秒数)を返す", async () => {
     await fail(5);
     // 失敗は全体で数える(IP アドレスごと・端末ごとではない)ため、別の送り元から試しても止まったまま
-    const res = await login(env.PASSPHRASE, {
+    const res = await signIn(env.PASSPHRASE, {
       "cf-connecting-ip": "203.0.113.9",
       "user-agent": "another device",
     });
@@ -284,31 +284,31 @@ describe("総当たり対策", () => {
 
   it("止めている間の試みは、失敗に数えない", async () => {
     await fail(5);
-    expect((await login("wrong")).status).toBe(429);
+    expect((await signIn("wrong")).status).toBe(429);
     await expireLock();
 
     // 止めたときに数え直しているので、4回失敗してもまだ止まらない
     await fail(4);
-    expect((await login()).status).toBe(204);
+    expect((await signIn()).status).toBe(204);
   });
 
-  it("止める期限が過ぎたら、またログインできる", async () => {
+  it("止める期限が過ぎたら、またサインインできる", async () => {
     await fail(5);
     await expireLock();
-    expect((await login()).status).toBe(204);
+    expect((await signIn()).status).toBe(204);
   });
 
-  it("止めている間も、ログイン済みの端末はそのまま使える(止めるのはログインだけ)", async () => {
-    const token = await loginToken();
+  it("止めている間も、サインイン済みの端末はそのまま使える(止めるのはサインインだけ)", async () => {
+    const token = await signInToken();
     await fail(5);
-    expect((await login()).status).toBe(429);
+    expect((await signIn()).status).toBe(429);
     expect((await useToken(token)).status).toBe(200);
   });
 
   it("成功すると、失敗の数を数え直す", async () => {
     await fail(4);
-    expect((await login()).status).toBe(204);
+    expect((await signIn()).status).toBe(204);
     await fail(4);
-    expect((await login()).status).toBe(204);
+    expect((await signIn()).status).toBe(204);
   });
 });

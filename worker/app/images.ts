@@ -18,7 +18,7 @@ function isWebp(bytes: Uint8Array): boolean {
 
 const app = new Hono<AppEnv>();
 
-// 画像は、ログインした端末からだけ置ける・読める
+// 画像は、サインインした端末からだけ置ける・読める
 app.use(requireDevice);
 
 // 画像を置く。中身は画像そのもの(形式は Content-Type)。
@@ -48,7 +48,7 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
 
 // 画像を返す。ブラウザには覚えさせない(no-store)。画面は読んだ画像を端末の保存に残すため、
 // ブラウザのキャッシュにも残すと、置き場所が2つになる。
-// private: 共有のキャッシュ(途中の中継)にも残させない(ログインした端末だけが読めるため)
+// private: 共有のキャッシュ(途中の中継)にも残させない(サインインした端末だけが読めるため)
 app.get("/:id/:kind", validate("param", imageParam), async (c) => {
   const { id, kind } = c.req.valid("param");
   const image = await c.env.IMAGES.get(imageKey(id, kind));

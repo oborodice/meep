@@ -71,7 +71,7 @@ describe("端末の保存にないとき", () => {
 });
 
 describe("読めないとき", () => {
-  it("ログインが要る(401)なら UnauthorizedError", async () => {
+  it("サインインが要る(401)なら UnauthorizedError", async () => {
     server(() => 401);
     await expect(loadImage("i", "thumb")).rejects.toThrow(UnauthorizedError);
   });

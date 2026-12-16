@@ -39,7 +39,7 @@ export const syncStatus = {
   get online(): boolean {
     return online;
   },
-  // 前回送ったときに失敗したか(ログインが要るときは含めない)
+  // 前回送ったときに失敗したか(サインインが要るときは含めない)
   get failing(): boolean {
     return failing;
   },

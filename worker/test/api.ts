@@ -1,17 +1,17 @@
-// サーバーの結合テストで、ログインした端末として API を呼ぶための共通の入り口。
-// 使うファイルは、頭で beforeAll(logIn) を呼ぶ
+// サーバーの結合テストで、サインインした端末として API を呼ぶための共通の入り口。
+// 使うファイルは、頭で beforeAll(signIn) を呼ぶ
 import { exports } from "cloudflare:workers";
 import { currentBuild } from "./build";
-import { loginCookie } from "./login";
+import { signInCookie } from "./sign-in";
 
 let cookie = "";
 
-// ログインして、端末トークンの Cookie を覚える(以後の呼び出しは、どれもログインした端末から)
-export async function logIn(): Promise<void> {
-  cookie = await loginCookie();
+// サインインして、端末トークンの Cookie を覚える(以後の呼び出しは、どれもサインインした端末から)
+export async function signIn(): Promise<void> {
+  cookie = await signInCookie();
 }
 
-// ログインした端末として、今の版の画面から、画面用の API(/api/app の下)を呼ぶ(path は /api/app より後。例: /categories)
+// サインインした端末として、今の版の画面から、画面用の API(/api/app の下)を呼ぶ(path は /api/app より後。例: /categories)
 export function callApi(path: string, init: RequestInit = {}): Promise<Response> {
   return exports.default.fetch(`https://meep.test/api/app${path}`, {
     ...init,

@@ -1,5 +1,5 @@
-// サーバーの結合テストで、ログインした端末としてメモの API を呼ぶための補助。
-// 使うファイルは、頭で beforeAll(logIn) を呼ぶ(logIn は api.ts)
+// サーバーの結合テストで、サインインした端末としてメモの API を呼ぶための補助。
+// 使うファイルは、頭で beforeAll(signIn) を呼ぶ(signIn は api.ts)
 import { expect } from "vitest";
 import type { MemoInput, MemosResponse, RemoteMemo } from "#shared/api";
 import { callApi } from "./api";

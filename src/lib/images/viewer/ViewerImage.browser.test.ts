@@ -5,7 +5,7 @@ import { loadImage } from "../load";
 import ViewerImage from "./ViewerImage.svelte";
 import { webp } from "../../../test/images";
 
-// 画像の読み方は差し替える(読めない・ログインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
+// 画像の読み方は差し替える(読めない・サインインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
 
 const image = page.getByRole("img", { name: "画像1" });

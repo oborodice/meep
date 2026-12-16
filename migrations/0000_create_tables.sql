@@ -12,11 +12,11 @@ CREATE TABLE `devices` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `devices_token_hash_unique` ON `devices` (`token_hash`);--> statement-breakpoint
-CREATE TABLE `login_throttle` (
+CREATE TABLE `sign_in_throttle` (
 	`id` integer PRIMARY KEY NOT NULL,
 	`failures` integer NOT NULL,
 	`locked_until` integer NOT NULL,
-	CONSTRAINT "login_throttle_single_row" CHECK("login_throttle"."id" = 1)
+	CONSTRAINT "sign_in_throttle_single_row" CHECK("sign_in_throttle"."id" = 1)
 );
 --> statement-breakpoint
 CREATE TABLE `memos` (

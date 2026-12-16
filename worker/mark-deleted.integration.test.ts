@@ -2,11 +2,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { markDeleted } from "./mark-deleted";
-import { logIn, newId } from "./test/api";
+import { signIn, newId } from "./test/api";
 import { find, memosSeq, pull, put } from "./test/memos";
 
 // メモは画面用の API で入れ、結果は差分の受け取りで見る(ほかの端末に伝わるかまで確かめるため)
-beforeAll(logIn);
+beforeAll(signIn);
 
 const db = drizzle(env.DB);
 const NOW = 1_000;

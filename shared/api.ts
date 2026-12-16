@@ -9,10 +9,10 @@ import type { Memo } from "./memo";
 // 画面用の API のパスの頭(外部用の /api/v1 とは分ける)
 const APP_API = "/api/app";
 
-// サーバーが 401(未ログイン・期限切れ)を返したことを表す。受け取った側は送り直しを止め、ログインを促す
+// サーバーが 401(未サインイン・期限切れ)を返したことを表す。受け取った側は送り直しを止め、サインインを促す
 export class UnauthorizedError extends Error {
   constructor() {
-    super("Unauthorized: login required");
+    super("Unauthorized: sign-in required");
     this.name = "UnauthorizedError";
   }
 }
@@ -26,7 +26,7 @@ export class OutdatedError extends Error {
   }
 }
 
-// 送り直しても直らず、利用者の操作(ログイン・更新)を待つ失敗か。待つ間は、失敗として記録・送り直しをしない
+// 送り直しても直らず、利用者の操作(サインイン・更新)を待つ失敗か。待つ間は、失敗として記録・送り直しをしない
 export function waitsForUser(error: unknown): boolean {
   return error instanceof UnauthorizedError || error instanceof OutdatedError;
 }
@@ -66,10 +66,10 @@ export type CategoriesResponse = { categories: RemoteCategory[]; seq: number };
 // カテゴリの追加・変更(PUT /api/app/categories/:id)で送る形
 export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "updatedAt">;
 
-// ログイン(POST /api/app/auth/login)で送る形
-export type LoginInput = { passphrase: string };
+// サインイン(POST /api/app/auth/sign-in)で送る形
+export type SignInInput = { passphrase: string };
 
-// 受け取りに失敗していたら投げる。ログインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、
+// 受け取りに失敗していたら投げる。サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、
 // ほかの失敗は what を添えて投げる
 function throwIfFailed(response: Response, what: string): void {
   if (response.status === 401) throw new UnauthorizedError();
@@ -146,7 +146,7 @@ export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Resp
 }
 
 // 画像(大きい画像かサムネイル)を読む。まだサーバーにない(ほかの端末で付けて、まだ届いていない。404)なら undefined。
-// ログインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、ほかの失敗も投げる
+// サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、ほかの失敗も投げる
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
   const response = await call(`/images/${id}/${kind}`);
   if (response.status === 404) return undefined;
@@ -154,16 +154,16 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
   return response.blob();
 }
 
-// 合言葉でログインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
-export function login(passphrase: string): Promise<Response> {
-  return call("/auth/login", {
+// 合言葉でサインインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
+export function signIn(passphrase: string): Promise<Response> {
+  return call("/auth/sign-in", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ passphrase } satisfies LoginInput),
+    body: JSON.stringify({ passphrase } satisfies SignInInput),
   });
 }
 
-// ログアウトする。サーバーがこの端末の行と、端末トークンの Cookie を消す
-export function logout(): Promise<Response> {
-  return call("/auth/logout", { method: "POST" });
+// サインアウトする。サーバーがこの端末の行と、端末トークンの Cookie を消す
+export function signOut(): Promise<Response> {
+  return call("/auth/sign-out", { method: "POST" });
 }

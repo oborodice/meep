@@ -1,23 +1,23 @@
 import * as api from "#shared/api";
 
-// この端末でログインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
-// 覚えていなければ、開いた時点でログイン画面を出す(サーバーの 401 を待つと、その間いつもの画面が一瞬見えるため)。
-// 覚えていても、トークンが切れていれば 401 でログイン画面に切り替わる
-const LOGGED_IN_KEY = "meep:logged-in";
+// この端末でサインインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
+// 覚えていなければ、開いた時点でサインイン画面を出す(サーバーの 401 を待つと、その間いつもの画面が一瞬見えるため)。
+// 覚えていても、トークンが切れていれば 401 でサインイン画面に切り替わる
+const SIGNED_IN_KEY = "meep:signed-in";
 
-// ログインが要るかどうか。サーバーが 401 を返したら立て(sync.ts)、ログインし直したら下ろす
-let loginRequired = $state(localStorage.getItem(LOGGED_IN_KEY) === null);
+// サインインが要るかどうか。サーバーが 401 を返したら立て(sync.ts)、サインインし直したら下ろす
+let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) === null);
 
-// 端末に覚えておく印と、ログインが要るかを一緒に変える
-function setLoginRequired(value: boolean): void {
-  if (value) localStorage.removeItem(LOGGED_IN_KEY);
-  else localStorage.setItem(LOGGED_IN_KEY, "1");
-  loginRequired = value;
+// 端末に覚えておく印と、サインインが要るかを一緒に変える
+function setSignInRequired(value: boolean): void {
+  if (value) localStorage.removeItem(SIGNED_IN_KEY);
+  else localStorage.setItem(SIGNED_IN_KEY, "1");
+  signInRequired = value;
 }
 
 // invalid は合言葉の誤り、locked は失敗が続いてしばらく受け付けない状態(minutes はあと何分か)、
 // outdated はこの画面が古い(409。shared/build.ts)、failed はそれ以外(通信の失敗・サーバーの不調等)
-export type LoginResult =
+export type SignInResult =
   | { kind: "ok" }
   | { kind: "invalid" }
   | { kind: "locked"; minutes: number }
@@ -25,20 +25,20 @@ export type LoginResult =
   | { kind: "failed" };
 
 export const session = {
-  get loginRequired(): boolean {
-    return loginRequired;
+  get signInRequired(): boolean {
+    return signInRequired;
   },
 
-  requireLogin(): void {
-    setLoginRequired(true);
+  requireSignIn(): void {
+    setSignInRequired(true);
   },
 
-  // 合言葉でログインする
-  async login(passphrase: string): Promise<LoginResult> {
+  // 合言葉でサインインする
+  async signIn(passphrase: string): Promise<SignInResult> {
     try {
-      const response = await api.login(passphrase);
+      const response = await api.signIn(passphrase);
       if (response.ok) {
-        setLoginRequired(false);
+        setSignInRequired(false);
         return { kind: "ok" };
       }
       if (response.status === 401) return { kind: "invalid" };

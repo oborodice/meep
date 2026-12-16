@@ -1,12 +1,12 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { logIn, newId } from "../test/api";
+import { signIn, newId } from "../test/api";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { find, memosSeq, put, remove } from "../test/memos";
 import type { ExternalMemo, ExternalMemosResponse } from "./memos";
 
-// メモとカテゴリは、画面用の API(ログインした端末)で入れ、外部用の API で取得する
-beforeAll(logIn);
+// メモとカテゴリは、画面用の API(サインインした端末)で入れ、外部用の API で取得する
+beforeAll(signIn);
 
 // 外部用のメモの API(/api/v1/memos の下)を呼ぶ。token: false なら、専用トークンを付けない
 function fetchMemos(

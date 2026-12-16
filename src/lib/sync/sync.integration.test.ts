@@ -399,14 +399,14 @@ describe("同期ボタン(syncNow)", () => {
     expect(await done).toBe(false);
   });
 
-  it("送って 401 なら、できなかったとし、ログインが要る状態にする", async () => {
+  it("送って 401 なら、できなかったとし、サインインが要る状態にする", async () => {
     server(answers(401));
     const { syncNow, session, helpers } = await load();
     await helpers.save(helpers.memo("a"));
     const done = syncNow();
     await idle();
     expect(await done).toBe(false);
-    expect(session.loginRequired).toBe(true);
+    expect(session.signInRequired).toBe(true);
   });
 
   it("受け取りの最中に押したら、その終わりを待ち、もう一度受け取る(押す前に始まった受け取りでは足りないため)", async () => {
@@ -476,15 +476,15 @@ describe("画面が古いとき(409)", () => {
   });
 });
 
-describe("ログインが要るとき(401)", () => {
-  it("送って 401 なら、ログインが要る状態にして止める(送り直さず、送れていないとも出さない)", async () => {
+describe("サインインが要るとき(401)", () => {
+  it("送って 401 なら、サインインが要る状態にして止める(送り直さず、送れていないとも出さない)", async () => {
     const sent = server(answers(401));
     const { startSync, session, syncStatus, helpers } = await load();
     await helpers.save(helpers.memo("a"));
     startSync();
     await idle();
 
-    expect(session.loginRequired).toBe(true);
+    expect(session.signInRequired).toBe(true);
     expect(syncStatus.failing).toBe(false);
     await wait(10 * MINUTE);
     expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
@@ -493,35 +493,35 @@ describe("ログインが要るとき(401)", () => {
   it.each([
     ["カテゴリ", (url: string) => isPull(url) && !isMemoPull(url)],
     ["メモ", isMemoPull],
-  ])("%sを受け取って 401 なら、ログインが要る状態にする", async (_, unauthorized) => {
+  ])("%sを受け取って 401 なら、サインインが要る状態にする", async (_, unauthorized) => {
     server((url) => (unauthorized(url) ? 401 : answers()(url)));
     const { startSync, session } = await load();
     startSync();
     await idle();
-    expect(session.loginRequired).toBe(true);
+    expect(session.signInRequired).toBe(true);
   });
 
-  it("ログインが要る間は、積んでも送りも受け取りもしない", async () => {
+  it("サインインが要る間は、積んでも送りも受け取りもしない", async () => {
     const sent = server(answers());
-    const { startSync, helpers } = await load({ loggedIn: false });
+    const { startSync, helpers } = await load({ signedIn: false });
     startSync();
     await helpers.save(helpers.memo("a"));
     await wait(MINUTE);
     expect(sent.requests()).toEqual([]);
   });
 
-  it("ログインし直したら(resumeSync)、送ってから受け取る", async () => {
+  it("サインインし直したら(resumeSync)、送ってから受け取る", async () => {
     const sent = server(answers());
-    const { startSync, resumeSync, session, helpers } = await load({ loggedIn: false });
+    const { startSync, resumeSync, session, helpers } = await load({ signedIn: false });
     startSync();
     await helpers.save(helpers.memo("a"));
     await idle();
 
-    expect(await session.login("合言葉")).toEqual({ kind: "ok" });
+    expect(await session.signIn("合言葉")).toEqual({ kind: "ok" });
     resumeSync();
     await idle();
     expect(sent.requests()).toEqual([
-      "POST /api/app/auth/login",
+      "POST /api/app/auth/sign-in",
       "PUT /api/app/memos/a",
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",
@@ -529,7 +529,7 @@ describe("ログインが要るとき(401)", () => {
   });
 });
 
-describe("止めている間(pauseSync。ログアウトの間)", () => {
+describe("止めている間(pauseSync。サインアウトの間)", () => {
   it("止めると、積んでも・送り直しの時刻が来ても、送りも受け取りもしない", async () => {
     const sent = server(answers(500));
     silenceErrors();
@@ -630,9 +630,9 @@ describe("同期の状態", () => {
 
   it("画面に戻ったときも数え直す(裏にある間に Service Worker が送った分)", async () => {
     server(answers());
-    // ログインが要る間は送らないため、数え直すのは画面に戻ったときだけになる
+    // サインインが要る間は送らないため、数え直すのは画面に戻ったときだけになる
     const { startSync, syncStatus, getOutbox, removeOutboxEntry, helpers } = await load({
-      loggedIn: false,
+      signedIn: false,
     });
     startSync();
     await helpers.save(helpers.memo("a"));

@@ -17,7 +17,7 @@ app.use(async (c, next) => {
   await next();
 });
 
-// 動いているかの確かめ(ログインなし。画面用でも外部用でもない)
+// 動いているかの確かめ(サインインなし。画面用でも外部用でもない)
 app.get("/health", (c) => c.json({ ok: true }));
 app.route("/app", appApi);
 app.route("/v1", v1);

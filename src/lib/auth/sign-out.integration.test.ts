@@ -9,7 +9,7 @@ const reload = vi.fn();
 beforeEach(() => {
   // 送れなかったときの送り直しを、テストの後に残さないよう、偽の時計にする
   useFakeClock();
-  // 同期の処理・ログインの状態は、ファイルの中に状態を持つため、テストごとに読み込み直す
+  // 同期の処理・サインインの状態は、ファイルの中に状態を持つため、テストごとに読み込み直す
   vi.resetModules();
 });
 
@@ -17,12 +17,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// ブラウザの仕組みを置いてから、ログアウトと、それが使う状態・補助を読み込む
+// ブラウザの仕組みを置いてから、サインアウトと、それが使う状態・補助を読み込む
 async function load() {
   stubBrowser();
   vi.stubGlobal("location", { reload });
   return {
-    ...(await import("./logout")),
+    ...(await import("./sign-out")),
     ...(await import("./session.svelte")),
     ...(await import("../sync/sync")),
     ...(await import("../sync/sync-status.svelte")),
@@ -33,10 +33,10 @@ async function load() {
   };
 }
 
-// ログアウト(POST /api/app/auth/logout)には logout で、送る(PUT 等)には send で、受け取りには空で応える
-function answers({ logout = 204, send = 204 }: { logout?: number; send?: number } = {}) {
+// サインアウト(POST /api/app/auth/sign-out)には signOut で、送る(PUT 等)には send で、受け取りには空で応える
+function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: number } = {}) {
   return (url: string) => {
-    if (url.endsWith("/auth/logout")) return logout;
+    if (url.endsWith("/auth/sign-out")) return signOut;
     if (url.includes("/memos?since=")) return Response.json({ memos: [], seq: 0 });
     if (url.includes("/categories?since=")) return Response.json({ categories: [], seq: 0 });
     return send;
@@ -54,38 +54,38 @@ function silenceErrors() {
   return vi.spyOn(console, "error").mockImplementation(() => {});
 }
 
-describe("ログアウトできたとき", () => {
-  it("送信待ちを送ってから、サーバーに伝え、端末のデータを全部消し、ログインが要る状態にして読み込み直す", async () => {
+describe("サインアウトできたとき", () => {
+  it("送信待ちを送ってから、サーバーに伝え、端末のデータを全部消し、サインインが要る状態にして読み込み直す", async () => {
     const sent = server(answers());
-    const { logout, session, getAllMemos, getOutbox, helpers } = await load();
+    const { signOut, session, getAllMemos, getOutbox, helpers } = await load();
     await helpers.save(helpers.memo("a"));
 
-    expect(await logout()).toEqual({ kind: "ok" });
+    expect(await signOut()).toEqual({ kind: "ok" });
     // 送った後の受け取りは、ここでは数えない(同期ボタンと同じ送り方のため、2回受け取ることがある)
     expect(sent.requests().filter((request) => !request.includes("?since="))).toEqual([
       "PUT /api/app/memos/a",
-      "POST /api/app/auth/logout",
+      "POST /api/app/auth/sign-out",
     ]);
     expect(await getAllMemos()).toEqual([]);
     expect(await getOutbox()).toEqual([]);
-    expect(session.loginRequired).toBe(true);
+    expect(session.signInRequired).toBe(true);
     expect(reload).toHaveBeenCalledOnce();
   });
 
   it("送れないものを消してよいと確かめた後(discardUnsent)は、送らずに消す", async () => {
     const sent = server(answers({ send: 500 }));
-    const { logout, getAllMemos, getOutbox, helpers } = await load();
+    const { signOut, getAllMemos, getOutbox, helpers } = await load();
     await helpers.save(helpers.memo("a"));
 
-    expect(await logout({ discardUnsent: true })).toEqual({ kind: "ok" });
-    expect(sent.requests()).toEqual(["POST /api/app/auth/logout"]);
+    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    expect(sent.requests()).toEqual(["POST /api/app/auth/sign-out"]);
     expect(await getAllMemos()).toEqual([]);
     expect(await getOutbox()).toEqual([]);
   });
 
   it("受け取りの最中なら、終わってから消す(受け取ったものを、消した後に書き戻さない)", async () => {
     const response = gate();
-    const { logout, startSync, getAllMemos, helpers } = await load();
+    const { signOut, startSync, getAllMemos, helpers } = await load();
     server(async (url) => {
       if (url.includes("/memos?since=")) {
         await response.opened;
@@ -96,7 +96,7 @@ describe("ログアウトできたとき", () => {
     startSync();
     await idle();
 
-    const done = logout({ discardUnsent: true });
+    const done = signOut({ discardUnsent: true });
     await idle();
     response.open();
     expect(await done).toEqual({ kind: "ok" });
@@ -110,55 +110,55 @@ describe("送れないものが残るとき", () => {
   it("消さずに、送れていないメモ・カテゴリの数を返す(サーバーにも伝えない)", async () => {
     const sent = server(answers({ send: 500 }));
     silenceErrors();
-    const { logout, session, getAllMemos, helpers, categoryHelpers } = await load();
+    const { signOut, session, getAllMemos, helpers, categoryHelpers } = await load();
     await helpers.save(helpers.memo("a"));
     await categoryHelpers.saveCategory(categoryHelpers.category("c"));
 
-    expect(await logout()).toEqual({ kind: "unsent", count: 2 });
-    expect(sent.requests()).not.toContain("POST /api/app/auth/logout");
+    expect(await signOut()).toEqual({ kind: "unsent", count: 2 });
+    expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     expect(await getAllMemos()).toEqual([helpers.memo("a")]);
-    expect(session.loginRequired).toBe(false);
+    expect(session.signInRequired).toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });
 
   it("画像だけが残っていれば、数は 0(画像も黙って消さない)", async () => {
     server(answers({ send: 500 }));
     silenceErrors();
-    const { logout, imageHelpers } = await load();
+    const { signOut, imageHelpers } = await load();
     await imageHelpers.saveImage("i");
 
-    expect(await logout()).toEqual({ kind: "unsent", count: 0 });
+    expect(await signOut()).toEqual({ kind: "unsent", count: 0 });
   });
 });
 
-describe("ログアウトできなかったとき(何も消さず、同期を続ける)", () => {
+describe("サインアウトできなかったとき(何も消さず、同期を続ける)", () => {
   it.each([
     ["画面が古い(409)なら、古い状態にする", 409, { kind: "outdated" }],
     ["サーバーが失敗したら(500)", 500, { kind: "failed" }],
     ["サーバーが断ったら(409 以外の 4xx)", 404, { kind: "failed" }],
   ])("%s", async (_, status, result) => {
-    server(answers({ logout: status }));
+    server(answers({ signOut: status }));
     silenceErrors();
-    const { logout, session, syncStatus, getAllMemos, helpers } = await load();
+    const { signOut, session, syncStatus, getAllMemos, helpers } = await load();
     await helpers.saveSent(helpers.memo("a"));
 
-    expect(await logout()).toEqual(result);
+    expect(await signOut()).toEqual(result);
     expect(syncStatus.outdated).toBe(status === 409);
     expect(await getAllMemos()).toEqual([helpers.memo("a")]);
-    expect(session.loginRequired).toBe(false);
+    expect(session.signInRequired).toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });
 
   it("通信に失敗したら failed。止めていた同期は再開する", async () => {
     let offline = true;
     const sent = server((url) => {
-      if (offline && url.endsWith("/auth/logout")) throw new TypeError("Failed to fetch");
+      if (offline && url.endsWith("/auth/sign-out")) throw new TypeError("Failed to fetch");
       return answers()(url);
     });
     silenceErrors();
-    const { logout, syncNow, helpers } = await load();
+    const { signOut, syncNow, helpers } = await load();
 
-    expect(await logout()).toEqual({ kind: "failed" });
+    expect(await signOut()).toEqual({ kind: "failed" });
     offline = false;
     await helpers.save(helpers.memo("a"));
     expect(await syncNow()).toBe(true);

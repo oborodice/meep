@@ -2,12 +2,12 @@ import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategoryInput } from "#shared/api";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
-import { callApi, logIn, newId } from "../test/api";
+import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
 import { memosSeq, put as putMemo } from "../test/memos";
 
-beforeAll(logIn);
+beforeAll(signIn);
 
 describe("差分の受け取り(GET)", () => {
   it("since より後に変わったカテゴリだけを、変わった順に返す(削除したものも含む)", async () => {
@@ -140,7 +140,7 @@ describe("受け付ける値", () => {
     await expectInvalid(await putRaw(newId(), { ...category, [key]: value }));
   });
 
-  it("ログインしていなければ 401", async () => {
+  it("サインインしていなければ 401", async () => {
     const res = await exports.default.fetch("https://meep.test/api/app/categories", {
       headers: currentBuild,
     });

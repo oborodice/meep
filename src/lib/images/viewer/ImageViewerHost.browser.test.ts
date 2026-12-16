@@ -44,7 +44,7 @@ it("画面で閉じると、何も出していない状態に戻す", async () =
   expect(viewer.current).toBeNull();
 });
 
-it("消えたら(ログイン画面に切り替わった等)、閉じた状態にする(戻ったときに開き直さない)", async () => {
+it("消えたら(サインイン画面に切り替わった等)、閉じた状態にする(戻ったときに開き直さない)", async () => {
   const { unmount } = await render(ImageViewerHost);
   viewer.open([memoImage("a")], 0);
   await expect.element(dialog).toBeInTheDocument();
