@@ -20,10 +20,15 @@ async function show() {
     render: () => `<button type="button">中の項目</button>`,
   }));
   const { container } = await render(SettingsMenu, { children });
-  container.classList.add("flex", "justify-end", "p-2");
+  // 並べ方は style で付ける(テストのファイルは Tailwind が読まないため、部品で使っていないクラスは効かない)
+  Object.assign(container.style, {
+    display: "flex",
+    justifyContent: "flex-end",
+    padding: "0.5rem",
+  });
   container.insertAdjacentHTML(
     "afterbegin",
-    `<button type="button" class="fixed bottom-2 left-2">外</button>`,
+    `<button type="button" style="position: fixed; bottom: 0.5rem; left: 0.5rem">外</button>`,
   );
 }
 
