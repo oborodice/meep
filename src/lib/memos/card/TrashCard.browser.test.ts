@@ -66,6 +66,24 @@ it("「復元」「完全削除」はアイコンで出し、マウスを重ね�
   }
 });
 
+it("「復元」「完全削除」は、本文の右上に並べる(全てのメモのカードの削除と同じく、メモそのものへの操作は右上に置く)", async () => {
+  await shown("本文");
+  const card = page.getByRole("article").element().getBoundingClientRect();
+  const body = page.getByRole("textbox").element().getBoundingClientRect();
+  const restore = restoreButton.element().getBoundingClientRect();
+  const deleteForever = page
+    .getByRole("button", { name: "完全削除" })
+    .element()
+    .getBoundingClientRect();
+  // 本文と同じ行の上の端にそろえ、本文の右に「復元」「完全削除」の順
+  expect(restore.top).toBeCloseTo(body.top, 0);
+  expect(deleteForever.top).toBeCloseTo(body.top, 0);
+  expect(restore.left).toBeGreaterThanOrEqual(body.right);
+  expect(deleteForever.left).toBeGreaterThan(restore.right);
+  // 右の端は、枠の線(1px)と内側の余白(16px)の分だけ内側(全てのメモのカードの削除と同じ)
+  expect(card.right - deleteForever.right).toBeCloseTo(17, 0);
+});
+
 it("「復元」を押したら、ゴミ箱から戻す", async () => {
   await shown("本文");
   await userEvent.click(restoreButton);

@@ -69,25 +69,31 @@
     <WaitingMark />
   {/if}
   <div class="card-body gap-2 p-4">
-    <textarea
-      class={["textarea textarea-ghost min-h-0 w-full", collapsible.collapsed && "mask-b-from-70%"]}
-      style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
-      rows="1"
-      aria-label="メモ"
-      readonly
-      value={memo.body}
-      {@attach autosize}
-      {@attach collapsible.attach}></textarea>
-    <CardThumbnails images={memo.images} />
-    <div class="flex items-center gap-1">
-      <CollapseToggle {collapsible} card={() => article} />
-      <!-- ボタンは本文の下の右に、アイコンで並べる(全てのメモのカードの「×」・画像のボタンと同じく、場所を取らないように)。
-           何をするかは、マウスを重ねたとき(title)と読み上げで、名前(上の列のボタンと同じく名詞の形)で伝える。
-           完全削除は赤にする(取り消せないため) -->
-      <div class="ml-auto flex items-center gap-1">
+    <!-- 復元・完全削除は、全てのメモのカードの「×」(削除)と同じく、本文の右上にアイコンで並べる
+         (メモそのものへの操作を、どの画面でも右上に置くため。ボタンのための行を足さず、場所を取らないように)。
+         何をするかは、マウスを重ねたとき(title)と読み上げで、名前(上の列のボタンと同じく名詞の形)で伝える。
+         完全削除は赤にする(取り消せないため) -->
+    <div class="flex items-start gap-2">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <textarea
+          class={[
+            "textarea textarea-ghost min-h-0 w-full",
+            collapsible.collapsed && "mask-b-from-70%",
+          ]}
+          style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
+          rows="1"
+          aria-label="メモ"
+          readonly
+          value={memo.body}
+          {@attach autosize}
+          {@attach collapsible.attach}></textarea>
+        <CollapseToggle {collapsible} card={() => article} class="self-start" />
+      </div>
+      <div class="flex gap-1">
         {@render iconButton("復元", "", () => memos.restore(memo.id), restoreIcon)}
         {@render iconButton("完全削除", "text-error", ondelete, deleteForeverIcon)}
       </div>
     </div>
+    <CardThumbnails images={memo.images} />
   </div>
 </article>
