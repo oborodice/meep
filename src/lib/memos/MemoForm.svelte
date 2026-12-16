@@ -55,10 +55,11 @@
 
 <!-- 入力欄・添付する画像・ボタンを1つの枠で囲む。入力欄は枠線を消し、枠の中で書く形にする。
      選んでいる間は、枠の線を濃くする(入力欄の枠線の代わりに、書いているところだと分かるように。線の色は app.css)。
-     ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
+     ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
+     内側の余白は、メモのカードと同じ(16px。本文の書き出し・下の列の位置が、書く欄とカードでそろうように) -->
 <form
   class={[
-    "space-y-2 rounded-box border border-line bg-base-100 p-2 focus-within:border-line-strong",
+    "space-y-2 rounded-box border border-line bg-base-100 p-4 focus-within:border-line-strong",
     dropZone.over && DROP_OUTLINE,
   ]}
   {onsubmit}

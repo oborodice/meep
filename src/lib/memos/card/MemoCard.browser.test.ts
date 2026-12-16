@@ -11,6 +11,7 @@ import { lines } from "../../../test/lines";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
+import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 
@@ -329,6 +330,54 @@ it("画像があれば、添付した画像を出す(出し方は CardThumbnails
   await expect
     .poll(() => page.getByRole("list", { name: "添付した画像" }).getByRole("listitem").all())
     .toHaveLength(2);
+});
+
+describe("作成・更新の日時", () => {
+  const CREATED = Date.UTC(2026, 11, 1, 0, 30);
+  const UPDATED = Date.UTC(2026, 11, 17, 5, 5);
+  const times = page.getByText(/^作成/);
+
+  it("選んでいる間だけ出し、離れたら隠す(いつも出すと、1行のメモも2行分の高さになるため)", async () => {
+    await shown("メモ", { createdAt: CREATED, updatedAt: UPDATED });
+    await expect.element(times).not.toBeInTheDocument();
+    await input.click();
+    await expect
+      .element(times)
+      .toHaveTextContent(`作成 ${formatMemoTime(CREATED)} · 更新 ${formatMemoTime(UPDATED)}`);
+    leave();
+    await expect.element(times).not.toBeInTheDocument();
+  });
+
+  it("カードの右下に置き、右と下の余白をそろえる。画像を付けるボタンの絵の下の端も、日時の下の端にそろえる", async () => {
+    await shown("メモ", { createdAt: CREATED, updatedAt: UPDATED });
+    await input.click();
+    await expect.element(times).toBeVisible();
+    const card = document.querySelector("article")!.getBoundingClientRect();
+    const box = times.element().getBoundingClientRect();
+    const icon = page
+      .getByRole("button", { name: "画像を添付" })
+      .element()
+      .querySelector("svg")!
+      .getBoundingClientRect();
+    expect(card.right - box.right).toBeCloseTo(card.bottom - box.bottom, 0);
+    expect(card.bottom - icon.bottom).toBeCloseTo(card.bottom - box.bottom, 0);
+  });
+
+  it("狭くてボタンと並ばないときは、次の行の右に回す", async () => {
+    await shown("メモ", { createdAt: CREATED, updatedAt: UPDATED });
+    document.querySelector("article")!.style.width = "200px";
+    await input.click();
+    await expect.element(times).toBeVisible();
+    const card = document.querySelector("article")!.getBoundingClientRect();
+    const box = times.element().getBoundingClientRect();
+    const button = page
+      .getByRole("button", { name: "画像を添付" })
+      .element()
+      .getBoundingClientRect();
+    // ボタンは 6px 下にずらしてあり、次の行はずらす前の下の端から始まる
+    expect(box.top).toBeGreaterThanOrEqual(button.bottom - 6);
+    expect(card.right - box.right).toBeCloseTo(17, 0);
+  });
 });
 
 describe("削除のボタン", () => {

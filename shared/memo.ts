@@ -1,4 +1,5 @@
 import type { MemoImage } from "./image";
+import { LOCALE } from "./locale";
 
 // メモの形と決まり。画面・端末の保存・通信・サーバーのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
 export type Memo = {
@@ -56,10 +57,7 @@ export function isTooLong(body: string): boolean {
 }
 
 // 長すぎるときに出す、今の文字数と上限(例: 123,456 / 100,000文字)。
-// 桁区切りは画面の言葉(日本語)に合わせる。端末の言語の設定に任せると、ドイツ語では 123.456 のように変わるため。
-// 多言語にするときは、端末の設定ではなく、アプリで選んだ言語を渡す
-const NUMBER_LOCALE = "ja-JP";
-
+// 桁区切りは画面の言葉に合わせる(LOCALE。端末の言語の設定に任せると、ドイツ語では 123.456 のように変わるため)
 export function lengthLabel(body: string): string {
-  return `${body.length.toLocaleString(NUMBER_LOCALE)} / ${MAX_BODY_LENGTH.toLocaleString(NUMBER_LOCALE)}文字`;
+  return `${body.length.toLocaleString(LOCALE)} / ${MAX_BODY_LENGTH.toLocaleString(LOCALE)}文字`;
 }

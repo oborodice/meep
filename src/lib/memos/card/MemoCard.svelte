@@ -12,6 +12,7 @@
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
+  import MemoTimes from "./MemoTimes.svelte";
   import { isEmptyMemo, isTooLong, lengthLabel, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
@@ -173,8 +174,24 @@
     />
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
+    <!-- 画像を付けるボタンは左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
+         日時は、選んでいる間だけ出す(いつも出すと、1行のメモも2行分の高さになり、1画面に出せるカードが減るため)。
+         どちらも行の下の端にそろえ、日時の右と下の余白を、カードの内側の余白にそろえる。
+         ボタンは、アイコンの絵の下に空きがある(32px の中の 20px)ため、その分(6px)だけ下にずらし、絵の下の端を日時の下の端にそろえる
+         (左はずらさない。本文の書き出しより大きく左に出て、窮屈に見えるため) -->
     {#if focus.selected || attachments.resizing}
-      <ImagePicker {attachments} onpick={(files) => void attach(files)} />
+      <div class="flex flex-wrap items-end gap-x-2">
+        <div class="-mb-1.5 flex">
+          <ImagePicker {attachments} onpick={(files) => void attach(files)} />
+        </div>
+        {#if focus.selected}
+          <MemoTimes
+            class="ml-auto text-right"
+            createdAt={memo.createdAt}
+            updatedAt={memo.updatedAt}
+          />
+        {/if}
+      </div>
     {/if}
   </div>
 </article>
