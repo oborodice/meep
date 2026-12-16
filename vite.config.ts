@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { appNameInHtml, loadAppConfig } from "./vite/app-config.ts";
+import { buildId } from "./vite/build-id.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig(new URL("./app.config.local.ts", import.meta.url));
@@ -15,10 +16,10 @@ const THEME_COLOR = "#2563eb";
 // https://vite.dev/config/
 export default defineConfig({
   // 画面とサーバーの版の印(shared/build.ts)。ビルドした時刻から作り、画面・Service Worker・サーバーのどれにも同じ値が入る
-  // (どのビルドにも効くことを、2026-12-10にビルドしたものを見て確かめた)
+  // (この設定は1回のビルドで何度も読み込まれるため、作るのは初めの1回だけにする。vite/build-id.ts)
   // アプリの名前(shared/app.ts)も、同じく画面・Service Worker・サーバーに入る
   define: {
-    __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+    __BUILD_ID__: JSON.stringify(buildId()),
     __APP_NAME__: JSON.stringify(appConfig.name),
   },
   plugins: [
