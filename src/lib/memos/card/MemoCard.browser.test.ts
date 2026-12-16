@@ -207,6 +207,29 @@ describe("画像を付ける・外す", () => {
     );
   }
 
+  it("「×」の押せる所は、本文の欄にも、隣の画像にも、画像の真ん中(押すと拡大する所)にも掛からない", async () => {
+    await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
+    await userEvent.click(input);
+    await expect.element(removeButton(1)).toBeVisible();
+    const hit = (x: number, y: number) => document.elementFromPoint(x, y);
+    const zoom = (n: number) =>
+      page
+        .getByRole("button", { name: `画像${n}を拡大表示` })
+        .element()
+        .getBoundingClientRect();
+    const [first, second] = [zoom(1), zoom(2)];
+    // 1枚目の右上の角の、すぐ上(本文の欄の下の端)と、すぐ右(2枚目の左の端)
+    const body = textarea().getBoundingClientRect();
+    expect(hit(first.right - 4, body.bottom - 1)).toBe(textarea());
+    expect(hit(second.left + 1, first.top + 4)).toBe(
+      page.getByRole("button", { name: "画像2を拡大表示" }).element(),
+    );
+    // 1枚目の真ん中
+    expect(hit(first.left + first.width / 2, first.top + first.height / 2)).toBe(
+      page.getByRole("button", { name: "画像1を拡大表示" }).element(),
+    );
+  });
+
   it("選ぶまでは「画像を添付」も「×」も出さず、本文を選ぶと出し、カードから離れたら隠す", async () => {
     await shown("本文", { images: [memoImage("i1")] });
     await expect.element(attachButton).not.toBeInTheDocument();
