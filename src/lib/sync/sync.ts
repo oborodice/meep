@@ -15,6 +15,8 @@ const PULL_INTERVAL_MS = 30_000;
 // 送っている最中の処理(終わるまで待てるように持つ)
 let sending: Promise<boolean> | undefined;
 let sendAgain = false;
+// 送り終えた回数。受け取りの途中で送り終えたかを見るため(receive)
+let sendsFinished = 0;
 let retryDelay = RETRY_MIN_MS;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 // 受け取りの最中の処理(終わるまで待てるように持つ)
@@ -85,11 +87,10 @@ export async function pauseSync(): Promise<void> {
 }
 
 // 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。両方できたかを返す。
-// 受け取りの最中なら、それが終わるのを待ってから、もう一度受け取る(押す前に始まった受け取りには、
-// 押す直前のほかの端末の変更が入っていないかもしれないため)。送り終えたときの受け取りと重なり、2回受け取ることがあるが、害はない
+// 受け取りの最中なら、その受け取りは、送り終えたのを見て受け取り直す(receive)ため、それに合流すればよい
+// (押す前に始まった受け取りの中身では、押す直前のほかの端末の変更が入っていないかもしれないが、受け取り直した中身には入る)
 export async function syncNow(): Promise<boolean> {
   if (!(await sendOutbox())) return false;
-  await pulling;
   return pull();
 }
 
@@ -117,6 +118,7 @@ function sendOutbox(): Promise<boolean> {
   }
   sending = runSend().finally(() => {
     sending = undefined;
+    sendsFinished++;
     void syncStatus.refresh();
   });
   return sending;
@@ -162,16 +164,28 @@ function pull(): Promise<boolean> {
   return pulling;
 }
 
+// 送っている最中なら、送り終えるのを待ってから受け取る。
+// 受け取りの途中で送った(送っている最中も含む)なら、受け取った中身は送る前のものかもしれない。
+// 送ったものは送信待ちから消えているため、そのまま反映すると、直したばかりのものを古い中身で上書きしてしまう。
+// そのときは反映せず(受け取った番号も進めないため、次の受け取りでもう一度届く)、送り終えるのを待って受け取り直す
 async function receive(): Promise<boolean> {
   try {
-    // カテゴリを先に受け取る(新しいカテゴリに入ったメモが、カテゴリより先に届かないように)
-    const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
-      await getSeq("categories"),
-    );
-    categories.applyReceived(await applyRemoteCategories(remoteCategories, categoriesSeq));
-    const { memos: remote, seq } = await api.getMemos(await getSeq("memos"));
-    memos.applyReceived(await applyRemote(remote, seq));
-    return true;
+    for (;;) {
+      await sending;
+      if (paused()) return false;
+      const sendsAtStart = sendsFinished;
+      const sentSince = () => sending !== undefined || sendsFinished !== sendsAtStart;
+      // カテゴリを先に受け取る(新しいカテゴリに入ったメモが、カテゴリより先に届かないように)
+      const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
+        await getSeq("categories"),
+      );
+      if (sentSince()) continue;
+      categories.applyReceived(await applyRemoteCategories(remoteCategories, categoriesSeq));
+      const { memos: remote, seq } = await api.getMemos(await getSeq("memos"));
+      if (sentSince()) continue;
+      memos.applyReceived(await applyRemote(remote, seq));
+      return true;
+    }
   } catch (error) {
     if (error instanceof api.UnauthorizedError) session.requireSignIn();
     else if (error instanceof api.OutdatedError) syncStatus.setOutdated();
