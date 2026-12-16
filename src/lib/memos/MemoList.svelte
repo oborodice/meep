@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Memo } from "#shared/memo";
   import MemoCard from "./card/MemoCard.svelte";
+  import EmptyMessage from "./EmptyMessage.svelte";
   import IncrementalList from "./IncrementalList.svelte";
   import { memos } from "./memos.svelte";
 
@@ -14,5 +15,5 @@
     {#snippet item(memo)}<MemoCard {memo} />{/snippet}
   </IncrementalList>
 {:else if memos.loaded}
-  <p class="text-sm text-base-content/70">{empty}</p>
+  <EmptyMessage text={empty} />
 {/if}

@@ -172,6 +172,34 @@ it("ログインが要るかが変わったら、画面を切り替える", asyn
   await expect.element(loginForm).not.toBeInTheDocument();
 });
 
+// 空のときの文言は、どの画面でも、前のもの(書く欄)の下に残った画面の高さの、上下の真ん中あたりに出す
+// (画面ごとの部品が、文言を別の枠で囲むと、真ん中に来なくなるため、3つの画面とも確かめる)
+it.each([
+  ["全てのメモ", () => ALL, "メモはまだありません。上の欄から追加すると、ここに並びます。"],
+  [
+    "カテゴリ",
+    () => categoryRoute("c1"),
+    "このカテゴリにメモはありません。上の欄から追加すると、ここに入ります。",
+  ],
+  ["ゴミ箱", () => TRASH, "ゴミ箱は空です。"],
+])(
+  "%sの画面で空のとき、伝える文言を、残った高さの上下の真ん中あたりに出す",
+  async (_, routeOf, text) => {
+    fakeCategories.list = [category("c1", "買い物")];
+    fakeRoute.current = routeOf();
+    await render(App);
+    const message = page.getByText(text);
+    await expect.element(message).toBeVisible();
+    const box = message.element().getBoundingClientRect();
+    const previous = message.element().previousElementSibling ?? page.getByRole("banner").element();
+    const above = box.top - previous.getBoundingClientRect().bottom;
+    const below = window.innerHeight - box.bottom;
+    expect(above).toBeGreaterThan(100);
+    // 画面の中身の余白(p-4)・並べる間(gap-4)の分だけ、上下が少し違う
+    expect(Math.abs(above - below)).toBeLessThan(40);
+  },
+);
+
 describe("メモがないとき", () => {
   it("読み終えて空なら、書くとここに並ぶと伝える", async () => {
     await render(App);

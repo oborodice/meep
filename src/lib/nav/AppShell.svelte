@@ -23,8 +23,13 @@
       : NAMES[current.kind];
   });
 
-  // 上の列の高さ(名前を広げると高くなる)。サイドバーを、その下から出すため。測るまでは、1行分の高さ(top-14)を使う
+  // 上の列の高さ(名前を広げると高くなる)。サイドバー・画面の中身を、その下に合わせるため。
+  // 測るまでは、1行分の高さ(3.5rem。クラスの top-14 等)を使う
   let headerHeight: number | undefined = $state();
+  // 上の列の下に残る、画面の高さ
+  const belowHeader = $derived(
+    headerHeight === undefined ? undefined : `calc(100dvh - ${headerHeight}px)`,
+  );
 
   function toggleSidebar() {
     sidebarOpen = !sidebarOpen;
@@ -77,7 +82,11 @@
 <div class={["drawer", sidebarOpen && "md:drawer-open"]}>
   <input id="sidebar" type="checkbox" class="drawer-toggle" bind:checked={drawerOpen} />
   <div class="drawer-content">
-    <main class="mx-auto max-w-xl space-y-4 p-4">
+    <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
+    <main
+      class="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col gap-4 p-4"
+      style:min-height={belowHeader}
+    >
       {@render children()}
     </main>
   </div>
@@ -87,7 +96,7 @@
   <div
     class="drawer-side top-14 h-[calc(100dvh-3.5rem)] md:transition-none md:*:transition-none"
     style:top={headerHeight === undefined ? undefined : `${headerHeight}px`}
-    style:height={headerHeight === undefined ? undefined : `calc(100dvh - ${headerHeight}px)`}
+    style:height={belowHeader}
   >
     <label for="sidebar" aria-label="メニューを閉じる" class="drawer-overlay"></label>
     <Sidebar onnavigate={() => (drawerOpen = false)} />

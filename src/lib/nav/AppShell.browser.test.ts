@@ -83,6 +83,14 @@ it("上の列の下に、ほかの線と同じ色の線を引く(スクロール
   );
 });
 
+it("画面の中身は、中身が少なくても、上の列の下の高さいっぱいまで広げる(空のときの文言を上下の真ん中に出すため)", async () => {
+  await show();
+  await expect.element(content).toBeVisible();
+  const main = page.getByRole("main").element().getBoundingClientRect();
+  expect(main.top).toBe(header.element().getBoundingClientRect().bottom);
+  expect(Math.abs(main.bottom - window.innerHeight)).toBeLessThan(1);
+});
+
 it.each([
   ["狭い画面", NARROW],
   ["広い画面", WIDE],

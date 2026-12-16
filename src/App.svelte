@@ -46,7 +46,8 @@
     <SyncStatus />
     <!-- 画面が古い(サーバーが 409 を返した)間は、書く欄・カードを操作できなくする(inert)。書いても送れず、
          端末に溜まり続けるため(端末に保存する形を変える版では、更新したときに消える)。同期の行の更新ボタンは、この外に置く -->
-    <div class="space-y-4" inert={syncStatus.outdated}>
+    <!-- 縦に並べ、残りの高さまで広げる(メモがないときの文言を、残りの高さの上下の真ん中に出すため) -->
+    <div class="flex flex-1 flex-col gap-4" inert={syncStatus.outdated}>
       {#if route.current.kind === "all"}
         <MemoForm />
         <MemoList

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyMessage from "./EmptyMessage.svelte";
   import { TRASH_DAYS, type Memo } from "#shared/memo";
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import TrashCard from "./card/TrashCard.svelte";
@@ -26,7 +27,7 @@
     {#snippet item(memo)}<TrashCard {memo} ondelete={() => ask(memo)} />{/snippet}
   </IncrementalList>
 {:else if memos.loaded}
-  <p class="text-sm text-base-content/70">ゴミ箱は空です。</p>
+  <EmptyMessage text="ゴミ箱は空です。" />
 {/if}
 
 <!-- 完全に削除は取り消せないため、確かめてから消す -->
