@@ -89,6 +89,53 @@ describe("カテゴリ", () => {
   });
 });
 
+describe("同時に送る", () => {
+  it("2か所から同時に送っても、重ならず、後の方は先の方が終わってから送る(同じものを2度送らない)", async () => {
+    let sending = 0;
+    let most = 0;
+    const sent = server(async () => {
+      most = Math.max(most, ++sending);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      sending--;
+      return 204;
+    });
+    await save(memo("a"));
+    await save(memo("b"));
+
+    await Promise.all([sendAll(), sendAll()]);
+    expect(most).toBe(1);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
+  });
+
+  // 後の方がやめてしまうと、先の方が送信待ちを読んだ後に積まれた変更を、ほかのタブからは誰も送らない
+  it("後の方は、やめずに待ち、先の方が送っている間に積まれた変更を送る", async () => {
+    const sent = server(async (url) => {
+      if (url.endsWith("/a")) await save(memo("c"));
+      return 204;
+    });
+    await save(memo("a"));
+
+    await Promise.all([sendAll(), sendAll()]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/c"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("先の方が失敗しても、後の方は送る(失敗でロックが残らない)", async () => {
+    let first = true;
+    const sent = server(() => {
+      const status = first ? 500 : 204;
+      first = false;
+      return status;
+    });
+    await save(memo("a"));
+
+    const results = await Promise.allSettled([sendAll(), sendAll()]);
+    expect(results.map(({ status }) => status)).toEqual(["rejected", "fulfilled"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/a"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+});
+
 describe("変えた項目", () => {
   it("送り終えたメモを直すと、変えた項目の名前を添えて送る(中身は全部の項目)", async () => {
     const sent = server();

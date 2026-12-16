@@ -1,6 +1,9 @@
 // 端末の結合テストで使う、ブラウザの仕組みの代わり。画面のファイルは読み込んだときにこれらを使うため、読み込む前に置く
 import { vi } from "vitest";
 
+// 差し替える前の、本物のロック(Web Locks)
+const { locks } = navigator;
+
 // この端末でサインインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
 export const SIGNED_IN_KEY = "meep:signed-in";
 
@@ -40,7 +43,12 @@ export function stubBrowser({
   const windowEvents = new EventTarget();
   vi.stubGlobal("addEventListener", windowEvents.addEventListener.bind(windowEvents));
 
-  vi.stubGlobal("navigator", serviceWorker === undefined ? { onLine } : { onLine, serviceWorker });
+  // ロック(送る処理が使う)は、本物をそのまま渡す
+  vi.stubGlobal("navigator", {
+    onLine,
+    locks,
+    ...(serviceWorker !== undefined && { serviceWorker }),
+  });
 
   // ほかのタブへの知らせ(BroadcastChannel)の代わり。送った知らせを覚え、ほかのタブからの知らせを届けられる。
   // 本物では、前のテストで読み込んだものの通り道も同じプロセスに残っていて、知らせが届いてしまう(テスト同士が混ざる)ため、代わりを置く

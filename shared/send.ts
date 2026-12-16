@@ -16,11 +16,21 @@ import { IMAGE_KINDS } from "./image";
 // Background Sync で、画面と Service Worker が同じ頼みごとを指すための名前
 export const SYNC_TAG = "outbox";
 
+// 送る処理のロック(Web Locks)の名前。タブ・Service Worker のどこから送っても、同じ名前で待ち合わせる
+const SEND_LOCK = "meep-send";
+
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる。
 // サインインが要るとき(401)は UnauthorizedError、画面が古いとき(409)は OutdatedError を投げる。
 // 画像は、メモ・カテゴリより先に送る(送信待ちは ID の順に読まれるため、並べ直す)。
-// メモが先に届くと、ほかの端末が、まだサーバーにない画像を読みに行くため
-export async function sendAll(): Promise<void> {
+// メモが先に届くと、ほかの端末が、まだサーバーにない画像を読みに行くため。
+// 送るのは、端末全体でいつも1か所だけ(タブ同士・画面と Service Worker で、ロックを分け合う)。
+// 2か所が同じ送信待ちを同時に送ると、古い内容が後から届いて、新しい内容を上書きすることがあるため。
+// ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)
+export function sendAll(): Promise<void> {
+  return navigator.locks.request(SEND_LOCK, sendOutbox);
+}
+
+async function sendOutbox(): Promise<void> {
   const outbox = await getOutbox();
   const images = outbox.filter(({ store }) => store === "images");
   const others = outbox.filter(({ store }) => store !== "images");
