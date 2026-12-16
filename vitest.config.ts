@@ -103,7 +103,7 @@ export default defineConfig({
             wrangler: { configPath: "./wrangler.jsonc" },
             miniflare: {
               bindings: {
-                // .dev.vars の合言葉には頼らない(CI 等、.dev.vars がない所でも動くように)
+                // .dev.vars のパスフレーズには頼らない(CI 等、.dev.vars がない所でも動くように)
                 PASSPHRASE: "test-passphrase",
                 API_TOKEN: "test-api-token",
                 // テストの前に D1 に当てるマイグレーション(worker/test/apply-migrations.ts で当てる)

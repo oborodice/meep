@@ -96,13 +96,13 @@ beforeEach(async () => {
 });
 
 describe("サインイン", () => {
-  it("合言葉が合えば 204 で、端末トークンを Cookie で渡す", async () => {
+  it("パスフレーズが合えば 204 で、端末トークンを Cookie で渡す", async () => {
     const token = await signInToken();
     expect(token).toMatch(/^[0-9a-f]{64}$/);
     expect((await useToken(token)).status).toBe(200);
   });
 
-  it("合言葉が違えば 401", async () => {
+  it("パスフレーズが違えば 401", async () => {
     const res = await signIn("wrong");
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "Invalid passphrase" });
@@ -129,7 +129,7 @@ describe("サインイン", () => {
     expect(await deviceRow(recent)).toBeDefined();
   });
 
-  it("合言葉が違えば、期限切れの端末の行も消さない", async () => {
+  it("パスフレーズが違えば、期限切れの端末の行も消さない", async () => {
     const expired = await signInToken();
     await setLastUsedAt(expired, Date.now() - (90 * DAY + SECOND));
 
@@ -144,7 +144,7 @@ describe("サインイン", () => {
     expect(JSON.stringify(row)).not.toContain(token);
   });
 
-  it("合言葉は1000文字まで受け付けて照合する", async () => {
+  it("パスフレーズは1000文字まで受け付けて照合する", async () => {
     expect((await signIn("a".repeat(1000))).status).toBe(401);
   });
 
@@ -153,7 +153,7 @@ describe("サインイン", () => {
     ["1001文字", { passphrase: "a".repeat(1001) }],
     ["文字でない", { passphrase: 1 }],
     ["ない", {}],
-  ])("合言葉が%sなら、照合せずに 400(失敗にも数えない)", async (_, body) => {
+  ])("パスフレーズが%sなら、照合せずに 400(失敗にも数えない)", async (_, body) => {
     for (let i = 0; i < 5; i++) {
       const res = await postSignIn(body);
       expect(res.status).toBe(400);
@@ -268,7 +268,7 @@ describe("総当たり対策", () => {
     for (let i = 0; i < times; i++) expect((await signIn("wrong")).status).toBe(401);
   }
 
-  it("5回続けて失敗すると、合言葉が合っていても 429 と Retry-After(残りの秒数)を返す", async () => {
+  it("5回続けて失敗すると、パスフレーズが合っていても 429 と Retry-After(残りの秒数)を返す", async () => {
     await fail(5);
     // 失敗は全体で数える(IP アドレスごと・端末ごとではない)ため、別の送り元から試しても止まったまま
     const res = await signIn(env.PASSPHRASE, {

@@ -38,7 +38,7 @@ vi.mock("./lib/nav/route.svelte", async () => ({
   route: (await import("./test/fake-route.svelte")).fakeRoute,
 }));
 
-const signInForm = page.getByLabelText("合言葉");
+const signInForm = page.getByLabelText("パスフレーズ");
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
 const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
 const themeSelect = page.getByRole("combobox", { name: "テーマ" });

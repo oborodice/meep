@@ -22,7 +22,7 @@
       passphrase = "";
       resumeSync();
     } else if (result.kind === "invalid") {
-      error = "合言葉が違います。";
+      error = "パスフレーズが違います。";
     } else if (result.kind === "locked") {
       error = `失敗が続いたため、しばらくサインインできません。${result.minutes}分ほど待ってから、再度試してください。`;
     } else if (result.kind === "outdated") {
@@ -37,16 +37,16 @@
 <form class="card border border-line bg-base-100" {onsubmit}>
   <div class="card-body gap-3">
     <h1 class="card-title">{APP_NAME}</h1>
-    <!-- 見えないユーザー名の欄。合言葉だけでサインインするが、パスワードの管理機能(ブラウザの保存・1Password 等)は
-         ユーザー名で「どのアカウントの合言葉か」を覚えるため、ないと保存や自動入力がうまく働かないことがある
+    <!-- 見えないユーザー名の欄。パスフレーズだけでサインインするが、パスワードの管理機能(ブラウザの保存・1Password 等)は
+         ユーザー名で「どのアカウントのパスフレーズか」を覚えるため、ないと保存や自動入力がうまく働かないことがある
          (ブラウザもコンソールで置くよう案内する)。サーバーには送らない -->
     <input type="text" name="username" autocomplete="username" value="meep" hidden />
     <input
       class="input w-full"
       type="password"
       autocomplete="current-password"
-      placeholder="合言葉"
-      aria-label="合言葉"
+      placeholder="パスフレーズ"
+      aria-label="パスフレーズ"
       required
       bind:value={passphrase}
     />

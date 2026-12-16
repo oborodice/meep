@@ -1,4 +1,4 @@
-// 秘密の値(合言葉・外部用の専用トークン)の比べ方
+// 秘密の値(パスフレーズ・外部用の専用トークン)の比べ方
 
 export async function sha256(text: string): Promise<ArrayBuffer> {
   return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));

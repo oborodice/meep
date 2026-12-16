@@ -26,7 +26,7 @@ export function invalidRequest(c: Context, where: string, detail: unknown) {
 }
 
 // 送られてきた値を確かめ、正しくなければ invalidRequest で返す(Zod のエラーを細かい理由として記録に残す)。
-// Zod 4 のエラーは送られてきた値を含まないため、合言葉や本文が記録に残ることはない
+// Zod 4 のエラーは送られてきた値を含まないため、パスフレーズや本文が記録に残ることはない
 export function validate<Target extends keyof ValidationTargets, Schema extends ZodType>(
   target: Target,
   schema: Schema,

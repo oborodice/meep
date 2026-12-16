@@ -41,7 +41,7 @@ describe("validate", () => {
     expect(issues).toEqual([expect.objectContaining({ path: ["name"], code: "too_big" })]);
   });
 
-  it("記録には、送られてきた値を残さない(合言葉・本文が残らないように)", async () => {
+  it("記録には、送られてきた値を残さない(パスフレーズ・本文が残らないように)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await post({ name: "secret-passphrase" });
     expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-passphrase");

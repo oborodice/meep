@@ -10,14 +10,14 @@ import { devices, signInThrottle } from "../schema";
 import { sameSecret, sha256 } from "../secret";
 import { validate } from "../validate";
 
-// 合言葉でサインインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
+// パスフレーズでサインインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 
 const TOKEN_COOKIE = "meep_token";
 // この期間使わなかった端末は、サインインし直す。使うたびに延びる
 const TOKEN_TTL_MS = 90 * DAY_MS;
 // 最後に使った時刻は、前回からこれ以上空いたときだけ書き直す(リクエストのたびにD1へ書かないため)
 const TOUCH_INTERVAL_MS = DAY_MS;
-// 合言葉の失敗がこの回数続いたら、しばらくサインインを受け付けない(総当たり対策)
+// パスフレーズの失敗がこの回数続いたら、しばらくサインインを受け付けない(総当たり対策)
 const MAX_SIGN_IN_FAILURES = 5;
 const SIGN_IN_LOCK_MS = 15 * 60 * 1000;
 // 期限内の端末か(最後に使ってから TOKEN_TTL_MS たっていない)。使える端末を探すときと、期限切れの行を消すときで、境目をそろえる
@@ -88,8 +88,8 @@ async function resetFailures(db: DrizzleD1Database): Promise<void> {
 
 const app = new Hono<AppEnv>();
 
-// 合言葉が合えば、端末トークンを作って渡す。D1 にはハッシュだけを残す。
-// 失敗が続いたら、しばらくは合言葉を確かめずに 429 を返す
+// パスフレーズが合えば、端末トークンを作って渡す。D1 にはハッシュだけを残す。
+// 失敗が続いたら、しばらくはパスフレーズを確かめずに 429 を返す
 app.post("/sign-in", validate("json", signInInput), async (c) => {
   const { passphrase } = c.req.valid("json");
   if (!c.env.PASSPHRASE) throw new Error("PASSPHRASE is not configured");

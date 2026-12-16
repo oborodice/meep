@@ -517,7 +517,7 @@ describe("サインインが要るとき(401)", () => {
     await helpers.save(helpers.memo("a"));
     await idle();
 
-    expect(await session.signIn("合言葉")).toEqual({ kind: "ok" });
+    expect(await session.signIn("パスフレーズ")).toEqual({ kind: "ok" });
     resumeSync();
     await idle();
     expect(sent.requests()).toEqual([

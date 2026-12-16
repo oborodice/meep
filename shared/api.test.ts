@@ -159,7 +159,7 @@ describe("画像", () => {
   });
 });
 
-it("サインインは、合言葉を JSON で POST する", async () => {
+it("サインインは、パスフレーズを JSON で POST する", async () => {
   await signIn("ひみつ");
   const [url, init] = lastCall();
   expect(url).toBe("/api/app/auth/sign-in");

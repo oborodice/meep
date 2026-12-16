@@ -42,23 +42,23 @@ describe("サインインが要る状態にする(requireSignIn)", () => {
   });
 });
 
-describe("合言葉でサインインする(signIn)", () => {
-  it("合言葉を送り、成功したら印を付けて、サインインが要らない状態にする", async () => {
+describe("パスフレーズでサインインする(signIn)", () => {
+  it("パスフレーズを送り、成功したら印を付けて、サインインが要らない状態にする", async () => {
     const sent = server();
     const { session } = await load(false);
 
-    expect(await session.signIn("合言葉")).toEqual({ kind: "ok" });
+    expect(await session.signIn("パスフレーズ")).toEqual({ kind: "ok" });
     expect(sent.requests()).toEqual(["POST /api/app/auth/sign-in"]);
-    expect(sent.bodies()).toEqual([{ passphrase: "合言葉" }]);
+    expect(sent.bodies()).toEqual([{ passphrase: "パスフレーズ" }]);
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(session.signInRequired).toBe(false);
     expect(localStorage.getItem(SIGNED_IN_KEY)).not.toBeNull();
   });
 
-  it("401 は、合言葉の誤り。サインインが要るまま", async () => {
+  it("401 は、パスフレーズの誤り。サインインが要るまま", async () => {
     server(() => 401);
     const { session } = await load(false);
-    expect(await session.signIn("違う合言葉")).toEqual({ kind: "invalid" });
+    expect(await session.signIn("違うパスフレーズ")).toEqual({ kind: "invalid" });
     expect(session.signInRequired).toBe(true);
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
   });
@@ -66,7 +66,7 @@ describe("合言葉でサインインする(signIn)", () => {
   it("409 は、画面が古い。サインインが要るまま", async () => {
     server(() => 409);
     const { session } = await load(false);
-    expect(await session.signIn("合言葉")).toEqual({ kind: "outdated" });
+    expect(await session.signIn("パスフレーズ")).toEqual({ kind: "outdated" });
     expect(session.signInRequired).toBe(true);
   });
 
@@ -80,7 +80,7 @@ describe("合言葉でサインインする(signIn)", () => {
     async (_, minutes, seconds) => {
       server(() => locked(seconds));
       const { session } = await load(false);
-      expect(await session.signIn("合言葉")).toEqual({ kind: "locked", minutes });
+      expect(await session.signIn("パスフレーズ")).toEqual({ kind: "locked", minutes });
       expect(session.signInRequired).toBe(true);
     },
   );
@@ -88,7 +88,7 @@ describe("合言葉でサインインする(signIn)", () => {
   it.each([400, 500])("そのほかの応答(%d 等)は、失敗", async (status) => {
     server(() => status);
     const { session } = await load(false);
-    expect(await session.signIn("合言葉")).toEqual({ kind: "failed" });
+    expect(await session.signIn("パスフレーズ")).toEqual({ kind: "failed" });
     expect(session.signInRequired).toBe(true);
   });
 
@@ -99,7 +99,7 @@ describe("合言葉でサインインする(signIn)", () => {
     });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { session } = await load(false);
-    expect(await session.signIn("合言葉")).toEqual({ kind: "failed" });
+    expect(await session.signIn("パスフレーズ")).toEqual({ kind: "failed" });
     expect(error).toHaveBeenCalledWith(failure);
     expect(session.signInRequired).toBe(true);
   });
@@ -110,7 +110,7 @@ describe("画面に伝わる", () => {
     server();
     const { session, watch, flushSync } = await load(false);
     const seen = watch(() => session.signInRequired);
-    await session.signIn("合言葉");
+    await session.signIn("パスフレーズ");
     flushSync();
     session.requireSignIn();
     flushSync();

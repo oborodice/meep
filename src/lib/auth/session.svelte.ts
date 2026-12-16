@@ -15,7 +15,7 @@ function setSignInRequired(value: boolean): void {
   signInRequired = value;
 }
 
-// invalid は合言葉の誤り、locked は失敗が続いてしばらく受け付けない状態(minutes はあと何分か)、
+// invalid はパスフレーズの誤り、locked は失敗が続いてしばらく受け付けない状態(minutes はあと何分か)、
 // outdated はこの画面が古い(409。shared/build.ts)、failed はそれ以外(通信の失敗・サーバーの不調等)
 export type SignInResult =
   | { kind: "ok" }
@@ -33,7 +33,7 @@ export const session = {
     setSignInRequired(true);
   },
 
-  // 合言葉でサインインする
+  // パスフレーズでサインインする
   async signIn(passphrase: string): Promise<SignInResult> {
     try {
       const response = await api.signIn(passphrase);

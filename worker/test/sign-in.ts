@@ -2,7 +2,7 @@
 import { env, exports } from "cloudflare:workers";
 import { currentBuild } from "./build";
 
-// テストの合言葉でサインインし、端末トークンの Cookie を、送るときの形(名前=値)で返す
+// テストのパスフレーズでサインインし、端末トークンの Cookie を、送るときの形(名前=値)で返す
 export async function signInCookie(headers: Record<string, string> = {}): Promise<string> {
   const res = await exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
     method: "POST",

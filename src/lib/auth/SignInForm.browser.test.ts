@@ -9,13 +9,13 @@ import { type SignInResult, session } from "./session.svelte";
 vi.mock("./session.svelte", () => ({ session: { signIn: vi.fn() } }));
 vi.mock("../sync/sync", () => ({ resumeSync: vi.fn() }));
 
-const passphrase = page.getByLabelText("合言葉");
+const passphrase = page.getByLabelText("パスフレーズ");
 const signInButton = page.getByRole("button", { name: "サインイン" });
 const alert = page.getByRole("alert");
-// 入れる合言葉
-const TYPED = "合言葉です";
+// 入れるパスフレーズ
+const TYPED = "パスフレーズです";
 
-// 合言葉を入れてサインインする。サーバーの返事は result
+// パスフレーズを入れてサインインする。サーバーの返事は result
 async function signIn(result: SignInResult) {
   vi.mocked(session.signIn).mockResolvedValue(result);
   await userEvent.fill(passphrase, TYPED);
@@ -35,7 +35,7 @@ it("見出しに、アプリの名前(設定の名前。テストでは Test App
 });
 
 describe("サインインの結果", () => {
-  it("通ったら、合言葉の欄を空にし、同期を再開する", async () => {
+  it("通ったら、パスフレーズの欄を空にし、同期を再開する", async () => {
     await render(SignInForm);
     await signIn({ kind: "ok" });
     expect(session.signIn).toHaveBeenCalledExactlyOnceWith(TYPED);
@@ -45,7 +45,7 @@ describe("サインインの結果", () => {
   });
 
   it.each<[string, SignInResult, string]>([
-    ["合言葉が違う", { kind: "invalid" }, "合言葉が違います。"],
+    ["パスフレーズが違う", { kind: "invalid" }, "パスフレーズが違います。"],
     [
       "失敗が続いた(あと何分待つかを出す)",
       { kind: "locked", minutes: 15 },
@@ -58,7 +58,7 @@ describe("サインインの結果", () => {
       { kind: "failed" },
       "サインインできませんでした。通信の状態を確認し、再度試してください。",
     ],
-  ])("%sときは、そう伝え、打ち直せるよう合言葉を残す", async (_, result, message) => {
+  ])("%sときは、そう伝え、打ち直せるようパスフレーズを残す", async (_, result, message) => {
     await render(SignInForm);
     await signIn(result);
     await expect.element(alert).toHaveTextContent(message);
@@ -94,7 +94,7 @@ describe("更新ボタン", () => {
   });
 });
 
-it("合言葉が空のまま押しても、送らない(送るとサーバーは形の誤りとして断り、「通信の状態を確認し」と、的外れな文言になるため)", async () => {
+it("パスフレーズが空のまま押しても、送らない(送るとサーバーは形の誤りとして断り、「通信の状態を確認し」と、的外れな文言になるため)", async () => {
   await render(SignInForm);
   await userEvent.click(signInButton);
   expect(session.signIn).not.toHaveBeenCalled();

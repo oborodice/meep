@@ -154,7 +154,7 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
   return response.blob();
 }
 
-// 合言葉でサインインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
+// パスフレーズでサインインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
 export function signIn(passphrase: string): Promise<Response> {
   return call("/auth/sign-in", {
     method: "POST",
