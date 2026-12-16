@@ -57,9 +57,10 @@
       </li>
     {/each}
     {#if overflow}
-      <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない) -->
+      <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない)。
+           濃さは35%。暗いテーマで白っぽい画像のときも、「+N」の文字が読めるように(40%では、比が4.1しかなかった。35%なら4.9) -->
       <li class={[frame, "relative"]} aria-label="ほかに{rest}枚">
-        <div class="size-full opacity-40">
+        <div class="size-full opacity-35">
           <CardThumbnail id={images[shown.length].id} label="" />
         </div>
         {@render openButton(

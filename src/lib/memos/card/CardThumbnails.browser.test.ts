@@ -7,6 +7,7 @@ import { loadImage } from "../../images/load";
 import { viewer } from "../../images/viewer/viewer.svelte";
 import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { webp } from "../../../test/images";
+import { contrastOver } from "../../../test/color";
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
@@ -71,6 +72,31 @@ it(`${THUMBNAIL_SLOTS + 1}枚からは、${THUMBNAIL_SLOTS - 1}枚と、残り�
       .sort(),
   ).toEqual(images(THUMBNAIL_SLOTS).map(({ id }) => id));
 });
+
+// 後ろの画像の色は分からないため、一番読みにくい画像(明るいテーマでは黒、暗いテーマでは白)の色で測る
+it.each([
+  ["light", "black"],
+  ["dark", "white"],
+])(
+  "「+N」の文字は、後ろの画像が一番読みにくい色でも、比が4.5以上(%s のテーマで、%s の画像)",
+  async (theme, image) => {
+    // テーマは、テストの終わりに browser-setup.ts が戻す
+    document.documentElement.dataset.theme = theme;
+    await render(CardThumbnails, { images: images(THUMBNAIL_SLOTS + 1) });
+    const more = list.getByRole("listitem", { name: "ほかに2枚" });
+    await expect.poll(() => more.element().querySelector("img")).not.toBeNull();
+    const faded = more.element().querySelector("img")!;
+    const opacity = opacityWithin(faded, more.element());
+    const text = more.getByText("+2").element();
+    expect(
+      // 枠の背景(bg-base-200。透けない)の上に、薄くした画像を重ねる
+      contrastOver(getComputedStyle(text).color, [
+        getComputedStyle(more.element()).backgroundColor,
+        `color-mix(in srgb, ${image} ${opacity * 100}%, transparent)`,
+      ]),
+    ).toBeGreaterThanOrEqual(4.5);
+  },
+);
 
 it("読み終えるまでは、空の枠を出す", async () => {
   vi.mocked(loadImage).mockImplementation(() => new Promise(() => {}));

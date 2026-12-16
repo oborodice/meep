@@ -99,6 +99,22 @@ describe.each([
       await contrastWithBackground(dialog.getByText("2 / 3").element()),
     ).toBeGreaterThanOrEqual(4.5);
   });
+
+  it("ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白(暗い背景に溶けないように)", async () => {
+    document.documentElement.dataset.theme = theme;
+    await show(1);
+    // 「閉じる」から Shift+Tab で始めのボタンに移り、あとは Tab で順に移る(Tab で選んだときだけの見た目にするため)
+    (closeButton.element() as HTMLElement).focus();
+    await userEvent.tab({ shift: true });
+    for (const button of [downloadButton, closeButton, previous, next]) {
+      if (button !== downloadButton) await userEvent.tab();
+      const element = button.element();
+      expect(document.activeElement).toBe(element);
+      const style = getComputedStyle(element);
+      expect(style.outlineStyle).toBe("solid");
+      expect(style.outlineColor).toBe(getComputedStyle(dialog.getByText("2 / 3").element()).color);
+    }
+  });
 });
 
 it("テーマが「自動」で端末が暗いときも、暗いテーマと同じく薄くする", async () => {

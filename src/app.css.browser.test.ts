@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 import { emulateMedia } from "./test/chromium";
-import { contrastWithBackground, cssColor } from "./test/color";
+import { contrastOver, contrastWithBackground, cssColor } from "./test/color";
 
 // 画面に要素を足す(テストが終わったら外す)
 function added<K extends keyof HTMLElementTagNameMap>(
@@ -52,23 +52,62 @@ describe.each(["light", "dark"])("%s のテーマの線の色", (theme) => {
   });
 });
 
+describe.each(["light", "dark"])(
+  "%s のテーマの、入力欄・選択欄・赤いボタンの読みやすさ",
+  (theme) => {
+    beforeEach(() => {
+      document.documentElement.dataset.theme = theme;
+    });
+
+    // 枠の線は、欄の背景(ページと同じ色)と比べる
+    it.each(["input", "select"] as const)(
+      "%s のいつもの枠は、選んでいる所の線と同じ60%で、背景との比が3以上(押せる所を見分けられるように)",
+      (tag) => {
+        const field = added(tag, tag);
+        const style = getComputedStyle(field);
+        expect(style.borderTopColor).toBe(
+          cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
+        );
+        expect(contrastOver(style.borderTopColor, [style.backgroundColor])).toBeGreaterThanOrEqual(
+          3,
+        );
+      },
+    );
+
+    it.each(["input", "textarea"] as const)(
+      "%s の案内の文字(placeholder)は、欄の背景との比が4.5以上",
+      (tag) => {
+        const field = added(tag, tag);
+        expect(
+          contrastOver(getComputedStyle(field, "::placeholder").color, [
+            getComputedStyle(field).backgroundColor,
+          ]),
+        ).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+
+    it("赤いボタン(確かめの画面の「完全削除」等)は、文字を読める(比4.5以上)", async () => {
+      const button = added("button", "btn btn-error");
+      button.textContent = "完全削除";
+      expect(await contrastWithBackground(button)).toBeGreaterThanOrEqual(4.5);
+    });
+  },
+);
+
 describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を選んだとき", (theme) => {
   beforeEach(() => {
     document.documentElement.dataset.theme = theme;
   });
 
   it.each(["input", "select", "textarea"] as const)(
-    "%s は、外側の線を出さず、枠の線を少し濃くする(書く欄の枠に合わせる)",
+    "%s は、外側の線を出さず、枠の線を文字の色そのものにする(いつもの枠より濃く、選んでいると分かるように)",
     async (tag) => {
       const field = added(tag, tag);
       // マウスで押す(script の focus() は、キーボードで来たときと同じ扱いになるため)
       await userEvent.click(field);
       const style = getComputedStyle(field);
       expect(style.outlineStyle).toBe("none");
-      // 書く欄の選んだときの枠(border-base-content/60)と同じ色
-      expect(style.borderTopColor).toBe(
-        cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
-      );
+      expect(style.borderTopColor).toBe(cssColor("var(--color-base-content)"));
     },
   );
 
@@ -128,18 +167,26 @@ describe.each(["light", "dark"])("%s のテーマで、キーボードでボタ�
     expect(plainColor).toBe(getComputedStyle(btn).outlineColor);
   });
 
-  it("サイドバーの一覧(menu)の中のボタンには、線を出さない(daisyUI が、背景を薄く塗って示すため)", async () => {
-    document.documentElement.dataset.theme = theme;
-    const start = added("button");
-    const menu = added("ul", "menu");
-    const inMenu = menu
-      .appendChild(document.createElement("li"))
-      .appendChild(document.createElement("button"));
-    start.focus();
-    await userEvent.tab();
-    expect(document.activeElement).toBe(inMenu);
-    expect(getComputedStyle(inMenu).outlineStyle).toBe("none");
-  });
+  it.each(["a", "button"] as const)(
+    "サイドバーの一覧(menu)の行(%s)にも、行の内側に線を出す(daisyUI の薄い背景だけでは、どこにいるか分からないため)",
+    async (tag) => {
+      document.documentElement.dataset.theme = theme;
+      const start = added("button");
+      const menu = added("ul", "menu");
+      const inMenu = menu
+        .appendChild(document.createElement("li"))
+        .appendChild(document.createElement(tag));
+      inMenu.textContent = "行";
+      if (inMenu instanceof HTMLAnchorElement) inMenu.href = "#";
+      start.focus();
+      await userEvent.tab();
+      expect(document.activeElement).toBe(inMenu);
+      const style = getComputedStyle(inMenu);
+      expect(style.outlineStyle).toBe("solid");
+      expect(style.outlineColor).toBe(cssColor("var(--color-base-content)"));
+      expect(style.outlineOffset).toBe("-2px");
+    },
+  );
 });
 
 describe.each(["light", "dark"])(

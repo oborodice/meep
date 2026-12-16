@@ -17,19 +17,17 @@ function paint(colors: string[]): Rgb {
   return [r, g, b];
 }
 
-// 要素の左寄り(中のアイコン・文字を避けた所)で見えている背景。その点で要素の下に重なる要素の背景を、下から塗り重ねる
-// (要素の親でない要素、例えば重ねて置いた行のリンクの背景も含めるため)
-function backgroundOf(element: Element): Rgb {
+// 要素の左寄り(中のアイコン・文字を避けた所)で見えている背景の色(下から順に塗り重ねる色の並び)。
+// その点で要素の下に重なる要素の背景を集める(要素の親でない要素、例えば重ねて置いた行のリンクの背景も含めるため)
+function backgroundLayers(element: Element): string[] {
   const box = element.getBoundingClientRect();
   const stack = document.elementsFromPoint(box.left + 3, box.top + box.height / 2);
   const index = stack.indexOf(element);
   if (index === -1) throw new Error("The element is not at its own left edge");
-  return paint(
-    stack
-      .slice(index)
-      .reverse()
-      .map((under) => getComputedStyle(under).backgroundColor),
-  );
+  return stack
+    .slice(index)
+    .reverse()
+    .map((under) => getComputedStyle(under).backgroundColor);
 }
 
 // CSS の色の書き方(var(--color-base-100)・color-mix(...) 等)を、getComputedStyle が返す書き方にする(比べるため)
@@ -52,15 +50,22 @@ function luminance(rgb: Rgb): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+// 背景(下から順に塗り重ねる色の並び)の上に文字色を重ねたときの、背景とのコントラスト比(1〜21)。
+// 画像の上の文字のように、背景を画面から読めないときは、背景の色を決めて(白い画像等)測る
+export function contrastOver(color: string, background: string[]): number {
+  const [lighter, darker] = [
+    luminance(paint([...background, color])),
+    luminance(paint(background)),
+  ].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 // 要素の文字色(アイコンは currentColor で描く)と、見えている背景のコントラスト比(1〜21)。
+// 文字色が薄い色(text-base-content/70 等)のときは、背景の上に重ねた色で比べる(白い紙の上に重ねると、暗いテーマで高く出る)。
 // 色の移り変わり(transition)の途中で測らないよう、終わるまで待つ
 export async function contrastWithBackground(element: Element): Promise<number> {
   await Promise.all(
     element.getAnimations({ subtree: true }).map((animation) => animation.finished),
   );
-  const [lighter, darker] = [
-    luminance(paint([getComputedStyle(element).color])),
-    luminance(backgroundOf(element)),
-  ].sort((a, b) => b - a);
-  return (lighter + 0.05) / (darker + 0.05);
+  return contrastOver(getComputedStyle(element).color, backgroundLayers(element));
 }

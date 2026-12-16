@@ -76,9 +76,10 @@
      背景は後ろのページが透けるよう黒を薄く重ね(暗すぎないように)、ぼかす(後ろの文字が、何枚目かの文字や画像と重なって読みにくくならないように)。
      黒の濃さはテーマで変える(light-dark。daisyUI がテーマごとに color-scheme を決めている)。
      暗いテーマはページがもともと暗く、明るいテーマと同じ濃さでは透けて見えないため薄くする。
-     明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない -->
+     明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない。
+     ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため) -->
 <dialog
-  class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-blur-sm"
+  class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-blur-sm [&_.btn]:outline-white"
   aria-label="画像の拡大表示"
   bind:this={dialog}
   onclose={onDialogClose}

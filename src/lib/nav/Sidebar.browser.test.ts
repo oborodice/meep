@@ -470,3 +470,36 @@ it("「カテゴリを追加」の文字は、ほかの行と同じ大きさ(押
     getComputedStyle(all.element()).fontSize,
   );
 });
+
+// Tab で選んだときと同じ見た目で選ぶ(focusVisible。Tab で移ると、行の間のボタンの出し入れで、着く先が変わるため)
+function focusByKeyboard(element: Element) {
+  (element as HTMLElement).focus({ focusVisible: true } as FocusOptions);
+  expect(element.matches(":focus-visible")).toBe(true);
+}
+
+it.each(["light", "dark"])(
+  "「カテゴリを追加」の文字は、そのまま・マウスを乗せた・Tab で選んだときとも、背景との比が4.5以上(%s のテーマ)",
+  async (theme) => {
+    // テーマは、テストの終わりに browser-setup.ts が戻す
+    document.documentElement.dataset.theme = theme;
+    await render(Sidebar, { onnavigate: () => {} });
+    expect(await contrastWithBackground(addButton.element()), "そのまま").toBeGreaterThanOrEqual(
+      4.5,
+    );
+    await userEvent.hover(addButton);
+    expect(await contrastWithBackground(addButton.element()), "マウス").toBeGreaterThanOrEqual(4.5);
+    await userEvent.hover(all);
+    focusByKeyboard(addButton.element());
+    expect(await contrastWithBackground(addButton.element()), "Tab").toBeGreaterThanOrEqual(4.5);
+  },
+);
+
+// 線の形(色・太さ・内側)は app.css のテストで確かめている。ここでは、行がその決まりの形(一覧の項目の直下)にあること
+it("行(全てのメモ・カテゴリ・カテゴリを追加・ゴミ箱)を Tab で選ぶと、線を出す", async () => {
+  fakeCategories.list = [category("c1", "買い物")];
+  await render(Sidebar, { onnavigate: () => {} });
+  for (const row of [all, shopping, addButton, page.getByRole("link", { name: "ゴミ箱" })]) {
+    focusByKeyboard(row.element());
+    expect(getComputedStyle(row.element()).outlineStyle, row.element().textContent!).toBe("solid");
+  }
+});

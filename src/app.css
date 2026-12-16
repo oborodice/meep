@@ -11,7 +11,7 @@
 
 /* 線の色。枠・区切りの線は全てこの2つにそろえる(border-line・border-line-strong)。
    - line: いつもの線(カード・書く欄・上の列の下・サイドバーの境界・メニュー・吹き出しの枠・区切り線)。文字の色の20%
-   - line-strong: 選んでいる所の枠(カード・書く欄を選んだとき)。文字の色の60%
+   - line-strong: 選んでいる所の枠(カード・書く欄を選んだとき)と、入力欄・選択欄のいつもの枠。文字の色の60%
    daisyUI の base-300 は使わない。暗いテーマで背景より暗く、溶けて見えないか、黒い線に見えるため。
    テーマごとの文字の色から作るため、その場で計算させる(inline) */
 @theme inline {
@@ -28,11 +28,13 @@
 
 /* 明るいテーマの赤を暗くする(既定の赤は白い背景とのコントラスト比が2.9しかなく、文字が読みにくいため。
    明るさを71%から56%に下げ、比は5.2)。暗いテーマの赤は既定のまま(比は5.5)。
-   赤は文字(text-error)にだけ使っている */
+   赤は、文字(text-error)と、確かめの画面の進めるボタン(btn-error)に使う。暗くした赤の上の文字は白にする
+   (既定の暗い赤の文字のままでは、比が3.0しかなかった。白なら5.2) */
 @plugin 'daisyui/theme' {
   name: "light";
   default: true;
   --color-error: oklch(56% 0.194 13.428);
+  --color-error-content: #ffffff;
   /* 主の色(「追加」「サインイン」等のボタン)は、アプリの色(アイコンと同じ青)にする。
      既定は紫で、アイコン・スマホの上部のバーの青と合わないため。白い文字とのコントラスト比は5.2。
      vite.config.ts の THEME_COLOR と同じにする */
@@ -40,14 +42,31 @@
   --color-primary-content: #ffffff;
 }
 
-/* 入力欄・選択欄を選んだとき(選択欄は、一覧を開いている間も)は、外側の線(daisyUI の既定。文字の色で、暗いテーマでは白)を出さず、枠の線を濃くする(いつもの20%から60%に)だけにする。
-   既定の線は目立ちすぎるため、書く欄(MemoForm.svelte)の選んだときの枠に合わせる。
+/* 入力欄・選択欄の枠は、押せる所を見分ける線として、背景との比を3以上にする(WCAG の1.4.11)。
+   daisyUI の既定(文字の色の20%)は1.5〜1.9しかなかった。選んでいる所の線(line-strong。60%)と同じ濃さにする(比4.7〜6.2)。
+   選んでいる間は、それと分かるよう、文字の色そのものにする(すぐ下)。
+   カード・書く欄の枠(いつもは20%)は、押せる所の線ではなく、メモのまとまりの線のため、このままにする */
+.input,
+.select {
+  /* inline で定めた色は変数として出ないため、--theme() で値を書き写させる */
+  --input-color: --theme(--color-line-strong);
+}
+
+/* 入力欄の案内の文字(placeholder)は、文字の色の60%にする(daisyUI の既定は50%で、明るいテーマでは比が3.4しかなかった。
+   60%なら4.7〜6.2)。打った文字よりは薄く見える */
+.input::placeholder,
+.textarea::placeholder {
+  color: color-mix(in oklab, var(--color-base-content) 60%, #0000);
+}
+
+/* 入力欄・選択欄を選んだとき(選択欄は、一覧を開いている間も)は、外側の線(daisyUI の既定。文字の色で、暗いテーマでは白)を出さず、枠の線を濃くする(いつもの60%から、文字の色そのものに)だけにする。
+   既定の外側の線は目立ちすぎるため。いつもの枠が60%のため、選んだときはそれより濃くし、選んでいると分かるようにする。
    カードのように入力欄の枠線を消したもの(textarea-ghost)は、囲んでいる枠のほうを濃くする。
    ハイコントラストの表示では、daisyUI の既定のままにする */
 @media not (forced-colors: active) {
-  :where(.input, .select, .textarea):where(:focus, :focus-within, :open) {
-    /* 上の line-strong と同じ値。inline で定めた色は変数として出ないため、ここでは同じ式を書く */
-    --input-color: color-mix(in oklab, var(--color-base-content) 60%, #0000);
+  /* :is にして、上のいつもの枠(.input・.select)と同じ強さにし、後に書いたこちらを効かせる */
+  :is(.input, .select, .textarea):where(:focus, :focus-within, :open) {
+    --input-color: var(--color-base-content);
     outline: none;
   }
 }
@@ -72,12 +91,19 @@
    - 選択欄: どこにいるかが分かるよう、上で消した線を戻す。入力欄は、ブラウザがマウスで押したときもキーボードと
      同じ扱いにし、分けられないため、枠の線とカーソルで分かるようにする
    - daisyUI のボタン(btn)でないボタン(画像を大きく見る・ページの名前):
-     ブラウザの既定は青で、ここだけ色が違って見えるため。サイドバーの一覧(menu)の中のボタンは除く
-     (daisyUI が、線の代わりに背景を薄く塗って示しているため) */
+     ブラウザの既定は青で、ここだけ色が違って見えるため
+   - サイドバーの一覧(menu)の行(リンク・「カテゴリを追加」): daisyUI は線の代わりに背景を薄く塗るが、
+     選んでいない行との比が1.2〜1.3しかなく、キーボードでは今どこにいるかがほとんど分からないため。
+     行の内側に出す(サイドバーの端で線が切れないように) */
 .select:focus-visible:not(:open),
 :where(button:not(.btn, .menu li > *)):focus-visible {
   outline: 2px solid var(--color-base-content);
   outline-offset: 2px;
+}
+
+:where(.menu li > :is(a, button)):focus-visible {
+  outline: 2px solid var(--color-base-content);
+  outline-offset: -2px;
 }
 
 /* 枠のないボタン(btn-ghost。カードの削除・画像を添付・上の列のメニュー等)は、マウスを乗せても平たいまま、
