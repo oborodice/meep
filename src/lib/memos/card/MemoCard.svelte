@@ -153,10 +153,14 @@
         <CollapseToggle {collapsible} card={() => article} class="self-start" />
       </div>
       <!-- 送れるのを待っているメモ(オフライン・送れなかったとき)に付ける印。どれが届いていないかを示す。
-           ×の左に横に並べ、出し入れでカードの高さが変わらないようにする(1行のメモでも) -->
-      <div class="flex items-center gap-1">
+           ×の下に重ねて出す(場所を取らない)。印は、オフラインになったとき・送り終えたときに勝手に出入りするため、
+           出し入れで本文の幅やカードの高さが変わり、押そうとした所がずれないように。
+           1行のカードでは印の下がカードの縁に近いが、上げると×にマウスを乗せたときの背景に重なるため、×のすぐ下に置く -->
+      <div class="relative">
         {#if syncStatus.isWaiting(memo.id)}
-          <WaitingMark />
+          <span class="absolute top-full left-1/2 flex -translate-x-1/2">
+            <WaitingMark />
+          </span>
         {/if}
         <button
           class="btn btn-ghost btn-square btn-sm"

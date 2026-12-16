@@ -405,14 +405,56 @@ describe("送れるのを待っている印", () => {
   // 印の中身(読み上げの名前等)は、WaitingMark のテストで確かめている
   const mark = page.getByRole("img", { name: "未送信" });
 
-  it("送れるのを待っているメモに付ける(どれが届いていないか分かるように)", async () => {
+  // このテストのメモ(ID)だけ、送れるのを待っていることにする。
+  // 次のテストに持ち越さないよう、テストの終わりに初めの答え(待っていない)に戻す
+  function waitingForThisMemo() {
     vi.mocked(syncStatus.isWaiting).mockImplementation((id) => id === ID);
-    // 次のテストに持ち越さないよう、初めの答え(待っていない)に戻す
     onTestFinished(() => {
       vi.mocked(syncStatus.isWaiting).mockReset();
     });
+  }
+
+  it("送れるのを待っているメモに付ける(どれが届いていないか分かるように)", async () => {
+    waitingForThisMemo();
     await shown("本文");
     await expect.element(mark).toBeVisible();
+  });
+
+  it("付けても、本文の幅もカードの高さも変えない(印は勝手に出入りするため、押そうとした所がずれないように)", async () => {
+    waitingForThisMemo();
+    // 待っているカードと、待っていないカードを並べて比べる
+    await shown("本文");
+    await render(MemoCard, { memo: makeMemo("other", "本文") });
+    await expect.element(mark).toBeVisible();
+    const [waiting, other] = page.getByRole("article").elements();
+    const size = (card: Element) => ({
+      text: card.querySelector("textarea")!.getBoundingClientRect().width,
+      card: card.getBoundingClientRect().height,
+    });
+    expect(size(waiting)).toEqual(size(other));
+  });
+
+  it("「×」の下(マウスを乗せたときの背景に重ならない所)に、カードの中に収めて出す", async () => {
+    waitingForThisMemo();
+    await shown("本文");
+    const icon = mark.element().getBoundingClientRect();
+    const remove = page.getByRole("button", { name: "削除" }).element().getBoundingClientRect();
+    const card = page.getByRole("article").element().getBoundingClientRect();
+    expect(icon.top).toBeGreaterThanOrEqual(remove.bottom);
+    expect(icon.left + icon.width / 2).toBeCloseTo(remove.left + remove.width / 2, 0);
+    expect(icon.bottom).toBeLessThanOrEqual(card.bottom);
+  });
+
+  it("選んでいる間に出る下の行(画像を添付・日時)とは重ならない(1行のメモでも)", async () => {
+    waitingForThisMemo();
+    await shown("本文");
+    await input.click();
+    const times = page.getByText(/^作成/);
+    await expect.element(times).toBeVisible();
+    const icon = mark.element().getBoundingClientRect();
+    expect(icon.bottom).toBeLessThanOrEqual(times.element().getBoundingClientRect().top);
+    const picker = page.getByRole("button", { name: "画像を添付" }).element();
+    expect(icon.bottom).toBeLessThanOrEqual(picker.getBoundingClientRect().top);
   });
 
   it("待っていないメモには付けない", async () => {
