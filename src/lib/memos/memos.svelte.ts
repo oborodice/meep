@@ -1,6 +1,6 @@
 import { deleteMemo, getAllMemos, putImage, putMemo, type AppliedChanges } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
-import { categoryOf, type Memo } from "#shared/memo";
+import { categoryOf, isTooLong, type Memo } from "#shared/memo";
 import type { ResizedImage } from "../images/resize";
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
@@ -21,6 +21,9 @@ const trashed = $derived(
 // 端末の保存から読み終えたか(読み終えるまでは、メモがないとは言えない)
 let loaded = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
+// 本文が長すぎる間(サーバーが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
+// 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
+const heldBodies = new Map<string, string>();
 // 取り消しを出している、ゴミ箱に入れたメモのID(一度に1つだけ)
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -63,7 +66,9 @@ function saveNow(id: string): void {
   const i = indexOf(id);
   if (i === -1) return;
   // $state のプロキシのままでは IndexedDB に保存できず、ほかのタブにも送れないため、素のオブジェクトにする
-  storeMemo($state.snapshot(all[i]));
+  const memo = $state.snapshot(all[i]);
+  const held = heldBodies.get(id);
+  storeMemo(held === undefined ? memo : { ...memo, body: held });
 }
 
 function saveLater(id: string): void {
@@ -95,10 +100,13 @@ function clearUndo(): void {
 }
 
 // ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
+// 本文が長すぎる間なら、打った長い本文は捨て、最後に保存できた本文に戻す(ゴミ箱で、保存した本文と違うものを出さないように)
 function setTrashedAt(i: number, trashedAt: number | null): void {
   const { id } = all[i];
   cancelSave(id);
-  all[i] = { ...all[i], trashedAt };
+  const held = heldBodies.get(id);
+  heldBodies.delete(id);
+  all[i] = { ...all[i], ...(held !== undefined && { body: held }), trashedAt };
   saveNow(id);
 }
 
@@ -166,9 +174,17 @@ export const memos = {
     return memo;
   },
 
+  // 本文が長すぎる(サーバーが受け付けない)間は、画面にだけ出して保存しない(書く欄で追加できないのと同じ)。
+  // その前に待っていた保存は、長くなる前の本文で済ませる。短くしたら、ふつうに保存する
   update(id: string, patch: { body?: string }): void {
     const i = indexOf(id);
     if (i === -1) return;
+    if (patch.body !== undefined && isTooLong(patch.body)) {
+      if (!heldBodies.has(id)) heldBodies.set(id, all[i].body);
+      all[i] = { ...all[i], body: patch.body };
+      return;
+    }
+    heldBodies.delete(id);
     all[i] = { ...all[i], ...patch, updatedAt: Date.now() };
     saveLater(id);
   },
@@ -259,12 +275,14 @@ export const memos = {
       // 取り消しを出している間に、ほかで削除された。もう戻せないため、取り消しの表示を消す
       if (justTrashed === id) clearUndo();
       cancelSave(id);
+      heldBodies.delete(id);
       const i = indexOf(id);
       if (i !== -1) all.splice(i, 1);
     }
     for (const memo of saved) {
-      // 入力中(保存を待っている)のメモは上書きしない。手元の編集が後から送られて勝つ
-      if (pendingSaves.has(memo.id)) continue;
+      // 入力中(保存を待っている)・本文が長すぎる間のメモは上書きしない。手元の編集が後から送られて勝つ
+      // (長すぎる間は、短くしてから送られる)
+      if (pendingSaves.has(memo.id) || heldBodies.has(memo.id)) continue;
       const i = indexOf(memo.id);
       if (i === -1) all.push(memo);
       else all[i] = memo;

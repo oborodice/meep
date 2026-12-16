@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { inCategory, type Memo } from "#shared/memo";
+import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
 import { memo, memoImage } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
@@ -403,6 +403,92 @@ describe("編集", () => {
     await wait(500);
     expect((await getMemo("a"))?.body).toBe("aの編集");
     expect((await getMemo("b"))?.body).toBe("bの編集");
+  });
+});
+
+describe("本文が長すぎるとき(サーバーが受け付けないため、保存しない)", () => {
+  const tooLong = "あ".repeat(MAX_BODY_LENGTH + 1);
+
+  it("一覧には打った本文を出すが、端末には保存せず、送信待ちにも積まず、ほかのタブにも知らせない", async () => {
+    const { memos, getMemo, getOutbox } = await loadThree();
+    memos.update("a", { body: tooLong });
+    expect(inList(memos, "a")?.body).toBe(tooLong);
+
+    await wait(500);
+    expect(await getMemo("a")).toEqual(writtenAt("a", 1));
+    expect(await getOutbox()).toEqual([]);
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+
+  it("長くなる前に待っていた保存は、長くなる前の本文で済ませる", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.update("a", { body: "短い編集" });
+    memos.update("a", { body: tooLong });
+
+    await wait(500);
+    expect((await getMemo("a"))?.body).toBe("短い編集");
+    expect(inList(memos, "a")?.body).toBe(tooLong);
+  });
+
+  it("短くしたら、ふつうに保存する", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.update("a", { body: tooLong });
+    memos.update("a", { body: "縮めた" });
+
+    await wait(500);
+    expect((await getMemo("a"))?.body).toBe("縮めた");
+  });
+
+  it("画像を付け足しても、本文は長くなる前のもので保存する(長いまま打ち続けても)", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.update("a", { body: tooLong });
+    memos.update("a", { body: tooLong + "い" });
+    memos.addImages("a", [resized("x")]);
+
+    await idle();
+    expect((await getMemo("a"))?.body).toBe("a");
+    expect((await getMemo("a"))?.images).toHaveLength(1);
+    expect(inList(memos, "a")?.body).toBe(tooLong + "い");
+  });
+
+  it("ゴミ箱に入れたら、打った本文は捨て、長くなる前の本文に戻して保存する", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.update("a", { body: tooLong });
+    memos.moveToTrash("a");
+
+    await idle();
+    expect((await getMemo("a"))?.body).toBe("a");
+    expect(memos.trashed.map(({ body }) => body)).toEqual(["a"]);
+
+    // もう長すぎる本文を持っていないため、ほかの端末の変更は、ふつうに出す
+    memos.applyRemote({
+      saved: [{ ...writtenAt("a", 1, "ほかの端末の内容"), trashedAt: 9 }],
+      deleted: [],
+    });
+    expect(memos.trashed.map(({ body }) => body)).toEqual(["ほかの端末の内容"]);
+
+    // 戻して直しても、捨てた本文は出てこない
+    memos.restore("a");
+    memos.update("a", { body: "戻して直した" });
+    await wait(500);
+    expect((await getMemo("a"))?.body).toBe("戻して直した");
+  });
+
+  it("ほかの端末・タブの変更では、打った本文を上書きしない(入力中と同じ)", async () => {
+    const { memos } = await loadThree();
+    memos.update("a", { body: tooLong });
+    memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
+    expect(inList(memos, "a")?.body).toBe(tooLong);
+  });
+
+  it("ほかで削除されたら、一覧から外し、もう本文を持たない", async () => {
+    const { memos } = await loadThree();
+    memos.update("a", { body: tooLong });
+    memos.applyRemote({ saved: [], deleted: ["a"] });
+    expect(inList(memos, "a")).toBeUndefined();
+
+    memos.applyRemote({ saved: [writtenAt("a", 1, "また届いた")], deleted: [] });
+    expect(inList(memos, "a")?.body).toBe("また届いた");
   });
 });
 
