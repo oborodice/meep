@@ -10,6 +10,8 @@
   import ImageRemoveButton from "../images/attach/ImageRemoveButton.svelte";
   import { viewer } from "../images/viewer/viewer.svelte";
   import { memos } from "./memos.svelte";
+  import { EditHistory } from "./edit-history.svelte";
+  import EditHistoryButtons from "./EditHistoryButtons.svelte";
 
   // 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)
   let { categoryId = null }: { categoryId?: string | null } = $props();
@@ -17,6 +19,9 @@
   let body = $state("");
   const attachments = new Attachments();
   let input: HTMLTextAreaElement;
+  // 本文の取り消し・やり直し。追加して本文を空にしたら、履歴を消す(次のメモの編集に持ち越さない)
+  const history = new EditHistory();
+  $effect(() => history.sync(body));
   const empty = $derived(isEmptyMemo(body, attachments.items.length));
   const tooLong = $derived(isTooLong(body));
   // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
@@ -81,7 +86,8 @@
     bind:value={body}
     {onkeydown}
     onpaste={onImagePaste((files) => void attachments.add(files))}
-    {@attach autosize}></textarea>
+    {@attach autosize}
+    {@attach history.attach}></textarea>
   {#if attachments.items.length > 0}
     <ul class="flex flex-wrap gap-2" aria-label="添付する画像">
       {#each attachments.items as { url }, i (url)}
@@ -104,9 +110,13 @@
     </ul>
   {/if}
   <ImageErrors errors={attachments.errors} />
-  <!-- 一番下の列。左に画像を付けるボタン、右に追加 -->
+  <!-- 一番下の列。左に画像を付けるボタンと、取り消し・やり直し、右に追加 -->
   <div class="flex items-center gap-2">
-    <ImagePicker {attachments} onpick={(files) => void attachments.add(files)} />
+    <!-- 左のボタンは間を空けずに並べる(カードと同じ。アイコンの周りに、押せる所の余白があるため) -->
+    <div class="flex">
+      <ImagePicker {attachments} onpick={(files) => void attachments.add(files)} />
+      <EditHistoryButtons {history} />
+    </div>
     <button class="btn btn-primary btn-sm ml-auto" type="submit" disabled={!canAdd}>追加</button>
   </div>
 </form>

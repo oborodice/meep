@@ -16,6 +16,8 @@
   import MemoTimes from "./MemoTimes.svelte";
   import { isEmptyMemo, isTooLong, lengthLabel, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
+  import { EditHistory } from "../edit-history.svelte";
+  import EditHistoryButtons from "../EditHistoryButtons.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
@@ -54,9 +56,17 @@
     if (isEmptyMemo(memo.body, memo.images.length)) memos.deleteForever(memo.id);
   }
 
-  // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す操作を出す
+  // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す操作と、取り消し・やり直しを出す
   // (一覧に何枚も並ぶため、いつも出すと、見るだけのときに邪魔で、間違えて押しやすい)
-  const focus = new CardFocus(removeIfEmpty);
+  const focus = new CardFocus(() => {
+    history.clear();
+    removeIfEmpty();
+  });
+
+  // 本文の取り消し・やり直し。カードを選んでから離れるまでの編集だけを戻す。
+  // ほかの端末やタブから本文が変わったら、履歴を消す(前の本文に戻すと、その変更を黙って消すため)
+  const history = new EditHistory();
+  $effect(() => history.sync(memo.body));
 
   // 押した所が、カードの空いた所か(本文・ボタン・リンク等、それ自体を押して使う物でない所)
   function isBlank(target: EventTarget | null): boolean {
@@ -134,7 +144,8 @@
           onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
           {@attach autosize}
           {@attach collapsible.attach}
-          {@attach bubble.attachTextarea}></textarea>
+          {@attach bubble.attachTextarea}
+          {@attach history.attach}></textarea>
         <!-- 押しても入力欄を選んだままにする(入力欄から離れると、吹き出しが消えるため)。
              URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
              背景はカードより一段濃くし、本文と見分けやすくする -->
@@ -172,7 +183,7 @@
     />
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
-    <!-- 画像を付けるボタンは左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
+    <!-- 画像を付けるボタン(と、その右に取り消し・やり直し)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
          日時は、選んでいる間だけ出す(いつも出すと、1行のメモも2行分の高さになり、1画面に出せるカードが減るため)。
          どちらも行の下の端にそろえ、日時の右と下の余白を、カードの内側の余白にそろえる。
          ボタンは、アイコンの絵の下に空きがある(32px の中の 20px)ため、その分(6px)だけ下にずらし、絵の下の端を日時の下の端にそろえる
@@ -181,6 +192,9 @@
       <div class="flex flex-wrap items-end gap-x-2">
         <div class="-mb-1.5 flex">
           <ImagePicker {attachments} onpick={(files) => void attach(files)} />
+          {#if focus.selected}
+            <EditHistoryButtons {history} />
+          {/if}
         </div>
         {#if focus.selected}
           <MemoTimes

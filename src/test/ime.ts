@@ -5,6 +5,7 @@ import { chromium } from "./chromium";
 const KEYS = {
   Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 },
   Escape: { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 },
+  ArrowDown: { key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 },
 };
 
 // 選んでいる入力欄で text を変換中にし、そのまま key を押す。modifiers は CDP の数(2 は Ctrl)
@@ -20,4 +21,18 @@ export async function pressKeyWhileComposing(
     selectionEnd: text.length,
   });
   await session.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...KEYS[key], modifiers });
+}
+
+// 選んでいる入力欄で text を変換中にする
+export async function startComposing(text: string): Promise<void> {
+  await chromium().send("Input.imeSetComposition", {
+    text,
+    selectionStart: text.length,
+    selectionEnd: text.length,
+  });
+}
+
+// 変換中の文字を text で確定する
+export async function commit(text: string): Promise<void> {
+  await chromium().send("Input.insertText", { text });
 }

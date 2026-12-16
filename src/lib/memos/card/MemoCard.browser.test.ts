@@ -363,6 +363,56 @@ it("画像があれば、添付した画像を出す(出し方は CardThumbnails
     .toHaveLength(2);
 });
 
+// 取り消し・やり直しの決まり(区切り方・キー等)は、edit-history と EditHistoryButtons のテストで確かめている
+describe("取り消し・やり直し", () => {
+  const undoButton = page.getByRole("button", { name: "取り消し" });
+
+  it("選んでいる間だけ出す", async () => {
+    await shown("本文");
+    await expect.element(undoButton).not.toBeInTheDocument();
+    await input.click();
+    await expect.element(undoButton).toBeVisible();
+  });
+
+  it("「画像を添付」の右に置く", async () => {
+    await shown("本文");
+    await input.click();
+    const attach = page
+      .getByRole("button", { name: "画像を添付" })
+      .element()
+      .getBoundingClientRect();
+    const undo = undoButton.element().getBoundingClientRect();
+    expect(undo.left).toBeCloseTo(attach.right, 0);
+    expect(undo.top).toBeCloseTo(attach.top, 0);
+  });
+
+  it("打ってから取り消すと、打つ前の本文に戻して保存する", async () => {
+    await shown("本文");
+    await input.click();
+    await userEvent.keyboard("を足す");
+    await undoButton.click();
+    await expect.element(input).toHaveValue("本文");
+    expect(memos.update).toHaveBeenLastCalledWith(ID, { body: "本文" });
+  });
+
+  it("カードから離れたら、履歴を消す(戻せるのは、1回の編集の中だけ)", async () => {
+    await shown("本文");
+    await input.click();
+    await userEvent.keyboard("を足す");
+    leave();
+    await input.click();
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("ほかの端末やタブで本文が変わったら、履歴を消す(戻すと、その変更を黙って消すため)", async () => {
+    const { changeTo } = await shown("本文");
+    await input.click();
+    await userEvent.keyboard("を足す");
+    await changeTo("ほかの端末の本文");
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
 describe("作成・更新の日時", () => {
   const CREATED = Date.UTC(2026, 11, 1, 0, 30);
   const UPDATED = Date.UTC(2026, 11, 17, 5, 5);

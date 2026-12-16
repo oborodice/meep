@@ -163,6 +163,36 @@ describe("追加する", () => {
   });
 });
 
+// 取り消し・やり直しの決まり(区切り方・キー等)は、edit-history と EditHistoryButtons のテストで確かめている
+describe("取り消し・やり直し", () => {
+  const undoButton = page.getByRole("button", { name: "取り消し" });
+
+  it("「画像を添付」の右に置く", async () => {
+    await render(MemoForm);
+    const attach = attachButton.element().getBoundingClientRect();
+    const undo = undoButton.element().getBoundingClientRect();
+    expect(undo.left).toBeCloseTo(attach.right, 0);
+    expect(undo.top).toBeCloseTo(attach.top, 0);
+  });
+
+  it("打ってから取り消すと、打つ前の本文に戻し、追加する本文も戻す", async () => {
+    await render(MemoForm);
+    await input.click();
+    await userEvent.keyboard("本文");
+    await undoButton.click();
+    await expect.element(input).toHaveValue("");
+    await expect.element(addButton).toBeDisabled();
+  });
+
+  it("追加したら、履歴を消す(次のメモの編集に持ち越さない)", async () => {
+    await render(MemoForm);
+    await input.click();
+    await userEvent.keyboard("本文");
+    await userEvent.click(addButton);
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
 describe("追加しないとき", () => {
   it("空(空白・改行だけ)なら、ボタンを押せず、Ctrl+Enter でも追加しない", async () => {
     await render(MemoForm);
