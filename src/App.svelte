@@ -22,14 +22,11 @@
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように -->
 <svelte:window ondragover={preventFileDrop} ondrop={preventFileDrop} />
 
-<!-- サーバーがサインインを求めたら(401)、サインイン画面だけを出す(設定のメニューで、テーマは選べる)。サインインできたら、いつもの画面に戻る -->
+<!-- サーバーがサインインを求めたら(401)、サインイン画面だけを出す。サインインできたら、いつもの画面に戻る。
+     設定のメニュー(テーマ)は出さない。サインイン画面を見るのは初めての端末かサインアウトしたときくらいで、
+     テーマは「自動」で端末に合い、前に選んだテーマもサインアウトで消えないため -->
 {#if session.signInRequired}
-  <main class="mx-auto max-w-xl space-y-4 p-4">
-    <div class="flex justify-end">
-      <SettingsMenu>
-        <ThemeSelect />
-      </SettingsMenu>
-    </div>
+  <main class="mx-auto max-w-xl p-4">
     <SignInForm />
   </main>
 {:else}

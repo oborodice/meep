@@ -66,7 +66,7 @@ function noticesAreDue() {
 }
 
 describe("サインインが要るとき", () => {
-  it("サインイン画面だけを出し、メモの入力欄・一覧・知らせ・同期ボタン・メニューは出さない", async () => {
+  it("サインイン画面だけを出し、メモの入力欄・一覧・知らせ・同期ボタン・メニュー・設定のメニューは出さない", async () => {
     fakeSession.signInRequired = true;
     fakeMemos.list = [memo("a", "メモA")];
     noticesAreDue();
@@ -78,14 +78,7 @@ describe("サインインが要るとき", () => {
     await expect.element(undoButton).not.toBeInTheDocument();
     await expect.element(syncButton).not.toBeInTheDocument();
     await expect.element(menuButton).not.toBeInTheDocument();
-  });
-
-  it("設定のメニューで、テーマは選べる(サインアウトは出さない)", async () => {
-    fakeSession.signInRequired = true;
-    await render(App);
-    await settingsButton.click();
-    await expect.element(themeSelect).toBeVisible();
-    await expect.element(signOutButton).not.toBeInTheDocument();
+    await expect.element(settingsButton).not.toBeInTheDocument();
   });
 });
 
