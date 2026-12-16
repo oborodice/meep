@@ -145,6 +145,14 @@ describe("追加する", () => {
     expect(memos.add).not.toHaveBeenCalled();
   });
 
+  it("空のときの入力欄は、2行分の高さ(下に余分な空きを作らない)", async () => {
+    await render(MemoForm);
+    const style = getComputedStyle(textarea());
+    const content =
+      textarea().clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    expect(content).toBe(2 * parseFloat(style.lineHeight));
+  });
+
   it("追加したら、入力欄の高さを元に戻す", async () => {
     await render(MemoForm);
     const empty = textarea().offsetHeight;

@@ -71,8 +71,9 @@
       メモが長すぎます（{lengthLabel(body)}）。
     </p>
   {/if}
+  <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る) -->
   <textarea
-    class="textarea textarea-ghost w-full"
+    class="textarea textarea-ghost min-h-0 w-full"
     rows="2"
     placeholder="メモを入力…"
     aria-label="メモを入力"

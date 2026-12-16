@@ -87,6 +87,14 @@ describe("書く", () => {
   });
 });
 
+it("1行のメモの本文は、1行分の高さ(1画面に多くのカードを出すため。daisyUIの最低の高さは外す)", async () => {
+  await shown("本文");
+  const style = getComputedStyle(textarea());
+  const content =
+    textarea().clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  expect(content).toBe(parseFloat(style.lineHeight));
+});
+
 it("枠の線は、文字の色の20%(暗いテーマでも背景に溶けないように)。選んでいる間は60%に濃くする(書く欄と同じ。入力欄には枠線がないため)", async () => {
   await shown("本文");
   const card = page.getByRole("article").element();
