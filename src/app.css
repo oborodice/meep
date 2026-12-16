@@ -82,7 +82,7 @@
 
 /* 文字のある小さいボタン(「追加」「元に戻す」「サインアウト」等)の文字は14pxにする(daisyUI の既定は12px)。
    本文(16px)の近くでは、12pxは小さすぎて見えるため。ボタンの文字の大きさとしてよく使われる14pxにそろえる。
-   記号だけのボタン(btn-square・btn-circle。アイコン・「×」)は、絵の大きさで決めるため除く */
+   アイコンだけのボタン(btn-square・btn-circle)は、絵の大きさ(Icon.svelte)で決めるため除く */
 .btn-sm:not(.btn-square, .btn-circle) {
   font-size: 0.875rem;
 }

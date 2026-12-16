@@ -232,7 +232,7 @@ describe("文字の大きさ", () => {
   );
 
   it.each(["btn btn-ghost btn-square btn-sm", "btn btn-circle btn-xs"])(
-    "記号だけのボタン(%s)は、daisyUI の既定のまま",
+    "アイコンだけのボタン(%s)は、daisyUI の既定のまま",
     (className) => {
       expect(getComputedStyle(added("button", className)).fontSize).not.toBe("14px");
     },
