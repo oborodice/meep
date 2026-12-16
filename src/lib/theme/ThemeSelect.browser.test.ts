@@ -95,3 +95,55 @@ it.each(["system", "light", "dark"])("%s を選んでも、文字が欠けずに
   const element = select.element();
   expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
 });
+
+describe("「テーマ」の文字を押したとき", () => {
+  // 一覧が開いているか
+  function isOpen(): boolean {
+    return select.element().matches(":open");
+  }
+
+  // 選択欄の左にある「テーマ」の文字を押す
+  async function clickLabel() {
+    const label = select.element().closest("label")!;
+    await userEvent.click(page.elementLocator(label), {
+      position: { x: 5, y: label.getBoundingClientRect().height / 2 },
+    });
+  }
+
+  it("一覧を開き、もう一度押すと閉じる", async () => {
+    await render(ThemeSelect);
+    await clickLabel();
+    await expect.poll(isOpen).toBe(true);
+    await clickLabel();
+    await expect.poll(isOpen).toBe(false);
+    // 閉じた後にまた開き直していないことを、少し待ってから確かめる
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(isOpen()).toBe(false);
+  });
+
+  it("開いた一覧で選べる(一覧の中を押したときは、閉じる・開く処理を挟まない)", async () => {
+    await render(ThemeSelect);
+    await clickLabel();
+    await expect.poll(isOpen).toBe(true);
+    await page.getByRole("option", { name: "ダーク" }).click();
+    await expect.element(select).toHaveValue("dark");
+    await expect.poll(isOpen).toBe(false);
+  });
+
+  it("選択欄そのものは、押すと開き、もう一度押すと閉じる(ブラウザに任せたまま)", async () => {
+    await render(ThemeSelect);
+    await select.click();
+    await expect.poll(isOpen).toBe(true);
+    await select.click();
+    await expect.poll(isOpen).toBe(false);
+  });
+
+  it("閉じた後にもう一度押すと、また開く", async () => {
+    await render(ThemeSelect);
+    await clickLabel();
+    await clickLabel();
+    await expect.poll(isOpen).toBe(false);
+    await clickLabel();
+    await expect.poll(isOpen).toBe(true);
+  });
+});
