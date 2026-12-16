@@ -59,7 +59,7 @@
 <!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように
      (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる) -->
 <header
-  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-base-300 bg-base-100 px-4 py-2"
+  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2"
   bind:offsetHeight={headerHeight}
 >
   {@render menuButton("md:hidden", drawerOpen, () => (drawerOpen = !drawerOpen))}

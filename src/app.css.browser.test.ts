@@ -28,6 +28,30 @@ describe.each(["light", "dark"])("%s のテーマ", (theme) => {
   });
 });
 
+describe.each(["light", "dark"])("%s のテーマの線の色", (theme) => {
+  beforeEach(() => {
+    document.documentElement.dataset.theme = theme;
+  });
+
+  // どちらのテーマでも、背景に溶けず、黒い線にも見えないように、文字の色から作る
+  it("いつもの線(border-line)は、文字の色の20%", () => {
+    const box = added("div", "border border-line");
+    expect(getComputedStyle(box).borderTopColor).toBe(
+      cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
+    );
+  });
+
+  // アプリでは選んでいる間(focus-within)にだけ使うため、その形で確かめる(ほかの形のクラスは作られない)
+  it("選んでいる所の線(border-line-strong)は、文字の色の60%", async () => {
+    const box = added("div", "border border-line focus-within:border-line-strong");
+    const input = box.appendChild(document.createElement("input"));
+    await userEvent.click(input);
+    expect(getComputedStyle(box).borderTopColor).toBe(
+      cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
+    );
+  });
+});
+
 describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を選んだとき", (theme) => {
   beforeEach(() => {
     document.documentElement.dataset.theme = theme;

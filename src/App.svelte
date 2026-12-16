@@ -38,7 +38,7 @@
       <SyncButton />
       <SettingsMenu>
         <ThemeSelect />
-        <hr class="border-base-300" />
+        <hr class="border-line" />
         <LogoutButton />
       </SettingsMenu>
     {/snippet}

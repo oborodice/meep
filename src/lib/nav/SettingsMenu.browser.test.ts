@@ -2,6 +2,7 @@ import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { cssColor } from "../../test/color";
 import SettingsMenu from "./SettingsMenu.svelte";
 
 const gear = page.getByRole("button", { name: "設定" });
@@ -76,4 +77,29 @@ it("歯車のすぐ下に、右の端をそろえて出す(画面の右端から
   expect(menu.top - button.bottom).toBeLessThan(16);
   expect(Math.abs(menu.right - button.right)).toBeLessThan(1);
   expect(menu.right).toBeLessThanOrEqual(window.innerWidth);
+});
+
+it("枠の線は、ほかの線と同じ色(ページと見分けられるように)", async () => {
+  await show();
+  await gear.click();
+  await expect.element(inside).toBeVisible();
+  const menu = document.querySelector("[popover]")!;
+  expect(getComputedStyle(menu).borderTopColor).toBe(
+    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
+  );
+});
+
+it("開いている間は、歯車に薄い背景を付け(どのボタンで開いたかが分かるように)、閉じたら外す", async () => {
+  await show();
+  await gear.click();
+  // マウスを乗せたときの背景と見分けるため、マウスはメニューの中に移す
+  await inside.hover();
+  await expect
+    .poll(() => getComputedStyle(gear.element()).backgroundColor)
+    .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 10%, transparent)"));
+  // 外を押して閉じる(Esc では選択が歯車に戻り、キーボードで選んだときの背景が付くため)
+  await outside.click();
+  await expect
+    .poll(() => getComputedStyle(gear.element()).backgroundColor)
+    .toBe("rgba(0, 0, 0, 0)");
 });

@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { isOneLine } from "../../test/one-line";
+import { cssColor } from "../../test/color";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
 import { ALL, TRASH, categoryRoute, type Route } from "./routes";
@@ -70,6 +71,16 @@ it("上の列に、今の画面の名前と、右に置くものを出し、そ�
   await expect.element(content).toBeVisible();
   fakeRoute.current = TRASH;
   await expect.element(title).toHaveTextContent("ゴミ箱");
+});
+
+it("上の列の下に、ほかの線と同じ色の線を引く(スクロールした中身との境目が分かるように)", async () => {
+  await show();
+  await expect.element(header).toBeVisible();
+  const style = getComputedStyle(header.element());
+  expect(style.borderBottomWidth).toBe("1px");
+  expect(style.borderBottomColor).toBe(
+    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
+  );
 });
 
 it.each([

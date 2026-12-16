@@ -65,7 +65,7 @@
      見た目を全てのメモのカードと揃え、折りたたみの仕組みも同じものを使うため、読むだけの入力欄で出す
      (本文を選んで写すこともできる)。枠の線の濃さは、全てのメモのカードと同じ(選んでいる間は濃くする) -->
 <article
-  class="card bg-base-100 border border-base-content/20 focus-within:border-base-content/60"
+  class="card bg-base-100 border border-line focus-within:border-line-strong"
   bind:this={article}
 >
   <div class="card-body gap-2 p-4">

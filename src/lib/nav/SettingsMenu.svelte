@@ -8,11 +8,17 @@
   const id = $props.id();
   // 開くメニューを、歯車のボタンの下に付ける(CSS のアンカー)。名前はこの部品ごとに分ける
   const anchor = `--settings-${id}`;
+  // メニューを開いているか(開いている間は、歯車に薄い背景を付けたままにする)
+  let open = $state(false);
 </script>
 
+<!-- 開いている間は、マウスを乗せたときと同じ薄い背景を付けたままにする(どのボタンで開いたメニューかが分かるように) -->
 <button
   type="button"
-  class="btn btn-ghost btn-square btn-sm"
+  class={[
+    "btn btn-ghost btn-square btn-sm",
+    open && "[--btn-bg:color-mix(in_oklab,currentColor_10%,transparent)]",
+  ]}
   aria-label="設定"
   title="設定"
   popovertarget={id}
@@ -35,12 +41,13 @@
   </svg>
 </button>
 
-<!-- 右の端に置くため、ボタンの右端にそろえて左へ広げる(dropdown-end) -->
+<!-- 右の端に置くため、ボタンの右端にそろえて左へ広げる(dropdown-end)。ページと見分けられるよう、枠の線を引く -->
 <div
   {id}
   popover
-  class="dropdown dropdown-end w-max space-y-2 rounded-box border border-base-300 bg-base-100 p-3 shadow-lg"
+  class="dropdown dropdown-end w-max space-y-2 rounded-box border border-line bg-base-100 p-3 shadow-lg"
   style:position-anchor={anchor}
+  ontoggle={(e) => (open = e.newState === "open")}
 >
   {@render children()}
 </div>

@@ -9,6 +9,16 @@
 @source not "./**/*.test.ts";
 @source not inline("checkbox status");
 
+/* 線の色。枠・区切りの線は全てこの2つにそろえる(border-line・border-line-strong)。
+   - line: いつもの線(カード・書く欄・上の列の下・サイドバーの境界・メニュー・吹き出しの枠・区切り線)。文字の色の20%
+   - line-strong: 選んでいる所の枠(カード・書く欄を選んだとき)。文字の色の60%
+   daisyUI の base-300 は使わない。暗いテーマで背景より暗く、溶けて見えないか、黒い線に見えるため。
+   テーマごとの文字の色から作るため、その場で計算させる(inline) */
+@theme inline {
+  --color-line: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+}
+
 /* 明るいテーマ・暗いテーマは下で手直しして定義するため、daisyUI の既定のテーマは読み込まない。
    既定のものも読み込むと、端末が暗くてライトを選んだときに既定の色のほうが優先され、手直しが効かない
    (既定のテーマの指定のほうが、CSS の優先度が高いため) */
@@ -36,6 +46,7 @@
    ハイコントラストの表示では、daisyUI の既定のままにする */
 @media not (forced-colors: active) {
   :where(.input, .select, .textarea):where(:focus, :focus-within, :open) {
+    /* 上の line-strong と同じ値。inline で定めた色は変数として出ないため、ここでは同じ式を書く */
     --input-color: color-mix(in oklab, var(--color-base-content) 60%, #0000);
     outline: none;
   }

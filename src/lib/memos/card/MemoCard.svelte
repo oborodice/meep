@@ -78,13 +78,13 @@
 <!-- カーソルの移動(クリック・矢印キー・入力)は、どれも選択の変化として知らされる -->
 <svelte:document onselectionchange={() => bubble.update()} />
 
-<!-- 枠の線の濃さは、書く欄と同じ(いつもは文字の色の20%、選んでいる間は60%。入力欄には枠線がないため)。
+<!-- 枠の線は、書く欄と同じく、選んでいる間は濃くする(入力欄には枠線がないため)。
      ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため) -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <article
   class={[
-    "card bg-base-100 border border-base-content/20 focus-within:border-base-content/60",
+    "card bg-base-100 border border-line focus-within:border-line-strong",
     dropZone.over && DROP_OUTLINE,
   ]}
   bind:this={article}
@@ -135,7 +135,7 @@
         {#if bubble.current}
           {@const current = bubble.current}
           <a
-            class="link absolute z-10 w-max rounded-box border border-base-300 bg-base-200 px-3 py-1 text-sm shadow-sm"
+            class="link absolute z-10 w-max rounded-box border border-line bg-base-200 px-3 py-1 text-sm shadow-sm"
             href={current.url}
             aria-label="リンクを開く: {current.url}"
             target="_blank"

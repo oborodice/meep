@@ -54,12 +54,11 @@
 </script>
 
 <!-- 入力欄・添付する画像・ボタンを1つの枠で囲む。入力欄は枠線を消し、枠の中で書く形にする。
-     枠の線は、文字の色を薄くした色(20%)にする(daisyUI の base-300 は、暗いテーマで背景より暗く、背景に溶けて見えにくいため。
-     入力欄の枠線と同じ濃さ)。選んでいる間は、60%に濃くする(入力欄の枠線の代わりに、書いているところだと分かるように)。
+     選んでいる間は、枠の線を濃くする(入力欄の枠線の代わりに、書いているところだと分かるように。線の色は app.css)。
      ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように) -->
 <form
   class={[
-    "space-y-2 rounded-box border border-base-content/20 bg-base-100 p-2 focus-within:border-base-content/60",
+    "space-y-2 rounded-box border border-line bg-base-100 p-2 focus-within:border-line-strong",
     dropZone.over && DROP_OUTLINE,
   ]}
   {onsubmit}
