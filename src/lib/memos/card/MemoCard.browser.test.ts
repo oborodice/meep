@@ -513,6 +513,16 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).not.toBeInTheDocument();
   });
 
+  it("最後の行の URL でも、下の画像の「×」に重ならず、「×」を押せる", async () => {
+    await shown(WITH_LINK, { images: [memoImage("i1")] });
+    await cursorAt(IN_URL);
+    await expect.element(bubble).toBeVisible();
+    const remove = page.getByRole("button", { name: "画像1を削除" }).element();
+    const box = remove.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    expect(remove.contains(hit)).toBe(true);
+  });
+
   it("新しいタブで、開いた先から元のページを触れない形で開く", async () => {
     await shown(WITH_LINK);
     await cursorAt(IN_URL);

@@ -75,19 +75,33 @@ describe("出すかどうか(update)", () => {
 });
 
 describe("吹き出しを置く目安の位置", () => {
-  it("上はカーソルの行の下端、左は URL の始まり(入力欄の位置から足す)", () => {
+  it("上端・下端はカーソルの行、左は URL の始まり(入力欄の位置から足す)", () => {
     positions({ [IN_URL]: { top: 40, left: 90 }, [URL_START]: { top: 40, left: 30 } });
     const bubble = attached(textarea(URL_TEXT, IN_URL));
     bubble.update();
-    // 上: 入力欄の上(8) + 行の上端(40) + 行の高さ(20)。左: 入力欄の左(4) + URL の始まり(30)
-    expect(bubble.current).toMatchObject({ top: 68, left: 34 });
+    // 上端: 入力欄の上(8) + 行の上端(40)。下端: さらに行の高さ(20)。左: 入力欄の左(4) + URL の始まり(30)
+    expect(bubble.current).toMatchObject({ lineTop: 48, lineBottom: 68, left: 34 });
   });
 
   it("URL が前の行から続いているときは、左を行の左端にそろえる", () => {
     positions({ [IN_URL]: { top: 40, left: 90 }, [URL_START]: { top: 20, left: 30 } });
     const bubble = attached(textarea(URL_TEXT, IN_URL));
     bubble.update();
-    expect(bubble.current).toMatchObject({ top: 68, left: 4 });
+    expect(bubble.current).toMatchObject({ lineTop: 48, lineBottom: 68, left: 4 });
+  });
+
+  it("本文の終わりがカーソルと同じ行にあれば、最後の行", () => {
+    positions({ [IN_URL]: { top: 40 }, [URL_TEXT.length]: { top: 40 } });
+    const bubble = attached(textarea(URL_TEXT, IN_URL));
+    bubble.update();
+    expect(bubble.current?.lastLine).toBe(true);
+  });
+
+  it("本文の終わりがカーソルより下の行にあれば、最後の行ではない", () => {
+    positions({ [IN_URL]: { top: 40 }, [URL_TEXT.length]: { top: 60 } });
+    const bubble = attached(textarea(URL_TEXT, IN_URL));
+    bubble.update();
+    expect(bubble.current?.lastLine).toBe(false);
   });
 });
 
@@ -131,25 +145,41 @@ describe("離れたとき(hideUnlessTo)", () => {
 });
 
 describe("吹き出しを置く(place)", () => {
-  // 吹き出しの代わり。frame は、位置の基準にする枠(入力欄を囲む枠)の幅
+  // 吹き出しの代わり。frame は、位置の基準にする枠(入力欄を囲む枠)の幅。高さは 30
   function element(width: number, frame: number) {
     return {
       style: {} as CSSStyleDeclaration,
       offsetWidth: width,
+      offsetHeight: 30,
       offsetParent: { clientWidth: frame },
     } as unknown as HTMLElement;
   }
 
-  // 吹き出しを置く目安の位置。違いは左だけにする
+  // 吹き出しを置く目安の位置。違いは左だけにする(最後の行ではない)
   function current(left: number) {
-    return { url: LINK, top: 68, left };
+    return { url: LINK, lineTop: 48, lineBottom: 68, left, lastLine: false };
   }
 
   it("収まるときは、目安の位置にそのまま置く", () => {
     const bubble = new LinkBubble();
     const target = element(100, 300);
     bubble.place(target, current(34));
-    expect(target.style).toMatchObject({ top: "68px", left: "34px" });
+    expect(target.style.left).toBe("34px");
+  });
+
+  it("縦は、カーソルの行のすぐ下(行の下端)に置く(上に出して、前の行の文字を隠さないように)", () => {
+    const bubble = new LinkBubble();
+    const target = element(100, 300);
+    bubble.place(target, current(34));
+    expect(target.style.top).toBe("68px");
+  });
+
+  it("最後の行なら、行のすぐ上に置く(下の画像の「×」等に重ならないように)", () => {
+    const bubble = new LinkBubble();
+    const target = element(100, 300);
+    bubble.place(target, { ...current(34), lastLine: true });
+    // 行の上端(48) - 吹き出しの高さ(30)
+    expect(target.style.top).toBe("18px");
   });
 
   it("右にはみ出すときは、右の端に収まるまで左に寄せる", () => {

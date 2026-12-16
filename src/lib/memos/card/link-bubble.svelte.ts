@@ -3,12 +3,15 @@ import { textPosition } from "./text-position";
 
 type Current = {
   url: string;
-  // 吹き出しを置く目安の位置(入力欄を囲む枠の左上から)。上はカーソルの行の文字の下端、左は URL の始まり
-  top: number;
+  // 吹き出しを置く目安の位置(入力欄を囲む枠の左上から)。カーソルの行の文字の上端・下端と、URL の始まり
+  lineTop: number;
+  lineBottom: number;
   left: number;
+  // カーソルの行が、本文の最後の行か
+  lastLine: boolean;
 };
 
-// カーソルが URL の上にあるときだけ、カーソルの行の文字のすぐ下に出す「リンクを開く」の吹き出し。カード1枚ごとに1つ作る。
+// カーソルが URL の上にあるときだけ、カーソルの行のすぐ下(最後の行では、すぐ上)に出す「リンクを開く」の吹き出し。カード1枚ごとに1つ作る。
 // 本文は常に入力欄なので、URL そのものはリンクにできないため、これで補う。
 // 本文の上に重ねて出す(カードの高さを変えないように)
 export class LinkBubble {
@@ -54,22 +57,30 @@ export class LinkBubble {
   }
 
   // 吹き出しを置く({@attach} で吹き出しに付け、current が変わるたびに呼ぶ)。幅は出してみないと分からないため、出した後に決める。
-  // 縦は、いつもカーソルの行の文字のすぐ下に出す。最後の行では本文の下の余白にはみ出すが、上に出すと前の行の文字を隠すため、こちらにした。
+  // 縦は、カーソルの行の文字のすぐ下に出す(上に出すと、前の行の文字を隠すため)。
+  // ただし最後の行では、すぐ上に出す。下には、選んでいる間だけ出す画像の「×」・「画像を添付」があり、
+  // 吹き出しが重なると、それらを押したつもりでリンクが開くため。前の行の文字を隠す方が、まだ困らない。
   // 横は、右にはみ出すときは、右の端に収まるまで左に寄せる
   place(bubble: HTMLElement, current: Current) {
     const width = bubble.offsetParent?.clientWidth ?? 0;
-    bubble.style.top = `${current.top}px`;
+    const top = current.lastLine ? current.lineTop - bubble.offsetHeight : current.lineBottom;
+    bubble.style.top = `${top}px`;
     bubble.style.left = `${Math.max(0, Math.min(current.left, width - bubble.offsetWidth))}px`;
   }
 
   // 左は URL の始まりにそろえる(カーソルを URL の中で動かしても、吹き出しが動かないように)。
-  // URL が折り返して前の行から始まっているときは、行の左端にそろえる
+  // URL が折り返して前の行から始まっているときは、行の左端にそろえる。
+  // 最後の行かは、本文の終わりがカーソルと同じ行にあるかで見る(後ろの文字が折り返して次の行に続くときも、最後の行ではない)
   #position(textarea: HTMLTextAreaElement, urlStart: number, caret: number) {
     const line = textPosition(textarea, caret);
     const start = textPosition(textarea, urlStart);
+    const end = textPosition(textarea, textarea.value.length);
+    const lineTop = textarea.offsetTop + line.top;
     return {
-      top: textarea.offsetTop + line.top + line.height,
+      lineTop,
+      lineBottom: lineTop + line.height,
       left: textarea.offsetLeft + (start.top === line.top ? start.left : 0),
+      lastLine: end.top === line.top,
     };
   }
 }

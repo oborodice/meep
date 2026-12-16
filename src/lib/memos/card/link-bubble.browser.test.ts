@@ -64,19 +64,21 @@ describe("吹き出しの左", () => {
   });
 });
 
-describe("吹き出しの上", () => {
+describe("カーソルの行", () => {
   // 1行目の上端・下端(入力欄を囲む枠の左上から)
   const LINE_TOP = FRAME_PADDING + INSET;
   const LINE_BOTTOM = LINE_TOP + LINE;
 
-  it("カーソルの行の文字のすぐ下(行の下端か、その少し上)に出す", () => {
-    const top = cursorAt(URL_START + 5, AFTER_WORDS).bubble.current?.top ?? 0;
-    expect(top).toBeGreaterThan(LINE_TOP + LINE / 2);
-    expect(top).toBeLessThanOrEqual(LINE_BOTTOM);
+  it("上端・下端は、カーソルの行の文字の上端・下端(行の端か、その少し内側)", () => {
+    const current = cursorAt(URL_START + 5, AFTER_WORDS).bubble.current;
+    expect(current?.lineTop).toBeGreaterThanOrEqual(LINE_TOP);
+    expect(current?.lineTop).toBeLessThan(LINE_TOP + LINE / 2);
+    expect(current?.lineBottom).toBeGreaterThan(LINE_TOP + LINE / 2);
+    expect(current?.lineBottom).toBeLessThanOrEqual(LINE_BOTTOM);
   });
 
-  it("URL が前の行から折り返していても、URL の始まりの行ではなく、カーソルの行の下に出す", () => {
-    const firstLine = cursorAt(URL_START + 5, AFTER_WORDS).bubble.current?.top ?? 0;
+  it("URL が前の行から折り返していても、URL の始まりの行ではなく、カーソルの行を使う", () => {
+    const firstLine = cursorAt(URL_START + 5, AFTER_WORDS).bubble.current;
     const end = WRAPPED.length;
     const { input, bubble } = cursorAt(end, WRAPPED);
     // カーソルは、URL の始まりより下の行にある
@@ -85,7 +87,26 @@ describe("吹き出しの上", () => {
     );
     // カーソルの行は、1行目から何行下か
     const below = (textPosition(input, end).top - textPosition(input, 0).top) / LINE;
-    expect(bubble.current?.top).toBe(firstLine + below * LINE);
+    expect(bubble.current?.lineTop).toBe((firstLine?.lineTop ?? 0) + below * LINE);
+    expect(bubble.current?.lineBottom).toBe((firstLine?.lineBottom ?? 0) + below * LINE);
+  });
+
+  it("本文の最後の行なら、最後の行と分かる", () => {
+    expect(cursorAt(URL_START + 5, AFTER_WORDS).bubble.current?.lastLine).toBe(true);
+  });
+
+  it("後ろに行が続くなら、最後の行ではない", () => {
+    expect(cursorAt(URL_START + 5, `${AFTER_WORDS}\n次の行`).bubble.current?.lastLine).toBe(false);
+  });
+
+  it("後ろの文字が折り返して次の行に続くなら、最後の行ではない", () => {
+    const value = `${AFTER_WORDS} ${"あ".repeat(20)}`;
+    const { input, bubble } = cursorAt(URL_START + 5, value);
+    // 後ろの文字は、URL より下の行まで続いている
+    expect(textPosition(input, value.length).top).toBeGreaterThan(
+      textPosition(input, URL_START).top,
+    );
+    expect(bubble.current?.lastLine).toBe(false);
   });
 });
 
@@ -99,7 +120,7 @@ describe("枠に収める(place)", () => {
     frame.append(element);
     document.body.append(frame);
     onTestFinished(() => frame.remove());
-    new LinkBubble().place(element, { url: URL, top: 0, left });
+    new LinkBubble().place(element, { url: URL, lineTop: 0, lineBottom: 0, left, lastLine: false });
     return element.style.left;
   }
 
