@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import Icon from "../../Icon.svelte";
   import { autosize } from "../../autosize";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CollapseToggle from "./CollapseToggle.svelte";
@@ -31,18 +32,9 @@
     title={label}
     {onclick}
   >
-    <svg
-      class="size-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
+    <Icon size="sm">
       {@render icon()}
-    </svg>
+    </Icon>
   </button>
 {/snippet}
 

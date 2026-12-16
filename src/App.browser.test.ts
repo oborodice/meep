@@ -372,3 +372,53 @@ describe("ファイルを落とす", () => {
     expect(drag(document.body, "drop", [], "文字")).toBe(false);
   });
 });
+
+// アイコンの大きさは、置く場所で決める(Icon.svelte)。どの部品が、どの場所の大きさを使っているかを確かめる
+describe("アイコンの大きさ", () => {
+  // 範囲の中の、出ているアイコンの大きさ(px)を、重ねずに並べる(狭い画面用のボタン等、隠れているものは除く)
+  function iconSizes(root: Element): number[] {
+    const sizes = [...root.querySelectorAll("svg")]
+      .map((svg) => svg.getBoundingClientRect().width)
+      .filter((width) => width > 0);
+    return [...new Set(sizes)];
+  }
+
+  it("上の列・書く欄・大きく見る画面は20px、カード・サイドバーの行は16px", async () => {
+    await page.viewport(1200, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    fakeCategories.list = [category("c1", "買い物")];
+    fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i1"), memoImage("i2")] })];
+    fakeRoute.current = categoryRoute("c1");
+    await render(App);
+    await expect.element(page.getByRole("button", { name: "「買い物」を削除" })).toBeVisible();
+    expect(iconSizes(page.getByRole("banner").element()), "上の列").toEqual([20]);
+    expect(iconSizes(page.getByRole("navigation").element()), "サイドバー").toEqual([16]);
+    fakeRoute.current = ALL;
+    // カードを選ぶと、画像を外す「×」と画像を添付のボタンも出る
+    await userEvent.click(memoCards.nth(0));
+    const form = memoInput.element().closest("form")!;
+    const card = memoCards.nth(0).element().closest("article")!;
+    expect(iconSizes(form), "書く欄").toEqual([20]);
+    // カードの中で、画像を添付のボタンだけは書く欄と同じ20px(同じ部品を使い、並べて同じに見えるように)
+    expect(iconSizes(card).sort(), "カード").toEqual([16, 20]);
+    expect(card.querySelector('[aria-label="画像を添付"] svg')!.getBoundingClientRect().width).toBe(
+      20,
+    );
+    await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    await expect.element(dialog).toBeVisible();
+    expect(iconSizes(dialog.element()), "大きく見る画面").toEqual([20]);
+  });
+
+  it("ゴミ箱のカードは16px", async () => {
+    fakeMemos.trashed = [memo("t", "ゴミのメモ", { trashedAt: Date.now() })];
+    fakeRoute.current = TRASH;
+    await render(App);
+    const card = page
+      .getByRole("textbox", { name: "メモ", exact: true })
+      .element()
+      .closest("article")!;
+    await expect.element(page.getByRole("button", { name: "完全削除" })).toBeVisible();
+    expect(iconSizes(card)).toEqual([16]);
+  });
+});

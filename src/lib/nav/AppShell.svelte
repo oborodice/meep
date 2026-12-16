@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import Icon from "../Icon.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
   import { NAMES } from "./routes";
@@ -47,17 +48,9 @@
     aria-expanded={open}
     {onclick}
   >
-    <svg
-      class="size-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      aria-hidden="true"
-    >
+    <Icon size="md">
       <path d="M4 6h16M4 12h16M4 18h16" />
-    </svg>
+    </Icon>
   </button>
 {/snippet}
 

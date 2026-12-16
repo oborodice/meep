@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Category } from "#shared/category";
+  import Icon from "../Icon.svelte";
   import AddCategory from "../categories/AddCategory.svelte";
   import CategoryActions from "../categories/CategoryActions.svelte";
   import CategoryNameInput from "../categories/CategoryNameInput.svelte";
@@ -118,17 +119,9 @@
           class="text-sm leading-5 text-base-content/70"
           onclick={() => (adding = true)}
         >
-          <svg
-            class="size-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
+          <Icon size="sm">
             <path d="M12 5v14M5 12h14" />
-          </svg>
+          </Icon>
           カテゴリを追加
         </button>
       {/if}

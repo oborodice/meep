@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon, { CROSS } from "../../Icon.svelte";
   import { keepFocus } from "../../keep-focus";
 
   // 画像のサムネイルの右上に重ねる「×」。書く欄(付ける前の画像)とカード(添付した画像)で使う。
@@ -15,5 +16,5 @@
   onpointerdown={keepFocus}
   {onclick}
 >
-  ×
+  <Icon size="sm"><path d={CROSS} /></Icon>
 </button>

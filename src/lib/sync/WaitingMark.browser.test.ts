@@ -15,3 +15,8 @@ it("マウスを重ねたときにも、同じ言葉を出す", async () => {
   await render(WaitingMark);
   await expect.element(mark).toHaveAttribute("title", "未送信");
 });
+
+it("カードの中のほかのアイコンと同じ16px", async () => {
+  await render(WaitingMark);
+  expect(mark.element().querySelector("svg")!.getBoundingClientRect().width).toBe(16);
+});

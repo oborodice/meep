@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import type { Category } from "#shared/category";
   import { inCategory } from "#shared/memo";
+  import Icon from "../Icon.svelte";
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
@@ -46,18 +47,9 @@
     <span
       class="grid size-6 place-items-center rounded-field group-hover/icon:bg-current/15 group-focus-visible/icon:bg-current/15"
     >
-      <svg
-        class="size-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
+      <Icon size="sm">
         {@render icon()}
-      </svg>
+      </Icon>
     </span>
   </button>
 {/snippet}

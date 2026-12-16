@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Icon, { CROSS } from "../../Icon.svelte";
   import { openBackLayer } from "../../nav/back-layer";
   import ImageDownloadButton from "./ImageDownloadButton.svelte";
   import { isOnPicture } from "./picture-hit";
@@ -122,7 +123,7 @@
         title="閉じる"
         onclick={() => dialog.close()}
       >
-        ×
+        <Icon size="md"><path d={CROSS} /></Icon>
       </button>
     </div>
     <!-- 前へ・次へは、画面の縦の真ん中の左右の端に置く(払えることが分かりにくいPCでも、移れると分かるように) -->
@@ -135,7 +136,7 @@
         disabled={index === 0}
         onclick={() => move(-1)}
       >
-        ‹
+        <Icon size="md"><path d="m15 18-6-6 6-6" /></Icon>
       </button>
       <button
         class="btn btn-circle absolute top-1/2 right-2 -translate-y-1/2"
@@ -145,7 +146,7 @@
         disabled={index === items.length - 1}
         onclick={() => move(1)}
       >
-        ›
+        <Icon size="md"><path d="m9 18 6-6-6-6" /></Icon>
       </button>
     {/if}
   </div>

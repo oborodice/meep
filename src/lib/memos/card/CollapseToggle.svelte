@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "../../Icon.svelte";
   import type { Collapsible } from "./collapsible.svelte";
 
   // card: たたんだときに、画面の外に出た頭まで戻すカード
@@ -22,17 +23,8 @@
     aria-expanded={collapsible.expanded}
     onclick={() => collapsible.toggle(card())}
   >
-    <svg
-      class={["size-4", collapsible.expanded && "rotate-180"]}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
+    <Icon size="sm" class={{ "rotate-180": collapsible.expanded }}>
       <path d="m6 9 6 6 6-6" />
-    </svg>
+    </Icon>
   </button>
 {/if}

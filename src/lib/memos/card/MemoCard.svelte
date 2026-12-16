@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import Icon, { CROSS } from "../../Icon.svelte";
   import { autosize } from "../../autosize";
   import { Attachments } from "../../images/attach/attachments.svelte";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
@@ -164,7 +165,7 @@
           title="削除"
           onclick={() => memos.moveToTrash(memo.id)}
         >
-          ×
+          <Icon size="sm"><path d={CROSS} /></Icon>
         </button>
       </div>
     </div>
