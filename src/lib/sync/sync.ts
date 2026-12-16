@@ -168,9 +168,9 @@ async function receive(): Promise<boolean> {
     const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
       await getSeq("categories"),
     );
-    categories.applyRemote(await applyRemoteCategories(remoteCategories, categoriesSeq));
+    categories.applyReceived(await applyRemoteCategories(remoteCategories, categoriesSeq));
     const { memos: remote, seq } = await api.getMemos(await getSeq("memos"));
-    memos.applyRemote(await applyRemote(remote, seq));
+    memos.applyReceived(await applyRemote(remote, seq));
     return true;
   } catch (error) {
     if (error instanceof api.UnauthorizedError) session.requireSignIn();

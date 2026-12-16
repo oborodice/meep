@@ -25,9 +25,9 @@ const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
-// 同じブラウザのほかのタブに、このタブでの変更を知らせる。IndexedDB はタブ同士で共有されるが、
-// 一覧はタブごとに持つため、知らせないとオフラインの間は揃わず、古い一覧のタブで編集すると上書きしてしまう。
-// 自分が送った知らせは自分には届かない
+// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバーから受け取った変更を知らせる。
+// IndexedDB はタブ同士で共有されるが、一覧はタブごとに持つため、知らせないと揃わず、古い一覧のタブで編集すると上書きしてしまう
+// (受け取った番号もタブ同士で共有するため、ほかのタブは同じ変更を自分では受け取らない)。自分が送った知らせは自分には届かない
 const otherTabs = new BroadcastChannel("meep-memos");
 otherTabs.addEventListener("message", (e: MessageEvent<AppliedChanges>) =>
   memos.applyRemote(e.data),
@@ -246,7 +246,13 @@ export const memos = {
     deleteNow(id);
   },
 
-  // ほかの端末・ほかのタブの変更を一覧に出す。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
+  // サーバーから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない)
+  applyReceived(changes: AppliedChanges): void {
+    memos.applyRemote(changes);
+    if (changes.saved.length > 0 || changes.deleted.length > 0) notifyOtherTabs(changes);
+  },
+
+  // ほかのタブからの知らせと、サーバーから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
   // ここでは保存も送信待ちへの積み込みもしない
   applyRemote({ saved, deleted }: AppliedChanges): void {
     for (const id of deleted) {

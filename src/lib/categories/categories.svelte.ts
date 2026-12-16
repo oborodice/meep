@@ -16,8 +16,9 @@ const list = $derived(
 // 端末の保存から読み終えたか
 let loaded = $state(false);
 
-// 同じブラウザのほかのタブに、このタブでの変更を知らせる。一覧はタブごとに持つため、
-// 知らせないと、ほかのタブのサイドバーが古いままになる。自分が送った知らせは自分には届かない
+// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバーから受け取った変更を知らせる。一覧はタブごとに持つため、
+// 知らせないと、ほかのタブのサイドバーが古いままになる(受け取った番号はタブ同士で共有するため、ほかのタブは同じ変更を
+// 自分では受け取らない)。自分が送った知らせは自分には届かない
 const otherTabs = new BroadcastChannel("meep-categories");
 otherTabs.addEventListener("message", (e: MessageEvent<Changes>) => categories.applyRemote(e.data));
 
@@ -113,7 +114,13 @@ export const categories = {
     notifyOtherTabs({ saved: [], deleted: [id] });
   },
 
-  // ほかの端末・ほかのタブの変更を出す。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
+  // サーバーから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
+  applyReceived(changes: Changes): void {
+    categories.applyRemote(changes);
+    if (changes.saved.length > 0 || changes.deleted.length > 0) notifyOtherTabs(changes);
+  },
+
+  // ほかのタブからの知らせと、サーバーから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
   applyRemote({ saved, deleted }: Changes): void {
     for (const id of deleted) {
       const i = indexOf(id);

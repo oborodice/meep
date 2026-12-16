@@ -231,7 +231,7 @@ describe("消す", () => {
 });
 
 describe("受け取った変更(applyRemote)", () => {
-  it("保存されたカテゴリは足すか置き換え、削除されたカテゴリは外す。端末には保存しない", async () => {
+  it("保存されたカテゴリは足すか置き換え、削除されたカテゴリは外す。端末には保存せず、ほかのタブにも知らせない(知らせが行き来しないように)", async () => {
     const { categories, getOutbox } = await loadThree();
     categories.applyRemote({
       saved: [
@@ -243,12 +243,27 @@ describe("受け取った変更(applyRemote)", () => {
     expect(categories.list.map(({ name }) => name)).toEqual(["名前が変わった", "c", "x"]);
     await idle();
     expect(await getOutbox()).toEqual([]);
+    expect(browser.otherTabs.posted).toEqual([]);
   });
 
   it("ほかのタブからの知らせも、同じく出す", async () => {
     const { categories } = await loadThree();
     browser.otherTabs.send({ saved: [category("x", "x", { position: 9 })], deleted: ["a"] });
     expect(ids(categories.list)).toEqual(["b", "c", "x"]);
+  });
+
+  it("サーバーから受け取った変更は、同じく出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
+    const { categories } = await loadThree();
+    const changes = { saved: [category("x", "x", { position: 9 })], deleted: ["a"] };
+    categories.applyReceived(changes);
+    expect(ids(categories.list)).toEqual(["b", "c", "x"]);
+    expect(browser.otherTabs.posted).toEqual([changes]);
+  });
+
+  it("サーバーから受け取った変更がなければ、ほかのタブに知らせない", async () => {
+    const { categories } = await loadThree();
+    categories.applyReceived({ saved: [], deleted: [] });
+    expect(browser.otherTabs.posted).toEqual([]);
   });
 });
 

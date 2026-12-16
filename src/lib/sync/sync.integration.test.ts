@@ -209,7 +209,7 @@ describe("送り直し", () => {
 });
 
 describe("受け取る", () => {
-  it("送り終えてから受け取り、端末と画面に反映する", async () => {
+  it("送り終えてから受け取り、端末と画面に反映し、ほかのタブにも知らせる", async () => {
     const { startSync, memos, getSeq, helpers } = await load();
     const sent = server(answers(204, { memos: [helpers.remote("x")], seq: 7 }));
     await helpers.save(helpers.memo("a"));
@@ -223,9 +223,10 @@ describe("受け取る", () => {
     ]);
     expect(await getSeq("memos")).toBe(7);
     expect(memos.list.map((memo) => memo.id)).toEqual(["x"]);
+    expect(browser.otherTabs.posted).toContainEqual({ saved: [helpers.memo("x")], deleted: [] });
   });
 
-  it("カテゴリを先に受け取り、端末と画面に反映する。番号はメモと別に覚え、次はそこから受け取る", async () => {
+  it("カテゴリを先に受け取り、端末と画面に反映し、ほかのタブにも知らせる。番号はメモと別に覚え、次はそこから受け取る", async () => {
     const { startSync, getSeq, getAllCategories, categories, categoryHelpers } = await load();
     const sent = server(
       answers(
@@ -239,6 +240,10 @@ describe("受け取る", () => {
     await idle();
     expect(await getAllCategories()).toEqual([categoryHelpers.category("c")]);
     expect(categories.list).toEqual([categoryHelpers.category("c")]);
+    expect(browser.otherTabs.posted).toContainEqual({
+      saved: [categoryHelpers.category("c")],
+      deleted: [],
+    });
     expect(await getSeq("categories")).toBe(5);
     expect(await getSeq("memos")).toBe(3);
 

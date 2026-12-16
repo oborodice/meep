@@ -647,6 +647,20 @@ describe("受け取った変更(applyRemote)", () => {
     browser.otherTabs.send({ saved: [writtenAt("new", 4)], deleted: ["b"] });
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);
   });
+
+  it("サーバーから受け取った変更は、同じく一覧に出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
+    const { memos } = await loadThree();
+    const changes = { saved: [writtenAt("new", 4)], deleted: ["b"] };
+    memos.applyReceived(changes);
+    expect(ids(memos.list)).toEqual(["new", "c", "a"]);
+    expect(browser.otherTabs.posted).toEqual([changes]);
+  });
+
+  it("サーバーから受け取った変更がなければ、ほかのタブに知らせない", async () => {
+    const { memos } = await loadThree();
+    memos.applyReceived({ saved: [], deleted: [] });
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
 });
 
 describe("画面に伝わる", () => {
