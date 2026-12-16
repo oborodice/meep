@@ -1,6 +1,6 @@
 import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { isOneLine } from "../../test/one-line";
@@ -12,6 +12,7 @@ import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import AppShell from "./AppShell.svelte";
 import { SIDEBAR_KEY } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
+import { emulateMedia } from "../../test/chromium";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -260,11 +261,73 @@ describe("広い画面", () => {
     expect(localStorage.getItem(SIDEBAR_KEY)).toBeNull();
   });
 
-  it("閉じたら、すぐ隠す(暗い幕を出して滑らせない。閉じた一瞬に中身が暗くなり、光ったように見えたため)", async () => {
+  // サイドバーの列(サイドバーを包み、幅を変えて開け閉めする所)
+  function column(): Element {
+    return sidebar.element().parentElement!;
+  }
+
+  // 開け閉めの動きが終わるのを待つ
+  async function settled() {
+    await Promise.all(
+      column()
+        .getAnimations({ subtree: true })
+        .map((a) => a.finished),
+    );
+  }
+
+  // 要素で動いているもの(変わっている CSS の名前・かける時間・始めるまでの待ち・動き方)
+  function moving(element: Element) {
+    return element.getAnimations().map((a) => {
+      const { duration, delay, easing } = a.effect!.getTiming();
+      return [(a as CSSTransition).transitionProperty, duration, delay, easing];
+    });
+  }
+
+  it("開け閉めは、狭い画面の引き出しと同じく0.3秒で滑らせ、中身も一緒にずれる", async () => {
+    await show();
+    const side = column();
+    const before = content.element().getBoundingClientRect().left;
+    for (const open of [false, true]) {
+      await menuButton.click();
+      // 途中: サイドバーの列の幅と、サイドバーのずれが、同時に始まり(待ちなし)、0.3秒かけて、終わりをゆるめて変わっている
+      // (同時でないと、サイドバーの右の端が列の端とずれる)
+      expect(moving(side)).toContainEqual(["width", 300, 0, "ease-out"]);
+      expect(moving(sidebar.element())).toContainEqual(["translate", 300, 0, "ease-out"]);
+      await settled();
+      // 終わり: 閉じたら幅0で見えず、中身は左へずれる。開いたら240pxで、中身は元の位置
+      expect(side.getBoundingClientRect().width).toBe(open ? 240 : 0);
+      expect(getComputedStyle(side).visibility).toBe(open ? "visible" : "hidden");
+      const left = content.element().getBoundingClientRect().left;
+      if (open) expect(left).toBe(before);
+      else expect(left).toBeLessThan(before);
+    }
+  });
+
+  it("閉じている途中も、暗い幕を出さない(狭い画面の引き出しの幕。閉じた一瞬に中身が暗くなり、光ったように見えたため)", async () => {
     await show();
     await menuButton.click();
     const overlay = page.getByLabelText("メニューを閉じる", { exact: true }).element();
-    expect(getComputedStyle(overlay.parentElement!).visibility).toBe("hidden");
+    expect(getComputedStyle(overlay).backgroundColor).toBe(cssColor("transparent"));
+  });
+
+  it("閉じたら、サイドバーの中は Tab で選べない", async () => {
+    await show();
+    await menuButton.click();
+    await settled();
+    // 上の列から、ページの終わりまで Tab で進む(開いていれば、上の列の次に中身、その次にサイドバーに着く)
+    menuButton.element().focus();
+    for (let i = 0; i < 10; i++) {
+      await userEvent.tab();
+      expect(sidebar.element().contains(document.activeElement)).toBe(false);
+    }
+  });
+
+  it("動きを減らす設定では、滑らせずにすぐ開け閉めする", async () => {
+    await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await show();
+    await menuButton.click();
+    expect(column().getAnimations({ subtree: true })).toEqual([]);
+    expect(getComputedStyle(column()).visibility).toBe("hidden");
   });
 
   it("閉じたことを覚えていたら、閉じて始める", async () => {

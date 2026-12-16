@@ -76,10 +76,10 @@
   </div>
 </header>
 
-<!-- daisyUI の drawer: 狭い画面では、画面の上に重ねて引き出す。広い画面(md: 768px 以上)では、
-     開いておくなら横に並べ(md:drawer-open)、閉じたらすっかり隠す。サイドバーは上の列の下から始め、上の列を隠さない
+<!-- daisyUI の drawer: 狭い画面では、画面の上に重ねて引き出す。広い画面(md: 768px 以上)では、いつも横に並べる形
+     (md:drawer-open)にし、閉じるときは幅を0にして隠す(下)。サイドバーは上の列の下から始め、上の列を隠さない
      (狭い画面で引き出したときも、同じボタンで閉じられるように) -->
-<div class={["drawer", sidebarOpen && "md:drawer-open"]}>
+<div class="drawer md:drawer-open">
   <input id="sidebar" type="checkbox" class="drawer-toggle" bind:checked={drawerOpen} />
   <div class="drawer-content">
     <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
@@ -90,11 +90,20 @@
       {@render children()}
     </main>
   </div>
-  <!-- 広い画面では、閉じるときに動かさず、すぐ隠す(md:transition-none)。daisyUI は、開いておく(drawer-open)のを
-       やめると、狭い画面の引き出しと同じく、暗い幕を出したまま滑らせて隠すため、閉じた一瞬だけ中身が暗くなり、
-       また明るくなる(光ったように見える) -->
+  <!-- 広い画面の開け閉めは、狭い画面の引き出しと同じ動き(0.3秒で、終わりをゆるめる)で滑らせる。
+       サイドバーの列の幅を0と240pxの間で変え(中身の列も、それに合わせて横にずれる)、サイドバーは同じだけ左へずらす
+       (右の端が列の端と一緒に動き、滑って出入りするように見える。ずらす動きは daisyUI の引き出しのもの)。
+       開いたときの列の幅(w-60)は、Sidebar.svelte のサイドバーの幅と同じにする(幅の決まっていない auto には、少しずつ変える動きを付けられないため)。
+       閉じたら見えなくし(invisible)、Tab でも選べないようにする。動きを減らす設定では動かさない(motion-safe)。
+       列の動きは、daisyUI が付けている0.1秒の待ちを外し(delay-0)、サイドバーのずれと同時に始める。
+       動き方も、サイドバーのずれ(daisyUI)と同じ CSS の ease-out にする(Tailwind の ease-out は別の曲線で、途中で端がずれるため)。
+       daisyUI の「開いておく(drawer-open)のをやめる」形では閉じない。暗い幕を出したまま滑らせて隠すため、
+       閉じた一瞬だけ中身が暗くなり、光ったように見えた -->
   <div
-    class="drawer-side top-14 h-[calc(100dvh-3.5rem)] md:transition-none md:*:transition-none"
+    class={[
+      "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
+      sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
+    ]}
     style:top={headerHeight === undefined ? undefined : `${headerHeight}px`}
     style:height={belowHeader}
   >
