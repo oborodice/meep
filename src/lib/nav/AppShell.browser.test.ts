@@ -60,6 +60,40 @@ function expectBelowHeader(element: Element) {
   );
 }
 
+describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
+  // サイドバーの列と、その中で動いているもの
+  function sidebarAnimations() {
+    return sidebar.element().parentElement!.getAnimations({ subtree: true });
+  }
+
+  // 境目をまたいだときに止めた動きを、戻すまで待つ(戻すのは2回描画した後。1回分、余裕をみる)
+  async function nextFrames() {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  }
+
+  it.each([
+    ["広い画面から狭い画面", WIDE, NARROW],
+    ["狭い画面から広い画面", NARROW, WIDE],
+  ])("%sになっても、サイドバーを動かさない(開け閉めしたのではないため)", async (_, from, to) => {
+    await page.viewport(from.width, from.height);
+    await show();
+    await expect.element(menuButton).toBeVisible();
+    await nextFrames();
+    await page.viewport(to.width, to.height);
+    await new Promise(requestAnimationFrame);
+    expect(sidebarAnimations()).toEqual([]);
+  });
+
+  it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    await show();
+    await page.viewport(NARROW.width, NARROW.height);
+    await nextFrames();
+    await menuButton.click();
+    expect(sidebarAnimations()).not.toEqual([]);
+  });
+});
+
 // 画面の大きさを、ほかのテストの既定(414×896)に戻す。測るテストが、変えた大きさで動かないように
 afterEach(async () => {
   await page.viewport(414, 896);

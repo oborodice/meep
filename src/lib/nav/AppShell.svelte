@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import Icon from "../Icon.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
@@ -31,6 +32,24 @@
   const belowHeader = $derived(
     headerHeight === undefined ? undefined : `calc(100dvh - ${headerHeight}px)`,
   );
+
+  // 狭い画面と広い画面の境目(Tailwind の md と同じ 768px)。窓の幅や画面の向きを変えて境目をまたいだ瞬間だけ、
+  // サイドバーまわりの動きを止める(crossing)。止めないと、狭い画面になるときは一瞬画面が暗くなってサイドバーが滑って消え、
+  // 広い画面になるときはサイドバーが滑って出る。利用者が開け閉めしたのではないのに、勝手に動くため。
+  // 動きが始まるのは、印を付けた次の描画なので、2回描画した後に外す。
+  // 外す前にまたいだら(すぐに向きを戻した等)、前の外す予定は取りやめ、またいだ所から数え直す(早く外れて動かないように)
+  const wide = new MediaQuery("min-width: 768px");
+  let crossing = $state(false);
+  let wasWide = wide.current;
+  $effect(() => {
+    if (wide.current === wasWide) return;
+    wasWide = wide.current;
+    crossing = true;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => (crossing = false));
+    });
+    return () => cancelAnimationFrame(frame);
+  });
 
   function toggleSidebar() {
     sidebarOpen = !sidebarOpen;
@@ -91,11 +110,13 @@
        列の動きは、daisyUI が付けている0.1秒の待ちを外し(delay-0)、サイドバーのずれと同時に始める。
        動き方も、サイドバーのずれ(daisyUI)と同じ CSS の ease-out にする(Tailwind の ease-out は別の曲線で、途中で端がずれるため)。
        daisyUI の「開いておく(drawer-open)のをやめる」形では閉じない。暗い幕を出したまま滑らせて隠すため、
-       閉じた一瞬だけ中身が暗くなり、光ったように見えた -->
+       閉じた一瞬だけ中身が暗くなり、光ったように見えた。
+       境目をまたいだ瞬間は、中のものも含めて動きを止める(上の crossing) -->
   <div
     class={[
       "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
       sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
+      { "transition-none! **:transition-none!": crossing },
     ]}
     style:top={headerHeight === undefined ? undefined : `${headerHeight}px`}
     style:height={belowHeader}
