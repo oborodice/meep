@@ -34,28 +34,28 @@
   }
 </script>
 
-<form class="card border border-line bg-base-100" {onsubmit}>
-  <div class="card-body gap-3">
-    <h1 class="card-title">{APP_NAME}</h1>
-    <!-- 見えないユーザー名の欄。パスフレーズだけでサインインするが、パスワードの管理機能(ブラウザの保存・1Password 等)は
-         ユーザー名で「どのアカウントのパスフレーズか」を覚えるため、ないと保存や自動入力がうまく働かないことがある
-         (ブラウザもコンソールで置くよう案内する)。サーバーには送らない -->
-    <input type="text" name="username" autocomplete="username" value="meep" hidden />
-    <input
-      class="input w-full"
-      type="password"
-      autocomplete="current-password"
-      placeholder="パスフレーズ"
-      aria-label="パスフレーズ"
-      required
-      bind:value={passphrase}
-    />
-    <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
-    {#if error}
-      <p class="text-sm text-error" role="alert">
-        {error}{#if outdated}<UpdateButton />{/if}
-      </p>
-    {/if}
-    <button class="btn btn-primary" type="submit" disabled={submitting}>サインイン</button>
-  </div>
+<!-- 枠(カード)では囲まない。画面にはほかに何もなく、分ける相手がないため。このアプリでは、枠で囲んだものはメモ1枚の印でもある -->
+<form class="flex w-full flex-col gap-3" {onsubmit}>
+  <!-- 見出しの大きさと太さは、前の枠の見出し(daisyUI の card-title)と同じ -->
+  <h1 class="text-lg font-semibold">{APP_NAME}</h1>
+  <!-- 見えないユーザー名の欄。パスフレーズだけでサインインするが、パスワードの管理機能(ブラウザの保存・1Password 等)は
+       ユーザー名で「どのアカウントのパスフレーズか」を覚えるため、ないと保存や自動入力がうまく働かないことがある
+       (ブラウザもコンソールで置くよう案内する)。サーバーには送らない -->
+  <input type="text" name="username" autocomplete="username" value="meep" hidden />
+  <input
+    class="input w-full"
+    type="password"
+    autocomplete="current-password"
+    placeholder="パスフレーズ"
+    aria-label="パスフレーズ"
+    required
+    bind:value={passphrase}
+  />
+  <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
+  {#if error}
+    <p class="text-sm text-error" role="alert">
+      {error}{#if outdated}<UpdateButton />{/if}
+    </p>
+  {/if}
+  <button class="btn btn-primary" type="submit" disabled={submitting}>サインイン</button>
 </form>

@@ -34,6 +34,28 @@ it("見出しに、アプリの名前(設定の名前。テストでは Test App
   await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Test App");
 });
 
+it("見出しは18pxで太め(前の枠の見出しと同じ)", async () => {
+  await render(SignInForm);
+  const style = getComputedStyle(page.getByRole("heading", { level: 1 }).element());
+  expect(style.fontSize).toBe("18px");
+  expect(Number(style.fontWeight)).toBeGreaterThanOrEqual(600);
+});
+
+it("枠(カード)では囲まない(画面にほかに何もなく、枠で囲んだものはメモ1枚の印でもあるため)", async () => {
+  await render(SignInForm);
+  const form = passphrase.element().closest("form")!;
+  const style = getComputedStyle(form);
+  expect(style.borderTopWidth).toBe("0px");
+  expect(style.paddingTop).toBe("0px");
+  // 欄とボタンは、フォームの幅いっぱい(置く側が決めた幅)に広げる
+  expect(passphrase.element().getBoundingClientRect().width).toBe(
+    form.getBoundingClientRect().width,
+  );
+  expect(signInButton.element().getBoundingClientRect().width).toBe(
+    form.getBoundingClientRect().width,
+  );
+});
+
 describe("サインインの結果", () => {
   it("通ったら、パスフレーズの欄を空にし、同期を再開する", async () => {
     await render(SignInForm);

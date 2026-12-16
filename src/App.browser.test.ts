@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onTestFinished, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
@@ -79,6 +79,28 @@ describe("サインインが要るとき", () => {
     await expect.element(syncButton).not.toBeInTheDocument();
     await expect.element(menuButton).not.toBeInTheDocument();
     await expect.element(settingsButton).not.toBeInTheDocument();
+  });
+
+  // 広い画面で、幅が 384px で止まることも見る(既定の 414px の幅では、余白を除くと 384px に届かないため)
+  it("サインイン画面は、画面の上下と左右の真ん中に置き、広い画面でも幅は 384px まで", async () => {
+    fakeSession.signInRequired = true;
+    await page.viewport(1200, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    await render(App);
+    await expect.element(signInForm).toBeVisible();
+    const form = signInForm.element().closest("form")!.getBoundingClientRect();
+    expect(form.width).toBe(384);
+    expect(form.left).toBeCloseTo(window.innerWidth - form.right, 0);
+    expect(form.top).toBeCloseTo(window.innerHeight - form.bottom, 0);
+  });
+
+  it("狭い画面(スマホ)では、サインイン画面を、画面の余白(16px)の内側いっぱいの幅にする", async () => {
+    fakeSession.signInRequired = true;
+    await render(App);
+    await expect.element(signInForm).toBeVisible();
+    const form = signInForm.element().closest("form")!.getBoundingClientRect();
+    expect(form.left).toBe(16);
+    expect(window.innerWidth - form.right).toBe(16);
   });
 });
 

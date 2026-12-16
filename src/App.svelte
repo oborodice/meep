@@ -26,8 +26,12 @@
      設定のメニュー(テーマ)は出さない。サインイン画面を見るのは初めての端末かサインアウトしたときくらいで、
      テーマは「自動」で端末に合い、前に選んだテーマもサインアウトで消えないため -->
 {#if session.signInRequired}
-  <main class="mx-auto max-w-xl p-4">
-    <SignInForm />
+  <!-- 画面の上下と左右の真ん中に、パスフレーズの欄とボタンに合う狭さ(max-w-sm。384px)で置く。
+       幅は、画面の余白(p-4)の内側の囲みで決める(余白ごと決めると、欄の幅が余白の分だけ狭くなるため) -->
+  <main class="flex min-h-dvh items-center justify-center p-4">
+    <div class="w-full max-w-sm">
+      <SignInForm />
+    </div>
   </main>
 {:else}
   <AppShell>
