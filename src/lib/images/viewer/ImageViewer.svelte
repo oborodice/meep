@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { openBackLayer } from "../../nav/back-layer";
+  import ImageDownloadButton from "./ImageDownloadButton.svelte";
   import { isOnPicture } from "./picture-hit";
   import { SLOP_PX, Swipe } from "./swipe.svelte";
   import ViewerBlobImage from "./ViewerBlobImage.svelte";
@@ -22,6 +23,8 @@
   let shown = $state(start);
   // 重ねて置く画像の番号(下が出し終えている画像、上が読み込んでいる画像)
   const stacked = $derived(shown === index ? [index] : [shown, index]);
+  // 今出している画像(移った先)
+  const current = $derived(items[index]);
   let dialog: HTMLDialogElement;
   let backLayer: ReturnType<typeof openBackLayer> | undefined;
 
@@ -106,15 +109,21 @@
       {/each}
     </div>
     <p class="absolute top-4 left-4 text-sm">{index + 1} / {items.length}</p>
-    <button
-      class="btn btn-circle absolute top-2 right-2"
-      type="button"
-      aria-label="閉じる"
-      title="閉じる"
-      onclick={() => dialog.close()}
-    >
-      ×
-    </button>
+    <!-- 右上に、ダウンロードと閉じるを並べる。ダウンロードは、メモに添付した画像だけ(付ける前の画像は、元のファイルが手元にあるため) -->
+    <div class="absolute top-2 right-2 flex gap-2">
+      {#if "id" in current}
+        <ImageDownloadButton id={current.id} />
+      {/if}
+      <button
+        class="btn btn-circle"
+        type="button"
+        aria-label="閉じる"
+        title="閉じる"
+        onclick={() => dialog.close()}
+      >
+        ×
+      </button>
+    </div>
     <!-- 前へ・次へは、画面の縦の真ん中の左右の端に置く(払えることが分かりにくいPCでも、移れると分かるように) -->
     {#if items.length > 1}
       <button

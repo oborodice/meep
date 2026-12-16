@@ -1,0 +1,59 @@
+<script lang="ts">
+  import { waitsForUser } from "#shared/api";
+  import { loadImage } from "../load";
+  import { imageFileName, saveImage } from "./save-image";
+
+  // 大きく見る画面で、今出している画像(メモに添付した画像)を端末に保存するボタン。保存するのは、縮めて保存した大きい画像
+  // (元の写真は残していないため)。
+  // 押す前に画像を読んでおき、読めるまでは押せなくする(スマホの共有の画面は、押した直後でないと開けないため。
+  // 押してから読むと、読む間に開けなくなることがある)
+  let { id }: { id: string } = $props();
+
+  let blob = $state<Blob | null>(null);
+
+  // 画像が替わったら(前へ・次へで移ったら)、読み直す。読んでいる途中に替わったら、前の画像は使わない
+  $effect(() => {
+    let stale = false;
+    blob = null;
+    loadImage(id, "large").then(
+      (image) => {
+        if (!stale) blob = image ?? null;
+      },
+      (error) => {
+        if (!waitsForUser(error)) console.error(error);
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  });
+
+  function onclick() {
+    if (blob) void saveImage(blob, imageFileName(blob.type));
+  }
+</script>
+
+<!-- 閉じるボタンと同じ形にする。アイコンは、下向きの矢印と受け皿(ダウンロードでよく使う形) -->
+<button
+  class="btn btn-circle"
+  type="button"
+  aria-label="ダウンロード"
+  title="ダウンロード"
+  disabled={!blob}
+  {onclick}
+>
+  <svg
+    class="size-5"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path
+      d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+    />
+  </svg>
+</button>

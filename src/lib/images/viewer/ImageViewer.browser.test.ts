@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../load";
+import { saveImage } from "./save-image";
 import ImageViewer from "./ImageViewer.svelte";
 import { SLOP_PX } from "./swipe.svelte";
 import type { ViewerItem } from "./viewer.svelte";
@@ -13,12 +14,18 @@ import { contrastWithBackground } from "../../../test/color";
 
 // 画像の読み方は差し替える(1枚の出し方は、ViewerImage・ViewerBlobImage のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
+// 保存の仕方は差し替える(本当には落とさない。保存の仕方は save-image のテストで確かめている)
+vi.mock("./save-image", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./save-image")>()),
+  saveImage: vi.fn(async () => {}),
+}));
 
 // Chromium の操作の窓口(CDP)のうち、使う分(端末の明るい・暗いの設定をまねる)
 const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
 const previous = dialog.getByRole("button", { name: "前の画像" });
 const next = dialog.getByRole("button", { name: "次の画像" });
 const closeButton = dialog.getByRole("button", { name: "閉じる" });
+const downloadButton = dialog.getByRole("button", { name: "ダウンロード" });
 
 const images = [memoImage("a"), memoImage("b"), memoImage("c")];
 const onclose = vi.fn();
@@ -385,4 +392,31 @@ it("閉じずに消えたら、足した履歴の印を戻す(閉じるように
   result = undefined;
   await mark.settled();
   expect(onclose).not.toHaveBeenCalled();
+});
+
+describe("ダウンロード", () => {
+  it("添付した画像では、閉じるの左に出し、押すと今出している画像を保存する(移ったら、移った先の画像)", async () => {
+    const blobs: Record<string, Blob> = { a: webp(), b: webp() };
+    vi.mocked(loadImage).mockImplementation(async (id) => blobs[id]);
+    await show(0);
+    await expect.element(downloadButton).toBeEnabled();
+    const download = downloadButton.element().getBoundingClientRect();
+    const close = closeButton.element().getBoundingClientRect();
+    expect(download.right).toBeLessThan(close.left);
+    expect(Math.abs(download.top - close.top)).toBeLessThan(1);
+    await downloadButton.click();
+    expect(vi.mocked(saveImage).mock.lastCall![0]).toBe(blobs.a);
+
+    await next.click();
+    await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
+    await expect.element(downloadButton).toBeEnabled();
+    await downloadButton.click();
+    expect(vi.mocked(saveImage).mock.lastCall![0]).toBe(blobs.b);
+  });
+
+  it("付ける前の画像(書く欄)では出さない(元のファイルが手元にあるため)", async () => {
+    await show(0, [{ blob: webp() }]);
+    await expect.element(closeButton).toBeVisible();
+    await expect.element(downloadButton).not.toBeInTheDocument();
+  });
 });
