@@ -12,6 +12,8 @@ const logoutButton = page.getByRole("button", { name: "ログアウト" }).first
 const confirmDialog = page.getByRole("dialog", { name: /^ログアウトします/ });
 const unsentDialog = page.getByRole("dialog", { name: /^未送信の/ });
 const alert = page.getByRole("alert");
+// 画面が古いときの更新ボタン。知らせの文言の終わりに続けて置く
+const updateButton = alert.getByRole("button", { name: "更新する" });
 
 beforeEach(() => {
   vi.mocked(logout).mockResolvedValue({ kind: "ok" });
@@ -90,7 +92,8 @@ describe("ログアウトできなかったとき", () => {
     [
       "画面が古い",
       { kind: "outdated" },
-      "ログアウトできませんでした。新しいバージョンで開き直してから、再度試してください。",
+      // 文言の終わりに、更新ボタン(「更新する」)が続く
+      "ログアウトできませんでした。更新してから、再度試してください。更新する",
     ],
     [
       "通信できない等",
@@ -102,6 +105,33 @@ describe("ログアウトできなかったとき", () => {
     await render(LogoutButton);
     await confirmLogout();
     await expect.element(alert).toHaveTextContent(message);
+  });
+
+  it("画面が古いときは、更新ボタンを出す", async () => {
+    vi.mocked(logout).mockResolvedValueOnce({ kind: "outdated" });
+    await render(LogoutButton);
+    await confirmLogout();
+    await expect.element(updateButton).toBeVisible();
+  });
+
+  it("ほかの失敗では、更新ボタンを出さない", async () => {
+    vi.mocked(logout).mockResolvedValueOnce({ kind: "failed" });
+    await render(LogoutButton);
+    await confirmLogout();
+    await expect.element(alert).toBeVisible();
+    await expect.element(updateButton).not.toBeInTheDocument();
+  });
+
+  it("もう一度試すと、前の更新ボタンを消す", async () => {
+    vi.mocked(logout).mockResolvedValueOnce({ kind: "outdated" });
+    await render(LogoutButton);
+    await confirmLogout();
+    await expect.element(updateButton).toBeVisible();
+
+    const { promise } = Promise.withResolvers<LogoutResult>();
+    vi.mocked(logout).mockReturnValueOnce(promise);
+    await confirmLogout();
+    await expect.element(updateButton).not.toBeInTheDocument();
   });
 
   it("もう一度試すと、前の知らせを消す", async () => {

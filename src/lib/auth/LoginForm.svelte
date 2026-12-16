@@ -3,15 +3,19 @@
   import { session } from "./session.svelte";
   import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
+  import UpdateButton from "../sync/UpdateButton.svelte";
 
   let passphrase = $state("");
   let error = $state("");
+  // 画面が古く、ログインを受け付けてもらえなかったか(更新ボタンを出す)
+  let outdated = $state(false);
   let submitting = $state(false);
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
     submitting = true;
     error = "";
+    outdated = false;
     const result = await session.login(passphrase);
     submitting = false;
     if (result.kind === "ok") {
@@ -23,6 +27,7 @@
       error = `失敗が続いたため、しばらくログインできません。${result.minutes}分ほど待ってから、再度試してください。`;
     } else if (result.kind === "outdated") {
       error = OUTDATED_MESSAGE;
+      outdated = true;
     } else {
       error = "ログインできませんでした。通信の状態を確認し、再度試してください。";
     }
@@ -46,8 +51,11 @@
       required
       bind:value={passphrase}
     />
+    <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
     {#if error}
-      <p class="text-sm text-error" role="alert">{error}</p>
+      <p class="text-sm text-error" role="alert">
+        {error}{#if outdated}<UpdateButton />{/if}
+      </p>
     {/if}
     <button class="btn btn-primary" type="submit" disabled={submitting}>ログイン</button>
   </div>

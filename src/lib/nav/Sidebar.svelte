@@ -4,6 +4,7 @@
   import CategoryActions from "../categories/CategoryActions.svelte";
   import CategoryNameInput from "../categories/CategoryNameInput.svelte";
   import { categories } from "../categories/categories.svelte";
+  import { syncStatus } from "../sync/sync-status.svelte";
   import { route } from "./route.svelte";
   import { ALL, categoryRoute, NAMES, TRASH, type Route } from "./routes";
 
@@ -69,13 +70,16 @@
       {#if category}
         <!-- 2つのボタンを包む枠。行(li)の直下にあるため、daisyUI の一覧(menu)が、行の項目と同じく、余白・マウスを乗せた
              ときと押したときの背景・指の形のカーソルを付ける。どちらかのボタンに乗せると、2つを包む背景まで出たため、
-             余白と背景を消し、カーソルも戻す(色・カーソルは、中のボタンが自分で出す) -->
+             余白と背景を消し、カーソルも戻す(色・カーソルは、中のボタンが自分で出す)。
+             画面が古い間は、2つのボタンを止める(App.svelte の書く欄・カードと同じ理由)。行を選んで移るのは止めない。
+             名前を変えている途中の入力欄は止めない(止めると入力欄から離れた扱いになり、書いた名前を保存して閉じるだけのため) -->
         <div
           class={[
             "absolute top-1/2 right-1 -translate-y-1/2 cursor-auto bg-transparent p-0",
             "group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100",
             active ? "opacity-100" : "opacity-0",
           ]}
+          inert={syncStatus.outdated}
         >
           <CategoryActions {category} onrename={() => (renaming = category.id)} />
         </div>
@@ -99,7 +103,8 @@
     {#each categories.list as category (category.id)}
       {@render item(categoryRoute(category.id), category.name, category)}
     {/each}
-    <li>
+    <!-- カテゴリを足すのも、画面が古い間は止める -->
+    <li inert={syncStatus.outdated}>
       {#if adding}
         <AddCategory onclose={() => (adding = false)} {onnavigate} />
       {:else}

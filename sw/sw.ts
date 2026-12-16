@@ -8,6 +8,7 @@ import {
 } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import { waitsForUser } from "#shared/api";
+import { SKIP_WAITING } from "#shared/build";
 import { SYNC_TAG, sendAll } from "#shared/send";
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] };
@@ -37,4 +38,10 @@ self.addEventListener("sync", (event) => {
       if (!waitsForUser(error)) throw error;
     }),
   );
+});
+
+// 新しい版は、入れた後も、古い版の画面が全て閉じるまで待つ(ブラウザの決まり)。
+// 画面の更新ボタン(src/lib/sync/update.ts)に頼まれたら、待たずに交代する。交代した後、頼んだ画面は読み込み直す
+self.addEventListener("message", (event) => {
+  if (event.data === SKIP_WAITING) void self.skipWaiting();
 });

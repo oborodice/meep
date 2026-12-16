@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
+import { SKIP_WAITING } from "#shared/build";
 import { SYNC_TAG, sendAll } from "#shared/send";
 
 // キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える
@@ -19,16 +20,21 @@ vi.mock("#shared/send", () => ({ SYNC_TAG: "outbox", sendAll: vi.fn() }));
 // ブラウザの sync イベント(sw/background-sync.d.ts)のうち、Service Worker が使う分
 type SyncNotice = Pick<SyncEvent, "tag" | "waitUntil">;
 
-// ブラウザに起こされた(sync の知らせが来た)ときの処理。Service Worker を読み込んだときに取り出す
+// ブラウザに起こされた(sync の知らせが来た)ときの処理と、画面から知らせが来たときの処理。Service Worker を読み込んだときに取り出す
 let syncListener: (event: SyncNotice) => void;
+let messageListener: (event: Pick<ExtendableMessageEvent, "data">) => void;
+// 待たずに交代する(skipWaiting)。呼ばれたかを確かめる
+const skipWaiting = vi.fn<() => Promise<void>>();
 
 // Service Worker を読み込むのは1度だけにする(読み込み直すと、置き換えた sendAll や UnauthorizedError が、
-// テストの側と別のものになるため)。self を使うのは読み込むときだけなので、置き換えはテストごとに戻されてよい
+// テストの側と別のものになるため)。送信待ちを送る処理が self を使うのは読み込むときだけなので、置き換えはテストごとに戻されてよい
+// (交代する処理は、交代するときにも self を使うため、そのテストで置き直す)
 beforeAll(async () => {
   vi.stubGlobal("self", {
     __WB_MANIFEST: [],
-    addEventListener: (type: string, listener: (event: SyncNotice) => void) => {
+    addEventListener: (type: string, listener: never) => {
       if (type === "sync") syncListener = listener;
+      if (type === "message") messageListener = listener;
     },
   });
   await import("./sw");
@@ -73,5 +79,22 @@ describe("ブラウザに起こされたとき(sync)", () => {
     vi.mocked(sendAll).mockRejectedValue(error);
     const { waited } = sync(SYNC_TAG);
     await expect(waited).rejects.toBe(error);
+  });
+});
+
+describe("画面から知らせが来たとき(message)", () => {
+  // 交代するときは self を使うため、テストごとに置き直す(読み込んだときの置き換えは、最初のテストの後に戻されている)
+  beforeEach(() => {
+    vi.stubGlobal("self", { skipWaiting });
+  });
+
+  it("交代を頼まれたら、待たずに交代する", () => {
+    messageListener({ data: SKIP_WAITING });
+    expect(skipWaiting).toHaveBeenCalledOnce();
+  });
+
+  it("ほかの知らせなら、交代しない", () => {
+    messageListener({ data: "other" });
+    expect(skipWaiting).not.toHaveBeenCalled();
   });
 });

@@ -16,6 +16,7 @@ import { markHistory } from "./test/history";
 import { webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
+import { isInert } from "./test/inert";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -132,6 +133,29 @@ describe("ログインが要らないとき", () => {
     await dialog.getByRole("button", { name: "キャンセル" }).click();
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(logoutButton).toBeVisible();
+  });
+});
+
+describe("画面が古いとき", () => {
+  it("書く欄・カード・取り消しを操作できなくし、同期の行の更新ボタンは操作できる", async () => {
+    fakeMemos.list = [memo("a", "メモA")];
+    fakeMemos.justTrashed = "x";
+    fakeSyncStatus.outdated = true;
+    await render(App);
+    const updateButton = page.getByRole("button", { name: "更新する" });
+    await expect.element(updateButton).toBeVisible();
+    expect(isInert(updateButton.element())).toBe(false);
+    expect(isInert(memoInput.element())).toBe(true);
+    expect(isInert(memoCards.element())).toBe(true);
+    expect(isInert(undoButton.element())).toBe(true);
+  });
+
+  it("古くなければ、操作できる", async () => {
+    fakeMemos.list = [memo("a", "メモA")];
+    await render(App);
+    await expect.element(memoInput).toBeVisible();
+    expect(isInert(memoInput.element())).toBe(false);
+    expect(isInert(memoCards.element())).toBe(false);
   });
 });
 

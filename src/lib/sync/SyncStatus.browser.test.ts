@@ -82,23 +82,33 @@ it("ふだんの知らせは、赤にしない(自動で送り直し、利用者
   await expect.element(notice).not.toHaveClass("text-error");
 });
 
+const STOPPED = "新しいバージョンがあります。更新するまで、メモの追加や編集はできません。";
+
 it.each([
-  ["送信待ちがなくても", {}],
-  ["送信待ちが1日より長く残っていても", { pending: 2, stale: true }],
-  ["同期ボタンを押した結果があっても", { result: "done" }],
+  ["送信待ちがなくても", {}, STOPPED],
+  [
+    "送信待ちが1日より長く残っていても",
+    { pending: 2, stale: true },
+    `${STOPPED}未送信のメモは、更新した後に送信します。`,
+  ],
+  ["同期ボタンを押した結果があっても", { result: "done" }, STOPPED],
 ] as const)(
-  "画面が古ければ、%s、開き直すよう赤で伝える(送ることも受け取ることもできないため)",
-  async (_, state) => {
+  "画面が古ければ、%s、更新するよう更新ボタンと一緒に赤で伝える(送ることも受け取ることもできないため)",
+  async (_, state, text) => {
     Object.assign(fakeSyncStatus, { outdated: true, ...state });
     await render(SyncStatus);
-    await expect
-      .element(notice)
-      .toHaveTextContent(
-        "新しいバージョンがあります。Test App を全て閉じて、開き直してください。未送信のメモは、開き直した後に送信します。",
-      );
     await expect.element(notice).toHaveClass("text-error");
+    // 文の全体を比べる(含むかでは、未送信の文が余計に付いていても通るため)。更新ボタンは文の終わりに続けて置く
+    expect(notice.element().textContent?.trim()).toBe(`${text}更新する`);
+    await expect.element(notice.getByRole("button", { name: "更新する" })).toBeVisible();
   },
 );
+
+it("画面が古くなければ、更新ボタンを出さない", async () => {
+  Object.assign(fakeSyncStatus, { pending: 2, stale: true });
+  await render(SyncStatus);
+  await expect.element(page.getByRole("button", { name: "更新する" })).not.toBeInTheDocument();
+});
 
 describe("同期ボタンを押した結果", () => {
   it.each([

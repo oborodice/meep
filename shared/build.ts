@@ -6,3 +6,6 @@ export const BUILD_ID: string = __BUILD_ID__;
 
 // 版の印を送るヘッダーの名前
 export const BUILD_HEADER = "x-meep-build";
+
+// 画面が、待っている新しい Service Worker に「すぐ交代して」と頼む知らせ(src/lib/sync/update.ts から sw/sw.ts へ)
+export const SKIP_WAITING = "skip-waiting";

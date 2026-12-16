@@ -1,17 +1,20 @@
 <script lang="ts">
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
+  import UpdateButton from "./UpdateButton.svelte";
 
   // 未送信のメモがあるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)。
   // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)。
-  // 画面が古いときは、何よりも先に出す(送ることも受け取ることもできず、利用者が開き直す番のため)
+  // 画面が古いときは、何よりも先に、更新ボタンと一緒に出す(送ることも受け取ることもできず、利用者が更新する番のため)。
+  // 更新するまで、メモの追加・編集は止める(App.svelte)ため、そのことも伝える
   const notice = $derived(outdatedNotice() ?? pendingNotice() ?? resultNotice());
 
   function outdatedNotice() {
     if (!syncStatus.outdated) return null;
+    const unsent = syncStatus.pending > 0 ? "未送信のメモは、更新した後に送信します。" : "";
     return {
-      text: `${OUTDATED_MESSAGE}未送信のメモは、開き直した後に送信します。`,
+      text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}`,
       urgent: true,
     };
   }
@@ -49,9 +52,10 @@
 </script>
 
 <!-- ふだんは自動で送り直し、利用者がすることはないため、目立つ色(赤・黄)にせず控えめな色にする。
-     1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にする -->
+     1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にする。
+     画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため) -->
 {#if notice}
   <p class={["text-sm", notice.urgent ? "text-error" : "text-base-content/70"]} role="status">
-    {notice.text}
+    {notice.text}{#if syncStatus.outdated}<UpdateButton />{/if}
   </p>
 {/if}

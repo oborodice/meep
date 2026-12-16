@@ -26,7 +26,7 @@ export class OutdatedError extends Error {
   }
 }
 
-// 送り直しても直らず、利用者の操作(ログイン・開き直し)を待つ失敗か。待つ間は、失敗として記録・送り直しをしない
+// 送り直しても直らず、利用者の操作(ログイン・更新)を待つ失敗か。待つ間は、失敗として記録・送り直しをしない
 export function waitsForUser(error: unknown): boolean {
   return error instanceof UnauthorizedError || error instanceof OutdatedError;
 }

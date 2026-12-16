@@ -5,10 +5,12 @@ import { category } from "#shared/test/categories";
 import { holdMouseDown } from "../../test/chromium";
 import { contrastWithBackground, cssColor } from "../../test/color";
 import { isOneLine } from "../../test/one-line";
+import { isInert } from "../../test/inert";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
 import { emulateTouchScreen } from "../../test/touch";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { ALL, TRASH, categoryRoute } from "./routes";
 import Sidebar from "./Sidebar.svelte";
 
@@ -23,6 +25,10 @@ vi.mock("../categories/categories.svelte", async () => ({
 vi.mock("../memos/memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
 }));
+// 画面が古い間は、カテゴリを変える操作を止めるため
+vi.mock("../sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
 
 const all = page.getByRole("link", { name: "全てのメモ" });
 const trash = page.getByRole("link", { name: "ゴミ箱" });
@@ -34,6 +40,7 @@ beforeEach(() => {
   resetRoute();
   resetCategories();
   resetMemos();
+  resetSyncStatus();
 });
 
 // カテゴリの行の、名前の変更のボタン(削除のボタンと並べて出し入れする)
@@ -412,4 +419,36 @@ it("修飾キーを押しながらのときは、ブラウザに任せる(新し
   expect(clicks).toEqual([true]);
   expect(fakeRoute.go).not.toHaveBeenCalled();
   expect(onnavigate).not.toHaveBeenCalled();
+});
+
+describe("画面が古いとき", () => {
+  it("カテゴリの追加・名前の変更・削除を止め、行を選んで移るのは止めない", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    fakeSyncStatus.outdated = true;
+    await render(Sidebar, { onnavigate: () => {} });
+    expect(isInert(addButton.element())).toBe(true);
+    expect(isInert(actionsOf("買い物").element())).toBe(true);
+    expect(isInert(page.getByRole("button", { name: "「買い物」を削除" }).element())).toBe(true);
+    expect(isInert(all.element())).toBe(false);
+    expect(isInert(shopping.element())).toBe(false);
+    expect(isInert(trash.element())).toBe(false);
+  });
+
+  it("名前を変えている途中の入力欄は止めない(止めると、離れた扱いになって閉じるだけのため)", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    await render(Sidebar, { onnavigate: () => {} });
+    await actionsOf("買い物").click();
+    fakeSyncStatus.outdated = true;
+    await expect.element(addButton).toBeInTheDocument();
+    await vi.waitFor(() => expect(isInert(addButton.element())).toBe(true));
+    await expect.element(nameInput).toHaveFocus();
+    expect(isInert(nameInput.element())).toBe(false);
+  });
+
+  it("古くなければ、カテゴリの追加・名前の変更・削除はできる", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    await render(Sidebar, { onnavigate: () => {} });
+    expect(isInert(addButton.element())).toBe(false);
+    expect(isInert(actionsOf("買い物").element())).toBe(false);
+  });
 });

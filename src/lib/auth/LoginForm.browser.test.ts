@@ -51,11 +51,8 @@ describe("ログインの結果", () => {
       { kind: "locked", minutes: 15 },
       "失敗が続いたため、しばらくログインできません。15分ほど待ってから、再度試してください。",
     ],
-    [
-      "画面が古い",
-      { kind: "outdated" },
-      "新しいバージョンがあります。Test App を全て閉じて、開き直してください。",
-    ],
+    // 文言の終わりに、更新ボタン(「更新する」)が続く
+    ["画面が古い", { kind: "outdated" }, "新しいバージョンがあります。更新する"],
     [
       "通信できない等",
       { kind: "failed" },
@@ -67,6 +64,33 @@ describe("ログインの結果", () => {
     await expect.element(alert).toHaveTextContent(message);
     await expect.element(passphrase).toHaveValue(TYPED);
     expect(resumeSync).not.toHaveBeenCalled();
+  });
+});
+
+describe("更新ボタン", () => {
+  // 文言の終わりに続けて置く
+  const updateButton = alert.getByRole("button", { name: "更新する" });
+
+  it("画面が古いときは、出す", async () => {
+    await render(LoginForm);
+    await logIn({ kind: "outdated" });
+    await expect.element(updateButton).toBeVisible();
+  });
+
+  it("ほかの失敗では、出さない", async () => {
+    await render(LoginForm);
+    await logIn({ kind: "failed" });
+    await expect.element(alert).toBeInTheDocument();
+    await expect.element(updateButton).not.toBeInTheDocument();
+  });
+
+  it("送り直したら、消す", async () => {
+    await render(LoginForm);
+    await logIn({ kind: "outdated" });
+    await expect.element(updateButton).toBeVisible();
+    holdLogin();
+    await userEvent.click(loginButton);
+    await expect.element(updateButton).not.toBeInTheDocument();
   });
 });
 

@@ -103,7 +103,7 @@ function stopPolling(): void {
 }
 
 // 送ることも受け取ることもしない間か。ログインが要る間(送っても 401 になるだけ。ログインし直したら resumeSync で再開する)と、
-// 画面が古い間(送っても 409 になるだけ。開き直して新しい版になったら送る)と、止めている間(pauseSync)
+// 画面が古い間(送っても 409 になるだけ。更新して新しい版になったら送る)と、止めている間(pauseSync)
 function paused(): boolean {
   return session.loginRequired || syncStatus.outdated || stopped;
 }

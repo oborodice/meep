@@ -8,6 +8,7 @@
   import { session } from "./lib/auth/session.svelte";
   import SyncButton from "./lib/sync/SyncButton.svelte";
   import SyncStatus from "./lib/sync/SyncStatus.svelte";
+  import { syncStatus } from "./lib/sync/sync-status.svelte";
   import UndoTrash from "./lib/memos/UndoTrash.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
@@ -43,22 +44,26 @@
     {/snippet}
 
     <SyncStatus />
-    {#if route.current.kind === "all"}
-      <MemoForm />
-      <MemoList
-        list={memos.list}
-        empty="メモはまだありません。上の欄から追加すると、ここに並びます。"
-      />
-    {:else if route.current.kind === "category"}
-      <!-- カテゴリを切り替えたら、書きかけの欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されないように) -->
-      {#key route.current.id}
-        <CategoryPage id={route.current.id} />
-      {/key}
-    {:else}
-      <TrashList />
-    {/if}
+    <!-- 画面が古い(サーバーが 409 を返した)間は、書く欄・カードを操作できなくする(inert)。書いても送れず、
+         端末に溜まり続けるため(端末に保存する形を変える版では、更新したときに消える)。同期の行の更新ボタンは、この外に置く -->
+    <div class="space-y-4" inert={syncStatus.outdated}>
+      {#if route.current.kind === "all"}
+        <MemoForm />
+        <MemoList
+          list={memos.list}
+          empty="メモはまだありません。上の欄から追加すると、ここに並びます。"
+        />
+      {:else if route.current.kind === "category"}
+        <!-- カテゴリを切り替えたら、書きかけの欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されないように) -->
+        {#key route.current.id}
+          <CategoryPage id={route.current.id} />
+        {/key}
+      {:else}
+        <TrashList />
+      {/if}
 
-    <UndoTrash />
+      <UndoTrash />
+    </div>
     <ImageViewerHost />
   </AppShell>
 {/if}
