@@ -1,8 +1,9 @@
-import { onTestFinished, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
+import { THEME_KEY } from "./lib/theme/theme";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
 import { ALL, TRASH, categoryRoute } from "./lib/nav/routes";
@@ -79,6 +80,18 @@ describe("サインインが要るとき", () => {
     await expect.element(syncButton).not.toBeInTheDocument();
     await expect.element(menuButton).not.toBeInTheDocument();
     await expect.element(settingsButton).not.toBeInTheDocument();
+  });
+
+  it("ほかのタブでテーマを選び直したら、サインイン画面にも当てる(テーマの選択欄がなくても)", async () => {
+    fakeSession.signInRequired = true;
+    await render(App);
+    localStorage.setItem(THEME_KEY, "dark");
+    onTestFinished(() => {
+      localStorage.removeItem(THEME_KEY);
+      delete document.documentElement.dataset.theme;
+    });
+    dispatchEvent(new StorageEvent("storage", { key: THEME_KEY }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
   // 広い画面で、幅が 384px で止まることも見る(既定の 414px の幅では、余白を除くと 384px に届かないため)

@@ -52,22 +52,22 @@ describe("選んだとき", () => {
   });
 });
 
+// 画面に当てるのは App(theme.ts の followThemeElsewhere)。選択欄は、表示を合わせるだけ
 describe("ほかのタブで選び直されたとき", () => {
-  it("選び直して、画面に当てる", async () => {
+  it("選択欄の表示を合わせ、画面には当てない", async () => {
     await render(ThemeSelect);
     localStorage.setItem(THEME_KEY, "light");
     changedInAnotherTab(THEME_KEY);
     await expect.element(select).toHaveValue("light");
-    expect(appliedTheme()).toBe("light");
+    expect(appliedTheme()).toBeUndefined();
   });
 
-  it("保存場所が全部消されたら、端末に合わせ直す(知らせのキーは null)", async () => {
-    darkWasChosen();
+  it("保存場所が全部消されたら、端末に合わせる表示に戻す(知らせのキーは null)", async () => {
+    localStorage.setItem(THEME_KEY, "dark");
     await render(ThemeSelect);
     localStorage.clear();
     changedInAnotherTab(null);
     await expect.element(select).toHaveValue("system");
-    expect(appliedTheme()).toBeUndefined();
   });
 
   it("ほかのキーの知らせでは、何もしない", async () => {
@@ -75,7 +75,6 @@ describe("ほかのタブで選び直されたとき", () => {
     localStorage.setItem(THEME_KEY, "light");
     changedInAnotherTab("other");
     await expect.element(select).toHaveValue("system");
-    expect(appliedTheme()).toBeUndefined();
   });
 });
 

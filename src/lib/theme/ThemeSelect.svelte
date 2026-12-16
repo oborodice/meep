@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { applyTheme, readTheme, saveTheme, THEME_KEY } from "./theme";
+  import { readTheme, saveTheme, THEME_KEY } from "./theme";
 
   let choice = $state(readTheme());
   let select: HTMLSelectElement;
@@ -27,11 +27,9 @@
     wasOpen = false;
   }
 
-  // ほかのタブで選び直されたら、このタブにも当てる(storage の知らせは、変えたタブ以外にだけ届く)
+  // ほかのタブで選び直されたら、選択欄の表示を合わせる(画面に当てるのは App。theme.ts の followThemeElsewhere)
   function onstorage(e: StorageEvent) {
-    if (e.key !== THEME_KEY && e.key !== null) return;
-    choice = readTheme();
-    applyTheme(choice);
+    if (e.key === THEME_KEY || e.key === null) choice = readTheme();
   }
 </script>
 

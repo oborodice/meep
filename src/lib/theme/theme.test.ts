@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 // 描画の前にテーマを当てる index.html のスクリプトを、文字として読む(Vite の ?raw)
 import indexHtml from "../../../index.html?raw";
-import { THEME_KEY, applyTheme, readTheme, saveTheme } from "./theme";
+import { THEME_KEY, applyTheme, followThemeElsewhere, readTheme, saveTheme } from "./theme";
 
 // Node.js には localStorage と <html> がないため、使う分だけの代わりを置く
 let stored: Map<string, string>;
@@ -49,6 +49,26 @@ describe("applyTheme", () => {
   it("端末には覚えない(ほかのタブで選ばれたときにも使うため)", () => {
     applyTheme("dark");
     expect(stored.size).toBe(0);
+  });
+});
+
+describe("followThemeElsewhere(ほかのタブで選び直されたとき)", () => {
+  it("テーマのキーの知らせなら、覚えたテーマを当てる", () => {
+    stored.set(THEME_KEY, "light");
+    followThemeElsewhere({ key: THEME_KEY });
+    expect(dataset.theme).toBe("light");
+  });
+
+  it("保存場所が全部消されたら(知らせのキーは null)、端末に合わせ直す", () => {
+    dataset.theme = "dark";
+    followThemeElsewhere({ key: null });
+    expect(dataset.theme).toBeUndefined();
+  });
+
+  it("ほかのキーの知らせでは、何もしない", () => {
+    stored.set(THEME_KEY, "light");
+    followThemeElsewhere({ key: "other" });
+    expect(dataset.theme).toBeUndefined();
   });
 });
 

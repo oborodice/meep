@@ -11,6 +11,7 @@
   import { syncStatus } from "./lib/sync/sync-status.svelte";
   import UndoTrash from "./lib/memos/UndoTrash.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
+  import { followThemeElsewhere } from "./lib/theme/theme";
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
   import SignOutButton from "./lib/auth/SignOutButton.svelte";
   import TrashList from "./lib/memos/TrashList.svelte";
@@ -19,8 +20,13 @@
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
 </script>
 
-<!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように -->
-<svelte:window ondragover={preventFileDrop} ondrop={preventFileDrop} />
+<!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように。
+     ほかのタブで選び直したテーマは、サインイン画面でも当てる(テーマの選択欄はサインイン画面にないため、ここで受ける) -->
+<svelte:window
+  ondragover={preventFileDrop}
+  ondrop={preventFileDrop}
+  onstorage={followThemeElsewhere}
+/>
 
 <!-- サーバーがサインインを求めたら(401)、サインイン画面だけを出す。サインインできたら、いつもの画面に戻る。
      設定のメニュー(テーマ)は出さない。サインイン画面を見るのは初めての端末かサインアウトしたときくらいで、
