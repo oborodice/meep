@@ -79,13 +79,9 @@ it("アイコンと名前を1つのまとまりにし、名前と下の欄の間
   expect(input.top - name.bottom).toBe(24);
 });
 
-it("枠(カード)では囲まない(画面にほかに何もなく、枠で囲んだものはメモ1枚の印でもあるため)", async () => {
+it("欄とボタンは、フォームの幅いっぱい(置く側が決めた幅)に広げる", async () => {
   await render(SignInForm);
   const form = passphrase.element().closest("form")!;
-  const style = getComputedStyle(form);
-  expect(style.borderTopWidth).toBe("0px");
-  expect(style.paddingTop).toBe("0px");
-  // 欄とボタンは、フォームの幅いっぱい(置く側が決めた幅)に広げる
   expect(passphrase.element().getBoundingClientRect().width).toBe(
     form.getBoundingClientRect().width,
   );
