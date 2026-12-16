@@ -471,7 +471,8 @@ it("「カテゴリを追加」の文字は、ほかの行と同じ大きさ(押
   );
 });
 
-// Tab で選んだときと同じ見た目で選ぶ(focusVisible。Tab で移ると、行の間のボタンの出し入れで、着く先が変わるため)
+// Tab で選んだときと同じ見た目で選ぶ(focusVisible)。1つ前の要素から Tab で移る形は使えない
+// (行の間に、閉じている確かめの画面(カテゴリの削除)のボタンがあり、選べないため)
 function focusByKeyboard(element: Element) {
   (element as HTMLElement).focus({ focusVisible: true } as FocusOptions);
   expect(element.matches(":focus-visible")).toBe(true);
