@@ -41,13 +41,18 @@
   </svg>
 </button>
 
-<!-- 右の端に置くため、ボタンの右端にそろえて左へ広げる(dropdown-end)。ページと見分けられるよう、枠の線を引く -->
+<!-- 右の端に置くため、ボタンの右端にそろえて左へ広げる(dropdown-end)。ページと見分けられるよう、枠の線を引く。
+     中身の間は、中の囲みの flex の gap で空ける(space-y は、後ろに画面に出ない要素(ログアウトの確かめの dialog)が続くと、
+     見えている最後の行の下にも余白を付け、下の余白が広く見えたため。gap は、画面に固定して出す dialog には付かない)。
+     メニューそのものを flex にしないのは、閉じた popover を隠す display を上書きし、閉じている間も出てしまうため -->
 <div
   {id}
   popover
-  class="dropdown dropdown-end w-max space-y-2 rounded-box border border-line bg-base-100 p-3 shadow-lg"
+  class="dropdown dropdown-end w-max rounded-box border border-line bg-base-100 p-3 shadow-lg"
   style:position-anchor={anchor}
   ontoggle={(e) => (open = e.newState === "open")}
 >
-  {@render children()}
+  <div class="flex flex-col gap-2">
+    {@render children()}
+  </div>
 </div>

@@ -103,3 +103,15 @@ it("開いている間は、歯車に薄い背景を付け(どのボタンで開
     .poll(() => getComputedStyle(gear.element()).backgroundColor)
     .toBe("rgba(0, 0, 0, 0)");
 });
+
+it("中身の後ろに画面に出ない要素(確かめの dialog)が続いても、下の余白は上と同じ", async () => {
+  await show();
+  // ログアウトのボタンの後ろに、確かめの画面が続く形をまねる(閉じている間は、名前で探せないため、メニューの中から探す)
+  document.querySelector("[popover] button")!.after(document.createElement("dialog"));
+  await gear.click();
+  await expect.element(inside).toBeVisible();
+  await opened();
+  const menu = inside.element().closest("[popover]")!.getBoundingClientRect();
+  const item = inside.element().getBoundingClientRect();
+  expect(menu.bottom - item.bottom).toBeCloseTo(item.top - menu.top, 0);
+});
