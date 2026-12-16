@@ -44,7 +44,7 @@
 </button>
 <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
 {#if error}
-  <p class="text-xs text-error" role="alert">
+  <p class="text-sm text-error" role="alert">
     {error}{#if outdated}<UpdateButton />{/if}
   </p>
 {/if}

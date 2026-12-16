@@ -463,3 +463,10 @@ it("背景はページと同じ色にし、右の境界に、ほかの線と同�
     cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
   );
 });
+
+it("「カテゴリを追加」の文字は、ほかの行と同じ大きさ(押せる所のため、小さくしない)", async () => {
+  await render(Sidebar, { onnavigate: () => {} });
+  expect(getComputedStyle(addButton.element()).fontSize).toBe(
+    getComputedStyle(all.element()).fontSize,
+  );
+});

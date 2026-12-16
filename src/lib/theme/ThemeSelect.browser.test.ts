@@ -146,3 +146,10 @@ describe("「テーマ」の文字を押したとき", () => {
     await expect.poll(isOpen).toBe(true);
   });
 });
+
+it("選択欄の文字は、「テーマ」の文字と同じ14px", async () => {
+  await render(ThemeSelect);
+  const label = select.element().closest("label")!;
+  expect(getComputedStyle(label).fontSize).toBe("14px");
+  expect(getComputedStyle(select.element()).fontSize).toBe("14px");
+});

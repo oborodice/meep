@@ -28,7 +28,8 @@
   });
 </script>
 
-<h1 class="min-w-0 font-bold">
+<!-- 18pxの太字。「今どこにいるか」を示す見出しのため、本文(16px)より一段大きくし、太さだけで分けない -->
+<h1 class="min-w-0 text-lg font-bold">
   {#if truncated}
     <button
       type="button"

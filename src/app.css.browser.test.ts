@@ -163,3 +163,31 @@ describe.each(["light", "dark"])(
     });
   },
 );
+
+describe("文字の大きさ", () => {
+  it.each([
+    ["1行の入力欄", "input", "input"],
+    ["小さい1行の入力欄", "input", "input input-sm"],
+    ["複数行の入力欄", "textarea", "textarea"],
+    ["枠のない複数行の入力欄(カード)", "textarea", "textarea textarea-ghost"],
+  ] as const)(
+    "%sは16px(iPhone の Safari が、選んだときに画面を拡大しないように)",
+    (_, tag, className) => {
+      expect(getComputedStyle(added(tag, className)).fontSize).toBe("16px");
+    },
+  );
+
+  it.each(["btn btn-sm", "btn btn-primary btn-sm", "btn btn-ghost btn-sm"])(
+    "文字のある小さいボタン(%s)は14px",
+    (className) => {
+      expect(getComputedStyle(added("button", className)).fontSize).toBe("14px");
+    },
+  );
+
+  it.each(["btn btn-ghost btn-square btn-sm", "btn btn-circle btn-xs"])(
+    "記号だけのボタン(%s)は、daisyUI の既定のまま",
+    (className) => {
+      expect(getComputedStyle(added("button", className)).fontSize).not.toBe("14px");
+    },
+  );
+});

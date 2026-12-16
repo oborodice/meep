@@ -39,7 +39,8 @@
      幅を決めないと、選んだ文字に合わせて幅が変わって、選び直すたびに並びがずれるため。
      一番長い「ライト」「ダーク」(3文字)と矢印が収まる幅にする。文字の大きさに合わせて伸びるよう em で決める。
      開いた一覧の選択肢は折り返さない。一覧は選択欄の左端から右へ広がる形が先に試され、画面の右の端の近くでは
-     幅が足りず、折り返して収まってしまうため。折り返さなければ、収まらないので、右端から左へ広がる形に切り替わる -->
+     幅が足りず、折り返して収まってしまうため。折り返さなければ、収まらないので、右端から左へ広がる形に切り替わる。
+     文字は「テーマ」の文字と同じ14px(小さい選択欄の既定は12px) -->
 <!-- label の押したときの処理は、もう一度押したときに一覧を開き直さないためだけのもの。
      キーボードでは選択欄そのものを操作するため、label にキーの処理は要らない -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -47,7 +48,7 @@
   テーマ
   <select
     bind:this={select}
-    class="select select-sm w-[7em] [&_option]:whitespace-nowrap"
+    class="select select-sm w-[7em] text-sm [&_option]:whitespace-nowrap"
     bind:value={choice}
     onchange={() => saveTheme(choice)}
   >

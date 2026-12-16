@@ -156,3 +156,11 @@ it("サインアウトの最中は、押せない", async () => {
   resolve({ kind: "failed" });
   await expect.element(signOutButton).toBeEnabled();
 });
+
+it("失敗の知らせの文字は14px(ほかの失敗の知らせとそろえる)", async () => {
+  vi.mocked(signOut).mockResolvedValueOnce({ kind: "failed" });
+  await render(SignOutButton);
+  await confirmSignOut();
+  await expect.element(alert).toBeVisible();
+  expect(getComputedStyle(alert.element()).fontSize).toBe("14px");
+});

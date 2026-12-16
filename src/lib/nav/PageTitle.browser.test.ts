@@ -77,3 +77,10 @@ it("広げている間は、幅が広くなっても畳まない(押せるまま
   await page.viewport(WIDE.width, WIDE.height);
   await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
 });
+
+it("名前は18pxの太字(本文の16pxより一段大きい見出し)", async () => {
+  await render(PageTitle, { title: "全てのメモ" });
+  const style = getComputedStyle(page.getByRole("heading", { level: 1 }).element());
+  expect(style.fontSize).toBe("18px");
+  expect(style.fontWeight).toBe("700");
+});

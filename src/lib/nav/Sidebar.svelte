@@ -106,14 +106,14 @@
     {#each categories.list as category (category.id)}
       {@render item(categoryRoute(category.id), category.name, category)}
     {/each}
-    <!-- カテゴリを足すのも、画面が古い間は止める -->
+    <!-- カテゴリを足すのも、画面が古い間は止める。文字は、ほかの行と同じ14px(押せる所のため、小さくしない) -->
     <li inert={syncStatus.outdated}>
       {#if adding}
         <AddCategory onclose={() => (adding = false)} {onnavigate} />
       {:else}
         <button
           type="button"
-          class="text-xs leading-5 text-base-content/60"
+          class="text-sm leading-5 text-base-content/60"
           onclick={() => (adding = true)}
         >
           <svg
