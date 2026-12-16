@@ -2,7 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { signIn, newId } from "../test/api";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
-import { find, memosSeq, put, remove } from "../test/memos";
+import { find, memosSeq, save, remove } from "../test/memos";
 import type { ExternalMemo, ExternalMemosResponse } from "./memos";
 
 // メモとカテゴリは、画面用の API(サインインした端末)で入れ、外部用の API で取得する
@@ -44,7 +44,7 @@ describe("GET /api/v1/memos", () => {
     const [id, categoryId, imageId] = [newId(), newId(), newId()];
     await putCategory(categoryId, "買い物");
     const images = [{ id: imageId, width: 40, height: 30, type: "image/webp" as const }];
-    await put(id, "本文", { createdAt: 10, updatedAt: 20, categoryId, images });
+    await save(id, "本文", { createdAt: 10, updatedAt: 20, categoryId, images });
 
     expect(only(await getMemos(), [id])).toEqual([
       {
@@ -60,9 +60,9 @@ describe("GET /api/v1/memos", () => {
 
   it("ゴミ箱のメモと、削除したメモは返さない", async () => {
     const [kept, trashed, deleted] = [newId(), newId(), newId()];
-    await put(kept, "残す");
-    await put(trashed, "ゴミ箱", { trashedAt: 5 });
-    await put(deleted, "削除");
+    await save(kept, "残す");
+    await save(trashed, "ゴミ箱", { trashedAt: 5 });
+    await save(deleted, "削除");
     await remove(deleted);
 
     expect(only(await getMemos(), [kept, trashed, deleted]).map((m) => m.id)).toEqual([kept]);
@@ -70,17 +70,17 @@ describe("GET /api/v1/memos", () => {
 
   it("書いた順(古い順)に並べる", async () => {
     const [a, b, c] = [newId(), newId(), newId()];
-    await put(a, "a", { createdAt: 300 });
-    await put(b, "b", { createdAt: 100 });
-    await put(c, "c", { createdAt: 200 });
+    await save(a, "a", { createdAt: 300 });
+    await save(b, "b", { createdAt: 100 });
+    await save(c, "c", { createdAt: 200 });
 
     expect(only(await getMemos(), [a, b, c]).map((m) => m.id)).toEqual([b, c, a]);
   });
 
   it("書いた時刻が同じなら、ID の順", async () => {
     const [a, b] = [newId(), newId()].toSorted();
-    await put(b, "b", { createdAt: 50 });
-    await put(a, "a", { createdAt: 50 });
+    await save(b, "b", { createdAt: 50 });
+    await save(a, "a", { createdAt: 50 });
 
     expect(only(await getMemos(), [a, b]).map((m) => m.id)).toEqual([a, b]);
   });
@@ -89,8 +89,8 @@ describe("GET /api/v1/memos", () => {
     const [plain, orphan, gone] = [newId(), newId(), newId()];
     await putCategory(gone, "消す");
     await removeCategory(gone);
-    await put(plain, "未分類");
-    await put(orphan, "消えたカテゴリ", { categoryId: gone });
+    await save(plain, "未分類");
+    await save(orphan, "消えたカテゴリ", { categoryId: gone });
 
     const memos = only(await getMemos(), [plain, orphan]);
     expect(memos.map((m) => m.category)).toEqual([null, null]);
@@ -108,10 +108,10 @@ describe("カテゴリで絞る", () => {
     await putCategory(c2, "c2");
     await putCategory(gone, "消す");
     await removeCategory(gone);
-    await put(inC1, "c1", { createdAt: 1, categoryId: c1 });
-    await put(inC2, "c2", { createdAt: 2, categoryId: c2 });
-    await put(plain, "未分類", { createdAt: 3 });
-    await put(orphan, "消えたカテゴリ", { createdAt: 4, categoryId: gone });
+    await save(inC1, "c1", { createdAt: 1, categoryId: c1 });
+    await save(inC2, "c2", { createdAt: 2, categoryId: c2 });
+    await save(plain, "未分類", { createdAt: 3 });
+    await save(orphan, "消えたカテゴリ", { createdAt: 4, categoryId: gone });
   });
 
   it("カテゴリの ID なら、そのカテゴリのメモだけ", async () => {
@@ -141,7 +141,7 @@ describe("カテゴリで絞る", () => {
 describe("DELETE /api/v1/memos/:id", () => {
   it("ゴミ箱に入れ(時刻はサーバーの時計)、取得から外す。本文・時刻・カテゴリは変えない", async () => {
     const id = newId();
-    await put(id, "本文", { createdAt: 10, updatedAt: 20 });
+    await save(id, "本文", { createdAt: 10, updatedAt: 20 });
 
     const before = Date.now();
     expect((await deleteMemo(id)).status).toBe(204);
@@ -156,7 +156,7 @@ describe("DELETE /api/v1/memos/:id", () => {
 
   it("番号を振り、画面用の差分の受け取りで、ほかの端末に伝わる", async () => {
     const id = newId();
-    await put(id, "本文");
+    await save(id, "本文");
     const seq = await memosSeq();
 
     await deleteMemo(id);
@@ -165,7 +165,7 @@ describe("DELETE /api/v1/memos/:id", () => {
 
   it("もうゴミ箱にあれば、何もせず 204(ゴミ箱に入れた時刻も番号も変えない)", async () => {
     const id = newId();
-    await put(id, "本文", { trashedAt: 5 });
+    await save(id, "本文", { trashedAt: 5 });
     const seq = await memosSeq();
 
     expect((await deleteMemo(id)).status).toBe(204);
@@ -175,7 +175,7 @@ describe("DELETE /api/v1/memos/:id", () => {
 
   it("ない・削除したメモなら 404", async () => {
     const deleted = newId();
-    await put(deleted, "削除");
+    await save(deleted, "削除");
     await remove(deleted);
 
     for (const id of [newId(), deleted]) {
@@ -193,7 +193,7 @@ describe("DELETE /api/v1/memos/:id", () => {
 
   it("専用トークンがなければ 401", async () => {
     const id = newId();
-    await put(id, "本文");
+    await save(id, "本文");
     const res = await fetchMemos(`/${id}`, { method: "DELETE", token: false });
     expect(res.status).toBe(401);
     expect((await find(id))?.trashedAt).toBeNull();

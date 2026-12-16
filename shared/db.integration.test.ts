@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { MEMO_FIELDS, type MemoField } from "./api";
 import {
   applyRemote,
   applyRemoteCategories,
@@ -75,6 +76,44 @@ describe("書き込みと送信待ち", () => {
 
     expect(await getAllMemos()).toEqual([]);
     expect(await getOutbox()).toEqual([]);
+  });
+});
+
+describe("変えた項目(送信待ちの changed)", () => {
+  async function changed(): Promise<MemoField[] | undefined> {
+    return (await getOutbox())[0]?.changed;
+  }
+
+  it("新しいメモは、全部の項目を変えたとする(サーバーにまだないため)", async () => {
+    await save(memo("a"));
+    expect(await changed()).toEqual(MEMO_FIELDS);
+  });
+
+  it("送り終えたメモを直すと、前の内容から変わった項目だけを覚える", async () => {
+    await saveSent(memo("a", "前"));
+    await save(memo("a", "前", { trashedAt: 5 }));
+    expect(await changed()).toEqual(["trashedAt"]);
+  });
+
+  it("送る前に続けて直すと、変わった項目を足し合わせる", async () => {
+    await saveSent(memo("a", "前"));
+    await save(memo("a", "直した", { updatedAt: 2 }));
+    await save(memo("a", "直した", { updatedAt: 2, categoryId: "c1" }));
+    expect(await changed()).toEqual(["body", "updatedAt", "categoryId"]);
+  });
+
+  it("新しいメモを、送る前に直しても、全部の項目のまま", async () => {
+    await save(memo("a", "前"));
+    await save(memo("a", "直した"));
+    expect(await changed()).toEqual(MEMO_FIELDS);
+  });
+
+  it("画像は、中身で比べる(同じ画像を並べ直しただけの、別の一覧なら変えていない)", async () => {
+    await saveSent(memo("a", "a", { images: [memoImage("x")] }));
+    await save(memo("a", "a", { images: [memoImage("x")] }));
+    expect(await changed()).toEqual([]);
+    await save(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
+    expect(await changed()).toEqual(["images"]);
   });
 });
 

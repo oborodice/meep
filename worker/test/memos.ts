@@ -1,7 +1,13 @@
 // サーバーの結合テストで、サインインした端末としてメモの API を呼ぶための補助。
 // 使うファイルは、頭で beforeAll(signIn) を呼ぶ(signIn は api.ts)
 import { expect } from "vitest";
-import type { MemoInput, MemosResponse, RemoteMemo } from "#shared/api";
+import {
+  MEMO_FIELDS,
+  type MemoInput,
+  type MemoField,
+  type MemosResponse,
+  type RemoteMemo,
+} from "#shared/api";
 import { callApi } from "./api";
 
 // メモの API(/api/app/memos の下)を呼ぶ
@@ -9,13 +15,14 @@ export function api(path: string, init: RequestInit = {}): Promise<Response> {
   return callApi(`/memos${path}`, init);
 }
 
-// 送った中身をそのまま PUT し、応答を返す(受け付ける値を確かめるときは、これを直接使う)
-export function putRaw(id: string, body: unknown): Promise<Response> {
-  return api(`/${id}`, { method: "PUT", body: JSON.stringify(body) });
+// 送った中身をそのまま PATCH し、応答を返す(受け付ける値を確かめるときは、これを直接使う)
+export function sendRaw(id: string, body: unknown): Promise<Response> {
+  return api(`/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
-// 本文のほかは名前で渡す。省くと、書いた時刻は 1、直した時刻は書いた時刻と同じ、ゴミ箱には入っていない、未分類、画像なし
-export async function put(
+// メモを送る。本文のほかは名前で渡す。省くと、書いた時刻は 1、直した時刻は書いた時刻と同じ、ゴミ箱には入っていない、未分類、画像なし。
+// changed(変えた項目の名前)は、省くと全部(全部の項目を書き換える)
+export async function save(
   id: string,
   body: string,
   {
@@ -24,10 +31,11 @@ export async function put(
     trashedAt = null,
     categoryId = null,
     images = [],
-  }: Partial<Omit<MemoInput, "body">> = {},
+    changed = [...MEMO_FIELDS],
+  }: Partial<Omit<MemoInput, "body">> & { changed?: MemoField[] } = {},
 ): Promise<void> {
-  const memo: MemoInput = { body, createdAt, updatedAt, trashedAt, categoryId, images };
-  expect((await putRaw(id, memo)).status).toBe(204);
+  const memo = { body, createdAt, updatedAt, trashedAt, categoryId, images, changed };
+  expect((await sendRaw(id, memo)).status).toBe(204);
 }
 
 export async function remove(id: string): Promise<void> {

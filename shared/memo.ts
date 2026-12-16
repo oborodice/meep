@@ -8,7 +8,7 @@ export type Memo = {
   readonly createdAt: number;
   readonly updatedAt: number;
   // ゴミ箱に入れた時刻。null ならゴミ箱に入っていない。
-  // ゴミ箱に入れる・戻すは、本文の編集と同じく、メモを上書きして送る(削除とは別。削除は生き返らせないため)
+  // ゴミ箱に入れる・戻すは、本文の編集と同じく、メモの変えた項目として送る(削除とは別。削除は生き返らせないため)
   readonly trashedAt: number | null;
   // 入っているカテゴリの ID。null なら未分類。消えたカテゴリの ID のままのこともある(画面では未分類として出す)
   readonly categoryId: string | null;

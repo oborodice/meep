@@ -1,5 +1,6 @@
 import * as api from "./api";
 import {
+  changedOf,
   getCategory,
   getImage,
   getMemo,
@@ -52,12 +53,13 @@ async function send(entry: OutboxEntry): Promise<void> {
 }
 
 // 送信待ちを、メモ・カテゴリ・画像の API に送る。送る中身が端末にもうなければ、送らずに undefined を返す
-async function request({ id, store, op }: OutboxEntry): Promise<Response | undefined> {
+async function request(entry: OutboxEntry): Promise<Response | undefined> {
+  const { id, store, op } = entry;
   if (store === "images") return sendImage(id);
   if (store === "memos") {
     if (op === "delete") return api.deleteMemo(id);
     const memo = await getMemo(id);
-    return memo && api.putMemo(memo);
+    return memo && api.patchMemo(memo, changedOf(entry));
   }
   if (op === "delete") return api.deleteCategory(id);
   const category = await getCategory(id);

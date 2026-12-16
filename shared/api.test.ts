@@ -11,7 +11,7 @@ import {
   putCategory,
   putImage,
   OutdatedError,
-  putMemo,
+  patchMemo,
   UnauthorizedError,
   waitsForUser,
 } from "./api";
@@ -51,14 +51,14 @@ describe("メモ", () => {
     expect(lastCall()).toEqual(["/api/app/memos?since=3", { headers: BUILD }]);
   });
 
-  it("送るときは、ID をパスに、決まった項目だけを JSON で送る(ID は本文に入れない)", async () => {
+  it("送るときは、ID をパスに、決まった項目と変えた項目の名前を JSON で送る(ID は本文に入れない)", async () => {
     const m = memo("m1", "本文", { trashedAt: 5, categoryId: "c1", images: [memoImage("i1")] });
-    const response = await putMemo(m);
+    const response = await patchMemo(m, ["body", "trashedAt"]);
     expect(response.status).toBe(200);
     const [url, init] = lastCall();
     expect(url).toBe("/api/app/memos/m1");
     expect(init).toMatchObject({
-      method: "PUT",
+      method: "PATCH",
       headers: { "content-type": "application/json", ...BUILD },
     });
     expect(sentJson()).toEqual({
@@ -68,6 +68,7 @@ describe("メモ", () => {
       trashedAt: 5,
       categoryId: "c1",
       images: [memoImage("i1")],
+      changed: ["body", "trashedAt"],
     });
   });
 

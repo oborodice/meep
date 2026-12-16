@@ -52,11 +52,25 @@ export type RemoteMemo = Remote<Memo>;
 // メモの受け取り(GET /api/app/memos)で返る形。seq は次に受け取るときの since
 export type MemosResponse = { memos: RemoteMemo[]; seq: number };
 
-// メモの追加・編集(PUT /api/app/memos/:id)で送る形
-export type MemoInput = Pick<
-  Memo,
-  "body" | "createdAt" | "updatedAt" | "trashedAt" | "categoryId" | "images"
->;
+// メモの追加・編集(PATCH /api/app/memos/:id)で送る、メモの項目の名前(全部)
+export const MEMO_FIELDS = [
+  "body",
+  "createdAt",
+  "updatedAt",
+  "trashedAt",
+  "categoryId",
+  "images",
+] as const satisfies readonly (keyof Memo)[];
+
+export type MemoField = (typeof MEMO_FIELDS)[number];
+
+// 送るメモの項目
+export type MemoInput = Pick<Memo, MemoField>;
+
+// メモの追加・編集で送る形。項目は全部送り、変えた項目の名前(changed)を添える。
+// サーバーは、まだないメモなら全部の項目で作り、あれば変えた項目だけを書き換える
+// (本文を触らない操作(ゴミ箱に入れる等)で、古い本文を送って、ほかの端末で直した本文を消さないように)
+export type MemoPatch = MemoInput & { changed: MemoField[] };
 
 export type RemoteCategory = Remote<Category>;
 
@@ -84,17 +98,13 @@ export async function getMemos(since: number): Promise<MemosResponse> {
   return response.json();
 }
 
-export function putMemo({
-  id,
-  body,
-  createdAt,
-  updatedAt,
-  trashedAt,
-  categoryId,
-  images,
-}: Memo): Promise<Response> {
+// メモを送る。changed は、変えた項目の名前(サーバーは、すでにあるメモでは、この項目だけを書き換える)
+export function patchMemo(
+  { id, body, createdAt, updatedAt, trashedAt, categoryId, images }: Memo,
+  changed: readonly MemoField[],
+): Promise<Response> {
   return call(`/memos/${id}`, {
-    method: "PUT",
+    method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       body,
@@ -103,7 +113,8 @@ export function putMemo({
       trashedAt,
       categoryId,
       images,
-    } satisfies MemoInput),
+      changed: [...changed],
+    } satisfies MemoPatch),
   });
 }
 

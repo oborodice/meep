@@ -8,7 +8,7 @@ import { purgeOrphanImages } from "./image-cleanup";
 import { imageKey } from "./image-keys";
 import worker from "./index";
 import { signIn, newId } from "./test/api";
-import { put, remove } from "./test/memos";
+import { save, remove } from "./test/memos";
 
 beforeAll(signIn);
 
@@ -66,8 +66,8 @@ describe("どのメモにも付いていない画像を消す", () => {
     const [kept, trashed] = [newId(), newId()];
     await upload(kept);
     await upload(trashed);
-    await put(newId(), "本文", { images: [memoImage(kept)] });
-    await put(newId(), "本文", { images: [memoImage(trashed)], trashedAt: 1 });
+    await save(newId(), "本文", { images: [memoImage(kept)] });
+    await save(newId(), "本文", { images: [memoImage(trashed)], trashedAt: 1 });
     await purgeLater(kept, 100);
     expect(await stored(kept)).toEqual([true, true]);
     expect(await stored(trashed)).toEqual([true, true]);
@@ -77,11 +77,11 @@ describe("どのメモにも付いていない画像を消す", () => {
     const [deleted, removed, left] = [newId(), newId(), newId()];
     for (const id of [deleted, removed, left]) await upload(id);
     const deletedMemo = newId();
-    await put(deletedMemo, "本文", { images: [memoImage(deleted)] });
+    await save(deletedMemo, "本文", { images: [memoImage(deleted)] });
     await remove(deletedMemo);
     const memo = newId();
-    await put(memo, "本文", { images: [memoImage(removed), memoImage(left)] });
-    await put(memo, "本文", { images: [memoImage(left)] });
+    await save(memo, "本文", { images: [memoImage(removed), memoImage(left)] });
+    await save(memo, "本文", { images: [memoImage(left)] });
 
     await purgeLater(deleted, 100);
     expect(await stored(deleted)).toEqual([false, false]);
@@ -115,7 +115,7 @@ describe("定期処理", () => {
     const [id, memo] = [newId(), newId()];
     await upload(id);
     const now = (await uploadedAt(id)) + 40 * DAY_MS;
-    await put(memo, "本文", { images: [memoImage(id)], trashedAt: now - 31 * DAY_MS });
+    await save(memo, "本文", { images: [memoImage(id)], trashedAt: now - 31 * DAY_MS });
     await worker.scheduled(createScheduledController({ scheduledTime: now }), env);
     expect(await stored(id)).toEqual([false, false]);
   });

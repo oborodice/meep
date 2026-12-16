@@ -42,7 +42,7 @@ app.get("/", validate("query", sinceQuery), async (c) => {
   } satisfies CategoriesResponse);
 });
 
-// カテゴリを追加・変更する(名前・並び順)。メモと同じく、なければ作り、あれば上書きする(作った時刻は最初の値のまま)。
+// カテゴリを追加・変更する(名前・並び順)。なければ作り、あれば上書きする(作った時刻は最初の値のまま)。
 // 削除済みのカテゴリは生き返らせない(削除を優先する)
 app.put("/:id", validate("param", idParam), validate("json", categoryInput), async (c) => {
   const { id } = c.req.valid("param");

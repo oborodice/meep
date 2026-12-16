@@ -1,9 +1,10 @@
+import { openDB } from "idb";
 import { describe, expect, it, vi } from "vitest";
-import { OutdatedError, UnauthorizedError } from "./api";
+import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
 import { sendAll } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
-import { entry, memo, remove, save } from "./test/memos";
+import { entry, memo, remove, save, saveSent } from "./test/memos";
 import { saveImage } from "./test/images";
 import { memoImage } from "./test/memo";
 import { server } from "./test/server";
@@ -12,7 +13,7 @@ import { server } from "./test/server";
 // 送る順番は決まりではない(別々のメモ同士は、どちらを先に送っても結果が変わらない)が、どこで止まったか・何が先に起きたかを確かめるのに使う
 
 describe("送り終えたもの", () => {
-  it("put は、最新の中身を PUT で送り、送信待ちから消す", async () => {
+  it("put は、最新の中身を PATCH で送り、送信待ちから消す", async () => {
     const sent = server();
     // どの項目も既定と違う値にする(送る処理が項目を落として既定の値を送っても、気づけるように)
     const latest = memo("a", "2回目", {
@@ -29,9 +30,10 @@ describe("送り終えたもの", () => {
     await save(latest);
 
     await sendAll();
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
-    const { id: _id, ...sentBody } = latest;
-    expect(sent.bodies()).toEqual([sentBody]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
+    const { id: _id, ...fields } = latest;
+    // 新しいメモのため、全部の項目を変えたとして送る
+    expect(sent.bodies()).toEqual([{ ...fields, changed: [...MEMO_FIELDS] }]);
     // ないとサーバーが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);
@@ -57,8 +59,8 @@ describe("送り終えたもの", () => {
     await sendAll();
     expect(sent.requests().toSorted()).toEqual([
       "DELETE /api/app/memos/b",
-      "PUT /api/app/memos/a",
-      "PUT /api/app/memos/c",
+      "PATCH /api/app/memos/a",
+      "PATCH /api/app/memos/c",
     ]);
     expect(await getOutbox()).toEqual([]);
   });
@@ -87,6 +89,47 @@ describe("カテゴリ", () => {
   });
 });
 
+describe("変えた項目", () => {
+  it("送り終えたメモを直すと、変えた項目の名前を添えて送る(中身は全部の項目)", async () => {
+    const sent = server();
+    await saveSent(memo("a", "前"));
+    const trashed = memo("a", "前", { trashedAt: 5 });
+    await save(trashed);
+
+    await sendAll();
+    const { id: _id, ...fields } = trashed;
+    expect(sent.bodies()).toEqual([{ ...fields, changed: ["trashedAt"] }]);
+  });
+
+  // 変えた項目を覚える前の版で積んだ送信待ち
+  it("変えた項目の名前のない送信待ちは、全部の項目を変えたとして送る", async () => {
+    const sent = server();
+    await saveSent(memo("a", "前"));
+    await save(memo("a", "直した"));
+    await dropChanged("a");
+
+    await sendAll();
+    expect(sent.bodies()).toMatchObject([{ body: "直した", changed: MEMO_FIELDS }]);
+  });
+
+  it("変えた項目の名前のない送信待ちに、続けて直しても、全部の項目のまま", async () => {
+    await saveSent(memo("a", "前"));
+    await save(memo("a", "直した"));
+    await dropChanged("a");
+    await save(memo("a", "直した", { trashedAt: 5 }));
+
+    expect((await getOutbox())[0]?.changed).toEqual(MEMO_FIELDS);
+  });
+});
+
+// 送信待ちから、変えた項目の名前を外す(前の版で積んだ送信待ちを作る)
+async function dropChanged(id: string): Promise<void> {
+  const database = await openDB("meep");
+  const { changed: _changed, ...rest } = await database.get("outbox", id);
+  await database.put("outbox", rest);
+  database.close();
+}
+
 describe("送れなかったもの", () => {
   it.each([400, 404])(
     "%d は、送り直しても直らないため、記録して捨て、後ろを続けて送る",
@@ -97,7 +140,7 @@ describe("送れなかったもの", () => {
       await save(memo("b"));
 
       await sendAll();
-      expect(sent.requests()).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/b"]);
+      expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
       expect(error).toHaveBeenCalledWith(`Dropped outbox entry: memos put a (${status})`);
       expect(await getOutbox()).toEqual([]);
     },
@@ -112,7 +155,7 @@ describe("送れなかったもの", () => {
     await save(memo("b"));
 
     await expect(sendAll()).rejects.toThrow(ErrorClass);
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     expect(await getOutbox()).toEqual([entry("a", "put"), entry("b", "put")]);
   });
 
@@ -122,7 +165,7 @@ describe("送れなかったもの", () => {
     await save(memo("b"));
 
     await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: memos put a (500)");
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     expect(await getOutbox()).toEqual([entry("a", "put"), entry("b", "put")]);
   });
 
@@ -160,7 +203,7 @@ describe("送っている間の変化", () => {
     await save(memo("c"));
 
     await sendAll();
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/c"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/c"]);
     expect(await getOutbox()).toEqual([entry("b", "delete")]);
   });
 
@@ -174,7 +217,7 @@ describe("送っている間の変化", () => {
     await save(memo("c"));
 
     await sendAll();
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/c"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/c"]);
     expect(await getOutbox()).toEqual([entry("b", "delete", "categories")]);
   });
   it("送信待ちを読んだ後に画像が外されていたら、送らずに次へ進む(外したときに、送信待ちからも外れている)", async () => {
@@ -190,7 +233,7 @@ describe("送っている間の変化", () => {
     expect(sent.requests()).toEqual([
       "PUT /api/app/images/x/large",
       "PUT /api/app/images/x/thumb",
-      "PUT /api/app/memos/a",
+      "PATCH /api/app/memos/a",
     ]);
     // 外した画像の送信待ちはない。メモは送っている間に直したため、次にもう一度送る
     expect(await getOutbox()).toEqual([entry("a", "put")]);
@@ -237,7 +280,7 @@ describe("画像", () => {
     expect(sent.requests()).toEqual([
       "PUT /api/app/images/z/large",
       "PUT /api/app/images/z/thumb",
-      "PUT /api/app/memos/a",
+      "PATCH /api/app/memos/a",
       "PUT /api/app/categories/b",
     ]);
   });
@@ -249,7 +292,7 @@ describe("画像", () => {
     await save(memo("a"));
 
     await sendAll();
-    expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PUT /api/app/memos/a"]);
+    expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PATCH /api/app/memos/a"]);
     expect(error).toHaveBeenCalledWith("Dropped outbox entry: images put i (400)");
     expect(await getOutbox()).toEqual([]);
   });
@@ -269,7 +312,7 @@ describe("画像", () => {
     expect(sent.requests().slice(2)).toEqual([
       "PUT /api/app/images/i/large",
       "PUT /api/app/images/i/thumb",
-      "PUT /api/app/memos/a",
+      "PATCH /api/app/memos/a",
     ]);
     expect(await getOutbox()).toEqual([]);
   });

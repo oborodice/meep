@@ -42,7 +42,7 @@ describe("エラーの返し方", () => {
 
   it("サインインしていなければ、値を確かめる前に 401(値が正しくなくても)", async () => {
     const res = await call("/api/app/memos/not-a-uuid", {
-      method: "PUT",
+      method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ body: 1 }),
     });
@@ -51,7 +51,7 @@ describe("エラーの返し方", () => {
 
   it("JSON でも Content-Type が付いていなければ、ほかと同じ形の 400", async () => {
     const res = await call(`/api/app/memos/${crypto.randomUUID()}`, {
-      method: "PUT",
+      method: "PATCH",
       headers: { cookie },
       body: JSON.stringify({
         body: "本文",
@@ -69,7 +69,7 @@ describe("エラーの返し方", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const id = crypto.randomUUID();
     const res = await call(`/api/app/memos/${id}`, {
-      method: "PUT",
+      method: "PATCH",
       headers: { cookie, "content-type": "application/json" },
       body: "{bad",
     });
@@ -77,7 +77,7 @@ describe("エラーの返し方", () => {
     expect(await res.json()).toEqual({ error: "Invalid request" });
     expect(warn).toHaveBeenCalledOnce();
     const logged = warn.mock.calls[0].join(" ");
-    expect(logged).toContain(`PUT /api/app/memos/${id}`);
+    expect(logged).toContain(`PATCH /api/app/memos/${id}`);
     expect(logged).not.toContain("{bad");
   });
 
@@ -109,10 +109,23 @@ describe("エラーの返し方", () => {
 describe("版の印(画面が古いか)", () => {
   it("画面用の API は、版の印が違えば、サインインや中身の確かめより先に 409(古い画面の送信を 400 で捨てさせないため)", async () => {
     const res = await exports.default.fetch(`https://meep.test/api/app/memos/not-a-uuid`, {
-      method: "PUT",
+      method: "PATCH",
       headers: { "x-meep-build": "old-build", "content-type": "application/json" },
       body: "{bad",
     });
+    expect(res.status).toBe(409);
+  });
+
+  // 前の版の画面は、メモを PUT で送る。404 だと、送り直しても直らないとして捨てられてしまう
+  it("今はない送り方(前の版のメモの PUT)でも、版の印が違えば 409", async () => {
+    const res = await exports.default.fetch(
+      `https://meep.test/api/app/memos/${crypto.randomUUID()}`,
+      {
+        method: "PUT",
+        headers: { "x-meep-build": "old-build", "content-type": "application/json" },
+        body: "{}",
+      },
+    );
     expect(res.status).toBe(409);
   });
 

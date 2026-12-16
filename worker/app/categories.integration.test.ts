@@ -5,7 +5,7 @@ import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
-import { memosSeq, put as putMemo } from "../test/memos";
+import { memosSeq, save as saveMemo } from "../test/memos";
 
 beforeAll(signIn);
 
@@ -35,7 +35,7 @@ describe("差分の受け取り(GET)", () => {
   it("番号はメモと共通で、メモとカテゴリの番号は重ならない", async () => {
     const before = await memosSeq();
     await put(newId(), "カテゴリ");
-    await putMemo(newId(), "メモ");
+    await saveMemo(newId(), "メモ");
     const memoSeq = await memosSeq();
     const categorySeq = await categoriesSeq();
     expect(new Set([memoSeq, categorySeq]).size).toBe(2);

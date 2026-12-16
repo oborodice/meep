@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { MemosResponse } from "#shared/api";
+import { MEMO_FIELDS, type MemosResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { signIn, newId } from "../test/api";
-import { api, find, memosSeq, pull, put, putRaw, remove } from "../test/memos";
+import { api, find, memosSeq, pull, save, sendRaw, remove } from "../test/memos";
 
 beforeAll(signIn);
 
-// putRaw で送る、正しいメモの中身(受け付ける値を確かめるときは、ここから1か所だけ変える)
-const memo = {
+// 正しいメモの項目
+const fields = {
   body: "本文",
   createdAt: 1,
   updatedAt: 1,
@@ -16,6 +16,9 @@ const memo = {
   categoryId: null,
   images: [],
 };
+
+// sendRaw で送る、正しい中身(受け付ける値を確かめるときは、ここから1か所だけ変える)
+const memo = { ...fields, changed: [...MEMO_FIELDS] };
 
 // メモに付ける画像の1枚(ID は毎回新しく作る)。変えたい項目は fields で上書きする(確かめるため、正しくない値も入れられる)
 function image(fields: Record<string, unknown> = {}): MemoImage {
@@ -25,8 +28,8 @@ function image(fields: Record<string, unknown> = {}): MemoImage {
 describe("差分の受け取り(GET)", () => {
   it("since を省くと、削除したものも含めて全件を返す", async () => {
     const [kept, deleted] = [newId(), newId()];
-    await put(kept, "残す");
-    await put(deleted, "消す");
+    await save(kept, "残す");
+    await save(deleted, "消す");
     await remove(deleted);
 
     const { memos } = await pull();
@@ -36,10 +39,10 @@ describe("差分の受け取り(GET)", () => {
 
   it("since より後に変わったメモだけを、変わった順に返す", async () => {
     const [a, b, c] = [newId(), newId(), newId()];
-    await put(a, "a");
+    await save(a, "a");
     const since = await memosSeq();
-    await put(c, "c");
-    await put(b, "b");
+    await save(c, "c");
+    await save(b, "b");
 
     const { memos, seq } = await pull(since);
     expect(memos.map((m) => m.id)).toEqual([c, b]);
@@ -55,7 +58,7 @@ describe("差分の受け取り(GET)", () => {
   it("メモの形は画面の Memo と同じ名前で、中の番号(seq)は出さない", async () => {
     const id = newId();
     const since = await memosSeq();
-    await put(id, "形", { createdAt: 10, updatedAt: 20 });
+    await save(id, "形", { createdAt: 10, updatedAt: 20 });
 
     const { memos } = await pull(since);
     expect(memos).toEqual([
@@ -73,11 +76,11 @@ describe("差分の受け取り(GET)", () => {
   });
 });
 
-describe("追加と編集(PUT)", () => {
+describe("追加と編集(PATCH)", () => {
   it("編集すると、本文と更新時刻を上書きし、作成時刻は最初のまま", async () => {
     const id = newId();
-    await put(id, "最初", { createdAt: 100 });
-    await put(id, "編集", { createdAt: 999, updatedAt: 200 });
+    await save(id, "最初", { createdAt: 100 });
+    await save(id, "編集", { createdAt: 999, updatedAt: 200 });
 
     const memo = await find(id);
     expect(memo).toMatchObject({ body: "編集", createdAt: 100, updatedAt: 200 });
@@ -87,29 +90,29 @@ describe("追加と編集(PUT)", () => {
   it("初めて届いたメモがゴミ箱に入っていても、そのまま保存する", async () => {
     const id = newId();
     const since = await memosSeq();
-    await put(id, "本文", { trashedAt: 300 });
+    await save(id, "本文", { trashedAt: 300 });
     expect((await pull(since)).memos).toMatchObject([{ id, trashedAt: 300 }]);
   });
 
   it("入っているカテゴリも上書きし、未分類にも戻せる", async () => {
     const id = newId();
     const categoryId = newId();
-    await put(id, "本文", { categoryId });
+    await save(id, "本文", { categoryId });
     expect(await find(id)).toMatchObject({ categoryId });
-    await put(id, "本文", { categoryId: null });
+    await save(id, "本文", { categoryId: null });
     expect(await find(id)).toMatchObject({ categoryId: null });
   });
 
   it("付けた画像を、付けた順のまま返し、上書きで付け替え・空にもできる", async () => {
     const id = newId();
     const images = [image(), image({ width: 1, height: 1 }), image()];
-    await put(id, "本文", { images });
+    await save(id, "本文", { images });
     expect((await find(id))?.images).toEqual(images);
 
     const replaced = [images[2]!];
-    await put(id, "本文", { images: replaced });
+    await save(id, "本文", { images: replaced });
     expect((await find(id))?.images).toEqual(replaced);
-    await put(id, "本文", { images: [] });
+    await save(id, "本文", { images: [] });
     expect((await find(id))?.images).toEqual([]);
   });
 
@@ -117,28 +120,28 @@ describe("追加と編集(PUT)", () => {
     const id = newId();
     const known = image();
     expect(
-      (await putRaw(id, { ...memo, images: [{ ...known, url: "https://example.com/x" }] })).status,
+      (await sendRaw(id, { ...memo, images: [{ ...known, url: "https://example.com/x" }] })).status,
     ).toBe(204);
     expect((await find(id))?.images).toEqual([known]);
   });
 
   it("ゴミ箱に入れる・戻すも上書きで、差分で伝わる", async () => {
     const id = newId();
-    await put(id, "本文");
+    await save(id, "本文");
     const since = await memosSeq();
-    await put(id, "本文", { updatedAt: 2, trashedAt: 300 });
+    await save(id, "本文", { updatedAt: 2, trashedAt: 300 });
     expect((await pull(since)).memos).toMatchObject([{ id, trashedAt: 300 }]);
 
     const trashed = await memosSeq();
-    await put(id, "本文", { updatedAt: 3 });
+    await save(id, "本文", { updatedAt: 3 });
     expect((await pull(trashed)).memos).toMatchObject([{ id, trashedAt: null }]);
   });
 
   it("編集も差分で伝わる", async () => {
     const id = newId();
-    await put(id, "最初");
+    await save(id, "最初");
     const since = await memosSeq();
-    await put(id, "編集");
+    await save(id, "編集");
 
     const { memos } = await pull(since);
     expect(memos).toMatchObject([{ id, body: "編集" }]);
@@ -146,8 +149,8 @@ describe("追加と編集(PUT)", () => {
 
   it("同じ内容を何度送っても、1件のまま(送り直しで重複しない)", async () => {
     const id = newId();
-    await put(id, "同じ");
-    await put(id, "同じ");
+    await save(id, "同じ");
+    await save(id, "同じ");
 
     const { memos } = await pull();
     expect(memos.filter((m) => m.id === id)).toHaveLength(1);
@@ -156,19 +159,83 @@ describe("追加と編集(PUT)", () => {
   // 決めた動き。本文が変わったかは確かめず、送り直しでも番号を進める(ほかの端末が同じ内容をもう一度受け取るだけで害はない)
   it("同じ内容を送り直しても番号は進み、差分にもう一度出る", async () => {
     const id = newId();
-    await put(id, "同じ");
+    await save(id, "同じ");
     const since = await memosSeq();
-    await put(id, "同じ");
+    await save(id, "同じ");
 
     const { memos, seq } = await pull(since);
     expect(memos.map((m) => m.id)).toEqual([id]);
     expect(seq).toBeGreaterThan(since);
   });
 
+  // ゴミ箱に入れる等、本文を触らない操作で、古い本文を送った端末が、ほかの端末で直した本文を消さないように
+  it("すでにあるメモは、変えた項目だけを書き換え、ほかの項目は送った値でも変えない", async () => {
+    const id = newId();
+    const categoryId = newId();
+    const images = [image()];
+    await save(id, "直した本文", { updatedAt: 2, categoryId, images });
+    await save(id, "古い本文", { updatedAt: 1, trashedAt: 300, changed: ["trashedAt"] });
+
+    expect(await find(id)).toMatchObject({
+      body: "直した本文",
+      updatedAt: 2,
+      trashedAt: 300,
+      categoryId,
+      images,
+    });
+  });
+
+  it.each(MEMO_FIELDS.filter((field) => field !== "createdAt"))(
+    "%s も、変えたとあれば書き換える",
+    async (field) => {
+      const id = newId();
+      const next = {
+        body: "新しい本文",
+        updatedAt: 2,
+        trashedAt: 300,
+        categoryId: newId(),
+        images: [image()],
+      }[field];
+      await save(id, "本文");
+      expect((await sendRaw(id, { ...memo, [field]: next, changed: [field] })).status).toBe(204);
+      expect((await find(id))?.[field]).toEqual(next);
+    },
+  );
+
+  // 決めた動き。端末で同じ内容のまま保存し直すと、変えた項目のない送信待ちが届く。番号が進むのは、送り直しと同じく害がない
+  it("変えた項目がなければ、どの項目も書き換えず、番号だけ進む", async () => {
+    const id = newId();
+    await save(id, "本文");
+    const since = await memosSeq();
+    await save(id, "届いた別の本文", { trashedAt: 300, changed: [] });
+
+    expect((await pull(since)).memos).toMatchObject([{ id, body: "本文", trashedAt: null }]);
+  });
+
+  // オフラインで書いたメモは、まだサーバーにない。届いたときに、変えた項目だけで作ると、ほかの項目が抜けるため
+  it("まだないメモは、変えた項目によらず、全部の項目で作る", async () => {
+    const id = newId();
+    const categoryId = newId();
+    await save(id, "本文", {
+      createdAt: 10,
+      updatedAt: 20,
+      trashedAt: 30,
+      categoryId,
+      changed: [],
+    });
+    expect(await find(id)).toMatchObject({
+      body: "本文",
+      createdAt: 10,
+      updatedAt: 20,
+      trashedAt: 30,
+      categoryId,
+    });
+  });
+
   it("端末の時刻(updatedAt)が古くても、サーバーに後から届いた方を採用する", async () => {
     const id = newId();
-    await put(id, "新しい編集", { updatedAt: 2000 });
-    await put(id, "古い編集", { updatedAt: 1000 });
+    await save(id, "新しい編集", { updatedAt: 2000 });
+    await save(id, "古い編集", { updatedAt: 1000 });
 
     const memo = await find(id);
     expect(memo).toMatchObject({ body: "古い編集", updatedAt: 1000 });
@@ -178,7 +245,7 @@ describe("追加と編集(PUT)", () => {
 describe("削除(DELETE)", () => {
   it("削除の印が付き、差分で伝わる", async () => {
     const id = newId();
-    await put(id, "消す");
+    await save(id, "消す");
     const since = await memosSeq();
     await remove(id);
 
@@ -189,7 +256,7 @@ describe("削除(DELETE)", () => {
 
   it("削除の時刻は、サーバーの時計で付ける", async () => {
     const id = newId();
-    await put(id, "消す");
+    await save(id, "消す");
     const before = Date.now();
     await remove(id);
     const after = Date.now();
@@ -201,10 +268,10 @@ describe("削除(DELETE)", () => {
 
   it("削除を優先する: 削除した後に届いた編集では、生き返らず、差分にも出ない", async () => {
     const id = newId();
-    await put(id, "消す");
+    await save(id, "消す");
     await remove(id);
     const since = await memosSeq();
-    await put(id, "生き返らせたい");
+    await save(id, "生き返らせたい");
 
     expect((await pull(since)).memos).toEqual([]);
     const memo = await find(id);
@@ -218,8 +285,8 @@ describe("受け付ける値", () => {
     expect(await res.json()).toEqual({ error: "Invalid request" });
   }
 
-  it("ID が UUID でなければ 400(PUT・DELETE とも)", async () => {
-    await expectInvalid(await putRaw("not-a-uuid", memo));
+  it("ID が UUID でなければ 400(PATCH・DELETE とも)", async () => {
+    await expectInvalid(await sendRaw("not-a-uuid", memo));
     await expectInvalid(await api("/not-a-uuid", { method: "DELETE" }));
   });
 
@@ -240,43 +307,43 @@ describe("受け付ける値", () => {
   });
 
   it("本文は上限ちょうどまで受け付け、1文字でも超えたら 400", async () => {
-    expect((await putRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH) })).status).toBe(
+    expect((await sendRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH) })).status).toBe(
       204,
     );
-    await expectInvalid(await putRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH + 1) }));
+    await expectInvalid(await sendRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH + 1) }));
   });
 
   // 決めた動き。画面は空のメモを送らずに消すが、古い画面や送信待ちに残った編集から届いても害はないため、そのまま保存する
   it("本文が空でも受け付ける", async () => {
-    expect((await putRaw(newId(), { ...memo, body: "" })).status).toBe(204);
+    expect((await sendRaw(newId(), { ...memo, body: "" })).status).toBe(204);
   });
 
   it.each([
     ["文字でない", 1],
     ["ない", undefined],
   ])("本文が%sなら 400", async (_, body) => {
-    await expectInvalid(await putRaw(newId(), { ...memo, body }));
+    await expectInvalid(await sendRaw(newId(), { ...memo, body }));
   });
 
   it("知らない項目は無視する(端末から番号や削除の印は書き換えられない)", async () => {
     const id = newId();
     const since = await memosSeq();
-    expect((await putRaw(id, { ...memo, seq: 999_999, deletedAt: 5 })).status).toBe(204);
+    expect((await sendRaw(id, { ...memo, seq: 999_999, deletedAt: 5 })).status).toBe(204);
 
-    expect((await pull(since)).memos).toEqual([{ id, ...memo, deletedAt: null }]);
+    expect((await pull(since)).memos).toEqual([{ id, ...fields, deletedAt: null }]);
     // 送った番号が使われていれば、その番号の直前からの差分に出る
     expect((await pull(999_998)).memos).toEqual([]);
   });
 
   it("画像は上限の枚数ちょうどまで受け付け、1枚でも超えたら 400", async () => {
     const images = (count: number) => Array.from({ length: count }, () => image());
-    expect((await putRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(204);
-    await expectInvalid(await putRaw(newId(), { ...memo, images: images(MAX_IMAGES + 1) }));
+    expect((await sendRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(204);
+    await expectInvalid(await sendRaw(newId(), { ...memo, images: images(MAX_IMAGES + 1) }));
   });
 
   it("同じ画像(同じ ID)を2度持つメモは 400", async () => {
     const twice = image();
-    await expectInvalid(await putRaw(newId(), { ...memo, images: [twice, image(), twice] }));
+    await expectInvalid(await sendRaw(newId(), { ...memo, images: [twice, image(), twice] }));
   });
 
   it.each([
@@ -284,7 +351,7 @@ describe("受け付ける値", () => {
     ["null", null],
     ["並びでない", image()],
   ])("画像の一覧が%sなら 400", async (_, images) => {
-    await expectInvalid(await putRaw(newId(), { ...memo, images }));
+    await expectInvalid(await sendRaw(newId(), { ...memo, images }));
   });
 
   it.each([
@@ -302,11 +369,19 @@ describe("受け付ける値", () => {
     ["type", "PNG", "image/png"],
     ["type", "ない", undefined],
   ])("画像の %s が%sなら 400", async (key, _, value) => {
-    await expectInvalid(await putRaw(newId(), { ...memo, images: [image({ [key]: value })] }));
+    await expectInvalid(await sendRaw(newId(), { ...memo, images: [image({ [key]: value })] }));
+  });
+
+  it.each([
+    ["ない", undefined],
+    ["並びでない", "body"],
+    ["知らない名前を含む", ["body", "seq"]],
+  ])("変えた項目の名前が%sなら 400", async (_, changed) => {
+    await expectInvalid(await sendRaw(newId(), { ...memo, changed }));
   });
 
   it.each(["createdAt", "updatedAt", "trashedAt"])("%s は 0 から受け付ける", async (key) => {
-    expect((await putRaw(newId(), { ...memo, [key]: 0 })).status).toBe(204);
+    expect((await sendRaw(newId(), { ...memo, [key]: 0 })).status).toBe(204);
   });
 
   it.each([
@@ -325,6 +400,6 @@ describe("受け付ける値", () => {
     ["categoryId", "UUID でない", "not-a-uuid"],
     ["categoryId", "ない", undefined],
   ])("%s が%sなら 400", async (key, _, value) => {
-    await expectInvalid(await putRaw(newId(), { ...memo, [key]: value }));
+    await expectInvalid(await sendRaw(newId(), { ...memo, [key]: value }));
   });
 });

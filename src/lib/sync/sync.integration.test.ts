@@ -56,7 +56,7 @@ function gate() {
 
 // サーバーの応え方
 
-// 受け取り(GET /api/app/memos?since=・GET /api/app/categories?since=)か。送る(PUT・DELETE)の URL には付かない
+// 受け取り(GET /api/app/memos?since=・GET /api/app/categories?since=)か。送る(PATCH・PUT・DELETE)の URL には付かない
 function isPull(url: string): boolean {
   return url.includes("?since=");
 }
@@ -66,7 +66,7 @@ function isMemoPull(url: string): boolean {
   return url.includes("/api/app/memos?since=");
 }
 
-// メモの受け取りには changes を、カテゴリの受け取りには categories を、送る(PUT・DELETE)には status で応える。
+// メモの受け取りには changes を、カテゴリの受け取りには categories を、送る(PATCH・PUT・DELETE)には status で応える。
 // 途中で応えを変えるときは、今の値を返す関数を渡す
 function answers(
   status: number | (() => number) = 204,
@@ -124,7 +124,7 @@ describe("送る時機", () => {
 
     startSync();
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
   });
 
   it("積んだとき、すぐに送る", async () => {
@@ -135,7 +135,7 @@ describe("送る時機", () => {
 
     await helpers.save(helpers.memo("a"));
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
   });
 
   it("オンラインに戻ったとき、送り直しを待たずに送る", async () => {
@@ -150,7 +150,7 @@ describe("送る時機", () => {
     status = 204;
     browser.dispatch("online");
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/a"]);
   });
 
   it("画面に戻ったとき、送り直しを待たずに送る(裏にある間に送り損ねた分)", async () => {
@@ -165,7 +165,7 @@ describe("送る時機", () => {
     status = 204;
     browser.setVisibility("visible");
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/a"]);
   });
 
   it("送っている最中に積まれたら、二重には送らず、終わった後にもう一度送る", async () => {
@@ -188,7 +188,7 @@ describe("送る時機", () => {
     await idle();
     sending.open();
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/b"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
     expect(maxInFlight).toBe(1);
   });
 });
@@ -243,7 +243,7 @@ describe("受け取る", () => {
     startSync();
     await idle();
     expect(sent.requests()).toEqual([
-      "PUT /api/app/memos/a",
+      "PATCH /api/app/memos/a",
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",
     ]);
@@ -294,7 +294,7 @@ describe("受け取る", () => {
     // 受け取りの途中で、メモを直して送り終える(サーバーには、直した中身が入る)
     await helpers.save(helpers.memo("a", "直した"));
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
 
     open();
     await idle();
@@ -355,7 +355,7 @@ describe("受け取る", () => {
     await helpers.save(helpers.memo("a", "直した"));
     await helpers.save(helpers.memo("b"));
     await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/memos/a", "PUT /api/app/memos/b"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
 
     open();
     await idle();
@@ -380,7 +380,7 @@ describe("受け取る", () => {
     await idle();
     browser.dispatch("focus");
     await idle();
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
 
     sendingA.open();
     await idle();
@@ -519,7 +519,7 @@ describe("同期ボタン(syncNow)", () => {
     const done = syncNow();
     await idle();
     expect(await done).toBe(true);
-    expect(sent.requests()[0]).toBe("PUT /api/app/memos/a");
+    expect(sent.requests()[0]).toBe("PATCH /api/app/memos/a");
     expect(sent.requests().at(-1)).toMatch(/^GET \/api\/app\/memos\?since=/);
     expect(memos.list.map((memo) => memo.id)).toContain("x");
   });
@@ -598,7 +598,7 @@ describe("画面が古いとき(409)", () => {
     expect(syncStatus.outdated).toBe(true);
     expect(syncStatus.failing).toBe(false);
     await wait(10 * MINUTE);
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     expect(await getOutbox()).toHaveLength(1);
   });
 
@@ -641,7 +641,7 @@ describe("サインインが要るとき(401)", () => {
     expect(session.signInRequired).toBe(true);
     expect(syncStatus.failing).toBe(false);
     await wait(10 * MINUTE);
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
   });
 
   it.each([
@@ -676,7 +676,7 @@ describe("サインインが要るとき(401)", () => {
     await idle();
     expect(sent.requests()).toEqual([
       "POST /api/app/auth/sign-in",
-      "PUT /api/app/memos/a",
+      "PATCH /api/app/memos/a",
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",
     ]);
@@ -697,7 +697,7 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     await helpers.save(helpers.memo("b"));
     browser.dispatch("focus");
     await wait(10 * MINUTE);
-    expect(sent.requests()).toEqual(["PUT /api/app/memos/a"]);
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
   });
 
   it.each([
@@ -736,7 +736,7 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     resumeSync();
     await idle();
     expect(sent.requests().slice(before)).toEqual([
-      "PUT /api/app/memos/a",
+      "PATCH /api/app/memos/a",
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",
     ]);

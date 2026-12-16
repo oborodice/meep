@@ -1,7 +1,7 @@
 import { gt, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { MemoInput, MemosResponse } from "#shared/api";
+import { MEMO_FIELDS, type MemoInput, type MemoPatch, type MemosResponse } from "#shared/api";
 import { MAX_IMAGES } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { requireDevice } from "./auth";
@@ -27,6 +27,10 @@ const memoInput = z.object({
     ),
 }) satisfies z.ZodType<MemoInput>;
 
+const memoPatch = memoInput.extend({
+  changed: z.array(z.enum(MEMO_FIELDS)),
+}) satisfies z.ZodType<MemoPatch>;
+
 const app = new Hono<AppEnv>();
 
 // メモは、サインインした端末からだけ読み書きできる
@@ -49,32 +53,27 @@ app.get("/", validate("query", sinceQuery), async (c) => {
   } satisfies MemosResponse);
 });
 
-// メモを追加・編集する。なければ作り、あれば本文・編集した時刻・ゴミ箱に入れた時刻・カテゴリ・画像を上書きする(書いた時刻は最初の値のまま)。
+// メモを追加・編集する。なければ全部の項目で作り、あれば変えた項目(changed)だけを書き換える
+// (本文を触らない操作で、古い本文を送った端末が、ほかの端末で直した本文を消さないように。
+// 同じ項目を2つの端末で変えたときは、後から届いた方が勝つ)。書いた時刻は、変えたとあっても最初の値のまま。
 // ゴミ箱に入れる・戻すも、ここで送る。
 // 同じ内容を何度送っても結果は変わらないため、送信の再試行で重複しない。
 // 削除済みのメモは生き返らせない(削除を優先する)
-app.put("/:id", validate("param", idParam), validate("json", memoInput), async (c) => {
+app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async (c) => {
   const { id } = c.req.valid("param");
-  const { body, createdAt, updatedAt, trashedAt, categoryId, images } = c.req.valid("json");
+  const { changed, ...input } = c.req.valid("json");
+  const changes: Partial<typeof input> = Object.fromEntries(
+    changed.filter((field) => field !== "createdAt").map((field) => [field, input[field]]),
+  );
 
   const db = c.var.db;
   await withNextSeq(db, [
     db
       .insert(memos)
-      .values({
-        id,
-        body,
-        createdAt,
-        updatedAt,
-        trashedAt,
-        categoryId,
-        images,
-        deletedAt: null,
-        seq: currentSeq,
-      })
+      .values({ id, ...input, deletedAt: null, seq: currentSeq })
       .onConflictDoUpdate({
         target: memos.id,
-        set: { body, updatedAt, trashedAt, categoryId, images, seq: currentSeq },
+        set: { ...changes, seq: currentSeq },
         setWhere: isNull(memos.deletedAt),
       }),
   ]);

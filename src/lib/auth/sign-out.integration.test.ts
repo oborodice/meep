@@ -33,7 +33,7 @@ async function load() {
   };
 }
 
-// サインアウト(POST /api/app/auth/sign-out)には signOut で、送る(PUT 等)には send で、受け取りには空で応える
+// サインアウト(POST /api/app/auth/sign-out)には signOut で、送る(PATCH・PUT 等)には send で、受け取りには空で応える
 function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: number } = {}) {
   return (url: string) => {
     if (url.endsWith("/auth/sign-out")) return signOut;
@@ -63,7 +63,7 @@ describe("サインアウトできたとき", () => {
     expect(await signOut()).toEqual({ kind: "ok" });
     // 送った後の受け取りは、ここでは数えない(同期ボタンと同じ送り方のため、2回受け取ることがある)
     expect(sent.requests().filter((request) => !request.includes("?since="))).toEqual([
-      "PUT /api/app/memos/a",
+      "PATCH /api/app/memos/a",
       "POST /api/app/auth/sign-out",
     ]);
     expect(await getAllMemos()).toEqual([]);
@@ -162,6 +162,6 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     offline = false;
     await helpers.save(helpers.memo("a"));
     expect(await syncNow()).toBe(true);
-    expect(sent.requests()).toContain("PUT /api/app/memos/a");
+    expect(sent.requests()).toContain("PATCH /api/app/memos/a");
   });
 });
