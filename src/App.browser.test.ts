@@ -269,6 +269,33 @@ describe("メモがないとき", () => {
   });
 });
 
+describe("送れるのを待っている印(カードの右の縁から、外へはみ出して出す)", () => {
+  it("狭い画面でも、画面の中に収まって切れず、上下のカードにも掛からない", async () => {
+    await page.viewport(360, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    fakeSyncStatus.isWaiting = () => true;
+    fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB"), memo("c", "メモC")];
+    await render(App);
+    await expect.element(memoCards.nth(2)).toBeVisible();
+    const marks = page.getByRole("img", { name: "未送信" }).elements();
+    const [above, , below] = page
+      .getByRole("article")
+      .elements()
+      .map((card) => card.getBoundingClientRect());
+    // 丸い札(印の外側)の大きさで比べる
+    const badge = marks[1].parentElement!;
+    const mark = badge.getBoundingClientRect();
+    expect(mark.right).toBeLessThanOrEqual(window.innerWidth);
+    // 右の端の所を押しても、印に当たる(親に切られていない)
+    expect(
+      badge.contains(document.elementFromPoint(mark.right - 2, mark.top + mark.height / 2)),
+    ).toBe(true);
+    // 真ん中のカードの印は、上と下のカードに掛からない
+    expect(mark.top).toBeGreaterThanOrEqual(above.bottom);
+    expect(mark.bottom).toBeLessThanOrEqual(below.top);
+  });
+});
+
 describe("ゴミ箱", () => {
   it("ゴミ箱が空だと伝え、書く欄・メモの一覧は出さない。知らせと取り消しは出す", async () => {
     fakeRoute.current = TRASH;

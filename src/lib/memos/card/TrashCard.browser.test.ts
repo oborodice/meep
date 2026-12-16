@@ -109,11 +109,27 @@ describe("長い本文", () => {
   });
 });
 
-it("送れるのを待っているメモには、印を付ける", async () => {
+it("送れるのを待っているメモには、本文・ボタンに重ならないように印を付ける(1行のメモでも)", async () => {
   vi.mocked(syncStatus.isWaiting).mockImplementation((id) => id === ID);
   onTestFinished(() => {
     vi.mocked(syncStatus.isWaiting).mockReset();
   });
   await shown("本文");
-  await expect.element(page.getByRole("img", { name: "未送信" })).toBeVisible();
+  const mark = page.getByRole("img", { name: "未送信" });
+  await expect.element(mark).toBeVisible();
+  // 本文・ボタンのどれにも重ならない(1行のメモでも)
+  const icon = mark.element().getBoundingClientRect();
+  for (const element of [
+    page.getByRole("textbox").element(),
+    page.getByRole("button", { name: "復元" }).element(),
+    page.getByRole("button", { name: "完全削除" }).element(),
+  ]) {
+    const other = element.getBoundingClientRect();
+    const overlaps =
+      icon.left < other.right &&
+      other.left < icon.right &&
+      icon.top < other.bottom &&
+      other.top < icon.bottom;
+    expect(overlaps).toBe(false);
+  }
 });

@@ -60,6 +60,10 @@
   class="card bg-base-100 border border-line focus-within:border-line-strong"
   bind:this={article}
 >
+  <!-- 送れるのを待っているメモに付ける印(全てのメモのカードと同じく、カードの右の縁に重ねて出る) -->
+  {#if syncStatus.isWaiting(memo.id)}
+    <WaitingMark />
+  {/if}
   <div class="card-body gap-2 p-4">
     <textarea
       class={["textarea textarea-ghost min-h-0 w-full", collapsible.collapsed && "mask-b-from-70%"]}
@@ -77,9 +81,6 @@
            何をするかは、マウスを重ねたとき(title)と読み上げで、名前(上の列のボタンと同じく名詞の形)で伝える。
            完全削除は赤にする(取り消せないため) -->
       <div class="ml-auto flex items-center gap-1">
-        {#if syncStatus.isWaiting(memo.id)}
-          <WaitingMark />
-        {/if}
         {@render iconButton("復元", "", () => memos.restore(memo.id), restoreIcon)}
         {@render iconButton("完全削除", "text-error", ondelete, deleteForeverIcon)}
       </div>

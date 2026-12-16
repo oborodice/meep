@@ -434,27 +434,26 @@ describe("送れるのを待っている印", () => {
     expect(size(waiting)).toEqual(size(other));
   });
 
-  it("「×」の下(マウスを乗せたときの背景に重ならない所)に、カードの中に収めて出す", async () => {
-    waitingForThisMemo();
-    await shown("本文");
-    const icon = mark.element().getBoundingClientRect();
-    const remove = page.getByRole("button", { name: "削除" }).element().getBoundingClientRect();
-    const card = page.getByRole("article").element().getBoundingClientRect();
-    expect(icon.top).toBeGreaterThanOrEqual(remove.bottom);
-    expect(icon.left + icon.width / 2).toBeCloseTo(remove.left + remove.width / 2, 0);
-    expect(icon.bottom).toBeLessThanOrEqual(card.bottom);
-  });
+  // 2つの四角が重なるか(辺が触れるだけなら重ならない)
+  function overlaps(a: DOMRect, b: DOMRect): boolean {
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  }
 
-  it("選んでいる間に出る下の行(画像を添付・日時)とは重ならない(1行のメモでも)", async () => {
+  it("選んで画像を4枚付けていても、本文・「×」・画像・下の行(画像を添付・日時)のどれにも重ならない(1行のメモでも)", async () => {
     waitingForThisMemo();
-    await shown("本文");
+    await shown("本文", { images: ["i1", "i2", "i3", "i4"].map((id) => memoImage(id)) });
     await input.click();
-    const times = page.getByText(/^作成/);
-    await expect.element(times).toBeVisible();
+    await expect.element(page.getByText(/^作成/)).toBeVisible();
     const icon = mark.element().getBoundingClientRect();
-    expect(icon.bottom).toBeLessThanOrEqual(times.element().getBoundingClientRect().top);
-    const picker = page.getByRole("button", { name: "画像を添付" }).element();
-    expect(icon.bottom).toBeLessThanOrEqual(picker.getBoundingClientRect().top);
+    for (const element of [
+      textarea(),
+      page.getByRole("button", { name: "削除", exact: true }).element(),
+      page.getByRole("button", { name: "画像4を削除" }).element(),
+      page.getByRole("button", { name: "画像4を拡大表示" }).element(),
+      page.getByRole("button", { name: "画像を添付" }).element(),
+      page.getByText(/^作成/).element(),
+    ])
+      expect(overlaps(icon, element.getBoundingClientRect())).toBe(false);
   });
 
   it("待っていないメモには付けない", async () => {

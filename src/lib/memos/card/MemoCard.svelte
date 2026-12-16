@@ -95,6 +95,11 @@
   {@attach focus.attach}
   {@attach dropZone.attach}
 >
+  <!-- 送れるのを待っているメモ(オフライン・送れなかったとき)に付ける印。どれが届いていないかを示す。
+       カードの右の縁の、×の横に重ねて出る(×・マウスを乗せたときの背景とも重ならない) -->
+  {#if syncStatus.isWaiting(memo.id)}
+    <WaitingMark />
+  {/if}
   <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
   <div class="card-body gap-2 p-4">
     <!-- 長すぎる本文は、サーバーが受け付けないため保存しない(memos.update)。カードを離れても、打った本文と知らせは出したままにし、
@@ -151,26 +156,15 @@
         {/if}
         <CollapseToggle {collapsible} card={() => article} class="self-start" />
       </div>
-      <!-- 送れるのを待っているメモ(オフライン・送れなかったとき)に付ける印。どれが届いていないかを示す。
-           ×の下に重ねて出す(場所を取らない)。印は、オフラインになったとき・送り終えたときに勝手に出入りするため、
-           出し入れで本文の幅やカードの高さが変わり、押そうとした所がずれないように。
-           1行のカードでは印の下がカードの縁に近いが、上げると×にマウスを乗せたときの背景に重なるため、×のすぐ下に置く -->
-      <div class="relative">
-        {#if syncStatus.isWaiting(memo.id)}
-          <span class="absolute top-full left-1/2 flex -translate-x-1/2">
-            <WaitingMark />
-          </span>
-        {/if}
-        <button
-          class="btn btn-ghost btn-square btn-sm"
-          type="button"
-          aria-label="削除"
-          title="削除"
-          onclick={() => memos.moveToTrash(memo.id)}
-        >
-          <Icon size="sm"><path d={CROSS} /></Icon>
-        </button>
-      </div>
+      <button
+        class="btn btn-ghost btn-square btn-sm"
+        type="button"
+        aria-label="削除"
+        title="削除"
+        onclick={() => memos.moveToTrash(memo.id)}
+      >
+        <Icon size="sm"><path d={CROSS} /></Icon>
+      </button>
     </div>
     <CardThumbnails
       images={memo.images}
