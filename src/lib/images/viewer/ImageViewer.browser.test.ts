@@ -63,6 +63,14 @@ it("画面いっぱいに開き、始めの画像と、何枚目かを出す", a
   expect(loadImage).toHaveBeenCalledWith("b", "large");
 });
 
+it("何枚目かは、読み上げの囲みに入れ、移ったら読み上げる", async () => {
+  await show(0);
+  const counter = dialog.getByRole("status");
+  await expect.element(counter).toHaveTextContent("1 / 3");
+  await userEvent.click(next);
+  await expect.element(counter).toHaveTextContent("2 / 3");
+});
+
 it("付ける前の画像(書く欄)は、渡した画像をそのまま出し、読み込まない。添付した画像と同じく移れる", async () => {
   const blobs = [webp(), webp()];
   const createObjectURL = vi.spyOn(URL, "createObjectURL");
@@ -147,14 +155,48 @@ it("閉じる・前へ・次へは、マウスを重ねたときにも名前を�
 
 it("前へ・次へで移る。端では押せない", async () => {
   await show(0);
-  await expect.element(previous).toBeDisabled();
+  await expect.element(previous).toHaveAttribute("aria-disabled", "true");
   await userEvent.click(next);
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
   await userEvent.click(next);
   await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
-  await expect.element(next).toBeDisabled();
+  await expect.element(next).toHaveAttribute("aria-disabled", "true");
   await userEvent.click(previous);
   await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
+});
+
+it("端まで進めても、押したボタンを選んだまま(選択が落ちない)。その後も矢印キーで移れる", async () => {
+  await show(1);
+  (next.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
+  await expect.element(next).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
+  await expect.element(next).toHaveFocus();
+  await userEvent.keyboard("{ArrowLeft}");
+  await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
+});
+
+it("端のボタンをマウスで押しても、移らず、閉じない(後ろの、押すと閉じる所に届かない)", async () => {
+  await show(0);
+  await expect.element(dialog.getByRole("img", { name: "画像1" })).toBeInTheDocument();
+  const box = previous.element().getBoundingClientRect();
+  await userEvent.click(page.elementLocator(document.body), {
+    position: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(onclose).not.toHaveBeenCalled();
+  await expect.element(dialog).toBeVisible();
+  await expect.element(dialog.getByText("1 / 3")).toBeInTheDocument();
+});
+
+it("端のボタンは、押せないと読み上げで伝え、マウスを乗せても指の形にしない。端でなければ押せる", async () => {
+  await show(0);
+  await expect.element(previous).toHaveAttribute("aria-disabled", "true");
+  expect(getComputedStyle(previous.element()).cursor).toBe("default");
+  await expect.element(next).toHaveAttribute("aria-disabled", "false");
+  expect(getComputedStyle(next.element()).cursor).toBe("pointer");
 });
 
 it("移ったら、次の画像を読み、前の画像で作った URL を片付ける", async () => {

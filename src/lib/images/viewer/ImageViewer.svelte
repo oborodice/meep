@@ -45,14 +45,16 @@
     onclose();
   }
 
-  function move(step: number) {
-    index = Math.min(Math.max(index + step, 0), items.length - 1);
+  // 前(-1)・次(1)へ移れるか(端では移れない)
+  function canMove(step: number): boolean {
+    return index + step >= 0 && index + step < items.length;
   }
 
-  const swipe = new Swipe({
-    canMove: (step) => index + step >= 0 && index + step < items.length,
-    onswipe: move,
-  });
+  function move(step: number) {
+    if (canMove(step)) index += step;
+  }
+
+  const swipe = new Swipe({ canMove, onswipe: move });
 
   // 押し始めた所。払った後の離した指で閉じないよう、ほとんど動かさずに押したときだけ閉じる
   let pressedAt: { x: number; y: number } | null = null;
@@ -79,6 +81,22 @@
      暗いテーマはページがもともと暗く、明るいテーマと同じ濃さでは透けて見えないため薄くする。
      明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない。
      ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため) -->
+{#snippet moveButton(step: number, label: string, side: string, arrow: string)}
+  <button
+    class={[
+      "btn btn-circle pointer-events-auto absolute top-1/2 -translate-y-1/2 aria-disabled:cursor-default",
+      side,
+    ]}
+    type="button"
+    aria-label={label}
+    title={label}
+    aria-disabled={!canMove(step)}
+    onclick={() => move(step)}
+  >
+    <Icon size="md"><path d={arrow} /></Icon>
+  </button>
+{/snippet}
+
 <dialog
   class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-blur-sm [&_.btn]:outline-white"
   aria-label="画像の拡大表示"
@@ -110,7 +128,8 @@
         </div>
       {/each}
     </div>
-    <p class="absolute top-4 left-4 text-sm">{index + 1} / {items.length}</p>
+    <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる) -->
+    <p class="absolute top-4 left-4 text-sm" role="status">{index + 1} / {items.length}</p>
     <!-- 右上に、ダウンロードと閉じるを並べる。ダウンロードは、メモに添付した画像だけ(付ける前の画像は、元のファイルが手元にあるため) -->
     <div class="absolute top-2 right-2 flex gap-2">
       {#if "id" in current}
@@ -126,28 +145,15 @@
         <Icon size="md"><path d={CROSS} /></Icon>
       </button>
     </div>
-    <!-- 前へ・次へは、画面の縦の真ん中の左右の端に置く(払えることが分かりにくいPCでも、移れると分かるように) -->
+    <!-- 前へ・次へは、画面の縦の真ん中の左右の端に置く(払えることが分かりにくいPCでも、移れると分かるように)。
+         端では押せないと見た目と読み上げで伝え(aria-disabled。daisyUI が押せないボタンの見た目にする)、押しても何もしない(canMove で止める)。
+         disabled にしないのは、押して端に着いたボタンが選べなくなり、選択がページに落ちて、矢印キーも効かなくなるため。
+         押せないボタンは、daisyUI がマウスを素通りさせる(pointer-events: none)が、受けるように戻す。
+         素通りすると、後ろの、押すと閉じる所に届き、端のボタンを押しただけで閉じてしまうため。
+         マウスの形は、押せないため、指の形にしない -->
     {#if items.length > 1}
-      <button
-        class="btn btn-circle absolute top-1/2 left-2 -translate-y-1/2"
-        type="button"
-        aria-label="前の画像"
-        title="前の画像"
-        disabled={index === 0}
-        onclick={() => move(-1)}
-      >
-        <Icon size="md"><path d="m15 18-6-6 6-6" /></Icon>
-      </button>
-      <button
-        class="btn btn-circle absolute top-1/2 right-2 -translate-y-1/2"
-        type="button"
-        aria-label="次の画像"
-        title="次の画像"
-        disabled={index === items.length - 1}
-        onclick={() => move(1)}
-      >
-        <Icon size="md"><path d="m9 18 6-6-6-6" /></Icon>
-      </button>
+      {@render moveButton(-1, "前の画像", "left-2", "m15 18-6-6 6-6")}
+      {@render moveButton(1, "次の画像", "right-2", "m9 18 6-6-6-6")}
     {/if}
   </div>
 </dialog>
