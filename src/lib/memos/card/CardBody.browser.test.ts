@@ -9,6 +9,10 @@ import CardBody from "./CardBody.svelte";
 // 本文の欄のつなぎ(渡したもの・差し込むもの)と、カードでの折りたたみの出し入れを確かめる。
 // 何行でたたむか・たたんだ高さの測り方は、collapsible のテストで確かめている
 // 折りたたむのは、10行を超えたとき
+// 下の端を薄くしているか(マスクが効いているか)
+const faded = () => getComputedStyle(textarea()).maskImage !== "none";
+// 全文が見えているか(入力欄の高さが中身に足りているか)
+const fullyShown = () => textarea().clientHeight >= textarea().scrollHeight;
 const TEN_LINES = lines(10);
 const ELEVEN_LINES = lines(11);
 
@@ -29,6 +33,14 @@ async function shown(body: string, props: Props = {}) {
   container = rendered.container;
   return { container, changeTo: (next: string) => rendered.rerender({ body: next }) };
 }
+
+it("1行のメモの本文は、1行分の高さ(1画面に多くのカードを出すため。daisyUIの最低の高さは外す)", async () => {
+  await shown("本文");
+  const style = getComputedStyle(textarea());
+  const content =
+    textarea().clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  expect(content).toBe(parseFloat(style.lineHeight));
+});
 
 it("本文を出し、渡した処理と仕組みを入力欄に付ける", async () => {
   const oninput = vi.fn();
@@ -65,26 +77,23 @@ describe("折りたたみ", () => {
   it("10行を超えたら、たたんで出す(高さを止め、下の端を薄くし、「全て表示」を出す)", async () => {
     await shown(ELEVEN_LINES);
     await expect.element(showAll).toBeInTheDocument();
-    expect(textarea().style.maxHeight).not.toBe("");
-    expect(textarea()).toHaveClass("mask-b-from-70%");
-    expect(textarea().clientHeight).toBeLessThan(textarea().scrollHeight);
+    expect(fullyShown()).toBe(false);
+    expect(faded()).toBe(true);
   });
 
   it("10行までなら、たたまない", async () => {
     await shown(TEN_LINES);
     await expect.element(showAll).not.toBeInTheDocument();
-    expect(textarea().style.maxHeight).toBe("");
+    await expect.poll(fullyShown).toBe(true);
+    expect(faded()).toBe(false);
   });
 
   it("「全て表示」で全文を出し、「折りたたむ」でたたむ", async () => {
     await shown(ELEVEN_LINES);
     await userEvent.click(showAll);
     await expect.element(fold).toBeInTheDocument();
-    expect(textarea().style.maxHeight).toBe("");
-    expect(textarea()).not.toHaveClass("mask-b-from-70%");
-    await expect
-      .poll(() => textarea().clientHeight)
-      .toBeGreaterThanOrEqual(textarea().scrollHeight);
+    await expect.poll(fullyShown).toBe(true);
+    expect(faded()).toBe(false);
     await userEvent.click(fold);
     await expect.element(showAll).toBeInTheDocument();
   });

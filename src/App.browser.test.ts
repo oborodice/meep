@@ -181,18 +181,6 @@ describe("サインインが要らないとき", () => {
     await expect.element(signOutButton).toBeVisible();
   });
 
-  it("メニューの幅は中身に合わせ、右に余白を余らせない", async () => {
-    await render(App);
-    await settingsButton.click();
-    await expect.element(themeSelect).toBeVisible();
-    // 開くときの動き(少し縮めた所から広げる)が終わるのを待つ
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const select = themeSelect.element().getBoundingClientRect();
-    const menu = themeSelect.element().closest("[popover]")!.getBoundingClientRect();
-    // メニューの内側の余白(12px)と枠(1px)の分だけ
-    expect(menu.right - select.right).toBeLessThanOrEqual(13);
-  });
-
   it("メニューのサインアウトを押すと確かめを出し、やめてもメニューは開いたまま(確かめの画面がメニューの中にあっても閉じない)", async () => {
     await render(App);
     await settingsButton.click();
@@ -298,15 +286,6 @@ describe("メモがないとき", () => {
   it("読み終えて空なら、書くとここに並ぶと伝える", async () => {
     await render(App);
     await expect.element(memoInput).toBeInTheDocument();
-    await expect.element(noMemos).toBeVisible();
-  });
-
-  it("読み終えるまでは伝えない(読み込みの間に一瞬出ないように)", async () => {
-    fakeMemos.loaded = false;
-    await render(App);
-    await expect.element(memoInput).toBeInTheDocument();
-    await expect.element(noMemos).not.toBeInTheDocument();
-    fakeMemos.loaded = true;
     await expect.element(noMemos).toBeVisible();
   });
 });

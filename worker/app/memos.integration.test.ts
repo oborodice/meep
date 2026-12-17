@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { MEMO_FIELDS, type MemoPatchResponse, type MemosResponse } from "#shared/api";
+import { MEMO_FIELDS, type MemoPatchResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { signIn, newId } from "../test/api";
@@ -323,20 +323,10 @@ describe("受け付ける値", () => {
     await expectInvalid(await api("/not-a-uuid", { method: "DELETE" }));
   });
 
-  it.each([
-    ["数字でない", "abc"],
-    ["負の数", "-1"],
-    ["小数", "1.5"],
-  ])("since が%sなら 400", async (_, since) => {
-    await expectInvalid(await api(`?since=${since}`));
-  });
-
-  // 決めた動き。数字に直す処理が空の文字を 0 にするため、全件を返す(害はないため、そのままにする)
-  it("since が空なら、省いたときと同じく全件を返す", async () => {
-    const res = await api("?since=");
-    expect(res.status).toBe(200);
-    const { memos } = await res.json<MemosResponse>();
-    expect(memos).toEqual((await pull()).memos);
+  // 値の決まり(ID・時刻・画像・since)の細かい所は、validate のテストで確かめている。ここは、それぞれに決まりを使っているか
+  // 数字でないものは、数字に直す所で弾かれるため、負の数で確かめる
+  it("since が負の数なら 400", async () => {
+    await expectInvalid(await api("?since=-1"));
   });
 
   it("本文は上限ちょうどまで受け付け、1文字でも超えたら 400", async () => {
@@ -387,22 +377,8 @@ describe("受け付ける値", () => {
     await expectInvalid(await sendRaw(newId(), { ...memo, images }));
   });
 
-  it.each([
-    ["id", "UUID でない", "not-a-uuid"],
-    ["id", "ない", undefined],
-    ["width", "0", 0],
-    ["width", "小数", 1.5],
-    ["width", "文字", "1"],
-    ["width", "ない", undefined],
-    ["height", "0", 0],
-    ["height", "小数", 1.5],
-    ["height", "文字", "1"],
-    ["height", "ない", undefined],
-    ["type", "JPEG", "image/jpeg"],
-    ["type", "PNG", "image/png"],
-    ["type", "ない", undefined],
-  ])("画像の %s が%sなら 400", async (key, _, value) => {
-    await expectInvalid(await sendRaw(newId(), { ...memo, images: [image({ [key]: value })] }));
+  it("画像の1枚が正しくなければ 400", async () => {
+    await expectInvalid(await sendRaw(newId(), { ...memo, images: [image({ width: 0 })] }));
   });
 
   it.each([
@@ -413,22 +389,12 @@ describe("受け付ける値", () => {
     await expectInvalid(await sendRaw(newId(), { ...memo, changed }));
   });
 
-  it.each(["createdAt", "updatedAt", "trashedAt"])("%s は 0 から受け付ける", async (key) => {
-    expect((await sendRaw(newId(), { ...memo, [key]: 0 })).status).toBe(200);
-  });
-
   it.each([
     ["createdAt", "負の数", -1],
-    ["createdAt", "小数", 1.5],
-    ["createdAt", "文字", "1"],
     ["createdAt", "ない", undefined],
     ["updatedAt", "負の数", -1],
-    ["updatedAt", "小数", 1.5],
-    ["updatedAt", "文字", "1"],
     ["updatedAt", "ない", undefined],
     ["trashedAt", "負の数", -1],
-    ["trashedAt", "小数", 1.5],
-    ["trashedAt", "文字", "1"],
     ["trashedAt", "ない", undefined],
     ["categoryId", "UUID でない", "not-a-uuid"],
     ["categoryId", "ない", undefined],

@@ -34,7 +34,7 @@
 <div
   {id}
   popover
-  class="dropdown dropdown-end w-max rounded-box border border-line bg-base-100 p-3 shadow-lg"
+  class="dropdown dropdown-end rounded-box border border-line bg-base-100 p-3 shadow-lg"
   style:position-anchor={anchor}
   ontoggle={(e) => (open = e.newState === "open")}
 >

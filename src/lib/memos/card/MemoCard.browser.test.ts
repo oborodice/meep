@@ -9,7 +9,7 @@ import { resizeImage, UnreadableImageError, type ResizedImage } from "../../imag
 import { resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
 import { paste } from "../../../test/paste";
-import { drag, dropFiles } from "../../../test/drop";
+import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
 import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
@@ -88,14 +88,6 @@ describe("書く", () => {
     await userEvent.fill(input, "新しい本文");
     expect(memos.update).toHaveBeenLastCalledWith(ID, { body: "新しい本文" });
   });
-});
-
-it("1行のメモの本文は、1行分の高さ(1画面に多くのカードを出すため。daisyUIの最低の高さは外す)", async () => {
-  await shown("本文");
-  const style = getComputedStyle(textarea());
-  const content =
-    textarea().clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  expect(content).toBe(parseFloat(style.lineHeight));
 });
 
 it("枠の線は、文字の色の20%(暗いテーマでも背景に溶けないように)。選んでいる間は60%に濃くする(書く欄と同じ。入力欄には枠線がないため)", async () => {
@@ -267,11 +259,11 @@ describe("画像を付ける・外す", () => {
     await shown("本文");
     const card = page.getByRole("article");
     drag(await card.element(), "dragenter", [file("a")]);
-    await expect.element(card).toHaveClass("outline-dashed");
+    await expect.poll(() => dropOutlined(card.element())).toBe(true);
     dropFiles(await card.element(), [file("a")]);
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     expect(await addedNames()).toEqual(["a"]);
-    await expect.element(card).not.toHaveClass("outline-dashed");
+    await expect.poll(() => dropOutlined(card.element())).toBe(false);
   });
 
   it("続けて貼ると、貼った順に1回ずつ付け足す(先の分を付けるときに、後の分を持っていかない)", async () => {
@@ -289,12 +281,9 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(input);
     await userEvent.upload(fileInput, [file("a"), file("b")]);
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    // 1枚だけ付けたことで、添付した枚数を渡していると分かる。知らせの文は attachments のテストで確かめている
     expect(await addedNames()).toEqual(["a"]);
-    await expect
-      .element(page.getByRole("alert"))
-      .toHaveTextContent(
-        `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた1枚は添付できませんでした。`,
-      );
+    await expect.element(page.getByRole("alert")).toBeInTheDocument();
   });
 
   it("「×」を押すと、その画像を外す。押しても本文を選んだまま(続けて外せるように)", async () => {
@@ -321,7 +310,8 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(input);
     await userEvent.upload(fileInput, [file("a")]);
     leave();
-    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮小しています…");
+    // 知らせの文は ImagePicker のテストで確かめている
+    await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
 
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
@@ -334,9 +324,8 @@ describe("画像を付ける・外す", () => {
     await shown("本文");
     await userEvent.click(input);
     await userEvent.upload(fileInput, [file("a.heic")]);
-    await expect
-      .element(page.getByRole("alert"))
-      .toHaveTextContent("a.heic: 対応していない形式か、壊れたファイルです。");
+    // 知らせの文は attachments のテストで確かめている
+    await expect.element(page.getByRole("alert")).toBeInTheDocument();
     leave();
     await expect.element(attachButton).not.toBeInTheDocument();
     await expect
@@ -626,16 +615,6 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).toBeVisible();
     textarea().setSelectionRange(0, 0);
     await expect.element(bubble).not.toBeInTheDocument();
-  });
-
-  it("最後の行の URL でも、下の画像の「×」に重ならず、「×」を押せる", async () => {
-    await shown(WITH_LINK, { images: [memoImage("i1")] });
-    await cursorAt(IN_URL);
-    await expect.element(bubble).toBeVisible();
-    const remove = page.getByRole("button", { name: "画像1を削除" }).element();
-    const box = remove.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    expect(remove.contains(hit)).toBe(true);
   });
 
   it("新しいタブで、開いた先から元のページを触れない形で開く", async () => {

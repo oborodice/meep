@@ -89,83 +89,83 @@ describe("切り替え(toggle)", () => {
 });
 
 describe("入力欄に付ける(attach)", () => {
-  // 入力欄の代わり。幅だけを持つ(測る処理は measure ごと置き換えるため)
-  function textarea(width: number) {
-    return { clientWidth: width } as HTMLTextAreaElement;
+  // 1行の高さ(px)。10行を超えたら、折りたたむほど長い
+  const LINE = 20;
+
+  beforeEach(() => {
+    vi.stubGlobal("getComputedStyle", () => ({
+      lineHeight: `${LINE}px`,
+      paddingTop: "0",
+      paddingBottom: "0",
+      borderTopWidth: "0",
+      borderBottomWidth: "0",
+    }));
+  });
+
+  // 入力欄の代わり。幅と、その幅で折り返したときの行数を持つ
+  function textarea(width: number, lines: number) {
+    return {
+      clientWidth: width,
+      scrollHeight: lines * LINE,
+      offsetHeight: 0,
+      clientHeight: 0,
+      style: {},
+    } as unknown as HTMLTextAreaElement;
   }
 
-  // 測る処理(measure)を、呼ばれたかだけを数えるものに置き換えた Collapsible
-  function withoutMeasuring() {
-    const collapsible = new Collapsible(10);
-    const measure = vi.spyOn(collapsible, "measure").mockImplementation(() => {});
-    return { collapsible, measure };
-  }
-
-  // 入力欄に付けた後。付けたときに測った1回は数えない
-  function attached(input: HTMLTextAreaElement) {
-    const { collapsible, measure } = withoutMeasuring();
-    const detach = collapsible.attach(input);
-    measure.mockClear();
-    return { measure, detach };
-  }
-
-  // 入力欄の幅を width にして、大きさが変わったと知らせる
-  function resizeTo(input: HTMLTextAreaElement, width: number) {
-    Object.assign(input, { clientWidth: width });
+  // 入力欄の幅を width にして(折り返しが変わり lines 行になる)、大きさが変わったと知らせる
+  function wrapTo(input: HTMLTextAreaElement, width: number, lines: number) {
+    Object.assign(input, { clientWidth: width, scrollHeight: lines * LINE });
     watching().notify();
   }
 
-  it("付けた時点で、一度測る", () => {
-    const { collapsible, measure } = withoutMeasuring();
-    collapsible.attach(textarea(300));
-    expect(measure).toHaveBeenCalledOnce();
+  function attached(input: HTMLTextAreaElement) {
+    const collapsible = new Collapsible(10);
+    const detach = collapsible.attach(input);
+    return { collapsible, detach };
+  }
+
+  it("付けた時点で、一度確かめる", () => {
+    const { collapsible } = attached(textarea(300, 11));
+    expect(collapsible.long).toBe(true);
   });
 
-  it("幅が変わったら、次の描画の前に測り直す", () => {
-    const input = textarea(300);
-    const { measure } = attached(input);
-    resizeTo(input, 200);
-    expect(measure).not.toHaveBeenCalled();
+  it("幅が変わったら、次の描画の前に確かめ直す", () => {
+    const input = textarea(300, 5);
+    const { collapsible } = attached(input);
+    wrapTo(input, 200, 11);
+    expect(collapsible.long).toBe(false);
     nextFrame();
-    expect(measure).toHaveBeenCalledOnce();
+    expect(collapsible.long).toBe(true);
   });
 
-  it("幅が同じなら(高さだけが変わった等)、測り直さない", () => {
-    const input = textarea(300);
-    const { measure } = attached(input);
-    resizeTo(input, 300);
+  // 本文が変わったときは、画面の側から確かめ直す(measure)
+  it("幅が同じなら(高さだけが変わった等)、確かめ直さない", () => {
+    const input = textarea(300, 5);
+    const { collapsible } = attached(input);
+    wrapTo(input, 300, 11);
     nextFrame();
-    expect(measure).not.toHaveBeenCalled();
+    expect(collapsible.long).toBe(false);
   });
 
-  it("幅が変わって測り直した後は、その幅のままなら、測り直さない", () => {
-    const input = textarea(300);
-    const { measure } = attached(input);
-    resizeTo(input, 200);
+  it("幅が変わって確かめ直した後は、その幅のままなら、確かめ直さない", () => {
+    const input = textarea(300, 5);
+    const { collapsible } = attached(input);
+    wrapTo(input, 200, 5);
     nextFrame();
-    measure.mockClear();
-    resizeTo(input, 200);
+    wrapTo(input, 200, 11);
     nextFrame();
-    expect(measure).not.toHaveBeenCalled();
+    expect(collapsible.long).toBe(false);
   });
 
-  it("次の描画の前に何度も変わったら、測り直すのは1回だけ", () => {
-    const input = textarea(300);
-    const { measure } = attached(input);
-    resizeTo(input, 200);
-    resizeTo(input, 100);
-    nextFrame();
-    expect(measure).toHaveBeenCalledOnce();
-  });
-
-  it("外したら、見張りをやめ、待っている測り直しも取り消す", () => {
-    const input = textarea(300);
-    const { measure, detach } = attached(input);
-    resizeTo(input, 200);
+  it("外したら、見張りをやめ、待っている確かめ直しも取り消す", () => {
+    const input = textarea(300, 5);
+    const { collapsible, detach } = attached(input);
+    wrapTo(input, 200, 11);
     detach();
     nextFrame();
     expect(watching().disconnect).toHaveBeenCalled();
-    expect(measure).not.toHaveBeenCalled();
+    expect(collapsible.long).toBe(false);
   });
 });
 

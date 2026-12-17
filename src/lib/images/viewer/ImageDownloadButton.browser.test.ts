@@ -12,6 +12,8 @@ vi.mock("../load", () => ({ loadImage: vi.fn() }));
 vi.mock("./save-image", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./save-image")>()),
   saveImage: vi.fn(async () => {}),
+  // 名前の作り方は save-image のテストで確かめている。ここは、画像の形式を渡して作った名前で保存するか
+  imageFileName: vi.fn((type: string) => `name-of-${type}`),
 }));
 
 const button = page.getByRole("button", { name: "ダウンロード" });
@@ -33,15 +35,12 @@ it("大きい画像を読み終えるまでは押せず、読めたら押せる�
   await expect.element(button).toBeDisabled();
   expect(loadImage).toHaveBeenCalledWith("a", "large");
 
-  const blob = webp();
+  // 形式は、ほかの画像と違うものにする(決まった形式で名前を作っていたら気付けるように)
+  const blob = new Blob(["image"], { type: "image/x-test" });
   finish(blob);
   await expect.element(button).toBeEnabled();
   await button.click();
-  // 名前は、保存した日時から作る(作り方は save-image のテスト)
-  expect(saveImage).toHaveBeenCalledWith(
-    blob,
-    expect.stringMatching(/^Test App-\d{8}-\d{6}\.webp$/),
-  );
+  expect(saveImage).toHaveBeenCalledWith(blob, `name-of-${blob.type}`);
 });
 
 it("読めなかったら(オフラインで端末にもない等)、押せないまま", async () => {

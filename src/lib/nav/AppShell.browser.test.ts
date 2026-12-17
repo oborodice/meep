@@ -11,7 +11,7 @@ import { resetMemos } from "../../test/fake-memos.svelte";
 import { ALL, TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import AppShell from "./AppShell.svelte";
-import { SIDEBAR_KEY } from "./sidebar-open";
+import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
 import { emulateMedia } from "../../test/chromium";
 
@@ -364,7 +364,7 @@ describe("狭い画面", () => {
   });
 
   it("広い画面で閉じていても、閉じて始める(広い画面の状態は使わない)", async () => {
-    localStorage.setItem(SIDEBAR_KEY, "1");
+    saveSidebarOpen(false);
     await show();
     await expect.element(sidebar).not.toBeVisible();
   });
@@ -397,10 +397,11 @@ describe("広い画面", () => {
     await menuButton.click();
     await expect.element(sidebar).not.toBeVisible();
     await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
-    expect(localStorage.getItem(SIDEBAR_KEY)).not.toBeNull();
+    // どう覚えるかは sidebar-open のテストで確かめている
+    expect(readSidebarOpen()).toBe(false);
     await menuButton.click();
     await expect.element(sidebar).toBeVisible();
-    expect(localStorage.getItem(SIDEBAR_KEY)).toBeNull();
+    expect(readSidebarOpen()).toBe(true);
   });
 
   // サイドバーの列(サイドバーを包み、幅を変えて開け閉めする所)
@@ -473,7 +474,7 @@ describe("広い画面", () => {
   });
 
   it("閉じたことを覚えていたら、閉じて始める", async () => {
-    localStorage.setItem(SIDEBAR_KEY, "1");
+    saveSidebarOpen(false);
     await show();
     await expect.element(sidebar).not.toBeVisible();
   });

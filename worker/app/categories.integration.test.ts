@@ -104,8 +104,9 @@ describe("受け付ける値", () => {
     await expectInvalid(await callApi("/categories/not-a-uuid", { method: "DELETE" }));
   });
 
-  it("since が数字でなければ 400", async () => {
-    await expectInvalid(await callApi("/categories?since=abc"));
+  // 数字でないものは、数字に直す所で弾かれるため、負の数で確かめる
+  it("since が負の数なら 400", async () => {
+    await expectInvalid(await callApi("/categories?since=-1"));
   });
 
   // 名前の決まりの細かい所は、shared/category.test.ts で確かめる
@@ -117,8 +118,9 @@ describe("受け付ける値", () => {
     await expectInvalid(await putRaw(newId(), { ...category, name }));
   });
 
-  it.each(["position", "createdAt", "updatedAt"])("%s は 0 から受け付ける", async (key) => {
-    expect((await putRaw(newId(), { ...category, [key]: 0 })).status).toBe(204);
+  // 時刻と ID の決まりの細かい所は、validate のテストで確かめている。ここは、それぞれに決まりを使っているか
+  it("position は 0 から受け付ける", async () => {
+    expect((await putRaw(newId(), { ...category, position: 0 })).status).toBe(204);
   });
 
   it.each([

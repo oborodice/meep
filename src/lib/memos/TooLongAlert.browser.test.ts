@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { MAX_BODY_LENGTH, lengthLabel } from "#shared/memo";
+import { isErrorColor } from "../../test/color";
 import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
 
 const alert = page.getByRole("alert");
@@ -10,7 +11,7 @@ it("長すぎるなら、文字数と上限を添えて、すぐ読み上げる�
   const body = "あ".repeat(MAX_BODY_LENGTH + 1);
   await render(TooLongAlert, { body, id: "too-long" });
   await expect.element(alert).toHaveTextContent(`メモが長すぎます（${lengthLabel(body)}）。`);
-  await expect.element(alert).toHaveClass("text-error");
+  expect(await isErrorColor(alert.element())).toBe(true);
   await expect.element(alert).toHaveAttribute("id", "too-long");
 });
 

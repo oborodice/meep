@@ -5,7 +5,7 @@ import { cssColor } from "../../test/color";
 import { MAX_BODY_LENGTH, lengthLabel } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
-import { drag, dropFiles } from "../../test/drop";
+import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
@@ -280,10 +280,10 @@ describe("画像を添付", () => {
     const form = container.querySelector("form")!;
     const file = await png("a.png");
     drag(form, "dragenter", [file]);
-    await expect.element(form).toHaveClass("outline-dashed");
+    await expect.poll(() => dropOutlined(form)).toBe(true);
     dropFiles(form, [file]);
     await expect.poll(() => thumbnails.all().length).toBe(1);
-    await expect.element(form).not.toHaveClass("outline-dashed");
+    await expect.poll(() => dropOutlined(form)).toBe(false);
   });
 
   it("添付する画像を押すと、その画像から、添付する画像を並べて大きく見る(縮めた大きい画像で)", async () => {
@@ -312,16 +312,15 @@ describe("画像を添付", () => {
     expect(await addedNames()).toEqual(["a", "c"]);
   });
 
-  it("縮めている間は、追加も、ほかの画像を選ぶこともできず、縮めていると伝える", async () => {
+  // 縮めている間に画像を選べないことと知らせの文は、ImagePicker のテストで確かめている
+  it("縮めている間は追加できず(Ctrl+Enter でも)、縮めていると伝える。縮め終えたら追加できる", async () => {
     let finish!: (image: ResizedImage) => void;
     vi.mocked(resizeImage).mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.upload(fileInput, [await png("a")]);
-    await expect.element(page.getByRole("status")).toHaveTextContent("画像を縮小しています…");
+    await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
     await expect.element(addButton).toBeDisabled();
-    await expect.element(attachButton).toBeDisabled();
-    await expect.element(fileInput).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
 
@@ -336,9 +335,9 @@ describe("画像を添付", () => {
     await render(MemoForm);
     const text = new File(["not an image"], "memo.txt", { type: "text/plain" });
     await userEvent.upload(fileInput, [text, await png("a.png")]);
-    await expect
-      .element(page.getByRole("alert"))
-      .toHaveTextContent("memo.txt: 対応していない形式か、壊れたファイルです。");
+    // 知らせの文は attachments のテストで確かめている。ここは、読めなかったファイルの名前を伝えているか
+    await expect.element(page.getByRole("alert")).toBeInTheDocument();
+    expect(page.getByRole("alert").element().textContent).toContain("memo.txt");
     await expect.poll(() => thumbnails.all().length).toBe(1);
   });
 

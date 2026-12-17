@@ -39,9 +39,12 @@ it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
 it("続けて入れたら、出し直す(新しく入れたことが分かるように)", async () => {
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);
-  const first = notice.element().firstElementChild;
+  // 出るときの動きが終わってから、続けて入れる
+  const running = () => notice.element().getAnimations({ subtree: true });
+  await expect.poll(() => running().length).toBeGreaterThan(0);
+  await Promise.all(running().map((animation) => animation.finished));
   fakeMemos.justTrashed = "b";
-  await expect.poll(() => notice.element().firstElementChild).not.toBe(first);
+  await expect.poll(() => running().length).toBeGreaterThan(0);
 });
 
 it("出たら「元に戻す」を選ぶ(削除したカードのボタンは消えるため)。続けて入れても選ぶ", async () => {

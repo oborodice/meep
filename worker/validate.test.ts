@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { validate } from "./validate";
+import { idParam, memoImage, sinceQuery, timestamp, validate } from "./validate";
 
 // 確かめるための小さなアプリ。名前は3文字まで
 const app = new Hono().post(
@@ -45,5 +45,74 @@ describe("validate", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await post({ name: "secret-passphrase" });
     expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-passphrase");
+  });
+});
+
+// メモとカテゴリの API で共通に使う値の決まり。API の側のテストは、それぞれの項目にこの決まりを使っているかだけを、正しくない値1つで確かめる
+describe("共通の値の決まり", () => {
+  const ok = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
+
+  it.each([
+    ["0", 0, true],
+    ["正の整数", 1_700_000_000_000, true],
+    ["負の数", -1, false],
+    ["小数", 1.5, false],
+    ["文字", "1", false],
+    ["ない", undefined, false],
+  ])("時刻(timestamp): %s → %s", (_, value, expected) => {
+    expect(ok(timestamp, value)).toBe(expected);
+  });
+
+  it.each([
+    ["UUID", "00000000-0000-4000-8000-000000000001", true],
+    ["UUID でない", "not-a-uuid", false],
+  ])("ID(idParam): %s → %s", (_, id, expected) => {
+    expect(ok(idParam, { id })).toBe(expected);
+  });
+
+  const image = {
+    id: "00000000-0000-4000-8000-000000000001",
+    width: 1,
+    height: 1,
+    type: "image/webp",
+  };
+
+  it("画像(memoImage): 正しい1枚は受け付ける(幅と高さは1から)", () => {
+    expect(ok(memoImage, image)).toBe(true);
+  });
+
+  it.each([
+    ["id", "UUID でない", "not-a-uuid"],
+    ["id", "ない", undefined],
+    ["width", "0", 0],
+    ["width", "小数", 1.5],
+    ["width", "文字", "1"],
+    ["width", "ない", undefined],
+    ["height", "0", 0],
+    ["height", "小数", 1.5],
+    ["height", "文字", "1"],
+    ["height", "ない", undefined],
+    ["type", "JPEG", "image/jpeg"],
+    ["type", "PNG", "image/png"],
+    ["type", "ない", undefined],
+  ])("画像(memoImage): %s が%sなら受け付けない", (key, _, value) => {
+    expect(ok(memoImage, { ...image, [key]: value })).toBe(false);
+  });
+
+  // 決めた動き。数字に直す処理が空の文字を 0 にするため、全件になる(害はないため、そのままにする)
+  it.each([
+    ["ない", {}, 0],
+    ["空", { since: "" }, 0],
+    ["数字", { since: "5" }, 5],
+  ])("差分の since(sinceQuery): %sなら %s から", (_, query, since) => {
+    expect(sinceQuery.parse(query)).toEqual({ since });
+  });
+
+  it.each([
+    ["数字でない", "abc"],
+    ["負の数", "-1"],
+    ["小数", "1.5"],
+  ])("差分の since(sinceQuery): %sなら受け付けない", (_, since) => {
+    expect(ok(sinceQuery, { since })).toBe(false);
   });
 });

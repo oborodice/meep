@@ -22,3 +22,8 @@ export function dropFiles(target: EventTarget, files: File[]): void {
   drag(target, "dragover", files);
   drag(target, "drop", files);
 }
+
+// 持って来ている間の印(点線の囲み)が出ているか
+export function dropOutlined(element: Element): boolean {
+  return getComputedStyle(element).outlineStyle === "dashed";
+}

@@ -30,18 +30,25 @@ it("マウスを重ねたときの名前を分けて渡したら、読み上げ�
   await expect.element(named).toHaveAttribute("title", "削除");
 });
 
+// 大きさごとの寸法は Icon のテストで確かめている。ここは、渡した大きさを Icon に渡しているか
 it("アイコンは、渡した大きさとクラスで出す", async () => {
-  await show({ size: "md", iconClass: "rotate-180" });
-  const svg = button.element().querySelector("svg")!;
-  expect(svg).toHaveClass("size-5");
-  expect(svg).toHaveClass("rotate-180");
+  const width = async (size: "sm" | "md") => {
+    const { unmount } = await show({ size, iconClass: "rotate-180" });
+    const svg = button.element().querySelector("svg")!;
+    expect(svg).toHaveClass("rotate-180");
+    const { width } = svg.getBoundingClientRect();
+    unmount();
+    return width;
+  };
+  expect(await width("md")).toBeGreaterThan(await width("sm"));
 });
 
-it("ボタンには、決まったクラスに足して、渡したクラスを付ける", async () => {
+it("ボタンには、渡したクラスを付け、決まった形(正方形)はそのまま", async () => {
   await show({ class: "text-error" });
-  await expect
-    .element(button)
-    .toHaveClass("btn", "btn-ghost", "btn-square", "btn-sm", "text-error");
+  await expect.element(button).toHaveClass("text-error");
+  const box = button.element().getBoundingClientRect();
+  expect(box.width).toBeGreaterThan(0);
+  expect(box.width).toBe(box.height);
 });
 
 it("ほか(押したときの処理・押せないか等)は、そのままボタンに渡す", async () => {
@@ -55,7 +62,9 @@ it("ほか(押したときの処理・押せないか等)は、そのままボ�
 it("busy の間は、アイコンを回る印に替える", async () => {
   await show({ busy: true });
   expect(button.element().querySelector("svg")).toBeNull();
-  expect(button.element().querySelector(".loading-spinner")).not.toBeNull();
+  // 替えた印が、アイコンの場所に見えている
+  const mark = button.element().firstElementChild!.getBoundingClientRect();
+  expect(mark.width).toBeGreaterThan(0);
 });
 
 it("ボタンの要素を、使う側に渡す(選んでいる場所を移すとき等)", async () => {

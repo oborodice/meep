@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { cssColor } from "../../../test/color";
+import { cssColor, isErrorColor } from "../../../test/color";
 import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
@@ -77,8 +77,8 @@ it("「復元」「完全削除」は、本文の右上に並べる(全てのメ
 
 it("「完全削除」だけを赤にする(取り消せないため)", async () => {
   await shown("本文");
-  await expect.element(deleteButton).toHaveClass("text-error");
-  await expect.element(restoreButton).not.toHaveClass("text-error");
+  expect(await isErrorColor(deleteButton.element())).toBe(true);
+  expect(await isErrorColor(restoreButton.element())).toBe(false);
 });
 
 it("復元・完全削除の読み上げの名前に、どのメモかを入れ(名前の付け方は memo-name のテスト)、マウスを重ねたときは操作の名前だけ", async () => {

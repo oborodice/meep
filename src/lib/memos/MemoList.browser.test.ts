@@ -6,7 +6,6 @@ import { memo } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { STEP } from "./IncrementalList.svelte";
 import MemoList from "./MemoList.svelte";
-import { scrollToBottom } from "../../test/scroll";
 
 // カードは本物を組み込み、メモの状態(読み終えたか・カードの操作の行き先)を置き換える。
 // vi.mock はファイルの頭に移されて先に動くため、中で読み込む
@@ -57,10 +56,9 @@ it("渡すメモが変わったら、並びも変わる", async () => {
   await expect.element(empty).toBeVisible();
 });
 
-it(`カードは少しずつ描画する(最初は ${STEP} 件。下までスクロールすると次を足す)`, async () => {
+// 下までスクロールしたら次を足すことは、IncrementalList のテストで確かめている
+it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出す一覧に渡している)`, async () => {
   await show(Array.from({ length: STEP + 10 }, (_, i) => memo(`m${i}`, `メモ${i}`)));
   const count = () => document.querySelectorAll("li").length;
   await expect.poll(count).toBe(STEP);
-  scrollToBottom();
-  await expect.poll(count).toBe(STEP + 10);
 });

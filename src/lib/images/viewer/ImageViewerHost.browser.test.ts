@@ -33,7 +33,7 @@ it("開くと、渡した並びの始めの画像から出す", async () => {
   await render(ImageViewerHost);
   viewer.open([memoImage("a"), memoImage("b")], 1);
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
-  expect(loadImage).toHaveBeenCalledWith("b", "large");
+  expect(loadImage).toHaveBeenCalledWith("b", expect.anything());
 });
 
 it("画面で閉じると、何も出していない状態に戻す", async () => {

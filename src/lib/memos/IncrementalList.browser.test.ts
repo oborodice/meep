@@ -19,8 +19,6 @@ const item = createRawSnippet((entry: () => Entry) => ({
 
 const items = page.getByRole("listitem");
 const count = () => document.querySelectorAll("li").length;
-// 続きがあるときに一覧の下に置く印
-const marker = () => document.querySelector("ul + div");
 
 function show(list: Entry[]) {
   return render(IncrementalList<Entry>, { items: list, item });
@@ -32,7 +30,7 @@ it(`最初は、上から ${STEP} 件だけ出す`, async () => {
   expect(count()).toBe(STEP);
 });
 
-it(`下までスクロールすると、次の ${STEP} 件を足す。全部出したら、下の印を置かない(それ以上は足さない)`, async () => {
+it(`下までスクロールすると、次の ${STEP} 件を足す`, async () => {
   await show(many);
   await expect.poll(count).toBe(STEP);
   scrollToBottom();
@@ -40,7 +38,23 @@ it(`下までスクロールすると、次の ${STEP} 件を足す。全部出�
   await expect.element(items.nth(STEP * 2 - 1)).toHaveTextContent(`項目${STEP * 2 - 1}`);
   scrollToBottom();
   await expect.poll(count).toBe(many.length);
-  expect(marker()).toBeNull();
+});
+
+// 全部出した後も見張っていると、下の端で足した件数だけが増え続け、後で並べるものが増えたとき一度に多く出る
+it("全部出したら、それ以上は足さない(後で並べるものが増えても、出す件数は増えていない)", async () => {
+  const { rerender } = await show(many);
+  for (const expected of [STEP * 2, many.length]) {
+    scrollToBottom();
+    await expect.poll(count).toBe(expected);
+  }
+  // 下の端にいる間、見張りが残っていれば足し続ける。その時間を置く
+  scrollToBottom();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  scrollPageTo(0);
+  const more = Array.from({ length: STEP * 6 }, (_, i) => ({ id: `m${i}`, label: `項目${i}` }));
+  await rerender({ items: more });
+  await expect.element(items.nth(0)).toHaveTextContent("項目0");
+  expect(count()).toBe(STEP * 3);
 });
 
 it(`何度足しても、1回に足すのは ${STEP} 件ずつ(足し終えた見張りを残さない)`, async () => {
@@ -64,10 +78,9 @@ it("一番下に着く前(残り1画面分を切ったところ)で足す(続き
   await expect.poll(count).toBe(STEP * 2);
 });
 
-it(`${STEP} 件以下なら、全部出し、下の印を置かない`, async () => {
+it(`${STEP} 件以下なら、全部出す`, async () => {
   await show(many.slice(0, STEP));
   await expect.poll(count).toBe(STEP);
-  expect(marker()).toBeNull();
 });
 
 it("画面が縦に長く、出した分が画面に収まるうちは、スクロールしなくても続けて足す", async () => {

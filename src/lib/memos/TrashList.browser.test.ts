@@ -5,7 +5,6 @@ import { memo } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { STEP } from "./IncrementalList.svelte";
 import TrashList from "./TrashList.svelte";
-import { scrollToBottom } from "../../test/scroll";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("./memos.svelte", async () => ({
@@ -49,11 +48,10 @@ describe("並び", () => {
   });
 });
 
-it(`カードは少しずつ描画する(最初は ${STEP} 件。下までスクロールすると次を足す)`, async () => {
+// 下までスクロールしたら次を足すことは、IncrementalList のテストで確かめている
+it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出す一覧に渡している)`, async () => {
   fakeMemos.trashed = Array.from({ length: STEP + 10 }, (_, i) => trashed(`${i}`));
   await render(TrashList);
   const count = () => document.querySelectorAll("li").length;
   await expect.poll(count).toBe(STEP);
-  scrollToBottom();
-  await expect.poll(count).toBe(STEP + 10);
 });

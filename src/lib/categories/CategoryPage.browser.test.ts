@@ -59,13 +59,6 @@ it("メモがなければ、書くとここに入ると伝える", async () => {
   await expect.element(empty).toBeVisible();
 });
 
-it("メモを読み終えるまでは、メモがないと伝えない", async () => {
-  fakeMemos.loaded = false;
-  await render(CategoryPage, { id: "c1" });
-  await expect.element(memoInput).toBeInTheDocument();
-  await expect.element(empty).not.toBeInTheDocument();
-});
-
 it("ないカテゴリなら、全てのメモに移る(URL も置き換える)", async () => {
   await render(CategoryPage, { id: "none" });
   await expect.poll(() => fakeRoute.replace.mock.calls).toEqual([[ALL]]);

@@ -127,7 +127,7 @@ it("添付した画像が変わったら(ほかの端末で外した・付けた
   // 1枚目を外し、新しい画像を後ろに付ける
   await rerender({ images: [b, c] });
   await expect.poll(() => loadImage).toHaveBeenCalledTimes(3);
-  expect(loadImage).toHaveBeenLastCalledWith(c.id, "thumb");
+  expect(loadImage).toHaveBeenLastCalledWith(c.id, expect.anything());
   await expect.element(thumbnails.nth(1)).toBeInTheDocument();
   await expect.element(thumbnails.nth(0)).toHaveAttribute("src", urlOf(b.id));
   await expect.element(thumbnails.nth(0)).toHaveAccessibleName("画像1");

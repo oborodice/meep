@@ -41,6 +41,19 @@ export function cssColor(css: string): string {
   }
 }
 
+// 色の移り変わり(transition)の途中で測らないよう、要素とその中の動きが終わるまで待つ
+async function settled(element: Element): Promise<void> {
+  await Promise.all(
+    element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+  );
+}
+
+// 文字の色(アイコンは currentColor で描く)が、テーマの赤(error)か
+export async function isErrorColor(element: Element): Promise<boolean> {
+  await settled(element);
+  return getComputedStyle(element).color === cssColor("var(--color-error)");
+}
+
 // WCAG の相対輝度
 function luminance(rgb: Rgb): number {
   const [r, g, b] = rgb.map((value) => {
@@ -62,10 +75,7 @@ export function contrastOver(color: string, background: string[]): number {
 
 // 要素の文字色(アイコンは currentColor で描く)と、見えている背景のコントラスト比(1〜21)。
 // 文字色が薄い色(text-base-content/70 等)のときは、背景の上に重ねた色で比べる(白い紙の上に重ねると、暗いテーマで高く出る)。
-// 色の移り変わり(transition)の途中で測らないよう、終わるまで待つ
 export async function contrastWithBackground(element: Element): Promise<number> {
-  await Promise.all(
-    element.getAnimations({ subtree: true }).map((animation) => animation.finished),
-  );
+  await settled(element);
   return contrastOver(getComputedStyle(element).color, backgroundLayers(element));
 }

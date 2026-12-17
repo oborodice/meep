@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
-import { contrastWithBackground } from "../../test/color";
+import { contrastWithBackground, isErrorColor } from "../../test/color";
 import SyncStatus from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -13,10 +13,13 @@ vi.mock("./sync-status.svelte", async () => ({
 
 const notice = page.getByRole("status");
 
-// 知らせの枠(読み上げの囲みの中に出す)。知らせが出てから探す
-async function box() {
+// 知らせの文(色を測る所)
+const text = () => notice.element().querySelector("span")!;
+
+// 知らせの文字が赤か。知らせが出てから測る
+async function isRed(): Promise<boolean> {
   await expect.element(notice).not.toBeEmptyDOMElement();
-  return page.elementLocator(notice.element().firstElementChild!);
+  return isErrorColor(text());
 }
 
 beforeEach(() => {
@@ -80,7 +83,7 @@ it.each([
   await expect
     .element(notice)
     .toHaveTextContent("未送信のメモが2件、1日以上残っています。通信の状態を確認してください。");
-  await expect.element(await box()).toHaveClass("text-error");
+  expect(await isRed()).toBe(true);
 });
 
 describe("端末への保存の失敗", () => {
@@ -90,7 +93,7 @@ describe("端末への保存の失敗", () => {
     Object.assign(fakeSyncStatus, { saveFailed: true, pending: 2, stale: true });
     await render(SyncStatus);
     await expect.element(notice).toHaveTextContent(SAVE_FAILED);
-    await expect.element(await box()).toHaveClass("text-error");
+    expect(await isRed()).toBe(true);
   });
 });
 
@@ -103,15 +106,14 @@ describe.each(["light", "dark"])("%s のテーマ", (theme) => {
     Object.assign(fakeSyncStatus, state);
     await render(SyncStatus);
     await expect.element(notice).toBeVisible();
-    const text = notice.element().querySelector("span")!;
-    expect(await contrastWithBackground(text)).toBeGreaterThanOrEqual(4.5);
+    expect(await contrastWithBackground(text())).toBeGreaterThanOrEqual(4.5);
   });
 });
 
 it("ふだんの知らせは、赤にしない(自動で送り直し、利用者がすることはないため)", async () => {
   Object.assign(fakeSyncStatus, { pending: 1, online: false });
   await render(SyncStatus);
-  await expect.element(await box()).not.toHaveClass("text-error");
+  expect(await isRed()).toBe(false);
 });
 
 const STOPPED = "新しいバージョンがあります。更新するまで、メモの追加や編集はできません。";
@@ -131,7 +133,7 @@ it.each([
   async (_, state, text) => {
     Object.assign(fakeSyncStatus, { outdated: true, ...state });
     await render(SyncStatus);
-    await expect.element(await box()).toHaveClass("text-error");
+    expect(await isRed()).toBe(true);
     // 文の全体を比べる(含むかでは、未送信の文が余計に付いていても通るため)。更新ボタンは文の終わりに続けて置く
     expect(notice.element().textContent?.trim()).toBe(`${text}更新する`);
     await expect.element(notice.getByRole("button", { name: "更新する" })).toBeVisible();
@@ -152,7 +154,7 @@ describe("同期ボタンを押した結果", () => {
     fakeSyncStatus.result = result;
     await render(SyncStatus);
     await expect.element(notice).toHaveTextContent(text);
-    await expect.element(await box()).not.toHaveClass("text-error");
+    expect(await isRed()).toBe(false);
   });
 
   it("送れていない知らせがあれば、そちらを出す(そちらのほうが詳しいため)", async () => {

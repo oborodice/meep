@@ -68,7 +68,7 @@ it("縮めている間は、選べず、ボタンのアイコンを回る印に�
   const adding = attachments.add([file("a")]);
   await expect.element(status).toHaveTextContent("画像を縮小しています…");
   expect(status.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
-  expect(attachButton.element().querySelector(".loading")).not.toBeNull();
+  // 回る印の出し方は IconButton のテストで確かめている。ここは、アイコンを替えさせているか
   expect(attachButton.element().querySelector("svg")).toBeNull();
   await expect.element(attachButton).toBeDisabled();
   await expect.element(fileInput).toBeDisabled();
@@ -76,7 +76,6 @@ it("縮めている間は、選べず、ボタンのアイコンを回る印に�
   finish(resized("a"));
   await adding;
   await expect.element(status).toBeEmptyDOMElement();
-  expect(attachButton.element().querySelector(".loading")).toBeNull();
   expect(attachButton.element().querySelector("svg")).not.toBeNull();
   await expect.element(attachButton).toBeEnabled();
   await expect.element(fileInput).toBeEnabled();
