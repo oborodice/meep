@@ -2,7 +2,7 @@
   import { formatMemoTime } from "./memo-time";
 
   // メモを作った日時と、最後に変えた日時。作ってから一度も変えていなければ、作成だけ出す。
-  // 更新は、本文のほか、画像の付け外し・カテゴリの移動・ゴミ箱から戻すでも変わる(メモの updatedAt)
+  // 更新は、本文と画像の付け外しで変わる(メモの updatedAt。ゴミ箱に入れる・戻すでは変わらない)
   // class: 置く場所に合わせて足すクラス(カードでは右下に寄せる)
   let {
     createdAt,
@@ -15,7 +15,7 @@
 {#snippet time(at: number)}<time datetime={new Date(at).toISOString()}>{formatMemoTime(at)}</time
   >{/snippet}
 
-<!-- 本文より目立たないよう、一番小さい文字(12px。サイドバーのカテゴリの数と同じ)にする -->
+<!-- 本文より目立たないよう、一番小さい文字(12px)にする -->
 <p class={["text-xs text-base-content/70", className]}>
   作成 {@render time(createdAt)}
   {#if updatedAt !== createdAt}

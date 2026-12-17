@@ -7,7 +7,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
-  // 定期処理。毎日 19:00 UTC(日本時間の朝4時。使っていない時間)に、ゴミ箱の期限切れを消す(worker/index.ts の scheduled)
+  // 定期処理。毎日 19:00 UTC(日本時間の朝4時。使っていない時間)に、ゴミ箱の期限切れと、どのメモにも付いていない画像を消す(worker/index.ts の scheduled)
   "triggers": {
     "crons": ["0 19 * * *"],
   },
