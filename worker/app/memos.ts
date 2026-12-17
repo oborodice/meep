@@ -10,7 +10,6 @@ import {
 } from "#shared/api";
 import { IMAGE_KINDS, MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
-import { requireDevice } from "./auth";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
 import { markDeleted } from "../mark-deleted";
@@ -50,9 +49,6 @@ async function missingImagesOf(bucket: R2Bucket, images: readonly MemoImage[]): 
 }
 
 const app = new Hono<AppEnv>();
-
-// メモは、サインインした端末からだけ読み書きできる
-app.use(requireDevice);
 
 // since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。
 // 返す seq は、次に取得するときの since に使う

@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { IMAGE_KINDS, isImageType, MAX_IMAGE_BYTES } from "#shared/image";
-import { requireDevice } from "./auth";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
 import { invalidRequest, validate } from "../validate";
@@ -17,9 +16,6 @@ function isWebp(bytes: Uint8Array): boolean {
 }
 
 const app = new Hono<AppEnv>();
-
-// 画像は、サインインした端末からだけ置ける・読める
-app.use(requireDevice);
 
 // 画像を置く。中身は画像そのもの(形式は Content-Type)。
 // 1度置いた画像は書き換えない(ID は端末が振るため、誤って同じ ID で別の中身が来ても、前の画像を守る)。

@@ -4,7 +4,6 @@ import { z } from "zod";
 import type { CategoriesResponse, CategoryInput } from "#shared/api";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { isBlank } from "#shared/memo";
-import { requireDevice } from "./auth";
 import type { AppEnv } from "../env";
 import { categories } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
@@ -22,9 +21,6 @@ const categoryInput = z.object({
 }) satisfies z.ZodType<CategoryInput>;
 
 const app = new Hono<AppEnv>();
-
-// カテゴリも、サインインした端末からだけ読み書きできる
-app.use(requireDevice);
 
 // since より後に変わったカテゴリを返す(削除したカテゴリも含む)。メモの受け取りと同じ形
 app.get("/", validate("query", sinceQuery), async (c) => {
