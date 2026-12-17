@@ -1,4 +1,5 @@
 import * as api from "#shared/api";
+import { OUTDATED_STATUS } from "#shared/build";
 
 // この端末でサインインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
 // 覚えていなければ、開いた時点でサインイン画面を出す(サーバの 401 を待つと、その間いつもの画面が一瞬見えるため)。
@@ -42,7 +43,7 @@ export const session = {
         return { kind: "ok" };
       }
       if (response.status === 401) return { kind: "invalid" };
-      if (response.status === 409) return { kind: "outdated" };
+      if (response.status === OUTDATED_STATUS) return { kind: "outdated" };
       if (response.status === 429) {
         // サーバが返す残りの秒数(Retry-After)を、分に切り上げる
         const seconds = Number(response.headers.get("retry-after"));

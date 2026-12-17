@@ -57,10 +57,9 @@ async function send(entry: OutboxEntry): Promise<boolean> {
     await removeOutboxEntry(entry);
     return requeued;
   }
-  // 401(未サインイン・期限切れ)は、サインインすれば送れるため捨てずに残す
-  if (response.status === 401) throw new api.UnauthorizedError();
-  // 409(画面が古い)は、新しい版にすれば送れるため捨てずに残す(古い画面の送信が断られて、書いたメモが消えないように)
-  if (response.status === 409) throw new api.OutdatedError();
+  // 401(未サインイン・期限切れ)はサインインすれば、409(画面が古い)は新しい版にすれば送れるため、捨てずに残して投げる
+  // (古い画面の送信が断られて、書いたメモが消えないように)
+  api.throwIfWaitsForUser(response);
   // 400等は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)。
   // 古い画面は先に 409 で止まるため、ここに来るのは不具合のときだけ。メモそのものは端末に残る
   if (response.status >= 400 && response.status < 500) {

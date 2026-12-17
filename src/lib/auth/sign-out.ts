@@ -1,4 +1,5 @@
 import * as api from "#shared/api";
+import { OUTDATED_STATUS } from "#shared/build";
 import { clearAll, getOutbox } from "#shared/db";
 import { pauseSync, resumeSync, syncNow } from "../sync/sync";
 import { syncStatus } from "../sync/sync-status.svelte";
@@ -17,7 +18,7 @@ export type SignOutResult =
 async function tellServer(): Promise<SignOutResult | undefined> {
   try {
     const response = await api.signOut();
-    if (response.status === 409) {
+    if (response.status === OUTDATED_STATUS) {
       syncStatus.setOutdated();
       return { kind: "outdated" };
     }

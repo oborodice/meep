@@ -1,10 +1,11 @@
-import { BUILD_HEADER, BUILD_ID } from "./build";
+import { BUILD_HEADER, BUILD_ID, OUTDATED_STATUS } from "./build";
 import type { Category } from "./category";
 import type { ImageKind } from "./image";
 import type { Memo } from "./memo";
 
 // サーバの画面用の API(/api/app)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
-// 応答の扱い(成功・送り直し等)は呼び出し側が決めるため、Response をそのまま返す
+// 受け取り(getMemos 等)は、中身を返し、失敗したら投げる。
+// 送る・サインイン・サインアウトは、応答の扱い(成功・送り直し等)を呼び出し側が決めるため、Response をそのまま返す
 
 // 画面用の API のパスの頭(外部用の /api/v1 とは分ける)
 const APP_API = "/api/app";
@@ -29,6 +30,12 @@ export class OutdatedError extends Error {
 // 送り直しても直らず、利用者の操作(サインイン・更新)を待つ失敗か。待つ間は、失敗として記録・送り直しをしない
 export function waitsForUser(error: unknown): boolean {
   return error instanceof UnauthorizedError || error instanceof OutdatedError;
+}
+
+// 応答が、利用者の操作を待つ失敗なら投げる。サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError
+export function throwIfWaitsForUser(response: Response): void {
+  if (response.status === 401) throw new UnauthorizedError();
+  if (response.status === OUTDATED_STATUS) throw new OutdatedError();
 }
 
 // 画面用の API を呼ぶ(path は /api/app より後)。どの呼び出しにも、この画面の版の印を付ける
@@ -90,8 +97,7 @@ export type SignInInput = { passphrase: string };
 // 受け取りに失敗していたら投げる。サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、
 // ほかの失敗は what を添えて投げる
 function throwIfFailed(response: Response, what: string): void {
-  if (response.status === 401) throw new UnauthorizedError();
-  if (response.status === 409) throw new OutdatedError();
+  throwIfWaitsForUser(response);
   if (!response.ok) throw new Error(`Failed to fetch ${what} (${response.status})`);
 }
 
