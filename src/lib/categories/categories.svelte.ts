@@ -1,6 +1,5 @@
-import { MAX_CATEGORY_NAME_LENGTH, type Category } from "#shared/category";
+import { isValidCategoryName, type Category } from "#shared/category";
 import { deleteCategory, getAllCategories, putCategory, type AppliedChanges } from "#shared/db";
-import { isBlank } from "#shared/memo";
 import { memos } from "../memos/memos.svelte";
 
 type Changes = AppliedChanges<Category>;
@@ -33,11 +32,6 @@ function indexOf(id: string): number {
 // 名前は、前後の空白・改行を取り除いて保存する(見えない空白で、同じに見える名前が並ばないように)
 function normalize(name: string): string {
   return name.trim();
-}
-
-// 名前として認めるか(サーバと同じ決まり。空・空白と改行だけ・長すぎる名前は認めない)。取り除いた後の名前で確かめる
-function isValidName(name: string): boolean {
-  return !isBlank(name) && name.length <= MAX_CATEGORY_NAME_LENGTH;
 }
 
 // 端末に保存して送信待ちに積み、ほかのタブにも知らせる
@@ -79,7 +73,7 @@ export const categories = {
   // 名前を認めないときは、何もせず undefined を返す(画面が先に止める。ここは念のため)
   add(rawName: string): Category | undefined {
     const name = normalize(rawName);
-    if (!isValidName(name)) return undefined;
+    if (!isValidCategoryName(name)) return undefined;
     const now = Date.now();
     const category: Category = {
       id: crypto.randomUUID(),
@@ -98,7 +92,7 @@ export const categories = {
   rename(id: string, rawName: string): void {
     const name = normalize(rawName);
     const i = indexOf(id);
-    if (i === -1 || !isValidName(name) || all[i].name === name) return;
+    if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return;
     all[i] = { ...all[i], name, updatedAt: Date.now() };
     // $state のプロキシのままでは IndexedDB に保存できないため、素のオブジェクトにする
     store($state.snapshot(all[i]));

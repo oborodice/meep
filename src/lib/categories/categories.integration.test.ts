@@ -131,18 +131,10 @@ describe("足す", () => {
     expect(categories.add(` ${"あ".repeat(MAX_CATEGORY_NAME_LENGTH)} `)).toBeDefined();
   });
 
-  it("名前は上限ちょうどまで認める", async () => {
-    const { categories } = await load();
-    expect(categories.add("あ".repeat(MAX_CATEGORY_NAME_LENGTH))).toBeDefined();
-  });
-
-  it.each([
-    ["空", ""],
-    ["空白・改行だけ", " \n　"],
-    ["上限を超える", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1)],
-  ])("名前が%sなら、足さずに undefined を返す", async (_, name) => {
+  // 名前の決まりの細かい所は、shared/category.test.ts で確かめる
+  it("認めない名前(空白・改行だけ等)なら、足さずに undefined を返す", async () => {
     const { categories, getOutbox } = await load();
-    expect(categories.add(name)).toBeUndefined();
+    expect(categories.add(" \n　")).toBeUndefined();
     expect(categories.list).toEqual([]);
     await idle();
     expect(await getOutbox()).toEqual([]);
@@ -172,12 +164,9 @@ describe("名前を変える", () => {
     expect(categories.get("b")?.name).toBe("新しい名前");
   });
 
-  it.each([
-    ["空白・改行だけ", " \n"],
-    ["上限を超える", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1)],
-  ])("名前が%sなら、何もしない", async (_, name) => {
+  it("認めない名前(上限を超える等)なら、何もしない", async () => {
     const { categories, getOutbox } = await loadThree();
-    categories.rename("b", name);
+    categories.rename("b", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1));
     expect(categories.get("b")?.name).toBe("b");
     await idle();
     expect(await getOutbox()).toEqual([]);

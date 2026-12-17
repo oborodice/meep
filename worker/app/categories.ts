@@ -2,8 +2,7 @@ import { isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { CategoriesResponse, CategoryInput } from "#shared/api";
-import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
-import { isBlank } from "#shared/memo";
+import { isValidCategoryName } from "#shared/category";
 import type { AppEnv } from "../env";
 import { categories } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
@@ -11,11 +10,8 @@ import { changedSince, markDeleted } from "../synced";
 import { idParam, sinceQuery, timestamp, validate } from "../validate";
 
 const categoryInput = z.object({
-  // 空白だけの名前は認めない(画面も同じ決まりで、追加・変更させない)
-  name: z
-    .string()
-    .max(MAX_CATEGORY_NAME_LENGTH)
-    .refine((name) => !isBlank(name)),
+  // 画面と同じ決まりで確かめる(空白だけ・長すぎる名前は認めない)
+  name: z.string().refine(isValidCategoryName),
   position: z.int().min(0),
   createdAt: timestamp,
   updatedAt: timestamp,

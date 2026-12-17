@@ -1,6 +1,6 @@
 <script lang="ts">
   import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
-  import { isBlank } from "#shared/memo";
+  import { isBlank } from "#shared/text";
 
   // カテゴリの名前の入力欄。サイドバーの行の中で、カテゴリを足すときと、名前を変えるときに使う。
   // initial: 初めに入れておく名前(変えるときは今の名前)。

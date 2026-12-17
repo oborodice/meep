@@ -1,5 +1,6 @@
 import type { MemoImage } from "./image";
 import { LOCALE } from "./locale";
+import { isBlank } from "./text";
 
 // メモの形と決まり。画面・端末の保存・通信・サーバのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
 export type Memo = {
@@ -32,11 +33,6 @@ export function inCategory<M extends Pick<Memo, "categoryId">>(
   existing: ReadonlySet<string>,
 ): M[] {
   return memos.filter((memo) => categoryOf(memo, existing) === categoryId);
-}
-
-// 空白・改行だけの文字は空とみなす。メモの本文(下の isEmptyMemo)と、カテゴリの名前(空白だけの名前は認めない)で使う
-export function isBlank(body: string): boolean {
-  return body.trim() === "";
 }
 
 // 空のメモ: 本文が空(空白・改行だけ)で、画像も付いていない。画像だけのメモは空ではない。

@@ -3,7 +3,6 @@ import {
   MAX_BODY_LENGTH,
   categoryOf,
   inCategory,
-  isBlank,
   isEmptyMemo,
   isTooLong,
   lengthLabel,
@@ -46,17 +45,6 @@ describe("inCategory", () => {
 
   it("消えたカテゴリの ID では、何も取り出さない", () => {
     expect(inCategory(memos, "gone", EXISTING)).toEqual([]);
-  });
-});
-
-describe("isBlank", () => {
-  it("空白・改行だけなら空とみなす", () => {
-    expect(isBlank("")).toBe(true);
-    expect(isBlank(" \n\t　")).toBe(true);
-  });
-
-  it("文字が1つでもあれば空ではない", () => {
-    expect(isBlank(" a ")).toBe(false);
   });
 });
 

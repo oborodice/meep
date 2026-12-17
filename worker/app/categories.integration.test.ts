@@ -1,7 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategoryInput } from "#shared/api";
-import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
@@ -109,15 +108,9 @@ describe("受け付ける値", () => {
     await expectInvalid(await callApi("/categories?since=abc"));
   });
 
-  it("名前は上限ちょうどまで受け付け、1文字でも超えたら 400", async () => {
-    const name = "あ".repeat(MAX_CATEGORY_NAME_LENGTH);
-    expect((await putRaw(newId(), { ...category, name })).status).toBe(204);
-    await expectInvalid(await putRaw(newId(), { ...category, name: `${name}あ` }));
-  });
-
+  // 名前の決まりの細かい所は、shared/category.test.ts で確かめる
   it.each([
-    ["空", ""],
-    ["空白・改行だけ", " \n　"],
+    ["空白・改行だけ(認めない名前)", " \n　"],
     ["文字でない", 1],
     ["ない", undefined],
   ])("名前が%sなら 400", async (_, name) => {

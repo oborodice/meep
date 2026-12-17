@@ -69,19 +69,19 @@
   $effect(() => history.sync(memo.body));
 
   // 押した所が、カードの空いた所か(本文・ボタン・リンク等、それ自体を押して使う物でない所)
-  function isBlank(target: EventTarget | null): boolean {
+  function isEmptyArea(target: EventTarget | null): boolean {
     return target instanceof Element && !target.closest("textarea, button, a, input, label");
   }
 
   // 本文を書いている間に空いた所を押しても、本文から離れない(離れると、空のカードが消え、画像の操作が隠れるため)
   function onpointerdown(e: PointerEvent) {
-    if (isBlank(e.target) && document.activeElement === textarea) e.preventDefault();
+    if (isEmptyArea(e.target) && document.activeElement === textarea) e.preventDefault();
   }
 
   // 空いた所を押したら、本文を書けるようにする(本文の終わりにカーソルを置く。書いている間なら、カーソルは動かさない)。
   // 触れた瞬間ではなく、押し終えたときにする(スマホで、カードに触れて一覧をスクロールしただけで、キーボードが出ないように)
   function onclick(e: MouseEvent) {
-    if (!isBlank(e.target) || document.activeElement === textarea) return;
+    if (!isEmptyArea(e.target) || document.activeElement === textarea) return;
     textarea.focus();
     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
   }
