@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ImageRemoveButton from "./ImageRemoveButton.svelte";
+import { focusedOutsideInput } from "../../../test/outside-input";
 
 const button = page.getByRole("button", { name: "画像3を削除" });
 
@@ -18,15 +19,10 @@ it("マウスを重ねたときにも、名前を出す(「×」だけでは何�
 });
 
 it("押しても、入力欄から選択を移さない(続けて外せるように)", async () => {
-  const textarea = document.body.appendChild(document.createElement("textarea"));
-  try {
-    await render(ImageRemoveButton, { n: 3, onclick: vi.fn() });
-    textarea.focus();
-    await userEvent.click(button);
-    expect(document.activeElement).toBe(textarea);
-  } finally {
-    textarea.remove();
-  }
+  await render(ImageRemoveButton, { n: 3, onclick: vi.fn() });
+  const textarea = focusedOutsideInput("textarea");
+  await userEvent.click(button);
+  expect(document.activeElement).toBe(textarea);
 });
 
 it("押せる所は、「×」を真ん中にした 32px 四方(指で押しやすいように)", async () => {

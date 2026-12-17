@@ -6,6 +6,7 @@ import { Attachments } from "./attachments.svelte";
 import ImagePicker from "./ImagePicker.svelte";
 import { resizeImage, type ResizedImage } from "../resize";
 import { imageFile, resizeByName, resized } from "../../../test/images";
+import { focusedOutsideInput } from "../../../test/outside-input";
 
 // 縮める処理は差し替える(縮めている間の表示を確かめるため。縮めることは、resize のテストで確かめている)
 vi.mock("../resize", async (importOriginal) => ({
@@ -45,15 +46,10 @@ it("「画像を添付」は、キーボードでも押せ、ファイルを選�
 });
 
 it("押しても、入力欄から選択を移さない(カードでは、入力欄から離れるとボタンごと隠れるため)", async () => {
-  const textarea = document.body.appendChild(document.createElement("textarea"));
-  try {
-    await show();
-    textarea.focus();
-    await userEvent.click(attachButton);
-    expect(document.activeElement).toBe(textarea);
-  } finally {
-    textarea.remove();
-  }
+  await show();
+  const textarea = focusedOutsideInput("textarea");
+  await userEvent.click(attachButton);
+  expect(document.activeElement).toBe(textarea);
 });
 
 it("縮めている間は、選べず、ボタンのアイコンを回る印に替え、縮めていると読み上げに伝える(文字は見せない)。縮め終えたら戻る", async () => {

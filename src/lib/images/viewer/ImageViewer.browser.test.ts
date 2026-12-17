@@ -12,6 +12,7 @@ import { webp } from "../../../test/images";
 import { emulateMedia } from "../../../test/chromium";
 import { contrastWithBackground } from "../../../test/color";
 import { quietPeriod } from "../../../test/wait";
+import { focusedOutsideInput } from "../../../test/outside-input";
 
 // 画像の読み方は差し替える(1枚の出し方は、ViewerImage・ViewerBlobImage のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
@@ -370,15 +371,12 @@ it("「閉じる」で閉じ、履歴の印を戻して、1回知らせる", asy
 });
 
 it("閉じたら、選択を開く前の場所に戻す", async () => {
-  const input = document.createElement("input");
-  document.body.append(input);
-  input.focus();
+  const input = focusedOutsideInput("input");
   await show();
   await expect.element(closeButton).toHaveFocus();
   await userEvent.click(closeButton);
   await expect.poll(() => onclose).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(input);
-  input.remove();
 });
 
 describe("絵の外を押す", () => {

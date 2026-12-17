@@ -8,6 +8,7 @@ import { viewer } from "../../images/viewer/viewer.svelte";
 import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { webp } from "../../../test/images";
 import { contrastOver } from "../../../test/color";
+import { focusedOutsideInput } from "../../../test/outside-input";
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
@@ -187,12 +188,9 @@ describe("押して大きく見る", () => {
   });
 
   it("押しても、選択を今の場所に残す(カードの本文を選んだままにする)", async () => {
-    const input = document.createElement("input");
-    document.body.append(input);
-    input.focus();
+    const input = focusedOutsideInput("input");
     await render(CardThumbnails, { images: images(1) });
     await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
     expect(document.activeElement).toBe(input);
-    input.remove();
   });
 });

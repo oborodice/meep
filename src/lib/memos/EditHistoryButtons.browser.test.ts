@@ -3,21 +3,17 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { EditHistory } from "./edit-history.svelte";
 import EditHistoryButtons from "./EditHistoryButtons.svelte";
+import { focusedOutsideInput } from "../../test/outside-input";
 
 const undoButton = page.getByRole("button", { name: "取り消し" });
 const redoButton = page.getByRole("button", { name: "やり直し" });
 
-// 履歴を付けた入力欄を、部品の外に置いて選ぶ。途中で落ちても残らないよう、テストの終わりに外す
+// 履歴を付けた入力欄を、部品の外に置いて選ぶ
 async function withTextarea() {
-  const textarea = document.body.appendChild(document.createElement("textarea"));
+  const textarea = focusedOutsideInput("textarea");
   const history = new EditHistory();
-  const detach = history.attach(textarea);
+  onTestFinished(history.attach(textarea));
   await render(EditHistoryButtons, { history });
-  textarea.focus();
-  onTestFinished(() => {
-    detach();
-    textarea.remove();
-  });
   return textarea;
 }
 
