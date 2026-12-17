@@ -13,6 +13,12 @@ vi.mock("./sync-status.svelte", async () => ({
 
 const notice = page.getByRole("status");
 
+// 知らせの枠(読み上げの囲みの中に出す)。知らせが出てから探す
+async function box() {
+  await expect.element(notice).not.toBeEmptyDOMElement();
+  return page.elementLocator(notice.element().firstElementChild!);
+}
+
 beforeEach(() => {
   resetSyncStatus();
 });
@@ -23,7 +29,7 @@ it.each([
 ])("送信待ちがなければ、%s出さない", async (_, state) => {
   Object.assign(fakeSyncStatus, state);
   await render(SyncStatus);
-  await expect.element(notice).not.toBeInTheDocument();
+  await expect.element(notice).toBeEmptyDOMElement();
 });
 
 it("オフラインなら、送れていなくても、つながったら送ると伝える", async () => {
@@ -45,7 +51,7 @@ it("つながっていて送れていないなら、送り直していると伝�
 it("つながっていて送れているなら、送信待ちがあっても出さない(送っている途中で、すぐ終わるため)", async () => {
   fakeSyncStatus.pending = 2;
   await render(SyncStatus);
-  await expect.element(notice).not.toBeInTheDocument();
+  await expect.element(notice).toBeEmptyDOMElement();
 });
 
 it("状態が変わったら、文言も変える", async () => {
@@ -74,7 +80,7 @@ it.each([
   await expect
     .element(notice)
     .toHaveTextContent("未送信のメモが2件、1日以上残っています。通信の状態を確認してください。");
-  await expect.element(notice).toHaveClass("text-error");
+  await expect.element(await box()).toHaveClass("text-error");
 });
 
 describe("端末への保存の失敗", () => {
@@ -84,7 +90,7 @@ describe("端末への保存の失敗", () => {
     Object.assign(fakeSyncStatus, { saveFailed: true, pending: 2, stale: true });
     await render(SyncStatus);
     await expect.element(notice).toHaveTextContent(SAVE_FAILED);
-    await expect.element(notice).toHaveClass("text-error");
+    await expect.element(await box()).toHaveClass("text-error");
   });
 });
 
@@ -108,7 +114,7 @@ describe.each(["light", "dark"])("%s のテーマ", (theme) => {
 it("ふだんの知らせは、赤にしない(自動で送り直し、利用者がすることはないため)", async () => {
   Object.assign(fakeSyncStatus, { pending: 1, online: false });
   await render(SyncStatus);
-  await expect.element(notice).not.toHaveClass("text-error");
+  await expect.element(await box()).not.toHaveClass("text-error");
 });
 
 const STOPPED = "新しいバージョンがあります。更新するまで、メモの追加や編集はできません。";
@@ -128,7 +134,7 @@ it.each([
   async (_, state, text) => {
     Object.assign(fakeSyncStatus, { outdated: true, ...state });
     await render(SyncStatus);
-    await expect.element(notice).toHaveClass("text-error");
+    await expect.element(await box()).toHaveClass("text-error");
     // 文の全体を比べる(含むかでは、未送信の文が余計に付いていても通るため)。更新ボタンは文の終わりに続けて置く
     expect(notice.element().textContent?.trim()).toBe(`${text}更新する`);
     await expect.element(notice.getByRole("button", { name: "更新する" })).toBeVisible();
@@ -149,7 +155,7 @@ describe("同期ボタンを押した結果", () => {
     fakeSyncStatus.result = result;
     await render(SyncStatus);
     await expect.element(notice).toHaveTextContent(text);
-    await expect.element(notice).not.toHaveClass("text-error");
+    await expect.element(await box()).not.toHaveClass("text-error");
   });
 
   it("送れていない知らせがあれば、そちらを出す(そちらのほうが詳しいため)", async () => {
@@ -165,6 +171,6 @@ describe("同期ボタンを押した結果", () => {
     await render(SyncStatus);
     await expect.element(notice).toBeInTheDocument();
     fakeSyncStatus.result = null;
-    await expect.element(notice).not.toBeInTheDocument();
+    await expect.element(notice).toBeEmptyDOMElement();
   });
 });

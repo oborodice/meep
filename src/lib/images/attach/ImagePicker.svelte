@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LiveRegion from "../../LiveRegion.svelte";
   import IconButton from "../../IconButton.svelte";
   import { keepFocus } from "../../keep-focus";
   import type { Attachments } from "./attachments.svelte";
@@ -44,6 +45,4 @@
   {onchange}
 />
 <!-- 縮めていることは、ボタンの回る印で見せるため、文字は読み上げにだけ伝える -->
-{#if attachments.resizing}
-  <span class="sr-only" role="status">画像を縮小しています…</span>
-{/if}
+<LiveRegion shown={attachments.resizing} class="sr-only">画像を縮小しています…</LiveRegion>

@@ -21,7 +21,7 @@ it("ゴミ箱に入れた直後に出し、取り消しの時間が過ぎたら�
   fakeMemos.justTrashed = "a";
   await expect.element(notice).toHaveTextContent("ゴミ箱に移動しました。 元に戻す");
   fakeMemos.justTrashed = null;
-  await expect.element(notice).not.toBeInTheDocument();
+  await expect.element(notice).toBeEmptyDOMElement();
 });
 
 it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
@@ -34,7 +34,7 @@ it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
 it("続けて入れたら、出し直す(新しく入れたことが分かるように)", async () => {
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);
-  const first = notice.element();
+  const first = notice.element().firstElementChild;
   fakeMemos.justTrashed = "b";
-  await expect.poll(() => notice.element()).not.toBe(first);
+  await expect.poll(() => notice.element().firstElementChild).not.toBe(first);
 });

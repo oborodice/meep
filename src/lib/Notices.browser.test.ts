@@ -49,6 +49,48 @@ it("画面の下に、同期の知らせ、その下に取り消しの順に積�
   expect(innerHeight - undo.bottom).toBeLessThan(40);
 });
 
+it.each([
+  [
+    "取り消しだけ",
+    () => {
+      fakeMemos.justTrashed = "x";
+    },
+    undoButton,
+  ],
+  [
+    "同期の知らせだけ",
+    () => {
+      Object.assign(fakeSyncStatus, { pending: 1, online: false });
+    },
+    syncNotice,
+  ],
+] as const)(
+  "%s出ているときは、出ていない方の分の空きを作らない(読み上げの囲みは空のまま置いてある)",
+  async (_, show, shown) => {
+    show();
+    await render(NoticesWithSpace);
+    await expect.element(shown).toBeVisible();
+    // 出るときの動き(少し縮めた大きさから広げる)に左右されないよう、描いた大きさではなく元の高さで比べる
+    const toast = shown.element().closest<HTMLElement>(".toast")!;
+    const notice = shown.element().closest<HTMLElement>(".alert")!;
+    expect(toast.offsetHeight).toBe(notice.offsetHeight);
+  },
+);
+
+it("どちらの知らせも、出るたびに動く(読み上げの囲みは置いたままのため、toast の動きは囲みには任せられない)", async () => {
+  await render(NoticesWithSpace);
+  bothDue();
+  await expect.element(undoButton).toBeVisible();
+  const running = [syncNotice, undoButton].map((shown) =>
+    shown
+      .element()
+      .closest(".alert")!
+      .getAnimations()
+      .some((animation) => (animation as CSSAnimation).animationName === "toast"),
+  );
+  expect(running).toEqual([true, true]);
+});
+
 it("知らせが出たら、余白をその高さまで広げる", async () => {
   await render(NoticesWithSpace);
   expect(space()).toBe(0);

@@ -313,7 +313,7 @@ describe("画像を添付", () => {
     expect(memos.add).not.toHaveBeenCalled();
 
     finish(resized("a"));
-    await expect.element(page.getByRole("status")).not.toBeInTheDocument();
+    await expect.element(page.getByRole("status")).toBeEmptyDOMElement();
     await expect.element(addButton).toBeEnabled();
     await expect.element(attachButton).toBeEnabled();
     await expect.element(fileInput).toBeEnabled();

@@ -75,7 +75,7 @@ it("縮めている間は、選べず、ボタンのアイコンを回る印に�
 
   finish(resized("a"));
   await adding;
-  await expect.element(status).not.toBeInTheDocument();
+  await expect.element(status).toBeEmptyDOMElement();
   expect(attachButton.element().querySelector(".loading")).toBeNull();
   expect(attachButton.element().querySelector("svg")).not.toBeNull();
   await expect.element(attachButton).toBeEnabled();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LiveRegion, { NOTICE_ENTER } from "../LiveRegion.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
@@ -67,13 +68,12 @@
      1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にする。
      画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため)。
      文言と更新ボタンは1つの span に入れ、知らせの枠(alert。中を横に並べる)の中でも、文として続けて折り返す -->
-{#if notice}
+<LiveRegion shown={notice !== null}>
   <div
-    class={["alert text-sm", notice.urgent ? "text-error" : "text-base-content/70"]}
-    role="status"
+    class={["alert text-sm", NOTICE_ENTER, notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
     <span
-      >{notice.text}{#if syncStatus.outdated}<UpdateButton />{/if}</span
+      >{notice?.text}{#if syncStatus.outdated}<UpdateButton />{/if}</span
     >
   </div>
-{/if}
+</LiveRegion>
