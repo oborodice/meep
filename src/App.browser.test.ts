@@ -14,7 +14,7 @@ import { fakeSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
-import { webp } from "./test/images";
+import { imageFile, webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
@@ -438,7 +438,7 @@ describe("ファイルを落とす", () => {
   it("書く欄・カードの外にファイルを落としても、ブラウザで開かない(アプリから離れない)", async () => {
     await render(App);
     await expect.element(memoInput).toBeInTheDocument();
-    const file = new File([""], "a.png", { type: "image/png" });
+    const file = imageFile("a.png");
     expect(drag(document.body, "dragover", [file])).toBe(true);
     expect(drag(document.body, "drop", [file])).toBe(true);
     // 文字は、ブラウザに任せる

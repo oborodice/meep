@@ -7,7 +7,7 @@ import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
-import { resized } from "../../test/images";
+import { nameOf, resizeByName, resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
@@ -43,13 +43,13 @@ async function png(name: string, width = 40, height = 30): Promise<File> {
 
 // 縮める処理を、ファイルの名前の縮めた画像をすぐ返すものに差し替える(本物の縮める時間を待たずに済むように)
 function resizeQuickly() {
-  vi.mocked(resizeImage).mockImplementation(async (file) => resized((file as File).name));
+  vi.mocked(resizeImage).mockImplementation(resizeByName);
 }
 
 // 付けた画像として memos.add に渡したものの名前(中身の頭)
 async function addedNames(): Promise<string[]> {
   const [, , images] = vi.mocked(memos.add).mock.lastCall!;
-  return Promise.all(images!.map(async ({ large }) => (await large.text()).replace(/-large$/, "")));
+  return Promise.all(images!.map(nameOf));
 }
 
 function textarea(): HTMLTextAreaElement {
@@ -310,8 +310,8 @@ describe("画像を添付", () => {
 
   // 縮めている間に画像を選べないことと知らせの文は、ImagePicker のテストで確かめている
   it("縮めている間は追加できず(Ctrl+Enter でも)、縮めていると伝える。縮め終えたら追加できる", async () => {
-    let finish!: (image: ResizedImage) => void;
-    vi.mocked(resizeImage).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValue(promise);
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.upload(fileInput, [await png("a")]);

@@ -12,9 +12,9 @@ function image(text = "thumb"): Blob {
 
 // 読み終わるのを、テストから進める形にする
 function loadOnDemand() {
-  let finish!: (blob: Blob | undefined) => void;
-  vi.mocked(loadImage).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
-  return (blob: Blob | undefined) => finish(blob);
+  const { promise, resolve } = Promise.withResolvers<Blob | undefined>();
+  vi.mocked(loadImage).mockReturnValueOnce(promise);
+  return resolve;
 }
 
 beforeEach(() => {

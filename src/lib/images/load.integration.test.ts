@@ -73,8 +73,7 @@ describe("端末の保存にないとき", () => {
 describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
   // 開けるまでサーバの応えを待たせる
   function slowServer(answer: () => Response | number) {
-    let open!: () => void;
-    const opened = new Promise<void>((resolve) => (open = resolve));
+    const { promise: opened, resolve: open } = Promise.withResolvers<void>();
     const sent = server(async () => {
       await opened;
       return answer();

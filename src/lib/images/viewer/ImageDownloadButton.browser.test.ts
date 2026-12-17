@@ -30,8 +30,8 @@ it("マウスを重ねたときにも、名前を出す(アイコンだけでは
 });
 
 it("大きい画像を読み終えるまでは押せず、読めたら押せる。押すと、その画像を名前を付けて保存する", async () => {
-  let finish!: (blob: Blob) => void;
-  vi.mocked(loadImage).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  const { promise, resolve: finish } = Promise.withResolvers<Blob>();
+  vi.mocked(loadImage).mockReturnValue(promise);
   await render(ImageDownloadButton, { id: "a" });
   await expect.element(button).toBeDisabled();
   expect(loadImage).toHaveBeenCalledWith("a", "large");

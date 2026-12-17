@@ -50,8 +50,7 @@ async function load(options?: BrowserOptions) {
 
 // 開けるまで待たせる仕掛け。送っている最中・受け取りの最中を作るのに使う
 function gate() {
-  let open!: () => void;
-  const opened = new Promise<void>((resolve) => (open = resolve));
+  const { promise: opened, resolve: open } = Promise.withResolvers<void>();
   return { opened, open };
 }
 

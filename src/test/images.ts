@@ -12,6 +12,21 @@ export function resized(name: string, width = 10, height = 10): ResizedImage {
   };
 }
 
+// 選ぶ・貼る・落とすファイルの代わり(中身は空。中身を読まないテストで使う)。type は、画像でないファイルも作れる
+export function imageFile(name: string, type = "image/png"): File {
+  return new File([""], name, { type });
+}
+
+// 縮める処理の差し替え(vi.mocked(resizeImage).mockImplementation に渡す)。ファイルの名前の、縮めた画像をすぐ返す
+export async function resizeByName(file: Blob): Promise<ResizedImage> {
+  return resized((file as File).name);
+}
+
+// resized で作った画像の名前(中身の頭)
+export async function nameOf({ large }: { large: Blob }): Promise<string> {
+  return (await large.text()).replace(/-large$/, "");
+}
+
 // 1×1 の WebP。img に出すとき、読めない中身だと壊れた画像の表示になるため、本物の画像にする。呼ぶたびに別の Blob を返す
 const WEBP = Uint8Array.from(atob("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=="), (c) =>
   c.charCodeAt(0),

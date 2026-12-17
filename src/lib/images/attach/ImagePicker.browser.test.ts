@@ -5,7 +5,7 @@ import { MAX_IMAGES } from "#shared/image";
 import { Attachments } from "./attachments.svelte";
 import ImagePicker from "./ImagePicker.svelte";
 import { resizeImage, type ResizedImage } from "../resize";
-import { resized } from "../../../test/images";
+import { imageFile, resizeByName, resized } from "../../../test/images";
 
 // 縮める処理は差し替える(縮めている間の表示を確かめるため。縮めることは、resize のテストで確かめている)
 vi.mock("../resize", async (importOriginal) => ({
@@ -17,10 +17,6 @@ const attachButton = page.getByRole("button", { name: "画像を添付" });
 const fileInput = page.getByLabelText("添付する画像のファイル");
 const status = page.getByRole("status");
 
-function file(name: string): File {
-  return new File([""], name, { type: "image/png" });
-}
-
 async function show(attachments = new Attachments()) {
   const onpick = vi.fn<(files: File[]) => void>();
   await render(ImagePicker, { attachments, onpick });
@@ -29,12 +25,12 @@ async function show(attachments = new Attachments()) {
 
 beforeEach(() => {
   vi.mocked(resizeImage).mockReset();
-  vi.mocked(resizeImage).mockImplementation(async (f) => resized((f as File).name));
+  vi.mocked(resizeImage).mockImplementation(resizeByName);
 });
 
 it("選んだファイルを、選んだ順に渡し、同じファイルをもう一度選べるよう欄を空にする", async () => {
   const { onpick } = await show();
-  await userEvent.upload(fileInput, [file("a"), file("b")]);
+  await userEvent.upload(fileInput, [imageFile("a"), imageFile("b")]);
   expect(onpick.mock.calls.map(([files]) => files.map(({ name }) => name))).toEqual([["a", "b"]]);
   expect((fileInput.element() as HTMLInputElement).value).toBe("");
 });
@@ -61,11 +57,11 @@ it("押しても、入力欄から選択を移さない(カードでは、入力
 });
 
 it("縮めている間は、選べず、ボタンのアイコンを回る印に替え、縮めていると読み上げに伝える(文字は見せない)。縮め終えたら戻る", async () => {
-  let finish!: (image: ResizedImage) => void;
-  vi.mocked(resizeImage).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+  vi.mocked(resizeImage).mockReturnValue(promise);
   const attachments = new Attachments();
   await show(attachments);
-  const adding = attachments.add([file("a")]);
+  const adding = attachments.add([imageFile("a")]);
   await expect.element(status).toHaveTextContent("画像を縮小しています…");
   expect(status.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
   // 回る印の出し方は IconButton のテストで確かめている。ここは、アイコンを替えさせているか

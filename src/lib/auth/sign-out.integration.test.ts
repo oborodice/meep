@@ -45,8 +45,7 @@ function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: numbe
 
 // 開けるまで待たせる仕掛け。受け取りの最中を作るのに使う
 function gate() {
-  let open!: () => void;
-  const opened = new Promise<void>((resolve) => (open = resolve));
+  const { promise: opened, resolve: open } = Promise.withResolvers<void>();
   return { opened, open };
 }
 
