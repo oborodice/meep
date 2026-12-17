@@ -14,6 +14,7 @@ import MemoCard from "./MemoCard.svelte";
 import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
+import { rememberNeighbor } from "../trash-focus";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -28,6 +29,9 @@ vi.mock("../memos.svelte", () => ({
 
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
+
+// 削除した後に選ぶ場所(trash-focus のテストで確かめている)
+vi.mock("../trash-focus", () => ({ rememberNeighbor: vi.fn() }));
 
 // 画像を縮める処理。ふだんは、ファイルの名前の縮めた画像をすぐ返す(縮めることは、resize のテストで確かめている)
 vi.mock("../../images/resize", async (importOriginal) => ({
@@ -465,6 +469,20 @@ describe("削除のボタン", () => {
     await shown("本文");
     await userEvent.click(deleteButton);
     expect(memos.moveToTrash).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("ゴミ箱に入れる前に、このカードの本文を渡して、隣を覚えておく(ボタンがカードごと消えた後に選ぶため)", async () => {
+    await shown("本文");
+    await userEvent.click(deleteButton);
+    expect(rememberNeighbor).toHaveBeenCalledExactlyOnceWith(input.element());
+    expect(vi.mocked(rememberNeighbor).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(memos.moveToTrash).mock.invocationCallOrder[0],
+    );
+  });
+
+  it("カードに、メモの ID を付ける(戻したカードを探すため)", async () => {
+    await shown("本文");
+    expect(input.element().closest("article")).toHaveAttribute("data-memo-id", ID);
   });
 });
 

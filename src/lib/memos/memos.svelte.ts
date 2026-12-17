@@ -239,6 +239,18 @@ export const memos = {
     if (justTrashed === id) clearUndo();
   },
 
+  // 取り消しの表示を、消えるまでの時間を止めて出したままにする(「元に戻す」を選んでいる・マウスを乗せている間。
+  // 読んでいる・押そうとしている途中で消えないように)
+  holdUndo(): void {
+    clearTimeout(undoTimer);
+  },
+
+  // 止めていた取り消しの表示を、初めから数え直して消す(離れた後も、少しの間は押せるように)
+  releaseUndo(): void {
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(clearUndo, UNDO_TRASH_MS);
+  },
+
   // 直前にゴミ箱に入れたメモを戻す
   undoTrash(): void {
     if (justTrashed) memos.restore(justTrashed);

@@ -132,6 +132,26 @@ describe("サインインが要らないとき", () => {
     await expect.element(signInForm).not.toBeInTheDocument();
   });
 
+  it("カードを削除したら「元に戻す」を選び、押したら、戻したカードを選ぶ(画面に戻ってから)", async () => {
+    const a = memo("a", "メモA");
+    fakeMemos.list = [a, memo("b", "メモB")];
+    // 本物と同じく、ゴミ箱に入れたら一覧から外して取り消しを出し、戻したら一覧に戻して取り消しを消す
+    fakeMemos.moveToTrash.mockImplementationOnce((id: string) => {
+      fakeMemos.list = fakeMemos.list.filter((item) => item.id !== id);
+      fakeMemos.justTrashed = id;
+    });
+    fakeMemos.undoTrash.mockImplementationOnce(() => {
+      fakeMemos.list = [a, ...fakeMemos.list];
+      fakeMemos.justTrashed = null;
+    });
+    await render(App);
+    await page.getByRole("button", { name: "削除" }).first().click();
+    await expect.element(undoButton).toHaveFocus();
+    await undoButton.click();
+    await expect.element(memoCards.nth(0)).toHaveFocus();
+    await expect.element(memoCards.nth(0)).toHaveValue("メモA");
+  });
+
   it("設定のメニューで、テーマを選べ、サインアウトできる", async () => {
     await render(App);
     await settingsButton.click();

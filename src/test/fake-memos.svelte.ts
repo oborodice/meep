@@ -22,6 +22,8 @@ export const fakeMemos = $state({
   moveToTrash: vi.fn(),
   restore: vi.fn(),
   undoTrash: vi.fn(),
+  holdUndo: vi.fn(),
+  releaseUndo: vi.fn(),
   deleteForever: vi.fn(),
 });
 

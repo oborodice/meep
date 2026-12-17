@@ -1,0 +1,51 @@
+import { afterEach, expect, it } from "vitest";
+import { focusCard, focusNeighbor, rememberNeighbor } from "./trash-focus";
+
+// 画面の中身(main)に、書く欄とカード(ID ごと)の入力欄を並べる。返すのは、書く欄と各カードの本文の入力欄
+function page(ids: string[]): { form: HTMLTextAreaElement; cards: HTMLTextAreaElement[] } {
+  const main = document.createElement("main");
+  main.innerHTML =
+    "<form><textarea></textarea></form><ul>" +
+    ids
+      .map((id) => `<li><article data-memo-id="${id}"><textarea></textarea></article></li>`)
+      .join("") +
+    "</ul>";
+  document.body.append(main);
+  const [form, ...cards] = main.querySelectorAll("textarea");
+  return { form, cards };
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+it("隣は、次のカード。最後のカードなら前のカード", () => {
+  const { cards } = page(["a", "b", "c"]);
+  rememberNeighbor(cards[1]);
+  focusNeighbor();
+  expect(document.activeElement).toBe(cards[2]);
+  rememberNeighbor(cards[2]);
+  focusNeighbor();
+  expect(document.activeElement).toBe(cards[1]);
+});
+
+it("カードが1枚だけなら、書く欄", () => {
+  const { form, cards } = page(["a"]);
+  rememberNeighbor(cards[0]);
+  focusNeighbor();
+  expect(document.activeElement).toBe(form);
+});
+
+it("隣が、もう画面にないとき(消えた等)は、何も選ばない", () => {
+  const { cards } = page(["a", "b"]);
+  rememberNeighbor(cards[0]);
+  cards[1].closest("li")!.remove();
+  focusNeighbor();
+  expect(document.activeElement).toBe(document.body);
+});
+
+it("メモの ID から、そのカードの本文を選ぶ", () => {
+  const { cards } = page(["a", "b"]);
+  focusCard("b");
+  expect(document.activeElement).toBe(cards[1]);
+});

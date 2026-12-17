@@ -559,6 +559,20 @@ describe("ゴミ箱に入れる", () => {
     expect(ids(memos.trashed)).toEqual(["b"]);
   });
 
+  it("止めている間は、取り消しを消さない。止めるのをやめたら、そこから5秒出す", async () => {
+    const { memos } = await loadThree();
+    memos.moveToTrash("b");
+    await wait(4000);
+    memos.holdUndo();
+    await wait(60_000);
+    expect(memos.justTrashed).toBe("b");
+    memos.releaseUndo();
+    await wait(4999);
+    expect(memos.justTrashed).toBe("b");
+    await wait(1);
+    expect(memos.justTrashed).toBeNull();
+  });
+
   it("続けて入れたら、取り消しは後のものに替わり、そこから5秒出す。前のものはゴミ箱に残る", async () => {
     const { memos } = await loadThree();
     memos.moveToTrash("b");

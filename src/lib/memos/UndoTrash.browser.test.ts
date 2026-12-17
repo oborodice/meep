@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { focusCard, focusNeighbor } from "./trash-focus";
 import UndoTrash from "./UndoTrash.svelte";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -10,10 +11,16 @@ vi.mock("./memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
 }));
 
+// 削除した後に選ぶ場所(trash-focus のテストで確かめている)
+vi.mock("./trash-focus", () => ({ focusCard: vi.fn(), focusNeighbor: vi.fn() }));
+
 const notice = page.getByRole("status");
+const undoButton = page.getByRole("button", { name: "元に戻す" });
 
 beforeEach(() => {
   resetMemos();
+  vi.mocked(focusCard).mockClear();
+  vi.mocked(focusNeighbor).mockClear();
 });
 
 it("ゴミ箱に入れた直後に出し、取り消しの時間が過ぎたら消す", async () => {
@@ -37,4 +44,42 @@ it("続けて入れたら、出し直す(新しく入れたことが分かるよ
   const first = notice.element().firstElementChild;
   fakeMemos.justTrashed = "b";
   await expect.poll(() => notice.element().firstElementChild).not.toBe(first);
+});
+
+it("出たら「元に戻す」を選ぶ(削除したカードのボタンは消えるため)。続けて入れても選ぶ", async () => {
+  await render(UndoTrash);
+  fakeMemos.justTrashed = "a";
+  await expect.element(undoButton).toHaveFocus();
+  const first = undoButton.element();
+  fakeMemos.justTrashed = "b";
+  await expect.poll(() => undoButton.element()).not.toBe(first);
+  await expect.element(undoButton).toHaveFocus();
+});
+
+it("押したら、戻したカードを選ぶ", async () => {
+  fakeMemos.undoTrash.mockImplementationOnce(() => (fakeMemos.justTrashed = null));
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await userEvent.click(undoButton);
+  await expect.poll(() => focusCard).toHaveBeenCalledExactlyOnceWith("a");
+});
+
+it("Esc で離れたら、削除したカードの隣を選ぶ", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(undoButton).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  expect(focusNeighbor).toHaveBeenCalledOnce();
+});
+
+it("選んでいる間・マウスを乗せている間は、消えるまでの時間を止め、両方から離れたら数え直す", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(undoButton).toHaveFocus();
+  expect(fakeMemos.holdUndo).toHaveBeenCalledOnce();
+  await userEvent.hover(undoButton);
+  undoButton.element().blur();
+  expect(fakeMemos.releaseUndo).not.toHaveBeenCalled();
+  await userEvent.unhover(undoButton);
+  expect(fakeMemos.releaseUndo).toHaveBeenCalledOnce();
 });

@@ -16,12 +16,19 @@
   import MemoTimes from "./MemoTimes.svelte";
   import { isEmptyMemo, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
+  import { rememberNeighbor } from "../trash-focus";
   import { EditHistory } from "../edit-history.svelte";
   import EditHistoryButtons from "../EditHistoryButtons.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
+
+  // ゴミ箱に入れる。押したボタンはカードごと消えるため、その前に隣のカードを覚えておく(trash-focus.ts)
+  function trash() {
+    if (textarea) rememberNeighbor(textarea);
+    memos.moveToTrash(memo.id);
+  }
   let article: HTMLElement;
   // 本文の入力欄(CardBody から bind:textarea で受け取る)
   let textarea = $state<HTMLTextAreaElement>();
@@ -87,6 +94,7 @@
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため) -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <article
+  data-memo-id={memo.id}
   class={[
     "card bg-base-100 border border-line focus-within:border-line-strong",
     dropZone.over && DROP_OUTLINE,
@@ -140,7 +148,7 @@
           </a>
         {/if}
       </CardBody>
-      <IconButton label="削除" size="sm" onclick={() => memos.moveToTrash(memo.id)}>
+      <IconButton label="削除" size="sm" onclick={trash}>
         <path d={CROSS} />
       </IconButton>
     </div>

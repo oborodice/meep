@@ -1,0 +1,24 @@
+// カードを削除した後に、選ぶ場所。削除すると、押したボタンがカードごと消えるため、選ぶ場所を決めて渡す。
+// 削除したら「元に戻す」を選ぶ(UndoTrash.svelte)。そこから Esc で離れたら、削除したカードの隣を選び、
+// 押して戻したら、戻したカードを選ぶ。
+// 隣は、削除する前に覚えておく(消えた後では、どこにあったか分からないため)
+
+// 削除したカードの隣の入力欄。画面の中身(main)の入力欄(書く欄とカードの本文)のうち、次、なければ前のもの
+let neighbor: HTMLElement | undefined;
+
+// 削除するカードの本文の入力欄を受け取り、隣を覚える
+export function rememberNeighbor(textarea: HTMLElement): void {
+  const all = [...(textarea.closest("main")?.querySelectorAll<HTMLElement>("textarea") ?? [])];
+  const i = all.indexOf(textarea);
+  neighbor = i === -1 ? undefined : (all[i + 1] ?? all[i - 1]);
+}
+
+// 覚えておいた隣を選ぶ(もう画面にないときは、選べず、何も起きない)
+export function focusNeighbor(): void {
+  neighbor?.focus();
+}
+
+// そのメモのカードの本文を選ぶ(戻したカード。画面に出た後に呼ぶ)
+export function focusCard(id: string): void {
+  document.querySelector<HTMLElement>(`[data-memo-id="${CSS.escape(id)}"] textarea`)?.focus();
+}
