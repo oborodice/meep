@@ -7,6 +7,8 @@
     // vite/client: テストで、ファイルを文字として読む(?raw)ため
     "types": ["node", "vite/client"],
     "skipLibCheck": true,
+    // ほかのフォルダの tsconfig.json と同じく、厳しく確かめる
+    "strict": true,
 
     /* Modules: Node.js の読み込み方の決まりで確かめる(ここのファイルは、どれも Node.js の上で動くため) */
     "module": "nodenext",
