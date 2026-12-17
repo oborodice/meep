@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
@@ -100,9 +100,6 @@ describe.each(["light", "dark"])("%s のテーマ", (theme) => {
     ["赤の知らせ", { pending: 1, stale: true }],
   ])("%sの文字は、知らせの枠の背景に対して、色の比が4.5以上", async (_, state) => {
     document.documentElement.dataset.theme = theme;
-    onTestFinished(() => {
-      delete document.documentElement.dataset.theme;
-    });
     Object.assign(fakeSyncStatus, state);
     await render(SyncStatus);
     await expect.element(notice).toBeVisible();

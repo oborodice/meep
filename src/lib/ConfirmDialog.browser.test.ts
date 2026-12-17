@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -16,10 +16,6 @@ async function open(message = "削除します。元に戻せません。") {
   result.component.open();
   return result;
 }
-
-beforeEach(() => {
-  onconfirm.mockClear();
-});
 
 it("開くまでは出さない", async () => {
   await render(ConfirmDialog, {

@@ -55,7 +55,6 @@ beforeEach(() => {
 afterEach(() => {
   detach();
   element.remove();
-  vi.restoreAllMocks();
 });
 
 describe("移る", () => {

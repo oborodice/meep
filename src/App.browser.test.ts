@@ -85,10 +85,6 @@ describe("サインインが要るとき", () => {
     fakeSession.signInRequired = true;
     await render(App);
     localStorage.setItem(THEME_KEY, "dark");
-    onTestFinished(() => {
-      localStorage.removeItem(THEME_KEY);
-      delete document.documentElement.dataset.theme;
-    });
     dispatchEvent(new StorageEvent("storage", { key: THEME_KEY }));
     expect(document.documentElement.dataset.theme).toBe("dark");
   });

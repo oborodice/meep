@@ -30,7 +30,9 @@ export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify("test-build"), __APP_NAME__: JSON.stringify("Test App") },
   test: {
     // テストごとに、差し替えた関数(vi.spyOn)とグローバル(vi.stubGlobal)を元に戻す。
-    // 手で戻すと、確かめる処理が途中で失敗したときに戻らず、後のテストに残るため
+    // 手で戻すと、確かめる処理が途中で失敗したときに戻らず、後のテストに残るため。
+    // 関数(vi.fn)が呼ばれた記録も、テストごとに消える(テストで確かめた)。差し替えた中身(mockImplementation)は残るため、
+    // 変えたテストで戻す(mockReset)
     restoreMocks: true,
     unstubGlobals: true,
     // どのプロジェクトにも extends: true を付け、上の設定を引き継ぐ(付けないと、プロジェクトは上の設定を引き継がない)

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { webp } from "../../../test/images";
 import { imageFileName, saveImage } from "./save-image";
 import { hasFinePointer } from "../../pointer";
@@ -27,10 +27,6 @@ beforeEach(() => {
   ) {
     downloads.push({ name: this.download, href: this.href });
   });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe("saveImage", () => {

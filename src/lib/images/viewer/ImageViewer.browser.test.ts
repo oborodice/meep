@@ -39,7 +39,6 @@ async function show(start = 0, list: readonly ViewerItem[] = images) {
 beforeEach(() => {
   vi.mocked(loadImage).mockReset();
   vi.mocked(loadImage).mockImplementation(async () => webp());
-  onclose.mockClear();
   mark = markHistory();
 });
 
@@ -449,11 +448,9 @@ it("Esc で閉じ、履歴の印を戻して、1回知らせる", async () => {
 it("スマホの「戻る」で閉じ、1回知らせる(さらには戻らない)", async () => {
   await show();
   const back = vi.spyOn(history, "back");
-  back.mockClear();
   history.back();
   await expectClosed();
   expect(back).toHaveBeenCalledOnce();
-  back.mockRestore();
 });
 
 it("閉じずに消えたら、足した履歴の印を戻す(閉じるようには知らせない)", async () => {

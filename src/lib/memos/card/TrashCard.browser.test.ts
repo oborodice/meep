@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../../test/color";
@@ -25,11 +25,6 @@ vi.mock("../trash-focus", () => ({ rememberNeighbor: vi.fn(), focusNeighbor: vi.
 vi.mock("../../sync/sync-status.svelte", () => ({
   syncStatus: { isWaiting: vi.fn(() => false) },
 }));
-
-// 呼ばれた回数・順を、テストごとに数え直す
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 const ID = "00000000-0000-4000-8000-000000000001";
 const body = page.getByRole("textbox", { name: "メモ" });

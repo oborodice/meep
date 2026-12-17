@@ -18,7 +18,6 @@ function open(onback = vi.fn()) {
 }
 
 afterEach(async () => {
-  vi.restoreAllMocks();
   // 残った印を戻す(次のテストに持ち越さない)
   for (const layer of layers.splice(0)) layer.dispose();
   await mark.settled();

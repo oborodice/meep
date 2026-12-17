@@ -18,7 +18,6 @@ const button = page.getByRole("button", { name: "ダウンロード" });
 
 beforeEach(() => {
   vi.mocked(loadImage).mockReset();
-  vi.mocked(saveImage).mockClear();
 });
 
 it("マウスを重ねたときにも、名前を出す(アイコンだけでは何をするか分かりにくいため)", async () => {

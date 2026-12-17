@@ -19,8 +19,6 @@ const undoButton = page.getByRole("button", { name: "元に戻す" });
 
 beforeEach(() => {
   resetMemos();
-  vi.mocked(focusCard).mockClear();
-  vi.mocked(focusNeighbor).mockClear();
 });
 
 it("ゴミ箱に入れた直後に出し、取り消しの時間が過ぎたら消す", async () => {

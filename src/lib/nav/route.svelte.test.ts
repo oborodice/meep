@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ALL, TRASH, categoryRoute } from "./routes";
 
 // パスの細かい決まり(符号の戻し・どのパスを知らないとみなすか・同じ画面か)は、routes のテストで確かめている。
@@ -44,10 +44,6 @@ async function load(start = "/") {
   vi.resetModules();
   return (await import("./route.svelte")).route;
 }
-
-beforeEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("開いたとき", () => {
   it("パスの画面を出し、URL はそのまま", async () => {
