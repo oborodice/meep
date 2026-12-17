@@ -3,15 +3,16 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { appNameInHtml, loadAppConfig } from "./vite/app-config.ts";
+import { loadAppConfig, valuesInHtml } from "./vite/app-config.ts";
 import { buildId } from "./vite/build-id.ts";
 import { classicScript } from "./vite/classic-script.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig(new URL("./app.config.local.ts", import.meta.url));
 
-// アプリの色。index.html の theme-color と、アイコン(public/icon.svg・public/maskable.svg)の光の色と、
-// 画面の主の色(src/app.css の --color-primary)も同じにする
+// アプリの色。manifest と index.html の theme-color(%THEME_COLOR% に入れる)に使う。
+// アイコン(public/icon.svg・public/maskable.svg)の光の色と、画面の主の色(src/app.css の --color-primary)は、
+// ビルドで入れる仕組みがないため、手で同じにする
 const THEME_COLOR = "#2563eb";
 
 // https://vite.dev/config/
@@ -26,7 +27,7 @@ export default defineConfig({
   plugins: [
     svelte(),
     tailwindcss(),
-    appNameInHtml(appConfig.name),
+    valuesInHtml({ APP_NAME: appConfig.name, THEME_COLOR }),
     // 描画の前にテーマを当てるスクリプト(index.html の head で読む)
     classicScript("theme.js", "src/lib/theme/apply-before-render.ts"),
     cloudflare(),

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import defaults from "../app.config.ts";
-import { appNameInHtml, loadAppConfig } from "./app-config.ts";
+import { loadAppConfig, valuesInHtml } from "./app-config.ts";
 
 // 自分の設定のファイルを置く一時フォルダ。テストが終わったら消す
 const dir = mkdtempSync(join(tmpdir(), "app-config-"));
@@ -29,27 +29,30 @@ describe("設定の読み込み", () => {
   });
 });
 
-describe("タブの題への名前の差し込み", () => {
+describe("index.html への値の差し込み", () => {
   // プラグインに index.html の中身を渡し、書き換えた結果を返す
-  function transform(appName: string, html: string): string {
-    const hook = appNameInHtml(appName).transformIndexHtml;
+  function transform(values: Record<string, string>, html: string): string {
+    const hook = valuesInHtml(values).transformIndexHtml;
     if (typeof hook !== "function") throw new Error("transformIndexHtml is not a function");
     return hook.call({} as never, html, {} as never) as string;
   }
 
-  it("index.html のタブの題は、%APP_NAME% で書く(名前をじかに書くと、設定が効かなくなる)", () => {
+  it("index.html は、タブの題を %APP_NAME%、アプリの色を %THEME_COLOR% で書く(じかに書くと、設定や vite.config.ts の値が効かなくなる)", () => {
     const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
     expect(indexHtml).toContain("<title>%APP_NAME%</title>");
+    expect(indexHtml).toContain('<meta name="theme-color" content="%THEME_COLOR%" />');
   });
 
-  it("%APP_NAME% を、すべて名前にする", () => {
-    expect(transform("Meep", "<title>%APP_NAME%</title><p>%APP_NAME%</p>")).toBe(
-      "<title>Meep</title><p>Meep</p>",
+  it("渡したどの値も、%名前% をすべて、その値にする", () => {
+    const values = { APP_NAME: "Meep", THEME_COLOR: "#2563eb" };
+    const html = '<title>%APP_NAME%</title><p>%APP_NAME%</p><meta content="%THEME_COLOR%" />';
+    expect(transform(values, html)).toBe(
+      '<title>Meep</title><p>Meep</p><meta content="#2563eb" />',
     );
   });
 
   it('HTML として読まれる文字(& < > ")は書き換える', () => {
-    expect(transform(`A&B <"C">`, "<title>%APP_NAME%</title>")).toBe(
+    expect(transform({ APP_NAME: `A&B <"C">` }, "<title>%APP_NAME%</title>")).toBe(
       "<title>A&amp;B &lt;&quot;C&quot;&gt;</title>",
     );
   });
