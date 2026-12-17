@@ -42,7 +42,6 @@ vi.mock("../../sync/sync-status.svelte", () => ({
 
 const ID = "00000000-0000-4000-8000-000000000001";
 // 折りたたむのは、10行を超えたとき
-const TEN_LINES = lines(10);
 const ELEVEN_LINES = lines(11);
 
 const input = page.getByRole("textbox", { name: "メモ" });
@@ -551,59 +550,31 @@ describe("長すぎるとき", () => {
 });
 
 describe("折りたたみ", () => {
-  const showAll = page.getByRole("button", { name: "全て表示" });
-  const fold = page.getByRole("button", { name: "折りたたむ" });
-
-  it("10行を超えたら、たたんで出す(高さを止め、下の端を薄くし、「全て表示」を出す)", async () => {
+  // たたむ・出す・カードの頭まで戻す等の細かい所は、CardBody のテストで確かめている
+  it("長い本文はたたみ、本文を選んだら全文を出す(書ける欄として渡している)", async () => {
     await shown(ELEVEN_LINES);
-    await expect.element(showAll).toBeInTheDocument();
-    expect(textarea().style.maxHeight).not.toBe("");
-    expect(textarea()).toHaveClass("mask-b-from-70%");
+    await expect.element(page.getByRole("button", { name: "全て表示" })).toBeInTheDocument();
+    await userEvent.click(input);
+    await expect.element(page.getByRole("button", { name: "折りたたむ" })).toBeInTheDocument();
   });
 
-  it("10行までなら、たたまない", async () => {
-    await shown(TEN_LINES);
-    await expect.element(showAll).not.toBeInTheDocument();
-    expect(textarea().style.maxHeight).toBe("");
-  });
-
-  it("「全て表示」で全文を出し、「折りたたむ」でたたむ", async () => {
+  it("「折りたたむ」で、画面の外に出たカードの頭まで戻す(戻す先として、カードを渡している)", async () => {
     await shown(ELEVEN_LINES);
-    await userEvent.click(showAll);
-    await expect.element(fold).toBeInTheDocument();
-    expect(textarea().style.maxHeight).toBe("");
-    expect(textarea()).not.toHaveClass("mask-b-from-70%");
-    await userEvent.click(fold);
-    await expect.element(showAll).toBeInTheDocument();
-  });
-
-  it("たたんだら、カードの上の端が画面の外に出たときは、カードの頭まで戻す", async () => {
-    await shown(ELEVEN_LINES);
-    // 画面を下に送れるよう、カードの後ろに余白を足す
+    const card = page.getByRole("article").element();
+    // 画面を下に送れるよう、カードの後ろに余白を足す。前にも余白を足し、カードの頭が画面の頭と別の所になるようにする
     const spacer = document.body.appendChild(document.createElement("div"));
     spacer.style.height = "3000px";
-    onTestFinished(() => spacer.remove());
-    await userEvent.click(showAll);
-    const card = page.getByRole("article").element();
+    const before = document.createElement("div");
+    before.style.height = "500px";
+    card.before(before);
+    onTestFinished(() => {
+      spacer.remove();
+      before.remove();
+    });
+    await userEvent.click(page.getByRole("button", { name: "全て表示" }));
     scrollBy(0, card.getBoundingClientRect().top + 100);
-    expect(card.getBoundingClientRect().top).toBeLessThan(0);
-    // 押す前に画面を動かさないよう、要素を直接押す(userEvent は、押す前に要素が見える所まで画面を動かす)
-    (fold.element() as HTMLElement).click();
+    (page.getByRole("button", { name: "折りたたむ" }).element() as HTMLElement).click();
     await expect.poll(() => card.getBoundingClientRect().top).toBe(0);
-  });
-
-  it("入力欄を選んだら、全文を出す(続きが隠れたまま書かないように)", async () => {
-    await shown(ELEVEN_LINES);
-    await userEvent.click(input);
-    await expect.element(fold).toBeInTheDocument();
-  });
-
-  it("ほかの端末やタブで本文が変わったら、たたむかを確かめ直す", async () => {
-    const { changeTo } = await shown(TEN_LINES);
-    await changeTo(ELEVEN_LINES);
-    await expect.element(showAll).toBeInTheDocument();
-    await changeTo(TEN_LINES);
-    await expect.element(showAll).not.toBeInTheDocument();
   });
 });
 

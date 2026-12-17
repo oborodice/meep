@@ -4,7 +4,7 @@ import { resize } from "../../autosize";
 import { Collapsible } from "./collapsible.svelte";
 
 // 本物のブラウザで測らないと分からないこと(折り返しの数え方・折りたたんだ高さ・幅の変化)を確かめる。
-// 何行で折りたたむかの決まり(10行)と、出し入れの動きは、collapsible.svelte.test.ts と MemoCard のテストで確かめている。
+// 何行で折りたたむかの決まり(10行)と、出し入れの動きは、collapsible.svelte.test.ts と CardBody のテストで確かめている。
 // 何行を超えたら折りたたむか。短い本文で確かめられるよう、少なくする
 const LINES = 3;
 // 入力欄の1行に入る「あ」の数(measured-textarea.ts の WIDTH の説明)

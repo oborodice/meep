@@ -1,0 +1,134 @@
+import { createRawSnippet } from "svelte";
+import { createAttachmentKey } from "svelte/attachments";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import { lines } from "../../../test/lines";
+import CardBody from "./CardBody.svelte";
+
+// 本文の欄のつなぎ(渡したもの・差し込むもの)と、カードでの折りたたみの出し入れを確かめる。
+// 何行でたたむか・たたんだ高さの測り方は、collapsible のテストで確かめている
+// 折りたたむのは、10行を超えたとき
+const TEN_LINES = lines(10);
+const ELEVEN_LINES = lines(11);
+
+const input = page.getByRole("textbox", { name: "メモ" });
+const showAll = page.getByRole("button", { name: "全て表示" });
+const fold = page.getByRole("button", { name: "折りたたむ" });
+
+function textarea(): HTMLTextAreaElement {
+  return input.element() as HTMLTextAreaElement;
+}
+
+type Props = Partial<Parameters<typeof CardBody>[1]>;
+
+// 本文の欄を出す。card は、描画した入れ物(「折りたたむ」で、その頭まで戻す)
+async function shown(body: string, props: Props = {}) {
+  let container!: HTMLElement;
+  const rendered = await render(CardBody, { body, card: () => container, ...props });
+  container = rendered.container;
+  return { container, changeTo: (next: string) => rendered.rerender({ body: next }) };
+}
+
+it("本文を出し、渡した処理と仕組みを入力欄に付ける", async () => {
+  const oninput = vi.fn();
+  const attached = vi.fn();
+  await shown("本文", { oninput, [createAttachmentKey()]: attached });
+  await expect.element(input).toHaveValue("本文");
+  expect(attached).toHaveBeenCalledWith(textarea());
+  await userEvent.type(input, "足す");
+  expect(oninput).toHaveBeenCalled();
+});
+
+it("差し込んだものは、入力欄の後、「全て表示」の前に出す", async () => {
+  const children = createRawSnippet(() => ({ render: () => "<a href='#x'>差し込み</a>" }));
+  await shown(ELEVEN_LINES, { children });
+  const link = page.getByRole("link", { name: "差し込み" }).element();
+  expect(textarea().compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(link.compareDocumentPosition(showAll.element())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it("書き足して行が増えたら、高さを合わせる(1行の欄のまま、続きを隠さない)", async () => {
+  await shown("1行目");
+  const oneLine = textarea().clientHeight;
+  await userEvent.type(input, "{Enter}2行目{Enter}3行目");
+  expect(textarea().clientHeight).toBeGreaterThan(oneLine);
+  expect(textarea().clientHeight).toBeGreaterThanOrEqual(textarea().scrollHeight);
+});
+
+it("readonly なら、書き換えられない", async () => {
+  await shown("本文", { readonly: true });
+  await expect.element(input).toHaveAttribute("readonly");
+});
+
+describe("折りたたみ", () => {
+  it("10行を超えたら、たたんで出す(高さを止め、下の端を薄くし、「全て表示」を出す)", async () => {
+    await shown(ELEVEN_LINES);
+    await expect.element(showAll).toBeInTheDocument();
+    expect(textarea().style.maxHeight).not.toBe("");
+    expect(textarea()).toHaveClass("mask-b-from-70%");
+    expect(textarea().clientHeight).toBeLessThan(textarea().scrollHeight);
+  });
+
+  it("10行までなら、たたまない", async () => {
+    await shown(TEN_LINES);
+    await expect.element(showAll).not.toBeInTheDocument();
+    expect(textarea().style.maxHeight).toBe("");
+  });
+
+  it("「全て表示」で全文を出し、「折りたたむ」でたたむ", async () => {
+    await shown(ELEVEN_LINES);
+    await userEvent.click(showAll);
+    await expect.element(fold).toBeInTheDocument();
+    expect(textarea().style.maxHeight).toBe("");
+    expect(textarea()).not.toHaveClass("mask-b-from-70%");
+    await expect
+      .poll(() => textarea().clientHeight)
+      .toBeGreaterThanOrEqual(textarea().scrollHeight);
+    await userEvent.click(fold);
+    await expect.element(showAll).toBeInTheDocument();
+  });
+
+  it("たたんだら、カードの上の端が画面の外に出たときは、カードの頭まで戻す", async () => {
+    const { container: card } = await shown(ELEVEN_LINES);
+    // 画面を下に送れるよう、カードの後ろに余白を足す。前にも余白を足し、カードの頭が画面の頭と別の所になるようにする
+    // (渡したカードではなく、画面の頭まで戻していたら気付けるように)
+    const spacer = document.body.appendChild(document.createElement("div"));
+    spacer.style.height = "3000px";
+    const before = document.createElement("div");
+    before.style.height = "500px";
+    card.before(before);
+    onTestFinished(() => {
+      spacer.remove();
+      before.remove();
+    });
+    await userEvent.click(showAll);
+    scrollBy(0, card.getBoundingClientRect().top + 100);
+    expect(card.getBoundingClientRect().top).toBeLessThan(0);
+    // 押す前に画面を動かさないよう、要素を直接押す(userEvent は、押す前に要素が見える所まで画面を動かす)
+    (fold.element() as HTMLElement).click();
+    await expect.poll(() => card.getBoundingClientRect().top).toBe(0);
+  });
+
+  it("書ける欄は、選んだら全文を出す(続きが隠れたまま書かないように)。渡した onfocus も呼ぶ", async () => {
+    const onfocus = vi.fn();
+    await shown(ELEVEN_LINES, { onfocus });
+    await userEvent.click(input);
+    await expect.element(fold).toBeInTheDocument();
+    expect(onfocus).toHaveBeenCalled();
+  });
+
+  it("読むだけの欄は、選んでも全文を出さない", async () => {
+    await shown(ELEVEN_LINES, { readonly: true });
+    await userEvent.click(input);
+    await expect.element(showAll).toBeInTheDocument();
+  });
+
+  it("本文が変わったら(ほかの端末やタブの変更)、たたむかを確かめ直す", async () => {
+    const { changeTo } = await shown(TEN_LINES);
+    await changeTo(ELEVEN_LINES);
+    await expect.element(showAll).toBeInTheDocument();
+    await changeTo(TEN_LINES);
+    await expect.element(showAll).not.toBeInTheDocument();
+  });
+});

@@ -1,0 +1,62 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { HTMLTextareaAttributes } from "svelte/elements";
+  import { autosize } from "../../autosize";
+  import CollapseToggle from "./CollapseToggle.svelte";
+  import { Collapsible } from "./collapsible.svelte";
+
+  // カードの本文の欄。全てのメモのカードとゴミ箱のカードで使い、見た目と折りたたみを揃える。
+  // body: 本文。card: 「折りたたむ」で、画面の外に出た頭まで戻すカード。readonly: 読むだけ(ゴミ箱)。
+  // textarea: 入力欄(呼ぶ側が bind:textarea で受け取る)。
+  // children: 入力欄と「全て表示」の間に差し込むもの(全てのメモのカードの「リンクを開く」の吹き出し。入力欄のすぐ後に置き、Tab で移れるように)。
+  // ほか(入力・選んだとき等の処理と、{@attach} で付ける仕組み)は、そのまま入力欄に渡す
+  let {
+    body,
+    card,
+    readonly = false,
+    textarea = $bindable(),
+    children,
+    onfocus,
+    ...rest
+  }: {
+    body: string;
+    card: () => HTMLElement;
+    readonly?: boolean;
+    textarea?: HTMLTextAreaElement;
+    children?: Snippet;
+  } & Omit<HTMLTextareaAttributes, "value" | "class" | "style" | "rows" | "readonly"> = $props();
+
+  // 長い本文は、決まった行数で止めて折りたたむ
+  const collapsible = new Collapsible();
+
+  // 本文が変わったとき(入力・ほかの端末やタブからの変更)に確かめ直す。
+  // ほかからの変更では入力のイベントが起きず、高さも合わせ直されないため、ここで合わせる
+  $effect(() => {
+    void body;
+    collapsible.measure();
+  });
+</script>
+
+<!-- 吹き出しの位置の基準にするため relative にする -->
+<div class="relative flex min-w-0 flex-1 flex-col gap-1">
+  <!-- daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
+       折りたたんでいる間は、下の端を薄くして続きがあることを示す。
+       書ける欄は、選んだら全文を出す(続きが隠れたまま書かないように) -->
+  <textarea
+    bind:this={textarea}
+    class={["textarea textarea-ghost min-h-0 w-full", collapsible.collapsed && "mask-b-from-70%"]}
+    style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
+    rows="1"
+    aria-label="メモ"
+    {readonly}
+    value={body}
+    {...rest}
+    onfocus={(e) => {
+      if (!readonly) collapsible.expand();
+      onfocus?.(e);
+    }}
+    {@attach autosize}
+    {@attach collapsible.attach}></textarea>
+  {@render children?.()}
+  <CollapseToggle {collapsible} {card} class="self-start" />
+</div>

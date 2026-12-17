@@ -1,10 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Icon from "../../Icon.svelte";
-  import { autosize } from "../../autosize";
   import CardThumbnails from "./CardThumbnails.svelte";
-  import CollapseToggle from "./CollapseToggle.svelte";
-  import { Collapsible } from "./collapsible.svelte";
+  import CardBody from "./CardBody.svelte";
   import type { Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
@@ -13,15 +11,6 @@
   // ondelete: 「完全に削除」を押したとき。確かめてから消すため、消すのは呼んだ側(TrashList)が行う
   let { memo, ondelete }: { memo: Memo; ondelete: () => void } = $props();
   let article: HTMLElement;
-
-  // 長い本文は、全てのメモのカードと同じ行数で止めて折りたたむ
-  const collapsible = new Collapsible();
-
-  // ほかの端末やタブから本文が変わったときに、高さと長さを確かめ直す
-  $effect(() => {
-    void memo.body;
-    collapsible.measure();
-  });
 </script>
 
 {#snippet iconButton(label: string, className: string, onclick: () => void, icon: Snippet)}
@@ -58,7 +47,7 @@
 {/snippet}
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
-     見た目を全てのメモのカードと揃え、折りたたみの仕組みも同じものを使うため、読むだけの入力欄で出す
+     見た目と折りたたみを全てのメモのカードと揃えるため、同じ本文の欄(CardBody)を、読むだけで出す
      (本文を選んで写すこともできる)。枠の線の濃さは、全てのメモのカードと同じ(選んでいる間は濃くする) -->
 <article
   class="card bg-base-100 border border-line focus-within:border-line-strong"
@@ -74,21 +63,7 @@
          何をするかは、マウスを重ねたとき(title)と読み上げで、名前(上の列のボタンと同じく名詞の形)で伝える。
          完全削除は赤にする(取り消せないため) -->
     <div class="flex items-start gap-2">
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <textarea
-          class={[
-            "textarea textarea-ghost min-h-0 w-full",
-            collapsible.collapsed && "mask-b-from-70%",
-          ]}
-          style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
-          rows="1"
-          aria-label="メモ"
-          readonly
-          value={memo.body}
-          {@attach autosize}
-          {@attach collapsible.attach}></textarea>
-        <CollapseToggle {collapsible} card={() => article} class="self-start" />
-      </div>
+      <CardBody body={memo.body} card={() => article} readonly />
       <div class="flex gap-1">
         {@render iconButton("復元", "", () => memos.restore(memo.id), restoreIcon)}
         {@render iconButton("完全削除", "text-error", ondelete, deleteForeverIcon)}

@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../../test/color";
@@ -111,20 +111,12 @@ it("本文を選んでも、画像を付けることも外すこともできな�
   await expect.element(page.getByRole("button", { name: "画像を添付" })).not.toBeInTheDocument();
 });
 
-describe("長い本文", () => {
-  it("10行を超えたら、たたんで出し、「全て表示」で全文を出す", async () => {
-    await shown(lines(11));
-    const textarea = body.element() as HTMLTextAreaElement;
-    await expect.poll(() => textarea.clientHeight).toBeLessThan(textarea.scrollHeight);
-    await userEvent.click(showAll);
-    await expect.poll(() => textarea.clientHeight).toBeGreaterThanOrEqual(textarea.scrollHeight);
-  });
-
-  it("10行まではたたまず、「全て表示」も出さない", async () => {
-    await shown(lines(10));
-    await expect.element(body).toBeVisible();
-    await expect.element(showAll).not.toBeInTheDocument();
-  });
+// たたむ・出すの細かい所は、CardBody のテストで確かめている
+it("長い本文はたたみ、本文を選んでも全文を出さない(読むだけの欄として渡している)", async () => {
+  await shown(lines(11));
+  await expect.element(showAll).toBeInTheDocument();
+  await userEvent.click(body);
+  await expect.element(showAll).toBeInTheDocument();
 });
 
 it("送れるのを待っているメモには、本文・ボタンに重ならないように印を付ける(1行のメモでも)", async () => {

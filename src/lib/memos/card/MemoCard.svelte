@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import Icon, { CROSS } from "../../Icon.svelte";
-  import { autosize } from "../../autosize";
   import { Attachments } from "../../images/attach/attachments.svelte";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
   import ImagePicker from "../../images/attach/ImagePicker.svelte";
@@ -9,9 +8,8 @@
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
   import { keepFocus } from "../../keep-focus";
   import { CardFocus } from "./card-focus.svelte";
+  import CardBody from "./CardBody.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
-  import CollapseToggle from "./CollapseToggle.svelte";
-  import { Collapsible } from "./collapsible.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
   import { isEmptyMemo, isTooLong, lengthLabel, type Memo } from "#shared/memo";
@@ -23,18 +21,10 @@
 
   let { memo }: { memo: Memo } = $props();
   let article: HTMLElement;
-  let textarea: HTMLTextAreaElement;
+  // 本文の入力欄(CardBody から bind:textarea で受け取る)
+  let textarea = $state<HTMLTextAreaElement>();
 
-  // 長い本文は、決まった行数で止めて折りたたむ
-  const collapsible = new Collapsible();
   const bubble = new LinkBubble();
-
-  // 本文が変わったとき(入力・ほかの端末やタブからの変更)に確かめ直す。
-  // ほかからの変更では入力のイベントが起きず、高さも合わせ直されないため、ここで合わせる
-  $effect(() => {
-    void memo.body;
-    collapsible.measure();
-  });
 
   // 付け足す画像。縮め終えたら、すぐメモに付ける(カードはもうメモのため、「追加」のボタンはない)。
   // 上限の枚数は、もう添付した画像と合わせて数える
@@ -81,7 +71,7 @@
   // 空いた所を押したら、本文を書けるようにする(本文の終わりにカーソルを置く。書いている間なら、カーソルは動かさない)。
   // 触れた瞬間ではなく、押し終えたときにする(スマホで、カードに触れて一覧をスクロールしただけで、キーボードが出ないように)
   function onclick(e: MouseEvent) {
-    if (!isEmptyArea(e.target) || document.activeElement === textarea) return;
+    if (!textarea || !isEmptyArea(e.target) || document.activeElement === textarea) return;
     textarea.focus();
     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
   }
@@ -120,32 +110,18 @@
       </p>
     {/if}
     <div class="flex items-start gap-2">
-      <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先)。
-           吹き出しの位置の基準にするため relative にする -->
-      <div class="relative flex min-w-0 flex-1 flex-col gap-1">
-        <!-- daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
-             折りたたんでいる間は、下の端を薄くして続きがあることを示す -->
-        <textarea
-          bind:this={textarea}
-          class={[
-            "textarea textarea-ghost min-h-0 w-full",
-            collapsible.collapsed && "mask-b-from-70%",
-          ]}
-          style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
-          rows="1"
-          aria-label="メモ"
-          value={memo.body}
-          oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
-          onpaste={onImagePaste((files) => void attach(files))}
-          onfocus={() => {
-            collapsible.expand();
-            bubble.update();
-          }}
-          onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
-          {@attach autosize}
-          {@attach collapsible.attach}
-          {@attach bubble.attachTextarea}
-          {@attach history.attach}></textarea>
+      <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
+      <CardBody
+        body={memo.body}
+        card={() => article}
+        bind:textarea
+        oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
+        onpaste={onImagePaste((files) => void attach(files))}
+        onfocus={() => bubble.update()}
+        onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
+        {@attach bubble.attachTextarea}
+        {@attach history.attach}
+      >
         <!-- 押しても入力欄を選んだままにする(入力欄から離れると、吹き出しが消えるため)。
              URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
              背景はカードより一段濃くし、本文と見分けやすくする -->
@@ -165,8 +141,7 @@
             リンクを開く ↗
           </a>
         {/if}
-        <CollapseToggle {collapsible} card={() => article} class="self-start" />
-      </div>
+      </CardBody>
       <button
         class="btn btn-ghost btn-square btn-sm"
         type="button"
