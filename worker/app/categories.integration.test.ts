@@ -5,6 +5,7 @@ import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
 import { memosSeq, save as saveMemo } from "../test/memos";
+import { expectInvalid } from "../test/responses";
 
 beforeAll(signIn);
 
@@ -93,11 +94,6 @@ describe("削除(DELETE)", () => {
 
 describe("受け付ける値", () => {
   const category: CategoryInput = { name: "名前", position: 0, createdAt: 1, updatedAt: 1 };
-
-  async function expectInvalid(res: Response): Promise<void> {
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
-  }
 
   it("ID が UUID でなければ 400(PUT・DELETE とも)", async () => {
     await expectInvalid(await putRaw("not-a-uuid", category));

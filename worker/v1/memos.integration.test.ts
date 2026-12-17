@@ -4,6 +4,7 @@ import { signIn, newId } from "../test/api";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { find, memosSeq, save, remove } from "../test/memos";
 import type { ExternalMemo, ExternalMemosResponse } from "./memos";
+import { expectInvalid } from "../test/responses";
 
 // メモとカテゴリは、画面用の API(サインインした端末)で入れ、外部用の API で取得する
 beforeAll(signIn);
@@ -133,8 +134,7 @@ describe("カテゴリで絞る", () => {
 
   it("ID でも none でもなければ、ほかと同じ形の 400", async () => {
     const res = await fetchMemos("?category=abc");
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
+    await expectInvalid(res);
   });
 });
 
@@ -187,8 +187,7 @@ describe("DELETE /api/v1/memos/:id", () => {
 
   it("ID の形でなければ、ほかと同じ形の 400", async () => {
     const res = await deleteMemo("not-a-uuid");
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
+    await expectInvalid(res);
   });
 
   it("専用トークンがなければ 401", async () => {

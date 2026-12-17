@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { MAX_IMAGE_BYTES } from "#shared/image";
 import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
+import { expectInvalid } from "../test/responses";
 
 beforeAll(signIn);
 
@@ -111,7 +112,7 @@ describe("受け付ける値", () => {
       const max = MAX_IMAGE_BYTES[kind];
       expect((await putImage(`${newId()}/${kind}`, webp(max))).status).toBe(204);
       const id = newId();
-      expect((await putImage(`${id}/${kind}`, webp(max + 1))).status).toBe(400);
+      await expectInvalid(await putImage(`${id}/${kind}`, webp(max + 1)));
       expect((await getImage(`${id}/${kind}`)).status).toBe(404);
     },
   );
@@ -126,7 +127,7 @@ describe("受け付ける値", () => {
         "content-length": String(MAX_IMAGE_BYTES.thumb + 1),
       },
     });
-    expect(res.status).toBe(400);
+    await expectInvalid(res);
     expect((await getImage(`${id}/thumb`)).status).toBe(404);
   });
 
@@ -144,19 +145,19 @@ describe("受け付ける値", () => {
       body,
       headers: { "content-type": "image/webp" },
     });
-    expect(res.status).toBe(400);
+    await expectInvalid(res);
     expect((await getImage(`${id}/thumb`)).status).toBe(404);
   });
 
   it("空の中身は 400", async () => {
-    expect((await putImage(`${newId()}/large`, new Uint8Array())).status).toBe(400);
+    await expectInvalid(await putImage(`${newId()}/large`, new Uint8Array()));
   });
 
   it.each(["image/jpeg", "image/png", "image/gif", "application/octet-stream", "text/html"])(
     "WebP 以外の形式(%s)は 400",
     async (type) => {
       const id = newId();
-      expect((await putImage(`${id}/large`, webp(), type)).status).toBe(400);
+      await expectInvalid(await putImage(`${id}/large`, webp(), type));
       expect((await getImage(`${id}/large`)).status).toBe(404);
     },
   );
@@ -172,7 +173,7 @@ describe("受け付ける値", () => {
     ["WebP と言って、WEBP の印はあっても頭が RIFF ではない中身", "image/webp", notRiff()],
   ] as const)("中身が形式と違うもの(%s)は 400", async (_, type, bytes) => {
     const id = newId();
-    expect((await putImage(`${id}/large`, bytes, type)).status).toBe(400);
+    await expectInvalid(await putImage(`${id}/large`, bytes, type));
     expect((await getImage(`${id}/large`)).status).toBe(404);
   });
 
@@ -180,8 +181,8 @@ describe("受け付ける値", () => {
     ["UUID ではない ID", "not-a-uuid/large"],
     ["large・thumb 以外", `${crypto.randomUUID()}/original`],
   ])("%s は、置くのも返すのも 400", async (_, path) => {
-    expect((await putImage(path, webp())).status).toBe(400);
-    expect((await getImage(path)).status).toBe(400);
+    await expectInvalid(await putImage(path, webp()));
+    await expectInvalid(await getImage(path));
   });
 });
 

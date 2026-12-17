@@ -5,6 +5,7 @@ import { MAX_BODY_LENGTH } from "#shared/memo";
 import { signIn, newId } from "../test/api";
 import { upload } from "../test/images";
 import { api, find, memosSeq, pull, save, sendRaw, remove } from "../test/memos";
+import { expectInvalid } from "../test/responses";
 
 beforeAll(signIn);
 
@@ -313,11 +314,6 @@ describe("削除(DELETE)", () => {
 });
 
 describe("受け付ける値", () => {
-  async function expectInvalid(res: Response): Promise<void> {
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
-  }
-
   it("ID が UUID でなければ 400(PATCH・DELETE とも)", async () => {
     await expectInvalid(await sendRaw("not-a-uuid", memo));
     await expectInvalid(await api("/not-a-uuid", { method: "DELETE" }));

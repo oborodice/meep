@@ -4,6 +4,7 @@ import { app } from "./index";
 import { currentBuild } from "./test/build";
 import { upload } from "./test/images";
 import { signInCookie } from "./test/sign-in";
+import { expectInvalid } from "./test/responses";
 
 let cookie: string;
 
@@ -62,8 +63,7 @@ describe("エラーの返し方", () => {
         categoryId: null,
       }),
     });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
+    await expectInvalid(res);
   });
 
   it("JSON として読めない本文も、ほかと同じ形の 400 にし、記録に残す(本文は残さない)", async () => {
@@ -74,8 +74,7 @@ describe("エラーの返し方", () => {
       headers: { cookie, "content-type": "application/json" },
       body: "{bad",
     });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
+    await expectInvalid(res);
     expect(warn).toHaveBeenCalledOnce();
     const logged = warn.mock.calls[0].join(" ");
     expect(logged).toContain(`PATCH /api/app/memos/${id}`);
@@ -112,7 +111,7 @@ describe("ブラウザの守りの設定", () => {
     ["ふつうの応答", () => call("/api/health")],
     ["知らない URL(404)", () => call("/api/nothing")],
     ["サインインしていない(401)", () => call("/api/app/memos?since=0")],
-    ["版の印が違う(409)", () => exports.default.fetch("https://meep.test/api/app/memos?since=0")],
+    ["版の印がない(409)", () => exports.default.fetch("https://meep.test/api/app/memos?since=0")],
     [
       "読めない本文(400)",
       () =>
@@ -163,7 +162,7 @@ describe("版の印(画面が古いか)", () => {
   it("サインインも、版の印が違えば 409", async () => {
     const res = await exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "x-meep-build": "old-build", "content-type": "application/json" },
       body: JSON.stringify({ passphrase: env.PASSPHRASE }),
     });
     expect(res.status).toBe(409);

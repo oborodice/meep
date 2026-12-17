@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { app } from "../index";
 import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
+import { expectInvalid } from "../test/responses";
 
 // 外部から使う API の入り口(/api/v1)。まだ操作がないため、通ったかは 404(知らない URL)で見る
 
@@ -35,14 +36,12 @@ describe("専用トークン", () => {
 
   it("トークンに使えない文字があれば、比べずに 400", async () => {
     const res = await call(bearer(`${env.API_TOKEN}!`));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
+    await expectInvalid(res);
   });
 
   it("Bearer の形でなければ、ほかと同じ形の 400", async () => {
     const res = await call({ authorization: `Basic ${env.API_TOKEN}` });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Invalid request" });
+    await expectInvalid(res);
   });
 
   it("サーバに専用トークンが入っていなければ、誰も通さない", async () => {

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { devices, signInAttempts } from "../schema";
 import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
+import { expectInvalid } from "../test/responses";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -176,8 +177,7 @@ describe("サインイン", () => {
   ])("パスフレーズが%sなら、照合せずに 400(失敗にも数えない)", async (_, body) => {
     for (let i = 0; i < 5; i++) {
       const res = await postSignIn(body);
-      expect(res.status).toBe(400);
-      expect(await res.json()).toEqual({ error: "Invalid request" });
+      await expectInvalid(res);
     }
     expect((await signIn()).status).toBe(204);
   });
