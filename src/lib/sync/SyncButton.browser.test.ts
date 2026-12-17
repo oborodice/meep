@@ -1,4 +1,5 @@
 import { expect, it, onTestFinished, vi } from "vitest";
+import { emulateMedia } from "../../test/chromium";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { syncNow } from "./sync";
@@ -35,14 +36,29 @@ it.each([
   await vi.waitFor(() => expect(syncStatus.showResult).toHaveBeenCalledWith(ok));
 });
 
+// アイコンが回っているか(付けたクラスではなく、動きが本当に動いているかで見る)
+function spinning(container: HTMLElement): boolean {
+  return container.querySelector("svg")!.getAnimations().length > 0;
+}
+
 it("同期している間は押せず、アイコンを回す。終わったら戻す", async () => {
   const finish = pendingSync();
   const { container } = await render(SyncButton);
-  const icon = () => container.querySelector("svg");
   await button.click();
   await expect.element(button).toBeDisabled();
-  expect(icon()).toHaveClass("animate-spin");
+  expect(spinning(container)).toBe(true);
   finish(true);
   await expect.element(button).toBeEnabled();
-  expect(icon()).not.toHaveClass("animate-spin");
+  expect(spinning(container)).toBe(false);
+});
+
+it("動きを減らす設定の端末では、同期している間も回さない(押せない見た目で、最中だと分かる)", async () => {
+  await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
+  const finish = pendingSync();
+  const { container } = await render(SyncButton);
+  await button.click();
+  await expect.element(button).toBeDisabled();
+  expect(spinning(container)).toBe(false);
+  finish(true);
+  await expect.element(button).toBeEnabled();
 });

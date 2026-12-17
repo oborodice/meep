@@ -17,11 +17,12 @@
 </script>
 
 <!-- 同期ボタン。ほかの端末の変更を30秒待たずに見たいとき、送れたかを確かめたいときに押す。
-     同期している間は押せなくし、アイコンを回す。結果は同期の知らせ(SyncStatus.svelte。画面の下に重ねて出す)に出す -->
+     同期している間は押せなくし(押せないボタンの見た目で、アイコンが薄くなる)、アイコンを回す。
+     動きを減らす設定の端末では回さない(押せない見た目で、同期の最中だと分かる)。結果は同期の知らせ(SyncStatus.svelte。画面の下に重ねて出す)に出す -->
 <IconButton
   label="同期"
   size="md"
-  iconClass={{ "animate-spin": syncing }}
+  iconClass={{ "motion-safe:animate-spin": syncing }}
   disabled={syncing}
   {onclick}
 >

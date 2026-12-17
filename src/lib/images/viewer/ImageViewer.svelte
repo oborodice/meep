@@ -105,11 +105,11 @@
   {onkeydown}
 >
   <div class="relative size-full">
-    <!-- 払う所は、画面いっぱい(ボタンは、この上に重ねる)。払っている間は指に付いて動き、離したら動いて戻る。
+    <!-- 払う所は、画面いっぱい(ボタンは、この上に重ねる)。払っている間は指に付いて動き、離したら動いて戻る(動きを減らす設定の端末では、すぐ戻る)。
          絵の外を押すと閉じる(キーボードでは Esc で閉じられるため、押すことだけを受ける) -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
-      class={["grid size-full p-12", !swipe.dragging && "transition-transform"]}
+      class={["grid size-full p-12", !swipe.dragging && "motion-safe:transition-transform"]}
       style:transform="translateX({swipe.offset}px)"
       onpointerdown={(e) => (pressedAt = { x: e.clientX, y: e.clientY })}
       {onclick}

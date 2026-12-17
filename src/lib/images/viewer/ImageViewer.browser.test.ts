@@ -341,11 +341,24 @@ describe("左右に払う", () => {
     send(window, "pointermove", 250);
     await expect.poll(() => area.style.transform).toBe("translateX(-50px)");
     // 払っている間は、指に遅れないよう、戻すときの動きを付けない
-    expect(area.classList).not.toContain("transition-transform");
+    expect(area.getAnimations()).toHaveLength(0);
     send(window, "pointerup", 250);
     await expect.poll(() => area.style.transform).toBe("translateX(0px)");
     // 離したら、元の位置へ動いて戻る
-    expect(area.classList).toContain("transition-transform");
+    await expect.poll(() => area.getAnimations().length).toBeGreaterThan(0);
+  });
+
+  it("動きを減らす設定の端末では、離したら動かさずに、すぐ元の位置に戻す", async () => {
+    await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await show(1);
+    const area = await swipeArea();
+    send(area, "pointerdown", 300);
+    send(window, "pointermove", 250);
+    await expect.poll(() => area.style.transform).toBe("translateX(-50px)");
+    send(window, "pointerup", 250);
+    await expect.poll(() => area.style.transform).toBe("translateX(0px)");
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(area.getAnimations()).toHaveLength(0);
   });
 });
 
