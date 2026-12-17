@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
+import { isInert } from "../../test/inert";
 import { isOneLine } from "../../test/one-line";
 import { cssColor } from "../../test/color";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
@@ -244,6 +245,107 @@ describe("狭い画面", () => {
     await menuButton.click();
     await page.getByRole("link", { name: "ゴミ箱" }).click();
     await expect.element(sidebar).not.toBeVisible();
+  });
+
+  describe("キーボード・読み上げ", () => {
+    // 引き出したままか。閉じ始めても、隠れるまで少し待つため(daisyUI)、見えるかではなく、ボタンの状態で見る
+    async function expectStillOpen() {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
+    }
+
+    it("引き出したら、選んでいる場所を、サイドバーの今の画面の項目に移す", async () => {
+      fakeCategories.list = [category("c1", "買い物")];
+      fakeRoute.current = categoryRoute("c1");
+      await show();
+      await menuButton.click();
+      await expect.element(page.getByRole("link", { name: "買い物" })).toHaveFocus();
+    });
+
+    it("今の画面の項目がサイドバーにないとき(ないカテゴリ)は、最初の項目を選ぶ", async () => {
+      fakeRoute.current = categoryRoute("missing");
+      await show();
+      await menuButton.click();
+      await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+    });
+
+    it("引き出したまま広い画面にしたら、中身を操作できるようにする(横に並べたサイドバーは、中身を隠さないため)", async () => {
+      await show();
+      await menuButton.click();
+      await expect.poll(() => isInert(content.element())).toBe(true);
+      await page.viewport(WIDE.width, WIDE.height);
+      await expect.poll(() => isInert(content.element())).toBe(false);
+    });
+
+    it("引き出している間は、後ろの中身を操作できず、上の列は操作できる(同じボタンで閉じられるように)", async () => {
+      await show();
+      expect(isInert(content.element())).toBe(false);
+      await menuButton.click();
+      await expect.poll(() => isInert(content.element())).toBe(true);
+      expect(isInert(menuButton.element())).toBe(false);
+      expect(isInert(action.element())).toBe(false);
+      await menuButton.click();
+      await expect.poll(() => isInert(content.element())).toBe(false);
+    });
+
+    it.each([
+      ["Esc", () => userEvent.keyboard("{Escape}")],
+      ["メニューのボタン", () => menuButton.click()],
+      [
+        "外を押す",
+        () => page.getByLabelText("メニューを閉じる").click({ position: { x: 380, y: 400 } }),
+      ],
+      ["画面を選ぶ", () => page.getByRole("link", { name: "ゴミ箱" }).click()],
+    ])("%sで閉じたら、選んでいる場所をメニューのボタンに戻す", async (_, close) => {
+      await show();
+      await menuButton.click();
+      await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+      await close();
+      await expect.element(sidebar).not.toBeVisible();
+      await expect.element(menuButton).toHaveFocus();
+    });
+
+    it("見えるようになる前に閉じたら、後でサイドバーが見えても(広い画面にした等)、その中を選ばない", async () => {
+      await show();
+      await menuButton.click();
+      await userEvent.keyboard("{Escape}");
+      await page.viewport(WIDE.width, WIDE.height);
+      await expect.element(sidebar).toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(sidebar.element().contains(document.activeElement)).toBe(false);
+    });
+
+    it("確かめの画面の Esc では、確かめの画面だけを閉じ、サイドバーは閉じない", async () => {
+      fakeCategories.list = [category("c1", "買い物")];
+      await show();
+      await menuButton.click();
+      await page.getByRole("button", { name: "「買い物」を削除" }).click();
+      await expect.element(page.getByRole("dialog")).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+      await expectStillOpen();
+    });
+
+    it("名前の入力欄の Esc では、名前の変更だけをやめ、サイドバーは閉じない", async () => {
+      fakeCategories.list = [category("c1", "買い物")];
+      await show();
+      await menuButton.click();
+      await page.getByRole("button", { name: "「買い物」の名前を変更" }).click();
+      await expect.element(page.getByRole("textbox")).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      await expect.element(page.getByRole("textbox")).not.toBeInTheDocument();
+      await expectStillOpen();
+    });
+
+    it("引き出しの仕組みの、見えないチェックボックスは、Tab で止まらず、読み上げにも出さない", async () => {
+      await show();
+      await expect.element(page.getByRole("checkbox")).not.toBeInTheDocument();
+      menuButton.element().focus();
+      for (let i = 0; i < 10; i++) {
+        await userEvent.tab();
+        expect(document.activeElement).not.toBeInstanceOf(HTMLInputElement);
+      }
+    });
   });
 
   it("広い画面で閉じていても、閉じて始める(広い画面の状態は使わない)", async () => {

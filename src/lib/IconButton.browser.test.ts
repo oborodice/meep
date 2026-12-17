@@ -50,3 +50,20 @@ it("busy の間は、アイコンを回る印に替える", async () => {
   expect(button.element().querySelector("svg")).toBeNull();
   expect(button.element().querySelector(".loading-spinner")).not.toBeNull();
 });
+
+it("ボタンの要素を、使う側に渡す(選んでいる場所を移すとき等)", async () => {
+  let element: HTMLButtonElement | undefined;
+  // 受け取り方(bind)を本物と同じにするため、渡す値を作り直さずにそのまま渡す
+  await render(IconButton, {
+    label: "削除",
+    size: "sm",
+    children: line,
+    get element() {
+      return element;
+    },
+    set element(value) {
+      element = value;
+    },
+  });
+  expect(element).toBe(button.element());
+});

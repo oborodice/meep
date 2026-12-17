@@ -7,10 +7,14 @@
   import { NAMES } from "./routes";
   import PageTitle from "./PageTitle.svelte";
   import Sidebar from "./Sidebar.svelte";
+  import { focusWhenVisible } from "./focus-when-visible";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 
   // actions: 上の列の右に置くもの。children: 画面の中身
   let { actions, children }: { actions: Snippet; children: Snippet } = $props();
+
+  // 三本線(開け閉めのボタンの絵)
+  const MENU = "M4 6h16M4 12h16M4 18h16";
 
   // 狭い画面で、サイドバーを引き出しているか。いつも閉じて始める
   let drawerOpen = $state(false);
@@ -51,18 +55,48 @@
     return () => cancelAnimationFrame(frame);
   });
 
+  // 狭い画面で引き出したサイドバーを、キーボード・読み上げでも使えるようにする。
+  // 開いたら、選んでいる場所をサイドバーの中(今の画面の項目。なければ最初の項目)に移す。
+  // 閉じたら(三本線・外を押す・Esc・画面を選ぶ)、三本線のボタンに戻す(見えなくなったサイドバーの中に残さない)。
+  // ほかの所を選んでいたとき(閉じた後に、移った画面で書き始めた等)は、そのままにする。
+  // 引き出しは、押してから少し待って見えるようになる(daisyUI。見えない間は選べない)ため、見えてから選ぶ
+  let drawerSide: HTMLElement;
+  // 引き出しの仕組みの、見えないチェックボックス。外(暗い所)を押して閉じると、ここが選ばれる
+  let drawerToggle: HTMLInputElement;
+  let narrowMenu = $state<HTMLButtonElement>();
+  let wasDrawerOpen = false;
+  $effect(() => {
+    if (drawerOpen === wasDrawerOpen) return;
+    wasDrawerOpen = drawerOpen;
+    if (drawerOpen) {
+      const links = [...drawerSide.querySelectorAll<HTMLElement>("nav a")];
+      const target = links.find((link) => link.ariaCurrent === "page") ?? links[0];
+      // 閉じたら、選び直すのをやめる(この処理が、閉じたときにもう一度動く前に、やめる関数を呼ぶ)
+      return target && focusWhenVisible(target);
+    } else if (
+      drawerSide.contains(document.activeElement) ||
+      document.activeElement === drawerToggle ||
+      document.activeElement === document.body
+    ) {
+      narrowMenu?.focus();
+    }
+  });
+
+  // 引き出している間は、Esc で閉じる。確かめの画面(dialog)の Esc・名前の入力欄の Esc(やめる)・変換中の Esc は、
+  // そちらに任せ、閉じない
+  function closeOnEscape(e: KeyboardEvent) {
+    if (!drawerOpen || e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
+    if (e.target instanceof Element && e.target.closest("dialog")) return;
+    drawerOpen = false;
+  }
+
   function toggleSidebar() {
     sidebarOpen = !sidebarOpen;
     saveSidebarOpen(sidebarOpen);
   }
 </script>
 
-<!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
-{#snippet menuButton(shownOn: string, open: boolean, onclick: () => void)}
-  <IconButton label="メニュー" size="md" class={shownOn} aria-expanded={open} {onclick}>
-    <path d="M4 6h16M4 12h16M4 18h16" />
-  </IconButton>
-{/snippet}
+<svelte:window onkeydown={closeOnEscape} />
 
 <!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように
      (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる) -->
@@ -70,8 +104,26 @@
   class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2"
   bind:offsetHeight={headerHeight}
 >
-  {@render menuButton("md:hidden", drawerOpen, () => (drawerOpen = !drawerOpen))}
-  {@render menuButton("hidden md:inline-flex", sidebarOpen, toggleSidebar)}
+  <!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
+  <IconButton
+    label="メニュー"
+    size="md"
+    class="md:hidden"
+    aria-expanded={drawerOpen}
+    onclick={() => (drawerOpen = !drawerOpen)}
+    bind:element={narrowMenu}
+  >
+    <path d={MENU} />
+  </IconButton>
+  <IconButton
+    label="メニュー"
+    size="md"
+    class="hidden md:inline-flex"
+    aria-expanded={sidebarOpen}
+    onclick={toggleSidebar}
+  >
+    <path d={MENU} />
+  </IconButton>
   <PageTitle {title} />
   <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->
   <div class="ml-auto flex shrink-0 items-center gap-2">
@@ -83,8 +135,19 @@
      (md:drawer-open)にし、閉じるときは幅を0にして隠す(下)。サイドバーは上の列の下から始め、上の列を隠さない
      (狭い画面で引き出したときも、同じボタンで閉じられるように) -->
 <div class="drawer md:drawer-open">
-  <input id="sidebar" type="checkbox" class="drawer-toggle" bind:checked={drawerOpen} />
-  <div class="drawer-content">
+  <!-- 引き出しの仕組み(daisyUI)のための、見えないチェックボックス。Tab で止まらず、読み上げにも出さない
+       (開け閉めは三本線のボタンで行う) -->
+  <input
+    id="sidebar"
+    type="checkbox"
+    class="drawer-toggle"
+    tabindex="-1"
+    aria-hidden="true"
+    bind:checked={drawerOpen}
+    bind:this={drawerToggle}
+  />
+  <!-- 引き出している間は、後ろの中身を操作できなくする(Tab でたどれず、読み上げでも読まない)。上の列は、閉じるために残す -->
+  <div class="drawer-content" inert={drawerOpen && !wide.current}>
     <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
     <main
       class="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col gap-4 p-4"
@@ -104,6 +167,7 @@
        閉じた一瞬だけ中身が暗くなり、光ったように見えた。
        境目をまたいだ瞬間は、中のものも含めて動きを止める(上の crossing) -->
   <div
+    bind:this={drawerSide}
     class={[
       "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
       sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
