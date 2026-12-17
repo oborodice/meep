@@ -15,6 +15,7 @@ import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { rememberNeighbor } from "../trash-focus";
+import { quietPeriod } from "../../../test/wait";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -339,7 +340,7 @@ describe("画像を付ける・外す", () => {
     await expect.poll(() => resizeImage).toHaveBeenCalledOnce();
     unmount();
     finish(resized("a"));
-    await new Promise((resolve) => setTimeout(resolve));
+    await quietPeriod();
     expect(memos.addImages).not.toHaveBeenCalled();
   });
 });

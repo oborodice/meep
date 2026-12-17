@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { openBackLayer } from "./back-layer";
 import { markHistory } from "../../test/history";
+import { quietPeriod } from "../../test/wait";
 
 // 履歴の「戻る」は、本物のブラウザの履歴で確かめる(戻った知らせ popstate は、少し後に届く)
 
@@ -56,7 +57,7 @@ it("dispose で印を戻し、知らせない。その後の「戻る」も知�
   history.back();
   await mark.settled();
   // 知らせが届いた後で見る
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await quietPeriod();
   expect(onback).not.toHaveBeenCalled();
 });
 

@@ -8,6 +8,7 @@ import {
   UnreadableImageError,
   type ResizedImage,
 } from "../resize";
+import { quietPeriod } from "../../../test/wait";
 
 // 縮める処理は差し替える(本物で縮めることは、resize のブラウザのテストと、書く欄のテストで確かめている)
 vi.mock("../resize", async (importOriginal) => ({
@@ -83,7 +84,7 @@ describe("足す", () => {
     const adding = attachments.add([file("a"), file("b")]);
     await vi.waitFor(() => expect(started()).toBe(1));
     // 1枚目を縮め終えるまで、2枚目に取りかからない
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await quietPeriod();
     expect(started()).toBe(1);
     finish(0);
     await vi.waitFor(() => expect(started()).toBe(2));

@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { loadImage } from "../load";
 import ViewerImage from "./ViewerImage.svelte";
 import { webp } from "../../../test/images";
+import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方は差し替える(読めない・サインインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
@@ -85,7 +86,7 @@ it("絵を描けたら、出せるようになったと知らせる(描く前は
   const finish = loadOnDemand();
   const onready = vi.fn();
   await show(onready);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await quietPeriod();
   expect(onready).not.toHaveBeenCalled();
   finish("thumb", webp());
   await expect.poll(() => onready).toHaveBeenCalled();

@@ -6,6 +6,7 @@ import { webp } from "../../../test/images";
 import { loadImage } from "../load";
 import ImageDownloadButton from "./ImageDownloadButton.svelte";
 import { saveImage } from "./save-image";
+import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方と保存の仕方は差し替える(保存の仕方は save-image のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
@@ -60,7 +61,7 @@ it("読むのに失敗したら(通信の失敗等)、押せないまま。サ�
   vi.mocked(loadImage).mockRejectedValueOnce(new UnauthorizedError());
   await render(ImageDownloadButton, { id: "b" });
   await vi.waitFor(() => expect(loadImage).toHaveBeenCalledTimes(2));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await quietPeriod();
   expect(logged).toHaveBeenCalledOnce();
 });
 
@@ -74,7 +75,7 @@ it("画像が替わったら読み直し、替わる前の画像の読み終わ�
   expect(loadImage).toHaveBeenLastCalledWith("b", "large");
 
   resolvers.a(webp());
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await quietPeriod();
   await expect.element(button).toBeDisabled();
 
   const blob = webp();

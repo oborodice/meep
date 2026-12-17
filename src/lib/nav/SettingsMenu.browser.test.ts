@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor, lineColor } from "../../test/color";
 import SettingsMenu from "./SettingsMenu.svelte";
+import { animationsDone } from "../../test/wait";
 
 const gear = page.getByRole("button", { name: "設定" });
 const inside = page.getByRole("button", { name: "中の項目" });
@@ -34,7 +35,7 @@ async function show() {
 
 // 開くときの動き(daisyUI。少し縮めた所から広げる)が終わるのを待つ。終わる前は、大きさが本物より小さい
 function opened(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 300));
+  return animationsDone(document.querySelector("[popover]")!);
 }
 
 it("閉じて始め、歯車を押すと中身を出す", async () => {
@@ -93,7 +94,7 @@ it("開いている間は、歯車に薄い背景を付け(どのボタンで開
   // マウスを乗せたときの背景と見分けるため、マウスはメニューの中に移し、その背景が消える動きを待つ
   // (待たないと、消えかけの背景を見て、開いている間の背景がなくても通ってしまう)
   await inside.hover();
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  await animationsDone(gear.element());
   await expect
     .poll(() => getComputedStyle(gear.element()).backgroundColor)
     .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 10%, transparent)"));

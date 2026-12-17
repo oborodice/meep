@@ -11,6 +11,7 @@ import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
 import { emulateMedia } from "../../../test/chromium";
 import { contrastWithBackground } from "../../../test/color";
+import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方は差し替える(1枚の出し方は、ViewerImage・ViewerBlobImage のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
@@ -179,7 +180,7 @@ it("端のボタンをマウスで押しても、移らず、閉じない(後ろ
   await userEvent.click(page.elementLocator(document.body), {
     position: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
   });
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await quietPeriod();
   expect(onclose).not.toHaveBeenCalled();
   await expect.element(dialog).toBeVisible();
   await expect.element(dialog.getByText("1 / 3")).toBeInTheDocument();
@@ -219,7 +220,7 @@ describe("移るとき", () => {
     await expect.poll(visible).toEqual(["画像1"]);
     await userEvent.click(next);
     await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await quietPeriod();
     expect(visible()).toEqual(["画像1"]);
     finish("b");
     await expect.poll(visible).toEqual(["画像2"]);
@@ -408,7 +409,7 @@ describe("絵の外を押す", () => {
   it("絵の上を押しても、閉じない(見ている途中で、うっかり閉じないように)", async () => {
     await shown();
     await userEvent.click(picture);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await quietPeriod();
     expect(onclose).not.toHaveBeenCalled();
     await expect.element(dialog).toBeVisible();
   });
@@ -420,7 +421,7 @@ describe("絵の外を押す", () => {
     const at = (x: number) => ({ clientX: x, clientY: box.top + 5, bubbles: true });
     area.dispatchEvent(new PointerEvent("pointerdown", { ...at(100), isPrimary: true, button: 0 }));
     area.dispatchEvent(new MouseEvent("click", at(100 + SLOP_PX)));
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await quietPeriod();
     expect(onclose).not.toHaveBeenCalled();
   });
 });

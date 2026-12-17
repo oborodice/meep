@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { THEME_KEY } from "./theme";
 import ThemeSelect from "./ThemeSelect.svelte";
+import { quietPeriod } from "../../test/wait";
 
 // 本物の theme.ts とブラウザの保存場所を使う(覚える・当てる処理は数行で、置き換えるより確か)
 const select = page.getByRole("combobox", { name: "テーマ" });
@@ -116,7 +117,7 @@ describe("「テーマ」の文字を押したとき", () => {
     await clickLabel();
     await expect.poll(isOpen).toBe(false);
     // 閉じた後にまた開き直していないことを、少し待ってから確かめる
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await quietPeriod();
     expect(isOpen()).toBe(false);
   });
 

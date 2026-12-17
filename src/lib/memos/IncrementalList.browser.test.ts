@@ -5,6 +5,7 @@ import { render } from "vitest-browser-svelte";
 import IncrementalList, { STEP } from "./IncrementalList.svelte";
 import { scrollPageTo, scrollToBottom } from "../../test/scroll";
 import { DEFAULT_SIZE, setViewport } from "../../test/viewport";
+import { quietPeriod } from "../../test/wait";
 
 type Entry = { id: string; label: string };
 
@@ -50,7 +51,7 @@ it("全部出したら、それ以上は足さない(後で並べるものが増
   }
   // 下の端にいる間、見張りが残っていれば足し続ける。その時間を置く
   scrollToBottom();
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await quietPeriod();
   scrollPageTo(0);
   const more = Array.from({ length: STEP * 6 }, (_, i) => ({ id: `m${i}`, label: `項目${i}` }));
   await rerender({ items: more });

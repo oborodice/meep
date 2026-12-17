@@ -15,6 +15,8 @@ import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
 import { emulateMedia } from "../../test/chromium";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
+import { animationsDone, quietPeriod } from "../../test/wait";
+import { nextFrame } from "../../test/frame";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -58,15 +60,21 @@ function expectBelowHeader(element: Element) {
   );
 }
 
+// サイドバーの列(サイドバーを包み、幅を変えて開け閉めする所)
+function column(): Element {
+  return sidebar.element().parentElement!;
+}
+
 describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
   // サイドバーの列と、その中で動いているもの
   function sidebarAnimations() {
-    return sidebar.element().parentElement!.getAnimations({ subtree: true });
+    return column().getAnimations({ subtree: true });
   }
 
-  // 境目をまたいだときに止めた動きを、戻すまで待つ(戻すのは2回描画した後。1回分、余裕をみる)
+  // 境目をまたいだときに止めた動きを、戻すまで待つ(戻すのは2回描画した後。余裕をみて、その倍)
   async function nextFrames() {
-    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    await nextFrame();
+    await nextFrame();
   }
 
   it.each([
@@ -240,7 +248,7 @@ describe("狭い画面", () => {
   describe("キーボード・読み上げ", () => {
     // 引き出したままか。閉じ始めても、隠れるまで少し待つため(daisyUI)、見えるかではなく、ボタンの状態で見る
     async function expectStillOpen() {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await quietPeriod();
       await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
     }
 
@@ -263,7 +271,7 @@ describe("狭い画面", () => {
       await page.getByRole("button", { name: "カテゴリを追加" }).click();
       await userEvent.keyboard("仕事{Enter}");
       await expect.element(sidebar).not.toBeVisible();
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await quietPeriod();
       await expect.element(menuButton).toHaveFocus();
     });
 
@@ -316,7 +324,8 @@ describe("狭い画面", () => {
       await userEvent.keyboard("{Escape}");
       await setViewport(WIDE);
       await expect.element(sidebar).toBeVisible();
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await animationsDone(column());
+      await quietPeriod();
       expect(sidebar.element().contains(document.activeElement)).toBe(false);
     });
 
@@ -393,11 +402,6 @@ describe("広い画面", () => {
     await expect.element(sidebar).toBeVisible();
     expect(readSidebarOpen()).toBe(true);
   });
-
-  // サイドバーの列(サイドバーを包み、幅を変えて開け閉めする所)
-  function column(): Element {
-    return sidebar.element().parentElement!;
-  }
 
   // 開け閉めの動きが終わるのを待つ
   async function settled() {

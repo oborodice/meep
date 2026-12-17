@@ -5,6 +5,7 @@ import { fakeMemos, resetMemos } from "../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../test/fake-sync-status.svelte";
 import { isInert } from "../test/inert";
 import NoticesWithSpace from "../test/NoticesWithSpace.svelte";
+import { quietPeriod } from "../test/wait";
 
 // 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだものはまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -109,7 +110,7 @@ it("知らせが消えても、余白は狭めない(一番下まで動かして
   fakeMemos.justTrashed = null;
   await expect.element(undoButton).not.toBeInTheDocument();
   // 知らせの高さは、消えた後に少し遅れて伝わるため、伝わるのを待ってから比べる
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await quietPeriod();
   expect(space()).toBe(shown);
 });
 

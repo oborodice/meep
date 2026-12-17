@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { updateApp } from "./update";
 import UpdateButton from "./UpdateButton.svelte";
+import { quietPeriod } from "../../test/wait";
 
 // 切り替える処理を置き換え、押したときに呼ぶか・結果をどう出すかを見る(切り替え方は update のテストで確かめている)
 vi.mock("./update", () => ({ updateApp: vi.fn() }));
@@ -47,8 +48,8 @@ it("切り替えられたら、読み込み直すまで押せないままにす�
   await render(UpdateButton);
   await button.click();
   finish(true);
-  // 押したときの処理が、結果を受け取り終えるのを待つ(待たないと、受け取る前の押せない状態を見てしまう)
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // 押したときの処理が、結果を受け取り終えるのを待つ(待たないと、受け取る前の押せない状態を見てしまう)。受け取った後も押せないままか
+  await quietPeriod();
   await expect.element(button).toBeDisabled();
   await expect.element(alert).not.toBeInTheDocument();
 });

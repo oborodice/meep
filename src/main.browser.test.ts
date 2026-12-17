@@ -5,6 +5,7 @@ import { startSync } from "./lib/sync/sync";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeMemos } from "./test/fake-memos.svelte";
 import { resetRoute } from "./test/fake-route.svelte";
+import { quietPeriod } from "./test/wait";
 
 // 画面(App)は本物を出し、App が読み込むアプリの部分を置き換える(App.browser.test.ts と同じ)。
 // vi.mock はファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -109,6 +110,6 @@ it("既に許されていれば、頼まない(ブラウザによっては、頼
   await start();
   await expect.poll(() => persisted).toHaveBeenCalledOnce();
   // 許されているかの答えを受け取った後まで待つ
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await quietPeriod();
   expect(persist).not.toHaveBeenCalled();
 });

@@ -13,6 +13,7 @@ import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { ALL, TRASH, categoryRoute } from "./routes";
 import Sidebar from "./Sidebar.svelte";
+import { animationsDone, quietPeriod } from "../../test/wait";
 
 // 本物は URL を書き換え、端末に保存するため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("./route.svelte", async () => ({
@@ -51,11 +52,6 @@ function actionsOf(name: string) {
 // ボタンのアイコン。マウスを乗せた・選んだときの背景はボタンの内側の枠に塗るため、色の比はアイコンで測る
 function icon(button: Locator): Element {
   return button.element().querySelector("svg")!;
-}
-
-// 色が少しずつ変わり終わるのを待つ(daisyUI の一覧の色の変わり方は0.2秒。出ないことを確かめるため、決まった時間を待つ)
-function transitionEnd(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 300));
 }
 
 // 見えているか(ボタンは、出さない間も押せる場所に置き、包む要素ごと透明にしている)。
@@ -163,7 +159,7 @@ describe("カテゴリを足し終えたときに選ぶ場所(入力欄は消え
     await userEvent.keyboard("仕事");
     await userEvent.click(document.body);
     await expect.element(page.getByRole("link", { name: "仕事" })).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await quietPeriod();
     expect(document.activeElement).toBe(document.body);
   });
 });
@@ -327,11 +323,12 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     const button = actionsOf("仕事");
     const wrapper = button.element().closest("li > *")!;
     await userEvent.hover(button);
-    await transitionEnd();
+    // 色が少しずつ変わり終わるのを待つ(daisyUI の一覧の色の変わり方は0.2秒)
+    await animationsDone(wrapper);
     expect(getComputedStyle(wrapper).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(getComputedStyle(wrapper).cursor).toBe("auto");
     await holdMouseDown(button.element());
-    await transitionEnd();
+    await animationsDone(wrapper);
     expect(getComputedStyle(wrapper).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   });
 
