@@ -4,6 +4,7 @@
   import ConfirmDialog from "../../ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CardBody from "./CardBody.svelte";
+  import { memoName } from "./memo-name";
   import type { Memo } from "#shared/memo";
   import { tick } from "svelte";
   import { memos } from "../memos.svelte";
@@ -12,6 +13,8 @@
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
+  // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。マウスを重ねたときは、見て分かるため入れない)
+  const name = $derived(memoName(memo.body));
   let article: HTMLElement;
   let textarea = $state<HTMLTextAreaElement>();
   let deleteDialog: ConfirmDialog;
@@ -46,14 +49,20 @@
       <div class="flex gap-1">
         <!-- ゴミ箱から上へ出る矢印(隣の「完全削除」と同じゴミ箱の形で、ゴミ箱から出すと分かるように。
              曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->
-        <IconButton label="復元" size="sm" onclick={() => leave(() => memos.restore(memo.id))}>
+        <IconButton
+          label="{name}を復元"
+          title="復元"
+          size="sm"
+          onclick={() => leave(() => memos.restore(memo.id))}
+        >
           <path d={TRASH_BIN} />
           <path d="M12 17v-6" />
           <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
         </IconButton>
         <!-- ×の入ったゴミ箱(Keep・Gmail の「完全に削除」と同じ形。ゴミ箱の中で、ゴミ箱に入れるのではなく、ゴミ箱からも消すと分かるように) -->
         <IconButton
-          label="完全削除"
+          label="{name}を完全削除"
+          title="完全削除"
           size="sm"
           class="text-error"
           onclick={() => deleteDialog.open()}

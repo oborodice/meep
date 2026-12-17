@@ -33,8 +33,8 @@ beforeEach(() => {
 
 const ID = "00000000-0000-4000-8000-000000000001";
 const body = page.getByRole("textbox", { name: "メモ" });
-const restoreButton = page.getByRole("button", { name: "復元" });
-const deleteButton = page.getByRole("button", { name: "完全削除" });
+const restoreButton = page.getByRole("button", { name: /^「.*」を復元$/ });
+const deleteButton = page.getByRole("button", { name: /^「.*」を完全削除$/ });
 const showAll = page.getByRole("button", { name: "全て表示" });
 
 async function shown(text: string, images: Memo["images"] = []) {
@@ -68,7 +68,7 @@ it("「復元」「完全削除」は、本文の右上に並べる(全てのメ
   const body = page.getByRole("textbox").element().getBoundingClientRect();
   const restore = restoreButton.element().getBoundingClientRect();
   const deleteForever = page
-    .getByRole("button", { name: "完全削除" })
+    .getByRole("button", { name: /^「.*」を完全削除$/ })
     .element()
     .getBoundingClientRect();
   // 本文と同じ行の上の端にそろえ、本文の右に「復元」「完全削除」の順
@@ -84,6 +84,14 @@ it("「完全削除」だけを赤にする(取り消せないため)", async ()
   await shown("本文");
   await expect.element(deleteButton).toHaveClass("text-error");
   await expect.element(restoreButton).not.toHaveClass("text-error");
+});
+
+it("復元・完全削除の読み上げの名前に、どのメモかを入れ(名前の付け方は memo-name のテスト)、マウスを重ねたときは操作の名前だけ", async () => {
+  await shown("買い物\n牛乳");
+  const restore = page.getByRole("button", { name: "「買い物」を復元" });
+  const remove = page.getByRole("button", { name: "「買い物」を完全削除" });
+  await expect.element(restore).toHaveAttribute("title", "復元");
+  await expect.element(remove).toHaveAttribute("title", "完全削除");
 });
 
 it("「復元」を押したら、ゴミ箱から戻す", async () => {
@@ -170,8 +178,8 @@ it("送れるのを待っているメモには、本文・ボタンに重なら�
   const icon = mark.element().getBoundingClientRect();
   for (const element of [
     page.getByRole("textbox").element(),
-    page.getByRole("button", { name: "復元" }).element(),
-    page.getByRole("button", { name: "完全削除" }).element(),
+    page.getByRole("button", { name: /^「.*」を復元$/ }).element(),
+    page.getByRole("button", { name: /^「.*」を完全削除$/ }).element(),
   ]) {
     const other = element.getBoundingClientRect();
     const overlaps =

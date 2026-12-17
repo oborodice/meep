@@ -14,6 +14,7 @@
   import CardThumbnails from "./CardThumbnails.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
+  import { memoName } from "./memo-name";
   import { isEmptyMemo, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { rememberNeighbor } from "../trash-focus";
@@ -151,7 +152,8 @@
           </a>
         {/if}
       </CardBody>
-      <IconButton label="削除" size="sm" onclick={trash}>
+      <!-- 読み上げの名前に、どのメモかを入れる(カードごとにあるため。マウスを重ねたときは、見て分かるため「削除」だけ) -->
+      <IconButton label="{memoName(memo.body)}を削除" title="削除" size="sm" onclick={trash}>
         <path d={CROSS} />
       </IconButton>
     </div>

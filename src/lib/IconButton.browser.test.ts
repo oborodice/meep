@@ -23,6 +23,13 @@ it("文字は出さずにアイコンで出し、読み上げとマウスを重�
   expect(button.element().querySelector("svg path")?.getAttribute("d")).toBe("M18 6 6 18");
 });
 
+it("マウスを重ねたときの名前を分けて渡したら、読み上げの名前はそのまま、重ねたときだけそれを出す", async () => {
+  await show({ label: "「買い物」を削除", title: "削除" });
+  const named = page.getByRole("button", { name: "「買い物」を削除" });
+  await expect.element(named).toHaveAttribute("aria-label", "「買い物」を削除");
+  await expect.element(named).toHaveAttribute("title", "削除");
+});
+
 it("アイコンは、渡した大きさとクラスで出す", async () => {
   await show({ size: "md", iconClass: "rotate-180" });
   const svg = button.element().querySelector("svg")!;

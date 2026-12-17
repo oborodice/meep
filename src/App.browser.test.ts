@@ -145,7 +145,7 @@ describe("サインインが要らないとき", () => {
       fakeMemos.justTrashed = null;
     });
     await render(App);
-    await page.getByRole("button", { name: "削除" }).first().click();
+    await page.getByRole("button", { name: "「メモA」を削除" }).click();
     await expect.element(undoButton).toHaveFocus();
     await undoButton.click();
     await expect.element(memoCards.nth(0)).toHaveFocus();
@@ -172,7 +172,7 @@ describe("サインインが要らないとき", () => {
     fakeMemos.restore.mockImplementationOnce(leave);
     fakeMemos.deleteForever.mockImplementationOnce(leave);
     await render(App);
-    await page.getByRole("button", { name, exact: true }).first().click();
+    await page.getByRole("button", { name: `「メモA」を${name}` }).click();
     await confirm();
     await expect.element(memoCards.nth(0)).toHaveValue("メモB");
     await expect.element(memoCards.nth(0)).toHaveFocus();
@@ -516,7 +516,7 @@ describe("アイコンの大きさ", () => {
       .getByRole("textbox", { name: "メモ", exact: true })
       .element()
       .closest("article")!;
-    await expect.element(page.getByRole("button", { name: "完全削除" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: /^「.*」を完全削除$/ })).toBeVisible();
     expect(iconSizes(card)).toEqual([16]);
   });
 });

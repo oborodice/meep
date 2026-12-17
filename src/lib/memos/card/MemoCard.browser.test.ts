@@ -49,7 +49,7 @@ const ID = "00000000-0000-4000-8000-000000000001";
 const ELEVEN_LINES = lines(11);
 
 const input = page.getByRole("textbox", { name: "メモ" });
-const deleteButton = page.getByRole("button", { name: "削除" });
+const deleteButton = page.getByRole("button", { name: /^「.*」を削除$/ });
 
 function textarea(): HTMLTextAreaElement {
   return input.element() as HTMLTextAreaElement;
@@ -465,6 +465,13 @@ describe("作成・更新の日時", () => {
 });
 
 describe("削除のボタン", () => {
+  it("読み上げの名前に、どのメモかを入れ(本文の最初の行。名前の付け方は memo-name のテスト)、マウスを重ねたときは「削除」だけ", async () => {
+    await shown("買い物\n牛乳");
+    const named = page.getByRole("button", { name: "「買い物」を削除" });
+    await expect.element(named).toBeInTheDocument();
+    await expect.element(named).toHaveAttribute("title", "削除");
+  });
+
   it("押したら、ゴミ箱に入れる", async () => {
     await shown("本文");
     await userEvent.click(deleteButton);
@@ -532,7 +539,7 @@ describe("送れるのを待っている印", () => {
     const icon = mark.element().getBoundingClientRect();
     for (const element of [
       textarea(),
-      page.getByRole("button", { name: "削除", exact: true }).element(),
+      page.getByRole("button", { name: /^「.*」を削除$/ }).element(),
       page.getByRole("button", { name: "画像4を削除" }).element(),
       page.getByRole("button", { name: "画像4を拡大表示" }).element(),
       page.getByRole("button", { name: "画像を添付" }).element(),
