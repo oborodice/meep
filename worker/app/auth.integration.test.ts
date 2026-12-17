@@ -140,9 +140,33 @@ describe("サインイン", () => {
     expect(JSON.stringify(row)).not.toContain(token);
   });
 
-  it("パスフレーズは1000文字まで受け付けて照合する", async () => {
+  it("パスフレーズは1000文字まで受け付けて照合する(JSON で一番大きくなる文字でも、大きさの上限で断らない)", async () => {
     expect((await signIn("a".repeat(1000))).status).toBe(401);
+    // JSON では1文字が6バイト(\u0001)になる
+    expect((await signIn("\u0001".repeat(1000))).status).toBe(401);
   });
+
+  it.each([
+    ["大きさを先に伝えていても", (body: string) => body],
+    [
+      "大きさを伝えずに少しずつ送っても",
+      (body: string) => new Blob([body]).stream().pipeThrough(new TransformStream()),
+    ],
+  ])(
+    "一番大きいパスフレーズより、ずっと大きい送り物は、%s、照合せずに 413(失敗にも数えない)",
+    async (_, toBody) => {
+      for (let i = 0; i < 5; i++) {
+        const res = await exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...currentBuild },
+          body: toBody(JSON.stringify({ passphrase: "a".repeat(8 * 1024) })),
+        });
+        expect(res.status).toBe(413);
+        expect(await res.json()).toEqual({ error: "Payload too large" });
+      }
+      expect((await signIn()).status).toBe(204);
+    },
+  );
 
   it.each([
     ["空", { passphrase: "" }],

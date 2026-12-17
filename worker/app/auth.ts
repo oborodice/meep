@@ -1,5 +1,6 @@
 import { and, eq, gt, not, type SQL } from "drizzle-orm";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { SignInInput } from "#shared/api";
@@ -26,9 +27,17 @@ function isAlive(now: number): SQL {
 // 端末の一覧で見分けるために残す User-Agent の長さの上限(普通は数百文字)
 const USER_AGENT_MAX_LENGTH = 500;
 
+const PASSPHRASE_MAX_LENGTH = 1000;
 const signInInput = z.object({
-  passphrase: z.string().min(1).max(1000),
+  passphrase: z.string().min(1).max(PASSPHRASE_MAX_LENGTH),
 }) satisfies z.ZodType<SignInInput>;
+
+// サインインの送り物の大きさを、読む前に絞る(サインインは誰でも送れるため、大きなものを読まされないように)。
+// 受け付けるパスフレーズで一番大きくなるのは、1文字が JSON で6バイト(\u0001 等)になるときで、それに枠の分を足す
+const limitSignInBody = bodyLimit({
+  maxSize: PASSPHRASE_MAX_LENGTH * 6 + 1024,
+  onError: (c) => c.json({ error: "Payload too large" }, 413),
+});
 
 function toHex(bytes: ArrayBuffer | Uint8Array): string {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -57,7 +66,7 @@ const app = new Hono<AppEnv>();
 
 // パスフレーズが合えば、端末トークンを作って渡す。D1 にはハッシュだけを残す。
 // 失敗が続いたら、しばらくはパスフレーズを確かめずに 429 を返す
-app.post("/sign-in", validate("json", signInInput), async (c) => {
+app.post("/sign-in", limitSignInBody, validate("json", signInInput), async (c) => {
   const { passphrase } = c.req.valid("json");
   if (!c.env.PASSPHRASE) throw new Error("PASSPHRASE is not configured");
 
