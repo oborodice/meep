@@ -1,5 +1,5 @@
 <script lang="ts">
-  import TooLongAlert from "../TooLongAlert.svelte";
+  import TooLongAlert, { tooLongInput } from "../TooLongAlert.svelte";
   import { onDestroy } from "svelte";
   import { CROSS } from "../../Icon.svelte";
   import IconButton from "../../IconButton.svelte";
@@ -23,6 +23,8 @@
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
+  // 長すぎるときの知らせの ID(本文の入力欄と結び付ける)
+  const tooLongId = $props.id();
 
   // ゴミ箱に入れる。押したボタンはカードごと消えるため、その前に隣のカードを覚えておく(trash-focus.ts)
   function trash() {
@@ -114,13 +116,14 @@
   <div class="card-body gap-2 p-4">
     <!-- 長すぎる本文は、サーバが受け付けないため保存しない(memos.update)。カードを離れても、打った本文と知らせは出したままにし、
          短くすれば保存して送る。本文が長いので、気付けるよう本文より上に出す -->
-    <TooLongAlert body={memo.body} />
+    <TooLongAlert body={memo.body} id={tooLongId} />
     <div class="flex items-start gap-2">
       <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
       <CardBody
         body={memo.body}
         card={() => article}
         bind:textarea
+        {...tooLongInput(memo.body, tooLongId)}
         oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
         onpaste={onImagePaste((files) => void attach(files))}
         onfocus={() => bubble.update()}

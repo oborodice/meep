@@ -104,8 +104,8 @@ describe("サインインの結果", () => {
     ["パスフレーズが違う", { kind: "invalid" }, "パスフレーズが違います。"],
     [
       "失敗が続いた(あと何分待つかを出す)",
-      { kind: "locked", minutes: 15 },
-      "失敗が続いたため、しばらくサインインできません。15分ほど待ってから、再度試してください。",
+      { kind: "locked", minutes: 7 },
+      "失敗が続いたため、しばらくサインインできません。7分ほど待ってから、再度試してください。",
     ],
     // 文言の終わりに、更新ボタン(「更新する」)が続く
     ["画面が古い", { kind: "outdated" }, "新しいバージョンがあります。更新する"],
@@ -120,6 +120,36 @@ describe("サインインの結果", () => {
     await expect.element(alert).toHaveTextContent(message);
     await expect.element(passphrase).toHaveValue(TYPED);
     expect(resumeSync).not.toHaveBeenCalled();
+  });
+});
+
+describe("失敗の文と、パスフレーズの欄の結び付け", () => {
+  it.each<[string, SignInResult, string]>([
+    ["パスフレーズが違う", { kind: "invalid" }, "true"],
+    ["失敗が続いた", { kind: "locked", minutes: 15 }, "false"],
+    ["画面が古い", { kind: "outdated" }, "false"],
+    ["通信できない等", { kind: "failed" }, "false"],
+  ])(
+    "%sときは、文を欄の説明にする。誤りの印は、パスフレーズが違うときだけ(ほかは入力の誤りではない)",
+    async (_, result, invalid) => {
+      await render(SignInForm);
+      await signIn(result);
+      await expect.element(alert).toBeInTheDocument();
+      // 説明の文そのものではなく、どの要素を指すかで見る(画面が古いときの文は、中に「更新する」のボタンがあり、
+      // テストの道具が説明を空と計算するため。ブラウザの読み上げで読まれるかは、確かめていない)
+      await expect.element(passphrase).toHaveAttribute("aria-describedby", alert.element().id);
+      await expect.element(passphrase).toHaveAttribute("aria-invalid", invalid);
+    },
+  );
+
+  it("送り直したら、説明も誤りの印も外す", async () => {
+    await render(SignInForm);
+    await signIn({ kind: "invalid" });
+    await expect.element(passphrase).toHaveAttribute("aria-invalid", "true");
+    holdSignIn();
+    await userEvent.click(signInButton);
+    await expect.element(passphrase).toHaveAttribute("aria-invalid", "false");
+    await expect.element(passphrase).not.toHaveAttribute("aria-describedby");
   });
 });
 

@@ -1,35 +1,44 @@
 <script lang="ts">
   import { APP_NAME } from "#shared/app";
-  import { session } from "./session.svelte";
+  import { session, type SignInResult } from "./session.svelte";
   import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
   import UpdateButton from "../sync/UpdateButton.svelte";
 
+  type Failure = Exclude<SignInResult, { kind: "ok" }>;
+
   let passphrase = $state("");
-  let error = $state("");
-  // 画面が古く、サインインを受け付けてもらえなかったか(更新ボタンを出す)
-  let outdated = $state(false);
+  // 前に送ったときの失敗(なければ null)。送り直したら消す
+  let failure = $state<Failure | null>(null);
+  // 失敗の文の ID(入力欄の説明として結び付け、入力欄に戻ったときにも読まれるように)
+  const errorId = $props.id();
   let submitting = $state(false);
+
+  // 失敗ごとの文。画面が古いときは、文の終わりに更新ボタンを続ける
+  function message(failure: Failure): string {
+    switch (failure.kind) {
+      case "invalid":
+        return "パスフレーズが違います。";
+      case "locked":
+        return `失敗が続いたため、しばらくサインインできません。${failure.minutes}分ほど待ってから、再度試してください。`;
+      case "outdated":
+        return OUTDATED_MESSAGE;
+      case "failed":
+        return "サインインできませんでした。通信の状態を確認し、再度試してください。";
+    }
+  }
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
     submitting = true;
-    error = "";
-    outdated = false;
+    failure = null;
     const result = await session.signIn(passphrase);
     submitting = false;
     if (result.kind === "ok") {
       passphrase = "";
       resumeSync();
-    } else if (result.kind === "invalid") {
-      error = "パスフレーズが違います。";
-    } else if (result.kind === "locked") {
-      error = `失敗が続いたため、しばらくサインインできません。${result.minutes}分ほど待ってから、再度試してください。`;
-    } else if (result.kind === "outdated") {
-      error = OUTDATED_MESSAGE;
-      outdated = true;
     } else {
-      error = "サインインできませんでした。通信の状態を確認し、再度試してください。";
+      failure = result;
     }
   }
 </script>
@@ -55,13 +64,16 @@
     autocomplete="current-password"
     placeholder="パスフレーズ"
     aria-label="パスフレーズ"
+    aria-invalid={failure?.kind === "invalid"}
+    aria-describedby={failure ? errorId : undefined}
     required
     bind:value={passphrase}
   />
   <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
-  {#if error}
-    <p class="text-sm text-error" role="alert">
-      {error}{#if outdated}<UpdateButton />{/if}
+  <!-- 誤りの印は、パスフレーズが違うときだけ(ほかの失敗は、入力の誤りではないため) -->
+  {#if failure}
+    <p class="text-sm text-error" role="alert" id={errorId}>
+      {message(failure)}{#if failure.kind === "outdated"}<UpdateButton />{/if}
     </p>
   {/if}
   <button class="btn btn-primary" type="submit" disabled={submitting}>サインイン</button>

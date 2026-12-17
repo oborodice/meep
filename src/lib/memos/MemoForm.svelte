@@ -1,6 +1,6 @@
 <script lang="ts">
   import { hasFinePointer } from "../pointer";
-  import TooLongAlert from "./TooLongAlert.svelte";
+  import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
   import { onDestroy, onMount, tick } from "svelte";
   import { autosize, resize } from "../autosize";
   import { isEmptyMemo, isTooLong } from "#shared/memo";
@@ -26,6 +26,8 @@
   $effect(() => history.sync(body));
   const empty = $derived(isEmptyMemo(body, attachments.items.length));
   const tooLong = $derived(isTooLong(body));
+  // 長すぎるときの知らせの ID(入力欄と結び付ける)
+  const tooLongId = $props.id();
   // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
   const canAdd = $derived(!empty && !tooLong && !attachments.resizing);
 
@@ -73,13 +75,14 @@
   {@attach dropZone.attach}
 >
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
-  <TooLongAlert {body} />
+  <TooLongAlert {body} id={tooLongId} />
   <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る) -->
   <textarea
     class="textarea textarea-ghost min-h-0 w-full"
     rows="2"
     placeholder="メモを入力…"
     aria-label="メモを入力"
+    {...tooLongInput(body, tooLongId)}
     bind:this={input}
     bind:value={body}
     {onkeydown}

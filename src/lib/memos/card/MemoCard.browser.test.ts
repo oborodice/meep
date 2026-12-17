@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../../test/color";
-import { MAX_BODY_LENGTH, type Memo } from "#shared/memo";
+import { MAX_BODY_LENGTH, lengthLabel, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
@@ -548,9 +548,20 @@ describe("送れるのを待っている印", () => {
 });
 
 // 知らせの文と、いつ出すかの細かい所は、TooLongAlert のテストで確かめている
-it("長すぎるなら、知らせを出す(このメモの本文を渡している)", async () => {
-  await shown("あ".repeat(MAX_BODY_LENGTH + 1));
+it("長すぎるなら、知らせを出し、本文の入力欄に誤りの印と、知らせの説明を付ける(このメモの本文を渡している)", async () => {
+  const body = "あ".repeat(MAX_BODY_LENGTH + 1);
+  await shown(body);
   await expect.element(page.getByRole("alert")).toBeInTheDocument();
+  await expect.element(input).toHaveAttribute("aria-invalid", "true");
+  await expect
+    .element(input)
+    .toHaveAccessibleDescription(`メモが長すぎます（${lengthLabel(body)}）。`);
+});
+
+it("長すぎなければ、本文の入力欄に誤りの印を付けない", async () => {
+  await shown("本文");
+  await expect.element(input).toHaveAttribute("aria-invalid", "false");
+  await expect.element(input).not.toHaveAttribute("aria-describedby");
 });
 
 describe("折りたたみ", () => {

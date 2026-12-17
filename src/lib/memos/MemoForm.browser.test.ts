@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../test/color";
-import { MAX_BODY_LENGTH } from "#shared/memo";
+import { MAX_BODY_LENGTH, lengthLabel } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
 import { drag, dropFiles } from "../../test/drop";
@@ -211,6 +211,19 @@ describe("追加しないとき", () => {
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
+  });
+
+  it("長すぎる間は、入力欄に誤りの印を付け、知らせを説明として結び付ける(入力欄に戻ったときにも読まれる)", async () => {
+    await render(MemoForm);
+    const body = "あ".repeat(MAX_BODY_LENGTH + 1);
+    await userEvent.fill(input, body);
+    await expect.element(input).toHaveAttribute("aria-invalid", "true");
+    await expect
+      .element(input)
+      .toHaveAccessibleDescription(`メモが長すぎます（${lengthLabel(body)}）。`);
+    await userEvent.fill(input, "短い");
+    await expect.element(input).toHaveAttribute("aria-invalid", "false");
+    await expect.element(input).not.toHaveAttribute("aria-describedby");
   });
 
   it("上限ちょうどなら、追加できる", async () => {
