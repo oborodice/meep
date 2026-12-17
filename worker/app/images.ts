@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { IMAGE_KINDS, isImageType, MAX_IMAGE_BYTES } from "#shared/image";
+import { IMAGE_KINDS, type ImageType, isImageType, MAX_IMAGE_BYTES } from "#shared/image";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
 import { invalidRequest, validate } from "../validate";
@@ -8,12 +8,15 @@ import { invalidRequest, validate } from "../validate";
 // 画像の ID(端末で振った UUID)と、どれを置くか(large・thumb)
 const imageParam = z.object({ id: z.uuid(), kind: z.enum(IMAGE_KINDS) });
 
-// 中身の頭の数バイトで、本当に WebP かを確かめる(RIFF・4バイト・WEBP)。送られてきた形式(Content-Type)だけを信じると、
-// 画像ではないものを画像として置き、そのまま返してしまうため
-function isWebp(bytes: Uint8Array): boolean {
-  const text = (start: number, end: number) => String.fromCharCode(...bytes.subarray(start, end));
-  return text(0, 4) === "RIFF" && text(8, 12) === "WEBP";
-}
+// 中身の頭の数バイトで、本当にその形式かを確かめる。送られてきた形式(Content-Type)だけを信じると、
+// 画像ではないものを画像として置き、そのまま返してしまうため。
+// 受け付ける形式(IMAGE_TYPES)ごとに確かめ方を書く(形式を足して確かめ方を書き忘れると、型の確かめで落ちる)
+const asciiAt = (bytes: Uint8Array, start: number, end: number) =>
+  String.fromCharCode(...bytes.subarray(start, end));
+const contentMatches: Record<ImageType, (bytes: Uint8Array) => boolean> = {
+  // RIFF・4バイト(大きさ)・WEBP
+  "image/webp": (bytes) => asciiAt(bytes, 0, 4) === "RIFF" && asciiAt(bytes, 8, 12) === "WEBP",
+};
 
 const app = new Hono<AppEnv>();
 
@@ -35,7 +38,7 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   if (bytes.length > MAX_IMAGE_BYTES[kind]) {
     return invalidRequest(c, "body", `${bytes.length} bytes`);
   }
-  if (!isWebp(bytes)) return invalidRequest(c, "body", `not ${type}`);
+  if (!contentMatches[type](bytes)) return invalidRequest(c, "body", `not ${type}`);
 
   if (await c.env.IMAGES.head(imageKey(id, kind))) return c.body(null, 204);
   await c.env.IMAGES.put(imageKey(id, kind), bytes, { httpMetadata: { contentType: type } });

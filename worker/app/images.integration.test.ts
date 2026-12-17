@@ -31,6 +31,13 @@ function wav(): Bytes {
   return bytes;
 }
 
+// 8バイト目からは WEBP でも、頭が RIFF ではない中身
+function notRiff(): Bytes {
+  const bytes = webp();
+  bytes.set(new TextEncoder().encode("JUNK"), 0);
+  return bytes;
+}
+
 function putImage(path: string, bytes: Bytes, type: string = "image/webp"): Promise<Response> {
   return callApi(`/images/${path}`, {
     method: "PUT",
@@ -162,6 +169,7 @@ describe("受け付ける値", () => {
       new Uint8Array(new TextEncoder().encode("<html>not an image</html>")),
     ],
     ["WebP と言って、頭は RIFF でも WebP ではない中身(WAV の音声)", "image/webp", wav()],
+    ["WebP と言って、WEBP の印はあっても頭が RIFF ではない中身", "image/webp", notRiff()],
   ] as const)("中身が形式と違うもの(%s)は 400", async (_, type, bytes) => {
     const id = newId();
     expect((await putImage(`${id}/large`, bytes, type)).status).toBe(400);
