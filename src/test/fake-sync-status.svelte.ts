@@ -13,6 +13,8 @@ const INITIAL = {
   stale: false,
   // この画面が古く、送ることも受け取ることもできないか
   outdated: false,
+  // 前回、端末への保存に失敗したか
+  saveFailed: false,
   // 同期ボタンを押した結果
   result: null as SyncResult | null,
   // このメモが、送れるのを待っているか(始めは、どのカードにも印を付けない)

@@ -77,6 +77,17 @@ it.each([
   await expect.element(notice).toHaveClass("text-error");
 });
 
+describe("端末への保存の失敗", () => {
+  const SAVE_FAILED = "この端末に保存できませんでした。端末の空き容量を確認してください。";
+
+  it("保存できなかったら、空き容量を確かめるよう赤で伝える(送信待ちの知らせより先に)", async () => {
+    Object.assign(fakeSyncStatus, { saveFailed: true, pending: 2, stale: true });
+    await render(SyncStatus);
+    await expect.element(notice).toHaveTextContent(SAVE_FAILED);
+    await expect.element(notice).toHaveClass("text-error");
+  });
+});
+
 describe.each(["light", "dark"])("%s のテーマ", (theme) => {
   it.each([
     ["ふだんの知らせ", { pending: 1, online: false }],
@@ -110,6 +121,8 @@ it.each([
     `${STOPPED}未送信のメモは、更新した後に送信します。`,
   ],
   ["同期ボタンを押した結果があっても", { result: "done" }, STOPPED],
+  // 端末に保存できないのは、新しい版に譲ったためのことがあり、更新すれば直るため
+  ["端末に保存できなかったとしても", { saveFailed: true }, STOPPED],
 ] as const)(
   "画面が古ければ、%s、更新するよう更新ボタンと一緒に赤で伝える(送ることも受け取ることもできないため)",
   async (_, state, text) => {

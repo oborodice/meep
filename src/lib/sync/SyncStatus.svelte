@@ -8,13 +8,24 @@
   // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)。
   // 画面が古いときは、何よりも先に、更新ボタンと一緒に出す(送ることも受け取ることもできず、利用者が更新する番のため)。
   // 更新するまで、メモの追加・編集は止める(App.svelte)ため、そのことも伝える
-  const notice = $derived(outdatedNotice() ?? pendingNotice() ?? resultNotice());
+  // 端末への保存に失敗したときは、画面が古いときの次に出す(打った内容が残らないことを、早く伝えるため)
+  const notice = $derived(
+    outdatedNotice() ?? saveFailedNotice() ?? pendingNotice() ?? resultNotice(),
+  );
 
   function outdatedNotice() {
     if (!syncStatus.outdated) return null;
     const unsent = syncStatus.pending > 0 ? "未送信のメモは、更新した後に送信します。" : "";
     return {
       text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}`,
+      urgent: true,
+    };
+  }
+
+  function saveFailedNotice() {
+    if (!syncStatus.saveFailed) return null;
+    return {
+      text: "この端末に保存できませんでした。端末の空き容量を確認してください。",
       urgent: true,
     };
   }

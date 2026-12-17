@@ -17,6 +17,8 @@ let online = $state(navigator.onLine);
 let failing = $state(false);
 // この画面が古く、サーバが受け付けないか(409。shared/build.ts)。更新して新しい版になるまで戻らない
 let outdated = $state(false);
+// 前回、端末への保存に失敗したか(容量の不足等)。次に保存できたら戻る
+let saveFailed = $state(false);
 // 同期ボタンを押した結果(できた・できなかった)
 export type SyncResult = "done" | "failed";
 
@@ -50,6 +52,14 @@ export const syncStatus = {
   },
   setOutdated(): void {
     outdated = true;
+  },
+
+  // 前回、端末への保存に失敗したか
+  get saveFailed(): boolean {
+    return saveFailed;
+  },
+  setSaveFailed(value: boolean): void {
+    saveFailed = value;
   },
 
   // 送信待ちが1日より長く残っているか(数え直したときに確かめる)

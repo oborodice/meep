@@ -71,6 +71,22 @@ export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
 const DB_VERSION = 9;
 
+// 知らせる先の一覧。db.ts は画面も通信も知らないため、知らせを受ける側に、外から登録してもらう
+function listeners() {
+  const list: (() => void)[] = [];
+  return {
+    add: (listener: () => void): void => void list.push(listener),
+    notify: (): void => list.forEach((listener) => listener()),
+  };
+}
+
+// 新しい版に譲って、接続を閉じたか。閉じた後の書き込みは、全て失敗する
+let yielded = false;
+
+// 新しい版に譲ったことを知らせる先(画面は「画面が古い」にし、書くのを止める)
+const yieldedListeners = listeners();
+export const onYielded = yieldedListeners.add;
+
 const db = openDB<MeepDB>("meep", DB_VERSION, {
   upgrade(db) {
     // 回しながら消すため、先に名前の一覧を写しておく
@@ -82,8 +98,11 @@ const db = openDB<MeepDB>("meep", DB_VERSION, {
     db.createObjectStore("meta");
   },
   // 新しい版がこのデータベースを開こうとしたら、こちらの接続を閉じて譲る。
-  // 古いタブや Service Worker が開いたままだと、新しい版の作り直しが待たされるため。閉じた側は、次に開いたときに新しい版で動く
+  // 古いタブや Service Worker が開いたままだと、新しい版の作り直しが待たされるため。閉じた側は、次に開いたときに新しい版で動く。
+  // 閉じた後に打った内容は保存できないため、譲ったことを知らせる(黙って消えないように)
   blocking() {
+    yielded = true;
+    yieldedListeners.notify();
     void db.then((db) => db.close());
   },
 });
@@ -186,12 +205,13 @@ export async function removeOutboxEntry(entry: OutboxEntry): Promise<void> {
   await tx.done;
 }
 
-// 送信待ちに積んだことを知らせる先(送る処理)。db.ts は通信を知らないため、外から登録してもらう
-const queuedListeners: (() => void)[] = [];
+// 送信待ちに積んだことを知らせる先(送る処理)
+const queuedListeners = listeners();
+export const onQueued = queuedListeners.add;
 
-export function onQueued(listener: () => void): void {
-  queuedListeners.push(listener);
-}
+// 書き込み(writeWithOutbox)が失敗したことを知らせる先(容量の不足等)。新しい版に譲った後の失敗は、譲ったことで伝えるため知らせない
+const writeFailedListeners = listeners();
+export const onWriteFailed = writeFailedListeners.add;
 
 // 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち
 type WriteStores<S extends OutboxStore> = (S | "images" | "outbox")[];
@@ -224,7 +244,7 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 
 // メモ・カテゴリ・画像への書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
 // op は、書き込みの結果(written)と、まだ送っていない前の送信待ち(current)から、送信待ちで何をするかを決める。
-// 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出す
+// 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出し、知らせる(onWriteFailed)
 function writeWithOutbox<S extends OutboxStore, R>(
   storeName: S,
   id: string,
@@ -253,8 +273,11 @@ function writeWithOutbox<S extends OutboxStore, R>(
     };
     return Promise.all([queue(), tx.done]);
   })
-    .then(() => queuedListeners.forEach((listener) => listener()))
-    .catch(console.error);
+    .then(queuedListeners.notify)
+    .catch((error: unknown) => {
+      console.error(error);
+      if (!yielded) writeFailedListeners.notify();
+    });
 }
 
 // 端末に保存したものを全部消す(サインアウトしたとき)。メモ・カテゴリ・画像・送信待ち・受け取った番号。

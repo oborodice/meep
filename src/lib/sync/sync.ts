@@ -1,5 +1,12 @@
 import * as api from "#shared/api";
-import { applyRemote, applyRemoteCategories, getSeq, onQueued } from "#shared/db";
+import {
+  applyRemote,
+  applyRemoteCategories,
+  getSeq,
+  onQueued,
+  onWriteFailed,
+  onYielded,
+} from "#shared/db";
 import { categories } from "../categories/categories.svelte";
 import { memos } from "../memos/memos.svelte";
 import { SYNC_TAG, sendAll } from "#shared/send";
@@ -30,9 +37,14 @@ let stopped = false;
 // 同期ボタンを押したとき(syncNow)に送る。
 // 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバへ入れておく)・ウィンドウを選んだとき・
 // 同期ボタンを押したとき・画面を開いている間の一定間隔。画面が裏にある間は受け取りを止め、通信と電池を使わない。
-// 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)
+// 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)。
+// 端末への保存に失敗したら、知らせを出す(次に保存できたら消す)。新しい版に端末の保存を譲ったら、画面が古いことにする
+// (その後は保存できないため、書くのを止めて更新を促す。サーバの 409 を待つと、その間に打った内容が消える)
 export function startSync(): void {
+  onWriteFailed(() => syncStatus.setSaveFailed(true));
+  onYielded(() => syncStatus.setOutdated());
   onQueued(() => {
+    syncStatus.setSaveFailed(false);
     void syncStatus.refresh();
     void sendOutbox();
     if (document.visibilityState === "hidden") requestBackgroundSync();

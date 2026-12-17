@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CategoriesResponse, MemosResponse } from "#shared/api";
 import { server } from "#shared/test/server";
+import { deleteDB as deleteDatabase } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
 
@@ -740,6 +741,40 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",
     ]);
+  });
+});
+
+describe("端末への保存の失敗", () => {
+  it("保存に失敗したら知らせを出し、次に保存できたら消す", async () => {
+    server(answers());
+    silenceErrors();
+    const { startSync, syncStatus, putMemo, helpers } = await load();
+    startSync();
+    // 開いたときの受け取りが終わるのを待つ(その書き込みを失敗させないように)
+    await idle();
+
+    helpers.failNextWrite();
+    putMemo(helpers.memo("a"));
+    await idle();
+    expect(syncStatus.saveFailed).toBe(true);
+
+    await helpers.save(helpers.memo("a"));
+    expect(syncStatus.saveFailed).toBe(false);
+  });
+});
+
+describe("新しい版に端末の保存を譲ったとき", () => {
+  // データベースを消すと、新しい版が開いたときと同じく、アプリの接続は譲って閉じる。
+  // 新しい版で開くと、次のテストで読み込み直したアプリが、今の版で開けなくなるため、消して譲らせる(次のテストで作り直す)
+  it("画面が古いことにする(その後に打った内容が、黙って消えないように)", async () => {
+    server(answers());
+    const { startSync, syncStatus } = await load();
+    startSync();
+    await idle();
+    expect(syncStatus.outdated).toBe(false);
+
+    await deleteDatabase("meep");
+    expect(syncStatus.outdated).toBe(true);
   });
 });
 

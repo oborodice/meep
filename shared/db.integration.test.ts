@@ -1,3 +1,4 @@
+import { openDB, type IDBPDatabase } from "idb";
 import { describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, type MemoField } from "./api";
 import {
@@ -11,6 +12,9 @@ import {
   getMemo,
   getOutbox,
   getSeq,
+  onQueued,
+  onWriteFailed,
+  onYielded,
   putImage,
   putMemo,
   putReceivedImage,
@@ -73,6 +77,25 @@ describe("書き込みと送信待ち", () => {
     at(200);
     await save(memo("a", "2回目"));
     expect(await getOutbox()).toEqual([{ ...entry("a", "patch"), queuedAt: 200 }]);
+  });
+
+  it("書き込みに失敗したら、失敗を知らせ、積んだとは知らせない", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = vi.fn();
+    const queued = vi.fn();
+    onWriteFailed(failed);
+    onQueued(queued);
+    failNextWrite();
+    putMemo(memo("a"));
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    expect(queued).not.toHaveBeenCalled();
+  });
+
+  it("書き込めたら、失敗は知らせない", async () => {
+    const failed = vi.fn();
+    onWriteFailed(failed);
+    await save(memo("a"));
+    expect(failed).not.toHaveBeenCalled();
   });
 
   it("片方だけ残らない: 途中で失敗したら、メモも送信待ちも残さない", async () => {
@@ -411,5 +434,43 @@ describe("外れた画像の片付け", () => {
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(await stored("x")).toEqual([true, true]);
     expect(await getMemo("a")).toMatchObject({ images: [memoImage("x"), memoImage("y")] });
+  });
+});
+
+// 今より1つ新しい版で、アプリのデータベースを開いて閉じる(アプリの接続は、このとき譲って閉じる)。
+// 待たされたら(アプリが譲らなければ)、時間切れを待たずに、その場で失敗させる
+async function openNewerVersion(): Promise<void> {
+  const { version } = (await indexedDB.databases()).find(({ name }) => name === "meep") ?? {};
+  if (!version) throw new Error("meep database is not opened");
+  const newer = await new Promise<IDBPDatabase>((resolve, reject) => {
+    openDB("meep", version + 1, {
+      blocked() {
+        reject(new Error("The newer version was blocked"));
+      },
+    }).then(resolve, reject);
+  });
+  newer.close();
+}
+
+// このファイルの最後に置く。譲るとアプリの接続が閉じて戻らず、この後は、このファイルの中で保存できないため
+describe("新しい版に譲る(このファイルの最後)", () => {
+  it("新しい版がデータベースを開こうとしたら、接続を閉じて譲り、譲ったことを知らせる(新しい版を待たせない)", async () => {
+    // アプリの接続を開いておく
+    await getSeq("memos");
+    const yielded = vi.fn();
+    onYielded(yielded);
+    await openNewerVersion();
+    // 画面は、古い画面として書くのを止める
+    expect(yielded).toHaveBeenCalledOnce();
+  });
+
+  it("譲った後の書き込みは失敗するが、失敗としては知らせない(譲ったことで伝えるため)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = vi.fn();
+    onWriteFailed(failed);
+
+    putMemo(memo("a"));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+    expect(failed).not.toHaveBeenCalled();
   });
 });
