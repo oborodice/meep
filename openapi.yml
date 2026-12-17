@@ -123,7 +123,8 @@ paths:
                 required:
                   - memos
         "400":
-          description: "`category` is neither a category ID nor `none`"
+          description: "`category` is neither a category ID nor `none`, or the
+            Authorization header is malformed"
           content:
             application/json:
               schema:
@@ -152,7 +153,7 @@ paths:
         "204":
           description: Moved to the trash (or already there)
         "400":
-          description: The ID is not a UUID
+          description: The ID is not a UUID, or the Authorization header is malformed
           content:
             application/json:
               schema:

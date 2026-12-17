@@ -82,7 +82,7 @@ describe("エラーの返し方", () => {
     expect(logged).not.toContain("{bad");
   });
 
-  it("予期しないエラー(D1の障害等)は、記録に残し、中身を返さず 500", async () => {
+  it("予期しないエラー(D1の障害等)は、記録に残し、中身を返さず、ほかと同じ形の 500", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     // 使うと失敗する D1。アプリはそのままに、渡す環境の D1 だけを差し替える
     // (call() で呼ぶ Worker は wrangler.jsonc どおりの D1 を使い、差し替えられないため、Hono のアプリを直接呼ぶ)
@@ -101,7 +101,7 @@ describe("エラーの返し方", () => {
       { ...env, DB: brokenDB },
     );
     expect(res.status).toBe(500);
-    expect(await res.text()).toBe("Internal Server Error");
+    expect(await res.json()).toEqual({ error: "Internal Server Error" });
     expect(error).toHaveBeenCalledOnce();
     expect(String(error.mock.calls[0][0])).toContain("D1 is down");
   });
