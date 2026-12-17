@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TooLongAlert from "../TooLongAlert.svelte";
   import { onDestroy } from "svelte";
   import { CROSS } from "../../Icon.svelte";
   import IconButton from "../../IconButton.svelte";
@@ -13,7 +14,7 @@
   import CardThumbnails from "./CardThumbnails.svelte";
   import { LinkBubble } from "./link-bubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
-  import { isEmptyMemo, isTooLong, lengthLabel, type Memo } from "#shared/memo";
+  import { isEmptyMemo, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { EditHistory } from "../edit-history.svelte";
   import EditHistoryButtons from "../EditHistoryButtons.svelte";
@@ -104,12 +105,8 @@
   <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
   <div class="card-body gap-2 p-4">
     <!-- 長すぎる本文は、サーバが受け付けないため保存しない(memos.update)。カードを離れても、打った本文と知らせは出したままにし、
-         短くすれば保存して送る。知らせは書く欄と同じ文にする。本文が長いので、気付けるよう本文より上に出す -->
-    {#if isTooLong(memo.body)}
-      <p class="text-sm text-error" role="alert">
-        メモが長すぎます（{lengthLabel(memo.body)}）。
-      </p>
-    {/if}
+         短くすれば保存して送る。本文が長いので、気付けるよう本文より上に出す -->
+    <TooLongAlert body={memo.body} />
     <div class="flex items-start gap-2">
       <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
       <CardBody

@@ -1,7 +1,8 @@
 <script lang="ts">
+  import TooLongAlert from "./TooLongAlert.svelte";
   import { onDestroy, onMount, tick } from "svelte";
   import { autosize, resize } from "../autosize";
-  import { isEmptyMemo, isTooLong, lengthLabel } from "#shared/memo";
+  import { isEmptyMemo, isTooLong } from "#shared/memo";
   import { Attachments } from "../images/attach/attachments.svelte";
   import ImageErrors from "../images/attach/ImageErrors.svelte";
   import ImagePicker from "../images/attach/ImagePicker.svelte";
@@ -71,11 +72,7 @@
   {@attach dropZone.attach}
 >
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
-  {#if tooLong}
-    <p class="text-sm text-error" role="alert">
-      メモが長すぎます（{lengthLabel(body)}）。
-    </p>
-  {/if}
+  <TooLongAlert {body} />
   <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る) -->
   <textarea
     class="textarea textarea-ghost min-h-0 w-full"

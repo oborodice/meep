@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../test/color";
-import { lengthLabel, MAX_BODY_LENGTH } from "#shared/memo";
+import { MAX_BODY_LENGTH } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
 import { drag, dropFiles } from "../../test/drop";
@@ -202,22 +202,19 @@ describe("追加しないとき", () => {
     expect(memos.add).not.toHaveBeenCalled();
   });
 
-  it("長すぎるなら、文字数を添えて注意を出し、ボタンを押せず、Ctrl+Enter でも追加しない", async () => {
+  // 知らせの文と、いつ出すかの細かい所は、TooLongAlert のテストで確かめている
+  it("長すぎるなら、注意を出し、ボタンを押せず、Ctrl+Enter でも追加しない", async () => {
     await render(MemoForm);
-    const body = "あ".repeat(MAX_BODY_LENGTH + 1);
-    await userEvent.fill(input, body);
-    await expect
-      .element(page.getByRole("alert"))
-      .toHaveTextContent(`メモが長すぎます（${lengthLabel(body)}）。`);
+    await userEvent.fill(input, "あ".repeat(MAX_BODY_LENGTH + 1));
+    await expect.element(page.getByRole("alert")).toBeInTheDocument();
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
   });
 
-  it("上限ちょうどなら、注意を出さず、追加できる", async () => {
+  it("上限ちょうどなら、追加できる", async () => {
     await render(MemoForm);
     await userEvent.fill(input, "あ".repeat(MAX_BODY_LENGTH));
-    await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
     await expect.element(addButton).toBeEnabled();
   });
 });

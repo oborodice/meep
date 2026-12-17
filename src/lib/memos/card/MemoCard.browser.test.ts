@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../../test/color";
-import { lengthLabel, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
+import { MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
@@ -529,19 +529,10 @@ describe("送れるのを待っている印", () => {
   });
 });
 
-describe("長すぎるとき", () => {
-  it("長すぎることを、文字数を添えて伝える(書く欄と同じ文)", async () => {
-    const body = "あ".repeat(MAX_BODY_LENGTH + 1);
-    await shown(body);
-    await expect
-      .element(page.getByRole("alert"))
-      .toHaveTextContent(`メモが長すぎます（${lengthLabel(body)}）。`);
-  });
-
-  it("上限ちょうどなら、何も出さない", async () => {
-    await shown("あ".repeat(MAX_BODY_LENGTH));
-    await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
-  });
+// 知らせの文と、いつ出すかの細かい所は、TooLongAlert のテストで確かめている
+it("長すぎるなら、知らせを出す(このメモの本文を渡している)", async () => {
+  await shown("あ".repeat(MAX_BODY_LENGTH + 1));
+  await expect.element(page.getByRole("alert")).toBeInTheDocument();
 });
 
 describe("折りたたみ", () => {
