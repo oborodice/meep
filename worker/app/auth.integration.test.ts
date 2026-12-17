@@ -305,7 +305,15 @@ describe("総当たり対策", () => {
     expect((await useToken(token)).status).toBe(200);
   });
 
-  it("成功すると、失敗の数を数え直す", async () => {
+  it("同時に送られても、パスフレーズを比べるのは5回までで、残りは 429(読んでから書くまでに、すり抜けないように)", async () => {
+    const statuses = (await Promise.all(Array.from({ length: 20 }, () => signIn("wrong")))).map(
+      (res) => res.status,
+    );
+    expect(statuses.filter((status) => status === 401)).toHaveLength(5);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(15);
+  });
+
+  it("成功すると、失敗の数を数え直す(5回目に合っていても止めない)", async () => {
     await fail(4);
     expect((await signIn()).status).toBe(204);
     await fail(4);

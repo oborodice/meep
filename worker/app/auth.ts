@@ -1,4 +1,4 @@
-import { and, eq, gt, not, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, lte, not, sql, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -55,35 +55,42 @@ function setTokenCookie(c: Context<AppEnv>, token: string): void {
   setCookie(c, TOKEN_COOKIE, token, { ...TOKEN_COOKIE_OPTIONS, maxAge: TOKEN_TTL_MS / 1000 });
 }
 
-// 総当たり対策。止めているなら、受け付けるまでの残り(ミリ秒)を返す。止めていなければ 0
-async function getLockRemaining(db: DrizzleD1Database, now: number): Promise<number> {
+// 総当たり対策。パスフレーズを比べる前に、失敗を1回分先に数える(枠を取る)。上限に達したら、その場で止める(止めたら数え直す)。
+// 止めているかの確かめと数えるのを1回の書き込みにする(読んでから書くまでに、同時に送られた分がすり抜けないように)。
+// 止めているなら、受け付けるまでの残り(ミリ秒)を返す。枠を取れたら、この枠で止めたかを返す
+async function takeAttempt(
+  db: DrizzleD1Database,
+  now: number,
+): Promise<{ lockRemaining: number } | { locked: boolean }> {
+  // 右辺の failures は書き換える前の値
+  const reachesLimit = sql`${signInThrottle.failures} + 1 >= ${MAX_SIGN_IN_FAILURES}`;
+  const taken = await db
+    .update(signInThrottle)
+    .set({
+      failures: sql`CASE WHEN ${reachesLimit} THEN 0 ELSE ${signInThrottle.failures} + 1 END`,
+      lockedUntil: sql`CASE WHEN ${reachesLimit} THEN ${now + SIGN_IN_LOCK_MS} ELSE ${signInThrottle.lockedUntil} END`,
+    })
+    .where(and(eq(signInThrottle.id, 1), lte(signInThrottle.lockedUntil, now)))
+    .returning({ lockedUntil: signInThrottle.lockedUntil })
+    .get();
+  if (taken) return { locked: taken.lockedUntil > now };
+
   const row = await db
     .select({ lockedUntil: signInThrottle.lockedUntil })
     .from(signInThrottle)
     .where(eq(signInThrottle.id, 1))
     .get();
   if (!row) throw new Error("sign_in_throttle is not initialized");
-  return Math.max(0, row.lockedUntil - now);
+  // 書き込みと読むまでの間に、期限が過ぎていることがある。そのときも 0 にせず、すぐ試し直せる1秒にする
+  return { lockRemaining: Math.max(1000, row.lockedUntil - now) };
 }
 
-// 失敗を数え、上限に達したら止める(止めたら数え直す)。右辺の failures は書き換える前の値
-async function recordFailure(db: DrizzleD1Database, now: number): Promise<void> {
-  const reachesLimit = sql`${signInThrottle.failures} + 1 >= ${MAX_SIGN_IN_FAILURES}`;
+// 成功したら、取った枠を返して数え直す。この枠で止めていたら、止めるのもやめる(合っていた試みは、失敗ではないため)
+async function releaseAttempt(db: DrizzleD1Database, locked: boolean): Promise<void> {
   await db
     .update(signInThrottle)
-    .set({
-      failures: sql`CASE WHEN ${reachesLimit} THEN 0 ELSE ${signInThrottle.failures} + 1 END`,
-      lockedUntil: sql`CASE WHEN ${reachesLimit} THEN ${now + SIGN_IN_LOCK_MS} ELSE ${signInThrottle.lockedUntil} END`,
-    })
+    .set({ failures: 0, ...(locked && { lockedUntil: 0 }) })
     .where(eq(signInThrottle.id, 1));
-}
-
-// 成功したら数え直す(失敗がなければ書き込まない)
-async function resetFailures(db: DrizzleD1Database): Promise<void> {
-  await db
-    .update(signInThrottle)
-    .set({ failures: 0 })
-    .where(and(eq(signInThrottle.id, 1), gt(signInThrottle.failures, 0)));
 }
 
 const app = new Hono<AppEnv>();
@@ -96,17 +103,16 @@ app.post("/sign-in", validate("json", signInInput), async (c) => {
 
   const db = c.var.db;
   const now = Date.now();
-  const lockRemaining = await getLockRemaining(db, now);
-  if (lockRemaining > 0) {
-    c.header("Retry-After", String(Math.ceil(lockRemaining / 1000)));
+  const attempt = await takeAttempt(db, now);
+  if ("lockRemaining" in attempt) {
+    c.header("Retry-After", String(Math.ceil(attempt.lockRemaining / 1000)));
     return c.json({ error: "Too many failed attempts" }, 429);
   }
 
-  if (!(await sameSecret(passphrase, c.env.PASSPHRASE))) {
-    await recordFailure(db, now);
+  // 外れたら、取った枠がそのまま失敗の1回になる
+  if (!(await sameSecret(passphrase, c.env.PASSPHRASE)))
     return c.json({ error: "Invalid passphrase" }, 401);
-  }
-  await resetFailures(db);
+  await releaseAttempt(db, attempt.locked);
   // 期限切れの端末の行を、ついでに消す(サインインし直すたびに行が増え、残り続けるため)
   await db.delete(devices).where(not(isAlive(now)));
 
