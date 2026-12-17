@@ -1,4 +1,4 @@
-import { gt, isNull } from "drizzle-orm";
+import { isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -12,7 +12,7 @@ import { IMAGE_KINDS, MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
-import { markDeleted } from "../mark-deleted";
+import { changedSince, markDeleted } from "../synced";
 import { memos } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
 import { idParam, memoImage, sinceQuery, timestamp, validate } from "../validate";
@@ -55,16 +55,8 @@ const app = new Hono<AppEnv>();
 app.get("/", validate("query", sinceQuery), async (c) => {
   const { since } = c.req.valid("query");
 
-  const results = await c.var.db
-    .select()
-    .from(memos)
-    .where(gt(memos.seq, since))
-    .orderBy(memos.seq);
-
-  return c.json({
-    memos: results.map(({ seq: _seq, ...memo }) => memo),
-    seq: results.at(-1)?.seq ?? since,
-  } satisfies MemosResponse);
+  const { rows, seq } = await changedSince(c.var.db, memos, since);
+  return c.json({ memos: rows, seq } satisfies MemosResponse);
 });
 
 // メモを追加・編集する。なければ全部の項目で作り、あれば変えた項目(changed)だけを書き換える
@@ -103,7 +95,7 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
 // メモを削除する(markDeleted)。ゴミ箱の「完全に削除」・空にしたカードで送られる
 app.delete("/:id", validate("param", idParam), async (c) => {
   const { id } = c.req.valid("param");
-  await markDeleted(c.var.db, [id], Date.now());
+  await markDeleted(c.var.db, memos, [id], Date.now());
   return c.body(null, 204);
 });
 

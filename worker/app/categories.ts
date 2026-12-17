@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { CategoriesResponse, CategoryInput } from "#shared/api";
@@ -7,6 +7,7 @@ import { isBlank } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { categories } from "../schema";
 import { currentSeq, withNextSeq } from "../seq";
+import { changedSince, markDeleted } from "../synced";
 import { idParam, sinceQuery, timestamp, validate } from "../validate";
 
 const categoryInput = z.object({
@@ -26,16 +27,8 @@ const app = new Hono<AppEnv>();
 app.get("/", validate("query", sinceQuery), async (c) => {
   const { since } = c.req.valid("query");
 
-  const results = await c.var.db
-    .select()
-    .from(categories)
-    .where(gt(categories.seq, since))
-    .orderBy(categories.seq);
-
-  return c.json({
-    categories: results.map(({ seq: _seq, ...category }) => category),
-    seq: results.at(-1)?.seq ?? since,
-  } satisfies CategoriesResponse);
+  const { rows, seq } = await changedSince(c.var.db, categories, since);
+  return c.json({ categories: rows, seq } satisfies CategoriesResponse);
 });
 
 // カテゴリを追加・変更する(名前・並び順)。なければ作り、あれば上書きする(作った時刻は最初の値のまま)。
@@ -64,13 +57,7 @@ app.put("/:id", validate("param", idParam), validate("json", categoryInput), asy
 app.delete("/:id", validate("param", idParam), async (c) => {
   const { id } = c.req.valid("param");
 
-  const db = c.var.db;
-  await withNextSeq(db, [
-    db
-      .update(categories)
-      .set({ deletedAt: Date.now(), seq: currentSeq })
-      .where(and(eq(categories.id, id), isNull(categories.deletedAt))),
-  ]);
+  await markDeleted(c.var.db, categories, [id], Date.now());
 
   return c.body(null, 204);
 });
