@@ -1,4 +1,4 @@
-import { expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../../test/color";
@@ -28,9 +28,8 @@ const restoreButton = page.getByRole("button", { name: "復元" });
 const deleteButton = page.getByRole("button", { name: "完全削除" });
 const showAll = page.getByRole("button", { name: "全て表示" });
 
-async function shown(text: string, ondelete = vi.fn(), images: Memo["images"] = []) {
-  await render(TrashCard, { memo: memo(ID, text, { trashedAt: 1, images }), ondelete });
-  return ondelete;
+async function shown(text: string, images: Memo["images"] = []) {
+  await render(TrashCard, { memo: memo(ID, text, { trashedAt: 1, images }) });
 }
 
 it("本文は読むだけで、書き換えられない(直すときは、戻してから直す)", async () => {
@@ -84,22 +83,35 @@ it("「復元」を押したら、ゴミ箱から戻す", async () => {
   expect(memos.restore).toHaveBeenCalledExactlyOnceWith(ID);
 });
 
-it("「完全削除」を押したら、確かめるよう知らせるだけで、まだ消さない", async () => {
-  const ondelete = await shown("本文");
-  await userEvent.click(deleteButton);
-  expect(ondelete).toHaveBeenCalledOnce();
-  expect(memos.deleteForever).not.toHaveBeenCalled();
+// 確かめの画面の動き(「キャンセル」を選んだ状態で開く・Esc で閉じる等)は、ConfirmDialog のテストで確かめている
+describe("完全に削除の確かめ", () => {
+  const dialog = page.getByRole("dialog", { name: "完全に削除します。復元できません。" });
+
+  it("「完全削除」を押したら、確かめる画面を出すだけで、まだ消さない", async () => {
+    await shown("本文");
+    await expect.element(dialog).not.toBeInTheDocument();
+    await userEvent.click(deleteButton);
+    await expect.element(dialog).toBeVisible();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
+  it("確かめたら、このメモを完全に削除する", async () => {
+    await shown("本文");
+    await userEvent.click(deleteButton);
+    await userEvent.click(dialog.getByRole("button", { name: "完全に削除" }));
+    expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+  });
 });
 
 it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)", async () => {
-  await shown("本文", vi.fn(), [memoImage("i1"), memoImage("i2")]);
+  await shown("本文", [memoImage("i1"), memoImage("i2")]);
   await expect
     .poll(() => page.getByRole("list", { name: "添付した画像" }).getByRole("listitem").all())
     .toHaveLength(2);
 });
 
 it("本文を選んでも、画像を付けることも外すこともできない(ゴミ箱の中は読むだけ。直すときは、戻してから直す)", async () => {
-  await shown("本文", vi.fn(), [memoImage("i1")]);
+  await shown("本文", [memoImage("i1")]);
   await userEvent.click(body);
   await expect.element(page.getByRole("button", { name: "画像1を削除" })).not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: "画像を添付" })).not.toBeInTheDocument();

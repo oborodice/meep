@@ -1,6 +1,7 @@
 <script lang="ts">
   import { TRASH_BIN } from "../../Icon.svelte";
   import IconButton from "../../IconButton.svelte";
+  import ConfirmDialog from "../../ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CardBody from "./CardBody.svelte";
   import type { Memo } from "#shared/memo";
@@ -8,9 +9,9 @@
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
-  // ondelete: 「完全に削除」を押したとき。確かめてから消すため、消すのは呼んだ側(TrashList)が行う
-  let { memo, ondelete }: { memo: Memo; ondelete: () => void } = $props();
+  let { memo }: { memo: Memo } = $props();
   let article: HTMLElement;
+  let deleteDialog: ConfirmDialog;
 </script>
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
@@ -39,7 +40,12 @@
           <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
         </IconButton>
         <!-- ×の入ったゴミ箱(Keep・Gmail の「完全に削除」と同じ形。ゴミ箱の中で、ゴミ箱に入れるのではなく、ゴミ箱からも消すと分かるように) -->
-        <IconButton label="完全削除" size="sm" class="text-error" onclick={ondelete}>
+        <IconButton
+          label="完全削除"
+          size="sm"
+          class="text-error"
+          onclick={() => deleteDialog.open()}
+        >
           <path d={TRASH_BIN} />
           <path d="m10 11 4 4" />
           <path d="m14 11-4 4" />
@@ -49,3 +55,11 @@
     <CardThumbnails images={memo.images} />
   </div>
 </article>
+
+<!-- 完全に削除は取り消せないため、確かめてから消す(カテゴリの削除と同じく、消すものごとに持つ) -->
+<ConfirmDialog
+  bind:this={deleteDialog}
+  message="完全に削除します。復元できません。"
+  confirmLabel="完全に削除"
+  onconfirm={() => memos.deleteForever(memo.id)}
+/>
