@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hasFinePointer } from "../pointer";
   import TooLongAlert from "./TooLongAlert.svelte";
   import { onDestroy, onMount, tick } from "svelte";
   import { autosize, resize } from "../autosize";
@@ -31,7 +32,7 @@
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
   onMount(() => {
-    if (matchMedia("(pointer: fine)").matches) input.focus();
+    if (hasFinePointer()) input.focus();
   });
 
   onDestroy(() => attachments.dispose());

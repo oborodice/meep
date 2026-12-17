@@ -11,6 +11,9 @@ import { resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
+import { hasFinePointer } from "../pointer";
+
+vi.mock("../pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("./memos.svelte", () => ({ memos: { add: vi.fn() } }));
@@ -58,11 +61,9 @@ function pressEnterWith(modifier: string) {
   return userEvent.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
 }
 
-// マウスが主の端末(PC)か。開いたときに入力欄を選ぶかが変わる
+// マウスが主の端末(PC)か。開いたときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
 function pointerIsFine(fine: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === "(pointer: fine)" && fine,
-  }));
+  vi.mocked(hasFinePointer).mockReturnValue(fine);
 }
 
 beforeEach(() => {

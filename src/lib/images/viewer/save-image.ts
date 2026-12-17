@@ -1,14 +1,15 @@
 import { APP_NAME } from "#shared/app";
+import { hasFinePointer } from "../../pointer";
 
 // 画像を端末に保存する。
 // マウスが主でない端末(スマホ)では、共有の画面(Web Share)を開く(「画像を保存」で写真のアプリに入れられるように。
 // ふつうのダウンロードでは、iPhone のホーム画面のアプリから写真のアプリに入らないため。確かめていない)。
-// マウスが主の端末(PC。書く欄を開いたときに選ぶかと同じ見分け方)・共有の画面でファイルを渡せないブラウザでは、ふつうにダウンロードする
+// マウスが主の端末(PC。pointer.ts)・共有の画面でファイルを渡せないブラウザでは、ふつうにダウンロードする
 // (PC でも共有の画面を出せるブラウザはあるが、PC ではファイルとして落とすほうが分かりやすいため)。
 // 共有の画面を閉じた(やめた)ときは、何もしない
 export async function saveImage(blob: Blob, name: string): Promise<void> {
   const file = new File([blob], name, { type: blob.type });
-  if (!matchMedia("(pointer: fine)").matches && navigator.canShare?.({ files: [file] })) {
+  if (!hasFinePointer() && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return;
