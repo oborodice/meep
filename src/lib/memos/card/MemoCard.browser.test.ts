@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { cssColor } from "../../../test/color";
+import { lineColor, lineStrongColor } from "../../../test/color";
 import { MAX_BODY_LENGTH, lengthLabel, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
@@ -90,16 +90,12 @@ describe("書く", () => {
   });
 });
 
-it("枠の線は、文字の色の20%(暗いテーマでも背景に溶けないように)。選んでいる間は60%に濃くする(書く欄と同じ。入力欄には枠線がないため)", async () => {
+it("枠の線は、いつもの線。選んでいる間は、選んでいる所の線に濃くする(書く欄と同じ。入力欄には枠線がないため)", async () => {
   await shown("本文");
   const card = page.getByRole("article").element();
-  expect(getComputedStyle(card).borderTopColor).toBe(
-    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
-  );
+  expect(getComputedStyle(card).borderTopColor).toBe(lineColor());
   textarea().focus();
-  expect(getComputedStyle(card).borderTopColor).toBe(
-    cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
-  );
+  expect(getComputedStyle(card).borderTopColor).toBe(lineStrongColor());
 });
 
 describe("カードの空いた所を押す", () => {

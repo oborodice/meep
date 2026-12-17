@@ -5,7 +5,7 @@ import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { isInert } from "../../test/inert";
 import { isOneLine } from "../../test/one-line";
-import { cssColor } from "../../test/color";
+import { cssColor, lineColor } from "../../test/color";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
 import { ALL, TRASH, categoryRoute, type Route } from "./routes";
@@ -114,9 +114,7 @@ it("上の列の下に、ほかの線と同じ色の線を引く(スクロール
   await expect.element(header).toBeVisible();
   const style = getComputedStyle(header.element());
   expect(style.borderBottomWidth).toBe("1px");
-  expect(style.borderBottomColor).toBe(
-    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
-  );
+  expect(style.borderBottomColor).toBe(lineColor());
 });
 
 it("画面の中身は、中身が少なくても、上の列の下の高さいっぱいまで広げる(空のときの文言を上下の真ん中に出すため)", async () => {

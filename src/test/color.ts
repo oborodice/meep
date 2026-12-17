@@ -30,12 +30,39 @@ function backgroundLayers(element: Element): string[] {
     .map((under) => getComputedStyle(under).backgroundColor);
 }
 
+// 線の色(app.css の border-line・border-line-strong)。部品のテストは、色の式でなくこれと比べる(式は app.css のテストだけが見る)。
+// テーマの変数はその場で計算させる(@theme inline)ため CSS の変数としては読めず、線を引いた要素を置いて読む
+function borderOf(tag: string, className: string): string {
+  return measured(
+    tag,
+    (probe) => (probe.className = className),
+    (style) => style.borderTopColor,
+  );
+}
+
+export const lineColor = (): string => borderOf("div", "border border-line");
+// 選んでいる所の線。入力欄のいつもの枠と同じ色(app.css)のため、入力欄を置いて読む(選ばせると、テストで選んでいる所が動くため)
+export const lineStrongColor = (): string => borderOf("input", "input");
+
 // CSS の色の書き方(var(--color-base-100)・color-mix(...) 等)を、getComputedStyle が返す書き方にする(比べるため)
 export function cssColor(css: string): string {
-  const probe = document.body.appendChild(document.createElement("div"));
+  return measured(
+    "div",
+    (probe) => (probe.style.color = css),
+    (style) => style.color,
+  );
+}
+
+// 測るための要素を一時だけ置き、整えてから、計算された見た目を読む(読んだら外す)
+function measured(
+  tag: string,
+  setUp: (probe: HTMLElement) => void,
+  read: (style: CSSStyleDeclaration) => string,
+): string {
+  const probe = document.body.appendChild(document.createElement(tag));
   try {
-    probe.style.color = css;
-    return getComputedStyle(probe).color;
+    setUp(probe);
+    return read(getComputedStyle(probe));
   } finally {
     probe.remove();
   }

@@ -3,7 +3,7 @@ import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { holdMouseDown } from "../../test/chromium";
-import { contrastWithBackground, cssColor } from "../../test/color";
+import { contrastWithBackground, cssColor, lineColor } from "../../test/color";
 import { isOneLine } from "../../test/one-line";
 import { isInert } from "../../test/inert";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
@@ -538,9 +538,7 @@ it("背景はページと同じ色にし、右の境界に、ほかの線と同�
   const style = getComputedStyle(nav);
   expect(style.backgroundColor).toBe(cssColor("var(--color-base-100)"));
   expect(style.borderRightWidth).toBe("1px");
-  expect(style.borderRightColor).toBe(
-    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
-  );
+  expect(style.borderRightColor).toBe(lineColor());
 });
 
 it("「カテゴリを追加」の文字は、ほかの行と同じ大きさ(押せる所のため、小さくしない)", async () => {

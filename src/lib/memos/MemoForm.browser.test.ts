@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { cssColor } from "../../test/color";
+import { lineColor, lineStrongColor } from "../../test/color";
 import { MAX_BODY_LENGTH, lengthLabel } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
@@ -93,17 +93,13 @@ it("内側の余白は、メモのカードと同じ16px(本文の書き出し�
   );
 });
 
-it("枠の線は、文字の色の20%。入力欄を選ぶと60%に濃くする(入力欄の枠線を消したため、書いているところだと分かるように)", async () => {
+it("枠の線は、いつもの線。入力欄を選ぶと、選んでいる所の線に濃くする(入力欄の枠線を消したため、書いているところだと分かるように)", async () => {
   await render(MemoForm);
   const form = input.element().closest("form")!;
   input.element().blur();
-  expect(getComputedStyle(form).borderTopColor).toBe(
-    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
-  );
+  expect(getComputedStyle(form).borderTopColor).toBe(lineColor());
   (input.element() as HTMLTextAreaElement).focus();
-  await expect
-    .poll(() => getComputedStyle(form).borderTopColor)
-    .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"));
+  await expect.poll(() => getComputedStyle(form).borderTopColor).toBe(lineStrongColor());
 });
 
 describe("追加する", () => {

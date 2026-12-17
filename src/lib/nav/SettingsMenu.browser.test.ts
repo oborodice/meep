@@ -2,7 +2,7 @@ import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { cssColor } from "../../test/color";
+import { cssColor, lineColor } from "../../test/color";
 import SettingsMenu from "./SettingsMenu.svelte";
 
 const gear = page.getByRole("button", { name: "設定" });
@@ -84,9 +84,7 @@ it("枠の線は、ほかの線と同じ色(ページと見分けられるよう
   await gear.click();
   await expect.element(inside).toBeVisible();
   const menu = document.querySelector("[popover]")!;
-  expect(getComputedStyle(menu).borderTopColor).toBe(
-    cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
-  );
+  expect(getComputedStyle(menu).borderTopColor).toBe(lineColor());
 });
 
 it("開いている間は、歯車に薄い背景を付け(どのボタンで開いたかが分かるように)、閉じたら外す", async () => {
