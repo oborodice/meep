@@ -1,5 +1,5 @@
 import { createRawSnippet } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
@@ -14,6 +14,7 @@ import AppShell from "./AppShell.svelte";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
 import { emulateMedia } from "../../test/chromium";
+import { NARROW, WIDE, setViewport } from "../../test/viewport";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -34,10 +35,6 @@ const header = page.getByRole("banner");
 const title = page.getByRole("heading", { level: 1 });
 const content = page.getByText("画面の中身");
 const action = page.getByText("右の部品");
-
-// 狭い画面(スマホ)と広い画面(PC)。境目は 768px
-const NARROW = { width: 400, height: 800 };
-const WIDE = { width: 1200, height: 800 };
 
 // height: 画面の中身の高さ(スクロールさせるときに指定する)
 function show(height?: string) {
@@ -76,28 +73,23 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     ["広い画面から狭い画面", WIDE, NARROW],
     ["狭い画面から広い画面", NARROW, WIDE],
   ])("%sになっても、サイドバーを動かさない(開け閉めしたのではないため)", async (_, from, to) => {
-    await page.viewport(from.width, from.height);
+    await setViewport(from);
     await show();
     await expect.element(menuButton).toBeVisible();
     await nextFrames();
-    await page.viewport(to.width, to.height);
+    await setViewport(to);
     await new Promise(requestAnimationFrame);
     expect(sidebarAnimations()).toEqual([]);
   });
 
   it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
-    await page.viewport(WIDE.width, WIDE.height);
+    await setViewport(WIDE);
     await show();
-    await page.viewport(NARROW.width, NARROW.height);
+    await setViewport(NARROW);
     await nextFrames();
     await menuButton.click();
     expect(sidebarAnimations()).not.toEqual([]);
   });
-});
-
-// 画面の大きさを、ほかのテストの既定(414×896)に戻す。測るテストが、変えた大きさで動かないように
-afterEach(async () => {
-  await page.viewport(414, 896);
 });
 
 it("上の列に、今の画面の名前と、右に置くものを出し、その下に画面の中身を出す", async () => {
@@ -146,7 +138,7 @@ describe("長い名前", () => {
   const expandButton = title.getByRole("button");
 
   beforeEach(async () => {
-    await page.viewport(NARROW.width, NARROW.height);
+    await setViewport(NARROW);
     fakeCategories.list = [category("c1", LONG)];
     fakeRoute.current = categoryRoute("c1");
   });
@@ -174,7 +166,7 @@ describe("長い名前", () => {
 
   it("広い画面でも、広げたまま下へスクロールすると、横に並べたサイドバーは上の列の下に止まる", async () => {
     // 広い画面(768px 以上)のうち、長い名前が切れる幅
-    await page.viewport(800, 800);
+    await setViewport({ width: 800, height: 800 });
     // 横に並べたサイドバーは、スクロールしたときに止まる位置だけが上の列の高さで決まるため、中身を長くしてスクロールする
     await show("3000px");
     await expect.element(sidebar).toBeVisible();
@@ -196,7 +188,7 @@ describe("長い名前", () => {
 
 describe("狭い画面", () => {
   beforeEach(async () => {
-    await page.viewport(NARROW.width, NARROW.height);
+    await setViewport(NARROW);
   });
 
   it("サイドバーは閉じて始め、メニューで引き出し、外を押すと閉じる", async () => {
@@ -286,7 +278,7 @@ describe("狭い画面", () => {
       await show();
       await menuButton.click();
       await expect.poll(() => isInert(content.element())).toBe(true);
-      await page.viewport(WIDE.width, WIDE.height);
+      await setViewport(WIDE);
       await expect.poll(() => isInert(content.element())).toBe(false);
     });
 
@@ -322,7 +314,7 @@ describe("狭い画面", () => {
       await show();
       await menuButton.click();
       await userEvent.keyboard("{Escape}");
-      await page.viewport(WIDE.width, WIDE.height);
+      await setViewport(WIDE);
       await expect.element(sidebar).toBeVisible();
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(sidebar.element().contains(document.activeElement)).toBe(false);
@@ -370,7 +362,7 @@ describe("狭い画面", () => {
 
 describe("広い画面", () => {
   beforeEach(async () => {
-    await page.viewport(WIDE.width, WIDE.height);
+    await setViewport(WIDE);
   });
 
   it("メニューのボタンは、サイドバーのすぐ上にある(押す所と開く所を離さない)", async () => {

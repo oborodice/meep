@@ -1,9 +1,10 @@
 import { createRawSnippet } from "svelte";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import IncrementalList, { STEP } from "./IncrementalList.svelte";
 import { scrollPageTo, scrollToBottom } from "../../test/scroll";
+import { DEFAULT_SIZE, setViewport } from "../../test/viewport";
 
 type Entry = { id: string; label: string };
 
@@ -84,8 +85,7 @@ it(`${STEP} 件以下なら、全部出す`, async () => {
 });
 
 it("画面が縦に長く、出した分が画面に収まるうちは、スクロールしなくても続けて足す", async () => {
-  await page.viewport(414, 20000);
-  onTestFinished(() => page.viewport(414, 896));
+  await setViewport({ ...DEFAULT_SIZE, height: 20000 });
   await show(many);
   await expect.poll(count).toBe(many.length);
 });

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
@@ -18,6 +18,7 @@ import { webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
+import { WIDE, setViewport } from "./test/viewport";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -92,8 +93,7 @@ describe("サインインが要るとき", () => {
   // 広い画面で、幅が 384px で止まることも見る(既定の 414px の幅では、余白を除くと 384px に届かないため)
   it("サインイン画面は、画面の上下と左右の真ん中に置き、広い画面でも幅は 384px まで", async () => {
     fakeSession.signInRequired = true;
-    await page.viewport(1200, 800);
-    onTestFinished(() => page.viewport(414, 896));
+    await setViewport(WIDE);
     await render(App);
     await expect.element(signInForm).toBeVisible();
     const form = signInForm.element().closest("form")!.getBoundingClientRect();
@@ -292,8 +292,8 @@ describe("メモがないとき", () => {
 
 describe("送れるのを待っている印(カードの右の縁から、外へはみ出して出す)", () => {
   it("狭い画面でも、画面の中に収まって切れず、上下のカードにも掛からない", async () => {
-    await page.viewport(360, 800);
-    onTestFinished(() => page.viewport(414, 896));
+    // 狭い画面(NARROW)よりさらに狭い、よく使われるスマホの中で狭い幅
+    await setViewport({ width: 360, height: 800 });
     fakeSyncStatus.isWaiting = () => true;
     fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB"), memo("c", "メモC")];
     await render(App);
@@ -457,8 +457,7 @@ describe("アイコンの大きさ", () => {
   }
 
   it("上の列・書く欄・大きく見る画面は20px、カード・サイドバーの行は16px", async () => {
-    await page.viewport(1200, 800);
-    onTestFinished(() => page.viewport(414, 896));
+    await setViewport(WIDE);
     fakeCategories.list = [category("c1", "買い物")];
     fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i1"), memoImage("i2")] })];
     fakeRoute.current = categoryRoute("c1");

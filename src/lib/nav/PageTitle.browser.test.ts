@@ -1,26 +1,18 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { isOneLine } from "../../test/one-line";
 import PageTitle from "./PageTitle.svelte";
 import { nextFrame } from "../../test/frame";
+import { NARROW, WIDE, setViewport } from "../../test/viewport";
 
 const LONG = "とても長いカテゴリの名前".repeat(4);
 const title = page.getByRole("heading", { level: 1 });
 // 名前を広げるボタン(切れているときだけ出す)
 const expandButton = title.getByRole("button");
 
-// 狭い画面(スマホ)と広い画面(PC)。長い名前は、狭い画面では切れ、広い画面では収まる
-const NARROW = { width: 400, height: 800 };
-const WIDE = { width: 1200, height: 800 };
-
 beforeEach(async () => {
-  await page.viewport(NARROW.width, NARROW.height);
-});
-
-// 画面の大きさを、ほかのテストの既定(414×896)に戻す
-afterEach(async () => {
-  await page.viewport(414, 896);
+  await setViewport(NARROW);
 });
 
 it("長い名前は1行で切り、マウスを乗せると全体が出る(title)", async () => {
@@ -64,17 +56,17 @@ it("名前・幅が変わったら、切れているかを見直す", async () =
   await rerender({ title: LONG });
   await expect.element(expandButton).toBeInTheDocument();
   // 幅が広くなって収まったら、押せない
-  await page.viewport(WIDE.width, WIDE.height);
+  await setViewport(WIDE);
   await expect.element(expandButton).not.toBeInTheDocument();
   // 狭くなって、また切れたら押せる
-  await page.viewport(NARROW.width, NARROW.height);
+  await setViewport(NARROW);
   await expect.element(expandButton).toBeInTheDocument();
 });
 
 it("広げている間は、幅が広くなっても畳まない(押せるまま)", async () => {
   await render(PageTitle, { title: LONG });
   await expandButton.click();
-  await page.viewport(WIDE.width, WIDE.height);
+  await setViewport(WIDE);
   await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
 });
 
