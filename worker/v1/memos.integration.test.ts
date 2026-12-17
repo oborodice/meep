@@ -139,7 +139,7 @@ describe("カテゴリで絞る", () => {
 });
 
 describe("DELETE /api/v1/memos/:id", () => {
-  it("ゴミ箱に入れ(時刻はサーバーの時計)、取得から外す。本文・時刻・カテゴリは変えない", async () => {
+  it("ゴミ箱に入れ(時刻はサーバの時計)、取得から外す。本文・時刻・カテゴリは変えない", async () => {
     const id = newId();
     await save(id, "本文", { createdAt: 10, updatedAt: 20 });
 

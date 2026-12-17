@@ -21,14 +21,14 @@ const trashed = $derived(
 // 端末の保存から読み終えたか(読み終えるまでは、メモがないとは言えない)
 let loaded = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
-// 本文が長すぎる間(サーバーが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
+// 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
 // 取り消しを出している、ゴミ箱に入れたメモのID(一度に1つだけ)
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
-// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバーから受け取った変更を知らせる。
+// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバから受け取った変更を知らせる。
 // IndexedDB はタブ同士で共有されるが、一覧はタブごとに持つため、知らせないと揃わず、古い一覧のタブで編集すると上書きしてしまう
 // (受け取った番号もタブ同士で共有するため、ほかのタブは同じ変更を自分では受け取らない)。自分が送った知らせは自分には届かない
 const otherTabs = new BroadcastChannel("meep-memos");
@@ -174,7 +174,7 @@ export const memos = {
     return memo;
   },
 
-  // 本文が長すぎる(サーバーが受け付けない)間は、画面にだけ出して保存しない(書く欄で追加できないのと同じ)。
+  // 本文が長すぎる(サーバが受け付けない)間は、画面にだけ出して保存しない(書く欄で追加できないのと同じ)。
   // その前に待っていた保存は、長くなる前の本文で済ませる。短くしたら、ふつうに保存する
   update(id: string, patch: { body?: string }): void {
     const i = indexOf(id);
@@ -190,7 +190,7 @@ export const memos = {
   },
 
   // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像はもう端末に残して送信待ちに積んだため、メモもすぐ残す)。
-  // 上限の枚数を超える分は付けない(サーバーが受け付けず、送れなくなるため。ふつうは画面が先に止める)
+  // 上限の枚数を超える分は付けない(サーバが受け付けず、送れなくなるため。ふつうは画面が先に止める)
   addImages(id: string, images: readonly ResizedImage[]): void {
     const i = indexOf(id);
     if (i === -1) return;
@@ -199,7 +199,7 @@ export const memos = {
     setImages(i, [...all[i].images, ...images.slice(0, room).map(storeImage)]);
   },
 
-  // 画像を1枚外し、すぐ保存する。外した画像は、端末とサーバーに残る(片付けは、完全に削除したときの片付けと一緒に作る)
+  // 画像を1枚外し、すぐ保存する。外した画像は、端末とサーバに残る(片付けは、完全に削除したときの片付けと一緒に作る)
   removeImage(id: string, imageId: string): void {
     const i = indexOf(id);
     if (i === -1) return;
@@ -262,13 +262,13 @@ export const memos = {
     deleteNow(id);
   },
 
-  // サーバーから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない)
+  // サーバから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない)
   applyReceived(changes: AppliedChanges): void {
     memos.applyRemote(changes);
     if (changes.saved.length > 0 || changes.deleted.length > 0) notifyOtherTabs(changes);
   },
 
-  // ほかのタブからの知らせと、サーバーから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
+  // ほかのタブからの知らせと、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
   // ここでは保存も送信待ちへの積み込みもしない
   applyRemote({ saved, deleted }: AppliedChanges): void {
     for (const id of deleted) {

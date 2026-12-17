@@ -17,7 +17,7 @@ import {
 } from "./api";
 
 // 通信(fetch)は差し替え、呼んだパス・送り方・送った中身と、応答の扱いを確かめる。
-// 本物のサーバーとのやり取りは、送る・受け取る処理の結合テストとサーバーのテストで確かめている
+// 本物のサーバとのやり取りは、送る・受け取る処理の結合テストとサーバのテストで確かめている
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -145,7 +145,7 @@ describe("画像", () => {
     expect(await blob!.text()).toBe("中身");
   });
 
-  it("まだサーバーにない(404)なら、ないと返す", async () => {
+  it("まだサーバにない(404)なら、ないと返す", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
     expect(await getImage("i1", "large")).toBeUndefined();
   });

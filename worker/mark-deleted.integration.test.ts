@@ -35,7 +35,7 @@ describe("markDeleted", () => {
     expect((await find(id))?.deletedAt).toBe(NOW);
   });
 
-  it("サーバーにないメモには何もしない", async () => {
+  it("サーバにないメモには何もしない", async () => {
     const id = newId();
     const since = await memosSeq();
 

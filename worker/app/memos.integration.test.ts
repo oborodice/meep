@@ -213,7 +213,7 @@ describe("追加と編集(PATCH)", () => {
     expect((await pull(since)).memos).toMatchObject([{ id, body: "本文", trashedAt: null }]);
   });
 
-  // オフラインで書いたメモは、まだサーバーにない。届いたときに、変えた項目だけで作ると、ほかの項目が抜けるため
+  // オフラインで書いたメモは、まだサーバにない。届いたときに、変えた項目だけで作ると、ほかの項目が抜けるため
   it("まだないメモは、変えた項目によらず、全部の項目で作る", async () => {
     const id = newId();
     const categoryId = newId();
@@ -233,7 +233,7 @@ describe("追加と編集(PATCH)", () => {
     });
   });
 
-  it("端末の時刻(updatedAt)が古くても、サーバーに後から届いた方を採用する", async () => {
+  it("端末の時刻(updatedAt)が古くても、サーバに後から届いた方を採用する", async () => {
     const id = newId();
     await save(id, "新しい編集", { updatedAt: 2000 });
     await save(id, "古い編集", { updatedAt: 1000 });
@@ -287,7 +287,7 @@ describe("削除(DELETE)", () => {
     expect(memos[0].deletedAt).toEqual(expect.any(Number));
   });
 
-  it("削除の時刻は、サーバーの時計で付ける", async () => {
+  it("削除の時刻は、サーバの時計で付ける", async () => {
     const id = newId();
     await save(id, "消す");
     const before = Date.now();

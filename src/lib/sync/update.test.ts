@@ -129,7 +129,7 @@ describe("読み込み直すだけのとき", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("Service Worker が登録されていなければ(開発サーバー)、読み込み直す", async () => {
+  it("Service Worker が登録されていなければ(開発サーバ)、読み込み直す", async () => {
     container.getRegistration = async () => undefined;
     await expect(update()).resolves.toBe(true);
     expect(registration.update).not.toHaveBeenCalled();

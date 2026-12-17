@@ -5,7 +5,7 @@ import { resumeSync } from "../sync/sync";
 import SignInForm from "./SignInForm.svelte";
 import { type SignInResult, session } from "./session.svelte";
 
-// サインインと同期の再開の行き先。サーバーとのやり取りは、session と sync のテストで確かめている
+// サインインと同期の再開の行き先。サーバとのやり取りは、session と sync のテストで確かめている
 vi.mock("./session.svelte", () => ({ session: { signIn: vi.fn() } }));
 vi.mock("../sync/sync", () => ({ resumeSync: vi.fn() }));
 
@@ -16,7 +16,7 @@ const heading = page.getByRole("heading", { level: 1 });
 // 入れるパスフレーズ
 const TYPED = "パスフレーズです";
 
-// パスフレーズを入れてサインインする。サーバーの返事は result
+// パスフレーズを入れてサインインする。サーバの返事は result
 async function signIn(result: SignInResult) {
   vi.mocked(session.signIn).mockResolvedValue(result);
   await userEvent.fill(passphrase, TYPED);
@@ -150,7 +150,7 @@ describe("更新ボタン", () => {
   });
 });
 
-it("パスフレーズが空のまま押しても、送らない(送るとサーバーは形の誤りとして断り、「通信の状態を確認し」と、的外れな文言になるため)", async () => {
+it("パスフレーズが空のまま押しても、送らない(送るとサーバは形の誤りとして断り、「通信の状態を確認し」と、的外れな文言になるため)", async () => {
   await render(SignInForm);
   await userEvent.click(signInButton);
   expect(session.signIn).not.toHaveBeenCalled();

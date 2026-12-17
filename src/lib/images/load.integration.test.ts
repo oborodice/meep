@@ -6,7 +6,7 @@ import { failNextWrite } from "#shared/test/memos";
 import { server } from "#shared/test/server";
 import { loadImage } from "./load";
 
-// サーバーが返す画像(中身で見分けられるよう、種類を入れる)。Content-Type は Blob の形式から付く
+// サーバが返す画像(中身で見分けられるよう、種類を入れる)。Content-Type は Blob の形式から付く
 function image(text: string): Response {
   return new Response(new Blob([text], { type: "image/webp" }));
 }
@@ -17,7 +17,7 @@ async function text(blob: Blob | undefined): Promise<string | undefined> {
 }
 
 describe("端末の保存にあるとき", () => {
-  it("サーバーに聞かずに、端末の画像を返す", async () => {
+  it("サーバに聞かずに、端末の画像を返す", async () => {
     const sent = server();
     await saveImage("i");
 
@@ -28,7 +28,7 @@ describe("端末の保存にあるとき", () => {
 });
 
 describe("端末の保存にないとき", () => {
-  it("サーバーから読み、端末に残してから返す(送信待ちには積まない)", async () => {
+  it("サーバから読み、端末に残してから返す(送信待ちには積まない)", async () => {
     const sent = server(() => image("from-server"));
 
     const loaded = await loadImage("i", "thumb");
@@ -50,7 +50,7 @@ describe("端末の保存にないとき", () => {
     expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/large"]);
   });
 
-  it("サーバーにもまだない(404)なら undefined。端末には何も残さず、次はまた聞く(後で届くことがあるため)", async () => {
+  it("サーバにもまだない(404)なら undefined。端末には何も残さず、次はまた聞く(後で届くことがあるため)", async () => {
     const sent = server(() => 404);
 
     expect(await loadImage("i", "thumb")).toBeUndefined();
@@ -71,7 +71,7 @@ describe("端末の保存にないとき", () => {
 });
 
 describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
-  // 開けるまでサーバーの応えを待たせる
+  // 開けるまでサーバの応えを待たせる
   function slowServer(answer: () => Response | number) {
     let open!: () => void;
     const opened = new Promise<void>((resolve) => (open = resolve));
@@ -82,7 +82,7 @@ describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
     return { sent, open };
   }
 
-  it("サーバーには1回だけ頼み、両方に同じ画像を返す", async () => {
+  it("サーバには1回だけ頼み、両方に同じ画像を返す", async () => {
     const { sent, open } = slowServer(() => image("from-server"));
     const first = loadImage("i", "large");
     const second = loadImage("i", "large");

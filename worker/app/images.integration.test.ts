@@ -9,7 +9,7 @@ beforeAll(signIn);
 // 送る中身。ArrayBuffer の上のものに限る(SharedArrayBuffer の上のものは、fetch の本文として型が通らないことがある)
 type Bytes = Uint8Array<ArrayBuffer>;
 
-// 頭だけ本物の形にした中身(サーバーは画像として読まず、頭の数バイトで形式を見るだけのため)。
+// 頭だけ本物の形にした中身(サーバは画像として読まず、頭の数バイトで形式を見るだけのため)。
 // 長さを決めると、残りを fill で埋める
 function webp(length = 32, fill = 0): Bytes {
   const bytes = new Uint8Array(length).fill(fill);

@@ -1,12 +1,12 @@
 import { SKIP_WAITING } from "#shared/build";
 
 // 新しい版に切り替える(更新ボタン。UpdateButton.svelte)。切り替えられなければ false を返す。
-// Service Worker にサーバーの新しい版を取りに行かせ、取り終えたら待たずに交代させ、交代したら画面を読み込み直す
+// Service Worker にサーバの新しい版を取りに行かせ、取り終えたら待たずに交代させ、交代したら画面を読み込み直す
 // (ふつうは、新しい版は古い版の画面が全て閉じるまで待つため、利用者が全て閉じて開き直す必要があった)。
 // 取りに行けない(オフライン等)・取っている途中で失敗したら false を返し、今の版のまま動かす。
 // 交代すると、開いているほかの画面も新しい Service Worker のもとで動くが、読み込み直すのは押した画面だけにする
-// (ほかの画面は、サーバーとやり取りしたときに古いと分かり、更新ボタンを出す)。
-// Service Worker のない所(開発サーバー)と、新しい版が見つからない所(ほかの画面が先に交代させた等)は、読み込み直すだけにする
+// (ほかの画面は、サーバとやり取りしたときに古いと分かり、更新ボタンを出す)。
+// Service Worker のない所(開発サーバ)と、新しい版が見つからない所(ほかの画面が先に交代させた等)は、読み込み直すだけにする
 // (どちらも、読み込み直せば新しい版が出る)
 export async function updateApp(
   container: ServiceWorkerContainer | undefined = navigator.serviceWorker,
@@ -32,7 +32,7 @@ export async function updateApp(
   return true;
 }
 
-// サーバーの新しい版を取りに行き、入れ終えた(交代を待っている)新しい Service Worker を返す。新しい版がなければ null。
+// サーバの新しい版を取りに行き、入れ終えた(交代を待っている)新しい Service Worker を返す。新しい版がなければ null。
 // 取りに行けない・入れるのに失敗したら投げる
 async function fetchNewVersion(
   registration: ServiceWorkerRegistration,

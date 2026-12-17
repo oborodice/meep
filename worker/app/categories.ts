@@ -64,7 +64,7 @@ app.put("/:id", validate("param", idParam), validate("json", categoryInput), asy
 });
 
 // カテゴリを削除する(削除の印を付けて残す)。中のメモは、画面がゴミ箱に入れてから送る(ここでは触れない)。
-// すでに削除済み・サーバーにないカテゴリには何もしない
+// すでに削除済み・サーバにないカテゴリには何もしない
 app.delete("/:id", validate("param", idParam), async (c) => {
   const { id } = c.req.valid("param");
 

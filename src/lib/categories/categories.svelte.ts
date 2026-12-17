@@ -16,7 +16,7 @@ const list = $derived(
 // 端末の保存から読み終えたか
 let loaded = $state(false);
 
-// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバーから受け取った変更を知らせる。一覧はタブごとに持つため、
+// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバから受け取った変更を知らせる。一覧はタブごとに持つため、
 // 知らせないと、ほかのタブのサイドバーが古いままになる(受け取った番号はタブ同士で共有するため、ほかのタブは同じ変更を
 // 自分では受け取らない)。自分が送った知らせは自分には届かない
 const otherTabs = new BroadcastChannel("meep-categories");
@@ -35,7 +35,7 @@ function normalize(name: string): string {
   return name.trim();
 }
 
-// 名前として認めるか(サーバーと同じ決まり。空・空白と改行だけ・長すぎる名前は認めない)。取り除いた後の名前で確かめる
+// 名前として認めるか(サーバと同じ決まり。空・空白と改行だけ・長すぎる名前は認めない)。取り除いた後の名前で確かめる
 function isValidName(name: string): boolean {
   return !isBlank(name) && name.length <= MAX_CATEGORY_NAME_LENGTH;
 }
@@ -114,13 +114,13 @@ export const categories = {
     notifyOtherTabs({ saved: [], deleted: [id] });
   },
 
-  // サーバーから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
+  // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
   applyReceived(changes: Changes): void {
     categories.applyRemote(changes);
     if (changes.saved.length > 0 || changes.deleted.length > 0) notifyOtherTabs(changes);
   },
 
-  // ほかのタブからの知らせと、サーバーから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
+  // ほかのタブからの知らせと、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
   applyRemote({ saved, deleted }: Changes): void {
     for (const id of deleted) {
       const i = indexOf(id);

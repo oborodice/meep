@@ -20,7 +20,7 @@ precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
 // 画面を開くリクエスト(どのURLでも)には、キャッシュした index.html を返す。
-// /api/ は対象外にし、そのままサーバーへ送る(メモのデータは IndexedDB にあるため、API はキャッシュしない)
+// /api/ は対象外にし、そのままサーバへ送る(メモのデータは IndexedDB にあるため、API はキャッシュしない)
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL("index.html"), {
     denylist: [/^\/api\//],

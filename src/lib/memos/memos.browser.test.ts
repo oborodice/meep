@@ -13,7 +13,7 @@ afterEach(async () => {
   db.close();
 });
 
-it("付け足した画像は、すぐに(保存を待たずに)端末から読める。サーバーには聞かない(カードのサムネイルが、付けた直後に読むため)", async () => {
+it("付け足した画像は、すぐに(保存を待たずに)端末から読める。サーバには聞かない(カードのサムネイルが、付けた直後に読むため)", async () => {
   const fetch = vi.fn(async () => new Response(null, { status: 500 }));
   vi.stubGlobal("fetch", fetch);
   const memo = memos.add("本文");

@@ -7,7 +7,7 @@ import { requireCurrentBuild } from "./build-check";
 // 画面用の API に付いていることは、worker/index.integration.test.ts で確かめる
 const app = new Hono<AppEnv>().use(requireCurrentBuild).get("/", (c) => c.body(null, 204));
 
-it("版の印がこのサーバーと同じなら、通す", async () => {
+it("版の印がこのサーバと同じなら、通す", async () => {
   const res = await app.request("/", { headers: { "x-meep-build": "test-build" } });
   expect(res.status).toBe(204);
 });

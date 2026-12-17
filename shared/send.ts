@@ -22,7 +22,7 @@ const SEND_LOCK = "meep-send";
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる。
 // サインインが要るとき(401)は UnauthorizedError、画面が古いとき(409)は OutdatedError を投げる。
 // 画像は、メモ・カテゴリより先に送る(送信待ちは ID の順に読まれるため、並べ直す)。
-// メモが先に届くと、ほかの端末が、まだサーバーにない画像を読みに行くため。
+// メモが先に届くと、ほかの端末が、まだサーバにない画像を読みに行くため。
 // 送るのは、端末全体でいつも1か所だけ(タブ同士・画面と Service Worker で、ロックを分け合う)。
 // 2か所が同じ送信待ちを同時に送ると、古い内容が後から届いて、新しい内容を上書きすることがあるため。
 // ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)
@@ -30,7 +30,7 @@ export function sendAll(): Promise<void> {
   return navigator.locks.request(SEND_LOCK, sendOutbox);
 }
 
-// メモの応答で、サーバーに置かれていない画像を積み直したら、送信待ちを読み直して、その画像も送る
+// メモの応答で、サーバに置かれていない画像を積み直したら、送信待ちを読み直して、その画像も送る
 async function sendOutbox(): Promise<void> {
   let requeued: boolean;
   do {
@@ -44,7 +44,7 @@ async function sendOutbox(): Promise<void> {
   } while (requeued);
 }
 
-// 1件を送る。サーバーに置かれていない画像を積み直したら true
+// 1件を送る。サーバに置かれていない画像を積み直したら true
 async function send(entry: OutboxEntry): Promise<boolean> {
   const response = await request(entry);
   // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
@@ -76,8 +76,8 @@ async function send(entry: OutboxEntry): Promise<boolean> {
   );
 }
 
-// メモを送った応答に、サーバーに置かれていない画像があれば、送信待ちに積み直す。積み直したら true。
-// 画像を送った後、メモが届くまでに日がたつと、サーバーの掃除(worker/image-cleanup.ts)が、どのメモにも付いていない画像として消すため
+// メモを送った応答に、サーバに置かれていない画像があれば、送信待ちに積み直す。積み直したら true。
+// 画像を送った後、メモが届くまでに日がたつと、サーバの掃除(worker/image-cleanup.ts)が、どのメモにも付いていない画像として消すため
 async function requeueMissingImages(entry: OutboxEntry, response: Response): Promise<boolean> {
   if (entry.op !== "patch" || response.status !== 200) return false;
   const { missingImages }: api.MemoPatchResponse = await response.json();
@@ -100,7 +100,7 @@ async function request(entry: OutboxEntry): Promise<Response | undefined> {
 }
 
 // 大きい画像とサムネイルを、順に置く。どちらかが失敗したら、残りは送らずにその応答を返す。
-// 送り直すと、置けた方も送り直すが、サーバーは1度置いた画像を書き換えずに成功を返すため困らない
+// 送り直すと、置けた方も送り直すが、サーバは1度置いた画像を書き換えずに成功を返すため困らない
 async function sendImage(id: string): Promise<Response | undefined> {
   let response: Response | undefined;
   for (const kind of IMAGE_KINDS) {

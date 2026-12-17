@@ -1,7 +1,7 @@
 import type { MemoImage } from "./image";
 import { LOCALE } from "./locale";
 
-// メモの形と決まり。画面・端末の保存・通信・サーバーのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
+// メモの形と決まり。画面・端末の保存・通信・サーバのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
 export type Memo = {
   readonly id: string;
   readonly body: string;
@@ -45,10 +45,10 @@ export function isEmptyMemo(body: string, imageCount: number): boolean {
   return isBlank(body) && imageCount === 0;
 }
 
-// ゴミ箱に残す日数。過ぎたメモは、サーバーの定期処理(worker/trash.ts)が完全に削除する。ゴミ箱の画面の説明にも使う
+// ゴミ箱に残す日数。過ぎたメモは、サーバの定期処理(worker/trash.ts)が完全に削除する。ゴミ箱の画面の説明にも使う
 export const TRASH_DAYS = 30;
 
-// 本文の長さの上限(文字数。JS の length と同じ数え方)。サーバーはこれを超える本文を 400 で受け付けない。
+// 本文の長さの上限(文字数。JS の length と同じ数え方)。サーバはこれを超える本文を 400 で受け付けない。
 // D1 の1行あたりの上限(約2MB)に確実に収めるため。一時メモには十分な長さ
 export const MAX_BODY_LENGTH = 100_000;
 

@@ -14,7 +14,7 @@ vi.mock("../memos.svelte", () => ({
   memos: { update: vi.fn(), restore: vi.fn(), deleteForever: vi.fn() },
 }));
 
-// 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバーに触らないように)
+// 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている

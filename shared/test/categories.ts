@@ -13,12 +13,12 @@ export function category(
   return { id, name, position: 0, createdAt: 1, updatedAt: 1, ...fields };
 }
 
-// サーバーから受け取るカテゴリ
+// サーバから受け取るカテゴリ
 export function remoteCategory(id: string, name = id): RemoteCategory {
   return { ...category(id, name), deletedAt: null };
 }
 
-// サーバーから受け取る、カテゴリの削除の知らせ
+// サーバから受け取る、カテゴリの削除の知らせ
 export function deletedCategory(id: string): RemoteCategory {
   return { ...category(id), deletedAt: 5 };
 }

@@ -92,7 +92,7 @@ describe("変えた項目(送信待ちの changed)", () => {
     return entry?.op === "patch" ? entry.changed : undefined;
   }
 
-  it("新しいメモは、全部の項目を変えたとする(サーバーにまだないため)", async () => {
+  it("新しいメモは、全部の項目を変えたとする(サーバにまだないため)", async () => {
     await save(memo("a"));
     expect(await changed()).toEqual(MEMO_FIELDS);
   });
@@ -170,7 +170,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
 
   it("送信待ちのあるメモは、受け取った内容で上書きしない(まだ送っていない手元の変更を優先する)", async () => {
     await save(memo("a", "手元の編集"));
-    const applied = await applyRemote([remote("a", "サーバーの内容")], 1);
+    const applied = await applyRemote([remote("a", "サーバの内容")], 1);
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toEqual(memo("a", "手元の編集"));
@@ -190,7 +190,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
   it("手元で消して、まだ送っていないメモは、受け取っても生き返らない", async () => {
     await save(memo("a"));
     await remove("a");
-    const applied = await applyRemote([remote("a", "サーバーの内容")], 1);
+    const applied = await applyRemote([remote("a", "サーバの内容")], 1);
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toBeUndefined();
@@ -255,7 +255,7 @@ describe("カテゴリ", () => {
 
   it("送信待ちのあるカテゴリは、受け取った内容で上書きしない", async () => {
     await saveCategory(category("c", "手元の名前"));
-    const applied = await applyRemoteCategories([remoteCategory("c", "サーバーの名前")], 1);
+    const applied = await applyRemoteCategories([remoteCategory("c", "サーバの名前")], 1);
 
     expect(applied.saved).toEqual([]);
     expect(await getCategory("c")).toEqual(category("c", "手元の名前"));

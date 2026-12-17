@@ -54,7 +54,7 @@ function gate() {
   return { opened, open };
 }
 
-// サーバーの応え方
+// サーバの応え方
 
 // 受け取り(GET /api/app/memos?since=・GET /api/app/categories?since=)か。送る(PATCH・PUT・DELETE)の URL には付かない
 function isPull(url: string): boolean {
@@ -291,7 +291,7 @@ describe("受け取る", () => {
     startSync();
     await idle();
 
-    // 受け取りの途中で、メモを直して送り終える(サーバーには、直した中身が入る)
+    // 受け取りの途中で、メモを直して送り終える(サーバには、直した中身が入る)
     await helpers.save(helpers.memo("a", "直した"));
     await idle();
     expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);

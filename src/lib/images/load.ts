@@ -6,11 +6,11 @@ import type { ImageKind } from "#shared/image";
 const inFlight = new Map<string, Promise<Blob | undefined>>();
 
 // 画像を出すときの読み方。サムネイルも大きい画像も、いつもここを通す(端末での置き場所を、端末の保存だけにするため)。
-// 端末の保存にあればそれを返し、なければサーバーから読んで、端末に残してから返す。
-// サーバーにもまだない(ほかの端末で付けて、まだ届いていない)なら undefined。いつ読み直すかは、出す画面が決める。
+// 端末の保存にあればそれを返し、なければサーバから読んで、端末に残してから返す。
+// サーバにもまだない(ほかの端末で付けて、まだ届いていない)なら undefined。いつ読み直すかは、出す画面が決める。
 // サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError を投げ、ほかの失敗(500等・通信の失敗)も投げる
 // 読んでいる途中に同じ画像を頼まれたら(大きく見る画面の表示と保存のボタン等)、読み直さずに、途中の読み込みの結果を返す
-// (サーバーから2回落とさないように)。読み終えたら(失敗しても)忘れ、次はまた読む
+// (サーバから2回落とさないように)。読み終えたら(失敗しても)忘れ、次はまた読む
 export function loadImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
   const key = `${id}/${kind}`;
   let loading = inFlight.get(key);

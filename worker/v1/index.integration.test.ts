@@ -45,7 +45,7 @@ describe("専用トークン", () => {
     expect(await res.json()).toEqual({ error: "Invalid request" });
   });
 
-  it("サーバーに専用トークンが入っていなければ、誰も通さない", async () => {
+  it("サーバに専用トークンが入っていなければ、誰も通さない", async () => {
     const res = await app.request(
       "/api/v1/nothing",
       { headers: bearer("anything") },

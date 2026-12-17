@@ -69,7 +69,7 @@ describe("削除(DELETE)", () => {
     expect(await find(id)).toMatchObject({ name: "消す", deletedAt });
   });
 
-  it("削除の時刻は、サーバーの時計で付ける", async () => {
+  it("削除の時刻は、サーバの時計で付ける", async () => {
     const id = newId();
     await put(id, "消す", { createdAt: 1 });
     const before = Date.now();
@@ -81,7 +81,7 @@ describe("削除(DELETE)", () => {
     expect(deletedAt).toBeLessThanOrEqual(after);
   });
 
-  it("削除済み・サーバーにないカテゴリを消しても、何もしない(番号も進めない)", async () => {
+  it("削除済み・サーバにないカテゴリを消しても、何もしない(番号も進めない)", async () => {
     const id = newId();
     await put(id, "消す");
     await remove(id);

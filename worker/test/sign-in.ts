@@ -1,4 +1,4 @@
-// サーバーの結合テストで、サインインした端末として API を呼ぶための補助
+// サーバの結合テストで、サインインした端末として API を呼ぶための補助
 import { env, exports } from "cloudflare:workers";
 import { currentBuild } from "./build";
 

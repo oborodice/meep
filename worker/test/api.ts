@@ -1,4 +1,4 @@
-// サーバーの結合テストで、サインインした端末として API を呼ぶための共通の入り口。
+// サーバの結合テストで、サインインした端末として API を呼ぶための共通の入り口。
 // 使うファイルは、頭で beforeAll(signIn) を呼ぶ
 import { exports } from "cloudflare:workers";
 import { currentBuild } from "./build";

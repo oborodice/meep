@@ -1,4 +1,4 @@
-// サーバーの結合テストで、R2 に画像を置くための補助
+// サーバの結合テストで、R2 に画像を置くための補助
 import { env } from "cloudflare:workers";
 import { IMAGE_KINDS, type ImageKind } from "#shared/image";
 import { imageKey } from "../image-keys";

@@ -4,7 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { signOut, type SignOutResult } from "./sign-out";
 import SignOutButton from "./SignOutButton.svelte";
 
-// サインアウトの行き先。サーバーとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
+// サインアウトの行き先。サーバとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
 vi.mock("./sign-out", () => ({ signOut: vi.fn() }));
 
 // 確かめの画面にも同じ名前のボタンがあるため、最初の1つ(サイドバーに置くボタン)を指す
@@ -32,7 +32,7 @@ describe("確かめ", () => {
     await expect
       .element(
         page.getByRole("dialog", {
-          name: "サインアウトします。この端末に保存したメモは削除されます（サーバーには残ります）。",
+          name: "サインアウトします。この端末に保存したメモは削除されます（サーバには残ります）。",
         }),
       )
       .toBeVisible();

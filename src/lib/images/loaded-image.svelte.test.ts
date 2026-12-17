@@ -3,7 +3,7 @@ import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { loadImage } from "./load";
 import { LoadedImage } from "./loaded-image.svelte";
 
-// 画像の読み方は差し替える(端末の保存・サーバーから読むことは、load の結合テストで確かめている)
+// 画像の読み方は差し替える(端末の保存・サーバから読むことは、load の結合テストで確かめている)
 vi.mock("./load", () => ({ loadImage: vi.fn() }));
 
 function image(text = "thumb"): Blob {
@@ -63,7 +63,7 @@ describe("読む", () => {
 });
 
 describe("出せないとき", () => {
-  it("まだサーバーにない(undefined)なら出さず、次に呼ばれたら読み直す", async () => {
+  it("まだサーバにない(undefined)なら出さず、次に呼ばれたら読み直す", async () => {
     vi.mocked(loadImage).mockResolvedValueOnce(undefined).mockResolvedValueOnce(image());
     const loaded = new LoadedImage("i", "thumb");
     await loaded.load();

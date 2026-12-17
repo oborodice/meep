@@ -1,4 +1,4 @@
-// カテゴリの形と決まり。画面・端末の保存・通信・サーバーのどこからでも使う
+// カテゴリの形と決まり。画面・端末の保存・通信・サーバのどこからでも使う
 export type Category = {
   readonly id: string; // 端末で作るUUID
   readonly name: string;

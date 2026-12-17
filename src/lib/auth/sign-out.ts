@@ -13,7 +13,7 @@ export type SignOutResult =
   | { kind: "outdated" }
   | { kind: "failed" };
 
-// サーバーにこの端末を消してもらう。できなければ、その結果を返す
+// サーバにこの端末を消してもらう。できなければ、その結果を返す
 async function tellServer(): Promise<SignOutResult | undefined> {
   try {
     const response = await api.signOut();
@@ -29,7 +29,7 @@ async function tellServer(): Promise<SignOutResult | undefined> {
   }
 }
 
-// サインアウトする。サーバーにこの端末を消してもらい、端末に保存したもの(メモ・カテゴリ・画像・送信待ち)を全部消して、
+// サインアウトする。サーバにこの端末を消してもらい、端末に保存したもの(メモ・カテゴリ・画像・送信待ち)を全部消して、
 // 画面を読み込み直す(画面が持っているメモも消え、サインイン画面から始まる)。
 // 先に送信待ちを送り、送れないものが残れば、消さずに unsent を返す(黙ってメモを消さないように)。
 // discardUnsent なら、送れないものが残っていても消す(利用者が確かめた後)

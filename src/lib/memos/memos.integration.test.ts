@@ -195,7 +195,7 @@ describe("カードで画像を付け足す・外す", () => {
   it("付け足した画像は、すぐに端末から読める(カードのサムネイルが、付けた直後に読むため)", async () => {
     const { memos } = await loadWithImages([]);
     const { loadImage } = await import("../images/load");
-    // サーバーには聞かない(聞いたら落とす)
+    // サーバには聞かない(聞いたら落とす)
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(null, { status: 500 })),
@@ -206,7 +206,7 @@ describe("カードで画像を付け足す・外す", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it(`上限(${MAX_IMAGES}枚)を超える分は付けず、端末にも残さない(サーバーが受け付けず、送れなくなるため)`, async () => {
+  it(`上限(${MAX_IMAGES}枚)を超える分は付けず、端末にも残さない(サーバが受け付けず、送れなくなるため)`, async () => {
     const { memos, getOutbox } = await loadWithImages(
       Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`i${i}`)),
     );
@@ -406,7 +406,7 @@ describe("編集", () => {
   });
 });
 
-describe("本文が長すぎるとき(サーバーが受け付けないため、保存しない)", () => {
+describe("本文が長すぎるとき(サーバが受け付けないため、保存しない)", () => {
   const tooLong = "あ".repeat(MAX_BODY_LENGTH + 1);
 
   it("一覧には打った本文を出すが、端末には保存せず、送信待ちにも積まず、ほかのタブにも知らせない", async () => {
@@ -749,7 +749,7 @@ describe("受け取った変更(applyRemote)", () => {
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);
   });
 
-  it("サーバーから受け取った変更は、同じく一覧に出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
+  it("サーバから受け取った変更は、同じく一覧に出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
     const { memos } = await loadThree();
     const changes = { saved: [writtenAt("new", 4)], deleted: ["b"] };
     memos.applyReceived(changes);
@@ -757,7 +757,7 @@ describe("受け取った変更(applyRemote)", () => {
     expect(browser.otherTabs.posted).toEqual([changes]);
   });
 
-  it("サーバーから受け取った変更がなければ、ほかのタブに知らせない", async () => {
+  it("サーバから受け取った変更がなければ、ほかのタブに知らせない", async () => {
     const { memos } = await loadThree();
     memos.applyReceived({ saved: [], deleted: [] });
     expect(browser.otherTabs.posted).toEqual([]);

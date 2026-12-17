@@ -25,7 +25,7 @@ const svelteInBrowser = {
 const BROWSER_BUILD = "./src/test/browser-build.ts";
 
 export default defineConfig({
-  // 画面とサーバーの版の印(shared/build.ts)。テストでは決まった値にする。
+  // 画面とサーバの版の印(shared/build.ts)。テストでは決まった値にする。
   // アプリの名前(shared/app.ts)も決まった値にし、テストが app.config.ts・app.config.local.ts に左右されないようにする
   define: { __BUILD_ID__: JSON.stringify("test-build"), __APP_NAME__: JSON.stringify("Test App") },
   test: {
@@ -96,7 +96,7 @@ export default defineConfig({
       },
       {
         extends: true,
-        // サーバーの結合テスト: 手元の workerd の中で Worker を動かし、wrangler.jsonc どおりの D1 を渡す。
+        // サーバの結合テスト: 手元の workerd の中で Worker を動かし、wrangler.jsonc どおりの D1 を渡す。
         // D1 はテストのファイルごとに分けられ、終わったら消える(本番にも、手元の開発用の D1 にも触らない)
         plugins: [
           cloudflareTest(async () => ({

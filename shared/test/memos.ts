@@ -15,12 +15,12 @@ import { memo } from "./memo";
 // 端末のメモ(作り方は ./memo。ここからも読み込めるようにする)
 export { memo };
 
-// サーバーから受け取るメモ
+// サーバから受け取るメモ
 export function remote(id: string, body = id): RemoteMemo {
   return { ...memo(id, body), deletedAt: null };
 }
 
-// サーバーから受け取る、削除の知らせ
+// サーバから受け取る、削除の知らせ
 export function deleted(id: string): RemoteMemo {
   return { ...memo(id), deletedAt: 5 };
 }

@@ -10,12 +10,12 @@ import type { Category } from "./category";
 import { IMAGE_KINDS, type ImageKind, type MemoImage } from "./image";
 import type { Memo } from "./memo";
 
-// サーバーと同期するもの(ストアの名前と、入れる形)。どれも ID で見分け、同じ仕組みで送り・受け取る
+// サーバと同期するもの(ストアの名前と、入れる形)。どれも ID で見分け、同じ仕組みで送り・受け取る
 type Synced = { memos: Memo; categories: Category };
 export type SyncedStore = keyof Synced;
 
 // 端末に残す画像。大きい画像とサムネイルを、別々に1つずつ持つ(ほかの端末で付けた画像は、出したものだけを持つため)。
-// 自分で付けた画像も、サーバーから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す
+// 自分で付けた画像も、サーバから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す
 type StoredImage = { id: string; kind: ImageKind; blob: Blob };
 
 // 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
@@ -23,9 +23,9 @@ export type OutboxStore = SyncedStore | "images";
 
 // 送信待ちで、何をするか。store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
 // - patch(メモ): 変えた項目(changed)を、今の内容にする。changed は、送り終えるまでに変えた項目の名前(積み直すたびに足し合わせる)。
-//   サーバーは、この項目だけを書き換える(PATCH)
+//   サーバは、この項目だけを書き換える(PATCH)
 // - put(カテゴリ・画像): 丸ごと今の内容にする(PUT)。画像は、大きい画像とサムネイルの両方を置く
-// - delete(メモ・カテゴリ): 消す。画像では使わない(外した画像は、端末から消すときに送信待ちからも外し、サーバーでは定期処理が消す)
+// - delete(メモ・カテゴリ): 消す。画像では使わない(外した画像は、端末から消すときに送信待ちからも外し、サーバでは定期処理が消す)
 export type OutboxOp =
   | { store: "memos"; op: "patch"; changed: MemoField[] }
   | { store: "categories" | "images"; op: "put" }
@@ -54,7 +54,7 @@ interface MeepDB extends DBSchema {
     key: string;
     value: OutboxEntry;
   };
-  // 同期の状態。サーバーからどの番号まで受け取ったかを、メモ・カテゴリごとに持つ(受け取る API が別のため)
+  // 同期の状態。サーバからどの番号まで受け取ったかを、メモ・カテゴリごとに持つ(受け取る API が別のため)
   meta: {
     key: SeqKey;
     value: number;
@@ -109,17 +109,17 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
   return (await (await db).get("images", [id, kind]))?.blob;
 }
 
-// サーバーから読んだ画像を、端末に残す。送信待ちには積まない(サーバーから来たものを送り返さないため)
+// サーバから読んだ画像を、端末に残す。送信待ちには積まない(サーバから来たものを送り返さないため)
 export async function putReceivedImage(id: string, kind: ImageKind, blob: Blob): Promise<void> {
   await (await db).put("images", { id, kind, blob });
 }
 
-// サーバーからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
+// サーバからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
 export async function getSeq(store: SyncedStore): Promise<number> {
   return (await (await db).get("meta", `${store}Seq`)) ?? 0;
 }
 
-// サーバーから受け取ったメモの変更を反映し、受け取った番号を覚える(1つのトランザクション)。
+// サーバから受け取ったメモの変更を反映し、受け取った番号を覚える(1つのトランザクション)。
 // - 削除されたメモは消す。送信待ちに手元の編集があっても消す(削除を優先する)。付いていた画像も端末から消す
 // - 送信待ちにあるメモは上書きしない(まだ送っていない手元の変更を優先する。送れば、変えた項目は後から届いた方として勝つ)
 // - 上書きしたメモから外れた画像(ほかの端末で外した)は、端末から消す
@@ -204,7 +204,7 @@ type ImageCleanupStores<T extends StoreNames<MeepDB>[]> = {
 };
 
 // メモに付いていた画像(before)のうち、次に付ける画像(next)にないものを、端末から消す(大きい画像とサムネイルの両方)。
-// まだ送っていなければ、送信待ちからも外す(どのメモにも付いていない画像を、サーバーに送らないように)。
+// まだ送っていなければ、送信待ちからも外す(どのメモにも付いていない画像を、サーバに送らないように)。
 // 1枚の画像は1つのメモにしか付かないため、ほかのメモを調べずに消してよい。
 // 書き込みと同じトランザクションの中で呼ぶ(メモと画像の片方だけ変わらないように)
 async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
@@ -266,7 +266,7 @@ export async function clearAll(): Promise<void> {
   await Promise.all([...stores.map((name) => tx.objectStore(name).clear()), tx.done]);
 }
 
-// サーバーに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。
+// サーバに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。
 // 積み直したら true。送る処理が、その場で送るため、送る処理への知らせ(onQueued)は出さない
 export async function requeueImages(ids: readonly string[]): Promise<boolean> {
   const tx = (await db).transaction(["images", "outbox"], "readwrite");
@@ -310,7 +310,7 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 }
 
 // メモを保存する。前に付いていて外れた画像は、端末から消す。
-// 送信待ちには、前の内容から変わった項目を覚える(サーバーで、その項目だけを書き換えるため)
+// 送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)
 export function putMemo(memo: Memo): void {
   writeWithOutbox(
     "memos",

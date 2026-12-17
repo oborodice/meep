@@ -20,7 +20,7 @@ export const memos = sqliteTable(
     // 付けた画像の一覧(ID・幅・高さ・形式)。JSON の文字で持つ。画像の中身は R2 に置く(app/images.ts)
     images: text("images", { mode: "json" }).$type<MemoImage[]>().notNull().default([]),
     deletedAt: integer("deleted_at"), // 削除した時刻。null なら削除されていない
-    seq: integer("seq").notNull(), // サーバーが変更のたびに振る番号。差分の取得に使う
+    seq: integer("seq").notNull(), // サーバが変更のたびに振る番号。差分の取得に使う
   },
   (t) => [uniqueIndex("memos_seq").on(t.seq)],
 );
@@ -51,7 +51,7 @@ export const counters = sqliteTable("counters", {
 
 // サインインした端末。端末トークンそのものは持たず、ハッシュだけを持つ(このテーブルが漏れても、なりすませないように)
 export const devices = sqliteTable("devices", {
-  id: text("id").primaryKey(), // サーバーで作ったUUID
+  id: text("id").primaryKey(), // サーバで作ったUUID
   tokenHash: text("token_hash").notNull().unique(), // 端末トークンのSHA-256(16進数)
   userAgent: text("user_agent").notNull(), // サインインしたときのUser-Agent。端末の一覧で見分けるため
   createdAt: integer("created_at").notNull(), // サインインした時刻

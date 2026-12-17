@@ -3,13 +3,13 @@ import type { Category } from "./category";
 import type { ImageKind } from "./image";
 import type { Memo } from "./memo";
 
-// サーバーの画面用の API(/api/app)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
+// サーバの画面用の API(/api/app)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
 // 応答の扱い(成功・送り直し等)は呼び出し側が決めるため、Response をそのまま返す
 
 // 画面用の API のパスの頭(外部用の /api/v1 とは分ける)
 const APP_API = "/api/app";
 
-// サーバーが 401(未サインイン・期限切れ)を返したことを表す。受け取った側は送り直しを止め、サインインを促す
+// サーバが 401(未サインイン・期限切れ)を返したことを表す。受け取った側は送り直しを止め、サインインを促す
 export class UnauthorizedError extends Error {
   constructor() {
     super("Unauthorized: sign-in required");
@@ -17,7 +17,7 @@ export class UnauthorizedError extends Error {
   }
 }
 
-// サーバーが 409(この画面が古い。shared/build.ts)を返したことを表す。
+// サーバが 409(この画面が古い。shared/build.ts)を返したことを表す。
 // 受け取った側は送り直しを止め(送信待ちは残す)、新しい版にするよう促す
 export class OutdatedError extends Error {
   constructor() {
@@ -42,9 +42,9 @@ function call(
   });
 }
 
-// API で受け渡す形。サーバー(worker/)も、返す値・受け取る形がこれに合うかを型チェックで確かめる(satisfies)
+// API で受け渡す形。サーバ(worker/)も、返す値・受け取る形がこれに合うかを型チェックで確かめる(satisfies)
 
-// サーバーから受け取る形(メモ・カテゴリ)。削除したものは deletedAt に時刻が入る
+// サーバから受け取る形(メモ・カテゴリ)。削除したものは deletedAt に時刻が入る
 export type Remote<T> = T & { deletedAt: number | null };
 
 export type RemoteMemo = Remote<Memo>;
@@ -68,12 +68,12 @@ export type MemoField = (typeof MEMO_FIELDS)[number];
 export type MemoInput = Pick<Memo, MemoField>;
 
 // メモの追加・編集で送る形。項目は全部送り、変えた項目の名前(changed)を添える。
-// サーバーは、まだないメモなら全部の項目で作り、あれば変えた項目だけを書き換える
+// サーバは、まだないメモなら全部の項目で作り、あれば変えた項目だけを書き換える
 // (本文を触らない操作(ゴミ箱に入れる等)で、古い本文を送って、ほかの端末で直した本文を消さないように)
 export type MemoPatch = MemoInput & { changed: MemoField[] };
 
-// メモの追加・編集の応答。missingImages は、メモに付いているのに、サーバーに置かれていない画像の ID。
-// 端末は、これを送り直す(画像を送った後、メモが届くまでに日がたつと、サーバーの掃除が画像を消すため)
+// メモの追加・編集の応答。missingImages は、メモに付いているのに、サーバに置かれていない画像の ID。
+// 端末は、これを送り直す(画像を送った後、メモが届くまでに日がたつと、サーバの掃除が画像を消すため)
 export type MemoPatchResponse = { missingImages: string[] };
 
 export type RemoteCategory = Remote<Category>;
@@ -102,7 +102,7 @@ export async function getMemos(since: number): Promise<MemosResponse> {
   return response.json();
 }
 
-// メモを送る。changed は、変えた項目の名前(サーバーは、すでにあるメモでは、この項目だけを書き換える)。
+// メモを送る。changed は、変えた項目の名前(サーバは、すでにあるメモでは、この項目だけを書き換える)。
 // 成功すると 200 で、本文は MemoPatchResponse(置かれていない画像)
 export function patchMemo(
   { id, body, createdAt, updatedAt, trashedAt, categoryId, images }: Memo,
@@ -161,7 +161,7 @@ export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Resp
   });
 }
 
-// 画像(大きい画像かサムネイル)を読む。まだサーバーにない(ほかの端末で付けて、まだ届いていない。404)なら undefined。
+// 画像(大きい画像かサムネイル)を読む。まだサーバにない(ほかの端末で付けて、まだ届いていない。404)なら undefined。
 // サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、ほかの失敗も投げる
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
   const response = await call(`/images/${id}/${kind}`);
@@ -170,7 +170,7 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
   return response.blob();
 }
 
-// パスフレーズでサインインする。成功すると、サーバーが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
+// パスフレーズでサインインする。成功すると、サーバが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
 export function signIn(passphrase: string): Promise<Response> {
   return call("/auth/sign-in", {
     method: "POST",
@@ -179,7 +179,7 @@ export function signIn(passphrase: string): Promise<Response> {
   });
 }
 
-// サインアウトする。サーバーがこの端末の行と、端末トークンの Cookie を消す
+// サインアウトする。サーバがこの端末の行と、端末トークンの Cookie を消す
 export function signOut(): Promise<Response> {
   return call("/auth/sign-out", { method: "POST" });
 }

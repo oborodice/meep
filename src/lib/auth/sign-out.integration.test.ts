@@ -55,7 +55,7 @@ function silenceErrors() {
 }
 
 describe("サインアウトできたとき", () => {
-  it("送信待ちを送ってから、サーバーに伝え、端末のデータを全部消し、サインインが要る状態にして読み込み直す", async () => {
+  it("送信待ちを送ってから、サーバに伝え、端末のデータを全部消し、サインインが要る状態にして読み込み直す", async () => {
     const sent = server(answers());
     const { signOut, session, getAllMemos, getOutbox, helpers } = await load();
     await helpers.save(helpers.memo("a"));
@@ -107,7 +107,7 @@ describe("サインアウトできたとき", () => {
 });
 
 describe("送れないものが残るとき", () => {
-  it("消さずに、送れていないメモ・カテゴリの数を返す(サーバーにも伝えない)", async () => {
+  it("消さずに、送れていないメモ・カテゴリの数を返す(サーバにも伝えない)", async () => {
     const sent = server(answers({ send: 500 }));
     silenceErrors();
     const { signOut, session, getAllMemos, helpers, categoryHelpers } = await load();
@@ -134,8 +134,8 @@ describe("送れないものが残るとき", () => {
 describe("サインアウトできなかったとき(何も消さず、同期を続ける)", () => {
   it.each([
     ["画面が古い(409)なら、古い状態にする", 409, { kind: "outdated" }],
-    ["サーバーが失敗したら(500)", 500, { kind: "failed" }],
-    ["サーバーが断ったら(409 以外の 4xx)", 404, { kind: "failed" }],
+    ["サーバが失敗したら(500)", 500, { kind: "failed" }],
+    ["サーバが断ったら(409 以外の 4xx)", 404, { kind: "failed" }],
   ])("%s", async (_, status, result) => {
     server(answers({ signOut: status }));
     silenceErrors();

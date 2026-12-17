@@ -33,7 +33,7 @@ describe("送り終えたもの", () => {
     const { id: _id, ...fields } = latest;
     // 新しいメモのため、全部の項目を変えたとして送る
     expect(sent.bodies()).toEqual([{ ...fields, changed: [...MEMO_FIELDS] }]);
-    // ないとサーバーが 400 を返し、送り直しても直らないとして捨てられてしまう
+    // ないとサーバが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);
   });
@@ -135,8 +135,8 @@ describe("同時に送る", () => {
   });
 });
 
-describe("サーバーに置かれていない画像", () => {
-  // メモの応答で、置かれていない画像を返すサーバー(1回目だけ。送り直した後は置かれている)
+describe("サーバに置かれていない画像", () => {
+  // メモの応答で、置かれていない画像を返すサーバ(1回目だけ。送り直した後は置かれている)
   function serverMissing(ids: string[]) {
     let answered = false;
     return server((url) => {
@@ -146,7 +146,7 @@ describe("サーバーに置かれていない画像", () => {
     });
   }
 
-  // 前に送った画像が、メモが届く前に、サーバーの掃除で消えていたとき
+  // 前に送った画像が、メモが届く前に、サーバの掃除で消えていたとき
   it("メモの応答で返った画像を積み直し、同じ送信の中で送り直す", async () => {
     const sent = serverMissing(["x"]);
     await saveImage("x");

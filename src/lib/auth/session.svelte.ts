@@ -1,11 +1,11 @@
 import * as api from "#shared/api";
 
 // この端末でサインインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
-// 覚えていなければ、開いた時点でサインイン画面を出す(サーバーの 401 を待つと、その間いつもの画面が一瞬見えるため)。
+// 覚えていなければ、開いた時点でサインイン画面を出す(サーバの 401 を待つと、その間いつもの画面が一瞬見えるため)。
 // 覚えていても、トークンが切れていれば 401 でサインイン画面に切り替わる
 const SIGNED_IN_KEY = "meep:signed-in";
 
-// サインインが要るかどうか。サーバーが 401 を返したら立て(sync.ts)、サインインし直したら下ろす
+// サインインが要るかどうか。サーバが 401 を返したら立て(sync.ts)、サインインし直したら下ろす
 let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) === null);
 
 // 端末に覚えておく印と、サインインが要るかを一緒に変える
@@ -16,7 +16,7 @@ function setSignInRequired(value: boolean): void {
 }
 
 // invalid はパスフレーズの誤り、locked は失敗が続いてしばらく受け付けない状態(minutes はあと何分か)、
-// outdated はこの画面が古い(409。shared/build.ts)、failed はそれ以外(通信の失敗・サーバーの不調等)
+// outdated はこの画面が古い(409。shared/build.ts)、failed はそれ以外(通信の失敗・サーバの不調等)
 export type SignInResult =
   | { kind: "ok" }
   | { kind: "invalid" }
@@ -44,7 +44,7 @@ export const session = {
       if (response.status === 401) return { kind: "invalid" };
       if (response.status === 409) return { kind: "outdated" };
       if (response.status === 429) {
-        // サーバーが返す残りの秒数(Retry-After)を、分に切り上げる
+        // サーバが返す残りの秒数(Retry-After)を、分に切り上げる
         const seconds = Number(response.headers.get("retry-after"));
         return { kind: "locked", minutes: Math.max(1, Math.ceil(seconds / 60)) };
       }

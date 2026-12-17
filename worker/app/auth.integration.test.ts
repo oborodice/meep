@@ -90,7 +90,7 @@ async function expireLock(): Promise<void> {
   await db.update(signInThrottle).set({ lockedUntil: Date.now() - 1 });
 }
 
-// 失敗の数はサーバーに1つしかなく、このファイルのテスト同士で共有されるため、テストごとに戻す
+// 失敗の数はサーバに1つしかなく、このファイルのテスト同士で共有されるため、テストごとに戻す
 beforeEach(async () => {
   await db.update(signInThrottle).set({ failures: 0, lockedUntil: 0 });
 });

@@ -252,7 +252,7 @@ describe("受け取った変更(applyRemote)", () => {
     expect(ids(categories.list)).toEqual(["b", "c", "x"]);
   });
 
-  it("サーバーから受け取った変更は、同じく出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
+  it("サーバから受け取った変更は、同じく出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
     const { categories } = await loadThree();
     const changes = { saved: [category("x", "x", { position: 9 })], deleted: ["a"] };
     categories.applyReceived(changes);
@@ -260,7 +260,7 @@ describe("受け取った変更(applyRemote)", () => {
     expect(browser.otherTabs.posted).toEqual([changes]);
   });
 
-  it("サーバーから受け取った変更がなければ、ほかのタブに知らせない", async () => {
+  it("サーバから受け取った変更がなければ、ほかのタブに知らせない", async () => {
     const { categories } = await loadThree();
     categories.applyReceived({ saved: [], deleted: [] });
     expect(browser.otherTabs.posted).toEqual([]);

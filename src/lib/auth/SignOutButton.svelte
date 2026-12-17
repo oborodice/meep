@@ -51,12 +51,12 @@
 
 <ConfirmDialog
   bind:this={confirmDialog}
-  message="サインアウトします。この端末に保存したメモは削除されます（サーバーには残ります）。"
+  message="サインアウトします。この端末に保存したメモは削除されます（サーバには残ります）。"
   confirmLabel="サインアウト"
   onconfirm={() => void run(false)}
 />
 
-<!-- 送れていないものは、サーバーにもないため、消すと戻せない -->
+<!-- 送れていないものは、サーバにもないため、消すと戻せない -->
 <ConfirmDialog
   bind:this={unsentDialog}
   message={unsentCount > 0
