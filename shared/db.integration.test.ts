@@ -2,7 +2,7 @@ import { openDB, type IDBPDatabase } from "idb";
 import { describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, type MemoField } from "./api";
 import {
-  applyRemote,
+  applyRemoteMemos,
   applyRemoteCategories,
   clearAll,
   getAllCategories,
@@ -148,7 +148,7 @@ describe("変えた項目(送信待ちの changed)", () => {
   });
 });
 
-describe("受け取った変更の反映(applyRemote)", () => {
+describe("受け取った変更の反映(applyRemoteMemos)", () => {
   it("まだ何も受け取っていなければ、番号は0(初めは全件を受け取る)", async () => {
     expect(await getSeq("memos")).toBe(0);
   });
@@ -156,7 +156,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
   it("削除されていないメモは保存し、削除されたメモは消す。反映したものを返し、番号を覚える", async () => {
     await saveSent(memo("gone"));
 
-    const applied = await applyRemote([remote("new"), deleted("gone")], 10);
+    const applied = await applyRemoteMemos([remote("new"), deleted("gone")], 10);
     expect(applied).toEqual({ saved: [memo("new")], deleted: ["gone"] });
     expect(await getAllMemos()).toEqual([memo("new")]);
     expect(await getSeq("memos")).toBe(10);
@@ -165,26 +165,26 @@ describe("受け取った変更の反映(applyRemote)", () => {
   it("手元にあるメモも、送信待ちがなければ、受け取った内容で上書きする", async () => {
     await saveSent(memo("a", "古い内容"));
 
-    const applied = await applyRemote([remote("a", "新しい内容")], 1);
+    const applied = await applyRemoteMemos([remote("a", "新しい内容")], 1);
     expect(applied.saved).toEqual([memo("a", "新しい内容")]);
     expect(await getMemo("a")).toEqual(memo("a", "新しい内容"));
   });
 
   it("入っているカテゴリも、受け取ったとおりに保存する", async () => {
     const categorized = memo("a", "a", { categoryId: "c" });
-    await applyRemote([{ ...categorized, deletedAt: null }], 1);
+    await applyRemoteMemos([{ ...categorized, deletedAt: null }], 1);
     expect(await getMemo("a")).toEqual(categorized);
   });
 
   it("ゴミ箱に入れた時刻も、受け取ったとおりに保存する", async () => {
     const trashed = memo("a", "a", { trashedAt: 300 });
-    await applyRemote([{ ...trashed, deletedAt: null }], 1);
+    await applyRemoteMemos([{ ...trashed, deletedAt: null }], 1);
     expect(await getMemo("a")).toEqual(trashed);
   });
 
   it("削除を優先する: 送信待ちに手元の編集があっても、メモも送信待ちも消す", async () => {
     await save(memo("a", "手元の編集"));
-    const applied = await applyRemote([deleted("a")], 1);
+    const applied = await applyRemoteMemos([deleted("a")], 1);
 
     expect(applied.deleted).toEqual(["a"]);
     expect(await getMemo("a")).toBeUndefined();
@@ -193,7 +193,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
 
   it("送信待ちのあるメモは、受け取った内容で上書きしない(まだ送っていない手元の変更を優先する)", async () => {
     await save(memo("a", "手元の編集"));
-    const applied = await applyRemote([remote("a", "サーバの内容")], 1);
+    const applied = await applyRemoteMemos([remote("a", "サーバの内容")], 1);
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toEqual(memo("a", "手元の編集"));
@@ -205,7 +205,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
     await saveSent(memo("gone"));
     failNextWrite();
 
-    await expect(applyRemote([remote("new"), deleted("gone")], 10)).rejects.toThrow();
+    await expect(applyRemoteMemos([remote("new"), deleted("gone")], 10)).rejects.toThrow();
     expect(await getAllMemos()).toEqual([memo("gone")]);
     expect(await getSeq("memos")).toBe(0);
   });
@@ -213,7 +213,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
   it("手元で消して、まだ送っていないメモは、受け取っても生き返らない", async () => {
     await save(memo("a"));
     await remove("a");
-    const applied = await applyRemote([remote("a", "サーバの内容")], 1);
+    const applied = await applyRemoteMemos([remote("a", "サーバの内容")], 1);
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toBeUndefined();
@@ -241,7 +241,7 @@ describe("送り終えた後(removeOutboxEntry)", () => {
   it("送っている間に、受け取った削除で送信待ちが消えていたら、何もしない", async () => {
     await save(memo("a"));
     const [sent] = await getOutbox();
-    await applyRemote([deleted("a")], 1);
+    await applyRemoteMemos([deleted("a")], 1);
 
     await expect(removeOutboxEntry(sent)).resolves.toBeUndefined();
     expect(await getOutbox()).toEqual([]);
@@ -261,7 +261,7 @@ describe("カテゴリ", () => {
   });
 
   it("受け取ったカテゴリを保存・削除し、番号はメモと別に覚える", async () => {
-    await applyRemote([], 3);
+    await applyRemoteMemos([], 3);
     await applyRemoteCategories([remoteCategory("gone")], 4);
 
     const applied = await applyRemoteCategories(
@@ -336,7 +336,7 @@ describe("全部消す(clearAll)", () => {
     await save(memo("a"));
     await saveCategory(category("c"));
     await saveImage("i");
-    await applyRemote([remote("b")], 7);
+    await applyRemoteMemos([remote("b")], 7);
     await applyRemoteCategories([remoteCategory("d")], 8);
 
     await clearAll();
@@ -400,7 +400,7 @@ describe("外れた画像の片付け", () => {
 
   it("受け取った削除で、付いていた画像も消し、送信待ちから外す", async () => {
     await memoWithImages();
-    await applyRemote([{ ...deleted("a") }], 1);
+    await applyRemoteMemos([{ ...deleted("a") }], 1);
     expect(await stored("x")).toEqual([false, false]);
     expect(await stored("y")).toEqual([false, false]);
     expect(await getOutbox()).toEqual([]);
@@ -408,7 +408,7 @@ describe("外れた画像の片付け", () => {
 
   it("受け取った内容で外れた画像(ほかの端末で外した)を消す", async () => {
     await memoWithImages();
-    await applyRemote([{ ...remote("a"), images: [memoImage("y")] }], 1);
+    await applyRemoteMemos([{ ...remote("a"), images: [memoImage("y")] }], 1);
     expect(await stored("x")).toEqual([false, false]);
     expect(await stored("y")).toEqual([true, true]);
   });
@@ -416,7 +416,7 @@ describe("外れた画像の片付け", () => {
   it("送信待ちのあるメモは上書きしないため、受け取っても画像は消さない", async () => {
     await saveImage("x");
     await save(memo("a", "本文", { images: [memoImage("x")] }));
-    await applyRemote([{ ...remote("a"), images: [] }], 1);
+    await applyRemoteMemos([{ ...remote("a"), images: [] }], 1);
     expect(await stored("x")).toEqual([true, true]);
   });
 

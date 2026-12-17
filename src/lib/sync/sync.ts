@@ -1,6 +1,6 @@
 import * as api from "#shared/api";
 import {
-  applyRemote,
+  applyRemoteMemos,
   applyRemoteCategories,
   getSeq,
   onQueued,
@@ -193,9 +193,9 @@ async function receive(): Promise<boolean> {
       );
       if (sentSince()) continue;
       categories.applyReceived(await applyRemoteCategories(remoteCategories, categoriesSeq));
-      const { memos: remote, seq } = await api.getMemos(await getSeq("memos"));
+      const { memos: remoteMemos, seq: memosSeq } = await api.getMemos(await getSeq("memos"));
       if (sentSince()) continue;
-      memos.applyReceived(await applyRemote(remote, seq));
+      memos.applyReceived(await applyRemoteMemos(remoteMemos, memosSeq));
       return true;
     }
   } catch (error) {

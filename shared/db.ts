@@ -142,7 +142,7 @@ export async function getSeq(store: SyncedStore): Promise<number> {
 // - 削除されたメモは消す。送信待ちに手元の編集があっても消す(削除を優先する)。付いていた画像も端末から消す
 // - 送信待ちにあるメモは上書きしない(まだ送っていない手元の変更を優先する。送れば、変えた項目は後から届いた方として勝つ)
 // - 上書きしたメモから外れた画像(ほかの端末で外した)は、端末から消す
-export function applyRemote(remote: RemoteMemo[], seq: number): Promise<AppliedChanges> {
+export function applyRemoteMemos(remote: RemoteMemo[], seq: number): Promise<AppliedChanges> {
   return applyRemoteTo("memos", remote, seq);
 }
 
