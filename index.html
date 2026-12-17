@@ -7,14 +7,6 @@
     <meta name="theme-color" content="#2563eb" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <!-- 選んだテーマ(ライト・ダーク)を、描画の前に当てる。画面の JS を待つと、開いた一瞬だけ違う色が見えるため。
-         キーは src/lib/theme/theme.ts の THEME_KEY と揃える -->
-    <script>
-      try {
-        const theme = localStorage.getItem("meep:theme");
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-      } catch {}
-    </script>
   </head>
   <body>
     <div id="app"></div>

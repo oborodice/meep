@@ -11,6 +11,14 @@ import v1 from "./v1";
 // テストから、環境を差し替えて直接呼べるように、Hono のアプリも出す
 export const app = new Hono<AppEnv>().basePath("/api");
 
+// どの応答にも付ける、ブラウザの守りの設定(画面のファイルの分は public/_headers)。
+// ファイルの種類を中身から推測させない(画像のつもりの中身を、スクリプトとして動かされないように)。参照元を伝えない
+app.use(async (c, next) => {
+  await next();
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "no-referrer");
+});
+
 // D1 を Drizzle で使えるようにし、各処理に c.var.db で渡す
 app.use(async (c, next) => {
   c.set("db", drizzle(c.env.DB));

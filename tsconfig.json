@@ -1,10 +1,11 @@
-// 一番上の設定ファイル(vite.config.ts・vitest.config.ts・drizzle.config.ts・app.config.ts・vite/)用の設定。
+// 一番上の設定ファイル(vite.config.ts・vitest.config.ts・drizzle.config.ts・app.config.ts・vite/)と、直下のテスト用の設定。
 // src/・sw/・worker/・shared/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
 {
   "compilerOptions": {
     "target": "es2024",
     "lib": ["ES2024"],
-    "types": ["node"],
+    // vite/client: テストで、ファイルを文字として読む(?raw)ため
+    "types": ["node", "vite/client"],
     "skipLibCheck": true,
 
     /* Bundler mode */
@@ -26,6 +27,7 @@
     "drizzle.config.ts",
     "app.config.ts",
     "app.config.local.ts",
-    "vite/**/*.ts"
+    "vite/**/*.ts",
+    "*.test.ts"
   ]
 }

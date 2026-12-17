@@ -2,6 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { app } from "./index";
 import { currentBuild } from "./test/build";
+import { upload } from "./test/images";
 import { signInCookie } from "./test/sign-in";
 
 let cookie: string;
@@ -103,6 +104,36 @@ describe("エラーの返し方", () => {
     expect(await res.text()).toBe("Internal Server Error");
     expect(error).toHaveBeenCalledOnce();
     expect(String(error.mock.calls[0][0])).toContain("D1 is down");
+  });
+});
+
+describe("ブラウザの守りの設定", () => {
+  it.each([
+    ["ふつうの応答", () => call("/api/health")],
+    ["知らない URL(404)", () => call("/api/nothing")],
+    ["サインインしていない(401)", () => call("/api/app/memos?since=0")],
+    ["版の印が違う(409)", () => exports.default.fetch("https://meep.test/api/app/memos?since=0")],
+    [
+      "読めない本文(400)",
+      () =>
+        call(`/api/app/memos/${crypto.randomUUID()}`, {
+          method: "PATCH",
+          headers: { cookie, "content-type": "application/json" },
+          body: "{",
+        }),
+    ],
+    [
+      "画像(R2 の中身をそのまま返す)",
+      async () => {
+        const id = crypto.randomUUID();
+        await upload(id);
+        return call(`/api/app/images/${id}/thumb`, { headers: { cookie } });
+      },
+    ],
+  ])("%sにも、種類を推測させない・参照元を伝えない設定を付ける", async (_, send) => {
+    const res = await send();
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
   });
 });
 

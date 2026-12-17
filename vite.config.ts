@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { appNameInHtml, loadAppConfig } from "./vite/app-config.ts";
 import { buildId } from "./vite/build-id.ts";
+import { classicScript } from "./vite/classic-script.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig(new URL("./app.config.local.ts", import.meta.url));
@@ -26,6 +27,8 @@ export default defineConfig({
     svelte(),
     tailwindcss(),
     appNameInHtml(appConfig.name),
+    // 描画の前にテーマを当てるスクリプト(index.html の head で読む)
+    classicScript("theme.js", "src/lib/theme/apply-before-render.ts"),
     cloudflare(),
     // 画面(client)のビルドにだけ使う。Worker のビルドにまで manifest 等が出力されないように
     ...VitePWA({

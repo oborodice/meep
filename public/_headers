@@ -1,0 +1,13 @@
+# 画面のファイル(HTML・JS・CSS・画像)に付ける、ブラウザの守りの設定。Cloudflare が返すときに付ける。
+# API(/api/*)は Worker が返すため、ここではなく worker/index.ts で付ける。
+# CSP: 読み込みはこのサイトからだけ。画像は、端末に残した画像(blob:)と、daisyUI の CSS の小さな絵(data:)も許す。
+#   中に書いたスクリプトは動かない(テーマを当てるスクリプトをファイルにしたのは、このため。vite/classic-script.ts)。
+#   WebAssembly だけは動かしてよいとする(wasm-unsafe-eval。画像を WebP にするライブラリが使う。JS の eval は許さない)。
+#   ほかのサイトに埋め込ませない(frame-ancestors)。
+# Referrer-Policy: メモのリンクで外へ移るときに、このサイトの URL を伝えない。
+# Cross-Origin-Opener-Policy: 外のサイトから開かれても、相手がこの画面のウィンドウに触れないようにする
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin

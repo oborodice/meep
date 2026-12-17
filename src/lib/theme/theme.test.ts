@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-// 描画の前にテーマを当てる index.html のスクリプトを、文字として読む(Vite の ?raw)
-import indexHtml from "../../../index.html?raw";
 import { THEME_KEY, applyTheme, followThemeElsewhere, readTheme, saveTheme } from "./theme";
 
 // Node.js には localStorage と <html> がないため、使う分だけの代わりを置く
@@ -84,11 +82,5 @@ describe("saveTheme", () => {
     saveTheme("system");
     expect(stored.has(THEME_KEY)).toBe(false);
     expect(dataset).not.toHaveProperty("theme");
-  });
-});
-
-describe("THEME_KEY", () => {
-  it("index.html のスクリプトも同じキーで読む(片方だけ変えると、描画の前にテーマが当たらなくなる)", () => {
-    expect(indexHtml).toContain(`localStorage.getItem("${THEME_KEY}")`);
   });
 });
