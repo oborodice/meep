@@ -35,10 +35,10 @@ async function clearOutbox(): Promise<void> {
 }
 
 describe("書き込みと送信待ち", () => {
-  it("保存すると、メモと送信待ち(put)が両方残る", async () => {
+  it("保存すると、メモと送信待ち(patch)が両方残る", async () => {
     await save(memo("a"));
     expect(await getMemo("a")).toEqual(memo("a"));
-    expect(await getOutbox()).toEqual([entry("a", "put")]);
+    expect(await getOutbox()).toEqual([entry("a", "patch")]);
   });
 
   it("消すと、メモが消え、送信待ちは delete になる", async () => {
@@ -54,7 +54,7 @@ describe("書き込みと送信待ち", () => {
     await save(memo("a", "2回目"));
 
     expect(await getMemo("a")).toEqual(memo("a", "2回目"));
-    expect(await getOutbox()).toEqual([entry("a", "put")]);
+    expect(await getOutbox()).toEqual([entry("a", "patch")]);
     const [second] = await getOutbox();
     expect(second.token).not.toBe(first.token);
   });
@@ -72,7 +72,7 @@ describe("書き込みと送信待ち", () => {
     await saveSent(memo("a", "1回目"));
     at(200);
     await save(memo("a", "2回目"));
-    expect(await getOutbox()).toEqual([{ ...entry("a", "put"), queuedAt: 200 }]);
+    expect(await getOutbox()).toEqual([{ ...entry("a", "patch"), queuedAt: 200 }]);
   });
 
   it("片方だけ残らない: 途中で失敗したら、メモも送信待ちも残さない", async () => {
@@ -88,7 +88,8 @@ describe("書き込みと送信待ち", () => {
 
 describe("変えた項目(送信待ちの changed)", () => {
   async function changed(): Promise<MemoField[] | undefined> {
-    return (await getOutbox())[0]?.changed;
+    const [entry] = await getOutbox();
+    return entry?.op === "patch" ? entry.changed : undefined;
   }
 
   it("新しいメモは、全部の項目を変えたとする(サーバーにまだないため)", async () => {
@@ -173,7 +174,7 @@ describe("受け取った変更の反映(applyRemote)", () => {
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toEqual(memo("a", "手元の編集"));
-    expect(await getOutbox()).toEqual([entry("a", "put")]);
+    expect(await getOutbox()).toEqual([entry("a", "patch")]);
   });
 
   // 終わりの失敗(tx.done)を受けきれないと、expect は通っても、テスト全体の実行が「処理されなかったエラー」で失敗する。それで確かめる
@@ -211,7 +212,7 @@ describe("送り終えた後(removeOutboxEntry)", () => {
     await save(memo("a", "送っている間の編集"));
 
     await removeOutboxEntry(sent);
-    expect(await getOutbox()).toEqual([entry("a", "put")]);
+    expect(await getOutbox()).toEqual([entry("a", "patch")]);
   });
 
   it("送っている間に、受け取った削除で送信待ちが消えていたら、何もしない", async () => {
@@ -347,7 +348,7 @@ describe("外れた画像の片付け", () => {
     expect(await stored("x")).toEqual([false, false]);
     expect(await stored("y")).toEqual([true, true]);
     expect(await getOutbox()).toEqual(
-      expect.arrayContaining([entry("y", "put", "images"), entry("a", "put")]),
+      expect.arrayContaining([entry("y", "put", "images"), entry("a", "patch")]),
     );
     expect(await getOutbox()).toHaveLength(2);
   });

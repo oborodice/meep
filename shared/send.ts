@@ -1,6 +1,5 @@
 import * as api from "./api";
 import {
-  changedOf,
   getCategory,
   getImage,
   getMemo,
@@ -80,21 +79,22 @@ async function send(entry: OutboxEntry): Promise<boolean> {
 // メモを送った応答に、サーバーに置かれていない画像があれば、送信待ちに積み直す。積み直したら true。
 // 画像を送った後、メモが届くまでに日がたつと、サーバーの掃除(worker/image-cleanup.ts)が、どのメモにも付いていない画像として消すため
 async function requeueMissingImages(entry: OutboxEntry, response: Response): Promise<boolean> {
-  if (entry.store !== "memos" || response.status !== 200) return false;
+  if (entry.op !== "patch" || response.status !== 200) return false;
   const { missingImages }: api.MemoPatchResponse = await response.json();
   return missingImages.length > 0 && requeueImages(missingImages);
 }
 
 // 送信待ちを、メモ・カテゴリ・画像の API に送る。送る中身が端末にもうなければ、送らずに undefined を返す
 async function request(entry: OutboxEntry): Promise<Response | undefined> {
-  const { id, store, op } = entry;
-  if (store === "images") return sendImage(id);
-  if (store === "memos") {
-    if (op === "delete") return api.deleteMemo(id);
+  const { id } = entry;
+  if (entry.op === "patch") {
     const memo = await getMemo(id);
-    return memo && api.patchMemo(memo, changedOf(entry));
+    return memo && api.patchMemo(memo, entry.changed);
   }
-  if (op === "delete") return api.deleteCategory(id);
+  if (entry.op === "delete") {
+    return entry.store === "memos" ? api.deleteMemo(id) : api.deleteCategory(id);
+  }
+  if (entry.store === "images") return sendImage(id);
   const category = await getCategory(id);
   return category && api.putCategory(category);
 }

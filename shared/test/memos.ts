@@ -26,7 +26,11 @@ export function deleted(id: string): RemoteMemo {
 }
 
 // 送信待ちの形(印は積むたびに変わり、時刻は積んだときで決まるため、何でもよい)。省くとメモの送信待ち。
-// メモの put の変えた項目も、何でもよい(確かめるテストは、changed を自分で確かめる)
+// メモの patch の変えた項目も、何でもよい(確かめるテストは、changed を自分で確かめる)
+// 送信待ちで何をするかは、置き場所に合うものだけを渡せる(メモに put を渡す等の間違いを、型チェックで見つける)
+export function entry(id: string, op: "patch" | "delete"): object;
+export function entry(id: string, op: "put", store: "categories" | "images"): object;
+export function entry(id: string, op: "delete", store: "categories"): object;
 export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["store"] = "memos") {
   return {
     id,
@@ -34,7 +38,7 @@ export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["sto
     op,
     token: expect.any(String),
     queuedAt: expect.any(Number),
-    ...(store === "memos" && op === "put" && { changed: expect.any(Array) }),
+    ...(op === "patch" && { changed: expect.any(Array) }),
   };
 }
 

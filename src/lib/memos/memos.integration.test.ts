@@ -119,7 +119,7 @@ describe("書く", () => {
 
     await idle();
     expect(await getMemo(added.id)).toEqual(added);
-    expect(await getOutbox()).toEqual([helpers.entry(added.id, "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry(added.id, "patch")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [added], deleted: [] }]);
   });
 });
@@ -148,7 +148,7 @@ describe("画像を付けて書く", () => {
       expect.arrayContaining([
         helpers.entry(a, "put", "images"),
         helpers.entry(b, "put", "images"),
-        helpers.entry(added.id, "put"),
+        helpers.entry(added.id, "patch"),
       ]),
     );
   });
@@ -185,7 +185,7 @@ describe("カードで画像を付け足す・外す", () => {
       expect.arrayContaining([
         helpers.entry(x, "put", "images"),
         helpers.entry(y, "put", "images"),
-        helpers.entry("b", "put"),
+        helpers.entry("b", "patch"),
       ]),
     );
     expect(await getOutbox()).toHaveLength(3);
@@ -238,7 +238,7 @@ describe("カードで画像を付け足す・外す", () => {
     expect(inList(memos, "b")).toEqual(b);
     await idle();
     expect(await getMemo("b")).toEqual(b);
-    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
   });
 
@@ -252,7 +252,7 @@ describe("カードで画像を付け足す・外す", () => {
     await idle();
     expect(await getImage(id, "large")).toBeUndefined();
     expect(await getImage(id, "thumb")).toBeUndefined();
-    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
   });
 
   it("完全に削除すると、付いていた画像も端末から消す", async () => {
@@ -317,7 +317,7 @@ describe("カテゴリ", () => {
     await idle();
     expect(await getMemo("a")).toEqual(memo("a", "a", { categoryId: "c1", trashedAt: NOW }));
     expect(await getMemo("c")).toEqual(memo("c", "c", { categoryId: "c1", trashedAt: NOW }));
-    expect(await getOutbox()).toEqual([helpers.entry("a", "put"), helpers.entry("c", "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry("a", "patch"), helpers.entry("c", "patch")]);
   });
 
   it("まとめてゴミ箱に入れるとき、もうゴミ箱にあるメモは触らない(入れた時刻を変えない)", async () => {
@@ -390,7 +390,7 @@ describe("編集", () => {
     await wait(1);
     const saved = editedAt("a", 1, "2回目", NOW + 300);
     expect(await getMemo("a")).toEqual(saved);
-    expect(await getOutbox()).toEqual([helpers.entry("a", "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry("a", "patch")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [saved], deleted: [] }]);
   });
 
@@ -526,7 +526,7 @@ describe("ゴミ箱に入れる", () => {
 
     await idle();
     expect(await getMemo("b")).toEqual(trashed);
-    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [trashed], deleted: [] }]);
   });
 
@@ -580,7 +580,7 @@ describe("ゴミ箱に入れる", () => {
     memos.moveToTrash("b");
     expect(memos.trashed).toEqual([{ ...writtenAt("b", 2), trashedAt: NOW }]);
     await idle();
-    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
   });
 });
 
@@ -596,7 +596,7 @@ describe("ゴミ箱から戻す", () => {
     expect(memos.trashed).toEqual([]);
     await idle();
     expect(await getMemo("b")).toEqual(writtenAt("b", 2));
-    expect(await getOutbox()).toEqual([helpers.entry("b", "put")]);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [writtenAt("b", 2)], deleted: [] }]);
   });
 

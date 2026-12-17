@@ -217,7 +217,7 @@ describe("消す", () => {
     expect(await getCategory("b")).toBeUndefined();
     expect(await getOutbox()).toEqual([
       helpers.entry("b", "delete", "categories"),
-      helpers.entry("m1", "put"),
+      helpers.entry("m1", "patch"),
     ]);
     expect(browser.otherTabs.posted).toContainEqual({ saved: [], deleted: ["b"] });
   });

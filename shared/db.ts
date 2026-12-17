@@ -21,22 +21,21 @@ type StoredImage = { id: string; kind: ImageKind; blob: Blob };
 // 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
 export type OutboxStore = SyncedStore | "images";
 
+// 送信待ちで、何をするか。store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
+// - patch(メモ): 変えた項目(changed)を、今の内容にする。changed は、送り終えるまでに変えた項目の名前(積み直すたびに足し合わせる)。
+//   サーバーは、この項目だけを書き換える(PATCH)
+// - put(カテゴリ・画像): 丸ごと今の内容にする(PUT)。画像は、大きい画像とサムネイルの両方を置く
+// - delete(メモ・カテゴリ): 消す。画像では使わない(外した画像は、端末から消すときに送信待ちからも外し、サーバーでは定期処理が消す)
+export type OutboxOp =
+  | { store: "memos"; op: "patch"; changed: MemoField[] }
+  | { store: "categories" | "images"; op: "put" }
+  | { store: SyncedStore; op: "delete" };
+
 // 送信待ち。メモ・カテゴリ・画像ごとに最新の1件だけ持つ(同じものを何度変えても上書きされて1件のまま)。
-// store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
-// put は「これを今の内容にする」(画像は、大きい画像とサムネイルの両方を置く)、delete は「これを消す」(画像では使わない。外した画像は、端末から消すときに送信待ちからも外し、サーバーでは定期処理が消す)。
 // 中身は持たず、送るときに store から最新の内容を読む。
 // token は積むたびに変わる。送っている間に積み直されたかを見分け、新しい変更を消さないために使う。
-// queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)。
-// changed は、メモの put で、送り終えるまでに変えた項目の名前(積み直すたびに足し合わせる)。サーバーは、この項目だけを書き換える。
-// ないときは全部の項目を変えたとみなす(前の版で積んだ送信待ち。データベースの版を上げずに済むように)
-export type OutboxEntry = {
-  id: string;
-  store: OutboxStore;
-  op: "put" | "delete";
-  token: string;
-  queuedAt: number;
-  changed?: MemoField[];
-};
+// queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)
+export type OutboxEntry = OutboxOp & { id: string; token: string; queuedAt: number };
 
 interface MeepDB extends DBSchema {
   memos: {
@@ -70,7 +69,7 @@ export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
 // データの形を変えたら、バージョンを上げる。
 // 開発中は、上げたら全部消して今の形で作り直す(手元のデータは消える)。
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
-const DB_VERSION = 8;
+const DB_VERSION = 9;
 
 const db = openDB<MeepDB>("meep", DB_VERSION, {
   upgrade(db) {
@@ -224,16 +223,14 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 }
 
 // メモ・カテゴリ・画像への書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
-// write は、メモの put なら、変えた項目の名前を返す(送信待ちに足し合わせる)。
+// op は、書き込みの結果(written)と、まだ送っていない前の送信待ち(current)から、送信待ちで何をするかを決める。
 // 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出す
-function writeWithOutbox<S extends OutboxStore>(
+function writeWithOutbox<S extends OutboxStore, R>(
   storeName: S,
   id: string,
-  op: OutboxEntry["op"],
-  write: (
-    store: Store<S>,
-    cleanup: ImageCleanupStores<WriteStores<S>>,
-  ) => Promise<readonly MemoField[] | void>,
+  write: (store: Store<S>, cleanup: ImageCleanupStores<WriteStores<S>>) => Promise<R>,
+  // 書く置き場所(storeName)と違う置き場所の送信待ちは、型チェックで弾く
+  op: (written: R, current: OutboxEntry | undefined) => OutboxOp & { store: NoInfer<S> },
 ): void {
   const token = crypto.randomUUID();
   const now = Date.now();
@@ -242,18 +239,16 @@ function writeWithOutbox<S extends OutboxStore>(
     const outbox = tx.objectStore("outbox");
     const cleanup = { images: tx.objectStore("images"), outbox };
     const queue = async () => {
-      const [changed, current] = await Promise.all([
+      const [written, current] = await Promise.all([
         write(tx.objectStore(storeName), cleanup),
         outbox.get(id),
       ]);
       await outbox.put({
+        ...op(written, current),
         id,
-        store: storeName,
-        op,
         token,
         // まだ送っていない前の変更があれば、その積んだ時刻を引き継ぐ
         queuedAt: current?.queuedAt ?? now,
-        ...(changed && { changed: mergeChanged(current, changed) }),
       });
     };
     return Promise.all([queue(), tx.done]);
@@ -298,20 +293,10 @@ export async function requeueImages(ids: readonly string[]): Promise<boolean> {
   return queued;
 }
 
-// メモの put の送信待ちで、変えた項目の名前。ない(前の版で積んだ)なら全部
-export function changedOf(entry: OutboxEntry): readonly MemoField[] {
-  return entry.changed ?? MEMO_FIELDS;
-}
-
-// まだ送っていない前の変更(current)に、今回変えた項目を足し合わせる。
-// 前の変更が全部の項目を変えたとき(項目の一覧がない put)は、全部のまま。前が削除・なしなら、今回の分だけ
-function mergeChanged(
-  current: OutboxEntry | undefined,
-  changed: readonly MemoField[],
-): MemoField[] {
-  if (current?.op !== "put") return [...changed];
-  const before = changedOf(current);
-  return MEMO_FIELDS.filter((field) => before.includes(field) || changed.includes(field));
+// まだ送っていない前の変更(current)に、今回変えた項目を足し合わせる。前が削除・なしなら、今回の分だけ
+function mergeChanged(current: OutboxEntry | undefined, changed: MemoField[]): MemoField[] {
+  if (current?.op !== "patch") return changed;
+  return MEMO_FIELDS.filter((field) => current.changed.includes(field) || changed.includes(field));
 }
 
 // 前に端末にあったメモ(before)から、変わった項目の名前。端末になかった(新しいメモ)なら全部
@@ -327,36 +312,61 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // メモを保存する。前に付いていて外れた画像は、端末から消す。
 // 送信待ちには、前の内容から変わった項目を覚える(サーバーで、その項目だけを書き換えるため)
 export function putMemo(memo: Memo): void {
-  writeWithOutbox("memos", memo.id, "put", async (memos, cleanup) => {
-    const before = await memos.get(memo.id);
-    await dropRemovedImages(cleanup, before?.images ?? [], memo.images);
-    await memos.put(memo);
-    return changedFields(before, memo);
-  });
+  writeWithOutbox(
+    "memos",
+    memo.id,
+    async (memos, cleanup) => {
+      const before = await memos.get(memo.id);
+      await dropRemovedImages(cleanup, before?.images ?? [], memo.images);
+      await memos.put(memo);
+      return changedFields(before, memo);
+    },
+    (changed, current) => ({
+      store: "memos",
+      op: "patch",
+      changed: mergeChanged(current, changed),
+    }),
+  );
 }
 
 // メモを消す。付いていた画像も、端末から消す
 export function deleteMemo(id: string): void {
-  writeWithOutbox("memos", id, "delete", async (memos, cleanup) => {
-    await dropRemovedImages(cleanup, (await memos.get(id))?.images ?? [], []);
-    await memos.delete(id);
-  });
+  writeWithOutbox(
+    "memos",
+    id,
+    async (memos, cleanup) => {
+      await dropRemovedImages(cleanup, (await memos.get(id))?.images ?? [], []);
+      await memos.delete(id);
+    },
+    () => ({ store: "memos", op: "delete" }),
+  );
 }
 
 export function putCategory(category: Category): void {
-  writeWithOutbox("categories", category.id, "put", async (categories) => {
-    await categories.put(category);
-  });
+  writeWithOutbox(
+    "categories",
+    category.id,
+    (categories) => categories.put(category),
+    () => ({ store: "categories", op: "put" }),
+  );
 }
 
 export function deleteCategory(id: string): void {
-  writeWithOutbox("categories", id, "delete", (categories) => categories.delete(id));
+  writeWithOutbox(
+    "categories",
+    id,
+    (categories) => categories.delete(id),
+    () => ({ store: "categories", op: "delete" }),
+  );
 }
 
 // 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
 // 画像は作った後に変えないため、同じ ID で2度呼ぶことは考えない
 export function putImage(id: string, images: Readonly<Record<ImageKind, Blob>>): void {
-  writeWithOutbox("images", id, "put", async (store) => {
-    await Promise.all(IMAGE_KINDS.map((kind) => store.put({ id, kind, blob: images[kind] })));
-  });
+  writeWithOutbox(
+    "images",
+    id,
+    (store) => Promise.all(IMAGE_KINDS.map((kind) => store.put({ id, kind, blob: images[kind] }))),
+    () => ({ store: "images", op: "put" }),
+  );
 }
