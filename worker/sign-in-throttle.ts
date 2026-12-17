@@ -1,0 +1,94 @@
+import { and, gt, inArray, lte, ne, notExists, sql, type SQL } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { signInAttempts } from "./schema";
+import { ALL_SOURCES } from "./source-key";
+
+// 総当たり対策。失敗は、送り元ごとと全体の両方で数え、どちらかが上限に達したら止める
+// (送り元ごとに止め、他人が外しても持ち主は止まらないようにする。全体では、いくつもの送り元から試されても止める)
+// 前の失敗から止める時間以上空いたら、数え直す(止めた後は、止める期限が過ぎたときに数え直すことになる)
+const SOURCE_LIMIT = { failures: 5, ms: 15 * 60 * 1000 };
+const ALL_LIMIT = { failures: 50, ms: 60 * 60 * 1000 };
+
+// 行ごとの決まり(全体の行なら all、送り元の行なら source)
+function perRow(source: number, all: number): SQL {
+  return sql`CASE WHEN ${signInAttempts.key} = ${ALL_SOURCES} THEN ${all} ELSE ${source} END`;
+}
+
+// パスフレーズを比べる前に、送り元と全体の失敗を1回分ずつ先に数える(枠を取る)。上限に達したら、その場で止める。
+// 止めているかの確かめと数えるのを1回の書き込みにする(読んでから書くまでに、同時に送られた分がすり抜けないように)。
+// 止めているなら、受け付けるまでの残り(ミリ秒)を返す。枠を取れたら、この枠で止めた行の key を返す
+export async function takeAttempt(
+  db: DrizzleD1Database,
+  source: string,
+  now: number,
+): Promise<{ lockRemaining: number } | { lockedKeys: string[] }> {
+  const keys = [ALL_SOURCES, source];
+  const period = perRow(SOURCE_LIMIT.ms, ALL_LIMIT.ms);
+  // 右辺の値は、どれも書き換える前の値
+  const failures = sql`CASE WHEN ${signInAttempts.lastFailedAt} > ${now} - ${period} THEN ${signInAttempts.failures} + 1 ELSE 1 END`;
+  const reachesLimit = sql`${failures} >= ${perRow(SOURCE_LIMIT.failures, ALL_LIMIT.failures)}`;
+  const [, , taken] = await db.batch([
+    // 15分失敗のない送り元の行を消す(行を溜めない。残っていても、次の失敗で数え直す行のため)。
+    // 止める期限は最後の失敗から15分なので、こうした行は、止めてもいない
+    db
+      .delete(signInAttempts)
+      .where(
+        and(
+          ne(signInAttempts.key, ALL_SOURCES),
+          lte(signInAttempts.lastFailedAt, now - SOURCE_LIMIT.ms),
+        ),
+      ),
+    // 送り元と全体の行が無ければ入れる(初めての送り元・初めてのサインインのとき)
+    db
+      .insert(signInAttempts)
+      .values(keys.map((key) => ({ key, failures: 0, lastFailedAt: 0, lockedUntil: 0 })))
+      .onConflictDoNothing(),
+    db
+      .update(signInAttempts)
+      .set({
+        failures,
+        lastFailedAt: now,
+        lockedUntil: sql`CASE WHEN ${reachesLimit} THEN ${now} + ${period} ELSE ${signInAttempts.lockedUntil} END`,
+      })
+      .where(
+        and(
+          inArray(signInAttempts.key, keys),
+          notExists(
+            db
+              .select({ key: signInAttempts.key })
+              .from(signInAttempts)
+              .where(and(inArray(signInAttempts.key, keys), gt(signInAttempts.lockedUntil, now))),
+          ),
+        ),
+      )
+      .returning({ key: signInAttempts.key, lockedUntil: signInAttempts.lockedUntil }),
+  ]);
+  if (taken.length > 0) {
+    return { lockedKeys: taken.filter((row) => row.lockedUntil > now).map((row) => row.key) };
+  }
+
+  const rows = await db
+    .select({ lockedUntil: signInAttempts.lockedUntil })
+    .from(signInAttempts)
+    .where(inArray(signInAttempts.key, keys));
+  // 書き込みと読むまでの間に、期限が過ぎていることがある。そのときも 0 にせず、すぐ試し直せる1秒にする
+  return { lockRemaining: Math.max(1000, ...rows.map((row) => row.lockedUntil - now)) };
+}
+
+// 成功したら、取った枠を返す(合っていた試みは、失敗ではないため)。この枠で止めた行は、止めるのもやめる。
+// 送り元の失敗は数え直す。全体の失敗は、取った1回分だけ戻す(持ち主がサインインしても、ほかの送り元からの失敗は消さない)
+export async function releaseAttempt(
+  db: DrizzleD1Database,
+  source: string,
+  lockedKeys: string[],
+): Promise<void> {
+  await db
+    .update(signInAttempts)
+    .set({
+      failures: sql`CASE WHEN ${signInAttempts.key} = ${ALL_SOURCES} THEN MAX(${signInAttempts.failures} - 1, 0) ELSE 0 END`,
+      ...(lockedKeys.length > 0 && {
+        lockedUntil: sql`CASE WHEN ${inArray(signInAttempts.key, lockedKeys)} THEN 0 ELSE ${signInAttempts.lockedUntil} END`,
+      }),
+    })
+    .where(inArray(signInAttempts.key, [ALL_SOURCES, source]));
+}

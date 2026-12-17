@@ -2,7 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { devices, signInThrottle } from "../schema";
+import { devices, signInAttempts } from "../schema";
 import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
 
@@ -78,7 +78,7 @@ async function deviceRow(token: string) {
 }
 
 // 時間が過ぎた状態は、D1 の時刻の列を直接書き換えて作る(90日や15分は待てないため)。
-// setLastUsedAt は端末を最後に使った時刻を、expireLock は止める期限を、過ぎた時刻にする
+// 端末を最後に使った時刻を、指定した時刻にする
 async function setLastUsedAt(token: string, time: number): Promise<void> {
   await db
     .update(devices)
@@ -86,13 +86,9 @@ async function setLastUsedAt(token: string, time: number): Promise<void> {
     .where(eq(devices.tokenHash, await hash(token)));
 }
 
-async function expireLock(): Promise<void> {
-  await db.update(signInThrottle).set({ lockedUntil: Date.now() - 1 });
-}
-
-// 失敗の数はサーバに1つしかなく、このファイルのテスト同士で共有されるため、テストごとに戻す
+// 失敗の数はD1に残り、このファイルのテスト同士で共有されるため、テストごとに消す
 beforeEach(async () => {
-  await db.update(signInThrottle).set({ failures: 0, lockedUntil: 0 });
+  await db.delete(signInAttempts);
 });
 
 describe("サインイン", () => {
@@ -263,18 +259,17 @@ describe("サインアウト", () => {
   });
 });
 
+// 数え方そのものは sign-in-throttle.integration.test.ts。ここでは、サインインにつないでいることを確かめる
 describe("総当たり対策", () => {
-  async function fail(times: number): Promise<void> {
-    for (let i = 0; i < times; i++) expect((await signIn("wrong")).status).toBe(401);
+  async function fail(times: number, ip: string): Promise<void> {
+    for (let i = 0; i < times; i++) {
+      expect((await signIn("wrong", { "cf-connecting-ip": ip })).status).toBe(401);
+    }
   }
 
   it("5回続けて失敗すると、パスフレーズが合っていても 429 と Retry-After(残りの秒数)を返す", async () => {
-    await fail(5);
-    // 失敗は全体で数える(IP アドレスごと・端末ごとではない)ため、別の送り元から試しても止まったまま
-    const res = await signIn(env.PASSPHRASE, {
-      "cf-connecting-ip": "203.0.113.9",
-      "user-agent": "another device",
-    });
+    await fail(5, "203.0.113.1");
+    const res = await signIn(env.PASSPHRASE, { "cf-connecting-ip": "203.0.113.1" });
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "Too many failed attempts" });
     const retryAfter = Number(res.headers.get("retry-after"));
@@ -282,41 +277,22 @@ describe("総当たり対策", () => {
     expect(retryAfter).toBeLessThanOrEqual(15 * 60);
   });
 
-  it("止めている間の試みは、失敗に数えない", async () => {
-    await fail(5);
-    expect((await signIn("wrong")).status).toBe(429);
-    await expireLock();
-
-    // 止めたときに数え直しているので、4回失敗してもまだ止まらない
-    await fail(4);
-    expect((await signIn()).status).toBe(204);
+  it("送り元は、Cloudflare が付ける IP アドレスで見分ける(止めるのは、その送り元だけ)", async () => {
+    await fail(5, "203.0.113.1");
+    expect((await signIn(env.PASSPHRASE, { "cf-connecting-ip": "203.0.113.2" })).status).toBe(204);
   });
 
-  it("止める期限が過ぎたら、またサインインできる", async () => {
-    await fail(5);
-    await expireLock();
-    expect((await signIn()).status).toBe(204);
+  it("サインインできたら、取った枠を返す(5回目に合っていても止めない)", async () => {
+    await fail(4, "203.0.113.1");
+    expect((await signIn(env.PASSPHRASE, { "cf-connecting-ip": "203.0.113.1" })).status).toBe(204);
+    await fail(4, "203.0.113.1");
+    expect((await signIn(env.PASSPHRASE, { "cf-connecting-ip": "203.0.113.1" })).status).toBe(204);
   });
 
   it("止めている間も、サインイン済みの端末はそのまま使える(止めるのはサインインだけ)", async () => {
     const token = await signInToken();
-    await fail(5);
-    expect((await signIn()).status).toBe(429);
+    await fail(5, "203.0.113.1");
+    expect((await signIn(env.PASSPHRASE, { "cf-connecting-ip": "203.0.113.1" })).status).toBe(429);
     expect((await useToken(token)).status).toBe(200);
-  });
-
-  it("同時に送られても、パスフレーズを比べるのは5回までで、残りは 429(読んでから書くまでに、すり抜けないように)", async () => {
-    const statuses = (await Promise.all(Array.from({ length: 20 }, () => signIn("wrong")))).map(
-      (res) => res.status,
-    );
-    expect(statuses.filter((status) => status === 401)).toHaveLength(5);
-    expect(statuses.filter((status) => status === 429)).toHaveLength(15);
-  });
-
-  it("成功すると、失敗の数を数え直す(5回目に合っていても止めない)", async () => {
-    await fail(4);
-    expect((await signIn()).status).toBe(204);
-    await fail(4);
-    expect((await signIn()).status).toBe(204);
   });
 });

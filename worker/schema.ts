@@ -1,5 +1,4 @@
-import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { MemoImage } from "#shared/image";
 
 // D1 のテーブルの定義。クエリの型と、マイグレーションの SQL はここから作る(時刻はどれもミリ秒)。
@@ -58,14 +57,12 @@ export const devices = sqliteTable("devices", {
   lastUsedAt: integer("last_used_at").notNull(), // 最後に使った時刻。長く使わなければ切れる
 });
 
-// サインインの失敗の記録(総当たり対策)。行は1つだけ(id = 1。最初の行は migrations/0001_seed_rows.sql で入れる)。
-// 端末ごと・IPアドレスごとではなく、全体で数える(いくつものIPアドレスから試されても止められるように)
-export const signInThrottle = sqliteTable(
-  "sign_in_throttle",
-  {
-    id: integer("id").primaryKey(),
-    failures: integer("failures").notNull(), // 続けて失敗した回数。成功したとき・止めたときに0に戻す
-    lockedUntil: integer("locked_until").notNull(), // この時刻まで、サインインを受け付けない
-  },
-  (t) => [check("sign_in_throttle_single_row", sql`${t.id} = 1`)],
-);
+// サインインの失敗の記録(総当たり対策)。送り元ごとの行と、全体の行(key が "*")で数える。どちらの行も、無ければ数えるときに入れる。
+// 送り元ごとに止め、他人が外しても持ち主は止まらないようにする。全体でも数え、いくつもの送り元から試されても止められるようにする。
+// 送り元の行は、15分失敗のないものを、サインインのときに消す(worker/sign-in-throttle.ts)
+export const signInAttempts = sqliteTable("sign_in_attempts", {
+  key: text("key").primaryKey(), // 送り元(worker/source-key.ts)か、全体("*")
+  failures: integer("failures").notNull(), // 続けて失敗した回数。成功したとき・しばらく失敗がなかったとき(止める期限が過ぎたときも)に数え直す
+  lastFailedAt: integer("last_failed_at").notNull(), // 最後に失敗した時刻
+  lockedUntil: integer("locked_until").notNull(), // この時刻まで、この送り元(全体なら全て)のサインインを受け付けない
+});
