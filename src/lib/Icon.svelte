@@ -1,6 +1,8 @@
 <script lang="ts" module>
   // 「×」(閉じる・削除・外す)の線。カード・大きく見る画面・画像のサムネイルで同じ形を使う
   export const CROSS = "M18 6 6 18M6 6l12 12";
+  // ゴミ箱(ふたと本体)の線。カテゴリの削除と、ゴミ箱のカードの「復元」「完全削除」(この上に矢印・×を重ねる)で同じ形を使う
+  export const TRASH_BIN = "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6";
 </script>
 
 <script lang="ts">

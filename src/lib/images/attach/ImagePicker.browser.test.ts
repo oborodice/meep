@@ -39,12 +39,6 @@ it("選んだファイルを、選んだ順に渡し、同じファイルをも�
   expect((fileInput.element() as HTMLInputElement).value).toBe("");
 });
 
-it("画像のアイコンのボタンで、読み上げとマウスを重ねたときに「画像を添付」と伝える", async () => {
-  await show();
-  await expect.element(attachButton).toHaveAttribute("title", "画像を添付");
-  await expect.element(attachButton).toHaveTextContent("");
-});
-
 it("「画像を添付」は、キーボードでも押せ、ファイルを選ぶ欄を開く", async () => {
   await show();
   const opened = vi.spyOn(fileInput.element() as HTMLInputElement, "click");

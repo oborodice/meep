@@ -37,11 +37,6 @@ function opened(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 300));
 }
 
-it("歯車は、読み上げとマウスを重ねたときに「設定」と伝える", async () => {
-  await show();
-  await expect.element(gear).toHaveAttribute("title", "設定");
-});
-
 it("閉じて始め、歯車を押すと中身を出す", async () => {
   await show();
   expect(isOpen()).toBe(false);
@@ -97,8 +92,10 @@ it("枠の線は、ほかの線と同じ色(ページと見分けられるよう
 it("開いている間は、歯車に薄い背景を付け(どのボタンで開いたかが分かるように)、閉じたら外す", async () => {
   await show();
   await gear.click();
-  // マウスを乗せたときの背景と見分けるため、マウスはメニューの中に移す
+  // マウスを乗せたときの背景と見分けるため、マウスはメニューの中に移し、その背景が消える動きを待つ
+  // (待たないと、消えかけの背景を見て、開いている間の背景がなくても通ってしまう)
   await inside.hover();
+  await new Promise((resolve) => setTimeout(resolve, 500));
   await expect
     .poll(() => getComputedStyle(gear.element()).backgroundColor)
     .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 10%, transparent)"));

@@ -126,15 +126,6 @@ it("画面の中身は、中身が少なくても、上の列の下の高さい�
   expect(Math.abs(main.bottom - window.innerHeight)).toBeLessThan(1);
 });
 
-it.each([
-  ["狭い画面", NARROW],
-  ["広い画面", WIDE],
-])("%s: 三本線のボタンは、マウスを重ねたときに「メニュー」と出す", async (_, size) => {
-  await page.viewport(size.width, size.height);
-  await show();
-  await expect.element(menuButton).toHaveAttribute("title", "メニュー");
-});
-
 it("カテゴリの画面では、カテゴリの名前を出す(名前を変えたら変わる)", async () => {
   fakeCategories.list = [category("c1", "買い物")];
   fakeRoute.current = categoryRoute("c1");

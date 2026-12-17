@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import type { Category } from "#shared/category";
   import { inCategory } from "#shared/memo";
-  import Icon from "../Icon.svelte";
+  import Icon, { TRASH_BIN } from "../Icon.svelte";
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
@@ -60,9 +60,7 @@
 {/snippet}
 
 {#snippet trash()}
-  <path d="M3 6h18" />
-  <path d="M8 6V4h8v2" />
-  <path d="M19 6l-1 14H6L5 6" />
+  <path d={TRASH_BIN} />
 {/snippet}
 
 <!-- 読み上げの名前にカテゴリの名前を入れる(行ごとにあるため。また、メモのカードの削除(×)と同じ名前にならないように) -->

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "../Icon.svelte";
+  import IconButton from "../IconButton.svelte";
   import { keepFocus } from "../keep-focus";
   import type { EditHistory } from "./edit-history.svelte";
 
@@ -12,17 +12,16 @@
 
 <!-- 押しても入力欄を選んだままにする(続けて打てるように。カードでは、入力欄から離れるとボタンごと隠れるため) -->
 {#snippet button(label: string, enabled: boolean, onclick: () => void, head: string, curve: string)}
-  <button
-    class={["btn btn-ghost btn-square btn-sm", !enabled && "btn-disabled pointer-events-auto"]}
-    type="button"
-    aria-label={label}
-    title={label}
+  <IconButton
+    {label}
+    size="md"
+    class={[!enabled && "btn-disabled pointer-events-auto"]}
     aria-disabled={!enabled}
     onpointerdown={keepFocus}
     {onclick}
   >
-    <Icon size="md"><path d={head} /><path d={curve} /></Icon>
-  </button>
+    <path d={head} /><path d={curve} />
+  </IconButton>
 {/snippet}
 
 <!-- 取り消しは左へ、やり直しは右へ曲がる矢印(矢じりと、曲がった線) -->

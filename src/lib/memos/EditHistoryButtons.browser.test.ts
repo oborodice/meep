@@ -30,12 +30,6 @@ it("押すと、取り消し・やり直しをする", async () => {
   expect(textarea.value).toBe("abc");
 });
 
-it("マウスを重ねたときにも、名前を出す(絵だけでは何をするか分かりにくいため)", async () => {
-  await withTextarea();
-  await expect.element(undoButton).toHaveAttribute("title", "取り消し");
-  await expect.element(redoButton).toHaveAttribute("title", "やり直し");
-});
-
 it("できないときは、押せないと伝える(押せるかは、打つ・取り消すで変わる)", async () => {
   await withTextarea();
   await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");

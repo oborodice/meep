@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
-  import Icon from "../../Icon.svelte";
+  import { TRASH_BIN } from "../../Icon.svelte";
+  import IconButton from "../../IconButton.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CardBody from "./CardBody.svelte";
   import type { Memo } from "#shared/memo";
@@ -12,39 +12,6 @@
   let { memo, ondelete }: { memo: Memo; ondelete: () => void } = $props();
   let article: HTMLElement;
 </script>
-
-{#snippet iconButton(label: string, className: string, onclick: () => void, icon: Snippet)}
-  <button
-    class={["btn btn-ghost btn-square btn-sm", className]}
-    type="button"
-    aria-label={label}
-    title={label}
-    {onclick}
-  >
-    <Icon size="sm">
-      {@render icon()}
-    </Icon>
-  </button>
-{/snippet}
-
-<!-- ゴミ箱から上へ出る矢印(隣の「完全削除」と同じゴミ箱の形で、ゴミ箱から出すと分かるように。
-     曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->
-{#snippet restoreIcon()}
-  <path d="M3 6h18" />
-  <path d="M8 6V4h8v2" />
-  <path d="M19 6l-1 14H6L5 6" />
-  <path d="M12 17v-6" />
-  <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
-{/snippet}
-
-<!-- ×の入ったゴミ箱(Keep・Gmail の「完全に削除」と同じ形。ゴミ箱の中で、ゴミ箱に入れるのではなく、ゴミ箱からも消すと分かるように) -->
-{#snippet deleteForeverIcon()}
-  <path d="M3 6h18" />
-  <path d="M8 6V4h8v2" />
-  <path d="M19 6l-1 14H6L5 6" />
-  <path d="m10 11 4 4" />
-  <path d="m14 11-4 4" />
-{/snippet}
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
      見た目と折りたたみを全てのメモのカードと揃えるため、同じ本文の欄(CardBody)を、読むだけで出す
@@ -60,13 +27,23 @@
   <div class="card-body gap-2 p-4">
     <!-- 復元・完全削除は、全てのメモのカードの「×」(削除)と同じく、本文の右上にアイコンで並べる
          (メモそのものへの操作を、どの画面でも右上に置くため。ボタンのための行を足さず、場所を取らないように)。
-         何をするかは、マウスを重ねたとき(title)と読み上げで、名前(上の列のボタンと同じく名詞の形)で伝える。
-         完全削除は赤にする(取り消せないため) -->
+         名前は、上の列のボタンと同じく名詞の形にする。完全削除は赤にする(取り消せないため) -->
     <div class="flex items-start gap-2">
       <CardBody body={memo.body} card={() => article} readonly />
       <div class="flex gap-1">
-        {@render iconButton("復元", "", () => memos.restore(memo.id), restoreIcon)}
-        {@render iconButton("完全削除", "text-error", ondelete, deleteForeverIcon)}
+        <!-- ゴミ箱から上へ出る矢印(隣の「完全削除」と同じゴミ箱の形で、ゴミ箱から出すと分かるように。
+             曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->
+        <IconButton label="復元" size="sm" onclick={() => memos.restore(memo.id)}>
+          <path d={TRASH_BIN} />
+          <path d="M12 17v-6" />
+          <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
+        </IconButton>
+        <!-- ×の入ったゴミ箱(Keep・Gmail の「完全に削除」と同じ形。ゴミ箱の中で、ゴミ箱に入れるのではなく、ゴミ箱からも消すと分かるように) -->
+        <IconButton label="完全削除" size="sm" class="text-error" onclick={ondelete}>
+          <path d={TRASH_BIN} />
+          <path d="m10 11 4 4" />
+          <path d="m14 11-4 4" />
+        </IconButton>
       </div>
     </div>
     <CardThumbnails images={memo.images} />

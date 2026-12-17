@@ -22,11 +22,6 @@ function pendingSync() {
   return (ok: boolean) => finish(ok);
 }
 
-it("読み上げとマウスを重ねたときに「同期」と伝える", async () => {
-  await render(SyncButton);
-  await expect.element(button).toHaveAttribute("title", "同期");
-});
-
 it.each([
   ["できた", true],
   ["できなかった", false],

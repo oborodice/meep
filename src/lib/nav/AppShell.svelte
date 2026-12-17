@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
-  import Icon from "../Icon.svelte";
+  import IconButton from "../IconButton.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
   import { NAMES } from "./routes";
@@ -59,18 +59,9 @@
 
 <!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
 {#snippet menuButton(shownOn: string, open: boolean, onclick: () => void)}
-  <button
-    type="button"
-    class={["btn btn-ghost btn-square btn-sm", shownOn]}
-    aria-label="メニュー"
-    title="メニュー"
-    aria-expanded={open}
-    {onclick}
-  >
-    <Icon size="md">
-      <path d="M4 6h16M4 12h16M4 18h16" />
-    </Icon>
-  </button>
+  <IconButton label="メニュー" size="md" class={shownOn} aria-expanded={open} {onclick}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </IconButton>
 {/snippet}
 
 <!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように

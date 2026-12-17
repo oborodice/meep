@@ -466,11 +466,6 @@ describe("削除のボタン", () => {
     await userEvent.click(deleteButton);
     expect(memos.moveToTrash).toHaveBeenCalledExactlyOnceWith(ID);
   });
-
-  it("マウスを重ねたときにも、名前を出す(「×」だけでは何をするか分かりにくいため)", async () => {
-    await shown("本文");
-    await expect.element(deleteButton).toHaveAttribute("title", "削除");
-  });
 });
 
 describe("送れるのを待っている印", () => {

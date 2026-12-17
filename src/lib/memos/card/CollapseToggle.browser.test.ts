@@ -22,17 +22,13 @@ it("長くなければ出さない", async () => {
   await expect.element(button).not.toBeInTheDocument();
 });
 
-it("文字ではなくアイコンで出し、たたんでいる間は「全て表示」、開いている間は「折りたたむ」と名前(読み上げ・title)で伝え、開いているかも読み上げに伝える", async () => {
+it("たたんでいる間は「全て表示」、開いている間は「折りたたむ」と名前で伝え、開いているかも読み上げに伝える", async () => {
   const c = collapsible(true);
   await render(CollapseToggle, { collapsible: c, card: () => card });
-  await expect.element(button).toHaveTextContent("");
-  expect(button.element().querySelector("svg")).not.toBeNull();
   await expect.element(button).toHaveAccessibleName("全て表示");
-  await expect.element(button).toHaveAttribute("title", "全て表示");
   await expect.element(button).toHaveAttribute("aria-expanded", "false");
   c.expanded = true;
   await expect.element(button).toHaveAccessibleName("折りたたむ");
-  await expect.element(button).toHaveAttribute("title", "折りたたむ");
   await expect.element(button).toHaveAttribute("aria-expanded", "true");
 });
 

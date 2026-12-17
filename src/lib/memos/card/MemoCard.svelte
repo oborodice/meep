@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import Icon, { CROSS } from "../../Icon.svelte";
+  import { CROSS } from "../../Icon.svelte";
+  import IconButton from "../../IconButton.svelte";
   import { Attachments } from "../../images/attach/attachments.svelte";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
   import ImagePicker from "../../images/attach/ImagePicker.svelte";
@@ -142,15 +143,9 @@
           </a>
         {/if}
       </CardBody>
-      <button
-        class="btn btn-ghost btn-square btn-sm"
-        type="button"
-        aria-label="削除"
-        title="削除"
-        onclick={() => memos.moveToTrash(memo.id)}
-      >
-        <Icon size="sm"><path d={CROSS} /></Icon>
-      </button>
+      <IconButton label="削除" size="sm" onclick={() => memos.moveToTrash(memo.id)}>
+        <path d={CROSS} />
+      </IconButton>
     </div>
     <CardThumbnails
       images={memo.images}

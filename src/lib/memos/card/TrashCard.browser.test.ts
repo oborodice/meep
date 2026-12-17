@@ -54,18 +54,6 @@ it("枠の線は、全てのメモのカードと同じく、文字の色の20%�
   );
 });
 
-it("「復元」「完全削除」はアイコンで出し、マウスを重ねたときにも名前を出す", async () => {
-  await shown("本文");
-  for (const [button, name] of [
-    [restoreButton, "復元"],
-    [deleteButton, "完全削除"],
-  ] as const) {
-    await expect.element(button).toHaveAttribute("title", name);
-    await expect.element(button).toHaveTextContent("");
-    expect(button.element().querySelector("svg")).not.toBeNull();
-  }
-});
-
 it("「復元」「完全削除」は、本文の右上に並べる(全てのメモのカードの削除と同じく、メモそのものへの操作は右上に置く)", async () => {
   await shown("本文");
   const card = page.getByRole("article").element().getBoundingClientRect();
@@ -82,6 +70,12 @@ it("「復元」「完全削除」は、本文の右上に並べる(全てのメ
   expect(deleteForever.left).toBeGreaterThan(restore.right);
   // 右の端は、枠の線(1px)と内側の余白(16px)の分だけ内側(全てのメモのカードの削除と同じ)
   expect(card.right - deleteForever.right).toBeCloseTo(17, 0);
+});
+
+it("「完全削除」だけを赤にする(取り消せないため)", async () => {
+  await shown("本文");
+  await expect.element(deleteButton).toHaveClass("text-error");
+  await expect.element(restoreButton).not.toHaveClass("text-error");
 });
 
 it("「復元」を押したら、ゴミ箱から戻す", async () => {
