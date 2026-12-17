@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import type { Category } from "#shared/category";
   import Icon from "../Icon.svelte";
   import AddCategory from "../categories/AddCategory.svelte";
@@ -16,23 +17,40 @@
   let adding = $state(false);
   // 名前を変えているカテゴリの ID(その行が、名前の入力欄に変わる)
   let renaming = $state<string | null>(null);
-  // 名前の変更をキーで終えたとき、行のリンクに戻ったら選ぶカテゴリの ID(キーボードで続けて動けるように)
-  let refocus: string | null = null;
+  let nav: HTMLElement;
+  let addButton = $state<HTMLButtonElement>();
 
-  // 書いた名前で変える(変えていなければ、層が保存も送信もしない)。やめた・空なら変えない
+  // 押した・使っていたもの(名前の入力欄・削除のボタン)が消えたときに、次に選ぶ場所。消えた後(画面が変わった後)に選ぶ
+  // (キーボードで続けて動けるように。選んでいた場所がなくなると、ページの頭からたどり直しになるため)。
+  // ほかが選び直していたら、そのままにする(狭い画面で、足したカテゴリに移ってサイドバーを閉じると、AppShell.svelte が
+  // メニューのボタンを選ぶため。閉じたサイドバーの中は選ばない)
+  async function focusAfterUpdate(find: () => HTMLElement | null | undefined) {
+    await tick();
+    if (document.activeElement === document.body) find()?.focus();
+  }
+  const linkTo = (to: Route) => () =>
+    nav.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(route.path(to))}"]`);
+
+  // 書いた名前で変える(変えていなければ、層が保存も送信もしない)。やめた・空なら変えない。
+  // キーで終えたら、その行のリンクを選ぶ(マウスでほかを押して終えたときは、押した所のまま)
   function finishRename(category: Category, name: string | null, byKey: boolean) {
     renaming = null;
-    if (byKey) refocus = category.id;
     if (name !== null) categories.rename(category.id, name);
+    if (byKey) void focusAfterUpdate(linkTo(categoryRoute(category.id)));
   }
 
-  // 名前の変更をキーで終え、行のリンクに戻ったら、そのリンクを選ぶ
-  function focusIfReturning(id: string) {
-    return (link: HTMLAnchorElement) => {
-      if (refocus !== id) return;
-      refocus = null;
-      link.focus();
-    };
+  // 足し終えた。キーで終えたら、足したカテゴリの行を選ぶ。やめたなら「カテゴリを追加」に戻る
+  function finishAdd(added: string | null, byKey: boolean) {
+    adding = false;
+    if (byKey) void focusAfterUpdate(added ? linkTo(categoryRoute(added)) : () => addButton);
+  }
+
+  // カテゴリを消す直前に、次に選ぶ行を決める。隣のカテゴリ(次、なければ前)、なければ全てのメモ
+  function beforeRemove(category: Category) {
+    const list = categories.list;
+    const i = list.findIndex((item) => item.id === category.id);
+    const neighbor = list[i + 1] ?? list[i - 1];
+    void focusAfterUpdate(linkTo(neighbor ? categoryRoute(neighbor.id) : ALL));
   }
 
   // リンクのままにし、新しいタブで開く等(修飾キー付き・左以外のボタン)はブラウザに任せる
@@ -64,7 +82,6 @@
         aria-current={active ? "page" : undefined}
         title={name}
         onclick={(e) => go(e, to)}
-        {@attach category && focusIfReturning(category.id)}
       >
         <span class="truncate">{name}</span>
       </a>
@@ -82,7 +99,11 @@
           ]}
           inert={syncStatus.outdated}
         >
-          <CategoryActions {category} onrename={() => (renaming = category.id)} />
+          <CategoryActions
+            {category}
+            onrename={() => (renaming = category.id)}
+            onremove={() => beforeRemove(category)}
+          />
         </div>
       {/if}
     {/if}
@@ -98,7 +119,11 @@
      前は背景を一段濃く(base-200)していたが、ページとの差がごくわずかで(明るさ98%と100%、暗いテーマで23%と25%)、
      特に暗いテーマでは見分けられなかったため。
      幅(w-60)は、AppShell.svelte の広い画面のサイドバーの列の幅と同じにする(開け閉めで、列の幅を少しずつ変えるため) -->
-<nav aria-label="メモの一覧" class="min-h-full w-60 border-r border-line bg-base-100 p-2">
+<nav
+  aria-label="メモの一覧"
+  class="min-h-full w-60 border-r border-line bg-base-100 p-2"
+  bind:this={nav}
+>
   <!-- 今の画面の行は、アプリの青を薄く塗り、文字はふつうの色にする。daisyUI の既定(neutral)は、どちらのテーマでも黒に近く、
        暗いテーマでは周りと見分けにくく、明るいテーマでは、ほかが青の中でそこだけ白黒に見えたため -->
   <ul
@@ -112,12 +137,13 @@
          色は控えめな文字と同じ70%(60%では、マウスを乗せた・選んだときの背景の上で比が4.4しかなかった) -->
     <li inert={syncStatus.outdated}>
       {#if adding}
-        <AddCategory onclose={() => (adding = false)} {onnavigate} />
+        <AddCategory onclose={finishAdd} {onnavigate} />
       {:else}
         <button
           type="button"
           class="text-sm leading-5 text-base-content/70"
           onclick={() => (adding = true)}
+          bind:this={addButton}
         >
           <Icon size="sm">
             <path d="M12 5v14M5 12h14" />

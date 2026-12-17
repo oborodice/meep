@@ -32,12 +32,12 @@ async function show() {
 
 // 入力欄の動き(キー・離れたとき・空・変換中)は CategoryNameInput のテスト。ここは、終えたときに足すかと、画面の移り方
 
-it("Enter で足し、閉じてもらい、足したカテゴリの画面に移って、選んだことを知らせる", async () => {
+it("Enter で足し、足したカテゴリの ID とキーで終えたことを渡して閉じてもらい、その画面に移って、選んだことを知らせる", async () => {
   const { onclose, onnavigate } = await show();
   await expect.element(nameInput).toHaveFocus();
   await userEvent.keyboard("買い物{Enter}");
   expect(fakeCategories.add).toHaveBeenCalledExactlyOnceWith("買い物");
-  expect(onclose).toHaveBeenCalledOnce();
+  expect(onclose).toHaveBeenCalledExactlyOnceWith("new", true);
   expect(fakeRoute.go).toHaveBeenCalledExactlyOnceWith(categoryRoute("new"));
   expect(onnavigate).toHaveBeenCalledOnce();
 });
@@ -45,11 +45,30 @@ it("Enter で足し、閉じてもらい、足したカテゴリの画面に移�
 it.each([
   ["Esc でやめた", "買い物{Escape}"],
   ["空のまま終えた", "{Enter}"],
-])("%sら、閉じてもらうだけで、足さず、画面も移らない", async (_, keys) => {
+])(
+  "%sら、閉じてもらうだけで(足したカテゴリはないと渡す)、足さず、画面も移らない",
+  async (_, keys) => {
+    const { onclose, onnavigate } = await show();
+    await userEvent.keyboard(keys);
+    expect(onclose).toHaveBeenCalledExactlyOnceWith(null, true);
+    expect(fakeCategories.add).not.toHaveBeenCalled();
+    expect(fakeRoute.go).not.toHaveBeenCalled();
+    expect(onnavigate).not.toHaveBeenCalled();
+  },
+);
+
+it("外を押して離れて終えたら、キーで終えていないと渡す(選んでいる場所は、押した所のまま)", async () => {
+  const { onclose } = await show();
+  await userEvent.keyboard("買い物");
+  nameInput.element().blur();
+  expect(onclose).toHaveBeenCalledExactlyOnceWith("new", false);
+});
+
+it("名前が認められず足せなかったら、足したカテゴリはないと渡し、画面も移らない", async () => {
+  fakeCategories.add.mockReturnValue(undefined);
   const { onclose, onnavigate } = await show();
-  await userEvent.keyboard(keys);
-  expect(onclose).toHaveBeenCalledOnce();
-  expect(fakeCategories.add).not.toHaveBeenCalled();
+  await userEvent.keyboard("買い物{Enter}");
+  expect(onclose).toHaveBeenCalledExactlyOnceWith(null, true);
   expect(fakeRoute.go).not.toHaveBeenCalled();
   expect(onnavigate).not.toHaveBeenCalled();
 });

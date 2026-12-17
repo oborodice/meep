@@ -129,6 +129,85 @@ it("足すボタンを押すと、同じ場所が名前の入力欄に変わり�
   await expect.element(addButton).toBeVisible();
 });
 
+describe("カテゴリを足し終えたときに選ぶ場所(入力欄は消えるため)", () => {
+  beforeEach(() => {
+    fakeCategories.list = [category("c1", "買い物")];
+    // 本物と同じく、足したカテゴリを並びの一番下に足して返す
+    fakeCategories.add.mockImplementation((name: string) => {
+      const added = category("new", name);
+      fakeCategories.list = [...fakeCategories.list, added];
+      return added;
+    });
+  });
+
+  it("Enter で足したら、足したカテゴリの行を選ぶ", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await addButton.click();
+    await userEvent.keyboard("仕事{Enter}");
+    await expect.element(page.getByRole("link", { name: "仕事" })).toHaveFocus();
+  });
+
+  it.each([
+    ["Esc でやめた", "仕事{Escape}"],
+    ["空のまま終えた", "{Enter}"],
+  ])("%sら、「カテゴリを追加」に戻る", async (_, keys) => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await addButton.click();
+    await userEvent.keyboard(keys);
+    await expect.element(addButton).toHaveFocus();
+  });
+
+  it("外を押して離れたときは、選択は押した所のまま", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await addButton.click();
+    await userEvent.keyboard("仕事");
+    await userEvent.click(document.body);
+    await expect.element(page.getByRole("link", { name: "仕事" })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("カテゴリを消したときに選ぶ場所(押したボタンは行ごと消えるため)", () => {
+  // 本物と同じく、消したカテゴリを並びから外す
+  beforeEach(() => {
+    fakeCategories.remove.mockImplementation((id: string) => {
+      fakeCategories.list = fakeCategories.list.filter((item) => item.id !== id);
+    });
+  });
+
+  async function remove(name: string) {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(page.getByRole("button", { name: `「${name}」を削除` }), { force: true });
+    await page
+      .getByRole("dialog", { name: /を削除します/ })
+      .getByRole("button", { name: "削除" })
+      .click();
+  }
+
+  it("次のカテゴリの行を選ぶ", async () => {
+    fakeCategories.list = [
+      category("c1", "買い物"),
+      category("c2", "仕事"),
+      category("c3", "旅行"),
+    ];
+    await remove("仕事");
+    await expect.element(page.getByRole("link", { name: "旅行" })).toHaveFocus();
+  });
+
+  it("一番下のカテゴリなら、前のカテゴリの行を選ぶ", async () => {
+    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+    await remove("仕事");
+    await expect.element(shopping).toHaveFocus();
+  });
+
+  it("ほかにカテゴリがなければ、全てのメモを選ぶ", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    await remove("買い物");
+    await expect.element(all).toHaveFocus();
+  });
+});
+
 describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput のテスト)", () => {
   beforeEach(() => {
     fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];

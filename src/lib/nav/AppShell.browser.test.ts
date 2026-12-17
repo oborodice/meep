@@ -262,6 +262,21 @@ describe("狭い画面", () => {
       await expect.element(page.getByRole("link", { name: "買い物" })).toHaveFocus();
     });
 
+    it("カテゴリを足して閉じたら、メニューのボタンを選ぶ(足したカテゴリの行は、閉じたサイドバーの中のため)", async () => {
+      fakeCategories.add.mockImplementation((name: string) => {
+        const added = category("new", name);
+        fakeCategories.list = [...fakeCategories.list, added];
+        return added;
+      });
+      await show();
+      await menuButton.click();
+      await page.getByRole("button", { name: "カテゴリを追加" }).click();
+      await userEvent.keyboard("仕事{Enter}");
+      await expect.element(sidebar).not.toBeVisible();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect.element(menuButton).toHaveFocus();
+    });
+
     it("今の画面の項目がサイドバーにないとき(ないカテゴリ)は、最初の項目を選ぶ", async () => {
       fakeRoute.current = categoryRoute("missing");
       await show();

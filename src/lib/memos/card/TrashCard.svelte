@@ -5,13 +5,25 @@
   import CardThumbnails from "./CardThumbnails.svelte";
   import CardBody from "./CardBody.svelte";
   import type { Memo } from "#shared/memo";
+  import { tick } from "svelte";
   import { memos } from "../memos.svelte";
+  import { focusNeighbor, rememberNeighbor } from "../trash-focus";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
   let article: HTMLElement;
+  let textarea = $state<HTMLTextAreaElement>();
   let deleteDialog: ConfirmDialog;
+
+  // 復元・完全に削除すると、カードは押したボタンごとゴミ箱から消えるため、消えた後に隣のカードを選ぶ
+  // (全てのメモのカードの削除と同じ決まり。trash-focus.ts)
+  async function leave(action: () => void) {
+    if (textarea) rememberNeighbor(textarea);
+    action();
+    await tick();
+    focusNeighbor();
+  }
 </script>
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
@@ -30,11 +42,11 @@
          (メモそのものへの操作を、どの画面でも右上に置くため。ボタンのための行を足さず、場所を取らないように)。
          名前は、上の列のボタンと同じく名詞の形にする。完全削除は赤にする(取り消せないため) -->
     <div class="flex items-start gap-2">
-      <CardBody body={memo.body} card={() => article} readonly />
+      <CardBody body={memo.body} card={() => article} readonly bind:textarea />
       <div class="flex gap-1">
         <!-- ゴミ箱から上へ出る矢印(隣の「完全削除」と同じゴミ箱の形で、ゴミ箱から出すと分かるように。
              曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->
-        <IconButton label="復元" size="sm" onclick={() => memos.restore(memo.id)}>
+        <IconButton label="復元" size="sm" onclick={() => leave(() => memos.restore(memo.id))}>
           <path d={TRASH_BIN} />
           <path d="M12 17v-6" />
           <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
@@ -61,5 +73,5 @@
   bind:this={deleteDialog}
   message="完全に削除します。復元できません。"
   confirmLabel="完全に削除"
-  onconfirm={() => memos.deleteForever(memo.id)}
+  onconfirm={() => leave(() => memos.deleteForever(memo.id))}
 />

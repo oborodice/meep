@@ -152,6 +152,32 @@ describe("サインインが要らないとき", () => {
     await expect.element(memoCards.nth(0)).toHaveValue("メモA");
   });
 
+  it.each([
+    ["復元", async () => {}],
+    [
+      "完全削除",
+      // 確かめの画面は、閉じると開いたボタンを選び直すが、そのボタンはカードごと消える
+      () => page.getByRole("button", { name: "完全に削除", exact: true }).click(),
+    ],
+  ])("ゴミ箱のカードを「%s」で消したら、隣のカードを選ぶ", async (name, confirm) => {
+    fakeRoute.current = TRASH;
+    fakeMemos.trashed = [
+      memo("a", "メモA", { trashedAt: 2 }),
+      memo("b", "メモB", { trashedAt: 1 }),
+    ];
+    // 本物と同じく、ゴミ箱の一覧から外す
+    const leave = (id: string) => {
+      fakeMemos.trashed = fakeMemos.trashed.filter((item) => item.id !== id);
+    };
+    fakeMemos.restore.mockImplementationOnce(leave);
+    fakeMemos.deleteForever.mockImplementationOnce(leave);
+    await render(App);
+    await page.getByRole("button", { name, exact: true }).first().click();
+    await confirm();
+    await expect.element(memoCards.nth(0)).toHaveValue("メモB");
+    await expect.element(memoCards.nth(0)).toHaveFocus();
+  });
+
   it("設定のメニューで、テーマを選べ、サインアウトできる", async () => {
     await render(App);
     await settingsButton.click();

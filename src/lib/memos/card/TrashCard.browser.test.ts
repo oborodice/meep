@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor } from "../../../test/color";
@@ -8,6 +8,7 @@ import { lines } from "../../../test/lines";
 import TrashCard from "./TrashCard.svelte";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
+import { focusNeighbor, rememberNeighbor } from "../trash-focus";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -17,10 +18,18 @@ vi.mock("../memos.svelte", () => ({
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
 
+// 消えた後に選ぶ場所(trash-focus のテストで確かめている)
+vi.mock("../trash-focus", () => ({ rememberNeighbor: vi.fn(), focusNeighbor: vi.fn() }));
+
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
 vi.mock("../../sync/sync-status.svelte", () => ({
   syncStatus: { isWaiting: vi.fn(() => false) },
 }));
+
+// 呼ばれた回数・順を、テストごとに数え直す
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 const ID = "00000000-0000-4000-8000-000000000001";
 const body = page.getByRole("textbox", { name: "メモ" });
@@ -83,6 +92,20 @@ it("「復元」を押したら、ゴミ箱から戻す", async () => {
   expect(memos.restore).toHaveBeenCalledExactlyOnceWith(ID);
 });
 
+// 戻す・消す前に隣を覚え、消えた後(画面が変わった後)に選ぶ(押したボタンは、カードごと消えるため)
+function expectNeighborFocused(action: (id: string) => void) {
+  expect(rememberNeighbor).toHaveBeenCalledExactlyOnceWith(body.element());
+  const order = (fn: (...args: never[]) => void) => vi.mocked(fn).mock.invocationCallOrder[0];
+  expect(order(rememberNeighbor)).toBeLessThan(order(action));
+  return expect.poll(() => order(focusNeighbor)).toBeGreaterThan(order(action));
+}
+
+it("「復元」を押したら、ゴミ箱の中の隣のカードを選ぶ", async () => {
+  await shown("本文");
+  await userEvent.click(restoreButton);
+  await expectNeighborFocused(memos.restore);
+});
+
 // 確かめの画面の動き(「キャンセル」を選んだ状態で開く・Esc で閉じる等)は、ConfirmDialog のテストで確かめている
 describe("完全に削除の確かめ", () => {
   const dialog = page.getByRole("dialog", { name: "完全に削除します。復元できません。" });
@@ -100,6 +123,16 @@ describe("完全に削除の確かめ", () => {
     await userEvent.click(deleteButton);
     await userEvent.click(dialog.getByRole("button", { name: "完全に削除" }));
     expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("確かめて消したら、ゴミ箱の中の隣のカードを選ぶ。やめたら、何も覚えない", async () => {
+    await shown("本文");
+    await userEvent.click(deleteButton);
+    await userEvent.click(dialog.getByRole("button", { name: "キャンセル" }));
+    expect(rememberNeighbor).not.toHaveBeenCalled();
+    await userEvent.click(deleteButton);
+    await userEvent.click(dialog.getByRole("button", { name: "完全に削除" }));
+    await expectNeighborFocused(memos.deleteForever);
   });
 });
 
