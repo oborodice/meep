@@ -756,12 +756,6 @@ describe("受け取った変更(applyRemote)", () => {
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);
     expect(browser.otherTabs.posted).toEqual([changes]);
   });
-
-  it("サーバから受け取った変更がなければ、ほかのタブに知らせない", async () => {
-    const { memos } = await loadThree();
-    memos.applyReceived({ saved: [], deleted: [] });
-    expect(browser.otherTabs.posted).toEqual([]);
-  });
 });
 
 describe("画面に伝わる", () => {

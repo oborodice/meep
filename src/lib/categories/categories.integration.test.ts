@@ -248,12 +248,6 @@ describe("受け取った変更(applyRemote)", () => {
     expect(ids(categories.list)).toEqual(["b", "c", "x"]);
     expect(browser.otherTabs.posted).toEqual([changes]);
   });
-
-  it("サーバから受け取った変更がなければ、ほかのタブに知らせない", async () => {
-    const { categories } = await loadThree();
-    categories.applyReceived({ saved: [], deleted: [] });
-    expect(browser.otherTabs.posted).toEqual([]);
-  });
 });
 
 describe("画面に伝わる", () => {

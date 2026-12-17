@@ -1,7 +1,9 @@
 import { deleteMemo, getAllMemos, putImage, putMemo, type AppliedChanges } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { categoryOf, isTooLong, type Memo } from "#shared/memo";
+import { putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
+import { connectOtherTabs } from "../sync/other-tabs";
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
 const SAVE_DELAY_MS = 500;
@@ -28,22 +30,13 @@ const heldBodies = new Map<string, string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
-// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバから受け取った変更を知らせる。
-// IndexedDB はタブ同士で共有されるが、一覧はタブごとに持つため、知らせないと揃わず、古い一覧のタブで編集すると上書きしてしまう
-// (受け取った番号もタブ同士で共有するため、ほかのタブは同じ変更を自分では受け取らない)。自分が送った知らせは自分には届かない
-const otherTabs = new BroadcastChannel("meep-memos");
-otherTabs.addEventListener("message", (e: MessageEvent<AppliedChanges>) =>
-  memos.applyRemote(e.data),
-);
-
-function notifyOtherTabs(changes: AppliedChanges): void {
-  otherTabs.postMessage(changes);
-}
+// ほかのタブとの知らせ(other-tabs.ts)
+const otherTabs = connectOtherTabs<Memo>("meep-memos", (changes) => memos.applyRemote(changes));
 
 // 端末に保存し、ほかのタブにも知らせる
 function storeMemo(memo: Memo): void {
   putMemo(memo);
-  notifyOtherTabs({ saved: [memo], deleted: [] });
+  otherTabs.notify({ saved: [memo], deleted: [] });
 }
 
 // 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモに持たせる形
@@ -90,7 +83,7 @@ function cancelSave(id: string): void {
 // 端末から消し、送信待ちに積み、ほかのタブにも知らせる
 function deleteNow(id: string): void {
   deleteMemo(id);
-  notifyOtherTabs({ saved: [], deleted: [id] });
+  otherTabs.notify({ saved: [], deleted: [id] });
 }
 
 // 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除された・ほかで戻されたとき)
@@ -264,8 +257,7 @@ export const memos = {
 
   // サーバから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない)
   applyReceived(changes: AppliedChanges): void {
-    memos.applyRemote(changes);
-    if (changes.saved.length > 0 || changes.deleted.length > 0) notifyOtherTabs(changes);
+    otherTabs.received(changes);
   },
 
   // ほかのタブからの知らせと、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
@@ -276,16 +268,13 @@ export const memos = {
       if (justTrashed === id) clearUndo();
       cancelSave(id);
       heldBodies.delete(id);
-      const i = indexOf(id);
-      if (i !== -1) all.splice(i, 1);
+      removeById(all, id);
     }
     for (const memo of saved) {
       // 入力中(保存を待っている)・本文が長すぎる間のメモは上書きしない。手元の編集が後から送られて勝つ
       // (長すぎる間は、短くしてから送られる)
       if (pendingSaves.has(memo.id) || heldBodies.has(memo.id)) continue;
-      const i = indexOf(memo.id);
-      if (i === -1) all.push(memo);
-      else all[i] = memo;
+      putById(all, memo);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
       if (justTrashed === memo.id && memo.trashedAt === null) clearUndo();
     }

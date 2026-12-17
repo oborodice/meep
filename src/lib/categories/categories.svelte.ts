@@ -1,6 +1,8 @@
 import { isValidCategoryName, type Category } from "#shared/category";
 import { deleteCategory, getAllCategories, putCategory, type AppliedChanges } from "#shared/db";
+import { putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
+import { connectOtherTabs } from "../sync/other-tabs";
 
 type Changes = AppliedChanges<Category>;
 
@@ -12,18 +14,15 @@ const list = $derived(
     (a, b) => a.position - b.position || a.createdAt - b.createdAt || a.id.localeCompare(b.id),
   ),
 );
+// 今あるカテゴリの ID(一覧が変わったときだけ作り直す)
+const ids = $derived(new Set(all.map((category) => category.id)));
 // 端末の保存から読み終えたか
 let loaded = $state(false);
 
-// 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバから受け取った変更を知らせる。一覧はタブごとに持つため、
-// 知らせないと、ほかのタブのサイドバーが古いままになる(受け取った番号はタブ同士で共有するため、ほかのタブは同じ変更を
-// 自分では受け取らない)。自分が送った知らせは自分には届かない
-const otherTabs = new BroadcastChannel("meep-categories");
-otherTabs.addEventListener("message", (e: MessageEvent<Changes>) => categories.applyRemote(e.data));
-
-function notifyOtherTabs(changes: Changes): void {
-  otherTabs.postMessage(changes);
-}
+// ほかのタブとの知らせ(other-tabs.ts)。知らせないと、ほかのタブのサイドバーが古いままになる
+const otherTabs = connectOtherTabs<Category>("meep-categories", (changes) =>
+  categories.applyRemote(changes),
+);
 
 function indexOf(id: string): number {
   return all.findIndex((category) => category.id === id);
@@ -37,7 +36,7 @@ function normalize(name: string): string {
 // 端末に保存して送信待ちに積み、ほかのタブにも知らせる
 function store(category: Category): void {
   putCategory(category);
-  notifyOtherTabs({ saved: [category], deleted: [] });
+  otherTabs.notify({ saved: [category], deleted: [] });
 }
 
 export const categories = {
@@ -53,7 +52,7 @@ export const categories = {
 
   // 今あるカテゴリの ID(メモが今入っているカテゴリを決めるのに使う。#shared/memo の categoryOf)
   get ids(): ReadonlySet<string> {
-    return new Set(all.map((category) => category.id));
+    return ids;
   },
 
   // その ID のカテゴリ(ない・消えたなら undefined)
@@ -105,25 +104,17 @@ export const categories = {
     memos.moveCategoryToTrash(id, categories.ids);
     all.splice(i, 1);
     deleteCategory(id);
-    notifyOtherTabs({ saved: [], deleted: [id] });
+    otherTabs.notify({ saved: [], deleted: [id] });
   },
 
   // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
   applyReceived(changes: Changes): void {
-    categories.applyRemote(changes);
-    if (changes.saved.length > 0 || changes.deleted.length > 0) notifyOtherTabs(changes);
+    otherTabs.received(changes);
   },
 
   // ほかのタブからの知らせと、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
   applyRemote({ saved, deleted }: Changes): void {
-    for (const id of deleted) {
-      const i = indexOf(id);
-      if (i !== -1) all.splice(i, 1);
-    }
-    for (const category of saved) {
-      const i = indexOf(category.id);
-      if (i === -1) all.push(category);
-      else all[i] = category;
-    }
+    for (const id of deleted) removeById(all, id);
+    for (const category of saved) putById(all, category);
   },
 };
