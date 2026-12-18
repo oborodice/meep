@@ -192,7 +192,7 @@ export const memos = {
     setImages(i, [...all[i].images, ...images.slice(0, room).map(storeImage)]);
   },
 
-  // 画像を1枚外し、すぐ保存する。外した画像は、端末とサーバに残る(片付けは、完全に削除したときの片付けと一緒に作る)
+  // 画像を1枚外し、すぐ保存する。外した画像は、端末からはすぐ、サーバからは毎日の定期処理で消える
   removeImage(id: string, imageId: string): void {
     const i = indexOf(id);
     if (i === -1) return;
