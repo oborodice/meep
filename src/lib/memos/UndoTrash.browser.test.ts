@@ -90,3 +90,18 @@ it("選んでいる間・マウスを乗せている間は、消えるまでの�
   await userEvent.unhover(undoButton);
   expect(fakeMemos.releaseUndo).toHaveBeenCalledOnce();
 });
+
+it("マウスを乗せたまま知らせが消えても、次の知らせは、選択が外れたら数え直す(乗せている印を残さない)", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await userEvent.hover(undoButton);
+  // 押した等で消えると、消えた要素からはマウスが離れた知らせが来ない
+  fakeMemos.justTrashed = null;
+  await expect.element(undoButton).not.toBeInTheDocument();
+  await userEvent.hover(page.elementLocator(document.body), { position: { x: 0, y: 0 } });
+
+  fakeMemos.justTrashed = "b";
+  await expect.element(undoButton).toHaveFocus();
+  undoButton.element().blur();
+  expect(fakeMemos.releaseUndo).toHaveBeenCalledOnce();
+});
