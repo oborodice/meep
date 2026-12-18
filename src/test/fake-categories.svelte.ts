@@ -2,6 +2,7 @@
 // 本物と同じく、値を変えると画面に伝わる($state)。端末の保存・送信はしない(categories の結合テストで確かめている)
 import { vi } from "vitest";
 import type { Category } from "#shared/category";
+import { resetMocks } from "./reset-mocks";
 
 const initial = () => ({
   // サイドバーに出す並び。テストの中から変える
@@ -24,10 +25,8 @@ export const fakeCategories = $state({
   remove: vi.fn(),
 });
 
-// 始めの状態(カテゴリなし・読み終えた)に戻す。前のテストで変えた値を残さないため
+// 始めの状態(カテゴリなし・読み終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetCategories(): void {
   Object.assign(fakeCategories, initial());
-  fakeCategories.add.mockReset();
-  fakeCategories.rename.mockReset();
-  fakeCategories.remove.mockReset();
+  resetMocks(fakeCategories);
 }

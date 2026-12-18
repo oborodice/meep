@@ -3,6 +3,7 @@
 // 本物と同じく、値を変えると画面に伝わる($state)。URL と履歴の扱いは、route のテストで確かめている
 import { vi } from "vitest";
 import { ALL, isSame, pathOf, type Route } from "../lib/nav/routes";
+import { resetMocks } from "./reset-mocks";
 
 export const fakeRoute = $state({
   // 今の画面。テストの中から変える
@@ -15,8 +16,8 @@ export const fakeRoute = $state({
   replace: vi.fn(),
 });
 
+// 始めの状態(全てのメモの画面)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetRoute(): void {
   fakeRoute.current = ALL;
-  fakeRoute.go.mockClear();
-  fakeRoute.replace.mockClear();
+  resetMocks(fakeRoute);
 }

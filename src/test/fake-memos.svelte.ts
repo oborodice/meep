@@ -2,6 +2,7 @@
 // 本物と同じく、値を変えると画面に伝わる($state)。端末の保存・送信はしない(memos の結合テストで確かめている)
 import { vi } from "vitest";
 import type { Memo } from "#shared/memo";
+import { resetMocks } from "./reset-mocks";
 
 const initial = () => ({
   // 全てのメモ・ゴミ箱に出すメモ。テストの中から変える
@@ -27,7 +28,8 @@ export const fakeMemos = $state({
   deleteForever: vi.fn(),
 });
 
-// 始めの状態(メモなし・ゴミ箱は空・取り消しなし・読み終えた)に戻す。前のテストで変えた値を残さないため
+// 始めの状態(メモなし・ゴミ箱は空・取り消しなし・読み終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetMemos(): void {
   Object.assign(fakeMemos, initial());
+  resetMocks(fakeMemos);
 }
