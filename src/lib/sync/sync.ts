@@ -9,7 +9,7 @@ import {
 } from "#shared/db";
 import { categories } from "../categories/categories.svelte";
 import { memos } from "../memos/memos.svelte";
-import { SYNC_TAG, sendAll } from "#shared/send";
+import { SYNC_TAG, sendAll, withSendLock } from "#shared/send";
 import { session } from "../auth/session.svelte";
 import { syncStatus } from "./sync-status.svelte";
 
@@ -22,8 +22,6 @@ const PULL_INTERVAL_MS = 30_000;
 // 送っている最中の処理(終わるまで待てるように持つ)
 let sending: Promise<boolean> | undefined;
 let sendAgain = false;
-// 送り終えた回数。受け取りの途中で送り終えたかを見るため(receive)
-let sendsFinished = 0;
 let retryDelay = RETRY_MIN_MS;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 // 受け取りの最中の処理(終わるまで待てるように持つ)
@@ -99,8 +97,8 @@ export async function pauseSync(): Promise<void> {
 }
 
 // 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。両方できたかを返す。
-// 受け取りの最中なら、その受け取りは、送り終えたのを見て受け取り直す(receive)ため、それに合流すればよい
-// (押す前に始まった受け取りの中身では、押す直前のほかの端末の変更が入っていないかもしれないが、受け取り直した中身には入る)
+// 受け取りの最中なら、送るのはその受け取りが終わるのを待つ(同じロックのため)。そのため、送り終えた後の受け取りは、
+// 押した後に始まった新しい受け取りになる(押す前に始まった受け取りの中身には、押す直前のほかの端末の変更が入っていないかもしれない)
 export async function syncNow(): Promise<boolean> {
   if (!(await sendOutbox())) return false;
   return pull();
@@ -130,7 +128,6 @@ function sendOutbox(): Promise<boolean> {
   }
   sending = runSend().finally(() => {
     sending = undefined;
-    sendsFinished++;
     void syncStatus.refresh();
   });
   return sending;
@@ -176,28 +173,23 @@ function pull(): Promise<boolean> {
   return pulling;
 }
 
-// 送っている最中なら、送り終えるのを待ってから受け取る。
-// 受け取りの途中で送った(送っている最中も含む)なら、受け取った中身は送る前のものかもしれない。
-// 送ったものは送信待ちから消えているため、そのまま反映すると、直したばかりのものを古い中身で上書きしてしまう。
-// そのときは反映せず(受け取った番号も進めないため、次の受け取りでもう一度届く)、送り終えるのを待って受け取り直す
+// 送っている最中なら、送り終えるのを待ってから受け取る(先に受け取っても、送り終えた後にもう一度受け取ることになるため)。
+// 受け取りは、端末全体で送ることと重ねない(withSendLock。受け取っている間は、ほかのタブ・Service Worker も送らずに待つ)。
+// 受け取りの途中で送り終えると、送る前の古い中身で、送ったばかりのものを上書きしてしまうため
 async function receive(): Promise<boolean> {
   try {
-    for (;;) {
-      await sending;
+    await sending;
+    return await withSendLock(async () => {
       if (paused()) return false;
-      const sendsAtStart = sendsFinished;
-      const sentSince = () => sending !== undefined || sendsFinished !== sendsAtStart;
       // カテゴリを先に受け取る(新しいカテゴリに入ったメモが、カテゴリより先に届かないように)
       const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
         await getSeq("categories"),
       );
-      if (sentSince()) continue;
       categories.applyReceived(await applyRemoteCategories(remoteCategories, categoriesSeq));
       const { memos: remoteMemos, seq: memosSeq } = await api.getMemos(await getSeq("memos"));
-      if (sentSince()) continue;
       memos.applyReceived(await applyRemoteMemos(remoteMemos, memosSeq));
       return true;
-    }
+    });
   } catch (error) {
     if (error instanceof api.UnauthorizedError) session.requireSignIn();
     else if (error instanceof api.OutdatedError) syncStatus.setOutdated();

@@ -91,16 +91,11 @@ function pulls(requests: string[]): string[] {
 }
 
 // 送る前に始まった受け取りを作る。メモの受け取りに、開けるまで待たせてから old で応え、開けた後の受け取りには fresh で応える。
-// ほかには answers() で応える。slowSend: 送っている最中を作るときに、遅らせる送りの URL の終わり(path)と、開けるまで待たせる仕掛け
-function oldPullThenFresh(
-  old: MemosResponse,
-  fresh: MemosResponse,
-  slowSend?: { path: string; gate: ReturnType<typeof gate> },
-) {
+// ほかには answers() で応える
+function oldPullThenFresh(old: MemosResponse, fresh: MemosResponse) {
   const pulling = gate();
   let opened = false;
   const sent = server(async (url) => {
-    if (slowSend && url.endsWith(slowSend.path)) await slowSend.gate.opened;
     if (!isMemoPull(url)) return answers()(url);
     if (opened) return Response.json(fresh);
     await pulling.opened;
@@ -282,92 +277,6 @@ describe("受け取る", () => {
     ]);
   });
 
-  it("受け取りの途中で送り終えたら、その中身は反映せず(番号も進めず)、受け取り直す(送る前の古い中身で、直したばかりのメモを上書きしないように)", async () => {
-    const { startSync, memos, getMemo, getSeq, helpers } = await load();
-    const { sent, open } = oldPullThenFresh(
-      { memos: [helpers.remote("a", "古い")], seq: 5 },
-      { memos: [helpers.remote("a", "直した")], seq: 6 },
-    );
-    startSync();
-    await idle();
-
-    // 受け取りの途中で、メモを直して送り終える(サーバには、直した中身が入る)
-    await helpers.save(helpers.memo("a", "直した"));
-    await idle();
-    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
-
-    open();
-    await idle();
-    expect((await getMemo("a"))?.body).toBe("直した");
-    expect(memos.list.map((memo) => memo.body)).toEqual(["直した"]);
-    expect(pulls(sent.requests())).toEqual([
-      "GET /api/app/memos?since=0",
-      "GET /api/app/memos?since=0",
-    ]);
-    expect(await getSeq("memos")).toBe(6);
-  });
-
-  it("カテゴリも同じく、受け取りの途中で送り終えたら、その中身は反映せず、受け取り直す", async () => {
-    const pulling = gate();
-    let stale = true;
-    const { startSync, categories, getSeq, categoryHelpers } = await load();
-    const sent = server(async (url) => {
-      if (isMemoPull(url) || !isPull(url)) return answers()(url);
-      if (!stale) {
-        return Response.json({
-          categories: [categoryHelpers.remoteCategory("c", "直した")],
-          seq: 6,
-        });
-      }
-      await pulling.opened;
-      return Response.json({ categories: [categoryHelpers.remoteCategory("c", "古い")], seq: 5 });
-    });
-    startSync();
-    await idle();
-
-    await categoryHelpers.saveCategory(categoryHelpers.category("c", "直した"));
-    await idle();
-    expect(sends(sent.requests())).toEqual(["PUT /api/app/categories/c"]);
-
-    stale = false;
-    pulling.open();
-    await idle();
-    expect(categories.list.map(({ name }) => name)).toEqual(["直した"]);
-    expect(sent.requests().filter((r) => isPull(r) && !isMemoPull(r))).toEqual([
-      "GET /api/app/categories?since=0",
-      "GET /api/app/categories?since=0",
-    ]);
-    expect(await getSeq("categories")).toBe(6);
-  });
-
-  it("受け取った中身を反映するときに、まだ送っている最中なら、送り終えるのを待って受け取り直す(送り終えた分は、もう送信待ちから消えているため)", async () => {
-    const sendingB = gate();
-    const { startSync, getMemo, helpers } = await load();
-    const { sent, open } = oldPullThenFresh(
-      { memos: [helpers.remote("a", "古い")], seq: 5 },
-      { memos: [helpers.remote("a", "直した")], seq: 6 },
-      { path: "/memos/b", gate: sendingB },
-    );
-    startSync();
-    await idle();
-
-    // a は送り終え(送信待ちから消え)、b はまだ送っている最中
-    await helpers.save(helpers.memo("a", "直した"));
-    await helpers.save(helpers.memo("b"));
-    await idle();
-    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
-
-    open();
-    await idle();
-    expect((await getMemo("a"))?.body).toBe("直した");
-    expect(pulls(sent.requests())).toHaveLength(1);
-
-    sendingB.open();
-    await idle();
-    expect((await getMemo("a"))?.body).toBe("直した");
-    expect(pulls(sent.requests())).toHaveLength(2);
-  });
-
   it("送っている最中に受け取るきっかけが来たら、送り終えるまで受け取らない(受け取っても、送る前の中身かもしれず捨てるだけのため)", async () => {
     const sendingA = gate();
     const { startSync, helpers } = await load();
@@ -385,6 +294,31 @@ describe("受け取る", () => {
     sendingA.open();
     await idle();
     expect(pulls(sent.requests())).toHaveLength(1);
+  });
+
+  it("受け取っている間は、ほかのタブ(・Service Worker)も送らない。受け取り終えてから送る(送ったばかりの中身を、送る前の中身で上書きしないように)", async () => {
+    // ほかのタブ(先に読み込む。同じブラウザのロックを使う)
+    const otherTab = await load();
+    vi.resetModules();
+    const { startSync, getMemo, getSeq, helpers } = await load();
+    const { sent, open } = oldPullThenFresh(
+      { memos: [helpers.remote("a", "古い")], seq: 5 },
+      { memos: [helpers.remote("a", "直した")], seq: 6 },
+    );
+    startSync();
+    await idle();
+
+    // ほかのタブで直して、送ろうとする
+    await otherTab.helpers.save(otherTab.helpers.memo("a", "直した"));
+    otherTab.startSync();
+    await idle();
+    expect(sends(sent.requests())).toEqual([]);
+
+    open();
+    await idle();
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
+    expect((await getMemo("a"))?.body).toBe("直した");
+    expect(await getSeq("memos")).toBe(6);
   });
 
   it("受け取りの途中で止めたら(サインアウト)、受け取り直さない", async () => {

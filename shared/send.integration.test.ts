@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
-import { sendAll } from "./send";
+import { sendAll, withSendLock } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
 import { entry, memo, remove, save, saveSent } from "./test/memos";
 import { saveImage } from "./test/images";
@@ -132,6 +132,27 @@ describe("同時に送る", () => {
     expect(results.map(({ status }) => status)).toEqual(["rejected", "fulfilled"]);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/a"]);
     expect(await getOutbox()).toEqual([]);
+  });
+});
+
+describe("送ることと重ねずに行う(withSendLock。受け取りに使う)", () => {
+  it("行っている間は送らずに待ち、終えてから送る。行った結果を返す", async () => {
+    const sent = server(() => 204);
+    await save(memo("a"));
+    const { promise: done, resolve: finish } = Promise.withResolvers<void>();
+    const task = withSendLock(async () => {
+      await done;
+      return "受け取った";
+    });
+
+    const sending = sendAll();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(sent.requests()).toEqual([]);
+
+    finish();
+    expect(await task).toBe("受け取った");
+    await sending;
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
   });
 });
 
