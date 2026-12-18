@@ -43,8 +43,12 @@
   <!-- 本文の URL に下線を引く。
        daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
        折りたたんでいる間は、下の端を薄くして続きがあることを示す(線も一緒に薄くするため、下線の囲みに付ける)。
+       薄くする式は、Tailwind の下の端を薄くする専用のクラスを使わず、[] に直に書く(専用のクラスを使うと、使わない @property が多く出て CSS が大きくなるため)。
        書ける欄は、選んだら全文を出す(続きが隠れたまま書かないように) -->
-  <LinkUnderlines {body} class={[collapsible.collapsed && "mask-b-from-70%"]}>
+  <LinkUnderlines
+    {body}
+    class={[collapsible.collapsed && "mask-[linear-gradient(to_bottom,black_70%,transparent)]"]}
+  >
     <textarea
       bind:this={textarea}
       class="textarea textarea-ghost min-h-0 w-full"

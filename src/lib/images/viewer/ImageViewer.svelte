@@ -94,8 +94,9 @@
   </button>
 {/snippet}
 
+<!-- 後ろのぼかしは、Tailwind のぼかし専用のクラスを使わず、[] に直に書く(専用のクラスを使うと、使わない @property が多く出て CSS が大きくなるため) -->
 <dialog
-  class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-blur-sm [&_.btn]:outline-white"
+  class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-filter-[blur(var(--blur-sm))] [&_.btn]:outline-white"
   aria-label="画像の拡大表示"
   bind:this={dialog}
   onclose={onDialogClose}
