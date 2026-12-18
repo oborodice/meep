@@ -129,11 +129,15 @@ describe("ブラウザの守りの設定", () => {
         return call(`/api/app/images/${id}/thumb`, { headers: { cookie } });
       },
     ],
-  ])("%sにも、種類を推測させない・参照元を伝えない設定を付ける", async (_, send) => {
-    const res = await send();
-    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
-  });
+  ])(
+    "%sにも、種類を推測させない・参照元を伝えない・検索の結果に出さない設定を付ける",
+    async (_, send) => {
+      const res = await send();
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(res.headers.get("x-robots-tag")).toBe("noindex");
+    },
+  );
 });
 
 describe("版の印(画面が古いか)", () => {

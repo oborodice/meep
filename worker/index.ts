@@ -12,11 +12,13 @@ import v1 from "./v1";
 export const app = new Hono<AppEnv>().basePath("/api");
 
 // どの応答にも付ける、ブラウザの守りの設定(画面のファイルの分は public/_headers)。
-// ファイルの種類を中身から推測させない(画像のつもりの中身を、スクリプトとして動かされないように)。参照元を伝えない
+// ファイルの種類を中身から推測させない(画像のつもりの中身を、スクリプトとして動かされないように)。参照元を伝えない。
+// 検索エンジンの結果に出さない(画面のファイルと揃える)
 app.use(async (c, next) => {
   await next();
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "no-referrer");
+  c.header("X-Robots-Tag", "noindex");
 });
 
 // D1 を Drizzle で使えるようにし、各処理に c.var.db で渡す
