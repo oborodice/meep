@@ -15,7 +15,7 @@ function nextFrame() {
 }
 
 // 大きさの見張り(ResizeObserver)の代わり。付けたときに作られる
-let observer: { notify: () => void; disconnect: ReturnType<typeof vi.fn> } | undefined;
+let observer: { notify: () => void } | undefined;
 
 // 付けたときに作られた見張り。作られていなければ失敗させる
 function watching() {
@@ -35,11 +35,11 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      disconnect = vi.fn();
       constructor(callback: () => void) {
-        observer = { notify: callback, disconnect: this.disconnect };
+        observer = { notify: callback };
       }
       observe() {}
+      disconnect() {}
     },
   );
 });
@@ -133,15 +133,6 @@ describe("入力欄に付ける(attach)", () => {
     expect(collapsible.long).toBe(true);
   });
 
-  it("幅が変わったら、次の描画の前に確かめ直す", () => {
-    const input = textarea(300, 5);
-    const { collapsible } = attached(input);
-    wrapTo(input, 200, 11);
-    expect(collapsible.long).toBe(false);
-    nextFrame();
-    expect(collapsible.long).toBe(true);
-  });
-
   // 本文が変わったときは、画面の側から確かめ直す(measure)
   it("幅が同じなら(高さだけが変わった等)、確かめ直さない", () => {
     const input = textarea(300, 5);
@@ -161,13 +152,13 @@ describe("入力欄に付ける(attach)", () => {
     expect(collapsible.long).toBe(false);
   });
 
-  it("外したら、見張りをやめ、待っている確かめ直しも取り消す", () => {
+  // 外した後に幅が変わっても確かめ直さないことは、collapsible.browser.test.ts で確かめている
+  it("外したら、待っている確かめ直しを取り消す", () => {
     const input = textarea(300, 5);
     const { collapsible, detach } = attached(input);
     wrapTo(input, 200, 11);
     detach();
     nextFrame();
-    expect(watching().disconnect).toHaveBeenCalled();
     expect(collapsible.long).toBe(false);
   });
 });
