@@ -12,21 +12,21 @@ import type { Memo } from "./memo";
 
 // サーバと同期するもの(ストアの名前と、入れる形)。どれも ID で見分け、同じ仕組みで送り・受け取る
 type Synced = { memos: Memo; categories: Category };
-export type SyncedStore = keyof Synced;
+type SyncedStore = keyof Synced;
 
 // 端末に残す画像。大きい画像とサムネイルを、別々に1つずつ持つ(ほかの端末で付けた画像は、出したものだけを持つため)。
 // 自分で付けた画像も、サーバから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す
 type StoredImage = { id: string; kind: ImageKind; blob: Blob };
 
 // 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
-export type OutboxStore = SyncedStore | "images";
+type OutboxStore = SyncedStore | "images";
 
 // 送信待ちで、何をするか。store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
 // - patch(メモ): 変えた項目(changed)を、今の内容にする。changed は、送り終えるまでに変えた項目の名前(積み直すたびに足し合わせる)。
 //   サーバは、この項目だけを書き換える(PATCH)
 // - put(カテゴリ・画像): 丸ごと今の内容にする(PUT)。画像は、大きい画像とサムネイルの両方を置く
 // - delete(メモ・カテゴリ): 消す。画像では使わない(外した画像は、端末から消すときに送信待ちからも外し、サーバでは定期処理が消す)
-export type OutboxOp =
+type OutboxOp =
   | { store: "memos"; op: "patch"; changed: MemoField[] }
   | { store: "categories" | "images"; op: "put" }
   | { store: SyncedStore; op: "delete" };

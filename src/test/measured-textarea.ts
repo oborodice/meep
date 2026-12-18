@@ -9,7 +9,7 @@ export const PADDING = 8;
 export const INSET = BORDER + PADDING;
 export const LINE = 26;
 // 幅。中身の幅は、枠と余白を引いた 180px で、字の大きさ 20px の「あ」が9文字入る
-export const WIDTH = 200;
+const WIDTH = 200;
 
 type Options = {
   // 見える行の数(決めなければ、ブラウザの既定)

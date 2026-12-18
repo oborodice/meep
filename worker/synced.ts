@@ -5,7 +5,7 @@ import { currentSeq, withNextSeq } from "./seq";
 
 // 端末と同期するもの(メモ・カテゴリ)の、どちらにも同じ形で使う処理。
 // どちらも、変わるたびに番号(seq)を振り、削除しても行を残して削除の印(deleted_at)を付け、差分として端末に伝える
-export type SyncedTable = typeof memos | typeof categories;
+type SyncedTable = typeof memos | typeof categories;
 
 // since より後に変わった行を、番号の順に返す(削除したものも含む)。返す seq は、次に受け取るときの since に使う。
 // 番号は端末に返さない(受け取りの位置は seq で伝える)

@@ -1,7 +1,7 @@
 // テストの中で待つ。決まった時間を当てずっぽうに待たず、待つものに合わせて選ぶ
 
 // 何も起きないことを確かめる前に置く時間(ms)。起きてしまうなら、その処理・描き直し・知らせが届くだけの時間をみる
-export const QUIET_MS = 100;
+const QUIET_MS = 100;
 
 // 何も起きないことを確かめる前に、QUIET_MS だけ待つ
 export function quietPeriod(): Promise<void> {

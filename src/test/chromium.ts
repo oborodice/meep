@@ -5,7 +5,7 @@ import { cdp } from "vitest/browser";
 
 // 窓口のうち、使う分。窓口の型は @vitest/browser-playwright の型を読み込むと付くが、
 // 読み込むと Node.js の型まで src/ に入り、src/ で Node.js を使っても型チェックで止まらなくなるため、ここに書く
-export type ChromiumSession = {
+type ChromiumSession = {
   send(method: string, params: Record<string, unknown>): Promise<unknown>;
 };
 

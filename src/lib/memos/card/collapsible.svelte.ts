@@ -2,7 +2,7 @@ import { resize } from "../../autosize";
 import { reservedTop } from "../../scroll-padding";
 
 // 折りたたむまでの行数(全てのメモのカードとゴミ箱のカードで共通。どちらも CardBody で使う)
-export const COLLAPSED_LINES = 10;
+const COLLAPSED_LINES = 10;
 
 // 長い本文を、決まった行数で止めて折りたたむ(一覧で場所を取りすぎないように)。カード1枚ごとに1つ作る。
 // 全文は「全て表示」を押したときと、本文を選んで書き始めたとき(続きが隠れたまま編集しないように)に出す。

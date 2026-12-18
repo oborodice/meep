@@ -6,10 +6,10 @@
 export type Step = -1 | 1;
 
 // 移るのに払う距離(中身の幅に対する割合)
-export const SWIPE_RATIO = 0.2;
+const SWIPE_RATIO = 0.2;
 // 短くても移る、払う速さ(px/ms)と、そのときに要る距離(押しただけの小さなずれで移らないように)
-export const FLICK_SPEED = 0.5;
-export const FLICK_MIN_PX = 30;
+const FLICK_SPEED = 0.5;
+const FLICK_MIN_PX = 30;
 // これだけ動くまでは、縦か横かを決めない(押しただけの、指の小さなずれ)
 export const SLOP_PX = 10;
 // 端で、指の動きに対して中身を動かす割合
