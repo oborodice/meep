@@ -3,13 +3,33 @@ import { vi } from "vitest";
 
 // Node.js の setImmediate(偽の時計にしないもの)。
 // src/ の型チェックはブラウザ向けで Node.js の型がないため、ここで型を付けて取り出す
-const setImmediate = (globalThis as unknown as { setImmediate: (callback: () => void) => void })
-  .setImmediate;
+type SetImmediate = (callback: (...args: unknown[]) => void, ...args: unknown[]) => unknown;
+const node = globalThis as unknown as { setImmediate: SetImmediate };
+// 包む前の本物。idle が譲るときはこちらを使う(数えないため)
+const setImmediate = node.setImmediate;
 
-// 端末の保存(IndexedDB の代わり)と、送る・受け取る処理が終わるのを待つ。
-// 終わったかは確かめず、100回順番を譲り、その間に終わる分を待つ(今のテストでは足りている)
+// 端末の保存(IndexedDB の代わり。fake-indexeddb)は、処理を積むたびに setImmediate を呼ぶ(呼ぶときに探す)。
+// 包んで、積んだまままだ動いていない数を数える(idle が、残りがなくなるまで待つため)
+let pending = 0;
+node.setImmediate = (callback, ...args) => {
+  pending++;
+  return setImmediate(() => {
+    pending--;
+    callback(...args);
+  });
+};
+
+// これだけ順番を譲っても終わらなければ、終わらない処理(繰り返し積み続ける等)とみなして失敗にする
+const MAX_TURNS = 10_000;
+
+// 端末の保存と、送る・受け取る処理が終わるのを待つ。
+// 順番を譲り(その間に、すぐ終わる処理(Promise)は全て動く)、積んだ処理が残っていなければ終わる
 export async function idle(): Promise<void> {
-  for (let i = 0; i < 100; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+  for (let turn = 0; turn < MAX_TURNS; turn++) {
+    await new Promise<void>((resolve) => setImmediate(() => resolve()));
+    if (pending === 0) return;
+  }
+  throw new Error(`${MAX_TURNS}回譲っても、端末の保存の処理が終わらない`);
 }
 
 // 偽の時計にする。setImmediate だけは本物のままにする(IndexedDB の代わりはこれで動き、偽にすると保存が進まなくなる)。
