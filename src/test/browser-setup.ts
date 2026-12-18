@@ -3,6 +3,7 @@ import { afterEach } from "vitest";
 import { cleanup } from "vitest-browser-svelte";
 // アプリと同じ見た目(文字の大きさ・行の高さ・余白)で描き、測る値を本物とそろえる
 import "../app.css";
+import { moveMouseAway } from "./chromium";
 import { resetViewport } from "./viewport";
 
 // 描いた部品は、そのテストの終わりに片付ける。vitest-browser-svelte は次のテストの始めに片付けるが、
@@ -20,4 +21,9 @@ afterEach(() => {
 // テストで変えた画面の大きさを、既定に戻す
 afterEach(async () => {
   await resetViewport();
+});
+
+// マウスを画面の外へ出す(前のテストで乗せた位置を、次のテストに残さない。理由は moveMouseAway)
+afterEach(async () => {
+  await moveMouseAway();
 });

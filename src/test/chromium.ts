@@ -1,4 +1,5 @@
-// ブラウザのテストで、Chromium の操作の窓口(CDP)を使う。変えた表示・押したままのボタンは、テストの終わりに戻す
+// ブラウザのテストで、Chromium の操作の窓口(CDP)を使う。変えた表示・押したままのボタンは、テストの終わりに戻す。
+// マウスの位置は、どのテストの終わりにも画面の外へ出す(browser-setup.ts)
 import { onTestFinished } from "vitest";
 import { cdp } from "vitest/browser";
 
@@ -19,6 +20,12 @@ export async function emulateMedia(features: { name: string; value: string }[]):
   onTestFinished(async () => {
     await session.send("Emulation.setEmulatedMedia", { features: [] });
   });
+}
+
+// マウスを画面の外(左上の外)へ動かす。マウスの位置はテストが終わっても残り、次のテストで描いた物の上に乗ると、
+// マウスを乗せたときの見た目(:hover)が出てしまうため。画面の中のどこに置いても、何かの上に乗りうるため、外に出す
+export async function moveMouseAway(): Promise<void> {
+  await chromium().send("Input.dispatchMouseEvent", { type: "mouseMoved", x: -1, y: -1 });
 }
 
 // 要素の左寄りで、マウスの左のボタンを押したままにする(押している間の見た目 :active を確かめるため)。
