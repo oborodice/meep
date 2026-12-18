@@ -30,7 +30,9 @@ export default defineConfig({
     valuesInHtml({ APP_NAME: appConfig.name, THEME_COLOR }),
     // 描画の前にテーマを当てるスクリプト(index.html の head で読む)
     classicScript("theme.js", "src/lib/theme/apply-before-render.ts"),
-    cloudflare(),
+    // Worker の環境の名前を worker にする(既定は ssr)。ssr のままだと、Svelte のプラグインが ssr の設定に足す外部のパッケージ
+    // (tinypool)を Worker も受け継ぎ、開発サーバが起動しない
+    cloudflare({ viteEnvironment: { name: "worker" } }),
     // 画面(client)のビルドにだけ使う。Worker のビルドにまで manifest 等が出力されないように
     ...VitePWA({
       // Service Worker は自分で書き(sw/sw.ts)、キャッシュするファイルの一覧の差し込みと manifest の生成だけを任せる

@@ -9,6 +9,7 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
     "moduleDetection": "force",
     "noEmit": true,
 
@@ -19,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["**/*.ts", "../worker-configuration.d.ts"]
+  "include": ["**/*.ts", "../.cloudflare/types/index.d.ts"]
 }
