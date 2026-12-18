@@ -4,6 +4,7 @@
   import { autosize } from "../../autosize";
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
+  import LinkUnderlines from "./LinkUnderlines.svelte";
 
   // カードの本文の欄。全てのメモのカードとゴミ箱のカードで使い、見た目と折りたたみを揃える。
   // body: 本文。card: 「折りたたむ」で、画面の外に出た頭まで戻すカード。readonly: 読むだけ(ゴミ箱)。
@@ -39,24 +40,27 @@
 
 <!-- 吹き出しの位置の基準にするため relative にする -->
 <div class="relative flex min-w-0 flex-1 flex-col gap-1">
-  <!-- daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
-       折りたたんでいる間は、下の端を薄くして続きがあることを示す。
+  <!-- 本文の URL に下線を引く。
+       daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
+       折りたたんでいる間は、下の端を薄くして続きがあることを示す(線も一緒に薄くするため、下線の囲みに付ける)。
        書ける欄は、選んだら全文を出す(続きが隠れたまま書かないように) -->
-  <textarea
-    bind:this={textarea}
-    class={["textarea textarea-ghost min-h-0 w-full", collapsible.collapsed && "mask-b-from-70%"]}
-    style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
-    rows="1"
-    aria-label="メモ"
-    {readonly}
-    value={body}
-    {...rest}
-    onfocus={(e) => {
-      if (!readonly) collapsible.expand();
-      onfocus?.(e);
-    }}
-    {@attach autosize}
-    {@attach collapsible.attach}></textarea>
+  <LinkUnderlines {body} class={[collapsible.collapsed && "mask-b-from-70%"]}>
+    <textarea
+      bind:this={textarea}
+      class="textarea textarea-ghost min-h-0 w-full"
+      style:max-height={collapsible.collapsed ? `${collapsible.height}px` : null}
+      rows="1"
+      aria-label="メモ"
+      {readonly}
+      value={body}
+      {...rest}
+      onfocus={(e) => {
+        if (!readonly) collapsible.expand();
+        onfocus?.(e);
+      }}
+      {@attach autosize}
+      {@attach collapsible.attach}></textarea>
+  </LinkUnderlines>
   {@render children?.()}
   <CollapseToggle {collapsible} {card} class="self-start" />
 </div>

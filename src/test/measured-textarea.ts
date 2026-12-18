@@ -19,11 +19,20 @@ type Options = {
 };
 
 // value を入れた入力欄をページに置く。テストの後に取り除く
-export function measuredTextarea(
+export function measuredTextarea(value: string, options: Options = {}): HTMLTextAreaElement {
+  const element = document.createElement("textarea");
+  measure(element, value, options);
+  document.body.append(element);
+  onTestFinished(() => element.remove());
+  return element;
+}
+
+// ほかで作った入力欄(部品の中に差し込んだもの等)を、同じ設定にし、value を入れる
+export function measure(
+  element: HTMLTextAreaElement,
   value: string,
   { rows, overflowHidden }: Options = {},
-): HTMLTextAreaElement {
-  const element = document.createElement("textarea");
+): void {
   Object.assign(element.style, {
     boxSizing: "border-box",
     width: `${WIDTH}px`,
@@ -36,7 +45,4 @@ export function measuredTextarea(
   if (overflowHidden) element.style.overflow = "hidden";
   if (rows) element.rows = rows;
   element.value = value;
-  document.body.append(element);
-  onTestFinished(() => element.remove());
-  return element;
 }

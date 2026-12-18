@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import { INSET, LINE, measuredTextarea, PADDING } from "../../../test/measured-textarea";
-import { textPosition } from "./text-position";
+import { copyTextLayout, textPosition } from "./text-position";
 
 // 見える行は既定で10行(スクロールしないように)
 function textarea(value: string, rows = 10): HTMLTextAreaElement {
@@ -88,4 +88,16 @@ it("測った後に、見えない複製を残さない", () => {
   const count = document.body.childElementCount;
   textPosition(input, 1);
   expect(document.body.childElementCount).toBe(count);
+});
+
+it("copyTextLayout で設定を写した要素は、入力欄と同じ所で折り返す(URL の下線の層に使う)", () => {
+  // 見える行を1行にし、入力欄の scrollHeight を中身の高さにする
+  const input = textarea("あ".repeat(20), 1);
+  const copy = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => copy.remove());
+  Object.assign(copy.style, { whiteSpace: "pre-wrap", overflowWrap: "break-word" });
+  copy.textContent = input.value;
+  copyTextLayout(input, copy);
+  expect(copy.scrollHeight).toBe(input.scrollHeight);
+  expect(textareaLines(input)).toBe(3);
 });

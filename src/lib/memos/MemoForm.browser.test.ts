@@ -102,6 +102,16 @@ it("枠の線は、いつもの線。入力欄を選ぶと、選んでいる所�
   await expect.poll(() => getComputedStyle(form).borderTopColor).toBe(lineStrongColor());
 });
 
+// 線の引き方(位置・色・折り返し・送り・打った文字に合わせる等)は、LinkUnderlines のテストで確かめている
+it("打った URL に、カードと同じく下線を引き、追加して空にしたら線も消す", async () => {
+  await render(MemoForm);
+  await userEvent.type(input, "見て https://example.com");
+  const line = page.getByText("https://example.com", { exact: true });
+  await expect.poll(() => getComputedStyle(line.element()).textDecorationLine).toBe("underline");
+  await userEvent.click(addButton);
+  await expect.element(line).not.toBeInTheDocument();
+});
+
 describe("追加する", () => {
   it("「追加」を押すと追加し、入力欄を空にして、入力欄に戻す(続けて書けるように)", async () => {
     await render(MemoForm);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { urlAt } from "./link";
+import { splitByLinks, urlAt } from "./link";
 
 // 本文の中の text の位置(カーソルを text の始まりに置いたときの position)
 function at(body: string, text: string): number {
@@ -133,5 +133,36 @@ describe("urlAt", () => {
     it("URL を囲む括弧は URL に含めない", () => {
       expect(urlAt("(https://example.com)", 1)?.url).toBe("https://example.com");
     });
+  });
+});
+
+// URL の見つけ方(区切り・開ける URL)は urlAt と同じ所を通るため、上で確かめている
+describe("splitByLinks", () => {
+  it("本文を、URL とそれ以外に前から順に分ける(つなげると本文に戻る)", () => {
+    const body = "見て https://a.example と https://b.example です";
+    const parts = splitByLinks(body);
+    expect(parts).toEqual([
+      { text: "見て ", link: false },
+      { text: "https://a.example", link: true },
+      { text: " と ", link: false },
+      { text: "https://b.example", link: true },
+      { text: " です", link: false },
+    ]);
+    expect(parts.map((part) => part.text).join("")).toBe(body);
+  });
+
+  it("本文の頭と終わりが URL なら、空の部分は作らない", () => {
+    expect(splitByLinks("https://example.com")).toEqual([
+      { text: "https://example.com", link: true },
+    ]);
+  });
+
+  it("URL がなければ、本文を1つの部分で返す(空の本文なら、部分もない)", () => {
+    expect(splitByLinks("本文")).toEqual([{ text: "本文", link: false }]);
+    expect(splitByLinks("")).toEqual([]);
+  });
+
+  it("開けない URL は、ほかの文字と同じに扱う", () => {
+    expect(splitByLinks("https://[bad")).toEqual([{ text: "https://[bad", link: false }]);
   });
 });

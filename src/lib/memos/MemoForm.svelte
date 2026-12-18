@@ -14,6 +14,7 @@
   import { memos } from "./memos.svelte";
   import { EditHistory } from "./edit-history.svelte";
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
+  import LinkUnderlines from "./card/LinkUnderlines.svelte";
 
   // 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)
   let { categoryId = null }: { categoryId?: string | null } = $props();
@@ -76,19 +77,22 @@
 >
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
   <TooLongAlert {body} id={tooLongId} />
-  <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る) -->
-  <textarea
-    class="textarea textarea-ghost min-h-0 w-full"
-    rows="2"
-    placeholder="メモを入力…"
-    aria-label="メモを入力"
-    {...tooLongInput(body, tooLongId)}
-    bind:this={input}
-    bind:value={body}
-    {onkeydown}
-    onpaste={onImagePaste((files) => void attachments.add(files))}
-    {@attach autosize}
-    {@attach history.attach}></textarea>
+  <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る)。
+       カードと同じく、本文の URL に下線を引く -->
+  <LinkUnderlines {body}>
+    <textarea
+      class="textarea textarea-ghost min-h-0 w-full"
+      rows="2"
+      placeholder="メモを入力…"
+      aria-label="メモを入力"
+      {...tooLongInput(body, tooLongId)}
+      bind:this={input}
+      bind:value={body}
+      {onkeydown}
+      onpaste={onImagePaste((files) => void attachments.add(files))}
+      {@attach autosize}
+      {@attach history.attach}></textarea>
+  </LinkUnderlines>
   {#if attachments.items.length > 0}
     <ul class="flex flex-wrap gap-2" aria-label="添付する画像">
       {#each attachments.items as { url }, i (url)}

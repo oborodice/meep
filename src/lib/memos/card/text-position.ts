@@ -30,6 +30,12 @@ const COPIED = [
   "tabSize",
 ] as const;
 
+// 入力欄の文字の並び方を、ほかの要素(写した層)に写す
+export function copyTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement): void {
+  const style = getComputedStyle(textarea);
+  for (const name of COPIED) to.style[name] = style[name];
+}
+
 export type TextPosition = { top: number; left: number; height: number };
 
 // index(文字と文字の間を 0 から数える)にある文字の、上端・左端・高さ。
@@ -37,7 +43,7 @@ export type TextPosition = { top: number; left: number; height: number };
 export function textPosition(textarea: HTMLTextAreaElement, index: number): TextPosition {
   const style = getComputedStyle(textarea);
   const mirror = document.createElement("div");
-  for (const name of COPIED) mirror.style[name] = style[name];
+  copyTextLayout(textarea, mirror);
   // 入力欄と同じく、改行と空白をそのまま残し、長い語も幅で折り返す
   Object.assign(mirror.style, {
     position: "absolute",

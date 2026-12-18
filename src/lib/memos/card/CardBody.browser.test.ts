@@ -9,8 +9,8 @@ import CardBody from "./CardBody.svelte";
 // 本文の欄のつなぎ(渡したもの・差し込むもの)と、カードでの折りたたみの出し入れを確かめる。
 // 何行でたたむか・たたんだ高さの測り方は、collapsible のテストで確かめている
 // 折りたたむのは、10行を超えたとき
-// 下の端を薄くしているか(マスクが効いているか)
-const faded = () => getComputedStyle(textarea()).maskImage !== "none";
+// 下の端を薄くしているか(マスクが効いているか。URL の下線も一緒に薄くするため、入力欄を包む囲みに付ける)
+const faded = () => getComputedStyle(textarea().parentElement!).maskImage !== "none";
 // 全文が見えているか(入力欄の高さが中身に足りているか)
 const fullyShown = () => textarea().clientHeight >= textarea().scrollHeight;
 const TEN_LINES = lines(10);
@@ -66,6 +66,13 @@ it("書き足して行が増えたら、高さを合わせる(1行の欄のま�
   await userEvent.type(input, "{Enter}2行目{Enter}3行目");
   expect(textarea().clientHeight).toBeGreaterThan(oneLine);
   expect(textarea().clientHeight).toBeGreaterThanOrEqual(textarea().scrollHeight);
+});
+
+// 線の引き方(位置・色・折り返し・送り等)は、LinkUnderlines のテストで確かめている
+it("本文の URL に下線を引く", async () => {
+  await shown("見て https://example.com");
+  const line = page.getByText("https://example.com").element();
+  expect(getComputedStyle(line).textDecorationLine).toBe("underline");
 });
 
 it("readonly なら、書き換えられない", async () => {
