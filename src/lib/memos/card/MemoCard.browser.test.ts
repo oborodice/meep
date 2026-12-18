@@ -286,6 +286,18 @@ describe("画像を付ける・外す", () => {
     await expect.element(input).toHaveFocus();
   });
 
+  it("キーボードで「×」を押して外したら、隣の画像の「×」、なくなったら本文を選ぶ(選んだままで、続けて外せる)", async () => {
+    await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
+    await userEvent.click(input);
+    removeButton(1).element().focus();
+    await userEvent.keyboard("{Enter}");
+    // 残った画像が1枚目になる
+    await expect.element(removeButton(1)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(input).toHaveFocus();
+    expect(memos.removeImage).toHaveBeenCalledTimes(2);
+  });
+
   it("本文が空で最後の画像を外しても、カードの中にいる間は消さず、離れたら消す", async () => {
     await shown("", { images: [memoImage("i1")] });
     await userEvent.click(input);
