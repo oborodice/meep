@@ -49,9 +49,14 @@ export default defineConfig({
         short_name: appConfig.name,
         description: appConfig.description,
         lang: "ja",
+        // アプリの ID。書かないと start_url が ID になり、start_url を変えると、入れてある端末では別のアプリになる
+        // (更新が届かず、入れ直しになる)。今の ID(start_url と同じ "/")のまま固定する
+        id: "/",
         start_url: "/",
         display: "standalone",
-        background_color: THEME_COLOR,
+        // 起動画面(Android。アイコンとアプリ名を、この色の上に出す)の背景。明るいテーマの背景(白)にそろえ、開いた画面へ自然につなぐ。
+        // manifest には色を1つしか書けず、暗いテーマでは白から切り替わる(初めのテーマは明るいほうのため、そちらに合わせた)
+        background_color: "#ffffff",
         theme_color: THEME_COLOR,
         icons: [
           { src: "/pwa-192.png", sizes: "192x192", type: "image/png" },
