@@ -27,6 +27,8 @@ export async function changedSince<T extends SyncedTable>(
 }
 
 // 削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。1件ずつ別の番号を振る。
+// 中身(メモの本文と画像の一覧・カテゴリの名前)は空にする。端末は削除の印の付いた行から ID しか使わず、
+// 残すと、消したはずの内容がずっとサーバに残り、新しい端末にも送られ続けるため。
 // すでに削除済みのもの・サーバにないものには何もしない(同じ削除を何度送っても結果は変わらない)
 export async function markDeleted(
   db: DrizzleD1Database,
@@ -34,10 +36,11 @@ export async function markDeleted(
   ids: readonly string[],
   now: number,
 ): Promise<void> {
+  const cleared = table === memos ? { body: "", images: [] } : { name: "" };
   const [first, ...rest] = ids.map((id) =>
     db
       .update(table)
-      .set({ deletedAt: now, seq: currentSeq })
+      .set({ ...cleared, deletedAt: now, seq: currentSeq })
       .where(and(eq(table.id, id), isNull(table.deletedAt))),
   );
   if (first) await withNextSeq(db, [first, ...rest]);

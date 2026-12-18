@@ -66,7 +66,7 @@ describe("削除(DELETE)", () => {
     expect(deletedAt).toEqual(expect.any(Number));
 
     await put(id, "変更");
-    expect(await find(id)).toMatchObject({ name: "消す", deletedAt });
+    expect(await find(id)).toMatchObject({ name: "", deletedAt });
   });
 
   it("削除の時刻は、サーバの時計で付ける", async () => {

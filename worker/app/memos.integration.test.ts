@@ -284,7 +284,7 @@ describe("削除(DELETE)", () => {
     await remove(id);
 
     const { memos } = await pull(since);
-    expect(memos).toMatchObject([{ id, body: "消す" }]);
+    expect(memos).toMatchObject([{ id }]);
     expect(memos[0].deletedAt).toEqual(expect.any(Number));
   });
 
@@ -309,7 +309,7 @@ describe("削除(DELETE)", () => {
 
     expect((await pull(since)).memos).toEqual([]);
     const memo = await find(id);
-    expect(memo).toMatchObject({ body: "消す", deletedAt: expect.any(Number) });
+    expect(memo).toMatchObject({ body: "", deletedAt: expect.any(Number) });
   });
 });
 

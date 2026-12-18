@@ -19,19 +19,32 @@ const tables = [
     table: memos,
     save: (id: string) => memoApi.save(id, "本文"),
     deletedAt: async (id: string) => (await memoApi.find(id))?.deletedAt,
+    // 画像も付けて入れ、中身(本文と画像の一覧)を返す
+    saveWithContent: (id: string) =>
+      memoApi.save(id, "本文", {
+        images: [{ id: newId(), width: 1, height: 1, type: "image/webp" }],
+      }),
+    content: async (id: string) => {
+      const memo = await memoApi.find(id);
+      return { body: memo?.body, images: memo?.images };
+    },
+    cleared: { body: "", images: [] },
   },
   {
     name: "カテゴリ",
     table: categories,
     save: (id: string) => categoryApi.put(id, "名前"),
     deletedAt: async (id: string) => (await categoryApi.find(id))?.deletedAt,
+    saveWithContent: (id: string) => categoryApi.put(id, "名前"),
+    content: async (id: string) => ({ name: (await categoryApi.find(id))?.name }),
+    cleared: { name: "" },
   },
 ] as const;
 
 // 今の番号(メモとカテゴリで共通。seq.ts)
 const currentSeq = async () => (await db.select().from(counters).get())!.value;
 
-describe.each(tables)("$name", ({ table, save, deletedAt }) => {
+describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, content, cleared }) => {
   describe("changedSince", () => {
     it("since より後に変わった行を、番号の順に、番号を除いて返し、最後の番号を返す", async () => {
       const [first, second] = [newId(), newId()];
@@ -63,6 +76,14 @@ describe.each(tables)("$name", ({ table, save, deletedAt }) => {
       expect(rows.map(({ id }) => id).sort()).toEqual([...ids].sort());
       expect(rows.map(({ deletedAt }) => deletedAt)).toEqual([NOW, NOW]);
       expect(seq).toBe(since + 2);
+    });
+
+    it("中身を空にする(消した内容をサーバに残さない)", async () => {
+      const id = newId();
+      await saveWithContent(id);
+
+      await markDeleted(db, table, [id], NOW);
+      expect(await content(id)).toEqual(cleared);
     });
 
     it("削除済みの行には何もしない(削除の時刻も変えず、差分にも出ない)", async () => {
