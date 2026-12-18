@@ -232,6 +232,16 @@ describe("画面が古いとき", () => {
     expect(isInert(memoCards.element())).toBe(true);
   });
 
+  it("ゴミ箱の画面でも、カード(戻す・完全に消す)を操作できなくする", async () => {
+    fakeMemos.trashed = [memo("t", "ゴミのメモ", { trashedAt: Date.now() })];
+    fakeRoute.current = TRASH;
+    fakeSyncStatus.outdated = true;
+    await render(App);
+    const purge = page.getByRole("button", { name: /^「.*」を完全削除$/ });
+    await expect.element(purge).toBeInTheDocument();
+    expect(isInert(purge.element())).toBe(true);
+  });
+
   it("古くなければ、操作できる", async () => {
     fakeMemos.list = [memo("a", "メモA")];
     await render(App);

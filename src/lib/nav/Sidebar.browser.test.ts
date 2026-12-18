@@ -521,6 +521,18 @@ describe("画面が古いとき", () => {
     expect(isInert(nameInput.element())).toBe(false);
   });
 
+  it("足すカテゴリの名前を書いている途中の入力欄も止めない(止めると、離れた扱いになって、書きかけの名前で足すため)", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    await render(Sidebar, { onnavigate: () => {} });
+    await addButton.click();
+    await nameInput.fill("買い");
+    fakeSyncStatus.outdated = true;
+    await vi.waitFor(() => expect(isInert(actionsOf("買い物").element())).toBe(true));
+    await expect.element(nameInput).toHaveFocus();
+    expect(isInert(nameInput.element())).toBe(false);
+    expect(fakeCategories.add).not.toHaveBeenCalled();
+  });
+
   it("古くなければ、カテゴリの追加・名前の変更・削除はできる", async () => {
     fakeCategories.list = [category("c1", "買い物")];
     await render(Sidebar, { onnavigate: () => {} });

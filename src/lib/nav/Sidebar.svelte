@@ -133,9 +133,11 @@
     {#each categories.list as category (category.id)}
       {@render item(categoryRoute(category.id), category.name, category)}
     {/each}
-    <!-- カテゴリを足すのも、画面が古い間は止める。文字は、ほかの行と同じ14px(押せる所のため、小さくしない)。
+    <!-- カテゴリを足すのも、画面が古い間は止める。ただし、名前を書いている途中の入力欄は止めない(名前の変更と同じ理由。
+         止めると入力欄から離れた扱いになり、書きかけの名前でカテゴリを足してしまうため)。
+         文字は、ほかの行と同じ14px(押せる所のため、小さくしない)。
          色は控えめな文字と同じ70%(60%では、マウスを乗せた・選んだときの背景の上で比が4.4しかなかった) -->
-    <li inert={syncStatus.outdated}>
+    <li inert={syncStatus.outdated && !adding}>
       {#if adding}
         <AddCategory onclose={finishAdd} {onnavigate} />
       {:else}
