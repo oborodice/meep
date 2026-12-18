@@ -86,12 +86,11 @@ describe("置く(PUT)と返す(GET)", () => {
     expect(await bytesOf(await getImage(`${id}/large`))).toEqual(first);
   });
 
-  it("返すときは、ブラウザにも共有のキャッシュにも覚えさせず(端末の保存に残すため)、形式を推し量らせない", async () => {
+  it("返すときは、ブラウザにも共有のキャッシュにも覚えさせない(端末の保存に残すため)", async () => {
     const id = newId();
     await putImage(`${id}/thumb`, webp());
     const res = await getImage(`${id}/thumb`);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
   });
 
   it("置いていない画像は 404(知らない URL と同じ形)", async () => {

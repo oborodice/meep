@@ -55,8 +55,6 @@ app.get("/:id/:kind", validate("param", imageParam), async (c) => {
   return c.body(image.body, 200, {
     "content-type": image.httpMetadata?.contentType ?? "application/octet-stream",
     "cache-control": "private, no-store",
-    // 返した形式どおりに扱わせ、ブラウザに中身から形式を推し量らせない
-    "x-content-type-options": "nosniff",
   });
 });
 
