@@ -208,20 +208,17 @@ describe("変えた項目", () => {
 });
 
 describe("送れなかったもの", () => {
-  it.each([400, 404])(
-    "%d は、送り直しても直らないため、記録して捨て、後ろを続けて送る",
-    async (status) => {
-      const error = vi.spyOn(console, "error").mockImplementation(() => {});
-      const sent = server((url) => (url.endsWith("/a") ? status : 204));
-      await save(memo("a"));
-      await save(memo("b"));
+  it("400 は、送り直しても直らないため、記録して捨て、後ろを続けて送る", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sent = server((url) => (url.endsWith("/a") ? 400 : 204));
+    await save(memo("a"));
+    await save(memo("b"));
 
-      await sendAll();
-      expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
-      expect(error).toHaveBeenCalledWith(`Dropped outbox entry: memos patch a (${status})`);
-      expect(await getOutbox()).toEqual([]);
-    },
-  );
+    await sendAll();
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
+    expect(error).toHaveBeenCalledWith("Dropped outbox entry: memos patch a (400)");
+    expect(await getOutbox()).toEqual([]);
+  });
 
   it.each([
     ["401 は、サインインすれば", 401, UnauthorizedError],
@@ -236,15 +233,21 @@ describe("送れなかったもの", () => {
     expect(await getOutbox()).toEqual([entry("a", "patch"), entry("b", "patch")]);
   });
 
-  it("500 は、送り直せば直るかもしれないため、残して止まる(後ろも送らない)", async () => {
-    const sent = server(() => 500);
-    await save(memo("a"));
-    await save(memo("b"));
+  // 400 以外の 4xx は、Cloudflare が上限・混雑等で返すもので、待てば通りうる
+  it.each([500, 429, 403, 404, 408])(
+    "%d は、送り直せば直るかもしれないため、残して止まる(後ろも送らない)",
+    async (status) => {
+      const sent = server(() => status);
+      await save(memo("a"));
+      await save(memo("b"));
 
-    await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: memos patch a (500)");
-    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
-    expect(await getOutbox()).toEqual([entry("a", "patch"), entry("b", "patch")]);
-  });
+      await expect(sendAll()).rejects.toThrow(
+        `Failed to send outbox entry: memos patch a (${status})`,
+      );
+      expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
+      expect(await getOutbox()).toEqual([entry("a", "patch"), entry("b", "patch")]);
+    },
+  );
 
   it("通信の失敗も、残して止まる", async () => {
     server(() => {
