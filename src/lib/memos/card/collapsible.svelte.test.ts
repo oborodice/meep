@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Collapsible } from "./collapsible.svelte";
 
+// 画面の上で上の列に隠れる高さ(scroll-padding のテストで確かめている)
+vi.mock("../../scroll-padding", () => ({ reservedTop: () => 56 }));
+
 // 次の描画の前に動かす処理(requestAnimationFrame)の代わり。nextFrame() で、たまった処理を動かす
 let frames: Map<number, () => void>;
 let lastFrame: number;
@@ -69,19 +72,19 @@ describe("切り替え(toggle)", () => {
     expect(collapsible.expanded).toBe(false);
   });
 
-  it("たたんだら、カードの上の端が画面の外に出たときは、カードの頭まで戻す", () => {
+  it("たたんだら、カードの上の端が上の列の裏(上で隠れる高さより上)に出たときは、カードの頭まで戻す", () => {
     const collapsible = new Collapsible(10);
     collapsible.expand();
-    const above = card(-50);
+    const above = card(55);
     collapsible.collapse(above);
     nextFrame();
     expect(above.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
   });
 
-  it("たたんでも、カードの上の端が画面の中にあれば、動かさない", () => {
+  it("たたんでも、カードの上の端が上の列の下に見えていれば、動かさない", () => {
     const collapsible = new Collapsible(10);
     collapsible.expand();
-    const inside = card(0);
+    const inside = card(56);
     collapsible.collapse(inside);
     nextFrame();
     expect(inside.scrollIntoView).not.toHaveBeenCalled();

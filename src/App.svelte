@@ -17,9 +17,12 @@
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
+  import { reserveBottom } from "./lib/scroll-padding";
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
+  // 同じ高さを、ページの下で隠れる高さにする(選んだ所を、知らせの裏に止めないように。scroll-padding.ts)
+  $effect(() => reserveBottom(noticesSpace));
 </script>
 
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように。

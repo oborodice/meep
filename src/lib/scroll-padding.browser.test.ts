@@ -1,0 +1,58 @@
+import { afterEach, expect, it } from "vitest";
+import { reserveBottom, reserveTop, reservedTop } from "./scroll-padding";
+
+const root = document.documentElement;
+const added: HTMLElement[] = [];
+
+afterEach(() => {
+  for (const element of added.splice(0)) element.remove();
+  root.style.scrollPaddingTop = "";
+  root.style.scrollPaddingBottom = "";
+  scrollTo(0, 0);
+});
+
+// 高さのある箱を、ページの終わりに足す
+function box(height: number, focusable = false): HTMLElement {
+  const element = document.createElement(focusable ? "button" : "div");
+  element.style.display = "block";
+  element.style.height = `${height}px`;
+  document.body.append(element);
+  added.push(element);
+  return element;
+}
+
+it("上で隠れる高さを、ページの scroll-padding-top にし、読み出せる。戻すと外す", () => {
+  const release = reserveTop(56);
+  expect(getComputedStyle(root).scrollPaddingTop).toBe("56px");
+  expect(reservedTop()).toBe(56);
+  release();
+  expect(root.style.scrollPaddingTop).toBe("");
+  expect(reservedTop()).toBe(0);
+});
+
+it("下で隠れる高さを、ページの scroll-padding-bottom にする。戻すと外す", () => {
+  const release = reserveBottom(80);
+  expect(getComputedStyle(root).scrollPaddingBottom).toBe("80px");
+  release();
+  expect(root.style.scrollPaddingBottom).toBe("");
+});
+
+it("選んだ所が画面の上の外にあれば、上で隠れる高さの下まで動かす(上の列の裏に止めない)", () => {
+  reserveTop(56);
+  // 前にも高さを置き、ページの頭より下に置く(頭なら、動かさなくても隠れないため)
+  box(500);
+  const target = box(40, true);
+  box(3000);
+  scrollTo(0, 1500);
+  target.focus();
+  expect(target.getBoundingClientRect().top).toBeGreaterThanOrEqual(56);
+});
+
+it("選んだ所が画面の下の外にあれば、下で隠れる高さの上まで動かす(下の知らせの裏に止めない)", () => {
+  reserveBottom(80);
+  box(3000);
+  const target = box(40, true);
+  box(3000);
+  target.focus();
+  expect(target.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight - 80);
+});

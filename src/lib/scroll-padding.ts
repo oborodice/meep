@@ -1,0 +1,20 @@
+// ページの上下で、重ねて出すもの(上の列・下の知らせ)に隠れる高さを、ページの scroll-padding にする。
+// ブラウザは、選んだ所を見える所まで動かすとき(Tab 等)や scrollIntoView で、この高さを避けて止める
+// (付けないと、画面の端ぴったりまで動かし、上の列・知らせの裏に隠してしまう)。見た目は変わらない。
+// 上の列は名前を広げると高くなり、知らせは出入りするため、測った高さを使う側が渡す。返す関数で外す
+const root = () => document.documentElement;
+
+export function reserveTop(px: number): () => void {
+  root().style.scrollPaddingTop = `${px}px`;
+  return () => (root().style.scrollPaddingTop = "");
+}
+
+export function reserveBottom(px: number): () => void {
+  root().style.scrollPaddingBottom = `${px}px`;
+  return () => (root().style.scrollPaddingBottom = "");
+}
+
+// 上で隠れる高さ(px)。自分で動かすときに、上の列の裏かを見るため
+export function reservedTop(): number {
+  return parseFloat(getComputedStyle(root()).scrollPaddingTop) || 0;
+}

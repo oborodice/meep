@@ -219,6 +219,18 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
       })
       .toBe(true);
   });
+
+  it("知らせのために空けた高さを、ページの下で隠れる高さにする(選んだ所を、知らせの裏に止めないように)", async () => {
+    fakeMemos.list = [memo("a", "メモA")];
+    noticesAreDue();
+    await render(App);
+    await expect.element(undoButton).toBeVisible();
+    const content = memoInput.element().closest("main")!.firstElementChild as HTMLElement;
+    await expect
+      .poll(() => getComputedStyle(document.documentElement).scrollPaddingBottom)
+      .toBe(getComputedStyle(content).paddingBottom);
+    expect(parseFloat(getComputedStyle(content).paddingBottom)).toBeGreaterThan(0);
+  });
 });
 
 describe("画面が古いとき", () => {

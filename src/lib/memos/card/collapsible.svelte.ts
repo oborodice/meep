@@ -1,4 +1,5 @@
 import { resize } from "../../autosize";
+import { reservedTop } from "../../scroll-padding";
 
 // 折りたたむまでの行数(全てのメモのカードとゴミ箱のカードで共通。どちらも CardBody で使う)
 export const COLLAPSED_LINES = 10;
@@ -67,11 +68,13 @@ export class Collapsible {
     this.expanded = true;
   }
 
-  // たたんだらカードの上の端が画面の外に出たときは、カードの頭まで戻す(どこを見ていたか分からなくならないように)
+  // たたんだらカードの上の端が上の列の裏(画面の外も含む)に出たときは、カードの頭まで戻す
+  // (どこを見ていたか分からなくならないように)。戻す先も上の列の下になる
+  // (scrollIntoView は、ページの scroll-padding を避けて止める。scroll-padding.ts)
   collapse(card: HTMLElement): void {
     this.expanded = false;
     requestAnimationFrame(() => {
-      if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: "start" });
+      if (card.getBoundingClientRect().top < reservedTop()) card.scrollIntoView({ block: "start" });
     });
   }
 

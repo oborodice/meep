@@ -10,6 +10,7 @@
   import { focusWhenVisible } from "./focus-when-visible";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
   import { syncStatus } from "../sync/sync-status.svelte";
+  import { reserveTop } from "../scroll-padding";
 
   // actions: 上の列の右に置くもの。children: 画面の中身
   let { actions, children }: { actions: Snippet; children: Snippet } = $props();
@@ -33,6 +34,10 @@
   // 上の列の高さ(名前を広げると高くなる)。サイドバー・画面の中身を、その下に合わせるため。
   // 測るまでは、1行分の高さ(3.5rem。クラスの top-14 等)を使う
   let headerHeight: number | undefined = $state();
+  // 上の列の高さを、ページの上で隠れる高さにする(選んだ所を、上の列の裏に止めないように。scroll-padding.ts)
+  $effect(() => {
+    if (headerHeight !== undefined) return reserveTop(headerHeight);
+  });
   // 上の列の下に残る、画面の高さ
   const belowHeader = $derived(
     headerHeight === undefined ? undefined : `calc(100dvh - ${headerHeight}px)`,

@@ -178,6 +178,16 @@ describe("長い名前", () => {
     expectBelowHeader(content.element());
   });
 
+  it("広げて上の列が高くなったら、ページの上で隠れる高さも、その高さにする", async () => {
+    await show();
+    await expandButton.click();
+    const height = header.element().getBoundingClientRect().height;
+    expect(height).toBeGreaterThan(56);
+    await expect
+      .poll(() => getComputedStyle(document.documentElement).scrollPaddingTop)
+      .toBe(`${height}px`);
+  });
+
   it("広い画面でも、広げたまま下へスクロールすると、横に並べたサイドバーは上の列の下に止まる", async () => {
     // 広い画面(768px 以上)のうち、長い名前が切れる幅
     await setViewport({ width: 800, height: 800 });
@@ -416,6 +426,13 @@ describe("広い画面", () => {
     fakeSyncStatus.outdated = true;
     await quietPeriod();
     await expect.element(page.getByRole("link", { name: "買い物" })).not.toHaveFocus();
+  });
+
+  it("上の列の高さを、ページの上で隠れる高さにする(選んだ所を、上の列の裏に止めないように)", async () => {
+    await show();
+    await expect
+      .poll(() => getComputedStyle(document.documentElement).scrollPaddingTop)
+      .toBe(`${header.element().getBoundingClientRect().height}px`);
   });
 
   it("サイドバーは開いて始め、中身と横に並べる", async () => {
