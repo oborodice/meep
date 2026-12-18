@@ -49,9 +49,15 @@ app.onError((err, c) => {
 export default {
   fetch: app.fetch,
   // 定期処理(wrangler.jsonc の triggers)。ゴミ箱の期限切れを消し、その後で、どのメモにも付いていない画像を消す
+  // (期限切れのメモの画像も、同じ回で消せるように)。片方が失敗しても、もう片方は行う。失敗は最後にまとめて投げる
+  // (定期処理の失敗として、Cloudflare の記録に残すため)
   async scheduled(controller, env) {
     const db = drizzle(env.DB);
-    await purgeExpiredTrash(db, controller.scheduledTime);
-    await purgeOrphanImages(db, env.IMAGES, controller.scheduledTime);
+    const time = controller.scheduledTime;
+    const errors: unknown[] = [];
+    const keep = (error: unknown) => errors.push(error);
+    await purgeExpiredTrash(db, time).catch(keep);
+    await purgeOrphanImages(db, env.IMAGES, time).catch(keep);
+    if (errors.length > 0) throw new AggregateError(errors, "Scheduled cleanup failed");
   },
 } satisfies ExportedHandler<Env>;

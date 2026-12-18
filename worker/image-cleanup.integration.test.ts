@@ -115,6 +115,24 @@ describe("定期処理", () => {
     await worker.scheduled(createScheduledController({ scheduledTime: now }), env);
     expect(await stored(id)).toEqual([false, false]);
   });
+
+  it("ゴミ箱の期限切れを消せなくても、画像は片付け、失敗は投げる(定期処理の失敗として残すため)", async () => {
+    const [id, memo] = [newId(), newId()];
+    await upload(id);
+    const now = (await uploadedAt(id)) + 40 * DAY_MS;
+    await save(memo, "本文", { trashedAt: now - 31 * DAY_MS });
+    // 期限切れに削除の印を付ける書き込み(batch)だけを失敗させる
+    const failure = new Error("D1 batch failed");
+    const DB = {
+      prepare: (query: string) => env.DB.prepare(query),
+      batch: () => Promise.reject(failure),
+    } as unknown as D1Database;
+
+    await expect(
+      worker.scheduled(createScheduledController({ scheduledTime: now }), { ...env, DB }),
+    ).rejects.toMatchObject({ errors: [failure] });
+    expect(await stored(id)).toEqual([false, false]);
+  });
 });
 
 // R2 は、一覧を1回に最大1000件ずつ返し、1回に1000件まで消せる。本物に1000件以上置くのは重いため、偽物で確かめる
