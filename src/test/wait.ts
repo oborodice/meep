@@ -15,3 +15,8 @@ export async function animationsDone(element: Element): Promise<void> {
     element.getAnimations({ subtree: true }).map((animation) => animation.finished),
   );
 }
+
+// 今の処理の後に回した処理(queueMicrotask)が済むまで待つ(カードから離れたときの処理等)
+export function queuedDone(): Promise<void> {
+  return new Promise((resolve) => queueMicrotask(resolve));
+}

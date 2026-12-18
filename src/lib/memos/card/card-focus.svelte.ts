@@ -1,7 +1,8 @@
 // カードを選んでいるか(カードの中に選択がある)と、カードから離れたとき。{@attach focus.attach} でカードに付ける。
 // 選択がカードの中で移る(本文からカードの中のボタンへ等)間は、離れたとみなさない。
 // ページそのものから離れたとき(画像のファイルを選ぶ画面・ほかのアプリ)も、戻ってくるため離れたとみなさない。
-// 選んだままタブを閉じたときは、離れたことが知らされないため、閉じるときにも離れたとして知らせる(選んだままにはする)
+// 選んだままタブを閉じたときは、離れたことが知らされないため、閉じるときにも離れたとして知らせる(選んだままにはする)。
+// 離れたときの処理は、選択が外れた知らせが済んでから行う(すぐには行わない)
 export class CardFocus {
   #selected = $state(false);
   #onleave: () => void;
@@ -22,8 +23,14 @@ export class CardFocus {
     const onfocusout = (e: FocusEvent) => {
       if (e.relatedTarget instanceof Node && card.contains(e.relatedTarget)) return;
       if (!document.hasFocus()) return;
-      this.#selected = false;
-      this.#onleave();
+      // 選んだままのカードを Svelte が片付ける(ゴミ箱に入れた等)ときも、片付ける最中に選択が外れたと知らされる。
+      // その最中は状態を変えられない(state_unsafe_mutation)ため、知らせが済んでから確かめる。
+      // カードが消えていれば、片付けるものもないため何もしない。選択がカードに戻っていれば、離れていない
+      queueMicrotask(() => {
+        if (!card.isConnected || card.contains(document.activeElement)) return;
+        this.#selected = false;
+        this.#onleave();
+      });
     };
     const onpagehide = () => {
       if (card.contains(document.activeElement)) this.#onleave();

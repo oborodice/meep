@@ -15,7 +15,7 @@ import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { rememberNeighbor } from "../trash-focus";
-import { quietPeriod } from "../../../test/wait";
+import { queuedDone, quietPeriod } from "../../../test/wait";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -56,9 +56,10 @@ function textarea(): HTMLTextAreaElement {
   return input.element() as HTMLTextAreaElement;
 }
 
-// 入力欄から離れる
-function leave() {
+// 入力欄から離れる(カードは、離れたときの処理を、選択が外れた知らせが済んでから行うため、それを待つ)
+async function leave() {
   textarea().blur();
+  await queuedDone();
 }
 
 // 画面を閉じる
@@ -141,7 +142,7 @@ describe("空にしたとき", () => {
   it("空(空白・改行だけ)にして入力欄から離れたら、ゴミ箱に入れずに完全に削除する", async () => {
     await shown("本文");
     await userEvent.fill(input, " \n ");
-    leave();
+    await leave();
     expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
@@ -167,7 +168,7 @@ describe("空にしたとき", () => {
   it("画像があれば、本文を空にして離れても、閉じても消さない(画像だけのメモ)", async () => {
     await shown("本文", { images: [memoImage("i")] });
     await userEvent.fill(input, " \n ");
-    leave();
+    await leave();
     closePage();
     expect(memos.deleteForever).not.toHaveBeenCalled();
   });
@@ -175,7 +176,7 @@ describe("空にしたとき", () => {
   it("空でなければ、離れても消さない", async () => {
     await shown("本文");
     await userEvent.click(input);
-    leave();
+    await leave();
     expect(memos.deleteForever).not.toHaveBeenCalled();
   });
 });
@@ -225,7 +226,7 @@ describe("画像を付ける・外す", () => {
     await expect.element(attachButton).toBeInTheDocument();
     await expect.element(removeButton(1)).toBeInTheDocument();
 
-    leave();
+    await leave();
     await expect.element(attachButton).not.toBeInTheDocument();
     await expect.element(removeButton(1)).not.toBeInTheDocument();
   });
@@ -290,7 +291,7 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(input);
     await userEvent.click(removeButton(1));
     expect(memos.deleteForever).not.toHaveBeenCalled();
-    leave();
+    await leave();
     expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
@@ -300,7 +301,7 @@ describe("画像を付ける・外す", () => {
     await shown("本文");
     await userEvent.click(input);
     await userEvent.upload(fileInput, [imageFile("a")]);
-    leave();
+    await leave();
     // 知らせの文は ImagePicker のテストで確かめている
     await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
 
@@ -317,7 +318,7 @@ describe("画像を付ける・外す", () => {
     await userEvent.upload(fileInput, [imageFile("a.heic")]);
     // 知らせの文は attachments のテストで確かめている
     await expect.element(page.getByRole("alert")).toBeInTheDocument();
-    leave();
+    await leave();
     await expect.element(attachButton).not.toBeInTheDocument();
     await expect
       .element(page.getByRole("alert"))
@@ -382,7 +383,7 @@ describe("取り消し・やり直し", () => {
     await shown("本文");
     await input.click();
     await userEvent.keyboard("を足す");
-    leave();
+    await leave();
     await input.click();
     await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
   });
@@ -408,7 +409,7 @@ describe("作成・更新の日時", () => {
     await expect
       .element(times)
       .toHaveTextContent(`作成 ${formatMemoTime(CREATED)} · 更新 ${formatMemoTime(UPDATED)}`);
-    leave();
+    await leave();
     await expect.element(times).not.toBeInTheDocument();
   });
 

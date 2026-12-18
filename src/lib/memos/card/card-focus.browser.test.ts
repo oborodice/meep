@@ -1,7 +1,11 @@
 import { expect, it, onTestFinished, vi } from "vitest";
-import { flushSync } from "svelte";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import FocusedCard from "../../../test/FocusedCard.svelte";
+import { queuedDone } from "../../../test/wait";
 import { CardFocus } from "./card-focus.svelte";
 
+// 離れたときの処理は、選択が外れた知らせが済んでから行うため、確かめる前に queuedDone で待つ。
 // 本文の欄とボタンが入ったカードと、カードの外の欄を置き、見張りを付ける
 function place() {
   const card = document.body.appendChild(document.createElement("article"));
@@ -28,41 +32,51 @@ it("始めは選んでいない。カードの中を選ぶと、選んでいる�
   const { focus, textarea } = place();
   expect(focus.selected).toBe(false);
   textarea.focus();
-  flushSync();
   expect(focus.selected).toBe(true);
 });
 
-it("カードの外へ選択が移ったら、選んでいないことにし、離れたと知らせる", () => {
+it("カードの外へ選択が移ったら、選んでいないことにし、離れたと知らせる", async () => {
   const { focus, onleave, textarea, outside } = place();
   textarea.focus();
   outside.focus();
-  flushSync();
+  await queuedDone();
   expect(focus.selected).toBe(false);
   expect(onleave).toHaveBeenCalledOnce();
 });
 
-it("どこも選ばずに離れた(何もない所を押した等)ときも、離れたと知らせる", () => {
+it("どこも選ばずに離れた(何もない所を押した等)ときも、離れたと知らせる", async () => {
   const { onleave, textarea } = place();
   textarea.focus();
   textarea.blur();
+  await queuedDone();
   expect(onleave).toHaveBeenCalledOnce();
 });
 
-it("カードの中で選択が移っても(本文からボタンへ)、離れたとはみなさない", () => {
+it("カードの中で選択が移っても(本文からボタンへ)、離れたとはみなさない", async () => {
   const { focus, onleave, textarea, button } = place();
   textarea.focus();
   button.focus();
-  flushSync();
+  await queuedDone();
   expect(focus.selected).toBe(true);
   expect(onleave).not.toHaveBeenCalled();
 });
 
-it("ページそのものから離れたとき(ファイルを選ぶ画面・ほかのアプリ)は、離れたとはみなさず、選んだまま", () => {
+it("ページそのものから離れたとき(ファイルを選ぶ画面・ほかのアプリ)は、離れたとはみなさず、選んだまま", async () => {
   const { focus, onleave, textarea } = place();
   textarea.focus();
   vi.spyOn(document, "hasFocus").mockReturnValue(false);
   textarea.blur();
-  flushSync();
+  await queuedDone();
+  expect(focus.selected).toBe(true);
+  expect(onleave).not.toHaveBeenCalled();
+});
+
+it("いったん外れても、すぐにカードの中へ選択が戻れば(知らせが済む前に)、離れたとはみなさない", async () => {
+  const { focus, onleave, textarea } = place();
+  textarea.focus();
+  textarea.blur();
+  textarea.focus();
+  await queuedDone();
   expect(focus.selected).toBe(true);
   expect(onleave).not.toHaveBeenCalled();
 });
@@ -81,7 +95,7 @@ it("カードの外を選んでいるときに画面を閉じても、知らせ�
   expect(onleave).not.toHaveBeenCalled();
 });
 
-it("見張りを止めたら、離れても閉じても知らせない", () => {
+it("見張りを止めたら、離れても閉じても知らせない", async () => {
   const card = document.body.appendChild(document.createElement("article"));
   const textarea = card.appendChild(document.createElement("textarea"));
   onTestFinished(() => card.remove());
@@ -91,5 +105,25 @@ it("見張りを止めたら、離れても閉じても知らせない", () => {
   stop();
   closePage();
   textarea.blur();
+  await queuedDone();
+  expect(onleave).not.toHaveBeenCalled();
+});
+
+// ゴミ箱に入れた等で、選んだままのカードを Svelte が片付けるとき。ブラウザは、片付ける最中に選択が外れたと知らせる
+it("選んだままのカードを片付けても、エラーにせず、離れたとも知らせない(カードごと消え、片付けるものがない)", async () => {
+  // 知らせを受ける処理の中のエラーは、呼んだ側には届かず、ページのエラーになる
+  const errors: unknown[] = [];
+  const onerror = (e: ErrorEvent) => {
+    errors.push(e.error);
+    e.preventDefault();
+  };
+  window.addEventListener("error", onerror);
+  onTestFinished(() => window.removeEventListener("error", onerror));
+  const onleave = vi.fn();
+  const { rerender } = await render(FocusedCard, { focus: new CardFocus(onleave), shown: true });
+  (page.getByRole("button", { name: "カードのボタン" }).element() as HTMLElement).focus();
+  await rerender({ shown: false });
+  await queuedDone();
+  expect(errors).toEqual([]);
   expect(onleave).not.toHaveBeenCalled();
 });
