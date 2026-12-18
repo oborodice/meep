@@ -71,6 +71,18 @@ it("ページそのものから離れたとき(ファイルを選ぶ画面・ほ
   expect(onleave).not.toHaveBeenCalled();
 });
 
+it("重ねて出す画面(モーダルの dialog。画像を大きく見る画面等)へ移っても、離れたとはみなさず、選んだまま", async () => {
+  const { focus, onleave, textarea } = place();
+  const dialog = document.body.appendChild(document.createElement("dialog"));
+  dialog.appendChild(document.createElement("button"));
+  onTestFinished(() => dialog.remove());
+  textarea.focus();
+  dialog.showModal();
+  await queuedDone();
+  expect(focus.selected).toBe(true);
+  expect(onleave).not.toHaveBeenCalled();
+});
+
 it("いったん外れても、すぐにカードの中へ選択が戻れば(知らせが済む前に)、離れたとはみなさない", async () => {
   const { focus, onleave, textarea } = place();
   textarea.focus();
