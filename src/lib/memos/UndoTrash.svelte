@@ -49,8 +49,10 @@
         onfocus={() => setHeld("focused", true)}
         onblur={() => setHeld("focused", false)}
         {onkeydown}
-        {@attach (button) => button.focus({ preventScroll: true })}>元に戻す</button
+        {@attach (button) => button.focus({ preventScroll: true })}
       >
+        元に戻す
+      </button>
     </div>
   {/key}
 </LiveRegion>

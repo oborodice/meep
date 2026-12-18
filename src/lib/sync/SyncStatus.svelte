@@ -83,11 +83,9 @@
   <div
     class={["alert text-sm", NOTICE_ENTER, notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
-    <span
-      >{notice?.text}{#if syncStatus.outdated}<UpdateButton
-          bind:element={updateButton}
-        />{/if}</span
-    >
+    <span>
+      {notice?.text}{#if syncStatus.outdated}<UpdateButton bind:element={updateButton} />{/if}
+    </span>
   </div>
 {/snippet}
 <LiveRegion shown={notice?.urgent === true} urgent>{@render body()}</LiveRegion>

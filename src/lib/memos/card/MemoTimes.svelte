@@ -12,8 +12,9 @@
 </script>
 
 <!-- 日時は <time> で囲み、機械が読める書き方(世界協定時の ISO 8601)も持たせる -->
-{#snippet time(at: number)}<time datetime={new Date(at).toISOString()}>{formatMemoTime(at)}</time
-  >{/snippet}
+{#snippet time(at: number)}<time datetime={new Date(at).toISOString()}>
+    {formatMemoTime(at)}
+  </time>{/snippet}
 
 <!-- 本文より目立たないよう、一番小さい文字(12px)にする -->
 <p class={["text-xs text-base-content/70", className]}>
