@@ -10,6 +10,11 @@
 </script>
 
 <!-- 1文が収まらない狭い画面では、行の長さをそろえて折る(text-balance。最後の行だけが短くならないように) -->
-<p class="my-auto py-8 text-center text-balance text-base-content/70">
+<!-- 最後の1件を消して空になったときに選べるよう、プログラムからだけ選べるようにする(Tab ではたどらない。trash-focus.ts) -->
+<p
+  class="my-auto py-8 text-center text-balance text-base-content/70"
+  tabindex="-1"
+  data-empty-message
+>
   {#each sentences as sentence, i (i)}<span class="block">{sentence}</span>{/each}
 </p>
