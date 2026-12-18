@@ -9,9 +9,12 @@ import {
 import { NavigationRoute, registerRoute } from "workbox-routing";
 import { waitsForUser } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
+import { reopenAfterYielding } from "#shared/db";
 import { SYNC_TAG, sendAll } from "#shared/send";
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] };
+
+reopenAfterYielding();
 
 // ビルド時に vite-plugin-pwa が差し込んだファイルの一覧(HTML・JS・CSS・アイコン)を、
 // インストールのときにキャッシュし、以後はキャッシュから返す(ネットワークを待たない)

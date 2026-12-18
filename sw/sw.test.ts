@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerRoute, type NavigationRoute } from "workbox-routing";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
+import { reopenAfterYielding } from "#shared/db";
 import { SYNC_TAG, sendAll } from "#shared/send";
 
 // キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える。
@@ -21,6 +22,8 @@ vi.mock("workbox-routing", async (importOriginal) => ({
 // 送信待ちを送る処理は、テストごとに結果を決める(送る中身は shared/send の結合テストで確かめている)。
 // 本物の shared/send は、読み込むだけで端末の保存(IndexedDB)を開くため、合図の名前ごと置き換える
 vi.mock("#shared/send", () => ({ SYNC_TAG: "outbox", sendAll: vi.fn() }));
+// 端末の保存も同じく、読み込むだけで開くため置き換える(開き直す動きは shared/db の結合テストで確かめている)
+vi.mock("#shared/db", () => ({ reopenAfterYielding: vi.fn() }));
 
 // ブラウザの sync イベント(sw/background-sync.d.ts)のうち、Service Worker が使う分
 type SyncNotice = Pick<SyncEvent, "tag" | "waitUntil">;
@@ -30,6 +33,8 @@ let syncListener: (event: SyncNotice) => void;
 let messageListener: (event: Pick<ExtendableMessageEvent, "data">) => void;
 // 画面を開くリクエストの扱い(登録したもの)
 let navigationRoute: NavigationRoute;
+// 読み込んだときに、譲った後も開き直すよう頼んだ回数
+let reopenRequests: number;
 // 待たずに交代する(skipWaiting)。呼ばれたかを確かめる
 const skipWaiting = vi.fn<() => Promise<void>>();
 
@@ -47,6 +52,7 @@ beforeAll(async () => {
   await import("./sw");
   // 登録した記録は、テストごとに消されるため、読み込んだときに取っておく
   navigationRoute = vi.mocked(registerRoute).mock.calls[0][0] as NavigationRoute;
+  reopenRequests = vi.mocked(reopenAfterYielding).mock.calls.length;
 });
 
 // tag の知らせを送り、ブラウザに渡した処理(waitUntil)を返す。渡さなければ undefined。
@@ -59,6 +65,10 @@ function sync(tag: string): { waited: Promise<unknown> | undefined } {
 
 beforeEach(() => {
   vi.mocked(sendAll).mockResolvedValue();
+});
+
+it("読み込んだら、端末の保存を、譲った後も開き直すようにする", () => {
+  expect(reopenRequests).toBe(1);
 });
 
 describe("画面を開くリクエスト", () => {
