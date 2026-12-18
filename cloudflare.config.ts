@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
     // (worker/index.ts の scheduled)
     triggers: [triggers.scheduled({ schedule: "0 19 * * *" })],
     env: {
-      // 秘密の値。本番は Cloudflare の secret、手元は .dev.vars に置く
+      // 秘密の値(どちらも必須)。本番は .dev.vars.production、手元は .dev.vars に置く(.dev.vars.example)
       PASSPHRASE: bindings.secret(),
       API_TOKEN: bindings.secret(),
       // 本番のビルドには ID を書かない。デプロイのときに、この名前の D1 を自分のアカウントで探し、なければ作る

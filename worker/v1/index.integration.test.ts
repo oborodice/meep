@@ -44,7 +44,7 @@ describe("専用トークン", () => {
     await expectInvalid(res);
   });
 
-  it("サーバに専用トークンが入っていなければ、誰も通さない", async () => {
+  it("サーバの専用トークンが空なら、誰も通さない", async () => {
     const res = await app.request(
       "/api/v1/nothing",
       { headers: bearer("anything") },
