@@ -50,3 +50,7 @@ $ npm test   # unit, integration and browser tests (Vitest)
 
 - a pre-commit hook that formats and lints the staged files and runs the type checks (Lefthook)
 - headless Chromium for the browser tests (Playwright)
+
+## License
+
+[MIT](LICENSE)
