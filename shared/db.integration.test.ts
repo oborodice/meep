@@ -1,4 +1,4 @@
-import { openDB, type IDBPDatabase } from "idb";
+import { deleteDB, openDB, type IDBPDatabase } from "idb";
 import { describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, type MemoField } from "./api";
 import {
@@ -19,6 +19,7 @@ import {
   putMemo,
   putReceivedImage,
   removeOutboxEntry,
+  reopenAfterYielding,
   requeueImages,
 } from "./db";
 import {
@@ -461,5 +462,22 @@ describe("全部消す(deleteAll。このファイルの最後)", () => {
   it("データベースごと消す(メモ・カテゴリ・画像・送信待ち・受け取った番号の、どれも残らない)", async () => {
     await deleteAll();
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain("meep");
+  });
+});
+
+// 「全部消す」の後に置く。開き直すのは Service Worker だけのため、ここで初めて Service Worker として動かす
+describe("Service Worker は、譲った後に開き直す(このファイルの最後)", () => {
+  it("譲った後も、次に使うときに開き直して保存できる", async () => {
+    reopenAfterYielding();
+    putMemo(memo("a"));
+    await vi.waitFor(async () => expect(await getMemo("a")).toEqual(memo("a")));
+  });
+
+  it("ほかの所(サインアウトした画面)がデータベースを消しても、開き直して、消した後のデータベースを使う", async () => {
+    await deleteDB("meep");
+    expect(await getMemo("a")).toBeUndefined();
+
+    putMemo(memo("b"));
+    await vi.waitFor(async () => expect(await getMemo("b")).toEqual(memo("b")));
   });
 });

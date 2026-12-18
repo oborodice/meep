@@ -80,7 +80,7 @@ function listeners() {
   };
 }
 
-// 新しい版に譲って、接続を閉じたか。閉じた後の書き込みは、全て失敗する
+// 新しい版に譲って、接続を閉じたか。閉じた後の書き込みは、全て失敗する(Service Worker は、次に使うときに開き直す)
 let yielded = false;
 
 // 新しい版に譲ったことを知らせる先(画面は「画面が古い」にし、書くのを止める)
@@ -89,55 +89,79 @@ export const onYielded = yieldedListeners.add;
 
 const DB_NAME = "meep";
 
-const db = openDB<MeepDB>(DB_NAME, DB_VERSION, {
-  upgrade(db) {
-    // 回しながら消すため、先に名前の一覧を写しておく
-    for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name);
-    db.createObjectStore("memos", { keyPath: "id" });
-    db.createObjectStore("categories", { keyPath: "id" });
-    db.createObjectStore("images", { keyPath: ["id", "kind"] });
-    db.createObjectStore("outbox", { keyPath: "id" });
-    db.createObjectStore("meta");
-  },
-  // 新しい版がこのデータベースを開こうとしたら、こちらの接続を閉じて譲る。
-  // 古いタブや Service Worker が開いたままだと、新しい版の作り直しが待たされるため。閉じた側は、次に開いたときに新しい版で動く。
-  // 閉じた後に打った内容は保存できないため、譲ったことを知らせる(黙って消えないように)
-  blocking() {
-    yielded = true;
-    yieldedListeners.notify();
-    void db.then((db) => db.close());
-  },
-});
+// 譲った後に、次に使うときに開き直すか(Service Worker だけ。reopenAfterYielding)
+let reopens = false;
+let db = open();
+
+// Service Worker が初めに呼ぶ。譲った後も、次に使うときに開き直す。
+// Service Worker は、打った内容を持たず、画面のように読み込み直されることもないため。
+// 開き直さないと、ブラウザに止められるまで、裏での送信が閉じた接続で失敗し続ける
+// (画面は開き直さない。古いタブが、サインアウトで消したメモ等を書き戻さないように)
+export function reopenAfterYielding(): void {
+  reopens = true;
+}
+
+// 譲った後なら、開き直してから返す
+function connection(): ReturnType<typeof open> {
+  if (yielded && reopens) {
+    yielded = false;
+    db = open();
+  }
+  return db;
+}
+
+function open() {
+  const opening = openDB<MeepDB>(DB_NAME, DB_VERSION, {
+    upgrade(db) {
+      // 回しながら消すため、先に名前の一覧を写しておく
+      for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name);
+      db.createObjectStore("memos", { keyPath: "id" });
+      db.createObjectStore("categories", { keyPath: "id" });
+      db.createObjectStore("images", { keyPath: ["id", "kind"] });
+      db.createObjectStore("outbox", { keyPath: "id" });
+      db.createObjectStore("meta");
+    },
+    // 新しい版がこのデータベースを開こうとしたら、こちらの接続を閉じて譲る。
+    // 古いタブや Service Worker が開いたままだと、新しい版の作り直しが待たされるため。閉じた側は、次に開いたときに新しい版で動く。
+    // 閉じた後に打った内容は保存できないため、譲ったことを知らせる(黙って消えないように)
+    blocking() {
+      yielded = true;
+      yieldedListeners.notify();
+      void opening.then((db) => db.close());
+    },
+  });
+  return opening;
+}
 
 export async function getAllMemos(): Promise<Memo[]> {
-  return (await db).getAll("memos");
+  return (await connection()).getAll("memos");
 }
 
 export async function getMemo(id: string): Promise<Memo | undefined> {
-  return (await db).get("memos", id);
+  return (await connection()).get("memos", id);
 }
 
 export async function getAllCategories(): Promise<Category[]> {
-  return (await db).getAll("categories");
+  return (await connection()).getAll("categories");
 }
 
 export async function getCategory(id: string): Promise<Category | undefined> {
-  return (await db).get("categories", id);
+  return (await connection()).get("categories", id);
 }
 
 // 端末に残した画像。なければ undefined
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
-  return (await (await db).get("images", [id, kind]))?.blob;
+  return (await (await connection()).get("images", [id, kind]))?.blob;
 }
 
 // サーバから読んだ画像を、端末に残す。送信待ちには積まない(サーバから来たものを送り返さないため)
 export async function putReceivedImage(id: string, kind: ImageKind, blob: Blob): Promise<void> {
-  await (await db).put("images", { id, kind, blob });
+  await (await connection()).put("images", { id, kind, blob });
 }
 
 // サーバからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
 export async function getSeq(store: SyncedStore): Promise<number> {
-  return (await (await db).get("meta", `${store}Seq`)) ?? 0;
+  return (await (await connection()).get("meta", `${store}Seq`)) ?? 0;
 }
 
 // サーバから受け取ったメモの変更を反映し、受け取った番号を覚える(1つのトランザクション)。
@@ -161,7 +185,7 @@ async function applyRemoteTo<S extends SyncedStore>(
   remote: Remote<Synced[S]>[],
   seq: number,
 ): Promise<AppliedChanges<Synced[S]>> {
-  const tx = (await db).transaction([storeName, "images", "outbox", "meta"], "readwrite");
+  const tx = (await connection()).transaction([storeName, "images", "outbox", "meta"], "readwrite");
   const store = tx.objectStore(storeName);
   const outbox = tx.objectStore("outbox");
   const applied: AppliedChanges<Synced[S]> = { saved: [], deleted: [] };
@@ -196,12 +220,12 @@ async function applyRemoteTo<S extends SyncedStore>(
 }
 
 export async function getOutbox(): Promise<OutboxEntry[]> {
-  return (await db).getAll("outbox");
+  return (await connection()).getAll("outbox");
 }
 
 // 送り終えた送信待ちを消す。送っている間に同じものが積み直されていたら(token が違えば)消さない
 export async function removeOutboxEntry(entry: OutboxEntry): Promise<void> {
-  const tx = (await db).transaction("outbox", "readwrite");
+  const tx = (await connection()).transaction("outbox", "readwrite");
   const current = await tx.store.get(entry.id);
   if (current?.token === entry.token) await tx.store.delete(entry.id);
   await tx.done;
@@ -256,25 +280,26 @@ function writeWithOutbox<S extends OutboxStore, R>(
 ): void {
   const token = crypto.randomUUID();
   const now = Date.now();
-  db.then((db) => {
-    const tx = db.transaction([storeName, "images", "outbox"], "readwrite");
-    const outbox = tx.objectStore("outbox");
-    const cleanup = { images: tx.objectStore("images"), outbox };
-    const queue = async () => {
-      const [written, current] = await Promise.all([
-        write(tx.objectStore(storeName), cleanup),
-        outbox.get(id),
-      ]);
-      await outbox.put({
-        ...op(written, current),
-        id,
-        token,
-        // まだ送っていない前の変更があれば、その積んだ時刻を引き継ぐ
-        queuedAt: current?.queuedAt ?? now,
-      });
-    };
-    return Promise.all([queue(), tx.done]);
-  })
+  connection()
+    .then((db) => {
+      const tx = db.transaction([storeName, "images", "outbox"], "readwrite");
+      const outbox = tx.objectStore("outbox");
+      const cleanup = { images: tx.objectStore("images"), outbox };
+      const queue = async () => {
+        const [written, current] = await Promise.all([
+          write(tx.objectStore(storeName), cleanup),
+          outbox.get(id),
+        ]);
+        await outbox.put({
+          ...op(written, current),
+          id,
+          token,
+          // まだ送っていない前の変更があれば、その積んだ時刻を引き継ぐ
+          queuedAt: current?.queuedAt ?? now,
+        });
+      };
+      return Promise.all([queue(), tx.done]);
+    })
     .then(queuedListeners.notify)
     .catch((error: unknown) => {
       console.error(error);
@@ -288,14 +313,14 @@ function writeWithOutbox<S extends OutboxStore, R>(
 // (この後の書き込みは失敗するが、読み込み直す前のため、失敗としては知らせない)
 export async function deleteAll(): Promise<void> {
   yielded = true;
-  (await db).close();
+  (await connection()).close();
   await deleteDB(DB_NAME);
 }
 
 // サーバに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。
 // 積み直したら true。送る処理が、その場で送るため、送る処理への知らせ(onQueued)は出さない
 export async function requeueImages(ids: readonly string[]): Promise<boolean> {
-  const tx = (await db).transaction(["images", "outbox"], "readwrite");
+  const tx = (await connection()).transaction(["images", "outbox"], "readwrite");
   const images = tx.objectStore("images");
   const outbox = tx.objectStore("outbox");
   const now = Date.now();
