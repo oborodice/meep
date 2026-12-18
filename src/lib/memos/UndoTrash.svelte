@@ -20,6 +20,13 @@
     else memos.releaseUndo();
   }
 
+  // 知らせが消えたら(押した・時間が過ぎた・続けて入れて出し直した)、乗せている・選んでいる印を戻す。
+  // 消えた要素からは、マウスが離れた・選択が外れたの知らせが来ないため。残すと、次の知らせの時間が止まったままになる
+  function forgetHeld() {
+    held.focused = false;
+    held.hovered = false;
+  }
+
   // Esc で離れたら、削除したカードの隣を選ぶ(戻さないと決めたものとする)
   function onkeydown(e: KeyboardEvent) {
     if (e.key !== "Escape") return;
@@ -40,6 +47,7 @@
       class={["alert", NOTICE_ENTER]}
       onmouseenter={() => setHeld("hovered", true)}
       onmouseleave={() => setHeld("hovered", false)}
+      {@attach () => forgetHeld}
     >
       <span>ゴミ箱に移動しました。</span>
       <button
