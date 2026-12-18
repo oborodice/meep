@@ -146,16 +146,8 @@ async function runSend(): Promise<boolean> {
     void pull();
     return true;
   } catch (error) {
-    // サインインが要るときは送り直さない(送信待ちは残したまま、画面でサインインを促す)
-    if (error instanceof api.UnauthorizedError) {
-      session.requireSignIn();
-      return false;
-    }
-    // 画面が古いときも送り直さない(送信待ちは残したまま、画面で新しい版にするよう促す)
-    if (error instanceof api.OutdatedError) {
-      syncStatus.setOutdated();
-      return false;
-    }
+    // サインインが要る・画面が古いときは、送り直しても送れないため送り直さない(送信待ちは残す)
+    if (askUser(error)) return false;
     console.error(error);
     syncStatus.setFailing(true);
     retryTimer = setTimeout(sendOutbox, retryDelay);
@@ -191,9 +183,16 @@ async function receive(): Promise<boolean> {
       return true;
     });
   } catch (error) {
-    if (error instanceof api.UnauthorizedError) session.requireSignIn();
-    else if (error instanceof api.OutdatedError) syncStatus.setOutdated();
-    else console.error(error);
+    if (!askUser(error)) console.error(error);
     return false;
   }
+}
+
+// 利用者の操作を待つ失敗なら、画面で促し、true を返す。
+// サインインが要る(401)ならサインインを、画面が古い(409)なら新しい版にするよう促す
+function askUser(error: unknown): boolean {
+  if (error instanceof api.UnauthorizedError) session.requireSignIn();
+  else if (error instanceof api.OutdatedError) syncStatus.setOutdated();
+  else return false;
+  return true;
 }
