@@ -1,6 +1,8 @@
 // カードを選んでいるか(カードの中に選択がある)と、カードから離れたとき。{@attach focus.attach} でカードに付ける。
 // 選択がカードの中で移る(本文からカードの中のボタンへ等)間は、離れたとみなさない。
 // ページそのものから離れたとき(画像のファイルを選ぶ画面・ほかのアプリ)も、戻ってくるため離れたとみなさない。
+// 重ねて出す画面(モーダルの dialog。カードの画像を大きく見る画面等)へ移ったときも、閉じると戻ってくるため、離れたとみなさない
+// (離れたとみなすと、選んでいる間だけ並べる画像のボタンが消え、閉じたときに戻る先がなくなるため)。
 // 選んだままタブを閉じたときは、離れたことが知らされないため、閉じるときにも離れたとして知らせる(選んだままにはする)。
 // 離れたときの処理は、選択が外れた知らせが済んでから行う(すぐには行わない)
 export class CardFocus {
@@ -28,6 +30,7 @@ export class CardFocus {
       // カードが消えていれば、片付けるものもないため何もしない。選択がカードに戻っていれば、離れていない
       queueMicrotask(() => {
         if (!card.isConnected || card.contains(document.activeElement)) return;
+        if (inModal(document.activeElement)) return;
         this.#selected = false;
         this.#onleave();
       });
@@ -44,4 +47,9 @@ export class CardFocus {
       window.removeEventListener("pagehide", onpagehide);
     };
   };
+}
+
+// 重ねて出す画面(モーダルの dialog)の中か
+function inModal(element: EventTarget | null): boolean {
+  return element instanceof Element && element.closest("dialog:modal") !== null;
 }

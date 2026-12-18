@@ -8,6 +8,7 @@ import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
 import { ALL, TRASH, categoryRoute } from "./lib/nav/routes";
 import { STEP } from "./lib/memos/IncrementalList.svelte";
+import { THUMBNAIL_SLOTS } from "./lib/memos/card/CardThumbnails.svelte";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSession } from "./test/fake-session.svelte";
@@ -466,7 +467,7 @@ describe("画像の拡大表示", () => {
     await expect.element(memoCards.nth(0)).toHaveValue("メモA");
   });
 
-  // 開くと選択が画面へ移り、カードからはいったん離れる。閉じると、選択がカードの本文に戻る
+  // 開くと選択が画面へ移るが、閉じると戻ってくるため、カードから離れたとはみなさない(card-focus.svelte.ts)
   it("選んでいるカードから開いて閉じると、カードは選んだまま。本文が空でも、画像があれば消さない", async () => {
     fakeMemos.list = [memo("a", "", { images: [memoImage("i")] })];
     await render(App);
@@ -481,6 +482,22 @@ describe("画像の拡大表示", () => {
     await expect.element(memoCards.nth(0)).toHaveFocus();
     await expect.element(removeButton).toBeInTheDocument();
     expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+  });
+
+  // 選んでいる間だけ並べる画像(枠に収まらない分)から開いても、閉じたら開いたボタンに戻る
+  it("選んでいるカードの、枠に収まらない画像からキーボードで開いて閉じると、開いたボタンに戻る", async () => {
+    const images = Array.from({ length: THUMBNAIL_SLOTS + 1 }, (_, i) => memoImage(`i${i}`));
+    fakeMemos.list = [memo("a", "メモA", { images })];
+    await render(App);
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    const last = page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 1}を拡大表示` });
+    await userEvent.click(memoCards.nth(0));
+    last.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(dialog.getByRole("button", { name: "閉じる" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(last).toHaveFocus();
   });
 });
 
