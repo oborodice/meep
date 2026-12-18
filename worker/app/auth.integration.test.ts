@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { devices, signInAttempts } from "../schema";
 import { currentBuild } from "../test/build";
-import { signInCookie } from "../test/sign-in";
+import { postSignIn, signInCookie } from "../test/sign-in";
 import { expectInvalid } from "../test/responses";
 
 const SECOND = 1000;
@@ -17,15 +17,7 @@ const TOKEN_COOKIE = "meep_token";
 // D1 を直接読み書きするとき(アプリと同じく Drizzle で。列の名前と型を schema.ts と合わせて確かめられるように)
 const db = drizzle(env.DB);
 
-// 送った中身をそのままサインインに送り、応答を返す(受け付ける値を確かめるときは、これを直接使う)
-function postSignIn(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
-  return exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
-    method: "POST",
-    headers: { "content-type": "application/json", ...currentBuild, ...headers },
-    body: JSON.stringify(body),
-  });
-}
-
+// パスフレーズでサインインし、応答を返す(受け付ける値を確かめるときは、postSignIn を直接使う)
 function signIn(
   passphrase: string = env.PASSPHRASE,
   headers: Record<string, string> = {},

@@ -4,6 +4,8 @@ import { server } from "#shared/test/server";
 import { deleteDB as deleteDatabase } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
+import { silenceErrors } from "../../test/console";
+import { gate } from "../../test/gate";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -24,11 +26,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// 失敗を確かめるテストで、コンソールに出るエラーを黙らせる(出たかを確かめるときは、返す spy を使う)
-function silenceErrors() {
-  return vi.spyOn(console, "error").mockImplementation(() => {});
-}
-
 // 読み込む処理
 
 // ブラウザの仕組みを置いてから、同期の処理と、それが使う状態・補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
@@ -44,14 +41,6 @@ async function load(options?: BrowserOptions) {
     helpers: await import("#shared/test/memos"),
     categoryHelpers: await import("#shared/test/categories"),
   };
-}
-
-// 待つ処理
-
-// 開けるまで待たせる仕掛け。送っている最中・受け取りの最中を作るのに使う
-function gate() {
-  const { promise: opened, resolve: open } = Promise.withResolvers<void>();
-  return { opened, open };
 }
 
 // サーバの応え方

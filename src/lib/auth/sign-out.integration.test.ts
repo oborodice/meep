@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
 import { idle, useFakeClock } from "../../test/clock";
+import { silenceErrors } from "../../test/console";
+import { gate } from "../../test/gate";
 
 // 画面の読み込み直し(location.reload)の代わり
 const reload = vi.fn();
@@ -43,21 +45,11 @@ function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: numbe
   };
 }
 
-// 開けるまで待たせる仕掛け。受け取りの最中を作るのに使う
-function gate() {
-  const { promise: opened, resolve: open } = Promise.withResolvers<void>();
-  return { opened, open };
-}
-
 // サインアウトした後に、端末に残っているメモと送信待ち。サインアウトしたタブの接続は閉じているため、読み込み直した接続で読む
 async function storedAfterSignOut() {
   vi.resetModules();
   const { getAllMemos, getOutbox } = await import("#shared/db");
   return { memos: await getAllMemos(), outbox: await getOutbox() };
-}
-
-function silenceErrors() {
-  return vi.spyOn(console, "error").mockImplementation(() => {});
 }
 
 describe("サインアウトできたとき", () => {
