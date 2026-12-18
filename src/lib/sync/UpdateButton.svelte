@@ -26,6 +26,9 @@
   class="link whitespace-nowrap aria-disabled:cursor-default aria-disabled:no-underline"
   aria-disabled={busy}
   bind:this={element}
-  onclick={busy ? undefined : onclick}>{busy ? "更新しています…" : "更新する"}</button
->{#if failed}<span role="alert">更新できませんでした。通信の状態を確認し、再度試してください。</span
-  >{/if}
+  onclick={busy ? undefined : onclick}
+>
+  {busy ? "更新しています…" : "更新する"}
+</button>{#if failed}<span role="alert">
+    更新できませんでした。通信の状態を確認し、再度試してください。
+  </span>{/if}

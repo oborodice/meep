@@ -37,8 +37,10 @@
       aria-expanded={expanded}
       {title}
       onclick={() => (expanded = !expanded)}
-      bind:this={element}>{title}</button
+      bind:this={element}
     >
+      {title}
+    </button>
   {:else}
     <span class="block truncate" {title} bind:this={element}>{title}</span>
   {/if}

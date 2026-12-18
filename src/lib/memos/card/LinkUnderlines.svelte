@@ -41,9 +41,9 @@
     aria-hidden="true"
     {@attach follow}
   >
-    {#each parts as part, i (i)}{#if part.link}<span class="underline decoration-base-content"
-          >{part.text}</span
-        >{:else}{part.text}{/if}{/each}
+    {#each parts as part, i (i)}{#if part.link}<span class="underline decoration-base-content">
+          {part.text}
+        </span>{:else}{part.text}{/if}{/each}
   </div>
   {@render children()}
 </div>
