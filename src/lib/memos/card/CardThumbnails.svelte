@@ -59,14 +59,18 @@
     {#if overflow}
       <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない)。
            濃さは35%。暗いテーマで白っぽい画像のときも、「+N」の文字が読めるように(40%では、比が4.1しかなかった。35%なら4.9) -->
-      <li class={[frame, "relative"]} aria-label="ほかに{rest}枚">
-        <div class="size-full opacity-35">
-          <CardThumbnail id={images[shown.length].id} label="" />
+      <!-- 切り取る枠(overflow-hidden)は内側に置き、ボタンは外に重ねる(ボタンを Tab で選んだときの線が、枠で切れないように)。
+           ボタンの名前は、見えている「+N」で始める(声で操作する人が、見えている文字で押せるように) -->
+      <li class="relative" aria-label="ほかに{rest}枚">
+        <div class={frame}>
+          <div class="size-full opacity-35">
+            <CardThumbnail id={images[shown.length].id} label="" />
+          </div>
         </div>
         {@render openButton(
           shown.length,
-          `画像${shown.length + 1}から拡大表示`,
-          "absolute inset-0 grid place-items-center text-lg font-semibold",
+          `+${rest} 画像${shown.length + 1}から拡大表示`,
+          "absolute inset-0 grid place-items-center rounded-box text-lg font-semibold",
           `+${rest}`,
         )}
       </li>
