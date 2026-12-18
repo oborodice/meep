@@ -26,6 +26,9 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # テスト用の Chromium も、postinstall で入る
       - run: npm ci
+      # Chromium が要るものと、日本語のフォントを入れる(ブラウザのテストは、「あ」の幅で折り返しを測るため。
+      # Ubuntu には日本語のフォントがなく、手元と幅が変わって落ちる)
+      - run: npx --no -- playwright install-deps chromium
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check
