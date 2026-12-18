@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { APP_NAME } from "#shared/app";
+  import LiveRegion from "../LiveRegion.svelte";
   import { MediaQuery } from "svelte/reactivity";
   import IconButton from "../IconButton.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
-  import { NAMES } from "./routes";
+  import { NAMES, pathOf } from "./routes";
   import PageTitle from "./PageTitle.svelte";
   import Sidebar from "./Sidebar.svelte";
   import { focusWhenVisible } from "./focus-when-visible";
@@ -29,6 +31,25 @@
     return current.kind === "category"
       ? (categories.get(current.id)?.name ?? "")
       : NAMES[current.kind];
+  });
+
+  // タブの題は「今の画面の名前 - アプリ名」(タブが並んだとき・履歴で、どの画面か分かるように。
+  // 狭いタブで後ろが切れても、画面の名前が残るよう前に置く)。名前がまだないカテゴリはアプリ名だけ。
+  // 消えたら(サインアウトしてサインイン画面になる等)、アプリ名だけに戻す
+  $effect(() => {
+    document.title = title ? `${title} - ${APP_NAME}` : APP_NAME;
+    return () => (document.title = APP_NAME);
+  });
+
+  // 画面を移ったら、その画面の名前を読み上げる(見えない人にも、移ったと分かるように)。選んでいる場所は動かさない。
+  // 開いたときは読まない(移ったのではないため)。同じ画面のまま名前が変わったとき(カテゴリの名前の変更)も読まない
+  let announced = $state("");
+  let shownPath = pathOf(route.current);
+  $effect(() => {
+    const path = pathOf(route.current);
+    if (path === shownPath) return;
+    shownPath = path;
+    announced = title;
   });
 
   // 上の列の高さ(名前を広げると高くなる)。サイドバー・画面の中身を、その下に合わせるため。
@@ -144,6 +165,7 @@
     <path d={MENU} />
   </IconButton>
   <PageTitle {title} />
+  <LiveRegion shown={announced !== ""} class="sr-only">{announced}</LiveRegion>
   <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->
   <div class="ml-auto flex shrink-0 items-center gap-2">
     {@render actions()}

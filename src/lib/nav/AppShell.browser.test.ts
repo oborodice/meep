@@ -12,6 +12,7 @@ import { ALL, TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import AppShell from "./AppShell.svelte";
+import { APP_NAME } from "#shared/app";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
 import { emulateMedia } from "../../test/chromium";
@@ -113,6 +114,46 @@ it("上の列に、今の画面の名前と、右に置くものを出し、そ�
   await expect.element(content).toBeVisible();
   fakeRoute.current = TRASH;
   await expect.element(title).toHaveTextContent("ゴミ箱");
+});
+
+describe("今の画面の名前を、上の列のほかにも伝える", () => {
+  // 画面の名前の読み上げ(画面の外の、読み上げだけの囲み)
+  const announcement = page.getByRole("status");
+
+  it("タブの題を「画面の名前 - アプリ名」にし、移ったら変える。名前がまだないカテゴリはアプリ名だけ", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    await show();
+    expect(document.title).toBe(`全てのメモ - ${APP_NAME}`);
+    fakeRoute.current = categoryRoute("c1");
+    await expect.poll(() => document.title).toBe(`買い物 - ${APP_NAME}`);
+    fakeRoute.current = categoryRoute("missing");
+    await expect.poll(() => document.title).toBe(APP_NAME);
+  });
+
+  it("消えたら(サインアウト等)、タブの題をアプリ名に戻す", async () => {
+    const { unmount } = await show();
+    unmount();
+    expect(document.title).toBe(APP_NAME);
+  });
+
+  it("画面を移ったら、その画面の名前を読み上げる(開いたときは、読まない)", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    await show();
+    await expect.element(announcement).toBeEmptyDOMElement();
+    fakeRoute.current = categoryRoute("c1");
+    await expect.element(announcement).toHaveTextContent("買い物");
+    fakeRoute.current = TRASH;
+    await expect.element(announcement).toHaveTextContent("ゴミ箱");
+  });
+
+  it("同じ画面のまま名前が変わっても(カテゴリの名前の変更)、読み上げない(移ったのではないため)", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    fakeRoute.current = categoryRoute("c1");
+    await show();
+    fakeCategories.list = [category("c1", "食べ物")];
+    await expect.poll(() => document.title).toBe(`食べ物 - ${APP_NAME}`);
+    await expect.element(announcement).toBeEmptyDOMElement();
+  });
 });
 
 it("上の列の下に、ほかの線と同じ色の線を引く(スクロールした中身との境目が分かるように)", async () => {
