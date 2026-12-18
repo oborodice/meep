@@ -311,6 +311,23 @@ describe("画像を付ける・外す", () => {
     await expect.element(attachButton).not.toBeInTheDocument();
   });
 
+  it("キーボードで「画像を添付」を押して選んでも、縮めている間に離れた扱いにしない(本文が空でも消さずに、付け足す)", async () => {
+    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    await shown("");
+    await userEvent.click(input);
+    (attachButton.element() as HTMLButtonElement).focus();
+    await userEvent.upload(fileInput, [imageFile("a")]);
+    await expect.poll(() => resizeImage).toHaveBeenCalledOnce();
+    // 押せないボタンから選択が外れるのは、次に描くときのため、しばらく待つ
+    await quietPeriod();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(attachButton.element());
+
+    finish(resized("a"));
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+  });
+
   it("付けられなかった画像は付け足さず、知らせはカードから離れても出したまま", async () => {
     vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
     await shown("本文");

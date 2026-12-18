@@ -51,12 +51,32 @@ it("ボタンには、渡したクラスを付け、決まった形(正方形)�
   expect(box.width).toBe(box.height);
 });
 
-it("ほか(押したときの処理・押せないか等)は、そのままボタンに渡す", async () => {
+it("ほか(押したときの処理・aria-expanded 等)は、そのままボタンに渡す", async () => {
   const onclick = vi.fn();
   await show({ onclick, "aria-expanded": true });
   await userEvent.click(button);
   expect(onclick).toHaveBeenCalledOnce();
   await expect.element(button).toHaveAttribute("aria-expanded", "true");
+});
+
+it("inactive の間は、押せないと伝え、押しても何もしない。押しは下へ素通りさせず、ボタンで受ける。指の形のカーソルにしない", async () => {
+  const onclick = vi.fn();
+  const { rerender } = await show({ onclick, inactive: true });
+  await expect.element(button).toHaveAttribute("aria-disabled", "true");
+  // disabled にはしない(押した後に押せなくすると、選択がボタンから外れるため)
+  expect((button.element() as HTMLButtonElement).disabled).toBe(false);
+  await button.click({ force: true });
+  expect(onclick).not.toHaveBeenCalled();
+  const box = button.element().getBoundingClientRect();
+  const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  expect(button.element().contains(hit)).toBe(true);
+  await userEvent.hover(button, { force: true });
+  expect(getComputedStyle(button.element()).cursor).toBe("default");
+
+  await rerender({ inactive: false });
+  await expect.element(button).toHaveAttribute("aria-disabled", "false");
+  await button.click();
+  expect(onclick).toHaveBeenCalledOnce();
 });
 
 it("busy の間は、アイコンを回る印に替える", async () => {

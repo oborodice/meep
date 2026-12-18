@@ -52,7 +52,7 @@ it("押しても、入力欄から選択を移さない(カードでは、入力
   expect(document.activeElement).toBe(textarea);
 });
 
-it("縮めている間は、選べず、ボタンのアイコンを回る印に替え、縮めていると読み上げに伝える(文字は見せない)。縮め終えたら戻る", async () => {
+it("縮めている間は、押せなくし、ボタンのアイコンを回る印に替え、縮めていると読み上げに伝える(文字は見せない)。縮め終えたら戻る", async () => {
   const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
   vi.mocked(resizeImage).mockReturnValue(promise);
   const attachments = new Attachments();
@@ -62,19 +62,19 @@ it("縮めている間は、選べず、ボタンのアイコンを回る印に�
   expect(status.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
   // 回る印の出し方は IconButton のテストで確かめている。ここは、アイコンを替えさせているか
   expect(attachButton.element().querySelector("svg")).toBeNull();
-  await expect.element(attachButton).toBeDisabled();
+  await expect.element(attachButton).toHaveAttribute("aria-disabled", "true");
   await expect.element(fileInput).toBeDisabled();
 
   finish(resized("a"));
   await adding;
   await expect.element(status).toBeEmptyDOMElement();
   expect(attachButton.element().querySelector("svg")).not.toBeNull();
-  await expect.element(attachButton).toBeEnabled();
+  await expect.element(attachButton).toHaveAttribute("aria-disabled", "false");
   await expect.element(fileInput).toBeEnabled();
 });
 
 it(`上限(${MAX_IMAGES}枚)に達していれば、選べない`, async () => {
   await show(new Attachments(() => MAX_IMAGES));
-  await expect.element(attachButton).toBeDisabled();
+  await expect.element(attachButton).toHaveAttribute("aria-disabled", "true");
   await expect.element(fileInput).toBeDisabled();
 });

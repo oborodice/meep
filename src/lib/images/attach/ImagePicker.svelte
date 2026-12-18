@@ -21,12 +21,14 @@
 
 <!-- ファイルを選ぶ欄は隠し、ボタンから開く(隠した欄には Tab で移れないため、キーボードでも押せるボタンにする)。
      押しても入力欄を選んだままにする(カードでは、入力欄から離れるとボタンごと隠れ、押せなくなるため)。
-     縮めている間は押せなくし、アイコンを回る印に替える(押せないことと、待っていることが分かるように) -->
+     縮めている間・上限に達したら、押せない見た目にし、押しても何もしない(IconButton の inactive。キーボードで押した後に
+     disabled にすると、選択がボタンから外れ、カードでは、離れた扱いで空のカードを消してしまったため)。
+     縮めている間は、アイコンを回る印に替える(押せないことと、待っていることが分かるように) -->
 <IconButton
   label="画像を添付"
   size="md"
   busy={attachments.resizing}
-  disabled={!attachments.canPick}
+  inactive={!attachments.canPick}
   onpointerdown={keepFocus}
   onclick={() => fileInput.click()}
 >

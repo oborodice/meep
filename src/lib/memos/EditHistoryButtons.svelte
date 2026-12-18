@@ -4,22 +4,13 @@
   import type { EditHistory } from "./edit-history.svelte";
 
   // 本文の「取り消し」「やり直し」のボタン(曲がった矢印)。書く欄とカードで、「画像を添付」の右に置く。
-  // 戻せるものがなければ、押せない見た目にする。disabled にはしない(押せないボタンは押すと入力欄から選択が外れ、
-  // カードでは、ボタンごと隠れてしまうため。押しても何もしない)。daisyUI の押せない見た目(btn-disabled)は、
-  // 押しても下へ素通りさせる(下の何もない所を押したことになり、選択が外れる)ため、押しを受けるよう戻す
+  // 戻せるものがなければ、押せない見た目にし、押しても何もしない(IconButton の inactive)
   let { history }: { history: EditHistory } = $props();
 </script>
 
 <!-- 押しても入力欄を選んだままにする(続けて打てるように。カードでは、入力欄から離れるとボタンごと隠れるため) -->
 {#snippet button(label: string, enabled: boolean, onclick: () => void, head: string, curve: string)}
-  <IconButton
-    {label}
-    size="md"
-    class={[!enabled && "btn-disabled pointer-events-auto"]}
-    aria-disabled={!enabled}
-    onpointerdown={keepFocus}
-    {onclick}
-  >
+  <IconButton {label} size="md" inactive={!enabled} onpointerdown={keepFocus} {onclick}>
     <path d={head} /><path d={curve} />
   </IconButton>
 {/snippet}

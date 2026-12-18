@@ -37,10 +37,9 @@ it("できないときは、押せないと伝える(押せるかは、打つ・
   await expect.element(redoButton).toHaveAttribute("aria-disabled", "false");
 });
 
-it("押しても(押せないときも)、入力欄から選択を移さない(カードでは、離れるとボタンごと隠れるため)", async () => {
+// 押せないときも押しを受けることは、IconButton のテストで確かめている
+it("押しても、入力欄から選択を移さない(カードでは、離れるとボタンごと隠れるため)", async () => {
   const textarea = await withTextarea();
-  await undoButton.click({ force: true });
-  expect(document.activeElement).toBe(textarea);
   await userEvent.keyboard("a");
   await undoButton.click();
   expect(document.activeElement).toBe(textarea);
