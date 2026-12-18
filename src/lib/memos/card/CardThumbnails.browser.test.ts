@@ -74,6 +74,15 @@ it(`${THUMBNAIL_SLOTS + 1}枚からは、${THUMBNAIL_SLOTS - 1}枚と、残り�
   ).toEqual(images(THUMBNAIL_SLOTS).map(({ id }) => id));
 });
 
+it("「+N」のボタンは、名前を見えている「+N」で始め、Tab で選んだときの線を枠で切らない", async () => {
+  await render(CardThumbnails, { images: images(THUMBNAIL_SLOTS + 1) });
+  const button = list.getByRole("button", { name: /^\+2 / });
+  await expect.element(button).toHaveTextContent("+2");
+  // ボタンから一覧までの間に、はみ出した所を切り取る囲みがない
+  for (let el = button.element().parentElement; el && el !== list.element(); el = el.parentElement)
+    expect(getComputedStyle(el).overflow).toBe("visible");
+});
+
 // 後ろの画像の色は分からないため、一番読みにくい画像(明るいテーマでは黒、暗いテーマでは白)の色で測る
 it.each([
   ["light", "black"],
@@ -89,10 +98,11 @@ it.each([
     const faded = more.element().querySelector("img")!;
     const opacity = opacityWithin(faded, more.element());
     const text = more.getByText("+2").element();
+    const frame = more.element().firstElementChild!;
     expect(
       // 枠の背景(bg-base-200。透けない)の上に、薄くした画像を重ねる
       contrastOver(getComputedStyle(text).color, [
-        getComputedStyle(more.element()).backgroundColor,
+        getComputedStyle(frame).backgroundColor,
         `color-mix(in srgb, ${image} ${opacity * 100}%, transparent)`,
       ]),
     ).toBeGreaterThanOrEqual(4.5);
@@ -172,7 +182,9 @@ describe("押して大きく見る", () => {
   it("「+N」を押すと、その枠の画像から開く", async () => {
     const all = images(THUMBNAIL_SLOTS + 2);
     await render(CardThumbnails, { images: all });
-    await userEvent.click(page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS}から拡大表示` }));
+    await userEvent.click(
+      page.getByRole("button", { name: `+3 画像${THUMBNAIL_SLOTS}から拡大表示` }),
+    );
     expect(viewer.current).toEqual({ items: all, start: THUMBNAIL_SLOTS - 1 });
   });
 
