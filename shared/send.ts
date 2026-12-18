@@ -19,7 +19,7 @@ export const SYNC_TAG = "outbox";
 // 送る処理のロック(Web Locks)の名前。タブ・Service Worker のどこから送っても、同じ名前で待ち合わせる
 const SEND_LOCK = "meep-send";
 
-// 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・通信の失敗)があれば、そこで投げる。
+// 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・400 以外の 4xx・通信の失敗)があれば、そこで投げる。
 // サインインが要るとき(401)は UnauthorizedError、画面が古いとき(409)は OutdatedError を投げる。
 // 画像は、メモ・カテゴリより先に送る(送信待ちは ID の順に読まれるため、並べ直す)。
 // メモが先に届くと、ほかの端末が、まだサーバにない画像を読みに行くため。
@@ -68,16 +68,18 @@ async function send(entry: OutboxEntry): Promise<boolean> {
   // 401(未サインイン・期限切れ)はサインインすれば、409(画面が古い)は新しい版にすれば送れるため、捨てずに残して投げる
   // (古い画面の送信が断られて、書いたメモが消えないように)
   api.throwIfWaitsForUser(response);
-  // 400等は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)。
-  // 古い画面は先に 409 で止まるため、ここに来るのは不具合のときだけ。メモそのものは端末に残る
-  if (response.status >= 400 && response.status < 500) {
+  // 400(中身が正しくない)は送り直しても直らないため、記録して捨てる(詰まって後ろの変更が送れなくなるのを防ぐ)。
+  // 古い画面は先に 409 で止まるため、ここに来るのは不具合のときだけ。メモそのものは端末に残る。
+  // サーバが送信待ちに返す 4xx は、ほかに 401・409 だけ。それ以外の 4xx(Cloudflare が上限・混雑で返すもの等)は、
+  // 待てば通りうるため、捨てずに 500 と同じく送り直す
+  if (response.status === 400) {
     console.error(
       `Dropped outbox entry: ${entry.store} ${entry.op} ${entry.id} (${response.status})`,
     );
     await removeOutboxEntry(entry);
     return false;
   }
-  // 500等・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
+  // 500等・400 以外の 4xx・通信の失敗(fetch が投げる)は、送信待ちに残して後で送り直す
   throw new Error(
     `Failed to send outbox entry: ${entry.store} ${entry.op} ${entry.id} (${response.status})`,
   );
