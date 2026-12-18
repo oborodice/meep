@@ -12,8 +12,7 @@ const app = new OpenAPIHono<AppEnv>();
 const unauthorized = { message: { error: "Unauthorized" } };
 
 // 専用トークンだけで通す(サインインした端末の Cookie では通さない)。
-// サーバに API_TOKEN が入っていなければ、誰も通さない(外部用を使っていないだけの、ふつうの状態のため、
-// パスフレーズがないときのように投げず、断るだけにする)。
+// API_TOKEN が空なら、誰も通さない(空のトークンで通さないため)。
 // bearerAuth は、英数字と ._~+/- (末尾の = は許す)以外の文字を含むトークンを、比べる前に 400 で断るため、
 // API_TOKEN はその文字だけで作る
 app.use(
