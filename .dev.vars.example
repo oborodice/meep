@@ -1,5 +1,5 @@
-# 手元の開発用。本番では `wrangler secret put PASSPHRASE` で設定する
+# 手元の開発用。本番では `cf workers secrets update PASSPHRASE` で設定する
 PASSPHRASE=change-me
 # 外部から使う API(/api/v1)の専用トークン。英数字で作る(例: `openssl rand -hex 32`。記号の多くは使えない)。
-# 本番では `wrangler secret put API_TOKEN` で設定する
+# 本番では `cf workers secrets update API_TOKEN` で設定する
 API_TOKEN=change-me-too

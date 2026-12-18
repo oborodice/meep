@@ -4,7 +4,6 @@ logs
 npm-debug.log*
 
 node_modules
-dist
 # Vitest のブラウザのテストが、失敗したときの画面の写真を残す
 .vitest
 *.local
@@ -19,7 +18,6 @@ app.config.local.ts
 .DS_Store
 
 # Cloudflare
-.wrangler
 # cf が作るもの(手元の D1・R2、ビルドの出力、型)
 .cloudflare
 .dev.vars*
