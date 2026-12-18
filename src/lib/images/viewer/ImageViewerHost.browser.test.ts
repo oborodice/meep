@@ -44,6 +44,16 @@ it("画面で閉じると、何も出していない状態に戻す", async () =
   expect(viewer.current).toBeNull();
 });
 
+it("閉じた後に、もう一度開くと、また出す(2回目は、初めに読み込んだ画面を使う)", async () => {
+  await render(ImageViewerHost);
+  viewer.open([memoImage("a")], 0);
+  await dialog.getByRole("button", { name: "閉じる" }).click();
+  // 閉じたときに戻した履歴が戻り終えるまで待つ(押し直す間に戻り終える、使うときと同じにする)
+  await mark.settled();
+  viewer.open([memoImage("a"), memoImage("b")], 1);
+  await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
+});
+
 it("消えたら(サインイン画面に切り替わった等)、閉じた状態にする(戻ったときに開き直さない)", async () => {
   const { unmount } = await render(ImageViewerHost);
   viewer.open([memoImage("a")], 0);
