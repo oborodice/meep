@@ -33,12 +33,15 @@
   }
 </script>
 
-<!-- 文字の左端を、メニューのほかの行(「テーマ」)にそろえる。ボタンの内側の余白の分だけ左右へ広げる -->
+<!-- 文字の左端を、メニューのほかの行(「テーマ」)にそろえる。ボタンの内側の余白の分だけ左右へ広げる。
+     サインアウトの最中は押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]) -->
 <button
   type="button"
   class="btn btn-ghost btn-sm -mx-2 w-[calc(100%+1rem)] justify-start px-2 font-normal"
-  disabled={busy}
-  onclick={() => confirmDialog.open()}
+  aria-disabled={busy}
+  onclick={() => {
+    if (!busy) confirmDialog.open();
+  }}
 >
   サインアウト
 </button>

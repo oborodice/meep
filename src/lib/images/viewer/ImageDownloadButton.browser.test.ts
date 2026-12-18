@@ -44,6 +44,21 @@ it("大きい画像を読み終えるまでは押せず、読めたら押せる�
   expect(saveImage).toHaveBeenCalledWith(blob, `name-of-${blob.type}`);
 });
 
+it("画像が替わって読み直している間も、選択はボタンに残し、押しても保存しない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
+  vi.mocked(loadImage)
+    .mockResolvedValueOnce(webp())
+    .mockReturnValueOnce(new Promise(() => {}));
+  const { rerender } = await render(ImageDownloadButton, { id: "a" });
+  await expect.element(button).toBeEnabled();
+  (button.element() as HTMLButtonElement).focus();
+  await rerender({ id: "b" });
+  await expect.element(button).toBeDisabled();
+  await quietPeriod();
+  await expect.element(button).toHaveFocus();
+  await button.click({ force: true });
+  expect(saveImage).not.toHaveBeenCalled();
+});
+
 it("読めなかったら(オフラインで端末にもない等)、押せないまま", async () => {
   vi.mocked(loadImage).mockResolvedValue(undefined);
   await render(ImageDownloadButton, { id: "a" });

@@ -5,6 +5,7 @@ import { render } from "vitest-browser-svelte";
 import { syncNow } from "./sync";
 import { syncStatus } from "./sync-status.svelte";
 import SyncButton from "./SyncButton.svelte";
+import { quietPeriod } from "../../test/wait";
 
 // 送る・受け取る処理と、結果を出す先を置き換え、押したときに何を呼ぶかを見る
 vi.mock("./sync", () => ({ syncNow: vi.fn() }));
@@ -50,6 +51,18 @@ it("同期している間は押せず、アイコンを回す。終わったら�
   finish(true);
   await expect.element(button).toBeEnabled();
   expect(spinning(container)).toBe(false);
+});
+
+it("同期している間も、選択はボタンに残し、押しても重ねて同期しない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
+  const finish = pendingSync();
+  await render(SyncButton);
+  await button.click();
+  await expect.element(button).toBeDisabled();
+  await quietPeriod();
+  await expect.element(button).toHaveFocus();
+  await button.click({ force: true });
+  expect(syncNow).toHaveBeenCalledOnce();
+  finish(true);
 });
 
 it("動きを減らす設定の端末では、同期している間も回さない(押せない見た目で、最中だと分かる)", async () => {

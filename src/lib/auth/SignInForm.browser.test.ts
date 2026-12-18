@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { resumeSync } from "../sync/sync";
 import SignInForm from "./SignInForm.svelte";
+import { quietPeriod } from "../../test/wait";
 import { type SignInResult, session } from "./session.svelte";
 
 // サインインと同期の再開の行き先。サーバとのやり取りは、session と sync のテストで確かめている
@@ -194,6 +195,19 @@ it("送り直したら、前の結果の文言を消す", async () => {
   holdSignIn();
   await userEvent.click(signInButton);
   await expect.element(alert).not.toBeInTheDocument();
+});
+
+it("送っている間も、選択はボタンに残し、押しても・Enter でも重ねて送らない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
+  await render(SignInForm);
+  holdSignIn();
+  await userEvent.fill(passphrase, TYPED);
+  await userEvent.click(signInButton);
+  await expect.element(signInButton).toBeDisabled();
+  await quietPeriod();
+  await expect.element(signInButton).toHaveFocus();
+  await userEvent.click(signInButton, { force: true });
+  await userEvent.type(passphrase, "{Enter}");
+  expect(session.signIn).toHaveBeenCalledOnce();
 });
 
 it("送っている間は、ボタンを押せず、返事が来たら、また押せる", async () => {

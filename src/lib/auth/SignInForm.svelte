@@ -30,6 +30,7 @@
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
+    if (submitting) return;
     submitting = true;
     failure = null;
     const result = await session.signIn(passphrase);
@@ -76,5 +77,6 @@
       {message(failure)}{#if failure.kind === "outdated"}<UpdateButton />{/if}
     </p>
   {/if}
-  <button class="btn btn-primary" type="submit" disabled={submitting}>サインイン</button>
+  <!-- 送っている間は押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]。Enter で送るのも onsubmit で止める) -->
+  <button class="btn btn-primary" type="submit" aria-disabled={submitting}>サインイン</button>
 </form>

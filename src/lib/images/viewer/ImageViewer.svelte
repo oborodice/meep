@@ -83,10 +83,7 @@
      ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため) -->
 {#snippet moveButton(step: number, label: string, side: string, arrow: string)}
   <button
-    class={[
-      "btn btn-circle pointer-events-auto absolute top-1/2 -translate-y-1/2 aria-disabled:cursor-default",
-      side,
-    ]}
+    class={["btn btn-circle absolute top-1/2 -translate-y-1/2", side]}
     type="button"
     aria-label={label}
     title={label}
@@ -130,16 +127,20 @@
     </div>
     <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる) -->
     <p class="absolute top-4 left-4 text-sm" role="status">{index + 1} / {items.length}</p>
-    <!-- 右上に、ダウンロードと閉じるを並べる。ダウンロードは、メモに添付した画像だけ(付ける前の画像は、元のファイルが手元にあるため) -->
+    <!-- 右上に、ダウンロードと閉じるを並べる。ダウンロードは、メモに添付した画像だけ(付ける前の画像は、元のファイルが手元にあるため)。
+         開いたときは、閉じるを選ぶ(autofocus。dialog の中で最初に選ぶものを決める、HTML の決まった書き方。
+         書かないと、前に並ぶダウンロードを選ぶ。読み終えるまで押せないボタンのため、閉じるのほうがよい) -->
     <div class="absolute top-2 right-2 flex gap-2">
       {#if "id" in current}
         <ImageDownloadButton id={current.id} />
       {/if}
+      <!-- svelte-ignore a11y_autofocus -->
       <button
         class="btn btn-circle"
         type="button"
         aria-label="閉じる"
         title="閉じる"
+        autofocus
         onclick={() => dialog.close()}
       >
         <Icon size="md"><path d={CROSS} /></Icon>
@@ -148,9 +149,8 @@
     <!-- 前へ・次へは、画面の縦の真ん中の左右の端に置く(払えることが分かりにくいPCでも、移れると分かるように)。
          端では押せないと見た目と読み上げで伝え(aria-disabled。daisyUI が押せないボタンの見た目にする)、押しても何もしない(canMove で止める)。
          disabled にしないのは、押して端に着いたボタンが選べなくなり、選択がページに落ちて、矢印キーも効かなくなるため。
-         押せないボタンは、daisyUI がマウスを素通りさせる(pointer-events: none)が、受けるように戻す。
-         素通りすると、後ろの、押すと閉じる所に届き、端のボタンを押しただけで閉じてしまうため。
-         マウスの形は、押せないため、指の形にしない -->
+         押しは、押せない間もボタンで受ける(app.css の .btn[aria-disabled="true"])。素通りすると、後ろの、押すと閉じる所に届き、
+         端のボタンを押しただけで閉じてしまうため -->
     {#if items.length > 1}
       {@render moveButton(-1, "前の画像", "left-2", "m15 18-6-6 6-6")}
       {@render moveButton(1, "次の画像", "right-2", "m9 18 6-6-6-6")}

@@ -1,5 +1,5 @@
 import { expect, it, onTestFinished, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { updateApp } from "./update";
 import UpdateButton from "./UpdateButton.svelte";
@@ -33,6 +33,17 @@ it("押したら新しい版に切り替え、切り替えている間は押せ�
   await expect.element(button).toHaveAccessibleName("更新しています…");
 });
 
+it("切り替えている間も、選択はボタンに残し、押しても重ねて切り替えない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
+  pendingUpdate();
+  await render(UpdateButton);
+  await button.click();
+  await expect.element(button).toBeDisabled();
+  await quietPeriod();
+  await expect.element(button).toHaveFocus();
+  await button.click({ force: true });
+  expect(updateApp).toHaveBeenCalledOnce();
+});
+
 it("文の一部に見えるよう、背景のない下線付きの文字にし、色は周りに合わせ、途中で折り返さない", async () => {
   const { container } = await render(UpdateButton);
   container.style.color = "rgb(200, 0, 0)";
@@ -41,6 +52,17 @@ it("文の一部に見えるよう、背景のない下線付きの文字にし�
   expect(style.textDecorationLine).toBe("underline");
   expect(style.color).toBe("rgb(200, 0, 0)");
   expect(style.whiteSpace).toBe("nowrap");
+});
+
+it("切り替えている間は、下線を消し、指の形のカーソルにしない(押せないと見て分かるように)", async () => {
+  pendingUpdate();
+  await render(UpdateButton);
+  await button.click();
+  await expect.element(button).toBeDisabled();
+  await userEvent.hover(button, { force: true });
+  const style = getComputedStyle(button.element());
+  expect(style.textDecorationLine).toBe("none");
+  expect(style.cursor).toBe("default");
 });
 
 it("切り替えられたら、読み込み直すまで押せないままにする", async () => {

@@ -34,13 +34,14 @@
   }
 </script>
 
-<!-- 閉じるボタンと同じ形にする。アイコンは、下向きの矢印と受け皿(ダウンロードでよく使う形) -->
+<!-- 閉じるボタンと同じ形にする。アイコンは、下向きの矢印と受け皿(ダウンロードでよく使う形)。
+     読めるまでは押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]。画像を移ると読み直すため) -->
 <button
   class="btn btn-circle"
   type="button"
   aria-label="ダウンロード"
   title="ダウンロード"
-  disabled={!blob}
+  aria-disabled={!blob}
   {onclick}
 >
   <Icon size="md">

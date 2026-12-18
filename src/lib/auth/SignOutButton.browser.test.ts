@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { signOut, type SignOutResult } from "./sign-out";
 import SignOutButton from "./SignOutButton.svelte";
+import { quietPeriod } from "../../test/wait";
 
 // サインアウトの行き先。サーバとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
 vi.mock("./sign-out", () => ({ signOut: vi.fn() }));
@@ -155,6 +156,17 @@ it("サインアウトの最中は、押せない", async () => {
   await expect.element(signOutButton).toBeDisabled();
   resolve({ kind: "failed" });
   await expect.element(signOutButton).toBeEnabled();
+});
+
+it("サインアウトの最中も、選択はボタンに残し、押しても確かめの画面を出さない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
+  vi.mocked(signOut).mockReturnValueOnce(new Promise(() => {}));
+  await render(SignOutButton);
+  await confirmSignOut();
+  await expect.element(signOutButton).toBeDisabled();
+  await quietPeriod();
+  await expect.element(signOutButton).toHaveFocus();
+  await signOutButton.click({ force: true });
+  await expect.element(confirmDialog).not.toBeInTheDocument();
 });
 
 it("失敗の知らせの文字は14px(ほかの失敗の知らせとそろえる)", async () => {

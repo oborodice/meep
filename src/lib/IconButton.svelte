@@ -10,9 +10,7 @@
   // element: ボタンの要素(使う側が、選んでいる場所をボタンに移すとき等に使う)。
   // title: マウスを重ねたときの名前を、読み上げの名前と分けるとき(読み上げにだけ、どのメモのものか等を足すとき。既定は label)
   // inactive: 今は押せないとき。押せない見た目にし、読み上げにも伝え(aria-disabled)、押しても何もしない。
-  // disabled にはしない(押した後に押せなくすると、選択がボタンからページへ外れ、カードではボタンごと隠れ、
-  // 大きく見る画面では矢印キーも効かなくなるため)。daisyUI の押せない見た目(btn-disabled)は、押しを下へ素通りさせる
-  // (下の何もない所を押したことになり、選択が外れる)ため、押しを受けるよう戻す。カーソルは、押せる印(指の形)にしない
+  // disabled にはしない(app.css の .btn[aria-disabled="true"]。カードでは、選択が外れるとボタンごと隠れる)
   let {
     label,
     title = label,
@@ -42,11 +40,7 @@
 </script>
 
 <button
-  class={[
-    "btn btn-ghost btn-square btn-sm",
-    inactive && "btn-disabled pointer-events-auto cursor-default",
-    className,
-  ]}
+  class={["btn btn-ghost btn-square btn-sm", className]}
   type="button"
   aria-label={label}
   aria-disabled={inactive}
