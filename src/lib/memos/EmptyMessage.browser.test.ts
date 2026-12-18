@@ -29,6 +29,15 @@ it("1文なら、そのまま1行に出す", async () => {
   expect(isOneLine(element)).toBe(true);
 });
 
+it("プログラムからだけ選べる(空になったときに選ぶため。Tab ではたどらない)", async () => {
+  await render(EmptyMessage, { text: "ゴミ箱は空です。" });
+  // 文ごとの行ではなく、文言全体を選ぶ
+  const element = page.getByText("ゴミ箱は空です。").element().closest("p")!;
+  expect(element.tabIndex).toBe(-1);
+  element.focus();
+  expect(document.activeElement).toBe(element);
+});
+
 it("ふつうの大きさの文字で、左右の真ん中にそろえ、控えめな色でも読める(比4.5以上)", async () => {
   await render(EmptyMessage, { text: TEXT });
   await expect.element(message).toBeVisible();

@@ -36,6 +36,16 @@ it("カードが1枚だけなら、書く欄", () => {
   expect(document.activeElement).toBe(form);
 });
 
+it("隣がなければ(ゴミ箱の最後の1件)、消えた後に出る、空の文言を選ぶ", () => {
+  const main = document.createElement("main");
+  main.innerHTML = '<ul><li><article data-memo-id="a"><textarea></textarea></article></li></ul>';
+  document.body.append(main);
+  rememberNeighbor(main.querySelector("textarea")!);
+  main.innerHTML = '<p tabindex="-1" data-empty-message>ゴミ箱は空です。</p>';
+  focusNeighbor();
+  expect(document.activeElement).toBe(main.querySelector("p"));
+});
+
 it("隣が、もう画面にないとき(消えた等)は、何も選ばない", () => {
   const { cards } = page(["a", "b"]);
   rememberNeighbor(cards[0]);
