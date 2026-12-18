@@ -403,15 +403,6 @@ describe("広い画面", () => {
     expect(readSidebarOpen()).toBe(true);
   });
 
-  // 開け閉めの動きが終わるのを待つ
-  async function settled() {
-    await Promise.all(
-      column()
-        .getAnimations({ subtree: true })
-        .map((a) => a.finished),
-    );
-  }
-
   // 要素で動いているもの(変わっている CSS の名前・かける時間・始めるまでの待ち・動き方)
   function moving(element: Element) {
     return element.getAnimations().map((a) => {
@@ -430,7 +421,7 @@ describe("広い画面", () => {
       // (同時でないと、サイドバーの右の端が列の端とずれる)
       expect(moving(side)).toContainEqual(["width", 300, 0, "ease-out"]);
       expect(moving(sidebar.element())).toContainEqual(["translate", 300, 0, "ease-out"]);
-      await settled();
+      await animationsDone(column());
       // 終わり: 閉じたら幅0で見えず、中身は左へずれる。開いたら240pxで、中身は元の位置
       expect(side.getBoundingClientRect().width).toBe(open ? 240 : 0);
       expect(getComputedStyle(side).visibility).toBe(open ? "visible" : "hidden");
@@ -450,7 +441,7 @@ describe("広い画面", () => {
   it("閉じたら、サイドバーの中は Tab で選べない", async () => {
     await show();
     await menuButton.click();
-    await settled();
+    await animationsDone(column());
     // 上の列から、ページの終わりまで Tab で進む(開いていれば、上の列の次に中身、その次にサイドバーに着く)
     menuButton.element().focus();
     for (let i = 0; i < 10; i++) {

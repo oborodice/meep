@@ -1,7 +1,5 @@
 <script lang="ts">
   import LiveRegion, { NOTICE_ENTER } from "../LiveRegion.svelte";
-  import { prefersReducedMotion } from "svelte/motion";
-  import { fly } from "svelte/transition";
   import { tick } from "svelte";
   import { memos } from "./memos.svelte";
   import { focusCard, focusNeighbor } from "./trash-focus";
@@ -40,7 +38,6 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class={["alert", NOTICE_ENTER]}
-      in:fly|global={{ y: 16, duration: prefersReducedMotion.current ? 0 : 200 }}
       onmouseenter={() => setHeld("hovered", true)}
       onmouseleave={() => setHeld("hovered", false)}
     >

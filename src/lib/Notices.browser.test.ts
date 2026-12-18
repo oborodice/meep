@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../test/fake-sync-status.svelte";
+import { emulateMedia } from "../test/chromium";
 import { isInert } from "../test/inert";
 import NoticesWithSpace from "../test/NoticesWithSpace.svelte";
 import { quietPeriod } from "../test/wait";
@@ -90,6 +91,17 @@ it("どちらの知らせも、出るたびに動く(読み上げの囲みは置
       .some((animation) => (animation as CSSAnimation).animationName === "toast"),
   );
   expect(running).toEqual([true, true]);
+});
+
+it("動きを減らす設定の端末では、どちらの知らせも動かさずに出す", async () => {
+  await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
+  await render(NoticesWithSpace);
+  bothDue();
+  await expect.element(undoButton).toBeVisible();
+  const moving = [syncNotice, undoButton].map(
+    (shown) => shown.element().closest(".alert")!.getAnimations().length,
+  );
+  expect(moving).toEqual([0, 0]);
 });
 
 it("知らせが出たら、余白をその高さまで広げる", async () => {

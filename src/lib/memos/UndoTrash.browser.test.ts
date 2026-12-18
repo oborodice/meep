@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { focusCard, focusNeighbor } from "./trash-focus";
 import UndoTrash from "./UndoTrash.svelte";
+import { animationsDone } from "../../test/wait";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -39,10 +40,15 @@ it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
 it("続けて入れたら、出し直す(新しく入れたことが分かるように)", async () => {
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);
-  // 出るときの動きが終わってから、続けて入れる
-  const running = () => notice.element().getAnimations({ subtree: true });
+  // 出るときの動き(CSS の animation)が終わってから、続けて入れる。
+  // ボタンの色の移り変わり(transition)は、前のテストの選択等でも動くため、数えない
+  const running = () =>
+    notice
+      .element()
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation instanceof CSSAnimation);
   await expect.poll(() => running().length).toBeGreaterThan(0);
-  await Promise.all(running().map((animation) => animation.finished));
+  await animationsDone(notice.element());
   fakeMemos.justTrashed = "b";
   await expect.poll(() => running().length).toBeGreaterThan(0);
 });
