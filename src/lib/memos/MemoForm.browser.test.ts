@@ -318,6 +318,19 @@ describe("画像を添付", () => {
     expect(await addedNames()).toEqual(["a", "c"]);
   });
 
+  it("キーボードで「×」を押して外したら、隣の画像の「×」、なくなったら入力欄を選ぶ(続けて外せるように)", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [await png("a"), await png("b")]);
+    await expect.poll(() => thumbnails.all().length).toBe(2);
+    page.getByRole("button", { name: "画像1を削除" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    // 残った画像が1枚目になる
+    await expect.element(page.getByRole("button", { name: "画像1を削除" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(input).toHaveFocus();
+  });
+
   // 縮めている間に画像を選べないことと知らせの文は、ImagePicker のテストで確かめている
   it("縮めている間は追加できず(Ctrl+Enter でも)、縮めていると伝える。縮め終えたら追加できる", async () => {
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();

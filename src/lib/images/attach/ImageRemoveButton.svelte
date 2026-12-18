@@ -1,10 +1,20 @@
 <script lang="ts">
   import Icon, { CROSS } from "../../Icon.svelte";
   import { keepFocus } from "../../keep-focus";
+  import { focusAfterRemoval } from "./remove-focus";
 
   // 画像のサムネイルの右上に重ねる「×」。書く欄(付ける前の画像)とカード(添付した画像)で使う。
-  // 置く側の要素を relative にする。n は何枚目か(読み上げの名前「画像Nを外す」に使う)
+  // 置く側の要素を relative にする。n は何枚目か(読み上げの名前「画像Nを削除」に使う)
   let { n, onclick }: { n: number; onclick: () => void } = $props();
+
+  // キーボードで押したとき(ボタンを選んでいる)は、外す前に、隣の「×」か本文を選んでおく(remove-focus.ts)。
+  // 外した後に選ぶと、ボタンが消えた時点で選択がページに落ち、カードは離れたとみなして「×」を隠すため。
+  // マウス・指で押したときは、入力欄を選んだままのため、そのままにする
+  function remove(e: MouseEvent) {
+    const button = e.currentTarget as HTMLElement;
+    if (document.activeElement === button) focusAfterRemoval(button)?.focus();
+    onclick();
+  }
 </script>
 
 <!-- 押しても入力欄を選んだままにする(続けて外せるように。カードでは、入力欄から離れると「×」ごと隠れるため)。
@@ -18,7 +28,8 @@
   aria-label="画像{n}を削除"
   title="画像{n}を削除"
   onpointerdown={keepFocus}
-  {onclick}
+  onclick={remove}
+  data-image-remove
 >
   <Icon size="sm"><path d={CROSS} /></Icon>
 </button>
