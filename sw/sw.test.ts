@@ -1,16 +1,21 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { registerRoute, type NavigationRoute } from "workbox-routing";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
 import { SYNC_TAG, sendAll } from "#shared/send";
 
-// キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える
+// キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える。
+// 画面を開くリクエストのうち、どれにキャッシュした画面を返すか(NavigationRoute)は、本物で確かめる(登録だけ置き換える)
 vi.mock("workbox-precaching", () => ({
   cleanupOutdatedCaches: vi.fn(),
-  createHandlerBoundToURL: vi.fn(),
+  // 本物の NavigationRoute は、渡す処理が関数かを確かめるため、関数を返す
+  createHandlerBoundToURL: vi.fn(() => () => new Response()),
   precacheAndRoute: vi.fn(),
 }));
-vi.mock("workbox-routing", () => ({
-  NavigationRoute: vi.fn(),
+// 本物の workbox-routing は、読み込むときに self(Service Worker の全体)を見るため、先に置く(中身は beforeAll で置き直す)
+vi.hoisted(() => vi.stubGlobal("self", globalThis));
+vi.mock("workbox-routing", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("workbox-routing")>()),
   registerRoute: vi.fn(),
 }));
 // 送信待ちを送る処理は、テストごとに結果を決める(送る中身は shared/send の結合テストで確かめている)。
@@ -23,12 +28,14 @@ type SyncNotice = Pick<SyncEvent, "tag" | "waitUntil">;
 // ブラウザに起こされた(sync の知らせが来た)ときの処理と、画面から知らせが来たときの処理。Service Worker を読み込んだときに取り出す
 let syncListener: (event: SyncNotice) => void;
 let messageListener: (event: Pick<ExtendableMessageEvent, "data">) => void;
+// 画面を開くリクエストの扱い(登録したもの)
+let navigationRoute: NavigationRoute;
 // 待たずに交代する(skipWaiting)。呼ばれたかを確かめる
 const skipWaiting = vi.fn<() => Promise<void>>();
 
 // Service Worker を読み込むのは1度だけにする(読み込み直すと、置き換えた sendAll や UnauthorizedError が、
 // テストの側と別のものになるため)。送信待ちを送る処理が self を使うのは読み込むときだけなので、置き換えはテストごとに戻されてよい
-// (交代する処理は、交代するときにも self を使うため、そのテストで置き直す)
+// (交代する処理と、画面を開くリクエストの判定は、そのときにも self を使うため、そのテストで置き直す)
 beforeAll(async () => {
   vi.stubGlobal("self", {
     __WB_MANIFEST: [],
@@ -38,6 +45,8 @@ beforeAll(async () => {
     },
   });
   await import("./sw");
+  // 登録した記録は、テストごとに消されるため、読み込んだときに取っておく
+  navigationRoute = vi.mocked(registerRoute).mock.calls[0][0] as NavigationRoute;
 });
 
 // tag の知らせを送り、ブラウザに渡した処理(waitUntil)を返す。渡さなければ undefined。
@@ -50,6 +59,30 @@ function sync(tag: string): { waited: Promise<unknown> | undefined } {
 
 beforeEach(() => {
   vi.mocked(sendAll).mockResolvedValue();
+});
+
+describe("画面を開くリクエスト", () => {
+  // path の画面を開くリクエストに、キャッシュした画面(index.html)を返すか
+  function servesApp(path: string): boolean {
+    // 判定の中でも self を見る(置き換えはテストごとに戻されるため、置き直す)
+    vi.stubGlobal("self", globalThis);
+    const url = new URL(path, "https://meep.example");
+    // Request は mode に navigate を指定できない(ブラウザだけが作る)ため、見られる所だけを持つものにする
+    const request = { mode: "navigate", url: url.href } as Request;
+    return Boolean(navigationRoute.match({ url, request, event: {} as never, sameOrigin: true }));
+  }
+
+  it("アプリの画面(全てのメモ・カテゴリ・ゴミ箱)には、キャッシュした画面を返す(オフラインでも開けるように)", () => {
+    expect(["/", "/category/c1", "/trash"].map(servesApp)).toEqual([true, true, true]);
+  });
+
+  it("/api/ は返さず、サーバへそのまま送る(ブラウザで API の URL を直接開いたときも、API の返事が出るように)", () => {
+    expect(["/api/v1/memos", "/api/app/memos?since=0"].map(servesApp)).toEqual([false, false]);
+  });
+
+  it("/api で始まるだけの画面のパスは、対象外にしない(/api/ の下だけを外す)", () => {
+    expect(servesApp("/apix")).toBe(true);
+  });
 });
 
 describe("ブラウザに起こされたとき(sync)", () => {
