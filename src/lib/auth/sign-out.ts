@@ -1,13 +1,14 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
-import { clearAll, getOutbox } from "#shared/db";
+import { deleteAll, getOutbox } from "#shared/db";
 import { pauseSync, resumeSync, syncNow } from "../sync/sync";
 import { syncStatus } from "../sync/sync-status.svelte";
 import { session } from "./session.svelte";
 
 // サインアウトの結果。ok のときは、画面を読み込み直している。
 // unsent は、送れていないものが残っている(消してよいかを確かめる。count はメモ・カテゴリの数で、画像だけなら 0)。
-// outdated はこの画面が古い(409)、failed はそれ以外(通信の失敗等)。unsent・outdated・failed では、何も消していない
+// outdated はこの画面が古い(409)、failed はそれ以外(通信の失敗・端末のデータを消せなかった等)。unsent・outdated・failed では、
+// 読み込み直さない
 export type SignOutResult =
   | { kind: "ok" }
   | { kind: "unsent"; count: number }
@@ -34,23 +35,31 @@ async function tellServer(): Promise<SignOutResult | undefined> {
 // 画面を読み込み直す(画面が持っているメモも消え、サインイン画面から始まる)。
 // 先に送信待ちを送り、送れないものが残れば、消さずに unsent を返す(黙ってメモを消さないように)。
 // discardUnsent なら、送れないものが残っていても消す(利用者が確かめた後)
+// 端末のデータを扱えなくても、投げずに failed を返す(押したボタンを、押せないままにしないように)
 export async function signOut({ discardUnsent = false } = {}): Promise<SignOutResult> {
-  if (!discardUnsent) {
-    await syncNow();
-    // 数え方(画像は数えない)は、同期の知らせと同じにする
-    await syncStatus.refresh();
-    if ((await getOutbox()).length > 0) return { kind: "unsent", count: syncStatus.pending };
+  try {
+    if (!discardUnsent) {
+      await syncNow();
+      // 数え方(画像は数えない)は、同期の知らせと同じにする
+      await syncStatus.refresh();
+      if ((await getOutbox()).length > 0) return { kind: "unsent", count: syncStatus.pending };
+    }
+
+    // 消した後に、受け取ったものが書き戻されないよう、同期を止めてから進める。サーバに伝えられなければ、再開する
+    // (端末のデータを消せなかったときは、再開しない。消す前に、このタブの接続を閉じているため)
+    await pauseSync();
+    const failure = await tellServer();
+    if (failure) {
+      resumeSync();
+      return failure;
+    }
+    await deleteAll();
+  } catch (error) {
+    console.error(error);
+    return { kind: "failed" };
   }
 
-  // 消した後に、受け取ったものが書き戻されないよう、同期を止めてから進める。サインアウトできなければ、再開する
-  await pauseSync();
-  const failure = await tellServer();
-  if (failure) {
-    resumeSync();
-    return failure;
-  }
-
-  await clearAll();
+  // ほかのタブは、この印が変わったのを見て読み込み直す(session.svelte.ts)
   session.requireSignIn();
   location.reload();
   return { kind: "ok" };

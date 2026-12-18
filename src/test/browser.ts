@@ -77,6 +77,10 @@ export function stubBrowser({
     dispatch(type: string): void {
       windowEvents.dispatchEvent(new Event(type));
     },
+    // ほかのタブが localStorage の key を変えた知らせ(storage)を送る(Node.js には StorageEvent がないため、key だけ持たせる)
+    storageChanged(key: string): void {
+      windowEvents.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    },
     otherTabs: {
       // このタブが、ほかのタブに送った知らせ
       posted,

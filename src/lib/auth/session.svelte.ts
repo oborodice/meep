@@ -9,6 +9,12 @@ const SIGNED_IN_KEY = "meep:signed-in";
 // サインインが要るかどうか。サーバが 401 を返したら立て(sync.ts)、サインインし直したら下ろす
 let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) === null);
 
+// ほかのタブでサインイン・サインアウトして印が変わったら、読み込み直す(サインアウトならサインイン画面に、サインインならメモの画面にする。
+// サインアウトしたタブは、端末のデータを消してから印を変えるため、読み込み直した後に、消す前のデータは出ない)
+addEventListener("storage", (e) => {
+  if (e.key === SIGNED_IN_KEY) location.reload();
+});
+
 // 端末に覚えておく印と、サインインが要るかを一緒に変える
 function setSignInRequired(value: boolean): void {
   if (value) localStorage.removeItem(SIGNED_IN_KEY);

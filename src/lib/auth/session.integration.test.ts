@@ -9,11 +9,15 @@ beforeEach(() => {
 
 // サインインしたことがあるかを決めてから、サインインの状態と見張りの補助を読み込む(見張りの補助も、同じ Svelte を使うように一緒に読み込み直す)
 async function load(signedIn = true) {
-  stubBrowser({ signedIn });
+  const browser = stubBrowser({ signedIn });
+  vi.stubGlobal("location", { reload });
   const { session } = await import("./session.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
-  return { session, watch, flushSync };
+  return { session, watch, flushSync, browser };
 }
+
+// 画面の読み込み直し(location.reload)の代わり
+const reload = vi.fn();
 
 // 429 の応答。seconds は残りの秒数(Retry-After)。省くと、付けない
 function locked(seconds?: string): Response {
@@ -102,6 +106,16 @@ describe("パスフレーズでサインインする(signIn)", () => {
     expect(await session.signIn("パスフレーズ")).toEqual({ kind: "failed" });
     expect(error).toHaveBeenCalledWith(failure);
     expect(session.signInRequired).toBe(true);
+  });
+});
+
+describe("ほかのタブでサインイン・サインアウトしたとき", () => {
+  it("印が変わったら、読み込み直す(サインアウトならサインイン画面に、サインインならメモの画面にする)", async () => {
+    const { browser } = await load();
+    browser.storageChanged("meep:theme");
+    expect(reload).not.toHaveBeenCalled();
+    browser.storageChanged(SIGNED_IN_KEY);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });
 

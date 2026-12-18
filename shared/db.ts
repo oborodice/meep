@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPObjectStore, type StoreNames } from "idb";
+import { deleteDB, openDB, type DBSchema, type IDBPObjectStore, type StoreNames } from "idb";
 import {
   MEMO_FIELDS,
   type MemoField,
@@ -87,7 +87,9 @@ let yielded = false;
 const yieldedListeners = listeners();
 export const onYielded = yieldedListeners.add;
 
-const db = openDB<MeepDB>("meep", DB_VERSION, {
+const DB_NAME = "meep";
+
+const db = openDB<MeepDB>(DB_NAME, DB_VERSION, {
   upgrade(db) {
     // 回しながら消すため、先に名前の一覧を写しておく
     for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name);
@@ -280,13 +282,14 @@ function writeWithOutbox<S extends OutboxStore, R>(
     });
 }
 
-// 端末に保存したものを全部消す(サインアウトしたとき)。メモ・カテゴリ・画像・送信待ち・受け取った番号。
-// 1つのトランザクションで消し、一部だけ残らないようにする。置き場所を足しても消し漏れないよう、名前は書き並べずに読む
-export async function clearAll(): Promise<void> {
-  const database = await db;
-  const stores = Array.from(database.objectStoreNames);
-  const tx = database.transaction(stores, "readwrite");
-  await Promise.all([...stores.map((name) => tx.objectStore(name).clear()), tx.done]);
+// 端末に保存したものを、データベースごと全部消す(サインアウトしたとき)。
+// 中身を空にするだけでは、ほかのタブ(・Service Worker)が、消した後に保存を待っていたメモ等を書き戻せるため、
+// ほかの接続には、新しい版のときと同じく譲って閉じてもらい(blocking)、閉じ終えてから消す。このタブの接続も閉じる
+// (この後の書き込みは失敗するが、読み込み直す前のため、失敗としては知らせない)
+export async function deleteAll(): Promise<void> {
+  yielded = true;
+  (await db).close();
+  await deleteDB(DB_NAME);
 }
 
 // サーバに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。

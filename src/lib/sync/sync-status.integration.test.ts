@@ -141,6 +141,17 @@ describe("送信待ちが長く残っているか", () => {
   });
 });
 
+it("数え直すときに端末を読めなければ、記録して前のままにする(投げない。待たずに呼ぶ所が多く、受け取る所がないため)", async () => {
+  const { syncStatus } = await load();
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const failure = new DOMException("Failed", "UnknownError");
+  vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementationOnce(() => {
+    throw failure;
+  });
+  await expect(syncStatus.refresh()).resolves.toBeUndefined();
+  expect(error).toHaveBeenCalledWith(failure);
+});
+
 describe("送れていないか", () => {
   it("開いたときは立っておらず、立てる・下ろすと画面に伝わる", async () => {
     const { syncStatus, watch, flushSync } = await load();

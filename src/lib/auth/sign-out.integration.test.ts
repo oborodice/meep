@@ -49,6 +49,13 @@ function gate() {
   return { opened, open };
 }
 
+// サインアウトした後に、端末に残っているメモと送信待ち。サインアウトしたタブの接続は閉じているため、読み込み直した接続で読む
+async function storedAfterSignOut() {
+  vi.resetModules();
+  const { getAllMemos, getOutbox } = await import("#shared/db");
+  return { memos: await getAllMemos(), outbox: await getOutbox() };
+}
+
 function silenceErrors() {
   return vi.spyOn(console, "error").mockImplementation(() => {});
 }
@@ -56,7 +63,7 @@ function silenceErrors() {
 describe("サインアウトできたとき", () => {
   it("送信待ちを送ってから、サーバに伝え、端末のデータを全部消し、サインインが要る状態にして読み込み直す", async () => {
     const sent = server(answers());
-    const { signOut, session, getAllMemos, getOutbox, helpers } = await load();
+    const { signOut, session, helpers } = await load();
     await helpers.save(helpers.memo("a"));
 
     expect(await signOut()).toEqual({ kind: "ok" });
@@ -65,26 +72,24 @@ describe("サインアウトできたとき", () => {
       "PATCH /api/app/memos/a",
       "POST /api/app/auth/sign-out",
     ]);
-    expect(await getAllMemos()).toEqual([]);
-    expect(await getOutbox()).toEqual([]);
+    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
     expect(session.signInRequired).toBe(true);
     expect(reload).toHaveBeenCalledOnce();
   });
 
   it("送れないものを消してよいと確かめた後(discardUnsent)は、送らずに消す", async () => {
     const sent = server(answers({ send: 500 }));
-    const { signOut, getAllMemos, getOutbox, helpers } = await load();
+    const { signOut, helpers } = await load();
     await helpers.save(helpers.memo("a"));
 
     expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
     expect(sent.requests()).toEqual(["POST /api/app/auth/sign-out"]);
-    expect(await getAllMemos()).toEqual([]);
-    expect(await getOutbox()).toEqual([]);
+    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
   });
 
   it("受け取りの最中なら、終わってから消す(受け取ったものを、消した後に書き戻さない)", async () => {
     const response = gate();
-    const { signOut, startSync, getAllMemos, helpers } = await load();
+    const { signOut, startSync, helpers } = await load();
     server(async (url) => {
       if (url.includes("/memos?since=")) {
         await response.opened;
@@ -101,7 +106,33 @@ describe("サインアウトできたとき", () => {
     expect(await done).toEqual({ kind: "ok" });
     // 受け取りが端末に書き込み終えるのを待ってから確かめる(待たないと、書き戻しが起きる前に見てしまう)
     await idle();
-    expect(await getAllMemos()).toEqual([]);
+    expect((await storedAfterSignOut()).memos).toEqual([]);
+  });
+
+  it("読み込み直すまでの間、このタブには、画面が古い・保存できないと出さない(閉じた後の保存は失敗するが、知らせない)", async () => {
+    server(answers());
+    silenceErrors();
+    const { signOut, startSync, syncStatus, putMemo, helpers } = await load();
+    startSync();
+    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    putMemo(helpers.memo("late"));
+    await idle();
+    expect([syncStatus.outdated, syncStatus.saveFailed]).toEqual([false, false]);
+  });
+
+  it("ほかのタブの端末への保存は、消した後には書き戻せない(つながりを閉じさせる)", async () => {
+    server(answers());
+    silenceErrors();
+    // ほかのタブ(先に読み込み、つながりを開いておく)
+    const otherTab = await load();
+    await otherTab.getAllMemos();
+    vi.resetModules();
+    const { signOut } = await load();
+
+    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    otherTab.putMemo(otherTab.helpers.memo("late"));
+    await idle();
+    expect((await storedAfterSignOut()).memos).toEqual([]);
   });
 });
 
@@ -163,4 +194,26 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     expect(await syncNow()).toBe(true);
     expect(sent.requests()).toContain("PATCH /api/app/memos/a");
   });
+
+  it.each([
+    ["送信待ちを読めない", "getAll"],
+    ["データベースを消せない", "deleteDatabase"],
+  ] as const)(
+    "端末のデータを扱えなければ(%s)、投げずに failed を返す(押したボタンを戻すため)",
+    async (_, failing) => {
+      server(answers());
+      silenceErrors();
+      const { signOut, session } = await load();
+      const failure = () => {
+        throw new DOMException("Failed", "UnknownError");
+      };
+      if (failing === "getAll")
+        vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementation(failure);
+      else vi.spyOn(indexedDB, "deleteDatabase").mockImplementationOnce(failure);
+
+      expect(await signOut()).toEqual({ kind: "failed" });
+      expect(session.signInRequired).toBe(false);
+      expect(reload).not.toHaveBeenCalled();
+    },
+  );
 });

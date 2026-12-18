@@ -73,10 +73,16 @@ export const syncStatus = {
     return (!online || failing || stale) && pendingIds.has(id);
   },
 
+  // 送信待ちを数え直す。端末を読めなければ(新しい版に譲った・サインアウトで消した後等)、記録して前のままにする
+  // (待たずに呼ぶ所が多く、投げると受け取る所がないため)
   async refresh(): Promise<void> {
-    const outbox = await getOutbox();
-    pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
-    stale = outbox.some(({ queuedAt }) => Date.now() - queuedAt > STALE_AFTER);
+    try {
+      const outbox = await getOutbox();
+      pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
+      stale = outbox.some(({ queuedAt }) => Date.now() - queuedAt > STALE_AFTER);
+    } catch (error) {
+      console.error(error);
+    }
   },
 
   setFailing(value: boolean): void {

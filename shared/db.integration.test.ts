@@ -4,7 +4,7 @@ import { MEMO_FIELDS, type MemoField } from "./api";
 import {
   applyRemoteMemos,
   applyRemoteCategories,
-  clearAll,
+  deleteAll,
   getAllCategories,
   getAllMemos,
   getCategory,
@@ -331,25 +331,6 @@ describe("画像", () => {
 });
 
 // 画像が外れた(メモを保存・削除した・受け取った)ら、その画像を端末から消し、まだ送っていなければ送信待ちからも外す
-describe("全部消す(clearAll)", () => {
-  it("メモ・カテゴリ・画像・送信待ち・受け取った番号を、全部消す", async () => {
-    await save(memo("a"));
-    await saveCategory(category("c"));
-    await saveImage("i");
-    await applyRemoteMemos([remote("b")], 7);
-    await applyRemoteCategories([remoteCategory("d")], 8);
-
-    await clearAll();
-    expect(await getAllMemos()).toEqual([]);
-    expect(await getAllCategories()).toEqual([]);
-    expect(await getImage("i", "large")).toBeUndefined();
-    expect(await getImage("i", "thumb")).toBeUndefined();
-    expect(await getOutbox()).toEqual([]);
-    expect(await getSeq("memos")).toBe(0);
-    expect(await getSeq("categories")).toBe(0);
-  });
-});
-
 describe("外れた画像の片付け", () => {
   // 大きい画像とサムネイルの両方が、端末に残っているか
   async function stored(id: string): Promise<boolean[]> {
@@ -472,5 +453,13 @@ describe("新しい版に譲る(このファイルの最後)", () => {
     putMemo(memo("a"));
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
     expect(failed).not.toHaveBeenCalled();
+  });
+});
+
+// 「新しい版に譲る」の後に置く。消すとアプリの接続が閉じて戻らないため
+describe("全部消す(deleteAll。このファイルの最後)", () => {
+  it("データベースごと消す(メモ・カテゴリ・画像・送信待ち・受け取った番号の、どれも残らない)", async () => {
+    await deleteAll();
+    expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain("meep");
   });
 });
