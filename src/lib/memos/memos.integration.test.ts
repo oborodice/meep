@@ -481,6 +481,23 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     expect(inList(memos, "a")?.body).toBe(tooLong);
   });
 
+  it("本文のほかは受け取った変更を出し、ゴミ箱に入れるときは、受け取った本文に戻す", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    memos.update("a", { body: tooLong });
+    const changed = {
+      ...writtenAt("a", 1, "ほかの端末の内容"),
+      categoryId: "c1",
+      images: [memoImage("i1")],
+    };
+    await helpers.saveSent(changed);
+    memos.applyRemote({ saved: [changed], deleted: [] });
+    expect(inList(memos, "a")).toEqual({ ...changed, body: tooLong });
+
+    memos.moveToTrash("a");
+    await idle();
+    expect(await getMemo("a")).toEqual({ ...changed, trashedAt: NOW });
+  });
+
   it("ほかで削除されたら、一覧から外し、もう本文を持たない", async () => {
     const { memos } = await loadThree();
     memos.update("a", { body: tooLong });
@@ -703,7 +720,7 @@ describe("受け取った変更(applyRemote)", () => {
     expect(browser.otherTabs.posted).toEqual([]);
   });
 
-  it("入力中(保存を待っている)のメモは、上書きしない", async () => {
+  it("入力中(保存を待っている)のメモの本文は、上書きしない", async () => {
     const { memos, getMemo } = await loadThree();
     memos.update("a", { body: "手元の編集" });
     memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
@@ -711,6 +728,23 @@ describe("受け取った変更(applyRemote)", () => {
 
     await wait(500);
     expect((await getMemo("a"))?.body).toBe("手元の編集");
+  });
+
+  it("入力中のメモでも、本文のほかは受け取った変更を出し、保存しても戻さない", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    memos.update("a", { body: "手元の編集" });
+    const changed = {
+      ...writtenAt("a", 1),
+      trashedAt: 9,
+      categoryId: "c1",
+      images: [memoImage("i1")],
+    };
+    await helpers.saveSent(changed);
+    memos.applyRemote({ saved: [changed], deleted: [] });
+    expect(memos.trashed).toEqual([{ ...changed, body: "手元の編集", updatedAt: NOW }]);
+
+    await wait(500);
+    expect(await getMemo("a")).toEqual({ ...changed, body: "手元の編集", updatedAt: NOW });
   });
 
   it("入力中のメモがほかで削除されたら、一覧から外し、編集は保存しない", async () => {

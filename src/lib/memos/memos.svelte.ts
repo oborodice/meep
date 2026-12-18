@@ -283,10 +283,13 @@ export const memos = {
       removeById(all, id);
     }
     for (const memo of saved) {
-      // 入力中(保存を待っている)・本文が長すぎる間のメモは上書きしない。手元の編集が後から送られて勝つ
-      // (長すぎる間は、短くしてから送られる)
-      if (pendingSaves.has(memo.id) || heldBodies.has(memo.id)) continue;
-      putById(all, memo);
+      // 入力中(保存を待っている)・本文が長すぎる間のメモは、本文と直した時刻だけ手元のものを残す。手元の編集が後から送られて勝つ
+      // (長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする(保存は IndexedDB の行と比べて変えた項目を送るため、
+      // 古いまま残すと、ゴミ箱・カテゴリ・画像を古い値で送り返す)。長すぎる間に戻す本文も、同じ理由で受け取った本文にする
+      const local = all[indexOf(memo.id)];
+      const editing = local && (pendingSaves.has(memo.id) || heldBodies.has(memo.id));
+      if (heldBodies.has(memo.id)) heldBodies.set(memo.id, memo.body);
+      putById(all, editing ? { ...memo, body: local.body, updatedAt: local.updatedAt } : memo);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
       if (justTrashed === memo.id && memo.trashedAt === null) clearUndo();
     }
