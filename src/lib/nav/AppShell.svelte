@@ -9,6 +9,7 @@
   import Sidebar from "./Sidebar.svelte";
   import { focusWhenVisible } from "./focus-when-visible";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
+  import { syncStatus } from "../sync/sync-status.svelte";
 
   // actions: 上の列の右に置くもの。children: 画面の中身
   let { actions, children }: { actions: Snippet; children: Snippet } = $props();
@@ -65,12 +66,16 @@
   let drawerToggle: HTMLInputElement;
   let narrowMenu = $state<HTMLButtonElement>();
   let wasDrawerOpen = false;
+  // サイドバーの今の画面の項目(なければ最初の項目)
+  function currentLink(): HTMLElement | undefined {
+    const links = [...drawerSide.querySelectorAll<HTMLElement>("nav a")];
+    return links.find((link) => link.ariaCurrent === "page") ?? links[0];
+  }
   $effect(() => {
     if (drawerOpen === wasDrawerOpen) return;
     wasDrawerOpen = drawerOpen;
     if (drawerOpen) {
-      const links = [...drawerSide.querySelectorAll<HTMLElement>("nav a")];
-      const target = links.find((link) => link.ariaCurrent === "page") ?? links[0];
+      const target = currentLink();
       // 閉じたら、選び直すのをやめる(この処理が、閉じたときにもう一度動く前に、やめる関数を呼ぶ)
       return target && focusWhenVisible(target);
     } else if (
@@ -80,6 +85,15 @@
     ) {
       narrowMenu?.focus();
     }
+  });
+
+  // 画面が古くなると、サイドバーのカテゴリのボタンを止める(Sidebar.svelte)。引き出している間にそこを選んでいたら、
+  // 今の画面の項目を選ぶ(止めたボタンからは選択がページの頭に落ちる。ふだんは同期の知らせの更新ボタンを選ぶ(SyncStatus.svelte)が、
+  // 引き出している間は、知らせも後ろの止めた側にあり、選べないため)
+  $effect(() => {
+    if (!syncStatus.outdated || !drawerOpen || wide.current) return;
+    const active = document.activeElement;
+    if (drawerSide.contains(active) && active?.closest("[inert]")) currentLink()?.focus();
   });
 
   // 引き出している間は、Esc で閉じる。確かめの画面(dialog)の Esc・名前の入力欄の Esc(やめる)・変換中の Esc は、

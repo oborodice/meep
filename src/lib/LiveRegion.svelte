@@ -13,15 +13,19 @@
   // 出していない間は、大きさのないまま並びの外に置き(absolute)、ほかの知らせと積んだときに間を空けない。
   // 知らせの枠(alert 等)は、囲みではなく children の側に置く。出すたびに新しく入る要素にしないと、
   // 出るときの動き(NOTICE_ENTER)が動かないため(囲みは置いたままで、動きは置いたときに1度だけ動く)。
-  // class は、囲みに付ける(読み上げだけに伝えるときの sr-only 等)
+  // class は、囲みに付ける(読み上げだけに伝えるときの sr-only 等)。
+  // urgent: 急ぎの知らせの囲み。読んでいる途中でも、すぐ読む囲み(alert)にする(ふだんは、今の読み上げの後に読む status)。
+  // 囲みの種類は途中で変えない(囲みを置いたままにするのと同じく、変えた直後の中身が読まれないことがあるため)。
+  // 急ぎとふだんを行き来する知らせは、囲みを2つ置き、中身を移す(SyncStatus.svelte)
   let {
     shown,
+    urgent = false,
     class: className,
     children,
-  }: { shown: boolean; class?: ClassValue; children: Snippet } = $props();
+  }: { shown: boolean; urgent?: boolean; class?: ClassValue; children: Snippet } = $props();
 </script>
 
-<div class={[className, !shown && "absolute"]} role="status">
+<div class={[className, !shown && "absolute"]} role={urgent ? "alert" : "status"}>
   {#if shown}
     {@render children()}
   {/if}

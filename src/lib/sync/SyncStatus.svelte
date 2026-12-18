@@ -14,6 +14,15 @@
     outdatedNotice() ?? saveFailedNotice() ?? pendingNotice() ?? resultNotice(),
   );
 
+  // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、更新ボタンを選ぶ。
+  // 止めた所からは選択がページの頭に落ち、キーボードでは知らせまでたどり直すことになるため。
+  // 止めていない所(名前を変えている途中の入力欄・設定のメニュー等)を選んでいたら、そのままにする。
+  // 狭い画面でサイドバーを引き出している間は、この知らせも後ろの止めた側にあり選べないため、AppShell.svelte が選ぶ
+  let updateButton = $state<HTMLButtonElement>();
+  $effect(() => {
+    if (updateButton && document.activeElement?.closest("[inert]")) updateButton.focus();
+  });
+
   function outdatedNotice() {
     if (!syncStatus.outdated) return null;
     const unsent = syncStatus.pending > 0 ? "未送信のメモは、更新した後に送信します。" : "";
@@ -68,12 +77,18 @@
      1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にする。
      画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため)。
      文言と更新ボタンは1つの span に入れ、知らせの枠(alert。中を横に並べる)の中でも、文として続けて折り返す -->
-<LiveRegion shown={notice !== null}>
+<!-- 読み上げの囲みは、急ぎ(赤。読んでいる途中でもすぐ読む)とふだん(今の読み上げの後に読む)の2つを置き、
+     知らせの急ぎかどうかで、どちらかに入れる(LiveRegion.svelte。囲みの種類は途中で変えられないため) -->
+{#snippet body()}
   <div
     class={["alert text-sm", NOTICE_ENTER, notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
     <span
-      >{notice?.text}{#if syncStatus.outdated}<UpdateButton />{/if}</span
+      >{notice?.text}{#if syncStatus.outdated}<UpdateButton
+          bind:element={updateButton}
+        />{/if}</span
     >
   </div>
-</LiveRegion>
+{/snippet}
+<LiveRegion shown={notice?.urgent === true} urgent>{@render body()}</LiveRegion>
+<LiveRegion shown={notice?.urgent === false}>{@render body()}</LiveRegion>

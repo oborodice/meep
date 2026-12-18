@@ -232,6 +232,13 @@ describe("画面が古いとき", () => {
     expect(isInert(memoCards.element())).toBe(true);
   });
 
+  it("書く欄を選んでいたら、同期の知らせの更新ボタンを選ぶ(書く欄を止めると、選択がページの頭に落ちるため)", async () => {
+    await render(App);
+    (memoInput.element() as HTMLTextAreaElement).focus();
+    fakeSyncStatus.outdated = true;
+    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+  });
+
   it("ゴミ箱の画面でも、カード(戻す・完全に消す)を操作できなくする", async () => {
     fakeMemos.trashed = [memo("t", "ゴミのメモ", { trashedAt: Date.now() })];
     fakeRoute.current = TRASH;

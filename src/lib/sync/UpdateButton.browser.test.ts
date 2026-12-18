@@ -44,6 +44,20 @@ it("切り替えている間も、選択はボタンに残し、押しても重�
   expect(updateApp).toHaveBeenCalledOnce();
 });
 
+it("ボタンの要素を、使う側に渡す(画面が古くなったときに、ボタンを選ぶため)", async () => {
+  let element: HTMLButtonElement | undefined;
+  // 受け取り方(bind)を本物と同じにするため、渡す値を作り直さずにそのまま渡す
+  await render(UpdateButton, {
+    get element() {
+      return element;
+    },
+    set element(value) {
+      element = value;
+    },
+  });
+  expect(element).toBe(button.element());
+});
+
 it("文の一部に見えるよう、背景のない下線付きの文字にし、色は周りに合わせ、途中で折り返さない", async () => {
   const { container } = await render(UpdateButton);
   container.style.color = "rgb(200, 0, 0)";

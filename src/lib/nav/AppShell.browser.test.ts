@@ -10,6 +10,7 @@ import { fakeCategories, resetCategories } from "../../test/fake-categories.svel
 import { resetMemos } from "../../test/fake-memos.svelte";
 import { ALL, TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import AppShell from "./AppShell.svelte";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
@@ -24,6 +25,10 @@ vi.mock("../categories/categories.svelte", async () => ({
 }));
 vi.mock("./route.svelte", async () => ({
   route: (await import("../../test/fake-route.svelte")).fakeRoute,
+}));
+// 画面が古いときに、サイドバーのカテゴリのボタンを止めるため
+vi.mock("../sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 // サイドバーのカテゴリの削除のボタンが、中のメモを数えるため
 vi.mock("../memos/memos.svelte", async () => ({
@@ -51,6 +56,7 @@ beforeEach(() => {
   resetRoute();
   resetCategories();
   resetMemos();
+  resetSyncStatus();
 });
 
 // 上の列の下端より下から始まるか(上の列の裏に隠れないか)
@@ -275,6 +281,22 @@ describe("狭い画面", () => {
       await expect.element(menuButton).toHaveFocus();
     });
 
+    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、今の画面の項目を選ぶ(止めたボタンからは選択が落ち、同期の知らせの更新ボタンも、後ろの止めた側にあるため)", async () => {
+      fakeCategories.list = [category("c1", "買い物")];
+      fakeRoute.current = categoryRoute("c1");
+      await show();
+      await menuButton.click();
+      const current = page.getByRole("link", { name: "買い物" });
+      // 引き出して見えるようになる(今の画面の項目が選ばれる)のを待ってから、カテゴリのボタンに移る
+      await expect.element(current).toHaveFocus();
+      const rename = page.getByRole("button", { name: "「買い物」の名前を変更" });
+      (rename.element() as HTMLButtonElement).focus();
+      await expect.element(rename).toHaveFocus();
+      fakeSyncStatus.outdated = true;
+      await quietPeriod();
+      await expect.element(current).toHaveFocus();
+    });
+
     it("今の画面の項目がサイドバーにないとき(ないカテゴリ)は、最初の項目を選ぶ", async () => {
       fakeRoute.current = categoryRoute("missing");
       await show();
@@ -382,6 +404,18 @@ describe("広い画面", () => {
     expect(button.left).toBeGreaterThanOrEqual(side.left);
     expect(button.right).toBeLessThanOrEqual(side.right);
     expect(button.bottom).toBeLessThanOrEqual(side.top);
+  });
+
+  it("サイドバーのカテゴリのボタンを選んでいて、画面が古くなっても、今の画面の項目は選ばない(同期の知らせの更新ボタンを選べるため。SyncStatus が選ぶ)", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    fakeRoute.current = categoryRoute("c1");
+    await show();
+    const rename = page.getByRole("button", { name: "「買い物」の名前を変更" });
+    (rename.element() as HTMLButtonElement).focus();
+    await expect.element(rename).toHaveFocus();
+    fakeSyncStatus.outdated = true;
+    await quietPeriod();
+    await expect.element(page.getByRole("link", { name: "買い物" })).not.toHaveFocus();
   });
 
   it("サイドバーは開いて始め、中身と横に並べる", async () => {

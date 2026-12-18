@@ -11,14 +11,24 @@ vi.mock("./sync-status.svelte", async () => ({
   syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 
-const notice = page.getByRole("status");
+// 読み上げの囲みは2つ。急ぎの知らせはすぐ読む囲み(alert)に、ふだんの知らせは控えめな囲み(status)に入れる
+const calm = page.getByRole("status");
+const urgent = page.getByRole("alert");
+// 出ている知らせ(どちらかの囲みの中)
+const notice = calm.or(urgent).filter({ hasText: /\S/ });
+
+// 知らせを出していない(どちらの囲みも空)
+async function expectNoNotice() {
+  await expect.element(calm).toBeEmptyDOMElement();
+  await expect.element(urgent).toBeEmptyDOMElement();
+}
 
 // 知らせの文(色を測る所)
 const text = () => notice.element().querySelector("span")!;
 
 // 知らせの文字が赤か。知らせが出てから測る
 async function isRed(): Promise<boolean> {
-  await expect.element(notice).not.toBeEmptyDOMElement();
+  await expect.element(notice).toBeInTheDocument();
   return isErrorColor(text());
 }
 
@@ -32,7 +42,7 @@ it.each([
 ])("送信待ちがなければ、%s出さない", async (_, state) => {
   Object.assign(fakeSyncStatus, state);
   await render(SyncStatus);
-  await expect.element(notice).toBeEmptyDOMElement();
+  await expectNoNotice();
 });
 
 it("オフラインなら、送れていなくても、つながったら送ると伝える", async () => {
@@ -54,7 +64,7 @@ it("つながっていて送れていないなら、送り直していると伝�
 it("つながっていて送れているなら、送信待ちがあっても出さない(送っている途中で、すぐ終わるため)", async () => {
   fakeSyncStatus.pending = 2;
   await render(SyncStatus);
-  await expect.element(notice).toBeEmptyDOMElement();
+  await expectNoNotice();
 });
 
 it("状態が変わったら、文言も変える", async () => {
@@ -146,6 +156,51 @@ it("画面が古くなければ、更新ボタンを出さない", async () => {
   await expect.element(page.getByRole("button", { name: "更新する" })).not.toBeInTheDocument();
 });
 
+it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知らせは控えめな囲み(status)に入れる。囲みは置いたまま、中身だけを移す", async () => {
+  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  await render(SyncStatus);
+  const [calmRegion, urgentRegion] = [calm.element(), urgent.element()];
+  await expect
+    .element(calm)
+    .toHaveTextContent("オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。");
+  await expect.element(urgent).toBeEmptyDOMElement();
+
+  fakeSyncStatus.stale = true;
+  await expect
+    .element(urgent)
+    .toHaveTextContent("未送信のメモが1件、1日以上残っています。通信の状態を確認してください。");
+  await expect.element(calm).toBeEmptyDOMElement();
+  expect([calm.element(), urgent.element()]).toEqual([calmRegion, urgentRegion]);
+});
+
+describe("画面が古くなったときに選んでいる所", () => {
+  // 画面が古くなると、App.svelte が書く欄・カード等を止める(inert)。止める所の代わりの入力欄
+  function focusedInput(): HTMLInputElement {
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    return input;
+  }
+
+  it("止めた所(inert の中)を選んでいたら、更新ボタンを選ぶ(選択がページの頭に落ちないように)", async () => {
+    const input = focusedInput();
+    await render(SyncStatus);
+    input.inert = true;
+    fakeSyncStatus.outdated = true;
+    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    input.remove();
+  });
+
+  it("止めていない所(名前を変えている途中の入力欄等)を選んでいたら、そのままにする", async () => {
+    const input = focusedInput();
+    await render(SyncStatus);
+    fakeSyncStatus.outdated = true;
+    await expect.element(page.getByRole("button", { name: "更新する" })).toBeInTheDocument();
+    expect(document.activeElement).toBe(input);
+    input.remove();
+  });
+});
+
 describe("同期ボタンを押した結果", () => {
   it.each([
     ["できたら", "done", "同期しました。"],
@@ -170,6 +225,6 @@ describe("同期ボタンを押した結果", () => {
     await render(SyncStatus);
     await expect.element(notice).toBeInTheDocument();
     fakeSyncStatus.result = null;
-    await expect.element(notice).toBeEmptyDOMElement();
+    await expectNoNotice();
   });
 });

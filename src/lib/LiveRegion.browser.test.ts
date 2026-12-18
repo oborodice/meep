@@ -27,6 +27,12 @@ it("出したら、同じ囲みの中に知らせを入れ、並びの中に戻�
   expect(region.element()).toBe(element);
 });
 
+it("急ぎ(urgent)なら、すぐ読む囲み(alert)にする", async () => {
+  await render(LiveRegion, { shown: true, urgent: true, children });
+  await expect.element(page.getByRole("alert")).toHaveTextContent("知らせ");
+  await expect.element(region).not.toBeInTheDocument();
+});
+
 it("渡したクラスは、出している間も出していない間も、囲みに付ける(読み上げだけに伝える sr-only 等)", async () => {
   const { rerender } = await render(LiveRegion, { shown: false, class: "sr-only", children });
   await expect.element(region).toHaveClass("sr-only");
