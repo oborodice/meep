@@ -84,7 +84,7 @@ describe("エラーの返し方", () => {
   it("予期しないエラー(D1の障害等)は、記録に残し、中身を返さず、ほかと同じ形の 500", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     // 使うと失敗する D1。アプリはそのままに、渡す環境の D1 だけを差し替える
-    // (call() で呼ぶ Worker は wrangler.jsonc どおりの D1 を使い、差し替えられないため、Hono のアプリを直接呼ぶ)
+    // (call() で呼ぶ Worker は cloudflare.config.ts どおりの D1 を使い、差し替えられないため、Hono のアプリを直接呼ぶ)
     const brokenDB = {
       prepare() {
         throw new Error("D1 is down: internal detail");

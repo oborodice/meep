@@ -100,11 +100,11 @@ export default defineConfig({
       },
       {
         extends: true,
-        // サーバの結合テスト: 手元の workerd の中で Worker を動かし、wrangler.jsonc どおりの D1 を渡す。
+        // サーバの結合テスト: 手元の workerd の中で Worker を動かし、cloudflare.config.ts どおりの D1 を渡す。
         // D1 はテストのファイルごとに分けられ、終わったら消える(本番にも、手元の開発用の D1 にも触らない)
         plugins: [
           cloudflareTest(async () => ({
-            wrangler: { configPath: "./wrangler.jsonc" },
+            config: true,
             miniflare: {
               bindings: {
                 // .dev.vars のパスフレーズには頼らない(CI 等、.dev.vars がない所でも動くように)

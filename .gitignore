@@ -20,5 +20,9 @@ app.config.local.ts
 
 # Cloudflare
 .wrangler
+# cf が作るもの(手元の D1・R2、ビルドの出力、型)
+.cloudflare
 .dev.vars*
 !.dev.vars.example
+# 秘密の値は .env からも読まれるため、置いてもコミットしない
+.env*

@@ -11,16 +11,16 @@
     "postinstall": "playwright install --only-shell chromium",
     "dev": "vite",
     "build": "vite build",
-    "preview": "npm run build && vite preview",
+    "preview": "vite build --mode preview && vite preview",
     "test": "vitest run",
-    "check": "svelte-check --tsconfig ./src/tsconfig.json && tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p sw/tsconfig.json && tsc -p shared/tsconfig.json",
+    "check": "npm run cf-typegen && svelte-check --tsconfig ./src/tsconfig.json && tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p sw/tsconfig.json && tsc -p shared/tsconfig.json",
     "lint": "oxlint --deny-warnings",
     "format:check": "oxfmt --check",
-    "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "deploy": "npm run build && cf deploy --prebuilt",
+    "cf-typegen": "cf workers types",
     "openapi": "vitest run --project unit worker/v1/openapi.test.ts --update",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply meep --local"
+    "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.4",
@@ -37,13 +37,14 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.72.1",
+    "@cloudflare/vite-plugin": "2.2.0",
     "@cloudflare/vitest-plugin": "1.11.3",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tailwindcss/vite": "4.3.5",
     "@tsconfig/svelte": "5.0.9",
     "@types/node": "26.6.12",
     "@vitest/browser-playwright": "5.1.2",
+    "cf": "1.2.0",
     "drizzle-kit": "0.31.11",
     "fake-indexeddb": "6.2.9",
     "lefthook": "2.3.3",
