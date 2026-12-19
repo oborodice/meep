@@ -1,6 +1,7 @@
 import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
+import { emulateMedia } from "../../../test/chromium";
 import { measure } from "../../../test/measured-textarea";
 import LinkUnderlines from "./LinkUnderlines.svelte";
 import { textPosition } from "./text-position";
@@ -106,4 +107,28 @@ it("渡した class は、入力欄と層を包む囲みに付ける(下の端�
   const { textarea, layer } = await shown("本文", { className: "faded" });
   expect(textarea.parentElement).toBe(layer.parentElement);
   expect(layer.parentElement!.classList).toContain("faded");
+});
+
+it("ハイコントラストの表示でも、写した文字は見せず、線は入力欄の文字と同じ色・同じ所に引く(文字の色を決まった色に替えられ、写した文字が入力欄の文字に重なって見えないように)", async () => {
+  await emulateMedia([{ name: "forced-colors", value: "active" }]);
+  const body = "見て https://example.com です";
+  const { textarea, layer, underlined } = await shown(body);
+  expect(getComputedStyle(layer).color).toBe("rgba(0, 0, 0, 0)");
+  expect(getComputedStyle(underlined()[0]).textDecorationColor).toBe(
+    getComputedStyle(textarea).color,
+  );
+  const start = textPosition(textarea, body.indexOf("https"));
+  const { first } = linePositions(underlined()[0], textarea);
+  expect(first.top).toBeCloseTo(start.top, 0);
+  expect(first.left).toBeCloseTo(start.left, 0);
+});
+
+it("ハイコントラストの表示で選んでも、層を入力欄より手前に描く(選んだ入力欄が層より上に描かれると、ブラウザが文字の裏に敷く背景で線を隠すため)", async () => {
+  await emulateMedia([{ name: "forced-colors", value: "active" }]);
+  const { textarea, layer, underlined } = await shown("見て https://example.com です");
+  textarea.focus();
+  // 層は押しても素通りするため、どちらが手前かを測る間だけ、押せるようにする
+  layer.style.pointerEvents = "auto";
+  const line = underlined()[0].getBoundingClientRect();
+  expect(layer.contains(document.elementFromPoint(line.left + 4, line.bottom - 2))).toBe(true);
 });

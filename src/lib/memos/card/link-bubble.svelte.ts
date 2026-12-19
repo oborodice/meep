@@ -21,6 +21,8 @@ export class LinkBubble {
   // $state にせず、付けたときに覚える(attachTextarea・attachBubble)
   #textarea: HTMLTextAreaElement | undefined;
   #bubble: HTMLElement | undefined;
+  // Esc で閉じたときのカーソルの位置。カーソルを動かすまでは出し直さない(選び直したときの update で、また出ないように)
+  #closedAt: number | null = null;
 
   // 入力欄・吹き出しに付ける({@attach bubble.attachTextarea}・{@attach bubble.attachBubble})。
   // どちらもアロー関数にしているのは、関数だけを渡しても this がこの LinkBubble を指すように。
@@ -44,7 +46,9 @@ export class LinkBubble {
     // 範囲を選んでいるときは出さない(コピー等の邪魔をしないように)。
     // カーソルの位置は入力欄の中身に対する位置なので、本文も memo.body(入力の直後は古いことがある)ではなく入力欄から読む
     const { value, selectionStart, selectionEnd } = textarea;
-    const found = selectionStart === selectionEnd ? urlAt(value, selectionStart) : null;
+    const caret = selectionStart === selectionEnd ? selectionStart : null;
+    if (caret !== this.#closedAt) this.#closedAt = null;
+    const found = caret !== null && this.#closedAt === null ? urlAt(value, caret) : null;
     this.current = found && {
       url: found.url,
       ...this.#position(textarea, found.start, selectionStart),
@@ -53,8 +57,22 @@ export class LinkBubble {
 
   // 入力欄・吹き出しから離れたときに呼ぶ。入力欄から吹き出しへ移るとき(Tab)と、その逆は、消さずに残す
   hideUnlessTo(next: EventTarget | null) {
-    if (next !== this.#bubble && next !== this.#textarea) this.current = null;
+    if (next === this.#bubble || next === this.#textarea) return;
+    this.current = null;
+    this.#closedAt = null;
   }
+
+  // 入力欄・吹き出しの keydown に付ける。Esc で吹き出しだけを閉じる(マウスを動かさなくても消せるように。WCAG の 1.4.13)。
+  // 手前の1つだけを閉じるため、ほかの Esc(狭い画面のサイドバーを閉じる。AppShell.svelte)には、済んだと伝える(preventDefault)。
+  // 選択は動かさない。吹き出しを選んでいたら、吹き出しと一緒に消えないよう、入力欄に戻す
+  closeOnEscape = (e: KeyboardEvent) => {
+    if (!this.current || e.key !== "Escape" || e.isComposing) return;
+    e.preventDefault();
+    const textarea = this.#textarea;
+    this.#closedAt = textarea?.selectionStart ?? null;
+    if (document.activeElement === this.#bubble) textarea?.focus();
+    this.current = null;
+  };
 
   // 吹き出しを置く({@attach} で吹き出しに付け、current が変わるたびに呼ぶ)。幅は出してみないと分からないため、出した後に決める。
   // 縦は、カーソルの行の文字のすぐ下に出す(上に出すと、前の行の文字を隠すため)。

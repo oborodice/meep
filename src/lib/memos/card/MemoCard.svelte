@@ -95,12 +95,13 @@
 
 <!-- 枠の線は、書く欄と同じく、選んでいる間は濃くする(入力欄には枠線がないため)。
      ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
-     空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため) -->
+     空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため)。
+     重ねる順をカードの中で閉じる(isolate)。中の「未送信」の印・吹き出し(z-10)が、画面の下の知らせより手前に出ないように -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <article
   data-memo-id={memo.id}
   class={[
-    "card bg-base-100 border border-line focus-within:border-line-strong",
+    "card isolate bg-base-100 border border-line focus-within:border-line-strong",
     dropZone.over && DROP_OUTLINE,
   ]}
   bind:this={article}
@@ -130,6 +131,7 @@
         onpaste={onImagePaste((files) => void attach(files))}
         onfocus={() => bubble.update()}
         onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
+        onkeydown={bubble.closeOnEscape}
         {@attach bubble.attachTextarea}
         {@attach history.attach}
       >
@@ -147,6 +149,7 @@
             rel="noopener noreferrer"
             onpointerdown={keepFocus}
             onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
+            onkeydown={bubble.closeOnEscape}
             {@attach bubble.attachBubble}
             {@attach (element) => bubble.place(element, current)}
           >

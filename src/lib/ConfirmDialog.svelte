@@ -28,17 +28,56 @@
     onconfirm();
     dialog.close();
   }
+
+  // 2つのボタンが、文字を折り返さずに1行に並ぶか。並ばなければ、どちらも幅いっぱいにして縦に積む
+  let stacked = $state(false);
+
+  // ボタンの文字を折り返さないときの幅(文字の幅と、左右の余白・枠)。積んで幅いっぱいにしていても測れるよう、文字から測る
+  function naturalWidth(button: HTMLElement): number {
+    const text = document.createRange();
+    text.selectNodeContents(button);
+    const style = getComputedStyle(button);
+    return (
+      text.getBoundingClientRect().width +
+      parseFloat(style.paddingLeft) +
+      parseFloat(style.paddingRight) +
+      parseFloat(style.borderLeftWidth) +
+      parseFloat(style.borderRightWidth)
+    );
+  }
+
+  // 並べる所の幅が変わったとき(開いた・画面の幅が変わった)と、ボタンの名前が変わったときに測り直す。
+  // 幅は CSS だけでは決められない(1行に並ぶかは、ボタンの名前の長さで変わる)ため、測る
+  function fitActions(actions: HTMLElement) {
+    void confirmLabel;
+    const measure = () => {
+      if (actions.clientWidth === 0) return;
+      const buttons = [...actions.querySelectorAll<HTMLElement>("button")];
+      const gap = parseFloat(getComputedStyle(actions).columnGap);
+      const needed = buttons.reduce((sum, button) => sum + naturalWidth(button), 0) + gap;
+      stacked = Math.ceil(needed) > actions.clientWidth;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }
 </script>
 
 <!-- 開いたときは「キャンセル」を選んだ状態にする(うっかり進めないように)。Esc・外側を押したときも、キャンセルと同じく閉じる -->
 <dialog class="modal" aria-labelledby={titleId} bind:this={dialog}>
   <div class="modal-box">
     <p id={titleId} class="wrap-break-word">{message}</p>
-    <div class="modal-action">
+    <!-- ボタンの文字は折り返さない。2つが1行に収まらない狭い画面(320px で「削除してサインアウト」)では、どちらも幅いっぱいにして
+         縦に積む。上から「キャンセル」、進めるボタンの順にし、Tab でたどる順と見た目の順をそろえる。
+         前は「キャンセル」が縮められて2行に折れ、ボタンの高さからはみ出していた -->
+    <div class={["modal-action", stacked && "flex-col [&_button]:w-full"]} {@attach fitActions}>
       <form method="dialog">
-        <button class="btn">キャンセル</button>
+        <button class="btn whitespace-nowrap">キャンセル</button>
       </form>
-      <button class="btn btn-error" type="button" onclick={confirm}>{confirmLabel}</button>
+      <button class="btn whitespace-nowrap btn-error" type="button" onclick={confirm}>
+        {confirmLabel}
+      </button>
     </div>
   </div>
   <!-- 外側を押して閉じるための所(daisyUI)。Tab では止まらないが、読み上げで見て回ると出てくるため、読み上げにも出さない

@@ -184,3 +184,22 @@ it("送れるのを待っているメモには、本文・ボタンに重なら�
     expect(overlaps).toBe(false);
   }
 });
+
+it("印は、後から重ねて出す物(画面の下の知らせと同じ、重ねる順を決めていない固定の物)より手前に出ない", async () => {
+  vi.mocked(syncStatus.isWaiting).mockImplementation((id) => id === ID);
+  onTestFinished(() => {
+    vi.mocked(syncStatus.isWaiting).mockReset();
+  });
+  await shown("本文");
+  const mark = page.getByRole("img", { name: "未送信" }).element().getBoundingClientRect();
+  const cover = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => cover.remove());
+  Object.assign(cover.style, {
+    position: "fixed",
+    left: `${mark.left}px`,
+    top: `${mark.top}px`,
+    width: `${mark.width}px`,
+    height: `${mark.height}px`,
+  });
+  expect(document.elementFromPoint(mark.left + 2, mark.top + 2)).toBe(cover);
+});

@@ -443,6 +443,29 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
     const front = document.elementFromPoint(box.left + 8, (box.top + box.bottom) / 2);
     expect(notice.element().closest(".alert")!.contains(front)).toBe(true);
   });
+
+  it("カードの「リンクを開く」の吹き出しは、狭い画面でも知らせの裏に隠れる(知らせより手前に出ない)", async () => {
+    await setViewport({ width: 320, height: 640 });
+    Object.assign(fakeSyncStatus, { pending: 1, online: false });
+    fakeMemos.list = Array.from({ length: 10 }, (_, i) =>
+      memo(`m${i}`, i === 9 ? "見て https://example.com" : `メモ${i}`),
+    );
+    await render(App);
+    await expect.element(syncNotice).toBeVisible();
+    const alert = syncNotice.element().closest(".alert")!;
+    const last = memoCards.last().element() as HTMLTextAreaElement;
+    last.focus();
+    last.setSelectionRange(8, 8);
+    const bubble = page.getByRole("link", { name: /^リンクを開く/ });
+    await expect.element(bubble).toBeVisible();
+    // 吹き出しが、知らせの真ん中の高さに来るまで動かす
+    const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
+    const box = () => bubble.element().getBoundingClientRect();
+    window.scrollBy(0, middle(box()) - middle(alert.getBoundingClientRect()));
+    const x = Math.max(box().left, alert.getBoundingClientRect().left) + 4;
+    expect(x).toBeLessThan(box().right);
+    expect(alert.contains(document.elementFromPoint(x, middle(box())))).toBe(true);
+  });
 });
 
 describe("画面が古いとき", () => {

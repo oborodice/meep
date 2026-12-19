@@ -35,13 +35,18 @@
 
 <!-- 入力欄の背景は透かす(選んだ入力欄は、daisyUI の設定(isolation)で層より上に描かれ、背景で線を隠すため) -->
 <div class={["relative [&>textarea]:bg-transparent", className]}>
-  <!-- 線の色は、入力欄の文字の色(「リンクを開く」と同じく、色は変えず線だけ) -->
+  <!-- 線の色は、入力欄の文字の色(「リンクを開く」と同じく、色は変えず線だけ)。
+       ハイコントラストの表示では、ブラウザが透明な文字も決まった色に替え、写した文字が入力欄の文字に重なって出るため、
+       層の色は替えさせず、線だけを入力欄の文字と同じ決まった色(CanvasText)にする。
+       また、そこでは選んだ入力欄の文字の裏にブラウザが背景を敷き、透かしていても線を隠すため、層を入力欄より手前に描く(z-1) -->
   <div
-    class="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap text-transparent wrap-break-word"
+    class="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap text-transparent wrap-break-word forced-colors:z-1 forced-colors:forced-color-adjust-none"
     aria-hidden="true"
     {@attach follow}
   >
-    {#each parts as part, i (i)}{#if part.link}<span class="underline decoration-base-content">
+    {#each parts as part, i (i)}{#if part.link}<span
+          class="underline decoration-base-content forced-colors:decoration-[CanvasText]"
+        >
           {part.text}
         </span>{:else}{part.text}{/if}{/each}
   </div>
