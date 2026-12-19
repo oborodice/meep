@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { lineColor, lineStrongColor } from "../../../test/color";
+import { hasSelectedFrame, lineColor } from "../../../test/color";
 import { MAX_BODY_LENGTH, spokenLengthLabel, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
@@ -97,12 +97,13 @@ describe("書く", () => {
   });
 });
 
-it("枠の線は、いつもの線。選んでいる間は、選んでいる所の線に濃くする(書く欄と同じ。入力欄には枠線がないため)", async () => {
+it("枠の線は、いつもの線。選んでいる間は、選んでいる所の枠にする(書く欄と同じ。入力欄には枠線がないため)", async () => {
   await shown("本文");
   const card = page.getByRole("article").element();
   expect(getComputedStyle(card).borderTopColor).toBe(lineColor());
+  expect(hasSelectedFrame(card)).toBe(false);
   textarea().focus();
-  expect(getComputedStyle(card).borderTopColor).toBe(lineStrongColor());
+  expect(hasSelectedFrame(card)).toBe(true);
 });
 
 describe("カードの空いた所を押す", () => {

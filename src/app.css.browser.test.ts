@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 import { emulateMedia } from "./test/chromium";
 import { contrastOver, contrastWithBackground, cssColor } from "./test/color";
+import { DROP_OUTLINE } from "./lib/images/attach/drop.svelte";
 
 // 画面に要素を足す(テストが終わったら外す)
 function added<K extends keyof HTMLElementTagNameMap>(
@@ -40,15 +41,42 @@ describe.each(["light", "dark"])("%s のテーマの線の色", (theme) => {
       cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
     );
   });
+});
 
-  // アプリでは選んでいる間(focus-within)にだけ使うため、その形で確かめる(ほかの形のクラスは作られない)
-  it("選んでいる所の線(border-line-strong)は、文字の色の60%", async () => {
-    const box = added("div", "border border-line focus-within:border-line-strong");
+describe.each(["light", "dark"])("%s のテーマの、選んでいる間の枠(selected-frame)", (theme) => {
+  const strong = () => cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)");
+
+  // カード・書く欄と同じく、いつもの枠に足し、中の入力欄を選ぶ
+  async function framed(className = "") {
+    document.documentElement.dataset.theme = theme;
+    const box = added("div", `border border-line selected-frame ${className}`);
     const input = box.appendChild(document.createElement("input"));
-    await userEvent.click(input);
-    expect(getComputedStyle(box).borderTopColor).toBe(
-      cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
-    );
+    return { box, select: () => userEvent.click(input) };
+  }
+
+  it("選んでいない間は、いつもの枠のまま(外側の線なし)", async () => {
+    const { box } = await framed();
+    expect(getComputedStyle(box).borderTopColor).not.toBe(strong());
+    expect(getComputedStyle(box).boxShadow).toBe("none");
+  });
+
+  it("選んでいる間は、枠を文字の色の60%にし、外側に同じ色の線(1px)を足す。太さ・大きさ・位置は変えない", async () => {
+    const { box, select } = await framed();
+    const before = box.getBoundingClientRect().toJSON();
+    await select();
+    const style = getComputedStyle(box);
+    expect(style.borderTopColor).toBe(strong());
+    expect(style.borderTopWidth).toBe("1px");
+    expect(style.boxShadow).toBe(`${strong()} 0px 0px 0px 1px`);
+    expect(box.getBoundingClientRect().toJSON()).toEqual(before);
+  });
+
+  it("ファイルを持って来ている間の点線の囲みと、一緒に出る", async () => {
+    const { box, select } = await framed(DROP_OUTLINE);
+    await select();
+    const style = getComputedStyle(box);
+    expect(style.outlineStyle).toBe("dashed");
+    expect(style.boxShadow).toBe(`${strong()} 0px 0px 0px 1px`);
   });
 });
 

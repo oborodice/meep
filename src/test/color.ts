@@ -46,6 +46,12 @@ export const lineColor = (): string => borderOf("div", "border border-line");
 // 選んでいる所の線。入力欄のいつもの枠と同じ色(app.css)のため、入力欄を置いて読む(選ばせると、テストで選んでいる所が動くため)
 export const lineStrongColor = (): string => borderOf("input", "input");
 
+// 選んでいる間の枠(app.css の selected-frame)が付いているか。部品のテストは付いているかだけを見る(見た目は app.css のテストで確かめる)
+export function hasSelectedFrame(element: Element): boolean {
+  const style = getComputedStyle(element);
+  return style.borderTopColor === lineStrongColor() && style.boxShadow !== "none";
+}
+
 // CSS の色の書き方(var(--color-base-100)・color-mix(...) 等)を、getComputedStyle が返す書き方にする(比べるため)
 export function cssColor(css: string): string {
   return measured(

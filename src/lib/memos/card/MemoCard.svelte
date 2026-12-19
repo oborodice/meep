@@ -93,7 +93,7 @@
 <!-- カーソルの移動(クリック・矢印キー・入力)は、どれも選択の変化として知らされる -->
 <svelte:document onselectionchange={() => bubble.update()} />
 
-<!-- 枠の線は、書く欄と同じく、選んでいる間は濃くする(入力欄には枠線がないため)。
+<!-- 枠の線は、書く欄と同じく、選んでいる間は濃く太く見せる(入力欄には枠線がないため。app.css の selected-frame)。
      ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため)。
      重ねる順をカードの中で閉じる(isolate)。中の「未送信」の印・吹き出し(z-10)が、画面の下の知らせより手前に出ないように -->
@@ -101,7 +101,7 @@
 <article
   data-memo-id={memo.id}
   class={[
-    "card isolate bg-base-100 border border-line focus-within:border-line-strong",
+    "card isolate bg-base-100 border border-line selected-frame",
     dropZone.over && DROP_OUTLINE,
   ]}
   bind:this={article}

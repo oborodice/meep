@@ -31,12 +31,12 @@
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
      見た目と折りたたみを全てのメモのカードと揃えるため、同じ本文の欄(CardBody)を、読むだけで出す
-     (本文を選んで写すこともできる)。枠の線の濃さは、全てのメモのカードと同じ(選んでいる間は濃くする)。
+     (本文を選んで写すこともできる)。枠の線は、全てのメモのカードと同じ(選んでいる間は濃く太く見せる。app.css の selected-frame)。
      メモの ID は、取り消しの「元に戻す」でゴミ箱から消えるときに、このカードを見つけるため(trash-focus.ts)。
      重ねる順をカードの中で閉じる(isolate。全てのメモのカードと同じく、「未送信」の印が画面の下の知らせより手前に出ないように) -->
 <article
   data-memo-id={memo.id}
-  class="card isolate bg-base-100 border border-line focus-within:border-line-strong"
+  class="card isolate bg-base-100 border border-line selected-frame"
   bind:this={article}
 >
   <!-- 送れるのを待っているメモに付ける印(全てのメモのカードと同じく、カードの右の縁に重ねて出る) -->

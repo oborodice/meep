@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { isErrorColor, lineColor, lineStrongColor } from "../../../test/color";
+import { hasSelectedFrame, isErrorColor, lineColor } from "../../../test/color";
 import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
@@ -46,12 +46,13 @@ it("本文は読むだけで、書き換えられない(直すときは、戻し
   expect(memos.update).not.toHaveBeenCalled();
 });
 
-it("枠の線は、全てのメモのカードと同じく、いつもの線。本文を選んでいる間は、選んでいる所の線に濃くする", async () => {
+it("枠の線は、全てのメモのカードと同じく、いつもの線。本文を選んでいる間は、選んでいる所の枠にする", async () => {
   await shown("本文");
   const card = page.getByRole("article").element();
   expect(getComputedStyle(card).borderTopColor).toBe(lineColor());
+  expect(hasSelectedFrame(card)).toBe(false);
   (body.element() as HTMLTextAreaElement).focus();
-  expect(getComputedStyle(card).borderTopColor).toBe(lineStrongColor());
+  expect(hasSelectedFrame(card)).toBe(true);
 });
 
 it("「復元」「完全削除」は、本文の右上に並べる(全てのメモのカードの削除と同じく、メモそのものへの操作は右上に置く)", async () => {
