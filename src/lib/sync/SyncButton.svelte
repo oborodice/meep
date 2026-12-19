@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { prefersReducedMotion } from "svelte/motion";
   import IconButton from "../IconButton.svelte";
   import { syncNow } from "./sync";
   import { syncStatus } from "./sync-status.svelte";
@@ -20,12 +21,14 @@
 </script>
 
 <!-- 同期ボタン。ほかの端末の変更を30秒待たずに見たいとき、送れたかを確かめたいときに押す。
-     同期している間は押せなくし(押せないボタンの見た目で、アイコンが薄くなる)、アイコンを回し、読み上げには待っていると伝える。
-     動きを減らす設定の端末では回さない(押せない見た目で、同期の最中だと分かる)。結果は同期の知らせ(SyncStatus.svelte。画面の下に重ねて出す)に出す -->
+     同期している間は押せなくし、アイコンを回し、読み上げには待っていると伝える。回るアイコンは、薄い色にしない(BusyLabel と同じ理由)。
+     動きを減らす設定の端末では回さず、アイコンを回る印に替える(押せない見た目だけでは伝わらないため。BusyLabel と同じ理由。
+     印は、動きを減らす設定では止まる。app.css)。結果は同期の知らせ(SyncStatus.svelte。画面の下に重ねて出す)に出す -->
 <IconButton
   label="同期"
   size="md"
-  iconClass={{ "motion-safe:animate-spin": syncing }}
+  iconClass={{ "motion-safe:animate-spin text-base-content": syncing }}
+  busy={syncing && prefersReducedMotion.current}
   inactive={syncing}
   aria-busy={syncing}
   {onclick}

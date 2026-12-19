@@ -7,6 +7,8 @@ import SyncButton from "./SyncButton.svelte";
 import SyncStatus from "./SyncStatus.svelte";
 import { RESULT_SHOWN_MS, syncStatus } from "./sync-status.svelte";
 import { quietPeriod } from "../../test/wait";
+import { placement, spinner } from "../../test/placement";
+import { cssColor } from "../../test/color";
 
 // 送る・受け取る処理を置き換え、押したときに呼ぶかを見る。結果は、本物の同期の状態を通して、同期の知らせに出たかで見る
 vi.mock("./sync", () => ({ syncNow: vi.fn() }));
@@ -89,6 +91,11 @@ it("同期している間は押せず、アイコンを回し、読み上げに�
   await button.click();
   await expect.element(button).toBeDisabled();
   expect(spinning(container)).toBe(true);
+  expect(spinner(button.element())).toBeNull();
+  // 回るアイコンは、押せないボタンの薄い色ではなく、いつもの文字の色(薄いと、回っているのが見えにくいため)
+  const icon = getComputedStyle(container.querySelector("svg")!).color;
+  expect(icon).toBe(cssColor("var(--color-base-content)"));
+  expect(icon).not.toBe(getComputedStyle(button.element()).color);
   await expect.element(button).toHaveAttribute("aria-busy", "true");
   finish(true);
   await expect.element(button).toBeEnabled();
@@ -108,13 +115,20 @@ it("同期している間も、選択はボタンに残し、押しても重ね�
   finish(true);
 });
 
-it("動きを減らす設定の端末では、同期している間も回さない(押せない見た目で、最中だと分かる)", async () => {
+it("動きを減らす設定の端末では、アイコンを回さず、回る印(止めた弧。app.css)に替える(押せない見た目は色だけで、分からない人がいるため)。ボタンの大きさは変えず、終わったら戻す", async () => {
   await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
   const finish = pendingSync();
   const { container } = await render(SyncButton);
+  const before = placement(button.element());
   await button.click();
   await expect.element(button).toBeDisabled();
-  expect(spinning(container)).toBe(false);
+  await expect.element(button).toHaveAttribute("aria-busy", "true");
+  expect(container.querySelector("svg")).toBeNull();
+  expect(spinner(button.element())!.getBoundingClientRect().width).toBeGreaterThan(0);
+  await expect.element(button).toHaveAccessibleName("同期");
+  expect(placement(button.element())).toEqual(before);
   finish(true);
   await expect.element(button).toBeEnabled();
+  expect(spinner(button.element())).toBeNull();
+  expect(spinning(container)).toBe(false);
 });

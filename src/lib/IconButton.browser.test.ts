@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../test/tooltip";
+import { cssColor } from "../test/color";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -87,6 +88,13 @@ it("busy の間は、アイコンを回る印に替え、読み上げにも待�
   // 替えた印が、アイコンの場所に見えている
   const mark = button.element().firstElementChild!.getBoundingClientRect();
   expect(mark.width).toBeGreaterThan(0);
+});
+
+it("busy の印は、押せない(inactive)間も、薄い色にせず、いつもの文字の色にする(薄いと見えないため)", async () => {
+  await show({ busy: true, inactive: true });
+  const mark = button.element().querySelector(".loading-spinner")!;
+  expect(getComputedStyle(mark).color).toBe(cssColor("var(--color-base-content)"));
+  expect(getComputedStyle(button.element()).color).not.toBe(getComputedStyle(mark).color);
 });
 
 it("ボタンの要素を、使う側に渡す(選んでいる場所を移すとき等)", async () => {

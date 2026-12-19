@@ -8,6 +8,7 @@ import ImageDownloadButton from "./ImageDownloadButton.svelte";
 import { saveImage } from "./save-image";
 import { quietPeriod } from "../../../test/wait";
 import { tooltipText } from "../../../test/tooltip";
+import { placement, spinner } from "../../../test/placement";
 
 // 画像の読み方と保存の仕方は差し替える(保存の仕方は save-image のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
@@ -62,12 +63,32 @@ it("画像が替わって読み直している間も、選択はボタンに残�
   expect(saveImage).not.toHaveBeenCalled();
 });
 
+it("読んでいる間は、色だけでなく、アイコンを回る印に替える(読み上げず、ボタンの大きさも変えない)。読めたら戻す", async () => {
+  const { promise, resolve: finish } = Promise.withResolvers<Blob>();
+  vi.mocked(loadImage).mockReturnValue(promise);
+  await render(ImageDownloadButton, { id: "a" });
+  await expect.element(button).toHaveAttribute("aria-busy", "true");
+  const busy = placement(button.element());
+  const mark = spinner(button.element())!;
+  expect(mark.getBoundingClientRect().width).toBeGreaterThan(0);
+  expect(mark.closest("[aria-hidden='true']")).not.toBeNull();
+  // 印は、押せないボタンの薄い色ではなく、大きく見る画面の文字と同じ白(暗い背景の上で、薄いと見えないため)
+  expect(getComputedStyle(mark).color).toBe("rgb(255, 255, 255)");
+  await expect.element(button).toHaveAccessibleName("ダウンロード");
+  finish(webp());
+  await expect.element(button).toHaveAttribute("aria-busy", "false");
+  expect(spinner(button.element())).toBeNull();
+  expect(button.element().querySelector("svg")).not.toBeNull();
+  expect(placement(button.element())).toEqual(busy);
+});
+
 it("読めなかったら(オフラインで端末にもない等)、押せないまま。読んでいる間とは分け、待っているとは伝えない", async () => {
   vi.mocked(loadImage).mockResolvedValue(undefined);
   await render(ImageDownloadButton, { id: "a" });
   await vi.waitFor(() => expect(loadImage).toHaveBeenCalled());
   await expect.element(button).toHaveAttribute("aria-busy", "false");
   await expect.element(button).toBeDisabled();
+  expect(spinner(button.element())).toBeNull();
 });
 
 it("読むのに失敗したら(通信の失敗等)、押せないまま。サインインが要るときは記録しない(同期の処理が画面に出すため)", async () => {

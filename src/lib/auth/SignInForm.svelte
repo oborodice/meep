@@ -4,6 +4,7 @@
   import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
   import UpdateButton from "../sync/UpdateButton.svelte";
+  import BusyLabel from "../BusyLabel.svelte";
   import LiveRegion from "../LiveRegion.svelte";
   import { onMount } from "svelte";
 
@@ -94,8 +95,8 @@
     {/if}
   </LiveRegion>
   <!-- 送っている間は押せなくし(disabled にはしない。app.css の .btn[aria-disabled="true"]。Enter で送るのも onsubmit で止める)、
-       待っていることを読み上げに伝える -->
+       待っていることを読み上げと回る印(BusyLabel)で伝える -->
   <button class="btn btn-primary" type="submit" aria-disabled={submitting} aria-busy={submitting}>
-    サインイン
+    <BusyLabel busy={submitting} size="sm">サインイン</BusyLabel>
   </button>
 </form>

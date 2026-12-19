@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { updateApp } from "./update";
 import UpdateButton from "./UpdateButton.svelte";
 import { quietPeriod } from "../../test/wait";
+import { spinner } from "../../test/placement";
 
 // 切り替える処理を置き換え、押したときに呼ぶか・結果をどう出すかを見る(切り替え方は update のテストで確かめている)
 vi.mock("./update", () => ({ updateApp: vi.fn() }));
@@ -22,29 +23,24 @@ function pendingUpdate() {
   return (ok: boolean) => finish(ok);
 }
 
-// 待っている間の回る印
-const spinner = () => button.element().querySelector(".loading-spinner");
-
 it("押したら新しい版に切り替え、切り替えている間は押せず、回る印を出し、読み上げには待っていると伝える", async () => {
   pendingUpdate();
   await render(UpdateButton);
-  expect(spinner()).toBeNull();
+  expect(spinner(button.element())).toBeNull();
   await button.click();
   expect(updateApp).toHaveBeenCalledOnce();
   await expect.element(button).toBeDisabled();
   await expect.element(button).toHaveAttribute("aria-busy", "true");
-  expect(spinner()!.getBoundingClientRect().width).toBeGreaterThan(0);
+  expect(spinner(button.element())!.getBoundingClientRect().width).toBeGreaterThan(0);
 });
 
-it("回る印を出しても、ボタンの大きさは変えない(文の終わりで広がって次の行に送られ、知らせがずれないように)", async () => {
+it("回る印は、周りの文言と同じ色(押せない間も文字は薄くならないため)", async () => {
   pendingUpdate();
-  await render(UpdateButton);
-  const before = button.element().getBoundingClientRect();
+  const { container } = await render(UpdateButton);
+  // 置く所の文言の色(失敗の知らせの赤等)
+  container.style.color = "rgb(200, 0, 0)";
   await button.click();
-  await expect.element(button).toHaveAttribute("aria-busy", "true");
-  expect(spinner()).not.toBeNull();
-  const after = button.element().getBoundingClientRect();
-  expect([after.width, after.height]).toEqual([before.width, before.height]);
+  expect(getComputedStyle(spinner(button.element())!).color).toBe("rgb(200, 0, 0)");
 });
 
 it("切り替えている間も、文字と読み上げの名前は「更新する」のまま(置く所はすぐ読む囲みの中で、変えると知らせ全体を読み直すため)", async () => {
@@ -128,7 +124,7 @@ it("切り替えられなければ、通信の状態を確かめるよう伝え�
   await expect.element(failure).toBeVisible();
   await expect.element(button).toBeEnabled();
   await expect.element(button).toHaveAttribute("aria-busy", "false");
-  expect(spinner()).toBeNull();
+  expect(spinner(button.element())).toBeNull();
 });
 
 it("失敗の文には、読み上げの囲みを付けない(置く所の囲みが読むため。付けると2回読む)", async () => {
