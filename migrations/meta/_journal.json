@@ -43,6 +43,13 @@
       "when": 1797467960114,
       "tag": "0005_per_source_sign_in_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797675650116,
+      "tag": "0006_live_memos_index",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,10 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
+import { drizzle } from "drizzle-orm/d1";
 import { signIn, newId } from "../test/api";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { find, memosSeq, save, remove } from "../test/memos";
-import type { ExternalMemo, ExternalMemosResponse } from "./memos";
+import { liveMemos, type ExternalMemo, type ExternalMemosResponse } from "./memos";
 import { expectInvalid } from "../test/responses";
 
 // メモとカテゴリは、画面用の API(サインインした端末)で入れ、外部用の API で取得する
@@ -36,6 +37,15 @@ function only(memos: ExternalMemo[], ids: string[]): ExternalMemo[] {
 }
 
 describe("GET /api/v1/memos", () => {
+  // 削除の印だけ残した行・ゴミ箱の行は読まない(D1 の無料枠は、読んだ行で数えるため)。並べ直しもしない
+  it("今あるメモの索引だけを、並びのまま読む", async () => {
+    const { sql, params } = liveMemos(drizzle(env.DB)).toSQL();
+    const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+      .bind(...params)
+      .all<{ detail: string }>();
+    expect(results.map((row) => row.detail)).toEqual(["SCAN memos USING INDEX memos_live_created"]);
+  });
+
   it("専用トークンがなければ 401(入り口の確かめを通る)", async () => {
     const res = await fetchMemos("", { token: false });
     expect(res.status).toBe(401);
