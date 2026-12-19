@@ -1,6 +1,7 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
 import { deleteAll, getOutbox } from "#shared/db";
+import { memos } from "../memos/memos.svelte";
 import { pauseSync, resumeSync, syncNow } from "../sync/sync";
 import { syncStatus } from "../sync/sync-status.svelte";
 import { session } from "./session.svelte";
@@ -39,6 +40,8 @@ async function tellServer(): Promise<SignOutResult | undefined> {
 export async function signOut({ discardUnsent = false } = {}): Promise<SignOutResult> {
   try {
     if (!discardUnsent) {
+      // ほかのタブ(とこのタブ)で保存を待っている編集も、送信待ちに積ませてから送る(積む前に消して、黙って失わないように)
+      await memos.savedInAllTabs();
       await syncNow();
       // 数え方(画像は数えない)は、同期の知らせと同じにする
       await syncStatus.refresh();

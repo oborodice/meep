@@ -36,6 +36,14 @@ const heldBodies = new Map<string, string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
+// 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック(Web Locks。タブ同士で共有される)。
+// サインアウトは、送れていないものを数える前に、これを排他で取って、全てのタブの編集が端末に書き終わるのを待つ(savedInAllTabs)。
+// 待たないと、ほかのタブで保存を待っている編集は送信待ちにまだなく、確かめずに消してしまう。
+// 知らせ(BroadcastChannel)で保存を頼んで返事を待つのでは、タブがいくつあるか分からず、時間で区切るしかないため、ロックにする
+// (ロックはタブを閉じれば外れ、保存を待つのは長くても間を置く時間(0.5秒)と書き込みの間だけ)
+const EDITS_LOCK = "meep-unsaved-edits";
+let releaseEditsLock: (() => void) | undefined;
+
 // ほかのタブとの知らせ(other-tabs.ts)
 const otherTabs = connectOtherTabs<Memo>("meep-memos", (changes) => memos.applyRemote(changes));
 
@@ -46,11 +54,25 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   const stored = [...fields];
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
   writing.set(memo.id, inFlight);
+  updateEditsLock();
   void putMemo(memo, stored).then((row) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
+    updateEditsLock();
     if (row) otherTabs.notify({ saved: [row], deleted: [] });
     else if (indexOf(memo.id) !== -1) markChanged(memo.id, ...stored);
   });
+}
+
+// 保存を待っている・書き込んでいる最中の編集があれば、ロック(EDITS_LOCK)を持ち、なくなれば外す
+function updateEditsLock(): void {
+  const busy = pendingSaves.size > 0 || writing.size > 0;
+  if (busy && !releaseEditsLock) {
+    const released = new Promise<void>((resolve) => (releaseEditsLock = resolve));
+    void navigator.locks.request(EDITS_LOCK, { mode: "shared" }, () => released);
+  } else if (!busy && releaseEditsLock) {
+    releaseEditsLock();
+    releaseEditsLock = undefined;
+  }
 }
 
 // 手元で項目を変えた(次の保存で書く)
@@ -101,10 +123,14 @@ function saveLater(id: string): void {
     setTimeout(() => {
       pendingSaves.delete(id);
       saveNow(id);
+      updateEditsLock();
     }, SAVE_DELAY_MS),
   );
+  updateEditsLock();
 }
 
+// ロックは外さない(すぐ保存するときは、外してから持ち直す間に、サインアウトに数えられずに消されないように)。
+// 保存しないときは、呼んだ側で外す
 function cancelSave(id: string): void {
   clearTimeout(pendingSaves.get(id));
   pendingSaves.delete(id);
@@ -150,6 +176,7 @@ function flushPending(): void {
     saveNow(id);
   }
   pendingSaves.clear();
+  updateEditsLock();
 }
 
 addEventListener("pagehide", flushPending);
@@ -171,6 +198,13 @@ export const memos = {
   // 端末の保存から読み終えたか。メモがないときの表示を、読み込みの間に出さないために使う
   get loaded(): boolean {
     return loaded;
+  },
+
+  // 全てのタブで、保存を待っている編集を端末に書き終える(送信待ちに積み終える)まで待つ。このタブの分は、待たずにその場で保存する。
+  // サインアウトが、送れていないものを数える前に使う(sign-out.ts)
+  async savedInAllTabs(): Promise<void> {
+    flushPending();
+    await navigator.locks.request(EDITS_LOCK, { mode: "exclusive" }, () => undefined);
   },
 
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
@@ -298,6 +332,7 @@ export const memos = {
     all.splice(i, 1);
     cancelSave(id);
     unsaved.delete(id);
+    updateEditsLock();
     deleteNow(id);
   },
 
@@ -317,6 +352,7 @@ export const memos = {
       heldBodies.delete(id);
       removeById(all, id);
     }
+    updateEditsLock();
     for (const memo of saved) {
       // 手元で変えて、まだ端末に書き込み終えていない項目(保存を待っている・書き込んでいる最中)と、本文が長すぎる間の本文は、
       // 手元の値を残す。手元の変更が後から送られて勝つ(長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする
