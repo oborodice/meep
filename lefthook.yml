@@ -15,3 +15,7 @@ pre-commit:
     - name: check
       glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
       run: npm run check
+    # 外部用の API の仕様(openapi.yml)が、OpenAPI として正しいか確かめる
+    - name: openapi
+      glob: "openapi.yml"
+      run: npm run openapi:lint

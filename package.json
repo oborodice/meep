@@ -19,6 +19,8 @@
     "deploy": "npm run build && cf deploy --prebuilt --mode production --secrets-file .dev.vars.production",
     "cf-typegen": "cf workers types",
     "openapi": "vitest run --project unit worker/v1/openapi.test.ts --update",
+    "openapi:docs": "redocly build-docs openapi.yml --output .api-docs/index.html",
+    "openapi:lint": "redocly lint openapi.yml",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit generate && git diff --exit-code --stat -- migrations",
     "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local"
@@ -40,6 +42,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.0",
     "@cloudflare/vitest-plugin": "1.11.3",
+    "@redocly/cli": "2.97.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tailwindcss/vite": "4.3.5",
     "@tsconfig/svelte": "5.0.9",

@@ -31,6 +31,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check
+      - run: npm run openapi:lint
       # テーブルの定義(worker/schema.ts)を変えて、マイグレーションを作り忘れていないか確かめる。
       # テストはマイグレーションから D1 を作るため、作り忘れても古い定義のまま通ってしまう
       - run: npm run db:check

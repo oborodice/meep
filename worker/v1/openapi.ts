@@ -9,9 +9,10 @@ export function openApiYaml(): string {
     openapi: "3.1.0",
     info: {
       title: "Meep API",
-      version: "1",
+      version: "v1",
+      license: { name: "MIT", url: "https://opensource.org/licenses/MIT" },
       description:
-        "The external API of Meep, for other tools to read and tidy up the memos written in the app. Send the API token with every request.",
+        "The external API of Meep, for other tools to read and tidy up the memos written in the app. Paths are relative to your own Meep server (for example `https://meep.example.com/api/v1`). Send the API token with every request as `Authorization: Bearer <token>`.",
     },
     servers: [{ url: "/api/v1" }],
     security: [{ apiToken: [] }],

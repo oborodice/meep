@@ -34,10 +34,16 @@ $ npm run preview   # builds, then serves at http://localhost:4173
 
 - Other tools can list memos and move them to the trash through `/api/v1`.
 - Send `API_TOKEN` as a bearer token with every request.
-- The API is described in [`openapi.yml`](openapi.yml) (OpenAPI 3.1), generated from the code. After changing the API, regenerate it:
+- The API is described in [`openapi.yml`](openapi.yml) (OpenAPI 3.1), generated from the code, and published as a readable page at <https://oborodice.github.io/meep/>. After changing the API, regenerate it:
 
 ```console
 $ npm run openapi
+```
+
+- To preview the published page locally, build it into `.api-docs/index.html`:
+
+```console
+$ npm run openapi:docs
 ```
 
 ## Checks
