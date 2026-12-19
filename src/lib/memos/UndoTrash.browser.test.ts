@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";
 import UndoTrash from "./UndoTrash.svelte";
+import { normalSpeedAnimations } from "../../test/chromium";
 import { animationsDone } from "../../test/wait";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -43,6 +44,8 @@ it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
 });
 
 it("続けて入れたら、出し直す(新しく入れたことが分かるように)", async () => {
+  // 動いているかを見るため、等倍で動かす(速いと、見る前に終わることがある)
+  await normalSpeedAnimations();
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);
   // 出るときの動き(CSS の animation)が終わってから、続けて入れる。

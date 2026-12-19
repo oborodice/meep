@@ -22,6 +22,24 @@ export async function emulateMedia(features: { name: string; value: string }[]):
   });
 }
 
+// テストでの動きの再生の速さ(倍)。browser-setup.ts が、どのテストの前にもこの速さにする
+export const FAST_ANIMATIONS = 10;
+
+// 動き(CSS の animation・transition)を再生する速さを変える(1で等倍)
+export async function setAnimationSpeed(playbackRate: number): Promise<void> {
+  const session = chromium();
+  await session.send("Animation.enable", {});
+  await session.send("Animation.setPlaybackRate", { playbackRate });
+}
+
+// このテストの間だけ、動きを等倍で再生する(動きが終わる前に操作する場面を作るテスト用)。終わったら速くし直す
+export async function normalSpeedAnimations(): Promise<void> {
+  await setAnimationSpeed(1);
+  onTestFinished(async () => {
+    await setAnimationSpeed(FAST_ANIMATIONS);
+  });
+}
+
 // マウスを画面の外(左上の外)へ動かす。マウスの位置はテストが終わっても残り、次のテストで描いた物の上に乗ると、
 // マウスを乗せたときの見た目(:hover)が出てしまうため。画面の中のどこに置いても、何かの上に乗りうるため、外に出す
 export async function moveMouseAway(): Promise<void> {

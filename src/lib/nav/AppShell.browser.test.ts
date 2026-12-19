@@ -15,7 +15,7 @@ import AppShell from "./AppShell.svelte";
 import { APP_NAME } from "#shared/app";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
-import { emulateMedia } from "../../test/chromium";
+import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { nextFrame } from "../../test/frame";
@@ -98,6 +98,8 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
   });
 
   it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
+    // 動いているかを見るため、等倍で動かす(速いと、見る前に終わることがある)
+    await normalSpeedAnimations();
     await setViewport(WIDE);
     await show();
     await setViewport(NARROW);
@@ -392,6 +394,8 @@ describe("狭い画面", () => {
     });
 
     it("見えるようになる前に閉じたら、後でサイドバーが見えても(広い画面にした等)、その中を選ばない", async () => {
+      // 引き出す動き(0.3秒)が終わる前に閉じるため、等倍で動かす
+      await normalSpeedAnimations();
       await show();
       await menuButton.click();
       await userEvent.keyboard("{Escape}");
@@ -521,6 +525,8 @@ describe("広い画面", () => {
   }
 
   it("開け閉めは、狭い画面の引き出しと同じく0.3秒で滑らせ、中身も一緒にずれる", async () => {
+    // 動いているかを見るため、等倍で動かす(速いと、見る前に終わることがある)
+    await normalSpeedAnimations();
     await show();
     const side = column();
     const before = content.element().getBoundingClientRect().left;
