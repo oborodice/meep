@@ -376,6 +376,17 @@ it("画像があれば、添付した画像を出す(出し方は CardThumbnails
     .toHaveLength(2);
 });
 
+it("選んでいないカードの「+N」に、後ろから Shift+Tab で入ったら、並べ直した後の同じ画像のボタンを選び、カードも選んだままにする", async () => {
+  await shown("本文", { images: ["i1", "i2", "i3", "i4", "i5"].map((id) => memoImage(id)) });
+  // カードの後ろに、Shift+Tab で戻り始める所を置く
+  const after = document.body.appendChild(document.createElement("button"));
+  onTestFinished(() => after.remove());
+  after.focus();
+  await userEvent.tab({ shift: true });
+  await expect.element(page.getByRole("button", { name: "画像4を拡大表示" })).toHaveFocus();
+  await expect.element(page.getByRole("button", { name: "画像4を削除" })).toBeInTheDocument();
+});
+
 // 取り消し・やり直しの決まり(区切り方・キー等)は、edit-history と EditHistoryButtons のテストで確かめている
 describe("取り消し・やり直し", () => {
   const undoButton = page.getByRole("button", { name: "取り消し" });

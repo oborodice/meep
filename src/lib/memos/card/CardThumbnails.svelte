@@ -22,6 +22,22 @@
 
   // 枠の見た目(正方形・角を丸める・読み終えるまでの地の色)。サムネイルと「+N」で揃える
   const frame = "aspect-square overflow-hidden rounded-box bg-base-200";
+
+  // 並べ方が変わる(「+N」にまとめる・全部並べる)前に、開くボタンを選んでいたら、並べ直した後も、同じ画像から開くボタンを選ぶ。
+  // 選んでいないカードの「+N」に Shift+Tab で入ると、カードを選んで全部並べ直し、「+N」が消えて、選択がページの頭に落ちるため
+  let list = $state<HTMLUListElement>();
+  let refocus: string | undefined;
+  $effect.pre(() => {
+    void overflow;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && list?.contains(active)) refocus = active.dataset.start;
+  });
+  $effect(() => {
+    void overflow;
+    if (refocus === undefined) return;
+    list?.querySelector<HTMLElement>(`[data-start="${refocus}"]`)?.focus();
+    refocus = undefined;
+  });
 </script>
 
 <!-- 押すと、start 枚目(0から数える)の画像から大きく見る。
@@ -32,6 +48,7 @@
     class={[className, "cursor-zoom-in"]}
     type="button"
     aria-label={label}
+    data-start={start}
     onpointerdown={keepFocus}
     onclick={() => viewer.open(images, start)}
   >
@@ -42,6 +59,7 @@
 {#if images.length > 0}
   <!-- 列の数は、枠の数に合わせる -->
   <ul
+    bind:this={list}
     class="grid gap-2"
     style:grid-template-columns="repeat({THUMBNAIL_SLOTS}, minmax(0, 1fr))"
     aria-label="添付した画像"
