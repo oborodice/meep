@@ -155,7 +155,7 @@ describe("送れないものが残るとき", () => {
     const otherTab = await load();
     await otherTab.helpers.saveSent(otherTab.helpers.memo("a"));
     await otherTab.memos.load();
-    otherTab.memos.update("a", { body: "編集" });
+    otherTab.memos.update("a", "編集");
     vi.resetModules();
     const { signOut, getAllMemos } = await load();
 

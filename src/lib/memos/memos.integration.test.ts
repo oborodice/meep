@@ -278,7 +278,7 @@ describe("カードで画像を付け足す・外す", () => {
 
   it("保存を待っている本文の編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
     const { memos, getMemo } = await loadWithImages();
-    memos.update("b", { body: "編集" });
+    memos.update("b", "編集");
     memos.removeImage("b", "i1");
     await wait(500);
     const b = { ...editedAt("b", 2, "編集"), images: [memoImage("i2")] };
@@ -362,7 +362,7 @@ describe("カテゴリ", () => {
     await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
     await memos.load();
 
-    memos.update("a", { body: "編集" });
+    memos.update("a", "編集");
     memos.moveCategoryToTrash("c1", CATEGORIES);
     await wait(500);
     expect(browser.otherTabs.posted).toEqual([
@@ -377,12 +377,12 @@ describe("カテゴリ", () => {
 describe("編集", () => {
   it("一覧にはすぐ出し、端末への保存は入力が0.5秒止まってから1回だけ行う", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
-    memos.update("a", { body: "1回目" });
+    memos.update("a", "1回目");
     expect(inList(memos, "a")).toEqual(editedAt("a", 1, "1回目"));
 
     // 偽の時計は、進めた分だけ今の時刻(Date.now)も進む
     await wait(300);
-    memos.update("a", { body: "2回目" });
+    memos.update("a", "2回目");
     await wait(499);
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
     expect(browser.otherTabs.posted).toEqual([]);
@@ -396,9 +396,9 @@ describe("編集", () => {
 
   it("別々のメモを続けて編集しても、それぞれ保存する", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: "aの編集" });
+    memos.update("a", "aの編集");
     await wait(100);
-    memos.update("b", { body: "bの編集" });
+    memos.update("b", "bの編集");
 
     await wait(500);
     expect((await getMemo("a"))?.body).toBe("aの編集");
@@ -411,7 +411,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
 
   it("一覧には打った本文を出すが、端末には保存せず、送信待ちにも積まず、ほかのタブにも知らせない", async () => {
     const { memos, getMemo, getOutbox } = await loadThree();
-    memos.update("a", { body: tooLong });
+    memos.update("a", tooLong);
     expect(inList(memos, "a")?.body).toBe(tooLong);
 
     await wait(500);
@@ -422,18 +422,45 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
 
   it("長くなる前に待っていた保存は、長くなる前の本文で済ませる", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: "短い編集" });
-    memos.update("a", { body: tooLong });
+    memos.update("a", "短い編集");
+    memos.update("a", tooLong);
 
     await wait(500);
     expect((await getMemo("a"))?.body).toBe("短い編集");
     expect(inList(memos, "a")?.body).toBe(tooLong);
   });
 
+  it("長くなる前に待っていた保存の間に受け取っても、長くなる前の本文で保存し、ゴミ箱に入れるときもその本文に戻す(まだ保存していない手元の編集のため)", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.update("a", "短い編集");
+    memos.update("a", tooLong);
+    memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
+
+    await wait(500);
+    expect((await getMemo("a"))?.body).toBe("短い編集");
+    memos.moveToTrash("a");
+    await idle();
+    expect(memos.trashed.map(({ body }) => body)).toEqual(["短い編集"]);
+  });
+
+  it("長くなる前の保存を書き込んでいる間に、それより前に始まった受け取りが届いても、ゴミ箱に入れるときは書き込んだ本文に戻す", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.update("a", "短い編集");
+    vi.advanceTimersByTime(500);
+    memos.update("a", tooLong);
+    memos.applyRemote({ saved: [writtenAt("a", 1, "前の内容")], deleted: [] });
+
+    await idle();
+    memos.moveToTrash("a");
+    await idle();
+    expect(memos.trashed.map(({ body }) => body)).toEqual(["短い編集"]);
+    expect((await getMemo("a"))?.body).toBe("短い編集");
+  });
+
   it("短くしたら、ふつうに保存する", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: tooLong });
-    memos.update("a", { body: "縮めた" });
+    memos.update("a", tooLong);
+    memos.update("a", "縮めた");
 
     await wait(500);
     expect((await getMemo("a"))?.body).toBe("縮めた");
@@ -441,8 +468,8 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
 
   it("画像を付け足しても、本文は長くなる前のもので保存する(長いまま打ち続けても)", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: tooLong });
-    memos.update("a", { body: tooLong + "い" });
+    memos.update("a", tooLong);
+    memos.update("a", tooLong + "い");
     memos.addImages("a", [resized("x")]);
 
     await idle();
@@ -453,7 +480,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
 
   it("ゴミ箱に入れたら、打った本文は捨て、長くなる前の本文に戻して保存する", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: tooLong });
+    memos.update("a", tooLong);
     memos.moveToTrash("a");
 
     await idle();
@@ -469,21 +496,21 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
 
     // 戻して直しても、捨てた本文は出てこない
     memos.restore("a");
-    memos.update("a", { body: "戻して直した" });
+    memos.update("a", "戻して直した");
     await wait(500);
     expect((await getMemo("a"))?.body).toBe("戻して直した");
   });
 
   it("ほかの端末・タブの変更では、打った本文を上書きしない(入力中と同じ)", async () => {
     const { memos } = await loadThree();
-    memos.update("a", { body: tooLong });
+    memos.update("a", tooLong);
     memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
     expect(inList(memos, "a")?.body).toBe(tooLong);
   });
 
   it("本文のほかは受け取った変更を出し、ゴミ箱に入れるときは、受け取った本文に戻す", async () => {
     const { memos, getMemo, helpers } = await loadThree();
-    memos.update("a", { body: tooLong });
+    memos.update("a", tooLong);
     const changed = {
       ...writtenAt("a", 1, "ほかの端末の内容"),
       categoryId: "c1",
@@ -498,20 +525,27 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     expect(await getMemo("a")).toEqual({ ...changed, trashedAt: NOW });
   });
 
-  it("ほかで削除されたら、一覧から外し、もう本文を持たない", async () => {
-    const { memos } = await loadThree();
-    memos.update("a", { body: tooLong });
-    memos.applyRemote({ saved: [], deleted: ["a"] });
-    expect(inList(memos, "a")).toBeUndefined();
+  it.each([
+    ["ほかで削除された", (memos: Memos) => memos.applyRemote({ saved: [], deleted: ["a"] })],
+    ["完全に削除した", (memos: Memos) => memos.deleteForever("a")],
+  ])(
+    "%sら、一覧から外し、もう本文を持たない(また届いたら、その後の変更もふつうに出す)",
+    async (_, remove) => {
+      const { memos } = await loadThree();
+      memos.update("a", tooLong);
+      remove(memos);
+      expect(inList(memos, "a")).toBeUndefined();
 
-    memos.applyRemote({ saved: [writtenAt("a", 1, "また届いた")], deleted: [] });
-    expect(inList(memos, "a")?.body).toBe("また届いた");
-  });
+      memos.applyRemote({ saved: [writtenAt("a", 1, "また届いた")], deleted: [] });
+      memos.applyRemote({ saved: [writtenAt("a", 1, "その後の変更")], deleted: [] });
+      expect(inList(memos, "a")?.body).toBe("その後の変更");
+    },
+  );
 });
 
 describe("相手がないとき", () => {
   it.each([
-    ["一覧にないメモを編集する", (memos: Memos) => memos.update("unknown", { body: "本文" })],
+    ["一覧にないメモを編集する", (memos: Memos) => memos.update("unknown", "本文")],
     ["一覧にないメモをゴミ箱に入れる", (memos: Memos) => memos.moveToTrash("unknown")],
     ["一覧にないメモを戻す", (memos: Memos) => memos.restore("unknown")],
     ["ゴミ箱にないメモを戻す", (memos: Memos) => memos.restore("b")],
@@ -557,7 +591,7 @@ describe("ゴミ箱に入れる", () => {
 
   it("保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("b", { body: "編集" });
+    memos.update("b", "編集");
     memos.moveToTrash("b");
     await wait(500);
     const trashed = { ...editedAt("b", 2, "編集"), trashedAt: NOW };
@@ -660,7 +694,7 @@ describe("ゴミ箱から戻す", () => {
 describe("完全に削除する(空にしたカード・ゴミ箱の完全に削除)", () => {
   it("ゴミ箱に入れず、取り消しも出さずに端末から消し、保存を待っている編集は保存しない", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
-    memos.update("b", { body: "" });
+    memos.update("b", "");
     memos.deleteForever("b");
     expect(ids(memos.list)).toEqual(["c", "a"]);
     expect(memos.justTrashed).toBeNull();
@@ -688,7 +722,7 @@ describe("画面を離れるとき", () => {
     ["画面が裏に回る", () => browser.setVisibility("hidden")],
   ])("%s と、保存を待っている編集を、その場で保存する", async (_, leave) => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: "編集" });
+    memos.update("a", "編集");
 
     leave();
     await idle();
@@ -699,7 +733,7 @@ describe("画面を離れるとき", () => {
 describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
   it("ほかのタブで保存を待っている編集が、端末に書き終わるまで待つ", async () => {
     const otherTab = await loadThree();
-    otherTab.memos.update("a", { body: "編集" });
+    otherTab.memos.update("a", "編集");
     vi.resetModules();
     const { memos, getMemo } = await load();
 
@@ -714,7 +748,7 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
 
   it("このタブで保存を待っている編集は、時計を進めなくても、その場で保存する", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: "編集" });
+    memos.update("a", "編集");
 
     let done = false;
     void memos.savedInAllTabs().then(() => (done = true));
@@ -725,7 +759,7 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
 
   it("ほかのタブで、保存を待っている編集のメモを完全に削除したら、待たない", async () => {
     const otherTab = await loadThree();
-    otherTab.memos.update("a", { body: "編集" });
+    otherTab.memos.update("a", "編集");
     otherTab.memos.deleteForever("a");
     vi.resetModules();
     const { memos } = await load();
@@ -738,7 +772,7 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
 
   it("ほかのタブで、保存を待っている編集のメモが、受け取った削除で消えたら、待たない", async () => {
     const otherTab = await loadThree();
-    otherTab.memos.update("a", { body: "編集" });
+    otherTab.memos.update("a", "編集");
     otherTab.memos.applyRemote({ saved: [], deleted: ["a"] });
     vi.resetModules();
     const { memos } = await load();
@@ -776,7 +810,7 @@ describe("受け取った変更(applyRemote)", () => {
 
   it("入力中(保存を待っている)のメモの本文は、上書きしない", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: "手元の編集" });
+    memos.update("a", "手元の編集");
     memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
     expect(inList(memos, "a")?.body).toBe("手元の編集");
 
@@ -786,7 +820,7 @@ describe("受け取った変更(applyRemote)", () => {
 
   it("保存を始めた直後(端末に書き込み終える前)に、それより前に始まった受け取りが届いても、打った本文を戻さない", async () => {
     const { memos, getMemo, applyRemoteMemos } = await loadThree();
-    memos.update("a", { body: "手元の編集" });
+    memos.update("a", "手元の編集");
     // 受け取りが端末に書き込み始めた後に、保存の時刻が来る(保存は、受け取りの書き込みの後に、端末に書き込む)
     const receiving = applyRemoteMemos([{ ...writtenAt("a", 1, "前の内容"), deletedAt: null }], 1);
     vi.advanceTimersByTime(500);
@@ -799,7 +833,7 @@ describe("受け取った変更(applyRemote)", () => {
 
   it("保存を始めた直後に、それより前に始まった受け取りが、ほかの端末で変えた項目を届けても、送り返さず、画面にも出す", async () => {
     const { memos, getMemo, getOutbox, applyRemoteMemos } = await loadThree();
-    memos.update("a", { body: "手元の編集" });
+    memos.update("a", "手元の編集");
     const other = { ...writtenAt("a", 1), categoryId: "c1", images: [memoImage("i1")] };
     const receiving = applyRemoteMemos([{ ...other, deletedAt: null }], 1);
     vi.advanceTimersByTime(500);
@@ -862,7 +896,7 @@ describe("受け取った変更(applyRemote)", () => {
     const { memos, getMemo, helpers } = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
-    memos.update("a", { body: "書けなかった編集" });
+    memos.update("a", "書けなかった編集");
     await wait(500);
     await idle();
     memos.moveToTrash("a");
@@ -874,7 +908,7 @@ describe("受け取った変更(applyRemote)", () => {
 
   it("保存し終えた後は、受け取った本文を出す", async () => {
     const { memos } = await loadThree();
-    memos.update("a", { body: "手元の編集" });
+    memos.update("a", "手元の編集");
     await wait(500);
     await idle();
     memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
@@ -883,7 +917,7 @@ describe("受け取った変更(applyRemote)", () => {
 
   it("入力中のメモでも、本文のほかは受け取った変更を出し、保存しても戻さない", async () => {
     const { memos, getMemo, helpers } = await loadThree();
-    memos.update("a", { body: "手元の編集" });
+    memos.update("a", "手元の編集");
     const changed = {
       ...writtenAt("a", 1),
       trashedAt: 9,
@@ -900,7 +934,7 @@ describe("受け取った変更(applyRemote)", () => {
 
   it("入力中のメモがほかで削除されたら、一覧から外し、編集は保存しない", async () => {
     const { memos, getMemo } = await loadThree();
-    memos.update("a", { body: "手元の編集" });
+    memos.update("a", "手元の編集");
     memos.applyRemote({ saved: [], deleted: ["a"] });
     expect(ids(memos.list)).toEqual(["c", "b"]);
 
@@ -965,7 +999,7 @@ describe("画面に伝わる", () => {
     const seen = watch(() => memos.list.map((memo) => memo.body).join(","));
     const added = memos.add("1");
     flushSync();
-    memos.update(added.id, { body: "2" });
+    memos.update(added.id, "2");
     flushSync();
     memos.applyRemote({ saved: [writtenAt("x", 0)], deleted: [] });
     flushSync();
