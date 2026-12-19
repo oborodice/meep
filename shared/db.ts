@@ -163,6 +163,25 @@ export async function getMemo(id: string): Promise<Memo | undefined> {
   return (await connection()).get("memos", id);
 }
 
+// その ID のメモを、1つのトランザクションで読む(端末にないものは除く)
+export function getMemosByIds(ids: readonly string[]): Promise<Memo[]> {
+  return getByIds("memos", ids);
+}
+
+export function getCategoriesByIds(ids: readonly string[]): Promise<Category[]> {
+  return getByIds("categories", ids);
+}
+
+async function getByIds<S extends SyncedStore>(
+  storeName: S,
+  ids: readonly string[],
+): Promise<Synced[S][]> {
+  const store = (await connection()).transaction(storeName).store;
+  const rows = await Promise.all(ids.map((id) => store.get(id)));
+  // ストアの名前から、入れる形を型で引けないため
+  return rows.filter((row) => row !== undefined) as Synced[S][];
+}
+
 export async function getAllCategories(): Promise<Category[]> {
   return (await connection()).getAll("categories");
 }
@@ -436,9 +455,9 @@ export function putMemo(
   ).then((written) => written?.next);
 }
 
-// メモを消す。付いていた画像も、端末から消す
-export function deleteMemo(id: string): void {
-  writeWithOutbox(
+// メモを消す。付いていた画像も、端末から消す。返す Promise は、書き込み終えたら解決する(失敗しても拒否しない)
+export async function deleteMemo(id: string): Promise<void> {
+  await writeWithOutbox(
     "memos",
     id,
     async (memos, cleanup) => {
@@ -449,8 +468,9 @@ export function deleteMemo(id: string): void {
   );
 }
 
-export function putCategory(category: Category): void {
-  writeWithOutbox(
+// カテゴリを保存する・消す。返す Promise は、書き込み終えたら解決する(失敗しても拒否しない)
+export async function putCategory(category: Category): Promise<void> {
+  await writeWithOutbox(
     "categories",
     category.id,
     (categories) => categories.put(category),
@@ -458,8 +478,8 @@ export function putCategory(category: Category): void {
   );
 }
 
-export function deleteCategory(id: string): void {
-  writeWithOutbox(
+export async function deleteCategory(id: string): Promise<void> {
+  await writeWithOutbox(
     "categories",
     id,
     (categories) => categories.delete(id),

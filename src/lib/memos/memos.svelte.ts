@@ -1,5 +1,12 @@
 import { MEMO_FIELDS, pickFields, type MemoField } from "#shared/api";
-import { deleteMemo, getAllMemos, putImage, putMemo, type AppliedChanges } from "#shared/db";
+import {
+  deleteMemo,
+  getAllMemos,
+  getMemosByIds,
+  putImage,
+  putMemo,
+  type AppliedChanges,
+} from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { categoryOf, isTooLong, type Memo } from "#shared/memo";
 import { putById, removeById } from "../by-id";
@@ -43,9 +50,11 @@ const EDITS_LOCK = "meep-unsaved-edits";
 let releaseEditsLock: (() => void) | undefined;
 
 // ほかのタブとの知らせ(other-tabs.ts)
-const otherTabs = connectOtherTabs<Memo>("meep-memos", (changes) => memos.applyRemote(changes));
+const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) =>
+  memos.applyRemote(changes),
+);
 
-// 変えた項目(fields)を端末に保存し、書いた行を、ほかのタブにも知らせる(受け取った変更を、手元の古い値で戻さないように)。
+// 変えた項目(fields)を端末に保存し、書き込み終えたら、ほかのタブにも知らせる。
 // 書けなかったら、その項目をまだ保存していないことに戻し、次の保存で一緒に書く(保存は変えた項目だけを書くため、
 // 戻さないと、次にほかの項目を保存できたときに失敗の知らせだけが消え、書けなかった内容は読み込み直すと失われる)
 function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
@@ -56,7 +65,7 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   void putMemo(memo, stored).then((row) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
     updateEditsLock();
-    if (row) otherTabs.notify({ saved: [row], deleted: [] });
+    if (row) otherTabs.notify({ saved: [row.id], deleted: [] });
     else if (indexOf(memo.id) !== -1) markChanged(memo.id, ...stored);
   });
 }
@@ -108,7 +117,7 @@ function saveNow(id: string): void {
   const fields = unsaved.get(id);
   unsaved.delete(id);
   if (i === -1 || !fields) return;
-  // $state のプロキシのままでは IndexedDB に保存できず、ほかのタブにも送れないため、素のオブジェクトにする
+  // $state のプロキシのままでは IndexedDB に保存できないため、素のオブジェクトにする
   const memo = $state.snapshot(all[i]);
   const held = heldBodies.get(id);
   storeMemo(held === undefined ? memo : { ...memo, body: held }, fields);
@@ -134,10 +143,9 @@ function cancelSave(id: string): void {
   pendingSaves.delete(id);
 }
 
-// 端末から消し、送信待ちに積み、ほかのタブにも知らせる
+// 端末から消し、送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
 function deleteNow(id: string): void {
-  deleteMemo(id);
-  otherTabs.notify({ saved: [], deleted: [id] });
+  void deleteMemo(id).then(() => otherTabs.notify({ saved: [], deleted: [id] }));
 }
 
 // 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除された・ほかで戻されたとき)
@@ -345,7 +353,7 @@ export const memos = {
     otherTabs.received(changes);
   },
 
-  // ほかのタブからの知らせと、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
+  // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
   // ここでは保存も送信待ちへの積み込みもしない
   applyRemote({ saved, deleted }: AppliedChanges): void {
     for (const id of deleted) forget(id);

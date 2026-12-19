@@ -120,7 +120,7 @@ describe("書く", () => {
     await idle();
     expect(await getMemo(added.id)).toEqual(added);
     expect(await getOutbox()).toEqual([helpers.entry(added.id, "patch")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [added], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [added.id], deleted: [] }]);
   });
 });
 
@@ -189,7 +189,7 @@ describe("カードで画像を付け足す・外す", () => {
       ]),
     );
     expect(await getOutbox()).toHaveLength(3);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   it("付け足した画像は、すぐに端末から読める(カードのサムネイルが、付けた直後に読むため)", async () => {
@@ -239,7 +239,7 @@ describe("カードで画像を付け足す・外す", () => {
     await idle();
     expect(await getMemo("b")).toEqual(b);
     expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   // 端末から消す決まりそのものは、端末の保存(db)のテストで確かめている。ここでは、外す・消すとつながっていることだけ
@@ -283,7 +283,7 @@ describe("カードで画像を付け足す・外す", () => {
     await wait(500);
     const b = { ...editedAt("b", 2, "編集"), images: [memoImage("i2")] };
     expect(await getMemo("b")).toEqual(b);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [b], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   it("ないメモには、付けも外しもしない", async () => {
@@ -358,19 +358,17 @@ describe("カテゴリ", () => {
   });
 
   it("まとめてゴミ箱に入れるとき、保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
-    const { memos, helpers } = await load();
+    const { memos, getMemo, helpers } = await load();
     await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
     await memos.load();
 
     memos.update("a", "編集");
     memos.moveCategoryToTrash("c1", CATEGORIES);
     await wait(500);
-    expect(browser.otherTabs.posted).toEqual([
-      {
-        saved: [memo("a", "編集", { categoryId: "c1", updatedAt: NOW, trashedAt: NOW })],
-        deleted: [],
-      },
-    ]);
+    expect(await getMemo("a")).toEqual(
+      memo("a", "編集", { categoryId: "c1", updatedAt: NOW, trashedAt: NOW }),
+    );
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["a"], deleted: [] }]);
   });
 });
 
@@ -391,7 +389,7 @@ describe("編集", () => {
     const saved = editedAt("a", 1, "2回目", NOW + 300);
     expect(await getMemo("a")).toEqual(saved);
     expect(await getOutbox()).toEqual([helpers.entry("a", "patch")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [saved], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["a"], deleted: [] }]);
   });
 
   it("別々のメモを続けて編集しても、それぞれ保存する", async () => {
@@ -578,7 +576,7 @@ describe("ゴミ箱に入れる", () => {
     await idle();
     expect(await getMemo("b")).toEqual(trashed);
     expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [trashed], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   it("ゴミ箱は、入れた時刻の新しい順に並べる", async () => {
@@ -596,7 +594,7 @@ describe("ゴミ箱に入れる", () => {
     await wait(500);
     const trashed = { ...editedAt("b", 2, "編集"), trashedAt: NOW };
     expect(await getMemo("b")).toEqual(trashed);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [trashed], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   it("取り消しを5秒だけ出す。ゴミ箱の中身は、その後も変えない", async () => {
@@ -662,7 +660,7 @@ describe("ゴミ箱から戻す", () => {
     await idle();
     expect(await getMemo("b")).toEqual(writtenAt("b", 2));
     expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [writtenAt("b", 2)], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   it("取り消しを出しているメモを戻したら、取り消しを消す", async () => {
@@ -698,6 +696,8 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
     memos.deleteForever("b");
     expect(ids(memos.list)).toEqual(["c", "a"]);
     expect(memos.justTrashed).toBeNull();
+    // 端末に書き込み終えてから知らせる(知らせを受けたタブは、端末から読み直すため)
+    expect(browser.otherTabs.posted).toEqual([]);
 
     await wait(500);
     expect(await getMemo("b")).toBeUndefined();
@@ -867,7 +867,7 @@ describe("受け取った変更(applyRemote)", () => {
       expect.objectContaining({ changed: ["body", "updatedAt"] }),
     ]);
     // 受け取った変更の知らせの後に、書いた行を知らせる
-    expect(browser.otherTabs.posted.at(-1)).toEqual({ saved: [merged], deleted: [] });
+    expect(browser.otherTabs.posted.at(-1)).toEqual({ saved: ["a"], deleted: [] });
   });
 
   it("ゴミ箱に入れた直後に、それより前に始まった受け取りが届いても、ゴミ箱から戻さず、受け取った本文は出す", async () => {
@@ -998,10 +998,15 @@ describe("受け取った変更(applyRemote)", () => {
     expect(memos.justTrashed).toBe("b");
   });
 
-  it("ほかのタブからの知らせも、同じく一覧に出す", async () => {
-    const { memos } = await loadThree();
-    browser.otherTabs.send({ saved: [writtenAt("new", 4)], deleted: ["b"] });
+  it("ほかのタブからの知らせは、端末から読み直した行を、同じく一覧に出す(知らせより後にこのタブで書いた本文を、戻さない)", async () => {
+    const { memos, helpers } = await loadThree();
+    memos.update("a", "後から書いた本文");
+    await wait(500);
+    await helpers.save(writtenAt("new", 4));
+    browser.otherTabs.send({ saved: ["a", "new"], deleted: ["b"] });
+    await idle();
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);
+    expect(inList(memos, "a")?.body).toBe("後から書いた本文");
   });
 
   it("サーバから受け取った変更は、同じく一覧に出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
@@ -1009,7 +1014,7 @@ describe("受け取った変更(applyRemote)", () => {
     const changes = { saved: [writtenAt("new", 4)], deleted: ["b"] };
     memos.applyReceived(changes);
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);
-    expect(browser.otherTabs.posted).toEqual([changes]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["new"], deleted: ["b"] }]);
   });
 });
 

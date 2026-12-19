@@ -107,11 +107,13 @@ describe("足す", () => {
     };
     expect(added).toEqual(expected);
     expect(ids(categories.list)).toEqual(["a", "b", "c", added?.id]);
+    // 端末に書き込み終えてから知らせる(知らせを受けたタブは、端末から読み直すため)
+    expect(browser.otherTabs.posted).toEqual([]);
 
     await idle();
     expect(await getCategory(added!.id)).toEqual(added);
     expect(await getOutbox()).toEqual([helpers.entry(added!.id, "put", "categories")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [added], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [added!.id], deleted: [] }]);
   });
 
   it("初めてのカテゴリの並び順の番号は 0", async () => {
@@ -155,7 +157,7 @@ describe("名前を変える", () => {
     await idle();
     expect(await getCategory("b")).toEqual(renamed);
     expect(await getOutbox()).toEqual([helpers.entry("b", "put", "categories")]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: [renamed], deleted: [] }]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   it("名前の前後の空白・改行を取り除いて保存する", async () => {
@@ -201,6 +203,8 @@ describe("消す", () => {
     expect(ids(categories.list)).toEqual(["a", "c"]);
     expect(ids(memos.trashed)).toEqual(["m1"]);
     expect(ids(memos.list)).toEqual(["m2"]);
+    // 端末に書き込み終えてから知らせる(知らせを受けたタブは、端末から読み直すため)
+    expect(browser.otherTabs.posted).toEqual([]);
 
     await idle();
     expect(await getCategory("b")).toBeUndefined();
@@ -235,9 +239,11 @@ describe("受け取った変更(applyRemote)", () => {
     expect(browser.otherTabs.posted).toEqual([]);
   });
 
-  it("ほかのタブからの知らせも、同じく出す", async () => {
-    const { categories } = await loadThree();
-    browser.otherTabs.send({ saved: [category("x", "x", { position: 9 })], deleted: ["a"] });
+  it("ほかのタブからの知らせは、端末から読み直した行を、同じく出す", async () => {
+    const { categories, categoryHelpers } = await loadThree();
+    await categoryHelpers.saveCategory(category("x", "x", { position: 9 }));
+    browser.otherTabs.send({ saved: ["x"], deleted: ["a"] });
+    await idle();
     expect(ids(categories.list)).toEqual(["b", "c", "x"]);
   });
 
@@ -246,7 +252,7 @@ describe("受け取った変更(applyRemote)", () => {
     const changes = { saved: [category("x", "x", { position: 9 })], deleted: ["a"] };
     categories.applyReceived(changes);
     expect(ids(categories.list)).toEqual(["b", "c", "x"]);
-    expect(browser.otherTabs.posted).toEqual([changes]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["x"], deleted: ["a"] }]);
   });
 });
 

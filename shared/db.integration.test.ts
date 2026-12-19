@@ -10,6 +10,7 @@ import {
   getCategory,
   getImage,
   getMemo,
+  getMemosByIds,
   getOutbox,
   getSeq,
   onQueued,
@@ -38,6 +39,14 @@ import { memoImage } from "./test/memo";
 async function clearOutbox(): Promise<void> {
   for (const entry of await getOutbox()) await removeOutboxEntry(entry);
 }
+
+describe("ID で読む(getMemosByIds)", () => {
+  it("その ID のメモを読み、端末にないものは除く", async () => {
+    await save(memo("a"));
+    await save(memo("b"));
+    expect(await getMemosByIds(["b", "x", "a"])).toEqual([memo("b"), memo("a")]);
+  });
+});
 
 describe("書き込みと送信待ち", () => {
   it("保存すると、メモと送信待ち(patch)が両方残る", async () => {

@@ -233,7 +233,7 @@ describe("受け取る", () => {
     ]);
     expect(await getSeq("memos")).toBe(7);
     expect(memos.list.map((memo) => memo.id)).toEqual(["x"]);
-    expect(browser.otherTabs.posted).toContainEqual({ saved: [helpers.memo("x")], deleted: [] });
+    expect(browser.otherTabs.posted).toContainEqual({ saved: ["x"], deleted: [] });
   });
 
   it("カテゴリを先に受け取り、端末と画面に反映し、ほかのタブにも知らせる。番号はメモと別に覚え、次はそこから受け取る", async () => {
@@ -250,10 +250,7 @@ describe("受け取る", () => {
     await idle();
     expect(await getAllCategories()).toEqual([categoryHelpers.category("c")]);
     expect(categories.list).toEqual([categoryHelpers.category("c")]);
-    expect(browser.otherTabs.posted).toContainEqual({
-      saved: [categoryHelpers.category("c")],
-      deleted: [],
-    });
+    expect(browser.otherTabs.posted).toContainEqual({ saved: ["c"], deleted: [] });
     expect(await getSeq("categories")).toBe(5);
     expect(await getSeq("memos")).toBe(3);
 
