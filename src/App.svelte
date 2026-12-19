@@ -19,22 +19,27 @@
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
   import { reserveBottom } from "./lib/scroll-padding";
   import { focusIfLost } from "./lib/lost-focus";
+  import { lastInputWasPointer } from "./lib/input-modality";
+  import { categories } from "./lib/categories/categories.svelte";
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
   // 同じ高さを、ページの下で隠れる高さにする(選んだ所を、知らせの裏に止めないように。scroll-padding.ts)
   $effect(() => reserveBottom(noticesSpace));
 
-  // 書く欄の入力欄を選ぶのは、アプリを開いたとき・サインインしたときだけ(MemoForm.svelte)。画面を移るたびに選ぶと、
-  // 押したリンク・サイドバーが選び直した行(足した・消したカテゴリの隣)から、選択を奪うため。
+  // 書く欄の入力欄を選ぶのは、アプリを開いたとき・サインインしたときと、マウスで画面を移ったとき(リンクを押した・
+  // マウスを使っていて戻る・進むを押した)だけ(MemoForm.svelte)。マウスなら、移ってすぐ書けるように。
+  // キーで移ったときは選ばない。押したリンクから選択を奪い、キーでたどり直しになるため。
+  // 見ていたカテゴリが消えて移ったときも選ばない(サイドバーが選び直す隣の行・CategoryPage が選ぶ見出しを奪わないように)。
   // 書く欄を作り直す前に決める(作り直した書く欄が、できたときに読むため)
   let focusForm = $state(true);
-  let shownPath = route.path(route.current);
+  let shown = route.current;
   $effect.pre(() => {
-    const path = route.path(route.current);
-    if (path === shownPath) return;
-    shownPath = path;
-    focusForm = false;
+    const current = route.current;
+    if (route.path(current) === route.path(shown)) return;
+    const left = shown;
+    shown = current;
+    focusForm = lastInputWasPointer() && !(left.kind === "category" && !categories.get(left.id));
   });
 
   // いつもの画面を出したことがあるか(サインイン画面が、使っている途中に切り替わって出たのかを、SignInForm に伝える)
