@@ -3,6 +3,8 @@ import { vi } from "vitest";
 
 // 差し替える前の、本物のロック(Web Locks)
 const { locks } = navigator;
+// 置き直した回数。ロックの名前に付け、置き直すごとに別のロックにする
+let stubs = 0;
 
 // この端末でサインインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
 export const SIGNED_IN_KEY = "meep:signed-in";
@@ -43,10 +45,15 @@ export function stubBrowser({
   const windowEvents = new EventTarget();
   vi.stubGlobal("addEventListener", windowEvents.addEventListener.bind(windowEvents));
 
-  // ロック(送る処理が使う)は、本物をそのまま渡す
+  // ロック(送る処理・一定間隔の受け取りが使う)は、本物を、名前を置き直すごとに分けて渡す。
+  // 前のテストで読み込んだタブは、一定間隔で受け取るためのロックを持ったまま残り、分けないと後のテストで取れないため。
+  // 同じテストで読み込んだタブ同士は、最後に置いたものを使うため、同じロックを分け合う
+  const prefix = `${++stubs}:`;
+  const request = (name: string, ...rest: unknown[]) =>
+    (locks.request as (...args: unknown[]) => Promise<unknown>)(prefix + name, ...rest);
   vi.stubGlobal("navigator", {
     onLine,
-    locks,
+    locks: { request },
     ...(serviceWorker !== undefined && { serviceWorker }),
   });
 

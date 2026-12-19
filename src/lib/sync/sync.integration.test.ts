@@ -390,6 +390,33 @@ describe("受け取る", () => {
     expect(pulls(sent.requests())).toHaveLength(first);
   });
 
+  it("30秒ごとに受け取るのは、表にあるタブのうち1つだけ。そのタブが裏に回ったら、ほかのタブが代わる", async () => {
+    const sent = server(answers());
+    const { startSync } = await load();
+    // ほかのタブが、先に30秒ごとの受け取りを受け持っている
+    const otherTab = gate();
+    const otherTabHolds = navigator.locks.request("meep-poll", () => otherTab.opened);
+    startSync();
+    await idle();
+    const first = pulls(sent.requests()).length;
+
+    await wait(60 * SECOND);
+    expect(pulls(sent.requests())).toHaveLength(first);
+
+    // ほかのタブが裏に回る(閉じる)と、このタブが代わる
+    otherTab.open();
+    await otherTabHolds;
+    await idle();
+    await wait(30 * SECOND);
+    expect(pulls(sent.requests())).toHaveLength(first + 1);
+
+    // このタブが裏に回ると、ほかのタブが受け持てる
+    browser.setVisibility("hidden");
+    await idle();
+    const free = await navigator.locks.request("meep-poll", { ifAvailable: true }, (lock) => lock);
+    expect(free).not.toBeNull();
+  });
+
   it("オフラインと分かっているときは、受け取らない", async () => {
     const sent = server(answers());
     const { startSync } = await load({ onLine: false });
