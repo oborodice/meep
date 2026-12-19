@@ -1,15 +1,15 @@
 <script lang="ts">
   import TooLongAlert, { tooLongInput } from "../TooLongAlert.svelte";
   import { onDestroy } from "svelte";
-  import { CROSS } from "../../Icon.svelte";
-  import IconButton from "../../IconButton.svelte";
+  import { CROSS } from "../../ui/Icon.svelte";
+  import IconButton from "../../ui/IconButton.svelte";
   import { Attachments } from "../../images/attach/attachments.svelte";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
   import ImagePicker from "../../images/attach/ImagePicker.svelte";
   import ResizeStatus from "../../images/attach/ResizeStatus.svelte";
   import { onImagePaste } from "../../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
-  import { keepFocus } from "../../keep-focus";
+  import { keepFocus } from "../../focus/keep-focus";
   import { CardFocus } from "./card-focus.svelte";
   import CardBody from "./CardBody.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";

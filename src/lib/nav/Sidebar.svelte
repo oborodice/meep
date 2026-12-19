@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { Category } from "#shared/category";
-  import Icon from "../Icon.svelte";
+  import Icon from "../ui/Icon.svelte";
   import AddCategory from "../categories/AddCategory.svelte";
   import CategoryActions from "../categories/CategoryActions.svelte";
   import CategoryNameInput from "../categories/CategoryNameInput.svelte";
   import { categories } from "../categories/categories.svelte";
-  import { focusIfLost, refocusRemovedRow } from "../lost-focus";
+  import { focusIfLost, refocusRemovedRow } from "../focus/lost-focus";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { focusableUpdateButton } from "../sync/SyncStatus.svelte";
   import { route } from "./route.svelte";

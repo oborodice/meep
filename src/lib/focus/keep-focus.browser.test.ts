@@ -1,7 +1,7 @@
 import { expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { keepFocus } from "./keep-focus";
-import { focusedOutsideInput } from "../test/outside-input";
+import { focusedOutsideInput } from "../../test/outside-input";
 
 // 入力欄と、押すボタンを置く。keep を渡すと、ボタンに keepFocus を付ける
 function place(keep: boolean) {

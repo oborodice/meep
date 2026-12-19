@@ -1,10 +1,10 @@
 import { expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { chromium, holdMouseDown, moveMouseAway } from "../test/chromium";
-import { pressKeyWhileComposing } from "../test/ime";
-import { focusStandIn } from "../test/stand-in";
-import { emulateTouchScreen } from "../test/touch";
-import { setViewport } from "../test/viewport";
+import { chromium, holdMouseDown, moveMouseAway } from "../../test/chromium";
+import { pressKeyWhileComposing } from "../../test/ime";
+import { focusStandIn } from "../../test/stand-in";
+import { emulateTouchScreen } from "../../test/touch";
+import { setViewport } from "../../test/viewport";
 import { tooltip } from "./tooltip";
 
 const button = page.getByRole("button", { name: "「買い物」を削除" });

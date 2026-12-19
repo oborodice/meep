@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Collapsible } from "./collapsible.svelte";
 
 // 画面の上で上の列に隠れる高さ(scroll-padding のテストで確かめている)
-vi.mock("../../scroll-padding", () => ({ reservedTop: () => 56 }));
+vi.mock("../../focus/scroll-padding", () => ({ reservedTop: () => 56 }));
 // 文字の間の変化の見張りは、見本をページに置くため置き換える(つなぎは collapsible.browser.test.ts、見張り方は text-style.browser.test.ts)
 vi.mock("../../text-style", () => ({ onTextStyleChange: () => () => {} }));
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import IconButton from "../IconButton.svelte";
+  import IconButton from "../ui/IconButton.svelte";
 
   // 上の列の右に置く、設定のメニュー(歯車)。押すと下に開き、中に children(テーマ・サインアウト等)を出す。
   // ブラウザのポップオーバー(popover)で開け閉めし、外を押す・Esc で閉じる

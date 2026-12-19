@@ -1,9 +1,9 @@
 <script lang="ts">
   import { tick, type Snippet } from "svelte";
   import { APP_NAME } from "#shared/app";
-  import LiveRegion from "../LiveRegion.svelte";
+  import LiveRegion from "../ui/LiveRegion.svelte";
   import { MediaQuery } from "svelte/reactivity";
-  import IconButton from "../IconButton.svelte";
+  import IconButton from "../ui/IconButton.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
   import { NAMES, pathOf } from "./routes";
@@ -12,9 +12,9 @@
   import { focusWhenVisible } from "./focus-when-visible";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
   import { syncStatus } from "../sync/sync-status.svelte";
-  import { reserveTop } from "../scroll-padding";
+  import { reserveTop } from "../focus/scroll-padding";
   import { ShownFor } from "../shown-for.svelte";
-  import { contentStart, focusFirst } from "../lost-focus";
+  import { contentStart, focusFirst } from "../focus/lost-focus";
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。

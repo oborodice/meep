@@ -12,12 +12,12 @@ import { nameOf, resizeByName, resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
-import { hasFinePointer } from "../pointer";
+import { hasFinePointer } from "../focus/pointer";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { fakeTimeouts } from "../../test/fake-timeouts";
 
-vi.mock("../pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
+vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("./memos.svelte", () => ({ memos: { add: vi.fn() } }));

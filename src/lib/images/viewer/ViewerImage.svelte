@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { LoadedImage } from "../loaded-image.svelte";
-  import LiveRegion from "../../LiveRegion.svelte";
+  import LiveRegion from "../../ui/LiveRegion.svelte";
 
   // 大きく見る画面の画像1枚のうち、メモに添付した画像(ID で読む。付ける前の画像は ViewerBlobImage)。大きい画像を読み終えるまでは、サムネイル(ふつうはもう読んである)を引き伸ばして出しておく。
   // 大きい画像を読めなければ(オフラインで端末にもない等)、サムネイルのまま、そう伝える(次に開いたときに読み直す)

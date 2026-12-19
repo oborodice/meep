@@ -1,5 +1,5 @@
 <script lang="ts">
-  import LiveRegion, { NOTICE_ENTER } from "../LiveRegion.svelte";
+  import LiveRegion, { NOTICE_ENTER } from "../ui/LiveRegion.svelte";
   import { tick } from "svelte";
   import { memos } from "./memos.svelte";
   import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";

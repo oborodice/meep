@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { webp } from "../../../test/images";
 import { imageFileName, saveImage } from "./save-image";
-import { hasFinePointer } from "../../pointer";
+import { hasFinePointer } from "../../focus/pointer";
 
-vi.mock("../../pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
+vi.mock("../../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // マウスが主の端末(PC)か。共有の画面を開くか、ダウンロードするかが変わる(見分け方は pointer のテストで確かめている)
 function pointerIsFine(fine: boolean) {

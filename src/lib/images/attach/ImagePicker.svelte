@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IconButton from "../../IconButton.svelte";
-  import { keepFocus } from "../../keep-focus";
+  import IconButton from "../../ui/IconButton.svelte";
+  import { keepFocus } from "../../focus/keep-focus";
   import type { Attachments } from "./attachments.svelte";
 
   // 「画像を添付」のボタン(画像のアイコン。縮めている間は回る印)。書く欄とカードで使う(縮めていることの読み上げは ResizeStatus)。

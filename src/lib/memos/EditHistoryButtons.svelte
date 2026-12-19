@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IconButton from "../IconButton.svelte";
-  import { keepFocus } from "../keep-focus";
+  import IconButton from "../ui/IconButton.svelte";
+  import { keepFocus } from "../focus/keep-focus";
   import type { EditHistory } from "./edit-history.svelte";
 
   // 本文の「取り消し」「やり直し」のボタン(曲がった矢印)。書く欄とカードで、「画像を添付」の右に置く。

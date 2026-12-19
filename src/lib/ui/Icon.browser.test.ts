@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
-import IconWithLine from "../test/IconWithLine.svelte";
+import IconWithLine from "../../test/IconWithLine.svelte";
 
 // 縦の線1本を渡したアイコン
 async function show(props: { size: "sm" | "md"; class?: string }): Promise<SVGSVGElement> {

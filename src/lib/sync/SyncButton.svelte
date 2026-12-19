@@ -1,6 +1,6 @@
 <script lang="ts">
   import { prefersReducedMotion } from "svelte/motion";
-  import IconButton from "../IconButton.svelte";
+  import IconButton from "../ui/IconButton.svelte";
   import { syncNow } from "./sync";
   import { syncStatus } from "./sync-status.svelte";
 

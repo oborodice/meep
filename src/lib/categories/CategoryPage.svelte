@@ -1,6 +1,6 @@
 <script lang="ts">
   import { inCategory } from "#shared/memo";
-  import { focusIfLost } from "../lost-focus";
+  import { focusIfLost } from "../focus/lost-focus";
   import MemoForm from "../memos/MemoForm.svelte";
   import MemoList from "../memos/MemoList.svelte";
   import { memos } from "../memos/memos.svelte";

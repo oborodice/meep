@@ -1,7 +1,7 @@
 <script lang="ts">
   import { waitsForUser } from "#shared/api";
-  import Icon from "../../Icon.svelte";
-  import { tooltip } from "../../tooltip";
+  import Icon from "../../ui/Icon.svelte";
+  import { tooltip } from "../../ui/tooltip";
   import { loadImage } from "../load";
   import { imageFileName, saveImage } from "./save-image";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { TRASH_BIN } from "../../Icon.svelte";
-  import IconButton from "../../IconButton.svelte";
-  import ConfirmDialog from "../../ConfirmDialog.svelte";
+  import { TRASH_BIN } from "../../ui/Icon.svelte";
+  import IconButton from "../../ui/IconButton.svelte";
+  import ConfirmDialog from "../../ui/ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CardBody from "./CardBody.svelte";
   import { memoName } from "./memo-name";

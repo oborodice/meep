@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { hasFinePointer } from "../pointer";
+  import { hasFinePointer } from "../focus/pointer";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
   import { onDestroy, onMount, tick } from "svelte";
   import { autosize, resize } from "../autosize";
@@ -16,7 +16,7 @@
   import { EditHistory } from "./edit-history.svelte";
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
   import LinkUnderlines from "./card/LinkUnderlines.svelte";
-  import LiveRegion from "../LiveRegion.svelte";
+  import LiveRegion from "../ui/LiveRegion.svelte";
   import { ShownFor } from "../shown-for.svelte";
 
   // categoryId: 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)。

@@ -2,13 +2,13 @@
   import type { Snippet } from "svelte";
   import type { Category } from "#shared/category";
   import { inCategory } from "#shared/memo";
-  import Icon, { TRASH_BIN } from "../Icon.svelte";
-  import ConfirmDialog from "../ConfirmDialog.svelte";
+  import Icon, { TRASH_BIN } from "../ui/Icon.svelte";
+  import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
   import { ALL, categoryRoute } from "../nav/routes";
   import { categories } from "./categories.svelte";
-  import { tooltip } from "../tooltip";
+  import { tooltip } from "../ui/tooltip";
 
   // サイドバーのカテゴリの行の右端に置く、名前の変更と削除のボタン。
   // 名前の変更は、行がその場で入力欄に変わる(onrename で行に頼む)。削除は、中のメモがゴミ箱に移る大きな操作のため、確かめの画面で行う

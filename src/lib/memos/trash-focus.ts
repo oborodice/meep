@@ -6,7 +6,7 @@ import {
   nextOrPrevious,
   refocusRemovedRow,
   tryFocus,
-} from "../lost-focus";
+} from "../focus/lost-focus";
 
 // カードが一覧から消えた後に、選ぶ場所。押したボタンがカードごと消えるため、選ぶ場所を決めて渡す。
 // 全てのメモのカードを削除したら「元に戻す」を選ぶ(UndoTrash.svelte)。そこから Esc で離れたら、削除したカードの隣を選び、
