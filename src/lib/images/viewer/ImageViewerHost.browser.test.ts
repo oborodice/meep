@@ -6,6 +6,8 @@ import { loadImage } from "../load";
 import ImageViewerHost from "./ImageViewerHost.svelte";
 import { viewer } from "./viewer.svelte";
 import { markHistory } from "../../../test/history";
+import { allowFocusLoss } from "../../../test/focus-guard";
+import { focusStandIn } from "../../../test/stand-in";
 import { webp } from "../../../test/images";
 
 // 大きく見る画面そのものは、ImageViewer のテストで確かめる。ここでは、開いた・閉じたとのつなぎだけ
@@ -17,6 +19,11 @@ let mark: ReturnType<typeof markHistory>;
 
 beforeEach(() => {
   mark = markHistory();
+});
+
+// 開いたボタンの代わり。閉じたら、ブラウザがここへ選択を戻す(アプリでは、押したサムネイル)
+beforeEach(() => {
+  focusStandIn();
 });
 
 afterEach(async () => {
@@ -55,6 +62,8 @@ it("閉じた後に、もう一度開くと、また出す(2回目は、初め�
 });
 
 it("消えたら(サインイン画面に切り替わった等)、閉じた状態にする(戻ったときに開き直さない)", async () => {
+  // 選んでいる閉じるボタンごと消すため
+  allowFocusLoss();
   const { unmount } = await render(ImageViewerHost);
   viewer.open([memoImage("a")], 0);
   await expect.element(dialog).toBeInTheDocument();

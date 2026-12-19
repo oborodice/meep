@@ -12,6 +12,8 @@ import { webp } from "../../../test/images";
 import { emulateMedia, normalSpeedAnimations } from "../../../test/chromium";
 import { contrastWithBackground } from "../../../test/color";
 import { quietPeriod } from "../../../test/wait";
+import { allowFocusLoss } from "../../../test/focus-guard";
+import { focusStandIn } from "../../../test/stand-in";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
 
@@ -43,6 +45,11 @@ async function show(start = 0, list: readonly ViewerItem[] = images) {
   result = await render(ImageViewer, { items: list, start, onclose });
 }
 
+// 開いたボタンの代わり。閉じたら、ブラウザがここへ選択を戻す(アプリでは、押したサムネイル)
+beforeEach(() => {
+  focusStandIn();
+});
+
 beforeEach(() => {
   resetSyncStatus();
   vi.mocked(loadImage).mockReset();
@@ -72,9 +79,7 @@ it("画面いっぱいに開き、始めの画像と、何枚目かを出す", a
 });
 
 it("画面が古くなったら閉じ、開いたボタンを選び直す(開いた所ごと止まり、閉じた後に選択を戻せなくなるため)", async () => {
-  const opener = document.body.appendChild(document.createElement("button"));
-  onTestFinished(() => opener.remove());
-  opener.focus();
+  const opener = focusStandIn();
   await show();
   await expect.element(dialog).toBeVisible();
   fakeSyncStatus.outdated = true;
@@ -431,6 +436,8 @@ describe("開いたボタンが、開いている間に消えたとき(ほかの
   });
 
   it("開いたときに、どこも選んでいなかったら、閉じても何も選ばない", async () => {
+    // 閉じた後に、選択がページの頭にあることを確かめるため
+    allowFocusLoss();
     const main = document.body.appendChild(document.createElement("main"));
     onTestFinished(() => main.remove());
     main.innerHTML = '<h1 tabindex="-1">見出し</h1><article><textarea></textarea></article>';

@@ -19,6 +19,7 @@ import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { nextFrame } from "../../test/frame";
+import { allowFocusLoss } from "../../test/focus-guard";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -152,6 +153,8 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
   });
 
   it("見えるかを調べられないブラウザ(Safari 17.4 より前)では、選び直さず、エラーにもしない", async () => {
+    // 選び直さず、選択がページの頭に落ちることを確かめるため
+    allowFocusLoss();
     const { checkVisibility } = Element.prototype;
     // @ts-expect-error 古いブラウザにないものを消す
     delete Element.prototype.checkVisibility;
@@ -555,6 +558,8 @@ describe("広い画面", () => {
   });
 
   it("サイドバーのカテゴリのボタンを選んでいて、画面が古くなっても、今の画面の項目は選ばない(同期の知らせの更新ボタンを選べるため。SyncStatus が選ぶ)", async () => {
+    // 選び直すのは、ここでは描かない SyncStatus のため
+    allowFocusLoss();
     fakeCategories.list = [category("c1", "買い物")];
     fakeRoute.current = categoryRoute("c1");
     await show();

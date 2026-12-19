@@ -14,6 +14,7 @@ import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.sve
 import { ALL, TRASH, categoryRoute } from "./routes";
 import Sidebar from "./Sidebar.svelte";
 import { animationsDone, quietPeriod } from "../../test/wait";
+import { allowFocusLoss } from "../../test/focus-guard";
 
 // 本物は URL を書き換え、端末に保存するため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("./route.svelte", async () => ({
@@ -507,6 +508,8 @@ it("押したら、ページを読み込み直さずに画面を切り替え、�
 });
 
 it("カテゴリを足して、その画面に移ったときも、選んだことを知らせる(狭い画面でサイドバーを閉じるため)", async () => {
+  // 移った先の画面は描かない(選ぶのは移った先のため)
+  allowFocusLoss();
   fakeCategories.add.mockImplementation((name: string) => category("new", name));
   const onnavigate = vi.fn();
   await render(Sidebar, { onnavigate });

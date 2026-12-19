@@ -22,6 +22,7 @@ import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
 import { NARROW, WIDE, setViewport } from "./test/viewport";
 import { animationsDone, quietPeriod } from "./test/wait";
+import { allowFocusLoss } from "./test/focus-guard";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -773,6 +774,8 @@ describe("カテゴリ", () => {
   });
 
   it("別のカテゴリに切り替えたら、書きかけの欄を空にする(ほかのカテゴリに持ち越さない)", async () => {
+    // 画面を移る操作(リンク・戻る)を通さずに替え、選んでいる書く欄ごと作り直すため
+    allowFocusLoss();
     fakeRoute.current = categoryRoute("c1");
     await render(App);
     await memoInput.fill("書きかけ");
@@ -783,6 +786,8 @@ describe("カテゴリ", () => {
 });
 
 it(`カードを少しずつ描画するのは画面ごと。ほかの画面に移ると、最初の ${STEP} 件に戻る`, async () => {
+  // 画面を移る操作(リンク・戻る)を通さずに替え、選んでいる書く欄ごと作り直すため
+  allowFocusLoss();
   fakeCategories.list = [category("c1", "買い物")];
   fakeMemos.list = Array.from({ length: STEP + 10 }, (_, i) =>
     memo(`m${i}`, `メモ${i}`, { categoryId: "c1" }),
