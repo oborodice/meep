@@ -18,6 +18,8 @@ const RETRY_MIN_MS = 5_000;
 const RETRY_MAX_MS = 5 * 60_000;
 // 画面を開いている間、ほかの端末の変更をこの間隔で受け取る
 const PULL_INTERVAL_MS = 30_000;
+// 一定間隔で受け取るタブが持つロック(Web Locks)の名前
+const POLL_LOCK = "meep-poll";
 
 // 送っている最中の処理(終わるまで待てるように持つ)
 let sending: Promise<boolean> | undefined;
@@ -27,6 +29,8 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 // 受け取りの最中の処理(終わるまで待てるように持つ)
 let pulling: Promise<boolean> | undefined;
 let pullTimer: ReturnType<typeof setInterval> | undefined;
+// 一定間隔の受け取りをやめるときに、ロックを手放す(待っている間なら、待つのをやめる)
+let pollStop: AbortController | undefined;
 // 止めているか(pauseSync。サインアウトの間)
 let stopped = false;
 
@@ -34,7 +38,7 @@ let stopped = false;
 // 送信待ちは、積んだとき・開いたとき(前に送り損ねた分)・オンラインに戻ったとき・画面に戻ったとき・
 // 同期ボタンを押したとき(syncNow)に送る。
 // 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバへ入れておく)・ウィンドウを選んだとき・
-// 同期ボタンを押したとき・画面を開いている間の一定間隔。画面が裏にある間は受け取りを止め、通信と電池を使わない。
+// 同期ボタンを押したとき・画面を開いている間の一定間隔(表のタブのうち1つだけ)。画面が裏にある間は受け取りを止め、通信と電池を使わない。
 // 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)。
 // 端末への保存に失敗したら、知らせを出す(次に保存できたら消す)。新しい版に端末の保存を譲ったら、画面が古いことにする
 // (その後は保存できないため、書くのを止めて更新を促す。サーバの 409 を待つと、その間に打った内容が消える)
@@ -104,12 +108,30 @@ export async function syncNow(): Promise<boolean> {
   return pull();
 }
 
+// 一定間隔で受け取るのは、表にあるタブのうち1つだけにする(POLL_LOCK を持つタブ)。
+// 受け取った番号は端末で1つで、受け取りは順に行うため、ほかのタブが受け取っても何も来ず、サーバへのリクエストが増えるだけ。
+// ほかのタブには、受け取ったものを知らせる(other-tabs.ts)。ロックを持つタブが裏に回ったり閉じたりすると、
+// ロックが空き、待っていた表のタブが代わりに受け取り始める。送り終えたとき・ウィンドウを選んだとき・同期ボタンでは、どのタブも受け取る
 function startPolling(): void {
   stopPolling();
-  pullTimer = setInterval(() => void pull(), PULL_INTERVAL_MS);
+  const stop = new AbortController();
+  pollStop = stop;
+  navigator.locks
+    .request(POLL_LOCK, { signal: stop.signal }, () => {
+      // 取れた後で、呼ばれる前にやめていたら、すぐ手放す(取れた後のやめるは、待つのを止めないため。
+      // Chrome では取れたらすぐ呼ばれ、起きなかったが、決まりの上では間が空きうる)
+      if (stop.signal.aborted) return;
+      pullTimer = setInterval(() => void pull(), PULL_INTERVAL_MS);
+      return new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve()));
+    })
+    .catch((error: unknown) => {
+      // 待っている間にやめたとき(裏に回った)は、何もしない
+      if (!stop.signal.aborted) console.error(error);
+    });
 }
 
 function stopPolling(): void {
+  pollStop?.abort();
   clearInterval(pullTimer);
 }
 
