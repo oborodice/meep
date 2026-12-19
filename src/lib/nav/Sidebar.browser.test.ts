@@ -163,6 +163,34 @@ describe("カテゴリを足し終えたときに選ぶ場所(入力欄は消え
     await quietPeriod();
     expect(document.activeElement).toBe(document.body);
   });
+
+  it("ほかのアプリに移って離れたときは、足さずに入力欄を残し、戻ってから離れたら足す", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await addButton.click();
+    await userEvent.keyboard("仕事");
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    (nameInput.element() as HTMLInputElement).blur();
+    await quietPeriod();
+    expect(fakeCategories.add).not.toHaveBeenCalled();
+    await expect.element(nameInput).toHaveValue("仕事");
+    hasFocus.mockRestore();
+    (nameInput.element() as HTMLInputElement).focus();
+    await userEvent.tab();
+    expect(fakeCategories.add).toHaveBeenCalledExactlyOnceWith("仕事");
+  });
+
+  it("Tab で離れたら、足したカテゴリの画面には移らず、次の行(ゴミ箱)を選ぶ", async () => {
+    const onnavigate = vi.fn();
+    await render(Sidebar, { onnavigate });
+    await addButton.click();
+    await userEvent.keyboard("仕事");
+    await userEvent.tab();
+    await expect.element(page.getByRole("link", { name: "仕事" })).toBeInTheDocument();
+    await quietPeriod();
+    await expect.element(trash).toHaveFocus();
+    expect(fakeRoute.go).not.toHaveBeenCalled();
+    expect(onnavigate).not.toHaveBeenCalled();
+  });
 });
 
 describe("カテゴリを消したときに選ぶ場所(押したボタンは行ごと消えるため)", () => {
@@ -256,6 +284,21 @@ describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput
       .toHaveValue("買い物");
     await expect.element(shopping).not.toBeInTheDocument();
     await expect.element(page.getByRole("link", { name: "仕事" })).toBeVisible();
+  });
+
+  it("ほかのアプリに移って離れたときは、変えずに入力欄を残し、戻ってから離れたら変える", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    await userEvent.keyboard("食べ物");
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    (nameInput.element() as HTMLInputElement).blur();
+    await quietPeriod();
+    expect(fakeCategories.rename).not.toHaveBeenCalled();
+    await expect.element(nameInput).toHaveValue("食べ物");
+    hasFocus.mockRestore();
+    (nameInput.element() as HTMLInputElement).focus();
+    await userEvent.tab();
+    expect(fakeCategories.rename).toHaveBeenCalledExactlyOnceWith("c1", "食べ物");
   });
 
   it("入力欄にマウスを乗せると、文字を書く形になる(一覧の項目と同じ指の形にしない)", async () => {

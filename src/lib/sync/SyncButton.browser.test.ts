@@ -62,6 +62,22 @@ it("結果を出している間にもう一度押したら、同期している�
   await expect.element(result).toHaveTextContent("同期しました。");
 });
 
+it("できなかった結果は、時間がたっても消さず、もう一度押したら、同期している間は消し、終わったら出し直す", async () => {
+  await render(SyncButton);
+  await render(SyncStatus);
+  let finish = pendingSync();
+  await button.click();
+  finish(false);
+  await expect.element(result).toHaveTextContent("同期できませんでした。");
+  await new Promise((resolve) => setTimeout(resolve, RESULT_SHOWN_MS + 500));
+  await expect.element(result).toHaveTextContent("同期できませんでした。");
+  finish = pendingSync();
+  await button.click();
+  await expectNoResult();
+  finish(false);
+  await expect.element(result).toHaveTextContent("同期できませんでした。");
+});
+
 // アイコンが回っているか(付けたクラスではなく、動きが本当に動いているかで見る)
 function spinning(container: HTMLElement): boolean {
   return container.querySelector("svg")!.getAnimations().length > 0;

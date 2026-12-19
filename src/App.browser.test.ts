@@ -23,6 +23,7 @@ import { isInert } from "./test/inert";
 import { NARROW, WIDE, setViewport } from "./test/viewport";
 import { animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
+import { applyTextSpacing } from "./test/text-spacing";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -805,6 +806,16 @@ it(`カードを少しずつ描画するのは画面ごと。ほかの画面に�
   fakeRoute.current = ALL;
   await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
   await expect.poll(count).toBe(STEP);
+});
+
+it("文字の間・行の高さを広げても(利用者のスタイル)、書く欄とカードの本文を隠さない(高さを合わせ直す)", async () => {
+  fakeMemos.list = [memo("a", "1行目のメモです\n3行目 English words here and more")];
+  await render(App);
+  await expect.element(memoCards.nth(0)).toBeVisible();
+  await memoInput.fill("牛乳、卵、パン、バター、りんご、柿を買う");
+  applyTextSpacing();
+  const textareas = [memoInput.element(), memoCards.nth(0).element()];
+  await expect.poll(() => textareas.map((e) => e.scrollHeight - e.clientHeight)).toEqual([0, 0]);
 });
 
 describe("画像の拡大表示", () => {

@@ -51,6 +51,29 @@ it("外を押して離れたときも、書いた名前で終える(打った名
 });
 
 it.each([
+  ["ほかのアプリに移った", () => vi.spyOn(document, "hasFocus").mockReturnValue(false)],
+  [
+    "ほかのタブに移った",
+    () => vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden"),
+  ],
+])(
+  "%sために離れたときは、終えずに書いた名前を残し、戻ってからページの中で離れたら終える",
+  async (_, leaveWindow) => {
+    const onfinish = await show();
+    await userEvent.keyboard("買い物");
+    const spy = leaveWindow();
+    input().blur();
+    expect(onfinish).not.toHaveBeenCalled();
+    spy.mockRestore();
+    // 戻ると、ブラウザがこの入力欄を選び直す
+    input().focus();
+    await expect.element(nameInput).toHaveValue("買い物");
+    await userEvent.click(document.body);
+    expect(onfinish).toHaveBeenCalledExactlyOnceWith("買い物", false);
+  },
+);
+
+it.each([
   ["Enter", "{Enter}"],
   ["Esc", "{Escape}"],
 ])("%s で終えた後に離れても、もう一度は終えない", async (_, key) => {
