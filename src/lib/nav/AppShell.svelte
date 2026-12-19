@@ -13,6 +13,7 @@
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../scroll-padding";
+  import { ShownFor } from "../shown-for.svelte";
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
@@ -49,15 +50,20 @@
   });
 
   // 画面を移ったら、その画面の名前を読み上げる(見えない人にも、移ったと分かるように)。選んでいる場所は動かさない。
-  // 開いたときは読まない(移ったのではないため)。同じ画面のまま名前が変わったとき(カテゴリの名前の変更)も読まない
+  // 開いたときは読まない(移ったのではないため)。同じ画面のまま名前が変わったとき(カテゴリの名前の変更)も読まない。
+  // 読んだ名前は、同期の結果と同じ時間で消す(残すと、上の列を見て回ったときに名前を2度読み、名前を変えた後は古い名前を読むため)。
+  // 消す予定は、移った所で取り直す(同じ画面のまま変わったときに取りやめると、消えずに残るため)
   let announced = $state("");
+  const announcement = new ShownFor();
   let shownPath = pathOf(route.current);
   $effect(() => {
     const path = pathOf(route.current);
     if (path === shownPath) return;
     shownPath = path;
     announced = title;
+    announcement.show();
   });
+  $effect(() => () => announcement.hide());
 
   // 上の列の高さ(名前を広げると高くなる)。サイドバー・画面の中身を、その下に合わせるため。
   // 測るまでは、1行分の高さ(3.5rem。クラスの top-14 等)を使う
@@ -191,7 +197,7 @@
     <path d={MENU} />
   </IconButton>
   <PageTitle {title} />
-  <LiveRegion shown={announced !== ""} class="sr-only">{announced}</LiveRegion>
+  <LiveRegion shown={announcement.shown} class="sr-only">{announced}</LiveRegion>
   <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->
   <div class="ml-auto flex shrink-0 items-center gap-2">
     {@render actions()}
