@@ -217,6 +217,9 @@ describe("メモへ移動(サイドバーを飛ばす)", () => {
     await expect.element(skip).toHaveFocus();
     expect(skip.element().getBoundingClientRect().width).toBeGreaterThan(50);
     expect(menuButton.element().getBoundingClientRect()).toEqual(before);
+    await userEvent.tab();
+    await expect.element(menuButton).toHaveFocus();
+    expect(skip.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
   });
 
   it.each([
