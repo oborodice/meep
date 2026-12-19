@@ -26,11 +26,18 @@
     observer.observe(name);
     return () => observer.disconnect();
   });
+
+  // ボタンを選んだまま、幅が広がって切れなくなりボタンが消えるなら、見出しを選ぶ(選択がページの頭に落ちないように)。
+  // 消す前(画面を書き換える前)に選ぶ
+  let heading: HTMLElement | undefined = $state();
+  $effect.pre(() => {
+    if (!truncated && element && document.activeElement === element) heading?.focus();
+  });
 </script>
 
 <!-- 18pxの太字。「今どこにいるか」を示す見出しのため、本文(16px)より一段大きくし、太さだけで分けない。
      サインインした後に選べるようにする(tabindex="-1"。Tab では止まらない。App.svelte) -->
-<h1 class="min-w-0 text-lg font-bold" tabindex="-1">
+<h1 class="min-w-0 text-lg font-bold" tabindex="-1" bind:this={heading}>
   {#if truncated}
     <button
       type="button"
