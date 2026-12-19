@@ -167,6 +167,27 @@ describe.each(["light", "dark"])("%s のテーマで、キーボードでボタ�
     expect(plainColor).toBe(getComputedStyle(btn).outlineColor);
   });
 
+  it.each(["h1", "p"] as const)(
+    "アプリが選ぶ見出し・空の文言(%s。tabindex=-1)も、daisyUI のボタンと同じ色の線を出す(ブラウザの既定の青にしない)",
+    async (tag) => {
+      document.documentElement.dataset.theme = theme;
+      const btn = added("button", "btn");
+      const target = added(tag);
+      target.tabIndex = -1;
+      target.textContent = "見出し";
+      // キーボードで操作した後に、アプリが選ぶ
+      btn.focus();
+      await userEvent.keyboard("{Shift}");
+      target.focus();
+      expect(target.matches(":focus-visible")).toBe(true);
+      const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(target);
+      expect(outlineStyle).toBe("solid");
+      expect(outlineWidth).toBe("2px");
+      btn.focus({ focusVisible: true } as FocusOptions);
+      expect(outlineColor).toBe(getComputedStyle(btn).outlineColor);
+    },
+  );
+
   it.each(["a", "button"] as const)(
     "サイドバーの一覧(menu)の行(%s)にも、行の内側に線を出す(daisyUI の薄い背景だけでは、どこにいるか分からないため)",
     async (tag) => {

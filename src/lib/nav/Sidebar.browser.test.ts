@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
-import { holdMouseDown } from "../../test/chromium";
+import { emulateMedia, holdMouseDown } from "../../test/chromium";
 import { contrastWithBackground, cssColor, lineColor } from "../../test/color";
 import { isOneLine } from "../../test/one-line";
 import { isInert } from "../../test/inert";
@@ -392,6 +392,17 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     await expect.poll(() => isShown("仕事")).toBe(true);
   });
 
+  it("行のリンクを選んだときも出す(キーボードで、次の Tab で行く先が見えるように)。出しても行の形は変わらない", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    const work = page.getByRole("link", { name: "仕事" });
+    const before = work.element().getBoundingClientRect();
+    work.element().focus();
+    await expect.poll(() => isShown("仕事")).toBe(true);
+    expect(work.element().getBoundingClientRect()).toEqual(before);
+    await userEvent.tab();
+    await expect.element(actionsOf("仕事")).toHaveFocus();
+  });
+
   it("マウスを乗せられない画面(スマホ)では、どの行にもいつも出す", async () => {
     await emulateTouchScreen();
     await render(Sidebar, { onnavigate: () => {} });
@@ -525,6 +536,64 @@ it.each(["light", "dark"])(
     expect(await contrastWithBackground(link)).toBeGreaterThanOrEqual(4.5);
   },
 );
+
+it("今の画面の行は、文字を太くする(色だけで分けないように)", async () => {
+  fakeCategories.list = [category("c1", "買い物")];
+  fakeRoute.current = categoryRoute("c1");
+  await render(Sidebar, { onnavigate: () => {} });
+  expect(getComputedStyle(shopping.element()).fontWeight).toBe("700");
+  for (const other of [all, trash])
+    expect(getComputedStyle(other.element()).fontWeight).toBe("400");
+});
+
+// 行の左の端の縦の線(::before)。ない行では null
+function barOf(link: Locator) {
+  const style = getComputedStyle(link.element(), "::before");
+  if (style.content === "none") return null;
+  return { style, row: link.element().getBoundingClientRect() };
+}
+
+it("今の画面の行には、左の端の内側に、アプリの青の縦の線を引く(飾りで、読み上げには出さない)。ほかの行には引かない", async () => {
+  fakeCategories.list = [category("c1", "買い物")];
+  fakeRoute.current = categoryRoute("c1");
+  await render(Sidebar, { onnavigate: () => {} });
+  const bar = barOf(shopping)!;
+  expect(bar).not.toBeNull();
+  expect(bar.style.position).toBe("absolute");
+  expect(bar.style.width).toBe("3px");
+  expect(bar.style.left).toBe("4px");
+  expect(bar.style.top).toBe("8px");
+  expect(bar.style.bottom).toBe("8px");
+  expect(bar.style.backgroundColor).toBe(cssColor("var(--color-primary)"));
+  expect(bar.style.content).toBe('""');
+  await expect.element(shopping).toHaveAccessibleName("買い物");
+  for (const other of [all, trash]) expect(barOf(other)).toBeNull();
+});
+
+it("ハイコントラストの表示でも、縦の線を消さずに、ふつうの文字の色(CanvasText)で描く", async () => {
+  await emulateMedia([{ name: "forced-colors", value: "active" }]);
+  fakeRoute.current = ALL;
+  await render(Sidebar, { onnavigate: () => {} });
+  const nav = page.getByRole("navigation", { name: "メニュー" }).element();
+  expect(barOf(all)!.style.backgroundColor).toBe(getComputedStyle(nav).color);
+  expect(getComputedStyle(nav).color).not.toBe(getComputedStyle(nav).backgroundColor);
+});
+
+it("ハイコントラストの表示でも、今の画面の行(太い文字)と、選んだ行(線)を見分けられる(daisyUI は今の画面の行も線で囲み、同じ形になるため)", async () => {
+  await emulateMedia([{ name: "forced-colors", value: "active" }]);
+  fakeRoute.current = ALL;
+  await render(Sidebar, { onnavigate: () => {} });
+  focusByKeyboard(trash.element());
+  const current = getComputedStyle(all.element());
+  const focused = getComputedStyle(trash.element());
+  expect(current.fontWeight).toBe("700");
+  expect(current.outlineStyle).toBe("none");
+  expect(focused.fontWeight).toBe("400");
+  expect(focused.outlineStyle).toBe("solid");
+  // 今の画面の行を選んだときは、線を出す
+  focusByKeyboard(all.element());
+  expect(getComputedStyle(all.element()).outlineStyle).toBe("solid");
+});
 
 it("長い名前は1行で切り、マウスを乗せると全体が出る(title)", async () => {
   const long = "とても長いカテゴリの名前".repeat(4);

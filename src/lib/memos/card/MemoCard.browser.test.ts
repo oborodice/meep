@@ -710,6 +710,76 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).toBeVisible();
   });
 
+  // Esc が、ほかの Esc の扱い(狭い画面のサイドバーを閉じる)に、済んだと伝えたか
+  function escapeHandled(): () => boolean {
+    let handled = false;
+    const listen = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handled = e.defaultPrevented;
+    };
+    window.addEventListener("keydown", listen);
+    onTestFinished(() => window.removeEventListener("keydown", listen));
+    return () => handled;
+  }
+
+  it("入力欄で Esc を押すと、吹き出しだけを閉じ、選択もカーソルも動かさない。カーソルを動かすと、また出す", async () => {
+    const handled = escapeHandled();
+    await shown(WITH_LINK);
+    await cursorAt(IN_URL);
+    await expect.element(bubble).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(bubble).not.toBeInTheDocument();
+    await expect.element(input).toHaveFocus();
+    expect(textarea().selectionStart).toBe(IN_URL);
+    expect(handled()).toBe(true);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(bubble).toBeVisible();
+  });
+
+  it("吹き出しで Esc を押すと、閉じて入力欄に戻る(吹き出しと一緒に、選択が消えないように)。戻っても出し直さない", async () => {
+    const handled = escapeHandled();
+    await shown(WITH_LINK);
+    await cursorAt(IN_URL);
+    await userEvent.tab();
+    await expect.element(bubble).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(input).toHaveFocus();
+    expect(handled()).toBe(true);
+    await quietPeriod();
+    await expect.element(bubble).not.toBeInTheDocument();
+  });
+
+  it("変換中(IME)の Esc では閉じない(変換を取り消すための Esc のため)", async () => {
+    await shown(WITH_LINK);
+    await cursorAt(IN_URL);
+    await expect.element(bubble).toBeVisible();
+    textarea().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", isComposing: true, bubbles: true }),
+    );
+    await quietPeriod();
+    await expect.element(bubble).toBeVisible();
+  });
+
+  it("吹き出しがなければ、Esc はほかの扱いに任せる", async () => {
+    const handled = escapeHandled();
+    await shown(WITH_LINK);
+    await cursorAt(0);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(input).toHaveFocus();
+    expect(handled()).toBe(false);
+  });
+
+  it("閉じた後、カードから離れて戻ったら、また出す", async () => {
+    await shown(WITH_LINK);
+    await cursorAt(IN_URL);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(bubble).not.toBeInTheDocument();
+    await userEvent.tab();
+    await expect.element(deleteButton).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await expect.element(input).toHaveFocus();
+    await expect.element(bubble).toBeVisible();
+  });
+
   it.each([
     ["入力欄", () => {}],
     ["吹き出し", () => userEvent.tab()],
