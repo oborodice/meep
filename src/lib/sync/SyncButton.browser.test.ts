@@ -1,15 +1,18 @@
-import { expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { emulateMedia } from "../../test/chromium";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { syncNow } from "./sync";
 import SyncButton from "./SyncButton.svelte";
 import SyncStatus from "./SyncStatus.svelte";
-import { RESULT_SHOWN_MS } from "./sync-status.svelte";
+import { RESULT_SHOWN_MS, syncStatus } from "./sync-status.svelte";
 import { quietPeriod } from "../../test/wait";
 
 // 送る・受け取る処理を置き換え、押したときに呼ぶかを見る。結果は、本物の同期の状態を通して、同期の知らせに出たかで見る
 vi.mock("./sync", () => ({ syncNow: vi.fn() }));
+
+// 本物の同期の状態は、テストをまたいで残るため、出した結果を消しておく
+afterEach(() => syncStatus.clearResult());
 
 const button = page.getByRole("button", { name: "同期" });
 // 同期ボタンを押した結果の知らせ(控えめな囲みの中)
