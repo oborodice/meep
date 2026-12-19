@@ -3,15 +3,22 @@ import { emulateMedia } from "../../test/chromium";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { syncNow } from "./sync";
-import { syncStatus } from "./sync-status.svelte";
 import SyncButton from "./SyncButton.svelte";
+import SyncStatus from "./SyncStatus.svelte";
+import { RESULT_SHOWN_MS } from "./sync-status.svelte";
 import { quietPeriod } from "../../test/wait";
 
-// 送る・受け取る処理と、結果を出す先を置き換え、押したときに何を呼ぶかを見る
+// 送る・受け取る処理を置き換え、押したときに呼ぶかを見る。結果は、本物の同期の状態を通して、同期の知らせに出たかで見る
 vi.mock("./sync", () => ({ syncNow: vi.fn() }));
-vi.mock("./sync-status.svelte", () => ({ syncStatus: { showResult: vi.fn() } }));
 
 const button = page.getByRole("button", { name: "同期" });
+// 同期ボタンを押した結果の知らせ(控えめな囲みの中)
+const result = page.getByRole("status");
+
+// 結果がないこと。結果はしばらくすると消える(RESULT_SHOWN_MS)ため、消える前に確かめる
+async function expectNoResult() {
+  await expect.element(result, { timeout: RESULT_SHOWN_MS / 2 }).toBeEmptyDOMElement();
+}
 
 // 終わるまで待たせる同期。返した finish で、結果を決めて終わらせる
 function pendingSync() {
@@ -30,11 +37,26 @@ it.each([
 ])("押したら同期し、終わったら%sことを結果に出す", async (_, ok) => {
   const finish = pendingSync();
   await render(SyncButton);
+  await render(SyncStatus);
   await button.click();
   expect(syncNow).toHaveBeenCalledOnce();
-  expect(syncStatus.showResult).not.toHaveBeenCalled();
+  await expectNoResult();
   finish(ok);
-  await vi.waitFor(() => expect(syncStatus.showResult).toHaveBeenCalledWith(ok));
+  await expect.element(result).toHaveTextContent(ok ? "同期しました。" : "同期できませんでした。");
+});
+
+it("結果を出している間にもう一度押したら、同期している間は消し、終わったら出し直す(同じ文言のままでは読み上げられないため)", async () => {
+  await render(SyncButton);
+  await render(SyncStatus);
+  let finish = pendingSync();
+  await button.click();
+  finish(true);
+  await expect.element(result).toHaveTextContent("同期しました。");
+  finish = pendingSync();
+  await button.click();
+  await expectNoResult();
+  finish(true);
+  await expect.element(result).toHaveTextContent("同期しました。");
 });
 
 // アイコンが回っているか(付けたクラスではなく、動きが本当に動いているかで見る)

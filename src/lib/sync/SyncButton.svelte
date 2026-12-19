@@ -8,6 +8,9 @@
 
   async function onclick() {
     syncing = true;
+    // 前の結果を出している間に押されたら、いったん消す。同じ結果を出し直すだけでは文言が変わらず、
+    // 読み上げの囲み(SyncStatus.svelte)が読まないため
+    syncStatus.clearResult();
     try {
       syncStatus.showResult(await syncNow());
     } finally {
