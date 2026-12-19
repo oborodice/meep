@@ -1,0 +1,267 @@
+import { expect, it, onTestFinished, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { chromium, holdMouseDown, moveMouseAway } from "../test/chromium";
+import { pressKeyWhileComposing } from "../test/ime";
+import { focusStandIn } from "../test/stand-in";
+import { emulateTouchScreen } from "../test/touch";
+import { setViewport } from "../test/viewport";
+import { tooltip } from "./tooltip";
+
+const button = page.getByRole("button", { name: "「買い物」を削除" });
+
+// 選んでおくボタン(Tab で吹き出しのボタンへ移る元)の後に、吹き出しを付けたボタンを置く。テストの終わりに消す
+function show(style = "", onclick = () => {}): HTMLButtonElement {
+  const before = focusStandIn();
+  const owner = document.createElement("button");
+  owner.setAttribute("aria-label", "「買い物」を削除");
+  owner.textContent = "×";
+  owner.setAttribute("style", style);
+  owner.addEventListener("click", onclick);
+  before.after(owner);
+  const detach = tooltip("削除")(owner);
+  onTestFinished(() => {
+    if (typeof detach === "function") detach();
+    owner.remove();
+  });
+  return owner;
+}
+
+function tipOf(owner: Element): HTMLElement | null {
+  return owner.querySelector(":popover-open");
+}
+
+it("Tab で選んだら名前を出し、離れたら消す。読み上げには出さず、ボタンの名前は変えない", async () => {
+  const owner = show();
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)?.textContent).toBe("削除");
+  const tip = tipOf(owner);
+  expect(tip).toHaveAttribute("aria-hidden", "true");
+  await expect.element(button).toHaveAccessibleName("「買い物」を削除");
+  await userEvent.tab({ shift: true });
+  expect(tipOf(owner)).toBeNull();
+});
+
+it("マウスで押して選んだときは出さない(押している間も。押したら、乗せたままでも消す)", async () => {
+  const owner = show("width: 100px; height: 40px");
+  await holdMouseDown(owner);
+  expect(document.activeElement).toBe(owner);
+  // 乗せて出すまで(0.5秒)より前に見る
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(tipOf(owner)).toBeNull();
+  await userEvent.click(button);
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  expect(tipOf(owner)).toBeNull();
+});
+
+it("マウスを乗せたら少し後に出し、吹き出しの上へ移っても出したまま、外へ出たら消す", async () => {
+  const owner = show();
+  await userEvent.hover(button);
+  expect(tipOf(owner)).toBeNull();
+  await expect.poll(() => tipOf(owner)?.textContent).toBe("削除");
+  await userEvent.hover(page.elementLocator(tipOf(owner)!));
+  expect(tipOf(owner)).not.toBeNull();
+  await moveMouseAway();
+  await expect.poll(() => tipOf(owner)).toBeNull();
+});
+
+it("吹き出しを押しても、ボタンを押したことにしない", async () => {
+  const onclick = vi.fn();
+  const owner = show("", onclick);
+  await userEvent.hover(button);
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  await userEvent.click(page.elementLocator(tipOf(owner)!.firstElementChild!));
+  expect(onclick).not.toHaveBeenCalled();
+});
+
+it("Esc で消し、選んでいる所は動かさない。Esc はほかへ渡さない。離れて選び直したら、また出す", async () => {
+  const owner = show();
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const onkeydown = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
+  addEventListener("keydown", onkeydown);
+  onTestFinished(() => removeEventListener("keydown", onkeydown));
+  await userEvent.keyboard("{Escape}");
+  expect(tipOf(owner)).toBeNull();
+  expect(document.activeElement).toBe(owner);
+  expect(onkeydown).toHaveReturnedWith(true);
+  await userEvent.tab({ shift: true });
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)?.textContent).toBe("削除");
+});
+
+it("マウスを乗せて出したものも Esc で消せる", async () => {
+  const owner = show();
+  await userEvent.hover(button);
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  await userEvent.keyboard("{Escape}");
+  expect(tipOf(owner)).toBeNull();
+});
+
+it("指で押したときは出さない(長く押している間も)", async () => {
+  await emulateTouchScreen();
+  const owner = show();
+  await chromium().send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [center(owner)],
+  });
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  expect(tipOf(owner)).toBeNull();
+  await chromium().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  expect(tipOf(owner)).toBeNull();
+});
+
+function center(element: Element) {
+  const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  const box = element.getBoundingClientRect();
+  return { x: frame.left + box.left + box.width / 2, y: frame.top + box.top + box.height / 2 };
+}
+
+it("出してもボタン・ページの形は変えない", async () => {
+  const owner = show();
+  const before = owner.getBoundingClientRect().toJSON();
+  const width = document.documentElement.scrollWidth;
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  expect(owner.getBoundingClientRect().toJSON()).toEqual(before);
+  expect(document.documentElement.scrollWidth).toBe(width);
+});
+
+it("狭い画面の右下の端でも、画面からはみ出さない(上に出し、左へずらす)", async () => {
+  await setViewport({ width: 320, height: 600 });
+  const owner = show("position: fixed; right: 0; bottom: 0");
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const tip = tipOf(owner)!.firstElementChild!.getBoundingClientRect();
+  expect(tip.right).toBeLessThanOrEqual(320);
+  expect(tip.bottom).toBeLessThanOrEqual(owner.getBoundingClientRect().top);
+  expect(tip.left).toBeGreaterThanOrEqual(0);
+});
+
+it("左上の端では、ボタンの下に、画面の中に出す", async () => {
+  const owner = show("position: fixed; left: 0; top: 0");
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const tip = tipOf(owner)!.firstElementChild!.getBoundingClientRect();
+  expect(tip.left).toBeGreaterThanOrEqual(0);
+  expect(tip.top).toBeGreaterThanOrEqual(owner.getBoundingClientRect().bottom);
+});
+
+it("外側の枠(overflow)で切れない", async () => {
+  const box = document.body.appendChild(document.createElement("div"));
+  box.style.cssText = "overflow: hidden; width: 40px; height: 40px";
+  onTestFinished(() => box.remove());
+  const owner = show();
+  box.append(owner);
+  await userEvent.hover(button);
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const tip = tipOf(owner)!.firstElementChild!;
+  const { left, top, width, height } = tip.getBoundingClientRect();
+  expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(tip);
+});
+
+it("重ねて出す画面(dialog)の中では、Esc で吹き出しを消し、画面も閉じる(閉じるのに2回押さなくてよいように)", async () => {
+  const dialog = document.body.appendChild(document.createElement("dialog"));
+  onTestFinished(() => dialog.remove());
+  // 閉じたら、開く前に選んでいた所(ページに置いたボタン)に戻る。開いたら、中の最初のボタンを選ぶ
+  const owner = show();
+  dialog.append(document.createElement("button"), owner);
+  dialog.showModal();
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  await userEvent.keyboard("{Escape}");
+  expect(dialog.open).toBe(false);
+  expect(tipOf(owner)).toBeNull();
+});
+
+it("キーボードで選んで出しただけのときは、吹き出しの下を押せる(下の隣のボタン等を隠さないように)", async () => {
+  const owner = show();
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const tip = tipOf(owner)!.firstElementChild!;
+  const { left, top, width, height } = tip.getBoundingClientRect();
+  expect(owner.contains(document.elementFromPoint(left + width / 2, top + height / 2))).toBe(false);
+});
+
+it("名前を渡さなければ、ボタンの読み上げの名前を出す(出すときに読むため、変わった名前も出す)", async () => {
+  const before = focusStandIn();
+  const owner = document.createElement("button");
+  owner.setAttribute("aria-label", "閉じる");
+  before.after(owner);
+  const detach = tooltip()(owner);
+  onTestFinished(() => {
+    if (typeof detach === "function") detach();
+    owner.remove();
+  });
+  owner.setAttribute("aria-label", "画像3を削除");
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)?.textContent).toBe("画像3を削除");
+});
+
+it("変換中の Esc(変換をやめる)では、吹き出しを消さず、Esc も止めない", async () => {
+  const owner = show();
+  const input = document.body.appendChild(document.createElement("textarea"));
+  onTestFinished(() => input.remove());
+  await userEvent.hover(button);
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  input.focus();
+  const prevented: boolean[] = [];
+  const onkeydown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") prevented.push(e.defaultPrevented);
+  };
+  addEventListener("keydown", onkeydown);
+  onTestFinished(() => removeEventListener("keydown", onkeydown));
+  await pressKeyWhileComposing("か", "Escape");
+  expect(prevented).toEqual([false]);
+  expect(tipOf(owner)).not.toBeNull();
+});
+
+it("スクロールしても、ボタンに付いて動く", async () => {
+  const box = document.body.appendChild(document.createElement("div"));
+  box.style.cssText = "overflow: auto; height: 200px";
+  onTestFinished(() => box.remove());
+  const owner = show("margin-top: 100px; margin-bottom: 400px");
+  const before = owner.previousElementSibling as HTMLElement;
+  box.append(before, owner);
+  // 移すと選択が外れるため、選び直す
+  before.focus();
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const gap = () =>
+    tipOf(owner)!.getBoundingClientRect().top - owner.getBoundingClientRect().bottom;
+  expect(gap()).toBe(0);
+  const top = owner.getBoundingClientRect().top;
+  box.scrollTop = 50;
+  await expect.poll(() => owner.getBoundingClientRect().top).toBe(top - 50);
+  await expect.poll(gap).toBe(0);
+});
+
+it("画面の大きさが変わっても、ボタンに付いて動く", async () => {
+  const owner = show("position: fixed; right: 0; top: 0");
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  await setViewport({ width: 320, height: 600 });
+  await expect
+    .poll(() => tipOf(owner)!.firstElementChild!.getBoundingClientRect().right)
+    .toBeLessThanOrEqual(320);
+});
+
+it("消したら、スクロール・画面の大きさの知らせを受けるのをやめる", async () => {
+  const added = vi.spyOn(window, "addEventListener");
+  const removed = vi.spyOn(window, "removeEventListener");
+  onTestFinished(() => {
+    added.mockRestore();
+    removed.mockRestore();
+  });
+  const owner = show();
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  await userEvent.tab({ shift: true });
+  expect(tipOf(owner)).toBeNull();
+  const listeners = (spy: typeof added) =>
+    spy.mock.calls
+      .filter(([type]) => type === "scroll" || type === "resize")
+      .map(([type, listener]) => [type, listener]);
+  expect(listeners(added)).toHaveLength(2);
+  expect(listeners(removed)).toEqual(listeners(added));
+});

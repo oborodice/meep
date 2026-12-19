@@ -9,6 +9,7 @@ import TrashCard from "./TrashCard.svelte";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { focusNeighbor, rememberNeighbor } from "../trash-focus";
+import { tooltipText } from "../../../test/tooltip";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -77,12 +78,14 @@ it("「完全削除」だけを赤にする(取り消せないため)", async ()
   expect(await isErrorColor(restoreButton.element())).toBe(false);
 });
 
-it("復元・完全削除の読み上げの名前に、どのメモかを入れ(名前の付け方は memo-name のテスト)、マウスを重ねたときは操作の名前だけ", async () => {
+it("復元・完全削除の読み上げの名前に、どのメモかを入れ(名前の付け方は memo-name のテスト)、吹き出しは操作の名前だけ", async () => {
   await shown("買い物\n牛乳");
   const restore = page.getByRole("button", { name: "「買い物」を復元" });
   const remove = page.getByRole("button", { name: "「買い物」を完全削除" });
-  await expect.element(restore).toHaveAttribute("title", "復元");
-  await expect.element(remove).toHaveAttribute("title", "完全削除");
+  await expect.element(restore).toBeInTheDocument();
+  await expect.element(remove).toBeInTheDocument();
+  expect(await tooltipText(restore)).toBe("復元");
+  expect(await tooltipText(remove)).toBe("完全削除");
 });
 
 it("「復元」を押したら、ゴミ箱から戻す", async () => {

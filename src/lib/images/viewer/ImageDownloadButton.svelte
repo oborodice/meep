@@ -1,6 +1,7 @@
 <script lang="ts">
   import { waitsForUser } from "#shared/api";
   import Icon from "../../Icon.svelte";
+  import { tooltip } from "../../tooltip";
   import { loadImage } from "../load";
   import { imageFileName, saveImage } from "./save-image";
 
@@ -47,7 +48,7 @@
   class="btn btn-circle"
   type="button"
   aria-label="ダウンロード"
-  title="ダウンロード"
+  {@attach tooltip()}
   aria-disabled={!blob}
   aria-busy={loading}
   {onclick}

@@ -8,6 +8,7 @@
   import { route } from "../nav/route.svelte";
   import { ALL, categoryRoute } from "../nav/routes";
   import { categories } from "./categories.svelte";
+  import { tooltip } from "../tooltip";
 
   // サイドバーのカテゴリの行の右端に置く、名前の変更と削除のボタン。
   // 名前の変更は、行がその場で入力欄に変わる(onrename で行に頼む)。削除は、中のメモがゴミ箱に移る大きな操作のため、確かめの画面で行う
@@ -37,7 +38,7 @@
   }
 </script>
 
-<!-- アイコンだけのボタン。label: 読み上げの名前。title: マウスを乗せたときに出す名前。icon: アイコンの線。
+<!-- アイコンだけのボタン。label: 読み上げの名前。title: 吹き出し(マウスを乗せた・キーボードで選んだとき)の名前。icon: アイコンの線。
      色は行の文字色に合わせる。マウスを乗せた・選んだときの背景も、決まった灰色ではなく行の文字色を薄く重ねる
      (今の画面の行は青く塗っていて、決まった灰色を重ねると、そこだけ浮いて見えるため)。
      背景は、ボタン(押せる広さ。行と同じ高さ)ではなく、内側の一回り小さい枠に塗る。ボタンに塗ると、行の上下の端まで届き、
@@ -47,7 +48,7 @@
     type="button"
     class="group/icon btn btn-square btn-ghost btn-sm text-current hover:bg-transparent"
     aria-label={label}
-    {title}
+    {@attach tooltip(title)}
     {onclick}
   >
     <span

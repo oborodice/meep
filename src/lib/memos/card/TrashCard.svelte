@@ -13,7 +13,7 @@
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
-  // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。マウスを重ねたときは、見て分かるため入れない)
+  // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。吹き出しには、見て分かるため入れない)
   const name = $derived(memoName(memo.body));
   let article: HTMLElement;
   let textarea = $state<HTMLTextAreaElement>();

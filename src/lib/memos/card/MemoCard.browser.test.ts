@@ -18,6 +18,7 @@ import { rememberNeighbor } from "../trash-focus";
 import { queuedDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
+import { tooltipText } from "../../../test/tooltip";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -506,11 +507,11 @@ describe("作成・更新の日時", () => {
 });
 
 describe("削除のボタン", () => {
-  it("読み上げの名前に、どのメモかを入れ(本文の最初の行。名前の付け方は memo-name のテスト)、マウスを重ねたときは「削除」だけ", async () => {
+  it("読み上げの名前に、どのメモかを入れ(本文の最初の行。名前の付け方は memo-name のテスト)、吹き出しは「削除」だけ", async () => {
     await shown("買い物\n牛乳");
     const named = page.getByRole("button", { name: "「買い物」を削除" });
     await expect.element(named).toBeInTheDocument();
-    await expect.element(named).toHaveAttribute("title", "削除");
+    expect(await tooltipText(named)).toBe("削除");
   });
 
   it("押したら、ゴミ箱に入れる", async () => {

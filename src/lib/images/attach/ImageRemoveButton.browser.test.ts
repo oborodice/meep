@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ImageRemoveButton from "./ImageRemoveButton.svelte";
 import { focusedOutsideInput } from "../../../test/outside-input";
+import { tooltipText } from "../../../test/tooltip";
 
 const button = page.getByRole("button", { name: "画像3を削除" });
 
@@ -13,9 +14,9 @@ it("何枚目かを名前に入れ、押すと知らせる", async () => {
   expect(onclick).toHaveBeenCalledOnce();
 });
 
-it("マウスを重ねたときにも、名前を出す(「×」だけでは何をするか分かりにくいため)", async () => {
+it("マウスを重ねた・キーボードで選んだときにも、名前を出す(「×」だけでは何をするか分かりにくいため)", async () => {
   await render(ImageRemoveButton, { n: 3, onclick: vi.fn() });
-  await expect.element(button).toHaveAttribute("title", "画像3を削除");
+  expect(await tooltipText(button)).toBe("画像3を削除");
 });
 
 it("押しても、入力欄から選択を移さない(続けて外せるように)", async () => {

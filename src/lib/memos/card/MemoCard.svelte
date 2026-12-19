@@ -154,7 +154,7 @@
           </a>
         {/if}
       </CardBody>
-      <!-- 読み上げの名前に、どのメモかを入れる(カードごとにあるため。マウスを重ねたときは、見て分かるため「削除」だけ) -->
+      <!-- 読み上げの名前に、どのメモかを入れる(カードごとにあるため。吹き出しは、見て分かるため「削除」だけ) -->
       <IconButton label="{memoName(memo.body)}を削除" title="削除" size="sm" onclick={trash}>
         <path d={CROSS} />
       </IconButton>
