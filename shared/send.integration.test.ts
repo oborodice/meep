@@ -108,6 +108,50 @@ describe("送る順番", () => {
       "DELETE /api/app/categories/d",
     ]);
   });
+
+  // メモは送る瞬間の中身を送るため、画像を置いている間に付けた画像も、メモより先に送らないといけない
+  it("画像を送っている間に付けた画像も、メモより先に送る", async () => {
+    const sent = server(async (url) => {
+      if (url.endsWith("/x/large")) {
+        await saveImage("y");
+        await save(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
+      }
+      return 204;
+    });
+    await saveImage("x");
+    await save(memo("a", "a", { images: [memoImage("x")] }));
+
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "PUT /api/app/images/x/large",
+      "PUT /api/app/images/x/thumb",
+      "PUT /api/app/images/y/large",
+      "PUT /api/app/images/y/thumb",
+      "PATCH /api/app/memos/a",
+    ]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("画像を送っている間に作ったカテゴリも、そこに移したメモより先に送る", async () => {
+    const sent = server(async (url) => {
+      if (url.endsWith("/x/large")) {
+        await saveCategory(category("c"));
+        await save(memo("a", "a", { images: [memoImage("x")], categoryId: "c" }));
+      }
+      return 204;
+    });
+    await saveImage("x");
+    await save(memo("a", "a", { images: [memoImage("x")] }));
+
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "PUT /api/app/images/x/large",
+      "PUT /api/app/images/x/thumb",
+      "PUT /api/app/categories/c",
+      "PATCH /api/app/memos/a",
+    ]);
+    expect(await getOutbox()).toEqual([]);
+  });
 });
 
 describe("同時に送る", () => {
@@ -309,7 +353,7 @@ describe("送っている間の変化", () => {
     expect(await getOutbox()).toEqual([entry("b", "delete")]);
   });
 
-  it("送信待ちを読んだ後にカテゴリが消されていたら、送らずに次へ進む(削除の送信待ちは残り、次に送る)", async () => {
+  it("送信待ちを読んだ後にカテゴリが消されていたら、送らずに次へ進む(削除は、メモの前に読み直して送る)", async () => {
     const sent = server(async (url) => {
       if (url.endsWith("/a")) await removeCategory("b");
       return 204;
@@ -319,9 +363,14 @@ describe("送っている間の変化", () => {
     await saveCategory(category("c"));
 
     await sendAll();
-    expect(sent.requests()).toEqual(["PUT /api/app/categories/a", "PUT /api/app/categories/c"]);
-    expect(await getOutbox()).toEqual([entry("b", "delete", "categories")]);
+    expect(sent.requests()).toEqual([
+      "PUT /api/app/categories/a",
+      "PUT /api/app/categories/c",
+      "DELETE /api/app/categories/b",
+    ]);
+    expect(await getOutbox()).toEqual([]);
   });
+
   it("送信待ちを読んだ後に画像が外されていたら、送らずに次へ進む(外したときに、送信待ちからも外れている)", async () => {
     const sent = server(async (url) => {
       if (url.endsWith("/x/large")) await save(memo("a", "a", { images: [memoImage("x")] }));
@@ -337,8 +386,8 @@ describe("送っている間の変化", () => {
       "PUT /api/app/images/x/thumb",
       "PATCH /api/app/memos/a",
     ]);
-    // 外した画像の送信待ちはない。メモは送っている間に直したため、次にもう一度送る
-    expect(await getOutbox()).toEqual([entry("a", "patch")]);
+    // 外した画像の送信待ちはない。メモは画像を送っている間に直したため、メモの前に読み直して、直した後の送信待ちを送る
+    expect(await getOutbox()).toEqual([]);
   });
 });
 
