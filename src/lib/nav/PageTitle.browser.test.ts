@@ -78,6 +78,14 @@ it("ボタンを選んだまま幅が広くなってボタンが消えたら、�
   await expect.element(title).toHaveFocus();
 });
 
+it("ボタンを選んでいなければ、幅が広くなってボタンが消えても、見出しを選ばない", async () => {
+  await render(PageTitle, { title: LONG });
+  await expect.element(expandButton).toBeInTheDocument();
+  await setViewport(WIDE);
+  await expect.element(expandButton).not.toBeInTheDocument();
+  await expect.element(title).not.toHaveFocus();
+});
+
 it("名前は18pxの太字(本文の16pxより一段大きい見出し)", async () => {
   await render(PageTitle, { title: "全てのメモ" });
   const style = getComputedStyle(page.getByRole("heading", { level: 1 }).element());
