@@ -274,6 +274,14 @@ describe("置かれていない画像", () => {
     await missing(id, { images: [absent] });
     expect(await missing(id, { body: "直した", images: [absent], changed: ["body"] })).toEqual([]);
   });
+
+  // 端末が、もうないメモのために画像を送り直さないように
+  it("削除済みのメモでは、確かめない", async () => {
+    const id = newId();
+    await save(id, "消す");
+    await remove(id);
+    expect(await missing(id, { images: [image()], changed: ["images"] })).toEqual([]);
+  });
 });
 
 describe("削除(DELETE)", () => {
