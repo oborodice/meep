@@ -21,8 +21,9 @@ const SEND_LOCK = "meep-send";
 
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・400 以外の 4xx・通信の失敗)があれば、そこで投げる。
 // サインインが要るとき(401)は UnauthorizedError、画面が古いとき(409)は OutdatedError を投げる。
-// 画像は、メモ・カテゴリより先に送る(送信待ちは ID の順に読まれるため、並べ直す)。
-// メモが先に届くと、ほかの端末が、まだサーバにない画像を読みに行くため。
+// 送信待ちは ID の順に読まれるため、画像・カテゴリの作成と変更・メモ・カテゴリの削除の順に並べ直して送る。
+// メモが先に届くと、ほかの端末が、まだサーバにない画像を読みに行ったり、まだ知らないカテゴリのメモを未分類に出したりするため。
+// カテゴリの削除は、そのカテゴリのメモをゴミ箱に移す変更(メモの送信待ち)が届いてから送る。
 // 送るのは、端末全体でいつも1か所だけ(タブ同士・画面と Service Worker で、ロックを分け合う。withSendLock)。
 // 2か所が同じ送信待ちを同時に送ると、古い内容が後から届いて、新しい内容を上書きすることがあるため。
 // ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)
@@ -43,13 +44,18 @@ async function sendOutbox(): Promise<void> {
   let requeued: boolean;
   do {
     const outbox = await getOutbox();
-    const images = outbox.filter(({ store }) => store === "images");
-    const others = outbox.filter(({ store }) => store !== "images");
     requeued = false;
-    for (const entry of [...images, ...others]) {
+    for (const entry of outbox.toSorted((a, b) => rank(a) - rank(b))) {
       if (await send(entry)) requeued = true;
     }
   } while (requeued);
+}
+
+// 送る順番(小さい方から送る。順番の理由は sendAll)
+function rank({ store, op }: OutboxEntry): number {
+  if (store === "images") return 0;
+  if (store === "memos") return 2;
+  return op === "put" ? 1 : 3;
 }
 
 // 1件を送る。サーバに置かれていない画像を積み直したら true
