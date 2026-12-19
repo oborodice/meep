@@ -76,6 +76,7 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
   );
 
   const db = c.var.db;
+  // 結果は、番号を増やす文(withNextSeq が先頭に足す)・書き込み・削除の届け直しの順
   const [, upserted] = await withNextSeq(db, [
     [
       db
