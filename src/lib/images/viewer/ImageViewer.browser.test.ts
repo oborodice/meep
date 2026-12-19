@@ -82,12 +82,15 @@ it("画面が古くなったら閉じ、開いたボタンを選び直す(開い
   expect(document.activeElement).toBe(opener);
 });
 
-it("何枚目かは、読み上げの囲みに入れ、移ったら読み上げる", async () => {
+it("何枚目かは、見た目は「n / m」で出し、読み上げの囲みに入れて、移ったら「n枚目（全m枚）」と読み上げる", async () => {
   await show(0);
   const counter = dialog.getByRole("status");
-  await expect.element(counter).toHaveTextContent("1 / 3");
+  await expect.element(counter.getByText("1 / 3")).toBeVisible();
+  await expect.element(counter.getByText("1 / 3")).toHaveAttribute("aria-hidden", "true");
+  await expect.element(counter.getByText("1枚目（全3枚）")).toHaveClass("sr-only");
   await userEvent.click(next);
-  await expect.element(counter).toHaveTextContent("2 / 3");
+  await expect.element(counter.getByText("2 / 3")).toBeVisible();
+  await expect.element(counter.getByText("2枚目（全3枚）")).toHaveClass("sr-only");
 });
 
 it("開いたら、何枚目かを読み上げる(dialog の説明)", async () => {

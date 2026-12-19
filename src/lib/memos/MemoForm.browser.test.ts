@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lineColor, lineStrongColor } from "../../test/color";
-import { MAX_BODY_LENGTH, lengthLabel } from "#shared/memo";
+import { MAX_BODY_LENGTH, spokenLengthLabel } from "#shared/memo";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
@@ -129,6 +129,11 @@ describe("追加する", () => {
     expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", []);
   });
 
+  it("Ctrl+Enter・Cmd+Enter で追加できることを、読み上げに伝える", async () => {
+    await render(MemoForm);
+    await expect.element(input).toHaveAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
+  });
+
   it.each(["Control", "Meta"])("%s+Enter で追加する(Mac は Cmd+Enter)", async (modifier) => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
@@ -226,7 +231,7 @@ describe("追加しないとき", () => {
     await expect.element(input).toHaveAttribute("aria-invalid", "true");
     await expect
       .element(input)
-      .toHaveAccessibleDescription(`メモが長すぎます（${lengthLabel(body)}）。`);
+      .toHaveAccessibleDescription(`メモが長すぎます（${spokenLengthLabel(body)}）。`);
     await userEvent.fill(input, "短い");
     await expect.element(input).toHaveAttribute("aria-invalid", "false");
     await expect.element(input).not.toHaveAttribute("aria-describedby");

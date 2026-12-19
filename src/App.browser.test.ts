@@ -717,7 +717,7 @@ describe("画像の拡大表示", () => {
     fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
     await render(App);
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
-    await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
+    await userEvent.click(page.getByRole("button", { name: /の画像1を拡大表示$/ }));
     await expect.element(dialog.getByRole("img", { name: "画像1" })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "閉じる" }));
     await expect.element(dialog).not.toBeInTheDocument();
@@ -732,7 +732,7 @@ describe("画像の拡大表示", () => {
     const removeButton = page.getByRole("button", { name: "画像1を削除" });
     await userEvent.click(memoCards.nth(0));
     await expect.element(removeButton).toBeInTheDocument();
-    await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
+    await userEvent.click(page.getByRole("button", { name: /の画像1を拡大表示$/ }));
     await expect.element(dialog).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "閉じる" }));
     await expect.element(dialog).not.toBeInTheDocument();
@@ -747,7 +747,9 @@ describe("画像の拡大表示", () => {
     fakeMemos.list = [memo("a", "メモA", { images })];
     await render(App);
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
-    const last = page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS + 1}を拡大表示` });
+    const last = page.getByRole("button", {
+      name: new RegExp(`の画像${THUMBNAIL_SLOTS + 1}を拡大表示$`),
+    });
     await userEvent.click(memoCards.nth(0));
     last.element().focus();
     await userEvent.keyboard("{Enter}");
@@ -761,7 +763,10 @@ describe("画像の拡大表示", () => {
     fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
     await render(App);
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
-    page.getByRole("button", { name: "画像1を拡大表示" }).element().focus();
+    page
+      .getByRole("button", { name: /の画像1を拡大表示$/ })
+      .element()
+      .focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog).toBeVisible();
     fakeSyncStatus.outdated = true;
@@ -813,7 +818,7 @@ describe("アイコンの大きさ", () => {
     expect(card.querySelector('[aria-label="画像を添付"] svg')!.getBoundingClientRect().width).toBe(
       20,
     );
-    await userEvent.click(page.getByRole("button", { name: "画像1を拡大表示" }));
+    await userEvent.click(page.getByRole("button", { name: /の画像1を拡大表示$/ }));
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
     await expect.element(dialog).toBeVisible();
     expect(iconSizes(dialog.element()), "大きく見る画面").toEqual([20]);

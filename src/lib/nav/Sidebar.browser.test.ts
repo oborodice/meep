@@ -580,7 +580,7 @@ describe("画面が古いとき", () => {
 
 it("背景はページと同じ色にし、右の境界に、ほかの線と同じ色の線を引いて分ける", async () => {
   await render(Sidebar, { onnavigate: () => {} });
-  const nav = page.getByRole("navigation", { name: "メモの一覧" }).element();
+  const nav = page.getByRole("navigation", { name: "メニュー" }).element();
   const style = getComputedStyle(nav);
   expect(style.backgroundColor).toBe(cssColor("var(--color-base-100)"));
   expect(style.borderRightWidth).toBe("1px");

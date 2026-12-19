@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { isTooLong, lengthLabel } from "#shared/memo";
+  import { isTooLong, lengthLabel, spokenLengthLabel } from "#shared/memo";
 
   // 本文の入力欄に付ける、知らせとの結び付け。長すぎる間は、誤りがあると印を付け、この知らせを入力欄の説明にする
   // (入力欄に戻ったときにも、読み上げで知らせが読まれるように)。id は、知らせに渡したものと同じにする
@@ -17,8 +17,10 @@
   let { body, id }: { body: string; id: string } = $props();
 </script>
 
+<!-- 文字数は、見せる形(「/」で区切る)と読み上げる文を分ける -->
 {#if isTooLong(body)}
   <p class="text-sm text-error" role="alert" {id}>
-    メモが長すぎます（{lengthLabel(body)}）。
+    <span aria-hidden="true">メモが長すぎます（{lengthLabel(body)}）。</span>
+    <span class="sr-only">メモが長すぎます（{spokenLengthLabel(body)}）。</span>
   </p>
 {/if}

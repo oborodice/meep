@@ -6,6 +6,7 @@ import {
   isEmptyMemo,
   isTooLong,
   lengthLabel,
+  spokenLengthLabel,
 } from "./memo";
 
 // 今あるカテゴリ
@@ -90,6 +91,18 @@ describe("lengthLabel", () => {
     // テストを動かす機械の言語の設定は変えられないため、桁区切りに日本語を渡しているかを見る
     const format = vi.spyOn(Number.prototype, "toLocaleString");
     lengthLabel("a");
+    expect(format.mock.calls).toEqual([["ja-JP"], ["ja-JP"]]);
+  });
+});
+
+describe("spokenLengthLabel", () => {
+  it("今の文字数と上限を、「/」を使わずに、桁区切りを付けて出す", () => {
+    expect(spokenLengthLabel("a".repeat(123_456))).toBe("123,456文字、上限100,000文字");
+  });
+
+  it("桁区切りは、端末の言語の設定によらず日本語の形にする", () => {
+    const format = vi.spyOn(Number.prototype, "toLocaleString");
+    spokenLengthLabel("a");
     expect(format.mock.calls).toEqual([["ja-JP"], ["ja-JP"]]);
   });
 });

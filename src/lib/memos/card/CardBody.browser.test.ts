@@ -17,8 +17,8 @@ const TEN_LINES = lines(10);
 const ELEVEN_LINES = lines(11);
 
 const input = page.getByRole("textbox", { name: "メモ" });
-const showAll = page.getByRole("button", { name: "全て表示" });
-const fold = page.getByRole("button", { name: "折りたたむ" });
+const showAll = page.getByRole("button", { name: /を全て表示$/ });
+const fold = page.getByRole("button", { name: /を折りたたむ$/ });
 
 function textarea(): HTMLTextAreaElement {
   return input.element() as HTMLTextAreaElement;
@@ -86,6 +86,11 @@ describe("折りたたみ", () => {
     await expect.element(showAll).toBeInTheDocument();
     expect(fullyShown()).toBe(false);
     expect(faded()).toBe(true);
+  });
+
+  it("「全て表示」の読み上げの名前に、どのメモかを入れる(本文の最初の行)", async () => {
+    await shown(ELEVEN_LINES);
+    await expect.element(showAll).toHaveAccessibleName("「1行目」を全て表示");
   });
 
   it("10行までなら、たたまない", async () => {
