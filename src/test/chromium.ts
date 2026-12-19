@@ -22,17 +22,15 @@ export async function emulateMedia(features: { name: string; value: string }[]):
   });
 }
 
-// テストでの動きの再生の速さ(倍)。browser-setup.ts が、どのテストの前にもこの速さにする
 export const FAST_ANIMATIONS = 10;
 
-// 動き(CSS の animation・transition)を再生する速さを変える(1で等倍)
 export async function setAnimationSpeed(playbackRate: number): Promise<void> {
   const session = chromium();
   await session.send("Animation.enable", {});
   await session.send("Animation.setPlaybackRate", { playbackRate });
 }
 
-// このテストの間だけ、動きを等倍で再生する(動きが終わる前に操作する場面を作るテスト用)。終わったら速くし直す
+// このテストの間だけ等倍にする。動いている間を見るテスト(速いと、見る前に終わる)と、動きが終わる前に操作するテスト用
 export async function normalSpeedAnimations(): Promise<void> {
   await setAnimationSpeed(1);
   onTestFinished(async () => {

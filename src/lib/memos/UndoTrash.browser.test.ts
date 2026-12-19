@@ -44,7 +44,6 @@ it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
 });
 
 it("続けて入れたら、出し直す(新しく入れたことが分かるように)", async () => {
-  // 動いているかを見るため、等倍で動かす(速いと、見る前に終わることがある)
   await normalSpeedAnimations();
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);

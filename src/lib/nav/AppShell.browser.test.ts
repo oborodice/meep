@@ -98,7 +98,6 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
   });
 
   it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
-    // 動いているかを見るため、等倍で動かす(速いと、見る前に終わることがある)
     await normalSpeedAnimations();
     await setViewport(WIDE);
     await show();
@@ -525,7 +524,6 @@ describe("広い画面", () => {
   }
 
   it("開け閉めは、狭い画面の引き出しと同じく0.3秒で滑らせ、中身も一緒にずれる", async () => {
-    // 動いているかを見るため、等倍で動かす(速いと、見る前に終わることがある)
     await normalSpeedAnimations();
     await show();
     const side = column();

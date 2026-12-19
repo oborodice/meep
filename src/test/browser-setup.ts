@@ -6,10 +6,8 @@ import "../app.css";
 import { FAST_ANIMATIONS, moveMouseAway, setAnimationSpeed } from "./chromium";
 import { resetViewport } from "./viewport";
 
-// 動き(CSS の animation・transition)を10倍の速さで再生する。クリックは、押す物の動きが止まるまで待つため、
-// 確かめの画面を開く等の動きのたびに待ち、テストの時間の多くを占めていた(2026-12-19に測った。全体で16秒から10.6秒)。
-// 動きを減らす設定(prefers-reduced-motion)にはしない。動きがあるときの流れ(動きの終わりを待つ処理等)も確かめるため
-// 動きの途中を作るテストは、その間だけ等倍に戻す(chromium.ts の normalSpeedAnimations)
+// 動きを速く再生する。クリックは押す物の動きが止まるまで待つため、動きのたびに待っていた。
+// 動きを減らす設定(prefers-reduced-motion)にしないのは、動きがあるときの流れも確かめるため
 beforeAll(async () => {
   await setAnimationSpeed(FAST_ANIMATIONS);
 });

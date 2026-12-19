@@ -345,7 +345,6 @@ describe("左右に払う", () => {
   });
 
   it("払っている間は、画像を指に付いて動かす", async () => {
-    // 動いているかを見るため、等倍で動かす(速いと、見る前に終わることがある)
     await normalSpeedAnimations();
     await show(1);
     const area = await swipeArea();
