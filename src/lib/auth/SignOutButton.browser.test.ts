@@ -5,6 +5,7 @@ import { signOut, type SignOutResult } from "./sign-out";
 import SignOutButton from "./SignOutButton.svelte";
 import { quietPeriod } from "../../test/wait";
 import { spinner } from "../../test/placement";
+import { leadingWarning } from "../../test/warning";
 
 // サインアウトの行き先。サーバとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
 vi.mock("./sign-out", () => ({ signOut: vi.fn() }));
@@ -102,11 +103,12 @@ describe("サインアウトできなかったとき", () => {
       { kind: "failed" },
       "サインアウトできませんでした。通信の状態を確認し、再度試してください。",
     ],
-  ])("%sときは、そう伝える", async (_, result, message) => {
+  ])("%sときは、文の前に注意の印を付けて、そう伝える", async (_, result, message) => {
     vi.mocked(signOut).mockResolvedValueOnce(result);
     await render(SignOutButton);
     await confirmSignOut();
     await expect.element(alert).toHaveTextContent(message);
+    expect(leadingWarning(alert.element().firstElementChild!)).not.toBeNull();
   });
 
   it("画面が古いときは、更新ボタンを出す", async () => {

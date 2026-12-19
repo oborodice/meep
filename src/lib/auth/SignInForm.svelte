@@ -5,6 +5,7 @@
   import { resumeSync } from "../sync/sync";
   import UpdateButton from "../sync/UpdateButton.svelte";
   import BusyLabel from "../BusyLabel.svelte";
+  import WarningIcon from "../WarningIcon.svelte";
   import LiveRegion from "../LiveRegion.svelte";
   import { onMount } from "svelte";
 
@@ -89,8 +90,10 @@
   <!-- 誤りの印は、パスフレーズが違うときだけ(ほかの失敗は、入力の誤りではないため) -->
   <LiveRegion shown={failure !== null} urgent>
     {#if failure}
-      <p class="text-sm text-error" id={errorId}>
-        {message(failure)}{#if failure.kind === "outdated"}<UpdateButton />{/if}
+      <p class="flex gap-1.5 text-sm text-error" id={errorId}>
+        <WarningIcon /><span>
+          {message(failure)}{#if failure.kind === "outdated"}<UpdateButton />{/if}
+        </span>
       </p>
     {/if}
   </LiveRegion>

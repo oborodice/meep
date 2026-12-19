@@ -2,6 +2,7 @@
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import { signOut } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
+  import WarningIcon from "../WarningIcon.svelte";
   import LiveRegion from "../LiveRegion.svelte";
   import BusyLabel from "../BusyLabel.svelte";
 
@@ -69,8 +70,10 @@
 </button>
 <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
 <LiveRegion shown={error !== ""} urgent>
-  <p class="text-sm text-error">
-    {error}{#if outdated}<UpdateButton />{/if}
+  <p class="flex gap-1.5 text-sm text-error">
+    <WarningIcon /><span>
+      {error}{#if outdated}<UpdateButton />{/if}
+    </span>
   </p>
 </LiveRegion>
 
