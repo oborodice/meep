@@ -82,22 +82,54 @@ export async function isErrorColor(element: Element): Promise<boolean> {
   return getComputedStyle(element).color === cssColor("var(--color-error)");
 }
 
-// WCAG の相対輝度
-function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map((value) => {
-    const c = value / 255;
+// 色の見分けにくい人の見え方を再現する行列(Machado ら、2009。一番強い場合)。
+// Chromium の開発者ツールの再現と同じもので、光の強さに比例する値にかける
+const VISION_DEFICIENCIES = {
+  protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+  tritanopia: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+  ],
+} as const;
+
+export type VisionDeficiency = keyof typeof VISION_DEFICIENCIES;
+export const VISION_DEFICIENCY_NAMES = Object.keys(VISION_DEFICIENCIES) as VisionDeficiency[];
+
+// WCAG の相対輝度。見分けにくい人の見え方は、光の強さに比例する値に行列をかけて再現する
+function luminance(rgb: Rgb, deficiency?: VisionDeficiency): number {
+  const value = rgb.map((channel) => {
+    const c = channel / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
+  const [r, g, b] = deficiency
+    ? VISION_DEFICIENCIES[deficiency].map((row) =>
+        Math.min(1, Math.max(0, row[0] * value[0] + row[1] * value[1] + row[2] * value[2])),
+      )
+    : value;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 // 背景(下から順に塗り重ねる色の並び)の上に文字色を重ねたときの、背景とのコントラスト比(1〜21)。
-// 画像の上の文字のように、背景を画面から読めないときは、背景の色を決めて(白い画像等)測る
-export function contrastOver(color: string, background: string[]): number {
-  const [lighter, darker] = [
-    luminance(paint([...background, color])),
-    luminance(paint(background)),
-  ].sort((a, b) => b - a);
+// 画像の上の文字のように、背景を画面から読めないときは、背景の色を決めて(白い画像等)測る。
+// deficiency を渡すと、色の見分けにくい人の見え方で測る
+export function contrastOver(
+  color: string,
+  background: string[],
+  deficiency?: VisionDeficiency,
+): number {
+  const [lighter, darker] = [paint([...background, color]), paint(background)]
+    .map((rgb) => luminance(rgb, deficiency))
+    .sort((a, b) => b - a);
   return (lighter + 0.05) / (darker + 0.05);
 }
 
