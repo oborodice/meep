@@ -735,6 +735,19 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
     await idle();
     expect(done).toBe(true);
   });
+
+  it("ほかのタブで、保存を待っている編集のメモが、受け取った削除で消えたら、待たない", async () => {
+    const otherTab = await loadThree();
+    otherTab.memos.update("a", { body: "編集" });
+    otherTab.memos.applyRemote({ saved: [], deleted: ["a"] });
+    vi.resetModules();
+    const { memos } = await load();
+
+    let done = false;
+    void memos.savedInAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(true);
+  });
 });
 
 describe("受け取った変更(applyRemote)", () => {
