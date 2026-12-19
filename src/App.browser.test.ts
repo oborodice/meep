@@ -15,13 +15,13 @@ import { fakeSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
-import { quietPeriod } from "./test/wait";
 import { signOut, type SignOutResult } from "./lib/auth/sign-out";
 import { imageFile, webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
 import { NARROW, WIDE, setViewport } from "./test/viewport";
+import { animationsDone, quietPeriod } from "./test/wait";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -340,6 +340,107 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
       .poll(() => getComputedStyle(document.documentElement).scrollPaddingBottom)
       .toBe(getComputedStyle(content).paddingBottom);
     expect(parseFloat(getComputedStyle(content).paddingBottom)).toBeGreaterThan(0);
+  });
+
+  it("狭い画面でサイドバーを引き出している間も、知らせは止めない(読み上げられるように)。引き出したサイドバーは、知らせより手前に出す", async () => {
+    await setViewport(NARROW);
+    noticesAreDue();
+    await render(App);
+    await menuButton.click();
+    const sidebar = page.getByRole("navigation", { name: "メニュー" });
+    await expect.element(sidebar).toBeVisible();
+    expect(isInert(memoInput.element())).toBe(true);
+    expect(isInert(syncNotice.element())).toBe(false);
+    await animationsDone(sidebar.element());
+    const notice = syncNotice.element().closest(".alert")!.getBoundingClientRect();
+    expect(notice.left).toBeLessThan(sidebar.element().getBoundingClientRect().right);
+    // 知らせとサイドバーが重なる所で、手前にあるもの
+    const front = document.elementFromPoint(notice.left + 8, (notice.top + notice.bottom) / 2);
+    expect(sidebar.element().contains(front)).toBe(true);
+  });
+
+  describe("狭い画面でサイドバーを引き出している間は、知らせのボタンを Tab で選べなくする(裏に隠れるため)。止めはしない(読み上げの囲みの中身を変えないように)", () => {
+    // Tab で一回りする間に選んだもの
+    async function tabbed(): Promise<Element[]> {
+      const visited: Element[] = [];
+      for (let i = 0; i < 20; i++) {
+        await userEvent.tab();
+        if (document.activeElement) visited.push(document.activeElement);
+      }
+      return visited;
+    }
+
+    async function tabbedWhileDrawerOpen(): Promise<Element[]> {
+      await menuButton.click();
+      await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+      return tabbed();
+    }
+
+    it("「元に戻す」", async () => {
+      await setViewport(NARROW);
+      noticesAreDue();
+      await render(App);
+      await expect.element(undoButton).toBeVisible();
+      const visited = await tabbedWhileDrawerOpen();
+      expect(visited).not.toContain(undoButton.element());
+      expect(isInert(undoButton.element())).toBe(false);
+      const text = page.getByText("ゴミ箱に移動しました。");
+      expect(isInert(text.element())).toBe(false);
+      expect(text.element().closest('[role="status"]')).not.toBeNull();
+    });
+
+    it("同期の知らせの「更新する」", async () => {
+      await setViewport(NARROW);
+      fakeSyncStatus.outdated = true;
+      await render(App);
+      const update = page.getByRole("button", { name: "更新する" });
+      await expect.element(update).toBeVisible();
+      const visited = await tabbedWhileDrawerOpen();
+      expect(visited).not.toContain(update.element());
+      expect(isInert(update.element())).toBe(false);
+      const text = page.getByText(/^新しいバージョン/);
+      expect(isInert(text.element())).toBe(false);
+      expect(text.element().closest('[role="alert"]')).not.toBeNull();
+    });
+
+    it("閉じたら、また選べる", async () => {
+      await setViewport(NARROW);
+      noticesAreDue();
+      await render(App);
+      expect(await tabbedWhileDrawerOpen()).not.toContain(undoButton.element());
+      await menuButton.click();
+      await expect.element(menuButton).toHaveFocus();
+      expect(await tabbed()).toContain(undoButton.element());
+    });
+
+    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、裏に隠れた「更新する」ではなく、今の画面の項目を選ぶ", async () => {
+      await setViewport(NARROW);
+      fakeCategories.list = [category("c1", "買い物")];
+      await render(App);
+      await menuButton.click();
+      const current = page.getByRole("link", { name: "全てのメモ" });
+      await expect.element(current).toHaveFocus();
+      const rename = page.getByRole("button", { name: "「買い物」の名前を変更" });
+      (rename.element() as HTMLButtonElement).focus();
+      await expect.element(rename).toHaveFocus();
+      fakeSyncStatus.outdated = true;
+      await expect.element(page.getByRole("button", { name: "更新する" })).toBeInTheDocument();
+      await quietPeriod();
+      await expect.element(current).toHaveFocus();
+    });
+  });
+
+  it("広い画面では、開いたサイドバーより手前に出す(長い知らせの左の端が、サイドバーに隠れないように)", async () => {
+    await setViewport({ width: 800, height: 800 });
+    fakeSyncStatus.outdated = true;
+    await render(App);
+    const notice = page.getByText(/^新しいバージョン/);
+    await expect.element(notice).toBeVisible();
+    const sidebar = page.getByRole("navigation", { name: "メニュー" });
+    const box = notice.element().closest(".alert")!.getBoundingClientRect();
+    expect(box.left).toBeLessThan(sidebar.element().getBoundingClientRect().right);
+    const front = document.elementFromPoint(box.left + 8, (box.top + box.bottom) / 2);
+    expect(notice.element().closest(".alert")!.contains(front)).toBe(true);
   });
 });
 

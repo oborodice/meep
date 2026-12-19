@@ -6,36 +6,46 @@ import { isErrorColor } from "../../test/color";
 import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
 
 const alert = page.getByRole("alert");
+// 入力欄に結び付ける知らせ(文字数も含む)
+const notice = () => document.getElementById("too-long")!;
 
-it("長すぎるなら、文字数と上限を添えて、すぐ読み上げる知らせを赤で出す", async () => {
+it("長すぎるなら、文字数と上限を添えた知らせを赤で出し、すぐ読み上げる", async () => {
   const body = "あ".repeat(MAX_BODY_LENGTH + 1);
   await render(TooLongAlert, { body, id: "too-long" });
-  await expect.element(alert.getByText(`メモが長すぎます（${lengthLabel(body)}）。`)).toBeVisible();
-  expect(await isErrorColor(alert.element())).toBe(true);
-  await expect.element(alert).toHaveAttribute("id", "too-long");
+  await expect.element(alert).not.toBeEmptyDOMElement();
+  await expect.element(page.getByText(`（${lengthLabel(body)}）。`)).toBeVisible();
+  expect(await isErrorColor(notice())).toBe(true);
 });
 
-it("上限ちょうどなら、何も出さない", async () => {
+it("すぐ読み上げるのは決まった文だけにし、文字数は入れない(打つたびに、知らせ全体を読み直さないように)", async () => {
+  await render(TooLongAlert, { body: "あ".repeat(MAX_BODY_LENGTH + 1), id: "too-long" });
+  await expect.element(alert).not.toBeEmptyDOMElement();
+  expect(alert.element().textContent!.trim()).toBe("メモが長すぎます");
+});
+
+it("上限ちょうどなら、何も出さず、場所も取らない(読み上げの囲みは置いておく)", async () => {
   await render(TooLongAlert, { body: "あ".repeat(MAX_BODY_LENGTH), id: "too-long" });
-  await expect.element(alert).not.toBeInTheDocument();
+  await expect.element(alert).toBeEmptyDOMElement();
+  expect(notice().textContent).toBe("");
+  expect(getComputedStyle(notice()).position).toBe("absolute");
 });
 
-it("本文が変わったら、出すかを決め直す", async () => {
+it("本文が変わったら、出すかを決め直す(読み上げの囲みは置いたまま、中身だけを出す)", async () => {
   const { rerender } = await render(TooLongAlert, { body: "あ", id: "too-long" });
-  await expect.element(alert).not.toBeInTheDocument();
+  const region = alert.element();
   await rerender({ body: "あ".repeat(MAX_BODY_LENGTH + 1), id: "too-long" });
-  await expect.element(alert).toBeInTheDocument();
+  await expect.element(alert).not.toBeEmptyDOMElement();
+  expect(alert.element()).toBe(region);
 });
 
 it("文字数は、見た目は「/」で区切って出し、読み上げには「/」を使わない文を読ませる", async () => {
   const body = "あ".repeat(MAX_BODY_LENGTH + 1);
   await render(TooLongAlert, { body, id: "too-long" });
   await expect
-    .element(alert.getByText(`メモが長すぎます（${lengthLabel(body)}）。`))
+    .element(page.getByText(`（${lengthLabel(body)}）。`))
     .toHaveAttribute("aria-hidden", "true");
-  await expect
-    .element(alert.getByText(`メモが長すぎます（${spokenLengthLabel(body)}）。`))
-    .toHaveClass("sr-only");
+  await expect.element(page.getByText(`（${spokenLengthLabel(body)}）。`)).toHaveClass("sr-only");
+  expect(notice().textContent).toContain(spokenLengthLabel(body));
 });
 
 describe("入力欄に付ける結び付け(tooLongInput)", () => {

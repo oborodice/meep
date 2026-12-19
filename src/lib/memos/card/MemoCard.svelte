@@ -6,6 +6,7 @@
   import { Attachments } from "../../images/attach/attachments.svelte";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
   import ImagePicker from "../../images/attach/ImagePicker.svelte";
+  import ResizeStatus from "../../images/attach/ResizeStatus.svelte";
   import { onImagePaste } from "../../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
   import { keepFocus } from "../../keep-focus";
@@ -165,6 +166,7 @@
     />
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
+    <ResizeStatus {attachments} />
     <!-- 画像を付けるボタン(と、その右に取り消し・やり直し)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
          日時は、選んでいる間だけ出す(いつも出すと、1行のメモも2行分の高さになり、1画面に出せるカードが減るため)。
          どちらも行の下の端にそろえ、日時の右と下の余白を、カードの内側の余白にそろえる。

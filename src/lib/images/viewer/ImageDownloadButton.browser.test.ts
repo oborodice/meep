@@ -34,12 +34,14 @@ it("大きい画像を読み終えるまでは押せず、読めたら押せる�
   vi.mocked(loadImage).mockReturnValue(promise);
   await render(ImageDownloadButton, { id: "a" });
   await expect.element(button).toBeDisabled();
+  await expect.element(button).toHaveAttribute("aria-busy", "true");
   expect(loadImage).toHaveBeenCalledWith("a", "large");
 
   // 形式は、ほかの画像と違うものにする(決まった形式で名前を作っていたら気付けるように)
   const blob = new Blob(["image"], { type: "image/x-test" });
   finish(blob);
   await expect.element(button).toBeEnabled();
+  await expect.element(button).toHaveAttribute("aria-busy", "false");
   await button.click();
   expect(saveImage).toHaveBeenCalledWith(blob, `name-of-${blob.type}`);
 });
@@ -59,10 +61,11 @@ it("画像が替わって読み直している間も、選択はボタンに残�
   expect(saveImage).not.toHaveBeenCalled();
 });
 
-it("読めなかったら(オフラインで端末にもない等)、押せないまま", async () => {
+it("読めなかったら(オフラインで端末にもない等)、押せないまま。読んでいる間とは分け、待っているとは伝えない", async () => {
   vi.mocked(loadImage).mockResolvedValue(undefined);
   await render(ImageDownloadButton, { id: "a" });
   await vi.waitFor(() => expect(loadImage).toHaveBeenCalled());
+  await expect.element(button).toHaveAttribute("aria-busy", "false");
   await expect.element(button).toBeDisabled();
 });
 
@@ -92,6 +95,7 @@ it("画像が替わったら読み直し、替わる前の画像の読み終わ�
   resolvers.a(webp());
   await quietPeriod();
   await expect.element(button).toBeDisabled();
+  await expect.element(button).toHaveAttribute("aria-busy", "true");
 
   const blob = webp();
   resolvers.b(blob);

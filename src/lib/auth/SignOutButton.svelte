@@ -2,6 +2,7 @@
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import { signOut } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
+  import LiveRegion from "../LiveRegion.svelte";
 
   // 設定のメニュー(上の列の歯車)に置く、サインアウトのボタン。押したら確かめ、送れていないものが残っていれば、もう一度確かめる
   let confirmDialog: ConfirmDialog;
@@ -52,11 +53,12 @@
 </script>
 
 <!-- 文字の左端を、メニューのほかの行(「テーマ」)にそろえる。ボタンの内側の余白の分だけ左右へ広げる。
-     サインアウトの最中は押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]) -->
+     サインアウトの最中は押せなくし(disabled にはしない。app.css の .btn[aria-disabled="true"])、待っていることを読み上げに伝える -->
 <button
   type="button"
   class="btn btn-ghost btn-sm -mx-2 w-[calc(100%+1rem)] justify-start px-2 font-normal"
   aria-disabled={busy}
+  aria-busy={busy}
   bind:this={button}
   onclick={() => {
     if (!busy) confirmDialog.open();
@@ -65,11 +67,11 @@
   サインアウト
 </button>
 <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
-{#if error}
-  <p class="text-sm text-error" role="alert">
+<LiveRegion shown={error !== ""} urgent>
+  <p class="text-sm text-error">
     {error}{#if outdated}<UpdateButton />{/if}
   </p>
-{/if}
+</LiveRegion>
 
 <ConfirmDialog
   bind:this={confirmDialog}

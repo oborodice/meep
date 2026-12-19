@@ -51,6 +51,8 @@ const ELEVEN_LINES = lines(11);
 
 const input = page.getByRole("textbox", { name: "メモ" });
 const deleteButton = page.getByRole("button", { name: /^「.*」を削除$/ });
+// 付けられなかった画像の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
+const imageErrors = page.getByRole("alert").filter({ has: page.getByRole("list") });
 
 function textarea(): HTMLTextAreaElement {
   return input.element() as HTMLTextAreaElement;
@@ -258,6 +260,20 @@ describe("画像を付ける・外す", () => {
     await expect.poll(() => dropOutlined(card.element())).toBe(false);
   });
 
+  it("選んでいないカードに落としても、縮めていることを読み上げる(読み上げの囲みは、画像を添付のボタンと一緒に出さず、前から置いておく)", async () => {
+    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    await shown("本文");
+    await expect.element(attachButton).not.toBeInTheDocument();
+    const region = page.getByRole("status").element();
+    dropFiles(await page.getByRole("article").element(), [imageFile("a")]);
+    await expect.element(attachButton).toBeInTheDocument();
+    await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
+    expect(page.getByRole("status").element()).toBe(region);
+    finish(resized("a"));
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+  });
+
   it("続けて貼ると、貼った順に1回ずつ付け足す(先の分を付けるときに、後の分を持っていかない)", async () => {
     await shown("本文");
     const textarea = await input.element();
@@ -275,7 +291,7 @@ describe("画像を付ける・外す", () => {
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     // 1枚だけ付けたことで、添付した枚数を渡していると分かる。知らせの文は attachments のテストで確かめている
     expect(await addedNames()).toEqual(["a"]);
-    await expect.element(page.getByRole("alert")).toBeInTheDocument();
+    await expect.element(imageErrors).toBeInTheDocument();
   });
 
   it("「×」を押すと、その画像を外す。押しても本文を選んだまま(続けて外せるように)", async () => {
@@ -314,12 +330,11 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(input);
     await userEvent.upload(fileInput, [imageFile("a")]);
     await leave();
-    // 知らせの文は ImagePicker のテストで確かめている
+    // 知らせの文は ResizeStatus のテストで確かめている
     await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
 
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
-    await expect.element(page.getByRole("status")).not.toBeInTheDocument();
     await expect.element(attachButton).not.toBeInTheDocument();
   });
 
@@ -346,11 +361,11 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(input);
     await userEvent.upload(fileInput, [imageFile("a.heic")]);
     // 知らせの文は attachments のテストで確かめている
-    await expect.element(page.getByRole("alert")).toBeInTheDocument();
+    await expect.element(imageErrors).toBeInTheDocument();
     await leave();
     await expect.element(attachButton).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("alert"))
+      .element(imageErrors)
       .toHaveTextContent("a.heic: 対応していない形式か、壊れたファイルです。");
     expect(memos.addImages).not.toHaveBeenCalled();
   });
@@ -582,11 +597,11 @@ describe("送れるのを待っている印", () => {
 it("長すぎるなら、知らせを出し、本文の入力欄に誤りの印と、知らせの説明を付ける(このメモの本文を渡している)", async () => {
   const body = "あ".repeat(MAX_BODY_LENGTH + 1);
   await shown(body);
-  await expect.element(page.getByRole("alert")).toBeInTheDocument();
+  await expect.element(page.getByText("メモが長すぎます")).toBeVisible();
   await expect.element(input).toHaveAttribute("aria-invalid", "true");
   await expect
     .element(input)
-    .toHaveAccessibleDescription(`メモが長すぎます（${spokenLengthLabel(body)}）。`);
+    .toHaveAccessibleDescription(`メモが長すぎます （${spokenLengthLabel(body)}）。`);
 });
 
 it("長すぎなければ、本文の入力欄に誤りの印を付けない", async () => {

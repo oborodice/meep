@@ -5,9 +5,10 @@ import ImageErrors from "./ImageErrors.svelte";
 
 const alert = page.getByRole("alert");
 
-it("知らせがなければ、何も出さない", async () => {
+it("知らせがなければ、何も出さないが、読み上げの囲みは置いておく(囲みごと出すと、読まれないことがあるため)", async () => {
   await render(ImageErrors, { errors: [] });
-  await expect.element(alert).not.toBeInTheDocument();
+  await expect.element(alert).toBeInTheDocument();
+  await expect.element(alert).toBeEmptyDOMElement();
 });
 
 it("知らせを、1件ずつ並べて伝える。なくなったら隠す", async () => {
@@ -25,5 +26,5 @@ it("知らせを、1件ずつ並べて伝える。なくなったら隠す", asy
   ).toEqual(errors);
 
   await rerender({ errors: [] });
-  await expect.element(alert).not.toBeInTheDocument();
+  await expect.element(alert).toBeEmptyDOMElement();
 });

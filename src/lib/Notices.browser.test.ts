@@ -25,9 +25,9 @@ function space(): number {
   return Number(document.querySelector("[data-space]")!.getAttribute("data-space"));
 }
 
-// 知らせの囲みの高さ
-function noticesHeight(): number {
-  return undoButton.element().closest(".toast")!.getBoundingClientRect().height;
+// 知らせの囲みの上の端から、画面の下の端まで(知らせの下の空きも含む)
+function noticesReach(): number {
+  return innerHeight - undoButton.element().closest(".toast")!.getBoundingClientRect().top;
 }
 
 beforeEach(() => {
@@ -105,12 +105,12 @@ it("動きを減らす設定の端末では、どちらの知らせも動かさ�
   expect(moving).toEqual([0, 0]);
 });
 
-it("知らせが出たら、余白をその高さまで広げる", async () => {
+it("知らせが出たら、余白を、知らせの上の端から画面の下の端まで広げる(知らせの下の空きの分も、選んだ所が知らせに掛からないように)", async () => {
   await render(NoticesWithSpace);
   expect(space()).toBe(0);
   bothDue();
   await expect.element(undoButton).toBeVisible();
-  await expect.poll(space).toBe(noticesHeight());
+  await expect.poll(space).toBe(noticesReach());
 });
 
 it("知らせが消えても、余白は狭めない(一番下まで動かしていたときに、一覧がずれないように)", async () => {

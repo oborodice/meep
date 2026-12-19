@@ -117,7 +117,9 @@
         <TrashList />
       {/if}
     </div>
-    <Notices bind:space={noticesSpace} />
     <ImageViewerHost />
+    {#snippet notices(actionsCovered: boolean)}
+      <Notices bind:space={noticesSpace} {actionsCovered} />
+    {/snippet}
   </AppShell>
 {/if}

@@ -7,6 +7,7 @@
   import { Attachments } from "../images/attach/attachments.svelte";
   import ImageErrors from "../images/attach/ImageErrors.svelte";
   import ImagePicker from "../images/attach/ImagePicker.svelte";
+  import ResizeStatus from "../images/attach/ResizeStatus.svelte";
   import { onImagePaste } from "../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../images/attach/drop.svelte";
   import ImageRemoveButton from "../images/attach/ImageRemoveButton.svelte";
@@ -126,6 +127,7 @@
     </ul>
   {/if}
   <ImageErrors errors={attachments.errors} />
+  <ResizeStatus {attachments} />
   <!-- 一番下の列。左に画像を付けるボタンと、取り消し・やり直し、右に追加 -->
   <div class="flex items-center gap-2">
     <!-- 左のボタンは間を空けずに並べる(カードと同じ。アイコンの周りに、押せる所の余白があるため) -->

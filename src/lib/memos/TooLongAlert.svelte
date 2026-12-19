@@ -10,17 +10,23 @@
 </script>
 
 <script lang="ts">
+  import LiveRegion from "../LiveRegion.svelte";
+
   // 本文が長すぎるときの知らせ(長すぎる本文は、サーバが受け付けないため保存・追加しない)。
   // 書く欄とメモのカードで同じ文と見た目にする。長すぎないときは何も出さない。
   // 長い本文は入力欄が伸びて下が見えにくいため、置く側は入力欄より上に置く。
   // id: 入力欄と結び付けるための ID(入力欄には tooLongInput で付ける)
   let { body, id }: { body: string; id: string } = $props();
+  const tooLong = $derived(isTooLong(body));
 </script>
 
-<!-- 文字数は、見せる形(「/」で区切る)と読み上げる文を分ける -->
-{#if isTooLong(body)}
-  <p class="text-sm text-error" role="alert" {id}>
-    <span aria-hidden="true">メモが長すぎます（{lengthLabel(body)}）。</span>
-    <span class="sr-only">メモが長すぎます（{spokenLengthLabel(body)}）。</span>
-  </p>
-{/if}
+<!-- すぐ読む囲み(LiveRegion)には、決まった文だけを入れる。文字数も入れると、打つたびに知らせ全体を読み直すため。
+     文字数は囲みの外に続け、入力欄の説明(id)には両方を含める。文字数は、見せる形(「/」で区切る)と読み上げる文を分ける。
+     長すぎないときは、大きさのないまま並びの外に置く(LiveRegion と同じ。書く欄・カードの中に間を空けない) -->
+<div class={["text-sm text-error", !tooLong && "absolute"]} {id}>
+  <LiveRegion shown={tooLong} urgent class="inline">メモが長すぎます</LiveRegion>{#if tooLong}<span
+      aria-hidden="true"
+    >
+      （{lengthLabel(body)}）。
+    </span><span class="sr-only">（{spokenLengthLabel(body)}）。</span>{/if}
+</div>

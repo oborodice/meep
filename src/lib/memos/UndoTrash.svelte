@@ -4,6 +4,9 @@
   import { memos } from "./memos.svelte";
   import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";
 
+  // actionsCovered: 「元に戻す」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
+  let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
+
   // 押したら戻し、戻したカードを選ぶ(押したボタンは消えるため)。pressed は、押して消えるか(そのときは、隣を選ばない)。
   // ゴミ箱の画面で押したら、戻したカードはゴミ箱から消えて選べないため、その隣を選ぶ(ゴミ箱のカードの復元と同じ)
   let pressed = false;
@@ -67,6 +70,7 @@
       <button
         class="btn btn-sm"
         type="button"
+        tabindex={actionsCovered ? -1 : undefined}
         onclick={undo}
         onfocus={() => setHeld("focused", true)}
         onblur={() => setHeld("focused", false)}
