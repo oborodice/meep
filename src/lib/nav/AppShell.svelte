@@ -76,11 +76,26 @@
     if (wide.current === wasWide) return;
     wasWide = wide.current;
     crossing = true;
+    // 広い画面では引き出しを使わない。開いたままにすると、狭い画面に戻したときに勝手に引き出され、中身も操作できなくなる。
+    // 閉じたときに三本線のボタンへ戻す決まり(下)は、広い画面では隠れたボタンを選ぶことになるため、動かさない
+    if (wide.current) drawerOpen = wasDrawerOpen = false;
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => (crossing = false));
     });
     return () => cancelAnimationFrame(frame);
   });
+
+  // 三本線のボタン・サイドバーの中で選んでいた所が隠れて選択が外れたら、ページの頭に落とさず、見えている三本線のボタンを選ぶ。
+  // 境目をまたいで、片方の三本線のボタン・閉じたサイドバーの中が隠れたとき。サイドバーから開いた確かめの画面を、
+  // またいだ後に閉じ、開いたボタンが隠れていて戻れなかったときも
+  let wideMenu = $state<HTMLButtonElement>();
+  function keepFocus(e: FocusEvent) {
+    if (e.relatedTarget !== null) return;
+    // checkVisibility のない古い Safari(17.4 より前)では、見えているとみなし、何もしない
+    const target = e.target as Element;
+    if (!target.checkVisibility || target.checkVisibility({ visibilityProperty: true })) return;
+    (wide.current ? wideMenu : narrowMenu)?.focus();
+  }
 
   // 狭い画面で引き出したサイドバーを、キーボード・読み上げでも使えるようにする。
   // 開いたら、選んでいる場所をサイドバーの中(今の画面の項目。なければ最初の項目)に移す。
@@ -153,6 +168,7 @@
     aria-expanded={drawerOpen}
     onclick={() => (drawerOpen = !drawerOpen)}
     bind:element={narrowMenu}
+    onfocusout={keepFocus}
   >
     <path d={MENU} />
   </IconButton>
@@ -162,6 +178,8 @@
     class="hidden md:inline-flex"
     aria-expanded={sidebarOpen}
     onclick={toggleSidebar}
+    bind:element={wideMenu}
+    onfocusout={keepFocus}
   >
     <path d={MENU} />
   </IconButton>
@@ -188,16 +206,6 @@
     bind:checked={drawerOpen}
     bind:this={drawerToggle}
   />
-  <!-- 引き出している間は、後ろの中身を操作できなくする(Tab でたどれず、読み上げでも読まない)。上の列は、閉じるために残す -->
-  <div class="drawer-content" inert={drawerOpen && !wide.current}>
-    <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
-    <main
-      class="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col gap-4 p-4"
-      style:min-height={belowHeader}
-    >
-      {@render children()}
-    </main>
-  </div>
   <!-- 広い画面の開け閉めは、狭い画面の引き出しと同じ動き(0.3秒で、終わりをゆるめる)で滑らせる。
        サイドバーの列の幅を0と240pxの間で変え(中身の列も、それに合わせて横にずれる)、サイドバーは同じだけ左へずらす
        (右の端が列の端と一緒に動き、滑って出入りするように見える。ずらす動きは daisyUI の引き出しのもの)。
@@ -207,9 +215,11 @@
        動き方も、サイドバーのずれ(daisyUI)と同じ CSS の ease-out にする(Tailwind の ease-out は別の曲線で、途中で端がずれるため)。
        daisyUI の「開いておく(drawer-open)のをやめる」形では閉じない。暗い幕を出したまま滑らせて隠すため、
        閉じた一瞬だけ中身が暗くなり、光ったように見えた。
-       境目をまたいだ瞬間は、中のものも含めて動きを止める(上の crossing) -->
+       境目をまたいだ瞬間は、中のものも含めて動きを止める(上の crossing)。
+       中身より前に置く(Tab・読み上げで、左に並べたサイドバーを先にたどるように。並ぶ位置は daisyUI が列を決めていて、変わらない) -->
   <div
     bind:this={drawerSide}
+    onfocusout={keepFocus}
     class={[
       "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
       sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
@@ -220,5 +230,15 @@
   >
     <label for="sidebar" aria-label="メニューを閉じる" class="drawer-overlay"></label>
     <Sidebar onnavigate={() => (drawerOpen = false)} />
+  </div>
+  <!-- 引き出している間は、後ろの中身を操作できなくする(Tab でたどれず、読み上げでも読まない)。上の列は、閉じるために残す -->
+  <div class="drawer-content" inert={drawerOpen && !wide.current}>
+    <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
+    <main
+      class="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col gap-4 p-4"
+      style:min-height={belowHeader}
+    >
+      {@render children()}
+    </main>
   </div>
 </div>
