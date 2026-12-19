@@ -197,6 +197,63 @@ it("上の列に、今の画面の名前と、右に置くものを出し、そ�
   await expect.element(title).toHaveTextContent("ゴミ箱");
 });
 
+describe("本文へ移動(サイドバーを飛ばす)", () => {
+  const skip = page.getByRole("link", { name: "本文へ移動" });
+
+  function showWith(children: string) {
+    return render(AppShell, {
+      actions: createRawSnippet(() => ({ render: () => "<span>右の部品</span>" })),
+      children: createRawSnippet(() => ({ render: () => children })),
+    });
+  }
+
+  it("最初の Tab で選ばれ、選んでいる間だけ見える。出ても上の列の並びはずれない", async () => {
+    await setViewport(WIDE);
+    await showWith("<p>画面の中身</p>");
+    // 読み上げにだけ出す間は、1px に縮めて隠す(sr-only)
+    expect(skip.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    const before = menuButton.element().getBoundingClientRect();
+    await userEvent.tab();
+    await expect.element(skip).toHaveFocus();
+    expect(skip.element().getBoundingClientRect().width).toBeGreaterThan(50);
+    expect(menuButton.element().getBoundingClientRect()).toEqual(before);
+  });
+
+  it.each([
+    ["広い画面", WIDE],
+    ["狭い画面", NARROW],
+  ])("%s: 押すと、中身の最初の入力欄を選び、URL・履歴は変えない", async (_, size) => {
+    await setViewport(size);
+    await showWith("<div><p>説明</p><textarea>一つ目</textarea><textarea>二つ目</textarea></div>");
+    const { href } = location;
+    const length = history.length;
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("textbox").first()).toHaveFocus();
+    expect(location.href).toBe(href);
+    expect(history.length).toBe(length);
+  });
+
+  it("入力欄がなければ、空の文言を選ぶ", async () => {
+    await setViewport(WIDE);
+    await showWith('<p tabindex="-1" data-empty-message>ゴミ箱は空です。</p>');
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByText("ゴミ箱は空です。")).toHaveFocus();
+  });
+
+  it("狭い画面で引き出している間に押すと、閉じてから中身の入力欄を選ぶ", async () => {
+    await setViewport(NARROW);
+    await showWith("<textarea>一つ目</textarea>");
+    await menuButton.click();
+    await expect.element(sidebar).toBeVisible();
+    (skip.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("textbox")).toHaveFocus();
+    await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
 describe("今の画面の名前を、上の列のほかにも伝える", () => {
   // 画面の名前の読み上げ(画面の外の、読み上げだけの囲み)
   const announcement = page.getByRole("status");
