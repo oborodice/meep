@@ -28,6 +28,7 @@
   // 今出している画像(移った先)
   const current = $derived(items[index]);
   let dialog: HTMLDialogElement;
+  const positionId = $props.id();
   let backLayer: ReturnType<typeof openBackLayer> | undefined;
 
   // どの閉じ方(閉じるボタン・Esc・スマホの「戻る」・絵の外を押す)も、dialog を閉じ、閉じた知らせ(close)で片付ける。
@@ -106,6 +107,7 @@
 <dialog
   class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-filter-[blur(var(--blur-sm))] [&_.btn]:outline-white"
   aria-label="画像の拡大表示"
+  aria-describedby={positionId}
   bind:this={dialog}
   onclose={onDialogClose}
   {onkeydown}
@@ -136,6 +138,9 @@
     </div>
     <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる) -->
     <p class="absolute top-4 left-4 text-sm" role="status">{index + 1} / {items.length}</p>
+    <!-- 開いたときに、何枚目かを読み上げる(dialog の説明。読み上げの囲みは、移ったときにしか読み上げないため)。
+         見た目には出さない(hidden。説明は、隠していても読み上げる)。移っても、説明は読み直さないため、二重には読み上げない -->
+    <p id={positionId} hidden>{index + 1}枚目（全{items.length}枚）</p>
     <!-- 右上に、ダウンロードと閉じるを並べる。ダウンロードは、メモに添付した画像だけ(付ける前の画像は、元のファイルが手元にあるため)。
          開いたときは、閉じるを選ぶ(autofocus。dialog の中で最初に選ぶものを決める、HTML の決まった書き方。
          書かないと、前に並ぶダウンロードを選ぶ。読み終えるまで押せないボタンのため、閉じるのほうがよい) -->

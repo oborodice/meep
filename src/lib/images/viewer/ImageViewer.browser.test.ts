@@ -90,6 +90,13 @@ it("何枚目かは、読み上げの囲みに入れ、移ったら読み上げ�
   await expect.element(counter).toHaveTextContent("2 / 3");
 });
 
+it("開いたら、何枚目かを読み上げる(dialog の説明)", async () => {
+  await show(1);
+  await expect.element(dialog).toHaveAccessibleDescription("2枚目（全3枚）");
+  await userEvent.click(next);
+  await expect.element(dialog).toHaveAccessibleDescription("3枚目（全3枚）");
+});
+
 // 渡した画像の出し方は、ViewerBlobImage のテストで確かめている
 it("付ける前の画像(書く欄)は、渡した画像を出し、読み込まない。添付した画像と同じく移れる", async () => {
   await show(1, [{ blob: webp() }, { blob: webp() }]);
@@ -367,9 +374,10 @@ describe("左右に払う", () => {
   });
 });
 
-it("1枚だけなら、前へ・次へを出さない", async () => {
+it("1枚だけなら、前へ・次へを出さない(何枚目かは出し、開いたら読み上げる)", async () => {
   await show(0, [memoImage("a")]);
   await expect.element(dialog.getByText("1 / 1")).toBeInTheDocument();
+  await expect.element(dialog).toHaveAccessibleDescription("1枚目（全1枚）");
   await expect.element(previous).not.toBeInTheDocument();
   await expect.element(next).not.toBeInTheDocument();
 });
