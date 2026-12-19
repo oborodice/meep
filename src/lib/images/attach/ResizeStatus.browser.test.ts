@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tick } from "svelte";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -6,7 +6,8 @@ import { Attachments } from "./attachments.svelte";
 import ResizeStatus from "./ResizeStatus.svelte";
 import { resizeImage, type ResizedImage } from "../resize";
 import { imageFile, resized } from "../../../test/images";
-import { RESULT_SHOWN_MS } from "../../sync/sync-status.svelte";
+import { NOTICE_SHOWN_MS } from "../../shown-for.svelte";
+import { fakeTimeouts } from "../../../test/fake-timeouts";
 
 // 縮める処理は差し替える(縮めている間を作るため。縮めることは、resize のテストで確かめている)
 vi.mock("../resize", async (importOriginal) => ({
@@ -45,10 +46,7 @@ describe("終わったという知らせを消すまでの時間(時計は偽に
   async function shown() {
     const attachments = new Attachments();
     await render(ResizeStatus, { attachments });
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    onTestFinished(() => {
-      vi.useRealTimers();
-    });
+    fakeTimeouts();
     return attachments;
   }
 
@@ -71,7 +69,7 @@ describe("終わったという知らせを消すまでの時間(時計は偽に
     const attachments = await shown();
     await resizeNow(attachments);
     expect(text()).toBe("画像の縮小が終わりました。");
-    await advance(RESULT_SHOWN_MS - 1);
+    await advance(NOTICE_SHOWN_MS - 1);
     expect(text()).toBe("画像の縮小が終わりました。");
     await advance(1);
     expect(text()).toBe("");
@@ -80,7 +78,7 @@ describe("終わったという知らせを消すまでの時間(時計は偽に
   it("消す前にまた縮め始めたら、縮めていると伝え、前の知らせの時間では消さない(また縮め終えてから数え直す)", async () => {
     const attachments = await shown();
     await resizeNow(attachments);
-    await advance(RESULT_SHOWN_MS - 1_000);
+    await advance(NOTICE_SHOWN_MS - 1_000);
 
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
@@ -93,7 +91,7 @@ describe("終わったという知らせを消すまでの時間(時計は偽に
     // 前の知らせの時間を過ぎても、また縮め終えた知らせは残す
     await advance(1_000);
     expect(text()).toBe("画像の縮小が終わりました。");
-    await advance(RESULT_SHOWN_MS - 1_000);
+    await advance(NOTICE_SHOWN_MS - 1_000);
     expect(text()).toBe("");
   });
 });

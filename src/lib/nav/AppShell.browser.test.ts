@@ -1,4 +1,4 @@
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -20,6 +20,8 @@ import { NARROW, WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
+import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
+import { fakeTimeouts } from "../../test/fake-timeouts";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -239,6 +241,70 @@ describe("今の画面の名前を、上の列のほかにも伝える", () => {
     fakeCategories.list = [category("c1", "食べ物")];
     await expect.poll(() => document.title).toBe(`食べ物 - ${APP_NAME}`);
     await expect.element(announcement).toBeEmptyDOMElement();
+  });
+
+  describe("読んだ名前を消すまでの時間(時計は偽にする)", () => {
+    // 時計を偽にする前に出しておく(出すまでを待つ道具が、時計を使うため)。読み上げの文は、待たずにその場で読む
+    async function shown() {
+      fakeCategories.list = [category("c1", "買い物")];
+      const shell = await show();
+      fakeTimeouts();
+      return shell;
+    }
+
+    async function go(to: Route) {
+      fakeRoute.current = to;
+      await tick();
+    }
+
+    function text(): string {
+      return announcement.element().textContent!.trim();
+    }
+
+    async function advance(ms: number) {
+      vi.advanceTimersByTime(ms);
+      await tick();
+    }
+
+    it("しばらくすると消す(上の列で名前を2度読まないように)", async () => {
+      await shown();
+      await go(categoryRoute("c1"));
+      expect(text()).toBe("買い物");
+      await advance(NOTICE_SHOWN_MS - 1);
+      expect(text()).toBe("買い物");
+      await advance(1);
+      expect(text()).toBe("");
+    });
+
+    it("消す前にまた移ったら、新しい画面の名前を読み、前の名前の時間では消さない", async () => {
+      await shown();
+      await go(categoryRoute("c1"));
+      await advance(NOTICE_SHOWN_MS - 1_000);
+      await go(TRASH);
+      expect(text()).toBe("ゴミ箱");
+      await advance(1_000);
+      expect(text()).toBe("ゴミ箱");
+      await advance(NOTICE_SHOWN_MS - 1_000);
+      expect(text()).toBe("");
+    });
+
+    it("消す前に名前を変えても、時間が来たら消す(古い名前を残さないように)", async () => {
+      await shown();
+      await go(categoryRoute("c1"));
+      fakeCategories.list = [category("c1", "食料")];
+      await tick();
+      await advance(NOTICE_SHOWN_MS);
+      expect(text()).toBe("");
+    });
+
+    it("消える前に閉じたら、消す予定も取りやめる", async () => {
+      const { unmount } = await shown();
+      const before = vi.getTimerCount();
+      await go(categoryRoute("c1"));
+      expect(vi.getTimerCount()).toBe(before + 1);
+      unmount();
+      expect(vi.getTimerCount()).toBe(before);
+    });
   });
 });
 

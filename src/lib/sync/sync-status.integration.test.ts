@@ -4,6 +4,7 @@ import { memo, remove, save, saveSent } from "#shared/test/memos";
 import { at } from "#shared/test/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { useFakeClock, wait } from "../../test/clock";
+import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 
 // ブラウザの代わり。テストごとに load で置き直す
 let browser: Browser;
@@ -16,9 +17,9 @@ beforeEach(() => {
 // オンラインかを決めてから読み込む。見張りの補助も、同じ Svelte を使うように一緒に読み込み直す
 async function load(onLine = true) {
   browser = stubBrowser({ onLine });
-  const { syncStatus, STALE_AFTER, RESULT_SHOWN_MS } = await import("./sync-status.svelte");
+  const { syncStatus, STALE_AFTER } = await import("./sync-status.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
-  return { syncStatus, STALE_AFTER, RESULT_SHOWN_MS, watch, flushSync };
+  return { syncStatus, STALE_AFTER, watch, flushSync };
 }
 
 describe("オンラインか", () => {
@@ -184,11 +185,11 @@ describe("同期ボタンを押した結果", () => {
   });
 
   it("開いたときはなく、出すと画面に伝わり、しばらくしたら消える", async () => {
-    const { syncStatus, RESULT_SHOWN_MS, watch, flushSync } = await load();
+    const { syncStatus, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.result);
     syncStatus.showResult(true);
     flushSync();
-    await wait(RESULT_SHOWN_MS - 1);
+    await wait(NOTICE_SHOWN_MS - 1);
     flushSync();
     expect(seen).toEqual([null, "done"]);
     await wait(1);
@@ -207,11 +208,11 @@ describe("同期ボタンを押した結果", () => {
   });
 
   it("できなかったら、できなかったとし、時間がたっても消さず、次に受け取れたら消す(読み終える前・気付く前に消えないように)", async () => {
-    const { syncStatus, RESULT_SHOWN_MS, watch, flushSync } = await load();
+    const { syncStatus, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.result);
     syncStatus.showResult(false);
     flushSync();
-    await wait(RESULT_SHOWN_MS * 10);
+    await wait(NOTICE_SHOWN_MS * 10);
     flushSync();
     expect(seen).toEqual([null, "failed"]);
     syncStatus.received();
@@ -220,29 +221,29 @@ describe("同期ボタンを押した結果", () => {
   });
 
   it("受け取れても、できた結果は消さない(しばらくしたら消える)", async () => {
-    const { syncStatus, RESULT_SHOWN_MS } = await load();
+    const { syncStatus } = await load();
     syncStatus.showResult(true);
     syncStatus.received();
     expect(syncStatus.result).toBe("done");
-    await wait(RESULT_SHOWN_MS);
+    await wait(NOTICE_SHOWN_MS);
     expect(syncStatus.result).toBe(null);
   });
 
   it("できたを出している間にできなかったを出したら、できたの時間では消さない", async () => {
-    const { syncStatus, RESULT_SHOWN_MS } = await load();
+    const { syncStatus } = await load();
     syncStatus.showResult(true);
-    await wait(RESULT_SHOWN_MS - 1);
+    await wait(NOTICE_SHOWN_MS - 1);
     syncStatus.showResult(false);
-    await wait(RESULT_SHOWN_MS);
+    await wait(NOTICE_SHOWN_MS);
     expect(syncStatus.result).toBe("failed");
   });
 
   it("できなかったを出している間にできたを出したら、そこから数えて消す", async () => {
-    const { syncStatus, RESULT_SHOWN_MS } = await load();
+    const { syncStatus } = await load();
     syncStatus.showResult(false);
-    await wait(RESULT_SHOWN_MS);
+    await wait(NOTICE_SHOWN_MS);
     syncStatus.showResult(true);
-    await wait(RESULT_SHOWN_MS - 1);
+    await wait(NOTICE_SHOWN_MS - 1);
     expect(syncStatus.result).toBe("done");
     await wait(1);
     expect(syncStatus.result).toBe(null);

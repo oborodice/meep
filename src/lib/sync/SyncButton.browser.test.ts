@@ -5,7 +5,8 @@ import { render } from "vitest-browser-svelte";
 import { syncNow } from "./sync";
 import SyncButton from "./SyncButton.svelte";
 import SyncStatus from "./SyncStatus.svelte";
-import { RESULT_SHOWN_MS, syncStatus } from "./sync-status.svelte";
+import { syncStatus } from "./sync-status.svelte";
+import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { quietPeriod } from "../../test/wait";
 import { placement, spinner } from "../../test/placement";
 import { cssColor } from "../../test/color";
@@ -20,9 +21,9 @@ const button = page.getByRole("button", { name: "同期" });
 // 同期ボタンを押した結果の知らせ(控えめな囲みの中)
 const result = page.getByRole("status");
 
-// 結果がないこと。結果はしばらくすると消える(RESULT_SHOWN_MS)ため、消える前に確かめる
+// 結果がないこと。結果はしばらくすると消える(NOTICE_SHOWN_MS)ため、消える前に確かめる
 async function expectNoResult() {
-  await expect.element(result, { timeout: RESULT_SHOWN_MS / 2 }).toBeEmptyDOMElement();
+  await expect.element(result, { timeout: NOTICE_SHOWN_MS / 2 }).toBeEmptyDOMElement();
 }
 
 // 終わるまで待たせる同期。返した finish で、結果を決めて終わらせる
@@ -71,7 +72,7 @@ it("できなかった結果は、時間がたっても消さず、もう一度�
   await button.click();
   finish(false);
   await expect.element(result).toHaveTextContent("同期できませんでした。");
-  await new Promise((resolve) => setTimeout(resolve, RESULT_SHOWN_MS + 500));
+  await new Promise((resolve) => setTimeout(resolve, NOTICE_SHOWN_MS + 500));
   await expect.element(result).toHaveTextContent("同期できませんでした。");
   finish = pendingSync();
   await button.click();

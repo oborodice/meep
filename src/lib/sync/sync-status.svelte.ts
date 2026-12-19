@@ -1,5 +1,6 @@
 import { getOutbox } from "#shared/db";
 import { DAY_MS } from "#shared/time";
+import { ShownFor } from "../shown-for.svelte";
 
 // 同期の状態。画面に「送れていないメモがあるか」を出すために使う(SyncStatus.svelte)。
 // 数え直す・失敗を記録するのは、送る処理(sync.ts)が行う
@@ -22,12 +23,9 @@ let saveFailed = $state(false);
 // 同期ボタンを押した結果(できた・できなかった)
 export type SyncResult = "done" | "failed";
 
-// 同期ボタンを押した結果(できたは、しばらく出してから消す)
-let result = $state<SyncResult | null>(null);
-let resultTimer: ReturnType<typeof setTimeout> | undefined;
-
-// 同期ボタンの結果を出しておく時間
-export const RESULT_SHOWN_MS = 3_000;
+// 同期ボタンを押した結果(syncStatus.result)
+const done = new ShownFor();
+let failed = $state(false);
 
 addEventListener("online", () => (online = true));
 addEventListener("offline", () => (online = false));
@@ -89,22 +87,24 @@ export const syncStatus = {
     failing = value;
   },
 
-  // 同期ボタンを押した結果(できた・できなかった)。できたは RESULT_SHOWN_MS の後に消える。
+  // 同期ボタンを押した結果(できた・できなかった)。できたは NOTICE_SHOWN_MS の後に消える。
   // できなかったは、次に受け取れるまで出しておく(時間で消すと、読み終える前・気付く前に消えることがあるため)
   get result(): SyncResult | null {
-    return result;
+    if (failed) return "failed";
+    return done.shown ? "done" : null;
   },
   showResult(ok: boolean): void {
-    result = ok ? "done" : "failed";
-    clearTimeout(resultTimer);
-    if (ok) resultTimer = setTimeout(() => (result = null), RESULT_SHOWN_MS);
+    failed = !ok;
+    if (ok) done.show();
+    else done.hide();
   },
   clearResult(): void {
-    result = null;
+    failed = false;
+    done.hide();
   },
   // 受け取れた(自動で受け取ったときも)。できなかった結果を消す。
   // 送るほうがまだ送れていなければ、送れていない知らせ(SyncStatus.svelte)が出るため、消してよい
   received(): void {
-    if (result === "failed") result = null;
+    failed = false;
   },
 };

@@ -1,7 +1,7 @@
 <script lang="ts">
   import LiveRegion from "../../LiveRegion.svelte";
   import type { Attachments } from "./attachments.svelte";
-  import { RESULT_SHOWN_MS } from "../../sync/sync-status.svelte";
+  import { ShownFor } from "../../shown-for.svelte";
 
   // 画像を縮めていること・縮め終えたことの読み上げ。縮めていることは「画像を添付」のボタンの回る印で見せるため、文字は読み上げにだけ伝える。
   // ボタンとは分けて、いつも置いておく(カードでは、選んでいない間はボタンがなく、縮め始めると一緒に出るため。
@@ -11,18 +11,17 @@
   let { attachments }: { attachments: Attachments } = $props();
 
   let wasResizing = false;
-  let done = $state(false);
+  const done = new ShownFor();
   $effect(() => {
     const resizing = attachments.resizing;
     if (resizing === wasResizing) return;
     wasResizing = resizing;
-    done = !resizing;
-    if (resizing) return;
-    const timer = setTimeout(() => (done = false), RESULT_SHOWN_MS);
-    return () => clearTimeout(timer);
+    if (resizing) done.hide();
+    else done.show();
   });
+  $effect(() => () => done.hide());
 </script>
 
-<LiveRegion shown={attachments.resizing || done} class="sr-only">
+<LiveRegion shown={attachments.resizing || done.shown} class="sr-only">
   {attachments.resizing ? "画像を縮小しています…" : "画像の縮小が終わりました。"}
 </LiveRegion>
