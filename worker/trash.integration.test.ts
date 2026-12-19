@@ -3,8 +3,9 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DAY_MS } from "#shared/time";
 import worker from "./index";
+import { TRASH_PURGE_LIMIT } from "./trash";
 import { signIn, newId } from "./test/api";
-import { find, save } from "./test/memos";
+import { find, pull, save } from "./test/memos";
 
 // 定期処理が動く時刻
 const NOW = 100 * DAY_MS;
@@ -36,5 +37,19 @@ describe("ゴミ箱の期限切れ(定期処理)", () => {
     await runScheduled();
     expect(await find(young)).toMatchObject({ deletedAt: null });
     expect(await find(kept)).toMatchObject({ deletedAt: null });
+  });
+
+  it("1回に消すのは上限の数まで(古く入れたものから)、残りは次の回に消す", async () => {
+    // 先頭ほど新しく入れたメモ。先頭の1件だけが上限からあふれる
+    const ids = Array.from({ length: TRASH_PURGE_LIMIT + 1 }, () => newId());
+    await Promise.all(ids.map((id, i) => save(id, "本文", { trashedAt: NOW - 31 * DAY_MS - i })));
+    const [newest, ...older] = ids;
+    await runScheduled();
+    const { memos } = await pull();
+    const deletedAt = (id: string) => memos.find((memo) => memo.id === id)?.deletedAt;
+    expect(older.map(deletedAt)).toEqual(older.map(() => NOW));
+    expect(deletedAt(newest)).toBeNull();
+    await runScheduled();
+    expect(await find(newest)).toMatchObject({ deletedAt: NOW });
   });
 });
