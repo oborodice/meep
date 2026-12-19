@@ -1,7 +1,15 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../test/fake-sync-status.svelte";
+
+// 画面が古いか
+vi.mock("./sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
+
+beforeEach(resetSyncStatus);
 
 // 確かめの画面は、名前(読み上げで最初に読まれる言葉 = 確かめる文言)で探す
 const dialog = page.getByRole("dialog", { name: "削除します。元に戻せません。" });
@@ -64,4 +72,21 @@ it("区切りのない長い文言も折り返す(画面の幅からはみ出さ
   await open(long);
   const text = page.getByText(long).element();
   expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+});
+
+it("画面が古くなったら閉じ、開いたボタンを選び直す(開いた所ごと止まり、押せなくなるため)", async () => {
+  const opener = document.createElement("button");
+  document.body.append(opener);
+  opener.focus();
+  await open();
+  fakeSyncStatus.outdated = true;
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(opener);
+  opener.remove();
+});
+
+it("古いまま描いて開いても、出す(サインアウトの確かめは、止めない所から開くため)", async () => {
+  fakeSyncStatus.outdated = true;
+  await open();
+  await expect.element(dialog).toBeVisible();
 });

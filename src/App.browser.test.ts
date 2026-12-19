@@ -19,7 +19,7 @@ import { imageFile, webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
-import { WIDE, setViewport } from "./test/viewport";
+import { NARROW, WIDE, setViewport } from "./test/viewport";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -282,6 +282,31 @@ describe("画面が古いとき", () => {
     const purge = page.getByRole("button", { name: /^「.*」を完全削除$/ });
     await expect.element(purge).toBeInTheDocument();
     expect(isInert(purge.element())).toBe(true);
+  });
+
+  it("ゴミ箱で完全に消すか確かめている間に古くなったら、確かめの画面を閉じ、更新ボタンを選ぶ", async () => {
+    fakeMemos.trashed = [memo("t", "ゴミのメモ", { trashedAt: Date.now() })];
+    fakeRoute.current = TRASH;
+    await render(App);
+    await page.getByRole("button", { name: /^「.*」を完全削除$/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    fakeSyncStatus.outdated = true;
+    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(dialog).not.toBeInTheDocument();
+  });
+
+  it("狭い画面で引き出したサイドバーから、カテゴリを消すか確かめている間に古くなったら、確かめの画面を閉じ、今の画面の項目を選ぶ", async () => {
+    await setViewport(NARROW);
+    fakeCategories.list = [category("c1", "買い物")];
+    await render(App);
+    await menuButton.click();
+    await page.getByRole("button", { name: "「買い物」を削除" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    fakeSyncStatus.outdated = true;
+    await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+    await expect.element(dialog).not.toBeInTheDocument();
   });
 
   it("古くなければ、操作できる", async () => {
