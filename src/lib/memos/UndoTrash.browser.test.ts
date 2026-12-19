@@ -79,6 +79,37 @@ it("Esc で離れたら、削除したカードの隣を選ぶ", async () => {
   expect(focusNeighbor).toHaveBeenCalledOnce();
 });
 
+it("選んだまま、押さずに消えたら(ほかの端末・タブで戻された・消された)、削除したカードの隣を選ぶ", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(undoButton).toHaveFocus();
+  fakeMemos.justTrashed = null;
+  await expect.element(undoButton).not.toBeInTheDocument();
+  expect(focusNeighbor).toHaveBeenCalledOnce();
+});
+
+it("選んでいないときに消えたら(ほかを選んでいて、時間が過ぎた等)、隣を選ばない(選択を奪わない)", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(undoButton).toHaveFocus();
+  undoButton.element().blur();
+  fakeMemos.justTrashed = null;
+  await expect.element(undoButton).not.toBeInTheDocument();
+  expect(focusNeighbor).not.toHaveBeenCalled();
+});
+
+it("押して消えたとき・続けて入れて出し直したときは、隣を選ばない(戻したカード・新しい「元に戻す」を選ぶため)", async () => {
+  fakeMemos.undoTrash.mockImplementationOnce(() => (fakeMemos.justTrashed = null));
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(undoButton).toHaveFocus();
+  fakeMemos.justTrashed = "b";
+  await expect.element(undoButton).toHaveFocus();
+  await userEvent.click(undoButton);
+  await expect.poll(() => focusCard).toHaveBeenCalledOnce();
+  expect(focusNeighbor).not.toHaveBeenCalled();
+});
+
 it("選んでいる間・マウスを乗せている間は、消えるまでの時間を止め、両方から離れたら数え直す", async () => {
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);

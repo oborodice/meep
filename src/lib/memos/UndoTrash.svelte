@@ -4,8 +4,10 @@
   import { memos } from "./memos.svelte";
   import { focusCard, focusNeighbor } from "./trash-focus";
 
-  // 押したら戻し、戻したカードを選ぶ(押したボタンは消えるため)
+  // 押したら戻し、戻したカードを選ぶ(押したボタンは消えるため)。pressed は、押して消えるか(そのときは、隣を選ばない)
+  let pressed = false;
   async function undo() {
+    pressed = true;
     const id = memos.justTrashed;
     memos.undoTrash();
     await tick();
@@ -26,6 +28,16 @@
     held.focused = false;
     held.hovered = false;
   }
+
+  // 「元に戻す」を選んだまま、押さずに知らせが消えるなら(ほかの端末・タブで戻された・消された)、Esc で離れたときと同じく、
+  // 削除したカードの隣を選ぶ(消えたボタンから、選択がページの頭に落ちないように)。消す前(画面を書き換える前)に選ぶ。
+  // 続けて入れて出し直すときは、新しい「元に戻す」を選ぶため、何もしない
+  let button = $state<HTMLButtonElement>();
+  $effect.pre(() => {
+    if (memos.justTrashed !== null) return;
+    if (!pressed && button && document.activeElement === button) focusNeighbor();
+    pressed = false;
+  });
 
   // Esc で離れたら、削除したカードの隣を選ぶ(戻さないと決めたものとする)
   function onkeydown(e: KeyboardEvent) {
@@ -57,7 +69,8 @@
         onfocus={() => setHeld("focused", true)}
         onblur={() => setHeld("focused", false)}
         {onkeydown}
-        {@attach (button) => button.focus({ preventScroll: true })}
+        bind:this={button}
+        {@attach (element) => element.focus({ preventScroll: true })}
       >
         元に戻す
       </button>
