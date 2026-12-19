@@ -18,6 +18,22 @@ const contentMatches: Record<ImageType, (bytes: Uint8Array) => boolean> = {
   "image/webp": (bytes) => asciiAt(bytes, 0, 4) === "RIFF" && asciiAt(bytes, 8, 12) === "WEBP",
 };
 
+// 中身を、上限(max バイト)まで読む。超えたら、そこで読むのをやめて undefined を返す(超えた分を読み込まないように)
+async function readAtMost(
+  body: ReadableStream<Uint8Array> | null,
+  max: number,
+): Promise<Uint8Array | undefined> {
+  if (!body) return new Uint8Array();
+  const bytes = new Uint8Array(max);
+  let size = 0;
+  for await (const chunk of body) {
+    if (size + chunk.length > max) return undefined;
+    bytes.set(chunk, size);
+    size += chunk.length;
+  }
+  return bytes.subarray(0, size);
+}
+
 const app = new Hono<AppEnv>();
 
 // 画像を置く。中身は画像そのもの(形式は Content-Type)。
@@ -33,11 +49,9 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   const declared = Number(c.req.header("content-length"));
   if (declared > MAX_IMAGE_BYTES[kind]) return invalidRequest(c, "content-length", declared);
 
-  // Content-Length は送る側が付ける値で当てにならないため、読み込んだ後にも確かめる
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.length > MAX_IMAGE_BYTES[kind]) {
-    return invalidRequest(c, "body", `${bytes.length} bytes`);
-  }
+  // Content-Length は送る側が付ける値で当てにならず、付けずに流して送ることもできるため、読みながらも数える
+  const bytes = await readAtMost(c.req.raw.body, MAX_IMAGE_BYTES[kind]);
+  if (!bytes) return invalidRequest(c, "body", `over ${MAX_IMAGE_BYTES[kind]} bytes`);
   if (!contentMatches[type](bytes)) return invalidRequest(c, "body", `not ${type}`);
 
   if (await c.env.IMAGES.head(imageKey(id, kind))) return c.body(null, 204);
