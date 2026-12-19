@@ -94,6 +94,7 @@ describe("出せないとき", () => {
     expect(error).toHaveBeenCalledExactlyOnceWith(failure);
     await loaded.load();
     expect(loaded.url).not.toBeNull();
+    expect(loaded.failed).toBe(false);
   });
 
   it.each([

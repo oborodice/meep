@@ -7,7 +7,7 @@ import { loadImage } from "../../images/load";
 import { viewer } from "../../images/viewer/viewer.svelte";
 import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { webp } from "../../../test/images";
-import { contrastOver } from "../../../test/color";
+import { contrastOver, contrastWithBackground } from "../../../test/color";
 import { focusedOutsideInput } from "../../../test/outside-input";
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
@@ -122,6 +122,21 @@ it.each([
   },
 );
 
+it.each(["light", "dark"])(
+  "読めなかった画像の印は、枠の背景にまぎれない(比が3以上。%s のテーマ)",
+  async (theme) => {
+    // テーマは、テストの終わりに browser-setup.ts が戻す
+    document.documentElement.dataset.theme = theme;
+    vi.mocked(loadImage).mockResolvedValue(undefined);
+    await render(CardThumbnails, { name: NAME, images: images(1) });
+    const lost = list.getByRole("img", { name: "画像1を読み込めませんでした" });
+    await expect.element(lost).toBeInTheDocument();
+    expect(
+      await contrastWithBackground(lost.element().querySelector("svg")!),
+    ).toBeGreaterThanOrEqual(3);
+  },
+);
+
 it("読み終えるまでは、空の枠を出す", async () => {
   vi.mocked(loadImage).mockImplementation(() => new Promise(() => {}));
   await render(CardThumbnails, { name: NAME, images: images(2) });
@@ -203,6 +218,17 @@ describe("外せるとき(カードを選んでいる間)", () => {
     await rerender({ onremove: vi.fn() });
     await expect.poll(() => thumbnails.all()).toHaveLength(THUMBNAIL_SLOTS + 2);
     expect(document.activeElement).toBe(outside);
+  });
+
+  it("読めなかった画像(壊れた画像の印)も、「×」で外せる", async () => {
+    vi.mocked(loadImage).mockImplementation(async (id) => (id === "i1" ? undefined : webp()));
+    const onremove = vi.fn();
+    await render(CardThumbnails, { name: NAME, images: images(2), onremove });
+    await expect
+      .element(list.getByRole("img", { name: "画像2を読み込めませんでした" }))
+      .toBeInTheDocument();
+    await userEvent.click(page.getByRole("button", { name: "画像2を削除" }));
+    expect(onremove).toHaveBeenCalledExactlyOnceWith("i1");
   });
 
   it("外せないとき(onremove を渡さない)は、「×」を出さない", async () => {

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { loadImage } from "../../images/load";
@@ -10,7 +10,9 @@ import { scrollPageTo, spaceAbove } from "../../../test/scroll";
 // 画像の読み方は差し替える(読めない・サインインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
 
-const thumbnail = page.getByRole("img", { name: "画像1" });
+// 名前は全体で比べる(読めなかった印の名前「画像1を読み込めませんでした」にも当たらないように)
+const thumbnail = page.getByRole("img", { name: "画像1", exact: true });
+const lost = page.getByRole("img", { name: "画像1を読み込めませんでした" });
 
 function show() {
   return render(CardThumbnail, { id: "i", label: "画像1" });
@@ -62,6 +64,49 @@ it("まだなかった画像は、離れてまた近づいたら読み直す", a
   scrollPageTo(window.innerHeight * 3);
   await expect.element(thumbnail).toBeInTheDocument();
   expect(loadImage).toHaveBeenCalledTimes(2);
+});
+
+describe("読めなかったとき", () => {
+  it("サーバにもなければ、読み終えてから、壊れた画像の印を名前を付けて出す(読む前・読んでいる間は出さない)", async () => {
+    const { promise, resolve } = Promise.withResolvers<Blob | undefined>();
+    vi.mocked(loadImage).mockReturnValueOnce(promise);
+    await show();
+    await expect.poll(() => loadImage).toHaveBeenCalledOnce();
+    await nextFrame();
+    expect(lost.query()).toBeNull();
+    resolve(undefined);
+    await expect.element(lost).toBeInTheDocument();
+    expect(thumbnail.query()).toBeNull();
+  });
+
+  it("通信の失敗等でも、同じ印を出す", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(loadImage).mockRejectedValueOnce(new Error("Failed to fetch"));
+    await show();
+    await expect.element(lost).toBeInTheDocument();
+  });
+
+  it("後で届いたら、離れてまた近づいたときに、印を本物の画像に替える", async () => {
+    vi.mocked(loadImage).mockResolvedValueOnce(undefined);
+    spaceAbove(3);
+    await show();
+    scrollPageTo(window.innerHeight * 3);
+    await expect.element(lost).toBeInTheDocument();
+
+    scrollPageTo(0);
+    await nextFrame();
+    scrollPageTo(window.innerHeight * 3);
+    await expect.element(thumbnail).toBeInTheDocument();
+    expect(lost.query()).toBeNull();
+  });
+
+  it("名前のない画像(「+N」の後ろに薄く出す)には、印を出さない", async () => {
+    vi.mocked(loadImage).mockResolvedValueOnce(undefined);
+    const { container } = await render(CardThumbnail, { id: "i", label: "" });
+    await expect.poll(() => loadImage).toHaveBeenCalledOnce();
+    await nextFrame();
+    expect(container.querySelector("svg")).toBeNull();
+  });
 });
 
 it("消えたら、出した URL を片付ける", async () => {
