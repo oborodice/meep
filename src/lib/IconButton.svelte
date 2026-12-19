@@ -2,18 +2,19 @@
   import type { Snippet } from "svelte";
   import type { ClassValue, HTMLButtonAttributes } from "svelte/elements";
   import Icon from "./Icon.svelte";
+  import { tooltip } from "./tooltip";
 
-  // アイコンだけのボタン。何をするかは、読み上げとマウスを重ねたとき(title)に名前(label)で伝える。
+  // アイコンだけのボタン。何をするかは、読み上げと、マウスを重ねた・キーボードで選んだときの吹き出し(tooltip.ts)に名前(label)で伝える。
   // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄、sm: カード)。絵の線(path)は children で渡す。
   // busy の間は、アイコンを回る印に替え、読み上げにも伝える(aria-busy。待っていることが分かるように)。
   // ほか(押したとき等の処理・aria-expanded・popovertarget 等)は、そのままボタンに渡す(押したときの処理は、inactive の間は渡さない)。
   // element: ボタンの要素(使う側が、選んでいる場所をボタンに移すとき等に使う)。
-  // title: マウスを重ねたときの名前を、読み上げの名前と分けるとき(読み上げにだけ、どのメモのものか等を足すとき。既定は label)
+  // title: 吹き出しの名前を、読み上げの名前と分けるとき(読み上げにだけ、どのメモのものか等を足すとき。渡さなければ label)
   // inactive: 今は押せないとき。押せない見た目にし、読み上げにも伝え(aria-disabled)、押しても何もしない。
   // disabled にはしない(app.css の .btn[aria-disabled="true"]。カードでは、選択が外れるとボタンごと隠れる)
   let {
     label,
-    title = label,
+    title,
     size,
     busy = false,
     inactive,
@@ -46,7 +47,7 @@
   aria-disabled={inactive}
   aria-busy={busy}
   onclick={inactive ? undefined : onclick}
-  {title}
+  {@attach tooltip(title)}
   bind:this={element}
   {...rest}
 >

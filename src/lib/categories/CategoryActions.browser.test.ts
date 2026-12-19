@@ -6,6 +6,7 @@ import { memo } from "#shared/test/memo";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
+import { tooltipText } from "../../test/tooltip";
 import { ALL, categoryRoute } from "../nav/routes";
 import CategoryActions from "./CategoryActions.svelte";
 
@@ -41,6 +42,11 @@ beforeEach(async () => {
   onrename.mockReset();
   onremove.mockReset();
   await render(CategoryActions, { category: SHOPPING, onrename, onremove });
+});
+
+it("吹き出しは、操作の名前だけ(どのカテゴリかは、行を見て分かるため)", async () => {
+  expect(await tooltipText(askRenameButton)).toBe("名前を変更");
+  expect(await tooltipText(askRemoveButton)).toBe("削除");
 });
 
 it("鉛筆を押すと、名前を変えたいと行に知らせる(行が、その場で入力欄に変わる。確かめの画面は出さない)", async () => {

@@ -16,6 +16,7 @@ import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
+import { tooltipText } from "../../../test/tooltip";
 
 // 画面が古いか
 vi.mock("../../sync/sync-status.svelte", async () => ({
@@ -174,11 +175,11 @@ it("前へ・次へは、画面の縦の真ん中の、左右の端に出す(画
   }
 });
 
-it("閉じる・前へ・次へは、マウスを重ねたときにも名前を出す(記号だけでは何をするか分かりにくいため)", async () => {
+it("閉じる・前へ・次へは、マウスを重ねた・キーボードで選んだときにも名前を出す(記号だけでは何をするか分かりにくいため)", async () => {
   await show(1);
-  await expect.element(closeButton).toHaveAttribute("title", "閉じる");
-  await expect.element(previous).toHaveAttribute("title", "前の画像");
-  await expect.element(next).toHaveAttribute("title", "次の画像");
+  expect(await tooltipText(closeButton)).toBe("閉じる");
+  expect(await tooltipText(previous)).toBe("前の画像");
+  expect(await tooltipText(next)).toBe("次の画像");
 });
 
 it("前へ・次へで移る。端では押せない", async () => {

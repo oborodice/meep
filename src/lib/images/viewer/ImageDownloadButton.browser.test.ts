@@ -7,6 +7,7 @@ import { loadImage } from "../load";
 import ImageDownloadButton from "./ImageDownloadButton.svelte";
 import { saveImage } from "./save-image";
 import { quietPeriod } from "../../../test/wait";
+import { tooltipText } from "../../../test/tooltip";
 
 // 画像の読み方と保存の仕方は差し替える(保存の仕方は save-image のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
@@ -23,10 +24,10 @@ beforeEach(() => {
   vi.mocked(loadImage).mockReset();
 });
 
-it("マウスを重ねたときにも、名前を出す(アイコンだけでは何をするか分かりにくいため)", async () => {
+it("マウスを重ねた・キーボードで選んだときにも、名前を出す(アイコンだけでは何をするか分かりにくいため)", async () => {
   vi.mocked(loadImage).mockResolvedValue(webp());
   await render(ImageDownloadButton, { id: "a" });
-  await expect.element(button).toHaveAttribute("title", "ダウンロード");
+  expect(await tooltipText(button)).toBe("ダウンロード");
 });
 
 it("大きい画像を読み終えるまでは押せず、読めたら押せる。押すと、その画像を名前を付けて保存する", async () => {

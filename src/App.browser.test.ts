@@ -246,7 +246,8 @@ describe("サインインが要らないとき", () => {
     await expect.element(signOutButton).toBeVisible();
   });
   describe("サインアウトを待つ間にメニューが閉じられ、できなかったら、メニューを開き直す", () => {
-    const menu = () => document.querySelector<HTMLElement>("[popover]")!;
+    // 設定のメニュー(歯車の吹き出しも popover のため、名前で探す)
+    const menu = () => document.querySelector<HTMLElement>('[popover][aria-label="設定"]')!;
 
     // メニューを開いてサインアウトを進め、終わるのを待たせる。終わらせる関数を返す
     async function startSignOut(): Promise<(result: SignOutResult) => void> {

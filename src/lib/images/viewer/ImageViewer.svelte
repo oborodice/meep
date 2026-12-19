@@ -5,6 +5,7 @@
   import { cardBodyOf, neighborFinder } from "../../memos/trash-focus";
   import { openBackLayer } from "../../nav/back-layer";
   import { syncStatus } from "../../sync/sync-status.svelte";
+  import { tooltip } from "../../tooltip";
   import ImageDownloadButton from "./ImageDownloadButton.svelte";
   import { isOnPicture } from "./picture-hit";
   import { SLOP_PX, Swipe } from "./swipe.svelte";
@@ -121,7 +122,7 @@
     class={["btn btn-circle absolute top-1/2 -translate-y-1/2", side]}
     type="button"
     aria-label={label}
-    title={label}
+    {@attach tooltip()}
     aria-disabled={!canMove(step)}
     onclick={() => move(step)}
   >
@@ -184,7 +185,7 @@
         class="btn btn-circle"
         type="button"
         aria-label="閉じる"
-        title="閉じる"
+        {@attach tooltip()}
         autofocus
         onclick={() => dialog.close()}
       >

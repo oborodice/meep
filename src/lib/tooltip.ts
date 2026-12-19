@@ -1,0 +1,147 @@
+import type { Attachment } from "svelte/attachments";
+
+// アイコンだけのボタンに付ける、名前の吹き出し。マウスを乗せたときと、キーボードで選んだとき(:focus-visible)に、ボタンの下に出す。
+// ブラウザの title では、キーボードで選んだときに出ず、読み上げによっては名前と title を2回読むため、これに替える。
+// - 読み上げには出さない(aria-hidden。名前は aria-label で伝わっている)
+// - 指で押したときは出さない(指には乗せるだけの操作がなく、押せばすぐボタンが動くため)
+// - Esc で消せる(選んでいる所は動かさない)。押したときも消す(title と同じ)。マウスも選択も離れたら、次はまた出す
+// - マウスで吹き出しの上へ移っても消さない(ボタンの中に置き、乗せたままとみなす。ボタンとの間もすき間なく覆う)。
+//   キーボードで選んで出しただけのときは、マウスの押しを下へ通す(下の隣の行のボタン等を、隠して押せなくしないように)
+// - ページの一番上(top layer)に出し、外側の枠で切れないようにする。画面の端では、はみ出さない所へずらす。
+//   場所はボタンから測って決める(CSS のアンカーは、ボタンに付けた別のアンカー(設定のメニュー)とぶつかるため)
+// マウスを乗せてから出すまで(ブラウザの title と同じくらい。上の列等をマウスで横切るたびに出ないように)
+const HOVER_DELAY_MS = 500;
+// 画面の端から空ける幅(px)
+const EDGE = 8;
+
+// text: 出す名前。渡さなければ、ボタンの読み上げの名前(aria-label)をそのまま出す(出すときに読み、名前が変わっても合わせる)
+export function tooltip(text?: string): Attachment<HTMLElement> {
+  return (owner) => {
+    let tip: HTMLElement | null = null;
+    // マウスが乗っているか(hovered)と、乗せてから少したったか(hoverShown)
+    let hovered = false;
+    let hoverShown = false;
+    let focused = false;
+    let dismissed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let focusTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function update() {
+      if (!hovered && !focused) dismissed = false;
+      if ((hoverShown || focused) && !dismissed) show();
+      else hide();
+      tip?.classList.toggle("pointer-events-none", !hoverShown);
+    }
+
+    function show() {
+      if (tip) return;
+      tip = document.createElement("span");
+      tip.popover = "manual";
+      tip.setAttribute("aria-hidden", "true");
+      // 外側は透明で、上下に 4px 広げる(ボタンとの間を覆い、マウスで吹き出しへ移るときに途切れないように)
+      tip.className =
+        "inset-auto m-0 cursor-default overflow-visible border-0 bg-transparent px-0 py-1";
+      const label = tip.appendChild(document.createElement("span"));
+      // リンクの吹き出し(MemoCard.svelte)と同じ見た目にする。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
+      label.className =
+        "block w-max max-w-[calc(100vw-1rem)] rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
+      label.textContent = text ?? owner.getAttribute("aria-label");
+      // 吹き出しを押しても、ボタンを押したことにしない(ボタンの中に置いているため)
+      tip.addEventListener("mousedown", (e) => e.preventDefault());
+      tip.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      owner.append(tip);
+      tip.showPopover();
+      place();
+      document.addEventListener("keydown", onkeydown);
+      addEventListener("scroll", place, { capture: true, passive: true });
+      addEventListener("resize", place);
+    }
+
+    function hide() {
+      if (!tip) return;
+      tip.remove();
+      tip = null;
+      document.removeEventListener("keydown", onkeydown);
+      removeEventListener("scroll", place, { capture: true });
+      removeEventListener("resize", place);
+    }
+
+    // ボタンの下の真ん中に出す。下に入らなければ上に出し、左右は画面の中に収める
+    function place() {
+      if (!tip) return;
+      const box = owner.getBoundingClientRect();
+      const { width, height } = tip.getBoundingClientRect();
+      const viewWidth = document.documentElement.clientWidth;
+      const below =
+        box.bottom + height <= document.documentElement.clientHeight - EDGE ||
+        box.top - height < EDGE;
+      const center = box.left + box.width / 2 - width / 2;
+      tip.style.left = `${Math.max(EDGE, Math.min(center, viewWidth - width - EDGE))}px`;
+      tip.style.top = `${below ? box.bottom : box.top - height}px`;
+    }
+
+    // 変換中の Esc は、変換をやめるためのもののため使わない。ほか(引き出したサイドバーを閉じる等)は止め、
+    // 吹き出しを消すだけにする(選んでいる所を動かさずに消せるように。もう1回押せば、そちらが動く)。
+    // 画面に重ねて出す画面(大きく見る画面)の Esc は止めない(閉じるのに2回押すことになるため。閉じれば吹き出しも消える)
+    function onkeydown(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
+      if (!owner.closest("dialog:modal")) e.preventDefault();
+      dismissed = true;
+      update();
+    }
+
+    function onpointerenter(e: PointerEvent) {
+      if (e.pointerType === "touch") return;
+      clearTimeout(timer);
+      hovered = true;
+      timer = setTimeout(() => {
+        hoverShown = true;
+        update();
+      }, HOVER_DELAY_MS);
+    }
+
+    function onpointerleave() {
+      clearTimeout(timer);
+      hovered = false;
+      hoverShown = false;
+      update();
+    }
+
+    // 出すのは、選び終えてからにする(メニューを Esc で閉じて選択が歯車に戻ったとき等、ほかのポップオーバーを
+    // 出し入れしている途中では出せず、ブラウザが止めるため)
+    function onfocus() {
+      focused = owner.matches(":focus-visible");
+      clearTimeout(focusTimer);
+      focusTimer = setTimeout(update);
+    }
+
+    function onblur() {
+      focused = false;
+      update();
+    }
+
+    function onclick() {
+      dismissed = true;
+      update();
+    }
+
+    owner.addEventListener("pointerenter", onpointerenter);
+    owner.addEventListener("pointerleave", onpointerleave);
+    owner.addEventListener("focus", onfocus);
+    owner.addEventListener("blur", onblur);
+    owner.addEventListener("click", onclick);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(focusTimer);
+      hide();
+      owner.removeEventListener("pointerenter", onpointerenter);
+      owner.removeEventListener("pointerleave", onpointerleave);
+      owner.removeEventListener("focus", onfocus);
+      owner.removeEventListener("blur", onblur);
+      owner.removeEventListener("click", onclick);
+    };
+  };
+}

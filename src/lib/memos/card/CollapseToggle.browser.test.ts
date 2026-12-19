@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { Collapsible } from "./collapsible.svelte";
 import CollapseToggle from "./CollapseToggle.svelte";
+import { tooltipText } from "../../../test/tooltip";
 
 // 長いか・開いているかは、本物の Collapsible の値を直接変えて決める(測る処理は collapsible のテストで確かめている)
 
@@ -33,12 +34,12 @@ it("読み上げの名前は、押すと何が起きるかで、たたんでい�
   expect(button.element().hasAttribute("aria-expanded")).toBe(false);
 });
 
-it("マウスを重ねたときの名前は、たたんでいる間は「全て表示」、開いている間は「折りたたむ」", async () => {
+it("吹き出しの名前は、たたんでいる間は「全て表示」、開いている間は「折りたたむ」", async () => {
   const c = collapsible(true);
   await render(CollapseToggle, { collapsible: c, card: () => card, name: NAME });
-  await expect.element(button).toHaveAttribute("title", "全て表示");
+  expect(await tooltipText(button)).toBe("全て表示");
   c.expanded = true;
-  await expect.element(button).toHaveAttribute("title", "折りたたむ");
+  expect(await tooltipText(button)).toBe("折りたたむ");
 });
 
 it("山形は、たたんでいる間は下向き、開いている間は上向き(向きで、押すと何が起きるかを示す)", async () => {

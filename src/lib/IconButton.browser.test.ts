@@ -2,6 +2,7 @@ import { createRawSnippet } from "svelte";
 import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { tooltipText } from "../test/tooltip";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -13,21 +14,21 @@ function show(props: Props = {}) {
   return render(IconButton, { label: "削除", size: "sm", children: line, ...props });
 }
 
-it("文字は出さずにアイコンで出し、読み上げとマウスを重ねたとき(title)に名前を伝える(絵だけでは何をするか分かりにくいため)", async () => {
+it("文字は出さずにアイコンで出し、読み上げと吹き出しで名前を伝える(絵だけでは何をするか分かりにくいため)", async () => {
   await show();
   await expect.element(button).toHaveTextContent("");
-  await expect.element(button).toHaveAttribute("title", "削除");
+  expect(await tooltipText(button)).toBe("削除");
   // 読み上げの名前は aria-label で付ける(title だけで付く名前は、読み上げによっては読まれないため)
   await expect.element(button).toHaveAttribute("aria-label", "削除");
   await expect.element(button).toHaveAttribute("type", "button");
   expect(button.element().querySelector("svg path")?.getAttribute("d")).toBe("M18 6 6 18");
 });
 
-it("マウスを重ねたときの名前を分けて渡したら、読み上げの名前はそのまま、重ねたときだけそれを出す", async () => {
+it("吹き出しの名前を分けて渡したら、読み上げの名前はそのまま、吹き出しにだけそれを出す", async () => {
   await show({ label: "「買い物」を削除", title: "削除" });
   const named = page.getByRole("button", { name: "「買い物」を削除" });
   await expect.element(named).toHaveAttribute("aria-label", "「買い物」を削除");
-  await expect.element(named).toHaveAttribute("title", "削除");
+  expect(await tooltipText(named)).toBe("削除");
 });
 
 // 大きさごとの寸法は Icon のテストで確かめている。ここは、渡した大きさを Icon に渡しているか

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon, { CROSS } from "../../Icon.svelte";
   import { keepFocus } from "../../keep-focus";
+  import { tooltip } from "../../tooltip";
   import { focusAfterRemoval } from "./remove-focus";
 
   // 画像のサムネイルの右上に重ねる「×」。書く欄(付ける前の画像)とカード(添付した画像)で使う。
@@ -26,7 +27,7 @@
   class="btn btn-circle btn-xs absolute -top-1 -right-1 before:absolute before:-inset-1.25"
   type="button"
   aria-label="画像{n}を削除"
-  title="画像{n}を削除"
+  {@attach tooltip()}
   onpointerdown={keepFocus}
   onclick={remove}
   data-image-remove
