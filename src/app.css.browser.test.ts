@@ -259,3 +259,17 @@ describe("文字の大きさ", () => {
     },
   );
 });
+
+describe("待っている間の回る印(loading-spinner)", () => {
+  it("動きを減らす設定の端末では、止めた弧にする(daisyUI の既定はゆっくり回り、弧が点から伸びるため、短い待ちでは点しか見えない)", async () => {
+    await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    const mask = getComputedStyle(added("span", "loading loading-spinner")).maskImage;
+    expect(mask).toContain("stroke-dasharray='42 150'");
+    expect(mask).not.toContain("animate");
+  });
+
+  it("動きを減らさない端末では、daisyUI の既定のまま回す", () => {
+    const mask = getComputedStyle(added("span", "loading loading-spinner")).maskImage;
+    expect(mask).toContain("animateTransform");
+  });
+});

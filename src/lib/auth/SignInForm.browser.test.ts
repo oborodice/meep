@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { resumeSync } from "../sync/sync";
 import SignInForm from "./SignInForm.svelte";
 import { quietPeriod } from "../../test/wait";
+import { spinner } from "../../test/placement";
 import { type SignInResult, session } from "./session.svelte";
 
 // サインインと同期の再開の行き先。サーバとのやり取りは、session と sync のテストで確かめている
@@ -242,4 +243,17 @@ it("送っている間は、ボタンを押せず、読み上げには待って�
   answer({ kind: "invalid" });
   await expect.element(signInButton).toBeEnabled();
   await expect.element(signInButton).toHaveAttribute("aria-busy", "false");
+});
+
+it("送っている間は、回る印を出し(BusyLabel)、返事が来たら消す", async () => {
+  await render(SignInForm);
+  const answer = holdSignIn();
+  await userEvent.fill(passphrase, TYPED);
+  await userEvent.click(signInButton);
+  await expect.element(signInButton).toHaveAttribute("aria-busy", "true");
+  expect(spinner(signInButton.element())).not.toBeNull();
+  await expect.element(signInButton).toHaveAccessibleName("サインイン");
+  answer({ kind: "invalid" });
+  await expect.element(signInButton).toHaveAttribute("aria-busy", "false");
+  expect(spinner(signInButton.element())).toBeNull();
 });

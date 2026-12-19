@@ -130,6 +130,14 @@
   cursor: default;
 }
 
+/* 待っている間の回る印(daisyUI の loading-spinner)は、動きを減らす設定の端末では、止めた弧にする。
+   daisyUI の既定はゆっくり回すだけで、弧も点から6秒かけて伸びるため、すぐ終わる待ち(同期等)では点しか見えない */
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    mask-image: url("data:image/svg+xml,%3Csvg width='24' height='24' stroke='black' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke-width='3' stroke-linecap='round' stroke-dasharray='42 150' transform='rotate(-90 12 12)'/%3E%3C/svg%3E");
+  }
+}
+
 /* 暗いテーマも、主の色だけをアプリの色にする(明るいテーマと同じ理由。同じ青で、白い文字との比も同じ) */
 @plugin 'daisyui/theme' {
   name: "dark";

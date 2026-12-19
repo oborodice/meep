@@ -43,7 +43,8 @@
 
 <!-- 閉じるボタンと同じ形にする。アイコンは、下向きの矢印と受け皿(ダウンロードでよく使う形)。
      読めるまでは押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]。画像を移ると読み直すため)。
-     読んでいる間は、読めなかったときと分けて、待っていることを読み上げに伝える -->
+     読んでいる間は、読めなかったときと分けて、待っていることを読み上げに伝え、アイコンを回る印に替える(色だけでなく分かるように)。
+     印は薄い色にせず(BusyLabel と同じ理由)、大きく見る画面の文字と同じ白にする -->
 <button
   class="btn btn-circle"
   type="button"
@@ -53,9 +54,13 @@
   aria-busy={loading}
   {onclick}
 >
-  <Icon size="md">
-    <path
-      d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
-    />
-  </Icon>
+  {#if loading}
+    <span class="loading loading-spinner loading-sm text-white" aria-hidden="true"></span>
+  {:else}
+    <Icon size="md">
+      <path
+        d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+      />
+    </Icon>
+  {/if}
 </button>
