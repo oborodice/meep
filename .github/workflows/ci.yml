@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  static:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,19 +27,41 @@ jobs:
           persist-credentials: false
       # 手元と同じ版の Node を入れる(mise.toml)
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-      # テスト用の Chromium も、postinstall で入る
       - run: npm ci
-      # Chromium が要るものと、日本語のフォントを入れる(ブラウザのテストは、「あ」の幅で折り返しを測るため。
-      # Ubuntu には日本語のフォントがなく、手元と幅が変わって落ちる)
-      - run: npx --no -- playwright install-deps chromium
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check
       # テーブルの定義(worker/schema.ts)を変えて、マイグレーションを作り忘れていないか確かめる。
       # テストはマイグレーションから D1 を作るため、作り忘れても古い定義のまま通ってしまう
       - run: npm run db:check
-      - run: npm test
       - run: npm run build
+
+  # テストは別の job にして、上と同時に流す(型の確かめ等を待たずに始められるため)
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      # テスト用の Chromium も、postinstall で入る
+      - run: npm ci
+      # Chromium が要るものと、日本語のフォントを入れる(ブラウザのテストは、「あ」の幅で折り返しを測るため。
+      # Ubuntu には日本語のフォントがなく、手元と幅が変わって落ちる)
+      - run: npx --no -- playwright install-deps chromium
+      - run: npm test
+
+  # main のルールセットと自動マージは、この名前(check)を見る。
+  # always にするのは、要る job が飛ばされると、GitHub は通ったと扱うため
+  check:
+    needs: [static, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: needs.static.result != 'success' || needs.test.result != 'success'
+        run: exit 1
 
   auto-merge:
     needs: check
