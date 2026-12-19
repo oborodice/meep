@@ -15,6 +15,10 @@ pre-commit:
     - name: check
       glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
       run: npm run check
+    # ワークフローの書き間違い(式・権限・Actions の入力)を確かめる。actionlint は mise で入れる(mise.toml)
+    - name: actionlint
+      glob: ".github/workflows/*.{yml,yaml}"
+      run: actionlint {staged_files}
     # 外部用の API の仕様(openapi.yml)が、OpenAPI として正しいか確かめる
     - name: openapi
       glob: "openapi.yml"
