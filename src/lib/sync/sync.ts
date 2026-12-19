@@ -118,6 +118,9 @@ function startPolling(): void {
   pollStop = stop;
   navigator.locks
     .request(POLL_LOCK, { signal: stop.signal }, () => {
+      // 取れた後で、呼ばれる前にやめていたら、すぐ手放す(取れた後のやめるは、待つのを止めないため。
+      // Chrome では取れたらすぐ呼ばれ、起きなかったが、決まりの上では間が空きうる)
+      if (stop.signal.aborted) return;
       pullTimer = setInterval(() => void pull(), PULL_INTERVAL_MS);
       return new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve()));
     })
