@@ -2,7 +2,8 @@ import { bindings, defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./worker/index.ts" with { type: "cf-worker" };
 
 // 手元の D1 の ID(作った値。本物の D1 の ID ではない)。cf の D1 のコマンドは、名前を受け付けず ID しか受け付けないため、
-// 手元では決まった ID を使い、マイグレーション(npm run db:migrate)と開発サーバが同じ手元の D1 を使うようにする
+// 手元では決まった ID を使い、マイグレーション(npm run db:migrate)と開発サーバが同じ手元の D1 を使うようにする。
+// package.json の db:migrate にも同じ ID を書いている(変えるときは両方を変える)
 const LOCAL_D1_ID = "00000000-0000-4000-8000-000000000001";
 
 // mode は、開発サーバでは development、ビルドでは production(プレビューは preview。npm run preview)、テストでは test、
