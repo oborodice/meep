@@ -8,8 +8,8 @@ import { saveImage } from "./test/images";
 import { memoImage } from "./test/memo";
 import { server } from "./test/server";
 
-// 送信待ちは ID の順に読まれるため、どのテストも a・b・c の順に送る。
-// 送る順番は決まりではない(別々のメモ同士は、どちらを先に送っても結果が変わらない)が、どこで止まったか・何が先に起きたかを確かめるのに使う
+// 送信待ちは ID の順に読まれるため、同じ種類のもの同士は、どのテストも a・b・c の順に送る。
+// 同じ種類の中の順番は決まりではない(別々のメモ同士は、どちらを先に送っても結果が変わらない)が、どこで止まったか・何が先に起きたかを確かめるのに使う
 
 describe("送り終えたもの", () => {
   it("メモの送信待ち(patch)は、最新の中身を PATCH で送り、送信待ちから消す", async () => {
@@ -85,6 +85,28 @@ describe("カテゴリ", () => {
     await sendAll();
     expect(sent.requests()).toEqual(["DELETE /api/app/categories/c"]);
     expect(await getOutbox()).toEqual([]);
+  });
+});
+
+describe("送る順番", () => {
+  // メモが先に届くと、ほかの端末が、まだない画像を読みに行ったり、知らないカテゴリのメモを未分類に出したりする
+  it("ID の順に関わらず、画像・カテゴリの作成と変更・メモ・カテゴリの削除の順に送る", async () => {
+    const sent = server();
+    // 送信待ちは ID の順に読まれるため、先に送るものほど ID を後ろにする
+    await saveCategory(category("d"));
+    await removeCategory("d");
+    await save(memo("e", "e", { categoryId: "y" }));
+    await saveCategory(category("y"));
+    await saveImage("z");
+
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "PUT /api/app/images/z/large",
+      "PUT /api/app/images/z/thumb",
+      "PUT /api/app/categories/y",
+      "PATCH /api/app/memos/e",
+      "DELETE /api/app/categories/d",
+    ]);
   });
 });
 
@@ -292,12 +314,12 @@ describe("送っている間の変化", () => {
       if (url.endsWith("/a")) await removeCategory("b");
       return 204;
     });
-    await save(memo("a"));
+    await saveCategory(category("a"));
     await saveCategory(category("b"));
-    await save(memo("c"));
+    await saveCategory(category("c"));
 
     await sendAll();
-    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/c"]);
+    expect(sent.requests()).toEqual(["PUT /api/app/categories/a", "PUT /api/app/categories/c"]);
     expect(await getOutbox()).toEqual([entry("b", "delete", "categories")]);
   });
   it("送信待ちを読んだ後に画像が外されていたら、送らずに次へ進む(外したときに、送信待ちからも外れている)", async () => {
@@ -347,22 +369,6 @@ describe("画像", () => {
     expect(await getOutbox()).toEqual([]);
     expect(await (await getImage("i", "large"))?.text()).toBe("i-large");
     expect(await (await getImage("i", "thumb"))?.text()).toBe("i-thumb");
-  });
-
-  it("画像は、ID の順に関わらず、メモ・カテゴリより先に送る", async () => {
-    const sent = server();
-    // 送信待ちは ID の順に読まれるため、画像の ID を後ろにする
-    await save(memo("a"));
-    await saveCategory(category("b"));
-    await saveImage("z");
-
-    await sendAll();
-    expect(sent.requests()).toEqual([
-      "PUT /api/app/images/z/large",
-      "PUT /api/app/images/z/thumb",
-      "PATCH /api/app/memos/a",
-      "PUT /api/app/categories/b",
-    ]);
   });
 
   it("大きい画像が 400 なら、サムネイルは送らずに記録して捨て、後ろを続けて送る", async () => {
