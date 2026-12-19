@@ -607,6 +607,17 @@ describe("狭い画面", () => {
       await expect.element(menuButton).toHaveFocus();
     });
 
+    it("外を押して閉じた後に、見えないチェックボックスが選ばれても(Safari の順)、メニューのボタンに戻す", async () => {
+      await show();
+      await menuButton.click();
+      await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+      await overlay().click({ position: { x: 380, y: 400 } });
+      await expect.element(menuButton).toHaveFocus();
+      // Safari は、閉じる処理が済んだ後に、押した幕のチェックボックスを選ぶ
+      document.getElementById("sidebar")!.focus();
+      await expect.element(menuButton).toHaveFocus();
+    });
+
     it("見えるようになる前に閉じたら、後でサイドバーが見えても(広い画面にした等)、その中を選ばない", async () => {
       // 引き出す動き(0.3秒)が終わる前に閉じるため、等倍で動かす
       await normalSpeedAnimations();

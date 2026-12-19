@@ -239,6 +239,10 @@
     aria-hidden="true"
     bind:checked={drawerOpen}
     bind:this={drawerToggle}
+    onfocus={() => {
+      // Safari は外を押して閉じたとき、閉じた後(三本線のボタンに戻した後)にここを選ぶため、戻し直す
+      if (!drawerOpen) narrowMenu?.focus();
+    }}
   />
   <!-- 広い画面の開け閉めは、狭い画面の引き出しと同じ動き(0.3秒で、終わりをゆるめる)で滑らせる。
        サイドバーの列の幅を0と240pxの間で変え(中身の列も、それに合わせて横にずれる)、サイドバーは同じだけ左へずらす
