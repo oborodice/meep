@@ -18,12 +18,24 @@
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
   import { reserveBottom } from "./lib/scroll-padding";
-  import { tick } from "svelte";
+  import { focusIfLost } from "./lib/lost-focus";
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
   // 同じ高さを、ページの下で隠れる高さにする(選んだ所を、知らせの裏に止めないように。scroll-padding.ts)
   $effect(() => reserveBottom(noticesSpace));
+
+  // 書く欄の入力欄を選ぶのは、アプリを開いたとき・サインインしたときだけ(MemoForm.svelte)。画面を移るたびに選ぶと、
+  // 押したリンク・サイドバーが選び直した行(足した・消したカテゴリの隣)から、選択を奪うため。
+  // 書く欄を作り直す前に決める(作り直した書く欄が、できたときに読むため)
+  let focusForm = $state(true);
+  let shownPath = route.path(route.current);
+  $effect.pre(() => {
+    const path = route.path(route.current);
+    if (path === shownPath) return;
+    shownPath = path;
+    focusForm = false;
+  });
 
   // いつもの画面を出したことがあるか(サインイン画面が、使っている途中に切り替わって出たのかを、SignInForm に伝える)
   let appShown = $state(!session.signInRequired);
@@ -36,12 +48,19 @@
     const required = session.signInRequired;
     if (required === wasSignInRequired) return;
     wasSignInRequired = required;
-    if (required) return;
+    if (required) {
+      focusForm = true;
+      return;
+    }
     appShown = true;
-    void tick().then(() => {
-      if (document.activeElement === document.body) document.querySelector("h1")?.focus();
-    });
+    void focusIfLost();
   });
+
+  // 戻る・進むで画面が替わり、中身を選んでいて選択がページの頭に落ちたら、サインインした後と同じく見出しを選ぶ。
+  // 前からページの頭だったときは動かさない
+  function onpopstate() {
+    if (document.activeElement !== document.body) void focusIfLost();
+  }
 </script>
 
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように。
@@ -50,6 +69,7 @@
   ondragover={preventFileDrop}
   ondrop={preventFileDrop}
   onstorage={followThemeElsewhere}
+  {onpopstate}
 />
 
 <!-- サーバがサインインを求めたら(401)、サインイン画面だけを出す。サインインできたら、いつもの画面に戻る。
@@ -83,7 +103,7 @@
       inert={syncStatus.outdated}
     >
       {#if route.current.kind === "all"}
-        <MemoForm />
+        <MemoForm focusOnOpen={focusForm} />
         <MemoList
           list={memos.list}
           empty="メモはまだありません。上の欄から追加すると、ここに並びます。"
@@ -91,7 +111,7 @@
       {:else if route.current.kind === "category"}
         <!-- カテゴリを切り替えたら、書きかけの欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されないように) -->
         {#key route.current.id}
-          <CategoryPage id={route.current.id} />
+          <CategoryPage id={route.current.id} focusOnOpen={focusForm} />
         {/key}
       {:else}
         <TrashList />

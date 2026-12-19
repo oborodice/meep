@@ -16,8 +16,12 @@
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
   import LinkUnderlines from "./card/LinkUnderlines.svelte";
 
-  // 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)
-  let { categoryId = null }: { categoryId?: string | null } = $props();
+  // categoryId: 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)。
+  // focusOnOpen: できたときに入力欄を選ぶか(App.svelte が、アプリを開いたとき・サインインしたときだけにする)
+  let {
+    categoryId = null,
+    focusOnOpen = true,
+  }: { categoryId?: string | null; focusOnOpen?: boolean } = $props();
 
   let body = $state("");
   const attachments = new Attachments();
@@ -31,11 +35,17 @@
   const tooLongId = $props.id();
   // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
   const canAdd = $derived(!empty && !tooLong && !attachments.resizing);
+  // 「追加」を選んだまま押せなくなったら(画像を落として縮め始めた等)、入力欄を選ぶ。
+  // disabled になると、選択がページの頭に落ちるため。押せなくする前に選ぶ
+  let submit: HTMLButtonElement;
+  $effect.pre(() => {
+    if (!canAdd && submit && document.activeElement === submit) input.focus();
+  });
 
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
   onMount(() => {
-    if (hasFinePointer()) input.focus();
+    if (focusOnOpen && hasFinePointer()) input.focus();
   });
 
   onDestroy(() => attachments.dispose());
@@ -122,6 +132,13 @@
       <ImagePicker {attachments} onpick={(files) => void attachments.add(files)} />
       <EditHistoryButtons {history} />
     </div>
-    <button class="btn btn-primary btn-sm ml-auto" type="submit" disabled={!canAdd}>追加</button>
+    <button
+      class="btn btn-primary btn-sm ml-auto"
+      type="submit"
+      disabled={!canAdd}
+      bind:this={submit}
+    >
+      追加
+    </button>
   </div>
 </form>

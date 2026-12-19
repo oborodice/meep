@@ -60,6 +60,40 @@ it("もう一度押す・Esc・外を押すと閉じる", async () => {
   expect(isOpen()).toBe(false);
 });
 
+it("Tab でメニューの外へ移ったら閉じる(開いたままだと、移った先を覆って隠すことがあるため)", async () => {
+  await show();
+  await gear.click();
+  await expect.element(inside).toBeVisible();
+  (inside.element() as HTMLElement).focus();
+  (outside.element() as HTMLElement).focus();
+  expect(isOpen()).toBe(false);
+});
+
+it("中で選んでいたものから選択が外れ、ページの頭に落ちても閉じない(移った先を覆うことはないため)", async () => {
+  await show();
+  await gear.click();
+  (inside.element() as HTMLElement).focus();
+  (inside.element() as HTMLElement).blur();
+  expect(document.activeElement).toBe(document.body);
+  await expect.element(inside).toBeVisible();
+  expect(isOpen()).toBe(true);
+});
+
+it("中から歯車へ戻ったとき・中の確かめの画面へ移ったときは閉じない", async () => {
+  await show();
+  // 中の確かめの画面をまねる(閉じている間は、名前で探せないため、メニューの中から探す)
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = `<button type="button">確かめのボタン</button>`;
+  document.querySelector("[popover] button")!.after(dialog);
+  await gear.click();
+  (inside.element() as HTMLElement).focus();
+  dialog.showModal();
+  await expect.element(page.getByRole("button", { name: "確かめのボタン" })).toHaveFocus();
+  dialog.close();
+  (gear.element() as HTMLElement).focus();
+  expect(isOpen()).toBe(true);
+});
+
 it("中を押しても閉じない(テーマを選び直す・サインアウトを確かめる間、開いたままにする)", async () => {
   await show();
   await gear.click();

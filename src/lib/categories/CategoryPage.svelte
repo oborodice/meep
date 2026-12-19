@@ -8,7 +8,7 @@
   import { ALL } from "../nav/routes";
   import { categories } from "./categories.svelte";
 
-  let { id }: { id: string } = $props();
+  let { id, focusOnOpen }: { id: string; focusOnOpen?: boolean } = $props();
 
   const current = $derived(categories.get(id));
   // そのカテゴリに今入っているメモ(ゴミ箱の外)。書いた時刻の新しい順
@@ -20,7 +20,7 @@
     if (categories.loaded && !current) route.replace(ALL);
   });
 
-  // 中身(書く欄・カード)を選んでいる間に消えたなら、移った先の見出しを選ぶ(移った先の書く欄が選ばれたら、そのまま)。
+  // 中身(書く欄・カード)を選んでいる間に消えたなら、移った先の見出しを選ぶ。
   // 消える前(画面を書き換える前)に確かめる
   $effect.pre(() => {
     if (
@@ -33,6 +33,6 @@
 </script>
 
 {#if current}
-  <MemoForm categoryId={id} />
+  <MemoForm categoryId={id} {focusOnOpen} />
   <MemoList {list} empty="このカテゴリにメモはありません。上の欄から追加すると、ここに入ります。" />
 {/if}

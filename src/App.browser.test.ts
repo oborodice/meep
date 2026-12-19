@@ -15,6 +15,8 @@ import { fakeSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
+import { quietPeriod } from "./test/wait";
+import { signOut, type SignOutResult } from "./lib/auth/sign-out";
 import { imageFile, webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
@@ -36,6 +38,7 @@ vi.mock("./lib/sync/sync-status.svelte", async () => ({
   syncStatus: (await import("./test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 vi.mock("./lib/sync/sync", () => ({ resumeSync: vi.fn(), syncNow: vi.fn() }));
+vi.mock("./lib/auth/sign-out", () => ({ signOut: vi.fn() }));
 vi.mock("./lib/images/load", () => ({ loadImage: vi.fn(async () => webp()) }));
 vi.mock("./lib/nav/route.svelte", async () => ({
   route: (await import("./test/fake-route.svelte")).fakeRoute,
@@ -240,6 +243,64 @@ describe("サインインが要らないとき", () => {
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(signOutButton).toBeVisible();
   });
+  describe("サインアウトを待つ間にメニューが閉じられ、できなかったら、メニューを開き直す", () => {
+    const menu = () => document.querySelector<HTMLElement>("[popover]")!;
+
+    // メニューを開いてサインアウトを進め、終わるのを待たせる。終わらせる関数を返す
+    async function startSignOut(): Promise<(result: SignOutResult) => void> {
+      const { promise, resolve } = Promise.withResolvers<SignOutResult>();
+      vi.mocked(signOut).mockReturnValueOnce(promise);
+      await render(App);
+      await settingsButton.click();
+      await signOutButton.click();
+      await page
+        .getByRole("dialog", { name: /^サインアウトします/ })
+        .getByRole("button", { name: "サインアウト" })
+        .click();
+      await expect.element(signOutButton).toHaveFocus();
+      return resolve;
+    }
+
+    it("Esc で閉じて歯車に戻っていたら、サインアウトを選ぶ。Tab で外へ移ると、また閉じる", async () => {
+      const finish = await startSignOut();
+      await userEvent.keyboard("{Escape}");
+      expect(menu().matches(":popover-open")).toBe(false);
+      await expect.element(settingsButton).toHaveFocus();
+
+      finish({ kind: "failed" });
+      await expect.element(page.getByText(/^サインアウトできませんでした/)).toBeVisible();
+      expect(menu().matches(":popover-open")).toBe(true);
+      await expect.element(signOutButton).toHaveFocus();
+      await userEvent.tab();
+      expect(menu().matches(":popover-open")).toBe(false);
+    });
+
+    it("Tab でメニューの外へ移っていたら、選択はそのまま。次に Tab でほかへ移ったら閉じる(開いたまま中身を覆わないように)", async () => {
+      const finish = await startSignOut();
+      await userEvent.tab();
+      expect(menu().matches(":popover-open")).toBe(false);
+      const moved = document.activeElement;
+      expect(moved).not.toBe(document.body);
+
+      finish({ kind: "failed" });
+      await expect.element(page.getByText(/^サインアウトできませんでした/)).toBeVisible();
+      expect(menu().matches(":popover-open")).toBe(true);
+      expect(document.activeElement).toBe(moved);
+      await userEvent.tab();
+      expect(menu().matches(":popover-open")).toBe(false);
+    });
+
+    it("ほかへ移って書いていたら、選択はそのまま(奪わない)", async () => {
+      const finish = await startSignOut();
+      await memoInput.click();
+      expect(menu().matches(":popover-open")).toBe(false);
+
+      finish({ kind: "failed" });
+      await expect.element(page.getByText(/^サインアウトできませんでした/)).toBeVisible();
+      expect(menu().matches(":popover-open")).toBe(true);
+      await expect.element(memoInput).toHaveFocus();
+    });
+  });
 });
 
 describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱の取り消し)", () => {
@@ -335,6 +396,32 @@ describe("画面が古いとき", () => {
     await expect.element(dialog).not.toBeInTheDocument();
   });
 
+  describe("カテゴリを足す欄を Esc でやめたら(「カテゴリを追加」は止めていて選べないため)", () => {
+    const addCategory = page.getByRole("button", { name: "カテゴリを追加" });
+    const nameInput = page.getByRole("textbox", { name: "カテゴリの名前" });
+
+    it("同期の知らせの更新ボタンを選ぶ", async () => {
+      await setViewport(WIDE);
+      await render(App);
+      await addCategory.click();
+      await expect.element(nameInput).toHaveFocus();
+      fakeSyncStatus.outdated = true;
+      await userEvent.keyboard("{Escape}");
+      await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    });
+
+    it("狭い画面で引き出したサイドバーからなら、今の画面の項目を選ぶ(知らせも後ろで止まっているため)", async () => {
+      await setViewport(NARROW);
+      await render(App);
+      await menuButton.click();
+      await addCategory.click();
+      await expect.element(nameInput).toHaveFocus();
+      fakeSyncStatus.outdated = true;
+      await userEvent.keyboard("{Escape}");
+      await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+    });
+  });
+
   it("古くなければ、操作できる", async () => {
     fakeMemos.list = [memo("a", "メモA")];
     await render(App);
@@ -395,6 +482,82 @@ describe("サインイン画面との切り替えで、選んでいる場所", (
   it("サインインした後、書く欄が選ばれていれば(PC)、そのままにする", async () => {
     fakeSession.signInRequired = true;
     await render(App);
+    fakeSession.signInRequired = false;
+    await expect.element(memoInput).toHaveFocus();
+  });
+});
+
+describe("画面を移ったときの、選んでいる場所", () => {
+  beforeEach(() => {
+    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+  });
+
+  it("開いたときは、書く欄の入力欄を選ぶ(PC)", async () => {
+    await render(App);
+    await expect.element(memoInput).toHaveFocus();
+  });
+
+  it.each([
+    ["ゴミ箱から全てのメモ", TRASH, ALL],
+    ["カテゴリからほかのカテゴリ", categoryRoute("c1"), categoryRoute("c2")],
+  ])(
+    "%sに移っても、書く欄の入力欄は選ばず、選んでいたサイドバーの行のまま(PC)",
+    async (_, from, to) => {
+      await setViewport(WIDE);
+      fakeRoute.current = from;
+      await render(App);
+      const link = page.getByRole("link", { name: "ゴミ箱" });
+      (link.element() as HTMLElement).focus();
+      fakeRoute.current = to;
+      await expect.element(memoInput).toBeInTheDocument();
+      await expect.element(link).toHaveFocus();
+    },
+  );
+
+  it("今の画面のカテゴリを消したら、全てのメモに移っても、隣のカテゴリの行を選ぶ(書く欄に取られない)", async () => {
+    await setViewport(WIDE);
+    fakeCategories.remove.mockImplementation((id: string) => {
+      fakeCategories.list = fakeCategories.list.filter((item) => item.id !== id);
+    });
+    fakeRoute.replace.mockImplementation((to) => (fakeRoute.current = to));
+    fakeRoute.current = categoryRoute("c1");
+    await render(App);
+    await userEvent.click(page.getByRole("button", { name: "「買い物」を削除" }), { force: true });
+    await page
+      .getByRole("dialog", { name: /を削除します/ })
+      .getByRole("button", { name: "削除" })
+      .click();
+    await expect.element(page.getByRole("link", { name: "仕事" })).toHaveFocus();
+    expect(fakeRoute.current).toEqual(ALL);
+  });
+
+  it("戻る・進むで画面が替わり、選んでいたカードが消えたら、今の画面の見出しを選ぶ", async () => {
+    fakeMemos.list = [memo("a", "メモA")];
+    await render(App);
+    await memoCards.click();
+    fakeRoute.current = TRASH;
+    dispatchEvent(new PopStateEvent("popstate"));
+    await expect.element(page.getByRole("heading", { level: 1, name: "ゴミ箱" })).toHaveFocus();
+  });
+
+  it("戻る・進むの前から、選んでいる所がなかった(ページの頭)なら、見出しも選ばない", async () => {
+    await render(App);
+    (document.activeElement as HTMLElement).blur();
+    fakeRoute.current = TRASH;
+    dispatchEvent(new PopStateEvent("popstate"));
+    await expect.element(emptyTrash).toBeVisible();
+    await quietPeriod();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("画面を移った後でも、サインインし直したら、開いたときと同じく書く欄の入力欄を選ぶ(PC)", async () => {
+    fakeRoute.current = TRASH;
+    await render(App);
+    fakeRoute.current = ALL;
+    await expect.element(memoInput).toBeInTheDocument();
+    await expect.element(memoInput).not.toHaveFocus();
+    fakeSession.signInRequired = true;
+    await expect.element(signInForm).toBeInTheDocument();
     fakeSession.signInRequired = false;
     await expect.element(memoInput).toHaveFocus();
   });

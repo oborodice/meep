@@ -250,6 +250,11 @@ describe("開いたとき", () => {
     await render(MemoForm);
     await expect.element(input).not.toHaveFocus();
   });
+
+  it("選ばないと渡されたら(画面を移って作り直したとき)、PC でも入力欄を選ばない", async () => {
+    await render(MemoForm, { focusOnOpen: false });
+    await expect.element(input).not.toHaveFocus();
+  });
 });
 
 describe("画像を添付", () => {
@@ -348,6 +353,16 @@ describe("画像を添付", () => {
     await expect.element(addButton).toBeEnabled();
     await expect.element(attachButton).toBeEnabled();
     await expect.element(fileInput).toBeEnabled();
+  });
+
+  it("「追加」を選んだまま、画像を落として縮め始めたら、入力欄を選ぶ(押せなくなった「追加」から、選択がページの頭に落ちないように)", async () => {
+    vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    (addButton.element() as HTMLButtonElement).focus();
+    dropFiles(textarea(), [await png("a")]);
+    await expect.element(addButton).toBeDisabled();
+    await expect.element(input).toHaveFocus();
   });
 
   it("付けられなかった画像を、名前を添えて伝える(本物の縮める処理で、読めないファイル)", async () => {
