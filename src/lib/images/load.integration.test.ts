@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnauthorizedError } from "#shared/api";
 import { getImage, getOutbox } from "#shared/db";
 import { saveImage } from "#shared/test/images";
-import { failNextWrite } from "#shared/test/memos";
+import { memoImage } from "#shared/test/memo";
+import { failNextWrite, memo, saveSent } from "#shared/test/memos";
 import { server } from "#shared/test/server";
 import { loadImage } from "./load";
 
@@ -28,6 +29,9 @@ describe("端末の保存にあるとき", () => {
 });
 
 describe("端末の保存にないとき", () => {
+  // 端末は、メモに付いている画像だけを残すため、読む画像を付けたメモを用意する
+  beforeEach(() => saveSent(memo("a", "本文", { images: [memoImage("i")] })));
+
   it("サーバから読み、端末に残してから返す(送信待ちには積まない)", async () => {
     const sent = server(() => image("from-server"));
 
