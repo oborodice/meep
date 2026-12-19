@@ -97,8 +97,15 @@ describe("画面を開くリクエスト", () => {
 
 describe("ブラウザに起こされたとき(sync)", () => {
   it("送信待ちを送り、送り終わるまでブラウザに待ってもらう", async () => {
+    const sending = Promise.withResolvers<void>();
+    vi.mocked(sendAll).mockReturnValue(sending.promise);
     const { waited } = sync(SYNC_TAG);
     expect(sendAll).toHaveBeenCalledOnce();
+    let done = false;
+    void waited?.then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(done).toBe(false);
+    sending.resolve();
     await expect(waited).resolves.toBeUndefined();
   });
 
