@@ -13,8 +13,7 @@
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../scroll-padding";
-  import { focusFirst } from "../lost-focus";
-  import { contentStart } from "../memos/trash-focus";
+  import { contentStart, focusFirst } from "../lost-focus";
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
@@ -159,7 +158,7 @@
   // 中身の最初の入力欄か空の文言を選ぶ(どれもなければ見出し。lost-focus.ts)。
   // 中身そのもの(main)は選べるようにしない。余白を押したときにも選ばれ、ページの頭に落ちたら選び直す決まりが効かなくなるため。
   // #main へは飛ばない(URL が変わり、履歴が増えるため)。狭い画面で引き出している間は、閉じてから選ぶ(後ろの中身は止めているため)
-  async function skipToMain(e: MouseEvent) {
+  async function skipToMemos(e: MouseEvent) {
     e.preventDefault();
     drawerOpen = false;
     await tick();
@@ -185,7 +184,7 @@
   <a
     href="#main"
     class="btn btn-sm absolute top-full left-4 z-10 mt-4 shadow-sm not-focus:sr-only"
-    onclick={skipToMain}
+    onclick={skipToMemos}
   >
     メモへ移動
   </a>
