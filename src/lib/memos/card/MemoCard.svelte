@@ -42,21 +42,31 @@
   // 付け足す画像。縮め終えたら、すぐメモに付ける(カードはもうメモのため、「追加」のボタンはない)。
   // 上限の枚数は、もう添付した画像と合わせて数える
   const attachments = new Attachments(() => memo.images.length);
-  onDestroy(() => attachments.dispose());
+  onDestroy(() => {
+    attachments.dispose();
+    removeAfterResize = false;
+  });
 
   async function attach(files: File[]) {
     await attachments.add(files);
     const images = attachments.take();
     if (images.length > 0) memos.addImages(memo.id, images);
+    if (!removeAfterResize || attachments.resizing) return;
+    removeAfterResize = false;
+    // 縮められなかった等で、空のまま離れていたら、ここで消す。戻って選んでいれば、また離れたときに確かめる
+    if (images.length === 0 && !focus.selected) removeIfEmpty();
   }
 
   // カードの全体に、画像のファイルを落として付け足す(選んでいないカードにも)
   const dropZone = new DropZone((files) => void attach(files));
 
   // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ)。
-  // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため
+  // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため。
+  // 画像を縮めている途中も消さず、縮め終えてから確かめる(消すと、縮め終えた画像を付けるメモがなく、黙って捨ててしまうため)
+  let removeAfterResize = false;
   function removeIfEmpty() {
-    if (isEmptyMemo(memo.body, memo.images.length)) memos.deleteForever(memo.id);
+    if (attachments.resizing) removeAfterResize = true;
+    else if (isEmptyMemo(memo.body, memo.images.length)) memos.deleteForever(memo.id);
   }
 
   // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す操作と、取り消し・やり直しを出す

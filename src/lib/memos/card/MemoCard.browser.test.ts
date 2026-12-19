@@ -359,6 +359,49 @@ describe("画像を付ける・外す", () => {
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
   });
 
+  it("本文が空で、縮めている途中に離れても、消さずに付け足す(消すと、縮め終えた画像を黙って捨てるため)", async () => {
+    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    await shown("");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [imageFile("a")]);
+    await leave();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+
+    finish(resized("a"));
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    expect(await addedNames()).toEqual(["a"]);
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
+  it("縮めている途中に離れ、縮められずに空のままなら、縮め終えたときに消す", async () => {
+    const { promise, reject } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    await shown("");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [imageFile("a.heic")]);
+    await leave();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+
+    reject(new UnreadableImageError());
+    await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("縮めている途中に離れても、縮め終える前にカードに戻っていれば、空でも消さない", async () => {
+    const { promise, reject } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    await shown("");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [imageFile("a.heic")]);
+    await leave();
+    await userEvent.click(input);
+
+    reject(new UnreadableImageError());
+    await expect.element(imageErrors).toBeInTheDocument();
+    await quietPeriod();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
   it("付けられなかった画像は付け足さず、知らせはカードから離れても出したまま", async () => {
     vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
     await shown("本文");
