@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
-import { focusCard, focusNeighbor } from "./trash-focus";
+import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";
 import UndoTrash from "./UndoTrash.svelte";
 import { animationsDone } from "../../test/wait";
 
@@ -13,7 +13,12 @@ vi.mock("./memos.svelte", async () => ({
 }));
 
 // 削除した後に選ぶ場所(trash-focus のテストで確かめている)
-vi.mock("./trash-focus", () => ({ focusCard: vi.fn(), focusNeighbor: vi.fn() }));
+// focusCard は、ふだんは戻したカードを選べたことにする
+vi.mock("./trash-focus", () => ({
+  focusCard: vi.fn(() => true),
+  focusNeighbor: vi.fn(),
+  rememberCardNeighbor: vi.fn(),
+}));
 
 const notice = page.getByRole("status");
 const undoButton = page.getByRole("button", { name: "元に戻す" });
@@ -69,6 +74,20 @@ it("押したら、戻したカードを選ぶ", async () => {
   await render(UndoTrash);
   await userEvent.click(undoButton);
   await expect.poll(() => focusCard).toHaveBeenCalledExactlyOnceWith("a");
+});
+
+it("押したとき、戻したカードが画面から消えて選べないなら(ゴミ箱の画面)、戻す前に覚えた隣を選ぶ", async () => {
+  vi.mocked(focusCard).mockReturnValueOnce(false);
+  fakeMemos.undoTrash.mockImplementationOnce(() => {
+    // 戻す前に、隣を覚えておく(戻した後では、どこにあったか分からないため)
+    expect(rememberCardNeighbor).toHaveBeenCalledExactlyOnceWith("a");
+    fakeMemos.justTrashed = null;
+  });
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await userEvent.click(undoButton);
+  await expect.poll(() => focusNeighbor).toHaveBeenCalledOnce();
+  expect(fakeMemos.undoTrash).toHaveBeenCalledOnce();
 });
 
 it("Esc で離れたら、削除したカードの隣を選ぶ", async () => {

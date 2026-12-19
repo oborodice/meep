@@ -2,16 +2,18 @@
   import LiveRegion, { NOTICE_ENTER } from "../LiveRegion.svelte";
   import { tick } from "svelte";
   import { memos } from "./memos.svelte";
-  import { focusCard, focusNeighbor } from "./trash-focus";
+  import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";
 
-  // 押したら戻し、戻したカードを選ぶ(押したボタンは消えるため)。pressed は、押して消えるか(そのときは、隣を選ばない)
+  // 押したら戻し、戻したカードを選ぶ(押したボタンは消えるため)。pressed は、押して消えるか(そのときは、隣を選ばない)。
+  // ゴミ箱の画面で押したら、戻したカードはゴミ箱から消えて選べないため、その隣を選ぶ(ゴミ箱のカードの復元と同じ)
   let pressed = false;
   async function undo() {
     pressed = true;
     const id = memos.justTrashed;
+    if (id) rememberCardNeighbor(id);
     memos.undoTrash();
     await tick();
-    if (id) focusCard(id);
+    if (id && !focusCard(id)) focusNeighbor();
   }
 
   // 選んでいる間・マウスを乗せている間は、消えるまでの時間を止める。両方から離れたら、数え直す

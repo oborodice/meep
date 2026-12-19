@@ -197,6 +197,32 @@ describe("サインインが要らないとき", () => {
     },
   );
 
+  // 取り消しの知らせは画面を移っても残るため、ゴミ箱の画面でも押せる。戻したカードはゴミ箱から消え、選べない
+  async function undoInTrash(ids: string[]) {
+    fakeRoute.current = TRASH;
+    fakeMemos.trashed = ids.map((id) => memo(id, `メモ${id.toUpperCase()}`, { trashedAt: 1 }));
+    fakeMemos.justTrashed = "b";
+    // 本物と同じく、戻したらゴミ箱の一覧から外して取り消しを消す
+    fakeMemos.undoTrash.mockImplementationOnce(() => {
+      fakeMemos.trashed = fakeMemos.trashed.filter((item) => item.id !== "b");
+      fakeMemos.justTrashed = null;
+    });
+    await render(App);
+    await undoButton.click();
+  }
+
+  it("ゴミ箱の画面で「元に戻す」を押したら、戻したカードの隣を選ぶ", async () => {
+    await undoInTrash(["a", "b", "c"]);
+    await expect.element(memoCards.nth(1)).toHaveValue("メモC");
+    await expect.element(memoCards.nth(1)).toHaveFocus();
+  });
+
+  it("ゴミ箱の画面で、最後のカードを「元に戻す」で戻したら、空になったと伝える文言を選ぶ", async () => {
+    await undoInTrash(["b"]);
+    await expect.element(emptyTrash).toBeVisible();
+    await expect.poll(() => document.activeElement).toBe(emptyTrash.element().closest("p"));
+  });
+
   it("設定のメニューで、テーマを選べ、サインアウトできる", async () => {
     await render(App);
     await settingsButton.click();
