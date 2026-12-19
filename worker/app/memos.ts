@@ -93,8 +93,7 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
   ]);
 
   // 画像の一覧を変えたとき(作るときも)だけ、置かれていない画像を確かめる(本文を直すたびに、R2 を読まないように)。
-  // 削除済みのメモでは確かめない(もうないメモのために、端末が画像を送り直さないように)。
-  // 削除済みかは、書き込みが返した行で分かる(削除済みなら書き換えず、行を返さない。別に読み直さずに済む)
+  // 削除済みのメモ(書き換えず、行を返さない)では確かめない(もうないメモのために、端末が画像を送り直さないように)
   const missingImages =
     changed.includes("images") && upserted.length > 0
       ? await missingImagesOf(c.env.IMAGES, input.images)

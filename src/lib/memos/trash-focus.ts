@@ -1,6 +1,6 @@
 // カードが一覧から消えた後に、選ぶ場所。押したボタンがカードごと消えるため、選ぶ場所を決めて渡す。
 // 全てのメモのカードを削除したら「元に戻す」を選ぶ(UndoTrash.svelte)。そこから Esc で離れたら、削除したカードの隣を選び、
-// 押して戻したら、戻したカードを選ぶ(ゴミ箱の画面で押したら、戻したカードは画面から消えるため、すぐ隣を選ぶ)。
+// 押して戻したら、戻したカードを選ぶ(ゴミ箱の画面では、戻したカードが消えるため、すぐ隣を選ぶ)。
 // ゴミ箱のカードを復元・完全に削除したら、すぐ隣を選ぶ(TrashCard.svelte)。
 // 隣は、消す前に覚えておく(消えた後では、どこにあったか分からないため)。
 // 隣がなければ(ゴミ箱の最後の1件)、空になったと伝える文言(EmptyMessage.svelte)を選ぶ
@@ -26,18 +26,17 @@ export function focusNeighbor(): void {
   else page?.querySelector<HTMLElement>("[data-empty-message]")?.focus();
 }
 
-// そのメモのカードの本文の入力欄(画面になければ null)
 function cardBody(id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-memo-id="${CSS.escape(id)}"] textarea`);
 }
 
-// そのメモのカードが画面にあれば、隣を覚える(ゴミ箱の画面で「元に戻す」を押すと、戻したカードがゴミ箱から消えるため)
+// そのメモのカードが画面にあれば、隣を覚える
 export function rememberCardNeighbor(id: string): void {
   const textarea = cardBody(id);
   if (textarea) rememberNeighbor(textarea);
 }
 
-// そのメモのカードの本文を選ぶ(戻したカード。画面に出た後に呼ぶ)。画面になければ選べず、false を返す
+// そのメモのカードの本文を選ぶ(戻したカード。画面に出た後に呼ぶ)。選べたかを返す
 export function focusCard(id: string): boolean {
   const textarea = cardBody(id);
   textarea?.focus();
