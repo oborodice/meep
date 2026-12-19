@@ -16,6 +16,8 @@
   import { EditHistory } from "./edit-history.svelte";
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
   import LinkUnderlines from "./card/LinkUnderlines.svelte";
+  import LiveRegion from "../LiveRegion.svelte";
+  import { ShownFor } from "../shown-for.svelte";
 
   // categoryId: 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)。
   // focusOnOpen: できたときに入力欄を選ぶか(App.svelte が、アプリを開いたとき・サインインしたときだけにする)
@@ -49,7 +51,20 @@
     if (focusOnOpen && hasFinePointer()) input.focus();
   });
 
-  onDestroy(() => attachments.dispose());
+  // 追加したことの読み上げ。欄が空になり選択も残るため、読み上げでは追加できたか分からない(見える人は、新しいカードで分かる)。
+  // 続けて追加したら、同じ文でも読むよう、追加ごとに入れ直す(addedCount)。
+  // 同期の結果と同じ時間で消す(残すと、後で見て回ったときに、古い知らせを読むため)
+  let addedCount = $state(0);
+  const added = new ShownFor();
+  function announceAdded() {
+    addedCount++;
+    added.show();
+  }
+
+  onDestroy(() => {
+    attachments.dispose();
+    added.hide();
+  });
   // 書く欄の全体に、画像のファイルを落として付ける
   const dropZone = new DropZone((files) => void attachments.add(files));
 
@@ -59,6 +74,7 @@
     memos.add(body, categoryId, attachments.images);
     body = "";
     attachments.clear();
+    announceAdded();
     // ボタンで追加すると選択がボタンに移るため、続けて書けるよう入力欄に戻す
     input.focus();
     // 空にした値が入力欄に反映されてから、高さを戻す
@@ -128,6 +144,9 @@
   {/if}
   <ImageErrors errors={attachments.errors} />
   <ResizeStatus {attachments} />
+  <LiveRegion shown={added.shown} class="sr-only">
+    {#key addedCount}<span>追加しました。</span>{/key}
+  </LiveRegion>
   <!-- 一番下の列。左に画像を付けるボタンと、取り消し・やり直し、右に追加 -->
   <div class="flex items-center gap-2">
     <!-- 左のボタンは間を空けずに並べる(カードと同じ。アイコンの周りに、押せる所の余白があるため) -->

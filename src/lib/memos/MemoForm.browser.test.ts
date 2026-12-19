@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { tick } from "svelte";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { hasSelectedFrame, lineColor } from "../../test/color";
@@ -13,6 +14,8 @@ import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
 import { hasFinePointer } from "../pointer";
 import { allowFocusLoss } from "../../test/focus-guard";
+import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
+import { fakeTimeouts } from "../../test/fake-timeouts";
 
 vi.mock("../pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
@@ -32,6 +35,8 @@ const addButton = page.getByRole("button", { name: "追加" });
 const fileInput = page.getByLabelText("添付する画像のファイル");
 const attachButton = page.getByRole("button", { name: "画像を添付" });
 const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
+// 追加したことの読み上げ(縮めていることの読み上げの囲みも、いつも置いてあるため、文で見分ける)
+const added = page.getByRole("status").getByText("追加しました。");
 // 付けられなかった画像の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
 const imageErrors = page.getByRole("alert").filter({ has: page.getByRole("list") });
 
@@ -133,6 +138,48 @@ describe("追加する", () => {
     expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", []);
   });
 
+  it("追加したら、読み上げに伝える(文字は見せない。欄が空になり選択も残るため、読み上げでは追加できたか分からない)", async () => {
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    await pressEnterWith("Control");
+    await expect.element(added).toBeInTheDocument();
+    expect(
+      added.element().closest('[role="status"]')!.getBoundingClientRect().width,
+    ).toBeLessThanOrEqual(1);
+  });
+
+  it("カテゴリの画面で追加しても、同じく伝える", async () => {
+    await render(MemoForm, { categoryId: "c1" });
+    await userEvent.fill(input, "本文");
+    await userEvent.click(addButton);
+    await expect.element(added).toBeInTheDocument();
+  });
+
+  it("続けて追加したら、同じ文でも入れ直す(また読むように)", async () => {
+    await render(MemoForm);
+    await userEvent.fill(input, "1つ目");
+    await userEvent.click(addButton);
+    await expect.element(added).toBeInTheDocument();
+    const first = added.element();
+    await userEvent.fill(input, "2つ目");
+    await userEvent.click(addButton);
+    await expect.poll(() => added.element()).not.toBe(first);
+  });
+
+  // 消すまでの時間の細かい所(続けて出したら数え直す等)は、ShownFor のテストで確かめている
+  it("しばらくすると消す(後で見て回ったときに、古い知らせを読まないように)", async () => {
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    // 時計を偽にする前に打っておく(打つ道具・待つ道具が、時計を使うため)
+    fakeTimeouts();
+    (addButton.element() as HTMLButtonElement).click();
+    await tick();
+    expect(added.query()).not.toBeNull();
+    vi.advanceTimersByTime(NOTICE_SHOWN_MS);
+    await tick();
+    expect(added.query()).toBeNull();
+  });
+
   it("Ctrl+Enter・Cmd+Enter で追加できることを、読み上げに伝える", async () => {
     await render(MemoForm);
     await expect.element(input).toHaveAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
@@ -216,6 +263,7 @@ describe("追加しないとき", () => {
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
+    expect(added.query()).toBeNull();
   });
 
   // 知らせの文と、いつ出すかの細かい所は、TooLongAlert のテストで確かめている
@@ -226,6 +274,7 @@ describe("追加しないとき", () => {
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
+    expect(added.query()).toBeNull();
   });
 
   it("長すぎる間は、入力欄に誤りの印を付け、知らせを説明として結び付ける(入力欄に戻ったときにも読まれる)", async () => {
@@ -352,7 +401,9 @@ describe("画像を添付", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.upload(fileInput, [await png("a")]);
-    await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
+    await expect
+      .element(page.getByRole("status").getByText("画像を縮小しています…"))
+      .toBeInTheDocument();
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
