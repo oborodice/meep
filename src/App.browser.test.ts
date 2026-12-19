@@ -765,6 +765,50 @@ it.each([
   },
 );
 
+describe("メモへ移動(広い画面で、サイドバーを飛ばす)", () => {
+  const skip = page.getByRole("link", { name: "メモへ移動" });
+
+  beforeEach(async () => {
+    await setViewport(WIDE);
+    fakeCategories.list = [category("c1", "買い物")];
+  });
+
+  it.each([
+    ["全てのメモ", ALL],
+    ["カテゴリ", categoryRoute("c1")],
+  ])("%sの画面では、書く欄の入力欄を選ぶ", async (_, route) => {
+    fakeRoute.current = route;
+    fakeMemos.list = [memo("a", "メモA", { categoryId: "c1" })];
+    await render(App);
+    (skip.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(memoInput).toHaveFocus();
+  });
+
+  it("ゴミ箱の画面では、最初の Tab で選べ、押すと最初のカードの本文を選ぶ", async () => {
+    fakeRoute.current = TRASH;
+    fakeMemos.trashed = [
+      memo("b", "メモB", { trashedAt: 2 }),
+      memo("c", "メモC", { trashedAt: 1 }),
+    ];
+    await render(App);
+    await userEvent.tab();
+    await expect.element(skip).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(memoCards.first()).toHaveFocus();
+    await expect.element(memoCards.first()).toHaveValue("メモB");
+  });
+
+  it("空のゴミ箱の画面では、空の文言を選ぶ", async () => {
+    fakeRoute.current = TRASH;
+    await render(App);
+    (skip.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    // 文言は文ごとの行に分けているため、文言の段落を見る
+    await expect.poll(() => document.activeElement).toBe(emptyTrash.element().closest("p"));
+  });
+});
+
 describe("メモがないとき", () => {
   it("読み終えて空なら、書くとここに並ぶと伝える", async () => {
     await render(App);

@@ -13,6 +13,12 @@ export function nextOrPrevious<T>(
   return items.slice(i + 1).find(keep) ?? items.slice(0, Math.max(i, 0)).findLast(keep);
 }
 
+// 空の文言(EmptyMessage.svelte。メモ・ゴミ箱が空のとき)
+export const emptyMessage = () => document.querySelector<HTMLElement>("[data-empty-message]");
+// 画面の中身の最初の入力欄(書く欄。ゴミ箱は最初のカードの本文)、なければ空の文言
+export const contentStart = () =>
+  document.querySelector<HTMLElement>("main textarea") ?? emptyMessage();
+
 // 候補を順に選び、選べた所で止める。どれも選べなければ、ページの見出し(tabindex="-1"。PageTitle.svelte)
 export function focusFirst(...candidates: (HTMLElement | null | undefined)[]): void {
   [...candidates, document.querySelector<HTMLElement>("h1")].some(tryFocus);

@@ -1,4 +1,6 @@
 import {
+  contentStart,
+  emptyMessage,
   focusFirst,
   focusIfLost,
   nextOrPrevious,
@@ -18,7 +20,6 @@ import {
 // 消したカードの隣の入力欄。画面の中身(main)の入力欄(書く欄とカードの本文)のうち、次、なければ前のもの
 let neighbor: HTMLElement | undefined;
 
-const emptyMessage = () => document.querySelector<HTMLElement>("[data-empty-message]");
 const firstCardBody = () => document.querySelector<HTMLElement>("[data-memo-id] textarea");
 
 // カード・書く欄の中の要素から、その本文の入力欄
@@ -72,7 +73,7 @@ export function followCards(list: () => readonly { id: string }[]): () => void {
       rows,
       (row) => ids.has(row.querySelector<HTMLElement>("[data-memo-id]")?.dataset.memoId ?? ""),
       (row) => row.querySelector("textarea"),
-      () => document.querySelector<HTMLElement>("main textarea") ?? emptyMessage(),
+      contentStart,
     );
   };
 }
