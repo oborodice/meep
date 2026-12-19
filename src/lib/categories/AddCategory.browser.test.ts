@@ -57,11 +57,14 @@ it.each([
   },
 );
 
-it("外を押して離れて終えたら、キーで終えていないと渡す(選んでいる場所は、押した所のまま)", async () => {
-  const { onclose } = await show();
+it("外を押して離れて終えたら、足すが画面は移らず、キーで終えていないと渡す(選んでいる場所は、押した所のまま)", async () => {
+  const { onclose, onnavigate } = await show();
   await userEvent.keyboard("買い物");
   nameInput.element().blur();
+  expect(fakeCategories.add).toHaveBeenCalledExactlyOnceWith("買い物");
   expect(onclose).toHaveBeenCalledExactlyOnceWith("new", false);
+  expect(fakeRoute.go).not.toHaveBeenCalled();
+  expect(onnavigate).not.toHaveBeenCalled();
 });
 
 it("名前が認められず足せなかったら、足したカテゴリはないと渡し、画面も移らない", async () => {

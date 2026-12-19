@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { autosize } from "./autosize";
+import { onTextStyleChange } from "./text-style";
+
+// 見本をページに置いて見張るため、置き換える(見張り方は text-style.browser.test.ts)
+const stopWatching = vi.hoisted(() => vi.fn());
+vi.mock("./text-style", () => ({ onTextStyleChange: vi.fn(() => stopWatching) }));
 
 // 入力欄の代わり。content は中身の高さ、border は上下の枠の太さの合計。
 // 本物と同じく、scrollHeight は、高さが決まっていれば中身より低くならない(縮めるには、先に高さを外す(auto)必要がある)
@@ -62,5 +67,15 @@ describe("入力欄に付ける(autosize)", () => {
     detach();
     typeTo(input, 200);
     expect(input.style.height).toBe("120px");
+  });
+
+  it("文字の間・行の高さが変わったら、入力しなくても合わせ直し、外したら見るのをやめる", () => {
+    const { input, detach } = attached(120);
+    const [[changed]] = vi.mocked(onTextStyleChange).mock.calls;
+    input.content = 200;
+    changed();
+    expect(input.style.height).toBe("200px");
+    detach();
+    expect(stopWatching).toHaveBeenCalledOnce();
   });
 });

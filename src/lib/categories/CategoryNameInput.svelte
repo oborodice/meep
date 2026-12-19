@@ -35,6 +35,13 @@
     }
   }
 
+  // ほかのアプリ・タブに移って離れたときは、終えずに入力欄を残す(戻るとブラウザがこの入力欄を選び直し、続きを書けるように。
+  // 終えると、書きかけの名前で足したり変えたりし、入力欄も消えるため)
+  function onblur() {
+    if (!document.hasFocus() || document.visibilityState === "hidden") return;
+    finish(false, false);
+  }
+
   // 出したらすぐ書けるよう、入力欄を選び、入れておいた名前を全部選ぶ(打てば置き換わり、矢印キーで直すこともできる)
   function focusOnMount(input: HTMLInputElement) {
     input.focus();
@@ -42,7 +49,7 @@
   }
 </script>
 
-<!-- 外を押す・Tab で離れたときも、書いた名前で終える(打った名前が消えないように)。
+<!-- ページの中で、外を押す・Tab で離れたときも、書いた名前で終える(打った名前が消えないように)。
      サイドバーの一覧(daisyUI の menu)の中に置くため、一覧の項目の見た目が付かないよう、形と色を決めておく。
      決めないと、マウスを乗せると指の形になり(押している間だけ文字を書く形に戻り、離すと指に戻っていた)、
      押している間は今の画面の項目と同じ濃い背景になり(続けて押すとちらついた)、選んでいる間は背景が薄く灰色になる。
@@ -54,6 +61,6 @@
   maxlength={MAX_CATEGORY_NAME_LENGTH}
   bind:value={name}
   {onkeydown}
-  onblur={() => finish(false, false)}
+  {onblur}
   {@attach focusOnMount}
 />

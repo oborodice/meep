@@ -198,6 +198,7 @@ async function receive(): Promise<boolean> {
       categories.applyReceived(await applyRemoteCategories(remoteCategories, categoriesSeq));
       const { memos: remoteMemos, seq: memosSeq } = await api.getMemos(await getSeq("memos"));
       memos.applyReceived(await applyRemoteMemos(remoteMemos, memosSeq));
+      syncStatus.received();
       return true;
     });
   } catch (error) {

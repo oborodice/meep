@@ -1,5 +1,6 @@
 import { expect, it, onTestFinished } from "vitest";
 import { BORDER, measuredTextarea, PADDING } from "../../../test/measured-textarea";
+import { applyTextSpacing } from "../../../test/text-spacing";
 import { quietPeriod } from "../../../test/wait";
 import { resize } from "../../autosize";
 import { Collapsible } from "./collapsible.svelte";
@@ -52,6 +53,13 @@ it("幅が狭まって折り返しが増えたら、測り直してたたむ", a
   const collapsible = attached(input);
   expect(collapsible.long).toBe(false);
   input.style.width = "150px";
+  await expect.poll(() => collapsible.long).toBe(true);
+});
+
+it("文字の間が広がって折り返しが増えたら、測り直してたたむ", async () => {
+  const collapsible = attached(textarea("あ".repeat(PER_LINE * LINES)));
+  expect(collapsible.long).toBe(false);
+  applyTextSpacing();
   await expect.poll(() => collapsible.long).toBe(true);
 });
 

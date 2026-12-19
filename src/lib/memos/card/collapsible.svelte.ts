@@ -1,5 +1,6 @@
 import { resize } from "../../autosize";
 import { reservedTop } from "../../scroll-padding";
+import { onTextStyleChange } from "../../text-style";
 
 // 折りたたむまでの行数(全てのメモのカードとゴミ箱のカードで共通。どちらも CardBody で使う)
 const COLLAPSED_LINES = 10;
@@ -41,9 +42,12 @@ export class Collapsible {
       frame = requestAnimationFrame(() => this.measure());
     });
     observer.observe(textarea);
+    // 文字の間・行の高さが変わったときも、折り返しと1行の高さが変わるため確かめ直す
+    const stopWatching = onTextStyleChange(() => this.measure());
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      stopWatching();
     };
   };
 

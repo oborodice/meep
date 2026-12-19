@@ -458,6 +458,21 @@ describe("受け取る", () => {
     expect(pulls(sent.requests())).toHaveLength(2);
     expect(await getSeq("memos")).toBe(3);
   });
+
+  it("受け取れたら、同期ボタンのできなかった結果を消す(自動で受け取ったときも)", async () => {
+    let failing = true;
+    server((url) => (failing && isPull(url) ? 500 : answers()(url)));
+    silenceErrors();
+    const { startSync, syncStatus } = await load();
+    syncStatus.showResult(false);
+    startSync();
+    await idle();
+    expect(syncStatus.result).toBe("failed");
+
+    failing = false;
+    await wait(30 * SECOND);
+    expect(syncStatus.result).toBe(null);
+  });
 });
 
 describe("同期ボタン(syncNow)", () => {

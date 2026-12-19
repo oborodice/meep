@@ -22,7 +22,7 @@ let saveFailed = $state(false);
 // 同期ボタンを押した結果(できた・できなかった)
 export type SyncResult = "done" | "failed";
 
-// 同期ボタンを押した結果(しばらく出してから消す)
+// 同期ボタンを押した結果(できたは、しばらく出してから消す)
 let result = $state<SyncResult | null>(null);
 let resultTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -89,16 +89,22 @@ export const syncStatus = {
     failing = value;
   },
 
-  // 同期ボタンを押した結果(できた・できなかった)。RESULT_SHOWN_MS の後に消える
+  // 同期ボタンを押した結果(できた・できなかった)。できたは RESULT_SHOWN_MS の後に消える。
+  // できなかったは、次に受け取れるまで出しておく(時間で消すと、読み終える前・気付く前に消えることがあるため)
   get result(): SyncResult | null {
     return result;
   },
   showResult(ok: boolean): void {
     result = ok ? "done" : "failed";
     clearTimeout(resultTimer);
-    resultTimer = setTimeout(() => (result = null), RESULT_SHOWN_MS);
+    if (ok) resultTimer = setTimeout(() => (result = null), RESULT_SHOWN_MS);
   },
   clearResult(): void {
     result = null;
+  },
+  // 受け取れた(自動で受け取ったときも)。できなかった結果を消す。
+  // 送るほうがまだ送れていなければ、送れていない知らせ(SyncStatus.svelte)が出るため、消してよい
+  received(): void {
+    if (result === "failed") result = null;
   },
 };

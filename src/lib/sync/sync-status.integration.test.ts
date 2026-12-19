@@ -206,19 +206,44 @@ describe("同期ボタンを押した結果", () => {
     expect(seen).toEqual([null, "done", null]);
   });
 
-  it("できなかったら、できなかったとする", async () => {
-    const { syncStatus } = await load();
+  it("できなかったら、できなかったとし、時間がたっても消さず、次に受け取れたら消す(読み終える前・気付く前に消えないように)", async () => {
+    const { syncStatus, RESULT_SHOWN_MS, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.result);
     syncStatus.showResult(false);
-    expect(syncStatus.result).toBe("failed");
+    flushSync();
+    await wait(RESULT_SHOWN_MS * 10);
+    flushSync();
+    expect(seen).toEqual([null, "failed"]);
+    syncStatus.received();
+    flushSync();
+    expect(seen).toEqual([null, "failed", null]);
   });
 
-  it("出している間にもう一度出したら、そこから数え直す(前の分の時間で消さない)", async () => {
+  it("受け取れても、できた結果は消さない(しばらくしたら消える)", async () => {
+    const { syncStatus, RESULT_SHOWN_MS } = await load();
+    syncStatus.showResult(true);
+    syncStatus.received();
+    expect(syncStatus.result).toBe("done");
+    await wait(RESULT_SHOWN_MS);
+    expect(syncStatus.result).toBe(null);
+  });
+
+  it("できたを出している間にできなかったを出したら、できたの時間では消さない", async () => {
     const { syncStatus, RESULT_SHOWN_MS } = await load();
     syncStatus.showResult(true);
     await wait(RESULT_SHOWN_MS - 1);
     syncStatus.showResult(false);
-    await wait(RESULT_SHOWN_MS - 1);
+    await wait(RESULT_SHOWN_MS);
     expect(syncStatus.result).toBe("failed");
+  });
+
+  it("できなかったを出している間にできたを出したら、そこから数えて消す", async () => {
+    const { syncStatus, RESULT_SHOWN_MS } = await load();
+    syncStatus.showResult(false);
+    await wait(RESULT_SHOWN_MS);
+    syncStatus.showResult(true);
+    await wait(RESULT_SHOWN_MS - 1);
+    expect(syncStatus.result).toBe("done");
     await wait(1);
     expect(syncStatus.result).toBe(null);
   });
