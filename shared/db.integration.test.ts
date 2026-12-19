@@ -99,11 +99,18 @@ describe("書き込みと送信待ち", () => {
     expect(failed).not.toHaveBeenCalled();
   });
 
-  it("メモの保存は、書き込み終えて(送る処理に知らせて)から終わる(書き込みの最中かを、使う側が知れるように)", async () => {
+  it("メモの保存は、書き込み終えて(送る処理に知らせて)から、書いた行で終わる(書き込みの最中かと、書いた行を、使う側が知れるように)", async () => {
     const queued = vi.fn();
     onQueued(queued);
-    await putMemo(memo("a"));
+    await expect(putMemo(memo("a"))).resolves.toEqual(memo("a"));
     expect(queued).toHaveBeenCalledOnce();
+  });
+
+  it("変えた項目を渡すと、端末の今の行にその項目だけを重ねて書き、ほかの項目は今の行のまま残す", async () => {
+    await saveSent(memo("a", "前", { categoryId: "c1" }));
+    const written = await putMemo(memo("a", "直した", { trashedAt: 5 }), ["body"]);
+    expect(written).toEqual(memo("a", "直した", { categoryId: "c1" }));
+    expect(await getMemo("a")).toEqual(written);
   });
 
   it("メモの保存に失敗しても、投げずに終わる(失敗は、知らせて伝える)", async () => {

@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import {
   MEMO_FIELDS,
+  pickFields,
   type MemoInput,
   type MemoPatch,
   type MemoPatchResponse,
@@ -69,8 +70,9 @@ app.get("/", validate("query", sinceQuery), async (c) => {
 app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async (c) => {
   const { id } = c.req.valid("param");
   const { changed, ...input } = c.req.valid("json");
-  const changes: Partial<typeof input> = Object.fromEntries(
-    changed.filter((field) => field !== "createdAt").map((field) => [field, input[field]]),
+  const changes = pickFields(
+    input,
+    changed.filter((field) => field !== "createdAt"),
   );
 
   const db = c.var.db;

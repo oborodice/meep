@@ -12,6 +12,7 @@ import {
   putImage,
   OutdatedError,
   patchMemo,
+  pickFields,
   UnauthorizedError,
   waitsForUser,
 } from "./api";
@@ -70,6 +71,12 @@ describe("メモ", () => {
       images: [memoImage("i1")],
       changed: ["body", "trashedAt"],
     });
+  });
+
+  it("渡した項目だけを抜き出す", () => {
+    const m = memo("m1", "本文", { trashedAt: 5 });
+    expect(pickFields(m, ["body", "trashedAt"])).toEqual({ body: "本文", trashedAt: 5 });
+    expect(pickFields(m, [])).toEqual({});
   });
 
   it("削除は、ID のパスに DELETE を送る", async () => {

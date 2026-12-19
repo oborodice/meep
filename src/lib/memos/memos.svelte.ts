@@ -1,3 +1,4 @@
+import { MEMO_FIELDS, pickFields, type MemoField } from "#shared/api";
 import { deleteMemo, getAllMemos, putImage, putMemo, type AppliedChanges } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { categoryOf, isTooLong, type Memo } from "#shared/memo";
@@ -23,9 +24,11 @@ const trashed = $derived(
 // 端末の保存から読み終えたか(読み終えるまでは、メモがないとは言えない)
 let loaded = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
-// 端末に書き込んでいる最中の保存(メモの ID ごとに、最後に始めたもの)。書き込む前に始まった受け取りは、この保存より前の本文を持つため、
-// 書き込み終えるまでは、入力中と同じく本文を上書きさせない(applyRemote)
-const writing = new Map<string, Promise<void>>();
+// 手元で変えて、まだ保存していない項目(メモの ID ごと)。保存では、この項目だけを端末に書く(putMemo)
+const unsaved = new Map<string, Set<MemoField>>();
+// 端末に書き込んでいる最中の項目(メモの ID ごとに、書き込み終えていない保存の項目を合わせたもの。最後に始めた保存で置き換える)。
+// 書き込む前に始まった受け取りは、この保存より前の値を持つため、書き込み終えるまでは、まだ保存していない項目と同じく、その項目を上書きさせない(applyRemote)
+const writing = new Map<string, ReadonlySet<MemoField>>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
@@ -36,14 +39,29 @@ let undoTimer: ReturnType<typeof setTimeout> | undefined;
 // ほかのタブとの知らせ(other-tabs.ts)
 const otherTabs = connectOtherTabs<Memo>("meep-memos", (changes) => memos.applyRemote(changes));
 
-// 端末に保存し、ほかのタブにも知らせる
-function storeMemo(memo: Memo): void {
-  const written = putMemo(memo);
-  writing.set(memo.id, written);
-  void written.then(() => {
-    if (writing.get(memo.id) === written) writing.delete(memo.id);
+// 変えた項目(fields)を端末に保存し、書いた行を、ほかのタブにも知らせる(受け取った変更を、手元の古い値で戻さないように)
+function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
+  const stored = [...fields];
+  const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
+  writing.set(memo.id, inFlight);
+  void putMemo(memo, stored).then((row) => {
+    if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
+    if (row) otherTabs.notify({ saved: [row], deleted: [] });
   });
-  otherTabs.notify({ saved: [memo], deleted: [] });
+}
+
+// 手元で項目を変えた(次の保存で書く)
+function markChanged(id: string, ...fields: MemoField[]): void {
+  unsaved.set(id, new Set([...(unsaved.get(id) ?? []), ...fields]));
+}
+
+// 受け取った変更より、手元の値を残す項目(まだ保存していない・書き込んでいる最中の項目と、本文が長すぎる間の本文)
+function keptFields(id: string): Set<MemoField> {
+  return new Set([
+    ...(unsaved.get(id) ?? []),
+    ...(writing.get(id) ?? []),
+    ...(heldBodies.has(id) ? (["body"] as const) : []),
+  ]);
 }
 
 // 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモに持たせる形
@@ -64,11 +82,13 @@ function indexOf(id: string): number {
 
 function saveNow(id: string): void {
   const i = indexOf(id);
-  if (i === -1) return;
+  const fields = unsaved.get(id);
+  unsaved.delete(id);
+  if (i === -1 || !fields) return;
   // $state のプロキシのままでは IndexedDB に保存できず、ほかのタブにも送れないため、素のオブジェクトにする
   const memo = $state.snapshot(all[i]);
   const held = heldBodies.get(id);
-  storeMemo(held === undefined ? memo : { ...memo, body: held });
+  storeMemo(held === undefined ? memo : { ...memo, body: held }, fields);
 }
 
 function saveLater(id: string): void {
@@ -107,6 +127,7 @@ function setTrashedAt(i: number, trashedAt: number | null): void {
   const held = heldBodies.get(id);
   heldBodies.delete(id);
   all[i] = { ...all[i], ...(held !== undefined && { body: held }), trashedAt };
+  markChanged(id, "trashedAt");
   saveNow(id);
 }
 
@@ -115,6 +136,7 @@ function setImages(i: number, images: MemoImage[]): void {
   const { id } = all[i];
   cancelSave(id);
   all[i] = { ...all[i], images, updatedAt: Date.now() };
+  markChanged(id, "images", "updatedAt");
   saveNow(id);
 }
 
@@ -170,7 +192,7 @@ export const memos = {
       images: images.map(storeImage),
     };
     all.unshift(memo);
-    storeMemo(memo);
+    storeMemo(memo, MEMO_FIELDS);
     return memo;
   },
 
@@ -186,6 +208,7 @@ export const memos = {
     }
     heldBodies.delete(id);
     all[i] = { ...all[i], ...patch, updatedAt: Date.now() };
+    markChanged(id, "body", "updatedAt");
     saveLater(id);
   },
 
@@ -271,6 +294,7 @@ export const memos = {
     if (justTrashed === id) clearUndo();
     all.splice(i, 1);
     cancelSave(id);
+    unsaved.delete(id);
     deleteNow(id);
   },
 
@@ -286,20 +310,21 @@ export const memos = {
       // 取り消しを出している間に、ほかで削除された。もう戻せないため、取り消しの表示を消す
       if (justTrashed === id) clearUndo();
       cancelSave(id);
+      unsaved.delete(id);
       heldBodies.delete(id);
       removeById(all, id);
     }
     for (const memo of saved) {
-      // 入力中(保存を待っている・書き込んでいる最中)・本文が長すぎる間のメモは、本文と直した時刻だけ手元のものを残す。手元の編集が後から送られて勝つ
-      // (長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする(保存は IndexedDB の行と比べて変えた項目を送るため、
-      // 古いまま残すと、ゴミ箱・カテゴリ・画像を古い値で送り返す)。長すぎる間に戻す本文も、同じ理由で受け取った本文にする
+      // 手元で変えて、まだ端末に書き込み終えていない項目(保存を待っている・書き込んでいる最中)と、本文が長すぎる間の本文は、
+      // 手元の値を残す。手元の変更が後から送られて勝つ(長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする
+      // (保存は変えた項目だけを送るため、ほかの項目を古いまま画面に残すと、送った後も画面だけ古い値になる)。
+      // 長すぎる間に戻す本文は、受け取った本文にする(端末に保存されているのは、受け取った本文のため)
       const local = all[indexOf(memo.id)];
-      const editing =
-        local && (pendingSaves.has(memo.id) || writing.has(memo.id) || heldBodies.has(memo.id));
       if (heldBodies.has(memo.id)) heldBodies.set(memo.id, memo.body);
-      putById(all, editing ? { ...memo, body: local.body, updatedAt: local.updatedAt } : memo);
+      const next = local ? { ...memo, ...pickFields(local, keptFields(memo.id)) } : memo;
+      putById(all, next);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
-      if (justTrashed === memo.id && memo.trashedAt === null) clearUndo();
+      if (justTrashed === memo.id && next.trashedAt === null) clearUndo();
     }
     if (saved.length > 0) sortList();
   },
