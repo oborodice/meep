@@ -405,6 +405,48 @@ it("閉じたら、選択を開く前の場所に戻す", async () => {
   expect(document.activeElement).toBe(input);
 });
 
+describe("開いたボタンが、開いている間に消えたとき(ほかの端末・タブで、画像を外した・メモを消した)", () => {
+  // 画面の中身に、開くボタンを置いたカードを並べ、1枚目のボタンで開く。返すのは、各カードの本文の入力欄
+  async function openFromCard(count: number) {
+    const main = document.body.appendChild(document.createElement("main"));
+    onTestFinished(() => main.remove());
+    main.innerHTML =
+      "<ul>" +
+      "<li><article><textarea></textarea><button>開く</button></article></li>".repeat(count) +
+      "</ul>";
+    main.querySelector("button")!.focus();
+    await show();
+    await expect.element(closeButton).toHaveFocus();
+    return [...main.querySelectorAll("textarea")];
+  }
+
+  it("閉じたら、そのカードの本文を選ぶ", async () => {
+    const [body] = await openFromCard(2);
+    body.parentElement!.querySelector("button")!.remove();
+    await userEvent.click(closeButton);
+    await expect.poll(() => document.activeElement).toBe(body);
+  });
+
+  it("開いたときに、どこも選んでいなかったら、閉じても何も選ばない", async () => {
+    const main = document.body.appendChild(document.createElement("main"));
+    onTestFinished(() => main.remove());
+    main.innerHTML = '<h1 tabindex="-1">見出し</h1><article><textarea></textarea></article>';
+    (document.activeElement as HTMLElement | null)?.blur();
+    await show();
+    await expect.element(closeButton).toHaveFocus();
+    await userEvent.click(closeButton);
+    await expect.poll(() => onclose).toHaveBeenCalledOnce();
+    expect(main.contains(document.activeElement)).toBe(false);
+  });
+
+  it("カードも消えていたら、開いたときの隣のカードの本文を選ぶ", async () => {
+    const [first, second] = await openFromCard(2);
+    first.closest("li")!.remove();
+    await userEvent.click(closeButton);
+    await expect.poll(() => document.activeElement).toBe(second);
+  });
+});
+
 describe("絵の外を押す", () => {
   // 出している画像の要素(枠いっぱい。正方形の絵を、縦長の画面で真ん中に描くため、上下に余白がある)
   const picture = dialog.getByRole("img", { name: "画像1" });

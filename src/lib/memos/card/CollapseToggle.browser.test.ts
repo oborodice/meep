@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { Collapsible } from "./collapsible.svelte";
@@ -56,4 +56,16 @@ it("渡したクラスを付ける(置く場所ごとの見た目)", async () =>
     class: "ml-auto",
   });
   await expect.element(button).toHaveClass("ml-auto");
+});
+
+it("選んでいる間に、ほかの端末・タブで本文が短くなってボタンが消えるなら、カードの本文を選ぶ", async () => {
+  const card = document.body.appendChild(document.createElement("article"));
+  onTestFinished(() => card.remove());
+  const body = card.appendChild(document.createElement("textarea"));
+  const c = collapsible(true);
+  await render(CollapseToggle, { target: card, props: { collapsible: c, card: () => card } });
+  (button.element() as HTMLElement).focus();
+  c.long = false;
+  await expect.element(button).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(body);
 });

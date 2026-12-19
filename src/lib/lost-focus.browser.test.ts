@@ -1,0 +1,77 @@
+import { afterEach, expect, it } from "vitest";
+import { quietPeriod } from "../test/wait";
+import { focusFirst, focusIfLost, nextOrPrevious, refocusRemovedRow } from "./lost-focus";
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+// ページの見出し(選べる)と、ボタンを1つずつ入れた行を並べる
+function rows(n: number): HTMLElement[] {
+  document.body.innerHTML =
+    '<h1 tabindex="-1">見出し</h1><ul>' +
+    Array.from({ length: n }, (_, i) => `<li><button>${i}</button></li>`).join("") +
+    "</ul>";
+  return [...document.querySelectorAll("li")];
+}
+const button = (row: HTMLElement) => row.querySelector("button");
+
+it("次、なければ前のうち、残るもの", () => {
+  const odd = (n: number) => n % 2 === 1;
+  expect(nextOrPrevious([0, 1, 2, 3], 1, odd)).toBe(3);
+  expect(nextOrPrevious([0, 1, 2, 3], 3, odd)).toBe(1);
+  expect(nextOrPrevious([0, 1, 2], 1, odd)).toBeUndefined();
+});
+
+it("候補のうち、画面にある最初のものを選ぶ。どれもなければ、見出し", () => {
+  const [first, second] = rows(2);
+  first.remove();
+  focusFirst(undefined, button(first), button(second));
+  expect(document.activeElement).toBe(button(second));
+  focusFirst(button(first));
+  expect(document.activeElement).toBe(document.querySelector("h1"));
+});
+
+it("止めた所(inert)の中の候補は、選べないため飛ばす", () => {
+  const [first, second] = rows(2);
+  first.inert = true;
+  focusFirst(button(first), button(second));
+  expect(document.activeElement).toBe(button(second));
+});
+
+it("書き換えた後に、選択がページに落ちていたときだけ選ぶ(ほかが選び直したら、そのまま)", async () => {
+  const [first, second] = rows(2);
+  button(first)!.focus();
+  const kept = focusIfLost(() => [button(second)]);
+  await kept;
+  expect(document.activeElement).toBe(button(first));
+  const lost = focusIfLost(() => [button(second)]);
+  button(first)!.blur();
+  await lost;
+  expect(document.activeElement).toBe(button(second));
+});
+
+it("選んでいる所を含む行が消えるなら、消えた後に、残る隣の行の中を選ぶ", async () => {
+  const all = rows(3);
+  button(all[1])!.focus();
+  refocusRemovedRow(all, (row) => row !== all[1], button);
+  all[1].remove();
+  await expect.poll(() => document.activeElement).toBe(button(all[2]));
+});
+
+it("隣の行がなければ、消えた後に、代わりの所(なければ見出し)を選ぶ", async () => {
+  const [only] = rows(1);
+  button(only)!.focus();
+  refocusRemovedRow([only], () => false, button);
+  only.remove();
+  await expect.poll(() => document.activeElement).toBe(document.querySelector("h1"));
+});
+
+it("選んでいる所が、消える行の中になければ、何もしない", async () => {
+  const all = rows(2);
+  button(all[1])!.focus();
+  refocusRemovedRow(all, (row) => row !== all[0], button);
+  all[0].remove();
+  await quietPeriod();
+  expect(document.activeElement).toBe(button(all[1]));
+});

@@ -6,6 +6,7 @@
   import CategoryActions from "../categories/CategoryActions.svelte";
   import CategoryNameInput from "../categories/CategoryNameInput.svelte";
   import { categories } from "../categories/categories.svelte";
+  import { refocusRemovedRow } from "../lost-focus";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { route } from "./route.svelte";
   import { ALL, categoryRoute, NAMES, TRASH, type Route } from "./routes";
@@ -17,7 +18,7 @@
   let adding = $state(false);
   // 名前を変えているカテゴリの ID(その行が、名前の入力欄に変わる)
   let renaming = $state<string | null>(null);
-  let nav: HTMLElement;
+  let nav: HTMLElement | undefined;
   let addButton = $state<HTMLButtonElement>();
 
   // 押した・使っていたもの(名前の入力欄・削除のボタン)が消えたときに、次に選ぶ場所。消えた後(画面が変わった後)に選ぶ
@@ -29,7 +30,7 @@
     if (document.activeElement === document.body) find()?.focus();
   }
   const linkTo = (to: Route) => () =>
-    nav.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(route.path(to))}"]`);
+    nav?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(route.path(to))}"]`);
 
   // 書いた名前で変える(変えていなければ、層が保存も送信もしない)。やめた・空なら変えない。
   // キーで終えたら、その行のリンクを選ぶ(マウスでほかを押して終えたときは、押した所のまま)
@@ -53,6 +54,18 @@
     void focusAfterUpdate(linkTo(neighbor ? categoryRoute(neighbor.id) : ALL));
   }
 
+  // ほかの端末・タブで、選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら、
+  // ここで消したときと同じく、隣の行、なければ「全てのメモ」を選ぶ
+  $effect.pre(() => {
+    const ids = categories.ids;
+    refocusRemovedRow(
+      [...(nav?.querySelectorAll<HTMLElement>("li[data-category]") ?? [])],
+      (row) => ids.has(row.dataset.category ?? ""),
+      (row) => row.querySelector("a"),
+      linkTo(ALL),
+    );
+  });
+
   // リンクのままにし、新しいタブで開く等(修飾キー付き・左以外のボタン)はブラウザに任せる
   function go(e: MouseEvent, to: Route) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -69,7 +82,7 @@
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
-  <li class="group relative">
+  <li class="group relative" data-category={category?.id}>
     {#if category && renaming === category.id}
       <CategoryNameInput
         initial={category.name}

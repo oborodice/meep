@@ -55,3 +55,22 @@ it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出
   const count = () => document.querySelectorAll("li").length;
   await expect.poll(count).toBe(STEP);
 });
+
+// どれを選ぶかの決まりは、trash-focus のテストで確かめている
+describe("ほかの端末・タブでゴミ箱が変わったとき", () => {
+  it("選んでいるカードが消えたら、隣のカードの本文を選ぶ", async () => {
+    fakeMemos.trashed = [trashed("a"), trashed("b")];
+    await render(TrashList);
+    await cards.nth(0).click();
+    fakeMemos.trashed = [trashed("b")];
+    await expect.element(cards.nth(0)).toHaveValue("メモb");
+    await expect.element(cards.nth(0)).toHaveFocus();
+  });
+
+  it("空の文言を選んでいる間にメモが来たら、最初のカードの本文を選ぶ", async () => {
+    await render(TrashList);
+    await empty.click();
+    fakeMemos.trashed = [trashed("a")];
+    await expect.element(cards.nth(0)).toHaveFocus();
+  });
+});

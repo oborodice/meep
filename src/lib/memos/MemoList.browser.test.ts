@@ -62,3 +62,12 @@ it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出
   const count = () => document.querySelectorAll("li").length;
   await expect.poll(count).toBe(STEP);
 });
+
+// どれを選ぶかの決まりは、trash-focus のテストで確かめている
+it("選んでいるカードが、ほかの端末・タブで消されたら、隣のカードの本文を選ぶ", async () => {
+  const { rerender } = await show([memo("a", "メモA"), memo("b", "メモB")]);
+  await cards.nth(0).click();
+  await rerender({ list: [memo("b", "メモB")] });
+  await expect.element(cards.nth(0)).toHaveValue("メモB");
+  await expect.element(cards.nth(0)).toHaveFocus();
+});
