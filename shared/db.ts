@@ -1,6 +1,7 @@
 import { deleteDB, openDB, type DBSchema, type IDBPObjectStore, type StoreNames } from "idb";
 import {
   MEMO_FIELDS,
+  pickFields,
   type MemoField,
   type Remote,
   type RemoteCategory,
@@ -271,14 +272,14 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 // メモ・カテゴリ・画像への書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
 // op は、書き込みの結果(written)と、まだ送っていない前の送信待ち(current)から、送信待ちで何をするかを決める。
 // 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出し、知らせる(onWriteFailed)。
-// 返す Promise は、書き込み終えたら(失敗しても)解決する(書き込みの最中かを知りたい呼び出し側のため)
+// 返す Promise は、書き込み終えたら、書き込みの結果(written)で解決する(失敗しても拒否せず、undefined で解決する。書き込みの最中かを知りたい呼び出し側のため)
 function writeWithOutbox<S extends OutboxStore, R>(
   storeName: S,
   id: string,
   write: (store: Store<S>, cleanup: ImageCleanupStores<WriteStores<S>>) => Promise<R>,
   // 書く置き場所(storeName)と違う置き場所の送信待ちは、型チェックで弾く
   op: (written: R, current: OutboxEntry | undefined) => OutboxOp & { store: NoInfer<S> },
-): Promise<void> {
+): Promise<R | undefined> {
   const token = crypto.randomUUID();
   const now = Date.now();
   return connection()
@@ -298,13 +299,18 @@ function writeWithOutbox<S extends OutboxStore, R>(
           // まだ送っていない前の変更があれば、その積んだ時刻を引き継ぐ
           queuedAt: current?.queuedAt ?? now,
         });
+        return written;
       };
       return Promise.all([queue(), tx.done]);
     })
-    .then(queuedListeners.notify)
+    .then(([written]) => {
+      queuedListeners.notify();
+      return written;
+    })
     .catch((error: unknown) => {
       console.error(error);
       if (!yielded) writeFailedListeners.notify();
+      return undefined;
     });
 }
 
@@ -361,24 +367,30 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
   );
 }
 
-// メモを保存する。前に付いていて外れた画像は、端末から消す。
-// 送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)
-export function putMemo(memo: Memo): Promise<void> {
+// メモを保存する。fields は手元で変えた項目で、端末の今の行に、その項目だけを重ねて書く(省くと全部。端末になければ、メモをそのまま書く)。
+// 変えていない項目は今の行のまま残す(保存より先に、受け取りがほかの端末の変更を書いていても、古い値で戻さないように)。
+// 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
+// 返す Promise は、書いた行で解決する(失敗したら undefined)
+export function putMemo(
+  memo: Memo,
+  fields: readonly MemoField[] = MEMO_FIELDS,
+): Promise<Memo | undefined> {
   return writeWithOutbox(
     "memos",
     memo.id,
     async (memos, cleanup) => {
       const before = await memos.get(memo.id);
-      await dropRemovedImages(cleanup, before?.images ?? [], memo.images);
-      await memos.put(memo);
-      return changedFields(before, memo);
+      const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
+      await dropRemovedImages(cleanup, before?.images ?? [], next.images);
+      await memos.put(next);
+      return { next, changed: changedFields(before, next) };
     },
-    (changed, current) => ({
+    ({ changed }, current) => ({
       store: "memos",
       op: "patch",
       changed: mergeChanged(current, changed),
     }),
-  );
+  ).then((written) => written?.next);
 }
 
 // メモを消す。付いていた画像も、端末から消す

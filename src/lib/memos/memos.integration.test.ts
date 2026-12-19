@@ -743,6 +743,76 @@ describe("受け取った変更(applyRemote)", () => {
     expect((await getMemo("a"))?.body).toBe("手元の編集");
   });
 
+  it("保存を始めた直後に、それより前に始まった受け取りが、ほかの端末で変えた項目を届けても、送り返さず、画面にも出す", async () => {
+    const { memos, getMemo, getOutbox, applyRemoteMemos } = await loadThree();
+    memos.update("a", { body: "手元の編集" });
+    const other = { ...writtenAt("a", 1), categoryId: "c1", images: [memoImage("i1")] };
+    const receiving = applyRemoteMemos([{ ...other, deletedAt: null }], 1);
+    vi.advanceTimersByTime(500);
+    memos.applyReceived(await receiving);
+    const merged = { ...other, body: "手元の編集", updatedAt: NOW };
+    expect(inList(memos, "a")).toEqual(merged);
+
+    await idle();
+    expect(await getMemo("a")).toEqual(merged);
+    expect(await getOutbox()).toEqual([
+      expect.objectContaining({ changed: ["body", "updatedAt"] }),
+    ]);
+    // 受け取った変更の知らせの後に、書いた行を知らせる
+    expect(browser.otherTabs.posted.at(-1)).toEqual({ saved: [merged], deleted: [] });
+  });
+
+  it("ゴミ箱に入れた直後に、それより前に始まった受け取りが届いても、ゴミ箱から戻さず、受け取った本文は出す", async () => {
+    const { memos, getMemo, applyRemoteMemos } = await loadThree();
+    const receiving = applyRemoteMemos(
+      [{ ...writtenAt("a", 1, "ほかの端末の内容"), deletedAt: null }],
+      1,
+    );
+    memos.moveToTrash("a");
+    memos.applyReceived(await receiving);
+    const merged = { ...writtenAt("a", 1, "ほかの端末の内容"), trashedAt: NOW };
+    expect(memos.trashed).toEqual([merged]);
+
+    await idle();
+    expect(await getMemo("a")).toEqual(merged);
+  });
+
+  it("書き込みが2つ重なっている間は、どちらの項目も上書きしない", async () => {
+    const { memos, applyRemoteMemos } = await loadThree();
+    const receiving = applyRemoteMemos(
+      [{ ...writtenAt("a", 1, "ほかの端末の内容"), deletedAt: null }],
+      1,
+    );
+    memos.moveToTrash("a");
+    memos.addImages("a", [resized("x")]);
+    memos.applyReceived(await receiving);
+    expect(memos.trashed).toEqual([
+      expect.objectContaining({
+        body: "ほかの端末の内容",
+        trashedAt: NOW,
+        images: [expect.anything()],
+      }),
+    ]);
+  });
+
+  it("端末に保存できなければ、ほかのタブに知らせない(保存していないものを、ほかのタブに出さないように)", async () => {
+    const { memos, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.moveToTrash("a");
+    await idle();
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+
+  it("保存し終えた後は、受け取った本文を出す", async () => {
+    const { memos } = await loadThree();
+    memos.update("a", { body: "手元の編集" });
+    await wait(500);
+    await idle();
+    memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
+    expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
+  });
+
   it("入力中のメモでも、本文のほかは受け取った変更を出し、保存しても戻さない", async () => {
     const { memos, getMemo, helpers } = await loadThree();
     memos.update("a", { body: "手元の編集" });
@@ -792,6 +862,7 @@ describe("受け取った変更(applyRemote)", () => {
   it("取り消しを出しているメモがほかでゴミ箱から戻されたら、取り消しを消す(押しても何も起きないため)", async () => {
     const { memos } = await loadThree();
     memos.moveToTrash("b");
+    await idle();
     memos.applyRemote({ saved: [writtenAt("b", 2)], deleted: [] });
     expect(memos.justTrashed).toBeNull();
     expect(ids(memos.list)).toEqual(["c", "b", "a"]);
@@ -800,6 +871,7 @@ describe("受け取った変更(applyRemote)", () => {
   it("取り消しを出しているメモが、ほかでゴミ箱の中のまま変わっても、取り消しはそのまま", async () => {
     const { memos } = await loadThree();
     memos.moveToTrash("b");
+    await idle();
     memos.applyRemote({ saved: [{ ...writtenAt("b", 2), trashedAt: 9 }], deleted: [] });
     expect(memos.justTrashed).toBe("b");
   });

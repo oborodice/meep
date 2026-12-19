@@ -71,6 +71,14 @@ export const MEMO_FIELDS = [
 
 export type MemoField = (typeof MEMO_FIELDS)[number];
 
+// メモ(と送る形)から、渡した項目だけを抜き出す(変えた項目だけを書き換えるため)
+export function pickFields<T extends MemoInput>(
+  memo: T,
+  fields: Iterable<MemoField>,
+): Partial<Pick<T, MemoField>> {
+  return Object.fromEntries(Array.from(fields, (field) => [field, memo[field]]));
+}
+
 // 送るメモの項目
 export type MemoInput = Pick<Memo, MemoField>;
 
