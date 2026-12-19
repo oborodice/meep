@@ -197,8 +197,8 @@ it("上の列に、今の画面の名前と、右に置くものを出し、そ�
   await expect.element(title).toHaveTextContent("ゴミ箱");
 });
 
-describe("本文へ移動(サイドバーを飛ばす)", () => {
-  const skip = page.getByRole("link", { name: "本文へ移動" });
+describe("メモへ移動(サイドバーを飛ばす)", () => {
+  const skip = page.getByRole("link", { name: "メモへ移動" });
 
   function showWith(children: string) {
     return render(AppShell, {

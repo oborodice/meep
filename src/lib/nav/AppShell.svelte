@@ -14,6 +14,7 @@
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../scroll-padding";
   import { focusFirst } from "../lost-focus";
+  import { contentStart } from "../memos/trash-focus";
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
@@ -154,19 +155,15 @@
     drawerOpen = false;
   }
 
-  // 「本文へ移動」: 広い画面では、サイドバーが中身より先にあり、キーボードでは全ての行をたどってから中身に着くため、飛ばせるようにする。
-  // 中身の最初の入力欄(書く欄。ゴミ箱は最初のカードの本文)、なければ空の文言を選ぶ(どれもなければ見出し。lost-focus.ts)。
+  // 「メモへ移動」: 広い画面では、サイドバーが中身より先にあり、キーボードでは全ての行をたどってから中身に着くため、飛ばせるようにする。
+  // 中身の最初の入力欄か空の文言を選ぶ(どれもなければ見出し。lost-focus.ts)。
   // 中身そのもの(main)は選べるようにしない。余白を押したときにも選ばれ、ページの頭に落ちたら選び直す決まりが効かなくなるため。
   // #main へは飛ばない(URL が変わり、履歴が増えるため)。狭い画面で引き出している間は、閉じてから選ぶ(後ろの中身は止めているため)
-  let main: HTMLElement;
   async function skipToMain(e: MouseEvent) {
     e.preventDefault();
     drawerOpen = false;
     await tick();
-    focusFirst(
-      main.querySelector<HTMLElement>("textarea"),
-      main.querySelector<HTMLElement>("[data-empty-message]"),
-    );
+    focusFirst(contentStart());
   }
 
   function toggleSidebar() {
@@ -190,7 +187,7 @@
     class="btn btn-sm absolute top-full left-4 z-10 mt-4 shadow-sm not-focus:sr-only"
     onclick={skipToMain}
   >
-    本文へ移動
+    メモへ移動
   </a>
   <!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
   <IconButton
@@ -268,7 +265,6 @@
     <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
     <main
       id="main"
-      bind:this={main}
       class="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col gap-4 p-4"
       style:min-height={belowHeader}
     >

@@ -765,8 +765,8 @@ it.each([
   },
 );
 
-describe("本文へ移動(広い画面で、サイドバーを飛ばす)", () => {
-  const skip = page.getByRole("link", { name: "本文へ移動" });
+describe("メモへ移動(広い画面で、サイドバーを飛ばす)", () => {
+  const skip = page.getByRole("link", { name: "メモへ移動" });
 
   beforeEach(async () => {
     await setViewport(WIDE);

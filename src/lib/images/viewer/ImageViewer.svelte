@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import Icon, { CROSS } from "../../Icon.svelte";
   import { focusFirst } from "../../lost-focus";
-  import { cardBodyOf, neighborFinder } from "../../memos/trash-focus";
+  import { cardBodyOf, emptyMessage, neighborFinder } from "../../memos/trash-focus";
   import { openBackLayer } from "../../nav/back-layer";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import { tooltip } from "../../tooltip";
@@ -69,7 +69,7 @@
       focusFirst(
         body,
         neighbor?.((other) => other.isConnected),
-        document.querySelector<HTMLElement>("main [data-empty-message]"),
+        emptyMessage(),
       );
     };
   }
