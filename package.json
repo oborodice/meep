@@ -20,6 +20,7 @@
     "cf-typegen": "cf workers types",
     "openapi": "vitest run --project unit worker/v1/openapi.test.ts --update",
     "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit generate && git diff --exit-code --stat -- migrations",
     "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local"
   },
   "dependencies": {
