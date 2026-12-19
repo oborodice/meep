@@ -148,6 +148,48 @@ describe("受け付ける値", () => {
     expect((await getImage(`${id}/thumb`)).status).toBe(404);
   });
 
+  it("大きさを付けずに、何回かに分けて流して送られても、上限ちょうどまでは受け付け、つないだ中身を置く", async () => {
+    const id = newId();
+    const bytes = webp(MAX_IMAGE_BYTES.thumb, 7);
+    const third = Math.floor(bytes.length / 3);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, third));
+        controller.enqueue(bytes.slice(third, third * 2));
+        controller.enqueue(bytes.slice(third * 2));
+        controller.close();
+      },
+    });
+    const res = await callApi(`/images/${id}/thumb`, {
+      method: "PUT",
+      body,
+      headers: { "content-type": "image/webp" },
+    });
+    expect(res.status).toBe(204);
+    expect(await bytesOf(await getImage(`${id}/thumb`))).toEqual(bytes);
+  });
+
+  it("大きさを付けずに、終わりなく流して送られても、上限を超えた所で読むのをやめて 400", async () => {
+    const id = newId();
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(webp(64 * 1024));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const res = await callApi(`/images/${id}/thumb`, {
+      method: "PUT",
+      body,
+      headers: { "content-type": "image/webp" },
+    });
+    await expectInvalid(res);
+    expect(cancelled).toBe(true);
+    expect((await getImage(`${id}/thumb`)).status).toBe(404);
+  });
+
   it("空の中身は 400", async () => {
     await expectInvalid(await putImage(`${newId()}/large`, new Uint8Array()));
   });
