@@ -38,9 +38,10 @@ const app = new Hono<AppEnv>();
 
 // 画像を置く。中身は画像そのもの(形式は Content-Type)。
 // 1度置いた画像は書き換えない(ID は端末が振るため、誤って同じ ID で別の中身が来ても、前の画像を守る)。
-// 同じ ID で2回目が来たら、置かずに 204 を返す(送り直しても同じ結果になるように)
+// 同じ ID で2回目が来たら、置かずに 204 を返す(送り直しても同じ結果になるように。中身は確かめない)
 app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   const { id, kind } = c.req.valid("param");
+  const key = imageKey(id, kind);
   const type = c.req.header("content-type");
   if (!isImageType(type)) return invalidRequest(c, "content-type", type);
 
@@ -49,13 +50,15 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   const declared = Number(c.req.header("content-length"));
   if (declared > MAX_IMAGE_BYTES[kind]) return invalidRequest(c, "content-length", declared);
 
+  // もう置いてあれば、中身を読まずに 204 を返す(送り直しのたびに、使わない中身を読まないように)
+  if (await c.env.IMAGES.head(key)) return c.body(null, 204);
+
   // Content-Length は送る側が付ける値で当てにならず、付けずに流して送ることもできるため、読みながらも数える
   const bytes = await readAtMost(c.req.raw.body, MAX_IMAGE_BYTES[kind]);
   if (!bytes) return invalidRequest(c, "body", `over ${MAX_IMAGE_BYTES[kind]} bytes`);
   if (!contentMatches[type](bytes)) return invalidRequest(c, "body", `not ${type}`);
 
-  if (await c.env.IMAGES.head(imageKey(id, kind))) return c.body(null, 204);
-  await c.env.IMAGES.put(imageKey(id, kind), bytes, { httpMetadata: { contentType: type } });
+  await c.env.IMAGES.put(key, bytes, { httpMetadata: { contentType: type } });
   return c.body(null, 204);
 });
 
