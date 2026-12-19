@@ -1,10 +1,10 @@
 <script lang="ts">
-  import ConfirmDialog from "../ConfirmDialog.svelte";
+  import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import { signOut } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
-  import WarningIcon from "../WarningIcon.svelte";
-  import LiveRegion from "../LiveRegion.svelte";
-  import BusyLabel from "../BusyLabel.svelte";
+  import WarningIcon from "../ui/WarningIcon.svelte";
+  import LiveRegion from "../ui/LiveRegion.svelte";
+  import BusyLabel from "../ui/BusyLabel.svelte";
 
   // 設定のメニュー(上の列の歯車)に置く、サインアウトのボタン。押したら確かめ、送れていないものが残っていれば、もう一度確かめる
   let confirmDialog: ConfirmDialog;

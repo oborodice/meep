@@ -1,7 +1,7 @@
 <script lang="ts">
-  import SyncStatus from "./sync/SyncStatus.svelte";
-  import { syncStatus } from "./sync/sync-status.svelte";
-  import UndoTrash from "./memos/UndoTrash.svelte";
+  import SyncStatus from "../sync/SyncStatus.svelte";
+  import { syncStatus } from "../sync/sync-status.svelte";
+  import UndoTrash from "../memos/UndoTrash.svelte";
 
   // space: 一覧の下に空けておく余白(一番下まで動かしても、最後のカードが知らせに隠れないように。App.svelte が足す)。
   // 知らせが出たら、知らせの上の端から画面の下の端まで(知らせの下の空きも含める。選んだ所を、空きの分だけ知らせに掛けないように)

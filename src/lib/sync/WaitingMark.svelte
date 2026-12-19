@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "../Icon.svelte";
+  import Icon from "../ui/Icon.svelte";
   // 読み上げ(aria-label)とマウスを重ねたとき(title)に出す言葉。
   // title だけでも読み上げに使われるが、title を読まない読み上げの仕組みもあるため、両方に付ける
   const LABEL = "未送信";

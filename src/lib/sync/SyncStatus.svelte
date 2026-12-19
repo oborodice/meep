@@ -14,8 +14,8 @@
 </script>
 
 <script lang="ts">
-  import WarningIcon from "../WarningIcon.svelte";
-  import LiveRegion, { NOTICE_ENTER } from "../LiveRegion.svelte";
+  import WarningIcon from "../ui/WarningIcon.svelte";
+  import LiveRegion, { NOTICE_ENTER } from "../ui/LiveRegion.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";

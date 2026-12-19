@@ -2,8 +2,8 @@ import { createRawSnippet } from "svelte";
 import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { tooltipText } from "../test/tooltip";
-import { cssColor } from "../test/color";
+import { tooltipText } from "../../test/tooltip";
+import { cssColor } from "../../test/color";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });

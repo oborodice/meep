@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { syncStatus } from "./sync/sync-status.svelte";
+  import { syncStatus } from "../sync/sync-status.svelte";
 
   // 取り消せない・大きな操作の前に出す確かめの画面。open() で開く。
   // message: 確かめる文言(画面の名前として読み上げる)。confirmLabel: 進めるボタンの名前。onconfirm: 進めたときの処理

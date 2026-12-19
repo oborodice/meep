@@ -1,5 +1,5 @@
 <script lang="ts">
-  import IconButton from "../../IconButton.svelte";
+  import IconButton from "../../ui/IconButton.svelte";
   import { cardBodyOf } from "../trash-focus";
   import type { Collapsible } from "./collapsible.svelte";
 

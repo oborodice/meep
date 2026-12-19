@@ -1,5 +1,5 @@
 import { APP_NAME } from "#shared/app";
-import { hasFinePointer } from "../../pointer";
+import { hasFinePointer } from "../../focus/pointer";
 
 // 画像を端末に保存する。
 // マウスが主でない端末(スマホ)では、共有の画面(Web Share)を開く(「画像を保存」で写真のアプリに入れられるように。

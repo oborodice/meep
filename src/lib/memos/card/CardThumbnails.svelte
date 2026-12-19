@@ -7,7 +7,7 @@
   import type { MemoImage } from "#shared/image";
   import ImageRemoveButton from "../../images/attach/ImageRemoveButton.svelte";
   import { viewer } from "../../images/viewer/viewer.svelte";
-  import { keepFocus } from "../../keep-focus";
+  import { keepFocus } from "../../focus/keep-focus";
   import { cardBodyOf } from "../trash-focus";
   import CardThumbnail from "./CardThumbnail.svelte";
 

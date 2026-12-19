@@ -1,5 +1,5 @@
 <script lang="ts">
-  import LiveRegion from "../../LiveRegion.svelte";
+  import LiveRegion from "../../ui/LiveRegion.svelte";
   import type { Attachments } from "./attachments.svelte";
   import { ShownFor } from "../../shown-for.svelte";
 

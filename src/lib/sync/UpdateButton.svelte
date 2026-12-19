@@ -1,6 +1,6 @@
 <script lang="ts">
   import { updateApp } from "./update";
-  import BusyLabel from "../BusyLabel.svelte";
+  import BusyLabel from "../ui/BusyLabel.svelte";
 
   // 新しい版に切り替える、更新ボタン。画面が古い(サーバが 409 を返した)と分かったところに、その文言の終わりに続けて置く。
   // 文の一部に見えるよう、下線の付いた文字にする(枠のあるボタンにすると、文言と離れて見えたため)。色は周りの文言に合わせる。

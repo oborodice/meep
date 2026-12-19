@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Icon, { CROSS } from "../../Icon.svelte";
-  import { keepFocus } from "../../keep-focus";
-  import { tooltip } from "../../tooltip";
+  import Icon, { CROSS } from "../../ui/Icon.svelte";
+  import { keepFocus } from "../../focus/keep-focus";
+  import { tooltip } from "../../ui/tooltip";
   import { focusAfterRemoval } from "./remove-focus";
 
   // 画像のサムネイルの右上に重ねる「×」。書く欄(付ける前の画像)とカード(添付した画像)で使う。

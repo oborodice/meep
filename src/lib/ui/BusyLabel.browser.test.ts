@@ -1,8 +1,8 @@
 import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
-import { cssColor } from "../test/color";
-import { placement, spinner } from "../test/placement";
+import { cssColor } from "../../test/color";
+import { placement, spinner } from "../../test/placement";
 import BusyLabel from "./BusyLabel.svelte";
 
 const text = createRawSnippet(() => ({ render: () => "<span>サインイン</span>" }));

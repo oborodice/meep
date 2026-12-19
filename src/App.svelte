@@ -8,7 +8,7 @@
   import { session } from "./lib/auth/session.svelte";
   import SyncButton from "./lib/sync/SyncButton.svelte";
   import { syncStatus } from "./lib/sync/sync-status.svelte";
-  import Notices from "./lib/Notices.svelte";
+  import Notices from "./lib/ui/Notices.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import { followThemeElsewhere } from "./lib/theme/theme";
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
@@ -17,9 +17,9 @@
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
-  import { reserveBottom } from "./lib/scroll-padding";
-  import { focusIfLost } from "./lib/lost-focus";
-  import { lastInputWasPointer } from "./lib/input-modality";
+  import { reserveBottom } from "./lib/focus/scroll-padding";
+  import { focusIfLost } from "./lib/focus/lost-focus";
+  import { lastInputWasPointer } from "./lib/focus/input-modality";
   import { categories } from "./lib/categories/categories.svelte";
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)

@@ -4,9 +4,9 @@
   import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
   import UpdateButton from "../sync/UpdateButton.svelte";
-  import BusyLabel from "../BusyLabel.svelte";
-  import WarningIcon from "../WarningIcon.svelte";
-  import LiveRegion from "../LiveRegion.svelte";
+  import BusyLabel from "../ui/BusyLabel.svelte";
+  import WarningIcon from "../ui/WarningIcon.svelte";
+  import LiveRegion from "../ui/LiveRegion.svelte";
   import { onMount } from "svelte";
 
   // interrupted: いつもの画面を使っている途中に、サーバがサインインを求めて(401)切り替わったか

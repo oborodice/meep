@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Icon, { CROSS } from "../../Icon.svelte";
-  import { emptyMessage, focusFirst } from "../../lost-focus";
+  import Icon, { CROSS } from "../../ui/Icon.svelte";
+  import { emptyMessage, focusFirst } from "../../focus/lost-focus";
   import { cardBodyOf, neighborFinder } from "../../memos/trash-focus";
   import { openBackLayer } from "../../nav/back-layer";
   import { syncStatus } from "../../sync/sync-status.svelte";
-  import { tooltip } from "../../tooltip";
+  import { tooltip } from "../../ui/tooltip";
   import ImageDownloadButton from "./ImageDownloadButton.svelte";
   import { isOnPicture } from "./picture-hit";
   import { SLOP_PX, Swipe } from "./swipe.svelte";

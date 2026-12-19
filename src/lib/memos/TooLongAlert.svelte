@@ -10,8 +10,8 @@
 </script>
 
 <script lang="ts">
-  import WarningIcon from "../WarningIcon.svelte";
-  import LiveRegion from "../LiveRegion.svelte";
+  import WarningIcon from "../ui/WarningIcon.svelte";
+  import LiveRegion from "../ui/LiveRegion.svelte";
 
   // 本文が長すぎるときの知らせ(長すぎる本文は、サーバが受け付けないため保存・追加しない)。
   // 書く欄とメモのカードで同じ文と見た目にする。長すぎないときは何も出さない。

@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { quietPeriod } from "../test/wait";
+import { quietPeriod } from "../../test/wait";
 import {
   contentStart,
   focusFirst,

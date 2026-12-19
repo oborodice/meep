@@ -1,5 +1,5 @@
 import { resize } from "../../autosize";
-import { reservedTop } from "../../scroll-padding";
+import { reservedTop } from "../../focus/scroll-padding";
 import { onTextStyleChange } from "../../text-style";
 
 // 折りたたむまでの行数(全てのメモのカードとゴミ箱のカードで共通。どちらも CardBody で使う)

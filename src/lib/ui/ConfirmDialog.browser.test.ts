@@ -2,14 +2,14 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
-import { fakeSyncStatus, resetSyncStatus } from "../test/fake-sync-status.svelte";
-import { focusStandIn } from "../test/stand-in";
-import { setViewport } from "../test/viewport";
-import { quietPeriod } from "../test/wait";
+import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
+import { focusStandIn } from "../../test/stand-in";
+import { setViewport } from "../../test/viewport";
+import { quietPeriod } from "../../test/wait";
 
 // 画面が古いか
-vi.mock("./sync/sync-status.svelte", async () => ({
-  syncStatus: (await import("../test/fake-sync-status.svelte")).fakeSyncStatus,
+vi.mock("../sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 
 beforeEach(resetSyncStatus);
