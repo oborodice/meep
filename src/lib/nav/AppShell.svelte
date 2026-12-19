@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import { APP_NAME } from "#shared/app";
   import LiveRegion from "../LiveRegion.svelte";
   import { MediaQuery } from "svelte/reactivity";
@@ -13,6 +13,7 @@
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../scroll-padding";
+  import { contentStart, focusFirst } from "../lost-focus";
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
@@ -153,6 +154,17 @@
     drawerOpen = false;
   }
 
+  // 「メモへ移動」: 広い画面では、サイドバーが中身より先にあり、キーボードでは全ての行をたどってから中身に着くため、飛ばせるようにする。
+  // 中身の最初の入力欄か空の文言を選ぶ(どれもなければ見出し。lost-focus.ts)。
+  // 中身そのもの(main)は選べるようにしない。余白を押したときにも選ばれ、ページの頭に落ちたら選び直す決まりが効かなくなるため。
+  // #main へは飛ばない(URL が変わり、履歴が増えるため)。狭い画面で引き出している間は、閉じてから選ぶ(後ろの中身は止めているため)
+  async function skipToMemos(e: MouseEvent) {
+    e.preventDefault();
+    drawerOpen = false;
+    await tick();
+    focusFirst(contentStart());
+  }
+
   function toggleSidebar() {
     sidebarOpen = !sidebarOpen;
     saveSidebarOpen(sidebarOpen);
@@ -167,6 +179,15 @@
   class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2"
   bind:offsetHeight={headerHeight}
 >
+  <!-- Tab で最初に選ぶ所。選んでいる間だけ、上の列のすぐ下(サイドバーの最初の行の上)に重ねて出す(並びをずらさないように。
+       上の列の中に出すと、画面の名前が半端に隠れたため)。選んでいない間は、読み上げにだけ出す -->
+  <a
+    href="#main"
+    class="btn btn-sm absolute top-full left-4 z-10 mt-4 shadow-sm not-focus:sr-only"
+    onclick={skipToMemos}
+  >
+    メモへ移動
+  </a>
   <!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
   <IconButton
     label="メニュー"
@@ -242,6 +263,7 @@
   <div class="drawer-content" inert={drawerOpen && !wide.current}>
     <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
     <main
+      id="main"
       class="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col gap-4 p-4"
       style:min-height={belowHeader}
     >
