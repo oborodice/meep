@@ -113,6 +113,32 @@ describe("書き込みと送信待ち", () => {
     expect(await getMemo("a")).toEqual(written);
   });
 
+  it("端末にないメモを、一部の項目だけで保存しても、何も書かず、積まず、失敗とも知らせない(ほかのタブや受け取りで消された後のため)", async () => {
+    const failed = vi.fn();
+    const queued = vi.fn();
+    onWriteFailed(failed);
+    onQueued(queued);
+    await expect(putMemo(memo("a", "直した"), ["body"])).resolves.toBeUndefined();
+    expect(await getMemo("a")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+    expect(failed).not.toHaveBeenCalled();
+    expect(queued).not.toHaveBeenCalled();
+  });
+
+  it("消した後に一部の項目だけで保存しても、消したメモは戻らず、送信待ちの delete も残る", async () => {
+    await save(memo("a"));
+    await remove("a");
+    await putMemo(memo("a", "直した"), ["body"]);
+    expect(await getMemo("a")).toBeUndefined();
+    expect(await getOutbox()).toEqual([entry("a", "delete")]);
+  });
+
+  it("端末にないメモでも、全部の項目で保存すれば(新しいメモ)、書いて積む", async () => {
+    await expect(putMemo(memo("a"), MEMO_FIELDS)).resolves.toEqual(memo("a"));
+    expect(await getMemo("a")).toEqual(memo("a"));
+    expect(await getOutbox()).toEqual([entry("a", "patch")]);
+  });
+
   it("メモの保存に失敗しても、投げずに終わる(失敗は、知らせて伝える)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     failNextWrite();
@@ -426,6 +452,14 @@ describe("外れた画像の片付け", () => {
     await memoWithImages();
     await applyRemoteCategories([remoteCategory("c")], 1);
     expect(await stored("x")).toEqual([true, true]);
+  });
+
+  it("一部の項目だけの保存では、渡したメモの画像ではなく、重ねて書いた行の画像と比べる(画像を変えていなければ消さない)", async () => {
+    await saveImage("x");
+    await saveSent(memo("a", "本文", { images: [memoImage("x")] }));
+    await putMemo(memo("a", "直した", { images: [] }), ["body"]);
+    expect(await stored("x")).toEqual([true, true]);
+    expect(await getMemo("a")).toMatchObject({ images: [memoImage("x")] });
   });
 
   it("片方だけ変わらない: 保存が途中で失敗したら、外した画像も消さない", async () => {

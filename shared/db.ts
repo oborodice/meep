@@ -272,7 +272,8 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 }
 
 // メモ・カテゴリ・画像への書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
-// op は、書き込みの結果(written)と、まだ送っていない前の送信待ち(current)から、送信待ちで何をするかを決める。
+// op は、書き込みの結果(written)と、まだ送っていない前の送信待ち(current)から、送信待ちで何をするかを決める
+// (undefined なら積まない。何も書かなかったとき用で、送る処理にも知らせない)。
 // 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出し、知らせる(onWriteFailed)。
 // 返す Promise は、書き込み終えたら、書き込みの結果(written)で解決する(失敗しても拒否せず、undefined で解決する。書き込みの最中かを知りたい呼び出し側のため)
 function writeWithOutbox<S extends OutboxStore, R>(
@@ -280,7 +281,10 @@ function writeWithOutbox<S extends OutboxStore, R>(
   id: string,
   write: (store: Store<S>, cleanup: ImageCleanupStores<WriteStores<S>>) => Promise<R>,
   // 書く置き場所(storeName)と違う置き場所の送信待ちは、型チェックで弾く
-  op: (written: R, current: OutboxEntry | undefined) => OutboxOp & { store: NoInfer<S> },
+  op: (
+    written: R,
+    current: OutboxEntry | undefined,
+  ) => (OutboxOp & { store: NoInfer<S> }) | undefined,
 ): Promise<R | undefined> {
   const token = crypto.randomUUID();
   const now = Date.now();
@@ -294,19 +298,21 @@ function writeWithOutbox<S extends OutboxStore, R>(
           write(tx.objectStore(storeName), cleanup),
           outbox.get(id),
         ]);
+        const next = op(written, current);
+        if (!next) return { written, queued: false };
         await outbox.put({
-          ...op(written, current),
+          ...next,
           id,
           token,
           // まだ送っていない前の変更があれば、その積んだ時刻を引き継ぐ
           queuedAt: current?.queuedAt ?? now,
         });
-        return written;
+        return { written, queued: true };
       };
       return Promise.all([queue(), tx.done]);
     })
-    .then(([written]) => {
-      queuedListeners.notify();
+    .then(([{ written, queued }]) => {
+      if (queued) queuedListeners.notify();
       return written;
     })
     .catch((error: unknown) => {
@@ -370,10 +376,12 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
   );
 }
 
-// メモを保存する。fields は手元で変えた項目で、端末の今の行に、その項目だけを重ねて書く(省くと全部。端末になければ、メモをそのまま書く)。
+// メモを保存する。fields は手元で変えた項目で、端末の今の行に、その項目だけを重ねて書く(省くと全部)。
 // 変えていない項目は今の行のまま残す(保存より先に、受け取りがほかの端末の変更を書いていても、古い値で戻さないように)。
+// 端末になければ、全部の項目を渡したとき(新しいメモ)だけ、メモをそのまま書く。一部の項目だけなら、ほかのタブや受け取りで
+// 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
-// 返す Promise は、書いた行で解決する(失敗したら undefined)
+// 返す Promise は、書いた行で解決する(失敗したとき・何も書かなかったときは undefined)
 export function putMemo(
   memo: Memo,
   fields: readonly MemoField[] = MEMO_FIELDS,
@@ -383,16 +391,18 @@ export function putMemo(
     memo.id,
     async (memos, cleanup) => {
       const before = await memos.get(memo.id);
+      if (!before && MEMO_FIELDS.some((field) => !fields.includes(field))) return undefined;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
       await dropRemovedImages(cleanup, before?.images ?? [], next.images);
       await memos.put(next);
       return { next, changed: changedFields(before, next) };
     },
-    ({ changed }, current) => ({
-      store: "memos",
-      op: "patch",
-      changed: mergeChanged(current, changed),
-    }),
+    (written, current) =>
+      written && {
+        store: "memos",
+        op: "patch",
+        changed: mergeChanged(current, written.changed),
+      },
   ).then((written) => written?.next);
 }
 
