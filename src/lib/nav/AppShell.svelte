@@ -235,7 +235,9 @@
     style:top={headerHeight === undefined ? undefined : `${headerHeight}px`}
     style:height={belowHeader}
   >
-    <label for="sidebar" aria-label="メニューを閉じる" class="drawer-overlay"></label>
+    <!-- 外を押して閉じるための幕(daisyUI)。読み上げには出さない(広い画面でも読み上げからは押せてしまい、隠れた引き出しが開いたことになるため。
+         閉じるのは Esc・メニューのボタンでできる) -->
+    <label for="sidebar" class="drawer-overlay" aria-hidden="true"></label>
     <Sidebar onnavigate={() => (drawerOpen = false)} />
   </div>
   <!-- 引き出している間は、後ろの中身を操作できなくする(Tab でたどれず、読み上げでも読まない)。上の列は、閉じるために残す -->

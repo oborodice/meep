@@ -73,6 +73,11 @@ function column(): Element {
   return sidebar.element().parentElement!;
 }
 
+// 狭い画面で、引き出したサイドバーの外を覆う幕(押すと閉じる)。読み上げに出さないため、名前では探せない
+function overlay() {
+  return page.elementLocator(column().querySelector(".drawer-overlay")!);
+}
+
 describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
   // サイドバーの列と、その中で動いているもの
   function sidebarAnimations() {
@@ -343,8 +348,15 @@ describe("狭い画面", () => {
     await menuButton.click();
     await expect.element(sidebar).toBeVisible();
     await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
-    await page.getByLabelText("メニューを閉じる").click({ position: { x: 380, y: 400 } });
+    await overlay().click({ position: { x: 380, y: 400 } });
     await expect.element(sidebar).not.toBeVisible();
+  });
+
+  it("外を覆う幕は、読み上げに出さない(広い画面で読み上げから押すと、隠れた引き出しが開いたことになり、後で狭くしたときに勝手に開くため)", async () => {
+    await show();
+    await expect.element(overlay()).toHaveAttribute("aria-hidden", "true");
+    await expect.element(overlay()).not.toHaveAccessibleName();
+    expect(page.getByLabelText("メニューを閉じる").query()).toBeNull();
   });
 
   it("引き出しても上の列の下から出し(一番上の項目を上の列の裏に隠さない)、同じメニューのボタンで閉じられる", async () => {
@@ -458,10 +470,7 @@ describe("狭い画面", () => {
     it.each([
       ["Esc", () => userEvent.keyboard("{Escape}")],
       ["メニューのボタン", () => menuButton.click()],
-      [
-        "外を押す",
-        () => page.getByLabelText("メニューを閉じる").click({ position: { x: 380, y: 400 } }),
-      ],
+      ["外を押す", () => overlay().click({ position: { x: 380, y: 400 } })],
       ["画面を選ぶ", () => page.getByRole("link", { name: "ゴミ箱" }).click()],
     ])("%sで閉じたら、選んでいる場所をメニューのボタンに戻す", async (_, close) => {
       await show();
@@ -639,8 +648,7 @@ describe("広い画面", () => {
   it("閉じている途中も、暗い幕を出さない(狭い画面の引き出しの幕。閉じた一瞬に中身が暗くなり、光ったように見えたため)", async () => {
     await show();
     await menuButton.click();
-    const overlay = page.getByLabelText("メニューを閉じる", { exact: true }).element();
-    expect(getComputedStyle(overlay).backgroundColor).toBe(cssColor("transparent"));
+    expect(getComputedStyle(overlay().element()).backgroundColor).toBe(cssColor("transparent"));
   });
 
   it("閉じたら、サイドバーの中は Tab で選べない", async () => {
