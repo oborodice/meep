@@ -127,7 +127,7 @@
         card={() => article}
         bind:textarea
         {...tooLongInput(memo.body, tooLongId)}
-        oninput={(e) => memos.update(memo.id, { body: e.currentTarget.value })}
+        oninput={(e) => memos.update(memo.id, e.currentTarget.value)}
         onpaste={onImagePaste((files) => void attach(files))}
         onfocus={() => bubble.update()}
         onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}

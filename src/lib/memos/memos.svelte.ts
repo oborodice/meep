@@ -77,13 +77,14 @@ function markChanged(id: string, ...fields: MemoField[]): void {
   unsaved.set(id, new Set([...(unsaved.get(id) ?? []), ...fields]));
 }
 
-// 受け取った変更より、手元の値を残す項目(まだ保存していない・書き込んでいる最中の項目と、本文が長すぎる間の本文)
+// 手元で変えて、まだ端末に書き込み終えていない項目(まだ保存していない・書き込んでいる最中の項目)
+function editingFields(id: string): Set<MemoField> {
+  return new Set([...(unsaved.get(id) ?? []), ...(writing.get(id) ?? [])]);
+}
+
+// 受け取った変更より、手元の値を残す項目(書き込み終えていない項目と、本文が長すぎる間の本文)
 function keptFields(id: string): Set<MemoField> {
-  return new Set([
-    ...(unsaved.get(id) ?? []),
-    ...(writing.get(id) ?? []),
-    ...(heldBodies.has(id) ? (["body"] as const) : []),
-  ]);
+  return new Set([...editingFields(id), ...(heldBodies.has(id) ? (["body"] as const) : [])]);
 }
 
 // 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモに持たせる形
@@ -143,6 +144,17 @@ function deleteNow(id: string): void {
 function clearUndo(): void {
   clearTimeout(undoTimer);
   justTrashed = null;
+}
+
+// 消したメモを一覧から外し、そのメモについて持っているものも捨てる(書き込んでいる最中の保存は、終われば外れる)。
+// ロックは呼んだ側で外す(まとめて消すときに、1回で済ませるため)
+function forget(id: string): void {
+  // もう戻せないため、取り消しの表示を消す
+  if (justTrashed === id) clearUndo();
+  cancelSave(id);
+  unsaved.delete(id);
+  heldBodies.delete(id);
+  removeById(all, id);
 }
 
 // ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
@@ -231,16 +243,16 @@ export const memos = {
 
   // 本文が長すぎる(サーバが受け付けない)間は、画面にだけ出して保存しない(書く欄で追加できないのと同じ)。
   // その前に待っていた保存は、長くなる前の本文で済ませる。短くしたら、ふつうに保存する
-  update(id: string, patch: { body?: string }): void {
+  update(id: string, body: string): void {
     const i = indexOf(id);
     if (i === -1) return;
-    if (patch.body !== undefined && isTooLong(patch.body)) {
+    if (isTooLong(body)) {
       if (!heldBodies.has(id)) heldBodies.set(id, all[i].body);
-      all[i] = { ...all[i], body: patch.body };
+      all[i] = { ...all[i], body };
       return;
     }
     heldBodies.delete(id);
-    all[i] = { ...all[i], ...patch, updatedAt: Date.now() };
+    all[i] = { ...all[i], body, updatedAt: Date.now() };
     markChanged(id, "body", "updatedAt");
     saveLater(id);
   },
@@ -322,12 +334,8 @@ export const memos = {
   // ゴミ箱に入れずに、取り消しも出さずに、完全に削除する。空にしたカード(取り消して空のカードに戻す意味がないため)と、
   // ゴミ箱の「完全に削除」(画面で確かめてから呼ぶ)で使う
   deleteForever(id: string): void {
-    const i = indexOf(id);
-    if (i === -1) return;
-    if (justTrashed === id) clearUndo();
-    all.splice(i, 1);
-    cancelSave(id);
-    unsaved.delete(id);
+    if (indexOf(id) === -1) return;
+    forget(id);
     updateEditsLock();
     deleteNow(id);
   },
@@ -340,22 +348,18 @@ export const memos = {
   // ほかのタブからの知らせと、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
   // ここでは保存も送信待ちへの積み込みもしない
   applyRemote({ saved, deleted }: AppliedChanges): void {
-    for (const id of deleted) {
-      // 取り消しを出している間に、ほかで削除された。もう戻せないため、取り消しの表示を消す
-      if (justTrashed === id) clearUndo();
-      cancelSave(id);
-      unsaved.delete(id);
-      heldBodies.delete(id);
-      removeById(all, id);
-    }
+    for (const id of deleted) forget(id);
     updateEditsLock();
     for (const memo of saved) {
       // 手元で変えて、まだ端末に書き込み終えていない項目(保存を待っている・書き込んでいる最中)と、本文が長すぎる間の本文は、
       // 手元の値を残す。手元の変更が後から送られて勝つ(長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする
       // (保存は変えた項目だけを送るため、ほかの項目を古いまま画面に残すと、送った後も画面だけ古い値になる)。
-      // 長すぎる間に戻す本文は、受け取った本文にする(端末に保存されているのは、受け取った本文のため)
+      // 長すぎる間に戻す本文は、受け取った本文にする(端末に保存されているのは、受け取った本文のため)。
+      // ただし、長くなる前の本文を、まだ書き込み終えていない(0.5秒待ちの間・書き込んでいる最中)なら、その本文のままにする
+      // (ほかの本文の編集と同じく、手元の編集が後から送られて勝つため)
       const local = all[indexOf(memo.id)];
-      if (heldBodies.has(memo.id)) heldBodies.set(memo.id, memo.body);
+      if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
+        heldBodies.set(memo.id, memo.body);
       const next = local ? { ...memo, ...pickFields(local, keptFields(memo.id)) } : memo;
       putById(all, next);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
