@@ -76,7 +76,8 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
   );
 
   const db = c.var.db;
-  await withNextSeq(db, [
+  // 結果は、番号を増やす文(withNextSeq が先頭に足す)・書き込み・削除の届け直しの順
+  const [, upserted] = await withNextSeq(db, [
     [
       db
         .insert(memos)
@@ -85,15 +86,19 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
           target: memos.id,
           set: { ...changes, seq: currentSeq },
           setWhere: isNull(memos.deletedAt),
-        }),
+        })
+        .returning({ id: memos.id }),
       resendDeletion(db, memos, id),
     ],
   ]);
 
-  // 画像の一覧を変えたとき(作るときも)だけ、置かれていない画像を確かめる(本文を直すたびに、R2 を読まないように)
-  const missingImages = changed.includes("images")
-    ? await missingImagesOf(c.env.IMAGES, input.images)
-    : [];
+  // 画像の一覧を変えたとき(作るときも)だけ、置かれていない画像を確かめる(本文を直すたびに、R2 を読まないように)。
+  // 削除済みのメモでは確かめない(もうないメモのために、端末が画像を送り直さないように)。
+  // 削除済みかは、書き込みが返した行で分かる(削除済みなら書き換えず、行を返さない。別に読み直さずに済む)
+  const missingImages =
+    changed.includes("images") && upserted.length > 0
+      ? await missingImagesOf(c.env.IMAGES, input.images)
+      : [];
   return c.json({ missingImages } satisfies MemoPatchResponse);
 });
 
