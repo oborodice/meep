@@ -103,7 +103,8 @@ export function contrastOver(color: string, background: string[]): number {
 
 // 要素の文字色(アイコンは currentColor で描く)と、見えている背景のコントラスト比(1〜21)。
 // 文字色が薄い色(text-base-content/70 等)のときは、背景の上に重ねた色で比べる(白い紙の上に重ねると、暗いテーマで高く出る)。
-export async function contrastWithBackground(element: Element): Promise<number> {
+// 文字でない印(行の縦の線等)は、その色を渡す
+export async function contrastWithBackground(element: Element, color?: string): Promise<number> {
   await animationsDone(element);
-  return contrastOver(getComputedStyle(element).color, backgroundLayers(element));
+  return contrastOver(color ?? getComputedStyle(element).color, backgroundLayers(element));
 }
