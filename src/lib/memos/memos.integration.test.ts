@@ -730,6 +730,19 @@ describe("受け取った変更(applyRemote)", () => {
     expect((await getMemo("a"))?.body).toBe("手元の編集");
   });
 
+  it("保存を始めた直後(端末に書き込み終える前)に、それより前に始まった受け取りが届いても、打った本文を戻さない", async () => {
+    const { memos, getMemo, applyRemoteMemos } = await loadThree();
+    memos.update("a", { body: "手元の編集" });
+    // 受け取りが端末に書き込み始めた後に、保存の時刻が来る(保存は、受け取りの書き込みの後に、端末に書き込む)
+    const receiving = applyRemoteMemos([{ ...writtenAt("a", 1, "前の内容"), deletedAt: null }], 1);
+    vi.advanceTimersByTime(500);
+    memos.applyReceived(await receiving);
+    expect(inList(memos, "a")?.body).toBe("手元の編集");
+
+    await idle();
+    expect((await getMemo("a"))?.body).toBe("手元の編集");
+  });
+
   it("入力中のメモでも、本文のほかは受け取った変更を出し、保存しても戻さない", async () => {
     const { memos, getMemo, helpers } = await loadThree();
     memos.update("a", { body: "手元の編集" });

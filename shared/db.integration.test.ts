@@ -99,6 +99,19 @@ describe("書き込みと送信待ち", () => {
     expect(failed).not.toHaveBeenCalled();
   });
 
+  it("メモの保存は、書き込み終えて(送る処理に知らせて)から終わる(書き込みの最中かを、使う側が知れるように)", async () => {
+    const queued = vi.fn();
+    onQueued(queued);
+    await putMemo(memo("a"));
+    expect(queued).toHaveBeenCalledOnce();
+  });
+
+  it("メモの保存に失敗しても、投げずに終わる(失敗は、知らせて伝える)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    failNextWrite();
+    await expect(putMemo(memo("a"))).resolves.toBeUndefined();
+  });
+
   it("片方だけ残らない: 途中で失敗したら、メモも送信待ちも残さない", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     failNextWrite();
