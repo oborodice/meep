@@ -22,6 +22,9 @@ jobs:
     steps:
       # 使う Actions は、書き換えられないようにコミットの番号で固定する(更新は Dependabot が届ける)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # トークンを .git/config に残さない(後のステップで動く依存パッケージに読まれないように。git で push はしない)
+        with:
+          persist-credentials: false
       # 手元と同じ版の Node を入れる(mise.toml)
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       # テスト用の Chromium も、postinstall で入る
