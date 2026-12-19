@@ -345,8 +345,22 @@ describe("画像", () => {
     expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
   });
 
+  it("サーバから読んだ画像は、メモに付いていれば残し、送信待ちには積まない", async () => {
+    await saveSent(memo("a", "本文", { images: [memoImage("i")] }));
+    await putReceivedImage("i", "thumb", new Blob(["x"]));
+    expect(await (await getImage("i", "thumb"))?.text()).toBe("x");
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("サーバから読んだ画像が、どのメモにも付いていなければ残さない(読んでいる間に、受け取った変更で外れた・消えた)", async () => {
+    await saveSent(memo("a", "本文", { images: [memoImage("other")] }));
+    await putReceivedImage("i", "thumb", new Blob(["x"]));
+    expect(await getImage("i", "thumb")).toBeUndefined();
+  });
+
   it("積み直す(requeueImages)と、端末に両方残っている画像だけを送信待ちに積み、積んだかを返す", async () => {
     await saveImage("both");
+    await saveSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
     await putReceivedImage("thumbOnly", "thumb", new Blob(["x"]));
     await clearOutbox();
 
@@ -355,7 +369,9 @@ describe("画像", () => {
   });
 
   it("積み直せる画像がなければ、何も積まず false", async () => {
+    await saveSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
     await putReceivedImage("thumbOnly", "thumb", new Blob(["x"]));
+    expect(await getImage("thumbOnly", "thumb")).toBeDefined();
     expect(await requeueImages(["thumbOnly", "absent"])).toBe(false);
     expect(await getOutbox()).toEqual([]);
   });

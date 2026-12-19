@@ -157,9 +157,20 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
   return (await (await connection()).get("images", [id, kind]))?.blob;
 }
 
-// サーバから読んだ画像を、端末に残す。送信待ちには積まない(サーバから来たものを送り返さないため)
+// サーバから読んだ画像を、端末に残す。送信待ちには積まない(サーバから来たものを送り返さないため)。
+// どのメモにも付いていなければ残さない。読んでいる間に、受け取った変更でメモから外れた・メモごと消えた画像は、
+// もう端末から消してあり、ここで書き戻すと、誰も片付けずに残り続けるため。
+// 外れた画像を消す受け取りと前後しないよう、メモを調べるのも書くのも、1つのトランザクションで行う。
+// 画像からメモを引く手立てはないため、メモを全部調べる。この端末で付けた画像は putImage で残すため、ここは通らない
 export async function putReceivedImage(id: string, kind: ImageKind, blob: Blob): Promise<void> {
-  await (await connection()).put("images", { id, kind, blob });
+  const tx = (await connection()).transaction(["memos", "images"], "readwrite");
+  const write = async () => {
+    const memos = await tx.objectStore("memos").getAll();
+    if (memos.some((memo) => memo.images.some((image) => image.id === id))) {
+      await tx.objectStore("images").put({ id, kind, blob });
+    }
+  };
+  await Promise.all([write(), tx.done]);
 }
 
 // サーバからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
