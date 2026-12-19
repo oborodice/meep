@@ -1,6 +1,12 @@
 import { afterEach, expect, it } from "vitest";
 import { quietPeriod } from "../test/wait";
-import { focusFirst, focusIfLost, nextOrPrevious, refocusRemovedRow } from "./lost-focus";
+import {
+  contentStart,
+  focusFirst,
+  focusIfLost,
+  nextOrPrevious,
+  refocusRemovedRow,
+} from "./lost-focus";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -30,6 +36,21 @@ it("候補のうち、画面にある最初のものを選ぶ。どれもなけ�
   expect(document.activeElement).toBe(button(second));
   focusFirst(button(first));
   expect(document.activeElement).toBe(document.querySelector("h1"));
+});
+
+it("中身の始めは、中身の最初の入力欄、なければ空の文言(中身の外の入力欄は見ない)", () => {
+  document.body.innerHTML =
+    '<textarea>外</textarea><main><p tabindex="-1" data-empty-message>空</p></main>';
+  expect(contentStart()).toBe(document.querySelector("[data-empty-message]"));
+  document
+    .querySelector("main")!
+    .append(
+      Object.assign(document.createElement("textarea"), { value: "一つ目" }),
+      document.createElement("textarea"),
+    );
+  expect(contentStart()).toHaveProperty("value", "一つ目");
+  document.body.innerHTML = "<main></main>";
+  expect(contentStart()).toBeNull();
 });
 
 it("止めた所(inert)の中の候補は、選べないため飛ばす", () => {
