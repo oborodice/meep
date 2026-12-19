@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
+import { leadingWarning } from "../../test/warning";
 import SyncStatus, { focusableUpdateButton } from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -124,6 +125,53 @@ it("ふだんの知らせは、赤にしない(自動で送り直し、利用者
   Object.assign(fakeSyncStatus, { pending: 1, online: false });
   await render(SyncStatus);
   expect(await isRed()).toBe(false);
+});
+
+describe("注意の印(色が見分けにくくても、急ぎの知らせと分かるように)", () => {
+  // 知らせの枠
+  const box = () => notice.element().firstElementChild!;
+
+  it.each([
+    ["1日以上残っている", { pending: 1, stale: true }],
+    ["端末に保存できない", { saveFailed: true }],
+    ["画面が古い", { outdated: true }],
+  ])("急ぎの知らせ(%s)は、文の前に印を付け", async (_, state) => {
+    Object.assign(fakeSyncStatus, state);
+    await render(SyncStatus);
+    await expect.element(urgent).not.toBeEmptyDOMElement();
+    expect(leadingWarning(box())).not.toBeNull();
+  });
+
+  it.each([
+    ["オフライン", { pending: 1, online: false }],
+    ["送り直している", { pending: 1, failing: true }],
+    ["同期しました", { result: "done" }],
+    ["同期できませんでした", { result: "failed" }],
+  ] as const)("ふだんの知らせ(%s)には、印を付けない", async (_, state) => {
+    Object.assign(fakeSyncStatus, state);
+    await render(SyncStatus);
+    await expect.element(calm).not.toBeEmptyDOMElement();
+    expect(box().querySelector("svg")).toBeNull();
+  });
+
+  it("急ぎとふだんを行き来したら、印も付け外しする。文は変えない", async () => {
+    const OFFLINE = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
+    const STALE = "未送信のメモが1件、1日以上残っています。通信の状態を確認してください。";
+    Object.assign(fakeSyncStatus, { pending: 1, online: false });
+    await render(SyncStatus);
+    await expect.element(calm).not.toBeEmptyDOMElement();
+    expect(leadingWarning(box())).toBeNull();
+
+    fakeSyncStatus.stale = true;
+    await expect.element(urgent).not.toBeEmptyDOMElement();
+    expect(leadingWarning(box())).not.toBeNull();
+    expect(urgent.element().textContent?.trim()).toBe(STALE);
+
+    fakeSyncStatus.stale = false;
+    await expect.element(calm).not.toBeEmptyDOMElement();
+    expect(leadingWarning(box())).toBeNull();
+    expect(calm.element().textContent?.trim()).toBe(OFFLINE);
+  });
 });
 
 const STOPPED = "新しいバージョンがあります。更新するまで、メモの追加や編集はできません。";

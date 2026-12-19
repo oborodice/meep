@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import WarningIcon from "../WarningIcon.svelte";
   import LiveRegion from "../LiveRegion.svelte";
 
   // 本文が長すぎるときの知らせ(長すぎる本文は、サーバが受け付けないため保存・追加しない)。
@@ -23,10 +24,12 @@
 <!-- すぐ読む囲み(LiveRegion)には、決まった文だけを入れる。文字数も入れると、打つたびに知らせ全体を読み直すため。
      文字数は囲みの外に続け、入力欄の説明(id)には両方を含める。文字数は、見せる形(「/」で区切る)と読み上げる文を分ける。
      長すぎないときは、大きさのないまま並びの外に置く(LiveRegion と同じ。書く欄・カードの中に間を空けない) -->
-<div class={["text-sm text-error", !tooLong && "absolute"]} {id}>
-  <LiveRegion shown={tooLong} urgent class="inline">メモが長すぎます</LiveRegion>{#if tooLong}<span
-      aria-hidden="true"
-    >
-      （{lengthLabel(body)}）。
-    </span><span class="sr-only">（{spokenLengthLabel(body)}）。</span>{/if}
+<div class={["text-sm text-error", tooLong ? "flex gap-1.5" : "absolute"]} {id}>
+  {#if tooLong}<WarningIcon />{/if}<span>
+    <LiveRegion shown={tooLong} urgent class="inline">
+      メモが長すぎます
+    </LiveRegion>{#if tooLong}<span aria-hidden="true">
+        （{lengthLabel(body)}）。
+      </span><span class="sr-only">（{spokenLengthLabel(body)}）。</span>{/if}
+  </span>
 </div>

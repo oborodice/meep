@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+  import WarningIcon from "../WarningIcon.svelte";
   import LiveRegion, { NOTICE_ENTER } from "../LiveRegion.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
@@ -102,16 +103,21 @@
 
 <!-- 画面の下に重ねて出す知らせの1つ(Notices.svelte。出し入れで、書く欄や一覧がずれないように)。
      ふだんは自動で送り直し、利用者がすることはないため、目立つ色(赤・黄)にせず控えめな色にする。
-     1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にする。
+     1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にし、文の前に注意の印を付ける
+     (色の見分けにくい人にも、ふだんの知らせと違うと分かるように。ほかの赤の知らせも同じ)。
      画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため)。
      文言と更新ボタンは1つの span に入れ、知らせの枠(alert。中を横に並べる)の中でも、文として続けて折り返す -->
 <!-- 読み上げの囲みは、急ぎ(赤。読んでいる途中でもすぐ読む)とふだん(今の読み上げの後に読む)の2つを置き、
      知らせの急ぎかどうかで、どちらかに入れる(LiveRegion.svelte。囲みの種類は途中で変えられないため) -->
 {#snippet body()}
   <div
-    class={["alert text-sm", NOTICE_ENTER, notice?.urgent ? "text-error" : "text-base-content/70"]}
+    class={[
+      "alert gap-1.5 text-sm",
+      NOTICE_ENTER,
+      notice?.urgent ? "text-error" : "text-base-content/70",
+    ]}
   >
-    <span>
+    {#if notice?.urgent}<WarningIcon />{/if}<span>
       {notice?.text}{#if syncStatus.outdated}<UpdateButton
           bind:element={updateButton}
           covered={actionsCovered}

@@ -5,6 +5,7 @@ import { resumeSync } from "../sync/sync";
 import SignInForm from "./SignInForm.svelte";
 import { quietPeriod } from "../../test/wait";
 import { spinner } from "../../test/placement";
+import { leadingWarning } from "../../test/warning";
 import { type SignInResult, session } from "./session.svelte";
 
 // サインインと同期の再開の行き先。サーバとのやり取りは、session と sync のテストで確かめている
@@ -127,13 +128,17 @@ describe("サインインの結果", () => {
       { kind: "failed" },
       "サインインできませんでした。通信の状態を確認し、再度試してください。",
     ],
-  ])("%sときは、そう伝え、打ち直せるようパスフレーズを残す", async (_, result, message) => {
-    await render(SignInForm);
-    await signIn(result);
-    await expect.element(alert).toHaveTextContent(message);
-    await expect.element(passphrase).toHaveValue(TYPED);
-    expect(resumeSync).not.toHaveBeenCalled();
-  });
+  ])(
+    "%sときは、文の前に注意の印を付けてそう伝え、打ち直せるようパスフレーズを残す",
+    async (_, result, message) => {
+      await render(SignInForm);
+      await signIn(result);
+      await expect.element(alert).toHaveTextContent(message);
+      expect(leadingWarning(alert.element().firstElementChild!)).not.toBeNull();
+      await expect.element(passphrase).toHaveValue(TYPED);
+      expect(resumeSync).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("失敗の文と、パスフレーズの欄の結び付け", () => {
