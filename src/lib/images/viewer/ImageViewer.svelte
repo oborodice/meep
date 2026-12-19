@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import Icon, { CROSS } from "../../Icon.svelte";
   import { openBackLayer } from "../../nav/back-layer";
+  import { syncStatus } from "../../sync/sync-status.svelte";
   import ImageDownloadButton from "./ImageDownloadButton.svelte";
   import { isOnPicture } from "./picture-hit";
   import { SLOP_PX, Swipe } from "./swipe.svelte";
@@ -37,6 +38,13 @@
     backLayer = openBackLayer(() => dialog.close());
     // 閉じずに消えるのは、画面ごと切り替わるとき(サインイン画面になった等)だけのため、選択は戻さない
     return () => backLayer?.dispose();
+  });
+
+  // 画面が古くなったら閉じる。開いた所(カード・書く欄)が止まり(inert)、閉じたときに選択を戻す先を選べず、ページの頭に落ちるため。
+  // 止める前に閉じ、開いたボタンに選択を戻して、止めた所を選んでいたときと同じく選び直させる(SyncStatus.svelte。ConfirmDialog.svelte と同じ)
+  $effect.pre(() => {
+    // 描く前(bind:this の前)にも動くため、まだないことがある
+    if (syncStatus.outdated) dialog?.close();
   });
 
   // dialog が閉じたら、履歴の印を戻し(「戻る」で閉じたときは、もう戻っている)、呼んだ側に知らせる

@@ -524,6 +524,18 @@ describe("画像の拡大表示", () => {
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(last).toHaveFocus();
   });
+
+  it("開いている間に画面が古くなったら、閉じて、更新ボタンを選ぶ(開いたカードが止まり、閉じた後に選択を戻せないため)", async () => {
+    fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
+    await render(App);
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    page.getByRole("button", { name: "画像1を拡大表示" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(dialog).toBeVisible();
+    fakeSyncStatus.outdated = true;
+    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(dialog).not.toBeInTheDocument();
+  });
 });
 
 describe("ファイルを落とす", () => {
