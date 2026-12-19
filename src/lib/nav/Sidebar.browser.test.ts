@@ -204,6 +204,43 @@ describe("カテゴリを消したときに選ぶ場所(押したボタンは行
   });
 });
 
+describe("選んでいる行のカテゴリが、ほかの端末・タブで消されたとき", () => {
+  beforeEach(() => {
+    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+  });
+  const removeShopping = () => (fakeCategories.list = [category("c2", "仕事")]);
+  const work = page.getByRole("link", { name: "仕事" });
+
+  it("リンクなら、消したときと同じく、隣のカテゴリの行を選ぶ", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    (shopping.element() as HTMLElement).focus();
+    removeShopping();
+    await expect.element(work).toHaveFocus();
+  });
+
+  it("名前の入力欄・削除の確かめの画面でも、隣を選ぶ(行と一緒に消えるため)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    await expect.element(nameInput).toHaveFocus();
+    removeShopping();
+    await expect.element(work).toHaveFocus();
+    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+    await userEvent.click(page.getByRole("button", { name: "「仕事」を削除" }), { force: true });
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    fakeCategories.list = [category("c1", "買い物")];
+    await expect.element(shopping).toHaveFocus();
+  });
+
+  it("ほかの行を選んでいたら、そのまま", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    (work.element() as HTMLElement).focus();
+    removeShopping();
+    await expect.element(shopping).not.toBeInTheDocument();
+    await quietPeriod();
+    await expect.element(work).toHaveFocus();
+  });
+});
+
 describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput のテスト)", () => {
   beforeEach(() => {
     fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];

@@ -4,9 +4,12 @@
   import EmptyMessage from "./EmptyMessage.svelte";
   import IncrementalList from "./IncrementalList.svelte";
   import { memos } from "./memos.svelte";
+  import { followCards } from "./trash-focus";
 
   // list: 並べるメモ。empty: メモがないときに伝える文言
   let { list, empty }: { list: readonly Memo[]; empty: string } = $props();
+
+  $effect.pre(followCards(() => list));
 </script>
 
 <!-- メモがないときの表示は、端末の保存から読み終えてから出す(読み込みの間に一瞬出ないように) -->

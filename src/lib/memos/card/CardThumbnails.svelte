@@ -8,6 +8,7 @@
   import ImageRemoveButton from "../../images/attach/ImageRemoveButton.svelte";
   import { viewer } from "../../images/viewer/viewer.svelte";
   import { keepFocus } from "../../keep-focus";
+  import { cardBodyOf } from "../trash-focus";
   import CardThumbnail from "./CardThumbnail.svelte";
 
   // カードに添付した画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
@@ -38,6 +39,16 @@
     list?.querySelector<HTMLElement>(`[data-start="${refocus}"]`)?.focus();
     refocus = undefined;
   });
+
+  // 選んでいる画像のボタン(開く・「×」)が、ほかの端末・タブで画像が外されて消えるなら、カードの本文を選ぶ
+  // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ
+  $effect.pre(() => {
+    const ids = new Set(images.map((image) => image.id));
+    const row = [...(list?.querySelectorAll<HTMLElement>("[data-image]") ?? [])].find((item) =>
+      item.contains(document.activeElement),
+    );
+    if (list && row && !ids.has(row.dataset.image ?? "")) cardBodyOf(list)?.focus();
+  });
 </script>
 
 <!-- 押すと、start 枚目(0から数える)の画像から大きく見る。
@@ -65,7 +76,7 @@
     aria-label="添付した画像"
   >
     {#each shown as image, i (image.id)}
-      <li class="relative">
+      <li class="relative" data-image={image.id}>
         <div class={frame}><CardThumbnail id={image.id} label="画像{i + 1}" /></div>
         <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
         {@render openButton(i, `画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}

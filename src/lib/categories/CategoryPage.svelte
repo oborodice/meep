@@ -1,5 +1,6 @@
 <script lang="ts">
   import { inCategory } from "#shared/memo";
+  import { focusIfLost } from "../lost-focus";
   import MemoForm from "../memos/MemoForm.svelte";
   import MemoList from "../memos/MemoList.svelte";
   import { memos } from "../memos/memos.svelte";
@@ -17,6 +18,17 @@
   // 端末の保存から読み終えるまでは、まだないとは言えないため待つ。開いている間にほかで消されたときも、ここで移る
   $effect(() => {
     if (categories.loaded && !current) route.replace(ALL);
+  });
+
+  // 中身(書く欄・カード)を選んでいる間に消えたなら、移った先の見出しを選ぶ(移った先の書く欄が選ばれたら、そのまま)。
+  // 消える前(画面を書き換える前)に確かめる
+  $effect.pre(() => {
+    if (
+      categories.loaded &&
+      !current &&
+      document.querySelector("main")?.contains(document.activeElement)
+    )
+      void focusIfLost();
   });
 </script>
 

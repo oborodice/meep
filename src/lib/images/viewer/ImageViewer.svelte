@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Icon, { CROSS } from "../../Icon.svelte";
+  import { focusFirst } from "../../lost-focus";
+  import { cardBodyOf, neighborFinder } from "../../memos/trash-focus";
   import { openBackLayer } from "../../nav/back-layer";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import ImageDownloadButton from "./ImageDownloadButton.svelte";
@@ -34,6 +36,7 @@
   // どの閉じ方(閉じるボタン・Esc・スマホの「戻る」・絵の外を押す)も、dialog を閉じ、閉じた知らせ(close)で片付ける。
   // 消す前に dialog を閉じるのは、開いたまま消すと、選択が開く前の場所に戻らず、ページ全体に落ちるため
   onMount(() => {
+    rememberOpener();
     dialog.showModal();
     // 「戻る」で印が戻ったら、dialog を閉じる(印はもう戻っているため、close では戻さない)
     backLayer = openBackLayer(() => dialog.close());
@@ -48,9 +51,30 @@
     if (syncStatus.outdated) dialog?.close();
   });
 
+  // 開いた所(開くボタン・書いていた本文)が、開いている間に消えたら(ほかの端末・タブで、画像を外した・メモを消した)、閉じたときに
+  // 選択が戻らないため、そのカード(書く欄)の本文、カードも消えていれば、開いたときの隣のカードの本文を選ぶ
+  // (カードを消したときと同じ決まり。trash-focus.ts)。閉じた後も選択は閉じた dialog の中に残るため、落ちたかは確かめない。
+  // 開いたときに、どこも選んでいなかったら、何も選ばない
+  let refocus = () => {};
+  function rememberOpener() {
+    const opener = document.activeElement;
+    if (!(opener instanceof HTMLElement) || opener === document.body) return;
+    const body = cardBodyOf(opener);
+    const neighbor = body ? neighborFinder(body) : undefined;
+    refocus = () => {
+      if (opener.isConnected) return;
+      focusFirst(
+        body,
+        neighbor?.((other) => other.isConnected),
+        document.querySelector<HTMLElement>("main [data-empty-message]"),
+      );
+    };
+  }
+
   // dialog が閉じたら、履歴の印を戻し(「戻る」で閉じたときは、もう戻っている)、呼んだ側に知らせる
   function onDialogClose() {
     backLayer?.dispose();
+    refocus();
     onclose();
   }
 

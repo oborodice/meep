@@ -189,6 +189,38 @@ describe("外せるとき(カードを選んでいる間)", () => {
   });
 });
 
+describe("選んでいる画像のボタンが、ほかの端末・タブで画像が外されて消えるとき", () => {
+  // カードの中に出す(本文を選ぶため)
+  async function inCard(props: { images: MemoImage[]; onremove?: (id: string) => void }) {
+    const card = document.body.appendChild(document.createElement("article"));
+    onTestFinished(() => card.remove());
+    const body = card.appendChild(document.createElement("textarea"));
+    return { body, ...(await render(CardThumbnails, { target: card, props })) };
+  }
+
+  it.each([
+    ["開くボタン", "画像2を拡大表示", undefined],
+    ["「×」", "画像2を削除", vi.fn()],
+  ])("%sなら、カードの本文を選ぶ", async (_, name, onremove) => {
+    const all = images(3);
+    const { body, rerender } = await inCard({ images: all, onremove });
+    (page.getByRole("button", { name }).element() as HTMLElement).focus();
+    await rerender({ images: [all[0], all[2]] });
+    await expect.poll(() => thumbnails.all()).toHaveLength(2);
+    expect(document.activeElement).toBe(body);
+  });
+
+  it("ほかの画像のボタンを選んでいたら、そのまま", async () => {
+    const all = images(3);
+    const { rerender } = await inCard({ images: all });
+    const kept = page.getByRole("button", { name: "画像1を拡大表示" });
+    (kept.element() as HTMLElement).focus();
+    await rerender({ images: [all[0], all[2]] });
+    await expect.poll(() => thumbnails.all()).toHaveLength(2);
+    await expect.element(kept).toHaveFocus();
+  });
+});
+
 // 大きく見る画面そのものは、ImageViewer のテストで確かめる。ここでは、どの並びのどの画像から開くかだけ
 describe("押して大きく見る", () => {
   it("押した画像から、添付した画像の並びで開く", async () => {

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
@@ -7,6 +7,7 @@ import { fakeCategories, resetCategories } from "../../test/fake-categories.svel
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { ALL } from "../nav/routes";
+import { quietPeriod } from "../../test/wait";
 import CategoryPage from "./CategoryPage.svelte";
 
 // 中の部品(書く欄・カード)は本物を組み込み、それが読み込むアプリの部分を置き換える。
@@ -81,4 +82,43 @@ it("開いている間にカテゴリが消されたら、全てのメモに移�
   await expect.element(memoInput).toBeInTheDocument();
   fakeCategories.list = [];
   await expect.poll(() => fakeRoute.replace.mock.calls).toEqual([[ALL]]);
+});
+
+it("中身を選んでいる間に消されたら、見出しを選ぶ(選択がページの頭に落ちないように)", async () => {
+  const heading = document.body.appendChild(document.createElement("h1"));
+  heading.tabIndex = -1;
+  const main = document.body.appendChild(document.createElement("main"));
+  onTestFinished(() => {
+    heading.remove();
+    main.remove();
+  });
+  await render(CategoryPage, { target: main, props: { id: "c1" } });
+  (memoInput.element() as HTMLElement).focus();
+  fakeCategories.list = [];
+  await expect.element(memoInput).not.toBeInTheDocument();
+  await expect.poll(() => document.activeElement).toBe(heading);
+});
+
+it.each([
+  ["中身の外(サイドバーのリンク等)を選んでいる", true],
+  ["どこも選んでいない", false],
+])("%s間に消されたら、選択はそのまま", async (_, focusLink) => {
+  const heading = document.body.appendChild(document.createElement("h1"));
+  heading.tabIndex = -1;
+  const link = document.body.appendChild(document.createElement("a"));
+  link.href = "#";
+  const main = document.body.appendChild(document.createElement("main"));
+  onTestFinished(() => {
+    heading.remove();
+    link.remove();
+    main.remove();
+  });
+  await render(CategoryPage, { target: main, props: { id: "c1" } });
+  if (focusLink) link.focus();
+  else (document.activeElement as HTMLElement | null)?.blur();
+  const before = document.activeElement;
+  fakeCategories.list = [];
+  await expect.element(memoInput).not.toBeInTheDocument();
+  await quietPeriod();
+  expect(document.activeElement).toBe(before);
 });

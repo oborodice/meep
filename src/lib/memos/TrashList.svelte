@@ -4,6 +4,9 @@
   import TrashCard from "./card/TrashCard.svelte";
   import IncrementalList from "./IncrementalList.svelte";
   import { memos } from "./memos.svelte";
+  import { followCards } from "./trash-focus";
+
+  $effect.pre(followCards(() => memos.trashed));
 </script>
 
 <!-- ゴミ箱の中身。入れた時刻の新しい順に並べ、メモごとに戻す・完全に削除するができる -->
