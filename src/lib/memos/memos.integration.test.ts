@@ -804,6 +804,20 @@ describe("受け取った変更(applyRemote)", () => {
     expect(browser.otherTabs.posted).toEqual([]);
   });
 
+  it("端末に保存できなかった項目は、次の保存で一緒に書く(ほかの項目だけを保存して、失敗した内容を失わないように)", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.update("a", { body: "書けなかった編集" });
+    await wait(500);
+    await idle();
+    memos.moveToTrash("a");
+    await idle();
+    expect(await getMemo("a")).toEqual(
+      expect.objectContaining({ body: "書けなかった編集", trashedAt: NOW + 500 }),
+    );
+  });
+
   it("保存し終えた後は、受け取った本文を出す", async () => {
     const { memos } = await loadThree();
     memos.update("a", { body: "手元の編集" });

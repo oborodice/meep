@@ -39,7 +39,9 @@ let undoTimer: ReturnType<typeof setTimeout> | undefined;
 // ほかのタブとの知らせ(other-tabs.ts)
 const otherTabs = connectOtherTabs<Memo>("meep-memos", (changes) => memos.applyRemote(changes));
 
-// 変えた項目(fields)を端末に保存し、書いた行を、ほかのタブにも知らせる(受け取った変更を、手元の古い値で戻さないように)
+// 変えた項目(fields)を端末に保存し、書いた行を、ほかのタブにも知らせる(受け取った変更を、手元の古い値で戻さないように)。
+// 書けなかったら、その項目をまだ保存していないことに戻し、次の保存で一緒に書く(保存は変えた項目だけを書くため、
+// 戻さないと、次にほかの項目を保存できたときに失敗の知らせだけが消え、書けなかった内容は読み込み直すと失われる)
 function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   const stored = [...fields];
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
@@ -47,6 +49,7 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   void putMemo(memo, stored).then((row) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
     if (row) otherTabs.notify({ saved: [row], deleted: [] });
+    else if (indexOf(memo.id) !== -1) markChanged(memo.id, ...stored);
   });
 }
 
