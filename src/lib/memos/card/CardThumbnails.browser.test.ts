@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import type { MemoImage } from "#shared/image";
@@ -161,6 +161,25 @@ describe("外せるとき(カードを選んでいる間)", () => {
     await render(CardThumbnails, { images: images(3), onremove });
     await userEvent.click(page.getByRole("button", { name: "画像2を削除" }));
     expect(onremove).toHaveBeenCalledExactlyOnceWith("i1");
+  });
+
+  it("「+N」を選んでいる間に全部並べ直したら(カードを選んだ)、その枠の画像のボタンを選ぶ(「+N」が消えて、選択が落ちないように)", async () => {
+    const { rerender } = await render(CardThumbnails, { images: images(THUMBNAIL_SLOTS + 2) });
+    (list.getByRole("button", { name: /^\+/ }).element() as HTMLElement).focus();
+    await rerender({ onremove: vi.fn() });
+    await expect
+      .element(page.getByRole("button", { name: `画像${THUMBNAIL_SLOTS}を拡大表示` }))
+      .toHaveFocus();
+  });
+
+  it("画像の外を選んでいるときに並べ直しても、選択は動かさない(本文を選んでカードを選んだとき等)", async () => {
+    const outside = document.body.appendChild(document.createElement("button"));
+    onTestFinished(() => outside.remove());
+    const { rerender } = await render(CardThumbnails, { images: images(THUMBNAIL_SLOTS + 2) });
+    outside.focus();
+    await rerender({ onremove: vi.fn() });
+    await expect.poll(() => thumbnails.all()).toHaveLength(THUMBNAIL_SLOTS + 2);
+    expect(document.activeElement).toBe(outside);
   });
 
   it("外せないとき(onremove を渡さない)は、「×」を出さない", async () => {
