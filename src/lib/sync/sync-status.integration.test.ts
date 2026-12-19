@@ -196,6 +196,16 @@ describe("同期ボタンを押した結果", () => {
     expect(seen).toEqual([null, "done", null]);
   });
 
+  it("出している間に消したら、すぐに消え、画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.result);
+    syncStatus.showResult(true);
+    flushSync();
+    syncStatus.clearResult();
+    flushSync();
+    expect(seen).toEqual([null, "done", null]);
+  });
+
   it("できなかったら、できなかったとする", async () => {
     const { syncStatus } = await load();
     syncStatus.showResult(false);

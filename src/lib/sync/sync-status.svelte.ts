@@ -98,4 +98,8 @@ export const syncStatus = {
     clearTimeout(resultTimer);
     resultTimer = setTimeout(() => (result = null), RESULT_SHOWN_MS);
   },
+  // 出している結果を消す(同期を始めるとき。SyncButton.svelte)
+  clearResult(): void {
+    result = null;
+  },
 };
