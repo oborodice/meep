@@ -553,7 +553,7 @@ function barOf(link: Locator) {
   return { style, row: link.element().getBoundingClientRect() };
 }
 
-it("今の画面の行には、左の端の内側に、アプリの青の縦の線を引く(飾りで、読み上げには出さない)。ほかの行には引かない", async () => {
+it("今の画面の行には、左の端の内側に、文字の色の縦の線を引く(飾りで、読み上げには出さない)。ほかの行には引かない", async () => {
   fakeCategories.list = [category("c1", "買い物")];
   fakeRoute.current = categoryRoute("c1");
   await render(Sidebar, { onnavigate: () => {} });
@@ -564,11 +564,22 @@ it("今の画面の行には、左の端の内側に、アプリの青の縦の�
   expect(bar.style.left).toBe("4px");
   expect(bar.style.top).toBe("8px");
   expect(bar.style.bottom).toBe("8px");
-  expect(bar.style.backgroundColor).toBe(cssColor("var(--color-primary)"));
+  expect(bar.style.backgroundColor).toBe(cssColor("var(--color-base-content)"));
   expect(bar.style.content).toBe('""');
   await expect.element(shopping).toHaveAccessibleName("買い物");
   for (const other of [all, trash]) expect(barOf(other)).toBeNull();
 });
+
+it.each(["light", "dark"])(
+  "縦の線は、青を薄く塗った今の画面の行の上でも見分けられる(コントラスト比 3 以上。%s のテーマ)",
+  async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    fakeRoute.current = ALL;
+    await render(Sidebar, { onnavigate: () => {} });
+    const barColor = barOf(all)!.style.backgroundColor;
+    expect(await contrastWithBackground(all.element(), barColor)).toBeGreaterThanOrEqual(3);
+  },
+);
 
 it("ハイコントラストの表示でも、縦の線を消さずに、ふつうの文字の色(CanvasText)で描く", async () => {
   await emulateMedia([{ name: "forced-colors", value: "active" }]);

@@ -11,11 +11,12 @@
   import { route } from "./route.svelte";
   import { ALL, categoryRoute, NAMES, TRASH, type Route } from "./routes";
 
-  // 今の画面の行の見た目(下の一覧の説明)。左の端の内側に、アプリの青の縦の線を引く(飾り。中身のない ::before のため、読み上げには出ない)。
+  // 今の画面の行の見た目(下の一覧の説明)。左の端の内側に、文字の色の縦の線を引く(飾り。中身のない ::before のため、読み上げには出ない)。
+  // 線をアプリの青にすると、青を薄く塗った行の上では、暗いテーマで見分けにくい(コントラスト比が 3 に届かない)ため。
   // ハイコントラストの表示では、背景の色が消されて線も消えるため、決まった文字の色(CanvasText)のまま描かせる
   const CURRENT_ROW = [
     "menu-active font-bold forced-colors:outline-none",
-    "relative before:absolute before:inset-y-2 before:left-1 before:w-[3px] before:rounded-full before:bg-primary",
+    "relative before:absolute before:inset-y-2 before:left-1 before:w-[3px] before:rounded-full before:bg-base-content",
     "forced-colors:before:bg-[CanvasText] forced-colors:before:forced-color-adjust-none",
   ].join(" ");
 
