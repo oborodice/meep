@@ -4,8 +4,8 @@ import { expect, vi } from "vitest";
 // 差し替える前の、本物のロック(Web Locks)
 const { locks } = navigator;
 
-// ロックの名前の頭に、テストの名前を付けて取る(同じテストで読み込み直した画面(ほかのタブ)同士では、同じロックになる)。
-// 本物のロックは同じプロセスに残るため、前のテストで外さないまま終わったロック(一定間隔で受け取るタブの印・保存を待っている編集の印等)を、後のテストが待たないように
+// ロックの名前の頭に、テストの名前を付ける(同じテストのタブ同士は、同じロックになる)。
+// 本物のロックは同じプロセスに残り、前のテストが持ったまま終わったロックを、後のテストが待たないように
 const testLocks = {
   request: (name: string, ...rest: unknown[]) =>
     (locks.request as (...args: unknown[]) => Promise<unknown>)(
@@ -53,7 +53,7 @@ export function stubBrowser({
   const windowEvents = new EventTarget();
   vi.stubGlobal("addEventListener", windowEvents.addEventListener.bind(windowEvents));
 
-  // ロック(送る処理・一定間隔の受け取り・保存を待っている編集の印が使う)は、本物を、テストごとに分けて渡す
+  // ロックは、本物をテストごとに分けて渡す
   vi.stubGlobal("navigator", {
     onLine,
     locks: testLocks,

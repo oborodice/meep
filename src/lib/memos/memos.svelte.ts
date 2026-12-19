@@ -36,11 +36,9 @@ const heldBodies = new Map<string, string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
-// 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック(Web Locks。タブ同士で共有される)。
-// サインアウトは、送れていないものを数える前に、これを排他で取って、全てのタブの編集が端末に書き終わるのを待つ(savedInAllTabs)。
-// 待たないと、ほかのタブで保存を待っている編集は送信待ちにまだなく、確かめずに消してしまう。
-// 知らせ(BroadcastChannel)で保存を頼んで返事を待つのでは、タブがいくつあるか分からず、時間で区切るしかないため、ロックにする
-// (ロックはタブを閉じれば外れ、保存を待つのは長くても間を置く時間(0.5秒)と書き込みの間だけ)
+// 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック。サインアウトは排他で取り、
+// 全てのタブの編集が送信待ちに積まれるのを待つ(savedInAllTabs)。知らせで頼んで返事を待つのでは、
+// タブがいくつあるか分からず、時間で区切るしかないため、ロックにする
 const EDITS_LOCK = "meep-unsaved-edits";
 let releaseEditsLock: (() => void) | undefined;
 
@@ -63,7 +61,6 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   });
 }
 
-// 保存を待っている・書き込んでいる最中の編集があれば、ロック(EDITS_LOCK)を持ち、なくなれば外す
 function updateEditsLock(): void {
   const busy = pendingSaves.size > 0 || writing.size > 0;
   if (busy && !releaseEditsLock) {
@@ -200,8 +197,7 @@ export const memos = {
     return loaded;
   },
 
-  // 全てのタブで、保存を待っている編集を端末に書き終える(送信待ちに積み終える)まで待つ。このタブの分は、待たずにその場で保存する。
-  // サインアウトが、送れていないものを数える前に使う(sign-out.ts)
+  // 全てのタブで、保存を待っている編集を書き終えるまで待つ。このタブの分は、その場で保存する
   async savedInAllTabs(): Promise<void> {
     flushPending();
     await navigator.locks.request(EDITS_LOCK, { mode: "exclusive" }, () => undefined);

@@ -18,7 +18,6 @@ const RETRY_MIN_MS = 5_000;
 const RETRY_MAX_MS = 5 * 60_000;
 // 画面を開いている間、ほかの端末の変更をこの間隔で受け取る
 const PULL_INTERVAL_MS = 30_000;
-// 一定間隔で受け取るタブが持つロック(Web Locks)の名前
 const POLL_LOCK = "meep-poll";
 
 // 送っている最中の処理(終わるまで待てるように持つ)
@@ -108,18 +107,15 @@ export async function syncNow(): Promise<boolean> {
   return pull();
 }
 
-// 一定間隔で受け取るのは、表にあるタブのうち1つだけにする(POLL_LOCK を持つタブ)。
-// 受け取った番号は端末で1つで、受け取りは順に行うため、ほかのタブが受け取っても何も来ず、サーバへのリクエストが増えるだけ。
-// ほかのタブには、受け取ったものを知らせる(other-tabs.ts)。ロックを持つタブが裏に回ったり閉じたりすると、
-// ロックが空き、待っていた表のタブが代わりに受け取り始める。送り終えたとき・ウィンドウを選んだとき・同期ボタンでは、どのタブも受け取る
+// 一定間隔で受け取るのは、表にあるタブのうち、ロックを持つ1つだけにする。受け取った番号は端末で1つのため、
+// ほかのタブが受け取っても何も来ず、リクエストが増えるだけ。持つタブが裏に回る・閉じると、待っていたタブが代わる
 function startPolling(): void {
   stopPolling();
   const stop = new AbortController();
   pollStop = stop;
   navigator.locks
     .request(POLL_LOCK, { signal: stop.signal }, () => {
-      // 取れた後で、呼ばれる前にやめていたら、すぐ手放す(取れた後のやめるは、待つのを止めないため。
-      // Chrome では取れたらすぐ呼ばれ、起きなかったが、決まりの上では間が空きうる)
+      // 取れてから呼ばれるまでの間にやめていたら、すぐ手放す(取れた後は、signal では止まらないため)
       if (stop.signal.aborted) return;
       pullTimer = setInterval(() => void pull(), PULL_INTERVAL_MS);
       return new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve()));

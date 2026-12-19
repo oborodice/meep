@@ -40,7 +40,7 @@ async function tellServer(): Promise<SignOutResult | undefined> {
 export async function signOut({ discardUnsent = false } = {}): Promise<SignOutResult> {
   try {
     if (!discardUnsent) {
-      // ほかのタブ(とこのタブ)で保存を待っている編集も、送信待ちに積ませてから送る(積む前に消して、黙って失わないように)
+      // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
       await memos.savedInAllTabs();
       await syncNow();
       // 数え方(画像は数えない)は、同期の知らせと同じにする
