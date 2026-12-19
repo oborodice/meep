@@ -79,10 +79,12 @@ describe("サインアウトできたとき", () => {
     expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
   });
 
+  // 消すときに、このタブの接続も閉じるため、消した後の書き込みは失敗する。書き戻されないかだけを見ると、待たなくても通るため、
+  // 受け取りが終わるまで、サーバに伝える(その後に消す)のを待つかを見る
   it("受け取りの最中なら、終わってから消す(受け取ったものを、消した後に書き戻さない)", async () => {
     const response = gate();
     const { signOut, startSync, helpers } = await load();
-    server(async (url) => {
+    const sent = server(async (url) => {
       if (url.includes("/memos?since=")) {
         await response.opened;
         return Response.json({ memos: [helpers.remote("x")], seq: 1 });
@@ -94,8 +96,10 @@ describe("サインアウトできたとき", () => {
 
     const done = signOut({ discardUnsent: true });
     await idle();
+    expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     response.open();
     expect(await done).toEqual({ kind: "ok" });
+    expect(sent.requests()).toContain("POST /api/app/auth/sign-out");
     // 受け取りが端末に書き込み終えるのを待ってから確かめる(待たないと、書き戻しが起きる前に見てしまう)
     await idle();
     expect((await storedAfterSignOut()).memos).toEqual([]);
