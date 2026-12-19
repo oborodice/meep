@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memoImage } from "#shared/test/memo";
@@ -13,7 +13,12 @@ import { emulateMedia } from "../../../test/chromium";
 import { contrastWithBackground } from "../../../test/color";
 import { quietPeriod } from "../../../test/wait";
 import { focusedOutsideInput } from "../../../test/outside-input";
+import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
 
+// 画面が古いか
+vi.mock("../../sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../../../test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
 // 画像の読み方は差し替える(1枚の出し方は、ViewerImage・ViewerBlobImage のテストで確かめている)
 vi.mock("../load", () => ({ loadImage: vi.fn() }));
 // 保存の仕方は差し替える(本当には落とさない。保存の仕方は save-image のテストで確かめている)
@@ -39,6 +44,7 @@ async function show(start = 0, list: readonly ViewerItem[] = images) {
 }
 
 beforeEach(() => {
+  resetSyncStatus();
   vi.mocked(loadImage).mockReset();
   vi.mocked(loadImage).mockImplementation(async () => webp());
   mark = markHistory();
@@ -63,6 +69,17 @@ it("画面いっぱいに開き、始めの画像と、何枚目かを出す", a
   await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
   // どの大きさで読むかは、ViewerImage のテストで確かめている
   expect(loadImage).toHaveBeenCalledWith("b", expect.anything());
+});
+
+it("画面が古くなったら閉じ、開いたボタンを選び直す(開いた所ごと止まり、閉じた後に選択を戻せなくなるため)", async () => {
+  const opener = document.body.appendChild(document.createElement("button"));
+  onTestFinished(() => opener.remove());
+  opener.focus();
+  await show();
+  await expect.element(dialog).toBeVisible();
+  fakeSyncStatus.outdated = true;
+  await expect.poll(() => onclose).toHaveBeenCalledOnce();
+  expect(document.activeElement).toBe(opener);
 });
 
 it("何枚目かは、読み上げの囲みに入れ、移ったら読み上げる", async () => {
