@@ -1,0 +1,51 @@
+# 外部用の API の仕様(openapi.yml)を、読みやすいページ(Redoc)にして GitHub Pages に出す
+name: API docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - openapi.yml
+      - package-lock.json
+      - .github/workflows/api-docs.yml
+  workflow_dispatch:
+
+# 出している途中のものは止めず、後から来たものを待たせる(出し終える前に切り替わらないように)
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      # ページを作るだけなので、テスト用のブラウザ(postinstall)は入れない
+      - run: npm ci --ignore-scripts
+      - run: npm run openapi:docs
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: .api-docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Pages に出すため、この job にだけ書き込みを許す
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -6,6 +6,8 @@ npm-debug.log*
 node_modules
 # Vitest のブラウザのテストが、失敗したときの画面の写真を残す
 .vitest
+# API の説明のページ(npm run openapi:docs。GitHub Pages に出すもの)
+.api-docs
 *.local
 # 自分の設定(app.config.ts の既定値を上書きする)
 app.config.local.ts
