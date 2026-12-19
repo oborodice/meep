@@ -16,8 +16,21 @@ type Synced = { memos: Memo; categories: Category };
 type SyncedStore = keyof Synced;
 
 // 端末に残す画像。大きい画像とサムネイルを、別々に1つずつ持つ(ほかの端末で付けた画像は、出したものだけを持つため)。
-// 自分で付けた画像も、サーバから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す
-type StoredImage = { id: string; kind: ImageKind; blob: Blob };
+// 自分で付けた画像も、サーバから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す。
+// 中身は Blob でなく、バイト列(bytes)と形式(type)で持つ。Safari のプライベートブラウズでは、Blob を保存できないため。
+// 前に残した画像は Blob(blob)のまま。読むときに両方を受け付け、版は上げない(上げると、端末のデータが全部消えるため)
+type StoredImage = { id: string; kind: ImageKind } & (
+  | { bytes: ArrayBuffer; type: string }
+  | { blob: Blob }
+);
+
+async function toStoredImage(id: string, kind: ImageKind, blob: Blob): Promise<StoredImage> {
+  return { id, kind, bytes: await blob.arrayBuffer(), type: blob.type };
+}
+
+function fromStoredImage(stored: StoredImage): Blob {
+  return "blob" in stored ? stored.blob : new Blob([stored.bytes], { type: stored.type });
+}
 
 // 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
 type OutboxStore = SyncedStore | "images";
@@ -104,13 +117,19 @@ export function reopenAfterYielding(): void {
   reopens = true;
 }
 
-// 譲った後なら、開き直してから返す
+// 付けた画像の中身を、バイト列に読み終えるまで(putImage)。読むのはトランザクションを作る前
+// (作った後に待つと、その間にトランザクションが終わってしまうため)
+let imagesRead: Promise<unknown> = Promise.resolve();
+
+// 譲った後なら、開き直してから返す。
+// 付けた画像を読み終えるまで待たせる。後から呼んだ読み書きが、その画像を書く前に動かないように(呼んだ順に動く)
 function connection(): ReturnType<typeof open> {
   if (yielded && reopens) {
     yielded = false;
     db = open();
   }
-  return db;
+  const current = db;
+  return imagesRead.then(() => current);
 }
 
 function open() {
@@ -154,18 +173,20 @@ export async function getCategory(id: string): Promise<Category | undefined> {
 
 // 端末に残した画像。なければ undefined
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
-  return (await (await connection()).get("images", [id, kind]))?.blob;
+  const stored = await (await connection()).get("images", [id, kind]);
+  return stored && fromStoredImage(stored);
 }
 
 // サーバから読んだ画像を、端末に残す。送信待ちには積まない(サーバから来たものを送り返さないため)。
 // どのメモにも付いていなければ残さない(読んでいる間に受け取りで外れた画像を書き戻すと、誰も片付けないため)。
 // 外す受け取りと前後しないよう、1つのトランザクションで調べて書く。画像からメモを引けないため、メモを全部調べる
 export async function putReceivedImage(id: string, kind: ImageKind, blob: Blob): Promise<void> {
+  const stored = await toStoredImage(id, kind, blob);
   const tx = (await connection()).transaction(["memos", "images"], "readwrite");
   const write = async () => {
     const memos = await tx.objectStore("memos").getAll();
     if (memos.some((memo) => memo.images.some((image) => image.id === id))) {
-      await tx.objectStore("images").put({ id, kind, blob });
+      await tx.objectStore("images").put(stored);
     }
   };
   await Promise.all([write(), tx.done]);
@@ -449,10 +470,14 @@ export function deleteCategory(id: string): void {
 // 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
 // 画像は作った後に変えないため、同じ ID で2度呼ぶことは考えない
 export function putImage(id: string, images: Readonly<Record<ImageKind, Blob>>): void {
+  const stored = Promise.all(IMAGE_KINDS.map((kind) => toStoredImage(id, kind, images[kind])));
+  // 読めなくても、ほかの読み書きは止めない(失敗は、下の書き込みで知らせる)
+  imagesRead = Promise.all([imagesRead, stored]).catch(() => undefined);
   writeWithOutbox(
     "images",
     id,
-    (store) => Promise.all(IMAGE_KINDS.map((kind) => store.put({ id, kind, blob: images[kind] }))),
+    // connection() が読み終えるまで待つため、ここではもう読み終えている(待ってもトランザクションは終わらない)
+    async (store) => Promise.all((await stored).map((image) => store.put(image))),
     () => ({ store: "images", op: "put" }),
   );
 }

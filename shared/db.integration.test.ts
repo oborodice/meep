@@ -345,6 +345,83 @@ describe("画像", () => {
     expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
   });
 
+  // 端末に入っている、画像の行そのもの
+  async function storedRecord(id: string, kind: "large" | "thumb"): Promise<unknown> {
+    const db = await openDB("meep");
+    const record: unknown = await db.get("images", [id, kind]);
+    db.close();
+    return record;
+  }
+
+  // Safari のプライベートブラウズは Blob を保存できないため、付けた画像も読んだ画像も、バイト列と形式で残す
+  it("付けた画像も、サーバから読んだ画像も、Blob でなくバイト列と形式で残す", async () => {
+    await saveImage("i");
+    await saveSent(memo("a", "本文", { images: [memoImage("r")] }));
+    await putReceivedImage("r", "thumb", new Blob(["x"], { type: "image/webp" }));
+
+    const bytes = (text: string) => new TextEncoder().encode(text).buffer;
+    expect(await storedRecord("i", "large")).toEqual({
+      id: "i",
+      kind: "large",
+      bytes: bytes("i-large"),
+      type: "image/webp",
+    });
+    expect(await storedRecord("r", "thumb")).toEqual({
+      id: "r",
+      kind: "thumb",
+      bytes: bytes("x"),
+      type: "image/webp",
+    });
+  });
+
+  // 中身を読むのに時間がかかる画像(本物のブラウザでは、読み終えるのは後のタスクになる)
+  function slowImages(id: string): Record<"large" | "thumb", Blob> {
+    const slow = images(id);
+    for (const blob of Object.values(slow)) {
+      const read = blob.arrayBuffer.bind(blob);
+      blob.arrayBuffer = () => new Promise((resolve) => setTimeout(() => resolve(read()), 10));
+    }
+    return slow;
+  }
+
+  it("付けた画像は、書き終えるのを待たずに読んでも、読める(後から呼んだ読み書きは、画像を書いた後に動く)", async () => {
+    putImage("i", slowImages("i"));
+    const [large, outbox] = await Promise.all([getImage("i", "large"), getOutbox()]);
+    expect(await large?.text()).toBe("i-large");
+    expect(outbox).toEqual([entry("i", "put", "images")]);
+  });
+
+  it("中身を読めない画像は、書けなかったと知らせ、画像も送信待ちも残さない。その後の読み書きは止まらない", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = vi.fn();
+    onWriteFailed(failed);
+    const unreadable = images("i");
+    unreadable.large.arrayBuffer = () => Promise.reject(new Error("unreadable"));
+    putImage("i", unreadable);
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+
+    expect(await getImage("i", "large")).toBeUndefined();
+    expect(await getImage("i", "thumb")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+    await expect(putMemo(memo("a"))).resolves.toEqual(memo("a"));
+  });
+
+  it("前に Blob のまま残した画像も、そのまま読める", async () => {
+    // アプリの形で、データベースを作っておく
+    await saveImage("other");
+    const db = await openDB("meep");
+    await db.put("images", {
+      id: "old",
+      kind: "large",
+      blob: new Blob(["old"], { type: "image/png" }),
+    });
+    db.close();
+
+    const large = await getImage("old", "large");
+    expect(await large?.text()).toBe("old");
+    expect(large?.type).toBe("image/png");
+  });
+
   it("サーバから読んだ画像は、メモに付いていれば残し、送信待ちには積まない", async () => {
     await saveSent(memo("a", "本文", { images: [memoImage("i")] }));
     await putReceivedImage("i", "thumb", new Blob(["x"]));
