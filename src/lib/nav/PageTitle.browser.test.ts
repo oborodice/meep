@@ -36,6 +36,17 @@ it("切れているときは押せ、押すと折り返して全体を出す。�
   expect(isOneLine(expandButton.element())).toBe(true);
 });
 
+it("切れているときのボタンは、名前は画面の名前のまま(見出しの名前にもなるため)、押すと何が起きるかを説明で伝える", async () => {
+  await render(PageTitle, { title: LONG });
+  await expect.element(expandButton).toHaveAccessibleName(LONG);
+  await expect.element(title).toHaveAccessibleName(LONG);
+  await expect.element(expandButton).toHaveAccessibleDescription("名前を全て表示");
+  await expandButton.click();
+  await expect.element(expandButton).toHaveAccessibleDescription("名前を折りたたむ");
+  await expandButton.click();
+  await expect.element(expandButton).toHaveAccessibleDescription("名前を全て表示");
+});
+
 it("名前が変わったら(ほかの画面に移ったら)畳む", async () => {
   const { rerender } = await render(PageTitle, { title: LONG });
   await expandButton.click();

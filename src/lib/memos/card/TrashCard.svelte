@@ -75,7 +75,7 @@
         </IconButton>
       </div>
     </div>
-    <CardThumbnails images={memo.images} />
+    <CardThumbnails images={memo.images} {name} />
   </div>
 </article>
 

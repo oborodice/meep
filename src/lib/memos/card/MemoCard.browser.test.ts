@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { lineColor, lineStrongColor } from "../../../test/color";
-import { MAX_BODY_LENGTH, lengthLabel, type Memo } from "#shared/memo";
+import { MAX_BODY_LENGTH, spokenLengthLabel, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
@@ -201,7 +201,7 @@ describe("画像を付ける・外す", () => {
     const hit = (x: number, y: number) => document.elementFromPoint(x, y);
     const zoom = (n: number) =>
       page
-        .getByRole("button", { name: `画像${n}を拡大表示` })
+        .getByRole("button", { name: new RegExp(`の画像${n}を拡大表示$`) })
         .element()
         .getBoundingClientRect();
     const [first, second] = [zoom(1), zoom(2)];
@@ -209,11 +209,11 @@ describe("画像を付ける・外す", () => {
     const body = textarea().getBoundingClientRect();
     expect(hit(first.right - 4, body.bottom - 1)).toBe(textarea());
     expect(hit(second.left + 1, first.top + 4)).toBe(
-      page.getByRole("button", { name: "画像2を拡大表示" }).element(),
+      page.getByRole("button", { name: /の画像2を拡大表示$/ }).element(),
     );
     // 1枚目の真ん中
     expect(hit(first.left + first.width / 2, first.top + first.height / 2)).toBe(
-      page.getByRole("button", { name: "画像1を拡大表示" }).element(),
+      page.getByRole("button", { name: /の画像1を拡大表示$/ }).element(),
     );
   });
 
@@ -369,11 +369,14 @@ describe("画像を付ける・外す", () => {
   });
 });
 
-it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)", async () => {
+it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)。大きく見るボタンの名前に、どのメモかを入れる", async () => {
   await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
   await expect
     .poll(() => page.getByRole("list", { name: "添付した画像" }).getByRole("listitem").all())
     .toHaveLength(2);
+  await expect
+    .element(page.getByRole("button", { name: "「本文」の画像1を拡大表示" }))
+    .toBeInTheDocument();
 });
 
 it("選んでいないカードの「+N」に、後ろから Shift+Tab で入ったら、並べ直した後の同じ画像のボタンを選び、カードも選んだままにする", async () => {
@@ -383,7 +386,7 @@ it("選んでいないカードの「+N」に、後ろから Shift+Tab で入っ
   onTestFinished(() => after.remove());
   after.focus();
   await userEvent.tab({ shift: true });
-  await expect.element(page.getByRole("button", { name: "画像4を拡大表示" })).toHaveFocus();
+  await expect.element(page.getByRole("button", { name: /の画像4を拡大表示$/ })).toHaveFocus();
   await expect.element(page.getByRole("button", { name: "画像4を削除" })).toBeInTheDocument();
 });
 
@@ -562,7 +565,7 @@ describe("送れるのを待っている印", () => {
       textarea(),
       page.getByRole("button", { name: /^「.*」を削除$/ }).element(),
       page.getByRole("button", { name: "画像4を削除" }).element(),
-      page.getByRole("button", { name: "画像4を拡大表示" }).element(),
+      page.getByRole("button", { name: /の画像4を拡大表示$/ }).element(),
       page.getByRole("button", { name: "画像を添付" }).element(),
       page.getByText(/^作成/).element(),
     ])
@@ -583,7 +586,7 @@ it("長すぎるなら、知らせを出し、本文の入力欄に誤りの印�
   await expect.element(input).toHaveAttribute("aria-invalid", "true");
   await expect
     .element(input)
-    .toHaveAccessibleDescription(`メモが長すぎます（${lengthLabel(body)}）。`);
+    .toHaveAccessibleDescription(`メモが長すぎます（${spokenLengthLabel(body)}）。`);
 });
 
 it("長すぎなければ、本文の入力欄に誤りの印を付けない", async () => {
@@ -596,9 +599,9 @@ describe("折りたたみ", () => {
   // たたむ・出す・カードの頭まで戻す等の細かい所は、CardBody のテストで確かめている
   it("長い本文はたたみ、本文を選んだら全文を出す(書ける欄として渡している)", async () => {
     await shown(ELEVEN_LINES);
-    await expect.element(page.getByRole("button", { name: "全て表示" })).toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: /を全て表示$/ })).toBeInTheDocument();
     await userEvent.click(input);
-    await expect.element(page.getByRole("button", { name: "折りたたむ" })).toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: /を折りたたむ$/ })).toBeInTheDocument();
   });
 
   it("「折りたたむ」で、画面の外に出たカードの頭まで戻す(戻す先として、カードを渡している)", async () => {
@@ -614,9 +617,9 @@ describe("折りたたみ", () => {
       spacer.remove();
       before.remove();
     });
-    await userEvent.click(page.getByRole("button", { name: "全て表示" }));
+    await userEvent.click(page.getByRole("button", { name: /を全て表示$/ }));
     scrollBy(0, card.getBoundingClientRect().top + 100);
-    (page.getByRole("button", { name: "折りたたむ" }).element() as HTMLElement).click();
+    (page.getByRole("button", { name: /を折りたたむ$/ }).element() as HTMLElement).click();
     await expect.poll(() => card.getBoundingClientRect().top).toBe(0);
   });
 });
@@ -626,7 +629,7 @@ describe("「リンクを開く」の吹き出し", () => {
   const WITH_LINK = `見て ${LINK} です`;
   // URL の中のどこか
   const IN_URL = 10;
-  const bubble = page.getByRole("link", { name: `リンクを開く: ${LINK}` });
+  const bubble = page.getByRole("link", { name: `リンクを開く（新しいタブ）: ${LINK}` });
 
   // 入力欄を選び、カーソルを at に置く
   async function cursorAt(at: number) {

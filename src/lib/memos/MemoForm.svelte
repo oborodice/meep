@@ -85,6 +85,7 @@
       rows="2"
       placeholder="メモを入力…"
       aria-label="メモを入力"
+      aria-keyshortcuts="Control+Enter Meta+Enter"
       {...tooLongInput(body, tooLongId)}
       bind:this={input}
       bind:value={body}

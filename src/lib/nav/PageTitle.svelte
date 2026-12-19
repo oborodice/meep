@@ -30,6 +30,7 @@
   // ボタンを選んだまま、幅が広がって切れなくなりボタンが消えるなら、見出しを選ぶ(選択がページの頭に落ちないように)。
   // 消す前(画面を書き換える前)に選ぶ
   let heading: HTMLElement | undefined = $state();
+  const hintId = $props.id();
   $effect.pre(() => {
     if (!truncated && element && document.activeElement === element) heading?.focus();
   });
@@ -37,18 +38,21 @@
 
 <!-- 18pxの太字。「今どこにいるか」を示す見出しのため、本文(16px)より一段大きくし、太さだけで分けない。
      サインインした後に選べるようにする(tabindex="-1"。Tab では止まらない。App.svelte) -->
+<!-- 押すと何が起きるかは、ボタンの説明で伝え、広げたかで変える(名前は見出しの名前にもなるため、画面の名前のままにする) -->
 <h1 class="min-w-0 text-lg font-bold" tabindex="-1" bind:this={heading}>
   {#if truncated}
     <button
       type="button"
       class={["block w-full cursor-pointer text-left", expanded ? "wrap-break-word" : "truncate"]}
       aria-expanded={expanded}
+      aria-describedby={hintId}
       {title}
       onclick={() => (expanded = !expanded)}
       bind:this={element}
     >
       {title}
     </button>
+    <span id={hintId} hidden>{expanded ? "名前を折りたたむ" : "名前を全て表示"}</span>
   {:else}
     <span class="block truncate" {title} bind:this={element}>{title}</span>
   {/if}

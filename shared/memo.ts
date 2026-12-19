@@ -57,3 +57,8 @@ export function isTooLong(body: string): boolean {
 export function lengthLabel(body: string): string {
   return `${body.length.toLocaleString(LOCALE)} / ${MAX_BODY_LENGTH.toLocaleString(LOCALE)}文字`;
 }
+
+// lengthLabel を読み上げるときの文(例: 123,456文字、上限100,000文字)。「/」は「スラッシュ」と読まれるため、言葉にする
+export function spokenLengthLabel(body: string): string {
+  return `${body.length.toLocaleString(LOCALE)}文字、上限${MAX_BODY_LENGTH.toLocaleString(LOCALE)}文字`;
+}

@@ -41,7 +41,9 @@
       <button class="btn btn-error" type="button" onclick={confirm}>{confirmLabel}</button>
     </div>
   </div>
-  <form method="dialog" class="modal-backdrop">
+  <!-- 外側を押して閉じるための所(daisyUI)。Tab では止まらないが、読み上げで見て回ると出てくるため、読み上げにも出さない
+       (閉じるのは Esc・キャンセルでできる) -->
+  <form method="dialog" class="modal-backdrop" aria-hidden="true">
     <button tabindex="-1">閉じる</button>
   </form>
 </dialog>

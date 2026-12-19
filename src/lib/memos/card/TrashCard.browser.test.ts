@@ -30,7 +30,7 @@ const ID = "00000000-0000-4000-8000-000000000001";
 const body = page.getByRole("textbox", { name: "メモ" });
 const restoreButton = page.getByRole("button", { name: /^「.*」を復元$/ });
 const deleteButton = page.getByRole("button", { name: /^「.*」を完全削除$/ });
-const showAll = page.getByRole("button", { name: "全て表示" });
+const showAll = page.getByRole("button", { name: /を全て表示$/ });
 
 async function shown(text: string, images: Memo["images"] = []) {
   await render(TrashCard, { memo: memo(ID, text, { trashedAt: 1, images }) });
@@ -135,11 +135,14 @@ describe("完全に削除の確かめ", () => {
   });
 });
 
-it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)", async () => {
+it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)。大きく見るボタンの名前に、どのメモかを入れる", async () => {
   await shown("本文", [memoImage("i1"), memoImage("i2")]);
   await expect
     .poll(() => page.getByRole("list", { name: "添付した画像" }).getByRole("listitem").all())
     .toHaveLength(2);
+  await expect
+    .element(page.getByRole("button", { name: "「本文」の画像1を拡大表示" }))
+    .toBeInTheDocument();
 });
 
 it("本文を選んでも、画像を付けることも外すこともできない(ゴミ箱の中は読むだけ。直すときは、戻してから直す)", async () => {

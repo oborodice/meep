@@ -5,6 +5,7 @@
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
   import LinkUnderlines from "./LinkUnderlines.svelte";
+  import { memoName } from "./memo-name";
 
   // カードの本文の欄。全てのメモのカードとゴミ箱のカードで使い、見た目と折りたたみを揃える。
   // body: 本文。card: 「折りたたむ」で、画面の外に出た頭まで戻すカード。readonly: 読むだけ(ゴミ箱)。
@@ -66,5 +67,5 @@
       {@attach collapsible.attach}></textarea>
   </LinkUnderlines>
   {@render children?.()}
-  <CollapseToggle {collapsible} {card} class="self-start" />
+  <CollapseToggle {collapsible} {card} name={memoName(body)} class="self-start" />
 </div>

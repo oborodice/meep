@@ -29,6 +29,8 @@
   const stacked = $derived(shown === index ? [index] : [shown, index]);
   // 今出している画像(移った先)
   const current = $derived(items[index]);
+  // 読み上げる、何枚目か(移ったときの囲みと、開いたときの説明で同じ文にする)
+  const position = $derived(`${index + 1}枚目（全${items.length}枚）`);
   let dialog: HTMLDialogElement;
   const positionId = $props.id();
   let backLayer: ReturnType<typeof openBackLayer> | undefined;
@@ -160,11 +162,16 @@
         </div>
       {/each}
     </div>
-    <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる) -->
-    <p class="absolute top-4 left-4 text-sm" role="status">{index + 1} / {items.length}</p>
+    <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる)。
+         見せる「n / m」は「スラッシュ」と読まれるため、読み上げには下の説明と同じ文を読ませる -->
+    <p class="absolute top-4 left-4 text-sm" role="status">
+      <span aria-hidden="true">{index + 1} / {items.length}</span><span class="sr-only">
+        {position}
+      </span>
+    </p>
     <!-- 開いたときに読み上げる、何枚目か(dialog の説明。上の囲みは、移ったときにしか読まないため)。
          説明は、hidden でも読み上げ、移っても読み直さない -->
-    <p id={positionId} hidden>{index + 1}枚目（全{items.length}枚）</p>
+    <p id={positionId} hidden>{position}</p>
     <!-- 右上に、ダウンロードと閉じるを並べる。ダウンロードは、メモに添付した画像だけ(付ける前の画像は、元のファイルが手元にあるため)。
          開いたときは、閉じるを選ぶ(autofocus。dialog の中で最初に選ぶものを決める、HTML の決まった書き方。
          書かないと、前に並ぶダウンロードを選ぶ。読み終えるまで押せないボタンのため、閉じるのほうがよい) -->

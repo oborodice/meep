@@ -134,13 +134,14 @@
       >
         <!-- 押しても入力欄を選んだままにする(入力欄から離れると、吹き出しが消えるため)。
              URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
+             新しいタブで開くことも、読み上げ用の名前で伝える(見た目は「↗」で伝わるため)。
              背景はカードより一段濃くし、本文と見分けやすくする -->
         {#if bubble.current}
           {@const current = bubble.current}
           <a
             class="link absolute z-10 w-max rounded-box border border-line bg-base-200 px-3 py-1 text-sm shadow-sm"
             href={current.url}
-            aria-label="リンクを開く: {current.url}"
+            aria-label="リンクを開く（新しいタブ）: {current.url}"
             target="_blank"
             rel="noopener noreferrer"
             onpointerdown={keepFocus}
@@ -159,6 +160,7 @@
     </div>
     <CardThumbnails
       images={memo.images}
+      name={memoName(memo.body)}
       onremove={focus.selected ? (id) => memos.removeImage(memo.id, id) : undefined}
     />
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->

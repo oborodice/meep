@@ -60,6 +60,12 @@ it.each([
   expect(onconfirm).not.toHaveBeenCalled();
 });
 
+it("外側を押して閉じるためのボタンは、読み上げにも出さない(キャンセル・Esc で閉じられるため)", async () => {
+  await open();
+  await expect.element(cancelButton).toBeVisible();
+  await expect.element(dialog.getByRole("button", { name: "閉じる" })).not.toBeInTheDocument();
+});
+
 it("文言が変わったら、出している文言も変える", async () => {
   const { rerender } = await open();
   await rerender({ message: "別の文言" });

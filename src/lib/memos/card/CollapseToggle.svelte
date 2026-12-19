@@ -3,12 +3,13 @@
   import { cardBodyOf } from "../trash-focus";
   import type { Collapsible } from "./collapsible.svelte";
 
-  // card: たたんだときに、画面の外に出た頭まで戻すカード
+  // card: たたんだときに、画面の外に出た頭まで戻すカード。name: どのメモか(memoName。読み上げの名前に入れる)
   let {
     collapsible,
     card,
+    name,
     class: className = "",
-  }: { collapsible: Collapsible; card: () => HTMLElement; class?: string } = $props();
+  }: { collapsible: Collapsible; card: () => HTMLElement; name: string; class?: string } = $props();
 
   // 選んでいる間に、ほかの端末・タブで本文が短くなり、ボタンが消えるなら、カードの本文を選ぶ
   // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ
@@ -21,14 +22,17 @@
 
 <!-- 長い本文のカードで、全文を出す・折りたたむを切り替える。カードの本文の欄(CardBody)で使う。
      ほかのカードのボタンと同じくアイコンにする(下向きの山形で広げ、上向きで折りたたむ) -->
+<!-- 名前は、ほかのボタンと同じく押すと何が起きるかにし、開いているかは別に伝えない(aria-expanded も付けると、
+     「全て表示」と「展開」のように食い違って読まれ、紛らわしいため)。読み上げの名前には、どのメモかも入れる
+     (削除のボタンと同じく、カードごとにあるため)。マウスを重ねたときの名前は、操作の名前だけ -->
 {#if collapsible.long}
-  {@const label = collapsible.expanded ? "折りたたむ" : "全て表示"}
+  {@const action = collapsible.expanded ? "折りたたむ" : "全て表示"}
   <IconButton
-    {label}
+    label="{name}を{action}"
+    title={action}
     size="sm"
     class={className}
     iconClass={{ "rotate-180": collapsible.expanded }}
-    aria-expanded={collapsible.expanded}
     onclick={() => collapsible.toggle(card())}
     bind:element={button}
   >

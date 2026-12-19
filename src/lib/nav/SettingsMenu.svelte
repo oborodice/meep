@@ -30,10 +30,13 @@
 <!-- 右の端に置くため、ボタンの右端にそろえて左へ広げる(dropdown-end)。ページと見分けられるよう、枠の線を引く。
      中身の間は、中の囲みの flex の gap で空ける(space-y は、後ろに画面に出ない要素(サインアウトの確かめの dialog)が続くと、
      見えている最後の行の下にも余白を付け、下の余白が広く見えたため。gap は、画面に固定して出す dialog には付かない)。
-     メニューそのものを flex にしないのは、閉じた popover を隠す display を上書きし、閉じている間も出てしまうため -->
+     メニューそのものを flex にしないのは、閉じた popover を隠す display を上書きし、閉じている間も出てしまうため。
+     読み上げで、どこからどこまでが設定のメニューかが分かるよう、まとまり(group)にして名前を付ける -->
 <div
   {id}
   popover
+  role="group"
+  aria-label="設定"
   class="dropdown dropdown-end rounded-box border border-line bg-base-100 p-3 shadow-lg"
   style:position-anchor={anchor}
   ontoggle={(e) => (open = e.newState === "open")}

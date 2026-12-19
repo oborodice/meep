@@ -13,9 +13,13 @@
 
   // カードに添付した画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
   // 枠に収まらない分は、最後の枠に「+N」で数を出す(その枠の画像を、後ろに薄く出す)。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
-  // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せる
-  let { images, onremove }: { images: readonly MemoImage[]; onremove?: (id: string) => void } =
-    $props();
+  // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せる。
+  // name: どのメモか(memoName。大きく見るボタンの読み上げの名前に入れる。カードごとにあるため)
+  let {
+    images,
+    name,
+    onremove,
+  }: { images: readonly MemoImage[]; name: string; onremove?: (id: string) => void } = $props();
 
   const overflow = $derived(!onremove && images.length > THUMBNAIL_SLOTS);
   const shown = $derived(overflow ? images.slice(0, THUMBNAIL_SLOTS - 1) : images);
@@ -79,7 +83,7 @@
       <li class="relative" data-image={image.id}>
         <div class={frame}><CardThumbnail id={image.id} label="画像{i + 1}" /></div>
         <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
-        {@render openButton(i, `画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
+        {@render openButton(i, `${name}の画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
         {#if onremove}
           <ImageRemoveButton n={i + 1} onclick={() => onremove(image.id)} />
         {/if}
@@ -89,8 +93,9 @@
       <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない)。
            濃さは35%。暗いテーマで白っぽい画像のときも、「+N」の文字が読めるように(40%では、比が4.1しかなかった。35%なら4.9) -->
       <!-- 切り取る枠(overflow-hidden)は内側に置き、ボタンは外に重ねる(ボタンを Tab で選んだときの線が、枠で切れないように)。
-           ボタンの名前は、見えている「+N」で始める(声で操作する人が、見えている文字で押せるように) -->
-      <li class="relative" aria-label="ほかに{rest}枚">
+           ボタンの名前は、見えている「+N」で始める(声で操作する人が、見えている文字で押せるように)。
+           残りの枚数は、行(li)ではなくボタンの名前で伝える(行の名前は、読み上げによっては読まれないため) -->
+      <li class="relative">
         <div class={frame}>
           <div class="size-full opacity-35">
             <CardThumbnail id={images[shown.length].id} label="" />
@@ -98,7 +103,7 @@
         </div>
         {@render openButton(
           shown.length,
-          `+${rest} 画像${shown.length + 1}から拡大表示`,
+          `+${rest}枚 ${name}の画像${shown.length + 1}から拡大表示`,
           "absolute inset-0 grid place-items-center rounded-box text-lg font-semibold",
           `+${rest}`,
         )}

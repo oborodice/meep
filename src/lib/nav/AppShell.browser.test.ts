@@ -38,7 +38,7 @@ vi.mock("../memos/memos.svelte", async () => ({
 
 const menuButton = page.getByRole("button", { name: "メニュー" });
 // 閉じたサイドバーは見えなくなり、読み上げの対象からも外れる。閉じたことを確かめるため、見えないものも探す
-const sidebar = page.getByRole("navigation", { name: "メモの一覧", includeHidden: true });
+const sidebar = page.getByRole("navigation", { name: "メニュー", includeHidden: true });
 const header = page.getByRole("banner");
 const title = page.getByRole("heading", { level: 1 });
 const content = page.getByText("画面の中身");

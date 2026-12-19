@@ -45,6 +45,14 @@ it("閉じて始め、歯車を押すと中身を出す", async () => {
   await expect.element(inside).toBeVisible();
 });
 
+it("開いたメニューは、「設定」という名前のまとまりにする(読み上げで、どこまでがメニューかが分かるように)", async () => {
+  await show();
+  await gear.click();
+  await expect
+    .element(page.getByRole("group", { name: "設定" }))
+    .toContainElement(inside.element());
+});
+
 it("もう一度押す・Esc・外を押すと閉じる", async () => {
   await show();
   await gear.click();
