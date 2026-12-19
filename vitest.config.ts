@@ -63,6 +63,9 @@ export default defineConfig({
         test: {
           name: "browser",
           include: [`src/${IN_BROWSER}`],
+          // 準備のファイルの afterEach(選択が落ちたかの確かめ)を、テストのファイルの afterEach(描いた物を消す)より先に動かす。
+          // 後に動かすと、消したことで落ちた分まで数えるため
+          sequence: { hooks: "list" },
           setupFiles: ["./src/test/browser-setup.ts"],
           browser: {
             enabled: true,

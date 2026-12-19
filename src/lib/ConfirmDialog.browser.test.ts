@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../test/fake-sync-status.svelte";
+import { focusStandIn } from "../test/stand-in";
 
 // 画面が古いか
 vi.mock("./sync/sync-status.svelte", async () => ({
@@ -81,14 +82,11 @@ it("区切りのない長い文言も折り返す(画面の幅からはみ出さ
 });
 
 it("画面が古くなったら閉じ、開いたボタンを選び直す(開いた所ごと止まり、押せなくなるため)", async () => {
-  const opener = document.createElement("button");
-  document.body.append(opener);
-  opener.focus();
+  const opener = focusStandIn();
   await open();
   fakeSyncStatus.outdated = true;
   await expect.element(dialog).not.toBeInTheDocument();
   expect(document.activeElement).toBe(opener);
-  opener.remove();
 });
 
 it("古いまま描いて開いても、出す(サインアウトの確かめは、止めない所から開くため)", async () => {

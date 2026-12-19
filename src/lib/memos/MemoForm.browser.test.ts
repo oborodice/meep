@@ -12,6 +12,7 @@ import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
 import { hasFinePointer } from "../pointer";
+import { allowFocusLoss } from "../../test/focus-guard";
 
 vi.mock("../pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
@@ -382,6 +383,8 @@ describe("画像を添付", () => {
   });
 
   it("書く欄が消えたら、付けた画像のサムネイルの URL を片付ける", async () => {
+    // 選んでいる書く欄ごと消すため
+    allowFocusLoss();
     resizeQuickly();
     const revoked = vi.spyOn(URL, "revokeObjectURL");
     const { unmount } = await render(MemoForm);

@@ -5,6 +5,7 @@ import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";
 import UndoTrash from "./UndoTrash.svelte";
 import { normalSpeedAnimations } from "../../test/chromium";
+import { focusStandIn } from "../../test/stand-in";
 import { animationsDone } from "../../test/wait";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -13,11 +14,11 @@ vi.mock("./memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
 }));
 
-// 削除した後に選ぶ場所(trash-focus のテストで確かめている)
+// 削除した後に選ぶ場所(trash-focus のテストで確かめている)。選んだことは、代わりのボタンを選んで表す
 // focusCard は、ふだんは戻したカードを選べたことにする
 vi.mock("./trash-focus", () => ({
-  focusCard: vi.fn(() => true),
-  focusNeighbor: vi.fn(),
+  focusCard: vi.fn(() => (focusStandIn(), true)),
+  focusNeighbor: vi.fn(() => void focusStandIn()),
   rememberCardNeighbor: vi.fn(),
 }));
 
