@@ -1,4 +1,6 @@
 version: 2
+# 出たばかりの版は、7日待ってから PR にする(cooldown)。乗っ取られた版が出ても、気付かれて取り下げられる前に、
+# 自動マージで入らないように。セキュリティの更新は待たない(Dependabot の決まり)
 updates:
   - package-ecosystem: "npm"
     directory: "/"
@@ -6,6 +8,8 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 20
     rebase-strategy: "auto"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -13,3 +17,5 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 20
     rebase-strategy: "auto"
+    cooldown:
+      default-days: 7
