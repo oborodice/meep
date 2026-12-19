@@ -413,6 +413,23 @@ describe("狭い画面", () => {
       await expectStillOpen();
     });
 
+    it("上の列のメニュー(popover)の Esc では、メニューだけを閉じ、サイドバーは閉じない", async () => {
+      await render(AppShell, {
+        actions: createRawSnippet(() => ({
+          render: () =>
+            '<div><button popovertarget="menu">設定</button><div id="menu" popover>メニュー</div></div>',
+        })),
+        children: createRawSnippet(() => ({ render: () => "<p>画面の中身</p>" })),
+      });
+      await menuButton.click();
+      await page.getByRole("button", { name: "設定" }).click();
+      const menu = document.getElementById("menu")!;
+      await expect.poll(() => menu.matches(":popover-open")).toBe(true);
+      await userEvent.keyboard("{Escape}");
+      await expect.poll(() => menu.matches(":popover-open")).toBe(false);
+      await expectStillOpen();
+    });
+
     it("名前の入力欄の Esc では、名前の変更だけをやめ、サイドバーは閉じない", async () => {
       fakeCategories.list = [category("c1", "買い物")];
       await show();
