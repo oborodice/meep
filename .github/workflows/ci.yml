@@ -52,19 +52,8 @@ jobs:
       - run: npx --no -- playwright install-deps chromium
       - run: npm test
 
-  # main のルールセットと自動マージは、この名前(check)を見る。
-  # always にするのは、要る job が飛ばされると、GitHub は通ったと扱うため
-  check:
-    needs: [static, test]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - if: needs.static.result != 'success' || needs.test.result != 'success'
-        run: exit 1
-
   auto-merge:
-    needs: check
+    needs: [static, test]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
