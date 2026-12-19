@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { focusCard, focusNeighbor, rememberNeighbor } from "./trash-focus";
+import { focusCard, focusNeighbor, rememberCardNeighbor, rememberNeighbor } from "./trash-focus";
 
 // 画面の中身(main)に、書く欄とカード(ID ごと)の入力欄を並べる。返すのは、書く欄と各カードの本文の入力欄
 function page(ids: string[]): { form: HTMLTextAreaElement; cards: HTMLTextAreaElement[] } {
@@ -54,8 +54,24 @@ it("隣が、もう画面にないとき(消えた等)は、何も選ばない",
   expect(document.activeElement).toBe(document.body);
 });
 
-it("メモの ID から、そのカードの本文を選ぶ", () => {
+it("メモの ID から、そのカードの本文を選ぶ。画面になければ、選べなかったと返す", () => {
   const { cards } = page(["a", "b"]);
-  focusCard("b");
+  expect(focusCard("b")).toBe(true);
+  expect(document.activeElement).toBe(cards[1]);
+  expect(focusCard("c")).toBe(false);
+  expect(document.activeElement).toBe(cards[1]);
+});
+
+it("メモの ID から、そのカードの隣を覚える。画面になければ、前に覚えた隣のまま", () => {
+  const { cards } = page(["a", "b", "c"]);
+  rememberCardNeighbor("b");
+  focusNeighbor();
+  expect(document.activeElement).toBe(cards[2]);
+  rememberCardNeighbor("x");
+  focusNeighbor();
+  expect(document.activeElement).toBe(cards[2]);
+  rememberNeighbor(cards[0]);
+  rememberCardNeighbor("x");
+  focusNeighbor();
   expect(document.activeElement).toBe(cards[1]);
 });
