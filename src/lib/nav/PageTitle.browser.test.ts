@@ -70,6 +70,14 @@ it("広げている間は、幅が広くなっても畳まない(押せるまま
   await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
 });
 
+it("ボタンを選んだまま幅が広くなってボタンが消えたら、見出しを選ぶ", async () => {
+  await render(PageTitle, { title: LONG });
+  (expandButton.element() as HTMLElement).focus();
+  await setViewport(WIDE);
+  await expect.element(expandButton).not.toBeInTheDocument();
+  await expect.element(title).toHaveFocus();
+});
+
 it("名前は18pxの太字(本文の16pxより一段大きい見出し)", async () => {
   await render(PageTitle, { title: "全てのメモ" });
   const style = getComputedStyle(page.getByRole("heading", { level: 1 }).element());
