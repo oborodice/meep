@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { categories, memos } from "./schema";
 import { currentSeq, withNextSeq } from "./seq";
@@ -44,4 +44,14 @@ export async function markDeleted(
       .where(and(eq(table.id, id), isNull(table.deletedAt))),
   );
   if (first) await withNextSeq(db, [first, ...rest]);
+}
+
+// 削除済みの行に変更が届いたら(削除を受け取る前の端末が送った等)、中身は変えずに、新しい番号だけを振る。
+// 送った端末は、次の受け取りで削除をもう一度受け取り、自分の端末からも消す(番号を振らないと、その端末が受け取った位置より前の削除は、
+// もう届かず、消したはずの行がその端末にだけ残り、そこで直しても届かない)。変更の書き込みと並べて、同じ番号で withNextSeq に渡す(どちらか片方だけが書き換えるため)。削除済みでなければ何もしない
+export function resendDeletion(db: DrizzleD1Database, table: SyncedTable, id: string) {
+  return db
+    .update(table)
+    .set({ seq: currentSeq })
+    .where(and(eq(table.id, id), isNotNull(table.deletedAt)));
 }

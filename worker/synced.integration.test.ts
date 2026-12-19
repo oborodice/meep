@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { categories, counters, memos } from "./schema";
-import { changedSince, markDeleted } from "./synced";
+import { changedSince, markDeleted, resendDeletion } from "./synced";
+import { withNextSeq } from "./seq";
 import { newId, signIn } from "./test/api";
 import * as categoryApi from "./test/categories";
 import * as memoApi from "./test/memos";
@@ -109,6 +110,28 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       const since = await currentSeq();
       await markDeleted(db, table, [], NOW);
       expect(await currentSeq()).toBe(since);
+    });
+  });
+
+  describe("resendDeletion", () => {
+    it("削除済みの行は、中身も削除の時刻も変えず、新しい番号で差分にもう一度出す", async () => {
+      const id = newId();
+      await saveWithContent(id);
+      await markDeleted(db, table, [id], NOW);
+      const since = await currentSeq();
+
+      await withNextSeq(db, [resendDeletion(db, table, id)]);
+      const { rows } = await changedSince(db, table, since);
+      expect(rows).toEqual([expect.objectContaining({ id, deletedAt: NOW, ...cleared })]);
+    });
+
+    it("削除していない行には何もしない(差分に出ない)", async () => {
+      const id = newId();
+      await save(id);
+      const since = await currentSeq();
+
+      await withNextSeq(db, [resendDeletion(db, table, id)]);
+      expect((await changedSince(db, table, since)).rows).toEqual([]);
     });
   });
 });

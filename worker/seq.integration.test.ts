@@ -41,6 +41,17 @@ describe("withNextSeq", () => {
     expect(await seq()).toBe(before + 3);
   });
 
+  it("並べて渡した書き込みは、1件の変更として、同じ番号で書く", async () => {
+    const before = await seq();
+    const results = await withNextSeq(db, [[readSeq(), readSeq()], readSeq()]);
+    expect([results[1], results[2], results[4]]).toEqual([
+      [{ seq: before + 1 }],
+      [{ seq: before + 1 }],
+      [{ seq: before + 2 }],
+    ]);
+    expect(await seq()).toBe(before + 2);
+  });
+
   it("どれかの書き込みが失敗したら、番号も増やさない(全部で1つのトランザクション)", async () => {
     const before = await seq();
     await expect(
