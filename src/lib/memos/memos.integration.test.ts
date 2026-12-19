@@ -696,6 +696,47 @@ describe("画面を離れるとき", () => {
   });
 });
 
+describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
+  it("ほかのタブで保存を待っている編集が、端末に書き終わるまで待つ", async () => {
+    const otherTab = await loadThree();
+    otherTab.memos.update("a", { body: "編集" });
+    vi.resetModules();
+    const { memos, getMemo } = await load();
+
+    let done = false;
+    const saved = memos.savedInAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(false);
+    await wait(500);
+    await saved;
+    expect(await getMemo("a")).toEqual(editedAt("a", 1, "編集"));
+  });
+
+  it("このタブで保存を待っている編集は、時計を進めなくても、その場で保存する", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.update("a", { body: "編集" });
+
+    let done = false;
+    void memos.savedInAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(true);
+    expect(await getMemo("a")).toEqual(editedAt("a", 1, "編集"));
+  });
+
+  it("ほかのタブで、保存を待っている編集のメモを完全に削除したら、待たない", async () => {
+    const otherTab = await loadThree();
+    otherTab.memos.update("a", { body: "編集" });
+    otherTab.memos.deleteForever("a");
+    vi.resetModules();
+    const { memos } = await load();
+
+    let done = false;
+    void memos.savedInAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(true);
+  });
+});
+
 describe("受け取った変更(applyRemote)", () => {
   it("保存されたメモは、足すか置き換えて、新しい順に並べ直す", async () => {
     const { memos } = await loadThree();

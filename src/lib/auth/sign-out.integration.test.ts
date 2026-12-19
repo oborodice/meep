@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
-import { idle, useFakeClock } from "../../test/clock";
+import { idle, useFakeClock, wait } from "../../test/clock";
 import { silenceErrors } from "../../test/console";
 import { gate } from "../../test/gate";
 
@@ -26,6 +26,7 @@ async function load() {
   return {
     ...(await import("./sign-out")),
     ...(await import("./session.svelte")),
+    ...(await import("../memos/memos.svelte")),
     ...(await import("../sync/sync")),
     ...(await import("../sync/sync-status.svelte")),
     ...(await import("#shared/db")),
@@ -145,6 +146,25 @@ describe("送れないものが残るとき", () => {
     expect(await getAllMemos()).toEqual([helpers.memo("a")]);
     expect(session.signInRequired).toBe(false);
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("ほかのタブで保存を待っている編集も、端末に書き終えてから数える(積む前に消さない)", async () => {
+    server(answers({ send: 500 }));
+    silenceErrors();
+    // ほかのタブ(送り終えたメモを読み込み、直して、保存を待っている)
+    const otherTab = await load();
+    await otherTab.helpers.saveSent(otherTab.helpers.memo("a"));
+    await otherTab.memos.load();
+    otherTab.memos.update("a", { body: "編集" });
+    vi.resetModules();
+    const { signOut, getAllMemos } = await load();
+
+    // 保存を待つ間(0.5秒)より先に、サインアウトが数えに進まないかを見るため、時計を進める前に一度待つ
+    const done = signOut();
+    await idle();
+    await wait(500);
+    expect(await done).toEqual({ kind: "unsent", count: 1 });
+    expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
 
   it("画像だけが残っていれば、数は 0(画像も黙って消さない)", async () => {

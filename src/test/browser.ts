@@ -1,8 +1,18 @@
 // 端末の結合テストで使う、ブラウザの仕組みの代わり。画面のファイルは読み込んだときにこれらを使うため、読み込む前に置く
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 
 // 差し替える前の、本物のロック(Web Locks)
 const { locks } = navigator;
+
+// ロックの名前の頭に、テストの名前を付けて取る(同じテストで読み込み直した画面(ほかのタブ)同士では、同じロックになる)。
+// 本物のロックは同じプロセスに残るため、前のテストで外さないまま終わったロック(保存を待っている編集の印等)を、後のテストが待たないように
+const testLocks = {
+  request: (name: string, ...rest: unknown[]) =>
+    (locks.request as (...args: unknown[]) => Promise<unknown>)(
+      `${expect.getState().currentTestName}:${name}`,
+      ...rest,
+    ),
+};
 
 // この端末でサインインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
 export const SIGNED_IN_KEY = "meep:signed-in";
@@ -43,10 +53,10 @@ export function stubBrowser({
   const windowEvents = new EventTarget();
   vi.stubGlobal("addEventListener", windowEvents.addEventListener.bind(windowEvents));
 
-  // ロック(送る処理が使う)は、本物をそのまま渡す
+  // ロック(送る処理・保存を待っている編集の印が使う)は、本物を、テストごとに分けて渡す
   vi.stubGlobal("navigator", {
     onLine,
-    locks,
+    locks: testLocks,
     ...(serviceWorker !== undefined && { serviceWorker }),
   });
 
