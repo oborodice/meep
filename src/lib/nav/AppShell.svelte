@@ -122,11 +122,12 @@
     if (drawerSide.contains(active) && active?.closest("[inert]")) currentLink()?.focus();
   });
 
-  // 引き出している間は、Esc で閉じる。確かめの画面(dialog)の Esc・名前の入力欄の Esc(やめる)・変換中の Esc は、
-  // そちらに任せ、閉じない
+  // 引き出している間は、Esc で閉じる。確かめの画面(dialog)の Esc・名前の入力欄の Esc(やめる)・変換中の Esc・
+  // 開いているメニュー(popover。上の列の設定等)の Esc は、そちらに任せ、閉じない(手前の1つだけを閉じるように)
   function closeOnEscape(e: KeyboardEvent) {
     if (!drawerOpen || e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
     if (e.target instanceof Element && e.target.closest("dialog")) return;
+    if (document.querySelector(":popover-open")) return;
     drawerOpen = false;
   }
 
