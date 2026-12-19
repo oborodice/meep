@@ -44,6 +44,20 @@ it("開くと、文言を画面の名前にして出し、「キャンセル」�
   expect(onconfirm).not.toHaveBeenCalled();
 });
 
+it("開いたときにブラウザが何も選ばなくても(Safari)、「キャンセル」を選ぶ", async () => {
+  // Safari は、閉じている間 modal(daisyUI)で隠れていた見た目のまま選ぶ先を探し、何も選ばない。
+  // テストは Chromium で動かすため、開いた後に選択を外して、その動きをまねる
+  const showModal = HTMLDialogElement.prototype.showModal;
+  vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (
+    this: HTMLDialogElement,
+  ) {
+    showModal.call(this);
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await open();
+  await expect.element(cancelButton).toHaveFocus();
+});
+
 it("進めるボタンで、処理を1回呼んで閉じる", async () => {
   await open();
   await confirmButton.click();

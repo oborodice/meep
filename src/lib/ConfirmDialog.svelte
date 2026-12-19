@@ -10,6 +10,7 @@
   }: { message: string; confirmLabel: string; onconfirm: () => void } = $props();
 
   let dialog: HTMLDialogElement;
+  let cancelButton: HTMLButtonElement;
   const titleId = $props.id();
 
   // 画面が古くなったら閉じる。開いた所(ゴミ箱のカード・サイドバーのカテゴリ)ごと止まり(inert)、押せないまま、
@@ -22,6 +23,8 @@
 
   export function open(): void {
     dialog.showModal();
+    // Safari は、閉じている間 modal(daisyUI)で隠れていた見た目のまま選ぶ先を探し、何も選ばないため、自分で選ぶ
+    cancelButton.focus();
   }
 
   function confirm() {
@@ -73,7 +76,7 @@
          前は「キャンセル」が縮められて2行に折れ、ボタンの高さからはみ出していた -->
     <div class={["modal-action", stacked && "flex-col [&_button]:w-full"]} {@attach fitActions}>
       <form method="dialog">
-        <button class="btn whitespace-nowrap">キャンセル</button>
+        <button class="btn whitespace-nowrap" bind:this={cancelButton}>キャンセル</button>
       </form>
       <button class="btn whitespace-nowrap btn-error" type="button" onclick={confirm}>
         {confirmLabel}
