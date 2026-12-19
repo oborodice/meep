@@ -86,6 +86,27 @@ describe("置く(PUT)と返す(GET)", () => {
     expect(await bytesOf(await getImage(`${id}/large`))).toEqual(first);
   });
 
+  it("置いてある画像の送り直しは、中身を読まずに 204(終わりなく流されても、読み続けない)", async () => {
+    const id = newId();
+    const first = webp(32, 1);
+    await putImage(`${id}/thumb`, first);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 64 * 1024;
+        controller.enqueue(webp(64 * 1024));
+      },
+    });
+    const res = await callApi(`/images/${id}/thumb`, {
+      method: "PUT",
+      body,
+      headers: { "content-type": "image/webp" },
+    });
+    expect(res.status).toBe(204);
+    expect(sent).toBeLessThan(MAX_IMAGE_BYTES.thumb);
+    expect(await bytesOf(await getImage(`${id}/thumb`))).toEqual(first);
+  });
+
   it("返すときは、ブラウザにも共有のキャッシュにも覚えさせない(端末の保存に残すため)", async () => {
     const id = newId();
     await putImage(`${id}/thumb`, webp());
