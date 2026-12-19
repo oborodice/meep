@@ -270,17 +270,18 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 
 // メモ・カテゴリ・画像への書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
 // op は、書き込みの結果(written)と、まだ送っていない前の送信待ち(current)から、送信待ちで何をするかを決める。
-// 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出し、知らせる(onWriteFailed)
+// 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出し、知らせる(onWriteFailed)。
+// 返す Promise は、書き込み終えたら(失敗しても)解決する(書き込みの最中かを知りたい呼び出し側のため)
 function writeWithOutbox<S extends OutboxStore, R>(
   storeName: S,
   id: string,
   write: (store: Store<S>, cleanup: ImageCleanupStores<WriteStores<S>>) => Promise<R>,
   // 書く置き場所(storeName)と違う置き場所の送信待ちは、型チェックで弾く
   op: (written: R, current: OutboxEntry | undefined) => OutboxOp & { store: NoInfer<S> },
-): void {
+): Promise<void> {
   const token = crypto.randomUUID();
   const now = Date.now();
-  connection()
+  return connection()
     .then((db) => {
       const tx = db.transaction([storeName, "images", "outbox"], "readwrite");
       const outbox = tx.objectStore("outbox");
@@ -362,8 +363,8 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 
 // メモを保存する。前に付いていて外れた画像は、端末から消す。
 // 送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)
-export function putMemo(memo: Memo): void {
-  writeWithOutbox(
+export function putMemo(memo: Memo): Promise<void> {
+  return writeWithOutbox(
     "memos",
     memo.id,
     async (memos, cleanup) => {

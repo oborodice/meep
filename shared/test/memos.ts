@@ -42,7 +42,7 @@ export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["sto
   };
 }
 
-// putMemo・deleteMemo(カテゴリも同じ)は保存の終わりを待たずに戻るため、送る処理への知らせ(onQueued)を受けるまで待つ
+// deleteMemo(カテゴリも同じ)は保存の終わりを待たずに戻るため、送る処理への知らせ(onQueued)を受けるまで待つ
 const listeners: (() => void)[] = [];
 onQueued(() => listeners.shift()?.());
 export function queued(): Promise<void> {
@@ -50,9 +50,7 @@ export function queued(): Promise<void> {
 }
 
 export async function save(m: Memo): Promise<void> {
-  const done = queued();
-  putMemo(m);
-  await done;
+  await putMemo(m);
 }
 
 export async function remove(id: string): Promise<void> {
