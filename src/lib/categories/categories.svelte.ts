@@ -1,5 +1,11 @@
 import { isValidCategoryName, type Category } from "#shared/category";
-import { deleteCategory, getAllCategories, putCategory, type AppliedChanges } from "#shared/db";
+import {
+  deleteCategory,
+  getAllCategories,
+  getCategoriesByIds,
+  putCategory,
+  type AppliedChanges,
+} from "#shared/db";
 import { putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
 import { connectOtherTabs } from "../sync/other-tabs";
@@ -20,7 +26,7 @@ const ids = $derived(new Set(all.map((category) => category.id)));
 let loaded = $state(false);
 
 // ほかのタブとの知らせ(other-tabs.ts)。知らせないと、ほかのタブのサイドバーが古いままになる
-const otherTabs = connectOtherTabs<Category>("meep-categories", (changes) =>
+const otherTabs = connectOtherTabs<Category>("meep-categories", getCategoriesByIds, (changes) =>
   categories.applyRemote(changes),
 );
 
@@ -33,10 +39,9 @@ function normalize(name: string): string {
   return name.trim();
 }
 
-// 端末に保存して送信待ちに積み、ほかのタブにも知らせる
+// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
 function store(category: Category): void {
-  putCategory(category);
-  otherTabs.notify({ saved: [category], deleted: [] });
+  void putCategory(category).then(() => otherTabs.notify({ saved: [category.id], deleted: [] }));
 }
 
 export const categories = {
@@ -103,8 +108,7 @@ export const categories = {
     if (i === -1) return;
     memos.moveCategoryToTrash(id, categories.ids);
     all.splice(i, 1);
-    deleteCategory(id);
-    otherTabs.notify({ saved: [], deleted: [id] });
+    void deleteCategory(id).then(() => otherTabs.notify({ saved: [], deleted: [id] }));
   },
 
   // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
@@ -112,7 +116,7 @@ export const categories = {
     otherTabs.received(changes);
   },
 
-  // ほかのタブからの知らせと、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
+  // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
   applyRemote({ saved, deleted }: Changes): void {
     for (const id of deleted) removeById(all, id);
     for (const category of saved) putById(all, category);

@@ -1,25 +1,47 @@
 import type { AppliedChanges } from "#shared/db";
 
+// ほかのタブに送る知らせ。変わった・消えたものの ID だけを送る
+type Notice = { saved: string[]; deleted: string[] };
+
 // 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバから受け取った変更を知らせる(メモとカテゴリで、知らせの名前を分ける)。
 // IndexedDB はタブ同士で共有されるが、一覧はタブごとに持つため、知らせないと揃わず、古い一覧のタブで編集すると上書きしてしまう
 // (受け取った番号もタブ同士で共有するため、ほかのタブは同じ変更を自分では受け取らない)。自分が送った知らせは自分には届かない。
+// 知らせるのは、端末に書き込み終えた後。受け取ったタブは、行を知らせから取らず、その ID の行を端末から読み直す(read)。
+// 知らせが届くまでの間に、受け取ったタブが同じ行をもっと新しく書いていることがあり、送った行のまま出すと、画面が端末より古くなり、
+// その上に打つと、書いた内容が消えるため。端末になければ、その後で消されたため、消えたものとして出す。
 // apply は、ほかのタブからの知らせと、サーバから受け取った変更を、このタブの一覧に出す(ほかのタブには知らせない)
-export function connectOtherTabs<T>(name: string, apply: (changes: AppliedChanges<T>) => void) {
+export function connectOtherTabs<T extends { id: string }>(
+  name: string,
+  read: (ids: string[]) => Promise<T[]>,
+  apply: (changes: AppliedChanges<T>) => void,
+) {
   const channel = new BroadcastChannel(name);
-  channel.addEventListener("message", (e: MessageEvent<AppliedChanges<T>>) => apply(e.data));
+  // 届いた順に出す。前の知らせで読んだ行を、後の知らせ(削除等)より後に出して、戻さないように
+  let applying = Promise.resolve();
+  channel.addEventListener("message", ({ data: { saved, deleted } }: MessageEvent<Notice>) => {
+    applying = applying
+      .then(async () => {
+        const rows = saved.length > 0 ? await read(saved) : [];
+        const found = new Set(rows.map((row) => row.id));
+        apply({ saved: rows, deleted: [...deleted, ...saved.filter((id) => !found.has(id))] });
+      })
+      // 読めなくても(新しい版に譲った後等)、後の知らせは出す
+      .catch((error: unknown) => console.error(error));
+  });
 
   // ほかのタブに知らせる。変更がなければ知らせない
-  function notify(changes: AppliedChanges<T>): void {
-    if (changes.saved.length === 0 && changes.deleted.length === 0) return;
-    channel.postMessage(changes);
+  function notify(notice: Notice): void {
+    if (notice.saved.length === 0 && notice.deleted.length === 0) return;
+    channel.postMessage(notice);
   }
 
   return {
     notify,
-    // サーバから受け取った変更(端末には保存済み)を、このタブに出し、ほかのタブにも知らせる
+    // サーバから受け取った変更(端末には保存済み)を、このタブに出し、ほかのタブにも知らせる。
+    // このタブには、受け取りで書いた行のまま出す(重なったこのタブの保存は、メモでは、書き込んでいる最中の印が守る)
     received(changes: AppliedChanges<T>): void {
       apply(changes);
-      notify(changes);
+      notify({ saved: changes.saved.map((row) => row.id), deleted: changes.deleted });
     },
   };
 }
