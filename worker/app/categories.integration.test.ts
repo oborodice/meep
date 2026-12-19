@@ -58,15 +58,17 @@ describe("追加と変更(PUT)", () => {
 });
 
 describe("削除(DELETE)", () => {
-  it("削除の印を付ける。削除した後に届いた変更では生き返らない", async () => {
+  it("削除の印を付ける。削除した後に届いた変更では生き返らず、削除をもう一度差分に出す", async () => {
     const id = newId();
     await put(id, "消す");
     await remove(id);
-    const deletedAt = (await find(id))?.deletedAt;
-    expect(deletedAt).toEqual(expect.any(Number));
+    const deleted = await find(id);
+    expect(deleted?.deletedAt).toEqual(expect.any(Number));
+    const since = await categoriesSeq();
 
     await put(id, "変更");
-    expect(await find(id)).toMatchObject({ name: "", deletedAt });
+    expect(await find(id)).toEqual(deleted);
+    expect((await pull(since)).categories).toEqual([deleted]);
   });
 
   it("削除の時刻は、サーバの時計で付ける", async () => {

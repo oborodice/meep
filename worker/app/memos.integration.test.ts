@@ -300,16 +300,16 @@ describe("削除(DELETE)", () => {
     expect(memo?.deletedAt).toBeLessThanOrEqual(after);
   });
 
-  it("削除を優先する: 削除した後に届いた編集では、生き返らず、差分にも出ない", async () => {
+  it("削除を優先する: 削除した後に届いた編集では、生き返らず、削除をもう一度差分に出す(送った端末が、受け損ねた削除を受け取るように)", async () => {
     const id = newId();
     await save(id, "消す");
     await remove(id);
+    const deleted = await find(id);
     const since = await memosSeq();
     await save(id, "生き返らせたい");
 
-    expect((await pull(since)).memos).toEqual([]);
-    const memo = await find(id);
-    expect(memo).toMatchObject({ body: "", deletedAt: expect.any(Number) });
+    expect((await pull(since)).memos).toEqual([deleted]);
+    expect(await find(id)).toEqual(deleted);
   });
 });
 
