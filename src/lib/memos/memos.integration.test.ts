@@ -757,6 +757,26 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "編集"));
   });
 
+  it.each([
+    ["本文の編集", (memos: Memos) => memos.update("a", "書けなかった編集")],
+    ["ゴミ箱への移動", (memos: Memos) => memos.moveToTrash("a")],
+  ])(
+    "%sを端末に書けなかったら、書き込み終えたとして待たない(サインアウトが止まったままにならないように)",
+    async (_, edit) => {
+      const { memos, helpers } = await loadThree();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      helpers.failNextWrite();
+      edit(memos);
+      await wait(500);
+      await idle();
+
+      let done = false;
+      void memos.savedInAllTabs().then(() => (done = true));
+      await idle();
+      expect(done).toBe(true);
+    },
+  );
+
   it("ほかのタブで、保存を待っている編集のメモを完全に削除したら、待たない", async () => {
     const otherTab = await loadThree();
     otherTab.memos.update("a", "編集");
