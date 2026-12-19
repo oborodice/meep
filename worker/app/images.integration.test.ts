@@ -86,15 +86,16 @@ describe("置く(PUT)と返す(GET)", () => {
     expect(await bytesOf(await getImage(`${id}/large`))).toEqual(first);
   });
 
-  it("置いてある画像の送り直しは、中身を読まずに 204(終わりなく流されても、読み続けない)", async () => {
+  it("置いてある画像の送り直しは、中身を読まずに 204(上限を超える中身でも、読まないため 400 にならない)", async () => {
     const id = newId();
     const first = webp(32, 1);
     await putImage(`${id}/thumb`, first);
-    let sent = 0;
+    // 大きさを付けずに流して、上限を1バイト超える中身を送る(読んでから確かめると、上限を超えて 400 になる)
+    const bytes = webp(MAX_IMAGE_BYTES.thumb + 1);
     const body = new ReadableStream<Uint8Array>({
-      pull(controller) {
-        sent += 64 * 1024;
-        controller.enqueue(webp(64 * 1024));
+      start(controller) {
+        controller.enqueue(bytes);
+        controller.close();
       },
     });
     const res = await callApi(`/images/${id}/thumb`, {
@@ -103,7 +104,6 @@ describe("置く(PUT)と返す(GET)", () => {
       headers: { "content-type": "image/webp" },
     });
     expect(res.status).toBe(204);
-    expect(sent).toBeLessThan(MAX_IMAGE_BYTES.thumb);
     expect(await bytesOf(await getImage(`${id}/thumb`))).toEqual(first);
   });
 
