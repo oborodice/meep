@@ -599,22 +599,31 @@ describe("画面を移ったときの、選んでいる場所", () => {
     await expect.element(memoInput).toHaveFocus();
   });
 
-  it.each([
-    ["ゴミ箱から全てのメモ", TRASH, ALL],
-    ["カテゴリからほかのカテゴリ", categoryRoute("c1"), categoryRoute("c2")],
-  ])(
-    "%sに移っても、書く欄の入力欄は選ばず、選んでいたサイドバーの行のまま(PC)",
-    async (_, from, to) => {
+  describe.each([
+    ["ゴミ箱から全てのメモ", TRASH, "全てのメモ"],
+    ["カテゴリからほかのカテゴリ", categoryRoute("c1"), "仕事"],
+  ])("サイドバーのリンクで%sに移ったとき(PC)", (_, from, to) => {
+    const link = page.getByRole("link", { name: to });
+
+    beforeEach(async () => {
       await setViewport(WIDE);
+      fakeRoute.go.mockImplementation((route) => (fakeRoute.current = route));
       fakeRoute.current = from;
       await render(App);
-      const link = page.getByRole("link", { name: "ゴミ箱" });
+    });
+
+    it("マウスで押したら、書く欄の入力欄を選ぶ(すぐ書けるように)", async () => {
+      await link.click();
+      await expect.element(memoInput).toHaveFocus();
+    });
+
+    it("キーで押したら、書く欄の入力欄は選ばず、押したリンクのまま", async () => {
       (link.element() as HTMLElement).focus();
-      fakeRoute.current = to;
+      await userEvent.keyboard("{Enter}");
       await expect.element(memoInput).toBeInTheDocument();
       await expect.element(link).toHaveFocus();
-    },
-  );
+    });
+  });
 
   it("今の画面のカテゴリを消したら、全てのメモに移っても、隣のカテゴリの行を選ぶ(書く欄に取られない)", async () => {
     await setViewport(WIDE);
@@ -633,6 +642,15 @@ describe("画面を移ったときの、選んでいる場所", () => {
     expect(fakeRoute.current).toEqual(ALL);
   });
 
+  it("マウスで書いている間に、見ているカテゴリをほかで消されたら、全てのメモに移り、見出しを選ぶ(書く欄に取られない)", async () => {
+    fakeRoute.replace.mockImplementation((to) => (fakeRoute.current = to));
+    fakeRoute.current = categoryRoute("c1");
+    await render(App);
+    await memoInput.click();
+    fakeCategories.list = [category("c2", "仕事")];
+    await expect.element(page.getByRole("heading", { level: 1, name: "全てのメモ" })).toHaveFocus();
+  });
+
   it("戻る・進むで画面が替わり、選んでいたカードが消えたら、今の画面の見出しを選ぶ", async () => {
     fakeMemos.list = [memo("a", "メモA")];
     await render(App);
@@ -640,6 +658,33 @@ describe("画面を移ったときの、選んでいる場所", () => {
     fakeRoute.current = TRASH;
     dispatchEvent(new PopStateEvent("popstate"));
     await expect.element(page.getByRole("heading", { level: 1, name: "ゴミ箱" })).toHaveFocus();
+  });
+
+  describe("戻る・進むで、書く欄のある画面に移ったとき(PC)", () => {
+    const trashLink = page.getByRole("link", { name: "ゴミ箱" });
+
+    beforeEach(async () => {
+      await setViewport(WIDE);
+      fakeRoute.current = TRASH;
+      await render(App);
+    });
+
+    it("前にマウスを使っていたら、書く欄の入力欄を選ぶ", async () => {
+      await trashLink.click();
+      fakeRoute.current = ALL;
+      dispatchEvent(new PopStateEvent("popstate"));
+      await expect.element(memoInput).toHaveFocus();
+    });
+
+    it("前にキーを使っていたら、書く欄の入力欄は選ばず、選んでいたリンクのまま", async () => {
+      (trashLink.element() as HTMLElement).focus();
+      // 戻るのキー(Alt+←)の代わり。本物を押すと、テストを動かしている画面が戻ってしまうため
+      await userEvent.keyboard("{Shift}");
+      fakeRoute.current = ALL;
+      dispatchEvent(new PopStateEvent("popstate"));
+      await expect.element(memoInput).toBeInTheDocument();
+      await expect.element(trashLink).toHaveFocus();
+    });
   });
 
   it("戻る・進むの前から、選んでいる所がなかった(ページの頭)なら、見出しも選ばない", async () => {
@@ -655,6 +700,8 @@ describe("画面を移ったときの、選んでいる場所", () => {
   it("画面を移った後でも、サインインし直したら、開いたときと同じく書く欄の入力欄を選ぶ(PC)", async () => {
     fakeRoute.current = TRASH;
     await render(App);
+    // キーで移る(マウスで移ると、移ったときに選ぶため)
+    await userEvent.keyboard("{Shift}");
     fakeRoute.current = ALL;
     await expect.element(memoInput).toBeInTheDocument();
     await expect.element(memoInput).not.toHaveFocus();
