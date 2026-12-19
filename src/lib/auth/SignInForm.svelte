@@ -4,6 +4,10 @@
   import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
   import UpdateButton from "../sync/UpdateButton.svelte";
+  import { onMount } from "svelte";
+
+  // interrupted: いつもの画面を使っている途中に、サーバがサインインを求めて(401)切り替わったか
+  let { interrupted = false }: { interrupted?: boolean } = $props();
 
   type Failure = Exclude<SignInResult, { kind: "ok" }>;
 
@@ -13,6 +17,14 @@
   // 失敗の文の ID(入力欄の説明として結び付け、入力欄に戻ったときにも読まれるように)
   const errorId = $props.id();
   let submitting = $state(false);
+  let input: HTMLInputElement;
+
+  // 使っている途中に切り替わったら、パスフレーズの欄を選ぶ。選んでいた所はいつもの画面ごと消え、選択がページの頭に落ちて、
+  // キーボード・読み上げでは何が起きたか分からないため。初めて開いたときは選ばない(何も選んでいないので落ちる所がなく、
+  // スマホでは開いただけでキーボードが出て邪魔なため)
+  onMount(() => {
+    if (interrupted) input.focus();
+  });
 
   // 失敗ごとの文。画面が古いときは、文の終わりに更新ボタンを続ける
   function message(failure: Failure): string {
@@ -69,6 +81,7 @@
     aria-describedby={failure ? errorId : undefined}
     required
     bind:value={passphrase}
+    bind:this={input}
   />
   <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
   <!-- 誤りの印は、パスフレーズが違うときだけ(ほかの失敗は、入力の誤りではないため) -->

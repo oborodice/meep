@@ -44,6 +44,17 @@ it("見出しは24pxの太字で、真ん中にそろえる", async () => {
   expect(style.textAlign).toBe("center");
 });
 
+it("使っている途中に切り替わって出たら(interrupted)、パスフレーズの欄を選ぶ", async () => {
+  await render(SignInForm, { interrupted: true });
+  await expect.element(passphrase).toHaveFocus();
+});
+
+it("初めて開いたときは、パスフレーズの欄を選ばない(スマホでキーボードが出て邪魔なため)", async () => {
+  await render(SignInForm);
+  await expect.element(passphrase).toBeInTheDocument();
+  await expect.element(passphrase).not.toHaveFocus();
+});
+
 describe("アイコン", () => {
   it("ホーム画面・タブと同じ絵を、64pxで真ん中に出し、飾りとして読み上げない", async () => {
     await render(SignInForm);

@@ -331,6 +331,49 @@ it("サインインが要るかが変わったら、画面を切り替える", a
   await expect.element(signInForm).not.toBeInTheDocument();
 });
 
+describe("サインイン画面との切り替えで、選んでいる場所", () => {
+  it.each([
+    ["書く欄", () => memoInput],
+    ["カード", () => memoCards],
+  ])(
+    "%sを使っている途中にサインインが要るようになったら、パスフレーズの欄を選ぶ(選んでいた所は画面ごと消えるため)",
+    async (_, target) => {
+      fakeMemos.list = [memo("a", "メモA")];
+      await render(App);
+      await target().click();
+      fakeSession.signInRequired = true;
+      await expect.element(signInForm).toHaveFocus();
+    },
+  );
+
+  it("開いたときのサインイン画面では、パスフレーズの欄を選ばない(スマホでキーボードが出て邪魔なため)", async () => {
+    fakeSession.signInRequired = true;
+    await render(App);
+    await expect.element(signInForm).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("サインインしたら、今の画面の見出しを選ぶ(押したボタンは画面ごと消えるため。書く欄のない画面でも)", async () => {
+    fakeRoute.current = TRASH;
+    fakeSession.signInRequired = true;
+    fakeSession.signIn.mockImplementationOnce(async () => {
+      fakeSession.signInRequired = false;
+      return { kind: "ok" };
+    });
+    await render(App);
+    await userEvent.fill(signInForm, "パスフレーズです");
+    await page.getByRole("button", { name: "サインイン" }).click();
+    await expect.element(page.getByRole("heading", { level: 1, name: "ゴミ箱" })).toHaveFocus();
+  });
+
+  it("サインインした後、書く欄が選ばれていれば(PC)、そのままにする", async () => {
+    fakeSession.signInRequired = true;
+    await render(App);
+    fakeSession.signInRequired = false;
+    await expect.element(memoInput).toHaveFocus();
+  });
+});
+
 // 空のときの文言は、どの画面でも、前のもの(書く欄)の下に残った画面の高さの、上下の真ん中あたりに出す
 // (画面ごとの部品が、文言を別の枠で囲むと、真ん中に来なくなるため、3つの画面とも確かめる)
 it.each([

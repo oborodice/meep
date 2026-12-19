@@ -18,11 +18,30 @@
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
   import { reserveBottom } from "./lib/scroll-padding";
+  import { tick } from "svelte";
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
   // 同じ高さを、ページの下で隠れる高さにする(選んだ所を、知らせの裏に止めないように。scroll-padding.ts)
   $effect(() => reserveBottom(noticesSpace));
+
+  // いつもの画面を出したことがあるか(サインイン画面が、使っている途中に切り替わって出たのかを、SignInForm に伝える)
+  let appShown = $state(!session.signInRequired);
+  // サインインしたら、いつもの画面の見出し(今の画面の名前)を選ぶ。押したサインインのボタンは画面ごと消え、選択がページの頭に落ちるため。
+  // 書く欄にはしない。書く欄を選ぶのはマウスが主の端末だけ(スマホではキーボードが出て邪魔なため。MemoForm.svelte)で、
+  // 書く欄のない画面(ゴミ箱)もあるため。見出しなら、読み上げでもどの画面に戻ったかが分かる。
+  // 書く欄が選ばれたとき(PC)は、そのままにする(書く欄の選択は、画面ができてから動くため、それを待つ)
+  let wasSignInRequired = session.signInRequired;
+  $effect(() => {
+    const required = session.signInRequired;
+    if (required === wasSignInRequired) return;
+    wasSignInRequired = required;
+    if (required) return;
+    appShown = true;
+    void tick().then(() => {
+      if (document.activeElement === document.body) document.querySelector("h1")?.focus();
+    });
+  });
 </script>
 
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように。
@@ -41,7 +60,7 @@
        幅は、画面の余白(p-4)の内側の囲みで決める(余白ごと決めると、欄の幅が余白の分だけ狭くなるため) -->
   <main class="flex min-h-dvh items-center justify-center p-4">
     <div class="w-full max-w-sm">
-      <SignInForm />
+      <SignInForm interrupted={appShown} />
     </div>
   </main>
 {:else}

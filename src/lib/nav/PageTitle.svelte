@@ -28,8 +28,9 @@
   });
 </script>
 
-<!-- 18pxの太字。「今どこにいるか」を示す見出しのため、本文(16px)より一段大きくし、太さだけで分けない -->
-<h1 class="min-w-0 text-lg font-bold">
+<!-- 18pxの太字。「今どこにいるか」を示す見出しのため、本文(16px)より一段大きくし、太さだけで分けない。
+     サインインした後に選べるようにする(tabindex="-1"。Tab では止まらない。App.svelte) -->
+<h1 class="min-w-0 text-lg font-bold" tabindex="-1">
   {#if truncated}
     <button
       type="button"
