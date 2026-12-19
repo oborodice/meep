@@ -14,12 +14,30 @@
   // 画面が古く、サインアウトを受け付けてもらえなかったか(更新ボタンを出す)
   let outdated = $state(false);
 
+  let button: HTMLButtonElement;
+  // 待つ間に設定のメニュー(popover)が閉じられていたら(Esc・外を押す・Tab で外へ移る)、開き直す。
+  // 閉じたメニューの中では、確かめの画面も知らせも見えない(確かめの画面は、見えないまま後ろを操作できなくする)ため。
+  // 選択がページの頭・メニューの中・歯車にあれば、このボタンも選ぶ(知らせのそばに選択を置き、Tab で外へ移ればまた閉じるように)。
+  // ほかへ移って使っていたら(カードに書いている等)、選択は奪わない(知らせは読み上げで伝わる。メニューは、次に選択が外へ移ったら閉じる)
+  function reopenMenu() {
+    const menu = button.closest<HTMLElement>("[popover]");
+    if (!menu || menu.matches(":popover-open")) return;
+    const active = document.activeElement;
+    const nearMenu =
+      active === document.body ||
+      menu.contains(active) ||
+      (active instanceof HTMLButtonElement && active.popoverTargetElement === menu);
+    menu.showPopover();
+    if (nearMenu) button.focus();
+  }
+
   async function run(discardUnsent: boolean) {
     busy = true;
     error = "";
     outdated = false;
     const result = await signOut({ discardUnsent });
     busy = false;
+    if (result.kind !== "ok") reopenMenu();
     if (result.kind === "unsent") {
       unsentCount = result.count;
       unsentDialog.open();
@@ -39,6 +57,7 @@
   type="button"
   class="btn btn-ghost btn-sm -mx-2 w-[calc(100%+1rem)] justify-start px-2 font-normal"
   aria-disabled={busy}
+  bind:this={button}
   onclick={() => {
     if (!busy) confirmDialog.open();
   }}

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { tick } from "svelte";
   import type { Category } from "#shared/category";
   import Icon from "../Icon.svelte";
   import AddCategory from "../categories/AddCategory.svelte";
   import CategoryActions from "../categories/CategoryActions.svelte";
   import CategoryNameInput from "../categories/CategoryNameInput.svelte";
   import { categories } from "../categories/categories.svelte";
-  import { refocusRemovedRow } from "../lost-focus";
+  import { focusIfLost, refocusRemovedRow } from "../lost-focus";
   import { syncStatus } from "../sync/sync-status.svelte";
+  import { focusableUpdateButton } from "../sync/SyncStatus.svelte";
   import { route } from "./route.svelte";
   import { ALL, categoryRoute, NAMES, TRASH, type Route } from "./routes";
 
@@ -25,9 +25,8 @@
   // (キーボードで続けて動けるように。選んでいた場所がなくなると、ページの頭からたどり直しになるため)。
   // ほかが選び直していたら、そのままにする(狭い画面で、足したカテゴリに移ってサイドバーを閉じると、AppShell.svelte が
   // メニューのボタンを選ぶため。閉じたサイドバーの中は選ばない)
-  async function focusAfterUpdate(find: () => HTMLElement | null | undefined) {
-    await tick();
-    if (document.activeElement === document.body) find()?.focus();
+  function focusAfterUpdate(find: () => HTMLElement | null | undefined) {
+    return focusIfLost(() => [find()]);
   }
   const linkTo = (to: Route) => () =>
     nav?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(route.path(to))}"]`);
@@ -43,7 +42,13 @@
   // 足し終えた。キーで終えたら、足したカテゴリの行を選ぶ。やめたなら「カテゴリを追加」に戻る
   function finishAdd(added: string | null, byKey: boolean) {
     adding = false;
-    if (byKey) void focusAfterUpdate(added ? linkTo(categoryRoute(added)) : () => addButton);
+    if (byKey) void focusAfterUpdate(added ? linkTo(categoryRoute(added)) : addAgain);
+  }
+  // 画面が古い間は「カテゴリを追加」を止めていて選べないため、止めた所を選んでいたときと同じく、同期の知らせの
+  // 更新ボタンを選ぶ。知らせも止まっていて選べない(狭い画面で引き出している)なら、今の画面の行を選ぶ(AppShell.svelte と同じ)
+  function addAgain() {
+    if (!syncStatus.outdated) return addButton;
+    return focusableUpdateButton() ?? linkTo(route.current)();
   }
 
   // カテゴリを消す直前に、次に選ぶ行を決める。隣のカテゴリ(次、なければ前)、なければ全てのメモ

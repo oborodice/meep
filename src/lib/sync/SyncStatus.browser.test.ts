@@ -3,7 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
-import SyncStatus from "./SyncStatus.svelte";
+import SyncStatus, { focusableUpdateButton } from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeSyncStatus はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -198,6 +198,15 @@ describe("画面が古くなったときに選んでいる所", () => {
     await expect.element(page.getByRole("button", { name: "更新する" })).toBeInTheDocument();
     expect(document.activeElement).toBe(input);
     input.remove();
+  });
+
+  it("知らせごと消えたら(サインイン画面に替わった等)、選べる更新ボタンとして返さない", async () => {
+    fakeSyncStatus.outdated = true;
+    const { unmount } = await render(SyncStatus);
+    await expect.element(page.getByRole("button", { name: "更新する" })).toBeInTheDocument();
+    expect(focusableUpdateButton()).toBeDefined();
+    unmount();
+    expect(focusableUpdateButton()).toBeUndefined();
   });
 });
 

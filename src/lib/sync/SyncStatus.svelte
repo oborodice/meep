@@ -1,3 +1,13 @@
+<script module lang="ts">
+  let shownUpdateButton: HTMLButtonElement | undefined;
+
+  // 知らせの更新ボタン。出ていない・止めた所にあって選べない(狭い画面でサイドバーを引き出している間)ときは undefined
+  export function focusableUpdateButton(): HTMLButtonElement | undefined {
+    if (!shownUpdateButton?.isConnected || shownUpdateButton.closest("[inert]")) return undefined;
+    return shownUpdateButton;
+  }
+</script>
+
 <script lang="ts">
   import LiveRegion, { NOTICE_ENTER } from "../LiveRegion.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
@@ -21,6 +31,13 @@
   let updateButton = $state<HTMLButtonElement>();
   $effect(() => {
     if (updateButton && document.activeElement?.closest("[inert]")) updateButton.focus();
+  });
+  // 知らせが消えたら(サインイン画面に替わった等)、消えたボタンを残さない
+  $effect(() => {
+    shownUpdateButton = updateButton;
+    return () => {
+      if (shownUpdateButton === updateButton) shownUpdateButton = undefined;
+    };
   });
 
   function outdatedNotice() {
