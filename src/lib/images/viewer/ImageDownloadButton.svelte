@@ -11,19 +11,25 @@
   let { id }: { id: string } = $props();
 
   let blob = $state<Blob | null>(null);
+  let loading = $state(true);
 
   // 画像が替わったら(前へ・次へで移ったら)、読み直す。読んでいる途中に替わったら、前の画像は使わない
   $effect(() => {
     let stale = false;
     blob = null;
-    loadImage(id, "large").then(
-      (image) => {
-        if (!stale) blob = image ?? null;
-      },
-      (error) => {
-        if (!waitsForUser(error)) console.error(error);
-      },
-    );
+    loading = true;
+    loadImage(id, "large")
+      .then(
+        (image) => {
+          if (!stale) blob = image ?? null;
+        },
+        (error) => {
+          if (!waitsForUser(error)) console.error(error);
+        },
+      )
+      .finally(() => {
+        if (!stale) loading = false;
+      });
     return () => {
       stale = true;
     };
@@ -35,13 +41,15 @@
 </script>
 
 <!-- 閉じるボタンと同じ形にする。アイコンは、下向きの矢印と受け皿(ダウンロードでよく使う形)。
-     読めるまでは押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]。画像を移ると読み直すため) -->
+     読めるまでは押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]。画像を移ると読み直すため)。
+     読んでいる間は、読めなかったときと分けて、待っていることを読み上げに伝える -->
 <button
   class="btn btn-circle"
   type="button"
   aria-label="ダウンロード"
   title="ダウンロード"
   aria-disabled={!blob}
+  aria-busy={loading}
   {onclick}
 >
   <Icon size="md">

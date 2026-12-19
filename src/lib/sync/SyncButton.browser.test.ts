@@ -67,15 +67,17 @@ function spinning(container: HTMLElement): boolean {
   return container.querySelector("svg")!.getAnimations().length > 0;
 }
 
-it("同期している間は押せず、アイコンを回す。終わったら戻す", async () => {
+it("同期している間は押せず、アイコンを回し、読み上げには待っていると伝える。終わったら戻す", async () => {
   const finish = pendingSync();
   const { container } = await render(SyncButton);
   await button.click();
   await expect.element(button).toBeDisabled();
   expect(spinning(container)).toBe(true);
+  await expect.element(button).toHaveAttribute("aria-busy", "true");
   finish(true);
   await expect.element(button).toBeEnabled();
   expect(spinning(container)).toBe(false);
+  await expect.element(button).toHaveAttribute("aria-busy", "false");
 });
 
 it("同期している間も、選択はボタンに残し、押しても重ねて同期しない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {

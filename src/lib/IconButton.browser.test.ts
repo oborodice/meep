@@ -79,9 +79,10 @@ it("inactive の間は、押せないと伝え、押しても何もしない。�
   expect(onclick).toHaveBeenCalledOnce();
 });
 
-it("busy の間は、アイコンを回る印に替える", async () => {
+it("busy の間は、アイコンを回る印に替え、読み上げにも待っていると伝える", async () => {
   await show({ busy: true });
   expect(button.element().querySelector("svg")).toBeNull();
+  await expect.element(button).toHaveAttribute("aria-busy", "true");
   // 替えた印が、アイコンの場所に見えている
   const mark = button.element().firstElementChild!.getBoundingClientRect();
   expect(mark.width).toBeGreaterThan(0);

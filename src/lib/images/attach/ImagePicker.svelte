@@ -1,10 +1,9 @@
 <script lang="ts">
-  import LiveRegion from "../../LiveRegion.svelte";
   import IconButton from "../../IconButton.svelte";
   import { keepFocus } from "../../keep-focus";
   import type { Attachments } from "./attachments.svelte";
 
-  // 「画像を添付」のボタン(画像のアイコン。縮めている間は回る印)と、縮めていることの読み上げ。書く欄とカードで使う。
+  // 「画像を添付」のボタン(画像のアイコン。縮めている間は回る印)。書く欄とカードで使う(縮めていることの読み上げは ResizeStatus)。
   // 選んだファイルは onpick に渡す(縮めるのは呼ぶ側。書く欄は溜め、カードはすぐメモに付ける)
   let { attachments, onpick }: { attachments: Attachments; onpick: (files: File[]) => void } =
     $props();
@@ -46,5 +45,3 @@
   bind:this={fileInput}
   {onchange}
 />
-<!-- 縮めていることは、ボタンの回る印で見せるため、文字は読み上げにだけ伝える -->
-<LiveRegion shown={attachments.resizing} class="sr-only">画像を縮小しています…</LiveRegion>

@@ -4,6 +4,7 @@
   import { OUTDATED_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
   import UpdateButton from "../sync/UpdateButton.svelte";
+  import LiveRegion from "../LiveRegion.svelte";
   import { onMount } from "svelte";
 
   // interrupted: いつもの画面を使っている途中に、サーバがサインインを求めて(401)切り替わったか
@@ -85,11 +86,16 @@
   />
   <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
   <!-- 誤りの印は、パスフレーズが違うときだけ(ほかの失敗は、入力の誤りではないため) -->
-  {#if failure}
-    <p class="text-sm text-error" role="alert" id={errorId}>
-      {message(failure)}{#if failure.kind === "outdated"}<UpdateButton />{/if}
-    </p>
-  {/if}
-  <!-- 送っている間は押せなくする(disabled にはしない。app.css の .btn[aria-disabled="true"]。Enter で送るのも onsubmit で止める) -->
-  <button class="btn btn-primary" type="submit" aria-disabled={submitting}>サインイン</button>
+  <LiveRegion shown={failure !== null} urgent>
+    {#if failure}
+      <p class="text-sm text-error" id={errorId}>
+        {message(failure)}{#if failure.kind === "outdated"}<UpdateButton />{/if}
+      </p>
+    {/if}
+  </LiveRegion>
+  <!-- 送っている間は押せなくし(disabled にはしない。app.css の .btn[aria-disabled="true"]。Enter で送るのも onsubmit で止める)、
+       待っていることを読み上げに伝える -->
+  <button class="btn btn-primary" type="submit" aria-disabled={submitting} aria-busy={submitting}>
+    サインイン
+  </button>
 </form>

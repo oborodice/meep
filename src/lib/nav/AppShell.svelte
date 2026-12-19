@@ -14,8 +14,15 @@
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../scroll-padding";
 
-  // actions: 上の列の右に置くもの。children: 画面の中身
-  let { actions, children }: { actions: Snippet; children: Snippet } = $props();
+  // actions: 上の列の右に置くもの。children: 画面の中身。
+  // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
+  // 知らせがサイドバーの裏に隠れているか(狭い画面で引き出している間)を渡す(知らせの側で、ボタンを Tab で選べなくする)
+  let {
+    actions,
+    children,
+    notices,
+  }: { actions: Snippet; children: Snippet; notices?: Snippet<[actionsCovered: boolean]> } =
+    $props();
 
   // 三本線(開け閉めのボタンの絵)
   const MENU = "M4 6h16M4 12h16M4 18h16";
@@ -130,7 +137,7 @@
 
   // 画面が古くなると、サイドバーのカテゴリのボタンを止める(Sidebar.svelte)。引き出している間にそこを選んでいたら、
   // 今の画面の項目を選ぶ(止めたボタンからは選択がページの頭に落ちる。ふだんは同期の知らせの更新ボタンを選ぶ(SyncStatus.svelte)が、
-  // 引き出している間は、知らせも後ろの止めた側にあり、選べないため)
+  // 引き出している間は、知らせはサイドバーの裏に隠れるため(Notices.svelte))
   $effect(() => {
     if (!syncStatus.outdated || !drawerOpen || wide.current) return;
     const active = document.activeElement;
@@ -242,3 +249,4 @@
     </main>
   </div>
 </div>
+{@render notices?.(drawerOpen && !wide.current)}

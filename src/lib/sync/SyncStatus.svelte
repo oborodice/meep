@@ -1,9 +1,14 @@
 <script module lang="ts">
   let shownUpdateButton: HTMLButtonElement | undefined;
 
-  // 知らせの更新ボタン。出ていない・止めた所にあって選べない(狭い画面でサイドバーを引き出している間)ときは undefined
+  // 知らせの更新ボタン。出ていない・止めた所にある・Tab で止まらない(狭い画面でサイドバーを引き出している間。裏に隠れる)ときは undefined
   export function focusableUpdateButton(): HTMLButtonElement | undefined {
-    if (!shownUpdateButton?.isConnected || shownUpdateButton.closest("[inert]")) return undefined;
+    if (
+      !shownUpdateButton?.isConnected ||
+      shownUpdateButton.closest("[inert]") ||
+      shownUpdateButton.tabIndex === -1
+    )
+      return undefined;
     return shownUpdateButton;
   }
 </script>
@@ -13,6 +18,10 @@
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
+  import { untrack } from "svelte";
+
+  // actionsCovered: 更新ボタンがサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
+  let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
   // 未送信のメモがあるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)。
@@ -27,10 +36,12 @@
   // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、更新ボタンを選ぶ。
   // 止めた所からは選択がページの頭に落ち、キーボードでは知らせまでたどり直すことになるため。
   // 止めていない所(名前を変えている途中の入力欄・設定のメニュー等)を選んでいたら、そのままにする。
-  // 狭い画面でサイドバーを引き出している間は、この知らせも後ろの止めた側にあり選べないため、AppShell.svelte が選ぶ
+  // ボタンがサイドバーの裏に隠れている間(狭い画面で引き出している間)は選ばず、AppShell.svelte が選ぶ。
+  // 隠れているかは、出たときに見るだけにする(引き出しを閉じたときに選び直すのは、AppShell.svelte に任せる)
   let updateButton = $state<HTMLButtonElement>();
   $effect(() => {
-    if (updateButton && document.activeElement?.closest("[inert]")) updateButton.focus();
+    if (!updateButton || untrack(() => actionsCovered)) return;
+    if (document.activeElement?.closest("[inert]")) updateButton.focus();
   });
   // 知らせが消えたら(サインイン画面に替わった等)、消えたボタンを残さない
   $effect(() => {
@@ -101,7 +112,10 @@
     class={["alert text-sm", NOTICE_ENTER, notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
     <span>
-      {notice?.text}{#if syncStatus.outdated}<UpdateButton bind:element={updateButton} />{/if}
+      {notice?.text}{#if syncStatus.outdated}<UpdateButton
+          bind:element={updateButton}
+          covered={actionsCovered}
+        />{/if}
     </span>
   </div>
 {/snippet}

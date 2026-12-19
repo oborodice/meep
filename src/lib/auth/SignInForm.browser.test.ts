@@ -109,7 +109,7 @@ describe("サインインの結果", () => {
     expect(session.signIn).toHaveBeenCalledExactlyOnceWith(TYPED);
     await expect.element(passphrase).toHaveValue("");
     expect(resumeSync).toHaveBeenCalledOnce();
-    await expect.element(alert).not.toBeInTheDocument();
+    await expect.element(alert).toBeEmptyDOMElement();
   });
 
   it.each<[string, SignInResult, string]>([
@@ -146,10 +146,12 @@ describe("失敗の文と、パスフレーズの欄の結び付け", () => {
     async (_, result, invalid) => {
       await render(SignInForm);
       await signIn(result);
-      await expect.element(alert).toBeInTheDocument();
+      await expect.element(alert).not.toBeEmptyDOMElement();
       // 説明の文そのものではなく、どの要素を指すかで見る(画面が古いときの文は、中に「更新する」のボタンがあり、
       // テストの道具が説明を空と計算するため。ブラウザの読み上げで読まれるかは、確かめていない)
-      await expect.element(passphrase).toHaveAttribute("aria-describedby", alert.element().id);
+      const message = alert.element().firstElementChild!;
+      expect(message.id).not.toBe("");
+      await expect.element(passphrase).toHaveAttribute("aria-describedby", message.id);
       await expect.element(passphrase).toHaveAttribute("aria-invalid", invalid);
     },
   );
@@ -178,7 +180,7 @@ describe("更新ボタン", () => {
   it("ほかの失敗では、出さない", async () => {
     await render(SignInForm);
     await signIn({ kind: "failed" });
-    await expect.element(alert).toBeInTheDocument();
+    await expect.element(alert).not.toBeEmptyDOMElement();
     await expect.element(updateButton).not.toBeInTheDocument();
   });
 
@@ -201,11 +203,20 @@ it("パスフレーズが空のまま押しても、送らない(送るとサー
 it("送り直したら、前の結果の文言を消す", async () => {
   await render(SignInForm);
   await signIn({ kind: "invalid" });
-  await expect.element(alert).toBeInTheDocument();
+  await expect.element(alert).not.toBeEmptyDOMElement();
   // 返事は返さない。返事の前に消えていることを確かめるため(返事の後なら、新しい結果の文言に変わるだけでも消える)
   holdSignIn();
   await userEvent.click(signInButton);
-  await expect.element(alert).not.toBeInTheDocument();
+  await expect.element(alert).toBeEmptyDOMElement();
+});
+
+it("失敗の文の読み上げの囲みは、失敗する前から置き、中身だけを出す(囲みごと出すと、読まれないことがあるため)", async () => {
+  await render(SignInForm);
+  await expect.element(alert).toBeEmptyDOMElement();
+  const region = alert.element();
+  await signIn({ kind: "invalid" });
+  await expect.element(alert).toHaveTextContent("パスフレーズが違います。");
+  expect(alert.element()).toBe(region);
 });
 
 it("送っている間も、選択はボタンに残し、押しても・Enter でも重ねて送らない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
@@ -221,12 +232,14 @@ it("送っている間も、選択はボタンに残し、押しても・Enter �
   expect(session.signIn).toHaveBeenCalledOnce();
 });
 
-it("送っている間は、ボタンを押せず、返事が来たら、また押せる", async () => {
+it("送っている間は、ボタンを押せず、読み上げには待っていると伝える。返事が来たら、また押せる", async () => {
   await render(SignInForm);
   const answer = holdSignIn();
   await userEvent.fill(passphrase, TYPED);
   await userEvent.click(signInButton);
   await expect.element(signInButton).toBeDisabled();
+  await expect.element(signInButton).toHaveAttribute("aria-busy", "true");
   answer({ kind: "invalid" });
   await expect.element(signInButton).toBeEnabled();
+  await expect.element(signInButton).toHaveAttribute("aria-busy", "false");
 });

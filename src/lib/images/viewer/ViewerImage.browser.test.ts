@@ -41,7 +41,7 @@ it("サムネイルと大きい画像を読み、大きい画像を名前を付�
     createObjectURL.mock.results[createObjectURL.mock.calls.findIndex(([b]) => b === blob)]?.value;
   await expect.poll(() => urlOf(large)).toBeDefined();
   await expect.element(image).toHaveAttribute("src", urlOf(large));
-  await expect.element(failure).not.toBeInTheDocument();
+  await expect.element(failure).toBeEmptyDOMElement();
   // マウスで払うときに、画像そのものを運ぶ動きにならないように
   await expect.element(image).toHaveAttribute("draggable", "false");
 });
@@ -71,14 +71,17 @@ it("大きい画像が先に読めたら、後からサムネイルが届いて�
   await expect.element(image).toHaveAttribute("src", large);
 });
 
-it("大きい画像を読めなければ、サムネイルのまま、縮小版を出していると添えて伝える", async () => {
+it("大きい画像を読めなければ、サムネイルのまま、縮小版を出していると添えて伝える(読み上げの囲みは前から置いておく)", async () => {
   const finish = loadOnDemand();
   await show();
+  await expect.element(failure).toBeEmptyDOMElement();
+  const region = failure.element();
   finish("thumb", webp());
   finish("large", undefined);
   await expect
     .element(failure)
     .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
+  expect(failure.element()).toBe(region);
   await expect.element(image).toBeInTheDocument();
 });
 

@@ -144,18 +144,30 @@ describe("サインアウトできなかったとき", () => {
     const { promise } = Promise.withResolvers<SignOutResult>();
     vi.mocked(signOut).mockReturnValueOnce(promise);
     await confirmSignOut();
-    await expect.element(alert).not.toBeInTheDocument();
+    await expect.element(alert).toBeEmptyDOMElement();
+  });
+
+  it("知らせの読み上げの囲みは、失敗する前から置き、中身だけを出す(囲みごと出すと、読まれないことがあるため)", async () => {
+    vi.mocked(signOut).mockResolvedValueOnce({ kind: "failed" });
+    await render(SignOutButton);
+    await expect.element(alert).toBeEmptyDOMElement();
+    const region = alert.element();
+    await confirmSignOut();
+    await expect.element(alert).not.toBeEmptyDOMElement();
+    expect(alert.element()).toBe(region);
   });
 });
 
-it("サインアウトの最中は、押せない", async () => {
+it("サインアウトの最中は、押せず、読み上げには待っていると伝える", async () => {
   const { promise, resolve } = Promise.withResolvers<SignOutResult>();
   vi.mocked(signOut).mockReturnValueOnce(promise);
   await render(SignOutButton);
   await confirmSignOut();
   await expect.element(signOutButton).toBeDisabled();
+  await expect.element(signOutButton).toHaveAttribute("aria-busy", "true");
   resolve({ kind: "failed" });
   await expect.element(signOutButton).toBeEnabled();
+  await expect.element(signOutButton).toHaveAttribute("aria-busy", "false");
 });
 
 it("サインアウトの最中も、選択はボタンに残し、押しても確かめの画面を出さない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
@@ -214,5 +226,5 @@ it("失敗の知らせの文字は14px(ほかの失敗の知らせとそろえ�
   await render(SignOutButton);
   await confirmSignOut();
   await expect.element(alert).toBeVisible();
-  expect(getComputedStyle(alert.element()).fontSize).toBe("14px");
+  expect(getComputedStyle(alert.element().firstElementChild!).fontSize).toBe("14px");
 });

@@ -31,6 +31,8 @@ const addButton = page.getByRole("button", { name: "追加" });
 const fileInput = page.getByLabelText("添付する画像のファイル");
 const attachButton = page.getByRole("button", { name: "画像を添付" });
 const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
+// 付けられなかった画像の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
+const imageErrors = page.getByRole("alert").filter({ has: page.getByRole("list") });
 
 // 選ぶ画像(色を塗った PNG)
 async function png(name: string, width = 40, height = 30): Promise<File> {
@@ -218,7 +220,7 @@ describe("追加しないとき", () => {
   it("長すぎるなら、注意を出し、ボタンを押せず、Ctrl+Enter でも追加しない", async () => {
     await render(MemoForm);
     await userEvent.fill(input, "あ".repeat(MAX_BODY_LENGTH + 1));
-    await expect.element(page.getByRole("alert")).toBeInTheDocument();
+    await expect.element(page.getByText("メモが長すぎます")).toBeVisible();
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");
     expect(memos.add).not.toHaveBeenCalled();
@@ -231,7 +233,7 @@ describe("追加しないとき", () => {
     await expect.element(input).toHaveAttribute("aria-invalid", "true");
     await expect
       .element(input)
-      .toHaveAccessibleDescription(`メモが長すぎます（${spokenLengthLabel(body)}）。`);
+      .toHaveAccessibleDescription(`メモが長すぎます （${spokenLengthLabel(body)}）。`);
     await userEvent.fill(input, "短い");
     await expect.element(input).toHaveAttribute("aria-invalid", "false");
     await expect.element(input).not.toHaveAttribute("aria-describedby");
@@ -354,7 +356,6 @@ describe("画像を添付", () => {
     expect(memos.add).not.toHaveBeenCalled();
 
     finish(resized("a"));
-    await expect.element(page.getByRole("status")).toBeEmptyDOMElement();
     await expect.element(addButton).toBeEnabled();
     await expect.element(attachButton).toBeEnabled();
     await expect.element(fileInput).toBeEnabled();
@@ -375,8 +376,8 @@ describe("画像を添付", () => {
     const text = new File(["not an image"], "memo.txt", { type: "text/plain" });
     await userEvent.upload(fileInput, [text, await png("a.png")]);
     // 知らせの文は attachments のテストで確かめている。ここは、読めなかったファイルの名前を伝えているか
-    await expect.element(page.getByRole("alert")).toBeInTheDocument();
-    expect(page.getByRole("alert").element().textContent).toContain("memo.txt");
+    await expect.element(imageErrors).toBeInTheDocument();
+    expect(imageErrors.element().textContent).toContain("memo.txt");
     await expect.poll(() => thumbnails.all().length).toBe(1);
   });
 

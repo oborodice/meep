@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { LoadedImage } from "../loaded-image.svelte";
+  import LiveRegion from "../../LiveRegion.svelte";
 
   // 大きく見る画面の画像1枚のうち、メモに添付した画像(ID で読む。付ける前の画像は ViewerBlobImage)。大きい画像を読み終えるまでは、サムネイル(ふつうはもう読んである)を引き伸ばして出しておく。
   // 大きい画像を読めなければ(オフラインで端末にもない等)、サムネイルのまま、そう伝える(次に開いたときに読み直す)
@@ -41,8 +42,8 @@
   />
 {/if}
 <!-- 「大きい画像」は使う人には分からないため、読み込めなかったとだけ伝え、小さい画像(サムネイル)を出せているときは、そう添える -->
-{#if large.failed}
-  <p class="absolute bottom-4 rounded-box bg-black/70 px-3 py-1 text-sm" role="alert">
+<LiveRegion shown={large.failed} urgent>
+  <p class="absolute bottom-4 rounded-box bg-black/70 px-3 py-1 text-sm">
     画像を読み込めませんでした{url ? "（縮小版を表示しています）" : ""}。
   </p>
-{/if}
+</LiveRegion>
