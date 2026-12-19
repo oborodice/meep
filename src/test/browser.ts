@@ -1,10 +1,18 @@
 // 端末の結合テストで使う、ブラウザの仕組みの代わり。画面のファイルは読み込んだときにこれらを使うため、読み込む前に置く
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 
 // 差し替える前の、本物のロック(Web Locks)
 const { locks } = navigator;
-// 置き直した回数。ロックの名前に付け、置き直すごとに別のロックにする
-let stubs = 0;
+
+// ロックの名前の頭に、テストの名前を付けて取る(同じテストで読み込み直した画面(ほかのタブ)同士では、同じロックになる)。
+// 本物のロックは同じプロセスに残るため、前のテストで外さないまま終わったロック(一定間隔で受け取るタブの印等)を、後のテストが待たないように
+const testLocks = {
+  request: (name: string, ...rest: unknown[]) =>
+    (locks.request as (...args: unknown[]) => Promise<unknown>)(
+      `${expect.getState().currentTestName}:${name}`,
+      ...rest,
+    ),
+};
 
 // この端末でサインインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
 export const SIGNED_IN_KEY = "meep:signed-in";
@@ -45,15 +53,10 @@ export function stubBrowser({
   const windowEvents = new EventTarget();
   vi.stubGlobal("addEventListener", windowEvents.addEventListener.bind(windowEvents));
 
-  // ロック(送る処理・一定間隔の受け取りが使う)は、本物を、名前を置き直すごとに分けて渡す。
-  // 前のテストで読み込んだタブは、一定間隔で受け取るためのロックを持ったまま残り、分けないと後のテストで取れないため。
-  // 同じテストで読み込んだタブ同士は、最後に置いたものを使うため、同じロックを分け合う
-  const prefix = `${++stubs}:`;
-  const request = (name: string, ...rest: unknown[]) =>
-    (locks.request as (...args: unknown[]) => Promise<unknown>)(prefix + name, ...rest);
+  // ロック(送る処理・一定間隔の受け取りが使う)は、本物を、テストごとに分けて渡す
   vi.stubGlobal("navigator", {
     onLine,
-    locks: { request },
+    locks: testLocks,
     ...(serviceWorker !== undefined && { serviceWorker }),
   });
 
