@@ -3,7 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../test/fake-sync-status.svelte";
-import { emulateMedia } from "../test/chromium";
+import { emulateMedia, normalSpeedAnimations } from "../test/chromium";
 import { isInert } from "../test/inert";
 import NoticesWithSpace from "../test/NoticesWithSpace.svelte";
 import { quietPeriod } from "../test/wait";
@@ -80,6 +80,7 @@ it.each([
 );
 
 it("どちらの知らせも、出るたびに動く(読み上げの囲みは置いたままのため、toast の動きは囲みには任せられない)", async () => {
+  await normalSpeedAnimations();
   await render(NoticesWithSpace);
   bothDue();
   await expect.element(undoButton).toBeVisible();

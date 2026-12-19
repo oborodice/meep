@@ -9,7 +9,7 @@ import { SLOP_PX } from "./swipe.svelte";
 import type { ViewerItem } from "./viewer.svelte";
 import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
-import { emulateMedia } from "../../../test/chromium";
+import { emulateMedia, normalSpeedAnimations } from "../../../test/chromium";
 import { contrastWithBackground } from "../../../test/color";
 import { quietPeriod } from "../../../test/wait";
 import { focusedOutsideInput } from "../../../test/outside-input";
@@ -345,6 +345,7 @@ describe("左右に払う", () => {
   });
 
   it("払っている間は、画像を指に付いて動かす", async () => {
+    await normalSpeedAnimations();
     await show(1);
     const area = await swipeArea();
     const moved = offsetFrom(area);

@@ -22,6 +22,22 @@ export async function emulateMedia(features: { name: string; value: string }[]):
   });
 }
 
+export const FAST_ANIMATIONS = 10;
+
+export async function setAnimationSpeed(playbackRate: number): Promise<void> {
+  const session = chromium();
+  await session.send("Animation.enable", {});
+  await session.send("Animation.setPlaybackRate", { playbackRate });
+}
+
+// このテストの間だけ等倍にする。動いている間を見るテスト(速いと、見る前に終わる)と、動きが終わる前に操作するテスト用
+export async function normalSpeedAnimations(): Promise<void> {
+  await setAnimationSpeed(1);
+  onTestFinished(async () => {
+    await setAnimationSpeed(FAST_ANIMATIONS);
+  });
+}
+
 // マウスを画面の外(左上の外)へ動かす。マウスの位置はテストが終わっても残り、次のテストで描いた物の上に乗ると、
 // マウスを乗せたときの見た目(:hover)が出てしまうため。画面の中のどこに置いても、何かの上に乗りうるため、外に出す
 export async function moveMouseAway(): Promise<void> {
