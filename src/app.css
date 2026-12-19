@@ -11,12 +11,23 @@
 
 /* 線の色。枠・区切りの線は全てこの2つにそろえる(border-line・border-line-strong)。
    - line: いつもの線(カード・書く欄・上の列の下・サイドバーの境界・メニュー・吹き出しの枠・区切り線)。文字の色の20%
-   - line-strong: 選んでいる所の枠(カード・書く欄を選んだとき)と、入力欄・選択欄のいつもの枠。文字の色の60%
+   - line-strong: 選んでいる所の枠(カード・書く欄を選んだとき。すぐ下の selected-frame)と、入力欄・選択欄のいつもの枠。文字の色の60%
    daisyUI の base-300 は使わない。暗いテーマで背景より暗く、溶けて見えないか、黒い線に見えるため。
    テーマごとの文字の色から作るため、その場で計算させる(inline) */
 @theme inline {
   --color-line: color-mix(in oklab, var(--color-base-content) 20%, transparent);
   --color-line-strong: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+}
+
+/* カード・書く欄を選んでいる間の枠(いつもの枠は border border-line)。枠を line-strong にし、外側に同じ色の線をもう1本足して、2本分の太さに見せる。
+   濃くするだけでは、ゴミ箱のカード(カーソルも下の列も出ない)で選んだと分かりにくかった。
+   外側の線は影で描くため、大きさは変わらず、ファイルを持って来たときの点線の囲み(outline)とも一緒に出る。
+   ハイコントラストの表示では影が消え、枠も全て同じ色になるため、選んでいない所と見分けられない(前と同じ) */
+@utility selected-frame {
+  &:focus-within {
+    border-color: --theme(--color-line-strong);
+    box-shadow: 0 0 0 1px --theme(--color-line-strong);
+  }
 }
 
 /* 明るいテーマ・暗いテーマは下で手直しして定義するため、daisyUI の既定のテーマは読み込まない。
