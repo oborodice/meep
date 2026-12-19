@@ -45,7 +45,7 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   if (!isImageType(type)) return invalidRequest(c, "content-type", type);
 
   // 送る側が付けた大きさ(Content-Length)が上限を超えていれば、中身を読まずに断る。
-  // 縮めずに送られた大きな写真等を、断るためだけに全部読み込まないように(Worker が使えるメモリには上限がある)
+  // 縮めずに送られた大きな写真等を、断るためだけに上限まで読まないように(読む量は、下で読みながら数えて上限で止める)
   const declared = Number(c.req.header("content-length"));
   if (declared > MAX_IMAGE_BYTES[kind]) return invalidRequest(c, "content-length", declared);
 

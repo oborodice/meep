@@ -81,7 +81,7 @@ function listeners() {
   };
 }
 
-// 新しい版に譲って、接続を閉じたか。閉じた後の書き込みは、全て失敗する(Service Worker は、次に使うときに開き直す)
+// 接続を閉じたか(新しい版・サインアウトに譲った)。閉じた後の書き込みは、全て失敗する(Service Worker は、次に使うときに開き直す)
 let yielded = false;
 
 // 新しい版に譲ったことを知らせる先(画面は「画面が古い」にし、書くのを止める)
@@ -97,7 +97,9 @@ let db = open();
 // Service Worker が初めに呼ぶ。譲った後も、次に使うときに開き直す。
 // Service Worker は、打った内容を持たず、画面のように読み込み直されることもないため。
 // 開き直さないと、ブラウザに止められるまで、裏での送信が閉じた接続で失敗し続ける
-// (画面は開き直さない。古いタブが、サインアウトで消したメモ等を書き戻さないように)
+// (画面は開き直さない。古いタブが、サインアウトで消したメモ等を書き戻さないように)。
+// 開き直せるのは、サインアウトで消された後だけ(空のデータベースを作り直す)。新しい版に譲った後は、
+// データベースがこの版より新しくなっているため、開き直しても失敗する(新しい Service Worker に替わるまで)
 export function reopenAfterYielding(): void {
   reopens = true;
 }
@@ -320,7 +322,8 @@ function writeWithOutbox<S extends OutboxStore, R>(
 // (この後の書き込みは失敗するが、読み込み直す前のため、失敗としては知らせない)
 export async function deleteAll(): Promise<void> {
   yielded = true;
-  (await connection()).close();
+  // 今の接続を閉じる(connection() は、譲った後の Service Worker では、新しく開いてしまう)
+  (await db).close();
   await deleteDB(DB_NAME);
 }
 
