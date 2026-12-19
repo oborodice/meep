@@ -1,6 +1,6 @@
 /* クラス名を探す範囲。広く探すと、クラスではない言葉まで拾い、
    使っていない daisyUI の部品の CSS が出てしまうため、次のものは探さない
-   - src/ の外(Markdown・worker-configuration.d.ts 等)
+   - src/ の外(Markdown・.cloudflare/types 等)
    - テスト(src/test/ と *.test.ts。変数名の stack 等)
    - 属性の値の言葉(type="checkbox"・role="status")。
      checkbox・status をクラスとして使うときは、ここから消す */
