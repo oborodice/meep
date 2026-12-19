@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { userEvent } from "vitest/browser";
 import { emulateMedia } from "./test/chromium";
-import { contrastOver, contrastWithBackground, cssColor } from "./test/color";
+import {
+  contrastOver,
+  contrastWithBackground,
+  cssColor,
+  VISION_DEFICIENCY_NAMES,
+} from "./test/color";
 import { DROP_OUTLINE } from "./lib/images/attach/drop.svelte";
 
 // 画面に要素を足す(テストが終わったら外す)
@@ -80,47 +85,80 @@ describe.each(["light", "dark"])("%s のテーマの、選んでいる間の枠(
   });
 });
 
-describe.each(["light", "dark"])(
-  "%s のテーマの、入力欄・選択欄・赤いボタンの読みやすさ",
-  (theme) => {
-    beforeEach(() => {
-      document.documentElement.dataset.theme = theme;
+describe.each(["light", "dark"])("%s のテーマの、入力欄・選択欄の読みやすさ", (theme) => {
+  beforeEach(() => {
+    document.documentElement.dataset.theme = theme;
+  });
+
+  // 枠の線は、欄の背景(ページと同じ色)と比べる
+  it.each(["input", "select"] as const)(
+    "%s のいつもの枠は、選んでいる所の線と同じ60%で、背景との比が3以上(押せる所を見分けられるように)",
+    (tag) => {
+      const field = added(tag, tag);
+      const style = getComputedStyle(field);
+      expect(style.borderTopColor).toBe(
+        cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
+      );
+      expect(contrastOver(style.borderTopColor, [style.backgroundColor])).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(["input", "textarea"] as const)(
+    "%s の案内の文字(placeholder)は、欄の背景との比が4.5以上",
+    (tag) => {
+      const field = added(tag, tag);
+      expect(
+        contrastOver(getComputedStyle(field, "::placeholder").color, [
+          getComputedStyle(field).backgroundColor,
+        ]),
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+});
+
+// 赤の知らせは、色の見分けにくい人にも読めるように、その見え方を再現しても比4.5以上にする
+const SEEN_AS = [
+  { name: "ふつうの見え方で", deficiency: undefined },
+  ...VISION_DEFICIENCY_NAMES.map((deficiency) => ({
+    name: `${deficiency} の見え方で`,
+    deficiency,
+  })),
+];
+
+describe.each(["light", "dark"])("%s のテーマの赤(error)", (theme) => {
+  beforeEach(() => {
+    document.documentElement.dataset.theme = theme;
+  });
+
+  // base-200 は同期の知らせの背景
+  describe.each(["bg-base-100", "bg-base-200"])("%s の上の赤い文字", (background) => {
+    it.each(SEEN_AS)("$name、比4.5以上", ({ deficiency }) => {
+      const box = added("div", background);
+      const text = box.appendChild(document.createElement("span"));
+      text.className = "text-error";
+      text.textContent = "送れていません";
+      expect(
+        contrastOver(
+          getComputedStyle(text).color,
+          [getComputedStyle(box).backgroundColor],
+          deficiency,
+        ),
+      ).toBeGreaterThanOrEqual(4.5);
     });
+  });
 
-    // 枠の線は、欄の背景(ページと同じ色)と比べる
-    it.each(["input", "select"] as const)(
-      "%s のいつもの枠は、選んでいる所の線と同じ60%で、背景との比が3以上(押せる所を見分けられるように)",
-      (tag) => {
-        const field = added(tag, tag);
-        const style = getComputedStyle(field);
-        expect(style.borderTopColor).toBe(
-          cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
-        );
-        expect(contrastOver(style.borderTopColor, [style.backgroundColor])).toBeGreaterThanOrEqual(
-          3,
-        );
-      },
-    );
-
-    it.each(["input", "textarea"] as const)(
-      "%s の案内の文字(placeholder)は、欄の背景との比が4.5以上",
-      (tag) => {
-        const field = added(tag, tag);
-        expect(
-          contrastOver(getComputedStyle(field, "::placeholder").color, [
-            getComputedStyle(field).backgroundColor,
-          ]),
-        ).toBeGreaterThanOrEqual(4.5);
-      },
-    );
-
-    it("赤いボタン(確かめの画面の「完全削除」等)は、文字を読める(比4.5以上)", async () => {
+  it.each(SEEN_AS)(
+    "赤いボタン(確かめの画面の「完全削除」等)の文字は、$name、比4.5以上",
+    ({ deficiency }) => {
       const button = added("button", "btn btn-error");
       button.textContent = "完全削除";
-      expect(await contrastWithBackground(button)).toBeGreaterThanOrEqual(4.5);
-    });
-  },
-);
+      const style = getComputedStyle(button);
+      expect(contrastOver(style.color, [style.backgroundColor], deficiency)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+});
 
 describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を選んだとき", (theme) => {
   beforeEach(() => {
