@@ -1,4 +1,5 @@
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { MemoImage } from "#shared/image";
 
 // D1 のテーブルの定義。クエリの型と、マイグレーションの SQL はここから作る(時刻はどれもミリ秒)。
@@ -21,7 +22,14 @@ export const memos = sqliteTable(
     deletedAt: integer("deleted_at"), // 削除した時刻。null なら削除されていない
     seq: integer("seq").notNull(), // サーバが変更のたびに振る番号。差分の取得に使う
   },
-  (t) => [uniqueIndex("memos_seq").on(t.seq)],
+  (t) => [
+    uniqueIndex("memos_seq").on(t.seq),
+    // 今あるメモ(削除・ゴミ箱でない)を、書いた順に並べる。外部用 API の一覧(v1/memos.ts)が、返す行だけを読むように
+    // (ないと、削除の印だけ残した行・ゴミ箱の行も毎回全部読み、無料枠の1日の読み取りの上限に近づく)
+    index("memos_live_created")
+      .on(t.createdAt, t.id)
+      .where(sql`${t.deletedAt} IS NULL AND ${t.trashedAt} IS NULL`),
+  ],
 );
 
 // カテゴリ。メモと同じく、削除したカテゴリも差分として伝えるために残す(論理削除)。

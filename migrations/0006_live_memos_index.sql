@@ -1,0 +1,1 @@
+CREATE INDEX `memos_live_created` ON `memos` (`created_at`,`id`) WHERE "memos"."deleted_at" IS NULL AND "memos"."trashed_at" IS NULL;

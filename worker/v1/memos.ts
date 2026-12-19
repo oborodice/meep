@@ -1,5 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, asc, eq, isNull } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { categoryOf, inCategory, TRASH_DAYS } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { categories, memos } from "../schema";
@@ -92,17 +93,22 @@ const trashMemo = createRoute({
 // 正しくない値は、画面用の API と同じ形の 400 で返す
 const app = new OpenAPIHono<AppEnv>({ defaultHook: invalidRequestHook });
 
-// ゴミ箱以外の、今あるメモを、書いた順(古い順)に返す
+// ゴミ箱以外の、今あるメモを、書いた順(古い順)に読む(条件と並びは、索引 memos_live_created と合わせる。schema.ts)
+export function liveMemos(db: DrizzleD1Database) {
+  return db
+    .select()
+    .from(memos)
+    .where(and(isNull(memos.deletedAt), isNull(memos.trashedAt)))
+    .orderBy(asc(memos.createdAt), asc(memos.id));
+}
+
+// 今あるメモ(liveMemos)を、カテゴリの名前を付けて返す
 app.openapi(listMemos, async (c) => {
   const { category } = c.req.valid("query");
   const db = c.var.db;
 
   const [rows, existing] = await Promise.all([
-    db
-      .select()
-      .from(memos)
-      .where(and(isNull(memos.deletedAt), isNull(memos.trashedAt)))
-      .orderBy(asc(memos.createdAt), asc(memos.id)),
+    liveMemos(db),
     db
       .select({ id: categories.id, name: categories.name })
       .from(categories)
