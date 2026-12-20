@@ -1,6 +1,6 @@
 <script lang="ts">
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
-  import { signOut, type SignOutResult } from "./sign-out";
+  import { keepUnsent, signOut, type SignOutResult } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
   import { RETRY_MESSAGE } from "../sync/outdated";
   import ErrorLine from "../ui/ErrorLine.svelte";
@@ -12,6 +12,8 @@
   let unsentDialog: ConfirmDialog;
   // 送れていないメモ・カテゴリの数(画像だけなら 0)
   let unsentCount = $state(0);
+  // 確かめている送れていないものが、サーバでサインアウトが済んだ後に見つかったか(やめたら、サインイン画面を出す)
+  let signedOutOnServer = false;
   // サインアウトの最中か(終われば画面を読み込み直す)
   let busy = $state(false);
   type Failure = Extract<SignOutResult, { kind: "outdated" | "failed" }>;
@@ -44,6 +46,7 @@
     if (result.kind !== "ok") reopenMenu();
     if (result.kind === "unsent") {
       unsentCount = result.count;
+      signedOutOnServer = result.signedOutOnServer ?? false;
       unsentDialog.open();
     } else if (result.kind !== "ok") {
       failure = result;
@@ -99,4 +102,7 @@
     : "未送信の画像があります。サインアウトすると削除され、元に戻せません。"}
   confirmLabel="削除してサインアウト"
   onconfirm={() => void run(true)}
+  oncancel={() => {
+    if (signedOutOnServer) keepUnsent();
+  }}
 />

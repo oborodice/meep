@@ -2,12 +2,19 @@
   import { closeWhenOutdated } from "../sync/close-when-outdated.svelte";
 
   // 取り消せない・大きな操作の前に出す確かめの画面。open() で開く。
-  // message: 確かめる文言(画面の名前として読み上げる)。confirmLabel: 進めるボタンの名前。onconfirm: 進めたときの処理
+  // message: 確かめる文言(画面の名前として読み上げる)。confirmLabel: 進めるボタンの名前。onconfirm: 進めたときの処理。
+  // oncancel: 進めずに閉じたときの処理(キャンセル・Esc・外側を押した・画面が古くなって閉じた)
   let {
     message,
     confirmLabel,
     onconfirm,
-  }: { message: string; confirmLabel: string; onconfirm: () => void } = $props();
+    oncancel,
+  }: {
+    message: string;
+    confirmLabel: string;
+    onconfirm: () => void;
+    oncancel?: () => void;
+  } = $props();
 
   let dialog: HTMLDialogElement;
   let cancelButton: HTMLButtonElement;
@@ -23,9 +30,16 @@
     cancelButton.focus();
   }
 
+  let confirmed = false;
   function confirm() {
+    confirmed = true;
     onconfirm();
     dialog.close();
+  }
+
+  function closed() {
+    if (!confirmed) oncancel?.();
+    confirmed = false;
   }
 
   // 2つのボタンが、文字を折り返さずに1行に並ぶか。並ばなければ、どちらも幅いっぱいにして縦に積む
@@ -64,7 +78,7 @@
 </script>
 
 <!-- 開いたときは「キャンセル」を選んだ状態にする(うっかり進めないように)。Esc・外側を押したときも、キャンセルと同じく閉じる -->
-<dialog class="modal" aria-labelledby={titleId} bind:this={dialog}>
+<dialog class="modal" aria-labelledby={titleId} bind:this={dialog} onclose={closed}>
   <div class="modal-box">
     <p id={titleId} class="wrap-break-word">{message}</p>
     <!-- ボタンの文字は折り返さない。2つが1行に収まらない狭い画面(320px で「削除してサインアウト」)では、どちらも幅いっぱいにして

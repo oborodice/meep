@@ -167,6 +167,60 @@ describe("送れないものが残るとき", () => {
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
 
+  it("サーバに伝える間に、ほかのタブで打った編集も、消す前に数える(消してよいと確かめた後はサインアウトする)", async () => {
+    const response = gate();
+    const sent = server(async (url) => {
+      if (url.endsWith("/auth/sign-out")) await response.opened;
+      return answers()(url);
+    });
+    const otherTab = await load();
+    await otherTab.helpers.saveMemoSent(otherTab.helpers.memo("a"));
+    await otherTab.memos.load();
+    vi.resetModules();
+    const { signOut, getAllMemos, SAVE_DELAY_MS } = await load();
+
+    const done = signOut();
+    await idle();
+    // 数え終えて、サーバの返事を待っている間に打つ
+    expect(sent.requests()).toContain("POST /api/app/auth/sign-out");
+    otherTab.memos.updateBody("a", "編集");
+    response.open();
+    await idle();
+    await advanceClock(SAVE_DELAY_MS);
+    expect(await done).toEqual({ kind: "unsent", count: 1, signedOutOnServer: true });
+    expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
+    expect(reload).not.toHaveBeenCalled();
+    // サーバではサインアウトしているため、同期は止めたまま(送っても 401 になり、確かめる前にサインイン画面になる)
+    await idle();
+    expect(sent.requests()).not.toContain("PATCH /api/app/memos/a");
+    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+  });
+
+  it("サーバに伝えた後に見つかったものを残すと決めたら(keepUnsent)、消さずにサインイン画面にする", async () => {
+    const response = gate();
+    server(async (url) => {
+      if (url.endsWith("/auth/sign-out")) await response.opened;
+      return answers()(url);
+    });
+    const otherTab = await load();
+    await otherTab.helpers.saveMemoSent(otherTab.helpers.memo("a"));
+    await otherTab.memos.load();
+    vi.resetModules();
+    const { signOut, keepUnsent, session, getAllMemos, SAVE_DELAY_MS } = await load();
+
+    const done = signOut();
+    await idle();
+    otherTab.memos.updateBody("a", "編集");
+    response.open();
+    await idle();
+    await advanceClock(SAVE_DELAY_MS);
+    expect(await done).toMatchObject({ kind: "unsent", signedOutOnServer: true });
+    keepUnsent();
+    expect(session.signInRequired).toBe(true);
+    expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["送り終えたメモ", 204, "saveMemoSent"],
     ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "saveMemo"],

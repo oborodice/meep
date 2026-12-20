@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Locator, page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { signOut, type SignOutResult } from "./sign-out";
+import { keepUnsent, signOut, type SignOutResult } from "./sign-out";
 import SignOutButton from "./SignOutButton.svelte";
 import { quietPeriod } from "../../test/wait";
 import { spinner } from "../../test/placement";
 import { leadingWarning } from "../../test/warning";
 
 // サインアウトの行き先。サーバとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
-vi.mock("./sign-out", () => ({ signOut: vi.fn() }));
+vi.mock("./sign-out", () => ({ signOut: vi.fn(), keepUnsent: vi.fn() }));
 
 // 確かめの画面にも同じ名前のボタンがあるため、最初の1つ(サイドバーに置くボタン)を指す
 const signOutButton = page.getByRole("button", { name: "サインアウト" }).first();
@@ -87,6 +87,15 @@ describe("送れていないものが残っているとき", () => {
     await confirmSignOut();
     await unsentDialog.getByRole("button", { name: "キャンセル" }).click();
     expect(signOut).toHaveBeenCalledOnce();
+    expect(keepUnsent).not.toHaveBeenCalled();
+  });
+
+  it("サーバでサインアウトが済んだ後に見つかったものなら、やめたときに残してサインイン画面にする(keepUnsent)", async () => {
+    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count: 1, signedOutOnServer: true });
+    await render(SignOutButton);
+    await confirmSignOut();
+    await unsentDialog.getByRole("button", { name: "キャンセル" }).click();
+    expect(keepUnsent).toHaveBeenCalledOnce();
   });
 });
 
