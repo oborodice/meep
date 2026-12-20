@@ -40,6 +40,10 @@ const writing = new Map<string, ReadonlySet<MemoField>>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
+// 本文の欄を選んでいるメモの ID と、選んでいる間に外から届いた本文(まだ画面に出していないもの。メモの ID ごと)。
+// 手を止めている間に替えると、カーソルが動き、変換も切れるため、欄から離れるまで出さない(focusBody・blurBody)
+let focusedBody: string | null = null;
+const deferredBodies = new Map<string, string>();
 // 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの保存は、これを待ってから書く
 // (書けなかった画像を外してから保存し、中身がどこにもない画像をメモが指さないように)
 const imageWrites = new Map<string, Promise<void>>();
@@ -155,6 +159,15 @@ function storeImages(
   return stored.map(({ image }) => image);
 }
 
+// 本文の欄を選んでいる間に届いた本文を出す(離れた後。また選んでいれば、次に離れるまで待つ)
+function showDeferredBody(id: string): void {
+  const body = deferredBodies.get(id);
+  if (body === undefined || focusedBody === id) return;
+  deferredBodies.delete(id);
+  const i = indexOf(id);
+  if (i !== -1) all[i] = { ...all[i], body };
+}
+
 function sortList(): void {
   all.sort((a, b) => b.createdAt - a.createdAt);
 }
@@ -225,6 +238,7 @@ function forget(id: string): void {
   // 書けなかった編集の印も外す。ほかで消されたなら、完全な削除も書き直さなくてよい
   cancelRetry(id);
   heldBodies.delete(id);
+  deferredBodies.delete(id);
   removeById(all, id);
 }
 
@@ -327,6 +341,8 @@ export const memos = {
   updateBody(id: string, body: string): void {
     const i = indexOf(id);
     if (i === -1) return;
+    // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)
+    deferredBodies.delete(id);
     if (isTooLong(body)) {
       if (!heldBodies.has(id)) heldBodies.set(id, all[i].body);
       all[i] = { ...all[i], body };
@@ -336,6 +352,23 @@ export const memos = {
     all[i] = { ...all[i], body, updatedAt: Date.now() };
     markChanged(id, "body", "updatedAt");
     saveLater(id);
+  },
+
+  // 本文の欄を選んだ。離れるまで、外から届いた本文は出さずに取っておく
+  focusBody(id: string): void {
+    focusedBody = id;
+  },
+
+  // 本文の欄から離れた。選んでいる間に届いた本文があれば出す(端末にはもう保存されているため、保存しない)。
+  // 欄が消えるときにも呼ばれ、その最中は状態を変えられない(state_unsafe_mutation)ため、済んでから出す
+  blurBody(id: string): void {
+    if (focusedBody === id) focusedBody = null;
+    if (deferredBodies.has(id)) queueMicrotask(() => showDeferredBody(id));
+  },
+
+  // 本文の欄を選んでいる間に届いて、まだ出していない本文(なければ undefined)
+  arrivedBody(id: string): string | undefined {
+    return deferredBodies.get(id);
   },
 
   // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像を端末に書き終えたら、メモもすぐ残す)。
@@ -453,7 +486,14 @@ export const memos = {
       const local = findById(all, memo.id);
       if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
         heldBodies.set(memo.id, memo.body);
-      const next = local ? { ...memo, ...pickFields(local, keptFields(memo.id)) } : memo;
+      const kept = keptFields(memo.id);
+      // 本文の欄を選んで手を止めている間は、届いた本文を取っておき、離れたときに出す(blurBody。離れてから出すまでに届いたものも)
+      if (local && !kept.has("body") && (memo.id === focusedBody || deferredBodies.has(memo.id))) {
+        if (memo.body === local.body) deferredBodies.delete(memo.id);
+        else deferredBodies.set(memo.id, memo.body);
+        kept.add("body");
+      }
+      const next = local ? { ...memo, ...pickFields(local, kept) } : memo;
       putById(all, next);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
       if (justTrashed === memo.id && next.trashedAt === null) clearUndo();

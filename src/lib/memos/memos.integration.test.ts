@@ -1292,6 +1292,46 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
   });
 
+  describe("本文の欄を選んで、手を止めている間(保存し終えた後)", () => {
+    it("届いた本文は、欄から離れるまで出さない。ほかの項目はすぐ出す(本文を替えると、カーソルが動き、変換も切れるため)", async () => {
+      const { memos } = await loadThree();
+      memos.focusBody("a");
+      memos.applyOutsideChanges({
+        saved: [{ ...writtenAt("a", 1, "ほかの端末の内容"), categoryId: "c1" }],
+        deleted: [],
+      });
+      expect(inList(memos, "a")).toEqual({ ...writtenAt("a", 1), categoryId: "c1" });
+
+      expect(memos.arrivedBody("a")).toBe("ほかの端末の内容");
+      memos.blurBody("a");
+      await idle();
+      expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
+    });
+
+    it("届いた後に打ったら、打った本文を残して保存し、離れても届いた本文に戻さない(入力中に届いたときと同じ)", async () => {
+      const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
+      memos.focusBody("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
+      memos.updateBody("a", "手元の編集");
+      await advanceClock(SAVE_DELAY_MS);
+      expect(memos.arrivedBody("a")).toBeUndefined();
+      memos.blurBody("a");
+      await idle();
+      expect(inList(memos, "a")?.body).toBe("手元の編集");
+      expect((await getMemo("a"))?.body).toBe("手元の編集");
+    });
+
+    it("離れてから出すまでに、また届いたら、新しく届いた方を出す", async () => {
+      const { memos } = await loadThree();
+      memos.focusBody("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "前に届いた内容")], deleted: [] });
+      memos.blurBody("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "後に届いた内容")], deleted: [] });
+      await idle();
+      expect(inList(memos, "a")?.body).toBe("後に届いた内容");
+    });
+  });
+
   it("入力中のメモでも、本文のほかは受け取った変更を出し、保存しても戻さない", async () => {
     const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
     memos.updateBody("a", "手元の編集");

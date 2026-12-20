@@ -52,9 +52,11 @@
   let destroyed = false;
   onDestroy(() => {
     destroyed = true;
+    // 選んだまま消えたときに、欄から離れた知らせ(blur)を出さないブラウザがあるため、ここでも離れたことにする
+    memos.blurBody(memo.id);
     attachments.dispose();
     removeAfterResize = false;
-    if (!focus.selected || !isEmptyMemo(memo.body, memo.images.length)) return;
+    if (!focus.selected || !isEmpty()) return;
     const { id } = memo;
     queueMicrotask(() => {
       if (!route.is(shownOn)) memos.deleteForever(id);
@@ -92,7 +94,12 @@
   let removeAfterResize = false;
   function removeIfEmpty() {
     if (attachments.resizing) removeAfterResize = true;
-    else if (isEmptyMemo(memo.body, memo.images.length)) memos.deleteForever(memo.id);
+    else if (isEmpty()) memos.deleteForever(memo.id);
+  }
+
+  // 本文を選んでいる間に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)
+  function isEmpty(): boolean {
+    return isEmptyMemo(memos.arrivedBody(memo.id) ?? memo.body, memo.images.length);
   }
 
   // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す操作と、取り消し・やり直しを出す
@@ -161,8 +168,14 @@
         {...bubble.describe(tooLongInput(memo.body, tooLongId))}
         oninput={(e) => memos.updateBody(memo.id, e.currentTarget.value)}
         onpaste={onImagePaste(attach)}
-        onfocus={() => bubble.update()}
-        onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
+        onfocus={() => {
+          memos.focusBody(memo.id);
+          bubble.update();
+        }}
+        onblur={(e) => {
+          memos.blurBody(memo.id);
+          bubble.hideUnlessTo(e.relatedTarget);
+        }}
         onkeydown={bubble.closeOnEscape}
         {@attach bubble.attachTextarea}
         {@attach history.attach}
