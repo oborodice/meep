@@ -43,7 +43,10 @@ let stopped = false;
 // (その後は保存できないため、書くのを止めて更新を促す。サーバの 409 を待つと、その間に打った内容が消える)
 export function startSync(): void {
   onWriteFailed(() => syncStatus.setSaveFailed(true));
-  onYielded(() => syncStatus.setOutdated());
+  onYielded(() => {
+    syncStatus.setOutdated();
+    updatePolling();
+  });
   onQueued(() => {
     syncStatus.setSaveFailed(false);
     void syncStatus.refresh();
@@ -60,15 +63,14 @@ export function startSync(): void {
       // 裏にある間に Service Worker が送った分を、数え直す
       void syncStatus.refresh();
       void sendOutbox();
-      startPolling();
     } else {
-      stopPolling();
       requestBackgroundSync();
     }
+    updatePolling();
   });
   void syncStatus.refresh();
   void sendOutbox();
-  if (document.visibilityState === "visible") startPolling();
+  updatePolling();
 }
 
 // ブラウザに「つながったら送信待ちを送って」と頼む(Background Sync)。
@@ -89,6 +91,7 @@ function requestBackgroundSync(): void {
 // サインインし直した後・サインアウトをやめた後に呼ぶ。止めていた送信と受け取りを再開する(送った後に受け取る)
 export function resumeSync(): void {
   stopped = false;
+  updatePolling();
   void sendOutbox();
 }
 
@@ -96,6 +99,7 @@ export function resumeSync(): void {
 // 消した後に、受け取ったものが書き戻されないように)。resumeSync で再開する
 export async function pauseSync(): Promise<void> {
   stopped = true;
+  updatePolling();
   await Promise.all([sending, pulling]);
 }
 
@@ -105,6 +109,13 @@ export async function pauseSync(): Promise<void> {
 export async function syncNow(): Promise<boolean> {
   if (!(await sendOutbox())) return false;
   return pull();
+}
+
+// 一定間隔の受け取りは、表にあり、受け取れる間だけ受け持つ。画面が古い間・止めている間は、表にあっても手放す
+// (受け取らないのにロックを持ち続けると、ほかの表のタブが代われないため)
+function updatePolling(): void {
+  if (document.visibilityState === "visible" && !paused()) startPolling();
+  else stopPolling();
 }
 
 // 一定間隔で受け取るのは、表にあるタブのうち、ロックを持つ1つだけにする。受け取った番号は端末で1つのため、
@@ -213,5 +224,6 @@ function askUser(error: unknown): boolean {
   if (error instanceof api.UnauthorizedError) session.requireSignIn();
   else if (error instanceof api.OutdatedError) syncStatus.setOutdated();
   else return false;
+  updatePolling();
   return true;
 }
