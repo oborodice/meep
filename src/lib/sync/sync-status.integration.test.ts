@@ -166,6 +166,22 @@ describe("送れていないか", () => {
   });
 });
 
+describe("端末に保存できなかったか", () => {
+  it("書けていないメモ・カテゴリと、書けなかった画像の、どちらかが残る間は立ったまま", async () => {
+    const { syncStatus } = await load();
+    expect(syncStatus.saveFailed).toBe(false);
+    syncStatus.setWritesFailing(true);
+    syncStatus.setImageSaveFailed(true);
+    syncStatus.setImageSaveFailed(false);
+    expect(syncStatus.saveFailed).toBe(true);
+    syncStatus.setImageSaveFailed(true);
+    syncStatus.setWritesFailing(false);
+    expect(syncStatus.saveFailed).toBe(true);
+    syncStatus.setImageSaveFailed(false);
+    expect(syncStatus.saveFailed).toBe(false);
+  });
+});
+
 describe("画面が古いか", () => {
   it("開いたときは古くなく、古いとすると画面に伝わる", async () => {
     const { syncStatus, watch, flushSync } = await load();

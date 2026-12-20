@@ -13,6 +13,7 @@ import { memos } from "../memos/memos.svelte";
 import { SYNC_TAG, sendAll, withSendLock } from "#shared/send";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { session } from "../auth/session.svelte";
+import { onFailedWritesChanged } from "../storage/edit-locks";
 import { syncStatus } from "./sync-status.svelte";
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
@@ -41,14 +42,17 @@ let stopped = false;
 // 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバへ入れておく)・ウィンドウを選んだとき・
 // 同期ボタンを押したとき・画面を開いている間の一定間隔(表のタブのうち1つだけ)。画面が裏にある間は受け取りを止め、通信と電池を使わない。
 // 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)。
-// 端末への保存に失敗したら、知らせを出す(次に保存できたら消す)。新しい版に端末の保存を譲ったら、画面が古いことにする
+// 端末への保存に失敗したら、知らせを出す(書けなかったメモ・カテゴリを書き直せたら消す。画像は書き直さないため、次に何かを保存できたら消す)。新しい版に端末の保存を譲ったら、画面が古いことにする
 // (その後は保存できないため、書くのを止めて更新を促す。サーバの 409 を待つと、その間に打った内容が消える)
 export function startSync(): void {
-  onWriteFailed(() => syncStatus.setSaveFailed(true));
+  onFailedWritesChanged((failing) => syncStatus.setWritesFailing(failing));
+  onWriteFailed((store) => {
+    if (store === "images") syncStatus.setImageSaveFailed(true);
+  });
   onYielded(markOutdated);
   session.onSignedInElsewhere(resumeSync);
   onQueued(() => {
-    syncStatus.setSaveFailed(false);
+    syncStatus.setImageSaveFailed(false);
     void syncStatus.refresh();
     void requestSend();
     if (document.visibilityState === "hidden") requestBackgroundSync();

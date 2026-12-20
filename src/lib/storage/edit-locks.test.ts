@@ -91,3 +91,26 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
     expect(waiting.result).toEqual([]);
   });
 });
+
+describe("書けていない書き込みがあるかの知らせ(onFailedWritesChanged)", () => {
+  it("このタブに、書けていないメモ・カテゴリが1つでも残っているかを伝える", async () => {
+    const tab = await openTab();
+    const seen: boolean[] = [];
+    tab.onFailedWritesChanged((failing) => seen.push(failing));
+    tab.setWriteFailed("a", true);
+    tab.setWriteFailed("b", true);
+    tab.setWriteFailed("a", false);
+    tab.setWriteFailed("b", false);
+    expect(seen).toEqual([true, true, true, false]);
+  });
+
+  it("編集中・書き込み中のロックは、書けていない書き込みと数えない", async () => {
+    const tab = await openTab();
+    const seen: boolean[] = [];
+    tab.onFailedWritesChanged((failing) => seen.push(failing));
+    tab.setEditing(true);
+    tab.setWriting(true);
+    tab.setWriteFailed("a", false);
+    expect(seen).toEqual([false]);
+  });
+});
