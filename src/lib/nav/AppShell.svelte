@@ -256,12 +256,16 @@
        daisyUI の「開いておく(drawer-open)のをやめる」形では閉じない。暗い幕を出したまま滑らせて隠すため、
        閉じた一瞬だけ中身が暗くなり、光ったように見えた。
        境目をまたいだ瞬間は、中のものも含めて動きを止める(上の crossing)。
+       広い画面では、知らせがサイドバーの手前に出るため、下の行を選んでも知らせの裏に止めないよう、知らせの高さを避けて動かす
+       (scroll-padding.ts)。一番下の行も知らせの上まで動かせるよう、サイドバーの下にも同じ高さを空ける
+       (狭い画面では、引き出したサイドバーが知らせの手前に出るため、どちらも要らない)。
        中身より前に置く(Tab・読み上げで、左に並べたサイドバーを先にたどるように。並ぶ位置は daisyUI が列を決めていて、変わらない) -->
   <div
     bind:this={drawerSide}
     onfocusout={keepFocus}
     class={[
-      "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
+      "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:scroll-pb-(--reserved-bottom) md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
+      "md:[&>nav]:pb-[calc(var(--reserved-bottom,0px)+0.5rem)]",
       sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
       { "transition-none! **:transition-none!": crossing },
     ]}
