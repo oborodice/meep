@@ -22,6 +22,7 @@ import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { fakeTimeouts } from "../../test/fake-timeouts";
+import { reserveBottom } from "../focus/scroll-padding";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -732,6 +733,23 @@ describe("広い画面", () => {
     await expect
       .poll(() => getComputedStyle(document.documentElement).scrollPaddingTop)
       .toBe(`${header.element().getBoundingClientRect().height}px`);
+  });
+
+  it("サイドバーがスクロールするとき、下の方の行を選んでも、一番下の行を選んでも、下の知らせの裏に止めない(知らせはサイドバーの手前に出るため)", async () => {
+    await setViewport({ width: WIDE.width, height: 400 });
+    onTestFinished(reserveBottom(80));
+    fakeCategories.list = Array.from({ length: 20 }, (_, i) => category(`c${i}`, `カテゴリ${i}`));
+    await show();
+    // 知らせの裏にあるが、サイドバーの中では見えている行(ブラウザは、見えている所を選んでも動かさない)
+    const links = [...sidebar.element().querySelectorAll("a")];
+    const covered = links.find((link) => link.getBoundingClientRect().bottom > innerHeight - 80)!;
+    expect(covered.getBoundingClientRect().top).toBeLessThan(innerHeight);
+    // 一番下の行(サイドバーの下に空けた分まで動かせないと、知らせの上に止められない)
+    for (const row of [covered, links.at(-1)!]) {
+      row.focus();
+      await expect.element(row).toHaveFocus();
+      expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight - 80);
+    }
   });
 
   it("サイドバーは開いて始め、中身と横に並べる", async () => {
