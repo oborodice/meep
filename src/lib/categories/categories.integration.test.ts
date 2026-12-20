@@ -80,12 +80,33 @@ describe("読み込みと並び", () => {
     expect(ids(categories.list)).toEqual([added?.id, "x"]);
   });
 
-  it("読み終えたかは、読み終えたときに立ち、画面に伝わる", async () => {
-    const { categories, watch, flushSync } = await load();
-    const seen = watch(() => categories.loaded);
+  it("端末にサーバから受け取った番号があれば、ないカテゴリは、読み終えたときに、ないと言え、画面に伝わる", async () => {
+    const { categories, applyRemoteCategories, watch, flushSync } = await load();
+    await applyRemoteCategories([], 3);
+    const seen = watch(() => categories.missing("none"));
     await categories.load();
     flushSync();
     expect(seen).toEqual([false, true]);
+  });
+
+  it("新しい端末では、サーバから受け取るまで、ないカテゴリも、ないとは言わない(ほかの端末で作り、まだ届いていないかもしれない)", async () => {
+    const { categories, watch, flushSync } = await load();
+    const seen = watch(() => categories.missing("none"));
+    await categories.load();
+    flushSync();
+    expect(seen.at(-1)).toBe(false);
+    categories.applyReceived({ saved: [], deleted: [] });
+    flushSync();
+    expect(seen.at(-1)).toBe(true);
+  });
+
+  it("受け取る前でも、このタブで消えたと分かったカテゴリ(自分で消した・ほかで消された)は、ないと言う", async () => {
+    const { categories } = await loadThree();
+    categories.remove("a");
+    categories.applyOutsideChanges({ saved: [], deleted: ["b"] });
+    expect(categories.missing("a")).toBe(true);
+    expect(categories.missing("b")).toBe(true);
+    expect(categories.missing("c")).toBe(false);
   });
 
   it("ID でカテゴリを取り出す。ないカテゴリは undefined", async () => {

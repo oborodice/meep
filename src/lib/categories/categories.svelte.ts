@@ -3,9 +3,11 @@ import {
   deleteCategory,
   getAllCategories,
   getCategoriesByIds,
+  getSeq,
   putCategory,
   type AppliedChanges,
 } from "#shared/db";
+import { SvelteSet } from "svelte/reactivity";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
 import { cancelRetry, writeWithRetry } from "../storage/retry-write";
@@ -22,6 +24,11 @@ const list = $derived(
 );
 const ids = $derived(new Set(all.map((category) => category.id)));
 let loaded = $state(false);
+// サーバのカテゴリを一度でも受け取ったか(端末に受け取った番号があるか、このタブで受け取ったか)。
+// 新しい端末・サインインし直した後は、受け取るまで、ほかの端末で作ったカテゴリが端末にないため
+let received = $state(false);
+// このタブで消えたと分かったカテゴリ(自分で消した・ほかで消された)。受け取る前でも、ないと言えるように
+const removed = new SvelteSet<string>();
 // 端末に書き込んでいる最中・書き直しを待っているカテゴリ(ID ごとに、最後に始めた保存)。isNew は、足してから、まだ書けていないか。
 // 書き終えるまでに受け取った行は、この保存より前の名前を持つため、名前を上書きさせない(applyOutsideChanges)
 const writing = new Map<string, { isNew: boolean }>();
@@ -30,6 +37,11 @@ const writing = new Map<string, { isNew: boolean }>();
 const otherTabs = connectOtherTabs<Category>("meep-categories", getCategoriesByIds, (changes) =>
   categories.applyOutsideChanges(changes),
 );
+
+function forget(id: string): void {
+  removeById(all, id);
+  removed.add(id);
+}
 
 function indexOf(id: string): number {
   return indexById(all, id);
@@ -66,9 +78,10 @@ export const categories = {
     return list;
   },
 
-  // 端末の保存から読み終えたか
-  get loaded(): boolean {
-    return loaded;
+  // その ID のカテゴリがないと言えるか(消された・打ち間違い)。端末から読み終えるまで・サーバから受け取るまでは、
+  // まだ届いていないだけかもしれないため、このタブで消えたと分かったもののほかは false
+  missing(id: string): boolean {
+    return loaded && !findById(all, id) && (received || removed.has(id));
   },
 
   // 今あるカテゴリの ID(メモが今入っているカテゴリを決めるのに使う。#shared/memo の categoryOf)。一覧が変わったときだけ作り直す
@@ -83,7 +96,9 @@ export const categories = {
 
   // IndexedDB から読み込む。読み込みの前に足したカテゴリは残す
   async load(): Promise<void> {
-    addMissing(all, await getAllCategories());
+    const [stored, seq] = await Promise.all([getAllCategories(), getSeq("categories")]);
+    addMissing(all, stored);
+    if (seq > 0) received = true;
     loaded = true;
   },
 
@@ -120,7 +135,7 @@ export const categories = {
     const i = indexOf(id);
     if (i === -1) return;
     memos.trashMemosIn(id, categories.ids);
-    all.splice(i, 1);
+    forget(id);
     writing.delete(id);
     writeWithRetry(id, () =>
       otherTabs.notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] }),
@@ -129,6 +144,7 @@ export const categories = {
 
   // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
   applyReceived(changes: Changes): void {
+    received = true;
     otherTabs.received(changes);
   },
 
@@ -140,7 +156,7 @@ export const categories = {
     for (const id of deleted) {
       writing.delete(id);
       cancelRetry(id);
-      removeById(all, id);
+      forget(id);
     }
     for (const category of saved) {
       const local = writing.has(category.id) ? findById(all, category.id) : undefined;

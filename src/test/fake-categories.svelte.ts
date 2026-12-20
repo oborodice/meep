@@ -8,8 +8,9 @@ import { resetMocks } from "./reset-mocks";
 const initial = () => ({
   // サイドバーに出す並び。テストの中から変える
   list: [] as Category[],
-  // 端末の保存から読み終えたか。テストの中から変える
+  // 端末の保存から読み終えたか・サーバから一度でも受け取ったか。テストの中から変える
   loaded: true,
+  received: true,
 });
 
 export const fakeCategories = $state({
@@ -20,13 +21,17 @@ export const fakeCategories = $state({
   get(id: string): Category | undefined {
     return fakeCategories.list.find((category) => category.id === id);
   },
+  // このタブで消えたと分かったかは扱わない(categories の結合テストで確かめている)
+  missing(id: string): boolean {
+    return fakeCategories.loaded && fakeCategories.received && !fakeCategories.get(id);
+  },
   load: vi.fn(async () => {}),
   add: vi.fn(),
   rename: vi.fn(),
   remove: vi.fn(),
 } satisfies Partial<typeof categories>);
 
-// 始めの状態(カテゴリなし・読み終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
+// 始めの状態(カテゴリなし・読み終えて、受け取った)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetCategories(): void {
   Object.assign(fakeCategories, initial());
   resetMocks(fakeCategories);
