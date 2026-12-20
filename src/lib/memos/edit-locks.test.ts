@@ -1,0 +1,84 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubBrowser } from "../../test/browser";
+import { idle, useFakeClock, wait } from "../../test/clock";
+
+type EditLocks = typeof import("./edit-locks");
+
+beforeEach(() => {
+  useFakeClock();
+  stubBrowser();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+// タブの代わり。持っているロックはファイルの中にあるため、読み込み直して別のタブにする
+async function openTab(): Promise<EditLocks> {
+  vi.resetModules();
+  return import("./edit-locks");
+}
+
+// 待ち終えたら、返した ID を入れる
+function startWaiting(tab: EditLocks): { result?: string[] } {
+  const state: { result?: string[] } = {};
+  void tab.waitForEditsInAllTabs().then((ids) => (state.result = ids));
+  return state;
+}
+
+describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
+  it("編集中のタブがなければ、すぐ空で待ち終える", async () => {
+    const tab = await openTab();
+    const waiting = startWaiting(tab);
+    await idle();
+    expect(waiting.result).toEqual([]);
+  });
+
+  it("ほかのタブが編集中の間は待ち、編集中でなくなったら空で待ち終える", async () => {
+    const other = await openTab();
+    other.setEditing(true);
+    const waiting = startWaiting(await openTab());
+    await wait(5_000);
+    expect(waiting.result).toBeUndefined();
+    other.setEditing(false);
+    await idle();
+    expect(waiting.result).toEqual([]);
+  });
+
+  it("続けて編集中と伝えても、1度編集中でなくなれば待ち終える(ロックを重ねて持たない)", async () => {
+    const other = await openTab();
+    other.setEditing(true);
+    other.setEditing(true);
+    other.setEditing(false);
+    const waiting = startWaiting(await openTab());
+    await idle();
+    expect(waiting.result).toEqual([]);
+  });
+
+  it("書けていないメモがあれば、10秒で待つのをやめ、全てのタブの分の ID を、重ねずに返す(サインアウトが終わらなくならないように)", async () => {
+    const first = await openTab();
+    first.setEditing(true);
+    first.setUnwritten("a", true);
+    first.setUnwritten("b", true);
+    const second = await openTab();
+    second.setUnwritten("a", true);
+    const waiting = startWaiting(await openTab());
+    await wait(9_000);
+    expect(waiting.result).toBeUndefined();
+    await wait(1_000);
+    expect(waiting.result?.toSorted()).toEqual(["a", "b"]);
+  });
+
+  it("書けていないメモがなければ、10秒を過ぎても、編集中でなくなるまで待つ", async () => {
+    const other = await openTab();
+    other.setEditing(true);
+    other.setUnwritten("a", true);
+    other.setUnwritten("a", false);
+    const waiting = startWaiting(await openTab());
+    await wait(25_000);
+    expect(waiting.result).toBeUndefined();
+    other.setEditing(false);
+    await idle();
+    expect(waiting.result).toEqual([]);
+  });
+});

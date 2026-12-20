@@ -124,7 +124,7 @@ describe("書き込みと送信待ち", () => {
     });
     const later = vi.fn();
     onQueued(later);
-    await expect(putMemo(memo("a"))).resolves.toEqual(memo("a"));
+    await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "written", memo: memo("a") });
     expect(failed).not.toHaveBeenCalled();
     // 投げた先の後に知らせる先にも、届ける
     expect(later).toHaveBeenCalledOnce();
@@ -133,23 +133,26 @@ describe("書き込みと送信待ち", () => {
   it("メモの保存は、書き込み終えて(送る処理に知らせて)から、書いた行で終わる(書き込みの最中かと、書いた行を、使う側が知れるように)", async () => {
     const queued = vi.fn();
     onQueued(queued);
-    await expect(putMemo(memo("a"))).resolves.toEqual(memo("a"));
+    await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "written", memo: memo("a") });
     expect(queued).toHaveBeenCalledOnce();
   });
 
   it("変えた項目を渡すと、端末の今の行にその項目だけを重ねて書き、ほかの項目は今の行のまま残す", async () => {
     await saveSent(memo("a", "前", { categoryId: "c1" }));
-    const written = await putMemo(memo("a", "直した", { trashedAt: 5 }), ["body"]);
-    expect(written).toEqual(memo("a", "直した", { categoryId: "c1" }));
+    const written = memo("a", "直した", { categoryId: "c1" });
+    await expect(putMemo(memo("a", "直した", { trashedAt: 5 }), ["body"])).resolves.toEqual({
+      kind: "written",
+      memo: written,
+    });
     expect(await getMemo("a")).toEqual(written);
   });
 
-  it("端末にないメモを、一部の項目だけで保存しても、何も書かず、積まず、失敗とも知らせず、消された後だったと null で返す(ほかのタブや受け取りで消された後のため)", async () => {
+  it("端末にないメモを、一部の項目だけで保存しても、何も書かず、積まず、失敗とも知らせず、消された後だった(gone)と返す(ほかのタブや受け取りで消された後のため)", async () => {
     const failed = vi.fn();
     const queued = vi.fn();
     onWriteFailed(failed);
     onQueued(queued);
-    await expect(putMemo(memo("a", "直した"), ["body"])).resolves.toBeNull();
+    await expect(putMemo(memo("a", "直した"), ["body"])).resolves.toEqual({ kind: "gone" });
     expect(await getMemo("a")).toBeUndefined();
     expect(await getOutbox()).toEqual([]);
     expect(failed).not.toHaveBeenCalled();
@@ -165,7 +168,10 @@ describe("書き込みと送信待ち", () => {
   });
 
   it("端末にないメモでも、全部の項目で保存すれば(新しいメモ)、書いて積む", async () => {
-    await expect(putMemo(memo("a"), MEMO_FIELDS)).resolves.toEqual(memo("a"));
+    await expect(putMemo(memo("a"), MEMO_FIELDS)).resolves.toEqual({
+      kind: "written",
+      memo: memo("a"),
+    });
     expect(await getMemo("a")).toEqual(memo("a"));
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
   });
@@ -173,7 +179,7 @@ describe("書き込みと送信待ち", () => {
   it("メモの保存に失敗しても、投げずに終わる(失敗は、知らせて伝える)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     failNextWrite();
-    await expect(putMemo(memo("a"))).resolves.toBeUndefined();
+    await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "failed" });
   });
 
   // 呼ぶ側は、書けたときだけほかのタブに知らせる(知らせを受けたタブは、消したものを読み直さずに画面から外すため)
@@ -451,7 +457,7 @@ describe("画像", () => {
     expect(await getImage("i", "large")).toBeUndefined();
     expect(await getImage("i", "thumb")).toBeUndefined();
     expect(await getOutbox()).toEqual([]);
-    await expect(putMemo(memo("a"))).resolves.toEqual(memo("a"));
+    await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "written", memo: memo("a") });
   });
 
   it("前に Blob のまま残した画像も、そのまま読める", async () => {

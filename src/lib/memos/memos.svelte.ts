@@ -13,13 +13,12 @@ import { categoryOf, isTooLong, type Memo } from "#shared/memo";
 import { putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
+import { setEditing, setUnwritten, waitForEditsInAllTabs } from "./edit-locks";
 
 // 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
 const SAVE_DELAY_MS = 500;
 // 書けなかった保存は、この時間を置いて書き直す。容量の不足等が続く間、失敗の記録と知らせを、頻繁に繰り返さないように
 const RETRY_DELAY_MS = 5_000;
-// サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモがあれば、待つのをやめて伝える(savedInAllTabs)
-const SIGN_OUT_WAIT_MS = 10_000;
 // ゴミ箱に入れた直後は、この時間だけ取り消しを出す。ゴミ箱に入れるのはふつうの編集なのですぐ保存し、
 // 取り消すときは、ゴミ箱から戻す編集を送る
 const UNDO_TRASH_MS = 5_000;
@@ -48,15 +47,6 @@ const heldBodies = new Map<string, string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
-// 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック。サインアウトは排他で取り、
-// 全てのタブの編集が送信待ちに積まれるのを待つ(savedInAllTabs)。知らせで頼んで返事を待つのでは、
-// タブがいくつあるか分からず、時間で区切るしかないため、ロックにする
-const EDITS_LOCK = "meep-unsaved-edits";
-let releaseEditsLock: (() => void) | undefined;
-// 書けずに書き直しを待っている編集があるメモが、メモごとに共有で持つロック(名前の後ろにメモの ID を付ける)。
-// サインアウトが待ちきれないときに、全てのタブの分を数えるため(ロックは、どのタブが持っているものも一覧で読める)
-const UNWRITTEN_LOCK = "meep-unwritten-edit:";
-const releaseUnwritten = new Map<string, () => void>();
 // 端末のデータベースを新しい版・サインアウトに譲ったか。譲った後の書き込みは全て失敗するため、書き直さない
 // (書き直し続けると、ロックを持ったままになり、ほかのタブのサインアウトが待ち続ける)
 let yielded = false;
@@ -78,80 +68,33 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
   writing.set(memo.id, inFlight);
   updateEditsLock();
-  void putMemo(memo, stored).then((row) => {
+  void putMemo(memo, stored).then((result) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
-    if (row === null) {
-      writing.delete(memo.id);
-      forget(memo.id);
-    } else if (row) {
-      otherTabs.notify({ saved: [row.id], deleted: [] });
-      // 書けなかった項目が、書き込んでいる間の別の保存に含まれず、まだ残っているかもしれないため、残りがなくなってから外す
-      if (!unsaved.has(memo.id)) setUnwritten(memo.id, false);
-    } else if (indexOf(memo.id) !== -1) {
-      markChanged(memo.id, ...stored);
-      setUnwritten(memo.id, !yielded);
-      // 編集の保存を待っていれば、それが一緒に書く
-      if (!yielded && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
+    switch (result.kind) {
+      case "gone":
+        writing.delete(memo.id);
+        forget(memo.id);
+        break;
+      case "written":
+        otherTabs.notify({ saved: [result.memo.id], deleted: [] });
+        // 書けなかった項目が、書き込んでいる間の別の保存に含まれず、まだ残っているかもしれないため、残りがなくなってから外す
+        if (!unsaved.has(memo.id)) setUnwritten(memo.id, false);
+        break;
+      case "failed":
+        if (indexOf(memo.id) === -1) break;
+        markChanged(memo.id, ...stored);
+        setUnwritten(memo.id, !yielded);
+        // 編集の保存を待っていれば、それが一緒に書く
+        if (!yielded && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
+        break;
     }
     // 書き直しを待たせてから外す(一度外すと、持ち直すまでに、サインアウトが排他で取れてしまう)
     updateEditsLock();
   });
 }
 
-// ロックを共有で取り、返した関数を呼ぶまで持つ
-function holdSharedLock(name: string): () => void {
-  let release!: () => void;
-  const released = new Promise<void>((resolve) => (release = resolve));
-  void navigator.locks.request(name, { mode: "shared" }, () => released);
-  return release;
-}
-
 function updateEditsLock(): void {
-  const busy = pendingSaves.size > 0 || writing.size > 0;
-  if (busy && !releaseEditsLock) {
-    releaseEditsLock = holdSharedLock(EDITS_LOCK);
-  } else if (!busy && releaseEditsLock) {
-    releaseEditsLock();
-    releaseEditsLock = undefined;
-  }
-}
-
-function setUnwritten(id: string, unwritten: boolean): void {
-  const release = releaseUnwritten.get(id);
-  if (unwritten && !release) {
-    releaseUnwritten.set(id, holdSharedLock(UNWRITTEN_LOCK + id));
-  } else if (!unwritten && release) {
-    release();
-    releaseUnwritten.delete(id);
-  }
-}
-
-// 全てのタブで、書けずに書き直しを待っている編集があるメモの ID
-async function unwrittenInAllTabs(): Promise<string[]> {
-  const { held = [] } = await navigator.locks.query();
-  const ids = held.flatMap(({ name }) =>
-    name?.startsWith(UNWRITTEN_LOCK) ? [name.slice(UNWRITTEN_LOCK.length)] : [],
-  );
-  return [...new Set(ids)];
-}
-
-// 全てのタブの編集を書き終えるのを(編集のロックを排他で取れるまで)、ms だけ待つ。取れたら true
-async function editsSavedWithin(ms: number): Promise<boolean> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), ms);
-  try {
-    await navigator.locks.request(
-      EDITS_LOCK,
-      { mode: "exclusive", signal: timeout.signal },
-      () => undefined,
-    );
-    return true;
-  } catch (error) {
-    if (timeout.signal.aborted) return false;
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
+  setEditing(pendingSaves.size > 0 || writing.size > 0);
 }
 
 // 手元で項目を変えた(次の保存で書く)
@@ -294,17 +237,10 @@ export const memos = {
     return loaded;
   },
 
-  // 全てのタブで、保存を待っている編集を書き終えるまで待つ。このタブの分は、その場で保存する。
-  // 書き終えたら空を返す。しばらく待っても、書けずに書き直しを待っている編集があれば(容量の不足等)、待つのをやめて、
-  // そのメモの ID を返す(全てのタブの分。書けるまで待ち続けると、サインアウトが終わらないため)。
-  // 書けていない編集がなく、打ち続けている等で待ちきれないだけなら、待ち続ける
-  async savedInAllTabs(): Promise<string[]> {
+  // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する
+  savedInAllTabs(): Promise<string[]> {
     flushPending();
-    for (;;) {
-      if (await editsSavedWithin(SIGN_OUT_WAIT_MS)) return [];
-      const unwritten = await unwrittenInAllTabs();
-      if (unwritten.length > 0) return unwritten;
-    }
+    return waitForEditsInAllTabs();
   },
 
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
