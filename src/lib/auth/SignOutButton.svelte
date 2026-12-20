@@ -1,6 +1,6 @@
 <script lang="ts">
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
-  import { signOut } from "./sign-out";
+  import { signOut, type SignOutResult } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
   import { RETRY_MESSAGE } from "../sync/outdated";
   import ErrorLine from "../ui/ErrorLine.svelte";
@@ -14,9 +14,10 @@
   let unsentCount = $state(0);
   // サインアウトの最中か(終われば画面を読み込み直す)
   let busy = $state(false);
-  let error = $state("");
-  // 画面が古く、サインアウトを受け付けてもらえなかったか(更新ボタンを出す)
-  let outdated = $state(false);
+  type Failure = Extract<SignOutResult, { kind: "outdated" | "failed" }>;
+
+  // 前に押したときの失敗(なければ null)。押し直したら消す
+  let failure = $state<Failure | null>(null);
 
   let button: HTMLButtonElement;
   // 待つ間に設定のメニュー(popover)が閉じられていたら(Esc・外を押す・Tab で外へ移る)、開き直す。
@@ -37,20 +38,26 @@
 
   async function run(discardUnsent: boolean) {
     busy = true;
-    error = "";
-    outdated = false;
+    failure = null;
     const result = await signOut({ discardUnsent });
     busy = false;
     if (result.kind !== "ok") reopenMenu();
     if (result.kind === "unsent") {
       unsentCount = result.count;
       unsentDialog.open();
-    } else if (result.kind === "outdated") {
-      // 画面が古いことは同期の知らせにも出る(sign-out.ts)ため、ここでは押したサインアウトがどうなったかを伝える
-      error = "サインアウトできませんでした。更新してから、再度試してください。";
-      outdated = true;
-    } else if (result.kind === "failed") {
-      error = `サインアウトできませんでした。${RETRY_MESSAGE}`;
+    } else if (result.kind !== "ok") {
+      failure = result;
+    }
+  }
+
+  // 失敗ごとの文。画面が古いときは、文の終わりに更新ボタンを続ける
+  function message(failure: Failure): string {
+    switch (failure.kind) {
+      case "outdated":
+        // 画面が古いことは同期の知らせにも出る(sign-out.ts)ため、ここでは押したサインアウトがどうなったかを伝える
+        return "サインアウトできませんでした。更新してから、再度試してください。";
+      case "failed":
+        return `サインアウトできませんでした。${RETRY_MESSAGE}`;
     }
   }
 </script>
@@ -69,10 +76,12 @@
 >
   <BusyLabel {busy} size="xs">サインアウト</BusyLabel>
 </button>
-<LiveRegion shown={error !== ""} urgent>
-  <ErrorLine>
-    {error}{#if outdated}<UpdateButton />{/if}
-  </ErrorLine>
+<LiveRegion shown={failure !== null} urgent>
+  {#if failure}
+    <ErrorLine>
+      {message(failure)}{#if failure.kind === "outdated"}<UpdateButton />{/if}
+    </ErrorLine>
+  {/if}
 </LiveRegion>
 
 <ConfirmDialog
