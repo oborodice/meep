@@ -5,14 +5,16 @@ import { ALL, TRASH, categoryRoute } from "./routes";
 // ここでは、開いたとき・戻る・切り替えるときに、URL と履歴をどう扱うかを確かめる
 
 // Node.js には URL と履歴がないため、使う分だけの代わりを置く。
-// 履歴(entries)は積んだパスを並べ、戻る(back)で1つ前のパスにして popstate を送る
+// 履歴(entries)は積んだパスを並べ、戻る(back)で1つ前のパスと state にして popstate を送る
 let path: string;
 let entries: string[];
+let states: unknown[];
 let events: EventTarget;
 
 function stubLocation(start: string) {
   path = start;
   entries = [start];
+  states = [null];
   events = new EventTarget();
   vi.stubGlobal("location", {
     get pathname() {
@@ -21,13 +23,15 @@ function stubLocation(start: string) {
   });
   const stub = {
     state: null as unknown,
-    pushState: vi.fn((state: unknown, _title: string, url: string) => {
-      entries.push(url);
-      path = url;
+    pushState: vi.fn((state: unknown, _title: string, url?: string) => {
+      entries.push(url ?? path);
+      states.push(state);
+      path = url ?? path;
       stub.state = state;
     }),
     replaceState: vi.fn((state: unknown, _title: string, url: string) => {
       entries[entries.length - 1] = url;
+      states[states.length - 1] = state;
       path = url;
       stub.state = state;
     }),
@@ -38,7 +42,9 @@ function stubLocation(start: string) {
 
 function back() {
   entries.pop();
+  states.pop();
   path = entries.at(-1) ?? "/";
+  (history as { state: unknown }).state = states.at(-1) ?? null;
   events.dispatchEvent(new Event("popstate"));
 }
 
@@ -132,6 +138,32 @@ describe("置き換える(replace)", () => {
     route.replace(ALL);
     expect(route.current).toEqual(ALL);
     expect(entries).toEqual(["/", "/"]);
+  });
+});
+
+describe("重ねたものの印の上で置き換える(replace)", () => {
+  // 今のカテゴリの画面で重ねたものを開き、印を足した(URL は変えない)後に、そのカテゴリが消えて置き換えた
+  async function replacedOnMark() {
+    const route = await load("/category/gone");
+    history.pushState({ layer: 1 }, "");
+    route.replace(ALL);
+    return route;
+  }
+
+  it("印のまま URL だけを替える(「戻る」で、重ねたものを閉じるだけにするため)", async () => {
+    const route = await replacedOnMark();
+    expect(route.current).toEqual(ALL);
+    expect(entries).toEqual(["/category/gone", "/"]);
+    expect(history.state).toEqual({ layer: 1 });
+  });
+
+  it("印から戻ったら、印の下も置き換え、なくなった画面を通らない", async () => {
+    const route = await replacedOnMark();
+    // 1回目と同じ画面に、もう一度置き換えても、印の下の元のパスを覚えている(消したときに2か所から置き換えるため)
+    route.replace(ALL);
+    back();
+    expect(entries).toEqual(["/"]);
+    expect(route.current).toEqual(ALL);
   });
 });
 

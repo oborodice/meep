@@ -13,7 +13,13 @@ function initial(): Route {
 
 let current = $state<Route>(initial());
 
+// 重ねたものの印の上で置き換えたときの、印の下の履歴の元のパスと、置き換え先。
+// 印の下は戻るまで書き換えられないため、印から戻ったときに置き換える
+let underMark: { from: string; to: string } | undefined;
+
 addEventListener("popstate", () => {
+  if (underMark?.from === location.pathname) history.replaceState(null, "", underMark.to);
+  underMark = undefined;
   current = routeOf(location.pathname) ?? ALL;
 });
 
@@ -39,8 +45,13 @@ export const route = {
     current = to;
   },
   // 画面を切り替え、今の履歴を置き換える(なくなったカテゴリを開いたとき等。戻るで、なくなった画面に戻らないように)
+  // 重ねたもの(大きく見る画面・引き出したサイドバー)の印の上では、印のまま URL だけを替え、印の下も戻ったときに替える。
+  // 印を消すと、「戻る」が重ねたものを閉じるのと一緒に1画面戻る。印の下を残すと、閉じたときに、なくなった画面を一瞬通る
   replace(to: Route): void {
-    history.replaceState(null, "", pathOf(to));
+    if (isBackLayerEntry()) {
+      underMark = { from: underMark?.from ?? location.pathname, to: pathOf(to) };
+      history.replaceState(history.state, "", pathOf(to));
+    } else history.replaceState(null, "", pathOf(to));
     current = to;
   },
 };
