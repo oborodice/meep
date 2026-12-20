@@ -20,7 +20,9 @@ async function shown() {
   const textarea = document.body.appendChild(document.createElement("textarea"));
   onTestFinished(() => textarea.remove());
   textarea.value = WITH_LINK;
-  const bubble = new LinkBubble();
+  // 入力欄に案内を結び付けるのは bubble.describe(MemoCard のテストで確かめている)。ここでは、結び付けた先に案内があるかを見る
+  textarea.setAttribute("aria-describedby", "link-hint");
+  const bubble = new LinkBubble("link-hint");
   bubble.attachTextarea(textarea);
   textarea.focus();
   textarea.setSelectionRange(IN_URL, IN_URL);
@@ -53,6 +55,17 @@ it("新しいタブで、開いた先から元のページを触れない形で�
   await expect.element(link).toHaveAttribute("href", LINK);
   await expect.element(link).toHaveAttribute("target", "_blank");
   await expect.element(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+it("出している間だけ、入力欄の説明に、Tab で移れることを出す(読み上げでは、吹き出しが出たことに気付けないため)", async () => {
+  const { textarea, other } = await shown();
+  await expect.element(textarea).toHaveAccessibleDescription("Tab で「リンクを開く」に移れます");
+  // 説明として読むだけで、見て回るときには出さない
+  await expect.element(page.getByText("Tab で「リンクを開く」に移れます")).not.toBeVisible();
+  (link.element() as HTMLElement).focus();
+  other.focus();
+  await expect.element(link).not.toBeInTheDocument();
+  await expect.element(textarea).toHaveAccessibleDescription("");
 });
 
 it("押しても、入力欄を選んだままにする(押した瞬間に入力欄から離れて、吹き出しが消えないように)", async () => {

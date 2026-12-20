@@ -25,6 +25,13 @@ export class LinkBubble {
   // Esc で閉じたときのカーソルの位置。カーソルを動かすまでは出し直さない(選び直したときの update で、また出ないように)
   #closedAt: number | null = null;
 
+  // hintId: 出している間、入力欄の説明にする案内(OpenLinkBubble が出す)の ID。カードごとに違う ID を渡す
+  readonly hintId: string;
+
+  constructor(hintId: string) {
+    this.hintId = hintId;
+  }
+
   get current(): Current | null {
     return this.#current;
   }
@@ -42,6 +49,15 @@ export class LinkBubble {
       this.#bubble = undefined;
     };
   };
+
+  // 入力欄に付ける属性(長すぎるときの知らせの説明等)に、出している間だけ案内を足す。
+  // 吹き出しは入力欄の後ろにあり、出ても読み上げでは気付けないため。
+  // すぐ読む囲みにしないのは、URL の上でカーソルを動かすたびに読み上げてしまうため
+  describe<T extends { "aria-describedby"?: string }>(attributes: T): T {
+    if (!this.#current) return attributes;
+    const ids = [attributes["aria-describedby"], this.hintId].filter(Boolean).join(" ");
+    return { ...attributes, "aria-describedby": ids };
+  }
 
   // カーソルが動いたとき(onselectionchange)と、入力欄が選び直されたとき(onfocus)に呼ぶ。
   // 後者は、リンクを開いて戻ってきたとき等、カーソルが動かないまま選び直されることがあるため
