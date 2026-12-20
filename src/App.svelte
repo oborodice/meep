@@ -8,7 +8,7 @@
   import { session } from "./lib/auth/session.svelte";
   import SyncButton from "./lib/sync/SyncButton.svelte";
   import { syncStatus } from "./lib/sync/sync-status.svelte";
-  import Notices from "./lib/ui/Notices.svelte";
+  import Notices from "./lib/nav/Notices.svelte";
   import ThemeSelect from "./lib/theme/ThemeSelect.svelte";
   import { followThemeElsewhere } from "./lib/theme/theme";
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";

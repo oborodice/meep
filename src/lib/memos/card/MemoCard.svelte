@@ -9,11 +9,11 @@
   import ResizeStatus from "../../images/attach/ResizeStatus.svelte";
   import { onImagePaste } from "../../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
-  import { keepFocus } from "../../focus/keep-focus";
   import { CardFocus } from "./card-focus.svelte";
   import CardBody, { CARD_FRAME } from "./CardBody.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import { LinkBubble } from "./link/link-bubble.svelte";
+  import OpenLinkBubble from "./link/OpenLinkBubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
   import { memoName } from "./memo-name";
   import { isEmptyMemo, type Memo } from "#shared/memo";
@@ -144,26 +144,7 @@
         {@attach bubble.attachTextarea}
         {@attach history.attach}
       >
-        <!-- URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
-             新しいタブで開くことも、読み上げ用の名前で伝える(見た目は「↗」で伝わるため)。
-             背景はカードより一段濃くし、本文と見分けやすくする -->
-        {#if bubble.current}
-          {@const current = bubble.current}
-          <a
-            class="link absolute z-10 w-max rounded-box border border-line bg-base-200 px-3 py-1 text-sm shadow-sm"
-            href={current.url}
-            aria-label="リンクを開く（新しいタブ）: {current.url}"
-            target="_blank"
-            rel="noopener noreferrer"
-            onpointerdown={keepFocus}
-            onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
-            onkeydown={bubble.closeOnEscape}
-            {@attach bubble.attachBubble}
-            {@attach (element) => bubble.place(element, current)}
-          >
-            リンクを開く ↗
-          </a>
-        {/if}
+        <OpenLinkBubble {bubble} />
       </CardBody>
       <!-- 読み上げの名前に、どのメモかを入れる(カードごとにあるため。吹き出しは、見て分かるため「削除」だけ) -->
       <IconButton label="{name}を削除" title="削除" size="sm" onclick={trash}>

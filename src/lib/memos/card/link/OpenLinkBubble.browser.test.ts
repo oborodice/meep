@@ -1,0 +1,85 @@
+import { expect, it, onTestFinished } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-svelte";
+import { focusStandIn } from "../../../../test/stand-in";
+import { quietPeriod } from "../../../../test/wait";
+import { LinkBubble } from "./link-bubble.svelte";
+import OpenLinkBubble from "./OpenLinkBubble.svelte";
+
+// いつ出すか・入力欄の側の扱いは、link-bubble と MemoCard のテストで確かめている
+const LINK = "https://example.com";
+const WITH_LINK = `見て ${LINK} です`;
+// URL の中のどこか
+const IN_URL = 10;
+const link = page.getByRole("link", { name: `リンクを開く（新しいタブ）: ${LINK}` });
+
+// カーソルを URL の上に置いた入力欄と、吹き出しを出す。
+// 返す other は、入力欄・吹き出しのほかに選べる所
+async function shown() {
+  const other = focusStandIn();
+  const textarea = document.body.appendChild(document.createElement("textarea"));
+  onTestFinished(() => textarea.remove());
+  textarea.value = WITH_LINK;
+  const bubble = new LinkBubble();
+  bubble.attachTextarea(textarea);
+  textarea.focus();
+  textarea.setSelectionRange(IN_URL, IN_URL);
+  bubble.update();
+  await render(OpenLinkBubble, { bubble });
+  await expect.element(link).toBeVisible();
+  return { textarea, other };
+}
+
+// 吹き出しを押しても、リンクを開かないようにする(テストの中で新しいタブを開かないように)
+function keepLinksClosed() {
+  const stop = (e: Event) => e.preventDefault();
+  document.addEventListener("click", stop, true);
+  onTestFinished(() => document.removeEventListener("click", stop, true));
+}
+
+// Esc が、ほかの Esc の扱い(狭い画面のサイドバーを閉じる)に、済んだと伝えたか
+function escapeHandled(): () => boolean {
+  let handled = false;
+  const listen = (e: KeyboardEvent) => {
+    if (e.key === "Escape") handled = e.defaultPrevented;
+  };
+  window.addEventListener("keydown", listen);
+  onTestFinished(() => window.removeEventListener("keydown", listen));
+  return () => handled;
+}
+
+it("新しいタブで、開いた先から元のページを触れない形で開く", async () => {
+  await shown();
+  await expect.element(link).toHaveAttribute("href", LINK);
+  await expect.element(link).toHaveAttribute("target", "_blank");
+  await expect.element(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+it("押しても、入力欄を選んだままにする(押した瞬間に入力欄から離れて、吹き出しが消えないように)", async () => {
+  keepLinksClosed();
+  const { textarea } = await shown();
+  await userEvent.click(link);
+  expect(document.activeElement).toBe(textarea);
+  await expect.element(link).toBeVisible();
+});
+
+it("吹き出しで Esc を押すと、閉じて入力欄に戻る(吹き出しと一緒に、選択が消えないように)。戻っても出し直さない", async () => {
+  const handled = escapeHandled();
+  const { textarea } = await shown();
+  (link.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Escape}");
+  expect(document.activeElement).toBe(textarea);
+  expect(handled()).toBe(true);
+  await quietPeriod();
+  await expect.element(link).not.toBeInTheDocument();
+});
+
+it("吹き出しから入力欄へ移っても消さず、ほかの所へ移ったら消す", async () => {
+  const { textarea, other } = await shown();
+  (link.element() as HTMLElement).focus();
+  textarea.focus();
+  await expect.element(link).toBeVisible();
+  (link.element() as HTMLElement).focus();
+  other.focus();
+  await expect.element(link).not.toBeInTheDocument();
+});
