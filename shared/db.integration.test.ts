@@ -678,6 +678,18 @@ describe("新しい版に譲る(このファイルの最後)", () => {
 
 // 「新しい版に譲る」の後に置く。消すとアプリの接続が閉じて戻らないため
 describe("全部消す(deleteDatabase。このファイルの最後)", () => {
+  it("消せなかったら、新しい版に譲ったときと同じく知らせる(この後の書き込みが、黙って失敗し続けないように)", async () => {
+    const yielded = vi.fn();
+    onYielded(yielded);
+    const failure = new DOMException("Failed", "UnknownError");
+    vi.spyOn(indexedDB, "deleteDatabase").mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    await expect(deleteDatabase()).rejects.toBe(failure);
+    expect(yielded).toHaveBeenCalledOnce();
+  });
+
   it("データベースごと消す(メモ・カテゴリ・画像・送信待ち・受け取った番号の、どれも残らない)", async () => {
     await deleteDatabase();
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);

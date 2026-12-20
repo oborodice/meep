@@ -105,7 +105,7 @@ function listeners() {
 // 接続を閉じたか(新しい版・サインアウトに譲った)。閉じた後の書き込みは、全て失敗する(Service Worker は、次に使うときに開き直す)
 let yielded = false;
 
-// 新しい版に譲ったことを知らせる先(画面は「画面が古い」にし、書くのを止める)
+// 新しい版に譲ったこと・サインアウトでデータベースを消せなかったことを知らせる先(画面は「画面が古い」にし、書くのを止める)
 const yieldedListeners = listeners();
 export const onYielded = yieldedListeners.add;
 
@@ -397,12 +397,19 @@ function writeWithOutbox<S extends OutboxStore, R>(
 // 端末に保存したものを、データベースごと全部消す(サインアウトしたとき)。
 // 中身を空にするだけでは、ほかのタブ(・Service Worker)が、消した後に保存を待っていたメモ等を書き戻せるため、
 // ほかの接続には、新しい版のときと同じく譲って閉じてもらい(blocking)、閉じ終えてから消す。このタブの接続も閉じる
-// (この後の書き込みは失敗するが、読み込み直す前のため、失敗としては知らせない)
+// (この後の書き込みは失敗するが、読み込み直す前のため、失敗としては知らせない)。
+// 消せなかったときは、読み込み直さず、この後の書き込みが黙って失敗し続けるため、新しい版に譲ったときと同じく知らせる
+// (画面は古いことにして、書くのを止め、読み込み直して開き直すよう促す)
 export async function deleteDatabase(): Promise<void> {
   yielded = true;
-  // 今の接続を閉じる(connection() は、譲った後の Service Worker では、新しく開いてしまう)
-  (await db).close();
-  await deleteDB(DB_NAME);
+  try {
+    // 今の接続を閉じる(connection() は、譲った後の Service Worker では、新しく開いてしまう)
+    (await db).close();
+    await deleteDB(DB_NAME);
+  } catch (error) {
+    yieldedListeners.notify();
+    throw error;
+  }
 }
 
 // サーバに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。
@@ -453,7 +460,7 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
 // 返す Promise は、書いた行(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
-export type PutMemoResult = { kind: "written"; memo: Memo } | { kind: "gone" } | { kind: "failed" };
+type PutMemoResult = { kind: "written"; memo: Memo } | { kind: "gone" } | { kind: "failed" };
 
 export function putMemo(
   memo: Memo,

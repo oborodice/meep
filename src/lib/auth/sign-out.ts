@@ -2,7 +2,7 @@ import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
 import { deleteDatabase, getOutbox } from "#shared/db";
 import { memos } from "../memos/memos.svelte";
-import { pauseSync, resumeSync, syncNow } from "../sync/sync";
+import { markOutdated, pauseSync, resumeSync, syncNow } from "../sync/sync";
 import { syncStatus } from "../sync/sync-status.svelte";
 import { session } from "./session.svelte";
 
@@ -23,7 +23,7 @@ async function tellServer(): Promise<
   try {
     const response = await api.signOut();
     if (response.status === OUTDATED_STATUS) {
-      syncStatus.setOutdated();
+      markOutdated();
       return { kind: "outdated" };
     }
     if (!response.ok) throw new Error(`Failed to log out (${response.status})`);

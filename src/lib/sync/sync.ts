@@ -44,10 +44,7 @@ let stopped = false;
 // (その後は保存できないため、書くのを止めて更新を促す。サーバの 409 を待つと、その間に打った内容が消える)
 export function startSync(): void {
   onWriteFailed(() => syncStatus.setSaveFailed(true));
-  onYielded(() => {
-    syncStatus.setOutdated();
-    updatePolling();
-  });
+  onYielded(markOutdated);
   onQueued(() => {
     syncStatus.setSaveFailed(false);
     void syncStatus.refresh();
@@ -110,6 +107,12 @@ export async function pauseSync(): Promise<void> {
 export async function syncNow(): Promise<boolean> {
   if (!(await requestSend())) return false;
   return pull();
+}
+
+// 画面が古いことにする。古い間は受け取らないため、一定間隔の受け取りのロックも一緒に手放す
+export function markOutdated(): void {
+  syncStatus.setOutdated();
+  updatePolling();
 }
 
 // 一定間隔の受け取りは、表にあり、受け取れる間だけ受け持つ。画面が古い間・止めている間は、表にあっても手放す
@@ -222,9 +225,10 @@ async function receive(): Promise<boolean> {
 // 利用者の操作を待つ失敗なら、画面で促し、true を返す。
 // サインインが要る(401)ならサインインを、画面が古い(409)なら新しい版にするよう促す
 function askUser(error: unknown): boolean {
-  if (error instanceof api.UnauthorizedError) session.requireSignIn();
-  else if (error instanceof api.OutdatedError) syncStatus.setOutdated();
+  if (error instanceof api.UnauthorizedError) {
+    session.requireSignIn();
+    updatePolling();
+  } else if (error instanceof api.OutdatedError) markOutdated();
   else return false;
-  updatePolling();
   return true;
 }
