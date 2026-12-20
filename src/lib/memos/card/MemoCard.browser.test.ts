@@ -31,6 +31,9 @@ vi.mock("../memos.svelte", () => ({
     deleteForever: vi.fn(),
     addImages: vi.fn(),
     removeImage: vi.fn(),
+    focusBody: vi.fn(),
+    blurBody: vi.fn(),
+    arrivedBody: vi.fn(),
   },
 }));
 
@@ -100,11 +103,34 @@ async function shown(body: string, overrides: Partial<Memo> = {}) {
   return { change, changeTo, unmount: rendered.unmount };
 }
 
+// 本文を選んでいる間に、ほかの端末やタブから本文が届いた(まだ出していない)
+function arrived(body: string) {
+  vi.mocked(memos.arrivedBody).mockReturnValue(body);
+  onTestFinished(() => {
+    vi.mocked(memos.arrivedBody).mockReset();
+  });
+}
+
 describe("書く", () => {
   it("入力したら、そのメモの本文として保存する", async () => {
     await shown("本文");
     await userEvent.fill(input, "新しい本文");
     expect(memos.updateBody).toHaveBeenLastCalledWith(ID, "新しい本文");
+  });
+
+  it("本文を選んだこと・離れたことを伝える(選んでいる間は、ほかで変わった本文を出さないため)", async () => {
+    await shown("本文");
+    await userEvent.click(input);
+    expect(memos.focusBody).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(memos.blurBody).not.toHaveBeenCalled();
+    await leave();
+    expect(memos.blurBody).toHaveBeenCalledWith(ID);
+  });
+
+  it("カードが消えるときも、離れたことを伝える(選んだまま消えても blur を出さないブラウザがあるため)", async () => {
+    const { unmount } = await shown("本文");
+    unmount();
+    expect(memos.blurBody).toHaveBeenCalledExactlyOnceWith(ID);
   });
 });
 
@@ -190,6 +216,15 @@ describe("空にしたとき", () => {
     expect(memos.deleteForever).not.toHaveBeenCalled();
   });
 
+  it("選んでいる間にほかで本文が届いていたら(まだ出していない)、離れても、閉じても消さない(届いた本文ごと消さないように)", async () => {
+    await shown("本文");
+    await userEvent.fill(input, " \n ");
+    arrived("ほかの端末の本文");
+    await leave();
+    closePage();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
   it("空でなければ、離れても消さない", async () => {
     await shown("本文");
     await userEvent.click(input);
@@ -215,6 +250,17 @@ describe("空にしたとき", () => {
       allowFocusLoss();
       const { unmount } = await shown("本文");
       await userEvent.fill(input, " \n ");
+      unmount();
+      await queuedDone();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
+
+    it("選んだまま画面が替わって消えても、ほかで本文が届いていれば(まだ出していない)消さない", async () => {
+      allowFocusLoss();
+      const { unmount } = await shown("本文");
+      await userEvent.fill(input, " \n ");
+      arrived("ほかの端末の本文");
+      fakeRoute.current = TRASH;
       unmount();
       await queuedDone();
       expect(memos.deleteForever).not.toHaveBeenCalled();
