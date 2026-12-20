@@ -10,6 +10,8 @@ import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { focusNeighbor, rememberNeighbor } from "../trash-focus";
 import { tooltipText } from "../../../test/tooltip";
+import { expectAnnounced } from "../../../test/announced";
+import Announcer from "../../ui/Announcer.svelte";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -103,6 +105,13 @@ function expectNeighborFocused(action: (id: string) => void) {
   return expect.poll(() => order(focusNeighbor)).toBeGreaterThan(order(action));
 }
 
+it("「復元」を押したら、読み上げに伝える(カードが消えて隣を選ぶだけでは、戻したか分からないため)。続けて押しても、また伝える", async () => {
+  await shown("本文");
+  await render(Announcer);
+  await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(restoreButton));
+  await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(restoreButton));
+});
+
 it("「復元」を押したら、ゴミ箱の中の隣のカードを選ぶ", async () => {
   await shown("本文");
   await userEvent.click(restoreButton);
@@ -126,6 +135,17 @@ describe("完全に削除の確かめ", () => {
     await userEvent.click(deleteButton);
     await userEvent.click(dialog.getByRole("button", { name: "完全に削除" }));
     expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("確かめて消したら、読み上げに伝える。続けて消しても、また伝える", async () => {
+    await shown("本文");
+    await render(Announcer);
+    const confirmed = async () => {
+      await userEvent.click(deleteButton);
+      await userEvent.click(dialog.getByRole("button", { name: "完全に削除" }));
+    };
+    await expectAnnounced("完全に削除しました。", confirmed);
+    await expectAnnounced("完全に削除しました。", confirmed);
   });
 
   it("確かめて消したら、ゴミ箱の中の隣のカードを選ぶ。やめたら、何も覚えない", async () => {

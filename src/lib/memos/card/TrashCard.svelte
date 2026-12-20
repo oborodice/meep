@@ -11,6 +11,7 @@
   import { focusNeighbor, rememberNeighbor } from "../trash-focus";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
+  import { announce } from "../../ui/Announcer.svelte";
 
   let { memo }: { memo: Memo } = $props();
   // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。吹き出しには、見て分かるため入れない)
@@ -21,9 +22,11 @@
 
   // 復元・完全に削除すると、カードは押したボタンごとゴミ箱から消えるため、消えた後に隣のカードを選ぶ
   // (全てのメモのカードの削除と同じ決まり。trash-focus.ts)
-  async function leave(action: () => void) {
+  // 選び直す隣のカードだけでは、何が起きたか読み上げでは分からないため、した操作を伝える
+  async function leave(action: () => void, done: string) {
     if (textarea) rememberNeighbor(textarea);
     action();
+    announce(done);
     await tick();
     focusNeighbor();
   }
@@ -56,7 +59,7 @@
           label="{name}を復元"
           title="復元"
           size="sm"
-          onclick={() => leave(() => memos.restore(memo.id))}
+          onclick={() => leave(() => memos.restore(memo.id), "ゴミ箱から戻しました。")}
         >
           <path d={TRASH_BIN} />
           <path d="M12 17v-6" />
@@ -85,5 +88,5 @@
   bind:this={deleteDialog}
   message="完全に削除します。復元できません。"
   confirmLabel="完全に削除"
-  onconfirm={() => leave(() => memos.deleteForever(memo.id))}
+  onconfirm={() => leave(() => memos.deleteForever(memo.id), "完全に削除しました。")}
 />
