@@ -113,6 +113,10 @@
   // ほかの端末やタブから本文が変わったら、履歴を消す(前の本文に戻すと、その変更を黙って消すため)
   const history = new EditHistory();
   $effect(() => history.sync(memo.body));
+  // 選んでいる間に届いた本文は、まだ欄に出さないが、届いた時点で履歴を消す(戻すと、打った本文として送られ、届いた本文を黙って消すため)
+  $effect(() => {
+    if (memos.arrivedBody(memo.id) !== undefined) history.clear();
+  });
 
   // 押した所が、カードの空いた所か(本文・ボタン・リンク等、それ自体を押して使う物でない所)
   function isEmptyArea(target: EventTarget | null): boolean {

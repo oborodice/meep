@@ -680,6 +680,16 @@ describe("取り消し・やり直し", () => {
     await changeTo("ほかの端末の本文");
     await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
   });
+
+  it("選んでいる間にほかの端末やタブから本文が届いたら、まだ出していなくても、履歴を消す(戻すと、届いた本文を黙って消すため)", async () => {
+    const { change } = await shown("本文");
+    await input.click();
+    await userEvent.keyboard("を足す");
+    arrived("ほかの端末の本文");
+    // 本物の memos も、届いたときにメモを置き換える(本文は手元のまま)
+    await change({});
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
+  });
 });
 
 describe("作成・更新の日時", () => {

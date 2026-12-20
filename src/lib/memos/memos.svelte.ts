@@ -8,6 +8,7 @@ import {
   type AppliedChanges,
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
+import { SvelteMap } from "svelte/reactivity";
 import { categoryOf, isEmptyMemo, isTooLong, type Memo } from "#shared/memo";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
@@ -41,9 +42,10 @@ const writing = new Map<string, ReadonlySet<MemoField>>();
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
 // 本文の欄を選んでいるメモの ID と、選んでいる間に外から届いた本文(まだ画面に出していないもの。メモの ID ごと)。
-// 手を止めている間に替えると、カーソルが動き、変換も切れるため、欄から離れるまで出さない(focusBody・blurBody)
+// 手を止めている間に替えると、カーソルが動き、変換も切れるため、欄から離れるまで出さない(focusBody・blurBody)。
+// 届いたことは画面に伝える(カードが、取り消しの履歴を消すため)
 let focusedBody: string | null = null;
-const deferredBodies = new Map<string, string>();
+const deferredBodies = new SvelteMap<string, string>();
 // 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの保存は、これを待ってから書く
 // (書けなかった画像を外してから保存し、中身がどこにもない画像をメモが指さないように)
 const imageWrites = new Map<string, Promise<void>>();
