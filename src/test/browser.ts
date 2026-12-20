@@ -12,6 +12,16 @@ const testLocks = {
       `${expect.getState().currentTestName}:${name}`,
       ...rest,
     ),
+  // このテストのロックだけを、頭に付けた名前を外して返す
+  query: async (): Promise<LockManagerSnapshot> => {
+    const prefix = `${expect.getState().currentTestName}:`;
+    const { held = [], pending = [] } = await locks.query();
+    const ofTest = (list: LockInfo[]) =>
+      list.flatMap((lock) =>
+        lock.name?.startsWith(prefix) ? [{ ...lock, name: lock.name.slice(prefix.length) }] : [],
+      );
+    return { held: ofTest(held), pending: ofTest(pending) };
+  },
 };
 
 // この端末でサインインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)

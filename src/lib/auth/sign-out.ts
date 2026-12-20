@@ -41,11 +41,16 @@ export async function signOut({ discardUnsent = false } = {}): Promise<SignOutRe
   try {
     if (!discardUnsent) {
       // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
-      await memos.savedInAllTabs();
+      // 書けなかった編集は、送信待ちにもないため、送れていないメモとして足して数える
+      const unwritten = await memos.savedInAllTabs();
       await syncNow();
       // 数え方(画像は数えない)は、同期の知らせと同じにする
       await syncStatus.refresh();
-      if ((await getOutbox()).length > 0) return { kind: "unsent", count: syncStatus.pending };
+      const outbox = await getOutbox();
+      const queued = new Set(outbox.map(({ id }) => id));
+      const unqueued = unwritten.filter((id) => !queued.has(id)).length;
+      if (outbox.length > 0 || unqueued > 0)
+        return { kind: "unsent", count: syncStatus.pending + unqueued };
     }
 
     // 消した後に、受け取ったものが書き戻されないよう、同期を止めてから進める。サーバに伝えられなければ、再開する

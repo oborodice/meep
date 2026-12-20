@@ -167,6 +167,50 @@ describe("送れないものが残るとき", () => {
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
 
+  it.each([
+    ["送り終えたメモ", 204, "saveSent"],
+    ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "save"],
+  ] as const)(
+    "ほかのタブで書けないままの編集は、待ちきれなければ送れていないメモとして数え、消してよいと確かめた後はサインアウトする(%s)",
+    async (_, send, saved) => {
+      server(answers({ send }));
+      silenceErrors();
+      const otherTab = await load();
+      await otherTab.helpers[saved](otherTab.helpers.memo("a"));
+      await otherTab.memos.load();
+      otherTab.helpers.failWrites();
+      otherTab.memos.update("a", "書けなかった編集");
+      await wait(500);
+      vi.resetModules();
+      const { signOut } = await load();
+
+      const done = signOut();
+      await wait(10_000);
+      expect(await done).toEqual({ kind: "unsent", count: 1 });
+      expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    },
+  );
+
+  it("書けなかった編集も、待つ間に書き直して書ければ、送ってからサインアウトする", async () => {
+    const sent = server(answers());
+    silenceErrors();
+    const otherTab = await load();
+    await otherTab.helpers.saveSent(otherTab.helpers.memo("a"));
+    await otherTab.memos.load();
+    const freeSpace = otherTab.helpers.failWrites();
+    otherTab.memos.update("a", "書けなかった編集");
+    await wait(500);
+    vi.resetModules();
+    const { signOut } = await load();
+
+    const done = signOut();
+    await idle();
+    freeSpace();
+    await wait(5_000);
+    expect(await done).toEqual({ kind: "ok" });
+    expect(sent.requests()).toContain("PATCH /api/app/memos/a");
+  });
+
   it("画像だけが残っていれば、数は 0(画像も黙って消さない)", async () => {
     server(answers({ send: 500 }));
     silenceErrors();
