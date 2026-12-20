@@ -71,12 +71,12 @@ describe("サインアウトできたとき", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("送れないものを消してよいと確かめた後(discardUnsent)は、送らずに消す", async () => {
+  it("送れないものを消してよいと確かめた後(discardUpTo)は、送らずに消す", async () => {
     const sent = server(answers({ send: 500 }));
     const { signOut, helpers } = await load();
     await helpers.saveMemo(helpers.memo("a"));
 
-    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    expect(await signOut({ discardUpTo: 1 })).toEqual({ kind: "ok" });
     expect(sent.requests()).toEqual(["POST /api/app/auth/sign-out"]);
     expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
   });
@@ -96,7 +96,7 @@ describe("サインアウトできたとき", () => {
     startSync();
     await idle();
 
-    const done = signOut({ discardUnsent: true });
+    const done = signOut({ discardUpTo: 0 });
     await idle();
     expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     response.open();
@@ -112,7 +112,7 @@ describe("サインアウトできたとき", () => {
     silenceErrors();
     const { signOut, startSync, syncStatus, putMemo, helpers } = await load();
     startSync();
-    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    expect(await signOut({ discardUpTo: 0 })).toEqual({ kind: "ok" });
     putMemo(helpers.memo("late"));
     await idle();
     expect([syncStatus.outdated, syncStatus.saveFailed]).toEqual([false, false]);
@@ -127,7 +127,7 @@ describe("サインアウトできたとき", () => {
     vi.resetModules();
     const { signOut } = await load();
 
-    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    expect(await signOut({ discardUpTo: 0 })).toEqual({ kind: "ok" });
     otherTab.putMemo(otherTab.helpers.memo("late"));
     await idle();
     expect((await storedAfterSignOut()).memos).toEqual([]);
@@ -194,7 +194,7 @@ describe("送れないものが残るとき", () => {
     // サーバではサインアウトしているため、同期は止めたまま(送っても 401 になり、確かめる前にサインイン画面になる)
     await idle();
     expect(sent.requests()).not.toContain("PATCH /api/app/memos/a");
-    expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+    expect(await signOut({ discardUpTo: 1 })).toEqual({ kind: "ok" });
   });
 
   it("サーバに伝えた後に見つかったものを残すと決めたら(keepUnsent)、消さずにサインイン画面にする", async () => {
@@ -222,6 +222,33 @@ describe("送れないものが残るとき", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it("消してよいと確かめた後でも、サーバに伝える間に、ほかのタブで打った編集があれば、消さずにもう一度数を返す", async () => {
+    const response = gate();
+    const sent = server(async (url) => {
+      if (url.endsWith("/auth/sign-out")) await response.opened;
+      return answers({ send: 500 })(url);
+    });
+    silenceErrors();
+    const otherTab = await load();
+    // 送り終えたもの(saveMemoSent)は、送信待ちの先頭を消して作るため、送れていないものより先に保存する
+    await otherTab.helpers.saveMemoSent(otherTab.helpers.memo("b"));
+    await otherTab.helpers.saveMemo(otherTab.helpers.memo("a"));
+    await otherTab.memos.load();
+    vi.resetModules();
+    const { signOut, getAllMemos, SAVE_DELAY_MS } = await load();
+
+    const done = signOut({ discardUpTo: 1 });
+    await idle();
+    expect(sent.requests()).toContain("POST /api/app/auth/sign-out");
+    otherTab.memos.updateBody("b", "編集");
+    response.open();
+    await idle();
+    await advanceClock(SAVE_DELAY_MS);
+    expect(await done).toEqual({ kind: "unsent", count: 2, signedOutOnServer: true });
+    expect((await getAllMemos()).map((memo) => memo.body).sort()).toEqual(["a", "編集"]);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["送り終えたメモ", 204, "saveMemoSent"],
     ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "saveMemo"],
@@ -242,7 +269,11 @@ describe("送れないものが残るとき", () => {
       const done = signOut();
       await advanceClock(SIGN_OUT_WAIT_MS);
       expect(await done).toEqual({ kind: "unsent", count: 1 });
-      expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
+      // 消してよいと確かめた後も、サーバに伝えた後に数え直すため、もう一度待ちきる
+      const discarded = signOut({ discardUpTo: 1 });
+      await idle();
+      await advanceClock(SIGN_OUT_WAIT_MS);
+      expect(await discarded).toEqual({ kind: "ok" });
     },
   );
 

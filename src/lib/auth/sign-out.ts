@@ -59,11 +59,14 @@ async function countUnsent({ send }: { send: boolean }): Promise<Unsent | undefi
 // サインアウトする。サーバにこの端末を消してもらい、端末に保存したもの(メモ・カテゴリ・画像・送信待ち)を全部消して、
 // 画面を読み込み直す(画面が持っているメモも消え、サインイン画面から始まる)。
 // 先に送信待ちを送り、送れないものが残れば、消さずに unsent を返す(黙ってメモを消さないように)。
-// discardUnsent なら、送れないものが残っていても消す(利用者が確かめた後)
+// discardUpTo(利用者が消してよいと確かめた、送れていないメモ・カテゴリの数)を渡すと、送れないものが残っていても消す。
+// ただし、確かめた後に増えていれば、消さずに unsent を返す(確かめていないものまで消さないように)
 // 端末のデータを扱えなくても、投げずに failed を返す(押したボタンを、押せないままにしないように)
-export async function signOut({ discardUnsent = false } = {}): Promise<SignOutResult> {
+export async function signOut({
+  discardUpTo,
+}: { discardUpTo?: number } = {}): Promise<SignOutResult> {
   try {
-    if (!discardUnsent) {
+    if (discardUpTo === undefined) {
       const unsent = await countUnsent({ send: true });
       // 401 でいつもの画面は隠れているため、確かめずにやめる(隠れた中で確かめの画面を開くと、サインイン画面まで操作できなくなる)
       if (session.signInRequired) return { kind: "signInRequired" };
@@ -80,11 +83,11 @@ export async function signOut({ discardUnsent = false } = {}): Promise<SignOutRe
     }
     // サーバに伝える間に、ほかのタブで打った編集は、数えた後に積まれるため、消す前にもう一度数える(黙って消さないように)。
     // サーバではもうサインアウトしているため、送らない。確かめの答えを待つ間は、同期も止めたままにする
-    // (再開すると 401 でサインイン画面になり、確かめの画面が隠れるため)
-    if (!discardUnsent) {
-      const unsent = await countUnsent({ send: false });
-      if (unsent) return { ...unsent, signedOutOnServer: true };
-    }
+    // (再開すると 401 でサインイン画面になり、確かめの画面が隠れるため)。
+    // 消してよいと確かめた後でも、確かめの答えを待つ間・サーバに伝える間に打った編集があるため、数え直す
+    const unsent = await countUnsent({ send: false });
+    if (unsent && (discardUpTo === undefined || unsent.count > discardUpTo))
+      return { ...unsent, signedOutOnServer: true };
     await deleteDatabase();
   } catch (error) {
     console.error(error);

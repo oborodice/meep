@@ -38,10 +38,11 @@
     if (nearMenu) button.focus();
   }
 
-  async function run(discardUnsent: boolean) {
+  // discardUpTo は、消してよいと確かめた、送れていないものの数(確かめる前は省く)
+  async function run(discardUpTo?: number) {
     busy = true;
     failure = null;
-    const result = await signOut({ discardUnsent });
+    const result = await signOut({ discardUpTo });
     busy = false;
     // いつもの画面は隠れていて、サインイン画面が次の操作になるため、メニューも確かめも知らせも出さない
     if (result.kind === "signInRequired") return;
@@ -93,7 +94,7 @@
   bind:this={confirmDialog}
   message="サインアウトします。この端末に保存したメモは削除されます（サーバには残ります）。"
   confirmLabel="サインアウト"
-  onconfirm={() => void run(false)}
+  onconfirm={() => void run()}
 />
 
 <!-- 送れていないものは、サーバにもないため、消すと戻せない -->
@@ -103,7 +104,7 @@
     ? `未送信のメモが${unsentCount}件あります。サインアウトすると削除され、元に戻せません。`
     : "未送信の画像があります。サインアウトすると削除され、元に戻せません。"}
   confirmLabel="削除してサインアウト"
-  onconfirm={() => void run(true)}
+  onconfirm={() => void run(unsentCount)}
   oncancel={() => {
     if (signedOutOnServer) keepUnsent();
   }}
