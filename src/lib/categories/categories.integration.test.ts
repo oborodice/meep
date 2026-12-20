@@ -160,6 +160,16 @@ describe("名前を変える", () => {
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
+  it("端末に保存できなければ、ほかのタブに知らせない", async () => {
+    const { categories, getCategory, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    categories.rename("b", "新しい名前");
+    await idle();
+    expect(await getCategory("b")).toEqual(category("b", "b", { position: 1 }));
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+
   it("名前の前後の空白・改行を取り除いて保存する", async () => {
     const { categories } = await loadThree();
     categories.rename("b", "  新しい名前\n");
@@ -213,6 +223,16 @@ describe("消す", () => {
       helpers.entry("m1", "patch"),
     ]);
     expect(browser.otherTabs.posted).toContainEqual({ saved: [], deleted: ["b"] });
+  });
+
+  it("端末から消せなければ、ほかのタブに知らせない(知らせを受けたタブが、端末に残っているカテゴリを画面から外さないように)", async () => {
+    const { categories, getCategory, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    categories.remove("b");
+    await idle();
+    expect(await getCategory("b")).toBeDefined();
+    expect(browser.otherTabs.posted).toEqual([]);
   });
 
   it("ないカテゴリなら、何もしない", async () => {

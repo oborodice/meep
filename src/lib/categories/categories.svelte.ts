@@ -39,9 +39,11 @@ function normalize(name: string): string {
   return name.trim();
 }
 
-// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
+// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる(書けなかったら知らせない)
 function store(category: Category): void {
-  void putCategory(category).then(() => otherTabs.notify({ saved: [category.id], deleted: [] }));
+  void putCategory(category).then((written) => {
+    if (written) otherTabs.notify({ saved: [category.id], deleted: [] });
+  });
 }
 
 export const categories = {
@@ -108,7 +110,10 @@ export const categories = {
     if (i === -1) return;
     memos.moveCategoryToTrash(id, categories.ids);
     all.splice(i, 1);
-    void deleteCategory(id).then(() => otherTabs.notify({ saved: [], deleted: [id] }));
+    // 書けなかったら知らせない(知らせを受けたタブは、端末を読み直さずに画面から外すため)
+    void deleteCategory(id).then((written) => {
+      if (written) otherTabs.notify({ saved: [], deleted: [id] });
+    });
   },
 
   // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)

@@ -459,36 +459,46 @@ export function putMemo(
   ).then((written) => (written === null ? null : written?.next));
 }
 
-// メモを消す。付いていた画像も、端末から消す。返す Promise は、書き込み終えたら解決する(失敗しても拒否しない)
-export async function deleteMemo(id: string): Promise<void> {
-  await writeWithOutbox(
+// メモを消す。付いていた画像も、端末から消す。返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
+export async function deleteMemo(id: string): Promise<boolean> {
+  const written = await writeWithOutbox(
     "memos",
     id,
     async (memos, cleanup) => {
       await dropRemovedImages(cleanup, (await memos.get(id))?.images ?? [], []);
       await memos.delete(id);
+      return true;
     },
     () => ({ store: "memos", op: "delete" }),
   );
+  return written === true;
 }
 
-// カテゴリを保存する・消す。返す Promise は、書き込み終えたら解決する(失敗しても拒否しない)
-export async function putCategory(category: Category): Promise<void> {
-  await writeWithOutbox(
+// カテゴリを保存する・消す。返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
+export async function putCategory(category: Category): Promise<boolean> {
+  const written = await writeWithOutbox(
     "categories",
     category.id,
-    (categories) => categories.put(category),
+    async (categories) => {
+      await categories.put(category);
+      return true;
+    },
     () => ({ store: "categories", op: "put" }),
   );
+  return written === true;
 }
 
-export async function deleteCategory(id: string): Promise<void> {
-  await writeWithOutbox(
+export async function deleteCategory(id: string): Promise<boolean> {
+  const written = await writeWithOutbox(
     "categories",
     id,
-    (categories) => categories.delete(id),
+    async (categories) => {
+      await categories.delete(id);
+      return true;
+    },
     () => ({ store: "categories", op: "delete" }),
   );
+  return written === true;
 }
 
 // 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
