@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL, TRASH, categoryRoute, isSame, parse, pathOf } from "./routes";
+import { ALL, TRASH, categoryRoute, isSame, routeOf, pathOf } from "./routes";
 
 describe("pathOf", () => {
   it("全てのメモは /、ゴミ箱は /trash、カテゴリは /category/<ID>", () => {
@@ -13,33 +13,33 @@ describe("pathOf", () => {
   });
 });
 
-describe("parse", () => {
+describe("routeOf", () => {
   it("/ は全てのメモ、/trash はゴミ箱、/category/<ID> はそのカテゴリ", () => {
-    expect(parse("/")).toEqual(ALL);
-    expect(parse("/trash")).toEqual(TRASH);
-    expect(parse("/category/abc")).toEqual(categoryRoute("abc"));
+    expect(routeOf("/")).toEqual(ALL);
+    expect(routeOf("/trash")).toEqual(TRASH);
+    expect(routeOf("/category/abc")).toEqual(categoryRoute("abc"));
   });
 
   it("カテゴリの ID の符号を戻す。pathOf で作ったパスは、元の画面に戻る", () => {
-    expect(parse("/category/a%20b")).toEqual(categoryRoute("a b"));
+    expect(routeOf("/category/a%20b")).toEqual(categoryRoute("a b"));
     const route = categoryRoute("a b/c");
-    expect(parse(pathOf(route))).toEqual(route);
+    expect(routeOf(pathOf(route))).toEqual(route);
   });
 
   it("知らないパスなら null(ID のないカテゴリ・下にさらに続くパス・末尾の / も)", () => {
-    expect(parse("/x")).toBeNull();
-    expect(parse("")).toBeNull();
-    expect(parse("/category/")).toBeNull();
-    expect(parse("/category/a/b")).toBeNull();
-    expect(parse("/trash/")).toBeNull();
-    expect(parse("/trash/x")).toBeNull();
-    expect(parse("/category")).toBeNull();
+    expect(routeOf("/x")).toBeNull();
+    expect(routeOf("")).toBeNull();
+    expect(routeOf("/category/")).toBeNull();
+    expect(routeOf("/category/a/b")).toBeNull();
+    expect(routeOf("/trash/")).toBeNull();
+    expect(routeOf("/trash/x")).toBeNull();
+    expect(routeOf("/category")).toBeNull();
   });
 
   it("カテゴリの ID の符号が壊れていたら、投げずに null(知らないパスと同じ扱い)", () => {
-    expect(parse("/category/%E0")).toBeNull();
-    expect(parse("/category/%")).toBeNull();
-    expect(parse("/categoryabc")).toBeNull();
+    expect(routeOf("/category/%E0")).toBeNull();
+    expect(routeOf("/category/%")).toBeNull();
+    expect(routeOf("/categoryabc")).toBeNull();
   });
 });
 

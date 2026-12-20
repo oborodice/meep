@@ -1,10 +1,10 @@
 // 今どの画面を出しているか。URL のパスで決め、戻る・進むで切り替わる(スマホの戻るで一覧に戻れるように)。
 // サーバと Service Worker は、知らないパスにも index.html を返すため、どのパスで開いてもここに来る
-import { ALL, isSame, parse, pathOf, type Route } from "./routes";
+import { ALL, isSame, routeOf, pathOf, type Route } from "./routes";
 
 // 知らないパスで開いたら、全てのメモを出し、URL も / に直す(履歴は増やさない)
 function initial(): Route {
-  const route = parse(location.pathname);
+  const route = routeOf(location.pathname);
   if (route) return route;
   history.replaceState(null, "", pathOf(ALL));
   return ALL;
@@ -13,7 +13,7 @@ function initial(): Route {
 let current = $state<Route>(initial());
 
 addEventListener("popstate", () => {
-  current = parse(location.pathname) ?? ALL;
+  current = routeOf(location.pathname) ?? ALL;
 });
 
 export const route = {

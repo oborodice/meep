@@ -12,13 +12,13 @@ import { idParam, invalidRequestHook, memoImage } from "../validate";
 
 // 外部用の API で返すメモの形(外に約束した形。項目を足すのはよいが、今ある項目は変えない)。
 // 説明の文は、仕様(openapi.yml)に出る。外部の人が読むため、英語で書く
-const MS = "UNIX time in milliseconds";
+const UNIX_MS_DESCRIPTION = "UNIX time in milliseconds";
 const externalMemo = z
   .object({
     id: z.uuid().describe("Memo ID"),
     body: z.string().describe("Memo text (may be empty when the memo has images)"),
-    createdAt: z.int().describe(`When the memo was written (${MS})`),
-    updatedAt: z.int().describe(`When the memo was last edited (${MS})`),
+    createdAt: z.int().describe(`When the memo was written (${UNIX_MS_DESCRIPTION})`),
+    updatedAt: z.int().describe(`When the memo was last edited (${UNIX_MS_DESCRIPTION})`),
     category: z
       .object({ id: z.uuid(), name: z.string() })
       .nullable()

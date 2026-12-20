@@ -12,7 +12,7 @@ import type { Attachment } from "svelte/attachments";
 // マウスを乗せてから出すまで(ブラウザの title と同じくらい。上の列等をマウスで横切るたびに出ないように)
 const HOVER_DELAY_MS = 500;
 // 画面の端から空ける幅(px)
-const EDGE = 8;
+const EDGE_PX = 8;
 
 // text: 出す名前。渡さなければ、ボタンの読み上げの名前(aria-label)をそのまま出す(出すときに読み、名前が変わっても合わせる)
 export function tooltip(text?: string): Attachment<HTMLElement> {
@@ -46,7 +46,7 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
       // 枠・背景・角の丸み・影は、リンクの吹き出し(MemoCard.svelte)とそろえる。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
       label.className =
         "block w-max rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
-      label.style.maxWidth = `calc(100vw - ${2 * EDGE}px)`;
+      label.style.maxWidth = `calc(100vw - ${2 * EDGE_PX}px)`;
       label.textContent = text ?? owner.getAttribute("aria-label");
       // 吹き出しを押しても、ボタンを押したことにしない(ボタンの中に置いているため)
       tip.addEventListener("mousedown", (e) => e.preventDefault());
@@ -78,10 +78,10 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
       const { width, height } = tip.getBoundingClientRect();
       const viewWidth = document.documentElement.clientWidth;
       const below =
-        box.bottom + height <= document.documentElement.clientHeight - EDGE ||
-        box.top - height < EDGE;
+        box.bottom + height <= document.documentElement.clientHeight - EDGE_PX ||
+        box.top - height < EDGE_PX;
       const center = box.left + box.width / 2 - width / 2;
-      tip.style.left = `${Math.max(EDGE, Math.min(center, viewWidth - width - EDGE))}px`;
+      tip.style.left = `${Math.max(EDGE_PX, Math.min(center, viewWidth - width - EDGE_PX))}px`;
       tip.style.top = `${below ? box.bottom : box.top - height}px`;
     }
 

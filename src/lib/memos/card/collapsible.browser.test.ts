@@ -2,7 +2,7 @@ import { expect, it, onTestFinished } from "vitest";
 import { BORDER, measuredTextarea, PADDING } from "../../../test/measured-textarea";
 import { applyTextSpacing } from "../../../test/text-spacing";
 import { quietPeriod } from "../../../test/wait";
-import { resize } from "../../autosize";
+import { fitHeight } from "../../autosize";
 import { Collapsible } from "./collapsible.svelte";
 
 // 本物のブラウザで測らないと分からないこと(折り返しの数え方・折りたたんだ高さ・幅の変化)を確かめる。
@@ -42,7 +42,7 @@ it("長かった本文が短くなったら、測り直したときに、たた�
   const collapsible = attached(input);
   expect(collapsible.long).toBe(true);
   // 全文を出して書いている間は、入力のたびに autosize が入力欄を全文の高さに広げている
-  resize(input);
+  fitHeight(input);
   input.value = "あ";
   collapsible.measure();
   expect(collapsible.long).toBe(false);

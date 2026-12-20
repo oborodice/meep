@@ -5,7 +5,7 @@
   import IconButton from "../ui/IconButton.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
-  import { NAMES } from "./routes";
+  import { ROUTE_NAMES } from "./routes";
   import PageTitle from "./PageTitle.svelte";
   import RouteAnnouncer from "./RouteAnnouncer.svelte";
   import Sidebar from "./Sidebar.svelte";
@@ -38,7 +38,7 @@
     const current = route.current;
     return current.kind === "category"
       ? (categories.get(current.id)?.name ?? "")
-      : NAMES[current.kind];
+      : ROUTE_NAMES[current.kind];
   });
 
   // タブの題は「今の画面の名前 - アプリ名」(タブが並んだとき・履歴で、どの画面か分かるように。
