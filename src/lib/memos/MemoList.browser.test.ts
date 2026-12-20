@@ -7,10 +7,13 @@ import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { STEP } from "./IncrementalList.svelte";
 import MemoList from "./MemoList.svelte";
 
-// カードは本物を組み込み、メモの状態(読み終えたか・カードの操作の行き先)を置き換える。
+// カードは本物を組み込み、メモの状態(読み終えたか・カードの操作の行き先)と、今の画面(本物は、テストを動かしている画面の URL を変えるため)を置き換える。
 // vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("./memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+}));
+vi.mock("../nav/route.svelte", async () => ({
+  route: (await import("../../test/fake-route.svelte")).fakeRoute,
 }));
 
 const cards = page.getByRole("textbox", { name: "メモ", exact: true });
