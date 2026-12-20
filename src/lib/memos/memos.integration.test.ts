@@ -1,3 +1,4 @@
+import { deleteDB as deleteDatabase } from "idb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
@@ -758,12 +759,16 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
   });
 
   it.each([
-    ["本文の編集", (memos: Memos) => memos.update("a", "書けなかった編集")],
-    ["ゴミ箱への移動", (memos: Memos) => memos.moveToTrash("a")],
+    [
+      "本文の編集",
+      (memos: Memos) => memos.update("a", "書けなかった編集"),
+      { body: "書けなかった編集" },
+    ],
+    ["ゴミ箱への移動", (memos: Memos) => memos.moveToTrash("a"), { trashedAt: NOW }],
   ])(
-    "%sを端末に書けなかったら、書き込み終えたとして待たない(サインアウトが止まったままにならないように)",
-    async (_, edit) => {
-      const { memos, helpers } = await loadThree();
+    "%sを端末に書けなかったら、その場で書き直し、書き終えたら待ち終える",
+    async (_, edit, written) => {
+      const { memos, getMemo, helpers } = await loadThree();
       vi.spyOn(console, "error").mockImplementation(() => {});
       helpers.failNextWrite();
       edit(memos);
@@ -774,8 +779,66 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
       void memos.savedInAllTabs().then(() => (done = true));
       await idle();
       expect(done).toBe(true);
+      expect(await getMemo("a")).toEqual(expect.objectContaining(written));
     },
   );
+
+  it("ほかのタブで書けなかった編集は、書き直して書き終えるまで待つ(書き込んでいる最中に待ち始めても)", async () => {
+    const otherTab = await loadThree();
+    vi.resetModules();
+    const { memos, getMemo } = await load();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    otherTab.helpers.failNextWrite();
+    otherTab.memos.update("a", "書けなかった編集");
+    vi.advanceTimersByTime(500);
+
+    let done = false;
+    const saved = memos.savedInAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(false);
+    await wait(5_000);
+    await saved;
+    expect(await getMemo("a")).toEqual(editedAt("a", 1, "書けなかった編集"));
+  });
+
+  it("ほかのタブで書けないままなら、10秒で待つのをやめ、書けていないメモの ID を返す(サインアウトが終わらなくならないように)", async () => {
+    const otherTab = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    otherTab.helpers.failWrites();
+    otherTab.memos.update("a", "書けなかった編集");
+    otherTab.memos.update("b", "書けなかった編集");
+    await wait(500);
+    vi.resetModules();
+    const { memos } = await load();
+
+    let unwritten: string[] | undefined;
+    void memos.savedInAllTabs().then((ids) => (unwritten = ids));
+    await wait(9_000);
+    expect(unwritten).toBeUndefined();
+    await wait(1_000);
+    expect(unwritten?.toSorted()).toEqual(["a", "b"]);
+  });
+
+  it("書けていない編集がなければ、10秒を過ぎても、書き終えるまで待つ(書き直して書けたメモは、書けていないとしない)", async () => {
+    const otherTab = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    otherTab.helpers.failNextWrite();
+    otherTab.memos.update("a", "書けなかった編集");
+    await wait(500);
+    vi.resetModules();
+    const { memos } = await load();
+
+    let unwritten: string[] | undefined;
+    void memos.savedInAllTabs().then((ids) => (unwritten = ids));
+    // 書き直しで書けた後も、ほかのメモを打ち続ける
+    for (let i = 0; i < 30; i++) {
+      otherTab.memos.update("b", `打ち続ける${i}`);
+      await wait(400);
+    }
+    expect(unwritten).toBeUndefined();
+    await wait(500);
+    expect(unwritten).toEqual([]);
+  });
 
   it("ほかのタブで、保存を待っている編集のメモを完全に削除したら、待たない", async () => {
     const otherTab = await loadThree();
@@ -924,6 +987,84 @@ describe("受け取った変更(applyRemote)", () => {
     expect(await getMemo("a")).toEqual(
       expect.objectContaining({ body: "書けなかった編集", trashedAt: NOW + 500 }),
     );
+  });
+
+  it("端末に保存できなかった項目は、編集し直さなくても、少し置いて書き直す(読み込み直しても失わないように)", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.update("a", "書けなかった編集");
+    await wait(500);
+    await idle();
+    // 容量の不足等が続く間、編集の保存と同じ間隔で失敗を繰り返さないように、間を長く置く
+    await wait(500);
+    await idle();
+    expect(await getMemo("a")).toEqual(writtenAt("a", 1));
+
+    await wait(4_500);
+    await idle();
+    expect(await getMemo("a")).toEqual(editedAt("a", 1, "書けなかった編集"));
+  });
+
+  it("書き込んでいる間に続けて編集したら、書けなかった項目も、その編集の保存で一緒に書く(書き直しまで待たせない)", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.update("a", "書けなかった編集");
+    vi.advanceTimersByTime(500);
+    memos.update("a", "続けた編集");
+    await idle();
+
+    await wait(500);
+    await idle();
+    expect(await getMemo("a")).toEqual(editedAt("a", 1, "続けた編集", NOW + 500));
+  });
+
+  it("書き直しを待っている間に画面を離れたら、その場で書き直す", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.update("a", "書けなかった編集");
+    await wait(500);
+    await idle();
+
+    browser.dispatch("pagehide");
+    await idle();
+    expect(await getMemo("a")).toEqual(editedAt("a", 1, "書けなかった編集"));
+  });
+
+  it("書き直しを待っている間に、ほかで消されたメモは、書き直さない", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.update("a", "書けなかった編集");
+    await wait(500);
+    await idle();
+    await helpers.remove("a");
+    memos.applyRemote({ saved: [], deleted: ["a"] });
+
+    await wait(5_000);
+    await idle();
+    expect(await getMemo("a")).toBeUndefined();
+  });
+
+  // データベースを消すと、新しい版が開いたときと同じく、アプリの接続は譲って閉じる(次のテストで作り直す)
+  it("端末の保存を譲った後に書けなかった編集は、書き直さない(書けないまま、ほかのタブのサインアウトを待たせないように)", async () => {
+    const { memos } = await loadThree();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await deleteDatabase("meep");
+    memos.update("a", "書けなかった編集");
+    await wait(500);
+    await idle();
+    expect(error).toHaveBeenCalledOnce();
+
+    let done = false;
+    void memos.savedInAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(true);
+    await wait(5_000);
+    await idle();
+    expect(error).toHaveBeenCalledOnce();
   });
 
   it("保存し終えた後は、受け取った本文を出す", async () => {

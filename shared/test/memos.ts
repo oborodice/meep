@@ -67,13 +67,18 @@ export async function saveSent(m: Memo): Promise<void> {
 // 次の書き込みの後で失敗させる。容量の不足等で失敗したときと同じく、書き込みを送った後に、トランザクションごと取り消す。
 // (IndexedDB に保存できない値を渡す方法は使わない。その場で例外になるだけで、トランザクションは取り消されないため)
 export function failNextWrite(): void {
-  const put = IDBObjectStore.prototype.put;
-  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(function (
-    this: IDBObjectStore,
-    ...args
-  ) {
-    const request = put.apply(this, args);
-    request.addEventListener("success", () => this.transaction.abort());
-    return request;
-  });
+  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(abortAfterPut);
+}
+
+// 書き込みを、戻すまで全て失敗させる(容量の不足が続くとき)。返す関数を呼ぶと、また書けるようにする(空きを作ったとき)
+export function failWrites(): () => void {
+  const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(abortAfterPut);
+  return () => spy.mockRestore();
+}
+
+const put = IDBObjectStore.prototype.put;
+function abortAfterPut(this: IDBObjectStore, ...args: Parameters<IDBObjectStore["put"]>) {
+  const request = put.apply(this, args);
+  request.addEventListener("success", () => this.transaction.abort());
+  return request;
 }
