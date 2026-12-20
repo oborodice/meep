@@ -12,15 +12,11 @@ export const STALE_AFTER = DAY_MS;
 // 送信待ちにあるメモ・カテゴリの ID。画像は数えない(件数は、書いたものの数で伝えるため。
 // 画像はメモより先に送るため、画像が残っている間は、たいていそのメモも残っている)
 let pendingIds = $state.raw<ReadonlySet<string>>(new Set());
-// 送信待ちが STALE_AFTER より長く残っているか
 let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
-// この画面が古く、サーバが受け付けないか(409。shared/build.ts)。更新して新しい版になるまで戻らない
 let outdated = $state(false);
-// 前回、端末への保存に失敗したか(容量の不足等)。次に保存できたら戻る
 let saveFailed = $state(false);
-// 同期ボタンを押した結果(できた・できなかった)
 export type SyncResult = "done" | "failed";
 
 // 同期ボタンを押した結果(syncStatus.result)
@@ -44,7 +40,8 @@ export const syncStatus = {
     return failing;
   },
 
-  // この画面が古く、送ることも受け取ることもできないか
+  // この画面が古く、サーバが受け付けないため(409。shared/build.ts)、送ることも受け取ることもできないか。
+  // 更新して新しい版になるまで戻らない
   get outdated(): boolean {
     return outdated;
   },
@@ -52,7 +49,7 @@ export const syncStatus = {
     outdated = true;
   },
 
-  // 前回、端末への保存に失敗したか
+  // 前回、端末への保存に失敗したか(容量の不足等)。次に保存できたら戻る
   get saveFailed(): boolean {
     return saveFailed;
   },
@@ -60,7 +57,7 @@ export const syncStatus = {
     saveFailed = value;
   },
 
-  // 送信待ちが1日より長く残っているか(数え直したときに確かめる)
+  // 送信待ちが STALE_AFTER(1日)より長く残っているか(数え直したときに確かめる)
   get stale(): boolean {
     return stale;
   },
