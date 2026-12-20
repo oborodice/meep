@@ -2,6 +2,8 @@
 // 入力欄には、中の文字が画面のどこにあるかを知る手段がないため、同じ幅・同じ文字の設定の見えない複製を作り、
 // その中で同じ位置に置いた印の位置を測る
 
+import { onTextStyleChange } from "../../../text-style";
+
 // 文字の並び方(折り返す位置)に関わる設定だけを写す
 const COPIED_STYLES = [
   "boxSizing",
@@ -30,10 +32,53 @@ const COPIED_STYLES = [
   "tabSize",
 ] as const;
 
+type TextLayout = Record<(typeof COPIED_STYLES)[number], string>;
+
+function readTextLayout(textarea: HTMLTextAreaElement): TextLayout {
+  const style = getComputedStyle(textarea);
+  return Object.fromEntries(COPIED_STYLES.map((name) => [name, style[name]])) as TextLayout;
+}
+
+function writeTextLayout(to: HTMLElement, layout: TextLayout): void {
+  for (const name of COPIED_STYLES) to.style[name] = layout[name];
+}
+
 // 入力欄の文字の並び方を、ほかの要素(写した層)に写す
 export function copyTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement): void {
-  const style = getComputedStyle(textarea);
-  for (const name of COPIED_STYLES) to.style[name] = style[name];
+  writeTextLayout(to, readTextLayout(textarea));
+}
+
+// 写した値は px の決まった値のため、画面の幅(スマホを横にする・サイドバーの開け閉め)や文字の設定
+// (ブラウザの文字の大きさ・文字の間)が変わると古くなり、入力欄と違う所で折り返す。そのため、変われば写し直す。
+// 多くのカードが同時に変わるため、見張りは全てで1つにし、全ての入力欄を読んでから書く
+// (読みと書きを交互にすると、書いた後の読みのたびに並べ直しが起きるため)
+const followed = new Map<HTMLTextAreaElement, HTMLElement>();
+let resizes: ResizeObserver | undefined;
+let stopWatchingStyle: (() => void) | undefined;
+
+function recopy(textareas: HTMLTextAreaElement[]): void {
+  const layouts = textareas.map((textarea) => readTextLayout(textarea));
+  textareas.forEach((textarea, i) => writeTextLayout(followed.get(textarea)!, layouts[i]));
+}
+
+// textarea の文字の並び方を to に写し、その後も写し続ける。返す関数でやめる
+export function followTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement): () => void {
+  copyTextLayout(textarea, to);
+  followed.set(textarea, to);
+  resizes ??= new ResizeObserver((entries) =>
+    recopy(entries.map((entry) => entry.target as HTMLTextAreaElement)),
+  );
+  resizes.observe(textarea);
+  // 文字の間等は、入力欄の大きさを変えないことがある(高さを決めた入力欄等)
+  stopWatchingStyle ??= onTextStyleChange(() => recopy([...followed.keys()]));
+  return () => {
+    followed.delete(textarea);
+    resizes!.unobserve(textarea);
+    if (followed.size === 0) {
+      stopWatchingStyle?.();
+      stopWatchingStyle = undefined;
+    }
+  };
 }
 
 export type TextPosition = { top: number; left: number; height: number };

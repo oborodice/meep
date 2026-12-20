@@ -1,8 +1,9 @@
 import { createRawSnippet } from "svelte";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { emulateMedia } from "../../../../test/chromium";
 import { measure } from "../../../../test/measured-textarea";
+import { quietPeriod } from "../../../../test/wait";
 import LinkUnderlines from "./LinkUnderlines.svelte";
 import { textPosition } from "./text-position";
 
@@ -63,6 +64,41 @@ it("折り返す長い URL も、入力欄と同じ所で折り返す", async ()
   const { first, last } = linePositions(underlined()[0], textarea);
   expect(last.top).toBeGreaterThan(first.top);
   expect(last.top).toBeCloseTo(lastChar.top, 0);
+});
+
+// 折り返す長い URL の、1行目の始まりと最後の行が、入力欄の URL の文字と同じ所にあるか
+function alignedWithText(span: HTMLElement, textarea: HTMLTextAreaElement, body: string) {
+  const start = textPosition(textarea, body.indexOf("https"));
+  const lastChar = textPosition(textarea, body.length - 1);
+  const { first, last } = linePositions(span, textarea);
+  return (
+    Math.round(first.top) === Math.round(start.top) &&
+    Math.round(first.left) === Math.round(start.left) &&
+    Math.round(last.top) === Math.round(lastChar.top)
+  );
+}
+
+it("入力欄の幅が変わっても(スマホを横にする・サイドバーの開け閉め)、線は URL の文字と同じ所に引き直す", async () => {
+  const body = `見て ${`https://example.com/${"a".repeat(60)}`}`;
+  const { textarea, underlined } = await shown(body);
+  textarea.style.width = "320px";
+  await expect.poll(() => alignedWithText(underlined()[0], textarea, body)).toBe(true);
+});
+
+it("ブラウザの文字の大きさが変わっても、大きさの変わらない入力欄の線を引き直す", async () => {
+  const body = `見て ${`https://example.com/${"a".repeat(60)}`}`;
+  const { textarea, underlined } = await shown(body);
+  // 字の大きさをページの文字の大きさに合わせ、高さは決めておく(入力欄の大きさが変わらなくても引き直すかを見る)
+  textarea.style.fontSize = "1.25rem";
+  textarea.style.height = `${textarea.offsetHeight}px`;
+  // 大きさの見張りが始めに1度写し直すのを済ませておく(その写し直しで、たまたま合うことがないように)
+  await quietPeriod();
+  const root = document.documentElement;
+  root.style.fontSize = "20px";
+  onTestFinished(() => {
+    root.style.removeProperty("font-size");
+  });
+  await expect.poll(() => alignedWithText(underlined()[0], textarea, body)).toBe(true);
 });
 
 it("打った文字は、本文が届くのを待たずに写す(長すぎて保存しない本文でも、線がずれないように)", async () => {
