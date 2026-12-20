@@ -90,7 +90,15 @@ function listeners() {
   const list: (() => void)[] = [];
   return {
     add: (listener: () => void): void => void list.push(listener),
-    notify: (): void => list.forEach((listener) => listener()),
+    // 1つが投げても、ほかの知らせる先と、知らせた側の続き(書き込みの結果を返す等)を止めないように
+    notify: (): void =>
+      list.forEach((listener) => {
+        try {
+          listener();
+        } catch (error) {
+          console.error(error);
+        }
+      }),
   };
 }
 
@@ -214,7 +222,7 @@ export async function putReceivedImage(
       await tx.objectStore("images").put(stored);
     }
   };
-  await Promise.all([write(), tx.done]);
+  await untilDone(tx, write);
 }
 
 // サーバからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
@@ -271,10 +279,16 @@ async function applyRemoteTo<S extends SyncedStore>(
     }
     await tx.objectStore("meta").put(seq, `${storeName}Seq`);
   };
-  // 途中で失敗する(トランザクションが取り消される)と、書き込みも tx.done も失敗する。
-  // 書き込みの失敗で先に抜けると tx.done の失敗を誰も受けず、処理されなかったエラーになるため、両方を一緒に待つ
-  await Promise.all([write(), tx.done]);
+  await untilDone(tx, write);
   return applied;
+}
+
+// トランザクションの中の書き込み(work)を、トランザクションが終わるまで待ち、work の結果を返す。
+// 途中で失敗する(トランザクションが取り消される)と、書き込みも tx.done も失敗する。
+// 書き込みの失敗で先に抜けると tx.done の失敗を誰も受けず、処理されなかったエラーになるため、両方を一緒に待つ
+async function untilDone<T>(tx: { done: Promise<void> }, work: () => Promise<T>): Promise<T> {
+  const [result] = await Promise.all([work(), tx.done]);
+  return result;
 }
 
 export async function getOutbox(): Promise<OutboxEntry[]> {
@@ -364,17 +378,20 @@ function writeWithOutbox<S extends OutboxStore, R>(
         });
         return { written, queued: true };
       };
-      return Promise.all([queue(), tx.done]);
+      return untilDone(tx, queue);
     })
-    .then(([{ written, queued }]) => {
-      if (queued) queuedListeners.notify();
-      return written;
-    })
-    .catch((error: unknown) => {
-      console.error(error);
-      if (!yielded) writeFailedListeners.notify();
-      return undefined;
-    });
+    .then(
+      ({ written, queued }) => {
+        // 書き込めた後のため、知らせる先が投げても、書き込みの失敗とはしない
+        if (queued) queuedListeners.notify();
+        return written;
+      },
+      (error: unknown) => {
+        console.error(error);
+        if (!yielded) writeFailedListeners.notify();
+        return undefined;
+      },
+    );
 }
 
 // 端末に保存したものを、データベースごと全部消す(サインアウトしたとき)。
@@ -411,8 +428,7 @@ export async function requeueImages(ids: readonly string[]): Promise<boolean> {
     }
     return queued;
   };
-  const [queued] = await Promise.all([queue(), tx.done]);
-  return queued;
+  return untilDone(tx, queue);
 }
 
 // まだ送っていない前の変更(current)に、今回変えた項目を足し合わせる。前が削除・なしなら、今回の分だけ
