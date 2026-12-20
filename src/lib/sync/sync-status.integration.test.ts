@@ -232,6 +232,21 @@ describe("端末に保存できなかったか", () => {
   });
 });
 
+describe("受け取った分を端末に保存できなかったか", () => {
+  it("保存の失敗として画面に伝わり、書いて保存できても戻らず、受け取れたら戻る", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.saveFailed);
+    syncStatus.setReceiveSaveFailed();
+    flushSync();
+    syncStatus.setWritesFailing(false);
+    syncStatus.setImageSaveFailed(false);
+    flushSync();
+    syncStatus.received();
+    flushSync();
+    expect(seen).toEqual([false, true, false]);
+  });
+});
+
 describe("画面が古いか", () => {
   it("開いたときは古くなく、古いとすると画面に伝わる", async () => {
     const { syncStatus, watch, flushSync } = await load();

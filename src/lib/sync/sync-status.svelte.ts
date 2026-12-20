@@ -23,6 +23,7 @@ let failing = $state(false);
 let outdated = $state(false);
 let writesFailing = $state(false);
 let imageSaveFailed = $state(false);
+let receiveSaveFailed = $state(false);
 let loadFailed = $state(false);
 export type SyncResult = "done" | "failed";
 
@@ -60,9 +61,9 @@ export const syncStatus = {
     outdated = true;
   },
 
-  // 端末への保存に失敗したままのものがあるか(容量の不足等)。ほかのものを保存できても、失敗したものが書けるまで戻らない
+  // 端末への保存に失敗したままのものがあるか(容量の不足等)。ほかのものを保存できても、失敗したものが書けるまで戻らない(受け取った分の失敗は、次に受け取れたら戻る)
   get saveFailed(): boolean {
-    return writesFailing || imageSaveFailed;
+    return writesFailing || imageSaveFailed || receiveSaveFailed;
   },
   // 書けずに書き直しを待っているメモ・カテゴリがあるか(edit-locks.ts)
   setWritesFailing(value: boolean): void {
@@ -72,6 +73,10 @@ export const syncStatus = {
   // 次に何かを保存できたら下ろす(書き直しを待つものがないのに、出したままにしないように)
   setImageSaveFailed(value: boolean): void {
     imageSaveFailed = value;
+  },
+  // 受け取った分を、端末に保存できなかった。書いて保存できても戻さない(受け取った分は、まだ保存できていないため)
+  setReceiveSaveFailed(): void {
+    receiveSaveFailed = true;
   },
 
   // 起動したときに、端末に保存したメモ・カテゴリを読み込めなかったか。読み込み直すまで戻らない
@@ -139,5 +144,6 @@ export const syncStatus = {
   // 送るほうがまだ送れていなければ、送れていない知らせ(SyncStatus.svelte)が出るため、消してよい
   received(): void {
     failed = false;
+    receiveSaveFailed = false;
   },
 };
