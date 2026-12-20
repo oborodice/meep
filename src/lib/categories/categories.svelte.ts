@@ -3,7 +3,7 @@ import {
   deleteCategory,
   getAllCategories,
   getCategoriesByIds,
-  getSeq,
+  hasReceived,
   putCategory,
   type AppliedChanges,
 } from "#shared/db";
@@ -24,7 +24,7 @@ const list = $derived(
 );
 const ids = $derived(new Set(all.map((category) => category.id)));
 let loaded = $state(false);
-// サーバのカテゴリを一度でも受け取ったか(端末に受け取った番号があるか、このタブで受け取ったか)。
+// サーバのカテゴリを一度でも受け取ったか(端末で受け取ったことがあるか、このタブで受け取ったか)。
 // 新しい端末・サインインし直した後は、受け取るまで、ほかの端末で作ったカテゴリが端末にないため
 let received = $state(false);
 // このタブで消えたと分かったカテゴリ(自分で消した・ほかで消された)。受け取る前でも、ないと言えるように。
@@ -98,9 +98,12 @@ export const categories = {
 
   // IndexedDB から読み込む。読み込みの前に足したカテゴリは残す
   async load(): Promise<void> {
-    const [stored, seq] = await Promise.all([getAllCategories(), getSeq("categories")]);
+    const [stored, receivedBefore] = await Promise.all([
+      getAllCategories(),
+      hasReceived("categories"),
+    ]);
     addMissing(all, stored);
-    if (seq > 0) received = true;
+    if (receivedBefore) received = true;
     loaded = true;
   },
 

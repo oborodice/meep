@@ -253,6 +253,11 @@ export async function getSeq(store: SyncedStore): Promise<number> {
   return (await (await connection()).get("meta", `${store}Seq`)) ?? 0;
 }
 
+// サーバから一度でも受け取ったか。受け取ると、変更がなくても番号を覚えるため、番号が 0 のまま(何も作っていないアカウント)でも分かる
+export async function hasReceived(store: SyncedStore): Promise<boolean> {
+  return (await (await connection()).get("meta", `${store}Seq`)) !== undefined;
+}
+
 // サーバから受け取ったメモの変更を反映し、受け取った番号を覚える(1つのトランザクション)。
 // - 削除されたメモは消す。送信待ちに手元の編集があっても消す(削除を優先する)。付いていた画像も端末から消す
 // - 送信待ちにあるメモは上書きしない(まだ送っていない手元の変更を優先する。送れば、変えた項目は後から届いた方として勝つ)

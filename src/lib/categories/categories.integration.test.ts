@@ -89,6 +89,13 @@ describe("読み込みと並び", () => {
     expect(seen).toEqual([false, true]);
   });
 
+  it("カテゴリを作ったことがないアカウントで、受け取った番号が 0 のままでも、受け取ったことがあれば、ないカテゴリは、ないと言える", async () => {
+    const { categories, applyRemoteCategories } = await load();
+    await applyRemoteCategories([], 0);
+    await categories.load();
+    expect(categories.missing("none")).toBe(true);
+  });
+
   it("新しい端末では、サーバから受け取るまで、ないカテゴリも、ないとは言わない(ほかの端末で作り、まだ届いていないかもしれない)", async () => {
     const { categories, watch, flushSync } = await load();
     const seen = watch(() => categories.missing("none"));

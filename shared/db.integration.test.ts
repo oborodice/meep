@@ -16,6 +16,7 @@ import {
   getMemosByIds,
   getOutbox,
   getSeq,
+  hasReceived,
   onQueued,
   onWriteFailed,
   onYielded,
@@ -280,6 +281,13 @@ describe("変えた項目(送信待ちの changed)", () => {
 describe("受け取った変更の反映(applyRemoteMemos)", () => {
   it("まだ何も受け取っていなければ、番号は0(初めは全件を受け取る)", async () => {
     expect(await getSeq("memos")).toBe(0);
+  });
+
+  it("受け取ったことがあるかは、変更がなく番号が 0 のままでも、受け取れば分かる", async () => {
+    expect(await hasReceived("memos")).toBe(false);
+    await applyRemoteMemos([], 0);
+    expect(await hasReceived("memos")).toBe(true);
+    expect(await hasReceived("categories")).toBe(false);
   });
 
   it("削除されていないメモは保存し、削除されたメモは消す。反映したものを返し、番号を覚える", async () => {
