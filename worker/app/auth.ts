@@ -81,7 +81,7 @@ app.post("/sign-in", limitSignInBody, validate("json", signInInput), async (c) =
   // 外れたら、取った枠がそのまま失敗の1回になる
   if (!(await sameSecret(passphrase, c.env.PASSPHRASE)))
     return c.json({ error: "Invalid passphrase" }, 401);
-  await releaseAttempt(db, source, attempt.lockedKeys);
+  await releaseAttempt(db, source, attempt, now);
   // 期限切れの端末の行を、ついでに消す(サインインし直すたびに行が増え、残り続けるため)
   await db.delete(devices).where(not(isAlive(now)));
 

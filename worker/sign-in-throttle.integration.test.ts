@@ -18,7 +18,7 @@ async function attempt(
 ): Promise<number | "checked"> {
   const taken = await takeAttempt(db, source, at);
   if ("lockRemaining" in taken) return taken.lockRemaining;
-  if (correct) await releaseAttempt(db, source, taken.lockedKeys);
+  if (correct) await releaseAttempt(db, source, taken, at);
   return "checked";
 }
 
@@ -106,6 +106,13 @@ describe("全体", () => {
     expect(await attempt("d")).toBe(ALL_LIMIT.ms);
   });
 
+  it("合っていても、前の失敗から1時間空いたら、数え直す(持ち主のサインインで、前からの失敗を延ばさない)", async () => {
+    await fail49();
+    expect(await attempt("b", { at: T0 + 30 * MINUTE_MS, correct: true })).toBe("checked");
+    await fail(1, "c", T0 + ALL_LIMIT.ms);
+    expect(await attempt("d", { at: T0 + ALL_LIMIT.ms })).toBe("checked");
+  });
+
   it("50回目に合っていたら、止めない", async () => {
     await fail49();
     expect(await attempt("b", { correct: true })).toBe("checked");
@@ -122,7 +129,7 @@ it("比べている間に、ほかの送り元からの失敗で止めたら、�
   const taken = await takeAttempt(db, "a", T0);
   if ("lockRemaining" in taken) throw new Error("a should not be locked");
   await fail49();
-  await releaseAttempt(db, "a", taken.lockedKeys);
+  await releaseAttempt(db, "a", taken, T0);
   expect(await attempt("b")).toBe(ALL_LIMIT.ms);
 });
 
