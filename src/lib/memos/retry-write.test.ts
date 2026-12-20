@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { stubBrowser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { SIGN_OUT_WAIT_MS } from "./edit-locks";
@@ -15,10 +15,6 @@ beforeEach(() => {
   // 書き込みの印とロックはファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules();
   yieldedListeners.length = 0;
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 async function load() {

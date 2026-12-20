@@ -722,7 +722,7 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
 
   it("端末から消せなければ、少し置いて消し直し、消せたら、ほかのタブに知らせる(読み込み直しても戻らないように)", async () => {
     const { memos, getMemo, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.deleteForever("b");
     await idle();
@@ -736,7 +736,7 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
 
   it("消し直すまでに、ほかで戻されたメモは、消さない", async () => {
     const { memos, getMemo, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.deleteForever("b");
     await idle();
@@ -749,7 +749,7 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
 
   it("消し直すまでに、ほかで消されたメモは、消し直さず、全てのタブの保存を待つ処理も待たせない", async () => {
     const { memos, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.deleteForever("b");
     await idle();
@@ -765,7 +765,7 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
 
   it("消せないままなら、全てのタブの保存を待つ処理(サインアウト)が、書けていないものとして数える", async () => {
     const { memos, helpers } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failWrites();
     memos.deleteForever("b");
     await idle();
