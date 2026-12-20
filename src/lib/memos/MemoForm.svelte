@@ -18,6 +18,7 @@
   import LinkUnderlines from "./card/link/LinkUnderlines.svelte";
   import { announce } from "../ui/Announcer.svelte";
   import { takeDraft, type Draft } from "../categories/deleted-elsewhere";
+  import { isImeKey } from "../ime";
 
   // categoryId: 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)。
   // focusOnOpen: できたときに入力欄を選ぶか(App.svelte が、アプリを開いたとき・サインインしたときだけにする)
@@ -90,7 +91,7 @@
 
   // Ctrl+Enter(Mac は Cmd+Enter)で追加する。Enter だけなら改行
   function onkeydown(e: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
-    if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.isComposing) return;
+    if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || isImeKey(e)) return;
     e.preventDefault();
     e.currentTarget.form?.requestSubmit();
   }

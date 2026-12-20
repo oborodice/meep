@@ -14,6 +14,7 @@
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../focus/scroll-padding";
   import { contentStart, focusFirst } from "../focus/lost-focus";
+  import { isImeKey } from "../ime";
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
@@ -136,7 +137,7 @@
   // 引き出している間は、Esc で閉じる。確かめの画面(dialog)の Esc・名前の入力欄の Esc(やめる)・変換中の Esc・
   // 開いているメニュー(popover。上の列の設定等)の Esc は、そちらに任せ、閉じない(手前の1つだけを閉じるように)
   function closeOnEscape(e: KeyboardEvent) {
-    if (!drawerOpen || e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
+    if (!drawerOpen || e.key !== "Escape" || isImeKey(e) || e.defaultPrevented) return;
     if (e.target instanceof Element && e.target.closest("dialog")) return;
     if (document.querySelector(":popover-open")) return;
     drawerOpen = false;

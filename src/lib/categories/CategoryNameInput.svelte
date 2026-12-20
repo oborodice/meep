@@ -1,6 +1,7 @@
 <script lang="ts">
   import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
   import { isBlank } from "#shared/text";
+  import { isImeKey } from "../ime";
 
   // カテゴリの名前の入力欄。サイドバーの行の中で、カテゴリを足すときと、名前を変えるときに使う。
   // initial: 初めに入れておく名前(変えるときは今の名前)。
@@ -25,7 +26,7 @@
 
   // Enter で終え、Esc でやめる。変換中の Enter(変換の確定)・Esc(変換の取り消し)では、終えない・やめない
   function onkeydown(e: KeyboardEvent) {
-    if (e.isComposing) return;
+    if (isImeKey(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       finish(false, true);
