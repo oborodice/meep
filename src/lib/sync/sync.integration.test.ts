@@ -100,6 +100,13 @@ function oldPullThenFresh(old: MemosResponse, fresh: MemosResponse) {
   };
 }
 
+// 30秒ごとの受け取りのロックが空いているか(ほかのタブが受け持てるか)
+async function pollLockFree(): Promise<boolean> {
+  return (
+    (await navigator.locks.request("meep-poll", { ifAvailable: true }, (lock) => lock)) !== null
+  );
+}
+
 describe("送る時機", () => {
   it("開いたとき、前に送り損ねた送信待ちを送る", async () => {
     const sent = server(answers());
@@ -410,8 +417,7 @@ describe("受け取る", () => {
     // このタブが裏に回ると、ほかのタブが受け持てる
     browser.setVisibility("hidden");
     await idle();
-    const free = await navigator.locks.request("meep-poll", { ifAvailable: true }, (lock) => lock);
-    expect(free).not.toBeNull();
+    expect(await pollLockFree()).toBe(true);
   });
 
   it("オフラインと分かっているときは、受け取らない", async () => {
@@ -579,6 +585,20 @@ describe("画面が古いとき(409)", () => {
     expect(sent.requests()).toHaveLength(before);
   });
 
+  it("古くなったら、表にあっても30秒ごとの受け取りを手放し、古い間は受け持ち直さない(ほかの表のタブが代われるように)", async () => {
+    server((url) => (isMemoPull(url) ? 409 : answers()(url)));
+    const { startSync, syncStatus } = await load();
+    startSync();
+    await idle();
+    expect(syncStatus.outdated).toBe(true);
+    expect(await pollLockFree()).toBe(true);
+
+    browser.setVisibility("hidden");
+    browser.setVisibility("visible");
+    await idle();
+    expect(await pollLockFree()).toBe(true);
+  });
+
   it("古い間は、積んでも送らない(送っても 409 になるだけのため)", async () => {
     const sent = server((url) => (isMemoPull(url) ? 409 : answers()(url)));
     const { startSync, syncStatus, helpers } = await load();
@@ -685,6 +705,35 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     expect(paused).toBe(true);
   });
 
+  it("止めている間は30秒ごとの受け取りを手放し、再開(resumeSync)すると、表にあれば受け持ち直す", async () => {
+    const sent = server(answers());
+    const { startSync, pauseSync, resumeSync } = await load();
+    startSync();
+    await idle();
+    await pauseSync();
+    expect(await pollLockFree()).toBe(true);
+
+    resumeSync();
+    await idle();
+    expect(await pollLockFree()).toBe(false);
+    const before = pulls(sent.requests()).length;
+    await wait(30 * SECOND);
+    expect(pulls(sent.requests())).toHaveLength(before + 1);
+  });
+
+  it("裏にある間に再開(resumeSync)しても、30秒ごとの受け取りは受け持たない(表のタブに任せる)", async () => {
+    server(answers());
+    const { startSync, pauseSync, resumeSync } = await load();
+    startSync();
+    await idle();
+    await pauseSync();
+    browser.setVisibility("hidden");
+
+    resumeSync();
+    await idle();
+    expect(await pollLockFree()).toBe(true);
+  });
+
   it("再開(resumeSync)すると、送ってから受け取る", async () => {
     const sent = server(answers());
     const { startSync, pauseSync, resumeSync, helpers } = await load();
@@ -736,6 +785,17 @@ describe("新しい版に端末の保存を譲ったとき", () => {
 
     await deleteDatabase("meep");
     expect(syncStatus.outdated).toBe(true);
+  });
+
+  it("30秒ごとの受け取りを手放す(ほかの表のタブが代われるように)", async () => {
+    server(answers());
+    const { startSync } = await load();
+    startSync();
+    await idle();
+    expect(await pollLockFree()).toBe(false);
+
+    await deleteDatabase("meep");
+    expect(await pollLockFree()).toBe(true);
   });
 });
 
