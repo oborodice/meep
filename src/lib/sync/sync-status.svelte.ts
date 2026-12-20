@@ -17,6 +17,7 @@ let online = $state(navigator.onLine);
 let failing = $state(false);
 let outdated = $state(false);
 let saveFailed = $state(false);
+let loadFailed = $state(false);
 export type SyncResult = "done" | "failed";
 
 // 同期ボタンを押した結果(syncStatus.result)
@@ -55,6 +56,14 @@ export const syncStatus = {
   },
   setSaveFailed(value: boolean): void {
     saveFailed = value;
+  },
+
+  // 起動したときに、端末に保存したメモ・カテゴリを読み込めなかったか。読み込み直すまで戻らない
+  get loadFailed(): boolean {
+    return loadFailed;
+  },
+  setLoadFailed(): void {
+    loadFailed = true;
   },
 
   // 送信待ちが STALE_AFTER_MS(1日)より長く残っているか(数え直したときに確かめる)

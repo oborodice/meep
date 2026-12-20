@@ -1,5 +1,6 @@
 // ブラウザのテストで、同期の状態(src/lib/sync/sync-status.svelte.ts)の代わりに使う。
 // 本物と同じく、値を変えると画面に伝わる($state)。テストの中から変える
+import { vi } from "vitest";
 import type { SyncResult } from "../lib/sync/sync-status.svelte";
 
 const INITIAL = {
@@ -15,6 +16,9 @@ const INITIAL = {
   outdated: false,
   // 前回、端末への保存に失敗したか
   saveFailed: false,
+  // 起動したときに、端末に保存したものを読み込めなかったか
+  loadFailed: false,
+  setLoadFailed: vi.fn(),
   // 同期ボタンを押した結果
   result: null as SyncResult | null,
   // このメモが、送れるのを待っているか(始めは、どのカードにも印を付けない)

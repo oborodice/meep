@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
 import { leadingWarning } from "../../test/warning";
+import { reloadPage } from "../reload";
 import SyncStatus, { focusableUpdateButton } from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -11,6 +12,8 @@ import SyncStatus, { focusableUpdateButton } from "./SyncStatus.svelte";
 vi.mock("./sync-status.svelte", async () => ({
   syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
+// 本当に読み込み直すと、テストの画面ごと読み込み直すため
+vi.mock("../reload", () => ({ reloadPage: vi.fn() }));
 
 // 読み上げの囲みは2つ。急ぎの知らせはすぐ読む囲み(alert)に、ふだんの知らせは控えめな囲み(status)に入れる
 const calm = page.getByRole("status");
@@ -108,6 +111,47 @@ describe("端末への保存の失敗", () => {
   });
 });
 
+describe("端末からの読み込みの失敗", () => {
+  const LOAD_FAILED = "この端末に保存したメモを読み込めませんでした。";
+  const reloadButton = page.getByRole("button", { name: "再読み込みする" });
+
+  it("読み込めなかったら、再読み込みのボタンと一緒に赤ですぐ伝える(保存の失敗・送信待ちの知らせより先に)", async () => {
+    Object.assign(fakeSyncStatus, { loadFailed: true, saveFailed: true, pending: 2, stale: true });
+    await render(SyncStatus);
+    expect(await isRed()).toBe(true);
+    // ボタンは文の終わりに続けて置く
+    expect(urgent.element().textContent?.trim()).toBe(`${LOAD_FAILED}再読み込みする`);
+    await expect.element(urgent.getByRole("button", { name: "再読み込みする" })).toBeVisible();
+  });
+
+  it("画面が古いときは、そちらを先に出す(更新すれば、読み込み直すことにもなるため)", async () => {
+    Object.assign(fakeSyncStatus, { loadFailed: true, outdated: true });
+    await render(SyncStatus);
+    await expect.element(page.getByRole("button", { name: "更新する" })).toBeVisible();
+    await expect.element(urgent).not.toHaveTextContent(LOAD_FAILED);
+    await expect.element(reloadButton).not.toBeInTheDocument();
+  });
+
+  it("読み込めていれば、出さない", async () => {
+    await render(SyncStatus);
+    await expectNoNotice();
+    await expect.element(reloadButton).not.toBeInTheDocument();
+  });
+
+  it("再読み込みのボタンを押したら、画面を読み込み直す", async () => {
+    fakeSyncStatus.loadFailed = true;
+    await render(SyncStatus);
+    await reloadButton.click();
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it("サイドバーの裏に隠れている間は、Tab で選べなくする", async () => {
+    fakeSyncStatus.loadFailed = true;
+    await render(SyncStatus, { actionsCovered: true });
+    await expect.element(reloadButton).toHaveAttribute("tabindex", "-1");
+  });
+});
+
 describe.each(["light", "dark"])("%s のテーマ", (theme) => {
   it.each([
     ["ふだんの知らせ", { pending: 1, online: false }],
@@ -134,6 +178,7 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
   it.each([
     ["1日以上残っている", { pending: 1, stale: true }],
     ["端末に保存できない", { saveFailed: true }],
+    ["端末から読み込めない", { loadFailed: true }],
     ["画面が古い", { outdated: true }],
   ])("急ぎの知らせ(%s)は、文の前に印を付け", async (_, state) => {
     Object.assign(fakeSyncStatus, state);
