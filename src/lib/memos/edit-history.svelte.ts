@@ -6,10 +6,10 @@
 // 打ったものを、どこで1回分に区切るか: 手が止まってから。メモの保存も、手が止まるまで待つ(memos.svelte.ts)
 export const PAUSE_MS = 500;
 // 覚えておく回数(本文は長いと10万文字のため、限りなく溜めない)
-const LIMIT = 100;
+const MAX_UNDO_STEPS = 100;
 
 // それだけで1回分にする入力(改行・貼り付け・落とす・切り取り)
-const ALONE = new Set([
+const STANDALONE_INPUTS = new Set([
   "insertLineBreak",
   "insertParagraph",
   "insertFromPaste",
@@ -17,7 +17,7 @@ const ALONE = new Set([
   "deleteByCut",
 ]);
 // カーソルを動かすキー。動かしたら、そこで区切る
-const MOVES = new Set([
+const CARET_KEYS = new Set([
   "ArrowUp",
   "ArrowDown",
   "ArrowLeft",
@@ -62,7 +62,7 @@ export class EditHistory {
         return;
       }
       if (textarea.value !== this.#known) this.clear();
-      const alone = ALONE.has(e.inputType);
+      const alone = STANDALONE_INPUTS.has(e.inputType);
       if (alone) this.#close();
       if (!this.#open) {
         this.#push(this.#snapshot());
@@ -92,7 +92,7 @@ export class EditHistory {
         else this.redo();
         return;
       }
-      if (MOVES.has(e.key)) this.#close();
+      if (CARET_KEYS.has(e.key)) this.#close();
     };
     // 押してカーソルを動かしたら区切る
     const onpointerdown = () => this.#close();
@@ -155,8 +155,8 @@ export class EditHistory {
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  #push(s: Snapshot): void {
-    this.#undo = [...this.#undo, s].slice(-LIMIT);
+  #push(snapshot: Snapshot): void {
+    this.#undo = [...this.#undo, snapshot].slice(-MAX_UNDO_STEPS);
   }
 
   #snapshot(): Snapshot {

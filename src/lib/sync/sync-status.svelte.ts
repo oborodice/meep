@@ -7,7 +7,7 @@ import { ShownFor } from "../shown-for.svelte";
 
 // 送信待ちがこれより長く残っていたら、理由を問わず目立たせる(裏で詰まっていることに気付けるように)。
 // 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
-export const STALE_AFTER = DAY_MS;
+export const STALE_AFTER_MS = DAY_MS;
 
 // 送信待ちにあるメモ・カテゴリの ID。画像は数えない(件数は、書いたものの数で伝えるため。
 // 画像はメモより先に送るため、画像が残っている間は、たいていそのメモも残っている)
@@ -57,7 +57,7 @@ export const syncStatus = {
     saveFailed = value;
   },
 
-  // 送信待ちが STALE_AFTER(1日)より長く残っているか(数え直したときに確かめる)
+  // 送信待ちが STALE_AFTER_MS(1日)より長く残っているか(数え直したときに確かめる)
   get stale(): boolean {
     return stale;
   },
@@ -74,7 +74,7 @@ export const syncStatus = {
     try {
       const outbox = await getOutbox();
       pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
-      stale = outbox.some(({ queuedAt }) => Date.now() - queuedAt > STALE_AFTER);
+      stale = outbox.some(({ queuedAt }) => Date.now() - queuedAt > STALE_AFTER_MS);
     } catch (error) {
       console.error(error);
     }

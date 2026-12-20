@@ -6,8 +6,8 @@
   import { announce } from "../../ui/Announcer.svelte";
 
   // 画像のサムネイルの右上に重ねる「×」。書く欄(付ける前の画像)とカード(添付した画像)で使う。
-  // 置く側の要素を relative にする。n は何枚目か(読み上げの名前「画像Nを削除」に使う)
-  let { n, onclick }: { n: number; onclick: () => void } = $props();
+  // 置く側の要素を relative にする。position は何枚目か(読み上げの名前「画像Nを削除」に使う)
+  let { position, onclick }: { position: number; onclick: () => void } = $props();
 
   // キーボードで押したとき(ボタンを選んでいる)は、外す前に、隣の「×」か本文を選んでおく(remove-focus.ts)。
   // 外した後に選ぶと、ボタンが消えた時点で選択がページに落ち、カードは離れたとみなして「×」を隠すため。
@@ -29,7 +29,7 @@
 <button
   class="btn btn-circle btn-xs absolute -top-1 -right-1 before:absolute before:-inset-1.25"
   type="button"
-  aria-label="画像{n}を削除"
+  aria-label="画像{position}を削除"
   {@attach tooltip()}
   onpointerdown={keepFocus}
   onclick={remove}

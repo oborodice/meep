@@ -35,9 +35,9 @@ function download(file: File) {
 // 保存するファイルの名前。アプリの名前と、保存した日時(端末の時刻)から作る(例: Meep-20261217-140512.webp)。
 // 拡張子は画像の形式から決める
 export function imageFileName(type: string, now = new Date()): string {
-  const two = (n: number) => String(n).padStart(2, "0");
-  const date = `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}`;
-  const time = `${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
+  const pad2 = (value: number) => String(value).padStart(2, "0");
+  const date = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+  const time = `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
   const extension = type.split("/")[1] ?? "bin";
   return `${APP_NAME}-${date}-${time}.${extension}`;
 }

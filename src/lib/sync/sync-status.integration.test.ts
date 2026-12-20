@@ -17,9 +17,9 @@ beforeEach(() => {
 // オンラインかを決めてから読み込む。見張りの補助も、同じ Svelte を使うように一緒に読み込み直す
 async function load(onLine = true) {
   browser = stubBrowser({ onLine });
-  const { syncStatus, STALE_AFTER } = await import("./sync-status.svelte");
+  const { syncStatus, STALE_AFTER_MS } = await import("./sync-status.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
-  return { syncStatus, STALE_AFTER, watch, flushSync };
+  return { syncStatus, STALE_AFTER_MS, watch, flushSync };
 }
 
 describe("オンラインか", () => {
@@ -89,8 +89,8 @@ describe("送れるのを待っているメモ", () => {
 
   it("つながっていて送れていても、送信待ちが長く残っていれば、待っている(裏で詰まっていても、どのメモか分かるように)", async () => {
     at(1_000);
-    const { syncStatus, STALE_AFTER } = await loadWithPending();
-    at(1_000 + STALE_AFTER + 1);
+    const { syncStatus, STALE_AFTER_MS } = await loadWithPending();
+    at(1_000 + STALE_AFTER_MS + 1);
     await syncStatus.refresh();
     expect(syncStatus.isWaiting("a")).toBe(true);
     expect(syncStatus.isWaiting("b")).toBe(false);
@@ -115,25 +115,25 @@ describe("送信待ちが長く残っているか", () => {
   const QUEUED = 1_000;
 
   it("積んでから1日ちょうどまでは残っていないとし、それを過ぎたら残っているとする。画面に伝わる", async () => {
-    const { syncStatus, STALE_AFTER, watch, flushSync } = await load();
+    const { syncStatus, STALE_AFTER_MS, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.stale);
     at(QUEUED);
     await save(memo("a"));
-    at(QUEUED + STALE_AFTER);
+    at(QUEUED + STALE_AFTER_MS);
     await syncStatus.refresh();
     flushSync();
     expect(syncStatus.stale).toBe(false);
-    at(QUEUED + STALE_AFTER + 1);
+    at(QUEUED + STALE_AFTER_MS + 1);
     await syncStatus.refresh();
     flushSync();
     expect(seen).toEqual([false, true]);
   });
 
   it("送り終えて数え直したら、残っていないとする", async () => {
-    const { syncStatus, STALE_AFTER } = await load();
+    const { syncStatus, STALE_AFTER_MS } = await load();
     at(QUEUED);
     await save(memo("a"));
-    at(QUEUED + STALE_AFTER + 1);
+    at(QUEUED + STALE_AFTER_MS + 1);
     await syncStatus.refresh();
     expect(syncStatus.stale).toBe(true);
     await saveSent(memo("a"));

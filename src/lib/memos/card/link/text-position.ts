@@ -3,7 +3,7 @@
 // その中で同じ位置に置いた印の位置を測る
 
 // 文字の並び方(折り返す位置)に関わる設定だけを写す
-const COPIED = [
+const COPIED_STYLES = [
   "boxSizing",
   "width",
   "borderTopWidth",
@@ -33,7 +33,7 @@ const COPIED = [
 // 入力欄の文字の並び方を、ほかの要素(写した層)に写す
 export function copyTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement): void {
   const style = getComputedStyle(textarea);
-  for (const name of COPIED) to.style[name] = style[name];
+  for (const name of COPIED_STYLES) to.style[name] = style[name];
 }
 
 export type TextPosition = { top: number; left: number; height: number };

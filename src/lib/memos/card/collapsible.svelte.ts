@@ -1,4 +1,4 @@
-import { resize } from "../../autosize";
+import { fitHeight } from "../../autosize";
 import { reservedTop } from "../../focus/scroll-padding";
 import { onTextStyleChange } from "../../text-style";
 
@@ -67,7 +67,7 @@ export class Collapsible {
   measure(): void {
     const textarea = this.#textarea;
     if (!textarea) return;
-    resize(textarea);
+    fitHeight(textarea);
     const style = getComputedStyle(textarea);
     const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
     const paddingTop = parseFloat(style.paddingTop);

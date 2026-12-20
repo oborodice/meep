@@ -2,7 +2,7 @@
   import { hasFinePointer } from "../focus/pointer";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import { autosize, resize } from "../autosize";
+  import { autosize, fitHeight } from "../autosize";
   import { isEmptyMemo, isTooLong } from "#shared/memo";
   import { Attachments } from "../images/attach/attachments.svelte";
   import ImageErrors from "../images/attach/ImageErrors.svelte";
@@ -85,7 +85,7 @@
     input.focus();
     // 空にした値が入力欄に反映されてから、高さを戻す
     await tick();
-    resize(input);
+    fitHeight(input);
   }
 
   // Ctrl+Enter(Mac は Cmd+Enter)で追加する。Enter だけなら改行
@@ -144,7 +144,7 @@
                 i,
               )}
           ></button>
-          <ImageRemoveButton n={i + 1} onclick={() => attachments.remove(i)} />
+          <ImageRemoveButton position={i + 1} onclick={() => attachments.remove(i)} />
         </li>
       {/each}
     </ul>

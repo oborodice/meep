@@ -95,7 +95,7 @@
         <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
         {@render openButton(i, `${name}の画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
         {#if onremove}
-          <ImageRemoveButton n={i + 1} onclick={() => onremove(image.id)} />
+          <ImageRemoveButton position={i + 1} onclick={() => onremove(image.id)} />
         {/if}
       </li>
     {/each}

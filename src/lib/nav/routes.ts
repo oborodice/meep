@@ -10,7 +10,7 @@ export function categoryRoute(id: string): Route {
 }
 
 // 全てのメモ・ゴミ箱の名前(上の列とサイドバーに出す)。カテゴリの名前は、カテゴリの層から読む
-export const NAMES = { all: "全てのメモ", trash: "ゴミ箱" } as const;
+export const ROUTE_NAMES = { all: "全てのメモ", trash: "ゴミ箱" } as const;
 
 const CATEGORY_PREFIX = "/category/";
 
@@ -27,7 +27,7 @@ export function pathOf(route: Route): string {
 
 // パスから画面を決める。知らないパス(符号を戻せないカテゴリの ID も)なら null。
 // カテゴリがあるかは、ここでは確かめない(カテゴリの画面で確かめる)
-export function parse(path: string): Route | null {
+export function routeOf(path: string): Route | null {
   if (path === "/") return ALL;
   if (path === "/trash") return TRASH;
   if (path.startsWith(CATEGORY_PREFIX)) {

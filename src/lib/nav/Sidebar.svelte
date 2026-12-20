@@ -9,7 +9,7 @@
   import { syncStatus } from "../sync/sync-status.svelte";
   import { focusableUpdateButton } from "../sync/SyncStatus.svelte";
   import { route } from "./route.svelte";
-  import { ALL, categoryRoute, NAMES, TRASH, type Route } from "./routes";
+  import { ALL, categoryRoute, ROUTE_NAMES, TRASH, type Route } from "./routes";
 
   // 今の画面の行の見た目(下の一覧の説明)。左の端の内側に、文字の色の縦の線を引く(飾り。中身のない ::before のため、読み上げには出ない)。
   // 線をアプリの青にすると、青を薄く塗った行の上では、暗いテーマで見分けにくい(コントラスト比が 3 に届かない)ため。
@@ -148,7 +148,7 @@
   <ul
     class="menu w-full [--menu-active-bg:color-mix(in_oklab,var(--color-primary)_20%,transparent)] [--menu-active-fg:var(--color-base-content)]"
   >
-    {@render item(ALL, NAMES.all)}
+    {@render item(ALL, ROUTE_NAMES.all)}
     {#each categories.list as category (category.id)}
       {@render item(categoryRoute(category.id), category.name, category)}
     {/each}
@@ -173,6 +173,6 @@
         </button>
       {/if}
     </li>
-    {@render item(TRASH, NAMES.trash)}
+    {@render item(TRASH, ROUTE_NAMES.trash)}
   </ul>
 </nav>
