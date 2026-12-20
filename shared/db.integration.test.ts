@@ -111,6 +111,25 @@ describe("書き込みと送信待ち", () => {
     expect(failed).not.toHaveBeenCalled();
   });
 
+  it("積んだと知らせた先が投げても、書き込めた後のため、失敗とは知らせず、書いた行で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = vi.fn();
+    onWriteFailed(failed);
+    // 知らせる先は外せないため、ほかのテストを巻き込まないよう、投げるのは1回だけ
+    let throws = true;
+    onQueued(() => {
+      if (!throws) return;
+      throws = false;
+      throw new Error("知らせた先の失敗");
+    });
+    const later = vi.fn();
+    onQueued(later);
+    await expect(putMemo(memo("a"))).resolves.toEqual(memo("a"));
+    expect(failed).not.toHaveBeenCalled();
+    // 投げた先の後に知らせる先にも、届ける
+    expect(later).toHaveBeenCalledOnce();
+  });
+
   it("メモの保存は、書き込み終えて(送る処理に知らせて)から、書いた行で終わる(書き込みの最中かと、書いた行を、使う側が知れるように)", async () => {
     const queued = vi.fn();
     onQueued(queued);
