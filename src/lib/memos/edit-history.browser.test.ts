@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { commit, pressKeyWhileComposing, startComposing } from "../../test/ime";
+import { commitComposition, pressKeyWhileComposing, startComposing } from "../../test/ime";
 import { EditHistory } from "./edit-history.svelte";
 
 let textarea: HTMLTextAreaElement;
@@ -25,7 +25,7 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 600));
 // 日本語を本物の変換で打って確定し、確定の後の区切りを待つ
 async function type(reading: string, text: string) {
   await startComposing(reading);
-  await commit(text);
+  await commitComposition(text);
   await settle();
 }
 
@@ -124,7 +124,7 @@ describe("区切り方", () => {
   it("変換の候補を矢印キーで選んでも、そこでは区切らない(確定までを1回分にする)", async () => {
     await pressKeyWhileComposing("きょう", "ArrowDown");
     await startComposing("今日");
-    await commit("今日");
+    await commitComposition("今日");
     await settle();
     history.undo();
     expect(textarea.value).toBe("");

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveImage } from "#shared/test/images";
-import { memo, remove, save, saveSent } from "#shared/test/memos";
+import { memo, removeMemo, saveMemo, saveMemoSent } from "#shared/test/memos";
 import { at } from "#shared/test/time";
 import { stubBrowser, type Browser } from "../../test/browser";
-import { useFakeClock, wait } from "../../test/clock";
+import { useFakeClock, advanceClock } from "../../test/clock";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 
 // ブラウザの代わり。テストごとに load で置き直す
@@ -45,9 +45,9 @@ describe("送信待ちの件数", () => {
   it("数え直すまでは0で、数え直すと送信待ちの件数になり、画面に伝わる", async () => {
     const { syncStatus, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.pending);
-    await save(memo("a"));
-    await save(memo("b"));
-    await remove("b");
+    await saveMemo(memo("a"));
+    await saveMemo(memo("b"));
+    await removeMemo("b");
     flushSync();
     expect(seen).toEqual([0]);
 
@@ -59,18 +59,18 @@ describe("送信待ちの件数", () => {
   it("画像は数えない(件数は、書いたメモ・カテゴリの数で伝える)", async () => {
     const { syncStatus } = await load();
     await saveImage("i");
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     await syncStatus.refresh();
     expect(syncStatus.pending).toBe(1);
   });
 });
 
 describe("送れるのを待っているメモ", () => {
-  // b を送り終え、a を送信待ちに積み、数え直した後(saveSent は送信待ちの先頭を送るため、b を先にする)
+  // b を送り終え、a を送信待ちに積み、数え直した後(saveMemoSent は送信待ちの先頭を送るため、b を先にする)
   async function loadWithPending(onLine = true) {
     const loaded = await load(onLine);
-    await saveSent(memo("b"));
-    await save(memo("a"));
+    await saveMemoSent(memo("b"));
+    await saveMemo(memo("a"));
     await loaded.syncStatus.refresh();
     return loaded;
   }
@@ -104,7 +104,7 @@ describe("送れるのを待っているメモ", () => {
   it("数え直して送信待ちから消えたら、待っていない。画面に伝わる", async () => {
     const { syncStatus, watch, flushSync } = await loadWithPending(false);
     const seen = watch(() => syncStatus.isWaiting("a"));
-    await saveSent(memo("a"));
+    await saveMemoSent(memo("a"));
     await syncStatus.refresh();
     flushSync();
     expect(seen).toEqual([true, false]);
@@ -118,7 +118,7 @@ describe("送信待ちが長く残っているか", () => {
     const { syncStatus, STALE_AFTER_MS, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.stale);
     at(QUEUED);
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     at(QUEUED + STALE_AFTER_MS);
     await syncStatus.refresh();
     flushSync();
@@ -132,11 +132,11 @@ describe("送信待ちが長く残っているか", () => {
   it("送り終えて数え直したら、残っていないとする", async () => {
     const { syncStatus, STALE_AFTER_MS } = await load();
     at(QUEUED);
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     at(QUEUED + STALE_AFTER_MS + 1);
     await syncStatus.refresh();
     expect(syncStatus.stale).toBe(true);
-    await saveSent(memo("a"));
+    await saveMemoSent(memo("a"));
     await syncStatus.refresh();
     expect(syncStatus.stale).toBe(false);
   });
@@ -189,10 +189,10 @@ describe("同期ボタンを押した結果", () => {
     const seen = watch(() => syncStatus.result);
     syncStatus.showResult(true);
     flushSync();
-    await wait(NOTICE_SHOWN_MS - 1);
+    await advanceClock(NOTICE_SHOWN_MS - 1);
     flushSync();
     expect(seen).toEqual([null, "done"]);
-    await wait(1);
+    await advanceClock(1);
     flushSync();
     expect(seen).toEqual([null, "done", null]);
   });
@@ -212,7 +212,7 @@ describe("同期ボタンを押した結果", () => {
     const seen = watch(() => syncStatus.result);
     syncStatus.showResult(false);
     flushSync();
-    await wait(NOTICE_SHOWN_MS * 10);
+    await advanceClock(NOTICE_SHOWN_MS * 10);
     flushSync();
     expect(seen).toEqual([null, "failed"]);
     syncStatus.received();
@@ -225,27 +225,27 @@ describe("同期ボタンを押した結果", () => {
     syncStatus.showResult(true);
     syncStatus.received();
     expect(syncStatus.result).toBe("done");
-    await wait(NOTICE_SHOWN_MS);
+    await advanceClock(NOTICE_SHOWN_MS);
     expect(syncStatus.result).toBe(null);
   });
 
   it("できたを出している間にできなかったを出したら、できたの時間では消さない", async () => {
     const { syncStatus } = await load();
     syncStatus.showResult(true);
-    await wait(NOTICE_SHOWN_MS - 1);
+    await advanceClock(NOTICE_SHOWN_MS - 1);
     syncStatus.showResult(false);
-    await wait(NOTICE_SHOWN_MS);
+    await advanceClock(NOTICE_SHOWN_MS);
     expect(syncStatus.result).toBe("failed");
   });
 
   it("できなかったを出している間にできたを出したら、そこから数えて消す", async () => {
     const { syncStatus } = await load();
     syncStatus.showResult(false);
-    await wait(NOTICE_SHOWN_MS);
+    await advanceClock(NOTICE_SHOWN_MS);
     syncStatus.showResult(true);
-    await wait(NOTICE_SHOWN_MS - 1);
+    await advanceClock(NOTICE_SHOWN_MS - 1);
     expect(syncStatus.result).toBe("done");
-    await wait(1);
+    await advanceClock(1);
     expect(syncStatus.result).toBe(null);
   });
 });

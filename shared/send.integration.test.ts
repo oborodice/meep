@@ -3,7 +3,7 @@ import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
 import { sendAll, withSendLock } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
-import { entry, memo, remove, save, saveSent } from "./test/memos";
+import { entry, memo, removeMemo, saveMemo, saveMemoSent } from "./test/memos";
 import { saveImage } from "./test/images";
 import { memoImage } from "./test/memo";
 import { server } from "./test/server";
@@ -25,8 +25,8 @@ describe("送り終えたもの", () => {
         { id: "i2", width: 300, height: 400, type: "image/webp" },
       ],
     });
-    await save(memo("a", "1回目"));
-    await save(latest);
+    await saveMemo(memo("a", "1回目"));
+    await saveMemo(latest);
 
     await sendAll();
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
@@ -40,8 +40,8 @@ describe("送り終えたもの", () => {
 
   it("delete は、DELETE で送り、送信待ちから消す", async () => {
     const sent = server();
-    await save(memo("a"));
-    await remove("a");
+    await saveMemo(memo("a"));
+    await removeMemo("a");
 
     await sendAll();
     expect(sent.requests()).toEqual(["DELETE /api/app/memos/a"]);
@@ -50,10 +50,10 @@ describe("送り終えたもの", () => {
 
   it("送信待ちが何件あっても、全部送る(順番は問わない)", async () => {
     const sent = server();
-    await save(memo("a"));
-    await save(memo("b"));
-    await save(memo("c"));
-    await remove("b");
+    await saveMemo(memo("a"));
+    await saveMemo(memo("b"));
+    await saveMemo(memo("c"));
+    await removeMemo("b");
 
     await sendAll();
     expect(sent.requests().toSorted()).toEqual([
@@ -95,7 +95,7 @@ describe("送る順番", () => {
     // 送信待ちは ID の順に読まれるため、先に送るものほど ID を後ろにする
     await saveCategory(category("d"));
     await removeCategory("d");
-    await save(memo("e", "e", { categoryId: "y" }));
+    await saveMemo(memo("e", "e", { categoryId: "y" }));
     await saveCategory(category("y"));
     await saveImage("z");
 
@@ -114,12 +114,12 @@ describe("送る順番", () => {
     const sent = server(async (url) => {
       if (url.endsWith("/x/large")) {
         await saveImage("y");
-        await save(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
+        await saveMemo(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
       }
       return 204;
     });
     await saveImage("x");
-    await save(memo("a", "a", { images: [memoImage("x")] }));
+    await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
 
     await sendAll();
     expect(sent.requests()).toEqual([
@@ -136,12 +136,12 @@ describe("送る順番", () => {
     const sent = server(async (url) => {
       if (url.endsWith("/x/large")) {
         await saveCategory(category("c"));
-        await save(memo("a", "a", { images: [memoImage("x")], categoryId: "c" }));
+        await saveMemo(memo("a", "a", { images: [memoImage("x")], categoryId: "c" }));
       }
       return 204;
     });
     await saveImage("x");
-    await save(memo("a", "a", { images: [memoImage("x")] }));
+    await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
 
     await sendAll();
     expect(sent.requests()).toEqual([
@@ -164,8 +164,8 @@ describe("同時に送る", () => {
       sending--;
       return 204;
     });
-    await save(memo("a"));
-    await save(memo("b"));
+    await saveMemo(memo("a"));
+    await saveMemo(memo("b"));
 
     await Promise.all([sendAll(), sendAll()]);
     expect(most).toBe(1);
@@ -175,10 +175,10 @@ describe("同時に送る", () => {
   // 後の方がやめてしまうと、先の方が送信待ちを読んだ後に積まれた変更を、ほかのタブからは誰も送らない
   it("後の方は、やめずに待ち、先の方が送っている間に積まれた変更を送る", async () => {
     const sent = server(async (url) => {
-      if (url.endsWith("/a")) await save(memo("c"));
+      if (url.endsWith("/a")) await saveMemo(memo("c"));
       return 204;
     });
-    await save(memo("a"));
+    await saveMemo(memo("a"));
 
     await Promise.all([sendAll(), sendAll()]);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/c"]);
@@ -192,7 +192,7 @@ describe("同時に送る", () => {
       first = false;
       return status;
     });
-    await save(memo("a"));
+    await saveMemo(memo("a"));
 
     const results = await Promise.allSettled([sendAll(), sendAll()]);
     expect(results.map(({ status }) => status)).toEqual(["rejected", "fulfilled"]);
@@ -204,7 +204,7 @@ describe("同時に送る", () => {
 describe("送ることと重ねずに行う(withSendLock。受け取りに使う)", () => {
   it("行っている間は送らずに待ち、終えてから送る。行った結果を返す", async () => {
     const sent = server(() => 204);
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     const { promise: done, resolve: finish } = Promise.withResolvers<void>();
     const task = withSendLock(async () => {
       await done;
@@ -237,7 +237,7 @@ describe("サーバに置かれていない画像", () => {
   it("メモの応答で返った画像を積み直し、同じ送信の中で送り直す", async () => {
     const sent = serverMissing(["x"]);
     await saveImage("x");
-    await save(memo("a", "a", { images: [memoImage("x")] }));
+    await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
 
     await sendAll();
     expect(sent.requests()).toEqual([
@@ -252,7 +252,7 @@ describe("サーバに置かれていない画像", () => {
 
   it("端末に残っていない画像は、積み直さず、送り終える", async () => {
     const sent = serverMissing(["absent"]);
-    await save(memo("a", "a", { images: [memoImage("absent")] }));
+    await saveMemo(memo("a", "a", { images: [memoImage("absent")] }));
 
     await sendAll();
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
@@ -263,9 +263,9 @@ describe("サーバに置かれていない画像", () => {
 describe("変えた項目", () => {
   it("送り終えたメモを直すと、変えた項目の名前を添えて送る(中身は全部の項目)", async () => {
     const sent = server();
-    await saveSent(memo("a", "前"));
+    await saveMemoSent(memo("a", "前"));
     const trashed = memo("a", "前", { trashedAt: 5 });
-    await save(trashed);
+    await saveMemo(trashed);
 
     await sendAll();
     const { id: _id, ...fields } = trashed;
@@ -277,8 +277,8 @@ describe("送れなかったもの", () => {
   it("400 は、送り直しても直らないため、記録して捨て、後ろを続けて送る", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const sent = server((url) => (url.endsWith("/a") ? 400 : 204));
-    await save(memo("a"));
-    await save(memo("b"));
+    await saveMemo(memo("a"));
+    await saveMemo(memo("b"));
 
     await sendAll();
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
@@ -291,8 +291,8 @@ describe("送れなかったもの", () => {
     ["409(画面が古い)は、新しい版にすれば", 409, OutdatedError],
   ])("%s送れるため、残して止まる(後ろも送らない)", async (_, status, ErrorClass) => {
     const sent = server(() => status);
-    await save(memo("a"));
-    await save(memo("b"));
+    await saveMemo(memo("a"));
+    await saveMemo(memo("b"));
 
     await expect(sendAll()).rejects.toThrow(ErrorClass);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
@@ -304,8 +304,8 @@ describe("送れなかったもの", () => {
     "%d は、送り直せば直るかもしれないため、残して止まる(後ろも送らない)",
     async (status) => {
       const sent = server(() => status);
-      await save(memo("a"));
-      await save(memo("b"));
+      await saveMemo(memo("a"));
+      await saveMemo(memo("b"));
 
       await expect(sendAll()).rejects.toThrow(
         `Failed to send outbox entry: memos patch a (${status})`,
@@ -319,7 +319,7 @@ describe("送れなかったもの", () => {
     server(() => {
       throw new TypeError("Failed to fetch");
     });
-    await save(memo("a"));
+    await saveMemo(memo("a"));
 
     await expect(sendAll()).rejects.toThrow("Failed to fetch");
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
@@ -329,10 +329,10 @@ describe("送れなかったもの", () => {
 describe("送っている間の変化", () => {
   it("送っている間に同じメモが編集されたら、送り終えても送信待ちを消さない(次に送る)", async () => {
     server(async () => {
-      await save(memo("a", "送っている間の編集"));
+      await saveMemo(memo("a", "送っている間の編集"));
       return 204;
     });
-    await save(memo("a", "送ったもの"));
+    await saveMemo(memo("a", "送ったもの"));
 
     await sendAll();
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
@@ -341,12 +341,12 @@ describe("送っている間の変化", () => {
 
   it("送信待ちを読んだ後にメモが消されていたら、送らずに次へ進む(削除の送信待ちは残り、次に送る)", async () => {
     const sent = server(async (url) => {
-      if (url.endsWith("/a")) await remove("b");
+      if (url.endsWith("/a")) await removeMemo("b");
       return 204;
     });
-    await save(memo("a"));
-    await save(memo("b"));
-    await save(memo("c"));
+    await saveMemo(memo("a"));
+    await saveMemo(memo("b"));
+    await saveMemo(memo("c"));
 
     await sendAll();
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/c"]);
@@ -373,12 +373,12 @@ describe("送っている間の変化", () => {
 
   it("送信待ちを読んだ後に画像が外されていたら、送らずに次へ進む(外したときに、送信待ちからも外れている)", async () => {
     const sent = server(async (url) => {
-      if (url.endsWith("/x/large")) await save(memo("a", "a", { images: [memoImage("x")] }));
+      if (url.endsWith("/x/large")) await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
       return 204;
     });
     await saveImage("x");
     await saveImage("y");
-    await save(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
+    await saveMemo(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
 
     await sendAll();
     expect(sent.requests()).toEqual([
@@ -424,7 +424,7 @@ describe("画像", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const sent = server((url) => (url.endsWith("/i/large") ? 400 : 204));
     await saveImage("i");
-    await save(memo("a"));
+    await saveMemo(memo("a"));
 
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PATCH /api/app/memos/a"]);
@@ -436,7 +436,7 @@ describe("画像", () => {
     let failing = true;
     const sent = server((url) => (failing && url.endsWith("/i/thumb") ? 500 : 204));
     await saveImage("i");
-    await save(memo("a"));
+    await saveMemo(memo("a"));
 
     await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: images put i (500)");
     expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PUT /api/app/images/i/thumb"]);

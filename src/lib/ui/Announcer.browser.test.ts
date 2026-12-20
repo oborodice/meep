@@ -4,7 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { tick } from "svelte";
 import Announcer, { announce } from "./Announcer.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
-import { fakeTimeouts } from "../../test/fake-timeouts";
+import { useFakeTimeouts } from "../../test/fake-timeouts";
 
 const region = page.getByRole("status");
 
@@ -42,7 +42,7 @@ it("ほかの文を知らせたら、その文に替える", async () => {
 
 it("知らせを出しておく時間が過ぎたら消す(残すと、後で見て回ったときに古い知らせを読むため)", async () => {
   await render(Announcer);
-  fakeTimeouts();
+  useFakeTimeouts();
   announce("カテゴリを削除しました。");
   vi.advanceTimersByTime(NOTICE_SHOWN_MS - 1);
   await tick();

@@ -33,6 +33,6 @@ export async function startComposing(text: string): Promise<void> {
 }
 
 // 変換中の文字を text で確定する
-export async function commit(text: string): Promise<void> {
+export async function commitComposition(text: string): Promise<void> {
   await chromium().send("Input.insertText", { text });
 }

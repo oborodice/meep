@@ -4,7 +4,7 @@ import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { signIn, newId } from "../test/api";
 import { upload } from "../test/images";
-import { api, find, memosSeq, pull, save, sendRaw, remove } from "../test/memos";
+import { callMemosApi, find, memosSeq, pull, save, patchRaw, remove } from "../test/memos";
 import { expectInvalid } from "../test/responses";
 
 beforeAll(signIn);
@@ -19,7 +19,7 @@ const fields = {
   images: [],
 };
 
-// sendRaw で送る、正しい中身(受け付ける値を確かめるときは、ここから1か所だけ変える)
+// patchRaw で送る、正しい中身(受け付ける値を確かめるときは、ここから1か所だけ変える)
 const memo = { ...fields, changed: [...MEMO_FIELDS] };
 
 // メモに付ける画像の1枚(ID は毎回新しく作る)。変えたい項目は fields で上書きする(確かめるため、正しくない値も入れられる)
@@ -122,7 +122,8 @@ describe("追加と編集(PATCH)", () => {
     const id = newId();
     const known = image();
     expect(
-      (await sendRaw(id, { ...memo, images: [{ ...known, url: "https://example.com/x" }] })).status,
+      (await patchRaw(id, { ...memo, images: [{ ...known, url: "https://example.com/x" }] }))
+        .status,
     ).toBe(200);
     expect((await find(id))?.images).toEqual([known]);
   });
@@ -199,7 +200,7 @@ describe("追加と編集(PATCH)", () => {
         images: [image()],
       }[field];
       await save(id, "本文");
-      expect((await sendRaw(id, { ...memo, [field]: next, changed: [field] })).status).toBe(200);
+      expect((await patchRaw(id, { ...memo, [field]: next, changed: [field] })).status).toBe(200);
       expect((await find(id))?.[field]).toEqual(next);
     },
   );
@@ -246,7 +247,7 @@ describe("追加と編集(PATCH)", () => {
 
 describe("置かれていない画像", () => {
   async function missing(id: string, fields: Record<string, unknown>): Promise<string[]> {
-    const res = await sendRaw(id, { ...memo, ...fields });
+    const res = await patchRaw(id, { ...memo, ...fields });
     expect(res.status).toBe(200);
     return (await res.json<MemoPatchResponse>()).missingImages;
   }
@@ -323,39 +324,41 @@ describe("削除(DELETE)", () => {
 
 describe("受け付ける値", () => {
   it("ID が UUID でなければ 400(PATCH・DELETE とも)", async () => {
-    await expectInvalid(await sendRaw("not-a-uuid", memo));
-    await expectInvalid(await api("/not-a-uuid", { method: "DELETE" }));
+    await expectInvalid(await patchRaw("not-a-uuid", memo));
+    await expectInvalid(await callMemosApi("/not-a-uuid", { method: "DELETE" }));
   });
 
   // 値の決まり(ID・時刻・画像・since)の細かい所は、validate のテストで確かめている。ここは、それぞれに決まりを使っているか
   // 数字でないものは、数字に直す所で弾かれるため、負の数で確かめる
   it("since が負の数なら 400", async () => {
-    await expectInvalid(await api("?since=-1"));
+    await expectInvalid(await callMemosApi("?since=-1"));
   });
 
   it("本文は上限ちょうどまで受け付け、1文字でも超えたら 400", async () => {
-    expect((await sendRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH) })).status).toBe(
+    expect((await patchRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH) })).status).toBe(
       200,
     );
-    await expectInvalid(await sendRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH + 1) }));
+    await expectInvalid(
+      await patchRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH + 1) }),
+    );
   });
 
   // 決めた動き。画面は空のメモを送らずに消すが、古い画面や送信待ちに残った編集から届いても害はないため、そのまま保存する
   it("本文が空でも受け付ける", async () => {
-    expect((await sendRaw(newId(), { ...memo, body: "" })).status).toBe(200);
+    expect((await patchRaw(newId(), { ...memo, body: "" })).status).toBe(200);
   });
 
   it.each([
     ["文字でない", 1],
     ["ない", undefined],
   ])("本文が%sなら 400", async (_, body) => {
-    await expectInvalid(await sendRaw(newId(), { ...memo, body }));
+    await expectInvalid(await patchRaw(newId(), { ...memo, body }));
   });
 
   it("知らない項目は無視する(端末から番号や削除の印は書き換えられない)", async () => {
     const id = newId();
     const since = await memosSeq();
-    expect((await sendRaw(id, { ...memo, seq: 999_999, deletedAt: 5 })).status).toBe(200);
+    expect((await patchRaw(id, { ...memo, seq: 999_999, deletedAt: 5 })).status).toBe(200);
 
     expect((await pull(since)).memos).toEqual([{ id, ...fields, deletedAt: null }]);
     // 送った番号が使われていれば、その番号の直前からの差分に出る
@@ -364,13 +367,13 @@ describe("受け付ける値", () => {
 
   it("画像は上限の枚数ちょうどまで受け付け、1枚でも超えたら 400", async () => {
     const images = (count: number) => Array.from({ length: count }, () => image());
-    expect((await sendRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(200);
-    await expectInvalid(await sendRaw(newId(), { ...memo, images: images(MAX_IMAGES + 1) }));
+    expect((await patchRaw(newId(), { ...memo, images: images(MAX_IMAGES) })).status).toBe(200);
+    await expectInvalid(await patchRaw(newId(), { ...memo, images: images(MAX_IMAGES + 1) }));
   });
 
   it("同じ画像(同じ ID)を2度持つメモは 400", async () => {
     const twice = image();
-    await expectInvalid(await sendRaw(newId(), { ...memo, images: [twice, image(), twice] }));
+    await expectInvalid(await patchRaw(newId(), { ...memo, images: [twice, image(), twice] }));
   });
 
   it.each([
@@ -378,11 +381,11 @@ describe("受け付ける値", () => {
     ["null", null],
     ["並びでない", image()],
   ])("画像の一覧が%sなら 400", async (_, images) => {
-    await expectInvalid(await sendRaw(newId(), { ...memo, images }));
+    await expectInvalid(await patchRaw(newId(), { ...memo, images }));
   });
 
   it("画像の1枚が正しくなければ 400", async () => {
-    await expectInvalid(await sendRaw(newId(), { ...memo, images: [image({ width: 0 })] }));
+    await expectInvalid(await patchRaw(newId(), { ...memo, images: [image({ width: 0 })] }));
   });
 
   it.each([
@@ -390,7 +393,7 @@ describe("受け付ける値", () => {
     ["並びでない", "body"],
     ["知らない名前を含む", ["body", "seq"]],
   ])("変えた項目の名前が%sなら 400", async (_, changed) => {
-    await expectInvalid(await sendRaw(newId(), { ...memo, changed }));
+    await expectInvalid(await patchRaw(newId(), { ...memo, changed }));
   });
 
   it.each([
@@ -403,6 +406,6 @@ describe("受け付ける値", () => {
     ["categoryId", "UUID でない", "not-a-uuid"],
     ["categoryId", "ない", undefined],
   ])("%s が%sなら 400", async (key, _, value) => {
-    await expectInvalid(await sendRaw(newId(), { ...memo, [key]: value }));
+    await expectInvalid(await patchRaw(newId(), { ...memo, [key]: value }));
   });
 });

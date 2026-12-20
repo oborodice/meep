@@ -5,7 +5,7 @@ import { render } from "vitest-browser-svelte";
 import { TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
-import { fakeTimeouts } from "../../test/fake-timeouts";
+import { useFakeTimeouts } from "../../test/fake-timeouts";
 import { MOVED_MESSAGE, leaveDeletedCategory, takeMoved } from "../categories/deleted-elsewhere";
 import RouteAnnouncer from "./RouteAnnouncer.svelte";
 
@@ -66,7 +66,7 @@ describe("読んだ名前を消すまでの時間(時計は偽にする)", () =>
   // 時計を偽にする前に出しておく(出すまでを待つ道具が、時計を使うため)。読み上げの文は、待たずにその場で読む
   async function shown() {
     const shell = await show();
-    fakeTimeouts();
+    useFakeTimeouts();
     return shell;
   }
 

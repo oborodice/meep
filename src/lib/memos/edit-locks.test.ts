@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubBrowser } from "../../test/browser";
-import { idle, useFakeClock, wait } from "../../test/clock";
+import { idle, useFakeClock, advanceClock } from "../../test/clock";
 
 type EditLocks = typeof import("./edit-locks");
 
@@ -38,7 +38,7 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
     const other = await openTab();
     other.setEditing(true);
     const waiting = startWaiting(await openTab());
-    await wait(5_000);
+    await advanceClock(5_000);
     expect(waiting.result).toBeUndefined();
     other.setEditing(false);
     await idle();
@@ -63,9 +63,9 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
     const second = await openTab();
     second.setWriteFailed("a", true);
     const waiting = startWaiting(await openTab());
-    await wait(9_000);
+    await advanceClock(9_000);
     expect(waiting.result).toBeUndefined();
-    await wait(1_000);
+    await advanceClock(1_000);
     expect(waiting.result?.toSorted()).toEqual(["a", "b"]);
   });
 
@@ -75,7 +75,7 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
     other.setWriteFailed("a", true);
     other.setWriteFailed("a", false);
     const waiting = startWaiting(await openTab());
-    await wait(25_000);
+    await advanceClock(25_000);
     expect(waiting.result).toBeUndefined();
     other.setEditing(false);
     await idle();

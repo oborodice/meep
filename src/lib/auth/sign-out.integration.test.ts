@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
-import { idle, useFakeClock, wait } from "../../test/clock";
+import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { silenceErrors } from "../../test/console";
 import { gate } from "../../test/gate";
 import { SIGN_OUT_WAIT_MS } from "../memos/edit-locks";
@@ -58,7 +58,7 @@ describe("サインアウトできたとき", () => {
   it("送信待ちを送ってから、サーバに伝え、端末のデータを全部消し、サインインが要る状態にして読み込み直す", async () => {
     const sent = server(answers());
     const { signOut, session, helpers } = await load();
-    await helpers.save(helpers.memo("a"));
+    await helpers.saveMemo(helpers.memo("a"));
 
     expect(await signOut()).toEqual({ kind: "ok" });
     // 送った後の受け取りは、ここでは数えない(同期ボタンと同じ送り方のため、2回受け取ることがある)
@@ -74,7 +74,7 @@ describe("サインアウトできたとき", () => {
   it("送れないものを消してよいと確かめた後(discardUnsent)は、送らずに消す", async () => {
     const sent = server(answers({ send: 500 }));
     const { signOut, helpers } = await load();
-    await helpers.save(helpers.memo("a"));
+    await helpers.saveMemo(helpers.memo("a"));
 
     expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
     expect(sent.requests()).toEqual(["POST /api/app/auth/sign-out"]);
@@ -89,7 +89,7 @@ describe("サインアウトできたとき", () => {
     const sent = server(async (url) => {
       if (url.includes("/memos?since=")) {
         await response.opened;
-        return Response.json({ memos: [helpers.remote("x")], seq: 1 });
+        return Response.json({ memos: [helpers.remoteMemo("x")], seq: 1 });
       }
       return answers()(url);
     });
@@ -139,7 +139,7 @@ describe("送れないものが残るとき", () => {
     const sent = server(answers({ send: 500 }));
     silenceErrors();
     const { signOut, session, getAllMemos, helpers, categoryHelpers } = await load();
-    await helpers.save(helpers.memo("a"));
+    await helpers.saveMemo(helpers.memo("a"));
     await categoryHelpers.saveCategory(categoryHelpers.category("c"));
 
     expect(await signOut()).toEqual({ kind: "unsent", count: 2 });
@@ -154,7 +154,7 @@ describe("送れないものが残るとき", () => {
     silenceErrors();
     // ほかのタブ(送り終えたメモを読み込み、直して、保存を待っている)
     const otherTab = await load();
-    await otherTab.helpers.saveSent(otherTab.helpers.memo("a"));
+    await otherTab.helpers.saveMemoSent(otherTab.helpers.memo("a"));
     await otherTab.memos.load();
     otherTab.memos.updateBody("a", "編集");
     vi.resetModules();
@@ -163,14 +163,14 @@ describe("送れないものが残るとき", () => {
     // 保存を待つ間より先に、サインアウトが数えに進まないかを見るため、時計を進める前に一度待つ
     const done = signOut();
     await idle();
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect(await done).toEqual({ kind: "unsent", count: 1 });
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
 
   it.each([
-    ["送り終えたメモ", 204, "saveSent"],
-    ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "save"],
+    ["送り終えたメモ", 204, "saveMemoSent"],
+    ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "saveMemo"],
   ] as const)(
     "ほかのタブで書けないままの編集は、待ちきれなければ送れていないメモとして数え、消してよいと確かめた後はサインアウトする(%s)",
     async (_, send, saved) => {
@@ -181,12 +181,12 @@ describe("送れないものが残るとき", () => {
       await otherTab.memos.load();
       otherTab.helpers.failWrites();
       otherTab.memos.updateBody("a", "書けなかった編集");
-      await wait(otherTab.SAVE_DELAY_MS);
+      await advanceClock(otherTab.SAVE_DELAY_MS);
       vi.resetModules();
       const { signOut } = await load();
 
       const done = signOut();
-      await wait(SIGN_OUT_WAIT_MS);
+      await advanceClock(SIGN_OUT_WAIT_MS);
       expect(await done).toEqual({ kind: "unsent", count: 1 });
       expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
     },
@@ -196,18 +196,18 @@ describe("送れないものが残るとき", () => {
     const sent = server(answers());
     silenceErrors();
     const otherTab = await load();
-    await otherTab.helpers.saveSent(otherTab.helpers.memo("a"));
+    await otherTab.helpers.saveMemoSent(otherTab.helpers.memo("a"));
     await otherTab.memos.load();
     const freeSpace = otherTab.helpers.failWrites();
     otherTab.memos.updateBody("a", "書けなかった編集");
-    await wait(otherTab.SAVE_DELAY_MS);
+    await advanceClock(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
     const { signOut, RETRY_DELAY_MS } = await load();
 
     const done = signOut();
     await idle();
     freeSpace();
-    await wait(RETRY_DELAY_MS);
+    await advanceClock(RETRY_DELAY_MS);
     expect(await done).toEqual({ kind: "ok" });
     expect(sent.requests()).toContain("PATCH /api/app/memos/a");
   });
@@ -231,7 +231,7 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     server(answers({ signOut: status }));
     silenceErrors();
     const { signOut, session, syncStatus, getAllMemos, helpers } = await load();
-    await helpers.saveSent(helpers.memo("a"));
+    await helpers.saveMemoSent(helpers.memo("a"));
 
     expect(await signOut()).toEqual(result);
     expect(syncStatus.outdated).toBe(status === 409);
@@ -251,7 +251,7 @@ describe("サインアウトできなかったとき(何も消さず、同期を
 
     expect(await signOut()).toEqual({ kind: "failed" });
     offline = false;
-    await helpers.save(helpers.memo("a"));
+    await helpers.saveMemo(helpers.memo("a"));
     expect(await syncNow()).toBe(true);
     expect(sent.requests()).toContain("PATCH /api/app/memos/a");
   });
