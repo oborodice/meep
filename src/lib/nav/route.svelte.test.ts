@@ -165,6 +165,30 @@ describe("重ねたものの印の上で置き換える(replace)", () => {
     expect(entries).toEqual(["/"]);
     expect(route.current).toEqual(ALL);
   });
+
+  it("印から画面を選び、さらに進んでから戻っても、印の下に来たときに置き換える(途中で戻った先では置き換えない)", async () => {
+    const route = await replacedOnMark();
+    route.go(TRASH);
+    route.go(categoryRoute("c1"));
+    back();
+    expect(entries).toEqual(["/category/gone", "/trash"]);
+    back();
+    expect(entries).toEqual(["/"]);
+    expect(route.current).toEqual(ALL);
+  });
+
+  it("なくなった画面の履歴がほかにもあれば、そこに戻ったときも置き換える(同じカテゴリを2回開いていたとき)", async () => {
+    const route = await load("/category/gone");
+    route.go(TRASH);
+    route.go(categoryRoute("gone"));
+    history.pushState({ layer: 1 }, "");
+    route.replace(ALL);
+    back();
+    back();
+    back();
+    expect(entries).toEqual(["/"]);
+    expect(route.current).toEqual(ALL);
+  });
 });
 
 describe("今の画面か(is)", () => {

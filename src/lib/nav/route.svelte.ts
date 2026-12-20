@@ -14,12 +14,14 @@ function initial(): Route {
 let current = $state<Route>(initial());
 
 // 重ねたものの印の上で置き換えたときの、印の下の履歴の元のパスと、置き換え先。
-// 印の下は戻るまで書き換えられないため、印から戻ったときに置き換える
-let underMark: { from: string; to: string } | undefined;
+// 印の下は戻るまで書き換えられないため、戻ってそのパスに来たときに置き換える。
+// 戻った後も覚えておく(印から画面を選ぶと、印が選んだ画面になり、印の下に来るのは、さらに先へ進んでから戻ったときになるため。
+// 同じパスの履歴がほかにもあることもある)。元のパスは、なくなったカテゴリの画面で、二度と使われないため、いつ来ても置き換えてよい
+const underMark = new Map<string, string>();
 
 addEventListener("popstate", () => {
-  if (underMark?.from === location.pathname) history.replaceState(null, "", underMark.to);
-  underMark = undefined;
+  const to = underMark.get(location.pathname);
+  if (to !== undefined) history.replaceState(null, "", to);
   current = routeOf(location.pathname) ?? ALL;
 });
 
@@ -49,7 +51,8 @@ export const route = {
   // 印を消すと、「戻る」が重ねたものを閉じるのと一緒に1画面戻る。印の下を残すと、閉じたときに、なくなった画面を一瞬通る
   replace(to: Route): void {
     if (isBackLayerEntry()) {
-      underMark = { from: underMark?.from ?? location.pathname, to: pathOf(to) };
+      // 同じ画面に、もう一度置き換えたときは、印の下の元のパスを覚えたままにする
+      if (location.pathname !== pathOf(to)) underMark.set(location.pathname, pathOf(to));
       history.replaceState(history.state, "", pathOf(to));
     } else history.replaceState(null, "", pathOf(to));
     current = to;
