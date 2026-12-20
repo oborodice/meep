@@ -1,7 +1,7 @@
 <script lang="ts">
   import { APP_NAME } from "#shared/app";
   import { session, type SignInResult } from "./session.svelte";
-  import { OUTDATED_MESSAGE } from "../sync/outdated";
+  import { OUTDATED_MESSAGE, RETRY_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";
   import UpdateButton from "../sync/UpdateButton.svelte";
   import BusyLabel from "../ui/BusyLabel.svelte";
@@ -39,7 +39,7 @@
       case "outdated":
         return OUTDATED_MESSAGE;
       case "failed":
-        return "サインインできませんでした。通信の状態を確認し、再度試してください。";
+        return `サインインできませんでした。${RETRY_MESSAGE}`;
     }
   }
 

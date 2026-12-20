@@ -49,6 +49,14 @@ function call(
   });
 }
 
+function callJson(path: string, method: string, body: unknown): Promise<Response> {
+  return call(path, {
+    method,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 // API で受け渡す形。サーバ(worker/)も、返す値・受け取る形がこれに合うかを型チェックで確かめる(satisfies)
 
 // サーバから受け取る形(メモ・カテゴリ)。削除したものは deletedAt に時刻が入る
@@ -122,19 +130,15 @@ export function patchMemo(
   { id, body, createdAt, updatedAt, trashedAt, categoryId, images }: Memo,
   changed: readonly MemoField[],
 ): Promise<Response> {
-  return call(`/memos/${id}`, {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      body,
-      createdAt,
-      updatedAt,
-      trashedAt,
-      categoryId,
-      images,
-      changed: [...changed],
-    } satisfies MemoPatch),
-  });
+  return callJson(`/memos/${id}`, "PATCH", {
+    body,
+    createdAt,
+    updatedAt,
+    trashedAt,
+    categoryId,
+    images,
+    changed: [...changed],
+  } satisfies MemoPatch);
 }
 
 export function deleteMemo(id: string): Promise<Response> {
@@ -155,11 +159,12 @@ export function putCategory({
   createdAt,
   updatedAt,
 }: Category): Promise<Response> {
-  return call(`/categories/${id}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name, position, createdAt, updatedAt } satisfies CategoryInput),
-  });
+  return callJson(`/categories/${id}`, "PUT", {
+    name,
+    position,
+    createdAt,
+    updatedAt,
+  } satisfies CategoryInput);
 }
 
 export function deleteCategory(id: string): Promise<Response> {
@@ -186,11 +191,7 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
 
 // パスフレーズでサインインする。成功すると、サーバが端末トークンを Cookie で渡す(以後のリクエストに自動で付く)
 export function signIn(passphrase: string): Promise<Response> {
-  return call("/auth/sign-in", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ passphrase } satisfies SignInInput),
-  });
+  return callJson("/auth/sign-in", "POST", { passphrase } satisfies SignInInput);
 }
 
 // サインアウトする。サーバがこの端末の行と、端末トークンの Cookie を消す

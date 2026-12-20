@@ -1,5 +1,6 @@
 <script lang="ts">
   import { updateApp } from "./update";
+  import { RETRY_MESSAGE } from "./outdated";
   import BusyLabel from "../ui/BusyLabel.svelte";
 
   // 新しい版に切り替える、更新ボタン。画面が古い(サーバが 409 を返した)と分かったところに、その文言の終わりに続けて置く。
@@ -41,5 +42,5 @@
 >
   <BusyLabel {busy} size="xs" inheritColor>更新する</BusyLabel>
 </button>{#if failed}<span>
-    更新できませんでした。通信の状態を確認し、再度試してください。
+    更新できませんでした。{RETRY_MESSAGE}
   </span>{/if}

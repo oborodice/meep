@@ -3,7 +3,7 @@
   import IconButton from "../../ui/IconButton.svelte";
   import ConfirmDialog from "../../ui/ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
-  import CardBody from "./CardBody.svelte";
+  import CardBody, { CARD_FRAME } from "./CardBody.svelte";
   import { memoName } from "./memo-name";
   import type { Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
@@ -30,11 +30,7 @@
      (本文を選んで写すこともできる)。枠の線は、全てのメモのカードと同じ(選んでいる間は濃く太く見せる。app.css の selected-frame)。
      メモの ID は、取り消しの「元に戻す」でゴミ箱から消えるときに、このカードを見つけるため(card-list-focus.ts)。
      重ねる順をカードの中で閉じる(isolate。全てのメモのカードと同じく、「未送信」の印が画面の下の知らせより手前に出ないように) -->
-<article
-  data-memo-id={memo.id}
-  class="card isolate bg-base-100 border border-line selected-frame"
-  bind:this={article}
->
+<article data-memo-id={memo.id} class={CARD_FRAME} bind:this={article}>
   <!-- 送れるのを待っているメモに付ける印(全てのメモのカードと同じく、カードの右の縁に重ねて出る) -->
   {#if syncStatus.isWaiting(memo.id)}
     <WaitingMark />
