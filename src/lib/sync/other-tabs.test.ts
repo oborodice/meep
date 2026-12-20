@@ -101,6 +101,16 @@ describe("notify", () => {
   });
 });
 
+describe("notifyIfWritten", () => {
+  it("書き込み終えたら知らせ、書けなかったら知らせない", async () => {
+    const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());
+    otherTabs.notifyIfWritten(Promise.resolve(false), { saved: ["a"], deleted: [] });
+    otherTabs.notifyIfWritten(Promise.resolve(true), { saved: [], deleted: ["b"] });
+    await settle();
+    expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
+  });
+});
+
 describe("received", () => {
   it("サーバから受け取った変更を、端末を読み直さずにこのタブに出し、ほかのタブにも知らせる", () => {
     const apply = vi.fn();

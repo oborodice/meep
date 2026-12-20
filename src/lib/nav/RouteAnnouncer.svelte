@@ -1,7 +1,6 @@
 <script lang="ts">
   import LiveRegion from "../ui/LiveRegion.svelte";
   import { route } from "./route.svelte";
-  import { pathOf } from "./routes";
   import { ShownFor } from "../shown-for.svelte";
   import { MOVED_MESSAGE, takeMoved } from "../categories/deleted-elsewhere";
 
@@ -16,11 +15,10 @@
   // 画面の名前を同時に知らせ、1つの囲みでは、後の文に替わって片方しか読まれないため
   let announced = $state("");
   const announcement = new ShownFor();
-  let shownPath = pathOf(route.current);
+  let shown = route.current;
   $effect(() => {
-    const path = pathOf(route.current);
-    if (path === shownPath) return;
-    shownPath = path;
+    if (route.is(shown)) return;
+    shown = route.current;
     announced = takeMoved() ? MOVED_MESSAGE : title;
     announcement.show();
   });

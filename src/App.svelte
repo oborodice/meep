@@ -35,10 +35,9 @@
   let focusForm = $state(true);
   let shown = route.current;
   $effect.pre(() => {
-    const current = route.current;
-    if (route.path(current) === route.path(shown)) return;
+    if (route.is(shown)) return;
     const left = shown;
-    shown = current;
+    shown = route.current;
     focusForm = lastInputWasPointer() && !(left.kind === "category" && !categories.get(left.id));
   });
 

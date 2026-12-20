@@ -6,7 +6,7 @@ import {
   putCategory,
   type AppliedChanges,
 } from "#shared/db";
-import { putById, removeById } from "../by-id";
+import { addMissing, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
 import { connectOtherTabs } from "../sync/other-tabs";
 
@@ -28,7 +28,7 @@ const otherTabs = connectOtherTabs<Category>("meep-categories", getCategoriesByI
 );
 
 function indexOf(id: string): number {
-  return all.findIndex((category) => category.id === id);
+  return indexById(all, id);
 }
 
 // 名前は、前後の空白・改行を取り除いて保存する(見えない空白で、同じに見える名前が並ばないように)
@@ -36,11 +36,9 @@ function normalize(name: string): string {
   return name.trim();
 }
 
-// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる(書けなかったら知らせない)
+// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
 function store(category: Category): void {
-  void putCategory(category).then((written) => {
-    if (written) otherTabs.notify({ saved: [category.id], deleted: [] });
-  });
+  otherTabs.notifyIfWritten(putCategory(category), { saved: [category.id], deleted: [] });
 }
 
 export const categories = {
@@ -66,9 +64,7 @@ export const categories = {
 
   // IndexedDB から読み込む。読み込みの前に足したカテゴリは残す
   async load(): Promise<void> {
-    const stored = await getAllCategories();
-    const known = new Set(all.map((category) => category.id));
-    all.push(...stored.filter((category) => !known.has(category.id)));
+    addMissing(all, await getAllCategories());
     loaded = true;
   },
 
@@ -107,10 +103,7 @@ export const categories = {
     if (i === -1) return;
     memos.moveCategoryToTrash(id, categories.ids);
     all.splice(i, 1);
-    // 書けなかったら知らせない(知らせを受けたタブは、端末を読み直さずに画面から外すため)
-    void deleteCategory(id).then((written) => {
-      if (written) otherTabs.notify({ saved: [], deleted: [id] });
-    });
+    otherTabs.notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] });
   },
 
   // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)

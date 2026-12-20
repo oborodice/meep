@@ -107,8 +107,7 @@ export class Attachments {
 
   // 付けた画像と知らせを空にする(メモを追加したとき)
   clear(): void {
-    for (const { url } of this.#items) URL.revokeObjectURL(url);
-    this.#items = [];
+    this.take();
     this.#errors = [];
   }
 

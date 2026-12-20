@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { putById, removeById } from "./by-id";
+import { addMissing, indexById, putById, removeById } from "./by-id";
 
 const item = (id: string, value = id) => ({ id, value });
+
+describe("indexById", () => {
+  it("その ID の場所を返し、なければ -1", () => {
+    const list = [item("a"), item("b")];
+    expect(indexById(list, "b")).toBe(1);
+    expect(indexById(list, "x")).toBe(-1);
+  });
+});
 
 describe("putById", () => {
   it("同じ ID があれば、その場所で置き換える", () => {
@@ -28,5 +36,13 @@ describe("removeById", () => {
     const list = [item("a")];
     removeById(list, "x");
     expect(list).toEqual([item("a")]);
+  });
+});
+
+describe("addMissing", () => {
+  it("まだない ID のものだけを終わりに足し、もうあるものは手元のほうを残す", () => {
+    const list = [item("a", "手元")];
+    addMissing(list, [item("b"), item("a", "読んだ"), item("c")]);
+    expect(list).toEqual([item("a", "手元"), item("b"), item("c")]);
   });
 });

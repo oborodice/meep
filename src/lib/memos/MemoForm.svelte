@@ -61,7 +61,7 @@
   let handedOver = false;
   let form: HTMLFormElement;
   export function handOver(): Draft | undefined {
-    if (isEmptyMemo(body, attachments.items.length) && !attachments.resizing) return undefined;
+    if (empty && !attachments.resizing) return undefined;
     handedOver = true;
     return { body, attachments, focused: form.contains(document.activeElement) };
   }
@@ -69,8 +69,9 @@
   onDestroy(() => {
     if (!handedOver) attachments.dispose();
   });
+  const attach = (files: File[]) => void attachments.add(files);
   // 書く欄の全体に、画像のファイルを落として付ける
-  const dropZone = new DropZone((files) => void attachments.add(files));
+  const dropZone = new DropZone(attach);
 
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
@@ -123,7 +124,7 @@
       bind:this={input}
       bind:value={body}
       {onkeydown}
-      onpaste={onImagePaste((files) => void attachments.add(files))}
+      onpaste={onImagePaste(attach)}
       {@attach autosize}
       {@attach history.attach}></textarea>
   </LinkUnderlines>
@@ -154,7 +155,7 @@
   <div class="flex items-center gap-2">
     <!-- 左のボタンは間を空けずに並べる(カードと同じ。アイコンの周りに、押せる所の余白があるため) -->
     <div class="flex">
-      <ImagePicker {attachments} onpick={(files) => void attachments.add(files)} />
+      <ImagePicker {attachments} onpick={attach} />
       <EditHistoryButtons {history} />
     </div>
     <button

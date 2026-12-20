@@ -36,6 +36,13 @@ export function connectOtherTabs<T extends { id: string }>(
 
   return {
     notify,
+    // 端末に書き込み終えたら知らせる。書けなかったら知らせない(知らせを受けたタブは、端末にない行を消えたものとして
+    // 画面から外すため、端末に残っているものが消えて見える)
+    notifyIfWritten(writing: Promise<boolean>, notice: Notice): void {
+      void writing.then((written) => {
+        if (written) notify(notice);
+      });
+    },
     // サーバから受け取った変更(端末には保存済み)を、このタブに出し、ほかのタブにも知らせる。
     // このタブには、受け取りで書いた行のまま出す(重なったこのタブの保存は、メモでは、書き込んでいる最中の印が守る)
     received(changes: AppliedChanges<T>): void {
