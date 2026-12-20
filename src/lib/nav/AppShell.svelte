@@ -9,7 +9,7 @@
   import { NAMES, pathOf } from "./routes";
   import PageTitle from "./PageTitle.svelte";
   import Sidebar from "./Sidebar.svelte";
-  import { focusWhenVisible } from "./focus-when-visible";
+  import { focusWhenVisible } from "../focus/focus-when-visible";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../focus/scroll-padding";

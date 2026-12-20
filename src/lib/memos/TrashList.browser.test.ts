@@ -56,7 +56,34 @@ it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出
   await expect.poll(count).toBe(STEP);
 });
 
-// どれを選ぶかの決まりは、trash-focus のテストで確かめている
+// 押したボタンはカードごと消えるため、消えたのを見て選び直す(ほかの端末・タブで消えたときと同じ)
+describe("カードの「復元」「完全削除」を押したとき", () => {
+  beforeEach(() => {
+    const leave = (id: string) => {
+      fakeMemos.trashed = fakeMemos.trashed.filter((memo) => memo.id !== id);
+    };
+    fakeMemos.restore.mockImplementation(leave);
+    fakeMemos.deleteForever.mockImplementation(leave);
+    fakeMemos.trashed = [trashed("a"), trashed("b")];
+  });
+
+  it("復元したら、隣のカードの本文を選ぶ", async () => {
+    await render(TrashList);
+    await page.getByRole("button", { name: "「メモa」を復元" }).click();
+    await expect.element(cards).toHaveValue("メモb");
+    await expect.element(cards).toHaveFocus();
+  });
+
+  it("確かめて完全に削除したら、隣のカードの本文を選ぶ", async () => {
+    await render(TrashList);
+    await page.getByRole("button", { name: "「メモb」を完全削除" }).click();
+    await page.getByRole("button", { name: "完全に削除", exact: true }).click();
+    await expect.element(cards).toHaveValue("メモa");
+    await expect.element(cards).toHaveFocus();
+  });
+});
+
+// どれを選ぶかの決まりは、card-list-focus のテストで確かめている
 describe("ほかの端末・タブでゴミ箱が変わったとき", () => {
   it("選んでいるカードが消えたら、隣のカードの本文を選ぶ", async () => {
     fakeMemos.trashed = [trashed("a"), trashed("b")];

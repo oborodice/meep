@@ -33,7 +33,6 @@ const askRemoveButton = page.getByRole("button", { name: "「買い物」を削�
 const removeDialog = page.getByRole("dialog", { name: /を削除します/ });
 
 const onrename = vi.fn();
-const onremove = vi.fn();
 
 beforeEach(async () => {
   resetCategories();
@@ -42,8 +41,7 @@ beforeEach(async () => {
   // 行に出すカテゴリは、今あるカテゴリ(中のメモを数えるのに使う)
   fakeCategories.list = [SHOPPING];
   onrename.mockReset();
-  onremove.mockReset();
-  await render(CategoryActions, { category: SHOPPING, onrename, onremove });
+  await render(CategoryActions, { category: SHOPPING, onrename });
 });
 
 it("吹き出しは、操作の名前だけ(どのカテゴリかは、行を見て分かるため)", async () => {
@@ -94,16 +92,6 @@ describe("削除", () => {
     expect(fakeRoute.replace).toHaveBeenCalledExactlyOnceWith(ALL);
     expect(fakeRoute.go).not.toHaveBeenCalled();
     await expect.element(removeDialog).not.toBeInTheDocument();
-  });
-
-  it("消す直前に、行に知らせる(押したボタンは行ごと消えるため、次に選ぶ場所を行が決める)", async () => {
-    await askRemoveButton.click();
-    expect(onremove).not.toHaveBeenCalled();
-    await removeDialog.getByRole("button", { name: "削除" }).click();
-    expect(onremove).toHaveBeenCalledOnce();
-    expect(onremove.mock.invocationCallOrder[0]).toBeLessThan(
-      fakeCategories.remove.mock.invocationCallOrder[0],
-    );
   });
 
   it("消したら、読み上げに伝える(行が消えて隣を選ぶだけでは、消えたか分からないため)。続けて消しても、また伝える", async () => {

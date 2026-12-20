@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
-import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";
+import { focusCard, focusNeighbor, rememberCardNeighbor } from "./card-list-focus";
 import UndoTrash from "./UndoTrash.svelte";
 import { normalSpeedAnimations } from "../../test/chromium";
 import { focusStandIn } from "../../test/stand-in";
@@ -14,9 +14,9 @@ vi.mock("./memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
 }));
 
-// 削除した後に選ぶ場所(trash-focus のテストで確かめている)。選んだことは、代わりのボタンを選んで表す
+// 削除した後に選ぶ場所(card-list-focus のテストで確かめている)。選んだことは、代わりのボタンを選んで表す
 // focusCard は、ふだんは戻したカードを選べたことにする
-vi.mock("./trash-focus", () => ({
+vi.mock("./card-list-focus", () => ({
   focusCard: vi.fn(() => (focusStandIn(), true)),
   focusNeighbor: vi.fn(() => void focusStandIn()),
   rememberCardNeighbor: vi.fn(),

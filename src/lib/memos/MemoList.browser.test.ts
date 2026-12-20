@@ -63,7 +63,7 @@ it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出
   await expect.poll(count).toBe(STEP);
 });
 
-// どれを選ぶかの決まりは、trash-focus のテストで確かめている
+// どれを選ぶかの決まりは、card-list-focus のテストで確かめている
 it("選んでいるカードが、ほかの端末・タブで消されたら、隣のカードの本文を選ぶ", async () => {
   const { rerender } = await show([memo("a", "メモA"), memo("b", "メモB")]);
   await cards.nth(0).click();

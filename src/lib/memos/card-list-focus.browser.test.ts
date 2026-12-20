@@ -8,7 +8,7 @@ import {
   neighborFinder,
   rememberCardNeighbor,
   rememberNeighbor,
-} from "./trash-focus";
+} from "./card-list-focus";
 
 // 画面の中身(main)に、書く欄とカード(ID ごと)の入力欄を並べる。返すのは、書く欄と各カードの本文の入力欄
 function page(ids: string[]): { form: HTMLTextAreaElement; cards: HTMLTextAreaElement[] } {

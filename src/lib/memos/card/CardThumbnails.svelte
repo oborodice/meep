@@ -8,7 +8,7 @@
   import ImageRemoveButton from "../../images/attach/ImageRemoveButton.svelte";
   import { viewer } from "../../images/viewer/viewer.svelte";
   import { keepFocus } from "../../focus/keep-focus";
-  import { cardBodyOf } from "../trash-focus";
+  import { cardBodyOf } from "../card-list-focus";
   import CardThumbnail from "./CardThumbnail.svelte";
 
   // カードに添付した画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。

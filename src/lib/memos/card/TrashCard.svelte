@@ -6,9 +6,7 @@
   import CardBody from "./CardBody.svelte";
   import { memoName } from "./memo-name";
   import type { Memo } from "#shared/memo";
-  import { tick } from "svelte";
   import { memos } from "../memos.svelte";
-  import { focusNeighbor, rememberNeighbor } from "../trash-focus";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
   import { announce } from "../../ui/Announcer.svelte";
@@ -17,25 +15,20 @@
   // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。吹き出しには、見て分かるため入れない)
   const name = $derived(memoName(memo.body));
   let article: HTMLElement;
-  let textarea = $state<HTMLTextAreaElement>();
   let deleteDialog: ConfirmDialog;
 
-  // 復元・完全に削除すると、カードは押したボタンごとゴミ箱から消えるため、消えた後に隣のカードを選ぶ
-  // (全てのメモのカードの削除と同じ決まり。trash-focus.ts)
+  // 復元・完全に削除すると、カードは押したボタンごとゴミ箱から消え、ゴミ箱の一覧が隣のカードを選ぶ(TrashList.svelte)。
   // 選び直す隣のカードだけでは、何が起きたか読み上げでは分からないため、した操作を伝える
-  async function leave(action: () => void, done: string) {
-    if (textarea) rememberNeighbor(textarea);
+  function leave(action: () => void, done: string) {
     action();
     announce(done);
-    await tick();
-    focusNeighbor();
   }
 </script>
 
 <!-- ゴミ箱の中のメモのカード。本文は読むだけ(直すときは、戻してから直す)。
      見た目と折りたたみを全てのメモのカードと揃えるため、同じ本文の欄(CardBody)を、読むだけで出す
      (本文を選んで写すこともできる)。枠の線は、全てのメモのカードと同じ(選んでいる間は濃く太く見せる。app.css の selected-frame)。
-     メモの ID は、取り消しの「元に戻す」でゴミ箱から消えるときに、このカードを見つけるため(trash-focus.ts)。
+     メモの ID は、取り消しの「元に戻す」でゴミ箱から消えるときに、このカードを見つけるため(card-list-focus.ts)。
      重ねる順をカードの中で閉じる(isolate。全てのメモのカードと同じく、「未送信」の印が画面の下の知らせより手前に出ないように) -->
 <article
   data-memo-id={memo.id}
@@ -51,7 +44,7 @@
          (メモそのものへの操作を、どの画面でも右上に置くため。ボタンのための行を足さず、場所を取らないように)。
          名前は、上の列のボタンと同じく名詞の形にする。完全削除は赤にする(取り消せないため) -->
     <div class="flex items-start gap-2">
-      <CardBody body={memo.body} card={() => article} readonly bind:textarea />
+      <CardBody body={memo.body} card={() => article} readonly />
       <div class="flex gap-1">
         <!-- ゴミ箱から上へ出る矢印(隣の「完全削除」と同じゴミ箱の形で、ゴミ箱から出すと分かるように。
              曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->

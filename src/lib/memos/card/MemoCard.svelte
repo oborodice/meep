@@ -18,7 +18,7 @@
   import { memoName } from "./memo-name";
   import { isEmptyMemo, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
-  import { rememberNeighbor } from "../trash-focus";
+  import { rememberNeighbor } from "../card-list-focus";
   import { EditHistory } from "../edit-history.svelte";
   import EditHistoryButtons from "../EditHistoryButtons.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
@@ -29,7 +29,7 @@
   // 長すぎるときの知らせの ID(本文の入力欄と結び付ける)
   const tooLongId = $props.id();
 
-  // ゴミ箱に入れる。押したボタンはカードごと消えるため、その前に隣のカードを覚えておく(trash-focus.ts)
+  // ゴミ箱に入れる。押したボタンはカードごと消えるため、その前に隣のカードを覚えておく(card-list-focus.ts)
   function trash() {
     if (textarea) rememberNeighbor(textarea);
     memos.moveToTrash(memo.id);

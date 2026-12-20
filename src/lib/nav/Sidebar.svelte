@@ -60,16 +60,8 @@
     return focusableUpdateButton() ?? linkTo(route.current)();
   }
 
-  // カテゴリを消す直前に、次に選ぶ行を決める。隣のカテゴリ(次、なければ前)、なければ全てのメモ
-  function beforeRemove(category: Category) {
-    const list = categories.list;
-    const i = list.findIndex((item) => item.id === category.id);
-    const neighbor = list[i + 1] ?? list[i - 1];
-    void focusAfterUpdate(linkTo(neighbor ? categoryRoute(neighbor.id) : ALL));
-  }
-
-  // ほかの端末・タブで、選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら、
-  // ここで消したときと同じく、隣の行、なければ「全てのメモ」を選ぶ
+  // 選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら(ここで消した・ほかの端末・タブで消された)、
+  // 隣の行(次、なければ前)、なければ「全てのメモ」を選ぶ
   $effect.pre(() => {
     const ids = categories.ids;
     refocusRemovedRow(
@@ -126,11 +118,7 @@
           ]}
           inert={syncStatus.outdated}
         >
-          <CategoryActions
-            {category}
-            onrename={() => (renaming = category.id)}
-            onremove={() => beforeRemove(category)}
-          />
+          <CategoryActions {category} onrename={() => (renaming = category.id)} />
         </div>
       {/if}
     {/if}

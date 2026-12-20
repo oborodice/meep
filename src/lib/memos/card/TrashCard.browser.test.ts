@@ -9,7 +9,6 @@ import TrashCard from "./TrashCard.svelte";
 import { loadImage } from "../../images/load";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
-import { focusNeighbor, rememberNeighbor } from "../trash-focus";
 import { tooltipText } from "../../../test/tooltip";
 import { expectAnnounced } from "../../../test/announced";
 import Announcer from "../../ui/Announcer.svelte";
@@ -21,9 +20,6 @@ vi.mock("../memos.svelte", () => ({
 
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
-
-// 消えた後に選ぶ場所(trash-focus のテストで確かめている)
-vi.mock("../trash-focus", () => ({ rememberNeighbor: vi.fn(), focusNeighbor: vi.fn() }));
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
 vi.mock("../../sync/sync-status.svelte", () => ({
@@ -98,25 +94,11 @@ it("「復元」を押したら、ゴミ箱から戻す", async () => {
   expect(memos.restore).toHaveBeenCalledExactlyOnceWith(ID);
 });
 
-// 戻す・消す前に隣を覚え、消えた後(画面が変わった後)に選ぶ(押したボタンは、カードごと消えるため)
-function expectNeighborFocused(action: (id: string) => void) {
-  expect(rememberNeighbor).toHaveBeenCalledExactlyOnceWith(body.element());
-  const order = (fn: (...args: never[]) => void) => vi.mocked(fn).mock.invocationCallOrder[0];
-  expect(order(rememberNeighbor)).toBeLessThan(order(action));
-  return expect.poll(() => order(focusNeighbor)).toBeGreaterThan(order(action));
-}
-
 it("「復元」を押したら、読み上げに伝える(カードが消えて隣を選ぶだけでは、戻したか分からないため)。続けて押しても、また伝える", async () => {
   await shown("本文");
   await render(Announcer);
   await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(restoreButton));
   await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(restoreButton));
-});
-
-it("「復元」を押したら、ゴミ箱の中の隣のカードを選ぶ", async () => {
-  await shown("本文");
-  await userEvent.click(restoreButton);
-  await expectNeighborFocused(memos.restore);
 });
 
 // 確かめの画面の動き(「キャンセル」を選んだ状態で開く・Esc で閉じる等)は、ConfirmDialog のテストで確かめている
@@ -147,16 +129,6 @@ describe("完全に削除の確かめ", () => {
     };
     await expectAnnounced("完全に削除しました。", confirmed);
     await expectAnnounced("完全に削除しました。", confirmed);
-  });
-
-  it("確かめて消したら、ゴミ箱の中の隣のカードを選ぶ。やめたら、何も覚えない", async () => {
-    await shown("本文");
-    await userEvent.click(deleteButton);
-    await userEvent.click(dialog.getByRole("button", { name: "キャンセル" }));
-    expect(rememberNeighbor).not.toHaveBeenCalled();
-    await userEvent.click(deleteButton);
-    await userEvent.click(dialog.getByRole("button", { name: "完全に削除" }));
-    await expectNeighborFocused(memos.deleteForever);
   });
 });
 
