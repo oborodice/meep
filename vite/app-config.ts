@@ -1,12 +1,18 @@
-// アプリの設定を、ビルドのときに読み込む(vite.config.ts から使う)
+// アプリの設定を、ビルドとデプロイのときに読み込む(vite.config.ts・cloudflare.config.ts から使う)
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import defaults, { type AppConfig } from "../app.config.ts";
 
-// 既定値(app.config.ts)に、自分の設定(local。ファイルがあれば)を重ねる。
-// 自分の設定はないこともあるため、まとめずにそのまま Node.js で読み込む(名前を変数で渡すと、まとめる対象にならない)
-export async function loadAppConfig(local: URL): Promise<AppConfig> {
-  const overrides: Partial<AppConfig> = existsSync(local) ? (await import(local.href)).default : {};
+// 既定値(app.config.ts)に、自分の設定(local。ファイルがあれば)を重ねる。local はテストで替える。
+// 自分の設定はないこともあるため、まとめずにそのまま Node.js で読み込む(名前を変数で渡すと、まとめる対象にならない)。
+// cloudflare.config.ts は Worker の型で確かめられ、URL の型が Node.js のものと違うため、文字にして渡す
+export async function loadAppConfig(
+  local = new URL("../app.config.local.ts", import.meta.url),
+): Promise<AppConfig> {
+  const overrides: Partial<AppConfig> = existsSync(fileURLToPath(local.href))
+    ? (await import(local.href)).default
+    : {};
   return { ...defaults, ...overrides };
 }
 

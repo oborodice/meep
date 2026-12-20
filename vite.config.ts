@@ -8,7 +8,7 @@ import { buildId } from "./vite/build-id.ts";
 import { classicScript } from "./vite/classic-script.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
-const appConfig = await loadAppConfig(new URL("./app.config.local.ts", import.meta.url));
+const appConfig = await loadAppConfig();
 
 // アプリの色。manifest と index.html の theme-color(%THEME_COLOR% に入れる)に使う。
 // アイコン(public/icon.svg・public/maskable.svg)の光の色と、画面の主の色(src/app.css の --color-primary)は、

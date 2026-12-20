@@ -26,7 +26,8 @@ $ npm run preview   # builds, then serves at http://localhost:4173
 
 ## Configuration
 
-- The defaults (the app name and description) are in [`app.config.ts`](app.config.ts).
+- The defaults (the app name, the description, and the name of the Worker, D1 database and R2 bucket created on Cloudflare) are in [`app.config.ts`](app.config.ts).
+- To host more than one Meep on the same Cloudflare account, give each a different `resourceName`. Changing it later creates a new Worker, D1 database and R2 bucket; existing data is not moved.
 - To change them, create `app.config.local.ts` (ignored by git) and set only what you want to change.
 - Settings are read when the dev server starts or the app is built, so restart the dev server after changing them.
 
