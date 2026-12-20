@@ -19,16 +19,20 @@ function stubLocation(start: string) {
       return path;
     },
   });
-  vi.stubGlobal("history", {
-    pushState: vi.fn((_state: unknown, _title: string, url: string) => {
+  const stub = {
+    state: null as unknown,
+    pushState: vi.fn((state: unknown, _title: string, url: string) => {
       entries.push(url);
       path = url;
+      stub.state = state;
     }),
-    replaceState: vi.fn((_state: unknown, _title: string, url: string) => {
+    replaceState: vi.fn((state: unknown, _title: string, url: string) => {
       entries[entries.length - 1] = url;
       path = url;
+      stub.state = state;
     }),
-  });
+  };
+  vi.stubGlobal("history", stub);
   vi.stubGlobal("addEventListener", events.addEventListener.bind(events));
 }
 
@@ -80,6 +84,16 @@ describe("切り替える(go)", () => {
     route.go(categoryRoute("c2"));
     expect(route.current).toEqual(categoryRoute("c2"));
     expect(entries).toEqual(["/category/c1", "/category/c2"]);
+  });
+
+  it("重ねたもの(引き出したサイドバー)の印の上から移ったら、印を移った画面に置き換える(閉じるときに戻らず、「戻る」も空振りしないように)", async () => {
+    const route = await load();
+    // 重ねたものを開いて、印を足した(URL は変えない)
+    history.pushState({ layer: 1 }, "", "/");
+    route.go(TRASH);
+    expect(route.current).toEqual(TRASH);
+    expect(entries).toEqual(["/", "/trash"]);
+    expect(history.state).toBeNull();
   });
 
   it("戻ったら、前の画面に戻す", async () => {

@@ -5,6 +5,7 @@
   import IconButton from "../ui/IconButton.svelte";
   import { categories } from "../categories/categories.svelte";
   import { route } from "./route.svelte";
+  import { openBackLayer } from "./back-layer";
   import { ROUTE_NAMES } from "./routes";
   import PageTitle from "./PageTitle.svelte";
   import RouteAnnouncer from "./RouteAnnouncer.svelte";
@@ -123,6 +124,14 @@
     ) {
       narrowMenu?.focus();
     }
+  });
+
+  // 引き出している間は、スマホの「戻る」で閉じ、画面は移らない(後ろの画面だけが移り、アプリから出ることもあったため)。
+  // 画面を選んで閉じたときは、印は選んだ画面に置き換わっていて、戻さない(back-layer.ts)
+  $effect(() => {
+    if (!drawerOpen) return;
+    const layer = openBackLayer(() => (drawerOpen = false));
+    return () => layer.dispose();
   });
 
   // 画面が古くなると、サイドバーのカテゴリのボタンを止める(Sidebar.svelte)。引き出している間にそこを選んでいたら、

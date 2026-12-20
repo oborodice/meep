@@ -1,7 +1,7 @@
 import { APP_NAME } from "#shared/app";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-svelte";
+import { cleanup, render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
 import { THEME_KEY } from "./lib/theme/theme";
@@ -67,6 +67,17 @@ beforeEach(() => {
   resetMemos();
   resetCategories();
   resetSyncStatus();
+});
+
+// 大きく見る画面・狭い画面で引き出したサイドバーは、履歴に印を足し、消えるときに戻す。
+// 戻り終えるのを待つ(待たないと、次のテストで足した印が戻されてしまう)
+let mark: ReturnType<typeof markHistory>;
+beforeEach(() => {
+  mark = markHistory();
+});
+afterEach(async () => {
+  cleanup();
+  await mark.settled();
 });
 
 // 同期の知らせと「元に戻す」の知らせが、出るはずの状態にする(送れていないメモと、ゴミ箱に入れた直後のメモがある)
@@ -1046,15 +1057,8 @@ it("文字の間・行の高さを広げても(利用者のスタイル)、書�
 });
 
 describe("画像の拡大表示", () => {
-  let mark: ReturnType<typeof markHistory>;
-
-  beforeEach(() => {
-    mark = markHistory();
-  });
-
-  afterEach(async () => {
+  afterEach(() => {
     viewer.close();
-    await mark.settled();
   });
 
   it("カードの画像を押すと、大きく見る画面を出し、閉じると一覧に戻る", async () => {
