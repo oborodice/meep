@@ -11,7 +11,7 @@
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
   import { keepFocus } from "../../focus/keep-focus";
   import { CardFocus } from "./card-focus.svelte";
-  import CardBody from "./CardBody.svelte";
+  import CardBody, { CARD_FRAME } from "./CardBody.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import { LinkBubble } from "./link/link-bubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
@@ -111,10 +111,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <article
   data-memo-id={memo.id}
-  class={[
-    "card isolate bg-base-100 border border-line selected-frame",
-    dropZone.over && DROP_OUTLINE,
-  ]}
+  class={[CARD_FRAME, dropZone.over && DROP_OUTLINE]}
   bind:this={article}
   {onpointerdown}
   {onclick}

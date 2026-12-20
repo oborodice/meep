@@ -2,6 +2,7 @@
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import { signOut } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
+  import { RETRY_MESSAGE } from "../sync/outdated";
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion from "../ui/LiveRegion.svelte";
   import BusyLabel from "../ui/BusyLabel.svelte";
@@ -49,7 +50,7 @@
       error = "サインアウトできませんでした。更新してから、再度試してください。";
       outdated = true;
     } else if (result.kind === "failed") {
-      error = "サインアウトできませんでした。通信の状態を確認し、再度試してください。";
+      error = `サインアウトできませんでした。${RETRY_MESSAGE}`;
     }
   }
 </script>

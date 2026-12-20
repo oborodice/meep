@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  // メモのカードの枠。全てのメモのカードとゴミ箱のカードで揃える
+  export const CARD_FRAME = "card isolate bg-base-100 border border-line selected-frame";
+</script>
+
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLTextareaAttributes } from "svelte/elements";
