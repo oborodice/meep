@@ -539,16 +539,21 @@ export async function deleteCategory(id: string): Promise<boolean> {
 }
 
 // 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
-// 画像は作った後に変えないため、同じ ID で2度呼ぶことは考えない
-export function putImage(id: string, images: Readonly<Record<ImageKind, Blob>>): void {
+// 画像は作った後に変えないため、同じ ID で2度呼ぶことは考えない。
+// 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
+export async function putImage(
+  id: string,
+  images: Readonly<Record<ImageKind, Blob>>,
+): Promise<boolean> {
   const stored = Promise.all(IMAGE_KINDS.map((kind) => toStoredImage(id, kind, images[kind])));
   // 読めなくても、ほかの読み書きは止めない(失敗は、下の書き込みで知らせる)
   imagesRead = Promise.all([imagesRead, stored]).catch(() => undefined);
-  writeWithOutbox(
+  const written = await writeWithOutbox(
     "images",
     id,
     // connection() が読み終えるまで待つため、ここではもう読み終えている(待ってもトランザクションは終わらない)
     async (store) => Promise.all((await stored).map((image) => store.put(image))),
     () => ({ store: "images", op: "put" }),
   );
+  return written !== undefined;
 }

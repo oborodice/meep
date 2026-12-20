@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { categories, counters, memos } from "./schema";
 import { changedSince, markDeleted, upsertUnlessDeleted } from "./synced";
@@ -107,6 +108,15 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       await markDeleted(db, table, [id], NOW + 1);
       expect((await changedSince(db, table, since)).rows).toEqual([]);
       expect(await deletedAt(id)).toBe(NOW);
+    });
+
+    it("渡した条件に合わない行には何もしない", async () => {
+      const [kept, deleted] = [newId(), newId()];
+      for (const id of [kept, deleted]) await save(id);
+
+      await markDeleted(db, table, [kept, deleted], NOW, eq(table.id, deleted));
+      expect(await deletedAt(kept)).toBeNull();
+      expect(await deletedAt(deleted)).toBe(NOW);
     });
 
     it("サーバにない行には何もしない", async () => {

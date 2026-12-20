@@ -152,6 +152,36 @@ describe("画像を付けて書く", () => {
       ]),
     );
   });
+
+  it("端末に書けなかった画像は、メモに付けずに保存し、画面のメモからも外す(中身がどこにもない画像を指さないように)", async () => {
+    const { memos, getMemo, getOutbox, helpers } = await load();
+    silenceErrors();
+    helpers.failNextWrite();
+    const added = memos.add("", null, [resized("a"), resized("b")]);
+    const [, b] = added.images;
+
+    await idle();
+    expect(await getMemo(added.id)).toEqual({ ...added, images: [b] });
+    expect(inList(memos, added.id)!.images).toEqual([b]);
+    expect(await getOutbox()).toEqual(
+      expect.arrayContaining([
+        helpers.entry(b.id, "put", "images"),
+        helpers.entry(added.id, "patch"),
+      ]),
+    );
+    expect(await getOutbox()).toHaveLength(2);
+  });
+
+  it("画像を書き終える前に1枚外しても、メモは消えずに、外した後の中身で保存する(後の保存も、画像を書き終えるのを待つ)", async () => {
+    const { memos, getMemo } = await load();
+    const added = memos.add("", null, [resized("a"), resized("b")]);
+    const [a, b] = added.images;
+    memos.removeImage(added.id, a.id);
+
+    await idle();
+    expect(inList(memos, added.id)!.images).toEqual([b]);
+    expect(await getMemo(added.id)).toEqual(inList(memos, added.id));
+  });
 });
 
 describe("カードで画像を付け足す・外す", () => {
@@ -193,6 +223,18 @@ describe("カードで画像を付け足す・外す", () => {
     );
     expect(await getOutbox()).toHaveLength(3);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
+  });
+
+  it("端末に書けなかった画像は、付け足さずに保存し、画面のメモからも外す", async () => {
+    const { memos, getMemo, helpers } = await loadWithImages();
+    silenceErrors();
+    helpers.failNextWrite();
+    memos.addImages("b", [resized("x")]);
+
+    await idle();
+    const b = { ...writtenAt("b", 2), updatedAt: NOW, images: [memoImage("i1"), memoImage("i2")] };
+    expect(await getMemo("b")).toEqual(b);
+    expect(inList(memos, "b")).toEqual(b);
   });
 
   it("付け足した画像は、すぐに端末から読める(カードのサムネイルが、付けた直後に読むため)", async () => {

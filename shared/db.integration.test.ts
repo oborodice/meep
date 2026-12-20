@@ -466,21 +466,22 @@ describe("画像", () => {
     return slow;
   }
 
-  it("付けた画像は、書き終えるのを待たずに読んでも、読める(後から呼んだ読み書きは、画像を書いた後に動く)", async () => {
-    putImage("i", slowImages("i"));
+  it("付けた画像は、書き終えるのを待たずに読んでも、読める(後から呼んだ読み書きは、画像を書いた後に動く)。書けたら true で知らせる", async () => {
+    const written = putImage("i", slowImages("i"));
     const [large, outbox] = await Promise.all([getImage("i", "large"), getOutbox()]);
     expect(await large?.text()).toBe("i-large");
     expect(outbox).toEqual([entry("i", "put", "images")]);
+    await expect(written).resolves.toBe(true);
   });
 
-  it("中身を読めない画像は、書けなかったと知らせ、画像も送信待ちも残さない。その後の読み書きは止まらない", async () => {
+  it("中身を読めない画像は、書けなかったと知らせ(false で解決する)、画像も送信待ちも残さない。その後の読み書きは止まらない", async () => {
     silenceErrors();
     const failed = vi.fn();
     onWriteFailed(failed);
     const unreadable = images("i");
     unreadable.large.arrayBuffer = () => Promise.reject(new Error("unreadable"));
-    putImage("i", unreadable);
-    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    await expect(putImage("i", unreadable)).resolves.toBe(false);
+    expect(failed).toHaveBeenCalledOnce();
 
     expect(await getImage("i", "large")).toBeUndefined();
     expect(await getImage("i", "thumb")).toBeUndefined();

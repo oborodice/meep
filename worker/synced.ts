@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import type { SQLiteInsertValue } from "drizzle-orm/sqlite-core";
 import { categories, memos } from "./schema";
@@ -30,19 +30,20 @@ export async function changedSince<T extends SyncedTable>(
 // 削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。1件ずつ別の番号を振る。
 // 中身(メモの本文と画像の一覧・カテゴリの名前)は空にする。端末は削除の印の付いた行から ID しか使わず、
 // 残すと、消したはずの内容がずっとサーバに残り、新しい端末にも送られ続けるため。
-// すでに削除済みのもの・サーバにないものには何もしない(同じ削除を何度送っても結果は変わらない)
+// すでに削除済みのもの・サーバにないもの・条件(where)に合わなくなったものには何もしない(同じ削除を何度送っても結果は変わらない)
 export async function markDeleted(
   db: DrizzleD1Database,
   table: SyncedTable,
   ids: readonly string[],
   now: number,
+  where?: SQL,
 ): Promise<void> {
   const cleared = table === memos ? { body: "", images: [] } : { name: "" };
   const [first, ...rest] = ids.map((id) =>
     db
       .update(table)
       .set({ ...cleared, deletedAt: now, seq: currentSeq })
-      .where(and(eq(table.id, id), isNull(table.deletedAt))),
+      .where(and(eq(table.id, id), isNull(table.deletedAt), where)),
   );
   if (first) await withNextSeq(db, [first, ...rest]);
 }

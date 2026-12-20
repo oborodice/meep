@@ -95,6 +95,20 @@ describe("どのメモにも付いていない画像を消す", () => {
     expect(await stored(id)).toEqual([false, false]);
   });
 
+  it("一覧を読んでいる間にメモに付け直された画像は、消さない", async () => {
+    const id = newId();
+    await upload(id);
+    const bucket = {
+      async list(options: R2ListOptions) {
+        await save(newId(), "本文", { images: [memoImage(id)] });
+        return env.IMAGES.list(options);
+      },
+      delete: (keys: string[]) => env.IMAGES.delete(keys),
+    } as unknown as R2Bucket;
+    await purgeOrphanImages(drizzle(env.DB), bucket, (await uploadedAt(id)) + 100 * DAY_MS);
+    expect(await stored(id)).toEqual([true, true]);
+  });
+
   it("画像の置き場所の外にあるものには触れない", async () => {
     const id = newId();
     await upload(id);

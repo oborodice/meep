@@ -10,20 +10,20 @@ import { memos } from "./schema";
 // ゴミ箱に入れた時刻は、画面から入れたなら端末の時計で付くため、端末の時計がずれていれば、その分だけ早く・遅く消える
 // (外部用の API から入れたなら、サーバの時計で付く)
 export async function purgeExpiredTrash(db: DrizzleD1Database, now: number): Promise<void> {
+  const expiredInTrash = and(
+    isNotNull(memos.trashedAt),
+    lte(memos.trashedAt, now - TRASH_DAYS * DAY_MS),
+  );
   const expired = await db
     .select({ id: memos.id })
     .from(memos)
-    .where(
-      and(
-        isNotNull(memos.trashedAt),
-        lte(memos.trashedAt, now - TRASH_DAYS * DAY_MS),
-        isNull(memos.deletedAt),
-      ),
-    );
+    .where(and(expiredInTrash, isNull(memos.deletedAt)));
+  // 選んでから消すまでの間に、ゴミ箱から戻されたメモを消さないよう、消すときにも確かめる
   await markDeleted(
     db,
     memos,
     expired.map(({ id }) => id),
     now,
+    expiredInTrash,
   );
 }

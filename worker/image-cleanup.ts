@@ -20,8 +20,7 @@ export async function purgeOrphanImages(
   bucket: R2Bucket,
   now: number,
 ): Promise<void> {
-  const rows = await db.select({ images: memos.images }).from(memos).where(isNull(memos.deletedAt));
-  const used = new Set(rows.flatMap(({ images }) => images.map(({ id }) => id)));
+  const used = await usedImageIds(db);
   const oldest = now - ORPHAN_IMAGE_DAYS * DAY_MS;
 
   // 一覧は、何回かに分けて返る(1回に最大1000件)
@@ -35,7 +34,17 @@ export async function purgeOrphanImages(
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
 
-  for (let i = 0; i < orphans.length; i += MAX_DELETE_KEYS) {
-    await bucket.delete(orphans.slice(i, i + MAX_DELETE_KEYS));
+  // 一覧を読んでいる間に、古い画像をメモに付け直す変更が届いているかもしれないため、消す直前に読み直す
+  // (読み直さないと、付け直した画像が消え、どの端末でも見られなくなる)
+  const usedNow = await usedImageIds(db);
+  const deleting = orphans.filter((key) => !usedNow.has(imageIdOf(key)));
+  for (let i = 0; i < deleting.length; i += MAX_DELETE_KEYS) {
+    await bucket.delete(deleting.slice(i, i + MAX_DELETE_KEYS));
   }
+}
+
+// どれかのメモ(削除したメモを除く。ゴミ箱のメモは含む)に付いている画像の ID
+async function usedImageIds(db: DrizzleD1Database): Promise<Set<string>> {
+  const rows = await db.select({ images: memos.images }).from(memos).where(isNull(memos.deletedAt));
+  return new Set(rows.flatMap(({ images }) => images.map(({ id }) => id)));
 }
