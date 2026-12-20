@@ -16,13 +16,17 @@ type Current = {
 // 本文の上に重ねて出す(カードの高さを変えないように)
 export class LinkBubble {
   // 出している URL と、吹き出しを置く目安の位置。出していないときは null
-  current = $state<Current | null>(null);
+  #current = $state<Current | null>(null);
   // 入力欄と吹き出しの要素。どちらも、離れた先が自分たちかを見るときに読むだけで、画面の表示には使わないため、
   // $state にせず、付けたときに覚える(attachTextarea・attachBubble)
   #textarea: HTMLTextAreaElement | undefined;
   #bubble: HTMLElement | undefined;
   // Esc で閉じたときのカーソルの位置。カーソルを動かすまでは出し直さない(選び直したときの update で、また出ないように)
   #closedAt: number | null = null;
+
+  get current(): Current | null {
+    return this.#current;
+  }
 
   // 入力欄・吹き出しに付ける({@attach bubble.attachTextarea}・{@attach bubble.attachBubble})。
   // どちらもアロー関数にしているのは、関数だけを渡しても this がこの LinkBubble を指すように。
@@ -49,7 +53,7 @@ export class LinkBubble {
     const caret = selectionStart === selectionEnd ? selectionStart : null;
     if (caret !== this.#closedAt) this.#closedAt = null;
     const found = caret !== null && this.#closedAt === null ? urlAt(value, caret) : null;
-    this.current = found && {
+    this.#current = found && {
       url: found.url,
       ...this.#position(textarea, found.start, selectionStart),
     };
@@ -58,7 +62,7 @@ export class LinkBubble {
   // 入力欄・吹き出しから離れたときに呼ぶ。入力欄から吹き出しへ移るとき(Tab)と、その逆は、消さずに残す
   hideUnlessTo(next: EventTarget | null) {
     if (next === this.#bubble || next === this.#textarea) return;
-    this.current = null;
+    this.#current = null;
     this.#closedAt = null;
   }
 
@@ -66,12 +70,12 @@ export class LinkBubble {
   // 手前の1つだけを閉じるため、ほかの Esc(狭い画面のサイドバーを閉じる。AppShell.svelte)には、済んだと伝える(preventDefault)。
   // 選択は動かさない。吹き出しを選んでいたら、吹き出しと一緒に消えないよう、入力欄に戻す
   closeOnEscape = (e: KeyboardEvent) => {
-    if (!this.current || e.key !== "Escape" || e.isComposing) return;
+    if (!this.#current || e.key !== "Escape" || e.isComposing) return;
     e.preventDefault();
     const textarea = this.#textarea;
     this.#closedAt = textarea?.selectionStart ?? null;
     if (document.activeElement === this.#bubble) textarea?.focus();
-    this.current = null;
+    this.#current = null;
   };
 
   // 吹き出しを置く({@attach} で吹き出しに付け、current が変わるたびに呼ぶ)。幅は出してみないと分からないため、出した後に決める。

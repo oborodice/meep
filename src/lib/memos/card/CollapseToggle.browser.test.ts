@@ -3,16 +3,19 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { Collapsible } from "./collapsible.svelte";
 import CollapseToggle from "./CollapseToggle.svelte";
+import { measure, measuredTextarea } from "../../../test/measured-textarea";
 import { tooltipText } from "../../../test/tooltip";
 
-// 長いか・開いているかは、本物の Collapsible の値を直接変えて決める(測る処理は collapsible のテストで確かめている)
-
 const button = page.getByRole("button");
+// 1行を超えたら長い(measured-textarea.ts の入力欄の1行には「あ」が9文字入る)。
+// 入力欄は1行分の高さにする(既定の2行のままだと、1行の本文でも中身の高さが2行分になるため)
+const LONG = "あ".repeat(10);
 
-function collapsible(long: boolean, expanded = false): Collapsible {
-  const c = new Collapsible();
-  c.long = long;
-  c.expanded = expanded;
+// 長いかは、本物の Collapsible に入力欄を付けて測らせて決める(測り方は collapsible のテストで確かめている)
+function collapsible(long: boolean, input = measuredTextarea("")): Collapsible {
+  const c = new Collapsible(1);
+  measure(input, long ? LONG : "あ", { rows: 1, overflowHidden: true });
+  onTestFinished(c.attach(input));
   return c;
 }
 
@@ -28,7 +31,7 @@ it("読み上げの名前は、押すと何が起きるかで、たたんでい�
   const c = collapsible(true);
   await render(CollapseToggle, { collapsible: c, card: () => card, name: NAME });
   await expect.element(button).toHaveAccessibleName("「買い物」を全て表示");
-  c.expanded = true;
+  c.expand();
   await expect.element(button).toHaveAccessibleName("「買い物」を折りたたむ");
   // 名前で押すと何が起きるかを伝えるため、開いているかは別に伝えない(二重に伝えると紛らわしい)
   expect(button.element().hasAttribute("aria-expanded")).toBe(false);
@@ -38,7 +41,7 @@ it("吹き出しの名前は、たたんでいる間は「全て表示」、開�
   const c = collapsible(true);
   await render(CollapseToggle, { collapsible: c, card: () => card, name: NAME });
   expect(await tooltipText(button)).toBe("全て表示");
-  c.expanded = true;
+  c.expand();
   expect(await tooltipText(button)).toBe("折りたたむ");
 });
 
@@ -47,7 +50,7 @@ it("山形は、たたんでいる間は下向き、開いている間は上向�
   await render(CollapseToggle, { collapsible: c, card: () => card, name: NAME });
   const chevron = () => getComputedStyle(button.element().querySelector("svg")!).rotate;
   expect(chevron()).toBe("none");
-  c.expanded = true;
+  c.expand();
   await expect.poll(chevron).toBe("180deg");
 });
 
@@ -73,13 +76,14 @@ it("選んでいる間に、ほかの端末・タブで本文が短くなって�
   const card = document.body.appendChild(document.createElement("article"));
   onTestFinished(() => card.remove());
   const body = card.appendChild(document.createElement("textarea"));
-  const c = collapsible(true);
+  const c = collapsible(true, body);
   await render(CollapseToggle, {
     target: card,
     props: { collapsible: c, card: () => card, name: NAME },
   });
   (button.element() as HTMLElement).focus();
-  c.long = false;
+  body.value = "あ";
+  c.measure();
   await expect.element(button).not.toBeInTheDocument();
   expect(document.activeElement).toBe(body);
 });
