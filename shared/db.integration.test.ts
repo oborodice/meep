@@ -4,7 +4,7 @@ import { MEMO_FIELDS, type MemoField } from "./api";
 import {
   applyRemoteMemos,
   applyRemoteCategories,
-  deleteAll,
+  deleteDatabase,
   deleteCategory,
   deleteMemo,
   getAllCategories,
@@ -666,9 +666,9 @@ describe("新しい版に譲る(このファイルの最後)", () => {
 });
 
 // 「新しい版に譲る」の後に置く。消すとアプリの接続が閉じて戻らないため
-describe("全部消す(deleteAll。このファイルの最後)", () => {
+describe("全部消す(deleteDatabase。このファイルの最後)", () => {
   it("データベースごと消す(メモ・カテゴリ・画像・送信待ち・受け取った番号の、どれも残らない)", async () => {
-    await deleteAll();
+    await deleteDatabase();
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain("meep");
   });
 });

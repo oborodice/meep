@@ -1,4 +1,4 @@
-import { deleteDB as deleteDatabase } from "idb";
+import { deleteDB } from "idb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
@@ -1079,7 +1079,7 @@ describe("受け取った変更(applyRemote)", () => {
   it("端末の保存を譲った後に書けなかった編集は、書き直さない(書けないまま、ほかのタブのサインアウトを待たせないように)", async () => {
     const { memos, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await deleteDatabase("meep");
+    await deleteDB("meep");
     memos.update("a", "書けなかった編集");
     await wait(SAVE_DELAY_MS);
     await idle();

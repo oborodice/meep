@@ -28,7 +28,7 @@ const SEND_LOCK = "meep-send";
 // 2か所が同じ送信待ちを同時に送ると、古い内容が後から届いて、新しい内容を上書きすることがあるため。
 // ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)
 export function sendAll(): Promise<void> {
-  return withSendLock(sendOutbox);
+  return withSendLock(sendQueued);
 }
 
 // 端末全体で送ることと重ねずに、task を行う(送るのと同じロックを取る)。
@@ -40,7 +40,7 @@ export function withSendLock<T>(task: () => Promise<T>): Promise<T> {
 }
 
 // メモの応答で、サーバに置かれていない画像を積み直したら、送信待ちを読み直して、その画像も送る
-async function sendOutbox(): Promise<void> {
+async function sendQueued(): Promise<void> {
   let requeued: boolean;
   do {
     requeued = false;

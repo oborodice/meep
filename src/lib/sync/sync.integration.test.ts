@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CategoriesResponse, MemosResponse } from "#shared/api";
 import { server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
-import { deleteDB as deleteDatabase } from "idb";
+import { deleteDB } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
 import { silenceErrors } from "../../test/console";
@@ -781,7 +781,7 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     await idle();
     expect(syncStatus.outdated).toBe(false);
 
-    await deleteDatabase("meep");
+    await deleteDB("meep");
     expect(syncStatus.outdated).toBe(true);
   });
 
@@ -792,7 +792,7 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     await idle();
     expect(await pollLockFree()).toBe(false);
 
-    await deleteDatabase("meep");
+    await deleteDB("meep");
     expect(await pollLockFree()).toBe(true);
   });
 });

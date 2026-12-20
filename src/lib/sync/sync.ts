@@ -51,10 +51,10 @@ export function startSync(): void {
   onQueued(() => {
     syncStatus.setSaveFailed(false);
     void syncStatus.refresh();
-    void sendOutbox();
+    void requestSend();
     if (document.visibilityState === "hidden") requestBackgroundSync();
   });
-  addEventListener("online", () => void sendOutbox());
+  addEventListener("online", () => void requestSend());
   // ウィンドウを選んだときも、PULL_INTERVAL_MS を待たずに受け取る。ほかのアプリに移っていて、ブラウザに戻ってきたときは、
   // タブは見えたままで visibilitychange が起きないため。タブを切り替えて戻ったときは両方起きるが、受け取りが重なるだけで害はない。
   // ウィンドウを選んだまま(ほかのアプリに移らず)スマホで書いて戻ってきたときは、どちらも起きない
@@ -63,14 +63,14 @@ export function startSync(): void {
     if (document.visibilityState === "visible") {
       // 裏にある間に Service Worker が送った分を、数え直す
       void syncStatus.refresh();
-      void sendOutbox();
+      void requestSend();
     } else {
       requestBackgroundSync();
     }
     updatePolling();
   });
   void syncStatus.refresh();
-  void sendOutbox();
+  void requestSend();
   updatePolling();
 }
 
@@ -93,7 +93,7 @@ function requestBackgroundSync(): void {
 export function resumeSync(): void {
   stopped = false;
   updatePolling();
-  void sendOutbox();
+  void requestSend();
 }
 
 // 送ることも受け取ることも止め、送っている最中・受け取りの最中のものが終わるまで待つ(サインアウトで端末のデータを消す前に呼ぶ。
@@ -108,7 +108,7 @@ export async function pauseSync(): Promise<void> {
 // 受け取りの最中なら、送るのはその受け取りが終わるのを待つ(同じロックのため)。そのため、送り終えた後の受け取りは、
 // 押した後に始まった新しい受け取りになる(押す前に始まった受け取りの中身には、押す直前のほかの端末の変更が入っていないかもしれない)
 export async function syncNow(): Promise<boolean> {
-  if (!(await sendOutbox())) return false;
+  if (!(await requestSend())) return false;
   return pull();
 }
 
@@ -150,7 +150,7 @@ function paused(): boolean {
 }
 
 // 送信待ちを全部送り、送れたかを返す。送っている最中に呼ばれたら、終わった後にもう一度送り、その終わりを待つ
-function sendOutbox(): Promise<boolean> {
+function requestSend(): Promise<boolean> {
   if (paused()) return Promise.resolve(false);
   if (sending) {
     sendAgain = true;
@@ -180,7 +180,7 @@ async function runSend(): Promise<boolean> {
     if (askUser(error)) return false;
     console.error(error);
     syncStatus.setFailing(true);
-    retryTimer = setTimeout(sendOutbox, retryDelay);
+    retryTimer = setTimeout(requestSend, retryDelay);
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
     return false;
   }

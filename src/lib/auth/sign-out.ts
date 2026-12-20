@@ -1,6 +1,6 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
-import { deleteAll, getOutbox } from "#shared/db";
+import { deleteDatabase, getOutbox } from "#shared/db";
 import { memos } from "../memos/memos.svelte";
 import { pauseSync, resumeSync, syncNow } from "../sync/sync";
 import { syncStatus } from "../sync/sync-status.svelte";
@@ -72,7 +72,7 @@ export async function signOut({ discardUnsent = false } = {}): Promise<SignOutRe
       resumeSync();
       return failure;
     }
-    await deleteAll();
+    await deleteDatabase();
   } catch (error) {
     console.error(error);
     return { kind: "failed" };
