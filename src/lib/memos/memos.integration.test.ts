@@ -720,6 +720,62 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
     expect(browser.otherTabs.posted).toEqual([]);
   });
 
+  it("端末から消せなければ、少し置いて消し直し、消せたら、ほかのタブに知らせる(読み込み直しても戻らないように)", async () => {
+    const { memos, getMemo, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.deleteForever("b");
+    await idle();
+    expect(await getMemo("b")).toBeDefined();
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getMemo("b")).toBeUndefined();
+    expect(await getOutbox()).toEqual([helpers.entry("b", "delete")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
+  });
+
+  it("消し直すまでに、ほかで戻されたメモは、消さない", async () => {
+    const { memos, getMemo, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.deleteForever("b");
+    await idle();
+    memos.applyOutsideChanges({ saved: [writtenAt("b", 2)], deleted: [] });
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getMemo("b")).toBeDefined();
+    expect(ids(memos.list)).toEqual(["c", "b", "a"]);
+  });
+
+  it("消し直すまでに、ほかで消されたメモは、消し直さず、全てのタブの保存を待つ処理も待たせない", async () => {
+    const { memos, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.deleteForever("b");
+    await idle();
+    memos.applyOutsideChanges({ saved: [], deleted: ["b"] });
+
+    let done = false;
+    void memos.saveAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(true);
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("消せないままなら、全てのタブの保存を待つ処理(サインアウト)が、書けていないものとして数える", async () => {
+    const { memos, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failWrites();
+    memos.deleteForever("b");
+    await idle();
+
+    let failedWrites: string[] | undefined;
+    void memos.saveAllTabs().then((ids) => (failedWrites = ids));
+    await advanceClock(SIGN_OUT_WAIT_MS);
+    expect(failedWrites).toEqual(["b"]);
+  });
+
   it("ゴミ箱の中のメモも消す。取り消しを出していれば消す(もう戻せないため)", async () => {
     const { memos, getMemo } = await loadThree();
     memos.moveToTrash("b");

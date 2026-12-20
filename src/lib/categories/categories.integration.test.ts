@@ -4,12 +4,15 @@ import { category } from "#shared/test/categories";
 import { silenceErrors } from "#shared/test/console";
 import { memo } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
-import { idle, useFakeClock } from "../../test/clock";
+import { idle, useFakeClock, advanceClock } from "../../test/clock";
+import { SIGN_OUT_WAIT_MS } from "../memos/edit-locks";
 
 // 作った・変えた時刻(Date.now)。偽の時計で、この時刻から始める
 const NOW = 1_000_000;
 
 let browser: Browser;
+
+type Categories = (typeof import("./categories.svelte"))["categories"];
 
 beforeEach(() => {
   useFakeClock(NOW);
@@ -240,6 +243,110 @@ describe("消す", () => {
     await idle();
     expect(await getOutbox()).toEqual([]);
   });
+});
+
+describe("端末に書けなかったとき", () => {
+  it("足したカテゴリは、少し置いて書き直し、書けたら、ほかのタブに知らせる(読み込み直しても失わないように)", async () => {
+    const { categories, getCategory, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    const added = categories.add("買い物")!;
+    await idle();
+    expect(await getCategory(added.id)).toBeUndefined();
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getCategory(added.id)).toEqual(added);
+    expect(await getOutbox()).toEqual([helpers.entry(added.id, "put", "categories")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [added.id], deleted: [] }]);
+  });
+
+  it("書き直しを待っている間に名前を変え直したら、後の名前だけを書く(前の名前の書き直しで戻さない)", async () => {
+    const { categories, getCategory, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const freeSpace = helpers.failWrites();
+    categories.rename("b", "書けなかった名前");
+    await idle();
+    freeSpace();
+    categories.rename("b", "後の名前");
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getCategory("b")).toEqual(
+      category("b", "後の名前", { position: 1, updatedAt: NOW }),
+    );
+  });
+
+  it("書き直すまでに、受け取った変更で置き換わったカテゴリは、書き直さない(受け取った行を、また送らないように)", async () => {
+    const { categories, getCategory, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    categories.rename("b", "書けなかった名前");
+    await idle();
+    const received = category("b", "ほかの端末の名前", { position: 1, updatedAt: 5 });
+    categories.applyOutsideChanges({ saved: [received], deleted: [] });
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getCategory("b")).toEqual(category("b", "b", { position: 1 }));
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("書き直すまでに、ほかで消されたカテゴリは、書き直さない(消されたカテゴリを戻さないように)", async () => {
+    const { categories, getCategory, helpers, categoryHelpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    categories.rename("b", "書けなかった名前");
+    await idle();
+    await categoryHelpers.removeCategory("b");
+    categories.applyOutsideChanges({ saved: [], deleted: ["b"] });
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getCategory("b")).toBeUndefined();
+  });
+
+  it("消したカテゴリは、少し置いて消し直し、消せたら、ほかのタブに知らせる", async () => {
+    const { categories, getCategory, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    categories.remove("b");
+    await idle();
+    expect(await getCategory("b")).toBeDefined();
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getCategory("b")).toBeUndefined();
+    expect(await getOutbox()).toEqual([helpers.entry("b", "delete", "categories")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
+  });
+
+  it("消し直すまでに、ほかで戻されたカテゴリは、消さない", async () => {
+    const { categories, getCategory, helpers, RETRY_DELAY_MS } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    categories.remove("b");
+    await idle();
+    categories.applyOutsideChanges({ saved: [category("b", "b", { position: 1 })], deleted: [] });
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(await getCategory("b")).toBeDefined();
+    expect(ids(categories.list)).toEqual(["a", "b", "c"]);
+  });
+
+  it.each([
+    ["足す", (c: Categories) => c.add("書けないカテゴリ")!.id],
+    ["名前を変える", (c: Categories) => (c.rename("b", "書けない名前"), "b")],
+    ["消す", (c: Categories) => (c.remove("b"), "b")],
+  ])(
+    "書けないままなら、全てのタブの保存を待つ処理(サインアウト)が、書けていないものとして数える(%s)",
+    async (_, change) => {
+      const { categories, memos, helpers } = await loadThree();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      helpers.failWrites();
+      const id = change(categories);
+      await idle();
+
+      let failedWrites: string[] | undefined;
+      void memos.saveAllTabs().then((ids) => (failedWrites = ids));
+      await advanceClock(SIGN_OUT_WAIT_MS);
+      expect(failedWrites).toEqual([id]);
+    },
+  );
 });
 
 describe("受け取った変更(applyOutsideChanges)", () => {

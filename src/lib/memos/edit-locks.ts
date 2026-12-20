@@ -1,28 +1,30 @@
-// サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモがあれば、待つのをやめて伝える(waitForEditsInAllTabs)
+// サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモ・カテゴリがあれば、待つのをやめて伝える(waitForEditsInAllTabs)
 export const SIGN_OUT_WAIT_MS = 10_000;
 
 // 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック。サインアウトは排他で取り、
 // 全てのタブの編集が送信待ちに積まれるのを待つ(waitForEditsInAllTabs)。知らせで頼んで返事を待つのでは、
 // タブがいくつあるか分からず、時間で区切るしかないため、ロックにする
 const EDITS_LOCK = "meep-pending-edits";
-// 書けずに書き直しを待っている編集があるメモが、メモごとに共有で持つロック(名前の後ろにメモの ID を付ける)。
-// サインアウトが待ちきれないときに、全てのタブの分を数えるため(ロックは、どのタブが持っているものも一覧で読める)
+// 書けずに書き直しを待っている書き込みがあるメモ・カテゴリが、ID ごとに共有で持つロック(名前の後ろに ID を付ける)。
+// サインアウトが待ちきれないときに、全てのタブの分を数えるため(ロックは、どのタブが持っているものも一覧で読める)。
+// メモとカテゴリの ID は重ならず、サインアウトは、どちらも送れていないものとして同じに数えるため、名前を分けない
 const FAILED_WRITE_LOCK = "meep-failed-write:";
 
-// 持っている共有のロックと、外す関数(ロックの名前ごと)
+// 持っている共有のロックと、外す関数(持ち手ごと)
 const held = new Map<string, () => void>();
 
-// on の間、ロックを共有で持つ。続けて同じ値で呼んでも、持ち直さない
-function holdSharedLock(name: string, on: boolean): void {
-  const release = held.get(name);
+// on の間、ロックを共有で持つ。続けて同じ値で呼んでも、持ち直さない。
+// 持ち手(holder)を分けると、同じロックをこのタブで別々に持ち、別々に外せる
+function holdSharedLock(name: string, on: boolean, holder = name): void {
+  const release = held.get(holder);
   if (on && !release) {
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
     void navigator.locks.request(name, { mode: "shared" }, () => released);
-    held.set(name, release);
+    held.set(holder, release);
   } else if (!on && release) {
     release();
-    held.delete(name);
+    held.delete(holder);
   }
 }
 
@@ -31,12 +33,18 @@ export function setEditing(busy: boolean): void {
   holdSharedLock(EDITS_LOCK, busy);
 }
 
-// そのメモに、書けずに書き直しを待っている編集があるか
+// このタブに、書き込んでいる最中・書き直しを待っている、メモの編集のほかの書き込み(retry-write.ts)があるか。
+// メモの編集(setEditing)とは別に持つ(片方が終わって外したときに、もう片方の分まで外さないように)
+export function setWriting(busy: boolean): void {
+  holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:writes`);
+}
+
+// そのメモ・カテゴリに、書けずに書き直しを待っている書き込みがあるか
 export function setWriteFailed(id: string, failed: boolean): void {
   holdSharedLock(FAILED_WRITE_LOCK + id, failed);
 }
 
-// 全てのタブで、書けずに書き直しを待っている編集があるメモの ID
+// 全てのタブで、書けずに書き直しを待っている書き込みがあるメモ・カテゴリの ID
 async function failedWritesInAllTabs(): Promise<string[]> {
   const { held = [] } = await navigator.locks.query();
   const ids = held.flatMap(({ name }) =>
@@ -66,7 +74,7 @@ async function editsSavedWithin(ms: number): Promise<boolean> {
 
 // 全てのタブで、編集を書き終えるまで待つ。書き終えたら空を返す。
 // しばらく待っても、書けずに書き直しを待っている編集があれば(容量の不足等)、待つのをやめて、
-// そのメモの ID を返す(全てのタブの分。書けるまで待ち続けると、サインアウトが終わらないため)。
+// そのメモ・カテゴリの ID を返す(全てのタブの分。書けるまで待ち続けると、サインアウトが終わらないため)。
 // 書けていない編集がなく、打ち続けている等で待ちきれないだけなら、待ち続ける
 export async function waitForEditsInAllTabs(): Promise<string[]> {
   for (;;) {

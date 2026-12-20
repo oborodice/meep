@@ -8,6 +8,7 @@ import {
 } from "#shared/db";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
+import { cancelRetry, writeWithRetry } from "../memos/retry-write";
 import { connectOtherTabs } from "../sync/other-tabs";
 
 type Changes = AppliedChanges<Category>;
@@ -36,9 +37,12 @@ function normalize(name: string): string {
   return name.trim();
 }
 
-// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
+// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。書けなかったら、同じ行を書き直す
+// (書き直すまでに、名前を変え直す・消す・受け取ると、そちらに置き換わるため、古い行で戻さない)
 function store(category: Category): void {
-  otherTabs.notifyIfWritten(putCategory(category), { saved: [category.id], deleted: [] });
+  writeWithRetry(category.id, () =>
+    otherTabs.notifyIfWritten(putCategory(category), { saved: [category.id], deleted: [] }),
+  );
 }
 
 export const categories = {
@@ -103,7 +107,9 @@ export const categories = {
     if (i === -1) return;
     memos.trashMemosIn(id, categories.ids);
     all.splice(i, 1);
-    otherTabs.notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] });
+    writeWithRetry(id, () =>
+      otherTabs.notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] }),
+    );
   },
 
   // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
@@ -112,8 +118,15 @@ export const categories = {
   },
 
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
+  // 書けずに書き直しを待っている変更は、やめる(画面は受け取った行に変わり、書き直すと、それをまた送ることになるため)
   applyOutsideChanges({ saved, deleted }: Changes): void {
-    for (const id of deleted) removeById(all, id);
-    for (const category of saved) putById(all, category);
+    for (const id of deleted) {
+      cancelRetry(id);
+      removeById(all, id);
+    }
+    for (const category of saved) {
+      cancelRetry(category.id);
+      putById(all, category);
+    }
   },
 };

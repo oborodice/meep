@@ -41,6 +41,19 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
     expect(waiting.result).toEqual([]);
   });
 
+  it("メモの編集(setEditing)とほかの書き込み(setWriting)は別々に持ち、両方終わるまで待つ", async () => {
+    const other = await openTab();
+    other.setEditing(true);
+    other.setWriting(true);
+    other.setEditing(false);
+    const waiting = startWaiting(await openTab());
+    await advanceClock(5_000);
+    expect(waiting.result).toBeUndefined();
+    other.setWriting(false);
+    await idle();
+    expect(waiting.result).toEqual([]);
+  });
+
   it("続けて編集中と伝えても、1度編集中でなくなれば待ち終える(ロックを重ねて持たない)", async () => {
     const other = await openTab();
     other.setEditing(true);
