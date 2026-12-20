@@ -14,7 +14,7 @@ import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
-import { setEditing, setUnwritten, waitForEditsInAllTabs } from "./edit-locks";
+import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "./edit-locks";
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;
@@ -35,9 +35,9 @@ const trashed = $derived(
 let loaded = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
 // 手元で変えて、まだ保存していない項目(メモの ID ごと)。保存では、この項目だけを端末に書く(putMemo)
-const unsaved = new Map<string, Set<MemoField>>();
+const changed = new Map<string, Set<MemoField>>();
 // 端末に書き込んでいる最中の項目(メモの ID ごとに、書き込み終えていない保存の項目を合わせたもの。最後に始めた保存で置き換える)。
-// 書き込む前に始まった受け取りは、この保存より前の値を持つため、書き込み終えるまでは、まだ保存していない項目と同じく、その項目を上書きさせない(applyRemote)
+// 書き込む前に始まった受け取りは、この保存より前の値を持つため、書き込み終えるまでは、まだ保存していない項目と同じく、その項目を上書きさせない(applyOutsideChanges)
 const writing = new Map<string, ReadonlySet<MemoField>>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
@@ -52,7 +52,7 @@ onYielded(() => (yielded = true));
 
 // ほかのタブとの知らせ(other-tabs.ts)
 const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) =>
-  memos.applyRemote(changes),
+  memos.applyOutsideChanges(changes),
 );
 
 // 変えた項目(fields)を端末に保存し、書き込み終えたら、ほかのタブにも知らせる。
@@ -76,12 +76,12 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
       case "written":
         otherTabs.notify({ saved: [result.memo.id], deleted: [] });
         // 書けなかった項目が、書き込んでいる間の別の保存に含まれず、まだ残っているかもしれないため、残りがなくなってから外す
-        if (!unsaved.has(memo.id)) setUnwritten(memo.id, false);
+        if (!changed.has(memo.id)) setWriteFailed(memo.id, false);
         break;
       case "failed":
         if (indexOf(memo.id) === -1) break;
         markChanged(memo.id, ...stored);
-        setUnwritten(memo.id, !yielded);
+        setWriteFailed(memo.id, !yielded);
         // 編集の保存を待っていれば、それが一緒に書く
         if (!yielded && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
         break;
@@ -97,12 +97,12 @@ function updateEditsLock(): void {
 
 // 手元で項目を変えた(次の保存で書く)
 function markChanged(id: string, ...fields: MemoField[]): void {
-  unsaved.set(id, new Set([...(unsaved.get(id) ?? []), ...fields]));
+  changed.set(id, new Set([...(changed.get(id) ?? []), ...fields]));
 }
 
 // 手元で変えて、まだ端末に書き込み終えていない項目(まだ保存していない・書き込んでいる最中の項目)
 function editingFields(id: string): Set<MemoField> {
-  return new Set([...(unsaved.get(id) ?? []), ...(writing.get(id) ?? [])]);
+  return new Set([...(changed.get(id) ?? []), ...(writing.get(id) ?? [])]);
 }
 
 // 受け取った変更より、手元の値を残す項目(書き込み終えていない項目と、本文が長すぎる間の本文)
@@ -127,8 +127,8 @@ function indexOf(id: string): number {
 
 function saveNow(id: string): void {
   const i = indexOf(id);
-  const fields = unsaved.get(id);
-  unsaved.delete(id);
+  const fields = changed.get(id);
+  changed.delete(id);
   if (i === -1 || !fields) return;
   // $state のプロキシのままでは IndexedDB に保存できないため、素のオブジェクトにする
   const memo = $state.snapshot(all[i]);
@@ -173,8 +173,8 @@ function forget(id: string): void {
   // もう戻せないため、取り消しの表示を消す
   if (justTrashed === id) clearUndo();
   cancelSave(id);
-  unsaved.delete(id);
-  setUnwritten(id, false);
+  changed.delete(id);
+  setWriteFailed(id, false);
   heldBodies.delete(id);
   removeById(all, id);
 }
@@ -231,8 +231,9 @@ export const memos = {
     return loaded;
   },
 
-  // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する
-  savedInAllTabs(): Promise<string[]> {
+  // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する。
+  // 返すのは、書けずに書き直しを待っているメモの ID(全てのタブの分。なければ空)
+  saveAllTabs(): Promise<string[]> {
     flushPending();
     return waitForEditsInAllTabs();
   },
@@ -263,7 +264,7 @@ export const memos = {
 
   // 本文が長すぎる(サーバが受け付けない)間は、画面にだけ出して保存しない(書く欄で追加できないのと同じ)。
   // その前に待っていた保存は、長くなる前の本文で済ませる。短くしたら、ふつうに保存する
-  update(id: string, body: string): void {
+  updateBody(id: string, body: string): void {
     const i = indexOf(id);
     if (i === -1) return;
     if (isTooLong(body)) {
@@ -317,7 +318,7 @@ export const memos = {
   // ゴミ箱から戻すと未分類として出る)。もうゴミ箱にあるメモは触らない。
   // 直前にゴミ箱に入れたメモがこのカテゴリのものなら、その取り消しの表示も消す(押すと、消したカテゴリではなく未分類に戻り、分かりにくいため)
   // existing は、今あるカテゴリの ID(消すカテゴリも含む)
-  moveCategoryToTrash(categoryId: string, existing: ReadonlySet<string>): void {
+  trashMemosIn(categoryId: string, existing: ReadonlySet<string>): void {
     const now = Date.now();
     const isIn = (memo: Memo) => categoryOf(memo, existing) === categoryId;
     for (const [i, memo] of all.entries())
@@ -366,7 +367,7 @@ export const memos = {
 
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
   // ここでは保存も送信待ちへの積み込みもしない
-  applyRemote({ saved, deleted }: AppliedChanges): void {
+  applyOutsideChanges({ saved, deleted }: AppliedChanges): void {
     for (const id of deleted) forget(id);
     updateEditsLock();
     for (const memo of saved) {

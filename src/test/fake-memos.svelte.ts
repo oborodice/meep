@@ -20,7 +20,7 @@ export const fakeMemos = $state({
   // 保存済みのメモを読み込む。既定では、すぐ読み込み終わる
   load: vi.fn(async () => {}),
   add: vi.fn(),
-  update: vi.fn(),
+  updateBody: vi.fn(),
   moveToTrash: vi.fn(),
   restore: vi.fn(),
   undoTrash: vi.fn(),

@@ -126,7 +126,7 @@
   {/if}
   <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
   <div class="card-body gap-2 p-4">
-    <!-- 長すぎる本文は、サーバが受け付けないため保存しない(memos.update)。カードを離れても、打った本文と知らせは出したままにし、
+    <!-- 長すぎる本文は、サーバが受け付けないため保存しない(memos.updateBody)。カードを離れても、打った本文と知らせは出したままにし、
          短くすれば保存して送る。本文が長いので、気付けるよう本文より上に出す -->
     <TooLongAlert body={memo.body} id={tooLongId} />
     <div class="flex items-start gap-2">
@@ -136,7 +136,7 @@
         card={() => article}
         bind:textarea
         {...tooLongInput(memo.body, tooLongId)}
-        oninput={(e) => memos.update(memo.id, e.currentTarget.value)}
+        oninput={(e) => memos.updateBody(memo.id, e.currentTarget.value)}
         onpaste={onImagePaste(attach)}
         onfocus={() => bubble.update()}
         onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}

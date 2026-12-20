@@ -4,10 +4,10 @@ export const SIGN_OUT_WAIT_MS = 10_000;
 // 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック。サインアウトは排他で取り、
 // 全てのタブの編集が送信待ちに積まれるのを待つ(waitForEditsInAllTabs)。知らせで頼んで返事を待つのでは、
 // タブがいくつあるか分からず、時間で区切るしかないため、ロックにする
-const EDITS_LOCK = "meep-unsaved-edits";
+const EDITS_LOCK = "meep-pending-edits";
 // 書けずに書き直しを待っている編集があるメモが、メモごとに共有で持つロック(名前の後ろにメモの ID を付ける)。
 // サインアウトが待ちきれないときに、全てのタブの分を数えるため(ロックは、どのタブが持っているものも一覧で読める)
-const UNWRITTEN_LOCK = "meep-unwritten-edit:";
+const FAILED_WRITE_LOCK = "meep-failed-write:";
 
 // 持っている共有のロックと、外す関数(ロックの名前ごと)
 const held = new Map<string, () => void>();
@@ -32,15 +32,15 @@ export function setEditing(busy: boolean): void {
 }
 
 // そのメモに、書けずに書き直しを待っている編集があるか
-export function setUnwritten(id: string, unwritten: boolean): void {
-  holdSharedLock(UNWRITTEN_LOCK + id, unwritten);
+export function setWriteFailed(id: string, failed: boolean): void {
+  holdSharedLock(FAILED_WRITE_LOCK + id, failed);
 }
 
 // 全てのタブで、書けずに書き直しを待っている編集があるメモの ID
-async function unwrittenInAllTabs(): Promise<string[]> {
+async function failedWritesInAllTabs(): Promise<string[]> {
   const { held = [] } = await navigator.locks.query();
   const ids = held.flatMap(({ name }) =>
-    name?.startsWith(UNWRITTEN_LOCK) ? [name.slice(UNWRITTEN_LOCK.length)] : [],
+    name?.startsWith(FAILED_WRITE_LOCK) ? [name.slice(FAILED_WRITE_LOCK.length)] : [],
   );
   return [...new Set(ids)];
 }
@@ -71,7 +71,7 @@ async function editsSavedWithin(ms: number): Promise<boolean> {
 export async function waitForEditsInAllTabs(): Promise<string[]> {
   for (;;) {
     if (await editsSavedWithin(SIGN_OUT_WAIT_MS)) return [];
-    const unwritten = await unwrittenInAllTabs();
-    if (unwritten.length > 0) return unwritten;
+    const failedWrites = await failedWritesInAllTabs();
+    if (failedWrites.length > 0) return failedWrites;
   }
 }

@@ -58,10 +58,10 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
   it("書けていないメモがあれば、10秒で待つのをやめ、全てのタブの分の ID を、重ねずに返す(サインアウトが終わらなくならないように)", async () => {
     const first = await openTab();
     first.setEditing(true);
-    first.setUnwritten("a", true);
-    first.setUnwritten("b", true);
+    first.setWriteFailed("a", true);
+    first.setWriteFailed("b", true);
     const second = await openTab();
-    second.setUnwritten("a", true);
+    second.setWriteFailed("a", true);
     const waiting = startWaiting(await openTab());
     await wait(9_000);
     expect(waiting.result).toBeUndefined();
@@ -72,8 +72,8 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
   it("書けていないメモがなければ、10秒を過ぎても、編集中でなくなるまで待つ", async () => {
     const other = await openTab();
     other.setEditing(true);
-    other.setUnwritten("a", true);
-    other.setUnwritten("a", false);
+    other.setWriteFailed("a", true);
+    other.setWriteFailed("a", false);
     const waiting = startWaiting(await openTab());
     await wait(25_000);
     expect(waiting.result).toBeUndefined();

@@ -24,7 +24,7 @@ import { tooltipText } from "../../../test/tooltip";
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
   memos: {
-    update: vi.fn(),
+    updateBody: vi.fn(),
     moveToTrash: vi.fn(),
     deleteForever: vi.fn(),
     addImages: vi.fn(),
@@ -86,7 +86,7 @@ async function shown(body: string, overrides: Partial<Memo> = {}) {
     return rendered.rerender({ memo });
   };
   const changeTo = (next: string) => change({ body: next });
-  vi.mocked(memos.update).mockImplementation((_, body) => void changeTo(body));
+  vi.mocked(memos.updateBody).mockImplementation((_, body) => void changeTo(body));
   vi.mocked(memos.removeImage).mockImplementation(
     (_, imageId) => void change({ images: memo.images.filter(({ id }) => id !== imageId) }),
   );
@@ -97,7 +97,7 @@ describe("書く", () => {
   it("入力したら、そのメモの本文として保存する", async () => {
     await shown("本文");
     await userEvent.fill(input, "新しい本文");
-    expect(memos.update).toHaveBeenLastCalledWith(ID, "新しい本文");
+    expect(memos.updateBody).toHaveBeenLastCalledWith(ID, "新しい本文");
   });
 });
 
@@ -486,7 +486,7 @@ describe("取り消し・やり直し", () => {
     await userEvent.keyboard("を足す");
     await undoButton.click();
     await expect.element(input).toHaveValue("本文");
-    expect(memos.update).toHaveBeenLastCalledWith(ID, "本文");
+    expect(memos.updateBody).toHaveBeenLastCalledWith(ID, "本文");
   });
 
   it("カードから離れたら、履歴を消す(戻せるのは、1回の編集の中だけ)", async () => {

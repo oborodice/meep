@@ -58,7 +58,7 @@ describe("読み込みと並び", () => {
 
   it("並び順の番号が同じなら作った時刻の順、それも同じなら ID の順に並べる", async () => {
     const { categories } = await load();
-    categories.applyRemote({
+    categories.applyOutsideChanges({
       saved: [
         category("b", "b", { position: 0, createdAt: 2 }),
         category("c", "c", { position: 0, createdAt: 1 }),
@@ -123,7 +123,7 @@ describe("足す", () => {
 
   it("並び順の番号は、今の一番大きい番号に1を足す(間が空いていても詰めない)", async () => {
     const { categories } = await load();
-    categories.applyRemote({ saved: [category("x", "x", { position: 7 })], deleted: [] });
+    categories.applyOutsideChanges({ saved: [category("x", "x", { position: 7 })], deleted: [] });
     expect(categories.add("次")?.position).toBe(8);
   });
 
@@ -243,10 +243,10 @@ describe("消す", () => {
   });
 });
 
-describe("受け取った変更(applyRemote)", () => {
+describe("受け取った変更(applyOutsideChanges)", () => {
   it("保存されたカテゴリは足すか置き換え、削除されたカテゴリは外す。端末には保存せず、ほかのタブにも知らせない(知らせが行き来しないように)", async () => {
     const { categories, getOutbox } = await loadThree();
-    categories.applyRemote({
+    categories.applyOutsideChanges({
       saved: [
         category("x", "x", { position: 9 }),
         category("a", "名前が変わった", { position: 0 }),
@@ -284,7 +284,7 @@ describe("画面に伝わる", () => {
     flushSync();
     categories.rename(added!.id, "2");
     flushSync();
-    categories.applyRemote({ saved: [category("x", "x", { position: 5 })], deleted: [] });
+    categories.applyOutsideChanges({ saved: [category("x", "x", { position: 5 })], deleted: [] });
     flushSync();
     categories.remove(added!.id);
     flushSync();

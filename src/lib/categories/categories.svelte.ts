@@ -24,7 +24,7 @@ let loaded = $state(false);
 
 // ほかのタブとの知らせ(other-tabs.ts)。知らせないと、ほかのタブのサイドバーが古いままになる
 const otherTabs = connectOtherTabs<Category>("meep-categories", getCategoriesByIds, (changes) =>
-  categories.applyRemote(changes),
+  categories.applyOutsideChanges(changes),
 );
 
 function indexOf(id: string): number {
@@ -101,7 +101,7 @@ export const categories = {
   remove(id: string): void {
     const i = indexOf(id);
     if (i === -1) return;
-    memos.moveCategoryToTrash(id, categories.ids);
+    memos.trashMemosIn(id, categories.ids);
     all.splice(i, 1);
     otherTabs.notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] });
   },
@@ -112,7 +112,7 @@ export const categories = {
   },
 
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
-  applyRemote({ saved, deleted }: Changes): void {
+  applyOutsideChanges({ saved, deleted }: Changes): void {
     for (const id of deleted) removeById(all, id);
     for (const category of saved) putById(all, category);
   },
