@@ -7,7 +7,7 @@ import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
-import { nameOf, png, resizeByName, resized } from "../../test/images";
+import { imageFile, nameOf, png, resizeByName, resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
@@ -124,7 +124,7 @@ describe("追加する", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, []);
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, [], expect.any(Function));
     await expect.element(input).toHaveValue("");
     await expect.element(input).toHaveFocus();
   });
@@ -133,7 +133,7 @@ describe("追加する", () => {
     await render(MemoForm, { categoryId: "c1" });
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", []);
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", [], expect.any(Function));
   });
 
   // 読み上げの囲み(見せない・入れ直す・消すまでの時間)は、Announcer のテストで確かめている
@@ -168,7 +168,7 @@ describe("追加する", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await pressEnterWith(modifier);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, []);
+    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, [], expect.any(Function));
   });
 
   it("Enter だけなら、改行し、追加しない", async () => {
@@ -415,6 +415,20 @@ describe("画像を添付", () => {
     await expect.element(imageErrors).toBeInTheDocument();
     expect(imageErrors.element().textContent).toContain("memo.txt");
     await expect.poll(() => thumbnails.all().length).toBe(1);
+  });
+
+  it("追加した後に端末に保存できなかった画像を、名前を添えて伝える", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [imageFile("a.png"), imageFile("b.png")]);
+    await expect.poll(() => thumbnails.all().length).toBe(2);
+    await userEvent.click(addButton);
+    const [, , images, onUnsaved] = vi.mocked(memos.add).mock.lastCall!;
+    onUnsaved!([images![1]]);
+    // 知らせの文は attachments のテストで確かめている。ここは、保存できなかった画像の名前を伝えているか
+    await expect.element(imageErrors).toBeInTheDocument();
+    expect(imageErrors.element().textContent).toContain("b.png");
+    expect(imageErrors.element().textContent).not.toContain("a.png");
   });
 
   it("書く欄が消えたら、付けた画像のサムネイルの URL を片付ける", async () => {

@@ -290,6 +290,29 @@ describe("付けられない画像", () => {
   });
 });
 
+describe("端末に保存できなかった画像", () => {
+  const unsaved = (name: string) =>
+    `${name}: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。`;
+
+  it("空にした後でも、元のファイルの名前を添えて伝える(保存できなかったと分かるのは、メモに付けた後のため)", async () => {
+    const attachments = new Attachments();
+    await attachments.add([imageFile("a"), imageFile("b"), imageFile("c")]);
+    const [a, , c] = attachments.images;
+    attachments.clear();
+    attachments.unsaved([a, c]);
+    expect(attachments.errors).toEqual([unsaved("a"), unsaved("c")]);
+  });
+
+  it("使い終えた後は、伝えない", async () => {
+    const attachments = new Attachments();
+    await attachments.add([imageFile("a")]);
+    const images = attachments.images;
+    attachments.dispose();
+    attachments.unsaved(images);
+    expect(attachments.errors).toEqual([]);
+  });
+});
+
 describe("外す・空にする・使い終える", () => {
   // 作った URL を覚え、片付けた URL を見張る
   function watchUrls() {
