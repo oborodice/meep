@@ -2,6 +2,7 @@
 // 本物と同じく、値を変えると画面に伝わる($state)。端末の保存・送信はしない(memos の結合テストで確かめている)
 import { vi } from "vitest";
 import type { Memo } from "#shared/memo";
+import type { memos } from "../lib/memos/memos.svelte";
 import { resetMocks } from "./reset-mocks";
 
 const initial = () => ({
@@ -26,7 +27,7 @@ export const fakeMemos = $state({
   holdUndo: vi.fn(),
   releaseUndo: vi.fn(),
   deleteForever: vi.fn(),
-});
+} satisfies Partial<typeof memos>);
 
 // 始めの状態(メモなし・ゴミ箱は空・取り消しなし・読み終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetMemos(): void {

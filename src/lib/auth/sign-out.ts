@@ -17,7 +17,9 @@ export type SignOutResult =
   | { kind: "failed" };
 
 // サーバにこの端末を消してもらう。できなければ、その結果を返す
-async function tellServer(): Promise<SignOutResult | undefined> {
+async function tellServer(): Promise<
+  Extract<SignOutResult, { kind: "outdated" | "failed" }> | undefined
+> {
   try {
     const response = await api.signOut();
     if (response.status === OUTDATED_STATUS) {
@@ -33,7 +35,9 @@ async function tellServer(): Promise<SignOutResult | undefined> {
 }
 
 // 送信待ちを送り、送れないものが残れば、その数を返す(残らなければ undefined)
-async function sendAndCountUnsent(): Promise<{ kind: "unsent"; count: number } | undefined> {
+async function sendAndCountUnsent(): Promise<
+  Extract<SignOutResult, { kind: "unsent" }> | undefined
+> {
   // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
   // 書けなかった編集は、送信待ちにもないため、送れていないメモとして足して数える
   const unwritten = await memos.savedInAllTabs();

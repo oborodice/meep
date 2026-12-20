@@ -6,7 +6,7 @@ import {
   putCategory,
   type AppliedChanges,
 } from "#shared/db";
-import { addMissing, indexById, putById, removeById } from "../by-id";
+import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
 import { connectOtherTabs } from "../sync/other-tabs";
 
@@ -59,7 +59,7 @@ export const categories = {
 
   // その ID のカテゴリ(ない・消えたなら undefined)
   get(id: string): Category | undefined {
-    return all.find((category) => category.id === id);
+    return findById(all, id);
   },
 
   // IndexedDB から読み込む。読み込みの前に足したカテゴリは残す

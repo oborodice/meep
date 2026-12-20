@@ -2,6 +2,7 @@
 // 本物と同じく、値を変えると画面に伝わる($state)。端末の保存・送信はしない(categories の結合テストで確かめている)
 import { vi } from "vitest";
 import type { Category } from "#shared/category";
+import type { categories } from "../lib/categories/categories.svelte";
 import { resetMocks } from "./reset-mocks";
 
 const initial = () => ({
@@ -23,7 +24,7 @@ export const fakeCategories = $state({
   add: vi.fn(),
   rename: vi.fn(),
   remove: vi.fn(),
-});
+} satisfies Partial<typeof categories>);
 
 // 始めの状態(カテゴリなし・読み終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetCategories(): void {

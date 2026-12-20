@@ -12,8 +12,8 @@
   // キーボードで押したとき(ボタンを選んでいる)は、外す前に、隣の「×」か本文を選んでおく(remove-focus.ts)。
   // 外した後に選ぶと、ボタンが消えた時点で選択がページに落ち、カードは離れたとみなして「×」を隠すため。
   // マウス・指で押したときは、入力欄を選んだままのため、そのままにする
-  function remove(e: MouseEvent) {
-    const button = e.currentTarget as HTMLElement;
+  function remove(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    const button = e.currentTarget;
     if (document.activeElement === button) focusAfterRemoval(button)?.focus();
     onclick();
     // 隣の「×」に移ると、番号が詰まって同じ名前(「画像2を削除」等)を読み、何も起きなかったように聞こえるため

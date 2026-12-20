@@ -12,7 +12,7 @@
     id,
     label,
     onready,
-  }: { memoId: string; id: string; label: string; onready?: () => void } = $props();
+  }: { memoId: string; id: string; label: string; onready: () => void } = $props();
 
   // 画像の ID(と付いているメモ)は、この1枚の間は変わらない(出す側が、画像ごとに作り直す)
   // svelte-ignore state_referenced_locally
@@ -32,19 +32,13 @@
   const url = $derived(large.url ?? thumb.url);
 
   $effect(() => {
-    if (thumb.failed && large.failed) onready?.();
+    if (thumb.failed && large.failed) onready();
   });
 </script>
 
 {#if url}
   <!-- マウスで払うときに、画像そのものを持ち上げて運ぶ動き(ドラッグ)にならないように -->
-  <img
-    class="size-full object-contain"
-    src={url}
-    alt={label}
-    draggable="false"
-    onload={() => onready?.()}
-  />
+  <img class="size-full object-contain" src={url} alt={label} draggable="false" onload={onready} />
 {/if}
 <!-- 「大きい画像」は使う人には分からないため、読み込めなかったとだけ伝え、小さい画像(サムネイル)を出せているときは、そう添える -->
 <LiveRegion shown={large.failed} urgent>

@@ -7,6 +7,11 @@ export function indexById(list: readonly WithId[], id: string): number {
   return list.findIndex((item) => item.id === id);
 }
 
+// その ID のもの(なければ undefined)
+export function findById<T extends WithId>(list: readonly T[], id: string): T | undefined {
+  return list.find((item) => item.id === id);
+}
+
 export function putById<T extends WithId>(list: T[], item: T): void {
   const i = indexById(list, item.id);
   if (i === -1) list.push(item);
