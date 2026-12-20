@@ -9,6 +9,8 @@ import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { tooltipText } from "../../test/tooltip";
 import { ALL, categoryRoute } from "../nav/routes";
 import CategoryActions from "./CategoryActions.svelte";
+import Announcer from "../ui/Announcer.svelte";
+import { expectAnnounced } from "../../test/announced";
 
 // vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("./categories.svelte", async () => ({
@@ -102,6 +104,16 @@ describe("削除", () => {
     expect(onremove.mock.invocationCallOrder[0]).toBeLessThan(
       fakeCategories.remove.mock.invocationCallOrder[0],
     );
+  });
+
+  it("消したら、読み上げに伝える(行が消えて隣を選ぶだけでは、消えたか分からないため)。続けて消しても、また伝える", async () => {
+    await render(Announcer);
+    const removed = async () => {
+      await askRemoveButton.click();
+      await removeDialog.getByRole("button", { name: "削除" }).click();
+    };
+    await expectAnnounced("カテゴリを削除しました。", removed);
+    await expectAnnounced("カテゴリを削除しました。", removed);
   });
 
   it("ほかの画面から消したときは、今の画面のまま", async () => {

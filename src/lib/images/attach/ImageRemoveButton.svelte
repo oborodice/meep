@@ -3,6 +3,7 @@
   import { keepFocus } from "../../focus/keep-focus";
   import { tooltip } from "../../ui/tooltip";
   import { focusAfterRemoval } from "./remove-focus";
+  import { announce } from "../../ui/Announcer.svelte";
 
   // 画像のサムネイルの右上に重ねる「×」。書く欄(付ける前の画像)とカード(添付した画像)で使う。
   // 置く側の要素を relative にする。n は何枚目か(読み上げの名前「画像Nを削除」に使う)
@@ -15,6 +16,8 @@
     const button = e.currentTarget as HTMLElement;
     if (document.activeElement === button) focusAfterRemoval(button)?.focus();
     onclick();
+    // 隣の「×」に移ると、番号が詰まって同じ名前(「画像2を削除」等)を読み、何も起きなかったように聞こえるため
+    announce("画像を削除しました。");
   }
 </script>
 

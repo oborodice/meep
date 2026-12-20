@@ -7,6 +7,7 @@ import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { isInert } from "../../test/inert";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
 import { quietPeriod } from "../../test/wait";
+import { announce } from "./Announcer.svelte";
 
 // 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだものはまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -135,4 +136,12 @@ it("画面が古い間は、取り消しを操作できなくし、同期の知�
   await expect.element(updateButton).toBeVisible();
   expect(isInert(updateButton.element())).toBe(false);
   expect(isInert(undoButton.element())).toBe(true);
+});
+
+it("押したボタンが消える操作の読み上げも、ここで読む(消える所の外に置き、引き出している間も読まれるように)", async () => {
+  await render(NoticesWithSpace);
+  announce("カテゴリを削除しました。");
+  await expect
+    .element(page.getByRole("status").getByText("カテゴリを削除しました。"))
+    .toBeInTheDocument();
 });

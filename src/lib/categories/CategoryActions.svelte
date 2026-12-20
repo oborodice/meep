@@ -9,6 +9,7 @@
   import { ALL, categoryRoute } from "../nav/routes";
   import { categories } from "./categories.svelte";
   import { tooltip } from "../ui/tooltip";
+  import { announce } from "../ui/Announcer.svelte";
 
   // サイドバーのカテゴリの行の右端に置く、名前の変更と削除のボタン。
   // 名前の変更は、行がその場で入力欄に変わる(onrename で行に頼む)。削除は、中のメモがゴミ箱に移る大きな操作のため、確かめの画面で行う
@@ -35,6 +36,8 @@
     const viewing = route.is(categoryRoute(category.id));
     categories.remove(category.id);
     if (viewing) route.replace(ALL);
+    // 選び直す隣の行・見出しだけでは、消えたか読み上げでは分からないため
+    announce("カテゴリを削除しました。");
   }
 </script>
 
