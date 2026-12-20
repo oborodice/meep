@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import type { ClassValue } from "svelte/elements";
   import { splitByLinks } from "./link";
-  import { copyTextLayout } from "./text-position";
+  import { followTextLayout } from "./text-position";
 
   // 中に入れた入力欄(textarea)の本文の URL に下線を引く(どこがリンクかが、カーソルを置く前から分かるように)。
   // 入力欄は、中の文字の一部だけに線を引けない。そのため、同じ文字を同じ並びで写した層を入力欄の上に重ね、
@@ -21,7 +21,7 @@
   // 入力欄と同じ文字の並びにし、打った文字と、中の送り(スクロール)についていく
   function follow(layer: HTMLElement) {
     const input = layer.parentElement!.querySelector("textarea")!;
-    copyTextLayout(input, layer);
+    const stopFollowing = followTextLayout(input, layer);
     const typed = () => (text = input.value);
     const scrolled = () => (layer.scrollTop = input.scrollTop);
     input.addEventListener("input", typed);
@@ -29,6 +29,7 @@
     return () => {
       input.removeEventListener("input", typed);
       input.removeEventListener("scroll", scrolled);
+      stopFollowing();
     };
   }
 </script>
