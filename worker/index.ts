@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { APP_API } from "#shared/api";
 import appApi from "./app";
 import type { AppEnv } from "./env";
 import { purgeOrphanImages } from "./image-cleanup";
@@ -9,12 +10,12 @@ import { invalidRequest } from "./validate";
 import v1 from "./v1";
 
 // テストから、環境を差し替えて直接呼べるように、Hono のアプリも出す
-export const app = new Hono<AppEnv>().basePath("/api");
+export const app = new Hono<AppEnv>();
 
 // どの応答にも付ける、ブラウザの守りの設定(画面のファイルの分は public/_headers)。
 // ファイルの種類を中身から推測させない(画像のつもりの中身を、スクリプトとして動かされないように)。参照元を伝えない。
 // 検索エンジンの結果に出さない(画面のファイルと揃える)
-app.use(async (c, next) => {
+app.use("/api/*", async (c, next) => {
   await next();
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "no-referrer");
@@ -22,15 +23,15 @@ app.use(async (c, next) => {
 });
 
 // D1 を Drizzle で使えるようにし、各処理に c.var.db で渡す
-app.use(async (c, next) => {
+app.use("/api/*", async (c, next) => {
   c.set("db", drizzle(c.env.DB));
   await next();
 });
 
 // 動いているかの確かめ(サインインなし。画面用でも外部用でもない)
-app.get("/health", (c) => c.json({ ok: true }));
-app.route("/app", appApi);
-app.route("/v1", v1);
+app.get("/api/health", (c) => c.json({ ok: true }));
+app.route(APP_API, appApi);
+app.route("/api/v1", v1);
 
 // 知らない URL と、各 API の「ない」(c.notFound())の応答
 app.notFound((c) => c.json({ error: "Not Found" }, 404));

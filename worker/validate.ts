@@ -16,6 +16,9 @@ export const memoImage = z.object({
 // 差分の受け取りの since。省くと 0(全件)
 export const sinceQuery = z.object({ since: z.coerce.number().int().min(0).default(0) });
 
+// 端末トークン(画面用)・専用トークン(外部用)がない・知らない・期限切れのときの、401 の中身。どちらの API も同じ形で返す
+export const UNAUTHORIZED_BODY = { error: "Unauthorized" };
+
 // 正しくない送られ方に、400 と短い文言だけを返し、細かい理由(detail)はサーバの記録に残す。
 // Zod のエラーを返すと、その形が API の応答の一部になり、Zod の版が上がるだけで応答が変わるため
 // (3 から 4 でも、エラーの種類の名前が変わった)。画面は 400 を状態の番号でしか見ず、理由は動かしている人が記録で読める。

@@ -3,7 +3,7 @@
   import IconButton from "../../ui/IconButton.svelte";
   import ConfirmDialog from "../../ui/ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
-  import CardBody, { CARD_FRAME } from "./CardBody.svelte";
+  import CardBody, { CARD_BODY, CARD_FRAME } from "./CardBody.svelte";
   import { memoName } from "./memo-name";
   import type { Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
@@ -35,7 +35,7 @@
   {#if syncStatus.isWaiting(memo.id)}
     <WaitingMark />
   {/if}
-  <div class="card-body gap-2 p-4">
+  <div class={CARD_BODY}>
     <!-- 復元・完全削除は、全てのメモのカードの「×」(削除)と同じく、本文の右上にアイコンで並べる
          (メモそのものへの操作を、どの画面でも右上に置くため。ボタンのための行を足さず、場所を取らないように)。
          名前は、上の列のボタンと同じく名詞の形にする。完全削除は赤にする(取り消せないため) -->

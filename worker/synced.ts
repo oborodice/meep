@@ -1,5 +1,6 @@
 import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
+import type { SQLiteInsertValue } from "drizzle-orm/sqlite-core";
 import { categories, memos } from "./schema";
 import { currentSeq, withNextSeq } from "./seq";
 
@@ -46,12 +47,32 @@ export async function markDeleted(
   if (first) await withNextSeq(db, [first, ...rest]);
 }
 
-// 削除済みの行に変更が届いたら(削除を受け取る前の端末が送った等)、中身は変えずに、新しい番号だけを振る。
-// 送った端末は、次の受け取りで削除をもう一度受け取り、自分の端末からも消す(番号を振らないと、その端末が受け取った位置より前の削除は、
-// もう届かず、消したはずの行がその端末にだけ残り、そこで直しても届かない)。変更の書き込みと並べて、同じ番号で withNextSeq に渡す(どちらか片方だけが書き換えるため)。削除済みでなければ何もしない
-export function resendDeletion(db: DrizzleD1Database, table: SyncedTable, id: string) {
-  return db
-    .update(table)
-    .set({ seq: currentSeq })
-    .where(and(eq(table.id, id), isNotNull(table.deletedAt)));
+// 行を作るか、変えた項目(changes)だけを書き換える。削除済みの行は生き返らせず、中身も変えずに、新しい番号だけを振る(削除を優先する)。
+// 削除済みの行に変更が届くのは、削除を受け取る前の端末が送ったとき等。番号を振り直すと、送った端末は次の受け取りで削除をもう一度受け取り、
+// 自分の端末からも消す(振らないと、その端末が受け取った位置より前の削除は、もう届かず、消したはずの行がその端末にだけ残り、そこで直しても届かない)。
+// 返すのは、書き込みと削除の届け直しの組。どちらか片方だけが書き換えるため、同じ番号で withNextSeq に渡す。
+// 書き込みは、書き換えた・作った行の ID を返す(削除済みなら空)
+export function upsertUnlessDeleted<T extends SyncedTable>(
+  db: DrizzleD1Database,
+  table: T,
+  row: Omit<SQLiteInsertValue<T>, "deletedAt" | "seq">,
+  changes: Partial<Omit<SQLiteInsertValue<T>, "id" | "deletedAt" | "seq">>,
+) {
+  // 型は、受け取った表の行の形にする(TypeScript は、row に削除の印と番号を足すと、表の行の形に戻ると割り出せないため)
+  const values = { ...row, deletedAt: null, seq: currentSeq } as SQLiteInsertValue<T>;
+  return [
+    db
+      .insert(table)
+      .values(values)
+      .onConflictDoUpdate({
+        target: table.id,
+        set: { ...changes, seq: currentSeq },
+        setWhere: isNull(table.deletedAt),
+      })
+      .returning({ id: table.id }),
+    db
+      .update(table)
+      .set({ seq: currentSeq })
+      .where(and(eq(table.id, row.id), isNotNull(table.deletedAt))),
+  ] as const;
 }

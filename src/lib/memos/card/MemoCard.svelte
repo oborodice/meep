@@ -10,7 +10,7 @@
   import { onImagePaste } from "../../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
   import { CardFocus } from "./card-focus.svelte";
-  import CardBody, { CARD_FRAME } from "./CardBody.svelte";
+  import CardBody, { CARD_BODY, CARD_FRAME } from "./CardBody.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import { LinkBubble } from "./link/link-bubble.svelte";
   import OpenLinkBubble from "./link/OpenLinkBubble.svelte";
@@ -124,8 +124,7 @@
   {#if syncStatus.isWaiting(memo.id)}
     <WaitingMark />
   {/if}
-  <!-- 余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため) -->
-  <div class="card-body gap-2 p-4">
+  <div class={CARD_BODY}>
     <!-- 長すぎる本文は、サーバが受け付けないため保存しない(memos.updateBody)。カードを離れても、打った本文と知らせは出したままにし、
          短くすれば保存して送る。本文が長いので、気付けるよう本文より上に出す -->
     <TooLongAlert body={memo.body} id={tooLongId} />

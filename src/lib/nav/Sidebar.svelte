@@ -158,7 +158,7 @@
          色は控えめな文字と同じ70%(60%では、マウスを乗せた・選んだときの背景の上で比が4.4しかなかった) -->
     <li inert={syncStatus.outdated && !adding}>
       {#if adding}
-        <AddCategory onclose={finishAdd} {onnavigate} />
+        <AddCategory onfinish={finishAdd} {onnavigate} />
       {:else}
         <button
           type="button"
