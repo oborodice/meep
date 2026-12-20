@@ -5,7 +5,7 @@ import { render } from "vitest-browser-svelte";
 import { TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
-import { useFakeTimeouts } from "../../test/fake-timeouts";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { MOVED_MESSAGE, leaveDeletedCategory, takeMoved } from "../categories/deleted-elsewhere";
 import RouteAnnouncer from "./RouteAnnouncer.svelte";
 

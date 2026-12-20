@@ -7,7 +7,7 @@ import ResizeStatus from "./ResizeStatus.svelte";
 import { resizeImage, type ResizedImage } from "../resize";
 import { imageFile, resized } from "../../../test/images";
 import { NOTICE_SHOWN_MS } from "../../shown-for.svelte";
-import { useFakeTimeouts } from "../../../test/fake-timeouts";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 
 // 縮める処理は差し替える(縮めている間を作るため。縮めることは、resize のテストで確かめている)
 vi.mock("../resize", async (importOriginal) => ({

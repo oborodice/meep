@@ -4,7 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { tick } from "svelte";
 import Announcer, { announce } from "./Announcer.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
-import { useFakeTimeouts } from "../../test/fake-timeouts";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 
 const region = page.getByRole("status");
 

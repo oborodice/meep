@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILD_HEADER, BUILD_ID } from "./build";
+import { useFakeTimeouts } from "./test/fake-timeouts";
 import { memo, memoImage } from "./test/memo";
 import {
   deleteCategory,
@@ -16,6 +17,8 @@ import {
   pickFields,
   UnauthorizedError,
   waitsForUser,
+  API_TIMEOUT_MS,
+  LARGE_TIMEOUT_MS,
 } from "./api";
 
 // 通信(fetch)は差し替え、呼んだパス・送り方・送った中身と、応答の扱いを確かめる。
@@ -31,10 +34,11 @@ beforeEach(() => {
 // どの呼び出しにも付く、この画面の版の印
 const BUILD = { [BUILD_HEADER]: BUILD_ID };
 
-// 呼んだパスと、送り方(method・headers・body)
+// 呼んだパスと、送り方(method・headers・body)。打ち切りの印(signal)は、「打ち切り」で確かめるため除く
 function lastCall(): [string, RequestInit | undefined] {
   const [url, init] = fetchMock.mock.lastCall!;
-  return [url as string, init];
+  const { signal: _, ...rest } = init!;
+  return [url as string, rest];
 }
 
 // 最後に送った中身を、JSON として読む
@@ -201,4 +205,47 @@ it.each([
   ["ほかの失敗", new Error("Failed to fetch memos (500)"), false],
 ])("%sは、利用者の操作を待つ失敗か: %s", (_, error, expected) => {
   expect(waitsForUser(error)).toBe(expected);
+});
+
+describe("打ち切り", () => {
+  // 応えないサーバ。本物の fetch と同じく、打ち切られたら、その理由で失敗する
+  function stall() {
+    fetchMock.mockImplementation(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+        }),
+    );
+  }
+
+  it("応えないまま決まった時間が過ぎたら、通信の失敗として投げる(利用者の操作を待つ失敗にはしない)", async () => {
+    useFakeTimeouts();
+    stall();
+    let error: unknown;
+    const pending = signOut().catch((e: unknown) => (error = e));
+    await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS - 1);
+    expect(error).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(error).toMatchObject({ name: "TimeoutError" });
+    expect(waitsForUser(error)).toBe(false);
+  });
+
+  it("中身が大きくなりうる画像と受け取りは、遅い回線でも終えられるよう、ほかより長く待つ", async () => {
+    useFakeTimeouts();
+    stall();
+    const image = new Blob(["x"], { type: "image/webp" });
+    const results: string[] = [];
+    const calls = [
+      putImage("i1", "large", image).catch(() => results.push("put")),
+      getImage("i1", "large").catch(() => results.push("get")),
+      getMemos(0).catch(() => results.push("memos")),
+      getCategories(0).catch(() => results.push("categories")),
+    ];
+    await vi.advanceTimersByTimeAsync(LARGE_TIMEOUT_MS - 1);
+    expect(results).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    await Promise.all(calls);
+    expect(results.toSorted()).toEqual(["categories", "get", "memos", "put"]);
+  });
 });
