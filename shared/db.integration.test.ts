@@ -103,7 +103,7 @@ describe("書き込みと送信待ち", () => {
     expect(await getOutbox()).toEqual([{ ...entry("a", "patch"), queuedAt: 200 }]);
   });
 
-  it("書き込みに失敗したら、失敗を知らせ、積んだとは知らせない", async () => {
+  it("書き込みに失敗したら、書く置き場所と一緒に失敗を知らせ、積んだとは知らせない", async () => {
     silenceErrors();
     const failed = vi.fn();
     const queued = vi.fn();
@@ -111,7 +111,7 @@ describe("書き込みと送信待ち", () => {
     onQueued(queued);
     failNextWrite();
     putMemo(memo("a"));
-    await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(failed).toHaveBeenCalledExactlyOnceWith("memos"));
     expect(queued).not.toHaveBeenCalled();
   });
 
@@ -481,7 +481,7 @@ describe("画像", () => {
     const unreadable = images("i");
     unreadable.large.arrayBuffer = () => Promise.reject(new Error("unreadable"));
     await expect(putImage("i", unreadable)).resolves.toBe(false);
-    expect(failed).toHaveBeenCalledOnce();
+    expect(failed).toHaveBeenCalledExactlyOnceWith("images");
 
     expect(await getImage("i", "large")).toBeUndefined();
     expect(await getImage("i", "thumb")).toBeUndefined();

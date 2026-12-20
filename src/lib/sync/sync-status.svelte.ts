@@ -16,7 +16,8 @@ let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
 let outdated = $state(false);
-let saveFailed = $state(false);
+let writesFailing = $state(false);
+let imageSaveFailed = $state(false);
 let loadFailed = $state(false);
 export type SyncResult = "done" | "failed";
 
@@ -50,12 +51,18 @@ export const syncStatus = {
     outdated = true;
   },
 
-  // 前回、端末への保存に失敗したか(容量の不足等)。次に保存できたら戻る
+  // 端末への保存に失敗したままのものがあるか(容量の不足等)。ほかのものを保存できても、失敗したものが書けるまで戻らない
   get saveFailed(): boolean {
-    return saveFailed;
+    return writesFailing || imageSaveFailed;
   },
-  setSaveFailed(value: boolean): void {
-    saveFailed = value;
+  // 書けずに書き直しを待っているメモ・カテゴリがあるか(edit-locks.ts)
+  setWritesFailing(value: boolean): void {
+    writesFailing = value;
+  },
+  // 画像を書けなかったか。画像は書き直さず、メモから外し、付けた欄がどの画像が付かなかったかを知らせるため、
+  // 次に何かを保存できたら下ろす(書き直しを待つものがないのに、出したままにしないように)
+  setImageSaveFailed(value: boolean): void {
+    imageSaveFailed = value;
   },
 
   // 起動したときに、端末に保存したメモ・カテゴリを読み込めなかったか。読み込み直すまで戻らない

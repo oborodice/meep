@@ -821,20 +821,60 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
 });
 
 describe("端末への保存の失敗", () => {
-  it("保存に失敗したら知らせを出し、次に保存できたら消す", async () => {
+  // 開いたときの受け取りが終わってから返す(その書き込みを失敗させないように)
+  async function started() {
     server(answers());
     silenceErrors();
-    const { startSync, syncStatus, putMemo, helpers } = await load();
-    startSync();
-    // 開いたときの受け取りが終わるのを待つ(その書き込みを失敗させないように)
+    const loaded = await load();
+    loaded.startSync();
     await idle();
+    return loaded;
+  }
 
-    helpers.failNextWrite();
-    putMemo(helpers.memo("a"));
+  it("書けなかったメモがある間は、ほかのメモ・カテゴリを保存できても知らせを残し、そのメモを書き直せたら消す", async () => {
+    const { syncStatus, memos, categories, helpers } = await started();
+    const { RETRY_DELAY_MS } = await import("../storage/retry-write");
+
+    const restore = helpers.failWrites();
+    memos.add("a");
     await idle();
     expect(syncStatus.saveFailed).toBe(true);
 
-    await helpers.saveMemo(helpers.memo("a"));
+    restore();
+    memos.add("b");
+    categories.add("c");
+    await idle();
+    expect(syncStatus.saveFailed).toBe(true);
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(syncStatus.saveFailed).toBe(false);
+  });
+
+  it("書けなかったカテゴリも、書き直せるまで知らせを残す", async () => {
+    const { syncStatus, memos, categories, helpers } = await started();
+    const { RETRY_DELAY_MS } = await import("../storage/retry-write");
+
+    helpers.failNextWrite();
+    categories.add("c");
+    await idle();
+    memos.add("b");
+    await idle();
+    expect(syncStatus.saveFailed).toBe(true);
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(syncStatus.saveFailed).toBe(false);
+  });
+
+  it("書けなかった画像の知らせは、次に何かを保存できたら消す(画像は書き直さず、付けた欄が、付かなかった画像を知らせるため)", async () => {
+    const { syncStatus, memos, putImage, helpers } = await started();
+    const { images } = await import("#shared/test/images");
+
+    helpers.failNextWrite();
+    await putImage("x", images("x"));
+    expect(syncStatus.saveFailed).toBe(true);
+
+    memos.add("b");
+    await idle();
     expect(syncStatus.saveFailed).toBe(false);
   });
 });

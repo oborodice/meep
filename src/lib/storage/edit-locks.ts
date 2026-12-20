@@ -39,9 +39,17 @@ export function setWriting(busy: boolean): void {
   holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:writes`);
 }
 
+// このタブの、書けずに書き直しを待っている書き込みがあるかを知らせる先(端末に保存できなかった知らせ。sync.ts)
+const failedWritesListeners: ((failing: boolean) => void)[] = [];
+export function onFailedWritesChanged(listener: (failing: boolean) => void): void {
+  failedWritesListeners.push(listener);
+}
+
 // そのメモ・カテゴリに、書けずに書き直しを待っている書き込みがあるか
 export function setWriteFailed(id: string, failed: boolean): void {
   holdSharedLock(FAILED_WRITE_LOCK + id, failed);
+  const failing = [...held.keys()].some((name) => name.startsWith(FAILED_WRITE_LOCK));
+  for (const listener of failedWritesListeners) listener(failing);
 }
 
 // 全てのタブで、書けずに書き直しを待っている書き込みがあるメモ・カテゴリの ID

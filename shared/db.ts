@@ -86,15 +86,15 @@ export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
 const DB_VERSION = 9;
 
 // 知らせる先の一覧。db.ts は画面も通信も知らないため、知らせを受ける側に、外から登録してもらう
-function listeners() {
-  const list: (() => void)[] = [];
+function listeners<A extends unknown[] = []>() {
+  const list: ((...args: A) => void)[] = [];
   return {
-    add: (listener: () => void): void => void list.push(listener),
+    add: (listener: (...args: A) => void): void => void list.push(listener),
     // 1つが投げても、ほかの知らせる先と、知らせた側の続き(書き込みの結果を返す等)を止めないように
-    notify: (): void =>
+    notify: (...args: A): void =>
       list.forEach((listener) => {
         try {
-          listener();
+          listener(...args);
         } catch (error) {
           console.error(error);
         }
@@ -326,8 +326,8 @@ export async function removeOutboxEntry(entry: OutboxEntry): Promise<void> {
 const queuedListeners = listeners();
 export const onQueued = queuedListeners.add;
 
-// 書き込み(writeWithOutbox)が失敗したことを知らせる先(容量の不足等)。新しい版に譲った後の失敗は、譲ったことで伝えるため知らせない
-const writeFailedListeners = listeners();
+// 書き込み(writeWithOutbox)が失敗したことを、書く置き場所と一緒に知らせる先(容量の不足等)。新しい版に譲った後の失敗は、譲ったことで伝えるため知らせない
+const writeFailedListeners = listeners<[OutboxStore]>();
 export const onWriteFailed = writeFailedListeners.add;
 
 // 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち
@@ -407,7 +407,7 @@ function writeWithOutbox<S extends OutboxStore, R>(
       },
       (error: unknown) => {
         console.error(error);
-        if (!yielded) writeFailedListeners.notify();
+        if (!yielded) writeFailedListeners.notify(storeName);
         return undefined;
       },
     );
