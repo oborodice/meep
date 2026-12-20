@@ -275,18 +275,32 @@ describe("端末に書けなかったとき", () => {
     );
   });
 
-  it("書き直すまでに、受け取った変更で置き換わったカテゴリは、書き直さない(受け取った行を、また送らないように)", async () => {
+  it("書き直すまでに受け取った行には、手元の名前を重ねて書き直す(受け取ったほかの項目を、古い行で戻さない)", async () => {
     const { categories, getCategory, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
     silenceErrors();
     helpers.failNextWrite();
     categories.rename("b", "書けなかった名前");
     await idle();
-    const received = category("b", "ほかの端末の名前", { position: 1, updatedAt: 5 });
+    const received = category("b", "ほかの端末の名前", { position: 4, updatedAt: 5 });
     categories.applyOutsideChanges({ saved: [received], deleted: [] });
+    const merged = category("b", "書けなかった名前", { position: 4, updatedAt: NOW });
+    expect(categories.get("b")).toEqual(merged);
 
     await advanceClock(RETRY_DELAY_MS);
-    expect(await getCategory("b")).toEqual(category("b", "b", { position: 1 }));
-    expect(await getOutbox()).toEqual([]);
+    expect(await getCategory("b")).toEqual(merged);
+    expect(await getOutbox()).toEqual([helpers.entry("b", "put", "categories")]);
+  });
+
+  it("足したカテゴリを書けず、書き直す前に名前を変えても、新しいカテゴリとして書く", async () => {
+    const { categories, getCategory, helpers } = await loadThree();
+    silenceErrors();
+    helpers.failNextWrite();
+    const added = categories.add("書けなかった名前")!;
+    await idle();
+    categories.rename(added.id, "後の名前");
+    await idle();
+    expect(await getCategory(added.id)).toEqual({ ...added, name: "後の名前" });
+    expect(ids(categories.list)).toContain(added.id);
   });
 
   it("書き直すまでに、ほかで消されたカテゴリは、書き直さない(消されたカテゴリを戻さないように)", async () => {
@@ -380,6 +394,46 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     categories.applyReceived(changes);
     expect(ids(categories.list)).toEqual(["b", "c", "x"]);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["x"], deleted: ["a"] }]);
+  });
+});
+
+describe("ほかでの削除・受け取りと重なったとき", () => {
+  it("読み込んでいる間に消されて一覧に戻ったカテゴリは、名前を変えても端末に書き戻さず、一覧から外す", async () => {
+    const { categories, getCategory, getOutbox, helpers, categoryHelpers } = await load();
+    await categoryHelpers.saveCategorySent(category("b"));
+    const loading = categories.load();
+    const deleting = categoryHelpers.removeCategory("b");
+    categories.applyOutsideChanges({ saved: [], deleted: ["b"] });
+    await Promise.all([loading, deleting]);
+    expect(ids(categories.list)).toEqual(["b"]);
+
+    categories.rename("b", "新しい名前");
+    await idle();
+    expect(await getCategory("b")).toBeUndefined();
+    expect(await getOutbox()).toEqual([helpers.entry("b", "delete", "categories")]);
+    expect(categories.list).toEqual([]);
+  });
+
+  it("名前を書き込んでいる最中に受け取った行は、手元の名前のまま出す", async () => {
+    const { categories, getCategory } = await loadThree();
+    categories.rename("b", "新しい名前");
+    categories.applyOutsideChanges({ saved: [category("b", "b", { position: 1 })], deleted: [] });
+    expect(categories.get("b")?.name).toBe("新しい名前");
+    await idle();
+    expect(await getCategory("b")).toEqual(
+      category("b", "新しい名前", { position: 1, updatedAt: NOW }),
+    );
+  });
+
+  it("名前を書き込み終えた後に受け取った行は、受け取った名前で出す", async () => {
+    const { categories } = await loadThree();
+    categories.rename("b", "新しい名前");
+    await idle();
+    categories.applyOutsideChanges({
+      saved: [category("b", "ほかの端末の名前", { position: 1 })],
+      deleted: [],
+    });
+    expect(categories.get("b")?.name).toBe("ほかの端末の名前");
   });
 });
 

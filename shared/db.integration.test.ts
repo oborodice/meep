@@ -197,10 +197,10 @@ describe("書き込みと送信待ち", () => {
   it("メモの削除・カテゴリの保存と削除は、書けたかを返す。失敗しても投げない", async () => {
     silenceErrors();
     await saveMemo(memo("a"));
-    await expect(putCategory(category("c"))).resolves.toBe(true);
+    await expect(putCategory(category("c"), true)).resolves.toBe("written");
 
     failNextWrite();
-    await expect(putCategory(category("c"))).resolves.toBe(false);
+    await expect(putCategory(category("c"), true)).resolves.toBe("failed");
     failNextWrite();
     await expect(deleteMemo("a")).resolves.toBe(false);
     failNextWrite();
@@ -208,6 +208,23 @@ describe("書き込みと送信待ち", () => {
 
     await expect(deleteMemo("a")).resolves.toBe(true);
     await expect(deleteCategory("c")).resolves.toBe(true);
+  });
+
+  it("端末にないカテゴリは、新しいカテゴリでなければ、何も書かず、積まず、消された後だった(gone)と返す(消したカテゴリを戻さず、送信待ちの delete も残す)", async () => {
+    const queued = vi.fn();
+    await saveCategory(category("c"));
+    await removeCategory("c");
+    onQueued(queued);
+    await expect(putCategory(category("c", "直した"), false)).resolves.toBe("gone");
+    expect(await getCategory("c")).toBeUndefined();
+    expect(await getOutbox()).toEqual([entry("c", "delete", "categories")]);
+    expect(queued).not.toHaveBeenCalled();
+  });
+
+  it("端末にあるカテゴリは、新しいカテゴリでなくても書く", async () => {
+    await saveCategory(category("c"));
+    await expect(putCategory(category("c", "直した"), false)).resolves.toBe("written");
+    expect(await getCategory("c")).toEqual(category("c", "直した"));
   });
 
   it("片方だけ残らない: 途中で失敗したら、メモも送信待ちも残さない", async () => {

@@ -22,6 +22,9 @@ const list = $derived(
 );
 const ids = $derived(new Set(all.map((category) => category.id)));
 let loaded = $state(false);
+// 端末に書き込んでいる最中・書き直しを待っているカテゴリ(ID ごとに、最後に始めた保存)。isNew は、足してから、まだ書けていないか。
+// 書き終えるまでに受け取った行は、この保存より前の名前を持つため、名前を上書きさせない(applyOutsideChanges)
+const writing = new Map<string, { isNew: boolean }>();
 
 // ほかのタブとの知らせ(other-tabs.ts)。知らせないと、ほかのタブのサイドバーが古いままになる
 const otherTabs = connectOtherTabs<Category>("meep-categories", getCategoriesByIds, (changes) =>
@@ -37,12 +40,24 @@ function normalize(name: string): string {
   return name.trim();
 }
 
-// 端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。書けなかったら、同じ行を書き直す
-// (書き直すまでに、名前を変え直す・消す・受け取ると、そちらに置き換わるため、古い行で戻さない)
-function store(category: Category): void {
-  writeWithRetry(category.id, () =>
-    otherTabs.notifyIfWritten(putCategory(category), { saved: [category.id], deleted: [] }),
-  );
+// 一覧の今の行を端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。書けなかったら、書き直す
+// (書き直すときも一覧の今の行を書く。その間に受け取った行を、古い行で戻さないように)。
+// 端末に行がもうなければ、ほかで消されたカテゴリとして一覧から外す(消す前に始まった読み込みで、一覧に戻っていたため)
+function store(id: string, isNew = false): void {
+  const entry = { isNew: isNew || writing.get(id)?.isNew === true };
+  writing.set(id, entry);
+  writeWithRetry(id, () => {
+    const category = findById(all, id);
+    if (!category) return undefined;
+    // $state のプロキシのままでは IndexedDB に保存できないため、素のオブジェクトにする
+    return putCategory($state.snapshot(category), entry.isNew).then((result) => {
+      if (result === "failed") return false;
+      if (writing.get(id) === entry) writing.delete(id);
+      if (result === "gone") removeById(all, id);
+      else otherTabs.notify({ saved: [id], deleted: [] });
+      return true;
+    });
+  });
 }
 
 export const categories = {
@@ -86,7 +101,7 @@ export const categories = {
       updatedAt: now,
     };
     all.push(category);
-    store(category);
+    store(category.id, true);
     return category;
   },
 
@@ -97,8 +112,7 @@ export const categories = {
     const i = indexOf(id);
     if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return;
     all[i] = { ...all[i], name, updatedAt: Date.now() };
-    // $state のプロキシのままでは IndexedDB に保存できないため、素のオブジェクトにする
-    store($state.snapshot(all[i]));
+    store(id);
   },
 
   // 中のメモをゴミ箱に入れてから、カテゴリを消す(画面で確かめてから呼ぶ)
@@ -107,6 +121,7 @@ export const categories = {
     if (i === -1) return;
     memos.trashMemosIn(id, categories.ids);
     all.splice(i, 1);
+    writing.delete(id);
     writeWithRetry(id, () =>
       otherTabs.notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] }),
     );
@@ -118,15 +133,23 @@ export const categories = {
   },
 
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない
-  // 書けずに書き直しを待っている変更は、やめる(画面は受け取った行に変わり、書き直すと、それをまた送ることになるため)
+  // 名前を端末に書き込み終えていない(書いている最中・書き直しを待っている)カテゴリは、手元の名前を残す
+  // (手元の名前が後から送られて勝つ。書き直しは、受け取った行に手元の名前を重ねた行を書く)。
+  // 書けずに書き直しを待っている削除は、やめる(画面は受け取った行に変わり、消し直すと、それを消すことになるため)
   applyOutsideChanges({ saved, deleted }: Changes): void {
     for (const id of deleted) {
+      writing.delete(id);
       cancelRetry(id);
       removeById(all, id);
     }
     for (const category of saved) {
-      cancelRetry(category.id);
-      putById(all, category);
+      const local = writing.has(category.id) ? findById(all, category.id) : undefined;
+      if (local) {
+        putById(all, { ...category, name: local.name, updatedAt: local.updatedAt });
+      } else {
+        cancelRetry(category.id);
+        putById(all, category);
+      }
     }
   },
 };
