@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ClassValue } from "svelte/elements";
   import IconButton from "../../ui/IconButton.svelte";
   import { cardBodyOf } from "../card-list-focus";
   import type { Collapsible } from "./collapsible.svelte";
@@ -8,8 +9,13 @@
     collapsible,
     card,
     name,
-    class: className = "",
-  }: { collapsible: Collapsible; card: () => HTMLElement; name: string; class?: string } = $props();
+    class: className,
+  }: {
+    collapsible: Collapsible;
+    card: () => HTMLElement;
+    name: string;
+    class?: ClassValue;
+  } = $props();
 
   // 選んでいる間に、ほかの端末・タブで本文が短くなり、ボタンが消えるなら、カードの本文を選ぶ
   // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ClassValue } from "svelte/elements";
   import { formatMemoTime } from "./memo-time";
 
   // メモを作った日時と、最後に変えた日時。作ってから一度も変えていなければ、作成だけ出す。
@@ -7,8 +8,8 @@
   let {
     createdAt,
     updatedAt,
-    class: className = "",
-  }: { createdAt: number; updatedAt: number; class?: string } = $props();
+    class: className,
+  }: { createdAt: number; updatedAt: number; class?: ClassValue } = $props();
 </script>
 
 <!-- 日時は <time> で囲み、機械が読める書き方(世界協定時の ISO 8601)も持たせる -->

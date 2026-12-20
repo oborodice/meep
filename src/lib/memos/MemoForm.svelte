@@ -144,7 +144,7 @@
                 i,
               )}
           ></button>
-          <ImageRemoveButton position={i + 1} onclick={() => attachments.remove(i)} />
+          <ImageRemoveButton position={i + 1} onremove={() => attachments.remove(i)} />
         </li>
       {/each}
     </ul>

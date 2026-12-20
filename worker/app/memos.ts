@@ -1,4 +1,3 @@
-import { isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -13,9 +12,9 @@ import { IMAGE_KINDS, MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
-import { changedSince, markDeleted, resendDeletion } from "../synced";
+import { changedSince, markDeleted, upsertUnlessDeleted } from "../synced";
 import { memos } from "../schema";
-import { currentSeq, withNextSeq } from "../seq";
+import { withNextSeq } from "../seq";
 import { idParam, memoImage, sinceQuery, timestamp, validate } from "../validate";
 
 const memoInput = z.object({
@@ -65,7 +64,7 @@ app.get("/", validate("query", sinceQuery), async (c) => {
 // 同じ項目を2つの端末で変えたときは、後から届いた方が勝つ)。書いた時刻は、変えたとあっても最初の値のまま。
 // ゴミ箱に入れる・戻すも、ここで送る。
 // 同じ内容を何度送っても結果は変わらないため、送信の再試行で重複しない。
-// 削除済みのメモは生き返らせず、削除をもう一度届ける(削除を優先する。resendDeletion)。
+// 削除済みのメモは生き返らせず、削除をもう一度届ける(削除を優先する。upsertUnlessDeleted)。
 // 応答では、付いているのに置かれていない画像を返す(MemoPatchResponse。端末が送り直す)
 app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async (c) => {
   const { id } = c.req.valid("param");
@@ -78,18 +77,7 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
   const db = c.var.db;
   // 結果は、番号を増やす文(withNextSeq が先頭に足す)・書き込み・削除の届け直しの順
   const [, upserted] = await withNextSeq(db, [
-    [
-      db
-        .insert(memos)
-        .values({ id, ...input, deletedAt: null, seq: currentSeq })
-        .onConflictDoUpdate({
-          target: memos.id,
-          set: { ...changes, seq: currentSeq },
-          setWhere: isNull(memos.deletedAt),
-        })
-        .returning({ id: memos.id }),
-      resendDeletion(db, memos, id),
-    ],
+    upsertUnlessDeleted(db, memos, { id, ...input }, changes),
   ]);
 
   // 画像の一覧を変えたとき(作るときも)だけ、置かれていない画像を確かめる(本文を直すたびに、R2 を読まないように)。

@@ -10,7 +10,7 @@ import { devices } from "../schema";
 import { sameSecret, sha256 } from "../secret";
 import { releaseAttempt, takeAttempt } from "../sign-in-throttle";
 import { sourceKey } from "../source-key";
-import { validate } from "../validate";
+import { UNAUTHORIZED_BODY, validate } from "../validate";
 
 // パスフレーズでサインインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 
@@ -60,9 +60,6 @@ const TOKEN_COOKIE_OPTIONS = {
 function setTokenCookie(c: Context<AppEnv>, token: string): void {
   setCookie(c, TOKEN_COOKIE, token, { ...TOKEN_COOKIE_OPTIONS, maxAge: TOKEN_TTL_MS / SECOND_MS });
 }
-
-// 端末トークンがない・知らない・期限切れのときの、401 の中身(外部用の API も同じ形で返す)
-export const UNAUTHORIZED_BODY = { error: "Unauthorized" };
 
 const app = new Hono<AppEnv>();
 

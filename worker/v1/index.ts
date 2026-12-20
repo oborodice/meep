@@ -1,8 +1,8 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { bearerAuth } from "hono/bearer-auth";
-import { UNAUTHORIZED_BODY } from "../app/auth";
 import type { AppEnv } from "../env";
 import { sameSecret } from "../secret";
+import { UNAUTHORIZED_BODY } from "../validate";
 import memos from "./memos";
 
 // 外部から使う API(/api/v1 の下)。ほかの道具が、専用トークン(API_TOKEN)を
