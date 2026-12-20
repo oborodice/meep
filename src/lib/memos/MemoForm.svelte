@@ -15,7 +15,7 @@
   import { memos } from "./memos.svelte";
   import { EditHistory } from "./edit-history.svelte";
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
-  import LinkUnderlines from "./card/LinkUnderlines.svelte";
+  import LinkUnderlines from "./card/link/LinkUnderlines.svelte";
   import { announce } from "../ui/Announcer.svelte";
   import { takeDraft, type Draft } from "../categories/deleted-elsewhere";
 

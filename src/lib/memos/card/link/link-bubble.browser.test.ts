@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import { INSET, LINE, measuredTextarea } from "../../../test/measured-textarea";
+import { INSET, LINE, measuredTextarea } from "../../../../test/measured-textarea";
 import { LinkBubble } from "./link-bubble.svelte";
 import { textPosition } from "./text-position";
 

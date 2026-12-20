@@ -4,7 +4,7 @@
   import { autosize } from "../../autosize";
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
-  import LinkUnderlines from "./LinkUnderlines.svelte";
+  import LinkUnderlines from "./link/LinkUnderlines.svelte";
   import { memoName } from "./memo-name";
 
   // カードの本文の欄。全てのメモのカードとゴミ箱のカードで使い、見た目と折りたたみを揃える。
