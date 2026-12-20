@@ -266,6 +266,20 @@ describe("送れないものが残るとき", () => {
     expect(sent.requests()).toContain("PATCH /api/app/memos/a");
   });
 
+  it("送る間にサインインが要るようになったら(401)、確かめずに signInRequired を返す(何も消さず、サーバにも伝えない)", async () => {
+    const sent = server(answers({ send: 401 }));
+    silenceErrors();
+    const { signOut, session, getAllMemos, getOutbox, helpers } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+
+    expect(await signOut()).toEqual({ kind: "signInRequired" });
+    expect(session.signInRequired).toBe(true);
+    expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
+    expect(await getAllMemos()).toEqual([helpers.memo("a")]);
+    expect(await getOutbox()).toHaveLength(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("画像だけが残っていれば、数は 0(画像も黙って消さない)", async () => {
     server(answers({ send: 500 }));
     silenceErrors();

@@ -6,6 +6,7 @@ import SignOutButton from "./SignOutButton.svelte";
 import { quietPeriod } from "../../test/wait";
 import { spinner } from "../../test/placement";
 import { leadingWarning } from "../../test/warning";
+import { allowFocusLoss } from "../../test/focus-guard";
 
 // サインアウトの行き先。サーバとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
 vi.mock("./sign-out", () => ({ signOut: vi.fn(), keepUnsent: vi.fn() }));
@@ -97,6 +98,26 @@ describe("送れていないものが残っているとき", () => {
     await unsentDialog.getByRole("button", { name: "キャンセル" }).click();
     expect(keepUnsent).toHaveBeenCalledOnce();
   });
+});
+
+// 401 でいつもの画面ごと隠れた(App.svelte)後に開くと、隠れた中の確かめの画面が、サインイン画面まで操作できなくするため
+it("サインインが要るようになったら、メニューを開き直さず、確かめも知らせも出さない", async () => {
+  // メニューを閉じて、選択を落とす(本物でも、いつもの画面ごと隠れて落ちる。戻すのは App.svelte)
+  allowFocusLoss();
+  const { promise, resolve } = Promise.withResolvers<SignOutResult>();
+  vi.mocked(signOut).mockReturnValueOnce(promise);
+  const menu = await renderInMenu();
+  await confirmSignOut();
+  // 閉じたメニューの中は、役割では探せないため、要素を直に見る
+  const button = signOutButton.element();
+  const region = alert.element();
+  menu.hidePopover();
+  resolve({ kind: "signInRequired" });
+  await expect.poll(() => button.getAttribute("aria-busy")).toBe("false");
+  await quietPeriod();
+  expect(menu.matches(":popover-open")).toBe(false);
+  expect(menu.querySelector("dialog[open]")).toBeNull();
+  expect(region).toBeEmptyDOMElement();
 });
 
 describe("サインアウトできなかったとき", () => {
