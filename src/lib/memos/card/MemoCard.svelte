@@ -27,8 +27,9 @@
 
   let { memo }: { memo: Memo } = $props();
   const name = $derived(memoName(memo.body));
-  // 長すぎるときの知らせの ID(本文の入力欄と結び付ける)
-  const tooLongId = $props.id();
+  // 本文の入力欄と結び付ける説明の ID。長すぎるときの知らせと、「リンクを開く」の案内
+  const id = $props.id();
+  const tooLongId = `${id}-too-long`;
 
   // ゴミ箱に入れる。押したボタンはカードごと消えるため、その前に隣のカードを覚えておく(card-list-focus.ts)
   function trash() {
@@ -39,7 +40,7 @@
   // 本文の入力欄(CardBody から bind:textarea で受け取る)
   let textarea = $state<HTMLTextAreaElement>();
 
-  const bubble = new LinkBubble();
+  const bubble = new LinkBubble(`${id}-link-hint`);
 
   // 付け足す画像。縮め終えたら、すぐメモに付ける(カードはもうメモのため、「追加」のボタンはない)。
   // 上限の枚数は、もう添付した画像と合わせて数える
@@ -144,7 +145,7 @@
         body={memo.body}
         card={() => article}
         bind:textarea
-        {...tooLongInput(memo.body, tooLongId)}
+        {...bubble.describe(tooLongInput(memo.body, tooLongId))}
         oninput={(e) => memos.updateBody(memo.id, e.currentTarget.value)}
         onpaste={onImagePaste(attach)}
         onfocus={() => bubble.update()}

@@ -22,7 +22,7 @@ function textarea(value: string, at: number, end = at): Textarea {
 
 // 入力欄を付けて、選ばれている状態にした LinkBubble
 function attached(input: Textarea): LinkBubble {
-  const bubble = new LinkBubble();
+  const bubble = new LinkBubble("link-hint");
   bubble.attachTextarea(input as HTMLTextAreaElement);
   vi.stubGlobal("document", { activeElement: input });
   return bubble;
@@ -31,6 +31,22 @@ function attached(input: Textarea): LinkBubble {
 // 文字の位置は、どれも行の左上にする(位置は link-bubble.browser.test.ts で、本物を測って確かめる)
 beforeEach(() => {
   vi.mocked(textPosition).mockReturnValue({ top: 0, left: 0, height: 20 });
+});
+
+describe("入力欄の説明(describe)", () => {
+  it("出している間だけ、ほかの説明に続けて案内の ID を足す", () => {
+    const bubble = attached(textarea(URL_TEXT, IN_URL));
+    expect(bubble.describe({ "aria-describedby": "too-long" })).toEqual({
+      "aria-describedby": "too-long",
+    });
+    bubble.update();
+    expect(bubble.describe({ "aria-describedby": "too-long" })).toEqual({
+      "aria-describedby": "too-long link-hint",
+    });
+    expect(bubble.describe({ "aria-describedby": undefined })).toEqual({
+      "aria-describedby": "link-hint",
+    });
+  });
 });
 
 describe("出すかどうか(update)", () => {
@@ -119,21 +135,21 @@ describe("吹き出しを置く(place)", () => {
   }
 
   it("収まるときは、目安の位置にそのまま置く", () => {
-    const bubble = new LinkBubble();
+    const bubble = new LinkBubble("link-hint");
     const target = element(100, 300);
     bubble.place(target, current(34));
     expect(target.style.left).toBe("34px");
   });
 
   it("縦は、カーソルの行のすぐ下(行の下端)に置く(上に出して、前の行の文字を隠さないように)", () => {
-    const bubble = new LinkBubble();
+    const bubble = new LinkBubble("link-hint");
     const target = element(100, 300);
     bubble.place(target, current(34));
     expect(target.style.top).toBe("68px");
   });
 
   it("最後の行なら、行のすぐ上に置く(下の画像の「×」等に重ならないように)", () => {
-    const bubble = new LinkBubble();
+    const bubble = new LinkBubble("link-hint");
     const target = element(100, 300);
     bubble.place(target, { ...current(34), lastLine: true });
     // 行の上端(48) - 吹き出しの高さ(30)
@@ -141,14 +157,14 @@ describe("吹き出しを置く(place)", () => {
   });
 
   it("右にはみ出すときは、右の端に収まるまで左に寄せる", () => {
-    const bubble = new LinkBubble();
+    const bubble = new LinkBubble("link-hint");
     const target = element(100, 300);
     bubble.place(target, current(250));
     expect(target.style.left).toBe("200px");
   });
 
   it("枠より広いときは、左の端にそろえる(左の端より外には出さない)", () => {
-    const bubble = new LinkBubble();
+    const bubble = new LinkBubble("link-hint");
     const target = element(400, 300);
     bubble.place(target, current(34));
     expect(target.style.left).toBe("0px");

@@ -25,4 +25,6 @@
   >
     リンクを開く ↗
   </a>
+  <!-- 入力欄の説明にする案内(bubble.describe)。説明として読むだけにし、読み上げで見て回るときには出さない(hidden) -->
+  <span id={bubble.hintId} hidden>Tab で「リンクを開く」に移れます</span>
 {/if}

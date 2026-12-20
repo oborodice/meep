@@ -775,6 +775,21 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).not.toBeInTheDocument();
   });
 
+  it("出している間だけ、入力欄の説明に案内を足す(長すぎるときの知らせの説明は残す)", async () => {
+    const body = `${WITH_LINK}${"あ".repeat(MAX_BODY_LENGTH)}`;
+    await shown(body);
+    const tooLong = `メモが長すぎます （${spokenLengthLabel(body)}）。`;
+    await expect.element(input).toHaveAccessibleDescription(tooLong);
+    await cursorAt(IN_URL);
+    await expect.element(bubble).toBeVisible();
+    await expect
+      .element(input)
+      .toHaveAccessibleDescription(`${tooLong} Tab で「リンクを開く」に移れます`);
+    textarea().setSelectionRange(0, 0);
+    await expect.element(bubble).not.toBeInTheDocument();
+    await expect.element(input).toHaveAccessibleDescription(tooLong);
+  });
+
   it("Tab で入力欄から吹き出しへ移っても消えず、Shift+Tab で入力欄へ戻っても消えない", async () => {
     await shown(WITH_LINK);
     await cursorAt(IN_URL);

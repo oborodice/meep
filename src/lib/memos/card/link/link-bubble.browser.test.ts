@@ -26,7 +26,7 @@ function cursorAt(at: number, value: string): { input: HTMLTextAreaElement; bubb
   onTestFinished(() => frame.remove());
   const input = measuredTextarea(value, { rows: 10 });
   frame.append(input);
-  const bubble = new LinkBubble();
+  const bubble = new LinkBubble("link-hint");
   bubble.attachTextarea(input);
   input.focus();
   input.setSelectionRange(at, at);
