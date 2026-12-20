@@ -436,29 +436,27 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // 端末になければ、全部の項目を渡したとき(新しいメモ)だけ、メモをそのまま書く。一部の項目だけなら、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
-// 返す Promise は、書いた行で解決する(失敗したとき・何も書かなかったときは undefined)
+// 返す Promise は、書いた行で解決する(失敗したときは undefined、消された後で何も書かなかったときは null)
 export function putMemo(
   memo: Memo,
   fields: readonly MemoField[] = MEMO_FIELDS,
-): Promise<Memo | undefined> {
+): Promise<Memo | null | undefined> {
   return writeWithOutbox(
     "memos",
     memo.id,
     async (memos, cleanup) => {
       const before = await memos.get(memo.id);
-      if (!before && MEMO_FIELDS.some((field) => !fields.includes(field))) return undefined;
+      if (!before && MEMO_FIELDS.some((field) => !fields.includes(field))) return null;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
       await dropRemovedImages(cleanup, before?.images ?? [], next.images);
       await memos.put(next);
       return { next, changed: changedFields(before, next) };
     },
     (written, current) =>
-      written && {
-        store: "memos",
-        op: "patch",
-        changed: mergeChanged(current, written.changed),
-      },
-  ).then((written) => written?.next);
+      written
+        ? { store: "memos", op: "patch", changed: mergeChanged(current, written.changed) }
+        : undefined,
+  ).then((written) => (written === null ? null : written?.next));
 }
 
 // メモを消す。付いていた画像も、端末から消す。返す Promise は、書き込み終えたら解決する(失敗しても拒否しない)

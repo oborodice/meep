@@ -122,12 +122,12 @@ describe("書き込みと送信待ち", () => {
     expect(await getMemo("a")).toEqual(written);
   });
 
-  it("端末にないメモを、一部の項目だけで保存しても、何も書かず、積まず、失敗とも知らせない(ほかのタブや受け取りで消された後のため)", async () => {
+  it("端末にないメモを、一部の項目だけで保存しても、何も書かず、積まず、失敗とも知らせず、消された後だったと null で返す(ほかのタブや受け取りで消された後のため)", async () => {
     const failed = vi.fn();
     const queued = vi.fn();
     onWriteFailed(failed);
     onQueued(queued);
-    await expect(putMemo(memo("a", "直した"), ["body"])).resolves.toBeUndefined();
+    await expect(putMemo(memo("a", "直した"), ["body"])).resolves.toBeNull();
     expect(await getMemo("a")).toBeUndefined();
     expect(await getOutbox()).toEqual([]);
     expect(failed).not.toHaveBeenCalled();
