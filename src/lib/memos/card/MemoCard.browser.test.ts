@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { hasSelectedFrame, lineColor } from "../../../test/color";
@@ -20,6 +20,8 @@ import { queuedDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
 import { tooltipText } from "../../../test/tooltip";
+import { fakeRoute, resetRoute } from "../../../test/fake-route.svelte";
+import { TRASH } from "../../nav/routes";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -30,6 +32,11 @@ vi.mock("../memos.svelte", () => ({
     addImages: vi.fn(),
     removeImage: vi.fn(),
   },
+}));
+
+// 今の画面。本物は、テストを動かしている画面の URL を変えてしまうため、置き換える
+vi.mock("../../nav/route.svelte", async () => ({
+  route: (await import("../../../test/fake-route.svelte")).fakeRoute,
 }));
 
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
@@ -188,6 +195,48 @@ describe("空にしたとき", () => {
     await userEvent.click(input);
     await leave();
     expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
+  describe("カードが消えたとき", () => {
+    beforeEach(resetRoute);
+
+    it("選んだまま、戻る・進むで画面が替わって消えたら、消す", async () => {
+      // カードごと選んでいた所が消えるのを確かめるため
+      allowFocusLoss();
+      const { unmount } = await shown("本文");
+      await userEvent.fill(input, " \n ");
+      fakeRoute.current = TRASH;
+      unmount();
+      await queuedDone();
+      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("選んだままでも、画面が替わらずに消えたら(ゴミ箱に入れた・ほかで消された・移された)、消さない", async () => {
+      allowFocusLoss();
+      const { unmount } = await shown("本文");
+      await userEvent.fill(input, " \n ");
+      unmount();
+      await queuedDone();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
+
+    it("画面が替わっても、空でなければ消さない", async () => {
+      allowFocusLoss();
+      const { unmount } = await shown("本文");
+      await userEvent.click(input);
+      fakeRoute.current = TRASH;
+      unmount();
+      await queuedDone();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
+
+    it("選んでいないカードは、空でも、画面が替わって消えたときに消さない", async () => {
+      const { unmount } = await shown(" ");
+      fakeRoute.current = TRASH;
+      unmount();
+      await queuedDone();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
   });
 });
 

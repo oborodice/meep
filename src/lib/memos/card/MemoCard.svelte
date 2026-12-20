@@ -23,6 +23,7 @@
   import EditHistoryButtons from "../EditHistoryButtons.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
+  import { route } from "../../nav/route.svelte";
 
   let { memo }: { memo: Memo } = $props();
   const name = $derived(memoName(memo.body));
@@ -43,9 +44,18 @@
   // 付け足す画像。縮め終えたら、すぐメモに付ける(カードはもうメモのため、「追加」のボタンはない)。
   // 上限の枚数は、もう添付した画像と合わせて数える
   const attachments = new Attachments(() => memo.images.length);
+  // 選んだまま、戻る・進むで画面ごと消えたときも、空なら消す(離れたことが知らされないか、カードが消えた後に知らされ、
+  // CardFocus からは片付けられないため)。ゴミ箱に入れた・ほかで消された・移された等でカードだけ消えたときは、画面は替わらないため消さない。
+  // 消える最中は、状態を変えられず(state_unsafe_mutation)、読むと変わる前の値が返るため、画面が替わったかは済んでから確かめる
+  const shownOn = route.current;
   onDestroy(() => {
     attachments.dispose();
     removeAfterResize = false;
+    if (!focus.selected || !isEmptyMemo(memo.body, memo.images.length)) return;
+    const { id } = memo;
+    queueMicrotask(() => {
+      if (!route.is(shownOn)) memos.deleteForever(id);
+    });
   });
 
   function attach(files: File[]): void {

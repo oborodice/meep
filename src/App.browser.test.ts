@@ -760,6 +760,20 @@ describe("画面を移ったときの、選んでいる場所", () => {
     await expect.element(page.getByRole("heading", { level: 1, name: "ゴミ箱" })).toHaveFocus();
   });
 
+  it("戻る・進むで画面が替わり、選んでいた空のカードが消えたら、そのメモを消す(離れたときと同じく)", async () => {
+    fakeMemos.list = [memo("a", " ")];
+    // 本物と同じく、一覧からも外す(カードが消える最中に一覧を変えても、エラーにならないことも確かめる)
+    fakeMemos.deleteForever.mockImplementation((id: string) => {
+      fakeMemos.list = fakeMemos.list.filter((item) => item.id !== id);
+    });
+    await render(App);
+    await memoCards.click();
+    fakeRoute.current = TRASH;
+    dispatchEvent(new PopStateEvent("popstate"));
+    await expect.element(page.getByRole("heading", { level: 1, name: "ゴミ箱" })).toHaveFocus();
+    expect(fakeMemos.deleteForever).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
   describe("戻る・進むで、書く欄のある画面に移ったとき(PC)", () => {
     const trashLink = page.getByRole("link", { name: "ゴミ箱" });
 
