@@ -1048,6 +1048,24 @@ describe("受け取った変更(applyRemote)", () => {
     expect(await getMemo("a")).toBeUndefined();
   });
 
+  it("消した後に、それより前に始まった読み直しで戻ったメモを編集したら、一覧から外し、書き直さない(端末にもう行がないため)", async () => {
+    const { memos, getMemo, getOutbox, helpers } = await loadThree();
+    await helpers.remove("a");
+    memos.update("a", "消えたメモへの編集");
+    await wait(500);
+    await idle();
+    expect(inList(memos, "a")).toBeUndefined();
+
+    let done = false;
+    void memos.savedInAllTabs().then(() => (done = true));
+    await idle();
+    expect(done).toBe(true);
+    await wait(5_000);
+    await idle();
+    expect(await getMemo("a")).toBeUndefined();
+    expect(await getOutbox()).toEqual([helpers.entry("a", "delete")]);
+  });
+
   // データベースを消すと、新しい版が開いたときと同じく、アプリの接続は譲って閉じる(次のテストで作り直す)
   it("端末の保存を譲った後に書けなかった編集は、書き直さない(書けないまま、ほかのタブのサインアウトを待たせないように)", async () => {
     const { memos } = await loadThree();

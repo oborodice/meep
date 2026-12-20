@@ -70,7 +70,9 @@ const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) 
 // 変えた項目(fields)を端末に保存し、書き込み終えたら、ほかのタブにも知らせる。
 // 書けなかったら、その項目をまだ保存していないことに戻し、少し置いて書き直す(保存は変えた項目だけを書くため、
 // 戻さないと、次にほかの項目を保存できたときに失敗の知らせだけが消え、書けなかった内容は読み込み直すと失われる。
-// 書き直しを待たせるのは、画面を離れるときの保存とサインアウトの待ちに、ほかの編集と同じく数えるため)
+// 書き直しを待たせるのは、画面を離れるときの保存とサインアウトの待ちに、ほかの編集と同じく数えるため)。
+// 端末に行がもうなければ、ほかで消されたメモとして一覧から外す(消す前に始まった読み直しで、画面に戻っていたため。
+// 書き直しても書けず、サインアウトでも書けていないメモと数えられてしまう)
 function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   const stored = [...fields];
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
@@ -78,7 +80,10 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   updateEditsLock();
   void putMemo(memo, stored).then((row) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
-    if (row) {
+    if (row === null) {
+      writing.delete(memo.id);
+      forget(memo.id);
+    } else if (row) {
       otherTabs.notify({ saved: [row.id], deleted: [] });
       // 書けなかった項目が、書き込んでいる間の別の保存に含まれず、まだ残っているかもしれないため、残りがなくなってから外す
       if (!unsaved.has(memo.id)) setUnwritten(memo.id, false);
