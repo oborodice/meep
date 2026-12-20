@@ -47,6 +47,9 @@ const imageWrites = new Map<string, Promise<void>>();
 const failedImages = new Set<string>();
 // 端末に書けなかった画像(付けたときに渡したもの)を受け取る
 type UnsavedImages = (images: readonly ResizedImage[]) => void;
+// このタブで消した・ほかで消されたと分かったメモ。消す前に始まった受け取り・読み直しが届けても、一覧に戻さない
+// (サーバでも消えたままで、同じ ID で戻ることはないため)。このタブで消せなかった間は外す(端末には残っているため)
+const gone = new Set<string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -121,12 +124,12 @@ function keptFields(id: string): Set<MemoField> {
 
 // 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモ(memoId)に持たせる形。
 // 書けなかった画像は、書き終えたときに画面のメモから外し、onUnsaved に渡す(付けた画面が、どの画像が付かなかったかを伝える)。
-// discardIfEmpty なら(まだ保存していない新しいメモ)、外して空になったメモは保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)
+// 外して空になったら、onEmptied を呼ぶ
 function storeImages(
   memoId: string,
   images: readonly ResizedImage[],
   onUnsaved?: UnsavedImages,
-  discardIfEmpty = false,
+  onEmptied?: () => void,
 ): MemoImage[] {
   const stored = images.map(({ large, thumb, width, height, type }) => {
     const id = crypto.randomUUID();
@@ -144,10 +147,8 @@ function storeImages(
       if (i === -1) return;
       const kept = all[i].images.filter((image) => !failedImages.has(image.id));
       if (kept.length === all[i].images.length) return;
-      if (discardIfEmpty && isEmptyMemo(all[i].body, kept.length)) {
-        forget(memoId);
-        updateEditsLock();
-      } else all[i] = { ...all[i], images: kept };
+      all[i] = { ...all[i], images: kept };
+      if (isEmptyMemo(all[i].body, kept.length)) onEmptied?.();
     },
   );
   imageWrites.set(memoId, done);
@@ -197,8 +198,14 @@ function cancelSave(id: string): void {
 // 書けなかったら書き直す。書き直すまでに、ほかで戻されていれば、消さない
 function deleteNow(id: string): void {
   writeWithRetry(id, () => {
-    if (indexOf(id) === -1)
-      return otherTabs.notifyIfWritten(deleteMemo(id), { saved: [], deleted: [id] });
+    if (indexOf(id) !== -1) return undefined;
+    gone.add(id);
+    return otherTabs
+      .notifyIfWritten(deleteMemo(id), { saved: [], deleted: [id] })
+      .then((written) => {
+        if (!written) gone.delete(id);
+        return written;
+      });
   });
 }
 
@@ -304,7 +311,11 @@ export const memos = {
       updatedAt: now,
       trashedAt: null,
       categoryId,
-      images: storeImages(id, images, onUnsaved, true),
+      // 空になったら(画像だけのメモ)、保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)
+      images: storeImages(id, images, onUnsaved, () => {
+        forget(id);
+        updateEditsLock();
+      }),
     };
     all.unshift(memo);
     storeMemo(memo, MEMO_FIELDS);
@@ -328,13 +339,22 @@ export const memos = {
   },
 
   // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像を端末に書き終えたら、メモもすぐ残す)。
-  // 上限の枚数を超える分は付けない(サーバが受け付けず、送れなくなるため。ふつうは画面が先に止める)。端末に書けなかった画像は onUnsaved に渡す
-  addImages(id: string, images: readonly ResizedImage[], onUnsaved?: UnsavedImages): void {
+  // 上限の枚数を超える分は付けない(サーバが受け付けず、送れなくなるため。ふつうは画面が先に止める)。端末に書けなかった画像は onUnsaved に渡す。
+  // そのため空になったら、onEmptied を呼ぶ(付けたカードから離れた後なら、カードが消す)
+  addImages(
+    id: string,
+    images: readonly ResizedImage[],
+    onUnsaved?: UnsavedImages,
+    onEmptied?: () => void,
+  ): void {
     const i = indexOf(id);
     if (i === -1) return;
     const room = MAX_IMAGES - all[i].images.length;
     if (images.length === 0 || room <= 0) return;
-    setImages(i, [...all[i].images, ...storeImages(id, images.slice(0, room), onUnsaved)]);
+    setImages(i, [
+      ...all[i].images,
+      ...storeImages(id, images.slice(0, room), onUnsaved, onEmptied),
+    ]);
   },
 
   // 画像を1枚外し、すぐ保存する。外した画像は、端末からはすぐ、サーバからは毎日の定期処理で消える
@@ -417,9 +437,13 @@ export const memos = {
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
   // ここでは保存も送信待ちへの積み込みもしない
   applyOutsideChanges({ saved, deleted }: AppliedChanges): void {
-    for (const id of deleted) forget(id);
+    for (const id of deleted) {
+      forget(id);
+      gone.add(id);
+    }
     updateEditsLock();
     for (const memo of saved) {
+      if (gone.has(memo.id)) continue;
       // 手元で変えて、まだ端末に書き込み終えていない項目(保存を待っている・書き込んでいる最中)と、本文が長すぎる間の本文は、
       // 手元の値を残す。手元の変更が後から送られて勝つ(長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする
       // (保存は変えた項目だけを送るため、ほかの項目を古いまま画面に残すと、送った後も画面だけ古い値になる)。

@@ -97,7 +97,7 @@ async function shown(body: string, overrides: Partial<Memo> = {}) {
   vi.mocked(memos.removeImage).mockImplementation(
     (_, imageId) => void change({ images: memo.images.filter(({ id }) => id !== imageId) }),
   );
-  return { changeTo, unmount: rendered.unmount };
+  return { change, changeTo, unmount: rendered.unmount };
 }
 
 describe("書く", () => {
@@ -362,6 +362,73 @@ describe("画像を付ける・外す", () => {
     await expect.element(imageErrors).toBeInTheDocument();
     expect(imageErrors.element().textContent).toContain("a:");
     expect(imageErrors.element().textContent).not.toContain("b:");
+  });
+
+  describe("本文が空で、付け足した画像を端末に保存できずに空になったとき", () => {
+    beforeEach(resetRoute);
+
+    // 本文が空のカードに画像を付け足し、memos が画像を付けたことにする。返すのは、保存できずに空になったと伝える関数
+    async function attachToEmpty() {
+      const { change, unmount } = await shown("");
+      await userEvent.click(input);
+      await userEvent.upload(fileInput, [imageFile("a")]);
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      await change({ images: [memoImage("a")] });
+      const emptied = async () => {
+        await change({ images: [] });
+        vi.mocked(memos.addImages).mock.lastCall![3]!();
+      };
+      return { emptied, unmount };
+    }
+
+    it("もう離れていたら、消す(離れたときは画像があり、消さなかったため)", async () => {
+      const { emptied } = await attachToEmpty();
+      await leave();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+      await emptied();
+      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("まだ選んでいれば、消さない(離れたときに消す)", async () => {
+      const { emptied } = await attachToEmpty();
+      await emptied();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+      await leave();
+      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("ほかの画像を縮めている途中なら、縮め終えてから確かめる(消すと、縮め終えた画像を黙って捨てるため)", async () => {
+      const { emptied } = await attachToEmpty();
+      const { promise, reject } = Promise.withResolvers<ResizedImage>();
+      vi.mocked(resizeImage).mockReturnValueOnce(promise);
+      await userEvent.upload(fileInput, [imageFile("b.heic")]);
+      await leave();
+      await emptied();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+
+      reject(new UnreadableImageError());
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("選んだまま、戻る・進むで画面が替わって消えた後なら、消す", async () => {
+      allowFocusLoss();
+      const { emptied, unmount } = await attachToEmpty();
+      fakeRoute.current = TRASH;
+      unmount();
+      await queuedDone();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+      await emptied();
+      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("画面が替わらずに消えた後なら(ゴミ箱に入れた等)、消さない", async () => {
+      allowFocusLoss();
+      const { emptied, unmount } = await attachToEmpty();
+      unmount();
+      await queuedDone();
+      await emptied();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
   });
 
   it("「×」を押すと、その画像を外す。押しても本文を選んだまま(続けて外せるように)", async () => {

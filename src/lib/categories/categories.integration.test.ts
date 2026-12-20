@@ -249,6 +249,22 @@ describe("消す", () => {
     expect(browser.otherTabs.posted).toContainEqual({ saved: [], deleted: ["b"] });
   });
 
+  it.each([
+    ["消している最中", false],
+    ["消し終えた後", true],
+  ])(
+    "%sに、それより前に始まった受け取り・読み直しが同じカテゴリを届けても、一覧に戻さない(端末とサーバでは消えているため)",
+    async (_, written) => {
+      const { categories, getCategory } = await loadThree();
+      categories.remove("b");
+      if (written) await idle();
+      categories.applyOutsideChanges({ saved: [category("b", "b", { position: 1 })], deleted: [] });
+      expect(ids(categories.list)).toEqual(["a", "c"]);
+      await idle();
+      expect(await getCategory("b")).toBeUndefined();
+    },
+  );
+
   it("端末から消せなければ、ほかのタブに知らせない(知らせを受けたタブが、端末に残っているカテゴリを画面から外さないように)", async () => {
     const { categories, getCategory, helpers } = await loadThree();
     silenceErrors();
@@ -400,6 +416,13 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     await idle();
     expect(await getOutbox()).toEqual([]);
     expect(browser.otherTabs.posted).toEqual([]);
+  });
+
+  it("ほかで削除されたカテゴリは、それより前に始まった受け取り・読み直しが届けても、一覧に戻さない", async () => {
+    const { categories } = await loadThree();
+    categories.applyOutsideChanges({ saved: [], deleted: ["b"] });
+    categories.applyOutsideChanges({ saved: [category("b", "b", { position: 1 })], deleted: [] });
+    expect(ids(categories.list)).toEqual(["a", "c"]);
   });
 
   it("ほかのタブからの知らせは、端末から読み直した行を、同じく出す", async () => {

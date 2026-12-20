@@ -49,7 +49,9 @@
   // CardFocus からは片付けられないため)。ゴミ箱に入れた・ほかで消された・移された等でカードだけ消えたときは、画面は替わらないため消さない。
   // 消える最中は、状態を変えられず(state_unsafe_mutation)、読むと変わる前の値が返るため、画面が替わったかは済んでから確かめる
   const shownOn = route.current;
+  let destroyed = false;
   onDestroy(() => {
+    destroyed = true;
     attachments.dispose();
     removeAfterResize = false;
     if (!focus.selected || !isEmptyMemo(memo.body, memo.images.length)) return;
@@ -62,12 +64,23 @@
   function attach(files: File[]): void {
     void attachments.add(files).then(() => {
       const images = attachments.take();
-      if (images.length > 0) memos.addImages(memo.id, images, attachments.unsaved);
+      if (images.length > 0)
+        memos.addImages(memo.id, images, attachments.unsaved, removeWhenEmptied(memo.id));
       if (!removeAfterResize || attachments.resizing) return;
       removeAfterResize = false;
       // 縮められなかった等で、空のまま離れていたら、ここで消す。戻って選んでいれば、また離れたときに確かめる
       if (images.length === 0 && !focus.selected) removeIfEmpty();
     });
+  }
+
+  // 付けた画像を端末に書けずに空になったとき、もう離れていたら消す(離れたときは、まだ画像があったため消さなかった)。
+  // カードが消えた後は、onDestroy と同じく、画面が替わって消えたときだけ消す
+  function removeWhenEmptied(id: string): () => void {
+    return () => {
+      if (destroyed ? route.is(shownOn) : focus.selected) return;
+      if (!destroyed && attachments.resizing) removeAfterResize = true;
+      else memos.deleteForever(id);
+    };
   }
 
   // カードの全体に、画像のファイルを落として付け足す(選んでいないカードにも)
