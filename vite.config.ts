@@ -24,6 +24,8 @@ export default defineConfig({
     __BUILD_ID__: JSON.stringify(buildId()),
     __APP_NAME__: JSON.stringify(appConfig.name),
   },
+  // 対応ブラウザ(Safari 17・Chrome 120・Firefox 125 以上)は、どれも modulepreload を知っているため、補いは要らない
+  build: { modulePreload: { polyfill: false } },
   plugins: [
     svelte(),
     tailwindcss(),
