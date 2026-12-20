@@ -19,6 +19,7 @@
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
+  import { reloadPage } from "../reload";
   import { untrack } from "svelte";
 
   // actionsCovered: 更新ボタンがサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
@@ -29,9 +30,15 @@
   // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)。
   // 画面が古いときは、何よりも先に、更新ボタンと一緒に出す(送ることも受け取ることもできず、利用者が更新する番のため)。
   // 更新するまで、メモの追加・編集は止める(App.svelte)ため、そのことも伝える
-  // 端末への保存に失敗したときは、画面が古いときの次に出す(打った内容が残らないことを、早く伝えるため)
+  // 起動したときに端末から読み込めなかったときは、画面が古いときの次に、再読み込みのボタンと一緒に出す
+  // (一覧が空に見え、保存したメモが消えたと思われないように。保存の失敗より先にするのは、そちらはこれの結果のことがあるため)。
+  // 端末への保存に失敗したときは、その次に出す(打った内容が残らないことを、早く伝えるため)
   const notice = $derived(
-    outdatedNotice() ?? saveFailedNotice() ?? pendingNotice() ?? resultNotice(),
+    outdatedNotice() ??
+      loadFailedNotice() ??
+      saveFailedNotice() ??
+      pendingNotice() ??
+      resultNotice(),
   );
 
   // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、更新ボタンを選ぶ。
@@ -59,6 +66,11 @@
       text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}`,
       urgent: true,
     };
+  }
+
+  function loadFailedNotice() {
+    if (!syncStatus.loadFailed) return null;
+    return { text: "この端末に保存したメモを読み込めませんでした。", urgent: true };
   }
 
   function saveFailedNotice() {
@@ -106,7 +118,8 @@
      1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にし、文の前に注意の印を付ける
      (色の見分けにくい人にも、ふだんの知らせと違うと分かるように。ほかの赤の知らせも同じ)。
      画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため)。
-     文言と更新ボタンは1つの span に入れ、知らせの枠(alert。中を横に並べる)の中でも、文として続けて折り返す -->
+     読み込めなかったときの再読み込みのボタンも、同じ形で置く(「更新する」は新しい版に切り替えることなので、別の名前にする)。
+     文言とボタンは1つの span に入れ、知らせの枠(alert。中を横に並べる)の中でも、文として続けて折り返す -->
 <!-- 読み上げの囲みは、急ぎ(赤。読んでいる途中でもすぐ読む)とふだん(今の読み上げの後に読む)の2つを置き、
      知らせの急ぎかどうかで、どちらかに入れる(LiveRegion.svelte。囲みの種類は途中で変えられないため) -->
 {#snippet body()}
@@ -121,7 +134,14 @@
       {notice?.text}{#if syncStatus.outdated}<UpdateButton
           bind:element={updateButton}
           covered={actionsCovered}
-        />{/if}
+        />{:else if syncStatus.loadFailed}<button
+          type="button"
+          class="link whitespace-nowrap"
+          tabindex={actionsCovered ? -1 : undefined}
+          onclick={reloadPage}
+        >
+          再読み込みする
+        </button>{/if}
     </span>
   </div>
 {/snippet}
