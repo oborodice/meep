@@ -4,9 +4,10 @@ import { page } from "vitest/browser";
 import { unmount } from "svelte";
 import { startSync } from "./lib/sync/sync";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
-import { fakeMemos } from "./test/fake-memos.svelte";
+import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
+import { resetSession } from "./test/fake-session.svelte";
 import { resetRoute } from "./test/fake-route.svelte";
-import { fakeSyncStatus } from "./test/fake-sync-status.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { quietPeriod } from "./test/wait";
 import { start } from "./start";
 
@@ -59,8 +60,11 @@ function startApp({
 }
 
 beforeEach(() => {
+  resetSession();
   resetRoute();
+  resetMemos();
   resetCategories();
+  resetSyncStatus();
   storageIsPersisted(false);
 });
 

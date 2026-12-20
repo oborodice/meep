@@ -2,6 +2,7 @@
 // 本物と同じく、値を変えると画面に伝わる($state)。テストの中から変える
 import { vi } from "vitest";
 import type { SyncResult } from "../lib/sync/sync-status.svelte";
+import { resetMocks } from "./reset-mocks";
 
 const INITIAL = {
   // 送信待ちの件数
@@ -18,16 +19,16 @@ const INITIAL = {
   saveFailed: false,
   // 起動したときに、端末に保存したものを読み込めなかったか
   loadFailed: false,
-  setLoadFailed: vi.fn(),
   // 同期ボタンを押した結果
   result: null as SyncResult | null,
   // このメモが、送れるのを待っているか(始めは、どのカードにも印を付けない)
   isWaiting: (_id: string): boolean => false,
 };
 
-export const fakeSyncStatus = $state({ ...INITIAL });
+export const fakeSyncStatus = $state({ ...INITIAL, setLoadFailed: vi.fn() });
 
-// 始めの状態(送信待ちなし・オンライン・送れている・印なし)に戻す。前のテストで変えた値を残さないため
+// 始めの状態(送信待ちなし・オンライン・送れている・印なし)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetSyncStatus(): void {
   Object.assign(fakeSyncStatus, INITIAL);
+  resetMocks(fakeSyncStatus);
 }

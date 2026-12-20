@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { commitComposition, pressKeyWhileComposing, startComposing } from "../../test/ime";
-import { EditHistory } from "./edit-history.svelte";
+import { EditHistory, PAUSE_MS } from "./edit-history.svelte";
 
 let textarea: HTMLTextAreaElement;
 let history: EditHistory;
@@ -12,6 +13,8 @@ beforeEach(() => {
   history = new EditHistory();
   detach = history.attach(textarea);
   textarea.focus();
+  // 区切りの時計は、偽にして進める。本物だと、PC が忙しくて打つ間が空いたときに、続けて打った分が区切られてしまう
+  useFakeTimeouts();
 });
 
 afterEach(() => {
@@ -19,8 +22,8 @@ afterEach(() => {
   textarea.remove();
 });
 
-// 手が止まったとみなされるまで待つ
-const pause = () => new Promise((resolve) => setTimeout(resolve, 600));
+// 手が止まったとみなされるまで、時計を進める
+const pause = () => vi.advanceTimersByTime(PAUSE_MS);
 
 // 日本語を本物の変換で打って確定し、確定の後の区切りを待つ
 async function type(reading: string, text: string) {
@@ -47,8 +50,8 @@ function compose(text: string) {
   textarea.dispatchEvent(new CompositionEvent("compositionend", { data: text }));
 }
 
-// 確定の後の区切りを待つ
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+// 確定の後の区切りまで、時計を進める
+const settle = () => vi.advanceTimersByTime(0);
 
 describe("区切り方", () => {
   it("続けて打った分は、1回でまとめて戻し、打つ前のカーソルの位置に戻す", async () => {

@@ -12,7 +12,7 @@ import { STEP } from "./lib/memos/IncrementalList.svelte";
 import { THUMBNAIL_SLOTS } from "./lib/memos/card/CardThumbnails.svelte";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
-import { fakeSession } from "./test/fake-session.svelte";
+import { fakeSession, resetSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
@@ -62,7 +62,7 @@ const noMemos = page.getByText("メモはまだありません。上の欄から
 const emptyTrash = page.getByText("ゴミ箱は空です。");
 
 beforeEach(() => {
-  fakeSession.signInRequired = false;
+  resetSession();
   resetRoute();
   resetMemos();
   resetCategories();

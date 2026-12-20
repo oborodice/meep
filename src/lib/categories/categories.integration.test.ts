@@ -243,6 +243,7 @@ describe("消す", () => {
     categories.remove("none");
     await idle();
     expect(await getOutbox()).toEqual([]);
+    expect(ids(categories.list)).toEqual(["a", "b", "c"]);
   });
 });
 
