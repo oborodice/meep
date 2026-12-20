@@ -20,10 +20,16 @@ const confirmButton = dialog.getByRole("button", { name: "消す" });
 const cancelButton = dialog.getByRole("button", { name: "キャンセル" });
 
 const onconfirm = vi.fn();
+const oncancel = vi.fn();
 
 // 描いて、開く
 async function open(message = "削除します。元に戻せません。") {
-  const result = await render(ConfirmDialog, { message, confirmLabel: "消す", onconfirm });
+  const result = await render(ConfirmDialog, {
+    message,
+    confirmLabel: "消す",
+    onconfirm,
+    oncancel,
+  });
   result.component.open();
   return result;
 }
@@ -63,6 +69,7 @@ it("進めるボタンで、処理を1回呼んで閉じる", async () => {
   await confirmButton.click();
   expect(onconfirm).toHaveBeenCalledOnce();
   await expect.element(dialog).not.toBeInTheDocument();
+  expect(oncancel).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -70,11 +77,12 @@ it.each([
   ["Esc", () => userEvent.keyboard("{Escape}")],
   // 確かめの枠の外(画面の左上の端)を押す
   ["外側を押す", () => dialog.click({ position: { x: 5, y: 5 } })],
-])("%sで、処理を呼ばずに閉じる", async (_, cancel) => {
+])("%sで、処理を呼ばずに閉じ、やめたときの処理を呼ぶ", async (_, cancel) => {
   await open();
   await cancel();
   await expect.element(dialog).not.toBeInTheDocument();
   expect(onconfirm).not.toHaveBeenCalled();
+  expect(oncancel).toHaveBeenCalledOnce();
 });
 
 it("外側を押して閉じるためのボタンは、読み上げにも出さない(キャンセル・Esc で閉じられるため)", async () => {
