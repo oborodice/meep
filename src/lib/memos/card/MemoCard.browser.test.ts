@@ -15,7 +15,7 @@ import { loadImage } from "../../images/load";
 import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
-import { rememberNeighbor } from "../trash-focus";
+import { rememberNeighbor } from "../card-list-focus";
 import { queuedDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
@@ -35,8 +35,11 @@ vi.mock("../memos.svelte", () => ({
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
 
-// 削除した後に選ぶ場所(trash-focus のテストで確かめている)
-vi.mock("../trash-focus", () => ({ rememberNeighbor: vi.fn() }));
+// 削除した後に選ぶ場所(card-list-focus のテストで確かめている)
+vi.mock("../card-list-focus", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../card-list-focus")>()),
+  rememberNeighbor: vi.fn(),
+}));
 
 // 画像を縮める処理。ふだんは、ファイルの名前の縮めた画像をすぐ返す(縮めることは、resize のテストで確かめている)
 vi.mock("../../images/resize", async (importOriginal) => ({

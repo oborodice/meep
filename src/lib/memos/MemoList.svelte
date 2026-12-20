@@ -4,7 +4,7 @@
   import EmptyMessage from "./EmptyMessage.svelte";
   import IncrementalList from "./IncrementalList.svelte";
   import { memos } from "./memos.svelte";
-  import { followCards } from "./trash-focus";
+  import { followCards } from "./card-list-focus";
 
   // list: 並べるメモ。empty: メモがないときに伝える文言
   let { list, empty }: { list: readonly Memo[]; empty: string } = $props();

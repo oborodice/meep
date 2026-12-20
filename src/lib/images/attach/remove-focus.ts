@@ -1,16 +1,13 @@
+import { nextOrPrevious } from "../../focus/lost-focus";
+import { cardBodyOf } from "../../memos/card-list-focus";
+
 // 画像の「×」をキーボードで押して外した後に選ぶ所。押したボタンは画像ごと消えるため、外す前に選んでおく
 // (選択がページの頭に落ちると、カードでは選択が外れたことになり、ほかの「×」も隠れて、続けて外せなくなるため)。
 // 次の画像の「×」、なければ前の画像の「×」、外すと画像がなくなるなら、本文の入力欄(カードの本文・書く欄)。
-// カードの削除で隣のカードを選ぶのと同じ決まり(memos/trash-focus.ts)
+// カードの削除で隣のカードを選ぶのと同じ決まり(memos/card-list-focus.ts)
 export function focusAfterRemoval(button: HTMLElement): HTMLElement | undefined {
   const all = [
     ...(button.closest("ul")?.querySelectorAll<HTMLElement>("[data-image-remove]") ?? []),
   ];
-  const i = all.indexOf(button);
-  return (
-    all[i + 1] ??
-    all[i - 1] ??
-    button.closest("article, form")?.querySelector<HTMLElement>("textarea") ??
-    undefined
-  );
+  return nextOrPrevious(all, all.indexOf(button), () => true) ?? cardBodyOf(button) ?? undefined;
 }

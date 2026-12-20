@@ -2,7 +2,7 @@
   import LiveRegion, { NOTICE_ENTER } from "../ui/LiveRegion.svelte";
   import { tick } from "svelte";
   import { memos } from "./memos.svelte";
-  import { focusCard, focusNeighbor, rememberCardNeighbor } from "./trash-focus";
+  import { focusCard, focusNeighbor, rememberCardNeighbor } from "./card-list-focus";
 
   // actionsCovered: 「元に戻す」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
@@ -55,7 +55,7 @@
 <!-- ゴミ箱に入れた直後だけ、画面の下に重ねて出す(重ねる囲みは Notices.svelte)。押せばゴミ箱から戻す(数秒で消える。その後もゴミ箱から戻せる)。
      続けて入れたときは、メモごとに出し直し、新しく入れたことが分かるようにする(ここで戻せるのは直前の1つだけ)。
      動きを減らす設定の端末では、動かさずに出す。出し直すのは囲みの中の知らせで、読み上げの囲みは置いたままにする。
-     出たら「元に戻す」を選ぶ(削除したカードのボタンは消えるため。キーボードでも、すぐ戻せるように。trash-focus.ts) -->
+     出たら「元に戻す」を選ぶ(削除したカードのボタンは消えるため。キーボードでも、すぐ戻せるように。card-list-focus.ts) -->
 <LiveRegion shown={memos.justTrashed !== null}>
   {#key memos.justTrashed}
     <!-- マウスを乗せている間は、消えるまでの時間を止めるだけで、操作ではない(操作は「元に戻す」のボタン) -->

@@ -1,6 +1,6 @@
 <script lang="ts">
   import IconButton from "../../ui/IconButton.svelte";
-  import { cardBodyOf } from "../trash-focus";
+  import { cardBodyOf } from "../card-list-focus";
   import type { Collapsible } from "./collapsible.svelte";
 
   // card: たたんだときに、画面の外に出た頭まで戻すカード。name: どのメモか(memoName。読み上げの名前に入れる)
