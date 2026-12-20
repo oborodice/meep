@@ -1,3 +1,5 @@
+import { and, eq, exists, isNotNull, sql, type SQLWrapper } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -13,7 +15,7 @@ import { MAX_BODY_LENGTH } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
 import { changedSince, markDeleted, upsertUnlessDeleted } from "../synced";
-import { memos } from "../schema";
+import { categories, memos } from "../schema";
 import { withNextSeq } from "../seq";
 import { idParam, memoImage, sinceQuery, timestamp, validate } from "../validate";
 
@@ -48,6 +50,20 @@ async function missingImagesOf(bucket: R2Bucket, images: readonly MemoImage[]): 
   return missing.flat();
 }
 
+// 消えたカテゴリに入れるなら、ゴミ箱に入れた時刻(もう入っていればその時刻)。入れないなら trashedAt のまま
+function trashedIfCategoryDeleted(
+  db: DrizzleD1Database,
+  categoryId: string,
+  trashedAt: number | null | SQLWrapper,
+  now: number,
+) {
+  const deleted = db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(and(eq(categories.id, categoryId), isNotNull(categories.deletedAt)));
+  return sql`CASE WHEN ${exists(deleted)} THEN COALESCE(${trashedAt}, ${now}) ELSE ${trashedAt} END`;
+}
+
 const app = new Hono<AppEnv>();
 
 // since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。
@@ -69,15 +85,36 @@ app.get("/", validate("query", sinceQuery), async (c) => {
 app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async (c) => {
   const { id } = c.req.valid("param");
   const { changed, ...input } = c.req.valid("json");
-  const changes = pickFields(
+  const picked = pickFields(
     input,
     changed.filter((field) => field !== "createdAt"),
   );
 
   const db = c.var.db;
+  // 消えたカテゴリに作る・移すメモは、ゴミ箱に入れる(カテゴリの削除を受け取る前の端末が送ったとき。
+  // カテゴリの削除と同じ扱いにする。そのままだと、消えたカテゴリのまま未分類として出続けるため)。
+  // カテゴリを変えない書き込み(ゴミ箱から戻す等)では入れない(戻したメモを、またゴミ箱に入れないように)
+  const { categoryId } = input;
+  const now = Date.now();
+  const row =
+    categoryId === null
+      ? input
+      : { ...input, trashedAt: trashedIfCategoryDeleted(db, categoryId, input.trashedAt, now) };
+  const changes =
+    categoryId !== null && changed.includes("categoryId")
+      ? {
+          ...picked,
+          trashedAt: trashedIfCategoryDeleted(
+            db,
+            categoryId,
+            changed.includes("trashedAt") ? input.trashedAt : memos.trashedAt,
+            now,
+          ),
+        }
+      : picked;
   // 結果は、番号を増やす文(withNextSeq が先頭に足す)・書き込み・削除の届け直しの順
   const [, upserted] = await withNextSeq(db, [
-    upsertUnlessDeleted(db, memos, { id, ...input }, changes),
+    upsertUnlessDeleted(db, memos, { id, ...row }, changes),
   ]);
 
   // 画像の一覧を変えたとき(作るときも)だけ、置かれていない画像を確かめる(本文を直すたびに、R2 を読まないように)。

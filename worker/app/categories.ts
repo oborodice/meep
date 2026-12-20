@@ -1,11 +1,13 @@
+import { and, eq, exists, isNotNull, isNull, sql } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { CategoriesResponse, CategoryInput } from "#shared/api";
 import { isValidCategoryName } from "#shared/category";
 import type { AppEnv } from "../env";
-import { categories } from "../schema";
-import { withNextSeq } from "../seq";
-import { changedSince, markDeleted, upsertUnlessDeleted } from "../synced";
+import { categories, counters, memos } from "../schema";
+import { currentSeq, SEQ_COUNTER, withNextSeq } from "../seq";
+import { changedSince, deletion, upsertUnlessDeleted } from "../synced";
 import { idParam, sinceQuery, timestamp, validate } from "../validate";
 
 const categoryInput = z.object({
@@ -45,14 +47,64 @@ app.put("/:id", validate("param", idParam), validate("json", categoryInput), asy
   return c.body(null, 204);
 });
 
-// カテゴリを削除する(削除の印を付けて残す)。中のメモは、画面がゴミ箱に入れてから送る(ここでは触れない)。
-// すでに削除済み・サーバにないカテゴリには何もしない
+// カテゴリを削除する(削除の印を付けて残す)。中の(ゴミ箱でない)メモも、同じ書き込みでゴミ箱に入れる。
+// 画面もゴミ箱に入れてから送るが、ほかの端末で足してまだ届いていないメモは、画面からは入れられず、
+// 消えたカテゴリのまま未分類として出続けるため。すでに削除済み・サーバにないカテゴリには何もしない
 app.delete("/:id", validate("param", idParam), async (c) => {
   const { id } = c.req.valid("param");
 
-  await markDeleted(c.var.db, categories, [id], Date.now());
+  const db = c.var.db;
+  const now = Date.now();
+  await withNextSeq(db, [[deletion(db, categories, id, now), ...trashMemosIn(db, id, now)]]);
 
   return c.body(null, 204);
 });
+
+// 今の番号で消したばかりのカテゴリの、ゴミ箱でないメモをゴミ箱に入れる。番号は今の番号の続きを1件ずつ振り、
+// 振った分だけ数える番号を進める(番号は重ねられないため。どのメモに番号をいくつ振るかは、書き込む前には分からない)
+function trashMemosIn(db: DrizzleD1Database, categoryId: string, now: number) {
+  const justDeleted = db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(
+      and(
+        eq(categories.id, categoryId),
+        isNotNull(categories.deletedAt),
+        eq(categories.seq, currentSeq),
+      ),
+    );
+  // 番号を振る順を、書き込みの途中で変わらないように先に決める
+  const live = db
+    .select({
+      id: memos.id,
+      rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${memos.id})`.as("rank"),
+    })
+    .from(memos)
+    .where(
+      and(
+        eq(memos.categoryId, categoryId),
+        isNull(memos.trashedAt),
+        isNull(memos.deletedAt),
+        exists(justDeleted),
+      ),
+    )
+    .as("live");
+  return [
+    db
+      .update(memos)
+      .set({ trashedAt: now, seq: sql`${currentSeq} + ${live.rank}` })
+      .from(live)
+      .where(eq(memos.id, live.id)),
+    db
+      .update(counters)
+      .set({ value: sql`(SELECT MAX(${memos.seq}) FROM ${memos})` })
+      .where(
+        and(
+          eq(counters.name, SEQ_COUNTER),
+          sql`${counters.value} < (SELECT MAX(${memos.seq}) FROM ${memos})`,
+        ),
+      ),
+  ] as const;
+}
 
 export default app;

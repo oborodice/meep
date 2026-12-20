@@ -4,7 +4,13 @@ import type { CategoryInput } from "#shared/api";
 import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
-import { memosSeq, save as saveMemo } from "../test/memos";
+import {
+  find as findMemo,
+  memosSeq,
+  pull as pullMemos,
+  remove as removeMemo,
+  save as saveMemo,
+} from "../test/memos";
 import { expectInvalid } from "../test/responses";
 
 beforeAll(signIn);
@@ -91,6 +97,74 @@ describe("削除(DELETE)", () => {
     await remove(id);
     await remove(newId());
     expect(await pull(since)).toEqual({ categories: [], seq: since });
+  });
+});
+
+describe("削除するカテゴリの中のメモ", () => {
+  it("ゴミ箱に入れ(時刻はサーバの時計)、1件ずつ別の番号で差分に出す。ほかのカテゴリ・未分類のメモは触らない", async () => {
+    const [id, other] = [newId(), newId()];
+    const [a, b, inOther, uncategorized] = [newId(), newId(), newId(), newId()];
+    await put(id, "消す");
+    await saveMemo(a, "A", { categoryId: id });
+    await saveMemo(b, "B", { categoryId: id });
+    await saveMemo(inOther, "ほか", { categoryId: other });
+    await saveMemo(uncategorized, "未分類");
+    const since = await memosSeq();
+    const before = Date.now();
+    await remove(id);
+    const after = Date.now();
+
+    const { memos, seq } = await pullMemos(since);
+    expect(memos.map(({ id }) => id).sort()).toEqual([a, b].sort());
+    for (const memo of memos) {
+      expect(memo.trashedAt).toBeGreaterThanOrEqual(before);
+      expect(memo.trashedAt).toBeLessThanOrEqual(after);
+    }
+    expect(seq).toBe(since + 3);
+  });
+
+  it("後から変えたものも、番号が重ならない", async () => {
+    const id = newId();
+    const [a, b] = [newId(), newId()];
+    await put(id, "消す");
+    await saveMemo(a, "A", { categoryId: id });
+    await saveMemo(b, "B", { categoryId: id });
+    await remove(id);
+    const since = await memosSeq();
+    const next = newId();
+    await saveMemo(next, "次");
+    await put(newId(), "次のカテゴリ");
+
+    expect((await pullMemos(since)).memos.map(({ id }) => id)).toEqual([next]);
+    expect((await pull(since)).categories).toHaveLength(1);
+  });
+
+  it("もうゴミ箱にあるメモ・削除したメモは触らない", async () => {
+    const id = newId();
+    const [trashed, deleted] = [newId(), newId()];
+    await put(id, "消す");
+    await saveMemo(trashed, "ゴミ箱", { categoryId: id, trashedAt: 300 });
+    await saveMemo(deleted, "削除", { categoryId: id });
+    await removeMemo(deleted);
+    const since = await memosSeq();
+    await remove(id);
+
+    expect((await pullMemos(since)).memos).toEqual([]);
+    expect(await findMemo(trashed)).toMatchObject({ trashedAt: 300 });
+  });
+
+  it("削除済みのカテゴリをもう一度消しても、ゴミ箱から戻したメモは触らない", async () => {
+    const id = newId();
+    const memo = newId();
+    await put(id, "消す");
+    await saveMemo(memo, "戻す", { categoryId: id });
+    await remove(id);
+    await saveMemo(memo, "戻す", { categoryId: id, trashedAt: null, changed: ["trashedAt"] });
+    const since = await memosSeq();
+    await remove(id);
+
+    expect((await pullMemos(since)).memos).toEqual([]);
+    expect(await findMemo(memo)).toMatchObject({ trashedAt: null });
   });
 });
 

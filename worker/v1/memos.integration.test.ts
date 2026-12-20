@@ -102,6 +102,8 @@ describe("GET /api/v1/memos", () => {
     await removeCategory(gone);
     await save(plain, "未分類");
     await save(orphan, "消えたカテゴリ", { categoryId: gone });
+    // 消えたカテゴリに入れたメモはゴミ箱に入るため、戻して、消えたカテゴリのままのメモにする(ゴミ箱から戻したときと同じ)
+    await save(orphan, "消えたカテゴリ", { categoryId: gone, changed: ["trashedAt"] });
 
     const memos = only(await getMemos(), [plain, orphan]);
     expect(memos.map((m) => m.category)).toEqual([null, null]);
@@ -123,6 +125,12 @@ describe("カテゴリで絞る", () => {
     await save(inC2, "c2", { createdAt: 2, categoryId: c2 });
     await save(plain, "未分類", { createdAt: 3 });
     await save(orphan, "消えたカテゴリ", { createdAt: 4, categoryId: gone });
+    // 消えたカテゴリに入れたメモはゴミ箱に入るため、戻して、消えたカテゴリのままのメモにする(ゴミ箱から戻したときと同じ)
+    await save(orphan, "消えたカテゴリ", {
+      createdAt: 4,
+      categoryId: gone,
+      changed: ["trashedAt"],
+    });
   });
 
   it("カテゴリの ID なら、そのカテゴリのメモだけ", async () => {
