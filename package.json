@@ -16,7 +16,7 @@
     "check": "npm run cf-typegen && svelte-check --tsconfig ./src/tsconfig.json && tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p sw/tsconfig.json && tsc -p shared/tsconfig.json",
     "lint": "oxlint --deny-warnings",
     "format:check": "oxfmt --check",
-    "deploy": "npm run build && cf deploy --prebuilt --mode production --secrets-file .dev.vars.production",
+    "deploy": "node scripts/deploy.ts",
     "cf-typegen": "cf workers types",
     "openapi": "vitest run --project unit worker/v1/openapi.test.ts --update",
     "openapi:docs": "redocly build-docs openapi.yml --output .api-docs/index.html",

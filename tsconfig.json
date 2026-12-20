@@ -1,4 +1,4 @@
-// 一番上の設定ファイル(vite.config.ts・vitest.config.ts・drizzle.config.ts・app.config.ts・vite/)と、直下のテスト用の設定。
+// 一番上の設定ファイル(vite.config.ts・vitest.config.ts・drizzle.config.ts・app.config.ts・vite/)・scripts/ と、直下のテスト用の設定。
 // src/・sw/・worker/・shared/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
 {
   "compilerOptions": {
@@ -30,6 +30,7 @@
     "app.config.ts",
     "app.config.local.ts",
     "vite/**/*.ts",
+    "scripts/**/*.ts",
     "*.test.ts"
   ]
 }

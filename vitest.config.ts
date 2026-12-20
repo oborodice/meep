@@ -50,6 +50,7 @@ export default defineConfig({
             "sw/**/*.test.ts",
             "worker/**/*.test.ts",
             "vite/**/*.test.ts",
+            "scripts/**/*.test.ts",
           ],
           exclude: [INTEGRATION, SVELTE_UNIT, IN_BROWSER],
         },

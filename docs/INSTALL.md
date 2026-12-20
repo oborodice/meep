@@ -35,13 +35,7 @@ $ npm run deploy
 - For `PASSPHRASE`, use a long, hard-to-guess phrase. Generate `API_TOKEN` with `openssl rand -hex 32`.
 - To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now; it can't be changed later without starting over.
 - `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
-
-Then create the tables. Until you do, signing in and syncing fail with a 500 error. Look up the database ID and apply the migrations:
-
-```console
-$ npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
-$ npx cf d1 migrations apply <database-id>         # answer Yes when it asks to continue
-```
+- It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to continue.
 
 Open the URL that `npm run deploy` printed and sign in with your passphrase.
 
@@ -102,11 +96,10 @@ To update to the latest version, run these in your clone:
 $ git pull
 $ mise install                                     # in case the Node.js version changed
 $ npm ci
-$ npx cf d1 migrations apply <database-id>         # the ID from npx cf d1 list; does nothing if nothing is new
 $ npm run deploy
 ```
 
-Apply the migrations before deploying, so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
+If there are new migrations, `npm run deploy` applies them before deploying (answer Yes when it asks), so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
 
 ### Logs
 
@@ -118,9 +111,10 @@ $ npx cf observability tail --worker meep          # use your resourceName if yo
 
 ### Locking out a lost device
 
-A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. First, list the devices:
+A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. First, find the database ID and list the devices:
 
 ```console
+$ npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
 $ npx cf d1 query <database-id> --sql "SELECT id, user_agent, datetime(created_at / 1000, 'unixepoch') AS signed_in, datetime(last_used_at / 1000, 'unixepoch') AS last_used FROM devices ORDER BY last_used_at DESC"
 ```
 
