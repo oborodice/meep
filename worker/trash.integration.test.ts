@@ -1,11 +1,13 @@
 import { createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/d1";
 import { beforeAll, describe, expect, it } from "vitest";
 import { TRASH_DAYS } from "#shared/memo";
 import { DAY_MS } from "#shared/time";
 import worker from "./index";
 import { signIn, newId } from "./test/api";
 import { find, save } from "./test/memos";
+import { purgeExpiredTrash } from "./trash";
 
 // 定期処理が動く時刻
 const NOW = 100 * DAY_MS;
@@ -37,5 +39,20 @@ describe("ゴミ箱の期限切れ(定期処理)", () => {
     await runScheduled();
     expect(await find(young)).toMatchObject({ deletedAt: null });
     expect(await find(kept)).toMatchObject({ deletedAt: null });
+  });
+
+  it("期限切れを選んでから消すまでの間にゴミ箱から戻されたメモは、消さない", async () => {
+    const restored = newId();
+    await save(restored, "本文", { trashedAt: NOW - (TRASH_DAYS + 1) * DAY_MS });
+    // 削除の印を付ける書き込み(batch)の直前に、ゴミ箱から戻す変更を届ける
+    const DB = {
+      prepare: (query: string) => env.DB.prepare(query),
+      batch: async (statements: D1PreparedStatement[]) => {
+        await save(restored, "本文", { trashedAt: null });
+        return env.DB.batch(statements);
+      },
+    } as unknown as D1Database;
+    await purgeExpiredTrash(drizzle(DB), NOW);
+    expect(await find(restored)).toMatchObject({ body: "本文", trashedAt: null, deletedAt: null });
   });
 });

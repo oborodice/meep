@@ -40,6 +40,11 @@ const writing = new Map<string, ReadonlySet<MemoField>>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
+// 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの保存は、これを待ってから書く
+// (書けなかった画像を外してから保存し、中身がどこにもない画像をメモが指さないように)
+const imageWrites = new Map<string, Promise<void>>();
+// 端末に書けなかった画像の ID
+const failedImages = new Set<string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -59,7 +64,13 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
   writing.set(memo.id, inFlight);
   updateEditsLock();
-  void putMemo(memo, stored).then((result) => {
+  const put = () =>
+    putMemo(
+      { ...memo, images: memo.images.filter((image) => !failedImages.has(image.id)) },
+      stored,
+    );
+  const imagesWritten = imageWrites.get(memo.id);
+  void (imagesWritten ? imagesWritten.then(put) : put()).then((result) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
     switch (result.kind) {
       case "gone":
@@ -103,11 +114,27 @@ function keptFields(id: string): Set<MemoField> {
   return new Set([...editingFields(id), ...(heldBodies.has(id) ? (["body"] as const) : [])]);
 }
 
-// 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモに持たせる形
-function storeImage({ large, thumb, width, height, type }: ResizedImage): MemoImage {
-  const id = crypto.randomUUID();
-  putImage(id, { large, thumb });
-  return { id, width, height, type };
+// 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモ(memoId)に持たせる形。
+// 書けなかった画像は、書き終えたときに画面のメモから外す
+function storeImages(memoId: string, images: readonly ResizedImage[]): MemoImage[] {
+  const stored = images.map(({ large, thumb, width, height, type }) => {
+    const id = crypto.randomUUID();
+    const written = putImage(id, { large, thumb }).then((ok) => {
+      if (!ok) failedImages.add(id);
+    });
+    return { image: { id, width, height, type }, written };
+  });
+  const done = Promise.all([imageWrites.get(memoId), ...stored.map(({ written }) => written)]).then(
+    () => {
+      if (imageWrites.get(memoId) === done) imageWrites.delete(memoId);
+      const i = indexOf(memoId);
+      if (i === -1) return;
+      const kept = all[i].images.filter((image) => !failedImages.has(image.id));
+      if (kept.length < all[i].images.length) all[i] = { ...all[i], images: kept };
+    },
+  );
+  imageWrites.set(memoId, done);
+  return stored.map(({ image }) => image);
 }
 
 function sortList(): void {
@@ -246,14 +273,15 @@ export const memos = {
   // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける
   add(body: string, categoryId: string | null = null, images: readonly ResizedImage[] = []): Memo {
     const now = Date.now();
+    const id = crypto.randomUUID();
     const memo: Memo = {
-      id: crypto.randomUUID(),
+      id,
       body,
       createdAt: now,
       updatedAt: now,
       trashedAt: null,
       categoryId,
-      images: images.map(storeImage),
+      images: storeImages(id, images),
     };
     all.unshift(memo);
     storeMemo(memo, MEMO_FIELDS);
@@ -276,14 +304,14 @@ export const memos = {
     saveLater(id);
   },
 
-  // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像はもう端末に残して送信待ちに積んだため、メモもすぐ残す)。
+  // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像を端末に書き終えたら、メモもすぐ残す)。
   // 上限の枚数を超える分は付けない(サーバが受け付けず、送れなくなるため。ふつうは画面が先に止める)
   addImages(id: string, images: readonly ResizedImage[]): void {
     const i = indexOf(id);
     if (i === -1) return;
     const room = MAX_IMAGES - all[i].images.length;
     if (images.length === 0 || room <= 0) return;
-    setImages(i, [...all[i].images, ...images.slice(0, room).map(storeImage)]);
+    setImages(i, [...all[i].images, ...storeImages(id, images.slice(0, room))]);
   },
 
   // 画像を1枚外し、すぐ保存する。外した画像は、端末からはすぐ、サーバからは毎日の定期処理で消える
