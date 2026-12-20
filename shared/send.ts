@@ -43,18 +43,29 @@ export function withSendLock<T>(task: () => Promise<T>): Promise<T> {
 async function sendOutbox(): Promise<void> {
   let requeued: boolean;
   do {
-    const outbox = await getOutbox();
     requeued = false;
-    for (const entry of outbox.toSorted((a, b) => rank(a) - rank(b))) {
+    const beforeMemos = (await getOutbox()).filter((entry) => rank(entry) < MEMO_RANK);
+    for (const entry of byRank(beforeMemos)) await send(entry);
+    // メモは送る瞬間の中身を送るため、画像を置いている間(大きい画像は時間がかかる)に付けた画像・作ったカテゴリも、
+    // メモより先に送れるよう、メモの前に読み直す。読み直すのは1度だけ(付け続けられても、送り終えるように)。
+    // この後に積まれたものは次の送信で送る(メモが先に届いても、ほかの端末で壊れた画像の印や未分類に出るのは、それが届くまでの間だけ)
+    for (const entry of byRank(await getOutbox())) {
       if (await send(entry)) requeued = true;
     }
   } while (requeued);
 }
 
-// 送る順番(小さい方から送る。順番の理由は sendAll)
+const MEMO_RANK = 2;
+
+// 送る順に並べる(順番の理由は sendAll)
+function byRank(outbox: OutboxEntry[]): OutboxEntry[] {
+  return outbox.toSorted((a, b) => rank(a) - rank(b));
+}
+
+// 送る順番(小さい方から送る)
 function rank({ store, op }: OutboxEntry): number {
   if (store === "images") return 0;
-  if (store === "memos") return 2;
+  if (store === "memos") return MEMO_RANK;
   return op === "put" ? 1 : 3;
 }
 
