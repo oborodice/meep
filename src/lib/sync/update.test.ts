@@ -73,22 +73,23 @@ describe("新しい版が見つかったとき", () => {
     const worker = new FakeWorker("installed");
     worker.postMessage.mockImplementation(() => worker.setState("activating"));
     registration.waiting = worker;
-    await expect(update()).resolves.toBe(true);
+    const result = update();
+    await vi.waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
     expect(reload).not.toHaveBeenCalled();
 
     worker.setState("activated");
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    await expect(result).resolves.toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });
 
 describe("切り替えられないとき", () => {
-  it("交代する途中で捨てられたら、読み込み直さない(古い版のまま読み込み直さないように)", async () => {
+  it("交代する途中で捨てられたら、失敗を返し、読み込み直さない(押せないままにならず、古い版のまま読み込み直さないように)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const worker = new FakeWorker("installed");
     worker.postMessage.mockImplementation(() => worker.setState("redundant"));
     registration.waiting = worker;
-    await update();
-    await vi.waitFor(() => expect(console.error).toHaveBeenCalled());
+    await expect(update()).resolves.toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });
 
