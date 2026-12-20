@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getOutbox, removeOutboxEntry } from "#shared/db";
 import { silenceErrors } from "#shared/test/console";
 import { saveImage } from "#shared/test/images";
 import { memo, removeMemo, saveMemo, saveMemoSent } from "#shared/test/memos";
 import { at } from "#shared/test/time";
+import { DAY_MS } from "#shared/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { useFakeClock, advanceClock } from "../../test/clock";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
@@ -63,6 +65,22 @@ describe("送信待ちの件数", () => {
     await saveMemo(memo("a"));
     await syncStatus.refresh();
     expect(syncStatus.pending).toBe(1);
+  });
+
+  it("画像だけが残っていても、画像があると分かり、送り終えたら戻る(メモを送った後に、画像を積み直したとき)", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.imagesPending);
+    await saveImage("i");
+    await syncStatus.refresh();
+    flushSync();
+    expect(syncStatus.pending).toBe(0);
+    expect(seen).toEqual([false, true]);
+
+    const [sent] = await getOutbox();
+    await removeOutboxEntry(sent);
+    await syncStatus.refresh();
+    flushSync();
+    expect(seen).toEqual([false, true, false]);
   });
 });
 
@@ -140,6 +158,38 @@ describe("送信待ちが長く残っているか", () => {
     await saveMemoSent(memo("a"));
     await syncStatus.refresh();
     expect(syncStatus.stale).toBe(false);
+  });
+
+  describe("積んだときに端末の時計が進んでいたら(積んだ時刻が今より先)", () => {
+    const AHEAD = 3 * DAY_MS;
+
+    it("初めて数え直したときから1日を数える(時計が進んでいた分、遅れないように)", async () => {
+      const { syncStatus, STALE_AFTER_MS } = await load();
+      at(QUEUED + AHEAD);
+      await saveMemo(memo("a"));
+      at(QUEUED);
+      await syncStatus.refresh();
+      at(QUEUED + STALE_AFTER_MS);
+      await syncStatus.refresh();
+      expect(syncStatus.stale).toBe(false);
+      at(QUEUED + STALE_AFTER_MS + 1);
+      await syncStatus.refresh();
+      expect(syncStatus.stale).toBe(true);
+    });
+
+    it("送り終えて積み直したものは、積み直した後に初めて見たときから数える", async () => {
+      const { syncStatus, STALE_AFTER_MS } = await load();
+      at(QUEUED + AHEAD);
+      await saveMemo(memo("a"));
+      at(QUEUED);
+      await syncStatus.refresh();
+      await saveMemoSent(memo("a"));
+      at(QUEUED + AHEAD + 1);
+      await saveMemo(memo("a"));
+      at(QUEUED + STALE_AFTER_MS + 1);
+      await syncStatus.refresh();
+      expect(syncStatus.stale).toBe(false);
+    });
   });
 });
 

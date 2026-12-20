@@ -100,6 +100,35 @@ it.each([
   expect(await isRed()).toBe(true);
 });
 
+describe("送信待ちが画像だけのとき(メモを送った後に、画像を積み直したとき)", () => {
+  it.each([
+    [
+      "1日より長く残っていたら、赤で",
+      { stale: true },
+      "未送信の画像が、1日以上残っています。通信の状態を確認してください。",
+    ],
+    [
+      "オフラインなら",
+      { online: false },
+      "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
+    ],
+    ["送れていないなら", { failing: true }, "未送信の画像があります。自動で再送信しています。"],
+  ])("%s、画像が残っていると伝える", async (_, state, message) => {
+    Object.assign(fakeSyncStatus, { imagesPending: true, ...state });
+    await render(SyncStatus);
+    await expect.element(notice).toHaveTextContent(message);
+    expect(await isRed()).toBe("stale" in state);
+  });
+
+  it("メモも残っていれば、メモの件数で伝える", async () => {
+    Object.assign(fakeSyncStatus, { pending: 2, imagesPending: true, failing: true });
+    await render(SyncStatus);
+    await expect
+      .element(notice)
+      .toHaveTextContent("未送信のメモが2件あります。自動で再送信しています。");
+  });
+});
+
 describe("端末への保存の失敗", () => {
   const SAVE_FAILED = "この端末に保存できませんでした。端末の空き容量を確認してください。";
 

@@ -7,6 +7,8 @@ import { resetMocks } from "./reset-mocks";
 const INITIAL = {
   // 送信待ちの件数
   pending: 0,
+  // 送信待ちに画像があるか
+  imagesPending: false,
   // ブラウザがオンラインと見ているか
   online: true,
   // 前回送ったときに失敗したか
