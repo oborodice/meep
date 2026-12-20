@@ -5,7 +5,7 @@ import { silenceErrors } from "#shared/test/console";
 import { memo } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
-import { SIGN_OUT_WAIT_MS } from "../memos/edit-locks";
+import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 
 // 作った・変えた時刻(Date.now)。偽の時計で、この時刻から始める
 const NOW = 1_000_000;
@@ -26,6 +26,7 @@ async function load() {
   return {
     ...(await import("./categories.svelte")),
     ...(await import("../memos/memos.svelte")),
+    ...(await import("../storage/retry-write")),
     ...(await import("#shared/db")),
     ...(await import("../../test/watch.svelte")),
     helpers: await import("#shared/test/memos"),

@@ -8,7 +8,7 @@ import {
 } from "#shared/db";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
-import { cancelRetry, writeWithRetry } from "../memos/retry-write";
+import { cancelRetry, writeWithRetry } from "../storage/retry-write";
 import { connectOtherTabs } from "../sync/other-tabs";
 
 type Changes = AppliedChanges<Category>;

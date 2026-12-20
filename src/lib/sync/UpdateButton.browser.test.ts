@@ -9,6 +9,8 @@ import { spinner } from "../../test/placement";
 
 // 切り替える処理を置き換え、押したときに呼ぶか・結果をどう出すかを見る(切り替え方は update のテストで確かめている)
 vi.mock("./update", () => ({ updateApp: vi.fn() }));
+// 本物の切り替えを使うテストで、テストの画面ごと読み込み直さないように
+vi.mock("../reload", () => ({ reloadPage: vi.fn() }));
 
 const button = page.getByRole("button", { name: "更新する" });
 const failure = page.getByText("更新できませんでした。通信の状態を確認し、再度試してください。");
@@ -161,7 +163,7 @@ it("交代する途中で新しい版が捨てられたら、押せないまま�
   const container = { getRegistration: async () => registration };
   const actual = await vi.importActual<typeof import("./update")>("./update");
   vi.mocked(updateApp).mockImplementation(() =>
-    actual.updateApp(container as unknown as ServiceWorkerContainer, () => {}),
+    actual.updateApp(container as unknown as ServiceWorkerContainer),
   );
   onTestFinished(() => {
     vi.mocked(updateApp).mockReset();

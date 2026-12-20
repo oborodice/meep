@@ -1,4 +1,5 @@
 import { SKIP_WAITING } from "#shared/build";
+import { reloadPage } from "../reload";
 
 // 新しい版に切り替える(更新ボタン。UpdateButton.svelte)。切り替えられなければ false を返す。
 // Service Worker にサーバの新しい版を取りに行かせ、取り終えたら待たずに交代させ、交代したら画面を読み込み直す
@@ -10,7 +11,6 @@ import { SKIP_WAITING } from "#shared/build";
 // (どちらも、読み込み直せば新しい版が出る)
 export async function updateApp(
   container: ServiceWorkerContainer | undefined = navigator.serviceWorker,
-  reload: () => void = () => location.reload(),
 ): Promise<boolean> {
   let worker: ServiceWorker | null = null;
   try {
@@ -21,7 +21,7 @@ export async function updateApp(
     return false;
   }
   if (!worker) {
-    reload();
+    reloadPage();
     return true;
   }
 
@@ -35,7 +35,7 @@ export async function updateApp(
     console.error(error);
     return false;
   }
-  reload();
+  reloadPage();
   return true;
 }
 

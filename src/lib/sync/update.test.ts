@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SKIP_WAITING } from "#shared/build";
 import { silenceErrors } from "#shared/test/console";
+import { reloadPage } from "../reload";
 import { updateApp } from "./update";
+
+vi.mock("../reload", () => ({ reloadPage: vi.fn() }));
 
 // 本物の Service Worker は、テストの中では入れられないため、使う分だけを持つ偽物にする。
 // 状態(state)を変えると、本物と同じく statechange を知らせる
@@ -33,10 +36,10 @@ class FakeRegistration {
 
 let registration: FakeRegistration;
 let container: { getRegistration: () => Promise<FakeRegistration | undefined> };
-const reload = vi.fn();
+const reload = vi.mocked(reloadPage);
 
 function update(): Promise<boolean> {
-  return updateApp(container as unknown as ServiceWorkerContainer, reload);
+  return updateApp(container as unknown as ServiceWorkerContainer);
 }
 
 beforeEach(() => {
@@ -140,7 +143,7 @@ describe("読み込み直すだけのとき", () => {
 
   it("Service Worker に対応していないブラウザでも、読み込み直す", async () => {
     vi.stubGlobal("navigator", {});
-    await expect(updateApp(undefined, reload)).resolves.toBe(true);
+    await expect(updateApp()).resolves.toBe(true);
     expect(reload).toHaveBeenCalledOnce();
   });
 });
