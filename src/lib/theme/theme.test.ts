@@ -26,6 +26,15 @@ describe("readTheme", () => {
     expect(readTheme()).toBe(choice);
   });
 
+  it("保存場所を読めなければ(ブラウザの設定で禁じている等)、端末に合わせる", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new DOMException("Access is denied", "SecurityError");
+      },
+    });
+    expect(readTheme()).toBe("system");
+  });
+
   it("知らない値を覚えていれば、端末に合わせる", () => {
     stored.set(THEME_KEY, "blue");
     expect(readTheme()).toBe("system");
@@ -83,4 +92,17 @@ describe("saveTheme", () => {
     expect(stored.has(THEME_KEY)).toBe(false);
     expect(dataset).not.toHaveProperty("theme");
   });
+
+  it.each(["light", "system"] as const)(
+    "保存場所に書けなくても(ブラウザの設定で禁じている等)、%s を画面に当てる",
+    (choice) => {
+      dataset.theme = "dark";
+      const denied = () => {
+        throw new DOMException("Access is denied", "SecurityError");
+      };
+      vi.stubGlobal("localStorage", { setItem: denied, removeItem: denied });
+      saveTheme(choice);
+      expect(dataset.theme).toBe(choice === "system" ? undefined : choice);
+    },
+  );
 });

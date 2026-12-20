@@ -145,3 +145,28 @@ it("もう一度押したら、前の失敗の知らせを消す", async () => {
   await button.click();
   await expect.element(failure).not.toBeInTheDocument();
 });
+
+it("交代する途中で新しい版が捨てられたら、押せないままにせず、失敗を伝える", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  // 本物の切り替えに、交代を頼むと捨てられる Service Worker を渡す
+  const worker = Object.assign(new EventTarget(), {
+    state: "installed" as ServiceWorkerState,
+    postMessage() {
+      worker.state = "redundant";
+      worker.dispatchEvent(new Event("statechange"));
+    },
+  });
+  const registration = { waiting: worker, installing: null, update: async () => {} };
+  const container = { getRegistration: async () => registration };
+  const actual = await vi.importActual<typeof import("./update")>("./update");
+  vi.mocked(updateApp).mockImplementation(() =>
+    actual.updateApp(container as unknown as ServiceWorkerContainer, () => {}),
+  );
+  onTestFinished(() => {
+    vi.mocked(updateApp).mockReset();
+  });
+  await render(UpdateButton);
+  await button.click();
+  await expect.element(failure).toBeVisible();
+  await expect.element(button).toBeEnabled();
+});

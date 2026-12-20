@@ -6,7 +6,13 @@ type ThemeChoice = "system" | "light" | "dark";
 export const THEME_KEY = "meep:theme";
 
 export function readTheme(): ThemeChoice {
-  const stored = localStorage.getItem(THEME_KEY);
+  let stored: string | null;
+  try {
+    stored = localStorage.getItem(THEME_KEY);
+  } catch {
+    // 端末の保存場所を読めなければ(ブラウザの設定で禁じている等)、端末に合わせた色にする
+    return "system";
+  }
   return stored === "light" || stored === "dark" ? stored : "system";
 }
 
@@ -26,7 +32,11 @@ export function followThemeElsewhere(e: Pick<StorageEvent, "key">): void {
 
 // 選んだテーマを端末に覚え、画面に当てる
 export function saveTheme(choice: ThemeChoice): void {
-  if (choice === "system") localStorage.removeItem(THEME_KEY);
-  else localStorage.setItem(THEME_KEY, choice);
+  try {
+    if (choice === "system") localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    // 覚えられなくても(保存場所を禁じている等)、この画面には当てる
+  }
   applyTheme(choice);
 }
