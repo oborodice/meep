@@ -18,6 +18,7 @@ const EDGE = 8;
 export function tooltip(text?: string): Attachment<HTMLElement> {
   return (owner) => {
     let tip: HTMLElement | null = null;
+    let whileShown: AbortController | undefined;
     // マウスが乗っているか(hovered)と、乗せてから少したったか(hoverShown)
     let hovered = false;
     let hoverShown = false;
@@ -55,18 +56,18 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
       owner.append(tip);
       tip.showPopover();
       place();
-      document.addEventListener("keydown", onkeydown);
-      addEventListener("scroll", place, { capture: true, passive: true });
-      addEventListener("resize", place);
+      whileShown = new AbortController();
+      const { signal } = whileShown;
+      document.addEventListener("keydown", onkeydown, { signal });
+      addEventListener("scroll", place, { capture: true, passive: true, signal });
+      addEventListener("resize", place, { signal });
     }
 
     function hide() {
       if (!tip) return;
       tip.remove();
       tip = null;
-      document.removeEventListener("keydown", onkeydown);
-      removeEventListener("scroll", place, { capture: true });
-      removeEventListener("resize", place);
+      whileShown?.abort();
     }
 
     // ボタンの下の真ん中に出す。下に入らなければ上に出し、左右は画面の中に収める
@@ -128,20 +129,18 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
       update();
     }
 
-    owner.addEventListener("pointerenter", onpointerenter);
-    owner.addEventListener("pointerleave", onpointerleave);
-    owner.addEventListener("focus", onfocus);
-    owner.addEventListener("blur", onblur);
-    owner.addEventListener("click", onclick);
+    const controller = new AbortController();
+    const { signal } = controller;
+    owner.addEventListener("pointerenter", onpointerenter, { signal });
+    owner.addEventListener("pointerleave", onpointerleave, { signal });
+    owner.addEventListener("focus", onfocus, { signal });
+    owner.addEventListener("blur", onblur, { signal });
+    owner.addEventListener("click", onclick, { signal });
     return () => {
       clearTimeout(timer);
       clearTimeout(focusTimer);
       hide();
-      owner.removeEventListener("pointerenter", onpointerenter);
-      owner.removeEventListener("pointerleave", onpointerleave);
-      owner.removeEventListener("focus", onfocus);
-      owner.removeEventListener("blur", onblur);
-      owner.removeEventListener("click", onclick);
+      controller.abort();
     };
   };
 }

@@ -38,14 +38,12 @@ export class CardFocus {
     const onpagehide = () => {
       if (card.contains(document.activeElement)) this.#onleave();
     };
-    card.addEventListener("focusin", onfocusin);
-    card.addEventListener("focusout", onfocusout);
-    window.addEventListener("pagehide", onpagehide);
-    return () => {
-      card.removeEventListener("focusin", onfocusin);
-      card.removeEventListener("focusout", onfocusout);
-      window.removeEventListener("pagehide", onpagehide);
-    };
+    const controller = new AbortController();
+    const { signal } = controller;
+    card.addEventListener("focusin", onfocusin, { signal });
+    card.addEventListener("focusout", onfocusout, { signal });
+    window.addEventListener("pagehide", onpagehide, { signal });
+    return () => controller.abort();
   };
 }
 

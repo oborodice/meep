@@ -116,17 +116,13 @@ export class Swipe {
     };
 
     updateTouchAction();
-    element.addEventListener("pointerdown", down);
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", reset);
-    window.visualViewport?.addEventListener("resize", updateTouchAction);
-    return () => {
-      element.removeEventListener("pointerdown", down);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", reset);
-      window.visualViewport?.removeEventListener("resize", updateTouchAction);
-    };
+    const controller = new AbortController();
+    const { signal } = controller;
+    element.addEventListener("pointerdown", down, { signal });
+    window.addEventListener("pointermove", move, { signal });
+    window.addEventListener("pointerup", up, { signal });
+    window.addEventListener("pointercancel", reset, { signal });
+    window.visualViewport?.addEventListener("resize", updateTouchAction, { signal });
+    return () => controller.abort();
   };
 }

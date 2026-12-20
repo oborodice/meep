@@ -96,20 +96,18 @@ export class EditHistory {
     };
     // 押してカーソルを動かしたら区切る
     const onpointerdown = () => this.#close();
-    textarea.addEventListener("beforeinput", onbeforeinput);
+    const controller = new AbortController();
+    const { signal } = controller;
+    textarea.addEventListener("beforeinput", onbeforeinput, { signal });
     // 本文を受け取る側(bind:value 等)より先に、打った本文を覚える。先に受け取る側が動くと、sync で、
     // ほかからの書き換えと見分けられず、履歴を消してしまうため(同じ要素の上では、捕まえる側が先に動く)
-    textarea.addEventListener("input", oninput, true);
-    textarea.addEventListener("compositionend", oncompositionend);
-    textarea.addEventListener("keydown", onkeydown);
-    textarea.addEventListener("pointerdown", onpointerdown);
+    textarea.addEventListener("input", oninput, { capture: true, signal });
+    textarea.addEventListener("compositionend", oncompositionend, { signal });
+    textarea.addEventListener("keydown", onkeydown, { signal });
+    textarea.addEventListener("pointerdown", onpointerdown, { signal });
     return () => {
       this.#close();
-      textarea.removeEventListener("beforeinput", onbeforeinput);
-      textarea.removeEventListener("input", oninput, true);
-      textarea.removeEventListener("compositionend", oncompositionend);
-      textarea.removeEventListener("keydown", onkeydown);
-      textarea.removeEventListener("pointerdown", onpointerdown);
+      controller.abort();
       this.#textarea = undefined;
     };
   };

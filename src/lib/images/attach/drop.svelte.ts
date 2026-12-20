@@ -61,15 +61,14 @@ export class DropZone {
       this.#ondrop([...e.dataTransfer!.files]);
     };
 
-    element.addEventListener("dragenter", enter);
-    element.addEventListener("dragover", over);
-    element.addEventListener("dragleave", leave);
-    element.addEventListener("drop", drop);
+    const controller = new AbortController();
+    const { signal } = controller;
+    element.addEventListener("dragenter", enter, { signal });
+    element.addEventListener("dragover", over, { signal });
+    element.addEventListener("dragleave", leave, { signal });
+    element.addEventListener("drop", drop, { signal });
     return () => {
-      element.removeEventListener("dragenter", enter);
-      element.removeEventListener("dragover", over);
-      element.removeEventListener("dragleave", leave);
-      element.removeEventListener("drop", drop);
+      controller.abort();
       this.#over = false;
     };
   };
