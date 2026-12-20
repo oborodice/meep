@@ -142,15 +142,26 @@ describe("端末への保存の失敗", () => {
 
 describe("端末からの読み込みの失敗", () => {
   const LOAD_FAILED = "この端末に保存したメモを読み込めませんでした。";
+  const UNSAVED = "新しく書いた内容も、この端末に保存できていません。";
   const reloadButton = page.getByRole("button", { name: "再読み込みする" });
 
-  it("読み込めなかったら、再読み込みのボタンと一緒に赤ですぐ伝える(保存の失敗・送信待ちの知らせより先に)", async () => {
-    Object.assign(fakeSyncStatus, { loadFailed: true, saveFailed: true, pending: 2, stale: true });
+  it("読み込めなかったら、再読み込みのボタンと一緒に赤ですぐ伝える(送信待ちの知らせより先に)", async () => {
+    Object.assign(fakeSyncStatus, { loadFailed: true, pending: 2, stale: true });
     await render(SyncStatus);
     expect(await isRed()).toBe(true);
     // ボタンは文の終わりに続けて置く
     expect(urgent.element().textContent?.trim()).toBe(`${LOAD_FAILED}再読み込みする`);
     await expect.element(urgent.getByRole("button", { name: "再読み込みする" })).toBeVisible();
+  });
+
+  it("保存にも失敗したら、書いた内容が残らないことを、保存の失敗の知らせの代わりに足す", async () => {
+    fakeSyncStatus.loadFailed = true;
+    await render(SyncStatus);
+    await expect.element(urgent).toHaveTextContent(`${LOAD_FAILED}再読み込みする`);
+    fakeSyncStatus.saveFailed = true;
+    await expect
+      .poll(() => urgent.element().textContent?.trim())
+      .toBe(`${LOAD_FAILED}${UNSAVED}再読み込みする`);
   });
 
   it("画面が古いときは、そちらを先に出す(更新すれば、読み込み直すことにもなるため)", async () => {
