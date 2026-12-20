@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMissing, indexById, putById, removeById } from "./by-id";
+import { addMissing, findById, indexById, putById, removeById } from "./by-id";
 
 const item = (id: string, value = id) => ({ id, value });
 
@@ -8,6 +8,14 @@ describe("indexById", () => {
     const list = [item("a"), item("b")];
     expect(indexById(list, "b")).toBe(1);
     expect(indexById(list, "x")).toBe(-1);
+  });
+});
+
+describe("findById", () => {
+  it("その ID のものを返し、なければ undefined", () => {
+    const list = [item("a"), item("b")];
+    expect(findById(list, "b")).toBe(list[1]);
+    expect(findById(list, "x")).toBeUndefined();
   });
 });
 

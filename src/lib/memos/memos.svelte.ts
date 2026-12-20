@@ -10,7 +10,7 @@ import {
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { categoryOf, isTooLong, type Memo } from "#shared/memo";
-import { addMissing, indexById, putById, removeById } from "../by-id";
+import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { setEditing, setUnwritten, waitForEditsInAllTabs } from "./edit-locks";
@@ -321,7 +321,7 @@ export const memos = {
     const isIn = (memo: Memo) => categoryOf(memo, existing) === categoryId;
     for (const [i, memo] of all.entries())
       if (isIn(memo) && memo.trashedAt === null) setTrashedAt(i, now);
-    const undoable = justTrashed === null ? undefined : all[indexOf(justTrashed)];
+    const undoable = justTrashed === null ? undefined : findById(all, justTrashed);
     if (undoable && isIn(undoable)) clearUndo();
   },
 
@@ -375,7 +375,7 @@ export const memos = {
       // 長すぎる間に戻す本文は、受け取った本文にする(端末に保存されているのは、受け取った本文のため)。
       // ただし、長くなる前の本文を、まだ書き込み終えていない(SAVE_DELAY_MS の待ちの間・書き込んでいる最中)なら、その本文のままにする
       // (ほかの本文の編集と同じく、手元の編集が後から送られて勝つため)
-      const local = all[indexOf(memo.id)];
+      const local = findById(all, memo.id);
       if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
         heldBodies.set(memo.id, memo.body);
       const next = local ? { ...memo, ...pickFields(local, keptFields(memo.id)) } : memo;

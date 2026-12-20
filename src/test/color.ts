@@ -44,7 +44,7 @@ function borderOf(tag: string, className: string): string {
 
 export const lineColor = (): string => borderOf("div", "border border-line");
 // 選んでいる所の線。入力欄のいつもの枠と同じ色(app.css)のため、入力欄を置いて読む(選ばせると、テストで選んでいる所が動くため)
-export const lineStrongColor = (): string => borderOf("input", "input");
+const lineStrongColor = (): string => borderOf("input", "input");
 
 // 選んでいる間の枠(app.css の selected-frame)が付いているか。部品のテストは付いているかだけを見る(見た目は app.css のテストで確かめる)
 export function hasSelectedFrame(element: Element): boolean {
@@ -102,7 +102,7 @@ const VISION_DEFICIENCIES = {
   ],
 } as const;
 
-export type VisionDeficiency = keyof typeof VISION_DEFICIENCIES;
+type VisionDeficiency = keyof typeof VISION_DEFICIENCIES;
 export const VISION_DEFICIENCY_NAMES = Object.keys(VISION_DEFICIENCIES) as VisionDeficiency[];
 
 // WCAG の相対輝度。見分けにくい人の見え方は、光の強さに比例する値に行列をかけて再現する

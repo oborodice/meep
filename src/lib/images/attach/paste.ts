@@ -3,7 +3,7 @@
 // 貼り付けた中身から、添付する画像のファイルを取り出す。
 // 文字も入っていれば(Excel・Word 等からのコピーは、文字と一緒にその見た目の画像も入る)、文字を貼るのに任せて何も返さない。
 // 画像でないファイルは拾わない
-export function pastedImages(data: DataTransfer | null): File[] {
+function pastedImages(data: DataTransfer | null): File[] {
   if (!data || data.types.includes("text/plain")) return [];
   return [...data.files].filter((file) => file.type.startsWith("image/"));
 }
