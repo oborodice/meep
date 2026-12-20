@@ -1,5 +1,5 @@
 import { expect, it, onTestFinished } from "vitest";
-import { INSET, LINE, measuredTextarea, PADDING } from "../../../test/measured-textarea";
+import { INSET, LINE, measuredTextarea, PADDING } from "../../../../test/measured-textarea";
 import { copyTextLayout, textPosition } from "./text-position";
 
 // 見える行は既定で10行(スクロールしないように)

@@ -1,8 +1,8 @@
 import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
-import { emulateMedia } from "../../../test/chromium";
-import { measure } from "../../../test/measured-textarea";
+import { emulateMedia } from "../../../../test/chromium";
+import { measure } from "../../../../test/measured-textarea";
 import LinkUnderlines from "./LinkUnderlines.svelte";
 import { textPosition } from "./text-position";
 

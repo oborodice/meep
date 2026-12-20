@@ -13,7 +13,7 @@
   import { CardFocus } from "./card-focus.svelte";
   import CardBody from "./CardBody.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
-  import { LinkBubble } from "./link-bubble.svelte";
+  import { LinkBubble } from "./link/link-bubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
   import { memoName } from "./memo-name";
   import { isEmptyMemo, type Memo } from "#shared/memo";
