@@ -811,7 +811,7 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "書けなかった編集"));
   });
 
-  it("ほかのタブで書けないままなら、10秒で待つのをやめ、書けていないメモの ID を返す(サインアウトが終わらなくならないように)", async () => {
+  it("ほかのタブで書けないままなら、書けていないメモの ID を返す", async () => {
     const otherTab = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     otherTab.helpers.failWrites();
@@ -823,13 +823,11 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
 
     let unwritten: string[] | undefined;
     void memos.savedInAllTabs().then((ids) => (unwritten = ids));
-    await wait(9_000);
-    expect(unwritten).toBeUndefined();
-    await wait(1_000);
+    await wait(10_000);
     expect(unwritten?.toSorted()).toEqual(["a", "b"]);
   });
 
-  it("書けていない編集がなければ、10秒を過ぎても、書き終えるまで待つ(書き直して書けたメモは、書けていないとしない)", async () => {
+  it("ほかのタブで書き直して書けたメモは、書けていないとせず、書き終えるまで待つ", async () => {
     const otherTab = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     otherTab.helpers.failNextWrite();

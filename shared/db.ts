@@ -452,11 +452,13 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // 端末になければ、全部の項目を渡したとき(新しいメモ)だけ、メモをそのまま書く。一部の項目だけなら、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
-// 返す Promise は、書いた行で解決する(失敗したときは undefined、消された後で何も書かなかったときは null)
+// 返す Promise は、書いた行(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
+export type PutMemoResult = { kind: "written"; memo: Memo } | { kind: "gone" } | { kind: "failed" };
+
 export function putMemo(
   memo: Memo,
   fields: readonly MemoField[] = MEMO_FIELDS,
-): Promise<Memo | null | undefined> {
+): Promise<PutMemoResult> {
   return writeWithOutbox(
     "memos",
     memo.id,
@@ -472,7 +474,11 @@ export function putMemo(
       written
         ? { store: "memos", op: "patch", changed: mergeChanged(current, written.changed) }
         : undefined,
-  ).then((written) => (written === null ? null : written?.next));
+  ).then((written): PutMemoResult => {
+    if (written === null) return { kind: "gone" };
+    if (written === undefined) return { kind: "failed" };
+    return { kind: "written", memo: written.next };
+  });
 }
 
 // メモを消す。付いていた画像も、端末から消す。返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
