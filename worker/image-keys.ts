@@ -8,7 +8,6 @@ export function imageKey(id: string, kind: ImageKind): string {
   return `${IMAGE_PREFIX}${id}/${kind}`;
 }
 
-// 置き場所から、画像の ID を取り出す
 export function imageIdOf(key: string): string {
   return key.slice(IMAGE_PREFIX.length).split("/")[0];
 }

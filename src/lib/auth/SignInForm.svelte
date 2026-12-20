@@ -86,7 +86,6 @@
     bind:value={passphrase}
     bind:this={input}
   />
-  <!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
   <!-- 誤りの印は、パスフレーズが違うときだけ(ほかの失敗は、入力の誤りではないため) -->
   <LiveRegion shown={failure !== null} urgent>
     {#if failure}

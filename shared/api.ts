@@ -96,7 +96,8 @@ export type MemoInput = Pick<Memo, MemoField>;
 export type MemoPatch = MemoInput & { changed: MemoField[] };
 
 // メモの追加・編集の応答。missingImages は、メモに付いているのに、サーバに置かれていない画像の ID。
-// 端末は、これを送り直す(画像を送った後、メモが届くまでに日がたつと、サーバの掃除が画像を消すため)
+// 端末は、これを送り直す(画像を送った後、メモが届くまでに日がたつと、サーバの掃除(worker/image-cleanup.ts)が、
+// どのメモにも付いていない画像として消すため)
 export type MemoPatchResponse = { missingImages: string[] };
 
 export type RemoteCategory = Remote<Category>;
@@ -110,8 +111,7 @@ export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "
 // サインイン(POST /api/app/auth/sign-in)で送る形
 export type SignInInput = { passphrase: string };
 
-// 受け取りに失敗していたら投げる。サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、
-// ほかの失敗は what を添えて投げる
+// 受け取りに失敗していたら投げる。利用者の操作を待つ失敗は throwIfWaitsForUser のとおり、ほかの失敗は what を添えて投げる
 function throwIfFailed(response: Response, what: string): void {
   throwIfWaitsForUser(response);
   if (!response.ok) throw new Error(`Failed to fetch ${what} (${response.status})`);
@@ -181,7 +181,7 @@ export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Resp
 }
 
 // 画像(大きい画像かサムネイル)を読む。まだサーバにない(ほかの端末で付けて、まだ届いていない。404)なら undefined。
-// サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError、ほかの失敗も投げる
+// 失敗したら投げる(throwIfFailed)
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
   const response = await call(`/images/${id}/${kind}`);
   if (response.status === 404) return undefined;

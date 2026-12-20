@@ -29,7 +29,6 @@
     <li>{@render item(entry)}</li>
   {/each}
 </ul>
-<!-- 続きがあるときだけ置く -->
 {#if items.length > shown}
   <div {@attach watch}></div>
 {/if}

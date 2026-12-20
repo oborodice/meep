@@ -4,7 +4,6 @@
   import { syncNow } from "./sync";
   import { syncStatus } from "./sync-status.svelte";
 
-  // 同期している最中か
   let syncing = $state(false);
 
   async function onclick() {
@@ -20,7 +19,7 @@
   }
 </script>
 
-<!-- 同期ボタン。ほかの端末の変更を30秒待たずに見たいとき、送れたかを確かめたいときに押す。
+<!-- 同期ボタン。ほかの端末の変更を、定期の受け取り(sync.ts の PULL_INTERVAL_MS)を待たずに見たいとき、送れたかを確かめたいときに押す。
      同期している間は押せなくし、アイコンを回し、読み上げには待っていると伝える。回るアイコンは、薄い色にしない(BusyLabel と同じ理由)。
      動きを減らす設定の端末では回さず、アイコンを回る印に替える(押せない見た目だけでは伝わらないため。BusyLabel と同じ理由。
      印は、動きを減らす設定では止まる。app.css)。結果は同期の知らせ(SyncStatus.svelte。画面の下に重ねて出す)に出す -->

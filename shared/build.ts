@@ -4,7 +4,6 @@
 declare const __BUILD_ID__: string;
 export const BUILD_ID: string = __BUILD_ID__;
 
-// 版の印を送るヘッダーの名前
 export const BUILD_HEADER = "x-meep-build";
 
 // 版の印が違うときに、サーバが返す状態コード(画面が古い)。サーバも画面も、数字ではなくこれを使う

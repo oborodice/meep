@@ -19,7 +19,6 @@ reopenAfterYielding();
 // ビルド時に vite-plugin-pwa が差し込んだファイルの一覧(HTML・JS・CSS・アイコン)を、
 // インストールのときにキャッシュし、以後はキャッシュから返す(ネットワークを待たない)
 precacheAndRoute(self.__WB_MANIFEST);
-// 新しい版に切り替わったら、前の版のキャッシュを消す
 cleanupOutdatedCaches();
 
 // 画面を開くリクエスト(どのURLでも)には、キャッシュした index.html を返す。

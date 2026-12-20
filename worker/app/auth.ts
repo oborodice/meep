@@ -57,7 +57,6 @@ const TOKEN_COOKIE_OPTIONS = {
   path: "/api/app",
 } as const;
 
-// 端末トークンを Cookie で渡す
 function setTokenCookie(c: Context<AppEnv>, token: string): void {
   setCookie(c, TOKEN_COOKIE, token, { ...TOKEN_COOKIE_OPTIONS, maxAge: TOKEN_TTL_MS / 1000 });
 }
