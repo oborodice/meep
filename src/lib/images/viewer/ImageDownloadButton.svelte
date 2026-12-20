@@ -9,7 +9,7 @@
   // (元の写真は残していないため)。
   // 押す前に画像を読んでおき、読めるまでは押せなくする(スマホの共有の画面は、押した直後でないと開けないため。
   // 押してから読むと、読む間に開けなくなることがある)
-  let { id }: { id: string } = $props();
+  let { memoId, id }: { memoId: string; id: string } = $props();
 
   let blob = $state<Blob | null>(null);
   let loading = $state(true);
@@ -19,7 +19,7 @@
     let stale = false;
     blob = null;
     loading = true;
-    loadImage(id, "large")
+    loadImage(memoId, id, "large")
       .then(
         (image) => {
           if (!stale) blob = image ?? null;

@@ -22,8 +22,8 @@ describe("端末の保存にあるとき", () => {
     const sent = server();
     await saveImage("i");
 
-    expect(await text(await loadImage("i", "large"))).toBe("i-large");
-    expect(await text(await loadImage("i", "thumb"))).toBe("i-thumb");
+    expect(await text(await loadImage("a", "i", "large"))).toBe("i-large");
+    expect(await text(await loadImage("a", "i", "thumb"))).toBe("i-thumb");
     expect(sent.requests()).toEqual([]);
   });
 });
@@ -35,7 +35,7 @@ describe("端末の保存にないとき", () => {
   it("サーバから読み、端末に残してから返す(送信待ちには積まない)", async () => {
     const sent = server(() => image("from-server"));
 
-    const loaded = await loadImage("i", "thumb");
+    const loaded = await loadImage("a", "i", "thumb");
     expect(await text(loaded)).toBe("from-server");
     expect(loaded?.type).toBe("image/webp");
     expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb"]);
@@ -46,20 +46,28 @@ describe("端末の保存にないとき", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
+  it("渡したメモに付いていなければ(読んでいる間に外れた)、読めた画像は返すが、端末には残さない", async () => {
+    server(() => image("from-server"));
+    await saveSent(memo("b"));
+
+    expect(await text(await loadImage("b", "i", "thumb"))).toBe("from-server");
+    expect(await getImage("i", "thumb")).toBeUndefined();
+  });
+
   it("サムネイルを読んで残しても、大きい画像は別に読む", async () => {
     const sent = server((url) => image(url.endsWith("/large") ? "large" : "thumb"));
-    await loadImage("i", "thumb");
+    await loadImage("a", "i", "thumb");
 
-    expect(await text(await loadImage("i", "large"))).toBe("large");
+    expect(await text(await loadImage("a", "i", "large"))).toBe("large");
     expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/large"]);
   });
 
   it("サーバにもまだない(404)なら undefined。端末には何も残さず、次はまた聞く(後で届くことがあるため)", async () => {
     const sent = server(() => 404);
 
-    expect(await loadImage("i", "thumb")).toBeUndefined();
+    expect(await loadImage("a", "i", "thumb")).toBeUndefined();
     expect(await getImage("i", "thumb")).toBeUndefined();
-    await loadImage("i", "thumb");
+    await loadImage("a", "i", "thumb");
     expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/thumb"]);
   });
 
@@ -68,7 +76,7 @@ describe("端末の保存にないとき", () => {
     server(() => image("from-server"));
     failNextWrite();
 
-    expect(await text(await loadImage("i", "thumb"))).toBe("from-server");
+    expect(await text(await loadImage("a", "i", "thumb"))).toBe("from-server");
     expect(error).toHaveBeenCalledOnce();
     expect(await getImage("i", "thumb")).toBeUndefined();
   });
@@ -87,8 +95,8 @@ describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
 
   it("サーバには1回だけ頼み、両方に同じ画像を返す", async () => {
     const { sent, open } = slowServer(() => image("from-server"));
-    const first = loadImage("i", "large");
-    const second = loadImage("i", "large");
+    const first = loadImage("a", "i", "large");
+    const second = loadImage("a", "i", "large");
     open();
 
     expect(await text(await first)).toBe("from-server");
@@ -98,8 +106,8 @@ describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
 
   it("大きさが違えば、別に読む", async () => {
     const { sent, open } = slowServer(() => image("from-server"));
-    const large = loadImage("i", "large");
-    const thumb = loadImage("i", "thumb");
+    const large = loadImage("a", "i", "large");
+    const thumb = loadImage("a", "i", "thumb");
     open();
     await Promise.all([large, thumb]);
     expect(sent.requests()).toEqual(["GET /api/app/images/i/large", "GET /api/app/images/i/thumb"]);
@@ -107,13 +115,13 @@ describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
 
   it("失敗したら、両方に同じ失敗を返し、次はまた読みに行く", async () => {
     const { sent, open } = slowServer(() => 500);
-    const first = loadImage("i", "thumb");
-    const second = loadImage("i", "thumb");
+    const first = loadImage("a", "i", "thumb");
+    const second = loadImage("a", "i", "thumb");
     open();
     await expect(first).rejects.toThrow("Failed to fetch image i/thumb (500)");
     await expect(second).rejects.toThrow("Failed to fetch image i/thumb (500)");
 
-    await expect(loadImage("i", "thumb")).rejects.toThrow();
+    await expect(loadImage("a", "i", "thumb")).rejects.toThrow();
     expect(sent.requests()).toHaveLength(2);
   });
 });
@@ -121,12 +129,14 @@ describe("読んでいる途中に、同じ画像を頼まれたとき", () => {
 describe("読めないとき", () => {
   it("サインインが要る(401)なら UnauthorizedError", async () => {
     server(() => 401);
-    await expect(loadImage("i", "thumb")).rejects.toThrow(UnauthorizedError);
+    await expect(loadImage("a", "i", "thumb")).rejects.toThrow(UnauthorizedError);
   });
 
   it("500 なら投げ、端末には何も残さない", async () => {
     server(() => 500);
-    await expect(loadImage("i", "thumb")).rejects.toThrow("Failed to fetch image i/thumb (500)");
+    await expect(loadImage("a", "i", "thumb")).rejects.toThrow(
+      "Failed to fetch image i/thumb (500)",
+    );
     expect(await getImage("i", "thumb")).toBeUndefined();
   });
 
@@ -134,6 +144,6 @@ describe("読めないとき", () => {
     server(() => {
       throw new TypeError("Failed to fetch");
     });
-    await expect(loadImage("i", "thumb")).rejects.toThrow("Failed to fetch");
+    await expect(loadImage("a", "i", "thumb")).rejects.toThrow("Failed to fetch");
   });
 });

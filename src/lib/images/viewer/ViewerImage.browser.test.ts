@@ -16,27 +16,29 @@ const failure = page.getByRole("alert");
 function loadOnDemand() {
   const finish = new Map<string, (blob: Blob | undefined) => void>();
   vi.mocked(loadImage).mockImplementation(
-    (_, kind) => new Promise((resolve) => finish.set(kind, resolve)),
+    (_memoId, _id, kind) => new Promise((resolve) => finish.set(kind, resolve)),
   );
   return (kind: "thumb" | "large", blob: Blob | undefined) => finish.get(kind)!(blob);
 }
 
 function show(onready = vi.fn()) {
-  return render(ViewerImage, { id: "i", label: "画像1", onready });
+  return render(ViewerImage, { memoId: "m", id: "i", label: "画像1", onready });
 }
 
 beforeEach(() => {
   vi.mocked(loadImage).mockReset();
 });
 
-it("サムネイルと大きい画像を読み、大きい画像を名前を付けて出す", async () => {
+it("付いているメモと画像の ID で、サムネイルと大きい画像を読み、大きい画像を名前を付けて出す", async () => {
   const thumb = webp();
   const large = webp();
-  vi.mocked(loadImage).mockImplementation(async (_, kind) => (kind === "large" ? large : thumb));
+  vi.mocked(loadImage).mockImplementation(async (_memoId, _id, kind) =>
+    kind === "large" ? large : thumb,
+  );
   const createObjectURL = vi.spyOn(URL, "createObjectURL");
   await show();
-  await expect.poll(() => loadImage).toHaveBeenCalledWith("i", "large");
-  expect(loadImage).toHaveBeenCalledWith("i", "thumb");
+  await expect.poll(() => loadImage).toHaveBeenCalledWith("m", "i", "large");
+  expect(loadImage).toHaveBeenCalledWith("m", "i", "thumb");
   const urlOf = (blob: Blob) =>
     createObjectURL.mock.results[createObjectURL.mock.calls.findIndex(([b]) => b === blob)]?.value;
   await expect.poll(() => urlOf(large)).toBeDefined();

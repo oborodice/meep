@@ -27,17 +27,17 @@ beforeEach(() => {
 
 it("マウスを重ねた・キーボードで選んだときにも、名前を出す(アイコンだけでは何をするか分かりにくいため)", async () => {
   vi.mocked(loadImage).mockResolvedValue(webp());
-  await render(ImageDownloadButton, { id: "a" });
+  await render(ImageDownloadButton, { memoId: "m", id: "a" });
   expect(await tooltipText(button)).toBe("ダウンロード");
 });
 
 it("大きい画像を読み終えるまでは押せず、読めたら押せる。押すと、その画像を名前を付けて保存する", async () => {
   const { promise, resolve: finish } = Promise.withResolvers<Blob>();
   vi.mocked(loadImage).mockReturnValue(promise);
-  await render(ImageDownloadButton, { id: "a" });
+  await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await expect.element(button).toBeDisabled();
   await expect.element(button).toHaveAttribute("aria-busy", "true");
-  expect(loadImage).toHaveBeenCalledWith("a", "large");
+  expect(loadImage).toHaveBeenCalledWith("m", "a", "large");
 
   // 形式は、ほかの画像と違うものにする(決まった形式で名前を作っていたら気付けるように)
   const blob = new Blob(["image"], { type: "image/x-test" });
@@ -52,7 +52,7 @@ it("画像が替わって読み直している間も、選択はボタンに残�
   vi.mocked(loadImage)
     .mockResolvedValueOnce(webp())
     .mockReturnValueOnce(new Promise(() => {}));
-  const { rerender } = await render(ImageDownloadButton, { id: "a" });
+  const { rerender } = await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await expect.element(button).toBeEnabled();
   (button.element() as HTMLButtonElement).focus();
   await rerender({ id: "b" });
@@ -66,7 +66,7 @@ it("画像が替わって読み直している間も、選択はボタンに残�
 it("読んでいる間は、色だけでなく、アイコンを回る印に替える(読み上げず、ボタンの大きさも変えない)。読めたら戻す", async () => {
   const { promise, resolve: finish } = Promise.withResolvers<Blob>();
   vi.mocked(loadImage).mockReturnValue(promise);
-  await render(ImageDownloadButton, { id: "a" });
+  await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await expect.element(button).toHaveAttribute("aria-busy", "true");
   const busy = placement(button.element());
   const mark = spinner(button.element())!;
@@ -84,7 +84,7 @@ it("読んでいる間は、色だけでなく、アイコンを回る印に替�
 
 it("読めなかったら(オフラインで端末にもない等)、押せないまま。読んでいる間とは分け、待っているとは伝えない", async () => {
   vi.mocked(loadImage).mockResolvedValue(undefined);
-  await render(ImageDownloadButton, { id: "a" });
+  await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await vi.waitFor(() => expect(loadImage).toHaveBeenCalled());
   await expect.element(button).toHaveAttribute("aria-busy", "false");
   await expect.element(button).toBeDisabled();
@@ -94,12 +94,12 @@ it("読めなかったら(オフラインで端末にもない等)、押せな�
 it("読むのに失敗したら(通信の失敗等)、押せないまま。サインインが要るときは記録しない(同期の処理が画面に出すため)", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(loadImage).mockRejectedValueOnce(new Error("通信の失敗"));
-  await render(ImageDownloadButton, { id: "a" });
+  await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await vi.waitFor(() => expect(logged).toHaveBeenCalledOnce());
   await expect.element(button).toBeDisabled();
 
   vi.mocked(loadImage).mockRejectedValueOnce(new UnauthorizedError());
-  await render(ImageDownloadButton, { id: "b" });
+  await render(ImageDownloadButton, { memoId: "m", id: "b" });
   await vi.waitFor(() => expect(loadImage).toHaveBeenCalledTimes(2));
   await quietPeriod();
   expect(logged).toHaveBeenCalledOnce();
@@ -108,11 +108,11 @@ it("読むのに失敗したら(通信の失敗等)、押せないまま。サ�
 it("画像が替わったら読み直し、替わる前の画像の読み終わりは使わない", async () => {
   const resolvers: Record<string, (blob: Blob) => void> = {};
   vi.mocked(loadImage).mockImplementation(
-    (id) => new Promise((resolve) => (resolvers[id] = resolve)),
+    (_memoId, id) => new Promise((resolve) => (resolvers[id] = resolve)),
   );
-  const { rerender } = await render(ImageDownloadButton, { id: "a" });
+  const { rerender } = await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await rerender({ id: "b" });
-  expect(loadImage).toHaveBeenLastCalledWith("b", "large");
+  expect(loadImage).toHaveBeenLastCalledWith("m", "b", "large");
 
   resolvers.a(webp());
   await quietPeriod();

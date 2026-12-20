@@ -197,14 +197,20 @@ export async function getImage(id: string, kind: ImageKind): Promise<Blob | unde
 }
 
 // サーバから読んだ画像を、端末に残す。送信待ちには積まない(サーバから来たものを送り返さないため)。
-// どのメモにも付いていなければ残さない(読んでいる間に受け取りで外れた画像を書き戻すと、誰も片付けないため)。
-// 外す受け取りと前後しないよう、1つのトランザクションで調べて書く。画像からメモを引けないため、メモを全部調べる
-export async function putReceivedImage(id: string, kind: ImageKind, blob: Blob): Promise<void> {
+// 付いているメモ(memoId)が、もう端末にない・もうその画像を持っていなければ残さない
+// (読んでいる間に受け取りで外れた画像を書き戻すと、誰も片付けないため)。
+// 外す受け取りと前後しないよう、1つのトランザクションで調べて書く
+export async function putReceivedImage(
+  memoId: string,
+  id: string,
+  kind: ImageKind,
+  blob: Blob,
+): Promise<void> {
   const stored = await toStoredImage(id, kind, blob);
   const tx = (await connection()).transaction(["memos", "images"], "readwrite");
   const write = async () => {
-    const memos = await tx.objectStore("memos").getAll();
-    if (memos.some((memo) => memo.images.some((image) => image.id === id))) {
+    const memo = await tx.objectStore("memos").get(memoId);
+    if (memo?.images.some((image) => image.id === id)) {
       await tx.objectStore("images").put(stored);
     }
   };

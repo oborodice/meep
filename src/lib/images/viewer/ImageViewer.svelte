@@ -156,7 +156,12 @@
         {@const item = items[i]}
         <div class={["col-start-1 row-start-1 min-h-0 min-w-0", i !== shown && "opacity-0"]}>
           {#if "id" in item}
-            <ViewerImage id={item.id} label="画像{i + 1}" onready={() => (shown = i)} />
+            <ViewerImage
+              memoId={item.memoId}
+              id={item.id}
+              label="画像{i + 1}"
+              onready={() => (shown = i)}
+            />
           {:else}
             <ViewerBlobImage blob={item.blob} label="画像{i + 1}" onready={() => (shown = i)} />
           {/if}
@@ -178,7 +183,7 @@
          書かないと、前に並ぶダウンロードを選ぶ。読み終えるまで押せないボタンのため、閉じるのほうがよい) -->
     <div class="absolute top-2 right-2 flex gap-2">
       {#if "id" in current}
-        <ImageDownloadButton id={current.id} />
+        <ImageDownloadButton memoId={current.memoId} id={current.id} />
       {/if}
       <!-- svelte-ignore a11y_autofocus -->
       <button

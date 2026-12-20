@@ -12,13 +12,15 @@ export class LoadedImage {
   #url = $state<string | null>(null);
   // 前に読んだとき、出せなかったか(読み直し始めたら下ろす)
   #failed = $state(false);
+  #memoId: string;
   #id: string;
   #kind: ImageKind;
   #loading = false;
   // 使い終えたか。読んでいる途中に使い終えたら、読めても URL を作らない(片付ける人がいないため)
   #disposed = false;
 
-  constructor(id: string, kind: ImageKind) {
+  constructor(memoId: string, id: string, kind: ImageKind) {
+    this.#memoId = memoId;
     this.#id = id;
     this.#kind = kind;
   }
@@ -37,7 +39,7 @@ export class LoadedImage {
     this.#loading = true;
     this.#failed = false;
     try {
-      const image = await loadImage(this.#id, this.#kind);
+      const image = await loadImage(this.#memoId, this.#id, this.#kind);
       if (this.#disposed) return;
       if (image) this.#url = URL.createObjectURL(image);
       else this.#failed = true;
