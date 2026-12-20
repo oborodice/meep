@@ -82,6 +82,31 @@ it("カテゴリを読み終えるまでは、ないカテゴリでも移らな�
   expect(fakeRoute.replace).not.toHaveBeenCalled();
 });
 
+describe("新しい端末で、サーバから受け取る前(ほかの端末で作ったカテゴリが、まだ届いていないかもしれない)", () => {
+  beforeEach(() => {
+    fakeCategories.received = false;
+  });
+
+  it("ないカテゴリでも移らず、受け取って届いたら、そのカテゴリを出す", async () => {
+    await render(CategoryPage, { id: "c2" });
+    await expect.element(memoInput).not.toBeInTheDocument();
+    await quietPeriod();
+    expect(fakeRoute.replace).not.toHaveBeenCalled();
+    fakeCategories.list = [category("c2", "ほかの端末で作った")];
+    fakeCategories.received = true;
+    await expect.element(memoInput).toBeInTheDocument();
+    expect(fakeRoute.replace).not.toHaveBeenCalled();
+  });
+
+  it("受け取っても届かなければ、全てのメモに移る", async () => {
+    await render(CategoryPage, { id: "none" });
+    await quietPeriod();
+    expect(fakeRoute.replace).not.toHaveBeenCalled();
+    fakeCategories.received = true;
+    await expect.poll(() => fakeRoute.replace.mock.calls).toEqual([[ALL]]);
+  });
+});
+
 it("開いている間にカテゴリが消されたら、全てのメモに移る", async () => {
   await render(CategoryPage, { id: "c1" });
   await expect.element(memoInput).toBeInTheDocument();

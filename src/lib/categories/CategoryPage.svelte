@@ -16,9 +16,10 @@
   const list = $derived(inCategory(memos.list, id, categories.ids));
 
   // ないカテゴリ(消された・打ち間違い)なら、全てのメモに移し、URL も直す(戻るで、ないカテゴリに戻らないように)。
-  // 端末の保存から読み終えるまでは、まだないとは言えないため待つ。開いている間にほかで消されたときも、ここで移る
+  // まだ届いていないだけかもしれない間は、移らずに待つ(categories.missing)。開いている間にほかで消されたときも、ここで移る
+  const missing = $derived(categories.missing(id));
   $effect(() => {
-    if (categories.loaded && !current) route.replace(ALL);
+    if (missing) route.replace(ALL);
   });
 
   // 開いている間にほかで消されたら、書きかけを全てのメモの書く欄に渡し、移った訳を読み上げる(deleted-elsewhere.ts)。
@@ -27,7 +28,7 @@
   // 消える前(画面を書き換える前)に確かめる
   let form: MemoForm | undefined = $state();
   $effect.pre(() => {
-    if (!categories.loaded || current) return;
+    if (!missing) return;
     if (form && route.is(categoryRoute(id))) leaveDeletedCategory(form.handOver());
     if (document.querySelector("main")?.contains(document.activeElement)) void focusIfLost();
   });
