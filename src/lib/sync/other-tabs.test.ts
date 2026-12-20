@@ -109,6 +109,13 @@ describe("notifyIfWritten", () => {
     await settle();
     expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
   });
+
+  it("書けたかを返す(書けなければ書き直すため)", async () => {
+    const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());
+    const notice = { saved: ["a"], deleted: [] };
+    expect(await otherTabs.notifyIfWritten(Promise.resolve(false), notice)).toBe(false);
+    expect(await otherTabs.notifyIfWritten(Promise.resolve(true), notice)).toBe(true);
+  });
 });
 
 describe("received", () => {

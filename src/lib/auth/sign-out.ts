@@ -39,7 +39,7 @@ async function sendAndCountUnsent(): Promise<
   Extract<SignOutResult, { kind: "unsent" }> | undefined
 > {
   // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
-  // 書けなかった編集は、送信待ちにもないため、送れていないメモとして足して数える
+  // 書けなかった書き込み(メモ・カテゴリ)は、送信待ちにもないため、送れていないものとして足して数える
   const failedWrites = await memos.saveAllTabs();
   await syncNow();
   // 数え方(画像は数えない)は、同期の知らせと同じにする

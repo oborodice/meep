@@ -3,7 +3,6 @@ import {
   deleteMemo,
   getAllMemos,
   getMemosByIds,
-  onYielded,
   putImage,
   putMemo,
   type AppliedChanges,
@@ -15,11 +14,12 @@ import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "./edit-locks";
+import { cancelRetry, hasYielded, RETRY_DELAY_MS, writeWithRetry } from "./retry-write";
+
+export { RETRY_DELAY_MS };
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;
-// 書けなかった保存は、この時間を置いて書き直す。容量の不足等が続く間、失敗の記録と知らせを、頻繁に繰り返さないように
-export const RETRY_DELAY_MS = 5_000;
 // ゴミ箱に入れた直後は、この時間だけ取り消しを出す。ゴミ箱に入れるのはふつうの編集なのですぐ保存し、
 // 取り消すときは、ゴミ箱から戻す編集を送る
 export const UNDO_TRASH_MS = 5_000;
@@ -44,11 +44,6 @@ const writing = new Map<string, ReadonlySet<MemoField>>();
 const heldBodies = new Map<string, string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
-
-// 端末のデータベースを新しい版・サインアウトに譲ったか。譲った後の書き込みは全て失敗するため、書き直さない
-// (書き直し続けると、ロックを持ったままになり、ほかのタブのサインアウトが待ち続ける)
-let yielded = false;
-onYielded(() => (yielded = true));
 
 // ほかのタブとの知らせ(other-tabs.ts)
 const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) =>
@@ -81,9 +76,9 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
       case "failed":
         if (indexOf(memo.id) === -1) break;
         markChanged(memo.id, ...stored);
-        setWriteFailed(memo.id, !yielded);
+        setWriteFailed(memo.id, !hasYielded());
         // 編集の保存を待っていれば、それが一緒に書く
-        if (!yielded && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
+        if (!hasYielded() && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
         break;
     }
     // 書き直しを待たせてから外す(一度外すと、持ち直すまでに、サインアウトが排他で取れてしまう)
@@ -156,9 +151,13 @@ function cancelSave(id: string): void {
   pendingSaves.delete(id);
 }
 
-// 端末から消し、送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
+// 端末から消し、送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。
+// 書けなかったら書き直す。書き直すまでに、ほかで戻されていれば、消さない
 function deleteNow(id: string): void {
-  otherTabs.notifyIfWritten(deleteMemo(id), { saved: [], deleted: [id] });
+  writeWithRetry(id, () => {
+    if (indexOf(id) === -1)
+      return otherTabs.notifyIfWritten(deleteMemo(id), { saved: [], deleted: [id] });
+  });
 }
 
 // 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除された・ほかで戻されたとき)
@@ -174,7 +173,8 @@ function forget(id: string): void {
   if (justTrashed === id) clearUndo();
   cancelSave(id);
   changed.delete(id);
-  setWriteFailed(id, false);
+  // 書けなかった編集の印も外す。ほかで消されたなら、完全な削除も書き直さなくてよい
+  cancelRetry(id);
   heldBodies.delete(id);
   removeById(all, id);
 }
@@ -232,7 +232,7 @@ export const memos = {
   },
 
   // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する。
-  // 返すのは、書けずに書き直しを待っているメモの ID(全てのタブの分。なければ空)
+  // 返すのは、書けずに書き直しを待っているメモ・カテゴリの ID(全てのタブの分。なければ空)
   saveAllTabs(): Promise<string[]> {
     flushPending();
     return waitForEditsInAllTabs();
