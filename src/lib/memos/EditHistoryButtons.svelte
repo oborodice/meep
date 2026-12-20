@@ -8,7 +8,7 @@
   let { history }: { history: EditHistory } = $props();
 </script>
 
-<!-- 押しても入力欄を選んだままにする(続けて打てるように。カードでは、入力欄から離れるとボタンごと隠れるため) -->
+<!-- 続けて打てるように、押しても入力欄を選んだままにする -->
 {#snippet button(label: string, enabled: boolean, onclick: () => void, head: string, curve: string)}
   <IconButton {label} size="md" inactive={!enabled} onpointerdown={keepFocus} {onclick}>
     <path d={head} /><path d={curve} />

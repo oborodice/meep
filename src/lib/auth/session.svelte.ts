@@ -40,7 +40,6 @@ export const session = {
     setSignInRequired(true);
   },
 
-  // パスフレーズでサインインする
   async signIn(passphrase: string): Promise<SignInResult> {
     try {
       const response = await api.signIn(passphrase);

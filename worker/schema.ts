@@ -67,7 +67,7 @@ export const devices = sqliteTable("devices", {
 
 // サインインの失敗の記録(総当たり対策)。送り元ごとの行と、全体の行(key が "*")で数える。どちらの行も、無ければ数えるときに入れる。
 // 送り元ごとに止め、他人が外しても持ち主は止まらないようにする。全体でも数え、いくつもの送り元から試されても止められるようにする。
-// 送り元の行は、15分失敗のないものを、サインインのときに消す(worker/sign-in-throttle.ts)
+// 送り元の行は、しばらく(worker/sign-in-throttle.ts の SOURCE_LIMIT.ms)失敗のないものを、サインインのときに消す
 export const signInAttempts = sqliteTable("sign_in_attempts", {
   key: text("key").primaryKey(), // 送り元(worker/source-key.ts)か、全体("*")
   failures: integer("failures").notNull(), // 続けて失敗した回数。成功したとき・しばらく失敗がなかったとき(止める期限が過ぎたときも)に数え直す

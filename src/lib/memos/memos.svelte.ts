@@ -25,14 +25,12 @@ const UNDO_TRASH_MS = 5_000;
 
 // このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ
 const all = $state<Memo[]>([]);
-// 全てのメモ(ゴミ箱の外)と、ゴミ箱(入れた時刻の新しい順)
 const list = $derived(all.filter((memo) => memo.trashedAt === null));
 const trashed = $derived(
   all
     .filter((memo): memo is Memo & { trashedAt: number } => memo.trashedAt !== null)
     .sort((a, b) => b.trashedAt - a.trashedAt),
 );
-// 端末の保存から読み終えたか(読み終えるまでは、メモがないとは言えない)
 let loaded = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
 // 手元で変えて、まだ保存していない項目(メモの ID ごと)。保存では、この項目だけを端末に書く(putMemo)
@@ -43,7 +41,6 @@ const writing = new Map<string, ReadonlySet<MemoField>>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
-// 取り消しを出している、ゴミ箱に入れたメモのID(一度に1つだけ)
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -119,7 +116,6 @@ function storeImage({ large, thumb, width, height, type }: ResizedImage): MemoIm
   return { id, width, height, type };
 }
 
-// 書いた時刻の新しい順に並べる
 function sortList(): void {
   all.sort((a, b) => b.createdAt - a.createdAt);
 }
@@ -232,7 +228,7 @@ export const memos = {
     return trashed;
   },
 
-  // 端末の保存から読み終えたか。メモがないときの表示を、読み込みの間に出さないために使う
+  // 端末の保存から読み終えたか(読み終えるまでは、メモがないとは言えない)。メモがないときの表示を、読み込みの間に出さないために使う
   get loaded(): boolean {
     return loaded;
   },
@@ -304,7 +300,7 @@ export const memos = {
     setImages(i, images);
   },
 
-  // 取り消しを出している、ゴミ箱に入れたメモのID(取り消しの表示に使う)
+  // 取り消しを出している、ゴミ箱に入れたメモのID(一度に1つだけ。取り消しの表示に使う)
   get justTrashed(): string | null {
     return justTrashed;
   },
@@ -354,7 +350,6 @@ export const memos = {
     undoTimer = setTimeout(clearUndo, UNDO_TRASH_MS);
   },
 
-  // 直前にゴミ箱に入れたメモを戻す
   undoTrash(): void {
     if (justTrashed) memos.restore(justTrashed);
   },
@@ -383,7 +378,7 @@ export const memos = {
       // 手元の値を残す。手元の変更が後から送られて勝つ(長すぎる間は、短くしてから送られる)。ほかの項目は受け取ったものにする
       // (保存は変えた項目だけを送るため、ほかの項目を古いまま画面に残すと、送った後も画面だけ古い値になる)。
       // 長すぎる間に戻す本文は、受け取った本文にする(端末に保存されているのは、受け取った本文のため)。
-      // ただし、長くなる前の本文を、まだ書き込み終えていない(0.5秒待ちの間・書き込んでいる最中)なら、その本文のままにする
+      // ただし、長くなる前の本文を、まだ書き込み終えていない(SAVE_DELAY_MS の待ちの間・書き込んでいる最中)なら、その本文のままにする
       // (ほかの本文の編集と同じく、手元の編集が後から送られて勝つため)
       const local = all[indexOf(memo.id)];
       if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))

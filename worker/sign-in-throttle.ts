@@ -28,8 +28,8 @@ export async function takeAttempt(
   const failures = sql`CASE WHEN ${signInAttempts.lastFailedAt} > ${now} - ${period} THEN ${signInAttempts.failures} + 1 ELSE 1 END`;
   const reachesLimit = sql`${failures} >= ${perRow(SOURCE_LIMIT.failures, ALL_LIMIT.failures)}`;
   const [, , taken] = await db.batch([
-    // 15分失敗のない送り元の行を消す(行を溜めない。残っていても、次の失敗で数え直す行のため)。
-    // 止める期限は最後の失敗から15分なので、こうした行は、止めてもいない
+    // SOURCE_LIMIT.ms の間失敗のない送り元の行を消す(行を溜めない。残っていても、次の失敗で数え直す行のため)。
+    // 止める期限は最後の失敗から SOURCE_LIMIT.ms なので、こうした行は、止めてもいない
     db
       .delete(signInAttempts)
       .where(

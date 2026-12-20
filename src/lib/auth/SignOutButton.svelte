@@ -69,7 +69,6 @@
 >
   <BusyLabel {busy} size="xs">サインアウト</BusyLabel>
 </button>
-<!-- 画面が古いときは、文言の終わりに続けて更新ボタンを置く -->
 <LiveRegion shown={error !== ""} urgent>
   <p class="flex gap-1.5 text-sm text-error">
     <WarningIcon /><span>

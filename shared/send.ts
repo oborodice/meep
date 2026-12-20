@@ -20,7 +20,7 @@ export const SYNC_TAG = "outbox";
 const SEND_LOCK = "meep-send";
 
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・400 以外の 4xx・通信の失敗)があれば、そこで投げる。
-// サインインが要るとき(401)は UnauthorizedError、画面が古いとき(409)は OutdatedError を投げる。
+// 利用者の操作を待つ失敗は、throwIfWaitsForUser(api.ts)のとおりに投げる。
 // 送信待ちは ID の順に読まれるため、画像・カテゴリの作成と変更・メモ・カテゴリの削除の順に並べ直して送る。
 // メモが先に届くと、ほかの端末が、まだサーバにない画像を読みに行ったり、まだ知らないカテゴリのメモを未分類に出したりするため。
 // カテゴリの削除は、そのカテゴリのメモをゴミ箱に移す変更(メモの送信待ち)が届いてから送る。
@@ -102,8 +102,7 @@ async function send(entry: OutboxEntry): Promise<boolean> {
   );
 }
 
-// メモを送った応答に、サーバに置かれていない画像があれば、送信待ちに積み直す。積み直したら true。
-// 画像を送った後、メモが届くまでに日がたつと、サーバの掃除(worker/image-cleanup.ts)が、どのメモにも付いていない画像として消すため
+// メモを送った応答に、サーバに置かれていない画像があれば、送信待ちに積み直す。積み直したら true(理由は api.ts の MemoPatchResponse)
 async function requeueMissingImages(entry: OutboxEntry, response: Response): Promise<boolean> {
   if (entry.op !== "patch" || response.status !== 200) return false;
   const { missingImages }: api.MemoPatchResponse = await response.json();

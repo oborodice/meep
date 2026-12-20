@@ -54,7 +54,7 @@ export function startSync(): void {
     if (document.visibilityState === "hidden") requestBackgroundSync();
   });
   addEventListener("online", () => void sendOutbox());
-  // ウィンドウを選んだときも、30秒を待たずに受け取る。ほかのアプリに移っていて、ブラウザに戻ってきたときは、
+  // ウィンドウを選んだときも、PULL_INTERVAL_MS を待たずに受け取る。ほかのアプリに移っていて、ブラウザに戻ってきたときは、
   // タブは見えたままで visibilitychange が起きないため。タブを切り替えて戻ったときは両方起きるが、受け取りが重なるだけで害はない。
   // ウィンドウを選んだまま(ほかのアプリに移らず)スマホで書いて戻ってきたときは、どちらも起きない
   addEventListener("focus", () => void pull());

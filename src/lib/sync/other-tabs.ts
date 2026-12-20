@@ -29,7 +29,6 @@ export function connectOtherTabs<T extends { id: string }>(
       .catch((error: unknown) => console.error(error));
   });
 
-  // ほかのタブに知らせる。変更がなければ知らせない
   function notify(notice: Notice): void {
     if (notice.saved.length === 0 && notice.deleted.length === 0) return;
     channel.postMessage(notice);

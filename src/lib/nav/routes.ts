@@ -43,7 +43,6 @@ export function parse(path: string): Route | null {
   return null;
 }
 
-// 同じ画面か(同じパスになるか)
 export function isSame(a: Route, b: Route): boolean {
   return pathOf(a) === pathOf(b);
 }

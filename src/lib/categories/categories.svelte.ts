@@ -14,15 +14,12 @@ type Changes = AppliedChanges<Category>;
 
 // このタブのカテゴリ(順は問わない。並べるのは list)
 const all = $state<Category[]>([]);
-// サイドバーの並び。並び順の番号の小さい順。同じ番号(2台がオフラインで同時に足した等)は、作った時刻の順、それも同じなら ID の順
 const list = $derived(
   all.toSorted(
     (a, b) => a.position - b.position || a.createdAt - b.createdAt || a.id.localeCompare(b.id),
   ),
 );
-// 今あるカテゴリの ID(一覧が変わったときだけ作り直す)
 const ids = $derived(new Set(all.map((category) => category.id)));
-// 端末の保存から読み終えたか
 let loaded = $state(false);
 
 // ほかのタブとの知らせ(other-tabs.ts)。知らせないと、ほかのタブのサイドバーが古いままになる
@@ -47,7 +44,7 @@ function store(category: Category): void {
 }
 
 export const categories = {
-  // サイドバーに出す並び
+  // サイドバーに出す並び。並び順の番号の小さい順。同じ番号(2台がオフラインで同時に足した等)は、作った時刻の順、それも同じなら ID の順
   get list(): readonly Category[] {
     return list;
   },
@@ -57,7 +54,7 @@ export const categories = {
     return loaded;
   },
 
-  // 今あるカテゴリの ID(メモが今入っているカテゴリを決めるのに使う。#shared/memo の categoryOf)
+  // 今あるカテゴリの ID(メモが今入っているカテゴリを決めるのに使う。#shared/memo の categoryOf)。一覧が変わったときだけ作り直す
   get ids(): ReadonlySet<string> {
     return ids;
   },

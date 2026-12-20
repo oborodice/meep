@@ -83,7 +83,6 @@
 {/snippet}
 
 {#if images.length > 0}
-  <!-- 列の数は、枠の数に合わせる -->
   <ul
     bind:this={list}
     class="grid gap-2"
