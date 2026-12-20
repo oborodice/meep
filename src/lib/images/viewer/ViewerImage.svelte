@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { LoadedImage } from "../loaded-image.svelte";
   import LiveRegion from "../../ui/LiveRegion.svelte";
 
   // 大きく見る画面の画像1枚のうち、メモに添付した画像(ID で読む。付ける前の画像は ViewerBlobImage)。大きい画像を読み終えるまでは、サムネイル(ふつうはもう読んである)を引き伸ばして出しておく。
-  // 大きい画像を読めなければ(オフラインで端末にもない等)、サムネイルのまま、そう伝える(次に開いたときに読み直す)
+  // 大きい画像を読めなければ(オフラインで端末にもない等)、サムネイルのまま、そう伝える(読み直しを頼まれたとき・次に開いたときに読み直す)
   // onready: 出せる状態になったら呼ぶ(絵を描けた、または、どちらも読めず「読めませんでした」を出した)。
   // 大きく見る画面が、移る前の画像をそれまで出しておくために使う
   let {
@@ -20,9 +20,14 @@
   // svelte-ignore state_referenced_locally
   const large = new LoadedImage(memoId, id, "large");
 
-  onMount(() => {
-    void thumb.load();
-    void large.load();
+  // 開いたときと、読み直しを頼まれたとき(retries)に読む
+  $effect(() => {
+    void thumb.retries;
+    untrack(() => void thumb.load());
+  });
+  $effect(() => {
+    void large.retries;
+    untrack(() => void large.load());
   });
   onDestroy(() => {
     thumb.dispose();

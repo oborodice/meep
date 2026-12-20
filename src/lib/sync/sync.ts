@@ -8,6 +8,7 @@ import {
   onYielded,
 } from "#shared/db";
 import { categories } from "../categories/categories.svelte";
+import { LoadedImage } from "../images/loaded-image.svelte";
 import { memos } from "../memos/memos.svelte";
 import { SYNC_TAG, sendAll, withSendLock } from "#shared/send";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
@@ -215,6 +216,8 @@ async function receive(): Promise<boolean> {
       const { memos: remoteMemos, seq: memosSeq } = await api.getMemos(await getSeq("memos"));
       memos.applyReceived(await applyRemoteMemos(remoteMemos, memosSeq));
       syncStatus.received();
+      // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
+      LoadedImage.retryFailed();
       return true;
     });
   } catch (error) {

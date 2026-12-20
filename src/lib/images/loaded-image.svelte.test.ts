@@ -75,12 +75,15 @@ describe("出せないとき", () => {
     expect(loaded.failed).toBe(false);
   });
 
-  it("読み直している間は、出せなかった印を下ろす", async () => {
+  it("読み直している間は、読み終えるまで出せなかった印を立てておく(まだ読めないときに、印が消えては出ないように)", async () => {
     vi.mocked(loadImage).mockResolvedValueOnce(undefined);
     const loaded = new LoadedImage("a", "i", "thumb");
     await loaded.load();
-    loadOnDemand();
-    void loaded.load();
+    const finish = loadOnDemand();
+    const loading = loaded.load();
+    expect(loaded.failed).toBe(true);
+    finish(image());
+    await loading;
     expect(loaded.failed).toBe(false);
   });
 
@@ -109,6 +112,36 @@ describe("出せないとき", () => {
     expect(loaded.url).toBeNull();
     expect(loaded.failed).toBe(true);
     expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe("読み直しを頼む(retryFailed)", () => {
+  it("読めなかった画像にだけ、呼ぶたびに1度ずつ頼む。読めたら、もう頼まない", async () => {
+    vi.mocked(loadImage).mockResolvedValueOnce(undefined).mockResolvedValueOnce(image());
+    const failed = new LoadedImage("a", "i", "thumb");
+    await failed.load();
+    vi.mocked(loadImage).mockResolvedValueOnce(image());
+    const shown = new LoadedImage("a", "j", "thumb");
+    await shown.load();
+    const notLoaded = new LoadedImage("a", "k", "thumb");
+
+    LoadedImage.retryFailed();
+    expect([failed.retries, shown.retries, notLoaded.retries]).toEqual([1, 0, 0]);
+    LoadedImage.retryFailed();
+    expect(failed.retries).toBe(2);
+
+    await failed.load();
+    LoadedImage.retryFailed();
+    expect(failed.retries).toBe(2);
+  });
+
+  it("使い終えたものには頼まない", async () => {
+    vi.mocked(loadImage).mockResolvedValueOnce(undefined);
+    const loaded = new LoadedImage("a", "i", "thumb");
+    await loaded.load();
+    loaded.dispose();
+    LoadedImage.retryFailed();
+    expect(loaded.retries).toBe(0);
   });
 });
 
