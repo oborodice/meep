@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { loadImage } from "../load";
+import { LoadedImage } from "../loaded-image.svelte";
 import ViewerImage from "./ViewerImage.svelte";
 import { webp } from "../../../test/images";
 import { quietPeriod } from "../../../test/wait";
@@ -85,6 +86,41 @@ it("大きい画像を読めなければ、サムネイルのまま、縮小版�
     .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
   expect(failure.element()).toBe(region);
   await expect.element(image).toBeInTheDocument();
+});
+
+it("大きい画像を読めなかったら、読み直しを頼まれたとき(受け取れた後等)に読み直し、出せたら知らせを消す", async () => {
+  const thumb = webp();
+  const large = webp();
+  vi.mocked(loadImage).mockImplementation(async (_memoId, _id, kind) =>
+    kind === "large" ? undefined : thumb,
+  );
+  const createObjectURL = vi.spyOn(URL, "createObjectURL");
+  await show();
+  await expect.element(failure).not.toBeEmptyDOMElement();
+
+  vi.mocked(loadImage).mockResolvedValueOnce(large);
+  LoadedImage.retryFailed();
+  await expect.element(failure).toBeEmptyDOMElement();
+  const largeUrl =
+    createObjectURL.mock.results[createObjectURL.mock.calls.findIndex(([b]) => b === large)]?.value;
+  await expect.element(image).toHaveAttribute("src", largeUrl);
+  // 読めていたサムネイルは読み直さない
+  expect(vi.mocked(loadImage).mock.calls.filter(([, , kind]) => kind === "thumb")).toHaveLength(1);
+});
+
+it("どちらも読めなかったら、読み直しを頼まれたときに、サムネイルも読み直す", async () => {
+  vi.mocked(loadImage).mockResolvedValue(undefined);
+  await show();
+  await expect.element(failure).toHaveTextContent("画像を読み込めませんでした。");
+
+  vi.mocked(loadImage).mockImplementation(async (_memoId, _id, kind) =>
+    kind === "thumb" ? webp() : undefined,
+  );
+  LoadedImage.retryFailed();
+  await expect.element(image).toBeInTheDocument();
+  await expect
+    .element(failure)
+    .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
 });
 
 it("絵を描けたら、出せるようになったと知らせる(描く前は知らせない)", async () => {

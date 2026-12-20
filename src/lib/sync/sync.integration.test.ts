@@ -37,6 +37,7 @@ async function load(options?: BrowserOptions) {
     ...(await import("../auth/session.svelte")),
     ...(await import("../memos/memos.svelte")),
     ...(await import("../categories/categories.svelte")),
+    ...(await import("../images/loaded-image.svelte")),
     ...(await import("#shared/db")),
     SYNC_TAG: (await import("#shared/send")).SYNC_TAG,
     helpers: await import("#shared/test/memos"),
@@ -490,6 +491,21 @@ describe("受け取る", () => {
     await advanceClock(30 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(2);
     expect(await getSeq("memos")).toBe(3);
+  });
+
+  it("受け取れたら、読めなかった画像の読み直しを頼む(受け取れないときは頼まない)", async () => {
+    let failing = true;
+    server((url) => (failing && isPull(url) ? 500 : answers()(url)));
+    silenceErrors();
+    const { startSync, LoadedImage } = await load();
+    const retry = vi.spyOn(LoadedImage, "retryFailed");
+    startSync();
+    await idle();
+    expect(retry).not.toHaveBeenCalled();
+
+    failing = false;
+    await advanceClock(30 * SECOND_MS);
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it("受け取れたら、同期ボタンのできなかった結果を消す(自動で受け取ったときも)", async () => {

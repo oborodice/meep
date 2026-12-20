@@ -3,10 +3,12 @@ import { silenceErrors } from "#shared/test/console";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { loadImage } from "../../images/load";
+import { LoadedImage } from "../../images/loaded-image.svelte";
 import CardThumbnail from "./CardThumbnail.svelte";
 import { nextFrame } from "../../../test/frame";
 import { webp } from "../../../test/images";
 import { scrollPageTo, spaceAbove } from "../../../test/scroll";
+import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方は差し替える(読めない・サインインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
@@ -99,6 +101,42 @@ describe("読めなかったとき", () => {
     scrollPageTo(window.innerHeight * 3);
     await expect.element(thumbnail).toBeInTheDocument();
     expect(lost.query()).toBeNull();
+  });
+
+  it("読み直しを頼まれたら(受け取れた後等)、画面から離れなくても読み直し、届いていれば本物の画像に替える", async () => {
+    vi.mocked(loadImage).mockResolvedValueOnce(undefined);
+    await show();
+    await expect.element(lost).toBeInTheDocument();
+
+    LoadedImage.retryFailed();
+    await expect.element(thumbnail).toBeInTheDocument();
+    expect(loadImage).toHaveBeenCalledTimes(2);
+  });
+
+  it("まだ届いていなければ、頼まれた1回につき1度だけ読み直す(読み続けない)", async () => {
+    vi.mocked(loadImage).mockResolvedValue(undefined);
+    await show();
+    await expect.element(lost).toBeInTheDocument();
+
+    LoadedImage.retryFailed();
+    await expect.poll(() => loadImage).toHaveBeenCalledTimes(2);
+    await quietPeriod();
+    expect(loadImage).toHaveBeenCalledTimes(2);
+    await expect.element(lost).toBeInTheDocument();
+  });
+
+  it("画面から遠ければ、頼まれても読み直さない(近づいたときに読む)", async () => {
+    vi.mocked(loadImage).mockResolvedValueOnce(undefined);
+    spaceAbove(3);
+    await show();
+    scrollPageTo(window.innerHeight * 3);
+    await expect.element(lost).toBeInTheDocument();
+    scrollPageTo(0);
+    await nextFrame();
+
+    LoadedImage.retryFailed();
+    await quietPeriod();
+    expect(loadImage).toHaveBeenCalledOnce();
   });
 
   it("名前のない画像(「+N」の後ろに薄く出す)には、印を出さない", async () => {

@@ -15,8 +15,12 @@
   const thumbnail = new LoadedImage(memoId, id, "thumb");
   onDestroy(() => thumbnail.dispose());
 
-  // 画面に近づいたら(画面の上下の端から1画面分の所まで来たら)読む。離れてまた近づいたときも呼び、まだ出ていなければ読み直す
-  const watch = (element: Element) => observeNear(element, "100% 0px", () => void thumbnail.load());
+  // 画面に近づいたら(画面の上下の端から1画面分の所まで来たら)読む。離れてまた近づいたときも呼び、まだ出ていなければ読み直す。
+  // 読み直しを頼まれたら(retries)、見張り直す。見張りは始めた時点で近ければすぐ呼ぶため、近くにあるときだけ読み直す
+  const watch = (element: Element) => {
+    void thumbnail.retries;
+    return observeNear(element, "100% 0px", () => void thumbnail.load());
+  };
 </script>
 
 <div class="size-full" {@attach watch}>
