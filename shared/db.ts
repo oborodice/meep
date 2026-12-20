@@ -109,7 +109,7 @@ let yielded = false;
 const yieldedListeners = listeners();
 export const onYielded = yieldedListeners.add;
 
-const DB_NAME = "meep";
+export const DB_NAME = "meep";
 
 // 譲った後に、次に使うときに開き直すか(Service Worker だけ。reopenAfterYielding)
 let reopens = false;

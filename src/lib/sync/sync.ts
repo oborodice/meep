@@ -19,7 +19,7 @@ const RETRY_MIN_MS = 5 * SECOND_MS;
 const RETRY_MAX_MS = 5 * MINUTE_MS;
 // 画面を開いている間、ほかの端末の変更をこの間隔で受け取る
 const PULL_INTERVAL_MS = 30 * SECOND_MS;
-const POLL_LOCK = "meep-poll";
+export const POLL_LOCK = "meep-poll";
 
 // 送っている最中の処理(終わるまで待てるように持つ)
 let sending: Promise<boolean> | undefined;

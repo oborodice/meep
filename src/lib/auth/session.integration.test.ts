@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
 import { server } from "#shared/test/server";
 import { SIGNED_IN_KEY, stubBrowser } from "../../test/browser";
+import { THEME_KEY } from "../theme/theme";
 
 beforeEach(() => {
   // 読み込んだときの値を確かめるため、テストごとに読み込み直す
@@ -101,7 +103,7 @@ describe("パスフレーズでサインインする(signIn)", () => {
     server(() => {
       throw failure;
     });
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     const { session } = await load(false);
     expect(await session.signIn("パスフレーズ")).toEqual({ kind: "failed" });
     expect(error).toHaveBeenCalledWith(failure);
@@ -112,7 +114,7 @@ describe("パスフレーズでサインインする(signIn)", () => {
 describe("ほかのタブでサインイン・サインアウトしたとき", () => {
   it("印が変わったら、読み込み直す(サインアウトならサインイン画面に、サインインならメモの画面にする)", async () => {
     const { browser } = await load();
-    browser.storageChanged("meep:theme");
+    browser.storageChanged(THEME_KEY);
     expect(reload).not.toHaveBeenCalled();
     browser.storageChanged(SIGNED_IN_KEY);
     expect(reload).toHaveBeenCalledOnce();

@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { UnauthorizedError } from "#shared/api";
+import { silenceErrors } from "#shared/test/console";
 import { webp } from "../../../test/images";
 import { loadImage } from "../load";
 import ImageDownloadButton from "./ImageDownloadButton.svelte";
@@ -92,7 +93,7 @@ it("読めなかったら(オフラインで端末にもない等)、押せな�
 });
 
 it("読むのに失敗したら(通信の失敗等)、押せないまま。サインインが要るときは記録しない(同期の処理が画面に出すため)", async () => {
-  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const logged = silenceErrors();
   vi.mocked(loadImage).mockRejectedValueOnce(new Error("通信の失敗"));
   await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await vi.waitFor(() => expect(logged).toHaveBeenCalledOnce());

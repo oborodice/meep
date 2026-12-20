@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { loadImage } from "../../images/load";
@@ -80,7 +81,7 @@ describe("読めなかったとき", () => {
   });
 
   it("通信の失敗等でも、同じ印を出す", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     vi.mocked(loadImage).mockRejectedValueOnce(new Error("Failed to fetch"));
     await show();
     await expect.element(lost).toBeInTheDocument();

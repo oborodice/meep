@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SKIP_WAITING } from "#shared/build";
+import { silenceErrors } from "#shared/test/console";
 import { updateApp } from "./update";
 
 // 本物の Service Worker は、テストの中では入れられないため、使う分だけを持つ偽物にする。
@@ -85,7 +86,7 @@ describe("新しい版が見つかったとき", () => {
 
 describe("切り替えられないとき", () => {
   it("交代する途中で捨てられたら、失敗を返し、読み込み直さない(押せないままにならず、古い版のまま読み込み直さないように)", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     const worker = new FakeWorker("installed");
     worker.postMessage.mockImplementation(() => worker.setState("redundant"));
     registration.waiting = worker;
@@ -94,14 +95,14 @@ describe("切り替えられないとき", () => {
   });
 
   it("取りに行けなければ(オフライン等)、失敗を返し、読み込み直さない", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     registration.update.mockRejectedValue(new TypeError("Failed to fetch"));
     await expect(update()).resolves.toBe(false);
     expect(reload).not.toHaveBeenCalled();
   });
 
   it("登録を調べられなければ、失敗を返し、読み込み直さない(押せないままにならないように)", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     container.getRegistration = async () => {
       throw new DOMException("The document is in an invalid state.", "InvalidStateError");
     };
@@ -110,7 +111,7 @@ describe("切り替えられないとき", () => {
   });
 
   it("取っている途中で失敗したら、失敗を返し、読み込み直さない", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     const worker = new FakeWorker("installing");
     registration.update.mockImplementation(async () => {
       registration.installing = worker;

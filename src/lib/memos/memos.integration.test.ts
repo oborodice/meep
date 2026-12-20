@@ -1,7 +1,8 @@
 import { deleteDB } from "idb";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
+import { silenceErrors } from "#shared/test/console";
 import { memo, memoImage } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { resized } from "../../test/images";
@@ -24,10 +25,6 @@ beforeEach(() => {
   useFakeClock(NOW);
   // memos.svelte.ts は、一覧や保存を待っている編集をファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 // ブラウザの仕組みを置いてから、画面のメモの状態と、それが使う補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
@@ -715,11 +712,11 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
 
   it("端末から消せなければ、ほかのタブに知らせない(知らせを受けたタブが、端末に残っているメモを画面から外さないように)", async () => {
     const { memos, getMemo, helpers } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.deleteForever("b");
     await idle();
-    expect(await getMemo("b")).toBeDefined();
+    expect(await getMemo("b")).toEqual(writtenAt("b", 2));
     expect(browser.otherTabs.posted).toEqual([]);
   });
 
@@ -786,7 +783,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     "%sを端末に書けなかったら、その場で書き直し、書き終えたら待ち終える",
     async (_, edit, written) => {
       const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
-      vi.spyOn(console, "error").mockImplementation(() => {});
+      silenceErrors();
       helpers.failNextWrite();
       edit(memos);
       await advanceClock(SAVE_DELAY_MS);
@@ -804,7 +801,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     const otherTab = await loadThree();
     vi.resetModules();
     const { memos, getMemo, SAVE_DELAY_MS, RETRY_DELAY_MS } = await load();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     otherTab.helpers.failNextWrite();
     otherTab.memos.updateBody("a", "書けなかった編集");
     vi.advanceTimersByTime(SAVE_DELAY_MS);
@@ -820,7 +817,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
 
   it("ほかのタブで書けないままなら、書けていないメモの ID を返す", async () => {
     const otherTab = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     otherTab.helpers.failWrites();
     otherTab.memos.updateBody("a", "書けなかった編集");
     otherTab.memos.updateBody("b", "書けなかった編集");
@@ -836,7 +833,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
 
   it("ほかのタブで書き直して書けたメモは、書けていないとせず、書き終えるまで待つ", async () => {
     const otherTab = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     otherTab.helpers.failNextWrite();
     otherTab.memos.updateBody("a", "書けなかった編集");
     await advanceClock(otherTab.SAVE_DELAY_MS);
@@ -983,7 +980,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
   it("端末に保存できなければ、ほかのタブに知らせない(保存していないものを、ほかのタブに出さないように)", async () => {
     const { memos, helpers } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.moveToTrash("a");
     await idle();
@@ -992,7 +989,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
   it("端末に保存できなかった項目は、次の保存で一緒に書く(ほかの項目だけを保存して、失敗した内容を失わないように)", async () => {
     const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
     await advanceClock(SAVE_DELAY_MS);
@@ -1006,7 +1003,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
   it("端末に保存できなかった項目は、編集し直さなくても、少し置いて書き直す(読み込み直しても失わないように)", async () => {
     const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
     await advanceClock(SAVE_DELAY_MS);
@@ -1023,7 +1020,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
   it("書き込んでいる間に続けて編集したら、書けなかった項目も、その編集の保存で一緒に書く(書き直しまで待たせない)", async () => {
     const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
     vi.advanceTimersByTime(SAVE_DELAY_MS);
@@ -1037,7 +1034,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
   it("書き直しを待っている間に画面を離れたら、その場で書き直す", async () => {
     const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
     await advanceClock(SAVE_DELAY_MS);
@@ -1050,7 +1047,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
   it("書き直しを待っている間に、ほかで消されたメモは、書き直さない", async () => {
     const { memos, getMemo, helpers, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
     await advanceClock(SAVE_DELAY_MS);
@@ -1083,9 +1080,9 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
   // データベースを消すと、新しい版が開いたときと同じく、アプリの接続は譲って閉じる(次のテストで作り直す)
   it("端末の保存を譲った後に書けなかった編集は、書き直さない(書けないまま、ほかのタブのサインアウトを待たせないように)", async () => {
-    const { memos, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await deleteDB("meep");
+    const { memos, SAVE_DELAY_MS, RETRY_DELAY_MS, DB_NAME } = await loadThree();
+    const error = silenceErrors();
+    await deleteDB(DB_NAME);
     memos.updateBody("a", "書けなかった編集");
     await advanceClock(SAVE_DELAY_MS);
     await idle();

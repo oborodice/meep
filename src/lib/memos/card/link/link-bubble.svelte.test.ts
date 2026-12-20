@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LinkBubble } from "./link-bubble.svelte";
-import { textPosition, type TextPosition } from "./text-position";
+import { textPosition } from "./text-position";
 
 // 文字の位置を測る部分は、本物のブラウザでないと測れないため、決まった位置を返すものに置き換える
 vi.mock("./text-position", () => ({ textPosition: vi.fn() }));
 
 const LINK = "https://example.com";
 const URL_TEXT = `見て ${LINK} です`;
-// URL は 3 文字目から始まる
-const URL_START = 3;
 // カーソルを置く、URL の中のどこか
 const IN_URL = 10;
 
@@ -30,18 +28,9 @@ function attached(input: Textarea): LinkBubble {
   return bubble;
 }
 
-// 文字の位置。index ごとに返す位置を決め、決めていない位置は行の左上にする
-function positions(byIndex: Record<number, Partial<TextPosition>>) {
-  vi.mocked(textPosition).mockImplementation((_, index) => ({
-    top: 0,
-    left: 0,
-    height: 20,
-    ...byIndex[index],
-  }));
-}
-
+// 文字の位置は、どれも行の左上にする(位置は link-bubble.browser.test.ts で、本物を測って確かめる)
 beforeEach(() => {
-  positions({});
+  vi.mocked(textPosition).mockReturnValue({ top: 0, left: 0, height: 20 });
 });
 
 describe("出すかどうか(update)", () => {
@@ -71,37 +60,6 @@ describe("出すかどうか(update)", () => {
     vi.stubGlobal("document", { activeElement: null });
     bubble.update();
     expect(bubble.current).toBeNull();
-  });
-});
-
-describe("吹き出しを置く目安の位置", () => {
-  it("上端・下端はカーソルの行、左は URL の始まり(入力欄の位置から足す)", () => {
-    positions({ [IN_URL]: { top: 40, left: 90 }, [URL_START]: { top: 40, left: 30 } });
-    const bubble = attached(textarea(URL_TEXT, IN_URL));
-    bubble.update();
-    // 上端: 入力欄の上(8) + 行の上端(40)。下端: さらに行の高さ(20)。左: 入力欄の左(4) + URL の始まり(30)
-    expect(bubble.current).toMatchObject({ lineTop: 48, lineBottom: 68, left: 34 });
-  });
-
-  it("URL が前の行から続いているときは、左を行の左端にそろえる", () => {
-    positions({ [IN_URL]: { top: 40, left: 90 }, [URL_START]: { top: 20, left: 30 } });
-    const bubble = attached(textarea(URL_TEXT, IN_URL));
-    bubble.update();
-    expect(bubble.current).toMatchObject({ lineTop: 48, lineBottom: 68, left: 4 });
-  });
-
-  it("本文の終わりがカーソルと同じ行にあれば、最後の行", () => {
-    positions({ [IN_URL]: { top: 40 }, [URL_TEXT.length]: { top: 40 } });
-    const bubble = attached(textarea(URL_TEXT, IN_URL));
-    bubble.update();
-    expect(bubble.current?.lastLine).toBe(true);
-  });
-
-  it("本文の終わりがカーソルより下の行にあれば、最後の行ではない", () => {
-    positions({ [IN_URL]: { top: 40 }, [URL_TEXT.length]: { top: 60 } });
-    const bubble = attached(textarea(URL_TEXT, IN_URL));
-    bubble.update();
-    expect(bubble.current?.lastLine).toBe(false);
   });
 });
 

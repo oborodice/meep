@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
 import { sendAll, withSendLock } from "./send";
@@ -7,6 +7,7 @@ import { entry, memo, removeMemo, saveMemo, saveMemoSent } from "./test/memos";
 import { saveImage } from "./test/images";
 import { memoImage } from "./test/memo";
 import { server } from "./test/server";
+import { silenceErrors } from "./test/console";
 
 // 送信待ちは ID の順に読まれるため、同じ種類のもの同士は、どのテストも a・b・c の順に送る。
 // 同じ種類の中の順番は決まりではない(別々のメモ同士は、どちらを先に送っても結果が変わらない)が、どこで止まったか・何が先に起きたかを確かめるのに使う
@@ -275,7 +276,7 @@ describe("変えた項目", () => {
 
 describe("送れなかったもの", () => {
   it("400 は、送り直しても直らないため、記録して捨て、後ろを続けて送る", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     const sent = server((url) => (url.endsWith("/a") ? 400 : 204));
     await saveMemo(memo("a"));
     await saveMemo(memo("b"));
@@ -410,7 +411,7 @@ describe("画像", () => {
     ["送り終えても", 204],
     ["400 で捨てても", 400],
   ])("%s、端末の画像は消さない", async (_, status) => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     server(() => status);
     await saveImage("i");
 
@@ -421,7 +422,7 @@ describe("画像", () => {
   });
 
   it("大きい画像が 400 なら、サムネイルは送らずに記録して捨て、後ろを続けて送る", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     const sent = server((url) => (url.endsWith("/i/large") ? 400 : 204));
     await saveImage("i");
     await saveMemo(memo("a"));

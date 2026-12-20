@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
 import { saveImage } from "#shared/test/images";
 import { memo, removeMemo, saveMemo, saveMemoSent } from "#shared/test/memos";
 import { at } from "#shared/test/time";
@@ -144,7 +145,7 @@ describe("送信待ちが長く残っているか", () => {
 
 it("数え直すときに端末を読めなければ、記録して前のままにする(投げない。待たずに呼ぶ所が多く、受け取る所がないため)", async () => {
   const { syncStatus } = await load();
-  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const error = silenceErrors();
   const failure = new DOMException("Failed", "UnknownError");
   vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementationOnce(() => {
     throw failure;
@@ -178,10 +179,6 @@ describe("画面が古いか", () => {
 describe("同期ボタンを押した結果", () => {
   beforeEach(() => {
     useFakeClock();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it("開いたときはなく、出すと画面に伝わり、しばらくしたら消える", async () => {

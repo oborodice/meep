@@ -2,10 +2,11 @@ import { deleteDB, openDB, type IDBPDatabase } from "idb";
 import { describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, type MemoField } from "./api";
 import {
+  DB_NAME,
   applyRemoteMemos,
   applyRemoteCategories,
-  deleteDatabase,
   deleteCategory,
+  deleteDatabase,
   deleteMemo,
   getAllCategories,
   getAllMemos,
@@ -22,8 +23,8 @@ import {
   putImage,
   putMemo,
   putReceivedImage,
-  removeOutboxEntry,
   reopenAfterYielding,
+  removeOutboxEntry,
   requeueImages,
 } from "./db";
 import {
@@ -46,6 +47,7 @@ import {
 import { images, saveImage } from "./test/images";
 import { at } from "./test/time";
 import { memoImage } from "./test/memo";
+import { silenceErrors } from "./test/console";
 
 // 送信待ちを全部、送り終えたことにする
 async function clearOutbox(): Promise<void> {
@@ -102,7 +104,7 @@ describe("書き込みと送信待ち", () => {
   });
 
   it("書き込みに失敗したら、失敗を知らせ、積んだとは知らせない", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     const failed = vi.fn();
     const queued = vi.fn();
     onWriteFailed(failed);
@@ -121,7 +123,7 @@ describe("書き込みと送信待ち", () => {
   });
 
   it("積んだと知らせた先が投げても、書き込めた後のため、失敗とは知らせず、書いた行で終わる", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     const failed = vi.fn();
     onWriteFailed(failed);
     // 知らせる先は外せないため、ほかのテストを巻き込まないよう、投げるのは1回だけ
@@ -186,14 +188,14 @@ describe("書き込みと送信待ち", () => {
   });
 
   it("メモの保存に失敗しても、投げずに終わる(失敗は、知らせて伝える)", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     failNextWrite();
     await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "failed" });
   });
 
   // 呼ぶ側は、書けたときだけほかのタブに知らせる(知らせを受けたタブは、消したものを読み直さずに画面から外すため)
   it("メモの削除・カテゴリの保存と削除は、書けたかを返す。失敗しても投げない", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     await saveMemo(memo("a"));
     await expect(putCategory(category("c"))).resolves.toBe(true);
 
@@ -209,7 +211,7 @@ describe("書き込みと送信待ち", () => {
   });
 
   it("片方だけ残らない: 途中で失敗したら、メモも送信待ちも残さない", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     failNextWrite();
     putMemo(memo("a"));
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
@@ -410,7 +412,7 @@ describe("画像", () => {
 
   // 端末に入っている、画像の行そのもの
   async function storedRecord(id: string, kind: "large" | "thumb"): Promise<unknown> {
-    const db = await openDB("meep");
+    const db = await openDB(DB_NAME);
     const record: unknown = await db.get("images", [id, kind]);
     db.close();
     return record;
@@ -455,7 +457,7 @@ describe("画像", () => {
   });
 
   it("中身を読めない画像は、書けなかったと知らせ、画像も送信待ちも残さない。その後の読み書きは止まらない", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     const failed = vi.fn();
     onWriteFailed(failed);
     const unreadable = images("i");
@@ -472,7 +474,7 @@ describe("画像", () => {
   it("前に Blob のまま残した画像も、そのまま読める", async () => {
     // アプリの形で、データベースを作っておく
     await saveImage("other");
-    const db = await openDB("meep");
+    const db = await openDB(DB_NAME);
     await db.put("images", {
       id: "old",
       kind: "large",
@@ -529,7 +531,7 @@ describe("画像", () => {
   });
 
   it("片方だけ残らない: 途中で失敗したら、画像も送信待ちも残さない", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     failNextWrite();
     putImage("i", images("i"));
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
@@ -627,7 +629,7 @@ describe("外れた画像の片付け", () => {
 
   it("片方だけ変わらない: 保存が途中で失敗したら、外した画像も消さない", async () => {
     await memoWithImages();
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     failNextWrite();
     putMemo(memo("a", "本文", { images: [] }));
     await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
@@ -639,10 +641,10 @@ describe("外れた画像の片付け", () => {
 // 今より1つ新しい版で、アプリのデータベースを開いて閉じる(アプリの接続は、このとき譲って閉じる)。
 // 待たされたら(アプリが譲らなければ)、時間切れを待たずに、その場で失敗させる
 async function openNewerVersion(): Promise<void> {
-  const { version } = (await indexedDB.databases()).find(({ name }) => name === "meep") ?? {};
+  const { version } = (await indexedDB.databases()).find(({ name }) => name === DB_NAME) ?? {};
   if (!version) throw new Error("meep database is not opened");
   const newer = await new Promise<IDBPDatabase>((resolve, reject) => {
-    openDB("meep", version + 1, {
+    openDB(DB_NAME, version + 1, {
       blocked() {
         reject(new Error("The newer version was blocked"));
       },
@@ -664,7 +666,7 @@ describe("新しい版に譲る(このファイルの最後)", () => {
   });
 
   it("譲った後の書き込みは失敗するが、失敗としては知らせない(譲ったことで伝えるため)", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     const failed = vi.fn();
     onWriteFailed(failed);
 
@@ -678,7 +680,7 @@ describe("新しい版に譲る(このファイルの最後)", () => {
 describe("全部消す(deleteDatabase。このファイルの最後)", () => {
   it("データベースごと消す(メモ・カテゴリ・画像・送信待ち・受け取った番号の、どれも残らない)", async () => {
     await deleteDatabase();
-    expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain("meep");
+    expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
   });
 });
 
@@ -691,7 +693,7 @@ describe("Service Worker は、譲った後に開き直す(このファイルの
   });
 
   it("ほかの所(サインアウトした画面)がデータベースを消しても、開き直して、消した後のデータベースを使う", async () => {
-    await deleteDB("meep");
+    await deleteDB(DB_NAME);
     expect(await getMemo("a")).toBeUndefined();
 
     putMemo(memo("b"));

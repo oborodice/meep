@@ -23,3 +23,18 @@ export function server(answer: Answer = () => 204) {
       fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get("content-type")),
   };
 }
+
+// 受け取り(GET /api/app/memos?since=・GET /api/app/categories?since=)か。送る(PATCH・PUT・DELETE)の URL には付かない
+export function isPull(url: string): boolean {
+  return url.includes("?since=");
+}
+
+// メモの受け取りか。1回の受け取りで、カテゴリ・メモの順に1回ずつ受け取るため、受け取った回数はこれで数える
+export function isMemoPull(url: string): boolean {
+  return url.includes("/api/app/memos?since=");
+}
+
+// 送るリクエストだけ(受け取りを除く)
+export function sends(requests: string[]): string[] {
+  return requests.filter((request) => !isPull(request));
+}

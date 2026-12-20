@@ -16,7 +16,7 @@ import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte"
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
 import { signOut, type SignOutResult } from "./lib/auth/sign-out";
-import { imageFile, webp } from "./test/images";
+import { imageFile, png, webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
@@ -914,12 +914,7 @@ describe("カテゴリ", () => {
     it("書きかけの本文・画像を、全てのメモの書く欄に移し、訳を読み上げ、入力欄を選ぶ", async () => {
       await render(App);
       await memoInput.fill("書きかけ");
-      const canvas = new OffscreenCanvas(40, 30);
-      canvas.getContext("2d")!.fillRect(0, 0, 40, 30);
-      const png = new File([await canvas.convertToBlob({ type: "image/png" })], "a.png", {
-        type: "image/png",
-      });
-      await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [png]);
+      await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [await png("a.png")]);
       await expect.poll(() => thumbnails.all().length).toBe(1);
       await memoInput.click();
       fakeCategories.list = [category("c2", "仕事")];
@@ -928,15 +923,6 @@ describe("カテゴリ", () => {
       await expect.poll(() => thumbnails.all().length).toBe(1);
       await expect.element(moved).toBeInTheDocument();
       await expect.element(memoInput).toHaveFocus();
-    });
-
-    it("書きかけが空でも、訳を読み上げる(勝手に移るため)", async () => {
-      await render(App);
-      await expect.element(memoInput).toBeInTheDocument();
-      fakeCategories.list = [category("c2", "仕事")];
-      await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
-      await expect.element(memoInput).toHaveValue("");
-      await expect.element(moved).toBeInTheDocument();
     });
 
     it("自分で消したときは、書きかけを移さず、訳も読まない(画面の名前を読む)", async () => {

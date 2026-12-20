@@ -296,8 +296,9 @@ describe("画面が古くなったときに選んでいる所", () => {
   it("知らせごと消えたら(サインイン画面に替わった等)、選べる更新ボタンとして返さない", async () => {
     fakeSyncStatus.outdated = true;
     const { unmount } = await render(SyncStatus);
-    await expect.element(page.getByRole("button", { name: "更新する" })).toBeInTheDocument();
-    expect(focusableUpdateButton()).toBeDefined();
+    const button = page.getByRole("button", { name: "更新する" });
+    await expect.element(button).toBeInTheDocument();
+    expect(focusableUpdateButton()).toBe(button.element());
     unmount();
     expect(focusableUpdateButton()).toBeUndefined();
   });

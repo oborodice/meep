@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_CATEGORY_NAME_LENGTH, type Category } from "#shared/category";
 import { category } from "#shared/test/categories";
+import { silenceErrors } from "#shared/test/console";
 import { memo } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { idle, useFakeClock } from "../../test/clock";
@@ -14,10 +15,6 @@ beforeEach(() => {
   useFakeClock(NOW);
   // categories.svelte.ts は、カテゴリの一覧をファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 // ブラウザの仕組みを置いてから、カテゴリ・メモの状態と、それが使う補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
@@ -130,7 +127,9 @@ describe("足す", () => {
   it("名前の前後の空白・改行を取り除いて保存する(取り除いた後の長さで確かめる)", async () => {
     const { categories } = await load();
     expect(categories.add(" \n買い物　")?.name).toBe("買い物");
-    expect(categories.add(` ${"あ".repeat(MAX_CATEGORY_NAME_LENGTH)} `)).toBeDefined();
+    expect(categories.add(` ${"あ".repeat(MAX_CATEGORY_NAME_LENGTH)} `)?.name).toBe(
+      "あ".repeat(MAX_CATEGORY_NAME_LENGTH),
+    );
   });
 
   // 名前の決まりの細かい所は、shared/category.test.ts で確かめる
@@ -162,7 +161,7 @@ describe("名前を変える", () => {
 
   it("端末に保存できなければ、ほかのタブに知らせない", async () => {
     const { categories, getCategory, helpers } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     categories.rename("b", "新しい名前");
     await idle();
@@ -227,11 +226,11 @@ describe("消す", () => {
 
   it("端末から消せなければ、ほかのタブに知らせない(知らせを受けたタブが、端末に残っているカテゴリを画面から外さないように)", async () => {
     const { categories, getCategory, helpers } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     categories.remove("b");
     await idle();
-    expect(await getCategory("b")).toBeDefined();
+    expect(await getCategory("b")).toEqual(category("b", "b", { position: 1 }));
     expect(browser.otherTabs.posted).toEqual([]);
   });
 

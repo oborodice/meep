@@ -109,30 +109,3 @@ describe("カーソルの行", () => {
     expect(bubble.current?.lastLine).toBe(false);
   });
 });
-
-describe("枠に収める(place)", () => {
-  // 幅 200px の枠の中に、幅 width の吹き出しを置く
-  function placed(left: number, width: number): string {
-    const frame = document.createElement("div");
-    Object.assign(frame.style, { position: "relative", width: "200px" });
-    const element = document.createElement("div");
-    Object.assign(element.style, { position: "absolute", width: `${width}px` });
-    frame.append(element);
-    document.body.append(frame);
-    onTestFinished(() => frame.remove());
-    new LinkBubble().place(element, { url: URL, lineTop: 0, lineBottom: 0, left, lastLine: false });
-    return element.style.left;
-  }
-
-  it("収まるなら、目安の位置に置く", () => {
-    expect(placed(50, 80)).toBe("50px");
-  });
-
-  it("右にはみ出すなら、右の端に収まるまで左に寄せる", () => {
-    expect(placed(150, 80)).toBe("120px");
-  });
-
-  it("枠より広いなら、左の端に置く", () => {
-    expect(placed(50, 300)).toBe("0px");
-  });
-});

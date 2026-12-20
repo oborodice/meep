@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CategoriesResponse, MemosResponse } from "#shared/api";
-import { server } from "#shared/test/server";
+import { silenceErrors } from "#shared/test/console";
+import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { deleteDB } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
-import { silenceErrors } from "../../test/console";
 import { gate } from "../../test/gate";
 
 // ブラウザの代わり。テストごとに load で置き直す
@@ -20,10 +20,6 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 // 読み込む処理
 
 // ブラウザの仕組みを置いてから、同期の処理と、それが使う状態・補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
@@ -36,22 +32,13 @@ async function load(options?: BrowserOptions) {
     ...(await import("../memos/memos.svelte")),
     ...(await import("../categories/categories.svelte")),
     ...(await import("#shared/db")),
+    SYNC_TAG: (await import("#shared/send")).SYNC_TAG,
     helpers: await import("#shared/test/memos"),
     categoryHelpers: await import("#shared/test/categories"),
   };
 }
 
 // サーバの応え方
-
-// 受け取り(GET /api/app/memos?since=・GET /api/app/categories?since=)か。送る(PATCH・PUT・DELETE)の URL には付かない
-function isPull(url: string): boolean {
-  return url.includes("?since=");
-}
-
-// メモの受け取りか。1回の受け取りで、カテゴリ・メモの順に1回ずつ受け取るため、受け取った回数はこれで数える
-function isMemoPull(url: string): boolean {
-  return url.includes("/api/app/memos?since=");
-}
 
 // メモの受け取りには changes を、カテゴリの受け取りには categories を、送る(PATCH・PUT・DELETE)には status で応える。
 // 途中で応えを変えるときは、今の値を返す関数を渡す
@@ -65,11 +52,6 @@ function answers(
     if (isPull(url)) return Response.json(categories);
     return typeof status === "function" ? status() : status;
   };
-}
-
-// 送るリクエストだけ(受け取りを除く)
-function sends(requests: string[]): string[] {
-  return requests.filter((request) => !isPull(request));
 }
 
 // メモの受け取りのリクエストだけ(受け取った回数を数える)
@@ -100,9 +82,8 @@ function oldPullThenFresh(old: MemosResponse, fresh: MemosResponse) {
 
 // 30秒ごとの受け取りのロックが空いているか(ほかのタブが受け持てるか)
 async function pollLockFree(): Promise<boolean> {
-  return (
-    (await navigator.locks.request("meep-poll", { ifAvailable: true }, (lock) => lock)) !== null
-  );
+  const { POLL_LOCK } = await import("./sync");
+  return (await navigator.locks.request(POLL_LOCK, { ifAvailable: true }, (lock) => lock)) !== null;
 }
 
 describe("送る時機", () => {
@@ -394,10 +375,10 @@ describe("受け取る", () => {
 
   it("30秒ごとに受け取るのは、表にあるタブのうち1つだけ。そのタブが裏に回ったら、ほかのタブが代わる", async () => {
     const sent = server(answers());
-    const { startSync } = await load();
+    const { startSync, POLL_LOCK } = await load();
     // ほかのタブが、先に30秒ごとの受け取りを受け持っている
     const otherTab = gate();
-    const otherTabHolds = navigator.locks.request("meep-poll", () => otherTab.opened);
+    const otherTabHolds = navigator.locks.request(POLL_LOCK, () => otherTab.opened);
     startSync();
     await idle();
     const first = pulls(sent.requests()).length;
@@ -776,23 +757,23 @@ describe("新しい版に端末の保存を譲ったとき", () => {
   // 新しい版で開くと、次のテストで読み込み直したアプリが、今の版で開けなくなるため、消して譲らせる(次のテストで作り直す)
   it("画面が古いことにする(その後に打った内容が、黙って消えないように)", async () => {
     server(answers());
-    const { startSync, syncStatus } = await load();
+    const { startSync, syncStatus, DB_NAME } = await load();
     startSync();
     await idle();
     expect(syncStatus.outdated).toBe(false);
 
-    await deleteDB("meep");
+    await deleteDB(DB_NAME);
     expect(syncStatus.outdated).toBe(true);
   });
 
   it("30秒ごとの受け取りを手放す(ほかの表のタブが代われるように)", async () => {
     server(answers());
-    const { startSync } = await load();
+    const { startSync, DB_NAME } = await load();
     startSync();
     await idle();
     expect(await pollLockFree()).toBe(false);
 
-    await deleteDB("meep");
+    await deleteDB(DB_NAME);
     expect(await pollLockFree()).toBe(true);
   });
 });
@@ -865,20 +846,20 @@ describe("画面を閉じた後に任せる(Background Sync)", () => {
   it("画面が裏に回ったら、ブラウザに送るよう頼む", async () => {
     server(answers());
     const register = vi.fn(async () => {});
-    const { startSync } = await load({ serviceWorker: serviceWorker(register) });
+    const { startSync, SYNC_TAG } = await load({ serviceWorker: serviceWorker(register) });
     startSync();
     await idle();
     expect(register).not.toHaveBeenCalled();
 
     browser.setVisibility("hidden");
     await idle();
-    expect(register).toHaveBeenCalledWith("outbox");
+    expect(register).toHaveBeenCalledWith(SYNC_TAG);
   });
 
   it("画面が裏にある間に積まれたら、ブラウザに送るよう頼む", async () => {
     server(answers());
     const register = vi.fn(async () => {});
-    const { startSync, helpers } = await load({
+    const { startSync, helpers, SYNC_TAG } = await load({
       visible: false,
       serviceWorker: serviceWorker(register),
     });
@@ -887,7 +868,7 @@ describe("画面を閉じた後に任せる(Background Sync)", () => {
 
     await helpers.saveMemo(helpers.memo("a"));
     await idle();
-    expect(register).toHaveBeenCalledWith("outbox");
+    expect(register).toHaveBeenCalledWith(SYNC_TAG);
   });
 
   it("許可されていないブラウザ(Brave)では、エラーを出さない。ほかのエラーは記録する", async () => {

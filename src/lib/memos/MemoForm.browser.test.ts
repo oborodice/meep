@@ -7,7 +7,7 @@ import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
-import { nameOf, resizeByName, resized } from "../../test/images";
+import { nameOf, png, resizeByName, resized } from "../../test/images";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
@@ -46,15 +46,6 @@ function expectNotAnnounced(before: Element | null) {
 }
 // 付けられなかった画像の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
 const imageErrors = page.getByRole("alert").filter({ has: page.getByRole("list") });
-
-// 選ぶ画像(色を塗った PNG)
-async function png(name: string, width = 40, height = 30): Promise<File> {
-  const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "red";
-  context.fillRect(0, 0, width, height);
-  return new File([await canvas.convertToBlob({ type: "image/png" })], name, { type: "image/png" });
-}
 
 // 縮める処理を、ファイルの名前の縮めた画像をすぐ返すものに差し替える(本物の縮める時間を待たずに済むように)
 function resizeQuickly() {
