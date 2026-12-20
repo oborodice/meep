@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { NOTICE_SHOWN_MS, ShownFor } from "./shown-for.svelte";
-import { useFakeTimeouts } from "../test/fake-timeouts";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 
 it("始めは出していない", () => {
   expect(new ShownFor().shown).toBe(false);

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CategoriesResponse, MemosResponse } from "#shared/api";
+import {
+  API_TIMEOUT_MS,
+  LARGE_TIMEOUT_MS,
+  type CategoriesResponse,
+  type MemosResponse,
+} from "#shared/api";
 import { silenceErrors } from "#shared/test/console";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
@@ -201,6 +206,51 @@ describe("送り直し", () => {
     await idle();
     await advanceClock(5 * SECOND_MS);
     expect(sends(sent.requests())).toHaveLength(5);
+  });
+});
+
+describe("応えないサーバ", () => {
+  // 応えないまま止まった通信(回線を切り替えた直後等)。送る(PATCH・PUT・DELETE)は1回目だけ応えない
+  function stalledOnce() {
+    let stalled = false;
+    return server((url) => {
+      if (isPull(url) || stalled) return answers()(url);
+      stalled = true;
+      return new Promise<never>(() => {});
+    });
+  }
+
+  it("送るのに応えなくても、決まった時間で失敗として記録し、ロックを手放して送り直す", async () => {
+    const sent = stalledOnce();
+    const error = silenceErrors();
+    const { startSync, getOutbox, helpers } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+    startSync();
+    await idle();
+
+    await advanceClock(API_TIMEOUT_MS - 1);
+    expect(error).not.toHaveBeenCalled();
+    await advanceClock(1);
+    expect(error).toHaveBeenCalledOnce();
+    await advanceClock(5 * SECOND_MS);
+    expect(sends(sent.requests())).toHaveLength(2);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("受け取りに応えなくても、同期ボタンは決まった時間で終わり、できなかったとする(サインアウトが待ち続けないように)", async () => {
+    const sent = server((url) => (isPull(url) ? new Promise<never>(() => {}) : 204));
+    silenceErrors();
+    const { syncNow, helpers } = await load();
+    const done = syncNow();
+    await idle();
+    await advanceClock(LARGE_TIMEOUT_MS);
+    expect(await done).toBe(false);
+
+    // 受け取りで持っていた送るロックも手放している(送れる)
+    await helpers.saveMemo(helpers.memo("a"));
+    const { sendAll } = await import("#shared/send");
+    await sendAll();
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
   });
 });
 

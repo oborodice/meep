@@ -2,6 +2,7 @@ import { BUILD_HEADER, BUILD_ID, OUTDATED_STATUS } from "./build";
 import type { Category } from "./category";
 import type { ImageKind } from "./image";
 import type { Memo } from "./memo";
+import { MINUTE_MS, SECOND_MS } from "./time";
 
 // サーバの画面用の API(/api/app)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
 // 受け取り(getMemos 等)は、中身を返し、失敗したら投げる。
@@ -38,14 +39,35 @@ export function throwIfWaitsForUser(response: Response): void {
   if (response.status === OUTDATED_STATUS) throw new OutdatedError();
 }
 
-// 画面用の API を呼ぶ(path は /api/app より後)。どの呼び出しにも、この画面の版の印を付ける
+// 応答を待つ長さ(本文を読み終えるまで)。過ぎたら通信の失敗として投げ、送り直しに任せる。
+// 回線を切り替えた直後等に、成功も失敗もしないまま止まった通信が、送るロック(send.ts)を持ち続けて、
+// どのタブも Service Worker も同期できず、サインアウトも終わらなくなるのを防ぐため。
+// 送る・消す等は中身が小さく、サーバもすぐ応えるため、遅い回線でも十分に間に合う長さにする
+export const API_TIMEOUT_MS = 30 * SECOND_MS;
+// 中身が大きくなりうるもの(画像と、受け取り)は長くする。画像は、大きい画像の上限(2MB。image.ts)を遅いモバイル回線(数百 kbps)で
+// 送り切れる長さ。受け取りは、新しい端末で初めて受け取るときに全てのメモを1度に返すため、毎回打ち切られて受け取れなくならないように
+export const LARGE_TIMEOUT_MS = 2 * MINUTE_MS;
+
+// ms 後に TimeoutError で止まる印。AbortSignal.timeout と同じだが、テストの偽の時計(setTimeout)で進められるよう自前で作る
+function timeoutSignal(ms: number): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(
+    () => controller.abort(new DOMException(`Request timed out after ${ms} ms`, "TimeoutError")),
+    ms,
+  );
+  return controller.signal;
+}
+
+// 画面用の API を呼ぶ(path は /api/app より後)。どの呼び出しにも、この画面の版の印を付け、timeoutMs で打ち切る
 function call(
   path: string,
-  init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {},
+  init: Omit<RequestInit, "headers" | "signal"> & { headers?: Record<string, string> } = {},
+  timeoutMs = API_TIMEOUT_MS,
 ): Promise<Response> {
   return fetch(`${APP_API}${path}`, {
     ...init,
     headers: { ...init.headers, [BUILD_HEADER]: BUILD_ID },
+    signal: timeoutSignal(timeoutMs),
   });
 }
 
@@ -119,7 +141,7 @@ function throwIfFailed(response: Response, what: string): void {
 
 // since より後に変わったメモを受け取る。返る seq は次の since。失敗したら投げる
 export async function getMemos(since: number): Promise<MemosResponse> {
-  const response = await call(`/memos?since=${since}`);
+  const response = await call(`/memos?since=${since}`, {}, LARGE_TIMEOUT_MS);
   throwIfFailed(response, "memos");
   return response.json();
 }
@@ -147,7 +169,7 @@ export function deleteMemo(id: string): Promise<Response> {
 
 // since より後に変わったカテゴリを受け取る(メモと同じ形)。失敗したら投げる
 export async function getCategories(since: number): Promise<CategoriesResponse> {
-  const response = await call(`/categories?since=${since}`);
+  const response = await call(`/categories?since=${since}`, {}, LARGE_TIMEOUT_MS);
   throwIfFailed(response, "categories");
   return response.json();
 }
@@ -173,17 +195,21 @@ export function deleteCategory(id: string): Promise<Response> {
 
 // 画像(大きい画像かサムネイル)を置く。本文は画像の中身そのもの。形式は、画像(Blob)が持つ形式を Content-Type に付けて伝える
 export function putImage(id: string, kind: ImageKind, image: Blob): Promise<Response> {
-  return call(`/images/${id}/${kind}`, {
-    method: "PUT",
-    headers: { "content-type": image.type },
-    body: image,
-  });
+  return call(
+    `/images/${id}/${kind}`,
+    {
+      method: "PUT",
+      headers: { "content-type": image.type },
+      body: image,
+    },
+    LARGE_TIMEOUT_MS,
+  );
 }
 
 // 画像(大きい画像かサムネイル)を読む。まだサーバにない(ほかの端末で付けて、まだ届いていない。404)なら undefined。
 // 失敗したら投げる(throwIfFailed)
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
-  const response = await call(`/images/${id}/${kind}`);
+  const response = await call(`/images/${id}/${kind}`, {}, LARGE_TIMEOUT_MS);
   if (response.status === 404) return undefined;
   throwIfFailed(response, `image ${id}/${kind}`);
   return response.blob();
