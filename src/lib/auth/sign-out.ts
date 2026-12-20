@@ -32,6 +32,22 @@ async function tellServer(): Promise<SignOutResult | undefined> {
   }
 }
 
+// 送信待ちを送り、送れないものが残れば、その数を返す(残らなければ undefined)
+async function sendAndCountUnsent(): Promise<{ kind: "unsent"; count: number } | undefined> {
+  // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
+  // 書けなかった編集は、送信待ちにもないため、送れていないメモとして足して数える
+  const unwritten = await memos.savedInAllTabs();
+  await syncNow();
+  // 数え方(画像は数えない)は、同期の知らせと同じにする
+  await syncStatus.refresh();
+  const outbox = await getOutbox();
+  const queued = new Set(outbox.map(({ id }) => id));
+  const unqueued = unwritten.filter((id) => !queued.has(id)).length;
+  if (outbox.length > 0 || unqueued > 0)
+    return { kind: "unsent", count: syncStatus.pending + unqueued };
+  return undefined;
+}
+
 // サインアウトする。サーバにこの端末を消してもらい、端末に保存したもの(メモ・カテゴリ・画像・送信待ち)を全部消して、
 // 画面を読み込み直す(画面が持っているメモも消え、サインイン画面から始まる)。
 // 先に送信待ちを送り、送れないものが残れば、消さずに unsent を返す(黙ってメモを消さないように)。
@@ -40,17 +56,8 @@ async function tellServer(): Promise<SignOutResult | undefined> {
 export async function signOut({ discardUnsent = false } = {}): Promise<SignOutResult> {
   try {
     if (!discardUnsent) {
-      // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
-      // 書けなかった編集は、送信待ちにもないため、送れていないメモとして足して数える
-      const unwritten = await memos.savedInAllTabs();
-      await syncNow();
-      // 数え方(画像は数えない)は、同期の知らせと同じにする
-      await syncStatus.refresh();
-      const outbox = await getOutbox();
-      const queued = new Set(outbox.map(({ id }) => id));
-      const unqueued = unwritten.filter((id) => !queued.has(id)).length;
-      if (outbox.length > 0 || unqueued > 0)
-        return { kind: "unsent", count: syncStatus.pending + unqueued };
+      const unsent = await sendAndCountUnsent();
+      if (unsent) return unsent;
     }
 
     // 消した後に、受け取ったものが書き戻されないよう、同期を止めてから進める。サーバに伝えられなければ、再開する

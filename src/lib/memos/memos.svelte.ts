@@ -10,7 +10,7 @@ import {
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { categoryOf, isTooLong, type Memo } from "#shared/memo";
-import { putById, removeById } from "../by-id";
+import { addMissing, indexById, putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { setEditing, setUnwritten, waitForEditsInAllTabs } from "./edit-locks";
@@ -121,7 +121,7 @@ function sortList(): void {
 }
 
 function indexOf(id: string): number {
-  return all.findIndex((memo) => memo.id === id);
+  return indexById(all, id);
 }
 
 function saveNow(id: string): void {
@@ -155,12 +155,9 @@ function cancelSave(id: string): void {
   pendingSaves.delete(id);
 }
 
-// 端末から消し、送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。
-// 書けなかったら知らせない(知らせを受けたタブは、端末を読み直さずに画面から外すため、端末に残っているメモが消えて見える)
+// 端末から消し、送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
 function deleteNow(id: string): void {
-  void deleteMemo(id).then((written) => {
-    if (written) otherTabs.notify({ saved: [], deleted: [id] });
-  });
+  otherTabs.notifyIfWritten(deleteMemo(id), { saved: [], deleted: [id] });
 }
 
 // 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除された・ほかで戻されたとき)
@@ -241,9 +238,7 @@ export const memos = {
 
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
   async load(): Promise<void> {
-    const stored = await getAllMemos();
-    const known = new Set(all.map((memo) => memo.id));
-    all.push(...stored.filter((memo) => !known.has(memo.id)));
+    addMissing(all, await getAllMemos());
     sortList();
     loaded = true;
   },

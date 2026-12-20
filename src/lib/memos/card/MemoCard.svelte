@@ -48,18 +48,19 @@
     removeAfterResize = false;
   });
 
-  async function attach(files: File[]) {
-    await attachments.add(files);
-    const images = attachments.take();
-    if (images.length > 0) memos.addImages(memo.id, images);
-    if (!removeAfterResize || attachments.resizing) return;
-    removeAfterResize = false;
-    // 縮められなかった等で、空のまま離れていたら、ここで消す。戻って選んでいれば、また離れたときに確かめる
-    if (images.length === 0 && !focus.selected) removeIfEmpty();
+  function attach(files: File[]): void {
+    void attachments.add(files).then(() => {
+      const images = attachments.take();
+      if (images.length > 0) memos.addImages(memo.id, images);
+      if (!removeAfterResize || attachments.resizing) return;
+      removeAfterResize = false;
+      // 縮められなかった等で、空のまま離れていたら、ここで消す。戻って選んでいれば、また離れたときに確かめる
+      if (images.length === 0 && !focus.selected) removeIfEmpty();
+    });
   }
 
   // カードの全体に、画像のファイルを落として付け足す(選んでいないカードにも)
-  const dropZone = new DropZone((files) => void attach(files));
+  const dropZone = new DropZone(attach);
 
   // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ)。
   // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため。
@@ -136,7 +137,7 @@
         bind:textarea
         {...tooLongInput(memo.body, tooLongId)}
         oninput={(e) => memos.update(memo.id, e.currentTarget.value)}
-        onpaste={onImagePaste((files) => void attach(files))}
+        onpaste={onImagePaste(attach)}
         onfocus={() => bubble.update()}
         onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
         onkeydown={bubble.closeOnEscape}
@@ -186,7 +187,7 @@
     {#if focus.selected || attachments.resizing}
       <div class="flex flex-wrap items-end gap-x-2">
         <div class="-mb-1.5 flex">
-          <ImagePicker {attachments} onpick={(files) => void attach(files)} />
+          <ImagePicker {attachments} onpick={attach} />
           {#if focus.selected}
             <EditHistoryButtons {history} />
           {/if}

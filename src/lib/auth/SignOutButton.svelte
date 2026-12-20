@@ -3,7 +3,7 @@
   import { signOut } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
   import { RETRY_MESSAGE } from "../sync/outdated";
-  import WarningIcon from "../ui/WarningIcon.svelte";
+  import ErrorLine from "../ui/ErrorLine.svelte";
   import LiveRegion from "../ui/LiveRegion.svelte";
   import BusyLabel from "../ui/BusyLabel.svelte";
 
@@ -70,11 +70,9 @@
   <BusyLabel {busy} size="xs">サインアウト</BusyLabel>
 </button>
 <LiveRegion shown={error !== ""} urgent>
-  <p class="flex gap-1.5 text-sm text-error">
-    <WarningIcon /><span>
-      {error}{#if outdated}<UpdateButton />{/if}
-    </span>
-  </p>
+  <ErrorLine>
+    {error}{#if outdated}<UpdateButton />{/if}
+  </ErrorLine>
 </LiveRegion>
 
 <ConfirmDialog
