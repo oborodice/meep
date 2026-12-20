@@ -118,3 +118,13 @@ it("変換中の Esc(変換の取り消し)では、やめない(書いた名前
   expect(onfinish).not.toHaveBeenCalled();
   await expect.element(nameInput).toHaveFocus();
 });
+
+// Safari は変換を終えてから、その Enter の keydown を出す(Chromium では起こせないため、そのキーだけを送る)
+it("変換を確定する Enter が変換の後に来ても(isComposing が false で keyCode が 229)、終えない", async () => {
+  const onfinish = await show();
+  await userEvent.keyboard("かいもの");
+  input().dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, bubbles: true }),
+  );
+  expect(onfinish).not.toHaveBeenCalled();
+});

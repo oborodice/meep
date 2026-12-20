@@ -1,3 +1,5 @@
+import { isImeKey } from "../ime";
+
 // 本文の欄の、取り消しとやり直し。{@attach history.attach} で本文の欄に付ける。
 // 1回の編集の中だけで使う(カードから離れる等で clear を呼ぶと消える。メモの版を残すものではない)。
 // ブラウザの取り消し(Ctrl+Z)は使わず、ここで履歴を持つ。ブラウザの履歴は、取り消せるかを外から知れず
@@ -84,7 +86,7 @@ export class EditHistory {
       this.#timer = setTimeout(() => this.#close());
     };
     const onkeydown = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
+      if (isImeKey(e)) return;
       const key = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y")) {
         e.preventDefault();

@@ -1,3 +1,4 @@
+import { isImeKey } from "../ime";
 import type { Attachment } from "svelte/attachments";
 
 // アイコンだけのボタンに付ける、名前の吹き出し。マウスを乗せたときと、キーボードで選んだとき(:focus-visible)に、ボタンの下に出す。
@@ -89,7 +90,7 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
     // 吹き出しを消すだけにする(選んでいる所を動かさずに消せるように。もう1回押せば、そちらが動く)。
     // 画面に重ねて出す画面(大きく見る画面)の Esc は止めない(閉じるのに2回押すことになるため。閉じれば吹き出しも消える)
     function onkeydown(e: KeyboardEvent) {
-      if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
+      if (e.key !== "Escape" || isImeKey(e) || e.defaultPrevented) return;
       if (!owner.closest("dialog:modal")) e.preventDefault();
       dismissed = true;
       update();

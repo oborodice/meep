@@ -1,3 +1,4 @@
+import { isImeKey } from "../../../ime";
 import { urlAt } from "./link";
 import { textPosition } from "./text-position";
 
@@ -70,7 +71,7 @@ export class LinkBubble {
   // 手前の1つだけを閉じるため、ほかの Esc(狭い画面のサイドバーを閉じる。AppShell.svelte)には、済んだと伝える(preventDefault)。
   // 選択は動かさない。吹き出しを選んでいたら、吹き出しと一緒に消えないよう、入力欄に戻す
   closeOnEscape = (e: KeyboardEvent) => {
-    if (!this.#current || e.key !== "Escape" || e.isComposing) return;
+    if (!this.#current || e.key !== "Escape" || isImeKey(e)) return;
     e.preventDefault();
     const textarea = this.#textarea;
     this.#closedAt = textarea?.selectionStart ?? null;
