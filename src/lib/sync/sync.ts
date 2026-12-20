@@ -45,6 +45,7 @@ let stopped = false;
 export function startSync(): void {
   onWriteFailed(() => syncStatus.setSaveFailed(true));
   onYielded(markOutdated);
+  session.onSignedInElsewhere(resumeSync);
   onQueued(() => {
     syncStatus.setSaveFailed(false);
     void syncStatus.refresh();

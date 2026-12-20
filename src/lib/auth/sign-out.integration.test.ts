@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { silenceErrors } from "#shared/test/console";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
+import { SIGNED_IN_KEY } from "./signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
 import { SIGN_OUT_WAIT_MS } from "../memos/edit-locks";
@@ -64,6 +65,8 @@ describe("サインアウトできたとき", () => {
     ]);
     expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
     expect(session.signInRequired).toBe(true);
+    // ほかのタブに、401 ではなくサインアウトと伝え、読み込み直させる(session.svelte.ts)
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
     expect(reload).toHaveBeenCalledOnce();
   });
 

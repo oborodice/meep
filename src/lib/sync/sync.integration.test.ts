@@ -10,6 +10,7 @@ import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { deleteDB } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
+import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "../auth/signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
 
@@ -687,6 +688,26 @@ describe("サインインが要るとき(401)", () => {
     await idle();
     expect(sent.requests()).toEqual([
       "POST /api/app/auth/sign-in",
+      "PATCH /api/app/memos/a",
+      "GET /api/app/categories?since=0",
+      "GET /api/app/memos?since=0",
+    ]);
+  });
+
+  it("401 の後にほかのタブでサインインし直したら、送ってから受け取る", async () => {
+    let status = 401;
+    const sent = server(answers(() => status));
+    const { startSync, session, helpers } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+    startSync();
+    await idle();
+    expect(session.signInRequired).toBe(true);
+
+    status = 204;
+    const before = sent.requests().length;
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
+    await idle();
+    expect(sent.requests().slice(before)).toEqual([
       "PATCH /api/app/memos/a",
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",

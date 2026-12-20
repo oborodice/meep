@@ -21,6 +21,8 @@
   import { focusIfLost } from "./lib/focus/lost-focus";
   import { lastInputWasPointer } from "./lib/focus/input-modality";
   import { categories } from "./lib/categories/categories.svelte";
+  import { untrack } from "svelte";
+  import { APP_NAME } from "#shared/app";
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
@@ -41,23 +43,47 @@
     focusForm = lastInputWasPointer() && !(left.kind === "category" && !categories.get(left.id));
   });
 
-  // いつもの画面を出したことがあるか(サインイン画面が、使っている途中に切り替わって出たのかを、SignInForm に伝える)
+  // いつもの画面を出したことがあるか(サインイン画面が、使っている途中に切り替わって出たのかを、SignInForm に伝える)。
+  // 一度出したら、401 でサインインが要る間も消さずに隠しておく(書きかけの本文・縮めている画像を失わないように)
   let appShown = $state(!session.signInRequired);
-  // サインインしたら、いつもの画面の見出し(今の画面の名前)を選ぶ。押したサインインのボタンは画面ごと消え、選択がページの頭に落ちるため。
+  // 401 でサインイン画面に切り替わったときに選んでいた所(サインインし直したら、そこに戻す)
+  let focusedBefore: Element | null = null;
+  // 隠す前に、開いている確かめの画面・大きく見る画面(モーダルの dialog)を閉じる。隠しても開いたままだと、
+  // サインイン画面まで操作できなくなるため。閉じると選択が開いた所に戻るので、その後に選んでいる所を覚える
+  $effect.pre(() => {
+    if (!session.signInRequired || !appShown) return;
+    untrack(() => {
+      for (const dialog of document.querySelectorAll("dialog[open]"))
+        (dialog as HTMLDialogElement).close();
+      focusedBefore = document.activeElement;
+    });
+  });
+  // サインインしたら、401 の前に選んでいた所に戻す。なければ(初めてのサインイン・ページの頭だった)、いつもの画面の見出し
+  // (今の画面の名前)を選ぶ。押したサインインのボタンは画面ごと消え、選択がページの頭に落ちるため。
   // 書く欄にはしない。書く欄を選ぶのはマウスが主の端末だけ(スマホではキーボードが出て邪魔なため。MemoForm.svelte)で、
   // 書く欄のない画面(ゴミ箱)もあるため。見出しなら、読み上げでもどの画面に戻ったかが分かる。
-  // 書く欄が選ばれたとき(PC)は、そのままにする(書く欄の選択は、画面ができてから動くため、それを待つ)
+  // 書く欄が選ばれたとき(初めてのサインインの PC)は、そのままにする(書く欄の選択は、画面ができてから動くため、それを待つ)
   let wasSignInRequired = session.signInRequired;
   $effect(() => {
     const required = session.signInRequired;
     if (required === wasSignInRequired) return;
     wasSignInRequired = required;
-    if (required) {
-      focusForm = true;
-      return;
-    }
+    if (required) return;
     appShown = true;
-    void focusIfLost();
+    const before = focusedBefore;
+    focusedBefore = null;
+    void focusIfLost(() => [
+      before instanceof HTMLElement && before !== document.body ? before : null,
+    ]);
+  });
+
+  // 401 でサインイン画面を出している間は、タブの題をアプリ名だけにし、サインインし直したら戻す
+  // (いつもの画面を隠しても、題は AppShell が付けた今の画面の名前のままのため)
+  $effect(() => {
+    if (!session.signInRequired || !appShown) return;
+    const title = untrack(() => document.title);
+    document.title = APP_NAME;
+    return () => (document.title = title);
   });
 
   // 戻る・進むで画面が替わり、中身を選んでいて選択がページの頭に落ちたら、サインインした後と同じく見出しを選ぶ。
@@ -87,43 +113,48 @@
       <SignInForm interrupted={appShown} />
     </div>
   </main>
-{:else}
-  <AppShell>
-    {#snippet actions()}
-      <SyncButton />
-      <SettingsMenu>
-        <ThemeSelect />
-        <hr class="border-line" />
-        <SignOutButton />
-      </SettingsMenu>
-    {/snippet}
+{/if}
+<!-- サインイン画面を出している間は、いつもの画面を消さずに隠し、選べず読み上げられないようにする(inert)。
+     囲みは並びに関わらせない(contents) -->
+{#if appShown || !session.signInRequired}
+  <div class="contents" hidden={session.signInRequired} inert={session.signInRequired}>
+    <AppShell>
+      {#snippet actions()}
+        <SyncButton />
+        <SettingsMenu>
+          <ThemeSelect />
+          <hr class="border-line" />
+          <SignOutButton />
+        </SettingsMenu>
+      {/snippet}
 
-    <!-- 画面が古い(サーバが 409 を返した)間は、書く欄・カードを操作できなくする(inert。取り消しは Notices.svelte で同じく止める)。書いても送れず、
-         端末に溜まり続けるため(端末に保存する形を変える版では、更新したときに消える)。同期の知らせの更新ボタンは、この外(Notices.svelte)に置く -->
-    <!-- 縦に並べ、残りの高さまで広げる(メモがないときの文言を、残りの高さの上下の真ん中に出すため) -->
-    <div
-      class="flex flex-1 flex-col gap-4"
-      style:padding-bottom="{noticesSpace}px"
-      inert={syncStatus.outdated}
-    >
-      {#if route.current.kind === "all"}
-        <MemoForm focusOnOpen={focusForm} />
-        <MemoList
-          list={memos.list}
-          empty="メモはまだありません。上の欄から追加すると、ここに並びます。"
-        />
-      {:else if route.current.kind === "category"}
-        <!-- カテゴリを切り替えたら、書きかけの欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されないように) -->
-        {#key route.current.id}
-          <CategoryPage id={route.current.id} focusOnOpen={focusForm} />
-        {/key}
-      {:else}
-        <TrashList />
-      {/if}
-    </div>
-    <ImageViewerHost />
-    {#snippet notices(actionsCovered: boolean)}
-      <Notices bind:space={noticesSpace} {actionsCovered} />
-    {/snippet}
-  </AppShell>
+      <!-- 画面が古い(サーバが 409 を返した)間は、書く欄・カードを操作できなくする(inert。取り消しは Notices.svelte で同じく止める)。書いても送れず、
+           端末に溜まり続けるため(端末に保存する形を変える版では、更新したときに消える)。同期の知らせの更新ボタンは、この外(Notices.svelte)に置く -->
+      <!-- 縦に並べ、残りの高さまで広げる(メモがないときの文言を、残りの高さの上下の真ん中に出すため) -->
+      <div
+        class="flex flex-1 flex-col gap-4"
+        style:padding-bottom="{noticesSpace}px"
+        inert={syncStatus.outdated}
+      >
+        {#if route.current.kind === "all"}
+          <MemoForm focusOnOpen={focusForm} />
+          <MemoList
+            list={memos.list}
+            empty="メモはまだありません。上の欄から追加すると、ここに並びます。"
+          />
+        {:else if route.current.kind === "category"}
+          <!-- カテゴリを切り替えたら、書きかけの欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されないように) -->
+          {#key route.current.id}
+            <CategoryPage id={route.current.id} focusOnOpen={focusForm} />
+          {/key}
+        {:else}
+          <TrashList />
+        {/if}
+      </div>
+      <ImageViewerHost />
+      {#snippet notices(actionsCovered: boolean)}
+        <Notices bind:space={noticesSpace} {actionsCovered} />
+      {/snippet}
+    </AppShell>
+  </div>
 {/if}

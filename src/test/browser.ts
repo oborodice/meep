@@ -1,3 +1,4 @@
+import { SIGNED_IN, SIGNED_IN_KEY } from "../lib/auth/signed-in-mark";
 // 端末の結合テストで使う、ブラウザの仕組みの代わり。画面のファイルは読み込んだときにこれらを使うため、読み込む前に置く
 import { expect, vi } from "vitest";
 
@@ -24,9 +25,6 @@ const testLocks = {
   },
 };
 
-// この端末でサインインしたことがあるかの印(localStorage のキー。session.svelte.ts と同じ)
-export const SIGNED_IN_KEY = "meep:signed-in";
-
 export type BrowserOptions = {
   // この端末でサインインしたことがあるか(localStorage の印)
   signedIn?: boolean;
@@ -46,7 +44,7 @@ export function stubBrowser({
   visible = true,
   serviceWorker,
 }: BrowserOptions = {}) {
-  const stored = new Map(signedIn ? [[SIGNED_IN_KEY, "1"]] : []);
+  const stored = new Map(signedIn ? [[SIGNED_IN_KEY, SIGNED_IN]] : []);
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => stored.set(key, value),
@@ -97,9 +95,15 @@ export function stubBrowser({
     dispatch(type: string): void {
       windowEvents.dispatchEvent(new Event(type));
     },
-    // ほかのタブが localStorage の key を変えた知らせ(storage)を送る(Node.js には StorageEvent がないため、key だけ持たせる)
-    storageChanged(key: string): void {
-      windowEvents.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    // ほかのタブが localStorage の key を変えた知らせ(storage)を送る(Node.js には StorageEvent がないため、ふつうの Event に値を持たせる)
+    storageChanged(
+      key: string,
+      {
+        oldValue = null,
+        newValue = null,
+      }: { oldValue?: string | null; newValue?: string | null } = {},
+    ): void {
+      windowEvents.dispatchEvent(Object.assign(new Event("storage"), { key, oldValue, newValue }));
     },
     otherTabs: {
       // このタブが、ほかのタブに送った知らせ
