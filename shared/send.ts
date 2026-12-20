@@ -59,7 +59,8 @@ const MEMO_RANK = 2;
 
 // 送る順に並べる(順番の理由は sendAll)
 function byRank(outbox: OutboxEntry[]): OutboxEntry[] {
-  return outbox.toSorted((a, b) => rank(a) - rank(b));
+  // toSorted は Chrome 110 より前になく、送るたびに止まるため、写してから並べる
+  return [...outbox].sort((a, b) => rank(a) - rank(b));
 }
 
 // 送る順番(小さい方から送る)

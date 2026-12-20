@@ -15,8 +15,9 @@ type Changes = AppliedChanges<Category>;
 
 // このタブのカテゴリ(順は問わない。並べるのは list)
 const all = $state<Category[]>([]);
+// toSorted は Chrome 110 より前になく、サイドバーを出すたびに止まるため、写してから並べる
 const list = $derived(
-  all.toSorted(
+  [...all].sort(
     (a, b) => a.position - b.position || a.createdAt - b.createdAt || a.id.localeCompare(b.id),
   ),
 );

@@ -21,7 +21,17 @@ function count(text: string, char: string): number {
 function links(body: string): { url: string; start: number }[] {
   return [...body.matchAll(URL_PATTERN)]
     .map((match) => ({ url: trimTrailing(match[0]), start: match.index }))
-    .filter(({ url }) => URL.canParse(url));
+    .filter(({ url }) => canParse(url));
+}
+
+// URL.canParse と同じ。それは古いブラウザ(Safari 17・Chrome 120 より前)になく、カードの本文を出すたびに止まるため
+function canParse(url: string): boolean {
+  try {
+    new URL(url);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // position(カーソルの位置。文字と文字の間を 0 から数える)が URL の上か、URL のすぐ前後にあれば、

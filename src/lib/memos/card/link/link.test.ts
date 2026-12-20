@@ -52,6 +52,7 @@ describe("urlAt", () => {
 
     it("URL として読めないものは開かない", () => {
       expect(urlAt("https://[x", 0)).toBeNull();
+      expect(urlAt("https://example.com:99999", 0)).toBeNull();
     });
   });
 
