@@ -6,6 +6,7 @@ import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
 import TrashCard from "./TrashCard.svelte";
+import { loadImage } from "../../images/load";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { focusNeighbor, rememberNeighbor } from "../trash-focus";
@@ -159,7 +160,7 @@ describe("完全に削除の確かめ", () => {
   });
 });
 
-it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)。大きく見るボタンの名前に、どのメモかを入れる", async () => {
+it("画像があれば、添付した画像を、このメモの画像として読んで出す(出し方は CardThumbnails のテスト)。大きく見るボタンの名前に、どのメモかを入れる", async () => {
   await shown("本文", [memoImage("i1"), memoImage("i2")]);
   await expect
     .poll(() => page.getByRole("list", { name: "添付した画像" }).getByRole("listitem").all())
@@ -167,6 +168,7 @@ it("画像があれば、添付した画像を出す(出し方は CardThumbnails
   await expect
     .element(page.getByRole("button", { name: "「本文」の画像1を拡大表示" }))
     .toBeInTheDocument();
+  await expect.poll(() => loadImage).toHaveBeenCalledWith(ID, "i1", "thumb");
 });
 
 it("本文を選んでも、画像を付けることも外すこともできない(ゴミ箱の中は読むだけ。直すときは、戻してから直す)", async () => {

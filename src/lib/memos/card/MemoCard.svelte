@@ -173,6 +173,7 @@
       </IconButton>
     </div>
     <CardThumbnails
+      memoId={memo.id}
       images={memo.images}
       name={memoName(memo.body)}
       onremove={focus.selected ? (id) => memos.removeImage(memo.id, id) : undefined}

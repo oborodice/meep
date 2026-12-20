@@ -11,6 +11,7 @@ import { lines } from "../../../test/lines";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
+import { loadImage } from "../../images/load";
 import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
@@ -433,7 +434,7 @@ describe("画像を付ける・外す", () => {
   });
 });
 
-it("画像があれば、添付した画像を出す(出し方は CardThumbnails のテスト)。大きく見るボタンの名前に、どのメモかを入れる", async () => {
+it("画像があれば、添付した画像を、このメモの画像として読んで出す(出し方は CardThumbnails のテスト)。大きく見るボタンの名前に、どのメモかを入れる", async () => {
   await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
   await expect
     .poll(() => page.getByRole("list", { name: "添付した画像" }).getByRole("listitem").all())
@@ -441,6 +442,7 @@ it("画像があれば、添付した画像を出す(出し方は CardThumbnails
   await expect
     .element(page.getByRole("button", { name: "「本文」の画像1を拡大表示" }))
     .toBeInTheDocument();
+  await expect.poll(() => loadImage).toHaveBeenCalledWith(ID, "i1", "thumb");
 });
 
 it("選んでいないカードの「+N」に、後ろから Shift+Tab で入ったら、並べ直した後の同じ画像のボタンを選び、カードも選んだままにする", async () => {

@@ -8,11 +8,11 @@
   // 読めなかったら(サーバにもない・通信の失敗等)、壊れた画像の印を出す(大きく見る画面の「読み込めませんでした」と同じく、理由は分けない)。
   // 読む前から出さないのは、ほかの端末で付けて、まだ届いていない画像も、しばらくは読めないため。
   // label が空(「+N」の後ろに薄く出す画像)なら、印も出さない(「+N」の文字に重ならないように)
-  let { id, label }: { id: string; label: string } = $props();
+  let { memoId, id, label }: { memoId: string; id: string; label: string } = $props();
 
-  // 画像の ID は、このサムネイルの間は変わらない(並べる側が ID ごとに作り分ける)
+  // 画像の ID(と付いているメモ)は、このサムネイルの間は変わらない(並べる側が ID ごとに作り分ける)
   // svelte-ignore state_referenced_locally
-  const thumbnail = new LoadedImage(id, "thumb");
+  const thumbnail = new LoadedImage(memoId, id, "thumb");
   onDestroy(() => thumbnail.dispose());
 
   // 画面に近づいたら(画面の上下の端から1画面分の所まで来たら)読む。離れてまた近づいたときも呼び、まだ出ていなければ読み直す

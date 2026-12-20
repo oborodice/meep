@@ -14,12 +14,19 @@
   // カードに添付した画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
   // 枠に収まらない分は、最後の枠に「+N」で数を出す(その枠の画像を、後ろに薄く出す)。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
   // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せる。
+  // memoId: 画像が付いているメモ(読むときに渡す)。
   // name: どのメモか(memoName。大きく見るボタンの読み上げの名前に入れる。カードごとにあるため)
   let {
+    memoId,
     images,
     name,
     onremove,
-  }: { images: readonly MemoImage[]; name: string; onremove?: (id: string) => void } = $props();
+  }: {
+    memoId: string;
+    images: readonly MemoImage[];
+    name: string;
+    onremove?: (id: string) => void;
+  } = $props();
 
   const overflow = $derived(!onremove && images.length > THUMBNAIL_SLOTS);
   const shown = $derived(overflow ? images.slice(0, THUMBNAIL_SLOTS - 1) : images);
@@ -65,7 +72,11 @@
     aria-label={label}
     data-start={start}
     onpointerdown={keepFocus}
-    onclick={() => viewer.open(images, start)}
+    onclick={() =>
+      viewer.open(
+        images.map(({ id }) => ({ memoId, id })),
+        start,
+      )}
   >
     {text}
   </button>
@@ -81,7 +92,7 @@
   >
     {#each shown as image, i (image.id)}
       <li class="relative" data-image={image.id}>
-        <div class={frame}><CardThumbnail id={image.id} label="画像{i + 1}" /></div>
+        <div class={frame}><CardThumbnail {memoId} id={image.id} label="画像{i + 1}" /></div>
         <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
         {@render openButton(i, `${name}の画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
         {#if onremove}
@@ -98,7 +109,7 @@
       <li class="relative">
         <div class={frame}>
           <div class="size-full opacity-35">
-            <CardThumbnail id={images[shown.length].id} label="" />
+            <CardThumbnail {memoId} id={images[shown.length].id} label="" />
           </div>
         </div>
         {@render openButton(

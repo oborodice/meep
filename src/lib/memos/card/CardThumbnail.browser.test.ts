@@ -15,7 +15,7 @@ const thumbnail = page.getByRole("img", { name: "画像1", exact: true });
 const lost = page.getByRole("img", { name: "画像1を読み込めませんでした" });
 
 function show() {
-  return render(CardThumbnail, { id: "i", label: "画像1" });
+  return render(CardThumbnail, { memoId: "m", id: "i", label: "画像1" });
 }
 
 beforeEach(() => {
@@ -23,10 +23,10 @@ beforeEach(() => {
   vi.mocked(loadImage).mockImplementation(async () => webp());
 });
 
-it("サムネイルを読んで、名前を付けて出す", async () => {
+it("付いているメモと画像の ID でサムネイルを読んで、名前を付けて出す", async () => {
   await show();
   await expect.element(thumbnail).toBeInTheDocument();
-  expect(loadImage).toHaveBeenCalledExactlyOnceWith("i", "thumb");
+  expect(loadImage).toHaveBeenCalledExactlyOnceWith("m", "i", "thumb");
 });
 
 it("読み終えるまでは、何も出さない", async () => {
@@ -102,7 +102,7 @@ describe("読めなかったとき", () => {
 
   it("名前のない画像(「+N」の後ろに薄く出す)には、印を出さない", async () => {
     vi.mocked(loadImage).mockResolvedValueOnce(undefined);
-    const { container } = await render(CardThumbnail, { id: "i", label: "" });
+    const { container } = await render(CardThumbnail, { memoId: "m", id: "i", label: "" });
     await expect.poll(() => loadImage).toHaveBeenCalledOnce();
     await nextFrame();
     expect(container.querySelector("svg")).toBeNull();

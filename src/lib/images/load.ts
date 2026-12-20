@@ -2,32 +2,33 @@ import * as api from "#shared/api";
 import { getImage, putReceivedImage } from "#shared/db";
 import type { ImageKind } from "#shared/image";
 
-// 読んでいる途中の読み込み(画像の ID と大きさごと)
+// 読んでいる途中の読み込み(画像の ID と大きさごと。画像は1つのメモにだけ付くため、メモの ID は分けなくてよい)
 const inFlight = new Map<string, Promise<Blob | undefined>>();
 
 // 画像を出すときの読み方。サムネイルも大きい画像も、いつもここを通す(端末での置き場所を、端末の保存だけにするため)。
 // 端末の保存にあればそれを返し、なければサーバから読んで、端末に残してから返す。
 // サーバにもまだない(ほかの端末で付けて、まだ届いていない)なら undefined。いつ読み直すかは、出す画面が決める。
 // サインインが要る(401)なら UnauthorizedError、画面が古い(409)なら OutdatedError を投げ、ほかの失敗(500等・通信の失敗)も投げる
+// memoId: 画像が付いているメモ。読んでいる間に、そのメモから外れたら、端末に残さない(putReceivedImage)。
 // 読んでいる途中に同じ画像を頼まれたら(大きく見る画面の表示と保存のボタン等)、読み直さずに、途中の読み込みの結果を返す
 // (サーバから2回落とさないように)。読み終えたら(失敗しても)忘れ、次はまた読む
-export function loadImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
+export function loadImage(memoId: string, id: string, kind: ImageKind): Promise<Blob | undefined> {
   const key = `${id}/${kind}`;
   let loading = inFlight.get(key);
   if (!loading) {
-    loading = read(id, kind).finally(() => inFlight.delete(key));
+    loading = read(memoId, id, kind).finally(() => inFlight.delete(key));
     inFlight.set(key, loading);
   }
   return loading;
 }
 
-async function read(id: string, kind: ImageKind): Promise<Blob | undefined> {
+async function read(memoId: string, id: string, kind: ImageKind): Promise<Blob | undefined> {
   const stored = await getImage(id, kind);
   if (stored) return stored;
 
   const received = await api.getImage(id, kind);
   if (!received) return undefined;
   // 端末に残せなくても(容量の不足等)、読めた画像は出す。次に出すときに、また読みに行く
-  await putReceivedImage(id, kind, received).catch(console.error);
+  await putReceivedImage(memoId, id, kind, received).catch(console.error);
   return received;
 }

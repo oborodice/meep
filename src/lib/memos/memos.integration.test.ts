@@ -203,7 +203,7 @@ describe("カードで画像を付け足す・外す", () => {
     );
     memos.addImages("b", [resized("x")]);
     const [{ id }] = inList(memos, "b")!.images;
-    expect(await (await loadImage(id, "thumb"))?.text()).toBe("x-thumb");
+    expect(await (await loadImage("b", id, "thumb"))?.text()).toBe("x-thumb");
     expect(fetch).not.toHaveBeenCalled();
   });
 

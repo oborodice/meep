@@ -7,13 +7,18 @@
   // 大きい画像を読めなければ(オフラインで端末にもない等)、サムネイルのまま、そう伝える(次に開いたときに読み直す)
   // onready: 出せる状態になったら呼ぶ(絵を描けた、または、どちらも読めず「読めませんでした」を出した)。
   // 大きく見る画面が、移る前の画像をそれまで出しておくために使う
-  let { id, label, onready }: { id: string; label: string; onready?: () => void } = $props();
+  let {
+    memoId,
+    id,
+    label,
+    onready,
+  }: { memoId: string; id: string; label: string; onready?: () => void } = $props();
 
-  // 画像の ID は、この1枚の間は変わらない(出す側が、画像ごとに作り直す)
+  // 画像の ID(と付いているメモ)は、この1枚の間は変わらない(出す側が、画像ごとに作り直す)
   // svelte-ignore state_referenced_locally
-  const thumb = new LoadedImage(id, "thumb");
+  const thumb = new LoadedImage(memoId, id, "thumb");
   // svelte-ignore state_referenced_locally
-  const large = new LoadedImage(id, "large");
+  const large = new LoadedImage(memoId, id, "large");
 
   onMount(() => {
     void thumb.load();

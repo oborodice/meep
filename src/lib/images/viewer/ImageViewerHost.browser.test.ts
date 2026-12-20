@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../load";
 import ImageViewerHost from "./ImageViewerHost.svelte";
 import { viewer } from "./viewer.svelte";
@@ -38,14 +37,20 @@ it("開くまでは出さない", async () => {
 
 it("開くと、渡した並びの始めの画像から出す", async () => {
   await render(ImageViewerHost);
-  viewer.open([memoImage("a"), memoImage("b")], 1);
+  viewer.open(
+    [
+      { memoId: "m", id: "a" },
+      { memoId: "m", id: "b" },
+    ],
+    1,
+  );
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
-  expect(loadImage).toHaveBeenCalledWith("b", expect.anything());
+  expect(loadImage).toHaveBeenCalledWith("m", "b", expect.anything());
 });
 
 it("画面で閉じると、何も出していない状態に戻す", async () => {
   await render(ImageViewerHost);
-  viewer.open([memoImage("a")], 0);
+  viewer.open([{ memoId: "m", id: "a" }], 0);
   await dialog.getByRole("button", { name: "閉じる" }).click();
   await expect.element(dialog).not.toBeInTheDocument();
   expect(viewer.current).toBeNull();
@@ -53,11 +58,17 @@ it("画面で閉じると、何も出していない状態に戻す", async () =
 
 it("閉じた後に、もう一度開くと、また出す(2回目は、初めに読み込んだ画面を使う)", async () => {
   await render(ImageViewerHost);
-  viewer.open([memoImage("a")], 0);
+  viewer.open([{ memoId: "m", id: "a" }], 0);
   await dialog.getByRole("button", { name: "閉じる" }).click();
   // 閉じたときに戻した履歴が戻り終えるまで待つ(押し直す間に戻り終える、使うときと同じにする)
   await mark.settled();
-  viewer.open([memoImage("a"), memoImage("b")], 1);
+  viewer.open(
+    [
+      { memoId: "m", id: "a" },
+      { memoId: "m", id: "b" },
+    ],
+    1,
+  );
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
 });
 
@@ -65,7 +76,7 @@ it("消えたら(サインイン画面に切り替わった等)、閉じた状�
   // 選んでいる閉じるボタンごと消すため
   allowFocusLoss();
   const { unmount } = await render(ImageViewerHost);
-  viewer.open([memoImage("a")], 0);
+  viewer.open([{ memoId: "m", id: "a" }], 0);
   await expect.element(dialog).toBeInTheDocument();
   unmount();
   expect(viewer.current).toBeNull();

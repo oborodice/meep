@@ -19,6 +19,6 @@ it("付け足した画像は、すぐに(保存を待たずに)端末から読�
   const memo = memos.add("本文");
   memos.addImages(memo.id, [resized("x")]);
   const [{ id }] = memos.list.find(({ id: memoId }) => memoId === memo.id)!.images;
-  expect(await (await loadImage(id, "thumb"))?.text()).toBe("x-thumb");
+  expect(await (await loadImage(memo.id, id, "thumb"))?.text()).toBe("x-thumb");
   expect(fetch).not.toHaveBeenCalled();
 });

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../load";
 import { saveImage } from "./save-image";
 import ImageViewer from "./ImageViewer.svelte";
@@ -37,7 +36,9 @@ const next = dialog.getByRole("button", { name: "次の画像" });
 const closeButton = dialog.getByRole("button", { name: "閉じる" });
 const downloadButton = dialog.getByRole("button", { name: "ダウンロード" });
 
-const images = [memoImage("a"), memoImage("b"), memoImage("c")];
+// メモに添付した画像(どれも同じメモに付いている)
+const item = (id: string): ViewerItem => ({ memoId: "m", id });
+const images = [item("a"), item("b"), item("c")];
 const onclose = vi.fn();
 let result: Awaited<ReturnType<typeof render>> | undefined;
 let mark: ReturnType<typeof markHistory>;
@@ -75,8 +76,8 @@ it("画面いっぱいに開き、始めの画像と、何枚目かを出す", a
   await expect.element(dialog).toBeVisible();
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
   await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
-  // どの大きさで読むかは、ViewerImage のテストで確かめている
-  expect(loadImage).toHaveBeenCalledWith("b", expect.anything());
+  // 付いているメモも渡しているか。保存のボタンも大きい画像を読むため、サムネイルで確かめる
+  expect(loadImage).toHaveBeenCalledWith("m", "b", "thumb");
 });
 
 it("画面が古くなったら閉じ、開いたボタンを選び直す(開いた所ごと止まり、閉じた後に選択を戻せなくなるため)", async () => {
@@ -232,7 +233,7 @@ describe("移るとき", () => {
   // 画像ごとに、読み終わるのをテストから進める形にする(大きい画像は読み終えない)
   function loadOnDemand() {
     const finish = new Map<string, () => void>();
-    vi.mocked(loadImage).mockImplementation((id, kind) =>
+    vi.mocked(loadImage).mockImplementation((_memoId, id, kind) =>
       kind === "thumb"
         ? new Promise((resolve) => finish.set(id, () => resolve(webp())))
         : new Promise(() => {}),
@@ -385,7 +386,7 @@ describe("左右に払う", () => {
 });
 
 it("1枚だけなら、前へ・次へを出さない(何枚目かは出し、開いたら読み上げる)", async () => {
-  await show(0, [memoImage("a")]);
+  await show(0, [item("a")]);
   await expect.element(dialog.getByText("1 / 1")).toBeInTheDocument();
   await expect.element(dialog).toHaveAccessibleDescription("1枚目（全1枚）");
   await expect.element(previous).not.toBeInTheDocument();
@@ -530,7 +531,10 @@ it("閉じずに消えたら、足した履歴の印を戻す(閉じるように
 describe("ダウンロード", () => {
   it("添付した画像では、閉じるの左に出し、押すと今出している画像を保存する(移ったら、移った先の画像)", async () => {
     const blobs: Record<string, Blob> = { a: webp(), b: webp() };
-    vi.mocked(loadImage).mockImplementation(async (id) => blobs[id]);
+    vi.mocked(loadImage).mockImplementation(async (memoId, id) =>
+      // 付いているメモも、保存のボタンに渡しているか
+      memoId === "m" ? blobs[id] : undefined,
+    );
     await show(0);
     await expect.element(downloadButton).toBeEnabled();
     const download = downloadButton.element().getBoundingClientRect();
