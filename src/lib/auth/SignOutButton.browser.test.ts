@@ -65,22 +65,34 @@ describe("送れていないものが残っているとき", () => {
       "未送信の画像があります。サインアウトすると削除され、元に戻せません。",
     ],
   ])("%s", async (_, count, message) => {
-    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count });
+    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count, ids: new Set(["a"]) });
     await render(SignOutButton);
     await confirmSignOut();
     await expect.element(page.getByRole("dialog", { name: message })).toBeVisible();
   });
 
-  it("もう一度確かめ、進めたら、確かめた数を渡して、削除してサインアウトする", async () => {
-    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count: 2 });
-    await render(SignOutButton);
-    await confirmSignOut();
-    await unsentDialog.getByRole("button", { name: "削除してサインアウト" }).click();
-    expect(vi.mocked(signOut).mock.calls).toEqual([[{}], [{ discardUpTo: 2 }]]);
-  });
+  it.each([
+    ["サーバに伝える前", undefined],
+    ["サーバでサインアウトが済んだ後", { signIns: 0 }],
+  ])(
+    "もう一度確かめ、進めたら、確かめたもの(%s)を渡して、削除してサインアウトする",
+    async (_, signedOutOnServer) => {
+      const unsent = {
+        kind: "unsent",
+        count: 2,
+        ids: new Set(["a", "b"]),
+        signedOutOnServer,
+      } as const;
+      vi.mocked(signOut).mockResolvedValueOnce(unsent);
+      await render(SignOutButton);
+      await confirmSignOut();
+      await unsentDialog.getByRole("button", { name: "削除してサインアウト" }).click();
+      expect(vi.mocked(signOut).mock.calls).toEqual([[{}], [{ confirmed: unsent }]]);
+    },
+  );
 
   it("やめたら、サインアウトしない", async () => {
-    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count: 1 });
+    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count: 1, ids: new Set(["a"]) });
     await render(SignOutButton);
     await confirmSignOut();
     await unsentDialog.getByRole("button", { name: "キャンセル" }).click();
@@ -88,12 +100,18 @@ describe("送れていないものが残っているとき", () => {
     expect(keepUnsent).not.toHaveBeenCalled();
   });
 
-  it("サーバでサインアウトが済んだ後に見つかったものなら、やめたときに残してサインイン画面にする(keepUnsent)", async () => {
-    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count: 1, signedOutOnServer: true });
+  it("サーバでサインアウトが済んだ後に見つかったものなら、やめたときに、確かめたものを渡して残す(keepUnsent)", async () => {
+    const unsent = {
+      kind: "unsent",
+      count: 1,
+      ids: new Set(["a"]),
+      signedOutOnServer: { signIns: 0 },
+    } as const;
+    vi.mocked(signOut).mockResolvedValueOnce(unsent);
     await render(SignOutButton);
     await confirmSignOut();
     await unsentDialog.getByRole("button", { name: "キャンセル" }).click();
-    expect(keepUnsent).toHaveBeenCalledOnce();
+    expect(keepUnsent).toHaveBeenCalledExactlyOnceWith(unsent);
   });
 });
 
@@ -239,7 +257,11 @@ async function renderInMenu(): Promise<HTMLElement> {
 
 describe("サインアウトを待つ間に、メニューが閉じられたとき", () => {
   it.each<[string, SignOutResult, () => Locator]>([
-    ["送れていないものが残っていたら、確かめ", { kind: "unsent", count: 1 }, () => unsentDialog],
+    [
+      "送れていないものが残っていたら、確かめ",
+      { kind: "unsent", count: 1, ids: new Set(["a"]) },
+      () => unsentDialog,
+    ],
     ["できなかったら、その知らせ", { kind: "failed" }, () => alert],
   ])(
     "%sを、メニューを開き直して出す(閉じたメニューの中では見えないため)",

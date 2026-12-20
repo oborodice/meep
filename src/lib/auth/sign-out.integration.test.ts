@@ -6,6 +6,7 @@ import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
+import type { Unsent } from "./sign-out";
 
 // 画面の読み込み直し(location.reload)の代わり
 const reload = vi.fn();
@@ -46,6 +47,11 @@ function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: numbe
   };
 }
 
+// 利用者が消してよいと確かめた、送れていないもの(ids)
+function confirmed(...ids: string[]): Unsent {
+  return { kind: "unsent", count: ids.length, ids: new Set(ids) };
+}
+
 // サインアウトした後に、端末に残っているメモと送信待ち。サインアウトしたタブの接続は閉じているため、読み込み直した接続で読む
 async function storedAfterSignOut() {
   vi.resetModules();
@@ -72,12 +78,12 @@ describe("サインアウトできたとき", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("送れないものを消してよいと確かめた後(discardUpTo)は、送らずに消す", async () => {
+  it("送れないものを消してよいと確かめた後(confirmed)は、送らずに消す", async () => {
     const sent = server(answers({ send: 500 }));
     const { signOut, helpers } = await load();
     await helpers.saveMemo(helpers.memo("a"));
 
-    expect(await signOut({ discardUpTo: 1 })).toEqual({ kind: "ok" });
+    expect(await signOut({ confirmed: confirmed("a") })).toEqual({ kind: "ok" });
     expect(sent.requests()).toEqual(["POST /api/app/auth/sign-out"]);
     expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
   });
@@ -97,7 +103,7 @@ describe("サインアウトできたとき", () => {
     startSync();
     await idle();
 
-    const done = signOut({ discardUpTo: 0 });
+    const done = signOut({ confirmed: confirmed() });
     await idle();
     expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     response.open();
@@ -113,7 +119,7 @@ describe("サインアウトできたとき", () => {
     silenceErrors();
     const { signOut, startSync, syncStatus, putMemo, helpers } = await load();
     startSync();
-    expect(await signOut({ discardUpTo: 0 })).toEqual({ kind: "ok" });
+    expect(await signOut({ confirmed: confirmed() })).toEqual({ kind: "ok" });
     putMemo(helpers.memo("late"));
     await idle();
     expect([syncStatus.outdated, syncStatus.saveFailed]).toEqual([false, false]);
@@ -128,7 +134,7 @@ describe("サインアウトできたとき", () => {
     vi.resetModules();
     const { signOut } = await load();
 
-    expect(await signOut({ discardUpTo: 0 })).toEqual({ kind: "ok" });
+    expect(await signOut({ confirmed: confirmed() })).toEqual({ kind: "ok" });
     otherTab.putMemo(otherTab.helpers.memo("late"));
     await idle();
     expect((await storedAfterSignOut()).memos).toEqual([]);
@@ -143,7 +149,7 @@ describe("送れないものが残るとき", () => {
     await helpers.saveMemo(helpers.memo("a"));
     await categoryHelpers.saveCategory(categoryHelpers.category("c"));
 
-    expect(await signOut()).toEqual({ kind: "unsent", count: 2 });
+    expect(await signOut()).toEqual({ kind: "unsent", count: 2, ids: new Set(["a", "c"]) });
     expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     expect(await getAllMemos()).toEqual([helpers.memo("a")]);
     expect(session.signInRequired).toBe(false);
@@ -165,7 +171,7 @@ describe("送れないものが残るとき", () => {
     const done = signOut();
     await idle();
     await advanceClock(SAVE_DELAY_MS);
-    expect(await done).toEqual({ kind: "unsent", count: 1 });
+    expect(await done).toEqual({ kind: "unsent", count: 1, ids: new Set(["a"]) });
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
 
@@ -189,13 +195,21 @@ describe("送れないものが残るとき", () => {
     response.open();
     await idle();
     await advanceClock(SAVE_DELAY_MS);
-    expect(await done).toEqual({ kind: "unsent", count: 1, signedOutOnServer: true });
+    const unsent = await done;
+    expect(unsent).toEqual({
+      kind: "unsent",
+      count: 1,
+      ids: new Set(["a"]),
+      signedOutOnServer: { signIns: 0 },
+    });
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
     expect(reload).not.toHaveBeenCalled();
     // サーバではサインアウトしているため、同期は止めたまま(送っても 401 になり、確かめる前にサインイン画面になる)
     await idle();
     expect(sent.requests()).not.toContain("PATCH /api/app/memos/a");
-    expect(await signOut({ discardUpTo: 1 })).toEqual({ kind: "ok" });
+    expect(await signOut({ confirmed: unsent as Unsent })).toEqual({ kind: "ok" });
+    // サーバではもうサインアウトが済んでいるため、もう一度は伝えない
+    expect(sent.requests().filter((r) => r.endsWith("/auth/sign-out"))).toHaveLength(1);
   });
 
   it("サーバに伝えた後に見つかったものを残すと決めたら(keepUnsent)、消さずにサインイン画面にする", async () => {
@@ -216,8 +230,9 @@ describe("送れないものが残るとき", () => {
     response.open();
     await idle();
     await advanceClock(SAVE_DELAY_MS);
-    expect(await done).toMatchObject({ kind: "unsent", signedOutOnServer: true });
-    keepUnsent();
+    const unsent = (await done) as Unsent;
+    expect(unsent).toMatchObject({ kind: "unsent", signedOutOnServer: {} });
+    keepUnsent(unsent);
     expect(session.signInRequired).toBe(true);
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
     expect(reload).not.toHaveBeenCalled();
@@ -238,14 +253,19 @@ describe("送れないものが残るとき", () => {
     vi.resetModules();
     const { signOut, getAllMemos, SAVE_DELAY_MS } = await load();
 
-    const done = signOut({ discardUpTo: 1 });
+    const done = signOut({ confirmed: confirmed("a") });
     await idle();
     expect(sent.requests()).toContain("POST /api/app/auth/sign-out");
     otherTab.memos.updateBody("b", "編集");
     response.open();
     await idle();
     await advanceClock(SAVE_DELAY_MS);
-    expect(await done).toEqual({ kind: "unsent", count: 2, signedOutOnServer: true });
+    expect(await done).toEqual({
+      kind: "unsent",
+      count: 2,
+      ids: new Set(["a", "b"]),
+      signedOutOnServer: { signIns: 0 },
+    });
     expect((await getAllMemos()).map((memo) => memo.body).sort()).toEqual(["a", "編集"]);
     expect(reload).not.toHaveBeenCalled();
   });
@@ -269,9 +289,10 @@ describe("送れないものが残るとき", () => {
 
       const done = signOut();
       await advanceClock(SIGN_OUT_WAIT_MS);
-      expect(await done).toEqual({ kind: "unsent", count: 1 });
+      const unsent = await done;
+      expect(unsent).toEqual({ kind: "unsent", count: 1, ids: new Set(["a"]) });
       // 消してよいと確かめた後も、サーバに伝えた後に数え直すため、もう一度待ちきる
-      const discarded = signOut({ discardUpTo: 1 });
+      const discarded = signOut({ confirmed: unsent as Unsent });
       await idle();
       await advanceClock(SIGN_OUT_WAIT_MS);
       expect(await discarded).toEqual({ kind: "ok" });
@@ -318,7 +339,77 @@ describe("送れないものが残るとき", () => {
     const { signOut, imageHelpers } = await load();
     await imageHelpers.saveImage("i");
 
-    expect(await signOut()).toEqual({ kind: "unsent", count: 0 });
+    expect(await signOut()).toEqual({ kind: "unsent", count: 0, ids: new Set(["i"]) });
+  });
+
+  it.each([
+    ["別のメモ", "memo"],
+    ["画像", "image"],
+  ] as const)(
+    "確かめた後に、確かめたものが送れて、代わりに確かめていないもの(%s)が残れば、数が同じでも消さずに返す",
+    async (_, kind) => {
+      server(answers());
+      const { signOut, getOutbox, helpers, imageHelpers } = await load();
+      if (kind === "memo") await helpers.saveMemo(helpers.memo("b"));
+      else await imageHelpers.saveImage("b");
+
+      expect(await signOut({ confirmed: confirmed("a") })).toMatchObject({
+        kind: "unsent",
+        ids: new Set(["b"]),
+        signedOutOnServer: {},
+      });
+      expect(await getOutbox()).toHaveLength(1);
+      expect(reload).not.toHaveBeenCalled();
+    },
+  );
+
+  // サーバに伝えた後に見つかったものを確かめている間に、ほかのタブが 401 を受けて、サインインし直したとき
+  describe("確かめの答えを待つ間に、ほかのタブでサインインし直されたら", () => {
+    async function signedOutOnServer() {
+      const response = gate();
+      const sent = server(async (url) => {
+        if (url.endsWith("/auth/sign-out")) await response.opened;
+        return answers()(url);
+      });
+      const otherTab = await load();
+      await otherTab.helpers.saveMemoSent(otherTab.helpers.memo("a"));
+      await otherTab.memos.load();
+      vi.resetModules();
+      const loaded = await load();
+
+      const done = loaded.signOut();
+      await idle();
+      otherTab.memos.updateBody("a", "編集");
+      response.open();
+      await idle();
+      await advanceClock(loaded.SAVE_DELAY_MS);
+      const unsent = (await done) as Unsent;
+      expect(unsent).toMatchObject({ kind: "unsent", signedOutOnServer: {} });
+      loaded.browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
+      loaded.browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
+      return { ...loaded, sent, unsent };
+    }
+
+    it("消してよいと確かめても、サーバに伝え直さず(新しい端末の行を消さない)、何も消さずに signedInElsewhere を返し、同期を再開する", async () => {
+      const { signOut, getAllMemos, sent, unsent } = await signedOutOnServer();
+
+      expect(await signOut({ confirmed: unsent })).toEqual({ kind: "signedInElsewhere" });
+      expect(sent.requests().filter((r) => r.endsWith("/auth/sign-out"))).toHaveLength(1);
+      expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
+      expect(reload).not.toHaveBeenCalled();
+      await idle();
+      expect(sent.requests()).toContain("PATCH /api/app/memos/a");
+    });
+
+    it("やめたら(keepUnsent)、サインイン画面にせず(ほかのタブの印を EXPIRED にしない)、同期を再開する", async () => {
+      const { keepUnsent, session, sent, unsent } = await signedOutOnServer();
+
+      keepUnsent(unsent);
+      expect(session.signInRequired).toBe(false);
+      expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(SIGNED_IN);
+      await idle();
+      expect(sent.requests()).toContain("PATCH /api/app/memos/a");
+    });
   });
 });
 
@@ -332,7 +423,7 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     const { signOut, browser, session, syncNow, getAllMemos, helpers } = await load();
     await helpers.saveMemoSent(helpers.memo("a"));
 
-    const done = signOut({ discardUpTo: 0 });
+    const done = signOut({ confirmed: confirmed() });
     await idle();
     // ほかのタブは、サーバがこの端末を消した後に 401 を受け、サインインし直した
     browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });

@@ -1,6 +1,6 @@
 <script lang="ts">
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
-  import { keepUnsent, signOut, type SignOutResult } from "./sign-out";
+  import { keepUnsent, signOut, type SignOutResult, type Unsent } from "./sign-out";
   import UpdateButton from "../sync/UpdateButton.svelte";
   import { RETRY_MESSAGE } from "../sync/outdated";
   import ErrorLine from "../ui/ErrorLine.svelte";
@@ -10,10 +10,8 @@
   // 設定のメニュー(上の列の歯車)に置く、サインアウトのボタン。押したら確かめ、送れていないものが残っていれば、もう一度確かめる
   let confirmDialog: ConfirmDialog;
   let unsentDialog: ConfirmDialog;
-  // 送れていないメモ・カテゴリの数(画像だけなら 0)
-  let unsentCount = $state(0);
-  // 確かめている送れていないものが、サーバでサインアウトが済んだ後に見つかったか(やめたら、サインイン画面を出す)
-  let signedOutOnServer = false;
+  // 確かめている、送れていないもの
+  let unsent = $state<Unsent>();
   // サインアウトの最中か(終われば画面を読み込み直す)
   let busy = $state(false);
   type Failure = Extract<SignOutResult, { kind: "outdated" | "failed" | "signedInElsewhere" }>;
@@ -38,18 +36,17 @@
     if (nearMenu) button.focus();
   }
 
-  // discardUpTo は、消してよいと確かめた、送れていないものの数(確かめる前は省く)
-  async function run(discardUpTo?: number) {
+  // confirmed は、消してよいと確かめた、送れていないもの(確かめる前は省く)
+  async function run(confirmed?: Unsent) {
     busy = true;
     failure = null;
-    const result = await signOut({ discardUpTo });
+    const result = await signOut({ confirmed });
     busy = false;
     // いつもの画面は隠れていて、サインイン画面が次の操作になるため、メニューも確かめも知らせも出さない
     if (result.kind === "signInRequired") return;
     if (result.kind !== "ok") reopenMenu();
     if (result.kind === "unsent") {
-      unsentCount = result.count;
-      signedOutOnServer = result.signedOutOnServer ?? false;
+      unsent = result;
       unsentDialog.open();
     } else if (result.kind !== "ok") {
       failure = result;
@@ -102,12 +99,12 @@
 <!-- 送れていないものは、サーバにもないため、消すと戻せない -->
 <ConfirmDialog
   bind:this={unsentDialog}
-  message={unsentCount > 0
-    ? `未送信のメモが${unsentCount}件あります。サインアウトすると削除され、元に戻せません。`
+  message={unsent?.count
+    ? `未送信のメモが${unsent.count}件あります。サインアウトすると削除され、元に戻せません。`
     : "未送信の画像があります。サインアウトすると削除され、元に戻せません。"}
   confirmLabel="削除してサインアウト"
-  onconfirm={() => void run(unsentCount)}
+  onconfirm={() => void run(unsent)}
   oncancel={() => {
-    if (signedOutOnServer) keepUnsent();
+    if (unsent?.signedOutOnServer) keepUnsent(unsent);
   }}
 />
