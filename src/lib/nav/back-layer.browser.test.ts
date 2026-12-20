@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { openBackLayer } from "./back-layer";
+import { isBackLayerEntry, openBackLayer } from "./back-layer";
 import { markHistory } from "../../test/history";
 import { quietPeriod } from "../../test/wait";
 
@@ -30,7 +30,7 @@ it("開くと、URL を変えずに履歴に印を足す", () => {
   const url = location.href;
   open();
   expect(location.href).toBe(url);
-  expect(history.state).toEqual({ layer: true });
+  expect(isBackLayerEntry()).toBe(true);
 });
 
 it("「戻る」で印だけを戻し、閉じるように1回知らせる", async () => {
@@ -67,4 +67,18 @@ it("dispose を2回呼んでも、1回しか戻らない", () => {
   layer.dispose();
   layer.dispose();
   expect(back).toHaveBeenCalledOnce();
+});
+
+it("印が、移った画面に置き換わっていたら(重ねたものから画面を選んだ)、dispose で戻らない(選んだ画面から戻らないように)", async () => {
+  const { layer } = open();
+  history.replaceState(null, "");
+  const back = vi.spyOn(history, "back");
+  layer.dispose();
+  expect(back).not.toHaveBeenCalled();
+  // 選んだ画面の履歴を、テストの終わりに戻り終えたかの目印にする
+  mark = markHistory();
+});
+
+it("印がなければ、印の上ではない", () => {
+  expect(isBackLayerEntry()).toBe(false);
 });

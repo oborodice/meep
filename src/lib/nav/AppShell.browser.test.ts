@@ -1,7 +1,7 @@
 import { createRawSnippet } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-svelte";
+import { cleanup, render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { isInert } from "../../test/inert";
 import { isOneLine } from "../../test/one-line";
@@ -21,6 +21,7 @@ import { animationsDone, quietPeriod } from "../../test/wait";
 import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { reserveBottom } from "../focus/scroll-padding";
+import { markHistory } from "../../test/history";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -60,6 +61,16 @@ beforeEach(() => {
   resetCategories();
   resetMemos();
   resetSyncStatus();
+});
+
+// 引き出したサイドバーは、履歴に印を足し、消えるときに戻す。戻り終えるのを待つ(待たないと、次のテストで足した印が戻されてしまう)
+let mark: ReturnType<typeof markHistory>;
+beforeEach(() => {
+  mark = markHistory();
+});
+afterEach(async () => {
+  cleanup();
+  await mark.settled();
 });
 
 // 上の列の下端より下から始まるか(上の列の裏に隠れないか)
@@ -442,6 +453,36 @@ describe("狭い画面", () => {
     await menuButton.click();
     await page.getByRole("link", { name: "ゴミ箱" }).click();
     await expect.element(sidebar).not.toBeVisible();
+  });
+
+  it("「戻る」で閉じ、今の画面に留まる(後ろの画面だけが移らないように)。選んでいる場所はメニューのボタンに戻す", async () => {
+    // 今の画面の履歴を足し、目印にする。テストの始めの履歴まで戻ったら、前の画面に移ったことになる
+    history.pushState(null, "");
+    mark = markHistory();
+    await show();
+    await menuButton.click();
+    await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+    history.back();
+    await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
+    await expect.element(menuButton).toHaveFocus();
+    await mark.settled();
+    await quietPeriod();
+    expect(history.state).toEqual(mark.state);
+  });
+
+  it("画面を選んで閉じたら、選んだ画面のまま(閉じるときに、履歴を戻さない)", async () => {
+    // 本物は、引き出したときの印を、選んだ画面に置き換える(route のテスト)
+    const chosen = { chosen: true };
+    fakeRoute.go.mockImplementation(() => history.replaceState(chosen, ""));
+    await show();
+    await menuButton.click();
+    await page.getByRole("link", { name: "ゴミ箱" }).click();
+    await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
+    await quietPeriod();
+    expect(history.state).toEqual(chosen);
+    expect(fakeRoute.go).toHaveBeenCalledExactlyOnceWith(TRASH);
+    // 選んだ画面の履歴を、テストの終わりに戻り終えたかの目印にする
+    mark = markHistory();
   });
 
   describe("キーボード・読み上げ", () => {
