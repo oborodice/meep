@@ -1,13 +1,13 @@
 import { expect, it, vi } from "vitest";
 import { NOTICE_SHOWN_MS, ShownFor } from "./shown-for.svelte";
-import { fakeTimeouts } from "../test/fake-timeouts";
+import { useFakeTimeouts } from "../test/fake-timeouts";
 
 it("始めは出していない", () => {
   expect(new ShownFor().shown).toBe(false);
 });
 
 it("出すと、知らせを出しておく時間が過ぎたら消える", () => {
-  fakeTimeouts();
+  useFakeTimeouts();
   const notice = new ShownFor();
   notice.show();
   expect(notice.shown).toBe(true);
@@ -18,7 +18,7 @@ it("出すと、知らせを出しておく時間が過ぎたら消える", () =
 });
 
 it("消える前にまた出したら、そこから数え直す", () => {
-  fakeTimeouts();
+  useFakeTimeouts();
   const notice = new ShownFor();
   notice.show();
   vi.advanceTimersByTime(NOTICE_SHOWN_MS - 1_000);
@@ -30,7 +30,7 @@ it("消える前にまた出したら、そこから数え直す", () => {
 });
 
 it("消すと、すぐ消え、消す予定も残さない", () => {
-  fakeTimeouts();
+  useFakeTimeouts();
   const notice = new ShownFor();
   notice.show();
   notice.hide();
@@ -39,7 +39,7 @@ it("消すと、すぐ消え、消す予定も残さない", () => {
 });
 
 it("消した後にまた出したら、そこから数える", () => {
-  fakeTimeouts();
+  useFakeTimeouts();
   const notice = new ShownFor();
   notice.show();
   vi.advanceTimersByTime(NOTICE_SHOWN_MS - 1_000);

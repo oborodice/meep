@@ -33,7 +33,16 @@ import {
   removeCategory,
   saveCategory,
 } from "./test/categories";
-import { deleted, entry, failNextWrite, memo, remote, remove, save, saveSent } from "./test/memos";
+import {
+  deletedMemo,
+  entry,
+  failNextWrite,
+  memo,
+  remoteMemo,
+  removeMemo,
+  saveMemo,
+  saveMemoSent,
+} from "./test/memos";
 import { images, saveImage } from "./test/images";
 import { at } from "./test/time";
 import { memoImage } from "./test/memo";
@@ -45,30 +54,30 @@ async function clearOutbox(): Promise<void> {
 
 describe("ID で読む(getMemosByIds)", () => {
   it("その ID のメモを読み、端末にないものは除く", async () => {
-    await save(memo("a"));
-    await save(memo("b"));
+    await saveMemo(memo("a"));
+    await saveMemo(memo("b"));
     expect(await getMemosByIds(["b", "x", "a"])).toEqual([memo("b"), memo("a")]);
   });
 });
 
 describe("書き込みと送信待ち", () => {
   it("保存すると、メモと送信待ち(patch)が両方残る", async () => {
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     expect(await getMemo("a")).toEqual(memo("a"));
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
   });
 
   it("消すと、メモが消え、送信待ちは delete になる", async () => {
-    await save(memo("a"));
-    await remove("a");
+    await saveMemo(memo("a"));
+    await removeMemo("a");
     expect(await getMemo("a")).toBeUndefined();
     expect(await getOutbox()).toEqual([entry("a", "delete")]);
   });
 
   it("同じメモを何度編集しても、送信待ちは1件のまま。積むたびに印(token)が変わる", async () => {
-    await save(memo("a", "1回目"));
+    await saveMemo(memo("a", "1回目"));
     const [first] = await getOutbox();
-    await save(memo("a", "2回目"));
+    await saveMemo(memo("a", "2回目"));
 
     expect(await getMemo("a")).toEqual(memo("a", "2回目"));
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
@@ -78,17 +87,17 @@ describe("書き込みと送信待ち", () => {
 
   it("積んだ時刻を覚え、送り終えるまでは、積み直しても最初の時刻のまま(長く送れていないことに気付けるように)", async () => {
     at(100);
-    await save(memo("a", "1回目"));
+    await saveMemo(memo("a", "1回目"));
     at(200);
-    await remove("a");
+    await removeMemo("a");
     expect(await getOutbox()).toEqual([{ ...entry("a", "delete"), queuedAt: 100 }]);
   });
 
   it("送り終えた後に積み直したら、その時刻になる", async () => {
     at(100);
-    await saveSent(memo("a", "1回目"));
+    await saveMemoSent(memo("a", "1回目"));
     at(200);
-    await save(memo("a", "2回目"));
+    await saveMemo(memo("a", "2回目"));
     expect(await getOutbox()).toEqual([{ ...entry("a", "patch"), queuedAt: 200 }]);
   });
 
@@ -107,7 +116,7 @@ describe("書き込みと送信待ち", () => {
   it("書き込めたら、失敗は知らせない", async () => {
     const failed = vi.fn();
     onWriteFailed(failed);
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     expect(failed).not.toHaveBeenCalled();
   });
 
@@ -138,7 +147,7 @@ describe("書き込みと送信待ち", () => {
   });
 
   it("変えた項目を渡すと、端末の今の行にその項目だけを重ねて書き、ほかの項目は今の行のまま残す", async () => {
-    await saveSent(memo("a", "前", { categoryId: "c1" }));
+    await saveMemoSent(memo("a", "前", { categoryId: "c1" }));
     const written = memo("a", "直した", { categoryId: "c1" });
     await expect(putMemo(memo("a", "直した", { trashedAt: 5 }), ["body"])).resolves.toEqual({
       kind: "written",
@@ -160,8 +169,8 @@ describe("書き込みと送信待ち", () => {
   });
 
   it("消した後に一部の項目だけで保存しても、消したメモは戻らず、送信待ちの delete も残る", async () => {
-    await save(memo("a"));
-    await remove("a");
+    await saveMemo(memo("a"));
+    await removeMemo("a");
     await putMemo(memo("a", "直した"), ["body"]);
     expect(await getMemo("a")).toBeUndefined();
     expect(await getOutbox()).toEqual([entry("a", "delete")]);
@@ -185,7 +194,7 @@ describe("書き込みと送信待ち", () => {
   // 呼ぶ側は、書けたときだけほかのタブに知らせる(知らせを受けたタブは、消したものを読み直さずに画面から外すため)
   it("メモの削除・カテゴリの保存と削除は、書けたかを返す。失敗しても投げない", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     await expect(putCategory(category("c"))).resolves.toBe(true);
 
     failNextWrite();
@@ -217,34 +226,34 @@ describe("変えた項目(送信待ちの changed)", () => {
   }
 
   it("新しいメモは、全部の項目を変えたとする(サーバにまだないため)", async () => {
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     expect(await changed()).toEqual(MEMO_FIELDS);
   });
 
   it("送り終えたメモを直すと、前の内容から変わった項目だけを覚える", async () => {
-    await saveSent(memo("a", "前"));
-    await save(memo("a", "前", { trashedAt: 5 }));
+    await saveMemoSent(memo("a", "前"));
+    await saveMemo(memo("a", "前", { trashedAt: 5 }));
     expect(await changed()).toEqual(["trashedAt"]);
   });
 
   it("送る前に続けて直すと、変わった項目を足し合わせる", async () => {
-    await saveSent(memo("a", "前"));
-    await save(memo("a", "直した", { updatedAt: 2 }));
-    await save(memo("a", "直した", { updatedAt: 2, categoryId: "c1" }));
+    await saveMemoSent(memo("a", "前"));
+    await saveMemo(memo("a", "直した", { updatedAt: 2 }));
+    await saveMemo(memo("a", "直した", { updatedAt: 2, categoryId: "c1" }));
     expect(await changed()).toEqual(["body", "updatedAt", "categoryId"]);
   });
 
   it("新しいメモを、送る前に直しても、全部の項目のまま", async () => {
-    await save(memo("a", "前"));
-    await save(memo("a", "直した"));
+    await saveMemo(memo("a", "前"));
+    await saveMemo(memo("a", "直した"));
     expect(await changed()).toEqual(MEMO_FIELDS);
   });
 
   it("画像は、中身で比べる(同じ画像を並べ直しただけの、別の一覧なら変えていない)", async () => {
-    await saveSent(memo("a", "a", { images: [memoImage("x")] }));
-    await save(memo("a", "a", { images: [memoImage("x")] }));
+    await saveMemoSent(memo("a", "a", { images: [memoImage("x")] }));
+    await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
     expect(await changed()).toEqual([]);
-    await save(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
+    await saveMemo(memo("a", "a", { images: [memoImage("x"), memoImage("y")] }));
     expect(await changed()).toEqual(["images"]);
   });
 });
@@ -255,18 +264,18 @@ describe("受け取った変更の反映(applyRemoteMemos)", () => {
   });
 
   it("削除されていないメモは保存し、削除されたメモは消す。反映したものを返し、番号を覚える", async () => {
-    await saveSent(memo("gone"));
+    await saveMemoSent(memo("gone"));
 
-    const applied = await applyRemoteMemos([remote("new"), deleted("gone")], 10);
+    const applied = await applyRemoteMemos([remoteMemo("new"), deletedMemo("gone")], 10);
     expect(applied).toEqual({ saved: [memo("new")], deleted: ["gone"] });
     expect(await getAllMemos()).toEqual([memo("new")]);
     expect(await getSeq("memos")).toBe(10);
   });
 
   it("手元にあるメモも、送信待ちがなければ、受け取った内容で上書きする", async () => {
-    await saveSent(memo("a", "古い内容"));
+    await saveMemoSent(memo("a", "古い内容"));
 
-    const applied = await applyRemoteMemos([remote("a", "新しい内容")], 1);
+    const applied = await applyRemoteMemos([remoteMemo("a", "新しい内容")], 1);
     expect(applied.saved).toEqual([memo("a", "新しい内容")]);
     expect(await getMemo("a")).toEqual(memo("a", "新しい内容"));
   });
@@ -284,8 +293,8 @@ describe("受け取った変更の反映(applyRemoteMemos)", () => {
   });
 
   it("削除を優先する: 送信待ちに手元の編集があっても、メモも送信待ちも消す", async () => {
-    await save(memo("a", "手元の編集"));
-    const applied = await applyRemoteMemos([deleted("a")], 1);
+    await saveMemo(memo("a", "手元の編集"));
+    const applied = await applyRemoteMemos([deletedMemo("a")], 1);
 
     expect(applied.deleted).toEqual(["a"]);
     expect(await getMemo("a")).toBeUndefined();
@@ -293,8 +302,8 @@ describe("受け取った変更の反映(applyRemoteMemos)", () => {
   });
 
   it("送信待ちのあるメモは、受け取った内容で上書きしない(まだ送っていない手元の変更を優先する)", async () => {
-    await save(memo("a", "手元の編集"));
-    const applied = await applyRemoteMemos([remote("a", "サーバの内容")], 1);
+    await saveMemo(memo("a", "手元の編集"));
+    const applied = await applyRemoteMemos([remoteMemo("a", "サーバの内容")], 1);
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toEqual(memo("a", "手元の編集"));
@@ -303,18 +312,18 @@ describe("受け取った変更の反映(applyRemoteMemos)", () => {
 
   // 終わりの失敗(tx.done)を受けきれないと、expect は通っても、テスト全体の実行が「処理されなかったエラー」で失敗する。それで確かめる
   it("途中で失敗したら、何も反映せず、番号も進めない(次の受け取りでやり直せる)", async () => {
-    await saveSent(memo("gone"));
+    await saveMemoSent(memo("gone"));
     failNextWrite();
 
-    await expect(applyRemoteMemos([remote("new"), deleted("gone")], 10)).rejects.toThrow();
+    await expect(applyRemoteMemos([remoteMemo("new"), deletedMemo("gone")], 10)).rejects.toThrow();
     expect(await getAllMemos()).toEqual([memo("gone")]);
     expect(await getSeq("memos")).toBe(0);
   });
 
   it("手元で消して、まだ送っていないメモは、受け取っても生き返らない", async () => {
-    await save(memo("a"));
-    await remove("a");
-    const applied = await applyRemoteMemos([remote("a", "サーバの内容")], 1);
+    await saveMemo(memo("a"));
+    await removeMemo("a");
+    const applied = await applyRemoteMemos([remoteMemo("a", "サーバの内容")], 1);
 
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toBeUndefined();
@@ -324,25 +333,25 @@ describe("受け取った変更の反映(applyRemoteMemos)", () => {
 
 describe("送り終えた後(removeOutboxEntry)", () => {
   it("送信待ちを消す", async () => {
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     const [entry] = await getOutbox();
     await removeOutboxEntry(entry);
     expect(await getOutbox()).toEqual([]);
   });
 
   it("送っている間に積み直されていたら(印が違えば)、消さない", async () => {
-    await save(memo("a", "送ったもの"));
+    await saveMemo(memo("a", "送ったもの"));
     const [sent] = await getOutbox();
-    await save(memo("a", "送っている間の編集"));
+    await saveMemo(memo("a", "送っている間の編集"));
 
     await removeOutboxEntry(sent);
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
   });
 
   it("送っている間に、受け取った削除で送信待ちが消えていたら、何もしない", async () => {
-    await save(memo("a"));
+    await saveMemo(memo("a"));
     const [sent] = await getOutbox();
-    await applyRemoteMemos([deleted("a")], 1);
+    await applyRemoteMemos([deletedMemo("a")], 1);
 
     await expect(removeOutboxEntry(sent)).resolves.toBeUndefined();
     expect(await getOutbox()).toEqual([]);
@@ -410,7 +419,7 @@ describe("画像", () => {
   // Safari のプライベートブラウズは Blob を保存できないため、付けた画像も読んだ画像も、バイト列と形式で残す
   it("付けた画像も、サーバから読んだ画像も、Blob でなくバイト列と形式で残す", async () => {
     await saveImage("i");
-    await saveSent(memo("a", "本文", { images: [memoImage("r")] }));
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("r")] }));
     await putReceivedImage("a", "r", "thumb", new Blob(["x"], { type: "image/webp" }));
 
     const bytes = (text: string) => new TextEncoder().encode(text).buffer;
@@ -477,28 +486,28 @@ describe("画像", () => {
   });
 
   it("サーバから読んだ画像は、メモに付いていれば残し、送信待ちには積まない", async () => {
-    await saveSent(memo("a", "本文", { images: [memoImage("i")] }));
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("i")] }));
     await putReceivedImage("a", "i", "thumb", new Blob(["x"]));
     expect(await (await getImage("i", "thumb"))?.text()).toBe("x");
     expect(await getOutbox()).toEqual([]);
   });
 
   it("サーバから読んだ画像が、付いていたメモから外れていれば残さない(読んでいる間に、受け取った変更で外れた)", async () => {
-    await saveSent(memo("a", "本文", { images: [memoImage("other")] }));
-    await saveSent(memo("b", "本文", { images: [memoImage("i")] }));
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("other")] }));
+    await saveMemoSent(memo("b", "本文", { images: [memoImage("i")] }));
     await putReceivedImage("a", "i", "thumb", new Blob(["x"]));
     expect(await getImage("i", "thumb")).toBeUndefined();
   });
 
   it("サーバから読んだ画像の、付いていたメモが端末になければ残さない(読んでいる間に、受け取った変更でメモごと消えた)", async () => {
-    await saveSent(memo("b", "本文", { images: [memoImage("i")] }));
+    await saveMemoSent(memo("b", "本文", { images: [memoImage("i")] }));
     await putReceivedImage("a", "i", "thumb", new Blob(["x"]));
     expect(await getImage("i", "thumb")).toBeUndefined();
   });
 
   it("積み直す(requeueImages)と、端末に両方残っている画像だけを送信待ちに積み、積んだかを返す", async () => {
     await saveImage("both");
-    await saveSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
     await putReceivedImage("a", "thumbOnly", "thumb", new Blob(["x"]));
     await clearOutbox();
 
@@ -507,7 +516,7 @@ describe("画像", () => {
   });
 
   it("積み直せる画像がなければ、何も積まず false", async () => {
-    await saveSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
     await putReceivedImage("a", "thumbOnly", "thumb", new Blob(["x"]));
     expect(await getImage("thumbOnly", "thumb")).toBeDefined();
     expect(await requeueImages(["thumbOnly", "absent"])).toBe(false);
@@ -544,12 +553,12 @@ describe("外れた画像の片付け", () => {
   async function memoWithImages(): Promise<void> {
     await saveImage("x");
     await saveImage("y");
-    await saveSent(memo("a", "本文", { images: [memoImage("x"), memoImage("y")] }));
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("x"), memoImage("y")] }));
   }
 
   it("保存で外れた画像は、大きい画像もサムネイルも消し、送信待ちから外す。残した画像は残す", async () => {
     await memoWithImages();
-    await save(memo("a", "本文", { images: [memoImage("y")] }));
+    await saveMemo(memo("a", "本文", { images: [memoImage("y")] }));
     expect(await stored("x")).toEqual([false, false]);
     expect(await stored("y")).toEqual([true, true]);
     expect(await getOutbox()).toEqual(
@@ -560,21 +569,21 @@ describe("外れた画像の片付け", () => {
 
   it("画像が変わらない保存では、何も消さない", async () => {
     await memoWithImages();
-    await save(memo("a", "直した", { images: [memoImage("x"), memoImage("y")] }));
+    await saveMemo(memo("a", "直した", { images: [memoImage("x"), memoImage("y")] }));
     expect(await stored("x")).toEqual([true, true]);
     expect(await stored("y")).toEqual([true, true]);
   });
 
   it("新しいメモを保存しても、ほかの画像には触れない", async () => {
     await saveImage("x");
-    await save(memo("b", "本文", { images: [memoImage("x")] }));
+    await saveMemo(memo("b", "本文", { images: [memoImage("x")] }));
     expect(await stored("x")).toEqual([true, true]);
     expect(await getOutbox()).toHaveLength(2);
   });
 
   it("メモを消すと、付いていた画像を全部消し、送信待ちから外す(メモの送信待ちは delete になる)", async () => {
     await memoWithImages();
-    await remove("a");
+    await removeMemo("a");
     expect(await stored("x")).toEqual([false, false]);
     expect(await stored("y")).toEqual([false, false]);
     expect(await getOutbox()).toEqual([entry("a", "delete")]);
@@ -582,7 +591,7 @@ describe("外れた画像の片付け", () => {
 
   it("受け取った削除で、付いていた画像も消し、送信待ちから外す", async () => {
     await memoWithImages();
-    await applyRemoteMemos([{ ...deleted("a") }], 1);
+    await applyRemoteMemos([{ ...deletedMemo("a") }], 1);
     expect(await stored("x")).toEqual([false, false]);
     expect(await stored("y")).toEqual([false, false]);
     expect(await getOutbox()).toEqual([]);
@@ -590,15 +599,15 @@ describe("外れた画像の片付け", () => {
 
   it("受け取った内容で外れた画像(ほかの端末で外した)を消す", async () => {
     await memoWithImages();
-    await applyRemoteMemos([{ ...remote("a"), images: [memoImage("y")] }], 1);
+    await applyRemoteMemos([{ ...remoteMemo("a"), images: [memoImage("y")] }], 1);
     expect(await stored("x")).toEqual([false, false]);
     expect(await stored("y")).toEqual([true, true]);
   });
 
   it("送信待ちのあるメモは上書きしないため、受け取っても画像は消さない", async () => {
     await saveImage("x");
-    await save(memo("a", "本文", { images: [memoImage("x")] }));
-    await applyRemoteMemos([{ ...remote("a"), images: [] }], 1);
+    await saveMemo(memo("a", "本文", { images: [memoImage("x")] }));
+    await applyRemoteMemos([{ ...remoteMemo("a"), images: [] }], 1);
     expect(await stored("x")).toEqual([true, true]);
   });
 
@@ -610,7 +619,7 @@ describe("外れた画像の片付け", () => {
 
   it("一部の項目だけの保存では、渡したメモの画像ではなく、重ねて書いた行の画像と比べる(画像を変えていなければ消さない)", async () => {
     await saveImage("x");
-    await saveSent(memo("a", "本文", { images: [memoImage("x")] }));
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("x")] }));
     await putMemo(memo("a", "直した", { images: [] }), ["body"]);
     expect(await stored("x")).toEqual([true, true]);
     expect(await getMemo("a")).toMatchObject({ images: [memoImage("x")] });

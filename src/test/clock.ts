@@ -42,7 +42,7 @@ export function useFakeClock(now = 0): void {
 }
 
 // 偽の時計を進め、その間に動いた処理が終わるまで待つ
-export async function wait(ms: number): Promise<void> {
+export async function advanceClock(ms: number): Promise<void> {
   vi.advanceTimersByTime(ms);
   await idle();
 }

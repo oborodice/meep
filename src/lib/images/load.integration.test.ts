@@ -3,7 +3,7 @@ import { UnauthorizedError } from "#shared/api";
 import { getImage, getOutbox } from "#shared/db";
 import { saveImage } from "#shared/test/images";
 import { memoImage } from "#shared/test/memo";
-import { failNextWrite, memo, saveSent } from "#shared/test/memos";
+import { failNextWrite, memo, saveMemoSent } from "#shared/test/memos";
 import { server } from "#shared/test/server";
 import { loadImage } from "./load";
 
@@ -30,7 +30,7 @@ describe("端末の保存にあるとき", () => {
 
 describe("端末の保存にないとき", () => {
   // 端末は、メモに付いている画像だけを残すため、読む画像を付けたメモを用意する
-  beforeEach(() => saveSent(memo("a", "本文", { images: [memoImage("i")] })));
+  beforeEach(() => saveMemoSent(memo("a", "本文", { images: [memoImage("i")] })));
 
   it("サーバから読み、端末に残してから返す(送信待ちには積まない)", async () => {
     const sent = server(() => image("from-server"));
@@ -48,7 +48,7 @@ describe("端末の保存にないとき", () => {
 
   it("渡したメモに付いていなければ(読んでいる間に外れた)、読めた画像は返すが、端末には残さない", async () => {
     server(() => image("from-server"));
-    await saveSent(memo("b"));
+    await saveMemoSent(memo("b"));
 
     expect(await text(await loadImage("b", "i", "thumb"))).toBe("from-server");
     expect(await getImage("i", "thumb")).toBeUndefined();

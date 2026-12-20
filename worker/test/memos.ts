@@ -11,13 +11,13 @@ import {
 import { callApi } from "./api";
 
 // メモの API(/api/app/memos の下)を呼ぶ
-export function api(path: string, init: RequestInit = {}): Promise<Response> {
+export function callMemosApi(path: string, init: RequestInit = {}): Promise<Response> {
   return callApi(`/memos${path}`, init);
 }
 
 // 送った中身をそのまま PATCH し、応答を返す(受け付ける値を確かめるときは、これを直接使う)
-export function sendRaw(id: string, body: unknown): Promise<Response> {
-  return api(`/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+export function patchRaw(id: string, body: unknown): Promise<Response> {
+  return callMemosApi(`/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
 // メモを送る。本文のほかは名前で渡す。省くと、書いた時刻は 1、直した時刻は書いた時刻と同じ、ゴミ箱には入っていない、未分類、画像なし。
@@ -35,16 +35,16 @@ export async function save(
   }: Partial<Omit<MemoInput, "body">> & { changed?: MemoField[] } = {},
 ): Promise<void> {
   const memo = { body, createdAt, updatedAt, trashedAt, categoryId, images, changed };
-  expect((await sendRaw(id, memo)).status).toBe(200);
+  expect((await patchRaw(id, memo)).status).toBe(200);
 }
 
 export async function remove(id: string): Promise<void> {
-  const res = await api(`/${id}`, { method: "DELETE" });
+  const res = await callMemosApi(`/${id}`, { method: "DELETE" });
   expect(res.status).toBe(204);
 }
 
 export async function pull(since?: number): Promise<MemosResponse> {
-  const res = await api(since === undefined ? "" : `?since=${since}`);
+  const res = await callMemosApi(since === undefined ? "" : `?since=${since}`);
   expect(res.status).toBe(200);
   return res.json();
 }

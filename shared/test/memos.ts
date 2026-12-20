@@ -16,12 +16,12 @@ import { memo } from "./memo";
 export { memo };
 
 // サーバから受け取るメモ
-export function remote(id: string, body = id): RemoteMemo {
+export function remoteMemo(id: string, body = id): RemoteMemo {
   return { ...memo(id, body), deletedAt: null };
 }
 
 // サーバから受け取る、削除の知らせ
-export function deleted(id: string): RemoteMemo {
+export function deletedMemo(id: string): RemoteMemo {
   return { ...memo(id), deletedAt: 5 };
 }
 
@@ -49,17 +49,17 @@ export function queued(): Promise<void> {
   return new Promise((resolve) => listeners.push(resolve));
 }
 
-export async function save(m: Memo): Promise<void> {
+export async function saveMemo(m: Memo): Promise<void> {
   await putMemo(m);
 }
 
-export async function remove(id: string): Promise<void> {
+export async function removeMemo(id: string): Promise<void> {
   await deleteMemo(id);
 }
 
 // 保存して、送り終えた状態にする(送信待ちのない、手元のメモ)
-export async function saveSent(m: Memo): Promise<void> {
-  await save(m);
+export async function saveMemoSent(m: Memo): Promise<void> {
+  await saveMemo(m);
   const [sent] = await getOutbox();
   await removeOutboxEntry(sent);
 }

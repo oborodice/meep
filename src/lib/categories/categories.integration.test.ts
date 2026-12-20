@@ -205,8 +205,8 @@ describe("名前を変える", () => {
 describe("消す", () => {
   it("中のメモをゴミ箱に入れてから、カテゴリを並びと端末から消し、送信待ちに積み、ほかのタブに知らせる", async () => {
     const { categories, memos, getCategory, getOutbox, helpers } = await loadThree();
-    await helpers.saveSent(memo("m1", "m1", { categoryId: "b" }));
-    await helpers.saveSent(memo("m2", "m2", { categoryId: "c" }));
+    await helpers.saveMemoSent(memo("m1", "m1", { categoryId: "b" }));
+    await helpers.saveMemoSent(memo("m2", "m2", { categoryId: "c" }));
     await memos.load();
 
     categories.remove("b");

@@ -5,7 +5,7 @@ import { MAX_IMAGES } from "#shared/image";
 import { memo, memoImage } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { resized } from "../../test/images";
-import { idle, useFakeClock, wait } from "../../test/clock";
+import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { SIGN_OUT_WAIT_MS } from "./edit-locks";
 
 // 書いた・直した時刻(Date.now)。偽の時計で、この時刻から始める
@@ -64,7 +64,7 @@ function ids(list: readonly Memo[]): string[] {
 async function loadThree() {
   const loaded = await load();
   for (const [i, id] of ["a", "b", "c"].entries())
-    await loaded.helpers.saveSent(writtenAt(id, i + 1));
+    await loaded.helpers.saveMemoSent(writtenAt(id, i + 1));
   await loaded.memos.load();
   return loaded;
 }
@@ -77,8 +77,8 @@ describe("読み込み", () => {
 
   it("ゴミ箱の中のメモは、全てのメモには出さず、ゴミ箱に出す", async () => {
     const { memos, helpers } = await load();
-    await helpers.saveSent(writtenAt("a", 1));
-    await helpers.saveSent({ ...writtenAt("b", 2), trashedAt: 5 });
+    await helpers.saveMemoSent(writtenAt("a", 1));
+    await helpers.saveMemoSent({ ...writtenAt("b", 2), trashedAt: 5 });
 
     await memos.load();
     expect(ids(memos.list)).toEqual(["a"]);
@@ -89,7 +89,7 @@ describe("読み込み", () => {
     const { memos, helpers } = await load();
     const added = memos.add("先に書いた");
     await idle();
-    await helpers.saveSent(writtenAt("a", 1));
+    await helpers.saveMemoSent(writtenAt("a", 1));
 
     await memos.load();
     expect(ids(memos.list)).toEqual([added.id, "a"]);
@@ -161,7 +161,10 @@ describe("カードで画像を付け足す・外す", () => {
   async function loadWithImages(images = [memoImage("i1"), memoImage("i2")]) {
     const loaded = await load();
     for (const [i, id] of ["a", "b", "c"].entries())
-      await loaded.helpers.saveSent({ ...writtenAt(id, i + 1), images: id === "b" ? images : [] });
+      await loaded.helpers.saveMemoSent({
+        ...writtenAt(id, i + 1),
+        images: id === "b" ? images : [],
+      });
     await loaded.memos.load();
     return loaded;
   }
@@ -282,7 +285,7 @@ describe("カードで画像を付け足す・外す", () => {
     const { memos, getMemo, SAVE_DELAY_MS } = await loadWithImages();
     memos.updateBody("b", "編集");
     memos.removeImage("b", "i1");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     const b = { ...editedAt("b", 2, "編集"), images: [memoImage("i2")] };
     expect(await getMemo("b")).toEqual(b);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
@@ -308,9 +311,9 @@ describe("カテゴリ", () => {
 
   it("カテゴリのメモをまとめてゴミ箱に入れ、すぐ保存する。入っているカテゴリは変えず、取り消しは出さない", async () => {
     const { memos, getMemo, getOutbox, helpers } = await load();
-    await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
-    await helpers.saveSent(memo("b", "b", { categoryId: "c2" }));
-    await helpers.saveSent(memo("c", "c", { categoryId: "c1" }));
+    await helpers.saveMemoSent(memo("a", "a", { categoryId: "c1" }));
+    await helpers.saveMemoSent(memo("b", "b", { categoryId: "c2" }));
+    await helpers.saveMemoSent(memo("c", "c", { categoryId: "c1" }));
     await memos.load();
 
     memos.trashMemosIn("c1", CATEGORIES);
@@ -324,7 +327,7 @@ describe("カテゴリ", () => {
 
   it("まとめてゴミ箱に入れるとき、もうゴミ箱にあるメモは触らない(入れた時刻を変えない)", async () => {
     const { memos, getOutbox, helpers } = await load();
-    await helpers.saveSent(memo("a", "a", { categoryId: "c1", trashedAt: 5 }));
+    await helpers.saveMemoSent(memo("a", "a", { categoryId: "c1", trashedAt: 5 }));
     await memos.load();
 
     memos.trashMemosIn("c1", CATEGORIES);
@@ -335,8 +338,8 @@ describe("カテゴリ", () => {
 
   it("直前にゴミ箱に入れたメモがそのカテゴリのものなら、まとめて入れたときに取り消しの表示を消す(押すと未分類に戻り、分かりにくいため)", async () => {
     const { memos, helpers } = await load();
-    await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
-    await helpers.saveSent(memo("b", "b", { categoryId: "c1" }));
+    await helpers.saveMemoSent(memo("a", "a", { categoryId: "c1" }));
+    await helpers.saveMemoSent(memo("b", "b", { categoryId: "c1" }));
     await memos.load();
 
     memos.moveToTrash("a");
@@ -347,9 +350,9 @@ describe("カテゴリ", () => {
 
   it("直前にゴミ箱に入れたメモがほかのカテゴリ・未分類のものなら、取り消しの表示はそのまま", async () => {
     const { memos, helpers } = await load();
-    await helpers.saveSent(memo("a", "a", { categoryId: "c2" }));
-    await helpers.saveSent(memo("b", "b"));
-    await helpers.saveSent(memo("c", "c", { categoryId: "c1" }));
+    await helpers.saveMemoSent(memo("a", "a", { categoryId: "c2" }));
+    await helpers.saveMemoSent(memo("b", "b"));
+    await helpers.saveMemoSent(memo("c", "c", { categoryId: "c1" }));
     await memos.load();
 
     for (const id of ["a", "b"]) {
@@ -361,12 +364,12 @@ describe("カテゴリ", () => {
 
   it("まとめてゴミ箱に入れるとき、保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
     const { memos, getMemo, helpers, SAVE_DELAY_MS } = await load();
-    await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
+    await helpers.saveMemoSent(memo("a", "a", { categoryId: "c1" }));
     await memos.load();
 
     memos.updateBody("a", "編集");
     memos.trashMemosIn("c1", CATEGORIES);
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual(
       memo("a", "編集", { categoryId: "c1", updatedAt: NOW, trashedAt: NOW }),
     );
@@ -381,13 +384,13 @@ describe("編集", () => {
     expect(inList(memos, "a")).toEqual(editedAt("a", 1, "1回目"));
 
     // 偽の時計は、進めた分だけ今の時刻(Date.now)も進む
-    await wait(300);
+    await advanceClock(300);
     memos.updateBody("a", "2回目");
-    await wait(499);
+    await advanceClock(499);
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
     expect(browser.otherTabs.posted).toEqual([]);
 
-    await wait(1);
+    await advanceClock(1);
     const saved = editedAt("a", 1, "2回目", NOW + 300);
     expect(await getMemo("a")).toEqual(saved);
     expect(await getOutbox()).toEqual([helpers.entry("a", "patch")]);
@@ -397,10 +400,10 @@ describe("編集", () => {
   it("別々のメモを続けて編集しても、それぞれ保存する", async () => {
     const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.updateBody("a", "aの編集");
-    await wait(100);
+    await advanceClock(100);
     memos.updateBody("b", "bの編集");
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("aの編集");
     expect((await getMemo("b"))?.body).toBe("bの編集");
   });
@@ -414,7 +417,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     memos.updateBody("a", tooLong);
     expect(inList(memos, "a")?.body).toBe(tooLong);
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
     expect(await getOutbox()).toEqual([]);
     expect(browser.otherTabs.posted).toEqual([]);
@@ -425,7 +428,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     memos.updateBody("a", "短い編集");
     memos.updateBody("a", tooLong);
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("短い編集");
     expect(inList(memos, "a")?.body).toBe(tooLong);
   });
@@ -436,7 +439,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     memos.updateBody("a", tooLong);
     memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("短い編集");
     memos.moveToTrash("a");
     await idle();
@@ -462,7 +465,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     memos.updateBody("a", tooLong);
     memos.updateBody("a", "縮めた");
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("縮めた");
   });
 
@@ -497,7 +500,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     // 戻して直しても、捨てた本文は出てこない
     memos.restore("a");
     memos.updateBody("a", "戻して直した");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("戻して直した");
   });
 
@@ -516,7 +519,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
       categoryId: "c1",
       images: [memoImage("i1")],
     };
-    await helpers.saveSent(changed);
+    await helpers.saveMemoSent(changed);
     memos.applyOutsideChanges({ saved: [changed], deleted: [] });
     expect(inList(memos, "a")).toEqual({ ...changed, body: tooLong });
 
@@ -561,7 +564,7 @@ describe("相手がないとき", () => {
   ])("%s と、何もしない", async (_, act) => {
     const { memos, getOutbox, UNDO_TRASH_MS } = await loadThree();
     act(memos);
-    await wait(UNDO_TRASH_MS);
+    await advanceClock(UNDO_TRASH_MS);
     expect(memos.list).toEqual([writtenAt("c", 3), writtenAt("b", 2), writtenAt("a", 1)]);
     expect(memos.trashed).toEqual([]);
     expect(memos.justTrashed).toBeNull();
@@ -587,7 +590,7 @@ describe("ゴミ箱に入れる", () => {
   it("ゴミ箱は、入れた時刻の新しい順に並べる", async () => {
     const { memos } = await loadThree();
     memos.moveToTrash("c");
-    await wait(1000);
+    await advanceClock(1000);
     memos.moveToTrash("a");
     expect(ids(memos.trashed)).toEqual(["a", "c"]);
   });
@@ -596,7 +599,7 @@ describe("ゴミ箱に入れる", () => {
     const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.updateBody("b", "編集");
     memos.moveToTrash("b");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     const trashed = { ...editedAt("b", 2, "編集"), trashedAt: NOW };
     expect(await getMemo("b")).toEqual(trashed);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
@@ -606,9 +609,9 @@ describe("ゴミ箱に入れる", () => {
     const { memos, UNDO_TRASH_MS } = await loadThree();
     memos.moveToTrash("b");
     expect(memos.justTrashed).toBe("b");
-    await wait(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_TRASH_MS - 1);
     expect(memos.justTrashed).toBe("b");
-    await wait(1);
+    await advanceClock(1);
     expect(memos.justTrashed).toBeNull();
     expect(ids(memos.trashed)).toEqual(["b"]);
   });
@@ -616,27 +619,27 @@ describe("ゴミ箱に入れる", () => {
   it("止めている間は、取り消しを消さない。止めるのをやめたら、そこから5秒出す", async () => {
     const { memos, UNDO_TRASH_MS } = await loadThree();
     memos.moveToTrash("b");
-    await wait(4000);
+    await advanceClock(4000);
     memos.holdUndo();
-    await wait(60_000);
+    await advanceClock(60_000);
     expect(memos.justTrashed).toBe("b");
     memos.releaseUndo();
-    await wait(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_TRASH_MS - 1);
     expect(memos.justTrashed).toBe("b");
-    await wait(1);
+    await advanceClock(1);
     expect(memos.justTrashed).toBeNull();
   });
 
   it("続けて入れたら、取り消しは後のものに替わり、そこから5秒出す。前のものはゴミ箱に残る", async () => {
     const { memos, UNDO_TRASH_MS } = await loadThree();
     memos.moveToTrash("b");
-    await wait(1000);
+    await advanceClock(1000);
     memos.moveToTrash("c");
     expect(memos.justTrashed).toBe("c");
 
-    await wait(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_TRASH_MS - 1);
     expect(memos.justTrashed).toBe("c");
-    await wait(1);
+    await advanceClock(1);
     expect(memos.justTrashed).toBeNull();
     expect(ids(memos.trashed)).toEqual(["c", "b"]);
   });
@@ -644,7 +647,7 @@ describe("ゴミ箱に入れる", () => {
   it("ゴミ箱の中のメモをもう一度入れても、何もしない(入れた時刻を変えない)", async () => {
     const { memos, getOutbox, helpers } = await loadThree();
     memos.moveToTrash("b");
-    await wait(1000);
+    await advanceClock(1000);
     memos.moveToTrash("b");
     expect(memos.trashed).toEqual([{ ...writtenAt("b", 2), trashedAt: NOW }]);
     await idle();
@@ -704,7 +707,7 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
     // 端末に書き込み終えてから知らせる(知らせを受けたタブは、端末から読み直すため)
     expect(browser.otherTabs.posted).toEqual([]);
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect(await getMemo("b")).toBeUndefined();
     expect(await getOutbox()).toEqual([helpers.entry("b", "delete")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
@@ -756,7 +759,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     const saved = memos.saveAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(false);
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await saved;
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "編集"));
   });
@@ -786,7 +789,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       helpers.failNextWrite();
       edit(memos);
-      await wait(SAVE_DELAY_MS);
+      await advanceClock(SAVE_DELAY_MS);
       await idle();
 
       let done = false;
@@ -810,7 +813,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     const saved = memos.saveAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(false);
-    await wait(RETRY_DELAY_MS);
+    await advanceClock(RETRY_DELAY_MS);
     await saved;
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "書けなかった編集"));
   });
@@ -821,13 +824,13 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     otherTab.helpers.failWrites();
     otherTab.memos.updateBody("a", "書けなかった編集");
     otherTab.memos.updateBody("b", "書けなかった編集");
-    await wait(otherTab.SAVE_DELAY_MS);
+    await advanceClock(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
     const { memos } = await load();
 
     let failedWrites: string[] | undefined;
     void memos.saveAllTabs().then((ids) => (failedWrites = ids));
-    await wait(SIGN_OUT_WAIT_MS);
+    await advanceClock(SIGN_OUT_WAIT_MS);
     expect(failedWrites?.toSorted()).toEqual(["a", "b"]);
   });
 
@@ -836,7 +839,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     otherTab.helpers.failNextWrite();
     otherTab.memos.updateBody("a", "書けなかった編集");
-    await wait(otherTab.SAVE_DELAY_MS);
+    await advanceClock(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
     const { memos, SAVE_DELAY_MS } = await load();
 
@@ -845,10 +848,10 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     // 書き直しで書けた後も、ほかのメモを打ち続ける
     for (let i = 0; i < 30; i++) {
       otherTab.memos.updateBody("b", `打ち続ける${i}`);
-      await wait(400);
+      await advanceClock(400);
     }
     expect(failedWrites).toBeUndefined();
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect(failedWrites).toEqual([]);
   });
 
@@ -909,7 +912,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
     expect(inList(memos, "a")?.body).toBe("手元の編集");
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("手元の編集");
   });
 
@@ -992,7 +995,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
     memos.moveToTrash("a");
     await idle();
@@ -1006,14 +1009,14 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
     // 容量の不足等が続く間、編集の保存と同じ間隔で失敗を繰り返さないように、間を長く置く
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
 
-    await wait(4_500);
+    await advanceClock(4_500);
     await idle();
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "書けなかった編集"));
   });
@@ -1027,7 +1030,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     memos.updateBody("a", "続けた編集");
     await idle();
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "続けた編集", NOW + SAVE_DELAY_MS));
   });
@@ -1037,7 +1040,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
 
     browser.dispatch("pagehide");
@@ -1050,21 +1053,21 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.updateBody("a", "書けなかった編集");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
-    await helpers.remove("a");
+    await helpers.removeMemo("a");
     memos.applyOutsideChanges({ saved: [], deleted: ["a"] });
 
-    await wait(RETRY_DELAY_MS);
+    await advanceClock(RETRY_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toBeUndefined();
   });
 
   it("消した後に、それより前に始まった読み直しで戻ったメモを編集したら、一覧から外し、書き直さない(端末にもう行がないため)", async () => {
     const { memos, getMemo, getOutbox, helpers, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
-    await helpers.remove("a");
+    await helpers.removeMemo("a");
     memos.updateBody("a", "消えたメモへの編集");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
     expect(inList(memos, "a")).toBeUndefined();
 
@@ -1072,7 +1075,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     void memos.saveAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(true);
-    await wait(RETRY_DELAY_MS);
+    await advanceClock(RETRY_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toBeUndefined();
     expect(await getOutbox()).toEqual([helpers.entry("a", "delete")]);
@@ -1084,7 +1087,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     await deleteDB("meep");
     memos.updateBody("a", "書けなかった編集");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
     expect(error).toHaveBeenCalledOnce();
 
@@ -1092,7 +1095,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     void memos.saveAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(true);
-    await wait(RETRY_DELAY_MS);
+    await advanceClock(RETRY_DELAY_MS);
     await idle();
     expect(error).toHaveBeenCalledOnce();
   });
@@ -1100,7 +1103,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
   it("保存し終えた後は、受け取った本文を出す", async () => {
     const { memos, SAVE_DELAY_MS } = await loadThree();
     memos.updateBody("a", "手元の編集");
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     await idle();
     memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
     expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
@@ -1115,11 +1118,11 @@ describe("受け取った変更(applyOutsideChanges)", () => {
       categoryId: "c1",
       images: [memoImage("i1")],
     };
-    await helpers.saveSent(changed);
+    await helpers.saveMemoSent(changed);
     memos.applyOutsideChanges({ saved: [changed], deleted: [] });
     expect(memos.trashed).toEqual([{ ...changed, body: "手元の編集", updatedAt: NOW }]);
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual({ ...changed, body: "手元の編集", updatedAt: NOW });
   });
 
@@ -1129,7 +1132,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     memos.applyOutsideChanges({ saved: [], deleted: ["a"] });
     expect(ids(memos.list)).toEqual(["c", "b"]);
 
-    await wait(SAVE_DELAY_MS);
+    await advanceClock(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
   });
 
@@ -1172,8 +1175,8 @@ describe("受け取った変更(applyOutsideChanges)", () => {
   it("ほかのタブからの知らせは、端末から読み直した行を、同じく一覧に出す(知らせより後にこのタブで書いた本文を、戻さない)", async () => {
     const { memos, helpers, SAVE_DELAY_MS } = await loadThree();
     memos.updateBody("a", "後から書いた本文");
-    await wait(SAVE_DELAY_MS);
-    await helpers.save(writtenAt("new", 4));
+    await advanceClock(SAVE_DELAY_MS);
+    await helpers.saveMemo(writtenAt("new", 4));
     browser.otherTabs.send({ saved: ["a", "new"], deleted: ["b"] });
     await idle();
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);

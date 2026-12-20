@@ -7,7 +7,7 @@ import ResizeStatus from "./ResizeStatus.svelte";
 import { resizeImage, type ResizedImage } from "../resize";
 import { imageFile, resized } from "../../../test/images";
 import { NOTICE_SHOWN_MS } from "../../shown-for.svelte";
-import { fakeTimeouts } from "../../../test/fake-timeouts";
+import { useFakeTimeouts } from "../../../test/fake-timeouts";
 
 // 縮める処理は差し替える(縮めている間を作るため。縮めることは、resize のテストで確かめている)
 vi.mock("../resize", async (importOriginal) => ({
@@ -46,7 +46,7 @@ describe("終わったという知らせを消すまでの時間(時計は偽に
   async function shown() {
     const attachments = new Attachments();
     await render(ResizeStatus, { attachments });
-    fakeTimeouts();
+    useFakeTimeouts();
     return attachments;
   }
 
