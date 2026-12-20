@@ -43,6 +43,8 @@
     failure = null;
     const result = await signOut({ discardUnsent });
     busy = false;
+    // いつもの画面は隠れていて、サインイン画面が次の操作になるため、メニューも確かめも知らせも出さない
+    if (result.kind === "signInRequired") return;
     if (result.kind !== "ok") reopenMenu();
     if (result.kind === "unsent") {
       unsentCount = result.count;
