@@ -2,6 +2,8 @@ import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { emulateMedia } from "../../test/chromium";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { tick } from "svelte";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { syncNow } from "./sync";
 import SyncButton from "./SyncButton.svelte";
 import SyncStatus from "./SyncStatus.svelte";
@@ -70,10 +72,18 @@ it("できなかった結果は、時間がたっても消さず、もう一度�
   await render(SyncStatus);
   let finish = pendingSync();
   await button.click();
+  // 押して出すまでは本物の時計で動かし、結果を出すところから偽にする(消す予定を、偽の時計に積ませるため)
+  useFakeTimeouts();
   finish(false);
-  await expect.element(result).toHaveTextContent("同期できませんでした。");
-  await new Promise((resolve) => setTimeout(resolve, NOTICE_SHOWN_MS + 500));
-  await expect.element(result).toHaveTextContent("同期できませんでした。");
+  // ボタンは、同期を待ち終えてすぐ結果を出す(先に待ち始めたほうが先に動く)
+  await vi.mocked(syncNow).mock.results[0]!.value;
+  await tick();
+  expect(result.element()).toHaveTextContent("同期できませんでした。");
+  vi.advanceTimersByTime(NOTICE_SHOWN_MS);
+  await tick();
+  expect(result.element()).toHaveTextContent("同期できませんでした。");
+  // 続けて押す・待つ道具は、本物の時計を使う
+  vi.useRealTimers();
   finish = pendingSync();
   await button.click();
   await expectNoResult();

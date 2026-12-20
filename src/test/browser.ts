@@ -1,29 +1,7 @@
 import { SIGNED_IN, SIGNED_IN_KEY } from "../lib/auth/signed-in-mark";
 // 端末の結合テストで使う、ブラウザの仕組みの代わり。画面のファイルは読み込んだときにこれらを使うため、読み込む前に置く
-import { expect, vi } from "vitest";
-
-// 差し替える前の、本物のロック(Web Locks)
-const { locks } = navigator;
-
-// ロックの名前の頭に、テストの名前を付ける(同じテストのタブ同士は、同じロックになる)。
-// 本物のロックは同じプロセスに残り、前のテストが持ったまま終わったロックを、後のテストが待たないように
-const testLocks = {
-  request: (name: string, ...rest: unknown[]) =>
-    (locks.request as (...args: unknown[]) => Promise<unknown>)(
-      `${expect.getState().currentTestName}:${name}`,
-      ...rest,
-    ),
-  // このテストのロックだけを、頭に付けた名前を外して返す
-  query: async (): Promise<LockManagerSnapshot> => {
-    const prefix = `${expect.getState().currentTestName}:`;
-    const { held = [], pending = [] } = await locks.query();
-    const ofTest = (list: LockInfo[]) =>
-      list.flatMap((lock) =>
-        lock.name?.startsWith(prefix) ? [{ ...lock, name: lock.name.slice(prefix.length) }] : [],
-      );
-    return { held: ofTest(held), pending: ofTest(pending) };
-  },
-};
+import { vi } from "vitest";
+import { testLocks } from "#shared/test/locks";
 
 export type BrowserOptions = {
   // この端末でサインインしたことがあるか(localStorage の印)

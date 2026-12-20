@@ -5,6 +5,7 @@ import { pressKeyWhileComposing } from "../../test/ime";
 import { focusStandIn } from "../../test/stand-in";
 import { emulateTouchScreen } from "../../test/touch";
 import { setViewport } from "../../test/viewport";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { tooltip } from "./tooltip";
 
 const button = page.getByRole("button", { name: "「買い物」を削除" });
@@ -43,13 +44,14 @@ it("Tab で選んだら名前を出し、離れたら消す。読み上げには
 
 it("マウスで押して選んだときは出さない(押している間も。押したら、乗せたままでも消す)", async () => {
   const owner = show("width: 100px; height: 40px");
+  useFakeTimeouts();
   await holdMouseDown(owner);
   expect(document.activeElement).toBe(owner);
   // 乗せて出すまで(0.5秒)より前に見る
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  vi.advanceTimersByTime(200);
   expect(tipOf(owner)).toBeNull();
   await userEvent.click(button);
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  vi.advanceTimersByTime(700);
   expect(tipOf(owner)).toBeNull();
 });
 
@@ -100,14 +102,15 @@ it("マウスを乗せて出したものも Esc で消せる", async () => {
 it("指で押したときは出さない(長く押している間も)", async () => {
   await emulateTouchScreen();
   const owner = show();
+  useFakeTimeouts();
   await chromium().send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: [center(owner)],
   });
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  vi.advanceTimersByTime(700);
   expect(tipOf(owner)).toBeNull();
   await chromium().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  vi.advanceTimersByTime(700);
   expect(tipOf(owner)).toBeNull();
 });
 

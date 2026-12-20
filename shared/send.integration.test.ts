@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
 import { sendAll, withSendLock } from "./send";
@@ -8,6 +8,17 @@ import { saveImage } from "./test/images";
 import { memoImage } from "./test/memo";
 import { server } from "./test/server";
 import { silenceErrors } from "./test/console";
+import { testLocks } from "./test/locks";
+
+// ロックは、本物をテストごとに分けて渡す(失敗したテストが持ったまま終わったロックを、後のテストが待たないように)
+beforeEach(() => {
+  vi.stubGlobal("navigator", { locks: testLocks });
+});
+
+// ロックを待っている数
+async function waitingForLock(): Promise<number> {
+  return (await navigator.locks.query()).pending?.length ?? 0;
+}
 
 // 送信待ちは ID の順に読まれるため、同じ種類のもの同士は、どのテストも a・b・c の順に送る。
 // 同じ種類の中の順番は決まりではない(別々のメモ同士は、どちらを先に送っても結果が変わらない)が、どこで止まったか・何が先に起きたかを確かめるのに使う
@@ -157,19 +168,18 @@ describe("送る順番", () => {
 
 describe("同時に送る", () => {
   it("2か所から同時に送っても、重ならず、後の方は先の方が終わってから送る(同じものを2度送らない)", async () => {
-    let sending = 0;
-    let most = 0;
+    // 1件送るごとに、そのときロックを待っている数
+    const waiting: number[] = [];
     const sent = server(async () => {
-      most = Math.max(most, ++sending);
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      sending--;
+      waiting.push(await waitingForLock());
       return 204;
     });
     await saveMemo(memo("a"));
     await saveMemo(memo("b"));
 
     await Promise.all([sendAll(), sendAll()]);
-    expect(most).toBe(1);
+    // 先の方が送っている間、後の方はずっとロックを待っている
+    expect(waiting).toEqual([1, 1]);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a", "PATCH /api/app/memos/b"]);
   });
 
@@ -213,7 +223,7 @@ describe("送ることと重ねずに行う(withSendLock。受け取りに使う
     });
 
     const sending = sendAll();
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(await waitingForLock()).toBe(1);
     expect(sent.requests()).toEqual([]);
 
     finish();
