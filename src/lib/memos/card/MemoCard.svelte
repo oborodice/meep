@@ -25,6 +25,7 @@
   import WaitingMark from "../../sync/WaitingMark.svelte";
 
   let { memo }: { memo: Memo } = $props();
+  const name = $derived(memoName(memo.body));
   // 長すぎるときの知らせの ID(本文の入力欄と結び付ける)
   const tooLongId = $props.id();
 
@@ -168,14 +169,14 @@
         {/if}
       </CardBody>
       <!-- 読み上げの名前に、どのメモかを入れる(カードごとにあるため。吹き出しは、見て分かるため「削除」だけ) -->
-      <IconButton label="{memoName(memo.body)}を削除" title="削除" size="sm" onclick={trash}>
+      <IconButton label="{name}を削除" title="削除" size="sm" onclick={trash}>
         <path d={CROSS} />
       </IconButton>
     </div>
     <CardThumbnails
       memoId={memo.id}
       images={memo.images}
-      name={memoName(memo.body)}
+      {name}
       onremove={focus.selected ? (id) => memos.removeImage(memo.id, id) : undefined}
     />
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->

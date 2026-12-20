@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { syncStatus } from "../sync/sync-status.svelte";
+  import { closeWhenOutdated } from "../sync/close-when-outdated.svelte";
 
   // 取り消せない・大きな操作の前に出す確かめの画面。open() で開く。
   // message: 確かめる文言(画面の名前として読み上げる)。confirmLabel: 進めるボタンの名前。onconfirm: 進めたときの処理
@@ -13,13 +13,9 @@
   let cancelButton: HTMLButtonElement;
   const titleId = $props.id();
 
-  // 画面が古くなったら閉じる。開いた所(ゴミ箱のカード・サイドバーのカテゴリ)ごと止まり(inert)、押せないまま、
-  // 後ろの更新ボタンも覆うため。止める前に閉じ、開いたボタンに選択を戻して、止めた所を選んでいたときと同じく選び直させる
-  // (SyncStatus.svelte・AppShell.svelte)。サインアウトの確かめも閉じるが、止めない所のため、また開ける
-  $effect.pre(() => {
-    // 描く前(bind:this の前)にも動くため、まだないことがある
-    if (syncStatus.outdated) dialog?.close();
-  });
+  // 画面が古くなったら閉じる。開いた所(ゴミ箱のカード・サイドバーのカテゴリ)が止まると、押せないまま後ろの更新ボタンも覆うためでもある
+  // (AppShell.svelte)。サインアウトの確かめも閉じるが、止めない所のため、また開ける
+  closeWhenOutdated(() => dialog);
 
   export function open(): void {
     dialog.showModal();

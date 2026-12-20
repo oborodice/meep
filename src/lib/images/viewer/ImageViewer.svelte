@@ -4,7 +4,7 @@
   import { emptyMessage, focusFirst } from "../../focus/lost-focus";
   import { cardBodyOf, neighborFinder } from "../../memos/trash-focus";
   import { openBackLayer } from "../../nav/back-layer";
-  import { syncStatus } from "../../sync/sync-status.svelte";
+  import { closeWhenOutdated } from "../../sync/close-when-outdated.svelte";
   import { tooltip } from "../../ui/tooltip";
   import ImageDownloadButton from "./ImageDownloadButton.svelte";
   import { isOnPicture } from "./picture-hit";
@@ -47,12 +47,7 @@
     return () => backLayer?.dispose();
   });
 
-  // 画面が古くなったら閉じる。開いた所(カード・書く欄)が止まり(inert)、閉じたときに選択を戻す先を選べず、ページの頭に落ちるため。
-  // 止める前に閉じ、開いたボタンに選択を戻して、止めた所を選んでいたときと同じく選び直させる(SyncStatus.svelte。ConfirmDialog.svelte と同じ)
-  $effect.pre(() => {
-    // 描く前(bind:this の前)にも動くため、まだないことがある
-    if (syncStatus.outdated) dialog?.close();
-  });
+  closeWhenOutdated(() => dialog);
 
   // 開いた所(開くボタン・書いていた本文)が、開いている間に消えたら(ほかの端末・タブで、画像を外した・メモを消した)、閉じたときに
   // 選択が戻らないため、そのカード(書く欄)の本文、カードも消えていれば、開いたときの隣のカードの本文を選ぶ
