@@ -503,20 +503,28 @@ export async function deleteMemo(id: string): Promise<boolean> {
   return written === true;
 }
 
-// カテゴリを保存する・消す。返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
-export async function putCategory(category: Category): Promise<boolean> {
+// カテゴリを保存する。端末になければ、新しいカテゴリ(isNew)のときだけ書く。そうでなければ、ほかのタブや受け取りで
+// 消された後のため、何も書かない(書くと消したカテゴリが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
+// 返す Promise は、書いた(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
+export async function putCategory(
+  category: Category,
+  isNew: boolean,
+): Promise<"written" | "gone" | "failed"> {
   const written = await writeWithOutbox(
     "categories",
     category.id,
     async (categories) => {
+      if (!isNew && !(await categories.getKey(category.id))) return false;
       await categories.put(category);
       return true;
     },
-    () => ({ store: "categories", op: "put" }),
+    (written) => (written ? { store: "categories", op: "put" } : undefined),
   );
-  return written === true;
+  if (written === undefined) return "failed";
+  return written ? "written" : "gone";
 }
 
+// カテゴリを消す。返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
 export async function deleteCategory(id: string): Promise<boolean> {
   const written = await writeWithOutbox(
     "categories",

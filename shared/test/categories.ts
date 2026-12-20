@@ -23,7 +23,7 @@ export function deletedCategory(id: string): RemoteCategory {
 }
 
 export async function saveCategory(c: Category): Promise<void> {
-  await putCategory(c);
+  await putCategory(c, true);
 }
 
 // 保存して、送り終えた状態にする(送信待ちのない、手元のカテゴリ)
