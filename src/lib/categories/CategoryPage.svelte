@@ -5,8 +5,9 @@
   import MemoList from "../memos/MemoList.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
-  import { ALL } from "../nav/routes";
+  import { ALL, categoryRoute } from "../nav/routes";
   import { categories } from "./categories.svelte";
+  import { leaveDeletedCategory } from "./deleted-elsewhere";
 
   let { id, focusOnOpen }: { id: string; focusOnOpen?: boolean } = $props();
 
@@ -20,19 +21,19 @@
     if (categories.loaded && !current) route.replace(ALL);
   });
 
-  // 中身(書く欄・カード)を選んでいる間に消えたなら、移った先の見出しを選ぶ。
+  // 開いている間にほかで消されたら、書きかけを全てのメモの書く欄に渡し、移った訳を読み上げる(deleted-elsewhere.ts)。
+  // 書く欄がないとき(ないカテゴリを開いた)・自分で消して、もう全てのメモに移っているときは渡さない。
+  // 中身(書く欄・カード)を選んでいたなら、移った先の見出しを選ぶ(書きかけを渡したなら、書く欄が選び直す)。
   // 消える前(画面を書き換える前)に確かめる
+  let form: MemoForm | undefined = $state();
   $effect.pre(() => {
-    if (
-      categories.loaded &&
-      !current &&
-      document.querySelector("main")?.contains(document.activeElement)
-    )
-      void focusIfLost();
+    if (!categories.loaded || current) return;
+    if (form && route.is(categoryRoute(id))) leaveDeletedCategory(form.handOver());
+    if (document.querySelector("main")?.contains(document.activeElement)) void focusIfLost();
   });
 </script>
 
 {#if current}
-  <MemoForm categoryId={id} {focusOnOpen} />
+  <MemoForm categoryId={id} {focusOnOpen} bind:this={form} />
   <MemoList {list} empty="このカテゴリにメモはありません。上の欄から追加すると、ここに入ります。" />
 {/if}
