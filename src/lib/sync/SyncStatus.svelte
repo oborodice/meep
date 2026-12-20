@@ -25,7 +25,7 @@
   // actionsCovered: 更新ボタンがサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
-  // 未送信のメモがあるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
+  // 未送信のメモ・画像があるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)。
   // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)。
   // 画面が古いときは、何よりも先に、更新ボタンと一緒に出す(送ることも受け取ることもできず、利用者が更新する番のため)。
@@ -81,23 +81,33 @@
     };
   }
 
+  // 送信待ちが画像だけのとき(メモを送った後に画像を積み直したとき)も出す(ほかの端末では、届くまで画像が壊れて見えるため)
   function pendingNotice() {
-    const { pending, online, failing, stale } = syncStatus;
-    if (pending === 0) return null;
+    const { pending, imagesPending, online, failing, stale } = syncStatus;
+    if (pending === 0 && !imagesPending) return null;
     if (stale) {
       return {
-        text: `未送信のメモが${pending}件、1日以上残っています。通信の状態を確認してください。`,
+        text:
+          pending > 0
+            ? `未送信のメモが${pending}件、1日以上残っています。通信の状態を確認してください。`
+            : "未送信の画像が、1日以上残っています。通信の状態を確認してください。",
         urgent: true,
       };
     }
     if (!online)
       return {
-        text: `オフラインです。未送信のメモ${pending}件は、オンラインに復帰したら送信します。`,
+        text:
+          pending > 0
+            ? `オフラインです。未送信のメモ${pending}件は、オンラインに復帰したら送信します。`
+            : "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
         urgent: false,
       };
     if (failing) {
       return {
-        text: `未送信のメモが${pending}件あります。自動で再送信しています。`,
+        text:
+          pending > 0
+            ? `未送信のメモが${pending}件あります。自動で再送信しています。`
+            : "未送信の画像があります。自動で再送信しています。",
         urgent: false,
       };
     }

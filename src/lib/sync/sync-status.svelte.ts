@@ -12,6 +12,11 @@ export const STALE_AFTER_MS = DAY_MS;
 // 送信待ちにあるメモ・カテゴリの ID。画像は数えない(件数は、書いたものの数で伝えるため。
 // 画像はメモより先に送るため、画像が残っている間は、たいていそのメモも残っている)
 let pendingIds = $state.raw<ReadonlySet<string>>(new Set());
+let imagesPending = $state(false);
+// 時計が進んでいたときに積んだ(積んだ時刻が今より先の)送信待ちを、このタブで初めて見た時刻。
+// 積んだ時刻のままだと、時計が戻った後、進んでいた分だけ長く残っていると気付くのが遅れるため、こちらから数える。
+// 読み込み直すと数え直しになるが、遅れはそこまでに抑えられる
+const firstSeenAt = new Map<string, number>();
 let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
@@ -32,6 +37,10 @@ export const syncStatus = {
   // 送信待ちの件数(ほかのタブ・Service Worker が送った分は、次に数え直したときに反映される)
   get pending(): number {
     return pendingIds.size;
+  },
+  // 送信待ちに画像があるか(件数には数えない。メモを送った後に画像を積み直すと、画像だけが残ることがある。shared/send.ts)
+  get imagesPending(): boolean {
+    return imagesPending;
   },
   // ブラウザがオンラインと見ているか
   get online(): boolean {
@@ -90,7 +99,18 @@ export const syncStatus = {
     try {
       const outbox = await getOutbox();
       pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
-      stale = outbox.some(({ queuedAt }) => Date.now() - queuedAt > STALE_AFTER_MS);
+      imagesPending = outbox.some(({ store }) => store === "images");
+      const now = Date.now();
+      // 積み直しても queuedAt は変わらず、送り終えて積んだら変わるため、ID と合わせて見分ける
+      const keys = new Set(outbox.map(({ id, queuedAt }) => `${id} ${queuedAt}`));
+      for (const key of firstSeenAt.keys()) if (!keys.has(key)) firstSeenAt.delete(key);
+      stale = outbox
+        .map(({ id, queuedAt }) => {
+          const key = `${id} ${queuedAt}`;
+          if (queuedAt > now && !firstSeenAt.has(key)) firstSeenAt.set(key, now);
+          return firstSeenAt.get(key) ?? queuedAt;
+        })
+        .some((since) => now - since > STALE_AFTER_MS);
     } catch (error) {
       console.error(error);
     }
