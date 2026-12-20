@@ -692,6 +692,7 @@ describe("折りたたみ", () => {
 });
 
 describe("「リンクを開く」の吹き出し", () => {
+  // 吹き出しそのものの扱いは、OpenLinkBubble のテストで確かめている
   const LINK = "https://example.com";
   const WITH_LINK = `見て ${LINK} です`;
   // URL の中のどこか
@@ -704,36 +705,12 @@ describe("「リンクを開く」の吹き出し", () => {
     textarea().setSelectionRange(at, at);
   }
 
-  // 吹き出しを押しても、リンクを開かないようにする(テストの中で新しいタブを開かないように)
-  function keepLinksClosed() {
-    const stop = (e: Event) => e.preventDefault();
-    document.addEventListener("click", stop, true);
-    onTestFinished(() => document.removeEventListener("click", stop, true));
-  }
-
   it("カーソルが URL の上にあれば出し、外れたら消す", async () => {
     await shown(WITH_LINK);
     await cursorAt(IN_URL);
     await expect.element(bubble).toBeVisible();
     textarea().setSelectionRange(0, 0);
     await expect.element(bubble).not.toBeInTheDocument();
-  });
-
-  it("新しいタブで、開いた先から元のページを触れない形で開く", async () => {
-    await shown(WITH_LINK);
-    await cursorAt(IN_URL);
-    await expect.element(bubble).toHaveAttribute("href", LINK);
-    await expect.element(bubble).toHaveAttribute("target", "_blank");
-    await expect.element(bubble).toHaveAttribute("rel", "noopener noreferrer");
-  });
-
-  it("押しても、入力欄を選んだままにする(押した瞬間に入力欄から離れて、吹き出しが消えないように)", async () => {
-    keepLinksClosed();
-    await shown(WITH_LINK);
-    await cursorAt(IN_URL);
-    await userEvent.click(bubble);
-    await expect.element(input).toHaveFocus();
-    await expect.element(bubble).toBeVisible();
   });
 
   it("Tab で入力欄から吹き出しへ移っても消えず、Shift+Tab で入力欄へ戻っても消えない", async () => {
@@ -785,19 +762,6 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).toBeVisible();
   });
 
-  it("吹き出しで Esc を押すと、閉じて入力欄に戻る(吹き出しと一緒に、選択が消えないように)。戻っても出し直さない", async () => {
-    const handled = escapeHandled();
-    await shown(WITH_LINK);
-    await cursorAt(IN_URL);
-    await userEvent.tab();
-    await expect.element(bubble).toHaveFocus();
-    await userEvent.keyboard("{Escape}");
-    await expect.element(input).toHaveFocus();
-    expect(handled()).toBe(true);
-    await quietPeriod();
-    await expect.element(bubble).not.toBeInTheDocument();
-  });
-
   it("変換中(IME)の Esc では閉じない(変換を取り消すための Esc のため)", async () => {
     await shown(WITH_LINK);
     await cursorAt(IN_URL);
@@ -830,13 +794,9 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).toBeVisible();
   });
 
-  it.each([
-    ["入力欄", () => {}],
-    ["吹き出し", () => userEvent.tab()],
-  ])("%s から、ほかの所へ移ったら消す", async (_, moveToBubble) => {
+  it("入力欄から、ほかの所へ移ったら消す", async () => {
     await shown(WITH_LINK);
     await cursorAt(IN_URL);
-    await moveToBubble();
     await userEvent.click(deleteButton);
     await expect.element(bubble).not.toBeInTheDocument();
   });

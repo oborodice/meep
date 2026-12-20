@@ -7,7 +7,7 @@ import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { isInert } from "../../test/inert";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
 import { quietPeriod } from "../../test/wait";
-import { announce } from "./Announcer.svelte";
+import { announce } from "../ui/Announcer.svelte";
 
 // 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだものはまだ使えず、中で読み込む(読み込んだものは同じものになる)
