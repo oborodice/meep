@@ -10,18 +10,30 @@ const COLLAPSED_LINES = 10;
 // 入力欄から離れても勝手にはたたまない(画面が急に縮み、見ていた場所がずれないように)
 export class Collapsible {
   // 本文が lines 行を超えているか
-  long = $state(false);
+  #long = $state(false);
   // 全文を出しているか
-  expanded = $state(false);
+  #expanded = $state(false);
   // 折りたたんだときの入力欄の高さ(px)
-  height = $state(0);
-  readonly collapsed = $derived(this.long && !this.expanded);
+  #height = $state(0);
+  readonly collapsed = $derived(this.#long && !this.#expanded);
 
   #lines: number;
   #textarea: HTMLTextAreaElement | undefined;
 
   constructor(lines = COLLAPSED_LINES) {
     this.#lines = lines;
+  }
+
+  get long(): boolean {
+    return this.#long;
+  }
+
+  get expanded(): boolean {
+    return this.#expanded;
+  }
+
+  get height(): number {
+    return this.#height;
   }
 
   // 入力欄に付ける({@attach collapsible.attach})。付けた時点で一度確かめる(画面の側の $effect が先に動き、
@@ -61,29 +73,29 @@ export class Collapsible {
     const paddingTop = parseFloat(style.paddingTop);
     const border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
     // scrollHeight は中身と上下の余白の高さ(折りたたんでいても全文の高さ)
-    this.long =
+    this.#long =
       textarea.scrollHeight >
       lineHeight * this.#lines + paddingTop + parseFloat(style.paddingBottom) + 1;
     // 下の余白は含めない(含めると、次の行の頭が余白に少しのぞくため)
-    this.height = lineHeight * this.#lines + paddingTop + border;
+    this.#height = lineHeight * this.#lines + paddingTop + border;
   }
 
   expand(): void {
-    this.expanded = true;
+    this.#expanded = true;
   }
 
   // たたんだらカードの上の端が上の列の裏(画面の外も含む)に出たときは、カードの頭まで戻す
   // (どこを見ていたか分からなくならないように)。戻す先も上の列の下になる
   // (scrollIntoView は、ページの scroll-padding を避けて止める。scroll-padding.ts)
   collapse(card: HTMLElement): void {
-    this.expanded = false;
+    this.#expanded = false;
     requestAnimationFrame(() => {
       if (card.getBoundingClientRect().top < reservedTop()) card.scrollIntoView({ block: "start" });
     });
   }
 
   toggle(card: HTMLElement): void {
-    if (this.expanded) this.collapse(card);
+    if (this.#expanded) this.collapse(card);
     else this.expand();
   }
 }

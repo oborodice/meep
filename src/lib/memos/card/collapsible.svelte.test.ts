@@ -25,7 +25,28 @@ function watching() {
   return observer;
 }
 
+// 1行の高さ(px)。10行を超えたら、折りたたむほど長い
+const LINE = 20;
+
+// 入力欄の代わり。幅と、その幅で折り返したときの行数を持つ
+function textarea(width: number, lines: number) {
+  return {
+    clientWidth: width,
+    scrollHeight: lines * LINE,
+    offsetHeight: 0,
+    clientHeight: 0,
+    style: {},
+  } as unknown as HTMLTextAreaElement;
+}
+
 beforeEach(() => {
+  vi.stubGlobal("getComputedStyle", () => ({
+    lineHeight: `${LINE}px`,
+    paddingTop: "0",
+    paddingBottom: "0",
+    borderTopWidth: "0",
+    borderBottomWidth: "0",
+  }));
   frames = new Map();
   lastFrame = 0;
   observer = undefined;
@@ -49,8 +70,11 @@ beforeEach(() => {
 describe("折りたたむかの判断(collapsed)", () => {
   it("長く、全文を出していないときだけ、折りたたむ", () => {
     const collapsible = new Collapsible(10);
+    const input = textarea(300, 10);
+    collapsible.attach(input);
     expect(collapsible.collapsed).toBe(false);
-    collapsible.long = true;
+    Object.assign(input, { scrollHeight: 11 * LINE });
+    collapsible.measure();
     expect(collapsible.collapsed).toBe(true);
     collapsible.expand();
     expect(collapsible.collapsed).toBe(false);
@@ -94,30 +118,6 @@ describe("切り替え(toggle)", () => {
 });
 
 describe("入力欄に付ける(attach)", () => {
-  // 1行の高さ(px)。10行を超えたら、折りたたむほど長い
-  const LINE = 20;
-
-  beforeEach(() => {
-    vi.stubGlobal("getComputedStyle", () => ({
-      lineHeight: `${LINE}px`,
-      paddingTop: "0",
-      paddingBottom: "0",
-      borderTopWidth: "0",
-      borderBottomWidth: "0",
-    }));
-  });
-
-  // 入力欄の代わり。幅と、その幅で折り返したときの行数を持つ
-  function textarea(width: number, lines: number) {
-    return {
-      clientWidth: width,
-      scrollHeight: lines * LINE,
-      offsetHeight: 0,
-      clientHeight: 0,
-      style: {},
-    } as unknown as HTMLTextAreaElement;
-  }
-
   // 入力欄の幅を width にして(折り返しが変わり lines 行になる)、大きさが変わったと知らせる
   function wrapTo(input: HTMLTextAreaElement, width: number, lines: number) {
     Object.assign(input, { clientWidth: width, scrollHeight: lines * LINE });

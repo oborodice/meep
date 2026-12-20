@@ -4,18 +4,22 @@ export const NOTICE_SHOWN_MS = 3_000;
 // しばらく出してから消すもの(読み上げの知らせ・同期の結果等)。
 // 消す前にまた出したら、そこから数え直す(前に出したときの時間で、新しく出したものを消さないため)
 export class ShownFor {
-  shown = $state(false);
+  #shown = $state(false);
   #timer: ReturnType<typeof setTimeout> | undefined;
 
+  get shown(): boolean {
+    return this.#shown;
+  }
+
   show(): void {
-    this.shown = true;
+    this.#shown = true;
     clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => (this.shown = false), NOTICE_SHOWN_MS);
+    this.#timer = setTimeout(() => (this.#shown = false), NOTICE_SHOWN_MS);
   }
 
   // 時間を待たずに消す。部品を消すときにも呼ぶ(消した後に、消す予定が残らないように)
   hide(): void {
-    this.shown = false;
+    this.#shown = false;
     clearTimeout(this.#timer);
   }
 }
