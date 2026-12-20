@@ -248,7 +248,7 @@ describe("消す", () => {
 describe("端末に書けなかったとき", () => {
   it("足したカテゴリは、少し置いて書き直し、書けたら、ほかのタブに知らせる(読み込み直しても失わないように)", async () => {
     const { categories, getCategory, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     const added = categories.add("買い物")!;
     await idle();
@@ -262,7 +262,7 @@ describe("端末に書けなかったとき", () => {
 
   it("書き直しを待っている間に名前を変え直したら、後の名前だけを書く(前の名前の書き直しで戻さない)", async () => {
     const { categories, getCategory, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     const freeSpace = helpers.failWrites();
     categories.rename("b", "書けなかった名前");
     await idle();
@@ -276,7 +276,7 @@ describe("端末に書けなかったとき", () => {
 
   it("書き直すまでに、受け取った変更で置き換わったカテゴリは、書き直さない(受け取った行を、また送らないように)", async () => {
     const { categories, getCategory, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     categories.rename("b", "書けなかった名前");
     await idle();
@@ -290,7 +290,7 @@ describe("端末に書けなかったとき", () => {
 
   it("書き直すまでに、ほかで消されたカテゴリは、書き直さない(消されたカテゴリを戻さないように)", async () => {
     const { categories, getCategory, helpers, categoryHelpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     categories.rename("b", "書けなかった名前");
     await idle();
@@ -303,7 +303,7 @@ describe("端末に書けなかったとき", () => {
 
   it("消したカテゴリは、少し置いて消し直し、消せたら、ほかのタブに知らせる", async () => {
     const { categories, getCategory, getOutbox, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     categories.remove("b");
     await idle();
@@ -317,7 +317,7 @@ describe("端末に書けなかったとき", () => {
 
   it("消し直すまでに、ほかで戻されたカテゴリは、消さない", async () => {
     const { categories, getCategory, helpers, RETRY_DELAY_MS } = await loadThree();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     helpers.failNextWrite();
     categories.remove("b");
     await idle();
@@ -336,7 +336,7 @@ describe("端末に書けなかったとき", () => {
     "書けないままなら、全てのタブの保存を待つ処理(サインアウト)が、書けていないものとして数える(%s)",
     async (_, change) => {
       const { categories, memos, helpers } = await loadThree();
-      vi.spyOn(console, "error").mockImplementation(() => {});
+      silenceErrors();
       helpers.failWrites();
       const id = change(categories);
       await idle();
