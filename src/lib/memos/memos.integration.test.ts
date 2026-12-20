@@ -706,6 +706,16 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
     expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
   });
 
+  it("端末から消せなければ、ほかのタブに知らせない(知らせを受けたタブが、端末に残っているメモを画面から外さないように)", async () => {
+    const { memos, getMemo, helpers } = await loadThree();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    helpers.failNextWrite();
+    memos.deleteForever("b");
+    await idle();
+    expect(await getMemo("b")).toBeDefined();
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+
   it("ゴミ箱の中のメモも消す。取り消しを出していれば消す(もう戻せないため)", async () => {
     const { memos, getMemo } = await loadThree();
     memos.moveToTrash("b");

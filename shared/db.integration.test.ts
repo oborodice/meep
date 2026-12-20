@@ -5,6 +5,8 @@ import {
   applyRemoteMemos,
   applyRemoteCategories,
   deleteAll,
+  deleteCategory,
+  deleteMemo,
   getAllCategories,
   getAllMemos,
   getCategory,
@@ -16,6 +18,7 @@ import {
   onQueued,
   onWriteFailed,
   onYielded,
+  putCategory,
   putImage,
   putMemo,
   putReceivedImage,
@@ -152,6 +155,23 @@ describe("書き込みと送信待ち", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     failNextWrite();
     await expect(putMemo(memo("a"))).resolves.toBeUndefined();
+  });
+
+  // 呼ぶ側は、書けたときだけほかのタブに知らせる(知らせを受けたタブは、消したものを読み直さずに画面から外すため)
+  it("メモの削除・カテゴリの保存と削除は、書けたかを返す。失敗しても投げない", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await save(memo("a"));
+    await expect(putCategory(category("c"))).resolves.toBe(true);
+
+    failNextWrite();
+    await expect(putCategory(category("c"))).resolves.toBe(false);
+    failNextWrite();
+    await expect(deleteMemo("a")).resolves.toBe(false);
+    failNextWrite();
+    await expect(deleteCategory("c")).resolves.toBe(false);
+
+    await expect(deleteMemo("a")).resolves.toBe(true);
+    await expect(deleteCategory("c")).resolves.toBe(true);
   });
 
   it("片方だけ残らない: 途中で失敗したら、メモも送信待ちも残さない", async () => {

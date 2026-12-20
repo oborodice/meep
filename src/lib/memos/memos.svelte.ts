@@ -216,9 +216,12 @@ function cancelSave(id: string): void {
   pendingSaves.delete(id);
 }
 
-// 端末から消し、送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる
+// 端末から消し、送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。
+// 書けなかったら知らせない(知らせを受けたタブは、端末を読み直さずに画面から外すため、端末に残っているメモが消えて見える)
 function deleteNow(id: string): void {
-  void deleteMemo(id).then(() => otherTabs.notify({ saved: [], deleted: [id] }));
+  void deleteMemo(id).then((written) => {
+    if (written) otherTabs.notify({ saved: [], deleted: [id] });
+  });
 }
 
 // 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除された・ほかで戻されたとき)
