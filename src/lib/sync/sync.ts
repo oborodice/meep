@@ -3,6 +3,7 @@ import {
   applyRemoteMemos,
   applyRemoteCategories,
   getSeq,
+  isClosed,
   onQueued,
   onWriteFailed,
   onYielded,
@@ -237,7 +238,8 @@ async function storeReceived<T>(write: Promise<T>): Promise<T> {
   try {
     return await write;
   } catch (error) {
-    syncStatus.setReceiveSaveFailed();
+    // 接続を閉じた後(新しい版・サインアウトに譲った)は、書けないのが当たり前のため、知らせない
+    if (!isClosed()) syncStatus.setReceiveSaveFailed();
     throw error;
   }
 }

@@ -245,6 +245,17 @@ describe("受け取った分を端末に保存できなかったか", () => {
     flushSync();
     expect(seen).toEqual([false, true, false]);
   });
+
+  it("このタブで書いたものの保存の失敗(ownSaveFailed)には数えない", async () => {
+    const { syncStatus } = await load();
+    syncStatus.setReceiveSaveFailed();
+    expect(syncStatus.ownSaveFailed).toBe(false);
+    syncStatus.setWritesFailing(true);
+    expect(syncStatus.ownSaveFailed).toBe(true);
+    syncStatus.setWritesFailing(false);
+    syncStatus.setImageSaveFailed(true);
+    expect(syncStatus.ownSaveFailed).toBe(true);
+  });
 });
 
 describe("画面が古いか", () => {

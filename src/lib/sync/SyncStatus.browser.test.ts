@@ -158,10 +158,16 @@ describe("端末からの読み込みの失敗", () => {
     fakeSyncStatus.loadFailed = true;
     await render(SyncStatus);
     await expect.element(urgent).toHaveTextContent(`${LOAD_FAILED}再読み込みする`);
-    fakeSyncStatus.saveFailed = true;
+    Object.assign(fakeSyncStatus, { saveFailed: true, ownSaveFailed: true });
     await expect
       .poll(() => urgent.element().textContent?.trim())
       .toBe(`${LOAD_FAILED}${UNSAVED}再読み込みする`);
+  });
+
+  it("受け取った分だけを保存できなかったときは、書いた内容が残らないとは足さない", async () => {
+    Object.assign(fakeSyncStatus, { loadFailed: true, saveFailed: true });
+    await render(SyncStatus);
+    await expect.element(urgent).toHaveTextContent(`${LOAD_FAILED}再読み込みする`);
   });
 
   it("画面が古いときは、そちらを先に出す(更新すれば、読み込み直すことにもなるため)", async () => {

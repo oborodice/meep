@@ -3,6 +3,7 @@ import {
   deleteMemo,
   getAllMemos,
   getMemosByIds,
+  isClosed,
   putImage,
   putMemo,
   type AppliedChanges,
@@ -15,7 +16,7 @@ import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
-import { cancelRetry, hasYielded, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
+import { cancelRetry, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;
@@ -99,9 +100,9 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
       case "failed":
         if (indexOf(memo.id) === -1) break;
         markChanged(memo.id, ...stored);
-        setWriteFailed(memo.id, !hasYielded());
+        setWriteFailed(memo.id, !isClosed());
         // 編集の保存を待っていれば、それが一緒に書く
-        if (!hasYielded() && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
+        if (!isClosed() && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
         break;
     }
     // 書き直しを待たせてから外す(一度外すと、持ち直すまでに、サインアウトが排他で取れてしまう)

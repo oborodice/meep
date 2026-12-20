@@ -72,7 +72,7 @@
     if (!syncStatus.loadFailed) return null;
     // 保存にも失敗していたら、データベースを開けていないことが多く、打った内容は残らない。
     // 保存の失敗の知らせは、これの後ろに隠れるため、ここで伝える(残っていると思って再読み込みし、打った内容をなくさないように)
-    const unsaved = syncStatus.saveFailed
+    const unsaved = syncStatus.ownSaveFailed
       ? "新しく書いた内容も、この端末に保存できていません。"
       : "";
     return { text: `この端末に保存したメモを読み込めませんでした。${unsaved}`, urgent: true };

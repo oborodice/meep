@@ -104,6 +104,11 @@ function listeners<A extends unknown[] = []>() {
 
 // 接続を閉じたか(新しい版・サインアウトに譲った)。閉じた後の書き込みは、全て失敗する(Service Worker は、次に使うときに開き直す)
 let yielded = false;
+// 画面が、閉じた後の書き込みの失敗を、書き直さず、知らせないために使う。
+// ほかのタブのサインアウトに譲ったときは、譲ったことを知らせない(onYielded)ため、こちらで確かめる
+export function isClosed(): boolean {
+  return yielded;
+}
 
 // 新しい版に譲ったこと・サインアウトでデータベースを消せなかったことを知らせる先(画面は「画面が古い」にし、書くのを止める)
 const yieldedListeners = listeners();

@@ -3,18 +3,16 @@ import { stubBrowser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { SIGN_OUT_WAIT_MS } from "./edit-locks";
 
-// 端末の保存の代わり。譲ったことを知らせる先だけを使う
-const yieldedListeners: (() => void)[] = [];
-vi.mock("#shared/db", () => ({
-  onYielded: (listener: () => void) => yieldedListeners.push(listener),
-}));
+// 端末の保存の代わり。接続を閉じたかだけを使う
+let closed = false;
+vi.mock("#shared/db", () => ({ isClosed: () => closed }));
 
 beforeEach(() => {
   useFakeClock();
   stubBrowser();
   // 書き込みの印とロックはファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules();
-  yieldedListeners.length = 0;
+  closed = false;
 });
 
 async function load() {
@@ -105,12 +103,16 @@ describe("書き込みと書き直し(writeWithRetry)", () => {
     expect(waiting.result).toEqual([]);
   });
 
-  it("端末の保存を譲った後に書けなければ、書き直さず、サインアウトも待たせない", async () => {
-    const { writeWithRetry, waitForEditsInAllTabs, RETRY_DELAY_MS } = await load();
-    for (const listener of yieldedListeners) listener();
+  it("端末の接続を閉じた後に書けなければ、書き直さず、失敗とせず、サインアウトも待たせない", async () => {
+    const { writeWithRetry, waitForEditsInAllTabs, onFailedWritesChanged, RETRY_DELAY_MS } =
+      await load();
+    const failing = vi.fn();
+    onFailedWritesChanged(failing);
+    closed = true;
     const write = writes(false);
     writeWithRetry("a", write);
     await idle();
+    expect(failing).not.toHaveBeenCalledWith(true);
     const waiting = startWaiting(waitForEditsInAllTabs);
     await advanceClock(RETRY_DELAY_MS * 3);
     expect(write).toHaveBeenCalledOnce();
