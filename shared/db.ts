@@ -398,7 +398,7 @@ function writeWithOutbox<S extends OutboxStore, R>(
 // 中身を空にするだけでは、ほかのタブ(・Service Worker)が、消した後に保存を待っていたメモ等を書き戻せるため、
 // ほかの接続には、新しい版のときと同じく譲って閉じてもらい(blocking)、閉じ終えてから消す。このタブの接続も閉じる
 // (この後の書き込みは失敗するが、読み込み直す前のため、失敗としては知らせない)
-export async function deleteAll(): Promise<void> {
+export async function deleteDatabase(): Promise<void> {
   yielded = true;
   // 今の接続を閉じる(connection() は、譲った後の Service Worker では、新しく開いてしまう)
   (await db).close();
