@@ -1,0 +1,144 @@
+# Installing Meep
+
+This guide shows how to set up your own Meep on Cloudflare (Workers, D1 and R2) and keep it running.
+
+## Requirements
+
+To deploy, you need:
+
+- a Cloudflare account (the free plan is enough)
+- git
+- [mise](https://mise.jdx.dev), which installs the Node.js version the project uses
+
+To use it, you need one of these browsers:
+
+- Safari 17 or later
+- Chrome 120 or later, or another browser built on Chromium 120 or later (Edge, Brave, …)
+- Firefox 125 or later
+
+Meep is mainly used and tested on Chromium browsers, on Android and desktop. Safari (including iPhone) and Firefox haven't been checked by hand.
+
+## Deploy
+
+You deploy from your own machine with the [`cf`](https://www.npmjs.com/package/cf) CLI, which `npm ci` installs.
+
+```console
+$ git clone https://github.com/oborodice/meep.git
+$ cd meep
+$ mise install
+$ npm ci
+$ npx cf auth login                                # opens the browser; sign in and allow access
+$ cp .dev.vars.example .dev.vars.production        # then set PASSPHRASE and API_TOKEN in it
+$ npm run deploy
+```
+
+- For `PASSPHRASE`, use a long, hard-to-guess phrase. Generate `API_TOKEN` with `openssl rand -hex 32`.
+- To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now; it can't be changed later without starting over.
+- `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
+
+Then create the tables. Until you do, signing in and syncing fail with a 500 error. Look up the database ID and apply the migrations:
+
+```console
+$ npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
+$ npx cf d1 migrations apply <database-id>         # answer Yes when it asks to continue
+```
+
+Open the URL that `npm run deploy` printed and sign in with your passphrase.
+
+## Configuration
+
+Your own settings go in two files. Both are ignored by git, so `git pull` never conflicts with them.
+
+### Settings (`app.config.local.ts`)
+
+Create `app.config.local.ts` next to [`app.config.ts`](../app.config.ts). It overrides the defaults there, so set only the settings you want to change.
+
+| Setting        | Default                          | Used for                                                                              |
+| :------------- | :------------------------------- | :------------------------------------------------------------------------------------ |
+| `name`         | `Meep`                           | the tab title, the home-screen name, the sign-in screen and the app's notices         |
+| `description`  | `A simple, card-style notes app` | the manifest's description, which some browsers show when installing the app          |
+| `resourceName` | `meep`                           | the names of the Worker and the D1 database; the R2 bucket is `<resourceName>-images` |
+
+For example, to rename the app:
+
+```ts
+import type { AppConfig } from "./app.config.ts";
+export default { name: "My Notes" } satisfies Partial<AppConfig>;
+```
+
+- Set `resourceName` before the first deploy. Changing it later creates a new Worker, D1 database and R2 bucket; existing data is not moved.
+- To host more than one Meep on the same Cloudflare account, give each a different `resourceName`.
+- The other settings are read when the app is built, so run `npm run deploy` again after changing them.
+
+### Secrets (`.dev.vars.production`)
+
+Create `.dev.vars.production` by copying [`.dev.vars.example`](../.dev.vars.example). It holds the two secrets, which `npm run deploy` uploads:
+
+| Secret       | Used for                          |
+| :----------- | :-------------------------------- |
+| `PASSPHRASE` | signing in                        |
+| `API_TOKEN`  | the [external API](#external-api) |
+
+- Both are required, even if you don't use the API; without them, the deploy stops.
+- Use only letters and digits in `API_TOKEN`.
+
+## External API
+
+Other tools can list memos and move them to the trash through `/api/v1` on your app's URL. Send [`API_TOKEN`](#secrets-devvarsproduction) in the `Authorization` header with every request:
+
+```console
+$ curl -H "Authorization: Bearer <API_TOKEN>" https://meep.<your-subdomain>.workers.dev/api/v1/memos
+```
+
+See the [API reference](https://oborodice.github.io/meep/) for every endpoint. It is generated from [`openapi.yml`](../openapi.yml) (OpenAPI 3.1).
+
+## Maintenance
+
+### Updating
+
+To update to the latest version, run these in your clone:
+
+```console
+$ git pull
+$ mise install                                     # in case the Node.js version changed
+$ npm ci
+$ npx cf d1 migrations apply <database-id>         # the ID from npx cf d1 list; does nothing if nothing is new
+$ npm run deploy
+```
+
+Apply the migrations before deploying, so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
+
+### Logs
+
+To watch requests and errors as they happen:
+
+```console
+$ npx cf observability tail --worker meep          # use your resourceName if you changed it
+```
+
+### Locking out a lost device
+
+A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. First, list the devices:
+
+```console
+$ npx cf d1 query <database-id> --sql "SELECT id, user_agent, datetime(created_at / 1000, 'unixepoch') AS signed_in, datetime(last_used_at / 1000, 'unixepoch') AS last_used FROM devices ORDER BY last_used_at DESC"
+```
+
+`user_agent` shows the OS, but Chromium browsers such as Brave all report themselves as Chrome. Tell those apart by when they signed in (in UTC); `last_used` is updated at most once a day.
+
+Then delete the lost device's row:
+
+```console
+$ npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-id>'"
+```
+
+If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos are lost: each device keeps its unsent changes and sends them after you sign in again.
+
+Locking out stops a device from syncing and shows it the sign-in screen, but it doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
+
+### Recreating the D1 database
+
+If you ever delete the D1 database and create it again, every device is signed out. On each device, sign in, then sign out from the menu and sign in once more.
+
+- Signing out clears the device's copy of the memos, along with how far it has synced. Without that, the device keeps asking only for changes newer than what it already has, so it stops receiving changes without noticing.
+- The memos in the old database are gone, and signing out erases the device's copy without asking. It asks only about changes the device hasn't sent yet. Copy out any memos you want to keep before signing out.
