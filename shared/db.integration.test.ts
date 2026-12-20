@@ -791,6 +791,17 @@ describe("ほかのタブのサインアウトがデータベースを消すと�
     expect(yielded).not.toHaveBeenCalled();
   });
 
+  it("譲った後は、知らせなくても、接続を閉じたことにする(この後の書き込みの失敗を、画面が知らせないように)", async () => {
+    await deleteDB(DB_NAME);
+    vi.resetModules();
+    const tab = await import("./db");
+    await tab.getSeq("memos");
+    expect(tab.isClosed()).toBe(false);
+
+    await deleteDB(DB_NAME);
+    expect(tab.isClosed()).toBe(true);
+  });
+
   it("消したタブが消せなかったら、譲ったタブにも知らせる(読み込み直されず、書き込みが失敗し続けるため)", async () => {
     const yielded = await openOtherTab();
     // ほかのタブは、消すのに譲って接続を閉じた後

@@ -1,3 +1,4 @@
+import { deleteDB } from "idb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_TIMEOUT_MS,
@@ -932,6 +933,38 @@ describe("端末への保存の失敗", () => {
     startSync();
     await idle();
     await advanceClock(LARGE_TIMEOUT_MS);
+    expect(syncStatus.saveFailed).toBe(false);
+  });
+});
+
+describe("ほかのタブのサインアウトがデータベースを消したとき", () => {
+  // このタブは譲って接続を閉じ、譲ったことは知らせない(shared/db.ts)
+  it("受け取りの途中で消されて、受け取った分を書けなくても、保存の失敗の知らせを出さない", async () => {
+    const { DB_NAME } = await import("#shared/db");
+    server(async (url) => {
+      if (isPull(url) && !isMemoPull(url)) await deleteDB(DB_NAME);
+      return answers(204, { memos: [], seq: 3 })(url);
+    });
+    silenceErrors();
+    const { startSync, syncStatus, isClosed } = await load();
+    startSync();
+    await idle();
+    expect(isClosed()).toBe(true);
+    expect(syncStatus.saveFailed).toBe(false);
+  });
+
+  it("消された後に書いたメモを書けなくても、書き直さず、保存の失敗の知らせを出さない", async () => {
+    server(answers());
+    silenceErrors();
+    const { startSync, syncStatus, memos, DB_NAME } = await load();
+    const { RETRY_DELAY_MS } = await import("../storage/retry-write");
+    startSync();
+    await idle();
+    await deleteDB(DB_NAME);
+
+    memos.add("a");
+    await idle();
+    await advanceClock(RETRY_DELAY_MS * 3);
     expect(syncStatus.saveFailed).toBe(false);
   });
 });

@@ -65,6 +65,10 @@ export const syncStatus = {
   get saveFailed(): boolean {
     return writesFailing || imageSaveFailed || receiveSaveFailed;
   },
+  // saveFailed のうち、このタブで書いたもの(メモ・カテゴリ・画像)の保存に失敗したままか(受け取った分は含めない)
+  get ownSaveFailed(): boolean {
+    return writesFailing || imageSaveFailed;
+  },
   // 書けずに書き直しを待っているメモ・カテゴリがあるか(edit-locks.ts)
   setWritesFailing(value: boolean): void {
     writesFailing = value;

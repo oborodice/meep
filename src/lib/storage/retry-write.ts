@@ -1,17 +1,8 @@
-import { onYielded } from "#shared/db";
+import { isClosed } from "#shared/db";
 import { setWriteFailed, setWriting } from "./edit-locks";
 
 // 書けなかった保存は、この時間を置いて書き直す。容量の不足等が続く間、失敗の記録と知らせを、頻繁に繰り返さないように
 export const RETRY_DELAY_MS = 5_000;
-
-// 端末のデータベースを新しい版・サインアウトに譲ったか。譲った後の書き込みは全て失敗するため、書き直さない
-// (書き直し続けると、ロックを持ったままになり、ほかのタブのサインアウトが待ち続ける)
-let yielded = false;
-onYielded(() => (yielded = true));
-
-export function hasYielded(): boolean {
-  return yielded;
-}
 
 // 書き込んでいる最中・書き直しを待っている書き込みの印(ID ごとに、最後に始めたもの)
 const latest = new Map<string, symbol>();
@@ -41,7 +32,9 @@ export function writeWithRetry(id: string, write: () => Promise<boolean> | undef
   setWriting(true);
   void writing.then((written) => {
     if (latest.get(id) !== mark) return;
-    if (written || yielded) finish(id);
+    // 接続を閉じた後(新しい版・サインアウトに譲った)は、書き込みが全て失敗するため、書き直さない
+    // (書き直し続けると、ロックを持ったままになり、ほかのタブのサインアウトが待ち続ける)
+    if (written || isClosed()) finish(id);
     else {
       setWriteFailed(id, true);
       retries.set(

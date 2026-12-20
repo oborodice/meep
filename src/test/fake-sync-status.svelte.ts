@@ -19,6 +19,8 @@ const INITIAL = {
   outdated: false,
   // 前回、端末への保存に失敗したか
   saveFailed: false,
+  // このタブで書いたものの保存に失敗したままか
+  ownSaveFailed: false,
   // 起動したときに、端末に保存したものを読み込めなかったか
   loadFailed: false,
   // 同期ボタンを押した結果
