@@ -51,7 +51,7 @@
   function attach(files: File[]): void {
     void attachments.add(files).then(() => {
       const images = attachments.take();
-      if (images.length > 0) memos.addImages(memo.id, images);
+      if (images.length > 0) memos.addImages(memo.id, images, attachments.unsaved);
       if (!removeAfterResize || attachments.resizing) return;
       removeAfterResize = false;
       // 縮められなかった等で、空のまま離れていたら、ここで消す。戻って選んでいれば、また離れたときに確かめる

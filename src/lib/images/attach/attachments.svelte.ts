@@ -22,6 +22,9 @@ export class Attachments {
   #last: Promise<void> = Promise.resolve();
   // 付けられなかった画像の知らせ(縮めていないときに次に選ぶか、空にするまで出す)
   #errors = $state<string[]>([]);
+  // 縮めた画像の元のファイルの名前(付けた後に、端末に保存できなかったと伝えるときに使う)。
+  // 大きい画像で引く(溜めた画像は $state が包んだ別の物になり、その物では引けないため)
+  #names = new WeakMap<Blob, string>();
   // 使い終えたか。縮めている途中に使い終えたら、縮め終えた画像は足さずに捨てる(URL を作ると、片付ける人がいないため)
   #disposed = false;
 
@@ -85,6 +88,7 @@ export class Attachments {
       try {
         const image = await resizeImage(file);
         if (this.#disposed) return;
+        this.#names.set(image.large, file.name);
         this.#items.push({ image, url: URL.createObjectURL(image.thumb) });
       } catch (error) {
         this.#errors.push(errorMessage(file, error));
@@ -104,6 +108,15 @@ export class Attachments {
     this.#items = [];
     return images;
   }
+
+  // 取り出した画像のうち、端末に保存できずメモに付かなかったものを伝える(memos の onUnsaved。分かるのは取り出した・空にした後)
+  unsaved = (images: readonly ResizedImage[]): void => {
+    if (this.#disposed) return;
+    for (const image of images)
+      this.#errors.push(
+        `${this.#names.get(image.large)}: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。`,
+      );
+  };
 
   // 付けた画像と知らせを空にする(メモを追加したとき)
   clear(): void {

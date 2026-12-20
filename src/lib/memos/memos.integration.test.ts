@@ -172,6 +172,40 @@ describe("画像を付けて書く", () => {
     expect(await getOutbox()).toHaveLength(2);
   });
 
+  it("端末に書けなかった画像を、付けたときに渡したもので知らせる", async () => {
+    const { memos, helpers } = await load();
+    silenceErrors();
+    helpers.failNextWrite();
+    const images = [resized("a"), resized("b")];
+    const onUnsaved = vi.fn();
+    memos.add("本文", null, images, onUnsaved);
+
+    await idle();
+    expect(onUnsaved).toHaveBeenCalledExactlyOnceWith([images[0]]);
+  });
+
+  it("画像を全て書けず空になったメモは、保存も送信もせず、一覧からも外す(書く欄が空のメモを追加しないのと同じ)", async () => {
+    const { memos, getMemo, getOutbox, helpers } = await load();
+    silenceErrors();
+    helpers.failNextWrite();
+    const added = memos.add(" ", null, [resized("a")]);
+
+    await idle();
+    expect(inList(memos, added.id)).toBeUndefined();
+    expect(await getMemo(added.id)).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("本文があれば、画像を全て書けなくても、本文だけで保存する", async () => {
+    const { memos, getMemo, helpers } = await load();
+    silenceErrors();
+    helpers.failNextWrite();
+    const added = memos.add("本文", null, [resized("a")]);
+
+    await idle();
+    expect(await getMemo(added.id)).toEqual({ ...added, images: [] });
+  });
+
   it("画像を書き終える前に1枚外しても、メモは消えずに、外した後の中身で保存する(後の保存も、画像を書き終えるのを待つ)", async () => {
     const { memos, getMemo } = await load();
     const added = memos.add("", null, [resized("a"), resized("b")]);
@@ -235,6 +269,30 @@ describe("カードで画像を付け足す・外す", () => {
     const b = { ...writtenAt("b", 2), updatedAt: NOW, images: [memoImage("i1"), memoImage("i2")] };
     expect(await getMemo("b")).toEqual(b);
     expect(inList(memos, "b")).toEqual(b);
+  });
+
+  it("端末に書けなかった画像を、付けたときに渡したもので知らせる", async () => {
+    const { memos, helpers } = await loadWithImages();
+    silenceErrors();
+    helpers.failNextWrite();
+    const images = [resized("x")];
+    const onUnsaved = vi.fn();
+    memos.addImages("b", images, onUnsaved);
+
+    await idle();
+    expect(onUnsaved).toHaveBeenCalledExactlyOnceWith(images);
+  });
+
+  it("画像を全て書けず空になったメモでも、カードのメモは消さない(空のカードは、カードから離れたときに消す)", async () => {
+    const { memos, getMemo, helpers } = await loadWithImages([]);
+    memos.updateBody("b", "");
+    silenceErrors();
+    helpers.failNextWrite();
+    memos.addImages("b", [resized("x")]);
+
+    await idle();
+    expect(inList(memos, "b")?.images).toEqual([]);
+    expect(await getMemo("b")).toEqual(inList(memos, "b"));
   });
 
   it("付け足した画像は、すぐに端末から読める(カードのサムネイルが、付けた直後に読むため)", async () => {

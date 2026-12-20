@@ -302,6 +302,19 @@ describe("画像を付ける・外す", () => {
     await expect.element(imageErrors).toBeInTheDocument();
   });
 
+  it("付け足した後に端末に保存できなかった画像を、名前を添えて伝える", async () => {
+    await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [imageFile("a"), imageFile("b")]);
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    const [, images, onUnsaved] = vi.mocked(memos.addImages).mock.lastCall!;
+    onUnsaved!([images[0]]);
+    // 知らせの文は attachments のテストで確かめている。ここは、保存できなかった画像の名前を伝えているか
+    await expect.element(imageErrors).toBeInTheDocument();
+    expect(imageErrors.element().textContent).toContain("a:");
+    expect(imageErrors.element().textContent).not.toContain("b:");
+  });
+
   it("「×」を押すと、その画像を外す。押しても本文を選んだまま(続けて外せるように)", async () => {
     await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
     await userEvent.click(input);

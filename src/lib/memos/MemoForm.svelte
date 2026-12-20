@@ -77,7 +77,7 @@
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
     if (!canAdd) return;
-    memos.add(body, categoryId, attachments.images);
+    memos.add(body, categoryId, attachments.images, attachments.unsaved);
     body = "";
     attachments.clear();
     // 欄が空になり選択も残るため、読み上げでは追加できたか分からない(見える人は、新しいカードで分かる)

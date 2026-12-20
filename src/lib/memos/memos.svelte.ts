@@ -8,7 +8,7 @@ import {
   type AppliedChanges,
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
-import { categoryOf, isTooLong, type Memo } from "#shared/memo";
+import { categoryOf, isEmptyMemo, isTooLong, type Memo } from "#shared/memo";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
@@ -45,6 +45,8 @@ const heldBodies = new Map<string, string>();
 const imageWrites = new Map<string, Promise<void>>();
 // 端末に書けなかった画像の ID
 const failedImages = new Set<string>();
+// 端末に書けなかった画像(付けたときに渡したもの)を受け取る
+type UnsavedImages = (images: readonly ResizedImage[]) => void;
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -64,11 +66,14 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
   writing.set(memo.id, inFlight);
   updateEditsLock();
-  const put = () =>
-    putMemo(
-      { ...memo, images: memo.images.filter((image) => !failedImages.has(image.id)) },
-      stored,
-    );
+  // 画像を書き終えるのを待つ間に一覧から外れたら、書かない(ほかで消された・画像が全て書けず空になった新しいメモを、作り直さないように)
+  const put = (): ReturnType<typeof putMemo> =>
+    indexOf(memo.id) === -1
+      ? Promise.resolve({ kind: "gone" })
+      : putMemo(
+          { ...memo, images: memo.images.filter((image) => !failedImages.has(image.id)) },
+          stored,
+        );
   const imagesWritten = imageWrites.get(memo.id);
   void (imagesWritten ? imagesWritten.then(put) : put()).then((result) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
@@ -115,8 +120,14 @@ function keptFields(id: string): Set<MemoField> {
 }
 
 // 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモ(memoId)に持たせる形。
-// 書けなかった画像は、書き終えたときに画面のメモから外す
-function storeImages(memoId: string, images: readonly ResizedImage[]): MemoImage[] {
+// 書けなかった画像は、書き終えたときに画面のメモから外し、onUnsaved に渡す(付けた画面が、どの画像が付かなかったかを伝える)。
+// discardIfEmpty なら(まだ保存していない新しいメモ)、外して空になったメモは保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)
+function storeImages(
+  memoId: string,
+  images: readonly ResizedImage[],
+  onUnsaved?: UnsavedImages,
+  discardIfEmpty = false,
+): MemoImage[] {
   const stored = images.map(({ large, thumb, width, height, type }) => {
     const id = crypto.randomUUID();
     const written = putImage(id, { large, thumb }).then((ok) => {
@@ -127,10 +138,16 @@ function storeImages(memoId: string, images: readonly ResizedImage[]): MemoImage
   const done = Promise.all([imageWrites.get(memoId), ...stored.map(({ written }) => written)]).then(
     () => {
       if (imageWrites.get(memoId) === done) imageWrites.delete(memoId);
+      const unsaved = images.filter((_, j) => failedImages.has(stored[j].image.id));
+      if (unsaved.length > 0) onUnsaved?.(unsaved);
       const i = indexOf(memoId);
       if (i === -1) return;
       const kept = all[i].images.filter((image) => !failedImages.has(image.id));
-      if (kept.length < all[i].images.length) all[i] = { ...all[i], images: kept };
+      if (kept.length === all[i].images.length) return;
+      if (discardIfEmpty && isEmptyMemo(all[i].body, kept.length)) {
+        forget(memoId);
+        updateEditsLock();
+      } else all[i] = { ...all[i], images: kept };
     },
   );
   imageWrites.set(memoId, done);
@@ -270,8 +287,14 @@ export const memos = {
     loaded = true;
   },
 
-  // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける
-  add(body: string, categoryId: string | null = null, images: readonly ResizedImage[] = []): Memo {
+  // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける。
+  // 端末に書けなかった画像は onUnsaved に渡す。そのため空になったメモ(画像だけのメモ)は、保存せずに一覧から外す
+  add(
+    body: string,
+    categoryId: string | null = null,
+    images: readonly ResizedImage[] = [],
+    onUnsaved?: UnsavedImages,
+  ): Memo {
     const now = Date.now();
     const id = crypto.randomUUID();
     const memo: Memo = {
@@ -281,7 +304,7 @@ export const memos = {
       updatedAt: now,
       trashedAt: null,
       categoryId,
-      images: storeImages(id, images),
+      images: storeImages(id, images, onUnsaved, true),
     };
     all.unshift(memo);
     storeMemo(memo, MEMO_FIELDS);
@@ -305,13 +328,13 @@ export const memos = {
   },
 
   // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像を端末に書き終えたら、メモもすぐ残す)。
-  // 上限の枚数を超える分は付けない(サーバが受け付けず、送れなくなるため。ふつうは画面が先に止める)
-  addImages(id: string, images: readonly ResizedImage[]): void {
+  // 上限の枚数を超える分は付けない(サーバが受け付けず、送れなくなるため。ふつうは画面が先に止める)。端末に書けなかった画像は onUnsaved に渡す
+  addImages(id: string, images: readonly ResizedImage[], onUnsaved?: UnsavedImages): void {
     const i = indexOf(id);
     if (i === -1) return;
     const room = MAX_IMAGES - all[i].images.length;
     if (images.length === 0 || room <= 0) return;
-    setImages(i, [...all[i].images, ...storeImages(id, images.slice(0, room))]);
+    setImages(i, [...all[i].images, ...storeImages(id, images.slice(0, room), onUnsaved)]);
   },
 
   // 画像を1枚外し、すぐ保存する。外した画像は、端末からはすぐ、サーバからは毎日の定期処理で消える

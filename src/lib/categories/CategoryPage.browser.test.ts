@@ -57,7 +57,7 @@ it("書いたメモは、このカテゴリに入れる", async () => {
   await render(CategoryPage, { id: "c1" });
   await memoInput.fill("本文");
   await page.getByRole("button", { name: "追加" }).click();
-  expect(fakeMemos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", []);
+  expect(fakeMemos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", [], expect.any(Function));
 });
 
 it("メモがなければ、書くとここに入ると伝える", async () => {
