@@ -107,7 +107,17 @@ let yielded = false;
 
 // 新しい版に譲ったこと・サインアウトでデータベースを消せなかったことを知らせる先(画面は「画面が古い」にし、書くのを止める)
 const yieldedListeners = listeners();
-export const onYielded = yieldedListeners.add;
+// 譲ったことを知らせたか。後から登録した先にも、すぐ知らせる
+// (起動したときに新しい版で開けなかったことは、画面の同期を始める前に分かることがあるため)
+let yieldNotified = false;
+export function onYielded(listener: () => void): void {
+  yieldedListeners.add(listener);
+  if (yieldNotified) listener();
+}
+function notifyYielded(): void {
+  yieldNotified = true;
+  yieldedListeners.notify();
+}
 
 export const DB_NAME = "meep";
 
@@ -156,9 +166,18 @@ function open() {
     // 閉じた後に打った内容は保存できないため、譲ったことを知らせる(黙って消えないように)
     blocking() {
       yielded = true;
-      yieldedListeners.notify();
+      notifyYielded();
       void opening.then((db) => db.close());
     },
+  });
+  // 既に新しい版になっていたら(新しい版の Service Worker が、交代を待つ間に開いた後に、古い画面を読み込み直した等)、
+  // 新しい版に譲ったときと同じく知らせる。読み込みの失敗として知らせると、読み込み直しても同じ失敗を繰り返すため
+  // (古いと知らせれば、更新ボタンから新しい版に替われる)
+  opening.catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === "VersionError") {
+      yielded = true;
+      notifyYielded();
+    }
   });
   return opening;
 }
@@ -407,7 +426,7 @@ export async function deleteDatabase(): Promise<void> {
     (await db).close();
     await deleteDB(DB_NAME);
   } catch (error) {
-    yieldedListeners.notify();
+    notifyYielded();
     throw error;
   }
 }

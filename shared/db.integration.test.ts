@@ -699,6 +699,8 @@ describe("全部消す(deleteDatabase。このファイルの最後)", () => {
   it("消せなかったら、新しい版に譲ったときと同じく知らせる(この後の書き込みが、黙って失敗し続けないように)", async () => {
     const yielded = vi.fn();
     onYielded(yielded);
+    // 前のテストで新しい版に譲ったため、登録したときにも知らせる。消せなかったときの知らせだけを数える
+    yielded.mockClear();
     const failure = new DOMException("Failed", "UnknownError");
     vi.spyOn(indexedDB, "deleteDatabase").mockImplementationOnce(() => {
       throw failure;
@@ -728,5 +730,33 @@ describe("Service Worker は、譲った後に開き直す(このファイルの
 
     putMemo(memo("b"));
     await vi.waitFor(async () => expect(await getMemo("b")).toEqual(memo("b")));
+  });
+});
+
+// 「Service Worker は、譲った後に開き直す」の後に置く。データベースをこの版より新しくして、戻さないため
+describe("開いたときに、既に新しい版になっていたら(このファイルの最後)", () => {
+  it("新しい版に譲ったときと同じく知らせる。開けなかった後に登録した先にも知らせる(画面は、同期を後から始めるため)", async () => {
+    await openNewerVersion();
+    vi.resetModules();
+    const fresh = await import("./db");
+    const before = vi.fn();
+    fresh.onYielded(before);
+
+    await expect(fresh.getSeq("memos")).rejects.toMatchObject({ name: "VersionError" });
+    expect(before).toHaveBeenCalledOnce();
+    const after = vi.fn();
+    fresh.onYielded(after);
+    expect(after).toHaveBeenCalledOnce();
+  });
+
+  it("その後の書き込みの失敗は、失敗としては知らせない(古いと知らせたため)", async () => {
+    const error = silenceErrors();
+    const { onWriteFailed, putMemo: put } = await import("./db");
+    const failed = vi.fn();
+    onWriteFailed(failed);
+
+    put(memo("a"));
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+    expect(failed).not.toHaveBeenCalled();
   });
 });

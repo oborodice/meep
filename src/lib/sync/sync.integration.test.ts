@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   API_TIMEOUT_MS,
   LARGE_TIMEOUT_MS,
@@ -8,7 +8,7 @@ import {
 import { silenceErrors } from "#shared/test/console";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
-import { deleteDB } from "idb";
+import { deleteDB, openDB } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "../auth/signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
@@ -846,6 +846,21 @@ describe("新しい版に端末の保存を譲ったとき", () => {
 
     await deleteDB(DB_NAME);
     expect(await pollLockFree()).toBe(true);
+  });
+
+  it("開く前に新しい版になっていても、同期を始めたら、画面が古いことにする(古い画面を読み込み直したとき)", async () => {
+    server(answers());
+    silenceErrors();
+    const { DB_NAME } = await import("#shared/db");
+    (await openDB(DB_NAME, 1000)).close();
+    // 次のテストで読み込み直したアプリが、今の版で作り直せるように(このテストが落ちても)
+    onTestFinished(() => deleteDB(DB_NAME));
+    vi.resetModules();
+    const { startSync, syncStatus, getSeq } = await load();
+    await getSeq("memos").catch(() => {});
+
+    startSync();
+    expect(syncStatus.outdated).toBe(true);
   });
 });
 
