@@ -3,6 +3,7 @@ import { OUTDATED_STATUS } from "#shared/build";
 import { deleteDatabase, getOutbox } from "#shared/db";
 import { memos } from "../memos/memos.svelte";
 import { markOutdated, pauseSync, resumeSync, syncNow } from "../sync/sync";
+import { reloadPage } from "../reload";
 import { syncStatus } from "../sync/sync-status.svelte";
 import { session } from "./session.svelte";
 
@@ -89,7 +90,7 @@ export async function signOut({ discardUnsent = false } = {}): Promise<SignOutRe
 
   // ほかのタブは、この印が変わったのを見て読み込み直す(session.svelte.ts)
   session.signedOut();
-  location.reload();
+  reloadPage();
   return { kind: "ok" };
 }
 

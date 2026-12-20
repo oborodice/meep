@@ -13,10 +13,8 @@ import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
-import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "./edit-locks";
-import { cancelRetry, hasYielded, RETRY_DELAY_MS, writeWithRetry } from "./retry-write";
-
-export { RETRY_DELAY_MS };
+import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
+import { cancelRetry, hasYielded, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;

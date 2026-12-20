@@ -1,5 +1,6 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
+import { reloadPage } from "../reload";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 
 // この端末でサインインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
@@ -25,7 +26,7 @@ addEventListener("storage", (e) => {
     for (const listener of signedInElsewhere) listener();
     return;
   }
-  location.reload();
+  reloadPage();
 });
 
 // 端末に覚えておく印と、サインインが要るかを一緒に変える

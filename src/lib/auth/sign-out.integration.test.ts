@@ -5,7 +5,7 @@ import { stubBrowser } from "../../test/browser";
 import { SIGNED_IN_KEY } from "./signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
-import { SIGN_OUT_WAIT_MS } from "../memos/edit-locks";
+import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 
 // 画面の読み込み直し(location.reload)の代わり
 const reload = vi.fn();
@@ -25,6 +25,7 @@ async function load() {
     ...(await import("./sign-out")),
     ...(await import("./session.svelte")),
     ...(await import("../memos/memos.svelte")),
+    ...(await import("../storage/retry-write")),
     ...(await import("../sync/sync")),
     ...(await import("../sync/sync-status.svelte")),
     ...(await import("#shared/db")),
