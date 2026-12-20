@@ -1,24 +1,36 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
+import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 
 // この端末でサインインしたことがあるかを、端末に覚えておく。端末トークンの Cookie は JS から読めない(HttpOnly)ため。
 // 覚えていなければ、開いた時点でサインイン画面を出す(サーバの 401 を待つと、その間いつもの画面が一瞬見えるため)。
-// 覚えていても、トークンが切れていれば 401 でサインイン画面に切り替わる
-const SIGNED_IN_KEY = "meep:signed-in";
+// 覚えていても、トークンが切れていれば 401 でサインイン画面に切り替わる。
+// 401 では印を消さずに EXPIRED にする。消すとサインアウトと見分けられず、ほかのタブを読み込み直させて、書きかけを失わせるため
 
 // サインインが要るかどうか。サーバが 401 を返したら立て(sync.ts)、サインインし直したら下ろす
-let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) === null);
+let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) !== SIGNED_IN);
 
-// ほかのタブでサインイン・サインアウトして印が変わったら、読み込み直す(サインアウトならサインイン画面に、サインインならメモの画面にする。
-// サインアウトしたタブは、端末のデータを消してから印を変えるため、読み込み直した後に、消す前のデータは出ない)
+// ほかのタブでサインインし直したときに呼ぶ(sync.ts が、止めていた同期を再開する)
+const signedInElsewhere: (() => void)[] = [];
+
+// ほかのタブでサインアウトしたら、読み込み直す(サインアウトしたタブは、端末のデータを消してから印を消すため、
+// 読み込み直した後に、消す前のデータは出ない)。初めてサインインしたときも読み込み直す(メモの画面にする)。
+// ほかのタブの 401 では何もしない(このタブはまだ使えるかもしれず、要るならこのタブの 401 で切り替わる)。
+// 401 の後にほかのタブでサインインし直したら、読み込み直さずにメモの画面に戻す(書きかけを残すため)
 addEventListener("storage", (e) => {
-  if (e.key === SIGNED_IN_KEY) location.reload();
+  if (e.key !== SIGNED_IN_KEY || e.newValue === EXPIRED) return;
+  if (e.oldValue === EXPIRED && e.newValue === SIGNED_IN) {
+    if (!signInRequired) return;
+    signInRequired = false;
+    for (const listener of signedInElsewhere) listener();
+    return;
+  }
+  location.reload();
 });
 
 // 端末に覚えておく印と、サインインが要るかを一緒に変える
 function setSignInRequired(value: boolean): void {
-  if (value) localStorage.removeItem(SIGNED_IN_KEY);
-  else localStorage.setItem(SIGNED_IN_KEY, "1");
+  localStorage.setItem(SIGNED_IN_KEY, value ? EXPIRED : SIGNED_IN);
   signInRequired = value;
 }
 
@@ -38,6 +50,16 @@ export const session = {
 
   requireSignIn(): void {
     setSignInRequired(true);
+  },
+
+  // サインアウトした。印を消し、ほかのタブに読み込み直させる(端末のデータを消した後に呼ぶ)
+  signedOut(): void {
+    localStorage.removeItem(SIGNED_IN_KEY);
+    signInRequired = true;
+  },
+
+  onSignedInElsewhere(listener: () => void): void {
+    signedInElsewhere.push(listener);
   },
 
   async signIn(passphrase: string): Promise<SignInResult> {

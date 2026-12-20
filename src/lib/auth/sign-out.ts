@@ -79,7 +79,7 @@ export async function signOut({ discardUnsent = false } = {}): Promise<SignOutRe
   }
 
   // ほかのタブは、この印が変わったのを見て読み込み直す(session.svelte.ts)
-  session.requireSignIn();
+  session.signedOut();
   location.reload();
   return { kind: "ok" };
 }

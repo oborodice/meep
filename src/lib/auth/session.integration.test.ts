@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { silenceErrors } from "#shared/test/console";
 import { server } from "#shared/test/server";
-import { SIGNED_IN_KEY, stubBrowser } from "../../test/browser";
+import { stubBrowser } from "../../test/browser";
+import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 import { THEME_KEY } from "../theme/theme";
 
 beforeEach(() => {
@@ -9,9 +10,11 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-// サインインしたことがあるかを決めてから、サインインの状態と見張りの補助を読み込む(見張りの補助も、同じ Svelte を使うように一緒に読み込み直す)
-async function load(signedIn = true) {
-  const browser = stubBrowser({ signedIn });
+// サインインしたことがあるかを決めてから、サインインの状態と見張りの補助を読み込む(見張りの補助も、同じ Svelte を使うように一緒に読み込み直す)。
+// expired なら、401 を受けた後の印にする
+async function load(signedIn: boolean | "expired" = true) {
+  const browser = stubBrowser({ signedIn: signedIn !== false });
+  if (signedIn === "expired") localStorage.setItem(SIGNED_IN_KEY, EXPIRED);
   vi.stubGlobal("location", { reload });
   const { session } = await import("./session.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
@@ -33,6 +36,7 @@ describe("開いたとき", () => {
   it.each([
     ["印があれば、サインインは要らない", true, false],
     ["印がなければ、サインインが要る", false, true],
+    ["401 を受けた後の印なら、サインインが要る", "expired" as const, true],
   ])("%s", async (_, signedIn, required) => {
     const { session } = await load(signedIn);
     expect(session.signInRequired).toBe(required);
@@ -40,9 +44,18 @@ describe("開いたとき", () => {
 });
 
 describe("サインインが要る状態にする(requireSignIn)", () => {
-  it("印を消し、サインインが要る状態にする", async () => {
+  it("印を 401 を受けた印に替え(サインアウトと見分けるため、消さない)、サインインが要る状態にする", async () => {
     const { session } = await load();
     session.requireSignIn();
+    expect(session.signInRequired).toBe(true);
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(EXPIRED);
+  });
+});
+
+describe("サインアウトした(signedOut)", () => {
+  it("印を消し、サインインが要る状態にする", async () => {
+    const { session } = await load();
+    session.signedOut();
     expect(session.signInRequired).toBe(true);
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
   });
@@ -58,7 +71,7 @@ describe("パスフレーズでサインインする(signIn)", () => {
     expect(sent.bodies()).toEqual([{ passphrase: "パスフレーズ" }]);
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(session.signInRequired).toBe(false);
-    expect(localStorage.getItem(SIGNED_IN_KEY)).not.toBeNull();
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(SIGNED_IN);
   });
 
   it("401 は、パスフレーズの誤り。サインインが要るまま", async () => {
@@ -111,13 +124,46 @@ describe("パスフレーズでサインインする(signIn)", () => {
   });
 });
 
-describe("ほかのタブでサインイン・サインアウトしたとき", () => {
-  it("印が変わったら、読み込み直す(サインアウトならサインイン画面に、サインインならメモの画面にする)", async () => {
+describe("ほかのタブで印が変わったとき", () => {
+  it("サインアウトしたら(印が消えた)、読み込み直す。ほかのキーでは読み込み直さない", async () => {
     const { browser } = await load();
     browser.storageChanged(THEME_KEY);
     expect(reload).not.toHaveBeenCalled();
-    browser.storageChanged(SIGNED_IN_KEY);
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN });
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("初めてサインインしたら、読み込み直す(メモの画面にする)", async () => {
+    const { browser } = await load(false);
+    browser.storageChanged(SIGNED_IN_KEY, { newValue: SIGNED_IN });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("401 を受けても、読み込み直さず、このタブはサインインが要らないまま(書きかけを残すため)", async () => {
+    const { session, browser } = await load();
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
+    expect(reload).not.toHaveBeenCalled();
+    expect(session.signInRequired).toBe(false);
+  });
+
+  it("401 の後にサインインし直したら、読み込み直さずにサインインが要らない状態に戻し、知らせる", async () => {
+    const { session, browser } = await load();
+    const listener = vi.fn();
+    session.onSignedInElsewhere(listener);
+    session.requireSignIn();
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
+    expect(reload).not.toHaveBeenCalled();
+    expect(session.signInRequired).toBe(false);
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it("401 の後にサインインし直しても、このタブがサインインを求めていなければ、知らせない", async () => {
+    const { session, browser } = await load();
+    const listener = vi.fn();
+    session.onSignedInElsewhere(listener);
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
+    expect(reload).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
   });
 });
 

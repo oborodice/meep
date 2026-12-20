@@ -1,3 +1,4 @@
+import { APP_NAME } from "#shared/app";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -572,6 +573,68 @@ it("サインインが要るかが変わったら、画面を切り替える", a
   await expect.element(signInForm).not.toBeInTheDocument();
 });
 
+describe("使っている途中に、サインインが要るようになったとき(401)", () => {
+  const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
+
+  it("いつもの画面は消さずに隠し、操作できなくする(選べず、読み上げられない)", async () => {
+    await render(App);
+    const input = memoInput.element();
+    fakeSession.signInRequired = true;
+    await expect.element(signInForm).toBeVisible();
+    expect(input.isConnected).toBe(true);
+    expect(input.checkVisibility()).toBe(false);
+    expect(isInert(input)).toBe(true);
+  });
+
+  it("サインインし直したら、書きかけの本文と、縮めている途中だった画像を、そのまま出す", async () => {
+    await render(App);
+    await memoInput.fill("書きかけ");
+    await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [await png("a.png")]);
+    fakeSession.signInRequired = true;
+    await expect.element(signInForm).toHaveFocus();
+    fakeSession.signInRequired = false;
+    await expect.element(memoInput).toHaveValue("書きかけ");
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    expect(isInert(memoInput.element())).toBe(false);
+  });
+
+  it("サインイン画面を出している間は、タブの題をアプリ名だけにし、サインインし直したら戻す", async () => {
+    await render(App);
+    await expect.poll(() => document.title).toBe(`全てのメモ - ${APP_NAME}`);
+    fakeSession.signInRequired = true;
+    await expect.poll(() => document.title).toBe(APP_NAME);
+    fakeSession.signInRequired = false;
+    await expect.poll(() => document.title).toBe(`全てのメモ - ${APP_NAME}`);
+  });
+
+  it("サインインし直したら、前に選んでいた所に戻す", async () => {
+    fakeMemos.list = [memo("a", "メモA")];
+    await render(App);
+    await memoCards.click();
+    fakeSession.signInRequired = true;
+    await expect.element(signInForm).toHaveFocus();
+    fakeSession.signInRequired = false;
+    await expect.element(memoCards).toHaveFocus();
+  });
+
+  it("大きく見る画面を開いていたら閉じ、サインイン画面を使えるようにする", async () => {
+    fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
+    await render(App);
+    await page
+      .getByRole("button", { name: /拡大表示$/ })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    await expect.element(dialog).toBeVisible();
+    fakeSession.signInRequired = true;
+    await expect.element(signInForm).toHaveFocus();
+    expect(isInert(signInForm.element())).toBe(false);
+    await userEvent.fill(signInForm, "パスフレーズです");
+    await expect.element(signInForm).toHaveValue("パスフレーズです");
+    await expect.poll(() => viewer.current).toBeNull();
+  });
+});
+
 describe("サインイン画面との切り替えで、選んでいる場所", () => {
   it.each([
     ["書く欄", () => memoInput],
@@ -723,7 +786,7 @@ describe("画面を移ったときの、選んでいる場所", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("画面を移った後でも、サインインし直したら、開いたときと同じく書く欄の入力欄を選ぶ(PC)", async () => {
+  it("画面を移った後に、何も選ばずにサインインし直したら、今の画面の見出しを選ぶ(書く欄は作り直さないため)", async () => {
     fakeRoute.current = TRASH;
     await render(App);
     // キーで移る(マウスで移ると、移ったときに選ぶため)
@@ -734,7 +797,7 @@ describe("画面を移ったときの、選んでいる場所", () => {
     fakeSession.signInRequired = true;
     await expect.element(signInForm).toBeInTheDocument();
     fakeSession.signInRequired = false;
-    await expect.element(memoInput).toHaveFocus();
+    await expect.element(page.getByRole("heading", { level: 1, name: "全てのメモ" })).toHaveFocus();
   });
 });
 
