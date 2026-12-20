@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { server } from "#shared/test/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
+import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
-import { silenceErrors } from "../../test/console";
 import { gate } from "../../test/gate";
 import { SIGN_OUT_WAIT_MS } from "../memos/edit-locks";
 
@@ -14,10 +14,6 @@ beforeEach(() => {
   useFakeClock();
   // 同期の処理・サインインの状態は、ファイルの中に状態を持つため、テストごとに読み込み直す
   vi.resetModules();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 // ブラウザの仕組みを置いてから、サインアウトと、それが使う状態・補助を読み込む
@@ -41,8 +37,8 @@ async function load() {
 function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: number } = {}) {
   return (url: string) => {
     if (url.endsWith("/auth/sign-out")) return signOut;
-    if (url.includes("/memos?since=")) return Response.json({ memos: [], seq: 0 });
-    if (url.includes("/categories?since=")) return Response.json({ categories: [], seq: 0 });
+    if (isMemoPull(url)) return Response.json({ memos: [], seq: 0 });
+    if (isPull(url)) return Response.json({ categories: [], seq: 0 });
     return send;
   };
 }
@@ -62,7 +58,7 @@ describe("サインアウトできたとき", () => {
 
     expect(await signOut()).toEqual({ kind: "ok" });
     // 送った後の受け取りは、ここでは数えない(同期ボタンと同じ送り方のため、2回受け取ることがある)
-    expect(sent.requests().filter((request) => !request.includes("?since="))).toEqual([
+    expect(sends(sent.requests())).toEqual([
       "PATCH /api/app/memos/a",
       "POST /api/app/auth/sign-out",
     ]);
@@ -87,7 +83,7 @@ describe("サインアウトできたとき", () => {
     const response = gate();
     const { signOut, startSync, helpers } = await load();
     const sent = server(async (url) => {
-      if (url.includes("/memos?since=")) {
+      if (isMemoPull(url)) {
         await response.opened;
         return Response.json({ memos: [helpers.remoteMemo("x")], seq: 1 });
       }

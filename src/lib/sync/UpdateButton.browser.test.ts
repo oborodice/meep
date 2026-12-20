@@ -1,4 +1,5 @@
 import { expect, it, onTestFinished, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { updateApp } from "./update";
@@ -147,7 +148,7 @@ it("もう一度押したら、前の失敗の知らせを消す", async () => {
 });
 
 it("交代する途中で新しい版が捨てられたら、押せないままにせず、失敗を伝える", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  silenceErrors();
   // 本物の切り替えに、交代を頼むと捨てられる Service Worker を渡す
   const worker = Object.assign(new EventTarget(), {
     state: "installed" as ServiceWorkerState,

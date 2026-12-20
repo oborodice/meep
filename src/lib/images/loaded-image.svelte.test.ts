@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
+import { silenceErrors } from "#shared/test/console";
 import { loadImage } from "./load";
 import { LoadedImage } from "./loaded-image.svelte";
 
@@ -84,7 +85,7 @@ describe("出せないとき", () => {
   });
 
   it("読めなかったら(500・通信の失敗等)出さずに記録し、次に呼ばれたら読み直す", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     const failure = new Error("Failed to fetch image i/thumb (500)");
     vi.mocked(loadImage).mockRejectedValueOnce(failure).mockResolvedValueOnce(image());
     const loaded = new LoadedImage("a", "i", "thumb");
@@ -101,7 +102,7 @@ describe("出せないとき", () => {
     ["サインインが要る(401)", new UnauthorizedError()],
     ["画面が古い(409)", new OutdatedError()],
   ])("%sなら、出さず、記録もしない(同期の処理が画面に出すため)", async (_, thrown) => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     vi.mocked(loadImage).mockRejectedValue(thrown);
     const loaded = new LoadedImage("a", "i", "thumb");
     await loaded.load();

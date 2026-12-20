@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { stubBrowser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 
@@ -7,10 +7,6 @@ type EditLocks = typeof import("./edit-locks");
 beforeEach(() => {
   useFakeClock();
   stubBrowser();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 // タブの代わり。持っているロックはファイルの中にあるため、読み込み直して別のタブにする

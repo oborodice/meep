@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ImageViewerHost from "./ImageViewerHost.svelte";
@@ -11,7 +12,7 @@ vi.mock("./ImageViewer.svelte", () => {
 });
 
 it("読み込めなければ、記録して閉じた状態に戻す(次に開くときに読み込み直せるように)", async () => {
-  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const error = silenceErrors();
   await render(ImageViewerHost);
 
   viewer.open([{ memoId: "m", id: "a" }], 0);
@@ -21,7 +22,7 @@ it("読み込めなければ、記録して閉じた状態に戻す(次に開く
 });
 
 it("読み込めなかった後に、もう一度開くと、読み込み直す", async () => {
-  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const error = silenceErrors();
   await render(ImageViewerHost);
   viewer.open([{ memoId: "m", id: "a" }], 0);
   await expect.poll(() => viewer.current).toBeNull();

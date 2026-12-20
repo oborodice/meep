@@ -1,5 +1,6 @@
 import { openDB } from "idb";
 import { afterEach, expect, it, vi } from "vitest";
+import { DB_NAME } from "#shared/db";
 import { memos } from "./memos.svelte";
 import { loadImage } from "../images/load";
 import { resized } from "../../test/images";
@@ -8,7 +9,7 @@ import { resized } from "../../test/images";
 // ここでは、本物のブラウザの IndexedDB で動きが変わりうることだけを確かめる。
 // 使うのは、テスト用のブラウザの中のデータベース(アプリを開いたブラウザのものとは別)。テストごとに中身を空にする
 afterEach(async () => {
-  const db = await openDB("meep");
+  const db = await openDB(DB_NAME);
   for (const store of db.objectStoreNames) await db.clear(store);
   db.close();
 });

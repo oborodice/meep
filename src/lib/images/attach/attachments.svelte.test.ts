@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
+import { silenceErrors } from "#shared/test/console";
 import { imageFile, nameOf, resizeByName } from "../../../test/images";
 import { Attachments } from "./attachments.svelte";
 import {
@@ -179,7 +180,7 @@ describe("縮めている途中に足す", () => {
 
   it("前の画像で思わぬ失敗をしても、次は縮める", async () => {
     vi.mocked(resizeImage).mockRejectedValueOnce(new Error("boom"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     const attachments = new Attachments();
     await Promise.all([attachments.add([imageFile("x")]), attachments.add([imageFile("a")])]);
     expect(await names(attachments)).toEqual(["a"]);
@@ -266,7 +267,7 @@ describe("付けられない画像", () => {
   });
 
   it("思わぬ失敗は、付けられなかったと伝え、記録する", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     const failure = new Error("unexpected");
     vi.mocked(resizeImage).mockRejectedValueOnce(failure);
     const attachments = new Attachments();

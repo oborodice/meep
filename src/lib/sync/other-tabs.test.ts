@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppliedChanges } from "#shared/db";
+import { silenceErrors } from "#shared/test/console";
 import { stubBrowser, type Browser } from "../../test/browser";
-import { silenceErrors } from "../../test/console";
 import { connectOtherTabs } from "./other-tabs";
 
 type Item = { id: string; body?: string };

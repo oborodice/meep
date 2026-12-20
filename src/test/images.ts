@@ -17,6 +17,15 @@ export function imageFile(name: string, type = "image/png"): File {
   return new File([""], name, { type });
 }
 
+// 選ぶ・貼る画像(色を塗った本物の PNG)。OffscreenCanvas で描くため、本物のブラウザのテストだけで使う
+export async function png(name: string, width = 40, height = 30): Promise<File> {
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "red";
+  context.fillRect(0, 0, width, height);
+  return new File([await canvas.convertToBlob({ type: "image/png" })], name, { type: "image/png" });
+}
+
 // 縮める処理の差し替え(vi.mocked(resizeImage).mockImplementation に渡す)。ファイルの名前の、縮めた画像をすぐ返す
 export async function resizeByName(file: Blob): Promise<ResizedImage> {
   return resized((file as File).name);

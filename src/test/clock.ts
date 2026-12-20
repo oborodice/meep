@@ -1,5 +1,5 @@
 // 端末の結合テストで、時計を偽にし、終わりを知らせない処理を待つための補助
-import { vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 
 // Node.js の setImmediate(偽の時計にしないもの)。
 // src/ の型チェックはブラウザ向けで Node.js の型がないため、ここで型を付けて取り出す
@@ -33,12 +33,15 @@ export async function idle(): Promise<void> {
 }
 
 // 偽の時計にする。setImmediate だけは本物のままにする(IndexedDB の代わりはこれで動き、偽にすると保存が進まなくなる)。
-// Date も偽になり、今の時刻は now から始まり、時計を進めた分だけ進む
+// Date も偽になり、今の時刻は now から始まり、時計を進めた分だけ進む。テストの終わりに本物に戻す
 export function useFakeClock(now = 0): void {
   vi.useFakeTimers({
     toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
   });
   vi.setSystemTime(now);
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
 }
 
 // 偽の時計を進め、その間に動いた処理が終わるまで待つ

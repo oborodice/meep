@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, type MockInstance, onTestFinished, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
 import { page } from "vitest/browser";
 import { unmount } from "svelte";
 import { startSync } from "./lib/sync/sync";
@@ -89,7 +90,7 @@ it.each([
 ] as const)(
   "%sの読み込みに失敗しても、画面は出したまま、記録に残して知らせる",
   async (_, which) => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     startApp({
       [which]: async () => {
         throw new Error("IndexedDB is broken");

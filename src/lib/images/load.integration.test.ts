@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { UnauthorizedError } from "#shared/api";
 import { getImage, getOutbox } from "#shared/db";
+import { silenceErrors } from "#shared/test/console";
 import { saveImage } from "#shared/test/images";
 import { memoImage } from "#shared/test/memo";
 import { failNextWrite, memo, saveMemoSent } from "#shared/test/memos";
@@ -72,7 +73,7 @@ describe("端末の保存にないとき", () => {
   });
 
   it("端末に残せなくても(容量の不足等)、読めた画像は返し、失敗を記録する", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = silenceErrors();
     server(() => image("from-server"));
     failNextWrite();
 

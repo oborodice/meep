@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
 import { webp } from "../../../test/images";
 import { imageFileName, saveImage } from "./save-image";
 import { hasFinePointer } from "../../focus/pointer";
@@ -60,7 +61,7 @@ describe("saveImage", () => {
 
   it("共有の画面を出せなかったときは、ダウンロードに切り替える", async () => {
     pointerIsFine(false);
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    silenceErrors();
     stubShare(true, async () => {
       throw new DOMException("許可されない", "NotAllowedError");
     });
