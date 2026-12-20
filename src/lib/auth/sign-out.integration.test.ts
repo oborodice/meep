@@ -156,7 +156,7 @@ describe("送れないものが残るとき", () => {
     const otherTab = await load();
     await otherTab.helpers.saveSent(otherTab.helpers.memo("a"));
     await otherTab.memos.load();
-    otherTab.memos.update("a", "編集");
+    otherTab.memos.updateBody("a", "編集");
     vi.resetModules();
     const { signOut, getAllMemos, SAVE_DELAY_MS } = await load();
 
@@ -180,7 +180,7 @@ describe("送れないものが残るとき", () => {
       await otherTab.helpers[saved](otherTab.helpers.memo("a"));
       await otherTab.memos.load();
       otherTab.helpers.failWrites();
-      otherTab.memos.update("a", "書けなかった編集");
+      otherTab.memos.updateBody("a", "書けなかった編集");
       await wait(otherTab.SAVE_DELAY_MS);
       vi.resetModules();
       const { signOut } = await load();
@@ -199,7 +199,7 @@ describe("送れないものが残るとき", () => {
     await otherTab.helpers.saveSent(otherTab.helpers.memo("a"));
     await otherTab.memos.load();
     const freeSpace = otherTab.helpers.failWrites();
-    otherTab.memos.update("a", "書けなかった編集");
+    otherTab.memos.updateBody("a", "書けなかった編集");
     await wait(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
     const { signOut, RETRY_DELAY_MS } = await load();

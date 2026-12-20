@@ -40,13 +40,13 @@ async function sendAndCountUnsent(): Promise<
 > {
   // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
   // 書けなかった編集は、送信待ちにもないため、送れていないメモとして足して数える
-  const unwritten = await memos.savedInAllTabs();
+  const failedWrites = await memos.saveAllTabs();
   await syncNow();
   // 数え方(画像は数えない)は、同期の知らせと同じにする
   await syncStatus.refresh();
   const outbox = await getOutbox();
   const queued = new Set(outbox.map(({ id }) => id));
-  const unqueued = unwritten.filter((id) => !queued.has(id)).length;
+  const unqueued = failedWrites.filter((id) => !queued.has(id)).length;
   if (outbox.length > 0 || unqueued > 0)
     return { kind: "unsent", count: syncStatus.pending + unqueued };
   return undefined;

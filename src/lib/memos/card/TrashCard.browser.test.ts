@@ -15,7 +15,7 @@ import Announcer from "../../ui/Announcer.svelte";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
-  memos: { update: vi.fn(), restore: vi.fn(), deleteForever: vi.fn() },
+  memos: { updateBody: vi.fn(), restore: vi.fn(), deleteForever: vi.fn() },
 }));
 
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
@@ -42,7 +42,7 @@ it("本文は読むだけで、書き換えられない(直すときは、戻し
   await expect.element(body).toHaveAttribute("readonly");
   await userEvent.type(body, "足す");
   await expect.element(body).toHaveValue("本文");
-  expect(memos.update).not.toHaveBeenCalled();
+  expect(memos.updateBody).not.toHaveBeenCalled();
 });
 
 it("枠の線は、全てのメモのカードと同じく、いつもの線。本文を選んでいる間は、選んでいる所の枠にする", async () => {
