@@ -1,4 +1,3 @@
-import { deleteDB } from "idb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
@@ -7,6 +6,7 @@ import { memo, memoImage } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { resized } from "../../test/images";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
+import { openNewerVersion } from "../../test/newer-version";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 
 // 書いた・直した時刻(Date.now)。偽の時計で、この時刻から始める
@@ -1265,11 +1265,10 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     expect(await getOutbox()).toEqual([helpers.entry("a", "delete")]);
   });
 
-  // データベースを消すと、新しい版が開いたときと同じく、アプリの接続は譲って閉じる(次のテストで作り直す)
   it("端末の保存を譲った後に書けなかった編集は、書き直さない(書けないまま、ほかのタブのサインアウトを待たせないように)", async () => {
     const { memos, SAVE_DELAY_MS, RETRY_DELAY_MS, DB_NAME } = await loadThree();
     const error = silenceErrors();
-    await deleteDB(DB_NAME);
+    await openNewerVersion(DB_NAME);
     memos.updateBody("a", "書けなかった編集");
     await advanceClock(SAVE_DELAY_MS);
     await idle();

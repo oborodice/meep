@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_TIMEOUT_MS,
   LARGE_TIMEOUT_MS,
@@ -8,11 +8,11 @@ import {
 import { silenceErrors } from "#shared/test/console";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
-import { deleteDB, openDB } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "../auth/signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
+import { openNewerVersion } from "../../test/newer-version";
 
 // ブラウザの代わり。テストごとに load で置き直す
 let browser: Browser;
@@ -937,8 +937,6 @@ describe("端末への保存の失敗", () => {
 });
 
 describe("新しい版に端末の保存を譲ったとき", () => {
-  // データベースを消すと、新しい版が開いたときと同じく、アプリの接続は譲って閉じる。
-  // 新しい版で開くと、次のテストで読み込み直したアプリが、今の版で開けなくなるため、消して譲らせる(次のテストで作り直す)
   it("画面が古いことにする(その後に打った内容が、黙って消えないように)", async () => {
     server(answers());
     const { startSync, syncStatus, DB_NAME } = await load();
@@ -946,7 +944,7 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     await idle();
     expect(syncStatus.outdated).toBe(false);
 
-    await deleteDB(DB_NAME);
+    await openNewerVersion(DB_NAME);
     expect(syncStatus.outdated).toBe(true);
   });
 
@@ -957,7 +955,7 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     await idle();
     expect(await pollLockFree()).toBe(false);
 
-    await deleteDB(DB_NAME);
+    await openNewerVersion(DB_NAME);
     expect(await pollLockFree()).toBe(true);
   });
 
@@ -965,9 +963,7 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     server(answers());
     silenceErrors();
     const { DB_NAME } = await import("#shared/db");
-    (await openDB(DB_NAME, 1000)).close();
-    // 次のテストで読み込み直したアプリが、今の版で作り直せるように(このテストが落ちても)
-    onTestFinished(() => deleteDB(DB_NAME));
+    await openNewerVersion(DB_NAME);
     vi.resetModules();
     const { startSync, syncStatus, getSeq } = await load();
     await getSeq("memos").catch(() => {});

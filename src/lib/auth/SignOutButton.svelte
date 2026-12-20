@@ -16,7 +16,7 @@
   let signedOutOnServer = false;
   // サインアウトの最中か(終われば画面を読み込み直す)
   let busy = $state(false);
-  type Failure = Extract<SignOutResult, { kind: "outdated" | "failed" }>;
+  type Failure = Extract<SignOutResult, { kind: "outdated" | "failed" | "signedInElsewhere" }>;
 
   // 前に押したときの失敗(なければ null)。押し直したら消す
   let failure = $state<Failure | null>(null);
@@ -64,6 +64,8 @@
         return "サインアウトできませんでした。更新してから、再度試してください。";
       case "failed":
         return `サインアウトできませんでした。${RETRY_MESSAGE}`;
+      case "signedInElsewhere":
+        return "ほかのタブでサインインし直したため、サインアウトしませんでした。";
     }
   }
 </script>

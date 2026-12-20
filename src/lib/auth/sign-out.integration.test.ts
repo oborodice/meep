@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { silenceErrors } from "#shared/test/console";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
-import { SIGNED_IN_KEY } from "./signed-in-mark";
+import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
@@ -19,9 +19,10 @@ beforeEach(() => {
 
 // ブラウザの仕組みを置いてから、サインアウトと、それが使う状態・補助を読み込む
 async function load() {
-  stubBrowser();
+  const browser = stubBrowser();
   vi.stubGlobal("location", { reload });
   return {
+    browser,
     ...(await import("./sign-out")),
     ...(await import("./session.svelte")),
     ...(await import("../memos/memos.svelte")),
@@ -322,6 +323,31 @@ describe("送れないものが残るとき", () => {
 });
 
 describe("サインアウトできなかったとき(何も消さず、同期を続ける)", () => {
+  it("サーバに伝えた後に、ほかのタブでサインインし直されたら、何も消さずに signedInElsewhere を返し、同期を再開する(サインインし直した端末の行を、サーバに残さないように)", async () => {
+    const response = gate();
+    const sent = server(async (url) => {
+      if (url.endsWith("/auth/sign-out")) await response.opened;
+      return answers()(url);
+    });
+    const { signOut, browser, session, syncNow, getAllMemos, helpers } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+
+    const done = signOut({ discardUpTo: 0 });
+    await idle();
+    // ほかのタブは、サーバがこの端末を消した後に 401 を受け、サインインし直した
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
+    response.open();
+    expect(await done).toEqual({ kind: "signedInElsewhere" });
+    expect(await getAllMemos()).toEqual([helpers.memo("a")]);
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(SIGNED_IN);
+    expect(session.signInRequired).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    await helpers.saveMemo(helpers.memo("b"));
+    expect(await syncNow()).toBe(true);
+    expect(sent.requests()).toContain("PATCH /api/app/memos/b");
+  });
+
   it.each([
     ["画面が古い(409)なら、古い状態にする", 409, { kind: "outdated" }],
     ["サーバが失敗したら(500)", 500, { kind: "failed" }],
