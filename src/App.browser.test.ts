@@ -24,6 +24,7 @@ import { NARROW, WIDE, setViewport } from "./test/viewport";
 import { animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
+import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -898,6 +899,64 @@ describe("カテゴリ", () => {
     fakeRoute.current = categoryRoute("c2");
     await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("仕事");
     await expect.element(memoInput).toHaveValue("");
+  });
+
+  // 何を渡すか・いつ渡すかは、MemoForm・CategoryPage のテストで確かめている。ここではつなぎ
+  describe("見ているカテゴリをほかで消されたとき", () => {
+    const moved = page.getByRole("status").getByText(MOVED_MESSAGE);
+    const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
+
+    beforeEach(() => {
+      fakeRoute.replace.mockImplementation((to) => (fakeRoute.current = to));
+      fakeRoute.current = categoryRoute("c1");
+    });
+
+    it("書きかけの本文・画像を、全てのメモの書く欄に移し、訳を読み上げ、入力欄を選ぶ", async () => {
+      await render(App);
+      await memoInput.fill("書きかけ");
+      const canvas = new OffscreenCanvas(40, 30);
+      canvas.getContext("2d")!.fillRect(0, 0, 40, 30);
+      const png = new File([await canvas.convertToBlob({ type: "image/png" })], "a.png", {
+        type: "image/png",
+      });
+      await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [png]);
+      await expect.poll(() => thumbnails.all().length).toBe(1);
+      await memoInput.click();
+      fakeCategories.list = [category("c2", "仕事")];
+      await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
+      await expect.element(memoInput).toHaveValue("書きかけ");
+      await expect.poll(() => thumbnails.all().length).toBe(1);
+      await expect.element(moved).toBeInTheDocument();
+      await expect.element(memoInput).toHaveFocus();
+    });
+
+    it("書きかけが空でも、訳を読み上げる(勝手に移るため)", async () => {
+      await render(App);
+      await expect.element(memoInput).toBeInTheDocument();
+      fakeCategories.list = [category("c2", "仕事")];
+      await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
+      await expect.element(memoInput).toHaveValue("");
+      await expect.element(moved).toBeInTheDocument();
+    });
+
+    it("自分で消したときは、書きかけを移さず、訳も読まない(画面の名前を読む)", async () => {
+      await setViewport(WIDE);
+      fakeCategories.remove.mockImplementation((id: string) => {
+        fakeCategories.list = fakeCategories.list.filter((item) => item.id !== id);
+      });
+      await render(App);
+      await memoInput.fill("書きかけ");
+      await userEvent.click(page.getByRole("button", { name: "「買い物」を削除" }), {
+        force: true,
+      });
+      await page
+        .getByRole("dialog", { name: /を削除します/ })
+        .getByRole("button", { name: "削除" })
+        .click();
+      await expect.element(page.getByRole("status").getByText("全てのメモ")).toBeInTheDocument();
+      await expect.element(memoInput).toHaveValue("");
+      await expect.element(moved).not.toBeInTheDocument();
+    });
   });
 });
 

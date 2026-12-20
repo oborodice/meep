@@ -16,6 +16,8 @@ import { hasFinePointer } from "../focus/pointer";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { fakeTimeouts } from "../../test/fake-timeouts";
+import { leaveDeletedCategory, takeDraft } from "../categories/deleted-elsewhere";
+import { Attachments } from "../images/attach/attachments.svelte";
 
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
@@ -445,5 +447,79 @@ describe("画像を添付", () => {
     const { src } = thumbnails.element() as HTMLImageElement;
     unmount();
     expect(revoked).toHaveBeenCalledExactlyOnceWith(src);
+  });
+});
+
+// 見ていたカテゴリがほかで消されて、全てのメモに移るとき(渡し方は deleted-elsewhere のテスト、いつ渡すかは CategoryPage のテストで確かめている)
+describe("カテゴリが消されて、書きかけを渡すとき", () => {
+  beforeEach(() => {
+    takeDraft();
+  });
+
+  it("空なら、渡さない", async () => {
+    const { component } = await render(MemoForm, { categoryId: "c1" });
+    expect(component.handOver()).toBeUndefined();
+  });
+
+  it("本文・画像と、書く欄を選んでいたかを渡し、消えても画像は片付けない(受け取る書く欄が使うため)", async () => {
+    // 選んでいる書く欄ごと消すため(移った先の書く欄が選び直すのは、App のテストで確かめている)
+    allowFocusLoss();
+    resizeQuickly();
+    const revoked = vi.spyOn(URL, "revokeObjectURL");
+    const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+    await input.fill("書きかけ");
+    await userEvent.upload(fileInput, [await png("a")]);
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    const draft = component.handOver()!;
+    expect(draft.body).toBe("書きかけ");
+    expect(draft.focused).toBe(true);
+    expect(await Promise.all(draft.attachments.images.map(nameOf))).toEqual(["a"]);
+    unmount();
+    expect(revoked).not.toHaveBeenCalled();
+    draft.attachments.dispose();
+  });
+
+  it("縮めている途中の画像だけでも渡し、縮め終えた画像は、受け取った書く欄に出る", async () => {
+    allowFocusLoss();
+    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValue(promise);
+    const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+    await userEvent.upload(fileInput, [await png("a")]);
+    leaveDeletedCategory(component.handOver());
+    unmount();
+    await render(MemoForm);
+    finish(resized("a"));
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await userEvent.click(addButton);
+    expect(await addedNames()).toEqual(["a"]);
+  });
+
+  it("全てのメモの書く欄は、渡された本文・画像を続け、選んでいたなら、スマホでも入力欄を選ぶ。取り消しの履歴は持ち越さない", async () => {
+    pointerIsFine(false);
+    resizeQuickly();
+    const attachments = new Attachments();
+    await attachments.add([await png("a")]);
+    leaveDeletedCategory({ body: "書きかけ", attachments, focused: true });
+    await render(MemoForm, { focusOnOpen: false });
+    await expect.element(input).toHaveValue("書きかけ");
+    await expect.element(input).toHaveFocus();
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await expect.element(page.getByRole("button", { name: "取り消し" })).toBeDisabled();
+    expect(takeDraft()).toBeUndefined();
+  });
+
+  it("選んでいなかったなら、入力欄を選ばない", async () => {
+    leaveDeletedCategory({ body: "書きかけ", attachments: new Attachments(), focused: false });
+    await render(MemoForm, { focusOnOpen: false });
+    await expect.element(input).toHaveValue("書きかけ");
+    await expect.element(input).not.toHaveFocus();
+  });
+
+  it("カテゴリの書く欄は、受け取らない(全てのメモに移ったときだけ続ける)", async () => {
+    const attachments = new Attachments();
+    leaveDeletedCategory({ body: "書きかけ", attachments, focused: false });
+    await render(MemoForm, { categoryId: "c2" });
+    await expect.element(input).toHaveValue("");
+    expect(takeDraft()?.attachments).toBe(attachments);
   });
 });

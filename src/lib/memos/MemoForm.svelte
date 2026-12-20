@@ -1,7 +1,7 @@
 <script lang="ts">
   import { hasFinePointer } from "../focus/pointer";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
-  import { onDestroy, onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { autosize, resize } from "../autosize";
   import { isEmptyMemo, isTooLong } from "#shared/memo";
   import { Attachments } from "../images/attach/attachments.svelte";
@@ -18,6 +18,7 @@
   import LinkUnderlines from "./card/LinkUnderlines.svelte";
   import LiveRegion from "../ui/LiveRegion.svelte";
   import { ShownFor } from "../shown-for.svelte";
+  import { takeDraft, type Draft } from "../categories/deleted-elsewhere";
 
   // categoryId: 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)。
   // focusOnOpen: できたときに入力欄を選ぶか(App.svelte が、アプリを開いたとき・サインインしたときだけにする)
@@ -26,8 +27,12 @@
     focusOnOpen = true,
   }: { categoryId?: string | null; focusOnOpen?: boolean } = $props();
 
-  let body = $state("");
-  const attachments = new Attachments();
+  // 全てのメモの書く欄は、見ていたカテゴリがほかで消されて移ってきたなら、その書きかけを続ける(deleted-elsewhere.ts)。
+  // 取り消しの履歴は持ち越さない(書く欄を作り直したときと同じく、受け取った本文から始める)。
+  // できたときに1度だけ決める(後で categoryId が変わっても、受け取り直さない)
+  const carried = untrack(() => (categoryId === null ? takeDraft() : undefined));
+  let body = $state(carried?.body ?? "");
+  const attachments = carried?.attachments ?? new Attachments();
   let input: HTMLTextAreaElement;
   // 本文の取り消し・やり直し。追加して本文を空にしたら、履歴を消す(次のメモの編集に持ち越さない)
   const history = new EditHistory();
@@ -47,9 +52,20 @@
 
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
+  // 書きかけを受け取ったときは、前の書く欄を選んでいたなら、端末によらず選ぶ(書いていた所に戻す)
   onMount(() => {
-    if (focusOnOpen && hasFinePointer()) input.focus();
+    if (carried?.focused || (focusOnOpen && hasFinePointer())) input.focus();
   });
+
+  // 見ていたカテゴリが消されて移るときに、書きかけを渡す(CategoryPage.svelte)。空なら渡さない。
+  // 渡した画像は、受け取る書く欄が使うため、消えるときに片付けない
+  let handedOver = false;
+  let form: HTMLFormElement;
+  export function handOver(): Draft | undefined {
+    if (isEmptyMemo(body, attachments.items.length) && !attachments.resizing) return undefined;
+    handedOver = true;
+    return { body, attachments, focused: form.contains(document.activeElement) };
+  }
 
   // 追加したことの読み上げ。欄が空になり選択も残るため、読み上げでは追加できたか分からない(見える人は、新しいカードで分かる)。
   // 続けて追加したら、同じ文でも読むよう、追加ごとに入れ直す(addedCount)。
@@ -62,7 +78,7 @@
   }
 
   onDestroy(() => {
-    attachments.dispose();
+    if (!handedOver) attachments.dispose();
     added.hide();
   });
   // 書く欄の全体に、画像のファイルを落として付ける
@@ -101,6 +117,7 @@
   ]}
   {onsubmit}
   {@attach dropZone.attach}
+  bind:this={form}
 >
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
   <TooLongAlert {body} id={tooLongId} />
