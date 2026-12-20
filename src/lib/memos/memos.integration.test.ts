@@ -6,6 +6,7 @@ import { memo, memoImage } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { resized } from "../../test/images";
 import { idle, useFakeClock, wait } from "../../test/clock";
+import { SIGN_OUT_WAIT_MS } from "./edit-locks";
 
 // 書いた・直した時刻(Date.now)。偽の時計で、この時刻から始める
 const NOW = 1_000_000;
@@ -19,7 +20,7 @@ const CATEGORIES: ReadonlySet<string> = new Set(["c1", "c2"]);
 let browser: Browser;
 
 beforeEach(() => {
-  // 保存までの間(0.5秒)と取り消しを出す間(5秒)を待たずに進め、時刻も決めるため、偽の時計を使う
+  // 保存までの間と取り消しを出す間を待たずに進め、時刻も決めるため、偽の時計を使う
   useFakeClock(NOW);
   // memos.svelte.ts は、一覧や保存を待っている編集をファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules();
@@ -278,10 +279,10 @@ describe("カードで画像を付け足す・外す", () => {
   });
 
   it("保存を待っている本文の編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
-    const { memos, getMemo } = await loadWithImages();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadWithImages();
     memos.update("b", "編集");
     memos.removeImage("b", "i1");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     const b = { ...editedAt("b", 2, "編集"), images: [memoImage("i2")] };
     expect(await getMemo("b")).toEqual(b);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
@@ -359,13 +360,13 @@ describe("カテゴリ", () => {
   });
 
   it("まとめてゴミ箱に入れるとき、保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
-    const { memos, getMemo, helpers } = await load();
+    const { memos, getMemo, helpers, SAVE_DELAY_MS } = await load();
     await helpers.saveSent(memo("a", "a", { categoryId: "c1" }));
     await memos.load();
 
     memos.update("a", "編集");
     memos.moveCategoryToTrash("c1", CATEGORIES);
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual(
       memo("a", "編集", { categoryId: "c1", updatedAt: NOW, trashedAt: NOW }),
     );
@@ -394,12 +395,12 @@ describe("編集", () => {
   });
 
   it("別々のメモを続けて編集しても、それぞれ保存する", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "aの編集");
     await wait(100);
     memos.update("b", "bの編集");
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("aの編集");
     expect((await getMemo("b"))?.body).toBe("bの編集");
   });
@@ -409,33 +410,33 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
   const tooLong = "あ".repeat(MAX_BODY_LENGTH + 1);
 
   it("一覧には打った本文を出すが、端末には保存せず、送信待ちにも積まず、ほかのタブにも知らせない", async () => {
-    const { memos, getMemo, getOutbox } = await loadThree();
+    const { memos, getMemo, getOutbox, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", tooLong);
     expect(inList(memos, "a")?.body).toBe(tooLong);
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
     expect(await getOutbox()).toEqual([]);
     expect(browser.otherTabs.posted).toEqual([]);
   });
 
   it("長くなる前に待っていた保存は、長くなる前の本文で済ませる", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "短い編集");
     memos.update("a", tooLong);
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("短い編集");
     expect(inList(memos, "a")?.body).toBe(tooLong);
   });
 
   it("長くなる前に待っていた保存の間に受け取っても、長くなる前の本文で保存し、ゴミ箱に入れるときもその本文に戻す(まだ保存していない手元の編集のため)", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "短い編集");
     memos.update("a", tooLong);
     memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("短い編集");
     memos.moveToTrash("a");
     await idle();
@@ -443,9 +444,9 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
   });
 
   it("長くなる前の保存を書き込んでいる間に、それより前に始まった受け取りが届いても、ゴミ箱に入れるときは書き込んだ本文に戻す", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "短い編集");
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
     memos.update("a", tooLong);
     memos.applyRemote({ saved: [writtenAt("a", 1, "前の内容")], deleted: [] });
 
@@ -457,11 +458,11 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
   });
 
   it("短くしたら、ふつうに保存する", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", tooLong);
     memos.update("a", "縮めた");
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("縮めた");
   });
 
@@ -478,7 +479,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
   });
 
   it("ゴミ箱に入れたら、打った本文は捨て、長くなる前の本文に戻して保存する", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", tooLong);
     memos.moveToTrash("a");
 
@@ -496,7 +497,7 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     // 戻して直しても、捨てた本文は出てこない
     memos.restore("a");
     memos.update("a", "戻して直した");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("戻して直した");
   });
 
@@ -555,9 +556,9 @@ describe("相手がないとき", () => {
       (memos: Memos) => memos.applyRemote({ saved: [], deleted: ["unknown"] }),
     ],
   ])("%s と、何もしない", async (_, act) => {
-    const { memos, getOutbox } = await loadThree();
+    const { memos, getOutbox, UNDO_TRASH_MS } = await loadThree();
     act(memos);
-    await wait(5000);
+    await wait(UNDO_TRASH_MS);
     expect(memos.list).toEqual([writtenAt("c", 3), writtenAt("b", 2), writtenAt("a", 1)]);
     expect(memos.trashed).toEqual([]);
     expect(memos.justTrashed).toBeNull();
@@ -589,20 +590,20 @@ describe("ゴミ箱に入れる", () => {
   });
 
   it("保存を待っている編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("b", "編集");
     memos.moveToTrash("b");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     const trashed = { ...editedAt("b", 2, "編集"), trashedAt: NOW };
     expect(await getMemo("b")).toEqual(trashed);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
 
   it("取り消しを5秒だけ出す。ゴミ箱の中身は、その後も変えない", async () => {
-    const { memos } = await loadThree();
+    const { memos, UNDO_TRASH_MS } = await loadThree();
     memos.moveToTrash("b");
     expect(memos.justTrashed).toBe("b");
-    await wait(4999);
+    await wait(UNDO_TRASH_MS - 1);
     expect(memos.justTrashed).toBe("b");
     await wait(1);
     expect(memos.justTrashed).toBeNull();
@@ -610,27 +611,27 @@ describe("ゴミ箱に入れる", () => {
   });
 
   it("止めている間は、取り消しを消さない。止めるのをやめたら、そこから5秒出す", async () => {
-    const { memos } = await loadThree();
+    const { memos, UNDO_TRASH_MS } = await loadThree();
     memos.moveToTrash("b");
     await wait(4000);
     memos.holdUndo();
     await wait(60_000);
     expect(memos.justTrashed).toBe("b");
     memos.releaseUndo();
-    await wait(4999);
+    await wait(UNDO_TRASH_MS - 1);
     expect(memos.justTrashed).toBe("b");
     await wait(1);
     expect(memos.justTrashed).toBeNull();
   });
 
   it("続けて入れたら、取り消しは後のものに替わり、そこから5秒出す。前のものはゴミ箱に残る", async () => {
-    const { memos } = await loadThree();
+    const { memos, UNDO_TRASH_MS } = await loadThree();
     memos.moveToTrash("b");
     await wait(1000);
     memos.moveToTrash("c");
     expect(memos.justTrashed).toBe("c");
 
-    await wait(4999);
+    await wait(UNDO_TRASH_MS - 1);
     expect(memos.justTrashed).toBe("c");
     await wait(1);
     expect(memos.justTrashed).toBeNull();
@@ -692,7 +693,7 @@ describe("ゴミ箱から戻す", () => {
 
 describe("完全に削除する(空にしたカード・ゴミ箱の完全に削除)", () => {
   it("ゴミ箱に入れず、取り消しも出さずに端末から消し、保存を待っている編集は保存しない", async () => {
-    const { memos, getMemo, getOutbox, helpers } = await loadThree();
+    const { memos, getMemo, getOutbox, helpers, SAVE_DELAY_MS } = await loadThree();
     memos.update("b", "");
     memos.deleteForever("b");
     expect(ids(memos.list)).toEqual(["c", "a"]);
@@ -700,7 +701,7 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
     // 端末に書き込み終えてから知らせる(知らせを受けたタブは、端末から読み直すため)
     expect(browser.otherTabs.posted).toEqual([]);
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect(await getMemo("b")).toBeUndefined();
     expect(await getOutbox()).toEqual([helpers.entry("b", "delete")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: ["b"] }]);
@@ -746,13 +747,13 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
     const otherTab = await loadThree();
     otherTab.memos.update("a", "編集");
     vi.resetModules();
-    const { memos, getMemo } = await load();
+    const { memos, getMemo, SAVE_DELAY_MS } = await load();
 
     let done = false;
     const saved = memos.savedInAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(false);
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await saved;
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "編集"));
   });
@@ -778,11 +779,11 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
   ])(
     "%sを端末に書けなかったら、その場で書き直し、書き終えたら待ち終える",
     async (_, edit, written) => {
-      const { memos, getMemo, helpers } = await loadThree();
+      const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
       vi.spyOn(console, "error").mockImplementation(() => {});
       helpers.failNextWrite();
       edit(memos);
-      await wait(500);
+      await wait(SAVE_DELAY_MS);
       await idle();
 
       let done = false;
@@ -796,17 +797,17 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
   it("ほかのタブで書けなかった編集は、書き直して書き終えるまで待つ(書き込んでいる最中に待ち始めても)", async () => {
     const otherTab = await loadThree();
     vi.resetModules();
-    const { memos, getMemo } = await load();
+    const { memos, getMemo, SAVE_DELAY_MS, RETRY_DELAY_MS } = await load();
     vi.spyOn(console, "error").mockImplementation(() => {});
     otherTab.helpers.failNextWrite();
     otherTab.memos.update("a", "書けなかった編集");
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
 
     let done = false;
     const saved = memos.savedInAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(false);
-    await wait(5_000);
+    await wait(RETRY_DELAY_MS);
     await saved;
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "書けなかった編集"));
   });
@@ -817,13 +818,13 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
     otherTab.helpers.failWrites();
     otherTab.memos.update("a", "書けなかった編集");
     otherTab.memos.update("b", "書けなかった編集");
-    await wait(500);
+    await wait(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
     const { memos } = await load();
 
     let unwritten: string[] | undefined;
     void memos.savedInAllTabs().then((ids) => (unwritten = ids));
-    await wait(10_000);
+    await wait(SIGN_OUT_WAIT_MS);
     expect(unwritten?.toSorted()).toEqual(["a", "b"]);
   });
 
@@ -832,9 +833,9 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     otherTab.helpers.failNextWrite();
     otherTab.memos.update("a", "書けなかった編集");
-    await wait(500);
+    await wait(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
-    const { memos } = await load();
+    const { memos, SAVE_DELAY_MS } = await load();
 
     let unwritten: string[] | undefined;
     void memos.savedInAllTabs().then((ids) => (unwritten = ids));
@@ -844,7 +845,7 @@ describe("全てのタブの保存を待つ(savedInAllTabs)", () => {
       await wait(400);
     }
     expect(unwritten).toBeUndefined();
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect(unwritten).toEqual([]);
   });
 
@@ -900,21 +901,21 @@ describe("受け取った変更(applyRemote)", () => {
   });
 
   it("入力中(保存を待っている)のメモの本文は、上書きしない", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "手元の編集");
     memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
     expect(inList(memos, "a")?.body).toBe("手元の編集");
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect((await getMemo("a"))?.body).toBe("手元の編集");
   });
 
   it("保存を始めた直後(端末に書き込み終える前)に、それより前に始まった受け取りが届いても、打った本文を戻さない", async () => {
-    const { memos, getMemo, applyRemoteMemos } = await loadThree();
+    const { memos, getMemo, applyRemoteMemos, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "手元の編集");
     // 受け取りが端末に書き込み始めた後に、保存の時刻が来る(保存は、受け取りの書き込みの後に、端末に書き込む)
     const receiving = applyRemoteMemos([{ ...writtenAt("a", 1, "前の内容"), deletedAt: null }], 1);
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
     memos.applyReceived(await receiving);
     expect(inList(memos, "a")?.body).toBe("手元の編集");
 
@@ -923,11 +924,11 @@ describe("受け取った変更(applyRemote)", () => {
   });
 
   it("保存を始めた直後に、それより前に始まった受け取りが、ほかの端末で変えた項目を届けても、送り返さず、画面にも出す", async () => {
-    const { memos, getMemo, getOutbox, applyRemoteMemos } = await loadThree();
+    const { memos, getMemo, getOutbox, applyRemoteMemos, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "手元の編集");
     const other = { ...writtenAt("a", 1), categoryId: "c1", images: [memoImage("i1")] };
     const receiving = applyRemoteMemos([{ ...other, deletedAt: null }], 1);
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
     memos.applyReceived(await receiving);
     const merged = { ...other, body: "手元の編集", updatedAt: NOW };
     expect(inList(memos, "a")).toEqual(merged);
@@ -984,28 +985,28 @@ describe("受け取った変更(applyRemote)", () => {
   });
 
   it("端末に保存できなかった項目は、次の保存で一緒に書く(ほかの項目だけを保存して、失敗した内容を失わないように)", async () => {
-    const { memos, getMemo, helpers } = await loadThree();
+    const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.update("a", "書けなかった編集");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
     memos.moveToTrash("a");
     await idle();
     expect(await getMemo("a")).toEqual(
-      expect.objectContaining({ body: "書けなかった編集", trashedAt: NOW + 500 }),
+      expect.objectContaining({ body: "書けなかった編集", trashedAt: NOW + SAVE_DELAY_MS }),
     );
   });
 
   it("端末に保存できなかった項目は、編集し直さなくても、少し置いて書き直す(読み込み直しても失わないように)", async () => {
-    const { memos, getMemo, helpers } = await loadThree();
+    const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.update("a", "書けなかった編集");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
     // 容量の不足等が続く間、編集の保存と同じ間隔で失敗を繰り返さないように、間を長く置く
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
 
@@ -1015,25 +1016,25 @@ describe("受け取った変更(applyRemote)", () => {
   });
 
   it("書き込んでいる間に続けて編集したら、書けなかった項目も、その編集の保存で一緒に書く(書き直しまで待たせない)", async () => {
-    const { memos, getMemo, helpers } = await loadThree();
+    const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.update("a", "書けなかった編集");
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
     memos.update("a", "続けた編集");
     await idle();
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
-    expect(await getMemo("a")).toEqual(editedAt("a", 1, "続けた編集", NOW + 500));
+    expect(await getMemo("a")).toEqual(editedAt("a", 1, "続けた編集", NOW + SAVE_DELAY_MS));
   });
 
   it("書き直しを待っている間に画面を離れたら、その場で書き直す", async () => {
-    const { memos, getMemo, helpers } = await loadThree();
+    const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.update("a", "書けなかった編集");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
 
     browser.dispatch("pagehide");
@@ -1042,25 +1043,25 @@ describe("受け取った変更(applyRemote)", () => {
   });
 
   it("書き直しを待っている間に、ほかで消されたメモは、書き直さない", async () => {
-    const { memos, getMemo, helpers } = await loadThree();
+    const { memos, getMemo, helpers, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
     vi.spyOn(console, "error").mockImplementation(() => {});
     helpers.failNextWrite();
     memos.update("a", "書けなかった編集");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
     await helpers.remove("a");
     memos.applyRemote({ saved: [], deleted: ["a"] });
 
-    await wait(5_000);
+    await wait(RETRY_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toBeUndefined();
   });
 
   it("消した後に、それより前に始まった読み直しで戻ったメモを編集したら、一覧から外し、書き直さない(端末にもう行がないため)", async () => {
-    const { memos, getMemo, getOutbox, helpers } = await loadThree();
+    const { memos, getMemo, getOutbox, helpers, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
     await helpers.remove("a");
     memos.update("a", "消えたメモへの編集");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
     expect(inList(memos, "a")).toBeUndefined();
 
@@ -1068,7 +1069,7 @@ describe("受け取った変更(applyRemote)", () => {
     void memos.savedInAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(true);
-    await wait(5_000);
+    await wait(RETRY_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toBeUndefined();
     expect(await getOutbox()).toEqual([helpers.entry("a", "delete")]);
@@ -1076,11 +1077,11 @@ describe("受け取った変更(applyRemote)", () => {
 
   // データベースを消すと、新しい版が開いたときと同じく、アプリの接続は譲って閉じる(次のテストで作り直す)
   it("端末の保存を譲った後に書けなかった編集は、書き直さない(書けないまま、ほかのタブのサインアウトを待たせないように)", async () => {
-    const { memos } = await loadThree();
+    const { memos, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     await deleteDatabase("meep");
     memos.update("a", "書けなかった編集");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
     expect(error).toHaveBeenCalledOnce();
 
@@ -1088,22 +1089,22 @@ describe("受け取った変更(applyRemote)", () => {
     void memos.savedInAllTabs().then(() => (done = true));
     await idle();
     expect(done).toBe(true);
-    await wait(5_000);
+    await wait(RETRY_DELAY_MS);
     await idle();
     expect(error).toHaveBeenCalledOnce();
   });
 
   it("保存し終えた後は、受け取った本文を出す", async () => {
-    const { memos } = await loadThree();
+    const { memos, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "手元の編集");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await idle();
     memos.applyRemote({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
     expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
   });
 
   it("入力中のメモでも、本文のほかは受け取った変更を出し、保存しても戻さない", async () => {
-    const { memos, getMemo, helpers } = await loadThree();
+    const { memos, getMemo, helpers, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "手元の編集");
     const changed = {
       ...writtenAt("a", 1),
@@ -1115,17 +1116,17 @@ describe("受け取った変更(applyRemote)", () => {
     memos.applyRemote({ saved: [changed], deleted: [] });
     expect(memos.trashed).toEqual([{ ...changed, body: "手元の編集", updatedAt: NOW }]);
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual({ ...changed, body: "手元の編集", updatedAt: NOW });
   });
 
   it("入力中のメモがほかで削除されたら、一覧から外し、編集は保存しない", async () => {
-    const { memos, getMemo } = await loadThree();
+    const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "手元の編集");
     memos.applyRemote({ saved: [], deleted: ["a"] });
     expect(ids(memos.list)).toEqual(["c", "b"]);
 
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect(await getMemo("a")).toEqual(writtenAt("a", 1));
   });
 
@@ -1166,9 +1167,9 @@ describe("受け取った変更(applyRemote)", () => {
   });
 
   it("ほかのタブからの知らせは、端末から読み直した行を、同じく一覧に出す(知らせより後にこのタブで書いた本文を、戻さない)", async () => {
-    const { memos, helpers } = await loadThree();
+    const { memos, helpers, SAVE_DELAY_MS } = await loadThree();
     memos.update("a", "後から書いた本文");
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     await helpers.save(writtenAt("new", 4));
     browser.otherTabs.send({ saved: ["a", "new"], deleted: ["b"] });
     await idle();

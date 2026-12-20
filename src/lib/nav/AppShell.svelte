@@ -50,16 +50,15 @@
   });
 
   // 上の列の高さ(名前を広げると高くなる)。サイドバー・画面の中身を、その下に合わせるため。
-  // 測るまでは、1行分の高さ(3.5rem。クラスの top-14 等)を使う
+  // 測るまでは、1行分の高さ(上の列の min-h-14)を使う
   let headerHeight: number | undefined = $state();
+  const headerBottom = $derived(headerHeight === undefined ? "3.5rem" : `${headerHeight}px`);
   // 上の列の高さを、ページの上で隠れる高さにする(選んだ所を、上の列の裏に止めないように。scroll-padding.ts)
   $effect(() => {
     if (headerHeight !== undefined) return reserveTop(headerHeight);
   });
   // 上の列の下に残る、画面の高さ
-  const belowHeader = $derived(
-    headerHeight === undefined ? undefined : `calc(100dvh - ${headerHeight}px)`,
-  );
+  const belowHeader = $derived(`calc(100dvh - ${headerBottom})`);
 
   // 狭い画面と広い画面の境目(Tailwind の md と同じ 768px)。窓の幅や画面の向きを変えて境目をまたいだ瞬間だけ、
   // サイドバーまわりの動きを止める(crossing)。止めないと、狭い画面になるときは一瞬画面が暗くなってサイドバーが滑って消え、
@@ -245,12 +244,12 @@
     bind:this={drawerSide}
     onfocusout={focusMenuIfHidden}
     class={[
-      "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:scroll-pb-(--reserved-bottom) md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
+      "drawer-side md:scroll-pb-(--reserved-bottom) md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
       "md:[&>nav]:pb-[calc(var(--reserved-bottom,0px)+0.5rem)]",
       sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
       { "transition-none! **:transition-none!": crossing },
     ]}
-    style:top={headerHeight === undefined ? undefined : `${headerHeight}px`}
+    style:top={headerBottom}
     style:height={belowHeader}
   >
     <!-- 外を押して閉じるための幕(daisyUI)。読み上げには出さない(広い画面でも読み上げからは押せてしまい、隠れた引き出しが開いたことになるため。
@@ -261,11 +260,7 @@
   <!-- 引き出している間は、後ろの中身を操作できなくする(Tab でたどれず、読み上げでも読まない)。上の列は、閉じるために残す -->
   <div class="drawer-content" inert={drawerOpen && !wide.current}>
     <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
-    <main
-      id="main"
-      class="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl flex-col gap-4 p-4"
-      style:min-height={belowHeader}
-    >
+    <main id="main" class="mx-auto flex max-w-xl flex-col gap-4 p-4" style:min-height={belowHeader}>
       {@render children()}
     </main>
   </div>

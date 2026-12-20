@@ -1,13 +1,14 @@
 import { and, gt, inArray, lte, ne, notExists, sql, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { HOUR_MS, MINUTE_MS } from "#shared/time";
 import { signInAttempts } from "./schema";
 import { ALL_SOURCES } from "./source-key";
 
 // 総当たり対策。失敗は、送り元ごとと全体の両方で数え、どちらかが上限に達したら止める
 // (送り元ごとに止め、他人が外しても持ち主は止まらないようにする。全体では、いくつもの送り元から試されても止める)
 // 前の失敗から止める時間以上空いたら、数え直す(止めた後は、止める期限が過ぎたときに数え直すことになる)
-const SOURCE_LIMIT = { failures: 5, ms: 15 * 60 * 1000 };
-const ALL_LIMIT = { failures: 50, ms: 60 * 60 * 1000 };
+export const SOURCE_LIMIT = { failures: 5, ms: 15 * MINUTE_MS };
+export const ALL_LIMIT = { failures: 50, ms: HOUR_MS };
 
 // 行ごとの決まり(全体の行なら all、送り元の行なら source)
 function perRow(source: number, all: number): SQL {

@@ -1,15 +1,14 @@
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
+import { MINUTE_MS } from "#shared/time";
 import { signInAttempts } from "./schema";
-import { releaseAttempt, takeAttempt } from "./sign-in-throttle";
+import { ALL_LIMIT, releaseAttempt, SOURCE_LIMIT, takeAttempt } from "./sign-in-throttle";
 import { ALL_SOURCES } from "./source-key";
 
 // 本物の D1 で、サインインの失敗の数え方を確かめる
 
 const db = drizzle(env.DB);
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
 const T0 = 1_000_000_000_000;
 
 // サインインの1回を、auth.ts と同じ順でまねる(枠を取り、合っていれば返す)。止めていれば、受け付けるまでの残り(ミリ秒)を返す
@@ -42,8 +41,8 @@ beforeEach(async () => {
 describe("送り元ごと", () => {
   it("5回続けて失敗したら、その送り元を15分止める(合っていても比べない)", async () => {
     await fail(5, "a");
-    expect(await attempt("a", { correct: true })).toBe(15 * MINUTE);
-    expect(await attempt("a", { at: T0 + 15 * MINUTE - 1 })).toBe(1000);
+    expect(await attempt("a", { correct: true })).toBe(SOURCE_LIMIT.ms);
+    expect(await attempt("a", { at: T0 + SOURCE_LIMIT.ms - 1 })).toBe(1000);
   });
 
   it("止めるのは、その送り元だけ(他人が外しても、持ち主は別の送り元からサインインできる)", async () => {
@@ -53,22 +52,22 @@ describe("送り元ごと", () => {
 
   it("止めている間の試みは、失敗に数えない。期限が過ぎたら数え直す", async () => {
     await fail(5, "a");
-    expect(await attempt("a", { at: T0 + 10 * MINUTE })).toBe(5 * MINUTE);
+    expect(await attempt("a", { at: T0 + 10 * MINUTE_MS })).toBe(SOURCE_LIMIT.ms - 10 * MINUTE_MS);
     // 止めている間の1回を数えていれば(最後の失敗の時刻が延びて)、4回の失敗の後で止まる
-    await fail(4, "a", T0 + 15 * MINUTE);
-    expect(await attempt("a", { at: T0 + 15 * MINUTE, correct: true })).toBe("checked");
+    await fail(4, "a", T0 + SOURCE_LIMIT.ms);
+    expect(await attempt("a", { at: T0 + SOURCE_LIMIT.ms, correct: true })).toBe("checked");
   });
 
   it("前の失敗から15分空いたら、数え直す", async () => {
     await fail(4, "a");
-    await fail(4, "a", T0 + 15 * MINUTE);
-    expect(await attempt("a", { at: T0 + 15 * MINUTE, correct: true })).toBe("checked");
+    await fail(4, "a", T0 + SOURCE_LIMIT.ms);
+    expect(await attempt("a", { at: T0 + SOURCE_LIMIT.ms, correct: true })).toBe("checked");
   });
 
   it("15分足りなければ、数え直さない", async () => {
     await fail(4, "a");
-    await fail(1, "a", T0 + 15 * MINUTE - 1);
-    expect(await attempt("a", { at: T0 + 15 * MINUTE - 1 })).toBeGreaterThan(0);
+    await fail(1, "a", T0 + SOURCE_LIMIT.ms - 1);
+    expect(await attempt("a", { at: T0 + SOURCE_LIMIT.ms - 1 })).toBeGreaterThan(0);
   });
 
   it("合っていたら数え直す(5回目に合っていても止めない)", async () => {
@@ -83,19 +82,19 @@ describe("全体", () => {
   it("送り元によらず50回続けて失敗したら、どの送り元も1時間止める(いくつもの送り元から試されても止める)", async () => {
     await fail49();
     await fail(1, "b");
-    expect(await attempt("c", { correct: true })).toBe(HOUR);
+    expect(await attempt("c", { correct: true })).toBe(ALL_LIMIT.ms);
   });
 
   it("前の失敗から1時間空いたら、数え直す(送り元より長く覚える)", async () => {
     await fail49();
-    await fail(1, "b", T0 + HOUR);
-    expect(await attempt("c", { at: T0 + HOUR, correct: true })).toBe("checked");
+    await fail(1, "b", T0 + ALL_LIMIT.ms);
+    expect(await attempt("c", { at: T0 + ALL_LIMIT.ms, correct: true })).toBe("checked");
   });
 
   it("1時間足りなければ、数え直さない", async () => {
     await fail49();
-    await fail(1, "b", T0 + HOUR - 1);
-    expect(await attempt("c", { at: T0 + HOUR - 1 })).toBeGreaterThan(0);
+    await fail(1, "b", T0 + ALL_LIMIT.ms - 1);
+    expect(await attempt("c", { at: T0 + ALL_LIMIT.ms - 1 })).toBeGreaterThan(0);
   });
 
   it("合っていても、ほかの送り元からの失敗は消さない(持ち主のサインインで、試せる数が増えないように。合っていた1回も数えない)", async () => {
@@ -104,7 +103,7 @@ describe("全体", () => {
     expect(await attempt("b", { correct: true })).toBe("checked");
     // 48回の失敗が残っているので、あと2回で止まる
     await fail(2, "c");
-    expect(await attempt("d")).toBe(HOUR);
+    expect(await attempt("d")).toBe(ALL_LIMIT.ms);
   });
 
   it("50回目に合っていたら、止めない", async () => {
@@ -124,13 +123,13 @@ it("比べている間に、ほかの送り元からの失敗で止めたら、�
   if ("lockRemaining" in taken) throw new Error("a should not be locked");
   await fail49();
   await releaseAttempt(db, "a", taken.lockedKeys);
-  expect(await attempt("b")).toBe(HOUR);
+  expect(await attempt("b")).toBe(ALL_LIMIT.ms);
 });
 
 it("15分失敗のない送り元の行は、次の試みで消す(行を溜めない。止めている送り元は、期限まで残す)", async () => {
   await fail(1, "a");
   await fail(5, "b", T0 + 1);
-  await attempt("c", { at: T0 + 15 * MINUTE, correct: true });
+  await attempt("c", { at: T0 + SOURCE_LIMIT.ms, correct: true });
   const keys = (await db.select({ key: signInAttempts.key }).from(signInAttempts)).map(
     ({ key }) => key,
   );

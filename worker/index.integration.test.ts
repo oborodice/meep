@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { app } from "./index";
+import { BUILD_HEADER } from "#shared/build";
 import { currentBuild } from "./test/build";
 import { upload } from "./test/images";
 import { signInCookie } from "./test/sign-in";
@@ -144,7 +145,7 @@ describe("版の印(画面が古いか)", () => {
   it("画面用の API は、版の印が違えば、サインインや中身の確かめより先に 409(古い画面の送信を 400 で捨てさせないため)", async () => {
     const res = await exports.default.fetch(`https://meep.test/api/app/memos/not-a-uuid`, {
       method: "PATCH",
-      headers: { "x-meep-build": "old-build", "content-type": "application/json" },
+      headers: { [BUILD_HEADER]: "old-build", "content-type": "application/json" },
       body: "{bad",
     });
     expect(res.status).toBe(409);
@@ -156,7 +157,7 @@ describe("版の印(画面が古いか)", () => {
       `https://meep.test/api/app/memos/${crypto.randomUUID()}`,
       {
         method: "PUT",
-        headers: { "x-meep-build": "old-build", "content-type": "application/json" },
+        headers: { [BUILD_HEADER]: "old-build", "content-type": "application/json" },
         body: "{}",
       },
     );
@@ -166,7 +167,7 @@ describe("版の印(画面が古いか)", () => {
   it("サインインも、版の印が違えば 409", async () => {
     const res = await exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
       method: "POST",
-      headers: { "x-meep-build": "old-build", "content-type": "application/json" },
+      headers: { [BUILD_HEADER]: "old-build", "content-type": "application/json" },
       body: JSON.stringify({ passphrase: env.PASSPHRASE }),
     });
     expect(res.status).toBe(409);

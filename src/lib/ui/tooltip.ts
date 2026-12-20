@@ -45,7 +45,8 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
       const label = tip.appendChild(document.createElement("span"));
       // 枠・背景・角の丸み・影は、リンクの吹き出し(MemoCard.svelte)とそろえる。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
       label.className =
-        "block w-max max-w-[calc(100vw-1rem)] rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
+        "block w-max rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
+      label.style.maxWidth = `calc(100vw - ${2 * EDGE}px)`;
       label.textContent = text ?? owner.getAttribute("aria-label");
       // 吹き出しを押しても、ボタンを押したことにしない(ボタンの中に置いているため)
       tip.addEventListener("mousedown", (e) => e.preventDefault());

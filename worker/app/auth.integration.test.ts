@@ -2,15 +2,13 @@ import { env, exports } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
+import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "#shared/time";
 import { devices, signInAttempts } from "../schema";
 import { currentBuild } from "../test/build";
 import { postSignIn, signInCookie } from "../test/sign-in";
 import { expectInvalid } from "../test/responses";
+import { PASSPHRASE_MAX_LENGTH, TOKEN_TTL_MS, USER_AGENT_MAX_LENGTH } from "./auth";
 
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 // 端末トークンの Cookie の名前。auth.ts の値は使わない(名前は決めた約束なので、auth.ts で変わったら気付けるように)
 const TOKEN_COOKIE = "meep_token";
 
@@ -104,14 +102,14 @@ describe("サインイン", () => {
     expect(cookie).toMatch(/; Secure/);
     expect(cookie).toMatch(/; SameSite=Strict/);
     expect(cookie).toMatch(/; Path=\/api\/app;/);
-    expect(cookie).toMatch(`; Max-Age=${(90 * DAY) / SECOND}`);
+    expect(cookie).toMatch(`; Max-Age=${TOKEN_TTL_MS / SECOND_MS}`);
   });
 
   it("サインインすると、90日使っていない端末の行を消す(89日の端末は残す)", async () => {
     const expired = await signInToken();
     const recent = await signInToken();
-    await setLastUsedAt(expired, Date.now() - (90 * DAY + SECOND));
-    await setLastUsedAt(recent, Date.now() - 89 * DAY);
+    await setLastUsedAt(expired, Date.now() - (TOKEN_TTL_MS + SECOND_MS));
+    await setLastUsedAt(recent, Date.now() - (TOKEN_TTL_MS - DAY_MS));
 
     await signInToken();
     expect(await deviceRow(expired)).toBeUndefined();
@@ -120,7 +118,7 @@ describe("サインイン", () => {
 
   it("パスフレーズが違えば、期限切れの端末の行も消さない", async () => {
     const expired = await signInToken();
-    await setLastUsedAt(expired, Date.now() - (90 * DAY + SECOND));
+    await setLastUsedAt(expired, Date.now() - (TOKEN_TTL_MS + SECOND_MS));
 
     expect((await signIn("wrong")).status).toBe(401);
     expect(await deviceRow(expired)).toBeDefined();
@@ -134,9 +132,9 @@ describe("サインイン", () => {
   });
 
   it("パスフレーズは1000文字まで受け付けて照合する(JSON で一番大きくなる文字でも、大きさの上限で断らない)", async () => {
-    expect((await signIn("a".repeat(1000))).status).toBe(401);
+    expect((await signIn("a".repeat(PASSPHRASE_MAX_LENGTH))).status).toBe(401);
     // JSON では1文字が6バイト(\u0001)になる
-    expect((await signIn("\u0001".repeat(1000))).status).toBe(401);
+    expect((await signIn("\u0001".repeat(PASSPHRASE_MAX_LENGTH))).status).toBe(401);
   });
 
   it.each([
@@ -163,7 +161,7 @@ describe("サインイン", () => {
 
   it.each([
     ["空", { passphrase: "" }],
-    ["1001文字", { passphrase: "a".repeat(1001) }],
+    ["1001文字", { passphrase: "a".repeat(PASSPHRASE_MAX_LENGTH + 1) }],
     ["文字でない", { passphrase: 1 }],
     ["ない", {}],
   ])("パスフレーズが%sなら、照合せずに 400(失敗にも数えない)", async (_, body) => {
@@ -175,8 +173,8 @@ describe("サインイン", () => {
   });
 
   it("User-Agent は、500文字までに切って残す", async () => {
-    const token = await signInToken({ "user-agent": "a".repeat(600) });
-    expect((await deviceRow(token))?.userAgent).toBe("a".repeat(500));
+    const token = await signInToken({ "user-agent": "a".repeat(USER_AGENT_MAX_LENGTH + 100) });
+    expect((await deviceRow(token))?.userAgent).toBe("a".repeat(USER_AGENT_MAX_LENGTH));
   });
 });
 
@@ -209,20 +207,20 @@ describe("サインインが要る API", () => {
 
   it("89日使っていない端末は、まだ使える", async () => {
     const token = await signInToken();
-    await setLastUsedAt(token, Date.now() - 89 * DAY);
+    await setLastUsedAt(token, Date.now() - (TOKEN_TTL_MS - DAY_MS));
     expect((await useToken(token)).status).toBe(200);
   });
 
   it("90日使っていない端末は 401", async () => {
     const token = await signInToken();
-    await setLastUsedAt(token, Date.now() - (90 * DAY + SECOND));
+    await setLastUsedAt(token, Date.now() - (TOKEN_TTL_MS + SECOND_MS));
     expect((await useToken(token)).status).toBe(401);
   });
 
   it("前回から1日以上空いて使うと、期限を延ばす(D1 を書き直し、Cookie も渡し直す)", async () => {
     const token = await signInToken();
     const before = Date.now();
-    await setLastUsedAt(token, before - (DAY + MINUTE));
+    await setLastUsedAt(token, before - (DAY_MS + MINUTE_MS));
 
     const res = await useToken(token);
     expect(res.status).toBe(200);
@@ -232,7 +230,7 @@ describe("サインインが要る API", () => {
 
   it("前回から1日たっていなければ、何も書き直さない(リクエストのたびに D1 へ書かないため)", async () => {
     const token = await signInToken();
-    const lastUsedAt = Date.now() - 23 * HOUR;
+    const lastUsedAt = Date.now() - 23 * HOUR_MS;
     await setLastUsedAt(token, lastUsedAt);
 
     const res = await useToken(token);

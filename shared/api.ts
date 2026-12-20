@@ -8,7 +8,7 @@ import type { Memo } from "./memo";
 // 送る・サインイン・サインアウトは、応答の扱い(成功・送り直し等)を呼び出し側が決めるため、Response をそのまま返す
 
 // 画面用の API のパスの頭(外部用の /api/v1 とは分ける)
-const APP_API = "/api/app";
+export const APP_API = "/api/app";
 
 // サーバが 401(未サインイン・期限切れ)を返したことを表す。受け取った側は送り直しを止め、サインインを促す
 export class UnauthorizedError extends Error {

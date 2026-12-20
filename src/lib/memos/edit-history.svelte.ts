@@ -3,8 +3,8 @@
 // ブラウザの取り消し(Ctrl+Z)は使わず、ここで履歴を持つ。ブラウザの履歴は、取り消せるかを外から知れず
 // (ボタンを押せなくできない)、ほかの端末からの変更等で値を書き換えると消えるため。Ctrl+Z 等のキーも、この履歴を使う
 
-// 打ったものを、どこで1回分に区切るか: 手が止まってから(ms)。保存を待つ時間と同じ
-const PAUSE = 500;
+// 打ったものを、どこで1回分に区切るか: 手が止まってから。メモの保存も、手が止まるまで待つ(memos.svelte.ts)
+export const PAUSE_MS = 500;
 // 覚えておく回数(本文は長いと10万文字のため、限りなく溜めない)
 const LIMIT = 100;
 
@@ -75,7 +75,7 @@ export class EditHistory {
       this.#known = textarea.value;
       clearTimeout(this.#timer);
       if (this.#closeAfter) this.#close();
-      else this.#timer = setTimeout(() => this.#close(), PAUSE);
+      else this.#timer = setTimeout(() => this.#close(), PAUSE_MS);
     };
     // 日本語を確定したら区切る。確定の直後に、確定した文字を入れ直すブラウザがある(Safari と聞いている。確かめていない)ため、
     // すぐには区切らず、続けて来る入力を同じ1回分に入れてから区切る

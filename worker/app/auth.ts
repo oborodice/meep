@@ -3,8 +3,8 @@ import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
-import type { SignInInput } from "#shared/api";
-import { DAY_MS } from "#shared/time";
+import { APP_API, type SignInInput } from "#shared/api";
+import { DAY_MS, SECOND_MS } from "#shared/time";
 import type { AppEnv } from "../env";
 import { devices } from "../schema";
 import { sameSecret, sha256 } from "../secret";
@@ -16,7 +16,7 @@ import { validate } from "../validate";
 
 const TOKEN_COOKIE = "meep_token";
 // この期間使わなかった端末は、サインインし直す。使うたびに延びる
-const TOKEN_TTL_MS = 90 * DAY_MS;
+export const TOKEN_TTL_MS = 90 * DAY_MS;
 // 最後に使った時刻は、前回からこれ以上空いたときだけ書き直す(リクエストのたびにD1へ書かないため)
 const TOUCH_INTERVAL_MS = DAY_MS;
 // 期限内の端末か(最後に使ってから TOKEN_TTL_MS たっていない)。使える端末を探すときと、期限切れの行を消すときで、境目をそろえる
@@ -25,9 +25,9 @@ function isAlive(now: number): SQL {
 }
 
 // 端末の一覧で見分けるために残す User-Agent の長さの上限(普通は数百文字)
-const USER_AGENT_MAX_LENGTH = 500;
+export const USER_AGENT_MAX_LENGTH = 500;
 
-const PASSPHRASE_MAX_LENGTH = 1000;
+export const PASSPHRASE_MAX_LENGTH = 1000;
 const signInInput = z.object({
   passphrase: z.string().min(1).max(PASSPHRASE_MAX_LENGTH),
 }) satisfies z.ZodType<SignInInput>;
@@ -54,12 +54,15 @@ const TOKEN_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: true,
   sameSite: "Strict",
-  path: "/api/app",
+  path: APP_API,
 } as const;
 
 function setTokenCookie(c: Context<AppEnv>, token: string): void {
-  setCookie(c, TOKEN_COOKIE, token, { ...TOKEN_COOKIE_OPTIONS, maxAge: TOKEN_TTL_MS / 1000 });
+  setCookie(c, TOKEN_COOKIE, token, { ...TOKEN_COOKIE_OPTIONS, maxAge: TOKEN_TTL_MS / SECOND_MS });
 }
+
+// 端末トークンがない・知らない・期限切れのときの、401 の中身(外部用の API も同じ形で返す)
+export const UNAUTHORIZED_BODY = { error: "Unauthorized" };
 
 const app = new Hono<AppEnv>();
 
@@ -111,7 +114,7 @@ app.post("/sign-out", async (c) => {
 // 端末トークンがない・知らない・期限切れなら 401 を返す(リダイレクトはしない。裏で送っているときに気付けるように)
 export const requireDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, TOKEN_COOKIE);
-  if (!token) return c.json({ error: "Unauthorized" }, 401);
+  if (!token) return c.json(UNAUTHORIZED_BODY, 401);
 
   const db = c.var.db;
   const now = Date.now();
@@ -120,7 +123,7 @@ export const requireDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
     .from(devices)
     .where(and(eq(devices.tokenHash, await hashToken(token)), isAlive(now)))
     .get();
-  if (!device) return c.json({ error: "Unauthorized" }, 401);
+  if (!device) return c.json(UNAUTHORIZED_BODY, 401);
 
   // 使うたびに期限を延ばす(D1 と Cookie の両方)
   if (now - device.lastUsedAt > TOUCH_INTERVAL_MS) {
