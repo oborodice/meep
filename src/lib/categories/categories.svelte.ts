@@ -27,7 +27,9 @@ let loaded = $state(false);
 // サーバのカテゴリを一度でも受け取ったか(端末に受け取った番号があるか、このタブで受け取ったか)。
 // 新しい端末・サインインし直した後は、受け取るまで、ほかの端末で作ったカテゴリが端末にないため
 let received = $state(false);
-// このタブで消えたと分かったカテゴリ(自分で消した・ほかで消された)。受け取る前でも、ないと言えるように
+// このタブで消えたと分かったカテゴリ(自分で消した・ほかで消された)。受け取る前でも、ないと言えるように。
+// 消す前に始まった受け取り・読み直しが届けても、一覧に戻さない(サーバでも消えたままで、同じ ID で戻ることはないため)。
+// このタブで消せなかった間は外す(端末には残っているため)
 const removed = new SvelteSet<string>();
 // 端末に書き込んでいる最中・書き直しを待っているカテゴリ(ID ごとに、最後に始めた保存)。isNew は、足してから、まだ書けていないか。
 // 書き終えるまでに受け取った行は、この保存より前の名前を持つため、名前を上書きさせない(applyOutsideChanges)
@@ -137,9 +139,15 @@ export const categories = {
     memos.trashMemosIn(id, categories.ids);
     forget(id);
     writing.delete(id);
-    writeWithRetry(id, () =>
-      otherTabs.notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] }),
-    );
+    writeWithRetry(id, () => {
+      removed.add(id);
+      return otherTabs
+        .notifyIfWritten(deleteCategory(id), { saved: [], deleted: [id] })
+        .then((written) => {
+          if (!written) removed.delete(id);
+          return written;
+        });
+    });
   },
 
   // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
@@ -159,6 +167,7 @@ export const categories = {
       forget(id);
     }
     for (const category of saved) {
+      if (removed.has(category.id)) continue;
       const local = writing.has(category.id) ? findById(all, category.id) : undefined;
       if (local) {
         putById(all, { ...category, name: local.name, updatedAt: local.updatedAt });

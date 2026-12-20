@@ -295,6 +295,19 @@ describe("カードで画像を付け足す・外す", () => {
     expect(await getMemo("b")).toEqual(inList(memos, "b"));
   });
 
+  it("画像を書けずに空になったら、画面のメモから外した後に、付けたときに渡したもので知らせる(離れた後なら、カードが消すため)", async () => {
+    const { memos, helpers } = await loadWithImages([]);
+    memos.updateBody("b", "");
+    silenceErrors();
+    helpers.failNextWrite();
+    const onEmptied = vi.fn(() => expect(inList(memos, "b")?.images).toEqual([]));
+    memos.addImages("b", [resized("x")], undefined, onEmptied);
+
+    await idle();
+    expect(onEmptied).toHaveBeenCalledOnce();
+    expect(onEmptied).toHaveReturned();
+  });
+
   it("付け足した画像は、すぐに端末から読める(カードのサムネイルが、付けた直後に読むため)", async () => {
     const { memos } = await loadWithImages([]);
     const { loadImage } = await import("../images/load");
@@ -626,25 +639,19 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     expect(await getMemo("a")).toEqual({ ...changed, trashedAt: NOW });
   });
 
-  it.each([
-    [
-      "ほかで削除された",
-      (memos: Memos) => memos.applyOutsideChanges({ saved: [], deleted: ["a"] }),
-    ],
-    ["完全に削除した", (memos: Memos) => memos.deleteForever("a")],
-  ])(
-    "%sら、一覧から外し、もう本文を持たない(また届いたら、その後の変更もふつうに出す)",
-    async (_, remove) => {
-      const { memos } = await loadThree();
-      memos.updateBody("a", tooLong);
-      remove(memos);
-      expect(inList(memos, "a")).toBeUndefined();
+  it("完全に削除したら、一覧から外し、もう本文を持たない(端末から消せず、ほかで戻されたら、その後の変更もふつうに出す)", async () => {
+    const { memos, helpers } = await loadThree();
+    silenceErrors();
+    memos.updateBody("a", tooLong);
+    helpers.failNextWrite();
+    memos.deleteForever("a");
+    expect(inList(memos, "a")).toBeUndefined();
+    await idle();
 
-      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "また届いた")], deleted: [] });
-      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "その後の変更")], deleted: [] });
-      expect(inList(memos, "a")?.body).toBe("その後の変更");
-    },
-  );
+    memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "また届いた")], deleted: [] });
+    memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "その後の変更")], deleted: [] });
+    expect(inList(memos, "a")?.body).toBe("その後の変更");
+  });
 });
 
 describe("相手がないとき", () => {
@@ -877,6 +884,22 @@ describe("完全に削除する(空にしたカード・ゴミ箱の完全に削
     expect(failedWrites).toEqual(["b"]);
   });
 
+  it.each([
+    ["消している最中", false],
+    ["消し終えた後", true],
+  ])(
+    "%sに、それより前に始まった受け取り・読み直しが同じメモを届けても、一覧に戻さない(端末とサーバでは消えているため)",
+    async (_, written) => {
+      const { memos, getMemo } = await loadThree();
+      memos.deleteForever("b");
+      if (written) await idle();
+      memos.applyOutsideChanges({ saved: [writtenAt("b", 2)], deleted: [] });
+      expect(ids(memos.list)).toEqual(["c", "a"]);
+      await idle();
+      expect(await getMemo("b")).toBeUndefined();
+    },
+  );
+
   it("ゴミ箱の中のメモも消す。取り消しを出していれば消す(もう戻せないため)", async () => {
     const { memos, getMemo } = await loadThree();
     memos.moveToTrash("b");
@@ -1058,6 +1081,13 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     await idle();
     expect(await getMemo("b")).toEqual(writtenAt("b", 2));
     expect(browser.otherTabs.posted).toEqual([]);
+  });
+
+  it("ほかで削除されたメモは、それより前に始まった受け取り・読み直しが届けても、一覧に戻さない", async () => {
+    const { memos } = await loadThree();
+    memos.applyOutsideChanges({ saved: [], deleted: ["b"] });
+    memos.applyOutsideChanges({ saved: [writtenAt("b", 2)], deleted: [] });
+    expect(ids(memos.list)).toEqual(["c", "a"]);
   });
 
   it("入力中(保存を待っている)のメモの本文は、上書きしない", async () => {
