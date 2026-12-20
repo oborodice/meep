@@ -38,14 +38,23 @@ export async function markDeleted(
   now: number,
   where?: SQL,
 ): Promise<void> {
-  const cleared = table === memos ? { body: "", images: [] } : { name: "" };
-  const [first, ...rest] = ids.map((id) =>
-    db
-      .update(table)
-      .set({ ...cleared, deletedAt: now, seq: currentSeq })
-      .where(and(eq(table.id, id), isNull(table.deletedAt), where)),
-  );
+  const [first, ...rest] = ids.map((id) => deletion(db, table, id, now, where));
   if (first) await withNextSeq(db, [first, ...rest]);
+}
+
+// markDeleted の1件分。ほかの書き込みと同じ番号で書くときに使う(withNextSeq に渡す)
+export function deletion(
+  db: DrizzleD1Database,
+  table: SyncedTable,
+  id: string,
+  now: number,
+  where?: SQL,
+) {
+  const cleared = table === memos ? { body: "", images: [] } : { name: "" };
+  return db
+    .update(table)
+    .set({ ...cleared, deletedAt: now, seq: currentSeq })
+    .where(and(eq(table.id, id), isNull(table.deletedAt), where));
 }
 
 // 行を作るか、変えた項目(changes)だけを書き換える。削除済みの行は生き返らせず、中身も変えずに、新しい番号だけを振る(削除を優先する)。

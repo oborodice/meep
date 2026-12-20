@@ -4,6 +4,7 @@ import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import { signIn, newId } from "../test/api";
 import { upload } from "../test/images";
+import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { callMemosApi, find, memosSeq, pull, save, patchRaw, remove } from "../test/memos";
 import { expectInvalid } from "../test/responses";
 
@@ -242,6 +243,63 @@ describe("追加と編集(PATCH)", () => {
 
     const memo = await find(id);
     expect(memo).toMatchObject({ body: "古い編集", updatedAt: 1000 });
+  });
+});
+
+describe("消えたカテゴリに入れるメモ(カテゴリの削除を受け取る前の端末から)", () => {
+  async function deletedCategory(): Promise<string> {
+    const id = newId();
+    await putCategory(id, "消えた");
+    await removeCategory(id);
+    return id;
+  }
+
+  it("作るメモは、ゴミ箱に入れる(時刻はサーバの時計)", async () => {
+    const categoryId = await deletedCategory();
+    const id = newId();
+    const before = Date.now();
+    await save(id, "本文", { categoryId });
+    const after = Date.now();
+
+    const trashedAt = (await find(id))?.trashedAt;
+    expect(trashedAt).toBeGreaterThanOrEqual(before);
+    expect(trashedAt).toBeLessThanOrEqual(after);
+  });
+
+  it("移すメモも、ゴミ箱に入れる", async () => {
+    const categoryId = await deletedCategory();
+    const id = newId();
+    await save(id, "本文");
+    await save(id, "本文", { categoryId, changed: ["categoryId"] });
+    expect((await find(id))?.trashedAt).toEqual(expect.any(Number));
+  });
+
+  it("もうゴミ箱にあれば、その時刻のまま", async () => {
+    const categoryId = await deletedCategory();
+    const [created, moved] = [newId(), newId()];
+    await save(created, "本文", { categoryId, trashedAt: 300 });
+    await save(moved, "本文", { trashedAt: 300 });
+    await save(moved, "本文", { categoryId, changed: ["categoryId"] });
+    expect(await find(created)).toMatchObject({ trashedAt: 300 });
+    expect(await find(moved)).toMatchObject({ trashedAt: 300 });
+  });
+
+  it("カテゴリを変えない書き込みでは入れない(ゴミ箱から戻せる)", async () => {
+    const categoryId = await deletedCategory();
+    const id = newId();
+    await save(id, "本文", { categoryId });
+    await save(id, "直した本文", { categoryId, trashedAt: null, changed: ["body", "trashedAt"] });
+    expect(await find(id)).toMatchObject({ body: "直した本文", trashedAt: null });
+  });
+
+  it("今あるカテゴリ・サーバにまだないカテゴリなら入れない", async () => {
+    const live = newId();
+    await putCategory(live, "ある");
+    const [inLive, inUnknown] = [newId(), newId()];
+    await save(inLive, "本文", { categoryId: live });
+    await save(inUnknown, "本文", { categoryId: newId() });
+    expect(await find(inLive)).toMatchObject({ trashedAt: null });
+    expect(await find(inUnknown)).toMatchObject({ trashedAt: null });
   });
 });
 
