@@ -41,7 +41,7 @@ describe("確かめ", () => {
       )
       .toBeVisible();
     await confirmDialog.getByRole("button", { name: "サインアウト" }).click();
-    expect(signOut).toHaveBeenCalledExactlyOnceWith({ discardUnsent: false });
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({});
   });
 
   it("キャンセルなら、サインアウトしない", async () => {
@@ -71,15 +71,12 @@ describe("送れていないものが残っているとき", () => {
     await expect.element(page.getByRole("dialog", { name: message })).toBeVisible();
   });
 
-  it("もう一度確かめ、進めたら、削除してサインアウトする", async () => {
-    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count: 1 });
+  it("もう一度確かめ、進めたら、確かめた数を渡して、削除してサインアウトする", async () => {
+    vi.mocked(signOut).mockResolvedValueOnce({ kind: "unsent", count: 2 });
     await render(SignOutButton);
     await confirmSignOut();
     await unsentDialog.getByRole("button", { name: "削除してサインアウト" }).click();
-    expect(vi.mocked(signOut).mock.calls).toEqual([
-      [{ discardUnsent: false }],
-      [{ discardUnsent: true }],
-    ]);
+    expect(vi.mocked(signOut).mock.calls).toEqual([[{}], [{ discardUpTo: 2 }]]);
   });
 
   it("やめたら、サインアウトしない", async () => {
