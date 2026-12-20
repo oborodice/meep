@@ -248,20 +248,18 @@ it("画面の大きさが変わっても、ボタンに付いて動く", async (
 
 it("消したら、スクロール・画面の大きさの知らせを受けるのをやめる", async () => {
   const added = vi.spyOn(window, "addEventListener");
-  const removed = vi.spyOn(window, "removeEventListener");
-  onTestFinished(() => {
-    added.mockRestore();
-    removed.mockRestore();
-  });
+  onTestFinished(() => added.mockRestore());
   const owner = show();
   await userEvent.tab();
   await expect.poll(() => tipOf(owner)).not.toBeNull();
+  // 受けるのをやめるのは、付けたときに渡した signal を止めて行う
+  const signals = () =>
+    added.mock.calls
+      .filter(([type]) => type === "scroll" || type === "resize")
+      .map(([, , options]) => (options as AddEventListenerOptions).signal!);
+  expect(signals()).toHaveLength(2);
+  expect(signals().map((signal) => signal.aborted)).toEqual([false, false]);
   await userEvent.tab({ shift: true });
   expect(tipOf(owner)).toBeNull();
-  const listeners = (spy: typeof added) =>
-    spy.mock.calls
-      .filter(([type]) => type === "scroll" || type === "resize")
-      .map(([type, listener]) => [type, listener]);
-  expect(listeners(added)).toHaveLength(2);
-  expect(listeners(removed)).toEqual(listeners(added));
+  expect(signals().map((signal) => signal.aborted)).toEqual([true, true]);
 });
