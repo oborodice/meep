@@ -1,5 +1,5 @@
 // サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモがあれば、待つのをやめて伝える(waitForEditsInAllTabs)
-const SIGN_OUT_WAIT_MS = 10_000;
+export const SIGN_OUT_WAIT_MS = 10_000;
 
 // 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック。サインアウトは排他で取り、
 // 全てのタブの編集が送信待ちに積まれるのを待つ(waitForEditsInAllTabs)。知らせで頼んで返事を待つのでは、

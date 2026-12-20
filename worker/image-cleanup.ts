@@ -7,7 +7,7 @@ import { memos } from "./schema";
 // 置いてから、この日数がたっても、どのメモにも付いていない画像を消す。
 // 画像はメモより先に送るため、置いた直後は、まだどのメモにも付いていない(付くメモが、まだ届いていない)。
 // その間に消さないよう、日数を空ける
-const ORPHAN_IMAGE_DAYS = 7;
+export const ORPHAN_IMAGE_DAYS = 7;
 
 // R2 で、1回に消せる数の上限
 const MAX_DELETE_KEYS = 1000;

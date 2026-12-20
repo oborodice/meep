@@ -10,7 +10,7 @@ import { tooltip } from "./tooltip";
 const button = page.getByRole("button", { name: "「買い物」を削除" });
 
 // 選んでおくボタン(Tab で吹き出しのボタンへ移る元)の後に、吹き出しを付けたボタンを置く。テストの終わりに消す
-function show(style = "", onclick = () => {}): HTMLButtonElement {
+function show(style = "", onclick = () => {}, text = "削除"): HTMLButtonElement {
   const before = focusStandIn();
   const owner = document.createElement("button");
   owner.setAttribute("aria-label", "「買い物」を削除");
@@ -18,7 +18,7 @@ function show(style = "", onclick = () => {}): HTMLButtonElement {
   owner.setAttribute("style", style);
   owner.addEventListener("click", onclick);
   before.after(owner);
-  const detach = tooltip("削除")(owner);
+  const detach = tooltip(text)(owner);
   onTestFinished(() => {
     if (typeof detach === "function") detach();
     owner.remove();
@@ -136,6 +136,16 @@ it("狭い画面の右下の端でも、画面からはみ出さない(上に出
   expect(tip.right).toBeLessThanOrEqual(320);
   expect(tip.bottom).toBeLessThanOrEqual(owner.getBoundingClientRect().top);
   expect(tip.left).toBeGreaterThanOrEqual(0);
+});
+
+it("名前が長くても、画面の幅に収まるよう折り返し、両端に余白を残す", async () => {
+  await setViewport({ width: 320, height: 600 });
+  const owner = show("", () => {}, "とても長い名前".repeat(20));
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const tip = tipOf(owner)!.firstElementChild!.getBoundingClientRect();
+  expect(tip.left).toBeGreaterThanOrEqual(8);
+  expect(tip.right).toBeLessThanOrEqual(320 - 8);
 });
 
 it("左上の端では、ボタンの下に、画面の中に出す", async () => {

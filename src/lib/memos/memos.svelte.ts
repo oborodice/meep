@@ -13,15 +13,16 @@ import { categoryOf, isTooLong, type Memo } from "#shared/memo";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
+import { PAUSE_MS } from "./edit-history.svelte";
 import { setEditing, setUnwritten, waitForEditsInAllTabs } from "./edit-locks";
 
-// 編集は入力のたびに保存せず、この時間だけ間を置いてまとめて保存する
-const SAVE_DELAY_MS = 500;
+// 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
+export const SAVE_DELAY_MS = PAUSE_MS;
 // 書けなかった保存は、この時間を置いて書き直す。容量の不足等が続く間、失敗の記録と知らせを、頻繁に繰り返さないように
-const RETRY_DELAY_MS = 5_000;
+export const RETRY_DELAY_MS = 5_000;
 // ゴミ箱に入れた直後は、この時間だけ取り消しを出す。ゴミ箱に入れるのはふつうの編集なのですぐ保存し、
 // 取り消すときは、ゴミ箱から戻す編集を送る
-const UNDO_TRASH_MS = 5_000;
+export const UNDO_TRASH_MS = 5_000;
 
 // このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ
 const all = $state<Memo[]>([]);

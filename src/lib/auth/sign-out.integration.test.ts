@@ -4,6 +4,7 @@ import { stubBrowser } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
 import { silenceErrors } from "../../test/console";
 import { gate } from "../../test/gate";
+import { SIGN_OUT_WAIT_MS } from "../memos/edit-locks";
 
 // 画面の読み込み直し(location.reload)の代わり
 const reload = vi.fn();
@@ -157,12 +158,12 @@ describe("送れないものが残るとき", () => {
     await otherTab.memos.load();
     otherTab.memos.update("a", "編集");
     vi.resetModules();
-    const { signOut, getAllMemos } = await load();
+    const { signOut, getAllMemos, SAVE_DELAY_MS } = await load();
 
-    // 保存を待つ間(0.5秒)より先に、サインアウトが数えに進まないかを見るため、時計を進める前に一度待つ
+    // 保存を待つ間より先に、サインアウトが数えに進まないかを見るため、時計を進める前に一度待つ
     const done = signOut();
     await idle();
-    await wait(500);
+    await wait(SAVE_DELAY_MS);
     expect(await done).toEqual({ kind: "unsent", count: 1 });
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
@@ -180,12 +181,12 @@ describe("送れないものが残るとき", () => {
       await otherTab.memos.load();
       otherTab.helpers.failWrites();
       otherTab.memos.update("a", "書けなかった編集");
-      await wait(500);
+      await wait(otherTab.SAVE_DELAY_MS);
       vi.resetModules();
       const { signOut } = await load();
 
       const done = signOut();
-      await wait(10_000);
+      await wait(SIGN_OUT_WAIT_MS);
       expect(await done).toEqual({ kind: "unsent", count: 1 });
       expect(await signOut({ discardUnsent: true })).toEqual({ kind: "ok" });
     },
@@ -199,14 +200,14 @@ describe("送れないものが残るとき", () => {
     await otherTab.memos.load();
     const freeSpace = otherTab.helpers.failWrites();
     otherTab.memos.update("a", "書けなかった編集");
-    await wait(500);
+    await wait(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
-    const { signOut } = await load();
+    const { signOut, RETRY_DELAY_MS } = await load();
 
     const done = signOut();
     await idle();
     freeSpace();
-    await wait(5_000);
+    await wait(RETRY_DELAY_MS);
     expect(await done).toEqual({ kind: "ok" });
     expect(sent.requests()).toContain("PATCH /api/app/memos/a");
   });

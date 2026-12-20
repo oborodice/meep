@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CategoriesResponse, MemosResponse } from "#shared/api";
 import { server } from "#shared/test/server";
+import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { deleteDB as deleteDatabase } from "idb";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { idle, useFakeClock, wait } from "../../test/clock";
 import { silenceErrors } from "../../test/console";
 import { gate } from "../../test/gate";
-
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
 
 // ブラウザの代わり。テストごとに load で置き直す
 let browser: Browser;
@@ -194,7 +192,7 @@ describe("送り直し", () => {
     await idle();
     expect(error).toHaveBeenCalledOnce();
 
-    const delays = [5, 10, 20, 40, 80, 160, 300, 300].map((s) => s * SECOND);
+    const delays = [5, 10, 20, 40, 80, 160, 300, 300].map((s) => s * SECOND_MS);
     for (const [i, delay] of delays.entries()) {
       await wait(delay - 1);
       expect(sends(sent.requests())).toHaveLength(i + 1);
@@ -211,16 +209,16 @@ describe("送り直し", () => {
     await helpers.save(helpers.memo("a"));
     startSync();
     await idle();
-    await wait(5 * SECOND);
+    await wait(5 * SECOND_MS);
     // ここまでで2回失敗し、次の送り直しは10秒後
     status = 204;
-    await wait(10 * SECOND);
+    await wait(10 * SECOND_MS);
     expect(sends(sent.requests())).toHaveLength(3);
 
     status = 500;
     await helpers.save(helpers.memo("b"));
     await idle();
-    await wait(5 * SECOND);
+    await wait(5 * SECOND_MS);
     expect(sends(sent.requests())).toHaveLength(5);
   });
 });
@@ -261,7 +259,7 @@ describe("受け取る", () => {
     expect(await getSeq("categories")).toBe(5);
     expect(await getSeq("memos")).toBe(3);
 
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(sent.requests().filter(isPull)).toEqual([
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",
@@ -340,8 +338,8 @@ describe("受け取る", () => {
     await idle();
 
     seq = 9;
-    await wait(30 * SECOND);
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
+    await wait(30 * SECOND_MS);
     expect(pulls(sent.requests())).toEqual([
       "GET /api/app/memos?since=0",
       "GET /api/app/memos?since=7",
@@ -356,18 +354,18 @@ describe("受け取る", () => {
     await idle();
     const first = pulls(sent.requests()).length;
 
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(first + 1);
 
     browser.setVisibility("hidden");
-    await wait(60 * SECOND);
+    await wait(60 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(first + 1);
 
     // 戻ったときは、送り終えたときにも受け取るため、その分を除いて数える
     browser.setVisibility("visible");
     await idle();
     const back = pulls(sent.requests()).length;
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(back + 1);
   });
 
@@ -390,7 +388,7 @@ describe("受け取る", () => {
     await idle();
     const first = pulls(sent.requests()).length;
 
-    await wait(60 * SECOND);
+    await wait(60 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(first);
   });
 
@@ -404,14 +402,14 @@ describe("受け取る", () => {
     await idle();
     const first = pulls(sent.requests()).length;
 
-    await wait(60 * SECOND);
+    await wait(60 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(first);
 
     // ほかのタブが裏に回る(閉じる)と、このタブが代わる
     otherTab.open();
     await otherTabHolds;
     await idle();
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(first + 1);
 
     // このタブが裏に回ると、ほかのタブが受け持てる
@@ -424,7 +422,7 @@ describe("受け取る", () => {
     const sent = server(answers());
     const { startSync } = await load({ onLine: false });
     startSync();
-    await wait(60 * SECOND);
+    await wait(60 * SECOND_MS);
     expect(pulls(sent.requests())).toEqual([]);
   });
 
@@ -438,7 +436,7 @@ describe("受け取る", () => {
     startSync();
     await idle();
 
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(1);
     // 後片付け。開けないと、受け取りが終わらないまま残る
     pulling.open();
@@ -457,7 +455,7 @@ describe("受け取る", () => {
     expect(error).toHaveBeenCalledOnce();
 
     failing = false;
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(2);
     expect(await getSeq("memos")).toBe(3);
   });
@@ -473,7 +471,7 @@ describe("受け取る", () => {
     expect(syncStatus.result).toBe("failed");
 
     failing = false;
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(syncStatus.result).toBe(null);
   });
 });
@@ -565,7 +563,7 @@ describe("画面が古いとき(409)", () => {
 
     expect(syncStatus.outdated).toBe(true);
     expect(syncStatus.failing).toBe(false);
-    await wait(10 * MINUTE);
+    await wait(10 * MINUTE_MS);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     expect(await getOutbox()).toHaveLength(1);
   });
@@ -581,7 +579,7 @@ describe("画面が古いとき(409)", () => {
     expect(syncStatus.outdated).toBe(true);
 
     const before = sent.requests().length;
-    await wait(10 * MINUTE);
+    await wait(10 * MINUTE_MS);
     expect(sent.requests()).toHaveLength(before);
   });
 
@@ -607,7 +605,7 @@ describe("画面が古いとき(409)", () => {
     expect(syncStatus.outdated).toBe(true);
 
     await helpers.save(helpers.memo("a"));
-    await wait(MINUTE);
+    await wait(MINUTE_MS);
     expect(sends(sent.requests())).toEqual([]);
   });
 });
@@ -622,7 +620,7 @@ describe("サインインが要るとき(401)", () => {
 
     expect(session.signInRequired).toBe(true);
     expect(syncStatus.failing).toBe(false);
-    await wait(10 * MINUTE);
+    await wait(10 * MINUTE_MS);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
   });
 
@@ -642,7 +640,7 @@ describe("サインインが要るとき(401)", () => {
     const { startSync, helpers } = await load({ signedIn: false });
     startSync();
     await helpers.save(helpers.memo("a"));
-    await wait(MINUTE);
+    await wait(MINUTE_MS);
     expect(sent.requests()).toEqual([]);
   });
 
@@ -678,7 +676,7 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     await pauseSync();
     await helpers.save(helpers.memo("b"));
     browser.dispatch("focus");
-    await wait(10 * MINUTE);
+    await wait(10 * MINUTE_MS);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
   });
 
@@ -717,7 +715,7 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     await idle();
     expect(await pollLockFree()).toBe(false);
     const before = pulls(sent.requests()).length;
-    await wait(30 * SECOND);
+    await wait(30 * SECOND_MS);
     expect(pulls(sent.requests())).toHaveLength(before + 1);
   });
 
@@ -811,7 +809,7 @@ describe("同期の状態", () => {
     expect(syncStatus.failing).toBe(true);
 
     status = 204;
-    await wait(5 * SECOND);
+    await wait(5 * SECOND_MS);
     expect(syncStatus.failing).toBe(false);
   });
 
@@ -834,7 +832,7 @@ describe("同期の状態", () => {
 
     // 送り終えたとき
     status = 204;
-    await wait(5 * MINUTE);
+    await wait(5 * MINUTE_MS);
     expect(syncStatus.pending).toBe(0);
   });
 

@@ -2,9 +2,10 @@ import { createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeAll, describe, expect, it } from "vitest";
+import { TRASH_DAYS } from "#shared/memo";
 import { memoImage } from "#shared/test/memo";
 import { DAY_MS } from "#shared/time";
-import { purgeOrphanImages } from "./image-cleanup";
+import { ORPHAN_IMAGE_DAYS, purgeOrphanImages } from "./image-cleanup";
 import { imageKey } from "./image-keys";
 import worker from "./index";
 import { signIn, newId } from "./test/api";
@@ -31,11 +32,8 @@ async function uploadedAt(id: string, pick = Math.max): Promise<number> {
   return pick(...times);
 }
 
-// 消すまでの日数(決めた値。定数を使うと、値を変えても気付けないため、数で書く)
-const GRACE_DAYS = 7;
-
 // 置いてから、日数が十分にたったものとして掃除する
-async function purgeLater(id: string, days = GRACE_DAYS): Promise<void> {
+async function purgeLater(id: string, days = ORPHAN_IMAGE_DAYS): Promise<void> {
   await purgeOrphanImages(drizzle(env.DB), env.IMAGES, (await uploadedAt(id)) + days * DAY_MS);
 }
 
@@ -53,7 +51,7 @@ describe("どのメモにも付いていない画像を消す", () => {
     await purgeOrphanImages(
       drizzle(env.DB),
       env.IMAGES,
-      (await uploadedAt(id, Math.min)) + GRACE_DAYS * DAY_MS - 1,
+      (await uploadedAt(id, Math.min)) + ORPHAN_IMAGE_DAYS * DAY_MS - 1,
     );
     expect(await stored(id)).toEqual([true, true]);
   });
@@ -91,7 +89,8 @@ describe("どのメモにも付いていない画像を消す", () => {
     await purgeOrphanImages(
       drizzle(env.DB),
       env.IMAGES,
-      (await env.IMAGES.head(imageKey(id, "large")))!.uploaded.getTime() + GRACE_DAYS * DAY_MS,
+      (await env.IMAGES.head(imageKey(id, "large")))!.uploaded.getTime() +
+        ORPHAN_IMAGE_DAYS * DAY_MS,
     );
     expect(await stored(id)).toEqual([false, false]);
   });
@@ -111,7 +110,10 @@ describe("定期処理", () => {
     const [id, memo] = [newId(), newId()];
     await upload(id);
     const now = (await uploadedAt(id)) + 40 * DAY_MS;
-    await save(memo, "本文", { images: [memoImage(id)], trashedAt: now - 31 * DAY_MS });
+    await save(memo, "本文", {
+      images: [memoImage(id)],
+      trashedAt: now - (TRASH_DAYS + 1) * DAY_MS,
+    });
     await worker.scheduled(createScheduledController({ scheduledTime: now }), env);
     expect(await stored(id)).toEqual([false, false]);
   });
@@ -120,7 +122,7 @@ describe("定期処理", () => {
     const [id, memo] = [newId(), newId()];
     await upload(id);
     const now = (await uploadedAt(id)) + 40 * DAY_MS;
-    await save(memo, "本文", { trashedAt: now - 31 * DAY_MS });
+    await save(memo, "本文", { trashedAt: now - (TRASH_DAYS + 1) * DAY_MS });
     // 期限切れに削除の印を付ける書き込み(batch)だけを失敗させる
     const failure = new Error("D1 batch failed");
     const DB = {

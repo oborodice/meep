@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BUILD_HEADER, BUILD_ID } from "./build";
 import { memo, memoImage } from "./test/memo";
 import {
   deleteCategory,
@@ -27,8 +28,8 @@ beforeEach(() => {
   fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
 });
 
-// どの呼び出しにも付く、この画面の版の印(テストでは決まった値。vitest.config.ts)
-const BUILD = { "x-meep-build": "test-build" };
+// どの呼び出しにも付く、この画面の版の印
+const BUILD = { [BUILD_HEADER]: BUILD_ID };
 
 // 呼んだパスと、送り方(method・headers・body)
 function lastCall(): [string, RequestInit | undefined] {

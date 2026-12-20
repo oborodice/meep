@@ -1,5 +1,6 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { bearerAuth } from "hono/bearer-auth";
+import { UNAUTHORIZED_BODY } from "../app/auth";
 import type { AppEnv } from "../env";
 import { sameSecret } from "../secret";
 import memos from "./memos";
@@ -8,8 +9,8 @@ import memos from "./memos";
 // Authorization: Bearer で送って使う。外に約束した形のため、今ある操作の形は変えない(変えるなら版を分ける)
 const app = new OpenAPIHono<AppEnv>();
 
-// トークンがない・違うときの応答(画面用の API の 401 と同じ形)
-const unauthorized = { message: { error: "Unauthorized" } };
+// トークンがない・違うときの応答
+const unauthorized = { message: UNAUTHORIZED_BODY };
 
 // 専用トークンだけで通す(サインインした端末の Cookie では通さない)。
 // API_TOKEN が空なら、誰も通さない(空のトークンで通さないため)。
