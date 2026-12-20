@@ -196,7 +196,7 @@ async function runSend(): Promise<boolean> {
 }
 
 // 前回より後にサーバで変わった分を受け取り、端末と画面に反映し、受け取れたかを返す。
-// 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録だけして、次のきっかけで受け取り直す
+// 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録して(端末に書けなかったときは知らせる)、次のきっかけで受け取り直す
 function pull(): Promise<boolean> {
   // オフラインと分かっているときは、失敗するだけなので受け取らない
   if (!navigator.onLine || paused()) return Promise.resolve(false);
@@ -216,9 +216,11 @@ async function receive(): Promise<boolean> {
       const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
         await getSeq("categories"),
       );
-      categories.applyReceived(await applyRemoteCategories(remoteCategories, categoriesSeq));
+      categories.applyReceived(
+        await storeReceived(applyRemoteCategories(remoteCategories, categoriesSeq)),
+      );
       const { memos: remoteMemos, seq: memosSeq } = await api.getMemos(await getSeq("memos"));
-      memos.applyReceived(await applyRemoteMemos(remoteMemos, memosSeq));
+      memos.applyReceived(await storeReceived(applyRemoteMemos(remoteMemos, memosSeq)));
       syncStatus.received();
       // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
       LoadedImage.retryFailed();
@@ -227,6 +229,16 @@ async function receive(): Promise<boolean> {
   } catch (error) {
     if (!askUser(error)) console.error(error);
     return false;
+  }
+}
+
+// 受け取った分を端末に書く。書けなかったら(容量の不足等)知らせる。受け取った番号が進まず、黙って同じ分を受け取り直し続けるため
+async function storeReceived<T>(write: Promise<T>): Promise<T> {
+  try {
+    return await write;
+  } catch (error) {
+    syncStatus.setReceiveSaveFailed();
+    throw error;
   }
 }
 

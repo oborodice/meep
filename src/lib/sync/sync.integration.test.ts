@@ -877,6 +877,63 @@ describe("端末への保存の失敗", () => {
     await idle();
     expect(syncStatus.saveFailed).toBe(false);
   });
+
+  it("受け取った分を保存できなかったら知らせを出し、書いて保存できても消さず、次に受け取れたら消す", async () => {
+    server(answers(204, { memos: [], seq: 3 }));
+    silenceErrors();
+    const { startSync, syncStatus, getSeq, helpers } = await load();
+    const restore = helpers.failWrites();
+    startSync();
+    await idle();
+    expect(syncStatus.saveFailed).toBe(true);
+    restore();
+
+    await helpers.saveMemo(helpers.memo("a"));
+    expect(syncStatus.saveFailed).toBe(true);
+
+    await advanceClock(30 * SECOND_MS);
+    expect(await getSeq("memos")).toBe(3);
+    expect(syncStatus.saveFailed).toBe(false);
+  });
+
+  it("カテゴリは書けて、メモの受け取った分を書けなかったときも、知らせを出す", async () => {
+    server(answers(204, { memos: [], seq: 3 }));
+    silenceErrors();
+    const { startSync, syncStatus, getSeq } = await load();
+    const put = IDBObjectStore.prototype.put;
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore["put"]>
+    ) {
+      const request = put.apply(this, args);
+      if (this.transaction.objectStoreNames.contains("memos"))
+        request.addEventListener("success", () => this.transaction.abort());
+      return request;
+    });
+    startSync();
+    await idle();
+    expect(await getSeq("memos")).toBe(0);
+    expect(syncStatus.saveFailed).toBe(true);
+  });
+
+  it.each([
+    ["サーバが失敗した", () => 500],
+    ["サーバが応えない", () => new Promise<never>(() => {})],
+    [
+      "つながらない",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ],
+  ])("受け取れなくても、%sときは保存の失敗の知らせを出さない", async (_, answer) => {
+    server((url) => (isPull(url) ? answer() : answers()(url)));
+    silenceErrors();
+    const { startSync, syncStatus } = await load();
+    startSync();
+    await idle();
+    await advanceClock(LARGE_TIMEOUT_MS);
+    expect(syncStatus.saveFailed).toBe(false);
+  });
 });
 
 describe("新しい版に端末の保存を譲ったとき", () => {
