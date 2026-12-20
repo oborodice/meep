@@ -13,6 +13,8 @@ let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) !== SIGNED_IN);
 
 // ほかのタブでサインインし直したときに呼ぶ(sync.ts が、止めていた同期を再開する)
 const signedInElsewhere: (() => void)[] = [];
+// ほかのタブでサインインした回数(sign-out.ts が、サーバに伝えた後にサインインし直されたかを見る)
+let signInsElsewhere = 0;
 
 // ほかのタブでサインアウトしたら、読み込み直す(サインアウトしたタブは、端末のデータを消してから印を消すため、
 // 読み込み直した後に、消す前のデータは出ない)。初めてサインインしたときも読み込み直す(メモの画面にする)。
@@ -20,6 +22,7 @@ const signedInElsewhere: (() => void)[] = [];
 // 401 の後にほかのタブでサインインし直したら、読み込み直さずにメモの画面に戻す(書きかけを残すため)
 addEventListener("storage", (e) => {
   if (e.key !== SIGNED_IN_KEY || e.newValue === EXPIRED) return;
+  if (e.newValue === SIGNED_IN) signInsElsewhere++;
   if (e.oldValue === EXPIRED && e.newValue === SIGNED_IN) {
     if (!signInRequired) return;
     signInRequired = false;
@@ -57,6 +60,10 @@ export const session = {
   signedOut(): void {
     localStorage.removeItem(SIGNED_IN_KEY);
     signInRequired = true;
+  },
+
+  get signInsElsewhere(): number {
+    return signInsElsewhere;
   },
 
   onSignedInElsewhere(listener: () => void): void {

@@ -130,6 +130,11 @@ describe("サインアウトできなかったとき", () => {
       { kind: "failed" },
       "サインアウトできませんでした。通信の状態を確認し、再度試してください。",
     ],
+    [
+      "ほかのタブでサインインし直された",
+      { kind: "signedInElsewhere" },
+      "ほかのタブでサインインし直したため、サインアウトしませんでした。",
+    ],
   ])("%sときは、文の前に注意の印を付けて、そう伝える", async (_, result, message) => {
     vi.mocked(signOut).mockResolvedValueOnce(result);
     await render(SignOutButton);

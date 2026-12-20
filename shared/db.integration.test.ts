@@ -760,3 +760,40 @@ describe("開いたときに、既に新しい版になっていたら(このフ
     expect(failed).not.toHaveBeenCalled();
   });
 });
+
+// 「開いたときに、既に新しい版になっていたら」の後に置く。新しくした版のデータベースを、消してから使うため
+describe("ほかのタブのサインアウトがデータベースを消すとき(このファイルの最後)", () => {
+  // 接続を開いたほかのタブの、譲ったことの知らせを受ける先
+  async function openOtherTab() {
+    vi.resetModules();
+    const tab = await import("./db");
+    await tab.getSeq("memos");
+    const yielded = vi.fn();
+    tab.onYielded(yielded);
+    return yielded;
+  }
+
+  it("譲っても、新しい版のときと違い、知らせない(消したタブがサインインの印を消し、読み込み直させるため)", async () => {
+    await deleteDB(DB_NAME);
+    const yielded = await openOtherTab();
+    vi.resetModules();
+    const signingOut = await import("./db");
+
+    await signingOut.deleteDatabase();
+    expect(yielded).not.toHaveBeenCalled();
+  });
+
+  it("消したタブが消せなかったら、譲ったタブにも知らせる(読み込み直されず、書き込みが失敗し続けるため)", async () => {
+    const yielded = await openOtherTab();
+    // ほかのタブは、消すのに譲って接続を閉じた後
+    await deleteDB(DB_NAME);
+    vi.resetModules();
+    const signingOut = await import("./db");
+    vi.spyOn(indexedDB, "deleteDatabase").mockImplementationOnce(() => {
+      throw new DOMException("Failed", "UnknownError");
+    });
+
+    await expect(signingOut.deleteDatabase()).rejects.toThrow();
+    await vi.waitFor(() => expect(yielded).toHaveBeenCalledOnce());
+  });
+});

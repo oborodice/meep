@@ -61,16 +61,26 @@ async function failedWritesInAllTabs(): Promise<string[]> {
   return [...new Set(ids)];
 }
 
-// 全てのタブの編集を書き終えるのを(編集のロックを排他で取れるまで)、ms だけ待つ。取れたら true
+// 排他で取ったときに、ほかのタブが共有で持とうとして順番を待っているか
+async function editsQueued(): Promise<boolean> {
+  const { pending = [] } = await navigator.locks.query();
+  return pending.some(({ name, mode }) => name === EDITS_LOCK && mode === "shared");
+}
+
+// 全てのタブの編集を書き終えるのを(編集のロックを排他で取れるまで)、ms だけ待つ。取れたら true。
+// 待つ間に始まった編集は、ロックを取れるのを待たずに保存へ進む(holdSharedLock)。そのため、取れたときに
+// 順番待ちの編集があれば、その分も書き終えるよう、取り直す
 async function editsSavedWithin(ms: number): Promise<boolean> {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), ms);
   try {
-    await navigator.locks.request(
-      EDITS_LOCK,
-      { mode: "exclusive", signal: timeout.signal },
-      () => undefined,
-    );
+    let queued = true;
+    while (queued)
+      queued = await navigator.locks.request(
+        EDITS_LOCK,
+        { mode: "exclusive", signal: timeout.signal },
+        editsQueued,
+      );
     return true;
   } catch (error) {
     if (timeout.signal.aborted) return false;

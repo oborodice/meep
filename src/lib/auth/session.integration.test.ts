@@ -165,6 +165,17 @@ describe("ほかのタブで印が変わったとき", () => {
     expect(reload).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it("サインインした回数を数える(401・サインアウト・ほかのキーは数えない。サインアウトの途中で、サインインし直されたかを見るため)", async () => {
+    const { session, browser } = await load();
+    browser.storageChanged(THEME_KEY, { newValue: SIGNED_IN });
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN });
+    expect(session.signInsElsewhere).toBe(0);
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
+    browser.storageChanged(SIGNED_IN_KEY, { newValue: SIGNED_IN });
+    expect(session.signInsElsewhere).toBe(2);
+  });
 });
 
 describe("画面に伝わる", () => {

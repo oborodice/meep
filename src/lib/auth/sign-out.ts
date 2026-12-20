@@ -11,11 +11,13 @@ import { session } from "./session.svelte";
 // unsent は、送れていないものが残っている(消してよいかを確かめる。count はメモ・カテゴリの数で、画像だけなら 0。
 // signedOutOnServer は、サーバに伝えた後に見つかった(サーバではサインアウトが済んでいる。keepUnsent を参照))。
 // signInRequired は、送る間にサーバが 401 を返し、サインイン画面になった(何も消さず、送れていないものはサインインし直したら送る)。
+// signedInElsewhere は、サーバに伝えた後に、ほかのタブでサインインし直された(何も消さず、同期を再開する)。
 // outdated はこの画面が古い(409)、failed はそれ以外(通信の失敗・端末のデータを消せなかった等)。ok 以外では、読み込み直さない
 export type SignOutResult =
   | { kind: "ok" }
   | { kind: "unsent"; count: number; signedOutOnServer?: true }
   | { kind: "signInRequired" }
+  | { kind: "signedInElsewhere" }
   | { kind: "outdated" }
   | { kind: "failed" };
 
@@ -76,6 +78,7 @@ export async function signOut({
     // 消した後に、受け取ったものが書き戻されないよう、同期を止めてから進める。サーバに伝えられなければ、再開する
     // (端末のデータを消せなかったときは、再開しない。消す前に、このタブの接続を閉じているため)
     await pauseSync();
+    const signIns = session.signInsElsewhere;
     const failure = await tellServer();
     if (failure) {
       resumeSync();
@@ -86,6 +89,13 @@ export async function signOut({
     // (再開すると 401 でサインイン画面になり、確かめの画面が隠れるため)。
     // 消してよいと確かめた後でも、確かめの答えを待つ間・サーバに伝える間に打った編集があるため、数え直す
     const unsent = await countUnsent({ send: false });
+    // サーバに伝えた後に、ほかのタブが 401 を受けてサインインし直していたら、消さずにやめる。消すと、どのタブも
+    // サインアウトになるのに、サインインし直した端末の行がサーバに残るため。Cookie はタブ同士で共有するため、
+    // このタブもサインインし直した端末として使い続けられる(送れていないものも、再開した同期で送る)
+    if (session.signInsElsewhere !== signIns) {
+      resumeSync();
+      return { kind: "signedInElsewhere" };
+    }
     if (unsent && (discardUpTo === undefined || unsent.count > discardUpTo))
       return { ...unsent, signedOutOnServer: true };
     await deleteDatabase();

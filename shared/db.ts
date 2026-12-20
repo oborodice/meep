@@ -164,9 +164,13 @@ function open() {
     // 新しい版がこのデータベースを開こうとしたら、こちらの接続を閉じて譲る。
     // 古いタブや Service Worker が開いたままだと、新しい版の作り直しが待たされるため。閉じた側は、次に開いたときに新しい版で動く。
     // 閉じた後に打った内容は保存できないため、譲ったことを知らせる(黙って消えないように)
-    blocking() {
+    // ほかのタブのサインアウトが消すとき(blockedVersion が null)は、まだ知らせない。消したタブがサインインの印を消し、
+    // このタブは読み込み直すため(session.svelte.ts)、知らせると、その間だけ「新しいバージョンがあります」が出てしまう。
+    // 消せなかったときだけ、消したタブから届く知らせで、新しい版と同じく知らせる(読み込み直されず、書き込みが失敗し続けるため)
+    blocking(_, blockedVersion) {
       yielded = true;
-      notifyYielded();
+      if (blockedVersion === null) waitForDeleteFailure();
+      else notifyYielded();
       void opening.then((db) => db.close());
     },
   });
@@ -427,8 +431,23 @@ export async function deleteDatabase(): Promise<void> {
     await deleteDB(DB_NAME);
   } catch (error) {
     notifyYielded();
+    const channel = new BroadcastChannel(DELETE_FAILED_CHANNEL);
+    channel.postMessage(null);
+    channel.close();
     throw error;
   }
+}
+
+// サインアウトでデータベースを消せなかったことを、譲ったほかのタブに伝える知らせの名前
+const DELETE_FAILED_CHANNEL = "meep-db-delete-failed";
+
+// 譲ったときに聞き始める(読み込んだだけで、通り道を開いたままにしないように)
+function waitForDeleteFailure(): void {
+  const channel = new BroadcastChannel(DELETE_FAILED_CHANNEL);
+  channel.addEventListener("message", () => {
+    channel.close();
+    notifyYielded();
+  });
 }
 
 // サーバに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。
