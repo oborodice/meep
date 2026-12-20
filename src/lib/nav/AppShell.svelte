@@ -56,6 +56,8 @@
   // 読んだ名前は、同期の結果と同じ時間で消す(残すと、上の列を見て回ったときに名前を2度読み、名前を変えた後は古い名前を読むため)。
   // 消す予定は、移った所で取り直す(同じ画面のまま変わったときに取りやめると、消えずに残るため)。
   // 見ていたカテゴリがほかで消されて移ったときは、名前の代わりに訳を読む(勝手に移ったため。画面の名前も文に含む)
+  // 操作の結果の知らせ(Announcer.svelte)とは別の囲みで読む。開いているカテゴリを消すと、「カテゴリを削除しました。」と
+  // 画面の名前を同時に知らせ、1つの囲みでは、後の文に替わって片方しか読まれないため
   let announced = $state("");
   const announcement = new ShownFor();
   let shownPath = pathOf(route.current);
@@ -105,7 +107,7 @@
   // 境目をまたいで、片方の三本線のボタン・閉じたサイドバーの中が隠れたとき。サイドバーから開いた確かめの画面を、
   // またいだ後に閉じ、開いたボタンが隠れていて戻れなかったときも
   let wideMenu = $state<HTMLButtonElement>();
-  function keepFocus(e: FocusEvent) {
+  function focusMenuIfHidden(e: FocusEvent) {
     if (e.relatedTarget !== null) return;
     // checkVisibility のない古い Safari(17.4 より前)では、見えているとみなし、何もしない
     const target = e.target as Element;
@@ -204,7 +206,7 @@
     aria-expanded={drawerOpen}
     onclick={() => (drawerOpen = !drawerOpen)}
     bind:element={narrowMenu}
-    onfocusout={keepFocus}
+    onfocusout={focusMenuIfHidden}
   >
     <path d={MENU} />
   </IconButton>
@@ -215,7 +217,7 @@
     aria-expanded={sidebarOpen}
     onclick={toggleSidebar}
     bind:element={wideMenu}
-    onfocusout={keepFocus}
+    onfocusout={focusMenuIfHidden}
   >
     <path d={MENU} />
   </IconButton>
@@ -262,7 +264,7 @@
        中身より前に置く(Tab・読み上げで、左に並べたサイドバーを先にたどるように。並ぶ位置は daisyUI が列を決めていて、変わらない) -->
   <div
     bind:this={drawerSide}
-    onfocusout={keepFocus}
+    onfocusout={focusMenuIfHidden}
     class={[
       "drawer-side top-14 h-[calc(100dvh-3.5rem)] md:scroll-pb-(--reserved-bottom) md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
       "md:[&>nav]:pb-[calc(var(--reserved-bottom,0px)+0.5rem)]",

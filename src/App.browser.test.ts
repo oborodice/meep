@@ -953,7 +953,11 @@ describe("カテゴリ", () => {
         .getByRole("dialog", { name: /を削除します/ })
         .getByRole("button", { name: "削除" })
         .click();
+      // 消したことと画面の名前は、別の囲みで、どちらも読む
       await expect.element(page.getByRole("status").getByText("全てのメモ")).toBeInTheDocument();
+      await expect
+        .element(page.getByRole("status").getByText("カテゴリを削除しました。"))
+        .toBeInTheDocument();
       await expect.element(memoInput).toHaveValue("");
       await expect.element(moved).not.toBeInTheDocument();
     });
