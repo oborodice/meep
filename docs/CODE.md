@@ -25,6 +25,7 @@ What a comment holds, and what goes in the pull request body instead, is in [Whe
 - Detect "near the viewport" with `observeNear` (`src/lib/near.ts`), not a bare `IntersectionObserver`: browser tests run the app in an iframe, which clips `rootMargin`.
 - Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
 - GitHub Actions are pinned to a commit SHA. `actions/checkout` uses `persist-credentials: false`.
+- Every workflow job sets `timeout-minutes` from measured run times, so a hung job fails fast; GitHub's default is 6 hours.
 
 ## Scripts
 
