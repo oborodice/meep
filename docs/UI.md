@@ -32,5 +32,6 @@ These rules apply to what the app shows and how it responds to the user.
 - Content shifts only as the immediate result of what the user just did there. Notices that come and go by themselves (sync, 「未送信」, timeouts) must not push content.
 - Live regions stay mounted and only their content changes (`LiveRegion`): urgent notices in `role="alert"`, others in `role="status"`. Keep changing values, such as a character count, outside the region. When an action removes the pressed button, announce the result (`Announcer.svelte`).
 - Tell mouse-first devices apart only by `(pointer: fine)` (`hasFinePointer` in code, `pointer-fine:` and `not-pointer-fine:` in CSS), not by `(hover)`, width or user agent.
+- On touch devices, small rows and buttons take the touch size (`min-h-touch`, `size-touch`, from `--spacing-touch` in `src/app.css`), so every touch target matches.
 - Format dates with `Intl.DateTimeFormat` and `LOCALE` from `shared/locale.ts`, not the device's language.
 - Render memo bodies as text, never as HTML. Leave `maxlength` off the memo body: the browser would silently cut pasted text.

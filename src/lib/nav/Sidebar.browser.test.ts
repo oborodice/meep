@@ -8,7 +8,7 @@ import { isOneLine } from "../../test/one-line";
 import { isInert } from "../../test/inert";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
-import { emulateTouchScreen } from "../../test/touch";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { ALL, TRASH, categoryRoute } from "./routes";
@@ -108,6 +108,70 @@ it("足すボタンは、文字は小さくても、行の高さはほかの行�
   const height = (element: Element) => element.getBoundingClientRect().height;
   // 測ると、カテゴリの行のほうが 1px 高かった(見た目では分からない違い)ため、1px まで許す
   expect(Math.abs(height(addButton.element()) - height(shopping.element()))).toBeLessThanOrEqual(1);
+});
+
+describe("指で押す大きさ", () => {
+  beforeEach(() => {
+    fakeCategories.list = [category("c1", "買い物")];
+  });
+
+  const height = (locator: Locator) => locator.element().getBoundingClientRect().height;
+  const rows = () => [all, shopping, addButton, trash];
+  const actions = () => [
+    actionsOf("買い物"),
+    page.getByRole("button", { name: "「買い物」を削除" }),
+  ];
+
+  it("指で触る端末(スマホ)では、どの行(全てのメモ・カテゴリ・カテゴリを追加・ゴミ箱)も、指で押しやすい高さにする", async () => {
+    await emulateTouchScreen();
+    await render(Sidebar, { onnavigate: () => {} });
+    for (const row of rows()) expect(height(row), row.element().textContent!).toBe(touchSize());
+  });
+
+  it("指で触る端末で高くした行は、中身(名前・アイコン)を上下の真ん中に置く", async () => {
+    await emulateTouchScreen();
+    await render(Sidebar, { onnavigate: () => {} });
+    const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
+    for (const row of rows()) {
+      const content = row.element().firstElementChild!.getBoundingClientRect();
+      expect(middle(content), row.element().textContent!).toBeCloseTo(
+        middle(row.element().getBoundingClientRect()),
+        0,
+      );
+    }
+  });
+
+  it("指で触る端末では、名前の変更と削除のボタンも、指で押しやすい大きさにする", async () => {
+    await emulateTouchScreen();
+    await render(Sidebar, { onnavigate: () => {} });
+    for (const button of actions()) {
+      const box = button.element().getBoundingClientRect();
+      expect([box.width, box.height]).toEqual([touchSize(), touchSize()]);
+    }
+  });
+
+  it("指で触る端末で、行が名前の入力欄に変わっても(名前の変更・カテゴリの追加)、行の高さは変わらない", async () => {
+    await emulateTouchScreen();
+    await render(Sidebar, { onnavigate: () => {} });
+    const rowHeight = (locator: Locator) =>
+      locator.element().closest("li")!.getBoundingClientRect().height;
+    for (const [row, open] of [
+      [shopping, actionsOf("買い物")],
+      [addButton, addButton],
+    ]) {
+      const before = rowHeight(row);
+      await open.click();
+      await expect.element(nameInput).toBeVisible();
+      expect(rowHeight(nameInput)).toBe(before);
+      await userEvent.keyboard("{Escape}");
+    }
+  });
+
+  it("マウスが主の端末(PC)では、行もボタンも小さいまま(並びを詰めておく)", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    for (const element of [...rows(), ...actions()])
+      expect(height(element), element.element().textContent!).toBeLessThan(touchSize());
+  });
 });
 
 it("足すボタンを押すと、同じ場所が名前の入力欄に変わり、終えたら足すボタンに戻る", async () => {
@@ -489,7 +553,12 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     },
   );
 
-  it("長い名前は、ボタンの手前で切る(名前とボタンが重ならない)", async () => {
+  // 指で触る端末では、ボタンを大きくするため、名前を切る所も手前にずらす
+  it.each([
+    ["マウスが主の端末", async () => {}],
+    ["指で触る端末", emulateTouchScreen],
+  ])("長い名前は、ボタンの手前で切る(名前とボタンが重ならない。%s)", async (_, emulate) => {
+    await emulate();
     const long = "とても長いカテゴリの名前".repeat(4);
     fakeCategories.list = [category("c1", long)];
     await render(Sidebar, { onnavigate: () => {} });

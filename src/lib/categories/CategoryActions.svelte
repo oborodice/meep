@@ -44,7 +44,7 @@
 {#snippet iconButton(label: string, title: string, onclick: () => void, icon: Snippet)}
   <button
     type="button"
-    class="group/icon btn btn-square btn-ghost btn-sm text-current hover:bg-transparent"
+    class="group/icon btn btn-square btn-ghost btn-sm text-current not-pointer-fine:size-touch hover:bg-transparent"
     aria-label={label}
     {@attach tooltip(title)}
     {onclick}
