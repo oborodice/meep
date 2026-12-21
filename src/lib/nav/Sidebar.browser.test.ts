@@ -403,7 +403,7 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     await expect.element(actionsOf("仕事")).toHaveFocus();
   });
 
-  it("マウスを乗せられない画面(スマホ)では、どの行にもいつも出す", async () => {
+  it("指で触る端末(スマホ)では、どの行にもいつも出す", async () => {
     await emulateTouchScreen();
     await render(Sidebar, { onnavigate: () => {} });
     await expect.poll(() => isShown("仕事")).toBe(true);

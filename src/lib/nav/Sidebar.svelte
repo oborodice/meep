@@ -84,7 +84,7 @@
 <!-- 長い名前は1行で切って「…」にし、マウスを乗せると全体を出す(title)。スマホでは、上の列の名前を押すと全体が見える -->
 <!-- カテゴリの行は、右端に名前の変更と削除のボタン(鉛筆・ゴミ箱)を置き、名前はその手前で切る。
      鉛筆を押すと、その行が名前の入力欄に変わる(カテゴリを追加するときと同じ形。確かめの画面を出すほどの操作ではないため)。
-     ボタンは、マウスを乗せた行・選んだ行(行のリンクを選んだときも。キーボードで、次の Tab で行く先が見えるように)・今の画面の行に出す。マウスを乗せられない画面(スマホ)では、どの行にもいつも出す。
+     ボタンは、マウスを乗せた行・選んだ行(行のリンクを選んだときも。キーボードで、次の Tab で行く先が見えるように)・今の画面の行に出す。指で触る端末(スマホ)では、どの行にもいつも出す。
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
@@ -113,7 +113,7 @@
         <div
           class={[
             "absolute top-1/2 right-1 -translate-y-1/2 cursor-auto bg-transparent p-0",
-            "group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100",
+            "group-hover:opacity-100 group-focus-within:opacity-100 not-pointer-fine:opacity-100",
             active ? "opacity-100" : "opacity-0",
           ]}
           inert={syncStatus.outdated}
