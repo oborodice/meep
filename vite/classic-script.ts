@@ -4,7 +4,7 @@
 import { build, type Plugin, type Rolldown } from "vite";
 
 // entry と、そこから取り込むものを、1つのスクリプトにまとめる(取り込みも、外へ出すものも残さない)
-export async function bundleClassicScript(entry: string): Promise<string> {
+async function bundleClassicScript(entry: string): Promise<string> {
   const result = await build({
     configFile: false,
     logLevel: "silent",

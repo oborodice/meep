@@ -12,7 +12,7 @@ Apply every item to the changed code and to the code right around it.
 - Comments: none that restate the code; every non-obvious reason or deliberate choice has one.
 - Magic numbers and strings: name them, or take them from the existing constants.
 - Types: as narrow as the values allow (unions and literal types over `string`), no `any` or needless casts, and a named type for a concept used in several places.
-- Public and private: export only what other files use; keep class members private unless callers need them.
+- Public and private: export only what other code uses, not a function that only its test calls; keep class members private unless callers need them.
 - Duplication: the same logic, value or markup in more than one place.
 - Dead code: unused exports, variables, parameters, props, CSS classes and branches.
 - Deep nesting; return early.
