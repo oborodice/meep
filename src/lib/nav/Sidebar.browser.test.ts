@@ -465,13 +465,13 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
           for (const button of buttons)
             expect(
               await contrastWithBackground(icon(button)),
-              `${name} そのまま`,
+              `${name} at rest`,
             ).toBeGreaterThanOrEqual(3);
         for (const button of buttons) {
           await userEvent.hover(button);
           expect(
             await contrastWithBackground(icon(button)),
-            `${name} マウス`,
+            `${name} hovered`,
           ).toBeGreaterThanOrEqual(3);
         }
         // マウスを外し、キーボードで1つ前の要素から Tab で移る(Tab で選んだときだけの見た目にするため)
@@ -733,11 +733,13 @@ it.each(["light", "dark"])(
     // テーマは、テストの終わりに browser-setup.ts が戻す
     document.documentElement.dataset.theme = theme;
     await render(Sidebar, { onnavigate: () => {} });
-    expect(await contrastWithBackground(addButton.element()), "そのまま").toBeGreaterThanOrEqual(
+    expect(await contrastWithBackground(addButton.element()), "at rest").toBeGreaterThanOrEqual(
       4.5,
     );
     await userEvent.hover(addButton);
-    expect(await contrastWithBackground(addButton.element()), "マウス").toBeGreaterThanOrEqual(4.5);
+    expect(await contrastWithBackground(addButton.element()), "hovered").toBeGreaterThanOrEqual(
+      4.5,
+    );
     await userEvent.hover(all);
     focusByKeyboard(addButton.element());
     expect(await contrastWithBackground(addButton.element()), "Tab").toBeGreaterThanOrEqual(4.5);
