@@ -9,7 +9,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 ## Platform
 
 - Design within the Cloudflare free plan (Workers, D1, R2), e.g. at most 50 D1 queries per Worker invocation.
-- Keep the app's JS and CSS small, without a fixed limit: when a change ships more code, compare the gzip size before and after (`scripts/bundle-size.sh origin/main` and `scripts/bundle-size.sh`), and give the reason for the growth in the PR body. Take size cuts only when the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
+- Keep the app's JS and CSS small, without a fixed limit: when a change ships more code, compare the gzip size before and after (`node scripts/bundle-size.ts origin/main` and `node scripts/bundle-size.ts`), and give the reason for the growth in the PR body. Take size cuts only when the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
 
 ## Language
 
