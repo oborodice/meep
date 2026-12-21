@@ -1,7 +1,6 @@
 // npm run deploy: ビルドし、本番の D1 にマイグレーションを当てて、デプロイする。
 // D1 がもうあれば、デプロイの前に当てる(足すだけなので、動いている版は困らず、新しい版は表がそろった状態で動き出す)。
 // 初めてのデプロイでは D1 がまだないため、デプロイで作ってから当てる。cf の D1 のコマンドは、名前ではなく ID で指す
-import { fileURLToPath } from "node:url";
 import { loadAppConfig } from "../vite/app-config.ts";
 import { realShell, type Shell } from "./shell.ts";
 
@@ -36,7 +35,7 @@ export function deploy(shell: Shell, name: string): void {
   migrate(created);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const { resourceName } = await loadAppConfig();
   deploy(realShell, resourceName);
 }

@@ -2,7 +2,6 @@
 // <file> の中の <search>(1か所だけ)を <replace> に置き換えて壊し、テストを流して、元に戻す。
 // テストが落ちれば、そのテストは壊れたコードを見つけられる
 import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { realShell } from "./shell.ts";
 
 const USAGE = "usage: node scripts/break-check.ts <file> <search> <replace> <test-file>…";
@@ -61,7 +60,7 @@ function runVitest(testFiles: string[]): TestRun {
   return { passed: succeeded, output };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const [file, search, replace, ...testFiles] = process.argv.slice(2);
   if (file === undefined || search === undefined || replace === undefined || !testFiles.length) {
     console.error(USAGE);

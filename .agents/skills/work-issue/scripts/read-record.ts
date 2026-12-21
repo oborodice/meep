@@ -1,7 +1,6 @@
 // 使い方: node read-record.ts <issue> [<pr>]
 // issue と PR の記録(本文・コメント・レビューのコメント・コミット・差分の一覧)を、まとめて出す
 import { writeSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const USAGE = "usage: read-record.ts <issue> [<pr>]";
@@ -45,7 +44,7 @@ export function readRecord(
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const [issue, pr] = process.argv.slice(2);
   if (!issue) {
     console.error(USAGE);

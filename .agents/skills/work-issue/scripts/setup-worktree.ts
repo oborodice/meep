@@ -4,7 +4,6 @@
 // 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const USAGE = "usage: setup-worktree.ts --new <branch> | setup-worktree.ts <branch>";
@@ -71,7 +70,7 @@ export function setupWorktree(
   return { path, reused: false };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     const { path, reused } = setupWorktree(realShell, existsSync, process.argv.slice(2));
     if (reused) console.error(`reusing the existing worktree, at origin/${basename(path)}`);
