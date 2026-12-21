@@ -1,7 +1,7 @@
 // 使い方: node setup-worktree.ts --new <branch>(新しい作業) | node setup-worktree.ts <branch>(続きの作業)
 // 新しい作業は origin/main から作り、続きの作業は origin のブランチを取り出す。
 // ほかの作業の worktree・ブランチを取り違えたり、ほかのエージェントが使っている worktree に入ったりしないよう、合わないときは止まる。
-// 使っている間は worktree に印を付け(git worktree lock)、publish.sh が CI の通った後に外す
+// 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

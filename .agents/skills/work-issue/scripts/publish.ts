@@ -1,0 +1,129 @@
+// 使い方: node publish.ts <body-file> [<title>]
+// 今のブランチを push し、PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
+// 必須の checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
+import { setTimeout } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+
+const USAGE = "usage: publish.ts <body-file> [<title>]";
+// 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
+const SHOWN_LINES = 60;
+// push の直後は CI がまだ checks を出しておらず、--watch は「checks がない」ですぐ終わる。出るまで、この間を置いて見直す
+const CHECKS_START_MS = 10_000;
+// これだけ見直しても出なければ、CI が動いていない
+export const CHECKS_START_TRIES = 30;
+// 落ちた checks の、job の番号(リンクの末尾)
+const FAILED_JOB_IDS = '.[] | select(.state == "FAILURE") | .link | sub(".*/job/"; "")';
+
+export interface PullRequest {
+  number: string;
+  url: string;
+}
+
+export function openPullRequest(shell: Shell, body: string, title?: string): PullRequest {
+  const branch = shell.read("git", ["branch", "--show-current"]);
+  const open = shell.read("gh", [
+    "pr",
+    "list",
+    "--head",
+    branch,
+    "--state",
+    "open",
+    "--json",
+    "number",
+    "--jq",
+    ".[0].number // empty",
+  ]);
+  // push の出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
+  if (!open) {
+    if (!title) throw new Error("a new pull request needs a title");
+    shell.read("git", ["push", "-q", "-u", "origin", branch]);
+    const url = shell.read("gh", [
+      "pr",
+      "create",
+      "--base",
+      "main",
+      "--head",
+      branch,
+      "--title",
+      title,
+      "--body-file",
+      body,
+    ]);
+    return { number: url.slice(url.lastIndexOf("/") + 1), url };
+  }
+  shell.read("git", ["push", "-q", "--force-with-lease", "origin", branch]);
+  shell.read("gh", ["pr", "edit", open, "--body-file", body, ...(title ? ["--title", title] : [])]);
+  return {
+    number: open,
+    url: shell.read("gh", ["pr", "view", open, "--json", "url", "--jq", ".url"]),
+  };
+}
+
+export interface Checks {
+  passed: boolean;
+  // 落ちた job ごとに、ログの終わり
+  failedLogs: string[];
+}
+
+// 待つのは必須の checks だけ。出すのは全部
+export async function waitForChecks(
+  shell: Shell,
+  pr: string,
+  pause: () => Promise<void>,
+): Promise<Checks> {
+  const reported = () => shell.succeeds("gh", ["pr", "checks", pr, "--required", "--json", "name"]);
+  for (let tries = 1; !reported(); tries++) {
+    if (tries === CHECKS_START_TRIES) throw new Error(`no required checks reported on #${pr}`);
+    await pause();
+  }
+  const passed = shell.succeeds("gh", ["pr", "checks", pr, "--watch", "--required"]);
+  // 落ちた checks があると失敗で終わるが、出すことはできている
+  shell.run("gh", ["pr", "checks", pr]);
+  if (passed) {
+    // 印のない worktree(手で作ったもの)では外せないが、外すものがないだけ
+    shell.succeeds("git", [
+      "worktree",
+      "unlock",
+      shell.read("git", ["rev-parse", "--show-toplevel"]),
+    ]);
+    return { passed, failedLogs: [] };
+  }
+  const jobs = shell.read("gh", [
+    "pr",
+    "checks",
+    pr,
+    "--json",
+    "state,link",
+    "--jq",
+    FAILED_JOB_IDS,
+  ]);
+  const failedLogs = jobs
+    .split("\n")
+    .filter(Boolean)
+    .map((job) => {
+      const log = shell.read("gh", ["run", "view", "--job", job, "--log-failed"]);
+      return [`=== failed job ${job}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
+    });
+  return { passed, failedLogs };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [body, title] = process.argv.slice(2);
+  if (!body) {
+    console.error(USAGE);
+    process.exit(1);
+  }
+  try {
+    const { number, url } = openPullRequest(realShell, body, title);
+    console.log(url);
+    const { passed, failedLogs } = await waitForChecks(realShell, number, () =>
+      setTimeout(CHECKS_START_MS),
+    );
+    for (const log of failedLogs) console.log(log);
+    if (!passed) process.exit(1);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}

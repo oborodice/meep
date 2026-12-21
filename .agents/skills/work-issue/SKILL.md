@@ -25,7 +25,7 @@ The script locks the worktree (`git worktree lock`) while you work in it, so no 
 
 - It stops when the name is already taken by another worktree or branch: pick another name.
 - A follow-up reuses the worktree an earlier run left, moved to the branch on `origin`. It stops when that worktree is locked or has uncommitted changes: another agent may be using it, so end with the report and say so.
-- `scripts/publish.sh` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), unlock it yourself: `git worktree unlock <path>`.
+- `scripts/publish.ts` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), unlock it yourself: `git worktree unlock <path>`.
 
 Work only in this worktree, and change only tracked files there. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
 
@@ -93,7 +93,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Write the body below to a file and run `scripts/publish.sh <body-file> "<title>"`.
+Write the body below to a file and run `node scripts/publish.ts <body-file> "<title>"`.
 
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
@@ -129,10 +129,10 @@ Closes #<issue>.
 
 End the body with any attribution lines your tool asks for.
 
-When CI fails, `scripts/publish.sh` exits with an error and the worktree stays locked. It prints the end of each failed job's log; read more with `gh run view --job <job-id> --log-failed`. Then:
+When CI fails, `scripts/publish.ts` exits with an error and the worktree stays locked. It prints the end of each failed job's log; read more with `gh run view --job <job-id> --log-failed`. Then:
 
-- A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `scripts/squash.sh` (step 7) and run `scripts/publish.sh` again.
-- A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `scripts/publish.sh` again to wait for it.
+- A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `scripts/squash.sh` (step 7) and run `node scripts/publish.ts` again.
+- A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node scripts/publish.ts` again to wait for it.
 - Stop after three attempts: unlock the worktree (step 2), and put the failure under "Left" and in the report.
 
 Stop at the pull request; the maintainer reviews and merges.
