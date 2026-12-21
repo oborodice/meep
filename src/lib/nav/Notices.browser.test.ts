@@ -5,6 +5,7 @@ import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { isInert } from "../../test/inert";
+import { noticeBox } from "../../test/notice";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
 import { quietPeriod } from "../../test/wait";
 import { announce } from "../ui/Announcer.svelte";
@@ -26,9 +27,14 @@ function space(): number {
   return Number(document.querySelector("[data-space]")!.getAttribute("data-space"));
 }
 
+// 知らせを積む囲み(NoticesWithSpace が、余白を出す要素のすぐ後に置く)
+function stack(): HTMLElement {
+  return document.querySelector("[data-space]")!.nextElementSibling as HTMLElement;
+}
+
 // 知らせの囲みの上の端から、画面の下の端まで(知らせの下の空きも含む)
 function noticesReach(): number {
-  return innerHeight - undoButton.element().closest(".toast")!.getBoundingClientRect().top;
+  return innerHeight - stack().getBoundingClientRect().top;
 }
 
 beforeEach(() => {
@@ -74,9 +80,7 @@ it.each([
     await render(NoticesWithSpace);
     await expect.element(shown).toBeVisible();
     // 出るときの動き(少し縮めた大きさから広げる)に左右されないよう、描いた大きさではなく元の高さで比べる
-    const toast = shown.element().closest<HTMLElement>(".toast")!;
-    const notice = shown.element().closest<HTMLElement>(".alert")!;
-    expect(toast.offsetHeight).toBe(notice.offsetHeight);
+    expect(stack().offsetHeight).toBe(noticeBox(shown.element()).offsetHeight);
   },
 );
 
@@ -86,9 +90,7 @@ it("どちらの知らせも、出るたびに動く(読み上げの囲みは置
   bothDue();
   await expect.element(undoButton).toBeVisible();
   const running = [syncNotice, undoButton].map((shown) =>
-    shown
-      .element()
-      .closest(".alert")!
+    noticeBox(shown.element())
       .getAnimations()
       .some((animation) => (animation as CSSAnimation).animationName === "toast"),
   );
@@ -101,7 +103,7 @@ it("動きを減らす設定の端末では、どちらの知らせも動かさ�
   bothDue();
   await expect.element(undoButton).toBeVisible();
   const moving = [syncNotice, undoButton].map(
-    (shown) => shown.element().closest(".alert")!.getAnimations().length,
+    (shown) => noticeBox(shown.element()).getAnimations().length,
   );
   expect(moving).toEqual([0, 0]);
 });

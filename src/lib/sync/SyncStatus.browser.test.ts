@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
+import { noticeBox } from "../../test/notice";
 import { leadingWarning } from "../../test/warning";
 import { reloadPage } from "../reload";
 import SyncStatus, { focusableUpdateButton } from "./SyncStatus.svelte";
@@ -218,8 +219,7 @@ it("ふだんの知らせは、赤にしない(自動で送り直し、利用者
 });
 
 describe("注意の印(色が見分けにくくても、急ぎの知らせと分かるように)", () => {
-  // 知らせの枠
-  const box = () => notice.element().firstElementChild!;
+  const box = () => noticeBox(notice.element());
 
   it.each([
     ["1日以上残っている", { pending: 1, stale: true }],

@@ -21,6 +21,7 @@ import { imageFile, png, webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
+import { noticeBox } from "./test/notice";
 import { NARROW, WIDE, setViewport } from "./test/viewport";
 import { animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
@@ -367,7 +368,7 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
     expect(isInert(memoInput.element())).toBe(true);
     expect(isInert(syncNotice.element())).toBe(false);
     await animationsDone(sidebar.element());
-    const notice = syncNotice.element().closest(".alert")!.getBoundingClientRect();
+    const notice = noticeBox(syncNotice.element()).getBoundingClientRect();
     expect(notice.left).toBeLessThan(sidebar.element().getBoundingClientRect().right);
     // 知らせとサイドバーが重なる所で、手前にあるもの
     const front = document.elementFromPoint(notice.left + 8, (notice.top + notice.bottom) / 2);
@@ -452,10 +453,11 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
     const notice = page.getByText(/^新しいバージョン/);
     await expect.element(notice).toBeVisible();
     const sidebar = page.getByRole("navigation", { name: "メニュー" });
-    const box = notice.element().closest(".alert")!.getBoundingClientRect();
+    const shown = noticeBox(notice.element());
+    const box = shown.getBoundingClientRect();
     expect(box.left).toBeLessThan(sidebar.element().getBoundingClientRect().right);
     const front = document.elementFromPoint(box.left + 8, (box.top + box.bottom) / 2);
-    expect(notice.element().closest(".alert")!.contains(front)).toBe(true);
+    expect(shown.contains(front)).toBe(true);
   });
 
   it("カードの「リンクを開く」の吹き出しは、狭い画面でも知らせの裏に隠れる(知らせより手前に出ない)", async () => {
@@ -466,7 +468,7 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
     );
     await render(App);
     await expect.element(syncNotice).toBeVisible();
-    const alert = syncNotice.element().closest(".alert")!;
+    const alert = noticeBox(syncNotice.element());
     const last = memoCards.last().element() as HTMLTextAreaElement;
     last.focus();
     last.setSelectionRange(8, 8);
