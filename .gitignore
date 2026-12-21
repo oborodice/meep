@@ -26,3 +26,7 @@ app.config.local.ts
 !.dev.vars.example
 # 秘密の値は .env からも読まれるため、置いてもコミットしない
 .env*
+
+# Claude Code の手元だけの設定と作業用の worktree
+.claude/settings.local.json
+.claude/worktrees/
