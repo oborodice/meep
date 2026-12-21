@@ -1,10 +1,11 @@
 // ブラウザのテストの前に読み込む
-import { afterEach, beforeAll, beforeEach } from "vitest";
+import { afterEach, beforeAll, beforeEach, onTestFinished } from "vitest";
 import { cleanup } from "vitest-browser-svelte";
 // アプリと同じ見た目(文字の大きさ・行の高さ・余白)で描き、測る値を本物とそろえる
 import "../app.css";
 import { FAST_ANIMATIONS, moveMouseAway, setAnimationSpeed } from "./chromium";
 import { startFocusGuard, stopFocusGuard } from "./focus-guard";
+import { startSvelteWarningGuard, stopSvelteWarningGuard } from "./svelte-warning-guard";
 import { resetViewport } from "./viewport";
 
 // 動きを速く再生する。クリックは押す物の動きが止まるまで待つため、動きのたびに待っていた。
@@ -19,6 +20,13 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await stopFocusGuard();
+});
+
+// Svelte が警告したら、失敗にする。片付け(このファイルとテストのファイルの afterEach)で出た分も数えるよう、
+// 確かめるのは afterEach が全て済んだ後
+beforeEach(() => {
+  startSvelteWarningGuard();
+  onTestFinished(stopSvelteWarningGuard);
 });
 
 // 描いた部品は、そのテストの終わりに片付ける。vitest-browser-svelte は次のテストの始めに片付けるが、

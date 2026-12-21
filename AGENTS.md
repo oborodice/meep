@@ -141,6 +141,8 @@ Project rules that the code and config don't show. For what Meep is, see [README
 - Animations play at 10× speed; a test that watches an animation midway wraps itself in `normalSpeedAnimations` (`src/test/chromium.ts`).
 - The route is faked (`src/test/fake-route.svelte.ts`). Tests that touch `history` use `markHistory` (`src/test/history.ts`).
 - The focus guard fails a test whose focus falls to `body`. When a dialog returns focus to an opener outside the rendered component, use `focusStandIn()` (`src/test/stand-in.ts`). `allowFocusLoss()` is only for tests that drop focus on purpose, with the reason in a comment.
+- A Svelte warning (`[svelte] …` in the console) fails the test that printed it, hooks included. Fix its cause; where a warning is expected, silence it in that test with `vi.spyOn(console, "warn")` and give the reason in a comment.
+- `src/test/browser-setup.ts` unmounts what a test rendered before the test file's `afterEach` runs, so leave unmounting out of `afterEach`: a second `unmount()` warns `lifecycle_double_unmount`.
 - Measuring tests use a font size and line height unlike the page defaults (`measuredTextarea`, `measure`) and place the target in a container shaped like the app's, so a missing offset can't pass by chance.
 - Elements that tests create are styled with `style`: classes written only in tests aren't in the CSS.
 - Compare borders with `lineColor` and `hasSelectedFrame` (`src/test/color.ts`) instead of retyping the color formula. Change the viewport with `setViewport`.
