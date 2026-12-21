@@ -1,9 +1,9 @@
 // 足す前のパッケージについて、AGENTS.md (Dependencies) の決まりで調べる値を出す。使い方: node scripts/package-facts.ts <name>
 // 合うかどうかは決めない: 呼び方が小さいか、コードが簡単になるかは、読んで判断する
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { realShell, type Shell } from "./shell.ts";
 
 // npm view --json が返すうち、ここで読むもの
 export interface Manifest {
@@ -102,17 +102,17 @@ export function githubRepo(url: string): string | undefined {
   return url.match(pattern)?.[1];
 }
 
-function main(name: string): void {
-  const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
-  const tryRun = (cmd: string, args: string[]) => {
+function main(shell: Shell, name: string): void {
+  // 答えがなくても(見つからない、GitHub に入れない)、ほかの値は出す
+  const tryRead = (cmd: string, args: string[]) => {
     try {
-      return run(cmd, args);
+      return shell.read(cmd, args);
     } catch {
       return "";
     }
   };
 
-  const p = JSON.parse(run("npm", ["view", name, "--json"])) as Manifest;
+  const p = JSON.parse(shell.read("npm", ["view", name, "--json"])) as Manifest;
   for (const [label, value] of packageFacts(p)) console.log(label.padEnd(16) + value);
   const days = cooldownDays(
     readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8"),
@@ -128,7 +128,7 @@ function main(name: string): void {
   const deps = Object.entries(p.dependencies ?? {});
   if (deps.length === 0) console.log("  -");
   for (const [dep, range] of deps) {
-    const license = latestLicense(tryRun("npm", ["view", `${dep}@${range}`, "license", "--json"]));
+    const license = latestLicense(tryRead("npm", ["view", `${dep}@${range}`, "license", "--json"]));
     console.log(`  ${dep}@${range} ${license}`);
   }
 
@@ -136,7 +136,7 @@ function main(name: string): void {
   const repo = githubRepo(repositoryUrl(p));
   if (repo) {
     const day = (path: string, query: string) =>
-      tryRun("gh", ["api", path, "-q", query]).slice(0, 10) || "-";
+      tryRead("gh", ["api", path, "-q", query]).slice(0, 10) || "-";
     console.log("last push       " + day(`repos/${repo}`, ".pushed_at"));
     console.log(
       "last issue      " +
@@ -151,5 +151,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error("usage: node scripts/package-facts.ts <name>");
     process.exit(2);
   }
-  main(name);
+  main(realShell, name);
 }

@@ -1,16 +1,9 @@
 // npm run deploy: ビルドし、本番の D1 にマイグレーションを当てて、デプロイする。
 // D1 がもうあれば、デプロイの前に当てる(足すだけなので、動いている版は困らず、新しい版は表がそろった状態で動き出す)。
 // 初めてのデプロイでは D1 がまだないため、デプロイで作ってから当てる。cf の D1 のコマンドは、名前ではなく ID で指す
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { loadAppConfig } from "../vite/app-config.ts";
-
-export interface Shell {
-  // 出力を受け取る
-  read(command: string, args: string[]): string;
-  // 出力を画面に出したまま動かす(マイグレーションの確かめに、その場で答えられるように)
-  run(command: string, args: string[]): void;
-}
+import { realShell, type Shell } from "./shell.ts";
 
 function findDatabaseId(shell: Shell, name: string): string | undefined {
   const found: { uuid: string; name: string }[] = JSON.parse(
@@ -21,11 +14,15 @@ function findDatabaseId(shell: Shell, name: string): string | undefined {
 }
 
 export function deploy(shell: Shell, name: string): void {
-  const migrate = (id: string) => shell.run("cf", ["d1", "migrations", "apply", id]);
-  shell.run("npm", ["run", "build"]);
+  // 出力を画面に出したまま動かす(マイグレーションの確かめに、その場で答えられるように)。失敗したら、その先へ進まない
+  const run = (command: string, args: string[]) => {
+    if (!shell.run(command, args)) throw new Error(`Failed: ${[command, ...args].join(" ")}`);
+  };
+  const migrate = (id: string) => run("cf", ["d1", "migrations", "apply", id]);
+  run("npm", ["run", "build"]);
   const existing = findDatabaseId(shell, name);
   if (existing) migrate(existing);
-  shell.run("cf", [
+  run("cf", [
     "deploy",
     "--prebuilt",
     "--mode",
@@ -41,12 +38,5 @@ export function deploy(shell: Shell, name: string): void {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { resourceName } = await loadAppConfig();
-  deploy(
-    {
-      read: (command, args) =>
-        execFileSync(command, args, { encoding: "utf8", stdio: ["inherit", "pipe", "inherit"] }),
-      run: (command, args) => execFileSync(command, args, { stdio: "inherit" }),
-    },
-    resourceName,
-  );
+  deploy(realShell, resourceName);
 }

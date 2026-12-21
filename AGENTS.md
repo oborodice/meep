@@ -9,7 +9,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 ## Platform
 
 - Design within the Cloudflare free plan (Workers, D1, R2), e.g. at most 50 D1 queries per Worker invocation.
-- Keep the app's JS and CSS small, without a fixed limit: when a change ships more code, compare the gzip size before and after (`scripts/bundle-size.sh origin/main` and `scripts/bundle-size.sh`), and give the reason for the growth in the PR body. Take size cuts only when the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
+- Keep the app's JS and CSS small, without a fixed limit: when a change ships more code, compare the gzip size before and after (`node scripts/bundle-size.ts origin/main` and `node scripts/bundle-size.ts`), and give the reason for the growth in the PR body. Take size cuts only when the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
 
 ## Language
 
@@ -101,7 +101,9 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Code
 
-- A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script: in `scripts/`, or in the skill's `scripts/` when only the skill uses it. AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment.
+- A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script; AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment.
+  - Where: `.agents/skills/work-issue/scripts/` only for what relies on the work-issue skill's own steps and worktree lock (`setup-worktree`, `publish`, `squash`, `read-record`); `scripts/` for anything else anyone working on the project uses. `scripts/` never imports from the skill.
+  - How: TypeScript run with `node`, so the type check, lint and format cover every script. A script runs commands through `Shell` (`scripts/shell.ts`), and when it decides something (which way to go, when to stop), its test passes the fake from `scripts/test/fake-shell.ts`.
 - Each runtime has its own `tsconfig.json`. Keep Node.js types out of `src/` and `shared/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
 - When Oxfmt splits a `.svelte` closing tag (`</button` and `>`), the line is over 100 characters. Shorten it, e.g. by moving the handler into a named function.
 - File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`.
@@ -116,10 +118,10 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ### Any test
 
-- Every module that decides something gets its own test file, written when the module is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`): keep helpers simple enough to be right by reading.
+- Every module that decides something gets its own test file, written when the module is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`): keep helpers simple enough to be right by reading.
 - Test behavior, not how it's built. Drive and check the code only through what it offers to the outside: the screen, the API, or what a module exports for its callers. Export no function only for a test, read no internal state, and check no class names, storage keys, call counts or `style` values. Measure what shows (colors, sizes, results). Contracts between parts may be checked (`data-memo-id`, stored values the next version reads).
-- Fake only the boundaries to the outside (the network, IndexedDB, files, the clock, the URL, and browser features such as layout, canvas, Service Workers and WebAssembly), modules that place elements in the page, and modules that move focus or change the screen in a part the test doesn't render (the card list's focus, in a single card's test). The project's own entry points to the outside count as boundaries: `shared/api.ts`, `shared/db.ts`, the stores (memos, categories, session, sync status), `hasFinePointer`, `reloadPage`, and the route through `src/test/fake-route.svelte.ts`. A caller's test then checks only the wiring: what it hands to the fake, and what it does with the answer.
-- Every new test fails when the code it covers is broken. Check it by breaking the code in a copy of the project, such as a worktree, since a running dev server reloads the broken file, and keep the broken code valid JavaScript: a file that doesn't parse is skipped, not failed.
+- Fake only the boundaries to the outside (the network, IndexedDB, files, the clock, the URL, and browser features such as layout, canvas, Service Workers and WebAssembly), modules that place elements in the page, and modules that move focus or change the screen in a part the test doesn't render (the card list's focus, in a single card's test). The project's own entry points to the outside count as boundaries: `shared/api.ts`, `shared/db.ts`, the stores (memos, categories, session, sync status), `hasFinePointer`, `reloadPage`, the route through `src/test/fake-route.svelte.ts`, and, in a script, `Shell` (`scripts/shell.ts`). A caller's test then checks only the wiring: what it hands to the fake, and what it does with the answer.
+- Every new test fails when the code it covers is broken. Check it with `node scripts/break-check.ts <file> <search> <replace> <test-file>…` in a copy of the project, such as a worktree, since a running dev server reloads the broken file. It puts the file back afterwards, and refuses a break that doesn't parse: such a file is skipped, not failed.
 - A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
 - Test the current behavior only. A test that only checks that something removed is gone is left out.
 - A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.

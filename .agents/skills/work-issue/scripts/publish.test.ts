@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { CHECKS_START_TRIES, openPullRequest, waitForChecks } from "./publish.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+
+const LIST = "gh pr list --head fix --state open --json number --jq .[0].number // empty";
+const URL = "https://github.com/owner/repo/pull/42";
+const REPORTED = "gh pr checks 42 --required --json name";
+const WATCH = "gh pr checks 42 --watch --required";
+const SHOW = "gh pr checks 42";
+const UNLOCK = "git worktree unlock /work/fix";
+const FAILED_JOBS = "gh pr checks 42 --json";
+
+// ほかに決めない限り、どのテストでも同じ答え
+const fake = (fails: string[], outputs: Record<string, string> = {}) =>
+  fakeShell(fails, {
+    "git branch --show-current": "fix",
+    "git rev-parse --show-toplevel": "/work/fix",
+    ...outputs,
+  });
+
+describe("openPullRequest", () => {
+  it("開いた PR がなければ、push して、題と本文で作る", () => {
+    const shell = fake([], {
+      [`gh pr create --base main --head fix --title 題 --body-file body.md`]: URL,
+    });
+    expect(openPullRequest(shell, "body.md", "題")).toEqual({ number: "42", url: URL });
+    expect(shell.ran.slice(-2)).toEqual([
+      "git push -q -u origin fix",
+      "gh pr create --base main --head fix --title 題 --body-file body.md",
+    ]);
+  });
+
+  it("開いた PR がなく、題もなければ、push せずに止める", () => {
+    const shell = fake([]);
+    expect(() => openPullRequest(shell, "body.md")).toThrow("needs a title");
+    expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
+  });
+
+  it("開いた PR があれば、上書きを確かめて push し、本文と題を書き換える", () => {
+    const shell = fake([], {
+      [LIST]: "42",
+      "gh pr view 42 --json url --jq .url": URL,
+    });
+    expect(openPullRequest(shell, "body.md", "新しい題")).toEqual({ number: "42", url: URL });
+    expect(shell.ran).toContain("git push -q --force-with-lease origin fix");
+    expect(shell.ran).toContain("gh pr edit 42 --body-file body.md --title 新しい題");
+  });
+
+  it("開いた PR があり、題がなければ、本文だけを書き換える", () => {
+    const shell = fake([], { [LIST]: "42" });
+    openPullRequest(shell, "body.md");
+    expect(shell.ran).toContain("gh pr edit 42 --body-file body.md");
+  });
+
+  it("push できなければ、PR に触らずに止める", () => {
+    const shell = fake(["git push -q -u origin fix"]);
+    expect(() => openPullRequest(shell, "body.md", "題")).toThrow("git push");
+    expect(shell.ran.some((line) => line.startsWith("gh pr create"))).toBe(false);
+  });
+});
+
+// 間を置く代わりに、置いたことを覚える
+function fakePause(ran: string[]) {
+  return async () => void ran.push("(pause)");
+}
+
+describe("waitForChecks", () => {
+  it("必須の checks が通れば、全部の checks を出して、worktree の印を外す", async () => {
+    const shell = fake([]);
+    expect(await waitForChecks(shell, "42", fakePause(shell.ran))).toEqual({
+      passed: true,
+      failedLogs: [],
+    });
+    expect(shell.ran).toEqual([REPORTED, WATCH, SHOW, "git rev-parse --show-toplevel", UNLOCK]);
+  });
+
+  it("必須の checks がまだ出ていなければ、間を置いて、出てから待つ", async () => {
+    const shell = fake([REPORTED, REPORTED]);
+    await waitForChecks(shell, "42", fakePause(shell.ran));
+    expect(shell.ran.slice(0, 6)).toEqual([
+      REPORTED,
+      "(pause)",
+      REPORTED,
+      "(pause)",
+      REPORTED,
+      WATCH,
+    ]);
+  });
+
+  it("決めた回数見直しても必須の checks が出なければ(CI が動いていない)、止める", async () => {
+    const shell = fake(Array<string>(CHECKS_START_TRIES).fill(REPORTED));
+    await expect(waitForChecks(shell, "42", fakePause(shell.ran))).rejects.toThrow(
+      "no required checks",
+    );
+    expect(shell.ran).not.toContain(WATCH);
+  });
+
+  it("印のない worktree でも、通ったとする", async () => {
+    const shell = fake([UNLOCK]);
+    expect((await waitForChecks(shell, "42", fakePause(shell.ran))).passed).toBe(true);
+  });
+
+  it("落ちれば、印は付けたまま、落ちた job ごとにログの終わりを出す", async () => {
+    const longLog = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`).join("\n");
+    const shell = fake([WATCH, SHOW], {
+      [FAILED_JOBS]: "111\n222",
+      "gh run view --job 111 --log-failed": longLog,
+      "gh run view --job 222 --log-failed": "Error: boom",
+    });
+    const { passed, failedLogs } = await waitForChecks(shell, "42", fakePause(shell.ran));
+    expect(passed).toBe(false);
+    expect(shell.ran).toContain(SHOW);
+    expect(shell.ran).not.toContain(UNLOCK);
+    expect(failedLogs).toHaveLength(2);
+    // 長いログは、終わりだけ
+    const first = failedLogs[0]!.split("\n");
+    expect(first[0]).toBe("=== failed job 111");
+    expect(first.at(-1)).toBe("line 100");
+    expect(first).not.toContain("line 1");
+    expect(failedLogs[1]).toBe("=== failed job 222\nError: boom");
+  });
+});

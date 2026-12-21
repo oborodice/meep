@@ -9,23 +9,23 @@ context: fork
 
 You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issue, the pull request and the repository are the whole record. Write everything a later agent needs into them.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check against the files in [references/](references/). The scripts are in this skill's [scripts/](scripts/) folder; run them from inside the repository.
+Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check against the files in [references/](references/). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as AGENTS.md (Code) places them; run them from inside the repository.
 
 ## 1. Read the record
 
-Run `scripts/read-record.sh <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, review comments, commits and changed files.
+Run `node scripts/read-record.ts <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, review comments, commits and changed files.
 
 Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
 ## 2. Set up a worktree
 
-For new work, run `scripts/setup-worktree.sh --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. For a follow-up, run `scripts/setup-worktree.sh <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
+For new work, run `node scripts/setup-worktree.ts --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. For a follow-up, run `node scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
 
 The script locks the worktree (`git worktree lock`) while you work in it, so no other agent enters it.
 
 - It stops when the name is already taken by another worktree or branch: pick another name.
 - A follow-up reuses the worktree an earlier run left, moved to the branch on `origin`. It stops when that worktree is locked or has uncommitted changes: another agent may be using it, so end with the report and say so.
-- `scripts/publish.sh` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), unlock it yourself: `git worktree unlock <path>`.
+- `scripts/publish.ts` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), unlock it yourself: `git worktree unlock <path>`.
 
 Work only in this worktree, and change only tracked files there. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
 
@@ -41,8 +41,8 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 Implement the change and its tests.
 
-- Each new test: see it pass, then break the code it covers and see it fail, with `scripts/break-check.sh <file> <search> <replace> <test-file>…`. A change with no new test needs no break check; say so under "Checked".
-  - It replaces the one occurrence of `<search>`, runs the tests and puts the file back. It reports whether the tests caught the break, and refuses a break that leaves the file unreadable.
+- Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts <file> <search> <replace> <test-file>…` from the repository's root. A change with no new test needs no break check; say so under "Checked".
+  - It replaces the one occurrence of `<search>`, runs the tests and reports whether they caught the break.
   - Your worktree is the copy of the project that AGENTS.md asks you to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
 - A fix for a flaky test: reproduce the failure first, then see the fix remove it. Slowing the CPU reproduces timing failures more reliably than parallel runs: `chromium().send("Emulation.setCPUThrottlingRate", { rate: 60 })`, with `chromium` from `src/test/chromium.ts`.
@@ -84,7 +84,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 ## 7. Commit
 
 - Split commits by meaning, as AGENTS.md describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
-- Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `scripts/squash.sh`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
+- Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
   - Add a commit only when the feedback adds a new meaning.
   - When one file's change belongs to two commits, fix up each part in turn, as for two meanings in new work.
   - When the last commit's subject no longer fits, fix it with `git commit --amend -m`.
@@ -93,7 +93,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Write the body below to a file and run `scripts/publish.sh <body-file> "<title>"`.
+Write the body below to a file and run `node scripts/publish.ts <body-file> "<title>"`.
 
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
@@ -129,10 +129,10 @@ Closes #<issue>.
 
 End the body with any attribution lines your tool asks for.
 
-When CI fails, `scripts/publish.sh` exits with an error and the worktree stays locked. It prints the end of each failed job's log; read more with `gh run view --job <job-id> --log-failed`. Then:
+When CI fails, `scripts/publish.ts` exits with an error and the worktree stays locked. It prints the end of each failed job's log; read more with `gh run view --job <job-id> --log-failed`. Then:
 
-- A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `scripts/squash.sh` (step 7) and run `scripts/publish.sh` again.
-- A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `scripts/publish.sh` again to wait for it.
+- A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `node scripts/squash.ts` (step 7) and run `node scripts/publish.ts` again.
+- A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node scripts/publish.ts` again to wait for it.
 - Stop after three attempts: unlock the worktree (step 2), and put the failure under "Left" and in the report.
 
 Stop at the pull request; the maintainer reviews and merges.

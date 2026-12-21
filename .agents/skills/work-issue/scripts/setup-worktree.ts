@@ -1,0 +1,83 @@
+// 使い方: node setup-worktree.ts --new <branch>(新しい作業) | node setup-worktree.ts <branch>(続きの作業)
+// 新しい作業は origin/main から作り、続きの作業は origin のブランチを取り出す。
+// ほかの作業の worktree・ブランチを取り違えたり、ほかのエージェントが使っている worktree に入ったりしないよう、合わないときは止まる。
+// 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
+import { existsSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+
+const USAGE = "usage: setup-worktree.ts --new <branch> | setup-worktree.ts <branch>";
+const LOCK_REASON = ["--reason", "work-issue"];
+
+export interface Worktree {
+  path: string;
+  // 前の作業が残した worktree を使い直したか
+  reused: boolean;
+}
+
+export function setupWorktree(
+  shell: Shell,
+  exists: (path: string) => boolean,
+  args: string[],
+): Worktree {
+  const isNew = args[0] === "--new";
+  const branch = isNew ? args[1] : args[0];
+  if (!branch) throw new Error(USAGE);
+  if (branch.includes("/")) throw new Error(`branch name without '/': ${branch}`);
+
+  const top = dirname(
+    shell.read("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]),
+  );
+  const path = join(top, ".claude", "worktrees", branch);
+  const git = (...args: string[]) => shell.read("git", ["-C", top, ...args]);
+  const gitSucceeds = (...args: string[]) => shell.succeeds("git", ["-C", top, ...args]);
+  git("fetch", "-q", "origin");
+  const onOrigin = gitSucceeds("rev-parse", "-q", "--verify", `refs/remotes/origin/${branch}`);
+  if (
+    isNew &&
+    (exists(path) || onOrigin || gitSucceeds("show-ref", "-q", "--verify", `refs/heads/${branch}`))
+  ) {
+    throw new Error(`${branch} is already taken (worktree or branch); pick another name`);
+  }
+  if (!isNew && !onOrigin) {
+    throw new Error(`origin/${branch} doesn't exist; for new work, pass --new`);
+  }
+
+  // 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、origin の中身に合わせる
+  // (origin のブランチは、main に載せ直すと変わる)。先に印を付けるのは、2つのエージェントが同時に来ても、片方だけが通るようにするため
+  if (exists(path)) {
+    if (!gitSucceeds("worktree", "lock", ...LOCK_REASON, path)) {
+      throw new Error(
+        `${path} is locked: another agent is using it. If none is, run: git worktree unlock ${path}`,
+      );
+    }
+    if (shell.read("git", ["-C", path, "status", "--porcelain"])) {
+      git("worktree", "unlock", path);
+      throw new Error(`${path} has uncommitted changes; another agent may be using it`);
+    }
+    // 前の中身は、git reflog に残る
+    shell.read("git", ["-C", path, "checkout", "-q", "-B", branch, `origin/${branch}`]);
+    return { path, reused: true };
+  }
+
+  const start = isNew ? ["-b", branch, "origin/main"] : ["-B", branch, `origin/${branch}`];
+  git("worktree", "add", "-q", "--lock", ...LOCK_REASON, path, ...start);
+  // 元の場所の node_modules を写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
+  // macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す
+  if (!shell.succeeds("cp", ["-cR", join(top, "node_modules"), join(path, "node_modules")])) {
+    shell.read("npm", ["ci", "--silent"], path);
+  }
+  return { path, reused: false };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    const { path, reused } = setupWorktree(realShell, existsSync, process.argv.slice(2));
+    if (reused) console.error(`reusing the existing worktree, at origin/${basename(path)}`);
+    console.log(path);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}
