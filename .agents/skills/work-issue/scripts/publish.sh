@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 使い方: publish.sh <body-file> [<title>]
 # 今のブランチを push し、PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
-# 必須の checks が通ったら、setup-worktree.sh が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
+# 必須の checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 set -euo pipefail
 body="$1"
 title="${2:-}"

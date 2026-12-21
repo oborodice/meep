@@ -19,7 +19,7 @@ Done when you can state, in a few lines, what the change must do and, for a foll
 
 ## 2. Set up a worktree
 
-For new work, run `scripts/setup-worktree.sh --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. For a follow-up, run `scripts/setup-worktree.sh <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
+For new work, run `node scripts/setup-worktree.ts --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. For a follow-up, run `node scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
 
 The script locks the worktree (`git worktree lock`) while you work in it, so no other agent enters it.
 
