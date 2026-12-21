@@ -1,7 +1,7 @@
 import { APP_NAME } from "#shared/app";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { cleanup, render } from "vitest-browser-svelte";
+import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
 import { THEME_KEY } from "./lib/theme/theme";
@@ -76,7 +76,6 @@ beforeEach(() => {
   mark = markHistory();
 });
 afterEach(async () => {
-  cleanup();
   await mark.settled();
 });
 

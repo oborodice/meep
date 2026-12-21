@@ -1,7 +1,7 @@
 import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { cleanup, render } from "vitest-browser-svelte";
+import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { isInert } from "../../test/inert";
 import { isOneLine } from "../../test/one-line";
@@ -69,7 +69,6 @@ beforeEach(() => {
   mark = markHistory();
 });
 afterEach(async () => {
-  cleanup();
   await mark.settled();
 });
 
