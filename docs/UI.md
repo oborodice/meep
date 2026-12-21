@@ -17,7 +17,7 @@ These rules apply to what the app shows and how it responds to the user.
 - A text button in daisyUI's default color (`btn` with no color) is filled almost like the surface it sits on, so it gets the `button-frame` border (`src/app.css`), as 「元に戻す」 and 「キャンセル」 do. Rows in a menu (`btn-ghost`, such as 「サインアウト」) show neither fill nor border, like the sidebar's rows, and need none.
 - Red (`text-error`) only when the user must do something; states that fix themselves stay muted. Every red message has the warning icon (`WarningIcon`), so color is never the only signal.
 - The brand color (`#2563eb`) is `--color-primary` in both themes in `src/app.css`, and the light in `public/icon.svg` and `public/maskable.svg`; change them together.
-- Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, viewer) or `sm` (16px: cards, trash cards, sidebar rows).
+- Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, viewer) or `sm` (16px: cards, trash cards, sidebar rows, thumbnails).
 - The font sizes of `.input`, `.textarea` (16px) and text `.btn-sm` (14px) are set in `src/app.css` outside any layer, so a `text-*` class on the element has no effect.
 - Honor `prefers-reduced-motion`: `prefersReducedMotion` from `svelte/motion` in code, `motion-safe:` in CSS.
 - Tailwind's `ease-out` is a different curve from CSS `ease-out`. Motion that runs alongside daisyUI's uses `ease-[ease-out]`.
