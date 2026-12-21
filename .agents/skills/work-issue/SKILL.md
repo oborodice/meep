@@ -13,7 +13,7 @@ Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check
 
 ## 1. Read the record
 
-Run `scripts/read-record.sh <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, review comments, commits and changed files.
+Run `node scripts/read-record.ts <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, review comments, commits and changed files.
 
 Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
