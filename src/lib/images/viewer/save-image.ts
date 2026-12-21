@@ -1,5 +1,18 @@
+import { waitsForUser } from "#shared/api";
 import { APP_NAME } from "#shared/app";
 import { hasFinePointer } from "../../focus/pointer";
+import { loadImage } from "../load";
+
+// 端末に保存する画像を読む。縮めて保存した大きい画像(元の写真は残していないため)。
+// 読めなければ(サーバにもない・通信の失敗等)undefined。サインインが要るとき等は記録しない(同期の処理が画面に出すため)
+export async function loadImageToSave(memoId: string, id: string): Promise<Blob | undefined> {
+  try {
+    return await loadImage(memoId, id, "large");
+  } catch (error) {
+    if (!waitsForUser(error)) console.error(error);
+    return undefined;
+  }
+}
 
 // 画像を端末に保存する。
 // マウスが主でない端末(スマホ)では、共有の画面(Web Share)を開く(「画像を保存」で写真のアプリに入れられるように。

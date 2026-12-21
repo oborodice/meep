@@ -24,7 +24,7 @@ These rules apply to what the app shows and how it responds to the user.
 
 ## Interaction and accessibility
 
-- Icon-only buttons use `IconButton`. Their tooltip is the `aria-label` or a shorter part of it. Buttons on a card put the memo in the name (`memo-name.ts`).
+- Icon-only buttons use `IconButton`. Their tooltip is the `aria-label` or a shorter part of it. Buttons on a card put the memo in the name (`memo-name.ts`), except those shown only while the card is selected (「画像を添付」, a thumbnail's 「×」 and download): no other card shows them at the same time.
 - An accessible name starts with the visible words, so voice control can use them. Text only for screen readers spells out symbols (「n枚目（全m枚）」, not 「n/m」).
 - Esc closes only the frontmost layer (tooltip, bubble, menu, dialog), not what's behind it. Inside the image viewer, one Esc closes the tooltip and the viewer together.
 - Focus never falls to `body`. When the focused element disappears, is hidden or stops working, move focus to the nearest meaningful place, else the screen's heading (`tabindex="-1"`). Leave focus alone if the user already moved it.

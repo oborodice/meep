@@ -7,13 +7,17 @@
   import type { MemoImage } from "#shared/image";
   import ImageRemoveButton from "../../images/attach/ImageRemoveButton.svelte";
   import { viewer } from "../../images/viewer/viewer.svelte";
+  import { imageFileName, loadImageToSave, saveImage } from "../../images/viewer/save-image";
   import { keepFocus } from "../../focus/keep-focus";
   import { cardBodyOf } from "../card-list-focus";
+  import ErrorLine from "../../ui/ErrorLine.svelte";
+  import LiveRegion from "../../ui/LiveRegion.svelte";
   import CardThumbnail from "./CardThumbnail.svelte";
+  import ThumbnailDownloadButton from "./ThumbnailDownloadButton.svelte";
 
   // カードに添付した画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
   // 枠に収まらない分は、最後の枠に「+N」で数を出す(その枠の画像を、後ろに薄く出す)。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
-  // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せる。
+  // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せ、ダウンロードできる。
   // memoId: 画像が付いているメモ(読むときに渡す)。
   // name: どのメモか(memoName。大きく見るボタンの読み上げの名前に入れる。カードごとにあるため)
   let {
@@ -51,7 +55,26 @@
     refocus = undefined;
   });
 
-  // 選んでいる画像のボタン(開く・「×」)が、ほかの端末・タブで画像が外されて消えるなら、カードの本文を選ぶ
+  // ダウンロードできなかった画像。知らせを出す。次にダウンロードを押したとき・カードから離れたときに消す。
+  // 画像が外されたら、知らせも消す(何枚目かは、今の並びで数える)
+  let failedId = $state<string>();
+  const failedAt = $derived(images.findIndex((image) => image.id === failedId));
+  $effect.pre(() => {
+    if (!onremove) failedId = undefined;
+  });
+
+  // 押してから画像を読み、保存する。
+  // 大きく見る画面と違い、前もって読まない(カードを選ぶたびに、全部の画像の大きい画像を落とさないように)。
+  // 読む間に、スマホの共有の画面を開けなくなったときは、ダウンロードに切り替わる(saveImage)。
+  // 読めなかったら、そう伝える。読んでいる間にカードから離れていたら、知らせは出さない(戻ったときに、前の知らせが出ないように)
+  async function download(id: string) {
+    failedId = undefined;
+    const blob = await loadImageToSave(memoId, id);
+    if (blob) await saveImage(blob, imageFileName(blob.type));
+    else if (onremove) failedId = id;
+  }
+
+  // 選んでいる画像のボタン(開く・「×」・ダウンロード)が、ほかの端末・タブで画像が外されて消えるなら、カードの本文を選ぶ
   // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ
   $effect.pre(() => {
     const ids = new Set(images.map((image) => image.id));
@@ -63,7 +86,7 @@
 </script>
 
 <!-- 押すと、start 枚目(0から数える)の画像から大きく見る。
-     押してもカードを選ばない(押した瞬間に選ぶと「×」と「画像を添付」が出てカードの形が変わり、
+     押してもカードを選ばない(押した瞬間に選ぶと「×」・ダウンロードと「画像を添付」が出てカードの形が変わり、
      閉じた後も選択がこのボタンに戻って、選んだままになるため) -->
 {#snippet openButton(start: number, label: string, className: string, text = "")}
   <button
@@ -96,6 +119,7 @@
         {@render openButton(i, `${name}の画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
         {#if onremove}
           <ImageRemoveButton position={i + 1} onremove={() => onremove(image.id)} />
+          <ThumbnailDownloadButton position={i + 1} ondownload={() => download(image.id)} />
         {/if}
       </li>
     {/each}
@@ -120,4 +144,10 @@
       </li>
     {/if}
   </ul>
+  <!-- 知らせの囲みは、選んでいる間ずっと置く(知らせだけを出し入れする。LiveRegion) -->
+  {#if onremove}
+    <LiveRegion shown={failedAt >= 0} urgent>
+      <ErrorLine>画像{failedAt + 1}をダウンロードできませんでした。</ErrorLine>
+    </LiveRegion>
+  {/if}
 {/if}

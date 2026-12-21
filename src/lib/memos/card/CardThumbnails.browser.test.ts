@@ -5,13 +5,25 @@ import type { MemoImage } from "#shared/image";
 import { memoImage } from "#shared/test/memo";
 import { loadImage } from "../../images/load";
 import { viewer } from "../../images/viewer/viewer.svelte";
+import { loadImageToSave, saveImage } from "../../images/viewer/save-image";
 import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { webp } from "../../../test/images";
 import { contrastOver, contrastWithBackground } from "../../../test/color";
 import { focusedOutsideInput } from "../../../test/outside-input";
+import { gate } from "../../../test/gate";
+import { leadingWarning } from "../../../test/warning";
+import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
+// 保存する画像の読み方と保存の仕方は、save-image のテストで確かめている
+vi.mock("../../images/viewer/save-image", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../images/viewer/save-image")>()),
+  loadImageToSave: vi.fn(),
+  saveImage: vi.fn(async () => {}),
+  // 名前の作り方は save-image のテストで確かめている。ここは、画像の形式を渡して作った名前で保存するか
+  imageFileName: vi.fn((type: string) => `name-of-${type}`),
+}));
 
 function images(count: number): MemoImage[] {
   return Array.from({ length: count }, (_, i) => memoImage(`i${i}`));
@@ -53,6 +65,8 @@ const thumbnails = list.getByRole("img");
 beforeEach(() => {
   vi.mocked(loadImage).mockReset();
   vi.mocked(loadImage).mockImplementation(async () => webp());
+  vi.mocked(loadImageToSave).mockReset();
+  vi.mocked(loadImageToSave).mockImplementation(async () => webp());
 });
 
 afterEach(() => {
@@ -264,10 +278,35 @@ describe("外せるとき(カードを選んでいる間)", () => {
     expect(onremove).toHaveBeenCalledExactlyOnceWith("i1");
   });
 
-  it("外せないとき(onremove を渡さない)は、「×」を出さない", async () => {
+  it("外せないとき(onremove を渡さない)は、「×」もダウンロードも出さない", async () => {
     await render(CardThumbnails, { memoId: MEMO_ID, name: NAME, images: images(2) });
     await expect.poll(() => thumbnails.all()).toHaveLength(2);
     await expect.element(page.getByRole("button", { name: /を削除/ })).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: /をダウンロード/ }))
+      .not.toBeInTheDocument();
+  });
+
+  // カードと同じ幅(狭い画面のカードの中)に、2段に並べる。押せる所を広げた分(4px)の内側の点を見る
+  it("「×」とダウンロードは、押せる所(32px 四方)のどこを押しても、そのボタンを押す(2段に並べても、ほかのボタンと重ならない)", async () => {
+    const { container } = await render(CardThumbnails, {
+      memoId: MEMO_ID,
+      name: NAME,
+      images: images(THUMBNAIL_SLOTS + 2),
+      onremove: vi.fn(),
+    });
+    container.style.cssText = "margin: 40px; width: 320px";
+    const buttons = page.getByRole("button", { name: /^画像\d+を(削除|ダウンロード)$/ });
+    await expect.poll(() => buttons.all()).toHaveLength((THUMBNAIL_SLOTS + 2) * 2);
+    for (const button of buttons.elements()) {
+      const shown = button.getBoundingClientRect();
+      for (const x of [shown.left - 3, shown.right + 3])
+        for (const y of [shown.top - 3, shown.bottom + 3])
+          expect(
+            button.contains(document.elementFromPoint(x, y)),
+            `${button.ariaLabel} (${x}, ${y})`,
+          ).toBe(true);
+    }
   });
 });
 
@@ -289,6 +328,7 @@ describe("選んでいる画像のボタンが、ほかの端末・タブで画�
   it.each([
     ["開くボタン", `${NAME}の画像2を拡大表示`, undefined],
     ["「×」", "画像2を削除", vi.fn()],
+    ["ダウンロード", "画像2をダウンロード", vi.fn()],
   ])("%sなら、カードの本文を選ぶ", async (_, name, onremove) => {
     const all = images(3);
     const { body, rerender } = await inCard({ images: all, onremove });
@@ -345,5 +385,139 @@ describe("押して大きく見る", () => {
     await render(CardThumbnails, { memoId: MEMO_ID, name: NAME, images: images(1) });
     await userEvent.click(page.getByRole("button", { name: `${NAME}の画像1を拡大表示` }));
     expect(document.activeElement).toBe(input);
+  });
+});
+
+describe("ダウンロード(カードを選んでいる間)", () => {
+  const alert = page.getByRole("alert");
+
+  async function selected(count = 3) {
+    return render(CardThumbnails, {
+      memoId: MEMO_ID,
+      name: NAME,
+      images: images(count),
+      onremove: vi.fn(),
+    });
+  }
+
+  it("押すと、その画像を読み、画像の形式から作った名前で保存する。大きく見る画面は開かない", async () => {
+    // 形式は、ほかの画像と違うものにする(決まった形式で名前を作っていたら気付けるように)
+    const blob = new Blob(["image"], { type: "image/x-test" });
+    vi.mocked(loadImageToSave).mockResolvedValue(blob);
+    await selected();
+    await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
+    await vi.waitFor(() => expect(saveImage).toHaveBeenCalledOnce());
+    expect(loadImageToSave).toHaveBeenCalledWith(MEMO_ID, "i1");
+    expect(saveImage).toHaveBeenCalledWith(blob, `name-of-${blob.type}`);
+    expect(viewer.current).toBeNull();
+  });
+
+  it("押すまでは、保存する画像を読まない(カードを選ぶたびに、全部の大きい画像を落とさないように)", async () => {
+    await selected();
+    await expect.poll(() => thumbnails.all()).toHaveLength(3);
+    await quietPeriod();
+    expect(loadImageToSave).not.toHaveBeenCalled();
+  });
+
+  it("読み終えるまでは、押したボタンを待っている見た目にし、保存しない", async () => {
+    const { opened, open } = gate();
+    vi.mocked(loadImageToSave).mockImplementation(async () => {
+      await opened;
+      return webp();
+    });
+    await selected();
+    const button = page.getByRole("button", { name: "画像2をダウンロード" });
+    await userEvent.click(button);
+    await expect.element(button).toHaveAttribute("aria-busy", "true");
+    await expect
+      .element(page.getByRole("button", { name: "画像1をダウンロード" }))
+      .toHaveAttribute("aria-busy", "false");
+    expect(saveImage).not.toHaveBeenCalled();
+
+    open();
+    await expect.element(button).toHaveAttribute("aria-busy", "false");
+    expect(saveImage).toHaveBeenCalledOnce();
+  });
+
+  it("保存し終えるまでも(共有の画面を閉じるまで)、押したボタンを待っている見た目にする(続けて押して、2回保存しないように)", async () => {
+    const { opened, open } = gate();
+    vi.mocked(saveImage).mockImplementation(() => opened);
+    onTestFinished(() => {
+      vi.mocked(saveImage).mockReset();
+    });
+    await selected();
+    const button = page.getByRole("button", { name: "画像2をダウンロード" });
+    await userEvent.click(button);
+    await vi.waitFor(() => expect(saveImage).toHaveBeenCalledOnce());
+    await expect.element(button).toHaveAttribute("aria-busy", "true");
+
+    open();
+    await expect.element(button).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("読めなかったら(サーバにもない・通信の失敗等)、何枚目の画像をダウンロードできなかったかを、注意の印を付けて、すぐ読み上げる囲みに出す", async () => {
+    vi.mocked(loadImageToSave).mockResolvedValue(undefined);
+    await selected();
+    await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
+    await expect.element(alert).toHaveTextContent("画像2をダウンロードできませんでした。");
+    expect(leadingWarning(alert.element().firstElementChild!)).not.toBeNull();
+    expect(saveImage).not.toHaveBeenCalled();
+  });
+
+  describe("ダウンロードできなかった知らせ", () => {
+    async function failed() {
+      vi.mocked(loadImageToSave).mockResolvedValue(undefined);
+      const rendered = await selected();
+      await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
+      await expect.element(alert).toHaveTextContent("画像2をダウンロードできませんでした。");
+      return rendered;
+    }
+
+    it("次にダウンロードを押したら、読み始めた時点で消し、保存できれば出さない", async () => {
+      await failed();
+      const { opened, open } = gate();
+      vi.mocked(loadImageToSave).mockImplementation(async () => {
+        await opened;
+        return webp();
+      });
+      await userEvent.click(page.getByRole("button", { name: "画像1をダウンロード" }));
+      await expect.element(alert).toBeEmptyDOMElement();
+      open();
+      await vi.waitFor(() => expect(saveImage).toHaveBeenCalledOnce());
+      await quietPeriod();
+      await expect.element(alert).toBeEmptyDOMElement();
+    });
+
+    it("前の画像が外されたら、今の並びで何枚目かを出し直す。その画像が外されたら消す", async () => {
+      const all = images(3);
+      const { rerender } = await failed();
+      await rerender({ images: [all[1], all[2]] });
+      await expect.element(alert).toHaveTextContent("画像1をダウンロードできませんでした。");
+      await rerender({ images: [all[2]] });
+      await expect.element(alert).toBeEmptyDOMElement();
+    });
+
+    it("カードから離れたら消し、また選んでも出さない", async () => {
+      const { rerender } = await failed();
+      await rerender({ onremove: undefined });
+      await expect.element(alert).not.toBeInTheDocument();
+      await rerender({ onremove: vi.fn() });
+      await expect.element(alert).toBeEmptyDOMElement();
+    });
+
+    it("読んでいる間にカードから離れたら、読めなくても出さない", async () => {
+      const { opened, open } = gate();
+      vi.mocked(loadImageToSave).mockImplementation(async () => {
+        await opened;
+        return undefined;
+      });
+      const { rerender } = await selected();
+      await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
+      await rerender({ onremove: undefined });
+      open();
+      await quietPeriod();
+      await rerender({ onremove: vi.fn() });
+      await expect.element(alert).toBeEmptyDOMElement();
+    });
   });
 });
