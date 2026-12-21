@@ -19,6 +19,13 @@
   --color-line-strong: color-mix(in oklab, var(--color-base-content) 60%, transparent);
 }
 
+/* 一覧の列(書く欄・カード)の最も広い幅と、その左右の余白。
+   画面の下に重ねる知らせの幅も、この2つから決める(Notices.svelte) */
+@theme {
+  --container-column: 36rem;
+  --spacing-gutter: 1rem;
+}
+
 /* カード・書く欄を選んでいる間の枠(いつもの枠は border border-line)。枠を line-strong にし、外側に同じ色の線をもう1本足して、2本分の太さに見せる。
    濃くするだけでは、ゴミ箱のカード(カーソルも下の列も出ない)で選んだと分かりにくかった。
    外側の線は影で描くため、大きさは変わらず、ファイルを持って来たときの点線の囲み(outline)とも一緒に出る。

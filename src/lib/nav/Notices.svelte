@@ -28,8 +28,14 @@
      同時に出たときは縦に積み、取り消し(押したばかりの操作の知らせ)を下にする。
      画面が古い間は、書く欄・カードと同じく、取り消しも操作できなくする(同期の知らせの更新ボタンは押せる)。
      広い画面では、横に並べたサイドバー(z-10)より手前に出す(左の端が隠れないように)。
-     狭い画面では、引き出したサイドバーより後ろにする(サイドバーの下の項目を隠さないように) -->
-<div class="toast toast-center md:z-20" bind:this={toast} bind:clientHeight={() => space, grow}>
+     狭い画面では、引き出したサイドバーより後ろにする(サイドバーの下の項目を隠さないように)。
+     幅は文言に合わせ、カードより左右とも列の余白の分だけ狭い幅までにする(カードと同じ幅だと、端がそろい、一覧のカードの1枚に見えるため)。
+     カードは、狭い画面では画面の幅から、広い画面では一覧の列の最も広い幅から、左右の余白を除いた幅 -->
+<div
+  class="toast toast-center max-w-[calc(min(100vw,var(--container-column))_-_4*var(--spacing-gutter))] md:z-20"
+  bind:this={toast}
+  bind:clientHeight={() => space, grow}
+>
   <SyncStatus {actionsCovered} />
   <div class="contents" inert={syncStatus.outdated}>
     <UndoTrash {actionsCovered} />

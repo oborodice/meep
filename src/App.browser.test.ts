@@ -460,6 +460,45 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
     expect(shown.contains(front)).toBe(true);
   });
 
+  // 一覧の列の端からカードの端までの余白
+  function gutter(card: Element) {
+    const column = page.getByRole("main").element();
+    return card.getBoundingClientRect().left - column.getBoundingClientRect().left;
+  }
+
+  // 長い知らせ(文言に合わせると、カードより広くなる)で確かめる
+  it.each([
+    ["狭い画面", NARROW],
+    ["広い画面", WIDE],
+  ] as const)(
+    "%sでも、知らせはカードより左右とも列の余白の分以上狭くする(端がそろって、カードの1枚に見えないように)",
+    async (_, size) => {
+      await setViewport(size);
+      fakeMemos.list = [memo("a", "メモA")];
+      fakeSyncStatus.outdated = true;
+      await render(App);
+      const notice = page.getByText(/^新しいバージョン/);
+      await expect.element(notice).toBeVisible();
+      // 出るときの動き(少し縮めた大きさから広げる)に左右されないよう、描いた大きさではなく元の幅で比べる
+      const card = memoCards.element().closest("article")!;
+      expect(noticeBox(notice.element()).offsetWidth).toBeLessThanOrEqual(
+        card.offsetWidth - 2 * gutter(card),
+      );
+    },
+  );
+
+  it("短い知らせは、文言に合わせて狭くする(決まった幅にすると、中の空いた広い枠になるため)", async () => {
+    await setViewport(WIDE);
+    fakeMemos.list = [memo("a", "メモA")];
+    fakeMemos.justTrashed = "x";
+    await render(App);
+    await expect.element(undoButton).toBeVisible();
+    const card = memoCards.element().closest("article")!;
+    expect(noticeBox(undoButton.element()).offsetWidth).toBeLessThan(
+      card.offsetWidth - 2 * gutter(card),
+    );
+  });
+
   it("カードの「リンクを開く」の吹き出しは、狭い画面でも知らせの裏に隠れる(知らせより手前に出ない)", async () => {
     await setViewport({ width: 320, height: 640 });
     Object.assign(fakeSyncStatus, { pending: 1, online: false });
