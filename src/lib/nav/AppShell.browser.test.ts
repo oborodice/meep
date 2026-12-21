@@ -84,9 +84,12 @@ function column(): Element {
   return sidebar.element().parentElement!;
 }
 
-// 狭い画面で、引き出したサイドバーの外を覆う幕(押すと閉じる)。読み上げに出さないため、名前では探せない
+// 狭い画面で、引き出したサイドバーの外を覆う幕(押すと閉じる)。読み上げに出さないため、名前では探せない。
+// 押すと引き出しのチェックボックスを切り替える(その label である)ことで探す
 function overlay() {
-  return page.elementLocator(column().querySelector(".drawer-overlay")!);
+  const toggle = document.getElementById("sidebar") as HTMLInputElement;
+  expect(toggle.labels).toHaveLength(1);
+  return page.elementLocator(toggle.labels![0]);
 }
 
 describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
