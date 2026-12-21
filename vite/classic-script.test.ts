@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { bundleClassicScript, classicScript } from "./classic-script.ts";
+import { classicScript } from "./classic-script.ts";
 
 // 取り込みのある TS を、試しにまとめる元にする
 let entry: string;
@@ -15,30 +15,27 @@ beforeAll(async () => {
   await writeFile(entry, `import { VALUE } from "./value";\n(globalThis as any).result = VALUE;\n`);
 });
 
-describe("bundleClassicScript", () => {
-  it("取り込みも外へ出すものも残さない、1つの普通のスクリプトにまとめる(モジュールでなくても動くように)", async () => {
-    const code = await bundleClassicScript(entry);
-    expect(code).not.toMatch(/\bimport\b|\bexport\b/);
-    const context: { result?: string } = {};
-    runInNewContext(code, context);
-    expect(context.result).toBe("from-other-file");
-  });
-});
+// まとめたスクリプトが、取り込みも外へ出すものも残さない、1つの普通のスクリプトか(モジュールでなくても動くように)
+function expectClassicScript(code: string | undefined): void {
+  expect(code).not.toMatch(/\bimport\b|\bexport\b/);
+  const context: { result?: string } = {};
+  runInNewContext(code!, context);
+  expect(context.result).toBe("from-other-file");
+}
 
 describe("classicScript", () => {
-  it("画面のビルドでは、決まった名前のファイルとして出す", async () => {
+  it("画面のビルドでは、取り込みをまとめた普通のスクリプトを、決まった名前のファイルとして出す", async () => {
     const emitted: { fileName?: string; source?: string }[] = [];
     const plugin = classicScript("x.js", entry);
     const generateBundle = plugin.generateBundle as (this: unknown) => Promise<void>;
     await generateBundle.call({
       emitFile: (file: { fileName: string; source: string }) => emitted.push(file),
     });
-    expect(emitted).toEqual([
-      { type: "asset", fileName: "x.js", source: await bundleClassicScript(entry) },
-    ]);
+    expect(emitted).toEqual([{ type: "asset", fileName: "x.js", source: expect.any(String) }]);
+    expectClassicScript(emitted[0]!.source);
   });
 
-  it("開発用のサーバでは、/決まった名前 で JS として返す", async () => {
+  it("開発用のサーバでは、/決まった名前 で、取り込みをまとめた普通のスクリプトを JS として返す", async () => {
     let path: string | undefined;
     let handler:
       | ((req: unknown, res: unknown, next: (error?: unknown) => void) => void)
@@ -59,7 +56,7 @@ describe("classicScript", () => {
       ),
     );
     expect(headers.get("content-type")).toBe("text/javascript");
-    expect(body).toBe(await bundleClassicScript(entry));
+    expectClassicScript(body);
   });
 
   it("開発用のサーバで、まとめるのに失敗したら、エラーとして次に渡す(返事をせずに止まらないように)", async () => {
