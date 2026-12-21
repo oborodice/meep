@@ -31,6 +31,8 @@ $ npm run preview   # builds, then serves at http://localhost:4173
 
 The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalts) when it starts, so restart it after changing your settings.
 
+Restarting `npm run dev` makes open tabs outdated: they show 「新しいバージョンがあります」 and stop syncing until you press 「更新する」. After recreating the local D1, also clear the browser's site data, since its `seq` is ahead of the new database.
+
 ## Tests and checks
 
 The pre-commit hook runs the formatting, lint and type checks. Run the rest yourself before opening a pull request; CI runs them too:

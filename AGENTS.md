@@ -104,10 +104,8 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Dev server and editor
 
-- Restarting `npm run dev` makes open tabs outdated (the red 「新しいバージョンがあります」 and sync stops) until you press 「更新する」. After recreating the local D1, also clear the browser's site data, since its `seq` is ahead of the new database.
 - Svelte warnings show only in the dev build: after a UI change, check the console under `npm run dev`, not only `npm run preview`.
 - After changing what the page loads (another origin, another WebAssembly module), check for CSP violations under `npm run preview`: the dev server doesn't apply `_headers`.
-- An editor error on `timingSafeEqual` in `worker/secret.ts` comes from the Svelte extension's TypeScript plugin; `npm run check` passes.
 
 ## Tests
 
