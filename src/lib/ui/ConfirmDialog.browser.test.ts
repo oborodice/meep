@@ -63,7 +63,7 @@ it.each(["light", "dark"])(
 );
 
 it("開いたときにブラウザが何も選ばなくても(Safari)、「キャンセル」を選ぶ", async () => {
-  // Safari は、閉じている間 modal(daisyUI)で隠れていた見た目のまま選ぶ先を探し、何も選ばない。
+  // Safari は、閉じている間 daisyUI のダイアログの形で隠れていた見た目のまま選ぶ先を探し、何も選ばない。
   // テストは Chromium で動かすため、開いた後に選択を外して、その動きをまねる
   const showModal = HTMLDialogElement.prototype.showModal;
   vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (

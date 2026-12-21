@@ -46,7 +46,7 @@
   });
 </script>
 
-<!-- 吹き出しの位置の基準にするため relative にする -->
+<!-- 吹き出しの位置の基準にする -->
 <div class="relative flex min-w-0 flex-1 flex-col gap-1">
   <!-- 本文の URL に下線を引く。
        daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。

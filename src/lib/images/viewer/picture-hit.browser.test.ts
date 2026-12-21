@@ -8,7 +8,7 @@ afterEach(() => {
   img = undefined;
 });
 
-// 横長(200×100)の絵を、400×400 の枠に object-contain で置く。絵は 400×200 で、上下に 100 ずつ余白ができる
+// 横長(200×100)の絵を、400×400 の枠に、縦横の比を保って収める。絵は 400×200 で、上下に 100 ずつ余白ができる
 async function show(width = 200, height = 100): Promise<DOMRect> {
   const canvas = new OffscreenCanvas(width, height);
   canvas.getContext("2d")!.fillRect(0, 0, width, height);

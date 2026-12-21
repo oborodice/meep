@@ -37,7 +37,7 @@ function backgroundLayers(element: Element): string[] {
     .map((under) => getComputedStyle(under).backgroundColor);
 }
 
-// 線の色(app.css の border-line・border-line-strong)。部品のテストは、色の式でなくこれと比べる(式は app.css のテストだけが見る)。
+// 線の色(app.css の、いつもの線・濃い線)。部品のテストは、色の式でなくこれと比べる(式は app.css のテストだけが見る)。
 // テーマの変数はその場で計算させる(@theme inline)ため CSS の変数としては読めず、線を引いた要素を置いて読む
 function borderOf(tag: string, className: string): string {
   return measured(
@@ -51,7 +51,7 @@ export const lineColor = (): string => borderOf("div", "border border-line");
 // 選んでいる所の線。入力欄のいつもの枠と同じ色(app.css)のため、入力欄を置いて読む(選ばせると、テストで選んでいる所が動くため)
 const lineStrongColor = (): string => borderOf("input", "input");
 
-// 選んでいる間の枠(app.css の selected-frame)が付いているか。部品のテストは付いているかだけを見る(見た目は app.css のテストで確かめる)
+// 選んでいる間の枠(app.css)が付いているか。部品のテストは付いているかだけを見る(見た目は app.css のテストで確かめる)
 export function hasSelectedFrame(element: Element): boolean {
   const style = getComputedStyle(element);
   return style.borderTopColor === lineStrongColor() && style.boxShadow !== "none";
@@ -149,7 +149,7 @@ export async function borderContrast(element: Element): Promise<number> {
 }
 
 // 要素の文字色(アイコンは currentColor で描く)と、見えている背景のコントラスト比(1〜21)。
-// 文字色が薄い色(text-base-content/70 等)のときは、背景の上に重ねた色で比べる(白い紙の上に重ねると、暗いテーマで高く出る)。
+// 文字色が薄い色(文字の色の70% 等)のときは、背景の上に重ねた色で比べる(白い紙の上に重ねると、暗いテーマで高く出る)。
 // 文字でない印(行の縦の線等)は、その色を渡す
 export async function contrastWithBackground(element: Element, color?: string): Promise<number> {
   await animationsDone(element);

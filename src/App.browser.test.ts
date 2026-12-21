@@ -891,7 +891,7 @@ it.each([
     const above = box.top - previous.getBoundingClientRect().bottom;
     const below = window.innerHeight - box.bottom;
     expect(above).toBeGreaterThan(100);
-    // 画面の中身の余白(p-4)・並べる間(gap-4)の分だけ、上下が少し違う
+    // 画面の中身の余白・並べる間の分だけ、上下が少し違う
     expect(Math.abs(above - below)).toBeLessThan(40);
   },
 );

@@ -376,7 +376,7 @@ describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput
     await render(Sidebar, { onnavigate: () => {} });
     await userEvent.click(actionsOf("買い物"), { force: true });
     const input = nameInput.element();
-    // 入力欄の色(daisyUI の bg-base-100)
+    // 入力欄の色(daisyUI の入力欄の背景。ページと同じ色)
     const expected = cssColor("var(--color-base-100)");
     await userEvent.hover(nameInput);
     expect(getComputedStyle(input).backgroundColor).toBe(expected);
