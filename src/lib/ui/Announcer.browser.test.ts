@@ -5,6 +5,7 @@ import { tick } from "svelte";
 import Announcer, { announce } from "./Announcer.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
+import { isVisuallyHidden } from "../../test/visually-hidden";
 
 const region = page.getByRole("status");
 
@@ -19,7 +20,7 @@ it("知らせたら、同じ囲みに文を入れる。見せずに、読み上�
   announce("画像を削除しました。");
   await expect.element(region).toHaveTextContent("画像を削除しました。");
   expect(region.element()).toBe(element);
-  expect(element.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  expect(isVisuallyHidden(element)).toBe(true);
 });
 
 it("続けて同じ文を知らせたら、入れ直す(また読むように)", async () => {
