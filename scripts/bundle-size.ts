@@ -4,7 +4,6 @@
 import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { realShell, type Shell } from "./shell.ts";
 
@@ -86,7 +85,7 @@ export function bundleSize(
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.length > 1) {
     console.error(USAGE);

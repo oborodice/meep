@@ -2,7 +2,6 @@
 // 今のブランチを push し、PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
 // 必須の checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { setTimeout } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const USAGE = "usage: publish.ts <body-file> [<title>]";
@@ -108,7 +107,7 @@ export async function waitForChecks(
   return { passed, failedLogs };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const [body, title] = process.argv.slice(2);
   if (!body) {
     console.error(USAGE);

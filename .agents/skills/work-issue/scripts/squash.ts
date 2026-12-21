@@ -1,7 +1,6 @@
 // 使い方: node squash.ts
 // fixup のコミット(git commit --fixup <commit>)を、それぞれの元のコミットにまとめる。
 // rebase はコミットのときのフックを通らないため、まとめた後に、型・lint・書式を確かめる
-import { fileURLToPath } from "node:url";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const CHECKS = ["check", "lint", "format:check"];
@@ -18,7 +17,7 @@ export function squash(shell: Shell): boolean {
   return CHECKS.every((script) => shell.run("npm", ["run", "-s", script]));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     if (!squash(realShell)) process.exit(1);
   } catch (error) {

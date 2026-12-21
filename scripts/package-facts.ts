@@ -1,7 +1,6 @@
 // 足す前のパッケージについて、AGENTS.md (Dependencies) の決まりで調べる値を出す。使い方: node scripts/package-facts.ts <name>
 // 合うかどうかは決めない: 呼び方が小さいか、コードが簡単になるかは、読んで判断する
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { realShell, type Shell } from "./shell.ts";
 
@@ -145,7 +144,7 @@ function main(shell: Shell, name: string): void {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const [name, ...rest] = process.argv.slice(2);
   if (name === undefined || rest.length > 0) {
     console.error("usage: node scripts/package-facts.ts <name>");
