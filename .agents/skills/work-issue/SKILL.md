@@ -84,7 +84,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 ## 7. Commit
 
 - Split commits by meaning, as AGENTS.md describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
-- Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `scripts/squash.sh`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
+- Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
   - Add a commit only when the feedback adds a new meaning.
   - When one file's change belongs to two commits, fix up each part in turn, as for two meanings in new work.
   - When the last commit's subject no longer fits, fix it with `git commit --amend -m`.
@@ -131,7 +131,7 @@ End the body with any attribution lines your tool asks for.
 
 When CI fails, `scripts/publish.ts` exits with an error and the worktree stays locked. It prints the end of each failed job's log; read more with `gh run view --job <job-id> --log-failed`. Then:
 
-- A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `scripts/squash.sh` (step 7) and run `node scripts/publish.ts` again.
+- A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `node scripts/squash.ts` (step 7) and run `node scripts/publish.ts` again.
 - A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node scripts/publish.ts` again to wait for it.
 - Stop after three attempts: unlock the worktree (step 2), and put the failure under "Left" and in the report.
 
