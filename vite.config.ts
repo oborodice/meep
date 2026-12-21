@@ -4,13 +4,14 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { loadAppConfig, valuesInHtml } from "./vite/app-config.ts";
+import { THEME_BACKGROUNDS } from "./src/lib/theme/backgrounds.ts";
 import { buildId } from "./vite/build-id.ts";
 import { classicScript } from "./vite/classic-script.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig();
 
-// アプリの色。manifest と index.html の theme-color(%THEME_COLOR% に入れる)に使う。
+// アプリの色。manifest の theme_color に使う。
 // アイコン(public/icon.svg・public/maskable.svg)の光の色と、画面の主の色(src/app.css の --color-primary)は、
 // ビルドで入れる仕組みがないため、手で同じにする
 const THEME_COLOR = "#2563eb";
@@ -29,7 +30,12 @@ export default defineConfig({
   plugins: [
     svelte(),
     tailwindcss(),
-    valuesInHtml({ APP_NAME: appConfig.name, THEME_COLOR }),
+    // 端末の上下のバーの色(theme-color)は、端末の設定に合わせたテーマの背景の色にする
+    valuesInHtml({
+      APP_NAME: appConfig.name,
+      LIGHT_BACKGROUND: THEME_BACKGROUNDS.light,
+      DARK_BACKGROUND: THEME_BACKGROUNDS.dark,
+    }),
     // 描画の前にテーマを当てるスクリプト(index.html の head で読む)
     classicScript("theme.js", "src/lib/theme/apply-before-render.ts"),
     // Worker の環境の名前を worker にする(既定は ssr)。ssr のままだと、Svelte のプラグインが ssr の設定に足す外部のパッケージ

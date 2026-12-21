@@ -19,6 +19,11 @@ function paint(colors: string[]): Rgb {
   return [r, g, b];
 }
 
+// 画面に出る sRGB の値(rgb(…) の書き方)。oklch 等で書いた色と、#rrggbb で書いた色を比べるため
+export function screenColor(css: string): string {
+  return `rgb(${paint([css]).join(", ")})`;
+}
+
 // 要素の左寄り(中のアイコン・文字を避けた所)で見えている背景の色(下から順に塗り重ねる色の並び)。
 // その点で要素の下に重なる要素の背景を集める(要素の親でない要素、例えば重ねて置いた行のリンクの背景も含めるため)
 function backgroundLayers(element: Element): string[] {

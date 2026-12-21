@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, onTestFinished } from "vitest";
 import { cleanup } from "vitest-browser-svelte";
 // アプリと同じ見た目(文字の大きさ・行の高さ・余白)で描き、測る値を本物とそろえる
 import "../app.css";
+import { applyTheme } from "../lib/theme/theme";
 import { FAST_ANIMATIONS, moveMouseAway, setAnimationSpeed } from "./chromium";
 import { startFocusGuard, stopFocusGuard } from "./focus-guard";
 import { startSvelteWarningGuard, stopSvelteWarningGuard } from "./svelte-warning-guard";
@@ -35,10 +36,10 @@ afterEach(() => {
   cleanup();
 });
 
-// 部品が端末に覚えたもの(テーマ)と、画面に当てたもの(<html> の data-theme)を消す。次のテストに残さないため
+// 部品が端末に覚えたもの(テーマ)と、画面に当てたもの(<html> の data-theme と、端末のバーの色)を消す。次のテストに残さないため
 afterEach(() => {
   localStorage.clear();
-  delete document.documentElement.dataset.theme;
+  applyTheme("system");
 });
 
 // テストで変えた画面の大きさを、既定に戻す
