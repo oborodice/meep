@@ -21,7 +21,7 @@ function added<K extends keyof HTMLElementTagNameMap>(
 }
 
 // app.css で手直ししたテーマの色・選んだときの線を、画面に出る見た目で確かめる。
-// アプリの色(vite.config.ts の THEME_COLOR。アイコン・スマホの上部のバーの色)
+// アプリの色(アイコンの光の色)
 const APP_COLOR = "rgb(37, 99, 235)";
 
 describe.each(["light", "dark"])("%s のテーマ", (theme) => {

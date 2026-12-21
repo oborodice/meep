@@ -11,11 +11,6 @@ import { classicScript } from "./vite/classic-script.ts";
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig();
 
-// アプリの色。manifest の theme_color に使う。
-// アイコン(public/icon.svg・public/maskable.svg)の光の色と、画面の主の色(src/app.css の --color-primary)は、
-// ビルドで入れる仕組みがないため、手で同じにする
-const THEME_COLOR = "#2563eb";
-
 // https://vite.dev/config/
 export default defineConfig({
   // 画面とサーバの版の印(shared/build.ts)。ビルドした時刻から作り、画面・Service Worker・サーバのどれにも同じ値が入る
@@ -64,10 +59,11 @@ export default defineConfig({
         id: "/",
         start_url: "/",
         display: "standalone",
-        // 起動画面(Android。アイコンとアプリ名を、この色の上に出す)の背景。明るいテーマの背景(白)にそろえ、開いた画面へ自然につなぐ。
+        // 起動画面(Android。アイコンとアプリ名を、この色の上に出す)の背景と、画面を読み込むまでの上下のバーの色。
+        // 明るいテーマの背景(白)にそろえ、開いた画面へ自然につなぐ。
         // manifest には色を1つしか書けず、暗いテーマでは白から切り替わる(初めのテーマは明るいほうのため、そちらに合わせた)
-        background_color: "#ffffff",
-        theme_color: THEME_COLOR,
+        background_color: THEME_BACKGROUNDS.light,
+        theme_color: THEME_BACKGROUNDS.light,
         icons: [
           { src: "/pwa-192.png", sizes: "192x192", type: "image/png" },
           { src: "/pwa-512.png", sizes: "512x512", type: "image/png" },
