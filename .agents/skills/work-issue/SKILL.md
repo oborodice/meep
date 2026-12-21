@@ -9,7 +9,7 @@ context: fork
 
 You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issue, the pull request and the repository are the whole record. Write everything a later agent needs into them.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check against the files in [references/](references/). The scripts are in this skill's [scripts/](scripts/) folder; run them from inside the repository.
+Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check against the files in [references/](references/). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as AGENTS.md (Code) places them; run them from inside the repository.
 
 ## 1. Read the record
 
@@ -41,8 +41,8 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 Implement the change and its tests.
 
-- Each new test: see it pass, then break the code it covers and see it fail, with `scripts/break-check.sh <file> <search> <replace> <test-file>…`. A change with no new test needs no break check; say so under "Checked".
-  - It replaces the one occurrence of `<search>`, runs the tests and puts the file back. It reports whether the tests caught the break, and refuses a break that leaves the file unreadable.
+- Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts <file> <search> <replace> <test-file>…` from the repository's root. A change with no new test needs no break check; say so under "Checked".
+  - It replaces the one occurrence of `<search>`, runs the tests and reports whether they caught the break.
   - Your worktree is the copy of the project that AGENTS.md asks you to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
 - A fix for a flaky test: reproduce the failure first, then see the fix remove it. Slowing the CPU reproduces timing failures more reliably than parallel runs: `chromium().send("Emulation.setCPUThrottlingRate", { rate: 60 })`, with `chromium` from `src/test/chromium.ts`.
