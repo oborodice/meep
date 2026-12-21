@@ -16,6 +16,7 @@ import { focusStandIn } from "../../../test/stand-in";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
 import { tooltipText } from "../../../test/tooltip";
+import { isVisuallyHidden } from "../../../test/visually-hidden";
 
 // 画面が古いか
 vi.mock("../../sync/sync-status.svelte", async () => ({
@@ -92,10 +93,10 @@ it("何枚目かは、見た目は「n / m」で出し、読み上げの囲み�
   const counter = dialog.getByRole("status");
   await expect.element(counter.getByText("1 / 3")).toBeVisible();
   await expect.element(counter.getByText("1 / 3")).toHaveAttribute("aria-hidden", "true");
-  await expect.element(counter.getByText("1枚目（全3枚）")).toHaveClass("sr-only");
+  expect(isVisuallyHidden(counter.getByText("1枚目（全3枚）").element())).toBe(true);
   await userEvent.click(next);
   await expect.element(counter.getByText("2 / 3")).toBeVisible();
-  await expect.element(counter.getByText("2枚目（全3枚）")).toHaveClass("sr-only");
+  expect(isVisuallyHidden(counter.getByText("2枚目（全3枚）").element())).toBe(true);
 });
 
 it("開いたら、何枚目かを読み上げる(dialog の説明)", async () => {

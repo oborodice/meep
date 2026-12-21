@@ -63,13 +63,16 @@ it("押すと、カードを渡して切り替える", async () => {
 });
 
 it("渡したクラスを付ける(置く場所ごとの見た目)", async () => {
+  // 横に並べる列に置き、右の端に寄せるクラスを渡す
+  const row = document.body.appendChild(document.createElement("div"));
+  onTestFinished(() => row.remove());
+  row.style.display = "flex";
+  row.style.width = "300px";
   await render(CollapseToggle, {
-    collapsible: collapsible(true),
-    card: () => card,
-    name: NAME,
-    class: "ml-auto",
+    target: row,
+    props: { collapsible: collapsible(true), card: () => card, name: NAME, class: "ml-auto" },
   });
-  await expect.element(button).toHaveClass("ml-auto");
+  expect(button.element().getBoundingClientRect().right).toBe(row.getBoundingClientRect().right);
 });
 
 it("選んでいる間に、ほかの端末・タブで本文が短くなってボタンが消えるなら、カードの本文を選ぶ", async () => {

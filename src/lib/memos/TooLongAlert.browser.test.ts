@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { MAX_BODY_LENGTH, lengthLabel, spokenLengthLabel } from "#shared/memo";
 import { isErrorColor } from "../../test/color";
+import { isVisuallyHidden } from "../../test/visually-hidden";
 import { leadingWarning } from "../../test/warning";
 import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
 
@@ -47,7 +48,7 @@ it("文字数は、見た目は「/」で区切って出し、読み上げには
   await expect
     .element(page.getByText(`（${lengthLabel(body)}）。`))
     .toHaveAttribute("aria-hidden", "true");
-  await expect.element(page.getByText(`（${spokenLengthLabel(body)}）。`)).toHaveClass("sr-only");
+  expect(isVisuallyHidden(page.getByText(`（${spokenLengthLabel(body)}）。`).element())).toBe(true);
   expect(notice().textContent).toContain(spokenLengthLabel(body));
 });
 
