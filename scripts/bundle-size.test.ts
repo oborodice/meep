@@ -1,11 +1,22 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { bundleSize, findOutput, sizes } from "./bundle-size.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 import { HOUR_MS } from "#shared/time";
+
+vi.mock("node:fs", { spy: true });
+const realFs = await vi.importActual<typeof import("node:fs")>("node:fs");
 
 const BUILD = "npm run -s build";
 
@@ -17,7 +28,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   rmSync(top, { recursive: true });
-  rmSync(tmp, { recursive: true });
+  // ref を取り出せなかったテストでは、もう消えている
+  rmSync(tmp, { recursive: true, force: true });
 });
 
 // dir の中に、中身を書いたファイルを置く。age だけ前に書いたことにする(負なら後に)
@@ -37,7 +49,7 @@ const line = (content: string, name: string) =>
 const putBuilt = (dir: string, path: string) => put(dir, path, "self.skipWaiting;", -HOUR_MS);
 
 describe("sizes", () => {
-  it("JS と CSS を名前の順に数えて合計し、Service Worker と WebAssembly は合計に入れずに別に出す", () => {
+  it("JS と CSS を数えて合計し、Service Worker と WebAssembly は合計に入れずに別に出す", () => {
     const app = "export const app = 'app'.repeat(40);";
     const style = "body { color: red; }".repeat(10);
     const workbox = "export const w = 1;";
@@ -64,6 +76,23 @@ describe("sizes", () => {
         line("sw".repeat(20), "sw.js"),
       ].join("\n"),
     );
+  });
+
+  it("フォルダの一覧が名前の順でなくても、名前の順に出す", () => {
+    put(top, "b.js", "b");
+    put(top, "a/z.js", "z");
+    put(top, "a.css", "a");
+    // 一覧の順はファイルシステムが決める。逆の順で返して、名前の順にしたのは sizes だと確かめる
+    onTestFinished(() => {
+      vi.mocked(readdirSync).mockReset();
+    });
+    vi.mocked(readdirSync).mockImplementation(((...args: Parameters<typeof readdirSync>) =>
+      realFs.readdirSync(...args).reverse()) as typeof readdirSync);
+    expect(sizes(top).split("\n").slice(0, 3)).toEqual([
+      line("a", "a.css"),
+      line("z", "a/z.js"),
+      line("b", "b.js"),
+    ]);
   });
 });
 
@@ -113,6 +142,14 @@ describe("bundleSize", () => {
     const shell = fakeShell([copy], { "git rev-parse --show-toplevel": top });
     bundleSize(shell, "origin/main", () => tmp);
     expect(shell.ran).toContain(`(${tmp}) npm ci --silent`);
+  });
+
+  it("ref を取り出せなければ、一時的なフォルダを消して止める", () => {
+    const add = `git -C ${top} worktree add -q --detach ${tmp} no-such-ref`;
+    const shell = fakeShell([add], { "git rev-parse --show-toplevel": top });
+    expect(() => bundleSize(shell, "no-such-ref", () => tmp)).toThrow(add);
+    expect(existsSync(tmp)).toBe(false);
+    expect(shell.ran.at(-1)).toBe(add);
   });
 
   it("ビルドが落ちても、worktree を消す", () => {
