@@ -42,8 +42,10 @@ const app = new Hono<AppEnv>();
 app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   const { id, kind } = c.req.valid("param");
   const key = imageKey(id, kind);
-  const type = c.req.header("content-type");
-  if (!isImageType(type)) return invalidRequest(c, "content-type", type);
+  // 中身をそのまま読むため Hono の検証を通らず、形式の部分(小文字、引数なし)はここで取り出す
+  const contentType = c.req.header("content-type");
+  const type = contentType?.split(";")[0].trim().toLowerCase();
+  if (!isImageType(type)) return invalidRequest(c, "content-type", contentType);
 
   // 送る側が付けた大きさ(Content-Length)が上限を超えていれば、中身を読まずに断る。
   // 縮めずに送られた大きな写真等を、断るためだけに上限まで読まないように(読む量は、下で読みながら数えて上限で止める)

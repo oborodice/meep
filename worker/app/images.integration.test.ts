@@ -4,6 +4,7 @@ import { MAX_IMAGE_BYTES } from "#shared/image";
 import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
 import { expectInvalid } from "../test/responses";
+import { signInCookie } from "../test/sign-in";
 
 beforeAll(signIn);
 
@@ -223,6 +224,40 @@ describe("受け付ける値", () => {
       expect((await getImage(`${id}/large`)).status).toBe(404);
     },
   );
+
+  it.each(["Image/WebP", "image/webp; charset=binary", "image/webp ; q=1"])(
+    "形式の書き方が違っても(%s)、WebP なら置き、返すときは image/webp",
+    async (type) => {
+      const id = newId();
+      const bytes = webp(40, 3);
+      expect((await putImage(`${id}/large`, bytes, type)).status).toBe(204);
+
+      const res = await getImage(`${id}/large`);
+      expect(res.headers.get("content-type")).toBe("image/webp");
+      expect(await bytesOf(res)).toEqual(bytes);
+    },
+  );
+
+  it.each(["image/webpx", "image/webp, image/png", "x-image/webp"])(
+    "WebP の名前を含んでも、WebP ではない形式(%s)は 400",
+    async (type) => {
+      const id = newId();
+      await expectInvalid(await putImage(`${id}/large`, webp(), type));
+      expect((await getImage(`${id}/large`)).status).toBe(404);
+    },
+  );
+
+  it("Content-Type が付いていなければ 400", async () => {
+    // callApi は Content-Type を付けるため、サインインした端末として直に送る
+    const id = newId();
+    const res = await exports.default.fetch(`https://meep.test/api/app/images/${id}/large`, {
+      method: "PUT",
+      body: webp(),
+      headers: { cookie: await signInCookie(), ...currentBuild },
+    });
+    await expectInvalid(res);
+    expect((await getImage(`${id}/large`)).status).toBe(404);
+  });
 
   it.each([
     ["WebP と言って JPEG の中身", "image/webp", jpeg()],

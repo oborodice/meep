@@ -43,6 +43,7 @@ Test helpers sit in the `test/` folder of the code they serve: `src/test/` for t
 - Every write to synced data (memos, categories) goes through `withNextSeq` (`worker/seq.ts`), so the `seq` increase and the write share one D1 batch.
 - Error responses are `{ "error": "…" }`. The details of a 400 go to `console.warn` through `invalidRequest` (`worker/validate.ts`), not into the response. Logs never contain submitted values (passphrase, memo bodies).
 - The client drops a queued change only on 400. It keeps it on 401 and 409 until the user signs in or updates, and resends on any other status. Return 400 only for input that can never succeed, and cap inputs so oversized ones get 400, not a 500 that blocks the queue.
+- Read a `Content-Type` header by its media type only: lower-cased, without parameters, as Hono's validator does for JSON. HTTP media types ignore case and may carry parameters. Values the API defines in a body, such as a memo image's `type`, stay exact.
 - Writes are idempotent: the same request sent again (the outbox and Background Sync may resend) gives the same result.
 - Clear a cookie with the same attributes it was set with; a different `Path` leaves the old one.
 - Change tables in `worker/schema.ts` and generate the migration with `npm run db:generate`; leave the generated SQL as it is. Data-only changes go in `npm run db:generate -- --custom --name <name>`.
