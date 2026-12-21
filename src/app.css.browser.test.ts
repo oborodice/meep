@@ -177,6 +177,48 @@ describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を�
     },
   );
 
+  it.each([
+    ["1行", "input"],
+    ["複数行", "textarea"],
+  ] as const)(
+    "%sの入力欄は、外側に同じ色の線(1px)を足して2本分の太さに見せる。枠の太さ・大きさ・位置は変えない",
+    async (_, tag) => {
+      const field = added(tag, tag);
+      const before = field.getBoundingClientRect().toJSON();
+      await userEvent.click(field);
+      const style = getComputedStyle(field);
+      expect(style.borderTopWidth).toBe("1px");
+      expect(style.boxShadow).toBe(`${style.borderTopColor} 0px 0px 0px 1px`);
+      expect(field.getBoundingClientRect().toJSON()).toEqual(before);
+    },
+  );
+
+  // 枠線を消した欄(カード・書く欄の中)は、囲んでいる枠のほうを濃く太くする。欄にも線を足すと、枠の内側にもう1つ枠が出る
+  it("枠線のない複数行の入力欄には、外側の線を足さない", async () => {
+    const field = added("textarea", "textarea textarea-ghost");
+    await userEvent.click(field);
+    expect(getComputedStyle(field).boxShadow).toBe("none");
+  });
+
+  it("アイコン等と入力欄を1つの枠に収めるラベルも、中の欄を選ぶと、外側に同じ色の線(1px)を足す", async () => {
+    const label = added("label", "input");
+    const field = label.appendChild(document.createElement("input"));
+    await userEvent.click(field);
+    const style = getComputedStyle(label);
+    expect(style.boxShadow).toBe(`${style.borderTopColor} 0px 0px 0px 1px`);
+  });
+
+  // 選択欄は、キーボードで来たときの線があり、マウスで押すと一覧が開くため、濃くするだけにする
+  it("選択欄には、外側の線を足さない", async () => {
+    const select = added("select", "select");
+    select.append(new Option("自動"));
+    // マウスで開いて閉じる(開いている間は、選択が一覧の中にある)
+    await userEvent.click(select);
+    await userEvent.click(select);
+    expect(document.activeElement).toBe(select);
+    expect(getComputedStyle(select).boxShadow).not.toContain("0px 0px 0px 1px");
+  });
+
   it("ハイコントラストの表示では、daisyUI の既定のまま(外側の線を消さない)", async () => {
     await emulateMedia([{ name: "forced-colors", value: "active" }]);
     const field = added("input", "input");
