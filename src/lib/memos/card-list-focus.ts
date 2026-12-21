@@ -55,7 +55,7 @@ export function focusNeighbor(): void {
 }
 
 // 並べるメモ(list)が変わるたびに、書き換える前に呼ぶものを返す(MemoList・TrashList の $effect.pre)。
-// 選んでいるカード(本文・ボタン・開いた確かめの画面)が、ほかの端末・タブで消されたら(ゴミ箱に入れた・戻した・完全に削除した・
+// 選んでいるカード(本文・ボタン・開いた確かめの画面・行そのもの)が、ほかの端末・タブで消されたら(ゴミ箱に入れた・戻した・完全に削除した・
 // 30日で消えた・カテゴリが変わった)、押して消したときと同じく、隣のカード、なければ書く欄か空の文言を選ぶ。
 // 空の文言を選んでいる間にメモが来て、文言が一覧に替わったら、最初のカードの本文を選ぶ。
 // 初めて並べるとき(画面を移った)は、前の画面のカードが消えるだけのため、何もしない
@@ -73,11 +73,13 @@ export function followCards(list: () => readonly { id: string }[]): () => void {
     }
     const ids = new Set(memos.map((memo) => memo.id));
     const rows = [...document.querySelectorAll<HTMLElement>(rowSelector())];
+    // 行そのものを選んでいたなら(スマホで追加したカード)、隣の行、なければ空の文言を選ぶ(入力欄を選ぶと、キーボードが出るため)
+    const onRow = document.activeElement?.matches(rowSelector()) ?? false;
     refocusRemovedRow(
       rows,
       (row) => ids.has(row.querySelector<HTMLElement>(cardSelector())?.dataset.memoId ?? ""),
-      (row) => row.querySelector("textarea"),
-      contentStart,
+      onRow ? (row) => row : (row) => row.querySelector("textarea"),
+      onRow ? emptyMessage : contentStart,
     );
   };
 }

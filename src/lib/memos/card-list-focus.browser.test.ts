@@ -164,6 +164,29 @@ describe("並べるメモが変わったとき(ほかの端末・タブで消さ
     await expect.poll(() => document.activeElement).toBe(main.querySelector("p"));
   });
 
+  it("行そのもの(スマホで追加したカード)を選んでいて消えたら、隣の行を選ぶ(本文を選ぶと、キーボードが出るため)", async () => {
+    const { cards } = page(["a", "b"]);
+    const [first, second] = cards.map((card) => card.closest("li")!);
+    const change = follow(["a", "b"]);
+    first.focus();
+    change("b");
+    first.remove();
+    await expect.poll(() => document.activeElement).toBe(second);
+  });
+
+  it("行そのものを選んでいて、隣の行がなければ、書く欄ではなく空の文言を選ぶ", async () => {
+    const main = document.createElement("main");
+    main.innerHTML =
+      '<form><textarea></textarea></form><ul><li tabindex="-1"><article data-memo-id="a"></article></li></ul>';
+    document.body.append(main);
+    const change = follow(["a"]);
+    main.querySelector("li")!.focus();
+    change();
+    main.querySelector("ul")!.outerHTML =
+      '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
+    await expect.poll(() => document.activeElement).toBe(main.querySelector("p"));
+  });
+
   it("選んでいないカードが消えても、選んでいる所はそのまま", async () => {
     const { cards } = page(["a", "b"]);
     const change = follow(["a", "b"]);
