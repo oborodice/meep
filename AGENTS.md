@@ -105,18 +105,13 @@ Project rules that the code and config don't show. For what Meep is, see [README
 - Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
 - `app.config.ts` holds only what self-hosters may change (names, resources). App behavior, such as the trash's 30 days, stays in the code, and so do the `openapi.yml` title 「Meep API」 and the hidden sign-in username `meep` (changing it stops saved passphrases from filling in). Restart the dev server after adding a `define`.
 
-## Dev server and editor
-
-- Svelte warnings show only in the dev build: after a UI change, check the console under `npm run dev`, not only `npm run preview`.
-- After changing what the page loads (another origin, another WebAssembly module), check for CSP violations under `npm run preview`: the dev server doesn't apply `_headers`.
-
 ## Tests
 
 ### Any test
 
 - Every module that decides something gets its own test file, written when the module is added or extracted. Callers' tests check only the wiring; when code moves into a shared part, its tests move with it. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`): keep helpers simple enough to be right by reading.
 - Test behavior, not how it's built: no class names, storage keys, call counts or `style` values. Measure what shows (colors, sizes, results). Contracts between parts may be checked (`data-memo-id`, stored values the next version reads).
-- After adding a test, see it pass, then break the code it covers and see it fail. Keep the broken code valid JavaScript: a file that doesn't parse is skipped, not failed. Break code in a copy of the project, since a running dev server reloads the broken file.
+- Every new test fails when the code it covers is broken. Check it by breaking the code in a copy of the project, such as a worktree, since a running dev server reloads the broken file, and keep the broken code valid JavaScript: a file that doesn't parse is skipped, not failed.
 - A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
 - Test the current behavior only. A test that only checks that something removed is gone is left out.
 - A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.
@@ -160,11 +155,6 @@ Project rules that the code and config don't show. For what Meep is, see [README
 - Server integration tests in one file share a D1 database: create memos with new IDs and check `seq` relative to a value read in the test.
 - Test the scheduled jobs by calling `scheduled` from `worker/index.ts` with `createScheduledController`; `exports.default.scheduled` passes a `Date` that D1 rejects.
 - Type byte bodies sent with `fetch` as `Uint8Array<ArrayBuffer>`; a plain `Uint8Array` shows an editor error that `npm run check` doesn't.
-
-### Running tests
-
-- Before committing, run the tests for what changed (`npx vitest run <file>`). When a module imported by Node.js projects (`unit`, `unit-svelte`, `device`) changes, run those too. Read the Errors line as well as Tests.
-- When filtering `npm run check` output, match both `ERROR` (svelte-check) and `error TS` (tsc). After a svelte-check error, the tsc runs are skipped.
 
 ## Commits and pull requests
 
