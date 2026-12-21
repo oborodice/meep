@@ -9,7 +9,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 ## Platform
 
 - Design within the Cloudflare free plan (Workers, D1, R2), e.g. at most 50 D1 queries per Worker invocation.
-- The 60 KB (gzip) budget for the app's JS and CSS is soft. Take size cuts only when the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
+- Keep the app's JS and CSS small, without a fixed limit: when a change ships more code, compare the gzip size before and after (`scripts/bundle-size.sh origin/main` and `scripts/bundle-size.sh`), and give the reason for the growth in the PR body. Take size cuts only when the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
 
 ## Language
 
@@ -87,7 +87,13 @@ Project rules that the code and config don't show. For what Meep is, see [README
 ## Dependencies
 
 - Libraries shipped in the app, Service Worker or Worker go in `dependencies`, build and dev tools in `devDependencies`, so `package.json` shows what reaches production.
-- Add a package when the code needs it, after checking `npm view <name> deprecated`.
+- Add a package, to `dependencies` or `devDependencies`, only when it meets all of these (`node scripts/package-facts.ts <name>` looks up what it can), and give the reasons in the PR body:
+  - It is maintained and likely to stay so: a release or answered issues within the last year, and `npm view <name> deprecated` empty.
+  - Its license fits this MIT project (MIT, ISC, BSD, Apache-2.0); check its dependencies' too.
+  - Its interface is small, and it brings little the code won't use.
+  - It is modern: when code imports it, ES modules and its own TypeScript types; in what ships, no polyfills for old browsers.
+  - The code is simpler or shorter with it than without it.
+- Add the newest version that has been out as long as the Dependabot cooldown (`cooldown.default-days` in `.github/dependabot.yml`), so a new package waits as long as an update would; only a security fix may be newer. `package-facts.ts` prints it as `to install`. Pin it exactly: npm saves the exact version (`save-exact` in `.npmrc`), and a GitHub Action is pinned to the commit SHA of that release.
 - A new package with an install script prints a warning. Decide at once with `npm install-scripts approve` or `deny`, and commit the `package.json` change. The approval for `lefthook` is pinned to its version: after Dependabot raises it, review the script and approve again.
 - Leave `npm audit fix --force` and `overrides` alone: the remaining advisories are in build-only tools and wait for their parents to update (`npm audit fix --force` would downgrade `vite-plugin-pwa`).
 - Keep `workbox-*` at the version of the `workbox-build` that `vite-plugin-pwa` uses, and raise them together.
@@ -95,6 +101,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Code
 
+- A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script: in `scripts/`, or in the skill's `scripts/` when only the skill uses it. AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment.
 - Each runtime has its own `tsconfig.json`. Keep Node.js types out of `src/` and `shared/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
 - When Oxfmt splits a `.svelte` closing tag (`</button` and `>`), the line is over 100 characters. Shorten it, e.g. by moving the handler into a named function.
 - File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`.

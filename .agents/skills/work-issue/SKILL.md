@@ -50,6 +50,7 @@ Implement the change and its tests.
 - A change with no code a test can cover (workflows, config): check it with the tool that reads it, such as actionlint, and see that tool catch a deliberate mistake.
 - Measure the numbers the change sets, as AGENTS.md asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests.
+- Before adding a package, or when the change ships more code, run the scripts that AGENTS.md names (Dependencies, Platform), and put what they print under "Decisions" and "Checked".
 - After changing what the page loads (another origin, another WebAssembly module), check for CSP violations under `npm run preview`: the dev server doesn't apply `_headers`.
 
 Leave the full suite (`npm test`), and whole projects such as `--project browser`, to CI. List the checks you can't do under "Left": those that need signing in, a real phone, or the installed PWA.
@@ -144,7 +145,7 @@ Open an issue for each problem you found that this pull request doesn't fix:
 
 - work outside this issue, such as the same pattern elsewhere or a bug nearby
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
-- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, or a script that failed (give the step and the exact error)
+- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script (AGENTS.md, Code)
 
 First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue so it stands on its own: what is wrong, where, how you found it (this issue and pull request), and a proposal. Leave out what this pull request already fixes.
 
