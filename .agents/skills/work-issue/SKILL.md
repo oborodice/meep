@@ -145,7 +145,7 @@ Open an issue for each problem you found that this pull request doesn't fix:
 
 - work outside this issue, such as the same pattern elsewhere or a bug nearby
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
-- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, or a script that failed (give the step and the exact error)
+- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script (AGENTS.md, Code)
 
 First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue so it stands on its own: what is wrong, where, how you found it (this issue and pull request), and a proposal. Leave out what this pull request already fixes.
 

@@ -101,6 +101,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Code
 
+- A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script: in `scripts/`, or in the skill's `scripts/` when only the skill uses it. AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment.
 - Each runtime has its own `tsconfig.json`. Keep Node.js types out of `src/` and `shared/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
 - When Oxfmt splits a `.svelte` closing tag (`</button` and `>`), the line is over 100 characters. Shorten it, e.g. by moving the handler into a named function.
 - File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`.
