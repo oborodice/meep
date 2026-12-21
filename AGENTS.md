@@ -18,8 +18,10 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Comments
 
-- A comment gives the reason or the deliberate choice that names and types can't. Put new measurements in the PR body rather than in comments.
+- A comment gives the reason or the deliberate choice that names and types can't.
+- Base the numbers the code sets (limits, timeouts, sizes) on measurements, and put new measurements in the PR body rather than in comments.
 - Comments and commit messages stand on their own: point only at files in the repository.
+- Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS (Code).
 
 ## UI text
 
@@ -29,6 +31,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## UI and accessibility
 
+- A new part looks like the existing parts that do the same job (a layer over the page, a selected frame, a focused field, a small button). If that precedent has a problem of its own, fix it as well, or open an issue when the fix is large.
 - Colors: only daisyUI's theme colors (`bg-base-100`, `text-base-content`, `btn-primary`…), so both themes follow. Theme tweaks live in `src/app.css`; change the light and dark ones together. Borders use `border-line` or `border-line-strong`, not `base-300`. Reuse existing colors before adding one.
 - Contrast in both themes: text at least 4.5:1, meaningful icons and control borders at least 3:1. Muted text and icons use `text-base-content/70`.
 - Red (`text-error`) only when the user must do something; states that fix themselves stay muted. Every red message has the warning icon (`WarningIcon`), so color is never the only signal.
@@ -99,7 +102,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 - Svelte: removing a component also removes its `<svelte:window>` listeners. Check that no other screen relied on them.
 - Key handlers that react to Enter, Esc and the like check `isImeKey(e)` (`src/lib/ime.ts`), not `e.isComposing`: in WebKit the key that commits Japanese input has `isComposing` false.
 - Detect "near the viewport" with `observeNear` (`src/lib/near.ts`), not a bare `IntersectionObserver`: browser tests run the app in an iframe, which clips `rootMargin`.
-- Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. Describe a class by what it does rather than by name, and when CSS grows without a new class, diff the CSS rules to find the word.
+- Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
 - `app.config.ts` holds only what self-hosters may change (names, resources). App behavior, such as the trash's 30 days, stays in the code, and so do the `openapi.yml` title 「Meep API」 and the hidden sign-in username `meep` (changing it stops saved passphrases from filling in). Restart the dev server after adding a `define`.
 
 ## Dev server and editor
@@ -111,9 +114,10 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ### Any test
 
-- Every module that decides something gets its own test file, written when the module is added or extracted. Callers' tests check only the wiring. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`): keep helpers simple enough to be right by reading.
+- Every module that decides something gets its own test file, written when the module is added or extracted. Callers' tests check only the wiring; when code moves into a shared part, its tests move with it. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`): keep helpers simple enough to be right by reading.
 - Test behavior, not how it's built: no class names, storage keys, call counts or `style` values. Measure what shows (colors, sizes, results). Contracts between parts may be checked (`data-memo-id`, stored values the next version reads).
 - After adding a test, see it pass, then break the code it covers and see it fail. Keep the broken code valid JavaScript: a file that doesn't parse is skipped, not failed. Break code in a copy of the project, since a running dev server reloads the broken file.
+- A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
 - Test the current behavior only. A test that only checks that something removed is gone is left out.
 - A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.
 - Take limits and durations from the code's constants (`shared/time.ts` for units), not copied numbers.
@@ -121,7 +125,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 - Fail a blocked wait as soon as it's blocked (e.g. reject on `blocked`), not by timeout.
 - To test that code waits for something, use a fake that finishes only when the test releases it (`gate` in `src/test/gate.ts`, always opened by the end), and check the state before releasing it.
 - Test sending with values that all differ from the defaults, so a dropped field can't pass.
-- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one.
+- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
 - Silence expected console errors with `silenceErrors` (`shared/test/console.ts`).
 - Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 - To check that a value reaches the UI (is `$state`), watch it with `src/test/watch.svelte.ts` and call `flushSync()` after each change.
@@ -164,7 +168,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Commits and pull requests
 
-- One meaning per commit, and every commit passes tests, `npm run check`, `npm run lint` and `npm run format:check`.
+- One meaning per commit. Every commit passes `npm run check`, `npm run lint` and `npm run format:check` (the pre-commit hook runs them); the tests pass for the pull request as a whole.
 - Formatting-only changes go in their own commit. Tests of different levels (unit, integration) or features go in separate commits; a commit that adds a tool carries one test that shows its setup works.
 - A bug found by a test is fixed in its own commit, together with the test that shows it.
 - Commit messages are one English subject line.
