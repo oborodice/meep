@@ -18,7 +18,7 @@ permissions:
 jobs:
   static:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       # 使う Actions は、書き換えられないようにコミットの番号で固定する(更新は Dependabot が届ける)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +42,7 @@ jobs:
   # テストは別の job にして、上と同時に流す(型の確かめ等を待たずに始められるため)
   test:
     runs-on: ubuntu-latest
+    # apt の取得元が遅いと、Chromium が要るものを入れるだけで長くかかることがあるため、長めにする
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,13 +54,15 @@ jobs:
       # Chromium が要るものと、日本語のフォントを入れる(ブラウザのテストは、「あ」の幅で折り返しを測るため。
       # Ubuntu には日本語のフォントがなく、手元と幅が変わって落ちる)
       - run: npx --no -- playwright install-deps chromium
+      # テストが止まったときは、job の上限を待たずに落とす
       - run: npm test
+        timeout-minutes: 5
 
   auto-merge:
     needs: [static, test]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     # マージするため、この job にだけ書き込みを許す
     permissions:
       contents: write
