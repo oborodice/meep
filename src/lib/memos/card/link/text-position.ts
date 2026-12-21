@@ -44,7 +44,7 @@ function writeTextLayout(to: HTMLElement, layout: TextLayout): void {
 }
 
 // 入力欄の文字の並び方を、ほかの要素(写した層)に写す
-export function copyTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement): void {
+function copyTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement): void {
   writeTextLayout(to, readTextLayout(textarea));
 }
 
