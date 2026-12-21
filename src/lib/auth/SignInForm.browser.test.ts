@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { resumeSync } from "../sync/sync";
@@ -7,10 +7,13 @@ import { quietPeriod } from "../../test/wait";
 import { spinner } from "../../test/placement";
 import { leadingWarning } from "../../test/warning";
 import { type SignInResult, session } from "./session.svelte";
+import { hasFinePointer } from "../focus/pointer";
 
 // サインインと同期の再開の行き先。サーバとのやり取りは、session と sync のテストで確かめている
 vi.mock("./session.svelte", () => ({ session: { signIn: vi.fn() } }));
 vi.mock("../sync/sync", () => ({ resumeSync: vi.fn() }));
+// マウスが主の端末(PC)か。初めて開いたときに欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
+vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 const passphrase = page.getByLabelText("パスフレーズ");
 const signInButton = page.getByRole("button", { name: "サインイン" });
@@ -25,6 +28,10 @@ async function signIn(result: SignInResult) {
   await userEvent.fill(passphrase, TYPED);
   await userEvent.click(signInButton);
 }
+
+beforeEach(() => {
+  vi.mocked(hasFinePointer).mockReturnValue(true);
+});
 
 // サインインの返事を止めておく。返す関数を返す
 function holdSignIn(): (result: SignInResult) => void {
@@ -46,15 +53,24 @@ it("見出しは24pxの太字で、真ん中にそろえる", async () => {
   expect(style.textAlign).toBe("center");
 });
 
-it("使っている途中に切り替わって出たら(interrupted)、パスフレーズの欄を選ぶ", async () => {
-  await render(SignInForm, { interrupted: true });
-  await expect.element(passphrase).toHaveFocus();
-});
+describe("開いたときに選ぶ所", () => {
+  it("使っている途中に切り替わって出たら(interrupted)、指で触る端末(スマホ)でも、パスフレーズの欄を選ぶ", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    await render(SignInForm, { interrupted: true });
+    await expect.element(passphrase).toHaveFocus();
+  });
 
-it("初めて開いたときは、パスフレーズの欄を選ばない(スマホでキーボードが出て邪魔なため)", async () => {
-  await render(SignInForm);
-  await expect.element(passphrase).toBeInTheDocument();
-  await expect.element(passphrase).not.toHaveFocus();
+  it("初めて開いたとき、マウスが主の端末では、すぐ打てるようパスフレーズの欄を選ぶ", async () => {
+    await render(SignInForm);
+    await expect.element(passphrase).toHaveFocus();
+  });
+
+  it("初めて開いたとき、指で触る端末(スマホ)では、パスフレーズの欄を選ばない(キーボードが出て邪魔なため)", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    await render(SignInForm);
+    await expect.element(passphrase).toBeInTheDocument();
+    await expect.element(passphrase).not.toHaveFocus();
+  });
 });
 
 describe("アイコン", () => {
