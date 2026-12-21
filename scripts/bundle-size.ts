@@ -1,7 +1,7 @@
 // 使い方: node scripts/bundle-size.ts [<ref>]
 // アプリをビルドして、ブラウザに届く JS と CSS の大きさ (gzip) を出す。上限とは比べない:
 // 変更の前と後で流して比べる(ファイル名の違いで、数バイトは揺れる)。<ref> を渡すと、その版を一時的な worktree でビルドする
-import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -74,7 +74,13 @@ export function bundleSize(
   // origin/main などの古い写しを測らないよう、先に取り寄せる
   shell.read("git", ["-C", top, "fetch", "-q"]);
   const tmp = makeTemp();
-  shell.read("git", ["-C", top, "worktree", "add", "-q", "--detach", tmp, ref]);
+  try {
+    shell.read("git", ["-C", top, "worktree", "add", "-q", "--detach", tmp, ref]);
+  } catch (error) {
+    // worktree にならなかったフォルダは、worktree remove では消せない
+    rmSync(tmp, { recursive: true, force: true });
+    throw error;
+  }
   try {
     if (!shell.succeeds("cp", ["-cR", join(top, "node_modules"), join(tmp, "node_modules")])) {
       shell.read("npm", ["ci", "--silent"], tmp);

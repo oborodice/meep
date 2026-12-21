@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -17,7 +17,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   rmSync(top, { recursive: true });
-  rmSync(tmp, { recursive: true });
+  // ref を取り出せなかったテストでは、もう消えている
+  rmSync(tmp, { recursive: true, force: true });
 });
 
 // dir の中に、中身を書いたファイルを置く。age だけ前に書いたことにする(負なら後に)
@@ -113,6 +114,14 @@ describe("bundleSize", () => {
     const shell = fakeShell([copy], { "git rev-parse --show-toplevel": top });
     bundleSize(shell, "origin/main", () => tmp);
     expect(shell.ran).toContain(`(${tmp}) npm ci --silent`);
+  });
+
+  it("ref を取り出せなければ、一時的なフォルダを消して止める", () => {
+    const add = `git -C ${top} worktree add -q --detach ${tmp} no-such-ref`;
+    const shell = fakeShell([add], { "git rev-parse --show-toplevel": top });
+    expect(() => bundleSize(shell, "no-such-ref", () => tmp)).toThrow(add);
+    expect(existsSync(tmp)).toBe(false);
+    expect(shell.ran.at(-1)).toBe(add);
   });
 
   it("ビルドが落ちても、worktree を消す", () => {
