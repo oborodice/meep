@@ -130,10 +130,9 @@ describe.each(["light", "dark"])("%s のテーマの赤(error)", (theme) => {
     document.documentElement.dataset.theme = theme;
   });
 
-  // base-200 は同期の知らせの背景
-  describe.each(["bg-base-100", "bg-base-200"])("%s の上の赤い文字", (background) => {
+  describe("カード・書く欄・知らせの背景の上の赤い文字", () => {
     it.each(SEEN_AS)("$name、比4.5以上", ({ deficiency }) => {
-      const box = added("div", background);
+      const box = added("div", "bg-base-100");
       const text = box.appendChild(document.createElement("span"));
       text.className = "text-error";
       text.textContent = "送れていません";

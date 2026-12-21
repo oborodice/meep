@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { createRawSnippet } from "svelte";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
@@ -7,8 +8,9 @@ import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { isInert } from "../../test/inert";
 import { noticeBox } from "../../test/notice";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
-import { quietPeriod } from "../../test/wait";
+import { animationsDone, quietPeriod } from "../../test/wait";
 import { announce } from "../ui/Announcer.svelte";
+import SettingsMenu from "./SettingsMenu.svelte";
 
 // 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだものはまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -146,4 +148,25 @@ it("押したボタンが消える操作の読み上げも、ここで読む(消
   await expect
     .element(page.getByRole("status").getByText("カテゴリを削除しました。"))
     .toBeInTheDocument();
+});
+
+// 重ねて出す層の見た目(枠の線・角・影・背景)。設定のメニューと比べる
+function layerLook(element: Element) {
+  const { borderTopColor, borderTopWidth, borderTopLeftRadius, boxShadow, backgroundColor } =
+    getComputedStyle(element);
+  return { borderTopColor, borderTopWidth, borderTopLeftRadius, boxShadow, backgroundColor };
+}
+
+it("どちらの知らせも、設定のメニューと同じ枠の線・影・背景で、ページから浮かせる(重ねて出す層の見せ方を1つにする)", async () => {
+  await render(SettingsMenu, {
+    children: createRawSnippet(() => ({ render: () => "<p>テーマ</p>" })),
+  });
+  const menu = layerLook(page.getByRole("group", { name: "設定", includeHidden: true }).element());
+  bothDue();
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  await animationsDone(document.body);
+  for (const shown of [syncNotice, undoButton]) {
+    expect(layerLook(noticeBox(shown.element()))).toEqual(menu);
+  }
 });
