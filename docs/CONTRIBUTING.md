@@ -2,7 +2,7 @@
 
 This guide is for working on Meep's code. You need git and [mise](https://mise.jdx.dev), as in [INSTALL.md](INSTALL.md#requirements), but no Cloudflare account: the dev server runs D1 and R2 locally.
 
-The project's rules, for people and coding agents alike, are in [AGENTS.md](../AGENTS.md).
+The project's rules, for people and coding agents alike, are in [AGENTS.md](../AGENTS.md). To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill.
 
 ## Development
 
@@ -30,6 +30,8 @@ $ npm run preview   # builds, then serves at http://localhost:4173
 ```
 
 The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalts) when it starts, so restart it after changing your settings.
+
+Restarting `npm run dev` makes open tabs outdated: they show 「新しいバージョンがあります」 and stop syncing until you press 「更新する」. After recreating the local D1, also clear the browser's site data, since its `seq` is ahead of the new database.
 
 ## Tests and checks
 
