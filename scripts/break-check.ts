@@ -1,10 +1,15 @@
-// 使い方: node scripts/break-check.ts <file> <search> <replace> <test-file>…
+// 使い方: node scripts/break-check.ts --help
 // <file> の中の <search>(1か所だけ)を <replace> に置き換えて壊し、テストを流して、元に戻す。
-// テストが落ちれば、そのテストは壊れたコードを見つけられる
+// テストが落ちれば、そのテストは壊れたコードを見つけられる。--list は、壊し方の一覧を1つずつ試す
 import { readFileSync, writeFileSync } from "node:fs";
 import { realShell } from "./shell.ts";
 
-const USAGE = "usage: node scripts/break-check.ts <file> <search> <replace> <test-file>…";
+const USAGE = [
+  "usage: node scripts/break-check.ts <file> <search> <replace> <test-file>…",
+  "       node scripts/break-check.ts --list <breaks.json>",
+  "       node scripts/break-check.ts --help",
+  '  <breaks.json>: [{ "file": <file>, "search": <search>, "replace": <replace>, "tests": [<test-file>, …] }, …]',
+].join("\n");
 // 読めないファイルを流したときに、どこで止まったかが分かるだけの行数
 const SHOWN_LINES = 20;
 
@@ -55,20 +60,86 @@ export function breakCheck(
   };
 }
 
+// 一覧の1つ: 壊し方と、それを見つけるはずのテスト
+interface ListedBreak extends Break {
+  tests: string[];
+}
+
+const isText = (value: unknown) => typeof value === "string";
+
+// 一覧の JSON を読む。形が違えば、何番目のどこが違うかを添えて止める
+export function readList(json: string): ListedBreak[] {
+  const list: unknown = JSON.parse(json);
+  if (!Array.isArray(list) || !list.length) throw new Error("the list must be a non-empty array");
+  list.forEach((entry: Partial<Record<keyof ListedBreak, unknown>>, i) => {
+    const fields = entry ?? {};
+    const { tests } = fields;
+    if (
+      !isText(fields.file) ||
+      !isText(fields.search) ||
+      !isText(fields.replace) ||
+      !Array.isArray(tests) ||
+      !tests.length ||
+      !tests.every(isText)
+    ) {
+      throw new Error(
+        `entry ${i + 1} needs "file", "search" and "replace" as strings and "tests" as a non-empty array of strings`,
+      );
+    }
+  });
+  return list as ListedBreak[];
+}
+
+interface ListReport {
+  report: string;
+  // どれもテストが見つけたか
+  allCaught: boolean;
+}
+
+// 一覧の壊し方を順に試し、1つごとに 1 行(見つけたなら落ちたテストも)と、最後に数を出す。
+// 試せなかったもの(探す文字が1か所でない、テストが流れなかった)も、止めずに次へ進む
+export function checkList(
+  runTests: (testFiles: string[]) => TestRun,
+  list: ListedBreak[],
+): ListReport {
+  const lines: string[] = [];
+  const counts = { caught: 0, "not caught": 0, "not run": 0 };
+  for (const { tests, ...listed } of list) {
+    const label = `${listed.file}: ${JSON.stringify(listed.search)} -> ${JSON.stringify(listed.replace)}`;
+    let outcome: Outcome;
+    try {
+      outcome = breakCheck(runTests, listed, tests);
+    } catch (error) {
+      counts["not run"]++;
+      const message = error instanceof Error ? error.message : String(error);
+      lines.push(`not run: ${label}`, ...message.split("\n").map((line) => `    ${line}`));
+      continue;
+    }
+    if (outcome.caught) {
+      counts.caught++;
+      lines.push(`caught: ${label}`, ...outcome.failed);
+    } else {
+      counts["not caught"]++;
+      lines.push(`NOT CAUGHT: ${label}`);
+    }
+  }
+  const total = Object.entries(counts).map(([result, count]) => `${count} ${result}`);
+  lines.push(`${list.length} breaks: ${total.join(", ")}`);
+  return { report: lines.join("\n"), allCaught: counts.caught === list.length };
+}
+
 function runVitest(testFiles: string[]): TestRun {
   const { succeeded, output } = realShell.attempt("npx", ["vitest", "run", ...testFiles]);
   return { passed: succeeded, output };
 }
 
-if (import.meta.main) {
-  const [file, search, replace, ...testFiles] = process.argv.slice(2);
+// 壊し方を1つ試す。見つからなければ 1、試せなければ 2 で終わる
+function mainOne(args: string[]) {
+  const [file, search, replace, ...testFiles] = args;
   if (file === undefined || search === undefined || replace === undefined || !testFiles.length) {
     console.error(USAGE);
     process.exit(2);
   }
-  // 途中で止めても(Ctrl-C)、すぐには終わらず、テストの後にファイルを元に戻してから終わる
-  process.on("SIGINT", () => {});
-  process.on("SIGTERM", () => {});
   try {
     const outcome = breakCheck(runVitest, { file, search, replace }, testFiles);
     if (!outcome.caught) {
@@ -78,6 +149,34 @@ if (import.meta.main) {
     console.log(["caught: the tests fail with the break", ...outcome.failed].join("\n"));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
+    process.exit(2);
+  }
+}
+
+// 一覧を試し、どれかが見つからないか試せなければ 1、一覧が読めなければ 2 で終わる
+function mainList(listFile: string) {
+  let list: ListedBreak[];
+  try {
+    list = readList(readFileSync(listFile, "utf8"));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(2);
+  }
+  const { report, allCaught } = checkList(runVitest, list);
+  console.log(report);
+  if (!allCaught) process.exit(1);
+}
+
+if (import.meta.main) {
+  // 途中で止めても(Ctrl-C)、すぐには終わらず、テストの後にファイルを元に戻してから終わる
+  process.on("SIGINT", () => {});
+  process.on("SIGTERM", () => {});
+  const args = process.argv.slice(2);
+  if (args[0] === "--help") console.log(USAGE);
+  else if (args[0] !== "--list") mainOne(args);
+  else if (args.length === 2) mainList(args[1]!);
+  else {
+    console.error(USAGE);
     process.exit(2);
   }
 }
