@@ -59,10 +59,8 @@ beforeEach(() => {
   mark = markHistory();
 });
 
+// 閉じずに消えた後、履歴の印が戻るのを待つ(消すのは、この afterEach より先に動く src/test/browser-setup.ts の片付け)
 afterEach(async () => {
-  // 閉じずに消す(履歴の印は、消えるときに戻す)
-  result?.unmount();
-  result = undefined;
   await mark.settled();
 });
 
@@ -523,7 +521,6 @@ it("閉じずに消えたら、足した履歴の印を戻す(閉じるように
   await show();
   expect(history.state).not.toEqual(mark.state);
   result!.unmount();
-  result = undefined;
   await mark.settled();
   expect(onclose).not.toHaveBeenCalled();
 });
