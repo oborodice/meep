@@ -1,0 +1,155 @@
+// 足す前のパッケージについて、AGENTS.md (Dependencies) の決まりで調べる値を出す。使い方: node scripts/package-facts.ts <name>
+// 合うかどうかは決めない: 呼び方が小さいか、コードが簡単になるかは、読んで判断する
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+
+// npm view --json が返すうち、ここで読むもの
+export interface Manifest {
+  name: string;
+  version: string;
+  time?: Record<string, string>;
+  deprecated?: string;
+  license?: string;
+  type?: string;
+  module?: string;
+  exports?: unknown;
+  types?: string;
+  typings?: string;
+  scripts?: Record<string, string>;
+  repository?: string | { url?: string };
+  dependencies?: Record<string, string>;
+}
+
+export function repositoryUrl(p: Manifest): string {
+  return typeof p.repository === "string" ? p.repository : (p.repository?.url ?? "");
+}
+
+// 名前と値の組。値がないものは "-"
+export function packageFacts(p: Manifest): [string, string][] {
+  const exportsText = JSON.stringify(p.exports ?? {});
+  const scripts = p.scripts ?? {};
+  // 型は、types か typings に書くか、exports の中で条件 "types" として書く
+  const types = p.types ?? p.typings ?? (exportsText.includes('"types"') ? "(in exports)" : "");
+  const typesPackage = "@types/" + p.name.replace(/^@(.*)\//, "$1__");
+  // ES modules は、type が module か、module で入口を示すか、exports の中で条件 "import" として書く
+  const esModule =
+    p.type === "module" || p.module !== undefined || exportsText.includes('"import"');
+  const facts: [string, string | undefined][] = [
+    ["version", p.version],
+    ["released", p.time?.[p.version]?.slice(0, 10)],
+    ["deprecated", p.deprecated],
+    ["license", p.license],
+    ["ES module", esModule ? "yes" : "no"],
+    ["types", types || `none (look for ${typesPackage})`],
+    [
+      "install scripts",
+      ["preinstall", "install", "postinstall"]
+        .filter((k) => scripts[k])
+        .map((k) => `${k}: ${scripts[k]}`)
+        .join("; "),
+    ],
+    ["repository", repositoryUrl(p)],
+  ];
+  return facts.map(([label, value]) => [label, value || "-"]);
+}
+
+// npm view <name>@<range> license --json の答えから、ライセンスを取る。範囲に合う版が複数あると、
+// 版ごとの配列が返るので、最後 (いちばん新しい版) を取る。答えがなければ "-"
+export function latestLicense(answer: string): string {
+  const found: string | string[] | null = JSON.parse(answer || "null");
+  return (Array.isArray(found) ? found.at(-1) : found) || "-";
+}
+
+// Dependabot が npm の新しい版を出してから PR にするまで待つ日数 (.github/dependabot.yml の cooldown)。書いてなければ 0
+export function cooldownDays(dependabotYaml: string): number {
+  const config = parse(dependabotYaml) as {
+    updates?: { "package-ecosystem"?: string; cooldown?: { "default-days"?: number } }[];
+  };
+  const npm = config.updates?.find((u) => u["package-ecosystem"] === "npm");
+  return npm?.cooldown?.["default-days"] ?? 0;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// 出てから days 日が過ぎた版のうち、いちばん新しい版 (x.y.z の数で比べる)。プレリリース (1.0.0-beta など) は除く
+export function newestPastCooldown(
+  time: Record<string, string>,
+  days: number,
+  now: Date,
+): string | undefined {
+  const parts = (v: string) => v.split(".").map(Number);
+  const newer = (a: string, b: string) => {
+    const [x, y] = [parts(a), parts(b)];
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i !== -1 && (x[i] ?? 0) > (y[i] ?? 0);
+  };
+  let best: string | undefined;
+  for (const [version, released] of Object.entries(time)) {
+    // time には、版のほかに created と modified がある
+    if (!/^\d+\.\d+\.\d+$/.test(version)) continue;
+    if (now.getTime() - Date.parse(released) < days * DAY_MS) continue;
+    if (best === undefined || newer(version, best)) best = version;
+  }
+  return best;
+}
+
+// GitHub の置き場所の「持ち主/名前」。GitHub でなければ undefined。
+// package.json では、URL のほかに、短く github:持ち主/名前 や 持ち主/名前 とも書ける
+export function githubRepo(url: string): string | undefined {
+  const pattern = /^(?:.*github\.com[/:]|github:)?([^/:#]+\/[^/#]+?)(?:\.git)?(?:#.*)?$/;
+  return url.match(pattern)?.[1];
+}
+
+function main(name: string): void {
+  const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
+  const tryRun = (cmd: string, args: string[]) => {
+    try {
+      return run(cmd, args);
+    } catch {
+      return "";
+    }
+  };
+
+  const p = JSON.parse(run("npm", ["view", name, "--json"])) as Manifest;
+  for (const [label, value] of packageFacts(p)) console.log(label.padEnd(16) + value);
+  const days = cooldownDays(
+    readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8"),
+  );
+  const install = newestPastCooldown(p.time ?? {}, days, new Date());
+  const released = install ? p.time?.[install]?.slice(0, 10) : undefined;
+  console.log(
+    "to install      " +
+      (install ? `${name}@${install} (released ${released}; cooldown ${days} days)` : "-"),
+  );
+
+  console.log("dependencies    (direct, with their licenses)");
+  const deps = Object.entries(p.dependencies ?? {});
+  if (deps.length === 0) console.log("  -");
+  for (const [dep, range] of deps) {
+    const license = latestLicense(tryRun("npm", ["view", `${dep}@${range}`, "license", "--json"]));
+    console.log(`  ${dep}@${range} ${license}`);
+  }
+
+  // GitHub にあれば、最後に push された日と、issue が最後に動いた日 (手入れされているかの目安)
+  const repo = githubRepo(repositoryUrl(p));
+  if (repo) {
+    const day = (path: string, query: string) =>
+      tryRun("gh", ["api", path, "-q", query]).slice(0, 10) || "-";
+    console.log("last push       " + day(`repos/${repo}`, ".pushed_at"));
+    console.log(
+      "last issue      " +
+        day(`repos/${repo}/issues?state=all&sort=updated&per_page=1`, '.[0].updated_at // "-"'),
+    );
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [name, ...rest] = process.argv.slice(2);
+  if (name === undefined || rest.length > 0) {
+    console.error("usage: node scripts/package-facts.ts <name>");
+    process.exit(2);
+  }
+  main(name);
+}
