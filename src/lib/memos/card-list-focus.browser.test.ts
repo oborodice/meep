@@ -3,6 +3,7 @@ import { quietPeriod } from "../../test/wait";
 import {
   cardBodyOf,
   focusCard,
+  focusCardRow,
   focusNeighbor,
   followCards,
   neighborFinder,
@@ -10,13 +11,17 @@ import {
   rememberNeighbor,
 } from "./card-list-focus";
 
-// 画面の中身(main)に、書く欄とカード(ID ごと)の入力欄を並べる。返すのは、書く欄と各カードの本文の入力欄
+// 画面の中身(main)に、書く欄とカード(ID ごと)の入力欄を並べる。返すのは、書く欄と各カードの本文の入力欄。
+// 行は、一覧と同じく、プログラムからだけ選べる(IncrementalList.svelte)
 function page(ids: string[]): { form: HTMLTextAreaElement; cards: HTMLTextAreaElement[] } {
   const main = document.createElement("main");
   main.innerHTML =
     "<form><textarea></textarea></form><ul>" +
     ids
-      .map((id) => `<li><article data-memo-id="${id}"><textarea></textarea></article></li>`)
+      .map(
+        (id) =>
+          `<li tabindex="-1"><article data-memo-id="${id}"><textarea></textarea></article></li>`,
+      )
       .join("") +
     "</ul>";
   document.body.append(main);
@@ -79,6 +84,15 @@ it("カードが止めた所(inert)の中なら、選べなかったと返す", 
   const { cards } = page(["a"]);
   cards[0].closest("li")!.inert = true;
   expect(focusCard("a")).toBe(false);
+});
+
+it("メモの ID から、そのカードの行を選ぶ(本文の入力欄ではなく)。画面になければ、見出しを選ぶ", () => {
+  const { cards } = page(["a", "b"]);
+  focusCardRow("b");
+  expect(document.activeElement).toBe(cards[1].closest("li"));
+  document.body.insertAdjacentHTML("afterbegin", '<h1 tabindex="-1">全てのメモ</h1>');
+  focusCardRow("c");
+  expect(document.activeElement).toBe(document.querySelector("h1"));
 });
 
 it("メモの ID から、そのカードの隣を覚える。画面になければ、前に覚えた隣のまま", () => {

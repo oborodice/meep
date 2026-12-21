@@ -1,5 +1,5 @@
 import { APP_NAME } from "#shared/app";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
@@ -27,6 +27,7 @@ import { animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
 import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
+import { hasFinePointer } from "./lib/focus/pointer";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -48,6 +49,8 @@ vi.mock("./lib/images/load", () => ({ loadImage: vi.fn(async () => webp()) }));
 vi.mock("./lib/nav/route.svelte", async () => ({
   route: (await import("./test/fake-route.svelte")).fakeRoute,
 }));
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える
+vi.mock("./lib/focus/pointer", { spy: true });
 
 const signInForm = page.getByLabelText("パスフレーズ");
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
@@ -934,6 +937,27 @@ describe("メモへ移動(広い画面で、サイドバーを飛ばす)", () =>
     await userEvent.keyboard("{Enter}");
     // 文言は文ごとの行に分けているため、文言の段落を見る
     await expect.poll(() => document.activeElement).toBe(emptyTrash.element().closest("p"));
+  });
+});
+
+describe("メモを追加したときの、選んでいる場所", () => {
+  // どこを選ぶかの決まりは、MemoForm のテストで確かめている。ここでは、本物の一覧に出たカードの行を選べるかを見る
+  it("スマホでは、追加して一覧に出たカードの行を選ぶ", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    onTestFinished(() => {
+      vi.mocked(hasFinePointer).mockReset();
+    });
+    // 本物と同じく、追加したメモを一覧の頭に足す。一覧がまだない(空の文言を出している)ときでも選べるかを見る
+    fakeMemos.add.mockImplementation((body) => {
+      const added = memo("new", body);
+      fakeMemos.list = [added, ...fakeMemos.list];
+      return added;
+    });
+    await render(App);
+    await expect.element(noMemos).toBeVisible();
+    await userEvent.fill(memoInput, "本文");
+    await page.getByRole("button", { name: "追加" }).click();
+    expect(document.activeElement).toBe(document.querySelector('li:has(> [data-memo-id="new"])'));
   });
 });
 

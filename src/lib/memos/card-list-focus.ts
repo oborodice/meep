@@ -20,7 +20,12 @@ import {
 // 消したカードの隣の入力欄。画面の中身(main)の入力欄(書く欄とカードの本文)のうち、次、なければ前のもの
 let neighbor: HTMLElement | undefined;
 
-const firstCardBody = () => document.querySelector<HTMLElement>("[data-memo-id] textarea");
+// カード(ID を渡すと、そのメモのカード)と、それを包む行(カードと確かめの画面を包む、一覧の項目)
+const cardSelector = (id?: string) =>
+  id === undefined ? "[data-memo-id]" : `[data-memo-id="${CSS.escape(id)}"]`;
+const rowSelector = (id?: string) => `li:has(> ${cardSelector(id)})`;
+
+const firstCardBody = () => document.querySelector<HTMLElement>(`${cardSelector()} textarea`);
 
 // カード・書く欄の中の要素から、その本文の入力欄
 export function cardBodyOf(element: Element): HTMLElement | null {
@@ -67,11 +72,10 @@ export function followCards(list: () => readonly { id: string }[]): () => void {
       return;
     }
     const ids = new Set(memos.map((memo) => memo.id));
-    // 行は、カードと確かめの画面を包む、一覧の項目
-    const rows = [...document.querySelectorAll<HTMLElement>("li:has(> [data-memo-id])")];
+    const rows = [...document.querySelectorAll<HTMLElement>(rowSelector())];
     refocusRemovedRow(
       rows,
-      (row) => ids.has(row.querySelector<HTMLElement>("[data-memo-id]")?.dataset.memoId ?? ""),
+      (row) => ids.has(row.querySelector<HTMLElement>(cardSelector())?.dataset.memoId ?? ""),
       (row) => row.querySelector("textarea"),
       contentStart,
     );
@@ -79,7 +83,7 @@ export function followCards(list: () => readonly { id: string }[]): () => void {
 }
 
 function cardBody(id: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[data-memo-id="${CSS.escape(id)}"] textarea`);
+  return document.querySelector<HTMLElement>(`${cardSelector(id)} textarea`);
 }
 
 // そのメモのカードが画面にあれば、隣を覚える
@@ -91,4 +95,10 @@ export function rememberCardNeighbor(id: string): void {
 // そのメモのカードの本文を選ぶ(戻したカード。画面に出た後に呼ぶ)。選べたかを返す(カードがあっても、止めた所の中なら選べない)
 export function focusCard(id: string): boolean {
   return tryFocus(cardBody(id));
+}
+
+// そのメモのカードの行を選ぶ(追加したカード。画面に出た後に呼ぶ)。行がなければ、見出しを選ぶ。
+// 本文ではなく行にするのは、入力欄を選ぶとスマホでキーボードが出るため(MemoForm.svelte)
+export function focusCardRow(id: string): void {
+  focusFirst(document.querySelector<HTMLElement>(rowSelector(id)));
 }
