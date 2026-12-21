@@ -56,7 +56,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - `toHaveTextContent` matches the whole text; use `toMatchTextContent` for a part.
 - Playwright treats `aria-disabled` buttons as not clickable: press them with `click({ force: true })`, and read `disabled` itself, since `toBeEnabled` and `toBeDisabled` look at `aria-disabled`.
 - Modifier clicks use Shift: on macOS, Control-click becomes a right-click.
-- The open list of a select doesn't open in headless Chromium; check its look by hand.
+- In headless Chromium, clicking a select opens it (`:open` matches) and takes focus out of it, but the list isn't drawn. Click it again to close it before checking the select itself, and check the list's look by hand.
 
 ## Server tests
 
