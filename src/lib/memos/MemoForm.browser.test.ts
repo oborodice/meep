@@ -8,6 +8,7 @@ import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { imageFile, nameOf, png, resizeByName, resized } from "../../test/images";
+import { REAL_RESIZE_WAIT } from "../../test/wait";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
@@ -302,7 +303,7 @@ describe("画像を添付", () => {
   it("選ぶと縮めてサムネイルを出し、本文が空でも追加でき、付けた順に渡す。追加したらサムネイルを消す", async () => {
     await render(MemoForm);
     await userEvent.upload(fileInput, [await png("a.png", 40, 30), await png("b.png", 20, 50)]);
-    await expect.poll(() => thumbnails.all().length).toBe(2);
+    await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(2);
     await expect.element(addButton).toBeEnabled();
 
     await userEvent.click(addButton);
@@ -414,7 +415,7 @@ describe("画像を添付", () => {
     // 知らせの文は attachments のテストで確かめている。ここは、読めなかったファイルの名前を伝えているか
     await expect.element(imageErrors).toBeInTheDocument();
     expect(imageErrors.element().textContent).toContain("memo.txt");
-    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
   });
 
   it("追加した後に端末に保存できなかった画像を、名前を添えて伝える", async () => {

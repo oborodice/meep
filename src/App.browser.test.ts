@@ -22,7 +22,7 @@ import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
 import { NARROW, WIDE, setViewport } from "./test/viewport";
-import { animationsDone, quietPeriod } from "./test/wait";
+import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
 import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
@@ -604,7 +604,7 @@ describe("使っている途中に、サインインが要るようになった�
     await expect.element(signInForm).toHaveFocus();
     fakeSession.signInRequired = false;
     await expect.element(memoInput).toHaveValue("書きかけ");
-    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
     expect(isInert(memoInput.element())).toBe(false);
   });
 
@@ -1002,7 +1002,7 @@ describe("カテゴリ", () => {
       await render(App);
       await memoInput.fill("書きかけ");
       await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [await png("a.png")]);
-      await expect.poll(() => thumbnails.all().length).toBe(1);
+      await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
       await memoInput.click();
       fakeCategories.list = [category("c2", "仕事")];
       await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
