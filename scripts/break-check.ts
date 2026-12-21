@@ -128,8 +128,10 @@ export function checkList(
   return { report: lines.join("\n"), allCaught: counts.caught === list.length };
 }
 
+// Ctrl-C はテストにも届き、テストはそこで止まる
 function runVitest(testFiles: string[]): TestRun {
-  const { succeeded, output } = realShell.attempt("npx", ["vitest", "run", ...testFiles]);
+  const { succeeded, output, stopped } = realShell.attempt("npx", ["vitest", "run", ...testFiles]);
+  if (stopped) throw new Error("stopped during this break");
   return { passed: succeeded, output };
 }
 
@@ -162,7 +164,17 @@ function mainList(listFile: string) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(2);
   }
-  const { report, allCaught } = checkList(runVitest, list);
+  // 止められたら、残りは試さない
+  let stopped = false;
+  const { report, allCaught } = checkList((testFiles) => {
+    if (stopped) throw new Error("stopped before this break");
+    try {
+      return runVitest(testFiles);
+    } catch (error) {
+      stopped = true;
+      throw error;
+    }
+  }, list);
   console.log(report);
   if (!allCaught) process.exit(1);
 }
