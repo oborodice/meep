@@ -1,5 +1,5 @@
 import { deleteDB } from "idb";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   API_TIMEOUT_MS,
   LARGE_TIMEOUT_MS,
@@ -496,17 +496,23 @@ describe("受け取る", () => {
 
   it("受け取れたら、読めなかった画像の読み直しを頼む(受け取れないときは頼まない)", async () => {
     let failing = true;
-    server((url) => (failing && isPull(url) ? 500 : answers()(url)));
+    // 画像は、まだサーバにない(読めなかったことになる)
+    server((url) =>
+      url.includes("/images/") ? 404 : failing && isPull(url) ? 500 : answers()(url),
+    );
     silenceErrors();
     const { startSync, LoadedImage } = await load();
-    const retry = vi.spyOn(LoadedImage, "retryFailed");
+    const image = new LoadedImage("m", "i", "thumb");
+    onTestFinished(() => image.dispose());
+    await image.load();
+    expect(image.failed).toBe(true);
     startSync();
     await idle();
-    expect(retry).not.toHaveBeenCalled();
+    expect(image.retries).toBe(0);
 
     failing = false;
     await advanceClock(30 * SECOND_MS);
-    expect(retry).toHaveBeenCalledOnce();
+    expect(image.retries).toBe(1);
   });
 
   it("受け取れたら、同期ボタンのできなかった結果を消す(自動で受け取ったときも)", async () => {
