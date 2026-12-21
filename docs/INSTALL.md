@@ -25,6 +25,7 @@ You deploy from your own machine with the [`cf`](https://www.npmjs.com/package/c
 ```console
 $ git clone https://github.com/oborodice/meep.git
 $ cd meep
+$ git checkout v0.1.0                              # the latest release
 $ mise install
 $ npm ci
 $ npx cf auth login                                # opens the browser; sign in and allow access
@@ -32,6 +33,7 @@ $ cp .dev.vars.example .dev.vars.production        # then set PASSPHRASE and API
 $ npm run deploy
 ```
 
+- Deploy a [release](https://github.com/oborodice/meep/releases), not `main`. `main` has the latest changes, which may not be ready yet. Git says you are in "detached HEAD" state after checking out a release; that is expected.
 - For `PASSPHRASE`, use a long, hard-to-guess phrase. Generate `API_TOKEN` with `openssl rand -hex 32`.
 - To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now; it can't be changed later without starting over.
 - `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
@@ -41,7 +43,7 @@ Open the URL that `npm run deploy` printed and sign in with your passphrase.
 
 ## Configuration
 
-Your own settings go in two files. Both are ignored by git, so `git pull` never conflicts with them.
+Your own settings go in two files. Both are ignored by git, so [updating](#updating) never conflicts with them.
 
 ### Settings (`app.config.local.ts`)
 
@@ -90,10 +92,11 @@ See the [API reference](https://oborodice.github.io/meep/) for every endpoint. I
 
 ### Updating
 
-To update to the latest version, run these in your clone:
+To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than these steps. Then run these in your clone:
 
 ```console
-$ git pull
+$ git fetch --tags
+$ git checkout v0.2.0                              # the release to update to
 $ mise install                                     # in case the Node.js version changed
 $ npm ci
 $ npm run deploy

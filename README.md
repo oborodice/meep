@@ -12,7 +12,7 @@ A simple, card-style notes app (PWA) that you self-host on Cloudflare Workers, D
 
 - [Installing](docs/INSTALL.md): requirements (including supported browsers), deploying to Cloudflare, configuration, API access and maintenance
 - [API reference](https://oborodice.github.io/meep/): the API (`/api/v1`) that other tools use to list memos and move them to the trash
-- [Contributing](docs/CONTRIBUTING.md): local development, tests and regenerating the API spec
+- [Contributing](docs/CONTRIBUTING.md): local development, tests, releasing and regenerating the API spec
 
 ## License
 

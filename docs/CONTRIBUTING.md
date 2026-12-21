@@ -39,6 +39,27 @@ $ npm run db:check       # the migrations match the schema
 $ npm run openapi:lint   # the API spec is valid
 ```
 
+## Releasing
+
+Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, a release may ask self-hosters to do more than the usual [update steps](INSTALL.md#updating), such as resetting a device's data. When one does, say so in its release notes.
+
+Raise the version in a pull request:
+
+```console
+$ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag comes after merging
+```
+
+In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. Then merge it.
+
+On the merged `main`, tag the release and publish it. The notes list the pull requests merged since the previous release:
+
+```console
+$ git switch main && git pull
+$ git tag v0.2.0
+$ git push origin v0.2.0
+$ gh release create v0.2.0 --generate-notes
+```
+
 ## API spec
 
 [`openapi.yml`](../openapi.yml) is generated from the API's code in `worker/v1/`, and `npm test` fails while it is out of date. After changing the API, regenerate it:
