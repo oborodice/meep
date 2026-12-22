@@ -17,10 +17,10 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 
 ## Documents
 
-- Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the commands and checks, and how commits and pull requests are made.
-- Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts, docs or commit messages: which language, what a comment says, and the project's conventions.
+- Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, the commands and checks, and how commits, pull requests and issues are written.
+- Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts, docs or commit messages: which language, what a comment says, the app's size, and the project's conventions.
 - Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, or where a file goes.
 - Follow [docs/UI.md](docs/UI.md) whenever a change touches what the app shows or how it responds: text, colors, layout, motion, focus, the keyboard or screen readers.
 - Follow [docs/TESTING.md](docs/TESTING.md) whenever a change adds or changes a test, or code that tests cover.
 - Follow [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) whenever a change touches `package.json` or `mise.toml`: where a package goes, the criteria for adding one, its version and install scripts, and what to leave alone when updating.
-- Before opening a pull request, review the change against [docs/REVIEWING.md](docs/REVIEWING.md). When a change ships more code, follow [Comparing the app's size](docs/REVIEWING.md#comparing-the-apps-size).
+- Before opening a pull request, review the change against [docs/REVIEWING.md](docs/REVIEWING.md).

@@ -23,7 +23,7 @@ Test helpers sit in the `test/` folder of the code they serve: `src/test/` for t
 
 ## Settings
 
-`app.config.ts` holds only what self-hosters may change (names, resources). App behavior, such as the trash's 30 days, stays in the code that uses it, and so do the `openapi.yml` title 「Meep API」 and the hidden sign-in username `meep` (changing it stops saved passphrases from filling in). Restart the dev server after adding a `define`.
+`app.config.ts` holds only what self-hosters may change (names, resources). App behavior, such as the trash's 30 days, stays in the code that uses it, and so do the `openapi.yml` title 「Meep API」 and the hidden sign-in username `meep` (changing it stops saved passphrases from filling in).
 
 ## Platform
 
@@ -37,12 +37,6 @@ Test helpers sit in the `test/` folder of the code they serve: `src/test/` for t
 - The client drops a queued change only on 400. It keeps it on 401 and 409 until the user signs in or updates, and resends on any other status. Return 400 only for input that can never succeed, and cap inputs so oversized ones get 400, not a 500 that blocks the queue.
 - Writes are idempotent: the same request sent again (the outbox and Background Sync may resend) gives the same result.
 - Change tables in `worker/schema.ts` and generate the migration with `npm run db:generate`; leave the generated SQL as it is. Data-only changes go in `npm run db:generate -- --custom --name <name>`.
-
-### Local D1
-
-- Keep the `counters` row when emptying tables.
-- Add test memos with `PATCH`, not hand-written `INSERT`s, whose `seq` collides.
-- Delete test devices only with `user_agent LIKE '%HeadlessChrome%'` or `'curl/%'`; a version match also signs out the real browser.
 
 ## Client data and sync
 

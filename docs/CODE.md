@@ -1,6 +1,6 @@
 # Writing code
 
-These rules apply to the code, its comments and the scripts. The rules for tests are in [TESTING.md](TESTING.md), and those for the UI in [UI.md](UI.md).
+These rules apply to the code, its comments, the app's size and the scripts. The rules for tests are in [TESTING.md](TESTING.md), and those for the UI in [UI.md](UI.md).
 
 ## Language
 
@@ -9,7 +9,7 @@ These rules apply to the code, its comments and the scripts. The rules for tests
 
 ## Comments
 
-What a comment holds, and what goes in the pull request body instead, is in [Where text goes](REVIEWING.md#where-text-goes).
+What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues).
 
 - Base the numbers the code sets (limits, timeouts, sizes) on measurements.
 - Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).
@@ -25,6 +25,19 @@ What a comment holds, and what goes in the pull request body instead, is in [Whe
 - Detect "near the viewport" with `observeNear` (`src/lib/near.ts`), not a bare `IntersectionObserver`: browser tests run the app in an iframe, which clips `rootMargin`.
 - Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
 - Workflows: GitHub Actions are pinned to a commit SHA, `actions/checkout` uses `persist-credentials: false`, and every job sets `timeout-minutes` from measured run times, so a hung job fails fast instead of after GitHub's default 6 hours.
+
+## App size
+
+Keep the app's JS and CSS small, without a fixed limit. Cut size only where the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
+
+When a change ships more code, compare the gzip size before and after it:
+
+```console
+$ node scripts/bundle-size.ts origin/main   # builds origin/main in a temporary worktree
+$ node scripts/bundle-size.ts               # builds your working tree
+```
+
+Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
 
 ## Scripts
 
