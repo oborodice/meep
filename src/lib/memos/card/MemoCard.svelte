@@ -18,7 +18,8 @@
   import { memoName } from "./memo-name";
   import { isEmptyMemo, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
-  import { rememberNeighbor } from "../card-list-focus";
+  import { focusCardRow, rememberNeighbor } from "../card-list-focus";
+  import { keepFocus } from "../../focus/keep-focus";
   import { EditHistory } from "../edit-history.svelte";
   import EditHistoryButtons from "../EditHistoryButtons.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
@@ -102,7 +103,7 @@
     return isEmptyMemo(memos.arrivedBody(memo.id) ?? memo.body, memo.images.length);
   }
 
-  // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す・ダウンロードする操作と、取り消し・やり直しを出す
+  // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す・ダウンロードする操作と、取り消し・やり直し・完了を出す
   // (一覧に何枚も並ぶため、いつも出すと、見るだけのときに邪魔で、間違えて押しやすい)
   const focus = new CardFocus(() => {
     history.clear();
@@ -200,7 +201,7 @@
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
     <ResizeStatus {attachments} />
-    <!-- 画像を付けるボタン(と、その右に取り消し・やり直し)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
+    <!-- 画像を付けるボタン(と、その右に取り消し・やり直し・完了)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
          日時は、選んでいる間だけ出す(いつも出すと、1行のメモも2行分の高さになり、1画面に出せるカードが減るため)。
          ボタンの左と下の余白を、カードの内側の余白にそろえ(マウスを乗せたときの背景が、下だけ窮屈に見えないように)、日時はボタンと縦の真ん中でそろえる。
          日時の段落は行の残りいっぱいに広がる(daisyUI の、カードの中の段落の決まり)ため、右に寄せるには文字を右にそろえる。
@@ -212,6 +213,17 @@
           <ImagePicker {attachments} onpick={attach} />
           {#if focus.selected}
             <EditHistoryButtons {history} />
+            <!-- 書き終えたことにする(スマホでは、カードの外の空いた所が狭く、離れる所が分かりにくいため)。
+                 選択はカードの行に移す(本文ではないため、キーボードが閉じる。追加したカードと同じ)。離れたときの処理は、ほかの所へ離れたときと同じ。
+                 押す間は本文を選んだままにする(押した瞬間にキーボードが閉じて、ボタンがずれないように) -->
+            <IconButton
+              label="完了"
+              size="md"
+              onpointerdown={keepFocus}
+              onclick={() => focusCardRow(memo.id)}
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </IconButton>
           {/if}
         </div>
         {#if focus.selected}

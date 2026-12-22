@@ -998,6 +998,34 @@ describe("メモを追加したときの、選んでいる場所", () => {
   });
 });
 
+// 離れたときの決まりは MemoCard のテストで確かめている。ここでは、本物の一覧の行を選べるかを見る
+describe("カードの「完了」を押したときの、選んでいる場所", () => {
+  const rowOf = (id: string) => document.querySelector(`li:has(> [data-memo-id="${id}"])`);
+
+  it("そのカードの行を選ぶ(本文ではないため、スマホのキーボードが閉じる)", async () => {
+    fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
+    await render(App);
+    await memoCards.nth(0).click();
+    await page.getByRole("button", { name: "完了" }).click();
+    expect(document.activeElement).toBe(rowOf("a"));
+  });
+
+  it("空にしたカードは消し、隣のカードの行を選ぶ", async () => {
+    fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
+    // 本物と同じく、打った本文をメモに入れ、消したら一覧から外す
+    fakeMemos.updateBody.mockImplementation((id: string, body: string) => {
+      fakeMemos.list = fakeMemos.list.map((item) => (item.id === id ? { ...item, body } : item));
+    });
+    fakeMemos.deleteForever.mockImplementationOnce((id: string) => {
+      fakeMemos.list = fakeMemos.list.filter((item) => item.id !== id);
+    });
+    await render(App);
+    await userEvent.fill(memoCards.nth(0), "");
+    await page.getByRole("button", { name: "完了" }).click();
+    await expect.poll(() => document.activeElement).toBe(rowOf("b"));
+  });
+});
+
 describe("メモがないとき", () => {
   it("読み終えて空なら、書くとここに並ぶと伝える", async () => {
     await render(App);
