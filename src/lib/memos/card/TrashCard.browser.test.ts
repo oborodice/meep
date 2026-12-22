@@ -5,6 +5,7 @@ import { hasSelectedFrame, isErrorColor, lineColor } from "../../../test/color";
 import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
+import { overlaps } from "../../../test/overlaps";
 import { spacing } from "../../../test/spacing";
 import TrashCard from "./TrashCard.svelte";
 import { loadImage } from "../../images/load";
@@ -179,15 +180,8 @@ it("送れるのを待っているメモには、本文・ボタンの絵に重�
       .getByRole("button", { name: /^「.*」を完全削除$/ })
       .element()
       .querySelector("svg")!,
-  ]) {
-    const other = element.getBoundingClientRect();
-    const overlaps =
-      badge.left < other.right &&
-      other.left < badge.right &&
-      badge.top < other.bottom &&
-      other.top < badge.bottom;
-    expect(overlaps).toBe(false);
-  }
+  ])
+    expect(overlaps(badge, element.getBoundingClientRect())).toBe(false);
 });
 
 it("印は、後から重ねて出す物(画面の下の知らせと同じ、重ねる順を決めていない固定の物)より手前に出ない", async () => {

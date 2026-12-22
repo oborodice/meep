@@ -9,6 +9,7 @@ import { resizeImage, UnreadableImageError, type ResizedImage } from "../../imag
 import { imageFile, nameOf, resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
+import { overlaps } from "../../../test/overlaps";
 import { NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
@@ -854,11 +855,6 @@ describe("送れるのを待っている印", () => {
     });
     expect(size(waiting)).toEqual(size(other));
   });
-
-  // 2つの四角が重なるか(辺が触れるだけなら重ならない)
-  function overlaps(a: DOMRect, b: DOMRect): boolean {
-    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  }
 
   it("選んで画像を4枚付けていても、本文・「×」の絵・画像・下の行(画像を添付・日時)のどれにも重ならない(1行のメモでも)", async () => {
     waitingForThisMemo();
