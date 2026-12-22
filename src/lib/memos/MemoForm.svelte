@@ -1,7 +1,7 @@
 <script lang="ts">
   import { hasFinePointer } from "../focus/pointer";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
-  import { onDestroy, onMount, tick, untrack } from "svelte";
+  import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
   import { autosize, fitHeight } from "../autosize";
   import { isEmptyMemo, isTooLong } from "#shared/memo";
   import { Attachments } from "../images/attach/attachments.svelte";
@@ -13,6 +13,7 @@
   import ImageRemoveButton from "../images/attach/ImageRemoveButton.svelte";
   import { viewer } from "../images/viewer/viewer.svelte";
   import { memos } from "./memos.svelte";
+  import { focusCardRow } from "./card-list-focus";
   import { EditHistory } from "./edit-history.svelte";
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
   import LinkUnderlines from "./card/link/LinkUnderlines.svelte";
@@ -77,13 +78,21 @@
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
     if (!canAdd) return;
-    memos.add(body, categoryId, attachments.images, attachments.unsaved);
+    const memo = memos.add(body, categoryId, attachments.images, attachments.unsaved);
+    // ボタンで追加すると選択がボタンに移る。マウスが主の端末(PC)では、続けて書けるよう入力欄に戻す。
+    // スマホでは、追加したカードをすぐ画面に出し、その行を選ぶ(入力欄に戻すとキーボードが出たままで、追加したカードを隠すため。
+    // 続けて書くことは少ない)。欄を空にする前に選ぶ(空にして「追加」を押せなくなると、入力欄が選び直すため)
+    if (hasFinePointer()) {
+      input.focus();
+    } else {
+      flushSync();
+      focusCardRow(memo.id);
+    }
     body = "";
     attachments.clear();
-    // 欄が空になり選択も残るため、読み上げでは追加できたか分からない(見える人は、新しいカードで分かる)
+    // 見える人は新しいカードで分かるが、読み上げでは追加できたか分からないため
+    // (PC では欄が空になり選択も残る。スマホでも、カードの行を選んだだけでは、追加したと分からない)
     announce("追加しました。");
-    // ボタンで追加すると選択がボタンに移るため、続けて書けるよう入力欄に戻す
-    input.focus();
     // 空にした値が入力欄に反映されてから、高さを戻す
     await tick();
     fitHeight(input);

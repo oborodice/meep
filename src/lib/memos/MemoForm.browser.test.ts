@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { hasSelectedFrame, lineColor } from "../../test/color";
@@ -17,8 +17,9 @@ import Announcer from "../ui/Announcer.svelte";
 import { expectAnnounced } from "../../test/announced";
 import { leaveDeletedCategory, takeDraft } from "../categories/deleted-elsewhere";
 import { Attachments } from "../images/attach/attachments.svelte";
+import { memo } from "#shared/test/memo";
 
-// マウスが主の端末(PC)か。開いたときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
+// マウスが主の端末(PC)か。開いたとき・追加したときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
@@ -115,14 +116,61 @@ it("打った URL に、カードと同じく下線を引き、追加して空�
   await expect.element(line).not.toBeInTheDocument();
 });
 
+// 追加すると(memos.add)、ID が id のメモを返し、then を呼ぶ
+function addReturns(id: string, then = () => {}) {
+  vi.mocked(memos.add).mockImplementation((body) => {
+    then();
+    return memo(id, body);
+  });
+  onTestFinished(() => {
+    vi.mocked(memos.add).mockReset();
+  });
+}
+
+// 追加すると、本物の一覧と同じく、そのメモのカードを包む行をページの一覧に足す。返すのは、その行
+// (行の形は IncrementalList.svelte と同じ。本物の一覧とのつなぎは、App のテストで確かめている)
+function addShowsRow(id: string): HTMLElement {
+  const list = document.body.appendChild(document.createElement("ul"));
+  onTestFinished(() => list.remove());
+  const row = document.createElement("li");
+  row.tabIndex = -1;
+  row.innerHTML = `<article data-memo-id="${id}"></article>`;
+  addReturns(id, () => list.append(row));
+  return row;
+}
+
 describe("追加する", () => {
-  it("「追加」を押すと追加し、入力欄を空にして、入力欄に戻す(続けて書けるように)", async () => {
+  it("「追加」を押すと追加し、入力欄を空にして、PC では入力欄に戻す(続けて書けるように)", async () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
     expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, [], expect.any(Function));
     await expect.element(input).toHaveValue("");
     await expect.element(input).toHaveFocus();
+  });
+
+  it("スマホでは、入力欄を空にして、追加したカードの行を選ぶ(入力欄から離れて、キーボードを閉じるため)。追加したことは読み上げる", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    const row = addShowsRow("new");
+    await render(MemoForm);
+    await render(Announcer);
+    await userEvent.fill(input, "本文");
+    await expectAnnounced("追加しました。", () => userEvent.click(addButton));
+    await expect.element(input).toHaveValue("");
+    expect(document.activeElement).toBe(row);
+  });
+
+  it("スマホで、追加したカードの行が画面になければ、見出しを選ぶ(入力欄にも、ページの頭にも戻さない)", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    addReturns("new");
+    const heading = document.body.appendChild(document.createElement("h1"));
+    heading.tabIndex = -1;
+    onTestFinished(() => heading.remove());
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    await userEvent.click(addButton);
+    await expect.element(input).toHaveValue("");
+    expect(document.activeElement).toBe(heading);
   });
 
   it("カテゴリを渡すと、そのカテゴリに入れて追加する", async () => {

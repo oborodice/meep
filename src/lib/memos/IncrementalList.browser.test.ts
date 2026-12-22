@@ -1,6 +1,6 @@
 import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import IncrementalList, { STEP } from "./IncrementalList.svelte";
 import { scrollPageTo, scrollToBottom } from "../../test/scroll";
@@ -108,4 +108,18 @@ it("並べるものが変わっても、同じ項目の要素はそのまま使�
   await rerender({ items: [{ id: "new", label: "新しい項目" }, ...many.slice(0, 3)] });
   await expect.element(items.nth(0)).toHaveTextContent("新しい項目");
   expect(items.nth(1).element()).toBe(first);
+});
+
+it("行は、プログラムからは選べ、Tab ではたどらない(行の中だけをたどる)", async () => {
+  const button = createRawSnippet((entry: () => Entry) => ({
+    render: () => `<button>${entry().label}</button>`,
+  }));
+  await render(IncrementalList<Entry>, { items: many.slice(0, 2), item: button });
+  const first = items.nth(0).element() as HTMLElement;
+  first.focus();
+  expect(document.activeElement).toBe(first);
+  await userEvent.tab();
+  await expect.element(page.getByRole("button", { name: "項目0" })).toHaveFocus();
+  await userEvent.tab();
+  await expect.element(page.getByRole("button", { name: "項目1" })).toHaveFocus();
 });

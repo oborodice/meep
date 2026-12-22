@@ -20,7 +20,12 @@ import {
 // 消したカードの隣の入力欄。画面の中身(main)の入力欄(書く欄とカードの本文)のうち、次、なければ前のもの
 let neighbor: HTMLElement | undefined;
 
-const firstCardBody = () => document.querySelector<HTMLElement>("[data-memo-id] textarea");
+// カード(ID を渡すと、そのメモのカード)と、それを包む行(カードと確かめの画面を包む、一覧の項目)
+const cardSelector = (id?: string) =>
+  id === undefined ? "[data-memo-id]" : `[data-memo-id="${CSS.escape(id)}"]`;
+const rowSelector = (id?: string) => `li:has(> ${cardSelector(id)})`;
+
+const firstCardBody = () => document.querySelector<HTMLElement>(`${cardSelector()} textarea`);
 
 // カード・書く欄の中の要素から、その本文の入力欄
 export function cardBodyOf(element: Element): HTMLElement | null {
@@ -50,7 +55,7 @@ export function focusNeighbor(): void {
 }
 
 // 並べるメモ(list)が変わるたびに、書き換える前に呼ぶものを返す(MemoList・TrashList の $effect.pre)。
-// 選んでいるカード(本文・ボタン・開いた確かめの画面)が、ほかの端末・タブで消されたら(ゴミ箱に入れた・戻した・完全に削除した・
+// 選んでいるカード(本文・ボタン・開いた確かめの画面・行そのもの)が、ほかの端末・タブで消されたら(ゴミ箱に入れた・戻した・完全に削除した・
 // 30日で消えた・カテゴリが変わった)、押して消したときと同じく、隣のカード、なければ書く欄か空の文言を選ぶ。
 // 空の文言を選んでいる間にメモが来て、文言が一覧に替わったら、最初のカードの本文を選ぶ。
 // 初めて並べるとき(画面を移った)は、前の画面のカードが消えるだけのため、何もしない
@@ -67,19 +72,20 @@ export function followCards(list: () => readonly { id: string }[]): () => void {
       return;
     }
     const ids = new Set(memos.map((memo) => memo.id));
-    // 行は、カードと確かめの画面を包む、一覧の項目
-    const rows = [...document.querySelectorAll<HTMLElement>("li:has(> [data-memo-id])")];
+    const rows = [...document.querySelectorAll<HTMLElement>(rowSelector())];
+    // 行そのものを選んでいたなら(スマホで追加したカード)、隣の行、なければ空の文言を選ぶ(入力欄を選ぶと、キーボードが出るため)
+    const onRow = document.activeElement?.matches(rowSelector()) ?? false;
     refocusRemovedRow(
       rows,
-      (row) => ids.has(row.querySelector<HTMLElement>("[data-memo-id]")?.dataset.memoId ?? ""),
-      (row) => row.querySelector("textarea"),
-      contentStart,
+      (row) => ids.has(row.querySelector<HTMLElement>(cardSelector())?.dataset.memoId ?? ""),
+      onRow ? (row) => row : (row) => row.querySelector("textarea"),
+      onRow ? emptyMessage : contentStart,
     );
   };
 }
 
 function cardBody(id: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[data-memo-id="${CSS.escape(id)}"] textarea`);
+  return document.querySelector<HTMLElement>(`${cardSelector(id)} textarea`);
 }
 
 // そのメモのカードが画面にあれば、隣を覚える
@@ -91,4 +97,10 @@ export function rememberCardNeighbor(id: string): void {
 // そのメモのカードの本文を選ぶ(戻したカード。画面に出た後に呼ぶ)。選べたかを返す(カードがあっても、止めた所の中なら選べない)
 export function focusCard(id: string): boolean {
   return tryFocus(cardBody(id));
+}
+
+// そのメモのカードの行を選ぶ(追加したカード。画面に出た後に呼ぶ)。行がなければ、見出しを選ぶ。
+// 本文ではなく行にするのは、入力欄を選ぶとスマホでキーボードが出るため(MemoForm.svelte)
+export function focusCardRow(id: string): void {
+  focusFirst(document.querySelector<HTMLElement>(rowSelector(id)));
 }

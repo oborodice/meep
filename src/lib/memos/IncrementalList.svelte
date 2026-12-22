@@ -24,9 +24,11 @@
   }
 </script>
 
+<!-- 行は、プログラムからだけ選べる(Tab ではたどらない)。スマホで追加したカードを、キーボードを出さずに選ぶため(card-list-focus.ts)。
+     キーボードで来たときの外側の線が、カードの角に沿うよう、行の角もカードと同じに丸める -->
 <ul class="space-y-2">
   {#each items.slice(0, shown) as entry (entry.id)}
-    <li>{@render item(entry)}</li>
+    <li class="rounded-box" tabindex="-1">{@render item(entry)}</li>
   {/each}
 </ul>
 {#if items.length > shown}
