@@ -5,7 +5,7 @@ import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { isInert } from "../../test/inert";
 import { isOneLine } from "../../test/one-line";
-import { cssColor, lineColor } from "../../test/color";
+import { borderContrast, cssColor, lineColor } from "../../test/color";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
 import { ALL, TRASH, categoryRoute, type Route } from "./routes";
@@ -236,6 +236,16 @@ describe("メモへ移動(サイドバーを飛ばす)", () => {
     await userEvent.tab();
     await expect.element(menuButton).toHaveFocus();
     expect(skip.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  });
+
+  // 中はページと同じ色のため、押せる所と分かるのは枠の線だけ
+  it.each(["light", "dark"])("%s のテーマで、枠は下の背景との比が3以上", async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    await setViewport(WIDE);
+    await showWith("<p>画面の中身</p>");
+    await userEvent.tab();
+    await expect.element(skip).toHaveFocus();
+    expect(await borderContrast(skip.element())).toBeGreaterThanOrEqual(3);
   });
 
   it.each([

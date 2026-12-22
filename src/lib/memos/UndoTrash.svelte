@@ -68,7 +68,7 @@
     >
       <span>ゴミ箱に移動しました。</span>
       <button
-        class="btn btn-sm"
+        class="btn btn-sm button-frame"
         type="button"
         tabindex={actionsCovered ? -1 : undefined}
         onclick={undo}

@@ -11,7 +11,7 @@
 
 /* 線の色。枠・区切りの線は全てこの2つにそろえる(border-line・border-line-strong)。
    - line: いつもの線(カード・書く欄・上の列の下・サイドバーの境界・メニュー・吹き出しの枠・区切り線)。文字の色の20%
-   - line-strong: 選んでいる所の枠(カード・書く欄を選んだとき。すぐ下の selected-frame)と、入力欄・選択欄のいつもの枠。文字の色の60%
+   - line-strong: 選んでいる所の枠(カード・書く欄を選んだとき。すぐ下の selected-frame)と、入力欄・選択欄・既定の色の文字のボタン(「元に戻す」等。下の button-frame)のいつもの枠。文字の色の60%
    daisyUI の base-300 は使わない。暗いテーマで背景より暗く、溶けて見えないか、黒い線に見えるため。
    テーマごとの文字の色から作るため、その場で計算させる(inline) */
 @theme inline {
@@ -27,6 +27,18 @@
   &:focus-within {
     border-color: --theme(--color-line-strong);
     box-shadow: 0 0 0 1px --theme(--color-line-strong);
+  }
+}
+
+/* 既定の色の文字のボタン(「元に戻す」「キャンセル」「メモへ移動」)の枠。中が置いた面とほぼ同じ色のため、
+   入力欄・選択欄と同じ濃さ(line-strong)の枠で、押せる所と分かるようにする(面との比3以上)。
+   キーボードで来たときは、選択欄と同じく、枠も外側の線と同じ文字の色にする。
+   いつもの枠のままでは、濃さの違う線が2本並び、外側の線だけが浮いて見えたため */
+@utility button-frame {
+  border-color: --theme(--color-line-strong);
+
+  &:focus-visible {
+    border-color: var(--color-base-content);
   }
 }
 

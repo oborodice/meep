@@ -133,6 +133,16 @@ export function contrastOver(
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+// 要素の枠の線と、要素を置いた面(要素の下に見えている背景)のコントラスト比(1〜21)。
+// 押せる所の境目が見えるか(比3以上)を測る
+export async function borderContrast(element: Element): Promise<number> {
+  await animationsDone(element);
+  return contrastOver(
+    getComputedStyle(element).borderTopColor,
+    backgroundLayers(element).slice(0, -1),
+  );
+}
+
 // 要素の文字色(アイコンは currentColor で描く)と、見えている背景のコントラスト比(1〜21)。
 // 文字色が薄い色(text-base-content/70 等)のときは、背景の上に重ねた色で比べる(白い紙の上に重ねると、暗いテーマで高く出る)。
 // 文字でない印(行の縦の線等)は、その色を渡す
