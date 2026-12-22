@@ -20,8 +20,12 @@ import { syncStatus } from "./sync-status.svelte";
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
 const RETRY_MIN_MS = 5 * SECOND_MS;
 const RETRY_MAX_MS = 5 * MINUTE_MS;
-// 画面を開いている間、ほかの端末の変更をこの間隔で受け取る
-const PULL_INTERVAL_MS = 30 * SECOND_MS;
+// 画面を開いている間、ほかの端末の変更をこの間隔で受け取る。見ているだけで操作しない端末にも、数秒で出るように。
+// 1回に2リクエスト(カテゴリ・メモ)を送るため、2台を一日中表に出すと1日に約7万で、Workers の無料枠(1日10万)に収まる(3台では超える)
+export const PULL_INTERVAL_MS = 5 * SECOND_MS;
+// 一定間隔の受け取りで、読めなかった画像の読み直しを頼むのは、前に頼んでからこれ以上空いたときだけ
+// (受け取るたびに頼むと、読めない画像1枚ごとに、リクエストが1つずつ増えるため)
+export const IMAGE_RETRY_MS = 30 * SECOND_MS;
 export const POLL_LOCK = "meep-poll";
 
 // 送っている最中の処理(終わるまで待てるように持つ)
@@ -32,6 +36,8 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 // 受け取りの最中の処理(終わるまで待てるように持つ)
 let pulling: Promise<boolean> | undefined;
 let pullTimer: ReturnType<typeof setInterval> | undefined;
+// 最後に、読めなかった画像の読み直しを頼んだ時刻(-Infinity なら、次の受け取りで頼む)
+let imagesRetriedAt = -Infinity;
 // 一定間隔の受け取りをやめるときに、ロックを手放す(待っている間なら、待つのをやめる)
 let pollStop: AbortController | undefined;
 // 止めているか(pauseSync。サインアウトの間)
@@ -139,7 +145,7 @@ function startPolling(): void {
     .request(POLL_LOCK, { signal: stop.signal }, () => {
       // 取れてから呼ばれるまでの間にやめていたら、すぐ手放す(取れた後は、signal では止まらないため)
       if (stop.signal.aborted) return;
-      pullTimer = setInterval(() => void pull(), PULL_INTERVAL_MS);
+      pullTimer = setInterval(() => void poll(), PULL_INTERVAL_MS);
       return new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve()));
     })
     .catch((error: unknown) => {
@@ -196,9 +202,16 @@ async function runSend(): Promise<boolean> {
   }
 }
 
+// 一定間隔(poll)以外のきっかけで受け取る。受け取れたら、IMAGE_RETRY_MS を待たずに、読めなかった画像の読み直しを頼む
+// (受け取りの最中なら、その終わりに頼む)
+function pull(): Promise<boolean> {
+  imagesRetriedAt = -Infinity;
+  return poll();
+}
+
 // 前回より後にサーバで変わった分を受け取り、端末と画面に反映し、受け取れたかを返す。
 // 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録して(端末に書けなかったときは知らせる)、次のきっかけで受け取り直す
-function pull(): Promise<boolean> {
+function poll(): Promise<boolean> {
   // オフラインと分かっているときは、失敗するだけなので受け取らない
   if (!navigator.onLine || paused()) return Promise.resolve(false);
   pulling ??= receive().finally(() => (pulling = undefined));
@@ -224,7 +237,10 @@ async function receive(): Promise<boolean> {
       memos.applyReceived(await storeReceived(applyRemoteMemos(remoteMemos, memosSeq)));
       syncStatus.received();
       // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
-      LoadedImage.retryFailed();
+      if (Date.now() - imagesRetriedAt >= IMAGE_RETRY_MS) {
+        imagesRetriedAt = Date.now();
+        LoadedImage.retryFailed();
+      }
       return true;
     });
   } catch (error) {
