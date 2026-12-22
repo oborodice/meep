@@ -1,4 +1,4 @@
-import { APP_NAME } from "#shared/app";
+import { APP_NAME } from "./lib/app-name";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";

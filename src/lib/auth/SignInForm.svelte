@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { APP_NAME } from "#shared/app";
+  import { APP_NAME } from "../app-name";
   import { session, type SignInResult } from "./session.svelte";
   import { OUTDATED_MESSAGE, RETRY_MESSAGE } from "../sync/outdated";
   import { resumeSync } from "../sync/sync";

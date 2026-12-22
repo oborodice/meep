@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, type Snippet } from "svelte";
-  import { APP_NAME } from "#shared/app";
+  import { APP_NAME } from "../app-name";
   import { MediaQuery } from "svelte/reactivity";
   import IconButton from "../ui/IconButton.svelte";
   import { categories } from "../categories/categories.svelte";

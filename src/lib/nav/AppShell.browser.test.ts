@@ -12,7 +12,7 @@ import { ALL, TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import AppShell from "./AppShell.svelte";
-import { APP_NAME } from "#shared/app";
+import { APP_NAME } from "../app-name";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
 import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";

@@ -26,7 +26,7 @@ const BROWSER_BUILD = "./src/test/browser-build.ts";
 
 export default defineConfig({
   // 画面とサーバの版の印(shared/build.ts)。テストでは決まった値にする。
-  // アプリの名前(shared/app.ts)も決まった値にし、テストが app.config.ts・app.config.local.ts に左右されないようにする
+  // アプリの名前(src/lib/app-name.ts)も決まった値にし、テストが app.config.ts・app.config.local.ts に左右されないようにする
   define: { __BUILD_ID__: JSON.stringify("test-build"), __APP_NAME__: JSON.stringify("Test App") },
   test: {
     // テストごとに、差し替えた関数(vi.spyOn)とグローバル(vi.stubGlobal)を元に戻す。

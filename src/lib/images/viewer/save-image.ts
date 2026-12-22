@@ -1,5 +1,5 @@
 import { waitsForUser } from "#shared/api";
-import { APP_NAME } from "#shared/app";
+import { APP_NAME } from "../../app-name";
 import { hasFinePointer } from "../../focus/pointer";
 import { loadImage } from "../load";
 
