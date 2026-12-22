@@ -46,7 +46,7 @@ Implement the change and its tests.
   - Your worktree is the copy of the project to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
 - A fix for a flaky test, a check that covers every test, a change no test can cover, or a change to what the page loads: check it as [Other checks](../../../docs/TESTING.md#other-checks) describes.
-- Measure the numbers the change sets, as AGENTS.md asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
+- Measure the numbers the change sets, as [Comments](../../../docs/CODE.md#comments) asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name this skill's own tests by their `.agents/skills/work-issue/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - Before adding a package, or when the change ships more code, run the scripts that [Comparing the app's size](../../../docs/REVIEWING.md#comparing-the-apps-size) and [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package) name, and put what they print under "Decisions" and "Checked".
 
@@ -143,7 +143,7 @@ Open an issue for each problem you found that this pull request doesn't fix:
 
 - work outside this issue, such as the same pattern elsewhere or a bug nearby
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
-- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script (AGENTS.md, Code)
+- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
 
 First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue so it stands on its own: what is wrong, where, how you found it (this issue and pull request), and a proposal. Give it one label (`gh issue create --label <label>`): `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or this skill's text, `enhancement` for anything else. Leave out what this pull request already fixes.
 

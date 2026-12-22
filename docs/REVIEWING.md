@@ -93,4 +93,4 @@ For the content:
 - Nothing repeated across sections or documents; link instead.
 - Links point at the most specific heading, and they all resolve.
 - Every sentence tells the reader something they can act on or need to know; cut the rest.
-- Text follows every section of AGENTS.md it touches, not only Language, Comments and UI text: rules about text sit in other sections too.
+- Text follows every rule it touches, not only [Language](CODE.md#language), [Comments](CODE.md#comments) and [Text](UI.md#text): rules about text sit in other sections too.
