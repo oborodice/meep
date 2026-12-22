@@ -11,6 +11,7 @@ These rules apply to what the app shows and how it responds to the user.
 ## Look
 
 - A new part looks like the existing parts that do the same job (a layer over the page, a selected frame, a focused field, a small button). If that precedent has a problem of its own, fix it as well, or open an issue when the fix is large.
+- Menus and notices laid over the page (the settings menu, the floating notices) are lifted off it as the settings menu is: `rounded-box`, `border-line`, `bg-base-100` and `shadow-lg`. Small bubbles (tooltips, the link bubble) use `bg-base-200` and `shadow-sm`; dialogs keep daisyUI's `modal-box`.
 - Colors: only daisyUI's theme colors (`bg-base-100`, `text-base-content`, `btn-primary`…), so both themes follow. Theme tweaks live in `src/app.css`; change the light and dark ones together. Borders use `border-line` or `border-line-strong`, not `base-300`. Reuse existing colors before adding one.
 - Contrast in both themes: text at least 4.5:1, meaningful icons and control borders at least 3:1. Muted text and icons use `text-base-content/70`.
 - Red (`text-error`) only when the user must do something; states that fix themselves stay muted. Every red message has the warning icon (`WarningIcon`), so color is never the only signal.

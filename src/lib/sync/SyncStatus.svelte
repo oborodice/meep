@@ -15,7 +15,7 @@
 
 <script lang="ts">
   import WarningIcon from "../ui/WarningIcon.svelte";
-  import LiveRegion, { NOTICE_ENTER } from "../ui/LiveRegion.svelte";
+  import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
@@ -139,11 +139,7 @@
      知らせの急ぎかどうかで、どちらかに入れる(LiveRegion.svelte。囲みの種類は途中で変えられないため) -->
 {#snippet body()}
   <div
-    class={[
-      "alert gap-1.5 text-sm",
-      NOTICE_ENTER,
-      notice?.urgent ? "text-error" : "text-base-content/70",
-    ]}
+    class={[NOTICE_BOX, "gap-1.5 text-sm", notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
     {#if notice?.urgent}<WarningIcon />{/if}<span>
       {notice?.text}{#if syncStatus.outdated}<UpdateButton

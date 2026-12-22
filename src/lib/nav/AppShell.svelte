@@ -271,7 +271,11 @@
   <!-- 引き出している間は、後ろの中身を操作できなくする(Tab でたどれず、読み上げでも読まない)。上の列は、閉じるために残す -->
   <div class="drawer-content" inert={drawerOpen && !wide.current}>
     <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
-    <main id="main" class="mx-auto flex max-w-xl flex-col gap-4 p-4" style:min-height={belowHeader}>
+    <main
+      id="main"
+      class="mx-auto flex max-w-column flex-col gap-4 p-gutter"
+      style:min-height={belowHeader}
+    >
       {@render children()}
     </main>
   </div>
