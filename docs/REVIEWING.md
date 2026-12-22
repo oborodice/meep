@@ -4,7 +4,7 @@ Before opening a pull request, check the whole diff against the sections of [AGE
 
 ## Tests
 
-Check each changed test against the [rules for tests](../AGENTS.md#tests). Then look for gaps:
+Check each changed test against the [rules for tests](TESTING.md). Then look for gaps:
 
 - Every branch the change adds or alters (each `if`, early return, `catch`, status code) has a test that fails when it's removed.
 - Edge values: empty, one, the limit, one over the limit, missing fields, duplicates.
@@ -21,7 +21,7 @@ And for each test:
 
 ### Checking that a test catches a break
 
-To check that a new test fails when the code it covers is broken, as [AGENTS.md](../AGENTS.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, reports whether they failed, and puts the file back:
+To check that a new test fails when the code it covers is broken, as [Any test](TESTING.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, reports whether they failed, and puts the file back:
 
 ```console
 $ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts

@@ -45,13 +45,10 @@ Implement the change and its tests.
   - For several breaks, write the list file to the scratchpad.
   - Your worktree is the copy of the project to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
-- A fix for a flaky test: reproduce the failure first, then see the fix remove it. Slowing the CPU reproduces timing failures more reliably than parallel runs: `chromium().send("Emulation.setCPUThrottlingRate", { rate: 60 })`, with `chromium` from `src/test/chromium.ts`.
-- A check that covers every test (shared test setup, such as a guard in `src/test/browser-setup.ts`) has no test of its own: write a temporary test that should trip it, see it fail, then delete that test.
-- A change with no code a test can cover (workflows, config): check it with the tool that reads it, such as actionlint, and see that tool catch a deliberate mistake.
+- A fix for a flaky test, a check that covers every test, a change no test can cover, or a change to what the page loads: check it as [Other checks](../../../docs/TESTING.md#other-checks) describes.
 - Measure the numbers the change sets, as AGENTS.md asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name this skill's own tests by their `.agents/skills/work-issue/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - Before adding a package, or when the change ships more code, run the scripts that [Comparing the app's size](../../../docs/REVIEWING.md#comparing-the-apps-size) and [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package) name, and put what they print under "Decisions" and "Checked".
-- After changing what the page loads (another origin, another WebAssembly module), check for CSP violations under `npm run preview`: the dev server doesn't apply `_headers`.
 
 Leave the full suite (`npm test`), and whole projects such as `--project browser`, to CI. List the checks you can't do under "Left": those that need signing in, a real phone, or the installed PWA.
 
