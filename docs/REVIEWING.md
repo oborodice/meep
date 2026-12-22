@@ -91,7 +91,7 @@ For the content:
 - Accurate: each statement matches the code as it is now, including names, paths and commands.
 - Consistent with the rest of the docs: the same terms, heading style and table style.
 - Nothing repeated across sections or documents; link instead.
-- Links point at the most specific heading, and they all resolve.
+- Links point at the most specific heading, and they all resolve: `npx vitest run markdown-links.test.ts` checks the relative ones, anchors included.
 - Every sentence tells the reader something they can act on or need to know; cut the rest.
 - Text follows every rule it touches, not only [Language](CODE.md#language), [Comments](CODE.md#comments) and [Text](UI.md#text): rules about text sit in other sections too.
 
