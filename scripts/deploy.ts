@@ -2,7 +2,10 @@
 // D1 がもうあれば、デプロイの前に当てる(足すだけなので、動いている版は困らず、新しい版は表がそろった状態で動き出す)。
 // 初めてのデプロイでは D1 がまだないため、デプロイで作ってから当てる。cf の D1 のコマンドは、名前ではなく ID で指す
 import { loadAppConfig } from "../vite/app-config.ts";
+import { readArgs, showUsage } from "./args.ts";
 import { realShell, type Shell } from "./shell.ts";
+
+const USAGE = "usage: npm run deploy";
 
 function findDatabaseId(shell: Shell, name: string): string | undefined {
   const found: { uuid: string; name: string }[] = JSON.parse(
@@ -35,7 +38,27 @@ export function deploy(shell: Shell, name: string): void {
   migrate(created);
 }
 
+// loadName は、D1 の名前(アプリの設定の resourceName)を読む。終わりの番号を返す
+export async function main(
+  args: string[],
+  shell: Shell,
+  loadName: () => Promise<string>,
+): Promise<number> {
+  const read = readArgs({}, (parsed) => parsed.positionals.length === 0, args);
+  if ("help" in read) return showUsage(USAGE, read);
+  try {
+    deploy(shell, await loadName());
+    return 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    return 1;
+  }
+}
+
 if (import.meta.main) {
-  const { resourceName } = await loadAppConfig();
-  deploy(realShell, resourceName);
+  process.exitCode = await main(
+    process.argv.slice(2),
+    realShell,
+    async () => (await loadAppConfig()).resourceName,
+  );
 }

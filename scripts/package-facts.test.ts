@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   cooldownDays,
   githubRepo,
   latestLicense,
+  main,
   newestPastCooldown,
   packageFacts,
   repositoryUrl,
   type Manifest,
 } from "./package-facts.ts";
+import { fakeShell } from "./test/fake-shell.ts";
 
 const base: Manifest = { name: "pkg", version: "1.2.3" };
 const fact = (p: Manifest, label: string) => new Map(packageFacts(p)).get(label);
@@ -193,4 +195,34 @@ describe("githubRepo", () => {
     expect(githubRepo("gitlab:owner/name")).toBeUndefined();
     expect(githubRepo("")).toBeUndefined();
   });
+});
+
+describe("main", () => {
+  it("渡した名前のパッケージを調べて、出す", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const view = "npm view pkg-x --json";
+    const shell = fakeShell([], { [view]: JSON.stringify({ name: "pkg-x", version: "4.5.6" }) });
+    expect(main(["pkg-x"], shell)).toBe(0);
+    expect(shell.ran).toEqual([view]);
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^version +4\.5\.6$/));
+  });
+
+  it("パッケージが見つからなければ、理由を出して 1 で終わる", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(main(["pkg-x"], fakeShell(["npm view pkg-x --json"]))).toBe(1);
+    expect(console.error).toHaveBeenCalledWith("failed: npm view pkg-x --json");
+  });
+
+  it.each([[[]], [["pkg-x", "pkg-y"]], [["--all", "pkg-x"]]])(
+    "引数が %j なら、何も調べずに、使い方を出して 2 で終わる",
+    (args) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const shell = fakeShell([]);
+      expect(main(args, shell)).toBe(2);
+      expect(shell.ran).toEqual([]);
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining("usage: node scripts/package-facts.ts"),
+      );
+    },
+  );
 });

@@ -1,8 +1,8 @@
-// 使い方: node scripts/break-check.ts --help
 // <file> の中の <search>(1か所だけ)を <replace> に置き換えて壊し、テストを流して、元に戻す。
 // テストが落ちれば、そのテストは壊れたコードを見つけられる。--list は、壊し方の一覧を1つずつ試す
 import { readFileSync, writeFileSync } from "node:fs";
-import { realShell } from "./shell.ts";
+import { readArgs, showUsage } from "./args.ts";
+import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = [
   "usage: node scripts/break-check.ts <file> <search> <replace> <test-file>…",
@@ -129,66 +129,81 @@ export function checkList(
 }
 
 // Ctrl-C はテストにも届き、テストはそこで止まる
-function runVitest(testFiles: string[]): TestRun {
-  const { succeeded, output, stopped } = realShell.attempt("npx", ["vitest", "run", ...testFiles]);
+function runVitest(shell: Shell, testFiles: string[]): TestRun {
+  const { succeeded, output, stopped } = shell.attempt("npx", ["vitest", "run", ...testFiles]);
   if (stopped) throw new Error("stopped during this break");
   return { passed: succeeded, output };
 }
 
-// 壊し方を1つ試す。見つからなければ 1、試せなければ 2 で終わる
-function mainOne(args: string[]) {
-  const [file, search, replace, ...testFiles] = args;
-  if (file === undefined || search === undefined || replace === undefined || !testFiles.length) {
-    console.error(USAGE);
-    process.exit(2);
-  }
+// 壊し方を1つ試す。見つからなければ 1、試せなければ 2
+function checkOne(
+  shell: Shell,
+  [file, search, replace, ...testFiles]: [string, string, string, ...string[]],
+): number {
   try {
-    const outcome = breakCheck(runVitest, { file, search, replace }, testFiles);
+    const outcome = breakCheck(
+      (tests) => runVitest(shell, tests),
+      { file, search, replace },
+      testFiles,
+    );
     if (!outcome.caught) {
       console.log("NOT CAUGHT: the tests pass with the break");
-      process.exit(1);
+      return 1;
     }
     console.log(["caught: the tests fail with the break", ...outcome.failed].join("\n"));
+    return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    process.exit(2);
+    return 2;
   }
 }
 
-// 一覧を試し、どれかが見つからないか試せなければ 1、一覧が読めなければ 2 で終わる
-function mainList(listFile: string) {
+// 一覧を試す。どれかが見つからないか試せなければ 1、一覧が読めなければ 2
+function checkListFile(shell: Shell, listFile: string): number {
   let list: ListedBreak[];
   try {
     list = readList(readFileSync(listFile, "utf8"));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    process.exit(2);
+    return 2;
   }
   // 止められたら、残りは試さない
   let stopped = false;
   const { report, allCaught } = checkList((testFiles) => {
     if (stopped) throw new Error("stopped before this break");
     try {
-      return runVitest(testFiles);
+      return runVitest(shell, testFiles);
     } catch (error) {
       stopped = true;
       throw error;
     }
   }, list);
   console.log(report);
-  if (!allCaught) process.exit(1);
+  return allCaught ? 0 : 1;
+}
+
+// 終わりの番号を返す
+export function main(args: string[], shell: Shell): number {
+  const read = readArgs(
+    { list: { type: "string" } },
+    (parsed) =>
+      parsed.values.list === undefined
+        ? parsed.positionals.length >= 4
+        : parsed.positionals.length === 0,
+    args,
+  );
+  if ("help" in read) return showUsage(USAGE, read);
+  const { values, positionals } = read;
+  // 一覧でなければ、引数は 4 つ以上ある
+  if (values.list === undefined) {
+    return checkOne(shell, positionals as [string, string, string, ...string[]]);
+  }
+  return checkListFile(shell, values.list);
 }
 
 if (import.meta.main) {
   // 途中で止めても(Ctrl-C)、すぐには終わらず、テストの後にファイルを元に戻してから終わる
   process.on("SIGINT", () => {});
   process.on("SIGTERM", () => {});
-  const args = process.argv.slice(2);
-  if (args[0] === "--help") console.log(USAGE);
-  else if (args[0] !== "--list") mainOne(args);
-  else if (args.length === 2) mainList(args[1]!);
-  else {
-    console.error(USAGE);
-    process.exit(2);
-  }
+  process.exitCode = main(process.argv.slice(2), realShell);
 }

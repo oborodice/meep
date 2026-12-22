@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { readRecord } from "./read-record.ts";
+import { describe, expect, it, vi } from "vitest";
+import { main, readRecord } from "./read-record.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 // 見出しと動かしたコマンド(フラグより前)を、出た順に並べる
@@ -47,4 +47,39 @@ describe("readRecord", () => {
       shown: ["=== Issue #7", "gh issue view 7"],
     });
   });
+});
+
+describe("main", () => {
+  // 見出しと動かしたコマンド(フラグより前)を、出た順に並べる
+  function shown(fails: string[], args: string[]) {
+    const shell = fakeShell(fails);
+    const code = main(args, shell, (line) => shell.ran.push(line));
+    return { code, shown: shell.ran.map((line) => line.split(" --")[0]) };
+  }
+
+  it("issue だけを渡せば、issue だけを出す", () => {
+    expect(shown([], ["7"])).toEqual({ code: 0, shown: ["=== Issue #7", "gh issue view 7"] });
+  });
+
+  it("issue と PR を渡せば、PR の記録も出す", () => {
+    const { code, shown: lines } = shown([], ["7", "8"]);
+    expect(code).toBe(0);
+    expect(lines).toContain("=== Pull request #8");
+    expect(lines).toContain("gh pr diff 8");
+  });
+
+  it("gh が失敗すれば、1 で終わる", () => {
+    expect(shown(["gh pr diff 8 --name-only"], ["7", "8"]).code).toBe(1);
+  });
+
+  it.each([[[]], [["7", "8", "9"]], [["--pr", "8", "7"]]])(
+    "引数が %j なら、何も読まずに、使い方を出して 2 で終わる",
+    (args) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(shown([], args)).toEqual({ code: 2, shown: [] });
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining("usage: node .claude/skills/work-issue/scripts/read-record.ts"),
+      );
+    },
+  );
 });

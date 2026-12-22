@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { bundleSize, findOutput, sizes } from "./bundle-size.ts";
+import { bundleSize, findOutput, main, sizes } from "./bundle-size.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 import { HOUR_MS } from "#shared/time";
 
@@ -157,4 +157,46 @@ describe("bundleSize", () => {
     expect(() => bundleSize(shell, "origin/main", () => tmp)).toThrow(BUILD);
     expect(shell.ran.at(-1)).toBe(`git -C ${top} worktree remove --force ${tmp}`);
   });
+});
+
+describe("main", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  it("ref を渡さなければ、その場でビルドして、数えたものを出す", () => {
+    putBuilt(top, "dist/sw.js");
+    const shell = fakeShell([], { "git rev-parse --show-toplevel": top });
+    expect(main([], shell)).toBe(0);
+    expect(shell.ran).toEqual(["git rev-parse --show-toplevel", `(${top}) ${BUILD}`]);
+    expect(console.log).toHaveBeenCalledWith(sizes(join(top, "dist")));
+  });
+
+  it("ref を渡せば、その版を一時的な worktree でビルドする", () => {
+    putBuilt(tmp, "dist/sw.js");
+    const shell = fakeShell([], { "git rev-parse --show-toplevel": top });
+    expect(main(["v1.2.3"], shell, () => tmp)).toBe(0);
+    expect(shell.ran).toContain(`git -C ${top} worktree add -q --detach ${tmp} v1.2.3`);
+    expect(shell.ran).toContain(`(${tmp}) ${BUILD}`);
+  });
+
+  it("ビルドが落ちれば、理由を出して 1 で終わる", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell([BUILD], { "git rev-parse --show-toplevel": top });
+    expect(main([], shell)).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(`failed: ${BUILD}`);
+  });
+
+  it.each([[["v1.2.3", "v1.2.4"]], [["--ref", "v1.2.3"]]])(
+    "引数が %j なら、何もビルドせずに、使い方を出して 2 で終わる",
+    (args) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const shell = fakeShell([], { "git rev-parse --show-toplevel": top });
+      expect(main(args, shell, () => tmp)).toBe(2);
+      expect(shell.ran).toEqual([]);
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining("usage: node scripts/bundle-size.ts"),
+      );
+    },
+  );
 });

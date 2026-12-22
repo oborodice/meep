@@ -1,8 +1,11 @@
-// 足す前のパッケージについて、AGENTS.md (Dependencies) の決まりで調べる値を出す。使い方: node scripts/package-facts.ts <name>
+// 足す前のパッケージについて、AGENTS.md (Dependencies) の決まりで調べる値を出す
 // 合うかどうかは決めない: 呼び方が小さいか、コードが簡単になるかは、読んで判断する
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
+import { readArgs, showUsage } from "./args.ts";
 import { realShell, type Shell } from "./shell.ts";
+
+const USAGE = "usage: node scripts/package-facts.ts <name>";
 
 // npm view --json が返すうち、ここで読むもの
 export interface Manifest {
@@ -101,7 +104,7 @@ export function githubRepo(url: string): string | undefined {
   return url.match(pattern)?.[1];
 }
 
-function main(shell: Shell, name: string): void {
+function printFacts(shell: Shell, name: string): void {
   // 答えがなくても(見つからない、GitHub に入れない)、ほかの値は出す
   const tryRead = (cmd: string, args: string[]) => {
     try {
@@ -144,11 +147,19 @@ function main(shell: Shell, name: string): void {
   }
 }
 
-if (import.meta.main) {
-  const [name, ...rest] = process.argv.slice(2);
-  if (name === undefined || rest.length > 0) {
-    console.error("usage: node scripts/package-facts.ts <name>");
-    process.exit(2);
+// 終わりの番号を返す
+export function main(args: string[], shell: Shell): number {
+  const read = readArgs({}, (parsed) => parsed.positionals.length === 1, args);
+  if ("help" in read) return showUsage(USAGE, read);
+  const { positionals } = read;
+  try {
+    printFacts(shell, positionals[0]!);
+    return 0;
+  } catch (error) {
+    // 見つからないパッケージは、npm view のエラーの出力に理由が載る
+    console.error(error instanceof Error ? error.message : error);
+    return 1;
   }
-  main(realShell, name);
 }
+
+if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell);
