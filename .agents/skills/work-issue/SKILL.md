@@ -86,9 +86,10 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 - Split commits by meaning, as AGENTS.md describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
 - Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
+  - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
   - When one file's change belongs to two commits, fix up each part in turn, as for two meanings in new work.
-  - When the last commit's subject no longer fits, fix it with `git commit --amend -m`.
+  - When a commit's subject no longer fits, whichever commit it is, add an empty commit: `git commit --allow-empty -m "amend! <old subject>" -m "<new subject>"`, with the attribution lines as further `-m`. `squash.ts` replaces that commit's whole message with all but the first line of this one. (`git commit --fixup=reword:<commit>` does the same but refuses `-m`.)
   - When the commits need a new order, a new commit before an existing one, or an existing one dropped, rebuild them as for new work.
 - After the one-line subject, add any attribution lines your tool asks for.
 
