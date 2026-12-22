@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド)は動かさない
-const skipped = new Set(["deploy.ts", "squash.ts", "bundle-size.ts"]);
+// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド・PR の確かめ)は動かさない
+const skipped = new Set(["deploy.ts", "squash.ts", "bundle-size.ts", "pr-conflicts.ts"]);
 
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる
 const isScript = (path: string) => readFileSync(path, "utf8").includes("if (import.meta.main)");
