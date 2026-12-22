@@ -17,18 +17,18 @@ And for each test:
 
 - No other test fails for the same reason, apart from a caller's check of the wiring.
 - Its name says the behavior, and the body checks exactly that.
-- It uses the existing helpers instead of a new local one.
+- It uses the existing helpers in the `test/` folders ([Where code goes](ARCHITECTURE.md#where-code-goes)) instead of a new local one or a retyped formula.
 
 ### Checking that a test catches a break
 
-To check that a new test fails when the code it covers is broken, as [Any test](TESTING.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, reports whether they failed, and puts the file back:
+To check that a new test fails when the code it covers is broken, as [Any test](TESTING.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, and puts the file back:
 
 ```console
 $ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
 ```
 
 - When the string or its replacement starts with `-`, put `--` before the arguments.
-- For several breaks, list them in a JSON file and pass it with `--list`; `node scripts/break-check.ts --help` shows the file's shape. It tries each break in turn and prints a line for each: caught (with the failing tests), not caught, or not run (with the reason).
+- For several breaks, list them in a JSON file and pass it with `--list`; `--help` shows the file's shape.
 - A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
 - Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file.
 
@@ -65,7 +65,7 @@ $ node scripts/bundle-size.ts origin/main   # builds origin/main in a temporary 
 $ node scripts/bundle-size.ts               # builds your working tree
 ```
 
-The total leaves out the service worker and WebAssembly, which are listed on their own. Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
+Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
 
 Cut size only where the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
 

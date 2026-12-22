@@ -23,4 +23,4 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 - Follow [docs/UI.md](docs/UI.md) whenever a change touches what the app shows or how it responds: text, colors, layout, motion, focus, the keyboard or screen readers.
 - Follow [docs/TESTING.md](docs/TESTING.md) whenever a change adds or changes a test, or code that tests cover.
 - Follow [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) whenever a change touches `package.json` or `mise.toml`: where a package goes, the criteria for adding one, its version and install scripts, and what to leave alone when updating.
-- Before opening a pull request, review the change against [docs/REVIEWING.md](docs/REVIEWING.md). Keep the app's JS and CSS small: when a change ships more code, follow [Comparing the app's size](docs/REVIEWING.md#comparing-the-apps-size).
+- Before opening a pull request, review the change against [docs/REVIEWING.md](docs/REVIEWING.md). When a change ships more code, follow [Comparing the app's size](docs/REVIEWING.md#comparing-the-apps-size).
