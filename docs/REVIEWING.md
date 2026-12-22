@@ -100,12 +100,13 @@ For the content:
 Each kind of text has one place. When a rule or a reason would sit in two, keep it in the place below and link to it from the other.
 
 - README: what Meep is, the entry for people who use it and self-host it.
-- `docs/`: the project rules and criteria a developer needs, in the document for that kind of work ([CONTRIBUTING.md](CONTRIBUTING.md) lists them). A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
+- `docs/`: the project rules and criteria a developer needs. A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
+  - Choose the document by who needs the line, and when: CONTRIBUTING.md for what every contributor needs (setup, the local servers and data, commits and pull requests); CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md for what a kind of change needs while it is written; REVIEWING.md for what is checked once the change is done.
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
-- The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them.
+- The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give.
 
 Each record of the work has its place too:
