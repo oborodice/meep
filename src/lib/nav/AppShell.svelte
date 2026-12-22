@@ -172,9 +172,10 @@
 <svelte:window onkeydown={closeOnEscape} />
 
 <!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように
-     (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる) -->
+     (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる)。
+     指で触る端末(スマホ)では、ボタンが大きくなる(IconButton)分、上下の余白を詰め、高さ(56px)を変えない -->
 <header
-  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2"
+  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2 not-pointer-fine:py-1"
   bind:offsetHeight={headerHeight}
 >
   <!-- Tab で最初に選ぶ所。選んでいる間だけ、上の列のすぐ下(サイドバーの最初の行の上)に重ねて出す(並びをずらさないように。

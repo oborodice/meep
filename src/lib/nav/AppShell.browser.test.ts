@@ -23,6 +23,7 @@ import { allowFocusLoss } from "../../test/focus-guard";
 import { reserveBottom } from "../focus/scroll-padding";
 import { markHistory } from "../../test/history";
 import { isVisuallyHidden } from "../../test/visually-hidden";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -407,6 +408,14 @@ describe("長い名前", () => {
     await expect.element(sidebar).toBeVisible();
     expectBelowHeader(sidebar.element());
   });
+});
+
+it("指で触る端末(スマホ)では、メニューのボタンを指で押す大きさにし、上の列の高さ(56px)は変えない", async () => {
+  await emulateTouchScreen();
+  await show();
+  const box = menuButton.element().getBoundingClientRect();
+  expect([box.width, box.height]).toEqual([touchSize(), touchSize()]);
+  expect(header.element().getBoundingClientRect().height).toBe(56);
 });
 
 describe("狭い画面", () => {

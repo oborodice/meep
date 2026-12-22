@@ -19,6 +19,7 @@ import { expectAnnounced } from "../../test/announced";
 import { leaveDeletedCategory, takeDraft } from "../categories/deleted-elsewhere";
 import { Attachments } from "../images/attach/attachments.svelte";
 import { memo } from "#shared/test/memo";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // マウスが主の端末(PC)か。開いたとき・追加したときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
@@ -561,5 +562,20 @@ describe("カテゴリが消されて、書きかけを渡すとき", () => {
     await render(MemoForm, { categoryId: "c2" });
     await expect.element(input).toHaveValue("");
     expect(takeDraft()?.attachments).toBe(attachments);
+  });
+});
+
+describe("指で押す大きさ", () => {
+  const height = (element: Element) => element.getBoundingClientRect().height;
+
+  it("指で触る端末(スマホ)では、追加も、左のボタンと同じく指で押す高さにする", async () => {
+    await emulateTouchScreen();
+    await render(MemoForm);
+    expect(height(addButton.element())).toBe(touchSize());
+  });
+
+  it("マウスが主の端末(PC)では、追加は低いまま(並びを詰めておく)", async () => {
+    await render(MemoForm);
+    expect(height(addButton.element())).toBeLessThan(touchSize());
   });
 });

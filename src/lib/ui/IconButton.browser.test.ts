@@ -1,10 +1,11 @@
 import { createRawSnippet } from "svelte";
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
 import { cssColor } from "../../test/color";
 import { placement, spinner } from "../../test/placement";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -56,6 +57,28 @@ it("ボタンには、渡したクラスを付け、決まった形(枠も地の
   const style = getComputedStyle(button.element());
   expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
   expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+});
+
+describe("押せる所の大きさ", () => {
+  const box = async (size: "sm" | "md") => {
+    await show({ size });
+    const { width, height } = button.element().getBoundingClientRect();
+    return [width, height];
+  };
+
+  it("指で触る端末(スマホ)では、md(上の列・書く欄・カードの下の列)を、指で押す大きさの正方形にする", async () => {
+    await emulateTouchScreen();
+    expect(await box("md")).toEqual([touchSize(), touchSize()]);
+  });
+
+  it("指で触る端末でも、sm(カードの右上)は 32px 四方のまま", async () => {
+    await emulateTouchScreen();
+    expect(await box("sm")).toEqual([32, 32]);
+  });
+
+  it("マウスが主の端末(PC)では、md も 32px 四方のまま(並びを詰めておく)", async () => {
+    expect(await box("md")).toEqual([32, 32]);
+  });
 });
 
 it("thumbnail の形では、24px の丸にし、押せる所は、アイコンを真ん中にした 32px 四方にする(指で押しやすいように)", async () => {
