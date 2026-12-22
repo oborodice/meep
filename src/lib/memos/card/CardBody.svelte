@@ -1,8 +1,8 @@
 <script lang="ts" module>
   // メモのカードの枠。全てのメモのカードとゴミ箱のカードで揃える
   export const CARD_FRAME = "card isolate bg-base-100 border border-line selected-frame";
-  // カードの中の並び。余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため)
-  export const CARD_BODY = "card-body gap-2 p-4";
+  // カードの中の並び。余白は daisyUI の既定(1.5rem)より詰める(カードが縦に大きくなりすぎ、スマホでは本文の幅も狭くなるため)。大きさは app.css の card
+  export const CARD_BODY = "card-body gap-2 p-card";
 </script>
 
 <script lang="ts">

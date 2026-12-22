@@ -9,6 +9,7 @@ import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { imageFile, nameOf, png, resizeByName, resized } from "../../test/images";
 import { REAL_RESIZE_WAIT } from "../../test/wait";
+import { spacing } from "../../test/spacing";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
@@ -84,17 +85,18 @@ it("入力欄の下の列の、左に画像を付けるボタン、右の端に�
   // 同じ列で、入力欄より下
   expect(attach.top).toBeGreaterThanOrEqual(field.bottom);
   expect(Math.abs(attach.top + attach.height / 2 - (add.top + add.height / 2))).toBeLessThan(1);
-  // 左の端と右の端(枠の線 1px と、内側の余白 16px の分だけ内側)
-  expect(attach.left - form.left).toBeCloseTo(17, 0);
-  expect(form.right - add.right).toBeCloseTo(17, 0);
-  expect(form.bottom - add.bottom).toBeCloseTo(17, 0);
+  // 左・右・下の端(枠の線 1px と、内側の余白の分だけ内側)
+  const inset = 1 + spacing("card");
+  expect(attach.left - form.left).toBeCloseTo(inset, 0);
+  expect(form.right - add.right).toBeCloseTo(inset, 0);
+  expect(form.bottom - add.bottom).toBeCloseTo(inset, 0);
 });
 
-it("内側の余白は、メモのカードと同じ16px(本文の書き出し・下の列の位置が、書く欄とカードでそろうように)", async () => {
+it("内側の余白は、メモのカードと同じ(本文の書き出し・下の列の位置が、書く欄とカードでそろうように)", async () => {
   await render(MemoForm);
   const style = getComputedStyle(input.element().closest("form")!);
   expect([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft]).toEqual(
-    Array(4).fill("16px"),
+    Array(4).fill(`${spacing("card")}px`),
   );
 });
 

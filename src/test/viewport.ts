@@ -8,6 +8,9 @@ export const DEFAULT_SIZE: Size = { width: 414, height: 896 };
 // 狭い画面(スマホ。サイドバーを引き出して使う、768px 未満)と、広い画面(PC)
 export const NARROW: Size = { width: 400, height: 800 };
 export const WIDE: Size = { width: 1200, height: 800 };
+// 狭い画面と広い画面の境目の、すぐ手前と、ちょうど
+export const WIDEST_NARROW: Size = { width: 767, height: 800 };
+export const NARROWEST_WIDE: Size = { width: 768, height: 800 };
 
 let changed = false;
 

@@ -19,11 +19,20 @@
   --color-line-strong: color-mix(in oklab, var(--color-base-content) 60%, transparent);
 }
 
-/* 一覧の列(書く欄・カード)の最も広い幅と、その左右の余白。
-   画面の下に重ねる知らせの幅も、この2つから決める(Notices.svelte) */
+/* 一覧の列(書く欄・カード)の最も広い幅と、その周りの余白(書く欄と一覧の間も同じ)、書く欄・カードの内側の余白。
+   画面の下に重ねる知らせの幅も、列の幅と余白から決める(Notices.svelte)。
+   狭い画面(768px 未満。スマホ)では、余白を 12px、カードの内側を 8px に詰める。16px のままでは、1画面に出せるメモが少なく、
+   本文の幅も狭かったため。内側が 8px でも、本文には入力欄の余白(12px)が付くので、枠に寄らない。広い画面は 16px のまま */
 @theme {
   --container-column: 36rem;
   --spacing-gutter: 1rem;
+  --spacing-card: 1rem;
+}
+:root {
+  @variant max-md {
+    --spacing-gutter: 0.75rem;
+    --spacing-card: 0.5rem;
+  }
 }
 
 /* 指で押す所の大きさ。マウスが主の端末(pointer: fine)でない、指で触る端末(スマホ)では、小さい行・ボタンの高さ・幅をこれにする

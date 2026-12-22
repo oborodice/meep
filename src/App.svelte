@@ -132,7 +132,7 @@
            端末に溜まり続けるため(端末に保存する形を変える版では、更新したときに消える)。同期の知らせの更新ボタンは、この外(Notices.svelte)に置く -->
       <!-- 縦に並べ、残りの高さまで広げる(メモがないときの文言を、残りの高さの上下の真ん中に出すため) -->
       <div
-        class="flex flex-1 flex-col gap-4"
+        class="flex flex-1 flex-col gap-gutter"
         style:padding-bottom="{noticesSpace}px"
         inert={syncStatus.outdated}
       >

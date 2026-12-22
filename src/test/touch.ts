@@ -3,6 +3,7 @@
 // CSSのメディアの条件(`@media` の `hover` 等)を直接替える `Emulation.setEmulatedMedia` では、`hover` は替わらなかった(2026-12-07に確かめた)
 import { onTestFinished } from "vitest";
 import { chromium } from "./chromium";
+import { spacing } from "./spacing";
 
 export async function emulateTouchScreen(): Promise<void> {
   const session = chromium();
@@ -14,10 +15,5 @@ export async function emulateTouchScreen(): Promise<void> {
 
 // 指で押す所の大きさ(px。app.css の touch)。測るテストが、数を書き写さずに比べるため
 export function touchSize(): number {
-  const probe = document.createElement("div");
-  probe.style.height = "var(--spacing-touch)";
-  document.body.append(probe);
-  const size = probe.getBoundingClientRect().height;
-  probe.remove();
-  return size;
+  return spacing("touch");
 }
