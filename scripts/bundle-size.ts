@@ -1,10 +1,10 @@
-// 使い方: node scripts/bundle-size.ts [<ref>]
 // アプリをビルドして、ブラウザに届く JS と CSS の大きさ (gzip) を出す。上限とは比べない:
 // 変更の前と後で流して比べる(ファイル名の違いで、数バイトは揺れる)。<ref> を渡すと、その版を一時的な worktree でビルドする
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { readArgs, showUsage } from "./args.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = "usage: node scripts/bundle-size.ts [<ref>]";
@@ -91,19 +91,23 @@ export function bundleSize(
   }
 }
 
-if (import.meta.main) {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error(USAGE);
-    process.exit(2);
+// 終わりの番号を返す
+export function main(args: string[], shell: Shell, makeTemp?: () => string): number {
+  const read = readArgs({}, (parsed) => parsed.positionals.length <= 1, args);
+  if ("help" in read) return showUsage(USAGE, read);
+  const { positionals } = read;
+  try {
+    console.log(bundleSize(shell, positionals[0], makeTemp));
+    return 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    return 1;
   }
+}
+
+if (import.meta.main) {
   // 途中で止めても(Ctrl-C)、すぐには終わらず、動いているコマンドが止まった後に worktree を消してから終わる
   process.on("SIGINT", () => {});
   process.on("SIGTERM", () => {});
-  try {
-    console.log(bundleSize(realShell, args[0]));
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  }
+  process.exitCode = main(process.argv.slice(2), realShell);
 }

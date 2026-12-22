@@ -1,13 +1,22 @@
-// 使い方: node setup-worktree.ts --new <branch>(新しい作業) | node setup-worktree.ts <branch>(続きの作業)
 // 新しい作業は origin/main から作り、続きの作業は origin のブランチを取り出す。
 // ほかの作業の worktree・ブランチを取り違えたり、ほかのエージェントが使っている worktree に入ったりしないよう、合わないときは止まる。
 // 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = "usage: setup-worktree.ts --new <branch> | setup-worktree.ts <branch>";
+const USAGE = [
+  "usage: node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch>",
+  "       node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>",
+].join("\n");
 const LOCK_REASON = ["--reason", "work-issue"];
+
+export interface Work {
+  branch: string;
+  // 新しい作業 (--new) か、続きの作業か
+  isNew: boolean;
+}
 
 export interface Worktree {
   path: string;
@@ -18,11 +27,8 @@ export interface Worktree {
 export function setupWorktree(
   shell: Shell,
   exists: (path: string) => boolean,
-  args: string[],
+  { branch, isNew }: Work,
 ): Worktree {
-  const isNew = args[0] === "--new";
-  const branch = isNew ? args[1] : args[0];
-  if (!branch) throw new Error(USAGE);
   if (branch.includes("/")) throw new Error(`branch name without '/': ${branch}`);
 
   const top = dirname(
@@ -70,13 +76,27 @@ export function setupWorktree(
   return { path, reused: false };
 }
 
-if (import.meta.main) {
+// 終わりの番号を返す
+export function main(args: string[], shell: Shell, exists: (path: string) => boolean): number {
+  const read = readArgs(
+    { new: { type: "boolean" } },
+    (parsed) => parsed.positionals.length === 1,
+    args,
+  );
+  if ("help" in read) return showUsage(USAGE, read);
+  const { values, positionals } = read;
   try {
-    const { path, reused } = setupWorktree(realShell, existsSync, process.argv.slice(2));
+    const { path, reused } = setupWorktree(shell, exists, {
+      branch: positionals[0]!,
+      isNew: values.new === true,
+    });
     if (reused) console.error(`reusing the existing worktree, at origin/${basename(path)}`);
     console.log(path);
+    return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
+    return 1;
   }
 }
+
+if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell, existsSync);

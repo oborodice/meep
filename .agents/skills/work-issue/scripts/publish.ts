@@ -1,10 +1,10 @@
-// 使い方: node publish.ts <body-file> [<title>]
 // 今のブランチを push し、PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
 // 必須の checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { setTimeout } from "node:timers/promises";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = "usage: publish.ts <body-file> [<title>]";
+const USAGE = "usage: node .claude/skills/work-issue/scripts/publish.ts <body-file> [<title>]";
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
 const SHOWN_LINES = 60;
 // push の直後は CI がまだ checks を出しておらず、--watch は「checks がない」ですぐ終わる。出るまで、この間を置いて見直す
@@ -107,22 +107,30 @@ export async function waitForChecks(
   return { passed, failedLogs };
 }
 
-if (import.meta.main) {
-  const [body, title] = process.argv.slice(2);
-  if (!body) {
-    console.error(USAGE);
-    process.exit(1);
-  }
+// pause は、checks が出るのを待つ間。終わりの番号を返す
+export async function main(
+  args: string[],
+  shell: Shell,
+  pause: () => Promise<void>,
+): Promise<number> {
+  const read = readArgs({}, (parsed) => [1, 2].includes(parsed.positionals.length), args);
+  if ("help" in read) return showUsage(USAGE, read);
+  const { positionals } = read;
+  const [body, title] = positionals as [string, string?];
   try {
-    const { number, url } = openPullRequest(realShell, body, title);
+    const { number, url } = openPullRequest(shell, body, title);
     console.log(url);
-    const { passed, failedLogs } = await waitForChecks(realShell, number, () =>
-      setTimeout(CHECKS_START_MS),
-    );
+    const { passed, failedLogs } = await waitForChecks(shell, number, pause);
     for (const log of failedLogs) console.log(log);
-    if (!passed) process.exit(1);
+    return passed ? 0 : 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
+    return 1;
   }
+}
+
+if (import.meta.main) {
+  process.exitCode = await main(process.argv.slice(2), realShell, () =>
+    setTimeout(CHECKS_START_MS),
+  );
 }

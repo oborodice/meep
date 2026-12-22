@@ -42,7 +42,7 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 Implement the change and its tests.
 
 - Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts <file> <search> <replace> <test-file>…` from the repository's root. A change with no new test needs no break check; say so under "Checked".
-  - It replaces the one occurrence of `<search>`, runs the tests and reports whether they caught the break.
+  - It replaces the one occurrence of `<search>`, runs the tests and reports whether they caught the break. When `<search>` or `<replace>` starts with `-`, put `--` before the arguments.
   - For several breaks, write them to a list file in the scratchpad and pass it with `--list`; `node scripts/break-check.ts --help` shows the file's shape. It tries each break in turn and prints a line for each: caught (with the failing tests), not caught, or not run (with the reason).
   - Your worktree is the copy of the project that AGENTS.md asks you to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
@@ -50,7 +50,7 @@ Implement the change and its tests.
 - A check that covers every test (shared test setup, such as a guard in `src/test/browser-setup.ts`) has no test of its own: write a temporary test that should trip it, see it fail, then delete that test.
 - A change with no code a test can cover (workflows, config): check it with the tool that reads it, such as actionlint, and see that tool catch a deliberate mistake.
 - Measure the numbers the change sets, as AGENTS.md asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
-- Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests.
+- Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name this skill's own tests by their `.agents/skills/work-issue/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - Before adding a package, or when the change ships more code, run the scripts that AGENTS.md names (Dependencies, Platform), and put what they print under "Decisions" and "Checked".
 - After changing what the page loads (another origin, another WebAssembly module), check for CSP violations under `npm run preview`: the dev server doesn't apply `_headers`.
 

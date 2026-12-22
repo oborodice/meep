@@ -1,9 +1,9 @@
-// 使い方: node read-record.ts <issue> [<pr>]
 // issue と PR の記録(本文・コメント・レビューのコメント・コミット・差分の一覧)を、まとめて出す
 import { writeSync } from "node:fs";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = "usage: read-record.ts <issue> [<pr>]";
+const USAGE = "usage: node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]";
 const COMMENTS = '(.comments[] | "--- \\(.author.login):\\n\\(.body)\\n")';
 const ISSUE = `"\\(.title) [\\(.state)]\\n\\n\\(.body)\\n", ${COMMENTS}`;
 const PR = `"\\(.title) [\\(.state)] \\(.headRefName)\\n\\n\\(.body)\\n", ${COMMENTS}`;
@@ -44,12 +44,16 @@ export function readRecord(
   });
 }
 
+// 終わりの番号を返す
+export function main(args: string[], shell: Shell, print: (line: string) => void): number {
+  const read = readArgs({}, (parsed) => [1, 2].includes(parsed.positionals.length), args);
+  if ("help" in read) return showUsage(USAGE, read);
+  const { positionals } = read;
+  const [issue, pr] = positionals as [string, string?];
+  return readRecord(shell, print, issue, pr) ? 0 : 1;
+}
+
 if (import.meta.main) {
-  const [issue, pr] = process.argv.slice(2);
-  if (!issue) {
-    console.error(USAGE);
-    process.exit(1);
-  }
   // gh の出力と順が入れ替わらないよう、見出しは待たずに書き出す(パイプへの console.log は、後から書かれることがある)
-  if (!readRecord(realShell, (line) => writeSync(1, `${line}\n`), issue, pr)) process.exit(1);
+  process.exitCode = main(process.argv.slice(2), realShell, (line) => writeSync(1, `${line}\n`));
 }

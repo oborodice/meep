@@ -3,8 +3,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { breakCheck, checkList, readList, type Break, type TestRun } from "./break-check.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { breakCheck, checkList, main, readList, type Break, type TestRun } from "./break-check.ts";
+import type { Attempt, Shell } from "./shell.ts";
+import { fakeShell } from "./test/fake-shell.ts";
 
 const ORIGINAL = "export const limit = a < b;\n";
 const FAILED = [" FAIL  |unit| a.test.ts > 上限を守る", "", " Tests  1 failed | 3 passed (4)"].join(
@@ -212,6 +214,109 @@ describe("readList", () => {
   });
 });
 
+describe("main", () => {
+  const CAUGHT = { succeeded: false, output: FAILED, stopped: false };
+  const MISSED = { succeeded: true, output: " Tests  4 passed (4)", stopped: false };
+
+  // テストを流す代わりに、流したコマンドとその時のファイルの中身を覚え、決めた結果を返す(配列なら、流した回ごとに順に)
+  function vitestShell(results: Attempt | Attempt[]): Shell & { seen: string[] } {
+    const seen: string[] = [];
+    const left = Array.isArray(results) ? [...results] : undefined;
+    const attempt = (command: string, args: string[]) => {
+      seen.push(`${[command, ...args].join(" ")}: ${readFileSync(file, "utf8")}`);
+      return left ? left.shift()! : (results as Attempt);
+    };
+    return { ...fakeShell([]), attempt, seen };
+  }
+
+  // 一覧のファイルを書き、その道のりを返す
+  function writeList(list: unknown): string {
+    const listFile = join(dir, "breaks.json");
+    writeFileSync(listFile, JSON.stringify(list));
+    return listFile;
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("壊し方を1つ渡せば、そのファイルを壊して、渡したテストを流し、見つけたテストを出す", () => {
+    const shell = vitestShell(CAUGHT);
+    expect(main([file, "<", "<=", "a.test.ts", "b.test.ts"], shell)).toBe(0);
+    expect(shell.seen).toEqual([
+      "npx vitest run a.test.ts b.test.ts: export const limit = a <= b;\n",
+    ]);
+    expect(console.log).toHaveBeenCalledWith(
+      "caught: the tests fail with the break\n FAIL  |unit| a.test.ts > 上限を守る",
+    );
+  });
+
+  it("壊し方を1つ渡し、テストが見つけなければ、1 で終わる", () => {
+    expect(main([file, "<", "<=", "a.test.ts"], vitestShell(MISSED))).toBe(1);
+  });
+
+  it("壊し方を1つ渡し、試せなければ、理由を出して 2 で終わる", () => {
+    const shell = vitestShell(CAUGHT);
+    expect(main([file, "<=", "<", "a.test.ts"], shell)).toBe(2);
+    expect(shell.seen).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(`'<=' occurs 0 times in ${file}, not once`);
+  });
+
+  it("--list で一覧のファイルを渡せば、壊し方ごとに、そのテストを流し、結果を出す", () => {
+    const listFile = writeList([
+      { file, search: "<", replace: "<=", tests: ["a.test.ts"] },
+      { file, search: "b;", replace: "c;", tests: ["b.test.ts", "c.test.ts"] },
+    ]);
+    const shell = vitestShell(CAUGHT);
+    expect(main(["--list", listFile], shell)).toBe(0);
+    expect(shell.seen).toEqual([
+      "npx vitest run a.test.ts: export const limit = a <= b;\n",
+      "npx vitest run b.test.ts c.test.ts: export const limit = a < c;\n",
+    ]);
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringMatching(/\n2 breaks: 2 caught, 0 not caught, 0 not run$/),
+    );
+  });
+
+  it("--list の壊し方を、テストが見つけなければ、1 で終わる", () => {
+    const listFile = writeList([{ ...toLessOrEqual, tests: ["a.test.ts"] }]);
+    expect(main(["--list", listFile], vitestShell(MISSED))).toBe(1);
+  });
+
+  it("--list の途中で止められれば(Ctrl-C)、残りは試さずに、1 で終わる", () => {
+    const listFile = writeList([
+      { ...toLessOrEqual, tests: ["a.test.ts"] },
+      { ...toLessOrEqual, tests: ["b.test.ts"] },
+    ]);
+    const shell = vitestShell([{ ...CAUGHT, stopped: true }, CAUGHT]);
+    expect(main(["--list", listFile], shell)).toBe(1);
+    expect(shell.seen).toHaveLength(1);
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining("stopped during this break"));
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining("stopped before this break"));
+  });
+
+  it("--list の一覧が読めなければ、テストを流さずに、2 で終わる", () => {
+    const shell = vitestShell(CAUGHT);
+    expect(main(["--list", writeList([])], shell)).toBe(2);
+    expect(shell.seen).toEqual([]);
+  });
+
+  it.each([
+    [["a.ts", "<", "<="]],
+    [["--list"]],
+    [["--list", "breaks.json", "a.test.ts"]],
+    [["a.ts", "-1", "1", "a.test.ts"]],
+  ])("引数が %j なら、テストを流さずに、使い方を出して 2 で終わる", (args) => {
+    const shell = vitestShell(CAUGHT);
+    expect(main(args, shell)).toBe(2);
+    expect(shell.seen).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("usage: node scripts/break-check.ts"),
+    );
+  });
+});
+
 describe("使い方", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const run = (...args: string[]) =>
@@ -229,7 +334,7 @@ describe("使い方", () => {
 
   it("引数が違えば、--help と同じ使い方を出して止める", () => {
     const help = run("--help").stdout;
-    const { status, stderr } = run("--list");
+    const { status, stderr } = run("--list", "breaks.json", "a.test.ts");
     expect(stderr).toBe(help);
     expect(status).toBe(2);
   });

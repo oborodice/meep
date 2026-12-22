@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { CHECKS_START_TRIES, openPullRequest, waitForChecks } from "./publish.ts";
+import { describe, expect, it, vi } from "vitest";
+import { CHECKS_START_TRIES, main, openPullRequest, waitForChecks } from "./publish.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const LIST = "gh pr list --head fix --state open --json number --jq .[0].number // empty";
@@ -119,4 +119,64 @@ describe("waitForChecks", () => {
     expect(first).not.toContain("line 1");
     expect(failedLogs[1]).toBe("=== failed job 222\nError: boom");
   });
+});
+
+describe("main", () => {
+  // ほかのテストと違う PR の番号と本文のファイル
+  const CREATE = "gh pr create --base main --head fix --title 題 --body-file round.md";
+  const NEW_URL = "https://github.com/owner/repo/pull/57";
+
+  it("本文と題を渡せば、その本文と題で PR を作り、その PR の CI が通るのを待つ", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([], { [CREATE]: NEW_URL });
+    expect(await main(["round.md", "題"], shell, fakePause(shell.ran))).toBe(0);
+    expect(shell.ran).toContain(CREATE);
+    expect(shell.ran).toContain("gh pr checks 57 --watch --required");
+    expect(console.log).toHaveBeenCalledWith(NEW_URL);
+  });
+
+  it("本文だけを渡せば、開いた PR の本文だけを書き換える", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([], { [LIST]: "42" });
+    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(0);
+    expect(shell.ran).toContain("gh pr edit 42 --body-file round.md");
+  });
+
+  it("必須の checks がまだ出ていなければ、渡した間を置く", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([REPORTED], { [LIST]: "42" });
+    await main(["round.md"], shell, fakePause(shell.ran));
+    expect(shell.ran).toContain("(pause)");
+  });
+
+  it("必須の checks が落ちれば、落ちた job のログを出して、1 で終わる", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([WATCH, SHOW], {
+      [LIST]: "42",
+      [FAILED_JOBS]: "111",
+      "gh run view --job 111 --log-failed": "Error: boom",
+    });
+    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(console.log).toHaveBeenCalledWith("=== failed job 111\nError: boom");
+  });
+
+  it("PR を作れなければ、理由を出して 1 で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([]);
+    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(console.error).toHaveBeenCalledWith("a new pull request needs a title");
+  });
+
+  it.each([[[]], [["round.md", "題", "副題"]], [["--draft", "round.md"]]])(
+    "引数が %j なら、何も送らずに、使い方を出して 2 で終わる",
+    async (args) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const shell = fake([]);
+      expect(await main(args, shell, fakePause(shell.ran))).toBe(2);
+      expect(shell.ran).toEqual([]);
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining("usage: node .claude/skills/work-issue/scripts/publish.ts"),
+      );
+    },
+  );
 });

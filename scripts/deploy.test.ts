@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { deploy } from "./deploy.ts";
+import { describe, expect, it, vi } from "vitest";
+import { deploy, main } from "./deploy.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 
 const BUILD = "npm run build";
@@ -42,4 +42,33 @@ describe("デプロイ", () => {
     expect(() => deploy(shell, "meep")).toThrow('"meep"');
     expect(changes(shell.ran)).toEqual([BUILD, DEPLOY]);
   });
+});
+
+describe("main", () => {
+  it("読んだ名前の D1 を探して、デプロイする", async () => {
+    const list = "cf d1 list --name memo-test --quiet";
+    const shell = fakeShell([], { [list]: JSON.stringify([{ uuid: "id-9", name: "memo-test" }]) });
+    expect(await main([], shell, async () => "memo-test")).toBe(0);
+    expect(shell.ran).toEqual([BUILD, list, "cf d1 migrations apply id-9", DEPLOY]);
+  });
+
+  it("デプロイが落ちれば、理由を出して 1 で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell([BUILD]);
+    expect(await main([], shell, async () => "memo-test")).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(`Failed: ${BUILD}`);
+  });
+
+  it.each([[["production"]], [["--force"]]])(
+    "引数が %j なら、名前も読まずに、使い方を出して 2 で終わる",
+    async (args) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const shell = fakeShell([]);
+      const loadName = vi.fn(async () => "memo-test");
+      expect(await main(args, shell, loadName)).toBe(2);
+      expect(shell.ran).toEqual([]);
+      expect(loadName).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: npm run deploy"));
+    },
+  );
 });
