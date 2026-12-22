@@ -660,11 +660,10 @@ describe("サインイン画面との切り替えで、選んでいる場所", (
     },
   );
 
-  it("開いたときのサインイン画面では、パスフレーズの欄を選ばない(スマホでキーボードが出て邪魔なため)", async () => {
+  it("開いたときのサインイン画面では、パスフレーズの欄を選ぶ(PC)", async () => {
     fakeSession.signInRequired = true;
     await render(App);
-    await expect.element(signInForm).toBeInTheDocument();
-    expect(document.activeElement).toBe(document.body);
+    await expect.element(signInForm).toHaveFocus();
   });
 
   it("サインインしたら、今の画面の見出しを選ぶ(押したボタンは画面ごと消えるため。書く欄のない画面でも)", async () => {

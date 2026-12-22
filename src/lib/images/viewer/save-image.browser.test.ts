@@ -4,12 +4,8 @@ import { webp } from "../../../test/images";
 import { imageFileName, saveImage } from "./save-image";
 import { hasFinePointer } from "../../focus/pointer";
 
-vi.mock("../../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
-
 // マウスが主の端末(PC)か。共有の画面を開くか、ダウンロードするかが変わる(見分け方は pointer のテストで確かめている)
-function pointerIsFine(fine: boolean) {
-  vi.mocked(hasFinePointer).mockReturnValue(fine);
-}
+vi.mock("../../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // 共有の画面(Web Share)をまねる。canShare: ファイルを渡せるか。share: 開いたときの動き
 function stubShare(canShare: boolean, share: (data: ShareData) => Promise<void> = async () => {}) {
@@ -22,6 +18,7 @@ function stubShare(canShare: boolean, share: (data: ShareData) => Promise<void> 
 let downloads: { name: string; href: string }[];
 
 beforeEach(() => {
+  vi.mocked(hasFinePointer).mockReturnValue(true);
   downloads = [];
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
     this: HTMLAnchorElement,
@@ -32,7 +29,6 @@ beforeEach(() => {
 
 describe("saveImage", () => {
   it("マウスが主の端末(PC)では、共有の画面を出せても、ファイルとしてダウンロードする", async () => {
-    pointerIsFine(true);
     const share = stubShare(true);
     await saveImage(webp(), "a.webp");
     expect(share).not.toHaveBeenCalled();
@@ -40,7 +36,7 @@ describe("saveImage", () => {
   });
 
   it("スマホでは、共有の画面を開き、画像を名前を付けたファイルで渡す(ダウンロードはしない)", async () => {
-    pointerIsFine(false);
+    vi.mocked(hasFinePointer).mockReturnValue(false);
     const share = stubShare(true);
     const blob = webp();
     await saveImage(blob, "a.webp");
@@ -51,7 +47,7 @@ describe("saveImage", () => {
   });
 
   it("共有の画面を閉じた(やめた)ときは、何もしない", async () => {
-    pointerIsFine(false);
+    vi.mocked(hasFinePointer).mockReturnValue(false);
     stubShare(true, async () => {
       throw new DOMException("やめた", "AbortError");
     });
@@ -60,7 +56,7 @@ describe("saveImage", () => {
   });
 
   it("共有の画面を出せなかったときは、ダウンロードに切り替える", async () => {
-    pointerIsFine(false);
+    vi.mocked(hasFinePointer).mockReturnValue(false);
     silenceErrors();
     stubShare(true, async () => {
       throw new DOMException("許可されない", "NotAllowedError");
@@ -70,7 +66,7 @@ describe("saveImage", () => {
   });
 
   it("スマホでも、共有の画面でファイルを渡せないブラウザでは、ダウンロードする", async () => {
-    pointerIsFine(false);
+    vi.mocked(hasFinePointer).mockReturnValue(false);
     const share = stubShare(false);
     await saveImage(webp(), "a.webp");
     expect(share).not.toHaveBeenCalled();

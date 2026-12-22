@@ -18,6 +18,7 @@ import { expectAnnounced } from "../../test/announced";
 import { leaveDeletedCategory, takeDraft } from "../categories/deleted-elsewhere";
 import { Attachments } from "../images/attach/attachments.svelte";
 
+// マウスが主の端末(PC)か。開いたときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
@@ -67,13 +68,8 @@ function pressEnterWith(modifier: string) {
   return userEvent.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
 }
 
-// マウスが主の端末(PC)か。開いたときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
-function pointerIsFine(fine: boolean) {
-  vi.mocked(hasFinePointer).mockReturnValue(fine);
-}
-
 beforeEach(() => {
-  pointerIsFine(true);
+  vi.mocked(hasFinePointer).mockReturnValue(true);
 });
 
 it("入力欄の下の列の、左に画像を付けるボタン、右の端に追加を置く(どちらも枠の中)", async () => {
@@ -287,7 +283,7 @@ describe("開いたとき", () => {
   });
 
   it("スマホでは、入力欄を選ばない(開くたびにキーボードが出ないように)", async () => {
-    pointerIsFine(false);
+    vi.mocked(hasFinePointer).mockReturnValue(false);
     await render(MemoForm);
     await expect.element(input).not.toHaveFocus();
   });
@@ -490,7 +486,7 @@ describe("カテゴリが消されて、書きかけを渡すとき", () => {
   });
 
   it("全てのメモの書く欄は、渡された本文・画像を続け、選んでいたなら、スマホでも入力欄を選ぶ。取り消しの履歴は持ち越さない", async () => {
-    pointerIsFine(false);
+    vi.mocked(hasFinePointer).mockReturnValue(false);
     resizeQuickly();
     const attachments = new Attachments();
     await attachments.add([await png("a")]);

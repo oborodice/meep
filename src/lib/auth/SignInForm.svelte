@@ -8,6 +8,7 @@
   import ErrorLine from "../ui/ErrorLine.svelte";
   import LiveRegion from "../ui/LiveRegion.svelte";
   import { onMount } from "svelte";
+  import { hasFinePointer } from "../focus/pointer";
 
   // interrupted: いつもの画面を使っている途中に、サーバがサインインを求めて(401)切り替わったか
   let { interrupted = false }: { interrupted?: boolean } = $props();
@@ -23,10 +24,10 @@
   let input: HTMLInputElement;
 
   // 使っている途中に切り替わったら、パスフレーズの欄を選ぶ。選んでいた所はいつもの画面ごと消え、選択がページの頭に落ちて、
-  // キーボード・読み上げでは何が起きたか分からないため。初めて開いたときは選ばない(何も選んでいないので落ちる所がなく、
-  // スマホでは開いただけでキーボードが出て邪魔なため)
+  // キーボード・読み上げでは何が起きたか分からないため。初めて開いたときは、マウスが主の端末でだけ選ぶ(すぐ打ち始められるように。
+  // スマホでは開いただけでキーボードが出て邪魔なため選ばない)
   onMount(() => {
-    if (interrupted) input.focus();
+    if (interrupted || hasFinePointer()) input.focus();
   });
 
   // 失敗ごとの文。画面が古いときは、文の終わりに更新ボタンを続ける
