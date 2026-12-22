@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
@@ -8,6 +8,7 @@ import { normalSpeedAnimations } from "../../test/chromium";
 import { focusStandIn } from "../../test/stand-in";
 import { animationsDone } from "../../test/wait";
 import { borderContrast } from "../../test/color";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -49,6 +50,25 @@ it.each(["light", "dark"])(
     expect(await borderContrast(undoButton.element())).toBeGreaterThanOrEqual(3);
   },
 );
+
+describe("「元に戻す」の高さ", () => {
+  const height = async () => {
+    fakeMemos.justTrashed = "a";
+    await render(UndoTrash);
+    // 出るときの動き(小さい所から現れる)が終わってから測る
+    await animationsDone(notice.element());
+    return undoButton.element().getBoundingClientRect().height;
+  };
+
+  it("指で触る端末(スマホ)では、指で押す高さにする", async () => {
+    await emulateTouchScreen();
+    expect(await height()).toBe(touchSize());
+  });
+
+  it("マウスが主の端末(PC)では、低いまま", async () => {
+    expect(await height()).toBeLessThan(touchSize());
+  });
+});
 
 it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
   fakeMemos.justTrashed = "a";

@@ -7,6 +7,7 @@ import { quietPeriod } from "../../test/wait";
 import { spinner } from "../../test/placement";
 import { leadingWarning } from "../../test/warning";
 import { allowFocusLoss } from "../../test/focus-guard";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // サインアウトの行き先。サーバとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
 vi.mock("./sign-out", () => ({ signOut: vi.fn(), keepUnsent: vi.fn() }));
@@ -49,6 +50,21 @@ describe("確かめ", () => {
     await signOutButton.click();
     await confirmDialog.getByRole("button", { name: "キャンセル" }).click();
     expect(signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("高さ", () => {
+  const height = () => signOutButton.element().getBoundingClientRect().height;
+
+  it("指で触る端末(スマホ)では、指で押す高さにする", async () => {
+    await emulateTouchScreen();
+    await render(SignOutButton);
+    expect(height()).toBe(touchSize());
+  });
+
+  it("マウスが主の端末(PC)では、低いまま", async () => {
+    await render(SignOutButton);
+    expect(height()).toBeLessThan(touchSize());
   });
 });
 
