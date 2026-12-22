@@ -1,6 +1,6 @@
 # Reviewing a change
 
-Before opening a pull request, check the whole diff against the sections of [AGENTS.md](../AGENTS.md) it touches, and against the lists below.
+Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, and the lists below.
 
 ## Tests
 
