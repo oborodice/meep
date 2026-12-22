@@ -11,6 +11,7 @@ import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
 import { overlaps } from "../../../test/overlaps";
 import { pressArea } from "../../../test/press-area";
+import { emulateMedia } from "../../../test/chromium";
 import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
@@ -907,16 +908,16 @@ describe("指で触る端末(スマホ)での、ボタンの大きさと場所",
   beforeEach(emulateTouchScreen);
 
   const square = () => ({ width: touchSize(), height: touchSize() });
-  const removeImageButton = page.getByRole("button", { name: "画像4を削除" });
+  const removeImageButton = (image: string) => page.getByRole("button", { name: `${image}を削除` });
 
   it("「×」は、指で押す大きさにし、本文の欄にも、すぐ下の画像の「×」にも掛からない(本文の右の端を押して、削除しないように。1行のメモでも)", async () => {
     await shown("本文", { images: ["i1", "i2", "i3", "i4"].map((id) => memoImage(id)) });
     await input.click();
-    await expect.element(removeImageButton).toBeVisible();
+    await expect.element(removeImageButton("画像4")).toBeVisible();
     const area = pressArea(deleteButton.element());
     expect(area).toMatchObject(square());
     expect(overlaps(area, textarea().getBoundingClientRect())).toBe(false);
-    expect(overlaps(area, pressArea(removeImageButton.element()))).toBe(false);
+    expect(overlaps(area, pressArea(removeImageButton("画像4").element()))).toBe(false);
   });
 
   it.each([
@@ -954,6 +955,37 @@ describe("指で触る端末(スマホ)での、ボタンの大きさと場所",
       expect(button.top - card.top).toBeCloseTo(inset, 0);
     },
   );
+
+  describe("「リンクを開く」を、本文の最後から2行目の URL の下に出したとき", () => {
+    const LINK = "https://example.com";
+    const openLink = page.getByRole("link", { name: /^リンクを開く/ });
+
+    // before の後の行に URL、その次に最後の行を置いたカードを出し、カーソルを URL の上に置く
+    async function shownWithLink(before: string, images: Memo["images"] = []) {
+      await shown(`${before}\n${LINK}\n最後の行`, { images });
+      await input.click();
+      const at = before.length + 5;
+      textarea().setSelectionRange(at, at);
+      await expect.element(openLink).toBeVisible();
+    }
+
+    it("すぐ下の画像の「×」の押せる所は、狭くならない(重なる所は「×」が受ける)", async () => {
+      await shownWithLink("1行目", [memoImage("i1")]);
+      const remove = removeImageButton("画像1").element();
+      const { width, height } = pressArea(remove);
+      textarea().setSelectionRange(0, 0);
+      await expect.element(openLink).not.toBeInTheDocument();
+      expect(pressArea(remove)).toMatchObject({ width, height });
+    });
+
+    it("押せる所は、折りたたむボタンに掛からない(隣を押し間違えないように)", async () => {
+      await shownWithLink(lines(10));
+      const fold = page.getByRole("button", { name: /を折りたたむ$/ }).element();
+      expect(pressArea(openLink.element()).bottom).toBeLessThanOrEqual(
+        fold.getBoundingClientRect().top,
+      );
+    });
+  });
 });
 
 describe("削除のボタン", () => {
@@ -1124,6 +1156,20 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).toBeVisible();
     textarea().setSelectionRange(0, 0);
     await expect.element(bubble).not.toBeInTheDocument();
+  });
+
+  it("ハイコントラストの表示でも、本文の URL の下線より手前に出す(下線は、そこでは入力欄より手前に描くため)", async () => {
+    await emulateMedia([{ name: "forced-colors", value: "active" }]);
+    await shown(`${WITH_LINK}\n次の行`);
+    await cursorAt(IN_URL);
+    await expect.element(bubble).toBeVisible();
+    // 下線の層は押しても素通りするため、どちらが手前かを測る間だけ、押せるようにする
+    const underlines = input.element().parentElement!.querySelector<HTMLElement>("[aria-hidden]")!;
+    underlines.style.pointerEvents = "auto";
+    const box = bubble.element().getBoundingClientRect();
+    const x = (box.left + box.right) / 2;
+    // 層は入力欄の中だけにあるため、吹き出しの、入力欄に重なる上の端の近くで見る
+    expect(document.elementFromPoint(x, box.top + 3)).toBe(bubble.element());
   });
 
   it("出している間だけ、入力欄の説明に案内を足す(長すぎるときの知らせの説明は残す)", async () => {

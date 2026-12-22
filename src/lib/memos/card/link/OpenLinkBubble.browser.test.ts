@@ -1,7 +1,9 @@
-import { expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { pressArea } from "../../../../test/press-area";
 import { focusStandIn } from "../../../../test/stand-in";
+import { emulateTouchScreen, touchSize } from "../../../../test/touch";
 import { quietPeriod } from "../../../../test/wait";
 import { LinkBubble } from "./link-bubble.svelte";
 import OpenLinkBubble from "./OpenLinkBubble.svelte";
@@ -13,13 +15,17 @@ const WITH_LINK = `見て ${LINK} です`;
 const IN_URL = 10;
 const link = page.getByRole("link", { name: `リンクを開く（新しいタブ）: ${LINK}` });
 
-// カーソルを URL の上に置いた入力欄と、吹き出しを出す。
+// カーソルを URL の上に置いた入力欄(本文は value)と、吹き出しを出す。
 // 返す other は、入力欄・吹き出しのほかに選べる所
-async function shown() {
+async function shown(value = WITH_LINK) {
   const other = focusStandIn();
   const textarea = document.body.appendChild(document.createElement("textarea"));
   onTestFinished(() => textarea.remove());
-  textarea.value = WITH_LINK;
+  textarea.value = value;
+  // 上に出す吹き出しも、周りごと画面の中に入るよう、画面の上の端から離す
+  textarea.style.marginTop = "80px";
+  // WITH_LINK が1行に収まる幅にする(折り返すと、カーソルの行が最後の行でなくなるため)
+  textarea.style.width = "300px";
   // 入力欄に案内を結び付けるのは bubble.describe(MemoCard のテストで確かめている)。ここでは、結び付けた先に案内があるかを見る
   textarea.setAttribute("aria-describedby", "link-hint");
   const bubble = new LinkBubble("link-hint");
@@ -95,4 +101,37 @@ it("吹き出しから入力欄へ移っても消さず、ほかの所へ移っ�
   (link.element() as HTMLElement).focus();
   other.focus();
   await expect.element(link).not.toBeInTheDocument();
+});
+
+describe("押せる所の高さ", () => {
+  // 見た目の上・下へ、それぞれどれだけ広いか
+  const extended = () => {
+    const area = pressArea(link.element());
+    const box = link.element().getBoundingClientRect();
+    return { height: area.height, above: box.top - area.top, below: area.bottom - box.bottom };
+  };
+
+  it("指で触る端末(スマホ)では、指で押す高さにする。カーソルの行の側へは、ほとんど広げない(URL を押し直してカーソルを動かすつもりで、リンクが開かないように)", async () => {
+    await emulateTouchScreen();
+    // 最後の行では、カーソルの行の上に出る
+    await shown();
+    const { height, above, below } = extended();
+    expect(height).toBe(touchSize());
+    expect(below).toBeLessThan(4);
+    expect(above).toBeGreaterThan(below);
+  });
+
+  it("指で触る端末で、カーソルの行の下に出るとき(後ろに行が続く)も、同じく反対の側へ広げる", async () => {
+    await emulateTouchScreen();
+    await shown(`${WITH_LINK}\n次の行`);
+    const { height, above, below } = extended();
+    expect(height).toBe(touchSize());
+    expect(above).toBeLessThan(4);
+    expect(below).toBeGreaterThan(above);
+  });
+
+  it("マウスが主の端末(PC)では、見た目のまま", async () => {
+    await shown();
+    expect(extended().height).toBe(link.element().getBoundingClientRect().height);
+  });
 });
