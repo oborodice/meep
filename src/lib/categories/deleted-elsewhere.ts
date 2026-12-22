@@ -4,8 +4,13 @@ import type { Attachments } from "../images/attach/attachments.svelte";
 // カテゴリの画面は、カテゴリが消えると書く欄ごと消えるため、書きかけ(本文と、縮めている途中の画像も)と、
 // 移った訳を読み上げることを、ここに置いて渡す。利用者が自分で移った・消したときは使わない(書きかけは、そのカテゴリのものとして消す)
 
-// 書きかけ。focused: 書く欄を選んでいたか(移った先でも書く欄を選び、続けて書けるように)
-export type Draft = { body: string; attachments: Attachments; focused: boolean };
+// 書きかけ。focused: 書く欄を選んでいたか(移った先でも書く欄を選び、続けて書けるように)。
+// "text" なら入力欄、"button" なら「画像を添付」を選ぶ(スマホでボタンを選んでいたとき。入力欄を選ぶと、キーボードが出るため)
+export type Draft = {
+  body: string;
+  attachments: Attachments;
+  focused: "text" | "button" | false;
+};
 
 export const MOVED_MESSAGE = "カテゴリが削除されたため、全てのメモに移動しました。";
 

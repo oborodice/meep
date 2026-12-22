@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { quietPeriod } from "../../test/wait";
+import { fakeTouchPointer } from "../../test/touch";
 import {
+  bodyOrPicker,
+  bodyOrRow,
   cardBodyOf,
   focusCard,
   focusCardRow,
@@ -10,6 +13,9 @@ import {
   rememberCardNeighbor,
   rememberNeighbor,
 } from "./card-list-focus";
+
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
+vi.mock("../focus/pointer", { spy: true });
 
 // 画面の中身(main)に、書く欄とカード(ID ごと)の入力欄を並べる。返すのは、書く欄と各カードの本文の入力欄。
 // 行は、一覧と同じく、プログラムからだけ選べる(IncrementalList.svelte)
@@ -236,4 +242,114 @@ it("隣を探すものは、呼んだときの並びで、次、なければ前�
   expect(find((other) => other === form)).toBe(form);
   focusNeighbor();
   expect(document.activeElement).toBe(cards[1]);
+});
+
+describe("指で触る端末(スマホ)で、入力欄を選んでいなかったとき(本文を選ぶと、キーボードが出るため)", () => {
+  const ids = (...list: string[]) => list.map((id) => ({ id }));
+  const rowOf = (textarea: HTMLElement) => textarea.closest("li");
+
+  // 並べ始めてから、並びを next に変えて、書き換える前に呼ぶ
+  function change(before: string[], next: string[]) {
+    let list = ids(...before);
+    const run = followCards(() => list);
+    run();
+    list = ids(...next);
+    run();
+  }
+
+  // カードの本文の後ろに、ボタンを足す(カードの中の、入力欄でない所)
+  function buttonIn(textarea: HTMLElement): HTMLButtonElement {
+    return textarea.closest("article")!.appendChild(document.createElement("button"));
+  }
+
+  it("覚えておいた隣は、本文ではなく、その行を選ぶ", () => {
+    fakeTouchPointer();
+    const { cards } = page(["a", "b"]);
+    rememberNeighbor(cards[0]);
+    focusNeighbor();
+    expect(document.activeElement).toBe(rowOf(cards[1]));
+  });
+
+  it("隣が書く欄なら(最後のカードを消した)、書く欄ではなく、空の文言を選ぶ", () => {
+    fakeTouchPointer();
+    const main = document.createElement("main");
+    main.innerHTML =
+      '<form><textarea></textarea></form><ul><li tabindex="-1"><article data-memo-id="a"><textarea></textarea></article></li></ul>';
+    document.body.append(main);
+    rememberNeighbor(main.querySelector("article textarea")!);
+    main.querySelector("ul")!.outerHTML =
+      '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
+    focusNeighbor();
+    expect(document.activeElement).toBe(main.querySelector("p"));
+  });
+
+  it("メモの ID から、本文ではなく、そのカードの行を選ぶ", () => {
+    fakeTouchPointer();
+    const { cards } = page(["a", "b"]);
+    expect(focusCard("b")).toBe(true);
+    expect(document.activeElement).toBe(rowOf(cards[1]));
+  });
+
+  it("選んでいるカードのボタンが、カードごと消えたら、隣の行を選ぶ", async () => {
+    fakeTouchPointer();
+    const { cards } = page(["a", "b", "c"]);
+    buttonIn(cards[1]).focus();
+    change(["a", "b", "c"], ["a", "c"]);
+    rowOf(cards[1])!.remove();
+    await expect.poll(() => document.activeElement).toBe(rowOf(cards[2]));
+  });
+
+  it("隣のカードがなければ、書く欄ではなく、空の文言を選ぶ", async () => {
+    fakeTouchPointer();
+    const { cards } = page(["a"]);
+    buttonIn(cards[0]).focus();
+    change(["a"], []);
+    cards[0].closest("ul")!.outerHTML =
+      '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
+    await expect.poll(() => document.activeElement).toBe(document.querySelector("p"));
+  });
+
+  it("本文を選んでいたなら(キーボードが出ている)、隣のカードの本文を選ぶ", async () => {
+    fakeTouchPointer();
+    const { cards } = page(["a", "b"]);
+    cards[0].focus();
+    change(["a", "b"], ["b"]);
+    rowOf(cards[0])!.remove();
+    await expect.poll(() => document.activeElement).toBe(cards[1]);
+  });
+
+  it("空の文言を選んでいる間にメモが来たら、最初のカードの行を選ぶ", async () => {
+    fakeTouchPointer();
+    const main = document.createElement("main");
+    main.innerHTML = '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
+    document.body.append(main);
+    main.querySelector("p")!.focus();
+    change([], ["a"]);
+    main.innerHTML =
+      '<ul><li tabindex="-1"><article data-memo-id="a"><textarea></textarea></article></li></ul>';
+    await expect.poll(() => document.activeElement).toBe(main.querySelector("li"));
+  });
+});
+
+it("本文を選ぶ代わりの所は、入力欄を選んでよければ本文、よくなければ、そのカードの行(書く欄には行がない)", () => {
+  const { form, cards } = page(["a"]);
+  expect(bodyOrRow(cards[0], true)).toBe(cards[0]);
+  expect(bodyOrRow(cards[0], false)).toBe(cards[0].closest("li"));
+  expect(bodyOrRow(form, false)).toBeNull();
+});
+
+it("カード・書く欄が残るときに本文を選ぶ代わりの所は、同じカード・書く欄の「画像を添付」、なければ(ゴミ箱のカード)行", () => {
+  const { form, cards } = page(["a", "b"]);
+  const pickerAfter = (textarea: HTMLElement) => {
+    const picker = document.createElement("button");
+    picker.dataset.imagePick = "";
+    textarea.after(picker);
+    return picker;
+  };
+  const formPicker = pickerAfter(form);
+  const picker = pickerAfter(cards[0]);
+  expect(bodyOrPicker(cards[0], true)).toBe(cards[0]);
+  expect(bodyOrPicker(cards[0], false)).toBe(picker);
+  expect(bodyOrPicker(cards[1], false)).toBe(cards[1].closest("li"));
+  expect(bodyOrPicker(form, false)).toBe(formPicker);
 });

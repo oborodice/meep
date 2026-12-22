@@ -1,5 +1,5 @@
 import { APP_NAME } from "./lib/app-name";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
@@ -1007,7 +1007,13 @@ describe("カードの「完了」を押したときの、選んでいる場所"
     expect(document.activeElement).toBe(rowOf("a"));
   });
 
-  it("空にしたカードは消し、隣のカードの行を選ぶ", async () => {
+  // 消えたカードの隣は、端末によって本文か行を選ぶ(card-list-focus のテスト)が、「完了」の後は、どちらでも行を選ぶ。
+  // 途中で一度でも入力欄を選ぶと、スマホでは閉じたキーボードがまた出るため、最後に選んだ所だけでなく、途中も見る
+  it.each([
+    ["マウスが主の端末(PC)", false],
+    ["指で触る端末(スマホ)", true],
+  ])("%sで、空にしたカードは消し、入力欄を選ばずに、隣のカードの行を選ぶ", async (_, touch) => {
+    if (touch) fakeTouchPointer();
     fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
     // 本物と同じく、打った本文をメモに入れ、消したら一覧から外す
     fakeMemos.updateBody.mockImplementation((id: string, body: string) => {
@@ -1018,8 +1024,13 @@ describe("カードの「完了」を押したときの、選んでいる場所"
     });
     await render(App);
     await userEvent.fill(memoCards.nth(0), "");
+    const focused: EventTarget[] = [];
+    const onfocusin = (e: FocusEvent) => focused.push(e.target!);
+    document.addEventListener("focusin", onfocusin);
+    onTestFinished(() => document.removeEventListener("focusin", onfocusin));
     await page.getByRole("button", { name: "完了" }).click();
     await expect.poll(() => document.activeElement).toBe(rowOf("b"));
+    expect(focused.filter((target) => target instanceof HTMLTextAreaElement)).toEqual([]);
   });
 });
 

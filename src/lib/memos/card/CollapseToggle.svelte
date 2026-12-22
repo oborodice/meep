@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ClassValue } from "svelte/elements";
   import IconButton from "../../ui/IconButton.svelte";
-  import { cardBodyOf } from "../card-list-focus";
+  import { bodyOrPicker, cardBodyOf } from "../card-list-focus";
   import type { Collapsible } from "./collapsible.svelte";
 
   // card: たたんだときに、画面の外に出た頭まで戻すカード。name: どのメモか(memoName。読み上げの名前に入れる)
@@ -17,12 +17,12 @@
     class?: ClassValue;
   } = $props();
 
-  // 選んでいる間に、ほかの端末・タブで本文が短くなり、ボタンが消えるなら、カードの本文を選ぶ
+  // 選んでいる間に、ほかの端末・タブで本文が短くなり、ボタンが消えるなら、カードの本文(スマホでは「画像を添付」。card-list-focus.ts)を選ぶ
   // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ
   let button = $state<HTMLButtonElement>();
   $effect.pre(() => {
     if (!collapsible.long && button && document.activeElement === button)
-      cardBodyOf(card())?.focus();
+      bodyOrPicker(cardBodyOf(card()))?.focus();
   });
 </script>
 

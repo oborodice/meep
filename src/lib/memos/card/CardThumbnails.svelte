@@ -9,7 +9,7 @@
   import { viewer } from "../../images/viewer/viewer.svelte";
   import { imageFileName, loadImageToSave, saveImage } from "../../images/viewer/save-image";
   import { keepFocus } from "../../focus/keep-focus";
-  import { cardBodyOf } from "../card-list-focus";
+  import { bodyOrPicker, cardBodyOf } from "../card-list-focus";
   import ErrorLine from "../../ui/ErrorLine.svelte";
   import LiveRegion from "../../ui/LiveRegion.svelte";
   import CardThumbnail from "./CardThumbnail.svelte";
@@ -74,14 +74,15 @@
     else if (onremove) failedId = id;
   }
 
-  // 選んでいる画像のボタン(開く・「×」・ダウンロード)が、ほかの端末・タブで画像が外されて消えるなら、カードの本文を選ぶ
+  // 選んでいる画像のボタン(開く・「×」・ダウンロード)が、ほかの端末・タブで画像が外されて消えるなら、
+  // カードの本文(スマホでは「画像を添付」。card-list-focus.ts)を選ぶ
   // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ
   $effect.pre(() => {
     const ids = new Set(images.map((image) => image.id));
     const row = [...(list?.querySelectorAll<HTMLElement>("[data-image]") ?? [])].find((item) =>
       item.contains(document.activeElement),
     );
-    if (list && row && !ids.has(row.dataset.image ?? "")) cardBodyOf(list)?.focus();
+    if (list && row && !ids.has(row.dataset.image ?? "")) bodyOrPicker(cardBodyOf(list))?.focus();
   });
 </script>
 

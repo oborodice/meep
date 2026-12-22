@@ -2,7 +2,8 @@
   import { onMount } from "svelte";
   import Icon, { CROSS } from "../../ui/Icon.svelte";
   import { emptyMessage, focusFirst } from "../../focus/lost-focus";
-  import { cardBodyOf, neighborFinder } from "../../memos/card-list-focus";
+  import { mayFocusTextField } from "../../focus/text-field";
+  import { bodyOrPicker, bodyOrRow, cardBodyOf, neighborFinder } from "../../memos/card-list-focus";
   import { openBackLayer } from "../../nav/back-layer";
   import { closeWhenOutdated } from "../../sync/close-when-outdated.svelte";
   import { tooltip } from "../../ui/tooltip";
@@ -51,7 +52,9 @@
 
   // 開いた所(開くボタン・書いていた本文)が、開いている間に消えたら(ほかの端末・タブで、画像を外した・メモを消した)、閉じたときに
   // 選択が戻らないため、そのカード(書く欄)の本文、カードも消えていれば、開いたときの隣のカードの本文を選ぶ
-  // (カードを消したときと同じ決まり。card-list-focus.ts)。閉じた後も選択は閉じた dialog の中に残るため、落ちたかは確かめない。
+  // (カードを消したときと同じ決まり。card-list-focus.ts。スマホで、開いた所が入力欄でなければ、
+  // 本文の代わりに、同じカード(書く欄)の「画像を添付」、隣のカードは行)。
+  // 閉じた後も選択は閉じた dialog の中に残るため、落ちたかは確かめない。
   // 開いたときに、どこも選んでいなかったら、何も選ばない
   let refocus = () => {};
   function rememberOpener() {
@@ -59,11 +62,15 @@
     if (!(opener instanceof HTMLElement) || opener === document.body) return;
     const body = cardBodyOf(opener);
     const neighbor = body ? neighborFinder(body) : undefined;
+    const toText = mayFocusTextField();
     refocus = () => {
       if (opener.isConnected) return;
       focusFirst(
-        body,
-        neighbor?.((other) => other.isConnected),
+        bodyOrPicker(body, toText),
+        bodyOrRow(
+          neighbor?.((other) => other.isConnected),
+          toText,
+        ),
         emptyMessage(),
       );
     };

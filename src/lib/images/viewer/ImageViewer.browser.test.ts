@@ -17,6 +17,10 @@ import { focusedOutsideInput } from "../../../test/outside-input";
 import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
 import { tooltipText } from "../../../test/tooltip";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
+import { fakeTouchPointer } from "../../../test/touch";
+
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
+vi.mock("../../focus/pointer", { spy: true });
 
 // 画面が古いか
 vi.mock("../../sync/sync-status.svelte", async () => ({
@@ -455,6 +459,28 @@ describe("開いたボタンが、開いている間に消えたとき(ほかの
     first.closest("li")!.remove();
     await userEvent.click(closeButton);
     await expect.poll(() => document.activeElement).toBe(second);
+  });
+
+  it("スマホでは、本文ではなくカードの「画像を添付」を選ぶ(開いたのがボタンで、キーボードが出ていなかったため)", async () => {
+    fakeTouchPointer();
+    const [body] = await openFromCard(2);
+    const picker = document.createElement("button");
+    picker.dataset.imagePick = "";
+    body.parentElement!.querySelector("button")!.replaceWith(picker);
+    await userEvent.click(closeButton);
+    await expect.poll(() => document.activeElement).toBe(picker);
+  });
+
+  it("スマホでカードも消えていたら、隣のカードの、本文ではなく行を選ぶ", async () => {
+    fakeTouchPointer();
+    const [first, second] = await openFromCard(2);
+    // 一覧と同じく、カードに ID を付け、行をプログラムから選べるようにする(IncrementalList.svelte)
+    const row = second.closest("li")!;
+    second.closest("article")!.dataset.memoId = "b";
+    row.tabIndex = -1;
+    first.closest("li")!.remove();
+    await userEvent.click(closeButton);
+    await expect.poll(() => document.activeElement).toBe(row);
   });
 });
 

@@ -5,6 +5,10 @@ import { Collapsible } from "./collapsible.svelte";
 import CollapseToggle from "./CollapseToggle.svelte";
 import { measure, measuredTextarea } from "../../../test/measured-textarea";
 import { tooltipText } from "../../../test/tooltip";
+import { fakeTouchPointer } from "../../../test/touch";
+
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
+vi.mock("../../focus/pointer", { spy: true });
 
 const button = page.getByRole("button");
 // 1行を超えたら長い(measured-textarea.ts の入力欄の1行には「あ」が9文字入る)。
@@ -89,4 +93,24 @@ it("選んでいる間に、ほかの端末・タブで本文が短くなって�
   c.measure();
   await expect.element(button).not.toBeInTheDocument();
   expect(document.activeElement).toBe(body);
+});
+
+it("スマホでは、ボタンが消えるなら、本文ではなくカードの「画像を添付」を選ぶ(キーボードが出るため)", async () => {
+  fakeTouchPointer();
+  const card = document.body.appendChild(document.createElement("article"));
+  onTestFinished(() => card.remove());
+  const body = card.appendChild(document.createElement("textarea"));
+  const c = collapsible(true, body);
+  await render(CollapseToggle, {
+    target: card,
+    props: { collapsible: c, card: () => card, name: NAME },
+  });
+  const toggle = button.element() as HTMLElement;
+  toggle.focus();
+  const picker = card.appendChild(document.createElement("button"));
+  picker.dataset.imagePick = "";
+  body.value = "あ";
+  c.measure();
+  await expect.poll(() => toggle.isConnected).toBe(false);
+  expect(document.activeElement).toBe(picker);
 });

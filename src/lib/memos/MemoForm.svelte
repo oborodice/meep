@@ -1,5 +1,6 @@
 <script lang="ts">
   import { hasFinePointer } from "../focus/pointer";
+  import { mayFocusTextField } from "../focus/text-field";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
   import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
   import { autosize, fitHeight } from "../autosize";
@@ -13,7 +14,7 @@
   import ImageRemoveButton from "../images/attach/ImageRemoveButton.svelte";
   import { viewer } from "../images/viewer/viewer.svelte";
   import { memos } from "./memos.svelte";
-  import { focusCardRow } from "./card-list-focus";
+  import { bodyOrPicker, focusCardRow } from "./card-list-focus";
   import { EditHistory } from "./edit-history.svelte";
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
   import LinkUnderlines from "./card/link/LinkUnderlines.svelte";
@@ -44,18 +45,19 @@
   const tooLongId = $props.id();
   // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
   const canAdd = $derived(!empty && !tooLong && !attachments.resizing);
-  // 「追加」を選んだまま押せなくなったら(画像を落として縮め始めた等)、入力欄を選ぶ。
+  // 「追加」を選んだまま押せなくなったら(画像を落として縮め始めた等)、入力欄(スマホでは「画像を添付」。card-list-focus.ts)を選ぶ。
   // disabled になると、選択がページの頭に落ちるため。押せなくする前に選ぶ
   let submit: HTMLButtonElement;
   $effect.pre(() => {
-    if (!canAdd && submit && document.activeElement === submit) input.focus();
+    if (!canAdd && submit && document.activeElement === submit) bodyOrPicker(input)?.focus();
   });
 
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
-  // 書きかけを受け取ったときは、前の書く欄を選んでいたなら、端末によらず選ぶ(書いていた所に戻す)
+  // 書きかけを受け取ったときは、前の書く欄を選んでいたなら、端末によらず書く欄を選ぶ(書いていた所に戻す。deleted-elsewhere.ts)
   onMount(() => {
-    if (carried?.focused || (focusOnOpen && hasFinePointer())) input.focus();
+    if (carried?.focused) bodyOrPicker(input, carried.focused === "text")?.focus();
+    else if (focusOnOpen && hasFinePointer()) input.focus();
   });
 
   // 見ていたカテゴリが消されて移るときに、書きかけを渡す(CategoryPage.svelte)。空なら渡さない。
@@ -65,7 +67,9 @@
   export function handOver(): Draft | undefined {
     if (empty && !attachments.resizing) return undefined;
     handedOver = true;
-    return { body, attachments, focused: form.contains(document.activeElement) };
+    const focused =
+      form.contains(document.activeElement) && (mayFocusTextField() ? "text" : "button");
+    return { body, attachments, focused };
   }
 
   onDestroy(() => {
@@ -81,7 +85,7 @@
     const memo = memos.add(body, categoryId, attachments.images, attachments.unsaved);
     // ボタンで追加すると選択がボタンに移る。マウスが主の端末(PC)では、続けて書けるよう入力欄に戻す。
     // スマホでは、追加したカードをすぐ画面に出し、その行を選ぶ(入力欄に戻すとキーボードが出たままで、追加したカードを隠すため。
-    // 続けて書くことは少ない)。欄を空にする前に選ぶ(空にして「追加」を押せなくなると、入力欄が選び直すため)
+    // 続けて書くことは少ない)。欄を空にする前に選ぶ(空にして「追加」を押せなくなると、書く欄の中を選び直すため)
     if (hasFinePointer()) {
       input.focus();
     } else {

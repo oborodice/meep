@@ -27,6 +27,7 @@
   size="md"
   busy={attachments.resizing}
   inactive={!attachments.canPick}
+  data-image-pick
   onpointerdown={keepFocus}
   onclick={() => fileInput.click()}
 >

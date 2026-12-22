@@ -1,5 +1,6 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { quietPeriod } from "../../test/wait";
+import { fakeTouchPointer } from "../../test/touch";
 import {
   contentStart,
   focusFirst,
@@ -7,6 +8,9 @@ import {
   nextOrPrevious,
   refocusRemovedRow,
 } from "./lost-focus";
+
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
+vi.mock("./pointer", { spy: true });
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -51,6 +55,25 @@ it("中身の始めは、中身の最初の入力欄、なければ空の文言(
   expect(contentStart()).toHaveProperty("value", "一つ目");
   document.body.innerHTML = "<main></main>";
   expect(contentStart()).toBeNull();
+});
+
+it("入力欄を選ばないときは、中身の始めは、最初の行(カードの行)、なければ空の文言", () => {
+  document.body.innerHTML =
+    '<main><form><textarea></textarea></form><p tabindex="-1" data-empty-message>空</p></main>';
+  expect(contentStart(false)).toBe(document.querySelector("[data-empty-message]"));
+  document.querySelector("p")!.outerHTML =
+    '<ul><li tabindex="-1">一つ目</li><li tabindex="-1">二つ目</li></ul>';
+  expect(contentStart(false)).toHaveProperty("textContent", "一つ目");
+});
+
+it("指定しなければ、入力欄を選ぶかは、端末と選んでいる所で決める(スマホで「メモへ移動」を選んでいたら、最初の行)", () => {
+  fakeTouchPointer();
+  document.body.innerHTML =
+    '<a href="#">メモへ移動</a><main><form><textarea></textarea></form><ul><li tabindex="-1">一つ目</li></ul></main>';
+  document.querySelector("a")!.focus();
+  expect(contentStart()).toBe(document.querySelector("li"));
+  document.querySelector("textarea")!.focus();
+  expect(contentStart()).toBe(document.querySelector("textarea"));
 });
 
 it("止めた所(inert)の中の候補は、選べないため飛ばす", () => {

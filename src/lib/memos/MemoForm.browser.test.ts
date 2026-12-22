@@ -14,6 +14,7 @@ import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
 import { hasFinePointer } from "../focus/pointer";
+import { focusStandIn } from "../../test/stand-in";
 import { allowFocusLoss } from "../../test/focus-guard";
 import Announcer from "../ui/Announcer.svelte";
 import { expectAnnounced } from "../../test/announced";
@@ -425,6 +426,17 @@ describe("画像を添付", () => {
     await expect.element(input).toHaveFocus();
   });
 
+  it("スマホでは、キーボードで最後の画像を外したら、入力欄ではなく「画像を添付」を選ぶ(キーボードが出るため)", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    resizeQuickly();
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [await png("a")]);
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    page.getByRole("button", { name: "画像1を削除" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(attachButton).toHaveFocus();
+  });
+
   // 縮めている間に画像を選べないことと知らせの文は、ImagePicker のテストで確かめている
   it("縮めている間は追加できず(Ctrl+Enter でも)、縮めていると伝える。縮め終えたら追加できる", async () => {
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
@@ -453,6 +465,17 @@ describe("画像を添付", () => {
     dropFiles(textarea(), [await png("a")]);
     await expect.element(addButton).toBeDisabled();
     await expect.element(input).toHaveFocus();
+  });
+
+  it("スマホでは、「追加」を選んだまま押せなくなったら、入力欄ではなく「画像を添付」を選ぶ(キーボードが出るため)", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    (addButton.element() as HTMLButtonElement).focus();
+    dropFiles(textarea(), [await png("a")]);
+    await expect.element(addButton).toBeDisabled();
+    await expect.element(attachButton).toHaveFocus();
   });
 
   it("付けられなかった画像を、名前を添えて伝える(本物の縮める処理で、読めないファイル)", async () => {
@@ -515,7 +538,7 @@ describe("カテゴリが消されて、書きかけを渡すとき", () => {
     await expect.poll(() => thumbnails.all().length).toBe(1);
     const draft = component.handOver()!;
     expect(draft.body).toBe("書きかけ");
-    expect(draft.focused).toBe(true);
+    expect(draft.focused).toBe("text");
     expect(await Promise.all(draft.attachments.images.map(nameOf))).toEqual(["a"]);
     unmount();
     expect(revoked).not.toHaveBeenCalled();
@@ -537,12 +560,35 @@ describe("カテゴリが消されて、書きかけを渡すとき", () => {
     expect(await addedNames()).toEqual(["a"]);
   });
 
+  it.each([
+    ["入力欄を選んでいたなら(キーボードが出ている)、入力欄", input, input],
+    ["ボタンを選んでいたなら、「画像を添付」(キーボードが出るため)", addButton, attachButton],
+  ])("スマホで、%sを、受け取った書く欄で選ぶ", async (_, before, after) => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    allowFocusLoss();
+    const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+    await input.fill("書きかけ");
+    (before.element() as HTMLElement).focus();
+    leaveDeletedCategory(component.handOver());
+    unmount();
+    await render(MemoForm, { focusOnOpen: false });
+    await expect.element(input).toHaveValue("書きかけ");
+    await expect.element(after).toHaveFocus();
+  });
+
+  it("書く欄を選んでいなかったなら、選んでいなかったと渡す", async () => {
+    const { component } = await render(MemoForm, { categoryId: "c1" });
+    await input.fill("書きかけ");
+    focusStandIn();
+    expect(component.handOver()!.focused).toBe(false);
+  });
+
   it("全てのメモの書く欄は、渡された本文・画像を続け、選んでいたなら、スマホでも入力欄を選ぶ。取り消しの履歴は持ち越さない", async () => {
     vi.mocked(hasFinePointer).mockReturnValue(false);
     resizeQuickly();
     const attachments = new Attachments();
     await attachments.add([await png("a")]);
-    leaveDeletedCategory({ body: "書きかけ", attachments, focused: true });
+    leaveDeletedCategory({ body: "書きかけ", attachments, focused: "text" });
     await render(MemoForm, { focusOnOpen: false });
     await expect.element(input).toHaveValue("書きかけ");
     await expect.element(input).toHaveFocus();

@@ -9,7 +9,7 @@
   // 置く側の要素を、位置の基準にする。position は何枚目か(読み上げの名前「画像Nを削除」に使う)
   let { position, onremove }: { position: number; onremove: () => void } = $props();
 
-  // キーボードで押したとき(ボタンを選んでいる)は、外す前に、隣の「×」か本文を選んでおく(remove-focus.ts)。
+  // キーボードで押したとき(ボタンを選んでいる)は、外す前に、隣の「×」か本文(スマホでは「画像を添付」)を選んでおく(remove-focus.ts)。
   // 外した後に選ぶと、ボタンが消えた時点で選択がページに落ち、カードは離れたとみなして「×」を隠すため。
   // マウス・指で押したときは、入力欄を選んだままのため、そのままにする
   function remove(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
