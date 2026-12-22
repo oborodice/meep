@@ -116,3 +116,11 @@ Each record of the work has its place too:
 - An issue comment: what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
 
 Comments and commit messages stand on their own: point only at files in the repository.
+
+## Smoke-testing how agents work
+
+Before merging a pull request that changes the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, AGENTS.md or `docs/`, the maintainer, or an agent session working with them, runs the skill once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens:
+
+- The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md and `docs/` from the pull request's worktree, and to run the skill's scripts by their path there. Only when the pull request changes `scripts/`, which run inside the agent's own worktree, start the work from the pull request's branch. Tell the agent nothing else the changed text should tell it.
+- Check that every command runs as written, the agent opens the documents the change points at and follows each changed step, and its report names no step that was unclear or failed.
+- Post the result as a comment on the pull request.
