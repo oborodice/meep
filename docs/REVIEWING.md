@@ -19,19 +19,6 @@ And for each test:
 - Its name says the behavior, and the body checks exactly that.
 - It uses the existing helpers in the `test/` folders ([Where code goes](ARCHITECTURE.md#where-code-goes)) instead of a new local one or a retyped formula.
 
-### Checking that a test catches a break
-
-To check that a new test fails when the code it covers is broken, as [Any test](TESTING.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, and puts the file back:
-
-```console
-$ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
-```
-
-- When the string or its replacement starts with `-`, put `--` before the arguments.
-- For several breaks, list them in a JSON file and pass it with `--list`; `--help` shows the file's shape.
-- A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
-- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file.
-
 ## Code
 
 Apply each item to the changed code and to the code right around it:
@@ -55,19 +42,6 @@ Apply each item to the changed code and to the code right around it:
 - Primitive obsession: a bare string or number standing for a concept that has a type or helper.
 - Needless abstraction: a wrapper, option or layer with one caller and no reason.
 - Inconsistency: similar code that does the same thing in a different way.
-
-### Comparing the app's size
-
-Keep the app's JS and CSS small, without a fixed limit. When a change ships more code, compare the gzip size before and after it:
-
-```console
-$ node scripts/bundle-size.ts origin/main   # builds origin/main in a temporary worktree
-$ node scripts/bundle-size.ts               # builds your working tree
-```
-
-Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
-
-Cut size only where the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
 
 ## Docs and wording
 
@@ -100,22 +74,15 @@ For the content:
 Each kind of text has one place. When a rule or a reason would sit in two, keep it in the place below and link to it from the other.
 
 - README: what Meep is, the entry for people who use it and self-host it.
-- `docs/`: the project rules and criteria a developer needs, in the document for that kind of work ([CONTRIBUTING.md](CONTRIBUTING.md) lists them). A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
+- `docs/`: the project rules and criteria a developer needs. A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
+  - Choose the document by who needs the line, and when: CONTRIBUTING.md for what every contributor needs (setup, the local servers and data, commits, pull requests and issues); CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md for what a kind of change needs while it is written; REVIEWING.md for what is checked once the change is done.
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
-- The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them.
-- Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give.
-
-Each record of the work has its place too:
-
-- The commit message: what changed.
-- The pull request body: why, the measurements, and the decisions for the reviewer.
-- An issue: work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else.
-- An issue comment: what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
-
-Comments and commit messages stand on their own: point only at files in the repository.
+- The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
+- Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give. They stand on their own: point only at files in the repository.
+- The records of the work (commit messages, pull request bodies, issues and their comments): as [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues) describes.
 
 ## Smoke-testing how agents work
 

@@ -4,7 +4,7 @@ This guide is for working on Meep's code. You need git and [mise](https://mise.j
 
 The project's rules, for people and coding agents alike, are in `docs/`, one document for each kind of work:
 
-- [CODE.md](CODE.md): writing code, comments and scripts.
+- [CODE.md](CODE.md): writing code, comments and scripts, and keeping the app small.
 - [ARCHITECTURE.md](ARCHITECTURE.md): where code and settings go, and the rules for the server, the device's data and sync.
 - [UI.md](UI.md): what the app shows and how it responds.
 - [TESTING.md](TESTING.md): which tests to write, and how.
@@ -38,9 +38,16 @@ The dev server doesn't run the service worker, so PWA features (install, offline
 $ npm run preview   # builds, then serves at http://localhost:4173
 ```
 
-The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalts) when it starts, so restart it after changing your settings.
+The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalts) and the `define`s in `vite.config.ts` when it starts, so restart it after changing your settings or adding a `define`.
 
-Restarting `npm run dev` makes open tabs outdated: they show 「新しいバージョンがあります」 and stop syncing until you press 「更新する」. After recreating the local D1, also clear the browser's site data, since its `seq` is ahead of the new database.
+Restarting `npm run dev` makes open tabs outdated: they show 「新しいバージョンがあります」 and stop syncing until you press 「更新する」.
+
+In the local D1:
+
+- After recreating it, also clear the browser's site data, since its `seq` is ahead of the new database.
+- When emptying its tables, keep the `counters` row.
+- Add test memos with `PATCH`, not hand-written `INSERT`s, whose `seq` collides.
+- Delete test devices only with `user_agent LIKE '%HeadlessChrome%'` or `'curl/%'`; a version match also signs out the real browser.
 
 ## Tests and checks
 
@@ -52,13 +59,16 @@ $ npm run db:check       # the migrations match the schema
 $ npm run openapi:lint   # the API spec is valid
 ```
 
-## Commits and pull requests
+## Commits, pull requests and issues
 
 - One meaning per commit. Every commit passes `npm run check`, `npm run lint` and `npm run format:check` (the pre-commit hook runs them); the tests pass for the pull request as a whole.
 - Formatting-only changes go in their own commit. Tests of different levels (unit, integration) or features go in separate commits; a commit that adds a tool carries one test that shows its setup works.
 - A bug found by a test is fixed in its own commit, together with the test that shows it.
-- Commit messages are one English subject line.
+- Commit messages are one English subject line that says what changed. They stand on their own: point only at files in the repository.
+- The pull request body holds why, the measurements, and the decisions for the reviewer.
 - Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges.
+- An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else.
+- An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
 
 ## Releasing
 

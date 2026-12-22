@@ -41,14 +41,14 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 Implement the change and its tests.
 
-- Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts` from the repository's root, as [Checking that a test catches a break](../../../docs/REVIEWING.md#checking-that-a-test-catches-a-break) describes. A change with no new test needs no break check; say so under "Checked".
+- Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts` from the repository's root, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes. A change with no new test needs no break check; say so under "Checked".
   - For several breaks, write the list file to the scratchpad.
   - Your worktree is the copy of the project to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
 - A fix for a flaky test, a check that covers every test, a change no test can cover, or a change to what the page loads: check it as [Other checks](../../../docs/TESTING.md#other-checks) describes.
 - Measure the numbers the change sets, as [Comments](../../../docs/CODE.md#comments) asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name this skill's own tests by their `.agents/skills/work-issue/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
-- Before adding a package, or when the change ships more code, run the scripts that [Comparing the app's size](../../../docs/REVIEWING.md#comparing-the-apps-size) and [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package) name, and put what they print under "Decisions" and "Checked".
+- Before adding a package, or when the change ships more code, run the scripts that [App size](../../../docs/CODE.md#app-size) and [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package) name, and put what they print under "Decisions" and "Checked".
 
 Leave the full suite (`npm test`), and whole projects such as `--project browser`, to CI. List the checks you can't do under "Left": those that need signing in, a real phone, or the installed PWA.
 
@@ -80,7 +80,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 7. Commit
 
-- Split commits by meaning, as [Commits and pull requests](../../../docs/CONTRIBUTING.md#commits-and-pull-requests) describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
+- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
 - Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
@@ -91,7 +91,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Write the body below, which holds what [Where text goes](../../../docs/REVIEWING.md#where-text-goes) puts in a pull request body, to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
+Write the body below, which holds what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in a pull request body, to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
@@ -137,7 +137,7 @@ Stop at the pull request; the maintainer reviews and merges.
 
 ## 9. Issues
 
-Comment on the issue (`gh issue comment <issue>`) with what [Where text goes](../../../docs/REVIEWING.md#where-text-goes) puts in an issue comment, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
+Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
 
 Open an issue for each problem you found that this pull request doesn't fix:
 
@@ -145,7 +145,7 @@ Open an issue for each problem you found that this pull request doesn't fix:
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
 
-First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Where text goes](../../../docs/REVIEWING.md#where-text-goes) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
+First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
 
 ## 10. Report
 

@@ -19,7 +19,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Every module that decides something gets its own test file, written when the module is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`): keep helpers simple enough to be right by reading.
 - Test behavior, not how it's built. Drive and check the code only through what it offers to the outside: the screen, the API, or what a module exports for its callers. Export no function only for a test, read no internal state, and check no class names, storage keys, call counts or `style` values. Measure what shows (colors, sizes, results). Contracts between parts may be checked (`data-memo-id`, stored values the next version reads).
 - Fake only the boundaries to the outside (the network, IndexedDB, files, the clock, the URL, and browser features such as layout, canvas, Service Workers and WebAssembly), modules that place elements in the page, and modules that move focus or change the screen in a part the test doesn't render (the card list's focus, in a single card's test). The project's own entry points to the outside count as boundaries: `shared/api.ts`, `shared/db.ts`, the stores (memos, categories, session, sync status), `hasFinePointer`, `reloadPage`, the route through `src/test/fake-route.svelte.ts`, and, in a script, `Shell` (`scripts/shell.ts`). A caller's test then checks only the wiring: what it hands to the fake, and what it does with the answer.
-- Every new test fails when the code it covers is broken. Check it with `node scripts/break-check.ts`, as [Checking that a test catches a break](REVIEWING.md#checking-that-a-test-catches-a-break) describes.
+- Every new test fails when the code it covers is broken. Check it as [Checking that a test catches a break](#checking-that-a-test-catches-a-break) describes.
 - A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
 - Test the current behavior only. A test that only checks that something removed is gone is left out.
 - A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.
@@ -61,6 +61,19 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Server integration tests in one file share a D1 database: create memos with new IDs and check `seq` relative to a value read in the test.
 - Test the scheduled jobs by calling `scheduled` from `worker/index.ts` with `createScheduledController`; `exports.default.scheduled` passes a `Date` that D1 rejects.
 - Type byte bodies sent with `fetch` as `Uint8Array<ArrayBuffer>`; a plain `Uint8Array` shows an editor error that `npm run check` doesn't.
+
+## Checking that a test catches a break
+
+To check that a new test fails when the code it covers is broken, as [Any test](#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, and puts the file back:
+
+```console
+$ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
+```
+
+- When the string or its replacement starts with `-`, put `--` before the arguments.
+- For several breaks, list them in a JSON file and pass it with `--list`; `--help` shows the file's shape.
+- A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
+- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file.
 
 ## Other checks
 
