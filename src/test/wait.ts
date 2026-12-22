@@ -1,4 +1,5 @@
 // テストの中で待つ。決まった時間を当てずっぽうに待たず、待つものに合わせて選ぶ
+import { SECOND_MS } from "#shared/time";
 
 // 何も起きないことを確かめる前に置く時間(ms)。起きてしまうなら、その処理・描き直し・知らせが届くだけの時間をみる
 const QUIET_MS = 100;
@@ -20,3 +21,8 @@ export async function animationsDone(element: Element): Promise<void> {
 export function queuedDone(): Promise<void> {
   return new Promise((resolve) => queueMicrotask(resolve));
 }
+
+// 本物の縮める処理(src/lib/images/resize.ts)の結果を待つ expect.poll・expect.element に渡す上限。
+// ページで初めて縮めるときは WebP を作るライブラリ(WebAssembly)を読み込むため、
+// ほかのテストと並んで動くと、既定の1秒を超えることがある
+export const REAL_RESIZE_WAIT = { timeout: 5 * SECOND_MS };

@@ -24,7 +24,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Test the current behavior only. A test that only checks that something removed is gone is left out.
 - A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.
 - Take limits and durations from the code's constants (`shared/time.ts` for units), not copied numbers.
-- Wait for what you're waiting for, not a fixed time: `animationsDone`, `quietPeriod`, `nextFrame`, `queuedDone` in browser tests; a state such as `navigator.locks.query()`'s `pending` for "hasn't happened yet". Write a duration only when the length itself matters (e.g. swipe speed).
+- Wait for what you're waiting for, not a fixed time: `animationsDone`, `quietPeriod`, `nextFrame`, `queuedDone` in browser tests; a state such as `navigator.locks.query()`'s `pending` for "hasn't happened yet". Write a duration only when the length itself matters (e.g. swipe speed). A wait on the real image resize passes `REAL_RESIZE_WAIT` (`src/test/wait.ts`): the first resize in a page loads the WebP encoder, which can outlast the 1-second default.
 - Fail a blocked wait as soon as it's blocked (e.g. reject on `blocked`), not by timeout.
 - To test that code waits for something, use a fake that finishes only when the test releases it (`gate` in `src/test/gate.ts`, always opened by the end), and check the state before releasing it.
 - Test sending with values that all differ from the defaults, so a dropped field can't pass.
