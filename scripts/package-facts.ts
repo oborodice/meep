@@ -1,4 +1,4 @@
-// 足す前のパッケージについて、AGENTS.md (Dependencies) の決まりで調べる値を出す
+// 足す前のパッケージについて、docs/DEPENDENCIES.md (Adding a package) の条件で調べる値を出す
 // 合うかどうかは決めない: 呼び方が小さいか、コードが簡単になるかは、読んで判断する
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
