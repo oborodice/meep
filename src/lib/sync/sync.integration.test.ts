@@ -11,6 +11,7 @@ import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "../auth/signed-in-mark";
+import type { LoadedImage } from "../images/loaded-image.svelte";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
 import { openNewerVersion } from "../../test/newer-version";
@@ -21,7 +22,7 @@ let browser: Browser;
 // 準備
 
 beforeEach(() => {
-  // 送り直し(5秒〜5分)と受け取り(30秒ごと)の間隔は待てないため、偽の時計で進める
+  // 送り直し(5秒〜5分)と受け取り(PULL_INTERVAL_MS)の間隔は待てないため、偽の時計で進める
   useFakeClock();
   // sync.ts は、送っている最中か・次の送り直しまでの間等をファイルの中に持つため、テストごとに読み込み直す
   vi.resetModules();
@@ -88,7 +89,18 @@ function oldPullThenFresh(old: MemosResponse, fresh: MemosResponse) {
   };
 }
 
-// 30秒ごとの受け取りのロックが空いているか(ほかのタブが受け持てるか)
+// 読めなかった画像を作る(サーバは、画像に 404 で応えること)
+async function failedImage(
+  Image: Awaited<ReturnType<typeof load>>["LoadedImage"],
+): Promise<LoadedImage> {
+  const image = new Image("m", "i", "thumb");
+  onTestFinished(() => image.dispose());
+  await image.load();
+  expect(image.failed).toBe(true);
+  return image;
+}
+
+// 一定間隔の受け取りのロックが空いているか(ほかのタブが受け持てるか)
 async function pollLockFree(): Promise<boolean> {
   const { POLL_LOCK } = await import("./sync");
   return (await navigator.locks.request(POLL_LOCK, { ifAvailable: true }, (lock) => lock)) !== null;
@@ -276,7 +288,8 @@ describe("受け取る", () => {
   });
 
   it("カテゴリを先に受け取り、端末と画面に反映し、ほかのタブにも知らせる。番号はメモと別に覚え、次はそこから受け取る", async () => {
-    const { startSync, getSeq, getAllCategories, categories, categoryHelpers } = await load();
+    const { startSync, getSeq, getAllCategories, categories, categoryHelpers, PULL_INTERVAL_MS } =
+      await load();
     const sent = server(
       answers(
         204,
@@ -293,7 +306,7 @@ describe("受け取る", () => {
     expect(await getSeq("categories")).toBe(5);
     expect(await getSeq("memos")).toBe(3);
 
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(sent.requests().filter(isPull)).toEqual([
       "GET /api/app/categories?since=0",
       "GET /api/app/memos?since=0",
@@ -367,13 +380,13 @@ describe("受け取る", () => {
   it("前回受け取った番号から受け取る", async () => {
     let seq = 7;
     const sent = server(answers(204, () => ({ memos: [], seq })));
-    const { startSync } = await load();
+    const { startSync, PULL_INTERVAL_MS } = await load();
     startSync();
     await idle();
 
     seq = 9;
-    await advanceClock(30 * SECOND_MS);
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(pulls(sent.requests())).toEqual([
       "GET /api/app/memos?since=0",
       "GET /api/app/memos?since=7",
@@ -381,14 +394,16 @@ describe("受け取る", () => {
     ]);
   });
 
-  it("画面を開いている間は30秒ごとに受け取り、裏に回ったら止め、戻ったら再開する", async () => {
+  it("画面を開いている間は一定間隔で受け取り、裏に回ったら止め、戻ったら再開する", async () => {
     const sent = server(answers());
-    const { startSync } = await load();
+    const { startSync, PULL_INTERVAL_MS } = await load();
     startSync();
     await idle();
     const first = pulls(sent.requests()).length;
 
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS - 1);
+    expect(pulls(sent.requests())).toHaveLength(first);
+    await advanceClock(1);
     expect(pulls(sent.requests())).toHaveLength(first + 1);
 
     browser.setVisibility("hidden");
@@ -399,11 +414,11 @@ describe("受け取る", () => {
     browser.setVisibility("visible");
     await idle();
     const back = pulls(sent.requests()).length;
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(pulls(sent.requests())).toHaveLength(back + 1);
   });
 
-  it("ウィンドウを選んだら、30秒を待たずに受け取る(ほかのアプリに移っていて、タブが見えたまま戻ってきたとき)", async () => {
+  it("ウィンドウを選んだら、次の一定間隔の受け取りを待たずに受け取る(ほかのアプリに移っていて、タブが見えたまま戻ってきたとき)", async () => {
     const sent = server(answers());
     const { startSync } = await load();
     startSync();
@@ -415,7 +430,7 @@ describe("受け取る", () => {
     expect(pulls(sent.requests())).toHaveLength(first + 1);
   });
 
-  it("裏で開いたときは、30秒ごとには受け取らない", async () => {
+  it("裏で開いたときは、一定間隔では受け取らない", async () => {
     const sent = server(answers());
     const { startSync } = await load({ visible: false });
     startSync();
@@ -426,10 +441,10 @@ describe("受け取る", () => {
     expect(pulls(sent.requests())).toHaveLength(first);
   });
 
-  it("30秒ごとに受け取るのは、表にあるタブのうち1つだけ。そのタブが裏に回ったら、ほかのタブが代わる", async () => {
+  it("一定間隔で受け取るのは、表にあるタブのうち1つだけ。そのタブが裏に回ったら、ほかのタブが代わる", async () => {
     const sent = server(answers());
-    const { startSync, POLL_LOCK } = await load();
-    // ほかのタブが、先に30秒ごとの受け取りを受け持っている
+    const { startSync, POLL_LOCK, PULL_INTERVAL_MS } = await load();
+    // ほかのタブが、先に一定間隔の受け取りを受け持っている
     const otherTab = gate();
     const otherTabHolds = navigator.locks.request(POLL_LOCK, () => otherTab.opened);
     startSync();
@@ -443,7 +458,7 @@ describe("受け取る", () => {
     otherTab.open();
     await otherTabHolds;
     await idle();
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(pulls(sent.requests())).toHaveLength(first + 1);
 
     // このタブが裏に回ると、ほかのタブが受け持てる
@@ -466,11 +481,11 @@ describe("受け取る", () => {
       if (isMemoPull(url)) await pulling.opened;
       return answers()(url);
     });
-    const { startSync } = await load();
+    const { startSync, PULL_INTERVAL_MS } = await load();
     startSync();
     await idle();
 
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(pulls(sent.requests())).toHaveLength(1);
     // 後片付け。開けないと、受け取りが終わらないまま残る
     pulling.open();
@@ -483,13 +498,13 @@ describe("受け取る", () => {
       failing && isMemoPull(url) ? 500 : answers(204, { memos: [], seq: 3 })(url),
     );
     const error = silenceErrors();
-    const { startSync, getSeq } = await load();
+    const { startSync, getSeq, PULL_INTERVAL_MS } = await load();
     startSync();
     await idle();
     expect(error).toHaveBeenCalledOnce();
 
     failing = false;
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(pulls(sent.requests())).toHaveLength(2);
     expect(await getSeq("memos")).toBe(3);
   });
@@ -501,32 +516,76 @@ describe("受け取る", () => {
       url.includes("/images/") ? 404 : failing && isPull(url) ? 500 : answers()(url),
     );
     silenceErrors();
-    const { startSync, LoadedImage } = await load();
-    const image = new LoadedImage("m", "i", "thumb");
-    onTestFinished(() => image.dispose());
-    await image.load();
-    expect(image.failed).toBe(true);
+    const { startSync, LoadedImage, PULL_INTERVAL_MS } = await load();
+    const image = await failedImage(LoadedImage);
     startSync();
     await idle();
     expect(image.retries).toBe(0);
 
     failing = false;
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(image.retries).toBe(1);
+  });
+
+  it("一定間隔の受け取りで画像の読み直しを頼むのは、前に頼んでから決まった時間が空いたときだけ。ウィンドウを選んだときは、すぐ頼む", async () => {
+    server((url) => (url.includes("/images/") ? 404 : answers()(url)));
+    silenceErrors();
+    const { startSync, LoadedImage, PULL_INTERVAL_MS, IMAGE_RETRY_MS } = await load();
+    const image = await failedImage(LoadedImage);
+    startSync();
+    await idle();
+    expect(image.retries).toBe(1);
+
+    for (let waited = PULL_INTERVAL_MS; waited < IMAGE_RETRY_MS; waited += PULL_INTERVAL_MS)
+      await advanceClock(PULL_INTERVAL_MS);
+    expect(image.retries).toBe(1);
+    await advanceClock(PULL_INTERVAL_MS);
+    expect(image.retries).toBe(2);
+
+    browser.dispatch("focus");
+    await idle();
+    expect(image.retries).toBe(3);
+  });
+
+  it("一定間隔の受け取りの最中にウィンドウを選んだら、その受け取りの終わりに、画像の読み直しを頼む", async () => {
+    const pulling = gate();
+    let held = false;
+    const sent = server(async (url) => {
+      if (url.includes("/images/")) return 404;
+      if (held && isMemoPull(url)) await pulling.opened;
+      return answers()(url);
+    });
+    silenceErrors();
+    const { startSync, LoadedImage, PULL_INTERVAL_MS } = await load();
+    const image = await failedImage(LoadedImage);
+    startSync();
+    await idle();
+    expect(image.retries).toBe(1);
+
+    held = true;
+    await advanceClock(PULL_INTERVAL_MS);
+    browser.dispatch("focus");
+    await idle();
+    expect(image.retries).toBe(1);
+
+    pulling.open();
+    await idle();
+    expect(pulls(sent.requests())).toHaveLength(2);
+    expect(image.retries).toBe(2);
   });
 
   it("受け取れたら、同期ボタンのできなかった結果を消す(自動で受け取ったときも)", async () => {
     let failing = true;
     server((url) => (failing && isPull(url) ? 500 : answers()(url)));
     silenceErrors();
-    const { startSync, syncStatus } = await load();
+    const { startSync, syncStatus, PULL_INTERVAL_MS } = await load();
     syncStatus.showResult(false);
     startSync();
     await idle();
     expect(syncStatus.result).toBe("failed");
 
     failing = false;
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(syncStatus.result).toBe(null);
   });
 });
@@ -638,7 +697,7 @@ describe("画面が古いとき(409)", () => {
     expect(sent.requests()).toHaveLength(before);
   });
 
-  it("古くなったら、表にあっても30秒ごとの受け取りを手放し、古い間は受け持ち直さない(ほかの表のタブが代われるように)", async () => {
+  it("古くなったら、表にあっても一定間隔の受け取りを手放し、古い間は受け持ち直さない(ほかの表のタブが代われるように)", async () => {
     server((url) => (isMemoPull(url) ? 409 : answers()(url)));
     const { startSync, syncStatus } = await load();
     startSync();
@@ -778,9 +837,9 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     expect(paused).toBe(true);
   });
 
-  it("止めている間は30秒ごとの受け取りを手放し、再開(resumeSync)すると、表にあれば受け持ち直す", async () => {
+  it("止めている間は一定間隔の受け取りを手放し、再開(resumeSync)すると、表にあれば受け持ち直す", async () => {
     const sent = server(answers());
-    const { startSync, pauseSync, resumeSync } = await load();
+    const { startSync, pauseSync, resumeSync, PULL_INTERVAL_MS } = await load();
     startSync();
     await idle();
     await pauseSync();
@@ -790,11 +849,11 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     await idle();
     expect(await pollLockFree()).toBe(false);
     const before = pulls(sent.requests()).length;
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(pulls(sent.requests())).toHaveLength(before + 1);
   });
 
-  it("裏にある間に再開(resumeSync)しても、30秒ごとの受け取りは受け持たない(表のタブに任せる)", async () => {
+  it("裏にある間に再開(resumeSync)しても、一定間隔の受け取りは受け持たない(表のタブに任せる)", async () => {
     server(answers());
     const { startSync, pauseSync, resumeSync } = await load();
     startSync();
@@ -888,7 +947,7 @@ describe("端末への保存の失敗", () => {
   it("受け取った分を保存できなかったら知らせを出し、書いて保存できても消さず、次に受け取れたら消す", async () => {
     server(answers(204, { memos: [], seq: 3 }));
     silenceErrors();
-    const { startSync, syncStatus, getSeq, helpers } = await load();
+    const { startSync, syncStatus, getSeq, helpers, PULL_INTERVAL_MS } = await load();
     const restore = helpers.failWrites();
     startSync();
     await idle();
@@ -898,7 +957,7 @@ describe("端末への保存の失敗", () => {
     await helpers.saveMemo(helpers.memo("a"));
     expect(syncStatus.saveFailed).toBe(true);
 
-    await advanceClock(30 * SECOND_MS);
+    await advanceClock(PULL_INTERVAL_MS);
     expect(await getSeq("memos")).toBe(3);
     expect(syncStatus.saveFailed).toBe(false);
   });
@@ -987,7 +1046,7 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     expect(syncStatus.outdated).toBe(true);
   });
 
-  it("30秒ごとの受け取りを手放す(ほかの表のタブが代われるように)", async () => {
+  it("一定間隔の受け取りを手放す(ほかの表のタブが代われるように)", async () => {
     server(answers());
     const { startSync, DB_NAME } = await load();
     startSync();
