@@ -19,6 +19,19 @@ And for each test:
 - Its name says the behavior, and the body checks exactly that.
 - It uses the existing helpers instead of a new local one.
 
+### Checking that a test catches a break
+
+To check that a new test fails when the code it covers is broken, as [AGENTS.md](../AGENTS.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, reports whether they failed, and puts the file back:
+
+```console
+$ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
+```
+
+- When the string or its replacement starts with `-`, put `--` before the arguments.
+- For several breaks, list them in a JSON file and pass it with `--list`; `node scripts/break-check.ts --help` shows the file's shape. It tries each break in turn and prints a line for each: caught (with the failing tests), not caught, or not run (with the reason).
+- A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
+- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file.
+
 ## Code
 
 Apply each item to the changed code and to the code right around it:
