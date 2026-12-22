@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 // 外すもの: 引数なしでも本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド)と、スクリプトでない部品
-const skipped = new Set(["deploy.ts", "squash.ts", "bundle-size.ts", "shell.ts"]);
+const skipped = new Set(["deploy.ts", "squash.ts", "bundle-size.ts", "shell.ts", "args.ts"]);
 
 // skill のスクリプトは、skill に書いてある道のり(シンボリックリンクの .claude/skills/)を通す
 const scripts = ["scripts", ".claude/skills/work-issue/scripts"].flatMap((dir) =>
