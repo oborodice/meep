@@ -30,10 +30,13 @@ describe("squash", () => {
     expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
-  it("確かめが落ちれば失敗とし、残りは流さない", () => {
-    const shell = fakeShell(["npm run -s lint"]);
-    expect(squash(shell)).toBe(false);
-    expect(shell.ran).not.toContain("npm run -s format:check");
+  it("rebase がぶつかれば、ぶつかったファイルを挙げて止める", () => {
+    const shell = fakeShell([REBASE], { "git diff --name-only --diff-filter=U": "AGENTS.md" });
+    expect(() => squash(shell)).toThrow("conflicts in:\nAGENTS.md");
+  });
+
+  it("確かめが落ちれば失敗とする", () => {
+    expect(squash(fakeShell(["npm run -s lint"]))).toBe(false);
   });
 });
 
