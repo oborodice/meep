@@ -60,7 +60,8 @@
   }
 </script>
 
-<!-- 枠(カード)では囲まない。画面にはほかに何もなく、分ける相手がないため。このアプリでは、枠で囲んだものはメモ1枚の印でもある -->
+<!-- 枠(カード)では囲まない。画面にはほかに何もなく、分ける相手がないため。このアプリでは、枠で囲んだものはメモ1枚の印でもある。
+     指で触る端末(スマホ)では、欄とボタンを、指で押す高さにする(app.css の touch) -->
 <form class="flex w-full flex-col gap-3" {onsubmit}>
   <!-- アイコンと名前を1つのまとまりにし、下の欄との間は、まとまりの中(12px)より広く空ける(24px) -->
   <div class="mb-3 flex flex-col gap-3">
@@ -76,7 +77,7 @@
        (ブラウザもコンソールで置くよう案内する)。サーバには送らない -->
   <input type="text" name="username" autocomplete="username" value="meep" hidden />
   <input
-    class="input w-full"
+    class="input w-full not-pointer-fine:h-touch"
     type="password"
     autocomplete="current-password"
     placeholder="パスフレーズ"
@@ -97,7 +98,12 @@
   </LiveRegion>
   <!-- 送っている間は押せなくし(disabled にはしない。app.css の、押せないボタンの決まり。Enter で送るのも onsubmit で止める)、
        待っていることを読み上げと回る印(BusyLabel)で伝える -->
-  <button class="btn btn-primary" type="submit" aria-disabled={submitting} aria-busy={submitting}>
+  <button
+    class="btn btn-primary not-pointer-fine:h-touch"
+    type="submit"
+    aria-disabled={submitting}
+    aria-busy={submitting}
+  >
     <BusyLabel busy={submitting} size="sm">サインイン</BusyLabel>
   </button>
 </form>
