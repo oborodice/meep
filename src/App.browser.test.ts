@@ -1230,23 +1230,23 @@ describe("アイコンの大きさ", () => {
     fakeRoute.current = categoryRoute("c1");
     await render(App);
     await expect.element(page.getByRole("button", { name: "「買い物」を削除" })).toBeVisible();
-    expect(iconSizes(page.getByRole("banner").element()), "上の列").toEqual([20]);
-    expect(iconSizes(page.getByRole("navigation").element()), "サイドバー").toEqual([16]);
+    expect(iconSizes(page.getByRole("banner").element()), "top bar").toEqual([20]);
+    expect(iconSizes(page.getByRole("navigation").element()), "sidebar").toEqual([16]);
     fakeRoute.current = ALL;
     // カードを選ぶと、画像を外す「×」と画像を添付のボタンも出る
     await userEvent.click(memoCards.nth(0));
     const form = memoInput.element().closest("form")!;
     const card = memoCards.nth(0).element().closest("article")!;
-    expect(iconSizes(form), "書く欄").toEqual([20]);
+    expect(iconSizes(form), "composer").toEqual([20]);
     // カードの中で、画像を添付のボタンだけは書く欄と同じ20px(同じ部品を使い、並べて同じに見えるように)
-    expect(iconSizes(card).sort(), "カード").toEqual([16, 20]);
+    expect(iconSizes(card).sort(), "card").toEqual([16, 20]);
     expect(card.querySelector('[aria-label="画像を添付"] svg')!.getBoundingClientRect().width).toBe(
       20,
     );
     await userEvent.click(page.getByRole("button", { name: /の画像1を拡大表示$/ }));
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
     await expect.element(dialog).toBeVisible();
-    expect(iconSizes(dialog.element()), "大きく見る画面").toEqual([20]);
+    expect(iconSizes(dialog.element()), "viewer").toEqual([20]);
   });
 
   it("ゴミ箱のカードは16px", async () => {

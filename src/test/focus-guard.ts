@@ -57,7 +57,7 @@ export async function stopFocusGuard(): Promise<void> {
   cancelAnimationFrame(frame);
   document.removeEventListener("pointerdown", onPointerDown, true);
   if (lost.length > 0 && !allowed) {
-    throw new Error(`選択がページの頭に落ちた: ${lost.join(" / ")}`);
+    throw new Error(`Focus fell to body from: ${lost.join(" / ")}`);
   }
 }
 

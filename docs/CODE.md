@@ -6,6 +6,7 @@ These rules apply to the code, its comments and the scripts. The rules for tests
 
 - Japanese: code comments, UI text and test names (`describe`, `it`). Write 「サーバ」, not 「サーバー」.
 - English: error messages (console, API responses, Zod), README and `docs/`, commit messages, and the text that goes into `openapi.yml` (`summary`, `description`, `.describe`). Don't repeat that text in a Japanese comment.
+- Messages that fail a test (thrown by a test or a test helper, or passed to `expect`) are error messages too, so they are English.
 
 ## Comments
 
