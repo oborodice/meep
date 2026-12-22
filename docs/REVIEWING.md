@@ -56,6 +56,19 @@ Apply each item to the changed code and to the code right around it:
 - Needless abstraction: a wrapper, option or layer with one caller and no reason.
 - Inconsistency: similar code that does the same thing in a different way.
 
+### Comparing the app's size
+
+Keep the app's JS and CSS small, without a fixed limit. When a change ships more code, compare the gzip size before and after it:
+
+```console
+$ node scripts/bundle-size.ts origin/main   # builds origin/main in a temporary worktree
+$ node scripts/bundle-size.ts               # builds your working tree
+```
+
+The total leaves out the service worker and WebAssembly, which are listed on their own. Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
+
+Cut size only where the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
+
 ## Docs and wording
 
 Apply each item to the text the change adds or alters: README, `docs/`, AGENTS.md, code comments, test names and UI text. Then search for every other mention of what changed, and update what no longer holds.

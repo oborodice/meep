@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project rules that the code and config don't show. For what Meep is, see [README.md](README.md); for setup, commands and checks, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md); for reviewing a change, [docs/REVIEWING.md](docs/REVIEWING.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
+Project rules that the code and config don't show. For what Meep is, see [README.md](README.md); for setup, commands and checks, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md); for reviewing a change, [docs/REVIEWING.md](docs/REVIEWING.md); for adding and updating packages, [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Secrets
 
@@ -9,7 +9,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 ## Platform
 
 - Design within the Cloudflare free plan (Workers, D1, R2), e.g. at most 50 D1 queries per Worker invocation.
-- Keep the app's JS and CSS small, without a fixed limit: when a change ships more code, compare the gzip size before and after (`node scripts/bundle-size.ts origin/main` and `node scripts/bundle-size.ts`), and give the reason for the growth in the PR body. Take size cuts only when the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
+- Keep the app's JS and CSS small: when a change ships more code, follow [Comparing the app's size](docs/REVIEWING.md#comparing-the-apps-size).
 
 ## Language
 
@@ -86,18 +86,7 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Dependencies
 
-- Libraries shipped in the app, Service Worker or Worker go in `dependencies`, build and dev tools in `devDependencies`, so `package.json` shows what reaches production.
-- Add a package, to `dependencies` or `devDependencies`, only when it meets all of these (`node scripts/package-facts.ts <name>` looks up what it can), and give the reasons in the PR body:
-  - It is maintained and likely to stay so: a release or answered issues within the last year, and `npm view <name> deprecated` empty.
-  - Its license fits this MIT project (MIT, ISC, BSD, Apache-2.0); check its dependencies' too.
-  - Its interface is small, and it brings little the code won't use.
-  - It is modern: when code imports it, ES modules and its own TypeScript types; in what ships, no polyfills for old browsers.
-  - The code is simpler or shorter with it than without it.
-- Add the newest version that has been out as long as the Dependabot cooldown (`cooldown.default-days` in `.github/dependabot.yml`), so a new package waits as long as an update would; only a security fix may be newer. `package-facts.ts` prints it as `to install`. Pin it exactly: npm saves the exact version (`save-exact` in `.npmrc`), and a GitHub Action is pinned to the commit SHA of that release.
-- A new package with an install script prints a warning. Decide at once with `npm install-scripts approve` or `deny`, and commit the `package.json` change. The approval for `lefthook` is pinned to its version: after Dependabot raises it, review the script and approve again.
-- Leave `npm audit fix --force` and `overrides` alone: the remaining advisories are in build-only tools and wait for their parents to update (`npm audit fix --force` would downgrade `vite-plugin-pwa`).
-- Keep `workbox-*` at the version of the `workbox-build` that `vite-plugin-pwa` uses, and raise them together.
-- `mise.toml` versions are raised by hand; Dependabot doesn't cover them.
+- Follow [DEPENDENCIES.md](docs/DEPENDENCIES.md) whenever a change touches `package.json` or `mise.toml`: where a package goes, the criteria for adding one, its version and install scripts, and what to leave alone when updating.
 
 ## Code
 
