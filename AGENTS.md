@@ -13,7 +13,11 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 - Leave remote bindings off: they write production data.
 - Raising `DB_VERSION` recreates every store and loses unsent changes. When the code can read the old shape next to the new one, keep the version.
 - Keep the names that devices already hold: the cookie `meep_token` (renaming signs every device out), the IndexedDB name `meep` (a new name abandons stored memos and unsent changes) and existing `localStorage` keys.
-- Agents stop at the pull request; the maintainer merges.
+- A session talking with the maintainer writes no change that goes into a pull request, however small. It starts a separate agent that follows the [`work-issue`](.agents/skills/work-issue/SKILL.md) skill, for follow-ups too: work done in the session skips the skill's reviews.
+  - The session itself may discuss, investigate (read code and docs, search, measure), take trial screenshots without committing, open issues, check results, and merge on the maintainer's word.
+  - Whatever takes long (an agent's work, waiting for CI, a long investigation) runs in the background, so the session can keep answering the maintainer.
+  - The agent started to follow the skill does the work itself; it doesn't hand it on.
+- Agents stop at the pull request; merging waits for the maintainer's word.
 
 ## Documents
 
