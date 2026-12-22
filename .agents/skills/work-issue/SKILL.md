@@ -122,7 +122,7 @@ Closes #<issue>.
 
 ## Left
 
-<checks you couldn't do, items from capped review rounds, follow-ups with their issue links (step 9); "Nothing" if none>
+<checks you couldn't do, items from capped review rounds, follow-ups with their issue links (step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs and the steps it should pass through; "Nothing" if none>
 ```
 
 End the body with any attribution lines your tool asks for.
