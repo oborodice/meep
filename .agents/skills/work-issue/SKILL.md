@@ -93,6 +93,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 Write the body below, which holds what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in a pull request body, to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
+- It first fetches `origin/main` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
 - The title is the commit subject when there is one commit, else a summary in the same style.

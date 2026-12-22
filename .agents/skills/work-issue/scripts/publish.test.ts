@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { CHECKS_START_TRIES, main, openPullRequest, waitForChecks } from "./publish.ts";
+import {
+  CHECKS_START_TRIES,
+  catchUpWithMain,
+  main,
+  openPullRequest,
+  waitForChecks,
+} from "./publish.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const LIST = "gh pr list --head fix --state open --json number --jq .[0].number // empty";
@@ -9,6 +15,9 @@ const WATCH = "gh pr checks 42 --watch --required";
 const SHOW = "gh pr checks 42";
 const UNLOCK = "git worktree unlock /work/fix";
 const FAILED_JOBS = "gh pr checks 42 --json";
+const FETCH = "git fetch -q origin main";
+const REBASE = "git rebase -q origin/main";
+const CONFLICTS = "git diff --name-only --diff-filter=U";
 
 // ほかに決めない限り、どのテストでも同じ答え
 const fake = (fails: string[], outputs: Record<string, string> = {}) =>
@@ -17,6 +26,36 @@ const fake = (fails: string[], outputs: Record<string, string> = {}) =>
     "git rev-parse --show-toplevel": "/work/fix",
     ...outputs,
   });
+
+describe("catchUpWithMain", () => {
+  it("origin/main を取ってきて、その上に載せ直し、型・lint・書式を確かめる", () => {
+    const shell = fake([]);
+    expect(catchUpWithMain(shell)).toBe(true);
+    expect(shell.ran).toEqual([
+      FETCH,
+      REBASE,
+      "npm run -s check",
+      "npm run -s lint",
+      "npm run -s format:check",
+    ]);
+  });
+
+  it("確かめが落ちれば、false を返す", () => {
+    expect(catchUpWithMain(fake(["npm run -s check"]))).toBe(false);
+  });
+
+  it("ぶつかれば、ぶつかったファイルを挙げて、確かめずに止める", () => {
+    const shell = fake([REBASE], { [CONFLICTS]: "docs/CONTRIBUTING.md" });
+    expect(() => catchUpWithMain(shell)).toThrow("conflicts in:\ndocs/CONTRIBUTING.md");
+    expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
+  });
+
+  it("取ってこられなければ、載せ直さずに止める", () => {
+    const shell = fake([FETCH]);
+    expect(() => catchUpWithMain(shell)).toThrow(FETCH);
+    expect(shell.ran).not.toContain(REBASE);
+  });
+});
 
 describe("openPullRequest", () => {
   it("開いた PR がなければ、push して、題と本文で作る", () => {
@@ -158,6 +197,29 @@ describe("main", () => {
     });
     expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
     expect(console.log).toHaveBeenCalledWith("=== failed job 111\nError: boom");
+  });
+
+  it("載せ直してから push する", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([], { [LIST]: "42" });
+    await main(["round.md"], shell, fakePause(shell.ran));
+    expect(shell.ran.indexOf(REBASE)).toBeLessThan(
+      shell.ran.indexOf("git push -q --force-with-lease origin fix"),
+    );
+  });
+
+  it("載せ直した後の確かめが落ちれば、push せずに 1 で終わる", async () => {
+    const shell = fake(["npm run -s lint"], { [LIST]: "42" });
+    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
+  });
+
+  it("載せ直しがぶつかれば、push せずに、ぶつかったファイルを出して 1 で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([REBASE], { [LIST]: "42", [CONFLICTS]: "src/App.svelte" });
+    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("src/App.svelte"));
   });
 
   it("PR を作れなければ、理由を出して 1 で終わる", async () => {
