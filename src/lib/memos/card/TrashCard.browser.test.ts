@@ -6,12 +6,14 @@ import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
 import { overlaps } from "../../../test/overlaps";
+import { pressArea } from "../../../test/press-area";
 import { spacing } from "../../../test/spacing";
 import TrashCard from "./TrashCard.svelte";
 import { loadImage } from "../../images/load";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { tooltipText } from "../../../test/tooltip";
+import { emulateTouchScreen, touchSize } from "../../../test/touch";
 import { expectAnnounced } from "../../../test/announced";
 import Announcer from "../../ui/Announcer.svelte";
 
@@ -72,6 +74,24 @@ it("「復元」「完全削除」は、本文の右上に並べる(全てのメ
   expect(deleteForever.left).toBeGreaterThan(restore.right);
   // 右の端は、枠の線(1px)と内側の余白の分だけ内側(全てのメモのカードの削除と同じ)
   expect(card.right - deleteForever.right).toBeCloseTo(1 + spacing("card"), 0);
+});
+
+it("指で触る端末(スマホ)では、「復元」「完全削除」の押せる所を、指で押す大きさにし、互いにも、本文の欄にも掛からない(隣を押し間違えないように)", async () => {
+  await emulateTouchScreen();
+  await shown("本文");
+  const [restore, remove] = [restoreButton, deleteButton].map((b) => pressArea(b.element()));
+  for (const area of [restore, remove])
+    expect(area).toMatchObject({ width: touchSize(), height: touchSize() });
+  expect(overlaps(restore, remove)).toBe(false);
+  expect(overlaps(restore, body.element().getBoundingClientRect())).toBe(false);
+});
+
+it("マウスが主の端末(PC)では、「復元」と「完全削除」の間を詰めておく(4px)", async () => {
+  await shown("本文");
+  const [restore, remove] = [restoreButton, deleteButton].map((b) =>
+    b.element().getBoundingClientRect(),
+  );
+  expect(remove.left - restore.right).toBeCloseTo(4, 0);
 });
 
 it("「完全削除」だけを赤にする(取り消せないため)", async () => {

@@ -5,6 +5,7 @@ import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
 import { cssColor } from "../../test/color";
 import { placement, spinner } from "../../test/placement";
+import { pressArea } from "../../test/press-area";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import IconButton from "./IconButton.svelte";
 
@@ -59,26 +60,47 @@ it("ボタンには、渡したクラスを付け、決まった形(枠も地の
   expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
 });
 
+// 押せる所が、アイコンを真ん中にした size 四方か。四隅の近くも押せるか(ボタンの角は丸いため、3px 内側で見る)
+function expectPressedAroundIcon(size: number) {
+  const area = pressArea(button.element());
+  expect([area.width, area.height]).toEqual([size, size]);
+  const icon = button.element().querySelector("svg")!.getBoundingClientRect();
+  expect(area.left + area.right).toBe(icon.left + icon.right);
+  expect(area.top + area.bottom).toBe(icon.top + icon.bottom);
+  for (const x of [area.left + 3, area.right - 3])
+    for (const y of [area.top + 3, area.bottom - 3])
+      expect(document.elementFromPoint(x, y)).toBe(button.element());
+}
+
 describe("押せる所の大きさ", () => {
-  const box = async (size: "sm" | "md") => {
-    await show({ size });
+  // ボタンを出し、見た目の大きさを返す
+  const drawn = async (size: "sm" | "md") => {
+    const { container } = await show({ size });
+    // 周りも測れるよう、画面の端から離す
+    container.style.margin = "40px";
     const { width, height } = button.element().getBoundingClientRect();
     return [width, height];
   };
 
   it("指で触る端末(スマホ)では、md(上の列・書く欄・カードの下の列)を、指で押す大きさの正方形にする", async () => {
     await emulateTouchScreen();
-    expect(await box("md")).toEqual([touchSize(), touchSize()]);
+    expect(await drawn("md")).toEqual([touchSize(), touchSize()]);
+    expectPressedAroundIcon(touchSize());
   });
 
-  it("指で触る端末でも、sm(カードの右上)は 32px 四方のまま", async () => {
+  it("指で触る端末では、sm(カードの右上・本文の下)は、見た目は 32px 四方のまま、押せる所だけを、アイコンを真ん中にした指で押す大きさの正方形にする", async () => {
     await emulateTouchScreen();
-    expect(await box("sm")).toEqual([32, 32]);
+    expect(await drawn("sm")).toEqual([32, 32]);
+    expectPressedAroundIcon(touchSize());
   });
 
-  it("マウスが主の端末(PC)では、md も 32px 四方のまま(並びを詰めておく)", async () => {
-    expect(await box("md")).toEqual([32, 32]);
-  });
+  it.each(["sm", "md"] as const)(
+    "マウスが主の端末(PC)では、%s は 32px 四方のまま(並びを詰めておく)",
+    async (size) => {
+      expect(await drawn(size)).toEqual([32, 32]);
+      expectPressedAroundIcon(32);
+    },
+  );
 });
 
 it("thumbnail の形では、24px の丸にし、押せる所は、アイコンを真ん中にした 32px 四方にする(指で押しやすいように)", async () => {
@@ -93,15 +115,7 @@ it("thumbnail の形では、24px の丸にし、押せる所は、アイコン�
   );
   // 画像の上でも見えるよう、地の色がある
   expect(getComputedStyle(button.element()).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-  const hits = (x: number, y: number) => button.element().contains(document.elementFromPoint(x, y));
-  // 見た目の周り 4px の所(広げた所の四隅の近く)は押せる
-  expect(hits(shown.left - 3, shown.top - 3)).toBe(true);
-  expect(hits(shown.right + 3, shown.bottom + 3)).toBe(true);
-  // その外は押せない
-  expect(hits(shown.left - 6, shown.top + 12)).toBe(false);
-  expect(hits(shown.right + 6, shown.top + 12)).toBe(false);
-  expect(hits(shown.left + 12, shown.top - 6)).toBe(false);
-  expect(hits(shown.left + 12, shown.bottom + 6)).toBe(false);
+  expectPressedAroundIcon(32);
 });
 
 it("ほか(押したときの処理・aria-expanded 等)は、そのままボタンに渡す", async () => {

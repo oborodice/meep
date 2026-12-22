@@ -10,6 +10,7 @@ import { imageFile, nameOf, resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
 import { overlaps } from "../../../test/overlaps";
+import { pressArea } from "../../../test/press-area";
 import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
@@ -25,7 +26,7 @@ import { focusStandIn } from "../../../test/stand-in";
 import { tooltipText } from "../../../test/tooltip";
 import { fakeRoute, resetRoute } from "../../../test/fake-route.svelte";
 import { TRASH } from "../../nav/routes";
-import { emulateTouchScreen, fakeTouchPointer } from "../../../test/touch";
+import { emulateTouchScreen, fakeTouchPointer, touchSize } from "../../../test/touch";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -871,6 +872,43 @@ describe("作成・更新の日時", () => {
   });
 });
 
+describe("指で触る端末(スマホ)での押せる所", () => {
+  beforeEach(emulateTouchScreen);
+
+  const square = () => ({ width: touchSize(), height: touchSize() });
+  const removeImageButton = page.getByRole("button", { name: "画像4を削除" });
+
+  it("「×」は、指で押す大きさにし、本文の欄にも、すぐ下の画像の「×」にも掛からない(本文の右の端を押して、削除しないように。1行のメモでも)", async () => {
+    await shown("本文", { images: ["i1", "i2", "i3", "i4"].map((id) => memoImage(id)) });
+    await input.click();
+    await expect.element(removeImageButton).toBeVisible();
+    const area = pressArea(deleteButton.element());
+    expect(area).toMatchObject(square());
+    expect(overlaps(area, textarea().getBoundingClientRect())).toBe(false);
+    expect(overlaps(area, pressArea(removeImageButton.element()))).toBe(false);
+  });
+
+  it.each([
+    ["画像と、その「×」", [memoImage("i1")], [/の画像1を拡大表示$/, "画像1を削除"]],
+    ["ボタンの列", [], ["画像を添付"]],
+  ])(
+    "折りたたむボタンは、指で押す大きさにし、上の本文の欄にも、下の%sにも掛からない",
+    async (_, images, below) => {
+      await shown(ELEVEN_LINES, { images });
+      await input.click();
+      const fold = page.getByRole("button", { name: /を折りたたむ$/ });
+      await expect.element(fold).toBeVisible();
+      const area = pressArea(fold.element());
+      expect(area).toMatchObject(square());
+      expect(overlaps(area, textarea().getBoundingClientRect())).toBe(false);
+      for (const name of below) {
+        const neighbor = pressArea(page.getByRole("button", { name }).element());
+        expect(overlaps(area, neighbor)).toBe(false);
+      }
+    },
+  );
+});
+
 describe("削除のボタン", () => {
   it("読み上げの名前に、どのメモかを入れ(本文の最初の行。名前の付け方は memo-name のテスト)、吹き出しは「削除」だけ", async () => {
     await shown("買い物\n牛乳");
@@ -952,18 +990,23 @@ describe("送れるのを待っている印", () => {
   });
 
   it.for([
-    ["狭い画面(767px まで)", WIDEST_NARROW],
-    ["広い画面(768px から)", NARROWEST_WIDE],
-  ] as const)("%s: 「×」の押せる所の、印に近い端を押しても「×」が受ける", async ([, size]) => {
-    await setViewport(size);
-    waitingForThisMemo();
-    await shown("本文");
-    await expect.element(mark).toBeVisible();
-    const button = deleteButton.element().getBoundingClientRect();
-    const icon = mark.element().getBoundingClientRect();
-    const hit = document.elementFromPoint(button.right - 1, (icon.top + icon.bottom) / 2);
-    expect(hit?.closest("button")).toBe(deleteButton.element());
-  });
+    ["狭い画面(767px まで)", WIDEST_NARROW, false],
+    ["広い画面(768px から)", NARROWEST_WIDE, false],
+    ["指で触る広い画面(タブレット。押せる所が広い)", NARROWEST_WIDE, true],
+  ] as const)(
+    "%s: 「×」の押せる所の、印に近い端を押しても「×」が受ける",
+    async ([, size, touch]) => {
+      if (touch) await emulateTouchScreen();
+      await setViewport(size);
+      waitingForThisMemo();
+      await shown("本文");
+      await expect.element(mark).toBeVisible();
+      const { right } = pressArea(deleteButton.element());
+      const icon = mark.element().getBoundingClientRect();
+      const hit = document.elementFromPoint(right - 1, (icon.top + icon.bottom) / 2);
+      expect(hit?.closest("button")).toBe(deleteButton.element());
+    },
+  );
 
   it("待っていないメモには付けない", async () => {
     await shown("本文");
