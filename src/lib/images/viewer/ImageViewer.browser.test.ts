@@ -8,9 +8,14 @@ import { SLOP_PX } from "./swipe.svelte";
 import type { ViewerItem } from "./viewer.svelte";
 import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
-import { emulateMedia, normalSpeedAnimations } from "../../../test/chromium";
+import {
+  FAST_ANIMATIONS,
+  emulateMedia,
+  normalSpeedAnimations,
+  setAnimationSpeed,
+} from "../../../test/chromium";
 import { contrastWithBackground } from "../../../test/color";
-import { quietPeriod } from "../../../test/wait";
+import { animationsDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
 import { focusedOutsideInput } from "../../../test/outside-input";
@@ -65,10 +70,25 @@ afterEach(async () => {
   await mark.settled();
 });
 
-// 払う所・押すと閉じる所(画面いっぱい。画像を重ねる入れ物の外側で、画像が替わっても同じ要素)。画像が出てから探す
-function imageArea(): HTMLElement {
+// 画像を横に並べた帯(払う・移ると、横に動く)と、その外の、払う所・押すと閉じる所(画面いっぱい。移っても同じ要素)。画像が出てから探す
+function strip(): HTMLElement {
   return dialog.element().querySelector("img")!.parentElement!.parentElement!;
 }
+function imageArea(): HTMLElement {
+  return strip().parentElement!;
+}
+
+// 置いてある画像(前後の画像は読み上げないため、名前ではなく代わりの文で探す)
+const drawn = (n: number) => dialog.getByAltText(`画像${n}`, { exact: true });
+// 動きを止めておき(動いている途中を、終わる前に確かめる・操作するため)、テストの終わりに戻す
+async function holdAnimations() {
+  await setAnimationSpeed(0);
+  onTestFinished(() => setAnimationSpeed(FAST_ANIMATIONS));
+}
+const resumeAnimations = () => setAnimationSpeed(FAST_ANIMATIONS);
+
+// 画像の、画面の左からの位置(px)
+const leftOf = (n: number) => () => Math.round(drawn(n).element().getBoundingClientRect().left);
 
 it("画面いっぱいに開き、始めの画像と、何枚目かを出す", async () => {
   await show(1);
@@ -110,6 +130,9 @@ it("開いたら、何枚目かを読み上げる(dialog の説明)", async () =
 it("付ける前の画像(書く欄)は、渡した画像を出し、読み込まない。添付した画像と同じく移れる", async () => {
   await show(1, [{ blob: webp() }, { blob: webp() }]);
   await expect.element(dialog.getByRole("img", { name: "画像2" })).toBeInTheDocument();
+  // 前の画像も置くが、読み上げない
+  await expect.element(drawn(1)).toBeInTheDocument();
+  expect(dialog.getByRole("img", { name: /^画像/ }).elements()).toHaveLength(1);
   await expect.element(dialog.getByText("2 / 2")).toBeInTheDocument();
   await userEvent.click(previous);
   await expect.element(dialog.getByRole("img", { name: "画像1" })).toBeInTheDocument();
@@ -228,50 +251,75 @@ it("端のボタンは、押せないと読み上げで伝え、マウスを乗�
   expect(getComputedStyle(next.element()).cursor).toBe("pointer");
 });
 
-describe("移るとき", () => {
-  // 画像ごとに、読み終わるのをテストから進める形にする(大きい画像は読み終えない)
-  function loadOnDemand() {
-    const finish = new Map<string, () => void>();
-    vi.mocked(loadImage).mockImplementation((_memoId, id, kind) =>
-      kind === "thumb"
-        ? new Promise((resolve) => finish.set(id, () => resolve(webp())))
-        : new Promise(() => {}),
-    );
-    return (id: string) => finish.get(id)!();
-  }
-
-  // 重ねた入れ物のうち、見えている(透明でない)ものの中の画像の名前。読み込んでいる途中で画像がまだなければ "" にする
-  function visible(): string[] {
-    return [...imageArea().children]
-      .filter((layer) => getComputedStyle(layer).opacity !== "0")
-      .map((layer) => layer.querySelector("img")?.alt ?? "");
-  }
-
-  it("次の画像を出せるまでは、前の画像を出しておく(何もない画面が一瞬見えないように)", async () => {
-    const finish = loadOnDemand();
-    await show(0);
-    finish("a");
-    await expect.poll(visible).toEqual(["画像1"]);
-    await userEvent.click(next);
-    await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
-    await quietPeriod();
-    expect(visible()).toEqual(["画像1"]);
-    finish("b");
-    await expect.poll(visible).toEqual(["画像2"]);
-    await expect.element(dialog.getByRole("img", { name: "画像1" })).not.toBeInTheDocument();
+describe("前後の画像", () => {
+  it("今の画像の左右に、前後の画像を並べて置き、先に読み込む。読み上げるのは今の画像だけ", async () => {
+    await show(1);
+    await expect.element(drawn(1)).toBeInTheDocument();
+    await expect.element(drawn(3)).toBeInTheDocument();
+    expect(loadImage).toHaveBeenCalledWith("m", "a", "large");
+    expect(loadImage).toHaveBeenCalledWith("m", "c", "large");
+    const width = imageArea().clientWidth;
+    expect(leftOf(1)()).toBe(leftOf(2)() - width);
+    expect(leftOf(3)()).toBe(leftOf(2)() + width);
+    expect(dialog.getByRole("img", { name: /^画像/ }).elements()).toHaveLength(1);
+    // 前後の画像は、画面の外に置く(横にスクロールできるようにしない)
+    expect(dialog.element().scrollWidth).toBe(dialog.element().clientWidth);
   });
 
-  it("続けて移ったら、途中の画像は出さずに、着いた画像を出す", async () => {
-    const finish = loadOnDemand();
-    await show(0);
-    finish("a");
-    await expect.poll(visible).toEqual(["画像1"]);
+  it("前後の1枚ずつだけを置く(端では、その先には置かない)", async () => {
+    await show(0, [item("a"), item("b"), item("c"), item("d")]);
+    await expect.element(drawn(2)).toBeInTheDocument();
+    expect(dialog.element().querySelectorAll("img")).toHaveLength(2);
+    expect(loadImage).not.toHaveBeenCalledWith("m", "c", expect.anything());
+  });
+
+  it("ボタン・矢印キーで移るときも、移る先の画像が横から動いて来て止まる", async () => {
+    await show(1);
+    await expect.element(drawn(3)).toBeInTheDocument();
+    const rest = leftOf(2)();
+    for (const [press, arrived] of [
+      [() => userEvent.click(next), 3],
+      [() => userEvent.keyboard("{ArrowLeft}"), 2],
+    ] as const) {
+      await holdAnimations();
+      await press();
+      expect(strip().getAnimations()).not.toHaveLength(0);
+      expect(leftOf(arrived)()).not.toBe(rest);
+      await resumeAnimations();
+      await expect.poll(leftOf(arrived)).toBe(rest);
+    }
+  });
+
+  it.each([
+    ["次へ", 0, next, [1, 2, 3]],
+    ["前へ", 2, previous, [3, 2, 1]],
+  ] as const)(
+    "%s動いて移る途中は、移る前の画像も置いておき、止まったら、前後の1枚ずつに戻す",
+    async (_, start, button, [from, middle, to]) => {
+      await show(start);
+      await expect.element(drawn(middle)).toBeInTheDocument();
+      // 動き終える前に、もう1枚移る
+      await holdAnimations();
+      await userEvent.click(button);
+      await userEvent.click(button);
+      await expect.element(dialog.getByRole("img", { name: `画像${to}` })).toBeInTheDocument();
+      await expect.element(drawn(from)).toBeInTheDocument();
+      await resumeAnimations();
+      await animationsDone(strip());
+      await expect.element(drawn(from)).not.toBeInTheDocument();
+      await expect.element(drawn(middle)).toBeInTheDocument();
+    },
+  );
+
+  it("動きを減らす設定の端末では、動かさずにすぐ替え、前後の1枚ずつに戻す", async () => {
+    await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await show(1);
+    await expect.element(drawn(3)).toBeInTheDocument();
+    const rest = leftOf(2)();
     await userEvent.click(next);
-    await userEvent.click(next);
-    await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
-    await expect.element(dialog.getByRole("img", { name: "画像2" })).not.toBeInTheDocument();
-    finish("c");
-    await expect.poll(visible).toEqual(["画像3"]);
+    expect(strip().getAnimations()).toHaveLength(0);
+    await expect.poll(leftOf(3)).toBe(rest);
+    await expect.element(drawn(1)).not.toBeInTheDocument();
   });
 });
 
@@ -288,7 +336,7 @@ it("矢印キーでも移る。端より先には行かない", async () => {
   await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
 });
 
-// 払う決まり(どれだけ払えば移るか等)は、swipe のテストで確かめている。ここでは、払う所と移る先のつなぎだけ
+// 払う決まり(どれだけ払えば移るか等)は、swipe のテストで確かめている。ここでは、払う所と移る先のつなぎと、画像の帯の動き
 describe("左右に払う", () => {
   // 払う所。画像が出てから探す
   async function swipeArea(): Promise<HTMLElement> {
@@ -296,10 +344,10 @@ describe("左右に払う", () => {
     return imageArea();
   }
 
-  // 画像が、払い始める前の位置から横にどれだけ動いて見えるか(px。左へ動くと負)
-  function offsetFrom(area: HTMLElement): () => number {
-    const start = area.getBoundingClientRect().left;
-    return () => Math.round(area.getBoundingClientRect().left - start);
+  // 画像(並べた帯)が、払い始める前の位置から横にどれだけ動いて見えるか(px。左へ動くと負)
+  function offsetFromStart(): () => number {
+    const start = strip().getBoundingClientRect().left;
+    return () => Math.round(strip().getBoundingClientRect().left - start);
   }
 
   // 1本の指の知らせを送る(押すのは払う所に、動かす・離すのは画面全体に)
@@ -314,6 +362,9 @@ describe("左右に払う", () => {
       }),
     );
   }
+
+  // 50px 動かした後に待つ(速く払ったとみなされて移らないよう、50px を 0.5px/ms より遅く動かす)
+  const slowly = () => new Promise((resolve) => setTimeout(resolve, 150));
 
   // 払う所に、x0 から x1 まで横に払う(速さで移らないよう、ゆっくり)
   async function swipeOn(area: HTMLElement, x0: number, x1: number) {
@@ -344,7 +395,7 @@ describe("左右に払う", () => {
   it("最後の画像で左へ払うと、端なので指の動きより小さくしか動かさない", async () => {
     await show(2);
     const area = await swipeArea();
-    const moved = offsetFrom(area);
+    const moved = offsetFromStart();
     send(area, "pointerdown", 300);
     // 指は90px動かす
     send(window, "pointermove", 210);
@@ -353,34 +404,72 @@ describe("左右に払う", () => {
     send(window, "pointerup", 210);
   });
 
-  it("払っている間は、画像を指に付いて動かす", async () => {
+  it("払っている間は、前後の画像ごと指に付いて動かし(次の画像が横から見えてくる)、移らなければ、離したら元の位置へ動いて戻る", async () => {
     await normalSpeedAnimations();
     await show(1);
     const area = await swipeArea();
-    const moved = offsetFrom(area);
+    await expect.element(drawn(3)).toBeInTheDocument();
+    const [current, following] = [leftOf(2)(), leftOf(3)()];
     send(area, "pointerdown", 300);
     send(window, "pointermove", 250);
-    await expect.poll(moved).toBe(-50);
+    await expect.poll(leftOf(2)).toBe(current - 50);
+    expect(leftOf(3)()).toBe(following - 50);
     // 払っている間は、指に遅れないよう、戻すときの動きを付けない
-    expect(area.getAnimations()).toHaveLength(0);
+    expect(strip().getAnimations()).toHaveLength(0);
+    await slowly();
     send(window, "pointerup", 250);
-    // 離したら、元の位置へ動いて戻る
-    await expect.poll(() => area.getAnimations().length).toBeGreaterThan(0);
-    await expect.poll(moved).toBe(0);
+    await expect.poll(() => strip().getAnimations().length).toBeGreaterThan(0);
+    await expect.poll(leftOf(2)).toBe(current);
+  });
+
+  it("払って移るときは、離した所から、移る先の画像が止まる位置まで動く", async () => {
+    await show(1);
+    const area = await swipeArea();
+    await expect.element(drawn(3)).toBeInTheDocument();
+    const [rest, following] = [leftOf(2)(), leftOf(3)()];
+    send(area, "pointerdown", 300);
+    send(window, "pointermove", 100);
+    await expect.poll(leftOf(3)).toBe(following - 200);
+    await holdAnimations();
+    send(window, "pointerup", 100);
+    await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
+    expect(strip().getAnimations()).not.toHaveLength(0);
+    expect(leftOf(3)()).toBe(following - 200);
+    await resumeAnimations();
+    await expect.poll(leftOf(3)).toBe(rest);
+  });
+
+  it("動いて移る途中で払い始めたら、その位置から指に付いて動かす(止まる位置へ跳ばない)", async () => {
+    await show(0);
+    const area = await swipeArea();
+    const rest = leftOf(1)();
+    // 動きを途中で止めて、その位置で払い始める
+    await holdAnimations();
+    await userEvent.click(next);
+    strip().getAnimations()[0].currentTime = 10;
+    const caught = leftOf(2)();
+    expect(caught).toBeGreaterThan(rest);
+    expect(caught).toBeLessThan(rest + area.clientWidth);
+    send(area, "pointerdown", 300);
+    send(window, "pointermove", 300 - SLOP_PX);
+    await expect.poll(() => strip().getAnimations()).toHaveLength(0);
+    expect(leftOf(2)()).toBe(caught - SLOP_PX);
+    send(window, "pointerup", 300 - SLOP_PX);
   });
 
   it("動きを減らす設定の端末では、離したら動かさずに、すぐ元の位置に戻す", async () => {
     await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await show(1);
     const area = await swipeArea();
-    const moved = offsetFrom(area);
+    const moved = offsetFromStart();
     send(area, "pointerdown", 300);
     send(window, "pointermove", 250);
     await expect.poll(moved).toBe(-50);
+    await slowly();
     send(window, "pointerup", 250);
     await expect.poll(moved).toBe(0);
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(area.getAnimations()).toHaveLength(0);
+    expect(strip().getAnimations()).toHaveLength(0);
   });
 });
 
