@@ -5,12 +5,15 @@
   import { tooltip } from "./tooltip";
 
   // アイコンだけのボタン。何をするかは、読み上げと、マウスを重ねた・キーボードで選んだときの吹き出し(tooltip.ts)に名前(label)で伝える。
-  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄・カードの下の列、sm: カードの右上・画像のサムネイル)。絵の線(path)は children で渡す。
+  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄・カードの下の列、sm: カードの右上・本文の下・画像のサムネイル)。絵の線(path)は children で渡す。
   // 形(variant)は2つ。ghost: 枠のない四角(上の列・書く欄・カード)。thumbnail: サムネイルに重ねる小さな丸(画像を外す「×」等)。
-  // ghost の押せる所は 32px 四方。md は、指で触る端末(スマホ)では指で押す大きさ(app.css の touch)にする。
-  // sm(カードの右上)は 32px のまま(押しにくいと分かったのは md の並び)。
+  // ghost は 32px 四方。指で触る端末(スマホ)では、押せる所を、指で押す大きさ(app.css の touch。44px)にする。
+  // md はボタンごと大きくする。sm は、見た目と場所を変えず、周りへ透明な広がり(before)で 6px ずつ広げる
+  // (ボタンごと大きくすると、カードの「×」が内側へずれ、下の列の日時の右の端とそろわなくなるため)。
+  // sm の周りは、広がりが隣の押せる所に掛からないよう、使う側で空ける。
   // thumbnail の押せる所は、見た目(24px)の周りへ透明な広がり(before)で 4px ずつ広げ、アイコンを真ん中にした 32px 四方にする
-  // (指で押しやすいように)。広がりはボタンの枠(1px)の内側から測るため、5px 外へ出す。
+  // (指で押しやすいように)。
+  // どちらの広がりも、ボタンの枠(1px)の内側から測るため、その分だけ多く外へ出す。
   // thumbnail は、使う側が位置を指定して重ね(広がりはボタンを基準に置くため)、置く側の要素をその位置の基準にする。
   // busy の間は、アイコンを、同じ大きさの回る印に替え、読み上げにも伝える(aria-busy。待っていることが分かるように)。
   // 印は、inactive でも薄い色にしない(BusyLabel と同じ理由)。
@@ -52,7 +55,12 @@
 <button
   class={[
     variant === "ghost"
-      ? ["btn btn-ghost btn-square btn-sm", size === "md" && "not-pointer-fine:size-touch"]
+      ? [
+          "btn btn-ghost btn-square btn-sm",
+          size === "md"
+            ? "not-pointer-fine:size-touch"
+            : "not-pointer-fine:relative not-pointer-fine:before:absolute not-pointer-fine:before:-inset-1.75",
+        ]
       : "btn btn-circle btn-xs before:absolute before:-inset-1.25",
     className,
   ]}

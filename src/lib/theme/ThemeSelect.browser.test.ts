@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { THEME_KEY } from "./theme";
 import ThemeSelect from "./ThemeSelect.svelte";
 import { quietPeriod } from "../../test/wait";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // 本物の theme.ts とブラウザの保存場所を使う(覚える・当てる処理は数行で、置き換えるより確か)
 const select = page.getByRole("combobox", { name: "テーマ" });
@@ -33,6 +34,21 @@ describe("開いたとき", () => {
   it("覚えていなければ、端末に合わせる", async () => {
     await render(ThemeSelect);
     await expect.element(select).toHaveValue("system");
+  });
+});
+
+describe("高さ", () => {
+  const height = () => select.element().getBoundingClientRect().height;
+
+  it("指で触る端末(スマホ)では、指で押す高さにする", async () => {
+    await emulateTouchScreen();
+    await render(ThemeSelect);
+    expect(height()).toBe(touchSize());
+  });
+
+  it("マウスが主の端末(PC)では、低いまま", async () => {
+    await render(ThemeSelect);
+    expect(height()).toBeLessThan(touchSize());
   });
 });
 

@@ -68,10 +68,11 @@
 </script>
 
 <!-- 文字の左端を、メニューのほかの行(「テーマ」)にそろえる。ボタンの内側の余白の分だけ左右へ広げる。
+     指で触る端末(スマホ)では、指で押す高さにする(app.css の touch)。
      サインアウトの最中は押せなくし(disabled にはしない。app.css の、押せないボタンの決まり)、待っていることを読み上げと回る印(BusyLabel)で伝える -->
 <button
   type="button"
-  class="btn btn-ghost btn-sm -mx-2 w-[calc(100%+1rem)] justify-start px-2 font-normal"
+  class="btn btn-ghost btn-sm -mx-2 w-[calc(100%+1rem)] justify-start px-2 font-normal not-pointer-fine:h-touch"
   aria-disabled={busy}
   aria-busy={busy}
   bind:this={button}
