@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
 import { cssColor } from "../../test/color";
+import { spinner } from "../../test/placement";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -86,13 +87,13 @@ it("busy の間は、アイコンを回る印に替え、読み上げにも待�
   expect(button.element().querySelector("svg")).toBeNull();
   await expect.element(button).toHaveAttribute("aria-busy", "true");
   // 替えた印が、アイコンの場所に見えている
-  const mark = button.element().firstElementChild!.getBoundingClientRect();
+  const mark = spinner(button.element())!.getBoundingClientRect();
   expect(mark.width).toBeGreaterThan(0);
 });
 
 it("busy の印は、押せない(inactive)間も、薄い色にせず、いつもの文字の色にする(薄いと見えないため)", async () => {
   await show({ busy: true, inactive: true });
-  const mark = button.element().querySelector(".loading-spinner")!;
+  const mark = spinner(button.element())!;
   expect(getComputedStyle(mark).color).toBe(cssColor("var(--color-base-content)"));
   expect(getComputedStyle(button.element()).color).not.toBe(getComputedStyle(mark).color);
 });
