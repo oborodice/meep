@@ -2,6 +2,7 @@
 // 必須の checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/publish.ts <body-file> [<title>]";
@@ -124,7 +125,7 @@ export async function main(
     for (const log of failedLogs) console.log(log);
     return passed ? 0 : 1;
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    printFailure(error);
     return 1;
   }
 }

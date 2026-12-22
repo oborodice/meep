@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { readArgs, showUsage } from "./args.ts";
+import { printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = "usage: node scripts/package-facts.ts <name>";
@@ -157,7 +158,7 @@ export function main(args: string[], shell: Shell): number {
     return 0;
   } catch (error) {
     // 見つからないパッケージは、npm view のエラーの出力に理由が載る
-    console.error(error instanceof Error ? error.message : error);
+    printFailure(error);
     return 1;
   }
 }

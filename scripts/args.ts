@@ -1,6 +1,7 @@
 // スクリプトが引数を読む口。読めなければ、何が違うかを返し、main が showUsage で使い方を出して終わりの番号を返す。
 // 終わらずに返すので、引数の確かめも main を通してテストできる
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+import { failureText } from "./failure.ts";
 
 // 合わない引数で終わるときの番号
 export const WRONG_ARGS = 2;
@@ -24,7 +25,7 @@ export function readArgs<const O extends ParseArgsOptionsConfig>(
     parsed = parseArgs({ args, options, allowPositionals: true });
   } catch (error) {
     // 知らないフラグ、値のないフラグ。parseArgs の言葉は、- で始まる引数の渡し方も教える
-    return { help: false, reason: error instanceof Error ? error.message : String(error) };
+    return { help: false, reason: failureText(error) };
   }
   return fits(parsed) ? parsed : { help: false };
 }

@@ -1,6 +1,7 @@
 // fixup のコミット(git commit --fixup <commit>)を、それぞれの元のコミットにまとめる。
 // rebase はコミットのときのフックを通らないため、まとめた後に、型・lint・書式を確かめる
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/squash.ts";
@@ -25,7 +26,7 @@ export function main(args: string[], shell: Shell): number {
   try {
     return squash(shell) ? 0 : 1;
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    printFailure(error);
     return 1;
   }
 }
