@@ -709,52 +709,47 @@ describe("作成・更新の日時", () => {
     await expect.element(times).not.toBeInTheDocument();
   });
 
-  // shift: ボタンを下にずらした量(px。32px・44px の中の 20px の絵の下の空き)
-  const devices = [
-    ["マウスが主の端末(PC)", false, 6],
-    ["指で触る端末(スマホ。ボタンが 44px)", true, 12],
-  ] as const;
+  // 選んだカードの、下の列の位置。日時の右の端は、文字で測る(段落は、行の残りいっぱいに広がるため)
+  async function bottomRow(width: string) {
+    await shown("メモ", { createdAt: CREATED, updatedAt: UPDATED });
+    const article = document.querySelector("article")!;
+    article.style.width = width;
+    await input.click();
+    await expect.element(times).toBeVisible();
+    const card = article.getBoundingClientRect();
+    const attach = page.getByRole("button", { name: "画像を添付" }).element();
+    const button = attach.getBoundingClientRect();
+    const dates = times.element().getBoundingClientRect();
+    const updated = times.element().querySelector("time:last-of-type")!.getBoundingClientRect();
+    return {
+      card,
+      button,
+      dates,
+      left: button.left - card.left,
+      right: card.right - updated.right,
+    };
+  }
 
-  it.for(devices)(
-    "%s: カードの右下に置き、右と下の余白をそろえる。画像を付けるボタンの絵の下の端も、日時の下の端にそろえる",
-    async ([, touch]) => {
+  it.each([
+    ["マウスが主の端末(PC)", false],
+    ["指で触る端末(スマホ。ボタンが大きい)", true],
+  ])(
+    "%s: 画像を付けるボタンの左と下の余白、日時の右の余白をそろえ、日時はボタンと縦の真ん中でそろえる",
+    async (_, touch) => {
       if (touch) await emulateTouchScreen();
-      await shown("メモ", { createdAt: CREATED, updatedAt: UPDATED });
       // ボタンと日時が1行に並ぶ幅にする(既定の幅では、指で触る端末の大きいボタンと並ばないため)
-      document.querySelector("article")!.style.width = "480px";
-      await input.click();
-      await expect.element(times).toBeVisible();
-      const card = document.querySelector("article")!.getBoundingClientRect();
-      const box = times.element().getBoundingClientRect();
-      const icon = page
-        .getByRole("button", { name: "画像を添付" })
-        .element()
-        .querySelector("svg")!
-        .getBoundingClientRect();
-      expect(card.right - box.right).toBeCloseTo(card.bottom - box.bottom, 0);
-      expect(card.bottom - icon.bottom).toBeCloseTo(card.bottom - box.bottom, 0);
+      const { card, button, dates, left, right } = await bottomRow("480px");
+      expect(card.bottom - button.bottom).toBeCloseTo(left, 0);
+      expect(right).toBeCloseTo(left, 0);
+      expect(dates.top + dates.bottom).toBeCloseTo(button.top + button.bottom, 0);
     },
   );
 
-  it.for(devices)(
-    "%s: 狭くてボタンと並ばないときは、次の行の右に回す",
-    async ([, touch, shift]) => {
-      if (touch) await emulateTouchScreen();
-      await shown("メモ", { createdAt: CREATED, updatedAt: UPDATED });
-      document.querySelector("article")!.style.width = "200px";
-      await input.click();
-      await expect.element(times).toBeVisible();
-      const card = document.querySelector("article")!.getBoundingClientRect();
-      const box = times.element().getBoundingClientRect();
-      const button = page
-        .getByRole("button", { name: "画像を添付" })
-        .element()
-        .getBoundingClientRect();
-      // 次の行は、ずらす前のボタンの下の端から始まる
-      expect(box.top).toBeGreaterThanOrEqual(button.bottom - shift);
-      expect(card.right - box.right).toBeCloseTo(17, 0);
-    },
-  );
+  it("狭くてボタンと並ばないときは、次の行の右に回す", async () => {
+    const { button, dates, left, right } = await bottomRow("200px");
+    expect(dates.top).toBeGreaterThanOrEqual(button.bottom);
+    expect(right).toBeCloseTo(left, 0);
+  });
 });
 
 describe("削除のボタン", () => {
