@@ -95,7 +95,7 @@
       </ErrorLine>
     {/if}
   </LiveRegion>
-  <!-- 送っている間は押せなくし(disabled にはしない。app.css の .btn[aria-disabled="true"]。Enter で送るのも onsubmit で止める)、
+  <!-- 送っている間は押せなくし(disabled にはしない。app.css の、押せないボタンの決まり。Enter で送るのも onsubmit で止める)、
        待っていることを読み上げと回る印(BusyLabel)で伝える -->
   <button class="btn btn-primary" type="submit" aria-disabled={submitting} aria-busy={submitting}>
     <BusyLabel busy={submitting} size="sm">サインイン</BusyLabel>

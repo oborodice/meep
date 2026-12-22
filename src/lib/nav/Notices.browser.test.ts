@@ -86,7 +86,7 @@ it.each([
   },
 );
 
-it("どちらの知らせも、出るたびに動く(読み上げの囲みは置いたままのため、toast の動きは囲みには任せられない)", async () => {
+it("どちらの知らせも、出るたびに動く(読み上げの囲みは置いたままのため、知らせを積む枠の動きは囲みには任せられない)", async () => {
   await normalSpeedAnimations();
   await render(NoticesWithSpace);
   bothDue();

@@ -6,7 +6,7 @@
   import { announce } from "../../ui/Announcer.svelte";
 
   // 画像のサムネイルの右上に重ねる「×」。書く欄(付ける前の画像)とカード(添付した画像)で使う。
-  // 置く側の要素を relative にする。position は何枚目か(読み上げの名前「画像Nを削除」に使う)
+  // 置く側の要素を、位置の基準にする。position は何枚目か(読み上げの名前「画像Nを削除」に使う)
   let { position, onremove }: { position: number; onremove: () => void } = $props();
 
   // キーボードで押したとき(ボタンを選んでいる)は、外す前に、隣の「×」か本文を選んでおく(remove-focus.ts)。

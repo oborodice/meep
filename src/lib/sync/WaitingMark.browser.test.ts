@@ -21,7 +21,7 @@ it("カードの中のほかのアイコンと同じ16px", async () => {
   expect(mark.element().querySelector("svg")!.getBoundingClientRect().width).toBe(16);
 });
 
-it("カード(relative)の右の縁に重ねて出し、カードの上へははみ出さない(カードの間は狭く、上のカードに掛からないように)", async () => {
+it("カード(重ねる位置の基準)の右の縁に重ねて出し、カードの上へははみ出さない(カードの間は狭く、上のカードに掛からないように)", async () => {
   const { container } = await render(WaitingMark);
   container.style.cssText = "position: relative; width: 200px; height: 80px";
   const card = container.getBoundingClientRect();

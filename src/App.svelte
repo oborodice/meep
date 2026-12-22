@@ -106,8 +106,8 @@
      設定のメニュー(テーマ)は出さない。サインイン画面を見るのは初めての端末かサインアウトしたときくらいで、
      テーマは「自動」で端末に合い、前に選んだテーマもサインアウトで消えないため -->
 {#if session.signInRequired}
-  <!-- 画面の上下と左右の真ん中に、パスフレーズの欄とボタンに合う狭さ(max-w-sm。384px)で置く。
-       幅は、画面の余白(p-4)の内側の囲みで決める(余白ごと決めると、欄の幅が余白の分だけ狭くなるため) -->
+  <!-- 画面の上下と左右の真ん中に、パスフレーズの欄とボタンに合う狭さ(384px)で置く。
+       幅は、画面の余白の内側の囲みで決める(余白ごと決めると、欄の幅が余白の分だけ狭くなるため) -->
   <main class="flex min-h-dvh items-center justify-center p-4">
     <div class="w-full max-w-sm">
       <SignInForm interrupted={appShown} />
@@ -115,7 +115,7 @@
   </main>
 {/if}
 <!-- サインイン画面を出している間は、いつもの画面を消さずに隠し、選べず読み上げられないようにする(inert)。
-     囲みは並びに関わらせない(contents) -->
+     囲みは並びに関わらせない(中身を親の並びに直接置く) -->
 {#if appShown || !session.signInRequired}
   <div class="contents" hidden={session.signInRequired} inert={session.signInRequired}>
     <AppShell>

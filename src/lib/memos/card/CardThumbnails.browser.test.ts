@@ -151,7 +151,7 @@ it.each([
     const text = more.getByText("+2").element();
     const frame = more.element().firstElementChild!;
     expect(
-      // 枠の背景(bg-base-200。透けない)の上に、薄くした画像を重ねる
+      // 枠の背景(ページより一段濃い色。透けない)の上に、薄くした画像を重ねる
       contrastOver(getComputedStyle(text).color, [
         getComputedStyle(frame).backgroundColor,
         `color-mix(in srgb, ${image} ${opacity * 100}%, transparent)`,

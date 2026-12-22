@@ -26,7 +26,7 @@
 
   export function open(): void {
     dialog.showModal();
-    // Safari は、閉じている間 modal(daisyUI)で隠れていた見た目のまま選ぶ先を探し、何も選ばないため、自分で選ぶ
+    // Safari は、閉じている間 daisyUI のダイアログの形で隠れていた見た目のまま選ぶ先を探し、何も選ばないため、自分で選ぶ
     cancelButton.focus();
   }
 

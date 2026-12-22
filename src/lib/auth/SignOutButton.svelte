@@ -68,7 +68,7 @@
 </script>
 
 <!-- 文字の左端を、メニューのほかの行(「テーマ」)にそろえる。ボタンの内側の余白の分だけ左右へ広げる。
-     サインアウトの最中は押せなくし(disabled にはしない。app.css の .btn[aria-disabled="true"])、待っていることを読み上げと回る印(BusyLabel)で伝える -->
+     サインアウトの最中は押せなくし(disabled にはしない。app.css の、押せないボタンの決まり)、待っていることを読み上げと回る印(BusyLabel)で伝える -->
 <button
   type="button"
   class="btn btn-ghost btn-sm -mx-2 w-[calc(100%+1rem)] justify-start px-2 font-normal"
