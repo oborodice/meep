@@ -81,7 +81,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 ## 7. Commit
 
 - Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
-- Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
+- Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
   - When one file's change belongs to two commits, fix up each part in turn, as for two meanings in new work.
@@ -93,6 +93,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 Write the body below, which holds what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in a pull request body, to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
+- It first fetches `origin/main` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
 - The title is the commit subject when there is one commit, else a summary in the same style.
@@ -165,6 +166,15 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 - Number the options, each with its upside and downside in a line, and mark one "(recommended)" with the reason.
 - If the work can go on, build the recommended option, and put the question under "Decisions" in the pull request body as well as in the report. The maintainer's answer comes back as feedback for a follow-up.
 - If the options lead to different work, so that a wrong guess would waste most of it, stop before building and end with the report and the question.
+
+## Conflicts
+
+`squash.ts` (step 7) and `publish.ts` (step 8) rebase onto `origin/main`. When a commit conflicts with what `main` gained, or a fixup with a later commit of the branch, they stop with the rebase in progress and list the files that conflict. Resolve them as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes:
+
+- Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
+- Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
+- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the checks the rebase skipped.
+- Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
 ## Screenshots
 

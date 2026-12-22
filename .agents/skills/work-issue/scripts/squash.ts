@@ -1,11 +1,10 @@
-// fixup のコミット(git commit --fixup <commit>)を、それぞれの元のコミットにまとめる。
-// rebase はコミットのときのフックを通らないため、まとめた後に、型・lint・書式を確かめる
+// fixup のコミット(git commit --fixup <commit>)を、それぞれの元のコミットにまとめ、型・lint・書式を確かめる
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { passesChecks, rebaseOntoMain } from "./rebase.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/squash.ts";
-const CHECKS = ["check", "lint", "format:check"];
 
 // まとめて確かめが全部通れば true。最初に落ちた確かめで止める
 export function squash(shell: Shell): boolean {
@@ -14,9 +13,9 @@ export function squash(shell: Shell): boolean {
     throw new Error("commit or discard the remaining changes first");
   }
   // 並びを開くエディタの代わりに、何もしないコマンド(:)を渡し、autosquash の並びのまま進める
-  shell.read("git", ["-c", "sequence.editor=:", "rebase", "-q", "--autosquash", "origin/main"]);
+  rebaseOntoMain(shell, ["-c", "sequence.editor=:", "rebase", "-q", "--autosquash", "origin/main"]);
   shell.run("git", ["log", "--oneline", "origin/main.."]);
-  return CHECKS.every((script) => shell.run("npm", ["run", "-s", script]));
+  return passesChecks(shell);
 }
 
 // 終わりの番号を返す

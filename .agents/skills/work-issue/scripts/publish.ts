@@ -1,9 +1,11 @@
-// 今のブランチを push し、PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
+// 今のブランチを最新の origin/main の上に載せ直して確かめてから push し、
+// PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
 // 必須の checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { passesChecks, rebaseOntoMain } from "./rebase.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/publish.ts <body-file> [<title>]";
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
@@ -14,6 +16,13 @@ const CHECKS_START_MS = 10_000;
 export const CHECKS_START_TRIES = 30;
 // 落ちた checks の、job の番号(リンクの末尾)
 const FAILED_JOB_IDS = '.[] | select(.state == "FAILURE") | .link | sub(".*/job/"; "")';
+
+// 作業の間に main が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true
+export function catchUpWithMain(shell: Shell): boolean {
+  shell.read("git", ["fetch", "-q", "origin", "main"]);
+  rebaseOntoMain(shell, ["rebase", "-q", "origin/main"]);
+  return passesChecks(shell);
+}
 
 export interface PullRequest {
   number: string;
@@ -119,6 +128,7 @@ export async function main(
   const { positionals } = read;
   const [body, title] = positionals as [string, string?];
   try {
+    if (!catchUpWithMain(shell)) return 1;
     const { number, url } = openPullRequest(shell, body, title);
     console.log(url);
     const { passed, failedLogs } = await waitForChecks(shell, number, pause);
