@@ -5,6 +5,8 @@ export interface Attempt {
   succeeded: boolean;
   // 出力とエラーの出力をつなげたもの
   output: string;
+  // シグナルで止められた(Ctrl-C)
+  stopped: boolean;
 }
 
 export interface Shell {
@@ -32,12 +34,16 @@ function read(command: string, args: string[], cwd?: string): string {
 }
 
 function attempt(command: string, args: string[]): Attempt {
-  const { status, stdout, stderr } = spawnSync(command, args, {
+  const { status, signal, stdout, stderr } = spawnSync(command, args, {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: MAX_OUTPUT,
   });
-  return { succeeded: status === 0, output: (stdout ?? "") + (stderr ?? "") };
+  return {
+    succeeded: status === 0,
+    output: (stdout ?? "") + (stderr ?? ""),
+    stopped: signal !== null,
+  };
 }
 
 export const realShell: Shell = {
