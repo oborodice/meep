@@ -181,7 +181,7 @@
        上の列の中に出すと、画面の名前が半端に隠れたため)。選んでいない間は、読み上げにだけ出す -->
   <a
     href="#main"
-    class="btn btn-sm absolute top-full left-4 z-10 mt-4 shadow-sm not-focus:sr-only"
+    class="btn btn-sm button-frame absolute top-full left-4 z-10 mt-4 shadow-sm not-focus:sr-only"
     onclick={skipToMemos}
   >
     メモへ移動

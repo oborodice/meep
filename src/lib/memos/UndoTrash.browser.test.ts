@@ -7,6 +7,7 @@ import UndoTrash from "./UndoTrash.svelte";
 import { normalSpeedAnimations } from "../../test/chromium";
 import { focusStandIn } from "../../test/stand-in";
 import { animationsDone } from "../../test/wait";
+import { borderContrast } from "../../test/color";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -36,6 +37,18 @@ it("ゴミ箱に入れた直後に出し、取り消しの時間が過ぎたら�
   fakeMemos.justTrashed = null;
   await expect.element(notice).toBeEmptyDOMElement();
 });
+
+// ボタンの中は知らせと同じ色のため、押せる所と分かるのは枠の線だけ
+it.each(["light", "dark"])(
+  "%s のテーマで、「元に戻す」の枠は、知らせの背景との比が3以上",
+  async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    await render(UndoTrash);
+    fakeMemos.justTrashed = "a";
+    await expect.element(undoButton).toBeVisible();
+    expect(await borderContrast(undoButton.element())).toBeGreaterThanOrEqual(3);
+  },
+);
 
 it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
   fakeMemos.justTrashed = "a";

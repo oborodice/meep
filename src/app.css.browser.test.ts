@@ -8,6 +8,7 @@ import {
   VISION_DEFICIENCY_NAMES,
 } from "./test/color";
 import { DROP_OUTLINE } from "./lib/images/attach/drop.svelte";
+import { animationsDone } from "./test/wait";
 
 // 画面に要素を足す(テストが終わったら外す)
 function added<K extends keyof HTMLElementTagNameMap>(
@@ -272,6 +273,25 @@ describe.each(["light", "dark"])("%s のテーマで、キーボードでボタ�
     await userEvent.tab();
     expect(document.activeElement).toBe(btn);
     expect(plainColor).toBe(getComputedStyle(btn).outlineColor);
+  });
+
+  it("枠を付けた既定の色の文字のボタンは、枠も外側の線と同じ色にする(マウスで押したときは、いつもの枠のまま)", async () => {
+    document.documentElement.dataset.theme = theme;
+    const start = added("button");
+    const button = added("button", "btn button-frame");
+    button.textContent = "元に戻す";
+    await userEvent.click(button);
+    await animationsDone(button);
+    expect(getComputedStyle(button).borderTopColor).toBe(
+      cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)"),
+    );
+    start.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(button);
+    await animationsDone(button);
+    const style = getComputedStyle(button);
+    expect(style.outlineStyle).toBe("solid");
+    expect(style.borderTopColor).toBe(style.outlineColor);
   });
 
   it.each(["h1", "p"] as const)(

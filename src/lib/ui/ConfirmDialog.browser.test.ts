@@ -6,6 +6,7 @@ import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.sve
 import { focusStandIn } from "../../test/stand-in";
 import { setViewport } from "../../test/viewport";
 import { quietPeriod } from "../../test/wait";
+import { borderContrast } from "../../test/color";
 
 // 画面が古いか
 vi.mock("../sync/sync-status.svelte", async () => ({
@@ -49,6 +50,17 @@ it("開くと、文言を画面の名前にして出し、「キャンセル」�
   await expect.element(cancelButton).toHaveFocus();
   expect(onconfirm).not.toHaveBeenCalled();
 });
+
+// 「キャンセル」の中は確かめの画面と同じ色のため、押せる所と分かるのは枠の線だけ
+it.each(["light", "dark"])(
+  "%s のテーマで、「キャンセル」の枠は、確かめの画面の背景との比が3以上",
+  async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    await open();
+    await expect.element(cancelButton).toBeVisible();
+    expect(await borderContrast(cancelButton.element())).toBeGreaterThanOrEqual(3);
+  },
+);
 
 it("開いたときにブラウザが何も選ばなくても(Safari)、「キャンセル」を選ぶ", async () => {
   // Safari は、閉じている間 modal(daisyUI)で隠れていた見た目のまま選ぶ先を探し、何も選ばない。

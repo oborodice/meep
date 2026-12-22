@@ -86,7 +86,9 @@
          前は「キャンセル」が縮められて2行に折れ、ボタンの高さからはみ出していた -->
     <div class={["modal-action", stacked && "flex-col [&_button]:w-full"]} {@attach fitActions}>
       <form method="dialog">
-        <button class="btn whitespace-nowrap" bind:this={cancelButton}>キャンセル</button>
+        <button class="btn whitespace-nowrap button-frame" bind:this={cancelButton}>
+          キャンセル
+        </button>
       </form>
       <button class="btn whitespace-nowrap btn-error" type="button" onclick={confirm}>
         {confirmLabel}
