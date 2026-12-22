@@ -74,7 +74,7 @@ Fix what you find, then start the next round.
 
 ## 6. Screenshots after
 
-If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them: each size and space should suit what that content is for, not only match its neighbors. Compare them with existing parts that do the same job, as AGENTS.md asks.
+If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them: each size and space should suit what that content is for, not only match its neighbors. Compare them with existing parts that do the same job, as [Look](../../../docs/UI.md#look) asks.
 
 When the issue leaves a visual choice open, it is a [question](#questions) for the maintainer. Screenshot every option, the chosen one included, in `options/<option>/`, in the states where the options differ, with the same file names as `after/`. Apply an option you didn't build with `style` or attributes from the temporary test: classes written only there aren't in the CSS. An option that keeps things as they are needs no folder; point at `before/`.
 
