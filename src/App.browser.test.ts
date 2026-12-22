@@ -27,7 +27,7 @@ import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
 import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
-import { hasFinePointer } from "./lib/focus/pointer";
+import { fakeTouchPointer } from "./test/touch";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -49,7 +49,7 @@ vi.mock("./lib/images/load", () => ({ loadImage: vi.fn(async () => webp()) }));
 vi.mock("./lib/nav/route.svelte", async () => ({
   route: (await import("./test/fake-route.svelte")).fakeRoute,
 }));
-// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
 vi.mock("./lib/focus/pointer", { spy: true });
 
 const signInForm = page.getByLabelText("パスフレーズ");
@@ -980,10 +980,7 @@ describe("メモへ移動(広い画面で、サイドバーを飛ばす)", () =>
 describe("メモを追加したときの、選んでいる場所", () => {
   // どこを選ぶかの決まりは、MemoForm のテストで確かめている。ここでは、本物の一覧に出たカードの行を選べるかを見る
   it("スマホでは、追加して一覧に出たカードの行を選ぶ", async () => {
-    vi.mocked(hasFinePointer).mockReturnValue(false);
-    onTestFinished(() => {
-      vi.mocked(hasFinePointer).mockReset();
-    });
+    fakeTouchPointer();
     // 本物と同じく、追加したメモを一覧の頭に足す。一覧がまだない(空の文言を出している)ときでも選べるかを見る
     fakeMemos.add.mockImplementation((body) => {
       const added = memo("new", body);
@@ -1010,7 +1007,13 @@ describe("カードの「完了」を押したときの、選んでいる場所"
     expect(document.activeElement).toBe(rowOf("a"));
   });
 
-  it("空にしたカードは消し、隣のカードの行を選ぶ", async () => {
+  // 消えたカードの隣は、端末によって本文か行を選ぶ(card-list-focus のテスト)が、「完了」の後は、どちらでも行を選ぶ。
+  // 途中で一度でも入力欄を選ぶと、スマホでは閉じたキーボードがまた出るため、最後に選んだ所だけでなく、途中も見る
+  it.each([
+    ["マウスが主の端末(PC)", false],
+    ["指で触る端末(スマホ)", true],
+  ])("%sで、空にしたカードは消し、入力欄を選ばずに、隣のカードの行を選ぶ", async (_, touch) => {
+    if (touch) fakeTouchPointer();
     fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
     // 本物と同じく、打った本文をメモに入れ、消したら一覧から外す
     fakeMemos.updateBody.mockImplementation((id: string, body: string) => {
@@ -1021,8 +1024,13 @@ describe("カードの「完了」を押したときの、選んでいる場所"
     });
     await render(App);
     await userEvent.fill(memoCards.nth(0), "");
+    const focused: EventTarget[] = [];
+    const onfocusin = (e: FocusEvent) => focused.push(e.target!);
+    document.addEventListener("focusin", onfocusin);
+    onTestFinished(() => document.removeEventListener("focusin", onfocusin));
     await page.getByRole("button", { name: "完了" }).click();
     await expect.poll(() => document.activeElement).toBe(rowOf("b"));
+    expect(focused.filter((target) => target instanceof HTMLTextAreaElement)).toEqual([]);
   });
 });
 

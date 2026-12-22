@@ -25,7 +25,7 @@ import { focusStandIn } from "../../../test/stand-in";
 import { tooltipText } from "../../../test/tooltip";
 import { fakeRoute, resetRoute } from "../../../test/fake-route.svelte";
 import { TRASH } from "../../nav/routes";
-import { emulateTouchScreen } from "../../../test/touch";
+import { emulateTouchScreen, fakeTouchPointer } from "../../../test/touch";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
@@ -56,6 +56,9 @@ vi.mock("../card-list-focus", async (importOriginal) => ({
   rememberNeighbor: vi.fn(),
   focusCardRow: vi.fn(() => focusStandIn()),
 }));
+
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
+vi.mock("../../focus/pointer", { spy: true });
 
 // 画像を縮める処理。ふだんは、ファイルの名前の縮めた画像をすぐ返す(縮めることは、resize のテストで確かめている)
 vi.mock("../../images/resize", async (importOriginal) => ({
@@ -510,6 +513,16 @@ describe("画像を付ける・外す", () => {
     expect(memos.deleteForever).not.toHaveBeenCalled();
     await leave();
     expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("スマホでは、キーボードで最後の画像を外したら、「画像を添付」を選ぶ(カードから離れず、差し替えられるように)", async () => {
+    fakeTouchPointer();
+    await shown("", { images: [memoImage("i1")] });
+    await userEvent.click(input);
+    removeButton(1).element().focus();
+    await userEvent.keyboard("{Enter}");
+    await queuedDone();
+    await expect.element(page.getByRole("button", { name: "画像を添付" })).toHaveFocus();
   });
 
   it("縮めている途中は、カードから離れても縮めていると出したまま。縮め終えたら付け足して、表示を消す", async () => {

@@ -13,6 +13,10 @@ import { focusedOutsideInput } from "../../../test/outside-input";
 import { gate } from "../../../test/gate";
 import { leadingWarning } from "../../../test/warning";
 import { quietPeriod } from "../../../test/wait";
+import { fakeTouchPointer } from "../../../test/touch";
+
+// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
+vi.mock("../../focus/pointer", { spy: true });
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
@@ -336,6 +340,21 @@ describe("選んでいる画像のボタンが、ほかの端末・タブで画�
     await rerender({ images: [all[0], all[2]] });
     await expect.poll(() => thumbnails.all()).toHaveLength(2);
     expect(document.activeElement).toBe(body);
+  });
+
+  it("スマホでは、本文ではなくカードの「画像を添付」を選ぶ(キーボードが出るため)", async () => {
+    fakeTouchPointer();
+    const all = images(3);
+    const { body, rerender } = await inCard({ images: all });
+    const picker = document.createElement("button");
+    picker.dataset.imagePick = "";
+    body.after(picker);
+    (
+      page.getByRole("button", { name: `${NAME}の画像2を拡大表示` }).element() as HTMLElement
+    ).focus();
+    await rerender({ images: [all[0], all[2]] });
+    await expect.poll(() => thumbnails.all()).toHaveLength(2);
+    expect(document.activeElement).toBe(picker);
   });
 
   it("ほかの画像のボタンを選んでいたら、そのまま", async () => {
