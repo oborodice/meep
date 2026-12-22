@@ -22,6 +22,7 @@ import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { reserveBottom } from "../focus/scroll-padding";
 import { markHistory } from "../../test/history";
+import { isVisuallyHidden } from "../../test/visually-hidden";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("../categories/categories.svelte", async () => ({
@@ -229,8 +230,7 @@ describe("メモへ移動(サイドバーを飛ばす)", () => {
   it("最初の Tab で選ばれ、選んでいる間だけ見える。出ても上の列の並びはずれない", async () => {
     await setViewport(WIDE);
     await showWith("<p>画面の中身</p>");
-    // 読み上げにだけ出す間は、1px に縮めて隠す(sr-only)
-    expect(skip.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    expect(isVisuallyHidden(skip.element())).toBe(true);
     const before = menuButton.element().getBoundingClientRect();
     await userEvent.tab();
     await expect.element(skip).toHaveFocus();
@@ -238,7 +238,7 @@ describe("メモへ移動(サイドバーを飛ばす)", () => {
     expect(menuButton.element().getBoundingClientRect()).toEqual(before);
     await userEvent.tab();
     await expect.element(menuButton).toHaveFocus();
-    expect(skip.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    expect(isVisuallyHidden(skip.element())).toBe(true);
   });
 
   it.each([

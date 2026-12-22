@@ -8,6 +8,7 @@ import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { MOVED_MESSAGE, leaveDeletedCategory, takeMoved } from "../categories/deleted-elsewhere";
 import RouteAnnouncer from "./RouteAnnouncer.svelte";
+import { isVisuallyHidden } from "../../test/visually-hidden";
 
 // 本物は URL を読み書きするため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("./route.svelte", async () => ({
@@ -36,11 +37,12 @@ function text(): string {
   return announcement.element().textContent!.trim();
 }
 
-it("画面を移ったら、その画面の名前を読み上げる(開いたときは、読まない)", async () => {
+it("画面を移ったら、その画面の名前を、見せずに読み上げる(開いたときは、読まない)", async () => {
   const shell = await show();
   await expect.element(announcement).toBeEmptyDOMElement();
   await go(shell, categoryRoute("c1"), "買い物");
   await expect.element(announcement).toHaveTextContent("買い物");
+  expect(isVisuallyHidden(announcement.element())).toBe(true);
   await go(shell, TRASH, "ゴミ箱");
   await expect.element(announcement).toHaveTextContent("ゴミ箱");
 });

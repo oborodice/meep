@@ -140,9 +140,9 @@ it("選んでも、入力欄の背景で線を隠さない(選んだ入力欄は
 });
 
 it("渡した class は、入力欄と層を包む囲みに付ける(下の端を薄くする等を、線にも効かせるため)", async () => {
-  const { textarea, layer } = await shown("本文", { className: "faded" });
+  const { textarea, layer } = await shown("本文", { className: "opacity-35" });
   expect(textarea.parentElement).toBe(layer.parentElement);
-  expect(layer.parentElement!.classList).toContain("faded");
+  expect(getComputedStyle(layer.parentElement!).opacity).toBe("0.35");
 });
 
 it("ハイコントラストの表示でも、写した文字は見せず、線は入力欄の文字と同じ色・同じ所に引く(文字の色を決まった色に替えられ、写した文字が入力欄の文字に重なって見えないように)", async () => {

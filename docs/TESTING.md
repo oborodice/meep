@@ -51,6 +51,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Measuring tests use a font size and line height unlike the page defaults (`measuredTextarea`, `measure`) and place the target in a container shaped like the app's, so a missing offset can't pass by chance.
 - Elements that tests create are styled with `style`: classes written only in tests aren't in the CSS.
 - Compare borders with `lineColor` and `hasSelectedFrame` (`src/test/color.ts`) instead of retyping the color formula. Change the viewport with `setViewport`.
+- Check that text reaches only screen readers with `isVisuallyHidden` (`src/test/visually-hidden.ts`), and red text with `isErrorColor` (`src/test/color.ts`).
 - Pass SVG children through a small test component (like `src/test/IconWithLine.svelte`), not `createRawSnippet`, which makes HTML elements.
 - Fakes of a module are typed `satisfies Partial<typeof real>`, so they break when the real one changes.
 - `toHaveTextContent` matches the whole text; use `toMatchTextContent` for a part.

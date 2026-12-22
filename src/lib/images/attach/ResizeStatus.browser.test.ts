@@ -6,6 +6,7 @@ import { Attachments } from "./attachments.svelte";
 import ResizeStatus from "./ResizeStatus.svelte";
 import { resizeImage, type ResizedImage } from "../resize";
 import { imageFile, resized } from "../../../test/images";
+import { isVisuallyHidden } from "../../../test/visually-hidden";
 import { NOTICE_SHOWN_MS } from "../../shown-for.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 
@@ -34,7 +35,7 @@ it("縮めている間は、そう読み上げに伝え(文字は見せない)�
   await render(ResizeStatus, { attachments });
   const adding = attachments.add([imageFile("a")]);
   await expect.element(status).toHaveTextContent("画像を縮小しています…");
-  expect(status.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  expect(isVisuallyHidden(status.element())).toBe(true);
 
   finish(resized("a"));
   await adding;

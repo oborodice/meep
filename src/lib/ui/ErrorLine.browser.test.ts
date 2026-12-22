@@ -2,6 +2,7 @@ import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
 import ErrorLine from "./ErrorLine.svelte";
+import { isErrorColor } from "../../test/color";
 import { leadingWarning } from "../../test/warning";
 
 const children = createRawSnippet(() => ({ render: () => "<b>知らせ</b>" }));
@@ -13,7 +14,7 @@ it("文の前に注意の印を置き、文と横に並べて、赤の小さい�
   expect(line.id).toBe("e");
   expect(leadingWarning(line)).not.toBeNull();
   expect(line.lastElementChild!.textContent).toBe("知らせ");
-  expect(line.classList).toContain("text-error");
+  expect(await isErrorColor(line)).toBe(true);
   expect(getComputedStyle(line).display).toBe("flex");
 });
 
