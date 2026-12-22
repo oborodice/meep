@@ -42,7 +42,8 @@ const app = new Hono<AppEnv>();
 app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   const { id, kind } = c.req.valid("param");
   const key = imageKey(id, kind);
-  // 中身をそのまま読むため Hono の検証を通らず、形式の部分(小文字、引数なし)はここで取り出す
+  // 中身をそのまま読むため Hono の検証を通らず、形式の部分(小文字、引数なし)はここで取り出す。
+  // HTTP の形式は大文字・小文字を区別せず、引数(charset 等)が付くこともあるため
   const contentType = c.req.header("content-type");
   const type = contentType?.split(";")[0].trim().toLowerCase();
   if (!isImageType(type)) return invalidRequest(c, "content-type", contentType);

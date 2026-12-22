@@ -17,18 +17,18 @@ And for each test:
 
 - No other test fails for the same reason, apart from a caller's check of the wiring.
 - Its name says the behavior, and the body checks exactly that.
-- It uses the existing helpers instead of a new local one.
+- It uses the existing helpers in the `test/` folders ([Where code goes](ARCHITECTURE.md#where-code-goes)) instead of a new local one or a retyped formula.
 
 ### Checking that a test catches a break
 
-To check that a new test fails when the code it covers is broken, as [Any test](TESTING.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, reports whether they failed, and puts the file back:
+To check that a new test fails when the code it covers is broken, as [Any test](TESTING.md#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, and puts the file back:
 
 ```console
 $ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
 ```
 
 - When the string or its replacement starts with `-`, put `--` before the arguments.
-- For several breaks, list them in a JSON file and pass it with `--list`; `node scripts/break-check.ts --help` shows the file's shape. It tries each break in turn and prints a line for each: caught (with the failing tests), not caught, or not run (with the reason).
+- For several breaks, list them in a JSON file and pass it with `--list`; `--help` shows the file's shape.
 - A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
 - Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file.
 
@@ -65,7 +65,7 @@ $ node scripts/bundle-size.ts origin/main   # builds origin/main in a temporary 
 $ node scripts/bundle-size.ts               # builds your working tree
 ```
 
-The total leaves out the service worker and WebAssembly, which are listed on their own. Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
+Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
 
 Cut size only where the code stays as simple: no hand-kept lists, no reliance on a tool's internals, no hand-written code in place of a library.
 
@@ -100,7 +100,10 @@ For the content:
 Each kind of text has one place. When a rule or a reason would sit in two, keep it in the place below and link to it from the other.
 
 - README: what Meep is, the entry for people who use it and self-host it.
-- `docs/`: every project rule and criterion a developer needs, in the document for that kind of work ([CONTRIBUTING.md](CONTRIBUTING.md) lists them).
+- `docs/`: the project rules and criteria a developer needs, in the document for that kind of work ([CONTRIBUTING.md](CONTRIBUTING.md) lists them). A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
+  - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
+  - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
+  - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
 - The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give.

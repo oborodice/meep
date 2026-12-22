@@ -58,7 +58,7 @@ Run three reviews in this order, each as its own loop:
 
 1. Tests, against [Tests](../../../docs/REVIEWING.md#tests).
 2. Refactoring, against [Code](../../../docs/REVIEWING.md#code).
-3. Docs and wording, against [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Update AGENTS.md and `docs/`: fix the lines the change makes untrue, and add a lasting project rule the work showed that the code doesn't, in the place [Where text goes](../../../docs/REVIEWING.md#where-text-goes) gives it.
+3. Docs and wording, against [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Update AGENTS.md and `docs/`: fix the lines the change makes untrue. Add a finding of the work to them only when it passes the test for `docs/` in [Where text goes](../../../docs/REVIEWING.md#where-text-goes), folded into an existing line where it can be, and say in the pull request body why it passes. A finding that holds at one place goes in a comment there.
 
 In each round:
 

@@ -24,12 +24,11 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Test the current behavior only. A test that only checks that something removed is gone is left out.
 - A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.
 - Take limits and durations from the code's constants (`shared/time.ts` for units), not copied numbers.
-- Wait for what you're waiting for, not a fixed time: `animationsDone`, `quietPeriod`, `nextFrame`, `queuedDone` in browser tests; a state such as `navigator.locks.query()`'s `pending` for "hasn't happened yet". Write a duration only when the length itself matters (e.g. swipe speed). A wait on the real image resize passes `REAL_RESIZE_WAIT` (`src/test/wait.ts`): the first resize in a page loads the WebP encoder, which can outlast the 1-second default.
+- Wait for what you're waiting for, not a fixed time: `animationsDone`, `quietPeriod`, `nextFrame`, `queuedDone` in browser tests; a state such as `navigator.locks.query()`'s `pending` for "hasn't happened yet". Write a duration only when the length itself matters (e.g. swipe speed).
 - Fail a blocked wait as soon as it's blocked (e.g. reject on `blocked`), not by timeout.
 - To test that code waits for something, use a fake that finishes only when the test releases it (`gate` in `src/test/gate.ts`, always opened by the end), and check the state before releasing it.
 - Test sending with values that all differ from the defaults, so a dropped field can't pass.
 - Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
-- Silence expected console errors with `silenceErrors` (`shared/test/console.ts`).
 - Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 - To check that a value reaches the UI (is `$state`), watch it with `src/test/watch.svelte.ts` and call `flushSync()` after each change.
 - Compare `Blob`s by their contents (`text()`); `toEqual` passes for any two.
@@ -50,8 +49,6 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - `src/test/browser-setup.ts` unmounts what a test rendered before the test file's `afterEach` runs, so leave unmounting out of `afterEach`: a second `unmount()` warns `lifecycle_double_unmount`.
 - Measuring tests use a font size and line height unlike the page defaults (`measuredTextarea`, `measure`) and place the target in a container shaped like the app's, so a missing offset can't pass by chance.
 - Elements that tests create are styled with `style`: classes written only in tests aren't in the CSS.
-- Compare borders with `lineColor` and `hasSelectedFrame` (`src/test/color.ts`) instead of retyping the color formula. Change the viewport with `setViewport`.
-- Check that text reaches only screen readers with `isVisuallyHidden` (`src/test/visually-hidden.ts`), and red text with `isErrorColor` (`src/test/color.ts`).
 - Pass SVG children through a small test component (like `src/test/IconWithLine.svelte`), not `createRawSnippet`, which makes HTML elements.
 - Fakes of a module are typed `satisfies Partial<typeof real>`, so they break when the real one changes.
 - `toHaveTextContent` matches the whole text; use `toMatchTextContent` for a part.
