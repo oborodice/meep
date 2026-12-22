@@ -29,7 +29,7 @@ export async function idle(): Promise<void> {
     await new Promise<void>((resolve) => setImmediate(() => resolve()));
     if (pending === 0) return;
   }
-  throw new Error(`${MAX_TURNS}回譲っても、端末の保存の処理が終わらない`);
+  throw new Error(`Device storage work still pending after ${MAX_TURNS} turns`);
 }
 
 // 偽の時計にする。setImmediate だけは本物のままにする(IndexedDB の代わりはこれで動き、偽にすると保存が進まなくなる)。
