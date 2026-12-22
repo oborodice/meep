@@ -2,7 +2,16 @@
 
 This guide is for working on Meep's code. You need git and [mise](https://mise.jdx.dev), as in [INSTALL.md](INSTALL.md#requirements), but no Cloudflare account: the dev server runs D1 and R2 locally.
 
-The project's rules, for people and coding agents alike, are in [AGENTS.md](../AGENTS.md). To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill.
+The project's rules, for people and coding agents alike, are in `docs/`, one document for each kind of work:
+
+- [CODE.md](CODE.md): writing code, comments and scripts.
+- [ARCHITECTURE.md](ARCHITECTURE.md): where code and settings go, and the rules for the server, the device's data and sync.
+- [UI.md](UI.md): what the app shows and how it responds.
+- [TESTING.md](TESTING.md): which tests to write, and how.
+- [DEPENDENCIES.md](DEPENDENCIES.md): adding and updating packages.
+- [REVIEWING.md](REVIEWING.md): reviewing a change before opening a pull request.
+
+[AGENTS.md](../AGENTS.md) holds the few rules that break things when missed, for people too, and points coding agents at these documents. To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill.
 
 ## Development
 
@@ -42,6 +51,14 @@ $ npm test               # unit, integration and browser tests (Vitest)
 $ npm run db:check       # the migrations match the schema
 $ npm run openapi:lint   # the API spec is valid
 ```
+
+## Commits and pull requests
+
+- One meaning per commit. Every commit passes `npm run check`, `npm run lint` and `npm run format:check` (the pre-commit hook runs them); the tests pass for the pull request as a whole.
+- Formatting-only changes go in their own commit. Tests of different levels (unit, integration) or features go in separate commits; a commit that adds a tool carries one test that shows its setup works.
+- A bug found by a test is fixed in its own commit, together with the test that shows it.
+- Commit messages are one English subject line.
+- Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges.
 
 ## Releasing
 

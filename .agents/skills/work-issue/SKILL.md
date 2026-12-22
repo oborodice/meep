@@ -9,7 +9,7 @@ context: fork
 
 You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issue, the pull request and the repository are the whole record. Write everything a later agent needs into them.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check against the files in [references/](references/). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as AGENTS.md (Code) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
+Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The review rounds below check against [docs/REVIEWING.md](../../../docs/REVIEWING.md). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
 
 ## 1. Read the record
 
@@ -41,18 +41,14 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 Implement the change and its tests.
 
-- Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts <file> <search> <replace> <test-file>…` from the repository's root. A change with no new test needs no break check; say so under "Checked".
-  - It replaces the one occurrence of `<search>`, runs the tests and reports whether they caught the break. When `<search>` or `<replace>` starts with `-`, put `--` before the arguments.
-  - For several breaks, write them to a list file in the scratchpad and pass it with `--list`; `node scripts/break-check.ts --help` shows the file's shape. It tries each break in turn and prints a line for each: caught (with the failing tests), not caught, or not run (with the reason).
-  - Your worktree is the copy of the project that AGENTS.md asks you to break code in.
+- Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts` from the repository's root, as [Checking that a test catches a break](../../../docs/REVIEWING.md#checking-that-a-test-catches-a-break) describes. A change with no new test needs no break check; say so under "Checked".
+  - For several breaks, write the list file to the scratchpad.
+  - Your worktree is the copy of the project to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
-- A fix for a flaky test: reproduce the failure first, then see the fix remove it. Slowing the CPU reproduces timing failures more reliably than parallel runs: `chromium().send("Emulation.setCPUThrottlingRate", { rate: 60 })`, with `chromium` from `src/test/chromium.ts`.
-- A check that covers every test (shared test setup, such as a guard in `src/test/browser-setup.ts`) has no test of its own: write a temporary test that should trip it, see it fail, then delete that test.
-- A change with no code a test can cover (workflows, config): check it with the tool that reads it, such as actionlint, and see that tool catch a deliberate mistake.
-- Measure the numbers the change sets, as AGENTS.md asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
+- A fix for a flaky test, a check that covers every test, a change no test can cover, or a change to what the page loads: check it as [Other checks](../../../docs/TESTING.md#other-checks) describes.
+- Measure the numbers the change sets, as [Comments](../../../docs/CODE.md#comments) asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name this skill's own tests by their `.agents/skills/work-issue/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
-- Before adding a package, or when the change ships more code, run the scripts that AGENTS.md names (Dependencies, Platform), and put what they print under "Decisions" and "Checked".
-- After changing what the page loads (another origin, another WebAssembly module), check for CSP violations under `npm run preview`: the dev server doesn't apply `_headers`.
+- Before adding a package, or when the change ships more code, run the scripts that [Comparing the app's size](../../../docs/REVIEWING.md#comparing-the-apps-size) and [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package) name, and put what they print under "Decisions" and "Checked".
 
 Leave the full suite (`npm test`), and whole projects such as `--project browser`, to CI. List the checks you can't do under "Left": those that need signing in, a real phone, or the installed PWA.
 
@@ -60,9 +56,9 @@ Leave the full suite (`npm test`), and whole projects such as `--project browser
 
 Run three reviews in this order, each as its own loop:
 
-1. Tests, against [references/tests.md](references/tests.md).
-2. Refactoring, against [references/refactoring.md](references/refactoring.md).
-3. Docs and wording, against [references/writing.md](references/writing.md). Update AGENTS.md: fix the lines the change makes untrue, and add a lasting project rule the work showed that the code doesn't.
+1. Tests, against [Tests](../../../docs/REVIEWING.md#tests).
+2. Refactoring, against [Code](../../../docs/REVIEWING.md#code).
+3. Docs and wording, against [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Update AGENTS.md and `docs/`: fix the lines the change makes untrue, and add a lasting project rule the work showed that the code doesn't, in the place [Where text goes](../../../docs/REVIEWING.md#where-text-goes) gives it.
 
 In each round:
 
@@ -78,13 +74,13 @@ Fix what you find, then start the next round.
 
 ## 6. Screenshots after
 
-If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them: each size and space should suit what that content is for, not only match its neighbors. Compare them with existing parts that do the same job, as AGENTS.md asks.
+If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them: each size and space should suit what that content is for, not only match its neighbors. Compare them with existing parts that do the same job, as [Look](../../../docs/UI.md#look) asks.
 
 When the issue leaves a visual choice open, it is a [question](#questions) for the maintainer. Screenshot every option, the chosen one included, in `options/<option>/`, in the states where the options differ, with the same file names as `after/`. Apply an option you didn't build with `style` or attributes from the temporary test: classes written only there aren't in the CSS. An option that keeps things as they are needs no folder; point at `before/`.
 
 ## 7. Commit
 
-- Split commits by meaning, as AGENTS.md describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
+- Split commits by meaning, as [Commits and pull requests](../../../docs/CONTRIBUTING.md#commits-and-pull-requests) describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
 - Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`.
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
@@ -95,7 +91,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Write the body below to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
+Write the body below, which holds what [Where text goes](../../../docs/REVIEWING.md#where-text-goes) puts in a pull request body, to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
@@ -141,15 +137,15 @@ Stop at the pull request; the maintainer reviews and merges.
 
 ## 9. Issues
 
-Comment on the issue (`gh issue comment <issue>`) with anything a later reader of the issue needs: decisions, measurements, surprises, what was deferred, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
+Comment on the issue (`gh issue comment <issue>`) with what [Where text goes](../../../docs/REVIEWING.md#where-text-goes) puts in an issue comment, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
 
 Open an issue for each problem you found that this pull request doesn't fix:
 
 - work outside this issue, such as the same pattern elsewhere or a bug nearby
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
-- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script (AGENTS.md, Code)
+- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
 
-First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue so it stands on its own: what is wrong, where, how you found it (this issue and pull request), and a proposal. Give it one label (`gh issue create --label <label>`): `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or this skill's text, `enhancement` for anything else. Leave out what this pull request already fixes.
+First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Where text goes](../../../docs/REVIEWING.md#where-text-goes) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
 
 ## 10. Report
 
