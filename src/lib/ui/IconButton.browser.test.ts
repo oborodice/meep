@@ -4,7 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
 import { cssColor } from "../../test/color";
-import { spinner } from "../../test/placement";
+import { placement, spinner } from "../../test/placement";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -46,12 +46,39 @@ it("アイコンは、渡した大きさとクラスで出す", async () => {
   expect(await width("md")).toBeGreaterThan(await width("sm"));
 });
 
-it("ボタンには、渡したクラスを付け、決まった形(正方形)はそのまま", async () => {
+it("ボタンには、渡したクラスを付け、決まった形(枠も地の色もない正方形)はそのまま", async () => {
   await show({ class: "text-error" });
   await expect.element(button).toHaveClass("text-error");
   const box = button.element().getBoundingClientRect();
   expect(box.width).toBeGreaterThan(0);
   expect(box.width).toBe(box.height);
+  // 枠も地の色もない(上の列・カードの文字に並べても目立たないように)
+  const style = getComputedStyle(button.element());
+  expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+});
+
+it("thumbnail の形では、24px の丸にし、押せる所は、アイコンを真ん中にした 32px 四方にする(指で押しやすいように)", async () => {
+  // サムネイル(64px 四方)の代わりの枠に置く。周りを測れるよう、画面の端から離す
+  const { container } = await show({ variant: "thumbnail", style: "position: absolute" });
+  container.style.cssText = "position: relative; margin: 40px; width: 64px; height: 64px";
+  const shown = button.element().getBoundingClientRect();
+  // 見た目は、サムネイルの真ん中(押すと拡大する所)を覆わない小さな丸
+  expect([shown.width, shown.height]).toEqual([24, 24]);
+  expect(parseFloat(getComputedStyle(button.element()).borderRadius)).toBeGreaterThanOrEqual(
+    shown.width / 2,
+  );
+  // 画像の上でも見えるよう、地の色がある
+  expect(getComputedStyle(button.element()).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  const hits = (x: number, y: number) => button.element().contains(document.elementFromPoint(x, y));
+  // 見た目の周り 4px の所(広げた所の四隅の近く)は押せる
+  expect(hits(shown.left - 3, shown.top - 3)).toBe(true);
+  expect(hits(shown.right + 3, shown.bottom + 3)).toBe(true);
+  // その外は押せない
+  expect(hits(shown.left - 6, shown.top + 12)).toBe(false);
+  expect(hits(shown.right + 6, shown.top + 12)).toBe(false);
+  expect(hits(shown.left + 12, shown.top - 6)).toBe(false);
+  expect(hits(shown.left + 12, shown.bottom + 6)).toBe(false);
 });
 
 it("ほか(押したときの処理・aria-expanded 等)は、そのままボタンに渡す", async () => {
@@ -82,14 +109,30 @@ it("inactive の間は、押せないと伝え、押しても何もしない。�
   expect(onclick).toHaveBeenCalledOnce();
 });
 
-it("busy の間は、アイコンを回る印に替え、読み上げにも待っていると伝える", async () => {
-  await show({ busy: true });
-  expect(button.element().querySelector("svg")).toBeNull();
-  await expect.element(button).toHaveAttribute("aria-busy", "true");
-  // 替えた印が、アイコンの場所に見えている
-  const mark = spinner(button.element())!.getBoundingClientRect();
-  expect(mark.width).toBeGreaterThan(0);
-});
+it.each([
+  ["ghost", "sm"],
+  ["ghost", "md"],
+  ["thumbnail", "sm"],
+] as const)(
+  "busy の間は、アイコンを、同じ大きさの回る印に替え、読み上げにも待っていると伝える。ボタンの大きさは変えない(%s, %s)",
+  async (variant, size) => {
+    const { rerender } = await show({ variant, size });
+    const idle = placement(button.element());
+    const icon = button.element().querySelector("svg")!.getBoundingClientRect();
+    await rerender({ busy: true });
+    expect(button.element().querySelector("svg")).toBeNull();
+    await expect.element(button).toHaveAttribute("aria-busy", "true");
+    // 替えた印が、アイコンの場所に、アイコンと同じ大きさで見えている
+    const mark = spinner(button.element())!.getBoundingClientRect();
+    expect([mark.x, mark.y, mark.width, mark.height]).toEqual([
+      icon.x,
+      icon.y,
+      icon.width,
+      icon.height,
+    ]);
+    expect(placement(button.element())).toEqual(idle);
+  },
+);
 
 it("busy の印は、押せない(inactive)間も、薄い色にせず、いつもの文字の色にする(薄いと見えないため)", async () => {
   await show({ busy: true, inactive: true });

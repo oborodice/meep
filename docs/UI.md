@@ -17,14 +17,14 @@ These rules apply to what the app shows and how it responds to the user.
 - A text button in daisyUI's default color (`btn` with no color) is filled almost like the surface it sits on, so it gets the `button-frame` border (`src/app.css`), as 「元に戻す」 and 「キャンセル」 do. Rows in a menu (`btn-ghost`, such as 「サインアウト」) show neither fill nor border, like the sidebar's rows, and need none.
 - Red (`text-error`) only when the user must do something; states that fix themselves stay muted. Every red message has the warning icon (`WarningIcon`), so color is never the only signal.
 - The brand color (`#2563eb`) is `--color-primary` in both themes in `src/app.css`, and the light in `public/icon.svg` and `public/maskable.svg`; change them together.
-- Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, viewer) or `sm` (16px: cards, trash cards, sidebar rows).
+- Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, viewer) or `sm` (16px: cards, trash cards, sidebar rows, thumbnails).
 - The font sizes of `.input`, `.textarea` (16px) and text `.btn-sm` (14px) are set in `src/app.css` outside any layer, so a `text-*` class on the element has no effect.
 - Honor `prefers-reduced-motion`: `prefersReducedMotion` from `svelte/motion` in code, `motion-safe:` in CSS.
 - Tailwind's `ease-out` is a different curve from CSS `ease-out`. Motion that runs alongside daisyUI's uses `ease-[ease-out]`.
 
 ## Interaction and accessibility
 
-- Icon-only buttons use `IconButton`. Their tooltip is the `aria-label` or a shorter part of it. Buttons on a card put the memo in the name (`memo-name.ts`).
+- Icon-only buttons use `IconButton`. Their tooltip is the `aria-label` or a shorter part of it. Buttons on a card put the memo in the name (`memo-name.ts`), except those shown only while the card is selected (「画像を添付」, a thumbnail's 「×」 and download): no other card shows them at the same time.
 - An accessible name starts with the visible words, so voice control can use them. Text only for screen readers spells out symbols (「n枚目（全m枚）」, not 「n/m」).
 - Esc closes only the frontmost layer (tooltip, bubble, menu, dialog), not what's behind it. Inside the image viewer, one Esc closes the tooltip and the viewer together.
 - Focus never falls to `body`. When the focused element disappears, is hidden or stops working, move focus to the nearest meaningful place, else the screen's heading (`tabindex="-1"`). Leave focus alone if the user already moved it.

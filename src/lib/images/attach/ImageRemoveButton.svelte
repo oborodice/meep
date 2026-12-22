@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Icon, { CROSS } from "../../ui/Icon.svelte";
+  import { CROSS } from "../../ui/Icon.svelte";
+  import IconButton from "../../ui/IconButton.svelte";
   import { keepFocus } from "../../focus/keep-focus";
-  import { tooltip } from "../../ui/tooltip";
   import { focusAfterRemoval } from "./remove-focus";
   import { announce } from "../../ui/Announcer.svelte";
 
@@ -22,18 +22,16 @@
 </script>
 
 <!-- 続けて外せるように、押しても入力欄を選んだままにする。
-     押せる所は、見た目(24px)の周りへ透明な広がり(before)で 4px ずつ広げ、「×」を真ん中にした 32px 四方にする
-     (指で押しやすいように)。広がりはボタンの枠(1px)の内側から測るため、5px 外へ出す。
-     サムネイルの角から 4px はみ出して置くと、押せる所は上と右へ 8px 出て、本文の欄・隣の画像との間(8px)に収まる。
+     サムネイルの角から 4px はみ出して置くと、押せる所(IconButton の thumbnail)は上と右へ 8px 出て、本文の欄・隣の画像との間(8px)に収まる。
      サムネイルは小さいと 64px のため、真ん中(押すと拡大する所)は覆わない -->
-<button
-  class="btn btn-circle btn-xs absolute -top-1 -right-1 before:absolute before:-inset-1.25"
-  type="button"
-  aria-label="画像{position}を削除"
-  {@attach tooltip()}
+<IconButton
+  label="画像{position}を削除"
+  size="sm"
+  variant="thumbnail"
+  class="absolute -top-1 -right-1"
   onpointerdown={keepFocus}
   onclick={remove}
   data-image-remove
 >
-  <Icon size="sm"><path d={CROSS} /></Icon>
-</button>
+  <path d={CROSS} />
+</IconButton>

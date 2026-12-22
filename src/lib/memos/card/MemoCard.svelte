@@ -102,7 +102,7 @@
     return isEmptyMemo(memos.arrivedBody(memo.id) ?? memo.body, memo.images.length);
   }
 
-  // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す操作と、取り消し・やり直しを出す
+  // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す・ダウンロードする操作と、取り消し・やり直しを出す
   // (一覧に何枚も並ぶため、いつも出すと、見るだけのときに邪魔で、間違えて押しやすい)
   const focus = new CardFocus(() => {
     history.clear();

@@ -5,8 +5,12 @@
   import { tooltip } from "./tooltip";
 
   // アイコンだけのボタン。何をするかは、読み上げと、マウスを重ねた・キーボードで選んだときの吹き出し(tooltip.ts)に名前(label)で伝える。
-  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄、sm: カード)。絵の線(path)は children で渡す。
-  // busy の間は、アイコンを回る印に替え、読み上げにも伝える(aria-busy。待っていることが分かるように)。
+  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄、sm: カード・画像のサムネイル)。絵の線(path)は children で渡す。
+  // 形(variant)は2つ。ghost: 枠のない四角(上の列・書く欄・カード)。thumbnail: サムネイルに重ねる小さな丸(画像を外す「×」等)。
+  // thumbnail の押せる所は、見た目(24px)の周りへ透明な広がり(before)で 4px ずつ広げ、アイコンを真ん中にした 32px 四方にする
+  // (指で押しやすいように)。広がりはボタンの枠(1px)の内側から測るため、5px 外へ出す。
+  // thumbnail は、使う側が位置を指定して重ね(広がりはボタンを基準に置くため)、置く側の要素をその位置の基準にする。
+  // busy の間は、アイコンを、同じ大きさの回る印に替え、読み上げにも伝える(aria-busy。待っていることが分かるように)。
   // 印は、inactive でも薄い色にしない(BusyLabel と同じ理由)。
   // ほか(押したとき等の処理・aria-expanded・popovertarget 等)は、そのままボタンに渡す(押したときの処理は、inactive の間は渡さない)。
   // element: ボタンの要素(使う側が、選んでいる場所をボタンに移すとき等に使う)。
@@ -17,6 +21,7 @@
     label,
     title,
     size,
+    variant = "ghost",
     busy = false,
     inactive,
     class: className,
@@ -29,6 +34,7 @@
     label: string;
     title?: string;
     size: "sm" | "md";
+    variant?: "ghost" | "thumbnail";
     busy?: boolean;
     inactive?: boolean;
     class?: ClassValue;
@@ -42,7 +48,12 @@
 </script>
 
 <button
-  class={["btn btn-ghost btn-square btn-sm", className]}
+  class={[
+    variant === "ghost"
+      ? "btn btn-ghost btn-square btn-sm"
+      : "btn btn-circle btn-xs before:absolute before:-inset-1.25",
+    className,
+  ]}
   type="button"
   aria-label={label}
   aria-disabled={inactive}
@@ -53,7 +64,12 @@
   {...rest}
 >
   {#if busy}
-    <span class="loading loading-spinner loading-sm text-base-content"></span>
+    <span
+      class={[
+        "loading loading-spinner text-base-content",
+        size === "md" ? "loading-sm" : "loading-xs",
+      ]}
+    ></span>
   {:else}
     <Icon {size} class={iconClass}>{@render children()}</Icon>
   {/if}
