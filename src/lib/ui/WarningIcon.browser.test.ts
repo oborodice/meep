@@ -29,14 +29,14 @@ it("読み上げでは読まない(急ぎかどうかは、読み上げの囲み
 });
 
 // 横に並べる行(赤の文)と、中を縦の真ん中にそろえる知らせの枠(同期の知らせ)
-it.each(["flex gap-1.5", "alert gap-1.5"])(
-  "文が折り返しても(%s)、印は1行目の真ん中にそろえ、縮めない",
-  async (rowClass) => {
-    const { icon, text } = await showWithText(rowClass);
-    const line = text.getBoundingClientRect();
-    expect(line.height).toBeGreaterThan(LINE);
-    const box = icon.getBoundingClientRect();
-    expect(Math.abs(box.top + box.height / 2 - (line.top + LINE / 2))).toBeLessThanOrEqual(1);
-    expect(box.width).toBe(16);
-  },
-);
+it.each([
+  ["赤の文の行", "flex gap-1.5"],
+  ["同期の知らせの枠", "alert gap-1.5"],
+])("文が折り返しても(%s)、印は1行目の真ん中にそろえ、縮めない", async (_, rowClass) => {
+  const { icon, text } = await showWithText(rowClass);
+  const line = text.getBoundingClientRect();
+  expect(line.height).toBeGreaterThan(LINE);
+  const box = icon.getBoundingClientRect();
+  expect(Math.abs(box.top + box.height / 2 - (line.top + LINE / 2))).toBeLessThanOrEqual(1);
+  expect(box.width).toBe(16);
+});

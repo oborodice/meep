@@ -41,7 +41,7 @@ describe.each(["light", "dark"])("%s のテーマの線の色", (theme) => {
   });
 
   // どちらのテーマでも、背景に溶けず、黒い線にも見えないように、文字の色から作る
-  it("いつもの線(border-line)は、文字の色の20%", () => {
+  it("いつもの線(カード・区切りの線)は、文字の色の20%", () => {
     const box = added("div", "border border-line");
     expect(getComputedStyle(box).borderTopColor).toBe(
       cssColor("color-mix(in oklab, var(--color-base-content) 20%, transparent)"),
@@ -49,7 +49,7 @@ describe.each(["light", "dark"])("%s のテーマの線の色", (theme) => {
   });
 });
 
-describe.each(["light", "dark"])("%s のテーマの、選んでいる間の枠(selected-frame)", (theme) => {
+describe.each(["light", "dark"])("%s のテーマの、カード・書く欄を選んでいる間の枠", (theme) => {
   const strong = () => cssColor("color-mix(in oklab, var(--color-base-content) 60%, transparent)");
 
   // カード・書く欄と同じく、いつもの枠に足し、中の入力欄を選ぶ
@@ -126,7 +126,7 @@ const SEEN_AS = [
   })),
 ];
 
-describe.each(["light", "dark"])("%s のテーマの赤(error)", (theme) => {
+describe.each(["light", "dark"])("%s のテーマの赤", (theme) => {
   beforeEach(() => {
     document.documentElement.dataset.theme = theme;
   });
@@ -316,7 +316,7 @@ describe.each(["light", "dark"])("%s のテーマで、キーボードでボタ�
   );
 
   it.each(["a", "button"] as const)(
-    "サイドバーの一覧(menu)の行(%s)にも、行の内側に線を出す(daisyUI の薄い背景だけでは、どこにいるか分からないため)",
+    "サイドバーの一覧の行(%s)にも、行の内側に線を出す(daisyUI の薄い背景だけでは、どこにいるか分からないため)",
     async (tag) => {
       document.documentElement.dataset.theme = theme;
       const start = added("button");
@@ -337,27 +337,24 @@ describe.each(["light", "dark"])("%s のテーマで、キーボードでボタ�
   );
 });
 
-describe.each(["light", "dark"])(
-  "%s のテーマで、枠のないボタン(btn-ghost)にマウスを乗せたとき",
-  (theme) => {
-    it("平たいまま(枠線・影なし)、文字の色を薄く(10%)重ねるだけにする(daisyUI の既定は、枠線と影で浮き上がる)", async () => {
-      document.documentElement.dataset.theme = theme;
-      const button = added("button", "btn btn-ghost btn-square btn-sm");
-      button.textContent = "×";
-      await userEvent.hover(button);
-      const style = getComputedStyle(button);
-      // 色は少しずつ変わるため、変わり終わるのを待つ
-      await expect
-        .poll(() => style.backgroundColor)
-        .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 10%, transparent)"));
-      expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
-      // 影は、透明で大きさのないものだけ
-      await expect
-        .poll(() => style.boxShadow)
-        .toBe("rgba(0, 0, 0, 0) 0px 0px 0px 0px inset, rgba(0, 0, 0, 0) 0px 0px 0px 0px");
-    });
-  },
-);
+describe.each(["light", "dark"])("%s のテーマで、枠のないボタンにマウスを乗せたとき", (theme) => {
+  it("平たいまま(枠線・影なし)、文字の色を薄く(10%)重ねるだけにする(daisyUI の既定は、枠線と影で浮き上がる)", async () => {
+    document.documentElement.dataset.theme = theme;
+    const button = added("button", "btn btn-ghost btn-square btn-sm");
+    button.textContent = "×";
+    await userEvent.hover(button);
+    const style = getComputedStyle(button);
+    // 色は少しずつ変わるため、変わり終わるのを待つ
+    await expect
+      .poll(() => style.backgroundColor)
+      .toBe(cssColor("color-mix(in oklab, var(--color-base-content) 10%, transparent)"));
+    expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    // 影は、透明で大きさのないものだけ
+    await expect
+      .poll(() => style.boxShadow)
+      .toBe("rgba(0, 0, 0, 0) 0px 0px 0px 0px inset, rgba(0, 0, 0, 0) 0px 0px 0px 0px");
+  });
+});
 
 describe("文字の大きさ", () => {
   it.each([
@@ -372,22 +369,23 @@ describe("文字の大きさ", () => {
     },
   );
 
-  it.each(["btn btn-sm", "btn btn-primary btn-sm", "btn btn-ghost btn-sm"])(
-    "文字のある小さいボタン(%s)は14px",
-    (className) => {
-      expect(getComputedStyle(added("button", className)).fontSize).toBe("14px");
-    },
-  );
+  it.each([
+    ["ふつう", "btn btn-sm"],
+    ["主の色", "btn btn-primary btn-sm"],
+    ["枠なし", "btn btn-ghost btn-sm"],
+  ])("文字のある小さいボタン(%s)は14px", (_, className) => {
+    expect(getComputedStyle(added("button", className)).fontSize).toBe("14px");
+  });
 
-  it.each(["btn btn-ghost btn-square btn-sm", "btn btn-circle btn-xs"])(
-    "アイコンだけのボタン(%s)は、daisyUI の既定のまま",
-    (className) => {
-      expect(getComputedStyle(added("button", className)).fontSize).not.toBe("14px");
-    },
-  );
+  it.each([
+    ["枠のない四角", "btn btn-ghost btn-square btn-sm"],
+    ["丸", "btn btn-circle btn-xs"],
+  ])("アイコンだけのボタン(%s)は、daisyUI の既定のまま", (_, className) => {
+    expect(getComputedStyle(added("button", className)).fontSize).not.toBe("14px");
+  });
 });
 
-describe("待っている間の回る印(loading-spinner)", () => {
+describe("待っている間の回る印", () => {
   it("動きを減らす設定の端末では、止めた弧にする(daisyUI の既定はゆっくり回り、弧が点から伸びるため、短い待ちでは点しか見えない)", async () => {
     await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
     const mask = getComputedStyle(added("span", "loading loading-spinner")).maskImage;

@@ -34,7 +34,7 @@ it("急ぎ(urgent)なら、すぐ読む囲み(alert)にする", async () => {
   await expect.element(region).not.toBeInTheDocument();
 });
 
-it("渡したクラスは、出している間も出していない間も、囲みに付ける(見せずに、読み上げだけに伝える等)", async () => {
+it("渡したクラスは、出している間も出していない間も、囲みに付ける(読み上げだけに伝え、見た目では隠すとき等)", async () => {
   const { rerender } = await render(LiveRegion, { shown: false, class: "sr-only", children });
   expect(isVisuallyHidden(region.element())).toBe(true);
   await rerender({ shown: true });
