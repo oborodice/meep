@@ -2,7 +2,7 @@
 
 This guide is for working on Meep's code. You need git and [mise](https://mise.jdx.dev), as in [INSTALL.md](INSTALL.md#requirements), but no Cloudflare account: the dev server runs D1 and R2 locally.
 
-The project's rules, for people and coding agents alike, are in [AGENTS.md](../AGENTS.md). To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill.
+The project's rules, for people and coding agents alike, are in [AGENTS.md](../AGENTS.md). Before opening a pull request, review the change against [REVIEWING.md](REVIEWING.md). To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill.
 
 ## Development
 

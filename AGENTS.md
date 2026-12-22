@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project rules that the code and config don't show. For what Meep is, see [README.md](README.md); for setup, commands and checks, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
+Project rules that the code and config don't show. For what Meep is, see [README.md](README.md); for setup, commands and checks, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md); for reviewing a change, [docs/REVIEWING.md](docs/REVIEWING.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Secrets
 

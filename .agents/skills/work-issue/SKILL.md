@@ -9,7 +9,7 @@ context: fork
 
 You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issue, the pull request and the repository are the whole record. Write everything a later agent needs into them.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check against the files in [references/](references/). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as AGENTS.md (Code) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
+Follow [AGENTS.md](../../../AGENTS.md) throughout. The review rounds below check against [docs/REVIEWING.md](../../../docs/REVIEWING.md). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as AGENTS.md (Code) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
 
 ## 1. Read the record
 
@@ -60,9 +60,9 @@ Leave the full suite (`npm test`), and whole projects such as `--project browser
 
 Run three reviews in this order, each as its own loop:
 
-1. Tests, against [references/tests.md](references/tests.md).
-2. Refactoring, against [references/refactoring.md](references/refactoring.md).
-3. Docs and wording, against [references/writing.md](references/writing.md). Update AGENTS.md: fix the lines the change makes untrue, and add a lasting project rule the work showed that the code doesn't.
+1. Tests, against [Tests](../../../docs/REVIEWING.md#tests).
+2. Refactoring, against [Code](../../../docs/REVIEWING.md#code).
+3. Docs and wording, against [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Update AGENTS.md: fix the lines the change makes untrue, and add a lasting project rule the work showed that the code doesn't.
 
 In each round:
 
