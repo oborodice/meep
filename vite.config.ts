@@ -4,16 +4,12 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { loadAppConfig, valuesInHtml } from "./vite/app-config.ts";
+import { THEME_BACKGROUNDS } from "./src/lib/theme/backgrounds.ts";
 import { buildId } from "./vite/build-id.ts";
 import { classicScript } from "./vite/classic-script.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig();
-
-// アプリの色。manifest と index.html の theme-color(%THEME_COLOR% に入れる)に使う。
-// アイコン(public/icon.svg・public/maskable.svg)の光の色と、画面の主の色(src/app.css の --color-primary)は、
-// ビルドで入れる仕組みがないため、手で同じにする
-const THEME_COLOR = "#2563eb";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -29,7 +25,12 @@ export default defineConfig({
   plugins: [
     svelte(),
     tailwindcss(),
-    valuesInHtml({ APP_NAME: appConfig.name, THEME_COLOR }),
+    // 端末の上下のバーの色(theme-color)は、端末の設定に合わせたテーマの背景の色にする
+    valuesInHtml({
+      APP_NAME: appConfig.name,
+      LIGHT_BACKGROUND: THEME_BACKGROUNDS.light,
+      DARK_BACKGROUND: THEME_BACKGROUNDS.dark,
+    }),
     // 描画の前にテーマを当てるスクリプト(index.html の head で読む)
     classicScript("theme.js", "src/lib/theme/apply-before-render.ts"),
     // Worker の環境の名前を worker にする(既定は ssr)。ssr のままだと、Svelte のプラグインが ssr の設定に足す外部のパッケージ
@@ -58,10 +59,11 @@ export default defineConfig({
         id: "/",
         start_url: "/",
         display: "standalone",
-        // 起動画面(Android。アイコンとアプリ名を、この色の上に出す)の背景。明るいテーマの背景(白)にそろえ、開いた画面へ自然につなぐ。
+        // 起動画面(Android。アイコンとアプリ名を、この色の上に出す)の背景と、画面を読み込むまでの上下のバーの色。
+        // 明るいテーマの背景(白)にそろえ、開いた画面へ自然につなぐ。
         // manifest には色を1つしか書けず、暗いテーマでは白から切り替わる(初めのテーマは明るいほうのため、そちらに合わせた)
-        background_color: "#ffffff",
-        theme_color: THEME_COLOR,
+        background_color: THEME_BACKGROUNDS.light,
+        theme_color: THEME_BACKGROUNDS.light,
         icons: [
           { src: "/pwa-192.png", sizes: "192x192", type: "image/png" },
           { src: "/pwa-512.png", sizes: "512x512", type: "image/png" },

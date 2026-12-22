@@ -37,17 +37,22 @@ describe("index.html への値の差し込み", () => {
     return hook.call({} as never, html, {} as never) as string;
   }
 
-  it("index.html は、タブの題を %APP_NAME%、アプリの色を %THEME_COLOR% で書く(じかに書くと、設定や vite.config.ts の値が効かなくなる)", () => {
+  it("index.html は、タブの題を %APP_NAME%、端末のバーの色をテーマごとの %…_BACKGROUND% で書く(じかに書くと、設定や vite.config.ts の値が効かなくなる)", () => {
     const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
     expect(indexHtml).toContain("<title>%APP_NAME%</title>");
-    expect(indexHtml).toContain('<meta name="theme-color" content="%THEME_COLOR%" />');
+    expect(indexHtml).toContain(
+      '<meta name="theme-color" content="%LIGHT_BACKGROUND%" media="(prefers-color-scheme: light)" />',
+    );
+    expect(indexHtml).toContain(
+      '<meta name="theme-color" content="%DARK_BACKGROUND%" media="(prefers-color-scheme: dark)" />',
+    );
   });
 
   it("渡したどの値も、%名前% をすべて、その値にする", () => {
-    const values = { APP_NAME: "Meep", THEME_COLOR: "#2563eb" };
-    const html = '<title>%APP_NAME%</title><p>%APP_NAME%</p><meta content="%THEME_COLOR%" />';
+    const values = { APP_NAME: "Meep", DARK_BACKGROUND: "#1d232a" };
+    const html = '<title>%APP_NAME%</title><p>%APP_NAME%</p><meta content="%DARK_BACKGROUND%" />';
     expect(transform(values, html)).toBe(
-      '<title>Meep</title><p>Meep</p><meta content="#2563eb" />',
+      '<title>Meep</title><p>Meep</p><meta content="#1d232a" />',
     );
   });
 

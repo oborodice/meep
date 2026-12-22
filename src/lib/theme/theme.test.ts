@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { applyBarColor } from "./bar-color";
 import { THEME_KEY, applyTheme, followThemeElsewhere, readTheme, saveTheme } from "./theme";
+
+// 端末のバーの色は、bar-color.browser.test.ts で確かめる。ここでは渡すことだけを見る
+vi.mock("./bar-color");
 
 // Node.js には localStorage と <html> がないため、使う分だけの代わりを置く
 let stored: Map<string, string>;
@@ -51,6 +55,11 @@ describe("applyTheme", () => {
     dataset.theme = "dark";
     applyTheme("system");
     expect(dataset).not.toHaveProperty("theme");
+  });
+
+  it.each(["light", "dark", "system"] as const)("%s を、端末のバーの色にも当てる", (choice) => {
+    applyTheme(choice);
+    expect(applyBarColor).toHaveBeenCalledWith(choice);
   });
 
   it("端末には覚えない(ほかのタブで選ばれたときにも使うため)", () => {
