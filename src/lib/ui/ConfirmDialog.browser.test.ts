@@ -1,12 +1,13 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { focusStandIn } from "../../test/stand-in";
 import { setViewport } from "../../test/viewport";
-import { quietPeriod } from "../../test/wait";
+import { animationsDone, quietPeriod } from "../../test/wait";
 import { borderContrast } from "../../test/color";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // 画面が古いか
 vi.mock("../sync/sync-status.svelte", async () => ({
@@ -191,6 +192,24 @@ it("1行に収まる幅では、積まずに1行に並べる(幅いっぱいに�
     actions.width,
   );
   for (const button of [cancel, confirm]) expect(textIsOneLine(button)).toBe(true);
+});
+
+describe("2つのボタンの高さ", () => {
+  const heights = async () => {
+    await open();
+    // 開くときの動き(大きさが変わる)が終わってから測る
+    await animationsDone(dialog.element());
+    return [cancelButton, confirmButton].map((b) => b.element().getBoundingClientRect().height);
+  };
+
+  it("指で触る端末(スマホ)では、指で押す高さにする", async () => {
+    await emulateTouchScreen();
+    expect(await heights()).toEqual([touchSize(), touchSize()]);
+  });
+
+  it("マウスが主の端末(PC)では、低いまま", async () => {
+    for (const height of await heights()) expect(height).toBeLessThan(touchSize());
+  });
 });
 
 it("画面が古くなったら閉じ、開いたボタンを選び直す(開いた所ごと止まり、押せなくなるため)", async () => {

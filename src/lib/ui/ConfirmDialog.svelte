@@ -83,14 +83,22 @@
     <p id={titleId} class="wrap-break-word">{message}</p>
     <!-- ボタンの文字は折り返さない。2つが1行に収まらない狭い画面(320px で「削除してサインアウト」)では、どちらも幅いっぱいにして
          縦に積む。上から「キャンセル」、進めるボタンの順にし、Tab でたどる順と見た目の順をそろえる。
-         前は「キャンセル」が縮められて2行に折れ、ボタンの高さからはみ出していた -->
+         前は「キャンセル」が縮められて2行に折れ、ボタンの高さからはみ出していた。
+         指で触る端末(スマホ)では、指で押す高さにする(app.css の touch) -->
     <div class={["modal-action", stacked && "flex-col [&_button]:w-full"]} {@attach fitActions}>
       <form method="dialog">
-        <button class="btn whitespace-nowrap button-frame" bind:this={cancelButton}>
+        <button
+          class="btn whitespace-nowrap button-frame not-pointer-fine:h-touch"
+          bind:this={cancelButton}
+        >
           キャンセル
         </button>
       </form>
-      <button class="btn whitespace-nowrap btn-error" type="button" onclick={confirm}>
+      <button
+        class="btn whitespace-nowrap btn-error not-pointer-fine:h-touch"
+        type="button"
+        onclick={confirm}
+      >
         {confirmLabel}
       </button>
     </div>
