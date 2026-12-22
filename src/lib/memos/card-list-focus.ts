@@ -73,7 +73,7 @@ export function followCards(list: () => readonly { id: string }[]): () => void {
     }
     const ids = new Set(memos.map((memo) => memo.id));
     const rows = [...document.querySelectorAll<HTMLElement>(rowSelector())];
-    // 行そのものを選んでいたなら(スマホで追加したカード)、隣の行、なければ空の文言を選ぶ(入力欄を選ぶと、キーボードが出るため)
+    // 行そのものを選んでいたなら(スマホで追加したカード・「完了」を押したカード)、隣の行、なければ空の文言を選ぶ(入力欄を選ぶと、キーボードが出るため)
     const onRow = document.activeElement?.matches(rowSelector()) ?? false;
     refocusRemovedRow(
       rows,
@@ -99,8 +99,8 @@ export function focusCard(id: string): boolean {
   return tryFocus(cardBody(id));
 }
 
-// そのメモのカードの行を選ぶ(追加したカード。画面に出た後に呼ぶ)。行がなければ、見出しを選ぶ。
-// 本文ではなく行にするのは、入力欄を選ぶとスマホでキーボードが出るため(MemoForm.svelte)
+// そのメモのカードの行を選ぶ(追加したカード・「完了」を押したカード。追加したカードは、画面に出た後に呼ぶ)。行がなければ、見出しを選ぶ。
+// 本文ではなく行にするのは、入力欄を選ぶとスマホでキーボードが出るため(MemoForm.svelte・MemoCard.svelte)
 export function focusCardRow(id: string): void {
   focusFirst(document.querySelector<HTMLElement>(rowSelector(id)));
 }

@@ -15,7 +15,7 @@ import { loadImage } from "../../images/load";
 import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
-import { rememberNeighbor } from "../card-list-focus";
+import { focusCardRow, rememberNeighbor } from "../card-list-focus";
 import { queuedDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
@@ -46,10 +46,12 @@ vi.mock("../../nav/route.svelte", async () => ({
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) }));
 
-// 削除した後に選ぶ場所(card-list-focus のテストで確かめている)
+// 削除した後・「完了」を押した後に選ぶ場所(card-list-focus のテストで確かめている)。
+// 「完了」の後に選ぶカードの行は、このテストにはないため、カードの外の所を選ぶ
 vi.mock("../card-list-focus", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../card-list-focus")>()),
   rememberNeighbor: vi.fn(),
+  focusCardRow: vi.fn(() => focusStandIn()),
 }));
 
 // 画像を縮める処理。ふだんは、ファイルの名前の縮めた画像をすぐ返す(縮めることは、resize のテストで確かめている)
@@ -690,6 +692,50 @@ describe("取り消し・やり直し", () => {
     // 本物の memos も、届いたときにメモを置き換える(本文は手元のまま)
     await change({});
     await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+// 空にしたカードを消す等、離れたときの決まりは、ほかの所へ離れたときと同じ(上の「空にしたとき」等で確かめている)
+describe("完了のボタン", () => {
+  const doneButton = page.getByRole("button", { name: "完了" });
+
+  // 大きさは、指で触る端末で比べる(マウスが主の端末では、アイコンのボタンはどの大きさの指定でも 32px 四方で、違いが出ないため)
+  it("選んでいる間だけ、「やり直し」の右に、同じ大きさで出す", async () => {
+    await emulateTouchScreen();
+    await shown("本文");
+    await expect.element(doneButton).not.toBeInTheDocument();
+    await input.click();
+    const redo = page.getByRole("button", { name: "やり直し" }).element().getBoundingClientRect();
+    const done = doneButton.element().getBoundingClientRect();
+    expect(done.left).toBeCloseTo(redo.right, 0);
+    expect(done.top).toBeCloseTo(redo.top, 0);
+    expect([done.width, done.height]).toEqual([redo.width, redo.height]);
+  });
+
+  it("押す間は、本文を選んだままにする(押した瞬間にキーボードが閉じて、ボタンがずれないように)", async () => {
+    await shown("本文");
+    await input.click();
+    const down = new PointerEvent("pointerdown", { bubbles: true, cancelable: true });
+    doneButton.element().dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+  });
+
+  it("押したら、このカードの行を選び、カードから離れる(ボタンを隠し、離れたことを伝える)", async () => {
+    await shown("本文");
+    await input.click();
+    await doneButton.click();
+    await queuedDone();
+    expect(focusCardRow).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(memos.blurBody).toHaveBeenCalledWith(ID);
+    await expect.element(doneButton).not.toBeInTheDocument();
+  });
+
+  it("空にして押したら、完全に削除する", async () => {
+    await shown("本文");
+    await userEvent.fill(input, "");
+    await doneButton.click();
+    await queuedDone();
+    expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
   });
 });
 
