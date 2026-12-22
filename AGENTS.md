@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project rules that the code and config don't show. For what Meep is, see [README.md](README.md); for setup, commands and checks, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md); for the UI, [docs/UI.md](docs/UI.md); for writing tests, [docs/TESTING.md](docs/TESTING.md); for reviewing a change, [docs/REVIEWING.md](docs/REVIEWING.md); for adding and updating packages, [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
+Project rules that the code and config don't show. For what Meep is, see [README.md](README.md); for setup, commands and checks, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md); for how the code is laid out, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); for the UI, [docs/UI.md](docs/UI.md); for writing tests, [docs/TESTING.md](docs/TESTING.md); for reviewing a change, [docs/REVIEWING.md](docs/REVIEWING.md); for adding and updating packages, [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Secrets
 
@@ -8,7 +8,6 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 ## Platform
 
-- Design within the Cloudflare free plan (Workers, D1, R2), e.g. at most 50 D1 queries per Worker invocation.
 - Keep the app's JS and CSS small: when a change ships more code, follow [Comparing the app's size](docs/REVIEWING.md#comparing-the-apps-size).
 
 ## Language
@@ -27,38 +26,17 @@ Project rules that the code and config don't show. For what Meep is, see [README
 
 - Follow [docs/UI.md](docs/UI.md) whenever a change touches what the app shows or how it responds: text, colors, layout, motion, focus, the keyboard or screen readers.
 
-## Server
+## Hard rules
 
-- Write D1 queries with Drizzle. Inside `sql`, values go through `${}` and column and table names come from the schema objects; outside input never reaches `sql.raw`.
-- Every write to synced data (memos, categories) goes through `withNextSeq` (`worker/seq.ts`), so the `seq` increase and the write share one D1 batch.
-- Error responses are `{ "error": "…" }`. The details of a 400 go to `console.warn` through `invalidRequest` (`worker/validate.ts`), not into the response. Logs never contain submitted values (passphrase, memo bodies).
-- The client drops a queued change only on 400. It keeps it on 401 and 409 until the user signs in or updates, and resends on any other status. Return 400 only for input that can never succeed, and cap inputs so oversized ones get 400, not a 500 that blocks the queue.
-- Writes are idempotent: the same request sent again (the outbox and Background Sync may resend) gives the same result.
-- Clear a cookie with the same attributes it was set with; a different `Path` leaves the old one.
 - `/api/v1` is a promised contract: add to it, but change existing fields or operations only in a new version. `/api/app` changes together with the UI.
-- Change tables in `worker/schema.ts` and generate the migration with `npm run db:generate`; leave the generated SQL as it is. Data-only changes go in `npm run db:generate -- --custom --name <name>`. Released migrations are never rewritten, and migrations only add ([Updating](docs/INSTALL.md#updating)).
-- Keep Zod, Hono and Drizzle out of client code. Validation stays separate on each side; only limits and small checks are shared through `shared/` (e.g. `MAX_BODY_LENGTH`, `isValidCategoryName`).
-- `worker/app/`, `worker/v1/` and the scheduled jobs use the shared base and never import from each other.
-- Local D1:
-  - Keep the `counters` row when emptying tables.
-  - Add test memos with `PATCH`, not hand-written `INSERT`s, whose `seq` collides.
-  - Delete test devices only with `user_agent LIKE '%HeadlessChrome%'` or `'curl/%'`; a version match also signs out the real browser.
-  - Leave remote bindings off: they write production data.
-
-## Client data and sync
-
-- The UI reads and writes only local data (IndexedDB) through the memo and category stores, and every change goes through the outbox. No online/offline branches, no direct server calls from components.
-- One entry point each: IndexedDB only in `shared/db.ts` (apart from the existence check in `storage-usable.ts`), the network only in `shared/api.ts`, page reloads only through `reloadPage` (`src/lib/reload.ts`).
+- Released migrations are never rewritten, and migrations only add ([Updating](docs/INSTALL.md#updating)).
+- Leave remote bindings off: they write production data.
 - Raising `DB_VERSION` recreates every store and loses unsent changes. When the code can read the old shape next to the new one, keep the version.
-- Store image data in IndexedDB as bytes and a type, not as a `Blob` (Safari's private browsing can't store Blobs). Read anything asynchronous before opening the transaction.
 - Keep the names that devices already hold: the cookie `meep_token` (renaming signs every device out), the IndexedDB name `meep` (a new name abandons stored memos and unsent changes) and existing `localStorage` keys.
-- Images live on the device only in IndexedDB: image responses stay `Cache-Control: private, no-store`, and the Service Worker never caches `/api/`.
-- Every attached image is redrawn through a canvas before upload (`resize.ts`), which strips EXIF such as location; small images too. Image limits live in `shared/image.ts`.
-- Which category a memo is in is decided only by `categoryOf` and `inCategory` (`shared/memo.ts`), in the UI and in `/api/v1`: a memo whose category was deleted counts as uncategorized.
-- Old and new versions run side by side in different tabs during an update. When the message format of a `BroadcastChannel` (`meep-memos`, `meep-categories`, `meep-db-delete-failed`) changes, rename the channel. Keep shared lock names such as `meep-send`.
-- Tell other tabs about a change only after the write has succeeded: a tab that finds the row missing removes it from the screen.
-- `localStorage` may throw when the browser blocks storage; catch it. Keys that stay start with `meep:` and hold small strings only.
-- The Service Worker never calls `skipWaiting` on its own; a new version takes over only when the user presses 「更新する」.
+
+## Architecture
+
+- Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, or where a file goes.
 
 ## Dependencies
 
@@ -67,7 +45,6 @@ Project rules that the code and config don't show. For what Meep is, see [README
 ## Code
 
 - A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script; AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment.
-  - Where: `.agents/skills/work-issue/scripts/` only for what relies on the work-issue skill's own steps and worktree lock (`setup-worktree`, `publish`, `squash`, `read-record`); `scripts/` for anything else anyone working on the project uses. `scripts/` never imports from the skill.
   - How: TypeScript run with `node`, so the type check, lint and format cover every script. Its entry is an exported `main`: it takes the argument list, a `Shell` (`scripts/shell.ts`) for the commands it runs and anything else it needs from outside, and returns the exit code. `main` reads the arguments with `readArgs` (`scripts/args.ts`). On `--help` or wrong arguments, `readArgs` returns instead of exiting, and `main` returns what `showUsage` gives for its one usage text: it prints the text and gives the exit code (2 for wrong arguments). The script calls `main` with `process.argv.slice(2)` and `realShell` under `if (import.meta.main)`: comparing `process.argv[1]` with the module's path fails through the skill's symlink (`.claude/skills/`), and the script silently does nothing. Its test passes the fake from `scripts/test/fake-shell.ts` to `main`, once for each form of the arguments (wrong ones too), and to each function that decides something (which way to go, when to stop).
 - Each runtime has its own `tsconfig.json`. Keep Node.js types out of `src/` and `shared/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
 - When Oxfmt splits a `.svelte` closing tag (`</button` and `>`), the line is over 100 characters. Shorten it, e.g. by moving the handler into a named function.
@@ -77,7 +54,6 @@ Project rules that the code and config don't show. For what Meep is, see [README
 - Key handlers that react to Enter, Esc and the like check `isImeKey(e)` (`src/lib/ime.ts`), not `e.isComposing`: in WebKit the key that commits Japanese input has `isComposing` false.
 - Detect "near the viewport" with `observeNear` (`src/lib/near.ts`), not a bare `IntersectionObserver`: browser tests run the app in an iframe, which clips `rootMargin`.
 - Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
-- `app.config.ts` holds only what self-hosters may change (names, resources). App behavior, such as the trash's 30 days, stays in the code, and so do the `openapi.yml` title 「Meep API」 and the hidden sign-in username `meep` (changing it stops saved passphrases from filling in). Restart the dev server after adding a `define`.
 
 ## Tests
 
