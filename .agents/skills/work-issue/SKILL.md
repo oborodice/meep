@@ -80,7 +80,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 7. Commit
 
-- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset origin/main`, which keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
+- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base HEAD origin/main)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
 - Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
