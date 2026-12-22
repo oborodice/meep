@@ -2,6 +2,7 @@
 // テストが落ちれば、そのテストは壊れたコードを見つけられる。--list は、壊し方の一覧を1つずつ試す
 import { readFileSync, writeFileSync } from "node:fs";
 import { readArgs, showUsage } from "./args.ts";
+import { failureText, printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = [
@@ -111,7 +112,7 @@ export function checkList(
       outcome = breakCheck(runTests, listed, tests);
     } catch (error) {
       counts["not run"]++;
-      const message = error instanceof Error ? error.message : String(error);
+      const message = failureText(error);
       lines.push(`not run: ${label}`, ...message.split("\n").map((line) => `    ${line}`));
       continue;
     }
@@ -153,7 +154,7 @@ function checkOne(
     console.log(["caught: the tests fail with the break", ...outcome.failed].join("\n"));
     return 0;
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    printFailure(error);
     return 2;
   }
 }
@@ -164,7 +165,7 @@ function checkListFile(shell: Shell, listFile: string): number {
   try {
     list = readList(readFileSync(listFile, "utf8"));
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    printFailure(error);
     return 2;
   }
   // 止められたら、残りは試さない

@@ -3,6 +3,7 @@
 // 初めてのデプロイでは D1 がまだないため、デプロイで作ってから当てる。cf の D1 のコマンドは、名前ではなく ID で指す
 import { loadAppConfig } from "../vite/app-config.ts";
 import { readArgs, showUsage } from "./args.ts";
+import { printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = "usage: npm run deploy";
@@ -50,7 +51,7 @@ export async function main(
     deploy(shell, await loadName());
     return 0;
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    printFailure(error);
     return 1;
   }
 }

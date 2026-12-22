@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { readArgs, showUsage } from "./args.ts";
+import { printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = "usage: node scripts/bundle-size.ts [<ref>]";
@@ -100,7 +101,7 @@ export function main(args: string[], shell: Shell, makeTemp?: () => string): num
     console.log(bundleSize(shell, positionals[0], makeTemp));
     return 0;
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    printFailure(error);
     return 1;
   }
 }
