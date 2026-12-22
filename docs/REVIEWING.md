@@ -94,3 +94,22 @@ For the content:
 - Links point at the most specific heading, and they all resolve.
 - Every sentence tells the reader something they can act on or need to know; cut the rest.
 - Text follows every rule it touches, not only [Language](CODE.md#language), [Comments](CODE.md#comments) and [Text](UI.md#text): rules about text sit in other sections too.
+
+### Where text goes
+
+Each kind of text has one place. When a rule or a reason would sit in two, keep it in the place below and link to it from the other.
+
+- README: what Meep is, the entry for people who use it and self-host it.
+- `docs/`: every project rule and criterion a developer needs, in the document for that kind of work ([CONTRIBUTING.md](CONTRIBUTING.md) lists them).
+- AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
+- The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them.
+- Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give.
+
+Each record of the work has its place too:
+
+- The commit message: what changed.
+- The pull request body: why, the measurements, and the decisions for the reviewer.
+- An issue: work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else.
+- An issue comment: what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
+
+Comments and commit messages stand on their own: point only at files in the repository.

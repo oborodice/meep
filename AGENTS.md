@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The entry for coding agents. It keeps only the rules that break things when missed on any change; every other project rule is in `docs/`, and each line under [Documents](#documents) says which kind of change calls for which document. For what Meep is, see [README.md](README.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
+The entry for coding agents: the hard rules, and under [Documents](#documents) which document in `docs/` to follow for each kind of change. [Where text goes](docs/REVIEWING.md#where-text-goes) says what belongs here. For what Meep is, see [README.md](README.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Secrets
 

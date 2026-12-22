@@ -9,9 +9,9 @@ These rules apply to the code, its comments and the scripts. The rules for tests
 
 ## Comments
 
-- A comment gives the reason or the deliberate choice that names and types can't.
-- Base the numbers the code sets (limits, timeouts, sizes) on measurements, and put new measurements in the PR body rather than in comments.
-- Comments and commit messages stand on their own: point only at files in the repository.
+What a comment holds, and what goes in the pull request body instead, is in [Where text goes](REVIEWING.md#where-text-goes).
+
+- Base the numbers the code sets (limits, timeouts, sizes) on measurements.
 - Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).
 
 ## Conventions

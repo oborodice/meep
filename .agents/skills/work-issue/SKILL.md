@@ -58,7 +58,7 @@ Run three reviews in this order, each as its own loop:
 
 1. Tests, against [Tests](../../../docs/REVIEWING.md#tests).
 2. Refactoring, against [Code](../../../docs/REVIEWING.md#code).
-3. Docs and wording, against [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Update AGENTS.md and `docs/`: fix the lines the change makes untrue, and add a lasting project rule the work showed that the code doesn't.
+3. Docs and wording, against [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Update AGENTS.md and `docs/`: fix the lines the change makes untrue, and add a lasting project rule the work showed that the code doesn't, in the place [Where text goes](../../../docs/REVIEWING.md#where-text-goes) gives it.
 
 In each round:
 
@@ -91,7 +91,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Write the body below to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
+Write the body below, which holds what [Where text goes](../../../docs/REVIEWING.md#where-text-goes) puts in a pull request body, to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
@@ -137,7 +137,7 @@ Stop at the pull request; the maintainer reviews and merges.
 
 ## 9. Issues
 
-Comment on the issue (`gh issue comment <issue>`) with anything a later reader of the issue needs: decisions, measurements, surprises, what was deferred, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
+Comment on the issue (`gh issue comment <issue>`) with what [Where text goes](../../../docs/REVIEWING.md#where-text-goes) puts in an issue comment, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
 
 Open an issue for each problem you found that this pull request doesn't fix:
 
@@ -145,7 +145,7 @@ Open an issue for each problem you found that this pull request doesn't fix:
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
 
-First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue so it stands on its own: what is wrong, where, how you found it (this issue and pull request), and a proposal. Give it one label (`gh issue create --label <label>`): `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or this skill's text, `enhancement` for anything else. Leave out what this pull request already fixes.
+First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Where text goes](../../../docs/REVIEWING.md#where-text-goes) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
 
 ## 10. Report
 
