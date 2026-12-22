@@ -19,6 +19,9 @@
     "relative before:absolute before:inset-y-2 before:left-1 before:w-[3px] before:rounded-full before:bg-base-content",
     "forced-colors:before:bg-[CanvasText] forced-colors:before:forced-color-adjust-none",
   ].join(" ");
+  // 指で触る端末(スマホ)では、行を指で押しやすい高さにする(app.css の touch の大きさ)。
+  // daisyUI の一覧の行は、中身を上に寄せるため、真ん中に置き直す
+  const TOUCH_ROW = "not-pointer-fine:min-h-touch not-pointer-fine:content-center";
 
   // 画面を選んだ後に呼ぶ(狭い画面で、引き出したサイドバーを閉じるため)
   let { onnavigate }: { onnavigate: () => void } = $props();
@@ -82,9 +85,10 @@
 </script>
 
 <!-- 長い名前は1行で切って「…」にし、マウスを乗せると全体を出す(title)。スマホでは、上の列の名前を押すと全体が見える -->
-<!-- カテゴリの行は、右端に名前の変更と削除のボタン(鉛筆・ゴミ箱)を置き、名前はその手前で切る。
+<!-- カテゴリの行は、右端に名前の変更と削除のボタン(鉛筆・ゴミ箱)を置き、名前はその手前で切る
+     (名前の右の余白を、2つのボタンの幅より少し広くとる。指で触る端末では、大きくしたボタンに合わせて広げる)。
      鉛筆を押すと、その行が名前の入力欄に変わる(カテゴリを追加するときと同じ形。確かめの画面を出すほどの操作ではないため)。
-     ボタンは、マウスを乗せた行・選んだ行(行のリンクを選んだときも。キーボードで、次の Tab で行く先が見えるように)・今の画面の行に出す。マウスを乗せられない画面(スマホ)では、どの行にもいつも出す。
+     ボタンは、マウスを乗せた行・選んだ行(行のリンクを選んだときも。キーボードで、次の Tab で行く先が見えるように)・今の画面の行に出す。指で触る端末(スマホ)では、どの行にもいつも出す。
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
@@ -97,7 +101,7 @@
     {:else}
       <a
         href={route.path(to)}
-        class={{ [CURRENT_ROW]: active, "pr-18": category }}
+        class={[TOUCH_ROW, active && CURRENT_ROW, category && "pr-18 not-pointer-fine:pr-24"]}
         aria-current={active ? "page" : undefined}
         title={name}
         onclick={(e) => go(e, to)}
@@ -113,7 +117,7 @@
         <div
           class={[
             "absolute top-1/2 right-1 -translate-y-1/2 cursor-auto bg-transparent p-0",
-            "group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100",
+            "group-hover:opacity-100 group-focus-within:opacity-100 not-pointer-fine:opacity-100",
             active ? "opacity-100" : "opacity-0",
           ]}
           inert={syncStatus.outdated}
@@ -162,7 +166,7 @@
       {:else}
         <button
           type="button"
-          class="text-sm leading-5 text-base-content/70"
+          class={["text-sm leading-5 text-base-content/70", TOUCH_ROW]}
           onclick={() => (adding = true)}
           bind:this={addButton}
         >

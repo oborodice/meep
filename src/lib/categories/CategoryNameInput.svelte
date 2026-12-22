@@ -54,9 +54,10 @@
      サイドバーの一覧(daisyUI の menu)の中に置くため、一覧の項目の見た目が付かないよう、形と色を決めておく。
      決めないと、マウスを乗せると指の形になり(押している間だけ文字を書く形に戻り、離すと指に戻っていた)、
      押している間は今の画面の項目と同じ濃い背景になり(続けて押すとちらついた)、選んでいる間は背景が薄く灰色になる。
-     文字は、サイドバーの行(14px)より大きい16px(入力欄の決まり。app.css) -->
+     文字は、サイドバーの行(14px)より大きい16px(入力欄の決まり。app.css)。
+     指で触る端末では、高さをサイドバーの行にそろえる(名前を書き始めても、下の行が動かないように) -->
 <input
-  class="input input-sm w-full cursor-text bg-base-100 text-base-content"
+  class="input input-sm w-full cursor-text bg-base-100 text-base-content not-pointer-fine:min-h-touch"
   aria-label="カテゴリの名前"
   placeholder="カテゴリの名前"
   maxlength={MAX_CATEGORY_NAME_LENGTH}
