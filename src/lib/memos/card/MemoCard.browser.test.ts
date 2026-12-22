@@ -10,7 +10,7 @@ import { imageFile, nameOf, resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
 import { overlaps } from "../../../test/overlaps";
-import { NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
+import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
@@ -756,8 +756,9 @@ describe("完了のボタン", () => {
 });
 
 describe("作成・更新の日時", () => {
-  const CREATED = Date.UTC(2026, 11, 1, 0, 30);
-  const UPDATED = Date.UTC(2026, 11, 17, 5, 5);
+  // どのタイムゾーンで動かしても、時が1桁と2桁になるように、端末の時刻で作る(幅の違う2つで、そろえ方を確かめるため)
+  const CREATED = new Date(2026, 11, 1, 9, 30).getTime();
+  const UPDATED = new Date(2026, 11, 17, 14, 5).getTime();
   const times = page.getByText(/^作成/);
 
   it("選んでいる間だけ出し、離れたら隠す(いつも出すと、1行のメモも2行分の高さになるため)", async () => {
@@ -771,7 +772,7 @@ describe("作成・更新の日時", () => {
     await expect.element(times).not.toBeInTheDocument();
   });
 
-  // 選んだカードの、下の列の位置。日時の右の端は、文字で測る(段落は、行の残りいっぱいに広がるため)
+  // 選んだカードの、下の列の位置。日時の右の端は、文字で測る(縦に並ぶときは、長い方の行)
   async function bottomRow(width: string) {
     await shown("メモ", { createdAt: CREATED, updatedAt: UPDATED });
     const article = document.querySelector("article")!;
@@ -782,28 +783,34 @@ describe("作成・更新の日時", () => {
     const attach = page.getByRole("button", { name: "画像を添付" }).element();
     const button = attach.getBoundingClientRect();
     const dates = times.element().getBoundingClientRect();
-    const updated = times.element().querySelector("time:last-of-type")!.getBoundingClientRect();
+    const [created, updated] = [...times.element().querySelectorAll("time")].map((time) =>
+      time.getBoundingClientRect(),
+    );
     return {
       card,
       button,
       dates,
+      created,
+      updated,
       left: button.left - card.left,
       // ボタンの絵の左の端まで(ボタンの中の、絵の周りの空きも含む)
       iconLeft: attach.querySelector("svg")!.getBoundingClientRect().left - card.left,
-      right: card.right - updated.right,
+      right: card.right - Math.max(created.right, updated.right),
     };
   }
 
+  // カードの幅は、サイドバーを出した幅 768px の画面と、幅 360px のスマホでの幅。どちらでも、日時はボタンの横に収まる
   it.each([
-    ["マウスが主の広い画面(PC)", false],
-    ["指で触る狭い画面(スマホ。ボタンが大きい)", true],
+    ["PC", NARROWEST_WIDE, "496px", false],
+    ["タブレット(ボタンが大きい)", NARROWEST_WIDE, "496px", true],
+    ["PC の狭い窓", DEFAULT_SIZE, "336px", false],
+    ["スマホ(ボタンが大きい)", DEFAULT_SIZE, "336px", true],
   ])(
     "%s: 画像を付けるボタンの左と下の余白を、カードの内側の余白にそろえ、日時はボタンと縦の真ん中でそろえる",
-    async (_, touch) => {
+    async (_, size, width, touch) => {
       if (touch) await emulateTouchScreen();
-      else await setViewport(NARROWEST_WIDE);
-      // ボタンと日時が1行に並ぶ幅にする(既定の幅では、指で触る端末の大きいボタンと並ばないため)
-      const { card, button, dates, left } = await bottomRow("480px");
+      await setViewport(size);
+      const { card, button, dates, left } = await bottomRow(width);
       // 枠の線(1px)と内側の余白の分だけ内側
       const inset = 1 + spacing("card");
       expect(left).toBeCloseTo(inset, 0);
@@ -812,10 +819,21 @@ describe("作成・更新の日時", () => {
     },
   );
 
+  it("広い画面では、日時の右の余白を、カードの内側の余白にそろえる", async () => {
+    await setViewport(NARROWEST_WIDE);
+    const { right } = await bottomRow("496px");
+    expect(right).toBeCloseTo(1 + spacing("card"), 0);
+  });
+
   it("指で触る狭い画面(スマホ)では、日時の右の余白を、左の絵までの余白とそろえる(日時だけが枠に寄って見えないように)", async () => {
     await emulateTouchScreen();
-    const { iconLeft, right } = await bottomRow("480px");
+    const { iconLeft, right } = await bottomRow("336px");
     expect(right).toBeCloseTo(iconLeft, 0);
+  });
+
+  it("縦に並べたときは、作成と更新の左の端をそろえる(時の桁数が違っても、日付がそろうように)", async () => {
+    const { created, updated } = await bottomRow("336px");
+    expect(updated.left).toBeCloseTo(created.left, 0);
   });
 
   it("狭くてボタンと並ばないときは、次の行の右に回す", async () => {
