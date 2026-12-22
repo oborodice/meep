@@ -13,13 +13,16 @@ Each folder holds the code of one runtime or one job:
 - `worker/`: the server, with the app's API (`/api/app`) in `worker/app/`, the API for other tools (`/api/v1`) in `worker/v1/`, and the scheduled jobs. The files directly in `worker/` are the base they share, such as the schema, `seq` and validation; `worker/app/`, `worker/v1/` and the scheduled jobs never import from each other.
 - `shared/`: code that more than one runtime runs. Its type check uses the Service Worker's settings, so it can't use `document` or Svelte.
 - `vite/`: Node.js code that `vite.config.ts` and `cloudflare.config.ts` run at build and deploy time.
-- `scripts/`: the commands anyone working on the project uses. `.agents/skills/work-issue/scripts/` holds only what relies on the work-issue skill's own steps and worktree lock. `scripts/` never imports from the skill.
+- `scripts/`: the commands anyone working on the project uses. It never imports from `.agents/`.
+- `.agents/`: the work-issue skill. Its own `scripts/` holds only what relies on the skill's steps and worktree lock.
 - `migrations/`: the D1 migrations, generated from `worker/schema.ts` (see [Server](#server)).
 - `public/`: files served as they are, such as the icons and `_headers`.
 
 New code goes in `shared/` only when a second runtime needs it: the Service Worker or the Worker as well as the app. Code that only the app runs goes in `src/`, and code that only the Worker runs in `worker/`. Keep Zod, Hono and Drizzle out of client code. Validation stays separate on each side; only limits and small checks are shared through `shared/` (e.g. `MAX_BODY_LENGTH`, `isValidCategoryName`).
 
 Test helpers sit in the `test/` folder of the code they serve: `src/test/` for the app's tests, `worker/test/` for the server's, `scripts/test/` for the scripts', and `shared/test/` for the data that `shared/` defines, which tests in `shared/`, `src/` and `worker/` use.
+
+What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` and `.agents/`. Don't add mechanisms that only one agent has, such as Claude Code hooks. A tool's own files (`CLAUDE.md`, `.claude/`) only point that tool at the shared ones. The one exception is `.claude/settings.json`, which denies reading the secret files, as a safeguard for the rule in [Secrets](../AGENTS.md#secrets).
 
 ## Settings
 
