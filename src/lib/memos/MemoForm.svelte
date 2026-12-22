@@ -109,10 +109,10 @@
 <!-- 入力欄・添付する画像・ボタンを1つの枠で囲む。入力欄は枠線を消し、枠の中で書く形にする。
      選んでいる間は、カードと同じく枠の線を濃く太く見せる(入力欄の枠線の代わりに、書いているところだと分かるように。app.css の、選んでいる間の枠)。
      ファイルを持って上に来ている間は、点線で囲む(ここに落とせると分かるように)。
-     内側の余白は、メモのカードと同じ(16px。本文の書き出し・下の列の位置が、書く欄とカードでそろうように) -->
+     内側の余白は、メモのカードと同じ(本文の書き出し・下の列の位置が、書く欄とカードでそろうように) -->
 <form
   class={[
-    "space-y-2 rounded-box border border-line bg-base-100 p-4 selected-frame",
+    "space-y-2 rounded-box border border-line bg-base-100 p-card selected-frame",
     dropZone.over && DROP_OUTLINE,
   ]}
   {onsubmit}

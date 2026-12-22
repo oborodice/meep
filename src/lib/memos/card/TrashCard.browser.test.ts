@@ -5,6 +5,7 @@ import { hasSelectedFrame, isErrorColor, lineColor } from "../../../test/color";
 import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import { lines } from "../../../test/lines";
+import { spacing } from "../../../test/spacing";
 import TrashCard from "./TrashCard.svelte";
 import { loadImage } from "../../images/load";
 import { memos } from "../memos.svelte";
@@ -68,8 +69,8 @@ it("「復元」「完全削除」は、本文の右上に並べる(全てのメ
   expect(deleteForever.top).toBeCloseTo(body.top, 0);
   expect(restore.left).toBeGreaterThanOrEqual(body.right);
   expect(deleteForever.left).toBeGreaterThan(restore.right);
-  // 右の端は、枠の線(1px)と内側の余白(16px)の分だけ内側(全てのメモのカードの削除と同じ)
-  expect(card.right - deleteForever.right).toBeCloseTo(17, 0);
+  // 右の端は、枠の線(1px)と内側の余白の分だけ内側(全てのメモのカードの削除と同じ)
+  expect(card.right - deleteForever.right).toBeCloseTo(1 + spacing("card"), 0);
 });
 
 it("「完全削除」だけを赤にする(取り消せないため)", async () => {
@@ -158,7 +159,7 @@ it("長い本文はたたみ、本文を選んでも全文を出さない(読む
   await expect.element(showAll).toBeInTheDocument();
 });
 
-it("送れるのを待っているメモには、本文・ボタンに重ならないように印を付ける(1行のメモでも)", async () => {
+it("送れるのを待っているメモには、本文・ボタンの絵に重ならないように印を付ける(1行のメモでも)", async () => {
   vi.mocked(syncStatus.isWaiting).mockImplementation((id) => id === ID);
   onTestFinished(() => {
     vi.mocked(syncStatus.isWaiting).mockReset();
@@ -166,19 +167,25 @@ it("送れるのを待っているメモには、本文・ボタンに重なら�
   await shown("本文");
   const mark = page.getByRole("img", { name: "未送信" });
   await expect.element(mark).toBeVisible();
-  // 本文・ボタンのどれにも重ならない(1行のメモでも)
-  const icon = mark.element().getBoundingClientRect();
+  // 丸い札(印の外側)の大きさで比べる
+  const badge = mark.element().parentElement!.getBoundingClientRect();
   for (const element of [
     page.getByRole("textbox").element(),
-    page.getByRole("button", { name: /^「.*」を復元$/ }).element(),
-    page.getByRole("button", { name: /^「.*」を完全削除$/ }).element(),
+    page
+      .getByRole("button", { name: /^「.*」を復元$/ })
+      .element()
+      .querySelector("svg")!,
+    page
+      .getByRole("button", { name: /^「.*」を完全削除$/ })
+      .element()
+      .querySelector("svg")!,
   ]) {
     const other = element.getBoundingClientRect();
     const overlaps =
-      icon.left < other.right &&
-      other.left < icon.right &&
-      icon.top < other.bottom &&
-      other.top < icon.bottom;
+      badge.left < other.right &&
+      other.left < badge.right &&
+      badge.top < other.bottom &&
+      other.top < badge.bottom;
     expect(overlaps).toBe(false);
   }
 });

@@ -8,6 +8,8 @@ import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
 import { imageFile, nameOf, resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
+import { spacing } from "../../../test/spacing";
+import { NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
@@ -726,29 +728,68 @@ describe("作成・更新の日時", () => {
       button,
       dates,
       left: button.left - card.left,
+      // ボタンの絵の左の端まで(ボタンの中の、絵の周りの空きも含む)
+      iconLeft: attach.querySelector("svg")!.getBoundingClientRect().left - card.left,
       right: card.right - updated.right,
     };
   }
 
   it.each([
-    ["マウスが主の端末(PC)", false],
-    ["指で触る端末(スマホ。ボタンが大きい)", true],
+    ["マウスが主の広い画面(PC)", false],
+    ["指で触る狭い画面(スマホ。ボタンが大きい)", true],
   ])(
-    "%s: 画像を付けるボタンの左と下の余白、日時の右の余白をそろえ、日時はボタンと縦の真ん中でそろえる",
+    "%s: 画像を付けるボタンの左と下の余白を、カードの内側の余白にそろえ、日時はボタンと縦の真ん中でそろえる",
     async (_, touch) => {
       if (touch) await emulateTouchScreen();
+      else await setViewport(NARROWEST_WIDE);
       // ボタンと日時が1行に並ぶ幅にする(既定の幅では、指で触る端末の大きいボタンと並ばないため)
-      const { card, button, dates, left, right } = await bottomRow("480px");
-      expect(card.bottom - button.bottom).toBeCloseTo(left, 0);
-      expect(right).toBeCloseTo(left, 0);
+      const { card, button, dates, left } = await bottomRow("480px");
+      // 枠の線(1px)と内側の余白の分だけ内側
+      const inset = 1 + spacing("card");
+      expect(left).toBeCloseTo(inset, 0);
+      expect(card.bottom - button.bottom).toBeCloseTo(inset, 0);
       expect(dates.top + dates.bottom).toBeCloseTo(button.top + button.bottom, 0);
     },
   );
 
+  it("指で触る狭い画面(スマホ)では、日時の右の余白を、左の絵までの余白とそろえる(日時だけが枠に寄って見えないように)", async () => {
+    await emulateTouchScreen();
+    const { iconLeft, right } = await bottomRow("480px");
+    expect(right).toBeCloseTo(iconLeft, 0);
+  });
+
   it("狭くてボタンと並ばないときは、次の行の右に回す", async () => {
-    const { button, dates, left, right } = await bottomRow("200px");
+    await emulateTouchScreen();
+    const { button, dates, iconLeft, right } = await bottomRow("200px");
     expect(dates.top).toBeGreaterThanOrEqual(button.bottom);
-    expect(right).toBeCloseTo(left, 0);
+    expect(right).toBeCloseTo(iconLeft, 0);
+  });
+
+  it.each([
+    ["狭い画面(767px まで)では、ボタンと日時の間を空けず", WIDEST_NARROW, 0],
+    ["広い画面(768px から)では、ボタンと日時の間を 8px 空け", NARROWEST_WIDE, 8],
+  ] as const)("%s、入る幅があれば1行に並べる", async (_, size, gap) => {
+    await setViewport(size);
+    const { card, button, right } = await bottomRow("480px");
+    const article = document.querySelector("article")!;
+    // 画像を付けるボタンと同じ行の、一番右のボタンの右の端
+    const buttonsRight = Math.max(
+      ...[...article.querySelectorAll("button")]
+        .map((element) => element.getBoundingClientRect())
+        .filter(({ top }) => top === button.top)
+        .map((box) => box.right),
+    );
+    const text = document.createRange();
+    text.selectNodeContents(times.element());
+    // 1行に並ぶ、最も狭い幅
+    const fits = buttonsRight - card.left + gap + text.getBoundingClientRect().width + right;
+    const datesTop = () => times.element().getBoundingClientRect().top;
+    const buttonBottom = () =>
+      page.getByRole("button", { name: "画像を添付" }).element().getBoundingClientRect().bottom;
+    article.style.width = `${fits + 1}px`;
+    expect(datesTop()).toBeLessThan(buttonBottom());
+    article.style.width = `${fits - 1}px`;
+    expect(datesTop()).toBeGreaterThanOrEqual(buttonBottom());
   });
 });
 
@@ -819,21 +860,36 @@ describe("送れるのを待っている印", () => {
     return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   }
 
-  it("選んで画像を4枚付けていても、本文・「×」・画像・下の行(画像を添付・日時)のどれにも重ならない(1行のメモでも)", async () => {
+  it("選んで画像を4枚付けていても、本文・「×」の絵・画像・下の行(画像を添付・日時)のどれにも重ならない(1行のメモでも)", async () => {
     waitingForThisMemo();
     await shown("本文", { images: ["i1", "i2", "i3", "i4"].map((id) => memoImage(id)) });
     await input.click();
     await expect.element(page.getByText(/^作成/)).toBeVisible();
-    const icon = mark.element().getBoundingClientRect();
+    // 丸い札(印の外側)の大きさで比べる
+    const badge = mark.element().parentElement!.getBoundingClientRect();
     for (const element of [
       textarea(),
-      page.getByRole("button", { name: /^「.*」を削除$/ }).element(),
+      deleteButton.element().querySelector("svg")!,
       page.getByRole("button", { name: "画像4を削除" }).element(),
       page.getByRole("button", { name: /の画像4を拡大表示$/ }).element(),
       page.getByRole("button", { name: "画像を添付" }).element(),
       page.getByText(/^作成/).element(),
     ])
-      expect(overlaps(icon, element.getBoundingClientRect())).toBe(false);
+      expect(overlaps(badge, element.getBoundingClientRect())).toBe(false);
+  });
+
+  it.for([
+    ["狭い画面(767px まで)", WIDEST_NARROW],
+    ["広い画面(768px から)", NARROWEST_WIDE],
+  ] as const)("%s: 「×」の押せる所の、印に近い端を押しても「×」が受ける", async ([, size]) => {
+    await setViewport(size);
+    waitingForThisMemo();
+    await shown("本文");
+    await expect.element(mark).toBeVisible();
+    const button = deleteButton.element().getBoundingClientRect();
+    const icon = mark.element().getBoundingClientRect();
+    const hit = document.elementFromPoint(button.right - 1, (icon.top + icon.bottom) / 2);
+    expect(hit?.closest("button")).toBe(deleteButton.element());
   });
 
   it("待っていないメモには付けない", async () => {

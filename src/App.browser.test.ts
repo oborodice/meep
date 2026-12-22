@@ -22,7 +22,7 @@ import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
 import { noticeBox } from "./test/notice";
-import { NARROW, WIDE, setViewport } from "./test/viewport";
+import { NARROW, NARROWEST_WIDE, WIDE, WIDEST_NARROW, setViewport } from "./test/viewport";
 import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
@@ -261,6 +261,43 @@ describe("サインインが要らないとき", () => {
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(signOutButton).toBeVisible();
   });
+
+  // 狭い画面(スマホ)では詰める(1画面に出せるメモを増やし、本文の幅も広げるため)
+  it.each([
+    ["狭い画面(767px まで)", 12, 8, 12, WIDEST_NARROW],
+    ["広い画面(768px から)", 16, 16, 0, NARROWEST_WIDE],
+  ] as const)(
+    "%sでは、列の周りの余白・書く欄と一覧の間を%ipx、書く欄とカードの内側の余白を%ipx、選んだカードの日時の右に足す余白を%ipxにする",
+    async (_, space, inner, beside, size) => {
+      await setViewport(size);
+      fakeMemos.list = [memo("a", "メモA")];
+      await render(App);
+      await expect.element(memoCards).toBeVisible();
+      const column = page.getByRole("main").element().getBoundingClientRect();
+      const form = memoInput.element().closest("form")!.getBoundingClientRect();
+      const card = memoCards.element().closest("article")!.getBoundingClientRect();
+      const add = page.getByRole("button", { name: "追加" }).element().getBoundingClientRect();
+      const trash = page
+        .getByRole("button", { name: /を削除$/ })
+        .element()
+        .getBoundingClientRect();
+      expect(form.top - column.top).toBeCloseTo(space, 0);
+      expect(card.left - column.left).toBeCloseTo(space, 0);
+      expect(column.right - card.right).toBeCloseTo(space, 0);
+      expect(card.top - form.bottom).toBeCloseTo(space, 0);
+      // 枠の線(1px)と内側の余白の分だけ内側
+      expect(form.right - add.right).toBeCloseTo(1 + inner, 0);
+      expect(card.right - trash.right).toBeCloseTo(1 + inner, 0);
+      expect(trash.top - card.top).toBeCloseTo(1 + inner, 0);
+      await userEvent.click(memoCards);
+      const created = page.getByText(/^作成/);
+      await expect.element(created).toBeVisible();
+      // 文字の右の端で測る(段落は、行の残りいっぱいに広がるため)
+      const time = created.element().querySelector("time")!.getBoundingClientRect();
+      expect(card.right - time.right).toBeCloseTo(1 + inner + beside, 0);
+    },
+  );
+
   describe("サインアウトを待つ間にメニューが閉じられ、できなかったら、メニューを開き直す", () => {
     // 設定のメニュー(歯車の吹き出しも popover のため、名前で探す)
     const menu = () => document.querySelector<HTMLElement>('[popover][aria-label="設定"]')!;
@@ -986,7 +1023,8 @@ describe("送れるのを待っている印(カードの右の縁から、外へ
     const badge = marks[1].parentElement!;
     const mark = badge.getBoundingClientRect();
     expect(mark.right).toBeLessThanOrEqual(window.innerWidth);
-    // 右の端の所を押しても、印に当たる(親に切られていない)
+    // 右の端の所を押すと、印に当たる(親に切られていない)。狭い画面では押しを下に通すため、調べる間だけ印で受ける
+    badge.style.pointerEvents = "auto";
     expect(
       badge.contains(document.elementFromPoint(mark.right - 2, mark.top + mark.height / 2)),
     ).toBe(true);
