@@ -14,6 +14,8 @@ let movable: Set<Step>;
 let swipe: Swipe;
 // 今の時刻(払う速さを決めるため、テストから進める)
 let now = 0;
+// 中身が止まる位置からずれている量(動いて止まる途中を確かめるときに変える)
+let displacement = 0;
 
 function pointer(type: string, x: number, y = 0, init: PointerEventInit = {}) {
   const target = type === "pointerdown" ? element : window;
@@ -46,7 +48,12 @@ beforeEach(() => {
   document.body.append(element);
   onswipe = vi.fn();
   movable = new Set([-1, 1]);
-  swipe = new Swipe({ canMove: (step) => movable.has(step), onswipe });
+  displacement = 0;
+  swipe = new Swipe({
+    canMove: (step) => movable.has(step),
+    onswipe,
+    displacement: () => displacement,
+  });
   detach = swipe.attach(element);
   now = 0;
   vi.spyOn(performance, "now").mockImplementation(() => now);
@@ -118,6 +125,17 @@ describe("払っている間", () => {
     pointer("pointermove", 290);
     expect(swipe.offset).toBe(-10);
     expect(swipe.dragging).toBe(true);
+  });
+
+  it("中身が動いて止まる途中なら、動かし始めたときの位置から指に付いて動かす(止まる位置へ跳ばない)", () => {
+    displacement = 300;
+    pointer("pointerdown", 300);
+    displacement = 200;
+    pointer("pointermove", 250);
+    expect(swipe.offset).toBe(150);
+    displacement = 100;
+    pointer("pointermove", 240);
+    expect(swipe.offset).toBe(140);
   });
 
   it("押した指とは別の指の動きでは、動かさない", () => {

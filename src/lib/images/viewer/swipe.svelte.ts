@@ -1,4 +1,5 @@
 // 左右に払って、前後に移る(大きく見る画面で使う)。払っている間は、中身を指に付いて動かす(offset)。
+// 中身が動いて止まる途中で払い始めたら、その位置から指に付ける(止まる位置へ跳ばないように)。
 // 移るのは、幅の SWIPE_RATIO 以上払ったか、速く払った(FLICK_SPEED 以上で、FLICK_MIN_PX 以上)とき。
 // 左へ払うと次(+1)、右へ払うと前(-1)。その先がなければ(端)、少しだけ動いて戻る。
 // 縦の動き・2本目の指・ブラウザで拡大している間は、払いとみなさない(縦のスクロール・指2本の拡大・拡大した画像を見回す動きに任せる)
@@ -19,10 +20,12 @@ type Options = {
   // その向きに移れるか(端でなければ true)
   canMove: (step: Step) => boolean;
   onswipe: (step: Step) => void;
+  // 今、中身が止まる位置から横にどれだけずれているか(px)
+  displacement: () => number;
 };
 
-// 払っている1本の指
-type Drag = { id: number; x: number; y: number; time: number; horizontal: boolean };
+// 払っている1本の指。from は、払い始めたときの中身のずれ(px)
+type Drag = { id: number; x: number; y: number; time: number; horizontal: boolean; from: number };
 
 // 横に動いた量から、移る向き(左へ動いたら次、右へ動いたら前)
 function stepOf(dx: number): Step {
@@ -42,7 +45,7 @@ export class Swipe {
     this.#options = options;
   }
 
-  // 払っている間の、中身を動かす量(px)。払っていなければ 0
+  // 払っている間の、中身を止まる位置から動かす量(px)。払っていなければ 0
   get offset(): number {
     return this.#offset;
   }
@@ -80,6 +83,7 @@ export class Swipe {
         y: e.clientY,
         time: performance.now(),
         horizontal: false,
+        from: 0,
       };
     };
 
@@ -95,9 +99,10 @@ export class Swipe {
           return;
         }
         drag.horizontal = true;
+        drag.from = this.#options.displacement();
         this.#dragging = true;
       }
-      this.#offset = this.#options.canMove(stepOf(dx)) ? dx : dx * EDGE_RESISTANCE;
+      this.#offset = drag.from + (this.#options.canMove(stepOf(dx)) ? dx : dx * EDGE_RESISTANCE);
     };
 
     const up = (e: PointerEvent) => {

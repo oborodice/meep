@@ -22,8 +22,8 @@ function loadOnDemand() {
   return (kind: "thumb" | "large", blob: Blob | undefined) => finish.get(kind)!(blob);
 }
 
-function show(onready = vi.fn()) {
-  return render(ViewerImage, { memoId: "m", id: "i", label: "画像1", onready });
+function show(current = true) {
+  return render(ViewerImage, { memoId: "m", id: "i", label: "画像1", current });
 }
 
 beforeEach(() => {
@@ -123,24 +123,22 @@ it("どちらも読めなかったら、読み直しを頼まれたときに、�
     .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
 });
 
-it("絵を描けたら、出せるようになったと知らせる(描く前は知らせない)", async () => {
-  const finish = loadOnDemand();
-  const onready = vi.fn();
-  await show(onready);
+it("今見ている画像でなければ(前後の画像)、読み込むが読み上げず、読めなかったことも伝えない。見ている画像になったら伝える", async () => {
+  vi.mocked(loadImage).mockImplementation(async (_memoId, _id, kind) =>
+    kind === "thumb" ? webp() : undefined,
+  );
+  const { rerender } = await show(false);
+  const drawn = page.getByAltText("画像1");
+  await expect.element(drawn).toBeInTheDocument();
+  await expect.element(image).not.toBeInTheDocument();
+  await expect.poll(() => loadImage).toHaveBeenCalledWith("m", "i", "large");
   await quietPeriod();
-  expect(onready).not.toHaveBeenCalled();
-  finish("thumb", webp());
-  await expect.poll(() => onready).toHaveBeenCalled();
-});
-
-it("サムネイルも大きい画像も読めなければ、出せるようになったと知らせる(読めないと伝えるため)", async () => {
-  const finish = loadOnDemand();
-  const onready = vi.fn();
-  await show(onready);
-  finish("thumb", undefined);
-  finish("large", undefined);
-  await expect.poll(() => onready).toHaveBeenCalled();
-  expect(failure.element().textContent?.trim()).toBe("画像を読み込めませんでした。");
+  await expect.element(failure).toBeEmptyDOMElement();
+  await rerender({ current: true });
+  await expect.element(image).toBeInTheDocument();
+  await expect
+    .element(failure)
+    .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
 });
 
 it("消えたら、作った URL を片付ける", async () => {

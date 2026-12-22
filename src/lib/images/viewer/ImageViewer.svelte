@@ -24,16 +24,23 @@
 
   // svelte-ignore state_referenced_locally
   let index = $state(start);
-  // 出し終えている画像。移った先の画像を出せるようになるまでは、前の画像を出しておく(読み込む間、何もない画面が一瞬見えないように)
+  // 止まっている画像。動いて移る途中は、移る前の画像
   // svelte-ignore state_referenced_locally
-  let shown = $state(start);
-  // 重ねて置く画像の番号(下が出し終えている画像、上が読み込んでいる画像)
-  const stacked = $derived(shown === index ? [index] : [shown, index]);
+  let settled = $state(start);
+  // 横に並べて置く画像の番号。今の画像と、その前後(払うと、指に付いて見えてくる。読み込みも先に始める)。
+  // 動いて移る途中は、移る前の画像との間も置いておく(まだ見えている画像が消えて、何もない所が見えないように)
+  const placed = $derived.by(() => {
+    const first = Math.max(0, Math.min(index, settled) - 1);
+    const last = Math.min(items.length - 1, Math.max(index, settled) + 1);
+    return Array.from({ length: last - first + 1 }, (_, k) => first + k);
+  });
   // 今出している画像(移った先)
   const current = $derived(items[index]);
   // 読み上げる、何枚目か(移ったときの囲みと、開いたときの説明で同じ文にする)
   const position = $derived(`${index + 1}枚目（全${items.length}枚）`);
   let dialog: HTMLDialogElement;
+  // 画像を横に並べた帯(払う・移ると、横に動く)
+  let strip: HTMLElement;
   const positionId = $props.id();
   let backLayer: ReturnType<typeof openBackLayer> | undefined;
 
@@ -92,7 +99,17 @@
     if (canMove(step)) index += step;
   }
 
-  const swipe = new Swipe({ canMove, onswipe: move });
+  // 移っても動かなかったら(動きを減らす設定の端末)、止まっている。動いたら、動き終えたとき(ontransitionend)に止まる
+  $effect(() => {
+    if (strip.getAnimations().length === 0) settled = index;
+  });
+
+  // 帯が、止まる位置(今の画像が画面の真ん中に来る所)から横にどれだけずれているか(px。動いて止まる途中で払い始めたときに使う)
+  function displacement(): number {
+    return new DOMMatrixReadOnly(getComputedStyle(strip).transform).e + index * strip.clientWidth;
+  }
+
+  const swipe = new Swipe({ canMove, onswipe: move, displacement });
 
   // 押し始めた所。払った後の離した指で閉じないよう、ほとんど動かさずに押したときだけ閉じる
   let pressedAt: { x: number; y: number } | null = null;
@@ -142,33 +159,45 @@
   {onkeydown}
 >
   <div class="relative size-full">
-    <!-- 払う所は、画面いっぱい(ボタンは、この上に重ねる)。払っている間は指に付いて動き、離したら動いて戻る(動きを減らす設定の端末では、すぐ戻る)。
+    <!-- 払う所は、画面いっぱい(ボタンは、この上に重ねる)。画像は前後と横に並べて帯にし、払っている間は帯ごと指に付いて動かす
+         (次・前の画像が、横から見えてくる)。離したら、移る先(移らなければ元の位置)へ動いて止まる。
+         ボタン・矢印キーで移るときも、同じように動く。動きを減らす設定の端末では、動かさずにすぐ替える。
+         動きの長さは、Material Design(第1版の Duration & easing)のスマホの目安の間(画面に入る動き 225ms と、ふつうの動き 300ms の間)。
+         速さの変わり方は、同じ目安の standard curve(Tailwind の既定と同じ)。
          絵の外を押すと閉じる(キーボードでは Esc で閉じられるため、押すことだけを受ける) -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
-      class={["grid size-full p-12", !swipe.dragging && "motion-safe:transition-transform"]}
-      style:transform="translateX({swipe.offset}px)"
+      class="size-full overflow-hidden"
       onpointerdown={(e) => (pressedAt = { x: e.clientX, y: e.clientY })}
       {onclick}
       {@attach swipe.attach}
     >
-      <!-- 1枚ごとに作る(読み込み・URL を、その画像の間だけ持つため)。同じ所に重ね、読み込んでいる画像は、出せるまで見えなくする。
-           出せたら、前の画像を消す(続けて移り、途中の画像を出す前に先へ移ったら、途中の画像は出さずに消す) -->
-      {#each stacked as i (i)}
-        {@const item = items[i]}
-        <div class={["col-start-1 row-start-1 min-h-0 min-w-0", i !== shown && "opacity-0"]}>
-          {#if "id" in item}
-            <ViewerImage
-              memoId={item.memoId}
-              id={item.id}
-              label="画像{i + 1}"
-              onready={() => (shown = i)}
-            />
-          {:else}
-            <ViewerBlobImage blob={item.blob} label="画像{i + 1}" onready={() => (shown = i)} />
-          {/if}
-        </div>
-      {/each}
+      <div
+        class={[
+          "relative size-full",
+          !swipe.dragging && "motion-safe:transition-transform motion-safe:duration-250",
+        ]}
+        style:transform="translateX(calc({-index * 100}% + {swipe.offset}px))"
+        bind:this={strip}
+        ontransitionend={() => (settled = index)}
+      >
+        <!-- 1枚ごとに作る(読み込み・URL を、その画像の間だけ持つため)。今の画像のほかは、読み上げない -->
+        {#each placed as i (i)}
+          {@const item = items[i]}
+          <div class="absolute inset-0 p-12" style:transform="translateX({i * 100}%)">
+            {#if "id" in item}
+              <ViewerImage
+                memoId={item.memoId}
+                id={item.id}
+                label="画像{i + 1}"
+                current={i === index}
+              />
+            {:else}
+              <ViewerBlobImage blob={item.blob} label="画像{i + 1}" current={i === index} />
+            {/if}
+          </div>
+        {/each}
+      </div>
     </div>
     <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる)。
          見せる「n / m」は「スラッシュ」と読まれるため、読み上げには下の説明と同じ文を読ませる -->
