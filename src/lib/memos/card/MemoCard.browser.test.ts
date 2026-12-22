@@ -794,9 +794,10 @@ describe("作成・更新の日時", () => {
       created,
       updated,
       left: button.left - card.left,
-      // ボタンの絵の左の端まで(ボタンの中の、絵の周りの空きも含む)
-      iconLeft: attach.querySelector("svg")!.getBoundingClientRect().left - card.left,
       right: card.right - Math.max(created.right, updated.right),
+      // 右上の「×」の線の端まで(ボタンの中の、線の周りの空きも含む)
+      crossRight:
+        card.right - deleteButton.element().querySelector("path")!.getBoundingClientRect().right,
     };
   }
 
@@ -826,11 +827,17 @@ describe("作成・更新の日時", () => {
     expect(right).toBeCloseTo(1 + spacing("card"), 0);
   });
 
-  it("指で触る狭い画面(スマホ)では、日時の右の余白を、左の絵までの余白とそろえる(日時だけが枠に寄って見えないように)", async () => {
-    await emulateTouchScreen();
-    const { iconLeft, right } = await bottomRow("336px");
-    expect(right).toBeCloseTo(iconLeft, 0);
-  });
+  it.each([
+    ["スマホ(「×」のボタンが大きい)", true],
+    ["PC の狭い窓", false],
+  ])(
+    "%s: 狭い画面では、日時の右の端を、右上の「×」の線の端にそろえる(日時だけが枠に寄って見えないように)",
+    async (_, touch) => {
+      if (touch) await emulateTouchScreen();
+      const { crossRight, right } = await bottomRow("336px");
+      expect(right).toBeCloseTo(crossRight, 0);
+    },
+  );
 
   it("縦に並べたときは、作成と更新の左の端をそろえる(時の桁数が違っても、日付がそろうように)", async () => {
     const { created, updated } = await bottomRow("336px");
@@ -839,10 +846,34 @@ describe("作成・更新の日時", () => {
 
   it("狭くてボタンと並ばないときは、次の行の右に回す", async () => {
     await emulateTouchScreen();
-    const { button, dates, iconLeft, right } = await bottomRow("200px");
+    const { button, dates, crossRight, right } = await bottomRow("200px");
     expect(dates.top).toBeGreaterThanOrEqual(button.bottom);
-    expect(right).toBeCloseTo(iconLeft, 0);
+    expect(right).toBeCloseTo(crossRight, 0);
   });
+
+  // カードの幅は、幅 320px・360px のスマホでの幅
+  it.each([
+    ["296px", 16],
+    ["336px", 16],
+    ["296px", 24],
+    ["336px", 24],
+  ])(
+    "スマホ(カードの幅 %s、文字の大きさ %ipx)で、日時は「完了」のボタンに重ならず、カードからもはみ出さない(「完了」を押せるように)",
+    async (width, fontSize) => {
+      const root = document.documentElement;
+      root.style.fontSize = `${fontSize}px`;
+      onTestFinished(() => {
+        root.style.removeProperty("font-size");
+      });
+      await emulateTouchScreen();
+      const { card, dates, right } = await bottomRow(width);
+      const done = page.getByRole("button", { name: "完了" });
+      expect(overlaps(dates, done.element().getBoundingClientRect())).toBe(false);
+      expect(pressArea(done.element())).toMatchObject({ width: touchSize(), height: touchSize() });
+      expect(dates.left).toBeGreaterThan(card.left);
+      expect(right).toBeGreaterThan(0);
+    },
+  );
 
   it.each([
     ["狭い画面(767px まで)では、ボタンと日時の間を空けず", WIDEST_NARROW, 0],
@@ -872,7 +903,7 @@ describe("作成・更新の日時", () => {
   });
 });
 
-describe("指で触る端末(スマホ)での押せる所", () => {
+describe("指で触る端末(スマホ)での、ボタンの大きさと場所", () => {
   beforeEach(emulateTouchScreen);
 
   const square = () => ({ width: touchSize(), height: touchSize() });
@@ -905,6 +936,22 @@ describe("指で触る端末(スマホ)での押せる所", () => {
         const neighbor = pressArea(page.getByRole("button", { name }).element());
         expect(overlaps(area, neighbor)).toBe(false);
       }
+    },
+  );
+
+  it.each([
+    ["スマホ", DEFAULT_SIZE],
+    ["タブレット", NARROWEST_WIDE],
+  ])(
+    "%s: 「×」は、カードの内側の余白の分だけ、枠から離す(押している間の背景が、枠に寄って見えないように。画像を付けるボタンと同じ)",
+    async (_, size) => {
+      await setViewport(size);
+      await shown("本文");
+      const card = page.getByRole("article").element().getBoundingClientRect();
+      const button = deleteButton.element().getBoundingClientRect();
+      const inset = 1 + spacing("card");
+      expect(card.right - button.right).toBeCloseTo(inset, 0);
+      expect(button.top - card.top).toBeCloseTo(inset, 0);
     },
   );
 });
@@ -992,21 +1039,18 @@ describe("送れるのを待っている印", () => {
   it.for([
     ["狭い画面(767px まで)", WIDEST_NARROW, false],
     ["広い画面(768px から)", NARROWEST_WIDE, false],
-    ["指で触る広い画面(タブレット。押せる所が広い)", NARROWEST_WIDE, true],
-  ] as const)(
-    "%s: 「×」の押せる所の、印に近い端を押しても「×」が受ける",
-    async ([, size, touch]) => {
-      if (touch) await emulateTouchScreen();
-      await setViewport(size);
-      waitingForThisMemo();
-      await shown("本文");
-      await expect.element(mark).toBeVisible();
-      const { right } = pressArea(deleteButton.element());
-      const icon = mark.element().getBoundingClientRect();
-      const hit = document.elementFromPoint(right - 1, (icon.top + icon.bottom) / 2);
-      expect(hit?.closest("button")).toBe(deleteButton.element());
-    },
-  );
+    ["指で触る広い画面(タブレット。「×」のボタンが大きい)", NARROWEST_WIDE, true],
+  ] as const)("%s: 「×」の、印に近い端を押しても「×」が受ける", async ([, size, touch]) => {
+    if (touch) await emulateTouchScreen();
+    await setViewport(size);
+    waitingForThisMemo();
+    await shown("本文");
+    await expect.element(mark).toBeVisible();
+    const { right } = deleteButton.element().getBoundingClientRect();
+    const icon = mark.element().getBoundingClientRect();
+    const hit = document.elementFromPoint(right - 1, (icon.top + icon.bottom) / 2);
+    expect(hit?.closest("button")).toBe(deleteButton.element());
+  });
 
   it("待っていないメモには付けない", async () => {
     await shown("本文");

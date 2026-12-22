@@ -13,10 +13,9 @@
      変えない(押そうとした所がずれないように)。縁に置けば、1行のカードでも窮屈にならない。
      狭い画面では、カードの内側の余白が狭く、右上のボタンの押せる所の端に少し重なる(絵には重ならない)ため、押しを下のボタンに通す
      (外へずらすと、画面の右の端からはみ出し、ページが横に動くため)。代わりに、マウスを重ねても言葉は出ない。
-     指で触る端末では、広い画面でも、右上のボタンの広げた押せる所(IconButton の sm)に重なるため、同じく下に通す。
      角に置くと上へはみ出し、カードの間(8px)を越えて上のカードの線に掛かるため、縁の、カードの上の端より下に置く -->
 <span
-  class="absolute top-2.5 -right-2.5 z-10 flex rounded-full border border-line bg-base-100 p-0.5 max-md:pointer-events-none not-pointer-fine:pointer-events-none"
+  class="absolute top-2.5 -right-2.5 z-10 flex rounded-full border border-line bg-base-100 p-0.5 max-md:pointer-events-none"
 >
   <span class="text-base-content/70" role="img" aria-label={LABEL} title={LABEL}>
     <Icon size="sm">
