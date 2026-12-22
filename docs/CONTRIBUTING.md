@@ -66,6 +66,7 @@ $ npm run openapi:lint   # the API spec is valid
 - A bug found by a test is fixed in its own commit, together with the test that shows it.
 - Commit messages are one English subject line that says what changed. They stand on their own: point only at files in the repository.
 - The pull request body holds why, the measurements, and the decisions for the reviewer.
+- When a branch conflicts with `main`, rebase it onto `origin/main` and keep both sides' behavior and rules. Then run the tests of every file the conflict touched and of the files that import them, and the pre-commit hook's checks, which a rebase skips. Update the measurements in the pull request body that the conflict changed.
 - Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
