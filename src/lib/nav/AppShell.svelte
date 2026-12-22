@@ -274,7 +274,7 @@
     <!-- 上の列の下の高さいっぱいまで広げ、縦に並べる(メモがないときの文言を、画面の上下の真ん中あたりに出せるように) -->
     <main
       id="main"
-      class="mx-auto flex max-w-column flex-col gap-4 p-gutter"
+      class="mx-auto flex max-w-column flex-col p-gutter"
       style:min-height={belowHeader}
     >
       {@render children()}
