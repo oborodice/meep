@@ -15,7 +15,6 @@ const appConfig = await loadAppConfig();
 export default defineConfig({
   // 画面とサーバの版の印(shared/build.ts)。ビルドした時刻から作り、画面・Service Worker・サーバのどれにも同じ値が入る
   // (この設定は1回のビルドで何度も読み込まれるため、作るのは初めの1回だけにする。vite/build-id.ts)
-  // アプリの名前(shared/app.ts)も、同じく画面・Service Worker・サーバに入る
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),
     __APP_NAME__: JSON.stringify(appConfig.name),

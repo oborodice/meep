@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { APP_NAME } from "#shared/app";
+  import { APP_NAME } from "../app-name";
 </script>
 
 <!-- 端末に保存できないとき(storage-usable.ts)に、画面の代わりに出す。サインイン画面(App.svelte・SignInForm.svelte)と同じ並びにする。
