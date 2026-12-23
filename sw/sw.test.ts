@@ -93,6 +93,15 @@ describe("画面を開くリクエスト", () => {
   it("/api で始まるだけの画面のパスは、対象外にしない(/api/ の下だけを外す)", () => {
     expect(servesApp("/apix")).toBe(true);
   });
+
+  it("/licenses.txt は返さず、サーバへそのまま送る(ブラウザで開いて読めるように)。似た名前のパスには、画面を返す", () => {
+    expect(servesApp("/licenses.txt")).toBe(false);
+    expect(["/x/licenses.txt", "/licenses-txt", "/licenses.txt/x"].map(servesApp)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
 });
 
 describe("ブラウザに起こされたとき(sync)", () => {

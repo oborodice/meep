@@ -22,10 +22,12 @@ precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
 // 画面を開くリクエスト(どのURLでも)には、キャッシュした index.html を返す。
-// /api/ は対象外にし、そのままサーバへ送る(メモのデータは IndexedDB にあるため、API はキャッシュしない)
+// 次の2つは対象外にし、そのままサーバへ送る:
+// - /api/(メモのデータは IndexedDB にあるため、API はキャッシュしない)
+// - /licenses.txt(ブラウザで開いて読めるように。キャッシュしないため、オフラインでは開けない)
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL("index.html"), {
-    denylist: [/^\/api\//],
+    denylist: [/^\/api\//, /^\/licenses\.txt$/],
   }),
 );
 
