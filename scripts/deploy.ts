@@ -4,7 +4,7 @@
 import { loadAppConfig } from "../vite/app-config.ts";
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
-import { realShell, type Shell } from "./shell.ts";
+import { realShell, runOrThrow, type Shell } from "./shell.ts";
 
 const USAGE = "usage: npm run deploy";
 
@@ -17,15 +17,11 @@ function findDatabaseId(shell: Shell, name: string): string | undefined {
 }
 
 export function deploy(shell: Shell, name: string): void {
-  // 出力を画面に出したまま動かす(マイグレーションの確かめに、その場で答えられるように)。失敗したら、その先へ進まない
-  const run = (command: string, args: string[]) => {
-    if (!shell.run(command, args)) throw new Error(`Failed: ${[command, ...args].join(" ")}`);
-  };
-  const migrate = (id: string) => run("cf", ["d1", "migrations", "apply", id]);
-  run("npm", ["run", "build"]);
+  const migrate = (id: string) => runOrThrow(shell, "cf", ["d1", "migrations", "apply", id]);
+  runOrThrow(shell, "npm", ["run", "build"]);
   const existing = findDatabaseId(shell, name);
   if (existing) migrate(existing);
-  run("cf", [
+  runOrThrow(shell, "cf", [
     "deploy",
     "--prebuilt",
     "--mode",

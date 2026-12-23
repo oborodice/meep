@@ -1,0 +1,90 @@
+// npm run update -- <tag>: 手元のクローンを <tag> のリリースに切り替えて、デプロイする。
+// リリースによっては、ほかの手順も要る(リリースノートに書く)。そのため、最新を選ばず、人が選んだものを受け取る。
+// 途中でこのファイルも新しいリリースのものに入れ替わる。読み込み済みの古い版が最後まで動くよう、import は
+// 初めに済むものだけにし、npm ci が消す node_modules からは読み込まない。
+// 新しいリリースで動かすのは、mise install・npm ci・npm run deploy だけ。デプロイに要る手順が増えたら、
+// ここではなく npm run deploy に足す(ここに足しても、いま古い版にいる人には届かない)
+import { readArgs, showUsage } from "./args.ts";
+import { failureText, printFailure } from "./failure.ts";
+import { realShell, runOrThrow, type Shell } from "./shell.ts";
+
+const USAGE = "usage: npm run update -- <tag>   (a release, such as v0.3.0)";
+
+// 止まったら、理由に、手元とデプロイがどうなったかと、次にすることを添える
+function orExplain(step: () => void, explanation: string): void {
+  try {
+    step();
+  } catch (error) {
+    throw new Error(`${failureText(error)}\n\n${explanation}`);
+  }
+}
+
+function checkOut(shell: Shell, tag: string): void {
+  // 取り出した後で、mise がないと分かって止まらないように
+  if (!shell.succeeds("mise", ["--version"])) {
+    throw new Error("mise was not found. Install it: https://mise.jdx.dev");
+  }
+  // git が無視するファイル(app.config.local.ts と .dev.vars.production)は、ここには出ない。
+  // 新しいファイルでも止めるのは、リリースにないものをビルドに混ぜないため
+  const changes = shell.read("git", ["status", "--porcelain"]);
+  if (changes) {
+    throw new Error(
+      `The clone has local changes. Undo them, or set them aside with "git stash -u":\n${changes}`,
+    );
+  }
+  runOrThrow(shell, "git", ["fetch", "--tags"]);
+  // refs/tags/ から書いて、同じ名前のブランチを取り違えない。rev-parse は v0.2.0~1 なども通すので使わない
+  const ref = `refs/tags/${tag}`;
+  if (!shell.succeeds("git", ["show-ref", "--verify", "--quiet", ref])) {
+    throw new Error(
+      `There is no release tagged ${tag}. See https://github.com/oborodice/meep/releases`,
+    );
+  }
+  // -q にすると、どのブランチにもないコミットから離れるときの git の警告も消える。長い案内だけを止める
+  runOrThrow(shell, "git", ["-c", "advice.detachedHead=false", "checkout", ref]);
+}
+
+function update(shell: Shell, tag: string): void {
+  const again = `npm run update -- ${tag}`;
+  const before = shell.read("git", ["describe", "--tags", "--always"]);
+  orExplain(
+    () => checkOut(shell, tag),
+    `The clone is still at ${before}, and nothing was deployed. Once this is fixed, run the command again.`,
+  );
+  // Ctrl-C で止めると、下の説明は出ない。いまの状態を先に出しておく
+  console.log(`${tag} is checked out (it was ${before}), but not deployed yet.`);
+
+  const notDeployed = `${tag} is checked out, but nothing was deployed. Once this is fixed, run:`;
+  // mise.toml の指す Node.js がまだないと、npm も動かないことがあるので、先に mise install を打ってもらう
+  orExplain(
+    () => runOrThrow(shell, "mise", ["install"]),
+    `${notDeployed}\n  mise install\n  ${again}`,
+  );
+  // このプロセスの PATH は古い Node.js のままなので、npm は mise exec を通して、新しい版で動かす
+  orExplain(
+    () => runOrThrow(shell, "mise", ["exec", "--", "npm", "ci"]),
+    `${notDeployed}\n  ${again}`,
+  );
+  // どこまで進んだかは、新しいリリースの deploy だけが知っている
+  orExplain(
+    () => runOrThrow(shell, "mise", ["exec", "--", "npm", "run", "deploy"]),
+    `${tag} is checked out, but its deploy didn't finish; the output above shows where it stopped.
+Unless "cf deploy" had finished, your Meep still runs the release it ran before.
+Deploying again is safe. Once this is fixed, run:\n  ${again}`,
+  );
+}
+
+// 終わりの番号を返す
+export function main(args: string[], shell: Shell): number {
+  const read = readArgs({}, (parsed) => parsed.positionals.length === 1, args);
+  if ("help" in read) return showUsage(USAGE, read);
+  try {
+    update(shell, read.positionals[0]!);
+    return 0;
+  } catch (error) {
+    printFailure(error);
+    return 1;
+  }
+}
+
+if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell);

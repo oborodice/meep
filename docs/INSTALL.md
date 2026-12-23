@@ -92,17 +92,15 @@ See the [API reference](https://oborodice.github.io/meep/) for every endpoint. I
 
 ### Updating
 
-To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than these steps. Then run these in your clone:
+To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone:
 
 ```console
-$ git fetch --tags
-$ git checkout v0.2.0                              # the release to update to
-$ mise install                                     # in case the Node.js version changed
-$ npm ci
-$ npm run deploy
+$ npm run update -- v0.3.0                         # the release to update to
 ```
 
-If there are new migrations, `npm run deploy` applies them before deploying (answer Yes when it asks), so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
+It checks out the release, installs the Node.js version and the packages it needs, and runs its `npm run deploy`. If your clone has local changes, it stops before changing anything; the two files in [Configuration](#configuration) don't count. When a step fails, it says which release is checked out, whether anything was deployed and what to do next.
+
+If there are new migrations, the deploy applies them first (answer Yes when it asks), so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
 
 ### Logs
 

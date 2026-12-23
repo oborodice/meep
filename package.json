@@ -17,6 +17,7 @@
     "lint": "oxlint --deny-warnings",
     "format:check": "oxfmt --check",
     "deploy": "node scripts/deploy.ts",
+    "update": "node scripts/update.ts",
     "cf-typegen": "cf workers types",
     "openapi": "vitest run --project unit worker/v1/openapi.test.ts --update",
     "openapi:docs": "redocly build-docs openapi.yml --output .api-docs/index.html",

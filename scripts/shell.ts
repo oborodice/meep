@@ -52,3 +52,8 @@ export const realShell: Shell = {
   succeeds: (command, args) => attempt(command, args).succeeded,
   attempt,
 };
+
+// 失敗したら、その先へ進まずに止める。出力は run のまま画面に出す(途中の問いに、その場で答えられるように)
+export function runOrThrow(shell: Shell, command: string, args: string[]): void {
+  if (!shell.run(command, args)) throw new Error(`Failed: ${[command, ...args].join(" ")}`);
+}
