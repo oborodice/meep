@@ -21,6 +21,9 @@ export default defineConfig({
   },
   // 対応ブラウザ(Safari 17・Chrome 120・Firefox 125 以上)は、どれも modulepreload を知っているため、補いは要らない
   build: { modulePreload: { polyfill: false } },
+  // 画面の JS に入れたパッケージのライセンスの文を、/licenses.txt に出す(配るときに、著作権とライセンスの文を付けることが条件のため)。
+  // 画面のビルドにだけ付ける(Worker のコードは配らない)
+  environments: { client: { build: { license: { fileName: "licenses.txt" } } } },
   plugins: [
     svelte(),
     tailwindcss(),
