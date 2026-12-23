@@ -7,6 +7,7 @@ import { loadAppConfig, valuesInHtml } from "./vite/app-config.ts";
 import { THEME_BACKGROUNDS } from "./src/lib/theme/backgrounds.ts";
 import { buildId } from "./vite/build-id.ts";
 import { classicScript } from "./vite/classic-script.ts";
+import { licenses } from "./vite/licenses.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig();
@@ -21,9 +22,6 @@ export default defineConfig({
   },
   // 対応ブラウザ(Safari 17・Chrome 120・Firefox 125 以上)は、どれも modulepreload を知っているため、補いは要らない
   build: { modulePreload: { polyfill: false } },
-  // 画面の JS に入れたパッケージのライセンスの文を、/licenses.txt に出す(配るときに、著作権とライセンスの文を付けることが条件のため)。
-  // 画面のビルドにだけ付ける(Worker のコードは配らない)
-  environments: { client: { build: { license: { fileName: "licenses.txt" } } } },
   plugins: [
     svelte(),
     tailwindcss(),
@@ -35,6 +33,8 @@ export default defineConfig({
     }),
     // 描画の前にテーマを当てるスクリプト(index.html の head で読む)
     classicScript("theme.js", "src/lib/theme/apply-before-render.ts"),
+    // アプリに入れたパッケージのライセンスの文
+    licenses("licenses.txt", import.meta.dirname),
     // Worker の環境の名前を worker にする(既定は ssr)。ssr のままだと、Svelte のプラグインが ssr の設定に足す外部のパッケージ
     // (tinypool)を Worker も受け継ぎ、開発サーバが起動しない
     cloudflare({ viteEnvironment: { name: "worker" } }),
