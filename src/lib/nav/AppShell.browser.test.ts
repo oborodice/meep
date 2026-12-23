@@ -1,4 +1,4 @@
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -86,6 +86,12 @@ function column(): Element {
   return sidebar.element().parentElement!;
 }
 
+// メニューのボタンを押し、動き始めたところで返す。Playwright のクリックは、遅いと、動き(0.3秒)が終わってから返るため使わない
+async function startSlide() {
+  (menuButton.element() as HTMLElement).click();
+  await tick();
+}
+
 // 狭い画面で、引き出したサイドバーの外を覆う幕(押すと閉じる)。読み上げに出さないため、名前では探せない。
 // 押すと引き出しのチェックボックスを切り替える(その label である)ことで探す
 function overlay() {
@@ -125,7 +131,7 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     await show();
     await setViewport(NARROW);
     await nextFrames();
-    await menuButton.click();
+    await startSlide();
     expect(sidebarAnimations()).not.toEqual([]);
   });
 
@@ -769,7 +775,7 @@ describe("広い画面", () => {
     const side = column();
     const before = content.element().getBoundingClientRect().left;
     for (const open of [false, true]) {
-      await menuButton.click();
+      await startSlide();
       // 途中: サイドバーの列の幅と、サイドバーのずれが、同時に始まり(待ちなし)、0.3秒かけて、終わりをゆるめて変わっている
       // (同時でないと、サイドバーの右の端が列の端とずれる)
       expect(moving(side)).toContainEqual(["width", 300, 0, "ease-out"]);
