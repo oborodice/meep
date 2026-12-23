@@ -14,7 +14,8 @@ const REPORTED = "gh pr checks 42 --required --json name";
 const WATCH = "gh pr checks 42 --watch --required";
 const SHOW = "gh pr checks 42";
 const UNLOCK = "git worktree unlock /work/fix";
-const FAILED_JOBS = "gh pr checks 42 --json";
+const FAILED_LINKS = "gh pr checks 42 --required --json bucket,link";
+const JOB = "https://github.com/owner/repo/actions/runs/9/job";
 const FETCH = "git fetch -q origin main";
 const REBASE = "git rebase -q origin/main";
 const CONFLICTS = "git diff --name-only --diff-filter=U";
@@ -110,7 +111,14 @@ describe("waitForChecks", () => {
       passed: true,
       failedLogs: [],
     });
-    expect(shell.ran).toEqual([REPORTED, WATCH, SHOW, "git rev-parse --show-toplevel", UNLOCK]);
+    expect(shell.ran).toEqual([
+      REPORTED,
+      WATCH,
+      SHOW,
+      expect.stringContaining(FAILED_LINKS),
+      "git rev-parse --show-toplevel",
+      UNLOCK,
+    ]);
   });
 
   it("必須の checks がまだ出ていなければ、間を置いて、出てから待つ", async () => {
@@ -142,7 +150,7 @@ describe("waitForChecks", () => {
   it("落ちれば、印は付けたまま、落ちた job ごとにログの終わりを出す", async () => {
     const longLog = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`).join("\n");
     const shell = fake([WATCH, SHOW], {
-      [FAILED_JOBS]: "111\n222",
+      [FAILED_LINKS]: `${JOB}/111\n${JOB}/222`,
       "gh run view --job 111 --log-failed": longLog,
       "gh run view --job 222 --log-failed": "Error: boom",
     });
@@ -153,10 +161,45 @@ describe("waitForChecks", () => {
     expect(failedLogs).toHaveLength(2);
     // 長いログは、終わりだけ
     const first = failedLogs[0]!.split("\n");
-    expect(first[0]).toBe("=== failed job 111");
+    expect(first[0]).toBe(`=== not passed: ${JOB}/111`);
     expect(first.at(-1)).toBe("line 100");
     expect(first).not.toContain("line 1");
-    expect(failedLogs[1]).toBe("=== failed job 222\nError: boom");
+    expect(failedLogs[1]).toBe(`=== not passed: ${JOB}/222\nError: boom`);
+  });
+
+  it("job が取り消されれば(制限時間で止められたときも)、待つコマンドが成功しても通ったとせず、印は付けたまま、ログ全体の終わりを出す", async () => {
+    const shell = fake([], {
+      [FAILED_LINKS]: `${JOB}/111`,
+      "gh run view --job 111 --log-failed": "",
+      "gh run view --job 111 --log": "last test\nThe operation was canceled.\n",
+    });
+    expect(await waitForChecks(shell, "42", fakePause(shell.ran))).toEqual({
+      passed: false,
+      failedLogs: [`=== not passed: ${JOB}/111\nlast test\nThe operation was canceled.`],
+    });
+    expect(shell.ran).not.toContain(UNLOCK);
+  });
+
+  it("ログを取れない job は、リンクと取れない理由を出し、残りの job のログも出す", async () => {
+    const shell = fake([WATCH, "gh run view --job 111 --log"], {
+      [FAILED_LINKS]: `${JOB}/111\n${JOB}/222`,
+      "gh run view --job 111 --log-failed": "",
+      "gh run view --job 111 --log": "log not found: 111",
+      "gh run view --job 222 --log-failed": "Error: boom",
+    });
+    expect((await waitForChecks(shell, "42", fakePause(shell.ran))).failedLogs).toEqual([
+      `=== not passed: ${JOB}/111\nlog not found: 111`,
+      `=== not passed: ${JOB}/222\nError: boom`,
+    ]);
+  });
+
+  it("待つコマンドが失敗すれば、通らなかった checks が見つからなくても、通ったとしない", async () => {
+    const shell = fake([WATCH]);
+    expect(await waitForChecks(shell, "42", fakePause(shell.ran))).toEqual({
+      passed: false,
+      failedLogs: [],
+    });
+    expect(shell.ran).not.toContain(UNLOCK);
   });
 });
 
@@ -192,11 +235,11 @@ describe("main", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([WATCH, SHOW], {
       [LIST]: "42",
-      [FAILED_JOBS]: "111",
+      [FAILED_LINKS]: `${JOB}/111`,
       "gh run view --job 111 --log-failed": "Error: boom",
     });
     expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
-    expect(console.log).toHaveBeenCalledWith("=== failed job 111\nError: boom");
+    expect(console.log).toHaveBeenCalledWith(`=== not passed: ${JOB}/111\nError: boom`);
   });
 
   it("載せ直してから push する", async () => {
