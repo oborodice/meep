@@ -1,4 +1,5 @@
 import { APP_NAME } from "./lib/app-name";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -8,6 +9,7 @@ import { THEME_KEY } from "./lib/theme/theme";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
 import { ALL, TRASH, categoryRoute } from "./lib/nav/routes";
+import { saveSidebarOpen } from "./lib/nav/sidebar-open";
 import { STEP } from "./lib/memos/IncrementalList.svelte";
 import { THUMBNAIL_SLOTS } from "./lib/memos/card/CardThumbnails.svelte";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
@@ -22,6 +24,7 @@ import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag } from "./test/drop";
 import { isInert } from "./test/inert";
 import { noticeBox } from "./test/notice";
+import { normalSpeedAnimations } from "./test/chromium";
 import { NARROW, NARROWEST_WIDE, WIDE, WIDEST_NARROW, setViewport } from "./test/viewport";
 import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
@@ -488,18 +491,70 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
     });
   });
 
-  it("広い画面では、開いたサイドバーより手前に出す(長い知らせの左の端が、サイドバーに隠れないように)", async () => {
-    await setViewport({ width: 800, height: 800 });
-    fakeSyncStatus.outdated = true;
+  // 横の真ん中の位置
+  function centerX(element: Element) {
+    const { left, right } = element.getBoundingClientRect();
+    return (left + right) / 2;
+  }
+
+  // 短い知らせと、幅の上限まで広がる長い知らせの両方で確かめる
+  describe.each([
+    ["狭い画面", NARROW, true],
+    ["サイドバーを開いた、一番狭い広い画面", NARROWEST_WIDE, true],
+    ["サイドバーを開いた広い画面", WIDE, true],
+    ["サイドバーを閉じた広い画面", WIDE, false],
+  ] as const)("%s", (_, size, sidebarOpen) => {
+    it.each([
+      ["短い", { justTrashed: "x", outdated: false }, page.getByText("ゴミ箱に移動しました。")],
+      ["長い", { justTrashed: null, outdated: true }, page.getByText(/^新しいバージョン/)],
+    ] as const)(
+      "%s知らせを、カードと真ん中をそろえて出し、サイドバーに掛けない",
+      async (_, { justTrashed, outdated }, text) => {
+        await setViewport(size);
+        saveSidebarOpen(sidebarOpen);
+        Object.assign(fakeMemos, { list: [memo("a", "メモA")], justTrashed });
+        fakeSyncStatus.outdated = outdated;
+        await render(App);
+        await expect.element(text).toBeVisible();
+        await animationsDone(document.body);
+        const notice = noticeBox(text.element());
+        expect(centerX(notice)).toBeCloseTo(centerX(page.getByRole("article").element()));
+        const sidebar = page.getByRole("navigation", { name: "メニュー", includeHidden: true });
+        expect(
+          overlaps(notice.getBoundingClientRect(), sidebar.element().getBoundingClientRect()),
+        ).toBe(false);
+      },
+    );
+  });
+
+  it.each([
+    ["閉じる", true],
+    ["開く", false],
+  ])("広い画面でサイドバーを%s途中も、知らせはカードの真ん中からずれない", async (_, open) => {
+    await setViewport(WIDE);
+    saveSidebarOpen(open);
+    fakeMemos.list = [memo("a", "メモA")];
+    noticesAreDue();
     await render(App);
-    const notice = page.getByText(/^新しいバージョン/);
-    await expect.element(notice).toBeVisible();
-    const sidebar = page.getByRole("navigation", { name: "メニュー" });
-    const shown = noticeBox(notice.element());
-    const box = shown.getBoundingClientRect();
-    expect(box.left).toBeLessThan(sidebar.element().getBoundingClientRect().right);
-    const front = document.elementFromPoint(box.left + 8, (box.top + box.bottom) / 2);
-    expect(shown.contains(front)).toBe(true);
+    await expect.element(undoButton).toBeVisible();
+    await animationsDone(document.body);
+    const card = page.getByRole("article").element();
+    const before = centerX(card);
+    await normalSpeedAnimations();
+    // Playwright のクリックは、遅いと、動き(0.3秒)が終わってから返るため使わない
+    (menuButton.element() as HTMLElement).click();
+    await tick();
+    const slides = document.getAnimations();
+    for (const slide of slides) {
+      slide.pause();
+      slide.currentTime = 100;
+    }
+    const midway = centerX(card);
+    expect(midway).not.toBeCloseTo(before);
+    expect(centerX(noticeBox(undoButton.element()))).toBeCloseTo(midway);
+    for (const slide of slides) slide.finish();
+    expect(centerX(card)).not.toBeCloseTo(midway);
+    expect(centerX(noticeBox(undoButton.element()))).toBeCloseTo(centerX(card));
   });
 
   // 一覧の列の端からカードの端までの余白
@@ -511,6 +566,7 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
   // 長い知らせ(文言に合わせると、カードより広くなる)で確かめる
   it.each([
     ["狭い画面", NARROW],
+    ["サイドバーでカードが狭くなる広い画面", NARROWEST_WIDE],
     ["広い画面", WIDE],
   ] as const)(
     "%sでも、知らせはカードより左右とも列の余白の分以上狭くする(端がそろって、カードの1枚に見えないように)",

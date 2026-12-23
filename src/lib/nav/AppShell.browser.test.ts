@@ -48,6 +48,7 @@ const header = page.getByRole("banner");
 const title = page.getByRole("heading", { level: 1 });
 const content = page.getByText("画面の中身");
 const action = page.getByText("右の部品");
+const notice = page.getByText("下の知らせ");
 
 // height: 画面の中身の高さ(スクロールさせるときに指定する)
 function show(height?: string) {
@@ -55,6 +56,7 @@ function show(height?: string) {
   return render(AppShell, {
     actions: createRawSnippet(() => ({ render: () => "<span>右の部品</span>" })),
     children: createRawSnippet(() => ({ render: () => `<p${style}>画面の中身</p>` })),
+    notices: createRawSnippet(() => ({ render: () => "<p>下の知らせ</p>" })),
   });
 }
 
@@ -86,6 +88,11 @@ function column(): Element {
   return sidebar.element().parentElement!;
 }
 
+// 知らせの囲み(知らせを包み、サイドバーの開け閉めと一緒に動く所)
+function noticesArea(): Element {
+  return notice.element().parentElement!;
+}
+
 // メニューのボタンを押し、動き始めたところで返す。Playwright のクリックは、遅いと、動き(0.3秒)が終わってから返るため使わない
 async function startSlide() {
   (menuButton.element() as HTMLElement).click();
@@ -101,9 +108,9 @@ function overlay() {
 }
 
 describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
-  // サイドバーの列と、その中で動いているもの
-  function sidebarAnimations() {
-    return column().getAnimations({ subtree: true });
+  // サイドバーの列(中も含む)と、知らせの囲みで動いているもの
+  function slides() {
+    return [...column().getAnimations({ subtree: true }), ...noticesArea().getAnimations()];
   }
 
   // 境目をまたいだときに止めた動きを、戻すまで待つ(戻すのは2回描画した後。余裕をみて、その倍)
@@ -115,15 +122,18 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
   it.each([
     ["広い画面から狭い画面", WIDE, NARROW],
     ["狭い画面から広い画面", NARROW, WIDE],
-  ])("%sになっても、サイドバーを動かさない(開け閉めしたのではないため)", async (_, from, to) => {
-    await setViewport(from);
-    await show();
-    await expect.element(menuButton).toBeVisible();
-    await nextFrames();
-    await setViewport(to);
-    await new Promise(requestAnimationFrame);
-    expect(sidebarAnimations()).toEqual([]);
-  });
+  ])(
+    "%sになっても、サイドバーも知らせも動かさない(開け閉めしたのではないため)",
+    async (_, from, to) => {
+      await setViewport(from);
+      await show();
+      await expect.element(menuButton).toBeVisible();
+      await nextFrames();
+      await setViewport(to);
+      await new Promise(requestAnimationFrame);
+      expect(slides()).toEqual([]);
+    },
+  );
 
   it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
     await normalSpeedAnimations();
@@ -132,7 +142,7 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     await setViewport(NARROW);
     await nextFrames();
     await startSlide();
-    expect(sidebarAnimations()).not.toEqual([]);
+    expect(slides()).not.toEqual([]);
   });
 
   describe("選んでいた所が見えなくなったら、見えている方のメニューのボタンを選ぶ(選択をページの頭に落とさない)", () => {
@@ -813,6 +823,7 @@ describe("広い画面", () => {
     await show();
     await menuButton.click();
     expect(column().getAnimations({ subtree: true })).toEqual([]);
+    expect(noticesArea().getAnimations()).toEqual([]);
     expect(getComputedStyle(column()).visibility).toBe("hidden");
   });
 
