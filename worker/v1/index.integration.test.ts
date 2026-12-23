@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { app } from "../index";
+import worker from "../index";
 import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
 import { expectInvalid } from "../test/responses";
@@ -45,13 +45,9 @@ describe("専用トークン", () => {
   });
 
   it("サーバの専用トークンが空なら、誰も通さない", async () => {
-    const res = await app.request(
-      "/api/v1/nothing",
-      { headers: bearer("anything") },
-      {
-        ...env,
-        API_TOKEN: "",
-      },
+    const res = await worker.fetch(
+      new Request("https://meep.test/api/v1/nothing", { headers: bearer("anything") }),
+      { ...env, API_TOKEN: "" },
     );
     expect(res.status).toBe(401);
   });

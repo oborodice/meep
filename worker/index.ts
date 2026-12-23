@@ -9,8 +9,7 @@ import { purgeExpiredTrash } from "./trash";
 import { invalidRequest } from "./validate";
 import v1 from "./v1";
 
-// テストから、環境を差し替えて直接呼べるように、Hono のアプリも出す
-export const app = new Hono<AppEnv>();
+const app = new Hono<AppEnv>();
 
 // どの応答にも付ける、ブラウザの守りの設定(画面のファイルの分は public/_headers)。
 // ファイルの種類を中身から推測させない(画像のつもりの中身を、スクリプトとして動かされないように)。参照元を伝えない。
