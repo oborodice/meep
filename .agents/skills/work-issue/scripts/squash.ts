@@ -13,7 +13,18 @@ export function squash(shell: Shell): boolean {
     throw new Error("commit or discard the remaining changes first");
   }
   // 並びを開くエディタの代わりに、何もしないコマンド(:)を渡し、autosquash の並びのまま進める
-  rebaseOntoMain(shell, ["-c", "sequence.editor=:", "rebase", "-q", "--autosquash", "origin/main"]);
+  rebaseOntoMain(shell, [
+    "-c",
+    "sequence.editor=:",
+    "rebase",
+    "-q",
+    // 2.44 より前の git は、-i がないと、--autosquash を黙って無視する
+    "-i",
+    "--autosquash",
+    // -i だけだと、main にもう入っていて空になるコミットで止まる
+    "--empty=drop",
+    "origin/main",
+  ]);
   shell.run("git", ["log", "--oneline", "origin/main.."]);
   return passesChecks(shell);
 }

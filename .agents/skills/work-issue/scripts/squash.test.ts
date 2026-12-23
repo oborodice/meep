@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { main, squash } from "./squash.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
-const REBASE = "git -c sequence.editor=: rebase -q --autosquash origin/main";
+const REBASE = "git -c sequence.editor=: rebase -q -i --autosquash --empty=drop origin/main";
 
 describe("squash", () => {
   it("fixup をまとめてから、型・lint・書式を確かめる", () => {
