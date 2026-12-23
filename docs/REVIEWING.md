@@ -86,8 +86,15 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 ## Smoke-testing how agents work
 
-Before merging a pull request that changes the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, AGENTS.md or `docs/`, the maintainer, or an agent session working with them, runs the skill once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens:
+A pull request needs a smoke test when it mainly changes how agents work:
 
-- The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md and `docs/` from the pull request's worktree, and to run the skill's scripts by their path there. Only when the pull request changes `scripts/`, which run inside the agent's own worktree, start the work from the pull request's branch. Tell the agent nothing else the changed text should tell it.
+- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, or AGENTS.md
+- a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks, review, commit or write an issue
+
+Other changes to `docs/` need none: what the app does, a fact about the code, or a rule or step for only one part of the app or one kind of code, such as touch sizes or redrawing the icons. A pull request that changes only the repository's `scripts/` needs none either: those scripts have tests of their own, and the steps that call them stay the same.
+
+Before merging, the maintainer, or an agent session working with them, runs the skill once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens:
+
+- The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md and `docs/` from the pull request's worktree, and to run the skill's scripts by their path there. Only when the pull request also changes the repository's `scripts/`, which run inside the agent's own worktree, start the work from the pull request's branch. Tell the agent nothing else the changed text should tell it.
 - Check that every command runs as written, the agent opens the documents the change points at and follows each changed step, and its report names no step that was unclear or failed.
 - Post the result as a comment on the pull request.
