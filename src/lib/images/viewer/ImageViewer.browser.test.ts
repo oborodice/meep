@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { tick } from "svelte";
 import { loadImage } from "../load";
 import { saveImage } from "./save-image";
 import ImageViewer from "./ImageViewer.svelte";
@@ -645,6 +646,22 @@ describe("絵の外を押す", () => {
     await quietPeriod();
     expect(onclose).not.toHaveBeenCalled();
     await expect.element(dialog).toBeVisible();
+  });
+
+  it("払ってから、始めの所へ戻して離したときも、閉じない(払うのをやめただけのため)", async () => {
+    await shown();
+    const area = imageArea();
+    const box = area.getBoundingClientRect();
+    const at = (x: number) => ({ clientX: x, clientY: box.top + 5, bubbles: true });
+    const finger = { isPrimary: true, button: 0, pointerId: 1 };
+    area.dispatchEvent(new PointerEvent("pointerdown", { ...at(100), ...finger }));
+    area.dispatchEvent(new PointerEvent("pointermove", { ...at(200), ...finger }));
+    await tick();
+    area.dispatchEvent(new PointerEvent("pointermove", { ...at(100), ...finger }));
+    area.dispatchEvent(new PointerEvent("pointerup", { ...at(100), ...finger }));
+    area.dispatchEvent(new MouseEvent("click", at(100)));
+    await quietPeriod();
+    expect(onclose).not.toHaveBeenCalled();
   });
 
   it("押してから動かして離したときは、閉じない(払った後の指で閉じないように)", async () => {

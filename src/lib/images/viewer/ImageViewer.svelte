@@ -116,6 +116,10 @@
 
   // 押し始めた所。払った後の離した指で閉じないよう、ほとんど動かさずに押したときだけ閉じる
   let pressedAt: { x: number; y: number } | null = null;
+  // 払い始めたら、始めの所まで戻してから離しても閉じない(払うのをやめただけのため)
+  $effect(() => {
+    if (swipe.dragging) pressedAt = null;
+  });
 
   // 絵の外(周りの余白)を押したら閉じる。絵の上を押しても閉じない(見ている途中で、うっかり閉じないように)
   function onclick(e: MouseEvent & { currentTarget: HTMLElement }) {
