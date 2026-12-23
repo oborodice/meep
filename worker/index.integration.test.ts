@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { app } from "./index";
+import worker from "./index";
 import { BUILD_HEADER } from "#shared/build";
 import { silenceErrors } from "#shared/test/console";
 import { currentBuild } from "./test/build";
@@ -85,20 +85,19 @@ describe("エラーの返し方", () => {
 
   it("予期しないエラー(D1の障害等)は、記録に残し、中身を返さず、ほかと同じ形の 500", async () => {
     const error = silenceErrors();
-    // 使うと失敗する D1。アプリはそのままに、渡す環境の D1 だけを差し替える
-    // (call() で呼ぶ Worker は cloudflare.config.ts どおりの D1 を使い、差し替えられないため、Hono のアプリを直接呼ぶ)
+    // 使うと失敗する D1。Worker はそのままに、渡す環境の D1 だけを差し替える
+    // (call() で呼ぶと cloudflare.config.ts どおりの環境になり、差し替えられないため、Worker の fetch を直接呼ぶ)
     const brokenDB = {
       prepare() {
         throw new Error("D1 is down: internal detail");
       },
     };
-    const res = await app.request(
-      "/api/app/auth/sign-in",
-      {
+    const res = await worker.fetch(
+      new Request("https://meep.test/api/app/auth/sign-in", {
         method: "POST",
         headers: { "content-type": "application/json", ...currentBuild },
         body: JSON.stringify({ passphrase: env.PASSPHRASE }),
-      },
+      }),
       { ...env, DB: brokenDB },
     );
     expect(res.status).toBe(500);
