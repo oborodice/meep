@@ -15,7 +15,7 @@ Each folder holds the code of one runtime or one job:
 - `vite/`: Node.js code that `vite.config.ts` and `cloudflare.config.ts` run at build and deploy time.
 - `scripts/`: the commands anyone working on the project uses. `.agents/skills/work-issue/scripts/` holds only what relies on the work-issue skill's own steps and worktree lock. `scripts/` never imports from the skill.
 - `migrations/`: the D1 migrations, generated from `worker/schema.ts` (see [Server](#server)).
-- `public/`: files served as they are, such as the icons and `_headers`.
+- `public/`: files served as they are, such as the icons and `_headers`. After changing an icon's SVG, run `node scripts/icons.ts` to redraw its PNGs.
 
 New code goes in `shared/` only when a second runtime needs it: the Service Worker or the Worker as well as the app. Code that only the app runs goes in `src/`, and code that only the Worker runs in `worker/`. Keep Zod, Hono and Drizzle out of client code. Validation stays separate on each side; only limits and small checks are shared through `shared/` (e.g. `MAX_BODY_LENGTH`, `isValidCategoryName`).
 
