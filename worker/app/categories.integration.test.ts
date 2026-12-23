@@ -1,7 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategoryInput } from "#shared/api";
-import { callApi, signIn, newId } from "../test/api";
+import { callApi, signIn, newId, onOtherDevice } from "../test/api";
 import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
 import {
@@ -60,6 +60,25 @@ describe("追加と変更(PUT)", () => {
       createdAt: 100,
       updatedAt: 200,
     });
+  });
+});
+
+describe("応答が届かず、ほかの端末が変えた後に、同じ変更を送り直したとき", () => {
+  const sent = { name: "送った", position: 0, createdAt: 1, updatedAt: 1 };
+  const other = { name: "ほかの端末", position: 5, createdAt: 1, updatedAt: 2 };
+
+  it.each([
+    ["作った", false],
+    ["変えた", true],
+  ])("%sカテゴリを、ほかの端末が変えた値から戻さない", async (_, exists) => {
+    const id = newId();
+    if (exists) await put(id, "最初");
+    const change = { ...sent, changeToken: newId() };
+    await putRaw(id, change);
+    await onOtherDevice(() => put(id, other.name, other));
+
+    expect((await putRaw(id, change)).status).toBe(204);
+    expect(await find(id)).toMatchObject(other);
   });
 });
 
@@ -169,7 +188,17 @@ describe("削除するカテゴリの中のメモ", () => {
 });
 
 describe("受け付ける値", () => {
-  const category: CategoryInput = { name: "名前", position: 0, createdAt: 1, updatedAt: 1 };
+  const category: Omit<CategoryInput, "changeToken"> = {
+    name: "名前",
+    position: 0,
+    createdAt: 1,
+    updatedAt: 1,
+  };
+
+  it("changeToken が UUID でなければ 400", async () => {
+    await expectInvalid(await putRaw(newId(), { ...category, changeToken: "x" }));
+    await expectInvalid(await putRaw(newId(), { ...category, changeToken: undefined }));
+  });
 
   it("ID が UUID でなければ 400(PUT・DELETE とも)", async () => {
     await expectInvalid(await putRaw("not-a-uuid", category));

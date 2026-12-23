@@ -115,14 +115,14 @@ async function request(entry: OutboxEntry): Promise<Response | undefined> {
   const { id } = entry;
   if (entry.op === "patch") {
     const memo = await getMemo(id);
-    return memo && api.patchMemo(memo, entry.changed);
+    return memo && api.patchMemo(memo, entry.changed, entry.token);
   }
   if (entry.op === "delete") {
     return entry.store === "memos" ? api.deleteMemo(id) : api.deleteCategory(id);
   }
   if (entry.store === "images") return sendImage(id);
   const category = await getCategory(id);
-  return category && api.putCategory(category);
+  return category && api.putCategory(category, entry.token);
 }
 
 // 大きい画像とサムネイルを、順に置く。どちらかが失敗したら、残りは送らずにその応答を返す。

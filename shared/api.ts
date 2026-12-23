@@ -115,7 +115,11 @@ export type MemoInput = Pick<Memo, MemoField>;
 // メモの追加・編集で送る形。項目は全部送り、変えた項目の名前(changed)を添える。
 // サーバは、まだないメモなら全部の項目で作り、あれば変えた項目だけを書き換える
 // (本文を触らない操作(ゴミ箱に入れる等)で、古い本文を送って、ほかの端末で直した本文を消さないように)
-export type MemoPatch = MemoInput & { changed: MemoField[] };
+export type MemoPatch = MemoInput & { changed: MemoField[] } & ChangeToken;
+
+// メモ・カテゴリの変更に添える、変更ごとに違う印(UUID)。送り直すときは、同じ印で送る。
+// サーバは、もう書いた変更の送り直しなら書かない(応答だけが失われた変更で、その後のほかの端末の変更を戻さないように)
+export type ChangeToken = { changeToken: string };
 
 // メモの追加・編集の応答。missingImages は、メモに付いているのに、サーバに置かれていない画像の ID。
 // 端末は、これを送り直す(画像を送った後、メモが届くまでに日がたつと、サーバの掃除(worker/image-cleanup.ts)が、
@@ -128,7 +132,8 @@ export type RemoteCategory = Remote<Category>;
 export type CategoriesResponse = { categories: RemoteCategory[]; seq: number };
 
 // カテゴリの追加・変更(PUT /api/app/categories/:id)で送る形
-export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "updatedAt">;
+export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "updatedAt"> &
+  ChangeToken;
 
 // サインイン(POST /api/app/auth/sign-in)で送る形
 export type SignInInput = { passphrase: string };
@@ -151,6 +156,7 @@ export async function getMemos(since: number): Promise<MemosResponse> {
 export function patchMemo(
   { id, body, createdAt, updatedAt, trashedAt, categoryId, images }: Memo,
   changed: readonly MemoField[],
+  changeToken: string,
 ): Promise<Response> {
   return callJson(`/memos/${id}`, "PATCH", {
     body,
@@ -160,6 +166,7 @@ export function patchMemo(
     categoryId,
     images,
     changed: [...changed],
+    changeToken,
   } satisfies MemoPatch);
 }
 
@@ -174,18 +181,16 @@ export async function getCategories(since: number): Promise<CategoriesResponse> 
   return response.json();
 }
 
-export function putCategory({
-  id,
-  name,
-  position,
-  createdAt,
-  updatedAt,
-}: Category): Promise<Response> {
+export function putCategory(
+  { id, name, position, createdAt, updatedAt }: Category,
+  changeToken: string,
+): Promise<Response> {
   return callJson(`/categories/${id}`, "PUT", {
     name,
     position,
     createdAt,
     updatedAt,
+    changeToken,
   } satisfies CategoryInput);
 }
 

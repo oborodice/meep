@@ -44,7 +44,9 @@ describe("送り終えたもの", () => {
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     const { id: _id, ...fields } = latest;
     // 新しいメモのため、全部の項目を変えたとして送る
-    expect(sent.bodies()).toEqual([{ ...fields, changed: [...MEMO_FIELDS] }]);
+    expect(sent.bodies()).toEqual([
+      { ...fields, changed: [...MEMO_FIELDS], changeToken: expect.any(String) },
+    ]);
     // ないとサーバが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);
@@ -84,7 +86,15 @@ describe("カテゴリ", () => {
 
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/app/categories/c"]);
-    expect(sent.bodies()).toEqual([{ name: "1回目", position: 2, createdAt: 10, updatedAt: 20 }]);
+    expect(sent.bodies()).toEqual([
+      {
+        name: "1回目",
+        position: 2,
+        createdAt: 10,
+        updatedAt: 20,
+        changeToken: expect.any(String),
+      },
+    ]);
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);
   });
@@ -280,7 +290,7 @@ describe("変えた項目", () => {
 
     await sendAll();
     const { id: _id, ...fields } = trashed;
-    expect(sent.bodies()).toEqual([{ ...fields, changed: ["trashedAt"] }]);
+    expect(sent.bodies()).toMatchObject([{ ...fields, changed: ["trashedAt"] }]);
   });
 });
 
@@ -334,6 +344,50 @@ describe("送れなかったもの", () => {
 
     await expect(sendAll()).rejects.toThrow("Failed to fetch");
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
+  });
+});
+
+// サーバは、同じ印(changeToken)の変更を2度は書かない。届いていたかは、端末には分からない
+describe("応答が届かなかった変更", () => {
+  // 応答が届かないサーバ。recover を呼ぶと、応答が届くようになる
+  function unansweringServer() {
+    let lost = true;
+    const sent = server(() => {
+      if (lost) throw new TypeError("Failed to fetch");
+      return 204;
+    });
+    return { sent, recover: () => (lost = false) };
+  }
+  const sendWithoutAnswer = () => expect(sendAll()).rejects.toThrow("Failed to fetch");
+
+  it.each([
+    ["メモ", () => saveMemo(memo("a")), () => saveMemo(memo("a", "次"))],
+    ["カテゴリ", () => saveCategory(category("a")), () => saveCategory(category("a", "次"))],
+  ])("%sを何度送り直しても、同じ印で送る。次の変更は、別の印で送る", async (_, save, edit) => {
+    const { sent, recover } = unansweringServer();
+    await save();
+    await sendWithoutAnswer();
+    await sendWithoutAnswer();
+    recover();
+    await sendAll();
+    await edit();
+    await sendAll();
+
+    const [first, second, third, next] = sent.bodies();
+    expect([second, third]).toEqual([first, first]);
+    expect(next.changeToken).not.toBe(first.changeToken);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("その後に手元で消したら、削除だけを送る", async () => {
+    const { sent, recover } = unansweringServer();
+    await saveMemo(memo("a"));
+    await sendWithoutAnswer();
+    await removeMemo("a");
+    recover();
+    await sendAll();
+
+    expect(sent.requests().slice(1)).toEqual(["DELETE /api/app/memos/a"]);
   });
 });
 

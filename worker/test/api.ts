@@ -11,6 +11,14 @@ export async function signIn(): Promise<void> {
   cookie = await signInCookie();
 }
 
+// ほかの端末としてサインインして task を行い、終わったら元の端末に戻す
+export async function onOtherDevice(task: () => Promise<void>): Promise<void> {
+  const own = cookie;
+  await signIn();
+  await task();
+  cookie = own;
+}
+
 // サインインした端末として、今の版の画面から、画面用の API(/api/app の下)を呼ぶ(path は /api/app より後。例: /categories)
 export function callApi(path: string, init: RequestInit = {}): Promise<Response> {
   return exports.default.fetch(`https://meep.test/api/app${path}`, {

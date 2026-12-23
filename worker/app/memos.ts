@@ -14,7 +14,7 @@ import { IMAGE_KINDS, MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
-import { changedSince, markDeleted, upsertUnlessDeleted } from "../synced";
+import { changedSince, markDeleted, upsertChange } from "../synced";
 import { categories, memos } from "../schema";
 import { withNextSeq } from "../seq";
 import { idParam, memoImage, sinceQuery, timestamp, validate } from "../validate";
@@ -37,6 +37,7 @@ const memoInput = z.object({
 
 const memoPatch = memoInput.extend({
   changed: z.array(z.enum(MEMO_FIELDS)),
+  changeToken: z.uuid(),
 }) satisfies z.ZodType<MemoPatch>;
 
 // 付いている画像のうち、R2 に置かれていない画像(大きい画像とサムネイルのどちらかがない)の ID
@@ -79,12 +80,12 @@ app.get("/", validate("query", sinceQuery), async (c) => {
 // (本文を触らない操作で、古い本文を送った端末が、ほかの端末で直した本文を消さないように。
 // 同じ項目を2つの端末で変えたときは、後から届いた方が勝つ)。書いた時刻は、変えたとあっても最初の値のまま。
 // ゴミ箱に入れる・戻すも、ここで送る。
-// 同じ内容を何度送っても結果は変わらないため、送信の再試行で重複しない。
-// 削除済みのメモは生き返らせず、削除をもう一度届ける(削除を優先する。upsertUnlessDeleted)。
+// 同じ変更(changeToken)を何度送っても1度しか書かないため、送信の再試行で重複せず、ほかの端末の変更も戻さない。
+// 削除済みのメモは生き返らせず、削除をもう一度届ける(削除を優先する。どちらも upsertChange)。
 // 応答では、付いているのに置かれていない画像を返す(MemoPatchResponse。端末が送り直す)
 app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async (c) => {
   const { id } = c.req.valid("param");
-  const { changed, ...input } = c.req.valid("json");
+  const { changed, changeToken, ...input } = c.req.valid("json");
   const picked = pickFields(
     input,
     changed.filter((field) => field !== "createdAt"),
@@ -112,17 +113,23 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
           ),
         }
       : picked;
-  // 結果は、番号を増やす文(withNextSeq が先頭に足す)・書き込み・削除の届け直しの順
-  const [, upserted] = await withNextSeq(db, [
-    upsertUnlessDeleted(db, memos, { id, ...row }, changes),
+  // 結果は、番号を増やす文(withNextSeq が先頭に足す)・書き込み・届け直しの順
+  const [, written, redelivered] = await withNextSeq(db, [
+    upsertChange(
+      db,
+      memos,
+      { deviceId: c.var.deviceId, token: changeToken },
+      { id, ...row },
+      changes,
+    ),
   ]);
+  const live = [...written, ...redelivered].some(({ deletedAt }) => deletedAt === null);
 
   // 画像の一覧を変えたとき(作るときも)だけ、置かれていない画像を確かめる(本文を直すたびに、R2 を読まないように)。
-  // 削除済みのメモ(書き換えず、行を返さない)では確かめない(もうないメモのために、端末が画像を送り直さないように)
+  // 削除済みのメモでは確かめない(もうないメモのために、端末が画像を送り直さないように)。
+  // 送り直しでは確かめる(前の応答が失われ、端末は、置かれていない画像をまだ知らないため)
   const missingImages =
-    changed.includes("images") && upserted.length > 0
-      ? await missingImagesOf(c.env.IMAGES, input.images)
-      : [];
+    changed.includes("images") && live ? await missingImagesOf(c.env.IMAGES, input.images) : [];
   return c.json({ missingImages } satisfies MemoPatchResponse);
 });
 

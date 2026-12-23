@@ -48,6 +48,7 @@ type OutboxOp =
 // 送信待ち。メモ・カテゴリ・画像ごとに最新の1件だけ持つ(同じものを何度変えても上書きされて1件のまま)。
 // 中身は持たず、送るときに store から最新の内容を読む。
 // token は積むたびに変わる。送っている間に積み直されたかを見分け、新しい変更を消さないために使う。
+// メモ・カテゴリでは、変更の印(ChangeToken)としてサーバにも送る。
 // queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)
 export type OutboxEntry = OutboxOp & { id: string; token: string; queuedAt: number };
 

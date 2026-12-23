@@ -8,16 +8,20 @@ import {
   type MemosResponse,
   type RemoteMemo,
 } from "#shared/api";
-import { callApi } from "./api";
+import { callApi, newId } from "./api";
 
 // メモの API(/api/app/memos の下)を呼ぶ
 export function callMemosApi(path: string, init: RequestInit = {}): Promise<Response> {
   return callApi(`/memos${path}`, init);
 }
 
-// 送った中身をそのまま PATCH し、応答を返す(受け付ける値を確かめるときは、これを直接使う)
-export function patchRaw(id: string, body: unknown): Promise<Response> {
-  return callMemosApi(`/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+// 中身を PATCH し、応答を返す(受け付ける値を確かめるときは、これを直接使う)。
+// changeToken を省くと、毎回新しい変更として送る。同じ値を渡すと、送り直しになる
+export function patchRaw(id: string, body: object): Promise<Response> {
+  return callMemosApi(`/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ changeToken: newId(), ...body }),
+  });
 }
 
 // メモを送る。本文のほかは名前で渡す。省くと、書いた時刻は 1、直した時刻は書いた時刻と同じ、ゴミ箱には入っていない、未分類、画像なし。

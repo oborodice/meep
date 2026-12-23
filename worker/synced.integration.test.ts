@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { categories, counters, memos } from "./schema";
-import { changedSince, markDeleted, upsertUnlessDeleted } from "./synced";
+import { changedSince, markDeleted, upsertChange } from "./synced";
 import { withNextSeq } from "./seq";
 import { newId, signIn } from "./test/api";
 import * as categoryApi from "./test/categories";
@@ -31,7 +31,7 @@ const tables = [
       return { body: memo?.body, images: memo?.images };
     },
     cleared: { body: "", images: [] },
-    // upsertUnlessDeleted に渡す行(中身は save と違うものにする)
+    // upsertChange に渡す行(中身は save と違うものにする)
     row: (id: string) => ({
       id,
       body: "別の本文",
@@ -59,7 +59,7 @@ const currentSeq = async () => (await db.select().from(counters).get())!.value;
 
 describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, content, cleared }) => {
   describe("changedSince", () => {
-    it("since より後に変わった行を、番号の順に、番号を除いて返し、最後の番号を返す", async () => {
+    it("since より後に変わった行を、番号の順に、番号と変更の印を除いて返し、最後の番号を返す", async () => {
       const [first, second] = [newId(), newId()];
       await save(first);
       const since = await currentSeq();
@@ -68,7 +68,7 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
 
       const { rows, seq } = await changedSince(db, table, since);
       expect(rows.map(({ id }) => id)).toEqual([second, first]);
-      expect(rows.every((row) => !("seq" in row))).toBe(true);
+      expect(rows.some((row) => "seq" in row || "changeTokens" in row)).toBe(false);
       expect(seq).toBe(since + 2);
     });
 
@@ -136,17 +136,21 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
 });
 
 describe.each(tables)(
-  "$name: upsertUnlessDeleted",
+  "$name: upsertChange",
   ({ table, saveWithContent, content, cleared, row }) => {
-    const upsert = (id: string, changes: { updatedAt?: number } = {}) =>
-      withNextSeq(db, [upsertUnlessDeleted(db, table, row(id), changes)]);
+    const PHONE = "phone";
+    const upsert = (
+      id: string,
+      changes: { updatedAt?: number } = {},
+      { deviceId = PHONE, token = newId() } = {},
+    ) => withNextSeq(db, [upsertChange(db, table, { deviceId, token }, row(id), changes)]);
 
-    it("サーバにない行は、渡した行で作り、新しい番号で差分に出し、ID を返す", async () => {
+    it("サーバにない行は、渡した行で作り、新しい番号で差分に出す", async () => {
       const id = newId();
       const since = await currentSeq();
 
-      const [, upserted] = await upsert(id);
-      expect(upserted).toEqual([{ id }]);
+      const [, written, redelivered] = await upsert(id);
+      expect([written, redelivered]).toEqual([[{ deletedAt: null }], []]);
       const { rows } = await changedSince(db, table, since);
       expect(rows).toEqual([{ ...row(id), deletedAt: null }]);
     });
@@ -157,25 +161,55 @@ describe.each(tables)(
       const before = await content(id);
       const since = await currentSeq();
 
-      const [, upserted] = await upsert(id, { updatedAt: 5 });
-      expect(upserted).toEqual([{ id }]);
+      const [, written, redelivered] = await upsert(id, { updatedAt: 5 });
+      expect([written, redelivered]).toEqual([[{ deletedAt: null }], []]);
       const { rows } = await changedSince(db, table, since);
       expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 5 })]);
       expect(await content(id)).toEqual(before);
     });
 
-    it("削除済みの行は、中身も削除の時刻も変えず、新しい番号で差分にもう一度出し、ID を返さない", async () => {
+    it("削除済みの行は、中身も削除の時刻も変えず、新しい番号で差分にもう一度出す", async () => {
       const id = newId();
       await saveWithContent(id);
       await markDeleted(db, table, [id], NOW);
       const since = await currentSeq();
 
-      const [, upserted] = await upsert(id, { updatedAt: 5 });
-      expect(upserted).toEqual([]);
+      const [, written, redelivered] = await upsert(id, { updatedAt: 5 });
+      expect([written, redelivered]).toEqual([[], [{ deletedAt: NOW }]]);
       const { rows } = await changedSince(db, table, since);
       expect(rows).toEqual([
         expect.objectContaining({ id, deletedAt: NOW, updatedAt: 1, ...cleared }),
       ]);
+    });
+
+    // 送った端末は、送り直すまでの間に受け取った、ほかの端末の変更を、画面に出さずに読み飛ばしている
+    it("もう書いた変更の送り直しは、何度でも、中身を変えず、新しい番号で差分にもう一度出す", async () => {
+      const id = newId();
+      const token = newId();
+      await upsert(id, {}, { token });
+      await upsert(id, { updatedAt: 9 }, { deviceId: "computer" });
+
+      for (const _ of [1, 2]) {
+        const since = await currentSeq();
+        const [, written, redelivered] = await upsert(id, { updatedAt: 5 }, { token });
+        expect([written, redelivered]).toEqual([[], [{ deletedAt: null }]]);
+        const { rows } = await changedSince(db, table, since);
+        expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 9 })]);
+      }
+    });
+
+    it("印を持たない行(印を覚える前の版で書いた行)も、書き換えて印を覚える", async () => {
+      const id = newId();
+      const token = newId();
+      await upsert(id);
+      await db.update(table).set({ changeTokens: null }).where(eq(table.id, id));
+
+      const updatedAt = async () =>
+        (await db.select().from(table).where(eq(table.id, id)).get())?.updatedAt;
+      await upsert(id, { updatedAt: 5 }, { token });
+      expect(await updatedAt()).toBe(5);
+      await upsert(id, { updatedAt: 6 }, { token });
+      expect(await updatedAt()).toBe(5);
     });
   },
 );
