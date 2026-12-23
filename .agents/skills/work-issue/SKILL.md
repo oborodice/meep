@@ -27,7 +27,9 @@ The script locks the worktree (`git worktree lock`) while you work in it, so no 
 - A follow-up reuses the worktree an earlier run left, moved to the branch on `origin`. It stops when that worktree is locked or has uncommitted changes: another agent may be using it, so end with the report and say so.
 - `publish.ts` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), unlock it yourself: `git worktree unlock <path>`.
 
-Work only in this worktree, and change only tracked files there. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
+Work only in this worktree, and change or add files there only for the pull request. What a step has you make there for a while, such as the temporary screenshot test ([Screenshots](#screenshots)), stays out of the commits. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
+
+Every file you write outside the worktree goes in your scratchpad folder: `<scratchpad>/<branch>/`, where the scratchpad is the folder your tool gives you for temporary files. Agents started from the same session share the scratchpad, and would overwrite or delete each other's files. Before you write the first file, delete whatever is already in your folder: an earlier run on the same branch left it, and the pull request holds what you need from that run.
 
 ## 3. Screenshots before
 
@@ -42,7 +44,7 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 Implement the change and its tests.
 
 - Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts` from the repository's root, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes. A change with no new test needs no break check; say so under "Checked".
-  - For several breaks, write the list file to the scratchpad.
+  - For several breaks, write the list file to your scratchpad folder (step 2).
   - Your worktree is the copy of the project to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
 - A fix for a flaky test, a check that covers every test, a change no test can cover, or a change to what the page loads: check it as [Other checks](../../../docs/TESTING.md#other-checks) describes.
@@ -80,7 +82,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 7. Commit
 
-- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base HEAD origin/main)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to the scratchpad, write its first version, stage and commit it, then put the final version back.
+- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base HEAD origin/main)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
 - Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
@@ -91,7 +93,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Write the body below, which holds what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in a pull request body, to a file and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
+Write the body below, which holds what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in a pull request body, to a file in your scratchpad folder (step 2) and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
 - It first fetches `origin/main` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
@@ -187,4 +189,4 @@ Take them of the real app: a temporary browser test next to `src/App.browser.tes
 - Shoot the whole page; zooming in on a part comes out blank. The image is taller than the viewport, and blank below it.
 - Before each shot, wait for anything that appears late (`await expect.element(…).toBeVisible()`) and for animations (`await animationsDone(document.body)`, from `src/test/wait.ts`).
 - Keep the output folder in a constant in the temporary test (`before` or `after`), and change it between the shots: browser tests can't read `process.env`.
-- Between the before and after shots, keep the temporary test outside the worktree, in a folder of your own in the scratchpad, so checks and commits don't pick it up; copy it back for the after shots. Delete it at the end.
+- Between the before and after shots, keep the temporary test in your scratchpad folder (step 2), outside the worktree, so checks and commits don't pick it up; copy it back for the after shots. Delete it at the end.
