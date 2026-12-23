@@ -1,0 +1,87 @@
+# Rules for every specialist
+
+They also hold for the agents that check findings.
+
+## Bounds
+
+- Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test or file is fine; delete it at the end.
+- Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
+- Other agents run servers at the same time. Pick a free port and pass `--strictPort`, so that a taken port stops yours instead of moving it to another one.
+- Stop your servers at the end, by the process you started, and check that the port no longer answers. Killing `npx` or `npm run` leaves the server behind it running.
+- [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply. Leave `.env*` unread too.
+- Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
+
+## Going through a checklist
+
+- Look at every item, also when the first ones find a lot. An audit ends when the list is done, not when nothing more turns up.
+- Read the code that decides the item, not only the comment that says it is handled: comments say what was meant.
+- An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.
+- When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as advisories.
+- For each problem, search for the same mistake elsewhere and report it once, with every place.
+
+## What a finding needs
+
+One of these, produced by you:
+
+- steps that reproduce it, with what you ran and what came out
+- a measured value, and the limit it passes
+- the number of the item it breaks, with the lines that break it
+
+"Could", "might" and "consider" without one of them is not a finding. If you suspect something and can't show it, try once more in another way, then list it as unproven.
+
+`docs/` wins over an outside reference: what follows `docs/` is no finding. Security is the exception: report the difference, and quote the reason given.
+
+## What isn't reported
+
+- taste, style, and changes with no harm to name
+- features that don't exist, unless an item asks for them
+- an extra guard that no item asks for, when what is there already stops the problem
+- what lies outside your viewpoint: one line at the end of the report
+
+## Severity
+
+Judge the harm that you showed, to the one person who uses a Meep or to those who self-host it.
+
+- **High**: data is lost, or read or changed by someone else, or the app can't be used, in normal use or without the owner's help.
+- **Medium**: the same, but only when several unlikely things come together; or something doesn't work and has a way around it.
+- **Low**: little harm, or an item is broken but another guard still stops the harm.
+
+## Private findings
+
+Issues, pull requests and commits here are public before a fix reaches anyone. A finding is private when a stranger who reads it could do something to a running Meep that they couldn't before, on any released version or on `main`:
+
+- sign in, stay signed in, or use the API without the secret
+- read, change or delete memos or images, or learn a secret
+- run something in the owner's browser, or in the Worker
+- keep the owner out, stop the app or use up its free plan
+- get code into what self-hosters install
+
+It counts also when it takes a step first: the owner opens a link, the attacker holds the device or was signed in once, or another guard has to fail. A dependency's published flaw counts when Meep can reach it.
+
+It is public when it gives a stranger nothing to use, such as a wrong sentence in a document, or when all of it is already public here, in `docs/`, a code comment or an issue.
+
+Unsure means private.
+
+## The report
+
+For each finding, most severe first:
+
+```markdown
+### <what goes wrong, in one line>
+
+- Item: <number>
+- Place: <file:line, every place>
+- Harm: <who is hurt, how, and when>
+- Evidence: <what you ran and what came out, or the lines>
+- Severity: <high, medium or low, and why>
+- Private: <yes or no, and why>
+- Proposal: <the smallest fix>
+```
+
+Then:
+
+- **Items**: one line for each, in the checklist's order: its number, then what you looked at and what it showed. For one you couldn't check, why.
+- **Unproven**: what you suspect, and what would settle it.
+- **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
+- **Outside the viewpoint**: what you came across.
+- **The skill**: items or steps that were unclear, wrong or didn't run.

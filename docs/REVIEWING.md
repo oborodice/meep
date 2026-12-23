@@ -81,6 +81,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
   - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
 - The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
+- The audit skills: what to look for and how a finding is checked. They link to `docs/` for what the project decided; what every specialist needs goes in `audit/common.md`, and what one needs in its own folder.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give. They stand on their own: point only at files in the repository.
 - The records of the work (commit messages, pull request bodies, issues and their comments): as [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues) describes.
 
@@ -88,12 +89,17 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 A pull request needs a smoke test when it mainly changes how agents work:
 
-- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, or AGENTS.md
+- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill, or AGENTS.md
 - a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks, review, commit or write an issue
 
 Other changes to `docs/` need none: what the app does, a fact about the code, or a rule or step for only one part of the app or one kind of code, such as touch sizes or redrawing the icons. A pull request that changes only the repository's `scripts/` needs none either: those scripts have tests of their own, and the steps that call them stay the same.
 
-Before merging, the maintainer, or an agent session working with them, runs the skill once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens:
+Before merging, the maintainer, or an agent session working with them, tries the change:
+
+- For an audit skill, run `audit` with `dry-run` on a viewpoint that passes through the changed text.
+- For anything else, run work-issue once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens.
+
+In both:
 
 - The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md and `docs/` from the pull request's worktree, and to run the skill's scripts by their path there. Only when the pull request also changes the repository's `scripts/`, which run inside the agent's own worktree, start the work from the pull request's branch. Tell the agent nothing else the changed text should tell it.
 - Check that every command runs as written, the agent opens the documents the change points at and follows each changed step, and its report names no step that was unclear or failed.
