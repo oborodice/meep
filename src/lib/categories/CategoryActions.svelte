@@ -3,13 +3,13 @@
   import TrashIcon from "@lucide/svelte/icons/trash";
   import type { Category } from "#shared/category";
   import { inCategory } from "#shared/memo";
-  import Icon, { type IconDrawing } from "../ui/Icon.svelte";
+  import type { IconDrawing } from "../ui/Icon.svelte";
+  import IconButton from "../ui/IconButton.svelte";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
   import { ALL, categoryRoute } from "../nav/routes";
   import { categories } from "./categories.svelte";
-  import { tooltip } from "../ui/tooltip";
   import { announce } from "../ui/Announcer.svelte";
 
   // サイドバーのカテゴリの行の右端に置く、名前の変更と削除のボタン。
@@ -37,25 +37,21 @@
   }
 </script>
 
-<!-- アイコンだけのボタン。label: 読み上げの名前。title: 吹き出し(マウスを乗せた・キーボードで選んだとき)の名前。icon: アイコンの絵。
-     色は行の文字色に合わせる。マウスを乗せた・選んだときの背景も、決まった灰色ではなく行の文字色を薄く重ねる
+<!-- 色は行の文字色に合わせる。マウスを乗せた・選んだときの背景も、決まった灰色ではなく行の文字色を薄く重ねる
      (今の画面の行は青く塗っていて、決まった灰色を重ねると、そこだけ浮いて見えるため)。
-     背景は、ボタン(押せる広さ。行と同じ高さ)ではなく、内側の一回り小さい枠に塗る。ボタンに塗ると、行の上下の端まで届き、
-     行からはみ出しそうに見えたため -->
+     背景は、ボタン(押せる広さ。行と同じ高さ)ではなく、アイコンの周りの一回り小さい枠(24px 四方)に塗る。ボタンに塗ると、行の上下の端まで届き、
+     行からはみ出しそうに見えたため。
+     forced-color-adjust-auto: 絵(svg)に塗った背景は、そのままではハイコントラストの表示でも残るため、ほかのボタンと同じく出さない -->
 {#snippet iconButton(label: string, title: string, onclick: () => void, icon: IconDrawing)}
-  <button
-    type="button"
-    class="group/icon btn btn-square btn-ghost btn-sm text-current not-pointer-fine:size-touch hover:bg-transparent"
-    aria-label={label}
-    {@attach tooltip(title)}
+  <IconButton
+    {icon}
+    {label}
+    {title}
+    size="sm"
+    class="group/icon text-current hover:bg-transparent"
+    iconClass="box-content forced-color-adjust-auto rounded-field p-1 group-hover/icon:bg-current/15 group-focus-visible/icon:bg-current/15"
     {onclick}
-  >
-    <span
-      class="grid size-6 place-items-center rounded-field group-hover/icon:bg-current/15 group-focus-visible/icon:bg-current/15"
-    >
-      <Icon {icon} size="sm" />
-    </span>
-  </button>
+  />
 {/snippet}
 
 <!-- 読み上げの名前にカテゴリの名前を入れる(行ごとにあるため。また、メモのカードの削除(×)と同じ名前にならないように) -->

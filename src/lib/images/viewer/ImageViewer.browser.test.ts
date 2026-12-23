@@ -23,7 +23,7 @@ import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.
 import { overlaps } from "../../../test/overlaps";
 import { tooltipText } from "../../../test/tooltip";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
-import { emulateTouchScreen, fakeTouchPointer, touchSize } from "../../../test/touch";
+import { emulateTouchScreen, fakeTouchPointer } from "../../../test/touch";
 
 // マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
 vi.mock("../../focus/pointer", { spy: true });
@@ -203,27 +203,20 @@ it("前へ・次へは、画面の縦の真ん中の、左右の端に出す(画
   }
 });
 
-describe("ボタンの大きさ", () => {
-  const sizes = async () => {
-    await show(1);
-    return [closeButton, previous, next].map((button) => {
-      const { width, height } = button.element().getBoundingClientRect();
-      return { width, height };
-    });
-  };
-
-  it("指で触る端末(スマホ)では、指で押す大きさにする", async () => {
-    await emulateTouchScreen();
-    const touch = { width: touchSize(), height: touchSize() };
-    expect(await sizes()).toEqual([touch, touch, touch]);
+// 端末ごとの大きさは IconButton のテストで確かめている。ここは、4つとも大きく見る画面の形で出しているか
+it("ボタンは、どれも同じ大きさの、地の色のある丸にする(暗い背景の上でも見えるように)", async () => {
+  await show(1);
+  await expect.element(downloadButton).toBeEnabled();
+  // 押せるようになったときの、色が変わる動きを待つ
+  await animationsDone(dialog.element());
+  const looks = [downloadButton, closeButton, previous, next].map((button) => {
+    const { width, height } = button.element().getBoundingClientRect();
+    const { backgroundColor, borderRadius } = getComputedStyle(button.element());
+    return { width, height, backgroundColor, round: parseFloat(borderRadius) >= width / 2 };
   });
-
-  it("マウスが主の端末(PC)では、小さいまま", async () => {
-    for (const { width, height } of await sizes()) {
-      expect(width).toBeLessThan(touchSize());
-      expect(height).toBeLessThan(touchSize());
-    }
-  });
+  expect(looks[0].round).toBe(true);
+  expect(looks[0].backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  for (const look of looks) expect(look).toEqual(looks[0]);
 });
 
 it.each([

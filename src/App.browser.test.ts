@@ -1362,11 +1362,12 @@ describe("ファイルを落とす", () => {
 
 // アイコンの大きさは、置く場所で決める(Icon.svelte)。どの部品が、どの場所の大きさを使っているかを確かめる
 describe("アイコンの大きさ", () => {
-  // 範囲の中の、出ているアイコンの大きさ(px)を、重ねずに並べる(狭い画面用のボタン等、隠れているものは除く)
+  // 範囲の中の、出ているアイコンの大きさ(px)を、重ねずに並べる(狭い画面用のボタン等、隠れているものは除く)。
+  // 背景を塗るために絵の周りに付けた余白は、数えない
   function iconSizes(root: Element): number[] {
     const sizes = [...root.querySelectorAll("svg")]
-      .map((svg) => svg.getBoundingClientRect().width)
-      .filter((width) => width > 0);
+      .filter((svg) => svg.getBoundingClientRect().width > 0)
+      .map((svg) => parseFloat(getComputedStyle(svg).width));
     return [...new Set(sizes)];
   }
 

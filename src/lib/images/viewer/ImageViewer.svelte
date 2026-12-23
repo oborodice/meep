@@ -3,13 +3,13 @@
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import XIcon from "@lucide/svelte/icons/x";
   import { onMount } from "svelte";
-  import Icon, { type IconDrawing } from "../../ui/Icon.svelte";
+  import type { IconDrawing } from "../../ui/Icon.svelte";
+  import IconButton from "../../ui/IconButton.svelte";
   import { emptyMessage, focusFirst } from "../../focus/lost-focus";
   import { mayFocusTextField } from "../../focus/text-field";
   import { bodyOrPicker, bodyOrRow, cardBodyOf, neighborFinder } from "../../memos/card-list-focus";
   import { openBackLayer } from "../../nav/back-layer";
   import { closeWhenOutdated } from "../../sync/close-when-outdated.svelte";
-  import { tooltip } from "../../ui/tooltip";
   import ImageDownloadButton from "./ImageDownloadButton.svelte";
   import { isOnPicture } from "./picture-hit";
   import { SLOP_PX, Swipe } from "./swipe.svelte";
@@ -138,19 +138,17 @@
      黒の濃さはテーマで変える(light-dark。daisyUI がテーマごとに color-scheme を決めている)。
      暗いテーマはページがもともと暗く、明るいテーマと同じ濃さでは透けて見えないため薄くする。
      明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない。
-     ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため)。
-     指で触る端末(スマホ)では、ボタンを指で押す大きさにする(app.css の touch) -->
+     ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため) -->
 {#snippet moveButton(step: number, label: string, side: string, icon: IconDrawing)}
-  <button
-    class={["btn btn-circle absolute top-1/2 -translate-y-1/2 not-pointer-fine:size-touch", side]}
-    type="button"
-    aria-label={label}
-    {@attach tooltip()}
-    aria-disabled={!canMove(step)}
+  <IconButton
+    {icon}
+    {label}
+    size="md"
+    variant="viewer"
+    class={["absolute top-1/2 -translate-y-1/2", side]}
+    inactive={!canMove(step)}
     onclick={() => move(step)}
-  >
-    <Icon {icon} size="md" />
-  </button>
+  />
 {/snippet}
 
 <!-- 後ろのぼかしは、Tailwind のぼかし専用のクラスを使わず、[] に直に書く(専用のクラスを使うと、使わない @property が多く出て CSS が大きくなるため) -->
@@ -225,20 +223,17 @@
       {#if "id" in current}
         <ImageDownloadButton memoId={current.memoId} id={current.id} />
       {/if}
-      <!-- svelte-ignore a11y_autofocus -->
-      <button
-        class="btn btn-circle not-pointer-fine:size-touch"
-        type="button"
-        aria-label="閉じる"
-        {@attach tooltip()}
+      <IconButton
+        icon={XIcon}
+        label="閉じる"
+        size="md"
+        variant="viewer"
         autofocus
         onclick={() => dialog.close()}
-      >
-        <Icon icon={XIcon} size="md" />
-      </button>
+      />
     </div>
     <!-- 前へ・次へは、画面の縦の真ん中の左右の端に置く(払えることが分かりにくいPCでも、移れると分かるように)。
-         端では押せないと見た目と読み上げで伝え(aria-disabled。daisyUI が押せないボタンの見た目にする)、押しても何もしない(canMove で止める)。
+         端では押せないと見た目と読み上げで伝え、押しても何もしない(IconButton の inactive)。
          disabled にしないのは、押して端に着いたボタンが選べなくなり、選択がページに落ちて、矢印キーも効かなくなるため。
          押しは、押せない間もボタンで受ける(app.css の、押せないボタンの決まり)。素通りすると、後ろの、押すと閉じる所に届き、
          端のボタンを押しただけで閉じてしまうため -->

@@ -1,18 +1,28 @@
+<script lang="ts" module>
+  // 形ごとのボタンのクラス
+  const SHAPES = {
+    ghost: "btn btn-ghost btn-square btn-sm not-pointer-fine:size-touch",
+    thumbnail: "btn btn-circle btn-xs before:absolute before:-inset-1.25",
+    viewer: "btn btn-circle not-pointer-fine:size-touch",
+  };
+</script>
+
 <script lang="ts">
   import type { ClassValue, HTMLButtonAttributes } from "svelte/elements";
   import Icon, { type IconDrawing } from "./Icon.svelte";
   import { tooltip } from "./tooltip";
 
   // アイコンだけのボタン。何をするかは、読み上げと、マウスを重ねた・キーボードで選んだときの吹き出し(tooltip.ts)に名前(label)で伝える。
-  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄・カードの下の列、sm: カードの右上・本文の下・画像のサムネイル)。絵は icon で渡す。
-  // 形(variant)は2つ。ghost: 枠のない四角(上の列・書く欄・カード)。thumbnail: サムネイルに重ねる小さな丸(画像を外す「×」等)。
-  // ghost は 32px 四方。指で触る端末(スマホ)では、指で押す大きさ(app.css の touch。44px)にする。
+  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄・カードの下の列・大きく見る画面、sm: カードの右上・本文の下・画像のサムネイル・サイドバーの行)。絵は icon で渡す。
+  // 形(variant)は3つ。ghost: 枠のない四角(上の列・書く欄・カード・サイドバーの行)。thumbnail: サムネイルに重ねる小さな丸(画像を外す「×」等)。
+  // viewer: 大きく見る画面の、暗い背景に置く丸。
+  // ghost は 32px 四方、viewer は 40px の丸。どちらも、指で触る端末(スマホ)では、指で押す大きさ(app.css の touch。44px)にする。
   // thumbnail の押せる所は、見た目(24px)の周りへ透明な広がり(before)で 4px ずつ広げ、アイコンを真ん中にした 32px 四方にする
   // (指で押しやすいように)。指で触る端末でも、これより広げない(幅 360px のスマホでは、サムネイルは 74px ほどで、
   // 押すと大きく見る所がなくなるため)。広がりは、ボタンの枠(1px)の内側から測るため、5px 外へ出す。
   // thumbnail は、使う側が位置を指定して重ね(広がりはボタンを基準に置くため)、置く側の要素をその位置の基準にする。
   // busy の間は、アイコンを、同じ大きさの回る印に替え、読み上げにも伝える(aria-busy。待っていることが分かるように)。
-  // 印は、inactive でも薄い色にしない(BusyLabel と同じ理由)。
+  // 印は、inactive でも薄い色にしない(BusyLabel と同じ理由)。viewer では、大きく見る画面の文字と同じ白にする。
   // ほか(押したとき等の処理・aria-expanded・popovertarget 等)は、そのままボタンに渡す(押したときの処理は、inactive の間は渡さない)。
   // element: ボタンの要素(使う側が、選んでいる場所をボタンに移すとき等に使う)。
   // title: 吹き出しの名前を、読み上げの名前と分けるとき(読み上げにだけ、どのメモのものか等を足すとき。渡さなければ label)
@@ -36,7 +46,7 @@
     label: string;
     title?: string;
     size: "sm" | "md";
-    variant?: "ghost" | "thumbnail";
+    variant?: keyof typeof SHAPES;
     busy?: boolean;
     inactive?: boolean;
     class?: ClassValue;
@@ -49,12 +59,7 @@
 </script>
 
 <button
-  class={[
-    variant === "ghost"
-      ? "btn btn-ghost btn-square btn-sm not-pointer-fine:size-touch"
-      : "btn btn-circle btn-xs before:absolute before:-inset-1.25",
-    className,
-  ]}
+  class={[SHAPES[variant], className]}
   type="button"
   aria-label={label}
   aria-disabled={inactive}
@@ -67,9 +72,11 @@
   {#if busy}
     <span
       class={[
-        "loading loading-spinner text-base-content",
+        "loading loading-spinner",
+        variant === "viewer" ? "text-white" : "text-base-content",
         size === "md" ? "loading-sm" : "loading-xs",
       ]}
+      aria-hidden="true"
     ></span>
   {:else}
     <Icon {icon} {size} class={iconClass} />

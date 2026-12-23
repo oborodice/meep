@@ -60,6 +60,14 @@ it("ボタンには、渡したクラスを付け、決まった形(枠も地の
   expect(style.borderTopColor).toBe("rgba(0, 0, 0, 0)");
 });
 
+// 地の色のある、丸いボタンか
+function expectFilledCircle() {
+  const style = getComputedStyle(button.element());
+  const { width } = button.element().getBoundingClientRect();
+  expect(parseFloat(style.borderRadius)).toBeGreaterThanOrEqual(width / 2);
+  expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+}
+
 // 押せる所が、アイコンを真ん中にした size 四方か。四隅の近くも押せるか(ボタンの角は丸いため、3px 内側で見る)
 function expectPressedAroundIcon(size: number) {
   const area = pressArea(button.element());
@@ -113,14 +121,32 @@ it.each([
     const shown = button.element().getBoundingClientRect();
     // 見た目は、サムネイルの真ん中(押すと拡大する所)を覆わない小さな丸
     expect([shown.width, shown.height]).toEqual([24, 24]);
-    expect(parseFloat(getComputedStyle(button.element()).borderRadius)).toBeGreaterThanOrEqual(
-      shown.width / 2,
-    );
     // 画像の上でも見えるよう、地の色がある
-    expect(getComputedStyle(button.element()).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expectFilledCircle();
     expectPressedAroundIcon(32);
   },
 );
+
+describe("viewer の形(大きく見る画面の暗い背景の上でも見えるよう、地の色のある丸)", () => {
+  const drawn = async () => {
+    const { container } = await show({ variant: "viewer", size: "md" });
+    // 周りも測れるよう、画面の端から離す
+    container.style.margin = "40px";
+    const { width, height } = button.element().getBoundingClientRect();
+    return [width, height];
+  };
+
+  it("指で触る端末(スマホ)では、指で押す大きさにする", async () => {
+    await emulateTouchScreen();
+    expect(await drawn()).toEqual([touchSize(), touchSize()]);
+    expectFilledCircle();
+  });
+
+  it("マウスが主の端末(PC)では、40px のまま", async () => {
+    expect(await drawn()).toEqual([40, 40]);
+    expectFilledCircle();
+  });
+});
 
 it("ほか(押したときの処理・aria-expanded 等)は、そのままボタンに渡す", async () => {
   const onclick = vi.fn();
@@ -154,6 +180,7 @@ it.each([
   ["ghost", "sm"],
   ["ghost", "md"],
   ["thumbnail", "sm"],
+  ["viewer", "md"],
 ] as const)(
   "busy の間は、アイコンを、同じ大きさの回る印に替え、読み上げにも待っていると伝える。ボタンの大きさは変えない(%s, %s)",
   async (variant, size) => {
@@ -175,12 +202,19 @@ it.each([
   },
 );
 
-it("busy の印は、押せない(inactive)間も、薄い色にせず、いつもの文字の色にする(薄いと見えないため)", async () => {
-  await show({ busy: true, inactive: true });
-  const mark = spinner(button.element())!;
-  expect(getComputedStyle(mark).color).toBe(cssColor("var(--color-base-content)"));
-  expect(getComputedStyle(button.element()).color).not.toBe(getComputedStyle(mark).color);
-});
+it.each([
+  ["ghost", "いつもの文字の色", "var(--color-base-content)"],
+  ["thumbnail", "いつもの文字の色", "var(--color-base-content)"],
+  ["viewer", "大きく見る画面の文字と同じ白", "white"],
+] as const)(
+  "busy の印は、押せない(inactive)間も、薄い色にしない(薄いと見えないため。%s では、%s)",
+  async (variant, _, color) => {
+    await show({ variant, busy: true, inactive: true });
+    const mark = spinner(button.element())!;
+    expect(getComputedStyle(mark).color).toBe(cssColor(color));
+    expect(getComputedStyle(button.element()).color).not.toBe(getComputedStyle(mark).color);
+  },
+);
 
 it("ボタンの要素を、使う側に渡す(選んでいる場所を移すとき等)", async () => {
   let element: HTMLButtonElement | undefined;
