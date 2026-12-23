@@ -102,15 +102,7 @@ it("カテゴリがなくても、足すボタンを出す(最初のカテゴリ
   await expect.element(addButton).toBeVisible();
 });
 
-it("足すボタンは、文字は小さくても、行の高さはほかの行と同じにする(スマホで押しやすいように)", async () => {
-  fakeCategories.list = [category("c1", "買い物")];
-  await render(Sidebar, { onnavigate: () => {} });
-  const height = (element: Element) => element.getBoundingClientRect().height;
-  // 測ると、カテゴリの行のほうが 1px 高かった(見た目では分からない違い)ため、1px まで許す
-  expect(Math.abs(height(addButton.element()) - height(shopping.element()))).toBeLessThanOrEqual(1);
-});
-
-describe("指で押す大きさ", () => {
+describe("行とボタンの大きさ", () => {
   beforeEach(() => {
     fakeCategories.list = [category("c1", "買い物")];
   });
@@ -150,21 +142,33 @@ describe("指で押す大きさ", () => {
     }
   });
 
-  it("指で触る端末で、行が名前の入力欄に変わっても(名前の変更・カテゴリの追加)、行の高さは変わらない", async () => {
-    await emulateTouchScreen();
+  it.each([
+    ["マウスが主の端末(PC)", async () => {}],
+    ["指で触る端末(スマホ)", emulateTouchScreen],
+  ])(
+    "%sで、行が名前の入力欄に変わっても(名前の変更・カテゴリの追加)、行の高さは変わらない",
+    async (_, emulate) => {
+      await emulate();
+      await render(Sidebar, { onnavigate: () => {} });
+      const rowHeight = (locator: Locator) =>
+        locator.element().closest("li")!.getBoundingClientRect().height;
+      for (const [row, open] of [
+        [shopping, actionsOf("買い物")],
+        [addButton, addButton],
+      ]) {
+        const before = rowHeight(row);
+        await open.click();
+        await expect.element(nameInput).toBeVisible();
+        expect(rowHeight(nameInput)).toBe(before);
+        await userEvent.keyboard("{Escape}");
+      }
+    },
+  );
+
+  it("マウスが主の端末(PC)では、どの行(全てのメモ・カテゴリ・カテゴリを追加・ゴミ箱)も同じ高さにする", async () => {
     await render(Sidebar, { onnavigate: () => {} });
-    const rowHeight = (locator: Locator) =>
-      locator.element().closest("li")!.getBoundingClientRect().height;
-    for (const [row, open] of [
-      [shopping, actionsOf("買い物")],
-      [addButton, addButton],
-    ]) {
-      const before = rowHeight(row);
-      await open.click();
-      await expect.element(nameInput).toBeVisible();
-      expect(rowHeight(nameInput)).toBe(before);
-      await userEvent.keyboard("{Escape}");
-    }
+    for (const row of rows())
+      expect(height(row), row.element().textContent!).toBe(height(shopping));
   });
 
   it("マウスが主の端末(PC)では、行もボタンも小さいまま(並びを詰めておく)", async () => {
