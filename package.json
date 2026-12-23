@@ -67,6 +67,6 @@
     "esbuild": false,
     "workerd": false,
     "fsevents": false,
-    "lefthook@2.3.3": true
+    "lefthook": true
   }
 }
