@@ -3,7 +3,7 @@ import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { emulateMedia, holdMouseDown } from "../../test/chromium";
-import { contrastWithBackground, cssColor, lineColor } from "../../test/color";
+import { contrastOver, contrastWithBackground, cssColor, lineColor } from "../../test/color";
 import { isOneLine } from "../../test/one-line";
 import { isInert } from "../../test/inert";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
@@ -513,6 +513,17 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
     await expect.element(button).toHaveFocus();
     const painted = button.element().firstElementChild as HTMLElement;
     await expect.poll(() => getComputedStyle(painted).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
+  it("ハイコントラストの表示では、マウスを乗せても背景を出さない(ほかのアイコンだけのボタンと同じ)", async () => {
+    await emulateMedia([{ name: "forced-colors", value: "active" }]);
+    await render(Sidebar, { onnavigate: () => {} });
+    const button = actionsOf("仕事");
+    await userEvent.hover(button);
+    const painted = button.element().firstElementChild!;
+    await expect.poll(() => painted.matches(":hover")).toBe(true);
+    // 出していれば、画面の地の色(Canvas)に重ねると色が変わる
+    expect(contrastOver(getComputedStyle(painted).backgroundColor, [cssColor("Canvas")])).toBe(1);
   });
 
   // 今の画面の行は青く塗り、ほかの行は塗らない。どちらの行でも、どの状態でも、アイコンが背景から見分けられる
