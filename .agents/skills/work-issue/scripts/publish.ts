@@ -71,8 +71,18 @@ export function openPullRequest(shell: Shell, body: string, title?: string): Pul
 
 export interface Checks {
   passed: boolean;
-  // 落ちた job ごとに、ログの終わり
+  // 通らずに終わった check ごとに、リンクとログの終わり
   failedLogs: string[];
+}
+
+function failedLog(shell: Shell, link: string): string {
+  const job = link.slice(link.lastIndexOf("/") + 1);
+  // ログを取れなければ(始まる前に取り消された job にはない)、出力はその理由になる
+  const view = (option: string) =>
+    shell.attempt("gh", ["run", "view", "--job", job, option]).output.trimEnd();
+  // 取り消された job には落ちたステップがなく、--log-failed は何も出さない
+  const log = view("--log-failed") || view("--log");
+  return [`=== not passed: ${link}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
 }
 
 // 待つのは必須の checks だけ。出すのは全部
@@ -103,12 +113,7 @@ export async function waitForChecks(
       shell.read("git", ["rev-parse", "--show-toplevel"]),
     ]);
   }
-  const failedLogs = failedLinks.map((link) => {
-    const job = link.slice(link.lastIndexOf("/") + 1);
-    const log = shell.read("gh", ["run", "view", "--job", job, "--log-failed"]);
-    return [`=== failed job ${job}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
-  });
-  return { passed, failedLogs };
+  return { passed, failedLogs: failedLinks.map((link) => failedLog(shell, link)) };
 }
 
 // pause は、checks が出るのを待つ間。終わりの番号を返す

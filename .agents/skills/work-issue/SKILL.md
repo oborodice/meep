@@ -137,7 +137,7 @@ Closes #<issue>.
 
 End the body with any attribution lines your tool asks for.
 
-When CI fails, `publish.ts` exits with an error and the worktree stays locked. It prints the end of each failed job's log; read more with `gh run view --job <job-id> --log-failed`. Then:
+When CI fails, `publish.ts` exits with an error and the worktree stays locked. It prints the link of each required check that failed or was cancelled, with the end of its log. Read more with `gh run view --job <job-id> --log-failed`, or `--log` for a cancelled job, which has no failed step. A job that hit its `timeout-minutes` counts as cancelled; `gh run view --job <job-id>` says which it was. Then:
 
 - A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `node .claude/skills/work-issue/scripts/squash.ts` (step 7) and run `node .claude/skills/work-issue/scripts/publish.ts` again.
 - A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node .claude/skills/work-issue/scripts/publish.ts` again to wait for it.

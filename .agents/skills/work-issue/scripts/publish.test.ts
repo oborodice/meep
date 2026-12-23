@@ -161,16 +161,36 @@ describe("waitForChecks", () => {
     expect(failedLogs).toHaveLength(2);
     // 長いログは、終わりだけ
     const first = failedLogs[0]!.split("\n");
-    expect(first[0]).toBe("=== failed job 111");
+    expect(first[0]).toBe(`=== not passed: ${JOB}/111`);
     expect(first.at(-1)).toBe("line 100");
     expect(first).not.toContain("line 1");
-    expect(failedLogs[1]).toBe("=== failed job 222\nError: boom");
+    expect(failedLogs[1]).toBe(`=== not passed: ${JOB}/222\nError: boom`);
   });
 
-  it("job が取り消されれば(制限時間で止められたときも)、待つコマンドが成功しても通ったとせず、印は付けたまま", async () => {
-    const shell = fake([], { [FAILED_LINKS]: `${JOB}/111` });
-    expect((await waitForChecks(shell, "42", fakePause(shell.ran))).passed).toBe(false);
+  it("job が取り消されれば(制限時間で止められたときも)、待つコマンドが成功しても通ったとせず、印は付けたまま、ログ全体の終わりを出す", async () => {
+    const shell = fake([], {
+      [FAILED_LINKS]: `${JOB}/111`,
+      "gh run view --job 111 --log-failed": "",
+      "gh run view --job 111 --log": "last test\nThe operation was canceled.\n",
+    });
+    expect(await waitForChecks(shell, "42", fakePause(shell.ran))).toEqual({
+      passed: false,
+      failedLogs: [`=== not passed: ${JOB}/111\nlast test\nThe operation was canceled.`],
+    });
     expect(shell.ran).not.toContain(UNLOCK);
+  });
+
+  it("ログを取れない job は、リンクと取れない理由を出し、残りの job のログも出す", async () => {
+    const shell = fake([WATCH, "gh run view --job 111 --log"], {
+      [FAILED_LINKS]: `${JOB}/111\n${JOB}/222`,
+      "gh run view --job 111 --log-failed": "",
+      "gh run view --job 111 --log": "log not found: 111",
+      "gh run view --job 222 --log-failed": "Error: boom",
+    });
+    expect((await waitForChecks(shell, "42", fakePause(shell.ran))).failedLogs).toEqual([
+      `=== not passed: ${JOB}/111\nlog not found: 111`,
+      `=== not passed: ${JOB}/222\nError: boom`,
+    ]);
   });
 
   it("待つコマンドが失敗すれば、通らなかった checks が見つからなくても、通ったとしない", async () => {
@@ -219,7 +239,7 @@ describe("main", () => {
       "gh run view --job 111 --log-failed": "Error: boom",
     });
     expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
-    expect(console.log).toHaveBeenCalledWith("=== failed job 111\nError: boom");
+    expect(console.log).toHaveBeenCalledWith(`=== not passed: ${JOB}/111\nError: boom`);
   });
 
   it("載せ直してから push する", async () => {
