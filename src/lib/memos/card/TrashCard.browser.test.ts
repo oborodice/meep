@@ -76,13 +76,15 @@ it("「復元」「完全削除」は、本文の右上に並べる(全てのメ
   expect(card.right - deleteForever.right).toBeCloseTo(1 + spacing("card"), 0);
 });
 
-it("指で触る端末(スマホ)では、「復元」「完全削除」の押せる所を、指で押す大きさにし、互いにも、本文の欄にも掛からない(隣を押し間違えないように)", async () => {
+it("指で触る端末(スマホ)では、「復元」「完全削除」を、指で押す大きさにして間を空けずに並べ、カードの枠から、内側の余白の分だけ離す。互いにも、本文の欄にも掛からない", async () => {
   await emulateTouchScreen();
   await shown("本文");
   const [restore, remove] = [restoreButton, deleteButton].map((b) => pressArea(b.element()));
   for (const area of [restore, remove])
     expect(area).toMatchObject({ width: touchSize(), height: touchSize() });
-  expect(overlaps(restore, remove)).toBe(false);
+  expect(remove.left).toBe(restore.right);
+  const card = page.getByRole("article").element().getBoundingClientRect();
+  expect(card.right - remove.right).toBeCloseTo(1 + spacing("card"), 0);
   expect(overlaps(restore, body.element().getBoundingClientRect())).toBe(false);
 });
 

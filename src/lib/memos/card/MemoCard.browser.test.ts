@@ -11,6 +11,7 @@ import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
 import { overlaps } from "../../../test/overlaps";
 import { pressArea } from "../../../test/press-area";
+import { emulateMedia } from "../../../test/chromium";
 import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
@@ -794,9 +795,10 @@ describe("作成・更新の日時", () => {
       created,
       updated,
       left: button.left - card.left,
-      // ボタンの絵の左の端まで(ボタンの中の、絵の周りの空きも含む)
-      iconLeft: attach.querySelector("svg")!.getBoundingClientRect().left - card.left,
       right: card.right - Math.max(created.right, updated.right),
+      // 右上の「×」の線の端まで(ボタンの中の、線の周りの空きも含む)
+      crossRight:
+        card.right - deleteButton.element().querySelector("path")!.getBoundingClientRect().right,
     };
   }
 
@@ -826,11 +828,17 @@ describe("作成・更新の日時", () => {
     expect(right).toBeCloseTo(1 + spacing("card"), 0);
   });
 
-  it("指で触る狭い画面(スマホ)では、日時の右の余白を、左の絵までの余白とそろえる(日時だけが枠に寄って見えないように)", async () => {
-    await emulateTouchScreen();
-    const { iconLeft, right } = await bottomRow("336px");
-    expect(right).toBeCloseTo(iconLeft, 0);
-  });
+  it.each([
+    ["スマホ(「×」のボタンが大きい)", true],
+    ["PC の狭い窓", false],
+  ])(
+    "%s: 狭い画面では、日時の右の端を、右上の「×」の線の端にそろえる(日時だけが枠に寄って見えないように)",
+    async (_, touch) => {
+      if (touch) await emulateTouchScreen();
+      const { crossRight, right } = await bottomRow("336px");
+      expect(right).toBeCloseTo(crossRight, 0);
+    },
+  );
 
   it("縦に並べたときは、作成と更新の左の端をそろえる(時の桁数が違っても、日付がそろうように)", async () => {
     const { created, updated } = await bottomRow("336px");
@@ -839,10 +847,34 @@ describe("作成・更新の日時", () => {
 
   it("狭くてボタンと並ばないときは、次の行の右に回す", async () => {
     await emulateTouchScreen();
-    const { button, dates, iconLeft, right } = await bottomRow("200px");
+    const { button, dates, crossRight, right } = await bottomRow("200px");
     expect(dates.top).toBeGreaterThanOrEqual(button.bottom);
-    expect(right).toBeCloseTo(iconLeft, 0);
+    expect(right).toBeCloseTo(crossRight, 0);
   });
+
+  // カードの幅は、幅 320px・360px のスマホでの幅
+  it.each([
+    ["296px", 16],
+    ["336px", 16],
+    ["296px", 24],
+    ["336px", 24],
+  ])(
+    "スマホ(カードの幅 %s、文字の大きさ %ipx)で、日時は「完了」のボタンに重ならず、カードからもはみ出さない(「完了」を押せるように)",
+    async (width, fontSize) => {
+      const root = document.documentElement;
+      root.style.fontSize = `${fontSize}px`;
+      onTestFinished(() => {
+        root.style.removeProperty("font-size");
+      });
+      await emulateTouchScreen();
+      const { card, dates, right } = await bottomRow(width);
+      const done = page.getByRole("button", { name: "完了" });
+      expect(overlaps(dates, done.element().getBoundingClientRect())).toBe(false);
+      expect(pressArea(done.element())).toMatchObject({ width: touchSize(), height: touchSize() });
+      expect(dates.left).toBeGreaterThan(card.left);
+      expect(right).toBeGreaterThan(0);
+    },
+  );
 
   it.each([
     ["狭い画面(767px まで)では、ボタンと日時の間を空けず", WIDEST_NARROW, 0],
@@ -872,20 +904,20 @@ describe("作成・更新の日時", () => {
   });
 });
 
-describe("指で触る端末(スマホ)での押せる所", () => {
+describe("指で触る端末(スマホ)での、ボタンの大きさと場所", () => {
   beforeEach(emulateTouchScreen);
 
   const square = () => ({ width: touchSize(), height: touchSize() });
-  const removeImageButton = page.getByRole("button", { name: "画像4を削除" });
+  const removeImageButton = (image: string) => page.getByRole("button", { name: `${image}を削除` });
 
   it("「×」は、指で押す大きさにし、本文の欄にも、すぐ下の画像の「×」にも掛からない(本文の右の端を押して、削除しないように。1行のメモでも)", async () => {
     await shown("本文", { images: ["i1", "i2", "i3", "i4"].map((id) => memoImage(id)) });
     await input.click();
-    await expect.element(removeImageButton).toBeVisible();
+    await expect.element(removeImageButton("画像4")).toBeVisible();
     const area = pressArea(deleteButton.element());
     expect(area).toMatchObject(square());
     expect(overlaps(area, textarea().getBoundingClientRect())).toBe(false);
-    expect(overlaps(area, pressArea(removeImageButton.element()))).toBe(false);
+    expect(overlaps(area, pressArea(removeImageButton("画像4").element()))).toBe(false);
   });
 
   it.each([
@@ -907,6 +939,53 @@ describe("指で触る端末(スマホ)での押せる所", () => {
       }
     },
   );
+
+  it.each([
+    ["スマホ", DEFAULT_SIZE],
+    ["タブレット", NARROWEST_WIDE],
+  ])(
+    "%s: 「×」は、カードの内側の余白の分だけ、枠から離す(押している間の背景が、枠に寄って見えないように。画像を付けるボタンと同じ)",
+    async (_, size) => {
+      await setViewport(size);
+      await shown("本文");
+      const card = page.getByRole("article").element().getBoundingClientRect();
+      const button = deleteButton.element().getBoundingClientRect();
+      const inset = 1 + spacing("card");
+      expect(card.right - button.right).toBeCloseTo(inset, 0);
+      expect(button.top - card.top).toBeCloseTo(inset, 0);
+    },
+  );
+
+  describe("「リンクを開く」を、本文の最後から2行目の URL の下に出したとき", () => {
+    const LINK = "https://example.com";
+    const openLink = page.getByRole("link", { name: /^リンクを開く/ });
+
+    // before の後の行に URL、その次に最後の行を置いたカードを出し、カーソルを URL の上に置く
+    async function shownWithLink(before: string, images: Memo["images"] = []) {
+      await shown(`${before}\n${LINK}\n最後の行`, { images });
+      await input.click();
+      const at = before.length + 5;
+      textarea().setSelectionRange(at, at);
+      await expect.element(openLink).toBeVisible();
+    }
+
+    it("すぐ下の画像の「×」の押せる所は、狭くならない(重なる所は「×」が受ける)", async () => {
+      await shownWithLink("1行目", [memoImage("i1")]);
+      const remove = removeImageButton("画像1").element();
+      const { width, height } = pressArea(remove);
+      textarea().setSelectionRange(0, 0);
+      await expect.element(openLink).not.toBeInTheDocument();
+      expect(pressArea(remove)).toMatchObject({ width, height });
+    });
+
+    it("押せる所は、折りたたむボタンに掛からない(隣を押し間違えないように)", async () => {
+      await shownWithLink(lines(10));
+      const fold = page.getByRole("button", { name: /を折りたたむ$/ }).element();
+      expect(pressArea(openLink.element()).bottom).toBeLessThanOrEqual(
+        fold.getBoundingClientRect().top,
+      );
+    });
+  });
 });
 
 describe("削除のボタン", () => {
@@ -992,21 +1071,18 @@ describe("送れるのを待っている印", () => {
   it.for([
     ["狭い画面(767px まで)", WIDEST_NARROW, false],
     ["広い画面(768px から)", NARROWEST_WIDE, false],
-    ["指で触る広い画面(タブレット。押せる所が広い)", NARROWEST_WIDE, true],
-  ] as const)(
-    "%s: 「×」の押せる所の、印に近い端を押しても「×」が受ける",
-    async ([, size, touch]) => {
-      if (touch) await emulateTouchScreen();
-      await setViewport(size);
-      waitingForThisMemo();
-      await shown("本文");
-      await expect.element(mark).toBeVisible();
-      const { right } = pressArea(deleteButton.element());
-      const icon = mark.element().getBoundingClientRect();
-      const hit = document.elementFromPoint(right - 1, (icon.top + icon.bottom) / 2);
-      expect(hit?.closest("button")).toBe(deleteButton.element());
-    },
-  );
+    ["指で触る広い画面(タブレット。「×」のボタンが大きい)", NARROWEST_WIDE, true],
+  ] as const)("%s: 「×」の、印に近い端を押しても「×」が受ける", async ([, size, touch]) => {
+    if (touch) await emulateTouchScreen();
+    await setViewport(size);
+    waitingForThisMemo();
+    await shown("本文");
+    await expect.element(mark).toBeVisible();
+    const { right } = deleteButton.element().getBoundingClientRect();
+    const icon = mark.element().getBoundingClientRect();
+    const hit = document.elementFromPoint(right - 1, (icon.top + icon.bottom) / 2);
+    expect(hit?.closest("button")).toBe(deleteButton.element());
+  });
 
   it("待っていないメモには付けない", async () => {
     await shown("本文");
@@ -1080,6 +1156,20 @@ describe("「リンクを開く」の吹き出し", () => {
     await expect.element(bubble).toBeVisible();
     textarea().setSelectionRange(0, 0);
     await expect.element(bubble).not.toBeInTheDocument();
+  });
+
+  it("ハイコントラストの表示でも、本文の URL の下線より手前に出す(下線は、そこでは入力欄より手前に描くため)", async () => {
+    await emulateMedia([{ name: "forced-colors", value: "active" }]);
+    await shown(`${WITH_LINK}\n次の行`);
+    await cursorAt(IN_URL);
+    await expect.element(bubble).toBeVisible();
+    // 下線の層は押しても素通りするため、どちらが手前かを測る間だけ、押せるようにする
+    const underlines = input.element().parentElement!.querySelector<HTMLElement>("[aria-hidden]")!;
+    underlines.style.pointerEvents = "auto";
+    const box = bubble.element().getBoundingClientRect();
+    const x = (box.left + box.right) / 2;
+    // 層は入力欄の中だけにあるため、吹き出しの、入力欄に重なる上の端の近くで見る
+    expect(document.elementFromPoint(x, box.top + 3)).toBe(bubble.element());
   });
 
   it("出している間だけ、入力欄の説明に案内を足す(長すぎるときの知らせの説明は残す)", async () => {

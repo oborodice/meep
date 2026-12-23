@@ -27,7 +27,9 @@ import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
 import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
-import { fakeTouchPointer } from "./test/touch";
+import { overlaps } from "./test/overlaps";
+import { pressArea } from "./test/press-area";
+import { emulateTouchScreen, fakeTouchPointer } from "./test/touch";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
 // vi.mock がファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -1068,6 +1070,21 @@ describe("送れるのを待っている印(カードの右の縁から、外へ
     expect(mark.top).toBeGreaterThanOrEqual(above.bottom);
     expect(mark.bottom).toBeLessThanOrEqual(below.top);
   });
+});
+
+it("指で触る端末(スマホ)で、一覧の一番上のメモに出た「リンクを開く」の押せる所は、すぐ上の書く欄の「画像を添付」に掛からない", async () => {
+  await emulateTouchScreen();
+  await setViewport(NARROW);
+  fakeMemos.list = [memo("a", "https://example.com")];
+  await render(App);
+  await memoCards.click();
+  (memoCards.element() as HTMLTextAreaElement).setSelectionRange(5, 5);
+  const link = page.getByRole("link", { name: /^リンクを開く/ });
+  await expect.element(link).toBeVisible();
+  // 書く欄のものと、選んだカードのもののうち、先にある書く欄のもの
+  const attach = page.getByRole("button", { name: "画像を添付" }).first();
+  // 重なりを手前の「リンクを開く」が受けると、「画像を添付」の押せる所は狭く測れるため、見た目の大きさと比べる
+  expect(overlaps(pressArea(link.element()), attach.element().getBoundingClientRect())).toBe(false);
 });
 
 describe("ゴミ箱", () => {

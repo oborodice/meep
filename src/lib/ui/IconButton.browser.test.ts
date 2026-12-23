@@ -82,17 +82,14 @@ describe("押せる所の大きさ", () => {
     return [width, height];
   };
 
-  it("指で触る端末(スマホ)では、md(上の列・書く欄・カードの下の列)を、指で押す大きさの正方形にする", async () => {
-    await emulateTouchScreen();
-    expect(await drawn("md")).toEqual([touchSize(), touchSize()]);
-    expectPressedAroundIcon(touchSize());
-  });
-
-  it("指で触る端末では、sm(カードの右上・本文の下)は、見た目は 32px 四方のまま、押せる所だけを、アイコンを真ん中にした指で押す大きさの正方形にする", async () => {
-    await emulateTouchScreen();
-    expect(await drawn("sm")).toEqual([32, 32]);
-    expectPressedAroundIcon(touchSize());
-  });
+  it.each(["sm", "md"] as const)(
+    "指で触る端末(スマホ)では、%s を、指で押す大きさの正方形にする",
+    async (size) => {
+      await emulateTouchScreen();
+      expect(await drawn(size)).toEqual([touchSize(), touchSize()]);
+      expectPressedAroundIcon(touchSize());
+    },
+  );
 
   it.each(["sm", "md"] as const)(
     "マウスが主の端末(PC)では、%s は 32px 四方のまま(並びを詰めておく)",
@@ -103,20 +100,27 @@ describe("押せる所の大きさ", () => {
   );
 });
 
-it("thumbnail の形では、24px の丸にし、押せる所は、アイコンを真ん中にした 32px 四方にする(指で押しやすいように)", async () => {
-  // サムネイル(64px 四方)の代わりの枠に置く。周りを測れるよう、画面の端から離す
-  const { container } = await show({ variant: "thumbnail", style: "position: absolute" });
-  container.style.cssText = "position: relative; margin: 40px; width: 64px; height: 64px";
-  const shown = button.element().getBoundingClientRect();
-  // 見た目は、サムネイルの真ん中(押すと拡大する所)を覆わない小さな丸
-  expect([shown.width, shown.height]).toEqual([24, 24]);
-  expect(parseFloat(getComputedStyle(button.element()).borderRadius)).toBeGreaterThanOrEqual(
-    shown.width / 2,
-  );
-  // 画像の上でも見えるよう、地の色がある
-  expect(getComputedStyle(button.element()).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-  expectPressedAroundIcon(32);
-});
+it.each([
+  ["マウスが主の端末(PC)", false],
+  ["指で触る端末(スマホ。大きくすると、押すと拡大する所がなくなるため)", true],
+])(
+  "thumbnail の形では、%sで、24px の丸にし、押せる所は、アイコンを真ん中にした 32px 四方にする",
+  async (_, touch) => {
+    if (touch) await emulateTouchScreen();
+    // サムネイル(64px 四方)の代わりの枠に置く。周りを測れるよう、画面の端から離す
+    const { container } = await show({ variant: "thumbnail", style: "position: absolute" });
+    container.style.cssText = "position: relative; margin: 40px; width: 64px; height: 64px";
+    const shown = button.element().getBoundingClientRect();
+    // 見た目は、サムネイルの真ん中(押すと拡大する所)を覆わない小さな丸
+    expect([shown.width, shown.height]).toEqual([24, 24]);
+    expect(parseFloat(getComputedStyle(button.element()).borderRadius)).toBeGreaterThanOrEqual(
+      shown.width / 2,
+    );
+    // 画像の上でも見えるよう、地の色がある
+    expect(getComputedStyle(button.element()).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expectPressedAroundIcon(32);
+  },
+);
 
 it("ほか(押したときの処理・aria-expanded 等)は、そのままボタンに渡す", async () => {
   const onclick = vi.fn();

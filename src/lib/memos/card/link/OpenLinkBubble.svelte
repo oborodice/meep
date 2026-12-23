@@ -8,11 +8,22 @@
 
 <!-- URL は吹き出しのすぐそばの本文に見えているため、吹き出しには出さない(読み上げ用の名前にだけ入れる)。
      新しいタブで開くことも、読み上げ用の名前で伝える(見た目は「↗」で伝わるため)。
-     背景はカードより一段濃くし、本文と見分けやすくする -->
+     背景はカードより一段濃くし、本文と見分けやすくする。
+     指で触る端末(スマホ)では、本文を覆わないよう見た目は変えず、押せる所の高さだけを、透明な広がり(before)で、指で押す大きさ
+     (app.css の touch。44px)にする。足りない 14px は、カーソルの行の側へは 3px、反対の側へは 11px に分ける。
+     カーソルの行の側へ広げると、URL を押し直してカーソルを動かすつもりで、リンクが開くため。反対の側へ 14px 全部を広げると、
+     一覧の一番上のメモで書く欄の「画像を添付」に、本文の最後から2行目で折りたたむボタンに掛かるため。広がりは枠(1px)の内側から測るため、1px 多く外へ出す。
+     重ねる順(z-index)は付けない。広がりが、すぐ下の画像の「×」に重なる所は、後に続く「×」が手前になって受ける -->
 {#if bubble.current}
   {@const current = bubble.current}
   <a
-    class="link absolute z-10 w-max rounded-box border border-line bg-base-200 px-3 py-1 text-sm shadow-sm"
+    class={[
+      "link absolute w-max rounded-box border border-line bg-base-200 px-3 py-1 text-sm shadow-sm",
+      "not-pointer-fine:before:absolute not-pointer-fine:before:-inset-x-px",
+      current.lastLine
+        ? "not-pointer-fine:before:-top-3 not-pointer-fine:before:-bottom-1"
+        : "not-pointer-fine:before:-top-1 not-pointer-fine:before:-bottom-3",
+    ]}
     href={current.url}
     aria-label="リンクを開く（新しいタブ）: {current.url}"
     target="_blank"

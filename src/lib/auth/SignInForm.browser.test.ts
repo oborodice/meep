@@ -8,6 +8,7 @@ import { spinner } from "../../test/placement";
 import { leadingWarning } from "../../test/warning";
 import { type SignInResult, session } from "./session.svelte";
 import { hasFinePointer } from "../focus/pointer";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // サインインと同期の再開の行き先。サーバとのやり取りは、session と sync のテストで確かめている
 vi.mock("./session.svelte", () => ({ session: { signIn: vi.fn() } }));
@@ -118,6 +119,22 @@ it("欄とボタンは、フォームの幅いっぱい(置く側が決めた幅
   expect(signInButton.element().getBoundingClientRect().width).toBe(
     form.getBoundingClientRect().width,
   );
+});
+
+describe("欄とボタンの高さ", () => {
+  const heights = async () => {
+    await render(SignInForm);
+    return [passphrase, signInButton].map((l) => l.element().getBoundingClientRect().height);
+  };
+
+  it("指で触る端末(スマホ)では、指で押す高さにする", async () => {
+    await emulateTouchScreen();
+    expect(await heights()).toEqual([touchSize(), touchSize()]);
+  });
+
+  it("マウスが主の端末(PC)では、低いまま", async () => {
+    for (const height of await heights()) expect(height).toBeLessThan(touchSize());
+  });
 });
 
 describe("サインインの結果", () => {
