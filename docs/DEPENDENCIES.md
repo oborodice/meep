@@ -21,7 +21,11 @@ $ node scripts/package-facts.ts <name>
 
 Add the newest version that has been out as long as the Dependabot cooldown (`cooldown.default-days` in [`.github/dependabot.yml`](../.github/dependabot.yml)), so a new package waits as long as an update would; only a security fix may be newer. `package-facts.ts` prints that version. Pin it exactly: npm saves the exact version (`save-exact` in [`.npmrc`](../.npmrc)), and a GitHub Action is pinned to the commit SHA of that release.
 
-A new package with an install script prints a warning. Decide at once with `npm install-scripts approve` or `deny`, and commit the `package.json` change. The approval for `lefthook` is pinned to its version: after Dependabot raises it, review the script and approve again.
+## Install scripts
+
+Only the install script of `lefthook` runs: `allowScripts` in `package.json` approves it, and denies the other packages that have one. The approval names no version, because one that did would stop the install at every update, and Lefthook's binary runs at each commit anyway.
+
+When a package with an install script isn't listed there, whether you add it or another package brings it in, the install stops with `ESTRICTALLOWSCRIPTS` before any script runs (`strict-allow-scripts` in [`.npmrc`](../.npmrc)). Add `"<name>": false` to `allowScripts` and install again. Then read the script in `node_modules/`, and change the entry to `true` only when the project needs what the script does.
 
 ## Updating
 
