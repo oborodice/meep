@@ -7,13 +7,20 @@ context: fork
 
 # Work an issue
 
-You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issue, the pull request and the repository are the whole record. Write everything a later agent needs into them.
+You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them.
 
 Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The review rounds below check against [docs/REVIEWING.md](../../../docs/REVIEWING.md). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
 
 ## 1. Read the record
 
 Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, review comments, commits and changed files.
+
+Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
+
+- Issues and pull requests, closed ones and their comments included: those the record links to, and those that touched the same code. `gh pr list --state all --search <commit>` finds the pull request a commit came from.
+- The repository: `git log` and `git blame`, the commit messages, `docs/` and the comments in the code.
+
+Look only for what is missing; this is not a reading list for every issue. The early work left little, because it was done before the project used pull requests and issues. When you find nothing, go by the code as it stands and say so under "Decisions" in the pull request body, instead of guessing a reason.
 
 Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
