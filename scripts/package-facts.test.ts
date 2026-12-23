@@ -51,6 +51,20 @@ describe("packageFacts", () => {
     );
   });
 
+  it("一緒に使うパッケージを、版の範囲と一緒に全部出し、なくても動くものには印を付ける", () => {
+    const p: Manifest = {
+      ...base,
+      peerDependencies: { svelte: "^4.0.0 || ^5.0.0", vite: ">=6", sass: "^1.70.0" },
+      peerDependenciesMeta: { vite: { optional: false }, sass: { optional: true } },
+    };
+    expect(fact(p, "peers")).toBe("svelte: ^4.0.0 || ^5.0.0; vite: >=6; sass: ^1.70.0 (optional)");
+  });
+
+  it("動く Node.js や npm の版の範囲を、全部出す", () => {
+    const engines = { node: ">=20.19.0", npm: ">=10" };
+    expect(fact({ ...base, engines }, "engines")).toBe("node: >=20.19.0; npm: >=10");
+  });
+
   it("インストールの時に動くスクリプトだけを、名前と中身で出す", () => {
     const scripts = { preinstall: "a", postinstall: "c", test: "vitest", install: "b" };
     expect(fact({ ...base, scripts }, "install scripts")).toBe(
@@ -86,6 +100,8 @@ describe("packageFacts", () => {
         ["released", "-"],
         ["deprecated", "-"],
         ["license", "-"],
+        ["peers", "-"],
+        ["engines", "-"],
         ["install scripts", "-"],
         ["repository", "-"],
       ]),

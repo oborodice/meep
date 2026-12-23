@@ -1,5 +1,5 @@
 // 足す前のパッケージについて、docs/DEPENDENCIES.md (Adding a package) の条件で調べる値を出す
-// 合うかどうかは決めない: 呼び方が小さいか、コードが簡単になるかは、読んで判断する
+// 合うかどうかは決めない: 値からは分からない条件もあり、読んで判断する
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { readArgs, showUsage } from "./args.ts";
@@ -23,16 +23,35 @@ export interface Manifest {
   scripts?: Record<string, string>;
   repository?: string | { url?: string };
   dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
+  engines?: Record<string, string>;
 }
 
 export function repositoryUrl(p: Manifest): string {
   return typeof p.repository === "string" ? p.repository : (p.repository?.url ?? "");
 }
 
+// names の順に、値のあるものだけを「名前: 値」で並べる
+function listed(values: Record<string, string> = {}, names = Object.keys(values)): string {
+  return names
+    .filter((name) => values[name])
+    .map((name) => `${name}: ${values[name]}`)
+    .join("; ");
+}
+
+// 一緒に入れて使うパッケージと、その版の範囲。なくても動くものには印を付ける
+function peers(p: Manifest): string {
+  const ranges = Object.entries(p.peerDependencies ?? {}).map(([name, range]) => [
+    name,
+    p.peerDependenciesMeta?.[name]?.optional ? `${range} (optional)` : range,
+  ]);
+  return listed(Object.fromEntries(ranges));
+}
+
 // 名前と値の組。値がないものは "-"
 export function packageFacts(p: Manifest): [string, string][] {
   const exportsText = JSON.stringify(p.exports ?? {});
-  const scripts = p.scripts ?? {};
   // 型は、types か typings に書くか、exports の中で条件 "types" として書く
   const types = p.types ?? p.typings ?? (exportsText.includes('"types"') ? "(in exports)" : "");
   const typesPackage = "@types/" + p.name.replace(/^@(.*)\//, "$1__");
@@ -46,13 +65,9 @@ export function packageFacts(p: Manifest): [string, string][] {
     ["license", p.license],
     ["ES module", esModule ? "yes" : "no"],
     ["types", types || `none (look for ${typesPackage})`],
-    [
-      "install scripts",
-      ["preinstall", "install", "postinstall"]
-        .filter((k) => scripts[k])
-        .map((k) => `${k}: ${scripts[k]}`)
-        .join("; "),
-    ],
+    ["peers", peers(p)],
+    ["engines", listed(p.engines)],
+    ["install scripts", listed(p.scripts, ["preinstall", "install", "postinstall"])],
     ["repository", repositoryUrl(p)],
   ];
   return facts.map(([label, value]) => [label, value || "-"]);
