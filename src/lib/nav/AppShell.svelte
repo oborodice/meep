@@ -20,6 +20,7 @@
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
+  // 知らせは、画面の一番下に置いた囲み(左右の範囲は中身と同じで、高さはない)を基準に、位置と幅を決める。
   // 知らせがサイドバーの裏に隠れているか(狭い画面で引き出している間)を渡す(知らせの側で、ボタンを Tab で選べなくする)
   let {
     actions,
@@ -32,6 +33,8 @@
   let drawerOpen = $state(false);
   // 広い画面で、サイドバーを開いておくか。端末に覚える
   let sidebarOpen = $state(readSidebarOpen());
+  // 広い画面の開け閉めで、サイドバーの列と知らせの囲みを動かす時間と動き方。同じにし、知らせが中身とずれずに動くようにする
+  const SLIDE = "md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]";
 
   // 今の画面の名前。カテゴリは、その名前(読み終える前・ないカテゴリは空)
   const title = $derived.by(() => {
@@ -243,17 +246,13 @@
        daisyUI の「開いておくのをやめる」形では閉じない。暗い幕を出したまま滑らせて隠すため、
        閉じた一瞬だけ中身が暗くなり、光ったように見えた。
        境目をまたいだ瞬間は、中のものも含めて動きを止める(上の crossing)。
-       広い画面では、知らせがサイドバーの手前に出るため、下の行を選んでも知らせの裏に止めないよう、知らせの高さを避けて動かす
-       (scroll-padding.ts)。一番下の行も知らせの上まで動かせるよう、サイドバーの下にも同じ高さを空ける
-       (下の余白を置き換えるため、Sidebar.svelte の下の余白と同じ分を足しておく)
-       (狭い画面では、引き出したサイドバーが知らせの手前に出るため、どちらも要らない)。
        中身より前に置く(Tab・読み上げで、左に並べたサイドバーを先にたどるように。並ぶ位置は daisyUI が列を決めていて、変わらない) -->
   <div
     bind:this={drawerSide}
     onfocusout={focusMenuIfHidden}
     class={[
-      "drawer-side md:scroll-pb-(--reserved-bottom) md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0 md:motion-safe:duration-300 md:motion-safe:ease-[ease-out]",
-      "md:[&>nav]:pb-[calc(var(--reserved-bottom,0px)+--spacing(2))]",
+      "drawer-side md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0",
+      SLIDE,
       sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
       { "transition-none! **:transition-none!": crossing },
     ]}
@@ -277,4 +276,16 @@
     </main>
   </div>
 </div>
-{@render notices?.(drawerOpen && !wide.current)}
+<!-- 知らせの囲み。広い画面でサイドバーを開いている間は、サイドバーの列の幅だけ左を空け、知らせを、画面ではなく一覧の列の真ん中に出す。
+     開け閉めでは、サイドバーの列の幅と一緒に動かす。
+     中身の中に貼り付けて(sticky)置けば位置は自然に合うが、知らせのボタンを選んだときに、ブラウザがページを動かしてしまう -->
+<div
+  class={[
+    "fixed inset-x-0 bottom-0 md:motion-safe:transition-[left]",
+    SLIDE,
+    sidebarOpen && "md:left-60",
+    { "transition-none!": crossing },
+  ]}
+>
+  {@render notices?.(drawerOpen && !wide.current)}
+</div>

@@ -1,4 +1,4 @@
-import { createRawSnippet } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -20,7 +20,6 @@ import { NARROW, WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
-import { reserveBottom } from "../focus/scroll-padding";
 import { markHistory } from "../../test/history";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
@@ -48,6 +47,7 @@ const header = page.getByRole("banner");
 const title = page.getByRole("heading", { level: 1 });
 const content = page.getByText("画面の中身");
 const action = page.getByText("右の部品");
+const notice = page.getByText("下の知らせ");
 
 // height: 画面の中身の高さ(スクロールさせるときに指定する)
 function show(height?: string) {
@@ -55,6 +55,7 @@ function show(height?: string) {
   return render(AppShell, {
     actions: createRawSnippet(() => ({ render: () => "<span>右の部品</span>" })),
     children: createRawSnippet(() => ({ render: () => `<p${style}>画面の中身</p>` })),
+    notices: createRawSnippet(() => ({ render: () => "<p>下の知らせ</p>" })),
   });
 }
 
@@ -86,6 +87,17 @@ function column(): Element {
   return sidebar.element().parentElement!;
 }
 
+// 知らせの囲み(知らせを包み、サイドバーの開け閉めと一緒に動く所)
+function noticesArea(): Element {
+  return notice.element().parentElement!;
+}
+
+// メニューのボタンを押し、動き始めたところで返す。Playwright のクリックは、遅いと、動き(0.3秒)が終わってから返るため使わない
+async function startSlide() {
+  (menuButton.element() as HTMLElement).click();
+  await tick();
+}
+
 // 狭い画面で、引き出したサイドバーの外を覆う幕(押すと閉じる)。読み上げに出さないため、名前では探せない。
 // 押すと引き出しのチェックボックスを切り替える(その label である)ことで探す
 function overlay() {
@@ -95,9 +107,9 @@ function overlay() {
 }
 
 describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
-  // サイドバーの列と、その中で動いているもの
-  function sidebarAnimations() {
-    return column().getAnimations({ subtree: true });
+  // サイドバーの列(中も含む)と、知らせの囲みで動いているもの
+  function slides() {
+    return [...column().getAnimations({ subtree: true }), ...noticesArea().getAnimations()];
   }
 
   // 境目をまたいだときに止めた動きを、戻すまで待つ(戻すのは2回描画した後。余裕をみて、その倍)
@@ -109,15 +121,18 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
   it.each([
     ["広い画面から狭い画面", WIDE, NARROW],
     ["狭い画面から広い画面", NARROW, WIDE],
-  ])("%sになっても、サイドバーを動かさない(開け閉めしたのではないため)", async (_, from, to) => {
-    await setViewport(from);
-    await show();
-    await expect.element(menuButton).toBeVisible();
-    await nextFrames();
-    await setViewport(to);
-    await new Promise(requestAnimationFrame);
-    expect(sidebarAnimations()).toEqual([]);
-  });
+  ])(
+    "%sになっても、サイドバーも知らせも動かさない(開け閉めしたのではないため)",
+    async (_, from, to) => {
+      await setViewport(from);
+      await show();
+      await expect.element(menuButton).toBeVisible();
+      await nextFrames();
+      await setViewport(to);
+      await new Promise(requestAnimationFrame);
+      expect(slides()).toEqual([]);
+    },
+  );
 
   it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
     await normalSpeedAnimations();
@@ -125,8 +140,8 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     await show();
     await setViewport(NARROW);
     await nextFrames();
-    await menuButton.click();
-    expect(sidebarAnimations()).not.toEqual([]);
+    await startSlide();
+    expect(slides()).not.toEqual([]);
   });
 
   describe("選んでいた所が見えなくなったら、見えている方のメニューのボタンを選ぶ(選択をページの頭に落とさない)", () => {
@@ -719,23 +734,6 @@ describe("広い画面", () => {
       .toBe(`${header.element().getBoundingClientRect().height}px`);
   });
 
-  it("サイドバーがスクロールするとき、下の方の行を選んでも、一番下の行を選んでも、下の知らせの裏に止めない(知らせはサイドバーの手前に出るため)", async () => {
-    await setViewport({ width: WIDE.width, height: 400 });
-    onTestFinished(reserveBottom(80));
-    fakeCategories.list = Array.from({ length: 20 }, (_, i) => category(`c${i}`, `カテゴリ${i}`));
-    await show();
-    // 知らせの裏にあるが、サイドバーの中では見えている行(ブラウザは、見えている所を選んでも動かさない)
-    const links = [...sidebar.element().querySelectorAll("a")];
-    const covered = links.find((link) => link.getBoundingClientRect().bottom > innerHeight - 80)!;
-    expect(covered.getBoundingClientRect().top).toBeLessThan(innerHeight);
-    // 一番下の行(サイドバーの下に空けた分まで動かせないと、知らせの上に止められない)
-    for (const row of [covered, links.at(-1)!]) {
-      row.focus();
-      await expect.element(row).toHaveFocus();
-      expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight - 80);
-    }
-  });
-
   it("サイドバーは開いて始め、中身と横に並べる", async () => {
     await show();
     await expect.element(sidebar).toBeVisible();
@@ -769,7 +767,7 @@ describe("広い画面", () => {
     const side = column();
     const before = content.element().getBoundingClientRect().left;
     for (const open of [false, true]) {
-      await menuButton.click();
+      await startSlide();
       // 途中: サイドバーの列の幅と、サイドバーのずれが、同時に始まり(待ちなし)、0.3秒かけて、終わりをゆるめて変わっている
       // (同時でないと、サイドバーの右の端が列の端とずれる)
       expect(moving(side)).toContainEqual(["width", 300, 0, "ease-out"]);
@@ -807,6 +805,7 @@ describe("広い画面", () => {
     await show();
     await menuButton.click();
     expect(column().getAnimations({ subtree: true })).toEqual([]);
+    expect(noticesArea().getAnimations()).toEqual([]);
     expect(getComputedStyle(column()).visibility).toBe("hidden");
   });
 
