@@ -33,6 +33,7 @@ export function findConflicts(shell: Shell): Conflict[] {
   return open.flatMap(({ number, title, headRefOid }) => {
     const { succeeded, output } = shell.attempt("git", [
       "merge-tree",
+      // git 2.38 から使える
       "--write-tree",
       "--name-only",
       "--no-messages",

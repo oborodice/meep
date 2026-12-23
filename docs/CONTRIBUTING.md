@@ -1,6 +1,6 @@
 # Contributing
 
-This guide is for working on Meep's code. You need git and [mise](https://mise.jdx.dev), as in [INSTALL.md](INSTALL.md#requirements), but no Cloudflare account: the dev server runs D1 and R2 locally.
+This guide is for working on Meep's code. You need [mise](https://mise.jdx.dev), as in [INSTALL.md](INSTALL.md#requirements), and git 2.38 or later, but no Cloudflare account: the dev server runs D1 and R2 locally.
 
 The project's rules, for people and coding agents alike, are in `docs/`, one document for each kind of work:
 
