@@ -1,14 +1,16 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { drizzle } from "drizzle-orm/d1";
+import worker from "../index";
 import { signIn, newId } from "../test/api";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { find, memosSeq, save, remove } from "../test/memos";
-import { liveMemos, type ExternalMemo, type ExternalMemosResponse } from "./memos";
+import type { ExternalMemo, ExternalMemosResponse } from "./memos";
 import { expectInvalid } from "../test/responses";
 
 // メモとカテゴリは、画面用の API(サインインした端末)で入れ、外部用の API で取得する
 beforeAll(signIn);
+
+const withToken = { authorization: `Bearer ${env.API_TOKEN}` };
 
 // 外部用のメモの API(/api/v1/memos の下)を呼ぶ。token: false なら、専用トークンを付けない
 function fetchMemos(
@@ -17,7 +19,7 @@ function fetchMemos(
 ): Promise<Response> {
   return exports.default.fetch(`https://meep.test/api/v1/memos${path}`, {
     ...init,
-    headers: token ? { authorization: `Bearer ${env.API_TOKEN}` } : {},
+    headers: token ? withToken : {},
   });
 }
 
@@ -36,14 +38,45 @@ function only(memos: ExternalMemo[], ids: string[]): ExternalMemo[] {
   return memos.filter((memo) => ids.includes(memo.id));
 }
 
+// 一覧を1回取得する間に、D1 が読んだ行の数。
+// 応答からは分からないため、読んだ行を数える D1 を渡して、Worker の fetch を直接呼ぶ。
+// Drizzle の読み方(raw)は行の数を返さないため、同じ文を run でも動かし、そちらの数だけを足す
+async function rowsReadByList(): Promise<number> {
+  let rowsRead = 0;
+  const DB = {
+    prepare: (query: string) => ({
+      bind: (...params: unknown[]) => ({
+        raw: async () => {
+          const statement = env.DB.prepare(query).bind(...params);
+          const { meta } = await statement.run();
+          rowsRead += meta.rows_read;
+          return statement.raw();
+        },
+      }),
+    }),
+  };
+  const res = await worker.fetch(
+    new Request("https://meep.test/api/v1/memos", { headers: withToken }),
+    { ...env, DB },
+  );
+  expect(res.status).toBe(200);
+  return rowsRead;
+}
+
 describe("GET /api/v1/memos", () => {
-  // 削除の印だけ残した行・ゴミ箱の行は読まない(D1 の無料枠は、読んだ行で数えるため)。並べ直しもしない
-  it("今あるメモの索引だけを、並びのまま読む", async () => {
-    const { sql, params } = liveMemos(drizzle(env.DB)).toSQL();
-    const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
-      .bind(...params)
-      .all<{ detail: string }>();
-    expect(results.map((row) => row.detail)).toEqual(["SCAN memos USING INDEX memos_live_created"]);
+  // D1 の無料枠は、読んだ行で数えるため。並べ直すと、並べる行も、読んだ行として数えられる
+  it("メモの行は、返す分だけを読む(ゴミ箱・削除したメモの行は読まず、並べ直しもしない)", async () => {
+    // 今あるメモがなくても1行と数えられるため、先に1件入れておく
+    await save(newId(), "前からあるメモ");
+    const before = await rowsReadByList();
+
+    const deleted = newId();
+    await save(newId(), "残す");
+    await save(newId(), "ゴミ箱", { trashedAt: 5 });
+    await save(deleted, "削除");
+    await remove(deleted);
+
+    expect(await rowsReadByList()).toBe(before + 1);
   });
 
   it("専用トークンがなければ 401(入り口の確かめを通る)", async () => {
