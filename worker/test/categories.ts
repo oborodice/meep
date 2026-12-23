@@ -2,19 +2,27 @@
 // 使うファイルは、頭で beforeAll(signIn) を呼ぶ(signIn は api.ts)
 import { expect } from "vitest";
 import type { CategoriesResponse, CategoryInput, RemoteCategory } from "#shared/api";
-import { callApi } from "./api";
+import { callApi, newId } from "./api";
 
-export function putRaw(id: string, body: unknown): Promise<Response> {
-  return callApi(`/categories/${id}`, { method: "PUT", body: JSON.stringify(body) });
+// 中身を PUT し、応答を返す。changeToken を省くと、毎回新しい変更として送る。同じ値を渡すと、送り直しになる
+export function putRaw(id: string, body: object): Promise<Response> {
+  return callApi(`/categories/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ changeToken: newId(), ...body }),
+  });
 }
 
 // 名前のほかは名前で渡す。省くと、並び順は 0、作った・変えた時刻は 1
 export async function put(
   id: string,
   name: string,
-  { position = 0, createdAt = 1, updatedAt = createdAt }: Partial<Omit<CategoryInput, "name">> = {},
+  {
+    position = 0,
+    createdAt = 1,
+    updatedAt = createdAt,
+  }: Partial<Omit<CategoryInput, "name" | "changeToken">> = {},
 ): Promise<void> {
-  const category: CategoryInput = { name, position, createdAt, updatedAt };
+  const category = { name, position, createdAt, updatedAt };
   expect((await putRaw(id, category)).status).toBe(204);
 }
 

@@ -57,9 +57,9 @@ describe("メモ", () => {
     expect(lastCall()).toEqual(["/api/app/memos?since=3", { headers: BUILD }]);
   });
 
-  it("送るときは、ID をパスに、決まった項目と変えた項目の名前を JSON で送る(ID は本文に入れない)", async () => {
+  it("送るときは、ID をパスに、決まった項目と変えた項目の名前と変更の印を JSON で送る(ID は本文に入れない)", async () => {
     const m = memo("m1", "本文", { trashedAt: 5, categoryId: "c1", images: [memoImage("i1")] });
-    const response = await patchMemo(m, ["body", "trashedAt"]);
+    const response = await patchMemo(m, ["body", "trashedAt"], "token");
     expect(response.status).toBe(200);
     const [url, init] = lastCall();
     expect(url).toBe("/api/app/memos/m1");
@@ -75,6 +75,7 @@ describe("メモ", () => {
       categoryId: "c1",
       images: [memoImage("i1")],
       changed: ["body", "trashedAt"],
+      changeToken: "token",
     });
   });
 
@@ -97,9 +98,9 @@ describe("カテゴリ", () => {
     expect(lastCall()).toEqual(["/api/app/categories?since=1", { headers: BUILD }]);
   });
 
-  it("送るときは、ID をパスに、決まった項目だけを JSON で送る", async () => {
+  it("送るときは、ID をパスに、決まった項目と変更の印だけを JSON で送る", async () => {
     const c = { id: "c1", name: "仕事", position: 2, createdAt: 3, updatedAt: 4 };
-    await putCategory(c);
+    await putCategory(c, "token");
     const [url, init] = lastCall();
     expect(url).toBe("/api/app/categories/c1");
     expect(init).toMatchObject({
@@ -111,6 +112,7 @@ describe("カテゴリ", () => {
       position: c.position,
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
+      changeToken: "token",
     });
   });
 

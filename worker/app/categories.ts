@@ -7,7 +7,7 @@ import { isValidCategoryName } from "#shared/category";
 import type { AppEnv } from "../env";
 import { categories, counters, memos } from "../schema";
 import { currentSeq, SEQ_COUNTER, withNextSeq } from "../seq";
-import { changedSince, deletion, upsertUnlessDeleted } from "../synced";
+import { changedSince, deletion, upsertChange } from "../synced";
 import { idParam, sinceQuery, timestamp, validate } from "../validate";
 
 const categoryInput = z.object({
@@ -16,6 +16,7 @@ const categoryInput = z.object({
   position: z.int().min(0),
   createdAt: timestamp,
   updatedAt: timestamp,
+  changeToken: z.uuid(),
 }) satisfies z.ZodType<CategoryInput>;
 
 const app = new Hono<AppEnv>();
@@ -29,16 +30,17 @@ app.get("/", validate("query", sinceQuery), async (c) => {
 });
 
 // カテゴリを追加・変更する(名前・並び順)。なければ作り、あれば上書きする(作った時刻は最初の値のまま)。
-// 削除済みのカテゴリは生き返らせず、削除をもう一度届ける(削除を優先する。upsertUnlessDeleted)
+// 削除済みのカテゴリは生き返らせず、削除をもう一度届ける。もう書いた変更の送り直しでは書かない(どちらも upsertChange)
 app.put("/:id", validate("param", idParam), validate("json", categoryInput), async (c) => {
   const { id } = c.req.valid("param");
-  const { name, position, createdAt, updatedAt } = c.req.valid("json");
+  const { name, position, createdAt, updatedAt, changeToken } = c.req.valid("json");
 
   const db = c.var.db;
   await withNextSeq(db, [
-    upsertUnlessDeleted(
+    upsertChange(
       db,
       categories,
+      { deviceId: c.var.deviceId, token: changeToken },
       { id, name, position, createdAt, updatedAt },
       { name, position, updatedAt },
     ),

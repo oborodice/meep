@@ -3,7 +3,7 @@ import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
 import { sendAll, withSendLock } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
-import { entry, memo, removeMemo, saveMemo, saveMemoSent } from "./test/memos";
+import { entry, failNextWrite, memo, removeMemo, saveMemo, saveMemoSent } from "./test/memos";
 import { saveImage } from "./test/images";
 import { memoImage } from "./test/memo";
 import { server } from "./test/server";
@@ -44,7 +44,9 @@ describe("送り終えたもの", () => {
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     const { id: _id, ...fields } = latest;
     // 新しいメモのため、全部の項目を変えたとして送る
-    expect(sent.bodies()).toEqual([{ ...fields, changed: [...MEMO_FIELDS] }]);
+    expect(sent.bodies()).toEqual([
+      { ...fields, changed: [...MEMO_FIELDS], changeToken: expect.any(String) },
+    ]);
     // ないとサーバが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);
@@ -84,7 +86,15 @@ describe("カテゴリ", () => {
 
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/app/categories/c"]);
-    expect(sent.bodies()).toEqual([{ name: "1回目", position: 2, createdAt: 10, updatedAt: 20 }]);
+    expect(sent.bodies()).toEqual([
+      {
+        name: "1回目",
+        position: 2,
+        createdAt: 10,
+        updatedAt: 20,
+        changeToken: expect.any(String),
+      },
+    ]);
     expect(sent.contentTypes()).toEqual(["application/json"]);
     expect(await getOutbox()).toEqual([]);
   });
@@ -280,7 +290,7 @@ describe("変えた項目", () => {
 
     await sendAll();
     const { id: _id, ...fields } = trashed;
-    expect(sent.bodies()).toEqual([{ ...fields, changed: ["trashedAt"] }]);
+    expect(sent.bodies()).toMatchObject([{ ...fields, changed: ["trashedAt"] }]);
   });
 });
 
@@ -307,7 +317,7 @@ describe("送れなかったもの", () => {
 
     await expect(sendAll()).rejects.toThrow(ErrorClass);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
-    expect(await getOutbox()).toEqual([entry("a", "patch"), entry("b", "patch")]);
+    expect(await getOutbox()).toMatchObject([entry("a", "patch"), entry("b", "patch")]);
   });
 
   // 400 以外の 4xx は、Cloudflare が上限・混雑等で返すもので、待てば通りうる
@@ -322,7 +332,7 @@ describe("送れなかったもの", () => {
         `Failed to send outbox entry: memos patch a (${status})`,
       );
       expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
-      expect(await getOutbox()).toEqual([entry("a", "patch"), entry("b", "patch")]);
+      expect(await getOutbox()).toMatchObject([entry("a", "patch"), entry("b", "patch")]);
     },
   );
 
@@ -333,11 +343,161 @@ describe("送れなかったもの", () => {
     await saveMemo(memo("a"));
 
     await expect(sendAll()).rejects.toThrow("Failed to fetch");
-    expect(await getOutbox()).toEqual([entry("a", "patch")]);
+    expect(await getOutbox()).toMatchObject([entry("a", "patch")]);
+  });
+});
+
+// サーバは、同じ印(changeToken)の変更を2度は書かない。届いていたかは、端末には分からない
+describe("応答が届かなかった変更", () => {
+  // 応答が届かないサーバ。recover を呼ぶと、応答が届くようになる
+  function unansweringServer() {
+    let lost = true;
+    const sent = server(() => {
+      if (lost) throw new TypeError("Failed to fetch");
+      return 204;
+    });
+    return { sent, recover: () => (lost = false) };
+  }
+  const sendWithoutAnswer = () => expect(sendAll()).rejects.toThrow("Failed to fetch");
+  // 送った変更の印と、変えた項目
+  const changes = (sent: ReturnType<typeof server>) =>
+    sent.bodies().map(({ changeToken, changed }) => ({ changeToken, changed }));
+
+  it.each([
+    ["メモ", () => saveMemo(memo("a")), () => saveMemo(memo("a", "次"))],
+    ["カテゴリ", () => saveCategory(category("a")), () => saveCategory(category("a", "次"))],
+  ])("%sを何度送り直しても、同じ印で送る。次の変更は、別の印で送る", async (_, save, edit) => {
+    const { sent, recover } = unansweringServer();
+    await save();
+    await sendWithoutAnswer();
+    await sendWithoutAnswer();
+    recover();
+    await sendAll();
+    await edit();
+    await sendAll();
+
+    const [first, second, third, next] = sent.bodies();
+    expect([second, third]).toEqual([first, first]);
+    expect(next.changeToken).not.toBe(first.changeToken);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  // まとめて1つの変更として送ると、手元で変えていない本文まで、ほかの端末の変更を戻してしまう
+  it("その後に手元で変えたら、前の変更を同じ印で送り直してから、後で変えた項目だけを別の印で送る", async () => {
+    const { sent, recover } = unansweringServer();
+    await saveMemo(memo("a", "書いた"));
+    await sendWithoutAnswer();
+    await saveMemo(memo("a", "書いた", { trashedAt: 5 }));
+    await sendWithoutAnswer();
+    await saveMemo(memo("a", "書いた", { trashedAt: 5, categoryId: "c" }));
+    recover();
+    await sendAll();
+
+    const [first, second, third, next] = changes(sent);
+    expect(first.changed).toEqual([...MEMO_FIELDS]);
+    expect(second).toEqual({
+      changeToken: first.changeToken,
+      changed: MEMO_FIELDS.filter((field) => field !== "trashedAt"),
+    });
+    expect(third).toEqual({
+      changeToken: first.changeToken,
+      changed: ["body", "createdAt", "updatedAt", "images"],
+    });
+    expect(next.changeToken).not.toBe(first.changeToken);
+    expect(next.changed).toEqual(["trashedAt", "categoryId"]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("前の変更の項目を、手元で全部変え直していたら、後の変更だけを送る", async () => {
+    const { sent, recover } = unansweringServer();
+    await saveMemoSent(memo("a", "前"));
+    await saveMemo(memo("a", "直した"));
+    await sendWithoutAnswer();
+    await saveMemo(memo("a", "また直した"));
+    recover();
+    await sendAll();
+
+    const [first, next, ...rest] = sent.bodies();
+    expect(next).toMatchObject({ body: "また直した", changed: ["body"] });
+    expect(next.changeToken).not.toBe(first.changeToken);
+    expect(rest).toEqual([]);
+  });
+
+  it("その後に同じ内容で保存し直しただけなら、前の変更だけを送り直す", async () => {
+    const { sent, recover } = unansweringServer();
+    await saveMemo(memo("a"));
+    await sendWithoutAnswer();
+    await saveMemo(memo("a"));
+    recover();
+    await sendAll();
+
+    const [first, ...rest] = sent.bodies();
+    expect(rest).toEqual([first]);
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("その後に手元で消したら、削除だけを送る", async () => {
+    const { sent, recover } = unansweringServer();
+    await saveMemo(memo("a"));
+    await sendWithoutAnswer();
+    await removeMemo("a");
+    recover();
+    await sendAll();
+
+    expect(sent.requests().slice(1)).toEqual(["DELETE /api/app/memos/a"]);
+  });
+
+  it("送り直しの応答で返った、置かれていない画像も、送り直す", async () => {
+    let answer: () => Response = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const sent = server((url) => (url.includes("/memos/") ? answer() : 204));
+    const images = [memoImage("x")];
+    await saveImage("x");
+    await saveMemo(memo("a", "a", { images }));
+    await sendWithoutAnswer();
+    await saveMemo(memo("a", "a", { images, trashedAt: 5 }));
+    answer = () => {
+      answer = () => Response.json({ missingImages: [] });
+      return Response.json({ missingImages: ["x"] });
+    };
+    await sendAll();
+
+    expect(sent.requests().slice(3)).toEqual([
+      "PATCH /api/app/memos/a",
+      "PATCH /api/app/memos/a",
+      "PUT /api/app/images/x/large",
+      "PUT /api/app/images/x/thumb",
+    ]);
+  });
+
+  // 容量の不足で覚えられないときに止めると、空きができるまで何も送れなくなる
+  it("送りかけたと覚えられなくても、送る", async () => {
+    silenceErrors();
+    const sent = server();
+    await saveMemo(memo("a"));
+    failNextWrite();
+
+    await sendAll();
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
+    expect(await getOutbox()).toEqual([]);
   });
 });
 
 describe("送っている間の変化", () => {
+  it("送っている間に変えた項目だけを、次に送る(送り終えた項目は、もう一度送らない)", async () => {
+    const images = [memoImage("x")];
+    const sent = server(async () => {
+      await saveMemo(memo("a", "a", { images, trashedAt: 5 }));
+      return 204;
+    });
+    await saveMemo(memo("a", "a", { images }));
+
+    await sendAll();
+    await sendAll();
+    expect(sent.bodies().map(({ changed }) => changed)).toEqual([[...MEMO_FIELDS], ["trashedAt"]]);
+  });
+
   it("送っている間に同じメモが編集されたら、送り終えても送信待ちを消さない(次に送る)", async () => {
     server(async () => {
       await saveMemo(memo("a", "送っている間の編集"));
@@ -451,7 +611,7 @@ describe("画像", () => {
 
     await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: images put i (500)");
     expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PUT /api/app/images/i/thumb"]);
-    expect(await getOutbox()).toEqual([entry("a", "patch"), entry("i", "put", "images")]);
+    expect(await getOutbox()).toMatchObject([entry("a", "patch"), entry("i", "put", "images")]);
 
     failing = false;
     await sendAll();

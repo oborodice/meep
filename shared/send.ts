@@ -2,10 +2,10 @@ import * as api from "./api";
 import {
   getCategory,
   getImage,
-  getMemo,
   getOutbox,
   removeOutboxEntry,
   requeueImages,
+  startSendingMemo,
   type OutboxEntry,
 } from "./db";
 import { IMAGE_KINDS } from "./image";
@@ -72,7 +72,18 @@ function rank({ store, op }: OutboxEntry): number {
 
 // 1件を送る。サーバに置かれていない画像を積み直したら true
 async function send(entry: OutboxEntry): Promise<boolean> {
-  const response = await request(entry);
+  if (entry.op !== "patch") return settle(entry, await request(entry));
+  const sending = await startSendingMemo(entry.id);
+  if (!sending) return false;
+  const { memo, token, changed, hasNewer } = sending;
+  const requeued = await settle({ ...entry, token }, await api.patchMemo(memo, changed, token));
+  // 前に送りかけた変更を片付けたら、その後の変更を続けて送る
+  const requeuedByNewer = hasNewer && (await send(entry));
+  return requeued || requeuedByNewer;
+}
+
+// 送った応答に合わせて、送信待ちを片付ける(entry の token は、送った変更のもの)
+async function settle(entry: OutboxEntry, response: Response | undefined): Promise<boolean> {
   // 送信待ちを読んだ後に削除された。削除の送信待ちに置き換わっているので、次に回す
   // (画像は、外されて端末から消えた。そのとき送信待ちからも外れているため、何もしない)
   if (!response) return false;
@@ -110,19 +121,17 @@ async function requeueMissingImages(entry: OutboxEntry, response: Response): Pro
   return missingImages.length > 0 && requeueImages(missingImages);
 }
 
-// 送信待ちを、メモ・カテゴリ・画像の API に送る。送る中身が端末にもうなければ、送らずに undefined を返す
-async function request(entry: OutboxEntry): Promise<Response | undefined> {
+// メモの追加・編集(patch)のほかの送信待ちを送る。送る中身が端末にもうなければ、送らずに undefined を返す
+async function request(
+  entry: Exclude<OutboxEntry, { op: "patch" }>,
+): Promise<Response | undefined> {
   const { id } = entry;
-  if (entry.op === "patch") {
-    const memo = await getMemo(id);
-    return memo && api.patchMemo(memo, entry.changed);
-  }
   if (entry.op === "delete") {
     return entry.store === "memos" ? api.deleteMemo(id) : api.deleteCategory(id);
   }
   if (entry.store === "images") return sendImage(id);
   const category = await getCategory(id);
-  return category && api.putCategory(category);
+  return category && api.putCategory(category, entry.token);
 }
 
 // 大きい画像とサムネイルを、順に置く。どちらかが失敗したら、残りは送らずにその応答を返す。

@@ -5,7 +5,7 @@ import { counters } from "./schema";
 
 // 変更のたびに、番号を1つ増やしてから書き込む(全部で1つのトランザクション)。
 // statement の中では、増やした番号を currentSeq で読む。1件ごとに増やすため、まとめて書いても番号は重ならない。
-// 1件の変更に、並べた statement を渡すと、同じ番号で書く(どれか1つだけが書き換える組み合わせのため。生き返らせない書き込みと、削除の届け直し等)
+// 1件の変更に、並べた statement を渡すと、同じ番号で書く(どれか1つだけが書き換える組み合わせのため。行の書き込みと、書かなかったときの届け直し等)
 // 名前は memos_seq のままだが、メモとカテゴリで共通に使う(名前を変えると、行の移し替えが要るため)
 export const SEQ_COUNTER = "memos_seq";
 export const currentSeq = sql`(SELECT ${counters.value} FROM ${counters} WHERE ${counters.name} = ${SEQ_COUNTER})`;

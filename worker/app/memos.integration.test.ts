@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { MEMO_FIELDS, type MemoPatchResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
-import { signIn, newId } from "../test/api";
+import { signIn, newId, onOtherDevice } from "../test/api";
 import { upload } from "../test/images";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { callMemosApi, find, memosSeq, pull, save, patchRaw, remove } from "../test/memos";
@@ -246,6 +246,44 @@ describe("追加と編集(PATCH)", () => {
   });
 });
 
+describe("応答が届かず、ほかの端末が変えた後に、同じ変更を送り直したとき", () => {
+  const values = {
+    body: ["最初", "送った", "ほかの端末"],
+    updatedAt: [1, 2, 3],
+    trashedAt: [null, 300, 400],
+    categoryId: [null, newId(), newId()],
+    images: [[], [image()], [image(), image()]],
+  } as const;
+  const editable = MEMO_FIELDS.filter((field) => field !== "createdAt");
+
+  it.each(editable)("作ったメモの %s を、ほかの端末が変えた値から戻さない", async (field) => {
+    const id = newId();
+    const [, sent, other] = values[field];
+    const creation = { ...memo, [field]: sent, changeToken: newId() };
+    await patchRaw(id, creation);
+    await onOtherDevice(async () => {
+      await patchRaw(id, { ...memo, [field]: other, changed: [field] });
+    });
+
+    expect((await patchRaw(id, creation)).status).toBe(200);
+    expect((await find(id))?.[field]).toEqual(other);
+  });
+
+  it.each(editable)("直した %s を、ほかの端末が変えた値から戻さない", async (field) => {
+    const id = newId();
+    const [first, sent, other] = values[field];
+    await patchRaw(id, { ...memo, [field]: first });
+    const edit = { ...memo, [field]: sent, changed: [field], changeToken: newId() };
+    await patchRaw(id, edit);
+    await onOtherDevice(async () => {
+      await patchRaw(id, { ...memo, [field]: other, changed: [field] });
+    });
+
+    expect((await patchRaw(id, edit)).status).toBe(200);
+    expect((await find(id))?.[field]).toEqual(other);
+  });
+});
+
 describe("消えたカテゴリに入れるメモ(カテゴリの削除を受け取る前の端末から)", () => {
   async function deletedCategory(): Promise<string> {
     const id = newId();
@@ -334,6 +372,15 @@ describe("置かれていない画像", () => {
     expect(await missing(id, { body: "直した", images: [absent], changed: ["body"] })).toEqual([]);
   });
 
+  // 前の応答が失われ、端末は、置かれていない画像をまだ知らない
+  it("もう書いた変更の送り直しでも、確かめる", async () => {
+    const id = newId();
+    const absent = image();
+    const change = { images: [absent], changeToken: newId() };
+    await missing(id, change);
+    expect(await missing(id, change)).toEqual([absent.id]);
+  });
+
   // 端末が、もうないメモのために画像を送り直さないように
   it("削除済みのメモでは、確かめない", async () => {
     const id = newId();
@@ -381,6 +428,11 @@ describe("削除(DELETE)", () => {
 });
 
 describe("受け付ける値", () => {
+  it("changeToken が UUID でなければ 400", async () => {
+    await expectInvalid(await patchRaw(newId(), { ...memo, changeToken: "x" }));
+    await expectInvalid(await patchRaw(newId(), { ...memo, changeToken: undefined }));
+  });
+
   it("ID が UUID でなければ 400(PATCH・DELETE とも)", async () => {
     await expectInvalid(await patchRaw("not-a-uuid", memo));
     await expectInvalid(await callMemosApi("/not-a-uuid", { method: "DELETE" }));

@@ -35,19 +35,30 @@ function fromStoredImage(stored: StoredImage): Blob {
 // 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
 type OutboxStore = SyncedStore | "images";
 
+// 送りかけたメモの変更。サーバに届いたかは、応答を受け取るまで分からない。届いていれば、同じ token の送り直しは
+// サーバが書かないため(ChangeToken。api.ts)、その後に手元で変えた分とは分けて、同じ token で送り直す
+// (まとめて新しい token で送ると、手元で変えていない項目まで、ほかの端末の変更を戻してしまう)。
+// changed は、送った項目のうち、その後に手元で変えていないもの(変えた項目は、後の変更として送るため、ここからは外す)
+type MemoAttempt = { token: string; changed: MemoField[] };
+
+// メモの、送り終えていない変更。changed には、送りかけた項目も入れる
+// (attempt を知らない古いタブが積み直して attempt を落としても、送りかけた項目が、送る項目から抜けないように)
+type MemoChange = { changed: MemoField[]; attempt?: MemoAttempt };
+
 // 送信待ちで、何をするか。store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
 // - patch(メモ): 変えた項目(changed)を、今の内容にする。changed は、送り終えるまでに変えた項目の名前(積み直すたびに足し合わせる)。
-//   サーバは、この項目だけを書き換える(PATCH)
+//   サーバは、この項目だけを書き換える(PATCH)。attempt は、送りかけて、まだ応答を受け取っていない変更(MemoAttempt)
 // - put(カテゴリ・画像): 丸ごと今の内容にする(PUT)。画像は、大きい画像とサムネイルの両方を置く
 // - delete(メモ・カテゴリ): 消す。画像では使わない(外した画像は、端末から消すときに送信待ちからも外し、サーバでは定期処理が消す)
 type OutboxOp =
-  | { store: "memos"; op: "patch"; changed: MemoField[] }
+  | ({ store: "memos"; op: "patch" } & MemoChange)
   | { store: "categories" | "images"; op: "put" }
   | { store: SyncedStore; op: "delete" };
 
 // 送信待ち。メモ・カテゴリ・画像ごとに最新の1件だけ持つ(同じものを何度変えても上書きされて1件のまま)。
 // 中身は持たず、送るときに store から最新の内容を読む。
 // token は積むたびに変わる。送っている間に積み直されたかを見分け、新しい変更を消さないために使う。
+// メモ・カテゴリでは、変更の印(ChangeToken)としてサーバにも送る。
 // queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)
 export type OutboxEntry = OutboxOp & { id: string; token: string; queuedAt: number };
 
@@ -328,11 +339,47 @@ export async function getOutbox(): Promise<OutboxEntry[]> {
   return (await connection()).getAll("outbox");
 }
 
-// 送り終えた送信待ちを消す。送っている間に同じものが積み直されていたら(token が違えば)消さない
-export async function removeOutboxEntry(entry: OutboxEntry): Promise<void> {
+// メモを送り始める。送る内容と、送りかけた変更のほかに、その後の変更も残っているか(hasNewer)を返す。
+// 送りかけた変更があれば、先にそれを送り直す。なければ、今の変更を、送りかけたと覚えてから送る。
+// 端末にもうない・もう送り終えたなら undefined
+export async function startSendingMemo(
+  id: string,
+): Promise<(MemoAttempt & { memo: Memo; hasNewer: boolean }) | undefined> {
+  const tx = (await connection()).transaction(["memos", "outbox"], "readwrite");
+  const outbox = tx.objectStore("outbox");
+  const [memo, entry] = await Promise.all([tx.objectStore("memos").get(id), outbox.get(id)]);
+  if (!memo || entry?.op !== "patch") return undefined;
+
+  const { token, changed, attempt } = entry;
+  if (attempt && attempt.changed.length > 0)
+    return { ...attempt, memo, hasNewer: attempt.token !== token };
+  try {
+    await untilDone(tx, () => outbox.put({ ...entry, attempt: { token, changed } }));
+  } catch (error) {
+    // 覚えられなくても(容量の不足等)送る。止めると、空きができるまで何も送れなくなるため
+    console.error(error);
+  }
+  return { token, changed, memo, hasNewer: false };
+}
+
+function without(fields: readonly MemoField[], removed: readonly MemoField[]): MemoField[] {
+  return fields.filter((field) => !removed.includes(field));
+}
+
+// 送り終えた変更を、送信待ちから消す。送っている間・送りかけた後に積み直されていたら(token が違えば)、
+// 送り終えた項目だけを外し、その後の変更は残す
+export async function removeOutboxEntry({
+  id,
+  token,
+}: Pick<OutboxEntry, "id" | "token">): Promise<void> {
   const tx = (await connection()).transaction("outbox", "readwrite");
-  const current = await tx.store.get(entry.id);
-  if (current?.token === entry.token) await tx.store.delete(entry.id);
+  const current = await tx.store.get(id);
+  if (current?.token === token) await tx.store.delete(id);
+  else if (current?.op === "patch" && current.attempt?.token === token) {
+    const { attempt, ...newer } = current;
+    const changed = without(current.changed, attempt.changed);
+    await (changed.length > 0 ? tx.store.put({ ...newer, changed }) : tx.store.delete(id));
+  }
   await tx.done;
 }
 
@@ -486,10 +533,16 @@ export async function requeueImages(ids: readonly string[]): Promise<boolean> {
   return untilDone(tx, queue);
 }
 
-// まだ送っていない前の変更(current)に、今回変えた項目を足し合わせる。前が削除・なしなら、今回の分だけ
-function mergeChanged(current: OutboxEntry | undefined, changed: MemoField[]): MemoField[] {
-  if (current?.op !== "patch") return changed;
-  return MEMO_FIELDS.filter((field) => current.changed.includes(field) || changed.includes(field));
+// まだ送り終えていない前の変更(current)に、今回変えた項目を足し合わせる。前が削除・なしなら、今回の分だけ
+function mergeChange(current: OutboxEntry | undefined, changed: MemoField[]): MemoChange {
+  if (current?.op !== "patch") return { changed };
+  const { attempt } = current;
+  return {
+    changed: MEMO_FIELDS.filter(
+      (field) => current.changed.includes(field) || changed.includes(field),
+    ),
+    ...(attempt && { attempt: { ...attempt, changed: without(attempt.changed, changed) } }),
+  };
 }
 
 // 前に端末にあったメモ(before)から、変わった項目の名前。端末になかった(新しいメモ)なら全部
@@ -527,7 +580,7 @@ export function putMemo(
     },
     (written, current) =>
       written
-        ? { store: "memos", op: "patch", changed: mergeChanged(current, written.changed) }
+        ? { store: "memos", op: "patch", ...mergeChange(current, written.changed) }
         : undefined,
   ).then((written): PutMemoResult => {
     if (written === null) return { kind: "gone" };
