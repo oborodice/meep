@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import type { ClassValue } from "svelte/elements";
   import IconButton from "../../ui/IconButton.svelte";
   import { bodyOrPicker, cardBodyOf } from "../card-list-focus";
@@ -34,6 +35,7 @@
 {#if collapsible.long}
   {@const action = collapsible.expanded ? "折りたたむ" : "全て表示"}
   <IconButton
+    icon={ChevronDownIcon}
     label="{name}を{action}"
     title={action}
     size="sm"
@@ -41,7 +43,5 @@
     iconClass={{ "rotate-180": collapsible.expanded }}
     onclick={() => collapsible.toggle(card())}
     bind:element={button}
-  >
-    <path d="m6 9 6 6 6-6" />
-  </IconButton>
+  />
 {/if}

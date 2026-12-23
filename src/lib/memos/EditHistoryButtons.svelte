@@ -1,4 +1,7 @@
 <script lang="ts">
+  import RedoIcon from "@lucide/svelte/icons/redo";
+  import UndoIcon from "@lucide/svelte/icons/undo";
+  import type { IconDrawing } from "../ui/Icon.svelte";
   import IconButton from "../ui/IconButton.svelte";
   import { keepFocus } from "../focus/keep-focus";
   import type { EditHistory } from "./edit-history.svelte";
@@ -9,24 +12,10 @@
 </script>
 
 <!-- 続けて打てるように、押しても入力欄を選んだままにする -->
-{#snippet button(label: string, enabled: boolean, onclick: () => void, head: string, curve: string)}
-  <IconButton {label} size="md" inactive={!enabled} onpointerdown={keepFocus} {onclick}>
-    <path d={head} /><path d={curve} />
-  </IconButton>
+{#snippet button(label: string, enabled: boolean, onclick: () => void, icon: IconDrawing)}
+  <IconButton {icon} {label} size="md" inactive={!enabled} onpointerdown={keepFocus} {onclick} />
 {/snippet}
 
-<!-- 取り消しは左へ、やり直しは右へ曲がる矢印(矢じりと、曲がった線) -->
-{@render button(
-  "取り消し",
-  history.canUndo,
-  () => history.undo(),
-  "M3 7v6h6",
-  "M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13",
-)}
-{@render button(
-  "やり直し",
-  history.canRedo,
-  () => history.redo(),
-  "M21 7v6h-6",
-  "M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7",
-)}
+<!-- 取り消しは左へ、やり直しは右へ曲がる矢印 -->
+{@render button("取り消し", history.canUndo, () => history.undo(), UndoIcon)}
+{@render button("やり直し", history.canRedo, () => history.redo(), RedoIcon)}

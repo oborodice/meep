@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ImageIcon from "@lucide/svelte/icons/image";
   import IconButton from "../../ui/IconButton.svelte";
   import { keepFocus } from "../../focus/keep-focus";
   import type { Attachments } from "./attachments.svelte";
@@ -23,6 +24,7 @@
      disabled にすると、選択がボタンから外れ、カードでは、離れた扱いで空のカードを消してしまったため)。
      縮めている間は、アイコンを回る印に替える(押せないことと、待っていることが分かるように) -->
 <IconButton
+  icon={ImageIcon}
   label="画像を添付"
   size="md"
   busy={attachments.resizing}
@@ -30,11 +32,7 @@
   data-image-pick
   onpointerdown={keepFocus}
   onclick={() => fileInput.click()}
->
-  <path
-    d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"
-  />
-</IconButton>
+/>
 <input
   class="hidden"
   type="file"

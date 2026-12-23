@@ -1,10 +1,13 @@
+import CheckIcon from "@lucide/svelte/icons/check";
+import PlusIcon from "@lucide/svelte/icons/plus";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
-import IconWithLine from "../../test/IconWithLine.svelte";
+import Icon from "./Icon.svelte";
+import { drawingOf } from "../../test/drawing";
 
-// 縦の線1本を渡したアイコン
+// 「+」の絵を渡したアイコン
 async function show(props: { size: "sm" | "md"; class?: string }): Promise<SVGSVGElement> {
-  const { container } = await render(IconWithLine, props);
+  const { container } = await render(Icon, { icon: PlusIcon, ...props });
   return container.querySelector("svg")!;
 }
 
@@ -27,10 +30,10 @@ it("線は文字の色で、太さ2・端と角を丸める。中は塗らない
   expect(svg.getAttribute("viewBox")).toBe("0 0 24 24");
 });
 
-it("渡した線を、SVG の線として描く", async () => {
-  const path = (await show({ size: "sm" })).querySelector("path")!;
-  expect(path).toBeInstanceOf(SVGPathElement);
-  expect(path.getAttribute("d")).toBe("M12 5v14");
+it("渡した絵を描く", async () => {
+  const { innerHTML } = await show({ size: "sm" });
+  expect(innerHTML).toBe(drawingOf(PlusIcon));
+  expect(innerHTML).not.toBe(drawingOf(CheckIcon));
 });
 
 it("読み上げでは読まない(名前はボタンの側に付ける)", async () => {

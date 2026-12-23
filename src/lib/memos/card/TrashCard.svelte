@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { TRASH_BIN } from "../../ui/Icon.svelte";
+  import ArchiveArrowUpIcon from "@lucide/svelte/icons/archive-arrow-up";
+  import TrashIcon from "@lucide/svelte/icons/trash";
   import IconButton from "../../ui/IconButton.svelte";
   import ConfirmDialog from "../../ui/ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
@@ -43,30 +44,24 @@
     <div class="flex items-start gap-2">
       <CardBody body={memo.body} card={() => article} readonly />
       <div class="flex pointer-fine:gap-1">
-        <!-- ゴミ箱から上へ出る矢印(隣の「完全削除」と同じゴミ箱の形で、ゴミ箱から出すと分かるように。
+        <!-- 箱から上へ出る矢印(しまった所から出すと分かるように。
              曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->
         <IconButton
+          icon={ArchiveArrowUpIcon}
           label="{name}を復元"
           title="復元"
           size="sm"
           onclick={() => leave(() => memos.restore(memo.id), "ゴミ箱から戻しました。")}
-        >
-          <path d={TRASH_BIN} />
-          <path d="M12 17v-6" />
-          <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
-        </IconButton>
-        <!-- ×の入ったゴミ箱(Keep・Gmail の「完全に削除」と同じ形。ゴミ箱の中で、ゴミ箱に入れるのではなく、ゴミ箱からも消すと分かるように) -->
+        />
+        <!-- ゴミ箱の形(メモをゴミ箱に入れるボタンは「×」のため、入れるのではなく消すボタンだと見分けられる) -->
         <IconButton
+          icon={TrashIcon}
           label="{name}を完全削除"
           title="完全削除"
           size="sm"
           class="text-error"
           onclick={() => deleteDialog.open()}
-        >
-          <path d={TRASH_BIN} />
-          <path d="m10 11 4 4" />
-          <path d="m14 11-4 4" />
-        </IconButton>
+        />
       </div>
     </div>
     <CardThumbnails memoId={memo.id} images={memo.images} {name} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
   import { prefersReducedMotion } from "svelte/motion";
   import IconButton from "../ui/IconButton.svelte";
   import { syncNow } from "./sync";
@@ -24,6 +25,7 @@
      動きを減らす設定の端末では回さず、アイコンを回る印に替える(押せない見た目だけでは伝わらないため。BusyLabel と同じ理由。
      印は、動きを減らす設定では止まる。app.css)。結果は同期の知らせ(SyncStatus.svelte。画面の下に重ねて出す)に出す -->
 <IconButton
+  icon={RefreshIcon}
   label="同期"
   size="md"
   iconClass={{ "motion-safe:animate-spin text-base-content": syncing }}
@@ -31,9 +33,4 @@
   inactive={syncing}
   aria-busy={syncing}
   {onclick}
->
-  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-  <path d="M21 3v5h-5" />
-  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-  <path d="M8 16H3v5" />
-</IconButton>
+/>
