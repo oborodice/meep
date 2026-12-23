@@ -19,9 +19,11 @@
     "relative before:absolute before:inset-y-2 before:left-1 before:w-[3px] before:rounded-full before:bg-base-content",
     "forced-colors:before:bg-[CanvasText] forced-colors:before:forced-color-adjust-none",
   ].join(" ");
-  // 指で触る端末(スマホ)では、行を指で押しやすい高さにする(app.css の touch の大きさ)。
+  // どの行にも付ける、行の高さ。文字の1行を 20px にし、上下の余白(6px ずつ)と合わせて、名前の入力欄と同じ 32px にする
+  // (daisyUI の一覧のままの 21px では 1px 高く、行が入力欄に変わると、下の行が動いたため)。
+  // 指で触る端末(スマホ)では、指で押しやすい高さにする(app.css の touch の大きさ)。
   // daisyUI の一覧の行は、中身を上に寄せるため、真ん中に置き直す
-  const TOUCH_ROW = "not-pointer-fine:min-h-touch not-pointer-fine:content-center";
+  const ROW_HEIGHT = "leading-5 not-pointer-fine:min-h-touch not-pointer-fine:content-center";
 
   // 画面を選んだ後に呼ぶ(狭い画面で、引き出したサイドバーを閉じるため)
   let { onnavigate }: { onnavigate: () => void } = $props();
@@ -101,7 +103,7 @@
     {:else}
       <a
         href={route.path(to)}
-        class={[TOUCH_ROW, active && CURRENT_ROW, category && "pr-18 not-pointer-fine:pr-24"]}
+        class={[ROW_HEIGHT, active && CURRENT_ROW, category && "pr-18 not-pointer-fine:pr-24"]}
         aria-current={active ? "page" : undefined}
         title={name}
         onclick={(e) => go(e, to)}
@@ -166,7 +168,7 @@
       {:else}
         <button
           type="button"
-          class={["text-sm leading-5 text-base-content/70", TOUCH_ROW]}
+          class={["text-sm text-base-content/70", ROW_HEIGHT]}
           onclick={() => (adding = true)}
           bind:this={addButton}
         >
