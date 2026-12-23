@@ -1,6 +1,7 @@
 // <file> の中の <search>(1か所だけ)を <replace> に置き換えて壊し、テストを流して、元に戻す。
 // テストが落ちれば、そのテストは壊れたコードを見つけられる。--list は、壊し方の一覧を1つずつ試す
 import { readFileSync, writeFileSync } from "node:fs";
+import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "./args.ts";
 import { failureText, printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
@@ -129,11 +130,12 @@ export function checkList(
   return { report: lines.join("\n"), allCaught: counts.caught === list.length };
 }
 
-// Ctrl-C はテストにも届き、テストはそこで止まる
+// Ctrl-C はテストにも届き、テストはそこで止まる。
+// Vitest は、出力を画面に出さないときも色を付けるため、行の始まりで見分けられるように色を外す
 function runVitest(shell: Shell, testFiles: string[]): TestRun {
   const { succeeded, output, stopped } = shell.attempt("npx", ["vitest", "run", ...testFiles]);
   if (stopped) throw new Error("stopped during this break");
-  return { passed: succeeded, output };
+  return { passed: succeeded, output: stripVTControlCharacters(output) };
 }
 
 // 壊し方を1つ試す。見つからなければ 1、試せなければ 2

@@ -252,6 +252,18 @@ describe("main", () => {
     );
   });
 
+  it("テストの出力に色が付いていても、見つけたテストを、色を外して出す", () => {
+    const output = [
+      "\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m \u001b[30m\u001b[42m unit \u001b[49m\u001b[39m a.test.ts\u001b[2m > \u001b[22m上限を守る",
+      "",
+      "\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m",
+    ].join("\n");
+    expect(main([file, "<", "<=", "a.test.ts"], vitestShell({ ...CAUGHT, output }))).toBe(0);
+    expect(console.log).toHaveBeenCalledWith(
+      "caught: the tests fail with the break\n FAIL   unit  a.test.ts > 上限を守る",
+    );
+  });
+
   it("壊し方を1つ渡し、テストが見つけなければ、1 で終わる", () => {
     expect(main([file, "<", "<=", "a.test.ts"], vitestShell(MISSED))).toBe(1);
   });
