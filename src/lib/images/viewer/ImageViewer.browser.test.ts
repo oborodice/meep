@@ -20,9 +20,10 @@ import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
+import { overlaps } from "../../../test/overlaps";
 import { tooltipText } from "../../../test/tooltip";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
-import { fakeTouchPointer } from "../../../test/touch";
+import { emulateTouchScreen, fakeTouchPointer, touchSize } from "../../../test/touch";
 
 // マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
 vi.mock("../../focus/pointer", { spy: true });
@@ -200,6 +201,53 @@ it("前へ・次へは、画面の縦の真ん中の、左右の端に出す(画
     if (side === "left") expect(box.left).toBeLessThan(16);
     else expect(window.innerWidth - box.right).toBeLessThan(16);
   }
+});
+
+describe("ボタンの大きさ", () => {
+  const sizes = async () => {
+    await show(1);
+    return [closeButton, previous, next].map((button) => {
+      const { width, height } = button.element().getBoundingClientRect();
+      return { width, height };
+    });
+  };
+
+  it("指で触る端末(スマホ)では、指で押す大きさにする", async () => {
+    await emulateTouchScreen();
+    const touch = { width: touchSize(), height: touchSize() };
+    expect(await sizes()).toEqual([touch, touch, touch]);
+  });
+
+  it("マウスが主の端末(PC)では、小さいまま", async () => {
+    for (const { width, height } of await sizes()) {
+      expect(width).toBeLessThan(touchSize());
+      expect(height).toBeLessThan(touchSize());
+    }
+  });
+});
+
+it.each([
+  ["マウスが主の端末(PC)", async () => {}],
+  ["指で触る端末(スマホ)", emulateTouchScreen],
+])("%sで、画像を出す所は、どのボタンにも重ならない", async (_, device) => {
+  await device();
+  await show(1);
+  await expect.element(drawn(2)).toBeInTheDocument();
+  const picture = drawn(2).element().getBoundingClientRect();
+  for (const button of [previous, next, downloadButton, closeButton]) {
+    expect(overlaps(picture, button.element().getBoundingClientRect())).toBe(false);
+  }
+});
+
+it("指で触る端末(スマホ)では、何枚目かの文字と右上のボタンの、縦の真ん中を揃える", async () => {
+  await emulateTouchScreen();
+  await show(1);
+  const middle = (element: Element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return (top + bottom) / 2;
+  };
+  const counter = middle(dialog.getByText("2 / 3").element());
+  expect(Math.abs(counter - middle(closeButton.element()))).toBeLessThan(1);
 });
 
 it("閉じる・前へ・次へは、マウスを重ねた・キーボードで選んだときにも名前を出す(記号だけでは何をするか分かりにくいため)", async () => {
