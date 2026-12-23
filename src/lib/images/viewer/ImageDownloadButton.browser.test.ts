@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { webp } from "../../../test/images";
@@ -6,8 +6,7 @@ import ImageDownloadButton from "./ImageDownloadButton.svelte";
 import { loadImageToSave, saveImage } from "./save-image";
 import { quietPeriod } from "../../../test/wait";
 import { tooltipText } from "../../../test/tooltip";
-import { placement, spinner } from "../../../test/placement";
-import { emulateTouchScreen, touchSize } from "../../../test/touch";
+import { spinner } from "../../../test/placement";
 
 // 画像の読み方と保存の仕方は差し替える(どちらも save-image のテストで確かめている)
 vi.mock("./save-image", async (importOriginal) => ({
@@ -28,26 +27,6 @@ it("マウスを重ねた・キーボードで選んだときにも、名前を�
   vi.mocked(loadImageToSave).mockResolvedValue(webp());
   await render(ImageDownloadButton, { memoId: "m", id: "a" });
   expect(await tooltipText(button)).toBe("ダウンロード");
-});
-
-describe("大きさ", () => {
-  const size = async () => {
-    vi.mocked(loadImageToSave).mockResolvedValue(webp());
-    await render(ImageDownloadButton, { memoId: "m", id: "a" });
-    const { width, height } = button.element().getBoundingClientRect();
-    return { width, height };
-  };
-
-  it("指で触る端末(スマホ)では、指で押す大きさにする", async () => {
-    await emulateTouchScreen();
-    expect(await size()).toEqual({ width: touchSize(), height: touchSize() });
-  });
-
-  it("マウスが主の端末(PC)では、小さいまま", async () => {
-    const { width, height } = await size();
-    expect(width).toBeLessThan(touchSize());
-    expect(height).toBeLessThan(touchSize());
-  });
 });
 
 it("大きい画像を読み終えるまでは押せず、読めたら押せる。押すと、その画像を名前を付けて保存する", async () => {
@@ -82,23 +61,17 @@ it("画像が替わって読み直している間も、選択はボタンに残�
   expect(saveImage).not.toHaveBeenCalled();
 });
 
-it("読んでいる間は、色だけでなく、アイコンを回る印に替える(読み上げず、ボタンの大きさも変えない)。読めたら戻す", async () => {
+// 回る印の大きさ・色は、IconButton のテストで確かめている
+it("読んでいる間は、色だけでなく、アイコンを回る印に替える。読めたら戻す", async () => {
   const { promise, resolve: finish } = Promise.withResolvers<Blob>();
   vi.mocked(loadImageToSave).mockReturnValue(promise);
   await render(ImageDownloadButton, { memoId: "m", id: "a" });
   await expect.element(button).toHaveAttribute("aria-busy", "true");
-  const busy = placement(button.element());
-  const mark = spinner(button.element())!;
-  expect(mark.getBoundingClientRect().width).toBeGreaterThan(0);
-  expect(mark.closest("[aria-hidden='true']")).not.toBeNull();
-  // 印は、押せないボタンの薄い色ではなく、大きく見る画面の文字と同じ白(暗い背景の上で、薄いと見えないため)
-  expect(getComputedStyle(mark).color).toBe("rgb(255, 255, 255)");
-  await expect.element(button).toHaveAccessibleName("ダウンロード");
+  expect(spinner(button.element())).not.toBeNull();
   finish(webp());
   await expect.element(button).toHaveAttribute("aria-busy", "false");
   expect(spinner(button.element())).toBeNull();
   expect(button.element().querySelector("svg")).not.toBeNull();
-  expect(placement(button.element())).toEqual(busy);
 });
 
 it("読めなかったら(オフラインで端末にもない・通信の失敗等)、押せないまま。読んでいる間とは分け、待っているとは伝えない", async () => {

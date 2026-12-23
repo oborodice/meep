@@ -1,7 +1,6 @@
 <script lang="ts">
   import DownloadIcon from "@lucide/svelte/icons/download";
-  import Icon from "../../ui/Icon.svelte";
-  import { tooltip } from "../../ui/tooltip";
+  import IconButton from "../../ui/IconButton.svelte";
   import { imageFileName, loadImageToSave, saveImage } from "./save-image";
 
   // 大きく見る画面で、今出している画像(メモに添付した画像)を端末に保存するボタン。
@@ -32,22 +31,13 @@
   }
 </script>
 
-<!-- 閉じるボタンと同じ形・大きさにする。
-     読めるまでは押せなくする(disabled にはしない。app.css の、押せないボタンの決まり。画像を移ると読み直すため)。
-     読んでいる間は、読めなかったときと分けて、待っていることを読み上げに伝え、アイコンを回る印に替える(色だけでなく分かるように)。
-     印は薄い色にせず(BusyLabel と同じ理由)、大きく見る画面の文字と同じ白にする -->
-<button
-  class="btn btn-circle not-pointer-fine:size-touch"
-  type="button"
-  aria-label="ダウンロード"
-  {@attach tooltip()}
-  aria-disabled={!blob}
-  aria-busy={loading}
+<!-- 読めるまでは押せなくする。読んでいる間は、読めなかったときと分けて、待っていることを伝える -->
+<IconButton
+  icon={DownloadIcon}
+  label="ダウンロード"
+  size="md"
+  variant="viewer"
+  inactive={!blob}
+  busy={loading}
   {onclick}
->
-  {#if loading}
-    <span class="loading loading-spinner loading-sm text-white" aria-hidden="true"></span>
-  {:else}
-    <Icon icon={DownloadIcon} size="md" />
-  {/if}
-</button>
+/>
