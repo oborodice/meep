@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Icon, { DOWNLOAD } from "../../ui/Icon.svelte";
+  import DownloadIcon from "@lucide/svelte/icons/download";
+  import Icon from "../../ui/Icon.svelte";
   import { tooltip } from "../../ui/tooltip";
   import { imageFileName, loadImageToSave, saveImage } from "./save-image";
 
@@ -47,6 +48,6 @@
   {#if loading}
     <span class="loading loading-spinner loading-sm text-white" aria-hidden="true"></span>
   {:else}
-    <Icon size="md"><path d={DOWNLOAD} /></Icon>
+    <Icon icon={DownloadIcon} size="md" />
   {/if}
 </button>

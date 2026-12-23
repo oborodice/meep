@@ -1,7 +1,8 @@
 <script lang="ts">
+  import CheckIcon from "@lucide/svelte/icons/check";
+  import XIcon from "@lucide/svelte/icons/x";
   import TooLongAlert, { tooLongInput } from "../TooLongAlert.svelte";
   import { onDestroy } from "svelte";
-  import { CROSS } from "../../ui/Icon.svelte";
   import IconButton from "../../ui/IconButton.svelte";
   import { Attachments } from "../../images/attach/attachments.svelte";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
@@ -188,9 +189,7 @@
         <OpenLinkBubble {bubble} />
       </CardBody>
       <!-- 読み上げの名前に、どのメモかを入れる(カードごとにあるため。吹き出しは、見て分かるため「削除」だけ) -->
-      <IconButton label="{name}を削除" title="削除" size="sm" onclick={trash}>
-        <path d={CROSS} />
-      </IconButton>
+      <IconButton icon={XIcon} label="{name}を削除" title="削除" size="sm" onclick={trash} />
     </div>
     <CardThumbnails
       memoId={memo.id}
@@ -220,13 +219,12 @@
                  選択はカードの行に移す(本文ではないため、キーボードが閉じる。追加したカードと同じ)。離れたときの処理は、ほかの所へ離れたときと同じ。
                  押す間は本文を選んだままにする(押した瞬間にキーボードが閉じて、ボタンがずれないように) -->
             <IconButton
+              icon={CheckIcon}
               label="完了"
               size="md"
               onpointerdown={keepFocus}
               onclick={() => focusCardRow(memo.id)}
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </IconButton>
+            />
           {/if}
         </div>
         {#if focus.selected}

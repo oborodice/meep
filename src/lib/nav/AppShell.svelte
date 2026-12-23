@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MenuIcon from "@lucide/svelte/icons/menu";
   import { tick, type Snippet } from "svelte";
   import { APP_NAME } from "../app-name";
   import { MediaQuery } from "svelte/reactivity";
@@ -26,9 +27,6 @@
     notices,
   }: { actions: Snippet; children: Snippet; notices?: Snippet<[actionsCovered: boolean]> } =
     $props();
-
-  // 三本線(開け閉めのボタンの絵)
-  const MENU = "M4 6h16M4 12h16M4 18h16";
 
   // 狭い画面で、サイドバーを引き出しているか。いつも閉じて始める
   let drawerOpen = $state(false);
@@ -189,6 +187,7 @@
   </a>
   <!-- 開け閉めのボタン。狭い画面と広い画面で、どちらかだけを出す(覚える状態が違うため) -->
   <IconButton
+    icon={MenuIcon}
     label="メニュー"
     size="md"
     class="md:hidden"
@@ -196,10 +195,9 @@
     onclick={() => (drawerOpen = !drawerOpen)}
     bind:element={narrowMenu}
     onfocusout={focusMenuIfHidden}
-  >
-    <path d={MENU} />
-  </IconButton>
+  />
   <IconButton
+    icon={MenuIcon}
     label="メニュー"
     size="md"
     class="hidden md:inline-flex"
@@ -207,9 +205,7 @@
     onclick={toggleSidebar}
     bind:element={wideMenu}
     onfocusout={focusMenuIfHidden}
-  >
-    <path d={MENU} />
-  </IconButton>
+  />
   <PageTitle {title} />
   <RouteAnnouncer {title} />
   <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->

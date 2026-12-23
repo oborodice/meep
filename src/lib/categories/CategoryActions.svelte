@@ -1,8 +1,9 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
+  import TrashIcon from "@lucide/svelte/icons/trash";
   import type { Category } from "#shared/category";
   import { inCategory } from "#shared/memo";
-  import Icon, { TRASH_BIN } from "../ui/Icon.svelte";
+  import Icon, { type IconDrawing } from "../ui/Icon.svelte";
   import ConfirmDialog from "../ui/ConfirmDialog.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
@@ -36,12 +37,12 @@
   }
 </script>
 
-<!-- アイコンだけのボタン。label: 読み上げの名前。title: 吹き出し(マウスを乗せた・キーボードで選んだとき)の名前。icon: アイコンの線。
+<!-- アイコンだけのボタン。label: 読み上げの名前。title: 吹き出し(マウスを乗せた・キーボードで選んだとき)の名前。icon: アイコンの絵。
      色は行の文字色に合わせる。マウスを乗せた・選んだときの背景も、決まった灰色ではなく行の文字色を薄く重ねる
      (今の画面の行は青く塗っていて、決まった灰色を重ねると、そこだけ浮いて見えるため)。
      背景は、ボタン(押せる広さ。行と同じ高さ)ではなく、内側の一回り小さい枠に塗る。ボタンに塗ると、行の上下の端まで届き、
      行からはみ出しそうに見えたため -->
-{#snippet iconButton(label: string, title: string, onclick: () => void, icon: Snippet)}
+{#snippet iconButton(label: string, title: string, onclick: () => void, icon: IconDrawing)}
   <button
     type="button"
     class="group/icon btn btn-square btn-ghost btn-sm text-current not-pointer-fine:size-touch hover:bg-transparent"
@@ -52,26 +53,15 @@
     <span
       class="grid size-6 place-items-center rounded-field group-hover/icon:bg-current/15 group-focus-visible/icon:bg-current/15"
     >
-      <Icon size="sm">
-        {@render icon()}
-      </Icon>
+      <Icon {icon} size="sm" />
     </span>
   </button>
 {/snippet}
 
-{#snippet pencil()}
-  <path d="M12 20h9" />
-  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-{/snippet}
-
-{#snippet trash()}
-  <path d={TRASH_BIN} />
-{/snippet}
-
 <!-- 読み上げの名前にカテゴリの名前を入れる(行ごとにあるため。また、メモのカードの削除(×)と同じ名前にならないように) -->
 <div class="flex">
-  {@render iconButton(`「${category.name}」の名前を変更`, "名前を変更", onrename, pencil)}
-  {@render iconButton(`「${category.name}」を削除`, "削除", askRemove, trash)}
+  {@render iconButton(`「${category.name}」の名前を変更`, "名前を変更", onrename, PencilIcon)}
+  {@render iconButton(`「${category.name}」を削除`, "削除", askRemove, TrashIcon)}
 </div>
 
 <!-- 削除。中のメモはゴミ箱に移ることを伝え、確かめてから消す -->

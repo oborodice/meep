@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PlusIcon from "@lucide/svelte/icons/plus";
   import type { Category } from "#shared/category";
   import Icon from "../ui/Icon.svelte";
   import AddCategory from "../categories/AddCategory.svelte";
@@ -170,9 +171,7 @@
           onclick={() => (adding = true)}
           bind:this={addButton}
         >
-          <Icon size="sm">
-            <path d="M12 5v14M5 12h14" />
-          </Icon>
+          <Icon icon={PlusIcon} size="sm" />
           カテゴリを追加
         </button>
       {/if}

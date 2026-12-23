@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
-import WarningIcon, { WARNING } from "./WarningIcon.svelte";
+import { leadingWarning } from "../../test/warning";
+import WarningIcon from "./WarningIcon.svelte";
 
 // 1行の高さ(14pxの文字の行の高さ。px)
 const LINE = 20;
@@ -18,7 +19,7 @@ async function showWithText(rowClass: string) {
 
 it("「!」の入った三角を、16pxで描く", async () => {
   const { icon } = await showWithText("flex gap-1.5");
-  expect(icon.querySelector("path")!.getAttribute("d")).toBe(WARNING);
+  expect(leadingWarning(icon.parentElement!)).toBe(icon);
   const box = icon.getBoundingClientRect();
   expect([box.width, box.height]).toEqual([16, 16]);
 });

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import CloudUploadIcon from "@lucide/svelte/icons/cloud-upload";
   import Icon from "../ui/Icon.svelte";
+
   // 読み上げ(aria-label)と、広い画面でマウスを重ねたとき(title)に出す言葉。
   // title だけでも読み上げに使われるが、title を読まない読み上げの仕組みもあるため、両方に付ける
   const LABEL = "未送信";
@@ -18,10 +20,6 @@
   class="absolute top-2.5 -right-2.5 z-10 flex rounded-full border border-line bg-base-100 p-0.5 max-md:pointer-events-none"
 >
   <span class="text-base-content/70" role="img" aria-label={LABEL} title={LABEL}>
-    <Icon size="sm">
-      <path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9" />
-      <path d="M12 21v-8" />
-      <path d="m9 16 3-3 3 3" />
-    </Icon>
+    <Icon icon={CloudUploadIcon} size="sm" />
   </span>
 </span>

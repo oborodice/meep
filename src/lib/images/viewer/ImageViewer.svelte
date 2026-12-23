@@ -1,6 +1,9 @@
 <script lang="ts">
+  import ChevronLeftIcon from "@lucide/svelte/icons/chevron-left";
+  import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+  import XIcon from "@lucide/svelte/icons/x";
   import { onMount } from "svelte";
-  import Icon, { CROSS } from "../../ui/Icon.svelte";
+  import Icon, { type IconDrawing } from "../../ui/Icon.svelte";
   import { emptyMessage, focusFirst } from "../../focus/lost-focus";
   import { mayFocusTextField } from "../../focus/text-field";
   import { bodyOrPicker, bodyOrRow, cardBodyOf, neighborFinder } from "../../memos/card-list-focus";
@@ -137,7 +140,7 @@
      明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない。
      ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため)。
      指で触る端末(スマホ)では、ボタンを指で押す大きさにする(app.css の touch) -->
-{#snippet moveButton(step: number, label: string, side: string, arrow: string)}
+{#snippet moveButton(step: number, label: string, side: string, icon: IconDrawing)}
   <button
     class={["btn btn-circle absolute top-1/2 -translate-y-1/2 not-pointer-fine:size-touch", side]}
     type="button"
@@ -146,7 +149,7 @@
     aria-disabled={!canMove(step)}
     onclick={() => move(step)}
   >
-    <Icon size="md"><path d={arrow} /></Icon>
+    <Icon {icon} size="md" />
   </button>
 {/snippet}
 
@@ -231,7 +234,7 @@
         autofocus
         onclick={() => dialog.close()}
       >
-        <Icon size="md"><path d={CROSS} /></Icon>
+        <Icon icon={XIcon} size="md" />
       </button>
     </div>
     <!-- 前へ・次へは、画面の縦の真ん中の左右の端に置く(払えることが分かりにくいPCでも、移れると分かるように)。
@@ -240,8 +243,8 @@
          押しは、押せない間もボタンで受ける(app.css の、押せないボタンの決まり)。素通りすると、後ろの、押すと閉じる所に届き、
          端のボタンを押しただけで閉じてしまうため -->
     {#if items.length > 1}
-      {@render moveButton(-1, "前の画像", "left-2", "m15 18-6-6 6-6")}
-      {@render moveButton(1, "次の画像", "right-2", "m9 18 6-6-6-6")}
+      {@render moveButton(-1, "前の画像", "left-2", ChevronLeftIcon)}
+      {@render moveButton(1, "次の画像", "right-2", ChevronRightIcon)}
     {/if}
   </div>
 </dialog>

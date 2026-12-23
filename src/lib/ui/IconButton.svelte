@@ -1,11 +1,10 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
   import type { ClassValue, HTMLButtonAttributes } from "svelte/elements";
-  import Icon from "./Icon.svelte";
+  import Icon, { type IconDrawing } from "./Icon.svelte";
   import { tooltip } from "./tooltip";
 
   // アイコンだけのボタン。何をするかは、読み上げと、マウスを重ねた・キーボードで選んだときの吹き出し(tooltip.ts)に名前(label)で伝える。
-  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄・カードの下の列、sm: カードの右上・本文の下・画像のサムネイル)。絵の線(path)は children で渡す。
+  // 大きさは Icon と同じく置く場所で2つ(md: 上の列・書く欄・カードの下の列、sm: カードの右上・本文の下・画像のサムネイル)。絵は icon で渡す。
   // 形(variant)は2つ。ghost: 枠のない四角(上の列・書く欄・カード)。thumbnail: サムネイルに重ねる小さな丸(画像を外す「×」等)。
   // ghost は 32px 四方。指で触る端末(スマホ)では、指で押す大きさ(app.css の touch。44px)にする。
   // thumbnail の押せる所は、見た目(24px)の周りへ透明な広がり(before)で 4px ずつ広げ、アイコンを真ん中にした 32px 四方にする
@@ -20,6 +19,7 @@
   // inactive: 今は押せないとき。押せない見た目にし、読み上げにも伝え(aria-disabled)、押しても何もしない。
   // disabled にはしない(app.css の、押せないボタンの決まり。カードでは、選択が外れるとボタンごと隠れる)
   let {
+    icon,
     label,
     title,
     size,
@@ -29,10 +29,10 @@
     class: className,
     onclick,
     iconClass,
-    children,
     element = $bindable(),
     ...rest
   }: {
+    icon: IconDrawing;
     label: string;
     title?: string;
     size: "sm" | "md";
@@ -41,7 +41,6 @@
     inactive?: boolean;
     class?: ClassValue;
     iconClass?: ClassValue;
-    children: Snippet;
     element?: HTMLButtonElement;
   } & Omit<
     HTMLButtonAttributes,
@@ -73,6 +72,6 @@
       ]}
     ></span>
   {:else}
-    <Icon {size} class={iconClass}>{@render children()}</Icon>
+    <Icon {icon} {size} class={iconClass} />
   {/if}
 </button>

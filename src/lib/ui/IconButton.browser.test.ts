@@ -1,21 +1,21 @@
-import { createRawSnippet } from "svelte";
+import XIcon from "@lucide/svelte/icons/x";
 import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
 import { cssColor } from "../../test/color";
+import { drawingOf } from "../../test/drawing";
 import { placement, spinner } from "../../test/placement";
 import { pressArea } from "../../test/press-area";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
-const line = createRawSnippet(() => ({ render: () => "<path d='M18 6 6 18' />" }));
 
 type Props = Partial<Parameters<typeof IconButton>[1]>;
 
 function show(props: Props = {}) {
-  return render(IconButton, { label: "削除", size: "sm", children: line, ...props });
+  return render(IconButton, { label: "削除", size: "sm", icon: XIcon, ...props });
 }
 
 it("文字は出さずにアイコンで出し、読み上げと吹き出しで名前を伝える(絵だけでは何をするか分かりにくいため)", async () => {
@@ -25,7 +25,7 @@ it("文字は出さずにアイコンで出し、読み上げと吹き出しで�
   // 読み上げの名前は aria-label で付ける(title だけで付く名前は、読み上げによっては読まれないため)
   await expect.element(button).toHaveAttribute("aria-label", "削除");
   await expect.element(button).toHaveAttribute("type", "button");
-  expect(button.element().querySelector("svg path")?.getAttribute("d")).toBe("M18 6 6 18");
+  expect(button.element().querySelector("svg")?.innerHTML).toBe(drawingOf(XIcon));
 });
 
 it("吹き出しの名前を分けて渡したら、読み上げの名前はそのまま、吹き出しにだけそれを出す", async () => {
@@ -188,7 +188,7 @@ it("ボタンの要素を、使う側に渡す(選んでいる場所を移すと
   await render(IconButton, {
     label: "削除",
     size: "sm",
-    children: line,
+    icon: XIcon,
     get element() {
       return element;
     },
