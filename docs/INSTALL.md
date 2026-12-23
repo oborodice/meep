@@ -25,7 +25,7 @@ You deploy from your own machine with the [`cf`](https://www.npmjs.com/package/c
 ```console
 $ git clone https://github.com/oborodice/meep.git
 $ cd meep
-$ git checkout v0.1.0                              # the latest release
+$ git checkout v0.2.0                              # the latest release
 $ mise install
 $ npm ci
 $ npx cf auth login                                # opens the browser; sign in and allow access
