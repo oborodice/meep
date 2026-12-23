@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { webp } from "../../../test/images";
@@ -7,6 +7,7 @@ import { loadImageToSave, saveImage } from "./save-image";
 import { quietPeriod } from "../../../test/wait";
 import { tooltipText } from "../../../test/tooltip";
 import { placement, spinner } from "../../../test/placement";
+import { emulateTouchScreen, touchSize } from "../../../test/touch";
 
 // 画像の読み方と保存の仕方は差し替える(どちらも save-image のテストで確かめている)
 vi.mock("./save-image", async (importOriginal) => ({
@@ -27,6 +28,26 @@ it("マウスを重ねた・キーボードで選んだときにも、名前を�
   vi.mocked(loadImageToSave).mockResolvedValue(webp());
   await render(ImageDownloadButton, { memoId: "m", id: "a" });
   expect(await tooltipText(button)).toBe("ダウンロード");
+});
+
+describe("大きさ", () => {
+  const size = async () => {
+    vi.mocked(loadImageToSave).mockResolvedValue(webp());
+    await render(ImageDownloadButton, { memoId: "m", id: "a" });
+    const { width, height } = button.element().getBoundingClientRect();
+    return { width, height };
+  };
+
+  it("指で触る端末(スマホ)では、指で押す大きさにする", async () => {
+    await emulateTouchScreen();
+    expect(await size()).toEqual({ width: touchSize(), height: touchSize() });
+  });
+
+  it("マウスが主の端末(PC)では、小さいまま", async () => {
+    const { width, height } = await size();
+    expect(width).toBeLessThan(touchSize());
+    expect(height).toBeLessThan(touchSize());
+  });
 });
 
 it("大きい画像を読み終えるまでは押せず、読めたら押せる。押すと、その画像を名前を付けて保存する", async () => {

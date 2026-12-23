@@ -135,10 +135,11 @@
      黒の濃さはテーマで変える(light-dark。daisyUI がテーマごとに color-scheme を決めている)。
      暗いテーマはページがもともと暗く、明るいテーマと同じ濃さでは透けて見えないため薄くする。
      明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない。
-     ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため) -->
+     ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため)。
+     指で触る端末(スマホ)では、ボタンを指で押す大きさにする(app.css の touch) -->
 {#snippet moveButton(step: number, label: string, side: string, arrow: string)}
   <button
-    class={["btn btn-circle absolute top-1/2 -translate-y-1/2", side]}
+    class={["btn btn-circle absolute top-1/2 -translate-y-1/2 not-pointer-fine:size-touch", side]}
     type="button"
     aria-label={label}
     {@attach tooltip()}
@@ -184,7 +185,11 @@
         <!-- 1枚ごとに作る(読み込み・URL を、その画像の間だけ持つため)。今の画像のほかは、読み上げない -->
         {#each placed as i (i)}
           {@const item = items[i]}
-          <div class="absolute inset-0 p-12" style:transform="translateX({i * 100}%)">
+          <!-- 周りの余白は、画面の端からボタンの内側の端まで(端との間の 8px と、ボタンの大きさ)。ボタンが絵に重ならないように -->
+          <div
+            class="absolute inset-0 p-12 not-pointer-fine:p-13"
+            style:transform="translateX({i * 100}%)"
+          >
             {#if "id" in item}
               <ViewerImage
                 memoId={item.memoId}
@@ -200,8 +205,9 @@
       </div>
     </div>
     <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる)。
+         指で触る端末では、大きくしたボタンに合わせて下げ、右上のボタンと縦の真ん中を揃える。
          見せる「n / m」は「スラッシュ」と読まれるため、読み上げには下の説明と同じ文を読ませる -->
-    <p class="absolute top-4 left-4 text-sm" role="status">
+    <p class="absolute top-4 left-4 text-sm not-pointer-fine:top-5" role="status">
       <span aria-hidden="true">{index + 1} / {items.length}</span><span class="sr-only">
         {position}
       </span>
@@ -218,7 +224,7 @@
       {/if}
       <!-- svelte-ignore a11y_autofocus -->
       <button
-        class="btn btn-circle"
+        class="btn btn-circle not-pointer-fine:size-touch"
         type="button"
         aria-label="閉じる"
         {@attach tooltip()}

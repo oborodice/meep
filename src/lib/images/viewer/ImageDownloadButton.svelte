@@ -31,12 +31,12 @@
   }
 </script>
 
-<!-- 閉じるボタンと同じ形にする。
+<!-- 閉じるボタンと同じ形・大きさにする。
      読めるまでは押せなくする(disabled にはしない。app.css の、押せないボタンの決まり。画像を移ると読み直すため)。
      読んでいる間は、読めなかったときと分けて、待っていることを読み上げに伝え、アイコンを回る印に替える(色だけでなく分かるように)。
      印は薄い色にせず(BusyLabel と同じ理由)、大きく見る画面の文字と同じ白にする -->
 <button
-  class="btn btn-circle"
+  class="btn btn-circle not-pointer-fine:size-touch"
   type="button"
   aria-label="ダウンロード"
   {@attach tooltip()}
