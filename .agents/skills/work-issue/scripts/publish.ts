@@ -14,8 +14,8 @@ const SHOWN_LINES = 60;
 const CHECKS_START_MS = 10_000;
 // これだけ見直しても出なければ、CI が動いていない
 export const CHECKS_START_TRIES = 30;
-// 落ちた checks の、job の番号(リンクの末尾)
-const FAILED_JOB_IDS = '.[] | select(.state == "FAILURE") | .link | sub(".*/job/"; "")';
+// 通らずに終わった checks のリンク。job が制限時間(timeout-minutes)で止められたときも、取り消し(cancel)になる
+const FAILED_LINKS = '.[] | select(.bucket == "fail" or .bucket == "cancel") | .link';
 
 // 作業の間に main が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true
 export function catchUpWithMain(shell: Shell): boolean {
@@ -86,9 +86,15 @@ export async function waitForChecks(
     if (tries === CHECKS_START_TRIES) throw new Error(`no required checks reported on #${pr}`);
     await pause();
   }
-  const passed = shell.succeeds("gh", ["pr", "checks", pr, "--watch", "--required"]);
+  const watched = shell.succeeds("gh", ["pr", "checks", pr, "--watch", "--required"]);
   // 落ちた checks があると失敗で終わるが、出すことはできている
   shell.run("gh", ["pr", "checks", pr]);
+  // --watch は、取り消された checks があっても成功で終わるため、通ったかはこれも見て決める
+  const failedLinks = shell
+    .read("gh", ["pr", "checks", pr, "--required", "--json", "bucket,link", "--jq", FAILED_LINKS])
+    .split("\n")
+    .filter(Boolean);
+  const passed = watched && failedLinks.length === 0;
   if (passed) {
     // 印のない worktree(手で作ったもの)では外せないが、外すものがないだけ
     shell.succeeds("git", [
@@ -96,24 +102,12 @@ export async function waitForChecks(
       "unlock",
       shell.read("git", ["rev-parse", "--show-toplevel"]),
     ]);
-    return { passed, failedLogs: [] };
   }
-  const jobs = shell.read("gh", [
-    "pr",
-    "checks",
-    pr,
-    "--json",
-    "state,link",
-    "--jq",
-    FAILED_JOB_IDS,
-  ]);
-  const failedLogs = jobs
-    .split("\n")
-    .filter(Boolean)
-    .map((job) => {
-      const log = shell.read("gh", ["run", "view", "--job", job, "--log-failed"]);
-      return [`=== failed job ${job}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
-    });
+  const failedLogs = failedLinks.map((link) => {
+    const job = link.slice(link.lastIndexOf("/") + 1);
+    const log = shell.read("gh", ["run", "view", "--job", job, "--log-failed"]);
+    return [`=== failed job ${job}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
+  });
   return { passed, failedLogs };
 }
 
