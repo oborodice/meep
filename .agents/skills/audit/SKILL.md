@@ -27,7 +27,7 @@ Read [common.md](common.md) first: the rules the specialists and the checking ag
 
   For `changed`, take the commit of the latest record that names the viewpoint. Without one, audit the whole codebase.
 
-- Make a worktree from the repository's root: `node .claude/skills/work-issue/scripts/setup-worktree.ts --new audit-<date>-<time>`. It prints the path. The commit it stands at is the one you audit; note its full hash.
+- Make a worktree for each viewpoint, from the repository's root, so that the specialists' servers and files don't mix: `node .claude/skills/work-issue/scripts/setup-worktree.ts --new audit-<viewpoint>-<date>-<time>`. It prints the path. The commit the first one stands at is the one you audit; note its full hash. When `main` moved in between, put the others there too: `git -C <path> reset --hard <commit>`.
 
 ## 2. Start the specialists
 
@@ -46,9 +46,14 @@ Add nothing about past issues, past audits or what was decided on purpose: an ag
 
 When a report has no line for some item of the checklist, ask its specialist for it. Merge findings with the same cause.
 
-Then give each to an agent that didn't find it: one agent for up to five, and one of its own for each high or private finding. The brief is the finding as reported, the worktree, a folder, the path of `common.md`, and this:
+Then give each to an agent that didn't find it: one agent for up to five, and one of its own for each high or private finding. Make a worktree for each of these agents as in step 1, named `audit-check-<n>-<date>-<time>` and at the audited commit. The brief is this, followed by the findings as reported:
 
 ```markdown
+Read <absolute path>/audit/common.md and follow its bounds, severity levels and line for private findings; answer as below, not with its report.
+Worktree: <path>, at <commit>. Read the code and try things only there.
+Folder for your files outside the worktree: <scratchpad>/audit-check-<n>/
+How to run the app and its tests: "Trying things out" in <absolute path>/audit-<viewpoint>/SKILL.md
+
 Try to refute each finding; don't take its steps or its reasoning for granted. Reproduce it in your own way, look for whatever elsewhere in the code or the platform prevents it, and ask whether the harm is as large as stated.
 Answer for each: real, not real, or can't tell; what you did and what you saw; and the severity, and whether it is private, as you judge them.
 ```
@@ -123,7 +128,7 @@ Private findings appear only in the counts.
 
 ## 8. Report
 
-Remove the worktree: `git worktree unlock <path>`, `git worktree remove --force <path>`, `git branch -D <branch>`.
+Remove each worktree: `git worktree unlock <path>`, `git worktree remove --force <path>`, `git branch -D <branch>`.
 
 Then report to the maintainer in Japanese:
 

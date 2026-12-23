@@ -6,6 +6,8 @@ They also hold for the agents that check findings.
 
 - Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test or file is fine; delete it at the end.
 - Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
+- Other agents run servers at the same time. Pick a free port and pass `--strictPort`, so that a taken port stops yours instead of moving it to another one.
+- Stop your servers at the end, by the process you started, and check that the port no longer answers. Killing `npx` or `npm run` leaves the server behind it running.
 - [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply. Leave `.env*` unread too.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
 

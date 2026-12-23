@@ -104,7 +104,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 ## Errors and logs
 
 - **16.5.1**: An error answer says nothing about the inside: no query, stack or name of a binding.
-- **16.2.5**: The logs hold no passphrase, token or memo text, whatever goes wrong. Make things fail and read what is logged.
+- **16.2.5**: The logs hold no passphrase, token or memo text, nor anything else that [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server) keeps out of them, whatever goes wrong. Make things fail and read everything that is logged.
 - **1.3.10, 16.4.1**: What a stranger sends can't forge a log line or act as a format string.
 - **16.3.1, 16.3.2, 16.3.3, 16.3.4, 16.2.1**: From what the Worker logs and Cloudflare adds, the owner could see that someone is guessing the passphrase or the token, that a new device signed in, and that something broke.
 
@@ -130,5 +130,5 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **M11**: No `${{ }}` with a value that a stranger can set (a title, a branch name, a body) is inside a `run:` or a script.
 - **M12**: Every Action is pinned to a full commit SHA that belongs to its own repository, at the version the comment says, and is still maintained. So are the tools that workflows download.
 - **M13**: What reaches `main` without a person looking: follow a bad version of a package from its release to `main` through the cooldown, CI and the automatic merge, and see what each would stop. Could someone else's commit take the same way?
-- **M14**: The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately.
+- **M14**: The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately. Read `rulesets` and each `rulesets/<id>`, `immutable-releases`, `actions/permissions` with its `workflow` and `fork-pr-contributor-approval`, `vulnerability-alerts` and `private-vulnerability-reporting`, and `security_and_analysis` of the repository itself.
 - **M15** (instructions in outside text): Coding agents work here with the maintainer's rights and read issues that anyone can write. See what `.agents/` and AGENTS.md tell them to do with such text, and what an agent that was fooled could reach.

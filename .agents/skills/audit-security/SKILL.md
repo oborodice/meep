@@ -31,8 +31,8 @@ Meep has one user. There are no accounts to cross, so ask of each item what thes
 
 Most items are settled by reading. When one depends on what really happens, use one of these, from the worktree's root:
 
-- **The API, the database and the logs**: a temporary test, `worker/audit-security.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker worker/audit-security.integration.test.ts`. It runs the Worker with a test passphrase and a D1 and R2 of its own. To see what a failure logs, spy on `console` and pass the Worker a broken binding, as `worker/index.integration.test.ts` does.
-- **Headers, the built files and the Service Worker**: `npm run db:migrate`, then `PASSPHRASE=local API_TOKEN=local npm run preview -- --port <free port> --strictPort` and `curl -si`. The dev server applies no `_headers`. Stop the server at the end.
+- **The API, the database and the logs**: a temporary test, `worker/audit-security.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker worker/audit-security.integration.test.ts`. It runs the Worker with a test passphrase and a D1 and R2 of its own. To see what a failure logs, spy on `console` and make the real query fail, such as by renaming a table in the test's own D1. The tests in a file share that D1, so rename it back or do this last. For R2, pass the Worker a broken binding, as `worker/index.integration.test.ts` does for D1.
+- **Headers, the built files and the Service Worker**: `npm run db:migrate`, `npx vite build --mode preview`, then `PASSPHRASE=local API_TOKEN=local node node_modules/.bin/vite preview --port <free port> --strictPort` and `curl -si`. The dev server applies no `_headers`. Started with `node` like this, the server stops when you kill its process.
 - **The repository's settings**: `gh api 'repos/{owner}/{repo}/…'`, reading only.
 
 What Cloudflare does in front of a deployed Worker (TLS, plain HTTP, its own limits) can't be tried locally: list it for a person.
