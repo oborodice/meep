@@ -17,7 +17,7 @@
   import ViewerImage from "./ViewerImage.svelte";
   import type { ViewerItem } from "./viewer.svelte";
 
-  // 画像を画面いっぱいに大きく出す。前へ・次へ(矢印キー・左右に払うのでも)で移り、閉じる・Esc・スマホの「戻る」・絵の外を押すと閉じる。
+  // 画像を画面いっぱいに大きく出す。前へ・次へ(矢印キー・左右に払うのでも)で移り、閉じる・Esc・スマホの「戻る」・絵の外を押す・下に払うと閉じる。
   // 閉じたら onclose を呼ぶ(呼んだ側が、この画面を消す)
   let {
     items,
@@ -30,6 +30,8 @@
   // 止まっている画像。動いて移る途中は、移る前の画像
   // svelte-ignore state_referenced_locally
   let settled = $state(start);
+  // 下に払って閉じる途中か(帯が下へ出ていき、画面が消えていく。終わったら閉じる)
+  let leaving = $state(false);
   // 横に並べて置く画像の番号。今の画像と、その前後(払うと、指に付いて見えてくる。読み込みも先に始める)。
   // 動いて移る途中は、移る前の画像との間も置いておく(まだ見えている画像が消えて、何もない所が見えないように)
   const placed = $derived.by(() => {
@@ -42,12 +44,12 @@
   // 読み上げる、何枚目か(移ったときの囲みと、開いたときの説明で同じ文にする)
   const position = $derived(`${index + 1}枚目（全${items.length}枚）`);
   let dialog: HTMLDialogElement;
-  // 画像を横に並べた帯(払う・移ると、横に動く)
+  // 画像を横に並べた帯(払う・移ると動く)
   let strip: HTMLElement;
   const positionId = $props.id();
   let backLayer: ReturnType<typeof openBackLayer> | undefined;
 
-  // どの閉じ方(閉じるボタン・Esc・スマホの「戻る」・絵の外を押す)も、dialog を閉じ、閉じた知らせ(close)で片付ける。
+  // どの閉じ方(閉じるボタン・Esc・スマホの「戻る」・絵の外を押す・下に払う)も、dialog を閉じ、閉じた知らせ(close)で片付ける。
   // 消す前に dialog を閉じるのは、開いたまま消すと、選択が開く前の場所に戻らず、ページ全体に落ちるため
   onMount(() => {
     rememberOpener();
@@ -102,20 +104,45 @@
     if (canMove(step)) index += step;
   }
 
-  // 移っても動かなかったら(動きを減らす設定の端末)、止まっている。動いたら、動き終えたとき(ontransitionend)に止まる
-  $effect(() => {
-    if (strip.getAnimations().length === 0) settled = index;
-  });
-
-  // 帯が、止まる位置(今の画像が画面の真ん中に来る所)から横にどれだけずれているか(px。動いて止まる途中で払い始めたときに使う)
-  function displacement(): number {
-    return new DOMMatrixReadOnly(getComputedStyle(strip).transform).e + index * strip.clientWidth;
+  // 帯が動き終えたとき。下に払って出ていったなら閉じ、移ったなら、移った先に止まる
+  function onStripStop() {
+    if (leaving) dialog.close();
+    else settled = index;
   }
 
-  const swipe = new Swipe({ canMove, onswipe: move, displacement });
+  // 移っても・下に払っても動かなかったら(動きを減らす設定の端末)、もう止まっている。動いたら、動き終えたとき(ontransitionend)に止まる
+  $effect(() => {
+    // 動いたときも、次に移った・払ったことに気付けるよう、先に読んでおく
+    void index;
+    void leaving;
+    if (strip.getAnimations().length === 0) onStripStop();
+  });
+
+  // 帯が、止まる位置(今の画像が画面の真ん中に来る所)からどれだけずれているか(px。動いて止まる途中で払い始めたときに使う)
+  function displacement() {
+    const { e, f } = new DOMMatrixReadOnly(getComputedStyle(strip).transform);
+    return { x: e + index * strip.clientWidth, y: f };
+  }
+
+  const swipe = new Swipe({
+    canMove,
+    onswipe: move,
+    onswipedown: () => (leaving = true),
+    displacement,
+  });
+
+  // 指に付いて動かしている間は、遅れないよう、動きを付けない
+  const motion = $derived(
+    !swipe.dragging &&
+      "motion-safe:transition-[transform,opacity,background-color,backdrop-filter] motion-safe:duration-250",
+  );
 
   // 押し始めた所。払った後の離した指で閉じないよう、ほとんど動かさずに押したときだけ閉じる
   let pressedAt: { x: number; y: number } | null = null;
+  // 払い始めたら、始めの所まで戻してから離しても閉じない(払うのをやめただけのため)
+  $effect(() => {
+    if (swipe.dragging) pressedAt = null;
+  });
 
   // 絵の外(周りの余白)を押したら閉じる。絵の上を押しても閉じない(見ている途中で、うっかり閉じないように)
   function onclick(e: MouseEvent & { currentTarget: HTMLElement }) {
@@ -138,7 +165,9 @@
      黒の濃さはテーマで変える(light-dark。daisyUI がテーマごとに color-scheme を決めている)。
      暗いテーマはページがもともと暗く、明るいテーマと同じ濃さでは透けて見えないため薄くする。
      明るいテーマは、薄くすると白いページの上で、白い文字(何枚目か)が読めなくなるため、これより薄くしない。
-     ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため) -->
+     ボタンを Tab で選んだときの線は、何枚目かの文字と同じ白にする(既定の文字の色は、明るいテーマでは黒く、暗い背景に溶けるため)。
+     下に払っている間は、動かした分だけ黒とぼかしを弱め(--shade)、後ろのページを見せていく(離すと閉じて、そこへ戻ると分かるように)。
+     払っている間に画面ごと薄くしないのは、後ろの文字が絵に透けて、どちらも見にくいため。離して閉じるときは、ボタンごと消していく -->
 {#snippet moveButton(step: number, label: string, side: string, icon: IconDrawing)}
   <IconButton
     {icon}
@@ -153,7 +182,12 @@
 
 <!-- 後ろのぼかしは、Tailwind のぼかし専用のクラスを使わず、[] に直に書く(専用のクラスを使うと、使わない @property が多く出て CSS が大きくなるため) -->
 <dialog
-  class="m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/70%),rgb(0_0_0/40%))] p-0 text-white backdrop-filter-[blur(var(--blur-sm))] [&_.btn]:outline-white"
+  class={[
+    "m-0 h-dvh max-h-none w-dvw max-w-none bg-[light-dark(rgb(0_0_0/calc(70%*var(--shade))),rgb(0_0_0/calc(40%*var(--shade))))] p-0 text-white backdrop-filter-[blur(calc(var(--blur-sm)*var(--shade)))] [&_.btn]:outline-white",
+    motion,
+  ]}
+  style:--shade={leaving ? 0 : 1 - swipe.offset.y / window.innerHeight}
+  style:opacity={leaving ? 0 : 1}
   aria-label="画像の拡大表示"
   aria-describedby={positionId}
   bind:this={dialog}
@@ -163,25 +197,25 @@
   <div class="relative size-full">
     <!-- 払う所は、画面いっぱい(ボタンは、この上に重ねる)。画像は前後と横に並べて帯にし、払っている間は帯ごと指に付いて動かす
          (次・前の画像が、横から見えてくる)。離したら、移る先(移らなければ元の位置)へ動いて止まる。
-         ボタン・矢印キーで移るときも、同じように動く。動きを減らす設定の端末では、動かさずにすぐ替える。
+         下に払って閉じるときは、そのまま下へ出ていく(出ていく間は、押す・払うを受けない。横に払うと、出ていく動きが途中で止まってしまうため)。
+         ボタン・矢印キーで移るときも、同じように動く。動きを減らす設定の端末では、動かさずにすぐ替える・閉じる。
          動きの長さは、Material Design(第1版の Duration & easing)のスマホの目安の間(画面に入る動き 225ms と、ふつうの動き 300ms の間)。
          速さの変わり方は、同じ目安の standard curve(Tailwind の既定と同じ)。
          絵の外を押すと閉じる(キーボードでは Esc で閉じられるため、押すことだけを受ける) -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
-      class="size-full overflow-hidden"
+      class={["size-full overflow-hidden", leaving && "pointer-events-none"]}
       onpointerdown={(e) => (pressedAt = { x: e.clientX, y: e.clientY })}
       {onclick}
       {@attach swipe.attach}
     >
       <div
-        class={[
-          "relative size-full",
-          !swipe.dragging && "motion-safe:transition-transform motion-safe:duration-250",
-        ]}
-        style:transform="translateX(calc({-index * 100}% + {swipe.offset}px))"
+        class={["relative size-full", motion]}
+        style:transform="translate(calc({-index * 100}% + {swipe.offset.x}px), {leaving
+          ? '100%'
+          : `${swipe.offset.y}px`})"
         bind:this={strip}
-        ontransitionend={() => (settled = index)}
+        ontransitionend={onStripStop}
       >
         <!-- 1枚ごとに作る(読み込み・URL を、その画像の間だけ持つため)。今の画像のほかは、読み上げない -->
         {#each placed as i (i)}

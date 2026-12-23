@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { tick } from "svelte";
 import { loadImage } from "../load";
 import { saveImage } from "./save-image";
 import ImageViewer from "./ImageViewer.svelte";
@@ -23,7 +24,7 @@ import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.
 import { overlaps } from "../../../test/overlaps";
 import { tooltipText } from "../../../test/tooltip";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
-import { emulateTouchScreen, fakeTouchPointer } from "../../../test/touch";
+import { emulateTouchScreen, fakeTouchPointer, swipeDownByTouch } from "../../../test/touch";
 
 // マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
 vi.mock("../../focus/pointer", { spy: true });
@@ -381,8 +382,8 @@ it("矢印キーでも移る。端より先には行かない", async () => {
   await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
 });
 
-// 払う決まり(どれだけ払えば移るか等)は、swipe のテストで確かめている。ここでは、払う所と移る先のつなぎと、画像の帯の動き
-describe("左右に払う", () => {
+// 払う決まり(どれだけ払えば移る・閉じるか等)は、swipe のテストで確かめている。ここでは、払う所と移る先・閉じることのつなぎと、画像の帯の動き
+describe("払う", () => {
   // 払う所。画像が出てから探す
   async function swipeArea(): Promise<HTMLElement> {
     await expect.element(dialog.getByRole("img")).toBeInTheDocument();
@@ -396,13 +397,14 @@ describe("左右に払う", () => {
   }
 
   // 1本の指の知らせを送る(押すのは払う所に、動かす・離すのは画面全体に)
-  function send(target: EventTarget, type: string, x: number) {
+  function send(target: EventTarget, type: string, x: number, y = 0) {
     target.dispatchEvent(
       new PointerEvent(type, {
         pointerId: 1,
         isPrimary: true,
         button: 0,
         clientX: x,
+        clientY: y,
         bubbles: true,
       }),
     );
@@ -515,6 +517,136 @@ describe("左右に払う", () => {
     await expect.poll(moved).toBe(0);
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(strip().getAnimations()).toHaveLength(0);
+  });
+
+  describe("下に", () => {
+    // 今の画像の、画面の上からの位置(px)
+    const top = () => Math.round(drawn(1).element().getBoundingClientRect().top);
+    const opacity = () => Number(getComputedStyle(dialog.element()).opacity);
+    // 後ろのページのぼかしの強さ(px)
+    const blur = () =>
+      Number(/blur\(([\d.]+)px\)/.exec(getComputedStyle(dialog.element()).backdropFilter)?.[1]);
+
+    it("払っている間は、画像を指に付いて下へ動かし、動かした分だけ背景の黒とぼかしを弱める(絵とボタンは薄くしない)。早く離したら、動いて元に戻る", async () => {
+      await normalSpeedAnimations();
+      await show();
+      const area = await swipeArea();
+      const full = { alpha: backgroundAlpha(), blur: blur() };
+      const rest = top();
+      send(area, "pointerdown", 300, 100);
+      send(window, "pointermove", 300, 150);
+      await expect.poll(top).toBe(rest + 50);
+      const shade = 1 - 50 / window.innerHeight;
+      expect(backgroundAlpha()).toBeCloseTo(full.alpha * shade);
+      expect(blur()).toBeCloseTo(full.blur * shade);
+      expect(opacity()).toBe(1);
+      expect(strip().getAnimations()).toHaveLength(0);
+      expect(dialog.element().getAnimations()).toHaveLength(0);
+      await slowly();
+      send(window, "pointerup", 300, 150);
+      await expect.poll(() => strip().getAnimations().length).toBeGreaterThan(0);
+      await expect.poll(top).toBe(rest);
+      await expect.poll(backgroundAlpha).toBe(full.alpha);
+      await expect.poll(blur).toBe(full.blur);
+      expect(onclose).not.toHaveBeenCalled();
+    });
+
+    it("払って離すと、離した所から下へ出ていきながら消え、終わったら閉じる(選択と履歴の印は、閉じるボタンと同じに戻す)", async () => {
+      const opener = focusStandIn();
+      await show();
+      const area = await swipeArea();
+      const rest = top();
+      send(area, "pointerdown", 300, 100);
+      send(window, "pointermove", 300, 400);
+      await expect.poll(top).toBe(rest + 300);
+      await holdAnimations();
+      send(window, "pointerup", 300, 400);
+      await expect.poll(() => strip().getAnimations().length).toBeGreaterThan(0);
+      expect(top()).toBe(rest + 300);
+      expect(opacity()).toBe(1);
+      await quietPeriod();
+      expect(onclose).not.toHaveBeenCalled();
+      const [slide] = strip().getAnimations();
+      slide.currentTime = Number(slide.effect!.getComputedTiming().duration) - 1;
+      for (const fade of dialog.element().getAnimations()) fade.currentTime = slide.currentTime;
+      expect(top()).toBeGreaterThan(rest + area.clientHeight * 0.9);
+      expect(opacity()).toBeLessThan(0.1);
+      await resumeAnimations();
+      await expectClosed();
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it("早く離して元に戻る途中で、もう一度下に払い始めたら、その位置から指に付いて動かす(止まる位置へ跳ばない)", async () => {
+      await show();
+      const area = await swipeArea();
+      const rest = top();
+      send(area, "pointerdown", 300, 100);
+      send(window, "pointermove", 300, 200);
+      await expect.poll(top).toBe(rest + 100);
+      await holdAnimations();
+      // 途中で止められたことにして、必ず戻す
+      send(window, "pointercancel", 300, 200);
+      await expect.poll(() => strip().getAnimations().length).toBeGreaterThan(0);
+      send(area, "pointerdown", 300, 100);
+      send(window, "pointermove", 300, 100 + SLOP_PX);
+      await expect.poll(() => strip().getAnimations()).toHaveLength(0);
+      expect(top()).toBe(rest + 100 + SLOP_PX);
+      send(window, "pointercancel", 300, 100 + SLOP_PX);
+    });
+
+    it("出ていく途中に横へ払っても、止まらずに閉じる", async () => {
+      await show();
+      const area = await swipeArea();
+      await holdAnimations();
+      send(area, "pointerdown", 300, 100);
+      send(window, "pointermove", 300, 400);
+      send(window, "pointerup", 300, 400);
+      await expect.poll(() => strip().getAnimations().length).toBeGreaterThan(0);
+      // 指が触れる所にある要素に送る(払う所は、もう指を受けない)
+      const touched = document.elementFromPoint(area.clientWidth / 2, 200)!;
+      send(touched, "pointerdown", 300, 200);
+      send(window, "pointermove", 200, 200);
+      await quietPeriod();
+      expect(strip().getAnimations()).not.toHaveLength(0);
+      send(window, "pointerup", 200, 200);
+      await resumeAnimations();
+      await expectClosed();
+    });
+
+    it("動きを減らす設定の端末では、離したらすぐ閉じる(開いている間に設定を変えたときも)", async () => {
+      await show();
+      const area = await swipeArea();
+      await userEvent.click(next);
+      await animationsDone(strip());
+      await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
+      await holdAnimations();
+      send(area, "pointerdown", 300, 100);
+      send(window, "pointermove", 300, 400);
+      send(window, "pointerup", 300, 400);
+      await expectClosed();
+    });
+
+    it("付ける前の画像(書く欄)1枚だけでも、払って閉じられる", async () => {
+      await show(0, [{ blob: webp() }]);
+      const area = await swipeArea();
+      send(area, "pointerdown", 300, 100);
+      send(window, "pointermove", 300, 400);
+      send(window, "pointerup", 300, 400);
+      await expectClosed();
+    });
+
+    it("本物の指の動き(タッチ)でも、ブラウザのスクロールに取られずに、払って閉じられる", async () => {
+      await emulateTouchScreen();
+      // 後ろのページを、縦にスクロールできる長さにする
+      const tall = document.body.appendChild(document.createElement("div"));
+      tall.style.height = "3000px";
+      onTestFinished(() => tall.remove());
+      await show();
+      await swipeArea();
+      await swipeDownByTouch();
+      await expectClosed();
+      expect(window.scrollY).toBe(0);
+    });
   });
 });
 
@@ -645,6 +777,22 @@ describe("絵の外を押す", () => {
     await quietPeriod();
     expect(onclose).not.toHaveBeenCalled();
     await expect.element(dialog).toBeVisible();
+  });
+
+  it("払ってから、始めの所へ戻して離したときも、閉じない(払うのをやめただけのため)", async () => {
+    await shown();
+    const area = imageArea();
+    const box = area.getBoundingClientRect();
+    const at = (x: number) => ({ clientX: x, clientY: box.top + 5, bubbles: true });
+    const finger = { isPrimary: true, button: 0, pointerId: 1 };
+    area.dispatchEvent(new PointerEvent("pointerdown", { ...at(100), ...finger }));
+    area.dispatchEvent(new PointerEvent("pointermove", { ...at(200), ...finger }));
+    await tick();
+    area.dispatchEvent(new PointerEvent("pointermove", { ...at(100), ...finger }));
+    area.dispatchEvent(new PointerEvent("pointerup", { ...at(100), ...finger }));
+    area.dispatchEvent(new MouseEvent("click", at(100)));
+    await quietPeriod();
+    expect(onclose).not.toHaveBeenCalled();
   });
 
   it("押してから動かして離したときは、閉じない(払った後の指で閉じないように)", async () => {
