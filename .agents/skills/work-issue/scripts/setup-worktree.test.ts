@@ -25,13 +25,13 @@ const exists =
 describe("新しい作業", () => {
   it("名前が空いていれば、origin/main から印を付けた worktree を作り、node_modules を写す", () => {
     const shell = fake([ON_ORIGIN, LOCAL]);
-    expect(setupWorktree(shell, exists(), { branch: "fix", isNew: true })).toEqual({
+    expect(setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" })).toEqual({
       path: PATH,
       reused: false,
     });
     expect(shell.ran).toContain("git -C /repo fetch -q origin");
     expect(shell.ran.slice(-2)).toEqual([
-      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} -b fix origin/main`,
+      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/main`,
       COPY,
     ]);
   });
@@ -42,9 +42,9 @@ describe("新しい作業", () => {
     ["手元にブランチがある", [ON_ORIGIN], []],
   ])("%s名前では、何も作らずに止める", (_, fails, paths) => {
     const shell = fake(fails);
-    expect(() => setupWorktree(shell, exists(...paths), { branch: "fix", isNew: true })).toThrow(
-      "already taken",
-    );
+    expect(() =>
+      setupWorktree(shell, exists(...paths), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow("already taken");
     expect(shell.ran.filter((line) => line.includes("worktree"))).toEqual([]);
   });
 });
@@ -52,14 +52,14 @@ describe("新しい作業", () => {
 describe("続きの作業", () => {
   it("origin にブランチがなければ、止める", () => {
     const shell = fake([ON_ORIGIN]);
-    expect(() => setupWorktree(shell, exists(), { branch: "fix", isNew: false })).toThrow(
-      "origin/fix doesn't exist",
-    );
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow("origin/fix doesn't exist");
   });
 
   it("worktree がなければ、origin のブランチから印を付けて作る", () => {
     const shell = fake([]);
-    expect(setupWorktree(shell, exists(), { branch: "fix", isNew: false })).toEqual({
+    expect(setupWorktree(shell, exists(), { branch: "fix", isNew: false, base: "main" })).toEqual({
       path: PATH,
       reused: false,
     });
@@ -70,7 +70,9 @@ describe("続きの作業", () => {
 
   it("前の worktree は、印を付けてから、origin のブランチに合わせて使い直す", () => {
     const shell = fake([]);
-    expect(setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false })).toEqual({
+    expect(
+      setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" }),
+    ).toEqual({
       path: PATH,
       reused: true,
     });
@@ -83,26 +85,26 @@ describe("続きの作業", () => {
 
   it("前の worktree に印が付いていれば(ほかのエージェントが使っている)、触らずに止める", () => {
     const shell = fake([LOCK]);
-    expect(() => setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false })).toThrow(
-      "is locked",
-    );
+    expect(() =>
+      setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow("is locked");
     expect(shell.ran.at(-1)).toBe(LOCK);
   });
 
   it("前の worktree に変更が残っていれば、付けた印を外して止める", () => {
     const shell = fake([], { [STATUS]: " M a.ts" });
-    expect(() => setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false })).toThrow(
-      "uncommitted changes",
-    );
+    expect(() =>
+      setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow("uncommitted changes");
     expect(shell.ran.slice(-2)).toEqual([STATUS, `git -C /repo worktree unlock ${PATH}`]);
   });
 });
 
 it("/ を含むブランチの名前では、何もせずに止める", () => {
   const shell = fake([]);
-  expect(() => setupWorktree(shell, exists(), { branch: "a/b", isNew: true })).toThrow(
-    "without '/'",
-  );
+  expect(() =>
+    setupWorktree(shell, exists(), { branch: "a/b", isNew: true, base: "main" }),
+  ).toThrow("without '/'");
   expect(shell.ran).toEqual([]);
 });
 
@@ -112,9 +114,18 @@ describe("main", () => {
     const shell = fake([ON_ORIGIN, LOCAL]);
     expect(main(["--new", "fix"], shell, exists())).toBe(0);
     expect(shell.ran).toContain(
-      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} -b fix origin/main`,
+      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/main`,
     );
     expect(console.log).toHaveBeenCalledWith(PATH);
+  });
+
+  it("--base も渡せば、そのブランチから作り、upstream に残す", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([ON_ORIGIN, LOCAL]);
+    expect(main(["--new", "fix", "--base", "first"], shell, exists())).toBe(0);
+    expect(shell.ran).toContain(
+      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/first`,
+    );
   });
 
   it("ブランチだけを渡せば、続きの作業として origin のブランチから作る", () => {
@@ -142,16 +153,19 @@ describe("main", () => {
     );
   });
 
-  it.each([[[]], [["fix", "other"]], [["--new"]], [["--old", "fix"]]])(
-    "引数が %j なら、何も作らずに、使い方を出して 2 で終わる",
-    (args) => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      const shell = fake([]);
-      expect(main(args, shell, exists())).toBe(2);
-      expect(shell.ran).toEqual([]);
-      expect(console.error).toHaveBeenCalledWith(
-        expect.stringContaining("usage: node .claude/skills/work-issue/scripts/setup-worktree.ts"),
-      );
-    },
-  );
+  it.each([
+    [[]],
+    [["fix", "other"]],
+    [["--new"]],
+    [["--old", "fix"]],
+    [["--base", "first", "fix"]],
+  ])("引数が %j なら、何も作らずに、使い方を出して 2 で終わる", (args) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([]);
+    expect(main(args, shell, exists())).toBe(2);
+    expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("usage: node .claude/skills/work-issue/scripts/setup-worktree.ts"),
+    );
+  });
 });

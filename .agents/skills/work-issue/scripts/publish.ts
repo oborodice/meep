@@ -1,11 +1,12 @@
-// 今のブランチを最新の origin/main の上に載せ直して確かめてから push し、
+// 今のブランチを、PR の入る先(base)の最新の上に載せ直して確かめてから push し、
 // PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
-// 必須の checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
+// 待った checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { passesChecks, rebaseOntoMain } from "./rebase.ts";
+import { baseBranch, MAIN, pullRequestField } from "./base.ts";
+import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/publish.ts <body-file> [<title>]";
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
@@ -17,10 +18,10 @@ export const CHECKS_START_TRIES = 30;
 // 通らずに終わった checks のリンク。job が制限時間(timeout-minutes)で止められたときも、取り消し(cancel)になる
 const FAILED_LINKS = '.[] | select(.bucket == "fail" or .bucket == "cancel") | .link';
 
-// 作業の間に main が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true
-export function catchUpWithMain(shell: Shell): boolean {
-  shell.read("git", ["fetch", "-q", "origin", "main"]);
-  rebaseOntoMain(shell, ["rebase", "-q", "origin/main"]);
+// 作業の間に base が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true
+export function catchUpWithBase(shell: Shell, base: string): boolean {
+  shell.read("git", ["fetch", "-q", "origin", base]);
+  rebaseOntoBase(shell, base, ["rebase", "-q"]);
   return passesChecks(shell);
 }
 
@@ -29,29 +30,24 @@ export interface PullRequest {
   url: string;
 }
 
-export function openPullRequest(shell: Shell, body: string, title?: string): PullRequest {
+export function openPullRequest(
+  shell: Shell,
+  base: string,
+  body: string,
+  title?: string,
+): PullRequest {
   const branch = shell.read("git", ["branch", "--show-current"]);
-  const open = shell.read("gh", [
-    "pr",
-    "list",
-    "--head",
-    branch,
-    "--state",
-    "open",
-    "--json",
-    "number",
-    "--jq",
-    ".[0].number // empty",
-  ]);
+  const open = pullRequestField(shell, branch, "open", "number");
   // push の出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
   if (!open) {
     if (!title) throw new Error("a new pull request needs a title");
-    shell.read("git", ["push", "-q", "-u", "origin", branch]);
+    // -u は付けない: PR を作れずにやり直すとき、base を upstream から知る(base.ts)
+    shell.read("git", ["push", "-q", "origin", branch]);
     const url = shell.read("gh", [
       "pr",
       "create",
       "--base",
-      "main",
+      base,
       "--head",
       branch,
       "--title",
@@ -85,23 +81,26 @@ function failedLog(shell: Shell, link: string): string {
   return [`=== not passed: ${link}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
 }
 
-// 待つのは必須の checks だけ。出すのは全部
+// 待つのは必須の checks だけ。出すのは全部。
+// GitHub の設定で必須の checks があるのは main に入る PR だけなので、ほかの base では全部を待つ
 export async function waitForChecks(
   shell: Shell,
+  base: string,
   pr: string,
   pause: () => Promise<void>,
 ): Promise<Checks> {
-  const reported = () => shell.succeeds("gh", ["pr", "checks", pr, "--required", "--json", "name"]);
+  const awaited = ["pr", "checks", pr, ...(base === MAIN ? ["--required"] : [])];
+  const reported = () => shell.succeeds("gh", [...awaited, "--json", "name"]);
   for (let tries = 1; !reported(); tries++) {
-    if (tries === CHECKS_START_TRIES) throw new Error(`no required checks reported on #${pr}`);
+    if (tries === CHECKS_START_TRIES) throw new Error(`no checks to wait for on #${pr}`);
     await pause();
   }
-  const watched = shell.succeeds("gh", ["pr", "checks", pr, "--watch", "--required"]);
+  const watched = shell.succeeds("gh", [...awaited, "--watch"]);
   // 落ちた checks があると失敗で終わるが、出すことはできている
   shell.run("gh", ["pr", "checks", pr]);
   // --watch は、取り消された checks があっても成功で終わるため、通ったかはこれも見て決める
   const failedLinks = shell
-    .read("gh", ["pr", "checks", pr, "--required", "--json", "bucket,link", "--jq", FAILED_LINKS])
+    .read("gh", [...awaited, "--json", "bucket,link", "--jq", FAILED_LINKS])
     .split("\n")
     .filter(Boolean);
   const passed = watched && failedLinks.length === 0;
@@ -127,10 +126,11 @@ export async function main(
   const { positionals } = read;
   const [body, title] = positionals as [string, string?];
   try {
-    if (!catchUpWithMain(shell)) return 1;
-    const { number, url } = openPullRequest(shell, body, title);
+    const base = baseBranch(shell);
+    if (!catchUpWithBase(shell, base)) return 1;
+    const { number, url } = openPullRequest(shell, base, body, title);
     console.log(url);
-    const { passed, failedLogs } = await waitForChecks(shell, number, pause);
+    const { passed, failedLogs } = await waitForChecks(shell, base, number, pause);
     for (const log of failedLogs) console.log(log);
     return passed ? 0 : 1;
   } catch (error) {
