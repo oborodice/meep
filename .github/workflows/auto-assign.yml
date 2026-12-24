@@ -1,9 +1,9 @@
 name: Auto assign
 
 on:
+  # 種類を絞らない: base とぶつかったまま開いた PR では動かず、解いた後の push で初めて動くため。
+  # 担当者がもういる PR には、使っている Action が何もしない
   pull_request:
-    types:
-      - opened
 
 permissions:
   pull-requests: write
