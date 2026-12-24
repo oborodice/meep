@@ -22,6 +22,10 @@ const skipped = new Set([
   "dependencies.ts",
   "literals.ts",
   "since-releases.ts",
+  "measure.ts",
+  "repeats.ts",
+  "spots.ts",
+  "unused.ts",
 ]);
 
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる

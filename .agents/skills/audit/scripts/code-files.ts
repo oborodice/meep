@@ -1,5 +1,6 @@
 // 監査のスクリプトが読むコード: リポジトリの .ts と .svelte。テストも入る
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import type { Shell } from "../../../../scripts/shell.ts";
 
 export type ReadFile = (path: string) => string;
@@ -16,3 +17,29 @@ export function codeFiles(shell: Shell): string[] {
 
 // テストと、テストだけが使うファイル(test/ の下)
 export const isTest = (path: string): boolean => /\.test\.ts$|(^|\/)test\//.test(path);
+
+// from にある import の行き先のファイル。files になければ、書いてある道のりのまま返す。パッケージなら undefined
+export function importedPath(
+  from: string,
+  specifier: string,
+  files: ReadonlySet<string>,
+): string | undefined {
+  if (!/^[.#]/.test(specifier)) return undefined;
+  const base = specifier.startsWith("#shared/")
+    ? specifier.slice(1)
+    : posix.join(posix.dirname(from), specifier);
+  // 拡張子は、省くことも(.ts、フォルダの index.ts)、書くこともある
+  return [base, `${base}.ts`, `${base}/index.ts`].find((path) => files.has(path)) ?? base;
+}
+
+export interface CodeFile {
+  path: string;
+  source: string;
+}
+
+export const readCode = (shell: Shell, readFile: ReadFile): CodeFile[] =>
+  codeFiles(shell).map((path) => ({ path, source: readFile(path) }));
+
+// offset の文字がある行の番号(1から数える)
+export const lineAt = (source: string, offset: number): number =>
+  source.slice(0, offset).split("\n").length;

@@ -18,6 +18,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
   - `architecture`: how files and folders depend on each other, what is written twice, and what releases promised
   - `bugs`: mistakes on one device with a working connection, and in the scripts
   - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed
+  - `refactoring`: code that is hard to read or change within one file or component
   - `security`: attackers, secrets and what self-hosters install
   - `sync`: failed requests, and several devices, tabs and versions
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.

@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { repository } from "../../audit/scripts/test/repository.ts";
 import { main } from "./dependencies.ts";
-import { repository } from "./test/repository.ts";
 
 let printed: string[];
 beforeEach(() => {

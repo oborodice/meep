@@ -1,0 +1,85 @@
+// コードを構文の木にして読む。TypeScript も Svelte も、同じ形(ESTree)の木になる
+import { parse } from "svelte/compiler";
+import { parseSync } from "vite";
+import type { CodeFile } from "../../audit/scripts/code-files.ts";
+
+export interface Node {
+  type: string;
+  start: number;
+  end: number;
+}
+
+// 木の節と、それを囲む節(外側から順に)
+export interface Visit {
+  node: Node;
+  parents: Node[];
+}
+
+const isNode = (value: unknown): value is Node =>
+  typeof value === "object" && value !== null && "type" in value && typeof value.type === "string";
+
+const valueOf = (node: Node | undefined, key: string): unknown =>
+  node && Object.entries(node).find(([name]) => name === key)?.[1];
+
+export function child(node: Node | undefined, key: string): Node | undefined {
+  const value = valueOf(node, key);
+  return isNode(value) ? value : undefined;
+}
+
+export function children(node: Node | undefined, key: string): Node[] {
+  const value = valueOf(node, key);
+  return Array.isArray(value) ? value.filter(isNode) : [];
+}
+
+// 名前や種類など、文字で持つ値
+export function text(node: Node | undefined, key: string): string | undefined {
+  const value = valueOf(node, key);
+  return typeof value === "string" ? value : undefined;
+}
+
+export function flag(node: Node | undefined, key: string): boolean {
+  return valueOf(node, key) === true;
+}
+
+// 文字列・数・真偽の値を、書いてあるとおりに返す。ほかの式なら undefined
+export function literal(node: Node | undefined): string | undefined {
+  return node?.type === "Literal" ? text(node, "raw") : undefined;
+}
+
+// 識別子の名前。既定値付きの引数なら、その名前
+export function nameOf(node: Node | undefined): string | undefined {
+  if (node?.type === "AssignmentPattern") return nameOf(child(node, "left"));
+  return node?.type === "Identifier" ? text(node, "name") : undefined;
+}
+
+const FUNCTIONS = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"];
+
+export const isFunction = (node: Node): boolean => FUNCTIONS.includes(node.type);
+
+export interface Tree {
+  // Svelte なら、<script module>・<script>・マークアップの順。TypeScript なら、1つだけ
+  roots: Node[];
+  // Svelte の <script>
+  instance?: Node;
+}
+
+export function treeOf({ path, source }: CodeFile): Tree {
+  if (path.endsWith(".svelte")) {
+    const { module, instance, fragment } = parse(source, { modern: true });
+    const parts: unknown[] = [module?.content, instance?.content, fragment];
+    return { roots: parts.filter(isNode), instance: parts.slice(1, 2).find(isNode) };
+  }
+  const { program, errors } = parseSync(path, source);
+  if (errors.length > 0) throw new Error(`${path}: ${errors[0].message}`);
+  return { roots: [program] };
+}
+
+export function* visit(node: Node, parents: Node[] = []): Generator<Visit> {
+  yield { node, parents };
+  const inside = [...parents, node];
+  for (const value of Object.values(node)) {
+    for (const next of Array.isArray(value) ? value : [value]) {
+      if (isNode(next)) yield* visit(next, inside);
+    }
+  }
+}
