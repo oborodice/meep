@@ -63,7 +63,9 @@ Leave the full suite (`npm test`), and whole projects such as `--project browser
 
 ## 5. Review rounds
 
-Run three reviews in this order, each as its own loop:
+First compare the change with each point the issue asks for: add what is missing, or name what you leave out under "Decisions".
+
+Then run three reviews in this order, each as its own loop:
 
 1. Tests, against [Tests](../../../docs/REVIEWING.md#tests).
 2. Refactoring, against [Code](../../../docs/REVIEWING.md#code).
@@ -74,6 +76,7 @@ In each round:
 - Read the whole diff against `origin/main` again, not only the last fixes, and apply every item of the checklist. In a follow-up too, every loop reviews the whole diff, even when the feedback touched only text.
 - For each problem found, search the codebase for the same pattern and fix those too, in a commit of their own when they are outside the issue. When that fix would outgrow this pull request, open a new issue for it instead (step 9).
 - Leave out what the issue or its comments already deferred or dropped.
+- An exception that a rule doesn't grant is a [question](#questions) for the maintainer, not a decision.
 
 Fix what you find, then start the next round.
 
@@ -128,7 +131,7 @@ Closes #<issue>.
 
 ## Checked
 
-<tests run, rounds each review loop took, Svelte warnings and CSP checks, screenshots taken>
+<tests run; for each review loop, the number of rounds and whether the last one read the whole diff and found nothing; Svelte warnings and CSP checks; screenshots taken>
 
 ## Left
 

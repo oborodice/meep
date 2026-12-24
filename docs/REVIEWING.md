@@ -21,7 +21,7 @@ And for each test:
 
 ## Code
 
-Apply each item to the changed code and to the code right around it:
+Apply each item to the changed code, including code and commands in documents, and to the code right around it:
 
 - File boundaries: each file holds one concern, and code sits in the file its concern belongs to.
 - Folders: each file sits where [Where code goes](ARCHITECTURE.md#where-code-goes) puts it.
@@ -35,6 +35,7 @@ Apply each item to the changed code and to the code right around it:
 - Types: as narrow as the values allow (unions and literal types over `string`), no `any` or needless casts, and a named type for a concept used in several places.
 - Public and private: export only what other code uses, not a function that only its test calls; keep class members private unless callers need them.
 - Duplication: the same logic, value or markup in more than one place.
+- Fixed procedures: none left to type by hand ([Scripts](CODE.md#scripts)). What everyone uses unchanged is a script; what is rewritten for each use stays an example.
 - Dead code: unused exports, variables, parameters, props, CSS classes and branches.
 - Deep nesting; return early.
 - Long parameter lists, or boolean parameters that switch behavior.
