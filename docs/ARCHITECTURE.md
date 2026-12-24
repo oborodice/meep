@@ -22,7 +22,7 @@ New code goes in `shared/` only when a second runtime needs it: the Service Work
 
 `npm run lint` checks the imports that these rules name, and the single entry points for the network, IndexedDB and reloading under [Client data and sync](#client-data-and-sync). When one of them changes, change `.oxlintrc.json` with it.
 
-Test helpers sit in the `test/` folder of the code they serve: `src/test/` for the app's tests, `worker/test/` for the server's, `scripts/test/` for the scripts', and `shared/test/` for the data that `shared/` defines, which tests in `shared/`, `src/` and `worker/` use.
+Test helpers sit in the `test/` folder of the code they serve: `src/test/` for the app's tests, `worker/test/` for the server's, `scripts/test/` for the scripts', and `shared/test/` for what tests in both `shared/` and another folder use.
 
 What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` and `.agents/`. Don't add mechanisms that only one agent has, such as Claude Code hooks. A tool's own files (`CLAUDE.md`, `.claude/`) only point that tool at the shared ones. The one exception is `.claude/settings.json`, which denies reading the secret files, as a safeguard for the rule in [Secrets](../AGENTS.md#secrets).
 
