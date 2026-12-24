@@ -38,7 +38,7 @@ One of these, produced by you:
 - taste, style, and changes with no harm to name
 - features that don't exist, unless an item asks for them
 - an extra guard that no item asks for, when what is there already stops the problem
-- what lies outside your viewpoint: one line at the end of the report, also when the skill for that viewpoint doesn't exist yet
+- what lies outside your viewpoint: one line at the end of the report, with whether it is [private](#private-findings), also when the skill for that viewpoint doesn't exist yet
 
 ## Severity
 
@@ -62,7 +62,9 @@ It counts also when it takes a step first: the owner opens a link, the attacker 
 
 It is public when it gives a stranger nothing to use, such as a wrong sentence in a document, or when all of it is already public here, in `docs/`, a code comment or an issue.
 
-Unsure means private.
+Unsure means private, also when only a past issue could tell whether it is already public: the entry looks there.
+
+A private finding goes only in your report. Leave it out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a doubt that couldn't be settled, a check for a person, an item left unchecked.
 
 ## The report
 

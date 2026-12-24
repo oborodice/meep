@@ -48,7 +48,7 @@ Add nothing about past issues, past audits or what was decided on purpose: an ag
 
 ## 3. Have the findings checked
 
-When a report has no line for some item of the checklist, ask its specialist for it. Merge findings with the same cause.
+When a report has no line for some item of the checklist, ask its specialist for it. Treat a line under "Outside the viewpoint" as a finding when it names a problem. Merge findings with the same cause; the merged one is private when any part is.
 
 Then give each to an agent that didn't find it: one agent for up to five, and one of its own for each high or private finding. Make a worktree for each of these agents as in step 1, named `audit-check-<n>-<date>-<time>` and at the audited commit. The brief is this, followed by the findings as reported:
 
@@ -66,9 +66,9 @@ Go on with the real ones. One that nobody could settle goes in the record as unp
 
 ## 4. Set the private ones aside
 
-Decide for each finding, the unproven ones too, by [the line in common.md](common.md#private-findings). When the specialist, the checking agent and you don't agree, it is private.
+Decide by [the line in common.md](common.md#private-findings), which also says where a private finding may go, for everything that the reports and the checking agents' answers hold, down to the item lines and the remarks about the skill. Refuted findings count too, since a refutation can be wrong.
 
-A private finding goes only in your report to the maintainer. Leave it out of issues, comments, the record, commits and branch names, and don't open a public issue that hints at it. Compare it with past decisions as in step 5, and say in the report which issue it touches.
+When the specialist, the checking agent and you don't agree, it is private. Only whether it is already public is for you alone to settle, with the search in step 5. Compare private findings with past decisions in the same way, and say in your report which issue each touches.
 
 ## 5. Compare with past decisions
 
@@ -128,7 +128,7 @@ Post it as a comment on #178 (`gh issue comment 178 --body-file <file>`), where 
 ## For a person to check
 ```
 
-Private findings appear only in the counts.
+Whatever step 4 found private appears only in the counts.
 
 ## 8. Report
 
@@ -136,7 +136,7 @@ Remove each worktree: `git worktree unlock <path>`, `git worktree remove --force
 
 Then report to the maintainer in Japanese:
 
-- first the private findings in full: what someone could do, the evidence, what the checking agent did, and a proposal. The maintainer decides how each is handled.
+- first the private findings in full: what someone could do, the evidence, what the checking agent did, and a proposal. The maintainer decides how each is handled. In the same place, whatever else step 4 found private.
 - the issues opened and the record, as URLs (in a dry run, their full text)
 - what needs a person or a real device
 - steps or items of these skills that were unclear, wrong or gave a false finding
