@@ -11,6 +11,7 @@ import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
 import {
   FAST_ANIMATIONS,
+  HELD_ANIMATIONS,
   emulateMedia,
   normalSpeedAnimations,
   setAnimationSpeed,
@@ -88,7 +89,7 @@ function imageArea(): HTMLElement {
 const drawn = (n: number) => dialog.getByAltText(`画像${n}`, { exact: true });
 // 動きを止めておき(動いている途中を、終わる前に確かめる・操作するため)、テストの終わりに戻す
 async function holdAnimations() {
-  await setAnimationSpeed(0);
+  await setAnimationSpeed(HELD_ANIMATIONS);
   onTestFinished(() => setAnimationSpeed(FAST_ANIMATIONS));
 }
 const resumeAnimations = () => setAnimationSpeed(FAST_ANIMATIONS);

@@ -23,8 +23,15 @@ export async function emulateMedia(features: { name: string; value: string }[]):
 }
 
 export const FAST_ANIMATIONS = 10;
+// 動きを止めておくときの速さ。0 に近く、見て分かるほどは進まない。
+// 0 にはしない。起動して間もない PC(CI 等)では、速さを戻しても、動きが止まったままになることがあるため。
+// Chromium は、速さが 0 の間に画面を描くと、ページの時計を、動きの時刻(速く再生した分だけ、早く進んでいる)まで進める。
+// それが PC の起動からの時間より先だと、起動からの時間が追いつくまで、時計も動きも進まない
+export const HELD_ANIMATIONS = 1e-6;
 
-export async function setAnimationSpeed(playbackRate: number): Promise<void> {
+type AnimationSpeed = 1 | typeof FAST_ANIMATIONS | typeof HELD_ANIMATIONS;
+
+export async function setAnimationSpeed(playbackRate: AnimationSpeed): Promise<void> {
   const session = chromium();
   await session.send("Animation.enable", {});
   await session.send("Animation.setPlaybackRate", { playbackRate });
