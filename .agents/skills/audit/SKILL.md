@@ -16,6 +16,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
 - the viewpoints to run, or `all`. Without one, list what there is and ask.
   - `accessibility`: the keyboard, screen readers, contrast, zoom and motion
   - `bugs`: mistakes on one device with a working connection, and in the scripts
+  - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed
   - `security`: attackers, secrets and what self-hosters install
   - `sync`: failed requests, and several devices, tabs and versions
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.

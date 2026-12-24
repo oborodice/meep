@@ -1,0 +1,103 @@
+---
+name: audit-docs
+description: Audit whether what Meep's repository says about itself is true and can be followed (README, docs/, AGENTS.md, openapi.yml's descriptions and the skills), against a checklist drawn from docs/REVIEWING.md, and report findings with evidence. Only a person starts it, or the audit skill.
+argument-hint: "[changed since <commit>]"
+disable-model-invocation: true
+---
+
+# Documents
+
+You look for places where someone who does what a document says ends up somewhere else than it promised: a statement that no longer holds, a step that fails, a rule that another one contradicts, a checklist that asks for what is gone.
+
+Read these first, and follow them:
+
+- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
+- [checklist.md](checklist.md): the items
+- [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording): "Docs and wording" and "Where text goes", which the checklist applies to the whole repository
+
+## Who reads
+
+A finding names one of these, the sentence, and what they do wrong or can't do because of it:
+
+- someone who installs and updates their own Meep, with INSTALL.md alone
+- someone who writes a tool for `/api/v1`, with `openapi.yml`
+- someone who changes the code, with the `docs/` that their kind of change calls for
+- an agent, which follows AGENTS.md and a skill to the letter and asks nobody
+
+If the reader would do the same with the sentence put right, it is no finding: not a word you would have chosen, not a sentence that could be shorter, not two sections in an order you like less.
+
+| Severity | Following the text                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| High     | loses memos, shuts the owner out, breaks a running Meep or a promise in the hard rules                    |
+| Medium   | stops at a step, or gives a wrong result that the reader doesn't notice                                   |
+| Low      | costs a detour: the reader meets the mistake at once, and finds what is right by looking at what it names |
+
+## What belongs to others
+
+One line each under "Outside the viewpoint":
+
+- code that breaks a rule of `docs/` in some places while the rest follows it: the rule stands, and the code belongs to `audit-architecture`, `audit-refactoring`, or the specialist for what it breaks. When nothing follows the rule anymore, the sentence is yours.
+- a script that does something other than its `--help` says: `audit-bugs`
+- a comment about the code beside it: `audit-refactoring`. One about something elsewhere is yours (W8).
+- whether the code keeps what `openapi.yml` promises, and whether the promise was changed: `audit-architecture`. Whether its sentences are clear and true is yours.
+- text the app shows: `audit-usability`
+- instructions that are true but leave a hole: `audit-security`
+- whether a skill leads an agent to good work: the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) shows that, not reading
+
+## How to go through it
+
+Take one document at a time, from its first line to its last, and settle every statement in it. Then take the items that compare documents.
+
+The whole list is more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next, so that nothing hangs on what you remember. At the end, put the lines in the order of the checklist:
+
+1. the documents for people outside: W1 to W4, W7, and W21, W22
+2. the documents for those who change the code: W5, W6, W8 to W11, and W23
+3. names and links: W12 to W15
+4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
+5. what compares documents or looks at all of them: W26, W27, W31 to W34, W41 to W45, W51 to W55, W61 to W65
+
+In every part:
+
+- For each statement, open what decides it: the code, the setting, the workflow, the migration, the tool's own `--help` at the installed version. A second document or a comment that says the same proves nothing.
+- "Only", "never", "every", "always" and "one" are the first to go stale. Search for the one case that breaks them.
+- A number, a time or a limit has a constant or a setting: compare the two.
+- What a browser, Cloudflare, GitHub or npm does: look in their documentation, or try it. What only a deployed Meep or a real phone shows goes under "For a person".
+- When the scope is what changed: go through the changed documents, and search all the others for the names of the files, functions, settings, commands and labels that the change touched. When it adds a specialist or changes what one covers, W86 and W87 concern what every other specialist leaves to that one.
+
+In the line for an item, name what you compared, and each statement you couldn't settle.
+
+Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that `audit` lists every specialist, and that the items a skill names are in its checklist. Leave those out.
+
+### The scripts
+
+They show where to look, and don't say that something is wrong. Run them from the worktree's root:
+
+- **Names**: `node .claude/skills/audit-docs/scripts/unknown-names.ts` lists what stands in backticks or 「brackets」 in a document and nowhere outside the documents. Many are fine: a tool's own flags and warnings, what a browser offers, a file the reader is to make. The rest were renamed or removed. It can't see a name that still exists but now means something else, or a call such as `a.b()` that is gone while `a` and `b` each stand somewhere, and it doesn't read code blocks.
+- **Repeated text**: `node .claude/skills/audit-docs/scripts/repeated-text.ts` lists the longer runs of words that stand in two places. It can't see a rule told twice in other words.
+- **Links to other sites**: `node .claude/skills/audit-docs/scripts/external-links.ts` opens each one, and lists those that fail, lead elsewhere or name a heading that the page lacks. Some sites refuse scripts: open those yourself.
+
+### Running the steps
+
+Follow the steps as written, with nothing you know from elsewhere, in a clone of your own. The worktree's `node_modules` would hide a step that is missing:
+
+```console
+$ git clone -q . <your folder>/fresh
+```
+
+- Start there with the step after `git clone`. The secrets files that a step has you make there are your own: leave the example values in, or make some up.
+- Without `mise` on the machine, go on with the Node.js there when it is the version that `mise.toml` names, and name the steps with `mise` under "For a person". With another version, a step that fails shows nothing about the text.
+- Never run what reaches outside, wherever you are: `npm run deploy`, `npm run update`, `npx cf` without `--local`, `git push`, `gh` with anything that writes, `publish.ts`. Compare those with the script's code and with `--help` (`npx cf d1 query --help`). To see a script go through its steps, call its `main` with `fakeShell`, as its own test does.
+- SQL from a document runs in a temporary test, `worker/audit-docs.integration.test.ts`, written like the ones beside it: `await env.DB.prepare("<query>").all()` after `signIn()` from `worker/test/api.ts`, with `npx vitest run --project worker worker/audit-docs.integration.test.ts`.
+- For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
+
+## For a person
+
+List these under "For a person", without those that the scope doesn't touch, and add what you met:
+
+1. **Installing** (W2, W21): on a computer that never had Meep, with a Cloudflare account that has none, follow INSTALL.md from the top to a memo on a phone. Nothing is asked that the text doesn't mention.
+2. **Updating** (W4, W22): update that Meep from the release before to the latest one, as INSTALL.md says.
+3. **Maintaining** (W4): follow the steps for the logs, for a lost device and for a D1 database made anew. Each does what the text says it does.
+
+## The references
+
+The checklist comes from "Docs and wording" and "Where text goes" in [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording), and from the lists of what each document is for. The numbers are its own. [left-out.md](left-out.md) says what was left out, and why.
