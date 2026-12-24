@@ -1,0 +1,97 @@
+// ビルドしたアプリを出し、種類ごとのファイルと API の答えの見出しを並べる。見出しが同じものは、まとめて出す。
+// 足りないものがないかは決めない(checklist.md の Response headers)
+import { readdirSync } from "node:fs";
+import { extname } from "node:path";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { API_TOKEN, BUILD_HEADER, startServer } from "../../audit/scripts/app.ts";
+import { BUILD } from "../../audit/scripts/prepare.ts";
+
+const USAGE = `usage: node .claude/skills/audit-security/scripts/response-headers.ts <free port>
+Serves the build that prepare.ts made, asks for one file of each type and for answers of the API,
+and prints the status, the content type and the other headers of each. Equal headers come together.`;
+
+// ビルドの出力のうち、そのまま返すファイル
+const SERVED = ".cloudflare/output/v1/workers/default/assets";
+// 答えごとに違うか、つなぎ方だけのもの。守りには関わらない
+const NOISE = ["connection", "content-length", "date", "etag", "keep-alive", "transfer-encoding"];
+
+interface Ask {
+  path: string;
+  headers?: Record<string, string>;
+  // 何の答えか(path だけでは分からないとき)
+  note?: string;
+}
+
+const API_ASKS: Ask[] = [
+  { path: "/api/health" },
+  { path: "/api/nothing" },
+  { path: "/api/app/memos?since=0", note: "no build named" },
+  { path: "/api/app/memos?since=0", headers: { [BUILD_HEADER]: BUILD }, note: "not signed in" },
+  { path: "/api/v1/memos", note: "no token" },
+  {
+    path: "/api/v1/memos",
+    headers: { authorization: `Bearer ${API_TOKEN}` },
+    note: "with the token",
+  },
+];
+
+// 種類(拡張子)ごとに、ファイルを1つ選ぶ
+function fileAsks(served: string): Ask[] {
+  const byType = new Map<string, string>();
+  for (const path of readdirSync(served, { recursive: true, encoding: "utf8" }).sort()) {
+    const type = extname(path);
+    // 拡張子がないのは、フォルダと、Cloudflare への設定で返すファイルではない _headers
+    if (type !== "" && !byType.has(type)) byType.set(type, path);
+  }
+  return [...byType.values()].map((path) => ({ path: `/${path}` }));
+}
+
+async function printHeaders(url: string, asks: Ask[]): Promise<void> {
+  // 見出しの並び → その見出しで答えた行
+  const groups = new Map<string, string[]>();
+  for (const { path, headers, note } of asks) {
+    const response = await fetch(url + path, { headers, redirect: "manual" });
+    await response.body?.cancel();
+    const type = response.headers.get("content-type") ?? "no content type";
+    const shown = [...response.headers]
+      .filter(([name]) => name !== "content-type" && !NOISE.includes(name))
+      .map(([name, value]) => `  ${name}: ${value}`);
+    const key = shown.join("\n") || "  no other headers";
+    const line = `${path}${note ? ` (${note})` : ""}: ${response.status}, ${type}`;
+    groups.set(key, [...(groups.get(key) ?? []), line]);
+  }
+  for (const [headers, lines] of groups) console.log(`${lines.join("\n")}\n${headers}\n`);
+}
+
+// 終わりの番号を返す
+export async function main(
+  args: string[],
+  start: (port: number) => ReturnType<typeof startServer>,
+  served: string,
+): Promise<number> {
+  const read = readArgs(
+    {},
+    ({ positionals }) => positionals.length === 1 && /^\d+$/.test(positionals[0]),
+    args,
+  );
+  if ("help" in read) return showUsage(USAGE, read);
+  try {
+    // ないファイルには、index.html で答える
+    const asks = [{ path: "/" }, { path: "/nothing" }, ...fileAsks(served), ...API_ASKS];
+    const server = await start(Number(read.positionals[0]));
+    try {
+      await printHeaders(server.url, asks);
+    } finally {
+      await server.stop();
+    }
+    return 0;
+  } catch (error) {
+    printFailure(error);
+    return 1;
+  }
+}
+
+if (import.meta.main) {
+  process.exitCode = await main(process.argv.slice(2), startServer, SERVED);
+}

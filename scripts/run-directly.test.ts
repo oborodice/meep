@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド・PR の確かめ・アイコンの作り直し・監査の準備)は動かさない
+// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド・PR の確かめ・アイコンの作り直し・監査の準備と調べもの)は動かさない
 const skipped = new Set([
   "deploy.ts",
   "squash.ts",
@@ -13,6 +13,9 @@ const skipped = new Set([
   "pr-conflicts.ts",
   "icons.ts",
   "prepare.ts",
+  "action-pins.ts",
+  "github-settings.ts",
+  "secret-file-names.ts",
 ]);
 
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる

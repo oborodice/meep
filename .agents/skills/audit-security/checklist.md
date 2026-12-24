@@ -74,7 +74,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Response headers
 
-`public/_headers` covers the files, `worker/index.ts` the API; errors too.
+`public/_headers` covers the files, `worker/index.ts` the API; errors too. [`response-headers.ts`](scripts/response-headers.ts) prints what both send.
 
 - **3.4.1, 4.1.2, 12.2.1**: The app stays on HTTPS: a `Strict-Transport-Security` header of a year or more, and no answer to a token sent over plain HTTP.
 - **3.4.3**: The Content Security Policy lets through only what the app uses. Compare each source it allows with what the built app loads.
@@ -96,7 +96,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Secrets and hashing
 
-- **13.3.1, 13.3.2**: The two secrets are only where they are needed: not in the repository or its history, the built files, the logs, a command's arguments or CI. Look for a value from `.dev.vars.example` in `.cloudflare/output/` after a build, and search the history for file names, not contents.
+- **13.3.1, 13.3.2**: The two secrets are only where they are needed: not in the repository or its history, the built files, the logs, a command's arguments or CI. [`build-contents.ts`](scripts/build-contents.ts) marks the built files that hold a secret, and [`secret-file-names.ts`](scripts/secret-file-names.ts) searches the history for file names, not contents.
 - **11.2.1, 11.4.1, 11.4.3**: Hashing, random values and comparing secrets use the platform's functions, with SHA-256 or stronger, and take the same time whatever is sent.
 - **11.4.2**: How the passphrase is kept. The reference asks for a slow password hash; Meep has it as a Worker secret. Say who can read it and what it would take to turn it into a sign-in.
 - **14.2.1**: No secret and no memo text is in a URL.
@@ -115,20 +115,20 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Packages and the build
 
-- **15.1.1, 15.2.1**: No package has a known flaw that Meep can reach: `npm audit`, and `gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open'`. Say for each whether it ships, runs in the build or neither. [DEPENDENCIES.md](../../../docs/DEPENDENCIES.md#updating) says how soon a fix comes in, and what is left waiting still has a reason.
-- **15.1.2**: `package-lock.json` pins every package to the npm registry with a hash, and what ships is under `dependencies`.
-- **13.4.1, 13.4.2, 15.2.3**: Only the built app is deployed: list `.cloudflare/output/` after `npm run build` and look for source maps that are served, tests, development code and anything from the working folder.
+- **15.1.1, 15.2.1**: No package has a known flaw that Meep can reach: `npm audit`, and the open alerts that [`github-settings.ts`](scripts/github-settings.ts) prints. Say for each whether it ships, runs in the build or neither. [DEPENDENCIES.md](../../../docs/DEPENDENCIES.md#updating) says how soon a fix comes in, and what is left waiting still has a reason.
+- **15.1.2**: `package-lock.json` pins every package to the npm registry with a hash, which `package-lock.test.ts` checks on every change: see that it still looks at every entry, and whether what it accepts is still right. What ships is under `dependencies`.
+- **13.4.1, 13.4.2, 15.2.3**: Only the built app is deployed: [`build-contents.ts`](scripts/build-contents.ts) lists what `npm run deploy` would send. Look for source maps among the files that are served (`assets/`), tests, development code and anything from the working folder.
 - **M7** (Top 10:2025, A03): What runs on a self-hoster's machine during `npm ci` and `npm run deploy`, next to their Cloudflare login and both secrets: install scripts, downloads without a hash, configuration that is run as code.
 - **M8** (Top 10:2025, A08): What a self-hoster checks out is what was released: who can move a tag, and would `npm run update` notice?
 
 ## GitHub
 
-`.github/`, and the settings that `gh api` shows. From GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use).
+`.github/`, and the repository's settings. From GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use).
 
 - **M9**: No workflow runs code or uses files from a stranger's pull request with a token that can write or with a secret: look for `pull_request_target`, `workflow_run`, `issue_comment`, shared caches and artifacts.
 - **M10**: Each job's token has only what it needs, and doesn't stay where a later step can read it.
 - **M11**: No `${{ }}` with a value that a stranger can set (a title, a branch name, a body) is inside a `run:` or a script.
-- **M12**: Every Action is pinned to a full commit SHA that belongs to its own repository, at the version the comment says, and is still maintained. So are the tools that workflows download.
+- **M12**: Every Action is pinned to a full commit SHA that belongs to its own repository, at the version the comment says, and is still maintained: see what [`action-pins.ts`](scripts/action-pins.ts) prints. So are the tools that workflows download.
 - **M13**: What reaches `main` without a person looking: follow a bad version of a package from its release to `main` through the cooldown, CI and the automatic merge, and see what each would stop. Could someone else's commit take the same way?
-- **M14**: The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately. Read `rulesets` and each `rulesets/<id>`, `immutable-releases`, `actions/permissions` with its `workflow` and `fork-pr-contributor-approval`, `vulnerability-alerts` and `private-vulnerability-reporting`, and `security_and_analysis` of the repository itself.
+- **M14**: The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately. [`github-settings.ts`](scripts/github-settings.ts) prints them.
 - **M15** (instructions in outside text): Coding agents work here with the maintainer's rights and read issues that anyone can write. See what `.agents/` and AGENTS.md tell them to do with such text, and what an agent that was fooled could reach.

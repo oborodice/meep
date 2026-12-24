@@ -30,10 +30,19 @@ Meep has one user. There are no accounts to cross, so ask of each item what thes
 Most items are settled by reading. When one depends on what really happens, use one of these, from the worktree's root:
 
 - **The API, the database and the logs**: a temporary test, `worker/audit-security.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker worker/audit-security.integration.test.ts`. It runs the Worker with a test passphrase and a D1 and R2 of its own. To see what a failure logs, spy on `console` and make the real query fail, such as by renaming a table in the test's own D1. The tests in a file share that D1, so rename it back or do this last. For R2, pass the Worker a broken binding, as `worker/index.integration.test.ts` does for D1.
-- **Headers, the built files and the Service Worker**: [build the app](../audit/running-the-app.md#build-it), start [the server alone](../audit/running-the-app.md#the-server-alone) and use `curl -si`. The dev server applies no `_headers`.
-- **The repository's settings**: `gh api 'repos/{owner}/{repo}/…'`, reading only.
+- **One request to the built app**: [the server alone](../audit/running-the-app.md#the-server-alone) and `curl -si`.
 
 What Cloudflare does in front of a deployed Worker (TLS, plain HTTP, its own limits) can't be tried locally: list it for a person.
+
+### The scripts
+
+These look up what is the same in every audit. They change nothing in the repository or on GitHub, and don't say whether what they print is right: that is yours to judge. When one says that something can't be read, report the item as not checked.
+
+- **Response headers**: [build the app](../audit/running-the-app.md#build-it), then run `node .claude/skills/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, and prints their headers.
+- **What gets deployed**: `node .claude/skills/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
+- **Secret files in the history**: `node .claude/skills/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.
+- **The Actions**: `node .claude/skills/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
+- **GitHub's settings and alerts**: `node .claude/skills/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository.
 
 ## The references
 

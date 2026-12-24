@@ -1,0 +1,120 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { main } from "./response-headers.ts";
+
+const URL = "http://localhost:4600";
+const stop = vi.fn(async () => {});
+const start = vi.fn(async (_port: number) => ({ url: URL, stop }));
+
+// ビルドの出力のうち、返すファイル
+let served: string;
+beforeEach(() => {
+  served = mkdtempSync(join(tmpdir(), "served-"));
+  mkdirSync(join(served, "assets"));
+  for (const name of ["_headers", "index.html", "assets/a.js", "assets/b.js", "assets/c.css"]) {
+    writeFileSync(join(served, name), "");
+  }
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => rmSync(served, { recursive: true }));
+
+// 頼んだ URL を見て答える。頼んだものを順に覚える
+function answer(reply: (path: string) => Response): { path: string; headers: Headers }[] {
+  const asked: { path: string; headers: Headers }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const path = url.slice(URL.length);
+    asked.push({ path, headers: new Headers(init.headers) });
+    return reply(path);
+  });
+  return asked;
+}
+const printed = () => vi.mocked(console.log).mock.calls.map(([text]) => text as string);
+
+it("渡したポートで出し、種類ごとに1つのファイルと、ないファイルと、API に頼み、サーバを止める", async () => {
+  const asked = answer(() => new Response(""));
+  expect(await main(["4600"], start, served)).toBe(0);
+  expect(start).toHaveBeenCalledWith(4600);
+  expect(asked.map(({ path }) => path)).toEqual([
+    "/",
+    "/nothing",
+    "/assets/a.js",
+    "/assets/c.css",
+    "/index.html",
+    "/api/health",
+    "/api/nothing",
+    "/api/app/memos?since=0",
+    "/api/app/memos?since=0",
+    "/api/v1/memos",
+    "/api/v1/memos",
+  ]);
+  expect(stop).toHaveBeenCalledOnce();
+});
+
+it("画面用の API には版の名前のありとなしで、外部用の API にはトークンのありとなしで頼む", async () => {
+  const asked = answer(() => new Response(""));
+  await main(["4600"], start, served);
+  const sent = (api: string, name: string) =>
+    asked.filter(({ path }) => path.startsWith(api)).map(({ headers }) => headers.get(name));
+  expect(sent("/api/app/", "x-meep-build")).toEqual([null, "a"]);
+  expect(sent("/api/v1/", "authorization")).toEqual([null, "Bearer local"]);
+});
+
+it("見出しが同じ答えはまとめ、違う答えは分け、答えごとに違うだけの見出しは出さない", async () => {
+  answer((path) =>
+    path === "/api/nothing"
+      ? new Response("{}", { status: 404, headers: { "content-type": "application/json" } })
+      : new Response("", {
+          headers: { "content-type": "text/plain", etag: path, "x-robots-tag": "noindex" },
+        }),
+  );
+  await main(["4600"], start, served);
+  expect(printed()).toEqual([
+    [
+      "/: 200, text/plain",
+      "/nothing: 200, text/plain",
+      "/assets/a.js: 200, text/plain",
+      "/assets/c.css: 200, text/plain",
+      "/index.html: 200, text/plain",
+      "/api/health: 200, text/plain",
+      "/api/app/memos?since=0 (no build named): 200, text/plain",
+      "/api/app/memos?since=0 (not signed in): 200, text/plain",
+      "/api/v1/memos (no token): 200, text/plain",
+      "/api/v1/memos (with the token): 200, text/plain",
+      "  x-robots-tag: noindex\n",
+    ].join("\n"),
+    "/api/nothing: 404, application/json\n  no other headers\n",
+  ]);
+});
+
+it("種類(content-type)のない答えは、そう出す", async () => {
+  answer(() => new Response(null, { status: 307, headers: { location: "/" } }));
+  await main(["4600"], start, served);
+  expect(printed()[0]).toMatch(/^\/: 307, no content type\n/);
+});
+
+it("途中で頼めなくなっても、サーバを止め、理由を出して 1 で終わる", async () => {
+  answer(() => {
+    throw new Error("fetch failed");
+  });
+  expect(await main(["4600"], start, served)).toBe(1);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(console.error).toHaveBeenCalledWith("fetch failed");
+});
+
+it("ビルドがなければ、サーバを出さずに 1 で終わる", async () => {
+  expect(await main(["4600"], start, join(served, "none"))).toBe(1);
+  expect(start).not.toHaveBeenCalled();
+});
+
+it.each([[[]], [["4600", "4601"]], [["port"]], [["--port", "4600"]]])(
+  "引数が %j なら、何もせずに、使い方を出して終わる",
+  async (args) => {
+    expect(await main(args, start, served)).toBe(WRONG_ARGS);
+    expect(start).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
+  },
+);
