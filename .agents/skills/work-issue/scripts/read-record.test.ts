@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { main, readRecord } from "./read-record.ts";
+import { main, MAX_COMMITS, readRecord } from "./read-record.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 // 見出しと動かしたコマンド(フラグより前)を、出た順に並べる
@@ -17,20 +17,23 @@ describe("readRecord", () => {
     });
   });
 
-  it("PR も渡せば、PR・レビューのコメント・コミット・差分の一覧も、見出しの後に出す", () => {
+  it("PR も渡せば、PR・レビューの本文・レビューのコメント・コミット・差分の一覧も、見出しの後に出す", () => {
     expect(record([], "7", "8")).toEqual({
       read: true,
       shown: [
+        "gh api repos/{owner}/{repo}/pulls/8",
         "=== Issue #7",
         "gh issue view 7",
         "",
         "=== Pull request #8",
         "gh pr view 8",
         "",
+        "=== Reviews",
+        "gh api repos/{owner}/{repo}/pulls/8/reviews",
         "=== Review comments",
         "gh api repos/{owner}/{repo}/pulls/8/comments",
         "=== Commits",
-        "gh pr view 8",
+        "gh api repos/{owner}/{repo}/pulls/8/commits",
         "",
         "=== Files",
         "gh pr diff 8",
@@ -38,13 +41,42 @@ describe("readRecord", () => {
     });
   });
 
-  it("gh が失敗すれば、そこで止める", () => {
+  it.each([
+    ["レビューの本文", "reviews"],
+    ["レビューのコメント", "comments"],
+    ["コミット", "commits"],
+  ])("PR の%sは、2ページ目以降も読む", (_, list) => {
     const shell = fakeShell([]);
     readRecord(shell, () => {}, "7", "8");
+    expect(shell.ran).toContainEqual(expect.stringContaining(`pulls/8/${list} --paginate`));
+  });
+
+  // コミットの見出しと、コミットを読むコマンドの間に出たもの
+  function noticeFor(commits: number) {
+    const shell = fakeShell([], { "gh api repos/{owner}/{repo}/pulls/8 ": String(commits) });
+    readRecord(shell, (line) => shell.ran.push(line), "7", "8");
+    const list = shell.ran.findIndex((line) => line.includes("pulls/8/commits"));
+    return shell.ran.slice(shell.ran.indexOf("=== Commits") + 1, list);
+  }
+
+  it("コミットが GitHub の出す件数を超えれば、一覧の前に、抜けている数を知らせる", () => {
+    const total = MAX_COMMITS + 1;
+    expect(noticeFor(total)).toEqual([
+      `(GitHub lists only the newest ${MAX_COMMITS} of ${total} commits; missing: the oldest 1)`,
+    ]);
+  });
+
+  it("コミットが GitHub の出す件数ちょうどなら、何も知らせない", () => {
+    expect(noticeFor(MAX_COMMITS)).toEqual([]);
+  });
+
+  it("gh が失敗すれば、そこで止める", () => {
+    const shell = fakeShell([]);
+    readRecord(shell, () => {}, "7");
     const issueView = shell.ran[0] ?? "";
     expect(record([issueView], "7", "8")).toEqual({
       read: false,
-      shown: ["=== Issue #7", "gh issue view 7"],
+      shown: ["gh api repos/{owner}/{repo}/pulls/8", "=== Issue #7", "gh issue view 7"],
     });
   });
 });
@@ -70,6 +102,13 @@ describe("main", () => {
 
   it("gh が失敗すれば、1 で終わる", () => {
     expect(shown(["gh pr diff 8 --name-only"], ["7", "8"]).code).toBe(1);
+  });
+
+  it("コミットの数を読めなければ、理由を出して 1 で終わる", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const count = "gh api repos/{owner}/{repo}/pulls/8 --jq .commits";
+    expect(shown([count], ["7", "8"]).code).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(`failed: ${count}`);
   });
 
   it.each([[[]], [["7", "8", "9"]], [["--pr", "8", "7"]]])(

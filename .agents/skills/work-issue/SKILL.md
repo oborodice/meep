@@ -13,7 +13,7 @@ Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` 
 
 ## 1. Read the record
 
-Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, review comments, commits and changed files.
+Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, the text of its reviews, review comments, commits and changed files.
 
 Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
 
