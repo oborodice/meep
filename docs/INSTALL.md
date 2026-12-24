@@ -34,7 +34,7 @@ $ npm run deploy
 ```
 
 - Deploy a [release](https://github.com/oborodice/meep/releases), not `main`. `main` has the latest changes, which may not be ready yet. Git says you are in "detached HEAD" state after checking out a release; that is expected.
-- For `PASSPHRASE`, use a long, hard-to-guess phrase. Generate `API_TOKEN` with `openssl rand -hex 32`.
+- For `PASSPHRASE`, use a long, hard-to-guess phrase: there is no second factor, so apart from a limit on wrong attempts, only the phrase keeps others out. Generate `API_TOKEN` with `openssl rand -hex 32`.
 - To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now; it can't be changed later without starting over.
 - `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
 - It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to continue.
@@ -110,6 +110,13 @@ To watch requests and errors as they happen:
 $ npx cf observability tail --worker meep          # use your resourceName if you changed it
 ```
 
+### Changing a secret
+
+To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) and run `npm run deploy` again.
+
+- If someone else may have known the passphrase, also [sign every device out](#locking-out-a-lost-device): changing the passphrase alone leaves them signed in.
+- Whoever has the `API_TOKEN` can read your memos and move them to the trash, until you change it. Requests to `/api/v1` in the [logs](#logs) that none of your tools made are a sign that it leaked.
+
 ### Locking out a lost device
 
 A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. First, find the database ID and list the devices:
@@ -129,7 +136,7 @@ $ npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-i
 
 If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos are lost: each device keeps its unsent changes and sends them after you sign in again.
 
-Locking out stops a device from syncing and shows it the sign-in screen, but it doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
+Locking out stops a device from syncing. Once it is online, it shows the sign-in screen; until then, it still shows the memos. Locking out doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
 
 ### Recreating the D1 database
 
