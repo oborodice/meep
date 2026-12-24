@@ -63,7 +63,7 @@ For the text within a section:
 
 For the content:
 
-- Accurate: each statement matches the code as it is now, including names, paths and commands.
+- Accurate: each statement matches the code as it is now, including names, paths and commands. `npx vitest run markdown-commands.test.ts` checks that every script a command runs exists.
 - Consistent with the rest of the docs: the same terms, heading style and table style.
 - Nothing repeated across sections or documents; link instead.
 - Links point at the most specific heading, and they all resolve: `npx vitest run markdown-links.test.ts` checks the relative ones, anchors included.
@@ -108,6 +108,6 @@ In both:
 
 ## Auditing the whole codebase
 
-The reviews above keep each change to the rules, and still miss things. The [`audit`](../.agents/skills/audit/SKILL.md) skill looks for those in the whole codebase. Only a person starts it: from time to time, without a fixed schedule, and above all after a release with large changes.
+The reviews above keep each change to the rules, and still miss things. The [`audit`](../.agents/skills/audit/SKILL.md) skill looks for those in the whole codebase. Apart from the dry run of a [smoke test](#smoke-testing-how-agents-work), only a person starts it: from time to time, without a fixed schedule, and above all after a release with large changes.
 
 An audit misses things too, so one that finds nothing doesn't show that nothing is there, and no run is the last. When a bug turns up that an audit should have found, add an item for it to the checklist of the specialist whose viewpoint covers it.

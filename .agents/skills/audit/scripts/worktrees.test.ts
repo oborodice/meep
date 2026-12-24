@@ -78,9 +78,19 @@ describe("remove", () => {
   it("add が作ったのではないものは、消さずに伝え、残りを消して 1 で終わる", () => {
     const other = "/repo/.claude/worktrees/audit-docs";
     const shell = fake();
-    expect(main(["remove", other, SYNC], shell, NOW)).toBe(1);
+    expect(main(["remove", other, SYNC], shell, NOW, () => true)).toBe(1);
     expect(shell.ran).toEqual([LIST, remove(SYNC)]);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining(other));
+    expect(console.log).not.toHaveBeenCalled();
+  });
+
+  it("もうないものは、そう伝えるだけで、残りを消して 0 で終わる", () => {
+    const gone = "/repo/.claude/worktrees/audit-docs-20261223-063015";
+    const shell = fake();
+    expect(main(["remove", gone, SYNC], shell, NOW, () => false)).toBe(0);
+    expect(shell.ran).toEqual([LIST, remove(SYNC)]);
+    expect(console.log).toHaveBeenCalledWith(`already gone: ${gone}`);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("1つ消せなくても、残りを消し、理由を出して 1 で終わる", () => {

@@ -9,6 +9,9 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const skipped = new Set([
   "deploy.ts",
   "squash.ts",
+  "unknown-names.ts",
+  "repeated-text.ts",
+  "external-links.ts",
   "bundle-size.ts",
   "pr-conflicts.ts",
   "icons.ts",

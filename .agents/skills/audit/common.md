@@ -18,7 +18,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - Read the code that decides the item, not only the comment that says it is handled: comments say what was meant.
 - An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.
 - When the app has gained something new, read the skill's `left-out.md`: a reason there may no longer hold, and that is worth a line under "The skill".
-- When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as settings and advisories.
+- When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as settings and advisories. Code and text outside what changed are a finding only when the change made them wrong, or when they hold the same mistake as a place inside.
 - For each problem, search for the same mistake elsewhere and report it once, with every place.
 
 ## What a finding needs
@@ -38,11 +38,11 @@ One of these, produced by you:
 - taste, style, and changes with no harm to name
 - features that don't exist, unless an item asks for them
 - an extra guard that no item asks for, when what is there already stops the problem
-- what lies outside your viewpoint: one line at the end of the report, with whether it is [private](#private-findings), also when the skill for that viewpoint doesn't exist yet
+- what lies outside your viewpoint: one line at the end of [the report](#the-report), also when the skill for that viewpoint doesn't exist yet
 
 ## Severity
 
-Judge the harm that you showed, to the one person who uses a Meep or to those who self-host it.
+Judge the harm that you showed, to the one person who uses a Meep or to those who self-host it. Where the SKILL.md of the finding's viewpoint says what the levels mean there, that counts instead of the list below, also for the agent that checks the finding.
 
 - **High**: data is lost, or read or changed by someone else, or the app can't be used, in normal use or without the owner's help.
 - **Medium**: the same, but only when several unlikely things come together; or something doesn't work and has a way around it.
@@ -87,7 +87,7 @@ Then these, each under a heading of its name (`## Items`):
 - **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
-- **Outside the viewpoint**: what you came across.
+- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Private: <yes or no>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 
 When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.
