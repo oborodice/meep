@@ -97,7 +97,7 @@ To hear of new releases, [watch the repository](https://docs.github.com/en/subsc
 To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone:
 
 ```console
-$ npm run update -- v0.3.0                         # the release to update to
+$ npm run update -- <tag>                          # the tag of the release to update to
 ```
 
 It checks out the release, installs the Node.js version and the packages it needs, and runs its `npm run deploy`. If your clone has local changes, it stops before changing anything; the two files in [Configuration](#configuration) don't count. When a step fails, it says which release is checked out, whether anything was deployed and what to do next.

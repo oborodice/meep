@@ -83,7 +83,7 @@ $ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag com
 
 In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. Then merge it.
 
-On the merged `main`, tag the release and publish it. The notes list the pull requests merged since the previous release:
+Right after the merge, tag the merged `main` and publish the release: until then, INSTALL.md names a tag that doesn't exist. The notes list the pull requests merged since the previous release:
 
 ```console
 $ git switch main && git pull
