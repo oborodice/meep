@@ -92,6 +92,8 @@ $ git push origin v0.2.0
 $ gh release create v0.2.0 --generate-notes
 ```
 
+When a release turns out to be faulty, say so at the top of the notes of the release that fixes it: owners who already run the faulty one hear only of new releases.
+
 ## API spec
 
 [`openapi.yml`](../openapi.yml) is generated from the API's code in `worker/v1/`, and `npm test` fails while it is out of date. After changing the API, regenerate it:

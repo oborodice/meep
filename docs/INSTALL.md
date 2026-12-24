@@ -92,6 +92,8 @@ See the [API reference](https://oborodice.github.io/meep/) for every endpoint. I
 
 ### Updating
 
+To hear of new releases, [watch the repository](https://docs.github.com/en/subscriptions-and-notifications/get-started/configuring-notifications) for releases or follow their [feed](https://github.com/oborodice/meep/releases.atom).
+
 To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone:
 
 ```console
@@ -109,6 +111,8 @@ To watch requests and errors as they happen:
 ```console
 $ npx cf observability tail --worker meep          # use your resourceName if you changed it
 ```
+
+To look back, open the Worker in the Cloudflare dashboard. [**Observability**](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#view-logs-from-the-dashboard) keeps the requests and errors of the last few days. [**Settings > Trigger Events > View events**](https://developers.cloudflare.com/workers/configuration/cron-triggers/#view-past-events) lists the last runs of the daily job, which deletes unused images and the memos whose time in the trash is over.
 
 ### Changing a secret
 
