@@ -11,7 +11,7 @@ The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS
 - **4.1.3, 15.3.4**: The address that is counted comes from something only Cloudflare sets. Try IPv6 forms, a missing header and one sent by the client.
 - **6.2.1, 6.2.4, 6.2.12**: A short, common or leaked passphrase is refused, or the self-hoster is at least warned where they set it. The same for `API_TOKEN` and for guesses at it.
 - **6.3.2, 13.2.3**: Nothing deploys with the example values of `.dev.vars.example`, or with an empty secret that lets everyone in.
-- **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the passphrase is compared exactly as typed: nothing trims, cuts or changes it on the way, from `.dev.vars.production` to the comparison.
+- **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the passphrase is compared exactly as typed: nothing trims, cuts or changes it on the way, from `.dev.vars.production` to the comparison. Try every ASCII punctuation mark, alone, in pairs and before letters, with the code that reads the file in `npm run deploy`: the local server may read it differently.
 - **6.2.6, 6.2.7**: The field hides what is typed, and pasting and password managers work.
 - **6.2.2, 6.4.3**: INSTALL.md says how to change either secret, or replace a forgotten one, and what that does to signed-in devices.
 - **6.3.3**: One factor is all it takes. The reference asks for two, or a written reason with what makes up for it.
@@ -86,7 +86,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 `shared/db.ts`, `src/lib/auth/sign-out.ts`, `src/lib/sync/`, `sw/`.
 
 - **14.3.1**: Signing out leaves nothing of the memos: IndexedDB, caches, `localStorage`, other tabs, and what a tab still holds in memory. Go through each way it can stop halfway (offline, a blocked delete, unsent changes) and what the owner is told.
-- **14.3.2, 14.2.2**: Every response with the owner's data tells browsers and caches not to keep it.
+- **14.3.2, 14.2.2**: Every response with the owner's data tells browsers and caches not to keep it. Then look in a real browser: after signing out, its HTTP cache holds none of them. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from that cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.
 - **14.3.3**: The device keeps memos and images unencrypted, which the app needs offline. Nothing else sensitive is there: no passphrase, no token that a script can read.
 - **3.5.5**: What arrives through `postMessage` or a `BroadcastChannel` is checked, and the worst it can do is harmless.
 - **M3** (PWA, the Service Worker): It keeps only the app's own files, never an answer from `/api/`, and nothing puts a page or a script in the cache that didn't come from the build.
