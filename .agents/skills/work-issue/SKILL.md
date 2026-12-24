@@ -137,7 +137,7 @@ Closes #<issue>.
 
 ## Left
 
-<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds and follow-ups, each with its issue link (step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
+<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds and follow-ups, each with its issue link (added in step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
 ```
 
 End the body with any attribution lines your tool asks for.
@@ -163,7 +163,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
 
-First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
+First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links to the body with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 
