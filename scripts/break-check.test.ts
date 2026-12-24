@@ -63,6 +63,20 @@ describe("breakCheck", () => {
     expect(readFileSync(file, "utf8")).toBe(ORIGINAL);
   });
 
+  it("テストが終わらず、動かすプロセスごと止められれば、見つけたとして、どのファイルで止まったかを出す", () => {
+    const cutOff =
+      "Worker exited unexpectedly with signal SIGTERM during started state while running test file /work/a.test.ts";
+    const { runTests } = fakeTests({
+      passed: false,
+      output: `Error: [vitest-pool]: Worker forks emitted error.\n\nCaused by: Error: ${cutOff}\n ❯ ChildProcess.emit`,
+    });
+    expect(breakCheck(runTests, toLessOrEqual, ["a.test.ts"])).toEqual({
+      caught: true,
+      failed: [cutOff],
+    });
+    expect(readFileSync(file, "utf8")).toBe(ORIGINAL);
+  });
+
   it("止まったときの出力が長ければ、終わりだけを添える", () => {
     const lines = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`);
     const { runTests } = fakeTests({ passed: false, output: lines.join("\n") });

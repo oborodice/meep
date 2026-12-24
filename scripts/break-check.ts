@@ -11,6 +11,7 @@ const USAGE = [
   "       node scripts/break-check.ts --list <breaks.json>",
   "       node scripts/break-check.ts --help",
   '  <breaks.json>: [{ "file": <file>, "search": <search>, "replace": <replace>, "tests": [<test-file>, …] }, …]',
+  "  a break that makes the tests hang: stop Vitest's worker (the node process at full load); it counts as caught",
 ].join("\n");
 // 読めないファイルを流したときに、どこで止まったかが分かるだけの行数
 const SHOWN_LINES = 20;
@@ -50,15 +51,17 @@ export function breakCheck(
     writeFileSync(file, original);
   }
   if (run.passed) return { caught: false };
+  // 終わらないコードでは、テストを動かすプロセスごと、外から止めるしかない。テストは落ちたと数えられないが、CI でも通らない
+  const cutOff = run.output.match(/(?<=^Caused by: Error: )Worker exited unexpectedly.*/gm) ?? [];
   // 読めないファイルは、テストが落ちたのではなく、流れなかっただけ
-  if (!/Tests +.*\d+ failed/.test(run.output)) {
+  if (cutOff.length === 0 && !/Tests +.*\d+ failed/.test(run.output)) {
     const end = run.output.trimEnd().split("\n").slice(-SHOWN_LINES).join("\n");
     throw new Error(`${end}\nthe tests didn't run with the break; keep it valid JavaScript`);
   }
   // どのテストが見つけたか
   return {
     caught: true,
-    failed: run.output.split("\n").filter((line) => line.startsWith(" FAIL ")),
+    failed: [...run.output.split("\n").filter((line) => line.startsWith(" FAIL ")), ...cutOff],
   };
 }
 
