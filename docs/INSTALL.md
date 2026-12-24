@@ -140,7 +140,7 @@ Locking out stops a device from syncing. Once it is online, it shows the sign-in
 
 ### Recreating the D1 database
 
-If you ever delete the D1 database and create it again, every device is signed out. On each device, sign in, then sign out from the menu and sign in once more.
+If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. Sign in on each device and copy out the memos you want to keep: the devices' copies are all that is left, and signing out deletes them. Then sign out from the menu and sign in once more.
 
+- When you sign out, the app says that the memos stay on the server; here they don't.
 - Signing out clears the device's copy of the memos, along with how far it has synced. Without that, the device keeps asking only for changes newer than what it already has, so it stops receiving changes without noticing.
-- The memos in the old database are gone, and signing out erases the device's copy without asking. It asks only about changes the device hasn't sent yet. Copy out any memos you want to keep before signing out.
