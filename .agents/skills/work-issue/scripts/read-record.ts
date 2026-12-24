@@ -7,7 +7,7 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 const USAGE = "usage: node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]";
 const COMMENTS = '(.comments[] | "--- \\(.author.login):\\n\\(.body)\\n")';
 const ISSUE = `"\\(.title) [\\(.state)]\\n\\n\\(.body)\\n", ${COMMENTS}`;
-const PR = `"\\(.title) [\\(.state)] \\(.headRefName)\\n\\n\\(.body)\\n", ${COMMENTS}`;
+const PR = `"\\(.title) [\\(.state)] \\(.headRefName) into \\(.baseRefName)\\n\\n\\(.body)\\n", ${COMMENTS}`;
 // 行へのコメントだけを付けたレビューや、ただの承認には、本文がない
 const REVIEWS = '.[] | select(.body != "") | "--- \\(.user.login) [\\(.state)]:\\n\\(.body)\\n"';
 const REVIEW_COMMENTS =
@@ -50,7 +50,7 @@ export function readRecord(
     steps.push(
       "",
       `=== Pull request #${pr}`,
-      ["pr", "view", pr, "--json", "title,state,headRefName,body,comments", "--jq", PR],
+      ["pr", "view", pr, "--json", "title,state,headRefName,baseRefName,body,comments", "--jq", PR],
       "",
       "=== Reviews",
       listOf(pr, "reviews", REVIEWS),

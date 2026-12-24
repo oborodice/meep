@@ -1,22 +1,76 @@
 import { describe, expect, it } from "vitest";
-import { passesChecks, rebaseOntoMain } from "./rebase.ts";
+import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
-const REBASE = ["rebase", "-q", "origin/main"];
+const REBASE = "git rebase -q origin/main";
 const CONFLICTS = "git diff --name-only --diff-filter=U";
+const FORK_POINT = "git merge-base --fork-point origin/first HEAD";
+const LOG = "git log --no-merges --cherry-pick";
+// base にだけある題、自分のものになる題、前の base にだけある題
+const gained = (base: string) => `${LOG} --right-only --format=%s HEAD...origin/${base}`;
+const own = (base: string) => `${LOG} --left-only --format=%s HEAD...origin/${base}`;
+const LEFT = `${LOG} --left-only --format=%s abc123...origin/first`;
 
-describe("rebaseOntoMain", () => {
-  it("渡したとおりに rebase する", () => {
-    const shell = fakeShell([]);
-    rebaseOntoMain(shell, ["-c", "sequence.editor=:", ...REBASE]);
-    expect(shell.ran).toEqual(["git -c sequence.editor=: rebase -q origin/main"]);
+const rebased = (ran: string[]) => ran.filter((line) => line.startsWith("git rebase"));
+
+describe("rebaseOntoBase", () => {
+  it("base が main なら、渡したとおりに origin/main の上へ rebase する", () => {
+    const shell = fakeShell([], { "git merge-base": "abc123" });
+    rebaseOntoBase(shell, "main", ["-c", "sequence.editor=:", "rebase", "-q"]);
+    expect(shell.ran.at(-1)).toBe("git -c sequence.editor=: rebase -q origin/main");
+  });
+
+  it("base が別のブランチなら、前に載っていた先頭より後のコミットだけを移す", () => {
+    const shell = fakeShell([], {
+      [FORK_POINT]: "abc123\n",
+      [gained("first")]: "Add a\nAdd b",
+      // 書き換えられて、新しい版が base にある
+      [LEFT]: "Add a",
+      [own("first")]: "Use a",
+    });
+    rebaseOntoBase(shell, "first", ["rebase", "-q"]);
+    expect(shell.ran).toContain(`${own("first")} ^abc123`);
+    expect(shell.ran.at(-1)).toBe("git rebase -q --onto origin/first abc123");
+  });
+
+  it("前に載っていた先頭がわからなければ、動かす命令を添えて、rebase せずに止める", () => {
+    const shell = fakeShell([FORK_POINT], { [FORK_POINT]: "fatal: no such ref" });
+    expect(() => rebaseOntoBase(shell, "first", ["rebase", "-q"])).toThrow(
+      "run git rebase --onto origin/first <that commit>",
+    );
+    expect(rebased(shell.ran)).toEqual([]);
+  });
+
+  it.each(["main", "first"])(
+    "自分のものになるコミットと同じ題の、違うコミットが %s にあれば、題を挙げて、rebase せずに止める",
+    (base) => {
+      const shell = fakeShell([], {
+        [FORK_POINT]: "abc123",
+        [gained(base)]: "Add a\nAdd b",
+        [own(base)]: "Add a\nUse a",
+      });
+      expect(() => rebaseOntoBase(shell, base, ["rebase", "-q"])).toThrow(
+        /same subjects:\nAdd a\nfind/,
+      );
+      expect(rebased(shell.ran)).toEqual([]);
+    },
+  );
+
+  it("前の base にあったコミットが、今の base になければ、題を挙げて、rebase せずに止める", () => {
+    const shell = fakeShell([], {
+      [FORK_POINT]: "abc123",
+      [gained("first")]: "Add a",
+      [LEFT]: "Add a\nAdd c",
+    });
+    expect(() => rebaseOntoBase(shell, "first", ["rebase", "-q"])).toThrow(
+      /no longer has these commits:\nAdd c\nfind/,
+    );
+    expect(rebased(shell.ran)).toEqual([]);
   });
 
   it("ぶつかれば、ぶつかったファイルを挙げ、解いてからの道を添えて止める", () => {
-    const shell = fakeShell(["git rebase -q origin/main"], {
-      [CONFLICTS]: "docs/REVIEWING.md\nsrc/App.svelte",
-    });
-    expect(() => rebaseOntoMain(shell, REBASE)).toThrow(
+    const shell = fakeShell([REBASE], { [CONFLICTS]: "docs/REVIEWING.md\nsrc/App.svelte" });
+    expect(() => rebaseOntoBase(shell, "main", ["rebase", "-q"])).toThrow(
       "the rebase onto origin/main stopped on conflicts in:\ndocs/REVIEWING.md\nsrc/App.svelte\n" +
         "resolve them, run git rebase --continue, then run this script again",
     );
@@ -25,8 +79,9 @@ describe("rebaseOntoMain", () => {
   });
 
   it("ぶつかったのでなく止まれば、git の言葉のまま止める", () => {
-    const shell = fakeShell(["git rebase -q origin/main"]);
-    expect(() => rebaseOntoMain(shell, REBASE)).toThrow("failed: git rebase -q origin/main");
+    expect(() => rebaseOntoBase(fakeShell([REBASE]), "main", ["rebase", "-q"])).toThrow(
+      `failed: ${REBASE}`,
+    );
   });
 });
 

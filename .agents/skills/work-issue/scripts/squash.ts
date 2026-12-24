@@ -2,7 +2,8 @@
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { passesChecks, rebaseOntoMain } from "./rebase.ts";
+import { baseBranch } from "./base.ts";
+import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/squash.ts";
 
@@ -12,8 +13,9 @@ export function squash(shell: Shell): boolean {
   if (shell.read("git", ["status", "--porcelain"])) {
     throw new Error("commit or discard the remaining changes first");
   }
+  const base = baseBranch(shell);
   // 並びを開くエディタの代わりに、何もしないコマンド(:)を渡し、autosquash の並びのまま進める
-  rebaseOntoMain(shell, [
+  rebaseOntoBase(shell, base, [
     "-c",
     "sequence.editor=:",
     "rebase",
@@ -21,11 +23,10 @@ export function squash(shell: Shell): boolean {
     // 2.44 より前の git は、-i がないと、--autosquash を黙って無視する
     "-i",
     "--autosquash",
-    // -i だけだと、main にもう入っていて空になるコミットで止まる
+    // -i だけだと、base にもう入っていて空になるコミットで止まる
     "--empty=drop",
-    "origin/main",
   ]);
-  shell.run("git", ["log", "--oneline", "origin/main.."]);
+  shell.run("git", ["log", "--oneline", `origin/${base}..`]);
   return passesChecks(shell);
 }
 

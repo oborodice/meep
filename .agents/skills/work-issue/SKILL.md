@@ -26,7 +26,9 @@ Done when you can state, in a few lines, what the change must do and, for a foll
 
 ## 2. Set up a worktree
 
-For new work, run `node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. For a follow-up, run `node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
+For new work, run `node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. When the issue builds on another pull request, look that one up with `gh pr view <number> --json state,headRefName`, and while it is open, add `--base <its branch>`. For a follow-up, run `node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
+
+The branch that the pull request goes into is its base, `<base>` below: `main`, or the other pull request's branch until that one is merged. `read-record.ts` prints it for a follow-up, and the scripts below find it by themselves. In a follow-up whose base isn't `main`, run `node .claude/skills/work-issue/scripts/squash.ts` ([step 7](#7-commit)) in the worktree before anything else. The base may have moved or been rewritten; this puts the branch's own commits on its present state, which every later diff and test needs.
 
 The script locks the worktree (`git worktree lock`) while you work in it, so no other agent enters it.
 
@@ -73,7 +75,7 @@ Then run three reviews in this order, each as its own loop:
 
 In each round:
 
-- Read the whole diff against `origin/main` again, not only the last fixes, and apply every item of the checklist. In a follow-up too, every loop reviews the whole diff, even when the feedback touched only text.
+- Read the whole diff against `origin/<base>` again, not only the last fixes, and apply every item of the checklist. In a follow-up too, every loop reviews the whole diff, even when the feedback touched only text.
 - For each problem found, search the codebase for the same pattern and fix those too, in a commit of their own when they are outside the issue. When that fix would outgrow this pull request, open a new issue for it instead (step 9).
 - Leave out what the issue or its comments already deferred or dropped.
 - An exception that a rule doesn't grant is a [question](#questions) for the maintainer, not a decision.
@@ -92,7 +94,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 7. Commit
 
-- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base HEAD origin/main)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
+- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base --fork-point origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
 - Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
@@ -105,9 +107,9 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 Write the body below, which holds what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in a pull request body, to a file in your scratchpad folder (step 2) and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
-- It first fetches `origin/main` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
+- It first fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
-- It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2).
+- It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2). A pull request into another branch than `main` has no required checks, so there all of them count.
 - The title is the commit subject when there is one commit, else a summary in the same style.
 
 In a follow-up:
@@ -135,7 +137,7 @@ Closes #<issue>.
 
 ## Left
 
-<checks you couldn't do, items from capped review rounds, follow-ups with their issue links (step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
+<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds, follow-ups with their issue links (step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
 ```
 
 End the body with any attribution lines your tool asks for.
@@ -184,12 +186,14 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 ## Conflicts
 
-`squash.ts` (step 7) and `publish.ts` (step 8) rebase onto `origin/main`. When a commit conflicts with what `main` gained, or a fixup with a later commit of the branch, they stop with the rebase in progress and list the files that conflict. Resolve them as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes:
+`squash.ts` (step 7) and `publish.ts` (step 8) rebase onto `origin/<base>`. When a commit conflicts with what the base gained, or a fixup with a later commit of the branch, they stop with the rebase in progress and list the files that conflict. Resolve them as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes:
 
 - Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
 - Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the checks the rebase skipped.
 - Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
+
+When another pull request's branch is or was the base and has been rewritten, the scripts move only this branch's own commits. If they can't tell which those are, they stop before the rebase and print what to run.
 
 ## Screenshots
 

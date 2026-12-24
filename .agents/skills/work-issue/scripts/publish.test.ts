@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   CHECKS_START_TRIES,
-  catchUpWithMain,
+  catchUpWithBase,
   main,
   openPullRequest,
   waitForChecks,
@@ -11,7 +11,7 @@ import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 const LIST = "gh pr list --head fix --state open --json number --jq .[0].number // empty";
 const URL = "https://github.com/owner/repo/pull/42";
 const REPORTED = "gh pr checks 42 --required --json name";
-const WATCH = "gh pr checks 42 --watch --required";
+const WATCH = "gh pr checks 42 --required --watch";
 const SHOW = "gh pr checks 42";
 const UNLOCK = "git worktree unlock /work/fix";
 const FAILED_LINKS = "gh pr checks 42 --required --json bucket,link";
@@ -28,12 +28,12 @@ const fake = (fails: string[], outputs: Record<string, string> = {}) =>
     ...outputs,
   });
 
-describe("catchUpWithMain", () => {
-  it("origin/main を取ってきて、その上に載せ直し、型・lint・書式を確かめる", () => {
+describe("catchUpWithBase", () => {
+  it("base を取ってきて、その上に載せ直し、型・lint・書式を確かめる", () => {
     const shell = fake([]);
-    expect(catchUpWithMain(shell)).toBe(true);
-    expect(shell.ran).toEqual([
-      FETCH,
+    expect(catchUpWithBase(shell, "main")).toBe(true);
+    expect(shell.ran[0]).toBe(FETCH);
+    expect(shell.ran.slice(shell.ran.indexOf(REBASE))).toEqual([
       REBASE,
       "npm run -s check",
       "npm run -s lint",
@@ -42,18 +42,18 @@ describe("catchUpWithMain", () => {
   });
 
   it("確かめが落ちれば、false を返す", () => {
-    expect(catchUpWithMain(fake(["npm run -s check"]))).toBe(false);
+    expect(catchUpWithBase(fake(["npm run -s check"]), "main")).toBe(false);
   });
 
   it("ぶつかれば、ぶつかったファイルを挙げて、確かめずに止める", () => {
     const shell = fake([REBASE], { [CONFLICTS]: "docs/CONTRIBUTING.md" });
-    expect(() => catchUpWithMain(shell)).toThrow("conflicts in:\ndocs/CONTRIBUTING.md");
+    expect(() => catchUpWithBase(shell, "main")).toThrow("conflicts in:\ndocs/CONTRIBUTING.md");
     expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
   it("取ってこられなければ、載せ直さずに止める", () => {
     const shell = fake([FETCH]);
-    expect(() => catchUpWithMain(shell)).toThrow(FETCH);
+    expect(() => catchUpWithBase(shell, "main")).toThrow(FETCH);
     expect(shell.ran).not.toContain(REBASE);
   });
 });
@@ -63,16 +63,16 @@ describe("openPullRequest", () => {
     const shell = fake([], {
       [`gh pr create --base main --head fix --title 題 --body-file body.md`]: URL,
     });
-    expect(openPullRequest(shell, "body.md", "題")).toEqual({ number: "42", url: URL });
+    expect(openPullRequest(shell, "main", "body.md", "題")).toEqual({ number: "42", url: URL });
     expect(shell.ran.slice(-2)).toEqual([
-      "git push -q -u origin fix",
+      "git push -q origin fix",
       "gh pr create --base main --head fix --title 題 --body-file body.md",
     ]);
   });
 
   it("開いた PR がなく、題もなければ、push せずに止める", () => {
     const shell = fake([]);
-    expect(() => openPullRequest(shell, "body.md")).toThrow("needs a title");
+    expect(() => openPullRequest(shell, "main", "body.md")).toThrow("needs a title");
     expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
   });
 
@@ -81,20 +81,23 @@ describe("openPullRequest", () => {
       [LIST]: "42",
       "gh pr view 42 --json url --jq .url": URL,
     });
-    expect(openPullRequest(shell, "body.md", "新しい題")).toEqual({ number: "42", url: URL });
+    expect(openPullRequest(shell, "main", "body.md", "新しい題")).toEqual({
+      number: "42",
+      url: URL,
+    });
     expect(shell.ran).toContain("git push -q --force-with-lease origin fix");
     expect(shell.ran).toContain("gh pr edit 42 --body-file body.md --title 新しい題");
   });
 
   it("開いた PR があり、題がなければ、本文だけを書き換える", () => {
     const shell = fake([], { [LIST]: "42" });
-    openPullRequest(shell, "body.md");
+    openPullRequest(shell, "main", "body.md");
     expect(shell.ran).toContain("gh pr edit 42 --body-file body.md");
   });
 
   it("push できなければ、PR に触らずに止める", () => {
-    const shell = fake(["git push -q -u origin fix"]);
-    expect(() => openPullRequest(shell, "body.md", "題")).toThrow("git push");
+    const shell = fake(["git push -q origin fix"]);
+    expect(() => openPullRequest(shell, "main", "body.md", "題")).toThrow("git push");
     expect(shell.ran.some((line) => line.startsWith("gh pr create"))).toBe(false);
   });
 });
@@ -107,7 +110,7 @@ function fakePause(ran: string[]) {
 describe("waitForChecks", () => {
   it("必須の checks が通れば、全部の checks を出して、worktree の印を外す", async () => {
     const shell = fake([]);
-    expect(await waitForChecks(shell, "42", fakePause(shell.ran))).toEqual({
+    expect(await waitForChecks(shell, "main", "42", fakePause(shell.ran))).toEqual({
       passed: true,
       failedLogs: [],
     });
@@ -121,9 +124,16 @@ describe("waitForChecks", () => {
     ]);
   });
 
+  it("main に入らない PR では、必須の checks が決まっていないため、全部の checks を待つ", async () => {
+    const shell = fake([]);
+    expect((await waitForChecks(shell, "first", "42", fakePause(shell.ran))).passed).toBe(true);
+    expect(shell.ran).toContain("gh pr checks 42 --watch");
+    expect(shell.ran.some((line) => line.includes("--required"))).toBe(false);
+  });
+
   it("必須の checks がまだ出ていなければ、間を置いて、出てから待つ", async () => {
     const shell = fake([REPORTED, REPORTED]);
-    await waitForChecks(shell, "42", fakePause(shell.ran));
+    await waitForChecks(shell, "main", "42", fakePause(shell.ran));
     expect(shell.ran.slice(0, 6)).toEqual([
       REPORTED,
       "(pause)",
@@ -136,15 +146,15 @@ describe("waitForChecks", () => {
 
   it("決めた回数見直しても必須の checks が出なければ(CI が動いていない)、止める", async () => {
     const shell = fake(Array<string>(CHECKS_START_TRIES).fill(REPORTED));
-    await expect(waitForChecks(shell, "42", fakePause(shell.ran))).rejects.toThrow(
-      "no required checks",
+    await expect(waitForChecks(shell, "main", "42", fakePause(shell.ran))).rejects.toThrow(
+      "no checks to wait for",
     );
     expect(shell.ran).not.toContain(WATCH);
   });
 
   it("印のない worktree でも、通ったとする", async () => {
     const shell = fake([UNLOCK]);
-    expect((await waitForChecks(shell, "42", fakePause(shell.ran))).passed).toBe(true);
+    expect((await waitForChecks(shell, "main", "42", fakePause(shell.ran))).passed).toBe(true);
   });
 
   it("落ちれば、印は付けたまま、落ちた job ごとにログの終わりを出す", async () => {
@@ -154,7 +164,7 @@ describe("waitForChecks", () => {
       "gh run view --job 111 --log-failed": longLog,
       "gh run view --job 222 --log-failed": "Error: boom",
     });
-    const { passed, failedLogs } = await waitForChecks(shell, "42", fakePause(shell.ran));
+    const { passed, failedLogs } = await waitForChecks(shell, "main", "42", fakePause(shell.ran));
     expect(passed).toBe(false);
     expect(shell.ran).toContain(SHOW);
     expect(shell.ran).not.toContain(UNLOCK);
@@ -173,7 +183,7 @@ describe("waitForChecks", () => {
       "gh run view --job 111 --log-failed": "",
       "gh run view --job 111 --log": "last test\nThe operation was canceled.\n",
     });
-    expect(await waitForChecks(shell, "42", fakePause(shell.ran))).toEqual({
+    expect(await waitForChecks(shell, "main", "42", fakePause(shell.ran))).toEqual({
       passed: false,
       failedLogs: [`=== not passed: ${JOB}/111\nlast test\nThe operation was canceled.`],
     });
@@ -187,7 +197,7 @@ describe("waitForChecks", () => {
       "gh run view --job 111 --log": "log not found: 111",
       "gh run view --job 222 --log-failed": "Error: boom",
     });
-    expect((await waitForChecks(shell, "42", fakePause(shell.ran))).failedLogs).toEqual([
+    expect((await waitForChecks(shell, "main", "42", fakePause(shell.ran))).failedLogs).toEqual([
       `=== not passed: ${JOB}/111\nlog not found: 111`,
       `=== not passed: ${JOB}/222\nError: boom`,
     ]);
@@ -195,7 +205,7 @@ describe("waitForChecks", () => {
 
   it("待つコマンドが失敗すれば、通らなかった checks が見つからなくても、通ったとしない", async () => {
     const shell = fake([WATCH]);
-    expect(await waitForChecks(shell, "42", fakePause(shell.ran))).toEqual({
+    expect(await waitForChecks(shell, "main", "42", fakePause(shell.ran))).toEqual({
       passed: false,
       failedLogs: [],
     });
@@ -213,8 +223,24 @@ describe("main", () => {
     const shell = fake([], { [CREATE]: NEW_URL });
     expect(await main(["round.md", "題"], shell, fakePause(shell.ran))).toBe(0);
     expect(shell.ran).toContain(CREATE);
-    expect(shell.ran).toContain("gh pr checks 57 --watch --required");
+    expect(shell.ran).toContain("gh pr checks 57 --required --watch");
     expect(console.log).toHaveBeenCalledWith(NEW_URL);
+  });
+
+  it("まだマージされていない PR のブランチから作り始めたなら、その上に載せ直し、そこへ向けて PR を作る", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const create = CREATE.replace("--base main", "--base first");
+    const shell = fake([], {
+      "git for-each-ref": "first",
+      "gh pr list --head first": "OPEN",
+      "git merge-base --fork-point origin/first HEAD": "abc123",
+      [create]: NEW_URL,
+    });
+    expect(await main(["round.md", "題"], shell, fakePause(shell.ran))).toBe(0);
+    expect(shell.ran).toContain("git fetch -q origin first");
+    expect(shell.ran).toContain("git rebase -q --onto origin/first abc123");
+    expect(shell.ran).toContain(create);
+    expect(shell.ran).toContain("gh pr checks 57 --watch");
   });
 
   it("本文だけを渡せば、開いた PR の本文だけを書き換える", async () => {
