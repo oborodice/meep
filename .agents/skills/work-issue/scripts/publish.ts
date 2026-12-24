@@ -13,6 +13,8 @@ const USAGE = "usage: node .claude/skills/work-issue/scripts/publish.ts <body-fi
 const SHOWN_LINES = 60;
 // push の直後は CI がまだ checks を出しておらず、--watch は「checks がない」ですぐ終わる。出るまで、この間を置いて見直す
 const CHECKS_START_MS = 10_000;
+// main に入る PR で必須の checks(ci.yml の job)
+const REQUIRED = ["static", "test"];
 // これだけ見直しても出なければ、CI が動いていない
 export const CHECKS_START_TRIES = 30;
 // 通らずに終わった checks のリンク。job が制限時間(timeout-minutes)で止められたときも、取り消し(cancel)になる
@@ -82,7 +84,8 @@ function failedLog(shell: Shell, link: string): string {
 }
 
 // 待つのは必須の checks だけ。出すのは全部。
-// GitHub の設定で必須の checks があるのは main に入る PR だけなので、ほかの base では全部を待つ
+// GitHub の設定で必須の checks があるのは main に入る PR だけなので、ほかの base では全部を待つ。
+// CI より先に出て終わる checks(担当者を付けるもの)だけで通ったとしないよう、CI のものが出そろってから待つ
 export async function waitForChecks(
   shell: Shell,
   base: string,
@@ -90,9 +93,14 @@ export async function waitForChecks(
   pause: () => Promise<void>,
 ): Promise<Checks> {
   const awaited = ["pr", "checks", pr, ...(base === MAIN ? ["--required"] : [])];
-  const reported = () => shell.succeeds("gh", [...awaited, "--json", "name"]);
+  const reported = () => {
+    const names = shell.attempt("gh", [...awaited, "--json", "name", "--jq", ".[].name"]);
+    return names.succeeded && REQUIRED.every((name) => names.output.split("\n").includes(name));
+  };
   for (let tries = 1; !reported(); tries++) {
-    if (tries === CHECKS_START_TRIES) throw new Error(`no checks to wait for on #${pr}`);
+    if (tries === CHECKS_START_TRIES) {
+      throw new Error(`the checks ${REQUIRED.join(" and ")} didn't start on #${pr}`);
+    }
     await pause();
   }
   const watched = shell.succeeds("gh", [...awaited, "--watch"]);

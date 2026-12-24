@@ -10,7 +10,8 @@ import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const LIST = "gh pr list --head fix --state open --json number --jq .[0].number // empty";
 const URL = "https://github.com/owner/repo/pull/42";
-const REPORTED = "gh pr checks 42 --required --json name";
+const REPORTED = "gh pr checks 42 --required --json name --jq .[].name";
+const CI = "static\ntest";
 const WATCH = "gh pr checks 42 --required --watch";
 const SHOW = "gh pr checks 42";
 const UNLOCK = "git worktree unlock /work/fix";
@@ -21,10 +22,12 @@ const REBASE = "git rebase -q origin/main";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
 
 // ほかに決めない限り、どのテストでも同じ答え
-const fake = (fails: string[], outputs: Record<string, string> = {}) =>
+const fake = (fails: string[], outputs: Record<string, string | string[]> = {}) =>
   fakeShell(fails, {
     "git branch --show-current": "fix",
     "git rev-parse --show-toplevel": "/work/fix",
+    [REPORTED]: CI,
+    "gh pr checks 57 --required --json name": CI,
     ...outputs,
   });
 
@@ -132,7 +135,7 @@ describe("waitForChecks", () => {
   });
 
   it("main に入らない PR では、必須の checks が決まっていないため、全部の checks を待つ", async () => {
-    const shell = fake([]);
+    const shell = fake([], { "gh pr checks 42 --json name": `assign\n${CI}` });
     expect((await waitForChecks(shell, "first", "42", fakePause(shell.ran))).passed).toBe(true);
     expect(shell.ran).toContain("gh pr checks 42 --watch");
     expect(shell.ran.some((line) => line.includes("--required"))).toBe(false);
@@ -151,10 +154,24 @@ describe("waitForChecks", () => {
     ]);
   });
 
+  it("CI のうち出ていないものがあれば(先に終わる別の check だけのときも)、出そろうまで待たない", async () => {
+    const names = "gh pr checks 42 --json name --jq .[].name";
+    const shell = fake([], { [names]: ["assign", "assign\nstatic", `assign\n${CI}`] });
+    await waitForChecks(shell, "first", "42", fakePause(shell.ran));
+    expect(shell.ran.slice(0, 6)).toEqual([
+      names,
+      "(pause)",
+      names,
+      "(pause)",
+      names,
+      "gh pr checks 42 --watch",
+    ]);
+  });
+
   it("決めた回数見直しても必須の checks が出なければ(CI が動いていない)、止める", async () => {
     const shell = fake(Array<string>(CHECKS_START_TRIES).fill(REPORTED));
     await expect(waitForChecks(shell, "main", "42", fakePause(shell.ran))).rejects.toThrow(
-      "no checks to wait for",
+      "static and test didn't start on #42",
     );
     expect(shell.ran).not.toContain(WATCH);
   });
@@ -240,6 +257,7 @@ describe("main", () => {
     const shell = fake([], {
       "git for-each-ref": "first",
       "gh pr list --head first": "OPEN",
+      "gh pr checks 57 --json name": CI,
       "git merge-base --fork-point origin/first HEAD": "abc123",
       [create]: NEW_URL,
     });
