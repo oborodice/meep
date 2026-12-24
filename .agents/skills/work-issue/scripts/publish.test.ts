@@ -18,7 +18,7 @@ const FAILED_LINKS = "gh pr checks 42 --required --json bucket,link";
 const JOB = "https://github.com/owner/repo/actions/runs/9/job";
 const FETCH = "git fetch -q origin main";
 const REBASE = "git rebase -q origin/main";
-const CONFLICTS = "git diff --name-only --diff-filter=U";
+const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
 
 // ほかに決めない限り、どのテストでも同じ答え
 const fake = (fails: string[], outputs: Record<string, string> = {}) =>
@@ -35,10 +35,17 @@ describe("catchUpWithBase", () => {
     expect(shell.ran[0]).toBe(FETCH);
     expect(shell.ran.slice(shell.ran.indexOf(REBASE))).toEqual([
       REBASE,
+      "git log --format=%s origin/main..",
       "npm run -s check",
       "npm run -s lint",
       "npm run -s format:check",
     ]);
+  });
+
+  it("まとめられていない fixup が残っていれば、確かめずに止める", () => {
+    const shell = fake([], { "git log --format=%s origin/main..": "fixup! Add a" });
+    expect(() => catchUpWithBase(shell, "main")).toThrow("fixup! Add a");
+    expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
   it("確かめが落ちれば、false を返す", () => {

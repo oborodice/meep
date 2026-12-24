@@ -3,7 +3,7 @@ import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const REBASE = "git rebase -q origin/main";
-const CONFLICTS = "git diff --name-only --diff-filter=U";
+const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
 const FORK_POINT = "git merge-base --fork-point origin/first HEAD";
 const LOG = "git log --no-merges --cherry-pick";
 // base にだけある題、自分のものになる題、前の base にだけある題
@@ -11,13 +11,16 @@ const gained = (base: string) => `${LOG} --right-only --format=%s HEAD...origin/
 const own = (base: string) => `${LOG} --left-only --format=%s HEAD...origin/${base}`;
 const LEFT = `${LOG} --left-only --format=%s abc123...origin/first`;
 
+// 載せ直した後に残る、自分のコミット
+const rest = (base: string) => `git log --format=%s origin/${base}..`;
+
 const rebased = (ran: string[]) => ran.filter((line) => line.startsWith("git rebase"));
 
 describe("rebaseOntoBase", () => {
   it("base が main なら、渡したとおりに origin/main の上へ rebase する", () => {
     const shell = fakeShell([], { "git merge-base": "abc123" });
     rebaseOntoBase(shell, "main", ["-c", "sequence.editor=:", "rebase", "-q"]);
-    expect(shell.ran.at(-1)).toBe("git -c sequence.editor=: rebase -q origin/main");
+    expect(shell.ran).toContain("git -c sequence.editor=: rebase -q origin/main");
   });
 
   it("base が別のブランチなら、前に載っていた先頭より後のコミットだけを移す", () => {
@@ -30,8 +33,19 @@ describe("rebaseOntoBase", () => {
     });
     rebaseOntoBase(shell, "first", ["rebase", "-q"]);
     expect(shell.ran).toContain(`${own("first")} ^abc123`);
-    expect(shell.ran.at(-1)).toBe("git rebase -q --onto origin/first abc123");
+    expect(rebased(shell.ran)).toEqual(["git rebase -q --onto origin/first abc123"]);
   });
+
+  it.each(["fixup! Add a", "squash! Add a", "amend! Add a"])(
+    "載せ直した後に「%s」が残っていれば、それだけを挙げて止める",
+    (left) => {
+      const shell = fakeShell([], { [rest("main")]: `Add b\n${left}\nMention fixup! commits` });
+      expect(() => rebaseOntoBase(shell, "main", ["rebase", "-q"])).toThrow(
+        `left on the branch:\n${left}\nrun squash.ts`,
+      );
+      expect(rebased(shell.ran)).toEqual([REBASE]);
+    },
+  );
 
   it("前に載っていた先頭がわからなければ、動かす命令を添えて、rebase せずに止める", () => {
     const shell = fakeShell([FORK_POINT], { [FORK_POINT]: "fatal: no such ref" });

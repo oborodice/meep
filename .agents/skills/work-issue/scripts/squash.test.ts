@@ -7,6 +7,7 @@ const fake = (fails: string[], outputs: Record<string, string> = {}) =>
   fakeShell(fails, { "git branch --show-current": "fix", ...outputs });
 
 const REBASE = "git -c sequence.editor=: rebase -q -i --autosquash --empty=drop origin/main";
+const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
 
 describe("squash", () => {
   it("fixup をまとめてから、型・lint・書式を確かめる", () => {
@@ -15,6 +16,7 @@ describe("squash", () => {
     expect(shell.ran[0]).toBe("git status --porcelain");
     expect(shell.ran.slice(shell.ran.indexOf(REBASE))).toEqual([
       REBASE,
+      "git log --format=%s origin/main..",
       "git log --oneline origin/main..",
       "npm run -s check",
       "npm run -s lint",
@@ -45,7 +47,7 @@ describe("squash", () => {
   });
 
   it("rebase がぶつかれば、ぶつかったファイルを挙げて止める", () => {
-    const shell = fake([REBASE], { "git diff --name-only --diff-filter=U": "AGENTS.md" });
+    const shell = fake([REBASE], { [CONFLICTS]: "AGENTS.md" });
     expect(() => squash(shell)).toThrow("conflicts in:\nAGENTS.md");
   });
 

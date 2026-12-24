@@ -3,6 +3,8 @@ import type { Shell } from "../../../../scripts/shell.ts";
 import { MAIN } from "./base.ts";
 
 const CHECKS = ["check", "lint", "format:check"];
+// 元のコミットにまとめるためのコミット(git commit --fixup 等)の題
+const TO_FOLD = /^(fixup|squash|amend)! /;
 
 // このブランチが載っていた base の先頭。base が書き換えられていても、手元の origin/<base> の reflog から見つかる。
 // 見つからなければ空
@@ -11,13 +13,12 @@ function forkPoint(shell: Shell, onto: string): string {
   return succeeded ? output.trim() : "";
 }
 
+const lines = (output: string) => output.split("\n").filter(Boolean);
+
 // range の片側だけにあるコミットの題。同じ変更が反対側にもあるものは、載せ直すと消えるので除く
 function subjects(shell: Shell, side: "left" | "right", range: string[]): string[] {
   const only = ["--no-merges", "--cherry-pick", `--${side}-only`, "--format=%s"];
-  return shell
-    .read("git", ["log", ...only, ...range])
-    .split("\n")
-    .filter(Boolean);
+  return lines(shell.read("git", ["log", ...only, ...range]));
 }
 
 // 載せ直すコミットを決める、git rebase の終わりの引数。
@@ -50,18 +51,36 @@ function upstreamArgs(shell: Shell, base: string): string[] {
 }
 
 // git に args を渡して、自分のコミットだけを origin/<base> の上へ rebase する。
-// ぶつかれば、rebase を途中のまま残し、ぶつかったファイルを挙げて止める
+// ぶつかれば、rebase を途中のまま残し、ぶつかったファイルを挙げて止める。
+// まとめられていない fixup が残っていても、挙げて止める(元のコミットがなければ、git は黙って残す)
 export function rebaseOntoBase(shell: Shell, base: string, args: string[]): void {
   const upstream = upstreamArgs(shell, base);
   try {
     shell.read("git", [...args, ...upstream]);
   } catch (error) {
-    const conflicts = shell.read("git", ["diff", "--name-only", "--diff-filter=U"]);
+    // 日本語の名前を、git は初めの設定では "\346…" のような番号にする
+    const conflicts = shell.read("git", [
+      "-c",
+      "core.quotePath=false",
+      "diff",
+      "--name-only",
+      "--diff-filter=U",
+    ]);
     // ぶつかったのでなければ(未コミットの変更など)、git の言葉のまま止める
     if (!conflicts) throw error;
     throw new Error(
       `the rebase onto origin/${base} stopped on conflicts in:\n${conflicts}\n` +
         "resolve them, run git rebase --continue, then run this script again",
+    );
+  }
+  const unfolded = lines(shell.read("git", ["log", "--format=%s", `origin/${base}..`])).filter(
+    (subject) => TO_FOLD.test(subject),
+  );
+  if (unfolded.length > 0) {
+    throw new Error(
+      `commits to fold are left on the branch:\n${unfolded.join("\n")}\n` +
+        "run squash.ts; when it leaves them, no commit of this branch has the subject they name: " +
+        "reword or drop them",
     );
   }
 }
