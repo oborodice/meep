@@ -104,7 +104,7 @@ In both:
 
 - The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md and `docs/` from the pull request's worktree, and to run the skill's scripts by their path there. Only when the pull request also changes the repository's `scripts/`, which run inside the agent's own worktree, start the work from the pull request's branch. Tell the agent nothing else the changed text should tell it.
 - Check that every command runs as written, the agent opens the documents the change points at and follows each changed step, and its report names no step that was unclear or failed.
-- Post the result as a comment on the pull request. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private](../.agents/skills/audit/common.md#private-findings) goes in none of them: the comment gives only the number of such findings.
+- Post the result as a comment on the pull request. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../.agents/skills/audit/common.md#private-findings) goes in none of them: the comment gives only the number of such findings.
 
 ## Auditing the whole codebase
 

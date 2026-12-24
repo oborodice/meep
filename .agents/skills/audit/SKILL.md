@@ -54,9 +54,9 @@ Go through the reports first:
 
 - Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the checklist that have no line in the report: have the specialist add them.
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem. It belongs to the viewpoint that it names or, while that one has no skill, to the viewpoint of the specialist who wrote it.
-- Merge findings with the same cause, not those that only share a fix. The merged one is private when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
+- Merge findings with the same cause, not those that only share a fix. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
-Then give each finding to an agent that didn't find it: one agent for up to five, which may come from several viewpoints, and one of its own for each high or private finding. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Start them in the background, with this brief, followed by the findings as reported, each with its viewpoint:
+Then give each finding to an agent that didn't find it: one agent for up to five, which may come from several viewpoints, and one of its own for each finding that is high, private or in doubt. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Start them in the background, with this brief, followed by the findings as reported, each with its viewpoint:
 
 ```markdown
 Read <absolute path>/audit/common.md and follow its bounds, severity levels and line for private findings; answer as below, not with its report.
@@ -76,9 +76,9 @@ Go on with the real ones. Where the severity differs, the checking agent's count
 
 ## 4. Set the private ones aside
 
-Decide by [the line in common.md](common.md#private-findings), which also says where a private finding may go, for everything that the reports and the checking agents' answers hold, down to the item lines and the remarks about the skill. Refuted findings count too, since a refutation can be wrong.
+Set aside what is private or in doubt by [the line in common.md](common.md#private-findings), which also says where it may go. Do this for everything that the reports and the checking agents' answers hold, down to the item lines and the remarks about the skill. Refuted findings count too, since a refutation can be wrong.
 
-When the specialist, the checking agent and you don't agree, it is private. Only whether it is already public is for you alone to settle, with the search in step 5. Compare private findings with past decisions in the same way, and say in your report which issue each touches.
+When the specialist, the checking agent and you don't agree, it is in doubt. Only whether it is already public is for you alone to settle, with the search in step 5. Compare what you set aside with past decisions in the same way, and say in your report which issue each touches.
 
 ## 5. Compare with past decisions
 
@@ -141,7 +141,7 @@ Write it to a file in this form, and post it on #178, where the next audit reads
 ## For a person to check
 ```
 
-Whatever step 4 found private appears only in the counts.
+What step 4 set aside appears only in the counts.
 
 ## 8. Report
 
@@ -149,7 +149,7 @@ Remove the worktrees of the specialists and of the checking agents: `node .claud
 
 Then report to the maintainer in Japanese:
 
-- first the private findings in full: what someone could do, the evidence, what the checking agent did, and a proposal. The maintainer decides how each is handled. In the same place, whatever else step 4 found private.
+- first what step 4 set aside, in full: what someone could do, the evidence, what the checking agent did, a proposal, and for one in doubt, what the doubt is. The maintainer decides how each is handled.
 - the issues opened and the record, as URLs. After a dry run, say plainly that nothing was opened, give their full text instead, and ask the maintainer whether to open the issues.
 - what needs a person or a real device
 - steps or items of these skills that were unclear, wrong or gave a false finding

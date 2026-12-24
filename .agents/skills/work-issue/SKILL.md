@@ -161,7 +161,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
 - whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.
 
-The exception is a problem, found or only suspected, that a stranger could use against a running Meep, as [Private findings](../audit/common.md#private-findings) describes: it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
+The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
 
 First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
 
@@ -174,7 +174,7 @@ End with this report, written in Japanese whatever language the request came in.
 - the issue comment, if any
 - what is left
 - the issues opened or commented on, as URLs
-- the private problems you found or suspect (step 9): what someone could do, the evidence or what would settle it, and a proposal
+- the problems that step 9 keeps out of the issues: what someone could do, the evidence or what would settle it, a proposal, and any doubt whether it is private
 - last, the [questions](#questions) for the maintainer, numbered
 
 ## Questions

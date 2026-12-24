@@ -50,21 +50,17 @@ Judge the harm that you showed, to the one person who uses a Meep or to those wh
 
 ## Private findings
 
-Issues, pull requests and commits here are public before a fix reaches anyone. A finding is private when a stranger who reads it could do something to a running Meep that they couldn't before, on any released version or on `main`:
+Issues, pull requests and commits here are public before a fix reaches anyone. A finding is private when a stranger could do great harm with it, over the network and without special access, to a running Meep or to what self-hosters install, on any released version or on `main`. Examples:
 
-- sign in, stay signed in, or use the API without the secret
-- read, change or delete memos or images, or learn a secret
-- run something in the owner's browser, or in the Worker
-- keep the owner out, stop the app or use up its free plan
-- get code into what self-hosters install
+- reading, changing or deleting memos or images
+- locking the owner out
+- changing the code that is distributed
 
-It counts also when it takes a step first: the owner opens a link, the attacker holds the device or was signed in once, or another guard has to fail. A dependency's published flaw counts when Meep can reach it.
+Every other finding is public, security included, and so is one that is already public here in full, in `docs/`, a code comment or an issue.
 
-It is public when it gives a stranger nothing to use, such as a wrong sentence in a document, or when all of it is already public here, in `docs/`, a code comment or an issue.
+When in doubt, don't publish the finding, and don't quietly keep it either: name the doubt in your report, and the maintainer decides.
 
-Unsure means private, also when only a past issue could tell whether it is already public: the entry looks there.
-
-A private finding goes only in your report. Leave it out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a doubt that couldn't be settled, a check for a person, an item left unchecked.
+A finding that is private or in doubt goes only in your report. Leave it out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a suspicion you couldn't prove, a check for a person, an item left unchecked.
 
 ## The report
 
@@ -78,7 +74,7 @@ For each finding, most severe first:
 - Harm: <who is hurt, how, and when>
 - Evidence: <what you ran and what came out, or the lines>
 - Severity: <high, medium or low, and why>
-- Private: <yes or no, and why>
+- Private: <yes, no or in doubt, and why>
 - Proposal: <the smallest fix>
 ```
 
@@ -87,7 +83,7 @@ Then these, each under a heading of its name (`## Items`):
 - **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
-- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Private: <yes or no>.`
+- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Private: <yes, no or in doubt>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 
 When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.
