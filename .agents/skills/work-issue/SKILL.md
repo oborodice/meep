@@ -160,7 +160,7 @@ Open an issue for each problem you found that this pull request doesn't fix:
 
 The exception is a problem, found or only suspected, that a stranger could use against a running Meep, as [Private findings](../audit/common.md#private-findings) describes: it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
 
-First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
+First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
 
 ## 10. Report
 
