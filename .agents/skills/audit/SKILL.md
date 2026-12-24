@@ -12,6 +12,7 @@ You run an audit: specialists look for problems, other agents try to refute what
 Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill's folder. The arguments:
 
 - the viewpoints to run, or `all`. Without one, list what there is and ask.
+  - `accessibility`: the keyboard, screen readers, contrast, zoom and motion
   - `security`: attackers, secrets and what self-hosters install
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.
 - `dry-run`: post nothing on GitHub. Do every step, and put the issues and the record in your report instead.
