@@ -42,7 +42,13 @@ The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalt
 
 Restarting `npm run dev` makes open tabs outdated: they show 「新しいバージョンがあります」 and stop syncing until you press 「更新する」.
 
-In the local D1:
+To run SQL in the local D1, use its ID from `cloudflare.config.ts`:
+
+```console
+$ npx cf d1 raw 00000000-0000-4000-8000-000000000001 --local --sql "SELECT * FROM counters"
+```
+
+In that database:
 
 - After recreating it, also clear the browser's site data, since its `seq` is ahead of the new database.
 - When emptying its tables, keep the `counters` row.
