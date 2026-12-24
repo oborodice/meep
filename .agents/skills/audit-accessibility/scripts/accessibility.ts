@@ -1,33 +1,20 @@
 // 監査のエージェントが、動かしたアプリをキーボードでたどり、読み上げに渡るものを見るための道具。使い方は ../SKILL.md。
 import type { BrowserContext, BrowserContextOptions, Locator, Page } from "playwright";
-import { devtoolsOf, newDevice, type Browser } from "../../audit/scripts/app.ts";
-
-// 画面の動き(一番長いもので0.3秒)が終わるまで待つ時間
-const SETTLE_MS = 400;
+import { devtoolsOf, newDevice, SETTLE_MS, type Browser } from "../../audit/scripts/app.ts";
+import { addContrastRatio, type Pixel } from "../../audit/scripts/contrast-ratio.ts";
+import { addIsInert } from "../../audit/scripts/is-inert.ts";
 
 declare global {
   interface Window {
     // 読み上げの囲みに入った文(recordAnnouncements が貯め、announced が取り出す)
     announced: string[];
     // 画面の中で動く、下の関数が共に使うもの(addHelpers が用意する)
-    isInert: (element: Element) => boolean;
     pointsSeen: (element: Element) => number;
-    contrastRatio: (a: Pixel, b: Pixel) => number;
   }
 }
 
-// 赤・緑・青(0〜255)と、不透明度
-type Pixel = Uint8ClampedArray;
-
 // 画面の中で動く(外の値は使えない)
 function addHelpers(): void {
-  // 操作できなくした所と、開いたダイアログの後ろか(読み上げにも渡らない)
-  window.isInert = (element) => {
-    const dialogs = [...document.querySelectorAll("dialog:modal")];
-    const behind = dialogs.length > 0 && !dialogs.some((dialog) => dialog.contains(element));
-    return behind || element.closest("[inert]") !== null;
-  };
-
   // 9点のうち、何かに隠れずに見えている数
   window.pointsSeen = (element) => {
     const { left, top, width, height } = element.getBoundingClientRect();
@@ -38,20 +25,6 @@ function addHelpers(): void {
         parts.map((y) => document.elementFromPoint(left + width * x, top + height * y)),
       )
       .filter((hit) => element.contains(hit)).length;
-  };
-
-  // WCAG のコントラスト比
-  window.contrastRatio = (...pair) => {
-    const [dark, light] = pair
-      .map((pixel) => {
-        const [r, g, b] = [...pixel].map((channel) => {
-          const c = channel / 255;
-          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      })
-      .sort((a, b) => a - b);
-    return (light + 0.05) / (dark + 0.05);
   };
 }
 
@@ -101,6 +74,8 @@ export async function newWatchedDevice(
     bypassCSP: true,
     ...options,
   });
+  await device.addInitScript(addIsInert);
+  await device.addInitScript(addContrastRatio);
   await device.addInitScript(addHelpers);
   await device.addInitScript(recordAnnouncements);
   return device;

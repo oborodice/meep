@@ -24,6 +24,10 @@ export const API_TOKEN = "local";
 const ACTION_TIMEOUT_MS = 10_000;
 // サーバが応えるか・画面に出たかを、見に行く間隔。短く待てれば足りるため、選んだ値
 const POLL_MS = 200;
+// 画面の動き・色の移り変わり(一番長いもので0.3秒)が終わるまで待つ時間
+export const SETTLE_MS = 400;
+// この幅(px。Tailwind の md)から、メニューがメモの横に並ぶ。狭ければ、ボタンで引き出す
+const MENU_BESIDE_FROM = 768;
 // 今の版の印を送る見出し。shared/build.ts の BUILD_HEADER と同じ
 // (あちらは、ビルドのときに決まる値がないと読み込めないため、書き写す)
 export const BUILD_HEADER = "x-meep-build";
@@ -154,6 +158,31 @@ export async function signOut(tab: Page): Promise<void> {
     .click();
 }
 
+// 狭い画面では引き出してから、メニューを返す
+export async function openMenu(tab: Page): Promise<Locator> {
+  const menu = tab.getByRole("navigation", { name: "メニュー" });
+  if (await tab.evaluate((from) => innerWidth < from, MENU_BESIDE_FROM))
+    await tab.getByRole("button", { name: "メニュー", exact: true }).click();
+  await menu.waitFor();
+  return menu;
+}
+
+// メニューから、その名前の画面(「全てのメモ」「ゴミ箱」・カテゴリ)に移る
+export async function goTo(tab: Page, name: string): Promise<void> {
+  const menu = await openMenu(tab);
+  await menu.getByRole("link", { name, exact: true }).click();
+  await tab.getByRole("heading", { name, exact: true }).waitFor();
+}
+
+// カテゴリを作る。作ると、その画面に移る
+export async function addCategory(tab: Page, name: string): Promise<void> {
+  const menu = await openMenu(tab);
+  await menu.getByRole("button", { name: "カテゴリを追加", exact: true }).click();
+  await tab.getByLabel("カテゴリの名前").fill(name);
+  await tab.keyboard.press("Enter");
+  await tab.getByRole("heading", { name, exact: true }).waitFor();
+}
+
 export async function write(tab: Page, body: string): Promise<void> {
   await tab.getByLabel("メモを入力").fill(body);
   await tab.getByRole("button", { name: "追加", exact: true }).click();
@@ -213,6 +242,10 @@ export const cards = (place: Page | Locator) =>
 // 画面に出ているメモの本文(上から)
 export const shown = (tab: Page): Promise<string[]> =>
   cards(tab).evaluateAll((bodies) => bodies.map((body) => (body as HTMLTextAreaElement).value));
+
+// 画面の下に重ねて出ている知らせの文字(上から)。読み上げだけに伝えるものは入らない
+export const notices = async (tab: Page): Promise<string[]> =>
+  (await tab.locator(".toast .alert").allInnerTexts()).map((text) => text.replace(/\s+/g, " "));
 
 export const sync = (tab: Page) => tab.getByRole("button", { name: "同期", exact: true }).click();
 

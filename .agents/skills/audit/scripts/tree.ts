@@ -46,6 +46,14 @@ export function literal(node: Node | undefined): string | undefined {
   return node?.type === "Literal" ? text(node, "raw") : undefined;
 }
 
+// テンプレートの文字列(`…${x}…`)の、書いてある部分。値は、その間に入る
+export const writtenParts = (template: Node): string[] =>
+  children(template, "quasis").map((part) => {
+    const value = valueOf(part, "value");
+    const isWritten = typeof value === "object" && value !== null && "cooked" in value;
+    return isWritten ? String(value.cooked) : "";
+  });
+
 // 識別子の名前。既定値付きの引数なら、その名前
 export function nameOf(node: Node | undefined): string | undefined {
   if (node?.type === "AssignmentPattern") return nameOf(child(node, "left"));
