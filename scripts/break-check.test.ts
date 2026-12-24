@@ -294,6 +294,9 @@ describe("main", () => {
   it("--list の壊し方を、テストが見つけなければ、1 で終わる", () => {
     const listFile = writeList([{ ...toLessOrEqual, tests: ["a.test.ts"] }]);
     expect(main(["--list", listFile], vitestShell(MISSED))).toBe(1);
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringMatching(/\n1 break: 0 caught, 1 not caught, 0 not run$/),
+    );
   });
 
   it("--list の途中で止められれば(Ctrl-C)、残りは試さずに、1 で終わる", () => {

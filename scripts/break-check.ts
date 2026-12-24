@@ -126,7 +126,7 @@ export function checkList(
     }
   }
   const total = Object.entries(counts).map(([result, count]) => `${count} ${result}`);
-  lines.push(`${list.length} breaks: ${total.join(", ")}`);
+  lines.push(`${list.length} break${list.length === 1 ? "" : "s"}: ${total.join(", ")}`);
   return { report: lines.join("\n"), allCaught: counts.caught === list.length };
 }
 
