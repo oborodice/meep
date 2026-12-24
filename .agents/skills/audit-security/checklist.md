@@ -1,6 +1,6 @@
 # Security checklist
 
-The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2. Those that begin with `M` are Meep's own, for what ASVS doesn't ask; each names where it comes from. Where the text says who is allowed or what is right, it is the reference's view: Meep may differ on purpose, and that difference is what to report.
+The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2. Those that begin with `M` are Meep's own, for what ASVS doesn't ask; each says in brackets, or above its group, where it comes from or what it is about. Where the text says who is allowed or what is right, it is the reference's view: Meep may differ on purpose, and that difference is what to report.
 
 ## Signing in
 
@@ -115,7 +115,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Packages and the build
 
-- **15.1.1, 15.2.1**: No package has a known flaw that Meep can reach: `npm audit`, and the open alerts that [`github-settings.ts`](scripts/github-settings.ts) prints. Say for each whether it ships, runs in the build or neither. [DEPENDENCIES.md](../../../docs/DEPENDENCIES.md#updating) says how soon a fix comes in, and what is left waiting still has a reason.
+- **15.1.1, 15.2.1**: No package has a known flaw that Meep can reach: `npm audit`, and the open alerts that [`github-settings.ts`](scripts/github-settings.ts) prints. Say for each whether it ships, runs in the build or neither. A security fix [doesn't wait](../../../docs/DEPENDENCIES.md#adding-a-package), and what is [left waiting](../../../docs/DEPENDENCIES.md#updating) still has a reason.
 - **15.1.2**: `package-lock.json` pins every package to the npm registry with a hash, which `package-lock.test.ts` checks on every change: see that it still looks at every entry, and whether what it accepts is still right. What ships is under `dependencies`.
 - **13.4.1, 13.4.2, 15.2.3**: Only the built app is deployed: [`build-contents.ts`](scripts/build-contents.ts) lists what `npm run deploy` would send. Look for source maps among the files that are served (`assets/`), tests, development code and anything from the working folder.
 - **M7** (Top 10:2025, A03): What runs on a self-hoster's machine during `npm ci` and `npm run deploy`, next to their Cloudflare login and both secrets: install scripts, downloads without a hash, configuration that is run as code.
