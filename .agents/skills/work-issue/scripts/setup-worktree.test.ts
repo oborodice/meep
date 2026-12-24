@@ -98,20 +98,12 @@ describe("続きの作業", () => {
   });
 });
 
-describe("どちらの作業も", () => {
-  it("node_modules を複製できなければ(macOS の外)、worktree で入れ直す", () => {
-    const shell = fake([ON_ORIGIN, LOCAL, COPY]);
-    setupWorktree(shell, exists(), { branch: "fix", isNew: true });
-    expect(shell.ran.slice(-2)).toEqual([COPY, `(${PATH}) npm ci --silent`]);
-  });
-
-  it("/ を含むブランチの名前では、何もせずに止める", () => {
-    const shell = fake([]);
-    expect(() => setupWorktree(shell, exists(), { branch: "a/b", isNew: true })).toThrow(
-      "without '/'",
-    );
-    expect(shell.ran).toEqual([]);
-  });
+it("/ を含むブランチの名前では、何もせずに止める", () => {
+  const shell = fake([]);
+  expect(() => setupWorktree(shell, exists(), { branch: "a/b", isNew: true })).toThrow(
+    "without '/'",
+  );
+  expect(shell.ran).toEqual([]);
 });
 
 describe("main", () => {

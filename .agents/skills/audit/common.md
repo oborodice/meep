@@ -1,14 +1,14 @@
 # Rules for every specialist
 
-They also hold for the agents that check findings.
+The [bounds](#bounds), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings.
 
 When a person started the specialist directly, audit the checkout you are in and report to them. Nobody has checked the findings then; say so.
 
 ## Bounds
 
-- Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test or file is fine; delete it at the end.
+- Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test, file or change to try something is fine; check with `git status` at the end that none is left.
 - Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
-- Other agents run servers at the same time: pick a free port of your own, and leave no server running at the end. [Running the app](running-the-app.md) says how.
+- Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.
 - [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply. Leave `.env*` unread too.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
 
@@ -18,7 +18,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - Read the code that decides the item, not only the comment that says it is handled: comments say what was meant.
 - An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.
 - When the app has gained something new, read the skill's `left-out.md`: a reason there may no longer hold, and that is worth a line under "The skill".
-- When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as advisories.
+- When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as settings and advisories.
 - For each problem, search for the same mistake elsewhere and report it once, with every place.
 
 ## What a finding needs
@@ -38,7 +38,7 @@ One of these, produced by you:
 - taste, style, and changes with no harm to name
 - features that don't exist, unless an item asks for them
 - an extra guard that no item asks for, when what is there already stops the problem
-- what lies outside your viewpoint: one line at the end of the report, also when the skill for that viewpoint doesn't exist yet
+- what lies outside your viewpoint: one line at the end of the report, with whether it is [private](#private-findings), also when the skill for that viewpoint doesn't exist yet
 
 ## Severity
 
@@ -62,7 +62,9 @@ It counts also when it takes a step first: the owner opens a link, the attacker 
 
 It is public when it gives a stranger nothing to use, such as a wrong sentence in a document, or when all of it is already public here, in `docs/`, a code comment or an issue.
 
-Unsure means private.
+Unsure means private, also when only a past issue could tell whether it is already public: the entry looks there.
+
+A private finding goes only in your report. Leave it out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a doubt that couldn't be settled, a check for a person, an item left unchecked.
 
 ## The report
 
@@ -80,10 +82,12 @@ For each finding, most severe first:
 - Proposal: <the smallest fix>
 ```
 
-Then:
+Then these, each under a heading of its name (`## Items`):
 
-- **Items**: one line for each, in the checklist's order: its number, then what you looked at and what it showed. For one you couldn't check, why.
+- **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
 - **Outside the viewpoint**: what you came across.
 - **The skill**: items or steps that were unclear, wrong or didn't run.
+
+When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.

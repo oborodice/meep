@@ -1,5 +1,6 @@
-// git のある版を、一時的な worktree に取り出して使う
+// git の worktree を作る。その間だけのもの(withWorktree)と、エージェントが作業する間、印を付けて残すもの
 import { rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Shell } from "./shell.ts";
 
 // top のリポジトリの ref を dir に取り出し、work を動かす。終わったら(work が失敗しても)dir ごと消す
@@ -21,5 +22,36 @@ export function withWorktree<T>(
     return work();
   } finally {
     shell.read("git", ["-C", top, "worktree", "remove", "--force", dir]);
+  }
+}
+
+// 元の checkout の場所。worktree の中から呼んでも、同じ場所を返す
+export function mainCheckout(shell: Shell): string {
+  return dirname(shell.read("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]));
+}
+
+// エージェントが作業する worktree の場所。top は元の checkout
+export function worktreePath(top: string, name: string): string {
+  return join(top, ".claude", "worktrees", name);
+}
+
+// ほかのエージェントが入ったり消したりしないよう、初めから印(git worktree lock)を付けて作る。
+// start は、git worktree add に渡す、ブランチとコミット
+export function addLockedWorktree(
+  shell: Shell,
+  top: string,
+  path: string,
+  reason: string,
+  start: string[],
+): void {
+  const add = ["worktree", "add", "-q", "--lock", "--reason", reason, path, ...start];
+  shell.read("git", ["-C", top, ...add]);
+}
+
+// 元の checkout の node_modules を写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
+// macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す
+export function copyPackages(shell: Shell, top: string, path: string): void {
+  if (!shell.succeeds("cp", ["-cR", join(top, "node_modules"), join(path, "node_modules")])) {
+    shell.read("npm", ["ci", "--silent"], path);
   }
 }

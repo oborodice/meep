@@ -158,7 +158,9 @@ Open an issue for each problem you found that this pull request doesn't fix:
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
 
-First search the open issues (`gh issue list --search "<words>"`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
+The exception is a problem, found or only suspected, that a stranger could use against a running Meep, as [Private findings](../audit/common.md#private-findings) describes: it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
+
+First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
 
 ## 10. Report
 
@@ -169,6 +171,7 @@ End with this report, written in Japanese whatever language the request came in.
 - the issue comment, if any
 - what is left
 - the issues opened or commented on, as URLs
+- the private problems you found or suspect (step 9): what someone could do, the evidence or what would settle it, and a proposal
 - last, the [questions](#questions) for the maintainer, numbered
 
 ## Questions
