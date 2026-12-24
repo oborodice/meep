@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { repository } from "../../audit/scripts/test/repository.ts";
 import { exportsOf, readImports } from "./imports.ts";
-import { repository } from "./test/repository.ts";
 
 // src/a/a.ts にこの1行があるときの、その import。ほかに files がある
 function importIn(line: string, files: string[] = []) {
@@ -39,19 +39,8 @@ it.each(["const x = 1; export { x };", "const x = (p: string) => import(p);"])(
 );
 
 describe("どこから読み込むか", () => {
-  it.each([
-    ["./b", "src/a/b.ts"],
-    ["./b.ts", "src/a/b.ts"],
-    ["../c.svelte", "src/c.svelte.ts"],
-    ["../D.svelte", "src/D.svelte"],
-    ["../e", "src/e/index.ts"],
-    ["#shared/f", "shared/f.ts"],
-  ])("%s は、%s", (specifier, file) => {
-    expect(importIn(`import "${specifier}";`, [file])).toMatchObject([{ file }]);
-  });
-
-  it("コードでないファイルは、書いてある道のりのまま返す", () => {
-    expect(importIn('import "../app.css";')).toMatchObject([{ file: "src/app.css" }]);
+  it("リポジトリのファイルなら、その道のり", () => {
+    expect(importIn('import "./b";', ["src/a/b.ts"])).toMatchObject([{ file: "src/a/b.ts" }]);
   });
 
   it.each([

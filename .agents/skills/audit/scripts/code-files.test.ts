@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
-import { codeFiles, isTest } from "./code-files.ts";
+import { codeFiles, importedPath, isTest, lineAt, readCode } from "./code-files.ts";
 
 const LIST = "git ls-files --cached --others --exclude-standard --deduplicate *.ts *.svelte";
 
@@ -23,4 +23,32 @@ it.each([
   ["src/test.ts", false],
 ])("%s がテストかは %s", (path, expected) => {
   expect(isTest(path)).toBe(expected);
+});
+
+it("コードのファイルを、中身と並べて返す", () => {
+  const shell = fakeShell([], { [LIST]: "src/a.ts\nsrc/C.svelte" });
+  expect(readCode(shell, (path) => `in ${path}`)).toEqual([
+    { path: "src/a.ts", source: "in src/a.ts" },
+    { path: "src/C.svelte", source: "in src/C.svelte" },
+  ]);
+});
+
+it("文字のある行を、1から数える", () => {
+  expect(["a", "c"].map((letter) => lineAt("ab\ncd", "ab\ncd".indexOf(letter)))).toEqual([1, 2]);
+});
+
+it.each([
+  ["./b", "src/a/b.ts"],
+  ["./b.ts", "src/a/b.ts"],
+  ["../c.svelte", "src/c.svelte.ts"],
+  ["../D.svelte", "src/D.svelte"],
+  ["../e", "src/e/index.ts"],
+  ["#shared/f", "shared/f.ts"],
+])("import の %s は、%s を指す", (specifier, file) => {
+  expect(importedPath("src/a/a.ts", specifier, new Set([file]))).toBe(file);
+});
+
+it("コードでないファイルへの import は書いてある道のりのまま、パッケージは undefined を返す", () => {
+  expect(importedPath("src/a/a.ts", "../app.css", new Set())).toBe("src/app.css");
+  expect(importedPath("src/a/a.ts", "svelte", new Set())).toBeUndefined();
 });

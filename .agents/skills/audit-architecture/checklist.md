@@ -49,7 +49,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 
 From Duplication in [Code](../../../docs/REVIEWING.md#code), across files only. [`literals.ts`](scripts/literals.ts) finds the texts and numbers; reading finds the rest.
 
-- **A27**: No two files hold the same block of code where a change to one has to be made in the other too: show such a change. The end of `main` in a script is the form that [Scripts](../../../docs/CODE.md#scripts) asks for.
+- **A27**: No two files hold the same block of code where a change to one has to be made in the other too: show such a change. Look at each pair that [`repeats.ts --across`](../audit/scripts/repeats.ts) prints, and at what is too small for it. The end of `main` in a script is the form that [Scripts](../../../docs/CODE.md#scripts) asks for.
 - **A28**: Read the parts that do the same for two things side by side: memos and categories (the stores, `worker/app/`, the outbox), the card in the list and the one in the trash, the composer and a card, the app's API and `/api/v1`. Where they differ, the difference is meant; a rule that one has and the other lacks, with no reason given, has drifted.
 - **A29**: Each text and number that the script lists has one meaning in one place, or means something else in each. A name that two sides have to agree on (a header, a path, a tag, a key) comes from one constant.
 - **A30**: Where a value has to be written twice because one side can't import it (CSS, HTML, YAML, JSON, SQL, a shell command), a comment on each side names the other, or a test compares them. Look for the width where the layout changes, the brand and theme colors, the local D1's ID, the paths under `/api/`, sizes and durations that both CSS and code know, and versions.

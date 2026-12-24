@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { child, isFunction, literal, nameOf, treeOf, visit, type Node } from "./tree.ts";
+
+// TypeScript の1行にある、初めの type の節
+function find(source: string, type: string): Node | undefined {
+  const { roots } = treeOf({ path: "a.ts", source });
+  return roots.flatMap((root) => [...visit(root)]).find(({ node }) => node.type === type)?.node;
+}
+
+describe("treeOf", () => {
+  const types = ({ roots }: ReturnType<typeof treeOf>) => roots.map(({ type }) => type);
+
+  it("Svelte は、<script module>・<script>・マークアップの順に分け、<script> を instance にする", () => {
+    const source = "<p>c</p>\n<script>\nb;\n</script>\n<script module>\na;\n</script>";
+    const tree = treeOf({ path: "A.svelte", source });
+    expect(types(tree)).toEqual(["Program", "Program", "Fragment"]);
+    const [first, second] = tree.roots.map(({ start, end }) => source.slice(start, end).trim());
+    expect([first, second]).toEqual(["a;", "b;"]);
+    expect(tree.instance).toBe(tree.roots[1]);
+  });
+
+  it("<script> のない Svelte は、マークアップだけになる", () => {
+    const tree = treeOf({ path: "A.svelte", source: "<p>c</p>" });
+    expect(types(tree)).toEqual(["Fragment"]);
+    expect(tree.instance).toBeUndefined();
+  });
+
+  it("読めない TypeScript は、途中までの木にせず、ファイルの名前を付けて投げる", () => {
+    expect(() => treeOf({ path: "broken.ts", source: "const = ;" })).toThrow(/^broken\.ts: /);
+  });
+});
+
+it("visit は、節を、囲む節と並べて外側から返す", () => {
+  const { roots } = treeOf({ path: "a.ts", source: "f(x);" });
+  const visits = roots.flatMap((root) => [...visit(root)]);
+  expect(visits.map(({ node, parents }) => [...parents, node].map(({ type }) => type))).toEqual([
+    ["Program"],
+    ["Program", "ExpressionStatement"],
+    ["Program", "ExpressionStatement", "CallExpression"],
+    ["Program", "ExpressionStatement", "CallExpression", "Identifier"],
+    ["Program", "ExpressionStatement", "CallExpression", "Identifier"],
+  ]);
+});
+
+it("nameOf は、識別子と、既定値付きの引数の名前を返す", () => {
+  expect(nameOf(find("a;", "Identifier"))).toBe("a");
+  expect(nameOf(find("function f(b = 1) {}", "AssignmentPattern"))).toBe("b");
+  expect(nameOf(find("a.b;", "MemberExpression"))).toBeUndefined();
+});
+
+it("literal は、書いてあるとおりの値を返す。ほかの式なら undefined", () => {
+  expect(literal(find("'1_0';", "Literal"))).toBe("'1_0'");
+  expect(literal(find("a;", "Identifier"))).toBeUndefined();
+});
+
+it.each([
+  ["function f() {}", "FunctionDeclaration", true],
+  ["(function () {});", "FunctionExpression", true],
+  ["() => {};", "ArrowFunctionExpression", true],
+  ["type A = () => void;", "TSFunctionType", false],
+])("isFunction(%s) は %s を %s とみなす", (source, type, expected) => {
+  const node = find(source, type);
+  expect(node && isFunction(node)).toBe(expected);
+});
+
+it("child は、ない所には undefined を返す", () => {
+  expect(child(find("a;", "Identifier"), "init")).toBeUndefined();
+  expect(child(undefined, "init")).toBeUndefined();
+});
