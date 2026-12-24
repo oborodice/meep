@@ -82,10 +82,12 @@ For each finding, most severe first:
 - Proposal: <the smallest fix>
 ```
 
-Then:
+Then these, each under a heading of its name (`## Items`):
 
-- **Items**: one line for each, in the checklist's order: its number, then what you looked at and what it showed. For one you couldn't check, why.
+- **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
 - **Outside the viewpoint**: what you came across.
 - **The skill**: items or steps that were unclear, wrong or didn't run.
+
+When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.

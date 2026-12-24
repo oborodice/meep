@@ -1,0 +1,104 @@
+// 監査のエージェントが1つずつ使う worktree を、どれも同じコミットに作り、終わったら消す。
+// 監査は何もコミットしないので、ブランチは作らない
+import { resolve } from "node:path";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import {
+  addLockedWorktree,
+  copyPackages,
+  mainCheckout,
+  worktreePath,
+} from "../../../../scripts/worktree.ts";
+
+const USAGE = `usage: node .claude/skills/audit/scripts/worktrees.ts add [--at <commit>] <name>…
+       node .claude/skills/audit/scripts/worktrees.ts remove <path>…
+add makes a locked worktree for each name (a-z, 0-9 and -), all at <commit> (default: the latest
+origin/main), and prints the full commit, then each path.
+remove deletes the worktrees that add made, with whatever is in them.`;
+const LOCK_REASON = "audit";
+
+// 1つ消せなくても、残りは消す。全部消せたかを返す
+function removeEach(shell: Shell, paths: string[]): boolean {
+  let removed = true;
+  for (const path of paths) {
+    try {
+      // --force 1つでは変更の残ったものまで、2つで印の付いたものも消える
+      shell.read("git", ["worktree", "remove", "--force", "--force", path]);
+    } catch (error) {
+      printFailure(error);
+      removed = false;
+    }
+  }
+  return removed;
+}
+
+function add(shell: Shell, names: string[], at: string, now: Date): void {
+  const top = mainCheckout(shell);
+  shell.read("git", ["fetch", "-q", "origin"]);
+  // 途中で main が進んでも、どれも同じコミットになるよう、先に1つに決める
+  const commit = shell.read("git", ["rev-parse", "--verify", `${at}^{commit}`]);
+  // 前の監査が残した worktree と重ならないよう、名前に時刻を入れる (20261224-063015)
+  const time = now.toISOString().slice(0, 19).replaceAll(/[-:]/g, "").replace("T", "-");
+  const made: string[] = [];
+  try {
+    for (const name of names) {
+      const path = worktreePath(top, `audit-${name}-${time}`);
+      addLockedWorktree(shell, top, path, LOCK_REASON, ["--detach", commit]);
+      made.push(path);
+      copyPackages(shell, top, path);
+    }
+  } catch (error) {
+    // 作りかけを使わせないよう、ここで作ったものは全部消す
+    removeEach(shell, made);
+    throw error;
+  }
+  console.log([commit, ...made].join("\n"));
+}
+
+// 名前が audit- で始まるだけの、ほかの作業の worktree を消さないよう、add の付けた印で見分ける
+function auditWorktrees(shell: Shell): string[] {
+  return shell
+    .read("git", ["worktree", "list", "--porcelain"])
+    .split("\n\n")
+    .map((block) => block.split("\n"))
+    .filter((lines) => lines.includes(`locked ${LOCK_REASON}`))
+    .map(([first]) => first.slice("worktree ".length));
+}
+
+// 全部消せたかを返す
+function remove(shell: Shell, given: string[]): boolean {
+  const paths = given.map((path) => resolve(path));
+  const ours = auditWorktrees(shell);
+  const others = paths.filter((path) => !ours.includes(path));
+  for (const path of others) console.error(`not a worktree that add made: ${path}`);
+  const removed = removeEach(
+    shell,
+    paths.filter((path) => ours.includes(path)),
+  );
+  return removed && others.length === 0;
+}
+
+export function main(args: string[], shell: Shell, now: Date): number {
+  const parsed = readArgs(
+    { at: { type: "string" } },
+    ({ values, positionals: [action, ...rest] }) =>
+      rest.length > 0 &&
+      (action === "add"
+        ? rest.every((name) => /^[a-z0-9-]+$/.test(name))
+        : action === "remove" && values.at === undefined),
+    args,
+  );
+  if ("help" in parsed) return showUsage(USAGE, parsed);
+  const [action, ...rest] = parsed.positionals;
+  try {
+    if (action === "remove") return remove(shell, rest) ? 0 : 1;
+    add(shell, rest, parsed.values.at ?? "origin/main", now);
+    return 0;
+  } catch (error) {
+    printFailure(error);
+    return 1;
+  }
+}
+
+if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell, new Date());

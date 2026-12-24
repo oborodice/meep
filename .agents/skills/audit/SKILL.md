@@ -23,15 +23,10 @@ Read [common.md](common.md) first: the rules the specialists and the checking ag
 
 ## 1. Prepare
 
-- Read the records of past audits:
+- Read the records of past audits: `node .claude/skills/audit/scripts/records.ts read <viewpoint>…`. After the records it prints the commit each viewpoint was last audited at, which is where `changed` starts from; without one, audit the whole codebase. When it says that it can't read a record, look yourself whether that one names a viewpoint of yours.
+- Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node .claude/skills/audit/scripts/worktrees.ts add <viewpoint>…`. It prints the full hash of the commit they are all at, which is the one you audit, then their paths.
 
-  ```console
-  $ gh api 'repos/{owner}/{repo}/issues/178/comments' --paginate --jq '.[] | select((.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) and (.body | startswith("# Audit record"))) | .body'
-  ```
-
-  For `changed`, take the commit of the latest record that names the viewpoint. Without one, audit the whole codebase.
-
-- Make a worktree for each viewpoint, from the repository's root, so that the specialists' servers and files don't mix: `node .claude/skills/work-issue/scripts/setup-worktree.ts --new audit-<viewpoint>-<date>-<time>`. It prints the path. The commit the first one stands at is the one you audit; note its full hash. When `main` moved in between, put the others there too: `git -C <path> reset --hard <commit>`.
+When the run ends early, remove its worktrees as in [step 8](#8-report). `git worktree list --verbose` shows those that an earlier run left as `locked: audit`. Another audit may be using them, so ask before you remove them.
 
 ## 2. Start the specialists
 
@@ -41,21 +36,25 @@ Start one agent per viewpoint, all at once and in the background, with this brie
 Read <absolute path>/audit-<viewpoint>/SKILL.md and follow it.
 Worktree: <path>, at <commit>. Read the code and try things only there.
 Scope: <the whole codebase | what `git diff <last commit> HEAD` changed>
-Folder for your files outside the worktree: <scratchpad>/audit-<viewpoint>/
+Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/. Write your report to report.md there, and answer with its path.
 ```
 
 Add nothing about past issues, past audits or what was decided on purpose: an agent that knows the list looks away from what is near it.
 
 ## 3. Have the findings checked
 
-When a report has no line for some item of the checklist, ask its specialist for it. Treat a line under "Outside the viewpoint" as a finding when it names a problem. Merge findings with the same cause; the merged one is private when any part is.
+Go through the reports first:
 
-Then give each to an agent that didn't find it: one agent for up to five, and one of its own for each high or private finding. Make a worktree for each of these agents as in step 1, named `audit-check-<n>-<date>-<time>` and at the audited commit. The brief is this, followed by the findings as reported:
+- Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the checklist that have no line in the report: have the specialist add them.
+- Treat a line under "Outside the viewpoint" as a finding when it names a problem.
+- Merge findings with the same cause. The merged one is private when any part is.
+
+Then give each finding to an agent that didn't find it: one agent for up to five, and one of its own for each high or private finding. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. The brief is this, followed by the findings as reported:
 
 ```markdown
 Read <absolute path>/audit/common.md and follow its bounds, severity levels and line for private findings; answer as below, not with its report.
 Worktree: <path>, at <commit>. Read the code and try things only there.
-Folder for your files outside the worktree: <scratchpad>/audit-check-<n>/
+Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/
 How to run the app: <absolute path>/audit/running-the-app.md. Its tests, and more ways to try things: "Trying things out" in <absolute path>/audit-<viewpoint>/SKILL.md
 
 Try to refute each finding; don't take its steps or its reasoning for granted. Reproduce it in your own way, look for whatever elsewhere in the code or the platform prevents it, and ask whether the harm is as large as stated.
@@ -94,13 +93,13 @@ Open the rest, most severe first, at most five per specialist; the others go in 
 
 ## 7. Write the record
 
-Post it as a comment on #178 (`gh issue comment 178 --body-file <file>`), where the next audit looks for it by its first line:
+Write it to a file in this form, and post it on #178, where the next audit reads it, with `node .claude/skills/audit/scripts/records.ts post <file>`:
 
 ```markdown
 # Audit record: <date>
 
 - Commit: <full hash>
-- Viewpoints: <each, with "whole" or "changed since <hash>">
+- Viewpoints: <each by its name, such as "security (whole), sync (changed since <hash>)">
 - Not covered: <items left unchecked, and why; "none">
 - Findings: <n> reported, <n> real, <n> not real, <n> unproven
 - Agents: <n>, <tokens, when your tool shows them>
@@ -132,7 +131,7 @@ Whatever step 4 found private appears only in the counts.
 
 ## 8. Report
 
-Remove each worktree: `git worktree unlock <path>`, `git worktree remove --force <path>`, `git branch -D <branch>`.
+Remove the worktrees of the specialists and of the checking agents: `node .claude/skills/audit/scripts/worktrees.ts remove <path>…`.
 
 Then report to the maintainer in Japanese:
 

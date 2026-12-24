@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { main } from "./worktrees.ts";
+
+const NOW = new Date("2026-12-24T06:30:15Z");
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+const SECURITY = "/repo/.claude/worktrees/audit-security-20261224-063015";
+const SYNC = "/repo/.claude/worktrees/audit-sync-20261224-063015";
+const make = (path: string) =>
+  `git -C /repo worktree add -q --lock --reason audit ${path} --detach ${COMMIT}`;
+const copy = (path: string) => `cp -cR /repo/node_modules ${path}/node_modules`;
+const remove = (path: string) => `git worktree remove --force --force ${path}`;
+
+const LIST = "git worktree list --porcelain";
+const fake = (fails: string[] = []) =>
+  fakeShell(fails, {
+    "git rev-parse --path-format=absolute --git-common-dir": "/repo/.git",
+    "git rev-parse --verify": COMMIT,
+    [LIST]: [
+      "worktree /repo\nHEAD 1\nbranch refs/heads/main",
+      `worktree ${SECURITY}\nHEAD 1\ndetached\nlocked audit`,
+      `worktree ${SYNC}\nHEAD 1\ndetached\nlocked audit`,
+      "worktree /repo/.claude/worktrees/audit-docs\nHEAD 1\nbranch refs/heads/audit-docs\nlocked work-issue",
+    ].join("\n\n"),
+  });
+
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("add", () => {
+  it("名前ごとに、同じコミットの worktree を印を付けて作り、コミットと場所を出す", () => {
+    const shell = fake();
+    expect(main(["add", "security", "sync"], shell, NOW)).toBe(0);
+    expect(shell.ran).toEqual([
+      "git rev-parse --path-format=absolute --git-common-dir",
+      "git fetch -q origin",
+      "git rev-parse --verify origin/main^{commit}",
+      make(SECURITY),
+      copy(SECURITY),
+      make(SYNC),
+      copy(SYNC),
+    ]);
+    expect(console.log).toHaveBeenCalledWith([COMMIT, SECURITY, SYNC].join("\n"));
+  });
+
+  it("--at を渡せば、そのコミットに作る", () => {
+    const shell = fake();
+    expect(main(["add", "--at", "v0.2.0", "check-1"], shell, NOW)).toBe(0);
+    expect(shell.ran).toContain("git rev-parse --verify v0.2.0^{commit}");
+  });
+
+  it("途中で失敗したら、作りかけも、先に作ったものも消し、理由を出して 1 で終わる", () => {
+    const install = "npm ci --silent";
+    const shell = fake([copy(SYNC), install]);
+    expect(main(["add", "security", "sync"], shell, NOW)).toBe(1);
+    expect(shell.ran.slice(-3)).toEqual([`(${SYNC}) ${install}`, remove(SECURITY), remove(SYNC)]);
+    expect(console.error).toHaveBeenCalledWith(`failed: ${install}`);
+    expect(console.log).not.toHaveBeenCalled();
+  });
+
+  it("worktree を作れなければ、その場所にあるものには触らない", () => {
+    const shell = fake([make(SECURITY)]);
+    expect(main(["add", "security"], shell, NOW)).toBe(1);
+    expect(shell.ran.at(-1)).toBe(make(SECURITY));
+  });
+});
+
+describe("remove", () => {
+  it("渡した worktree を、変更や印が残っていても消す", () => {
+    const shell = fake();
+    expect(main(["remove", SECURITY, SYNC], shell, NOW)).toBe(0);
+    expect(shell.ran).toEqual([LIST, remove(SECURITY), remove(SYNC)]);
+  });
+
+  it("add が作ったのではないものは、消さずに伝え、残りを消して 1 で終わる", () => {
+    const other = "/repo/.claude/worktrees/audit-docs";
+    const shell = fake();
+    expect(main(["remove", other, SYNC], shell, NOW)).toBe(1);
+    expect(shell.ran).toEqual([LIST, remove(SYNC)]);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining(other));
+  });
+
+  it("1つ消せなくても、残りを消し、理由を出して 1 で終わる", () => {
+    const shell = fake([remove(SECURITY)]);
+    expect(main(["remove", SECURITY, SYNC], shell, NOW)).toBe(1);
+    expect(shell.ran.at(-1)).toBe(remove(SYNC));
+    expect(console.error).toHaveBeenCalledWith(`failed: ${remove(SECURITY)}`);
+  });
+});
+
+it.each([
+  ["何もない", []],
+  ["作る名前がない", ["add"]],
+  ["名前に / がある", ["add", "../security"]],
+  ["消す場所がない", ["remove"]],
+  ["消すのにコミットがある", ["remove", "--at", "main", SYNC]],
+  ["知らない動きを頼む", ["list", "security"]],
+])("%sときは、何もせずに使い方を出す", (_, args) => {
+  const shell = fake();
+  expect(main(args, shell, NOW)).toBe(WRONG_ARGS);
+  expect(shell.ran).toEqual([]);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
+});
