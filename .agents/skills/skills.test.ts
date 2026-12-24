@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const root = new URL("../../", import.meta.url);
@@ -8,13 +8,9 @@ const skills = readdirSync(new URL(".agents/skills/", root), { withFileTypes: tr
 
 const read = (skill: string) =>
   readFileSync(new URL(`.agents/skills/${skill}/SKILL.md`, root), "utf8");
-// SKILL.md が `node <道のり>.ts` と書くスクリプト
-const commandsOf = (text: string) =>
-  [...text.matchAll(/`node ([^\s`]+\.ts)/g)].map(([, path]) => path ?? "");
 
-it("どのスキルのフォルダも拾い、SKILL.md の中から、node で動かすスクリプトを拾う", () => {
+it("どのスキルのフォルダも拾う", () => {
   expect(skills).toEqual(expect.arrayContaining(["audit", "work-issue"]));
-  expect(commandsOf(read("work-issue"))).toContain(".claude/skills/work-issue/scripts/publish.ts");
 });
 
 describe.each(skills)("スキル %s", (skill) => {
@@ -26,11 +22,6 @@ describe.each(skills)("スキル %s", (skill) => {
   it("Claude Code が読む .claude/skills/ からも、同じスキルが見つかる", () => {
     const real = (dir: string) => realpathSync(new URL(`${dir}/skills/${skill}`, root));
     expect(real(".claude")).toBe(real(".agents"));
-  });
-
-  it("SKILL.md に書いたスクリプトは、書いてあるとおりに、リポジトリの一番上から見つかる", () => {
-    const missing = commandsOf(read(skill)).filter((path) => !existsSync(new URL(path, root)));
-    expect(missing).toEqual([]);
   });
 });
 

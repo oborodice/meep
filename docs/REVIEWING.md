@@ -63,7 +63,7 @@ For the text within a section:
 
 For the content:
 
-- Accurate: each statement matches the code as it is now, including names, paths and commands.
+- Accurate: each statement matches the code as it is now, including names, paths and commands. `npx vitest run markdown-commands.test.ts` checks that every script a command runs exists.
 - Consistent with the rest of the docs: the same terms, heading style and table style.
 - Nothing repeated across sections or documents; link instead.
 - Links point at the most specific heading, and they all resolve: `npx vitest run markdown-links.test.ts` checks the relative ones, anchors included.
