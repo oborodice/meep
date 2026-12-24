@@ -153,7 +153,7 @@
    - サイドバーの一覧の行(リンク・「カテゴリを追加」): daisyUI は線の代わりに背景を薄く塗るが、
      選んでいない行との比が1.2〜1.3しかなく、キーボードでは今どこにいるかがほとんど分からないため。
      行の内側に出す(サイドバーの端で線が切れないように) */
-.select:focus-visible:not(:open),
+.select:focus-visible,
 :where(button:not(.btn, .menu li > *)):focus-visible,
 :where(:not(a, button, input, textarea, select)[tabindex="-1"]):focus-visible {
   outline: 2px solid var(--color-base-content);
@@ -163,6 +163,15 @@
 :where(.menu li > :is(a, button)):focus-visible {
   outline: 2px solid var(--color-base-content);
   outline-offset: -2px;
+}
+
+/* 選択欄の一覧を開いている間は、キーボードで来たときの線(上)も出さない(ハイコントラストの表示では出したまま)。
+   線を出す決まりに :not(:open) と書いてまとめると、:open を知らない古いブラウザがその決まりごと捨て、
+   キーボードで来ても線が出なくなる。消す側だけに :open を書けば、捨てられるのは消す決まりだけで済む */
+@media not (forced-colors: active) {
+  .select:focus-visible:open {
+    outline: none;
+  }
 }
 
 /* 枠のないボタン(カードの削除・画像を添付・上の列のメニュー等)は、マウスを乗せても平たいまま、

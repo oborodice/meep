@@ -21,6 +21,17 @@ function added<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+// :open を知らないブラウザのふりをする。CSS の :open を、どのブラウザも知らない名前に替える(テストが終わったら戻す)
+function forgetOpenSelector(): void {
+  for (const style of document.querySelectorAll("style")) {
+    const css = style.textContent;
+    style.textContent = css.replaceAll(":open", ":unknown-open");
+    onTestFinished(() => {
+      style.textContent = css;
+    });
+  }
+}
+
 // app.css で手直ししたテーマの色・選んだときの線を、画面に出る見た目で確かめる。
 // アプリの色(アイコンの光の色)
 const APP_COLOR = "rgb(37, 99, 235)";
@@ -226,6 +237,19 @@ describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を�
     expect(getComputedStyle(field).outlineStyle).not.toBe("none");
   });
 
+  it("ハイコントラストの表示では、キーボードで選択欄の一覧を開いている間も、外側の線を消さない", async () => {
+    await emulateMedia([{ name: "forced-colors", value: "active" }]);
+    const before = added("button");
+    const select = added("select", "select");
+    select.append(new Option("自動"));
+    before.focus();
+    await userEvent.tab();
+    await userEvent.keyboard(" ");
+    select.focus();
+    expect(select.matches(":open:focus-visible")).toBe(true);
+    expect(getComputedStyle(select).outlineStyle).toBe("solid");
+  });
+
   it("選択欄は、一覧を開いている間も、外側の線を出さない", async () => {
     const select = added("select", "select");
     select.append(new Option("自動"), new Option("ライト"));
@@ -236,8 +260,11 @@ describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を�
 
   it("選択欄は、キーボードで来たときだけ、外側の線を出す(どこにいるかが分かるように)", async () => {
     const before = added("button");
+    before.textContent = "手前";
     const select = added("select", "select");
     select.append(new Option("自動"));
+    // 前のテストでキーボードを使っていても、マウスを使っている状態から始める(選択欄を押すだけでは、そうならない)
+    await userEvent.click(before);
     // マウスで開いて閉じる(Esc で閉じると、キーボードを使ったことになるため)
     await userEvent.click(select);
     await userEvent.click(select);
@@ -255,6 +282,17 @@ describe.each(["light", "dark"])("%s のテーマで、入力欄・選択欄を�
     select.focus();
     expect(select.matches(":open:focus-visible")).toBe(true);
     expect(getComputedStyle(select).outlineStyle).toBe("none");
+  });
+
+  it("選択欄は、:open を知らない古いブラウザでも、キーボードで来たときに外側の線を出す", async () => {
+    forgetOpenSelector();
+    const before = added("button");
+    const select = added("select", "select");
+    select.append(new Option("自動"));
+    before.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(select);
+    expect(getComputedStyle(select).outlineStyle).toBe("solid");
   });
 });
 
