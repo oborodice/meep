@@ -104,6 +104,12 @@ It checks out the release, installs the Node.js version and the packages it need
 
 If there are new migrations, the deploy applies them first (answer Yes when it asks), so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
 
+Each deploy is tagged with its release. To see which one is running, find the newest `created_on` in this list, and `workers/tag` beside it:
+
+```console
+$ npx cf workers versions list --worker meep       # use your resourceName if you changed it
+```
+
 ### Logs
 
 To watch requests and errors as they happen:

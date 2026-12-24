@@ -3,14 +3,16 @@ import { deploy, main } from "./deploy.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 
 const BUILD = "npm run build";
-const DEPLOY = "cf deploy --prebuilt --mode production --secrets-file .dev.vars.production";
+const RELEASE = "git describe --tags --always";
+const DEPLOY =
+  "cf deploy --prebuilt --mode production --secrets-file .dev.vars.production --tag v0.2.0";
 const LIST = "cf d1 list --name meep --quiet";
 
 // cf d1 list が返す D1 を、呼ばれた回ごとに渡す。fails のコマンドは失敗する
 const fake = (lists: { uuid: string; name: string }[][], fails: string[] = []) =>
-  fakeShell(fails, { [LIST]: lists.map((list) => JSON.stringify(list)) });
-// 動かしたコマンドのうち、D1 を探すもの以外
-const changes = (ran: string[]) => ran.filter((line) => line !== LIST);
+  fakeShell(fails, { [RELEASE]: "v0.2.0", [LIST]: lists.map((list) => JSON.stringify(list)) });
+// 動かしたコマンドのうち、版と D1 を調べるもの以外
+const changes = (ran: string[]) => ran.filter((line) => line !== RELEASE && line !== LIST);
 
 describe("デプロイ", () => {
   it("D1 がもうあれば、デプロイの前にマイグレーションを当てる", () => {
@@ -37,6 +39,12 @@ describe("デプロイ", () => {
     expect(changes(shell.ran)).toEqual([BUILD, "cf d1 migrations apply id-1"]);
   });
 
+  it("どのリリースかが分からなければ、何も変えずに止める", () => {
+    const shell = fake([[{ uuid: "id-1", name: "meep" }]], [RELEASE]);
+    expect(() => deploy(shell, "meep")).toThrow(RELEASE);
+    expect(changes(shell.ran)).toEqual([]);
+  });
+
   it("デプロイの後も D1 が見つからなければ、止める", () => {
     const shell = fake([[], []]);
     expect(() => deploy(shell, "meep")).toThrow('"meep"');
@@ -47,9 +55,12 @@ describe("デプロイ", () => {
 describe("main", () => {
   it("読んだ名前の D1 を探して、デプロイする", async () => {
     const list = "cf d1 list --name memo-test --quiet";
-    const shell = fakeShell([], { [list]: JSON.stringify([{ uuid: "id-9", name: "memo-test" }]) });
+    const shell = fakeShell([], {
+      [RELEASE]: "v0.2.0",
+      [list]: JSON.stringify([{ uuid: "id-9", name: "memo-test" }]),
+    });
     expect(await main([], shell, async () => "memo-test")).toBe(0);
-    expect(shell.ran).toEqual([BUILD, list, "cf d1 migrations apply id-9", DEPLOY]);
+    expect(shell.ran).toEqual([RELEASE, BUILD, list, "cf d1 migrations apply id-9", DEPLOY]);
   });
 
   it("デプロイが落ちれば、理由を出して 1 で終わる", async () => {
