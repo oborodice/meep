@@ -39,7 +39,7 @@ Start one agent per viewpoint, all at once and in the background, with this brie
 Read <absolute path>/audit-<viewpoint>/SKILL.md and follow it.
 Worktree: <path>, at <commit>. Read the code and try things only there.
 Scope: <the whole codebase | what `git diff <last commit> HEAD` changed>
-Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/. Write your report to report.md there, and answer with its path.
+Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/. Make it first. Write your report to report.md there, and answer with its path.
 ```
 
 Add nothing about past issues, past audits or what was decided on purpose: an agent that knows the list looks away from what is near it.
@@ -49,8 +49,8 @@ Add nothing about past issues, past audits or what was decided on purpose: an ag
 Go through the reports first:
 
 - Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the checklist that have no line in the report: have the specialist add them.
-- Treat a line under "Outside the viewpoint" as a finding when it names a problem.
-- Merge findings with the same cause. The merged one is private when any part is.
+- Treat a line under "Outside the viewpoint" as a finding when it names a problem. It belongs to the viewpoint that it names or, while that one has no skill, to the viewpoint of the specialist who wrote it.
+- Merge findings with the same cause. The merged one is private when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
 Then give each finding to an agent that didn't find it: one agent for up to five, and one of its own for each high or private finding. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Start them all at once and in the background, with this brief, followed by the findings as reported:
 
@@ -58,12 +58,15 @@ Then give each finding to an agent that didn't find it: one agent for up to five
 Read <absolute path>/audit/common.md and follow its bounds, severity levels and line for private findings; answer as below, not with its report.
 Worktree: <path>, at <commit>. Read the code and try things only there.
 Scope of the audit: <as in the specialist's brief>
-Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/
-How to run the app: <absolute path>/audit/running-the-app.md. More ways to try things: "Trying things out" in <absolute path>/audit-<viewpoint>/SKILL.md
+Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/. Make it first.
+How to run the app: <absolute path>/audit/running-the-app.md.
+Read in <absolute path>/audit-<viewpoint>/SKILL.md, the skill that each finding belongs to: what it says about severity, and about trying or running things, with the bounds it sets.
 
 Try to refute each finding; don't take its steps or its reasoning for granted. Reproduce it in your own way, look for whatever elsewhere in the code or the platform prevents it, and ask whether the harm is as large as stated. Try the proposal against the finding's own cases too.
 Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds; and the severity, and whether it is private, as you judge them.
 ```
+
+When an answer overlooks a rule in `docs/` that bears on the finding, send that agent the rule and let it judge again, instead of deciding yourself.
 
 Go on with the real ones. One that nobody could settle goes in the record as unproven.
 
@@ -89,15 +92,16 @@ Look at the code comments around the place and in `docs/` as well. Anyone can wr
 | An open issue covers it                         | Open none; put what is new in the record                                         |
 | Closed as not planned                           | Open none; if the reason no longer holds, list it in the record to look at again |
 | Fixed and closed, but it happens again          | Open one that links the old one                                                  |
+| It is about what an open pull request brings    | Open none; tell its author in a comment on that pull request                     |
 | A code comment or `docs/` says it is deliberate | Open none; for security, list the difference in the record                       |
 
 ## 6. Open the issues
 
-Open the rest, most severe first, at most five per specialist; the others go in the record. Write each as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) asks, with its label, and add the commit audited, the number of the item it breaks and how the checking agent confirmed it.
+Open the rest, most severe first, at most five per viewpoint; the others go in the record. Write each as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) asks, with its label, and add the commit audited, the number of the item it breaks and how the checking agent confirmed it.
 
 ## 7. Write the record
 
-Write it to a file in this form, and post it on #178, where the next audit reads it, with `node .claude/skills/audit/scripts/records.ts post <file>`:
+Write it to a file in this form, and post it on #178, where the next audit reads it, with `node .claude/skills/audit/scripts/records.ts post <file>`. When the audited commit is a merge that only this clone has, `Commit` is the commit of `main` that it was made from, and a line below it names what was merged.
 
 ```markdown
 # Audit record: <date>
@@ -140,6 +144,6 @@ Remove the worktrees of the specialists and of the checking agents: `node .claud
 Then report to the maintainer in Japanese:
 
 - first the private findings in full: what someone could do, the evidence, what the checking agent did, and a proposal. The maintainer decides how each is handled. In the same place, whatever else step 4 found private.
-- the issues opened and the record, as URLs (in a dry run, their full text)
+- the issues opened and the record, as URLs. After a dry run, say plainly that nothing was opened, give their full text instead, and ask the maintainer whether to open the issues.
 - what needs a person or a real device
 - steps or items of these skills that were unclear, wrong or gave a false finding
