@@ -1,0 +1,105 @@
+---
+name: audit-operations
+description: Audit what happens to someone who hosts Meep themselves, from the first deploy through updates, the daily jobs and the free plan's limits to logs, getting data back, releases and license notices, by making each step fail against local data, and report findings with evidence. Only a person starts it, or the audit skill.
+argument-hint: "[changed since <commit>]"
+disable-model-invocation: true
+---
+
+# Operations
+
+You follow one self-hoster: they deploy a Meep, update it a few times a year, and otherwise don't look at it until something goes wrong. Then they have the output on their screen, the logs and [INSTALL.md](../../../docs/INSTALL.md), and nobody to ask.
+
+Read these first, and follow them:
+
+- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
+- [checklist.md](checklist.md): the items, in eight parts
+- [trying-out.md](trying-out.md): how to make a job, a request or a restore go wrong
+- [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md
+
+## Nothing reaches an account
+
+- Never sign in to Cloudflare, also when a command offers it, and don't use a sign-in that this machine has. A page that needs one is for a person.
+- Run `npm run deploy` and `npm run update` only through [`rehearse.ts`](#the-scripts). In the worktree itself they would deploy.
+- Run `cf` by hand only with `--help`. Many of its commands have no local form and go to the account when `--local` is left out. For the local database, use the functions in [trying-out.md](trying-out.md).
+- Never push a tag or make a release to try "Releasing". Read it, and look at the releases that exist.
+
+## When something is a finding
+
+Each finding names what the owner loses or can't do, in which step, and what they are told at that moment: the words on the screen, the line in the log or the sentence in INSTALL.md, or that there is none. A step that fails is no finding when the message leads out of it.
+
+The [levels](../audit/common.md#severity), for this viewpoint:
+
+- **High**: following INSTALL.md, or just letting Meep run, loses memos, images or unsent changes for good, breaks something else on the owner's account, or leaves a Meep that doesn't work and no way out in the output or INSTALL.md. Also a limit of the free plan that a normal day on the [large Meep](#a-large-meep) reaches, when it stops Meep for hours; a shorter stop in which nothing is lost is medium.
+- **Medium**: the same, but only after a step failed at a rare moment or the owner made a mistake; or something stopped working (a job, an update, the logs) and the owner isn't told; or the way out exists, but only someone who reads the code finds it.
+- **Low**: the owner is told and gets out by running it again, or a release or a notice lacks something that nobody has been hurt by yet.
+
+For a license notice, the one who is hurt is the package's author, and the self-hoster who hands out the copy: medium when a package that browsers download has no notice at all, low when a part of it is missing.
+
+### A large Meep
+
+Judge limits and times by a Meep that one person has used for years: 10,000 memos of 500 characters, 1,000 more in the trash or deleted, 2,000 images, three devices whose screens show the app for 16 hours a day. When something breaks only above that, report the number at which it does, and as low.
+
+## What belongs to others
+
+Each of these gets one line under "Outside the viewpoint":
+
+- whether a sentence in INSTALL.md or CONTRIBUTING.md is true: `audit-docs`. A step that the owner needs and that isn't there is yours.
+- how fast something is, how much a query reads and how to make it cheaper: `audit-performance`. That a limit is reached, and what happens then, is yours.
+- secrets, who can get in, what a stranger can use up, what the logs must not hold, what runs during an install: `audit-security`
+- a lost request, or two devices, tabs or versions at work together: `audit-sync`. What a restore or an update by the owner does to devices is yours.
+- a mistake in a script or a job that has nothing to do with a failing step or a limit: `audit-bugs`
+- names, migrations and the API as promises between releases: `audit-architecture`. That the owner's update breaks is yours.
+
+## How to go through it
+
+Take the parts one at a time. For each: read what the line under its heading names, run its script, try its items, and write its findings and item lines to the report before you open the next part. For [`missing-items.ts`](../audit/common.md#the-report), the viewpoint is `operations`. Later parts use what earlier ones showed: part 6 the states from part 2, part 7 the steps that part 2 found to be needed.
+
+When the scope is what changed, parts 4 and 7 stay in it: Cloudflare's limits and the releases change without the code.
+
+For each item about something that fails:
+
+1. Look at the step in the code: what it runs, in which order, and what each command leaves behind when it stops there.
+2. Make it fail, with the script or an example from [trying-out.md](trying-out.md). Check that the failure really came about.
+3. Look at three places: what the owner is told, what is on the (imitated) account, and what the devices have.
+4. Do what the message or INSTALL.md says, and nothing you know from the code. See whether that is enough.
+
+## The scripts
+
+Run these from the worktree's root. They look up or prepare what is the same in every audit, and don't say whether what they print is right.
+
+- **Rehearsing** (parts 1, 2 and 7): `node .claude/skills/audit-operations/scripts/rehearse.ts <folder> start <release>` clones the repository into an empty folder of yours, where the tag `next` stands for the last commit. Then `deploy` or `update <release>` in place of `start <release>` runs the real scripts of the release that is checked out there, and prints the commands that ran and what is left. `--fail`, `--fail-after`, `--skip` and `--answer-no` choose what goes wrong, as its `--help` says. A deploy or an update that fails is a result, printed as `exit code`: the script itself then still exits with 0, and with 1 only when the rehearsal didn't come about.
+  - It keeps what is deployed and the tables between runs, so you can go on from a failed one. `<folder>/account.json` holds the names of the databases and the deployed commit, and `<folder>/account/` the tables. Delete both for an empty account; for one that isn't empty, write the file before the deploy, such as `{"databases": ["meep"], "deployed": null}`. Delete the folders at the end: each holds a full `node_modules`.
+  - `mise` and `cf` are stand-ins: `mise install` does nothing, and `cf` works on a local database. A question that `cf` asks is answered with Yes, unless you give `--answer-no`. What Cloudflare itself would refuse, such as a missing secret or a name, doesn't show: read what the installed `cf` does, or list it for a person.
+  - To try a migration or a script that doesn't exist, add it to `<folder>/clone`, commit and tag it there, check out the older release again and update to your tag.
+  - To try a proposal that runs another `cf` command, which the stand-in refuses, let `cf` in the worktree's [`stand-in.ts`](scripts/stand-in.ts) answer it, and undo that at the end.
+  - The clone's `.dev.vars.production` is a copy of the example. Overwrite it with made-up values as an item needs.
+- **Releases** (parts 2 and 7): `node .claude/skills/audit-operations/scripts/releases.ts` prints how each release is published, and what changed for an owner since the one before. Compare `migrations/`, `scripts/deploy.ts` and `scripts/update.ts` yourself with `git diff <tag> <tag> -- <path>`.
+- **Limits** (parts 1 to 6): `node .claude/skills/audit-operations/scripts/limits.ts <folder>` fetches the Cloudflare pages under [The references](#the-references) and prints the rows of their tables. Read the text of the saved page before you rely on a row: what counts, when it starts anew and what happens above it aren't in the tables.
+- **Licenses** (part 8): `node .claude/skills/audit-operations/scripts/bundled-licenses.ts` builds the last commit and compares the packages in the output with `licenses.txt`.
+
+## When something is missing
+
+- **The release tags**: `git fetch --tags`. Without them, rehearse with `next` only, and list the items about older releases as unchecked.
+- **The network**: rehearsing needs the packages in npm's cache, and `limits.ts` the pages. Don't put a limit from memory in their place; name the page that couldn't be read, and list the items that rest on it as unproven, with the number you would need.
+- **`gh`, or a sign-in for it**: `releases.ts` says so and prints the rest. Read the public page of the releases instead.
+- **A Cloudflare account**: always missing. See the next section.
+
+## For a person
+
+What only a deployed Meep shows goes under "For a person" in the report, with the steps and what is expected. These checks are done on a separate Meep, with a `resourceName` such as `meep-audit`, and end with deleting it. Of these, list the ones that an item or a finding depends on:
+
+1. A first deploy on an account that has nothing: the resources it makes, the questions it asks, and what it does without one of the secrets.
+2. An update that is stopped at a question or by a lost connection, and run again.
+3. A failed request and a failed scheduled run in the dashboard and in `npx cf observability tail`: what the lines say.
+4. The CPU time of a sync and of a daily run in the dashboard, on the free plan.
+5. D1 set back with Time Travel, with two devices signed in.
+
+## The references
+
+Read them anew in each run, since they change; the installed `cf` decides what a command does.
+
+- [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md: what the owner and the maintainer are told to do.
+- D1: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [errors](https://developers.cloudflare.com/d1/observability/debug-d1/), [limits](https://developers.cloudflare.com/d1/platform/limits/) and [pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+- Workers: [limits](https://developers.cloudflare.com/workers/platform/limits/), [static assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and their [prices](https://developers.cloudflare.com/observability/pricing/), [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) and [rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+- R2: [first steps](https://developers.cloudflare.com/r2/get-started/), [errors](https://developers.cloudflare.com/r2/api/error-codes/), [limits](https://developers.cloudflare.com/r2/platform/limits/) and [pricing](https://developers.cloudflare.com/r2/pricing/)
+- [left-out.md](left-out.md) says what the checklist leaves out and why.

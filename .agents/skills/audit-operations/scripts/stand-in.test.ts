@@ -1,0 +1,208 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { realShell } from "../../../../scripts/shell.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import {
+  ANSWER_NO_ENV,
+  commandsFile,
+  FAIL_AFTER_ENV,
+  FAIL_ENV,
+  main,
+  NTH_ENV,
+  readAccount,
+  SKIP_ENV,
+} from "./stand-in.ts";
+
+const COMMIT = "0123456789abcdef";
+// 1つ目にできた D1 の ID
+const ID = "00000000-0000-4000-9000-000000000000";
+const LIST = ["d1", "list", "--name", "meep", "--quiet"];
+let folder: string;
+
+// 写しの中で動く。デプロイが読むビルドの出力と、取り出したコミットを置く
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), "stand-in-test-"));
+  const output = join(folder, "clone/.cloudflare/output/v1/workers/default");
+  mkdirSync(output, { recursive: true });
+  writeFileSync(join(output, "worker.config.json"), '{"env":{"DB":{"name":"meep-work"}}}');
+  mkdirSync(join(folder, "clone/.git"));
+  writeFileSync(join(folder, "clone/.git/HEAD"), `${COMMIT}\n`);
+  mkdirSync(join(folder, "clone/node_modules/.bin"), { recursive: true });
+  mkdirSync(join(folder, "bin"));
+  writeFileSync(join(folder, "bin/cf"), "stand-in");
+  writeFileSync(commandsFile(folder), "");
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => rmSync(folder, { recursive: true }));
+
+const commands = () => readFileSync(commandsFile(folder), "utf8");
+// 本物の cf を動かしたコマンドの、cf に渡した引数
+const toRealCf = (ran: string[]) => ran.map((line) => line.split("node_modules/cf/bin/cf ")[1]);
+
+it("デプロイは --dry-run で確かめ、D1 の名前と、取り出してある版を覚える", () => {
+  const shell = fakeShell([]);
+  expect(main([folder, "cf", "deploy", "--prebuilt"], shell, {})).toBe(0);
+  expect(toRealCf(shell.ran)).toEqual(["deploy --prebuilt --dry-run"]);
+  expect(readAccount(folder)).toEqual({ databases: ["meep-work"], deployed: COMMIT });
+});
+
+it("本物の cf が中で呼ぶコマンドは、代わりを通さない", () => {
+  vi.stubEnv("PATH", `${join(folder, "bin")}:/usr/bin:/bin`);
+  onTestFinished(() => void vi.unstubAllEnvs());
+  const shell = fakeShell([]);
+  main([folder, "cf", "deploy"], shell, {});
+  expect(shell.ran[0]).toMatch(/^env PATH=\/usr\/bin:\/bin /);
+});
+
+it("もう一度デプロイしても、D1 は増えない", () => {
+  main([folder, "cf", "deploy"], fakeShell([]), {});
+  main([folder, "cf", "deploy"], fakeShell([]), {});
+  expect(readAccount(folder).databases).toEqual(["meep-work"]);
+});
+
+it("デプロイが --dry-run で落ちたら、何も覚えずに失敗する", () => {
+  const shell = { ...fakeShell([]), run: () => false };
+  expect(main([folder, "cf", "deploy"], shell, {})).toBe(1);
+  expect(readAccount(folder)).toEqual({ databases: [], deployed: null });
+});
+
+it("D1 の一覧は、本物と同じく、名前の一部が当たるものを返す", () => {
+  main([folder, "cf", ...LIST], fakeShell([]), {});
+  expect(console.log).toHaveBeenLastCalledWith("[]");
+  main([folder, "cf", "deploy"], fakeShell([]), {});
+  main([folder, "cf", ...LIST], fakeShell([]), {});
+  expect(console.log).toHaveBeenLastCalledWith(JSON.stringify([{ uuid: ID, name: "meep-work" }]));
+});
+
+it("マイグレーションは、手元の、D1 ごとの置き場所に当てる", () => {
+  main([folder, "cf", "deploy"], fakeShell([]), {});
+  const shell = fakeShell([]);
+  main([folder, "cf", "d1", "migrations", "apply", ID], shell, {});
+  expect(toRealCf(shell.ran)).toEqual([
+    `d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --persist-to ${join(folder, "account/meep-work")}`,
+  ]);
+});
+
+it("2つある D1 は、ID で見分け、渡された引数も本物に渡す", () => {
+  const account = { databases: ["meep-work", "meep"], deployed: COMMIT };
+  writeFileSync(join(folder, "account.json"), JSON.stringify(account));
+  const second = ID.replace(/0$/, "1");
+  const shell = fakeShell([]);
+  main([folder, "cf", "d1", "migrations", "apply", second, "--quiet"], shell, {});
+  expect(toRealCf(shell.ran)[0]).toMatch(/ --quiet --local --persist-to .*\/account\/meep$/);
+});
+
+it("ない D1 にマイグレーションを当てようとしたら、失敗する", () => {
+  const shell = fakeShell([]);
+  expect(main([folder, "cf", "d1", "migrations", "apply", ID], shell, {})).toBe(1);
+  expect(console.error).toHaveBeenCalledWith(`No D1 database has the ID ${ID}`);
+  expect(shell.ran).toEqual([]);
+});
+
+it("知らない cf のコマンドは、本物に渡さずに失敗する", () => {
+  const shell = fakeShell([]);
+  expect(main([folder, "cf", "d1", "query", "id"], shell, {})).toBe(1);
+  expect(shell.ran).toEqual([]);
+});
+
+it("npm ci の後で、入った cf(本物へのリンク)を代わりに替え、本物は残す", () => {
+  const real = join(folder, "clone/node_modules/cf.js");
+  const installed = join(folder, "clone/node_modules/.bin/cf");
+  writeFileSync(real, "real");
+  symlinkSync(real, installed);
+  const shell = fakeShell([]);
+  main([folder, "/usr/bin/npm", "ci"], shell, {});
+  expect(shell.ran).toEqual(["/usr/bin/npm ci --ignore-scripts"]);
+  expect(readFileSync(installed, "utf8")).toBe("stand-in");
+  expect(readFileSync(real, "utf8")).toBe("real");
+});
+
+it("npm ci が途中で落ちても、入った cf を代わりに替えて、失敗する", () => {
+  const shell = fakeShell(["/usr/bin/npm ci --ignore-scripts"]);
+  expect(main([folder, "/usr/bin/npm", "ci"], shell, {})).toBe(1);
+  const installed = join(folder, "clone/node_modules/.bin/cf");
+  expect(readFileSync(installed, "utf8")).toBe("stand-in");
+});
+
+it("npm ci が何も入れないうちに落ちたら、ほかの理由を足さずに失敗する", () => {
+  rmSync(join(folder, "clone/node_modules"), { recursive: true });
+  const shell = fakeShell(["/usr/bin/npm ci --ignore-scripts"]);
+  expect(main([folder, "/usr/bin/npm", "ci"], shell, {})).toBe(1);
+  expect(console.error).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["mise は何も入れず", ["mise", "install"], []],
+  ["mise は、あるかを聞かれても何も動かさず", ["mise", "--version"], []],
+  ["mise exec は、渡されたコマンドを動かし", ["mise", "exec", "--", "npm", "ci"], ["npm ci"]],
+  ["npm は、ci でなければ、そのまま本物を動かし", ["/bin/npm", "run", "a"], ["/bin/npm run a"]],
+  ["git は、本物を動かし", ["/usr/bin/git", "status"], ["/usr/bin/git status"]],
+])("%s、動いたコマンドを書き残す", (_, command, ran) => {
+  const shell = fakeShell([]);
+  expect(main([folder, ...command], shell, {})).toBe(0);
+  expect(shell.ran).toEqual(ran);
+  expect(commands()).toBe(`${command.join(" ").replace(/^\/.*\/(?=\w+ )/, "")}\n`);
+});
+
+it("本物のコマンドが失敗したら、失敗する", () => {
+  expect(main([folder, "/usr/bin/git", "fetch"], fakeShell(["/usr/bin/git fetch"]), {})).toBe(1);
+});
+
+it.each([
+  ["何もせずに失敗する", FAIL_ENV, 1, [], "git fetch\n  <- made to fail\n"],
+  ["何もせずに成功する", SKIP_ENV, 0, [], "git fetch\n  <- skipped, as if it had gone well\n"],
+  [
+    "動かしてから失敗する",
+    FAIL_AFTER_ENV,
+    1,
+    ["/usr/bin/git fetch"],
+    "git fetch\n  <- done, but made to look failed\n",
+  ],
+])("決めたコマンドは、%s", (_, name, status, ran, text) => {
+  const shell = fakeShell([]);
+  expect(main([folder, "/usr/bin/git", "fetch"], shell, { [name]: "git fe" })).toBe(status);
+  expect(shell.ran).toEqual(ran);
+  expect(commands()).toBe(text);
+  // 当てはまらないコマンドは、いつもどおり
+  expect(main([folder, "/usr/bin/git", "status"], shell, { [name]: "git fe" })).toBe(0);
+  expect(shell.ran.at(-1)).toBe("/usr/bin/git status");
+});
+
+it.each([
+  ["成功すれば、成功する", 0, 0],
+  ["失敗すれば、失敗する", 3, 1],
+])(
+  "No と答えると決めたコマンドは、本物を端末の中で動かし、問いに n と答える。%s",
+  (_, exits, status) => {
+    const asks = join(folder, "it's git");
+    const answers = join(folder, "answers.txt");
+    // 端末から1文字読み、渡されたものと並べて残す
+    const script = [
+      "#!/bin/sh",
+      "[ -t 0 ] || exit 9",
+      "stty -icanon",
+      'echo "$1 $CI $(dd bs=1 count=1 2>/dev/null)" > "$2"',
+      `exit ${exits}`,
+    ];
+    writeFileSync(asks, script.join("\n"), { mode: 0o755 });
+    const shell = { ...fakeShell([]), run: realShell.succeeds };
+    const env = { [ANSWER_NO_ENV]: "it's git" };
+    expect(main([folder, asks, "a b", answers], shell, env)).toBe(status);
+    expect(readFileSync(answers, "utf8")).toBe("a b false n\n");
+    expect(commands()).toContain("  <- run in a terminal, with No to whatever it asked\n");
+  },
+);
+
+it("何番目かを決めると、その回だけに起こす", () => {
+  const env = { [FAIL_ENV]: "git fetch", [NTH_ENV]: "2" };
+  const statuses = [1, 2, 3].map(() => main([folder, "/usr/bin/git", "fetch"], fakeShell([]), env));
+  expect(statuses).toEqual([0, 1, 0]);
+});
+
+it("コマンドがなければ、使い方を出す", () => {
+  expect(main([folder], fakeShell([]), {})).toBe(WRONG_ARGS);
+});

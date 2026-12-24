@@ -39,6 +39,7 @@ await server.stop();
 ```
 
 - The server ends with the script, also when that fails or is stopped. After five minutes the script ends itself; `startServer(port, { minutes })` changes that.
+- Of what the Worker logs, only `console.warn` and `console.error` are shown. To read the rest, start the server [by hand](#the-server-alone) and give the script its URL instead.
 - `startServer(port, { dev: true })` runs the dev server, which needs no build and prints Svelte's warnings. It has no Service Worker and applies no `_headers`.
 - `startBrowser` takes launch arguments of Chromium, and `newDevice` the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a narrow screen.
 - `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several.
@@ -56,6 +57,7 @@ These, in `files.ts`, take a list of paths or of drawn images:
 
 These, in `failures.ts`, make something fail or slow:
 
+- `intercept(device, url, handle)` hands each request to a function of yours, for what the others don't do, such as an answer with a body or a request that is lost: `(route) => route.abort()`.
 - `answerWith(device, url, status, headers)` answers in place of the server, such as `500`.
 - `holdAnswers(device, url)` lets the server answer and keeps the answer back, to act in between: wait for `arrived`, act, then `await release()`.
 - `failWrites(tab)`: the device can't save. `failReads(tab)`: it can't read, now and after a reload.
@@ -63,7 +65,7 @@ These, in `failures.ts`, make something fail or slow:
 - `failUpdates(tab)`: changing to a new build fails, until a reload. It needs a device with its Service Worker.
 - `slowDown(tab)` makes the page 20 times slower.
 
-`slowDown`, `answerWith`, `failWrites` and `failReads` return a function that ends it; after `failReads`, reload as well. Check that a failure really came about before its result counts, such as by the notice that nothing could be saved, or by the memo missing on the server: a function that does nothing makes the app look fine.
+`slowDown`, `intercept`, `answerWith`, `failWrites` and `failReads` return a function that ends it; after `failReads`, reload as well. Check that a failure really came about before its result counts, such as by the notice that nothing could be saved, or by the memo missing on the server: a function that does nothing makes the app look fine.
 
 What a script easily gets wrong:
 
@@ -74,6 +76,7 @@ What a script easily gets wrong:
 - **Holding a key**: `input.holdKey(tab, key, repeats)` sends the key repeats that a second `press` doesn't. Enter presses a button on each repeat, Space only when it is let go.
 - **Pressing a button after `edit` or `fill`**: the focus stays in the edited card, which shrinks when another card's button is pressed, and the click is lost. Blur the field first, unless that is what you try.
 - **Memos of an earlier script**: they stay on the server, and those made with a clock in the future stay on top. Start empty, or find memos by their text.
+- **Wrong passphrases**: after five failures, sign-in is refused for 15 minutes, also for scripts that run later, since the server keeps the count. Try them last, then start empty.
 - **A file missing from the build**: the server answers 200 with `index.html`. To make a download fail, abort its request with `device.route`.
 - **A button with `aria-disabled`**: `click()` waits for it until the time is up. Press it with `click({ force: true })`.
 
@@ -102,3 +105,9 @@ $ PASSPHRASE=local API_TOKEN=local node node_modules/.bin/vite preview --port <f
 
 - With `--strictPort`, a taken port stops your server instead of moving it to another one.
 - Started with `node` like this, it stops when you kill its process; killing `npx` or `npm run` leaves the server behind it running. Check at the end that the port no longer answers.
+
+The app's API (`/api/app`) also wants the name of the build. This signs in and keeps the cookie, which the next requests send with `-b <your folder>/cookies`:
+
+```console
+$ curl -i -c <your folder>/cookies -H "X-Meep-Build: a" --json '{"passphrase":"local"}' http://localhost:<port>/api/app/auth/sign-in
+```

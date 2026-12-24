@@ -18,6 +18,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
   - `architecture`: how files and folders depend on each other, what is written twice, and what releases promised
   - `bugs`: mistakes on one device with a working connection, and in the scripts
   - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed
+  - `operations`: deploying, updating and running a Meep, and what its owner can do when something goes wrong
   - `refactoring`: code that is hard to read or change within one file or component
   - `security`: attackers, secrets and what self-hosters install
   - `sync`: failed requests, and several devices, tabs and versions
@@ -52,9 +53,9 @@ Go through the reports first:
 
 - Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the checklist that have no line in the report: have the specialist add them.
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem. It belongs to the viewpoint that it names or, while that one has no skill, to the viewpoint of the specialist who wrote it.
-- Merge findings with the same cause. The merged one is private when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
+- Merge findings with the same cause, not those that only share a fix. The merged one is private when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
-Then give each finding to an agent that didn't find it: one agent for up to five, and one of its own for each high or private finding. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Start them all at once and in the background, with this brief, followed by the findings as reported:
+Then give each finding to an agent that didn't find it: one agent for up to five, which may come from several viewpoints, and one of its own for each high or private finding. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Start them in the background, with this brief, followed by the findings as reported, each with its viewpoint:
 
 ```markdown
 Read <absolute path>/audit/common.md and follow its bounds, severity levels and line for private findings; answer as below, not with its report.
@@ -70,7 +71,7 @@ Answer for each: real, not real, or can't tell; what you did and what you saw; w
 
 When an answer overlooks a rule in `docs/` that bears on the finding, send that agent the rule and let it judge again, instead of deciding yourself.
 
-Go on with the real ones. One that nobody could settle goes in the record as unproven.
+Go on with the real ones. Where the severity differs, the checking agent's counts. One that nobody could settle goes in the record as unproven. When you have to report before every answer is there, say which findings nobody has checked, open no issue for them, and list them in the record as unproven.
 
 ## 4. Set the private ones aside
 
@@ -92,6 +93,8 @@ Look at the code comments around the place and in `docs/` as well. Anyone can wr
 | Past state                                      | What to do                                                                       |
 | ----------------------------------------------- | -------------------------------------------------------------------------------- |
 | An open issue covers it                         | Open none; put what is new in the record                                         |
+| An open issue covers only a part of it          | Open none; tell it there in a comment, in a dry run in the record                |
+| An open issue's proposal works against it       | Open one that names that issue                                                   |
 | Closed as not planned                           | Open none; if the reason no longer holds, list it in the record to look at again |
 | Fixed and closed, but it happens again          | Open one that links the old one                                                  |
 | It is about what an open pull request brings    | Open none; tell its author in a comment on that pull request                     |
