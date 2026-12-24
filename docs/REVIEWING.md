@@ -82,7 +82,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
   - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
 - The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
-- The audit skills: what to look for and how a finding is checked. They link to `docs/` for what the project decided; what every specialist needs goes in `audit/common.md`, and what one needs in its own folder.
+- The audit skills: what to look for and how a finding is checked. They link to `docs/` for what the project decided; what every specialist needs goes in `audit/common.md`, how to run and drive the app in `audit/running-the-app.md` and its scripts, and what one specialist needs in its own folder.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give. They stand on their own: point only at files in the repository.
 - The records of the work (commit messages, pull request bodies, issues and their comments): as [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues) describes.
 

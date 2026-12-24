@@ -1,24 +1,28 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド・PR の確かめ・アイコンの作り直し)は動かさない
+// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド・PR の確かめ・アイコンの作り直し・監査の準備)は動かさない
 const skipped = new Set([
   "deploy.ts",
   "squash.ts",
   "bundle-size.ts",
   "pr-conflicts.ts",
   "icons.ts",
+  "prepare.ts",
 ]);
 
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる
 const isScript = (path: string) => readFileSync(path, "utf8").includes("if (import.meta.main)");
 
 // skill のスクリプトは、skill に書いてある道のり(シンボリックリンクの .claude/skills/)を通す
-const scripts = ["scripts", ".claude/skills/work-issue/scripts"].flatMap((dir) =>
+const skillFolders = readdirSync(new URL("../.claude/skills/", import.meta.url))
+  .map((skill) => `.claude/skills/${skill}/scripts`)
+  .filter((dir) => existsSync(`${root}${dir}`));
+const scripts = ["scripts", ...skillFolders].flatMap((dir) =>
   readdirSync(new URL(`../${dir}/`, import.meta.url))
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts") && !skipped.has(name))
     .map((name) => `${dir}/${name}`)
@@ -26,7 +30,7 @@ const scripts = ["scripts", ".claude/skills/work-issue/scripts"].flatMap((dir) =
 );
 
 describe("スクリプトを直接動かす", () => {
-  it("どちらのフォルダのスクリプトも拾う", () => {
+  it("scripts/ のスクリプトも、スキルのスクリプトも拾う", () => {
     expect(scripts).toEqual(
       expect.arrayContaining([
         "scripts/package-facts.ts",

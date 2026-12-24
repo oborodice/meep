@@ -1,0 +1,122 @@
+// 通信・保存・更新の失敗と、遅い端末を起こすための道具。返す関数を呼ぶと、元に戻る。使い方は ../running-the-app.md
+import type { BrowserContext, Page, Route } from "playwright";
+import { devtoolsOf } from "./app.ts";
+
+declare global {
+  interface Window {
+    // failWrites が差し替える前の、本物の書き込み
+    realPut?: IDBObjectStore["put"];
+  }
+}
+
+// device.route が受け取る、URL の型
+export type UrlPattern = Parameters<BrowserContext["route"]>[0];
+
+// 端末(どのタブも)の、url に合うリクエストを handle に渡す。返す関数を呼ぶと、元に戻す。
+// 途中でタブが落ちる等して handle が失敗しても、スクリプトは止めず、理由だけを出す
+export async function intercept(
+  device: BrowserContext,
+  url: UrlPattern,
+  handle: (route: Route) => Promise<void>,
+): Promise<() => Promise<void>> {
+  const tryToHandle = (route: Route) =>
+    handle(route).catch((error: Error) => {
+      console.log(`[${route.request().url()}] not handled:`, error.message.split("\n")[0]);
+    });
+  await device.route(url, tryToHandle);
+  return () => device.unroute(url, tryToHandle);
+}
+
+// url に合うリクエストに、サーバの代わりに status で答える(500 で失敗、401 でサインアウト、409 で古い版)
+export const answerWith = (
+  device: BrowserContext,
+  url: UrlPattern,
+  status: number,
+  headers: Record<string, string> = {},
+) => intercept(device, url, (route) => route.fulfill({ status, headers, body: "{}" }));
+
+// サーバが処理した後の応答を、release を呼ぶまで届けない(その間に、ほかの操作をはさむ)。arrived は、最初の応答が来るまで待つ。
+// 画面は API_TIMEOUT_MS(画像と受け取りは LARGE_TIMEOUT_MS。shared/api.ts)で待つのをやめる
+export async function holdAnswers(
+  device: BrowserContext,
+  url: UrlPattern,
+): Promise<{ arrived: Promise<void>; release: () => Promise<void> }> {
+  const { promise: released, resolve: letGo } = Promise.withResolvers<void>();
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
+  const handedOver: Promise<void>[] = [];
+  const undo = await intercept(device, url, async (route) => {
+    const response = await route.fetch();
+    arrive();
+    await released;
+    // 待つのをやめた後なら、届ける相手がいない
+    const over = route.fulfill({ response }).catch(() => {});
+    handedOver.push(over);
+    await over;
+  });
+  return {
+    arrived,
+    release: async () => {
+      letGo();
+      // 落ちたタブがあると終わらないことがあるため、待たない。端末を先に閉じていれば失敗するが、戻すものがない
+      undo().catch(() => {});
+      // 上の await released の続きが動いてから、渡し終えるのを待つ
+      await new Promise(setImmediate);
+      await Promise.all(handedOver);
+    },
+  };
+}
+
+// 端末への書き込みを、戻すまで全て失敗させる(容量の不足)。shared/test/memos.ts の failWrites と同じく、書いた後に取り消す
+export async function failWrites(tab: Page): Promise<() => Promise<void>> {
+  await tab.evaluate(() => {
+    // 2度呼ばれても、本物を失わないように
+    const put = (window.realPut ??= IDBObjectStore.prototype.put);
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = put.apply(this, args);
+      request.addEventListener("success", () => this.transaction.abort());
+      return request;
+    };
+  });
+  return () =>
+    tab.evaluate(() => {
+      IDBObjectStore.prototype.put = window.realPut!;
+    });
+}
+
+// 端末からの読み出しを、今から、読み直した後も、全て失敗させる。
+// 返す関数を呼ぶと、次に読み直したときから元に戻る
+export async function failReads(tab: Page): Promise<() => Promise<void>> {
+  const fail = () => {
+    IDBObjectStore.prototype.get = IDBObjectStore.prototype.getAll = () => {
+      throw new DOMException("Reading fails on purpose", "UnknownError");
+    };
+  };
+  await tab.evaluate(fail);
+  const script = await tab.addInitScript(fail);
+  return () => script.dispose();
+}
+
+// localStorage に書けない端末(サイトのデータを止めたブラウザ)。次に開くか読み直すときから
+export async function blockLocalStorage(device: BrowserContext): Promise<void> {
+  await device.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Blocked on purpose", "SecurityError");
+    };
+  });
+}
+
+// 新しい版への切り替えを失敗させる。読み直すと元に戻る。Service Worker の動く端末で使う
+export async function failUpdates(tab: Page): Promise<void> {
+  await tab.evaluate(() => {
+    ServiceWorkerRegistration.prototype.update = () => Promise.reject(new Error("no update"));
+  });
+}
+
+// タブの処理を times 倍遅くする(遅い端末)。返す関数を呼ぶと、元に戻す
+export async function slowDown(tab: Page, times = 20): Promise<() => Promise<void>> {
+  const devtools = await devtoolsOf(tab);
+  await devtools.send("Emulation.setCPUThrottlingRate", { rate: times });
+  return async () => {
+    await devtools.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  };
+}

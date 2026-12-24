@@ -11,6 +11,7 @@ These rules apply to every test you add or change. To review a change's tests as
 - `*.browser.test.ts`, in `src/` (project `browser`): runs in headless Chromium through Playwright, with the app's CSS. For components, and for code that measures the page or needs a browser feature.
 - `*.integration.test.ts`, in `shared/` and `src/` (project `device`): runs in Node.js, with IndexedDB from fake-indexeddb. For code that reads or writes the device's data, such as the stores, the outbox and sending.
 - `*.integration.test.ts`, in `worker/` (project `worker`): runs the Worker in a local workerd, with the bindings of `cloudflare.config.ts` and a D1 of its own for each test file, migrated first. For the API and the scheduled jobs.
+- `*.browser.test.ts`, in `.agents/` (project `scripts-browser`): runs in Node.js and starts a Chromium of its own with Playwright, never at the same time as the other projects. For the functions of a script that run in a page.
 
 Write each behavior at the lowest level that can show it: a unit test when the code decides from its inputs, an integration test when the behavior lies in what is stored, a browser test when it lies in what the page shows.
 
@@ -41,6 +42,8 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Simulate IndexedDB write failures with `failNextWrite` or `failWrites` (`shared/test/memos.ts`), which abort the transaction, not with a value that can't be stored.
 
 ## Browser tests
+
+These are about the tests in `src/`.
 
 - Animations play at 10× speed; a test that watches an animation midway wraps itself in `normalSpeedAnimations` (`src/test/chromium.ts`).
 - The route is faked (`src/test/fake-route.svelte.ts`). Tests that touch `history` use `markHistory` (`src/test/history.ts`).

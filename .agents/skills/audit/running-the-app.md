@@ -1,0 +1,102 @@
+# Running the app
+
+How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, and [`failures.ts`](scripts/failures.ts) makes things fail. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
+
+## Build it
+
+```console
+$ node .claude/skills/audit/scripts/prepare.ts
+```
+
+- It migrates the local data and builds the app under the name `a` (`MEEP_BUILD_ID`). The name lets a script call the app's API, which refuses requests without it.
+- To start empty, stop the server and add `--empty`: it deletes the checkout's local data, `.cloudflare/state/`, for good. In a checkout that someone develops in, ask first.
+
+## Drive it with a script
+
+Write a script in the worktree's root, such as `audit-<viewpoint>-try.ts`, run it with `node`, and delete it at the end:
+
+```ts
+import * as app from "./.agents/skills/audit/scripts/app.ts";
+// when you need them:
+import * as failures from "./.agents/skills/audit/scripts/failures.ts";
+import * as files from "./.agents/skills/audit/scripts/files.ts";
+import * as input from "./.agents/skills/audit/scripts/input.ts";
+
+const server = await app.startServer(4473); // a free port of your own
+const browser = await app.startBrowser();
+const device = await app.newDevice(browser);
+const tab = await app.openTab(device, server.url);
+await app.signIn(tab);
+
+await app.write(tab, "牛乳を買う");
+console.log(await app.shown(tab));
+await tab.screenshot({ path: "<your folder>/added.png" });
+
+await browser.close();
+await server.stop();
+```
+
+- The server ends with the script, also when that fails or is stopped. After five minutes the script ends itself; `startServer(port, { minutes })` changes that.
+- `startServer(port, { dev: true })` runs the dev server, which needs no build and prints Svelte's warnings. It has no Service Worker and applies no `_headers`.
+- `startBrowser` takes launch arguments of Chromium, and `newDevice` the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a narrow screen.
+- `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several.
+- `edit(tab, before, after)` changes the memo with that text, and waits for it when it is still to arrive.
+- Find things by role and name, as the app's own tests do. The images in a card lie under a button: look for its name (`/を拡大表示$/`), not for `img`.
+- `signOut(tab)` answers the question too. With something unsent, a second one follows, which is left to you.
+- `sendMemos(tab, memos)` puts memos on the server without the page, for a list of hundreds: `app.sendMemos(tab, Array.from({ length: 200 }, (_, i) => ({ body: "メモ" + i })))`. The page gets them with its next pull, and shows 50 more each time you scroll to the end.
+- `sendMemos` returns their IDs. Given the ID of a memo that exists, it changes only the fields that come with it: `[{ id, body: "直した" }]`. When the build isn't named `a`, give its name as the last argument.
+
+These, in `files.ts`, take a list of paths or of drawn images:
+
+- `attach(place, files)` picks files for the composer (`tab.locator("form:has(textarea)")`, since dialogs have forms too) or a card.
+- `paste(field, files, text)` and `drop(field, files, text)` paste or drop them on a text field, the composer's or a card's.
+- `await drawImage(tab, width, height, { color, type })` draws an image of that size, such as a very long strip.
+
+These, in `failures.ts`, make something fail or slow:
+
+- `answerWith(device, url, status, headers)` answers in place of the server, such as `500`.
+- `holdAnswers(device, url)` lets the server answer and keeps the answer back, to act in between: wait for `arrived`, act, then `await release()`.
+- `failWrites(tab)`: the device can't save. `failReads(tab)`: it can't read, now and after a reload.
+- `blockLocalStorage(device)`: a browser that stores nothing for the site, from the next load on.
+- `failUpdates(tab)`: changing to a new build fails, until a reload. It needs a device with its Service Worker.
+- `slowDown(tab)` makes the page 20 times slower.
+
+`slowDown`, `answerWith`, `failWrites` and `failReads` return a function that ends it; after `failReads`, reload as well. Check that a failure really came about before its result counts, such as by the notice that nothing could be saved, or by the memo missing on the server: a function that does nothing makes the app look fine.
+
+What a script easily gets wrong:
+
+- **Reloading after typing**: the app saves shortly after the last key (`SAVE_DELAY_MS`). Wait longer than 500 ms before a reload, unless the save itself is what you try.
+- **Going offline**: `device.setOffline(true)` holds for every tab. Call `app.reloadWithServiceWorker(tab)` once before it: right after signing in, no Service Worker serves the page yet, which is a case of its own to try.
+- **Clicking**: `click()` presses and lets go at once, so it never shows a click that is lost because something moved in between. `input.pressSlowly(target)` does.
+- **Pressing twice**: a second `click()` follows the button to its new place. `input.pressTwice(target, gap)` presses, or taps on a phone, the same point of the screen, and returns what lay there before the second press.
+- **Holding a key**: `input.holdKey(tab, key, repeats)` sends the key repeats that a second `press` doesn't. Enter presses a button on each repeat, Space only when it is let go.
+- **Pressing a button after `edit` or `fill`**: the focus stays in the edited card, which shrinks when another card's button is pressed, and the click is lost. Blur the field first, unless that is what you try.
+- **Memos of an earlier script**: they stay on the server, and those made with a clock in the future stay on top. Start empty, or find memos by their text.
+- **A file missing from the build**: the server answers 200 with `index.html`. To make a download fail, abort its request with `device.route`.
+- **A button with `aria-disabled`**: `click()` waits for it until the time is up. Press it with `click({ force: true })`.
+
+### Typing through an IME
+
+`fill` and `keyboard.type` never start a conversion. These, in `input.ts`, do, in the field that has the focus:
+
+- `compose(tab, "にほん")` shows the text as being converted. Call it again as the text changes; `""` cancels, as Esc does.
+- `commit(tab, "日本")` ends the conversion with that text.
+- `imeKey(tab, "Enter")` presses a key that belongs to the IME (`keyCode` 229). The app must do nothing else with it.
+
+Browsers send the Enter that ends a conversion at different moments, so try both orders:
+
+- **Chrome**: during the conversion (`isComposing` is true): `compose`, `imeKey`, `commit`.
+- **Safari**: after it has ended (`isComposing` is false): `compose`, `commit`, `imeKey`.
+
+This shows how the app takes the events, not how a real keyboard sends them. When an item depends on that, list a conversion on an iPhone, an Android phone and a Mac under "For a person".
+
+## The server alone
+
+For `curl`, or to look around:
+
+```console
+$ PASSPHRASE=local API_TOKEN=local node node_modules/.bin/vite preview --port <free port> --strictPort
+```
+
+- With `--strictPort`, a taken port stops your server instead of moving it to another one.
+- Started with `node` like this, it stops when you kill its process; killing `npx` or `npm run` leaves the server behind it running. Check at the end that the port no longer answers.
