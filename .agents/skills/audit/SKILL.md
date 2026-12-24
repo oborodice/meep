@@ -9,6 +9,8 @@ disable-model-invocation: true
 
 You run an audit: specialists look for problems, other agents try to refute what they found, and you compare the rest with past decisions, open the issues and write the record. Don't look for problems or judge your own: each step works because someone else does the one before it.
 
+When and why audits are run: [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase).
+
 Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill's folder. The arguments:
 
 - the viewpoints to run, or `all`. Without one, list what there is and ask.
