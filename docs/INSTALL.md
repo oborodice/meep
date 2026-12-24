@@ -6,9 +6,9 @@ This guide shows how to set up your own Meep on Cloudflare (Workers, D1 and R2) 
 
 To deploy, you need:
 
-- a Cloudflare account (the free plan is enough)
+- a Cloudflare account (the free plan is enough) with [R2 enabled](https://developers.cloudflare.com/r2/get-started/): R2 has a free tier, but enabling it may ask for a payment method
 - git
-- [mise](https://mise.jdx.dev), which installs the Node.js version the project uses
+- [mise](https://mise.jdx.dev), which installs the Node.js version the project uses, [activated in your shell](https://mise.jdx.dev/getting-started.html#activate-mise) so that `npm` runs on that version
 
 To use it, you need one of these browsers:
 
