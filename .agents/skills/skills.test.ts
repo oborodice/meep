@@ -32,3 +32,39 @@ it.each(skills.filter((skill) => skill.startsWith("audit")))(
     expect(read(skill)).toMatch(/^disable-model-invocation: true$/m);
   },
 );
+
+// 監査の専門家(audit-<観点>/)
+const specialists = skills.filter((skill) => skill.startsWith("audit-"));
+
+it("監査の入口(audit)は、ある専門家を全部挙げている", () => {
+  const listed = [...read("audit").matchAll(/^  - `([^`]+)`: /gm)].map(
+    ([, name]) => `audit-${name}`,
+  );
+  expect(listed.toSorted()).toEqual(specialists.toSorted());
+});
+
+describe.each(specialists)("監査の専門家 %s のチェックリスト", (skill) => {
+  const folder = new URL(`.agents/skills/${skill}/`, root);
+  const items = readFileSync(new URL("checklist.md", folder), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("- "))
+    // 番号で始まらない行は、行のまま残し、下で落とす
+    .map((line) => /^- \*\*([\w.]+(?:, [\w.]+)*)\*\*/.exec(line)?.[1].split(", ") ?? [line]);
+
+  it("どの項目も番号で始まり、同じ番号は2つない", () => {
+    const numbers = items.flat();
+    expect(numbers.filter((number) => !/^(?:\d+(?:\.\d+)+|[A-Z]\d+)$/.test(number))).toEqual([]);
+    expect(numbers.filter((number, i) => numbers.indexOf(number) !== i)).toEqual([]);
+  });
+
+  it("スキルの文書が挙げる項目は、どれもチェックリストにある", () => {
+    const own = new Set(items.flat().filter((number) => /^[A-Z]/.test(number)));
+    const letters = new Set([...own].map((number) => number[0]));
+    // D1 と R2 は、Cloudflare のものの名前でもある
+    const mentioned = readdirSync(folder)
+      .filter((name) => name.endsWith(".md"))
+      .flatMap((name) => readFileSync(new URL(name, folder), "utf8").match(/\b[A-Z]\d+\b/g) ?? [])
+      .filter((number) => letters.has(number[0] ?? "") && !["D1", "R2"].includes(number));
+    expect(mentioned.filter((number) => !own.has(number))).toEqual([]);
+  });
+});
