@@ -1,0 +1,185 @@
+// docs/ARCHITECTURE.md の決まりのうち、import と名前だけで分かるものを、変更のたびに確かめる。
+// 同じ規則が2つの files に合うと、後の指定が前の指定を丸ごと置き換える
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": ["src/**", "sw/**", "shared/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "fetch", "message": "Only shared/api.ts uses the network." },
+          { "name": "indexedDB", "message": "Only shared/db.ts uses IndexedDB." }
+        ],
+        "no-restricted-properties": [
+          "error",
+          // window.location 等を通しても止めるため、object は指定しない
+          {
+            "property": "reload",
+            "message": "Call reloadPage (src/lib/reload.ts)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              // この並びは、下の sw/・shared/ と shared/db.ts の指定にもある。変えるときは、3つとも変える
+              {
+                "regex": "^(zod|hono|@hono/.*|drizzle-orm)(/|$)",
+                "message": "Keep the server's packages out of client code."
+              },
+              {
+                "regex": "^idb$",
+                "message": "Only shared/db.ts uses IndexedDB."
+              },
+              {
+                "regex": "^(\\.\\./)+((worker|sw|vite|scripts|\\.agents)/|app\\.config)",
+                "message": "src/ imports only from itself and shared/. An imported app.config.ts misses app.config.local.ts: take a setting through `define` (vite.config.ts)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["sw/**", "shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(zod|hono|@hono/.*|drizzle-orm)(/|$)",
+                "message": "Keep the server's packages out of client code."
+              },
+              {
+                "regex": "^idb$",
+                "message": "Only shared/db.ts uses IndexedDB."
+              },
+              {
+                "regex": "^(svelte|@lucide/svelte)(/|$)",
+                "message": "Svelte runs only in the page (src/)."
+              },
+              {
+                "regex": "^\\.\\./",
+                "message": "sw/ imports only from shared/ (#shared/…), and shared/ only from itself."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // すぐ上から、idb だけを外したもの
+    {
+      "files": ["shared/db.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(zod|hono|@hono/.*|drizzle-orm)(/|$)",
+                "message": "Keep the server's packages out of client code."
+              },
+              {
+                "regex": "^(svelte|@lucide/svelte)(/|$)",
+                "message": "Svelte runs only in the page (src/)."
+              },
+              {
+                "regex": "^\\.\\./",
+                "message": "sw/ imports only from shared/ (#shared/…), and shared/ only from itself."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|\\.agents)/|app\\.config)",
+                "message": "worker/ imports only from itself and shared/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["worker/app/**", "worker/v1/**", "worker/trash.ts", "worker/image-cleanup.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|\\.agents)/|app\\.config)",
+                "message": "worker/ imports only from itself and shared/."
+              },
+              {
+                "regex": "^\\.\\.?/(\\.\\./)*(app|v1|trash|image-cleanup)(\\.[jt]s)?(/|$)",
+                "message": "The app's API, the external API and the scheduled jobs never import from each other."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "/\\.agents/",
+                "message": "scripts/ never imports from .agents/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // その決まりの、1つだけの入口。ほかの決まりは、入口にも当てはまる
+    {
+      "files": ["shared/api.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "indexedDB", "message": "Only shared/db.ts uses IndexedDB." }
+        ]
+      }
+    },
+    { "files": ["src/lib/reload.ts"], "rules": { "no-restricted-properties": "off" } },
+    // IndexedDB があるかだけを見る
+    {
+      "files": ["src/lib/storage/storage-usable.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          { "name": "fetch", "message": "Only shared/api.ts uses the network." }
+        ]
+      }
+    },
+    // テストは、偽物に差し替えたり、ほかの版のふりをしたりするため、じかに触ってよい
+    {
+      "files": ["**/*.test.ts", "**/test/**"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-imports": "off",
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
+}
