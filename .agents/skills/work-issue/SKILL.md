@@ -137,7 +137,7 @@ Closes #<issue>.
 
 ## Left
 
-<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds, follow-ups with their issue links (step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
+<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds and follow-ups, each with its issue link (step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
 ```
 
 End the body with any attribution lines your tool asks for.
@@ -154,11 +154,12 @@ Stop at the pull request; the maintainer reviews and merges.
 
 Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
 
-Open an issue for each problem you found that this pull request doesn't fix:
+Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do:
 
 - work outside this issue, such as the same pattern elsewhere or a bug nearby
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
+- whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.
 
 The exception is a problem, found or only suspected, that a stranger could use against a running Meep, as [Private findings](../audit/common.md#private-findings) describes: it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
 
