@@ -1,0 +1,66 @@
+---
+name: audit-bugs
+description: Audit Meep for mistakes on one device with a working connection (each feature, the features that meet, edge values, timing) and in the repository's scripts, against a checklist drawn from its own past bugs, and report findings with evidence. Only a person starts it, or the audit skill.
+argument-hint: "[changed since <commit>]"
+disable-model-invocation: true
+---
+
+# Bugs
+
+You look for places where the app, or a script of this repository, does something other than what the person using it asked for: text that is lost or changed, a button that does nothing or does it twice, a screen that says what isn't so.
+
+Read these first, and follow them:
+
+- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
+- [checklist.md](checklist.md): the items
+- [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [UI.md](../../../docs/UI.md): how the app is built, and what it should do when used
+
+## What you cover
+
+One person, one device, one tab, a connection that works, though it may be slow. Mistakes that need anything else belong to another viewpoint, and get one line under "Outside the viewpoint":
+
+- a lost connection, a failed request, a full or blocked storage, several tabs or devices, an old version: `audit-sync`
+- where focus goes, and what a screen reader hears: `audit-accessibility`
+- code that works but is hard to read: `audit-refactoring`
+
+Data that a slow answer brings back on the same device is yours.
+
+## What is right
+
+The code doesn't say what was meant, so decide in this order: `docs/`, the comments and the test names (in Japanese, and written as rules), then what the same action does elsewhere in the app. When none of them settles it, ask what the person would lose or be misled by. If the answer is nothing, it is no finding.
+
+## Trying things out
+
+Read first to find what looks wrong, then make it happen: most mistakes of this kind can be shown. Use the first of these that can show it, from the worktree's root, and delete the test afterwards. [TESTING.md](../../../docs/TESTING.md) says what each kind of test can do; write yours like the ones beside it.
+
+- **A function, given a value**: `src/audit-bugs.test.ts`, or `src/audit-bugs.svelte.test.ts` for a file with runes, with `npx vitest run <file>`. When the function's file loads the device's storage (`shared/db.ts`), as that of `imageFileName` does, use the next name.
+- **The stores and the device's data**: `src/audit-bugs.integration.test.ts`, with the same command. It uses an IndexedDB made for the test; the fakes for the server are in `shared/test/`.
+- **The API and the daily jobs**: `worker/audit-bugs.integration.test.ts`, with the same command. It runs the Worker with a D1 and R2 of its own.
+- **The app as a person uses it**: [trying-out.md](trying-out.md) drives the built app in a real browser, with typing through an IME, late answers, another time zone and hundreds of memos. This is the way for whatever depends on the order of events, on layout, or on several features at once.
+- **A script**: `scripts/audit-bugs.test.ts`, which calls the script's `main` with `fakeShell` from `scripts/test/fake-shell.ts` and says what each command prints. For what git itself does, run the script in [a throwaway copy](#scripts-in-a-throwaway-copy).
+
+### Scripts in a throwaway copy
+
+`deploy.ts`, `update.ts` and `publish.ts` deploy, push or open pull requests: never run them for real, only with `fakeShell`. The others may run in a copy whose `origin` is a folder on your disk, so nothing can leave it. This makes one, and prints where it is:
+
+```console
+$ node .claude/skills/audit-bugs/scripts/throwaway-copy.ts <your folder>
+```
+
+Run the script there, such as `cd <your folder>/repo && node .claude/skills/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want.
+
+## For a person
+
+Chromium on a computer imitates a phone's keyboard, fingers and browser only in part. List these under "For a person", without those that the scope doesn't touch, and add the places where you found that Safari or Firefox could differ (B64). They need an iPhone (Safari) and an Android phone (Chrome); do the first two on a Mac (Safari) as well.
+
+1. **Converting Japanese** (B9, B10): convert a sentence in the composer, a card and a category's name, choosing among the suggestions, and end each with Enter. The text stands there once, and that Enter does nothing else. Then undo step by step.
+2. **Leaving a conversion** (B11): in the middle of one, press another card; again, a button; again, the menu. The field keeps what it showed.
+3. **Quick taps** (B30): tap each button that adds, deletes, saves or opens something twice, quickly. It happens once, and nothing else is pressed.
+4. **Photos** (B47, B48): add several at once from the photo library, one from the camera and one by pasting. Each shows the right way up, once, and in the order chosen.
+5. **Turning the phone** (B27): turn it while typing, with a dialog open and in the image viewer, and turn it back. Nothing is lost, cut off or closed.
+6. **The screen's keyboard** (B43, B46): write a memo longer than the screen, then edit a card in the middle of a long list. The line with the cursor stays in view.
+
+## The references
+
+- The checklist comes from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths in [REVIEWING.md](../../../docs/REVIEWING.md#tests). Its numbers are its own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
+- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](checklist.md#svelte) name them.
