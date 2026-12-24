@@ -1,4 +1,4 @@
-// issue と PR の記録(本文・コメント・レビューのコメント・コミット・差分の一覧)を、まとめて出す
+// issue と PR の記録(本文・コメント・レビューの本文・レビューのコメント・コミット・差分の一覧)を、まとめて出す
 import { writeSync } from "node:fs";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
@@ -7,13 +7,15 @@ const USAGE = "usage: node .claude/skills/work-issue/scripts/read-record.ts <iss
 const COMMENTS = '(.comments[] | "--- \\(.author.login):\\n\\(.body)\\n")';
 const ISSUE = `"\\(.title) [\\(.state)]\\n\\n\\(.body)\\n", ${COMMENTS}`;
 const PR = `"\\(.title) [\\(.state)] \\(.headRefName)\\n\\n\\(.body)\\n", ${COMMENTS}`;
+// 行へのコメントだけを付けたレビューや、ただの承認には、本文がない
+const REVIEWS = '.[] | select(.body != "") | "--- \\(.user.login) [\\(.state)]:\\n\\(.body)\\n"';
 const REVIEW_COMMENTS =
   '.[] | "\\(.path):\\(.line // .original_line) \\(.user.login): \\(.body)\\n"';
 const COMMITS = '.[] | "\\(.sha[0:7]) \\(.commit.message | split("\\n")[0])"';
 
 // PR に付いたものを、最後のページまで読む gh の引数(コミットだけは、GitHub が250件で止める)。
 // gh pr view --json commits は使わない: 100件を超えた分を黙って落とす
-function listOf(pr: string, kind: "comments" | "commits", filter: string): string[] {
+function listOf(pr: string, kind: "reviews" | "comments" | "commits", filter: string): string[] {
   return ["api", `repos/{owner}/{repo}/pulls/${pr}/${kind}`, "--paginate", "--jq", filter];
 }
 
@@ -34,6 +36,8 @@ export function readRecord(
       `=== Pull request #${pr}`,
       ["pr", "view", pr, "--json", "title,state,headRefName,body,comments", "--jq", PR],
       "",
+      "=== Reviews",
+      listOf(pr, "reviews", REVIEWS),
       "=== Review comments",
       listOf(pr, "comments", REVIEW_COMMENTS),
       "=== Commits",

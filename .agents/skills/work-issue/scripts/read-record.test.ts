@@ -17,7 +17,7 @@ describe("readRecord", () => {
     });
   });
 
-  it("PR も渡せば、PR・レビューのコメント・コミット・差分の一覧も、見出しの後に出す", () => {
+  it("PR も渡せば、PR・レビューの本文・レビューのコメント・コミット・差分の一覧も、見出しの後に出す", () => {
     expect(record([], "7", "8")).toEqual({
       read: true,
       shown: [
@@ -27,6 +27,8 @@ describe("readRecord", () => {
         "=== Pull request #8",
         "gh pr view 8",
         "",
+        "=== Reviews",
+        "gh api repos/{owner}/{repo}/pulls/8/reviews",
         "=== Review comments",
         "gh api repos/{owner}/{repo}/pulls/8/comments",
         "=== Commits",
@@ -39,6 +41,7 @@ describe("readRecord", () => {
   });
 
   it.each([
+    ["レビューの本文", "reviews"],
     ["レビューのコメント", "comments"],
     ["コミット", "commits"],
   ])("PR の%sは、2ページ目以降も読む", (_, list) => {
