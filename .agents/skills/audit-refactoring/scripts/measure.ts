@@ -20,7 +20,7 @@ import {
   treeOf,
   visit,
   type Node,
-} from "./tree.ts";
+} from "../../audit/scripts/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/measure.ts
 Prints the files that change most often, the largest files and functions, deeply nested functions,

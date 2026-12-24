@@ -23,7 +23,7 @@ import {
   visit,
   type Node,
   type Visit,
-} from "./tree.ts";
+} from "../../audit/scripts/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/spots.ts
 Prints the places to read one by one: type checks and lint rules turned off, numbers without a name,
