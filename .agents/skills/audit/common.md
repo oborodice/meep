@@ -2,12 +2,13 @@
 
 They also hold for the agents that check findings.
 
+When a person started the specialist directly, audit the checkout you are in and report to them. Nobody has checked the findings then; say so.
+
 ## Bounds
 
 - Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test or file is fine; delete it at the end.
 - Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
-- Other agents run servers at the same time. Pick a free port and pass `--strictPort`, so that a taken port stops yours instead of moving it to another one.
-- Stop your servers at the end, by the process you started, and check that the port no longer answers. Killing `npx` or `npm run` leaves the server behind it running.
+- Other agents run servers at the same time: pick a free port of your own, and leave no server running at the end. [Running the app](running-the-app.md) says how.
 - [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply. Leave `.env*` unread too.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
 
@@ -16,6 +17,7 @@ They also hold for the agents that check findings.
 - Look at every item, also when the first ones find a lot. An audit ends when the list is done, not when nothing more turns up.
 - Read the code that decides the item, not only the comment that says it is handled: comments say what was meant.
 - An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.
+- When the app has gained something new, read the skill's `left-out.md`: a reason there may no longer hold, and that is worth a line under "The skill".
 - When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as advisories.
 - For each problem, search for the same mistake elsewhere and report it once, with every place.
 
@@ -36,7 +38,7 @@ One of these, produced by you:
 - taste, style, and changes with no harm to name
 - features that don't exist, unless an item asks for them
 - an extra guard that no item asks for, when what is there already stops the problem
-- what lies outside your viewpoint: one line at the end of the report
+- what lies outside your viewpoint: one line at the end of the report, also when the skill for that viewpoint doesn't exist yet
 
 ## Severity
 

@@ -11,7 +11,7 @@ import { defineConfig } from "vitest/config";
 const INTEGRATION = "**/*.integration.test.ts";
 // $state 等を使うファイル(*.svelte.ts)のユニットテストのファイル名。Svelte の変換が要るため、ほかのユニットテストと分ける
 const SVELTE_UNIT = "**/*.svelte.test.ts";
-// 本物のブラウザで動かすテスト(部品・画面を測る処理)のファイル名
+// 本物のブラウザで動かすテスト(部品・画面を測る処理・スクリプトのうち画面で動く関数)のファイル名
 const IN_BROWSER = "**/*.browser.test.ts";
 
 // *.svelte.ts($state・$effect を使うファイル)を動かすプロジェクトの設定。Node.js で動かすが、ブラウザ向けとして扱う。
@@ -125,6 +125,21 @@ export default defineConfig({
           name: "worker",
           include: [`worker/${INTEGRATION}`],
           setupFiles: ["./worker/test/apply-migrations.ts"],
+        },
+      },
+      {
+        extends: true,
+        // スキルのスクリプトのうち、画面で動く関数のテスト: Node.js で動かし、テストのファイルごとに、自分で Chromium を起動する
+        test: {
+          name: "scripts-browser",
+          include: [`.agents/${IN_BROWSER}`],
+          // ほかのプロジェクト(0)と同時に動かさない(Chromium が増えて、動きの時間を見る browser のテストを遅らせないように)。
+          // 念のためで、画像の拡大表示のテストが CI でたまに落ちるのは、これでは減らなかった(前は22回のうち4回、後は12回のうち3回。2026-12-24)。
+          // ふつうは後に動くが、同時に動かす数が1つの PC(CPU が2つ以下)では、Vitest が 0 の方を最後に回すため、先に動く
+          sequence: { groupOrder: 1 },
+          // Chromium の起動や操作は、CI や忙しい PC では遅くなるため、一番遅かったテスト(1.3秒。2026-12-24)の10倍余りに延ばす
+          testTimeout: 15_000,
+          hookTimeout: 15_000,
         },
       },
     ],

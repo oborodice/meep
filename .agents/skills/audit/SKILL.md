@@ -11,7 +11,9 @@ You run an audit: specialists look for problems, other agents try to refute what
 
 Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill's folder. The arguments:
 
-- the viewpoints to run (`security`), or `all`. Without one, list what there is and ask.
+- the viewpoints to run, or `all`. Without one, list what there is and ask.
+  - `accessibility`: the keyboard, screen readers, contrast, zoom and motion
+  - `security`: attackers, secrets and what self-hosters install
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.
 - `dry-run`: post nothing on GitHub. Do every step, and put the issues and the record in your report instead.
 
@@ -52,7 +54,7 @@ Then give each to an agent that didn't find it: one agent for up to five, and on
 Read <absolute path>/audit/common.md and follow its bounds, severity levels and line for private findings; answer as below, not with its report.
 Worktree: <path>, at <commit>. Read the code and try things only there.
 Folder for your files outside the worktree: <scratchpad>/audit-check-<n>/
-How to run the app and its tests: "Trying things out" in <absolute path>/audit-<viewpoint>/SKILL.md
+How to run the app: <absolute path>/audit/running-the-app.md. Its tests, and more ways to try things: "Trying things out" in <absolute path>/audit-<viewpoint>/SKILL.md
 
 Try to refute each finding; don't take its steps or its reasoning for granted. Reproduce it in your own way, look for whatever elsewhere in the code or the platform prevents it, and ask whether the harm is as large as stated.
 Answer for each: real, not real, or can't tell; what you did and what you saw; and the severity, and whether it is private, as you judge them.

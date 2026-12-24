@@ -1,5 +1,5 @@
-// 一番上の設定ファイル(vite.config.ts・vitest.config.ts・drizzle.config.ts・app.config.ts・vite/)・scripts/・スキルのスクリプト(.agents/)と、直下のテスト用の設定。
-// src/・sw/・worker/・shared/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
+// 一番上の設定ファイル(vite.config.ts・vitest.config.ts・drizzle.config.ts・app.config.ts・vite/)・scripts/ と、直下のテスト用の設定。
+// src/・sw/・worker/・shared/・.agents/ のファイルには、それぞれのフォルダの tsconfig.json が効く(一番近いものが使われる)
 {
   "compilerOptions": {
     "target": "es2024",
@@ -31,7 +31,6 @@
     "app.config.local.ts",
     "vite/**/*.ts",
     "scripts/**/*.ts",
-    ".agents/**/*.ts",
     "*.test.ts"
   ]
 }

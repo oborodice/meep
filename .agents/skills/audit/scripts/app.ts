@@ -1,0 +1,225 @@
+// 監査のエージェントが、ビルドしたアプリを動かし、本物のブラウザで使うための道具。使い方は ../running-the-app.md。
+// 手の動きは input.ts、ファイルを渡すのは files.ts、失敗は failures.ts が受け持つ。
+// 端末は Playwright のブラウザの context 1つ、タブはその中の page 1つにする
+// (context ごとに、Cookie・IndexedDB・ロック・Service Worker が分かれるため)
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import {
+  chromium,
+  devices,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type CDPSession,
+  type Locator,
+  type Page,
+} from "playwright";
+import { MINUTE_MS } from "#shared/time";
+import { BUILD } from "./prepare.ts";
+
+const PASSPHRASE = "local";
+export const API_TOKEN = "local";
+// 画面の操作が進まないとき、あきらめるまで。決まりはなく、できた操作のうち一番遅かったもの
+// (2.5秒。audit-sync のでたらめな操作を3回測った。2026-12-24)の4倍にした
+const ACTION_TIMEOUT_MS = 10_000;
+// サーバが応えるか・画面に出たかを、見に行く間隔。短く待てれば足りるため、選んだ値
+const POLL_MS = 200;
+// 今の版の印を送る見出し。shared/build.ts の BUILD_HEADER と同じ
+// (あちらは、ビルドのときに決まる値がないと読み込めないため、書き写す)
+export const BUILD_HEADER = "x-meep-build";
+
+export type Server = { url: string; stop: () => Promise<void> };
+
+// ビルドしてあるアプリ(dev なら、ビルドしていない開発用のもの)を出し、応えるようになったら返す。
+// ポートが使われていれば投げる(前の回の残り・ほかの担当のサーバを、相手にしないように)。
+// スクリプトが失敗しても、止められても、サーバを残さない。minutes を過ぎたら、スクリプトごと終わらせる
+// (既定は、一番長い audit-sync のでたらめな操作が、ビルドも入れて2分余りで終わったため、その倍ほど。2026-12-24)
+export async function startServer(
+  port: number,
+  { dev = false, minutes = 5 } = {},
+): Promise<Server> {
+  const url = `http://localhost:${port}`;
+  const answers = () =>
+    fetch(`${url}/api/health`).then(
+      ({ ok }) => ok,
+      () => false,
+    );
+  if (await answers()) throw new Error(`Port ${port} is taken`);
+  const server = spawn(
+    process.execPath,
+    ["node_modules/.bin/vite", dev ? "dev" : "preview", "--port", String(port), "--strictPort"],
+    {
+      env: { ...process.env, PASSPHRASE, API_TOKEN },
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  );
+  const exited = once(server, "exit");
+  process.on("exit", () => server.kill());
+  // 外から止められたとき(timeout コマンド・Ctrl-C)も、上の exit を通す
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => process.exit(1));
+  setTimeout(() => {
+    console.error(`Stopped after ${minutes} minutes`);
+    process.exit(1);
+  }, minutes * MINUTE_MS).unref();
+  while (!(await answers())) {
+    if (server.exitCode !== null) throw new Error(`The server on port ${port} stopped`);
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  return {
+    url,
+    stop: async () => {
+      server.kill();
+      await exited;
+    },
+  };
+}
+
+// args は、Chromium の起動の引数
+export const startBrowser = (args: string[] = []) => chromium.launch({ args });
+
+export type Browser = Awaited<ReturnType<typeof startBrowser>>;
+
+// 指で触る、画面の狭いスマホ。newDevice に渡す
+export const PHONE: BrowserContextOptions = devices["Pixel 7"];
+
+// 何も保存していない、サインインもしていない端末
+export async function newDevice(
+  browser: Browser,
+  options: BrowserContextOptions = {},
+): Promise<BrowserContext> {
+  const device = await browser.newContext({
+    locale: "ja-JP",
+    timezoneId: "Asia/Tokyo",
+    ...options,
+  });
+  device.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  return device;
+}
+
+// 端末のタブを開く。コンソールの警告とエラーは、どのタブのものか分かるように名前を付けて出す
+export async function openTab(device: BrowserContext, url: string, name = "tab"): Promise<Page> {
+  const tab = await device.newPage();
+  tab.on("console", (message) => {
+    if (["warning", "error"].includes(message.type())) console.log(`[${name}] ${message.text()}`);
+  });
+  tab.on("pageerror", (error) => console.log(`[${name}] exception:`, error));
+  await tab.goto(url);
+  return tab;
+}
+
+// 開発者ツールとのつながりは、タブごとに1つを使い続ける(閉じると、オフラインの再現 context.setOffline まで解けるため)
+const sessions = new WeakMap<Page, CDPSession>();
+export async function devtoolsOf(tab: Page): Promise<CDPSession> {
+  const session = sessions.get(tab) ?? (await tab.context().newCDPSession(tab));
+  sessions.set(tab, session);
+  return session;
+}
+
+// ready が真になるまで待つ。ならなければ、reason で投げる
+async function waitUntil(tab: Page, ready: () => Promise<boolean>, reason: string): Promise<void> {
+  const deadline = Date.now() + ACTION_TIMEOUT_MS;
+  while (!(await ready())) {
+    if (Date.now() > deadline) throw new Error(reason);
+    await tab.waitForTimeout(POLL_MS);
+  }
+}
+
+export async function signIn(tab: Page): Promise<void> {
+  await tab.getByLabel("パスフレーズ").fill(PASSPHRASE);
+  await tab.getByRole("button", { name: "サインイン" }).click();
+  await tab.getByLabel("メモを入力").waitFor();
+}
+
+// オフラインでも開けるように、Service Worker が動き出すのを待ってから読み直す。サインインのすぐ後に読み直すと、
+// まだ動いていないことがあり、その画面には最後まで付かない
+export async function reloadWithServiceWorker(tab: Page): Promise<void> {
+  const isActive = () =>
+    tab.evaluate(
+      async () => (await navigator.serviceWorker.getRegistration())?.active?.state === "activated",
+    );
+  await waitUntil(tab, isActive, "No Service Worker started");
+  await tab.reload();
+}
+
+// 確かめに答えた所で返る(終わるまで待たない)。送れていないものがあると、もう一度確かめが出る(「削除してサインアウト」)
+export async function signOut(tab: Page): Promise<void> {
+  await tab.getByRole("button", { name: "設定", exact: true }).click();
+  await tab
+    .getByRole("group", { name: "設定" })
+    .getByRole("button", { name: "サインアウト" })
+    .click();
+  await tab
+    .locator("dialog[open]")
+    .getByRole("button", { name: "サインアウト", exact: true })
+    .click();
+}
+
+export async function write(tab: Page, body: string): Promise<void> {
+  await tab.getByLabel("メモを入力").fill(body);
+  await tab.getByRole("button", { name: "追加", exact: true }).click();
+}
+
+// 新しい版に切り替える(古くなったタブに出る知らせのボタン)
+export const update = (tab: Page) => tab.getByRole("button", { name: "更新する" }).first().click();
+
+// 送れるメモの項目。shared/api.ts の MemoPatch と同じ形だが、型を読み込めないため書き写す
+// (shared/ の拡張子のない import は、ここの型チェックでは解決できない)。形がずれれば、サーバが断って投げる
+type MemoFields = {
+  body: string;
+  createdAt: number;
+  updatedAt: number;
+  trashedAt: number | null;
+  categoryId: string | null;
+  images: { id: string; width: number; height: number; type: "image/webp" }[];
+};
+
+// 画面を通さず、サインインしているタブの Cookie で、サーバに直接メモを送り、その ID を返す。画面には次の受け取りで届く。
+// id がなければ新しいメモを作り(前のものほど新しい)、今あるメモの id なら、渡した項目だけを変える。
+// build は、今動いているビルドに付けた MEEP_BUILD_ID
+export async function sendMemos(
+  tab: Page,
+  memos: (Partial<MemoFields> & { id?: string })[],
+  build = BUILD,
+): Promise<string[]> {
+  const { origin } = new URL(tab.url());
+  const now = Date.now();
+  const ids: string[] = [];
+  for (const [i, { id = randomUUID(), ...fields }] of memos.entries()) {
+    const at = fields.createdAt ?? now - i * MINUTE_MS;
+    const response = await tab.request.patch(`${origin}/api/app/memos/${id}`, {
+      headers: { [BUILD_HEADER]: build },
+      data: {
+        body: "",
+        createdAt: at,
+        updatedAt: at,
+        trashedAt: null,
+        categoryId: null,
+        images: [],
+        ...fields,
+        changed: [...new Set([...Object.keys(fields), "updatedAt"])],
+        changeToken: randomUUID(),
+      },
+    });
+    if (!response.ok()) throw new Error(`${response.status()} ${await response.text()}`);
+    ids.push(id);
+  }
+  return ids;
+}
+
+// カードの本文の欄(上から)。1つのカードを渡すと、その欄
+export const cards = (place: Page | Locator) =>
+  place.getByRole("textbox", { name: "メモ", exact: true });
+
+// 画面に出ているメモの本文(上から)
+export const shown = (tab: Page): Promise<string[]> =>
+  cards(tab).evaluateAll((bodies) => bodies.map((body) => (body as HTMLTextAreaElement).value));
+
+export const sync = (tab: Page) => tab.getByRole("button", { name: "同期", exact: true }).click();
+
+// 本文が before のメモを直す。まだ出ていなければ、出るのを待つ(ほかの端末・タブから届くまで)
+export async function edit(tab: Page, before: string, after: string): Promise<void> {
+  let i = -1;
+  const isShown = async () => (i = (await shown(tab)).indexOf(before)) !== -1;
+  await waitUntil(tab, isShown, `No memo "${before}" on the screen`);
+  await cards(tab).nth(i).fill(after);
+}

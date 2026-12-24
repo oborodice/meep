@@ -1,0 +1,9 @@
+// スキルのスクリプト用の設定。監査の道具は、Node.js で動く処理と、画面の中で動く処理(Playwright の evaluate に渡す関数)を
+// 1つのファイルに持つため、Node.js の設定(一番上の tsconfig.json)に、ブラウザの型を足す
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "include": ["**/*.ts"]
+}

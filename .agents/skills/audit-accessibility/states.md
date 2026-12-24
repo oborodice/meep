@@ -1,0 +1,45 @@
+# Screens and states
+
+Every state to walk through, and how to get there with the [functions of the skill](SKILL.md#trying-things-out). `app`, `a11y`, `device` and `tab` are those of its example, and `failures` and `files` are the [shared scripts](../audit/running-the-app.md#drive-it-with-a-script).
+
+Most states exist at both widths: 768px and more shows the menu beside the memos, less makes a drawer of it. That width holds at a text size of 16px only: try larger text at each width, not only at the narrow one. Another `newWatchedDevice` is another device on the same server; what it changes arrives within about five seconds.
+
+## Signing in
+
+- The first screen: `openTab` without `signIn`.
+- While waiting: `failures.holdAnswers(device, "**/auth/sign-in")`.
+- A wrong passphrase: `failures.answerWith(device, "**/auth/sign-in", 401)`. Too many tries: `429` with `{ "retry-after": "600" }`. Don't really use the tries up, or this server keeps you out as well. The server fails: `500`. An old version: `409`.
+- Signed out by the server while in use: `failures.answerWith(device, "**/api/app/**", 401)`, then wait six seconds. Do it from the memos, with a dialog open, and with something half-typed. Sign in again after it.
+- A browser that can't store anything: `failures.blockLocalStorage(device)`, then `tab.reload()`.
+
+## Memos
+
+- No memos yet, one, and more than 50, which appear while scrolling.
+- The composer: empty, with text, with images (`files.attach(tab.locator("form:has(textarea)"), ["public/pwa-512.png"])`), while an image is made smaller (`failures.slowDown(tab)`), with a file that isn't an image (`package.json`), with more images than fit, and with a text that is too long (`"あ".repeat(100_001)`).
+- A card: not chosen, chosen, with a long text folded and open, with a link and the cursor in it, with one, four and five images, chosen with images, too long, and emptied and left.
+- A card whose images can't be read: `failures.answerWith(device, "**/api/app/images/**", 500)` on a new device, before signing in. One that has shown an image has stored it.
+- Just after deleting: the notice with the undo button, reached, used, closed with Esc, and left until it goes.
+- The trash: empty, with memos and images, restoring, and the question before deleting for good.
+
+## Categories
+
+- Adding one, renaming one, both given up with Esc and left with Tab.
+- A category without and with memos, one with a name of 50 characters, and more of them than the screen is high.
+- The question before deleting one, with and without memos in it, and the screen after deleting the one that is open.
+- Another device deletes the open category while something is half-typed.
+
+## Over the page
+
+- The drawer, open and closed, and its Tab order: `{ viewport: { width: 400, height: 800 } }`.
+- The settings menu, the theme's list, and the question before signing out.
+- Signing out with unsent memos: `failures.answerWith(device, "**/api/app/memos/*", 500)`, add a memo, then sign out and confirm.
+- The image viewer: from the composer, from a card and from the trash; the first, a middle and the last image; one image alone; an image that can't be read.
+- The tooltips, by mouse and by keyboard.
+
+## Notices
+
+- The sync button: while it runs, when it worked, and when it failed (`failures.answerWith(device, "**/api/app/**", 500)`).
+- Offline with an unsent memo: `device.setOffline(true)`. The server fails: `failures.answerWith(device, "**/api/app/memos/*", 500)`. Unsent for over a day: then `tab.clock.install({ time: Date.now() + 25 * 3_600_000 })` and `tab.reload()`.
+- The app is out of date: `failures.answerWith(device, "**/api/app/**", 409)`, then wait six seconds. Do it with the drawer open and while writing too.
+- Updating fails: on a device with `{ serviceWorkers: "allow" }`, `failures.failUpdates(tab)`, then make the app out of date and press 「更新する」.
+- The device can't save: `failures.failWrites(tab)`, then add a memo. It can't read: `failures.failReads(tab)`, then `tab.reload()`.
