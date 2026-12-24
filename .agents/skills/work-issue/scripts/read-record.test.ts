@@ -38,6 +38,12 @@ describe("readRecord", () => {
     });
   });
 
+  it("PR のレビューのコメントは、2ページ目以降も読む", () => {
+    const shell = fakeShell([]);
+    readRecord(shell, () => {}, "7", "8");
+    expect(shell.ran).toContainEqual(expect.stringContaining("pulls/8/comments --paginate"));
+  });
+
   it("gh が失敗すれば、そこで止める", () => {
     const shell = fakeShell([]);
     readRecord(shell, () => {}, "7", "8");

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { findConflicts, main } from "./pr-conflicts.ts";
+import { findConflicts, main, MAX_OPEN } from "./pr-conflicts.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 
-const LIST = "gh pr list --state open --json number,title,headRefOid";
+const LIST = `gh pr list --state open --limit ${MAX_OPEN} --json number,title,headRefOid`;
 const MERGE = "git merge-tree --write-tree --name-only --no-messages origin/main";
 const OPEN = [
   { number: 12, title: "Add a", headRefOid: "aaa111" },

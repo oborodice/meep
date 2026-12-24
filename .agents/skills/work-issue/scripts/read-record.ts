@@ -29,7 +29,7 @@ export function readRecord(
       ["pr", "view", pr, "--json", "title,state,headRefName,body,comments", "--jq", PR],
       "",
       "=== Review comments",
-      ["api", `repos/{owner}/{repo}/pulls/${pr}/comments`, "--jq", REVIEW_COMMENTS],
+      ["api", `repos/{owner}/{repo}/pulls/${pr}/comments`, "--paginate", "--jq", REVIEW_COMMENTS],
       "=== Commits",
       ["pr", "view", pr, "--json", "commits", "--jq", COMMITS],
       "",

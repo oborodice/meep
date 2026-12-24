@@ -5,6 +5,8 @@ import { printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = "usage: node scripts/pr-conflicts.ts";
+// gh pr list は、--limit を渡さないと30件で黙って止まる。同時に開く PR の数より、ずっと大きくしておく
+export const MAX_OPEN = 1000;
 
 interface OpenPullRequest {
   number: number;
@@ -20,7 +22,16 @@ interface Conflict {
 
 export function findConflicts(shell: Shell): Conflict[] {
   const open: OpenPullRequest[] = JSON.parse(
-    shell.read("gh", ["pr", "list", "--state", "open", "--json", "number,title,headRefOid"]),
+    shell.read("gh", [
+      "pr",
+      "list",
+      "--state",
+      "open",
+      "--limit",
+      String(MAX_OPEN),
+      "--json",
+      "number,title,headRefOid",
+    ]),
   );
   // ほかの人の PR の先頭のコミットは、手元にまだないことがある
   shell.read("git", [
