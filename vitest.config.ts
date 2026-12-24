@@ -118,6 +118,8 @@ export default defineConfig({
                 // テストの前に D1 に当てるマイグレーション(worker/test/apply-migrations.ts で当てる)
                 TEST_MIGRATIONS: await readD1Migrations("./migrations"),
               },
+              // マイグレーションを、行を入れながら当てるための、空の D1(worker/migrations.integration.test.ts)
+              d1Databases: { EMPTY_DB: "empty" },
             },
           })),
         ],
