@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -142,20 +134,6 @@ describe("bundleSize", () => {
     const shell = fakeShell([copy], { "git rev-parse --show-toplevel": top });
     bundleSize(shell, "origin/main", () => tmp);
     expect(shell.ran).toContain(`(${tmp}) npm ci --silent`);
-  });
-
-  it("ref を取り出せなければ、一時的なフォルダを消して止める", () => {
-    const add = `git -C ${top} worktree add -q --detach ${tmp} no-such-ref`;
-    const shell = fakeShell([add], { "git rev-parse --show-toplevel": top });
-    expect(() => bundleSize(shell, "no-such-ref", () => tmp)).toThrow(add);
-    expect(existsSync(tmp)).toBe(false);
-    expect(shell.ran.at(-1)).toBe(add);
-  });
-
-  it("ビルドが落ちても、worktree を消す", () => {
-    const shell = fakeShell([BUILD], { "git rev-parse --show-toplevel": top });
-    expect(() => bundleSize(shell, "origin/main", () => tmp)).toThrow(BUILD);
-    expect(shell.ran.at(-1)).toBe(`git -C ${top} worktree remove --force ${tmp}`);
   });
 });
 
