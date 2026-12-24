@@ -47,6 +47,11 @@ function upstreamArgs(shell: Shell, base: string): string[] {
   const left = subjects(shell, "left", [`${start}...${onto}`]);
   const gone = left.filter((subject) => !gained.has(subject));
   if (gone.length > 0) stop(`${onto} no longer has these commits:\n${gone.join("\n")}`);
+
+  const old = lines(shell.read("git", ["log", "--no-merges", "--format=%s", `${onto}..${start}`]));
+  if (old.length > 0) {
+    console.error(`leaving out ${old.length} old commit(s) of ${onto}: ${old.join("; ")}`);
+  }
   return ["--onto", onto, start];
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
@@ -13,6 +13,8 @@ const LEFT = `${LOG} --left-only --format=%s abc123...origin/first`;
 
 // 載せ直した後に残る、自分のコミット
 const rest = (base: string) => `git log --format=%s origin/${base}..`;
+// 前の base の、置いていくコミット
+const OLD = "git log --no-merges --format=%s origin/first..abc123";
 
 const rebased = (ran: string[]) => ran.filter((line) => line.startsWith("git rebase"));
 
@@ -34,6 +36,24 @@ describe("rebaseOntoBase", () => {
     rebaseOntoBase(shell, "first", ["rebase", "-q"]);
     expect(shell.ran).toContain(`${own("first")} ^abc123`);
     expect(rebased(shell.ran)).toEqual(["git rebase -q --onto origin/first abc123"]);
+  });
+
+  it("前の base のコミットを置いていくなら、数と題を出してから rebase する", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell(["git rebase -q --onto origin/first abc123"], {
+      [FORK_POINT]: "abc123",
+      [OLD]: "Add b\nAdd a",
+    });
+    expect(() => rebaseOntoBase(shell, "first", ["rebase", "-q"])).toThrow();
+    expect(error.mock.calls).toEqual([
+      ["leaving out 2 old commit(s) of origin/first: Add b; Add a"],
+    ]);
+  });
+
+  it("base が進んだだけで、置いていくコミットがなければ、何も出さない", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    rebaseOntoBase(fakeShell([], { [FORK_POINT]: "abc123" }), "first", ["rebase", "-q"]);
+    expect(error).not.toHaveBeenCalled();
   });
 
   it.each(["fixup! Add a", "squash! Add a", "amend! Add a"])(

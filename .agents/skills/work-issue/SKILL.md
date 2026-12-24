@@ -194,8 +194,6 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the checks the rebase skipped.
 - Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
-When another pull request's branch is or was the base and has been rewritten, the scripts move only this branch's own commits. If they can't tell which those are, they stop before the rebase and print what to run.
-
 ## Screenshots
 
 Take them of the real app: a temporary browser test next to `src/App.browser.test.ts` that renders `App.svelte` with the same `vi.mock` fakes and the same resets in `beforeEach`. Placing components in a hand-made frame gives the wrong spacing and widths.
