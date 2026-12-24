@@ -30,7 +30,7 @@ describe("readRecord", () => {
         "=== Review comments",
         "gh api repos/{owner}/{repo}/pulls/8/comments",
         "=== Commits",
-        "gh pr view 8",
+        "gh api repos/{owner}/{repo}/pulls/8/commits",
         "",
         "=== Files",
         "gh pr diff 8",
@@ -38,10 +38,13 @@ describe("readRecord", () => {
     });
   });
 
-  it("PR のレビューのコメントは、2ページ目以降も読む", () => {
+  it.each([
+    ["レビューのコメント", "comments"],
+    ["コミット", "commits"],
+  ])("PR の%sは、2ページ目以降も読む", (_, list) => {
     const shell = fakeShell([]);
     readRecord(shell, () => {}, "7", "8");
-    expect(shell.ran).toContainEqual(expect.stringContaining("pulls/8/comments --paginate"));
+    expect(shell.ran).toContainEqual(expect.stringContaining(`pulls/8/${list} --paginate`));
   });
 
   it("gh が失敗すれば、そこで止める", () => {

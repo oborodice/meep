@@ -9,7 +9,13 @@ const ISSUE = `"\\(.title) [\\(.state)]\\n\\n\\(.body)\\n", ${COMMENTS}`;
 const PR = `"\\(.title) [\\(.state)] \\(.headRefName)\\n\\n\\(.body)\\n", ${COMMENTS}`;
 const REVIEW_COMMENTS =
   '.[] | "\\(.path):\\(.line // .original_line) \\(.user.login): \\(.body)\\n"';
-const COMMITS = '.commits[] | "\\(.oid[0:7]) \\(.messageHeadline)"';
+const COMMITS = '.[] | "\\(.sha[0:7]) \\(.commit.message | split("\\n")[0])"';
+
+// PR に付いたものを、最後のページまで読む gh の引数(コミットだけは、GitHub が250件で止める)。
+// gh pr view --json commits は使わない: 100件を超えた分を黙って落とす
+function listOf(pr: string, kind: "comments" | "commits", filter: string): string[] {
+  return ["api", `repos/{owner}/{repo}/pulls/${pr}/${kind}`, "--paginate", "--jq", filter];
+}
 
 // gh の出力はそのまま画面に流し、見出しは print で出す。gh が1つでも失敗すれば、そこで止めて false
 export function readRecord(
@@ -29,9 +35,9 @@ export function readRecord(
       ["pr", "view", pr, "--json", "title,state,headRefName,body,comments", "--jq", PR],
       "",
       "=== Review comments",
-      ["api", `repos/{owner}/{repo}/pulls/${pr}/comments`, "--paginate", "--jq", REVIEW_COMMENTS],
+      listOf(pr, "comments", REVIEW_COMMENTS),
       "=== Commits",
-      ["pr", "view", pr, "--json", "commits", "--jq", COMMITS],
+      listOf(pr, "commits", COMMITS),
       "",
       "=== Files",
       ["pr", "diff", pr, "--name-only"],
