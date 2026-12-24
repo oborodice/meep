@@ -32,7 +32,7 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 
 ## Platform
 
-- Design within the Cloudflare free plan (Workers, D1, R2), e.g. at most 50 D1 queries per Worker invocation.
+- Design within Cloudflare's free plan ([Workers](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/), [R2](https://developers.cloudflare.com/r2/pricing/)), e.g. the few milliseconds of CPU time that a request or a daily job gets.
 
 ## Server
 
