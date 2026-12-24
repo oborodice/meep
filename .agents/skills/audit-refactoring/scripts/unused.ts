@@ -25,7 +25,7 @@ import {
   type Node,
   type Tree,
   type Visit,
-} from "./tree.ts";
+} from "../../audit/scripts/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/unused.ts
 Prints members of classes, objects and components that no other file uses, and parameters (those of

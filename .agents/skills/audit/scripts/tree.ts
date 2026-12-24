@@ -1,7 +1,7 @@
 // コードを構文の木にして読む。TypeScript も Svelte も、同じ形(ESTree)の木になる
 import { parse } from "svelte/compiler";
 import { parseSync } from "vite";
-import type { CodeFile } from "../../audit/scripts/code-files.ts";
+import type { CodeFile } from "./code-files.ts";
 
 export interface Node {
   type: string;

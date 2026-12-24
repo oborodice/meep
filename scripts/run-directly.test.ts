@@ -28,6 +28,9 @@ const skipped = new Set([
   "unused.ts",
   "releases.ts",
   "bundled-licenses.ts",
+  "ci-history.ts",
+  "test-spots.ts",
+  "untested-files.ts",
 ]);
 
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる
