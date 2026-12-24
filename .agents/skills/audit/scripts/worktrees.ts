@@ -1,5 +1,6 @@
 // 監査のエージェントが1つずつ使う worktree を、どれも同じコミットに作り、終わったら消す。
 // 監査は何もコミットしないので、ブランチは作らない
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
@@ -15,7 +16,7 @@ const USAGE = `usage: node .claude/skills/audit/scripts/worktrees.ts add [--at <
        node .claude/skills/audit/scripts/worktrees.ts remove <path>…
 add makes a locked worktree for each name (a-z, 0-9 and -), all at <commit> (default: the latest
 origin/main), and prints the full commit, then each path.
-remove deletes the worktrees that add made, with whatever is in them.`;
+remove deletes the worktrees that add made, with whatever is in them. One that is gone is no failure.`;
 const LOCK_REASON = "audit";
 
 // 1つ消せなくても、残りは消す。全部消せたかを返す
@@ -66,12 +67,15 @@ function auditWorktrees(shell: Shell): string[] {
     .map(([first]) => first.slice("worktree ".length));
 }
 
-// 全部消せたかを返す
-function remove(shell: Shell, given: string[]): boolean {
+// 渡したものが、どれも残っていないかを返す
+function remove(shell: Shell, given: string[], exists: (path: string) => boolean): boolean {
   const paths = given.map((path) => resolve(path));
   const ours = auditWorktrees(shell);
-  const others = paths.filter((path) => !ours.includes(path));
+  const unknown = paths.filter((path) => !ours.includes(path));
+  const others = unknown.filter(exists);
+  const gone = unknown.filter((path) => !exists(path));
   for (const path of others) console.error(`not a worktree that add made: ${path}`);
+  for (const path of gone) console.log(`already gone: ${path}`);
   const removed = removeEach(
     shell,
     paths.filter((path) => ours.includes(path)),
@@ -79,7 +83,7 @@ function remove(shell: Shell, given: string[]): boolean {
   return removed && others.length === 0;
 }
 
-export function main(args: string[], shell: Shell, now: Date): number {
+export function main(args: string[], shell: Shell, now: Date, exists = existsSync): number {
   const parsed = readArgs(
     { at: { type: "string" } },
     ({ values, positionals: [action, ...rest] }) =>
@@ -92,7 +96,7 @@ export function main(args: string[], shell: Shell, now: Date): number {
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const [action, ...rest] = parsed.positionals;
   try {
-    if (action === "remove") return remove(shell, rest) ? 0 : 1;
+    if (action === "remove") return remove(shell, rest, exists) ? 0 : 1;
     add(shell, rest, parsed.values.at ?? "origin/main", now);
     return 0;
   } catch (error) {
