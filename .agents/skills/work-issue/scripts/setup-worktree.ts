@@ -2,16 +2,22 @@
 // ほかの作業の worktree・ブランチを取り違えたり、ほかのエージェントが使っている worktree に入ったりしないよう、合わないときは止まる。
 // 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import {
+  addLockedWorktree,
+  copyPackages,
+  mainCheckout,
+  worktreePath,
+} from "../../../../scripts/worktree.ts";
 
 const USAGE = [
   "usage: node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch>",
   "       node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>",
 ].join("\n");
-const LOCK_REASON = ["--reason", "work-issue"];
+const LOCK_REASON = "work-issue";
 
 export interface Work {
   branch: string;
@@ -32,10 +38,8 @@ export function setupWorktree(
 ): Worktree {
   if (branch.includes("/")) throw new Error(`branch name without '/': ${branch}`);
 
-  const top = dirname(
-    shell.read("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]),
-  );
-  const path = join(top, ".claude", "worktrees", branch);
+  const top = mainCheckout(shell);
+  const path = worktreePath(top, branch);
   const git = (...args: string[]) => shell.read("git", ["-C", top, ...args]);
   const gitSucceeds = (...args: string[]) => shell.succeeds("git", ["-C", top, ...args]);
   git("fetch", "-q", "origin");
@@ -53,7 +57,7 @@ export function setupWorktree(
   // 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、origin の中身に合わせる
   // (origin のブランチは、main に載せ直すと変わる)。先に印を付けるのは、2つのエージェントが同時に来ても、片方だけが通るようにするため
   if (exists(path)) {
-    if (!gitSucceeds("worktree", "lock", ...LOCK_REASON, path)) {
+    if (!gitSucceeds("worktree", "lock", "--reason", LOCK_REASON, path)) {
       throw new Error(
         `${path} is locked: another agent is using it. If none is, run: git worktree unlock ${path}`,
       );
@@ -68,12 +72,8 @@ export function setupWorktree(
   }
 
   const start = isNew ? ["-b", branch, "origin/main"] : ["-B", branch, `origin/${branch}`];
-  git("worktree", "add", "-q", "--lock", ...LOCK_REASON, path, ...start);
-  // 元の場所の node_modules を写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
-  // macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す
-  if (!shell.succeeds("cp", ["-cR", join(top, "node_modules"), join(path, "node_modules")])) {
-    shell.read("npm", ["ci", "--silent"], path);
-  }
+  addLockedWorktree(shell, top, path, LOCK_REASON, start);
+  copyPackages(shell, top, path);
   return { path, reused: false };
 }
 

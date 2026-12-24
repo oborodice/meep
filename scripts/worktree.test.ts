@@ -1,45 +1,63 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeShell } from "./test/fake-shell.ts";
-import { withWorktree } from "./worktree.ts";
+import { copyPackages, withWorktree } from "./worktree.ts";
 
-let dir: string;
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "worktree-"));
-});
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
-});
+describe("その間だけの worktree", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "worktree-"));
+  });
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
 
-const add = () => `git -C /repo worktree add -q --detach ${dir} v1.2.3`;
-const remove = () => `git -C /repo worktree remove --force ${dir}`;
+  const add = () => `git -C /repo worktree add -q --detach ${dir} v1.2.3`;
+  const remove = () => `git -C /repo worktree remove --force ${dir}`;
 
-it("ref を取り出してから work を動かし、worktree を消して、work の答えを返す", () => {
-  const shell = fakeShell([]);
-  const work = () => {
+  it("ref を取り出してから work を動かし、worktree を消して、work の答えを返す", () => {
+    const shell = fakeShell([]);
+    const work = () => {
+      expect(shell.ran).toEqual([add()]);
+      return "答え";
+    };
+    expect(withWorktree(shell, "/repo", "v1.2.3", dir, work)).toBe("答え");
+    expect(shell.ran).toEqual([add(), remove()]);
+  });
+
+  it("ref を取り出せなければ、work を動かさず、フォルダを消して止める", () => {
+    const shell = fakeShell([add()]);
+    const work = vi.fn();
+    expect(() => withWorktree(shell, "/repo", "v1.2.3", dir, work)).toThrow(add());
+    expect(work).not.toHaveBeenCalled();
+    expect(existsSync(dir)).toBe(false);
     expect(shell.ran).toEqual([add()]);
-    return "答え";
-  };
-  expect(withWorktree(shell, "/repo", "v1.2.3", dir, work)).toBe("答え");
-  expect(shell.ran).toEqual([add(), remove()]);
+  });
+
+  it("work が失敗しても、worktree を消す", () => {
+    const shell = fakeShell([]);
+    const fail = () => {
+      throw new Error("build failed");
+    };
+    expect(() => withWorktree(shell, "/repo", "v1.2.3", dir, fail)).toThrow("build failed");
+    expect(shell.ran).toEqual([add(), remove()]);
+  });
 });
 
-it("ref を取り出せなければ、work を動かさず、フォルダを消して止める", () => {
-  const shell = fakeShell([add()]);
-  const work = vi.fn();
-  expect(() => withWorktree(shell, "/repo", "v1.2.3", dir, work)).toThrow(add());
-  expect(work).not.toHaveBeenCalled();
-  expect(existsSync(dir)).toBe(false);
-  expect(shell.ran).toEqual([add()]);
-});
+describe("node_modules", () => {
+  const COPY = "cp -cR /repo/node_modules /work/node_modules";
 
-it("work が失敗しても、worktree を消す", () => {
-  const shell = fakeShell([]);
-  const fail = () => {
-    throw new Error("build failed");
-  };
-  expect(() => withWorktree(shell, "/repo", "v1.2.3", dir, fail)).toThrow("build failed");
-  expect(shell.ran).toEqual([add(), remove()]);
+  it("元の checkout から写す", () => {
+    const shell = fakeShell([]);
+    copyPackages(shell, "/repo", "/work");
+    expect(shell.ran).toEqual([COPY]);
+  });
+
+  it("写せなければ(macOS の外)、worktree で入れ直す", () => {
+    const shell = fakeShell([COPY]);
+    copyPackages(shell, "/repo", "/work");
+    expect(shell.ran).toEqual([COPY, "(/work) npm ci --silent"]);
+  });
 });
