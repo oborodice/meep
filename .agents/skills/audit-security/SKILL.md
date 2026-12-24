@@ -25,15 +25,43 @@ Meep has one user. There are no accounts to cross, so ask of each item what thes
 - someone with a leaked device token or `API_TOKEN`
 - the author of a package or an Action that the project uses, or of a pull request or an issue
 
+## What belongs to others
+
+Each of these gets one line under "Outside the viewpoint":
+
+- memos that are lost, come back or differ between devices, unless someone else causes it or gets to see them: `audit-sync`
+- a mistake on one device that only the owner meets: `audit-bugs`
+- a query or a job that is slow or costs much in normal use, and logs that don't help to find a fault: `audit-operations`
+- instructions that are wrong or out of date, unless following them leaves a hole: `audit-docs`
+
 ## Trying things out
 
 Most items are settled by reading. When one depends on what really happens, use one of these, from the worktree's root:
 
-- **The API, the database and the logs**: a temporary test, `worker/audit-security.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker worker/audit-security.integration.test.ts`. It runs the Worker with a test passphrase and a D1 and R2 of its own. To see what a failure logs, spy on `console` and make the real query fail, such as by renaming a table in the test's own D1. The tests in a file share that D1, so rename it back or do this last. For R2, pass the Worker a broken binding, as `worker/index.integration.test.ts` does for D1.
-- **Headers, the built files and the Service Worker**: [build the app](../audit/running-the-app.md#build-it), start [the server alone](../audit/running-the-app.md#the-server-alone) and use `curl -si`. The dev server applies no `_headers`.
-- **The repository's settings**: `gh api 'repos/{owner}/{repo}/…'`, reading only.
+- **The API, the database and the logs**: a temporary test, `worker/audit-security.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker worker/audit-security.integration.test.ts`. It runs the Worker with a test passphrase and a D1 and R2 of its own. To see what a failure logs, spy on `console` and make the real query fail, such as by renaming a table in the test's own D1. Rename it back, or do this last. For R2, pass the Worker a broken binding, as `worker/index.integration.test.ts` does for D1.
+- **What stays on a device, several tabs, the Service Worker**: a script on the built app, as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) describes.
+- **What installing packages does**: copy `package.json`, `.npmrc` and `package-lock.json` to a throwaway folder inside yours, change them there and run `npm ci --ignore-scripts`. Never change the worktree's own lock file.
+- **One request to the built app**: [the server alone](../audit/running-the-app.md#the-server-alone) and `curl -si`.
 
-What Cloudflare does in front of a deployed Worker (TLS, plain HTTP, its own limits) can't be tried locally: list it for a person.
+### The scripts
+
+These look up what is the same in every audit. They change nothing in the repository or on GitHub, and don't say whether what they print is right: that is yours to judge. When one says that something can't be read, report the item as not checked.
+
+- **Response headers**: [build the app](../audit/running-the-app.md#build-it), then run `node .claude/skills/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, and prints their headers.
+- **What gets deployed**: `node .claude/skills/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
+- **Secret files in the history**: `node .claude/skills/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.
+- **The Actions**: `node .claude/skills/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
+- **GitHub's settings and alerts**: `node .claude/skills/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository.
+
+## For a person
+
+What Cloudflare does in front of a deployed Worker (TLS, plain HTTP, its own limits), and what a real phone keeps, can't be tried here. List these under "For a person", without those that the scope doesn't touch, and add what you met. They need a Meep deployed for testing, with secrets of its own.
+
+1. **Plain HTTP** (3.4.1, 12.2.1): run `curl -si http://<the test Meep>/api/v1/memos -H "Authorization: Bearer <its token>"`. The answer holds no memos. Then open the `http://` address in a browser: it ends up on HTTPS.
+2. **Headers as deployed** (3.4.3 to 3.4.6): run `curl -si` on `https://<the test Meep>/` and on `/api/health`. The headers are those that `response-headers.ts` printed.
+3. **Guessing** (6.1.1, 16.3.1, 16.3.3): with the [logs](../../../docs/INSTALL.md#logs) open, sign in with a wrong passphrase until the app refuses to try, and call the API with a wrong token. Do the logs show both? They hold neither the passphrase nor the token.
+4. **A lost device** (7.4.3, M5): sign in on a phone with the app installed, then [lock it out](../../../docs/INSTALL.md#locking-out-a-lost-device) from a computer. The row is easy to tell apart, and the phone shows what INSTALL.md says, online and in airplane mode.
+5. **Signing out** (14.3.1): sign in on that phone again, sign out, then open the app in airplane mode. No memo or image shows.
 
 ## The references
 
