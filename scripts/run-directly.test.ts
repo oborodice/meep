@@ -19,6 +19,9 @@ const skipped = new Set([
   "action-pins.ts",
   "github-settings.ts",
   "secret-file-names.ts",
+  "dependencies.ts",
+  "literals.ts",
+  "since-releases.ts",
 ]);
 
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる
