@@ -1,0 +1,99 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { printedLines, printedUnder } from "../../audit/scripts/test/printed.ts";
+import { repository } from "../../audit/scripts/test/repository.ts";
+import { main } from "./old-browsers.ts";
+import { compat } from "./test/compat.ts";
+
+const SELECTORS =
+  "Selectors: an older browser drops the whole rule, with the selectors beside them";
+const data = compat({
+  css: { selectors: { open: "130" } },
+  api: {
+    Thing: {
+      begin: "130",
+      finish: "130",
+      sync: "130",
+      mark: "130",
+      layer: "130",
+      reach: "130",
+      written: "130",
+      late_event: "130",
+      share: { "": "1", x_files_parameter: "130" },
+    },
+  },
+});
+const FILES = {
+  "docs/INSTALL.md": "- Safari 17 or later\n- Chrome 120 or later\n- Firefox 125 or later",
+  "/data/package/data.json": JSON.stringify(data),
+  "out/a.css": "a:open {} b:open { new-one: 1 }",
+  "out/b.js":
+    'a.addEventListener("late", b); a.finish(); a.begin(); a.sync(); a.share({ files: 1 })',
+  "out/c.js": "a.begin(); a.mark; a.layer; a.reach()",
+  "out/d.txt": "a.written()",
+  "src/a.ts": "thing.begin()",
+  "src/b.ts": "thing.begin(); thing.share({ files })",
+  "src/c.ts": "thing.begin(); thing.files",
+  "src/d.ts": "({\n  begin: 1,\n}); thing.begin(); thing.share()",
+  "src/e.ts": "begin; files; late; function sync() {} interface A {\n files: B;\n}",
+  "src/f.ts": "late; on('late')",
+  "src/g.ts": "const mark = 1; interface B {\n  layer: A;\n}\nclass C {\n  reach() {}\n}",
+  "src/a.test.ts": "thing.finish()",
+  "scripts/b.ts": "thing.finish()",
+};
+
+function run(args = ["/data"]) {
+  const { shell, readFile } = repository(FILES, { "npm pack": "x.tgz" });
+  const output = Object.keys(FILES).filter((path) => path.startsWith("out/"));
+  return { code: main(args, shell, readFile, () => output), ran: shell.ran };
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+it("約束した版を挙げ、同じものは、初めの所と残りの数にまとめる", () => {
+  expect(run().code).toBe(0);
+  expect(printedLines()[0]).toBe("Compared with Safari 17, Chrome 120, Firefox 125");
+  expect(printedUnder(SELECTORS)).toEqual([":open [Firefox 130] a:open and 1 more"]);
+  expect(printedLines().at(-1)).toBe("CSS properties that the data doesn't know: new-one");
+});
+
+it("JavaScript の名前は、いくつのファイルにあっても1度だけ、それを書いたアプリのファイルと並べる", () => {
+  run();
+  expect(printedUnder("JavaScript, by name")).toEqual([
+    ".begin [Firefox 130] src/a.ts, src/b.ts, src/c.ts and 1 more",
+    ".finish [Firefox 130] (only in packages)",
+    ".share({ files }) [Firefox 130] src/b.ts",
+    "event late [Firefox 130] src/f.ts",
+  ]);
+});
+
+it("アプリが自分の物にも付けている名前は、分けて1行にまとめる", () => {
+  run();
+  expect(printedLines()).toContain(
+    "Names that the app gives to things of its own as well: .layer [Firefox 130]; .mark [Firefox 130]; .reach [Firefox 130]; .sync [Firefox 130]",
+  );
+});
+
+it("表は、決めた版を取り寄せる。--data で、ほかの版にできる", () => {
+  const fetched = (args?: string[]) => run(args).ran.find((line) => line.startsWith("npm pack"));
+  expect(fetched()).toMatch(/browser-compat-data@\d+\.\d+\.\d+ .* \/data$/);
+  expect(fetched(["/data", "--data", "9.9.9"])).toContain("browser-compat-data@9.9.9 ");
+});
+
+it("ビルドがなければ、表を取り寄せる前に、失敗で終わる", () => {
+  const { shell, readFile } = repository(FILES);
+  expect(main(["/data"], shell, readFile, () => [])).toBe(1);
+  expect(shell.ran).toEqual([]);
+});
+
+it.each([[[]], [["a", "b"]], [["a", "--other"]]])(
+  "引数が %j なら、使い方を出して止まる",
+  (args) => {
+    expect(main(args, fakeShell([]))).toBe(WRONG_ARGS);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage:"));
+  },
+);
