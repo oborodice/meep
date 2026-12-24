@@ -11,7 +11,7 @@ Each folder holds the code of one runtime or one job:
 - `src/`: the app, the page that the user sees: its Svelte components, and the code that runs only in the page (the stores, sync, focus, images). A file sits with the files of its feature or concern (`src/lib/memos/card/`, `src/lib/images/viewer/`, `src/lib/focus/`); shared UI parts go in `src/lib/ui/`, and small helpers that belong to no one feature stay directly in `src/lib/`. A folder gets subfolders when it grows separate groups of files, and no subfolder is made for a single file.
 - `sw/`: the Service Worker: it caches the app so that it opens offline, and sends the outbox in the background (Background Sync).
 - `worker/`: the server, with the app's API (`/api/app`) in `worker/app/`, the API for other tools (`/api/v1`) in `worker/v1/`, and the scheduled jobs. The files directly in `worker/` are the base they share, such as the schema, `seq` and validation; `worker/app/`, `worker/v1/` and the scheduled jobs never import from each other.
-- `shared/`: code that more than one runtime runs. Its type check uses the Service Worker's settings, so it can't use `document` or Svelte.
+- `shared/`: code that more than one runtime runs. Its type check uses the Service Worker's settings, so it can't use `document`. Lint keeps Svelte out of it and out of `sw/`.
 - `vite/`: Node.js code that `vite.config.ts` and `cloudflare.config.ts` run at build and deploy time.
 - `scripts/`: the commands anyone working on the project uses. It never imports from `.agents/`.
 - `.agents/`: the skills for coding agents, each linked from `.claude/skills/`. A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock.
@@ -19,6 +19,8 @@ Each folder holds the code of one runtime or one job:
 - `public/`: files served as they are, such as the icons and `_headers`. After changing an icon's SVG, run `node scripts/icons.ts` to redraw its PNGs.
 
 New code goes in `shared/` only when a second runtime needs it: the Service Worker or the Worker as well as the app. Code that only the app runs goes in `src/`, and code that only the Worker runs in `worker/`. Keep Zod, Hono and Drizzle out of client code. Validation stays separate on each side; only limits and small checks are shared through `shared/` (e.g. `MAX_BODY_LENGTH`, `isValidCategoryName`).
+
+`npm run lint` checks the imports that these rules name, and the single entry points for the network, IndexedDB and reloading under [Client data and sync](#client-data-and-sync). When one of them changes, change `.oxlintrc.json` with it.
 
 Test helpers sit in the `test/` folder of the code they serve: `src/test/` for the app's tests, `worker/test/` for the server's, `scripts/test/` for the scripts', and `shared/test/` for the data that `shared/` defines, which tests in `shared/`, `src/` and `worker/` use.
 

@@ -15,6 +15,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
 
 - the viewpoints to run, or `all`. Without one, list what there is and ask.
   - `accessibility`: the keyboard, screen readers, contrast, zoom and motion
+  - `architecture`: how files and folders depend on each other, what is written twice, and what releases promised
   - `bugs`: mistakes on one device with a working connection, and in the scripts
   - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed
   - `security`: attackers, secrets and what self-hosters install
