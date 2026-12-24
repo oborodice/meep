@@ -66,7 +66,7 @@ These are about the tests in `src/`.
 
 ## Checking that a test catches a break
 
-To check that a new test fails when the code it covers is broken, as [Any test](#any-test) asks, break the code on purpose with `scripts/break-check.ts`. It replaces the one occurrence of a string in a file, runs the tests you name, and puts the file back:
+`scripts/break-check.ts` breaks the code on purpose. It replaces the one occurrence of a string in a file, runs the tests you name, and puts the file back:
 
 ```console
 $ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
