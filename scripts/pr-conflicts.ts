@@ -43,6 +43,9 @@ export function findConflicts(shell: Shell): Conflict[] {
   ]);
   return open.flatMap(({ number, title, headRefOid }) => {
     const { succeeded, output } = shell.attempt("git", [
+      // 日本語等の名前を、読める形のまま出す
+      "-c",
+      "core.quotePath=false",
       "merge-tree",
       // git 2.38 から使える
       "--write-tree",

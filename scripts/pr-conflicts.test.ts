@@ -3,7 +3,8 @@ import { findConflicts, main, MAX_OPEN } from "./pr-conflicts.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 
 const LIST = `gh pr list --state open --limit ${MAX_OPEN} --json number,title,headRefOid`;
-const MERGE = "git merge-tree --write-tree --name-only --no-messages origin/main";
+const MERGE =
+  "git -c core.quotePath=false merge-tree --write-tree --name-only --no-messages origin/main";
 const OPEN = [
   { number: 12, title: "Add a", headRefOid: "aaa111" },
   { number: 34, title: "Fix b", headRefOid: "bbb222" },
