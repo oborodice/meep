@@ -230,36 +230,52 @@ export async function contrast(
         );
       }
 
-      const VISIBLE = { visibilityProperty: true, opacityProperty: true };
-      const found: { ratio: number; name: string }[] = [];
       const ofText = property === "color" || property === "placeholder";
-      for (const element of document.querySelectorAll(selector)) {
-        if (ofText && !hasText(element)) continue;
-        const color =
-          property === "placeholder"
-            ? getComputedStyle(element, "::placeholder").color
-            : getComputedStyle(element)[property];
-        const transparent = /^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
-        if (transparent || !element.checkVisibility(VISIBLE)) continue;
-        const ancestors: Element[] = [];
-        for (let e: Element | null = element; e; e = e.parentElement) ancestors.push(e);
+      const colorOf = (element: Element) =>
+        property === "placeholder"
+          ? getComputedStyle(element, "::placeholder").color
+          : getComputedStyle(element)[property];
+      function withAncestors(element: Element): Element[] {
+        const all: Element[] = [];
+        for (let e: Element | null = element; e; e = e.parentElement) all.push(e);
+        return all;
+      }
+      // 真ん中の後ろに塗られている色を、下から順に
+      function layersBehind(element: Element): Layer[] {
         // 後ろに重なる、親でない要素の背景も数える。画面の外にあって分からないときは、親だけで見る
         const { left, top, width, height } = element.getBoundingClientRect();
         const stack = document.elementsFromPoint(left + width / 2, top + height / 2);
-        const under = stack.includes(element) ? stack.slice(stack.indexOf(element)) : [...ancestors];
+        const under = stack.includes(element)
+          ? stack.slice(stack.indexOf(element))
+          : withAncestors(element);
         // 線は、要素の外の面と比べる
         if (!ofText) under.shift();
-        const behind = under
+        return under
           .map((e) => ({ color: getComputedStyle(e).backgroundColor, opacity: 1 }))
           .reverse();
-        const opacity = ancestors.reduce((all, e) => all * Number(getComputedStyle(e).opacity), 1);
+      }
+      function nameOf(element: Element): string {
         const button = element.closest("button");
         const disabled = button?.disabled || button?.ariaDisabled === "true" ? " (disabled)" : "";
         const text = element.textContent.trim() || element.getAttribute("placeholder") || "";
-        const label = button?.ariaLabel ?? text.slice(0, 30);
+        return `<${element.localName}> ${button?.ariaLabel ?? text.slice(0, 30)}${disabled}`;
+      }
+
+      const VISIBLE = { visibilityProperty: true, opacityProperty: true };
+      const found: { ratio: number; name: string }[] = [];
+      for (const element of document.querySelectorAll(selector)) {
+        if (ofText && !hasText(element)) continue;
+        const color = colorOf(element);
+        const transparent = /^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
+        if (transparent || !element.checkVisibility(VISIBLE)) continue;
+        const behind = layersBehind(element);
+        const opacity = withAncestors(element).reduce(
+          (all, e) => all * Number(getComputedStyle(e).opacity),
+          1,
+        );
         found.push({
           ratio: window.contrastRatio(paint(behind), paint([...behind, { color, opacity }])),
-          name: `<${element.localName}> ${label}${disabled}`,
+          name: nameOf(element),
         });
       }
       return found
