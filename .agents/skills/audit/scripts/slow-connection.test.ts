@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { get } from "node:http";
+import { createServer, get } from "node:http";
+import type { AddressInfo } from "node:net";
 import { setTimeout } from "node:timers/promises";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished } from "vitest";
 import { connectSlowly, type SlowConnection } from "./slow-connection.ts";
 import { startSmallServer } from "./test/small-page.ts";
 
@@ -21,8 +22,8 @@ afterEach(async () => {
   server.close();
 });
 
-async function connect(mbits?: number): Promise<SlowConnection> {
-  const connection = await connectSlowly(server.url, mbits);
+async function connect(mbits?: number, to = server.url): Promise<SlowConnection> {
+  const connection = await connectSlowly(to, mbits);
   connections.push(connection);
   return connection;
 }
@@ -62,6 +63,19 @@ it("頼んだことも、サーバの応答も、そのまま取り次ぐ", asyn
   expect(answer.status).toBe(201);
   expect(answer.headers.getSetCookie()).toEqual(["a=1"]);
   expect(await answer.json()).toEqual({ saved: true });
+});
+
+it("サーバが、送ったものを読まずに断って閉じても、その答えを届ける", async () => {
+  const refusing = createServer((_, answer) =>
+    answer.writeHead(413, { connection: "close" }).end("too large"),
+  );
+  await new Promise<void>((resolve) => refusing.listen(0, "localhost", resolve));
+  onTestFinished(() => void refusing.close());
+  const { port } = refusing.address() as AddressInfo;
+  const { url } = await connect(FAST, `http://localhost:${port}`);
+  const answer = await fetch(url, { method: "PUT", body: new Uint8Array(5_000_000) });
+  expect(answer.status).toBe(413);
+  expect(await answer.text()).toBe("too large");
 });
 
 it.each([
