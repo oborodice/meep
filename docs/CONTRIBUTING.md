@@ -71,10 +71,13 @@ $ npm run openapi:lint   # the API spec is valid
 - Formatting-only changes go in their own commit. Tests of different levels (unit, integration) or features go in separate commits; a commit that adds a tool carries one test that shows its setup works.
 - A bug found by a test is fixed in its own commit, together with the test that shows it.
 - Commit messages are one English subject line that says what changed. They stand on their own: point only at files in the repository.
+- One purpose per pull request. Once merged it is complete by itself, with its tests and documents. A refactoring goes in a pull request of its own, before the change that needs it; for a small cleanup nearby, or the same mistake fixed elsewhere, a commit of its own is enough. Small issues share a pull request when they touch the same place and one decision settles them all.
+- When a pull request would pass about 1,000 changed lines, tests included, move the parts that are useful alone, such as moved code or a script, to pull requests of their own that come first: the larger the diff, the less thoroughly it gets reviewed. When no part is, say so in the body.
 - The pull request body holds why, the measurements, and the decisions for the reviewer.
 - When a branch conflicts with `main`, rebase it onto `origin/main` and keep both sides' behavior and rules. Then run the tests of every file the conflict touched and of the files that import them, and the pre-commit hook's checks, which a rebase skips. Update the measurements in the pull request body that the conflict changed.
 - Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes. After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else.
+- One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
 
 ## Releasing
