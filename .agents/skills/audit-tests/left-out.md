@@ -22,7 +22,7 @@ An item is in the checklist when breaking it lets a mistake through, fails for n
 
 - **Coverage**: a line that runs may still go unchecked, so a percentage says nothing about what gets through. Measuring it would also need another package.
 - **A mutation testing tool**, such as [Stryker](https://stryker-mutator.io): it would run every break against every test, which takes days with the tests that need a browser, and most of what it leaves is nothing that a person would notice. `breaks.ts` makes the same kinds of breaks and leaves the choice to you.
-- **Skipped, focused and commented-out tests**: Vitest fails in CI on a focused test. `test-spots.ts` prints the others through Oxlint's rules.
+- **Skipped, focused and commented-out tests**: `npm run lint` stops the first two. `test-spots.ts` prints commented-out tests, and skipped ones let through with an `oxlint-disable` comment.
 - **The remaining rules of Oxlint for tests**: about style.
 
 ## Left to the others

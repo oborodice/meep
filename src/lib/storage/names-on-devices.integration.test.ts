@@ -1,0 +1,64 @@
+// 端末に既に残っている名前と値を、今の版も使うかを確かめる。
+// 名前は、コードの定数を使わずに書き写す(定数と一緒に変わると、端末に残したものを見失うことに気付けないため)。
+// ここが落ちたら、テストを合わせる前に、コードの名前を戻す。サインインの Cookie の名前は、worker/app/auth.integration.test.ts が見る
+import { beforeEach, expect, it, vi } from "vitest";
+import { stubBrowser } from "../../test/browser";
+
+beforeEach(() => {
+  // 端末に残したものを、読み込んだときに読むファイルがあるため、テストごとに読み込み直す
+  vi.resetModules();
+  stubBrowser({ signedIn: false });
+});
+
+// 名前を変えると、保存したメモと、送り終えていない変更を見失う。版を上げると、どちらも消える(shared/db.ts の upgrade)。
+// 今までの形を新しい形と並べて読めるなら、版は上げない
+it("前の版と同じ名前と版で、データベースを開く", async () => {
+  const { getAllMemos } = await import("#shared/db");
+  await getAllMemos();
+  expect(await indexedDB.databases()).toEqual([{ name: "meep", version: 9 }]);
+});
+
+// 変えると、更新した端末が、どれもサインインの画面になる
+it("前の版が付けた、サインインの印を読む", async () => {
+  localStorage.setItem("meep:signed-in", "1");
+  const { session } = await import("../auth/session.svelte");
+  expect(session.signInRequired).toBe(false);
+});
+
+// 変えると、選んだ色が「自動」に戻る
+it.each(["light", "dark"])("前の版が覚えた色(%s)を読む", async (choice) => {
+  localStorage.setItem("meep:theme", choice);
+  const { readTheme } = await import("../theme/theme");
+  expect(readTheme()).toBe(choice);
+});
+
+// 変えると、閉じておいたサイドバーが開く
+it("前の版が覚えた、サイドバーを閉じたことを読む", async () => {
+  localStorage.setItem("meep:sidebar-closed", "1");
+  const { readSidebarOpen } = await import("../nav/sidebar-open");
+  expect(readSidebarOpen()).toBe(false);
+});
+
+// 今、どこかのタブが持っているロックの名前。一覧は取った順とは限らないため、並べ替える
+async function heldLocks(): Promise<(string | undefined)[]> {
+  const { held = [] } = await navigator.locks.query();
+  return held.map(({ name }) => name).toSorted();
+}
+
+// 更新の間は、古い版のタブと新しい版のタブが並んで動く。変えると、2つの版が同時に送り、古い内容で上書きすることがある
+it("送るときに、前の版と同じロックを取る", async () => {
+  const { withSendLock } = await import("#shared/send");
+  expect(await withSendLock(heldLocks)).toEqual(["meep-send"]);
+});
+
+// 変えると、古い版のタブのサインアウトが、新しい版のタブの書きかけの編集を待たずに消す
+it("書きかけの編集と書けなかった編集があるときに、前の版と同じロックを取る", async () => {
+  const { setEditing, setWriteFailed } = await import("./edit-locks");
+  setEditing(true);
+  setWriteFailed("memo", true);
+  await vi.waitFor(async () =>
+    expect(await heldLocks()).toEqual(["meep-failed-write:memo", "meep-pending-edits"]),
+  );
+  setEditing(false);
+  setWriteFailed("memo", false);
+});

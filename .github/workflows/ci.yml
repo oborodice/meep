@@ -25,6 +25,8 @@ jobs:
         # トークンを .git/config に残さない(後のステップで動く依存パッケージに読まれないように。git で push はしない)
         with:
           persist-credentials: false
+          # 出した版のタグと、そこまでの履歴を取る(下の、マイグレーションの確かめのため)
+          fetch-depth: 0
       # 手元と同じ版の Node を入れる(mise.toml)
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: npm ci
@@ -37,6 +39,9 @@ jobs:
       # テーブルの定義(worker/schema.ts)を変えて、マイグレーションを作り忘れていないか確かめる。
       # テストはマイグレーションから D1 を作るため、作り忘れても古い定義のまま通ってしまう
       - run: npm run db:check
+      # 出した版のマイグレーションを、書き換えたり消したりしていないか確かめる(既に当てた D1 には、書き換えても当たらず、テーブルが食い違う)。
+      # 比べるのは、このコミットが含む最後の版。いちばん新しい版と比べると、その版より前に分かれたブランチが、版で増えた分を消したことになる
+      - run: git diff --exit-code --stat --no-renames --diff-filter=a "$(git describe --tags --abbrev=0 --match 'v*')" -- 'migrations/*.sql'
       - run: npm run build
 
   # テストは別の job にして、上と同時に流す(型の確かめ等を待たずに始められるため)
