@@ -17,10 +17,11 @@ export function nextOrPrevious<T>(
 // 空の文言(EmptyMessage.svelte。メモ・ゴミ箱が空のとき)
 export const emptyMessage = () => document.querySelector<HTMLElement>("[data-empty-message]");
 // 画面の中身の最初の入力欄(書く欄。ゴミ箱は最初のカードの本文)、なければ空の文言。
-// 入力欄を選ばないとき(toText でない。text-field.ts)は、入力欄の代わりに、最初の行(カードの行。IncrementalList.svelte)
-export const contentStart = (toText = mayFocusTextField()) =>
-  document.querySelector<HTMLElement>(toText ? "main textarea" : 'main li[tabindex="-1"]') ??
-  emptyMessage();
+// 入力欄を選ばないとき(text-field.ts)は、入力欄の代わりに、最初の行(カードの行。IncrementalList.svelte)
+export const contentStart = () =>
+  document.querySelector<HTMLElement>(
+    mayFocusTextField() ? "main textarea" : 'main li[tabindex="-1"]',
+  ) ?? emptyMessage();
 
 // 候補を順に選び、選べた所で止める。どれも選べなければ、ページの見出し(tabindex="-1"。PageTitle.svelte)
 export function focusFirst(...candidates: (HTMLElement | null | undefined)[]): void {

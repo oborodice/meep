@@ -57,21 +57,15 @@ it("中身の始めは、中身の最初の入力欄、なければ空の文言(
   expect(contentStart()).toBeNull();
 });
 
-it("入力欄を選ばないときは、中身の始めは、最初の行(カードの行)、なければ空の文言", () => {
-  document.body.innerHTML =
-    '<main><form><textarea></textarea></form><p tabindex="-1" data-empty-message>空</p></main>';
-  expect(contentStart(false)).toBe(document.querySelector("[data-empty-message]"));
-  document.querySelector("p")!.outerHTML =
-    '<ul><li tabindex="-1">一つ目</li><li tabindex="-1">二つ目</li></ul>';
-  expect(contentStart(false)).toHaveProperty("textContent", "一つ目");
-});
-
-it("指定しなければ、入力欄を選ぶかは、端末と選んでいる所で決める(スマホで「メモへ移動」を選んでいたら、最初の行)", () => {
+it("スマホでは、入力欄を選んでいなければ、中身の始めは、最初の行(カードの行)、なければ空の文言", () => {
   fakeTouchPointer();
   document.body.innerHTML =
-    '<a href="#">メモへ移動</a><main><form><textarea></textarea></form><ul><li tabindex="-1">一つ目</li></ul></main>';
+    '<a href="#">メモへ移動</a><main><form><textarea></textarea></form><p tabindex="-1" data-empty-message>空</p></main>';
   document.querySelector("a")!.focus();
-  expect(contentStart()).toBe(document.querySelector("li"));
+  expect(contentStart()).toBe(document.querySelector("[data-empty-message]"));
+  document.querySelector("p")!.outerHTML =
+    '<ul><li tabindex="-1">一つ目</li><li tabindex="-1">二つ目</li></ul>';
+  expect(contentStart()).toHaveProperty("textContent", "一つ目");
   document.querySelector("textarea")!.focus();
   expect(contentStart()).toBe(document.querySelector("textarea"));
 });
