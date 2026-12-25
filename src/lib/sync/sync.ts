@@ -27,6 +27,9 @@ export const PULL_INTERVAL_MS = 5 * SECOND_MS;
 // (受け取るたびに頼むと、読めない画像1枚ごとに、リクエストが1つずつ増えるため)
 export const IMAGE_RETRY_MS = 30 * SECOND_MS;
 export const POLL_LOCK = "meep-poll";
+// 積んでからこれだけたっても送れていなければ(遅い回線・ほかのタブが送っている最中)、送れていないと数える。
+// 操作の流れが途切れずに待てるとされる長さ(https://www.nngroup.com/articles/response-times-3-important-limits/)
+export const COUNT_DELAY_MS = SECOND_MS;
 
 // 送っている最中の処理(終わるまで待てるように持つ)
 let sending: Promise<boolean> | undefined;
@@ -60,7 +63,10 @@ export function startSync(): void {
   session.onSignedInElsewhere(resumeSync);
   onQueued(() => {
     syncStatus.setImageSaveFailed(false);
-    void syncStatus.refresh();
+    // すぐに送れるなら、その後(runSend・requestSend)にだけ数え直すよう、少し待って数える。先に数えると、
+    // 送れない画像がある間、文字だけのメモを直すたびに、送れていない印と件数が、出てはすぐ消える
+    if (sending || paused()) void syncStatus.refresh();
+    else setTimeout(() => void syncStatus.refresh(), COUNT_DELAY_MS);
     void requestSend();
     if (document.visibilityState === "hidden") requestBackgroundSync();
   });
@@ -187,7 +193,8 @@ async function runSend(): Promise<boolean> {
   try {
     do {
       sendAgain = false;
-      await sendAll();
+      // 画像を送り終えるのを待たずに数え直す(送れたメモに、送れていない印を何分も残さないように)
+      await sendAll(() => void syncStatus.refresh());
     } while (sendAgain);
     retryDelay = RETRY_MIN_MS;
     syncStatus.setFailing(false);
