@@ -45,6 +45,10 @@ What goes wrong, for the commands that begin with <command>, such as "cf deploy"
   --answer-no <command>   its question is answered with No, in a terminal of its own
   --nth <n>               only for the nth of those commands`;
 
+// 出すものの見出し(rehearse-each-failure.ts も読む)
+export const RAN = "== What ran";
+export const LEFT = "== What is left";
+
 const STAND_IN = join(import.meta.dirname, "stand-in.ts");
 
 function writeStandIns(shell: Shell, folder: string): void {
@@ -114,9 +118,9 @@ function report(shell: Shell, folder: string, status: number): void {
     return `${name}: ${applied.length} migrations applied; the clone's others: ${others.join(", ") || "none"}`;
   });
   console.log(`
-== What ran
+${RAN}
 ${readFileSync(commandsFile(folder), "utf8").trimEnd()}
-== What is left
+${LEFT}
 exit code:   ${status}
 clone:       ${release("HEAD")}
 deployed:    ${deployed ? release(deployed) : "nothing"}
