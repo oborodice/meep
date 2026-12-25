@@ -1,10 +1,15 @@
 // 2つ以上のファイルに書かれた、同じ文字と数を並べる。よいかどうかは決めない(checklist.md の「Written twice」)
-import ts from "typescript";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { codeFiles, isTest, readSource } from "../../audit/scripts/code-files.ts";
-import { lineOf, parse } from "./source.ts";
+import {
+  isTest,
+  lineAt,
+  readCode,
+  readSource,
+  type CodeFile,
+} from "../../audit/scripts/code-files.ts";
+import { literal, textOf, treeOf, visit, type Node } from "../../audit/scripts/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-architecture/scripts/literals.ts
 Prints the texts and numbers that stand in the code of more than one file, with every place.
@@ -22,31 +27,40 @@ interface Literal {
   line: number;
 }
 
-// 型に書いた文字は、合わなければ型の確かめで分かるため除く
-function literalsOf(source: ts.SourceFile): Literal[] {
-  const found: Literal[] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node)) return;
-    const isText = ts.isStringLiteralLike(node) && node.text.length >= MIN_TEXT;
-    if (isText && !COMMON_TEXT.test(node.text))
-      found.push({ value: JSON.stringify(node.text), line: lineOf(node) });
-    if (ts.isNumericLiteral(node) && Number(node.text) >= MIN_NUMBER)
-      found.push({ value: node.text, line: lineOf(node) });
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return found;
+// 型に書いた文字は、合わなければ型の確かめで分かるため除く。これらは名前が TS で始まるが、型ではなく、中に式がある
+const TYPED_VALUES = ["TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression"];
+const isType = ({ type }: Node) => type.startsWith("TS") && !TYPED_VALUES.includes(type);
+const isPath = (parent: Node | undefined) =>
+  /^(Import|ExportNamed|ExportAll)Declaration$/.test(parent?.type ?? "");
+
+function valueOf(node: Node): string | undefined {
+  const written = textOf(node);
+  if (written !== undefined)
+    return written.length >= MIN_TEXT && !COMMON_TEXT.test(written)
+      ? JSON.stringify(written)
+      : undefined;
+  const number = Number(literal(node)?.replaceAll("_", ""));
+  return number >= MIN_NUMBER ? String(number) : undefined;
 }
+
+// マークアップは見ない
+const literalsOf = (file: CodeFile): Literal[] =>
+  treeOf(file)
+    .roots.filter(({ type }) => type === "Program")
+    .flatMap((root) => [...visit(root)])
+    .filter(({ parents }) => !isPath(parents.at(-1)) && !parents.some(isType))
+    .flatMap(({ node }) => {
+      const value = valueOf(node);
+      return value === undefined ? [] : [{ value, line: lineAt(file.source, node.start) }];
+    });
 
 export function main(args: string[], shell: Shell, readFile = readSource): number {
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    const all = codeFiles(shell)
-      .filter((path) => !isTest(path))
-      .flatMap((path) =>
-        literalsOf(parse(path, readFile(path))).map((literal) => ({ path, ...literal })),
-      );
+    const all = readCode(shell, readFile)
+      .filter(({ path }) => !isTest(path))
+      .flatMap((file) => literalsOf(file).map((found) => ({ path: file.path, ...found })));
     const lines = [...Map.groupBy(all, ({ value }) => value)]
       .filter(([, uses]) => new Set(uses.map(({ path }) => path)).size > 1)
       .map(

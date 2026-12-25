@@ -25,18 +25,37 @@ describe("何を読み込むか", () => {
     ['export * from "p";', ["*"], false],
     ['export type { x } from "p";', ["x"], true],
     ['const x = () => import("p");', ["*"], false],
+    ["const x = () => import(`p`);", ["*"], false],
     ['let x: typeof import("p").default;', ["*"], true],
   ])("%s", (line, names, types) => {
     expect(importIn(line)).toEqual([{ from: "src/a/a.ts", package: "p", names, types }]);
   });
 });
 
-it.each(["const x = 1; export { x };", "const x = (p: string) => import(p);"])(
-  "行き先を書いていない %s は、読み込みに数えない",
-  (line) => {
-    expect(importIn(line)).toEqual([]);
-  },
-);
+it("部品では、2つの <script> とマークアップのどれからも読む", () => {
+  const { readFile } = repository({
+    "A.svelte": `<script module lang="ts">
+import "a";
+</script>
+<script lang="ts">
+let x: import("b").X;
+</script>
+{#await import("c")}{/await}`,
+  });
+  expect(readImports(["A.svelte"], readFile)).toMatchObject([
+    { package: "a", types: false },
+    { package: "b", types: true },
+    { package: "c", types: false },
+  ]);
+});
+
+it.each([
+  "const x = 1; export { x };",
+  "const x = (p: string) => import(p);",
+  "const x = (p: string) => import(`./${p}`);",
+])("行き先を書いていない %s は、読み込みに数えない", (line) => {
+  expect(importIn(line)).toEqual([]);
+});
 
 describe("どこから読み込むか", () => {
   it("リポジトリのファイルなら、その道のり", () => {

@@ -1,7 +1,15 @@
 // どのファイルが、どこから何を読み込むか(import)を読む
-import ts from "typescript";
 import { importedPath, type ReadFile } from "../../audit/scripts/code-files.ts";
-import { MODULE_SCRIPT, parse } from "./source.ts";
+import {
+  child,
+  children,
+  nameOf,
+  text,
+  textOf,
+  treeOf,
+  visit,
+  type Node,
+} from "../../audit/scripts/tree.ts";
 
 export interface Import {
   from: string;
@@ -19,49 +27,41 @@ type Found = Pick<Import, "names" | "types"> & { specifier: string };
 
 const ALL = ["*"];
 
-function fromImport(node: ts.ImportDeclaration): Omit<Found, "specifier"> {
-  const clause = node.importClause;
-  const bindings = clause?.namedBindings;
-  if (!clause || (bindings && ts.isNamespaceImport(bindings)))
-    return { names: ALL, types: clause?.phaseModifier === ts.SyntaxKind.TypeKeyword };
-  const named = bindings?.elements ?? [];
-  return {
-    names: [
-      ...(clause.name ? ["default"] : []),
-      ...named.map((element) => (element.propertyName ?? element.name).text),
-    ],
-    types:
-      clause.phaseModifier === ts.SyntaxKind.TypeKeyword ||
-      (!clause.name && named.length > 0 && named.every((element) => element.isTypeOnly)),
-  };
+// { a as b } の a。default と * as x は、その印
+function namesOf(node: Node): string[] {
+  const names = children(node, "specifiers").flatMap((specifier) => {
+    if (specifier.type === "ImportDefaultSpecifier") return ["default"];
+    if (specifier.type === "ImportNamespaceSpecifier") return ALL;
+    return nameOf(child(specifier, "imported") ?? child(specifier, "local")) ?? [];
+  });
+  return names.length > 0 ? names : ALL;
 }
 
-function fromExport(node: ts.ExportDeclaration): Omit<Found, "specifier"> {
-  const clause = node.exportClause;
-  const names =
-    clause && ts.isNamedExports(clause)
-      ? clause.elements.map((element) => (element.propertyName ?? element.name).text)
-      : ALL;
-  return { names, types: node.isTypeOnly };
+function isTypeOnly(node: Node): boolean {
+  if ([text(node, "importKind"), text(node, "exportKind")].includes("type")) return true;
+  const specifiers = children(node, "specifiers");
+  return specifiers.length > 0 && specifiers.every((s) => text(s, "importKind") === "type");
 }
 
-function findImports(source: ts.SourceFile): Found[] {
-  const found: Found[] = [];
-  const add = (specifier: ts.Node | undefined, rest: Omit<Found, "specifier">) => {
-    if (specifier && ts.isStringLiteralLike(specifier))
-      found.push({ specifier: specifier.text, ...rest });
+// 読み込む節でないか、行き先を書いていなければ、何も返さない
+function importsIn(node: Node): Found[] {
+  const found = (source: Node | undefined, names: string[], types: boolean): Found[] => {
+    const specifier = textOf(source);
+    return specifier === undefined ? [] : [{ specifier, names, types }];
   };
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node)) add(node.moduleSpecifier, fromImport(node));
-    else if (ts.isExportDeclaration(node)) add(node.moduleSpecifier, fromExport(node));
-    else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
-      add(node.arguments[0], { names: ALL, types: false });
-    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
-      add(node.argument.literal, { names: ALL, types: true });
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return found;
+  switch (node.type) {
+    case "ImportDeclaration":
+    case "ExportNamedDeclaration":
+    case "ExportAllDeclaration":
+      return found(child(node, "source"), namesOf(node), isTypeOnly(node));
+    case "ImportExpression":
+      return found(child(node, "source"), ALL, false);
+    // typeof import("…") 等。行き先の名前が、.ts の木では source、.svelte の木では argument
+    case "TSImportType":
+      return found(child(node, "source") ?? child(node, "argument"), ALL, true);
+    default:
+      return [];
+  }
 }
 
 const packageOf = (specifier: string): string =>
@@ -70,30 +70,29 @@ const packageOf = (specifier: string): string =>
 export function readImports(files: readonly string[], readFile: ReadFile): Import[] {
   const known = new Set(files);
   return files.flatMap((from) =>
-    findImports(parse(from, readFile(from))).map(({ specifier, ...rest }) => {
-      const file = importedPath(from, specifier, known);
-      return { from, ...(file ? { file } : { package: packageOf(specifier) }), ...rest };
-    }),
+    treeOf({ path: from, source: readFile(from) })
+      .roots.flatMap((root) => [...visit(root)])
+      .flatMap(({ node }) => importsIn(node))
+      .map(({ specifier, ...rest }) => {
+        const file = importedPath(from, specifier, known);
+        return { from, ...(file ? { file } : { package: packageOf(specifier) }), ...rest };
+      }),
   );
 }
 
 // ファイルが外に出す名前。部品では <script module> のもので、<script> のもの(部品を置いた所が呼ぶ)は入らない
 export function exportsOf(path: string, readFile: ReadFile): string[] {
-  return parse(path, readFile(path), MODULE_SCRIPT).statements.flatMap((statement) => {
-    if (ts.isExportAssignment(statement)) return ["default"];
-    if (ts.isExportDeclaration(statement)) {
-      const clause = statement.exportClause;
-      return clause && ts.isNamedExports(clause)
-        ? clause.elements.map((element) => element.name.text)
-        : [];
-    }
-    if (!ts.canHaveModifiers(statement)) return [];
-    const modifiers = ts.getModifiers(statement)?.map(({ kind }) => kind) ?? [];
-    if (!modifiers.includes(ts.SyntaxKind.ExportKeyword)) return [];
-    if (modifiers.includes(ts.SyntaxKind.DefaultKeyword)) return ["default"];
-    if (ts.isVariableStatement(statement))
-      return statement.declarationList.declarations.map(({ name }) => name.getText());
-    const { name } = statement as ts.DeclarationStatement;
-    return name ? [name.getText()] : [];
-  });
+  const { roots, instance } = treeOf({ path, source: readFile(path) });
+  return roots
+    .filter((root) => root !== instance)
+    .flatMap((root) => children(root, "body"))
+    .flatMap((statement) => {
+      if (statement.type === "ExportDefaultDeclaration") return ["default"];
+      const declaration = child(statement, "declaration");
+      const named = [declaration, ...children(declaration, "declarations")].map((declared) =>
+        child(declared, "id"),
+      );
+      const listed = children(statement, "specifiers").map((s) => child(s, "exported"));
+      return [...named, ...listed].flatMap((name) => nameOf(name) ?? []);
+    });
 }

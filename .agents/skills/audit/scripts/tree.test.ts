@@ -4,6 +4,7 @@ import {
   isFunction,
   literal,
   nameOf,
+  textOf,
   treeOf,
   visit,
   writtenParts,
@@ -93,4 +94,13 @@ it.each([
 it("child は、ない所には undefined を返す", () => {
   expect(child(find("a;", "Identifier"), "init")).toBeUndefined();
   expect(child(undefined, "init")).toBeUndefined();
+});
+
+it.each([
+  ['"a\\n"', "Literal", "a\n"],
+  ["`a\\n`", "TemplateLiteral", "a\n"],
+  ["`a${b}`", "TemplateLiteral", undefined],
+  ["12", "Literal", undefined],
+])("textOf は、%s の中身を返す。文字列でなければ undefined", (source, type, expected) => {
+  expect(textOf(find(`f(${source});`, type))).toBe(expected);
 });
