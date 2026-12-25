@@ -46,7 +46,7 @@ From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudfl
 - **K43**: When there is more to do than one run manages, what is done stays done and the next run goes on. A run that always starts with the same work and always stops at the same place never finishes.
 - **K44**: Each step of the jobs made to fail: the others still run, nothing is deleted on the strength of an answer that didn't come or came in part, and the run counts as failed.
 - **K45**: Days without a run (the free plan's limit reached, Cloudflare failing, a broken release): the next run catches up. Nothing waits for a run on one particular day.
-- **K46**: A run that comes late, twice, or while an owner restores a memo or a deploy goes on deletes nothing that is still wanted.
+- **K46**: A run that has nothing to do, comes late or twice, or goes on while an owner restores a memo or deploys deletes nothing that is still wanted.
 - **K47**: Everything that expires or is replaced is removed by some job or request: memos in the trash, images that no memo has, sign-ins that ended, records of failed sign-ins. List what each table and the bucket gain in normal use, and what takes it away again.
 - **K48**: What the owner was promised about time holds with the daily rhythm: the days that the app names for the trash, against the day on which a memo really goes.
 - **K49**: When the jobs have failed for weeks, the owner can find out before a limit is reached: say where it shows, the dashboard's Cron Events included, and whether INSTALL.md leads there.

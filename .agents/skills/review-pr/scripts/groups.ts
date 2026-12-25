@@ -19,6 +19,12 @@ const COMPONENTS = "src/**/*.svelte";
 const MODULES = "src/**/*.ts";
 const STATES = "src/**/*.svelte.ts";
 const STORES = ["src/lib/memos/memos.svelte.ts", "src/lib/categories/categories.svelte.ts"];
+// 文字を打つ部品
+const TYPED_IN = [
+  "src/lib/memos/MemoForm.svelte",
+  "src/lib/memos/card/{CardBody,MemoCard}.svelte",
+  "src/lib/categories/{AddCategory,CategoryNameInput}.svelte",
+];
 const SCRIPTS = ["scripts/*.ts", ".agents/skills/*/scripts/*.ts"];
 // スキルの、手順の文書。チェックリストは、項目が並ぶだけ。項目の中のコマンドは、REVIEWING.md の一覧(Accurate)が見る
 const SKILL_PAGES = [".agents/skills/*/!(checklist).md"];
@@ -152,11 +158,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [...STORES, "src/lib/memos/edit-history.svelte.ts", "shared/memo.ts"],
       },
       {
-        paths: [
-          "src/lib/memos/{MemoForm,UndoTrash,MemoList}.svelte",
-          "src/lib/memos/card/{CardBody,MemoCard}.svelte",
-          "src/lib/categories/{AddCategory,CategoryNameInput}.svelte",
-        ],
+        paths: [...TYPED_IN, "src/lib/memos/{UndoTrash,MemoList}.svelte"],
         lines: BEHAVIOR,
       },
     ],
@@ -194,6 +196,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [COMPONENTS, MODULES],
         lines: /<ConfirmDialog|<dialog|popover|openBackLayer\(/,
       },
+      { paths: [COMPONENTS, MODULES], lines: /Escape|onkeydown/, items: ["B25"] },
     ],
     Timing: [
       {
@@ -497,7 +500,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Not sent": [
       { paths: ["shared/{send,api}.ts", "src/lib/sync/sync.ts"] },
       { paths: ["sw/*.ts"], items: ["N1", "N4", "N6", "N7"] },
-      { paths: ["worker/validate.ts"], items: ["N5"] },
+      { paths: ["worker/{validate,synced}.ts", "worker/app/*.ts"], items: ["N5"] },
     ],
     "Sent twice or late": [
       { paths: ["worker/synced.ts", "worker/app/{memos,categories}.ts", "shared/{db,send}.ts"] },
@@ -515,6 +518,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         ],
       },
       { paths: ["shared/send.ts"], items: ["H3", "H5", "H6"] },
+      { paths: TYPED_IN, lines: BEHAVIOR, items: ["H1"] },
     ],
     "Another tab": [
       {
@@ -583,7 +587,13 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     // 1つの変更で崩れるものは、UI.md の Look にある
     "Looks and states": AUDIT_ONLY,
-    Waiting: [{ paths: [COMPONENTS, STATES], lines: /busy|loading|spinner|BusyLabel/i }],
+    Waiting: [
+      { paths: [COMPONENTS, STATES], lines: /busy|loading|spinner|BusyLabel/i },
+      {
+        paths: ["src/lib/images/**/*.svelte", "src/lib/memos/card/CardThumbnail*.svelte"],
+        items: ["U43"],
+      },
+    ],
     "Nothing there, and failures": [
       {
         paths: [

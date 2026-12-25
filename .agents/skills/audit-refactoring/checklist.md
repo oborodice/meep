@@ -6,15 +6,14 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 [Class size, function size, file boundaries, deep nesting, long parameter lists. Printed by [`measure.ts`](scripts/measure.ts).]
 
-- **C1**: Each of the longest functions does one thing ("Function size" in REVIEWING.md). Look for a stretch that has a comment for what it does and uses few of the function's variables: it is a function of its own, unless it would have to hand back several values.
-- **C2**: Each of the largest files holds one concern. Write down its variables and which functions use which: two groups that share no variable and never call each other are two concerns.
+- **C1**: In each of the longest functions, look for a stretch that has a comment for what it does and uses few of the function's variables: it is a function of its own, unless it would have to hand back several values.
+- **C2**: For each of the largest files, write down its variables and which functions use which: two groups that share no variable and never call each other are two concerns.
 - **C3**: The same within each class and each store: its private state and members form one group, not two.
 - **C4**: A component's markup holds one part of the screen. A part with state, effects and handlers that the rest of the component never uses is a component of its own.
-- **C5**: No function, class or component is so thin that it only passes on what it gets, for one caller, without a reason in a comment.
 - **C6**: The steps of a function are on one level: no stretch works out by hand (indexes, dates, positions, parsing) what the steps next to it leave to named functions.
-- **C7**: In each function that is nested deeply, a branch that only ends the function comes first and returns, and an inner loop with work of its own has a name.
+- **C7**: In each function that is nested deeply, look for a branch that only ends the function and doesn't come first, and for an inner loop with work of its own and no name.
 - **C8**: Values that are handed together through two functions or more are one object with a type, above all in the functions with many parameters.
-- **C9**: No boolean parameter chooses between two behaviors: these are two functions, or an option that the call names. One that is only stored or passed on as a value is right. Read each call that [`spots.ts`](scripts/spots.ts) prints: does it say what `true` means?
+- **C9**: Read each call that [`spots.ts`](scripts/spots.ts) prints: does it say what `true` means? A boolean that is only stored or passed on as a value is right; one that chooses between two behaviors becomes two functions, or an option that the call names.
 
 ## State
 
@@ -56,31 +55,30 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 [Names, magic numbers and strings.]
 
-- **C31**: Each name is true: read the body of every exported function and of every function longer than a few lines, and compare. Look for one that does more than its name, or something else.
+- **C31**: Read the body of every exported function and of every function longer than a few lines, and compare it with the name. Look for one that does more than its name, or something else.
 - **C32**: One word stands for one thing in a file, and it is the word that the types, `docs/` and the neighboring files use. No word stands for two things.
 - **C33**: A boolean's name reads as a statement that is true or false, without a "not" in it.
 - **C34**: A name says what kind of value it holds where that can be mistaken: an ID or the thing itself, a count or a position, and the unit of a number (`_MS`, `_PX`).
 - **C35**: A name of one or two letters is used within a few lines of where it is set.
-- **C36**: Each number that `spots.ts` prints has a name, or stands once beside a comment that says what it is ("Magic numbers and strings" in REVIEWING.md). One that `shared/time.ts` or another constant already holds is taken from there.
+- **C36**: Go through each number that `spots.ts` prints. It may stay without a name when it stands once beside a comment that says what it is. Look in `shared/time.ts` and the other constants for one that holds it already.
 - **C37**: Each string that `spots.ts` prints and that several places must spell alike (a key, an event, a selector, an attribute) is a constant or a type.
 
 ## Order
 
 [Definition order.]
 
-- **C38**: Constants, types and helpers come before the code that uses them, and what belongs together stands together, as in the neighboring files. Look for a variable declared far from the functions that use it, and for a helper between two unrelated functions.
+- **C38**: Look for code that uses a constant, a type or a helper declared below it, for a variable declared far from the functions that use it, and for a helper between two unrelated functions.
 - **C39**: Inside a function, a value is set right before its use, not at the top for a use far below.
 
 ## Comments
 
 [Comments; [Comments](../../../docs/CODE.md#comments) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) for what they hold.]
 
-- **C40**: Each comment is true of the code below it as it is now: the names, the numbers, the order, and the cases. One that speaks of another file is `audit-docs`'s.
-- **C41**: No comment only says what the code says.
+- **C40**: Read each comment against the code below it: it is true as the code is now (the names, the numbers, the order, the cases), and says something that the code doesn't. One that speaks of another file is `audit-docs`'s.
 - **C42**: What looks wrong or needless has its reason beside it: a wait or a frame let pass, `untrack`, `queueMicrotask`, an order that matters, a way around a browser, `!important`, a cast.
 - **C43**: No comment does the work of a name, a type or a function: a heading inside a long function, a list of which combinations are allowed, a word explained at each use.
 - **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration.
-- **C45**: Comments stand on their own: they describe a class by what it does, point only at files that exist in the repository, and tell nothing of how the code used to be, unless that explains why it is as it is.
+- **C45**: No comment tells how the code used to be, unless that explains why it is as it is. Look also for what [Comments](../../../docs/CODE.md#comments) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) keep out: the name of a class, and a file that isn't in the repository.
 - **C46**: No code is commented out, and no note of unfinished work (which `spots.ts` prints) stands without a reason why it waits.
 
 ## Types
@@ -89,7 +87,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 - **C47**: Each asserted type is needed: go through all that `spots.ts` prints, take each one out and run `npm run check`. Where the check then fails, a comment says why the assertion holds. `any` is nowhere.
 - **C48**: Each check that is turned off, which `spots.ts` prints, is still needed: remove the line and run `npm run check` and `npm run lint`. Its reason stands beside it.
-- **C49**: A parameter, field or prop that takes only certain strings or numbers has a type that lists them, and one that is never missing isn't optional.
+- **C49**: For each parameter, field and prop, compare the type with what it is given: a `string` or `number` that takes only certain values, or an optional one that is never missing.
 - **C50**: Fields that only come together, or that exclude each other, are a union of shapes, not several optional fields.
 - **C51**: A shape or union that is written out twice in a file has a name, or is taken from its source (`Pick`, `typeof`, `satisfies`, a schema).
 - **C52**: A string or number that stands for something with rules of its own uses the type or helper that exists for it. Look for keys glued together from parts and taken apart again.
@@ -100,12 +98,12 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 [Public and private, dead code, needless abstraction. Printed by [`unused.ts`](scripts/unused.ts).]
 
-- **C55**: Each printed member: what nothing uses goes, and what only its own file uses is private ("Public and private" in REVIEWING.md). One that only tests use goes too: they drive the code through what it offers its callers ([Any test](../../../docs/TESTING.md#any-test)).
+- **C55**: Settle each printed member by "Public and private" in REVIEWING.md: what nothing uses, what only its own file uses, and what only tests use.
 - **C56**: Each printed parameter and prop: what no place gives goes, and what every place gives the same is written inside. One that only tests give is right for what lies outside the code, such as the clock.
 - **C57**: Every branch can be reached. For each `default`, `else`, `??` and early return that looks like a guard, find the caller that needs it. The types may already rule it out.
 - **C58**: Code for older data or versions says which release still needs it, and that release can still be updated from. `git show v0.1.0:<file>` shows a file as that release has it, and `git tag` lists the releases.
 - **C59**: Every returned value and callback is of use to a caller: none is always ignored, always the same or always empty.
-- **C60**: A wrapper, option, type parameter or layer with one use has a reason beside it.
+- **C60**: List what has one use: each function, class or component that only passes on what it gets, and each option, type parameter or layer. A reason stands beside it.
 - **C61**: Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it.
 
 ## Components
@@ -130,5 +128,5 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 - **C73**: A route's handler reads as its steps: take the input, act, answer. A query condition that several queries share has a name.
 - **C74**: Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment.
-- **C75**: Each script has the form that CODE.md asks: `main` with its arguments, a `Shell`, `readArgs`, `printFailure`, and an exit code that is returned. `run-directly.test.ts` checks only that it starts and refuses an unknown flag.
+- **C75**: Each script has the form that CODE.md asks. `run-directly.test.ts` checks only that it starts and refuses an unknown flag.
 - **C76**: In a script, deciding is apart from running commands and printing, so that a test can give it values.

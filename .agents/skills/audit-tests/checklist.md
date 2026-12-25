@@ -53,12 +53,12 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **T30**: Each check that passes for many values names the value, or a wrong one can't get there. Put a wrong value in its place, and see the test fail.
 - **T31**: A test that something is absent, empty or not called has another beside it, with the same setup, where it is there. Without one, break the setup: the test fails.
 - **T32**: The expected value is written out or comes from a constant, not from the function under test or a copy of its formula.
-- **T33**: What the test prepares differs from the result it expects, and from the defaults, so doing nothing can't pass. Look at values sent, values restored and values kept.
-- **T34**: The body checks all that the name promises. Where a name holds two promises, break each.
+- **T33**: Look at the values that the tests send, restore and keep: would doing nothing pass?
+- **T34**: Compare the body of each test with all that its name promises. Where a name holds two promises, break each.
 - **T35**: Each row of an `it.each` reaches something that the others don't: for two rows that look alike, find the break that only one of them catches.
 - **T36**: A test of a failure checks which failure it was, and what is left afterwards.
 - **T37**: Each check of how the code is built (counted calls, class names, styles, storage keys) guards a contract that "Any test" allows. For any other, make a change that keeps the behavior and fails the test.
-- **T38**: No two tests catch the same breaks and no others. Compare the lists that `break-check.ts` printed: for each pair that always fails together, look for a break that only one catches. A caller's check of the wiring is no repetition.
+- **T38**: Compare the lists that `break-check.ts` printed: for each pair of tests that always fails together, look for a break that only one catches.
 - **T39**: Each guard that a test switches off (a focus that may fall, a silenced warning, a type error let through) is still needed: take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need. The reason beside it holds.
 - **T40**: Every test is about something the app still does. Search the names for what `src/`, `worker/` and `docs/` no longer know.
 - **T41**: Each file that [`untested-files.ts`](scripts/untested-files.ts) prints decides nothing, or its decisions are caught through the tests that import it: break each condition in it.
@@ -83,7 +83,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T51**: `src/lib/sync/sync-status.svelte.ts`: each condition for each state that the notices show.
 - **T52**: `src/lib/auth/session.svelte.ts` and `sign-out.ts`: when signing in is asked for, what signing out sends, asks and deletes, and in which order.
 - **T53**: `sw/sw.ts`: the background sending, what it does when that fails, which requests it answers from its cache, and that a new version waits.
-- **T54**: The names that devices already hold, as the hard rules and ARCHITECTURE.md list them: change each one (the cookie, the database, every `localStorage` key, the locks, the channels, the tag of the background sending). A test fails, or a comment at the name says what a change does.
+- **T54**: The names that devices already hold and that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the lock `meep-poll`, the tag of the background sending, the hidden username `meep` that password managers keep, and any added since. Change each one: a test fails, or a comment at the name says what a change does.
 - **T55**: `src/lib/memos/memos.svelte.ts` and `src/lib/categories/categories.svelte.ts`: adding, the wait before saving, leaving, the trash, undoing, restoring, deleting for good, the order, and what arrives meanwhile.
 
 ### The Worker
@@ -100,7 +100,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T63**: `worker/trash.ts` and `scheduled` in `worker/index.ts`: what is old enough, a job that fails while the others go on, and a trigger that nothing handles.
 - **T64**: `worker/v1/`: the token, each parameter alone and combined, the fields of each answer, and moving to the trash. A field renamed or taken out of an answer fails a test, also when `openapi.yml` is generated again.
 - **T65**: `worker/index.ts`: what a client and the logs get to see of an unknown address and of an error. No submitted value is in either.
-- **T66**: `migrations/` and `worker/schema.ts`: a database with rows as the last release left them goes through the new migrations with every row. Break a migration that the last release doesn't have, or a copy of the last one. Stage what you change: `npm run db:check` looks only at git's index.
+- **T66**: `migrations/` and `worker/schema.ts`: `worker/migrations.integration.test.ts` fills every table and column that the last release has. Break a migration that the last release doesn't have, or a copy of the last one. Stage what you change: `npm run db:check` looks only at git's index.
 
 ### What the app shows
 

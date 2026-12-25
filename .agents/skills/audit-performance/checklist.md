@@ -49,7 +49,6 @@ From `shared/image.ts`, where the sizes and the quality are set, and [images on 
 - **P41**: A card's images load only near the screen. Scroll the large Meep to 200 cards: the requests are those of the cards passed, each image once.
 - **P42**: An image that the device already has is never downloaded again: reload, switch screens, and open the viewer twice.
 - **P43**: The thumbnail is large enough for the place where it is shown at a phone's pixel density, and no larger than the code's reason for its size says.
-- **P44**: Room for an image is there before it arrives, so that no card moves.
 - **P45**: Attaching the most images at once, 12 megapixels each: the page answers a tap within the limit while they are made smaller, and says what it is doing.
 - **P46**: How many images are made smaller, sent and downloaded at the same time: a limit exists where memory or the connection needs one. A 12-megapixel image takes 48 MB while it is open.
 - **P47**: Opening the viewer and going to the next image: the image shows at once when the device has it, and the neighbor is there before the swipe ends, or the code says why not.
@@ -114,4 +113,4 @@ From [App size](../../../docs/CODE.md#app-size) and [Comments](../../../docs/COD
 - **P96**: The Service Worker keeps what opening offline needs, and no more: compare its list with the files that the screens load. Name each large file that few people use.
 - **P97**: Fonts, icons and other files in `public/`: each is as small as its format allows, and used.
 - **P98**: The growth since the last release: `node scripts/bundle-size.ts <tag>` against now. Name the change behind each kB, and whether its pull request gave the reason.
-- **P99**: Numbers in the code that are about speed (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each has a measurement in its comment or in the commit that set it, and measured now it still holds.
+- **P99**: Measure again what the numbers in the code about speed rest on (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each still holds, and its comment or the commit that set it names the measurement.

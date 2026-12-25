@@ -18,7 +18,7 @@ Read these first, and follow them:
 
 Go state by state rather than item by item: get to a state, walk through it with keys, read its tree and what was announced, look at a screenshot, and note what each item says to it. Then take the items that are settled by reading the code or by measuring.
 
-What belongs to others: wording, looks and how touching feels go to `audit-usability`, and a control that works for nobody goes to `audit-bugs`. One line each under "Outside the viewpoint".
+What belongs to others: wording, looks and how touching feels go to `audit-usability`, and a control that works for nobody, which layer Esc closes and the keys of a conversion go to `audit-bugs`. One line each under "Outside the viewpoint".
 
 ## Trying things out
 
@@ -58,7 +58,6 @@ Further ways:
 - **Zoom**: a window of 640 × 512 is 200% of 1280 × 1024, and 320 × 256 is 400%. Larger text alone: `startBrowser(["--blink-settings=defaultFontSize=32"])`, which also changes the `rem` in media queries; a style on `html` doesn't.
 - **Wider spacing** (1.4.12): `widenSpacing(tab)`; a reload ends it.
 - **Motion**: just after an action, `animations(tab)` lists what is moving.
-- **Composing Japanese**: `compose`, `imeKey` and `commit` of `input.ts`, in the [orders of Chrome and of Safari](../audit/running-the-app.md#typing-through-an-ime), with Enter and with Escape.
 
 Not a finding: one Tab after the last control of the page, or of a modal dialog, lands on `<body>`, and the next one is back at the first. That is where the browser's own buttons come in.
 

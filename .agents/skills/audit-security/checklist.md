@@ -39,7 +39,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **8.2.2, 8.2.3, 15.3.1**: Each response holds only what its caller needs: nothing in the trash or deleted through `/api/v1`, no internal columns, no contents behind a deletion mark.
 - **15.3.3, 2.2.3**: A request changes only the fields meant to be changed, and combinations are checked: what `changed` names, a category that is gone, an ID that exists already, the same image in two memos.
 - **2.2.1, 2.2.2, 1.4.2, 15.3.5**: Every parameter, query, header and body is checked in the Worker for type, length and range, whatever the app checked before. Try the largest integer, a date far in the future, an empty body, lone surrogates and a NUL.
-- **2.3.2**: The limits the app shows (length, images per memo, image size) are enforced by the Worker, with the same numbers.
+- **2.3.2**: The limits the app shows (length, images per memo, image size) are enforced by the Worker, also for a request that the app didn't make.
 - **15.3.7**: A parameter or header that comes twice is read one way only, by the check and by the code after it.
 - **2.3.3**: What belongs together is written together: a failure halfway leaves no half-signed-in device, no count without its try, no memo without its `seq`.
 - **16.5.2, 16.5.3**: When D1 or R2 fails or a secret is missing, the answer is a refusal, never access.
@@ -49,7 +49,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Overuse
 
-- **2.4.1, 15.2.2**: Work out what a stranger, and then someone signed in, can spend of the free plan's daily limits with cheap requests: D1 rows, R2 operations and storage, CPU time. Look for work done before the caller is known, reads that grow with the data, and what never gets deleted.
+- **2.4.1, 15.2.2**: Work out what a stranger, and then someone with a leaked token, can spend of the free plan's daily limits with cheap requests: D1 rows, R2 operations and storage, CPU time. Look for work done before the caller is known, and for what such requests leave behind that never gets deleted.
 - **5.2.1**: An upload is refused by size before it is all in memory, also when it lies about its length or gives none.
 
 ## Injection
@@ -70,7 +70,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **3.2.1**: An image or an API answer opened directly in the browser can't run as a page.
 - **5.3.2**: Where an image is stored comes from checked values only, and nobody can replace an image that exists.
 - **5.4.1**: No file name from outside is kept or used for a download.
-- **M2** (location in photos): No path sends or stores the original file: every image is redrawn, also a small one, a WebP, a pasted or dropped one, and when redrawing fails.
+- **M2** (location in photos): No path sends or stores the original file instead of the [redrawn](../../../docs/ARCHITECTURE.md#client-data-and-sync) one: try a small image, a WebP, a pasted and a dropped one, and one that can't be redrawn.
 
 ## Response headers
 
@@ -89,7 +89,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **14.3.2, 14.2.2**: Every response with the owner's data tells browsers and caches not to keep it. Then look in a real browser: after signing out, its HTTP cache holds none of them. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from that cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.
 - **14.3.3**: The device keeps memos and images unencrypted, which the app needs offline. Nothing else sensitive is there: no passphrase, no token that a script can read.
 - **3.5.5**: What arrives through `postMessage` or a `BroadcastChannel` is checked, and the worst it can do is harmless.
-- **M3** (PWA, the Service Worker): It keeps only the app's own files, never an answer from `/api/`, and nothing puts a page or a script in the cache that didn't come from the build.
+- **M3** (PWA, the Service Worker): Its caches hold only the app's own files from the build: no answer from `/api/`, and no page or script that something else put there.
 - **M4** (PWA, several tabs): After one tab signs out, no other tab, waiting request or Background Sync writes the memos back or sends what was queued.
 - **M5** (PWA, a lost device): What someone holding the device sees after the token was removed or ran out, online and offline, is what INSTALL.md says.
 - **M6** (PWA, updates): A release with a security fix reaches devices that have the app installed: how long can an old version go on, and does the owner learn that there is a new one?
@@ -104,7 +104,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 ## Errors and logs
 
 - **16.5.1**: An error answer says nothing about the inside: no query, stack or name of a binding.
-- **16.2.5**: The logs hold no passphrase, token or memo text, nor anything else that [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server) keeps out of them, whatever goes wrong. Make things fail and read everything that is logged.
+- **16.2.5**: The logs hold no token and nothing that [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server) keeps out of them, whatever goes wrong. Make things fail and read everything that is logged.
 - **1.3.10, 16.4.1**: What a stranger sends can't forge a log line or act as a format string.
 - **16.3.1, 16.3.2, 16.3.3, 16.3.4, 16.2.1**: From what the Worker logs and Cloudflare adds, the owner could see that someone is guessing the passphrase or the token, that a new device signed in, and that something broke.
 
@@ -128,7 +128,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **M9**: No workflow runs code or uses files from a stranger's pull request with a token that can write or with a secret: look for `pull_request_target`, `workflow_run`, `issue_comment`, shared caches and artifacts.
 - **M10**: Each job's token has only what it needs, and doesn't stay where a later step can read it.
 - **M11**: No `${{ }}` with a value that a stranger can set (a title, a branch name, a body) is inside a `run:` or a script.
-- **M12**: Every Action is pinned to a full commit SHA that belongs to its own repository, at the version the comment says, and is still maintained: see what [`action-pins.ts`](scripts/action-pins.ts) prints. So are the tools that workflows download.
+- **M12** ([CODE.md](../../../docs/CODE.md#conventions)): The commit that each Action is pinned to belongs to its own repository, is the version that the comment says, and is still maintained: see what [`action-pins.ts`](scripts/action-pins.ts) prints. The tools that workflows download are pinned too.
 - **M13**: What reaches `main` without a person looking: follow a bad version of a package from its release to `main` through the cooldown, CI and the automatic merge, and see what each would stop. Could someone else's commit take the same way?
 - **M14**: The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately. [`github-settings.ts`](scripts/github-settings.ts) prints them.
 - **M15** (instructions in outside text): Coding agents work here with the maintainer's rights and read issues that anyone can write. See what `.agents/` and AGENTS.md tell them to do with such text, and what an agent that was fooled could reach.

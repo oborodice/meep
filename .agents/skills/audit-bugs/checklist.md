@@ -7,7 +7,7 @@ Each item names a kind of mistake that this app has made or could make, where to
 The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categories/`, `shared/memo.ts`.
 
 - **B1**: What was typed is what is kept, to the letter: spaces and empty lines at either end, tabs, line breaks from Windows. Follow text from the field to the device, the Worker and back, and compare after a reload.
-- **B2**: Text typed right before something else survives it: a reload, closing the page, changing screens, 「完了」, signing out. Try each within `SAVE_DELAY_MS` of the last letter.
+- **B2**: Text typed right before changing screens, 「完了」 or signing out survives it. Try each within `SAVE_DELAY_MS` of the last letter.
 - **B3**: Looking changes nothing: opening, selecting and leaving a card, or opening a name field and leaving it as it was, writes nothing, sends nothing and moves neither the update time nor the order.
 - **B4**: A draft in the composer, with its images, survives what isn't about it: the viewer, the menu, a sync, signing in again, its category being deleted. Where a draft is dropped on purpose, a comment says so.
 - **B5**: "Empty" means the same everywhere: in the composer, in a card that is left, for a memo with only images, for spaces, line breaks and `　`. An empty card is removed, and one that is only empty for a moment is not.
@@ -43,7 +43,7 @@ Write down what a person can do and what can be open or under way, from `src/App
 - **B22**: Two things under way at once don't disturb each other: editing, a conversion, resizing images, a sync, signing out, an open viewer, menu, dialog, drawer or name field, the undo notice.
 - **B23**: What is shown goes away while it is used: the category on screen, the memo whose image is open, the card being edited or resized for, the row being renamed. The person ends up somewhere sensible, and what they were writing isn't lost.
 - **B24**: An action reaches the thing it was started on, also when the list moved meanwhile. Look for an index, or an object copied earlier, used after a wait.
-- **B25**: Esc, back and pressing outside close the front layer only, once. Every way to close a layer (key, button, back, outside, its content going away) leaves the same state behind.
+- **B25**: Open one layer on top of another in each combination that can happen, such as a tooltip in a menu, or a dialog from the menu or the drawer. Esc closes what [UI.md](../../../docs/UI.md#interaction-and-accessibility) says, and back and pressing outside close the front layer only, once. Every way to close a layer (key, button, back, outside, its content going away) leaves the same state behind.
 - **B26**: Every address works when opened directly, reloaded, or reached with back and forward: each screen, an unknown one, a deleted category, a layer's entry in the history. Back never does nothing, and never skips a screen.
 - **B27**: Crossing 768px, turning the phone and zooming, with something open or half typed, keep it usable. Nothing opens or closes by itself later.
 - **B28**: "The card was left" is decided right for everything that takes focus away for a while: the file picker, a dialog, the viewer, the sharing screen, another window.
@@ -91,10 +91,8 @@ Write down what a person can do and what can be open or under way, from `src/App
 
 ## The Worker on its own
 
-- **B53**: Each limit gives the same answer on both sides of it, in the app and in the Worker: a value the app allows is never refused with 400, since that [drops the change](../../../docs/ARCHITECTURE.md#server).
 - **B54**: The queries are right for `NULL`, for equal values in the order, for rows in the trash, deleted or in a deleted category, and for a `since` of zero or beyond the last change.
 - **B55**: `/api/v1` does what `openapi.yml` says for every combination of its parameters, on memos with no text, with images and in a deleted category.
-- **B56**: The daily jobs do the right thing with nothing to do, with thousands of rows, when run twice, and when one step fails: the others still run.
 
 ## The scripts
 

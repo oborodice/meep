@@ -7,7 +7,7 @@ An item is in the checklist when someone who uses the app misreads, misses, can'
 ## UI.md
 
 - **The brand color in two places, icons by the path of their import, `ease-[ease-out]`, `.input` and `.btn-sm` outside a layer**: how the code is written. A look that differs because of it is U33.
-- **Contrast, names, focus, live regions, reduced motion, Esc, `aria-disabled`**: `audit-accessibility`.
+- **Contrast, names, focus, live regions, reduced motion, `aria-disabled`**: `audit-accessibility`. **Esc**: B25 of `audit-bugs`.
 - **Memo bodies as text, no `maxlength` on the body**: `audit-security` and `audit-bugs`.
 - **Dates with `LOCALE`, `IconButton`, `(pointer: fine)` as the only way to tell devices apart**: A26 of `audit-architecture`. What a person sees of them is U10, U12 and U30.
 
