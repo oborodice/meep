@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルド・PR の確かめ・アイコンの作り直し・監査の準備と調べもの)は動かさない
+// 引数がなくても本当に動いてしまうスクリプト(デプロイ・まとめ直し・ビルドとその確かめ・PR の確かめ・アイコンの作り直し・監査の準備と調べもの)は動かさない
 const skipped = new Set([
   "deploy.ts",
   "squash.ts",
@@ -13,6 +13,7 @@ const skipped = new Set([
   "repeated-text.ts",
   "external-links.ts",
   "bundle-size.ts",
+  "check-build.ts",
   "pr-conflicts.ts",
   "icons.ts",
   "prepare.ts",
