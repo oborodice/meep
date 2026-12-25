@@ -13,12 +13,12 @@ How code is cut and named (files, functions, names, order, types, duplication) i
 
 What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues).
 
-- Base the numbers the code sets (limits, timeouts, sizes) on measurements.
+- Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline.
 - Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).
 
 ## Conventions
 
-- Each runtime has its own `tsconfig.json`. Keep Node.js types out of `src/` and `shared/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
+- Each runtime has its own `tsconfig.json`. Keep Node.js modules and globals such as `Buffer` out of `src/`, `sw/`, `shared/` and `worker/` (in `worker/`, neither the type check nor lint notices them); a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
 - When Oxfmt splits a `.svelte` closing tag (`</button` and `>`), the line is over 100 characters. Shorten it, e.g. by moving the handler into a named function.
 - File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`.
 - Svelte: `bind:this` to an object or class property only when the property is `$state` (otherwise the dev build warns `binding_property_non_reactive`). In a class that only reads the element, keep it with `{@attach}` and forget it when it's removed (`link-bubble.svelte.ts`).

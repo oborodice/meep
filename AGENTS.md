@@ -4,7 +4,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 
 ## Secrets
 
-- Leave `.dev.vars` and `.dev.vars.production` unread: they hold the passphrase and API token. The variable names are in `.dev.vars.example`.
+- Leave `.dev.vars`, `.dev.vars.production` and `.env*` unread: they can hold the passphrase and API token. `.dev.vars.example` names the variables.
 
 ## Hard rules
 
@@ -23,7 +23,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 
 - Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, the commands and checks, and how commits, pull requests and issues are written.
 - Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts, docs or commit messages: which language, what a comment says, the app's size, and the project's conventions.
-- Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, where a file goes, or what coding agents follow (AGENTS.md, `.agents/`, a tool's own files such as `.claude/`).
+- Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, where a file goes or what it imports, or what coding agents follow (AGENTS.md, `.agents/`, a tool's own files such as `.claude/`).
 - Follow [docs/UI.md](docs/UI.md) whenever a change touches what the app shows or how it responds: text, colors, layout, motion, focus, the keyboard or screen readers.
 - Follow [docs/TESTING.md](docs/TESTING.md) whenever a change adds or changes a test, or code that tests cover.
 - Follow [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) whenever a change touches `package.json` or `mise.toml`: where a package goes, the criteria for adding one, its version and install scripts, and what to leave alone when updating.

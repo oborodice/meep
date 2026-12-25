@@ -2,16 +2,9 @@
 
 This guide is for working on Meep's code. You need [mise](https://mise.jdx.dev), as in [INSTALL.md](INSTALL.md#requirements), and git 2.38 or later, but no Cloudflare account: the dev server runs D1 and R2 locally.
 
-The project's rules, for people and coding agents alike, are in `docs/`, one document for each kind of work:
+The project's rules, for people and coding agents alike, are in `docs/`. [AGENTS.md](../AGENTS.md) holds the few that break things when missed, and its [list of documents](../AGENTS.md#documents) says which one each kind of change calls for.
 
-- [CODE.md](CODE.md): writing code, comments and scripts, and keeping the app small.
-- [ARCHITECTURE.md](ARCHITECTURE.md): where code and settings go, and the rules for the server, the device's data and sync.
-- [UI.md](UI.md): what the app shows and how it responds.
-- [TESTING.md](TESTING.md): which tests to write, and how.
-- [DEPENDENCIES.md](DEPENDENCIES.md): adding and updating packages.
-- [REVIEWING.md](REVIEWING.md): reviewing a change before opening a pull request, and before merging one that changes how agents work.
-
-[AGENTS.md](../AGENTS.md) holds the few rules that break things when missed, for people too, and points coding agents at these documents. To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
+To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
 
 ## Development
 
@@ -79,7 +72,7 @@ $ npm test   # unit, integration and browser tests (Vitest)
 - When a pull request would pass about 1,000 changed lines, tests included, move the parts that are useful alone, such as moved code or a script, to pull requests of their own that come first: the larger the diff, the less thoroughly it gets reviewed. When no part is, say so in the body.
 - The pull request body follows the [template](../.github/pull_request_template.md). GitHub offers it on the web page and in `gh pr create`, but `--body` and `--body-file` leave it out: copy it for those.
 - When a branch conflicts with `main`, rebase it onto `origin/main` and keep both sides' behavior and rules. Then run the tests of every file the conflict touched and of the files that import them, and the pre-commit hook's checks, which a rebase skips. Update the measurements in the pull request body that the conflict changed.
-- Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes. After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
+- Changes reach `main` through a pull request and are merged with a merge commit. One that mainly changes how agents work needs a [smoke test](REVIEWING.md#smoke-testing-how-agents-work) first. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes. After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else. On GitHub's page, [forms](../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for this and set the label; for a change only to documents, change the label by hand. `gh issue create --body` doesn't use them: pass `--label` too.
 - One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.

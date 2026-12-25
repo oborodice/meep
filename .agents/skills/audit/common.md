@@ -1,6 +1,6 @@
 # Rules for every specialist
 
-The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses.
+The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses. Where the SKILL.md of a finding's viewpoint says otherwise about what a finding needs, which problems are one finding or how severe it is, that counts, also for the agent that checks the finding and for review-pr.
 
 When a person started the specialist directly, audit the checkout you are in and report to them. Nobody has checked the findings then; say so.
 
@@ -9,7 +9,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test, file or change to try something is fine; check with `git status` at the end that none is left.
 - Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
 - Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.
-- [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply. Leave `.env*` unread too.
+- [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply.
 - When access to something is refused, such as another repository's files through `gh api`, don't get it another way unless the skill names one: list the item as unchecked.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
 
@@ -24,7 +24,7 @@ When a person started the specialist directly, audit the checkout you are in and
 
 ## What a finding needs
 
-Where the SKILL.md of the finding's viewpoint says otherwise, that counts. Else one of these, produced by you:
+One of these, produced by you:
 
 - steps that reproduce it, with what you ran and what came out
 - a measured value, and the limit it passes
@@ -45,7 +45,7 @@ For that, you may use the scripts of any viewpoint. Its SKILL.md, in `audit-<vie
 
 ## Severity
 
-Judge the harm that you showed, to the one person who uses a Meep or to those who self-host it. Where the SKILL.md of the finding's viewpoint says what the levels mean there, that counts instead of the list below, also for the agent that checks the finding.
+Judge the harm that you showed, to the one person who uses a Meep or to those who self-host it.
 
 - **High**: data is lost, or read or changed by someone else, or the app can't be used, in normal use or without the owner's help.
 - **Medium**: the same, but only when several unlikely things come together; or something doesn't work and has a way around it.
@@ -86,7 +86,7 @@ Then these, each under a heading of its name (`## Items`):
 - **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
-- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Private: <yes, no or in doubt>.`
+- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 
 When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.

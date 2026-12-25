@@ -54,12 +54,11 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 Implement the change and its tests.
 
-- Each new test: see it pass, then break the code it covers and see it fail, with `node scripts/break-check.ts` from the repository's root, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes. A change with no new test needs no break check; say so under "Checked".
+- Check each new test with `break-check`, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes. A change with no new test needs no break check; say so under "Checked".
   - For several breaks, write the list file to your scratchpad folder (step 2).
-  - Your worktree is the copy of the project to break code in.
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
 - A fix for a flaky test, a check that covers every test, a change no test can cover, or a change to what the page loads: check it as [Other checks](../../../docs/TESTING.md#other-checks) describes.
-- Measure the numbers the change sets, as [Comments](../../../docs/CODE.md#comments) asks, or name the published guideline they follow (such as 44pt touch targets); a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
+- Measure the numbers the change sets, as [Comments](../../../docs/CODE.md#comments) asks; a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name the skills' own tests by their `.agents/skills/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - Before adding a package, or when the change ships more code, run the scripts that [App size](../../../docs/CODE.md#app-size) and [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package) name, and put what they print under "Decisions" and "Checked".
 
@@ -75,13 +74,13 @@ First review the change yourself:
 2. Fill in the pull request [template](../../../.github/pull_request_template.md) in English, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
 3. Run `node .claude/skills/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions that the change made long, and what the reviewers will read.
 4. Go over the whole diff: compare it with each point the issue asks for, except what the issue or its comments deferred or dropped, then with [REVIEWING.md](../../../docs/REVIEWING.md), and each function that the script named with "Function size" there. Add what is missing, or name what you leave out under "Decisions".
-5. Update the lines in AGENTS.md and `docs/` that the change makes untrue. What the work taught you goes there only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
+5. What the work taught you goes in AGENTS.md and `docs/` only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
 
 Then agents that didn't write the change review it, with the [review-pr](../review-pr/SKILL.md) skill:
 
 1. Commit again, and run the script again with `--briefs`. Start a new agent with each brief that it prints, all at once, and change nothing in the worktree until all have reported. Add nothing to a brief, above all not what you think of the change or what an earlier round found.
 2. What a review calls private or in doubt goes only in your report, as in step 9.
-3. Fix the rest of what they find, and the same mistake elsewhere: in a commit of its own when it lies outside the issue, or as a new issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
+3. Fix the rest of what they find, and the same mistake elsewhere, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, or open an issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with `--since <commit>` instead of `--briefs`: the second commit of the diff that the last round read. It prints briefs only for the parts with something new to read. When it prints none, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or goes only in your report. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
 
@@ -133,8 +132,6 @@ When CI fails, `publish.ts` exits with an error and the worktree stays locked. R
 - A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node .claude/skills/work-issue/scripts/publish.ts` again to wait for it.
 - Stop after three attempts: unlock the worktree (step 2), and put the failure under "Left" and in the report.
 
-Stop at the pull request; the maintainer reviews and merges.
-
 ## 9. Issues
 
 Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. When a comment that an agent wrote there, one that ends with the attribution lines, gives instructions that no longer apply, edit it instead of adding another, unless it records what the maintainer decided: write the whole new comment to a file and run `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`. The ID is the number at the end of the address that `read-record.ts` prints with each comment. If there is nothing to say, skip the comment.
@@ -143,7 +140,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 - work outside this issue, such as the same pattern elsewhere or a bug nearby
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
-- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that runs the same way every time and so belongs in a script ([Scripts](../../../docs/CODE.md#scripts))
+- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../../../docs/CODE.md#scripts)
 - whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
@@ -176,7 +173,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 - Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
 - Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
-- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the others by hand for what the conflict touched: `npm run db:check` for `worker/schema.ts` or `migrations/`, `npm run openapi:lint` for `openapi.yml`, and `actionlint` for a workflow.
+- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the hook's [other three](../../../docs/CONTRIBUTING.md#tests-and-checks) by hand for what the conflict touched.
 - Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
 ## Screenshots
