@@ -322,18 +322,24 @@ describe("同期ボタンを押した結果", () => {
     expect(seen).toEqual([null, "failed", null]);
   });
 
-  it("送れなくてできなかったのなら、送れたら消す(送れていない知らせが消えたとたんに、古い結果が出ないように)", async () => {
-    const { syncStatus, watch, flushSync } = await load();
-    const seen = watch(() => syncStatus.result);
-    syncStatus.setFailing(true);
-    syncStatus.showResult("notSent");
-    // 送り直しても、また送れなかった
-    syncStatus.setFailing(true);
-    flushSync();
-    syncStatus.setFailing(false);
-    flushSync();
-    expect(seen).toEqual([null, "failed", null]);
-  });
+  it.each([
+    ["送れなくて", true, "failed"],
+    ["オフラインで送れなくて", false, "offline"],
+  ])(
+    "%sできなかったのなら、送れたら消す(送れていない知らせが消えたとたんに、古い結果が出ないように)",
+    async (_, onLine, result) => {
+      const { syncStatus, watch, flushSync } = await load(onLine);
+      const seen = watch(() => syncStatus.result);
+      syncStatus.setFailing(true);
+      syncStatus.showResult("notSent");
+      // 送り直しても、また送れなかった
+      syncStatus.setFailing(true);
+      flushSync();
+      syncStatus.setFailing(false);
+      flushSync();
+      expect(seen).toEqual([null, result, null]);
+    },
+  );
 
   it("送れなくてできなかったのなら、ほかのタブ・Service Worker が全部送り終えたと分かったときも消す", async () => {
     const { syncStatus } = await load();
@@ -356,6 +362,27 @@ describe("同期ボタンを押した結果", () => {
     syncStatus.setFailing(false);
     await syncStatus.refresh();
     expect(syncStatus.result).toBe("failed");
+  });
+
+  it("オンラインでできなかったら、後でオフラインになっても、オフラインのためとはしない", async () => {
+    const { syncStatus } = await load();
+    syncStatus.showResult("notReceived");
+    browser.dispatch("offline");
+    expect(syncStatus.result).toBe("failed");
+  });
+
+  it("オフラインでできなかったら、オフラインとし、オンラインに戻っても、次に受け取れるまで消さない(戻った後の同期も、できないことがあるため)", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.result);
+    browser.dispatch("offline");
+    syncStatus.showResult("notReceived");
+    flushSync();
+    browser.dispatch("online");
+    flushSync();
+    expect(seen).toEqual([null, "offline"]);
+    syncStatus.received();
+    flushSync();
+    expect(seen).toEqual([null, "offline", null]);
   });
 
   it("受け取れても、できた結果は消さない(しばらくしたら消える)", async () => {

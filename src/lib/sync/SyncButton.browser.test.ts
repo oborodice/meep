@@ -38,6 +38,8 @@ const button = page.getByRole("button", { name: "同期" });
 // 同期ボタンを押した結果の知らせ(控えめな囲みの中)
 const result = page.getByRole("status");
 
+const FAILED = "同期できませんでした。自動で再度同期します。";
+
 // 結果がないこと。結果はしばらくすると消える(NOTICE_SHOWN_MS)ため、消える前に確かめる
 async function expectNoResult() {
   await expect.element(result, { timeout: NOTICE_SHOWN_MS / 2 }).toBeEmptyDOMElement();
@@ -56,8 +58,8 @@ function pendingSync() {
 
 it.each<[string, SyncOutcome, string]>([
   ["できた", "done", "同期しました。"],
-  ["送れなくてできなかった", "notSent", "同期できませんでした。"],
-  ["受け取れなくてできなかった", "notReceived", "同期できませんでした。"],
+  ["送れなくてできなかった", "notSent", FAILED],
+  ["受け取れなくてできなかった", "notReceived", FAILED],
 ])("押したら同期し、終わったら%sことを結果に出す", async (_, outcome, message) => {
   const finish = pendingSync();
   await render(SyncButton);
@@ -94,17 +96,17 @@ it("できなかった結果は、時間がたっても消さず、もう一度�
   // ボタンは、同期を待ち終えてすぐ結果を出す(先に待ち始めたほうが先に動く)
   await vi.mocked(syncNow).mock.results[0]!.value;
   await tick();
-  expect(result.element()).toHaveTextContent("同期できませんでした。");
+  expect(result.element()).toHaveTextContent(FAILED);
   vi.advanceTimersByTime(NOTICE_SHOWN_MS);
   await tick();
-  expect(result.element()).toHaveTextContent("同期できませんでした。");
+  expect(result.element()).toHaveTextContent(FAILED);
   // 続けて押す・待つ道具は、本物の時計を使う
   vi.useRealTimers();
   finish = pendingSync();
   await button.click();
   await expectNoResult();
   finish("notReceived");
-  await expect.element(result).toHaveTextContent("同期できませんでした。");
+  await expect.element(result).toHaveTextContent(FAILED);
 });
 
 // アイコンが回っているか(付けたクラスではなく、動きが本当に動いているかで見る)
