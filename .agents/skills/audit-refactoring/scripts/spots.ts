@@ -11,8 +11,8 @@ import {
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code-files.ts";
+import { printList } from "../../audit/scripts/print-list.ts";
 import { commentsOf } from "../../audit/scripts/tokens.ts";
-import { printList } from "./print-list.ts";
 import {
   child,
   children,

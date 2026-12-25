@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { printedUnder } from "../../audit/scripts/test/printed.ts";
 import { repository } from "../../audit/scripts/test/repository.ts";
 import { main } from "./unused.ts";
-import { printedUnder } from "./test/printed.ts";
 
 function run(code: Record<string, string>): number {
   const { shell, readFile } = repository(code);

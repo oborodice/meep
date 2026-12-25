@@ -1,7 +1,16 @@
 import { spawn } from "node:child_process";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { MINUTE_MS } from "#shared/time";
-import { edit, reloadWithServiceWorker, sendMemos, shown, startServer } from "./app.ts";
+import {
+  addCategory,
+  edit,
+  goTo,
+  notices,
+  reloadWithServiceWorker,
+  sendMemos,
+  shown,
+  startServer,
+} from "./app.ts";
 import { openSmallPage, startSmallServer } from "./test/small-page.ts";
 
 vi.mock("node:child_process", { spy: true });
@@ -118,6 +127,46 @@ describe("画面とサーバを使う", () => {
     const edited = edit(page.tab, "来ないメモ", "直した");
     vi.setSystemTime(Date.now() + MINUTE_MS);
     await expect(edited).rejects.toThrow('No memo "来ないメモ" on the screen');
+  });
+
+  describe.each([
+    ["広い画面では、並んでいるメニューから", 1280, ""],
+    ["狭い画面では、メニューを引き出してから", 400, "hidden"],
+  ])("%s", (_, width, hidden) => {
+    beforeEach(async () => {
+      const { tab } = page;
+      const before = tab.viewportSize()!;
+      onTestFinished(() => tab.setViewportSize(before));
+      await tab.setViewportSize({ width, height: 720 });
+      // 初めの画面の名前は、移る先の名前を含むもの(含むだけで、着いたとみなさないように)
+      await page.show(`
+        ${hidden && `<button aria-label="メニュー" onclick="menu.hidden = false">≡</button>`}
+        <nav id="menu" aria-label="メニュー" ${hidden}>
+          <a href="#1" onclick="setTimeout(() => (here.textContent = 'ゴミ箱'), 100)">ゴミ箱</a>
+          <a href="#2">ゴミ箱の中</a>
+          <button onclick="field.hidden = false">カテゴリを追加</button>
+          <input id="field" aria-label="カテゴリの名前" hidden onchange="setTimeout(() => (here.textContent = value), 100)">
+        </nav>
+        <h1 id="here">ゴミ箱と買い物</h1>`);
+    });
+
+    it("その名前の画面に移り、着くまで待つ", async () => {
+      await goTo(page.tab, "ゴミ箱");
+      expect(await page.tab.locator("h1").textContent()).toBe("ゴミ箱");
+    });
+
+    it("カテゴリを作り、その画面に着くまで待つ", async () => {
+      await addCategory(page.tab, "買い物");
+      expect(await page.tab.locator("h1").textContent()).toBe("買い物");
+    });
+  });
+
+  it("画面の下に出ている知らせを、上から、続く空白を詰めて返す。読み上げだけのものは入らない", async () => {
+    await page.show(`<div class="toast">
+      <div role="status"><div class="alert">送れません。<br><button>再送信</button></div></div>
+      <div role="status"><div class="alert">削除しました。</div></div>
+      <div role="status">読み上げだけ</div></div>`);
+    expect(await notices(page.tab)).toEqual(["送れません。 再送信", "削除しました。"]);
   });
 
   it("Service Worker が動き出すのを待ってから読み直すので、読み直した画面には付いている", async () => {

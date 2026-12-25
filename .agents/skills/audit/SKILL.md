@@ -23,6 +23,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
   - `security`: attackers, secrets and what self-hosters install
   - `sync`: failed requests, and several devices, tabs and versions
   - `tests`: what the tests and CI let through, and tests that are unsteady, slow or can't fail
+  - `usability`: what someone sees and has to understand: wording, sizes, both themes, waiting, failures and older browsers
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.
 - `dry-run`: post nothing on GitHub. Do every step, and put the issues and the record in your report instead.
 

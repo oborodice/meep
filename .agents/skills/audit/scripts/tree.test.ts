@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { child, isFunction, literal, nameOf, treeOf, visit, type Node } from "./tree.ts";
+import {
+  child,
+  isFunction,
+  literal,
+  nameOf,
+  treeOf,
+  visit,
+  writtenParts,
+  type Node,
+} from "./tree.ts";
 
 // TypeScript の1行にある、初めの type の節
 function find(source: string, type: string): Node | undefined {
@@ -46,6 +55,11 @@ it("nameOf は、識別子と、既定値付きの引数の名前を返す", () 
   expect(nameOf(find("a;", "Identifier"))).toBe("a");
   expect(nameOf(find("function f(b = 1) {}", "AssignmentPattern"))).toBe("b");
   expect(nameOf(find("a.b;", "MemberExpression"))).toBeUndefined();
+});
+
+it("writtenParts は、テンプレートの、値の間に書いてある部分を返す", () => {
+  const template = find("`a${1}b\\n${2}`;", "TemplateLiteral")!;
+  expect(writtenParts(template)).toEqual(["a", "b\n", ""]);
 });
 
 it("literal は、書いてあるとおりの値を返す。ほかの式なら undefined", () => {
