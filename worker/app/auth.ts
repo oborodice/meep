@@ -108,6 +108,14 @@ app.post("/sign-out", async (c) => {
   return c.body(null, 204);
 });
 
+// ブラウザに、このサイトのキャッシュを消させる。今の応答はどれも覚えさせないが(../index.ts)、覚えさせていた前の版の応答が残っているため。
+// サインアウトの応答には付けない。ブラウザは、キャッシュ全体(ほかのサイトの分も)を見終えるまで応答を画面に渡さず、
+// 端末のメモを消すのが、それだけ遅れるため
+app.post("/clear-cache", (c) => {
+  c.header("Clear-Site-Data", '"cache"');
+  return c.body(null, 204);
+});
+
 // 端末トークンがない・知らない・期限切れなら 401 を返す(リダイレクトはしない。裏で送っているときに気付けるように)
 export const requireDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, TOKEN_COOKIE);

@@ -3,8 +3,8 @@ import { expect, it } from "vitest";
 import { currentBuild } from "../test/build";
 import app from "./index";
 
-// サインインせずに使えるのは、サインインとサインアウトだけ
-const PUBLIC = ["POST /auth/sign-in", "POST /auth/sign-out"];
+// サインインせずに使えるのは、サインイン・サインアウトと、サインアウトした後にブラウザのキャッシュを消すのだけ
+const PUBLIC = ["POST /auth/sign-in", "POST /auth/sign-out", "POST /auth/clear-cache"];
 
 // 登録した API の全部(後から足したものも、ここに自動で入る)。
 // Hono は、1つの API を、値の確かめ等の処理ごとに一覧に載せるため、重なりを除く

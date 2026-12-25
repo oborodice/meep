@@ -61,7 +61,11 @@ function timeoutSignal(ms: number): AbortSignal {
 // 画面用の API を呼ぶ(path は /api/app より後)。どの呼び出しにも、この画面の版の印を付け、timeoutMs で打ち切る
 function call(
   path: string,
-  init: Omit<RequestInit, "headers" | "signal"> & { headers?: Record<string, string> } = {},
+  // keepalive は、サーバの型(worker/ もこのファイルの型を使う)にはないため、書き足す
+  init: Omit<RequestInit, "headers" | "signal"> & {
+    headers?: Record<string, string>;
+    keepalive?: boolean;
+  } = {},
   timeoutMs = API_TIMEOUT_MS,
 ): Promise<Response> {
   return fetch(`${APP_API}${path}`, {
@@ -228,4 +232,10 @@ export function signIn(passphrase: string): Promise<Response> {
 // サインアウトする。サーバがこの端末の行と、端末トークンの Cookie を消す
 export function signOut(): Promise<Response> {
   return call("/auth/sign-out", { method: "POST" });
+}
+
+// ブラウザに、このサイトのキャッシュを消させる(サインアウトの後に呼ぶ。worker/app/auth.ts)。
+// 消し終えるまで応答が届かず、その間に画面を読み込み直す・閉じるため、画面がなくなっても続けさせる(keepalive)
+export function clearCache(): Promise<Response> {
+  return call("/auth/clear-cache", { method: "POST", keepalive: true });
 }

@@ -35,7 +35,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 `worker/index.ts`, `worker/app/`, `worker/v1/`.
 
-- **8.2.1, 8.3.1**: Every route but signing in, signing out and the health check needs the device token or `API_TOKEN`, enforced in the Worker. Read the order in which the middleware and routes are registered, and try an odd path or method: a trailing slash, doubled slashes, capitals, `HEAD`, `OPTIONS`.
+- **8.2.1, 8.3.1**: Every route but signing in, signing out, clearing the browser's cache after it and the health check needs the device token or `API_TOKEN`, enforced in the Worker. Read the order in which the middleware and routes are registered, and try an odd path or method: a trailing slash, doubled slashes, capitals, `HEAD`, `OPTIONS`.
 - **8.2.2, 8.2.3, 15.3.1**: Each response holds only what its caller needs: nothing in the trash or deleted through `/api/v1`, no internal columns, no contents behind a deletion mark.
 - **15.3.3, 2.2.3**: A request changes only the fields meant to be changed, and combinations are checked: what `changed` names, a category that is gone, an ID that exists already, the same image in two memos.
 - **2.2.1, 2.2.2, 1.4.2, 15.3.5**: Every parameter, query, header and body is checked in the Worker for type, length and range, whatever the app checked before. Try the largest integer, a date far in the future, an empty body, lone surrogates and a NUL.

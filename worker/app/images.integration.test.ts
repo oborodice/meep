@@ -108,13 +108,6 @@ describe("置く(PUT)と返す(GET)", () => {
     expect(await bytesOf(await getImage(`${id}/thumb`))).toEqual(first);
   });
 
-  it("返すときは、ブラウザにも共有のキャッシュにも覚えさせない(端末の保存に残すため)", async () => {
-    const id = newId();
-    await putImage(`${id}/thumb`, webp());
-    const res = await getImage(`${id}/thumb`);
-    expect(res.headers.get("cache-control")).toBe("private, no-store");
-  });
-
   it("置いていない画像は 404(知らない URL と同じ形)", async () => {
     const id = newId();
     const res = await getImage(`${id}/large`);

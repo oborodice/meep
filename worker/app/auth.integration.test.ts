@@ -273,6 +273,17 @@ describe("サインアウト", () => {
   });
 });
 
+describe("ブラウザのキャッシュを消す", () => {
+  it("サインアウトした後(Cookie なし)に呼べて、キャッシュだけを消させる(端末の保存や Service Worker は消させない)", async () => {
+    const res = await exports.default.fetch("https://meep.test/api/app/auth/clear-cache", {
+      method: "POST",
+      headers: withToken(),
+    });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("clear-site-data")).toBe('"cache"');
+  });
+});
+
 // 数え方そのものは sign-in-throttle.integration.test.ts。ここでは、サインインにつないでいることを確かめる
 describe("総当たり対策", () => {
   async function fail(times: number, ip: string): Promise<void> {

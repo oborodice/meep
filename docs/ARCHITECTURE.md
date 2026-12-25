@@ -47,7 +47,7 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 
 - The UI reads and writes only local data (IndexedDB) through the memo and category stores, and every change goes through the outbox. No online/offline branches, no direct server calls from components.
 - One entry point each: IndexedDB only in `shared/db.ts` (apart from the existence check in `storage-usable.ts`), the network only in `shared/api.ts`, page reloads only through `reloadPage` (`src/lib/reload.ts`).
-- Images live on the device only in IndexedDB: image responses stay `Cache-Control: private, no-store`, and the Service Worker never caches `/api/`.
+- Memos and images live on the device only in IndexedDB, so that signing out deletes them all: every `/api/` response stays `Cache-Control: private, no-store`, and the Service Worker never caches `/api/`.
 - Every attached image is redrawn through a canvas before upload (`resize.ts`), which strips EXIF such as location; small images too.
 - Which category a memo is in is decided only by `categoryOf` and `inCategory` (`shared/memo.ts`), in the UI and in `/api/v1`: a memo whose category was deleted counts as uncategorized.
 - Old and new versions run side by side in different tabs during an update. When the message format of a `BroadcastChannel` (`meep-memos`, `meep-categories`, `meep-db-delete-failed`) changes, rename the channel. Keep shared lock names such as `meep-send`.

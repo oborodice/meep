@@ -46,6 +46,17 @@ async function tellServer(): Promise<
   }
 }
 
+// 前の版が覚えさせた応答(メモの本文も入っている)を、ブラウザのキャッシュから消させる。
+// できなくても、記録に出すだけにする(端末のメモは消えていて、残るのは前の版の分だけ。次のサインアウトでまた消させる)
+async function clearBrowserCache(): Promise<void> {
+  try {
+    const response = await api.clearCache();
+    if (!response.ok) throw new Error(`Failed to clear the cache (${response.status})`);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 export type Unsent = Extract<SignOutResult, { kind: "unsent" }>;
 
 // 全てのタブの編集を端末に書き終えるのを待ってから、送れていないものを数える(残らなければ undefined)。
@@ -119,6 +130,10 @@ export async function signOut({ confirmed }: { confirmed?: Unsent } = {}): Promi
     console.error(error);
     return { kind: "failed" };
   }
+
+  // キャッシュが大きいと、消し終えるまで何秒もかかる。端末のメモを消した後に送るのは、その間に閉じられても、メモを端末に残さないため。
+  // 待たないのは、画面に出ているメモ(ほかのタブの分も)を、すぐに消すため
+  void clearBrowserCache();
 
   // ほかのタブは、この印が変わったのを見て読み込み直す(session.svelte.ts)
   session.signedOut();

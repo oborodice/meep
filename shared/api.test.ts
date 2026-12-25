@@ -3,6 +3,7 @@ import { BUILD_HEADER, BUILD_ID } from "./build";
 import { useFakeTimeouts } from "./test/fake-timeouts";
 import { memo, memoImage } from "./test/memo";
 import {
+  clearCache,
   deleteCategory,
   deleteMemo,
   getCategories,
@@ -190,6 +191,13 @@ it("サインアウトは、中身なしで POST する", async () => {
   const [url, init] = lastCall();
   expect(url).toBe("/api/app/auth/sign-out");
   expect(init).toEqual({ method: "POST", headers: BUILD });
+});
+
+it("キャッシュを消させるときは、画面を閉じても続くように POST する", async () => {
+  await clearCache();
+  const [url, init] = lastCall();
+  expect(url).toBe("/api/app/auth/clear-cache");
+  expect(init).toEqual({ method: "POST", keepalive: true, headers: BUILD });
 });
 
 it.each([
