@@ -1,6 +1,6 @@
 import { realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { realShell, runOrThrow } from "./shell.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 
@@ -44,6 +44,18 @@ describe("本物のシェル(realShell)", () => {
     const failing = node('console.error("理由"); process.exit(1)');
     expect(() => realShell.read(...failing)).toThrow(/^理由$/m);
   });
+
+  it.each(["CLICOLOR_FORCE", "GH_FORCE_TTY"])(
+    "read と attempt は、色を付けさせる %s だけを除いて、環境変数を渡す",
+    (name) => {
+      onTestFinished(() => void vi.unstubAllEnvs());
+      vi.stubEnv(name, "1");
+      vi.stubEnv("SHELL_TEST", "値");
+      const command = node(`console.log(process.env.${name} + " " + process.env.SHELL_TEST)`);
+      expect(realShell.read(...command)).toBe("undefined 値");
+      expect(realShell.attempt(...command).output).toBe("undefined 値\n");
+    },
+  );
 });
 
 it("runOrThrow は、成功すれば何も投げず、失敗すれば、動かしたコマンドを挙げて投げる", () => {

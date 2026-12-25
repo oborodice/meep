@@ -21,7 +21,7 @@ interface Use {
 
 // 同じものは1つにまとめる。読み取れない行は unread に入れる
 function findUses(shell: Shell): { uses: Use[]; unread: string[] } {
-  const found = shell.read("git", ["grep", "-n", "uses:", "--", ...FILES]);
+  const found = shell.read("git", ["grep", "--no-color", "-n", "uses:", "--", ...FILES]);
   const uses = new Map<string, Use>();
   const unread: string[] = [];
   for (const match of found.split("\n")) {

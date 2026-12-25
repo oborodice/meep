@@ -3,7 +3,8 @@ import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import { main } from "./action-pins.ts";
 
-const GREP = "git grep -n uses: -- .github/*.yml .github/*.yaml *action.yml *action.yaml";
+const GREP =
+  "git grep --no-color -n uses: -- .github/*.yml .github/*.yaml *action.yml *action.yaml";
 const SHA = "a".repeat(40);
 const OTHER = "b".repeat(40);
 const TAG = "gh api repos/o/act/commits/refs/tags/v1.2.0";

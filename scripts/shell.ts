@@ -24,9 +24,18 @@ export interface Shell {
 // 超えるとコマンドは途中で止められ、落ちたのと見分けられない
 const MAX_OUTPUT = 256 * 1024 * 1024;
 
+// 出力を受け取るコマンドに渡す環境変数。使う人が色を付けさせる設定(ここで除く2つ)をしていると、
+// gh は、読むのがスクリプトでも JSON に色を付け、JSON として読めなくなる
+const envWithoutForcedColor = (): NodeJS.ProcessEnv => ({
+  ...process.env,
+  CLICOLOR_FORCE: undefined,
+  GH_FORCE_TTY: undefined,
+});
+
 function read(command: string, args: string[], cwd?: string): string {
   return execFileSync(command, args, {
     cwd,
+    env: envWithoutForcedColor(),
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: MAX_OUTPUT,
@@ -36,6 +45,7 @@ function read(command: string, args: string[], cwd?: string): string {
 function attempt(command: string, args: string[], cwd?: string): Attempt {
   const { status, signal, stdout, stderr } = spawnSync(command, args, {
     cwd,
+    env: envWithoutForcedColor(),
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: MAX_OUTPUT,

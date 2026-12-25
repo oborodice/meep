@@ -11,8 +11,8 @@ beforeEach(() => {
 });
 
 const TAGS = "git tag --list v*";
-const NAMES = (commit: string) => `git grep -hoE ["'\`]meep[^"'\`]*["'\`] ${commit} `;
-const VERSION = (commit: string) => `git grep -hoE DB_VERSION = [0-9]+ ${commit} `;
+const NAMES = (commit: string) => `git grep --no-color -hoE ["'\`]meep[^"'\`]*["'\`] ${commit} `;
+const VERSION = (commit: string) => `git grep --no-color -hoE DB_VERSION = [0-9]+ ${commit} `;
 
 // 版 v1 と今が同じリポジトリ。answers で、違うところだけを変える
 const shellFor = (answers: Record<string, string> = {}) =>
