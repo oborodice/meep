@@ -17,7 +17,7 @@ Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It p
 
 Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
 
-- Issues and pull requests, closed ones and their comments included: those the record links to, and those that touched the same code. `gh pr list --state all --search <commit>` finds the pull request a commit came from.
+- Issues and pull requests, closed ones and their comments included: those the record links to, and those that touched the same code. `gh pr list --state all --search <commit>` finds the pull request a commit came from, and `node scripts/find-issues.ts '<word>' '<word>'…` the issues that hold any of the words.
 - The repository: `git log` and `git blame`, the commit messages, `docs/` and the comments in the code.
 
 Look only for what is missing; this is not a reading list for every issue. The early work left little, because it was done before the project used pull requests and issues. When you find nothing, go by the code as it stands and say so under "Decisions" in the pull request body, instead of guessing a reason.
@@ -148,7 +148,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
 
-First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
+First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). When an open issue or pull request already covers the problem, comment there with what you found instead of opening another, or only link it when it already says everything. Open none either for what an issue closed as not planned decided, unless its reason no longer holds. When the problem was fixed and closed but is back, open a new issue that names the old one. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 
