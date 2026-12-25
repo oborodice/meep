@@ -1,0 +1,1 @@
+ALTER TABLE `memos` ADD `trash_received_at` integer;

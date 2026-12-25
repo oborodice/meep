@@ -8,21 +8,25 @@ import { currentSeq, withNextSeq } from "./seq";
 // どちらも、変わるたびに番号(seq)を振り、削除しても行を残して削除の印(deleted_at)を付け、差分として端末に伝える
 type SyncedTable = typeof memos | typeof categories;
 
-// since より後に変わった行を、番号の順に返す(削除したものも含む)。返す seq は、次に受け取るときの since に使う。
-// 番号と変更の印は端末に返さない(受け取りの位置は seq で伝える)
+// 端末に返さない列(受け取りの位置は seq で伝える)。trashReceivedAt は、メモにだけある
+type ServerOnly = "seq" | "changeTokens" | "trashReceivedAt";
+
+// since より後に変わった行を、番号の順に返す(削除したものも含む)。返す seq は、次に受け取るときの since に使う
 export async function changedSince<T extends SyncedTable>(
   db: DrizzleD1Database,
   table: T,
   since: number,
-): Promise<{ rows: Omit<T["$inferSelect"], "seq" | "changeTokens">[]; seq: number }> {
+): Promise<{ rows: Omit<T["$inferSelect"], ServerOnly>[]; seq: number }> {
   // 型は、受け取った表の行の形にする(drizzle は、表が決まっていない形からは、行の形を割り出せないため)
   const results = (await db
     .select()
     .from(table)
     .where(gt(table.seq, since))
-    .orderBy(table.seq)) as T["$inferSelect"][];
+    .orderBy(table.seq)) as (T["$inferSelect"] & { trashReceivedAt?: number | null })[];
   return {
-    rows: results.map(({ seq: _seq, changeTokens: _changeTokens, ...row }) => row),
+    rows: results.map(
+      ({ seq: _seq, changeTokens: _tokens, trashReceivedAt: _received, ...row }) => row,
+    ),
     seq: results.at(-1)?.seq ?? since,
   };
 }
