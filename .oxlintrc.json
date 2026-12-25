@@ -1,4 +1,4 @@
-// docs/ARCHITECTURE.md の決まりのうち、import と名前だけで分かるものを、変更のたびに確かめる。
+// docs/ARCHITECTURE.md の決まりのうち、import と名前だけで分かるものと、テストの書き間違い(最後の指定)を、変更のたびに確かめる。
 // 同じ規則が2つの files に合うと、後の指定が前の指定を丸ごと置き換える
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
@@ -175,10 +175,18 @@
     // テストは、偽物に差し替えたり、ほかの版のふりをしたりするため、じかに触ってよい
     {
       "files": ["**/*.test.ts", "**/test/**"],
+      // 指定すると既定のもの(前の3つ)が外れるため、合わせて書く
+      "plugins": ["unicorn", "typescript", "oxc", "vitest"],
       "rules": {
         "no-restricted-globals": "off",
         "no-restricted-imports": "off",
-        "no-restricted-properties": "off"
+        "no-restricted-properties": "off",
+        // 残っていても、テストが通ってしまう書き間違い。Vitest が自分で落とすものは、ここに入れない
+        // (.only だけは入れる。Vitest が落とすのは CI だけで、手元では、ほかのテストを黙って飛ばすため)
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-conditional-tests": "error",
+        "vitest/valid-expect-in-promise": "error"
       }
     }
   ]

@@ -20,10 +20,8 @@ const LINT_RULES = [
   "expect-expect",
   "no-conditional-expect",
   "no-standalone-expect",
-  "no-disabled-tests",
   "no-commented-out-tests",
   "valid-expect",
-  "valid-expect-in-promise",
   "require-awaited-expect-poll",
   "require-to-throw-message",
 ];
