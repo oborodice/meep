@@ -8,6 +8,7 @@ import {
   listsFor,
   MAX_DIFF_FOR_ONE,
   SPLIT_ITEMS_ABOVE,
+  partsCovering,
   partsFor,
   sectionsOf,
 } from "./choose.ts";
@@ -162,14 +163,15 @@ it("sectionsOf は、同じ見出しが2つあれば、初めのほうの項目�
   expect(() => sectionsOf("## Same\n\n- a\n\n## Same\n\n- b")).toThrow('two headings "Same"');
 });
 
+const group = (viewpoint: string, count: number, heading = "Any"): Group => ({
+  viewpoint,
+  heading,
+  because: ["a.ts"],
+  section: { intro: [], items: Array.from({ length: count }, (_, i) => `- **A${i}**: a`) },
+});
+const ALL = ["Tests", "Code", "Docs and wording"] as const;
+
 describe("partsFor", () => {
-  const group = (viewpoint: string, count: number, heading = "Any"): Group => ({
-    viewpoint,
-    heading,
-    because: ["a.ts"],
-    section: { intro: [], items: Array.from({ length: count }, (_, i) => `- **A${i}**: a`) },
-  });
-  const ALL = ["Tests", "Code", "Docs and wording"] as const;
   const names = (groups: Group[], size: number, lists: Parameters<typeof partsFor>[0] = [...ALL]) =>
     partsFor(lists, groups, size).map(({ name }) => name);
 
@@ -221,5 +223,23 @@ describe("partsFor", () => {
   it("上限を超えた項目が1つの観点だけなら、分けない", () => {
     const groups = [group("bugs", 60, "One"), group("bugs", 60, "Two")];
     expect(names(groups, 1)).toEqual(["lists", "audit"]);
+  });
+});
+
+describe("partsCovering", () => {
+  it("一覧か見出しのどれかを受け持つものだけを返す", () => {
+    const groups = [group("bugs", 1), group("sync", 1, "Other")];
+    const parts = partsFor([...ALL], groups, MAX_DIFF_FOR_ONE + 1);
+    const covering = (...args: [Parameters<typeof partsFor>[0], Group[]]) =>
+      partsCovering(parts, ...args).map(({ name }) => name);
+    expect(covering(["Tests", "Code"], [])).toEqual(["tests", "code"]);
+    expect(covering([], [group("sync", 1, "Other")])).toEqual(["audit"]);
+    expect(covering([], [group("bugs", 1, "Other"), group("sync", 1)])).toEqual([]);
+  });
+
+  it("いくつもの一覧を受け持つものを、そのうちの1つでも合えば返す", () => {
+    const parts = partsFor([...ALL], [group("bugs", SPLIT_ITEMS_ABOVE + 1)], 1);
+    const covering = partsCovering(parts, ["Docs and wording"], []);
+    expect(covering.map(({ name }) => name)).toEqual(["lists"]);
   });
 });

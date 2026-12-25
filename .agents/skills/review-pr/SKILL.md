@@ -1,15 +1,15 @@
 ---
 name: review-pr
-description: Review a pull request, or the commits of a branch that has none yet, and report what is wrong with it, with evidence. Changes and posts nothing. Use when given a pull request to review. Not for a change that you wrote yourself.
+description: Review a pull request, or the commits of a branch that has none yet, and report what is wrong with it, with evidence. Changes and posts nothing. Use when given a pull request to review, or when work-issue asks for its review. Not for a change that you wrote yourself.
 argument-hint: "<pr> | --base <branch> [--part <name>]"
 context: fork
 ---
 
 # Review a pull request
 
-You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions.
+You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is the agent of work-issue that can't start others.
 
-Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages, and the issue it closes. You would look with the author's eyes.
+Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), and the issue it closes. You would look with the author's eyes.
 
 This skill only says how a review goes. What is right stands in [REVIEWING.md](../../../docs/REVIEWING.md), in the documents that [AGENTS.md](../../../AGENTS.md#documents) names for each kind of change, and in the checklists of the audit skills. Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported, the severity levels and the line for private findings hold here too. Only its bound on past issues and pull requests gives way to step 3. The scope is what changed and, for the list Code, the code right around it.
 
@@ -22,7 +22,7 @@ From the root of that checkout, run `node .claude/skills/review-pr/scripts/what-
 It prints the `git diff` that shows the change, the functions that the change made long, and then one of two things:
 
 - **What to read**: the lists of REVIEWING.md to apply, and the items of the audit checklists that fit the changed files. Leave none of them out, and go on with step 2.
-- **Briefs**, when the change is too large for one agent: start an agent for each, all at once. Then put their reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you can't start agents, take the parts yourself and say so in the report: steps 1 and 2 for each part with its `--part`, one after the other, and only then steps 3 and 4, once for all of them.
+- **Briefs**, when the change is too large for one agent (or `--briefs` asks for them): start an agent for each, all at once. Then put their reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you can't start agents, take the parts yourself and say so in the report: steps 1 and 2 for each part with its `--part`, one after the other, and only then steps 3 and 4, once for all of them.
 
 When it stops with an error, answer with its message, unless you can remove the cause without changing anything in the checkout.
 
@@ -41,13 +41,13 @@ Reading alone misses much. At the places that matter most, such as those where a
 
 - Tests: [break the changed code](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) and see whether its tests notice. Choose other breaks than the obvious ones, which the author has tried.
 - Documents: run the commands and examples that changed, word for word, and compare what they do with what the text says.
-- Code: run it with the input that you doubt.
+- Code: run it with the input that you doubt. When the change means to keep the behavior, run the old and the new side by side.
 
 Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.ts add --at <the diff's second commit> review-<part>` (`review-all` without a part) prints the commit, then the worktree's path, and `… worktrees.ts remove <path>` takes it away at the end. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app. Other files go in a folder of your scratchpad named after the pull request or branch and your part, since the agents with the other parts may share the scratchpad.
 
 ## 3. Compare with the decisions
 
-Now read why the change is as it is: run the script of step 1 again with `--decisions` added, and read the pull request's comments and the issue that the change closes. When the script says that no decisions were written down, take the commit messages instead and say so.
+Now read why the change is as it is: run the script of step 1 again with `--decisions` added, and read the issue that the change closes and the pull request's comments and reviews: `node .claude/skills/work-issue/scripts/read-record.ts <issue> <pr>` prints them all (without an issue, take `gh pr view <pr> --comments`). With `--base`, `gh pr list --head <branch>` finds the pull request; new work has none, so leave `<pr>` out. Its description may then be older than the change: what `--decisions` prints counts. That this names what earlier reviews found does no harm from here on. When `--decisions` finds none written down, take the commit messages instead and say so.
 
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
@@ -60,7 +60,7 @@ Give the report only to whoever started you, and post nothing. To a person, writ
 - what was reviewed: the two commits, and the lists or the part
 - each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with a whole checklist), with the list or the audit item that it breaks. Name an item with its viewpoint, such as `security M3`: the checklists share some numbers. When there is none, say that plainly.
 - the private findings and those in doubt, apart from the others and marked as not to be published
-- **Items**: for each pass, a line for every item and what you looked at or ran. Items that the change doesn't touch may share a line.
+- **Items**: for each pass, a line for every item and what you looked at or ran. Items that the change doesn't touch may share a line, and so may those of a list that you looked at and found clean.
 - **Unproven**, **For a person**, **Outside the viewpoint** and **The skill**, as in common.md. Outside your viewpoint is what you came across that belongs to another part.
 
 Posting is for whoever started you, and only when a person asks for it: the findings that aren't private or in doubt, as one comment on the pull request. Say so at the end of a report to a person.

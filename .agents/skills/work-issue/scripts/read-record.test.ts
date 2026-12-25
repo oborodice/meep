@@ -41,6 +41,14 @@ describe("readRecord", () => {
     });
   });
 
+  it("issue と PR のコメントには、書き直すときに要るアドレスも出す", () => {
+    const shell = fakeShell([]);
+    readRecord(shell, () => {}, "7", "8");
+    const views = shell.ran.filter((line) => line.includes(" view "));
+    const withAddress = expect.stringContaining("\\(.url)");
+    expect(views).toEqual([withAddress, withAddress]);
+  });
+
   it.each([
     ["レビューの本文", "reviews"],
     ["レビューのコメント", "comments"],

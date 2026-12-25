@@ -64,6 +64,7 @@ For the text within a section:
 For the content:
 
 - Accurate: each statement matches the code as it is now, including names, paths and commands. `npx vitest run markdown-commands.test.ts` checks that every script a command runs exists.
+- Nothing lost: each rule or check that the change removes stands somewhere else, where its reader is led, or is no longer needed.
 - Consistent with the rest of the docs: the same terms, heading style and table style.
 - Nothing repeated across sections or documents; link instead.
 - Links point at the most specific heading, and they all resolve: `npx vitest run markdown-links.test.ts` checks the relative ones, anchors included.
@@ -91,14 +92,14 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 A pull request needs a smoke test when it mainly changes how agents work:
 
-- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill, or AGENTS.md
+- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill or its scripts, or AGENTS.md
 - a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks, review, commit or write an issue
 
 Other changes to `docs/` need none: what the app does, a fact about the code, or a rule or step for only one part of the app or one kind of code, such as touch sizes or redrawing the icons. A pull request that changes only the repository's `scripts/` needs none either: those scripts have tests of their own, and the steps that call them stay the same.
 
 Before merging, the maintainer, or an agent session working with them, tries the change:
 
-- For an audit skill, run `audit` with `dry-run` on a viewpoint that passes through the changed text.
+- For an audit skill, run `audit` with `dry-run` on a viewpoint that passes through the changed text. When only a script and the lines that describe it changed, running that script on the real app or code is enough.
 - For review-pr, run it on a change with mistakes put in on purpose, some against the lists above and some that only an audit item names, and on one without. Its own worktree holds the reviewed change, not `origin/main`; the rest below applies as it stands.
 - For anything else, run work-issue once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens.
 

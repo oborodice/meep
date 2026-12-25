@@ -129,3 +129,13 @@ export function partsFor(lists: List[], groups: Group[], size: number): Part[] {
     })),
   ];
 }
+
+// parts のうち、lists か groups の見出しのどれかを受け持つもの
+export const partsCovering = (parts: Part[], lists: List[], groups: Group[]): Part[] =>
+  parts.filter(
+    (part) =>
+      part.lists.some((list) => lists.includes(list)) ||
+      part.groups.some(({ viewpoint, heading }) =>
+        groups.some((group) => group.viewpoint === viewpoint && group.heading === heading),
+      ),
+  );
