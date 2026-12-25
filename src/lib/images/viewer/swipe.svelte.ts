@@ -49,6 +49,17 @@ function zoomed(): boolean {
   return (window.visualViewport?.scale ?? 1) > 1;
 }
 
+// 拡大していなければ、指1本の動きは全部こちらで受け、指2本の拡大だけをブラウザに任せる
+// (縦の動きを任せると、下に払ったときに、後ろのページのスクロールや、引っ張って読み込み直す動きになり、払いが途中で止まる)。
+// 拡大している間は、拡大した画像を見回せるよう、ブラウザに全部任せる
+function switchTouchAction(element: HTMLElement, signal: AbortSignal) {
+  const update = () => {
+    element.style.touchAction = zoomed() ? "auto" : "pinch-zoom";
+  };
+  update();
+  window.visualViewport?.addEventListener("resize", update, { signal });
+}
+
 export class Swipe {
   #offset = $state.raw(AT_REST);
   #dragging = $state(false);
@@ -76,13 +87,6 @@ export class Swipe {
       drag = null;
       this.#offset = AT_REST;
       this.#dragging = false;
-    };
-
-    // 拡大していなければ、指1本の動きは全部こちらで受け、指2本の拡大だけをブラウザに任せる
-    // (縦の動きを任せると、下に払ったときに、後ろのページのスクロールや、引っ張って読み込み直す動きになり、払いが途中で止まる)。
-    // 拡大している間は、拡大した画像を見回せるよう、ブラウザに全部任せる
-    const updateTouchAction = () => {
-      element.style.touchAction = zoomed() ? "auto" : "pinch-zoom";
     };
 
     const down = (e: PointerEvent) => {
@@ -144,14 +148,13 @@ export class Swipe {
       reset();
     };
 
-    updateTouchAction();
     const controller = new AbortController();
     const { signal } = controller;
     element.addEventListener("pointerdown", down, { signal });
     window.addEventListener("pointermove", move, { signal });
     window.addEventListener("pointerup", up, { signal });
     window.addEventListener("pointercancel", reset, { signal });
-    window.visualViewport?.addEventListener("resize", updateTouchAction, { signal });
+    switchTouchAction(element, signal);
     return () => controller.abort();
   };
 }
