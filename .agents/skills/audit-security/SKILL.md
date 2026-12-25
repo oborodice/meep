@@ -45,10 +45,11 @@ Most items are settled by reading. When one depends on what really happens, use 
 
 ### The scripts
 
-These look up what is the same in every audit. They change nothing in the repository or on GitHub, and don't say whether what they print is right: that is yours to judge. When one says that something can't be read, report the item as not checked.
+These look up what is the same in every audit. They change nothing in the repository, on GitHub or on Cloudflare, and don't say whether what they print is right: that is yours to judge. When one says that something can't be read, report the item as not checked.
 
 - **Response headers**: [build the app](../audit/running-the-app.md#build-it), then run `node .claude/skills/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, signed in and not, and prints their headers.
 - **What gets deployed**: `node .claude/skills/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
+- **What a deploy sends**: [`rehearse.ts`](../audit-operations/SKILL.md#the-scripts) of the operations audit runs the real `cf deploy` against a made-up Cloudflare on this machine, and prints the settings, the bindings and the secrets that arrived. Run its `start next` in an empty folder of yours, write made-up secrets to `<folder>/clone/.dev.vars.production`, then run its `deploy`.
 - **Secret files in the history**: `node .claude/skills/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.
 - **The Actions**: `node .claude/skills/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
 - **GitHub's settings and alerts**: `node .claude/skills/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository. The settings can change while you work: run it again before you report a finding about one.

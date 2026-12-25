@@ -11,7 +11,7 @@ The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS
 - **4.1.3, 15.3.4**: The address that is counted comes from something only Cloudflare sets. Try IPv6 forms, a missing header and one sent by the client.
 - **6.2.1, 6.2.4, 6.2.12**: A short, common or leaked passphrase is refused, or the self-hoster is at least warned where they set it. The same for `API_TOKEN` and for guesses at it.
 - **6.3.2, 13.2.3**: Nothing deploys with the example values of `.dev.vars.example`, or with an empty secret that lets everyone in.
-- **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the passphrase is compared exactly as typed: nothing trims, cuts or changes it on the way, from `.dev.vars.production` to the comparison. Try every ASCII punctuation mark, alone, in pairs and before letters, with the code that reads the file in `npm run deploy`: the local server may read it differently.
+- **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the passphrase is compared exactly as typed: nothing trims, cuts or changes it on the way, from `.dev.vars.production` to the comparison. Try every ASCII punctuation mark, alone, in pairs and before letters, in a [rehearsed deploy](SKILL.md#the-scripts): the local server may read the file differently. Give each value a name of its own in the file; one deploy shows them all.
 - **6.2.6, 6.2.7**: The field hides what is typed, and pasting and password managers work.
 - **6.2.2, 6.4.3**: INSTALL.md says how to change either secret, or replace a forgotten one, and what that does to signed-in devices.
 - **6.3.3**: One factor is all it takes. The reference asks for two, or a written reason with what makes up for it.

@@ -165,10 +165,22 @@ it("デプロイした版と、当てたマイグレーションを出す", () =
   expect(vi.mocked(console.log).mock.lastCall?.[0]).toContain("the clone's others: none");
 });
 
-it("D1 がまだなければ、そう出す", () => {
+it("何もまだなければ、そう出す", () => {
   putClone();
   main([folder, "deploy"], fakeShell([]), run);
-  expect(vi.mocked(console.log).mock.lastCall?.[0]).toContain("D1:          none");
+  expect(vi.mocked(console.log).mock.lastCall?.[0]).toContain(
+    "Workers:     none\nD1:          none\nR2:          none",
+  );
+});
+
+it("できていた Worker と R2 も出す", () => {
+  putClone();
+  const account = { workers: ["meep"], databases: [], buckets: ["meep-images", "b"] };
+  writeFileSync(join(folder, "account.json"), JSON.stringify(account));
+  main([folder, "deploy"], fakeShell([]), run);
+  const text = vi.mocked(console.log).mock.lastCall?.[0];
+  expect(text).toContain("Workers:     meep\n");
+  expect(text).toContain("R2:          meep-images, b");
 });
 
 it("起こすことを、代わりのコマンドに伝える", () => {

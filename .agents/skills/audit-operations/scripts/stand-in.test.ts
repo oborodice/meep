@@ -7,6 +7,7 @@ import { realShell } from "../../../../scripts/shell.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import {
   ANSWER_NO_ENV,
+  CF_ENV,
   commandsFile,
   FAIL_AFTER_ENV,
   FAIL_ENV,
@@ -14,22 +15,17 @@ import {
   NTH_ENV,
   readAccount,
   SKIP_ENV,
+  writeAccount,
 } from "./stand-in.ts";
 
-const COMMIT = "0123456789abcdef";
 // 1つ目にできた D1 の ID
 const ID = "00000000-0000-4000-9000-000000000000";
 const LIST = ["d1", "list", "--name", "meep", "--quiet"];
 let folder: string;
 
-// 写しの中で動く。デプロイが読むビルドの出力と、取り出したコミットを置く
+// 写しの中で動く
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "stand-in-test-"));
-  const output = join(folder, "clone/.cloudflare/output/v1/workers/default");
-  mkdirSync(output, { recursive: true });
-  writeFileSync(join(output, "worker.config.json"), '{"env":{"DB":{"name":"meep-work"}}}');
-  mkdirSync(join(folder, "clone/.git"));
-  writeFileSync(join(folder, "clone/.git/HEAD"), `${COMMIT}\n`);
   mkdirSync(join(folder, "clone/node_modules/.bin"), { recursive: true });
   mkdirSync(join(folder, "bin"));
   writeFileSync(join(folder, "bin/cf"), "stand-in");
@@ -40,46 +36,59 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true }));
 
 const commands = () => readFileSync(commandsFile(folder), "utf8");
+// 渡した名前の D1 があるアカウントにする
+const putDatabases = (...databases: string[]) =>
+  writeAccount(folder, { workers: [], databases, buckets: [], deployed: null });
 // 本物の cf を動かしたコマンドの、cf に渡した引数
 const toRealCf = (ran: string[]) => ran.map((line) => line.split("node_modules/cf/bin/cf ")[1]);
 
-it("デプロイは --dry-run で確かめ、D1 の名前と、取り出してある版を覚える", () => {
+it("デプロイは作り物の API に任せ、成功しても、出した版を自分では決めない", () => {
   const shell = fakeShell([]);
   expect(main([folder, "cf", "deploy", "--prebuilt"], shell, {})).toBe(0);
-  expect(toRealCf(shell.ran)).toEqual(["deploy --prebuilt --dry-run"]);
-  expect(readAccount(folder)).toEqual({ databases: ["meep-work"], deployed: COMMIT });
+  expect(shell.ran).toEqual([
+    expect.stringMatching(new RegExp(`/made-up-api\\.ts ${folder} deploy --prebuilt$`)),
+  ]);
+  expect(readAccount(folder).deployed).toBeNull();
 });
 
-it("本物の cf が中で呼ぶコマンドは、代わりを通さない", () => {
+it("本物の cf は、外につながせず、中で呼ぶコマンドも代わりを通さない", () => {
   vi.stubEnv("PATH", `${join(folder, "bin")}:/usr/bin:/bin`);
   onTestFinished(() => void vi.unstubAllEnvs());
+  putDatabases("meep");
   const shell = fakeShell([]);
-  main([folder, "cf", "deploy"], shell, {});
-  expect(shell.ran[0]).toMatch(/^env PATH=\/usr\/bin:\/bin /);
+  main([folder, "cf", "d1", "migrations", "apply", ID], shell, {});
+  for (const [name, value] of Object.entries(CF_ENV)) {
+    expect(shell.ran[0]).toContain(`${name}=${value} `);
+  }
+  expect(shell.ran[0]).toContain(" DO_NOT_TRACK=1 ");
+  expect(shell.ran[0]).toContain(" PATH=/usr/bin:/bin ");
 });
 
-it("もう一度デプロイしても、D1 は増えない", () => {
-  main([folder, "cf", "deploy"], fakeShell([]), {});
-  main([folder, "cf", "deploy"], fakeShell([]), {});
-  expect(readAccount(folder).databases).toEqual(["meep-work"]);
-});
-
-it("デプロイが --dry-run で落ちたら、何も覚えずに失敗する", () => {
+it("デプロイが落ちたら、失敗する", () => {
   const shell = { ...fakeShell([]), run: () => false };
   expect(main([folder, "cf", "deploy"], shell, {})).toBe(1);
-  expect(readAccount(folder)).toEqual({ databases: [], deployed: null });
+});
+
+it("手で書いたアカウントに足りないものは、まだないとみなす", () => {
+  writeFileSync(join(folder, "account.json"), '{"databases":["meep"]}');
+  expect(readAccount(folder)).toEqual({
+    workers: [],
+    databases: ["meep"],
+    buckets: [],
+    deployed: null,
+  });
 });
 
 it("D1 の一覧は、本物と同じく、名前の一部が当たるものを返す", () => {
   main([folder, "cf", ...LIST], fakeShell([]), {});
   expect(console.log).toHaveBeenLastCalledWith("[]");
-  main([folder, "cf", "deploy"], fakeShell([]), {});
+  putDatabases("meep-work", "other");
   main([folder, "cf", ...LIST], fakeShell([]), {});
   expect(console.log).toHaveBeenLastCalledWith(JSON.stringify([{ uuid: ID, name: "meep-work" }]));
 });
 
 it("マイグレーションは、手元の、D1 ごとの置き場所に当てる", () => {
-  main([folder, "cf", "deploy"], fakeShell([]), {});
+  putDatabases("meep-work");
   const shell = fakeShell([]);
   main([folder, "cf", "d1", "migrations", "apply", ID], shell, {});
   expect(toRealCf(shell.ran)).toEqual([
@@ -88,12 +97,17 @@ it("マイグレーションは、手元の、D1 ごとの置き場所に当て�
 });
 
 it("2つある D1 は、ID で見分け、渡された引数も本物に渡す", () => {
-  const account = { databases: ["meep-work", "meep"], deployed: COMMIT };
-  writeFileSync(join(folder, "account.json"), JSON.stringify(account));
+  putDatabases("meep-work", "meep");
   const second = ID.replace(/0$/, "1");
   const shell = fakeShell([]);
   main([folder, "cf", "d1", "migrations", "apply", second, "--quiet"], shell, {});
   expect(toRealCf(shell.ran)[0]).toMatch(/ --quiet --local --persist-to .*\/account\/meep$/);
+});
+
+it("マイグレーションが落ちたら、失敗する", () => {
+  putDatabases("meep");
+  const shell = { ...fakeShell([]), run: () => false };
+  expect(main([folder, "cf", "d1", "migrations", "apply", ID], shell, {})).toBe(1);
 });
 
 it("ない D1 にマイグレーションを当てようとしたら、失敗する", () => {

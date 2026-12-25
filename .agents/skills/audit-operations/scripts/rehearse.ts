@@ -36,7 +36,8 @@ const USAGE = `usage: node .claude/skills/audit-operations/scripts/rehearse.ts <
        node .claude/skills/audit-operations/scripts/rehearse.ts <folder> update <release> [<what goes wrong>]
 start clones the repository into the empty <folder> at <release>, as a self-hoster would; ${NEXT} is the last commit.
 deploy and update run npm run deploy and npm run update there, with stand-ins for cf and mise,
-then print the commands that ran and what is left. Nothing reaches Cloudflare or GitHub.
+then print the commands that ran and what is left. Nothing reaches Cloudflare or GitHub:
+the real cf deploy talks to a made-up API on this machine, and what that got is printed too.
 What goes wrong, for the commands that begin with <command>, such as "cf deploy":
   --fail <command>        it fails, and does nothing
   --fail-after <command>  it does its work, then fails, as when the answer is lost
@@ -100,7 +101,7 @@ function start(shell: Shell, folder: string, release: string, run: Run): number 
 }
 
 function report(shell: Shell, folder: string, status: number): void {
-  const { databases, deployed } = readAccount(folder);
+  const { workers, databases, buckets, deployed } = readAccount(folder);
   const release = (commit: string) =>
     shell.read("git", ["-C", cloneFolder(folder), "describe", "--tags", "--always", commit]);
   const migrations = readdirSync(join(cloneFolder(folder), "migrations"))
@@ -119,7 +120,9 @@ ${readFileSync(commandsFile(folder), "utf8").trimEnd()}
 exit code:   ${status}
 clone:       ${release("HEAD")}
 deployed:    ${deployed ? release(deployed) : "nothing"}
-D1:          ${tables.join("\n             ") || "none"}`);
+Workers:     ${workers.join(", ") || "none"}
+D1:          ${tables.join("\n             ") || "none"}
+R2:          ${buckets.join(", ") || "none"}`);
 }
 
 type Flags = Partial<Record<"fail" | "fail-after" | "skip" | "answer-no" | "nth", string>>;

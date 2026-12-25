@@ -1,5 +1,5 @@
 // rehearse.ts が PATH の先頭に置く、git・npm・mise・cf の代わり。動いたコマンドを書き残し、決めたコマンドを失敗させる。
-// cf は、本物の Cloudflare には何もしない: D1 は手元のものに当て、デプロイは --dry-run で確かめて、出した版を書き残すだけ
+// cf は、本物の Cloudflare には何もしない: D1 は手元のものに当て、デプロイは made-up-api.ts に向けて動かす
 import {
   appendFileSync,
   copyFileSync,
@@ -16,6 +16,8 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 const USAGE = `usage: node .claude/skills/audit-operations/scripts/stand-in.ts <folder> <command> <argument>…
 Called by the commands that rehearse.ts puts in <folder>/bin; don't call it yourself.`;
 
+const MADE_UP_API = join(import.meta.dirname, "made-up-api.ts");
+
 // 起こすこと。コマンドの行の初めの部分で、どのコマンドかを決める
 export const FAIL_ENV = "REHEARSAL_FAIL";
 export const FAIL_AFTER_ENV = "REHEARSAL_FAIL_AFTER";
@@ -28,11 +30,26 @@ export const MADE_TO = "  <- ";
 // 手元の D1 の ID(cloudflare.config.ts の LOCAL_D1_ID)。本物の cf には、いつもこれを渡し、置き場所で D1 を分ける
 const LOCAL_D1_ID = "00000000-0000-4000-8000-000000000001";
 // その版が node_modules に入れた、本物の cf
-const REAL_CF = "node_modules/cf/bin/cf";
+export const REAL_CF = "node_modules/cf/bin/cf";
+// 本物の cf に渡す環境変数。何かの手違いで外につなごうとしても、止まる(止められないものは this-machine-only.ts)
+export const CF_ENV = {
+  // 引用符は、場所に空白があっても読めるように
+  NODE_OPTIONS: `--require ${JSON.stringify(join(import.meta.dirname, "this-machine-only.ts"))}`,
+  // 使われ方の記録を送らせない
+  DO_NOT_TRACK: "1",
+  // このコンピュータで動くプロキシを通って、外に出ないように
+  HTTP_PROXY: "",
+  HTTPS_PROXY: "",
+  http_proxy: "",
+  https_proxy: "",
+};
 
 // 本物のアカウントの代わりに、できたものを覚える
-interface Account {
+export interface Account {
+  // Worker・D1・R2 の名前
+  workers: string[];
   databases: string[];
+  buckets: string[];
   // デプロイした版のコミット
   deployed: string | null;
 }
@@ -44,15 +61,23 @@ export const stateFolder = (folder: string, database: string) => join(folder, "a
 export const commandsFile = (folder: string) => join(folder, "commands.txt");
 
 export function readAccount(folder: string): Account {
-  return existsSync(accountFile(folder))
-    ? JSON.parse(readFileSync(accountFile(folder), "utf8"))
-    : { databases: [], deployed: null };
+  const empty = { workers: [], databases: [], buckets: [], deployed: null };
+  if (!existsSync(accountFile(folder))) return empty;
+  return { ...empty, ...JSON.parse(readFileSync(accountFile(folder), "utf8")) };
 }
 
-// 本物の cf を動かす。cf が中で呼ぶ git 等は、代わりを通さない(動いたコマンドの記録に混ざるため)
-function runRealCf(folder: string, args: string[], shell: Shell): boolean {
+export const writeAccount = (folder: string, account: Account) =>
+  writeFileSync(accountFile(folder), JSON.stringify(account));
+
+// 本物の cf か、それを動かす made-up-api.ts を動かす。cf が中で呼ぶ git 等は、代わりを通さない(動いたコマンドの記録に混ざるため)
+function runWithRealCommands(folder: string, args: string[], shell: Shell): boolean {
   const path = (process.env.PATH ?? "").split(":").filter((dir) => dir !== join(folder, "bin"));
-  return shell.run("env", [`PATH=${path.join(":")}`, process.execPath, REAL_CF, ...args]);
+  const env = Object.entries({ ...CF_ENV, PATH: path.join(":") });
+  return shell.run("env", [
+    ...env.map(([name, value]) => `${name}=${value}`),
+    process.execPath,
+    ...args,
+  ]);
 }
 
 // sh に渡す1行の中で、1つの引数として読ませる
@@ -78,7 +103,7 @@ function answeringNo(shell: Shell): Shell {
 }
 
 // 代わりのアカウントでの D1 の ID。できた順に振る
-const idOf = (index: number) => `00000000-0000-4000-9000-${String(index).padStart(12, "0")}`;
+export const idOf = (index: number) => `00000000-0000-4000-9000-${String(index).padStart(12, "0")}`;
 
 function cf(folder: string, args: string[], shell: Shell): boolean {
   const account = readAccount(folder);
@@ -92,22 +117,11 @@ function cf(folder: string, args: string[], shell: Shell): boolean {
     const database = account.databases.find((_, i) => idOf(i) === args[3]);
     if (!database) throw new Error(`No D1 database has the ID ${args[3]}`);
     const local = ["--local", "--persist-to", stateFolder(folder, database)];
-    return runRealCf(folder, [...args.slice(0, 3), LOCAL_D1_ID, ...args.slice(4), ...local], shell);
+    const migrate = [...args.slice(0, 3), LOCAL_D1_ID, ...args.slice(4), ...local];
+    return runWithRealCommands(folder, [REAL_CF, ...migrate], shell);
   }
   if (args[0] === "deploy") {
-    if (!runRealCf(folder, [...args, "--dry-run"], shell)) return false;
-    // D1 の名前は、ビルドの出力に書いてあるもの
-    const config = ".cloudflare/output/v1/workers/default/worker.config.json";
-    const { name } = JSON.parse(readFileSync(join(cloneFolder(folder), config), "utf8")).env.DB;
-    writeFileSync(
-      accountFile(folder),
-      JSON.stringify({
-        databases: [...new Set([...account.databases, name])],
-        // git を呼ぶと、動いたコマンドの記録に混ざる。写しはいつもタグを取り出していて、HEAD はコミットそのもの
-        deployed: readFileSync(join(cloneFolder(folder), ".git/HEAD"), "utf8").trim(),
-      } satisfies Account),
-    );
-    return true;
+    return runWithRealCommands(folder, [MADE_UP_API, folder, ...args], shell);
   }
   // 知らないコマンドを本物に渡さない
   throw new Error(`The stand-in for cf doesn't know: cf ${command}`);
