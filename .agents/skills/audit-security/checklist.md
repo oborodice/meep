@@ -39,7 +39,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **8.2.2, 8.2.3, 15.3.1**: Each response holds only what its caller needs: nothing in the trash or deleted through `/api/v1`, no internal columns, no contents behind a deletion mark.
 - **15.3.3, 2.2.3**: A request changes only the fields meant to be changed, and combinations are checked: what `changed` names, a category that is gone, an ID that exists already, the same image in two memos.
 - **2.2.1, 2.2.2, 1.4.2, 15.3.5**: Every parameter, query, header and body is checked in the Worker for type, length and range, whatever the app checked before. Try the largest integer, a date far in the future, an empty body, lone surrogates and a NUL.
-- **2.3.2**: The limits the app shows (length, images per memo, image size) are enforced by the Worker, with the same numbers.
+- **2.3.2**: The limits the app shows (length, images per memo, image size) are enforced by the Worker, also for a request that the app didn't make.
 - **15.3.7**: A parameter or header that comes twice is read one way only, by the check and by the code after it.
 - **2.3.3**: What belongs together is written together: a failure halfway leaves no half-signed-in device, no count without its try, no memo without its `seq`.
 - **16.5.2, 16.5.3**: When D1 or R2 fails or a secret is missing, the answer is a refusal, never access.
@@ -49,7 +49,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Overuse
 
-- **2.4.1, 15.2.2**: Work out what a stranger, and then someone signed in, can spend of the free plan's daily limits with cheap requests: D1 rows, R2 operations and storage, CPU time. Look for work done before the caller is known, reads that grow with the data, and what never gets deleted.
+- **2.4.1, 15.2.2**: Work out what a stranger, and then someone with a leaked token, can spend of the free plan's daily limits with cheap requests: D1 rows, R2 operations and storage, CPU time. Look for work done before the caller is known, and for what such requests leave behind that never gets deleted.
 - **5.2.1**: An upload is refused by size before it is all in memory, also when it lies about its length or gives none.
 
 ## Injection

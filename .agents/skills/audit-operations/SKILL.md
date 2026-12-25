@@ -47,7 +47,7 @@ Each of these gets one line under "Outside the viewpoint":
 - how fast something is, how much a query reads and how to make it cheaper: `audit-performance`. That a limit is reached, and what happens then, is yours.
 - secrets, who can get in, what a stranger can use up, what the logs must not hold, what runs during an install: `audit-security`
 - a lost request, or two devices, tabs or versions at work together: `audit-sync`. What a restore or an update by the owner does to devices is yours.
-- a mistake in a script or a job that has nothing to do with a failing step or a limit: `audit-bugs`
+- a mistake in a script that has nothing to do with a failing step or a limit: `audit-bugs`. One in a daily job is yours.
 - names, migrations and the API as promises between releases: `audit-architecture`. That the owner's update breaks is yours.
 
 ## How to go through it

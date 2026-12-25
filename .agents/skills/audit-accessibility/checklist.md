@@ -44,7 +44,6 @@ Signing in, the composer, a card, a category's name, the theme, the file picker.
 - **3.3.2**: Every field has a label that can be seen, also once something is typed. What a field takes, such as a limit, is said before or as soon as it matters.
 - **1.3.5, 3.3.8**: The passphrase field tells the browser what it is, so a password manager can fill it, and pasting works.
 - **3.3.1, 3.3.3**: A mistake is described in words, at the field that has it, tied to it in the tree, and with what to do when that is known. Try a wrong passphrase, an empty one, a memo that is too long, a file that isn't an image, one image too many, and a category's name that is empty or too long.
-- **3.3.4**: Every deletion can be undone or asks first, and the question says what will be lost.
 - **3.2.2**: Typing or choosing changes nothing beyond the field without warning. Try choosing a theme with the arrow keys, and leaving a half-typed category name.
 
 ## Colors and contrast
@@ -69,7 +68,7 @@ Look at a screenshot, and compare the page's `scrollWidth` with the window's wid
 ## Mouse and touch
 
 - **2.5.8**: Every target is at least 24 × 24px, or stands far enough from the next one, as the criterion counts it. On a touch screen, UI.md asks for more and names its exceptions. A control may take presses outside its box: find the edge with `elementFromPoint`.
-- **2.5.1, 2.5.7**: Whatever a swipe or a drag does, a button does too: in the viewer, in the drawer, and for adding an image.
+- **2.5.1, 2.5.7**: Whatever a swipe, a pinch or a drag does, a button in view does too: in the viewer, in the drawer, and for adding an image.
 - **2.5.2**: Nothing happens on pressing down, only on letting go, and moving away first cancels it. Read every `pointerdown` and `mousedown` handler.
 - **1.4.13**: What shows on hover or focus (tooltips, a row's buttons, the link bubble) can be closed with Esc without moving, stays while the mouse is on it, and doesn't go away by itself.
 

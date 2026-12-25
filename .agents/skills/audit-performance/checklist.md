@@ -49,7 +49,6 @@ From `shared/image.ts`, where the sizes and the quality are set, and [images on 
 - **P41**: A card's images load only near the screen. Scroll the large Meep to 200 cards: the requests are those of the cards passed, each image once.
 - **P42**: An image that the device already has is never downloaded again: reload, switch screens, and open the viewer twice.
 - **P43**: The thumbnail is large enough for the place where it is shown at a phone's pixel density, and no larger than the code's reason for its size says.
-- **P44**: Room for an image is there before it arrives, so that no card moves.
 - **P45**: Attaching the most images at once, 12 megapixels each: the page answers a tap within the limit while they are made smaller, and says what it is doing.
 - **P46**: How many images are made smaller, sent and downloaded at the same time: a limit exists where memory or the connection needs one. A 12-megapixel image takes 48 MB while it is open.
 - **P47**: Opening the viewer and going to the next image: the image shows at once when the device has it, and the neighbor is there before the swipe ends, or the code says why not.

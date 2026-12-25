@@ -7,7 +7,7 @@ Each item names a kind of mistake that this app has made or could make, where to
 The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categories/`, `shared/memo.ts`.
 
 - **B1**: What was typed is what is kept, to the letter: spaces and empty lines at either end, tabs, line breaks from Windows. Follow text from the field to the device, the Worker and back, and compare after a reload.
-- **B2**: Text typed right before something else survives it: a reload, closing the page, changing screens, 「完了」, signing out. Try each within `SAVE_DELAY_MS` of the last letter.
+- **B2**: Text typed right before changing screens, 「完了」 or signing out survives it. Try each within `SAVE_DELAY_MS` of the last letter.
 - **B3**: Looking changes nothing: opening, selecting and leaving a card, or opening a name field and leaving it as it was, writes nothing, sends nothing and moves neither the update time nor the order.
 - **B4**: A draft in the composer, with its images, survives what isn't about it: the viewer, the menu, a sync, signing in again, its category being deleted. Where a draft is dropped on purpose, a comment says so.
 - **B5**: "Empty" means the same everywhere: in the composer, in a card that is left, for a memo with only images, for spaces, line breaks and `　`. An empty card is removed, and one that is only empty for a moment is not.
@@ -91,10 +91,8 @@ Write down what a person can do and what can be open or under way, from `src/App
 
 ## The Worker on its own
 
-- **B53**: Each limit gives the same answer on both sides of it, in the app and in the Worker: a value the app allows is never refused with 400, since that [drops the change](../../../docs/ARCHITECTURE.md#server).
 - **B54**: The queries are right for `NULL`, for equal values in the order, for rows in the trash, deleted or in a deleted category, and for a `since` of zero or beyond the last change.
 - **B55**: `/api/v1` does what `openapi.yml` says for every combination of its parameters, on memos with no text, with images and in a deleted category.
-- **B56**: The daily jobs do the right thing with nothing to do, with thousands of rows, when run twice, and when one step fails: the others still run.
 
 ## The scripts
 

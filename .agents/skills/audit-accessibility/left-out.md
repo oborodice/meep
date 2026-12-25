@@ -10,6 +10,7 @@ A criterion is in the checklist when the app can meet or break it today.
 - **2.4.5**: the few screens are all in the one menu that every screen has. A second way to find a page helps where there are too many to list.
 - **2.5.4**: nothing reacts to moving the device.
 - **3.2.6**: there is no help to find, neither a contact nor a help page.
+- **3.3.4**: `audit-usability` asks it of every change, not only of deletions (U52), and what the question says (U7).
 - **3.3.7**: no process has a second step that could ask again for what was entered. Signing in again asks for the passphrase on purpose.
 
 Meep's own rules on two keys are left to `audit-bugs`: which layer Esc closes (B25), and the Enter or Esc that ends composing Japanese (B9).

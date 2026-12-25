@@ -95,7 +95,7 @@ From N1, N3 and N5, HIG's [Alerts](https://developer.apple.com/design/human-inte
 
 From N4, N6, N7 and N8.
 
-- **U58**: Everything that the app can do is found by looking: for each action that a gesture, a key or hovering starts, a control in view does it too, at the place where one would want it. On a touch screen, nothing waits for a mouse to hover.
+- **U58**: Everything that the app can do is found by looking: for each action that a key or hovering starts, a control in view does it too, at the place where one would want it. On a touch screen, nothing waits for a mouse to hover.
 - **U59**: What works in one place works in its likeness: composer and card, card and trash, a thumbnail and the viewer, the menu of a phone and that of a wide window. Name each thing that one has and the other lacks; it is wrong when someone would try it there and nothing says no.
 - **U60**: With 200 memos, 30 categories (more than any of the screens shows) and names of 50 characters, the current screen is marked in the menu, in view when the menu opens, and the last entry can be reached.
 - **U61**: Coming back finds things as they were: after the viewer, a question, another screen, back and forward, and a reload, one is at the place in the list where one was, or at its top for a reason that shows.

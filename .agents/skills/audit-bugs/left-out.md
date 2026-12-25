@@ -8,18 +8,18 @@ An item is in the checklist when the kind of mistake can happen on one device wi
 
 These came up in this repository, but another viewpoint looks for them:
 
-- **Changes lost or undone between tabs, devices and versions, and by failed requests or full storage**: `audit-sync`. What a slow answer does on the same device stays here: B31, B32.
+- **Changes lost or undone between tabs, devices and versions, and by failed requests or full storage**: `audit-sync`, and so is text typed right before the page closes or reloads. What a slow answer does on the same device stays here: B31, B32.
 - **Focus that falls to the page, names and notices for screen readers, contrast**: `audit-accessibility`.
 - **Parts that are off by a few pixels, overlap or look cramped**: `audit-usability`. What code measures stays here: B43 to B46.
 - **Requests, rows and storage spent for nothing**: `audit-performance`.
 - **Contents kept after deletion, uploads without a limit, sign-in counts**: `audit-security`.
-- **Deploying and license notices**: `audit-operations`. The scripts' own mistakes stay here: B57 to B63.
+- **Deploying, the daily jobs and license notices**: `audit-operations`. The day on which the trash is emptied (B18) and writing after a wait (B36) stay here, in the jobs too. The scripts' own mistakes stay here: B57 to B63.
 - **Tests that pass on broken code or fail by chance**: `audit-tests`.
 - **Comments and documents that are no longer true, steps that don't run as written**: `audit-docs`.
 
 ## REVIEWING.md
 
-- **Network errors, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync`. A 400 stays: B53.
+- **Network errors, 400, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync`.
 - **Keyboard use, focus, screen readers, themes**: `audit-accessibility` and `audit-usability`.
 - **Whether a test exists for each branch, and the lists under "Code" and "Docs and wording"**: `audit-tests`, `audit-refactoring` and `audit-docs`.
 

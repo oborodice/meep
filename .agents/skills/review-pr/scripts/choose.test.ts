@@ -46,6 +46,12 @@ describe("groupsFor", () => {
       .find((group) => group.heading === heading)
       ?.section.items.flatMap(numbersOf);
 
+  // 同じ見出しが2つの観点にあることもあるため、「観点: 見出し」で選ぶ
+  const itemsUnder = (heading: string, ...files: Parameters<typeof groupsFor>[0]) =>
+    groups(...files)
+      .find((group) => `${group.viewpoint}: ${group.heading}` === heading)
+      ?.section.items.flatMap(numbersOf);
+
   it("場所の合う見出しを、呼び出したファイルと一緒に返す", () => {
     const other = changed("worker/v1/index.ts", "");
     const promised = groups(CODE, other, changed("lefthook.yml", "")).find(
@@ -131,10 +137,34 @@ describe("groupsFor", () => {
   });
 
   it.each([
-    ["Esc を受け取る行", "src/lib/ui/New.svelte", 'e.key === "Escape" && close();', "B25"],
-  ])("%s が変われば、それを見る項目だけを返す", (_, path, line, item) => {
-    const items = groups(changed(path, line)).flatMap(({ section }) => section.items);
-    expect(items.flatMap(numbersOf).filter((number) => number[0] === item[0])).toEqual([item]);
+    [
+      "Esc で閉じる行",
+      "src/lib/ui/New.svelte",
+      "{closeOnEscape}",
+      "bugs: Features that meet",
+      "B25",
+    ],
+    ["キーを受け取る行", "src/lib/ui/New.svelte", "{onkeydown}", "bugs: Features that meet", "B25"],
+    [
+      "文字を打つ場所の動き",
+      "src/lib/memos/MemoForm.svelte",
+      "() => {}",
+      "sync: Closed halfway",
+      "H1",
+    ],
+  ])(
+    "%s が変われば、それを見る項目だけを返し、ほかの行なら返さない",
+    (_, path, line, heading, item) => {
+      expect(itemsUnder(heading, changed(path, line))).toEqual([item]);
+      expect(itemsUnder(heading, changed(path, "<p>"))).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["端末から受け取る API", "worker/app/memos.ts", "sync: Not sent", "N5"],
+    ["画像を並べる部品", "src/lib/memos/card/CardThumbnails.svelte", "usability: Waiting", "U43"],
+  ])("%s は、どの行が変わっても、それを見る項目だけを返す", (_, path, heading, item) => {
+    expect(itemsUnder(heading, changed(path, ""))).toEqual([item]);
   });
 
   it("package.json は、スクリプトの行が変わったときだけ、スクリプトの項目を返す", () => {

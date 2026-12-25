@@ -35,7 +35,7 @@ Read first to find what looks wrong, then make it happen: most mistakes of this 
 
 - **A function, given a value**: `src/audit-bugs.test.ts`, or `src/audit-bugs.svelte.test.ts` for a file with runes, with `npx vitest run --reporter=default <file>`. When the function's file loads the device's storage (`shared/db.ts`), as that of `imageFileName` does, use the next name.
 - **The stores and the device's data**: `src/audit-bugs.integration.test.ts`, with the same command. It uses an IndexedDB made for the test; the fakes for the server are in `shared/test/`.
-- **The API and the daily jobs**: `worker/audit-bugs.integration.test.ts`, with the same command. It runs the Worker with a D1 and R2 of its own.
+- **The Worker**: `worker/audit-bugs.integration.test.ts`, with the same command. It has a D1 and R2 of its own.
 - **The app as a person uses it**: [trying-out.md](trying-out.md) drives the built app in a real browser, with typing through an IME, late answers, another time zone and hundreds of memos. This is the way for whatever depends on the order of events, on layout, or on several features at once.
 - **A script**: `scripts/audit-bugs.test.ts`, which calls the script's `main` with `fakeShell` from `scripts/test/fake-shell.ts` and says what each command prints. For what git itself does, run the script in [a throwaway copy](#scripts-in-a-throwaway-copy).
 
