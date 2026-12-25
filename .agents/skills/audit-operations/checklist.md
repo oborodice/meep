@@ -4,7 +4,7 @@ Each item names what to look at and what is right. The numbers are Meep's own; t
 
 ## Part 1: the first deploy
 
-From [Deploy](../../../docs/INSTALL.md#deploy) and [Configuration](../../../docs/INSTALL.md#configuration) in INSTALL.md. Read `scripts/deploy.ts`, `cloudflare.config.ts`, `vite/app-config.ts` and `.dev.vars.example`. Try it with [`rehearse.ts`](SKILL.md#the-scripts), from the latest release and from `next`.
+From [Deploy](../../../docs/INSTALL.md#deploy) and [Configuration](../../../docs/INSTALL.md#configuration) in INSTALL.md. Read `scripts/deploy.ts`, `scripts/secrets-file.ts`, `cloudflare.config.ts`, `vite/app-config.ts` and `.dev.vars.example`. Try it with [`rehearse.ts`](SKILL.md#the-scripts), from the latest release and from `next`.
 
 - **K1**: From an empty account, one `npm run deploy` ends with the app deployed, every migration applied and exit code 0.
 - **K2**: Each command that the deploy runs, made to fail (`--fail`): the deploy stops there, exits with an error, and the last lines name the command. Nothing after it ran.

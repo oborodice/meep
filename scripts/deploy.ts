@@ -4,6 +4,7 @@
 import { loadAppConfig } from "../vite/app-config.ts";
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
+import { readSecrets, withJsonFile } from "./secrets-file.ts";
 import { realShell, runOrThrow, type Shell } from "./shell.ts";
 
 const USAGE = "usage: npm run deploy";
@@ -16,39 +17,34 @@ function findDatabaseId(shell: Shell, name: string): string | undefined {
   return found.find((database) => database.name === name)?.uuid;
 }
 
-export function deploy(shell: Shell, name: string): void {
+export function deploy(shell: Shell, name: string, secretsFile: string): void {
   const migrate = (id: string) => runOrThrow(shell, "cf", ["d1", "migrations", "apply", id]);
   // どのリリースを動かしているかを、後から Cloudflare で見分けるための印(リリースでなければ、近いタグとコミット)
   const release = shell.read("git", ["describe", "--tags", "--always"]);
   runOrThrow(shell, "npm", ["run", "build"]);
   const existing = findDatabaseId(shell, name);
   if (existing) migrate(existing);
-  runOrThrow(shell, "cf", [
-    "deploy",
-    "--prebuilt",
-    "--mode",
-    "production",
-    "--secrets-file",
-    ".dev.vars.production",
-    "--tag",
-    release,
-  ]);
+  const options = ["--prebuilt", "--mode", "production", "--tag", release];
+  withJsonFile(readSecrets(secretsFile), (path) =>
+    runOrThrow(shell, "cf", ["deploy", ...options, "--secrets-file", path]),
+  );
   if (existing) return;
   const created = findDatabaseId(shell, name);
   if (!created) throw new Error(`The D1 database "${name}" was not found after the deploy`);
   migrate(created);
 }
 
-// loadName は、D1 の名前(アプリの設定の resourceName)を読む。終わりの番号を返す
+// loadName は、D1 の名前(アプリの設定の resourceName)を読む。secretsFile はテストで替える。終わりの番号を返す
 export async function main(
   args: string[],
   shell: Shell,
   loadName: () => Promise<string>,
+  secretsFile = ".dev.vars.production",
 ): Promise<number> {
   const read = readArgs({}, (parsed) => parsed.positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    deploy(shell, await loadName());
+    deploy(shell, await loadName(), secretsFile);
     return 0;
   } catch (error) {
     printFailure(error);
