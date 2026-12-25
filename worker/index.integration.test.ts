@@ -180,8 +180,14 @@ describe("失敗の記録", () => {
 describe("ブラウザの守りの設定", () => {
   it.each([
     ["ふつうの応答", () => call("/api/health")],
+    ["メモの受け取り", () => call("/api/app/memos?since=0", { headers: { cookie } })],
+    [
+      "外部用の API のメモ",
+      () => call("/api/v1/memos", { headers: { authorization: `Bearer ${env.API_TOKEN}` } }),
+    ],
     ["知らない URL(404)", () => call("/api/nothing")],
     ["サインインしていない(401)", () => call("/api/app/memos?since=0")],
+    ["外部用の API のトークンがない(401)", () => call("/api/v1/memos")],
     ["版の印がない(409)", () => exports.default.fetch("https://meep.test/api/app/memos?since=0")],
     [
       "読めない本文(400)",
@@ -201,9 +207,10 @@ describe("ブラウザの守りの設定", () => {
       },
     ],
   ])(
-    "%sにも、種類を推測させない・参照元を伝えない・検索の結果に出さない設定を付ける",
+    "%sにも、覚えさせない・種類を推測させない・参照元を伝えない・検索の結果に出さない設定を付ける",
     async (_, send) => {
       const res = await send();
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(res.headers.get("referrer-policy")).toBe("no-referrer");
       expect(res.headers.get("x-robots-tag")).toBe("noindex");
