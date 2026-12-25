@@ -12,8 +12,12 @@ const LINES = Math.ceil(MIN_TOKENS / LINE_TOKENS);
 // 同じ形の並びを、ほかの形で挟む。行ごとに違う形にして、ずらしても同じ形が続かないようにする
 const block = (name: string) =>
   lines(LINES, name)
-    .map((line, i) => `${line}${"!".repeat(i)}`)
+    .map((line, i) => `${"!".repeat(i)}${line}`)
     .join("\n");
+
+const imports = lines(LINES * 2, "a")
+  .map((_, i) => `import { a${i} } from "a";`)
+  .join("\n");
 
 function run(code: Record<string, string>, args: string[] = []): string[] {
   const { shell, readFile } = repository(code);
@@ -28,7 +32,7 @@ beforeEach(() => {
 
 it("1つのファイルの中で、名前や値だけが違う同じ形を、行と並べて出す", () => {
   const second = LINES + 2;
-  expect(run({ "a.ts": `${block("one")}\nclass\n${block("two")}` })).toEqual([
+  expect(run({ "a.ts": `${block("one")}\nclass X {}\n${block("two")}` })).toEqual([
     expect.stringMatching(
       new RegExp(`^\\d+ tokens: a\\.ts:1-${LINES} and a\\.ts:${second}-${second + LINES - 1}$`),
     ),
@@ -37,20 +41,22 @@ it("1つのファイルの中で、名前や値だけが違う同じ形を、行
 });
 
 it.each([
-  ["決まった語が違う", { "a.ts": `${block("one")}\nclass\n${block("return")}` }],
-  ["短い", { "a.ts": "f(1);\nclass\ng(2);\n" }],
+  ["決まった語が違う", { "a.ts": `${block("one")}\nclass X {}\n${block("void")}` }],
+  ["短い", { "a.ts": "f(1);\nclass X {}\ng(2);\n" }],
   ["別のファイルにある", { "a.ts": block("one"), "b.ts": block("two") }],
-  ["テストの", { "a.test.ts": `${block("one")}\nclass\n${block("two")}` }],
+  ["テストの", { "a.test.ts": `${block("one")}\nclass X {}\n${block("two")}` }],
+  ["import の並びの", { "a.ts": imports }],
   [
-    "import の並びの",
-    {
-      "a.ts": lines(LINES * 2, "a")
-        .map((_, i) => `import { a${i} } from "a";`)
-        .join("\n"),
-    },
+    "部品の2つの <script> にある、import の並びの",
+    { "A.svelte": `<script module>\n${imports}\n</script>\n<script>\n${imports}\n</script>` },
   ],
 ])("%sものは出さない", (_, code) => {
   expect(run(code)).toEqual([expect.stringMatching(/^0 repeats/)]);
+});
+
+it("import の前と後のコードは読む", () => {
+  const code = `${block("one")}\nimport "a";\n${block("two")}`;
+  expect(run({ "a.ts": code }).at(-1)).toMatch(/^1 repeats/);
 });
 
 it("同じ形の行が続くときは、重ならない2つに分けて出す", () => {
@@ -61,7 +67,7 @@ it("同じ形の行が続くときは、重ならない2つに分けて出す", 
 });
 
 it("長いものから並べる", () => {
-  const twice = (text: string) => `${text}\nclass\n${text}`;
+  const twice = (text: string) => `${text}\nclass X {}\n${text}`;
   const code = { "a.ts": twice(block("a")), "b.ts": twice(`${block("b")}\nif (x) { y = [z]; }`) };
   const sizes = run(code)
     .slice(0, -1)
@@ -75,12 +81,12 @@ it("同じ形が前に2つあれば、長く続くほうと組にする", () => 
   const second = LINES + 2;
   const third = second + LINES + 2;
   expect(
-    run({ "a.ts": `${block("a")}\nclass\n${longer("b")}\nreturn\n${longer("c")}` })[0],
+    run({ "a.ts": `${block("a")}\nclass X {}\n${longer("b")}\nthrow x;\n${longer("c")}` })[0],
   ).toMatch(new RegExp(`a\\.ts:${second}-${second + LINES} and a\\.ts:${third}-${third + LINES}$`));
 });
 
 it("--across なら、2つのファイルにまたがるものだけを出す", () => {
-  const both = `${block("one")}\nclass\n${block("two")}`;
+  const both = `${block("one")}\nclass X {}\n${block("two")}`;
   expect(run({ "a.ts": both, "b.ts": block("three") }, ["--across"])).toEqual([
     expect.stringMatching(new RegExp(`tokens: a\\.ts:1-${LINES} and b\\.ts:1-${LINES}$`)),
     `1 repeats of ${MIN_TOKENS} tokens or more in 2 files`,

@@ -34,6 +34,19 @@ describe("treeOf", () => {
     expect(tree.instance).toBeUndefined();
   });
 
+  it.each([
+    ["a.ts", "a; // b\nc; /* d\ne */", ["// b", "/* d\ne */"]],
+    [
+      "A.svelte",
+      "<script>\n// a\n</script>\n<!-- b -->\n<p>{/* c */ d}</p>\n<style>\n/* e */\n</style>",
+      ["// a", "<!-- b -->", "/* c */", "/* e */"],
+    ],
+  ])("%s のコメントを、どこにあるものも集める", (path, source, expected) => {
+    const { comments } = treeOf({ path, source });
+    const inOrder = comments.toSorted((a, b) => a.start - b.start);
+    expect(inOrder.map(({ start, end }) => source.slice(start, end))).toEqual(expected);
+  });
+
   it("読めない TypeScript は、途中までの木にせず、ファイルの名前を付けて投げる", () => {
     expect(() => treeOf({ path: "broken.ts", source: "const = ;" })).toThrow(/^broken\.ts: /);
   });

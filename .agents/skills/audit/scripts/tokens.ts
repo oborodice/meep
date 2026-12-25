@@ -1,30 +1,31 @@
-// コードを、語とコメントに分ける。TypeScript・Svelte のマークアップ・CSS を、同じやり方で読む
+// コードを語に分ける。コメントは入らない
+import type { CodeFile } from "./code-files.ts";
+import { treeOf, visit } from "./tree.ts";
 
 interface Token {
   text: string;
   start: number;
   end: number;
-  isComment: boolean;
 }
 
-const COMMENT = String.raw`\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/[^\n]*`;
-// 1行に収まる文字列、何行にもわたるテンプレート、語、そのほかの1文字
-const WORDS =
-  String.raw`"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|` +
-  "`(?:\\\\[\\s\\S]|[^`\\\\])*`" +
-  String.raw`|[\p{L}\p{N}_$]+|\S`;
-const PATTERN = new RegExp(`(?<comment>${COMMENT})|${WORDS}`, "gu");
+// 中を分けずに、1語とするもの: 文字列・正規表現・数・テンプレート
+const WHOLE = new Set(["Literal", "TemplateLiteral", "TSTemplateLiteralType"]);
 
-const split = (source: string): Token[] =>
-  [...source.matchAll(PATTERN)].map(({ 0: text, index, groups }) => ({
-    text,
-    start: index,
-    end: index + text.length,
-    isComment: groups?.comment !== undefined,
-  }));
-
-export const tokensOf = (source: string): Token[] =>
-  split(source).filter(({ isComment }) => !isComment);
-
-export const commentsOf = (source: string): Token[] =>
-  split(source).filter(({ isComment }) => isComment);
+// 引用符や / がどこで閉じるかは、文字の並びだけでは決まらない。木にあるものは、その終わりまでを1語とする
+export function tokensOf(file: CodeFile): Token[] {
+  const { roots, comments } = treeOf(file);
+  const nodes = roots.flatMap((root) => [...visit(root)].map(({ node }) => node));
+  const wholes = nodes.filter(({ type }) => WHOLE.has(type));
+  const ends = new Map([...wholes, ...comments].map(({ start, end }) => [start, end]));
+  const commentStarts = new Set(comments.map(({ start }) => start));
+  // マークアップの属性の値、語、そのほかの1文字
+  const word = /"[^"\n]*"|[\p{L}\p{N}_$]+|\S/gu;
+  const tokens: Token[] = [];
+  for (let found = word.exec(file.source); found; found = word.exec(file.source)) {
+    const start = found.index;
+    const end = ends.get(start) ?? word.lastIndex;
+    word.lastIndex = end;
+    if (!commentStarts.has(start)) tokens.push({ text: file.source.slice(start, end), start, end });
+  }
+  return tokens;
+}

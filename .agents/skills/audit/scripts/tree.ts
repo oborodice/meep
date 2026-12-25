@@ -69,17 +69,26 @@ export interface Tree {
   roots: Node[];
   // Svelte の <script>
   instance?: Node;
+  // コードのほか、マークアップと CSS のものも入る
+  comments: Node[];
 }
 
 export function treeOf({ path, source }: CodeFile): Tree {
   if (path.endsWith(".svelte")) {
-    const { module, instance, fragment } = parse(source, { modern: true });
+    const { module, instance, fragment, css, comments } = parse(source, { modern: true });
     const parts: unknown[] = [module?.content, instance?.content, fragment];
-    return { roots: parts.filter(isNode), instance: parts.slice(1, 2).find(isNode) };
+    const roots = parts.filter(isNode);
+    const nodes = roots.flatMap((root) => [...visit(root)].map(({ node }) => node));
+    const inMarkup = nodes.filter(({ type }) => type === "Comment");
+    return {
+      roots,
+      instance: parts.slice(1, 2).find(isNode),
+      comments: [...comments, ...inMarkup, ...(css?.comments ?? [])],
+    };
   }
-  const { program, errors } = parseSync(path, source);
+  const { program, comments, errors } = parseSync(path, source);
   if (errors.length > 0) throw new Error(`${path}: ${errors[0].message}`);
-  return { roots: [program] };
+  return { roots: [program], comments };
 }
 
 export function* visit(node: Node, parents: Node[] = []): Generator<Visit> {

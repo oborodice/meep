@@ -51,7 +51,7 @@ function depthOf(body: Node): number {
 }
 
 export function functionsIn(file: CodeFile): MeasuredFunction[] {
-  const starts = tokensOf(file.source).map(({ start }) => ({
+  const starts = tokensOf(file).map(({ start }) => ({
     start,
     line: lineAt(file.source, start),
   }));
