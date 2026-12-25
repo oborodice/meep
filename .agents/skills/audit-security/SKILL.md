@@ -51,7 +51,7 @@ These look up what is the same in every audit. They change nothing in the reposi
 - **What gets deployed**: `node .claude/skills/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
 - **Secret files in the history**: `node .claude/skills/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.
 - **The Actions**: `node .claude/skills/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
-- **GitHub's settings and alerts**: `node .claude/skills/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository.
+- **GitHub's settings and alerts**: `node .claude/skills/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository. The settings can change while you work: run it again before you report a finding about one.
 
 ## For a person
 

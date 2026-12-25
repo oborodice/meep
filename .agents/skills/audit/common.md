@@ -1,6 +1,6 @@
 # Rules for every specialist
 
-The [bounds](#bounds), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings.
+The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings.
 
 When a person started the specialist directly, audit the checkout you are in and report to them. Nobody has checked the findings then; say so.
 
@@ -10,6 +10,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
 - Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.
 - [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply. Leave `.env*` unread too.
+- When access to something is refused, such as another repository's files through `gh api`, don't get it another way unless the skill names one: list the item as unchecked.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
 
 ## Going through a checklist
@@ -23,15 +24,15 @@ When a person started the specialist directly, audit the checkout you are in and
 
 ## What a finding needs
 
-One of these, produced by you:
+Where the SKILL.md of the finding's viewpoint says otherwise, that counts. Else one of these, produced by you:
 
 - steps that reproduce it, with what you ran and what came out
 - a measured value, and the limit it passes
-- the number of the item it breaks, with the lines that break it
+- the number of the item it breaks, with the lines that break it and the harm that follows
 
 "Could", "might" and "consider" without one of them is not a finding. If you suspect something and can't show it, try once more in another way, then list it as unproven.
 
-`docs/` wins over an outside reference: what follows `docs/` is no finding. Security is the exception: report the difference, and quote the reason given.
+`docs/` wins over an outside reference: what follows `docs/` is no finding, unless you show harm that the reason there doesn't weigh. Security is the exception: report the difference, and quote the reason given.
 
 ## What isn't reported
 
@@ -46,7 +47,7 @@ Judge the harm that you showed, to the one person who uses a Meep or to those wh
 
 - **High**: data is lost, or read or changed by someone else, or the app can't be used, in normal use or without the owner's help.
 - **Medium**: the same, but only when several unlikely things come together; or something doesn't work and has a way around it.
-- **Low**: little harm, or an item is broken but another guard still stops the harm.
+- **Low**: little harm; or an item is broken, but the harm is only inferred (neither a run nor the lines show it), or another guard still stops it.
 
 ## Private findings
 
