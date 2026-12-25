@@ -3,7 +3,7 @@ import { DAY_MS } from "#shared/time";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import * as app from "../../audit/scripts/app.ts";
 import { runDailyJobs } from "../../audit/scripts/daily-jobs.ts";
-import { BUILD } from "../../audit/scripts/prepare.ts";
+import { signedInHeaders } from "../../audit/scripts/signed-in-headers.ts";
 import { fillD1 } from "./fill-d1.ts";
 import { DAYS_TO_FIRST_EXPIRY, FEW, lastSeq, MANY } from "./large-data.ts";
 import { initOf, measuredRequests, putImages, type Api, type Sent } from "./requests.ts";
@@ -27,16 +27,8 @@ async function timesWith(port: number, memos: number): Promise<Map<string, CpuTi
   const now = Date.now();
   const data = fillD1(memos, now);
   const { server, cpuTime, close } = await startProfiled(() => app.startServer(port));
-  const appHeaders = { [app.BUILD_HEADER]: BUILD };
-  const signedIn = await fetch(`${server.url}/api/app/auth/sign-in`, {
-    method: "POST",
-    body: JSON.stringify({ passphrase: app.PASSPHRASE }),
-    headers: { ...appHeaders, "content-type": "application/json" },
-  });
-  const cookie = signedIn.headers.get("set-cookie")?.split(";")[0];
-  if (!cookie) throw new Error(`Not signed in: ${signedIn.status}`);
   const headers = {
-    app: { ...appHeaders, cookie },
+    app: await signedInHeaders(server.url),
     v1: { authorization: `Bearer ${app.API_TOKEN}` },
   };
 
