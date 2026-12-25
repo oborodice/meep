@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
-import { openSmallPage } from "../../audit/scripts/test/small-page.ts";
-import { onServer, stored } from "./contents.ts";
+import { onServer, putMemos, stored, untilStored } from "./contents.ts";
+import { openSmallPage } from "./test/small-page.ts";
 
 let page: Awaited<ReturnType<typeof openSmallPage>>;
 beforeAll(async () => {
@@ -57,4 +57,52 @@ it("端末にあるものを、画像は鍵だけにして返す", async () => {
     images: ["imagesの鍵"],
     seqs: [{ from: "meta" }],
   });
+});
+
+// アプリが、seq 番までの変更を保存したことにする
+const store = (seq: number) =>
+  page.tab.evaluate(
+    (seq) =>
+      new Promise<void>((resolve) => {
+        const opening = indexedDB.open("meep");
+        opening.onupgradeneeded = () => opening.result.createObjectStore("meta");
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const tx = db.transaction("meta", "readwrite");
+          tx.objectStore("meta").put(seq, "memosSeq");
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+        };
+      }),
+    seq,
+  );
+
+it("最後の番号まで保存されるまで待つ。途中まででは終わらない", async () => {
+  await store(4);
+  let ended = false;
+  const waiting = untilStored(page.tab, 5).then(() => (ended = true));
+  await page.tab.waitForTimeout(300);
+  expect(ended).toBe(false);
+  await store(5);
+  await waiting;
+});
+
+it("端末に入れたメモと番号は、受け取ったものとして読み出せる", async () => {
+  await page.tab.evaluate(async () => {
+    const opening = indexedDB.open("meep");
+    opening.addEventListener("upgradeneeded", () => {
+      opening.result.createObjectStore("memos", { keyPath: "id" });
+      for (const name of ["categories", "outbox", "images", "meta"])
+        opening.result.createObjectStore(name);
+    });
+    await new Promise((resolve) => opening.addEventListener("success", resolve));
+    opening.result.close();
+  });
+  const times = { createdAt: 1, updatedAt: 2, trashedAt: null };
+  const memo = { id: "m1", body: "牛乳", ...times, categoryId: null, images: [] };
+  await putMemos(page.tab, [memo], 7);
+  expect(await stored(page.tab)).toMatchObject({ memos: [memo], seqs: [7] });
+  await untilStored(page.tab, 7);
 });

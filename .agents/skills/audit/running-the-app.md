@@ -1,6 +1,6 @@
 # Running the app
 
-How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
+How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, [`contents.ts`](scripts/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
 
 ## Build it
 
@@ -54,9 +54,11 @@ await server.stop();
 
 These, in `files.ts`, take a list of paths or of drawn images:
 
-- `attach(place, files)` picks files for the composer (`tab.locator("form:has(textarea)")`, since dialogs have forms too) or a card, which has the field only while it is selected: click it first.
+- `attach(place, files)` picks files for the composer (`app.composer(tab)`) or a card, which has the field only while it is selected: click it first.
 - `paste(field, files, text)` and `drop(field, files, text)` paste or drop them on a text field, the composer's or a card's.
 - `await drawImage(tab, width, height, { color, type })` draws an image of that size, such as a very long strip.
+
+In `contents.ts`, `stored(tab)` returns what the device holds, `onServer(tab)` what the server holds, `untilStored(tab, seq)` waits until the device has stored the changes up to that `seq`, and `putMemos(tab, memos, seq)` stores memos on the device as if it had received them.
 
 These, in `failures.ts`, make something fail or slow:
 

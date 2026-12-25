@@ -71,9 +71,8 @@ When the second run is much faster, leave the font named for all measurements, a
 `sendMemos` puts changes on the server without the page, which then gets all of them with one pull:
 
 ```ts
-import { sendMemos, sync } from "./.agents/skills/audit/scripts/app.ts";
+import { sendMemos, sync, untilShown } from "./.agents/skills/audit/scripts/app.ts";
 import { MANY, memoId } from "./.agents/skills/audit-performance/scripts/large-data.ts";
-import { untilShown } from "./.agents/skills/audit-performance/scripts/open-app.ts";
 
 // the oldest memos, and at the end the newest, which the screen shows
 const ids = Array.from({ length: 999 }, (_, i) => memoId(MANY - 1 - i));
@@ -100,8 +99,8 @@ For a category with 1,000 memos, the large Meep has ten with 500 each: move more
 Keep the answers of the API back, and see whether the memos of the device wait for them:
 
 ```ts
+import { CARD } from "./.agents/skills/audit/scripts/app.ts";
 import { intercept } from "./.agents/skills/audit/scripts/failures.ts";
-import { CARD } from "./.agents/skills/audit-performance/scripts/open-app.ts";
 import { startOf } from "./.agents/skills/audit-performance/scripts/page-cost.ts";
 
 await intercept(tab.context(), "**/api/app/**", async (route) => {
@@ -116,6 +115,7 @@ The download itself isn't slowed on purpose: divide the bytes that `start.ts` pr
 ## Images
 
 ```ts
+import { composer } from "./.agents/skills/audit/scripts/app.ts";
 import { attach, drawImage } from "./.agents/skills/audit/scripts/files.ts";
 
 const asked: string[] = [];
@@ -125,7 +125,7 @@ tab.on("request", (request) => {
 // the most images that a memo takes, 12 megapixels each. A drawn one has a single color:
 // for the time that a photo takes, pass the path of a photo
 const files = await Promise.all(Array.from({ length: 10 }, () => drawImage(tab, 4000, 3000)));
-console.log(await costOf(tab, () => attach(tab.locator("form:has(textarea)"), files)));
+console.log(await costOf(tab, () => attach(composer(tab), files)));
 ```
 
 - `asked` also shows an image that is downloaded twice, and how many are on their way at once when you note when each `requestfinished` came.

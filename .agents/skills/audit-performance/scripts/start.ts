@@ -4,7 +4,7 @@ import type { Page } from "playwright";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import * as app from "../../audit/scripts/app.ts";
 import { FEW, MANY } from "./large-data.ts";
-import { CARD, withApp, type Opened } from "./open-app.ts";
+import { withApp, type Opened } from "./open-app.ts";
 import { startOf, type Start } from "./page-cost.ts";
 import { runOnPort } from "./run-on-port.ts";
 import { median, spread, table } from "./table.ts";
@@ -54,7 +54,7 @@ async function downloadsOf({
   await tab.coverage.startJSCoverage();
   await tab.goto(url);
   await app.signIn(tab);
-  await tab.locator(CARD).first().waitFor();
+  await tab.locator(app.CARD).first().waitFor();
   const files = [...paths].filter((path) => !path.startsWith("/api/"));
   const ran = new Map(
     (await tab.coverage.stopJSCoverage()).map(({ url, source, functions }) => [
@@ -87,10 +87,10 @@ async function openings({ url, newTab, signInFilled }: Opened): Promise<Opening>
   }
   await signInFilled(tab!);
   const again: Start[] = [];
-  for (let i = 0; i < RUNS; i++) again.push(await startOf(tab!, () => tab!.reload(), CARD));
+  for (let i = 0; i < RUNS; i++) again.push(await startOf(tab!, () => tab!.reload(), app.CARD));
   await tab!.context().setOffline(true);
   // 通信を待つ所があれば、1回でも大きく違うため、1回だけ測る
-  const offline = [await startOf(tab!, () => tab!.reload(), CARD)];
+  const offline = [await startOf(tab!, () => tab!.reload(), app.CARD)];
   return { first, again, offline };
 }
 

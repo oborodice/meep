@@ -3,8 +3,9 @@ import { setTimeout } from "node:timers/promises";
 import { SECOND_MS } from "#shared/time";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import * as app from "../../audit/scripts/app.ts";
+import { untilStored } from "../../audit/scripts/contents.ts";
 import { FEW, MANY, memoId } from "./large-data.ts";
-import { CARD, untilStored, withApp, type Opened } from "./open-app.ts";
+import { withApp, type Opened } from "./open-app.ts";
 import { costOf, type Cost } from "./page-cost.ts";
 import { runOnPort } from "./run-on-port.ts";
 import { table } from "./table.ts";
@@ -35,8 +36,8 @@ async function firstSync({ url, seq, newTab }: Opened): Promise<Done | undefined
       const start = performance.now();
       await app.signIn(tab);
       const ends = [
-        tab.locator(CARD).first().waitFor(),
-        tab.locator(`[data-memo-id="${memoId(0)}"]`).waitFor(),
+        tab.locator(app.CARD).first().waitFor(),
+        app.cardWithId(tab, memoId(0)).waitFor(),
         untilStored(tab, seq),
       ];
       times = await Promise.all(ends.map((end) => end.then(() => performance.now() - start)));

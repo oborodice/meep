@@ -120,7 +120,11 @@ export async function devtoolsOf(tab: Page): Promise<CDPSession> {
 }
 
 // ready が真になるまで待つ。ならなければ、reason で投げる
-async function waitUntil(tab: Page, ready: () => Promise<boolean>, reason: string): Promise<void> {
+export async function waitUntil(
+  tab: Page,
+  ready: () => Promise<boolean>,
+  reason: string,
+): Promise<void> {
   const deadline = Date.now() + ACTION_TIMEOUT_MS;
   while (!(await ready())) {
     if (Date.now() > deadline) throw new Error(reason);
@@ -128,10 +132,24 @@ async function waitUntil(tab: Page, ready: () => Promise<boolean>, reason: strin
   }
 }
 
-export async function signIn(tab: Page): Promise<void> {
-  await tab.getByLabel("パスフレーズ").fill(PASSPHRASE);
+// 新しいメモを書く所(ダイアログにも form があるため、本文の欄を持つもの)と、その本文の欄
+export const composer = (tab: Page) => tab.locator("form:has(textarea)");
+export const composerField = (tab: Page) => tab.getByLabel("メモを入力");
+
+// カテゴリを作るときと、名前を変えるときの欄
+export const categoryNameField = (tab: Page) => tab.getByLabel("カテゴリの名前");
+
+export const passphraseField = (tab: Page) => tab.getByLabel("パスフレーズ");
+
+// パスフレーズを入れて、サインインのボタンを押す。結果は待たない
+export async function submitPassphrase(tab: Page, passphrase: string): Promise<void> {
+  await passphraseField(tab).fill(passphrase);
   await tab.getByRole("button", { name: "サインイン" }).click();
-  await tab.getByLabel("メモを入力").waitFor();
+}
+
+export async function signIn(tab: Page): Promise<void> {
+  await submitPassphrase(tab, PASSPHRASE);
+  await composerField(tab).waitFor();
 }
 
 // オフラインでも開けるように、Service Worker が動き出すのを待ってから読み直す。サインインのすぐ後に読み直すと、
@@ -145,17 +163,27 @@ export async function reloadWithServiceWorker(tab: Page): Promise<void> {
   await tab.reload();
 }
 
+// 今出ているダイアログ(閉じているものも、画面の中にはある)
+export const dialog = (tab: Page) => tab.locator("dialog[open]");
+
+export async function openSettings(tab: Page): Promise<Locator> {
+  await tab.getByRole("button", { name: "設定", exact: true }).click();
+  const settings = tab.getByRole("group", { name: "設定" });
+  await settings.waitFor();
+  return settings;
+}
+
+// サインアウトするかを確かめるダイアログを出す
+export async function askSignOut(tab: Page): Promise<void> {
+  const settings = await openSettings(tab);
+  await settings.getByRole("button", { name: "サインアウト", exact: true }).click();
+  await dialog(tab).waitFor();
+}
+
 // 確かめに答えた所で返る(終わるまで待たない)。送れていないものがあると、もう一度確かめが出る(「削除してサインアウト」)
 export async function signOut(tab: Page): Promise<void> {
-  await tab.getByRole("button", { name: "設定", exact: true }).click();
-  await tab
-    .getByRole("group", { name: "設定" })
-    .getByRole("button", { name: "サインアウト" })
-    .click();
-  await tab
-    .locator("dialog[open]")
-    .getByRole("button", { name: "サインアウト", exact: true })
-    .click();
+  await askSignOut(tab);
+  await dialog(tab).getByRole("button", { name: "サインアウト", exact: true }).click();
 }
 
 // 狭い画面では引き出してから、メニューを返す
@@ -174,17 +202,27 @@ export async function goTo(tab: Page, name: string): Promise<void> {
   await tab.getByRole("heading", { name, exact: true }).waitFor();
 }
 
+export const addCategoryButton = (place: Page | Locator) =>
+  place.getByRole("button", { name: "カテゴリを追加", exact: true });
+
+// メニューの、カテゴリの名前を変えるボタンと、削除するボタン。name を渡さなければ、全てのカテゴリのもの
+const ofCategory = (name?: string) => (name === undefined ? "」" : `「${name}」`);
+export const renameCategoryButton = (menu: Locator, name?: string) =>
+  menu.getByRole("button", { name: `${ofCategory(name)}の名前を変更` });
+export const deleteCategoryButton = (menu: Locator, name?: string) =>
+  menu.getByRole("button", { name: `${ofCategory(name)}を削除` });
+
 // カテゴリを作る。作ると、その画面に移る
 export async function addCategory(tab: Page, name: string): Promise<void> {
   const menu = await openMenu(tab);
-  await menu.getByRole("button", { name: "カテゴリを追加", exact: true }).click();
-  await tab.getByLabel("カテゴリの名前").fill(name);
+  await addCategoryButton(menu).click();
+  await categoryNameField(tab).fill(name);
   await tab.keyboard.press("Enter");
   await tab.getByRole("heading", { name, exact: true }).waitFor();
 }
 
 export async function write(tab: Page, body: string): Promise<void> {
-  await tab.getByLabel("メモを入力").fill(body);
+  await composerField(tab).fill(body);
   await tab.getByRole("button", { name: "追加", exact: true }).click();
 }
 
@@ -238,6 +276,44 @@ export async function sendMemos(
 // カードの本文の欄(上から)。1つのカードを渡すと、その欄
 export const cards = (place: Page | Locator) =>
   place.getByRole("textbox", { name: "メモ", exact: true });
+
+// カード。端末かサーバから読めるまで出ない
+export const CARD = "article[data-memo-id]";
+
+// 本文の初め(カードのボタンの名前に入る)に text のあるカード。いくつもあれば、一番上のもの
+export const cardOf = (tab: Page, text: string) =>
+  tab
+    .locator(CARD)
+    .filter({ has: tab.getByRole("button", { name: text }) })
+    .first();
+
+export const cardWithId = (tab: Page, id: string) => tab.locator(`article[data-memo-id="${id}"]`);
+
+// カードを、ゴミ箱に移すボタン。名前は、メモの名前(src/lib/memos/card/memo-name.ts)に「を削除」を付けたもの。
+// 選んでいるカードには、画像を外すボタン(「画像1を削除」)もある
+export const trashButton = (card: Locator) =>
+  card.getByRole("button", { name: /^(「.*」|空のメモ)を削除$/ });
+
+// ゴミ箱に移した後の知らせのボタン
+export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す" });
+
+// ゴミ箱のカードの、完全に削除するボタン
+export const deleteForeverButton = (card: Locator) =>
+  card.getByRole("button", { name: /を完全削除$/ });
+
+// カードの position 枚目の画像を、大きく見るボタン
+export const imageButton = (card: Locator, position: number) =>
+  card.getByRole("button", { name: `の画像${position}を拡大表示` });
+
+// 本文がちょうど body のカードが出るまで待つ
+export const untilShown = (tab: Page, body: string) =>
+  tab.waitForFunction(
+    ({ card, body }) =>
+      [...document.querySelectorAll<HTMLTextAreaElement>(`${card} textarea`)].some(
+        ({ value }) => value === body,
+      ),
+    { card: CARD, body },
+  );
 
 // 画面に出ているメモの本文(上から)
 export const shown = (tab: Page): Promise<string[]> =>

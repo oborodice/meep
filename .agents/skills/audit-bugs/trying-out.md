@@ -15,7 +15,7 @@ const device = await app.newDevice(browser);
 const tab = await app.openTab(device, server.url);
 await app.signIn(tab);
 
-const composer = tab.getByLabel("メモを入力");
+const field = app.composerField(tab);
 const add = tab.getByRole("button", { name: "追加", exact: true });
 await app.write(tab, "最初のメモ");
 console.log(await app.shown(tab));
@@ -34,8 +34,8 @@ await server.stop();
 [Typing through an IME](../audit/running-the-app.md#typing-through-an-ime) explains the functions and the two orders. In the field for a category's name:
 
 ```ts
-await tab.getByRole("button", { name: "カテゴリを追加" }).click();
-const name = tab.getByLabel("カテゴリの名前");
+await app.addCategoryButton(tab).click();
+const name = app.categoryNameField(tab);
 
 // Chrome's order
 await input.compose(tab, "にほん");
@@ -76,9 +76,9 @@ Memos are sent to `/api/app/memos/<id>` with `PATCH`, and images to `/api/app/im
 
 ```ts
 const strip = await files.drawImage(tab, 60, 6000);
-await files.attach(tab.locator("form:has(textarea)"), ["public/pwa-512.png"]);
-await files.paste(composer, [strip]);
-await files.drop(composer, [strip]);
+await files.attach(app.composer(tab), ["public/pwa-512.png"]);
+await files.paste(field, [strip]);
+await files.drop(field, [strip]);
 await tab.getByRole("list", { name: "添付する画像" }).locator("img").nth(2).waitFor();
 await add.click();
 ```
@@ -97,7 +97,7 @@ console.log(await newYorkTab.evaluate(() => new Date().toString()));
 
 // A slow device
 const speedUp = await failures.slowDown(tab);
-await composer.fill("遅い端末から");
+await field.fill("遅い端末から");
 await add.click();
 await speedUp();
 
@@ -105,7 +105,7 @@ await speedUp();
 const phone = await app.newDevice(browser, app.PHONE);
 const phoneTab = await app.openTab(phone, server.url, "phone");
 await app.signIn(phoneTab);
-await phoneTab.getByLabel("メモを入力").tap();
+await app.composerField(phoneTab).tap();
 await phoneTab.keyboard.insertText("スマホから");
 await phoneTab.getByRole("button", { name: "追加", exact: true }).tap();
 ```

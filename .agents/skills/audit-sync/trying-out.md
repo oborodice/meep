@@ -1,10 +1,10 @@
 # Trying out failures in the whole app
 
-[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/sync-failures.ts`](scripts/sync-failures.ts) adds failures to the shared ones, and [`scripts/contents.ts`](scripts/contents.ts) reads what a device and the server hold. This script loses the answer to a new memo and lets another device change the memo before it is sent again:
+[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/sync-failures.ts`](scripts/sync-failures.ts) adds failures to the shared ones, and the shared [`contents.ts`](../audit/scripts/contents.ts) reads what a device and the server hold. This script loses the answer to a new memo and lets another device change the memo before it is sent again:
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app.ts";
-import { onServer, stored } from "./.agents/skills/audit-sync/scripts/contents.ts";
+import { onServer, stored } from "./.agents/skills/audit/scripts/contents.ts";
 import * as syncFailures from "./.agents/skills/audit-sync/scripts/sync-failures.ts";
 
 const server = await app.startServer(4473); // a free port of your own
