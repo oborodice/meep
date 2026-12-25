@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { failureText } from "../../../../scripts/failure.ts";
+import { whyNotConnected } from "./why-not-connected.ts";
 
 const USAGE = `usage: node .claude/skills/audit/scripts/limits.ts <folder>
 Fetches Cloudflare's pages on what Meep uses (limits, prices, errors, getting back), saves them in
@@ -43,21 +44,19 @@ function tableRows(markdown: string): string[] {
 export type Fetch = (url: string) => Promise<Response>;
 
 class NotConnected extends Error {
-  // fetch は「fetch failed」とだけ言い、つながらなかった理由は cause に入れる
   constructor(error: unknown) {
-    const cause = error instanceof Error ? error.cause : undefined;
-    const code = (cause as NodeJS.ErrnoException | undefined)?.code;
-    super(`no connection: ${code ?? failureText(cause ?? error)}`);
+    super(`no connection: ${whyNotConnected(error)}`);
   }
 }
 
 // 1ページを読んで folder に残し、表の行を出す
 async function printPage(page: string, folder: string, fetchPage: Fetch): Promise<void> {
-  const response = await fetchPage(`${SITE}/${page}/index.md`).catch((error: unknown) => {
+  const notConnected = (error: unknown) => {
     throw new NotConnected(error);
-  });
+  };
+  const response = await fetchPage(`${SITE}/${page}/index.md`).catch(notConnected);
   if (!response.ok) throw new Error(`the host answered ${response.status}`);
-  const markdown = await response.text();
+  const markdown = await response.text().catch(notConnected);
   const file = join(folder, `${page.replaceAll("/", "-")}.md`);
   writeFileSync(file, markdown);
   const rows = tableRows(markdown);

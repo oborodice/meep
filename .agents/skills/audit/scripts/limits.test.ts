@@ -43,17 +43,23 @@ it("読めないページがあれば、それを知らせて残りを出し、1
   expect(console.log).toHaveBeenCalledWith("  | Size | 1 MB |");
 });
 
-it.each([
-  [Object.assign(new Error("connect"), { code: "ECONNREFUSED" }), "ECONNREFUSED"],
-  [new Error("other side closed"), "other side closed"],
-  [undefined, "fetch failed"],
-])("つながらなければ、その理由と、プロキシの使い方を出す(%s)", async (cause, reason) => {
+it("つながらなければ、その理由と、プロキシの使い方を出す", async () => {
+  const cause = new Error("other side closed");
   expect(await main([folder], () => Promise.reject(new TypeError("fetch failed", { cause })))).toBe(
     1,
   );
   const lines = vi.mocked(console.error).mock.calls.map(([line]) => String(line));
-  expect(lines[0]).toContain(`(no connection: ${reason})`);
+  expect(lines[0]).toContain("(no connection: other side closed)");
   expect(lines.filter((line) => line.includes("NODE_USE_ENV_PROXY=1"))).toHaveLength(1);
+});
+
+it("ページを読む途中で切れても、その理由を出す", async () => {
+  const cut = new TypeError("terminated", { cause: new Error("other side closed") });
+  const body = new ReadableStream({ start: (stream) => stream.error(cut) });
+  expect(await main([folder], async () => new Response(body))).toBe(1);
+  expect(console.error).toHaveBeenCalledWith(
+    expect.stringContaining("(no connection: other side closed)"),
+  );
 });
 
 it("表のないページは、黙って飛ばさずに知らせる", async () => {
