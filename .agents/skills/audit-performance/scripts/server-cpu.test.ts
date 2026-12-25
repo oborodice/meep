@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
 import { main, report, type Timed } from "./server-cpu.ts";
 
 const cpu = (ms: number, functions: Record<string, number> = { work: ms }) => ({
@@ -29,6 +30,7 @@ it("一番長くかかった3つについて、多く使った関数から順に
 });
 
 it("渡したポートで測り、測ったものを出す", async () => {
+  pretendNothingRuns();
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
   const measure = vi.fn(async () => [timed("pull", 5)]);
   expect(await main(["4500"], fakeShell([]), measure)).toBe(0);

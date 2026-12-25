@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
+import { createServer, type AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { MINUTE_MS } from "#shared/time";
 import {
   addCategory,
   cardOf,
+  checkPort,
   edit,
   goTo,
   notices,
@@ -50,10 +52,41 @@ describe("サーバを出す", () => {
     await expect(fetch(server.url)).rejects.toThrow();
   });
 
-  it("ポートが使われていれば、そこにあるものを相手にせず、投げる", async () => {
-    const other = await startSmallServer();
+  it.each([
+    ["アプリではないサーバ", "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", "it is taken"],
+    [
+      "動いていない所へ送るサーバ",
+      "HTTP/1.1 302 Found\r\nLocation: http://localhost:0/\r\nContent-Length: 0\r\n\r\n",
+      "it is taken",
+    ],
+    ["HTTP で答えないもの", "SSH-2.0-other\r\n", ""],
+    ["何も答えないもの", undefined, "it is taken"],
+  ])("ポートで%sが動いていれば、相手にせず、投げる", async (_, answer, reason) => {
+    const other = createServer((socket) =>
+      socket.once("data", () => answer !== undefined && socket.end(answer)),
+    );
+    await new Promise<void>((resolve) => other.listen(0, "localhost", resolve));
     onTestFinished(() => void other.close());
-    await expect(startServer(other.port)).rejects.toThrow(`Port ${other.port} is taken`);
+    const { port } = other.address() as AddressInfo;
+    await expect(startServer(port)).rejects.toThrow(`Choose another port than ${port}: ${reason}`);
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("localhost のどのアドレスにもつながらないポートは、空いているとみなす", async () => {
+    const failures = ["EAFNOSUPPORT", "ECONNREFUSED"].map((code) =>
+      Object.assign(new Error(code), { code }),
+    );
+    const cause = Object.assign(new AggregateError(failures), { code: "EAFNOSUPPORT" });
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed", { cause })));
+    await expect(checkPort(4500)).resolves.toBeUndefined();
+  });
+
+  it.each([
+    [0, "the system would pick another"],
+    [6000, "bad port"],
+    [65_536, "Invalid URL"],
+  ])("使えないポート(%i)なら、サーバを出さずに、理由を付けて投げる", async (port, reason) => {
+    await expect(startServer(port)).rejects.toThrow(`Choose another port than ${port}: ${reason}`);
     expect(spawn).not.toHaveBeenCalled();
   });
 

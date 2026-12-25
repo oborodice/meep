@@ -367,6 +367,7 @@ export async function main(
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const [port, seed] = parsed.positionals.map(Number);
   try {
+    await app.checkPort(port);
     prepareEmpty(shell);
     const { written, deleted, found } = await operate(port, seed, parsed.values.without);
     console.log(`Seed ${seed}: ${written} written, ${deleted} deleted for good`);

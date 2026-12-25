@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
 import { FEW, MANY } from "./large-data.ts";
 import { main, ranShare, report, type Measured, type Opening } from "./start.ts";
 
@@ -61,6 +62,7 @@ it("何回か開いたときは、並びのずれも、真ん中の値を出す"
 });
 
 it("渡したポートで測り、測ったものを出す。CPU の倍率も受け取る", async () => {
+  pretendNothingRuns();
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
   const measure = vi.fn(async () => measured);
   expect(await main(["4500", "--slowdown", "4"], fakeShell([]), measure)).toBe(0);

@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
 import { main } from "./random-operations.ts";
 
 const result = { written: 3, deleted: 1, found: [] as string[] };
@@ -12,6 +13,7 @@ beforeEach(() => {
   operate.mockResolvedValue(result);
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
+  pretendNothingRuns();
 });
 
 it("手元のデータを空にしてビルドしてから、渡したポートと種で動かす", async () => {
@@ -42,9 +44,18 @@ it("食い違いが残れば、全部を出して 1 で終わる", async () => {
 });
 
 it("途中で止まれば、理由を出して 1 で終わる", async () => {
-  operate.mockRejectedValue(new Error("Port 4473 is taken"));
+  operate.mockRejectedValue(new Error("The server on port 4473 stopped"));
   expect(await main(["4473", "7"], fakeShell([]), operate)).toBe(1);
-  expect(console.error).toHaveBeenCalledWith("Port 4473 is taken");
+  expect(console.error).toHaveBeenCalledWith("The server on port 4473 stopped");
+});
+
+it("使えないポートなら、何も消さず、動かさずに、理由を出して 1 で終わる", async () => {
+  vi.unstubAllGlobals(); // 本物の fetch は、このポートを、つながずに断る
+  const shell = fakeShell([]);
+  expect(await main(["6000", "7"], shell, operate)).toBe(1);
+  expect(shell.ran).toEqual([]);
+  expect(operate).not.toHaveBeenCalled();
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("6000: bad port"));
 });
 
 it("用意できなければ、動かさずに 1 で終わる", async () => {
