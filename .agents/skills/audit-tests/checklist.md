@@ -100,7 +100,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T63**: `worker/trash.ts` and `scheduled` in `worker/index.ts`: what is old enough, a job that fails while the others go on, and a trigger that nothing handles.
 - **T64**: `worker/v1/`: the token, each parameter alone and combined, the fields of each answer, and moving to the trash. A field renamed or taken out of an answer fails a test, also when `openapi.yml` is generated again.
 - **T65**: `worker/index.ts`: what a client and the logs get to see of an unknown address and of an error. No submitted value is in either.
-- **T66**: `migrations/` and `worker/schema.ts`: a database with rows as the last release left them goes through the new migrations with every row. Break a migration that the last release doesn't have, or a copy of the last one. Stage a migration that you add: `npm run db:check` compares with git's index.
+- **T66**: `migrations/` and `worker/schema.ts`: a database with rows as the last release left them goes through the new migrations with every row. Break a migration that the last release doesn't have, or a copy of the last one. Stage what you change: `npm run db:check` looks only at git's index.
 
 ### What the app shows
 

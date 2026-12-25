@@ -17,7 +17,7 @@ export interface Shell {
   // 成功したかだけを知る(失敗が答えの1つであるコマンド: ref があるか、印を付けられたか)。出力は捨てる
   succeeds(command: string, args: string[]): boolean;
   // 失敗が答えの1つで、出力も読むコマンド(テストを流す)
-  attempt(command: string, args: string[]): Attempt;
+  attempt(command: string, args: string[], cwd?: string): Attempt;
 }
 
 // テストの出力、CI の待ち(gh pr checks --watch)と落ちた job のログは、既定の上限(1 MiB)を超えうる。
@@ -33,8 +33,9 @@ function read(command: string, args: string[], cwd?: string): string {
   }).trimEnd();
 }
 
-function attempt(command: string, args: string[]): Attempt {
+function attempt(command: string, args: string[], cwd?: string): Attempt {
   const { status, signal, stdout, stderr } = spawnSync(command, args, {
+    cwd,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     maxBuffer: MAX_OUTPUT,

@@ -23,3 +23,8 @@ pre-commit:
     - name: openapi
       glob: "openapi.yml"
       run: npm run openapi:lint
+    # テーブルの定義を変えて、マイグレーションを作り忘れたり、一部だけを足したりしていないか確かめる。
+    # コミットするものだけを見て、手元のファイルは変えない(scripts/db-check.ts)
+    - name: db
+      glob: ["worker/schema.ts", "migrations/**"]
+      run: npm run db:check
