@@ -7,6 +7,7 @@ import { realShell } from "../../../../scripts/shell.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import {
   ANSWER_NO_ENV,
+  CF_ENV,
   commandsFile,
   FAIL_AFTER_ENV,
   FAIL_ENV,
@@ -50,12 +51,16 @@ it("デプロイは --dry-run で確かめ、D1 の名前と、取り出して�
   expect(readAccount(folder)).toEqual({ databases: ["meep-work"], deployed: COMMIT });
 });
 
-it("本物の cf が中で呼ぶコマンドは、代わりを通さない", () => {
+it("本物の cf は、外につながせず、中で呼ぶコマンドも代わりを通さない", () => {
   vi.stubEnv("PATH", `${join(folder, "bin")}:/usr/bin:/bin`);
   onTestFinished(() => void vi.unstubAllEnvs());
   const shell = fakeShell([]);
   main([folder, "cf", "deploy"], shell, {});
-  expect(shell.ran[0]).toMatch(/^env PATH=\/usr\/bin:\/bin /);
+  for (const [name, value] of Object.entries(CF_ENV)) {
+    expect(shell.ran[0]).toContain(`${name}=${value} `);
+  }
+  expect(shell.ran[0]).toContain(" DO_NOT_TRACK=1 ");
+  expect(shell.ran[0]).toContain(" PATH=/usr/bin:/bin ");
 });
 
 it("もう一度デプロイしても、D1 は増えない", () => {

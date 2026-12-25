@@ -29,6 +29,18 @@ export const MADE_TO = "  <- ";
 const LOCAL_D1_ID = "00000000-0000-4000-8000-000000000001";
 // その版が node_modules に入れた、本物の cf
 const REAL_CF = "node_modules/cf/bin/cf";
+// 本物の cf に渡す環境変数。何かの手違いで外につなごうとしても、止まる(止められないものは this-machine-only.ts)
+export const CF_ENV = {
+  // 引用符は、場所に空白があっても読めるように
+  NODE_OPTIONS: `--require ${JSON.stringify(join(import.meta.dirname, "this-machine-only.ts"))}`,
+  // 使われ方の記録を送らせない
+  DO_NOT_TRACK: "1",
+  // このコンピュータで動くプロキシを通って、外に出ないように
+  HTTP_PROXY: "",
+  HTTPS_PROXY: "",
+  http_proxy: "",
+  https_proxy: "",
+};
 
 // 本物のアカウントの代わりに、できたものを覚える
 interface Account {
@@ -52,7 +64,13 @@ export function readAccount(folder: string): Account {
 // 本物の cf を動かす。cf が中で呼ぶ git 等は、代わりを通さない(動いたコマンドの記録に混ざるため)
 function runRealCf(folder: string, args: string[], shell: Shell): boolean {
   const path = (process.env.PATH ?? "").split(":").filter((dir) => dir !== join(folder, "bin"));
-  return shell.run("env", [`PATH=${path.join(":")}`, process.execPath, REAL_CF, ...args]);
+  const env = Object.entries({ ...CF_ENV, PATH: path.join(":") });
+  return shell.run("env", [
+    ...env.map(([name, value]) => `${name}=${value}`),
+    process.execPath,
+    REAL_CF,
+    ...args,
+  ]);
 }
 
 // sh に渡す1行の中で、1つの引数として読ませる
