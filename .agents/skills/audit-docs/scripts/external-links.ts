@@ -1,8 +1,9 @@
 // 文書の、外へのリンクを開き、読めないもの・移ったもの・見出しのないものを出す
 import { readFileSync } from "node:fs";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { failureText, printFailure } from "../../../../scripts/failure.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { whyNotConnected } from "../../audit/scripts/why-not-connected.ts";
 import { readDocuments, type Document } from "./documents.ts";
 
 const USAGE = `usage: node .claude/skills/audit-docs/scripts/external-links.ts [<document>…]
@@ -40,7 +41,7 @@ async function problemOf(link: string, open: typeof fetch): Promise<string | und
     if (anchor === undefined || hasAnchor(await response.text(), anchor)) return undefined;
     return `has no #${anchor} in its HTML`;
   } catch (error) {
-    return `can't be opened: ${failureText(error)}`;
+    return `can't be opened: ${whyNotConnected(error)}`;
   }
 }
 
