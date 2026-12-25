@@ -323,7 +323,6 @@ describe("main", () => {
       [create]: NEW_URL,
     });
     expect(await run(["round.md", "題"], shell)).toBe(0);
-    expect(shell.ran).toContain("git fetch -q origin first");
     expect(shell.ran).toContain("git rebase -q --onto origin/first abc123");
     expect(shell.ran).toContain(create);
     expect(shell.ran).toContain("gh pr checks 57 --watch");

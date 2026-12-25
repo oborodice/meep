@@ -25,9 +25,15 @@ describe("rebaseOntoBase", () => {
     expect(shell.ran).toContain("git -c sequence.editor=: rebase -q origin/main");
   });
 
+  it("base を取ってきてから、どのコミットを移すか決める", () => {
+    const shell = fakeShell([], { [FORK_POINT]: "abc123" });
+    rebaseOntoBase(shell, "first", ["rebase", "-q"]);
+    expect(shell.ran.slice(0, 2)).toEqual(["git fetch -q origin first", FORK_POINT]);
+  });
+
   it("base が別のブランチなら、前に載っていた先頭より後のコミットだけを移す", () => {
     const shell = fakeShell([], {
-      [FORK_POINT]: "abc123\n",
+      [FORK_POINT]: "abc123",
       [gained("first")]: "Add a\nAdd b",
       // 書き換えられて、新しい版が base にある
       [LEFT]: "Add a",
@@ -68,9 +74,9 @@ describe("rebaseOntoBase", () => {
   );
 
   it("前に載っていた先頭がわからなければ、動かす命令を添えて、rebase せずに止める", () => {
-    const shell = fakeShell([FORK_POINT], { [FORK_POINT]: "fatal: no such ref" });
+    const shell = fakeShell([FORK_POINT]);
     expect(() => rebaseOntoBase(shell, "first", ["rebase", "-q"])).toThrow(
-      "run git rebase --onto origin/first <that commit>",
+      "run git rebase --force-rebase --onto origin/first <that commit>",
     );
     expect(rebased(shell.ran)).toEqual([]);
   });

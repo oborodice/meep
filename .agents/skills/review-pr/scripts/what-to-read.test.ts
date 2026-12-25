@@ -24,12 +24,20 @@ interface Situation {
   // 差分全体の文字数
   size?: number;
   status?: string;
+  // 比べる2つのコミットごとの、変わったファイル。ここにないものは paths
+  since?: Record<string, string[]>;
   // どの変わったファイルの中身にもなる。前と後
   sources?: { before: string; after: string };
 }
 
 function run(args: string[], situation: Situation = {}) {
-  const { paths = [".github/dependabot.yml"], size = 1, status = "", sources } = situation;
+  const {
+    paths = [".github/dependabot.yml"],
+    size = 1,
+    status = "",
+    sources,
+    since = {},
+  } = situation;
   const shell = fakeShell([], {
     "gh pr view 7 --json body --jq .body": "why",
     "git rev-parse --git-path review-decisions.md": "/git/review-decisions.md",
@@ -40,6 +48,12 @@ function run(args: string[], situation: Situation = {}) {
     "git merge-base": "fff",
     "git show fff:": sources?.before ?? "",
     "git show": sources?.after ?? "",
+    ...Object.fromEntries(
+      Object.entries(since).map(([commits, changed]) => [
+        `${DIFF} --name-only -z ${commits}`,
+        changed.map((path) => `${path}\0`).join(""),
+      ]),
+    ),
     // 初めに合うものが使われるため、WHOLE_DIFF より先に置く
     [`${DIFF} --name-only`]: paths.map((path) => `${path}\0`).join(""),
     [`${DIFF} -U0`]: PATCH,
@@ -137,7 +151,7 @@ it("見出しを呼び出したファイルが多ければ、初めのいくつ�
 });
 
 describe("分けて頼むとき", () => {
-  it("大きな変更なら、項目の代わりに、頼む相手ごとの頼み方を、渡された引数のまま出す", () => {
+  it("大きな変更なら、項目の代わりに、頼む相手ごとの頼み方を、同じ変更を指す引数で出す", () => {
     const { code, printed } = run(["7"], { size: LARGE });
     expect(code).toBe(0);
     const brief = (name: string) =>
@@ -148,7 +162,7 @@ describe("分けて頼むとき", () => {
       );
     const SAME_CHANGE = expect.stringContaining("`git diff fff bbb`");
     expect(printed.split("\n").slice(2)).toEqual([
-      expect.stringContaining("Start 4"),
+      expect.stringContaining("start: 4"),
       "",
       "=== tests: Tests",
       brief("tests"),
@@ -182,6 +196,39 @@ describe("分けて頼むとき", () => {
     },
   );
 
+  it("--briefs なら、1人で足りる変更でも、頼み方を出す", () => {
+    const { printed } = run(["--base", "next", "--briefs"]);
+    expect(printed).toContain("start: 1");
+    expect(printed).toMatch(/with these arguments: --base next --part all\n.*`git diff fff ddd`/);
+  });
+
+  it("--since なら、そのコミットの後に変わったファイルを見る相手への頼み方だけを出す", () => {
+    const startedAfter = (...changed: string[]) => {
+      vi.mocked(console.log).mockClear();
+      const since = { "0123abc bbb": changed };
+      const { printed } = run(["7", "--since", "0123abc"], { size: LARGE, since });
+      return [
+        /start: \d/.exec(printed)?.[0],
+        ...[...printed.matchAll(/--part (.*)/g)].map(([, part]) => part),
+      ];
+    };
+    expect(startedAfter("README.md")).toEqual(["start: 1", "docs"]);
+    expect(startedAfter(".github/dependabot.yml")).toEqual([
+      "start: 4",
+      "tests",
+      "code",
+      "docs",
+      "audit",
+    ]);
+    expect(startedAfter()).toEqual(["start: 0"]);
+  });
+
+  it("--since なら、1人で足りる変更でも、頼み方を出す", () => {
+    const { printed } = run(["7", "--since", "a".repeat(40)]);
+    expect(printed).toContain("start: 1");
+    expect(printed).toContain("--part all\n");
+  });
+
   it("--part なら、その相手が見るものだけを出す", () => {
     const audit = run(["7", "--part", "audit"], { size: LARGE }).printed;
     expect(audit).toContain("Lists of docs/REVIEWING.md: none\nAudit items: 2\n");
@@ -214,6 +261,13 @@ it.each([
   [["7", "--base", "main"]],
   [["--part", "tests"]],
   [["--unknown"]],
+  [["7", "--since", "HEAD~1"]],
+  [["7", "--since=--output=0123abc"]],
+  [["7", "--since", "0123abcx"]],
+  [["7", "--since", "a".repeat(6)]],
+  [["7", "--since", "a".repeat(41)]],
+  [["7", "--briefs", "--part", "tests"]],
+  [["7", "--since", "0123abc", "--part", "tests"]],
 ])("引数が %j なら、何も動かさずに、使い方を出して終わる", (args) => {
   const { code, ran } = run(args);
   expect({ code, ran }).toEqual({ code: WRONG_ARGS, ran: [] });

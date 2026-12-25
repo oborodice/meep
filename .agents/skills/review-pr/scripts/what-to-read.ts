@@ -15,7 +15,7 @@ import {
   fromPullRequest,
   readDecisions,
 } from "./change.ts";
-import { countItems, groupsFor, listsFor, type Part, partsFor } from "./choose.ts";
+import { countItems, groupsFor, listsFor, type Part, partsCovering, partsFor } from "./choose.ts";
 import { longFunctions, MAX_LINES } from "./long-functions.ts";
 
 const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
@@ -25,8 +25,13 @@ to apply, and the items of the audit checklists that fit the changed files. For 
 prints a brief for each of the agents that share the review instead of the lists and the items.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --part <name>    only what the agent with this part reads
+  --briefs         a brief also when one agent is enough
+  --since <hash>   briefs only for the parts with something new to read since the review that ended
+                   at this commit
   --decisions      instead of all that, why the change is as it is: the pull request's description or,
                    for a branch, the file that \`git rev-parse --git-path ${DECISIONS_FILE}\` names`;
+// コミットの名前。ほかのものは、git のオプションにもなる
+const HASH = /^[0-9a-f]{7,40}$/;
 const SKILLS = join(import.meta.dirname, "../..");
 // 全部のファイルが当たる見出しもあるため、並べるのは初めのいくつかだけ
 export const MAX_SHOWN_FILES = 3;
@@ -56,14 +61,15 @@ const contentsOf = ({ lists, groups }: Part): string[] => [
   ]),
 ];
 
-// args は、このスクリプトに渡された引数。頼む相手が、同じ変更を同じ引数で読む。
-// その間に PR に push されると、相手ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
-const briefsOf = (parts: Part[], args: string[], folder: string, diff: string): string[] => [
-  `Too large for one agent. Start ${parts.length}, at the same time, each with one of these briefs as it stands:`,
+// target は、どの変更かを決める引数。頼む相手が、同じ変更を読む。その間に PR に push されると、相手ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
+const briefsOf = (parts: Part[], target: string, folder: string, diff: string): string[] => [
+  parts.length === 0
+    ? "Agents to start: 0. Nothing that a part reads has changed since that commit."
+    : `Agents to start: ${parts.length}, at the same time, each with one of these briefs as it stands:`,
   ...parts.flatMap(({ name, lists, groups }) => [
     "",
     `=== ${name}: ${[...lists, ...(groups.length > 0 ? [`${countItems(groups)} audit items`] : [])].join(", ")}`,
-    `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${[...args, "--part", name].join(" ")}`,
+    `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${target} --part ${name}`,
     `The change is \`${diff}\`: when the script prints another, say so and stop.`,
   ]),
 ];
@@ -74,18 +80,38 @@ function partNamed(parts: Part[], name: string | undefined): Part | undefined {
   throw new Error(`no part "${name}" here, only: ${parts.map((each) => each.name).join(", ")}`);
 }
 
+const readChecklistWith = (readFile: ReadFile) => (viewpoint: string) =>
+  readFile(join(SKILLS, `audit-${viewpoint}`, "checklist.md"));
+
+function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part[] {
+  const files = changedFiles(shell, commits);
+  if (files.length === 0) throw new Error(`nothing changed in git diff ${commits.join(" ")}`);
+  const groups = groupsFor(files, readChecklistWith(readFile));
+  return partsFor(listsFor(files), groups, diffSize(shell, commits));
+}
+
+// news は、前のレビューの最後のコミットと、今の最後のコミット
+function partsWithNews(shell: Shell, readFile: ReadFile, parts: Part[], news: Commits): Part[] {
+  const files = changedFiles(shell, news);
+  if (files.length === 0) return [];
+  return partsCovering(parts, listsFor(files), groupsFor(files, readChecklistWith(readFile)));
+}
+
 export function main(args: string[], shell: Shell, readFile: ReadFile, folder: string): number {
   const text = { type: "string" } as const;
+  const flag = { type: "boolean" } as const;
   const parsed = readArgs(
-    { base: text, part: text, decisions: { type: "boolean" } },
+    { base: text, part: text, briefs: flag, since: text, decisions: flag },
     ({ values, positionals }) =>
-      values.base === undefined
+      (values.since === undefined || HASH.test(values.since)) &&
+      (values.part === undefined || !(values.briefs || values.since !== undefined)) &&
+      (values.base === undefined
         ? positionals.length === 1 && /^\d+$/.test(positionals[0])
-        : positionals.length === 0,
+        : positionals.length === 0),
     args,
   );
   if ("help" in parsed) return showUsage(USAGE, parsed);
-  const { base, part, decisions } = parsed.values;
+  const { base, part, briefs, since, decisions } = parsed.values;
   const [pr] = parsed.positionals as [string?];
   try {
     if (decisions) {
@@ -95,21 +121,17 @@ export function main(args: string[], shell: Shell, readFile: ReadFile, folder: s
     const { commits, origin } =
       base === undefined ? fromPullRequest(shell, parsed.positionals[0]) : fromBranch(shell, base);
     const diff = `git diff ${commits.join(" ")}`;
-    const files = changedFiles(shell, commits);
-    if (files.length === 0) throw new Error(`nothing changed in ${diff}`);
+    const all = dividedReview(shell, readFile, commits);
+    const mine = briefs || since !== undefined ? undefined : partNamed(all, part);
+    const news =
+      since === undefined ? all : partsWithNews(shell, readFile, all, [since, commits[1]]);
+    const parts = mine ? [mine] : news;
 
-    const readChecklist = (viewpoint: string) =>
-      readFile(join(SKILLS, `audit-${viewpoint}`, "checklist.md"));
-    const parts = partsFor(
-      listsFor(files),
-      groupsFor(files, readChecklist),
-      diffSize(shell, commits),
-    );
-    const mine = partNamed(parts, part);
-    const seesCode = (mine ? [mine] : parts).some(({ lists }) => lists.includes("Code"));
-
+    const seesCode = parts.some(({ lists }) => lists.includes("Code"));
     const long = seesCode ? longOnes(shell, commits) : [];
-    const contents = mine ? contentsOf(mine) : briefsOf(parts, args, folder, diff);
+    const contents = mine
+      ? contentsOf(mine)
+      : briefsOf(parts, pr ?? `--base ${base}`, folder, diff);
     console.log([origin, `Diff: ${diff}`, ...long, ...contents].join("\n"));
     return 0;
   } catch (error) {

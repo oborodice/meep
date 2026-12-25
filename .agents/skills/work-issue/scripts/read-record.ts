@@ -5,7 +5,8 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]";
-const COMMENTS = '(.comments[] | "--- \\(.author.login):\\n\\(.body)\\n")';
+// アドレスの終わりの番号は、コメントを書き直すときに要る
+const COMMENTS = '(.comments[] | "--- \\(.author.login) \\(.url):\\n\\(.body)\\n")';
 const ISSUE = `"\\(.title) [\\(.state)]\\n\\n\\(.body)\\n", ${COMMENTS}`;
 const PR = `"\\(.title) [\\(.state)] \\(.headRefName) into \\(.baseRefName)\\n\\n\\(.body)\\n", ${COMMENTS}`;
 // 行へのコメントだけを付けたレビューや、ただの承認には、本文がない

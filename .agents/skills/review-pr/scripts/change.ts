@@ -1,5 +1,6 @@
 // レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む
 import { failureText } from "../../../../scripts/failure.ts";
+import { forkPoint } from "../../../../scripts/fork-point.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
 import { type CodeFile, isCode, isTest, type ReadFile } from "../../audit/scripts/code-files.ts";
 
@@ -72,8 +73,18 @@ export function fromBranch(shell: Shell, base: string): Change {
     `run git fetch origin, then ${NEEDS_ORIGIN}`,
   );
   const to = shell.read("git", ["rev-parse", "--verify", "HEAD"]);
+  const start = mergeBase(shell, from, to);
+  // base が書き換えられると、前の base のコミットまで、このブランチの変更に見える。
+  // 見つからない(空)ときは、書き換えられたかどうか分からないので、止めない
+  const known = forkPoint(shell, `origin/${base}`);
+  if (known !== "" && known !== start) {
+    throw new Error(
+      `origin/${base} was rewritten after this branch left it, and the diff may hold commits that it dropped: ` +
+        "whoever made the change first runs node .claude/skills/work-issue/scripts/squash.ts",
+    );
+  }
   return {
-    commits: [mergeBase(shell, from, to), to],
+    commits: [start, to],
     origin: "The branch checked out here",
   };
 }

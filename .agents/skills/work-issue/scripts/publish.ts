@@ -58,7 +58,6 @@ export function checkSections(body: string, template: string): void {
 
 // 作業の間に base が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true
 export function catchUpWithBase(shell: Shell, base: string): boolean {
-  shell.read("git", ["fetch", "-q", "origin", base]);
   rebaseOntoBase(shell, base, ["rebase", "-q"]);
   return passesChecks(shell);
 }

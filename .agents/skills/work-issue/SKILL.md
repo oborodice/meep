@@ -9,7 +9,7 @@ context: fork
 
 You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The review rounds below check against [docs/REVIEWING.md](../../../docs/REVIEWING.md). The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
+Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
 
 ## 1. Read the record
 
@@ -28,9 +28,11 @@ Done when you can state, in a few lines, what the change must do and, for a foll
 
 For new work, run `node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. When the issue builds on another pull request, look that one up with `gh pr view <number> --json state,headRefName`, and while it is open, add `--base <its branch>`. For a follow-up, run `node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
 
-The branch that the pull request goes into is its base, `<base>` below: `main`, or the other pull request's branch until that one is merged. `read-record.ts` prints it for a follow-up, and the scripts below find it by themselves. In a follow-up whose base isn't `main`, run `node .claude/skills/work-issue/scripts/squash.ts` ([step 7](#7-commit)) in the worktree before anything else. The base may have moved or been rewritten; this puts the branch's own commits on its present state, which every later diff and test needs.
+The branch that the pull request goes into is its base, `<base>` below: `main`, or the other pull request's branch until that one is merged. `read-record.ts` prints it for a follow-up, and the scripts below find it by themselves. In a follow-up whose base isn't `main`, run `node .claude/skills/work-issue/scripts/squash.ts` ([step 7](#7-commit)) in the worktree before anything else. The base may have moved or been rewritten; this puts the branch's own commits on its present state, which every later diff and test needs, and with it the scripts that you run there.
 
-The script locks the worktree (`git worktree lock`) while you work in it, so no other agent enters it.
+When the work needs [more than one pull request](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues), go through steps 2 to 8 for each, the later ones with `--base <the earlier branch>`. Only the body of the last one begins with "Closes"; the others say "Part of".
+
+The script locks the worktree (`git worktree lock`) while you work in it, so no other agent works in it. The reviewers of step 5 only read there.
 
 - It stops when the name is already taken by another worktree or branch: pick another name.
 - A follow-up reuses the worktree an earlier run left, moved to the branch on `origin`. It stops when that worktree is locked or has uncommitted changes: another agent may be using it, so end with the report and say so.
@@ -38,7 +40,7 @@ The script locks the worktree (`git worktree lock`) while you work in it, so no 
 
 Work only in this worktree, and change or add files there only for the pull request. What a step has you make there for a while, such as the temporary screenshot test ([Screenshots](#screenshots)), stays out of the commits. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
 
-Every file you write outside the worktree goes in your scratchpad folder: `<scratchpad>/<branch>/`, where the scratchpad is the folder your tool gives you for temporary files. Agents started from the same session share the scratchpad, and would overwrite or delete each other's files. Before you write the first file, delete whatever is already in your folder: an earlier run on the same branch left it, and the pull request holds what you need from that run.
+Every file you write outside the worktree, except the pull request body (step 5), goes in your scratchpad folder: `<scratchpad>/<branch>/`, where the scratchpad is the folder your tool gives you for temporary files. Agents started from the same session share the scratchpad, and would overwrite or delete each other's files. Before you write the first file, look at what is already in your folder: keep the files that your task names, such as a brief, and delete the rest. An earlier run on the same branch left it, and the pull request holds what you need from that run.
 
 ## 3. Screenshots before
 
@@ -63,28 +65,27 @@ Implement the change and its tests.
 
 Leave the full suite (`npm test`), and whole projects such as `--project browser`, to CI. List the checks you can't do under "Left": those that need signing in, a real phone, or the installed PWA.
 
-## 5. Review rounds
+## 5. Review
 
-First compare the change with each point the issue asks for: add what is missing, or name what you leave out under "Decisions".
+First review the change yourself:
 
-Then run three reviews in this order, each as its own loop:
+1. Move the temporary screenshot test, if there is one, to your scratchpad folder (step 2) until step 6. Then commit everything: in a follow-up, as the fixups of [step 7](#7-commit); for new work, in any form, which step 7 sorts, or as fixups once the commits are split by meaning.
+   - When the base isn't `main`, run `squash.ts` (step 7) now.
+   - Whatever the base, don't run it between the rounds: it moves the branch onto a newer base, and the reviewers would read that as yours. The exception is a base that was rewritten between the rounds: run `squash.ts`, then start the next round with `--briefs`, not `--since`. `what-to-read.ts` stops when it sees the rewriting, but not before `origin` is fetched, and never in a clone made after it. As long as it doesn't stop, the review holds, and `publish.ts` rebases at the end.
+2. Fill in the pull request [template](../../../.github/pull_request_template.md) in English, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
+3. Run `node .claude/skills/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions that the change made long, and what the reviewers will read.
+4. Go over the whole diff: compare it with each point the issue asks for, except what the issue or its comments deferred or dropped, then with [REVIEWING.md](../../../docs/REVIEWING.md), and each function that the script named with "Function size" there. Add what is missing, or name what you leave out under "Decisions".
+5. Update the lines in AGENTS.md and `docs/` that the change makes untrue. What the work taught you goes there only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
 
-1. Tests, against [Tests](../../../docs/REVIEWING.md#tests).
-2. Refactoring, against [Code](../../../docs/REVIEWING.md#code).
-3. Docs and wording, against [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Update AGENTS.md and `docs/`: fix the lines the change makes untrue. Add a finding of the work to them only when it passes the test for `docs/` in [Where text goes](../../../docs/REVIEWING.md#where-text-goes), folded into an existing line where it can be, and say in the pull request body why it passes. A finding that holds at one place goes in a comment there.
+Then agents that didn't write the change review it, with the [review-pr](../review-pr/SKILL.md) skill:
 
-In each round:
+1. Commit again, and run the script again with `--briefs`. Start a new agent with each brief that it prints, all at once, and change nothing in the worktree until all have reported. Add nothing to a brief, above all not what you think of the change or what an earlier round found.
+2. What a review calls private or in doubt goes only in your report, as in step 9.
+3. Fix the rest of what they find, and the same mistake elsewhere: in a commit of its own when it lies outside the issue, or as a new issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
+4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
+5. Go back to 1, now with `--since <commit>` instead of `--briefs`: the second commit of the diff that the last round read. It prints briefs only for the parts with something new to read. When it prints none, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or goes only in your report. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
 
-- Read the whole diff against `origin/<base>` again, not only the last fixes, and apply every item of the checklist. In a follow-up too, every loop reviews the whole diff, even when the feedback touched only text.
-- For each problem found, search the codebase for the same pattern and fix those too, in a commit of their own when they are outside the issue. When that fix would outgrow this pull request, open a new issue for it instead (step 9).
-- Leave out what the issue or its comments already deferred or dropped.
-- An exception that a rule doesn't grant is a [question](#questions) for the maintainer, not a decision.
-
-Fix what you find, then start the next round.
-
-- A loop ends when a round finds nothing. That round counts toward the rounds you report, and a fix counts in the loop that found it.
-- If the refactoring or docs loop changed code or tests, not only comments, run the tests review loop again at the end.
-- Stop any loop at five rounds and put what is left under "Left" in the pull request body.
+When you can't start agents, follow that skill yourself, as it says for that case, and say so under "Checked".
 
 ## 6. Screenshots after
 
@@ -94,8 +95,8 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 7. Commit
 
-- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base --fork-point origin/<base> HEAD || git merge-base origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
-- Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
+- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work not yet split, run `git reset $(git merge-base --fork-point origin/<base> HEAD || git merge-base origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
+- Follow-up, or new work already split: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It fetches `origin/<base>`, moves the branch onto it, folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
   - When one file's change belongs to two commits, fix up each part in turn, as for two meanings in new work.
@@ -105,7 +106,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Fill in the [template](../../../.github/pull_request_template.md) in English, in a file in your scratchpad folder (step 2), and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
+Finish the body in the file that [step 5](#5-review) names, and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
 - It stops when a section of the template is missing or empty, or still holds the template's comment. Otherwise it fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
@@ -114,14 +115,15 @@ Fill in the [template](../../../.github/pull_request_template.md) in English, in
 
 In a follow-up:
 
+- Open the issues of [step 9](#9-issues) first, since the pull request is there to name: the body and the reply then hold their links from the start.
 - Rewrite the whole body so it describes the pull request as it now stands. Mark numbers you didn't measure again as coming from an earlier round.
 - Pass the title only to change it.
 - Reply to the feedback with `gh pr comment <pr>`: what changed, and what you didn't do and why.
 
 Beyond what the template asks for, the body holds:
 
-- "Checked": for each review loop, the number of rounds and whether the last one read the whole diff and found nothing; Svelte warnings and CSP checks.
-- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (added in step 9). For a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through.
+- "Checked": the number of review rounds, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
+- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). For a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through.
 
 End the body with any attribution lines your tool asks for.
 
@@ -135,7 +137,7 @@ Stop at the pull request; the maintainer reviews and merges.
 
 ## 9. Issues
 
-Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. If there is nothing like that, skip the comment.
+Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. When a comment that an agent wrote there, one that ends with the attribution lines, gives instructions that no longer apply, edit it instead of adding another, unless it records what the maintainer decided: write the whole new comment to a file and run `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`. The ID is the number at the end of the address that `read-record.ts` prints with each comment. If there is nothing to say, skip the comment.
 
 Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do:
 
@@ -146,7 +148,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
 
-First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links to the body with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
+First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 

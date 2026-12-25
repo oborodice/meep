@@ -62,19 +62,28 @@ describe("fromPullRequest", () => {
 
 describe("fromBranch", () => {
   const ORIGIN = "git rev-parse --verify origin/next";
-  const read = (fails: string[] = [], status = "") =>
+  const read = (fails: string[] = [], status = "", known = "fork") =>
     fromBranch(
       fakeShell(fails, {
         "git status --porcelain --untracked-files=normal": status,
         [ORIGIN]: "base",
         "git rev-parse --verify HEAD": "head",
         "git merge-base base head": "fork",
+        "git merge-base --fork-point origin/next HEAD": known,
       }),
       "next",
     );
 
   it("origin のブランチから分かれたところと、今のコミットを返す", () => {
     expect(read().commits).toEqual(["fork", "head"]);
+  });
+
+  it("base が書き換えられていれば、載せ直すスクリプトを添えて投げる", () => {
+    expect(() => read([], "", "old")).toThrow(/origin\/next was rewritten.*squash\.ts$/);
+  });
+
+  it("書き換えられたかどうか分からなければ、止めない", () => {
+    expect(read([], "", "").commits).toEqual(["fork", "head"]);
   });
 
   it("コミットしていない変更があれば投げる", () => {

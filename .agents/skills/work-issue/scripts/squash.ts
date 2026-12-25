@@ -1,4 +1,5 @@
-// fixup のコミット(git commit --fixup <commit>)を、それぞれの元のコミットにまとめ、型・lint・書式を確かめる
+// ブランチを最新の base の上に載せ直しながら、fixup のコミット(git commit --fixup <commit>)を、
+// それぞれの元のコミットにまとめ、型・lint・書式を確かめる
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
