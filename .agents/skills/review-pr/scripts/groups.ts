@@ -491,7 +491,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "Packages and the build": [
       { paths: ["package.json", "package-lock.json", ".npmrc"], items: ["15.1.1", "15.1.2", "M7"] },
-      { paths: ["scripts/deploy.ts"], items: ["13.4.1", "M7"] },
+      { paths: ["scripts/deploy.ts"], items: ["13.4.1", "M7", "M16"] },
+      { paths: ["cloudflare.config.ts"], items: ["M16"] },
       { paths: ["scripts/update.ts"], items: ["M7", "M8"] },
     ],
     GitHub: [{ paths: [".github/**/*"] }],
