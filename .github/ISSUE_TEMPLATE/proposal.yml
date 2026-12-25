@@ -1,0 +1,18 @@
+name: Proposal
+description: Something could be better, in the app, the code or the documents.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: trouble
+    attributes:
+      label: What the trouble is
+      description: What is hard or missing today, and when you run into it.
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways
+      description: What else you thought of, and why not that.

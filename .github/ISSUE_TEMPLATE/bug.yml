@@ -1,0 +1,37 @@
+name: Bug
+description: Something is broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Only the first two fields are required. Report a security problem [privately](https://github.com/oborodice/meep/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: "What you see, and what you expected instead. A screenshot helps, but hide private memos: issues are public."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you do, one by one, until it goes wrong. If it happens only sometimes, say so.
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Release of Meep
+      description: "`git describe --tags` shows it in the clone you deployed from."
+      placeholder: v0.2.0
+  - type: input
+    id: device-and-browser
+    attributes:
+      label: Device and browser
+      description: With the browser's version, and whether Meep is installed as an app.
+      placeholder: Pixel 9, Chrome 143, installed
+  - type: textarea
+    id: fix
+    attributes:
+      label: Idea for a fix
