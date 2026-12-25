@@ -51,7 +51,7 @@ Your own settings go in two files. Both are ignored by git, so [updating](#updat
 
 ### Settings (`app.config.local.ts`)
 
-Create `app.config.local.ts` next to [`app.config.ts`](../app.config.ts). It overrides the defaults there, so set only the settings you want to change.
+Create `app.config.local.ts` next to [`app.config.ts`](../app.config.ts). It overrides the defaults there, so set only the settings you want to change. An unknown setting or a file that can't be read stops the deploy. Check the file's name yourself: under most other names, it is ignored and the defaults are used.
 
 | Setting        | Default                          | Used for                                                                              |
 | :------------- | :------------------------------- | :------------------------------------------------------------------------------------ |
