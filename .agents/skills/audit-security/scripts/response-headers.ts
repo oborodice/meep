@@ -76,7 +76,7 @@ export async function main(
 ): Promise<number> {
   const read = readArgs(
     {},
-    ({ positionals }) => positionals.length === 1 && /^\d+$/.test(positionals[0]),
+    ({ positionals }) => positionals.length === 1 && /^[1-9]\d*$/.test(positionals[0]),
     args,
   );
   if ("help" in read) return showUsage(USAGE, read);

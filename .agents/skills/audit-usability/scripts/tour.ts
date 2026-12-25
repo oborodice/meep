@@ -184,7 +184,9 @@ export async function main(args: string[], shell: Shell): Promise<number> {
   const read = readArgs(
     {},
     ({ positionals: [port, folder, ...states] }) =>
-      /^\d+$/.test(port ?? "") && Boolean(folder) && states.every((name) => names.includes(name)),
+      /^[1-9]\d*$/.test(port ?? "") &&
+      Boolean(folder) &&
+      states.every((name) => names.includes(name)),
     args,
   );
   if ("help" in read) return showUsage(USAGE, read);
