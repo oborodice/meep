@@ -1,6 +1,41 @@
-import { expect, it } from "vitest";
-import { runOrThrow } from "./shell.ts";
+import { describe, expect, it } from "vitest";
+import { realShell, runOrThrow } from "./shell.ts";
 import { fakeShell } from "./test/fake-shell.ts";
+
+// 本物のコマンドの代わりに、中身(code)を渡した Node.js を動かす
+const node = (code: string): [string, string[]] => ["node", ["-e", code]];
+
+describe("本物のシェル(realShell)", () => {
+  it.each([
+    [0, true],
+    [1, false],
+  ])(
+    "終わりの番号が %i のコマンドは、run・succeeds・attempt が、成功したかを %s と返す",
+    (code, succeeded) => {
+      const command = node(`process.exit(${code})`);
+      expect(realShell.run(...command)).toBe(succeeded);
+      expect(realShell.succeeds(...command)).toBe(succeeded);
+      expect(realShell.attempt(...command)).toMatchObject({ succeeded, stopped: false });
+    },
+  );
+
+  it("attempt は、出力とエラーの出力をつなげて返す", () => {
+    const { output } = realShell.attempt(...node('console.log("出力"); console.error("エラー")'));
+    expect(output).toMatch(/出力\n[^]*エラー\n/);
+  });
+
+  it("attempt は、シグナルで止められたら、成功とせず、止められたと返す", () => {
+    const command = node('process.kill(process.pid, "SIGINT"); setTimeout(() => {}, 10_000)');
+    expect(realShell.attempt(...command)).toMatchObject({ succeeded: false, stopped: true });
+  });
+
+  it("read は、出力を末尾の改行を落として返し、失敗したら、エラーの出力を載せて投げる", () => {
+    expect(realShell.read(...node('console.log("出力")'))).toBe("出力");
+    // 投げるエラーには、動かしたコマンドも載る。エラーの出力は、それとは別の行に載る
+    const failing = node('console.error("理由"); process.exit(1)');
+    expect(() => realShell.read(...failing)).toThrow(/^理由$/m);
+  });
+});
 
 it("runOrThrow は、成功すれば何も投げず、失敗すれば、動かしたコマンドを挙げて投げる", () => {
   const shell = fakeShell(["npm ci"]);
