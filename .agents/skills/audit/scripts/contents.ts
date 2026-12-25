@@ -33,7 +33,8 @@ export const stored = (tab: Page): Promise<Stored | null> =>
       categories: await done(store("categories").getAll()),
       outbox: await done(store("outbox").getAll()),
       images: await done(store("images").getAllKeys()),
-      seqs: await done(store("meta").getAll()),
+      // meta には、最後に積んだ変更の印(文字)もある
+      seqs: (await done(store("meta").getAll())).filter((value) => typeof value === "number"),
     };
     db.close();
     return result;
