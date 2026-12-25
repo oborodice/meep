@@ -49,7 +49,7 @@ function specChanges(before: string, after: string): string[] {
 
 // commit にある、pattern に合う文字
 function textsAt(shell: Shell, commit: string, pattern: string): string[] {
-  const args = ["grep", "-hoE", pattern, commit, "--", ...RUNTIMES, ...NOT_TESTS];
+  const args = ["grep", "--no-color", "-hoE", pattern, commit, "--", ...RUNTIMES, ...NOT_TESTS];
   return shell.read("git", args).split("\n");
 }
 
