@@ -9,6 +9,7 @@ import { overlaps } from "../../../test/overlaps";
 import { pressArea } from "../../../test/press-area";
 import { spacing } from "../../../test/spacing";
 import TrashCard from "./TrashCard.svelte";
+import { LONG_MEMO_NAME_LENGTH } from "./memo-name";
 import { loadImage } from "../../images/load";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
@@ -135,7 +136,7 @@ it("「復元」を押したら、読み上げに伝える(カードが消えて
 
 // 確かめの画面の動き(「キャンセル」を選んだ状態で開く・Esc で閉じる等)は、ConfirmDialog のテストで確かめている
 describe("完全に削除の確かめ", () => {
-  const dialog = page.getByRole("dialog", { name: "完全に削除します。復元できません。" });
+  const dialog = page.getByRole("dialog", { name: "「本文」を完全に削除します。復元できません。" });
 
   it("「完全削除」を押したら、確かめる画面を出すだけで、まだ消さない", async () => {
     await shown("本文");
@@ -143,6 +144,36 @@ describe("完全に削除の確かめ", () => {
     await userEvent.click(deleteButton);
     await expect.element(dialog).toBeVisible();
     expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["画像があれば、その枚数も", "買い物", 2, "「買い物」を完全に削除します。添付した画像2枚も"],
+    [
+      "画像だけのメモでも、そう呼んで枚数を",
+      "",
+      1,
+      "画像だけのメモを完全に削除します。添付した画像1枚も",
+    ],
+  ])("%s伝える(画像も一緒に消え、戻せないため)", async (_, text, count, start) => {
+    await shown(
+      text,
+      Array.from({ length: count }, (_, i) => memoImage(`i${i}`)),
+    );
+    await userEvent.click(page.getByRole("button", { name: /を完全削除$/ }));
+    await expect
+      .element(page.getByRole("dialog", { name: `${start}削除され、復元できません。` }))
+      .toBeVisible();
+  });
+
+  it("メモの名前は、ボタンの名前より長く入れ(初めの同じメモを見分けられるように)、それより長ければ切る", async () => {
+    const line = "あ".repeat(LONG_MEMO_NAME_LENGTH);
+    await shown(`${line}い`);
+    await userEvent.click(deleteButton);
+    await expect
+      .element(
+        page.getByRole("dialog", { name: `「${line}…」を完全に削除します。復元できません。` }),
+      )
+      .toBeVisible();
   });
 
   it("確かめたら、このメモを完全に削除する", async () => {

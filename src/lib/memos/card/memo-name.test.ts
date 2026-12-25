@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { memo, memoImage } from "#shared/test/memo";
-import { MEMO_NAME_LENGTH, memoName } from "./memo-name";
+import { LONG_MEMO_NAME_LENGTH, MEMO_NAME_LENGTH, memoName } from "./memo-name";
 
 const nameOf = (body: string) => memoName(memo("a", body));
 
@@ -26,6 +26,12 @@ it.each([
   const exact = emoji.repeat(MEMO_NAME_LENGTH);
   expect(nameOf(exact)).toBe(`「${exact}」`);
   expect(nameOf(`${exact}${emoji}`)).toBe(`「${exact}…」`);
+});
+
+it("長さを渡したら、その文字数で切る", () => {
+  const exact = "あ".repeat(LONG_MEMO_NAME_LENGTH);
+  expect(memoName(memo("a", exact), LONG_MEMO_NAME_LENGTH)).toBe(`「${exact}」`);
+  expect(memoName(memo("a", `${exact}い`), LONG_MEMO_NAME_LENGTH)).toBe(`「${exact}…」`);
 });
 
 it("本文が空(空白・改行だけ)なら、空のメモと呼ぶ", () => {

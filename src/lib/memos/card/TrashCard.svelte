@@ -5,7 +5,7 @@
   import ConfirmDialog from "../../ui/ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CardBody, { CARD_BODY, CARD_FRAME } from "./CardBody.svelte";
-  import { memoName } from "./memo-name";
+  import { LONG_MEMO_NAME_LENGTH, memoName } from "./memo-name";
   import type { Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
@@ -71,7 +71,7 @@
 <!-- 完全に削除は取り消せないため、確かめてから消す(カテゴリの削除と同じく、消すものごとに持つ) -->
 <ConfirmDialog
   bind:this={deleteDialog}
-  message="完全に削除します。復元できません。"
+  message={`${memoName(memo, LONG_MEMO_NAME_LENGTH)}を完全に削除します。${memo.images.length > 0 ? `添付した画像${memo.images.length}枚も削除され、` : ""}復元できません。`}
   confirmLabel="完全に削除"
   onconfirm={() => leave(() => memos.deleteForever(memo.id), "完全に削除しました。")}
 />

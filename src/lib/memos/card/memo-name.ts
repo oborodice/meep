@@ -2,6 +2,8 @@ import { LOCALE } from "#shared/locale";
 import type { Memo } from "#shared/memo";
 
 export const MEMO_NAME_LENGTH = 20;
+// 消す前の確かめでの長さ。初めが似たメモも見分けられるように長くする。幅 360px の画面で4行ほど
+export const LONG_MEMO_NAME_LENGTH = 60;
 
 // 見て1文字に見えるものを1文字と数える(絵文字の中には、国旗・家族等、いくつもの文字を組み合わせて1つに見えるものがあるため)
 const letters = new Intl.Segmenter(LOCALE, { granularity: "grapheme" });
@@ -16,14 +18,18 @@ function shorten(line: string, maxLength: number): string {
   return line;
 }
 
-// 読み上げで、どのメモかを伝える名前(カードのボタンの名前に入れる。どのカードも同じ「削除」では、ボタンをたどっても見分けられないため)。
-// 空でない最初の行を「」で囲む。長い行は MEMO_NAME_LENGTH 文字で切って「…」を付ける。
+// どのメモかを伝える名前。カードのボタンの読み上げの名前(どのカードも同じ「削除」では、ボタンをたどっても見分けられないため)と、
+// 完全に削除する前の確かめの文(画面にも出る)に入れる。
+// 空でない最初の行を「」で囲む。長い行は maxLength 文字で切って「…」を付ける。
 // 本文が空なら「空のメモ」、画像があれば「画像だけのメモ」(空ではないため。shared/memo.ts の isEmptyMemo)
-export function memoName({ body, images }: Pick<Memo, "body" | "images">): string {
+export function memoName(
+  { body, images }: Pick<Memo, "body" | "images">,
+  maxLength = MEMO_NAME_LENGTH,
+): string {
   const line = body
     .split("\n")
     .map((text) => text.trim())
     .find((text) => text !== "");
   if (line === undefined) return images.length > 0 ? "画像だけのメモ" : "空のメモ";
-  return `「${shorten(line, MEMO_NAME_LENGTH)}」`;
+  return `「${shorten(line, maxLength)}」`;
 }
