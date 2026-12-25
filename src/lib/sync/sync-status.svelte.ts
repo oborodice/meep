@@ -25,11 +25,12 @@ let writesFailing = $state(false);
 let imageSaveFailed = $state(false);
 let receiveSaveFailed = $state(false);
 let loadFailed = $state(false);
-export type SyncResult = "done" | "failed";
+// offline: できなかったと分かったときに、オフラインだった
+export type SyncResult = "done" | "failed" | "offline";
 
 // 同期ボタンを押した結果(syncStatus.result)
 const done = new ShownFor();
-let failed = $state(false);
+let failure = $state<Exclude<SyncResult, "done"> | null>(null);
 
 addEventListener("online", () => (online = true));
 addEventListener("offline", () => (online = false));
@@ -129,25 +130,28 @@ export const syncStatus = {
     failing = value;
   },
 
-  // 同期ボタンを押した結果(できた・できなかった)。できたは NOTICE_SHOWN_MS の後に消える。
-  // できなかったは、次に受け取れるまで出しておく(時間で消すと、読み終える前・気付く前に消えることがあるため)
+  // 同期ボタンを押した結果(できた・できなかった・オフライン)。できたは NOTICE_SHOWN_MS の後に消える。
+  // できなかったは(オフラインも)、次に受け取れるまで出しておく(時間で消すと、読み終える前・気付く前に消えることがあるため)
   get result(): SyncResult | null {
-    if (failed) return "failed";
-    return done.shown ? "done" : null;
+    return failure ?? (done.shown ? "done" : null);
   },
   showResult(ok: boolean): void {
-    failed = !ok;
-    if (ok) done.show();
-    else done.hide();
+    if (ok) {
+      failure = null;
+      done.show();
+    } else {
+      failure = online ? "failed" : "offline";
+      done.hide();
+    }
   },
   clearResult(): void {
-    failed = false;
+    failure = null;
     done.hide();
   },
   // 受け取れた(自動で受け取ったときも)。できなかった結果を消す。
   // 送るほうがまだ送れていなければ、送れていない知らせ(SyncStatus.svelte)が出るため、消してよい
   received(): void {
-    failed = false;
+    failure = null;
     receiveSaveFailed = false;
   },
 };

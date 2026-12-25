@@ -362,7 +362,12 @@ describe("画面が古くなったときに選んでいる所", () => {
 describe("同期ボタンを押した結果", () => {
   it.each([
     ["できたら", "done", "同期しました。"],
-    ["できなかったら", "failed", "同期できませんでした。"],
+    ["できなかったら", "failed", "同期できませんでした。自動で再度同期します。"],
+    [
+      "オフラインでできなかったら",
+      "offline",
+      "オフラインのため、同期できませんでした。自動で再度同期します。",
+    ],
   ] as const)("%s、送れていない知らせがなければ、控えめに伝える", async (_, result, text) => {
     fakeSyncStatus.result = result;
     await render(SyncStatus);
