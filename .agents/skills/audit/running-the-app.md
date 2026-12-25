@@ -80,7 +80,7 @@ These, in `failures.ts`, make something fail or slow:
 What a script easily gets wrong:
 
 - **Reloading after typing**: the app saves shortly after the last key (`SAVE_DELAY_MS`). Wait longer than 500 ms before a reload, unless the save itself is what you try.
-- **Going offline**: `device.setOffline(true)` holds for every tab. Call `app.reloadWithServiceWorker(tab)` once before it: right after signing in, no Service Worker serves the page yet. That is a case of its own to try: the app's own files can then be missing as well, such as once a new version is out.
+- **Going offline**: `device.setOffline(true)` holds for every tab. Call `app.reloadWithServiceWorker(tab)` once before it: right after signing in, the Service Worker may still be downloading the app's files. That is a case of its own to try: the app's own files can then be missing as well, such as once a new version is out.
 - **Clicking**: `click()` presses and lets go at once, so it never shows a click that is lost because something moved in between. `input.pressSlowly(target)` does.
 - **Pressing in the header with the page scrolled**: Playwright's `click`, `tap` and `hover` scroll the page first, by hundreds of pixels, since the header is `sticky`. Where the place in the list matters, press the point instead: `tab.touchscreen.tap(x, y)` or `tab.mouse.click(x, y)`, from `boundingBox()`.
 - **Pressing twice**: a second `click()` follows the button to its new place. `input.pressTwice(target, gap)` presses, or taps on a phone, the same point of the screen, and returns what lay there before the second press.
@@ -91,7 +91,7 @@ What a script easily gets wrong:
 - **An image that fails**: a device that has shown an image has stored it, and shows it again whatever the server answers. Make it fail on a new device, before signing in.
 - **A phone's keyboard**: a lower screen isn't one. The keyboard lies over the page, and what it hides there goes under "For a person".
 - **An upload that the Worker refuses without reading it** (signed out, another build): now and then the local server answers 500 in its place and prints `fetch failed`. Send it again before you report a 500.
-- **A file missing from the build**: the server answers 200 with `index.html`. To make a download fail, abort its request with `device.route`.
+- **A file missing from the build**: the server answers 200 with `index.html`. To make a download fail, abort its request with `device.route`, on a device made with `{ serviceWorkers: "block" }`: otherwise the Service Worker may answer from its cache, and nothing fails.
 - **A button with `aria-disabled`**: `click()` waits for it until the time is up. Press it with `click({ force: true })`.
 
 ### A slow connection
