@@ -87,7 +87,7 @@ $ git clone -q . <your folder>/fresh
 - Start there with the step after `git clone`. The secrets files that a step has you make there are your own: leave the example values in, or make some up.
 - Without `mise` on the machine, go on with the Node.js there when it is the version that `mise.toml` names, and name the steps with `mise` under "For a person". With another version, a step that fails shows nothing about the text.
 - Never run what reaches outside, wherever you are: `npm run deploy`, `npm run update`, `npx cf` without `--local`, `git push`, `gh` with anything that writes, `publish.ts`. Compare those with the script's code and with `--help` (`npx cf d1 query --help`). To see a script go through its steps, call its `main` with `fakeShell`, as its own test does.
-- SQL from a document runs in a temporary test, `worker/audit-docs.integration.test.ts`, written like the ones beside it: `await env.DB.prepare("<query>").all()` after `signIn()` from `worker/test/api.ts`, with `npx vitest run --project worker worker/audit-docs.integration.test.ts`.
+- SQL from a document runs in a temporary test, `worker/audit-docs.integration.test.ts`, written like the ones beside it: `await env.DB.prepare("<query>").all()` after `signIn()` from `worker/test/api.ts`, with `npx vitest run --project worker --reporter=default worker/audit-docs.integration.test.ts`.
 - For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
 
 ## For a person

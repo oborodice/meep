@@ -1,6 +1,6 @@
 # Running the app
 
-How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, and [`failures.ts`](scripts/failures.ts) makes things fail. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
+How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
 
 ## Build it
 
@@ -39,7 +39,7 @@ await browser.close();
 await server.stop();
 ```
 
-- The server ends with the script, also when that fails or is stopped. After five minutes the script ends itself; `startServer(port, { minutes })` changes that.
+- A worktree runs one built app at a time: Vite refuses a second, whatever its port. The server ends with the script, also when that fails or is stopped. After five minutes the script ends itself; `startServer(port, { minutes })` changes that.
 - Of what the Worker logs, only `console.warn` and `console.error` are shown. To read the rest, start the server [by hand](#the-server-alone) and give the script its URL instead.
 - `startServer(port, { dev: true })` runs the dev server, which needs no build and prints Svelte's warnings. It has no Service Worker and applies no `_headers`.
 - `startBrowser` takes launch arguments of Chromium, and `newDevice` the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a screen 412px wide. For another size, pass `{ ...app.PHONE, viewport: { width: 320, height: 568 } }`.
@@ -53,7 +53,7 @@ await server.stop();
 
 These, in `files.ts`, take a list of paths or of drawn images:
 
-- `attach(place, files)` picks files for the composer (`tab.locator("form:has(textarea)")`, since dialogs have forms too) or a card.
+- `attach(place, files)` picks files for the composer (`tab.locator("form:has(textarea)")`, since dialogs have forms too) or a card, which has the field only while it is selected: click it first.
 - `paste(field, files, text)` and `drop(field, files, text)` paste or drop them on a text field, the composer's or a card's.
 - `await drawImage(tab, width, height, { color, type })` draws an image of that size, such as a very long strip.
 

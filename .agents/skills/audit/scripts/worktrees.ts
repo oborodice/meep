@@ -15,7 +15,7 @@ import {
 const USAGE = `usage: node .claude/skills/audit/scripts/worktrees.ts add [--at <commit>] <name>…
        node .claude/skills/audit/scripts/worktrees.ts remove <path>…
 add makes a locked worktree for each name (a-z, 0-9 and -), all at <commit> (default: the latest
-origin/main), and prints the full commit, then each path.
+origin/main), and prints the full commit and what it was taken from, then each path.
 remove deletes the worktrees that add made, with whatever is in them. One that is gone is no failure.`;
 const LOCK_REASON = "audit";
 
@@ -54,7 +54,7 @@ function add(shell: Shell, names: string[], at: string, now: Date): void {
     removeEach(shell, made);
     throw error;
   }
-  console.log([commit, ...made].join("\n"));
+  console.log([`${commit} (${at})`, ...made].join("\n"));
 }
 
 // 名前が audit- で始まるだけの、ほかの作業の worktree を消さないよう、add の付けた印で見分ける
