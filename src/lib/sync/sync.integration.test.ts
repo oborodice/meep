@@ -1,11 +1,6 @@
 import { deleteDB } from "idb";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import {
-  API_TIMEOUT_MS,
-  LARGE_TIMEOUT_MS,
-  type CategoriesResponse,
-  type MemosResponse,
-} from "#shared/api";
+import { API_TIMEOUT_MS, type CategoriesResponse, type MemosResponse } from "#shared/api";
 import { silenceErrors } from "#shared/test/console";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
@@ -258,7 +253,7 @@ describe("応えないサーバ", () => {
     const { syncNow, helpers } = await load();
     const done = syncNow();
     await idle();
-    await advanceClock(LARGE_TIMEOUT_MS);
+    await advanceClock(API_TIMEOUT_MS);
     expect(await done).toBe(false);
 
     // 受け取りで持っていた送るロックも手放している(送れる)
@@ -999,7 +994,7 @@ describe("端末への保存の失敗", () => {
     const { startSync, syncStatus } = await load();
     startSync();
     await idle();
-    await advanceClock(LARGE_TIMEOUT_MS);
+    await advanceClock(API_TIMEOUT_MS);
     expect(syncStatus.saveFailed).toBe(false);
   });
 });

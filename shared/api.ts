@@ -43,32 +43,46 @@ export function throwIfWaitsForUser(response: Response): void {
 // 回線を切り替えた直後等に、成功も失敗もしないまま止まった通信が、送るロック(send.ts)を持ち続けて、
 // どのタブも Service Worker も同期できず、サインアウトも終わらなくなるのを防ぐため。
 // 送る・消す等は中身が小さく、サーバもすぐ応えるため、遅い回線でも十分に間に合う長さにする
+// (受け取りでは、応答が始まるまでの長さに使う。短くするときは、receive の注意も見る)
 export const API_TIMEOUT_MS = 30 * SECOND_MS;
 // 中身が大きくなりうるもの(画像と、受け取り)は長くする。画像は、大きい画像の上限(2MB。image.ts)を遅いモバイル回線(数百 kbps)で
 // 送り切れる長さ。受け取りは、新しい端末で初めて受け取るときに全てのメモを1度に返すため、毎回打ち切られて受け取れなくならないように
 export const LARGE_TIMEOUT_MS = 2 * MINUTE_MS;
 
-// ms 後に TimeoutError で止まる印。AbortSignal.timeout と同じだが、テストの偽の時計(setTimeout)で進められるよう自前で作る
-function timeoutSignal(ms: number): AbortSignal {
-  const controller = new AbortController();
-  setTimeout(
-    () => controller.abort(new DOMException(`Request timed out after ${ms} ms`, "TimeoutError")),
-    ms,
-  );
-  return controller.signal;
-}
-
-// 画面用の API を呼ぶ(path は /api/app より後)。どの呼び出しにも、この画面の版の印を付け、timeoutMs で打ち切る
-function call(
+// 画面用の API を呼ぶ(path は /api/app より後)。どの呼び出しにも、この画面の版の印を付け、timeoutMs で打ち切る。
+// startTimeoutMs を渡すと、応答が始まるのは、そこまでしか待たない
+async function call(
   path: string,
   init: Omit<RequestInit, "headers" | "signal"> & { headers?: Record<string, string> } = {},
   timeoutMs = API_TIMEOUT_MS,
+  startTimeoutMs = timeoutMs,
 ): Promise<Response> {
-  return fetch(`${APP_API}${path}`, {
-    ...init,
-    headers: { ...init.headers, [BUILD_HEADER]: BUILD_ID },
-    signal: timeoutSignal(timeoutMs),
-  });
+  const controller = new AbortController();
+  // ms 後に TimeoutError で止める。AbortSignal.timeout と同じだが、テストの偽の時計(setTimeout)で進められるよう自前で作る
+  const abortAfter = (ms: number) =>
+    setTimeout(
+      () => controller.abort(new DOMException(`Request timed out after ${ms} ms`, "TimeoutError")),
+      ms,
+    );
+  abortAfter(timeoutMs);
+  const starting = abortAfter(startTimeoutMs);
+  try {
+    return await fetch(`${APP_API}${path}`, {
+      ...init,
+      headers: { ...init.headers, [BUILD_HEADER]: BUILD_ID },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(starting);
+  }
+}
+
+// メモ・カテゴリを受け取る。応答が始まらなければ、LARGE_TIMEOUT_MS を待たずに API_TIMEOUT_MS で打ち切る。
+// サーバは中身が大きくてもすぐ応え始めるため、始まらないのは、ほとんどが、遅いのではなく、止まった通信のため
+// (待つ間は、送ることもできない。受け取りも送るロックの中で行うため。send.ts)。
+// 遅い回線で画像も読んでいると、始まりも遅れるため、もっと短くするなら、そのときの長さを測ってから
+function receive(path: string): Promise<Response> {
+  return call(path, {}, LARGE_TIMEOUT_MS, API_TIMEOUT_MS);
 }
 
 function callJson(path: string, method: string, body: unknown): Promise<Response> {
@@ -146,7 +160,7 @@ function throwIfFailed(response: Response, what: string): void {
 
 // since より後に変わったメモを受け取る。返る seq は次の since。失敗したら投げる
 export async function getMemos(since: number): Promise<MemosResponse> {
-  const response = await call(`/memos?since=${since}`, {}, LARGE_TIMEOUT_MS);
+  const response = await receive(`/memos?since=${since}`);
   throwIfFailed(response, "memos");
   return response.json();
 }
@@ -176,7 +190,7 @@ export function deleteMemo(id: string): Promise<Response> {
 
 // since より後に変わったカテゴリを受け取る(メモと同じ形)。失敗したら投げる
 export async function getCategories(since: number): Promise<CategoriesResponse> {
-  const response = await call(`/categories?since=${since}`, {}, LARGE_TIMEOUT_MS);
+  const response = await receive(`/categories?since=${since}`);
   throwIfFailed(response, "categories");
   return response.json();
 }
