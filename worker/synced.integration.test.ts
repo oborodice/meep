@@ -72,6 +72,18 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       expect(seq).toBe(since + 2);
     });
 
+    it("limit を渡すと、番号の小さい方からその数だけ返す。返した番号から続けて受け取ると、残りが届く", async () => {
+      const [first, second, third] = [newId(), newId(), newId()];
+      const since = await currentSeq();
+      for (const id of [first, second, third]) await save(id);
+
+      const page = await changedSince(db, table, since, 2);
+      expect(page.rows.map(({ id }) => id)).toEqual([first, second]);
+      expect(page.seq).toBe(since + 2);
+      const rest = await changedSince(db, table, page.seq, 2);
+      expect(rest.rows.map(({ id }) => id)).toEqual([third]);
+    });
+
     it("変わった行がなければ、空と since をそのまま返す", async () => {
       const since = await currentSeq();
       expect(await changedSince(db, table, since)).toEqual({ rows: [], seq: since });

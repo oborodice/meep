@@ -18,15 +18,18 @@ export function connectOtherTabs<T extends { id: string }>(
   const channel = new BroadcastChannel(name);
   // 届いた順に出す。前の知らせで読んだ行を、後の知らせ(削除等)より後に出して、戻さないように
   let applying = Promise.resolve();
-  channel.addEventListener("message", ({ data: { saved, deleted } }: MessageEvent<Notice>) => {
-    applying = applying
-      .then(async () => {
-        const rows = saved.length > 0 ? await read(saved) : [];
-        const found = new Set(rows.map((row) => row.id));
-        apply({ saved: rows, deleted: [...deleted, ...saved.filter((id) => !found.has(id))] });
-      })
-      // 読めなくても(新しい版に譲った後等)、後の知らせは出す
-      .catch((error: unknown) => console.error(error));
+  function show({ saved, deleted }: Notice): Promise<void> {
+    const shown = applying.then(async () => {
+      const rows = saved.length > 0 ? await read(saved) : [];
+      const found = new Set(rows.map((row) => row.id));
+      apply({ saved: rows, deleted: [...deleted, ...saved.filter((id) => !found.has(id))] });
+    });
+    // 読めなくても(新しい版に譲った後等)、後の知らせは出す
+    applying = shown.catch(() => {});
+    return shown;
+  }
+  channel.addEventListener("message", ({ data }: MessageEvent<Notice>) => {
+    show(data).catch((error: unknown) => console.error(error));
   });
 
   function notify(notice: Notice): void {
@@ -36,6 +39,9 @@ export function connectOtherTabs<T extends { id: string }>(
 
   return {
     notify,
+    // 端末に書いてから時間のたった変更を、このタブに出す。ほかのタブからの知らせと同じく、端末から読み直して出す
+    // (書いた後に、どこかのタブで直していることがあるため)。出し終えたら解決し、読めなければ失敗する
+    show,
     // 端末に書き込み終えたら知らせる。書けなかったら知らせない(知らせを受けたタブは、端末にない行を消えたものとして
     // 画面から外すため、端末に残っているものが消えて見える)
     notifyIfWritten(writing: Promise<boolean>, notice: Notice): Promise<boolean> {
