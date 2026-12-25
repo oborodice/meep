@@ -57,11 +57,16 @@ In that database:
 
 ## Tests and checks
 
-The pre-commit hook runs the formatting, lint and type checks, `npm run openapi:lint` (the API spec is valid) when `openapi.yml` is staged, and `actionlint` when a workflow is. Run the rest yourself before opening a pull request; CI runs everything:
+The pre-commit hook runs the formatting, lint and type checks, and three more when their files are staged:
+
+- `npm run db:check` (the migrations match the schema) for `worker/schema.ts` and `migrations/`
+- `npm run openapi:lint` (the API spec is valid) for `openapi.yml`
+- `actionlint` for a workflow
+
+Run the tests yourself before opening a pull request; CI runs everything:
 
 ```console
-$ npm test           # unit, integration and browser tests (Vitest)
-$ npm run db:check   # the migrations match the schema
+$ npm test   # unit, integration and browser tests (Vitest)
 ```
 
 ## Commits, pull requests and issues
