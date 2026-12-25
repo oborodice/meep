@@ -1,0 +1,163 @@
+// .oxlintrc.json が止めない import を並べる。止めるべきものかは決めない(checklist.md の A1)
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, posix, resolve } from "node:path";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { codeFiles, isTest, readSource, type ReadFile } from "../../audit/scripts/code-files.ts";
+
+const USAGE = `usage: node .claude/skills/audit-architecture/scripts/lint-gaps.ts
+Prints which imports .oxlintrc.json lets through: it writes files that import, for each code file that isn't a test
+and for a new one in each folder, into a temporary folder, and runs oxlint there once. Each of them imports:
+- by relative path: each .ts file at the root and in worker/, and a new one in each folder at the top and in worker/
+- by name: each package in package.json, and node:fs
+A folder stands for the new file in it and for all of its files that aren't named elsewhere. Under it:
+- "passes": what lint refuses in no spelling
+- "passes only as": the spellings that pass while lint refuses another of the same thing; / is the root
+Lint refuses the rest. It never sees import("…") in a type.`;
+
+const CONFIG = ".oxlintrc.json";
+// .oxlintrc.json のどの指定も、名前を挙げていないファイル
+const NEW_FILE = "new-file.ts";
+const newFileBeside = (path: string): string => posix.join(dirname(path), NEW_FILE);
+
+// 読み込まれるもの。spellings は書き方で、/ で始まるものは、リポジトリの一番上からの道のり
+interface Target {
+  name: string;
+  spellings: string[];
+}
+
+function fileTarget(path: string): Target {
+  const bare = `/${path.replace(/\.ts$/, "")}`;
+  return { name: path, spellings: [bare, `${bare}.ts`, `${bare}.js`] };
+}
+
+// フォルダの名前だけを書くと、その index.ts を読み込む
+const folderTarget = (path: string): Target => ({
+  name: `${path}/`,
+  spellings: [`/${path}`, ...fileTarget(`${path}/${NEW_FILE}`).spellings],
+});
+
+const packageTarget = (name: string): Target => ({ name, spellings: [name, `${name}/sub`] });
+
+// 1つずつ試すのは、docs/ARCHITECTURE.md が、中のものどうしの読み込みを決めている所(一番上と worker/)だけ
+function targetsOf(files: readonly string[], packages: readonly string[]): Target[] {
+  const inside = files.flatMap((path) => {
+    const [top, ...rest] = path.split("/");
+    return top === "worker" ? [top, posix.join(top, rest[0])] : [top];
+  });
+  const paths = [...new Set(inside)].sort();
+  return [
+    ...paths.map((path) => (files.includes(path) ? fileTarget(path) : folderTarget(path))),
+    ...packages.map(packageTarget),
+    { name: "node:fs", spellings: ["node:fs"] },
+  ];
+}
+
+// from に spelling を書くときの、import の行き先
+function specifierIn(from: string, spelling: string): string {
+  if (!spelling.startsWith("/")) return spelling;
+  const path = posix.relative(dirname(`/${from}`), spelling);
+  return path.startsWith("..") ? path : `./${path}`;
+}
+
+// 1行に1つずつ書く。どの行が止められたかで、どの書き方かが分かる
+function sourceOf(from: string, spellings: readonly string[]): string {
+  const lines = spellings.map((spelling) => `import "${specifierIn(from, spelling)}";`);
+  return from.endsWith(".svelte")
+    ? `<script lang="ts">${lines.join("\n")}\n</script>`
+    : lines.join("\n");
+}
+
+interface Diagnostic {
+  filename: string;
+  labels: { span: { line: number } }[];
+}
+
+// 止められた「ファイル:行」。リポジトリの外で動かすので、消し忘れても、途中で止めても、作業中のものに混ざらない
+function refusedLines(shell: Shell, config: string, sources: Map<string, string>): Set<string> {
+  const folder = mkdtempSync(join(tmpdir(), "lint-gaps-"));
+  try {
+    writeFileSync(join(folder, CONFIG), config);
+    for (const [path, source] of sources) {
+      mkdirSync(join(folder, dirname(path)), { recursive: true });
+      writeFileSync(join(folder, path), source);
+    }
+    const oxlint = resolve("node_modules/.bin/oxlint");
+    const { output } = shell.attempt(oxlint, ["--format=json"], folder);
+    if (!output.startsWith("{")) {
+      const reason = output || "it was stopped, or isn't installed (npm ci)";
+      throw new Error(`oxlint didn't run: ${reason}`);
+    }
+    const { diagnostics } = JSON.parse(output) as { diagnostics: Diagnostic[] };
+    // どの規則が止めても、止めたことに変わりはない
+    return new Set(
+      diagnostics.flatMap(({ filename, labels }) =>
+        labels.map(({ span }) => `${filename}:${span.line}`),
+      ),
+    );
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+}
+
+// from が読み込めるもの。同じ結果のファイルは、同じ文になる
+function describePassing(
+  targets: readonly Target[],
+  passes: (spelling: string) => boolean,
+): string {
+  const whole = targets.filter(({ spellings }) => spellings.every(passes));
+  const partly = targets.filter((target) => !whole.includes(target));
+  const lines = {
+    passes: whole.map(({ name }) => name),
+    "passes only as": partly.flatMap(({ spellings }) => spellings.filter(passes)),
+  };
+  return Object.entries(lines)
+    .map(([title, names]) => `  ${title}: ${names.join(", ") || "(none)"}`)
+    .join("\n");
+}
+
+function printGaps(shell: Shell, readFile: ReadFile): void {
+  const files = codeFiles(shell).filter((path) => !isTest(path));
+  const { dependencies, devDependencies } = JSON.parse(readFile("package.json")) as Record<
+    string,
+    Record<string, string>
+  >;
+  const targets = targetsOf(files, Object.keys({ ...dependencies, ...devDependencies }));
+  const spellings = targets.flatMap((target) => target.spellings);
+  const newFiles = [...new Set(files.map(newFileBeside))];
+  const sources = new Map(
+    [...newFiles, ...files].map((path) => [path, sourceOf(path, spellings)] as const),
+  );
+  const refused = refusedLines(shell, readFile(CONFIG), sources);
+
+  const resultOf = (from: string): string =>
+    describePassing(
+      targets,
+      (spelling) => !refused.has(`${from}:${spellings.indexOf(spelling) + 1}`),
+    );
+  const unlikeFolder = files.filter((path) => resultOf(path) !== resultOf(newFileBeside(path)));
+  for (const [result, from] of Map.groupBy([...newFiles, ...unlikeFolder], resultOf)) {
+    const names = from.map((path) => (newFiles.includes(path) ? `${dirname(path)}/` : path));
+    console.log(`${names.join(", ")}\n${result}`);
+  }
+}
+
+export function main(args: string[], shell: Shell, readFile = readSource): number {
+  const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
+  if ("help" in read) return showUsage(USAGE, read);
+  try {
+    printGaps(shell, readFile);
+    return 0;
+  } catch (error) {
+    printFailure(error);
+    return 1;
+  }
+}
+
+if (import.meta.main) {
+  // Ctrl-C で止めても、自分は終わらずに、一時的なフォルダを消す
+  process.on("SIGINT", () => {});
+  process.exitCode = main(process.argv.slice(2), realShell);
+}
