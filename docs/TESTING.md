@@ -28,7 +28,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Wait for what you're waiting for, not a fixed time: `animationsDone`, `quietPeriod`, `nextFrame`, `queuedDone` in browser tests; a state such as `navigator.locks.query()`'s `pending` for "hasn't happened yet". Write a duration only when the length itself matters (e.g. swipe speed).
 - Fail a blocked wait as soon as it's blocked (e.g. reject on `blocked`), not by timeout.
 - To test that code waits for something, use a fake that finishes only when the test releases it (`gate` in `src/test/gate.ts`, always opened by the end), and check the state before releasing it.
-- Test sending with values that all differ from the defaults, so a dropped field can't pass.
+- What a test prepares differs from the result it expects and from the defaults, so doing nothing can't pass, nor can a field that is dropped when sending. A test that something stays as it is is the exception.
 - Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
 - Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 - To check that a value reaches the UI (is `$state`), watch it with `src/test/watch.svelte.ts` and call `flushSync()` after each change.
