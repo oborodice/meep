@@ -1,8 +1,17 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { licenses } from "./licenses.ts";
+
+// root のプロジェクトの分として出したファイルの中身を返す
+function emit(root: string): string {
+  const emitted: { type: string; fileName: string; source: string }[] = [];
+  const generateBundle = licenses("x.txt", root).generateBundle as (this: unknown) => void;
+  generateBundle.call({ emitFile: (file: (typeof emitted)[number]) => emitted.push(file) });
+  expect(emitted).toEqual([{ type: "asset", fileName: "x.txt", source: expect.any(String) }]);
+  return emitted[0]!.source;
+}
 
 // 試しのプロジェクトを一時フォルダに作り、出したファイルの中身を返す。
 // packages は package-lock.json に書くパッケージ、files はパッケージの中のファイル(道のりと中身)
@@ -15,11 +24,7 @@ function build(packages: Record<string, object>, files: Record<string, string>):
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
-  const emitted: { type: string; fileName: string; source: string }[] = [];
-  const generateBundle = licenses("x.txt", root).generateBundle as (this: unknown) => void;
-  generateBundle.call({ emitFile: (file: (typeof emitted)[number]) => emitted.push(file) });
-  expect(emitted).toEqual([{ type: "asset", fileName: "x.txt", source: expect.any(String) }]);
-  return emitted[0]!.source;
+  return emit(root);
 }
 
 it("開発用ではない全てのパッケージの、名前・版・ライセンスの文を出す。別のパッケージの中に入ったものは、分けて出す", () => {
@@ -72,14 +77,110 @@ it("LICENSES フォルダ(ライセンスごとに MIT.txt 等を置く形)の�
   expect(source).not.toContain("code of a");
 });
 
-it("ライセンスの文のないパッケージも名前を出し、入っていないパッケージ(optional)は出さない", () => {
+it("ライセンスの種類が書かれていないパッケージは、見出しにそう出す", () => {
+  const source = build(
+    { "node_modules/a": { version: "1.0.0" } },
+    { "node_modules/a/LICENSE": "text of a" },
+  );
+  expect(source).toContain("## a 1.0.0 (license not stated)\n");
+});
+
+it("入っていないパッケージ(optional)は出さない", () => {
+  const source = build(
+    { "node_modules/not-installed": { version: "1.0.0", license: "MIT", optional: true } },
+    {},
+  );
+  expect(source).not.toContain("not-installed");
+});
+
+it.each([
+  ["ない", {}],
+  ["空の", { "node_modules/no-text/LICENSE": "\n" }],
+  ["なく、NOTICE だけがある", { "node_modules/no-text/NOTICE": "notice" }],
+  [
+    "なく、取り込んだ物の分だけがある",
+    { "node_modules/no-text/codec/LICENSE": "text of the codec" },
+  ],
+])("ライセンスの文が%sパッケージがあれば、名前を出してビルドを止める", (_, files) => {
+  const packages = {
+    "node_modules/no-text": { version: "1.0.0", license: "MIT" },
+    "node_modules/other": { version: "1.0.0", license: "MIT" },
+  };
+  const others = {
+    "node_modules/no-text/index.js": "code",
+    "node_modules/other/LICENSE": "text of the other",
+  };
+  expect(() => build(packages, { ...others, ...files })).toThrow("No license text for no-text");
+});
+
+it("文を取ってくる先のパッケージが入っていなければ、文のないパッケージの名前を出してビルドを止める", () => {
+  const packages = { "node_modules/drizzle-orm": { version: "1.0.0", license: "Apache-2.0" } };
+  expect(() => build(packages, { "node_modules/drizzle-orm/index.js": "code" })).toThrow(
+    "No license text for drizzle-orm",
+  );
+});
+
+it("文を取ってくる先のパッケージに NOTICE しかなければ、文のないパッケージの名前を出してビルドを止める", () => {
+  const packages = { "node_modules/drizzle-orm": { version: "1.0.0", license: "Apache-2.0" } };
+  const files = {
+    "node_modules/drizzle-orm/index.js": "code",
+    "node_modules/wasm-feature-detect/NOTICE": "notice of the other",
+  };
+  expect(() => build(packages, files)).toThrow("No license text for drizzle-orm");
+});
+
+it("ライセンスの文が COPYING だけのパッケージも、その文を載せる", () => {
+  const source = build(
+    { "node_modules/a": { version: "1.0.0", license: "MIT" } },
+    { "node_modules/a/COPYING": "text of a" },
+  );
+  expect(source).toContain("## a 1.0.0 (MIT)\n\ntext of a\n");
+});
+
+it("配る物に入らず、ライセンスの文のないパッケージでも、入っている NOTICE は載せる", () => {
+  const source = build(
+    { "node_modules/is-reference": { version: "1.0.0", license: "MIT" } },
+    { "node_modules/is-reference/NOTICE": "notice of is-reference" },
+  );
+  expect(source).toContain("## is-reference 1.0.0 (MIT)\n\nnotice of is-reference\n");
+});
+
+it("別のパッケージから文を取ってきても、パッケージに入っている NOTICE は載せる", () => {
   const source = build(
     {
-      "node_modules/no-text": { version: "1.0.0" },
-      "node_modules/not-installed": { version: "1.0.0", license: "MIT", optional: true },
+      "node_modules/drizzle-orm": { version: "1.0.0", license: "Apache-2.0" },
+      "node_modules/wasm-feature-detect": { version: "1.0.0", license: "Apache-2.0" },
     },
-    { "node_modules/no-text/index.js": "code" },
+    {
+      "node_modules/drizzle-orm/NOTICE": "notice of drizzle",
+      "node_modules/wasm-feature-detect/LICENSE": "text of Apache",
+    },
   );
-  expect(source).toContain("## no-text 1.0.0 (license not stated)\n");
-  expect(source).not.toContain("not-installed");
+  expect(source).toContain("text of Apache\n\nnotice of drizzle\n\n## wasm-feature-detect");
+});
+
+describe("このアプリのパッケージ", () => {
+  // 名前の見出しから、次の見出しまで
+  function section(name: string): string | undefined {
+    const sections = emit(join(import.meta.dirname, "..")).split(/^## /m);
+    return sections.find((text) => text.startsWith(`${name} `));
+  }
+
+  it("文の入っていないパッケージには、同じ文の別のパッケージから取った文を、取った先と一緒に載せる", () => {
+    const hono = section("@hono/zod-validator");
+    expect(hono).toContain("this one is from @hono/zod-openapi.");
+    expect(hono).toMatch(/Copyright .* Hono contributors\n[^]*Permission is hereby granted/);
+    const drizzle = section("drizzle-orm");
+    expect(drizzle).toContain("this one is from wasm-feature-detect.");
+    expect(drizzle).toMatch(/Apache License\n +Version 2.0[^]*END OF TERMS AND CONDITIONS/);
+  });
+
+  it("文が入っておらず、配る物にも入らないパッケージは、見出しだけを載せる", () => {
+    expect(section("is-reference")).toMatch(/^is-reference \S+ \(MIT\)\n\n$/);
+  });
+
+  it("別のパッケージから取った文に、取った先の著作権の行を入れない", () => {
+    expect(section("wasm-feature-detect")).toContain("Google Inc.");
+    expect(section("drizzle-orm")).not.toContain("Google Inc.");
+  });
 });
