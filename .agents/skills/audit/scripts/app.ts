@@ -17,7 +17,7 @@ import {
 import { MINUTE_MS } from "#shared/time";
 import { BUILD } from "./prepare.ts";
 
-const PASSPHRASE = "local";
+export const PASSPHRASE = "local";
 export const API_TOKEN = "local";
 // 画面の操作が進まないとき、あきらめるまで。決まりはなく、できた操作のうち一番遅かったもの
 // (2.5秒。audit-sync のでたらめな操作を3回測った。2026-12-24)の4倍にした

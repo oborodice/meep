@@ -31,6 +31,8 @@ const skipped = new Set([
   "ci-history.ts",
   "test-spots.ts",
   "untested-files.ts",
+  "server-usage.ts",
+  "parts.ts",
 ]);
 
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる

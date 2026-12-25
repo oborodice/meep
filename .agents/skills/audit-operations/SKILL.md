@@ -74,7 +74,7 @@ Run these from the worktree's root. They look up or prepare what is the same in 
   - To try a proposal that runs another `cf` command, which the stand-in refuses, let `cf` in the worktree's [`stand-in.ts`](scripts/stand-in.ts) answer it, and undo that at the end.
   - The clone's `.dev.vars.production` is a copy of the example. Overwrite it with made-up values as an item needs.
 - **Releases** (parts 2 and 7): `node .claude/skills/audit-operations/scripts/releases.ts` prints how each release is published, and what changed for an owner since the one before. Compare `migrations/`, `scripts/deploy.ts` and `scripts/update.ts` yourself with `git diff <tag> <tag> -- <path>`.
-- **Limits** (parts 1 to 6): `node .claude/skills/audit-operations/scripts/limits.ts <folder>` fetches the Cloudflare pages under [The references](#the-references) and prints the rows of their tables. Read the text of the saved page before you rely on a row: what counts, when it starts anew and what happens above it aren't in the tables.
+- **Limits** (parts 1 to 6): `node .claude/skills/audit/scripts/limits.ts <folder>` fetches the Cloudflare pages under [The references](#the-references) and prints the rows of their tables. Read the text of the saved page before you rely on a row: what counts, when it starts anew and what happens above it aren't in the tables.
 - **Licenses** (part 8): `node .claude/skills/audit-operations/scripts/bundled-licenses.ts` builds the last commit and compares the packages in the output with `licenses.txt`.
 
 ## When something is missing

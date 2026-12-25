@@ -39,7 +39,7 @@ From [Updating](../../../docs/INSTALL.md#updating) and the [hard rules](../../..
 
 ## Part 3: the daily jobs
 
-From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudflare.config.ts`. Read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](trying-out.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
+From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudflare.config.ts`. Read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
 
 - **K41**: The trigger is part of what is deployed, and runs the jobs of the version that is deployed. The build's `worker.config.json` lists it.
 - **K42**: On the large Meep, one run stays within the limits of the free plan for a scheduled run: queries, subrequests, time, memory, and the size of one statement and of a batch.
@@ -56,7 +56,7 @@ From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudfl
 From [Platform](../../../docs/ARCHITECTURE.md#platform) and Cloudflare's own pages, which [`limits.ts`](SKILL.md#the-scripts) reads. Read `shared/send.ts`, `shared/api.ts` and `worker/validate.ts` for what follows a refusal. How much a query reads and how to make it cheaper belongs to `audit-performance`; these items ask whether the owner runs into a limit, and what happens then.
 
 - **K51**: Every limit that `limits.ts` prints for the free plan and that Meep can meet has a place in the code or a reason: make a table of the limit, what in Meep counts towards it, and how much the large Meep uses.
-- **K52**: A normal day on the large Meep stays within the daily limits: requests, rows read and written, R2 operations. Multiply what [`usage.ts`](trying-out.md#what-a-job-or-a-request-uses) counts for each request by how often the app sends it.
+- **K52**: A normal day on the large Meep stays within the daily limits: requests, rows read and written, R2 operations. Multiply what [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses) counts for each request by how often the app sends it.
 - **K53**: An unusual day stays within them too, or the owner is told what to expect: a new device signing in, every device after a cleared browser, a thousand memos deleted, a hundred images added.
 - **K54**: The longest request that the app can send (the longest memo, the most images, the most categories) stays within D1's sizes for a row, a statement and its parameters, and within the request size.
 - **K55**: Storage: what D1 and R2 hold for each memo and image, rows that are kept after deleting included, and after how many years of such use a limit comes.

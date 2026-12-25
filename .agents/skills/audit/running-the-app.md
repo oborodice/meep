@@ -1,6 +1,6 @@
 # Running the app
 
-How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, and [`failures.ts`](scripts/failures.ts) makes things fail. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
+How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, and [`failures.ts`](scripts/failures.ts) makes things fail. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
 
 ## Build it
 
@@ -99,6 +99,45 @@ Browsers send the Enter that ends a conversion at different moments, so try both
 - **Safari**: after it has ended (`isComposing` is false): `compose`, `commit`, `imeKey`.
 
 This shows how the app takes the events, not how a real keyboard sends them. When an item depends on that, list a conversion on an iPhone, an Android phone and a Mac under "For a person".
+
+## What a job or a request uses
+
+[`scripts/usage.ts`](scripts/usage.ts) wraps the Worker's D1 and R2 and counts what counts towards Cloudflare's limits. Write a temporary test, such as `worker/audit-<viewpoint>.integration.test.ts`:
+
+```ts
+import { createScheduledController } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { it } from "vitest";
+import { DAY_MS } from "#shared/time";
+import { countUsage } from "../.agents/skills/audit/scripts/usage.ts";
+import worker from "./index";
+
+it("tries it", async () => {
+  const insert = env.DB.prepare(
+    "INSERT INTO memos (id, body, created_at, updated_at, trashed_at, seq) VALUES (?1, 'a', 1, 1, 1, ?2)",
+  );
+  const memos = Array.from({ length: 1000 }, (_, i) => insert.bind(crypto.randomUUID(), i + 1));
+  await env.DB.batch(memos);
+  await env.DB.exec("UPDATE counters SET value = 1000");
+
+  const jobs = countUsage(env);
+  const tomorrow = createScheduledController({ scheduledTime: Date.now() + DAY_MS });
+  await worker.scheduled(tomorrow, jobs.env);
+  console.log("jobs", jobs.usage);
+
+  const list = countUsage(env);
+  const headers = { authorization: `Bearer ${env.API_TOKEN}` };
+  await worker.fetch(new Request("https://meep.test/api/v1/memos", { headers }), list.env);
+  console.log("list", list.usage);
+});
+```
+
+Run it with `npx vitest run --project worker --reporter=default worker/audit-<viewpoint>.integration.test.ts`, and delete it at the end. When an agent runs Vitest without naming the reporter, it hides what a passing test prints.
+
+- `queries` counts a batch as one, `statements` each statement in it. Look on Cloudflare's page which of the two a limit means.
+- The rows are those that the local D1 reports. `uncounted` lists the statements whose rows it couldn't count.
+- Time and memory on this machine say nothing about Cloudflare's. For CPU time, count what grows with the data and list the measurement for a person. `audit-performance` measures it on this machine, to compare requests with each other.
+- The names in `r2` are the Worker's calls. Cloudflare's pricing page says which class each one belongs to.
 
 ## The server alone
 
