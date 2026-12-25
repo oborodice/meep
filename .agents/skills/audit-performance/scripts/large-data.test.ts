@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { DAY_MS } from "#shared/time";
 import {
@@ -48,6 +49,16 @@ it("多い方は、SKILL.md の The large Meep の通りの長さ・画像の数
   expect(letters / MANY).toBe(500);
   const images = live.flatMap(({ images }) => JSON.parse(String(images)) as unknown[]);
   expect(images).toHaveLength(2000);
+});
+
+it("本文は、本物の日本語と同じくらいに縮む", () => {
+  const text = dataOf(1000, NOW)
+    .memos.map(({ body }) => body)
+    .join("");
+  const share = gzipSync(text).length / Buffer.byteLength(text);
+  // 本物の文(百科事典・小説・短い例文)は、0.35〜0.36
+  expect(share).toBeGreaterThan(0.32);
+  expect(share).toBeLessThan(0.38);
 });
 
 it("メモの半分を、10のカテゴリに同じ数ずつ入れる", () => {

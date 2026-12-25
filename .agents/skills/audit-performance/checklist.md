@@ -73,7 +73,7 @@ From how a Meep is used: a tab that stays open for days on a computer, and a pho
 From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync) and `shared/db.ts`. Read `shared/db.ts`, `shared/send.ts` and `shared/api.ts`. [`first-sync.ts`](SKILL.md#the-scripts) prints how long the first sync takes, `server-usage.ts` the size of each answer.
 
 - **P61**: The first sync, large: the page stops no longer than the limit, the first memos show within it, and the screen says that the rest is on its way.
-- **P62**: The same on a phone's connection: the size of the answer after compression divided by 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md). Say how long nothing shows, and whether a lost connection starts it all over.
+- **P62**: The same on a phone's connection: through [a slow connection](trying-out.md#a-slow-connection) of 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md). Say how long nothing shows, and whether a connection that is cut starts it all over.
 - **P63**: Bytes that a device receives and never uses: fields it drops, memos that were deleted before it signed in, changes that it sent itself.
 - **P64**: One edit: how many transactions and rows IndexedDB writes, and how many requests follow. A letter typed causes no write of its own; a pause does.
 - **P65**: An edit of a memo with a long text or ten images sends what changed. What it sends besides has a reason in the code.

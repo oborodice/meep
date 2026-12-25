@@ -1,5 +1,5 @@
 // 監査の道具のテストで、アプリの代わりに、本物の Chromium で開く小さな画面とサーバ
-import { createServer } from "node:http";
+import { createServer, type OutgoingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { BrowserContext } from "playwright";
 import { newDevice, openTab, startBrowser, type Browser } from "../app.ts";
@@ -12,10 +12,14 @@ const SERVICE_WORKER = `addEventListener("install", (event) =>
 
 type Received = { method: string; url: string; headers: Record<string, unknown>; body: string };
 
-// 「/」は空の画面、「/sw.js」は Service Worker、ほかは answer の状態コードと中身を返すサーバ。この2つのほかに届いたものを、順に覚える
+// 「/」は空の画面、「/sw.js」は Service Worker、ほかは answer の状態コード・ヘッダ・中身を返すサーバ。この2つのほかに届いたものを、順に覚える
 export async function startSmallServer() {
   const received: Received[] = [];
-  const answer = { status: 200, body: "{}" };
+  const answer: { status: number; headers: OutgoingHttpHeaders; body: string | Buffer } = {
+    status: 200,
+    headers: {},
+    body: "{}",
+  };
   const server = createServer(async (request, response) => {
     const { method = "", url = "", headers } = request;
     if (url === "/")
@@ -25,7 +29,7 @@ export async function startSmallServer() {
     let body = "";
     for await (const chunk of request) body += chunk;
     received.push({ method, url, headers, body });
-    response.writeHead(answer.status).end(answer.body);
+    response.writeHead(answer.status, answer.headers).end(answer.body);
   });
   await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));
   const { port } = server.address() as AddressInfo;

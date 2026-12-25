@@ -1,6 +1,7 @@
 // 測るときに入れるデータ。いつも同じものを作り、前の回・ほかの担当の回と比べられるようにする。
 // worker/ のテスト(server-usage.worker.ts)でも動くため、Node.js の機能は使わない
 import { DAY_MS, MINUTE_MS } from "#shared/time";
+import { pick, randomFrom } from "../../audit/scripts/random.ts";
 
 // 数年使った Meep(audit-operations/SKILL.md の「A large Meep」と同じ)のメモの数と、比べる相手の、使い始めた Meep のメモの数。
 // 少ない方も、一度に出す数(IncrementalList.svelte の STEP)の4倍にして、続きを3回出す動きを測れるようにする
@@ -17,7 +18,21 @@ export const TRASH_DAYS = 30;
 // 初めてゴミ箱の期限が来る日。この日から、続けて毎日期限が来る(少ないときも、10日の間、1件ずつ)
 export const DAYS_TO_FIRST_EXPIRY = 2;
 const OLDEST_TRASHED_DAYS = TRASH_DAYS - DAYS_TO_FIRST_EXPIRY;
-const SENTENCE = "牛乳と卵を買って、帰りに郵便局へ寄る。";
+// 本文を作る、漢字(小学校の1・2年で習うもの)と、その後に続くかな。でたらめに選んでつなぐと、意味は通らないが、本物の日本語と
+// 同じくらいに縮む。全てのメモを受け取る応答は、gzip で 0.31 倍になり、本文を本物の文(百科事典・小説・短い例文)に替えると
+// 0.32〜0.33 倍だった(2026-12-25)。1つの文を繰り返すと、ずっと小さくなってしまう
+const KANJI = [
+  ..."一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足",
+  ..."村大男竹中虫町天田土二日入年白八百文木本名目立力林六引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛",
+  ..."魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色",
+  ..."食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父",
+  ..."風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+];
+const KANA =
+  "を に は が の と で も から まで へ や して した する します しい って んで いた ける れる った な、 て、 が、 と、 ので、 たら、 のは には では という など だけ より ない たい".split(
+    " ",
+  );
+const SENTENCE_ENDS = ["。", "。", "。\n"];
 const LINK = "https://example.com/recipes/";
 
 const id = (kind: number, i: number) =>
@@ -30,8 +45,13 @@ export const FIRST_NOT_USED = 1_000_000;
 
 function bodyOf(i: number): string {
   const length = LENGTHS[i % LENGTHS.length]!;
-  const line = SENTENCE.repeat(2);
-  const text = `メモ${i}\n${LINK}${i}\n${`${line}\n`.repeat(Math.ceil(length / line.length))}`;
+  const random = randomFrom(i + 1); // 種は1以上
+  let text = `メモ${i}\n${LINK}${i}\n`;
+  while (text.length < length) {
+    const words = 3 + Math.floor(random() * 5); // 1つの文に、3〜7個
+    for (let n = 0; n < words; n++) text += pick(KANJI, random) + pick(KANA, random);
+    text += pick(SENTENCE_ENDS, random);
+  }
   return text.slice(0, length);
 }
 
