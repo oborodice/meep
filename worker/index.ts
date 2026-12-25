@@ -38,12 +38,13 @@ app.notFound((c) => c.json({ error: "Not Found" }, 404));
 
 // Hono が自分で投げる 400(JSON として読めない本文等)も、invalidRequest で返し、記録に残す。
 // Hono の文言には送られてきた値が入らないため、記録に残しても本文は漏れない。
+// 文言が空なのは、専用トークンの確かめ(v1/index.ts の bearerAuth)が、Authorization の形がおかしいと断ったとき。
 // それ以外のエラーは、Hono の既定と同じに扱う(HTTPException はその応答を返し、ほかは記録して 500)。
 // 500 も、ほかの失敗と同じ形の JSON で返す
 app.onError((err, c) => {
   if (err instanceof HTTPException) {
     if (err.status !== 400) return err.getResponse();
-    return invalidRequest(c, "request", err.message);
+    return invalidRequest(c, "request", err.message || "malformed Authorization header");
   }
   logFailure("Request failed", err);
   return c.json({ error: "Internal Server Error" }, 500);

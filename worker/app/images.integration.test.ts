@@ -1,5 +1,5 @@
 import { exports } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGE_BYTES } from "#shared/image";
 import { callApi, signIn, newId } from "../test/api";
 import { currentBuild } from "../test/build";
@@ -138,7 +138,8 @@ describe("受け付ける値", () => {
     },
   );
 
-  it("送る側が付けた大きさ(Content-Length)が上限を超えていれば、中身が上限に収まっていても 400(中身を読む前に断る)", async () => {
+  it("送る側が付けた大きさ(Content-Length)が上限を超えていれば、中身が上限に収まっていても 400(中身を読む前に断り、その値は記録に残さない)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const id = newId();
     const res = await callApi(`/images/${id}/thumb`, {
       method: "PUT",
@@ -149,6 +150,10 @@ describe("受け付ける値", () => {
       },
     });
     await expectInvalid(res);
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).toContain("content-length");
+    expect(logged).toContain(`over ${MAX_IMAGE_BYTES.thumb} bytes`);
+    expect(logged).not.toContain(String(MAX_IMAGE_BYTES.thumb + 1));
     expect((await getImage(`${id}/thumb`)).status).toBe(404);
   });
 
@@ -246,6 +251,15 @@ describe("受け付ける値", () => {
       expect((await getImage(`${id}/large`)).status).toBe(404);
     },
   );
+
+  it("断った形式は、記録に残さない(送られてきた値のため)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expectInvalid(await putImage(`${newId()}/large`, webp(), "text/secret-type"));
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).toContain("content-type");
+    expect(logged).toContain("not an accepted image type");
+    expect(logged).not.toContain("secret-type");
+  });
 
   it("Content-Type が付いていなければ 400", async () => {
     // callApi は Content-Type を付けるため、サインインした端末として直に送る

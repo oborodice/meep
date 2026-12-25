@@ -1,5 +1,5 @@
 import { env, exports } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import worker from "../index";
 import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
@@ -39,9 +39,13 @@ describe("専用トークン", () => {
     await expectInvalid(res);
   });
 
-  it("Bearer の形でなければ、ほかと同じ形の 400", async () => {
+  it("Bearer の形でなければ、ほかと同じ形の 400 にし、理由を記録に残す(トークンは残さない)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const res = await call({ authorization: `Basic ${env.API_TOKEN}` });
     await expectInvalid(res);
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).toContain("Authorization");
+    expect(logged).not.toContain(env.API_TOKEN);
   });
 
   it("サーバの専用トークンが空なら、誰も通さない", async () => {

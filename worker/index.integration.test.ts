@@ -79,8 +79,11 @@ describe("エラーの返し方", () => {
     });
     await expectInvalid(res);
     expect(warn).toHaveBeenCalledOnce();
-    const logged = warn.mock.calls[0].join(" ");
-    expect(logged).toContain(`PATCH /api/app/memos/${id}`);
+    const logged = JSON.stringify(warn.mock.calls[0]);
+    expect(warn.mock.calls[0].slice(1)).toEqual([
+      { where: "request", method: "PATCH", path: `/api/app/memos/${id}` },
+      expect.stringContaining("JSON"),
+    ]);
     expect(logged).not.toContain("{bad");
   });
 
