@@ -16,6 +16,7 @@ These are for the one who writes the text and the one who reviews it. In text th
 ## Checked by a test
 
 - **Links between documents, their headings, and that something links to each document**: `markdown-links.test.ts`.
+- **Whether the project's files and names that an example in TypeScript imports exist**: `markdown-examples.test.ts`. Packages, and what the example uses of `import * as app`, are in the items.
 - **Whether a script that is named exists**: `markdown-commands.test.ts`. Whether it does what the text says is in the items.
 - **`openapi.yml` as the code generates it**: `worker/v1/openapi.test.ts`. Whether the words are true is W7.
 - **Skills**: the name, the link from `.claude/skills/`, that only a person starts an audit, the list of specialists and the numbers of items: `.agents/skills/skills.test.ts`.

@@ -66,7 +66,7 @@ In every part:
 
 In the line for an item, name what you compared, and each statement you couldn't settle.
 
-Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that `audit` lists every specialist, and that the items a skill names are in its checklist. Leave those out.
+Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that the project's files and names that TypeScript examples import exist, that `audit` lists every specialist, and that the items a skill names are in its checklist. Leave those out.
 
 ### The scripts
 
