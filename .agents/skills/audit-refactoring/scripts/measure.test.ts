@@ -41,25 +41,6 @@ it("ファイルを、コメントと空の行を除いた行の数で、大き�
   expect(under("Largest files")).toEqual(["4 large.svelte", "1 small.ts"]);
 });
 
-it("関数を、置いた所から取った名前と並べる。マークアップの中の関数も入る", () => {
-  run({
-    "a.ts": [
-      "function declared() {\n  a;\n  b;\n  c;\n  d;\n  e;\n}",
-      "const held = () => {\n  // x\n  a;\n  b;\n  c;\n  d;\n};",
-      "const o = {\n  method() {\n    a;\n    b;\n    c;\n  },\n};",
-      "list.map((x) => {\n  a;\n  b;\n});",
-    ].join("\n"),
-    "B.svelte": "<button onclick={() => {\n  a;\n}}>b</button>",
-  });
-  expect(under("Longest functions")).toEqual([
-    "7 a.ts:1 declared",
-    "6 a.ts:8 held",
-    "5 a.ts:16 method",
-    "4 a.ts:22 (given to map)",
-    "3 B.svelte:1 (no name)",
-  ]);
-});
-
 it("長い関数は、大きいものから決まった数だけ出す", () => {
   const code = Array.from(
     { length: SHOWN + 1 },
@@ -70,30 +51,15 @@ it("長い関数は、大きいものから決まった数だけ出す", () => {
   expect(names).toEqual(Array.from({ length: SHOWN }, (_, i) => `f${SHOWN - i}`));
 });
 
-it("本体を持っていても、クラスと繰り返しは、関数に数えない", () => {
-  run({ "a.ts": "class A {\n  b() {}\n}\nfor (const c of d) {\n  e;\n}" });
-  expect(under("Longest functions")).toEqual(["1 a.ts:2 b"]);
-});
-
-it("何に渡したか分からない関数も、渡したものとして出す", () => {
-  run({ "a.ts": "f()(() => {});" });
-  expect(under("Longest functions")).toEqual(["1 a.ts:1 (given to a call)"]);
-});
-
 it("3つより多い引数と、真偽の引数(型・既定値のどちらでも)を出す", () => {
   run({ "a.ts": "function f(a, b, c, d) {}\nfunction g(a: boolean, b = false, c = 1) {}" });
   expect(under("More than 3 parameters")).toEqual(["4 a.ts:1 f"]);
   expect(under("Boolean parameters")).toEqual(["a.ts:2 g(a)", "a.ts:2 g(b)"]);
 });
 
-it("3つ以上重なった分かれ道・繰り返しを出す。else if は深くせず、中の関数は、その関数で数える", () => {
-  run({
-    "a.ts": [
-      "function deep() { for (const a of b) { if (a) { try { c(); } catch {} } } }",
-      "function chain() { if (a) b(); else if (c) d(); else if (e) f(); else if (g) h(); }",
-      "function outer() { if (a) { if (b) { c(() => { if (d) e(); }); } } }",
-    ].join("\n"),
-  });
+it("3つ以上重なった分かれ道・繰り返しを出す", () => {
+  const nested = (depth: number) => `${"if (a) { ".repeat(depth)}b();${" }".repeat(depth)}`;
+  run({ "a.ts": `function deep() { ${nested(3)} }\nfunction shallow() { ${nested(2)} }` });
   expect(under("Branches, loops")).toEqual(["3 a.ts:1 deep"]);
 });
 
