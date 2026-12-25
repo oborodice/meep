@@ -138,17 +138,23 @@ await connection.stop();
 ## Images
 
 ```ts
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { composer } from "./.agents/skills/audit/scripts/app.ts";
-import { attach, drawImage } from "./.agents/skills/audit/scripts/files.ts";
+import { attach, drawPhoto } from "./.agents/skills/audit/scripts/files.ts";
 
 const asked: string[] = [];
 tab.on("request", (request) => {
   if (request.url().includes("/api/app/images/")) asked.push(request.url());
 });
-// the most images that a memo takes, 12 megapixels each. A drawn one has a single color:
-// for the time that a photo takes, pass the path of a photo
-const files = await Promise.all(Array.from({ length: 10 }, () => drawImage(tab, 4000, 3000)));
-console.log(await costOf(tab, () => attach(composer(tab), files)));
+// the most images that a memo takes, drawn in another tab, whose CPU isn't slowed
+const folder = mkdtempSync(join(tmpdir(), "photos-"));
+const painter = await newTab({ slow: false });
+const photos: string[] = [];
+for (let i = 0; i < 10; i++) photos.push(await drawPhoto(painter, join(folder, `${i}.jpg`)));
+console.log(await costOf(tab, () => attach(composer(tab), photos)));
+rmSync(folder, { recursive: true });
 ```
 
 - `asked` also shows an image that is downloaded twice, and how many are on their way at once when you note when each `requestfinished` came.

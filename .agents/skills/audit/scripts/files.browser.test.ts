@@ -1,5 +1,8 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { attach, drawImage, drop, paste } from "./files.ts";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished } from "vitest";
+import { attach, drawImage, drawPhoto, drop, paste } from "./files.ts";
 import { openSmallPage } from "./test/small-page.ts";
 
 let page: Awaited<ReturnType<typeof openSmallPage>>;
@@ -87,4 +90,30 @@ it("選んだ大きさ・色・種類の画像を描き、そのまま渡せる"
   expect(
     await page.tab.locator("input").evaluate((input: HTMLInputElement) => input.files![0].type),
   ).toBe("image/webp");
+});
+
+it("写真は、選んだ大きさの JPEG としてファイルに置き、写真のように縮みにくい。描くたびに違う", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "meep-photo-"));
+  onTestFinished(() => rmSync(folder, { recursive: true }));
+  const size = { width: 400, height: 300 };
+  const photos = [
+    await drawPhoto(page.tab, join(folder, "1.jpg"), size),
+    await drawPhoto(page.tab, join(folder, "2.jpg"), size),
+  ];
+  expect(photos).toEqual([join(folder, "1.jpg"), join(folder, "2.jpg")]);
+  await page.show('<form><input type="file" multiple></form>');
+  await attach(page.tab.locator("form"), photos);
+  const opened = await page.tab.locator("input").evaluate(async (input: HTMLInputElement) => {
+    const { width, height } = await createImageBitmap(input.files![0]);
+    return { type: input.files![0].type, width, height };
+  });
+  expect(opened).toEqual({ type: "image/jpeg", ...size });
+  const [first, second] = photos.map((path) => readFileSync(path));
+  // ブラウザが見る種類は、名前から決まるため、JPEG の印を中身で確かめる
+  expect(first.toString("hex", 0, 2)).toBe("ffd8");
+  // 本物の写真は、1画素に 0.2〜0.6 バイトほど。1色なら 0.01 バイトもない
+  const bytesPerPixel = first.length / (size.width * size.height);
+  expect(bytesPerPixel).toBeGreaterThan(0.2);
+  expect(bytesPerPixel).toBeLessThan(0.6);
+  expect(first.equals(second)).toBe(false);
 });

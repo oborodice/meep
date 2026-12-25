@@ -57,6 +57,7 @@ These, in `files.ts`, take a list of paths or of drawn images:
 - `attach(place, files)` picks files for the composer (`app.composer(tab)`) or a card, which has the field only while it is selected: click it first.
 - `paste(field, files, text)` and `drop(field, files, text)` paste or drop them on a text field, the composer's or a card's.
 - `await drawImage(tab, width, height, { color, type })` draws an image of that size, such as a very long strip.
+- `await drawPhoto(tab, path, { width, height })` draws a JPEG, of 12 megapixels when no size is given, stores it at that path and returns the path. Unlike an image of one color, it takes about as long to make smaller as a photo.
 
 In `contents.ts`, `stored(tab)` returns what the device holds, `onServer(tab)` what the server holds, `untilStored(tab, seq)` waits until the device has stored the changes up to that `seq`, and `putMemos(tab, memos, seq)` stores memos on the device as if it had received them.
 
