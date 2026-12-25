@@ -2,7 +2,7 @@
 // (checklist.md の 13.3.1・13.4)。今のビルドも、手元の秘密の値も、使わず、変えない
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
@@ -41,6 +41,27 @@ function writeSecrets(dir: string): Secret[] {
   });
 }
 
+// 最後のコミットを、一時的なフォルダでビルドし、出力を output に写す。置いた秘密の値を返す
+function buildInto(output: string, shell: Shell, makeTemp: () => string): Secret[] {
+  const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
+  const dir = makeTemp();
+  // 終わるまで何も出ず、止まったように見えるため、先に言う。CPU 2つの Linux で、npm のキャッシュがないときに、
+  // 入れるのに39秒、ビルドに8秒だった(2026-12-24)。ほかの担当も動いていると、数分になる
+  console.error(
+    "Installing the packages and building: about a minute, or several on a busy machine",
+  );
+  return withWorktree(shell, top, "HEAD", dir, () => {
+    // install のスクリプト(テストの Chromium・コミットの前の処理)は、ビルドには要らない
+    shell.read("npm", ["ci", "--silent", "--ignore-scripts"], dir);
+    const secrets = writeSecrets(dir);
+    shell.read("npm", ["run", "build"], dir);
+    shell.read("rm", ["-rf", output]);
+    shell.read("mkdir", ["-p", dirname(output)]);
+    shell.read("cp", ["-R", join(dir, OUTPUT), output]);
+    return secrets;
+  });
+}
+
 function marksOf(path: string, contents: Buffer, secrets: Secret[]): string[] {
   const marks: string[] = [];
   if (path.endsWith(".map")) marks.push("source map");
@@ -75,26 +96,9 @@ export function main(
 ): number {
   const read = readArgs({}, ({ positionals }) => positionals.length === 1, args);
   if ("help" in read) return showUsage(USAGE, read);
-  const folder = resolve(read.positionals[0]);
-  const output = join(folder, "output");
+  const output = join(resolve(read.positionals[0]), "output");
   try {
-    const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
-    const dir = makeTemp();
-    // 終わるまで何も出ず、止まったように見えるため、先に言う。CPU 2つの Linux で、npm のキャッシュがないときに、
-    // 入れるのに39秒、ビルドに8秒だった(2026-12-24)。ほかの担当も動いていると、数分になる
-    console.error(
-      "Installing the packages and building: about a minute, or several on a busy machine",
-    );
-    const secrets = withWorktree(shell, top, "HEAD", dir, () => {
-      // install のスクリプト(テストの Chromium・コミットの前の処理)は、ビルドには要らない
-      shell.read("npm", ["ci", "--silent", "--ignore-scripts"], dir);
-      const written = writeSecrets(dir);
-      shell.read("npm", ["run", "build"], dir);
-      shell.read("rm", ["-rf", output]);
-      shell.read("mkdir", ["-p", folder]);
-      shell.read("cp", ["-R", join(dir, OUTPUT), output]);
-      return written;
-    });
+    const secrets = buildInto(output, shell, makeTemp);
     printContents(output, secrets);
     return 0;
   } catch (error) {

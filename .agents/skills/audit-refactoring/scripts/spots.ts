@@ -48,6 +48,11 @@ interface Read extends CodeFile {
   visits: Visit[];
 }
 
+const readTrees = (shell: Shell, readFile: typeof readSource): Read[] =>
+  readCode(shell, readFile)
+    .filter(({ path }) => !isTest(path))
+    .map((file) => ({ ...file, visits: treeOf(file).roots.flatMap((root) => [...visit(root)]) }));
+
 const shown = ({ path, source }: CodeFile, { start, end }: Node) => {
   const code = source.slice(start, end).replace(/\s+/g, " ");
   return `${path}:${lineAt(source, start)} ${code.length > MAX_SHOWN ? `${code.slice(0, MAX_SHOWN - 1)}…` : code}`;
@@ -115,13 +120,17 @@ function isBooleanArgument({ node, parents }: Visit): boolean {
   );
 }
 
+// true・false をいくつ渡していても、呼び出しは1度だけ出す
+function callsWithBoolean(file: Read): string[] {
+  const calls = file.visits.filter(isBooleanArgument).flatMap(({ parents }) => parents.slice(-1));
+  return [...new Set(calls)].map((call) => shown(file, call));
+}
+
 export function main(args: string[], shell: Shell, readFile = readSource): number {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
-    const files = readCode(shell, readFile)
-      .filter(({ path }) => !isTest(path))
-      .map((file) => ({ ...file, visits: treeOf(file).roots.flatMap((root) => [...visit(root)]) }));
+    const files = readTrees(shell, readFile);
     const nodes = (wanted: (found: Visit) => boolean) =>
       files.flatMap((file) => file.visits.filter(wanted).map(({ node }) => shown(file, node)));
     printList("Types asserted or any", nodes(isTypeEscape));
@@ -135,15 +144,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
       `Strings written ${MIN_STRINGS} times or more in a file`,
       files.flatMap((file) => repeatedStrings(file, typed)),
     );
-    printList(
-      "true or false as an argument",
-      files.flatMap((file) => {
-        const calls = file.visits
-          .filter(isBooleanArgument)
-          .flatMap(({ parents }) => parents.slice(-1));
-        return [...new Set(calls)].map((call) => shown(file, call));
-      }),
-    );
+    printList("true or false as an argument", files.flatMap(callsWithBoolean));
     printList(
       "Notes of unfinished work",
       files.flatMap((file) => commentsWith(file, UNFINISHED)),

@@ -85,6 +85,16 @@ function replacedModules(files: CodeFile[], known: ReadonlySet<string>): string[
     .map(([module, paths]) => `${module}: ${paths.join(", ")}`);
 }
 
+// pattern に合う行を、コメントを除いて挙げる
+const linesLike = (tests: CodeFile[], pattern: RegExp): string[] =>
+  tests.flatMap(({ path, source }) =>
+    source
+      .split("\n")
+      .map((line, i) => ({ line: line.trim(), place: `${path}:${i + 1}` }))
+      .filter(({ line }) => pattern.test(line) && !COMMENT.test(line))
+      .map(({ line, place }) => `${place}: ${line}`),
+  );
+
 export function main(args: string[], shell: Shell, readFile = readSource): number {
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
@@ -92,16 +102,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
     const code = readCode(shell, readFile);
     const tests = code.filter(({ path }) => isTest(path));
     show("Reported by Oxlint's rules for tests", lintLines(shell));
-    for (const { title, pattern } of SPOTS) {
-      const lines = tests.flatMap(({ path, source }) =>
-        source
-          .split("\n")
-          .map((line, i) => ({ line: line.trim(), place: `${path}:${i + 1}` }))
-          .filter(({ line }) => pattern.test(line) && !COMMENT.test(line))
-          .map(({ line, place }) => `${place}: ${line}`),
-      );
-      show(title, lines);
-    }
+    for (const { title, pattern } of SPOTS) show(title, linesLike(tests, pattern));
     show(
       "Modules replaced with vi.mock",
       replacedModules(tests, new Set(code.map(({ path }) => path))),

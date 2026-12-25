@@ -42,45 +42,50 @@ function tableRows(markdown: string): string[] {
 
 export type Fetch = (url: string) => Promise<Response>;
 
-// fetch は「fetch failed」とだけ言い、つながらなかった理由は cause に入れる
-function whyNotConnected(error: unknown): string {
-  const cause = error instanceof Error ? error.cause : undefined;
-  const code = (cause as NodeJS.ErrnoException | undefined)?.code;
-  return `no connection: ${code ?? failureText(cause ?? error)}`;
+class NotConnected extends Error {
+  // fetch は「fetch failed」とだけ言い、つながらなかった理由は cause に入れる
+  constructor(error: unknown) {
+    const cause = error instanceof Error ? error.cause : undefined;
+    const code = (cause as NodeJS.ErrnoException | undefined)?.code;
+    super(`no connection: ${code ?? failureText(cause ?? error)}`);
+  }
+}
+
+// 1ページを読んで folder に残し、表の行を出す
+async function printPage(page: string, folder: string, fetchPage: Fetch): Promise<void> {
+  const response = await fetchPage(`${SITE}/${page}/index.md`).catch((error: unknown) => {
+    throw new NotConnected(error);
+  });
+  if (!response.ok) throw new Error(`the host answered ${response.status}`);
+  const markdown = await response.text();
+  const file = join(folder, `${page.replaceAll("/", "-")}.md`);
+  writeFileSync(file, markdown);
+  const rows = tableRows(markdown);
+  console.log(`\n${SITE}/${page}/ (${file})`);
+  for (const row of rows) console.log(`  ${row}`);
+  if (rows.length === 0) console.log("  no table: read the page");
 }
 
 export async function main(args: string[], fetchPage: Fetch = fetch): Promise<number> {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 1, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const folder = join(resolve(parsed.positionals[0]!), "limits");
-  let failed = false;
-  let connected = true;
   mkdirSync(folder, { recursive: true });
+  const failures: unknown[] = [];
   // 1ページ読めなくても、残りは出す
   for (const page of PAGES) {
     try {
-      const response = await fetchPage(`${SITE}/${page}/index.md`).catch((error: unknown) => {
-        connected = false;
-        throw new Error(whyNotConnected(error));
-      });
-      if (!response.ok) throw new Error(`the host answered ${response.status}`);
-      const markdown = await response.text();
-      const file = join(folder, `${page.replaceAll("/", "-")}.md`);
-      writeFileSync(file, markdown);
-      const rows = tableRows(markdown);
-      console.log(`\n${SITE}/${page}/ (${file})`);
-      for (const row of rows) console.log(`  ${row}`);
-      if (rows.length === 0) console.log("  no table: read the page");
+      await printPage(page, folder, fetchPage);
     } catch (error) {
-      failed = true;
+      failures.push(error);
       console.error(`Not read: ${SITE}/${page}/ (${failureText(error)})`);
     }
   }
-  if (!connected)
+  if (failures.some((error) => error instanceof NotConnected))
     console.error(
       "Behind a proxy, set NODE_USE_ENV_PROXY=1: without it, Node.js ignores the proxy",
     );
-  return failed ? 1 : 0;
+  return failures.length > 0 ? 1 : 0;
 }
 
 if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

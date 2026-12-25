@@ -127,15 +127,32 @@ function listEdits(file: string, source: string): void {
   editsIn(file, source).forEach((edit, i) => console.log(`${i + 1}. ${shown(source, edit)}`));
 }
 
+// 一覧を見るものと番号で選ぶものは混ぜられず、テストの名前は、選ぶときだけ渡せる
+function fits(choices: Choice[], tests: string | undefined): boolean {
+  const lists = choices.every(({ numbers }) => numbers === undefined);
+  const chooses = choices.every(({ numbers }) => numbers !== undefined);
+  return choices.length > 0 && (chooses || (lists && tests === undefined));
+}
+
+function testsImporting(file: string, shell: Shell, readFile: typeof readSource): string[] {
+  const tests = testsFor(file, codeFiles(shell), readFile);
+  if (tests.length === 0) throw new Error(`no test imports ${file}: name some with --tests`);
+  return tests;
+}
+
+// 選んだ番号の壊し方を、break-check の一覧の形にする
+function chosenBreaks(file: string, source: string, numbers: string) {
+  const edits = editsIn(file, source);
+  return readNumbers(file, numbers, edits.length).map((number) => ({
+    file,
+    ...uniqueSearch(source, edits[number - 1]),
+  }));
+}
+
 export function main(args: string[], shell: Shell, readFile = readSource): number {
   const read = readArgs(
     { tests: { type: "string" } },
-    ({ values, positionals }) => {
-      const choices = positionals.map(readChoice);
-      const lists = choices.every(({ numbers }) => numbers === undefined);
-      const chooses = choices.every(({ numbers }) => numbers !== undefined);
-      return choices.length > 0 && (chooses || (lists && values.tests === undefined));
-    },
+    ({ values, positionals }) => fits(positionals.map(readChoice), values.tests),
     args,
   );
   if ("help" in read) return showUsage(USAGE, read);
@@ -147,14 +164,8 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
         listEdits(file, source);
         return [];
       }
-      const tests = values.tests?.split(",") ?? testsFor(file, codeFiles(shell), readFile);
-      if (tests.length === 0) throw new Error(`no test imports ${file}: name some with --tests`);
-      const edits = editsIn(file, source);
-      return readNumbers(file, numbers, edits.length).map((number) => ({
-        file,
-        ...uniqueSearch(source, edits[number - 1]),
-        tests,
-      }));
+      const tests = values.tests?.split(",") ?? testsImporting(file, shell, readFile);
+      return chosenBreaks(file, source, numbers).map((chosen) => ({ ...chosen, tests }));
     });
     if (list.length > 0) console.log(JSON.stringify(list, null, 2));
     return 0;
