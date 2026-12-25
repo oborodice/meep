@@ -69,12 +69,24 @@ export function rememberNeighbor(textarea: HTMLElement): void {
   neighbor = neighborFinder(textarea)();
 }
 
+const neighborPlaces = (toText: boolean) => [
+  bodyOrRow(neighbor, toText),
+  emptyMessage(),
+  bodyOrRow(firstCardBody(), toText),
+];
+
 // 覚えておいた隣を選ぶ。隣がなければ、空の文言を選ぶ(消えた後に呼ぶ)。
 // 隣がもう画面にないとき(ゴミ箱に入れた後に、ほかの画面へ移ってから戻した等)も、空の文言、なければ最初のカードの本文、
 // なければ見出しを選ぶ
 export function focusNeighbor(): void {
-  const toText = mayFocusTextField();
-  focusFirst(bodyOrRow(neighbor, toText), emptyMessage(), bodyOrRow(firstCardBody(), toText));
+  focusFirst(...neighborPlaces(mayFocusTextField()));
+}
+
+// 「元に戻す」が、押さずに消えるとき(ほかの端末・タブで戻された・消された)に、覚えておいた隣の行を選ぶ(消える前に呼ぶ)。
+// 端末によらず入力欄を選ばないのは、「元に戻す」に押そうとしたキーで、隣のメモを書き換えないように。
+// 一覧も同時に変わるため、書き換えた後に選ぶ
+export function focusNeighborRowIfLost(): void {
+  void focusIfLost(() => neighborPlaces(false));
 }
 
 // 並べるメモ(list)が変わるたびに、書き換える前に呼ぶものを返す(MemoList・TrashList の $effect.pre)。

@@ -8,6 +8,7 @@ import {
   focusCard,
   focusCardRow,
   focusNeighbor,
+  focusNeighborRowIfLost,
   followCards,
   neighborFinder,
   rememberCardNeighbor,
@@ -91,6 +92,36 @@ it("隣が、もう画面にないとき(ほかの画面に移った等)は、�
   document.body.innerHTML = '<h1 tabindex="-1">ゴミ箱</h1><main></main>';
   focusNeighbor();
   expect(document.activeElement).toBe(document.querySelector("h1"));
+});
+
+describe("「元に戻す」が、押さずに消えたとき", () => {
+  // 選んでいたボタンが消える。本物と同じく、消える前に呼び、消えるのと同時に一覧も変える
+  function removeUndo(changeList: () => void = () => {}) {
+    const undo = document.body.appendChild(document.createElement("button"));
+    undo.focus();
+    focusNeighborRowIfLost();
+    undo.remove();
+    changeList();
+  }
+
+  it("覚えておいた隣の、本文ではなく行を選ぶ(押そうとしたキーで、隣のメモを書き換えないように)", async () => {
+    const { cards } = page(["a", "b"]);
+    rememberNeighbor(cards[0]);
+    removeUndo();
+    await expect.poll(() => document.activeElement).toBe(rowOf(cards[1]));
+  });
+
+  it("最後のカードがほかで戻されて、空の文言が一覧に替わったら、書く欄ではなく、戻ったカードの行を選ぶ", async () => {
+    const { cards } = page(["a"]);
+    rememberNeighbor(cards[0]);
+    const list = document.querySelector("ul")!;
+    const empty = document.createElement("p");
+    empty.tabIndex = -1;
+    empty.dataset.emptyMessage = "";
+    list.replaceWith(empty);
+    removeUndo(() => empty.replaceWith(list));
+    await expect.poll(() => document.activeElement).toBe(rowOf(cards[0]));
+  });
 });
 
 it("メモの ID から、そのカードの本文を選ぶ。画面になければ、選べなかったと返す", () => {
