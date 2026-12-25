@@ -6,10 +6,12 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { API_TOKEN, BUILD_HEADER, startServer } from "../../audit/scripts/app.ts";
 import { BUILD } from "../../audit/scripts/prepare.ts";
+import { signedInHeaders } from "../../audit/scripts/signed-in-headers.ts";
 
 const USAGE = `usage: node .claude/skills/audit-security/scripts/response-headers.ts <free port>
 Serves the build that prepare.ts made, asks for one file of each type and for answers of the API,
-and prints the status, the content type and the other headers of each. Equal headers come together.`;
+signed in and not. Prints the status, the content type and the other headers of each; equal headers
+come together.`;
 
 // ビルドの出力のうち、そのまま返すファイル
 const SERVED = ".cloudflare/output/v1/workers/default/assets";
@@ -23,11 +25,13 @@ interface Ask {
   note?: string;
 }
 
-const API_ASKS: Ask[] = [
+// signedIn は、サインインした端末のヘッダ
+const apiAsks = (signedIn: Record<string, string>): Ask[] => [
   { path: "/api/health" },
   { path: "/api/nothing" },
   { path: "/api/app/memos?since=0", note: "no build named" },
   { path: "/api/app/memos?since=0", headers: { [BUILD_HEADER]: BUILD }, note: "not signed in" },
+  { path: "/api/app/memos?since=0", headers: signedIn, note: "signed in" },
   { path: "/api/v1/memos", note: "no token" },
   {
     path: "/api/v1/memos",
@@ -78,10 +82,11 @@ export async function main(
   if ("help" in read) return showUsage(USAGE, read);
   try {
     // ないファイルには、index.html で答える
-    const asks = [{ path: "/" }, { path: "/nothing" }, ...fileAsks(served), ...API_ASKS];
+    const pageAsks = [{ path: "/" }, { path: "/nothing" }, ...fileAsks(served)];
     const server = await start(Number(read.positionals[0]));
     try {
-      await printHeaders(server.url, asks);
+      const signedIn = await signedInHeaders(server.url);
+      await printHeaders(server.url, [...pageAsks, ...apiAsks(signedIn)]);
     } finally {
       await server.stop();
     }
