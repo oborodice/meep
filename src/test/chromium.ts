@@ -51,11 +51,15 @@ export async function moveMouseAway(): Promise<void> {
   await chromium().send("Input.dispatchMouseEvent", { type: "mouseMoved", x: -1, y: -1 });
 }
 
-// 要素の左寄りで、マウスの左のボタンを押したままにする(押している間の見た目 :active を確かめるため)。
-// 窓口は画面全体の位置で押すため、テストの画面が入っている枠の位置を足す
+// テストの画面が入っている枠の位置。窓口は画面全体の位置で押す・触れるため、要素の位置に足す
+export function frameOffset(): { left: number; top: number } {
+  return window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+}
+
+// 要素の左寄りで、マウスの左のボタンを押したままにする(押している間の見た目 :active を確かめるため)
 export async function holdMouseDown(element: Element): Promise<void> {
   const session = chromium();
-  const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  const frame = frameOffset();
   const box = element.getBoundingClientRect();
   const at = { x: frame.left + box.left + 10, y: frame.top + box.top + box.height / 2 };
   const mouse = { button: "left", clickCount: 1, ...at };
