@@ -23,7 +23,7 @@
     "openapi:docs": "redocly build-docs openapi.yml --output .api-docs/index.html",
     "openapi:lint": "redocly lint openapi.yml",
     "db:generate": "drizzle-kit generate",
-    "db:check": "drizzle-kit generate && git diff --exit-code --stat -- migrations",
+    "db:check": "node scripts/db-check.ts",
     "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local"
   },
   "dependencies": {

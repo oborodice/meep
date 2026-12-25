@@ -1,3 +1,5 @@
+import { realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { realShell, runOrThrow } from "./shell.ts";
 import { fakeShell } from "./test/fake-shell.ts";
@@ -27,6 +29,13 @@ describe("本物のシェル(realShell)", () => {
   it("attempt は、シグナルで止められたら、成功とせず、止められたと返す", () => {
     const command = node('process.kill(process.pid, "SIGINT"); setTimeout(() => {}, 10_000)');
     expect(realShell.attempt(...command)).toMatchObject({ succeeded: false, stopped: true });
+  });
+
+  it("read と attempt は、場所を渡せば、そこで動かす", () => {
+    const elsewhere = realpathSync(tmpdir());
+    const command = node("console.log(process.cwd())");
+    expect(realShell.read(...command, elsewhere)).toBe(elsewhere);
+    expect(realShell.attempt(...command, elsewhere).output).toContain(`${elsewhere}\n`);
   });
 
   it("read は、出力を末尾の改行を落として返し、失敗したら、エラーの出力を載せて投げる", () => {
