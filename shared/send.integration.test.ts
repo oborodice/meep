@@ -271,6 +271,20 @@ describe("サーバに置かれていない画像", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
+  // 積み直す前に止まる(画面を閉じた等)のと同じ所で、積み直しを失敗させる
+  it("画像を積み直せなければ、メモの送信待ちを残して止まる(次に送るときに、また画像を頼まれるように)", async () => {
+    server((url) => {
+      if (!url.includes("/memos/")) return 204;
+      failNextWrite();
+      return Response.json({ missingImages: ["x"] });
+    });
+    await saveImage("x");
+    await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
+
+    await expect(sendAll()).rejects.toMatchObject({ name: "AbortError" });
+    expect(await getOutbox()).toMatchObject([entry("a", "patch")]);
+  });
+
   it("端末に残っていない画像は、積み直さず、送り終える", async () => {
     const sent = serverMissing(["absent"]);
     await saveMemo(memo("a", "a", { images: [memoImage("absent")] }));
