@@ -1,8 +1,8 @@
-// 判断のもとになる Cloudflare のページを、そのつど読み直し、表の行を出す。値は変わるため、このリポジトリには書き写さない
+// 判断のもとになる Cloudflare のページを、そのつど読み直し、表の行を出す。値は変わるため、書き写したものを元にしない
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
+import { failureText } from "../../../../scripts/failure.ts";
 
 const USAGE = `usage: node .claude/skills/audit/scripts/limits.ts <folder>
 Fetches Cloudflare's pages on what Meep uses (limits, prices, errors, getting back), saves them in
@@ -42,17 +42,28 @@ function tableRows(markdown: string): string[] {
 
 export type Fetch = (url: string) => Promise<Response>;
 
+// fetch は「fetch failed」とだけ言い、つながらなかった理由は cause に入れる
+function whyNotConnected(error: unknown): string {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code = (cause as NodeJS.ErrnoException | undefined)?.code;
+  return `no connection: ${code ?? failureText(cause ?? error)}`;
+}
+
 export async function main(args: string[], fetchPage: Fetch = fetch): Promise<number> {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 1, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const folder = join(resolve(parsed.positionals[0]!), "limits");
   let failed = false;
+  let connected = true;
   mkdirSync(folder, { recursive: true });
   // 1ページ読めなくても、残りは出す
   for (const page of PAGES) {
     try {
-      const response = await fetchPage(`${SITE}/${page}/index.md`);
-      if (!response.ok) throw new Error(`${response.status}`);
+      const response = await fetchPage(`${SITE}/${page}/index.md`).catch((error: unknown) => {
+        connected = false;
+        throw new Error(whyNotConnected(error));
+      });
+      if (!response.ok) throw new Error(`the host answered ${response.status}`);
       const markdown = await response.text();
       const file = join(folder, `${page.replaceAll("/", "-")}.md`);
       writeFileSync(file, markdown);
@@ -62,10 +73,13 @@ export async function main(args: string[], fetchPage: Fetch = fetch): Promise<nu
       if (rows.length === 0) console.log("  no table: read the page");
     } catch (error) {
       failed = true;
-      console.error(`Not read: ${SITE}/${page}/`);
-      printFailure(error);
+      console.error(`Not read: ${SITE}/${page}/ (${failureText(error)})`);
     }
   }
+  if (!connected)
+    console.error(
+      "Behind a proxy, set NODE_USE_ENV_PROXY=1: without it, Node.js ignores the proxy",
+    );
   return failed ? 1 : 0;
 }
 

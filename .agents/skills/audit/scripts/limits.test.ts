@@ -37,9 +37,23 @@ it("読めないページがあれば、それを知らせて残りを出し、1
     url.includes("/r2/pricing/") ? new Response("", { status: 404 }) : new Response(PAGE);
   expect(await main([folder], fetchPage)).toBe(1);
   expect(console.error).toHaveBeenCalledWith(
-    "Not read: https://developers.cloudflare.com/r2/pricing/",
+    "Not read: https://developers.cloudflare.com/r2/pricing/ (the host answered 404)",
   );
+  expect(console.error).toHaveBeenCalledTimes(1);
   expect(console.log).toHaveBeenCalledWith("  | Size | 1 MB |");
+});
+
+it.each([
+  [Object.assign(new Error("connect"), { code: "ECONNREFUSED" }), "ECONNREFUSED"],
+  [new Error("other side closed"), "other side closed"],
+  [undefined, "fetch failed"],
+])("つながらなければ、その理由と、プロキシの使い方を出す(%s)", async (cause, reason) => {
+  expect(await main([folder], () => Promise.reject(new TypeError("fetch failed", { cause })))).toBe(
+    1,
+  );
+  const lines = vi.mocked(console.error).mock.calls.map(([line]) => String(line));
+  expect(lines[0]).toContain(`(no connection: ${reason})`);
+  expect(lines.filter((line) => line.includes("NODE_USE_ENV_PROXY=1"))).toHaveLength(1);
 });
 
 it("表のないページは、黙って飛ばさずに知らせる", async () => {
