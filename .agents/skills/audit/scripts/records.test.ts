@@ -31,6 +31,8 @@ describe("read", () => {
     const shell = fake(one);
     expect(main(["read"], shell)).toBe(0);
     expect(shell.ran).toEqual([expect.stringContaining("issues/178/comments --paginate")]);
+    // 項目を取り違えると、どのコメントも信頼できない人のものに見え、記録がないと答えてしまう
+    expect(shell.ran[0]).toContain("{association: .author_association, url: .html_url, body}");
     expect(printed("log")).toContain(`=== ${one.url}\n${one.body}`);
   });
 
