@@ -44,6 +44,8 @@ const error = (description: string) => ({
 const unauthorizedResponse = error("The API token is missing or wrong");
 // 400。値の確かめのほか、専用トークンの確かめ(index.ts)も、Authorization の形がおかしければ 400 を返すため、それも書き足す
 const badRequest = (reason: string) => error(`${reason}, or the Authorization header is malformed`);
+// D1 の障害等、予期しないエラーで返る 500(worker/index.ts の onError)。どの API にも載せる
+const serverErrorResponse = error("The server failed");
 
 // category を省くと全部、none なら未分類だけ、カテゴリの ID ならそのカテゴリだけ
 const UNCATEGORIZED = "none";
@@ -71,6 +73,7 @@ const listMemos = createRoute({
     },
     400: badRequest("`category` is neither a category ID nor `none`"),
     401: unauthorizedResponse,
+    500: serverErrorResponse,
   },
 });
 
@@ -86,6 +89,7 @@ const trashMemo = createRoute({
     400: badRequest("The ID is not a UUID"),
     401: unauthorizedResponse,
     404: error("No such memo, or it has been deleted"),
+    500: serverErrorResponse,
   },
 });
 

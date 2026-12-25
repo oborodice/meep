@@ -140,6 +140,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "500":
+          description: The server failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /memos/{id}:
     delete:
       operationId: trashMemo
@@ -171,6 +177,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: No such memo, or it has been deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: The server failed
           content:
             application/json:
               schema:
