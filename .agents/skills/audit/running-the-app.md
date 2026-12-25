@@ -9,6 +9,7 @@ $ node .claude/skills/audit/scripts/prepare.ts
 ```
 
 - It migrates the local data and builds the app under the name `a` (`MEEP_BUILD_ID`). The name lets a script call the app's API, which refuses requests without it.
+- Do it in a worktree without `.dev.vars`, such as one that `node .claude/skills/audit/scripts/worktrees.ts add --at HEAD <name>` makes, and `… worktrees.ts remove <path>` takes away at the end. The passphrase and token in that file win over the `local` that the scripts use.
 - To start empty, stop the server and add `--empty`: it deletes the checkout's local data, `.cloudflare/state/`, for good. In a checkout that someone develops in, ask first.
 - To make only the local D1 anew, as when an owner loses the database but not the images, stop the server, delete `.cloudflare/state/v3/d1/` and run `npm run db:migrate`. The memos in it are gone for good too.
 - To try a new version, with or without a device that holds data from before it, follow [An old version](../audit-sync/trying-out.md#an-old-version).

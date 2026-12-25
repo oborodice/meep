@@ -22,12 +22,17 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(served, { recursive: true }));
 
-// 頼んだ URL を見て答える。頼んだものを順に覚える
+const SIGN_IN = "/api/app/auth/sign-in";
+const COOKIE = "meep_token=abc";
+
+// 頼んだ URL を見て答える。頼んだものを順に覚える。サインインには、いつも Cookie を渡す
 function answer(reply: (path: string) => Response): { path: string; headers: Headers }[] {
   const asked: { path: string; headers: Headers }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const path = url.slice(URL.length);
     asked.push({ path, headers: new Headers(init.headers) });
+    if (path === SIGN_IN)
+      return new Response(null, { status: 204, headers: { "set-cookie": `${COOKIE}; HttpOnly` } });
     return reply(path);
   });
   return asked;
@@ -39,6 +44,7 @@ it("渡したポートで出し、種類ごとに1つのファイルと、ない
   expect(await main(["4600"], start, served)).toBe(0);
   expect(start).toHaveBeenCalledWith(4600);
   expect(asked.map(({ path }) => path)).toEqual([
+    SIGN_IN,
     "/",
     "/nothing",
     "/assets/a.js",
@@ -48,18 +54,20 @@ it("渡したポートで出し、種類ごとに1つのファイルと、ない
     "/api/nothing",
     "/api/app/memos?since=0",
     "/api/app/memos?since=0",
+    "/api/app/memos?since=0",
     "/api/v1/memos",
     "/api/v1/memos",
   ]);
   expect(stop).toHaveBeenCalledOnce();
 });
 
-it("画面用の API には版の名前のありとなしで、外部用の API にはトークンのありとなしで頼む", async () => {
+it("画面用の API には版の名前のありとなしとサインインした端末として、外部用の API にはトークンのありとなしで頼む", async () => {
   const asked = answer(() => new Response(""));
   await main(["4600"], start, served);
   const sent = (api: string, name: string) =>
     asked.filter(({ path }) => path.startsWith(api)).map(({ headers }) => headers.get(name));
-  expect(sent("/api/app/", "x-meep-build")).toEqual([null, "a"]);
+  expect(sent("/api/app/memos", "x-meep-build")).toEqual([null, "a", "a"]);
+  expect(sent("/api/app/memos", "cookie")).toEqual([null, null, COOKIE]);
   expect(sent("/api/v1/", "authorization")).toEqual([null, "Bearer local"]);
 });
 
@@ -82,6 +90,7 @@ it("見出しが同じ答えはまとめ、違う答えは分け、答えごと�
       "/api/health: 200, text/plain",
       "/api/app/memos?since=0 (no build named): 200, text/plain",
       "/api/app/memos?since=0 (not signed in): 200, text/plain",
+      "/api/app/memos?since=0 (signed in): 200, text/plain",
       "/api/v1/memos (no token): 200, text/plain",
       "/api/v1/memos (with the token): 200, text/plain",
       "  x-robots-tag: noindex\n",
@@ -103,6 +112,14 @@ it("途中で頼めなくなっても、サーバを止め、理由を出して 
   expect(await main(["4600"], start, served)).toBe(1);
   expect(stop).toHaveBeenCalledOnce();
   expect(console.error).toHaveBeenCalledWith("fetch failed");
+});
+
+it("サインインを断られたら、見出しを1つも出さずに、サーバを止め、理由を出して 1 で終わる", async () => {
+  vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+  expect(await main(["4600"], start, served)).toBe(1);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(console.log).not.toHaveBeenCalled();
+  expect(console.error).toHaveBeenCalledWith("Not signed in: 500");
 });
 
 it("ビルドがなければ、サーバを出さずに 1 で終わる", async () => {
