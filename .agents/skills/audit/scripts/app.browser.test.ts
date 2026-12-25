@@ -7,13 +7,17 @@ import {
   edit,
   goTo,
   notices,
+  openTab,
   reloadWithServiceWorker,
   sendMemos,
   shown,
+  signIn,
   startServer,
+  submitPassphrase,
   trashButton,
   untilShown,
 } from "./app.ts";
+import { answerWith, intercept } from "./failures.ts";
 import { openSmallPage, startSmallServer } from "./test/small-page.ts";
 
 vi.mock("node:child_process", { spy: true });
@@ -111,6 +115,60 @@ describe("画面とサーバを使う", () => {
     Object.assign(page.server.answer, { status: 409, body: "Outdated" });
     onTestFinished(() => void Object.assign(page.server.answer, { status: 200, body: "{}" }));
     await expect(sendMemos(page.tab, [{ body: "古い" }])).rejects.toThrow("409 Outdated");
+  });
+
+  describe("サインイン", () => {
+    // ほかの所(いつも断られない「/」)にも頼んでからサインインし、断られなければ、少ししてからメモを書く欄を出す画面
+    beforeEach(() =>
+      page.show(`
+        <input id="passphrase" aria-label="パスフレーズ">
+        <button onclick="
+          const body = JSON.stringify({ passphrase: passphrase.value });
+          fetch('/')
+            .then(() => fetch('/api/app/auth/sign-in', { method: 'POST', body }))
+            .then(({ ok }) => ok && setTimeout(() => (field.hidden = false), 100));
+        ">サインイン</button>
+        <textarea id="field" aria-label="メモを入力" hidden></textarea>`),
+    );
+
+    it("手元のパスフレーズを送り、メモを書く欄が出るまで待つ", async () => {
+      await signIn(page.tab);
+      expect(sent()).toEqual([{ passphrase: "local" }]);
+      expect(await page.tab.locator("#field").isVisible()).toBe(true);
+    });
+
+    it("断られたら、欄を待たずに、番号と、待つ秒数の入った理由で投げる", async () => {
+      const headers = { "retry-after": "840" };
+      onTestFinished(await answerWith(page.device, "**/auth/sign-in", 429, headers));
+      await expect(signIn(page.tab)).rejects.toThrow(/^Not signed in: 429\. .* wait 840 seconds/);
+    });
+
+    it("前に送った違うパスフレーズが後から断られても、自分のものと取り違えない", async () => {
+      const signInSent = Promise.withResolvers<void>();
+      const wrongRefused = Promise.withResolvers<void>();
+      const stop = await intercept(page.device, "**/auth/sign-in", async (route) => {
+        if (route.request().postDataJSON().passphrase === "違う") {
+          await signInSent.promise;
+          await route.fulfill({ status: 401, body: "{}" });
+          wrongRefused.resolve();
+        } else {
+          signInSent.resolve();
+          await wrongRefused.promise;
+          await route.fulfill({ status: 200, body: "{}" });
+        }
+      });
+      onTestFinished(stop);
+      await submitPassphrase(page.tab, "違う");
+      await signIn(page.tab);
+      expect(await page.tab.locator("#field").isVisible()).toBe(true);
+    });
+
+    it("欄が見つからなければ、その名前の入った理由で投げる", async () => {
+      const empty = await openTab(page.device, page.server.url);
+      onTestFinished(() => empty.close());
+      empty.setDefaultTimeout(300);
+      await expect(signIn(empty)).rejects.toThrow("パスフレーズ");
+    });
   });
 
   const card = (body: string) =>

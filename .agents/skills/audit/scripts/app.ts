@@ -16,6 +16,7 @@ import {
 } from "playwright";
 import { MINUTE_MS } from "#shared/time";
 import { BUILD } from "./prepare.ts";
+import { signInRefusal } from "./sign-in-refusal.ts";
 
 export const PASSPHRASE = "local";
 export const API_TOKEN = "local";
@@ -31,6 +32,7 @@ const MENU_BESIDE_FROM = 768;
 // 今の版の印を送る見出し。shared/build.ts の BUILD_HEADER と同じ
 // (あちらは、ビルドのときに決まる値がないと読み込めないため、書き写す)
 export const BUILD_HEADER = "x-meep-build";
+export const SIGN_IN_PATH = "/api/app/auth/sign-in";
 
 export type Server = { url: string; stop: () => Promise<void> };
 
@@ -147,8 +149,20 @@ export async function submitPassphrase(tab: Page, passphrase: string): Promise<v
   await tab.getByRole("button", { name: "サインイン" }).click();
 }
 
+// 断られたら、すぐに、その理由で投げる
 export async function signIn(tab: Page): Promise<void> {
+  // 前に送った違うパスフレーズの答えが、まだ届いていないことがある。それと取り違えないように、送った中身も見る
+  const answer = tab.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === SIGN_IN_PATH &&
+      response.request().postDataJSON().passphrase === PASSPHRASE,
+  );
+  // 欄かボタンが見つからないときは、答えが来ないことではなく、見つからないものの名前で投げる
+  answer.catch(() => {});
   await submitPassphrase(tab, PASSPHRASE);
+  const response = await answer;
+  if (!response.ok())
+    throw new Error(signInRefusal(response.status(), response.headers()["retry-after"]));
   await composerField(tab).waitFor();
 }
 
