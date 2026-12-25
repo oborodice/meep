@@ -34,18 +34,60 @@ export interface Worktree {
   reused: boolean;
 }
 
+// 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、origin の中身に合わせる
+// (origin のブランチは、main に載せ直すと変わる)。先に印を付けるのは、2つのエージェントが同時に来ても、片方だけが通るようにするため
+function reuseWorktree(shell: Shell, top: string, path: string, branch: string): void {
+  if (!shell.succeeds("git", ["-C", top, "worktree", "lock", "--reason", LOCK_REASON, path])) {
+    throw new Error(
+      `${path} is locked: another agent is using it. If none is, run: git worktree unlock ${path}`,
+    );
+  }
+  try {
+    if (shell.read("git", ["-C", path, "status", "--porcelain"])) {
+      throw new Error(`${path} has uncommitted changes; another agent may be using it`);
+    }
+    // 前の中身は、git reflog に残る
+    shell.read("git", ["-C", path, "checkout", "-q", "-B", branch, `origin/${branch}`]);
+  } catch (error) {
+    shell.read("git", ["-C", top, "worktree", "unlock", path]);
+    throw error;
+  }
+}
+
+function makeWorktree(
+  shell: Shell,
+  top: string,
+  path: string,
+  { branch, isNew, base }: Work,
+): void {
+  // 作り始めのブランチを upstream に残す(--track)。PR を開くまで、base はここから知る(base.ts)
+  const start = isNew
+    ? ["--track", "-b", branch, `origin/${base}`]
+    : ["-B", branch, `origin/${branch}`];
+  addLockedWorktree(shell, top, path, LOCK_REASON, start);
+  try {
+    copyPackages(shell, top, path);
+  } catch (error) {
+    // 残すと、同じ名前で作り直せず、続きの作業は node_modules のないまま使い直す。
+    // --force 1つでは変更の残ったものまで、2つで印の付いたものも消える
+    shell.read("git", ["-C", top, "worktree", "remove", "--force", "--force", path]);
+    if (isNew) shell.read("git", ["-C", top, "branch", "-D", branch]);
+    throw error;
+  }
+}
+
 export function setupWorktree(
   shell: Shell,
   exists: (path: string) => boolean,
-  { branch, isNew, base }: Work,
+  work: Work,
 ): Worktree {
+  const { branch, isNew } = work;
   if (branch.includes("/")) throw new Error(`branch name without '/': ${branch}`);
 
   const top = mainCheckout(shell);
   const path = worktreePath(top, branch);
-  const git = (...args: string[]) => shell.read("git", ["-C", top, ...args]);
   const gitSucceeds = (...args: string[]) => shell.succeeds("git", ["-C", top, ...args]);
-  git("fetch", "-q", "origin");
+  shell.read("git", ["-C", top, "fetch", "-q", "origin"]);
   const onOrigin = gitSucceeds("rev-parse", "-q", "--verify", `refs/remotes/origin/${branch}`);
   if (
     isNew &&
@@ -57,41 +99,11 @@ export function setupWorktree(
     throw new Error(`origin/${branch} doesn't exist; for new work, pass --new`);
   }
 
-  // 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、origin の中身に合わせる
-  // (origin のブランチは、main に載せ直すと変わる)。先に印を付けるのは、2つのエージェントが同時に来ても、片方だけが通るようにするため
   if (exists(path)) {
-    if (!gitSucceeds("worktree", "lock", "--reason", LOCK_REASON, path)) {
-      throw new Error(
-        `${path} is locked: another agent is using it. If none is, run: git worktree unlock ${path}`,
-      );
-    }
-    try {
-      if (shell.read("git", ["-C", path, "status", "--porcelain"])) {
-        throw new Error(`${path} has uncommitted changes; another agent may be using it`);
-      }
-      // 前の中身は、git reflog に残る
-      shell.read("git", ["-C", path, "checkout", "-q", "-B", branch, `origin/${branch}`]);
-    } catch (error) {
-      git("worktree", "unlock", path);
-      throw error;
-    }
+    reuseWorktree(shell, top, path, branch);
     return { path, reused: true };
   }
-
-  // 作り始めのブランチを upstream に残す(--track)。PR を開くまで、base はここから知る(base.ts)
-  const start = isNew
-    ? ["--track", "-b", branch, `origin/${base}`]
-    : ["-B", branch, `origin/${branch}`];
-  addLockedWorktree(shell, top, path, LOCK_REASON, start);
-  try {
-    copyPackages(shell, top, path);
-  } catch (error) {
-    // 残すと、同じ名前で作り直せず、続きの作業は node_modules のないまま使い直す。
-    // --force 1つでは変更の残ったものまで、2つで印の付いたものも消える
-    git("worktree", "remove", "--force", "--force", path);
-    if (isNew) git("branch", "-D", branch);
-    throw error;
-  }
+  makeWorktree(shell, top, path, work);
   return { path, reused: false };
 }
 

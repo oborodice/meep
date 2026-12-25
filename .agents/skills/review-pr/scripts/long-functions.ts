@@ -3,7 +3,7 @@ import { failureText } from "../../../../scripts/failure.ts";
 import type { CodeFile } from "../../audit/scripts/code-files.ts";
 import { functionsIn } from "../../audit/scripts/functions.ts";
 
-// 長いとする行の数(コメントと空の行を除く)は、これより上。main(2026-12)では、テストを除いて約15個ある
+// 長いとする行の数(コメントと空の行を除く)は、これより上。main(2026-12)では、テストを除いて約10個ある
 export const MAX_LINES = 50;
 
 // 名前から、行の数。同じ名前がいくつかあれば、いちばん大きいもの。

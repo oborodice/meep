@@ -14,7 +14,7 @@ const BRANCHES = new Set([
   "TryStatement",
 ]);
 
-interface Measured {
+export interface MeasuredFunction {
   place: string;
   name: string;
   // コメントと空の行を除いた行の数。中の関数の行も入る
@@ -50,7 +50,7 @@ function depthOf(body: Node): number {
   return deepest;
 }
 
-export function functionsIn(file: CodeFile): Measured[] {
+export function functionsIn(file: CodeFile): MeasuredFunction[] {
   const starts = tokensOf(file.source).map(({ start }) => ({
     start,
     line: lineAt(file.source, start),

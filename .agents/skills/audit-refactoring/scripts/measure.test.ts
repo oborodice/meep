@@ -51,6 +51,11 @@ it("長い関数は、大きいものから決まった数だけ出す", () => {
   expect(names).toEqual(Array.from({ length: SHOWN }, (_, i) => `f${SHOWN - i}`));
 });
 
+it("長い関数の行には、コメントを除いた行の数・場所・名前を出す", () => {
+  run({ "a.ts": "\nfunction f() {\n  // a\n  b;\n}" });
+  expect(under("Longest functions")).toEqual(["3 a.ts:2 f"]);
+});
+
 it("3つより多い引数と、真偽の引数(型・既定値のどちらでも)を出す", () => {
   run({ "a.ts": "function f(a, b, c, d) {}\nfunction g(a: boolean, b = false, c = 1) {}" });
   expect(under("More than 3 parameters")).toEqual(["4 a.ts:1 f"]);

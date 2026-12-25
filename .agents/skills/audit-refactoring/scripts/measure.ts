@@ -9,7 +9,7 @@ import {
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code-files.ts";
-import { functionsIn } from "../../audit/scripts/functions.ts";
+import { functionsIn, type MeasuredFunction } from "../../audit/scripts/functions.ts";
 import { tokensOf } from "../../audit/scripts/tokens.ts";
 import { child, literal, nameOf, type Node } from "../../audit/scripts/tree.ts";
 
@@ -41,12 +41,38 @@ function countCommits(shell: Shell): Map<string, number> {
   return counts;
 }
 
+const largest = <T>(items: T[], size: (item: T) => number) =>
+  items.toSorted((a, b) => size(b) - size(a)).slice(0, SHOWN);
+
+function mostChanged(files: CodeFile[], commits: Map<string, number>): string[] {
+  const changed = files.map(({ path }) => ({ path, count: commits.get(path) ?? 0 }));
+  return largest(changed, ({ count }) => count).map(({ path, count }) => `${count} ${path}`);
+}
+
+function largestFiles(files: CodeFile[]): string[] {
+  const sizes = files.map((file) => ({ path: file.path, lines: codeLines(file) }));
+  return largest(sizes, ({ lines }) => lines).map(({ path, lines }) => `${lines} ${path}`);
+}
+
+const longestFunctions = (functions: MeasuredFunction[]) =>
+  largest(functions, ({ lines }) => lines).map((f) => `${f.lines} ${f.place} ${f.name}`);
+
+const deeplyNested = (functions: MeasuredFunction[]) =>
+  functions.filter(({ depth }) => depth >= MIN_DEPTH).map((f) => `${f.depth} ${f.place} ${f.name}`);
+
+const withManyParams = (functions: MeasuredFunction[]) =>
+  functions
+    .filter(({ params }) => params.length > MAX_PARAMS)
+    .map((f) => `${f.params.length} ${f.place} ${f.name}`);
+
+const booleanParams = (functions: MeasuredFunction[]) =>
+  functions.flatMap((f) =>
+    f.params.filter(isBoolean).map((param) => `${f.place} ${f.name}(${nameOf(param)})`),
+  );
+
 function printTable(title: string, rows: string[]): void {
   console.log(`${title}\n${rows.map((row) => `  ${row}\n`).join("")}`);
 }
-
-const largest = <T>(items: T[], size: (item: T) => number) =>
-  items.toSorted((a, b) => size(b) - size(a)).slice(0, SHOWN);
 
 export function main(args: string[], shell: Shell, readFile = readSource): number {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
@@ -54,39 +80,15 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   try {
     const files = readCode(shell, readFile).filter(({ path }) => !isTest(path));
     const functions = files.flatMap(functionsIn);
-    const sizes = files.map((file) => ({ path: file.path, lines: codeLines(file) }));
-    const commits = countCommits(shell);
-    const changed = files.map(({ path }) => ({ path, count: commits.get(path) ?? 0 }));
-    printTable(
-      "Files changed most often (commits)",
-      largest(changed, ({ count }) => count).map(({ path, count }) => `${count} ${path}`),
-    );
-    printTable(
-      "Largest files (lines of code)",
-      largest(sizes, ({ lines }) => lines).map(({ path, lines }) => `${lines} ${path}`),
-    );
+    printTable("Files changed most often (commits)", mostChanged(files, countCommits(shell)));
+    printTable("Largest files (lines of code)", largestFiles(files));
     printTable(
       "Longest functions (lines of code, inner functions included)",
-      largest(functions, ({ lines }) => lines).map((f) => `${f.lines} ${f.place} ${f.name}`),
+      longestFunctions(functions),
     );
-    printTable(
-      `Branches, loops and try nested ${MIN_DEPTH} deep or more`,
-      functions
-        .filter(({ depth }) => depth >= MIN_DEPTH)
-        .map((f) => `${f.depth} ${f.place} ${f.name}`),
-    );
-    printTable(
-      `More than ${MAX_PARAMS} parameters`,
-      functions
-        .filter(({ params }) => params.length > MAX_PARAMS)
-        .map((f) => `${f.params.length} ${f.place} ${f.name}`),
-    );
-    printTable(
-      "Boolean parameters",
-      functions.flatMap((f) =>
-        f.params.filter(isBoolean).map((param) => `${f.place} ${f.name}(${nameOf(param)})`),
-      ),
-    );
+    printTable(`Branches, loops and try nested ${MIN_DEPTH} deep or more`, deeplyNested(functions));
+    printTable(`More than ${MAX_PARAMS} parameters`, withManyParams(functions));
+    printTable("Boolean parameters", booleanParams(functions));
     return 0;
   } catch (error) {
     printFailure(error);
