@@ -25,6 +25,19 @@ it("2つのファイルに書いた、同じ文字と数を、ある所を全部
   expect(run(files)).toEqual(['"x-name": a.ts:1, a.ts:2, b.ts:1', "5000: a.ts:2, b.ts:1"]);
 });
 
+it("部品では <script> の中だけを読み、部品の中の行の番号で出す", () => {
+  const component = '<p title={"y-name"}>x</p>\n<script>\nuse("x-name");\n</script>';
+  expect(run({ "A.svelte": component, "b.ts": 'use("x-name", "y-name");' })).toEqual([
+    '"x-name": A.svelte:3, b.ts:1',
+  ]);
+});
+
+it("型を付けた文字も出す", () => {
+  const line = 'use("a-name" as T, "b-name" satisfies T, "c-name"!);';
+  const lines = run({ "a.ts": line, "b.ts": line });
+  expect(lines.map((shown) => shown.slice(0, 8))).toEqual(['"a-name"', '"b-name"', '"c-name"']);
+});
+
 // 記号を含む、長さ length の文字
 const textOf = (length: number) => "-".padStart(length, "x");
 
@@ -43,7 +56,9 @@ it.each([
   ["小さい数", `wait(${MIN_NUMBER - 1});`],
   ["import の道のり", 'import "./x-name";'],
   ["export の道のり", 'export * from "./x-name";'],
+  ["名前を選ぶ export の道のり", 'export { a } from "./x-name";'],
   ["型の中の文字", 'type T = "x-name";'],
+  ["値を埋め込むテンプレートの文字", "use(`x-name${1}`);"],
   ["コメントの中の文字", '// use("x-name")'],
 ])("%sは出さない", (_, line) => {
   expect(run({ "a.ts": line, "b.ts": line })).toEqual(["(none)"]);

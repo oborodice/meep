@@ -4,6 +4,7 @@ import { posix } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { isTest } from "../../audit/scripts/code-files.ts";
 import { linesOutsideBlocks, readDocuments, type Document } from "./documents.ts";
 
 const USAGE = `usage: node .claude/skills/audit-docs/scripts/unknown-names.ts [<document>…]
@@ -12,7 +13,6 @@ and the files that neither exist nor are named in the code. It doesn't read code
 Without a document, it goes through all of them.`;
 // 中にあっても、名前がある証しにならないファイル: 文書、文書のように書く仕様、何千ものパッケージの名前が並ぶもの、画像
 const NOT_SEARCHED = /\.(?:md|png|ico)$|(?:^|\/)(?:package-lock\.json|openapi\.yml)$/;
-const TEST = /\.test\.ts$|(?:^|\/)test\//;
 const WORD = /[\p{L}\p{N}_$-]+/gu;
 // ファイルの道のりや a.b.c も1つに数える。前後の引用符・かっこ・句読点は含めない
 const NAME = /[\p{L}\p{N}_$@/.-]*[\p{L}\p{N}_$]/gu;
@@ -61,7 +61,7 @@ function unknownNameFinder(shell: Shell, readFile: (path: string) => string): Un
     .map((path) => ({ path, text: readFile(path) }));
   const words = new Set(searched.flatMap(({ text }) => text.match(WORD) ?? []));
   const appText = searched
-    .filter(({ path }) => !TEST.test(path))
+    .filter(({ path }) => !isTest(path))
     .map(({ text }) => text)
     .join("\n");
   const names = new Set(appText.match(NAME));

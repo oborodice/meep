@@ -54,6 +54,13 @@ export const writtenParts = (template: Node): string[] =>
     return isWritten ? String(value.cooked) : "";
   });
 
+// 文字列の中身。埋め込む値のないテンプレートも、文字列とみなす
+export function textOf(node: Node | undefined): string | undefined {
+  if (node?.type === "Literal") return text(node, "value");
+  const [only, ...others] = node?.type === "TemplateLiteral" ? writtenParts(node) : [];
+  return others.length === 0 ? only : undefined;
+}
+
 // 識別子の名前。既定値付きの引数なら、その名前
 export function nameOf(node: Node | undefined): string | undefined {
   if (node?.type === "AssignmentPattern") return nameOf(child(node, "left"));
