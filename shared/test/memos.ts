@@ -1,14 +1,7 @@
 // 端末の結合テストで、メモと送信待ちを用意する・確かめるための補助
 import { expect, vi } from "vitest";
 import type { RemoteMemo } from "../api";
-import {
-  deleteMemo,
-  getOutbox,
-  onQueued,
-  putMemo,
-  removeOutboxEntry,
-  type OutboxEntry,
-} from "../db";
+import { deleteMemo, getOutbox, putMemo, removeOutboxEntry, type OutboxEntry } from "../db";
 import type { Memo } from "../memo";
 import { memo } from "./memo";
 
@@ -40,13 +33,6 @@ export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["sto
     queuedAt: expect.any(Number),
     ...(op === "patch" && { changed: expect.any(Array) }),
   };
-}
-
-// putImage は保存の終わりを待たずに戻るため、送る処理への知らせ(onQueued)を受けるまで待つ
-const listeners: (() => void)[] = [];
-onQueued(() => listeners.shift()?.());
-export function queued(): Promise<void> {
-  return new Promise((resolve) => listeners.push(resolve));
 }
 
 export async function saveMemo(m: Memo): Promise<void> {
