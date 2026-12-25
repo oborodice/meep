@@ -30,6 +30,8 @@ Where the SKILL.md of the finding's viewpoint says otherwise, that counts. Else 
 - a measured value, and the limit it passes
 - the number of the item it breaks, with the lines that break it and the harm that follows
 
+For that, you may use the scripts of any viewpoint. Its SKILL.md, in `audit-<viewpoint>/` next to this folder, says how to run them, and the bounds it sets hold while you do. For example, `rehearse.ts` of [audit-operations](../audit-operations/SKILL.md#the-scripts) tries a deploy or an update without an account.
+
 "Could", "might" and "consider" without one of them is not a finding. If you suspect something and can't show it, try once more in another way, then list it as unproven.
 
 `docs/` wins over an outside reference: what follows `docs/` is no finding, unless you show harm that the reason there doesn't weigh. Security is the exception: report the difference, and quote the reason given.
