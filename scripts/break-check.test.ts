@@ -77,6 +77,69 @@ describe("breakCheck", () => {
     expect(readFileSync(file, "utf8")).toBe(ORIGINAL);
   });
 
+  // テストが受け止めなかったエラーがあったときの、Vitest の出力
+  const withUnhandled = (files: string, tests: string, rejection = "Error: lost") =>
+    [
+      "⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯",
+      rejection,
+      " ❯ a.ts:2:43",
+      "",
+      "⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯",
+      "TypeError: late",
+      " ❯ Timeout._onTimeout a.ts:3:48",
+      "",
+      "⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Error ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯",
+      "TypeError: on the page",
+      "⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯",
+      "",
+      ` Test Files  ${files}`,
+      `      Tests  ${tests}`,
+      "     Errors  3 errors",
+    ].join("\n");
+
+  it("テストが全て通っても、受け止められなかったエラーがあれば、見つけたとして、そのエラーを出す", () => {
+    const output = withUnhandled("1 passed (1)", "4 passed (4)");
+    const { runTests } = fakeTests({ passed: false, output });
+    expect(breakCheck(runTests, toLessOrEqual, ["a.test.ts"])).toEqual({
+      caught: true,
+      failed: [
+        "Unhandled Rejection: Error: lost",
+        "Uncaught Exception: TypeError: late",
+        "Error: TypeError: on the page",
+      ],
+    });
+  });
+
+  it.each([
+    ["読めないファイルもあれば", "1 failed | 1 passed (2)", "4 passed (4)"],
+    ["どのテストも流れていなければ", "1 skipped (1)", "4 skipped (4)"],
+  ])("受け止められなかったエラーがあっても、%s、見つけたとはしない", (_, files, tests) => {
+    const { runTests } = fakeTests({ passed: false, output: withUnhandled(files, tests) });
+    expect(() => breakCheck(runTests, toLessOrEqual, ["a.test.ts"])).toThrow("didn't run");
+  });
+
+  it("受け止められなかったエラーがあっても、落ちたテストがあれば、そのテストだけを出す", () => {
+    const failed = " FAIL  |unit| a.test.ts > 上限を守る";
+    const output = `${failed}\n${withUnhandled("1 failed (1)", "1 failed | 3 passed (4)")}`;
+    const { runTests } = fakeTests({ passed: false, output });
+    expect(breakCheck(runTests, toLessOrEqual, ["a.test.ts"])).toEqual({
+      caught: true,
+      failed: [failed],
+    });
+  });
+
+  it.each([
+    "Error: Transform failed with 1 error:",
+    "TypeError: Failed to fetch dynamically imported module: http://localhost:63315/src/a.ts",
+  ])(
+    "テストが全て通っても、後から読み込むファイルが読めなければ、見つけたとはしない(%s)",
+    (error) => {
+      const output = withUnhandled("1 passed (1)", "4 passed (4)", error);
+      const { runTests } = fakeTests({ passed: false, output });
+      expect(() => breakCheck(runTests, toLessOrEqual, ["a.test.ts"])).toThrow("didn't run");
+    },
+  );
+
   it("止まったときの出力が長ければ、終わりだけを添える", () => {
     const lines = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`);
     const { runTests } = fakeTests({ passed: false, output: lines.join("\n") });
@@ -146,7 +209,7 @@ describe("checkList", () => {
       `not run: ${file}: "b;" -> "c;"`,
       "    Error: Transform failed",
       "          Tests  no tests",
-      "    the tests didn't run with the break; keep it valid JavaScript",
+      "    the tests didn't run with the break; keep it valid JavaScript, unless a hook failed",
       `not run: ${file}: "<=" -> "x"`,
       `    '<=' occurs 0 times in ${file}, not once`,
       "4 breaks: 1 caught, 1 not caught, 2 not run",
@@ -262,7 +325,7 @@ describe("main", () => {
       "npx vitest run a.test.ts b.test.ts: export const limit = a <= b;\n",
     ]);
     expect(console.log).toHaveBeenCalledWith(
-      "caught: the tests fail with the break\n FAIL  |unit| a.test.ts > 上限を守る",
+      "caught: the test run fails with the break\n FAIL  |unit| a.test.ts > 上限を守る",
     );
   });
 
@@ -274,7 +337,7 @@ describe("main", () => {
     ].join("\n");
     expect(main([file, "<", "<=", "a.test.ts"], vitestShell({ ...CAUGHT, output }))).toBe(0);
     expect(console.log).toHaveBeenCalledWith(
-      "caught: the tests fail with the break\n FAIL   unit  a.test.ts > 上限を守る",
+      "caught: the test run fails with the break\n FAIL   unit  a.test.ts > 上限を守る",
     );
   });
 
