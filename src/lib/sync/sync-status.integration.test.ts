@@ -276,7 +276,7 @@ describe("同期ボタンを押した結果", () => {
   it("開いたときはなく、出すと画面に伝わり、しばらくしたら消える", async () => {
     const { syncStatus, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.result);
-    syncStatus.showResult(true);
+    syncStatus.showResult("done");
     flushSync();
     await advanceClock(NOTICE_SHOWN_MS - 1);
     flushSync();
@@ -289,7 +289,7 @@ describe("同期ボタンを押した結果", () => {
   it("出している間に消したら、すぐに消え、画面に伝わる", async () => {
     const { syncStatus, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.result);
-    syncStatus.showResult(true);
+    syncStatus.showResult("done");
     flushSync();
     syncStatus.clearResult();
     flushSync();
@@ -299,7 +299,7 @@ describe("同期ボタンを押した結果", () => {
   it("できなかったら、できなかったとし、時間がたっても消さず、次に受け取れたら消す(読み終える前・気付く前に消えないように)", async () => {
     const { syncStatus, watch, flushSync } = await load();
     const seen = watch(() => syncStatus.result);
-    syncStatus.showResult(false);
+    syncStatus.showResult("notReceived");
     flushSync();
     await advanceClock(NOTICE_SHOWN_MS * 10);
     flushSync();
@@ -309,9 +309,45 @@ describe("同期ボタンを押した結果", () => {
     expect(seen).toEqual([null, "failed", null]);
   });
 
+  it("送れなくてできなかったのなら、送れたら消す(送れていない知らせが消えたとたんに、古い結果が出ないように)", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.result);
+    syncStatus.setFailing(true);
+    syncStatus.showResult("notSent");
+    // 送り直しても、また送れなかった
+    syncStatus.setFailing(true);
+    flushSync();
+    syncStatus.setFailing(false);
+    flushSync();
+    expect(seen).toEqual([null, "failed", null]);
+  });
+
+  it("送れなくてできなかったのなら、ほかのタブ・Service Worker が全部送り終えたと分かったときも消す", async () => {
+    const { syncStatus } = await load();
+    await saveMemo(memo("a"));
+    await saveImage("b");
+    syncStatus.setFailing(true);
+    syncStatus.showResult("notSent");
+    const [first, second] = await getOutbox();
+    await removeOutboxEntry(first);
+    await syncStatus.refresh();
+    expect(syncStatus.result).toBe("failed");
+    await removeOutboxEntry(second);
+    await syncStatus.refresh();
+    expect(syncStatus.result).toBe(null);
+  });
+
+  it("受け取れなくてできなかったのなら、送れても消さない(まだ受け取れていないかもしれないため)", async () => {
+    const { syncStatus } = await load();
+    syncStatus.showResult("notReceived");
+    syncStatus.setFailing(false);
+    await syncStatus.refresh();
+    expect(syncStatus.result).toBe("failed");
+  });
+
   it("受け取れても、できた結果は消さない(しばらくしたら消える)", async () => {
     const { syncStatus } = await load();
-    syncStatus.showResult(true);
+    syncStatus.showResult("done");
     syncStatus.received();
     expect(syncStatus.result).toBe("done");
     await advanceClock(NOTICE_SHOWN_MS);
@@ -320,18 +356,18 @@ describe("同期ボタンを押した結果", () => {
 
   it("できたを出している間にできなかったを出したら、できたの時間では消さない", async () => {
     const { syncStatus } = await load();
-    syncStatus.showResult(true);
+    syncStatus.showResult("done");
     await advanceClock(NOTICE_SHOWN_MS - 1);
-    syncStatus.showResult(false);
+    syncStatus.showResult("notReceived");
     await advanceClock(NOTICE_SHOWN_MS);
     expect(syncStatus.result).toBe("failed");
   });
 
   it("できなかったを出している間にできたを出したら、そこから数えて消す", async () => {
     const { syncStatus } = await load();
-    syncStatus.showResult(false);
+    syncStatus.showResult("notReceived");
     await advanceClock(NOTICE_SHOWN_MS);
-    syncStatus.showResult(true);
+    syncStatus.showResult("done");
     await advanceClock(NOTICE_SHOWN_MS - 1);
     expect(syncStatus.result).toBe("done");
     await advanceClock(1);
