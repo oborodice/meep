@@ -7,7 +7,7 @@ import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { syncNow } from "./sync";
 import SyncButton from "./SyncButton.svelte";
 import SyncStatus from "./SyncStatus.svelte";
-import { syncStatus } from "./sync-status.svelte";
+import { syncStatus, type SyncOutcome } from "./sync-status.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { quietPeriod } from "../../test/wait";
 import { placement, spinner } from "../../test/placement";
@@ -30,27 +30,28 @@ async function expectNoResult() {
 
 // 終わるまで待たせる同期。返した finish で、結果を決めて終わらせる
 function pendingSync() {
-  let finish!: (ok: boolean) => void;
+  let finish!: (outcome: SyncOutcome) => void;
   vi.mocked(syncNow).mockImplementation(() => new Promise((resolve) => (finish = resolve)));
   // mockImplementation は次のテストに残るため、戻す
   onTestFinished(() => {
     vi.mocked(syncNow).mockReset();
   });
-  return (ok: boolean) => finish(ok);
+  return (outcome: SyncOutcome) => finish(outcome);
 }
 
-it.each([
-  ["できた", true],
-  ["できなかった", false],
-])("押したら同期し、終わったら%sことを結果に出す", async (_, ok) => {
+it.each<[string, SyncOutcome, string]>([
+  ["できた", "done", "同期しました。"],
+  ["送れなくてできなかった", "notSent", "同期できませんでした。"],
+  ["受け取れなくてできなかった", "notReceived", "同期できませんでした。"],
+])("押したら同期し、終わったら%sことを結果に出す", async (_, outcome, message) => {
   const finish = pendingSync();
   await render(SyncButton);
   await render(SyncStatus);
   await button.click();
   expect(syncNow).toHaveBeenCalledOnce();
   await expectNoResult();
-  finish(ok);
-  await expect.element(result).toHaveTextContent(ok ? "同期しました。" : "同期できませんでした。");
+  finish(outcome);
+  await expect.element(result).toHaveTextContent(message);
 });
 
 it("結果を出している間にもう一度押したら、同期している間は消し、終わったら出し直す(同じ文言のままでは読み上げられないため)", async () => {
@@ -58,12 +59,12 @@ it("結果を出している間にもう一度押したら、同期している�
   await render(SyncStatus);
   let finish = pendingSync();
   await button.click();
-  finish(true);
+  finish("done");
   await expect.element(result).toHaveTextContent("同期しました。");
   finish = pendingSync();
   await button.click();
   await expectNoResult();
-  finish(true);
+  finish("done");
   await expect.element(result).toHaveTextContent("同期しました。");
 });
 
@@ -74,7 +75,7 @@ it("できなかった結果は、時間がたっても消さず、もう一度�
   await button.click();
   // 押して出すまでは本物の時計で動かし、結果を出すところから偽にする(消す予定を、偽の時計に積ませるため)
   useFakeTimeouts();
-  finish(false);
+  finish("notReceived");
   // ボタンは、同期を待ち終えてすぐ結果を出す(先に待ち始めたほうが先に動く)
   await vi.mocked(syncNow).mock.results[0]!.value;
   await tick();
@@ -87,7 +88,7 @@ it("できなかった結果は、時間がたっても消さず、もう一度�
   finish = pendingSync();
   await button.click();
   await expectNoResult();
-  finish(false);
+  finish("notReceived");
   await expect.element(result).toHaveTextContent("同期できませんでした。");
 });
 
@@ -108,7 +109,7 @@ it("同期している間は押せず、アイコンを回し、読み上げに�
   expect(icon).toBe(cssColor("var(--color-base-content)"));
   expect(icon).not.toBe(getComputedStyle(button.element()).color);
   await expect.element(button).toHaveAttribute("aria-busy", "true");
-  finish(true);
+  finish("done");
   await expect.element(button).toBeEnabled();
   expect(spinning(container)).toBe(false);
   await expect.element(button).toHaveAttribute("aria-busy", "false");
@@ -123,7 +124,7 @@ it("同期している間も、選択はボタンに残し、押しても重ね�
   await expect.element(button).toHaveFocus();
   await button.click({ force: true });
   expect(syncNow).toHaveBeenCalledOnce();
-  finish(true);
+  finish("done");
 });
 
 it("動きを減らす設定の端末では、アイコンを回さず、回る印(止めた弧。app.css)に替える(押せない見た目は色だけで、分からない人がいるため)。ボタンの大きさは変えず、終わったら戻す", async () => {
@@ -138,7 +139,7 @@ it("動きを減らす設定の端末では、アイコンを回さず、回る�
   expect(spinner(button.element())!.getBoundingClientRect().width).toBeGreaterThan(0);
   await expect.element(button).toHaveAccessibleName("同期");
   expect(placement(button.element())).toEqual(before);
-  finish(true);
+  finish("done");
   await expect.element(button).toBeEnabled();
   expect(spinner(button.element())).toBeNull();
   expect(spinning(container)).toBe(false);
