@@ -9,18 +9,9 @@ import {
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code-files.ts";
+import { functionsIn } from "../../audit/scripts/functions.ts";
 import { tokensOf } from "../../audit/scripts/tokens.ts";
-import {
-  child,
-  children,
-  isFunction,
-  literal,
-  nameOf,
-  text,
-  treeOf,
-  visit,
-  type Node,
-} from "../../audit/scripts/tree.ts";
+import { child, literal, nameOf, type Node } from "../../audit/scripts/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/measure.ts
 Prints the files that change most often, the largest files and functions, deeply nested functions,
@@ -32,74 +23,6 @@ export const SHOWN = 20;
 // これより多い引数と、これ以上の重なりを出す
 const MAX_PARAMS = 3;
 const MIN_DEPTH = 3;
-
-const BRANCHES = new Set([
-  "IfStatement",
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "WhileStatement",
-  "DoWhileStatement",
-  "SwitchStatement",
-  "TryStatement",
-]);
-
-interface Measured {
-  place: string;
-  name: string;
-  lines: number;
-  depth: number;
-  params: Node[];
-}
-
-// 関数を置いた所から、呼び名を付ける
-function functionName(node: Node, parent: Node | undefined): string {
-  const holder = parent?.type === "CallExpression" ? child(parent, "callee") : undefined;
-  if (holder)
-    return `(given to ${nameOf(holder) ?? text(child(holder, "property"), "name") ?? "a call"})`;
-  return (
-    nameOf(child(node, "id")) ??
-    nameOf(child(parent, "id")) ??
-    text(child(parent, "key"), "name") ??
-    "(no name)"
-  );
-}
-
-// 分かれ道・繰り返しが、いくつ重なっているか。else if は深くせず、中の関数は、その関数で数える
-function depthOf(body: Node): number {
-  let deepest = 0;
-  for (const { node, parents } of visit(body)) {
-    if (!BRANCHES.has(node.type) || parents.some(isFunction)) continue;
-    const around = [...parents, node].filter(
-      (inner, i, all) => BRANCHES.has(inner.type) && child(all[i - 1], "alternate") !== inner,
-    );
-    deepest = Math.max(deepest, around.length);
-  }
-  return deepest;
-}
-
-function functionsIn(file: CodeFile): Measured[] {
-  const starts = tokensOf(file.source).map(({ start }) => ({
-    start,
-    line: lineAt(file.source, start),
-  }));
-  const linesIn = ({ start, end }: Node) =>
-    new Set(starts.filter((token) => token.start >= start && token.start < end).map((t) => t.line))
-      .size;
-  return treeOf(file)
-    .roots.flatMap((root) => [...visit(root)])
-    .flatMap(({ node, parents }) => {
-      const body = child(node, "body");
-      if (!isFunction(node) || !body) return [];
-      return {
-        place: `${file.path}:${lineAt(file.source, node.start)}`,
-        name: functionName(node, parents.at(-1)),
-        lines: linesIn(node),
-        depth: depthOf(body),
-        params: children(node, "params"),
-      };
-    });
-}
 
 function isBoolean(param: Node): boolean {
   const target = param.type === "AssignmentPattern" ? child(param, "left") : param;

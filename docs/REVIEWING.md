@@ -1,6 +1,6 @@
 # Reviewing a change
 
-Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, and the lists below.
+Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, and the lists below. The [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill has it checked by an agent that didn't write the change, and adds the items of the audit checklists that fit the changed files.
 
 ## Tests
 
@@ -27,7 +27,7 @@ Apply each item to the changed code, including code and commands in documents, a
 - Folders: each file sits where [Where code goes](ARCHITECTURE.md#where-code-goes) puts it.
 - Existing patterns: new code follows them and uses the existing helpers instead of adding parallel ones.
 - Class size: a class has one responsibility; split one that grew several, and merge one too thin to stand alone.
-- Function size: a function or component does one thing at one level of detail; split long ones, inline ones that only rename a call.
+- Function size: a function or component does one thing at one level of detail; split one that does several, inline ones that only rename a call. Length only says where to look: a long function that does one thing stays.
 - Names of constants, variables, functions, classes and files say what the thing is or does, and use the same words as elsewhere for the same thing.
 - Definition order: constants and helpers come before the code that uses them, and related definitions sit together, as in the neighboring files.
 - Comments: none that restate the code; every non-obvious reason or deliberate choice has one.
@@ -76,13 +76,14 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 - README: what Meep is, the entry for people who use it and self-host it.
 - `docs/`: the project rules and criteria a developer needs. A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
-  - Choose the document by who needs the line, and when: CONTRIBUTING.md for what every contributor needs (setup, the local servers and data, commits, pull requests and issues); CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md for what a kind of change needs while it is written; REVIEWING.md for what is checked once the change is done.
+  - Choose the document by who needs the line, and when: CONTRIBUTING.md for what every contributor needs (setup, the local servers and data, commits, pull requests and issues); CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md for what a kind of change needs while it is written; REVIEWING.md for what is checked once the change is done, and for how code is cut and named, where CODE.md sends its reader.
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
 - The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
-- The audit skills: what to look for and how a finding is checked. They link to `docs/` for what the project decided; what every specialist needs goes in `audit/common.md`, how to run and drive the app in `audit/running-the-app.md` and its scripts, and what one specialist needs in its own folder.
+- The review-pr skill: how a review goes and, in `scripts/groups.ts`, which audit items fit which changed files. It states no rule for the change itself.
+- The audit skills: what to look for and how a finding is checked. They link to `docs/` for what the project decided; what every specialist needs, and review-pr with them, goes in `audit/common.md`, how to run and drive the app in `audit/running-the-app.md` and its scripts, and what one specialist needs in its own folder.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give. They stand on their own: point only at files in the repository.
 - The records of the work (commit messages, pull request bodies, issues and their comments): as [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues) describes.
 
@@ -90,7 +91,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 A pull request needs a smoke test when it mainly changes how agents work:
 
-- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill, or AGENTS.md
+- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill, or AGENTS.md
 - a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks, review, commit or write an issue
 
 Other changes to `docs/` need none: what the app does, a fact about the code, or a rule or step for only one part of the app or one kind of code, such as touch sizes or redrawing the icons. A pull request that changes only the repository's `scripts/` needs none either: those scripts have tests of their own, and the steps that call them stay the same.
@@ -98,9 +99,10 @@ Other changes to `docs/` need none: what the app does, a fact about the code, or
 Before merging, the maintainer, or an agent session working with them, tries the change:
 
 - For an audit skill, run `audit` with `dry-run` on a viewpoint that passes through the changed text.
+- For review-pr, run it on a change with mistakes put in on purpose, some against the lists above and some that only an audit item names, and on one without. Its own worktree holds the reviewed change, not `origin/main`; the rest below applies as it stands.
 - For anything else, run work-issue once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens.
 
-In both:
+In each:
 
 - The agent's own worktree starts from `origin/main` and holds main's copies, so tell it to read the skill, AGENTS.md and `docs/` from the pull request's worktree, and to run the skill's scripts by their path there. Only when the pull request also changes the repository's `scripts/`, which run inside the agent's own worktree, start the work from the pull request's branch. For an audit skill, the worktrees are made at the pull request's commit, as [step 1](../.agents/skills/audit/SKILL.md#1-prepare) says. Tell the agent nothing else the changed text should tell it.
 - Check that every command runs as written, the agent opens the documents the change points at and follows each changed step, and its report names no step that was unclear or failed.
@@ -110,4 +112,4 @@ In both:
 
 The reviews above keep each change to the rules, and still miss things. The [`audit`](../.agents/skills/audit/SKILL.md) skill looks for those in the whole codebase. Apart from the dry run of a [smoke test](#smoke-testing-how-agents-work), only a person starts it: from time to time, without a fixed schedule, and above all after a release with large changes.
 
-An audit misses things too, so one that finds nothing doesn't show that nothing is there, and no run is the last. When a bug turns up that an audit should have found, add an item for it to the checklist of the specialist whose viewpoint covers it.
+An audit misses things too, so one that finds nothing doesn't show that nothing is there, and no run is the last. When a bug turns up that an audit should have found, add an item for it to the checklist of the specialist whose viewpoint covers it. If a review could have caught it, see that [`groups.ts`](../.agents/skills/review-pr/scripts/groups.ts) names the item's heading for such a change, and its number where numbers are listed.

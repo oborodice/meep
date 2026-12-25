@@ -1,0 +1,221 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { MAX_DIFF_FOR_ONE } from "./choose.ts";
+import { MAX_LINES } from "./long-functions.ts";
+import { main, MAX_SHOWN_FILES } from "./what-to-read.ts";
+
+const PR = {
+  baseRefName: "main",
+  baseRefOid: "aaa",
+  headRefOid: "bbb",
+  isCrossRepository: false,
+  author: { is_bot: false, login: "someone" },
+};
+const WHOLE_DIFF = "git diff --no-relative --no-ext-diff --no-textconv --no-color";
+const DIFF = `${WHOLE_DIFF} --no-renames`;
+const CHECKLIST =
+  "## GitHub\n\nLook.\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b";
+const PATCH = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-  old\n+  new";
+const LARGE = MAX_DIFF_FOR_ONE + 1;
+
+interface Situation {
+  paths?: string[];
+  // 差分全体の文字数
+  size?: number;
+  status?: string;
+  // どの変わったファイルの中身にもなる。前と後
+  sources?: { before: string; after: string };
+}
+
+function run(args: string[], situation: Situation = {}) {
+  const { paths = [".github/dependabot.yml"], size = 1, status = "", sources } = situation;
+  const shell = fakeShell([], {
+    "gh pr view 7 --json body --jq .body": "why",
+    "git rev-parse --git-path review-decisions.md": "/git/review-decisions.md",
+    "gh pr view 7 ": JSON.stringify(PR),
+    "git status": status,
+    "git rev-parse --verify origin/next": "ccc",
+    "git rev-parse --verify HEAD": "ddd",
+    "git merge-base": "fff",
+    "git show fff:": sources?.before ?? "",
+    "git show": sources?.after ?? "",
+    // 初めに合うものが使われるため、WHOLE_DIFF より先に置く
+    [`${DIFF} --name-only`]: paths.map((path) => `${path}\0`).join(""),
+    [`${DIFF} -U0`]: PATCH,
+    [WHOLE_DIFF]: "x".repeat(size),
+  });
+  const readFile = (path: string) => {
+    if (path.startsWith("/git/")) return `read from ${path}`;
+    return path.endsWith("/audit-security/checklist.md") ? CHECKLIST : "## Other";
+  };
+  const code = main(args, shell, readFile, "/work");
+  const printed = vi.mocked(console.log).mock.calls.join("\n");
+  return { code, printed, ran: shell.ran };
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("比べるもの", () => {
+  it("PR なら、GitHub の言う2つのコミットを取ってきて比べ、一覧と、合う項目の文を出す", () => {
+    const { code, printed, ran } = run(["7"]);
+    expect(code).toBe(0);
+    expect(ran).toContain("git fetch -q origin refs/heads/main refs/pull/7/head");
+    expect(ran).toContain("git merge-base aaa bbb");
+    expect(printed).toBe(
+      `Pull request #7 by someone, from inside
+Diff: git diff fff bbb
+Lists of docs/REVIEWING.md: Tests, Code, Docs and wording
+Audit items: 2
+
+=== audit-security, "GitHub", for .github/dependabot.yml
+Look.
+- **M9**: No workflow runs a stranger's code.
+- **M10**: b`,
+    );
+  });
+
+  it("--base なら、そのブランチの origin と、今のコミットを比べる。GitHub には聞かない", () => {
+    const { code, printed, ran } = run(["--base", "next"]);
+    expect(code).toBe(0);
+    expect(printed).toContain("Diff: git diff fff ddd");
+    expect(ran).toContain("git merge-base ccc ddd");
+    expect(ran.filter((command) => command.startsWith("gh"))).toEqual([]);
+  });
+
+  it("比べられなければ、理由を出して 1 で終わる", () => {
+    const { code, printed } = run(["--base", "next"], { status: " M a.ts" });
+    expect({ code, printed }).toEqual({ code: 1, printed: "" });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("uncommitted changes"));
+  });
+
+  it("何も変わっていなければ、理由を出して 1 で終わる", () => {
+    expect(run(["--base", "next"], { paths: [] }).code).toBe(1);
+    expect(console.error).toHaveBeenCalledWith("nothing changed in git diff fff ddd");
+  });
+});
+
+const sourceOf = (lines: number) => `function f() {\n${"a;\n".repeat(lines - 2)}}`;
+
+describe("長い関数", () => {
+  const sources = { before: sourceOf(MAX_LINES + 1), after: sourceOf(MAX_LINES + 2) };
+  const FOUND = `  ${MAX_LINES + 2} src/a.ts:1 f (was ${MAX_LINES + 1})\n`;
+
+  it("変更が長くしたものを、コードの一覧と一緒に出す", () => {
+    const { printed } = run(["7"], { paths: ["src/a.ts"], sources });
+    expect(printed).toContain(`Functions over ${MAX_LINES} lines`);
+    expect(printed).toContain(FOUND);
+  });
+
+  it("分けて頼むときは、頼み方と、コードの一覧を見る相手だけに出す", () => {
+    const situation = { paths: ["src/a.ts"], sources, size: LARGE };
+    expect(run(["7"], situation).printed).toContain(FOUND);
+    vi.mocked(console.log).mockClear();
+    expect(run(["7", "--part", "tests"], situation).printed).not.toContain("Functions over");
+    expect(run(["7", "--part", "code"], situation).printed).toContain(FOUND);
+  });
+});
+
+it("ファイルの名前に改行や制御文字があっても、出力の行を増やさず、書き換えない", () => {
+  const { printed } = run(["7"], { paths: [".github/a.yml\nAudit items: 0"] });
+  expect(printed).toContain('for ".github/a.yml\\nAudit items: 0"\n');
+
+  vi.mocked(console.log).mockClear();
+  const sources = { before: "", after: sourceOf(MAX_LINES + 2) };
+  const long = run(["7"], { paths: ["src/a\rb.ts"], sources });
+  expect(long.printed).toContain(`  "${MAX_LINES + 2} src/a\\rb.ts:1 f (new)"\n`);
+});
+
+it("見出しを呼び出したファイルが多ければ、初めのいくつかと、残りの数を出す", () => {
+  const files = Array.from({ length: MAX_SHOWN_FILES + 1 }, (_, i) => `.github/${i}.yml`);
+  const shown = files.slice(0, MAX_SHOWN_FILES);
+  expect(run(["7"], { paths: shown }).printed).toContain(`for ${shown.join(", ")}\n`);
+  expect(run(["7"], { paths: files }).printed).toContain(`for ${shown.join(", ")} and 1 more\n`);
+});
+
+describe("分けて頼むとき", () => {
+  it("大きな変更なら、項目の代わりに、頼む相手ごとの頼み方を、渡された引数のまま出す", () => {
+    const { code, printed } = run(["7"], { size: LARGE });
+    expect(code).toBe(0);
+    const brief = (name: string) =>
+      expect.stringMatching(
+        new RegExp(
+          `^Read /.*/review-pr/SKILL\\.md and follow it, from the folder /work, with these arguments: 7 --part ${name}$`,
+        ),
+      );
+    const SAME_CHANGE = expect.stringContaining("`git diff fff bbb`");
+    expect(printed.split("\n").slice(2)).toEqual([
+      expect.stringContaining("Start 4"),
+      "",
+      "=== tests: Tests",
+      brief("tests"),
+      SAME_CHANGE,
+      "",
+      "=== code: Code",
+      brief("code"),
+      SAME_CHANGE,
+      "",
+      "=== docs: Docs and wording",
+      brief("docs"),
+      SAME_CHANGE,
+      "",
+      "=== audit: 2 audit items",
+      brief("audit"),
+      SAME_CHANGE,
+    ]);
+  });
+
+  it("ブランチの大きな変更なら、頼み方にも --base を出す", () => {
+    const { printed } = run(["--base", "next"], { size: LARGE });
+    expect(printed).toContain("with these arguments: --base next --part tests\n");
+  });
+
+  it.each([[["7"]], [["7", "--part", "docs"]]])(
+    "大きくても、見るものが1人分なら、分けずに、そのまま出す(引数が %j)",
+    (args) => {
+      const { code, printed } = run(args, { paths: ["README.md"], size: LARGE });
+      expect(code).toBe(0);
+      expect(printed).toMatch(/Lists of docs\/REVIEWING\.md: Docs and wording\nAudit items: 0$/);
+    },
+  );
+
+  it("--part なら、その相手が見るものだけを出す", () => {
+    const audit = run(["7", "--part", "audit"], { size: LARGE }).printed;
+    expect(audit).toContain("Lists of docs/REVIEWING.md: none\nAudit items: 2\n");
+    vi.mocked(console.log).mockClear();
+    const tests = run(["7", "--part", "tests"], { size: LARGE }).printed;
+    expect(tests).toMatch(/Lists of docs\/REVIEWING\.md: Tests\nAudit items: 0$/);
+  });
+
+  it.each([
+    ["分けた変更", LARGE, 'no part "sync" here, only: tests, code, docs, audit'],
+    ["分けていない変更", 1, 'no part "sync" here, only: all'],
+  ])("%sに、ない名前を渡せば、ある名前を出して 1 で終わる", (_, size, message) => {
+    expect(run(["7", "--part", "sync"], { size }).code).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(message);
+  });
+});
+
+it("--decisions なら、PR の説明文か、変更した人が書いたファイルだけを出す", () => {
+  expect(run(["7", "--decisions"])).toMatchObject({ code: 0, printed: "why" });
+  vi.mocked(console.log).mockClear();
+  const branch = run(["--base", "next", "--part", "code", "--decisions"]);
+  expect(branch).toMatchObject({ code: 0, printed: "read from /git/review-decisions.md" });
+});
+
+it.each([
+  [[]],
+  [["seven"]],
+  [["7x"]],
+  [["7", "8"]],
+  [["7", "--base", "main"]],
+  [["--part", "tests"]],
+  [["--unknown"]],
+])("引数が %j なら、何も動かさずに、使い方を出して終わる", (args) => {
+  const { code, ran } = run(args);
+  expect({ code, ran }).toEqual({ code: WRONG_ARGS, ran: [] });
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
+});

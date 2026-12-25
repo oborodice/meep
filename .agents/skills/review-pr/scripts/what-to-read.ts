@@ -1,0 +1,123 @@
+// 変更の差分から、レビューで見るものを出す。大きな変更なら、分けて頼む相手ごとの頼み方を出す
+import { join } from "node:path";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { type ReadFile, readSource } from "../../audit/scripts/code-files.ts";
+import { firstFew } from "../../audit/scripts/print-list.ts";
+import {
+  changedCode,
+  changedFiles,
+  type Commits,
+  DECISIONS_FILE,
+  diffSize,
+  fromBranch,
+  fromPullRequest,
+  readDecisions,
+} from "./change.ts";
+import { countItems, groupsFor, listsFor, type Part, partsFor } from "./choose.ts";
+import { longFunctions, MAX_LINES } from "./long-functions.ts";
+
+const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
+       node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
+Prints the commits to compare, the functions that the change made long, the lists of docs/REVIEWING.md
+to apply, and the items of the audit checklists that fit the changed files. For a large change it
+prints a brief for each of the agents that share the review instead of the lists and the items.
+  --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
+  --part <name>    only what the agent with this part reads
+  --decisions      instead of all that, why the change is as it is: the pull request's description or,
+                   for a branch, the file that \`git rev-parse --git-path ${DECISIONS_FILE}\` names`;
+const SKILLS = join(import.meta.dirname, "../..");
+// 全部のファイルが当たる見出しもあるため、並べるのは初めのいくつかだけ
+export const MAX_SHOWN_FILES = 3;
+
+// PR のファイルの名前に入れた改行で、このスクリプトの出力に見える行を作らせない
+const onOneLine = (text: string): string => (/\p{Cc}/u.test(text) ? JSON.stringify(text) : text);
+
+// 分けて頼むときも、頼む前に見えるように出す
+function longOnes(shell: Shell, commits: Commits): string[] {
+  const { before, after } = changedCode(shell, commits);
+  const long = longFunctions(before, after);
+  if (long.length === 0) return [];
+  return [
+    `Functions over ${MAX_LINES} lines that the change adds or makes longer, for "Function size" in the list Code:`,
+    ...long.map((line) => `  ${onOneLine(line)}`),
+  ];
+}
+
+const contentsOf = ({ lists, groups }: Part): string[] => [
+  `Lists of docs/REVIEWING.md: ${lists.join(", ") || "none"}`,
+  `Audit items: ${countItems(groups)}`,
+  ...groups.flatMap(({ viewpoint, heading, because, section }) => [
+    "",
+    `=== audit-${viewpoint}, "${heading}", for ${firstFew(because.map(onOneLine), MAX_SHOWN_FILES)}`,
+    ...section.intro,
+    ...section.items,
+  ]),
+];
+
+// args は、このスクリプトに渡された引数。頼む相手が、同じ変更を同じ引数で読む。
+// その間に PR に push されると、相手ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
+const briefsOf = (parts: Part[], args: string[], folder: string, diff: string): string[] => [
+  `Too large for one agent. Start ${parts.length}, at the same time, each with one of these briefs as it stands:`,
+  ...parts.flatMap(({ name, lists, groups }) => [
+    "",
+    `=== ${name}: ${[...lists, ...(groups.length > 0 ? [`${countItems(groups)} audit items`] : [])].join(", ")}`,
+    `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${[...args, "--part", name].join(" ")}`,
+    `The change is \`${diff}\`: when the script prints another, say so and stop.`,
+  ]),
+];
+
+function partNamed(parts: Part[], name: string | undefined): Part | undefined {
+  const part = parts.length === 1 ? parts[0] : parts.find((each) => each.name === name);
+  if (name === undefined || part?.name === name) return part;
+  throw new Error(`no part "${name}" here, only: ${parts.map((each) => each.name).join(", ")}`);
+}
+
+export function main(args: string[], shell: Shell, readFile: ReadFile, folder: string): number {
+  const text = { type: "string" } as const;
+  const parsed = readArgs(
+    { base: text, part: text, decisions: { type: "boolean" } },
+    ({ values, positionals }) =>
+      values.base === undefined
+        ? positionals.length === 1 && /^\d+$/.test(positionals[0])
+        : positionals.length === 0,
+    args,
+  );
+  if ("help" in parsed) return showUsage(USAGE, parsed);
+  const { base, part, decisions } = parsed.values;
+  const [pr] = parsed.positionals as [string?];
+  try {
+    if (decisions) {
+      console.log(readDecisions(shell, readFile, pr));
+      return 0;
+    }
+    const { commits, origin } =
+      base === undefined ? fromPullRequest(shell, parsed.positionals[0]) : fromBranch(shell, base);
+    const diff = `git diff ${commits.join(" ")}`;
+    const files = changedFiles(shell, commits);
+    if (files.length === 0) throw new Error(`nothing changed in ${diff}`);
+
+    const readChecklist = (viewpoint: string) =>
+      readFile(join(SKILLS, `audit-${viewpoint}`, "checklist.md"));
+    const parts = partsFor(
+      listsFor(files),
+      groupsFor(files, readChecklist),
+      diffSize(shell, commits),
+    );
+    const mine = partNamed(parts, part);
+    const seesCode = (mine ? [mine] : parts).some(({ lists }) => lists.includes("Code"));
+
+    const long = seesCode ? longOnes(shell, commits) : [];
+    const contents = mine ? contentsOf(mine) : briefsOf(parts, args, folder, diff);
+    console.log([origin, `Diff: ${diff}`, ...long, ...contents].join("\n"));
+    return 0;
+  } catch (error) {
+    printFailure(error);
+    return 1;
+  }
+}
+
+if (import.meta.main) {
+  process.exitCode = main(process.argv.slice(2), realShell, readSource, process.cwd());
+}

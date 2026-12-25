@@ -11,7 +11,7 @@ The project's rules, for people and coding agents alike, are in `docs/`, one doc
 - [DEPENDENCIES.md](DEPENDENCIES.md): adding and updating packages.
 - [REVIEWING.md](REVIEWING.md): reviewing a change before opening a pull request, and before merging one that changes how agents work.
 
-[AGENTS.md](../AGENTS.md) holds the few rules that break things when missed, for people too, and points coding agents at these documents. To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
+[AGENTS.md](../AGENTS.md) holds the few rules that break things when missed, for people too, and points coding agents at these documents. To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
 
 ## Development
 

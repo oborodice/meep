@@ -129,7 +129,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T82**: `vite/`, `vite.config.ts` and `cloudflare.config.ts`: the settings of a self-hoster in every place that uses them, the name of the build, the licenses, each binding and each scheduled time.
 - **T83**: `scripts/deploy.ts` and `scripts/update.ts`: each command that fails stops what comes after it, in the right order, with an exit code that says so.
 - **T84**: The other files of `scripts/`: each choice between two ways, and what is put back after a failure or Ctrl-C.
-- **T85**: `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass.
+- **T85**: `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `.agents/skills/review-pr/scripts/`: that no changed file and no fitting item is left out without a word.
 - **T86**: `.agents/skills/*/scripts/` of the audits: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
 - **T87**: The tests about the repository itself (at its root, `scripts/run-directly.test.ts`, `.agents/skills/skills.test.ts`): put in one case that each should find. The lists of exceptions in them hold only what still exists and still needs it.
 

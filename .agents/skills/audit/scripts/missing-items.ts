@@ -3,16 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
+import { numbersOf } from "./item-numbers.ts";
 
 const USAGE = `usage: node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report-file>
 Prints the items of the viewpoint's checklist that have no line under "## Items" in the report.`;
 const SKILLS = join(import.meta.dirname, "../..");
-// 項目の番号: 参照先のもの(6.2.1)か、Meep のもの(M1、B12)
-const NUMBER = String.raw`(?:\d+(?:\.\d+)+|[A-Z]\d+)`;
-// 行の初めに並ぶ番号。「- **6.1.1, 6.3.1**: …」
-const LEADING_NUMBERS = new RegExp(String.raw`^- \**(${NUMBER}(?:, ${NUMBER})*)`);
-
-const numbersOf = (line: string): string[] => LEADING_NUMBERS.exec(line)?.[1].split(", ") ?? [];
 
 function checklistItems(checklist: string): string[] {
   return checklist

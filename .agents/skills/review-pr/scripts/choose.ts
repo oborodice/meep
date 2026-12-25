@@ -1,0 +1,131 @@
+// 変わったファイルから、当てる一覧(docs/REVIEWING.md)と監査の項目を選び、何人のエージェントに分けるかを決める。
+// エージェントに選ばせると、読み飛ばしたり、まとめたりできてしまうため、ここで決める
+import { matchesGlob } from "node:path";
+import { isTest } from "../../audit/scripts/code-files.ts";
+import { numbersOf } from "../../audit/scripts/item-numbers.ts";
+import type { ChangedFile } from "./change.ts";
+import { GROUPS, type Trigger } from "./groups.ts";
+
+// docs/REVIEWING.md の見出し
+type List = "Tests" | "Code" | "Docs and wording";
+
+const isDocument = (path: string): boolean => path.endsWith(".md");
+
+export function listsFor(files: ChangedFile[]): List[] {
+  const onlyDocuments = files.every(({ path }) => isDocument(path));
+  // テストだけの変更でも、文書がテストの部品の名前を挙げていることがある
+  return onlyDocuments ? ["Docs and wording"] : ["Tests", "Code", "Docs and wording"];
+}
+
+const fires = ({ paths, lines }: Trigger, file: ChangedFile): boolean =>
+  paths.some((glob) => matchesGlob(file.path, glob)) &&
+  (lines === undefined || file.lines.some((line) => lines.test(line)));
+
+interface Section {
+  // 見出しと項目の間の文。項目の言葉の意味や、確かめ方が書いてある
+  intro: string[];
+  // 項目の行
+  items: string[];
+}
+
+export interface Group {
+  viewpoint: string;
+  heading: string;
+  // この見出しを呼び出したファイル
+  because: string[];
+  section: Section;
+}
+
+// チェックリストの、見出しごとの中身。項目のない見出し(題と、小見出しをまとめるもの)は入らない
+export function sectionsOf(checklist: string): Map<string, Section> {
+  const sections = new Map<string, Section>();
+  for (const part of checklist.split(/^#+ /m).slice(1)) {
+    const [heading, ...lines] = part.split("\n").filter((line) => line !== "");
+    const isItem = (line: string) => line.startsWith("- ");
+    const items = lines.filter(isItem);
+    if (items.length === 0) continue;
+    if (sections.has(heading)) throw new Error(`two headings "${heading}" in one checklist`);
+    sections.set(heading, { intro: lines.filter((line) => !isItem(line)), items });
+  }
+  return sections;
+}
+
+export function groupsFor(
+  files: ChangedFile[],
+  readChecklist: (viewpoint: string) => string,
+): Group[] {
+  const matched = files.filter(({ path }) => !isTest(path));
+  return Object.entries(GROUPS).flatMap(([viewpoint, headings]) =>
+    Object.entries(headings).flatMap(([heading, triggers]) => {
+      const fired = triggers.filter((trigger) => matched.some((file) => fires(trigger, file)));
+      if (fired.length === 0) return [];
+      const section = sectionsOf(readChecklist(viewpoint)).get(heading);
+      if (!section) throw new Error(`audit-${viewpoint} has no items under "${heading}"`);
+      const wanted = new Set(
+        fired.flatMap(({ items }) => items ?? section.items.flatMap(numbersOf)),
+      );
+      return {
+        viewpoint,
+        heading,
+        because: matched
+          .filter((file) => fired.some((trigger) => fires(trigger, file)))
+          .map(({ path }) => path),
+        section: {
+          intro: section.intro,
+          items: section.items.filter((line) =>
+            numbersOf(line).some((number) => wanted.has(number)),
+          ),
+        },
+      };
+    }),
+  );
+}
+
+// 1人が全部の一覧を当てるのは、一覧ごとに差分を読み直せる大きさ(文字数)まで。およそ1,000行で、
+// 新しいほうから201のマージ済みの PR(2026-12)のうち、177 がこれより小さい。146,000 の PR では、
+// 1人のエージェントは読み直さず、一度に読んで済ませた
+export const MAX_DIFF_FOR_ONE = 40_000;
+// 項目がこれより多ければ、2人に分ける。分けた後も、これを少し超えることがある
+// (201の PR のうち4つで、114まで)
+export const SPLIT_ITEMS_ABOVE = 100;
+
+export interface Part {
+  name: string;
+  lists: List[];
+  groups: Group[];
+}
+
+export const countItems = (groups: Group[]): number =>
+  groups.reduce((sum, { section }) => sum + section.items.length, 0);
+
+// 観点の途中では分けずに、項目の数がいちばん近い2つにする
+function halves(groups: Group[]): Group[][] {
+  const starts = groups.flatMap(({ viewpoint }, i) =>
+    i > 0 && viewpoint !== groups[i - 1].viewpoint ? [i] : [],
+  );
+  const larger = (start: number): number =>
+    Math.max(countItems(groups.slice(0, start)), countItems(groups.slice(start)));
+  const [start] = starts.toSorted((a, b) => larger(a) - larger(b));
+  return start === undefined ? [groups] : [groups.slice(0, start), groups.slice(start)];
+}
+
+// 1つなら、1人のエージェントが全部を見る
+export function partsFor(lists: List[], groups: Group[], size: number): Part[] {
+  const small = size <= MAX_DIFF_FOR_ONE;
+  const few = countItems(groups) <= SPLIT_ITEMS_ABOVE;
+  if (small && few) return [{ name: "all", lists, groups }];
+
+  const names = { Tests: "tests", Code: "code", "Docs and wording": "docs" };
+  const forLists = small
+    ? [{ name: "lists", lists, groups: [] }]
+    : lists.map((list) => ({ name: names[list], lists: [list], groups: [] }));
+  const forItems = (few ? [groups] : halves(groups)).filter((part) => part.length > 0);
+  return [
+    ...forLists,
+    ...forItems.map((part, i) => ({
+      name: forItems.length === 1 ? "audit" : `audit-${i + 1}`,
+      lists: [],
+      groups: part,
+    })),
+  ];
+}

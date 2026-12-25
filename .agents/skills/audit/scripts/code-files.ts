@@ -6,11 +6,14 @@ import type { Shell } from "../../../../scripts/shell.ts";
 export type ReadFile = (path: string) => string;
 export const readSource: ReadFile = (path) => readFileSync(path, "utf8");
 
-// リポジトリの一番上からの道のり。まだコミットしていないものも入り、型だけのもの(.d.ts)は入らない
+// コードのファイルか。型だけのもの(.d.ts)は入らない
+export const isCode = (path: string): boolean => /(?<!\.d)\.ts$|\.svelte$/.test(path);
+
+// リポジトリの一番上からの道のり。まだコミットしていないものも入る
 export function codeFiles(shell: Shell): string[] {
   const options = ["--cached", "--others", "--exclude-standard", "--deduplicate"];
   const listed = shell.read("git", ["ls-files", ...options, "*.ts", "*.svelte"]);
-  const files = listed.split("\n").filter((path) => path !== "" && !path.endsWith(".d.ts"));
+  const files = listed.split("\n").filter(isCode);
   if (files.length === 0) throw new Error("git lists no *.ts or *.svelte here");
   return files;
 }

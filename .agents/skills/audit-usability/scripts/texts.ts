@@ -9,6 +9,7 @@ import {
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code-files.ts";
+import { JAPANESE } from "../../audit/scripts/japanese.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
 import { text, treeOf, visit, writtenParts, type Node } from "../../audit/scripts/tree.ts";
 
@@ -16,15 +17,13 @@ const USAGE = `usage: node .claude/skills/audit-usability/scripts/texts.ts <path
 Prints every Japanese text in the code at the paths (src, shared and sw are the app), file by
 file: what it shows, and what it hands to screen readers. {…} stands for a value put into the text.`;
 
-// 画面に出るものは、どれも日本語の文字を含む(記号・英語だけのものは、マークアップにしかない)
-const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
-
 function textOf(node: Node): string | undefined {
   if (node.type === "Literal") return text(node, "value");
   if (node.type === "TemplateLiteral") return writtenParts(node).join("{…}");
   return node.type === "Text" ? text(node, "data") : undefined;
 }
 
+// 画面に出るものは、どれも日本語の文字を含む(記号・英語だけのものは、マークアップにしかない)
 function textsOf(file: CodeFile): string[] {
   return treeOf(file)
     .roots.flatMap((root) => [...visit(root)])
