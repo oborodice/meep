@@ -26,7 +26,7 @@ export async function updateApp(
   }
 
   // 交代し終えたら読み込み直す。画面が切り替わったこと(controllerchange)は待たない。
-  // Service Worker なしで開いた画面(Shift を押して読み込み直した等)では、交代しても起きないため
+  // 交代できずに捨てられても、起きないだけで、失敗したと分からないため
   const activated = untilState(worker, "activated");
   worker.postMessage(SKIP_WAITING);
   try {
