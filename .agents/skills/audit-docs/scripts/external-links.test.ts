@@ -50,7 +50,7 @@ it.each([
 
 it("つながらないものも出し、残りを続ける", async () => {
   const fetchPage = vi.fn(async () => {
-    throw new Error("no network");
+    throw new TypeError("fetch failed", { cause: new Error("no network") });
   });
   const text = "[a](https://a.test) [b](https://b.test)";
   expect(await main(["a.md"], fakeShell([]), () => text, fetchPage)).toBe(0);
