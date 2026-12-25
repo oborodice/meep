@@ -15,9 +15,14 @@ it("長い行は、決まった文字数で切って「…」を付ける。ち�
   expect(memoName(`${exact}い`)).toBe(`「${exact}…」`);
 });
 
-it("絵文字(2つの符号で1文字)も1文字と数え、途中で切らない", () => {
-  const emoji = "😀".repeat(MEMO_NAME_LENGTH + 1);
-  expect(memoName(emoji)).toBe(`「${"😀".repeat(MEMO_NAME_LENGTH)}…」`);
+it.each([
+  ["2つの符号で1文字の絵文字", "😀"],
+  ["国旗", "🇯🇵"],
+  ["いくつもの絵文字をつないだ家族", "👨‍👩‍👧"],
+])("%sも1文字と数え、途中で切らない", (_, emoji) => {
+  const exact = emoji.repeat(MEMO_NAME_LENGTH);
+  expect(memoName(exact)).toBe(`「${exact}」`);
+  expect(memoName(`${exact}${emoji}`)).toBe(`「${exact}…」`);
 });
 
 it("本文が空(空白・改行だけ)なら、空のメモと呼ぶ", () => {
