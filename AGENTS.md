@@ -4,7 +4,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 
 ## Secrets
 
-- Leave `.dev.vars` and `.dev.vars.production` unread: they hold the passphrase and API token. The variable names are in `.dev.vars.example`.
+- Leave `.dev.vars`, `.dev.vars.production` and `.env*` unread: they can hold the passphrase and API token. `.dev.vars.example` names the variables.
 
 ## Hard rules
 

@@ -66,7 +66,7 @@ Worktree: <path>, at <commit>. Read the code and try things only there.
 Scope of the audit: <as in the specialist's brief>
 Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/. Make it first.
 How to run the app and try a proposal: <absolute path>/audit/running-the-app.md.
-Read in <absolute path>/audit-<viewpoint>/SKILL.md, the skill of each viewpoint that a finding names: what it asks of a finding, and what it says about severity and about trying or running things, with the bounds it sets. Where it sets no severity levels, those of common.md count.
+Read in <absolute path>/audit-<viewpoint>/SKILL.md, the skill of each viewpoint that a finding names: what it asks of a finding, and what it says about severity and about trying or running things, with the bounds it sets.
 
 Try to refute each finding; don't take its steps or its reasoning for granted. The scripts and files that its finder wrote are left out on purpose, so one you can't find may be theirs: reproduce it in your own way, look for whatever elsewhere in the code or the platform prevents it, and ask whether the harm is as large as stated. Try the proposal against the finding's own cases too and, when it has several parts, each part alone.
 Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds; and the severity (for several viewpoints, by each), and whether it is private, as you judge them.

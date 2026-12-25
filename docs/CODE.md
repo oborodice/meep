@@ -13,7 +13,7 @@ How code is cut and named (files, functions, names, order, types, duplication) i
 
 What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues).
 
-- Base the numbers the code sets (limits, timeouts, sizes) on measurements.
+- Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline.
 - Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).
 
 ## Conventions
