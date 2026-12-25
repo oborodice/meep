@@ -63,7 +63,7 @@ Whether a change goes wrong silently shows only when it is made. For the items u
 
 Which files to touch differs for each change, so there is no script for this. When one string stands for the change, such as a constant's value, `node scripts/break-check.ts` makes it, runs the tests and puts it back, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes.
 
-What the Worker answers (A25, A36, A58) shows in a temporary test, `worker/audit-architecture.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker worker/audit-architecture.integration.test.ts`.
+What the Worker answers (A25, A36, A58) shows in a temporary test, `worker/audit-architecture.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker --reporter=default worker/audit-architecture.integration.test.ts`.
 
 ## For a person
 
