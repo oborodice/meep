@@ -2,48 +2,9 @@
 
 [`rehearse.ts`](SKILL.md#the-scripts) covers deploying and updating. For the rest there are functions, and the examples here to change for each item. Files that you add go in the worktree, and are deleted at the end.
 
-## What a job or a request uses
-
-[`scripts/usage.ts`](scripts/usage.ts) wraps the Worker's D1 and R2 and counts what counts towards Cloudflare's limits. Write a temporary test, `worker/audit-operations.integration.test.ts`:
-
-```ts
-import { createScheduledController } from "cloudflare:test";
-import { env } from "cloudflare:workers";
-import { it } from "vitest";
-import { DAY_MS } from "#shared/time";
-import { countUsage } from "../.agents/skills/audit-operations/scripts/usage.ts";
-import worker from "./index";
-
-it("tries it", async () => {
-  const insert = env.DB.prepare(
-    "INSERT INTO memos (id, body, created_at, updated_at, trashed_at, seq) VALUES (?1, 'a', 1, 1, 1, ?2)",
-  );
-  const memos = Array.from({ length: 1000 }, (_, i) => insert.bind(crypto.randomUUID(), i + 1));
-  await env.DB.batch(memos);
-  await env.DB.exec("UPDATE counters SET value = 1000");
-
-  const jobs = countUsage(env);
-  const tomorrow = createScheduledController({ scheduledTime: Date.now() + DAY_MS });
-  await worker.scheduled(tomorrow, jobs.env);
-  console.log("jobs", jobs.usage);
-
-  const list = countUsage(env);
-  const headers = { authorization: `Bearer ${env.API_TOKEN}` };
-  await worker.fetch(new Request("https://meep.test/api/v1/memos", { headers }), list.env);
-  console.log("list", list.usage);
-});
-```
-
-Run it with `npx vitest run --project worker worker/audit-operations.integration.test.ts`.
-
-- `queries` counts a batch as one, `statements` each statement in it. Look on Cloudflare's page which of the two a limit means.
-- The rows are those that the local D1 reports. `uncounted` lists the statements whose rows it couldn't count.
-- Time and memory on this machine say nothing about Cloudflare's. For CPU time, count what grows with the data and list the measurement for a person.
-- The names in `r2` are the Worker's calls. Cloudflare's pricing page says which class each one belongs to.
-
 ## What is logged
 
-In the same test, put something broken in place of a binding, and read what the test prints:
+In a temporary test as under [What a job or a request uses](../audit/running-the-app.md#what-a-job-or-a-request-uses), put something broken in place of a binding, and read what the test prints:
 
 ```ts
 const broken = {
@@ -62,7 +23,7 @@ await worker.scheduled(createScheduledController(), broken).catch((error: unknow
 ```
 
 - Cloudflare records what the Worker prints with `console`, and what it throws. How it shows a thrown error isn't seen here: list that for a person.
-- To fail only one step, pass on every other call to the real binding, as `usage.ts` does.
+- To fail only one step, pass on every other call to the real binding, as [`usage.ts`](../audit/scripts/usage.ts) does.
 - For a limit, throw the message that Cloudflare documents for it.
 
 ## Back to an earlier database

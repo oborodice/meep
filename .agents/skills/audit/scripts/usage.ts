@@ -1,7 +1,7 @@
-// worker/ の一時的なテストで、Worker の処理が Cloudflare の上限をどれだけ使うかを数える。使い方は ../trying-out.md。
+// worker/ の一時的なテストで、Worker の処理が Cloudflare の上限をどれだけ使うかを数える。使い方は ../running-the-app.md。
 // D1 と R2 を包み、頼まれたことは、そのまま本物に行わせる
 
-interface Usage {
+export interface Usage {
   // D1 への問い合わせ。まとめて送る batch は、文がいくつでも1回
   queries: number;
   // まとめて送った文も、1つずつ数えたもの
