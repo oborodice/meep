@@ -55,6 +55,9 @@ jobs:
       - run: npm run build
       # ビルドした物だけにある設定(CSP・オフラインで使うファイル・定期処理等)が、壊れていないか確かめる
       - run: node scripts/check-build.ts
+      # 監査の道具(.agents/skills/audit/scripts/)が使うボタンの名前や API の道のりが、今のアプリにまだ合うか確かめる。
+      # アプリは動くのに落ちたら、変えた名前に、道具の方を合わせる
+      - run: node .agents/skills/audit/scripts/check-tools.ts 4173
 
   # テストは別の job にして、上と同時に流す(型の確かめ等を待たずに始められるため)
   test:

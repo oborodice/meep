@@ -120,7 +120,11 @@ export async function devtoolsOf(tab: Page): Promise<CDPSession> {
 }
 
 // ready が真になるまで待つ。ならなければ、reason で投げる
-async function waitUntil(tab: Page, ready: () => Promise<boolean>, reason: string): Promise<void> {
+export async function waitUntil(
+  tab: Page,
+  ready: () => Promise<boolean>,
+  reason: string,
+): Promise<void> {
   const deadline = Date.now() + ACTION_TIMEOUT_MS;
   while (!(await ready())) {
     if (Date.now() > deadline) throw new Error(reason);
