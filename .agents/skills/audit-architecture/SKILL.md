@@ -56,11 +56,11 @@ Run these from the worktree's root before you start reading. The first four also
 
 Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](checklist.md#a-change-tried-out), and for each finding of the second kind:
 
-1. Start with a clean `git status`. Make only the first step, the one its author would think of, such as adding the field to the type.
+1. Make only the first step, the one its author would think of, such as adding the field to the type.
 2. Run `npm run check` and `npx oxlint`. Do what they ask, and only that, until they pass. `npx tsc -p worker/tsconfig.json` by itself needs the types that `npm run check` generates first (`npm run cf-typegen`).
 3. Run the tests of the files you touched and of those that import them: `npx vitest run <file>…`. Again do only what they ask. A test that fails because it lists by hand what there is asks too: add the new thing to its list, and see whether the test then asks for more.
 4. Follow the change through the code, or through the app with a temporary test. What is still missing, and nothing named, is the finding.
-5. Before the next one, put everything back with `git restore --staged --worktree .`, which also undoes a `git mv`, and delete the files you added. `git status` doesn't show those that git ignores: an `app.config.local.ts` that you made, `.vitest/` and `.cloudflare/` (all but its `state/` in a checkout that someone develops in).
+5. Before the next one, put everything back, as [Bounds](../audit/common.md#bounds) says.
 
 Which files to touch differs for each change, so there is no script for this. When one string stands for the change, such as a constant's value, `node scripts/break-check.ts` makes it, runs the tests and puts it back, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes.
 

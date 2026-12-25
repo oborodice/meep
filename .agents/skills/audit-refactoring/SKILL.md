@@ -34,7 +34,7 @@ Leave out what the checks already stop: unused variables, imports and parameters
 
 An item that is broken is where to look closer, not yet a finding. Show the cost on the code, in one of these ways:
 
-- **A trial change**: start with a clean `git status`, take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run `npm run check` and the tests of the file. Report every place that had to change, and what happened when one was missed. Put everything back afterwards with `git restore --staged --worktree .`, and delete the files you added.
+- **A trial change**: take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run `npm run check` and the tests of the file. Report every place that had to change, and what happened when one was missed. [Take it back](../audit/common.md#taking-a-change-back) afterwards.
 - **A wrong reading**: quote the name, comment or type, and the lines that do otherwise. Say what someone who believed it would write, and what that would do.
 - **A rule of `docs/`**: name the rule and the lines that break it, and what that costs here.
 - **Dead code**: show that nothing reaches it: no use in the code, the markup, the configuration or the documents, and no stored data or released version that still needs it.

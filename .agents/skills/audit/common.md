@@ -6,12 +6,18 @@ When a person started the specialist directly, audit the checkout you are in and
 
 ## Bounds
 
-- Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test, file or change to try something is fine; check with `git status` at the end that none is left.
+- Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test, file or change to try something is fine; [take it back](#taking-a-change-back) afterwards.
 - Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
 - Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.
 - [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply.
 - When access to something is refused, such as another repository's files through `gh api`, don't get it another way unless the skill names one: list the item as unchecked.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
+
+### Taking a change back
+
+- Before you change a file to try something, see with `git status` that it holds no changes of someone else.
+- After each trial, put back the files that it changed with `git restore --staged --worktree <file>…`, which also undoes a `git mv` when you name both paths, and delete those that it added. What you still need, such as your script, stays.
+- At the end, `git status` shows nothing of yours. It leaves out what git ignores: delete an `app.config.local.ts` that you made, `.vitest/` and `.cloudflare/` too. In a checkout that someone develops in, leave `.vitest/` and `.cloudflare/state/`, which may hold what they need.
 
 ## Going through a checklist
 
