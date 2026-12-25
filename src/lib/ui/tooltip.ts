@@ -15,6 +15,42 @@ const HOVER_DELAY_MS = 500;
 // 画面の端から空ける幅(px)
 const EDGE_PX = 8;
 
+// 吹き出しを作る(まだページには置かない)
+function createTip(name: string | null): HTMLElement {
+  const tip = document.createElement("span");
+  tip.popover = "manual";
+  tip.setAttribute("aria-hidden", "true");
+  // 外側は透明で、上下に 4px 広げる(ボタンとの間を覆い、マウスで吹き出しへ移るときに途切れないように)
+  tip.className =
+    "inset-auto m-0 cursor-default overflow-visible border-0 bg-transparent px-0 py-1";
+  const label = tip.appendChild(document.createElement("span"));
+  // 枠・背景・角の丸み・影は、リンクの吹き出し(MemoCard.svelte)とそろえる。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
+  label.className =
+    "block w-max rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
+  label.style.maxWidth = `calc(100vw - ${2 * EDGE_PX}px)`;
+  label.textContent = name;
+  // 吹き出しを押しても、ボタンを押したことにしない(ボタンの中に置いているため)
+  tip.addEventListener("mousedown", (e) => e.preventDefault());
+  tip.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  return tip;
+}
+
+// ボタンの下の真ん中に出す。下に入らなければ上に出し、左右は画面の中に収める
+function placeTip(tip: HTMLElement, owner: HTMLElement) {
+  const box = owner.getBoundingClientRect();
+  const { width, height } = tip.getBoundingClientRect();
+  const viewWidth = document.documentElement.clientWidth;
+  const below =
+    box.bottom + height <= document.documentElement.clientHeight - EDGE_PX ||
+    box.top - height < EDGE_PX;
+  const center = box.left + box.width / 2 - width / 2;
+  tip.style.left = `${Math.max(EDGE_PX, Math.min(center, viewWidth - width - EDGE_PX))}px`;
+  tip.style.top = `${below ? box.bottom : box.top - height}px`;
+}
+
 // text: 出す名前。渡さなければ、ボタンの読み上げの名前(aria-label)をそのまま出す(出すときに読み、名前が変わっても合わせる)
 export function tooltip(text?: string): Attachment<HTMLElement> {
   return (owner) => {
@@ -37,32 +73,17 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
 
     function show() {
       if (tip) return;
-      tip = document.createElement("span");
-      tip.popover = "manual";
-      tip.setAttribute("aria-hidden", "true");
-      // 外側は透明で、上下に 4px 広げる(ボタンとの間を覆い、マウスで吹き出しへ移るときに途切れないように)
-      tip.className =
-        "inset-auto m-0 cursor-default overflow-visible border-0 bg-transparent px-0 py-1";
-      const label = tip.appendChild(document.createElement("span"));
-      // 枠・背景・角の丸み・影は、リンクの吹き出し(MemoCard.svelte)とそろえる。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
-      label.className =
-        "block w-max rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
-      label.style.maxWidth = `calc(100vw - ${2 * EDGE_PX}px)`;
-      label.textContent = text ?? owner.getAttribute("aria-label");
-      // 吹き出しを押しても、ボタンを押したことにしない(ボタンの中に置いているため)
-      tip.addEventListener("mousedown", (e) => e.preventDefault());
-      tip.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      });
-      owner.append(tip);
-      tip.showPopover();
-      place();
+      const shown = createTip(text ?? owner.getAttribute("aria-label"));
+      tip = shown;
+      owner.append(shown);
+      shown.showPopover();
+      const follow = () => placeTip(shown, owner);
+      follow();
       whileShown = new AbortController();
       const { signal } = whileShown;
       document.addEventListener("keydown", onkeydown, { signal });
-      addEventListener("scroll", place, { capture: true, passive: true, signal });
-      addEventListener("resize", place, { signal });
+      addEventListener("scroll", follow, { capture: true, passive: true, signal });
+      addEventListener("resize", follow, { signal });
     }
 
     function hide() {
@@ -70,20 +91,6 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
       tip.remove();
       tip = null;
       whileShown?.abort();
-    }
-
-    // ボタンの下の真ん中に出す。下に入らなければ上に出し、左右は画面の中に収める
-    function place() {
-      if (!tip) return;
-      const box = owner.getBoundingClientRect();
-      const { width, height } = tip.getBoundingClientRect();
-      const viewWidth = document.documentElement.clientWidth;
-      const below =
-        box.bottom + height <= document.documentElement.clientHeight - EDGE_PX ||
-        box.top - height < EDGE_PX;
-      const center = box.left + box.width / 2 - width / 2;
-      tip.style.left = `${Math.max(EDGE_PX, Math.min(center, viewWidth - width - EDGE_PX))}px`;
-      tip.style.top = `${below ? box.bottom : box.top - height}px`;
     }
 
     // 変換中の Esc は、変換をやめるためのもののため使わない。ほか(引き出したサイドバーを閉じる等)は止め、
