@@ -84,11 +84,11 @@ When the specialist, the checking agent and you don't agree, it is in doubt. Onl
 
 ## 5. Compare with past decisions
 
-Read the titles of all issues and open pull requests once. For each finding, search the texts of the issues too, with one word at a time (a file, a function, the feature), since several words together find little. GitHub refuses more than 30 searches a minute, and a refused one doesn't mean that there is no issue. Read those that come near, with their comments:
+Read the titles of all issues and open pull requests once, with the first command. For each finding, search their texts and comments too, with the second (`--help` says how to choose the words). Read those that come near, with their comments:
 
 ```console
-$ gh api --paginate "repos/{owner}/{repo}/issues?state=all&per_page=100" --jq '.[] | select(.pull_request == null or .state == "open") | "#\(.number) \(if .pull_request then "pull request" else .state_reason // .state end): \(.title)"'
-$ gh api --paginate -X GET search/issues -F q='repo:{owner}/{repo} is:issue <word>' -F per_page=100 --jq '.items[] | "#\(.number) \(.title)"'
+$ node scripts/find-issues.ts
+$ node scripts/find-issues.ts '<word>' '<word>'…
 $ gh api "repos/{owner}/{repo}/issues/<number>" --jq '{author_association, state, state_reason, body}'
 $ gh api --paginate "repos/{owner}/{repo}/issues/<number>/comments" --jq '.[] | {author_association, body}'
 ```

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
+import { readList } from "../../../../scripts/github-list.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 // 記録を付ける issue
@@ -35,17 +36,11 @@ function auditedIn(body: string): Audited | undefined {
 }
 
 function readComments(shell: Shell): Comment[] {
-  return shell
-    .read("gh", [
-      "api",
-      `repos/{owner}/{repo}/issues/${ISSUE}/comments`,
-      "--paginate",
-      "--jq",
-      ".[] | {association: .author_association, url: .html_url, body}",
-    ])
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+  return readList(
+    shell,
+    `issues/${ISSUE}/comments`,
+    ".[] | {association: .author_association, url: .html_url, body}",
+  );
 }
 
 // 読めない記録があれば、そう伝えて false を返す
