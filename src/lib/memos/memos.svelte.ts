@@ -61,6 +61,9 @@ const gone = new Set<string>();
 let justTrashed = $state<string | null>(null);
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
+// 何ページにも分かれた受け取りの途中で、端末に書いて、まだ一覧に出していない、新しいメモの ID(applyReceived)
+let unshown: string[] = [];
+
 // ほかのタブとの知らせ(other-tabs.ts)
 const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) =>
   memos.applyOutsideChanges(changes),
@@ -477,9 +480,31 @@ export const memos = {
     deleteNow(id);
   },
 
-  // サーバから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない)
-  applyReceived(changes: AppliedChanges): void {
-    otherTabs.received(changes);
+  // サーバから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない)。
+  // 続きのページがある(more)間は、一覧にないメモを出さずに取っておき、最後のページの後に1度に出す。変わった順(初めての受け取りでは、
+  // 古い順)に届くため、届くたびに出すと、上のカードが何度も替わり、一番新しいメモが出るのも遅くなる。
+  // もう一覧にあるメモの変更は、すぐ出す(端末より古いまま出しておくと、その上で直したときに、ほかの端末の変更を戻してしまうため)
+  async applyReceived(changes: AppliedChanges, more: boolean): Promise<void> {
+    if (!more && unshown.length === 0) {
+      otherTabs.received(changes);
+      return;
+    }
+    const listed = new Set(all.map(({ id }) => id));
+    const saved = changes.saved.filter(({ id }) => listed.has(id));
+    unshown.push(...changes.saved.filter(({ id }) => !listed.has(id)).map(({ id }) => id));
+    memos.applyOutsideChanges({ saved, deleted: changes.deleted });
+    // ほかのタブには、ページごとに全部知らせる(終わる前にこのタブが閉じられても、ほかのタブには出るように)
+    otherTabs.notify({ saved: changes.saved.map(({ id }) => id), deleted: changes.deleted });
+    if (!more) await memos.showUnshown();
+  },
+
+  // 取っておいたメモを一覧に出す。受け取りが途中で切れたときにも呼ぶ(次は続きから受け取り、もう届かないため)。
+  // 端末から読めなければ失敗し、次に呼んだときに出す
+  async showUnshown(): Promise<void> {
+    // ふつうの受け取りの終わりにも呼ばれるため、出すものがなければ、ほかのタブからの知らせを出し終えるのを待たない
+    if (unshown.length === 0) return;
+    await otherTabs.show({ saved: unshown, deleted: [] });
+    unshown = [];
   },
 
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、

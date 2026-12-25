@@ -73,7 +73,7 @@ export function measuredRequests(last: number, passphrase: string): Measured[] {
     get("pull memos, nothing new", "app", `/api/app/memos?since=${last}`),
     get("pull categories, nothing new", "app", `/api/app/categories?since=${last}`),
     get("pull memos, one changed", "app", `/api/app/memos?since=${last - 1}`),
-    get("pull memos, a new device", "app", "/api/app/memos?since=0"),
+    get("pull memos, a new device's first page", "app", "/api/app/memos?since=0"),
     get("pull categories, a new device", "app", "/api/app/categories?since=0"),
     get("v1: list the memos", "v1", "/api/v1/memos"),
     get("v1: list one category", "v1", `/api/v1/memos?category=${categoryId(1)}`),

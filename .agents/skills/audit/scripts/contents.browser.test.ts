@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, onTestFinished } from "vitest";
 import { onServer, putMemos, stored, untilStored } from "./contents.ts";
 import { openSmallPage } from "./test/small-page.ts";
 
@@ -28,6 +28,17 @@ it("サーバにあるメモとカテゴリを、選んだ版の印で読む", a
     ["/api/app/memos?since=0", "b"],
     ["/api/app/categories?since=0", "b"],
   ]);
+});
+
+it("サーバのメモが何ページにも分かれていれば、最後まで読む", async () => {
+  await page.tab.route(/\/api\/app\/memos\?since=/, (route) => {
+    const first = route.request().url().endsWith("since=0");
+    const memos = [{ id: first ? "m1" : "m2" }];
+    return route.fulfill({ json: { memos, seq: first ? 1 : 2, more: first } });
+  });
+  onTestFinished(() => page.tab.unrouteAll());
+  Object.assign(page.server.answer, { status: 200, body: JSON.stringify({ categories: [] }) });
+  expect(await onServer(page.tab)).toEqual({ memos: [{ id: "m1" }, { id: "m2" }], categories: [] });
 });
 
 it("サーバが断ったら、何もないとは答えずに投げる", async () => {

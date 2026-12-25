@@ -22,7 +22,7 @@ shows the newest and has stored all, in ms, with ${COUNTS.join(", ")} memos. Eac
 most ${GIVE_UP_S} s, and the CPU isn't slowed: a phone takes longer.
 It deletes this checkout's local data (.cloudflare/state) first. Takes about three minutes.`;
 
-// 1件目が出る・一番新しいものが出る・全て保存し終えるまで(ミリ秒)。少しずつ受け取るようになると、互いに違ってくる
+// 1件目が出る・一番新しいものが出る・全て保存し終えるまで(ミリ秒)。アプリは、少しずつ保存し、終わってから1度に出すため、保存し終えるほうが先になる
 type Done = { first: number; newest: number; stored: number; cost: Cost };
 // done は、あきらめる前に終わったときだけある
 export type Synced = { memos: number; done?: Done };
