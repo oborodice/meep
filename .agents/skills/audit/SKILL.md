@@ -33,7 +33,7 @@ Read [common.md](common.md) first: the rules the specialists and the checking ag
 ## 1. Prepare
 
 - Read the records of past audits: `node .claude/skills/audit/scripts/records.ts read <viewpoint>…`. After the records it prints the commit each viewpoint was last audited at, which is where `changed` starts from; without one, audit the whole codebase. When it says that it can't read a record, look yourself whether that one names a viewpoint of yours.
-- Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node .claude/skills/audit/scripts/worktrees.ts add <viewpoint>…`. It prints the full hash of the commit they are all at, which is the one you audit, then their paths.
+- Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node .claude/skills/audit/scripts/worktrees.ts add <viewpoint>…`. It takes the latest `origin/main`; when the skill you follow isn't on it yet, add `--at <commit>` with a commit that holds the skill. It prints the full hash of the commit, which is the one you audit, and what it was taken from, then the paths.
 
 When the run ends early, remove its worktrees as in [step 8](#8-report). `git worktree list --verbose` shows those that an earlier run left as `locked: audit`. Another audit may be using them, so ask before you remove them.
 

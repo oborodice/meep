@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 describe("add", () => {
-  it("名前ごとに、同じコミットの worktree を印を付けて作り、コミットと場所を出す", () => {
+  it("名前ごとに、同じコミットの worktree を印を付けて作り、コミットとその出どころ、場所を出す", () => {
     const shell = fake();
     expect(main(["add", "security", "sync"], shell, NOW)).toBe(0);
     expect(shell.ran).toEqual([
@@ -43,13 +43,16 @@ describe("add", () => {
       make(SYNC),
       copy(SYNC),
     ]);
-    expect(console.log).toHaveBeenCalledWith([COMMIT, SECURITY, SYNC].join("\n"));
+    expect(console.log).toHaveBeenCalledWith(
+      [`${COMMIT} (origin/main)`, SECURITY, SYNC].join("\n"),
+    );
   });
 
-  it("--at を渡せば、そのコミットに作る", () => {
+  it("--at を渡せば、そのコミットに作り、渡した名前も出す", () => {
     const shell = fake();
     expect(main(["add", "--at", "v0.2.0", "check-1"], shell, NOW)).toBe(0);
     expect(shell.ran).toContain("git rev-parse --verify v0.2.0^{commit}");
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining(`${COMMIT} (v0.2.0)\n`));
   });
 
   it("途中で失敗したら、作りかけも、先に作ったものも消し、理由を出して 1 で終わる", () => {
