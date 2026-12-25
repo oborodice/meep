@@ -11,13 +11,13 @@ From [Deploy](../../../docs/INSTALL.md#deploy) and [Configuration](../../../docs
 - **K3**: Each of them, made to do its work and look failed (`--fail-after`) or, where something real could cause that, to do nothing and look fine (`--skip`), and each question answered with No (`--answer-no`): the deploy never ends with 0 while the app and its tables don't fit together.
 - **K4**: After every stop in K2 and K3, the same command run again finishes the job. A half-made Meep (deployed without tables, a database without an app) needs no step that the output or INSTALL.md doesn't give.
 - **K5**: While a first deploy is half done, the app that is already reachable stores nothing that is lost later, and what it shows leads the owner back to the deploy.
-- **K6**: `.dev.vars.production` missing, without one of the two secrets, with an empty one, or with one that wouldn't arrive at the Worker as written: the owner is told before anything on the account changes. For the last, the rehearsal shows nothing: give made-up values with quotes, `$`, `#` and `\` to the code that reads the file in the deploy.
+- **K6**: `.dev.vars.production` missing, without one of the two secrets, with an empty one, or with one that wouldn't arrive at the Worker as written: the owner is told before anything on the account changes. For the last, rehearse with made-up values that hold quotes, `$`, `#` and `\`, and compare them with the secrets that Cloudflare would have got.
 - **K8**: `resourceName` with a value that Cloudflare doesn't accept as the name of a Worker, a database or a bucket (capitals, an underscore, too long with `-images` added): refused before anything is made, or by an error that names the setting.
 - **K9**: Two Meeps on one account, one name being part of the other (`meep`, `meep-work`): each deploy finds its own database, whatever the order and however many databases the account has.
 - **K10**: A Worker, database or bucket of that name that isn't Meep's is already on the account: say what the deploy does to it, and whether the owner is told before.
 - **K11**: An `app.config.local.ts` with a mistake (a wrong name, a wrong type, no default export) stops the build with a message that names the file. It never falls back to the defaults, since those are the names of another Meep.
 - **K12**: Everything that the deploy needs on the owner's machine is installed by the steps before it, at the version that the release names: Node.js, npm, `cf`. A wrong Node.js version is refused, not run into later.
-- **K13**: What the deploy makes on the account and leaves to the owner (the Worker, the database, the bucket, the daily trigger, the secrets) is what `cloudflare.config.ts` declares, and nothing in it depends on a setting made by hand in the dashboard, which the next deploy would undo.
+- **K13**: What the deploy makes on the account and leaves to the owner (the Worker, the database, the bucket, the daily trigger, the secrets) is what `cloudflare.config.ts` declares (the rehearsal prints what it sends), and nothing in it depends on a setting made by hand in the dashboard, which the next deploy would undo.
 
 ## Part 2: updates
 
@@ -66,7 +66,7 @@ From [Platform](../../../docs/ARCHITECTURE.md#platform) and Cloudflare's own pag
 - **K59**: After a limit is lifted, everything that waited is sent without the owner doing something, and the waiting devices don't use up the new day at once by retrying.
 - **K60**: What the app tells the owner in K56 to K58 is true, and the owner has a way to learn which limit it was.
 - **K61**: What an account shares between everything on it (triggers, databases, requests, storage): a second Meep or another project on the account fits, or INSTALL.md says what is shared.
-- **K62**: The Worker and its files stay within the limits for size, number of files and startup time, with room for growth. Take the numbers that the deploy prints in a rehearsal.
+- **K62**: The Worker and its files stay within the limits for size, number of files and startup time, with room for growth. Take the sizes and the number of files that the deploy prints in a rehearsal. The startup time there is made up, since only a real deploy measures it: list it for a person.
 - **K63**: Everything that Meep uses is part of the free plan today, without a card or a trial, and nothing it uses has a date for its end on Cloudflare's pages.
 
 ## Part 5: what the logs show
