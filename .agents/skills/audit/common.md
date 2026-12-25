@@ -1,6 +1,6 @@
 # Rules for every specialist
 
-The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses. Where the SKILL.md of a finding's viewpoint says otherwise about what a finding needs or how severe it is, that counts, also for the agent that checks the finding and for review-pr.
+The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses. Where the SKILL.md of a finding's viewpoint says otherwise about what a finding needs, which problems are one finding or how severe it is, that counts, also for the agent that checks the finding and for review-pr.
 
 When a person started the specialist directly, audit the checkout you are in and report to them. Nobody has checked the findings then; say so.
 
@@ -86,7 +86,7 @@ Then these, each under a heading of its name (`## Items`):
 - **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
-- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Private: <yes, no or in doubt>.`
+- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 
 When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.

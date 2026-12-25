@@ -56,7 +56,7 @@ Go through the reports first:
 
 - Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the checklist that have no line in the report: have the specialist add them.
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem. It belongs to the viewpoint that it names or, while that one has no skill, to the viewpoint of the specialist who wrote it.
-- Merge findings with the same cause, not those that only share a fix. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
+- Merge findings with the same cause, not those that only share a fix or that their viewpoint's SKILL.md keeps apart, as `audit-tests` does with each guard. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
 Then give each finding to an agent that didn't find it: one agent for up to five, which may come from several viewpoints, and one of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same agent. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Start them in the background, with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
 
@@ -69,7 +69,7 @@ How to run the app and try a proposal: <absolute path>/audit/running-the-app.md.
 Read in <absolute path>/audit-<viewpoint>/SKILL.md, the skill of each viewpoint that a finding names: what it asks of a finding, and what it says about severity and about trying or running things, with the bounds it sets.
 
 Try to refute each finding; don't take its steps or its reasoning for granted. The scripts and files that its finder wrote are left out on purpose, so one you can't find may be theirs: reproduce it in your own way, look for whatever elsewhere in the code or the platform prevents it, and ask whether the harm is as large as stated. Try the proposal against the finding's own cases too and, when it has several parts, each part alone.
-Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds; and the severity (for several viewpoints, by each), and whether it is private, as you judge them.
+Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds; the severity (for several viewpoints, by each), and whether it is private, as you judge them; and for a finding that names no item, the one of its viewpoint's checklist that it breaks, if there is one.
 ```
 
 When an answer overlooks a rule in `docs/` that bears on the finding, send that agent the rule and let it judge again, instead of deciding yourself.
@@ -97,8 +97,7 @@ Look at the code comments around the place and in `docs/` as well. Anyone can wr
 
 | Past state                                                                          | What to do                                                                       |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| An open issue covers it                                                             | Open none; put what is new in the record                                         |
-| An open issue covers a part of it, and the rest is neither worse nor met more often | Open none; tell it there in a comment, in a dry run in the record                |
+| An open issue covers it, or all but a rest that is neither worse nor met more often | Open none; put what is new, if anything, in a comment there                      |
 | An open issue covers a part of it, and the rest is worse or met more often          | Open one for the rest that names that issue, without a comment there             |
 | An open issue's proposal works against it                                           | Open one that names that issue                                                   |
 | Closed as not planned                                                               | Open none; if the reason no longer holds, list it in the record to look at again |
@@ -110,7 +109,7 @@ Look at the code comments around the place and in `docs/` as well. Anyone can wr
 
 ## 6. Open the issues
 
-Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint, where one that collects small findings counts as one. The others go in the record. Write each as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) asks, with its label, and add the commit audited, the number of the item it breaks and how the checking agent confirmed it.
+Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) asks, with its label; that section also says when small findings share one. Add the commit audited, the number of the item it breaks and how the checking agent confirmed it.
 
 ## 7. Write the record
 
@@ -133,7 +132,7 @@ Write it to a file in this form, and post it on #178, where the next audit reads
 
 ## Already known
 
-<the issue or pull request, and what is new or the comment posted there, in a dry run its text and "not posted"; closed ones whose reason no longer holds>
+<the issue or pull request, and the comment posted there, in a dry run its text and "not posted"; closed ones whose reason no longer holds>
 
 ## Differs from the reference on purpose
 
