@@ -6,9 +6,9 @@ This guide shows how to set up your own Meep on Cloudflare (Workers, D1 and R2) 
 
 To deploy, you need:
 
-- a Cloudflare account (the free plan is enough)
+- a Cloudflare account (the free plan is enough) with [R2 enabled](https://developers.cloudflare.com/r2/get-started/): R2 has a free tier, but enabling it may ask for a payment method
 - git
-- [mise](https://mise.jdx.dev), which installs the Node.js version the project uses
+- [mise](https://mise.jdx.dev), which installs the Node.js version the project uses, [activated in your shell](https://mise.jdx.dev/getting-started.html#activate-mise) so that `npm` runs on that version
 
 To use it, you need one of these browsers:
 
@@ -34,7 +34,7 @@ $ npm run deploy
 ```
 
 - Deploy a [release](https://github.com/oborodice/meep/releases), not `main`. `main` has the latest changes, which may not be ready yet. Git says you are in "detached HEAD" state after checking out a release; that is expected.
-- For `PASSPHRASE`, use a long, hard-to-guess phrase. Generate `API_TOKEN` with `openssl rand -hex 32`.
+- For `PASSPHRASE`, use a long, hard-to-guess phrase: there is no second factor, so apart from a limit on wrong attempts, only the phrase keeps others out. Generate `API_TOKEN` with `openssl rand -hex 32`.
 - To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now; it can't be changed later without starting over.
 - `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
 - It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to continue.
@@ -92,15 +92,23 @@ See the [API reference](https://oborodice.github.io/meep/) for every endpoint. I
 
 ### Updating
 
+To hear of new releases, [watch the repository](https://docs.github.com/en/subscriptions-and-notifications/get-started/configuring-notifications) for releases or follow their [feed](https://github.com/oborodice/meep/releases.atom).
+
 To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone:
 
 ```console
-$ npm run update -- v0.3.0                         # the release to update to
+$ npm run update -- <tag>                          # the tag of the release to update to
 ```
 
 It checks out the release, installs the Node.js version and the packages it needs, and runs its `npm run deploy`. If your clone has local changes, it stops before changing anything; the two files in [Configuration](#configuration) don't count. When a step fails, it says which release is checked out, whether anything was deployed and what to do next.
 
 If there are new migrations, the deploy applies them first (answer Yes when it asks), so the new version finds its tables ready. Migrations only add to the database and never delete data, which keeps the running version working in the meantime.
+
+Each deploy is tagged with its release. To see which one is running, find the newest `created_on` in this list, and `workers/tag` beside it:
+
+```console
+$ npx cf workers versions list --worker meep       # use your resourceName if you changed it
+```
 
 ### Logs
 
@@ -109,6 +117,15 @@ To watch requests and errors as they happen:
 ```console
 $ npx cf observability tail --worker meep          # use your resourceName if you changed it
 ```
+
+To look back, open the Worker in the Cloudflare dashboard. [**Observability**](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#view-logs-from-the-dashboard) keeps the requests and errors of the last few days. [**Settings > Trigger Events > View events**](https://developers.cloudflare.com/workers/configuration/cron-triggers/#view-past-events) lists the last runs of the daily job, which deletes unused images and the memos whose time in the trash is over.
+
+### Changing a secret
+
+To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.dev.vars.production`](#secrets-devvarsproduction) and run `npm run deploy` again.
+
+- If someone else may have known the passphrase, also [sign every device out](#locking-out-a-lost-device): changing the passphrase alone leaves them signed in.
+- Whoever has the `API_TOKEN` can read your memos and move them to the trash, until you change it. Requests to `/api/v1` in the [logs](#logs) that none of your tools made are a sign that it leaked.
 
 ### Locking out a lost device
 
@@ -129,11 +146,11 @@ $ npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-i
 
 If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos are lost: each device keeps its unsent changes and sends them after you sign in again.
 
-Locking out stops a device from syncing and shows it the sign-in screen, but it doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
+Locking out stops a device from syncing. Once it is online, it shows the sign-in screen; until then, it still shows the memos. Locking out doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
 
 ### Recreating the D1 database
 
-If you ever delete the D1 database and create it again, every device is signed out. On each device, sign in, then sign out from the menu and sign in once more.
+If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. Sign in on each device and copy out the memos you want to keep: the devices' copies are all that is left, and signing out deletes them. Then sign out from the menu and sign in once more.
 
+- When you sign out, the app says that the memos stay on the server; here they don't.
 - Signing out clears the device's copy of the memos, along with how far it has synced. Without that, the device keeps asking only for changes newer than what it already has, so it stops receiving changes without noticing.
-- The memos in the old database are gone, and signing out erases the device's copy without asking. It asks only about changes the device hasn't sent yet. Copy out any memos you want to keep before signing out.

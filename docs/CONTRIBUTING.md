@@ -42,7 +42,13 @@ The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalt
 
 Restarting `npm run dev` makes open tabs outdated: they show 「新しいバージョンがあります」 and stop syncing until you press 「更新する」.
 
-In the local D1:
+To run SQL in the local D1, use its ID from `cloudflare.config.ts`:
+
+```console
+$ npx cf d1 raw 00000000-0000-4000-8000-000000000001 --local --sql "SELECT * FROM counters"
+```
+
+In that database:
 
 - After recreating it, also clear the browser's site data, since its `seq` is ahead of the new database.
 - When emptying its tables, keep the `counters` row.
@@ -67,7 +73,7 @@ $ npm run openapi:lint   # the API spec is valid
 - Commit messages are one English subject line that says what changed. They stand on their own: point only at files in the repository.
 - The pull request body holds why, the measurements, and the decisions for the reviewer.
 - When a branch conflicts with `main`, rebase it onto `origin/main` and keep both sides' behavior and rules. Then run the tests of every file the conflict touched and of the files that import them, and the pre-commit hook's checks, which a rebase skips. Update the measurements in the pull request body that the conflict changed.
-- Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges, then runs `node scripts/pr-conflicts.ts` to find the open pull requests that now conflict with `main`.
+- Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes. After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
 
@@ -83,7 +89,7 @@ $ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag com
 
 In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. Then merge it.
 
-On the merged `main`, tag the release and publish it. The notes list the pull requests merged since the previous release:
+Right after the merge, tag the merged `main` and publish the release: until then, INSTALL.md names a tag that doesn't exist. The notes list the pull requests merged since the previous release:
 
 ```console
 $ git switch main && git pull
@@ -91,6 +97,8 @@ $ git tag v0.2.0
 $ git push origin v0.2.0
 $ gh release create v0.2.0 --generate-notes
 ```
+
+When a release turns out to be faulty, say so at the top of the notes of the release that fixes it: owners who already run the faulty one hear only of new releases.
 
 ## API spec
 

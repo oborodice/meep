@@ -18,6 +18,8 @@ function findDatabaseId(shell: Shell, name: string): string | undefined {
 
 export function deploy(shell: Shell, name: string): void {
   const migrate = (id: string) => runOrThrow(shell, "cf", ["d1", "migrations", "apply", id]);
+  // どのリリースを動かしているかを、後から Cloudflare で見分けるための印(リリースでなければ、近いタグとコミット)
+  const release = shell.read("git", ["describe", "--tags", "--always"]);
   runOrThrow(shell, "npm", ["run", "build"]);
   const existing = findDatabaseId(shell, name);
   if (existing) migrate(existing);
@@ -28,6 +30,8 @@ export function deploy(shell: Shell, name: string): void {
     "production",
     "--secrets-file",
     ".dev.vars.production",
+    "--tag",
+    release,
   ]);
   if (existing) return;
   const created = findDatabaseId(shell, name);
