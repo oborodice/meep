@@ -1,6 +1,6 @@
 # Rules for every specialist
 
-The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings.
+The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses.
 
 When a person started the specialist directly, audit the checkout you are in and report to them. Nobody has checked the findings then; say so.
 

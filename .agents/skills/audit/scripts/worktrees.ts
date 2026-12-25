@@ -1,5 +1,5 @@
-// 監査のエージェントが1つずつ使う worktree を、どれも同じコミットに作り、終わったら消す。
-// 監査は何もコミットしないので、ブランチは作らない
+// 監査のエージェント(とレビューのエージェント。review-pr)が1つずつ使う worktree を、どれも同じコミットに作り、終わったら消す。
+// どちらも何もコミットしないので、ブランチは作らない
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";

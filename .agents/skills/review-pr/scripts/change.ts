@@ -1,0 +1,155 @@
+// レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む
+import { failureText } from "../../../../scripts/failure.ts";
+import type { Shell } from "../../../../scripts/shell.ts";
+import { type CodeFile, isCode, isTest, type ReadFile } from "../../audit/scripts/code-files.ts";
+
+// git diff に渡す2つのコミット: 分かれたところと、変更の最後
+export type Commits = [from: string, to: string];
+
+interface Change {
+  commits: Commits;
+  origin: string;
+}
+
+export interface ChangedFile {
+  path: string;
+  // 足した行と消した行。コメントだけの行は入らない
+  lines: string[];
+}
+
+interface PullRequest {
+  baseRefName: string;
+  baseRefOid: string;
+  headRefOid: string;
+  isCrossRepository: boolean;
+  author: { is_bot: boolean; login: string };
+}
+
+const NEEDS_ORIGIN =
+  "look whether the branch is still there, and whether `origin` here is the repository on GitHub";
+const NEEDS_HISTORY = "in a shallow clone, first run: git fetch --unshallow origin";
+
+// git の言葉だけでは、何が足りないか分からないことのあるコマンド。考えられるわけ(hint)を添えて投げる
+function readOrExplain(shell: Shell, args: string[], hint: string): string {
+  try {
+    return shell.read("git", args);
+  } catch (error) {
+    throw new Error(`${failureText(error)}\n${hint}`);
+  }
+}
+
+const mergeBase = (shell: Shell, base: string, head: string): string =>
+  readOrExplain(shell, ["merge-base", base, head], NEEDS_HISTORY);
+
+export function fromPullRequest(shell: Shell, pr: string): Change {
+  const fields = "baseRefName,baseRefOid,headRefOid,isCrossRepository,author";
+  const { baseRefName, baseRefOid, headRefOid, isCrossRepository, author } = JSON.parse(
+    shell.read("gh", ["pr", "view", pr, "--json", fields]),
+  ) as PullRequest;
+  // refs/ から書く: - で始まる名前のブランチを、git のオプションと読ませない
+  const refs = [`refs/heads/${baseRefName}`, `refs/pull/${pr}/head`];
+  readOrExplain(shell, ["fetch", "-q", "origin", ...refs], NEEDS_ORIGIN);
+  // このリポジトリにブランチを作れるのは、書き込める人とボットだけ。ボットの PR は、外のパッケージのコードを運ぶ
+  const outside = isCrossRepository || author.is_bot;
+  return {
+    commits: [mergeBase(shell, baseRefOid, headRefOid), headRefOid],
+    origin: `Pull request #${pr} by ${author.login}, ${
+      outside ? 'from OUTSIDE: see "From outside" in the skill before you go on' : "from inside"
+    }`,
+  };
+}
+
+export function fromBranch(shell: Shell, base: string): Change {
+  // コミットしていない変更は差分に入らない。気づかずに見ないまま終わらせない
+  if (shell.read("git", ["status", "--porcelain", "--untracked-files=normal"]) !== "") {
+    throw new Error(
+      "there are uncommitted changes, which the review would miss: whoever made them commits them first",
+    );
+  }
+  const from = readOrExplain(
+    shell,
+    ["rev-parse", "--verify", `origin/${base}`],
+    `run git fetch origin, then ${NEEDS_ORIGIN}`,
+  );
+  const to = shell.read("git", ["rev-parse", "--verify", "HEAD"]);
+  return {
+    commits: [mergeBase(shell, from, to), to],
+    origin: "The branch checked out here",
+  };
+}
+
+// 変更した人が、レビューの前に理由を書いておくところ。コミットには入らず、作業ツリーごとに分かれる
+export const DECISIONS_FILE = "review-decisions.md";
+
+function readIfThere(readFile: ReadFile, path: string): string {
+  try {
+    return readFile(path);
+  } catch {
+    return "";
+  }
+}
+
+// なぜそう変えたか。PR なら説明文、まだ PR のないブランチなら、変更した人が書いたファイル
+export function readDecisions(shell: Shell, readFile: ReadFile, pr?: string): string {
+  const path = shell.read("git", ["rev-parse", "--git-path", DECISIONS_FILE]);
+  const decisions =
+    pr === undefined
+      ? readIfThere(readFile, path)
+      : shell.read("gh", ["pr", "view", pr, "--json", "body", "--jq", ".body"]);
+  if (decisions.trim() !== "") return decisions;
+  const place = pr === undefined ? path : `the description of #${pr}`;
+  throw new Error(`the author wrote down no decisions in ${place}`);
+}
+
+// # と -- で始まるコメント(YAML、SQL)は知らない。行で選ぶ見出しは、そのファイルを読まない
+const COMMENT = /^\s*(?:\/\/|\/?\*|<!--)/;
+// コメントだけの行か。文書と CSS では、* で始まる行も本文なので、コメントも残す
+export const isCommentLine = (path: string, line: string): boolean =>
+  !/\.(?:md|css)$/.test(path) && COMMENT.test(line);
+
+// 読む人の git の設定で、出力が変わらないようにする
+const PLAIN = ["diff", "--no-relative", "--no-ext-diff", "--no-textconv", "--no-color"];
+// 名前を変えたファイルは、消したものと足したものに分ける。前の場所と後の場所の、どちらの項目も当てるため
+const DIFF = [...PLAIN, "--no-renames"];
+
+const changedPaths = (shell: Shell, commits: Commits, options: string[] = []): string[] =>
+  shell
+    .read("git", [...DIFF, "--name-only", "-z", ...options, ...commits])
+    .split("\0")
+    .filter((path) => path !== "");
+
+export function changedFiles(shell: Shell, commits: Commits): ChangedFile[] {
+  return changedPaths(shell, commits).map((path) => {
+    // コードは、git がバイナリと見なすもの(NUL の入ったもの)も、行を読む。読めなければ、黙って項目が減る
+    const options = isCode(path) ? ["-U0", "--text"] : ["-U0"];
+    const file = `:(literal,top)${path}`;
+    const patch = shell.read("git", [...DIFF, ...options, ...commits, "--", file]);
+    const text = patch.split("\n");
+    const hunks = text.slice(text.findIndex((line) => line.startsWith("@@")));
+    const lines = hunks.filter((line) => /^[+-]/.test(line)).map((line) => line.slice(1));
+    return { path, lines: lines.filter((line) => !isCommentLine(path, line)) };
+  });
+}
+
+// 変わったコード(テストを除く)の、変更の前と後の中身
+export function changedCode(
+  shell: Shell,
+  commits: Commits,
+): { before: CodeFile[]; after: CodeFile[] } {
+  // あるファイルだけを読む: 足したファイル(a)は前になく、消したファイル(d)は後にない
+  const read = (commit: string, without: string): CodeFile[] =>
+    changedPaths(shell, commits, [`--diff-filter=${without}`])
+      .filter((path) => isCode(path) && !isTest(path))
+      .map((path) => ({ path, source: shell.read("git", ["show", `${commit}:${path}`]) }));
+  const [from, to] = commits;
+  return { before: read(from, "a"), after: read(to, "d") };
+}
+
+// レビューする人が読む差分の文字数。道具が書いたファイルは、読むものに数えない。
+// openapi.yml も道具が書くが、監査の項目が読むので数える
+export function diffSize(shell: Shell, commits: Commits): number {
+  const generated = [":(top,exclude)package-lock.json", ":(top,exclude)migrations/meta"];
+  // 名前を変えただけのファイルは、見出しだけになるように数える
+  const options = ["--find-renames", "-U3"];
+  return shell.read("git", [...PLAIN, ...options, ...commits, "--", ":(top)", ...generated]).length;
+}

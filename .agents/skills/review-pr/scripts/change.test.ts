@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import {
+  changedCode,
+  changedFiles,
+  type Commits,
+  diffSize,
+  fromBranch,
+  fromPullRequest,
+  readDecisions,
+} from "./change.ts";
+
+const COMMITS: Commits = ["aaa", "bbb"];
+const DIFF = "git diff --no-relative --no-ext-diff --no-textconv --no-color";
+const LIST = `${DIFF} --no-renames --name-only -z`;
+const listOf = (...paths: string[]) => paths.map((path) => `${path}\0`).join("");
+
+describe("fromPullRequest", () => {
+  const FETCH = "git fetch -q origin refs/heads/next refs/pull/7/head";
+  const inside = {
+    baseRefName: "next",
+    baseRefOid: "base",
+    headRefOid: "head",
+    isCrossRepository: false,
+    author: { is_bot: false, login: "someone" },
+  };
+  const bot = { is_bot: true, login: "app/dependabot" };
+  const read = (pr: typeof inside, fails: string[] = []) => {
+    const shell = fakeShell(fails, {
+      "gh pr view 7": JSON.stringify(pr),
+      "git merge-base": "fork",
+    });
+    return { change: fromPullRequest(shell, "7"), ran: shell.ran };
+  };
+
+  it("分かれたところと、PR の最後のコミットを返す。どちらも先に取ってくる", () => {
+    const { change, ran } = read(inside);
+    expect(change).toEqual({
+      commits: ["fork", "head"],
+      origin: "Pull request #7 by someone, from inside",
+    });
+    // 頼まない項目は、gh の答えに入らない
+    const fields = "baseRefName,baseRefOid,headRefOid,isCrossRepository,author";
+    expect(ran).toEqual([`gh pr view 7 --json ${fields}`, FETCH, "git merge-base base head"]);
+  });
+
+  it.each([
+    ["別のリポジトリからの PR", { ...inside, isCrossRepository: true }],
+    ["ボットの PR", { ...inside, author: bot }],
+    ["別のリポジトリからの、ボットの PR", { ...inside, isCrossRepository: true, author: bot }],
+  ])("%sは、外からのものだと知らせる", (_, pr) => {
+    expect(read(pr).change.origin).toContain("from OUTSIDE");
+  });
+
+  it.each([
+    ["取ってこられない", FETCH, "`origin`"],
+    ["分かれたところがない", "git merge-base base head", "--unshallow"],
+  ])("%sなら、git の言葉に、考えられるわけを添えて投げる", (_, command, hint) => {
+    expect(() => read(inside, [command])).toThrow(new RegExp(`^failed: ${command}\\n.*${hint}`));
+  });
+});
+
+describe("fromBranch", () => {
+  const ORIGIN = "git rev-parse --verify origin/next";
+  const read = (fails: string[] = [], status = "") =>
+    fromBranch(
+      fakeShell(fails, {
+        "git status --porcelain --untracked-files=normal": status,
+        [ORIGIN]: "base",
+        "git rev-parse --verify HEAD": "head",
+        "git merge-base base head": "fork",
+      }),
+      "next",
+    );
+
+  it("origin のブランチから分かれたところと、今のコミットを返す", () => {
+    expect(read().commits).toEqual(["fork", "head"]);
+  });
+
+  it("コミットしていない変更があれば投げる", () => {
+    expect(() => read([], " M a.ts")).toThrow("uncommitted changes");
+  });
+
+  it("origin にブランチがなければ、git の言葉に、考えられるわけを添えて投げる", () => {
+    expect(() => read([ORIGIN])).toThrow(/^failed: .*\n.*`origin`/);
+  });
+});
+
+describe("readDecisions", () => {
+  const shell = fakeShell([], {
+    "git rev-parse --git-path": "/git/review-decisions.md",
+    "gh pr view 7": "\n",
+    "gh pr view 8": "why",
+  });
+  const missing = () => {
+    throw new Error("ENOENT");
+  };
+
+  it("PR の説明文を返す", () => {
+    expect(readDecisions(shell, missing, "8")).toBe("why");
+  });
+
+  it.each([
+    ["ファイルがない", missing, undefined, "/git/review-decisions.md"],
+    ["ファイルが空", () => " \n", undefined, "/git/review-decisions.md"],
+    ["PR の説明文が空", missing, "7", "the description of #7"],
+  ])("%sなら、何も書いていないことと、読んだ場所を投げる", (_, readFile, pr, place) => {
+    expect(() => readDecisions(shell, readFile, pr)).toThrow(
+      `the author wrote down no decisions in ${place}`,
+    );
+  });
+});
+
+describe("changedFiles", () => {
+  const linesOf = (path: string, ...lines: string[]) => {
+    const patch = [`--- a/${path}`, `+++ b/${path}`, "@@ -1 +1 @@", ...lines].join("\n");
+    const shell = fakeShell([], { [LIST]: listOf(path), [DIFF]: patch });
+    return changedFiles(shell, COMMITS)[0].lines;
+  };
+
+  it("変わったファイルごとに、足した行と消した行を、変わったところ全部から返す。差分の見出しと @@ の行は入れない", () => {
+    const lines = ["-  old", "+  new", "@@ -9 +9 @@", "---last"];
+    expect(linesOf("a.ts", ...lines)).toEqual(["  old", "  new", "--last"]);
+  });
+
+  it("コメントだけの行は入れない。行の途中のコメントと // は残す", () => {
+    const comments = ["+  // a", "+/* a */", "+ * a", "+  <!-- a -->"];
+    const code = ['+go("https://a.example");', "+a(); // b"];
+    expect(linesOf("a.ts", ...comments, ...code)).toEqual(code.map((line) => line.slice(1)));
+  });
+
+  it("文書と CSS では、* で始まる行も返す", () => {
+    expect(linesOf("a.css", "+*:focus {}")).toEqual(["*:focus {}"]);
+    expect(linesOf("a.md", "+* `npm ci`")).toEqual(["* `npm ci`"]);
+  });
+
+  it("名前に記号や空白のあるファイルも、そのファイルだけの差分を読む。コードは、いつも文字として読む", () => {
+    const shell = fakeShell([], { [LIST]: listOf("a [1]*.ts", "b.png") });
+    changedFiles(shell, COMMITS);
+    expect(shell.ran).toEqual([
+      `${LIST} aaa bbb`,
+      `${DIFF} --no-renames -U0 --text aaa bbb -- :(literal,top)a [1]*.ts`,
+      `${DIFF} --no-renames -U0 aaa bbb -- :(literal,top)b.png`,
+    ]);
+  });
+});
+
+describe("changedCode", () => {
+  it("足したファイルは前から、消したファイルは後から読まない", () => {
+    const shell = fakeShell([], {
+      [`${LIST} --diff-filter=a aaa bbb`]: listOf("gone.ts", "kept.svelte"),
+      [`${LIST} --diff-filter=d aaa bbb`]: listOf("kept.svelte", "new.ts"),
+      "git show aaa:": "before",
+      "git show bbb:": "after",
+    });
+    expect(changedCode(shell, COMMITS)).toEqual({
+      before: [
+        { path: "gone.ts", source: "before" },
+        { path: "kept.svelte", source: "before" },
+      ],
+      after: [
+        { path: "kept.svelte", source: "after" },
+        { path: "new.ts", source: "after" },
+      ],
+    });
+  });
+
+  it("テスト・型だけのもの・コードでないものは、読まない", () => {
+    const others = listOf("a.test.ts", "test/a.ts", "a.d.ts", "README.md");
+    expect(changedCode(fakeShell([], { [LIST]: others }), COMMITS)).toEqual({
+      before: [],
+      after: [],
+    });
+  });
+});
+
+it("diffSize は、道具が書いたファイルを除いた差分の文字数を返す", () => {
+  const generated = ":(top,exclude)package-lock.json :(top,exclude)migrations/meta";
+  const shell = fakeShell([], {
+    [`${DIFF} --find-renames -U3 aaa bbb -- :(top) ${generated}`]: "12345",
+  });
+  expect(diffSize(shell, COMMITS)).toBe(5);
+});
