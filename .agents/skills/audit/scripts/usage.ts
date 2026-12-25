@@ -18,6 +18,10 @@ type Method = (...args: unknown[]) => unknown;
 type Methods = Record<string | symbol, unknown>;
 // D1 の答えに付く、読んだ・書いた行の数
 type Answer = { meta: { rows_read: number; rows_written: number } };
+interface Database {
+  prepare(sql: string): object;
+  batch(statements: object[]): Promise<Answer[]>;
+}
 
 // 名前が replaced にあればそれを、なければ本物を返す。本物は、包んだものから呼ばれると動かないため、つなぎ直して渡す
 function wrap(real: object, replaced: (name: string) => Method | undefined): object {
@@ -30,18 +34,8 @@ function wrap(real: object, replaced: (name: string) => Method | undefined): obj
   });
 }
 
-// env の DB と IMAGES を、数えるものに替えて返す。usage は、使うたびに増える
-export function countUsage<E extends { DB: object; IMAGES: object }>(
-  env: E,
-): { env: E; usage: Usage } {
-  const usage: Usage = {
-    queries: 0,
-    statements: 0,
-    rowsRead: 0,
-    rowsWritten: 0,
-    uncounted: [],
-    r2: {},
-  };
+// D1 を、問い合わせのたびに usage に足すもので包む
+function countD1(db: Database, usage: Usage): object {
   const addRows = ({ meta }: Answer) => {
     usage.rowsRead += meta.rows_read;
     usage.rowsWritten += meta.rows_written;
@@ -83,11 +77,7 @@ export function countUsage<E extends { DB: object; IMAGES: object }>(
     return statement;
   }
 
-  const db = env.DB as {
-    prepare(sql: string): object;
-    batch(statements: object[]): Promise<Answer[]>;
-  };
-  const replacedInDb: Record<string, Method> = {
+  const replaced: Record<string, Method> = {
     prepare: (sql) => wrapStatement(db.prepare(sql as string), sql as string),
     batch: async (statements) => {
       const real = (statements as object[]).map((statement) => realOf.get(statement)!);
@@ -98,18 +88,34 @@ export function countUsage<E extends { DB: object; IMAGES: object }>(
       return answers;
     },
   };
-  const bucket = env.IMAGES as Methods;
-  const countOperation =
-    (name: string): Method =>
-    (...args) => {
-      usage.r2[name] = (usage.r2[name] ?? 0) + 1;
-      return (bucket[name] as Method).apply(bucket, args);
-    };
+  return wrap(db, (name) => replaced[name]);
+}
+
+// R2 を、操作のたびに usage に足すもので包む
+function countR2(bucket: Methods, usage: Usage): object {
+  return wrap(bucket, (name) => (...args) => {
+    usage.r2[name] = (usage.r2[name] ?? 0) + 1;
+    return (bucket[name] as Method).apply(bucket, args);
+  });
+}
+
+// env の DB と IMAGES を、数えるものに替えて返す。usage は、使うたびに増える
+export function countUsage<E extends { DB: object; IMAGES: object }>(
+  env: E,
+): { env: E; usage: Usage } {
+  const usage: Usage = {
+    queries: 0,
+    statements: 0,
+    rowsRead: 0,
+    rowsWritten: 0,
+    uncounted: [],
+    r2: {},
+  };
   return {
     env: {
       ...env,
-      DB: wrap(env.DB, (name) => replacedInDb[name]),
-      IMAGES: wrap(env.IMAGES, countOperation),
+      DB: countD1(env.DB as Database, usage),
+      IMAGES: countR2(env.IMAGES as Methods, usage),
     },
     usage,
   };

@@ -20,6 +20,8 @@ Lists what the built app uses that the oldest browsers promised in ${REQUIREMENT
 the version that brings it. Build the app before.
 Fetches MDN's compatibility data (about 20 MB) into <folder>: version ${DATA_VERSION}, unless --data names another.`;
 
+type ReadFile = (path: string) => string;
+
 const TITLES: Record<Kind, string> = {
   selector: "Selectors: an older browser drops the whole rule, with the selectors beside them",
   "at-rule": "At-rules: an older browser drops what is inside",
@@ -48,6 +50,20 @@ interface Source {
   path: string;
   text: string;
 }
+
+// ビルドした CSS と JavaScript の中身
+function readBuild(paths: string[], readFile: ReadFile) {
+  const textsOf = (extension: string) =>
+    paths.filter((path) => path.endsWith(extension)).map(readFile);
+  const styles = textsOf(".css");
+  if (styles.length === 0) throw new Error("The build holds no CSS");
+  return { styles, scripts: textsOf(".js") };
+}
+
+const readSources = (shell: Shell, readFile: ReadFile): Source[] =>
+  codeFiles(shell)
+    .filter((path) => /^(src|shared|sw)\//.test(path) && !isTest(path))
+    .map((path) => ({ path, text: readFile(path) }));
 
 // 多くのファイルにあっても、初めの所が分かればよい
 const SHOWN_PLACES = 3;
@@ -79,10 +95,22 @@ function isOwnName({ what, where: name }: Lack, sources: Source[]): boolean {
   return what === `.${name}` && sources.some(({ text }) => declared.test(text));
 }
 
+// 1つの名前は、いくつのファイルに分かれていても、1度だけにする
+const onceEach = (lacks: Lack[]): Lack[] => [
+  ...new Map(lacks.map((lack) => [lack.what, lack])).values(),
+];
+
+function printOwnNames(lacks: Lack[]): void {
+  const names = lacks.map(({ what, browsers }) => `${what} [${browsers.join(", ")}]`).sort();
+  console.log(
+    `Names that the app gives to things of its own as well: ${names.join("; ") || "none"}`,
+  );
+}
+
 export function main(
   args: string[],
   shell: Shell,
-  readFile = (path: string) => readFileSync(path, "utf8"),
+  readFile: ReadFile = (path) => readFileSync(path, "utf8"),
   listOutput = () => {
     const output = findOutput(".", 0);
     return readdirSync(output, { recursive: true, encoding: "utf8" }).map((path) =>
@@ -98,38 +126,26 @@ export function main(
   if ("help" in read) return showUsage(USAGE, read);
   try {
     const oldest = oldestBrowsers(readFile(REQUIREMENTS));
-    const built = listOutput();
-    const styles = built.filter((path) => path.endsWith(".css"));
-    const scripts = built.filter((path) => path.endsWith(".js"));
-    if (styles.length === 0) throw new Error("The build holds no CSS");
+    const { styles, scripts } = readBuild(listOutput(), readFile);
     const folder = resolve(read.positionals[0]);
     const data = fetchCompatData(shell, folder, read.values.data, readFile);
-    const sources = codeFiles(shell)
-      .filter((path) => /^(src|shared|sw)\//.test(path) && !isTest(path))
-      .map((path) => ({ path, text: readFile(path) }));
+    const sources = readSources(shell, readFile);
 
-    const found = styles.map((path) => lacksInCss(readFile(path), data, oldest));
-    // 1つの名前は、いくつのファイルに分かれていても、1度だけ挙げる
-    const names = new Map(
-      scripts
-        .flatMap((path) => lacksInScript(readFile(path), data, oldest))
-        .map((lack) => [lack.what, lack]),
+    const inStyles = styles.map((css) => lacksInCss(css, data, oldest));
+    const inScripts = onceEach(scripts.flatMap((script) => lacksInScript(script, data, oldest)));
+    const { own = [], builtIn = [] } = Object.groupBy(inScripts, (lack) =>
+      isOwnName(lack, sources) ? "own" : "builtIn",
     );
-    const [own, named] = [true, false].map((isOwn) =>
-      [...names.values()].filter((lack) => isOwnName(lack, sources) === isOwn),
-    );
+
     const promised = Object.entries(oldest).map((browser) => browser.join(" "));
     console.log(`Compared with ${promised.join(", ")}`);
     printLacks([
-      ...found.flatMap(({ lacks }) => lacks),
-      ...named.map((lack) => ({ ...lack, where: placesOf(lack, sources) })),
+      ...inStyles.flatMap(({ lacks }) => lacks),
+      ...builtIn.map((lack) => ({ ...lack, where: placesOf(lack, sources) })),
     ]);
-    const shared = own.map(({ what, browsers }) => `${what} [${browsers.join(", ")}]`).sort();
-    console.log(
-      `Names that the app gives to things of its own as well: ${shared.join("; ") || "none"}`,
-    );
-    const unknown = [...new Set(found.flatMap(({ unknown }) => unknown))];
-    console.log(`CSS properties that the data doesn't know: ${unknown.join(", ") || "none"}`);
+    printOwnNames(own);
+    const unknown = new Set(inStyles.flatMap(({ unknown }) => unknown));
+    console.log(`CSS properties that the data doesn't know: ${[...unknown].join(", ") || "none"}`);
     return 0;
   } catch (error) {
     printFailure(error);

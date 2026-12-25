@@ -141,41 +141,46 @@ const ranBefore = (folder: string, start: string) =>
     .split("\n")
     .filter((line) => line.startsWith(start)).length;
 
-export function main(
-  [folder, real, ...args]: string[],
-  shell: Shell,
-  env: Record<string, string | undefined> = process.env,
-): number {
-  if (folder === undefined || real === undefined) return showUsage(USAGE, { help: false });
-  const line = [basename(real), ...args].join(" ");
-  const chosen = (name: string) => {
+// 動いたコマンドの記録に、1行足す
+const record = (folder: string, text: string) => appendFileSync(commandsFile(folder), `${text}\n`);
+
+type Env = Record<string, string | undefined>;
+
+// line のコマンドに起こすことを、環境変数の名前で返す
+function chosenFor(line: string, folder: string, env: Env): Set<string> {
+  const isChosen = (name: string) => {
     const start = env[name];
     if (start === undefined || !line.startsWith(start)) return false;
     return env[NTH_ENV] === undefined || Number(env[NTH_ENV]) === ranBefore(folder, start) + 1;
   };
+  return new Set([FAIL_ENV, FAIL_AFTER_ENV, SKIP_ENV, ANSWER_NO_ENV].filter(isChosen));
+}
+
+export function main(
+  [folder, real, ...args]: string[],
+  shell: Shell,
+  env: Env = process.env,
+): number {
+  if (folder === undefined || real === undefined) return showUsage(USAGE, { help: false });
+  const line = [basename(real), ...args].join(" ");
   // 何番目かは、今回を書き残す前に数える
-  const [fails, failsAfter, skips, answersNo] = [
-    FAIL_ENV,
-    FAIL_AFTER_ENV,
-    SKIP_ENV,
-    ANSWER_NO_ENV,
-  ].map(chosen);
-  const record = (text: string) => appendFileSync(commandsFile(folder), `${text}\n`);
-  record(line);
+  const chosen = chosenFor(line, folder, env);
+  record(folder, line);
   try {
-    if (fails) {
-      record(`${MADE_TO}made to fail`);
+    if (chosen.has(FAIL_ENV)) {
+      record(folder, `${MADE_TO}made to fail`);
       console.error(`(made to fail) ${line}`);
       return 1;
     }
-    if (skips) {
-      record(`${MADE_TO}skipped, as if it had gone well`);
+    if (chosen.has(SKIP_ENV)) {
+      record(folder, `${MADE_TO}skipped, as if it had gone well`);
       return 0;
     }
-    if (answersNo) record(`${MADE_TO}run in a terminal, with No to whatever it asked`);
+    const answersNo = chosen.has(ANSWER_NO_ENV);
+    if (answersNo) record(folder, `${MADE_TO}run in a terminal, with No to whatever it asked`);
     const succeeded = act(folder, real, args, answersNo ? answeringNo(shell) : shell);
-    if (failsAfter) {
-      record(`${MADE_TO}done, but made to look failed`);
+    if (chosen.has(FAIL_AFTER_ENV)) {
+      record(folder, `${MADE_TO}done, but made to look failed`);
       console.error(`(made to fail after it was done) ${line}`);
       return 1;
     }

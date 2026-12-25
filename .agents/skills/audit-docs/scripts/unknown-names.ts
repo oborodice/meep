@@ -4,7 +4,7 @@ import { posix } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { linesOutsideBlocks, readDocuments } from "./documents.ts";
+import { linesOutsideBlocks, readDocuments, type Document } from "./documents.ts";
 
 const USAGE = `usage: node .claude/skills/audit-docs/scripts/unknown-names.ts [<document>…]
 Lists the names in \`backticks\` and the app's words in 「brackets」 that stand nowhere outside the documents,
@@ -46,8 +46,11 @@ function isPath(files: string[], from: string, name: string): boolean {
   );
 }
 
-// 文書の外にない名前を、1つの言及から取り出す関数を返す。文書の外は、ここで1度だけ読む
-function unknownNameFinder(shell: Shell, readFile: (path: string) => string) {
+// from の文書の1つの言及から、文書の外にない名前を取り出す
+type UnknownNames = (from: string, mention: Mention) => string[];
+
+// 文書の外は、ここで1度だけ読む
+function unknownNameFinder(shell: Shell, readFile: (path: string) => string): UnknownNames {
   // .claude/skills/ は .agents/skills/ へのリンク
   const files = shell
     .read("git", ["ls-files"])
@@ -71,10 +74,21 @@ function unknownNameFinder(shell: Shell, readFile: (path: string) => string) {
     looksLikePath(name)
       ? names.has(name)
       : (name.match(WORD) ?? []).every((word) => words.has(word));
-  return (from: string, { text, label }: Mention): string[] => {
+  return (from, { text, label }) => {
     if (label) return appText.includes(text) ? [] : [text];
     return (text.match(NAME) ?? []).filter((name) => !inCode(name) && !isPath(files, from, name));
   };
+}
+
+// 文書の中の、文書の外にない名前を挙げる言及を、1行ずつにする
+function unknownMentions({ path, text }: Document, unknownIn: UnknownNames): string[] {
+  return mentionsOf(text).flatMap((mention) => {
+    const unknown = unknownIn(path, mention);
+    if (unknown.length === 0) return [];
+    const shown = mention.label ? `「${mention.text}」` : `\`${mention.text}\``;
+    const parts = unknown[0] === mention.text ? "" : ` (${unknown.join(", ")})`;
+    return [`${path}:${mention.line}: ${shown}${parts}`];
+  });
 }
 
 export function main(
@@ -86,18 +100,10 @@ export function main(
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
     const unknownIn = unknownNameFinder(shell, readFile);
-    let count = 0;
-    for (const { path, text } of readDocuments(shell, parsed.positionals, readFile)) {
-      for (const mention of mentionsOf(text)) {
-        const unknown = unknownIn(path, mention);
-        if (unknown.length === 0) continue;
-        count += 1;
-        const shown = mention.label ? `「${mention.text}」` : `\`${mention.text}\``;
-        const parts = unknown[0] === mention.text ? "" : ` (${unknown.join(", ")})`;
-        console.log(`${path}:${mention.line}: ${shown}${parts}`);
-      }
-    }
-    console.log(`${count} mentions of a name that stands nowhere outside the documents.`);
+    const documents = readDocuments(shell, parsed.positionals, readFile);
+    const lines = documents.flatMap((document) => unknownMentions(document, unknownIn));
+    for (const line of lines) console.log(line);
+    console.log(`${lines.length} mentions of a name that stands nowhere outside the documents.`);
     return 0;
   } catch (error) {
     printFailure(error);

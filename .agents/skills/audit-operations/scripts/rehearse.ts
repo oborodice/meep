@@ -145,19 +145,18 @@ function rehearse(shell: Shell, folder: string, command: string[], flags: Flags,
   }
 }
 
+// 起こすことと、その番号・リリースの組み合わせが、USAGE のとおりか
+function fits(flags: Flags, [, action, ...rest]: string[]): boolean {
+  if (flags.nth !== undefined && !(failing(flags) && /^[1-9]\d*$/.test(flags.nth))) return false;
+  if (action === "start") return rest.length === 1 && Object.keys(flags).length === 0;
+  return (action === "deploy" && rest.length === 0) || (action === "update" && rest.length === 1);
+}
+
 export function main(args: string[], shell: Shell, run: Run = npm): number {
   const string = { type: "string" } as const;
   const parsed = readArgs(
     { fail: string, "fail-after": string, skip: string, "answer-no": string, nth: string },
-    ({ values, positionals: [, action, ...rest] }) => {
-      if (values.nth !== undefined && !(failing(values) && /^[1-9]\d*$/.test(values.nth))) {
-        return false;
-      }
-      if (action === "start") return rest.length === 1 && Object.keys(values).length === 0;
-      return (
-        (action === "deploy" && rest.length === 0) || (action === "update" && rest.length === 1)
-      );
-    },
+    ({ values, positionals }) => fits(values, positionals),
     args,
   );
   if ("help" in parsed) return showUsage(USAGE, parsed);
