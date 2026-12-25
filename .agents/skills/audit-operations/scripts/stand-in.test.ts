@@ -38,7 +38,7 @@ afterEach(() => rmSync(folder, { recursive: true }));
 const commands = () => readFileSync(commandsFile(folder), "utf8");
 // 渡した名前の D1 があるアカウントにする
 const putDatabases = (...databases: string[]) =>
-  writeAccount(folder, { workers: [], databases, buckets: [], deployed: null });
+  writeAccount(folder, { ...readAccount(folder), databases });
 // 本物の cf を動かしたコマンドの、cf に渡した引数
 const toRealCf = (ran: string[]) => ran.map((line) => line.split("node_modules/cf/bin/cf ")[1]);
 
@@ -76,6 +76,8 @@ it("手で書いたアカウントに足りないものは、まだないとみ�
     databases: ["meep"],
     buckets: [],
     deployed: null,
+    deployments: 0,
+    lastDeployedFrom: "wrangler",
   });
 });
 
@@ -87,14 +89,17 @@ it("D1 の一覧は、本物と同じく、名前の一部が当たるものを�
   expect(console.log).toHaveBeenLastCalledWith(JSON.stringify([{ uuid: ID, name: "meep-work" }]));
 });
 
-it("マイグレーションは、手元の、D1 ごとの置き場所に当てる", () => {
-  putDatabases("meep-work");
-  const shell = fakeShell([]);
-  main([folder, "cf", "d1", "migrations", "apply", ID], shell, {});
-  expect(toRealCf(shell.ran)).toEqual([
-    `d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --persist-to ${join(folder, "account/meep-work")}`,
-  ]);
-});
+it.each(["apply", "list"])(
+  "マイグレーションの %s は、手元の、D1 ごとの置き場所に対して動かす",
+  (action) => {
+    putDatabases("meep-work");
+    const shell = fakeShell([]);
+    main([folder, "cf", "d1", "migrations", action, ID], shell, {});
+    expect(toRealCf(shell.ran)).toEqual([
+      `d1 migrations ${action} 00000000-0000-4000-8000-000000000001 --local --persist-to ${join(folder, "account/meep-work")}`,
+    ]);
+  },
+);
 
 it("2つある D1 は、ID で見分け、渡された引数も本物に渡す", () => {
   putDatabases("meep-work", "meep");
@@ -108,6 +113,19 @@ it("マイグレーションが落ちたら、失敗する", () => {
   putDatabases("meep");
   const shell = { ...fakeShell([]), run: () => false };
   expect(main([folder, "cf", "d1", "migrations", "apply", ID], shell, {})).toBe(1);
+});
+
+it("デプロイの一覧は、デプロイのたびに変わる ID を返し、Worker がなければ失敗する", () => {
+  const list = [folder, "cf", "workers", "deployments", "list", "--worker", "meep", "--quiet"];
+  writeAccount(folder, { ...readAccount(folder), workers: ["other"] });
+  expect(main(list, fakeShell([]), {})).toBe(1);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining('"code":10007'));
+  const idAfter = (deployments: number) => {
+    writeAccount(folder, { ...readAccount(folder), workers: ["meep"], deployments });
+    expect(main(list, fakeShell([]), {})).toBe(0);
+    return JSON.parse(vi.mocked(console.log).mock.lastCall![0]).deployments[0].id;
+  };
+  expect(idAfter(1)).not.toBe(idAfter(2));
 });
 
 it("ない D1 にマイグレーションを当てようとしたら、失敗する", () => {

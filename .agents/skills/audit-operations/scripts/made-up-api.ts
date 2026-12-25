@@ -75,6 +75,13 @@ interface Answer {
 const found = (isThere: boolean, result: unknown, notFound: number): Answer =>
   isThere ? { result } : { notFound };
 
+// commit の版が本番に出た
+function markDeployed(account: Account, commit: string): void {
+  account.deployed = commit;
+  account.deployments += 1;
+  account.lastDeployedFrom = "wrangler";
+}
+
 // 作ったものは account に足し、本番に出た版は、写しで取り出してあるコミット(commit)にする。
 // 知らない呼び出しには undefined を返す
 function answer({ line, json }: Call, account: Account, commit: string): Answer | undefined {
@@ -85,7 +92,7 @@ function answer({ line, json }: Call, account: Account, commit: string): Answer 
   const isDeployed = workers.includes(name);
   switch (route) {
     case "GET workers services *": {
-      const script = { tag: "made-up", last_deployed_from: "wrangler" };
+      const script = { tag: "made-up", last_deployed_from: account.lastDeployedFrom };
       return found(isDeployed, { default_environment: { script } }, 10090);
     }
     case "GET workers scripts * deployments": {
@@ -119,13 +126,13 @@ function answer({ line, json }: Call, account: Account, commit: string): Answer 
     // 初めてのデプロイ
     case "PUT workers scripts *":
       if (!isDeployed) workers.push(name);
-      account.deployed = commit;
+      markDeployed(account, commit);
       return { result: { deployment_id: VERSION_ID, startup_time_ms: 1 } };
     // 2回目から
     case "POST workers scripts * versions":
       return { result: { id: VERSION_ID, resources: { script: {} }, startup_time_ms: 1 } };
     case "POST workers scripts * deployments":
-      account.deployed = commit;
+      markDeployed(account, commit);
       return { result: {} };
     case "PATCH workers scripts * script-settings":
     case "PUT workers scripts * schedules":

@@ -39,7 +39,7 @@ $ npm run deploy
 - For `PASSPHRASE`, use a long, hard-to-guess phrase: there is no second factor, so apart from a limit on wrong attempts, only the phrase keeps others out. Generate `API_TOKEN` with `openssl rand -hex 32`.
 - To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now, also when you keep `meep`: [nothing else on your account may use the name](#settings-appconfiglocalts), and it can't be changed later without starting over.
 - `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
-- It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to apply them. If your first deploy warns instead that it will override a Worker, answer No and [choose another name](#settings-appconfiglocalts).
+- It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to apply them. After a No, the app has no tables and doesn't work until you run `npm run deploy` again. If your first deploy warns instead that it will override a Worker, answer No and [choose another name](#settings-appconfiglocalts).
 
 Open the URL that `npm run deploy` printed and sign in with your passphrase.
 
