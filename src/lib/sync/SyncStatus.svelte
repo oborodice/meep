@@ -90,12 +90,13 @@
   function pendingNotice() {
     const { pending, imagesPending, online, failing, stale } = syncStatus;
     if (pending === 0 && !imagesPending) return null;
+    // つながっていてもサーバがエラーを返し続けていることがあり、どちらかは記録していないため、両方を確かめるよう伝える
     if (stale) {
       return {
         text:
           pending > 0
-            ? `未送信のメモが${pending}件、1日以上残っています。通信の状態を確認してください。`
-            : "未送信の画像が、1日以上残っています。通信の状態を確認してください。",
+            ? `未送信のメモが${pending}件、1日以上残っています。通信の状態とサーバを確認してください。`
+            : "未送信の画像が、1日以上残っています。通信の状態とサーバを確認してください。",
         urgent: true,
       };
     }

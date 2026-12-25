@@ -12,7 +12,8 @@ async function showWithText(rowClass: string) {
   container.className = `${rowClass} text-sm`;
   container.style.width = "140px";
   const text = document.createElement("span");
-  text.textContent = "未送信のメモが2件、1日以上残っています。通信の状態を確認してください。";
+  text.textContent =
+    "未送信のメモが2件、1日以上残っています。通信の状態とサーバを確認してください。";
   container.append(text);
   return { icon: container.querySelector("svg")!, text };
 }

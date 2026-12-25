@@ -92,21 +92,26 @@ it.each([
   ["オフラインでも", { online: false }],
   ["送れていなくても", { failing: true }],
   ["つながっていて送れていても", {}],
-])("送信待ちが1日より長く残っていたら、%s、通信を確かめるよう赤で伝える", async (_, state) => {
-  Object.assign(fakeSyncStatus, { pending: 2, stale: true, ...state });
-  await render(SyncStatus);
-  await expect
-    .element(notice)
-    .toHaveTextContent("未送信のメモが2件、1日以上残っています。通信の状態を確認してください。");
-  expect(await isRed()).toBe(true);
-});
+])(
+  "送信待ちが1日より長く残っていたら、%s、通信とサーバを確かめるよう赤で伝える",
+  async (_, state) => {
+    Object.assign(fakeSyncStatus, { pending: 2, stale: true, ...state });
+    await render(SyncStatus);
+    await expect
+      .element(notice)
+      .toHaveTextContent(
+        "未送信のメモが2件、1日以上残っています。通信の状態とサーバを確認してください。",
+      );
+    expect(await isRed()).toBe(true);
+  },
+);
 
 describe("送信待ちが画像だけのとき(メモを送った後に、画像を積み直したとき)", () => {
   it.each([
     [
       "1日より長く残っていたら、赤で",
       { stale: true },
-      "未送信の画像が、1日以上残っています。通信の状態を確認してください。",
+      "未送信の画像が、1日以上残っています。通信の状態とサーバを確認してください。",
     ],
     [
       "オフラインなら",
@@ -247,7 +252,7 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
 
   it("急ぎとふだんを行き来したら、印も付け外しする。文は変えない", async () => {
     const OFFLINE = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
-    const STALE = "未送信のメモが1件、1日以上残っています。通信の状態を確認してください。";
+    const STALE = "未送信のメモが1件、1日以上残っています。通信の状態とサーバを確認してください。";
     Object.assign(fakeSyncStatus, { pending: 1, online: false });
     await render(SyncStatus);
     await expect.element(calm).not.toBeEmptyDOMElement();
@@ -309,7 +314,9 @@ it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知�
   fakeSyncStatus.stale = true;
   await expect
     .element(urgent)
-    .toHaveTextContent("未送信のメモが1件、1日以上残っています。通信の状態を確認してください。");
+    .toHaveTextContent(
+      "未送信のメモが1件、1日以上残っています。通信の状態とサーバを確認してください。",
+    );
   await expect.element(calm).toBeEmptyDOMElement();
   expect([calm.element(), urgent.element()]).toEqual([calmRegion, urgentRegion]);
 });
