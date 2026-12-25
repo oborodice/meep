@@ -75,6 +75,34 @@ it("吹き出しを押しても、ボタンを押したことにしない", asyn
   expect(onclick).not.toHaveBeenCalled();
 });
 
+it("吹き出しを押しても、選んでいる所は動かさない", async () => {
+  const owner = show();
+  const selected = document.activeElement;
+  await userEvent.hover(button);
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  await holdMouseDown(tipOf(owner)!);
+  expect(document.activeElement).toBe(selected);
+});
+
+it("ボタンと吹き出しの間も、吹き出しで覆う(マウスで移る途中で、下の物に乗って消えないように)", async () => {
+  const owner = show();
+  await userEvent.hover(button);
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const { left, width, top } = tipOf(owner)!.firstElementChild!.getBoundingClientRect();
+  const between = (owner.getBoundingClientRect().bottom + top) / 2;
+  expect(document.elementFromPoint(left + width / 2, between)).toBe(tipOf(owner));
+});
+
+it("文字の太さ・色は、ボタンに合わせず、ページの文字と同じにする", async () => {
+  const owner = show("font-weight: 700; color: rgb(1, 2, 3)");
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const { fontWeight, color } = getComputedStyle(tipOf(owner)!.firstElementChild!);
+  const body = getComputedStyle(document.body);
+  expect(fontWeight).toBe(body.fontWeight);
+  expect(color).toBe(body.color);
+});
+
 it("Esc で消し、選んでいる所は動かさない。Esc はほかへ渡さない。離れて選び直したら、また出す", async () => {
   const owner = show();
   await userEvent.tab();
@@ -128,6 +156,25 @@ it("出してもボタン・ページの形は変えない", async () => {
   await expect.poll(() => tipOf(owner)).not.toBeNull();
   expect(owner.getBoundingClientRect().toJSON()).toEqual(before);
   expect(document.documentElement.scrollWidth).toBe(width);
+});
+
+it("画面の端でなければ、ボタンの下の真ん中に出す", async () => {
+  const owner = show("position: fixed; left: 200px; top: 200px; width: 20px");
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const tip = tipOf(owner)!.firstElementChild!.getBoundingClientRect();
+  const box = owner.getBoundingClientRect();
+  expect(tip.left + tip.width / 2).toBeCloseTo(box.left + box.width / 2, 0);
+  expect(tip.top).toBeGreaterThanOrEqual(box.bottom);
+});
+
+it("下にも上にも入らなければ、下に出す", async () => {
+  await setViewport({ width: 320, height: 60 });
+  const owner = show("position: fixed; left: 100px; top: 0; height: 50px");
+  await userEvent.tab();
+  await expect.poll(() => tipOf(owner)).not.toBeNull();
+  const tip = tipOf(owner)!.firstElementChild!.getBoundingClientRect();
+  expect(tip.top).toBeGreaterThanOrEqual(owner.getBoundingClientRect().bottom);
 });
 
 it("狭い画面の右下の端でも、画面からはみ出さない(上に出し、左へずらす)", async () => {
