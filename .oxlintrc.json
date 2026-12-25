@@ -34,7 +34,7 @@
                 "message": "Keep the server's packages out of client code."
               },
               {
-                "regex": "^idb$",
+                "regex": "^idb(/|$)",
                 "message": "Only shared/db.ts uses IndexedDB."
               },
               {
@@ -58,7 +58,7 @@
                 "message": "Keep the server's packages out of client code."
               },
               {
-                "regex": "^idb$",
+                "regex": "^idb(/|$)",
                 "message": "Only shared/db.ts uses IndexedDB."
               },
               {
