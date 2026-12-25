@@ -136,7 +136,7 @@ Run it with `npx vitest run --project worker --reporter=default worker/audit-<vi
 
 - `queries` counts a batch as one, `statements` each statement in it. Look on Cloudflare's page which of the two a limit means.
 - The rows are those that the local D1 reports. `uncounted` lists the statements whose rows it couldn't count.
-- Time and memory on this machine say nothing about Cloudflare's. For CPU time, count what grows with the data and list the measurement for a person.
+- Time and memory on this machine say nothing about Cloudflare's. For CPU time, count what grows with the data and list the measurement for a person. `audit-performance` measures it on this machine, to compare requests with each other.
 - The names in `r2` are the Worker's calls. Cloudflare's pricing page says which class each one belongs to.
 
 ## The server alone

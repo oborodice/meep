@@ -19,6 +19,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
   - `bugs`: mistakes on one device with a working connection, and in the scripts
   - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed
   - `operations`: deploying, updating and running a Meep, and what its owner can do when something goes wrong
+  - `performance`: how long the user waits, and what each request costs, with few and with thousands of memos
   - `refactoring`: code that is hard to read or change within one file or component
   - `security`: attackers, secrets and what self-hosters install
   - `sync`: failed requests, and several devices, tabs and versions
@@ -38,7 +39,7 @@ When the run ends early, remove its worktrees as in [step 8](#8-report). `git wo
 
 ## 2. Start the specialists
 
-Start one agent per viewpoint, all at once and in the background, with this brief. Start a plain agent that reads the file, not the skill by its name: a skill only a person may start can't be called. In this brief and the one in step 3, `<absolute path>` is the `skills` folder you read this file from.
+Start one agent per viewpoint, all at once and in the background, with this brief. `performance` measures times, which any other work on the machine changes: start its specialist, and later each agent that checks its findings, only while no other agent runs. Start a plain agent that reads the file, not the skill by its name: a skill only a person may start can't be called. In this brief and the one in step 3, `<absolute path>` is the `skills` folder you read this file from.
 
 ```markdown
 Read <absolute path>/audit-<viewpoint>/SKILL.md and follow it.

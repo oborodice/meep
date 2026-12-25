@@ -20,5 +20,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["**/*.ts", "../.cloudflare/types/index.d.ts"]
+  // スキルのスクリプトのうち、Worker のテストの中で動くもの(*.worker.ts)も、ここで確かめる
+  "include": ["**/*.ts", "../.agents/**/*.worker.ts", "../.cloudflare/types/index.d.ts"]
 }

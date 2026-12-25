@@ -1,0 +1,94 @@
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { FEW, MANY } from "./large-data.ts";
+import { RESULT, type Counted } from "./requests.ts";
+import { main, TIMEOUT_MS } from "./server-usage.ts";
+
+const TEST = "worker/audit-performance-usage.integration.test.ts";
+const RUN = `npx vitest run --project=worker --testTimeout=${TIMEOUT_MS} --reporter=default ${TEST}`;
+
+const counted = (memos: number, rowsRead: number, uncounted: string[] = []): Counted => ({
+  name: "pull",
+  memos,
+  bytes: 1234,
+  queries: 2,
+  statements: 3,
+  rowsRead,
+  rowsWritten: 0,
+  uncounted,
+  r2: memos === MANY ? { head: 2, put: 1 } : {},
+});
+const output = (all: Counted[]) => `noise\n\u001B[39m${RESULT}${JSON.stringify(all)}\nnoise`;
+
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => rmSync(TEST, { force: true }));
+
+it("メモが少ないときと多いときの数を、1行に並べて出す", () => {
+  const all = [counted(FEW, 5), counted(MANY, 900)];
+  expect(main([], fakeShell([], { [RUN]: output(all) }))).toBe(0);
+  const [, row] = String(vi.mocked(console.log).mock.lastCall![0]).split("\n");
+  expect(row!.split(/ {2,}/)).toEqual([
+    "pull",
+    "2",
+    "3",
+    "5 -> 900",
+    "0",
+    "- -> head 2, put 1",
+    "1.2",
+  ]);
+});
+
+it("行の数が分からなかった文は、1度だけ知らせる", () => {
+  const all = [counted(FEW, 5, ["SELECT 1"]), counted(MANY, 5, ["SELECT 1"])];
+  main([], fakeShell([], { [RUN]: output(all) }));
+  const text = String(vi.mocked(console.log).mock.lastCall![0]);
+  expect(text.match(/Rows not counted: SELECT 1/g)).toHaveLength(1);
+});
+
+it("動かしている間だけ、worker/ に読み込むだけのテストを置く", () => {
+  const shell = fakeShell([], {});
+  let text = "";
+  const attempt = shell.attempt;
+  shell.attempt = (...args) => {
+    text = readFileSync(TEST, "utf8");
+    return { ...attempt(...args), output: output([counted(FEW, 1), counted(MANY, 1)]) };
+  };
+  main([], shell);
+  const path = /^import "(.+)";\n$/.exec(text)![1]!;
+  expect(existsSync(`worker/${path}`)).toBe(true);
+  expect(existsSync(TEST)).toBe(false);
+});
+
+it("テストが落ちたら、その出力を出して1で終わり、置いたテストを消す", () => {
+  expect(main([], fakeShell([RUN], { [RUN]: "why it failed" }))).toBe(1);
+  expect(vi.mocked(console.error).mock.calls.join()).toContain("why it failed");
+  expect(existsSync(TEST)).toBe(false);
+});
+
+it("数えた行を出した後で落ちても、成功にしない", () => {
+  const all = [counted(FEW, 5), counted(MANY, 900)];
+  expect(main([], fakeShell([RUN], { [RUN]: output(all) }))).toBe(1);
+});
+
+it("数えた行がなければ、テストが通っていても成功にしない", () => {
+  expect(main([], fakeShell([], { [RUN]: "no test ran" }))).toBe(1);
+  expect(vi.mocked(console.error).mock.calls.join()).toContain("no test ran");
+});
+
+it("ほかの回のテストが置いてあれば、上書きも消しもせずに止まる", () => {
+  writeFileSync(TEST, "other");
+  const shell = fakeShell([]);
+  expect(main([], shell)).toBe(1);
+  expect(shell.ran).toEqual([]);
+  expect(readFileSync(TEST, "utf8")).toBe("other");
+});
+
+it("余計な引数を渡すと、使い方を出して止まる", () => {
+  expect(main(["x"], fakeShell([]))).toBe(WRONG_ARGS);
+  expect(main(["--help"], fakeShell([]))).toBe(0);
+});

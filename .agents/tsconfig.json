@@ -5,5 +5,7 @@
   "compilerOptions": {
     "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts"],
+  // workerd の中で動くもの(*.worker.ts)は、worker/tsconfig.json で確かめる
+  "exclude": ["**/*.worker.ts"]
 }
