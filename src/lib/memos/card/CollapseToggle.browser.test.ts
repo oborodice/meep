@@ -6,6 +6,7 @@ import CollapseToggle from "./CollapseToggle.svelte";
 import { measure, measuredTextarea } from "../../../test/measured-textarea";
 import { tooltipText } from "../../../test/tooltip";
 import { fakeTouchPointer } from "../../../test/touch";
+import { isUpsideDown } from "../../../test/upside-down";
 
 // マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
 vi.mock("../../focus/pointer", { spy: true });
@@ -52,10 +53,10 @@ it("吹き出しの名前は、たたんでいる間は「全て表示」、開�
 it("山形は、たたんでいる間は下向き、開いている間は上向き(向きで、押すと何が起きるかを示す)", async () => {
   const c = collapsible(true);
   await render(CollapseToggle, { collapsible: c, card: () => card, name: NAME });
-  const chevron = () => getComputedStyle(button.element().querySelector("svg")!).rotate;
-  expect(chevron()).toBe("none");
+  const pointsUp = () => isUpsideDown(button.element().querySelector("svg")!);
+  expect(pointsUp()).toBe(false);
   c.expand();
-  await expect.poll(chevron).toBe("180deg");
+  await expect.poll(pointsUp).toBe(true);
 });
 
 it("押すと、カードを渡して切り替える", async () => {
