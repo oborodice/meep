@@ -34,7 +34,7 @@ const device = await a11y.newWatchedDevice(browser);
 const tab = await app.openTab(device, server.url);
 await app.signIn(tab);
 
-await tab.getByLabel("メモを入力").focus();
+await app.composerField(tab).focus();
 await tab.keyboard.type("牛乳を買う");
 console.log(await a11y.press(tab, "Control+Enter"), await a11y.announced(tab));
 for (let i = 0; i < 10; i++) console.log(await a11y.press(tab, "Tab"));

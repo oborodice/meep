@@ -77,9 +77,9 @@ async function open(
   await tab.goto(url);
   if (!signedOut) await app.signIn(tab);
   // メモが届く前に起こした失敗は、メモのない画面に出てしまう
-  if (withMemos) await tab.locator("article").first().waitFor();
+  if (withMemos) await tab.locator(app.CARD).first().waitFor();
   // 一番上のメモの、並んだ4枚の画像が出るまで
-  if (withMemos && !before) await tab.locator("article img").nth(3).waitFor();
+  if (withMemos && !before) await tab.locator(`${app.CARD} img`).nth(3).waitFor();
   return { device, tab };
 }
 

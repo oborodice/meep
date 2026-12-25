@@ -3,7 +3,7 @@ import type { Page } from "playwright";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import * as app from "../../audit/scripts/app.ts";
 import { FEW, MANY, memoId } from "./large-data.ts";
-import { CARD, scrollTo, untilShown, withApp, type Opened } from "./open-app.ts";
+import { scrollTo, withApp, type Opened } from "./open-app.ts";
 import { costOf, type Cost } from "./page-cost.ts";
 import { runOnPort } from "./run-on-port.ts";
 import { median, spread, table } from "./table.ts";
@@ -37,24 +37,21 @@ async function repeat(measure: Measure, name: string, act: (n: number) => Promis
 
 const edit: Actions = async (tab, measure) => {
   const type = () => tab.keyboard.press("a");
-  await tab.getByLabel("メモを入力").focus();
+  await app.composerField(tab).focus();
   await repeat(measure, "type in the composer", type);
-  await tab.getByLabel("メモを入力").fill("");
+  await app.composerField(tab).fill("");
   await app.cards(tab).nth(SHORT_MEMO).focus();
   await repeat(measure, "type in a short memo", type);
   await app.cards(tab).nth(LONG_MEMO).focus();
   await repeat(measure, "type in a long memo", type);
   await repeat(measure, "add a memo", (n) => app.write(tab, `書いた${n}`));
-  const trash = tab
-    .locator(CARD)
-    .first()
-    .getByRole("button", { name: /を削除$/ });
+  const trash = app.trashButton(tab.locator(app.CARD).first());
   await repeat(measure, "trash a memo", () => trash.click());
   await repeat(measure, "receive a change", async (n) => {
     const body = `ほかの端末で直した${n}`;
     await app.sendMemos(tab, [{ id: memoId(LONG_MEMO + 1), body }]);
     await app.sync(tab);
-    await untilShown(tab, body);
+    await app.untilShown(tab, body);
   });
 };
 

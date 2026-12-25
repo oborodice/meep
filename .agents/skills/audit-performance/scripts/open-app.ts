@@ -2,6 +2,7 @@
 import type { Page } from "playwright";
 import { MINUTE_MS } from "#shared/time";
 import * as app from "../../audit/scripts/app.ts";
+import { putMemos } from "../../audit/scripts/contents.ts";
 import { intercept } from "../../audit/scripts/failures.ts";
 import { drawImage } from "../../audit/scripts/files.ts";
 import { fillD1 } from "./fill-d1.ts";
@@ -12,21 +13,9 @@ import { slowDownToPhone } from "./phone-speed.ts";
 // 遅くした画面で、多いメモを受け取り終えるまで待てる長さと、スクリプトごとあきらめるまで
 const TIMEOUT_MS = 2 * MINUTE_MS;
 const MINUTES = 15;
-// カード。端末かサーバから読めるまで出ない
-export const CARD = "[data-memo-id]";
 
 export const scrollTo = (tab: Page, end: "top" | "bottom") =>
   tab.evaluate((end) => window.scrollTo(0, end === "top" ? 0 : document.body.scrollHeight), end);
-
-// 本文がちょうど body のカードが出るまで待つ
-export const untilShown = (tab: Page, body: string) =>
-  tab.waitForFunction(
-    ({ card, body }) =>
-      [...document.querySelectorAll<HTMLTextAreaElement>(`${card} textarea`)].some(
-        ({ value }) => value === body,
-      ),
-    { card: CARD, body },
-  );
 
 // サーバの行を、端末が持つ形(shared/memo.ts の Memo)にする
 const memoOf = (row: Row) => ({
@@ -38,39 +27,6 @@ const memoOf = (row: Row) => ({
   categoryId: row.category_id,
   images: JSON.parse(String(row.images)) as unknown,
 });
-
-// 画面の中で動かす。端末のデータベース(shared/db.ts)に、メモと、どこまで受け取ったかを入れる
-const putMemos = ({ memos, seq }: { memos: ReturnType<typeof memoOf>[]; seq: number }) =>
-  new Promise<void>((resolve, reject) => {
-    const opening = indexedDB.open("meep");
-    opening.onerror = () => reject(opening.error);
-    opening.onsuccess = () => {
-      const db = opening.result;
-      const tx = db.transaction(["memos", "meta"], "readwrite");
-      for (const memo of memos) tx.objectStore("memos").put(memo);
-      tx.objectStore("meta").put(seq, "memosSeq");
-      tx.onabort = () => reject(tx.error);
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-    };
-  });
-
-// 端末が、サーバの seq 番までの変更を保存し終えるまで待つ
-export const untilStored = (tab: Page, seq: number) =>
-  tab.evaluate(async (seq) => {
-    const done = <T>(request: IDBRequest<T>) =>
-      new Promise<T>((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const db = await done(indexedDB.open("meep"));
-    const storedSeq = () =>
-      done<number | undefined>(db.transaction("meta").objectStore("meta").get("memosSeq"));
-    while (((await storedSeq()) ?? 0) < seq) await new Promise((next) => setTimeout(next, 50));
-    db.close();
-  }, seq);
 
 export type Opened = {
   url: string;
@@ -115,9 +71,9 @@ export async function withApp<T>(
     const restore = await intercept(tab.context(), all, (route) => route.fulfill({ json }));
     await tab.goto(server.url);
     await app.signIn(tab);
-    await tab.evaluate(putMemos, { memos: live, seq });
+    await putMemos(tab, live, seq);
     await app.reloadWithServiceWorker(tab);
-    await tab.locator(CARD).first().waitFor();
+    await tab.locator(app.CARD).first().waitFor();
     await untilQuiet(tab);
     await restore();
   }

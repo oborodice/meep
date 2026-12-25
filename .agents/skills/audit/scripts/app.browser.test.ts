@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, 
 import { MINUTE_MS } from "#shared/time";
 import {
   addCategory,
+  cardOf,
   edit,
   goTo,
   notices,
@@ -10,6 +11,8 @@ import {
   sendMemos,
   shown,
   startServer,
+  trashButton,
+  untilShown,
 } from "./app.ts";
 import { openSmallPage, startSmallServer } from "./test/small-page.ts";
 
@@ -127,6 +130,36 @@ describe("画面とサーバを使う", () => {
     const edited = edit(page.tab, "来ないメモ", "直した");
     vi.setSystemTime(Date.now() + MINUTE_MS);
     await expect(edited).rejects.toThrow('No memo "来ないメモ" on the screen');
+  });
+
+  // メモの名前(name)がボタンに入る、本物の形のカード。buttons は、ほかのボタンの名前
+  const namedCard = (id: string, body: string, name: string, buttons: string[] = []) => `
+    <article data-memo-id="${id}"><textarea aria-label="メモ">${body}</textarea>
+      ${[`${name}を削除`, ...buttons].map((label) => `<button aria-label="${label}"></button>`).join("")}
+    </article>`;
+
+  it("名前に文字が入るカードを選ぶ。上に別のカードがあっても間違えない", async () => {
+    await page.show(namedCard("1", "牛乳", "「牛乳」") + namedCard("2", "卵", "「卵」"));
+    expect(await cardOf(page.tab, "卵").getAttribute("data-memo-id")).toBe("2");
+  });
+
+  it("本文がちょうど同じカードが出るまで待つ。その文字を含むだけのカードでは終わらない", async () => {
+    await page.show(namedCard("1", "牛乳と卵", "「牛乳と卵」"));
+    let ended = false;
+    const waiting = untilShown(page.tab, "牛乳").then(() => (ended = true));
+    await page.tab.waitForTimeout(300);
+    expect(ended).toBe(false);
+    await page.show(namedCard("2", "牛乳", "「牛乳」"));
+    await waiting;
+  });
+
+  it.each([
+    ["本文のある", "「画像1」"],
+    ["本文のない", "空のメモ"],
+  ])("%sカードで、画像を外すボタンとは間違えずに、削除のボタンを選ぶ", async (_, name) => {
+    await page.show(namedCard("1", "", name, ["画像1を削除", "画像2を削除"]));
+    const button = trashButton(page.tab.locator("article"));
+    expect(await button.getAttribute("aria-label")).toBe(`${name}を削除`);
   });
 
   describe.each([

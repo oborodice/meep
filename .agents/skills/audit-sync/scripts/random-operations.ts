@@ -6,11 +6,11 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { failureText, printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import * as app from "../../audit/scripts/app.ts";
+import { onServer, stored } from "../../audit/scripts/contents.ts";
 import { attach } from "../../audit/scripts/files.ts";
 import { answerWith, failWrites, holdAnswers } from "../../audit/scripts/failures.ts";
 import { prepareEmpty } from "../../audit/scripts/prepare.ts";
 import { disagreements, tagOf } from "./agreement.ts";
-import { onServer, stored } from "./contents.ts";
 import { pick, randomFrom, type Random } from "./random.ts";
 import { crash, loseAnswers, loseRequests, setVisibility, suspend } from "./sync-failures.ts";
 
@@ -61,8 +61,7 @@ type Operations = Record<string, [number, (step: Step) => Promise<string | void>
 type Result = { written: number; deleted: number; found: string[] };
 
 const goTo = (tab: Page, name: string) => tab.getByRole("link", { name }).first().click();
-const confirm = (tab: Page, name: string) =>
-  tab.locator("dialog[open]").getByRole("button", { name }).click();
+const confirm = (tab: Page, name: string) => app.dialog(tab).getByRole("button", { name }).click();
 
 async function pickOne(all: Locator, random: Random): Promise<Locator> {
   const count = await all.count();
@@ -71,8 +70,8 @@ async function pickOne(all: Locator, random: Random): Promise<Locator> {
 }
 // カードは、選んだ後に並びが変わっても同じものを指すように、ID で持つ
 async function pickCard({ tab, random }: Step): Promise<Locator> {
-  const card = await pickOne(tab.locator("article[data-memo-id]"), random);
-  return tab.locator(`article[data-memo-id="${await card.getAttribute("data-memo-id")}"]`);
+  const card = await pickOne(tab.locator(app.CARD), random);
+  return app.cardWithId(tab, (await card.getAttribute("data-memo-id"))!);
 }
 const tagIn = async (card: Locator) => tagOf(await app.cards(card).inputValue());
 // 失敗を起こし、recover の操作まで続ける
@@ -99,7 +98,7 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
     return tag;
   };
   const nameCategory = async (tab: Page) => {
-    await tab.getByLabel("カテゴリの名前").fill(`カテゴリ${++count}`);
+    await app.categoryNameField(tab).fill(`カテゴリ${++count}`);
     await tab.keyboard.press("Enter");
   };
 
@@ -129,8 +128,8 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
         await goTo(step.tab, "全てのメモ");
         const card = await pickCard(step);
         const tag = await tagIn(card);
-        await card.getByRole("button", { name: /を削除$/ }).click();
-        if (step.random() < 0.3) await step.tab.getByRole("button", { name: "元に戻す" }).click();
+        await app.trashButton(card).click();
+        if (step.random() < 0.3) await app.undoButton(step.tab).click();
         return tag;
       },
     ],
@@ -150,7 +149,7 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
         await goTo(step.tab, "ゴミ箱");
         const card = await pickCard(step);
         const tag = await tagIn(card);
-        await card.getByRole("button", { name: /を完全削除$/ }).click();
+        await app.deleteForeverButton(card).click();
         await confirm(step.tab, "完全に削除");
         deleted.add(tag);
         return tag;
@@ -170,14 +169,14 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
     addCategory: [
       3,
       async ({ tab }) => {
-        await tab.getByRole("button", { name: "カテゴリを追加" }).click();
+        await app.addCategoryButton(tab).click();
         await nameCategory(tab);
       },
     ],
     renameCategory: [
       3,
       async ({ tab, random }) => {
-        const buttons = tab.getByRole("button", { name: /の名前を変更$/ });
+        const buttons = app.renameCategoryButton(tab.getByRole("navigation"));
         await (await pickOne(buttons, random)).click({ force: true });
         await nameCategory(tab);
       },
@@ -185,7 +184,7 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
     deleteCategory: [
       4,
       async ({ tab, random }) => {
-        const buttons = tab.getByRole("navigation").getByRole("button", { name: /を削除$/ });
+        const buttons = app.deleteCategoryButton(tab.getByRole("navigation"));
         await (await pickOne(buttons, random)).click({ force: true });
         await confirm(tab, "削除");
       },
