@@ -27,7 +27,7 @@ An item is in the checklist when it is about how files, folders, settings or ver
 
 As of 2026-12-17.
 
-- **`nodejs_compat`**: the Worker uses no Node.js module; A8 would find one.
+- **`nodejs_compat`**: the Worker uses no Node.js module; `.oxlintrc.json` refuses them, apart from the forms in A8.
 - **Source maps, Workers Logs and Traces, structured logs**: `audit-operations`.
 - **Secrets, federated credentials, Web Crypto, `passThroughOnException`, streaming and capped bodies**: `audit-security`.
 - **Environments, custom domains**: each Meep is deployed once, by its owner. A domain of one's own is set up in Cloudflare, not in Meep.
