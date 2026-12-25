@@ -125,6 +125,8 @@ export default defineConfig({
         ],
         test: {
           name: "worker",
+          // Worker のタイマー(setTimeout 等)の中で投げたエラーは、ほかのプロジェクトと違い、テストを失敗にしない(workerd が
+          // 記録に出すだけ)。今の worker/ はタイマーを使わない。使うなら、中の失敗もテストで確かめる
           include: [`worker/${INTEGRATION}`],
           setupFiles: ["./worker/test/apply-migrations.ts"],
         },
