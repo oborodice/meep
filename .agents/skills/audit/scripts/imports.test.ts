@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { repository } from "../../audit/scripts/test/repository.ts";
+import { repository } from "./test/repository.ts";
 import { exportsOf, readImports } from "./imports.ts";
 
 // src/a/a.ts にこの1行があるときの、その import。ほかに files がある

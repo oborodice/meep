@@ -1,15 +1,6 @@
 // どのファイルが、どこから何を読み込むか(import)を読む
-import { importedPath, type ReadFile } from "../../audit/scripts/code-files.ts";
-import {
-  child,
-  children,
-  nameOf,
-  text,
-  textOf,
-  treeOf,
-  visit,
-  type Node,
-} from "../../audit/scripts/tree.ts";
+import { importedPath, type ReadFile } from "./code-files.ts";
+import { child, children, nameOf, text, textOf, treeOf, visit, type Node } from "./tree.ts";
 
 export interface Import {
   from: string;
