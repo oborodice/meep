@@ -83,7 +83,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T51**: `src/lib/sync/sync-status.svelte.ts`: each condition for each state that the notices show.
 - **T52**: `src/lib/auth/session.svelte.ts` and `sign-out.ts`: when signing in is asked for, what signing out sends, asks and deletes, and in which order.
 - **T53**: `sw/sw.ts`: the background sending, what it does when that fails, which requests it answers from its cache, and that a new version waits.
-- **T54**: The names that devices already hold, as the hard rules and ARCHITECTURE.md list them: change each one (the cookie, the database, every `localStorage` key, the locks, the channels, the tag of the background sending). A test fails, or a comment at the name says what a change does.
+- **T54**: The names that devices already hold and that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the lock `meep-poll`, the tag of the background sending, the hidden username `meep` that password managers keep, and any added since. Change each one: a test fails, or a comment at the name says what a change does.
 - **T55**: `src/lib/memos/memos.svelte.ts` and `src/lib/categories/categories.svelte.ts`: adding, the wait before saving, leaving, the trash, undoing, restoring, deleting for good, the order, and what arrives meanwhile.
 
 ### The Worker
@@ -100,7 +100,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T63**: `worker/trash.ts` and `scheduled` in `worker/index.ts`: what is old enough, a job that fails while the others go on, and a trigger that nothing handles.
 - **T64**: `worker/v1/`: the token, each parameter alone and combined, the fields of each answer, and moving to the trash. A field renamed or taken out of an answer fails a test, also when `openapi.yml` is generated again.
 - **T65**: `worker/index.ts`: what a client and the logs get to see of an unknown address and of an error. No submitted value is in either.
-- **T66**: `migrations/` and `worker/schema.ts`: a database with rows as the last release left them goes through the new migrations with every row. Break a migration that the last release doesn't have, or a copy of the last one. Stage what you change: `npm run db:check` looks only at git's index.
+- **T66**: `migrations/` and `worker/schema.ts`: `worker/migrations.integration.test.ts` fills every table and column that the last release has. Break a migration that the last release doesn't have, or a copy of the last one. Stage what you change: `npm run db:check` looks only at git's index.
 
 ### What the app shows
 

@@ -12,4 +12,6 @@ A criterion is in the checklist when the app can meet or break it today.
 - **3.2.6**: there is no help to find, neither a contact nor a help page.
 - **3.3.7**: no process has a second step that could ask again for what was entered. Signing in again asks for the passphrase on purpose.
 
+Meep's own rules on two keys are left to `audit-bugs`: which layer Esc closes (B25), and the Enter or Esc that ends composing Japanese (B9).
+
 4.1.1 (Parsing) is no longer part of WCAG 2.2.

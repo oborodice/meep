@@ -130,6 +130,13 @@ describe("groupsFor", () => {
     expect(numbers("Part 2: updates", deploy)).toEqual(["K22", "K23", "K30"]);
   });
 
+  it.each([
+    ["Esc を受け取る行", "src/lib/ui/New.svelte", 'e.key === "Escape" && close();', "B25"],
+  ])("%s が変われば、それを見る項目だけを返す", (_, path, line, item) => {
+    const items = groups(changed(path, line)).flatMap(({ section }) => section.items);
+    expect(items.flatMap(numbersOf).filter((number) => number[0] === item[0])).toEqual([item]);
+  });
+
   it("package.json は、スクリプトの行が変わったときだけ、スクリプトの項目を返す", () => {
     const items = (line: string) => numbers("The scripts", changed("package.json", line));
     expect(items('    "check": "node scripts/check.ts",')).toEqual(["B59", "B61"]);

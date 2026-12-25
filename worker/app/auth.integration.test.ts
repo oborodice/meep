@@ -9,7 +9,7 @@ import { postSignIn, signInCookie } from "../test/sign-in";
 import { expectInvalid } from "../test/responses";
 import { PASSPHRASE_MAX_LENGTH, TOKEN_TTL_MS, USER_AGENT_MAX_LENGTH } from "./auth";
 
-// 端末トークンの Cookie の名前。auth.ts の値は使わない(名前は決めた約束なので、auth.ts で変わったら気付けるように)
+// 端末トークンの Cookie の名前。auth.ts の値は使わない(変えると、どの端末もサインアウトされるため、auth.ts で変わったら気付けるように)
 const TOKEN_COOKIE = "meep_token";
 
 // D1 を直接読み書きするとき(アプリと同じく Drizzle で。列の名前と型を schema.ts と合わせて確かめられるように)

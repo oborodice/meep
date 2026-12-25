@@ -8,7 +8,7 @@ The numbers are the checklist's own. Each group names what it comes from: [UI.md
 
 From [Text](../../../docs/UI.md#text) and HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing). Go through the list that [`texts.ts`](SKILL.md#the-scripts) prints, once for each item. Whether a text is true belongs to `audit-bugs` and `audit-sync`; here it is about what someone makes of it.
 
-- **U1**: Each sentence that the app says ends with 「。」, and no button, name, tooltip, heading or placeholder does.
+- **U1**: Each text ends with 「。」 or without it, as UI.md says.
 - **U2**: One thing has one word, and one word means one thing. Write down each noun and verb for what the app holds and does, with the texts that use it. Right: the established words of UI.md where it has one, the same verb on a button, in its question and in the notice of its result, and no word that stands for two things.
 - **U3**: A notice makes sense to someone who looked away while it came: it names what happened, and to what when more than one thing on the screen could be meant.
 - **U4**: A failure says what wasn't done, and then what to do, or that the app goes on trying. For each message, find in the code every cause that leads to it: what it advises can be done from there, and helps with each of them or says when it doesn't.
@@ -27,7 +27,7 @@ From [Text](../../../docs/UI.md#text) and HIG's [Writing](https://developer.appl
 
 From [Look](../../../docs/UI.md#look) and [Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility), HIG's [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), and Material's [Structure](https://m3.material.io/foundations/designing/structure). The tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen.
 
-- **U15**: On a touch screen, everything that takes a tap takes it on at least 44 × 44px, with the exceptions that UI.md names. The app's 44 stands, though Material asks for 48.
+- **U15**: On a touch screen, everything that takes a tap takes it on at least 44 × 44px, with the exceptions that UI.md names.
 - **U16**: On each exception, tapping what lies beside or under the small target still works: the part of the thumbnail that opens the image is at least 24 × 24px (WCAG 2.5.8) in one piece, at 320px too.
 - **U17**: A button that removes something at once doesn't touch one that is pressed often: the areas that take the press are at least 8px apart (Material's space between targets), or the removal can be undone where one stands.
 - **U18**: Nothing covers text or a control that is in use. What lies over the page on purpose (a notice, a menu, a bubble, a badge) leaves free the line that is being written, and what it belongs to. The end of each list can be scrolled clear of the highest notice.
@@ -50,9 +50,9 @@ From [Look](../../../docs/UI.md#look), HIG's [Dark Mode](https://developer.apple
 - **U30**: Pressing shows. For each kind of control, `lookChange` with the mouse held down on it sees a change before it is let go, and on a device with a mouse, also with the mouse over it. On a touch screen nothing stays behind after the tap.
 - **U31**: What can't be used now looks different from what can, in the same way everywhere, and still legible. What makes it usable again is seen on the same screen, or follows from the screen by itself, such as a send button beside an empty field.
 - **U32**: What can be pressed looks it, and nothing else does. List each element that reacts to a press: it has a frame, an underline, an icon or a row of a menu. Then list what has such a look and doesn't react.
-- **U33**: Parts with the same job look the same. Compare the computed frame, corners, shadow, padding, text size and color within each group that UI.md's first rule under "Look" names, across all screens.
-- **U34**: Red stands only where the person must do something, always with the warning icon; what repairs itself is muted. Go through each use of `text-error` and `btn-error`, and each message without it.
-- **U35**: Colors come from the theme: search `src/` for colors written out (`#`, `rgb`, `oklch`, `black`, `white`, a Tailwind color with a number). Each has a comment that says why, or lies on what has the same color in both themes, such as a photo.
+- **U33**: Compare the computed frame, corners, shadow, padding, text size and color within each group that UI.md's first rule under "Look" names, across all screens.
+- **U34**: Go through each use of `text-error` and `btn-error`, and each message without it, and hold it against UI.md's rule for red.
+- **U35**: Search `src/` for colors written out (`#`, `rgb`, `oklch`, `black`, `white`, a Tailwind color with a number) instead of the theme's. Each has a comment that says why, or lies on what has the same color in both themes, such as a photo.
 - **U36**: An icon without a word means here what it means in the apps that come with a phone (SF Symbols, Material Symbols). For one that has no such meaning, or another, a word stands beside it, or it is met only where its meaning shows by itself.
 - **U37**: The theme is there from the first picture: with 「ダーク」 chosen on a light device, and the reverse, no other background flashes on opening or reloading. Take screenshots during a slowed load. The color of the bars (`theme-color`) follows the choice as well.
 - **U38**: From one picture alone, a person can tell which screen it is, which memo they are in, what is chosen, and whether anything is not yet sent.
@@ -66,7 +66,7 @@ From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelin
 - **U41**: In a wait of more than ten seconds, one can go on with something else or leave it, and sees that it hasn't stopped.
 - **U42**: Nothing looks finished or empty before it is known. Look at each list, count and image before its first answer has come: on a new device, on another screen, and after a reload with thousands of memos.
 - **U43**: What comes late has its place kept: nothing moves when an image, a name or the rest of a list arrives. `watchShifts` names what moved by itself.
-- **U44**: What comes and goes by itself (notices, marks, what another device sends) moves nothing that someone is reading or about to press: `watchShifts`, with the page at its top, scrolled a little so that the composer is still in view, and scrolled far.
+- **U44**: Let what comes and goes by itself (notices, marks, what another device sends) do so while someone reads, writes or is about to press: `watchShifts`, with the page at its top, scrolled a little so that the composer is still in view, and scrolled far. UI.md says what may move.
 
 ## Nothing there, and failures
 
@@ -106,7 +106,7 @@ From N4, N6, N7 and N8.
 
 From [Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility) and HIG's [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields). `app.PHONE` stands for a phone, as far as Chromium shows it; what depends on a real one goes under "For a person".
 
-- **U64**: The screen's keyboard comes when one wants to write, and only then: after each action on a phone, a text field has the focus only if UI.md's rule on `mayFocusTextField` gives it.
+- **U64**: After each action on a phone, a text field has the focus if UI.md's rule on `mayFocusTextField` gives it, and only then.
 - **U65**: Each field brings the keyboard that fits it, and its Enter key says what it does: read `type`, `inputmode`, `enterkeyhint`, `autocapitalize` and `autocomplete` of every field, and compare with what Enter does there.
 - **U66**: With a keyboard over the lower half of the screen, the notices and the buttons that belong to writing are not behind it for good: read how each fixed part is placed, and what the browser does to it then.
 - **U67**: A gesture of the app doesn't take away one of the phone: scrolling, zooming with two fingers, selecting text by pressing long, pulling down, and swiping back from the edge. Read each `touch-action`, `preventDefault`, `user-select` and `overscroll-behavior`, and say what still works on that element.

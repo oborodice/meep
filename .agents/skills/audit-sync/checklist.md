@@ -18,7 +18,7 @@ The table crosses what a person does with what goes wrong. Each cell names the i
 
 Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/api.ts`, `src/lib/sync/sync.ts`, `sw/sw.ts`.
 
-- **N1**: Everything works offline as it does online, and is still there after a reload. Do each operation offline, reload, go online: it arrives once, with every field. Look for anything that asks the server first, or looks at `navigator.onLine` to decide what the person may do.
+- **N1**: Everything works offline as it does online, and is still there after a reload. Do each operation offline, reload, go online: it arrives once, with every field. Look for anything that asks the server first.
 - **N2**: Several operations on one thing before any of them is sent end as the last one: write, edit, trash; write, then delete; attach, then remove; add a category, write in it, delete it. Nothing is sent for what was undone, and nothing that was sent stays behind.
 - **N3**: The order of sending never lets another device see something that points to what isn't there yet, also when more is queued while sending.
 - **N4**: For each answer that can come back (400, 401, 403, 404, 408, 409, 413, 429, 5xx, a lost connection), the change is kept or dropped as ARCHITECTURE.md says, and what comes after it isn't held up for good. For what is dropped, say how the device and the server then differ, and whether anything repairs it.
@@ -33,8 +33,8 @@ Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/
 
 The answer lost, the same change from two places, or a request that arrives after a newer one. `worker/synced.ts`, `worker/app/`, and how `shared/db.ts` remembers an attempt.
 
-- **R1**: Each request, sent again unchanged, gives the same result, and the answer says so: nothing doubled, and no change refused for having arrived.
-- **R2**: When another device changed or deleted the same thing between the two, the second one undoes nothing. Try every request the outbox can hold, not only the memo's.
+- **R1** ([ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server)): Send each request again unchanged. The answer says that it succeeded, and nothing is doubled.
+- **R2** (same): Do so again when another device changed or deleted the same thing between the two. Try every request the outbox can hold, not only the memo's.
 - **R3**: After a lost answer, the person goes on: edits the same field, another field, trashes, restores, deletes. What is sent next holds exactly what changed, and the server ends with what the device shows.
 - **R4**: Whatever else in this list happens between the two tries, the second one is still taken for the same change. And a request that the device has given up may still arrive, after later ones: work out for each operation what it does then.
 - **R5**: What an answer asks the device to do (send an image again) still gets done when that answer is lost, and ends when it can't be done.

@@ -194,6 +194,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [COMPONENTS, MODULES],
         lines: /<ConfirmDialog|<dialog|popover|openBackLayer\(/,
       },
+      { paths: [COMPONENTS, MODULES], lines: /"Escape"/, items: ["B25"] },
     ],
     Timing: [
       {
