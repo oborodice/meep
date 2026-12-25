@@ -143,7 +143,9 @@ function startPolling(): void {
   pollStop = stop;
   navigator.locks
     .request(POLL_LOCK, { signal: stop.signal }, () => {
-      // 取れてから呼ばれるまでの間にやめていたら、すぐ手放す(取れた後は、signal では止まらないため)
+      // 取れてから呼ばれるまでの間にやめていたら、すぐ手放す。仕様(Web Locks)では、ブラウザがそうして、ここを呼ばない
+      // (Chromium と Node.js で確かめた)ため、テストでは通らない。確かめていないブラウザが呼んだときの備えに残す
+      // (持ち続けると、ほかの表のタブが代われないため)
       if (stop.signal.aborted) return;
       pullTimer = setInterval(() => void poll(), PULL_INTERVAL_MS);
       return new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve()));

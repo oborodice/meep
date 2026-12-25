@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
-import { cssColor } from "../../test/color";
+import { cssColor, isErrorColor } from "../../test/color";
 import { drawingOf } from "../../test/drawing";
 import { placement, spinner } from "../../test/placement";
 import { pressArea } from "../../test/press-area";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
+import { isUpsideDown } from "../../test/upside-down";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -40,7 +41,7 @@ it("アイコンは、渡した大きさとクラスで出す", async () => {
   const width = async (size: "sm" | "md") => {
     const { unmount } = await show({ size, iconClass: "rotate-180" });
     const svg = button.element().querySelector("svg")!;
-    expect(svg).toHaveClass("rotate-180");
+    expect(isUpsideDown(svg)).toBe(true);
     const { width } = svg.getBoundingClientRect();
     unmount();
     return width;
@@ -50,7 +51,7 @@ it("アイコンは、渡した大きさとクラスで出す", async () => {
 
 it("ボタンには、渡したクラスを付け、決まった形(枠も地の色もない正方形)はそのまま", async () => {
   await show({ class: "text-error" });
-  await expect.element(button).toHaveClass("text-error");
+  expect(await isErrorColor(button.element())).toBe(true);
   const box = button.element().getBoundingClientRect();
   expect(box.width).toBeGreaterThan(0);
   expect(box.width).toBe(box.height);

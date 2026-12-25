@@ -471,6 +471,8 @@ describe("受け取る", () => {
     const sent = server(answers());
     const { startSync } = await load({ onLine: false });
     startSync();
+    // 一定間隔の受け取りが始まってから、時計を進める(ロックが取れる前に進めると、1度も回ってこないため)
+    await idle();
     await advanceClock(60 * SECOND_MS);
     expect(pulls(sent.requests())).toEqual([]);
   });

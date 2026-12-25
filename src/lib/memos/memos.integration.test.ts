@@ -32,6 +32,7 @@ async function load() {
   browser = stubBrowser();
   return {
     ...(await import("./memos.svelte")),
+    ...(await import("../storage/edit-locks")),
     ...(await import("../storage/retry-write")),
     ...(await import("#shared/db")),
     ...(await import("../../test/watch.svelte")),
@@ -1217,6 +1218,24 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     await advanceClock(SAVE_DELAY_MS);
     await idle();
     expect(await getMemo("a")).toEqual(editedAt("a", 1, "続けた編集", NOW + SAVE_DELAY_MS));
+  });
+
+  it("書けなかった項目が残っている間は、同じメモのほかの項目を保存できても、書けていないと知らせ続ける(書き直せたらやめる)", async () => {
+    const { memos, helpers, onFailedWritesChanged, SAVE_DELAY_MS, RETRY_DELAY_MS } =
+      await loadThree();
+    silenceErrors();
+    let failing = false;
+    onFailedWritesChanged((value) => (failing = value));
+    helpers.failNextWrite();
+    memos.updateBody("a", "書けなかった編集");
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
+    // 本文を書き込んでいる間に、本文を含まない保存を始める
+    memos.moveToTrash("a");
+    await idle();
+    expect(failing).toBe(true);
+
+    await advanceClock(RETRY_DELAY_MS);
+    expect(failing).toBe(false);
   });
 
   it("書き直しを待っている間に画面を離れたら、その場で書き直す", async () => {

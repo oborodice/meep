@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
 import Icon from "./Icon.svelte";
 import { drawingOf } from "../../test/drawing";
+import { isUpsideDown } from "../../test/upside-down";
 
 // 「+」の絵を渡したアイコン
 async function show(props: { size: "sm" | "md"; class?: string }): Promise<SVGSVGElement> {
@@ -41,5 +42,6 @@ it("読み上げでは読まない(名前はボタンの側に付ける)", async
 });
 
 it("渡したクラスも付ける(回す・向きを変える等)", async () => {
-  expect((await show({ size: "md", class: "rotate-180" })).classList).toContain("rotate-180");
+  expect(isUpsideDown(await show({ size: "md" }))).toBe(false);
+  expect(isUpsideDown(await show({ size: "md", class: "rotate-180" }))).toBe(true);
 });

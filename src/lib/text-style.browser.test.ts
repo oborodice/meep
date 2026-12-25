@@ -1,4 +1,4 @@
-import { expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { applyTextSpacing } from "../test/text-spacing";
 import { quietPeriod } from "../test/wait";
 import { onTextStyleChange } from "./text-style";
@@ -9,7 +9,9 @@ function watched() {
   return listener;
 }
 
-// 変えたスタイルを外したときの知らせが、次のテストに届かないよう、変えないテストを先にする
+// 前のテストで変えたスタイルを外したときの知らせが届き終えてから、見張り始める
+beforeEach(quietPeriod);
+
 it("変わらなければ知らせない(見張り始めたときも)", async () => {
   const listener = watched();
   await quietPeriod();

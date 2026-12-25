@@ -546,7 +546,6 @@ describe("カテゴリが消されて、書きかけを渡すとき", () => {
   });
 
   it("縮めている途中の画像だけでも渡し、縮め終えた画像は、受け取った書く欄に出る", async () => {
-    allowFocusLoss();
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
     vi.mocked(resizeImage).mockReturnValue(promise);
     const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
@@ -565,7 +564,6 @@ describe("カテゴリが消されて、書きかけを渡すとき", () => {
     ["ボタンを選んでいたなら、「画像を添付」(キーボードが出るため)", addButton, attachButton],
   ])("スマホで、%sを、受け取った書く欄で選ぶ", async (_, before, after) => {
     vi.mocked(hasFinePointer).mockReturnValue(false);
-    allowFocusLoss();
     const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
     await input.fill("書きかけ");
     (before.element() as HTMLElement).focus();

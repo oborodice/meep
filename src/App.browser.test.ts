@@ -786,11 +786,14 @@ describe("使っている途中に、サインインが要るようになった�
 
 describe("サインイン画面との切り替えで、選んでいる場所", () => {
   it.each([
-    ["書く欄", () => memoInput],
-    ["カード", () => memoCards],
+    ["書く欄", () => memoInput, false],
+    ["カード", () => memoCards, false],
+    // 開いたときには欄を選ばない端末でも、途中なら選ぶ
+    ["スマホで書く欄", () => memoInput, true],
   ])(
     "%sを使っている途中にサインインが要るようになったら、パスフレーズの欄を選ぶ(選んでいた所は画面ごと消えるため)",
-    async (_, target) => {
+    async (_, target, touch) => {
+      if (touch) fakeTouchPointer();
       fakeMemos.list = [memo("a", "メモA")];
       await render(App);
       await target().click();

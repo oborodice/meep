@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 import { openSmallPage } from "../../audit/scripts/test/small-page.ts";
 import { onServer, stored } from "./contents.ts";
 
@@ -8,6 +8,17 @@ beforeAll(async () => {
 });
 afterAll(() => page?.close());
 beforeEach(() => void (page.server.received.length = 0));
+// 画面は全てのテストで同じものを使うため、置いたデータベースを、次のテストに残さない
+afterEach(() =>
+  page.tab.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const deleting = indexedDB.deleteDatabase("meep");
+        deleting.addEventListener("success", () => resolve());
+        deleting.addEventListener("blocked", () => reject(new Error("The database is still open")));
+      }),
+  ),
+);
 
 it("サーバにあるメモとカテゴリを、選んだ版の印で読む", async () => {
   const held = { memos: [{ id: "m1" }], categories: [{ id: "c1" }] };
