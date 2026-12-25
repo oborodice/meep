@@ -53,6 +53,8 @@ jobs:
       # 比べるのは、このコミットが含む最後の版。いちばん新しい版と比べると、その版より前に分かれたブランチが、版で増えた分を消したことになる
       - run: git diff --exit-code --stat --no-renames --diff-filter=a "$(git describe --tags --abbrev=0 --match 'v*')" -- 'migrations/*.sql'
       - run: npm run build
+      # ビルドした物だけにある設定(CSP・オフラインで使うファイル・定期処理等)が、壊れていないか確かめる
+      - run: node scripts/check-build.ts
 
   # テストは別の job にして、上と同時に流す(型の確かめ等を待たずに始められるため)
   test:
