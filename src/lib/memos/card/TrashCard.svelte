@@ -14,7 +14,7 @@
 
   let { memo }: { memo: Memo } = $props();
   // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。吹き出しには、見て分かるため入れない)
-  const name = $derived(memoName(memo.body));
+  const name = $derived(memoName(memo));
   let article: HTMLElement;
   let deleteDialog: ConfirmDialog;
 
@@ -42,7 +42,7 @@
          名前は、上の列のボタンと同じく名詞の形にする。完全削除は赤にする(取り消せないため)。
          指で触る端末(スマホ)では、ボタンが大きいため、選んだカードの下の列のボタンと同じく、間を空けずに並べる -->
     <div class="flex items-start gap-2">
-      <CardBody body={memo.body} card={() => article} readonly />
+      <CardBody body={memo.body} {name} card={() => article} readonly />
       <div class="flex pointer-fine:gap-1">
         <!-- 箱から上へ出る矢印(しまった所から出すと分かるように。
              曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->

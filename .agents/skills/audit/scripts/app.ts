@@ -306,7 +306,7 @@ export const cardWithId = (tab: Page, id: string) => tab.locator(`article[data-m
 // カードを、ゴミ箱に移すボタン。名前は、メモの名前(src/lib/memos/card/memo-name.ts)に「を削除」を付けたもの。
 // 選んでいるカードには、画像を外すボタン(「画像1を削除」)もある
 export const trashButton = (card: Locator) =>
-  card.getByRole("button", { name: /^(「.*」|空のメモ)を削除$/ });
+  card.getByRole("button", { name: /^(「.*」|空のメモ|画像だけのメモ)を削除$/ });
 
 // ゴミ箱に移した後の知らせのボタン
 export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す" });

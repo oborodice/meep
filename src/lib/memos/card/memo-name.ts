@@ -1,4 +1,5 @@
 import { LOCALE } from "#shared/locale";
+import type { Memo } from "#shared/memo";
 
 export const MEMO_NAME_LENGTH = 20;
 
@@ -17,12 +18,12 @@ function shorten(line: string, maxLength: number): string {
 
 // 読み上げで、どのメモかを伝える名前(カードのボタンの名前に入れる。どのカードも同じ「削除」では、ボタンをたどっても見分けられないため)。
 // 空でない最初の行を「」で囲む。長い行は MEMO_NAME_LENGTH 文字で切って「…」を付ける。
-// 本文が空なら「空のメモ」
-export function memoName(body: string): string {
+// 本文が空なら「空のメモ」、画像があれば「画像だけのメモ」(空ではないため。shared/memo.ts の isEmptyMemo)
+export function memoName({ body, images }: Pick<Memo, "body" | "images">): string {
   const line = body
     .split("\n")
     .map((text) => text.trim())
     .find((text) => text !== "");
-  if (line === undefined) return "空のメモ";
+  if (line === undefined) return images.length > 0 ? "画像だけのメモ" : "空のメモ";
   return `「${shorten(line, MEMO_NAME_LENGTH)}」`;
 }

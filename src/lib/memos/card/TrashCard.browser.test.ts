@@ -112,6 +112,14 @@ it("復元・完全削除の読み上げの名前に、どのメモかを入れ(
   expect(await tooltipText(remove)).toBe("完全削除");
 });
 
+it("画像だけのメモは、読み上げの名前でも空とは呼ばない(要らないメモだと思って消さないように)", async () => {
+  await shown("", [memoImage("i1")]);
+  for (const action of ["復元", "完全削除"])
+    await expect
+      .element(page.getByRole("button", { name: `画像だけのメモを${action}`, exact: true }))
+      .toBeInTheDocument();
+});
+
 it("「復元」を押したら、ゴミ箱から戻す", async () => {
   await shown("本文");
   await userEvent.click(restoreButton);
@@ -177,7 +185,8 @@ it("本文を選んでも、画像を付けることも外すこともできな�
 // たたむ・出すの細かい所は、CardBody のテストで確かめている
 it("長い本文はたたみ、本文を選んでも全文を出さない(読むだけの欄として渡している)", async () => {
   await shown(lines(11));
-  await expect.element(showAll).toBeInTheDocument();
+  // どのメモかも渡している
+  await expect.element(showAll).toHaveAccessibleName("「1行目」を全て表示");
   await userEvent.click(body);
   await expect.element(showAll).toBeInTheDocument();
 });
