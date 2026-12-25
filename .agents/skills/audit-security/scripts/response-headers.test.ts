@@ -127,7 +127,7 @@ it("ビルドがなければ、サーバを出さずに 1 で終わる", async (
   expect(start).not.toHaveBeenCalled();
 });
 
-it.each([[[]], [["4600", "4601"]], [["port"]], [["--port", "4600"]]])(
+it.each([[[]], [["4600", "4601"]], [["port"]], [["0"]], [["--port", "4600"]]])(
   "引数が %j なら、何もせずに、使い方を出して終わる",
   async (args) => {
     expect(await main(args, start, served)).toBe(WRONG_ARGS);
