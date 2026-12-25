@@ -56,6 +56,9 @@ describe("urlAt", () => {
   });
 
   describe("URL の区切り", () => {
+    // パスの途中では残し、URL の終わりとホストのすぐ後では区切る記号
+    const FULL_WIDTH_SIGNS = ["！", "？", "：", "；", "，", "．", "…", "・"];
+
     it("日本語の文に続けて書いても、URL の始まりから見つける", () => {
       const body = "詳しくはhttps://example.com";
       expect(urlAt(body, body.length)).toEqual({
@@ -88,6 +91,17 @@ describe("urlAt", () => {
       expect(urlAt("https://example.com。", 0)?.url).toBe("https://example.com");
     });
 
+    it.each(["【】", "《》", "〈〉", "〔〕", "［］", "｛｝", "＜＞", "“”"])(
+      "%s でも区切る(囲んでも、後ろに続けても)",
+      (pair) => {
+        const [open, close] = pair;
+        expect(urlAt(`${open}https://example.com${close}`, 1)?.url).toBe("https://example.com");
+        expect(urlAt(`https://example.com/a${open}公式${close}`, 0)?.url).toBe(
+          "https://example.com/a",
+        );
+      },
+    );
+
     it.each(["「", "『", "（", "<"])("後ろに %s が続いても区切る", (mark) => {
       expect(urlAt(`https://example.com${mark}公式`, 0)?.url).toBe("https://example.com");
     });
@@ -104,6 +118,22 @@ describe("urlAt", () => {
       },
     );
 
+    it.each(FULL_WIDTH_SIGNS)(
+      "全角の %s は、後ろに続いても、ホストのすぐ後に文が続いても、URL に含めない",
+      (mark) => {
+        expect(urlAt(`https://example.com/a${mark}`, 0)?.url).toBe("https://example.com/a");
+        expect(urlAt(`https://example.com${mark}すごい`, 0)?.url).toBe("https://example.com");
+      },
+    );
+
+    it.each(FULL_WIDTH_SIGNS)(
+      "全角の %s は、パスの途中では残す(ページの題名にあるため)",
+      (mark) => {
+        const url = `https://example.com/a${mark}b`;
+        expect(urlAt(url, 0)?.url).toBe(url);
+      },
+    );
+
     it("後ろに続く記号が2つ以上でも、全部 URL に含めない", () => {
       expect(urlAt("(詳しくはhttps://example.com).", 5)?.url).toBe("https://example.com");
     });
@@ -113,8 +143,13 @@ describe("urlAt", () => {
       expect(urlAt(url, 0)?.url).toBe(url);
     });
 
-    it("URL の中の日本語は残す", () => {
-      const url = "https://ja.wikipedia.org/wiki/日本";
+    it.each([
+      "https://example.com/",
+      "https://ja.wikipedia.org/wiki/日本",
+      "https://ja.wikipedia.org/wiki/レオナルド・ダ・ヴィンチ",
+      "https://example.com?q=本当？はい",
+      "https://example.com#本当？はい",
+    ])("URL の終わりの / と、中の日本語・途中の記号は残す: %s", (url) => {
       expect(urlAt(url, 0)?.url).toBe(url);
     });
 
