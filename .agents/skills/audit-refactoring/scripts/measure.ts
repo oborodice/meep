@@ -30,8 +30,8 @@ function isBoolean(param: Node): boolean {
   return type === "TSBooleanKeyword" || /^(true|false)$/.test(literal(child(param, "right")) ?? "");
 }
 
-const codeLines = ({ source }: CodeFile) =>
-  new Set(tokensOf(source).map(({ start }) => lineAt(source, start))).size;
+const codeLines = (file: CodeFile) =>
+  new Set(tokensOf(file).map(({ start }) => lineAt(file.source, start))).size;
 
 // これまでのコミットのうち、ファイルごとの、変えた数
 function countCommits(shell: Shell): Map<string, number> {

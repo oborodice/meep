@@ -4,14 +4,14 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { isTest, lineAt, readCode, readSource, type CodeFile } from "./code-files.ts";
 import { tokensOf } from "./tokens.ts";
+import { children, treeOf } from "./tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit/scripts/repeats.ts [--across]
 Lists code that has the same shape in two places of one file, longest first: names, strings and
 numbers may differ. With --across, the two places are in two files. Tests are left out.`;
 
 // 同じ形が、これだけの語以上続いたら出す。
-// 今のコードで測ると、40語で16組、30語では55組になり、増えた分は数行のものだった(2026-12-24)。
-// それより小さいものは、読んで見つける(audit-refactoring の C26)
+// これより少なくすると、数行だけのものが多く並ぶ。小さいものは、読んで見つける(audit-refactoring の C26)
 export const MIN_TOKENS = 40;
 
 interface Repeat {
@@ -20,10 +20,6 @@ interface Repeat {
   first: string;
   second: string;
 }
-
-// import の並びは、どのファイルでも同じ形になるため除く
-const withoutImports = (source: string) =>
-  source.replace(/^\s*import\s[^;]*;/gm, (statement) => statement.replace(/\S/g, " "));
 
 const KEYWORDS = new Set(
   "as async await break case catch class const continue default delete do else export extends false finally for function if in instanceof let new null of return satisfies static switch this throw true try type typeof undefined var void while".split(
@@ -44,12 +40,15 @@ interface Shaped {
   shape: string;
 }
 
-const shapesOf = (source: string): Shaped[] =>
-  tokensOf(withoutImports(source)).map(({ text, start, end }) => ({
-    start,
-    end,
-    shape: shapeOf(text),
-  }));
+function shapesOf(file: CodeFile): Shaped[] {
+  // import の並びは、どのファイルでも同じ形になるため除く
+  const imports = treeOf(file)
+    .roots.flatMap((root) => children(root, "body"))
+    .filter(({ type }) => type === "ImportDeclaration");
+  return tokensOf(file)
+    .filter(({ start }) => !imports.some((node) => node.start <= start && start < node.end))
+    .map(({ text, start, end }) => ({ start, end, shape: shapeOf(text) }));
+}
 
 interface Shapes extends CodeFile {
   shapes: Shaped[];
@@ -119,7 +118,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   try {
     const files = readCode(shell, readFile)
       .filter(({ path }) => !isTest(path))
-      .map((file) => ({ ...file, shapes: shapesOf(file.source) }));
+      .map((file) => ({ ...file, shapes: shapesOf(file) }));
     const repeats = findRepeats(files, parsed.values.across === true);
     for (const { tokens, first, second } of repeats)
       console.log(`${tokens} tokens: ${first} and ${second}`);

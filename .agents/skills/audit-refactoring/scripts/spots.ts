@@ -12,7 +12,6 @@ import {
   type CodeFile,
 } from "../../audit/scripts/code-files.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
-import { commentsOf } from "../../audit/scripts/tokens.ts";
 import {
   child,
   children,
@@ -46,12 +45,16 @@ const UNFINISHED = /\b(?:TODO|FIXME|HACK|XXX)\b[^\n]*/;
 
 interface Read extends CodeFile {
   visits: Visit[];
+  comments: Node[];
 }
 
 const readTrees = (shell: Shell, readFile: typeof readSource): Read[] =>
   readCode(shell, readFile)
     .filter(({ path }) => !isTest(path))
-    .map((file) => ({ ...file, visits: treeOf(file).roots.flatMap((root) => [...visit(root)]) }));
+    .map((file) => {
+      const { roots, comments } = treeOf(file);
+      return { ...file, visits: roots.flatMap((root) => [...visit(root)]), comments };
+    });
 
 const shown = ({ path, source }: CodeFile, { start, end }: Node) => {
   const code = source.slice(start, end).replace(/\s+/g, " ");
@@ -102,10 +105,10 @@ function repeatedStrings(file: Read, typed: ReadonlySet<string>): string[] {
 }
 
 // コメントのうち、wanted に合うもの
-const commentsWith = (file: CodeFile, wanted: RegExp) =>
-  commentsOf(file.source).flatMap(({ text: comment, start }) => {
-    const found = wanted.exec(comment);
-    return found ? `${file.path}:${lineAt(file.source, start + found.index)} ${found[0]}` : [];
+const commentsWith = ({ path, source, comments }: Read, wanted: RegExp) =>
+  comments.flatMap(({ start, end }) => {
+    const found = wanted.exec(source.slice(start, end));
+    return found ? `${path}:${lineAt(source, start + found.index)} ${found[0]}` : [];
   });
 
 // Svelte の $state(true) 等は、呼び出しに見えるが、初めの値
