@@ -11,10 +11,11 @@ import {
 import { categories } from "../categories/categories.svelte";
 import { LoadedImage } from "../images/loaded-image.svelte";
 import { memos } from "../memos/memos.svelte";
-import { SYNC_TAG, sendAll, withSendLock } from "#shared/send";
+import { SYNC_TAG, sendQueued } from "#shared/send";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { session } from "../auth/session.svelte";
 import { onFailedWritesChanged } from "../storage/edit-locks";
+import { inSendLock } from "./send-lock";
 import { syncStatus } from "./sync-status.svelte";
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
@@ -194,7 +195,7 @@ async function runSend(): Promise<boolean> {
     do {
       sendAgain = false;
       // 画像を送り終えるのを待たずに数え直す(送れたメモに、送れていない印を何分も残さないように)
-      await sendAll(() => void syncStatus.refresh());
+      await inSendLock(() => sendQueued(() => void syncStatus.refresh()));
     } while (sendAgain);
     retryDelay = RETRY_MIN_MS;
     syncStatus.setFailing(false);
@@ -228,12 +229,12 @@ function poll(): Promise<boolean> {
 }
 
 // 送っている最中なら、送り終えるのを待ってから受け取る(先に受け取っても、送り終えた後にもう一度受け取ることになるため)。
-// 受け取りは、端末全体で送ることと重ねない(withSendLock。受け取っている間は、ほかのタブ・Service Worker も送らずに待つ)。
+// 受け取りは、端末全体で送ることと重ねない(inSendLock。受け取っている間は、ほかのタブ・Service Worker も送らずに待つ)。
 // 受け取りの途中で送り終えると、送る前の古い中身で、送ったばかりのものを上書きしてしまうため
 async function receive(): Promise<boolean> {
   try {
     await sending;
-    return await withSendLock(async () => {
+    return await inSendLock(async () => {
       if (paused()) return false;
       // カテゴリを先に受け取る(新しいカテゴリに入ったメモが、カテゴリより先に届かないように)
       const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
