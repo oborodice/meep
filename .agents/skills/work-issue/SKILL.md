@@ -107,7 +107,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 Fill in the [template](../../../.github/pull_request_template.md) in English, in a file in your scratchpad folder (step 2), and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
-- It first fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
+- It stops when a section of the template is missing or empty, or still holds the template's comment. Otherwise it fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2). A pull request into another branch than `main` has no required checks, so there all of them count.
 - The title is the commit subject when there is one commit, else a summary in the same style.
