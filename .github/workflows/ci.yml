@@ -25,8 +25,18 @@ jobs:
         # トークンを .git/config に残さない(後のステップで動く依存パッケージに読まれないように。git で push はしない)
         with:
           persist-credentials: false
-          # 出した版のタグと、そこまでの履歴を取る(下の、マイグレーションの確かめのため)
+          # 履歴のすべてと、出した版のタグを取る(下の、コミットとマイグレーションの確かめのため)
           fetch-depth: 0
+      # 元のコミットにまとめるためのコミット(git commit --fixup 等)が、まとめられずに PR に残っていないか確かめる。
+      # PR で取り出すのは、GitHub が作ったマージのコミットで、^1 が PR の入る先、^2 が PR の最後のコミット。
+      # git の出力を変数に受けるのは、grep に直接つなぐと、git が失敗しても通ってしまうため
+      - if: github.event_name == 'pull_request'
+        run: |
+          commits=$(git log --format='%h %s' HEAD^1..HEAD^2)
+          if grep -E '^[0-9a-f]+ (fixup|squash|amend)! ' <<< "$commits"; then
+            echo 'fold the commits above into the ones they belong to: git rebase -i --autosquash'
+            exit 1
+          fi
       # 手元と同じ版の Node を入れる(mise.toml)
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: npm ci
