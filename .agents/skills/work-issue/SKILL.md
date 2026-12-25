@@ -174,7 +174,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 - Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
 - Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
-- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the checks the rebase skipped.
+- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the others by hand for what the conflict touched: `npm run db:check` for `worker/schema.ts` or `migrations/`, `npm run openapi:lint` for `openapi.yml`, and `actionlint` for a workflow.
 - Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
 ## Screenshots
