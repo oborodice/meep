@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   CHECKS_START_TRIES,
   catchUpWithBase,
+  checkSections,
   main,
   openPullRequest,
+  TEMPLATE,
   waitForChecks,
 } from "./publish.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
@@ -30,6 +33,54 @@ const fake = (fails: string[], outputs: Record<string, string | string[]> = {}) 
     "gh pr checks 57 --required --json name": CI,
     ...outputs,
   });
+
+const COMMENT = "<!-- 2つ目に書くこと -->";
+const FORM = ["Closes #", "## First", "<!-- 1つ目に書くこと -->", "## Second part", COMMENT].join(
+  "\n\n",
+);
+const BODY = ["Closes #1.", "## First", "- a", "## Second part", "Nothing"].join("\n\n");
+// 本文の終わりに付く署名
+const SIGNED =
+  "\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/x";
+
+describe("checkSections", () => {
+  it("形にある節がどれも書かれていれば、ほかの節や署名があっても、止めない", () => {
+    const extra = BODY.replace("## Second part", "## The cause\n\n- b\n\n## Second part");
+    expect(() => checkSections(extra + SIGNED, FORM)).not.toThrow();
+  });
+
+  it("行の終わりが CRLF でも、止めない", () => {
+    expect(() => checkSections(BODY.replaceAll("\n", "\r\n"), FORM)).not.toThrow();
+  });
+
+  it.each([
+    ["節がない", BODY.replace("## Second part", "")],
+    ["節が空", BODY.replace("Nothing", "")],
+    ["最後の節が空で、後に署名がある", BODY.replace("Nothing", "") + SIGNED],
+    ["節が形の説明のまま", BODY.replace("Nothing", COMMENT)],
+    ["最後の節が形の説明のままで、後に署名がある", BODY.replace("Nothing", COMMENT) + SIGNED],
+    ["節に、書いたものと並んで形の説明が残っている", BODY.replace("Nothing", `${COMMENT}\n\n- b`)],
+    [
+      "節の名前が、文の中や、ほかの段の見出しにあるだけ",
+      BODY.replace("## S", "### Second part\n\nSee ## S"),
+    ],
+  ])("%sなら、その節だけを挙げて止める", (_, body) => {
+    expect(() => checkSections(body, FORM)).toThrow(`isn't filled in under "## Second part";`);
+  });
+
+  it("空の本文では、形にある節を全部挙げて止める", () => {
+    expect(() => checkSections("", FORM)).toThrow(
+      `isn't filled in under "## First", "## Second part";`,
+    );
+  });
+
+  it("GitHub が使う形は、書かないままなら止まり、どの節も書けば通る", () => {
+    const template = readFileSync(TEMPLATE, "utf8");
+    expect(() => checkSections(template, template)).toThrow("isn't filled in");
+    const filled = template.replaceAll(/<!--.*?-->/gs, "Nothing");
+    expect(() => checkSections(filled, template)).not.toThrow();
+  });
+});
 
 describe("catchUpWithBase", () => {
   it("base を取ってきて、その上に載せ直し、型・lint・書式を確かめる", () => {
@@ -241,11 +292,21 @@ describe("main", () => {
   // ほかのテストと違う PR の番号と本文のファイル
   const CREATE = "gh pr create --base main --head fix --title 題 --body-file round.md";
   const NEW_URL = "https://github.com/owner/repo/pull/57";
+  // 本文のファイルの中身を body として動かす。ほかのファイルは読めない
+  const run = (args: string[], shell: ReturnType<typeof fake>, body = BODY) => {
+    const files: Record<string, string> = { "round.md": body, [TEMPLATE]: FORM };
+    const read = (path: string) => {
+      const text = files[path];
+      if (text === undefined) throw new Error(`no such file: ${path}`);
+      return text;
+    };
+    return main(args, shell, read, fakePause(shell.ran));
+  };
 
   it("本文と題を渡せば、その本文と題で PR を作り、その PR の CI が通るのを待つ", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([], { [CREATE]: NEW_URL });
-    expect(await main(["round.md", "題"], shell, fakePause(shell.ran))).toBe(0);
+    expect(await run(["round.md", "題"], shell)).toBe(0);
     expect(shell.ran).toContain(CREATE);
     expect(shell.ran).toContain("gh pr checks 57 --required --watch");
     expect(console.log).toHaveBeenCalledWith(NEW_URL);
@@ -261,7 +322,7 @@ describe("main", () => {
       "git merge-base --fork-point origin/first HEAD": "abc123",
       [create]: NEW_URL,
     });
-    expect(await main(["round.md", "題"], shell, fakePause(shell.ran))).toBe(0);
+    expect(await run(["round.md", "題"], shell)).toBe(0);
     expect(shell.ran).toContain("git fetch -q origin first");
     expect(shell.ran).toContain("git rebase -q --onto origin/first abc123");
     expect(shell.ran).toContain(create);
@@ -271,14 +332,14 @@ describe("main", () => {
   it("本文だけを渡せば、開いた PR の本文だけを書き換える", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([], { [LIST]: "42" });
-    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(0);
+    expect(await run(["round.md"], shell)).toBe(0);
     expect(shell.ran).toContain("gh pr edit 42 --body-file round.md");
   });
 
   it("必須の checks がまだ出ていなければ、渡した間を置く", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([REPORTED], { [LIST]: "42" });
-    await main(["round.md"], shell, fakePause(shell.ran));
+    await run(["round.md"], shell);
     expect(shell.ran).toContain("(pause)");
   });
 
@@ -289,14 +350,32 @@ describe("main", () => {
       [FAILED_LINKS]: `${JOB}/111`,
       "gh run view --job 111 --log-failed": "Error: boom",
     });
-    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(await run(["round.md"], shell)).toBe(1);
     expect(console.log).toHaveBeenCalledWith(`=== not passed: ${JOB}/111\nError: boom`);
+  });
+
+  it("渡した本文に、形にある節が欠けていれば、何も動かさずに、その節を出して 1 で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([], { [LIST]: "42" });
+    expect(await run(["round.md"], shell, BODY.replace("## First", ""))).toBe(1);
+    expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining(`isn't filled in under "## First"`),
+    );
+  });
+
+  it("本文のファイルを読めなければ、何も動かさずに、理由を出して 1 で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([], { [LIST]: "42" });
+    expect(await run(["gone.md"], shell)).toBe(1);
+    expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith("no such file: gone.md");
   });
 
   it("載せ直してから push する", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([], { [LIST]: "42" });
-    await main(["round.md"], shell, fakePause(shell.ran));
+    await run(["round.md"], shell);
     expect(shell.ran.indexOf(REBASE)).toBeLessThan(
       shell.ran.indexOf("git push -q --force-with-lease origin fix"),
     );
@@ -304,14 +383,14 @@ describe("main", () => {
 
   it("載せ直した後の確かめが落ちれば、push せずに 1 で終わる", async () => {
     const shell = fake(["npm run -s lint"], { [LIST]: "42" });
-    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(await run(["round.md"], shell)).toBe(1);
     expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
   });
 
   it("載せ直しがぶつかれば、push せずに、ぶつかったファイルを出して 1 で終わる", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fake([REBASE], { [LIST]: "42", [CONFLICTS]: "src/App.svelte" });
-    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(await run(["round.md"], shell)).toBe(1);
     expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("src/App.svelte"));
   });
@@ -319,7 +398,7 @@ describe("main", () => {
   it("PR を作れなければ、理由を出して 1 で終わる", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fake([]);
-    expect(await main(["round.md"], shell, fakePause(shell.ran))).toBe(1);
+    expect(await run(["round.md"], shell)).toBe(1);
     expect(console.error).toHaveBeenCalledWith("a new pull request needs a title");
   });
 
@@ -328,7 +407,7 @@ describe("main", () => {
     async (args) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const shell = fake([]);
-      expect(await main(args, shell, fakePause(shell.ran))).toBe(2);
+      expect(await run(args, shell)).toBe(2);
       expect(shell.ran).toEqual([]);
       expect(console.error).toHaveBeenCalledWith(
         expect.stringContaining("usage: node .claude/skills/work-issue/scripts/publish.ts"),

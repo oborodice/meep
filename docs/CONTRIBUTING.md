@@ -57,12 +57,11 @@ In that database:
 
 ## Tests and checks
 
-The pre-commit hook runs the formatting, lint and type checks. Run the rest yourself before opening a pull request; CI runs them too:
+The pre-commit hook runs the formatting, lint and type checks, `npm run openapi:lint` (the API spec is valid) when `openapi.yml` is staged, and `actionlint` when a workflow is. Run the rest yourself before opening a pull request; CI runs everything:
 
 ```console
-$ npm test               # unit, integration and browser tests (Vitest)
-$ npm run db:check       # the migrations match the schema
-$ npm run openapi:lint   # the API spec is valid
+$ npm test           # unit, integration and browser tests (Vitest)
+$ npm run db:check   # the migrations match the schema
 ```
 
 ## Commits, pull requests and issues
@@ -73,7 +72,7 @@ $ npm run openapi:lint   # the API spec is valid
 - Commit messages are one English subject line that says what changed. They stand on their own: point only at files in the repository.
 - One purpose per pull request. Once merged it is complete by itself, with its tests and documents. A refactoring goes in a pull request of its own, before the change that needs it; for a small cleanup nearby, or the same mistake fixed elsewhere, a commit of its own is enough. Small issues share a pull request when they touch the same place and one decision settles them all.
 - When a pull request would pass about 1,000 changed lines, tests included, move the parts that are useful alone, such as moved code or a script, to pull requests of their own that come first: the larger the diff, the less thoroughly it gets reviewed. When no part is, say so in the body.
-- The pull request body holds why, the measurements, and the decisions for the reviewer.
+- The pull request body follows the [template](../.github/pull_request_template.md). GitHub offers it on the web page and in `gh pr create`, but `--body` and `--body-file` leave it out: copy it for those.
 - When a branch conflicts with `main`, rebase it onto `origin/main` and keep both sides' behavior and rules. Then run the tests of every file the conflict touched and of the files that import them, and the pre-commit hook's checks, which a rebase skips. Update the measurements in the pull request body that the conflict changed.
 - Changes reach `main` through a pull request and are merged with a merge commit. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes. After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else.

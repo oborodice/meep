@@ -1,6 +1,8 @@
-// 今のブランチを、PR の入る先(base)の最新の上に載せ直して確かめてから push し、
+// PR の本文の節がどれも書かれていれば、今のブランチを、PR の入る先(base)の最新の上に載せ直して確かめてから push し、
 // PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
 // 待った checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
@@ -9,6 +11,11 @@ import { baseBranch, MAIN, pullRequestField } from "./base.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
 const USAGE = "usage: node .claude/skills/work-issue/scripts/publish.ts <body-file> [<title>]";
+// PR の本文の形。動かした場所ではなく、このスクリプトのあるリポジトリのものを読む
+export const TEMPLATE = join(import.meta.dirname, "../../../../.github/pull_request_template.md");
+// 本文の終わりに道具が付ける署名(Claude Code のもの)。最後の節の中身に数えない。
+// 言葉の違うほかの道具の署名は、最後の節が空でも、中身に見える
+const ATTRIBUTION = /^🤖 Generated with.*/ms;
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
 const SHOWN_LINES = 60;
 // push の直後は CI がまだ checks を出しておらず、--watch は「checks がない」ですぐ終わる。出るまで、この間を置いて見直す
@@ -19,6 +26,35 @@ const REQUIRED = ["static", "test"];
 export const CHECKS_START_TRIES = 30;
 // 通らずに終わった checks のリンク。job が制限時間(timeout-minutes)で止められたときも、取り消し(cancel)になる
 const FAILED_LINKS = '.[] | select(.bucket == "fail" or .bucket == "cancel") | .link';
+
+// 見出し(## )ごとの、次の見出しまでの中身
+function sections(markdown: string): Map<string, string> {
+  const [, ...parts] = markdown.split(/^## /m);
+  return new Map(
+    parts.map((part) => {
+      const [heading = "", ...content] = part.split("\n");
+      return [heading.trim(), content.join("\n").trim()];
+    }),
+  );
+}
+
+// 形にある節が、本文にないか、空か、形の説明が残っていれば(書いたものと置き換える)、止める。
+// 何もないことと、書き忘れたことを、読む人が見分けられるように
+export function checkSections(body: string, template: string): void {
+  const written = sections(body.replace(ATTRIBUTION, ""));
+  const missing = [...sections(template)]
+    .filter(([heading, comment]) => {
+      const text = written.get(heading) ?? "";
+      return text === "" || text.includes(comment);
+    })
+    .map(([heading]) => `"## ${heading}"`);
+  if (missing.length > 0) {
+    throw new Error(
+      `the body isn't filled in under ${missing.join(", ")}; ` +
+        "replace the template's comment, and when there is nothing to say, say so there",
+    );
+  }
+}
 
 // 作業の間に base が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true
 export function catchUpWithBase(shell: Shell, base: string): boolean {
@@ -127,6 +163,7 @@ export async function waitForChecks(
 export async function main(
   args: string[],
   shell: Shell,
+  readFile: (path: string) => string,
   pause: () => Promise<void>,
 ): Promise<number> {
   const read = readArgs({}, (parsed) => [1, 2].includes(parsed.positionals.length), args);
@@ -134,6 +171,7 @@ export async function main(
   const { positionals } = read;
   const [body, title] = positionals as [string, string?];
   try {
+    checkSections(readFile(body), readFile(TEMPLATE));
     const base = baseBranch(shell);
     if (!catchUpWithBase(shell, base)) return 1;
     const { number, url } = openPullRequest(shell, base, body, title);
@@ -148,7 +186,10 @@ export async function main(
 }
 
 if (import.meta.main) {
-  process.exitCode = await main(process.argv.slice(2), realShell, () =>
-    setTimeout(CHECKS_START_MS),
+  process.exitCode = await main(
+    process.argv.slice(2),
+    realShell,
+    (path) => readFileSync(path, "utf8"),
+    () => setTimeout(CHECKS_START_MS),
   );
 }

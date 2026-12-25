@@ -105,9 +105,9 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Write the body below, which holds what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in a pull request body, to a file in your scratchpad folder (step 2) and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
+Fill in the [template](../../../.github/pull_request_template.md) in English, in a file in your scratchpad folder (step 2), and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
 
-- It first fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
+- It stops when a section of the template is missing or empty, or still holds the template's comment. Otherwise it fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2). A pull request into another branch than `main` has no required checks, so there all of them count.
 - The title is the commit subject when there is one commit, else a summary in the same style.
@@ -118,27 +118,10 @@ In a follow-up:
 - Pass the title only to change it.
 - Reply to the feedback with `gh pr comment <pr>`: what changed, and what you didn't do and why.
 
-The body, in English:
+Beyond what the template asks for, the body holds:
 
-```markdown
-Closes #<issue>.
-
-## What changed
-
-<bullets: behavior, not file lists>
-
-## Decisions
-
-<choices made and why; what was left out; questions for the maintainer, with numbered options>
-
-## Checked
-
-<tests run; for each review loop, the number of rounds and whether the last one read the whole diff and found nothing; Svelte warnings and CSP checks; screenshots taken>
-
-## Left
-
-<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds and follow-ups, each with its issue link (added in step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
-```
+- "Checked": for each review loop, the number of rounds and whether the last one read the whole diff and found nothing; Svelte warnings and CSP checks.
+- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (added in step 9). For a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through.
 
 End the body with any attribution lines your tool asks for.
 
@@ -191,7 +174,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 - Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
 - Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
-- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the checks the rebase skipped.
+- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the others by hand for what the conflict touched: `npm run db:check` for `worker/schema.ts` or `migrations/`, `npm run openapi:lint` for `openapi.yml`, and `actionlint` for a workflow.
 - Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
 ## Screenshots
