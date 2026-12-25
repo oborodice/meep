@@ -110,7 +110,30 @@ await intercept(tab.context(), "**/api/app/**", async (route) => {
 console.log(await startOf(tab, () => tab.reload(), CARD));
 ```
 
-The download itself isn't slowed on purpose: divide the bytes that `start.ts` prints by the speed you ask about. A page's own slow network (`Network.emulateNetworkConditions`) doesn't reach what the Service Worker loads.
+To slow the download itself, and to cut it, open the app through [a slow connection](../audit/running-the-app.md#a-slow-connection). This is the first sync, with the `url` and `seq` that `withApp` passes:
+
+```ts
+import { CARD, signIn } from "./.agents/skills/audit/scripts/app.ts";
+import { untilStored } from "./.agents/skills/audit/scripts/contents.ts";
+import { connectSlowly } from "./.agents/skills/audit/scripts/slow-connection.ts";
+
+const connection = await connectSlowly(url); // 1.6 Mbit/s
+const phone = await newTab({ slow: false });
+await phone.goto(connection.url);
+const start = performance.now();
+const log = (what: string) => console.log(what, Math.round(performance.now() - start));
+phone.on("request", (request) => {
+  if (request.url().includes("/api/app/memos?")) log(request.url()); // from `since=0` again: starts all over
+});
+await signIn(phone);
+const firstMemo = phone.locator(CARD).first().waitFor({ timeout: 0 });
+const shown = firstMemo.then(() => log("first memo shown"));
+connection.cutAfter(3_000_000).then(() => log("cut")); // leave this out to measure without a cut
+await untilStored(phone, seq);
+log("all stored");
+await shown;
+await connection.stop();
+```
 
 ## Images
 

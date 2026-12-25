@@ -1,6 +1,6 @@
 # Running the app
 
-How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, [`contents.ts`](scripts/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
+How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, [`slow-connection.ts`](scripts/slow-connection.ts) slows the connection and cuts it, [`contents.ts`](scripts/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
 
 ## Build it
 
@@ -87,6 +87,31 @@ What a script easily gets wrong:
 - **A phone's keyboard**: a lower screen isn't one. The keyboard lies over the page, and what it hides there goes under "For a person".
 - **A file missing from the build**: the server answers 200 with `index.html`. To make a download fail, abort its request with `device.route`.
 - **A button with `aria-disabled`**: `click()` waits for it until the time is up. Press it with `click({ force: true })`.
+
+### A slow connection
+
+`connectSlowly`, in [`slow-connection.ts`](scripts/slow-connection.ts), puts a slow line in front of the server, which can also be cut. The browser's own slow network doesn't reach what the Service Worker loads. With the server and the browser of the script above, open the line's `url` in place of the server's:
+
+```ts
+import { connectSlowly } from "./.agents/skills/audit/scripts/slow-connection.ts";
+
+const connection = await connectSlowly(server.url); // 1.6 Mbit/s; another speed comes second
+const slowTab = await app.openTab(await app.newDevice(browser), connection.url);
+await app.signIn(slowTab);
+await app.reloadWithServiceWorker(slowTab); // until then, it downloads the app's files
+
+const failed = slowTab.waitForEvent("requestfailed");
+const cut = connection.cutAfter(20);
+await app.sync(slowTab);
+await cut;
+console.log("cut:", (await failed).url());
+await connection.stop();
+```
+
+- Use a device of its own. One that has used the server's address brings only its cookie, which holds for every port: here it shows the sign-in screen, without its memos or Service Worker.
+- The answers share the line, compressed with gzip, which gives about the size that Cloudflare's compression does. What the page sends isn't slowed, and no delay is added to a request: Lighthouse's slow 4G, which the speed is from, also has 150 ms for each round trip.
+- `cutAfter(bytes)` lets that many more bytes through, compressed and of all answers together, then breaks every connection once. It returns when that has happened: never, if fewer bytes come. The next requests go through again.
+- The files that the Service Worker downloads after the first visit count too. Look which request failed, as above, before you say what a cut did.
 
 ### Typing through an IME
 

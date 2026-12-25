@@ -42,6 +42,7 @@ The functions are in `sync-failures.ts`; those that begin with `failures.` are i
 | The answer lost, so sent twice                | `loseAnswers(device, url)`                                                                                                            |
 | An answer that is late, to act in between     | `failures.holdAnswers(device, url)`                                                                                                   |
 | One request never answered, later ones work   | `device.route(url, () => {}, { times: 1 })`                                                                                           |
+| The connection cut halfway through an answer  | `connection.cutAfter(bytes)`, on [a slow connection](../audit/running-the-app.md#a-slow-connection)                                   |
 | An error answer                               | `failures.answerWith(device, url, 500)`                                                                                               |
 | Left, reloaded or closed halfway              | `tab.goto("about:blank")`, `tab.reload()`, `tab.close()`, `tab.close({ runBeforeUnload: true })`                                      |
 | Crashed, or dropped by the browser            | `crash(tab)`: the page gets no last events                                                                                            |
