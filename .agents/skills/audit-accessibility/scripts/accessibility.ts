@@ -246,7 +246,7 @@ export async function contrast(
         // 後ろに重なる、親でない要素の背景も数える。画面の外にあって分からないときは、親だけで見る
         const { left, top, width, height } = element.getBoundingClientRect();
         const stack = document.elementsFromPoint(left + width / 2, top + height / 2);
-        const under = stack.includes(element) ? stack.slice(stack.indexOf(element)) : ancestors;
+        const under = stack.includes(element) ? stack.slice(stack.indexOf(element)) : [...ancestors];
         // 線は、要素の外の面と比べる
         if (!ofText) under.shift();
         const behind = under
