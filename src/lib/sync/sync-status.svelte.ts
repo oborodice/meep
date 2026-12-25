@@ -3,7 +3,7 @@ import { DAY_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 
 // 同期の状態。画面に「送れていないメモがあるか」・「まだ受け取れていないか」を出すために使う(SyncStatus.svelte)。
-// 数え直す・失敗を記録するのは、送る・受け取る処理(sync.ts)が行う
+// 数え直す・失敗を記録するのは、送る・受け取る処理(sync.ts)が、待った長さを知らせるのは、ロックを取る処理(send-lock.ts)が行う
 
 // 送信待ちがこれより長く残っていたら、理由を問わず目立たせる(裏で詰まっていることに気付けるように)。
 // 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
@@ -22,6 +22,7 @@ let online = $state(navigator.onLine);
 let failing = $state(false);
 let receiving = $state(false);
 let receiveFailing = $state(false);
+let waitingLong = $state(false);
 let outdated = $state(false);
 let writesFailing = $state(false);
 let imageSaveFailed = $state(false);
@@ -90,6 +91,14 @@ export const syncStatus = {
     receiveFailing = value;
   },
 
+  // ほかのタブ・Service Worker が送る・受け取るのを、長く待っているか(send-lock.ts)
+  get waitingLong(): boolean {
+    return waitingLong;
+  },
+  setWaitingLong(value: boolean): void {
+    waitingLong = value;
+  },
+
   // この画面が古く、サーバが受け付けないため(409。shared/build.ts)、送ることも受け取ることもできないか。
   // 更新して新しい版になるまで戻らない
   get outdated(): boolean {
@@ -140,8 +149,9 @@ export const syncStatus = {
     return stale;
   },
   // このメモが、送れるのを待っているか(送信待ちにあり、オフライン・前回送ったときに失敗した・送信待ちが長く残っている)。
-  // カードの印に使う。同期の知らせ(SyncStatus.svelte)が出る条件と同じにし、送っている途中(すぐ終わる)は含めない。
-  // 書くたびに印が一瞬出て、ちらつかないように
+  // カードの印に使う。送れていない知らせ(SyncStatus.svelte)が出る条件と同じにし、送っている途中(すぐ終わる)は含めない。
+  // 書くたびに印が一瞬出て、ちらつかないように。ほかのタブを長く待っている(waitingLong)だけのときも含めない
+  // (そのタブが送り終えたかは、数え直すまで分からず、届いたメモにも印が残るため)
   isWaiting(id: string): boolean {
     return (!online || failing || stale) && pendingIds.has(id);
   },

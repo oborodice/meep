@@ -514,6 +514,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Not sent": [
       { paths: ["shared/{send,api}.ts", "src/lib/sync/sync.ts"] },
       { paths: ["sw/*.ts"], items: ["N1", "N4", "N6", "N7"] },
+      { paths: ["src/lib/sync/send-lock.ts"], items: ["N6", "N7"] },
       { paths: ["worker/{validate,synced}.ts", "worker/app/*.ts"], items: ["N5"] },
     ],
     "Sent twice or late": [
@@ -532,6 +533,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         ],
       },
       { paths: ["shared/send.ts"], items: ["H3", "H5", "H6"] },
+      { paths: ["src/lib/sync/send-lock.ts"], items: ["H6"] },
       { paths: TYPED_IN, lines: BEHAVIOR, items: ["H1"] },
     ],
     "Another tab": [
@@ -544,6 +546,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         ],
       },
       { paths: ["shared/send.ts", "src/lib/sync/sync.ts"], items: ["T4", "T5"] },
+      { paths: ["src/lib/sync/send-lock.ts"], items: ["T4"] },
       { paths: ["src/lib/sync/sync-status.svelte.ts"], items: ["T1"] },
     ],
     "Another device": [
@@ -573,6 +576,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "src/lib/sync/{first-receipt,sync-status}.svelte.ts",
         ],
       },
+      { paths: ["src/lib/sync/send-lock.ts"], items: ["E1"] },
     ],
   },
   tests: {

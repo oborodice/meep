@@ -27,12 +27,11 @@ const SEND_LOCK = "meep-send";
 // 画像がまだ送信待ちにあるメモは、その画像を送れるまで送らない。
 // メモが先に届くと、ほかの端末が、まだサーバにない画像を読みに行ったり、まだ知らないカテゴリのメモを未分類に出したりするため。
 // カテゴリの削除は、そのカテゴリのメモをゴミ箱に移す変更(メモの送信待ち)が届いてから送る。
-// onReadySent は、画像を待たないものを送り終えるたびに呼ぶ(その後の画像に時間がかかるため)
 // 送るのは、端末全体でいつも1か所だけ(タブ同士・画面と Service Worker で、ロックを分け合う。withSendLock)。
 // 2か所が同じ送信待ちを同時に送ると、古い内容が後から届いて、新しい内容を上書きすることがあるため。
 // ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)
-export function sendAll(onReadySent?: () => void): Promise<void> {
-  return withSendLock(() => sendQueued(onReadySent));
+export function sendAll(): Promise<void> {
+  return withSendLock(() => sendQueued());
 }
 
 // 端末全体で送ることと重ねずに、task を行う(送るのと同じロックを取る)。
@@ -43,14 +42,17 @@ export function withSendLock<T>(task: () => Promise<T>): Promise<T> {
   return navigator.locks.request(SEND_LOCK, task);
 }
 
+// sendAll の中身。送るロックの中で呼ぶ。画面は、ロックを長く待っていることを知らせるため、ロックを取るところから
+// 自分で行う(src/lib/sync/send-lock.ts)。
 // 画像を待たないものを先に送り、画像を1枚送るたびに、その間に積まれたものと、その画像を待っていたメモを送る
 // (遅い回線では、画像1枚に何分もかかることがあるため)。
 // 画像のほかを送れなければ、画像も送らない(たいていは通信かサーバの不調で、画像も送れない。大きい画像まで試すと、
 // 送れないと分かるまでが延びるため)。
 // 送れない画像があれば、残りの画像は次の送信に任せる(1枚ごとに LARGE_TIMEOUT_MS(api.ts)まで待つと、何分もロックを持ち続け、
 // その間、どのタブも送ることも受け取ることもできない。断られるだけのときも、何枚もの画像を送っては捨てることになる)。
-// メモの応答で、サーバに置かれていない画像を積み直したら、その画像も送る
-async function sendQueued(onReadySent?: () => void): Promise<void> {
+// メモの応答で、サーバに置かれていない画像を積み直したら、その画像も送る。
+// onReadySent は、画像を待たないものを送り終えるたびに呼ぶ(その後の画像に時間がかかるため)
+export async function sendQueued(onReadySent?: () => void): Promise<void> {
   const sendOthers = async () => {
     const requeued = await sendReady();
     onReadySent?.();

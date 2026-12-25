@@ -13,6 +13,8 @@ const INITIAL = {
   online: true,
   // 前回送ったときに失敗したか
   failing: false,
+  // ほかのタブ・Service Worker を、長く待っているか
+  waitingLong: false,
   // 受け取りの最中か
   receiving: false,
   // 前回受け取ったときに失敗したか

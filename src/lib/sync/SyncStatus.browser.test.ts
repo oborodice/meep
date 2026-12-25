@@ -129,6 +129,34 @@ it.each([
   },
 );
 
+it.each([
+  ["送信待ちがなくても控えめに", {}, false],
+  ["送れていない知らせより先に、控えめに", { pending: 2, failing: true }, false],
+  ["オフラインの知らせより先に、控えめに", { pending: 2, online: false }, false],
+  ["同期できなかった結果より先に、控えめに", { result: "failed" }, false],
+  ["送信待ちが1日より長く残っていたら赤で", { pending: 2, stale: true }, true],
+])(
+  "ほかのタブを長く待っていたら、%s、そのタブを表示するか閉じるよう伝える",
+  async (_, state, red) => {
+    Object.assign(fakeSyncStatus, { waitingLong: true, ...state });
+    await render(SyncStatus);
+    await expect
+      .element(red ? urgent : calm)
+      .toHaveTextContent(
+        "同期に時間がかかっています。ほかのタブでも開いているときは、そのタブを表示するか閉じてください。",
+      );
+    expect(await isRed()).toBe(red);
+  },
+);
+
+it("ほかのタブを長く待っていても、端末に保存できなかったことを先に伝える", async () => {
+  Object.assign(fakeSyncStatus, { waitingLong: true, saveFailed: true });
+  await render(SyncStatus);
+  await expect
+    .element(urgent)
+    .toHaveTextContent("この端末に保存できませんでした。端末の空き容量を確認してください。");
+});
+
 describe("送信待ちが画像だけのとき(メモを送った後に、画像を積み直したとき)", () => {
   it.each([
     [
@@ -514,6 +542,7 @@ describe("サーバのメモを一度も受け取り終えていない間", () =
   it.each([
     ["画面が古い", { outdated: true }, /^新しいバージョン/],
     ["端末に保存できていない", { saveFailed: true }, /^この端末に保存できませんでした。/],
+    ["ほかのタブを長く待っている", { waitingLong: true }, /^同期に時間がかかっています。/],
   ])("%sなら、そちらを先に出す", async (_, state, text) => {
     Object.assign(fakeSyncStatus, { receiveFailing: true, ...state });
     await render(SyncStatus);
