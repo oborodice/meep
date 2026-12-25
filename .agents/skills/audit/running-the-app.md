@@ -11,7 +11,8 @@ $ node .claude/skills/audit/scripts/prepare.ts
 - It migrates the local data and builds the app under the name `a` (`MEEP_BUILD_ID`). The name lets a script call the app's API, which refuses requests without it.
 - To start empty, stop the server and add `--empty`: it deletes the checkout's local data, `.cloudflare/state/`, for good. In a checkout that someone develops in, ask first.
 - To make only the local D1 anew, as when an owner loses the database but not the images, stop the server, delete `.cloudflare/state/v3/d1/` and run `npm run db:migrate`. The memos in it are gone for good too.
-- To try an update with a device that holds data from before it, follow [An old version](../audit-sync/trying-out.md#an-old-version).
+- To try a new version, with or without a device that holds data from before it, follow [An old version](../audit-sync/trying-out.md#an-old-version).
+- To try a proposal, see with `git status` that the files hold no changes of someone else, change them, and run the command again (or use the dev server below). `git restore <file>…` undoes it; then build once more. For looks alone, `tab.addStyleTag({ content })` on a device with `{ bypassCSP: true }` needs no build.
 
 ## Drive it with a script
 
@@ -41,8 +42,9 @@ await server.stop();
 - The server ends with the script, also when that fails or is stopped. After five minutes the script ends itself; `startServer(port, { minutes })` changes that.
 - Of what the Worker logs, only `console.warn` and `console.error` are shown. To read the rest, start the server [by hand](#the-server-alone) and give the script its URL instead.
 - `startServer(port, { dev: true })` runs the dev server, which needs no build and prints Svelte's warnings. It has no Service Worker and applies no `_headers`.
-- `startBrowser` takes launch arguments of Chromium, and `newDevice` the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a narrow screen.
-- `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several.
+- `startBrowser` takes launch arguments of Chromium, and `newDevice` the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a screen 412px wide. For another size, pass `{ ...app.PHONE, viewport: { width: 320, height: 568 } }`.
+- `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several. Where you make requests fail, `tab.removeAllListeners("console")` keeps those errors out of your results.
+- `goTo(tab, name)` goes to a screen through the menu, such as 「ゴミ箱」 or a category, `addCategory(tab, name)` makes one and lands on it, and `notices(tab)` returns the texts of the notices at the bottom of the screen. All three work at any width.
 - `edit(tab, before, after)` changes the memo with that text, and waits for it when it is still to arrive.
 - Find things by role and name, as the app's own tests do. The images in a card lie under a button: look for its name (`/を拡大表示$/`), not for `img`.
 - `signOut(tab)` answers the question too. With something unsent, a second one follows, which is left to you.
@@ -70,19 +72,22 @@ These, in `failures.ts`, make something fail or slow:
 What a script easily gets wrong:
 
 - **Reloading after typing**: the app saves shortly after the last key (`SAVE_DELAY_MS`). Wait longer than 500 ms before a reload, unless the save itself is what you try.
-- **Going offline**: `device.setOffline(true)` holds for every tab. Call `app.reloadWithServiceWorker(tab)` once before it: right after signing in, no Service Worker serves the page yet, which is a case of its own to try.
+- **Going offline**: `device.setOffline(true)` holds for every tab. Call `app.reloadWithServiceWorker(tab)` once before it: right after signing in, no Service Worker serves the page yet. That is a case of its own to try: the app's own files can then be missing as well, such as once a new version is out.
 - **Clicking**: `click()` presses and lets go at once, so it never shows a click that is lost because something moved in between. `input.pressSlowly(target)` does.
+- **Pressing in the header with the page scrolled**: Playwright's `click`, `tap` and `hover` scroll the page first, by hundreds of pixels, since the header is `sticky`. Where the place in the list matters, press the point instead: `tab.touchscreen.tap(x, y)` or `tab.mouse.click(x, y)`, from `boundingBox()`.
 - **Pressing twice**: a second `click()` follows the button to its new place. `input.pressTwice(target, gap)` presses, or taps on a phone, the same point of the screen, and returns what lay there before the second press.
 - **Holding a key**: `input.holdKey(tab, key, repeats)` sends the key repeats that a second `press` doesn't. Enter presses a button on each repeat, Space only when it is let go.
 - **Pressing a button after `edit` or `fill`**: the focus stays in the edited card, which shrinks when another card's button is pressed, and the click is lost. Blur the field first, unless that is what you try.
 - **Memos of an earlier script**: they stay on the server, and those made with a clock in the future stay on top. Start empty, or find memos by their text.
 - **Wrong passphrases**: after five failures, sign-in is refused for 15 minutes, also for scripts that run later, since the server keeps the count. Try them last, then start empty.
+- **An image that fails**: a device that has shown an image has stored it, and shows it again whatever the server answers. Make it fail on a new device, before signing in.
+- **A phone's keyboard**: a lower screen isn't one. The keyboard lies over the page, and what it hides there goes under "For a person".
 - **A file missing from the build**: the server answers 200 with `index.html`. To make a download fail, abort its request with `device.route`.
 - **A button with `aria-disabled`**: `click()` waits for it until the time is up. Press it with `click({ force: true })`.
 
 ### Typing through an IME
 
-`fill` and `keyboard.type` never start a conversion. These, in `input.ts`, do, in the field that has the focus:
+`fill` and `keyboard.type` never start a conversion. Japanese given to `keyboard.type` arrives like the commit of one, letter by letter; only Latin letters arrive as keys. These, in `input.ts`, start one, in the field that has the focus:
 
 - `compose(tab, "にほん")` shows the text as being converted. Call it again as the text changes; `""` cancels, as Esc does.
 - `commit(tab, "日本")` ends the conversion with that text.
