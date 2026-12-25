@@ -63,7 +63,7 @@ For the text within a section:
 
 For the content:
 
-- Accurate: each statement matches the code as it is now, including names, paths and commands. `npx vitest run markdown-commands.test.ts` checks that every script a command runs exists.
+- Accurate: each statement matches the code as it is now, including names, paths and commands. `npx vitest run markdown-commands.test.ts` checks that every script a command runs exists. `npx vitest run markdown-examples.test.ts` checks the imports in TypeScript examples: each project file exists and exports the names.
 - Nothing lost: each rule or check that the change removes stands somewhere else, where its reader is led, or is no longer needed.
 - Consistent with the rest of the docs: the same terms, heading style and table style.
 - Nothing repeated across sections or documents; link instead.
