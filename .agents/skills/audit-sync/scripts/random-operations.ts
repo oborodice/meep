@@ -10,8 +10,8 @@ import { onServer, stored } from "../../audit/scripts/contents.ts";
 import { attach } from "../../audit/scripts/files.ts";
 import { answerWith, failWrites, holdAnswers } from "../../audit/scripts/failures.ts";
 import { prepareEmpty } from "../../audit/scripts/prepare.ts";
+import { pick, randomFrom, type Random } from "../../audit/scripts/random.ts";
 import { disagreements, tagOf } from "./agreement.ts";
-import { pick, randomFrom, type Random } from "./random.ts";
 import { crash, loseAnswers, loseRequests, setVisibility, suspend } from "./sync-failures.ts";
 
 const USAGE = `usage: node .claude/skills/audit-sync/scripts/random-operations.ts <port> <seed> [--without <operation>]
