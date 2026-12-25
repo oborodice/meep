@@ -2,6 +2,8 @@
 
 These rules apply to the code, its comments, the app's size and the scripts. The rules for tests are in [TESTING.md](TESTING.md), and those for the UI in [UI.md](UI.md).
 
+How code is cut and named (files, functions, names, order, types, duplication) is the list [Code](REVIEWING.md#code) in REVIEWING.md. Write by it from the first line, not only when reviewing.
+
 ## Language
 
 - Japanese: code comments, UI text and test names (`describe`, `it`). Write 「サーバ」, not 「サーバー」.

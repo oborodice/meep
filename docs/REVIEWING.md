@@ -27,7 +27,7 @@ Apply each item to the changed code, including code and commands in documents, a
 - Folders: each file sits where [Where code goes](ARCHITECTURE.md#where-code-goes) puts it.
 - Existing patterns: new code follows them and uses the existing helpers instead of adding parallel ones.
 - Class size: a class has one responsibility; split one that grew several, and merge one too thin to stand alone.
-- Function size: a function or component does one thing at one level of detail; split long ones, inline ones that only rename a call.
+- Function size: a function or component does one thing at one level of detail; split one that does several, inline ones that only rename a call. Length only says where to look: a long function that does one thing stays.
 - Names of constants, variables, functions, classes and files say what the thing is or does, and use the same words as elsewhere for the same thing.
 - Definition order: constants and helpers come before the code that uses them, and related definitions sit together, as in the neighboring files.
 - Comments: none that restate the code; every non-obvious reason or deliberate choice has one.
@@ -76,7 +76,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 - README: what Meep is, the entry for people who use it and self-host it.
 - `docs/`: the project rules and criteria a developer needs. A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
-  - Choose the document by who needs the line, and when: CONTRIBUTING.md for what every contributor needs (setup, the local servers and data, commits, pull requests and issues); CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md for what a kind of change needs while it is written; REVIEWING.md for what is checked once the change is done.
+  - Choose the document by who needs the line, and when: CONTRIBUTING.md for what every contributor needs (setup, the local servers and data, commits, pull requests and issues); CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md for what a kind of change needs while it is written; REVIEWING.md for what is checked once the change is done, and for how code is cut and named, where CODE.md sends its reader.
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
