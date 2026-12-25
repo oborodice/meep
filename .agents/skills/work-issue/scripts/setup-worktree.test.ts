@@ -9,6 +9,10 @@ const LOCAL = "git -C /repo show-ref -q --verify refs/heads/fix";
 const LOCK = `git -C /repo worktree lock --reason work-issue ${PATH}`;
 const STATUS = `git -C ${PATH} status --porcelain`;
 const COPY = `cp -cR /repo/node_modules ${PATH}/node_modules`;
+const INSTALL = "npm ci --silent";
+const REMOVE = `git -C /repo worktree remove --force --force ${PATH}`;
+const CHECKOUT = `git -C ${PATH} checkout -q -B fix origin/fix`;
+const UNLOCK = `git -C /repo worktree unlock ${PATH}`;
 
 // ほかに決めない限り、どのテストでも同じ答え
 const fake = (fails: string[], outputs: Record<string, string> = {}) =>
@@ -34,6 +38,14 @@ describe("新しい作業", () => {
       `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/main`,
       COPY,
     ]);
+  });
+
+  it("node_modules を用意できなければ、作った worktree とブランチを消して止める", () => {
+    const shell = fake([ON_ORIGIN, LOCAL, COPY, INSTALL]);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow(INSTALL);
+    expect(shell.ran.slice(-2)).toEqual([REMOVE, "git -C /repo branch -D fix"]);
   });
 
   it.each<[string, string[], string[]]>([
@@ -68,6 +80,14 @@ describe("続きの作業", () => {
     );
   });
 
+  it("node_modules を用意できなければ、作った worktree だけを消して止める", () => {
+    const shell = fake([COPY, INSTALL]);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow(INSTALL);
+    expect(shell.ran.at(-1)).toBe(REMOVE);
+  });
+
   it("前の worktree は、印を付けてから、origin のブランチに合わせて使い直す", () => {
     const shell = fake([]);
     expect(
@@ -76,11 +96,7 @@ describe("続きの作業", () => {
       path: PATH,
       reused: true,
     });
-    expect(shell.ran.slice(-3)).toEqual([
-      LOCK,
-      STATUS,
-      `git -C ${PATH} checkout -q -B fix origin/fix`,
-    ]);
+    expect(shell.ran.slice(-3)).toEqual([LOCK, STATUS, CHECKOUT]);
   });
 
   it("前の worktree に印が付いていれば(ほかのエージェントが使っている)、触らずに止める", () => {
@@ -96,7 +112,15 @@ describe("続きの作業", () => {
     expect(() =>
       setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" }),
     ).toThrow("uncommitted changes");
-    expect(shell.ran.slice(-2)).toEqual([STATUS, `git -C /repo worktree unlock ${PATH}`]);
+    expect(shell.ran.slice(-2)).toEqual([STATUS, UNLOCK]);
+  });
+
+  it("前の worktree を origin のブランチに合わせられなければ、消さずに、付けた印を外して止める", () => {
+    const shell = fake([CHECKOUT]);
+    expect(() =>
+      setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow(CHECKOUT);
+    expect(shell.ran.slice(-2)).toEqual([CHECKOUT, UNLOCK]);
   });
 });
 

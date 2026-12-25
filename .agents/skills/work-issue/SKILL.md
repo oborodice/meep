@@ -94,7 +94,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 7. Commit
 
-- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base --fork-point origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
+- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work, run `git reset $(git merge-base --fork-point origin/<base> HEAD || git merge-base origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
 - Follow-up: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only when the feedback adds a new meaning.
@@ -137,12 +137,12 @@ Closes #<issue>.
 
 ## Left
 
-<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds and follow-ups, each with its issue link (step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
+<first, when the base isn't `main`, the pull request that has to be merged before this one; checks you couldn't do, items from capped review rounds and follow-ups, each with its issue link (added in step 9); for a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through; "Nothing" if none>
 ```
 
 End the body with any attribution lines your tool asks for.
 
-When CI fails, `publish.ts` exits with an error and the worktree stays locked. It prints the link of each required check that failed or was cancelled, with the end of its log. Read more with `gh run view --job <job-id> --log-failed`, or `--log` for a cancelled job, which has no failed step. A job that hit its `timeout-minutes` counts as cancelled; `gh run view --job <job-id>` says which it was. Then:
+When CI fails, `publish.ts` exits with an error and the worktree stays locked. Read the whole log with `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<job-id>/logs`: after a rerun, `gh run view` shows only the latest attempt's. A job that hit its `timeout-minutes` counts as cancelled; `gh run view --job <job-id>` says which it was. Then:
 
 - A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `node .claude/skills/work-issue/scripts/squash.ts` (step 7) and run `node .claude/skills/work-issue/scripts/publish.ts` again.
 - A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node .claude/skills/work-issue/scripts/publish.ts` again to wait for it.
@@ -163,7 +163,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes only in the report (step 10), not in an issue, a comment, the pull request or a commit.
 
-First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes.
+First search the open issues (`gh issue list --search "<words>" --limit 1000`). When one already covers the problem, comment on it with what you found instead of opening another. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links to the body with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 
@@ -193,8 +193,6 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 - Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the checks the rebase skipped.
 - Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
-
-When another pull request's branch is or was the base and has been rewritten, the scripts move only this branch's own commits. If they can't tell which those are, they stop before the rebase and print what to run.
 
 ## Screenshots
 

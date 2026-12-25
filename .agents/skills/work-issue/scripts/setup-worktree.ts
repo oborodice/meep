@@ -65,12 +65,16 @@ export function setupWorktree(
         `${path} is locked: another agent is using it. If none is, run: git worktree unlock ${path}`,
       );
     }
-    if (shell.read("git", ["-C", path, "status", "--porcelain"])) {
+    try {
+      if (shell.read("git", ["-C", path, "status", "--porcelain"])) {
+        throw new Error(`${path} has uncommitted changes; another agent may be using it`);
+      }
+      // 前の中身は、git reflog に残る
+      shell.read("git", ["-C", path, "checkout", "-q", "-B", branch, `origin/${branch}`]);
+    } catch (error) {
       git("worktree", "unlock", path);
-      throw new Error(`${path} has uncommitted changes; another agent may be using it`);
+      throw error;
     }
-    // 前の中身は、git reflog に残る
-    shell.read("git", ["-C", path, "checkout", "-q", "-B", branch, `origin/${branch}`]);
     return { path, reused: true };
   }
 
@@ -79,7 +83,15 @@ export function setupWorktree(
     ? ["--track", "-b", branch, `origin/${base}`]
     : ["-B", branch, `origin/${branch}`];
   addLockedWorktree(shell, top, path, LOCK_REASON, start);
-  copyPackages(shell, top, path);
+  try {
+    copyPackages(shell, top, path);
+  } catch (error) {
+    // 残すと、同じ名前で作り直せず、続きの作業は node_modules のないまま使い直す。
+    // --force 1つでは変更の残ったものまで、2つで印の付いたものも消える
+    git("worktree", "remove", "--force", "--force", path);
+    if (isNew) git("branch", "-D", branch);
+    throw error;
+  }
   return { path, reused: false };
 }
 
@@ -108,4 +120,9 @@ export function main(args: string[], shell: Shell, exists: (path: string) => boo
   }
 }
 
-if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell, existsSync);
+if (import.meta.main) {
+  // 途中で止めても(Ctrl-C)、すぐには終わらず、動いているコマンドが止まった後に、作りかけを片付けてから終わる
+  process.on("SIGINT", () => {});
+  process.on("SIGTERM", () => {});
+  process.exitCode = main(process.argv.slice(2), realShell, existsSync);
+}

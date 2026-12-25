@@ -63,6 +63,20 @@ describe("breakCheck", () => {
     expect(readFileSync(file, "utf8")).toBe(ORIGINAL);
   });
 
+  it("テストが終わらず、動かすプロセスごと止められれば、見つけたとして、どのファイルで止まったかを出す", () => {
+    const cutOff =
+      "Worker exited unexpectedly with signal SIGTERM during started state while running test file /work/a.test.ts";
+    const { runTests } = fakeTests({
+      passed: false,
+      output: `Error: [vitest-pool]: Worker forks emitted error.\n\nCaused by: Error: ${cutOff}\n ❯ ChildProcess.emit`,
+    });
+    expect(breakCheck(runTests, toLessOrEqual, ["a.test.ts"])).toEqual({
+      caught: true,
+      failed: [cutOff],
+    });
+    expect(readFileSync(file, "utf8")).toBe(ORIGINAL);
+  });
+
   it("止まったときの出力が長ければ、終わりだけを添える", () => {
     const lines = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`);
     const { runTests } = fakeTests({ passed: false, output: lines.join("\n") });
@@ -294,6 +308,9 @@ describe("main", () => {
   it("--list の壊し方を、テストが見つけなければ、1 で終わる", () => {
     const listFile = writeList([{ ...toLessOrEqual, tests: ["a.test.ts"] }]);
     expect(main(["--list", listFile], vitestShell(MISSED))).toBe(1);
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringMatching(/\n1 break: 0 caught, 1 not caught, 0 not run$/),
+    );
   });
 
   it("--list の途中で止められれば(Ctrl-C)、残りは試さずに、1 で終わる", () => {
