@@ -81,6 +81,14 @@ describe("秘密の値の読み取り", () => {
   it("\\r だけの改行でも、行を分ける", () => {
     expect(read("PASSPHRASE='a b'\rAPI_TOKEN='made-up'\r").PASSPHRASE).toBe("a b");
   });
+
+  it("ファイルがあるのに読めなければ、ないとは言わない", () => {
+    expect(() => readSecrets(dir)).toThrow("EISDIR");
+  });
+
+  it("ファイルがなければ、作り方を伝える", () => {
+    expect(() => readSecrets(file())).toThrow("cp .dev.vars.example .dev.vars.production");
+  });
 });
 
 it.each(["SIGINT", "SIGTERM", "SIGHUP"])(

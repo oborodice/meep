@@ -49,7 +49,16 @@ function readSecret(text: string, name: string, file: string): string {
 
 export function readSecrets(path: string): Record<string, string> {
   const file = basename(path);
-  const text = readFileSync(path, "utf8");
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    throw new Error(
+      `${file} was not found. Make it as docs/INSTALL.md says under "Deploy": cp .dev.vars.example ${file}, then set PASSPHRASE and API_TOKEN in it`,
+      { cause: error },
+    );
+  }
   return Object.fromEntries(NAMES.map((name) => [name, readSecret(text, name, file)]));
 }
 

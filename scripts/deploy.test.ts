@@ -60,6 +60,12 @@ describe("デプロイ", () => {
     expect(changes(shell.ran)).toEqual([]);
   });
 
+  it("秘密の値のファイルがなければ、何も動かさずに止める(ビルドとマイグレーションの後で止まらないように)", () => {
+    const shell = fake([[{ uuid: "id-1", name: "meep" }]]);
+    expect(() => deploy(shell, "meep", join(dir, "missing"))).toThrow("missing was not found");
+    expect(shell.ran).toEqual([]);
+  });
+
   it.each([
     ["終われば", true],
     ["落ちても", false],

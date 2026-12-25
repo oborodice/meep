@@ -18,6 +18,8 @@ function findDatabaseId(shell: Shell, name: string): string | undefined {
 }
 
 export function deploy(shell: Shell, name: string, secretsFile: string): void {
+  // 足りないと分かるのが、ビルドとマイグレーションの後にならないように
+  const secrets = readSecrets(secretsFile);
   const migrate = (id: string) => runOrThrow(shell, "cf", ["d1", "migrations", "apply", id]);
   // どのリリースを動かしているかを、後から Cloudflare で見分けるための印(リリースでなければ、近いタグとコミット)
   const release = shell.read("git", ["describe", "--tags", "--always"]);
@@ -25,7 +27,7 @@ export function deploy(shell: Shell, name: string, secretsFile: string): void {
   const existing = findDatabaseId(shell, name);
   if (existing) migrate(existing);
   const options = ["--prebuilt", "--mode", "production", "--tag", release];
-  withJsonFile(readSecrets(secretsFile), (path) =>
+  withJsonFile(secrets, (path) =>
     runOrThrow(shell, "cf", ["deploy", ...options, "--secrets-file", path]),
   );
   if (existing) return;
