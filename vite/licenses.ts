@@ -9,6 +9,12 @@ type Lockfile = {
   packages: Record<string, { version: string; license?: string; dev?: boolean }>;
 };
 
+// 開発用だが、自分のコードをブラウザに配るファイルに足すパッケージ
+// (vite は JS を先読みする処理の preload-helper-*.js、vite-plugin-pwa は registerSW.js)
+const BUILD_TOOLS = ["vite", "vite-plugin-pwa"];
+// Vite の LICENSE.md の、Vite 自身の文の後に続く、Vite が中に取り込んだ物の文(110 kB)の見出し。足されるコードには入らないため、載せない
+const BUNDLED_HEADING = "# Licenses of bundled dependencies";
+
 // ライセンスの文が入っていないパッケージと、代わりに同じ文を取ってくるパッケージ
 const TEXT_FROM: Record<string, string> = {
   // 同じリポジトリ(honojs/middleware)で作られている
@@ -26,6 +32,9 @@ const LICENSE_FILE = /(^|\/)((licen[cs]e|copying|notice)[^/]*|licen[cs]es\/.+)$/
 // そのうち、パッケージ自身のライセンスの文。NOTICE や、下のフォルダにある取り込んだ物の分だけでは、足りない
 const OWN_LICENSE = /^((licen[cs]e|copying)[^/]*|licen[cs]es\/.+)$/i;
 
+// 別のパッケージの中に入った違う版は、ビルドに使わないため、直下のものだけ
+const isBuildTool = (path: string) => BUILD_TOOLS.some((name) => path === `node_modules/${name}`);
+
 // パッケージのフォルダの中の、ライセンスの文。中に取り込んだ物の分(libwebp 等)が下のフォルダにあることもあるため、奥まで探す
 // (node_modules の中は別のパッケージなので、除く)
 function licenseFiles(dir: string): { path: string; text: string }[] {
@@ -42,7 +51,9 @@ const before = (text: string, mark: string) => text.split(mark)[0]!.trim();
 function sectionTexts(root: string, path: string, name: string): string[] {
   const files = licenseFiles(join(root, path));
   const texts = files.map(({ text }) => text);
-  if (files.some((file) => OWN_LICENSE.test(file.path))) return texts;
+  if (files.some((file) => OWN_LICENSE.test(file.path))) {
+    return isBuildTool(path) ? texts.map((text) => before(text, BUNDLED_HEADING)) : texts;
+  }
   if (NO_TEXT_NEEDED.includes(name)) return texts;
   const from = TEXT_FROM[name];
   const source = from && join(root, "node_modules", from);
@@ -60,7 +71,7 @@ function sectionTexts(root: string, path: string, name: string): string[] {
   ];
 }
 
-// root の package-lock.json にある、開発用(devDependencies)ではない全てのパッケージ(それらが使うものも)の分を、fileName に出す。
+// root の package-lock.json にある、開発用(devDependencies)ではない全てのパッケージ(それらが使うものも)と BUILD_TOOLS の分を、fileName に出す。
 // サーバだけで使うもの等、配らないパッケージも入るが、入れるものを手で選ぶと、足したときに漏れるため、分けない
 export function licenses(fileName: string, root: string): Plugin {
   return {
@@ -71,7 +82,8 @@ export function licenses(fileName: string, root: string): Plugin {
       const lockfile: Lockfile = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
       const sections = Object.entries(lockfile.packages)
         // "" は、このアプリ自身。入れなくてよいパッケージ(optional)は、入っていないことがある
-        .filter(([path, { dev }]) => path !== "" && !dev && existsSync(join(root, path)))
+        .filter(([path, { dev }]) => path !== "" && (!dev || isBuildTool(path)))
+        .filter(([path]) => existsSync(join(root, path)))
         .map(([path, { version, license }]) => {
           const name = path.replace(/^.*node_modules\//, "");
           return [

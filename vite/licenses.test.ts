@@ -113,6 +113,15 @@ it.each([
   expect(() => build(packages, { ...others, ...files })).toThrow("No license text for no-text");
 });
 
+it("配るパッケージの文は、中に取り込んだ物の分まで、全部載せる", () => {
+  const text = "text of a\n\n# Licenses of bundled dependencies\n\ntext of the bundled";
+  const source = build(
+    { "node_modules/a": { version: "1.0.0", license: "MIT" } },
+    { "node_modules/a/LICENSE.md": text },
+  );
+  expect(source).toContain(text);
+});
+
 it("文を取ってくる先のパッケージが入っていなければ、文のないパッケージの名前を出してビルドを止める", () => {
   const packages = { "node_modules/drizzle-orm": { version: "1.0.0", license: "Apache-2.0" } };
   expect(() => build(packages, { "node_modules/drizzle-orm/index.js": "code" })).toThrow(
@@ -127,6 +136,14 @@ it("文を取ってくる先のパッケージに NOTICE しかなければ、�
     "node_modules/wasm-feature-detect/NOTICE": "notice of the other",
   };
   expect(() => build(packages, files)).toThrow("No license text for drizzle-orm");
+});
+
+it("コードを足すビルドの道具でも、別の開発用のパッケージの中に入ったものは出さない", () => {
+  const source = build(
+    { "node_modules/tool/node_modules/vite": { version: "1.0.0", license: "MIT", dev: true } },
+    { "node_modules/tool/node_modules/vite/LICENSE.md": "text of the inner vite" },
+  );
+  expect(source).not.toContain("vite");
 });
 
 it("ライセンスの文が COPYING だけのパッケージも、その文を載せる", () => {
@@ -182,5 +199,12 @@ describe("このアプリのパッケージ", () => {
   it("別のパッケージから取った文に、取った先の著作権の行を入れない", () => {
     expect(section("wasm-feature-detect")).toContain("Google Inc.");
     expect(section("drizzle-orm")).not.toContain("Google Inc.");
+  });
+
+  it("ビルドが足すコードの、Vite と vite-plugin-pwa の文も載せる。Vite が中に取り込んだ物の文は載せない", () => {
+    const vite = section("vite");
+    expect(vite).toMatch(/Copyright .* Vite contributors\n[^]*Permission is hereby granted/);
+    expect(vite).not.toContain("bundled dependencies");
+    expect(section("vite-plugin-pwa")).toMatch(/Copyright [^]*Permission is hereby granted/);
   });
 });
