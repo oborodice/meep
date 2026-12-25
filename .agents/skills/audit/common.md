@@ -84,7 +84,7 @@ For each finding, most severe first:
 - Evidence: <what you ran and what came out, or the lines>
 - Severity: <high, medium or low, and why>
 - Private: <yes, no or in doubt, and why>
-- Proposal: <the smallest fix>
+- Proposal: <the smallest fix, and the cases that it leaves open>
 ```
 
 Then these, each under a heading of its name (`## Items`):
