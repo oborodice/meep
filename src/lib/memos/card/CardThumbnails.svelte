@@ -148,7 +148,10 @@
   <!-- 知らせの囲みは、選んでいる間ずっと置く(知らせだけを出し入れする。LiveRegion) -->
   {#if onremove}
     <LiveRegion shown={failedAt >= 0} urgent>
-      <ErrorLine>画像{failedAt + 1}をダウンロードできませんでした。</ErrorLine>
+      <!-- サーバにもまだない・サーバの失敗・通信の失敗のどれでも合う文にする(どれかは、読む所から伝わらないため) -->
+      <ErrorLine>
+        画像{failedAt + 1}をダウンロードできませんでした。しばらくしてから、再度試してください。
+      </ErrorLine>
     </LiveRegion>
   {/if}
 {/if}
