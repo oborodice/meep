@@ -115,11 +115,11 @@ it("途中で頼めなくなっても、サーバを止め、理由を出して 
 });
 
 it("サインインを断られたら、見出しを1つも出さずに、サーバを止め、理由を出して 1 で終わる", async () => {
-  vi.stubGlobal("fetch", async () => new Response("{}", { status: 429 }));
+  vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
   expect(await main(["4600"], start, served)).toBe(1);
   expect(stop).toHaveBeenCalledOnce();
   expect(console.log).not.toHaveBeenCalled();
-  expect(console.error).toHaveBeenCalledWith("Not signed in: 429");
+  expect(console.error).toHaveBeenCalledWith("Not signed in: 500");
 });
 
 it("ビルドがなければ、サーバを出さずに 1 で終わる", async () => {

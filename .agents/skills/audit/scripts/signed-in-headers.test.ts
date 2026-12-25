@@ -18,7 +18,35 @@ it("手元のパスフレーズでサインインし、版の名前と、もら�
   expect(sent.headers.get("content-type")).toBe("application/json");
 });
 
-it("断られたら、答えの番号を添えて投げる", async () => {
-  vi.stubGlobal("fetch", async () => new Response("{}", { status: 429 }));
-  await expect(signedInHeaders(URL)).rejects.toThrow("Not signed in: 429");
+// サインインを status で断るサーバに頼んだときの、投げたエラーの言葉
+async function refusedWith(status: number, headers = {}): Promise<string> {
+  vi.stubGlobal("fetch", async () => new Response("{}", { status, headers }));
+  return signedInHeaders(URL).then(
+    () => "signed in",
+    (error: Error) => error.message,
+  );
+}
+
+it("パスフレーズが違うと断られたら、.dev.vars のない worktree で動かすように言う", async () => {
+  const message = await refusedWith(401);
+  expect(message).toMatch(/^Not signed in: 401\. A \.dev\.vars /);
+  expect(message).toContain("in a worktree without that file");
+});
+
+it("ビルドの名前が違うと断られたら、用意し直すコマンドを言う", async () => {
+  const message = await refusedWith(409);
+  expect(message).toMatch(/^Not signed in: 409\. The build in this checkout isn't named a: /);
+  expect(message).toMatch(/prepare\.ts$/);
+});
+
+it("失敗が続いて断られたら、.dev.vars のない worktree、待つ秒数、いらないときだけ手元のデータを消すコマンドの順に言う", async () => {
+  const message = await refusedWith(429, { "retry-after": "840" });
+  expect(message).toMatch(/^Not signed in: 429\. Too many wrong passphrases /);
+  expect(message).toMatch(
+    /worktree without that file.*wait 840 seconds.*if nobody needs that data, stop every server on it and delete it for good .*prepare\.ts --empty$/,
+  );
+});
+
+it("ほかの番号で断られたら、番号だけを言う", async () => {
+  expect(await refusedWith(500)).toBe("Not signed in: 500");
 });
