@@ -28,12 +28,12 @@ await worker.scheduled(createScheduledController(), broken).catch((error: unknow
 
 ## Back to an earlier database
 
-[`scripts/local-d1.ts`](scripts/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`scripts/daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../audit/running-the-app.md#build-it) first, then write a script in the worktree's root, such as `audit-operations-try.ts`:
+[`local-d1.ts`](../audit/scripts/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`daily-jobs.ts`](../audit/scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../audit/running-the-app.md#build-it) first, then write a script in the worktree's root, such as `audit-operations-try.ts`:
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app.ts";
-import { runDailyJobs } from "./.agents/skills/audit-operations/scripts/daily-jobs.ts";
-import { openD1, restoreD1, saveD1 } from "./.agents/skills/audit-operations/scripts/local-d1.ts";
+import { runDailyJobs } from "./.agents/skills/audit/scripts/daily-jobs.ts";
+import { openD1, restoreD1, saveD1 } from "./.agents/skills/audit/scripts/local-d1.ts";
 import { DAY_MS } from "./shared/time.ts";
 
 const PORT = 4473; // a free port of your own

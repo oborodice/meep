@@ -1,4 +1,4 @@
-// 手元の D1(サーバや cf --local が使うもの)を、じかに読み書きし、前の状態に戻す道具。使い方は ../trying-out.md。
+// 手元の D1(サーバや cf --local が使うもの)を、じかに読み書きし、前の状態に戻す道具。使い方は、audit-operations の trying-out.md にある。
 // cf d1 query は --local では動かず、付けなければ本物の D1 に届くため、使わない。
 // どれも、サーバを止めてから呼ぶ(動いているサーバは、前の中身を持ち続ける)
 import { cpSync, existsSync, readdirSync, rmSync } from "node:fs";

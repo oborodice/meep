@@ -14,7 +14,7 @@ import { basename, join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { appliedMigrations } from "./local-d1.ts";
+import { appliedMigrations } from "../../audit/scripts/local-d1.ts";
 import {
   ANSWER_NO_ENV,
   cloneFolder,
