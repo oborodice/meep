@@ -32,7 +32,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 - Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
 - Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 - To check that a value reaches the UI (is `$state`), watch it with `src/test/watch.svelte.ts` and call `flushSync()` after each change.
-- Compare `Blob`s by their contents (`text()`); `toEqual` passes for any two.
+- Compare `Blob`s by their contents (`text()`) and `DOMRect`s by their `toJSON()`. `toEqual` compares own properties, and these types keep their values behind methods and getters, so it passes for different ones too.
 - Pass a time zone to date formatting in tests (`formatMemoTime(time, "Asia/Tokyo")`).
 
 ## Node.js tests

@@ -463,10 +463,10 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
   it("行のリンクを選んだときも出す(キーボードで、次の Tab で行く先が見えるように)。出しても行の形は変わらない", async () => {
     await render(Sidebar, { onnavigate: () => {} });
     const work = page.getByRole("link", { name: "仕事" });
-    const before = work.element().getBoundingClientRect();
+    const before = work.element().getBoundingClientRect().toJSON();
     work.element().focus();
     await expect.poll(() => isShown("仕事")).toBe(true);
-    expect(work.element().getBoundingClientRect()).toEqual(before);
+    expect(work.element().getBoundingClientRect().toJSON()).toEqual(before);
     await userEvent.tab();
     await expect.element(actionsOf("仕事")).toHaveFocus();
   });

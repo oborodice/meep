@@ -247,11 +247,13 @@ describe("メモへ移動(サイドバーを飛ばす)", () => {
     await setViewport(WIDE);
     await showWith("<p>画面の中身</p>");
     expect(isVisuallyHidden(skip.element())).toBe(true);
-    const before = menuButton.element().getBoundingClientRect();
+    const places = () =>
+      [menuButton, title, action].map((item) => item.element().getBoundingClientRect().toJSON());
+    const before = places();
     await userEvent.tab();
     await expect.element(skip).toHaveFocus();
     expect(skip.element().getBoundingClientRect().width).toBeGreaterThan(50);
-    expect(menuButton.element().getBoundingClientRect()).toEqual(before);
+    expect(places()).toEqual(before);
     await userEvent.tab();
     await expect.element(menuButton).toHaveFocus();
     expect(isVisuallyHidden(skip.element())).toBe(true);
