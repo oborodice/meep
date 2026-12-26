@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MINUTE_MS } from "#shared/time";
-import { signInAttempts } from "./schema";
+import { signInAttempts } from "../schema";
 import { ALL_LIMIT, releaseAttempt, SOURCE_LIMIT, takeAttempt } from "./sign-in-throttle";
 import { ALL_SOURCES } from "./source-key";
 

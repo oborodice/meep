@@ -4,7 +4,7 @@ The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS
 
 ## Signing in
 
-`worker/app/auth.ts`, `worker/sign-in-throttle.ts`, `worker/source-key.ts`, `src/lib/auth/`, and what INSTALL.md says about the two secrets.
+`worker/app/auth.ts`, `worker/app/sign-in-throttle.ts`, `worker/app/source-key.ts`, `src/lib/auth/`, and what INSTALL.md says about the two secrets.
 
 - **6.1.1, 6.3.1**: Guessing the passphrase is slowed enough for one that a person would choose. Work out how many tries a day get through, from one address and from many. Then the other side: what a stranger can do with wrong tries to keep the owner out, and for how long.
 - **2.3.4**: Tries sent at the same moment can't get past the count.

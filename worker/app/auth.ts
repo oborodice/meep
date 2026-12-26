@@ -8,9 +8,9 @@ import { DAY_MS, SECOND_MS } from "#shared/time";
 import type { AppEnv } from "../env";
 import { devices } from "../schema";
 import { sameSecret, sha256 } from "../secret";
-import { releaseAttempt, takeAttempt } from "../sign-in-throttle";
-import { sourceKey } from "../source-key";
 import { UNAUTHORIZED_BODY, validate } from "../validate";
+import { releaseAttempt, takeAttempt } from "./sign-in-throttle";
+import { sourceKey } from "./source-key";
 
 // パスフレーズでサインインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 

@@ -420,8 +420,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Signing in": [
       {
         paths: [
-          "worker/app/auth.ts",
-          "worker/{sign-in-throttle,source-key,secret}.ts",
+          "worker/app/{auth,sign-in-throttle,source-key}.ts",
+          "worker/secret.ts",
           "src/lib/auth/SignInForm.svelte",
         ],
       },
@@ -434,7 +434,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: ["worker/app/auth.ts", "src/lib/auth/{session.svelte,sign-out,signed-in-mark}.ts"] },
     ],
     "What a request may do": [{ paths: [...SERVER_ROUTES, "worker/{validate,secret,synced}.ts"] }],
-    Overuse: [{ paths: [...SERVER_ROUTES, "worker/sign-in-throttle.ts"] }],
+    Overuse: [{ paths: SERVER_ROUTES }],
     Injection: [
       {
         paths: [WORKER, "shared/api.ts"],
@@ -481,8 +481,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Secrets and hashing": [
       {
         paths: [
-          "worker/{secret,source-key}.ts",
-          "worker/app/auth.ts",
+          "worker/secret.ts",
+          "worker/app/{auth,source-key}.ts",
           "scripts/{deploy,secrets-file}.ts",
           ".dev.vars.example",
         ],

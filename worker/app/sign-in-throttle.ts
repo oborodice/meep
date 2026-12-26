@@ -1,7 +1,7 @@
 import { and, eq, gt, inArray, lte, ne, notExists, sql, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "#shared/time";
-import { signInAttempts } from "./schema";
+import { signInAttempts } from "../schema";
 import { ALL_SOURCES } from "./source-key";
 
 // 総当たり対策。失敗は、送り元ごとと全体の両方で数え、どちらかが上限に達したら止める
