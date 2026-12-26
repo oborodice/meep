@@ -14,6 +14,7 @@ import { resizeImage, type ResizedImage } from "../images/resize";
 import { reloadPage } from "../reload";
 import { updateApp } from "./update";
 import { RECEIVING_DELAY_MS } from "./first-receipt.svelte";
+import { STALE_AFTER_DAYS } from "./stale";
 import SyncStatus, { focusableOutdatedNotice } from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -112,13 +113,13 @@ it("状態が変わったら、文言も変える", async () => {
     .toHaveTextContent("未送信のメモが3件あります。自動で再送信しています。");
 });
 
-it("送信待ちが長く残っていたら、通信とサーバを確かめるよう赤で伝える", async () => {
+it("送信待ちが長く残っていたら、決めた日数と一緒に、通信とサーバを確かめるよう赤で伝える", async () => {
   Object.assign(fakeSyncStatus, { pending: 2, heldBy: "stale" });
   await render(SyncStatus);
   await expect
     .element(notice)
     .toHaveTextContent(
-      "未送信のメモが2件、1日以上残っています。通信の状態とサーバを確認してください。",
+      `未送信のメモが2件、${STALE_AFTER_DAYS}日以上残っています。通信の状態とサーバを確認してください。`,
     );
   expect(await isRed()).toBe(true);
 });
@@ -156,7 +157,7 @@ describe("送信待ちが画像だけのとき(メモを送った後に、画像
     [
       "長く残っていたら、赤で",
       "stale",
-      "未送信の画像が、1日以上残っています。通信の状態とサーバを確認してください。",
+      `未送信の画像が、${STALE_AFTER_DAYS}日以上残っています。通信の状態とサーバを確認してください。`,
     ],
     [
       "オフラインなら",
@@ -297,7 +298,7 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
 
   it("急ぎとふだんを行き来したら、印も付け外しする。文は変えない", async () => {
     const OFFLINE = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
-    const STALE = "未送信のメモが1件、1日以上残っています。通信の状態とサーバを確認してください。";
+    const STALE = `未送信のメモが1件、${STALE_AFTER_DAYS}日以上残っています。通信の状態とサーバを確認してください。`;
     Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
     await render(SyncStatus);
     await expect.element(calm).not.toBeEmptyDOMElement();
@@ -383,7 +384,7 @@ it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知�
   await expect
     .element(urgent)
     .toHaveTextContent(
-      "未送信のメモが1件、1日以上残っています。通信の状態とサーバを確認してください。",
+      `未送信のメモが1件、${STALE_AFTER_DAYS}日以上残っています。通信の状態とサーバを確認してください。`,
     );
   await expect.element(calm).toBeEmptyDOMElement();
   expect([calm.element(), urgent.element()]).toEqual([calmRegion, urgentRegion]);
@@ -524,12 +525,12 @@ describe("サーバのメモを一度も受け取り終えていない間", () =
     await expect.element(calm).toHaveTextContent(unsent);
   });
 
-  it("送れていないメモが1日より長く残っていれば、受け取り終えていないことを足しても、赤のまま伝える", async () => {
+  it("送れていないメモが長く残っていれば、受け取り終えていないことを足しても、赤のまま伝える", async () => {
     Object.assign(fakeSyncStatus, { pending: 1, heldBy: "stale", receiveFailing: true });
     await render(SyncStatus);
     await expect
       .element(urgent)
-      .toMatchTextContent(/^未送信のメモが1件、1日以上残っています。.*受け取りも/);
+      .toMatchTextContent(/^未送信のメモが1件、.*残っています。.*受け取りも/);
     await expect.element(calm).toBeEmptyDOMElement();
   });
 
