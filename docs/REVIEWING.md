@@ -101,6 +101,9 @@ Before merging, the maintainer, or an agent session working with them, tries the
 
 - For an audit skill, run `audit` with `dry-run` on a viewpoint that passes through the changed text. When only a script and the lines that describe it changed, running that script on the real app or code is enough.
 - For review-pr, run it on a change with mistakes put in on purpose, some against the lists above and some that only an audit item names, and on one without. Its own worktree holds the reviewed change, not `origin/main`; the rest below applies as it stands.
+- For a rule on the session that talks with the maintainer, such as who writes a change, when work starts or what approves a merge, give new sessions the situations that the rule is about, one message of the maintainer's at a time, in one of two ways:
+  - On paper: the session only answers what it would do and where it would wait. No command runs, so check its answers.
+  - In a [throwaway copy](../.agents/skills/audit-bugs/SKILL.md#scripts-in-a-throwaway-copy) made from the pull request's worktree, with a stand-in for `gh`: the session can go on without reaching GitHub, even through `publish.ts`, which there pushes to a local folder. The copy's `main` is the pull request's commit, so the session reads everything in the copy.
 - For anything else, run work-issue once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens.
 
 In each:
