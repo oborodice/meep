@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
+import { MEMO_FIELDS } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
-import { sendAll, withSendLock } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
 import { entry, failNextWrite, memo, removeMemo, saveMemo, saveMemoSent } from "./test/memos";
 import { saveImage } from "./test/images";
@@ -13,6 +12,14 @@ import { testLocks } from "./test/locks";
 // ロックは、本物をテストごとに分けて渡す(失敗したテストが持ったまま終わったロックを、後のテストが待たないように)
 beforeEach(() => {
   vi.stubGlobal("navigator", { locks: testLocks });
+});
+
+// 最後に送れなかった画像をファイルの中に覚えるため、テストごとに読み込み直す
+let sendAll: typeof import("./send").sendAll;
+let withSendLock: typeof import("./send").withSendLock;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ sendAll, withSendLock } = await import("./send"));
 });
 
 // ロックを待っている数
@@ -112,20 +119,22 @@ describe("カテゴリ", () => {
 
 describe("送る順番", () => {
   // メモが先に届くと、ほかの端末が、まだない画像を読みに行ったり、知らないカテゴリのメモを未分類に出したりする
-  it("ID の順に関わらず、画像・カテゴリの作成と変更・メモ・カテゴリの削除の順に送る", async () => {
+  it("ID の順に関わらず、カテゴリの作成と変更・画像を待たないメモ・画像・その画像の付いたメモ・カテゴリの削除の順に送る", async () => {
     const sent = server();
     // 送信待ちは ID の順に読まれるため、先に送るものほど ID を後ろにする
     await saveCategory(category("d"));
     await removeCategory("d");
-    await saveMemo(memo("e", "e", { categoryId: "y" }));
+    await saveMemo(memo("e", "e", { categoryId: "y", images: [memoImage("z")] }));
+    await saveMemo(memo("f", "f", { categoryId: "y" }));
     await saveCategory(category("y"));
     await saveImage("z");
 
     await sendAll();
     expect(sent.requests()).toEqual([
+      "PUT /api/app/categories/y",
+      "PATCH /api/app/memos/f",
       "PUT /api/app/images/z/large",
       "PUT /api/app/images/z/thumb",
-      "PUT /api/app/categories/y",
       "PATCH /api/app/memos/e",
       "DELETE /api/app/categories/d",
     ]);
@@ -143,6 +152,8 @@ describe("送る順番", () => {
     await saveImage("x");
     await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
 
+    // 間に付けた画像は次の送信で送り、メモもそれを待つ
+    await sendAll();
     await sendAll();
     expect(sent.requests()).toEqual([
       "PUT /api/app/images/x/large",
@@ -255,9 +266,10 @@ describe("サーバに置かれていない画像", () => {
   }
 
   // 前に送った画像が、メモが届く前に、サーバの掃除で消えていたとき
-  it("メモの応答で返った画像を積み直し、同じ送信の中で送り直す", async () => {
+  it("メモの応答で返った画像を積み直し、ほかの画像を送り終えた後に、同じ送信の中で送り直す", async () => {
     const sent = serverMissing(["x"]);
     await saveImage("x");
+    await saveImage("y");
     await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
 
     await sendAll();
@@ -265,6 +277,8 @@ describe("サーバに置かれていない画像", () => {
       "PUT /api/app/images/x/large",
       "PUT /api/app/images/x/thumb",
       "PATCH /api/app/memos/a",
+      "PUT /api/app/images/y/large",
+      "PUT /api/app/images/y/thumb",
       "PUT /api/app/images/x/large",
       "PUT /api/app/images/x/thumb",
     ]);
@@ -283,6 +297,37 @@ describe("サーバに置かれていない画像", () => {
 
     await expect(sendAll()).rejects.toMatchObject({ name: "AbortError" });
     expect(await getOutbox()).toMatchObject([entry("a", "patch")]);
+  });
+
+  it("後に送ったメモが画像を頼まなくても、積み直した画像を、同じ送信の中で送る", async () => {
+    const sent = server((url) =>
+      url.endsWith("/memos/a") ? Response.json({ missingImages: ["x"] }) : 204,
+    );
+    await saveImage("x");
+    await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
+    await saveMemo(memo("b", "b", { images: [memoImage("x")] }));
+
+    await sendAll();
+    expect(sent.requests().slice(3)).toEqual([
+      "PATCH /api/app/memos/b",
+      "PUT /api/app/images/x/large",
+      "PUT /api/app/images/x/thumb",
+    ]);
+  });
+
+  it("積み直した画像を送れなければ、残して失敗とする(同じ送信の中で送り直し続けない)", async () => {
+    let puts = 0;
+    const sent = server((url) => {
+      if (url.includes("/memos/")) return Response.json({ missingImages: ["x"] });
+      puts += 1;
+      return puts > 2 ? 500 : 204;
+    });
+    await saveImage("x");
+    await saveMemo(memo("a", "a", { images: [memoImage("x")] }));
+
+    await expect(sendAll()).rejects.toThrow("images put x (500)");
+    expect(sent.requests().slice(3)).toEqual(["PUT /api/app/images/x/large"]);
+    expect(await getOutbox()).toEqual([entry("x", "put", "images")]);
   });
 
   it("端末に残っていない画像は、積み直さず、送り終える", async () => {
@@ -322,14 +367,14 @@ describe("送れなかったもの", () => {
   });
 
   it.each([
-    ["401 は、サインインすれば", 401, UnauthorizedError],
-    ["409(画面が古い)は、新しい版にすれば", 409, OutdatedError],
-  ])("%s送れるため、残して止まる(後ろも送らない)", async (_, status, ErrorClass) => {
+    ["401 は、サインインすれば", 401, "UnauthorizedError"],
+    ["409(画面が古い)は、新しい版にすれば", 409, "OutdatedError"],
+  ])("%s送れるため、残して止まる(後ろも送らない)", async (_, status, name) => {
     const sent = server(() => status);
     await saveMemo(memo("a"));
     await saveMemo(memo("b"));
 
-    await expect(sendAll()).rejects.toThrow(ErrorClass);
+    await expect(sendAll()).rejects.toMatchObject({ name });
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     expect(await getOutbox()).toMatchObject([entry("a", "patch"), entry("b", "patch")]);
   });
@@ -538,7 +583,7 @@ describe("送っている間の変化", () => {
     expect(await getOutbox()).toEqual([entry("b", "delete")]);
   });
 
-  it("送信待ちを読んだ後にカテゴリが消されていたら、送らずに次へ進む(削除は、メモの前に読み直して送る)", async () => {
+  it("送信待ちを読んだ後にカテゴリが消されていたら、送らずに次へ進む(削除の送信待ちは残り、次に送る)", async () => {
     const sent = server(async (url) => {
       if (url.endsWith("/a")) await removeCategory("b");
       return 204;
@@ -548,12 +593,8 @@ describe("送っている間の変化", () => {
     await saveCategory(category("c"));
 
     await sendAll();
-    expect(sent.requests()).toEqual([
-      "PUT /api/app/categories/a",
-      "PUT /api/app/categories/c",
-      "DELETE /api/app/categories/b",
-    ]);
-    expect(await getOutbox()).toEqual([]);
+    expect(sent.requests()).toEqual(["PUT /api/app/categories/a", "PUT /api/app/categories/c"]);
+    expect(await getOutbox()).toEqual([entry("b", "delete", "categories")]);
   });
 
   it("送信待ちを読んだ後に画像が外されていたら、送らずに次へ進む(外したときに、送信待ちからも外れている)", async () => {
@@ -605,11 +646,11 @@ describe("画像", () => {
     expect(await (await getImage("i", "thumb"))?.text()).toBe("i-thumb");
   });
 
-  it("大きい画像が 400 なら、サムネイルは送らずに記録して捨て、後ろを続けて送る", async () => {
+  it("大きい画像が 400 なら、サムネイルは送らずに記録して捨て、その画像の付いたメモを続けて送る", async () => {
     const error = silenceErrors();
     const sent = server((url) => (url.endsWith("/i/large") ? 400 : 204));
     await saveImage("i");
-    await saveMemo(memo("a"));
+    await saveMemo(memo("a", "a", { images: [memoImage("i")] }));
 
     await sendAll();
     expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PATCH /api/app/memos/a"]);
@@ -617,19 +658,24 @@ describe("画像", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
-  it("サムネイルが 500 なら、残して止まる(メモも送らない)。送り直すと、大きい画像から送り直す", async () => {
+  it("サムネイルが 500 なら、その画像とそれが付いたメモを残し、ほかのメモは送ってから失敗とする。送り直すと、大きい画像から送り直す", async () => {
     let failing = true;
     const sent = server((url) => (failing && url.endsWith("/i/thumb") ? 500 : 204));
     await saveImage("i");
-    await saveMemo(memo("a"));
+    await saveMemo(memo("a", "a", { images: [memoImage("i")] }));
+    await saveMemo(memo("b"));
 
     await expect(sendAll()).rejects.toThrow("Failed to send outbox entry: images put i (500)");
-    expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PUT /api/app/images/i/thumb"]);
-    expect(await getOutbox()).toMatchObject([entry("a", "patch"), entry("i", "put", "images")]);
+    expect(sent.requests()).toEqual([
+      "PATCH /api/app/memos/b",
+      "PUT /api/app/images/i/large",
+      "PUT /api/app/images/i/thumb",
+    ]);
+    expect(await getOutbox()).toEqual([entry("a", "patch"), entry("i", "put", "images")]);
 
     failing = false;
     await sendAll();
-    expect(sent.requests().slice(2)).toEqual([
+    expect(sent.requests().slice(3)).toEqual([
       "PUT /api/app/images/i/large",
       "PUT /api/app/images/i/thumb",
       "PATCH /api/app/memos/a",
@@ -637,15 +683,149 @@ describe("画像", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
-  it.each([
-    [401, UnauthorizedError],
-    [409, OutdatedError],
-  ])("%i は、残して止まる", async (status, ErrorClass) => {
-    const sent = server(() => status);
+  it("どのメモも待っていない画像があっても、カテゴリの削除を先に送る", async () => {
+    const sent = server();
     await saveImage("i");
+    await saveCategory(category("c"));
+    await removeCategory("c");
 
-    await expect(sendAll()).rejects.toThrow(ErrorClass);
-    expect(sent.requests()).toEqual(["PUT /api/app/images/i/large"]);
-    expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "DELETE /api/app/categories/c",
+      "PUT /api/app/images/i/large",
+      "PUT /api/app/images/i/thumb",
+    ]);
   });
+
+  // 遅い回線では、全部の画像を送り終えるまでに何分もかかる
+  it("画像を1枚送るたびに、その画像を待っていたメモと、送っている間に書いたメモを送る", async () => {
+    const sent = server(async (url) => {
+      if (url.endsWith("/i/large")) await saveMemo(memo("c"));
+      return 204;
+    });
+    await saveImage("i");
+    await saveImage("j");
+    await saveMemo(memo("a", "a", { images: [memoImage("i")] }));
+    await saveMemo(memo("b", "b", { images: [memoImage("j")] }));
+
+    await sendAll();
+    expect(sent.requests()).toEqual([
+      "PUT /api/app/images/i/large",
+      "PUT /api/app/images/i/thumb",
+      "PATCH /api/app/memos/a",
+      "PATCH /api/app/memos/c",
+      "PUT /api/app/images/j/large",
+      "PUT /api/app/images/j/thumb",
+      "PATCH /api/app/memos/b",
+    ]);
+  });
+
+  // 1枚ごとに打ち切りまで待つと、何分もロックを持ち続け、その間、どのタブも送ることも受け取ることもできない
+  it.each([
+    ["通信の失敗", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["500", () => 500],
+  ])(
+    "画像が%sで送れなければ、残りの画像は送らない。送っている間に書いたメモは送る",
+    async (_, fail) => {
+      const sent = server(async (url) => {
+        if (!url.includes("/images/")) return 204;
+        await saveMemo(memo("b"));
+        return fail();
+      });
+      await saveImage("i");
+      await saveImage("j");
+      await saveMemo(memo("a", "a", { images: [memoImage("j")] }));
+
+      await expect(sendAll()).rejects.toThrow("Failed to");
+      expect(sent.requests()).toEqual(["PUT /api/app/images/i/large", "PATCH /api/app/memos/b"]);
+      expect(await getOutbox()).toEqual([
+        entry("a", "patch"),
+        entry("i", "put", "images"),
+        entry("j", "put", "images"),
+      ]);
+    },
+  );
+
+  // たいていは通信かサーバの不調で、大きい画像まで試すと、送れないと分かるまでが延びる
+  it("画像を待たないメモを送れなければ、画像も送らない", async () => {
+    const sent = server((url) => (url.includes("/memos/") ? 500 : 204));
+    await saveImage("i");
+    await saveMemo(memo("a"));
+
+    await expect(sendAll()).rejects.toThrow("memos patch a (500)");
+    expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
+    expect(await getOutbox()).toMatchObject([entry("a", "patch"), entry("i", "put", "images")]);
+  });
+
+  it("送れない画像が何枚あっても、送り直すたびに次の画像から送り、ほかの画像とそれが付いたメモは送れる", async () => {
+    const sent = server((url) => (/\/images\/[ik]\//.test(url) ? 500 : 204));
+    for (const id of ["i", "j", "k", "l"]) await saveImage(id);
+    await saveMemo(memo("a", "a", { images: [memoImage("j")] }));
+    await saveMemo(memo("b", "b", { images: [memoImage("l")] }));
+
+    for (const failed of ["i", "k", "i", "k"]) {
+      await expect(sendAll()).rejects.toThrow(`images put ${failed} (500)`);
+    }
+    expect(sent.requests()).toEqual([
+      "PUT /api/app/images/i/large",
+      "PUT /api/app/images/j/large",
+      "PUT /api/app/images/j/thumb",
+      "PATCH /api/app/memos/a",
+      "PUT /api/app/images/k/large",
+      "PUT /api/app/images/l/large",
+      "PUT /api/app/images/l/thumb",
+      "PATCH /api/app/memos/b",
+      "PUT /api/app/images/i/large",
+      "PUT /api/app/images/k/large",
+    ]);
+  });
+
+  // サーバは、カテゴリを消すと中のメモをゴミ箱に入れる。先に消すと、ほかへ移したメモも、移す変更が届く前にゴミ箱に入る
+  it("画像を待つメモがある間は、カテゴリの削除も送らない(メモの削除は送る)", async () => {
+    let failing = true;
+    const sent = server((url) => (failing && url.includes("/images/") ? 500 : 204));
+    const images = [memoImage("i")];
+    await saveCategory(category("c"));
+    await saveImage("i");
+    await saveMemo(memo("a", "a", { images, categoryId: "c" }));
+    await saveMemo(memo("a", "a", { images, categoryId: "d" }));
+    await removeCategory("c");
+    await saveMemo(memo("b"));
+    await removeMemo("b");
+
+    await expect(sendAll()).rejects.toThrow("images put i (500)");
+    expect(sent.requests()).toEqual(["DELETE /api/app/memos/b", "PUT /api/app/images/i/large"]);
+
+    failing = false;
+    await sendAll();
+    expect(sent.requests().slice(2)).toEqual([
+      "PUT /api/app/images/i/large",
+      "PUT /api/app/images/i/thumb",
+      "PATCH /api/app/memos/a",
+      "DELETE /api/app/categories/c",
+    ]);
+  });
+
+  it.each([
+    [401, "UnauthorizedError"],
+    [409, "OutdatedError"],
+  ])(
+    "%i は、残して止まる(後の画像も、送っている間に書いたメモも送らない)",
+    async (status, name) => {
+      const sent = server(async () => {
+        await saveMemo(memo("a"));
+        return status;
+      });
+      await saveImage("i");
+      await saveImage("j");
+
+      await expect(sendAll()).rejects.toMatchObject({ name });
+      expect(sent.requests()).toEqual(["PUT /api/app/images/i/large"]);
+      expect(await getOutbox()).toEqual([
+        entry("a", "patch"),
+        entry("i", "put", "images"),
+        entry("j", "put", "images"),
+      ]);
+    },
+  );
 });

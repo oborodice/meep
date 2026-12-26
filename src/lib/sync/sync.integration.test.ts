@@ -44,6 +44,7 @@ async function load(options?: BrowserOptions) {
     SYNC_TAG: (await import("#shared/send")).SYNC_TAG,
     helpers: await import("#shared/test/memos"),
     categoryHelpers: await import("#shared/test/categories"),
+    imageHelpers: await import("#shared/test/images"),
   };
 }
 
@@ -1110,6 +1111,103 @@ describe("同期の状態", () => {
     status = 204;
     await advanceClock(5 * MINUTE_MS);
     expect(syncStatus.pending).toBe(0);
+  });
+
+  it("画像を送っている間も、先に送り終えたメモは、送れるのを待っていないことにする(画像は何分もかかることがあるため)", async () => {
+    let failing = true;
+    const uploads = { i: gate(), j: gate() };
+    server(async (url) => {
+      if (!url.includes("/images/")) return answers()(url);
+      if (failing) return 500;
+      await uploads[url.includes("/i/") ? "i" : "j"].opened;
+      return 204;
+    });
+    silenceErrors();
+    const { startSync, syncStatus, helpers, imageHelpers } = await load();
+    const { memo, memoImage } = await import("#shared/test/memo");
+    // 失敗した画像の次から送るため、先に k を失敗させて、i・j の順にする
+    await imageHelpers.saveImage("k");
+    startSync();
+    await idle();
+    expect(syncStatus.failing).toBe(true);
+    await imageHelpers.saveImage("i");
+    await idle();
+    await imageHelpers.saveImage("j");
+    await idle();
+    await helpers.saveMemo(memo("a"));
+    await helpers.saveMemo(memo("b", "b", { images: [memoImage("i")] }));
+    await idle();
+    failing = false;
+    browser.dispatch("online");
+    await idle();
+    expect(["a", "b"].map(syncStatus.isWaiting)).toEqual([false, true]);
+
+    uploads.i.open();
+    await idle();
+    expect(syncStatus.imagesPending).toBe(true);
+    expect(syncStatus.isWaiting("b")).toBe(false);
+    uploads.j.open();
+    await idle();
+    expect(syncStatus.imagesPending).toBe(false);
+  });
+
+  it("送れない画像がある間に、文字だけのメモを書いても、すぐ送れるなら、送れていない印を一度も付けない(書くたびにちらつかないように)", async () => {
+    const sending = gate();
+    server(async (url) => {
+      if (url.includes("/images/")) return 500;
+      if (url.endsWith("/a")) await sending.opened;
+      return answers()(url);
+    });
+    silenceErrors();
+    const { startSync, syncStatus, helpers, imageHelpers, COUNT_DELAY_MS } = await load();
+    await imageHelpers.saveImage("i");
+    startSync();
+    await idle();
+    expect(syncStatus.failing).toBe(true);
+
+    await helpers.saveMemo(helpers.memo("a"));
+    await idle();
+    await advanceClock(COUNT_DELAY_MS - 1);
+    expect(syncStatus.isWaiting("a")).toBe(false);
+    // 送っている最中に書いたものは、すぐには送れないため、すぐ付ける
+    await helpers.saveMemo(helpers.memo("b"));
+    await idle();
+    expect(syncStatus.isWaiting("b")).toBe(true);
+    sending.open();
+    await idle();
+    expect([syncStatus.isWaiting("a"), syncStatus.isWaiting("b")]).toEqual([false, false]);
+  });
+
+  it("送り始めても、少しの間に送れなければ、送れていない印を付ける(ほかのタブが送っている最中・応えないとき)", async () => {
+    server((url) => (url.includes("/images/") ? 500 : answers()(url)));
+    silenceErrors();
+    const { startSync, syncStatus, helpers, imageHelpers, COUNT_DELAY_MS } = await load();
+    const { withSendLock } = await import("#shared/send");
+    await imageHelpers.saveImage("i");
+    startSync();
+    await idle();
+    const otherTab = gate();
+    const held = withSendLock(() => otherTab.opened);
+
+    await helpers.saveMemo(helpers.memo("a"));
+    await idle();
+    await advanceClock(COUNT_DELAY_MS);
+    expect(syncStatus.isWaiting("a")).toBe(true);
+    otherTab.open();
+    await held;
+    await idle();
+    expect(syncStatus.isWaiting("a")).toBe(false);
+  });
+
+  it("送れない間(サインインが要る)に書いたメモも、数え直す", async () => {
+    server(answers(401));
+    const { startSync, syncStatus, helpers } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+    startSync();
+    await idle();
+    await helpers.saveMemo(helpers.memo("b"));
+    await idle();
+    expect(syncStatus.pending).toBe(2);
   });
 
   it("画面に戻ったときも数え直す(裏にある間に Service Worker が送った分)", async () => {

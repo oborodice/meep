@@ -2,6 +2,7 @@ import * as api from "./api";
 import {
   getCategory,
   getImage,
+  getMemosByIds,
   getOutbox,
   removeOutboxEntry,
   requeueImages,
@@ -19,16 +20,19 @@ export const SYNC_TAG = "outbox";
 // 送る処理のロック(Web Locks)の名前。タブ・Service Worker のどこから送っても、同じ名前で待ち合わせる
 const SEND_LOCK = "meep-send";
 
-// 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・400 以外の 4xx・通信の失敗)があれば、そこで投げる。
-// 利用者の操作を待つ失敗は、throwIfWaitsForUser(api.ts)のとおりに投げる。
-// 送信待ちは ID の順に読まれるため、画像・カテゴリの作成と変更・メモ・カテゴリの削除の順に並べ直して送る。
+// 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・400 以外の 4xx・通信の失敗)があれば、投げる
+// (画像の失敗は、画像を待たないものを送り終えてから。ほかの失敗は、すぐに)。
+// 利用者の操作を待つ失敗は、いつもそこで止まり、throwIfWaitsForUser(api.ts)のとおりに投げる。
+// 送信待ちは ID の順に読まれるため、カテゴリの作成と変更・メモ・カテゴリの削除の順に並べ直して送る。
+// 画像がまだ送信待ちにあるメモは、その画像を送れるまで送らない。
 // メモが先に届くと、ほかの端末が、まだサーバにない画像を読みに行ったり、まだ知らないカテゴリのメモを未分類に出したりするため。
 // カテゴリの削除は、そのカテゴリのメモをゴミ箱に移す変更(メモの送信待ち)が届いてから送る。
+// onReadySent は、画像を待たないものを送り終えるたびに呼ぶ(その後の画像に時間がかかるため)
 // 送るのは、端末全体でいつも1か所だけ(タブ同士・画面と Service Worker で、ロックを分け合う。withSendLock)。
 // 2か所が同じ送信待ちを同時に送ると、古い内容が後から届いて、新しい内容を上書きすることがあるため。
 // ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)
-export function sendAll(): Promise<void> {
-  return withSendLock(sendQueued);
+export function sendAll(onReadySent?: () => void): Promise<void> {
+  return withSendLock(() => sendQueued(onReadySent));
 }
 
 // 端末全体で送ることと重ねずに、task を行う(送るのと同じロックを取る)。
@@ -39,35 +43,84 @@ export function withSendLock<T>(task: () => Promise<T>): Promise<T> {
   return navigator.locks.request(SEND_LOCK, task);
 }
 
-// メモの応答で、サーバに置かれていない画像を積み直したら、送信待ちを読み直して、その画像も送る
-async function sendQueued(): Promise<void> {
+// 画像を待たないものを先に送り、画像を1枚送るたびに、その間に積まれたものと、その画像を待っていたメモを送る
+// (遅い回線では、画像1枚に何分もかかることがあるため)。
+// 画像のほかを送れなければ、画像も送らない(たいていは通信かサーバの不調で、画像も送れない。大きい画像まで試すと、
+// 送れないと分かるまでが延びるため)。
+// 送れない画像があれば、残りの画像は次の送信に任せる(1枚ごとに LARGE_TIMEOUT_MS(api.ts)まで待つと、何分もロックを持ち続け、
+// その間、どのタブも送ることも受け取ることもできない。断られるだけのときも、何枚もの画像を送っては捨てることになる)。
+// メモの応答で、サーバに置かれていない画像を積み直したら、その画像も送る
+async function sendQueued(onReadySent?: () => void): Promise<void> {
+  const sendOthers = async () => {
+    const requeued = await sendReady();
+    onReadySent?.();
+    return requeued;
+  };
+  await sendOthers();
   let requeued: boolean;
   do {
     requeued = false;
-    const beforeMemos = (await getOutbox()).filter((entry) => rank(entry) < MEMO_RANK);
-    for (const entry of byRank(beforeMemos)) await send(entry);
-    // メモは送る瞬間の中身を送るため、画像を置いている間(大きい画像は時間がかかる)に付けた画像・作ったカテゴリも、
-    // メモより先に送れるよう、メモの前に読み直す。読み直すのは1度だけ(付け続けられても、送り終えるように)。
-    // この後に積まれたものは次の送信で送る(メモが先に届いても、ほかの端末で壊れた画像の印や未分類に出るのは、それが届いて、
-    // その端末が次に受け取るまでの間だけ。読めなかった画像は、受け取れた後に読み直す: LoadedImage.retryFailed)
-    for (const entry of byRank(await getOutbox())) {
-      if (await send(entry)) requeued = true;
+    for (const image of imagesInTurn(await getOutbox())) {
+      try {
+        await send(image);
+      } catch (error) {
+        if (api.waitsForUser(error)) throw error;
+        lastFailedImage = image.id;
+        await sendOthers();
+        throw error;
+      }
+      if (await sendOthers()) requeued = true;
     }
   } while (requeued);
 }
 
-const MEMO_RANK = 2;
+// 最後に送れなかった画像の ID。次は、その後ろの画像から送る(いつも同じ画像から送ると、
+// 送れない画像が1枚あるだけで、後ろの画像と、それが付いたメモを、いつまでも送れないため)。
+// 端末には残さないため、読み込み直したとき・Service Worker が起こされたときは、初めの画像からになる
+// (画面を開いていれば、送り直すうちに後ろへ進むため、保存するものを増やすほどではない)
+let lastFailedImage = "";
 
-// 送る順に並べる(順番の理由は sendAll)
-function byRank(outbox: OutboxEntry[]): OutboxEntry[] {
-  return outbox.toSorted((a, b) => rank(a) - rank(b));
+function imagesInTurn(outbox: OutboxEntry[]): OutboxEntry[] {
+  // 送信待ちは ID の順に並んでいる
+  const images = outbox.filter(({ store }) => store === "images");
+  const isAfter = ({ id }: OutboxEntry) => id > lastFailedImage;
+  return [...images.filter(isAfter), ...images.filter((image) => !isAfter(image))];
 }
 
-// 送る順番(小さい方から送る)
+// 画像のほかの送信待ちのうち、画像を待たないものを送る。サーバに置かれていない画像を積み直したら true。
+// 待つのは、画像がまだ送信待ちにあるメモと、そのメモがある間のカテゴリの削除(どのカテゴリの削除も待つ。
+// サーバは、カテゴリを消すと中のメモをゴミ箱に入れるため、そこからほかへ移したメモが待っている間に消すと、
+// そのメモもゴミ箱に入ってしまう。待つメモが前にどのカテゴリにあったかは、端末に残っていない)。
+// 画像を送っている間に付けた画像・作ったカテゴリも見るよう、呼ばれるたびに送信待ちを読み直す。
+// 読んだ後に積まれたものは次の送信で送る(メモが先に届いても、ほかの端末で壊れた画像の印や未分類に出るのは、それが届いて、
+// その端末が次に受け取るまでの間だけ。読めなかった画像は、受け取れた後に読み直す: LoadedImage.retryFailed)
+async function sendReady(): Promise<boolean> {
+  const outbox = await getOutbox();
+  const waiting = await memosWaitingForImages(outbox);
+  let requeued = false;
+  for (const entry of outbox.toSorted((a, b) => rank(a) - rank(b))) {
+    if (entry.store === "images" || waiting.has(entry.id)) continue;
+    if (entry.store === "categories" && entry.op === "delete" && waiting.size > 0) continue;
+    if (await send(entry)) requeued = true;
+  }
+  return requeued;
+}
+
+// 追加・編集を送るメモのうち、画像がまだ送信待ちにあるものの ID
+async function memosWaitingForImages(outbox: OutboxEntry[]): Promise<Set<string>> {
+  const images = new Set(outbox.filter(({ store }) => store === "images").map(({ id }) => id));
+  if (images.size === 0) return new Set();
+  // 画像を1枚送るたびに調べるため、まとめて読む(1つずつ読むと、何百も溜まったときに、時間のほとんどがこれになる)
+  const memos = await getMemosByIds(outbox.filter(({ op }) => op === "patch").map(({ id }) => id));
+  return new Set(
+    memos.filter((memo) => memo.images.some(({ id }) => images.has(id))).map(({ id }) => id),
+  );
+}
+
+// 画像のほかを送る順番(小さい方から送る。理由は sendAll)
 function rank({ store, op }: OutboxEntry): number {
-  if (store === "images") return 0;
-  if (store === "memos") return MEMO_RANK;
-  return op === "put" ? 1 : 3;
+  if (store === "memos") return 1;
+  return op === "put" ? 0 : 2;
 }
 
 // 1件を送る。サーバに置かれていない画像を積み直したら true
