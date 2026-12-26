@@ -26,7 +26,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
   - `tests`: what the tests and CI let through, and tests that are unsteady, slow or can't fail
   - `usability`: what someone sees and has to understand: wording, sizes, both themes, waiting, failures and older browsers
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.
-- `dry-run`: post nothing on GitHub. Do every step, and put the issues and the record in your report instead.
+- `dry-run`: post nothing on GitHub. Do every step, and put the issues, the draft advisories and the record in your report instead.
 
 Read [common.md](common.md) first: the rules the specialists and the checking agents follow, and what makes a finding [private](common.md#private-findings).
 
@@ -83,7 +83,7 @@ Go on with the real ones. Where the severity differs, the checking agent's count
 
 Set aside what is private or in doubt by [the line in common.md](common.md#private-findings), which also says where it may go. Do this for everything that the reports and the checking agents' answers hold, down to the item lines and the remarks about the skill. Refuted findings count too, since a refutation can be wrong.
 
-When the specialist, the checking agent and you don't agree, it is in doubt. Only whether it is already public is for you alone to settle, with the search in step 5. Compare what you set aside with past decisions in the same way, and say in your report which issue each touches.
+When the specialist, the checking agent and you don't agree, it is in doubt. Only whether it is already public is for you alone to settle, with the search in step 5. Compare what you set aside with past decisions in the same way, and say in your report which issue each touches. Then make the draft advisories of those that hold up, as common.md says there.
 
 ## 5. Compare with past decisions
 
@@ -167,7 +167,7 @@ Remove the worktrees of the specialists and of the checking agents: `node .claud
 
 Then report to the maintainer in Japanese:
 
-- first what step 4 set aside, in full: what someone could do, the evidence, what the checking agent did, a proposal, and for one in doubt, what the doubt is. The maintainer decides how each is handled.
+- first what step 4 set aside, as [Private findings](common.md#private-findings) asks: the draft's address or, without one, the text in full; what the checking agent did; and for one in doubt, what the doubt is. The maintainer decides how each is handled.
 - the issues opened and the record, as URLs. After a dry run, say plainly that nothing was opened, give their full text instead, and ask the maintainer whether to open the issues.
 - what needs a person or a real device
 - steps or items of these skills that were unclear, wrong or gave a false finding

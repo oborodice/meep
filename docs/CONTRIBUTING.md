@@ -76,7 +76,7 @@ $ npm test   # unit, integration and browser tests (Vitest)
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else. On GitHub's page, [forms](../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for this and set the label; for a change only to documents, change the label by hand. `gh issue create --body` doesn't use them: pass `--label` too.
 - One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
-- Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first. An agent tells only the maintainer about one that is or may be severe, and opens an issue for any other; [Private findings](../.agents/skills/audit/common.md#private-findings) draws the exact line.
+- Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first, and [Fixing a severe security flaw](#fixing-a-severe-security-flaw) says how it is made. An agent puts one that is or may be severe in a draft advisory for the maintainer, and opens an issue for any other; [Private findings](../.agents/skills/audit/common.md#private-findings) draws the exact line and says how.
 
 ## Releasing
 
@@ -117,6 +117,40 @@ $ gh release create v0.2.0 --generate-notes
 ```
 
 When a release turns out to be faulty, say so at the top of the notes of the release that fixes it: owners who already run the faulty one hear only of new releases.
+
+## Fixing a severe security flaw
+
+A branch or a pull request here shows the flaw to everyone. So the fix is made and approved in the [temporary private fork](https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork) of a draft security advisory, and comes here only right before its release:
+
+1. The draft is made when the flaw is found: by the maintainer, by an agent as [Private findings](../.agents/skills/audit/common.md#private-findings) says, or from a private report that the maintainer accepts. The maintainer then decides whether to keep it, close it, have it opened as an issue or have it fixed.
+2. The fix, its test and the raised version ([Releasing](#releasing)) go in one pull request in the fork. Whoever reviews it on GitHub has to be a collaborator on the advisory.
+3. CI doesn't run in the fork. Whoever writes the fix fetches this repository's whole history and tags, runs the commands of the jobs `static` and `test` in [`ci.yml`](../.github/workflows/ci.yml) (the check for leftover fixup commits works only in CI), and names the results in the pull request.
+4. The pull request waits in the fork until the maintainer says when to publish it. Then the branch is moved onto the present `main`, the updates that merged since are read ([Releasing](#releasing)), step 3 is repeated, and the same branch goes into an ordinary pull request here, which is merged once CI passes. From that push on, the flaw can be seen: that is why nothing is pushed here earlier, and why steps 4 to 6 follow each other without a pause. The title, the body and the commit messages say what the change does, not how to use the flaw.
+5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
+6. Once the release is out, the advisory's text is rewritten for people who run Meep: what is affected, how bad it is and what to update to, without the steps to repeat the flaw. With that text, the affected versions and the fixed one, it is published. This deletes the fork, whose pull request is never merged.
+
+Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits. One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest. As with [any approval](../AGENTS.md#hard-rules), a change of the content needs a new one, except a fix that CI needs once the branch is pushed here and that leaves the meaning as it is: the agent makes it at once, and the maintainer is told. What differs from the skill:
+
+- The text of the draft takes the place of the issue.
+- Until step 4, nothing about this work goes in this repository or another public place. The name of the branch doesn't hint at the flaw, and other problems that the agent finds go in its report instead of issues.
+- `publish.ts` pushes here, so it is only for step 4. For the fork, the agent runs `squash.ts` once more, which moves the branch onto the present `main`, then the commands of step 3, pushes and opens the pull request with the commands below, and unlocks the worktree.
+- Until step 4, every `gh pr` command takes `-R <fork>`, or it acts on this repository. If GitHub refuses to open the pull request that way, the maintainer opens it on the advisory's page.
+- What a review finds about the flaw itself is fixed on the branch, also when it is private.
+- For a follow-up, `read-record.ts` and `setup-worktree.ts` don't know the fork: the agent reads the pull request with `gh pr view <pr> -R <fork>`, once without and once with `--comments`, and the comments on its lines with `gh api --paginate repos/<fork>/pulls/<pr>/comments`, locks the worktree that is there with `git worktree lock <path>`, and goes on in it.
+
+```console
+$ gh api repos/oborodice/meep/security-advisories/<GHSA ID> --jq '.summary, .description, .private_fork.full_name'   # the draft, and its fork if it has one
+$ gh api -X POST repos/oborodice/meep/security-advisories/<GHSA ID>/forks --jq .full_name   # starts the fork, which is ready within 5 minutes
+$ git push https://github.com/<fork>.git origin/main:main   # each time before the next one, or the pull request shows what merged here since
+$ git push https://github.com/<fork>.git <branch>   # in a follow-up, with --force-with-lease=<branch>:<commit pushed last>
+$ gh pr create -R <fork> --base main --head <branch> --title '<title>' --body-file <file>
+```
+
+The advisory in step 6:
+
+```console
+$ gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f summary='<one line>' -F description=@<file with the new text> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
+```
 
 ## API spec
 
