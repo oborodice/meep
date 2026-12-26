@@ -20,7 +20,7 @@ const SHOW = "gh pr checks 42";
 const UNLOCK = "git worktree unlock /work/fix";
 const FAILED_LINKS = "gh pr checks 42 --required --json bucket,link";
 const JOB = "https://github.com/owner/repo/actions/runs/9/job";
-const FETCH = "git fetch -q origin main";
+const FETCH = "git fetch -q origin refs/heads/main";
 const REBASE = "git rebase -q origin/main";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
 

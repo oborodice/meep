@@ -28,11 +28,13 @@ describe("rebaseOntoBase", () => {
   it("base を取ってきてから、どのコミットを移すか決める", () => {
     const shell = fakeShell([], { [FORK_POINT]: "abc123" });
     rebaseOntoBase(shell, "first", ["rebase", "-q"]);
-    expect(shell.ran.slice(0, 2)).toEqual(["git fetch -q origin first", FORK_POINT]);
+    expect(shell.ran.slice(0, 2)).toEqual(["git fetch -q origin refs/heads/first", FORK_POINT]);
   });
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて rebase する", () => {
-    const shell = fakeShell(["git fetch -q origin main"], { "git merge-base": "abc123" });
+    const shell = fakeShell(["git fetch -q origin refs/heads/main"], {
+      "git merge-base": "abc123",
+    });
     rebaseOntoBase(shell, "main", ["rebase", "-q"]);
     expect(rebased(shell.ran)).toEqual([REBASE]);
   });
