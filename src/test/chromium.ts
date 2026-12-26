@@ -2,6 +2,7 @@
 // マウスの位置は、どのテストの終わりにも画面の外へ出す(browser-setup.ts)
 import { onTestFinished } from "vitest";
 import { cdp } from "vitest/browser";
+import { inWindow } from "./point";
 
 // 窓口のうち、使う分。窓口の型は @vitest/browser-playwright の型を読み込むと付くが、
 // 読み込むと Node.js の型まで src/ に入り、src/ で Node.js を使っても型チェックで止まらなくなるため、ここに書く
@@ -52,12 +53,10 @@ export async function moveMouseAway(): Promise<void> {
 }
 
 // 要素の左寄りで、マウスの左のボタンを押したままにする(押している間の見た目 :active を確かめるため)。
-// 窓口は画面全体の位置で押すため、テストの画面が入っている枠の位置を足す
 export async function holdMouseDown(element: Element): Promise<void> {
   const session = chromium();
-  const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
   const box = element.getBoundingClientRect();
-  const at = { x: frame.left + box.left + 10, y: frame.top + box.top + box.height / 2 };
+  const at = inWindow({ x: box.left + 10, y: box.top + box.height / 2 });
   const mouse = { button: "left", clickCount: 1, ...at };
   await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...mouse });
   onTestFinished(async () => {
