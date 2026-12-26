@@ -27,7 +27,10 @@ const fake = (fails: string[] = []) =>
     ].join("\n\n"),
   });
 
+const holdSignals = vi.fn<() => void>();
+
 beforeEach(() => {
+  holdSignals.mockReset();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -35,7 +38,7 @@ beforeEach(() => {
 describe("add", () => {
   it("名前ごとに、同じコミットの worktree を印を付けて作り、コミットとその出どころ、場所を出す", () => {
     const shell = fake();
-    expect(main(["add", "security", "sync"], shell, NOW, UNIQUE)).toBe(0);
+    expect(main(["add", "security", "sync"], shell, NOW, holdSignals, UNIQUE)).toBe(0);
     expect(shell.ran).toEqual([
       "git rev-parse --path-format=absolute --git-common-dir",
       FETCH,
@@ -52,15 +55,15 @@ describe("add", () => {
 
   it("--at を渡せば、そのコミットに作り、渡した名前も出す", () => {
     const shell = fake();
-    expect(main(["add", "--at", "v0.2.0", "check-1"], shell, NOW, UNIQUE)).toBe(0);
+    expect(main(["add", "--at", "v0.2.0", "check-1"], shell, NOW, holdSignals, UNIQUE)).toBe(0);
     expect(shell.ran).toContain("git rev-parse --verify v0.2.0^{commit}");
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining(`${COMMIT} (v0.2.0)\n`));
   });
 
   it("同じ秒に、同じ名前で2度呼んでも、別の場所に作る", () => {
     const shell = fake();
-    main(["add", "security"], shell, NOW);
-    main(["add", "security"], shell, NOW);
+    main(["add", "security"], shell, NOW, holdSignals);
+    main(["add", "security"], shell, NOW, holdSignals);
     const made = shell.ran.filter((command) => command.includes(" worktree add "));
     expect(made).toHaveLength(2);
     expect(made[0]).not.toBe(made[1]);
@@ -68,13 +71,13 @@ describe("add", () => {
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて作る", () => {
     const shell = fake([FETCH]);
-    expect(main(["add", "security"], shell, NOW, UNIQUE)).toBe(0);
+    expect(main(["add", "security"], shell, NOW, holdSignals, UNIQUE)).toBe(0);
     expect(shell.ran).toContain(make(SECURITY));
   });
 
   it("2度とも取り寄せられなければ、古いコミットでは作らず、理由を出して 1 で終わる", () => {
     const shell = fake([FETCH, FETCH]);
-    expect(main(["add", "security"], shell, NOW, UNIQUE)).toBe(1);
+    expect(main(["add", "security"], shell, NOW, holdSignals, UNIQUE)).toBe(1);
     expect(shell.ran.at(-1)).toBe(FETCH);
     expect(console.error).toHaveBeenCalledWith(`failed: ${FETCH}`);
   });
@@ -82,7 +85,7 @@ describe("add", () => {
   it("途中で失敗したら、作りかけも、先に作ったものも消し、理由を出して 1 で終わる", () => {
     const install = "npm ci --silent";
     const shell = fake([copy(SYNC), install]);
-    expect(main(["add", "security", "sync"], shell, NOW, UNIQUE)).toBe(1);
+    expect(main(["add", "security", "sync"], shell, NOW, holdSignals, UNIQUE)).toBe(1);
     expect(shell.ran.slice(-3)).toEqual([`(${SYNC}) ${install}`, remove(SECURITY), remove(SYNC)]);
     expect(console.error).toHaveBeenCalledWith(`failed: ${install}`);
     expect(console.log).not.toHaveBeenCalled();
@@ -90,22 +93,34 @@ describe("add", () => {
 
   it("worktree を作れなければ、その場所にあるものには触らない", () => {
     const shell = fake([make(SECURITY)]);
-    expect(main(["add", "security"], shell, NOW, UNIQUE)).toBe(1);
+    expect(main(["add", "security"], shell, NOW, holdSignals, UNIQUE)).toBe(1);
     expect(shell.ran.at(-1)).toBe(make(SECURITY));
   });
+});
+
+it("add は、作り始める前に、途中で止められてもすぐには終わらないようにする", () => {
+  const shell = fake();
+  holdSignals.mockImplementation(() => expect(shell.ran).toEqual([]));
+  expect(main(["add", "security"], shell, NOW, holdSignals, UNIQUE)).toBe(0);
+  expect(holdSignals).toHaveBeenCalledOnce();
+});
+
+it("remove は、途中で止められたらすぐに終わるよう、そのままにする", () => {
+  expect(main(["remove", SYNC], fake(), NOW, holdSignals)).toBe(0);
+  expect(holdSignals).not.toHaveBeenCalled();
 });
 
 describe("remove", () => {
   it("渡した worktree を、変更や印が残っていても消す", () => {
     const shell = fake();
-    expect(main(["remove", SECURITY, SYNC], shell, NOW)).toBe(0);
+    expect(main(["remove", SECURITY, SYNC], shell, NOW, holdSignals)).toBe(0);
     expect(shell.ran).toEqual([LIST, remove(SECURITY), remove(SYNC)]);
   });
 
   it("add が作ったのではないものは、消さずに伝え、残りを消して 1 で終わる", () => {
     const other = "/repo/.claude/worktrees/audit-docs";
     const shell = fake();
-    expect(main(["remove", other, SYNC], shell, NOW, UNIQUE, () => true)).toBe(1);
+    expect(main(["remove", other, SYNC], shell, NOW, holdSignals, UNIQUE, () => true)).toBe(1);
     expect(shell.ran).toEqual([LIST, remove(SYNC)]);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining(other));
     expect(console.log).not.toHaveBeenCalled();
@@ -114,7 +129,7 @@ describe("remove", () => {
   it("もうないものは、そう伝えるだけで、残りを消して 0 で終わる", () => {
     const gone = `/repo/.claude/worktrees/audit-docs-20261223-063015-${UNIQUE}`;
     const shell = fake();
-    expect(main(["remove", gone, SYNC], shell, NOW, UNIQUE, () => false)).toBe(0);
+    expect(main(["remove", gone, SYNC], shell, NOW, holdSignals, UNIQUE, () => false)).toBe(0);
     expect(shell.ran).toEqual([LIST, remove(SYNC)]);
     expect(console.log).toHaveBeenCalledWith(`already gone: ${gone}`);
     expect(console.error).not.toHaveBeenCalled();
@@ -122,7 +137,7 @@ describe("remove", () => {
 
   it("1つ消せなくても、残りを消し、理由を出して 1 で終わる", () => {
     const shell = fake([remove(SECURITY)]);
-    expect(main(["remove", SECURITY, SYNC], shell, NOW)).toBe(1);
+    expect(main(["remove", SECURITY, SYNC], shell, NOW, holdSignals)).toBe(1);
     expect(shell.ran.at(-1)).toBe(remove(SYNC));
     expect(console.error).toHaveBeenCalledWith(`failed: ${remove(SECURITY)}`);
   });
@@ -137,7 +152,7 @@ it.each([
   ["知らない動きを頼む", ["list", "security"]],
 ])("%sときは、何もせずに使い方を出す", (_, args) => {
   const shell = fake();
-  expect(main(args, shell, NOW)).toBe(WRONG_ARGS);
+  expect(main(args, shell, NOW, holdSignals)).toBe(WRONG_ARGS);
   expect(shell.ran).toEqual([]);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
 });
