@@ -19,6 +19,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
   - Whatever takes long (an agent's work, waiting for CI, a long investigation) runs in the background, so the session can keep answering the maintainer.
   - The agent started to follow work-issue does the work itself; it hands on only the reviews that the skill gives to others.
 - Agents stop at the pull request; merging waits for the maintainer's word: a message that approves the pull request by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, or an "ok" without the number isn't one: say that the pull request still waits for their review.
+- A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](docs/CONTRIBUTING.md#commits-pull-requests-and-issues)).
 - Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings ([Where code goes](docs/ARCHITECTURE.md#where-code-goes)).
 
 ## Documents

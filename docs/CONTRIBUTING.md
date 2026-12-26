@@ -76,6 +76,7 @@ $ npm test   # unit, integration and browser tests (Vitest)
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else. On GitHub's page, [forms](../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for this and set the label; for a change only to documents, change the label by hand. `gh issue create --body` doesn't use them: pass `--label` too.
 - One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
+- Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first. An agent tells only the maintainer about one that is or may be severe, and opens an issue for any other; [Private findings](../.agents/skills/audit/common.md#private-findings) draws the exact line.
 
 ## Releasing
 
