@@ -17,7 +17,7 @@ $ node .claude/skills/audit/scripts/prepare.ts
 
 ## Drive it with a script
 
-Write a script in the worktree's root, such as `audit-<viewpoint>-try.ts`, run it with `node`, and delete it at the end:
+Write a script in the worktree's root, named after the worktree's folder, such as `audit-sync-20261224-063015-1f9c03ab-try.ts`: no other agent on the machine has that name. Run it with `node`, stop it by its process ID when you must, and delete it at the end:
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app.ts";

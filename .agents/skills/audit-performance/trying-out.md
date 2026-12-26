@@ -1,6 +1,6 @@
 # Measuring what the scripts don't
 
-Examples to change for each item. Write a script in the worktree's root, such as `audit-performance-try.ts`, run it with `node`, and delete it at the end. Everything starts from this:
+Examples to change for each item. Write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says. Everything starts from this:
 
 ```ts
 import { checkPort, goTo } from "./.agents/skills/audit/scripts/app.ts";

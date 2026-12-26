@@ -28,7 +28,7 @@ await worker.scheduled(createScheduledController(), broken).catch((error: unknow
 
 ## Back to an earlier database
 
-[`local-d1.ts`](../audit/scripts/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`daily-jobs.ts`](../audit/scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../audit/running-the-app.md#build-it) first, then write a script in the worktree's root, such as `audit-operations-try.ts`:
+[`local-d1.ts`](../audit/scripts/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`daily-jobs.ts`](../audit/scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../audit/running-the-app.md#build-it) first, then write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says:
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app.ts";
