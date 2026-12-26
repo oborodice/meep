@@ -148,7 +148,46 @@ If you can't tell which device it is, `DELETE FROM devices` signs every device o
 
 Locking out stops a device from syncing. Once it is online, it shows the sign-in screen; until then, it still shows the memos. Locking out doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
 
+### Setting the D1 database back
+
+If a query of yours or a faulty release damaged the memos, or many were deleted for good, [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) can set the whole database back to an earlier time, up to 7 days ago on the free plan. For memos that are still in the trash, restore them there instead.
+
+The devices don't notice that the database went back. What reached the server after that time is then missing there and stays only on the devices that have it. A device that had synced further also misses new changes, even though it says 「同期しました。」. So follow all of these steps, within 7 days: after that, the images of memos missing on the server are deleted.
+
+Before you set it back:
+
+1. On every device you can reach, open Meep and press 「同期」. Do this last on the device that you will send the memos from again.
+2. Leave Meep open on that device and close it on the others. Write nothing until the database is back.
+
+Then list the latest changes, set the database back, and see which number it is at now. Give the time in UTC, just before the damage: memos that were written after that time and then damaged don't show properly in the list.
+
+```console
+$ npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
+$ npx cf d1 query <database-id> --sql "SELECT seq, 'memo' AS kind, substr(body, 1, 40) AS text, iif(json_valid(images), json_array_length(images), '?') AS images FROM memos WHERE deleted_at IS NULL AND trashed_at IS NULL UNION ALL SELECT seq, 'category', name, 0 FROM categories WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT 200"
+$ npx cf d1 time-travel get-bookmark <database-id> # keep it: it names the state before you go back
+$ npx cf d1 time-travel restore <database-id> --timestamp 2026-12-24T09:00:00Z
+$ npx cf d1 query <database-id> --sql "SELECT value FROM counters"
+```
+
+`restore` warns that later data will be lost; answer Yes. The memos and categories in the list whose `seq` is higher than that `value` have to be sent again. If all 200 are higher, the list was too short: go back to the bookmark with `restore --bookmark`, and list more.
+
+Everything else since that time is undone. Memos deleted or moved to the trash or another category are back where they were, and those taken out of the trash are in it again. Images that you removed may be back.
+
+Once the database is back:
+
+1. If you updated Meep since that time, run `npm run deploy`, which updates the tables again. If a release did the damage, [update](#updating) to one without the fault instead. If its notes say that it resets the data on the devices, first copy the memos to send again out of the device that you left open.
+2. [Lock out](#locking-out-a-lost-device) again any device that you locked out since that time: it is signed in again.
+3. If the device that you left open asks you to sign in or to update (「更新する」), do so, but don't sign out. Then take it offline, so that it receives nothing until you are done.
+4. On another device, sign in to Meep in a private window, which shows what the server has. If memos that you want to keep are back in its trash, take them out before 19:00 UTC: the daily job then deletes again those that went in more than 30 days ago. With only one device, do this once you are online again in step 6.
+5. On the device that you left open, take the memos out of the trash that you wrote or edited since that time and want to keep, and send them again like those in the list. To send a memo again, add a space at its end and, if it has images, also add any image and remove it again. To send a category again, change its name, then change it back. Leave out memos and categories that are damaged on that device: this would put the damage back.
+6. Go online and press 「同期」. Then check in the private window that nothing is missing or older there than on the open device.
+7. On every device, sign out from the menu and sign in again, on the one that you left open last. If a device asks you to sign in first, do both after that. Do this also on a device that you open only later.
+
+If you have already set the database back without the first steps, compare each device with a private window before you sign out on it, and do steps 3 to 6 there for what is missing or older on the server.
+
 ### Recreating the D1 database
+
+If you deleted the D1 database by mistake, don't run `npm run deploy`, which would create an empty one. Within 7 days, `npx cf d1 undelete <database-id>` brings it back with its memos; answer Yes when it asks.
 
 If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. Sign in on each device and copy out the memos you want to keep: the devices' copies are all that is left, and signing out deletes them. Then sign out from the menu and sign in once more.
 
