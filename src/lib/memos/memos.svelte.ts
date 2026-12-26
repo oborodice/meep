@@ -3,6 +3,7 @@ import {
   deleteMemo,
   getAllMemos,
   getMemosByIds,
+  hasReceived,
   isClosed,
   putImage,
   putMemo,
@@ -34,6 +35,8 @@ const trashed = $derived(
     .sort((a, b) => b.trashedAt - a.trashedAt),
 );
 let loaded = $state(false);
+// サーバのメモを、初めから終わりまで一度でも受け取り終えたか(この端末で。受け取ったのがほかのタブでも)
+let received = $state(false);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
 // 手元で変えて、まだ保存していない項目(メモの ID ごと)。保存では、この項目だけを端末に書く(putMemo)
 const changed = new Map<string, Set<MemoField>>();
@@ -65,9 +68,23 @@ let undoTimer: ReturnType<typeof setTimeout> | undefined;
 let unshown: string[] = [];
 
 // ほかのタブとの知らせ(other-tabs.ts)
-const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) =>
-  memos.applyOutsideChanges(changes),
-);
+const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) => {
+  memos.applyOutsideChanges(changes);
+  void checkReceived();
+});
+
+// ほかのタブが受け取り終えていないかを、知らせが届くたびに、端末で確かめる。
+// このタブに、まだ一覧に出していないメモがある間は、確かめない(一覧に足りないのに、メモがないと伝えないように。出し終えた後に、確かめ直す。showUnshown)。
+// ほかのタブからの知らせがいくつも溜まっていると、後の知らせのメモが出るまでの一瞬だけ、先に受け取り終えたことになる
+async function checkReceived(): Promise<void> {
+  if (received || unshown.length > 0) return;
+  try {
+    if (await hasReceived("memos")) received = true;
+  } catch (error) {
+    // 端末の保存を譲った後等。次の知らせで確かめ直す
+    console.error(error);
+  }
+}
 
 // 変えた項目(fields)を端末に保存し、書き込み終えたら、ほかのタブにも知らせる。
 // 書けなかったら、その項目をまだ保存していないことに戻し、少し置いて書き直す(保存は変えた項目だけを書くため、
@@ -309,6 +326,11 @@ export const memos = {
     return loaded;
   },
 
+  // サーバのメモを一度でも受け取り終えたか(受け取り終えるまでは、端末になくても、メモがないとは言えない)
+  get received(): boolean {
+    return received;
+  },
+
   // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する。
   // 返すのは、書けずに書き直しを待っているメモ・カテゴリの ID(全てのタブの分。なければ空)
   saveAllTabs(): Promise<string[]> {
@@ -318,11 +340,13 @@ export const memos = {
 
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
   async load(): Promise<void> {
-    const stored = await getAllMemos();
+    // 受け取り終えたかを先に読む(間にほかのタブが受け取り終えても、足りない一覧で、メモがないと伝えないように)
+    const [receivedBefore, stored] = await Promise.all([hasReceived("memos"), getAllMemos()]);
     // 今の一覧は、読み終えてから写す(読んでいる間に書いたメモを落とさないように)
     const merged = [...all];
     addMissing(merged, stored);
     all = newestFirst(merged);
+    if (receivedBefore) received = true;
     loaded = true;
   },
 
@@ -480,22 +504,25 @@ export const memos = {
     deleteNow(id);
   },
 
-  // サーバから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない)。
+  // サーバから受け取った変更(端末には保存済み)を一覧に出し、ほかのタブにも知らせる(変更がなければ知らせない。初めて受け取り終えたときだけは、変更がなくても知らせる)。
   // 続きのページがある(more)間は、一覧にないメモを出さずに取っておき、最後のページの後に1度に出す。変わった順(初めての受け取りでは、
   // 古い順)に届くため、届くたびに出すと、上のカードが何度も替わり、一番新しいメモが出るのも遅くなる。
   // もう一覧にあるメモの変更は、すぐ出す(端末より古いまま出しておくと、その上で直したときに、ほかの端末の変更を戻してしまうため)
   async applyReceived(changes: AppliedChanges, more: boolean): Promise<void> {
-    if (!more && unshown.length === 0) {
-      otherTabs.received(changes);
-      return;
+    if (!more && unshown.length === 0) otherTabs.received(changes);
+    else {
+      const listed = new Set(all.map(({ id }) => id));
+      const saved = changes.saved.filter(({ id }) => listed.has(id));
+      unshown.push(...changes.saved.filter(({ id }) => !listed.has(id)).map(({ id }) => id));
+      memos.applyOutsideChanges({ saved, deleted: changes.deleted });
+      // ほかのタブには、ページごとに全部知らせる(終わる前にこのタブが閉じられても、ほかのタブには出るように)
+      otherTabs.notify({ saved: changes.saved.map(({ id }) => id), deleted: changes.deleted });
+      if (!more) await memos.showUnshown();
     }
-    const listed = new Set(all.map(({ id }) => id));
-    const saved = changes.saved.filter(({ id }) => listed.has(id));
-    unshown.push(...changes.saved.filter(({ id }) => !listed.has(id)).map(({ id }) => id));
-    memos.applyOutsideChanges({ saved, deleted: changes.deleted });
-    // ほかのタブには、ページごとに全部知らせる(終わる前にこのタブが閉じられても、ほかのタブには出るように)
-    otherTabs.notify({ saved: changes.saved.map(({ id }) => id), deleted: changes.deleted });
-    if (!more) await memos.showUnshown();
+    if (more || received) return;
+    received = true;
+    // 受け取り終えたことが、変更がなくても、ほかのタブに伝わるように(checkReceived)
+    otherTabs.notifyEvenIfEmpty({ saved: [], deleted: [] });
   },
 
   // 取っておいたメモを一覧に出す。受け取りが途中で切れたときにも呼ぶ(次は続きから受け取り、もう届かないため)。
@@ -505,6 +532,7 @@ export const memos = {
     if (unshown.length === 0) return;
     await otherTabs.show({ saved: unshown, deleted: [] });
     unshown = [];
+    void checkReceived();
   },
 
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、

@@ -216,6 +216,18 @@ describe("送れていないか", () => {
   });
 });
 
+describe("受け取れなかったか(receiveFailing)", () => {
+  it("開いたときは立っておらず、立てる・下ろすと画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.receiveFailing);
+    syncStatus.setReceiveFailing(true);
+    flushSync();
+    syncStatus.setReceiveFailing(false);
+    flushSync();
+    expect(seen).toEqual([false, true, false]);
+  });
+});
+
 describe("端末に保存できなかったか", () => {
   it("書けていないメモ・カテゴリと、書けなかった画像の、どちらかが残る間は立ったまま", async () => {
     const { syncStatus } = await load();

@@ -237,7 +237,10 @@ async function receive(): Promise<boolean> {
     }
     return true;
   } catch (error) {
-    if (!askUser(error)) console.error(error);
+    if (!askUser(error)) {
+      console.error(error);
+      syncStatus.setReceiveFailing(true);
+    }
     return false;
   }
 }
@@ -276,7 +279,11 @@ async function receivePage(): Promise<boolean> {
   const { memos: remoteMemos, seq: memosSeq, more } = await api.getMemos(await getSeq("memos"));
   // more を付けないサーバ(分けずに全部返していた前の版)なら、続きはないとする。ふだんは、版の違うサーバは 409 で断るため(shared/build.ts)、備え
   const hasMore = more === true;
-  await memos.applyReceived(await storeReceived(applyRemoteMemos(remoteMemos, memosSeq)), hasMore);
+  await memos.applyReceived(
+    await storeReceived(applyRemoteMemos(remoteMemos, memosSeq, hasMore)),
+    hasMore,
+  );
+  syncStatus.setReceiveFailing(false);
   return hasMore;
 }
 

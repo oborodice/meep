@@ -13,6 +13,8 @@ const INITIAL = {
   online: true,
   // 前回送ったときに失敗したか
   failing: false,
+  // 前回受け取ったときに失敗したか
+  receiveFailing: false,
   // 送信待ちが1日より長く残っているか
   stale: false,
   // この画面が古く、送ることも受け取ることもできないか

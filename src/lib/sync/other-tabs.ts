@@ -32,13 +32,19 @@ export function connectOtherTabs<T extends { id: string }>(
     show(data).catch((error: unknown) => console.error(error));
   });
 
+  function notifyEvenIfEmpty(notice: Notice): void {
+    channel.postMessage(notice);
+  }
+
   function notify(notice: Notice): void {
     if (notice.saved.length === 0 && notice.deleted.length === 0) return;
-    channel.postMessage(notice);
+    notifyEvenIfEmpty(notice);
   }
 
   return {
     notify,
+    // 変更がなくても知らせる(知らせを受けたタブは、空の変更として出す)
+    notifyEvenIfEmpty,
     // 端末に書いてから時間のたった変更を、このタブに出す。ほかのタブからの知らせと同じく、端末から読み直して出す
     // (書いた後に、どこかのタブで直していることがあるため)。出し終えたら解決し、読めなければ失敗する
     show,
