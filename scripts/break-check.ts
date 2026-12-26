@@ -33,7 +33,7 @@ export interface Break {
 export type RunTests = (testFiles: string[]) => TestRun;
 
 // failed は、壊したために落ちたテストやエラー。ignored は、落ちたが、壊さなくても落ちるので、数えないもの
-export type Outcome =
+type Outcome =
   | { caught: true; failed: string[]; ignored: string[] }
   | { caught: false; ignored: string[] };
 
