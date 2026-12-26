@@ -134,8 +134,7 @@ export type RemoteCategory = Remote<Category>;
 export type CategoriesResponse = { categories: RemoteCategory[]; seq: number };
 
 // カテゴリの追加・変更(PUT /api/app/categories/:id)で送る形
-export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "updatedAt"> &
-  ChangeToken;
+export type CategoryInput = Omit<Category, "id"> & ChangeToken;
 
 // サインイン(POST /api/app/auth/sign-in)で送る形
 export type SignInInput = { passphrase: string };
