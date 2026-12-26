@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
     observability: { enabled: true },
     // /api/* は Worker が処理し、それ以外の URL には画面(index.html)を返す
     assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*"] },
-    // 毎日 19:00 UTC(日本時間の朝4時。使っていない時間)に、ゴミ箱の期限切れと、どのメモにも付いていない画像を消す
+    // 毎日 19:00 UTC(日本時間の朝4時。使っていない時間)に、ゴミ箱の期限切れと、しばらくどのメモにも付いていない画像を消す
     // (worker/index.ts の scheduled)
     triggers: [triggers.scheduled({ schedule: "0 19 * * *" })],
     env: {

@@ -88,7 +88,7 @@ await server.stop();
 - `openD1` runs any SQL, which also makes a job or a request fail on the built app: rename a table, then name it back.
 - After `restoreD1`, keep writing to the server until its `seq` passes the one the devices had: only then does the later harm show (K92), that a device gets new changes again but never those before them.
 - For a new database, [build with `--empty`](../audit/running-the-app.md#build-it) while the script waits. That empties the bucket too.
-- The day given to `runDailyJobs` moves only the jobs' own clock. An image was still stored today.
+- The day given to `runDailyJobs` moves only the jobs' own clock. An image goes only in a run at least 7 days after the one that first found it without a memo, so run the jobs twice.
 - What answers in place of the server when a limit is reached: `answerWith` in the shared [`failures.ts`](../audit/running-the-app.md#drive-it-with-a-script).
 
 ## Tables of a rehearsal

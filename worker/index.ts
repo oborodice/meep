@@ -50,8 +50,8 @@ app.onError((err, c) => {
 
 export default {
   fetch: app.fetch,
-  // 定期処理(cloudflare.config.ts の triggers)。ゴミ箱の期限切れを消し、その後で、どのメモにも付いていない画像を消す
-  // (期限切れのメモの画像も、同じ回で消せるように)。片方が失敗しても、もう片方は行う。失敗は最後にまとめて投げる
+  // 定期処理(cloudflare.config.ts の triggers)。ゴミ箱の期限切れを消し、その後で、どのメモにも付いていない画像を片付ける
+  // (期限切れのメモの画像も、同じ回から日数を数えられるように)。片方が失敗しても、もう片方は行う。失敗は最後にまとめて投げる
   // (定期処理の失敗として、Cloudflare の記録に残すため)。
   // 処理を足すときは、そのファイルを .oxlintrc.json の、定期処理の files と regex の両方にも足す
   async scheduled(controller, env) {
