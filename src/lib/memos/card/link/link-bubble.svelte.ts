@@ -1,4 +1,5 @@
 import { isImeKey } from "../../../ime";
+import { onTextStyleChange } from "../../../text-style";
 import { urlAt } from "./link";
 import { textPosition } from "./text-position";
 
@@ -12,6 +13,11 @@ type Current = {
   lastLine: boolean;
 };
 
+// 端数も含む幅。折り返す位置は、1px に満たない変化でも変わるため
+function measureWidth(textarea: HTMLTextAreaElement): number {
+  return textarea.getBoundingClientRect().width;
+}
+
 // カーソルが URL の上にあるときだけ、カーソルの行のすぐ下(最後の行では、すぐ上)に出す「リンクを開く」の吹き出し。カード1枚ごとに1つ作る。
 // 本文は常に入力欄なので、URL そのものはリンクにできないため、これで補う。
 // 本文の上に重ねて出す(カードの高さを変えないように)
@@ -23,6 +29,8 @@ export class LinkBubble {
   #bubble: HTMLElement | undefined;
   // Esc で閉じたときのカーソルの位置。カーソルを動かすまでは出し直さない(選び直したときの update で、また出ないように)
   #closedAt: number | null = null;
+  // 位置を最後に測ったときの、入力欄の幅と、中の送り
+  #measured = { width: 0, scrollTop: 0 };
 
   // hintId: 出している間、入力欄の説明にする案内(OpenLinkBubble が出す)の ID。カードごとに違う ID を渡す
   readonly hintId: string;
@@ -75,6 +83,39 @@ export class LinkBubble {
     };
   }
 
+  // 吹き出しに付ける({@attach bubble.followTextarea})。出している間、入力欄の幅(スマホを横にした等)や
+  // 文字の設定が変わって、URL の位置がずれたら、置き直す。
+  // 文字の間等は、入力欄の大きさを変えないことがある(行の数が変わらないとき)ため、別に見張る
+  followTextarea = () => {
+    const textarea = this.#textarea!;
+    const resizes = new ResizeObserver(() => {
+      // 見張り始めの知らせと、高さだけの変化(幅に合わせて、高さが後から変わる)では測り直さない
+      // (位置は変わらず、長い本文では測るのに時間がかかるため)。
+      // 高さが変わって、中の送り(スクロール)が戻ったら、位置も変わるため測り直す(折りたたんだ欄を選び直して、全文が出たとき)
+      const { width, scrollTop } = this.#measured;
+      if (measureWidth(textarea) === width && textarea.scrollTop === scrollTop) return;
+      this.#reposition();
+    });
+    resizes.observe(textarea);
+    const stopWatchingStyle = onTextStyleChange(() => this.#reposition());
+    return () => {
+      resizes.disconnect();
+      stopWatchingStyle();
+    };
+  };
+
+  // 出したまま、位置だけを今のものにする。update と違い、吹き出しを選んでいるとき(Tab で移った)も動かす。
+  // 本文が変わって、カーソルの所が別の URL になっていたら、何もしない
+  // (出し直すか消すかは update が決める。選んでいる吹き出しを消すと、選択がページの頭に落ちるため)
+  #reposition() {
+    const textarea = this.#textarea;
+    if (!textarea || !this.#current) return;
+    const { url } = this.#current;
+    const found = urlAt(textarea.value, textarea.selectionStart);
+    if (found?.url !== url) return;
+    this.#current = { url, ...this.#position(textarea, found.start, textarea.selectionStart) };
+  }
+
   // 入力欄・吹き出しから離れたときに呼ぶ。入力欄から吹き出しへ移るとき(Tab)と、その逆は、消さずに残す
   hideUnlessTo(next: EventTarget | null) {
     if (next === this.#bubble || next === this.#textarea) return;
@@ -110,6 +151,7 @@ export class LinkBubble {
   // URL が折り返して前の行から始まっているときは、行の左端にそろえる。
   // 最後の行かは、本文の終わりがカーソルと同じ行にあるかで見る(後ろの文字が折り返して次の行に続くときも、最後の行ではない)
   #position(textarea: HTMLTextAreaElement, urlStart: number, caret: number) {
+    this.#measured = { width: measureWidth(textarea), scrollTop: textarea.scrollTop };
     const line = textPosition(textarea, caret);
     const start = textPosition(textarea, urlStart);
     const end = textPosition(textarea, textarea.value.length);

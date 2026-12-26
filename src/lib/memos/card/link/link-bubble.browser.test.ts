@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import { INSET, LINE, measuredTextarea } from "../../../../test/measured-textarea";
+import { quietPeriod } from "../../../../test/wait";
 import { LinkBubble } from "./link-bubble.svelte";
 import { textPosition } from "./text-position";
 
@@ -107,5 +108,68 @@ describe("カーソルの行", () => {
       textPosition(input, URL_START).top,
     );
     expect(bubble.current?.lastLine).toBe(false);
+  });
+});
+
+// 出している間に付いていくことは、OpenLinkBubble のテストで確かめている
+describe("付いていくとき(followTextarea)", () => {
+  // 付いていき始めた後に(stop なら、やめた後に)、css を当てる。当てる前と後の、吹き出しを置く目安を返す
+  async function change(css: string, { stop }: { stop: boolean }) {
+    const { bubble } = cursorAt(URL_START + 5, AFTER_WORDS);
+    const unfollow = bubble.followTextarea();
+    if (stop) unfollow();
+    else onTestFinished(unfollow);
+    const before = bubble.current;
+    const style = document.head.appendChild(document.createElement("style"));
+    // 戻した知らせも済ませておく(次のテストで、文字の設定が変わったことにならないように)
+    onTestFinished(async () => {
+      style.remove();
+      await quietPeriod();
+    });
+    style.textContent = css;
+    await quietPeriod();
+    return { before, after: bubble.current };
+  }
+
+  it.each([
+    ["入力欄の幅", "textarea { width: 150px !important; }"],
+    ["文字の間", "* { letter-spacing: 1px !important; }"],
+  ])("やめたら、%s が変わっても、置き直さない", async (_, css) => {
+    const { before, after } = await change(css, { stop: true });
+    expect(after).toBe(before);
+  });
+
+  it("高さだけが変わっても、置き直さない(長い本文では、測るのに時間がかかるため)", async () => {
+    const { before, after } = await change("textarea { height: 400px !important; }", {
+      stop: false,
+    });
+    expect(after).toBe(before);
+  });
+
+  it("高さが変わって、中の送りが戻ったら、置き直す(折りたたんだ欄を選び直して、全文が出たとき等)", async () => {
+    const { input, bubble } = cursorAt(URL_START + 5, `${AFTER_WORDS}${"\n行".repeat(8)}`);
+    input.style.height = `${LINE * 3}px`;
+    input.scrollTop = LINE;
+    expect(input.scrollTop).toBe(LINE);
+    bubble.update();
+    onTestFinished(bubble.followTextarea());
+    const before = bubble.current!.lineTop;
+    input.style.height = "400px";
+    await expect.poll(() => bubble.current!.lineTop).toBe(before + LINE);
+  });
+
+  it("幅の変化が1pxに満たなくても、折り返しが変わったら置き直す", async () => {
+    const { input, bubble } = cursorAt(URL_START + 5, AFTER_WORDS);
+    // 1行にちょうど収まる幅を、0.05px 刻みで探す(収まらなくなる、すぐ手前)
+    const wrapped = () => textPosition(input, URL_START).top > textPosition(input, 0).top;
+    let width = 200;
+    while (!wrapped()) input.style.width = `${(width -= 0.05)}px`;
+    input.style.width = `${width + 0.05}px`;
+    expect(wrapped()).toBe(false);
+    bubble.update();
+    onTestFinished(bubble.followTextarea());
+    const before = bubble.current!.lineTop;
+    input.style.width = `${width}px`;
+    await expect.poll(() => bubble.current!.lineTop).toBe(before + LINE);
   });
 });
