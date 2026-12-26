@@ -132,6 +132,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         items: ["A44", "A48"],
       },
       { paths: ["mise.toml"], items: ["A50"] },
+      // mise そのものの版は、ワークフローが mise-action に渡す(version)
+      { paths: [".github/workflows/*.yml"], lines: /mise|\bversion:/, items: ["A50"] },
       { paths: [".dev.vars.example"], items: ["A43"] },
       { paths: ["public/_headers"], items: ["A51"] },
     ],

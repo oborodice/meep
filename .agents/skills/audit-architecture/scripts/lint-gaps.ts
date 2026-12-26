@@ -10,7 +10,8 @@ import { codeFiles, isTest, readSource, type ReadFile } from "../../audit/script
 const USAGE = `usage: node .claude/skills/audit-architecture/scripts/lint-gaps.ts
 Prints which imports .oxlintrc.json lets through: it writes files that import, for each code file that isn't a test
 and for a new one in each folder, into a temporary folder, and runs oxlint there once. Each of them imports:
-- by relative path: each .ts file at the root and in worker/, and a new one in each folder at the top and in worker/
+- by relative path: each .ts file at the root and in worker/, and a new one in each folder at the top and in worker/,
+  for .agents/ also through .claude/skills/
 - by name: each package in package.json, and node:fs
 A folder stands for the new file in it and for all of its files that aren't named elsewhere. Under it:
 - "passes": what lint refuses in no spelling
@@ -34,9 +35,15 @@ function fileTarget(path: string): Target {
 }
 
 // フォルダの名前だけを書くと、その index.ts を読み込む
+const spellingsOf = (folder: string): string[] => [
+  `/${folder}`,
+  ...fileTarget(`${folder}/${NEW_FILE}`).spellings,
+];
+
+// スキルは、.claude/skills/ のリンクを通しても読み込める
 const folderTarget = (path: string): Target => ({
   name: `${path}/`,
-  spellings: [`/${path}`, ...fileTarget(`${path}/${NEW_FILE}`).spellings],
+  spellings: [path, ...(path === ".agents" ? [".claude/skills"] : [])].flatMap(spellingsOf),
 });
 
 const packageTarget = (name: string): Target => ({ name, spellings: [name, `${name}/sub`] });

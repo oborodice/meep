@@ -15,7 +15,8 @@ pre-commit:
     - name: check
       glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
       run: npm run check
-    # ワークフローの書き間違い(式・権限・Actions の入力)を確かめる。actionlint は mise で入れる(mise.toml)
+    # ワークフローの書き間違い(式・権限等)を確かめる。コミットで固定した Actions(ここでは全部)の入力は、確かめない。
+    # actionlint は mise で入れる(mise.toml)
     - name: actionlint
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {staged_files}

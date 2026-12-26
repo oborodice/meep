@@ -65,6 +65,20 @@ it("本物の lint が止めない import を、結果が同じフォルダと�
   ]);
 });
 
+it("スキルを .claude/skills/ のリンクから読み込めば lint を通ることも、出す", () => {
+  const { shell, readFile } = repository({
+    ".oxlintrc.json": JSON.stringify({ overrides: [refuse(["scripts/**"], "/\\.agents(/|$)")] }),
+    "package.json": "{}",
+    "scripts/a.ts": "",
+    ".agents/skills/audit/scripts/b.ts": "",
+  });
+  expect(main([], { ...shell, attempt: realShell.attempt }, readFile)).toBe(0);
+  const linked = "/.claude/skills";
+  expect(printed()).toContain(
+    `  passes only as: ${linked}, ${linked}/new-file, ${linked}/new-file.ts, ${linked}/new-file.js`,
+  );
+});
+
 it.each([
   ["言葉を残して止まれば、その言葉", "bad config", "bad config"],
   ["入っていなければ、入れ方", "", "npm ci"],

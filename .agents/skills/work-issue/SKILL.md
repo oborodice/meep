@@ -71,7 +71,7 @@ First review the change yourself:
 1. Move the temporary screenshot test, if there is one, to your scratchpad folder (step 2) until step 6. Then commit everything: in a follow-up, as the fixups of [step 7](#7-commit); for new work, in any form, which step 7 sorts, or as fixups once the commits are split by meaning.
    - When the base isn't `main`, run `squash.ts` (step 7) now.
    - Whatever the base, don't run it between the rounds: it moves the branch onto a newer base, and the reviewers would read that as yours. The exception is a base that was rewritten between the rounds: run `squash.ts`, then start the next round with `--briefs`, not `--since`. `what-to-read.ts` stops when it sees the rewriting, but not before `origin` is fetched, and never in a clone made after it. As long as it doesn't stop, the review holds, and `publish.ts` rebases at the end.
-2. Fill in the pull request [template](../../../.github/pull_request_template.md) in English, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
+2. Fill in the pull request [template](../../../.github/pull_request_template.md) in English, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
 3. Run `node .claude/skills/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions that the change made long, and what the reviewers will read.
 4. Go over the whole diff: compare it with each point the issue asks for, except what the issue or its comments deferred or dropped, then with [REVIEWING.md](../../../docs/REVIEWING.md), and each function that the script named with "Function size" there. Add what is missing, or name what you leave out under "Decisions".
 5. What the work taught you goes in AGENTS.md and `docs/` only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
@@ -84,7 +84,7 @@ Then agents that didn't write the change review it, with the [review-pr](../revi
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with `--since <commit>` instead of `--briefs`: the second commit of the diff that the last round read. It prints briefs only for the parts with something new to read. When it prints none, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or goes only in your report. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
 
-When you can't start agents, follow that skill yourself, as it says for that case, and say so under "Checked".
+When you can't start agents, follow that skill yourself, and say so under "Checked". Run the script without `--briefs`. After a run with `--since`, run it without that option but with `--part <name>`, once for each part that it named: that prints what to read instead of briefs.
 
 ## 6. Screenshots after
 
@@ -97,7 +97,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 - Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work not yet split, run `git reset $(git merge-base --fork-point origin/<base> HEAD || git merge-base origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
 - Follow-up, or new work already split: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It fetches `origin/<base>`, moves the branch onto it, folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
-  - Add a commit only when the feedback adds a new meaning.
+  - Add a commit only for a new meaning, such as the same mistake fixed elsewhere.
   - When one file's change belongs to two commits, fix up each part in turn, as for two meanings in new work.
   - When a commit's subject no longer fits, whichever commit it is, add an empty commit: `git commit --allow-empty -m "amend! <old subject>" -m "<new subject>"`, with the attribution lines as further `-m`. `squash.ts` replaces that commit's whole message with all but the first line of this one. (`git commit --fixup=reword:<commit>` does the same but refuses `-m`.)
   - When the commits need a new order, a new commit before an existing one, or an existing one dropped, rebuild them as for new work.
@@ -121,7 +121,7 @@ In a follow-up:
 
 Beyond what the template asks for, the body holds:
 
-- "Checked": the number of review rounds, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
+- "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
 - "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). For a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through.
 
 End the body with any attribution lines your tool asks for.
@@ -138,7 +138,7 @@ Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull reque
 
 Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do:
 
-- work outside this issue, such as the same pattern elsewhere or a bug nearby
+- work outside this issue, such as a bug nearby, or the same mistake elsewhere when fixing it would outgrow this pull request
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../../../docs/CODE.md#scripts)
 - whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.

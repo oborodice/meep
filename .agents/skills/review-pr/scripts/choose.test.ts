@@ -153,6 +153,13 @@ describe("groupsFor", () => {
       "sync: Closed halfway",
       "H1",
     ],
+    [
+      "mise の版",
+      ".github/workflows/ci.yml",
+      "          version: 2026.12.12",
+      "architecture: Settings and configuration",
+      "A50",
+    ],
   ])(
     "%s が変われば、それを見る項目だけを返し、ほかの行なら返さない",
     (_, path, line, heading, item) => {
