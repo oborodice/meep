@@ -11,10 +11,12 @@ import {
   type BrowserContext,
   type BrowserContextOptions,
   type CDPSession,
+  type LaunchOptions,
   type Locator,
   type Page,
 } from "playwright";
 import { MINUTE_MS } from "#shared/time";
+import { memoName } from "../../../../src/lib/memos/card/memo-name.ts";
 import { BUILD } from "./prepare.ts";
 import { signInRefusal } from "./sign-in-refusal.ts";
 
@@ -69,7 +71,7 @@ export async function checkPort(port: number): Promise<void> {
 // (既定は、一番長い audit-sync のでたらめな操作が、ビルドも入れて2分余りで終わったため、その倍ほど。2026-12-24)
 export async function startServer(
   port: number,
-  { dev = false, minutes = 5 } = {},
+  { dev = false, minutes = 5, passphrase = PASSPHRASE } = {},
 ): Promise<Server> {
   await checkPort(port);
   const url = urlOf(port);
@@ -82,7 +84,11 @@ export async function startServer(
     process.execPath,
     ["node_modules/.bin/vite", dev ? "dev" : "preview", "--port", String(port), "--strictPort"],
     {
-      env: { ...process.env, PASSPHRASE, API_TOKEN },
+      env: {
+        ...process.env,
+        PASSPHRASE: passphrase,
+        API_TOKEN,
+      },
       stdio: ["ignore", "ignore", "inherit"],
     },
   );
@@ -107,8 +113,9 @@ export async function startServer(
   };
 }
 
-// args は、Chromium の起動の引数
-export const startBrowser = (args: string[] = []) => chromium.launch({ args });
+// args は、Chromium の起動の引数。options は、Playwright の launch のほかの設定
+export const startBrowser = (args: string[] = [], options: Omit<LaunchOptions, "args"> = {}) =>
+  chromium.launch({ ...options, args });
 
 export type Browser = Awaited<ReturnType<typeof startBrowser>>;
 
@@ -129,16 +136,27 @@ export async function newDevice(
   return device;
 }
 
-// 端末のタブを開く。コンソールの警告とエラーは、どのタブのものか分かるように名前を付けて出す
-export async function openTab(device: BrowserContext, url: string, name = "tab"): Promise<Page> {
+// 端末のタブを開く。わざと失敗を起こすときは、例外だけを出す
+export async function openQuietTab(
+  device: BrowserContext,
+  url: string,
+  name = "tab",
+  prepare: (tab: Page) => void = () => {},
+): Promise<Page> {
   const tab = await device.newPage();
-  tab.on("console", (message) => {
-    if (["warning", "error"].includes(message.type())) console.log(`[${name}] ${message.text()}`);
-  });
+  prepare(tab);
   tab.on("pageerror", (error) => console.log(`[${name}] exception:`, error));
   await tab.goto(url);
   return tab;
 }
+
+// コンソールの警告とエラーも、どのタブのものか分かるように名前を付けて出すタブ
+export const openTab = (device: BrowserContext, url: string, name = "tab"): Promise<Page> =>
+  openQuietTab(device, url, name, (tab) =>
+    tab.on("console", (message) => {
+      if (["warning", "error"].includes(message.type())) console.log(`[${name}] ${message.text()}`);
+    }),
+  );
 
 // 開発者ツールとのつながりは、タブごとに1つを使い続ける(閉じると、オフラインの再現 context.setOffline まで解けるため)
 const sessions = new WeakMap<Page, CDPSession>();
@@ -177,16 +195,16 @@ export async function submitPassphrase(tab: Page, passphrase: string): Promise<v
 }
 
 // 断られたら、すぐに、その理由で投げる
-export async function signIn(tab: Page): Promise<void> {
+export async function signIn(tab: Page, passphrase = PASSPHRASE): Promise<void> {
   // 前に送った違うパスフレーズの答えが、まだ届いていないことがある。それと取り違えないように、送った中身も見る
   const answer = tab.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === SIGN_IN_PATH &&
-      response.request().postDataJSON().passphrase === PASSPHRASE,
+      response.request().postDataJSON().passphrase === passphrase,
   );
   // 欄かボタンが見つからないときは、答えが来ないことではなく、見つからないものの名前で投げる
   answer.catch(() => {});
-  await submitPassphrase(tab, PASSPHRASE);
+  await submitPassphrase(tab, passphrase);
   const response = await answer;
   if (!response.ok())
     throw new Error(signInRefusal(response.status(), response.headers()["retry-after"]));
@@ -321,12 +339,18 @@ export const cards = (place: Page | Locator) =>
 // カード。端末かサーバから読めるまで出ない
 export const CARD = "article[data-memo-id]";
 
-// 本文の初め(カードのボタンの名前に入る)に text のあるカード。いくつもあれば、一番上のもの
-export const cardOf = (tab: Page, text: string) =>
-  tab
+// 本文の初めに text のあるカード。いくつもあれば、一番上のもの。
+// カードのボタンの名前(「牛乳を買う」を削除 等)で探す。初めのかぎは、途中に text のあるものに合わないように残す。
+// 名前に入る所(memoName。最初の行の20文字)より後は見ない
+export function cardOf(tab: Page, text: string): Locator {
+  const name = memoName(text);
+  // 何も書いていないメモの名前には、かぎがない
+  const beginning = name.startsWith("「") ? name.replace(/」$/, "") : new RegExp(`^${name}[をの]`);
+  return tab
     .locator(CARD)
-    .filter({ has: tab.getByRole("button", { name: text }) })
+    .filter({ has: tab.getByRole("button", { name: beginning }) })
     .first();
+}
 
 export const cardWithId = (tab: Page, id: string) => tab.locator(`article[data-memo-id="${id}"]`);
 
@@ -338,6 +362,9 @@ export const trashButton = (card: Locator) =>
 // ゴミ箱に移した後の知らせのボタン
 export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す" });
 
+// ゴミ箱のカードの、元に戻すボタン
+export const restoreButton = (card: Locator) => card.getByRole("button", { name: /を復元$/ });
+
 // ゴミ箱のカードの、完全に削除するボタン
 export const deleteForeverButton = (card: Locator) =>
   card.getByRole("button", { name: /を完全削除$/ });
@@ -346,14 +373,15 @@ export const deleteForeverButton = (card: Locator) =>
 export const imageButton = (card: Locator, position: number) =>
   card.getByRole("button", { name: `の画像${position}を拡大表示` });
 
-// 本文がちょうど body のカードが出るまで待つ
-export const untilShown = (tab: Page, body: string) =>
+// 本文がちょうど body のカードが出るまで待つ。通信をあきらめた後等、長くかかるものを待つときは、timeout(ミリ秒)を渡す
+export const untilShown = (tab: Page, body: string, timeout?: number) =>
   tab.waitForFunction(
     ({ card, body }) =>
       [...document.querySelectorAll<HTMLTextAreaElement>(`${card} textarea`)].some(
         ({ value }) => value === body,
       ),
     { card: CARD, body },
+    { timeout },
   );
 
 // 画面に出ているメモの本文(上から)
@@ -366,10 +394,24 @@ export const notices = async (tab: Page): Promise<string[]> =>
 
 export const sync = (tab: Page) => tab.getByRole("button", { name: "同期", exact: true }).click();
 
-// 本文が before のメモを直す。まだ出ていなければ、出るのを待つ(ほかの端末・タブから届くまで)
+// 本文がちょうど body のカード。まだ出ていなければ、出るのを待つ(ほかの端末・タブから届くまで)。
+// 本文が変わっても、並びが変わっても、同じカードを指す
+export async function cardWithBody(tab: Page, body: string): Promise<Locator> {
+  let id: string | undefined;
+  const isShown = async () => {
+    id = await tab.locator(CARD).evaluateAll((cards, body) => {
+      const found = cards.find((card) => card.querySelector("textarea")?.value === body);
+      return found?.getAttribute("data-memo-id") ?? undefined;
+    }, body);
+    return id !== undefined;
+  };
+  await waitUntil(tab, isShown, `No memo "${body}" on the screen`);
+  return cardWithId(tab, id!);
+}
+
+// 本文が before のメモを直し、カードから離れる(カーソルのあるカードには、後から届いたものが出ないため)
 export async function edit(tab: Page, before: string, after: string): Promise<void> {
-  let i = -1;
-  const isShown = async () => (i = (await shown(tab)).indexOf(before)) !== -1;
-  await waitUntil(tab, isShown, `No memo "${before}" on the screen`);
-  await cards(tab).nth(i).fill(after);
+  const field = cards(await cardWithBody(tab, before));
+  await field.fill(after);
+  await field.blur();
 }

@@ -7,7 +7,8 @@ const PREPARE = "node .claude/skills/audit/scripts/prepare.ts";
 export function signInRefusal(status: number, retryAfter?: string | null): string {
   const causes: Record<number, string> = {
     401:
-      "A .dev.vars in this checkout probably sets another passphrase, which wins over " +
+      "The server has another passphrase. When startServer was given one, give it to signIn too. " +
+      "Otherwise a .dev.vars in this checkout probably sets it, which wins over " +
       "the one the audit scripts use: run this in a worktree without that file",
     // 画面は自分のビルドの名前を、画面を通さないものは BUILD を送る
     409:

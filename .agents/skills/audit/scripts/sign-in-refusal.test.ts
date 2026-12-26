@@ -1,9 +1,11 @@
 import { expect, it } from "vitest";
 import { signInRefusal } from "./sign-in-refusal.ts";
 
-it("パスフレーズが違うと断られたら、.dev.vars のない worktree で動かすように言う", () => {
+it("パスフレーズが違うと断られたら、サーバと同じものを渡すか、.dev.vars のない worktree で動かすように言う", () => {
   const message = signInRefusal(401);
-  expect(message).toMatch(/^Not signed in: 401\. A \.dev\.vars /);
+  expect(message).toMatch(
+    /^Not signed in: 401\. The server has another passphrase\. .*give it to signIn too/,
+  );
   expect(message).toContain("in a worktree without that file");
 });
 

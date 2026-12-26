@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { openTab } from "../../audit/scripts/app.ts";
 import { openSmallPage } from "../../audit/scripts/test/small-page.ts";
-import { loseAnswers, loseRequests, suspend } from "./sync-failures.ts";
+import { clearStorage, loseAnswers, loseRequests, suspend } from "./sync-failures.ts";
 
 let page: Awaited<ReturnType<typeof openSmallPage>>;
 beforeAll(async () => {
@@ -21,6 +21,30 @@ it.each([
   expect(page.server.received).toHaveLength(received);
   await restore();
   expect(await request()).toBe(200);
+});
+
+it.each([
+  ["1種類だけを頼めば、ほかは残る", "indexeddb", { cookies: 1, local: 1, databases: 0, caches: 1 }],
+  ["全てを頼めば、何も残らない", "all", { cookies: 0, local: 0, databases: 0, caches: 0 }],
+] as const)("端末のデータを消す。%s", async (_, kind, left) => {
+  await page.tab.evaluate(async () => {
+    document.cookie = "a=1";
+    localStorage.setItem("a", "1");
+    await caches.open("a");
+    await new Promise<void>((resolve) => {
+      const opening = indexedDB.open("a");
+      opening.addEventListener("success", () => resolve(opening.result.close()));
+    });
+  });
+  await clearStorage(page.tab, kind);
+  expect(
+    await page.tab.evaluate(async () => ({
+      cookies: document.cookie ? 1 : 0,
+      local: localStorage.length,
+      databases: (await indexedDB.databases()).length,
+      caches: (await caches.keys()).length,
+    })),
+  ).toEqual(left);
 });
 
 // 忙しい PC で、動いているタブが遅れるだけでは、届かない長さ

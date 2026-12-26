@@ -38,6 +38,7 @@ export const answerWith = (
 type Held = { arrived: Promise<void>; release: () => Promise<void> };
 
 // url に合うリクエストに before をした所で止め、release を呼ぶと、after に続ける。arrived は、最初のものが止まるまで待つ。
+// 止めるのは、初めの most 個だけ。
 // 途中でタブを閉じると、止めていたものを、ブラウザが自分でサーバに送ることがあり、サーバには2度届く。
 // 閉じずに離れる(about:blank に移る・読み直す)なら、止めたままになる
 async function hold<T>(
@@ -45,11 +46,14 @@ async function hold<T>(
   url: UrlPattern,
   before: (route: Route) => Promise<T>,
   after: (route: Route, result: T) => Promise<void>,
+  most = Infinity,
 ): Promise<Held> {
   const { promise: released, resolve: letGo } = Promise.withResolvers<void>();
   const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
   const handling = new Set<Promise<void>>();
+  let held = 0;
   const undo = await intercept(device, url, async (route) => {
+    if (held++ >= most) return route.fallback();
     const handled = (async () => {
       const result = await before(route);
       arrive();
@@ -81,6 +85,18 @@ export const holdAnswers = (device: BrowserContext, url: UrlPattern): Promise<He
     url,
     (route) => route.fetch(),
     (route, response) => route.fulfill({ response }),
+  );
+
+// url に合う最初のリクエストだけを、release を呼ぶまでサーバに届けない。arrived は、それが送られるまで待つ。
+// 後のもの(アプリが、あきらめた後に送り直すものも)は、追い越して届く。
+// 画面が待つのをやめた(上と同じ時間)後や、タブがほかの画面に移った後に放しても届く
+export const holdFirstRequest = (device: BrowserContext, url: UrlPattern): Promise<Held> =>
+  hold(
+    device,
+    url,
+    async () => {},
+    async (route) => route.fulfill({ response: await route.fetch() }),
+    1,
   );
 
 // 端末への書き込みを、戻すまで全て失敗させる(容量の不足)。shared/test/memos.ts の failWrites と同じく、書いた後に取り消す

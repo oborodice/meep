@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { newDevice, PHONE } from "./app.ts";
-import { commit, compose, holdKey, imeKey, pressSlowly, pressTwice } from "./input.ts";
+import { commit, compose, holdKey, imeKey, pressSlowly, pressTwice, typeAtEnd } from "./input.ts";
 import { openSmallPage } from "./test/small-page.ts";
 
 type SmallPage = Awaited<ReturnType<typeof openSmallPage>>;
@@ -75,6 +75,24 @@ describe("1度押す・変換する", () => {
       "離す",
     ]);
     expect(await page.tab.locator("input").inputValue()).toBe("aaa");
+  });
+
+  it("欄の終わりに、1文字ずつ、間をあけてキーで打ち、欄から離れない", async () => {
+    await page.show("<textarea>牛乳</textarea>");
+    await page.tab.evaluate(() => {
+      const field = document.querySelector("textarea")!;
+      const times: number[] = [];
+      Object.assign(window, { times });
+      field.addEventListener("keydown", () => times.push(performance.now()));
+    });
+    const field = page.tab.locator("textarea");
+    await typeAtEnd(field, " ab", 200);
+    expect(await field.inputValue()).toBe("牛乳 ab");
+    const times = await page.tab.evaluate(() => (window as unknown as { times: number[] }).times);
+    expect(times).toHaveLength(3);
+    // タイマーは、数ミリ秒早く鳴ることがある
+    expect(times[2]! - times[0]!).toBeGreaterThan(380);
+    expect(await page.tab.evaluate(() => document.activeElement?.localName)).toBe("textarea");
   });
 
   it("変換中の文字・確定・IME のキーを、本物の変換と同じ知らせで送る", async () => {
