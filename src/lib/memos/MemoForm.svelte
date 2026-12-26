@@ -147,9 +147,9 @@
       {#each attachments.items as { url }, i (url)}
         <li class="relative">
           <img class="size-16 rounded-box object-cover" src={url} alt="添付する画像{i + 1}" />
-          <!-- 押すと、その画像から大きく見る(縮めた大きい画像で)。画像に重ねて押せる所を置く(カードのサムネイルと同じ) -->
+          <!-- 押すと、その画像から大きく見る(縮めた大きい画像で)。画像に重ねて押せる所を置き、縁に線を引く(カードのサムネイルと同じ) -->
           <button
-            class="absolute inset-0 cursor-zoom-in rounded-box"
+            class="absolute inset-0 cursor-zoom-in rounded-box border border-line"
             type="button"
             aria-label="画像{i + 1}を拡大表示"
             onclick={() =>

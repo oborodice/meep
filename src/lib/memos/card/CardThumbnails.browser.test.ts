@@ -8,7 +8,7 @@ import { viewer } from "../../images/viewer/viewer.svelte";
 import { loadImageToSave, saveImage } from "../../images/viewer/save-image";
 import CardThumbnails, { THUMBNAIL_SLOTS } from "./CardThumbnails.svelte";
 import { webp } from "../../../test/images";
-import { contrastOver, contrastWithBackground } from "../../../test/color";
+import { contrastOver, contrastWithBackground, lineColor } from "../../../test/color";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { gate } from "../../../test/gate";
 import { leadingWarning } from "../../../test/warning";
@@ -109,6 +109,23 @@ it(`${THUMBNAIL_SLOTS + 1}枚からは、${THUMBNAIL_SLOTS - 1}枚と、残り�
   expect(faded.alt).toBe("");
   expect(opacityWithin(faded, more.element())).toBeLessThan(1);
   expect(readImages()).toEqual(readable(images(THUMBNAIL_SLOTS)));
+});
+
+// 白い画像は明るいテーマのカードと同じ色で、縁の線がないと、どこにあるか分からない
+it("サムネイルと「+N」の縁に、カードの枠と同じ線を出す", async () => {
+  await render(CardThumbnails, {
+    memoId: MEMO_ID,
+    name: NAME,
+    images: images(THUMBNAIL_SLOTS + 1),
+  });
+  for (const button of list.getByRole("button").elements()) {
+    const { borderColor, borderWidth, borderRadius } = getComputedStyle(button);
+    expect([borderColor, borderWidth]).toEqual([lineColor(), "1px"]);
+    // 線が画像の縁に重なる(画像の枠と同じ大きさ)
+    const frame = button.closest("li")!.firstElementChild!;
+    expect(button.getBoundingClientRect().toJSON()).toEqual(frame.getBoundingClientRect().toJSON());
+    expect(borderRadius).toBe(getComputedStyle(frame).borderRadius);
+  }
 });
 
 it("大きく見るボタンの名前に、どのメモの何枚目かを入れる(どのカードにもあるため)", async () => {
