@@ -34,7 +34,9 @@ export async function changedSince<T extends SyncedTable>(
 // 削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。1件ずつ別の番号を振る。
 // 中身(メモの本文と画像の一覧・カテゴリの名前)は空にする。端末は削除の印の付いた行から ID しか使わず、
 // 残すと、消したはずの内容がずっとサーバに残り、新しい端末にも送られ続けるため。
-// すでに削除済みのもの・サーバにないもの・条件(where)に合わなくなったものには何もしない(同じ削除を何度送っても結果は変わらない)
+// サーバにないものは、削除の印だけの行を作る。端末は、作る変更の応答を待つのをやめて、削除を送ることがある。
+// 印がないと、その後に届いた作る変更で、消したものが戻るため。
+// すでに削除済みのもの・条件(where)に合わなくなったものには何もしない(同じ削除を何度送っても結果は変わらない)
 export async function markDeleted(
   db: DrizzleD1Database,
   table: SyncedTable,
@@ -55,10 +57,18 @@ export function deletion(
   where?: SQL,
 ) {
   const cleared = table === memos ? { body: "", images: [] } : { name: "" };
+  const marked = { ...cleared, deletedAt: now, seq: currentSeq };
+  // サーバにないときに作る行。端末は、削除の印の付いた行から ID しか使わないため、時刻と並び順は、列を埋めるだけの値にする
+  const times = { createdAt: now, updatedAt: now };
+  const row = table === memos ? times : { ...times, position: 0 };
   return db
-    .update(table)
-    .set({ ...cleared, deletedAt: now, seq: currentSeq })
-    .where(and(eq(table.id, id), isNull(table.deletedAt), where));
+    .insert(table)
+    .values({ id, ...row, ...marked })
+    .onConflictDoUpdate({
+      target: table.id,
+      set: marked,
+      setWhere: and(isNull(table.deletedAt), where),
+    });
 }
 
 // どの端末(deviceId)の、どの変更(token。ChangeToken の印)か

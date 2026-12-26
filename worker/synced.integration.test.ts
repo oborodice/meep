@@ -119,12 +119,13 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       expect(await deletedAt(deleted)).toBe(NOW);
     });
 
-    it("サーバにない行には何もしない", async () => {
+    it("サーバにない行は、中身のない、削除の印だけの行を作り、差分に出す", async () => {
       const id = newId();
       const since = await currentSeq();
 
       await markDeleted(db, table, [id], NOW);
-      expect((await changedSince(db, table, since)).rows).toEqual([]);
+      const { rows } = await changedSince(db, table, since);
+      expect(rows).toEqual([expect.objectContaining({ id, deletedAt: NOW, ...cleared })]);
     });
 
     it("渡した行がなければ、何も変えない(番号も進めない)", async () => {

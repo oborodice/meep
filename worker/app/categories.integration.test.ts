@@ -108,14 +108,20 @@ describe("削除(DELETE)", () => {
     expect(deletedAt).toBeLessThanOrEqual(after);
   });
 
-  it("削除済み・サーバにないカテゴリを消しても、何もしない(番号も進めない)", async () => {
+  it("削除済みのカテゴリを消しても、何もしない(番号も進めない)", async () => {
     const id = newId();
     await put(id, "消す");
     await remove(id);
     const since = await categoriesSeq();
     await remove(id);
-    await remove(newId());
     expect(await pull(since)).toEqual({ categories: [], seq: since });
+  });
+
+  it("サーバにないカテゴリを消すと、後から届いた作る変更でも出てこない", async () => {
+    const id = newId();
+    await remove(id);
+    await put(id, "遅れて届いた");
+    expect(await find(id)).toMatchObject({ name: "", deletedAt: expect.any(Number) });
   });
 });
 
@@ -140,6 +146,13 @@ describe("削除するカテゴリの中のメモ", () => {
       expect(memo.trashedAt).toBeLessThanOrEqual(after);
     }
     expect(seq).toBe(since + 3);
+  });
+
+  it("サーバにないカテゴリを消しても、その中のメモをゴミ箱に入れる", async () => {
+    const [id, memo] = [newId(), newId()];
+    await saveMemo(memo, "先に届いた", { categoryId: id });
+    await remove(id);
+    expect(await findMemo(memo)).toMatchObject({ trashedAt: expect.any(Number) });
   });
 
   it("後から変えたものも、番号が重ならない", async () => {
