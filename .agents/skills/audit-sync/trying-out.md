@@ -54,11 +54,11 @@ The functions are in `sync-failures.ts`; those that begin with `failures.` are i
 | Storage full                                  | `failures.failWrites(tab)`. The browser's own quota setting (`Storage.overrideQuotaForOrigin`) doesn't stop small writes to IndexedDB                                              |
 | Reading fails                                 | `failures.failReads(tab)`                                                                                                                                                          |
 | Storage cleared                               | `clearStorage(tab, "all")`, or one kind: `"indexeddb"`, `"local_storage"`, `"cookies"`, `"cache_storage"`, `"service_workers"`. With the app closed, from a tab on `/licenses.txt` |
-| Hours or days pass                            | `tab.clock.install()` before the page loads, then `tab.clock.fastForward(ms)`: only this tab's clock, not the server's                                                             |
+| Hours or days pass                            | `tab.clock.install()` before the page loads, then `tab.clock.fastForward(ms)`: every tab of the device, not the server. For one tab's timer, shorten it there with `addInitScript` |
 
 `suspend(tab)` stops the tab's process until you call what it returns. A browser hides a tab before it freezes it: `setVisibility(tab, "hidden")` first gives that order. While it stands still:
 
-- Calls to the tab or its device wait. Go offline or set routes before it.
+- Calls to the tab or its device wait, `clock.fastForward` in another tab too. Go offline or set routes before it.
 - The device's Service Worker can stand still too, and then every request of its other tabs waits. For a frozen tab next to a working one, use a device with `serviceWorkers: "block"`.
 
 The ways to leave a page, a crash among them, differ in what is still saved, and so do browsers. When a tab closes shortly after the last key, the headless shell that Playwright starts keeps the text less often than a full Chromium, and how often varies from run to run. Try each 15 times, and in a [full Chromium](../audit/running-the-app.md#drive-it-with-a-script) too before you say how often something is lost. With `runBeforeUnload`, wait for the tab's `close` event, since the call returns before the tab is gone.
