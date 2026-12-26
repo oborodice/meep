@@ -427,7 +427,9 @@ describe("ダウンロード(カードを選んでいる間)", () => {
     await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
     await vi.waitFor(() => expect(saveImage).toHaveBeenCalledOnce());
     expect(loadImageToSave).toHaveBeenCalledWith(MEMO_ID, "i1");
-    expect(saveImage).toHaveBeenCalledWith(blob, `name-of-${blob.type}`);
+    const [saved, fileName] = vi.mocked(saveImage).mock.lastCall!;
+    expect(saved).toBe(blob);
+    expect(fileName).toBe(`name-of-${blob.type}`);
     expect(viewer.current).toBeNull();
   });
 
