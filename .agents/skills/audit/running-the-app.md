@@ -90,6 +90,7 @@ What a script easily gets wrong:
 - **Wrong passphrases**: after five failures, sign-in is refused for 15 minutes, also for scripts that run later, since the server keeps the count. Try them last, then start empty.
 - **An image that fails**: a device that has shown an image has stored it, and shows it again whatever the server answers. Make it fail on a new device, before signing in.
 - **A phone's keyboard**: a lower screen isn't one. The keyboard lies over the page, and what it hides there goes under "For a person".
+- **An upload that the Worker refuses without reading it** (signed out, another build): now and then the local server answers 500 in its place and prints `fetch failed`. Send it again before you report a 500.
 - **A file missing from the build**: the server answers 200 with `index.html`. To make a download fail, abort its request with `device.route`.
 - **A button with `aria-disabled`**: `click()` waits for it until the time is up. Press it with `click({ force: true })`.
 
