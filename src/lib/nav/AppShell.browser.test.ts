@@ -775,8 +775,10 @@ describe("広い画面", () => {
       expect(moving(side)).toContainEqual(["width", 300, 0, "ease-out"]);
       expect(moving(sidebar.element())).toContainEqual(["translate", 300, 0, "ease-out"]);
       await animationsDone(column());
-      // 終わり: 閉じたら幅0で見えず、中身は左へずれる。開いたら240pxで、中身は元の位置
-      expect(side.getBoundingClientRect().width).toBe(open ? 240 : 0);
+      // 終わり: 閉じたら幅0で見えず、中身は左へずれる。開いたらサイドバーと同じ幅で、中身は元の位置
+      expect(side.getBoundingClientRect().width).toBe(
+        open ? sidebar.element().getBoundingClientRect().width : 0,
+      );
       expect(getComputedStyle(side).visibility).toBe(open ? "visible" : "hidden");
       const left = content.element().getBoundingClientRect().left;
       if (open) expect(left).toBe(before);
