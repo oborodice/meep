@@ -62,16 +62,7 @@ function reuseWorktree(shell: Shell, top: string, path: string, branch: string):
   }
 }
 
-function makeWorktree(
-  shell: Shell,
-  top: string,
-  path: string,
-  { branch, isNew, base }: Work,
-): void {
-  // 作り始めのブランチを upstream に残す(--track)。PR を開くまで、base はここから知る(base.ts)
-  const start = isNew
-    ? ["--track", "-b", branch, `origin/${base}`]
-    : ["-B", branch, `origin/${branch}`];
+function makeWorktree(shell: Shell, top: string, path: string, start: string[]): void {
   addLockedWorktree(shell, top, path, LOCK_REASON, start);
   try {
     copyPackages(shell, top, path);
@@ -79,7 +70,25 @@ function makeWorktree(
     // 残すと、同じ名前で作り直せず、続きの作業は node_modules のないまま使い直す。
     // --force 1つでは変更の残ったものまで、2つで印の付いたものも消える
     shell.read("git", ["-C", top, "worktree", "remove", "--force", "--force", path]);
-    if (isNew) shell.read("git", ["-C", top, "branch", "-D", branch]);
+    throw error;
+  }
+}
+
+// worktree より先に、ブランチだけを作る。同じ名前があれば失敗するので、その先で消すのは、必ずここで作ったもの
+function makeWithNewBranch(shell: Shell, top: string, path: string, { branch, base }: Work): void {
+  const git = (...args: string[]) => shell.read("git", ["-C", top, ...args]);
+  const commit = git("rev-parse", "--verify", `origin/${base}^{commit}`);
+  // upstream も一緒に決めさせると、ブランチを作った後に、そちらだけが失敗しうる(ほかの git が設定を書いている間等)
+  git("branch", "-q", "--no-track", "--", branch, commit);
+  try {
+    // 作り始めのブランチを upstream に残す。PR を開くまで、base はここから知る(base.ts)
+    git("branch", "-q", `--set-upstream-to=origin/${base}`, branch);
+    makeWorktree(shell, top, path, [branch]);
+  } catch (error) {
+    // 残すと、同じ名前で作り直せない。コミットが足されていたら、消さない。
+    // 消せなくても投げず、止まったもとの理由を伝える
+    const tip = shell.attempt("git", ["-C", top, "rev-parse", `refs/heads/${branch}`]);
+    if (tip.output.trim() === commit) shell.succeeds("git", ["-C", top, "branch", "-D", branch]);
     throw error;
   }
 }
@@ -111,7 +120,8 @@ export function setupWorktree(
     reuseWorktree(shell, top, path, branch);
     return { path, reused: true };
   }
-  makeWorktree(shell, top, path, work);
+  if (isNew) makeWithNewBranch(shell, top, path, work);
+  else makeWorktree(shell, top, path, ["-B", branch, `origin/${branch}`]);
   return { path, reused: false };
 }
 
