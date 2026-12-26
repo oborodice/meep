@@ -147,8 +147,11 @@
           {#key route.current.id}
             <CategoryPage id={route.current.id} focusOnOpen={focusForm} />
           {/key}
-        {:else}
+        {:else if route.current.kind === "trash"}
           <TrashList />
+        {:else}
+          <!-- 画面を足したら、ここで型チェックが止まる(足した画面に、ほかの画面の中身が出ないように) -->
+          {route.current satisfies never}
         {/if}
       </div>
       <ImageViewerHost />
