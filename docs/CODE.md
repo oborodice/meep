@@ -19,6 +19,7 @@ What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and 
 ## Conventions
 
 - Each runtime has its own `tsconfig.json`. Keep Node.js modules and globals such as `Buffer` out of `src/`, `sw/`, `shared/` and `worker/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
+- What `src/`, `sw/` and `shared/` ship runs in the [oldest supported browsers](INSTALL.md#requirements). `tsconfig.shipped.json` stops newer JavaScript functions there, but not newer syntax, new options of older functions or browser features such as `checkVisibility`: look those up on MDN. Tests may use newer functions.
 - When Oxfmt splits a `.svelte` closing tag (`</button` and `>`), the line is over 100 characters. Shorten it, e.g. by moving the handler into a named function.
 - File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`.
 - Svelte: `bind:this` to an object or class property only when the property is `$state` (otherwise the dev build warns `binding_property_non_reactive`). In a class that only reads the element, keep it with `{@attach}` and forget it when it's removed (`link-bubble.svelte.ts`).

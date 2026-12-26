@@ -1,0 +1,9 @@
+// src/tsconfig.shipped.json と同じ確かめを、sw/ と shared/ にする設定
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"]
+  },
+  "include": ["**/*.ts", "../shared/**/*.ts"],
+  "exclude": ["**/*.test.ts", "../shared/**/*.test.ts", "../shared/test/**"]
+}
