@@ -7,7 +7,7 @@ import { gzipSync } from "node:zlib";
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
-import { withWorktree } from "./worktree.ts";
+import { copyPackages, withWorktree } from "./worktree.ts";
 
 const USAGE = "usage: node scripts/bundle-size.ts [<ref>]";
 const MEASURED = /\.(js|mjs|css|wasm)$/;
@@ -77,9 +77,7 @@ export function bundleSize(
   shell.read("git", ["-C", top, "fetch", "-q"]);
   const tmp = makeTemp();
   return withWorktree(shell, top, ref, tmp, () => {
-    if (!shell.succeeds("cp", ["-cR", join(top, "node_modules"), join(tmp, "node_modules")])) {
-      shell.read("npm", ["ci", "--silent"], tmp);
-    }
+    copyPackages(shell, top, tmp);
     return build(shell, tmp);
   });
 }

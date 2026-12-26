@@ -127,14 +127,6 @@ describe("bundleSize", () => {
       `git -C ${top} worktree remove --force ${tmp}`,
     ]);
   });
-
-  it("node_modules を写せなければ、worktree で入れ直す", () => {
-    putBuilt(tmp, "dist/sw.js");
-    const copy = `cp -cR ${join(top, "node_modules")} ${join(tmp, "node_modules")}`;
-    const shell = fakeShell([copy], { "git rev-parse --show-toplevel": top });
-    bundleSize(shell, "origin/main", () => tmp);
-    expect(shell.ran).toContain(`(${tmp}) npm ci --silent`);
-  });
 });
 
 describe("main", () => {
