@@ -553,7 +553,7 @@ describe("狭い画面", () => {
       await expect.element(menuButton).toHaveFocus();
     });
 
-    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、今の画面の項目を選ぶ(止めたボタンからは選択が落ち、同期の知らせの更新ボタンも、後ろの止めた側にあるため)", async () => {
+    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、今の画面の項目を選ぶ(止めたボタンからは選択が落ち、更新するよう伝える知らせも、後ろの止めた側にあるため)", async () => {
       fakeCategories.list = [category("c1", "買い物")];
       fakeRoute.current = categoryRoute("c1");
       await show();
@@ -705,7 +705,7 @@ describe("広い画面", () => {
     expect(button.bottom).toBeLessThanOrEqual(side.top);
   });
 
-  it("サイドバーのカテゴリのボタンを選んでいて、画面が古くなっても、今の画面の項目は選ばない(同期の知らせの更新ボタンを選べるため。SyncStatus が選ぶ)", async () => {
+  it("サイドバーのカテゴリのボタンを選んでいて、画面が古くなっても、今の画面の項目は選ばない(更新するよう伝える知らせを選べるため。SyncStatus が選ぶ)", async () => {
     // 選び直すのは、ここでは描かない SyncStatus のため
     allowFocusLoss();
     fakeCategories.list = [category("c1", "買い物")];

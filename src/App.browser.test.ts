@@ -65,6 +65,8 @@ const memoInput = page.getByRole("textbox", { name: "メモを入力" });
 const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
 const themeSelect = page.getByRole("combobox", { name: "テーマ" });
 const syncNotice = page.getByText(/^オフラインです/);
+// 画面が古いと伝える知らせの文(更新ボタンを含む)
+const outdatedNotice = page.getByText(/^新しいバージョン/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
 const syncButton = page.getByRole("button", { name: "同期" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
@@ -636,11 +638,11 @@ describe("画面が古いとき", () => {
     expect(isInert(memoCards.element())).toBe(true);
   });
 
-  it("書く欄を選んでいたら、同期の知らせの更新ボタンを選ぶ(書く欄を止めると、選択がページの頭に落ちるため)", async () => {
+  it("書く欄を選んでいたら、更新するよう伝える知らせを選ぶ(書く欄を止めると、選択がページの頭に落ちるため)", async () => {
     await render(App);
     (memoInput.element() as HTMLTextAreaElement).focus();
     fakeSyncStatus.outdated = true;
-    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(outdatedNotice).toHaveFocus();
   });
 
   it("ゴミ箱の画面でも、カード(戻す・完全に消す)を操作できなくする", async () => {
@@ -653,7 +655,7 @@ describe("画面が古いとき", () => {
     expect(isInert(purge.element())).toBe(true);
   });
 
-  it("ゴミ箱で完全に消すか確かめている間に古くなったら、確かめの画面を閉じ、更新ボタンを選ぶ", async () => {
+  it("ゴミ箱で完全に消すか確かめている間に古くなったら、確かめの画面を閉じ、更新するよう伝える知らせを選ぶ", async () => {
     fakeMemos.trashed = [memo("t", "ゴミのメモ", { trashedAt: Date.now() })];
     fakeRoute.current = TRASH;
     await render(App);
@@ -661,7 +663,7 @@ describe("画面が古いとき", () => {
     const dialog = page.getByRole("dialog");
     await expect.element(dialog).toBeVisible();
     fakeSyncStatus.outdated = true;
-    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(outdatedNotice).toHaveFocus();
     await expect.element(dialog).not.toBeInTheDocument();
   });
 
@@ -682,14 +684,14 @@ describe("画面が古いとき", () => {
     const addCategory = page.getByRole("button", { name: "カテゴリを追加" });
     const nameInput = page.getByRole("textbox", { name: "カテゴリの名前" });
 
-    it("同期の知らせの更新ボタンを選ぶ", async () => {
+    it("更新するよう伝える知らせを選ぶ", async () => {
       await setViewport(WIDE);
       await render(App);
       await addCategory.click();
       await expect.element(nameInput).toHaveFocus();
       fakeSyncStatus.outdated = true;
       await userEvent.keyboard("{Escape}");
-      await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+      await expect.element(outdatedNotice).toHaveFocus();
     });
 
     it("狭い画面で引き出したサイドバーからなら、今の画面の項目を選ぶ(知らせも後ろで止まっているため)", async () => {
@@ -1290,7 +1292,7 @@ describe("画像の拡大表示", () => {
     await expect.element(last).toHaveFocus();
   });
 
-  it("開いている間に画面が古くなったら、閉じて、更新ボタンを選ぶ(開いたカードが止まり、閉じた後に選択を戻せないため)", async () => {
+  it("開いている間に画面が古くなったら、閉じて、更新するよう伝える知らせを選ぶ(開いたカードが止まり、閉じた後に選択を戻せないため)", async () => {
     fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
     await render(App);
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
@@ -1301,7 +1303,7 @@ describe("画像の拡大表示", () => {
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog).toBeVisible();
     fakeSyncStatus.outdated = true;
-    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(outdatedNotice).toHaveFocus();
     await expect.element(dialog).not.toBeInTheDocument();
   });
 });

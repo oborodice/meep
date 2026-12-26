@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
 import { noticeBox } from "../../test/notice";
 import { leadingWarning } from "../../test/warning";
 import { reloadPage } from "../reload";
-import SyncStatus, { focusableUpdateButton } from "./SyncStatus.svelte";
+import { updateApp } from "./update";
+import SyncStatus, { focusableOutdatedNotice } from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeSyncStatus はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -15,6 +16,7 @@ vi.mock("./sync-status.svelte", async () => ({
 }));
 // 本当に読み込み直すと、テストの画面ごと読み込み直すため
 vi.mock("../reload", () => ({ reloadPage: vi.fn() }));
+vi.mock("./update", () => ({ updateApp: vi.fn() }));
 
 // 読み上げの囲みは2つ。急ぎの知らせはすぐ読む囲み(alert)に、ふだんの知らせは控えめな囲み(status)に入れる
 const calm = page.getByRole("status");
@@ -323,14 +325,30 @@ describe("画面が古くなったときに選んでいる所", () => {
     return input;
   }
 
-  it("止めた所(inert の中)を選んでいたら、更新ボタンを選ぶ(選択がページの頭に落ちないように)", async () => {
+  it("止めた所(inert の中)を選んでいたら、知らせの文を選ぶ(選択がページの頭に落ちないように)。次の Tab で、更新ボタンを選べる", async () => {
     const input = focusedInput();
     await render(SyncStatus);
     input.inert = true;
     fakeSyncStatus.outdated = true;
+    await expect.element(page.getByText(/^新しいバージョン/)).toHaveFocus();
+    await userEvent.tab();
     await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
     input.remove();
   });
+
+  it.each(["{ }", "{Enter}"])(
+    "気付かずに打ち続けても(%s)、更新しない(書いている途中で、画面が読み込み直されないように)",
+    async (key) => {
+      const input = focusedInput();
+      await render(SyncStatus);
+      input.inert = true;
+      fakeSyncStatus.outdated = true;
+      await expect.element(page.getByRole("button", { name: "更新する" })).toBeInTheDocument();
+      await userEvent.keyboard(key);
+      expect(updateApp).not.toHaveBeenCalled();
+      input.remove();
+    },
+  );
 
   it("止めていない所(名前を変えている途中の入力欄等)を選んでいたら、そのままにする", async () => {
     const input = focusedInput();
@@ -341,14 +359,14 @@ describe("画面が古くなったときに選んでいる所", () => {
     input.remove();
   });
 
-  it("知らせごと消えたら(サインイン画面に替わった等)、選べる更新ボタンとして返さない", async () => {
+  it("知らせごと消えたら(サインイン画面に替わった等)、選べる知らせとして返さない", async () => {
     fakeSyncStatus.outdated = true;
     const { unmount } = await render(SyncStatus);
     const button = page.getByRole("button", { name: "更新する" });
     await expect.element(button).toBeInTheDocument();
-    expect(focusableUpdateButton()).toBe(button.element());
+    expect(focusableOutdatedNotice()).toBe(page.getByText(/^新しいバージョン/).element());
     unmount();
-    expect(focusableUpdateButton()).toBeUndefined();
+    expect(focusableOutdatedNotice()).toBeUndefined();
   });
 });
 
