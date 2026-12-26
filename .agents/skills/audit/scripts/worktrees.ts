@@ -86,10 +86,12 @@ function remove(shell: Shell, given: string[], exists: (path: string) => boolean
   return removed && others.length === 0;
 }
 
+// holdSignals は、途中で止められても(Ctrl-C)すぐには終わらないようにする。終わりの番号を返す
 export function main(
   args: string[],
   shell: Shell,
   now: Date,
+  holdSignals: () => void,
   unique = randomBytes(4).toString("hex"),
   exists = existsSync,
 ): number {
@@ -105,7 +107,10 @@ export function main(
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const [action, ...rest] = parsed.positionals;
   try {
+    // 止めたらすぐに終わる。止めた後も、残りの worktree を消し続けないように
     if (action === "remove") return remove(shell, rest, exists) ? 0 : 1;
+    // 動いているコマンドが止まった後に、作りかけを片付けてから終わる
+    holdSignals();
     add(shell, rest, parsed.values.at ?? "origin/main", now, unique);
     return 0;
   } catch (error) {
@@ -114,4 +119,9 @@ export function main(
   }
 }
 
-if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell, new Date());
+if (import.meta.main) {
+  process.exitCode = main(process.argv.slice(2), realShell, new Date(), () => {
+    process.on("SIGINT", () => {});
+    process.on("SIGTERM", () => {});
+  });
+}
