@@ -390,9 +390,15 @@ export const untilShown = (tab: Page, body: string, timeout?: number) =>
 export const shown = (tab: Page): Promise<string[]> =>
   cards(tab).evaluateAll((bodies) => bodies.map((body) => (body as HTMLTextAreaElement).value));
 
-// 画面の下に重ねて出ている知らせの文字(上から)。読み上げだけに伝えるものは入らない
-export const notices = async (tab: Page): Promise<string[]> =>
-  (await tab.locator(".toast .alert").allInnerTexts()).map((text) => text.replace(/\s+/g, " "));
+// 画面の下に重ねて出ている知らせの文字(画面で上のものから。文書の順とは違うことがある)。読み上げだけに伝えるものは入らない
+export const notices = (tab: Page): Promise<string[]> =>
+  tab
+    .locator(".toast .alert")
+    .evaluateAll((alerts) =>
+      alerts
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+        .map((alert) => (alert as HTMLElement).innerText.replace(/\s+/g, " ")),
+    );
 
 export const sync = (tab: Page) => tab.getByRole("button", { name: "同期", exact: true }).click();
 

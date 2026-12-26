@@ -370,12 +370,17 @@ describe("画面とサーバを使う", () => {
     });
   });
 
-  it("画面の下に出ている知らせを、上から、続く空白を詰めて返す。読み上げだけのものは入らない", async () => {
-    await page.show(`<div class="toast">
+  it("画面の下に出ている知らせを、画面の上から、続く空白を詰めて返す。読み上げだけのものは入らない", async () => {
+    await page.show(`<div class="toast" style="display: flex; flex-direction: column">
       <div role="status"><div class="alert">送れません。<br><button>再送信</button></div></div>
       <div role="status"><div class="alert">削除しました。</div></div>
+      <div role="status" style="order: -1"><div class="alert">戻しました。</div></div>
       <div role="status">読み上げだけ</div></div>`);
-    expect(await notices(page.tab)).toEqual(["送れません。 再送信", "削除しました。"]);
+    expect(await notices(page.tab)).toEqual([
+      "戻しました。",
+      "送れません。 再送信",
+      "削除しました。",
+    ]);
   });
 
   it("Service Worker が動き出すのを待ってから読み直すので、読み直した画面には付いている", async () => {
