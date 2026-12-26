@@ -19,6 +19,24 @@ export const SYNC_TAG = "outbox";
 // 送る処理のロック(Web Locks)の名前。タブ・Service Worker のどこから送っても、同じ名前で待ち合わせる
 const SEND_LOCK = "meep-send";
 
+// 送った結果を、同じ端末の画面に知らせる通り道(BroadcastChannel)の名前。届けるのは、送り直すつもりで失敗したか(boolean)
+const RESULT_CHANNEL = "meep-send-result";
+
+// ほかのタブ・Service Worker が送ったときに、その結果を受け取る。送信待ちは端末で1つで、どこが送っても変わるため。
+// このタブが送った結果も届く(受け取る側は、自分の結果と重ねて受け取っても困らないようにする)
+export function onSendResult(listener: (failed: boolean) => void): void {
+  new BroadcastChannel(RESULT_CHANNEL).addEventListener(
+    "message",
+    ({ data }: MessageEvent<boolean>) => listener(data),
+  );
+}
+
+function announceResult(failed: boolean): void {
+  const channel = new BroadcastChannel(RESULT_CHANNEL);
+  channel.postMessage(failed);
+  channel.close();
+}
+
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・400 以外の 4xx・通信の失敗)があれば、そこで投げる。
 // 利用者の操作を待つ失敗は、throwIfWaitsForUser(api.ts)のとおりに投げる。
 // 送信待ちは ID の順に読まれるため、画像・カテゴリの作成と変更・メモ・カテゴリの削除の順に並べ直して送る。
@@ -26,9 +44,19 @@ const SEND_LOCK = "meep-send";
 // カテゴリの削除は、そのカテゴリのメモをゴミ箱に移す変更(メモの送信待ち)が届いてから送る。
 // 送るのは、端末全体でいつも1か所だけ(タブ同士・画面と Service Worker で、ロックを分け合う。withSendLock)。
 // 2か所が同じ送信待ちを同時に送ると、古い内容が後から届いて、新しい内容を上書きすることがあるため。
-// ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)
+// ほかが送っている間は、終わるのを待ってから送る(待つ間に積まれた変更も送る。もう送られていれば何もしない)。
+// 終わったら、結果を知らせる(onSendResult)。知らせる順が送った順になるように、ロックの中で知らせる。
+// 利用者の操作を待つ失敗では知らせない(送り直しても、サインインか更新をするまで送れず、「送り直す失敗」ではないため)
 export function sendAll(): Promise<void> {
-  return withSendLock(sendQueued);
+  return withSendLock(async () => {
+    try {
+      await sendQueued();
+      announceResult(false);
+    } catch (error) {
+      if (!api.waitsForUser(error)) announceResult(true);
+      throw error;
+    }
+  });
 }
 
 // 端末全体で送ることと重ねずに、task を行う(送るのと同じロックを取る)。

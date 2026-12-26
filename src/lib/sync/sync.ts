@@ -11,7 +11,7 @@ import {
 import { categories } from "../categories/categories.svelte";
 import { LoadedImage } from "../images/loaded-image.svelte";
 import { memos } from "../memos/memos.svelte";
-import { SYNC_TAG, sendAll, withSendLock } from "#shared/send";
+import { SYNC_TAG, onSendResult, sendAll, withSendLock } from "#shared/send";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { session } from "../auth/session.svelte";
 import { onFailedWritesChanged } from "../storage/edit-locks";
@@ -64,6 +64,15 @@ export function startSync(): void {
     void requestSend();
     if (document.visibilityState === "hidden") requestBackgroundSync();
   });
+  // ほかのタブ・Service Worker が送ったら、未送信の印と知らせを、このタブでも合わせる。失敗なら、このタブでも送り直しを予約する
+  // (送ったタブが閉じても、「自動で再送信しています」のとおりになるように)。裏にある間は予約しない(表に戻ったときに送る)。
+  // 送れていれば、このタブの予約は要らない
+  onSendResult((failed) => {
+    syncStatus.setFailing(failed);
+    void syncStatus.refresh();
+    if (!failed) resetRetry();
+    else if (document.visibilityState === "visible") retryLater();
+  });
   addEventListener("online", () => void requestSend());
   // ウィンドウを選んだときも、PULL_INTERVAL_MS を待たずに受け取る。ほかのアプリに移っていて、ブラウザに戻ってきたときは、
   // タブは見えたままで visibilitychange が起きないため。タブを切り替えて戻ったときは両方起きるが、受け取りが重なるだけで害はない。
@@ -71,7 +80,7 @@ export function startSync(): void {
   addEventListener("focus", () => void pull());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      // 裏にある間に Service Worker が送った分を、数え直す
+      // 裏にある間にほかで送った分のうち、知らせ(onSendResult)が来ないもの(途中で 401・409 になった・古い版が送った)を、数え直す
       void syncStatus.refresh();
       void requestSend();
     } else {
@@ -183,13 +192,13 @@ function requestSend(): Promise<boolean> {
 
 // 送信待ちを、送っている間の積み直しがなくなるまで送る。送れたら受け取り、失敗したら送り直しを予約する
 async function runSend(): Promise<boolean> {
-  clearTimeout(retryTimer);
+  cancelRetry();
   try {
     do {
       sendAgain = false;
       await sendAll();
     } while (sendAgain);
-    retryDelay = RETRY_MIN_MS;
+    resetRetry();
     syncStatus.setFailing(false);
     void pull();
     return true;
@@ -198,10 +207,29 @@ async function runSend(): Promise<boolean> {
     if (askUser(error)) return false;
     console.error(error);
     syncStatus.setFailing(true);
-    retryTimer = setTimeout(requestSend, retryDelay);
+    retryLater();
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
     return false;
   }
+}
+
+function cancelRetry(): void {
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
+}
+
+// 送れたので、予約をやめ、次に失敗したときの間隔を初めに戻す
+function resetRetry(): void {
+  cancelRetry();
+  retryDelay = RETRY_MIN_MS;
+}
+
+// 送り直しを予約する。もう予約していれば、そのままにする
+function retryLater(): void {
+  retryTimer ??= setTimeout(() => {
+    retryTimer = undefined;
+    void requestSend();
+  }, retryDelay);
 }
 
 // 一定間隔(poll)以外のきっかけで受け取る。受け取れたら、IMAGE_RETRY_MS を待たずに、読めなかった画像の読み直しを頼む
