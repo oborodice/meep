@@ -50,14 +50,30 @@ function afterFailedCheckout(shell: Shell, before: Position, again: string): str
   return `The clone is ${where}, but nothing was deployed. Once this is fixed, run:\n  mise install\n  ${again}`;
 }
 
+// git が無視するファイル(app.config.local.ts と .dev.vars.production)は、ここには出ない。
+// --no-optional-locks がないと、ディスクがいっぱいのとき、git status も失敗する。
+// --untracked-files は、新しいファイルを出さない設定(status.showUntrackedFiles)の人でも、出すため
+const changedFiles = (shell: Shell): string =>
+  shell.read("git", ["--no-optional-locks", "status", "--porcelain", "--untracked-files=normal"]);
+
+// 取り出した後で、取り出されているリリースと合わないファイルがあれば、その説明。取り出す前は変更がなかったので、
+// 入れ替わらずに残ったもの、途中で止まる前に入れ替わったもの、前のリリースだけが無視していたもの(取り出しの失敗ではない)のどれか
+function unfitFiles(shell: Shell): string | undefined {
+  try {
+    if (!changedFiles(shell)) return undefined;
+    return `Some files don't fit the release that is checked out. If git shows an error or a warning above, fix its cause first. Then "git status -u" lists the files, and "git stash -u" sets them aside.`;
+  } catch (error) {
+    return `Whether the files fit the release isn't known: ${failureText(error)}`;
+  }
+}
+
 function checkOut(shell: Shell, tag: string): void {
   // 取り出した後で、mise がないと分かって止まらないように
   if (!shell.succeeds("mise", ["--version"])) {
     throw new Error("mise was not found. Install it: https://mise.jdx.dev");
   }
-  // git が無視するファイル(app.config.local.ts と .dev.vars.production)は、ここには出ない。
   // 新しいファイルでも止めるのは、リリースにないものをビルドに混ぜないため
-  const changes = shell.read("git", ["status", "--porcelain"]);
+  const changes = changedFiles(shell);
   if (changes) {
     throw new Error(
       `The clone has local changes. Undo them, or set them aside with "git stash -u":\n${changes}`,
@@ -72,7 +88,16 @@ function checkOut(shell: Shell, tag: string): void {
     );
   }
   // -q にすると、どのブランチにもないコミットから離れるときの git の警告も消える。長い案内だけを止める
-  runOrThrow(shell, "git", ["-c", "advice.detachedHead=false", "checkout", ref]);
+  const reasons: string[] = [];
+  try {
+    runOrThrow(shell, "git", ["-c", "advice.detachedHead=false", "checkout", ref]);
+  } catch (error) {
+    reasons.push(failureText(error));
+  }
+  // 消せない・書けないファイルがあっても、git checkout は 0 で終わることがあるため、成功しても確かめる
+  const unfit = unfitFiles(shell);
+  if (unfit) reasons.push(unfit);
+  if (reasons.length > 0) throw new Error(reasons.join("\n"));
 }
 
 function update(shell: Shell, tag: string): void {

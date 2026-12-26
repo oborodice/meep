@@ -5,7 +5,7 @@ import { main } from "./update.ts";
 const DESCRIBE = "git describe --tags --always";
 const HEAD = "git rev-parse HEAD";
 const FIND_MISE = "mise --version";
-const STATUS = "git status --porcelain";
+const STATUS = "git --no-optional-locks status --porcelain --untracked-files=normal";
 const FETCH = "git fetch --tags";
 const FIND_TAG = "git show-ref --verify --quiet refs/tags/v0.3.0";
 const CHECKOUT = "git -c advice.detachedHead=false checkout refs/tags/v0.3.0";
@@ -20,6 +20,7 @@ const STEPS = [
   FETCH,
   FIND_TAG,
   CHECKOUT,
+  STATUS,
   INSTALL_NODE,
   INSTALL_PACKAGES,
   DEPLOY,
@@ -57,11 +58,11 @@ describe("リリースへの更新", () => {
 });
 
 describe("途中で止まったとき", () => {
-  it.each(STEPS)("%s が失敗すれば、その先へ進まず、1 で終わる", (step) => {
+  it.each([...new Set(STEPS)])("%s が失敗すれば、その先へ進まず、1 で終わる", (step) => {
     const shell = fake([step]);
     expect(main(["v0.3.0"], shell)).toBe(1);
-    // 取り出しまでに止まれば、どこにいるかを、もう一度聞く
-    const upTo = STEPS.slice(0, STEPS.indexOf(step) + 1);
+    // 取り出しまでに止まれば、どこにいるかを、もう一度聞く。取り出しが失敗しても、残ったファイルは確かめる
+    const upTo = STEPS.slice(0, STEPS.indexOf(step) + (step === CHECKOUT ? 2 : 1));
     const asked = upTo.includes(FIND_MISE) && !upTo.includes(INSTALL_NODE) ? [HEAD, DESCRIBE] : [];
     expect(shell.ran).toEqual([...upTo, ...asked]);
   });
@@ -83,6 +84,49 @@ describe("途中で止まったとき", () => {
     expect(printed()).toContain(`Failed: ${CHECKOUT}`);
     expect(printed()).toContain("now at v0.3.0 (it was v0.2.0), but nothing was deployed.");
     expect(printed()).toContain(`run:\n  mise install\n  ${AGAIN}`);
+  });
+
+  it("git checkout が 0 で終わっても、リリースと合わないファイルがあれば、デプロイせずに止まり、片付け方を伝える", () => {
+    const shell = fake([], {
+      [HEAD]: ["old", "new"],
+      [DESCRIBE]: ["v0.2.0", "v0.3.0"],
+      [STATUS]: ["", "?? old.ts"],
+    });
+    expect(main(["v0.3.0"], shell)).toBe(1);
+    expect(shell.ran).not.toContain(INSTALL_NODE);
+    expect(printed()).not.toContain("Failed:");
+    expect(printed()).toContain("Some files don't fit the release that is checked out.");
+    expect(printed()).toContain("fix its cause first");
+    expect(printed()).toContain(
+      '"git status -u" lists the files, and "git stash -u" sets them aside',
+    );
+    expect(printed()).toContain("now at v0.3.0 (it was v0.2.0), but nothing was deployed.");
+  });
+
+  it("git checkout が途中で止まれば、元のリリースのままでも、ファイルが合わないことと、片付け方を伝える", () => {
+    main(["v0.3.0"], fake([CHECKOUT], { [STATUS]: ["", " M docs/INSTALL.md"] }));
+    expect(printed()).toContain(`Failed: ${CHECKOUT}`);
+    expect(printed()).toContain("Some files don't fit the release that is checked out.");
+    expect(printed()).toContain('"git stash -u" sets them aside');
+    expect(printed()).toContain("The clone is still at v0.2.0, and nothing was deployed.");
+  });
+
+  it("git checkout が何も変えずに失敗すれば、ファイルが合わないとは言わない", () => {
+    main(["v0.3.0"], fake([CHECKOUT]));
+    expect(printed()).not.toContain("git stash -u");
+  });
+
+  it("取り出した後の状態を git に聞けなければ、デプロイせずに止まる", () => {
+    const shell = fake();
+    const read = (command: string, args: string[]) => {
+      if (shell.ran.includes(CHECKOUT)) throw new Error("fatal: index file corrupt");
+      return shell.read(command, args);
+    };
+    expect(main(["v0.3.0"], { ...shell, read })).toBe(1);
+    expect(shell.ran).not.toContain(INSTALL_NODE);
+    expect(printed()).toContain(
+      "Whether the files fit the release isn't known: fatal: index file corrupt",
+    );
   });
 
   it("取り出しが失敗し、どのリリースにいるかも git に聞けなければ、元のリリースのままだとは言わない", () => {
