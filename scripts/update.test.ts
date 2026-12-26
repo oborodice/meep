@@ -3,6 +3,7 @@ import { fakeShell } from "./test/fake-shell.ts";
 import { main } from "./update.ts";
 
 const DESCRIBE = "git describe --tags --always";
+const HEAD = "git rev-parse HEAD";
 const FIND_MISE = "mise --version";
 const STATUS = "git status --porcelain";
 const FETCH = "git fetch --tags";
@@ -12,6 +13,7 @@ const INSTALL_NODE = "mise install";
 const INSTALL_PACKAGES = "mise exec -- npm ci";
 const DEPLOY = "mise exec -- npm run deploy";
 const STEPS = [
+  HEAD,
   DESCRIBE,
   FIND_MISE,
   STATUS,
@@ -25,8 +27,8 @@ const STEPS = [
 const AGAIN = "npm run update -- v0.3.0";
 
 // v0.2.0 にいるクローン
-const fake = (fails: string[] = [], outputs: Record<string, string> = {}) =>
-  fakeShell(fails, { [DESCRIBE]: "v0.2.0", ...outputs });
+const fake = (fails: string[] = [], outputs: Record<string, string | string[]> = {}) =>
+  fakeShell(fails, { [HEAD]: "old", [DESCRIBE]: "v0.2.0", ...outputs });
 const printed = () =>
   vi
     .mocked(console.error)
@@ -58,7 +60,10 @@ describe("途中で止まったとき", () => {
   it.each(STEPS)("%s が失敗すれば、その先へ進まず、1 で終わる", (step) => {
     const shell = fake([step]);
     expect(main(["v0.3.0"], shell)).toBe(1);
-    expect(shell.ran).toEqual(STEPS.slice(0, STEPS.indexOf(step) + 1));
+    // 取り出しまでに止まれば、どこにいるかを、もう一度聞く
+    const upTo = STEPS.slice(0, STEPS.indexOf(step) + 1);
+    const asked = upTo.includes(FIND_MISE) && !upTo.includes(INSTALL_NODE) ? [HEAD, DESCRIBE] : [];
+    expect(shell.ran).toEqual([...upTo, ...asked]);
   });
 
   it.each([FIND_MISE, STATUS, FETCH, FIND_TAG, CHECKOUT])(
@@ -70,6 +75,32 @@ describe("途中で止まったとき", () => {
     },
   );
 
+  it("取り出した後で git checkout が失敗で終われば、新しいリリースにいることと、打ち直すコマンドを伝える", () => {
+    main(
+      ["v0.3.0"],
+      fake([CHECKOUT], { [HEAD]: ["old", "new"], [DESCRIBE]: ["v0.2.0", "v0.3.0"] }),
+    );
+    expect(printed()).toContain(`Failed: ${CHECKOUT}`);
+    expect(printed()).toContain("now at v0.3.0 (it was v0.2.0), but nothing was deployed.");
+    expect(printed()).toContain(`run:\n  mise install\n  ${AGAIN}`);
+  });
+
+  it("取り出しが失敗し、どのリリースにいるかも git に聞けなければ、元のリリースのままだとは言わない", () => {
+    const shell = fake([CHECKOUT]);
+    const read = (command: string, args: string[]) => {
+      if (shell.ran.includes(CHECKOUT)) throw new Error("fatal: not a git repository");
+      return shell.read(command, args);
+    };
+    main(["v0.3.0"], { ...shell, read });
+    expect(printed()).toContain(`Failed: ${CHECKOUT}`);
+    expect(printed()).toContain("no longer known to be at v0.2.0, but nothing was deployed.");
+  });
+
+  it("取ってきたタグで今のコミットの名前が変わっても、動いていなければ、元のままだと伝える", () => {
+    main(["v0.3.0"], fake([FIND_TAG], { [DESCRIBE]: ["v0.2.0-1-gabc", "v0.2.1"] }));
+    expect(printed()).toContain("The clone is still at v0.2.0-1-gabc, and nothing was deployed.");
+  });
+
   it("mise がなければ、入れ方を伝える", () => {
     main(["v0.3.0"], fake([FIND_MISE]));
     expect(printed()).toContain("https://mise.jdx.dev");
@@ -78,7 +109,7 @@ describe("途中で止まったとき", () => {
   it("手元に変更が残っていれば、それを挙げて、何も変えずに止まる", () => {
     const shell = fake([], { [STATUS]: " M app.config.ts\n?? notes.txt" });
     expect(main(["v0.3.0"], shell)).toBe(1);
-    expect(shell.ran).toEqual([DESCRIBE, FIND_MISE, STATUS]);
+    expect(shell.ran).toEqual([HEAD, DESCRIBE, FIND_MISE, STATUS, HEAD, DESCRIBE]);
     expect(printed()).toContain(" M app.config.ts\n?? notes.txt");
   });
 

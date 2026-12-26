@@ -10,13 +10,44 @@ import { realShell, runOrThrow, type Shell } from "./shell.ts";
 
 const USAGE = "usage: npm run update -- <tag>   (a release, such as v0.3.0)";
 
-// 止まったら、理由に、手元とデプロイがどうなったかと、次にすることを添える
-function orExplain(step: () => void, explanation: string): void {
+// 止まったら、理由に、手元とデプロイがどうなったかと、次にすることを添える(explain は、止まってから呼ぶ)
+function orExplain(step: () => void, explain: () => string): void {
   try {
     step();
   } catch (error) {
-    throw new Error(`${failureText(error)}\n\n${explanation}`);
+    throw new Error(`${failureText(error)}\n\n${explain()}`);
   }
+}
+
+interface Position {
+  commit: string;
+  // 人に見せる名前(リリースでなければ、近いタグとコミット)。取ってきたタグで、同じコミットのまま変わることがある
+  name: string;
+}
+const positionOf = (shell: Shell): Position => ({
+  commit: shell.read("git", ["rev-parse", "HEAD"]),
+  name: shell.read("git", ["describe", "--tags", "--always"]),
+});
+
+function positionIfKnown(shell: Shell): Position | undefined {
+  try {
+    return positionOf(shell);
+  } catch {
+    return undefined;
+  }
+}
+
+// 取り出しまでに止まったときの、手元の状態と、次にすること。git checkout は、取り出した後で失敗で終わることがある
+// (post-checkout のフック等)ため、元のままとは決めず、git に聞く
+function afterFailedCheckout(shell: Shell, before: Position, again: string): string {
+  const now = positionIfKnown(shell);
+  if (now?.commit === before.commit) {
+    return `The clone is still at ${before.name}, and nothing was deployed. Once this is fixed, run the command again.`;
+  }
+  const where = now
+    ? `now at ${now.name} (it was ${before.name})`
+    : `no longer known to be at ${before.name}`;
+  return `The clone is ${where}, but nothing was deployed. Once this is fixed, run:\n  mise install\n  ${again}`;
 }
 
 function checkOut(shell: Shell, tag: string): void {
@@ -46,29 +77,29 @@ function checkOut(shell: Shell, tag: string): void {
 
 function update(shell: Shell, tag: string): void {
   const again = `npm run update -- ${tag}`;
-  const before = shell.read("git", ["describe", "--tags", "--always"]);
+  const before = positionOf(shell);
   orExplain(
     () => checkOut(shell, tag),
-    `The clone is still at ${before}, and nothing was deployed. Once this is fixed, run the command again.`,
+    () => afterFailedCheckout(shell, before, again),
   );
   // Ctrl-C で止めると、下の説明は出ない。いまの状態を先に出しておく
-  console.log(`${tag} is checked out (it was ${before}), but not deployed yet.`);
+  console.log(`${tag} is checked out (it was ${before.name}), but not deployed yet.`);
 
   const notDeployed = `${tag} is checked out, but nothing was deployed. Once this is fixed, run:`;
   // mise.toml の指す Node.js がまだないと、npm も動かないことがあるので、先に mise install を打ってもらう
   orExplain(
     () => runOrThrow(shell, "mise", ["install"]),
-    `${notDeployed}\n  mise install\n  ${again}`,
+    () => `${notDeployed}\n  mise install\n  ${again}`,
   );
   // このプロセスの PATH は古い Node.js のままなので、npm は mise exec を通して、新しい版で動かす
   orExplain(
     () => runOrThrow(shell, "mise", ["exec", "--", "npm", "ci"]),
-    `${notDeployed}\n  ${again}`,
+    () => `${notDeployed}\n  ${again}`,
   );
   // どこまで進んだかは、新しいリリースの deploy だけが知っている
   orExplain(
     () => runOrThrow(shell, "mise", ["exec", "--", "npm", "run", "deploy"]),
-    `${tag} is checked out, but its deploy didn't finish; the output above shows where it stopped.
+    () => `${tag} is checked out, but its deploy didn't finish; the output above shows where it stopped.
 Unless "cf deploy" had finished, your Meep still runs the release it ran before.
 Deploying again is safe. Once this is fixed, run:\n  ${again}`,
   );
