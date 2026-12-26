@@ -10,16 +10,24 @@ const ON_ORIGIN = "git -C /repo rev-parse -q --verify refs/remotes/origin/fix";
 const LOCAL = "git -C /repo show-ref -q --verify refs/heads/fix";
 const LOCK = `git -C /repo worktree lock --reason work-issue ${PATH}`;
 const STATUS = `git -C ${PATH} status --porcelain`;
+const COMMIT = "abc123";
+const BRANCH = `git -C /repo branch -q --no-track -- fix ${COMMIT}`;
+const UPSTREAM = "git -C /repo branch -q --set-upstream-to=origin/main fix";
+const TIP = "git -C /repo rev-parse refs/heads/fix";
+const ADD = `git -C /repo worktree add -q --lock --reason work-issue ${PATH} fix`;
 const COPY = `cp -cR /repo/node_modules ${PATH}/node_modules`;
 const INSTALL = "npm ci --silent";
 const REMOVE = `git -C /repo worktree remove --force --force ${PATH}`;
 const CHECKOUT = `git -C ${PATH} checkout -q -B fix origin/fix`;
+const DELETE_BRANCH = "git -C /repo branch -D fix";
 const UNLOCK = `git -C /repo worktree unlock ${PATH}`;
 
 // ほかに決めない限り、どのテストでも同じ答え
 const fake = (fails: string[], outputs: Record<string, string> = {}) =>
   fakeShell(fails, {
     "git rev-parse --path-format=absolute --git-common-dir": `${TOP}/.git`,
+    "git -C /repo rev-parse --verify origin/main^{commit}": COMMIT,
+    [TIP]: COMMIT,
     ...outputs,
   });
 
@@ -35,10 +43,7 @@ describe("新しい作業", () => {
       path: PATH,
       reused: false,
     });
-    expect(shell.ran.slice(-2)).toEqual([
-      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/main`,
-      COPY,
-    ]);
+    expect(shell.ran.slice(-4)).toEqual([BRANCH, UPSTREAM, ADD, COPY]);
   });
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて作る", () => {
@@ -61,7 +66,42 @@ describe("新しい作業", () => {
     expect(() =>
       setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
     ).toThrow(INSTALL);
-    expect(shell.ran.slice(-2)).toEqual([REMOVE, "git -C /repo branch -D fix"]);
+    expect(shell.ran.slice(-2)).toEqual([TIP, DELETE_BRANCH]);
+    expect(shell.ran).toContain(REMOVE);
+  });
+
+  it.each([
+    ["upstream を決める", UPSTREAM],
+    ["worktree を作る", ADD],
+  ])("%s途中で止まれば(Ctrl-C)、先に作ったブランチを消して止める", (_, stoppedAt) => {
+    const shell = fake([ON_ORIGIN, LOCAL, stoppedAt]);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow(stoppedAt);
+    expect(shell.ran.slice(-3)).toEqual([stoppedAt, TIP, DELETE_BRANCH]);
+  });
+
+  it("止まった後にブランチを消せなくても、止まったもとの理由を伝える", () => {
+    const shell = fake([ON_ORIGIN, LOCAL, ADD, DELETE_BRANCH]);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow(ADD);
+  });
+
+  it("途中で止まっても、作ったブランチにコミットが足されていれば、消さない", () => {
+    const shell = fake([ON_ORIGIN, LOCAL, ADD], { [TIP]: "def456" });
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow(ADD);
+    expect(shell.ran.at(-1)).toBe(TIP);
+  });
+
+  it("ブランチを作れなければ(同じ時に、ほかで同じ名前が作られた)、それを消さずに止める", () => {
+    const shell = fake([ON_ORIGIN, LOCAL, BRANCH]);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow(BRANCH);
+    expect(shell.ran.at(-1)).toBe(BRANCH);
   });
 
   it.each<[string, string[], string[]]>([
@@ -179,19 +219,18 @@ describe("main", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([ON_ORIGIN, LOCAL]);
     expect(main(["--new", "fix"], shell, exists())).toBe(0);
-    expect(shell.ran).toContain(
-      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/main`,
-    );
+    expect(shell.ran).toContain(UPSTREAM);
     expect(console.log).toHaveBeenCalledWith(PATH);
   });
 
   it("--base も渡せば、そのブランチから作り、upstream に残す", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    const shell = fake([ON_ORIGIN, LOCAL]);
+    const shell = fake([ON_ORIGIN, LOCAL], {
+      "git -C /repo rev-parse --verify origin/first^{commit}": "def456",
+    });
     expect(main(["--new", "fix", "--base", "first"], shell, exists())).toBe(0);
-    expect(shell.ran).toContain(
-      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/first`,
-    );
+    expect(shell.ran).toContain("git -C /repo branch -q --no-track -- fix def456");
+    expect(shell.ran).toContain("git -C /repo branch -q --set-upstream-to=origin/first fix");
   });
 
   it("ブランチだけを渡せば、続きの作業として origin のブランチから作る", () => {

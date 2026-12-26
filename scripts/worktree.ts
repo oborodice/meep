@@ -36,7 +36,7 @@ export function worktreePath(top: string, name: string): string {
 }
 
 // ほかのエージェントが入ったり消したりしないよう、初めから印(git worktree lock)を付けて作る。
-// start は、git worktree add に渡す、ブランチとコミット
+// start は、何を取り出すか。git worktree add に、path の後に渡す(ブランチや、オプションとコミット)
 export function addLockedWorktree(
   shell: Shell,
   top: string,
