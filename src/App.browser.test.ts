@@ -90,7 +90,7 @@ afterEach(async () => {
 
 // 同期の知らせと「元に戻す」の知らせが、出るはずの状態にする(送れていないメモと、ゴミ箱に入れた直後のメモがある)
 function noticesAreDue() {
-  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
   fakeMemos.justTrashed = "x";
 }
 
@@ -599,7 +599,7 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
 
   it("カードの「リンクを開く」の吹き出しは、狭い画面でも知らせの裏に隠れる(知らせより手前に出ない)", async () => {
     await setViewport({ width: 320, height: 640 });
-    Object.assign(fakeSyncStatus, { pending: 1, online: false });
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
     fakeMemos.list = Array.from({ length: 10 }, (_, i) =>
       memo(`m${i}`, i === 9 ? "見て https://example.com" : `メモ${i}`),
     );

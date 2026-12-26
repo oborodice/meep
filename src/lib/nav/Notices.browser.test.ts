@@ -46,7 +46,7 @@ beforeEach(() => {
 
 // 同期の知らせと取り消しが、両方出る状態にする
 function bothDue() {
-  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
   fakeMemos.justTrashed = "x";
 }
 
@@ -71,7 +71,7 @@ it.each([
   [
     "同期の知らせだけ",
     () => {
-      Object.assign(fakeSyncStatus, { pending: 1, online: false });
+      Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
     },
     syncNotice,
   ],
@@ -124,7 +124,7 @@ it("知らせが消えても、余白は狭めない(一番下まで動かして
   await expect.element(undoButton).toBeVisible();
   await expect.poll(space).toBeGreaterThan(0);
   const shown = space();
-  Object.assign(fakeSyncStatus, { pending: 0, online: true });
+  Object.assign(fakeSyncStatus, { pending: 0, heldBy: null });
   fakeMemos.justTrashed = null;
   await expect.element(undoButton).not.toBeInTheDocument();
   // 知らせの高さは、消えた後に少し遅れて伝わるため、伝わるのを待ってから比べる
