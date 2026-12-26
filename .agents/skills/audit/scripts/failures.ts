@@ -35,36 +35,69 @@ export const answerWith = (
   headers: Record<string, string> = {},
 ) => intercept(device, url, (route) => route.fulfill({ status, headers, body: "{}" }));
 
-// サーバが処理した後の応答を、release を呼ぶまで届けない(その間に、ほかの操作をはさむ)。arrived は、最初の応答が来るまで待つ。
-// 画面は API_TIMEOUT_MS(画像と受け取りは LARGE_TIMEOUT_MS。shared/api.ts)で待つのをやめる
-export async function holdAnswers(
+type Held = { arrived: Promise<void>; release: () => Promise<void> };
+
+// url に合うリクエストに before をした所で止め、release を呼ぶと、after に続ける。arrived は、最初のものが止まるまで待つ。
+// 止めるのは、初めの most 個だけ。
+// 途中でタブを閉じると、止めていたものを、ブラウザが自分でサーバに送ることがあり、サーバには2度届く。
+// 閉じずに離れる(about:blank に移る・読み直す)なら、止めたままになる
+async function hold<T>(
   device: BrowserContext,
   url: UrlPattern,
-): Promise<{ arrived: Promise<void>; release: () => Promise<void> }> {
+  before: (route: Route) => Promise<T>,
+  after: (route: Route, result: T) => Promise<void>,
+  most = Infinity,
+): Promise<Held> {
   const { promise: released, resolve: letGo } = Promise.withResolvers<void>();
   const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
-  const handedOver: Promise<void>[] = [];
+  const handling = new Set<Promise<void>>();
+  let held = 0;
   const undo = await intercept(device, url, async (route) => {
-    const response = await route.fetch();
-    arrive();
-    await released;
-    // 待つのをやめた後なら、届ける相手がいない
-    const over = route.fulfill({ response }).catch(() => {});
-    handedOver.push(over);
-    await over;
+    if (held++ >= most) return route.fallback();
+    const handled = (async () => {
+      const result = await before(route);
+      arrive();
+      await released;
+      await after(route, result);
+    })();
+    // 失敗は、intercept が知らせる
+    const over = handled.catch(() => {}).finally(() => handling.delete(over));
+    handling.add(over);
+    await handled;
   });
   return {
     arrived,
     release: async () => {
       letGo();
+      // 渡し終える前に外すと、止めていたものも、サーバの答えを待っているものも、ブラウザがもう一度サーバに送る
+      while (handling.size > 0) await Promise.all(handling);
       // 落ちたタブがあると終わらないことがあるため、待たない。端末を先に閉じていれば失敗するが、戻すものがない
       undo().catch(() => {});
-      // 上の await released の続きが動いてから、渡し終えるのを待つ
-      await new Promise(setImmediate);
-      await Promise.all(handedOver);
     },
   };
 }
+
+// サーバが処理した後の応答を、release を呼ぶまで届けない(その間に、ほかの操作をはさむ)。arrived は、最初の応答が来るまで待つ。
+// 画面は API_TIMEOUT_MS(画像と受け取りは LARGE_TIMEOUT_MS。shared/api.ts)で待つのをやめる
+export const holdAnswers = (device: BrowserContext, url: UrlPattern): Promise<Held> =>
+  hold(
+    device,
+    url,
+    (route) => route.fetch(),
+    (route, response) => route.fulfill({ response }),
+  );
+
+// url に合う最初のリクエストだけを、release を呼ぶまでサーバに届けない。arrived は、それが送られるまで待つ。
+// 後のもの(アプリが、あきらめた後に送り直すものも)は、追い越して届く。
+// 画面が待つのをやめた(上と同じ時間)後や、タブがほかの画面に移った後に放しても届く
+export const holdFirstRequest = (device: BrowserContext, url: UrlPattern): Promise<Held> =>
+  hold(
+    device,
+    url,
+    async () => {},
+    async (route) => route.fulfill({ response: await route.fetch() }),
+    1,
+  );
 
 // 端末への書き込みを、戻すまで全て失敗させる(容量の不足)。shared/test/memos.ts の failWrites と同じく、書いた後に取り消す
 export async function failWrites(tab: Page): Promise<() => Promise<void>> {

@@ -5,15 +5,19 @@ import { MINUTE_MS } from "#shared/time";
 import {
   addCategory,
   cardOf,
+  cardWithBody,
   checkPort,
   edit,
   goTo,
   notices,
+  openQuietTab,
   openTab,
   reloadWithServiceWorker,
+  restoreButton,
   sendMemos,
   shown,
   signIn,
+  startBrowser,
   startServer,
   submitPassphrase,
   trashButton,
@@ -96,6 +100,17 @@ describe("サーバを出す", () => {
     await expect(startServer(port)).rejects.toThrow(`The server on port ${port} stopped`);
   });
 
+  it.each([
+    ["渡さなければ、手元のもの", {}, "local"],
+    ["渡せば、それ", { passphrase: "長い 合言葉" }, "長い 合言葉"],
+  ])("サーバのパスフレーズは、%s", async (_, options, passphrase) => {
+    const port = await freePort();
+    runInstead(serveOn(port));
+    const server = await startServer(port, options);
+    expect(vi.mocked(spawn).mock.lastCall?.[2].env).toMatchObject({ PASSPHRASE: passphrase });
+    await server.stop();
+  });
+
   it("決めた時間を過ぎたら、スクリプトごと終わらせる", async () => {
     const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -170,6 +185,11 @@ describe("画面とサーバを使う", () => {
       expect(await page.tab.locator("#field").isVisible()).toBe(true);
     });
 
+    it("ほかのパスフレーズのサーバには、渡したものを送る", async () => {
+      await signIn(page.tab, "違うもの");
+      expect(sent()).toEqual([{ passphrase: "違うもの" }]);
+    });
+
     it("断られたら、欄を待たずに、番号と、待つ秒数の入った理由で投げる", async () => {
       const headers = { "retry-after": "840" };
       onTestFinished(await answerWith(page.device, "**/auth/sign-in", 429, headers));
@@ -205,14 +225,26 @@ describe("画面とサーバを使う", () => {
   });
 
   const card = (body: string) =>
-    `<article><textarea aria-label="メモ">${body}</textarea></article>`;
+    `<article data-memo-id="${body}の ID"><textarea aria-label="メモ">${body}</textarea></article>`;
 
-  it("本文が合うカードだけを直す。まだなければ、出るのを待つ", async () => {
-    await page.show(card("別のメモ"));
+  it("本文が合うカードだけを直して、離れる。まだなければ、出るのを待つ", async () => {
+    await page.show(card("届くメモの続き"));
     const edited = edit(page.tab, "届くメモ", "直した");
-    await page.show(card("別のメモ") + card("届くメモ"));
+    await page.show(card("届くメモの続き") + card("届くメモ"));
     await edited;
-    expect(await shown(page.tab)).toEqual(["別のメモ", "直した"]);
+    expect(await shown(page.tab)).toEqual(["届くメモの続き", "直した"]);
+    expect(await page.tab.evaluate(() => document.activeElement?.localName)).toBe("body");
+  });
+
+  it("本文で選んだカードは、本文が変わり、上に別のカードが増えても、同じものを指す", async () => {
+    await page.show(card("牛乳"));
+    const chosen = await cardWithBody(page.tab, "牛乳");
+    await chosen.locator("textarea").fill("牛乳と卵");
+    await page.tab.evaluate(
+      (html) => document.querySelector("main")!.insertAdjacentHTML("afterbegin", html),
+      card("新しいメモ"),
+    );
+    expect(await chosen.getAttribute("data-memo-id")).toBe("牛乳の ID");
   });
 
   it("直すカードがいつまでも出なければ、あきらめて投げる", async () => {
@@ -234,6 +266,24 @@ describe("画面とサーバを使う", () => {
     expect(await cardOf(page.tab, "卵").getAttribute("data-memo-id")).toBe("2");
   });
 
+  it.each([
+    ["切れ目のない長い文字でも、名前に入る所まで", "あ".repeat(30), `「${"あ".repeat(20)}…」`],
+    ["何行もあれば、最初の行", "買い物\n牛乳", "「買い物」"],
+    ["何も書いていなければ、「空のメモ」", "", "空のメモ"],
+    ["初めの文字だけでも、途中にそれのある名前より先", "牛乳", "「牛乳と卵」"],
+  ])("カードを選ぶ文字は、%sで探す", async (_, text, name) => {
+    const others = ["「冷たい牛乳」", "「棚の空のメモ帳」"].map((other) =>
+      namedCard("1", "", other),
+    );
+    await page.show(others.join("") + namedCard("2", "", name));
+    expect(await cardOf(page.tab, text).getAttribute("data-memo-id")).toBe("2");
+  });
+
+  it("カードが出るのを待つ長さを選べる", async () => {
+    await page.show("");
+    await expect(untilShown(page.tab, "来ないメモ", 100)).rejects.toThrow("Timeout 100ms");
+  });
+
   it("本文がちょうど同じカードが出るまで待つ。その文字を含むだけのカードでは終わらない", async () => {
     await page.show(namedCard("1", "牛乳と卵", "「牛乳と卵」"));
     let ended = false;
@@ -251,6 +301,41 @@ describe("画面とサーバを使う", () => {
     await page.show(namedCard("1", "", name, ["画像1を削除", "画像2を削除"]));
     const button = trashButton(page.tab.locator("article"));
     expect(await button.getAttribute("aria-label")).toBe(`${name}を削除`);
+  });
+
+  it("ゴミ箱のカードで、完全に削除するボタンとは間違えずに、元に戻すボタンを選ぶ", async () => {
+    await page.show(namedCard("1", "", "空のメモ", ["空のメモを復元", "空のメモを完全削除"]));
+    const button = restoreButton(page.tab.locator("article"));
+    expect(await button.getAttribute("aria-label")).toBe("空のメモを復元");
+  });
+
+  it.each([
+    ["ふつうのタブは、コンソールのエラーも", openTab, ["[phone] わざと", "[phone] exception:"]],
+    ["静かなタブは、画面の例外だけを", openQuietTab, ["[phone] exception:"]],
+  ])("%s、読み込みの間のものから出す", async (_, open, expected) => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const html =
+      "<script>console.error('わざと'); setTimeout(() => { throw new Error() })</script>";
+    const fulfill = { contentType: "text/html; charset=utf-8", body: html };
+    onTestFinished(await intercept(page.device, "**/early", (route) => route.fulfill(fulfill)));
+    const tab = await open(page.device, `${page.server.url}early`, "phone");
+    onTestFinished(() => tab.close());
+    await vi.waitFor(() => expect(log.mock.calls.map(([first]) => first)).toEqual(expected));
+  });
+
+  it("ブラウザには、Playwright の起動の設定も渡す", async () => {
+    await expect(startBrowser([], { executablePath: "/no/browser" })).rejects.toThrow(
+      "/no/browser",
+    );
+  });
+
+  it("文字を大きくしたブラウザを、起動の引数で始められる", async () => {
+    const browser = await startBrowser(["--blink-settings=defaultFontSize=32"]);
+    onTestFinished(() => browser.close());
+    const tab = await browser.newPage();
+    expect(await tab.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+      "32px",
+    );
   });
 
   describe.each([

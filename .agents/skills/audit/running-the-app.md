@@ -40,16 +40,19 @@ await browser.close();
 await server.stop();
 ```
 
-- A worktree runs one built app at a time: Vite refuses a second, whatever its port. The server ends with the script, also when that fails or is stopped. After five minutes the script ends itself; `startServer(port, { minutes })` changes that.
+- A worktree runs one built app at a time: Vite refuses a second, whatever its port. The server ends with the script, also when that fails or is stopped. After five minutes the script ends itself; `startServer(port, { minutes })` changes that. For another passphrase than `local`, pass `{ passphrase }`, and the same to `signIn(tab, passphrase)`.
 - Of what the Worker logs, only `console.warn` and `console.error` are shown. To read the rest, start the server [by hand](#the-server-alone) and give the script its URL instead.
 - `startServer(port, { dev: true })` runs the dev server, which needs no build and prints Svelte's warnings. It has no Service Worker and applies no `_headers`.
-- `startBrowser` takes launch arguments of Chromium, and `newDevice` the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a screen 412px wide. For another size, pass `{ ...app.PHONE, viewport: { width: 320, height: 568 } }`.
-- `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several. Where you make requests fail, `tab.removeAllListeners("console")` keeps those errors out of your results.
+- `startBrowser` takes launch arguments of Chromium: `["--blink-settings=defaultFontSize=32"]` is a browser whose owner chose larger text, which also changes the `rem` in media queries; a style on `html` doesn't. The second argument takes Playwright's other options. `npm ci` installs only Chromium's headless shell: for a full Chromium or Chrome, give its `executablePath`, and for a window also `headless: false` (with `xvfb-run` on a machine without a screen).
+- `newDevice` takes the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a screen 412px wide. For another size, pass `{ ...app.PHONE, viewport: { width: 320, height: 568 } }`.
+- `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several. Where you make requests fail, `openQuietTab(device, url)` prints only the page's exceptions.
 - `goTo(tab, name)` goes to a screen through the menu, such as 「ゴミ箱」 or a category, `addCategory(tab, name)` makes one and lands on it, and `notices(tab)` returns the texts of the notices at the bottom of the screen. All three work at any width.
-- `edit(tab, before, after)` changes the memo with that text, and waits for it when it is still to arrive.
+- `await cardWithBody(tab, body)` is the card with exactly that text. `cardOf(tab, text)` finds one by the beginning of its first line, of which only 20 characters count. `trashButton(card)`, `restoreButton(card)` and `deleteForeverButton(card)` are a card's buttons.
+- `edit(tab, before, after)` changes the memo with exactly that text all at once, and leaves the card. To type as a person does, with the time before saving running, use `await input.typeAtEnd(app.cards(card), text)`: it stays in the card.
+- `edit`, `cardWithBody` and `untilShown(tab, body)` wait 10 seconds for a memo that is still to arrive. To let `untilShown` wait longer, such as until the app gives up a request (`API_TIMEOUT_MS`), pass the milliseconds as the third argument.
 - Find things by role and name, as the app's own tests do. The images in a card lie under a button: look for its name (`/を拡大表示$/`), not for `img`.
 - `signOut(tab)` answers the question too. With something unsent, a second one follows, which is left to you.
-- `sendMemos(tab, memos)` puts memos on the server without the page, for a list of hundreds: `app.sendMemos(tab, Array.from({ length: 200 }, (_, i) => ({ body: "メモ" + i })))`. The page gets them with its next pull, and shows 50 more each time you scroll to the end.
+- `sendMemos(tab, memos)` puts memos on the server without the page, for a list of hundreds: `app.sendMemos(tab, Array.from({ length: 200 }, (_, i) => ({ body: "メモ" + i })))`. The page gets them with its next pull, and shows 50 more each time you scroll to the end. It may pull while they are still being sent: before you compare, wait until the device holds the last one (`contents.stored`), not until the first shows.
 - `sendMemos` returns their IDs. Given the ID of a memo that exists, it changes only the fields that come with it: `[{ id, body: "直した" }]`. When the build isn't named `a`, give its name as the last argument.
 
 These, in `files.ts`, take a list of paths or of drawn images:
@@ -66,6 +69,7 @@ These, in `failures.ts`, make something fail or slow:
 - `intercept(device, url, handle)` hands each request to a function of yours, for what the others don't do, such as an answer with a body or a request that is lost: `(route) => route.abort()`.
 - `answerWith(device, url, status, headers)` answers in place of the server, such as `500`.
 - `holdAnswers(device, url)` lets the server answer and keeps the answer back, to act in between: wait for `arrived`, act, then `await release()`.
+- `holdFirstRequest(device, url)` keeps the first request from the server, in the same way. Later ones pass it, also the app's second try after it has given the first one up (`API_TIMEOUT_MS`). On `release()` the first one arrives, late. To try a page that has gone, leave with `tab.goto("about:blank")`: when a tab closes, the browser itself may send what either function holds, and the server gets it twice.
 - `failWrites(tab)`: the device can't save. `failReads(tab)`: it can't read, now and after a reload.
 - `blockLocalStorage(device)`: a browser that stores nothing for the site, from the next load on.
 - `failUpdates(tab)`: changing to a new build fails, until a reload. It needs a device with its Service Worker.
@@ -81,7 +85,7 @@ What a script easily gets wrong:
 - **Pressing in the header with the page scrolled**: Playwright's `click`, `tap` and `hover` scroll the page first, by hundreds of pixels, since the header is `sticky`. Where the place in the list matters, press the point instead: `tab.touchscreen.tap(x, y)` or `tab.mouse.click(x, y)`, from `boundingBox()`.
 - **Pressing twice**: a second `click()` follows the button to its new place. `input.pressTwice(target, gap)` presses, or taps on a phone, the same point of the screen, and returns what lay there before the second press.
 - **Holding a key**: `input.holdKey(tab, key, repeats)` sends the key repeats that a second `press` doesn't. Enter presses a button on each repeat, Space only when it is let go.
-- **Pressing a button after `edit` or `fill`**: the focus stays in the edited card, which shrinks when another card's button is pressed, and the click is lost. Blur the field first, unless that is what you try.
+- **Going on after `fill` or `typeAtEnd`**: the focus stays in the card. What arrives from elsewhere doesn't show there, and a click on a button of a card below is lost, since the card shrinks. Blur the field first, unless that is what you try.
 - **Memos of an earlier script**: they stay on the server, and those made with a clock in the future stay on top. Start empty, or find memos by their text.
 - **Wrong passphrases**: after five failures, sign-in is refused for 15 minutes, also for scripts that run later, since the server keeps the count. Try them last, then start empty.
 - **An image that fails**: a device that has shown an image has stored it, and shows it again whatever the server answers. Make it fail on a new device, before signing in.
@@ -116,7 +120,7 @@ await connection.stop();
 
 ### Typing through an IME
 
-`fill` and `keyboard.type` never start a conversion. Japanese given to `keyboard.type` arrives like the commit of one, letter by letter; only Latin letters arrive as keys. These, in `input.ts`, start one, in the field that has the focus:
+`fill` and `keyboard.type` never start a conversion. Japanese given to `keyboard.type`, or to `typeAtEnd`, arrives like the commit of one, letter by letter; only Latin letters arrive as keys. These, in `input.ts`, start one, in the field that has the focus:
 
 - `compose(tab, "にほん")` shows the text as being converted. Call it again as the text changes; `""` cancels, as Esc does.
 - `commit(tab, "日本")` ends the conversion with that text.
@@ -173,9 +177,10 @@ Run it with `npx vitest run --project worker --reporter=default worker/audit-<vi
 For `curl`, or to look around:
 
 ```console
-$ PASSPHRASE=local API_TOKEN=local node node_modules/.bin/vite preview --port <free port> --strictPort
+$ PASSPHRASE=local API_TOKEN=local CLOUDFLARE_CF_FETCH_ENABLED=false node node_modules/.bin/vite preview --port <free port> --strictPort
 ```
 
+- `CLOUDFLARE_CF_FETCH_ENABLED=false` keeps the server from asking Cloudflare for data that the app doesn't use. Without a network, that prints an error which stops nothing.
 - With `--strictPort`, a taken port stops your server instead of moving it to another one.
 - Started with `node` like this, it stops when you kill its process; killing `npx` or `npm run` leaves the server behind it running. Check at the end that the port no longer answers.
 

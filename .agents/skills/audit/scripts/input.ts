@@ -1,7 +1,17 @@
-// 人の手の動きを、本物に近い形で起こすための道具(IME での変換・ゆっくり押す・続けて2度押す・
+// 人の手の動きを、本物に近い形で起こすための道具(1文字ずつ打つ・IME での変換・ゆっくり押す・続けて2度押す・
 // キーを押し続ける)。使い方は ../running-the-app.md
 import type { Locator, Page } from "playwright";
 import { devtoolsOf } from "./app.ts";
+
+// 欄の終わりに、人のように1文字ずつキーで打つ。gap(ms)は、キーの間。打つ手が止まったと見なされる長さ
+// (src/lib/memos/memos.svelte.ts の SAVE_DELAY_MS。500)より短く選んだ。打ち終わっても、欄から離れない
+export async function typeAtEnd(field: Locator, text: string, gap = 100): Promise<void> {
+  await field.focus();
+  await field.evaluate((field: HTMLInputElement | HTMLTextAreaElement) =>
+    field.setSelectionRange(field.value.length, field.value.length),
+  );
+  await field.page().keyboard.type(text, { delay: gap });
+}
 
 // IME での変換。下の3つは、フォーカスのある欄に、本物の変換を起こす。ブラウザごとの順番は ../running-the-app.md
 // text を変換中の文字として出す。続けて呼ぶと、変換中の文字が変わる。空なら、変換をやめる

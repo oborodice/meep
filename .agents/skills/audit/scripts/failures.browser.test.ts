@@ -7,6 +7,7 @@ import {
   failUpdates,
   failWrites,
   holdAnswers,
+  holdFirstRequest,
   intercept,
   slowDown,
 } from "./failures.ts";
@@ -60,11 +61,83 @@ it("応答を持っておく間は、サーバに届いていて、画面には�
   expect(answered).toBe(false);
   await held.release();
   expect(await waiting).toBe(200);
+  // ブラウザが、持っておいたものを、もう一度サーバに送ってはいない
+  expect(page.server.received).toHaveLength(2);
   expect(await request()).toBe(200);
   // まだ間に入っていれば、オフラインの端末からも届いてしまう
   await page.device.setOffline(true);
   onTestFinished(() => page.device.setOffline(false));
   await expect(request()).rejects.toThrow("Failed to fetch");
+});
+
+it("リクエストを持っておく間は、サーバに届かない。放すと届き、画面に答えが返る", async () => {
+  const held = await holdFirstRequest(page.device, "**/memos");
+  const waiting = request();
+  await held.arrived;
+  expect(await request("/images")).toBe(200);
+  expect(page.server.received.map(({ url }) => url)).toEqual(["/images"]);
+  await held.release();
+  expect(await waiting).toBe(200);
+  expect(page.server.received.map(({ url }) => url)).toEqual(["/images", "/memos"]);
+});
+
+it("放すときに、サーバの答えを待っているものや、放した後に来たものがあっても、ブラウザがもう一度送ることはない", async () => {
+  const answers = new Map(["/slow1", "/slow2"].map((url) => [url, Promise.withResolvers<void>()]));
+  page.server.answer.until = (url) => answers.get(url)?.promise;
+  onTestFinished(() => void delete page.server.answer.until);
+  const reached = (count: number) =>
+    vi.waitFor(() => expect(page.server.received).toHaveLength(count));
+  const held = await holdAnswers(page.device, "**/{memos,slow*}");
+  const [memos, slow1] = [request("/memos"), request("/slow1")];
+  await held.arrived;
+  await reached(2);
+  const released = held.release();
+  const slow2 = request("/slow2");
+  await reached(3);
+  // 早く外していれば、答えた後の、次の通信が終わるまでに、もう一度送られる
+  for (const answer of [memos, slow1]) {
+    if (answer === slow1) answers.get("/slow1")!.resolve();
+    expect(await answer).toBe(200);
+    await request("/images");
+  }
+  answers.get("/slow2")!.resolve();
+  await released;
+  expect(await slow2).toBe(200);
+  const slow = page.server.received.map(({ url }) => url).filter((url) => url.startsWith("/slow"));
+  expect(slow).toEqual(["/slow1", "/slow2"]);
+});
+
+it("持っておいたものをサーバに届けられなくても、放すのは終わり、スクリプトを止めずに、理由を出す", async () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  onTestFinished(() => void process.off("unhandledRejection", unhandled));
+  const held = await holdFirstRequest(page.device, "http://localhost:1/**");
+  await page.tab.evaluate(() => void fetch("http://localhost:1/memos").catch(() => {}));
+  await held.arrived;
+  await held.release();
+  await new Promise(setImmediate);
+  expect(unhandled).not.toHaveBeenCalled();
+  expect(log).toHaveBeenCalledWith(
+    "[http://localhost:1/memos] not handled:",
+    expect.stringContaining("ECONNREFUSED"),
+  );
+});
+
+it("画面が待つのをやめた後に放したリクエストも、中身ごと、同じ所へ後から送ったものに追い越されて届く", async () => {
+  const held = await holdFirstRequest(page.device, "**/memos");
+  await page.tab.evaluate(() => {
+    const giving = new AbortController();
+    const init = { method: "PATCH", body: "前", signal: giving.signal };
+    const given = fetch("/memos", init).catch((error) => error.name);
+    Object.assign(window, { giveUp: () => (giving.abort(), given) });
+  });
+  await held.arrived;
+  const giveUp = () => (window as unknown as { giveUp: () => Promise<string> }).giveUp();
+  expect(await page.tab.evaluate(giveUp)).toBe("AbortError");
+  await page.tab.evaluate(() => fetch("/memos", { method: "PATCH", body: "後" }));
+  await held.release();
+  expect(page.server.received.map(({ body }) => body)).toEqual(["後", "前"]);
 });
 
 it("応答を放す前に端末を閉じていても、スクリプトを止めない", async () => {

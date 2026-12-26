@@ -82,13 +82,6 @@ async function recover(side: Side): Promise<void> {
   for (const undo of side.undo.splice(0)) await undo();
 }
 
-// わざと起こした失敗がコンソールを埋めるため、出さない
-async function openQuietTab(device: BrowserContext, url: string): Promise<Page> {
-  const tab = await app.openTab(device, url);
-  tab.removeAllListeners("console");
-  return tab;
-}
-
 function operations(written: Set<string>, deleted: Set<string>): Operations {
   let count = 0;
   const writeHere = async (tab: Page) => {
@@ -139,7 +132,7 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
         await goTo(step.tab, "ゴミ箱");
         const card = await pickCard(step);
         const tag = await tagIn(card);
-        await card.getByRole("button", { name: /を復元$/ }).click();
+        await app.restoreButton(card).click();
         return tag;
       },
     ],
@@ -250,7 +243,7 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
         await tab.waitForTimeout(SAVED_MS);
         const url = new URL(tab.url()).origin;
         await crash(tab);
-        side.tabs[side.tabs.indexOf(tab)] = await openQuietTab(side.device, url);
+        side.tabs[side.tabs.indexOf(tab)] = await app.openQuietTab(side.device, url);
       },
     ],
     fillStorage: [
@@ -266,11 +259,11 @@ function operations(written: Set<string>, deleted: Set<string>): Operations {
 
 async function openSide(browser: app.Browser, url: string, tabs: number): Promise<Side> {
   const device = await app.newDevice(browser);
-  const first = await openQuietTab(device, url);
+  const first = await app.openQuietTab(device, url);
   await app.signIn(first);
   // オフラインでも開けるように
   await app.reloadWithServiceWorker(first);
-  const others = Array.from({ length: tabs - 1 }, () => openQuietTab(device, url));
+  const others = Array.from({ length: tabs - 1 }, () => app.openQuietTab(device, url));
   return { device, tabs: [first, ...(await Promise.all(others))], undo: [] };
 }
 

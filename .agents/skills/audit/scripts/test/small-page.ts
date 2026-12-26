@@ -15,7 +15,13 @@ type Received = { method: string; url: string; headers: Record<string, unknown>;
 // 「/」は空の画面、「/sw.js」は Service Worker、ほかは answer の状態コード・ヘッダ・中身を返すサーバ。この2つのほかに届いたものを、順に覚える
 export async function startSmallServer() {
   const received: Received[] = [];
-  const answer: { status: number; headers: OutgoingHttpHeaders; body: string | Buffer } = {
+  const answer: {
+    status: number;
+    headers: OutgoingHttpHeaders;
+    body: string | Buffer;
+    // その url に答えるまで、待つもの
+    until?: (url: string) => Promise<void> | undefined;
+  } = {
     status: 200,
     headers: {},
     body: "{}",
@@ -29,6 +35,7 @@ export async function startSmallServer() {
     let body = "";
     for await (const chunk of request) body += chunk;
     received.push({ method, url, headers, body });
+    await answer.until?.(url);
     response.writeHead(answer.status, answer.headers).end(answer.body);
   });
   await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));

@@ -94,12 +94,21 @@ export async function crash(tab: Page): Promise<void> {
   await tab.close();
 }
 
-// ブラウザが端末のデータを消す(長く使わなかった・容量が足りない)。Cookie と localStorage は残る
-export async function clearDatabase(tab: Page): Promise<void> {
+// 保存されるものの種類(開発者ツールの Storage.StorageType の名前)。all は、下の全てのほかも含む
+type StorageKind =
+  | "all"
+  | "cache_storage"
+  | "cookies"
+  | "indexeddb"
+  | "local_storage"
+  | "service_workers";
+
+// ブラウザが端末のデータを消す(長く使わなかった・容量が足りない)。開いているタブの画面は、そのまま残る
+export async function clearStorage(tab: Page, kind: StorageKind): Promise<void> {
   const devtools = await devtoolsOf(tab);
   await devtools.send("Storage.clearDataForOrigin", {
     origin: new URL(tab.url()).origin,
-    storageTypes: "indexeddb",
+    storageTypes: kind,
   });
 }
 

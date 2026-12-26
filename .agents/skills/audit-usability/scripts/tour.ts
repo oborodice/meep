@@ -72,9 +72,7 @@ async function open(
     ...(screen.touch && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }),
   });
   await before?.(device);
-  // わざと起こした失敗がコンソールを埋めるため、それを出す app.openTab は使わない
-  const tab = await device.newPage();
-  await tab.goto(url);
+  const tab = await app.openQuietTab(device, url);
   if (!signedOut) await app.signIn(tab);
   // メモが届く前に起こした失敗は、メモのない画面に出てしまう
   if (withMemos) await tab.locator(app.CARD).first().waitFor();

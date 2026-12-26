@@ -35,33 +35,35 @@ Look at all three places: what the tab shows, what the device has stored, and wh
 
 The functions are in `sync-failures.ts`; those that begin with `failures.` are in the [shared `failures.ts`](../audit/running-the-app.md#drive-it-with-a-script).
 
-| What goes wrong                               | How                                                                                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Offline                                       | `device.setOffline(true)`; first `app.reloadWithServiceWorker(tab)`                                                                   |
-| The request lost                              | `loseRequests(device, url)`, with a pattern such as `**/api/app/memos/*`                                                              |
-| The answer lost, so sent twice                | `loseAnswers(device, url)`                                                                                                            |
-| An answer that is late, to act in between     | `failures.holdAnswers(device, url)`                                                                                                   |
-| One request never answered, later ones work   | `device.route(url, () => {}, { times: 1 })`                                                                                           |
-| The connection cut halfway through an answer  | `connection.cutAfter(bytes)`, on [a slow connection](../audit/running-the-app.md#a-slow-connection)                                   |
-| An error answer                               | `failures.answerWith(device, url, 500)`                                                                                               |
-| Left, reloaded or closed halfway              | `tab.goto("about:blank")`, `tab.reload()`, `tab.close()`, `tab.close({ runBeforeUnload: true })`                                      |
-| Crashed, or dropped by the browser            | `crash(tab)`: the page gets no last events                                                                                            |
-| Frozen, holding its locks                     | `suspend(tab)`, as described below                                                                                                    |
-| In the background                             | `setVisibility(tab, "hidden")`                                                                                                        |
-| Sent by the browser after the last tab closed | `wakeServiceWorker(device, server.url)`                                                                                               |
-| Storage full                                  | `failures.failWrites(tab)`. The browser's own quota setting (`Storage.overrideQuotaForOrigin`) doesn't stop small writes to IndexedDB |
-| Reading fails                                 | `failures.failReads(tab)`                                                                                                             |
-| Storage cleared                               | `clearDatabase(tab)`; `device.clearCookies()`; `localStorage.clear()` in the tab                                                      |
-| Hours or days pass                            | `tab.clock.install()` before the page loads, then `tab.clock.fastForward(ms)`: only this tab's clock, not the server's                |
+| What goes wrong                               | How                                                                                                                                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Offline                                       | `device.setOffline(true)`; first `app.reloadWithServiceWorker(tab)`                                                                                                                |
+| The request lost                              | `loseRequests(device, url)`, with a pattern such as `**/api/app/memos/*`                                                                                                           |
+| The answer lost, so sent twice                | `loseAnswers(device, url)`                                                                                                                                                         |
+| A request that arrives late                   | `failures.holdFirstRequest(device, url)`                                                                                                                                           |
+| An answer that is late, to act in between     | `failures.holdAnswers(device, url)`                                                                                                                                                |
+| One request never answered, later ones work   | `device.route(url, () => {}, { times: 1 })`                                                                                                                                        |
+| The connection cut halfway through an answer  | `connection.cutAfter(bytes)`, on [a slow connection](../audit/running-the-app.md#a-slow-connection)                                                                                |
+| An error answer                               | `failures.answerWith(device, url, 500)`                                                                                                                                            |
+| Left, reloaded or closed halfway              | `tab.goto("about:blank")`, `tab.reload()`, `tab.close()`, `tab.close({ runBeforeUnload: true })`                                                                                   |
+| Crashed, or dropped by the browser            | `crash(tab)`: the page gets no last events                                                                                                                                         |
+| Frozen, holding its locks                     | `suspend(tab)`, as described below                                                                                                                                                 |
+| In the background                             | `setVisibility(tab, "hidden")`                                                                                                                                                     |
+| Another window in front, then this one again  | `tab.evaluate(() => void dispatchEvent(new Event("focus")))`: the tab was visible all along                                                                                        |
+| Sent by the browser after the last tab closed | `wakeServiceWorker(device, server.url)`                                                                                                                                            |
+| Storage full                                  | `failures.failWrites(tab)`. The browser's own quota setting (`Storage.overrideQuotaForOrigin`) doesn't stop small writes to IndexedDB                                              |
+| Reading fails                                 | `failures.failReads(tab)`                                                                                                                                                          |
+| Storage cleared                               | `clearStorage(tab, "all")`, or one kind: `"indexeddb"`, `"local_storage"`, `"cookies"`, `"cache_storage"`, `"service_workers"`. With the app closed, from a tab on `/licenses.txt` |
+| Hours or days pass                            | `tab.clock.install()` before the page loads, then `tab.clock.fastForward(ms)`: only this tab's clock, not the server's                                                             |
 
 `suspend(tab)` stops the tab's process until you call what it returns. A browser hides a tab before it freezes it: `setVisibility(tab, "hidden")` first gives that order. While it stands still:
 
 - Calls to the tab or its device wait. Go offline or set routes before it.
 - The device's Service Worker can stand still too, and then every request of its other tabs waits. For a frozen tab next to a working one, use a device with `serviceWorkers: "block"`.
 
-The ways to leave a page, a crash among them, differ in what is still saved: try each several times. With `runBeforeUnload`, wait for the tab's `close` event, since the call returns before the tab is gone.
+The ways to leave a page, a crash among them, differ in what is still saved, and so do browsers. When a tab closes shortly after the last key, the headless shell that Playwright starts keeps the text less often than a full Chromium, and how often varies from run to run. Try each 15 times, and in a [full Chromium](../audit/running-the-app.md#drive-it-with-a-script) too before you say how often something is lost. With `runBeforeUnload`, wait for the tab's `close` event, since the call returns before the tab is gone.
 
-In this browser, the app logs `Background Sync is disabled` when a tab goes to the background: that comes from the headless browser, not from the app.
+In the headless shell, the app logs `Background Sync is disabled` when a tab goes to the background: that comes from the shell, not from the app.
 
 ## An old version
 

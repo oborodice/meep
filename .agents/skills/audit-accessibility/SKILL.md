@@ -55,7 +55,7 @@ await server.stop();
 
 Further ways:
 
-- **Zoom**: a window of 640 × 512 is 200% of 1280 × 1024, and 320 × 256 is 400%. Larger text alone: `startBrowser(["--blink-settings=defaultFontSize=32"])`, which also changes the `rem` in media queries; a style on `html` doesn't.
+- **Zoom**: a window of 640 × 512 is 200% of 1280 × 1024, and 320 × 256 is 400%. Larger text alone: the `--blink-settings` of [`startBrowser`](../audit/running-the-app.md#drive-it-with-a-script).
 - **Wider spacing** (1.4.12): `widenSpacing(tab)`; a reload ends it.
 - **Motion**: just after an action, `animations(tab)` lists what is moving.
 

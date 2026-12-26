@@ -1,4 +1,4 @@
-// 監査の道具(app.ts・contents.ts・files.ts)が、今のアプリにまだ合うかを、本物のアプリを短く使って確かめる。
+// 監査の道具(app.ts・contents.ts・files.ts・input.ts の typeAtEnd)が、今のアプリにまだ合うかを、本物のアプリを短く使って確かめる。
 // 道具のテストはアプリの代わりを使うため、ボタンの名前や API の道のりが変わっても通ってしまう。CI がプルリクエストごとに動かす。
 // 触れないもの: 端末に入れる putMemos と、ファイルを貼り付ける paste・落とす drop
 import { randomUUID } from "node:crypto";
@@ -10,6 +10,7 @@ import * as app from "./app.ts";
 import * as contents from "./contents.ts";
 import { answerWith } from "./failures.ts";
 import { attach, drawImage } from "./files.ts";
+import { typeAtEnd } from "./input.ts";
 import { prepare } from "./prepare.ts";
 
 const USAGE = `usage: node .claude/skills/audit/scripts/check-tools.ts <free port>
@@ -76,6 +77,12 @@ async function useTools(port: number): Promise<void> {
       (await contents.stored(tab))?.memos.some(({ body }) => body === edited) ?? false;
     await app.waitUntil(tab, isKept, "The device didn't store the edit");
   });
+  await step("type at the end of a long memo", async () => {
+    const long = `${run}-`.repeat(10);
+    await app.write(tab, long);
+    await typeAtEnd(app.cards(app.cardOf(tab, long)), "end");
+    await app.untilShown(tab, `${long}end`);
+  });
   await step("add a category and write in it", async () => {
     await app.addCategory(tab, run);
     await app.write(tab, inCategory);
@@ -96,6 +103,14 @@ async function useTools(port: number): Promise<void> {
   await step("trash a memo", async () => {
     await app.trashButton(app.cardOf(tab, sent)).click();
     await untilNoticed(tab);
+    await app.goTo(tab, "ゴミ箱");
+    await app.untilShown(tab, sent);
+  });
+  await step("restore a memo and trash it again", async () => {
+    await app.restoreButton(app.cardOf(tab, sent)).click();
+    await app.goTo(tab, "全てのメモ");
+    await app.untilShown(tab, sent);
+    await app.trashButton(app.cardOf(tab, sent)).click();
     await app.goTo(tab, "ゴミ箱");
     await app.untilShown(tab, sent);
   });
