@@ -529,7 +529,98 @@ describe("受け取る", () => {
     expect(image.retries).toBe(1);
   });
 
-  it("一定間隔の受け取りで画像の読み直しを頼むのは、前に頼んでから決まった時間が空いたときだけ。ウィンドウを選んだときは、すぐ頼む", async () => {
+  it("ほかのタブが一定間隔の受け取りを受け持っていても、表にある間は、画像の読み直しを一定間隔で頼む。裏に回ったら止める", async () => {
+    const sent = server((url) => (url.includes("/images/") ? 404 : answers()(url)));
+    silenceErrors();
+    const { startSync, LoadedImage, POLL_LOCK, IMAGE_RETRY_MS } = await load();
+    const otherTab = gate();
+    onTestFinished(() => otherTab.open());
+    void navigator.locks.request(POLL_LOCK, () => otherTab.opened);
+    const image = await failedImage(LoadedImage);
+    startSync();
+    await idle();
+    expect(image.retries).toBe(1);
+    const first = pulls(sent.requests()).length;
+
+    await advanceClock(IMAGE_RETRY_MS - 1);
+    expect(image.retries).toBe(1);
+    await advanceClock(1);
+    expect(image.retries).toBe(2);
+    expect(pulls(sent.requests())).toHaveLength(first);
+
+    browser.setVisibility("hidden");
+    await advanceClock(2 * IMAGE_RETRY_MS);
+    expect(image.retries).toBe(2);
+  });
+
+  it("オフラインの間も、画像の読み直しを一定間隔で頼む(ほかのタブが端末に残した画像は、通信せずに読めるため)", async () => {
+    server((url) => (url.includes("/images/") ? 404 : answers()(url)));
+    silenceErrors();
+    const { startSync, LoadedImage, IMAGE_RETRY_MS } = await load({ onLine: false });
+    const image = await failedImage(LoadedImage);
+    startSync();
+    await idle();
+    expect(image.retries).toBe(0);
+    await advanceClock(IMAGE_RETRY_MS);
+    expect(image.retries).toBe(1);
+  });
+
+  it("サーバが失敗を返す間(500)も、画像の読み直しを一定間隔で頼む(ほかのタブが端末に残した画像は、通信せずに読めるため)", async () => {
+    server((url) => (url.includes("/images/") ? 404 : 500));
+    silenceErrors();
+    const { startSync, LoadedImage, IMAGE_RETRY_MS, helpers } = await load();
+    const image = await failedImage(LoadedImage);
+    await helpers.saveMemo(helpers.memo("a"));
+    startSync();
+    await idle();
+    expect(image.retries).toBe(0);
+    await advanceClock(IMAGE_RETRY_MS);
+    expect(image.retries).toBe(1);
+  });
+
+  it.each([
+    ["サインインが要る(401)", 401],
+    ["画面が古い(409)", 409],
+  ])("%s間は、画像の読み直しを頼まない(読めないため)", async (_, status) => {
+    server((url) => (url.includes("/images/") ? 404 : status));
+    silenceErrors();
+    const { startSync, LoadedImage, IMAGE_RETRY_MS } = await load();
+    const image = await failedImage(LoadedImage);
+    startSync();
+    await idle();
+    await advanceClock(2 * IMAGE_RETRY_MS);
+    expect(image.retries).toBe(0);
+  });
+
+  it("画像の読み直しは、止めている間(pauseSync)は頼まず、再開・表に戻した後は、また1つの間隔で頼む", async () => {
+    server((url) => (url.includes("/images/") ? 404 : answers()(url)));
+    silenceErrors();
+    const { startSync, pauseSync, resumeSync, LoadedImage, IMAGE_RETRY_MS } = await load();
+    const image = await failedImage(LoadedImage);
+    startSync();
+    await idle();
+    await pauseSync();
+    const paused = image.retries;
+    await advanceClock(2 * IMAGE_RETRY_MS);
+    expect(image.retries).toBe(paused);
+
+    // 表にあるまま、続けて再開しても、間隔は増えない
+    resumeSync();
+    resumeSync();
+    await idle();
+    const resumed = image.retries;
+    await advanceClock(IMAGE_RETRY_MS);
+    expect(image.retries).toBe(resumed + 1);
+
+    browser.setVisibility("hidden");
+    browser.setVisibility("visible");
+    await idle();
+    const back = image.retries;
+    await advanceClock(IMAGE_RETRY_MS);
+    expect(image.retries).toBe(back + 1);
+  });
+
+  it("一定間隔で画像の読み直しを頼むのは、決まった時間が空いたときだけ。ウィンドウを選んだときは、受け取れたらすぐ頼む", async () => {
     server((url) => (url.includes("/images/") ? 404 : answers()(url)));
     silenceErrors();
     const { startSync, LoadedImage, PULL_INTERVAL_MS, IMAGE_RETRY_MS } = await load();
