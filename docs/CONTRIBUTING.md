@@ -76,7 +76,7 @@ $ npm test   # unit, integration and browser tests (Vitest)
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else. On GitHub's page, [forms](../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for this and set the label; for a change only to documents, change the label by hand. `gh issue create --body` doesn't use them: pass `--label` too.
 - One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
-- Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first. An agent tells only the maintainer about one that is or may be severe, and opens an issue for any other; [Private findings](../.agents/skills/audit/common.md#private-findings) draws the exact line.
+- Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first, and [Fixing a severe security flaw](#fixing-a-severe-security-flaw) says how it is made. An agent tells only the maintainer about one that is or may be severe, and opens an issue for any other; [Private findings](../.agents/skills/audit/common.md#private-findings) draws the exact line.
 
 ## Releasing
 
@@ -115,6 +115,19 @@ $ gh release create v0.2.0 --generate-notes
 ```
 
 When a release turns out to be faulty, say so at the top of the notes of the release that fixes it: owners who already run the faulty one hear only of new releases.
+
+## Fixing a severe security flaw
+
+A branch or a pull request here would show the flaw before anyone can install the fix. So the fix is made in the [temporary private fork](https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork) of a draft security advisory:
+
+1. The maintainer creates the draft advisory, or accepts the private report as one, and starts the fork from it. An agent never creates or publishes an advisory.
+2. The fix, its test and the raised version ([Releasing](#releasing)) go in one pull request in the fork: GitHub merges only one into `main` from there. Push the branch nowhere else. Whoever reviews it on GitHub has to be a collaborator on the advisory.
+3. CI doesn't run in the fork. Whoever writes the fix fetches this repository's whole history and tags, runs the commands of the jobs `static` and `test` in [`ci.yml`](../.github/workflows/ci.yml) (the check for leftover fixup commits works only in CI), and names the results in the pull request.
+4. The maintainer merges from the advisory, which makes the fix public. If the ruleset of `main` blocks the merge because CI didn't run, the maintainer lifts it for the merge and sets it again.
+5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
+6. Once the release is out, the maintainer publishes the advisory.
+
+An agent writes the fix only when the maintainer asks. It does the work of steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, but takes what the maintainer tells it in place of the issue, and pushes and posts nothing. It ends with local commits and a report, from which the maintainer pushes to the fork and opens the pull request.
 
 ## API spec
 
