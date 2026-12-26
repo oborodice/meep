@@ -83,28 +83,41 @@ describe("エラーの返し方", () => {
     expect(logged).not.toContain("{bad");
   });
 
-  it("予期しないエラー(D1の障害等)は、記録に残し、中身を返さず、ほかと同じ形の 500", async () => {
-    const error = silenceErrors();
-    // 使うと失敗する D1。Worker はそのままに、渡す環境の D1 だけを差し替える
-    // (call() で呼ぶと cloudflare.config.ts どおりの環境になり、差し替えられないため、Worker の fetch を直接呼ぶ)
-    const brokenDB = {
-      prepare() {
-        throw new Error("D1 is down: internal detail");
-      },
-    };
-    const res = await worker.fetch(
-      new Request("https://meep.test/api/app/auth/sign-in", {
-        method: "POST",
-        headers: { "content-type": "application/json", ...currentBuild },
-        body: JSON.stringify({ passphrase: env.PASSPHRASE }),
-      }),
-      { ...env, DB: brokenDB },
-    );
-    expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "Internal Server Error" });
-    expect(error).toHaveBeenCalledOnce();
-    expect(String(error.mock.calls[0][0])).toContain("D1 is down");
-  });
+  it.each([
+    [
+      "画面用",
+      () =>
+        new Request("https://meep.test/api/app/auth/sign-in", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...currentBuild },
+          body: JSON.stringify({ passphrase: env.PASSPHRASE }),
+        }),
+    ],
+    [
+      "外部用",
+      () =>
+        new Request("https://meep.test/api/v1/memos", {
+          headers: { authorization: `Bearer ${env.API_TOKEN}` },
+        }),
+    ],
+  ])(
+    "%sの API の予期しないエラー(D1の障害等)は、記録に残し、中身を返さず、ほかと同じ形の 500",
+    async (_, request) => {
+      const error = silenceErrors();
+      // 使うと失敗する D1。Worker はそのままに、渡す環境の D1 だけを差し替える
+      // (call() で呼ぶと cloudflare.config.ts どおりの環境になり、差し替えられないため、Worker の fetch を直接呼ぶ)
+      const brokenDB = {
+        prepare() {
+          throw new Error("D1 is down: internal detail");
+        },
+      };
+      const res = await worker.fetch(request(), { ...env, DB: brokenDB });
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ error: "Internal Server Error" });
+      expect(error).toHaveBeenCalledOnce();
+      expect(String(error.mock.calls[0][0])).toContain("D1 is down");
+    },
+  );
 });
 
 describe("ブラウザの守りの設定", () => {
