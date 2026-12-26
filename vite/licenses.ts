@@ -27,6 +27,17 @@ const APACHE_APPENDIX = "APPENDIX: How to apply the Apache License";
 // ライセンスの文が入っておらず、配る物にも入らないパッケージ(Svelte のコンパイラだけが使う)。文がなくても、ビルドを止めない
 const NO_TEXT_NEEDED = ["is-reference", "locate-character"];
 
+// パッケージの中にコンパイルされて入っているのに、パッケージに文がない物と、その文(license-texts/ に、元のまま写した)
+const COMPILED_IN: Record<string, string[]> = {
+  // WebAssembly と、それを読み込む JS に、Emscripten の実行時のコードと、musl(C の標準ライブラリ)が入る。
+  // musl の log10 だけは、残すよう求める Sun の文が、musl の COPYRIGHT になく、ソースにある。
+  // ほかに入る compiler-rt・libc++・libc++abi(LLVM の例外付きの Apache-2.0)は、コンパイルした物には文を求めず、
+  // dlmalloc はパブリックドメイン。
+  // 写した元は、https://github.com/emscripten-core/emscripten の LICENSE と、
+  // system/lib/libc/musl/ の COPYRIGHT と src/math/log10.c
+  "@jsquash/webp": ["emscripten.txt", "musl.txt", "musl-log10.txt"],
+};
+
 // ライセンスの文のファイルの、パッケージのフォルダからの道のり。LICENSES フォルダ(ライセンスごとに MIT.txt 等を置く形)の中は、どの名前でも
 const LICENSE_FILE = /(^|\/)((licen[cs]e|copying|notice)[^/]*|licen[cs]es\/.+)$/i;
 // そのうち、パッケージ自身のライセンスの文。NOTICE や、下のフォルダにある取り込んだ物の分だけでは、足りない
@@ -71,6 +82,11 @@ function sectionTexts(root: string, path: string, name: string): string[] {
   ];
 }
 
+const compiledInTexts = (name: string): string[] =>
+  (COMPILED_IN[name] ?? []).map((file) =>
+    readFileSync(join(import.meta.dirname, "license-texts", file), "utf8").trim(),
+  );
+
 // root の package-lock.json にある、開発用(devDependencies)ではない全てのパッケージ(それらが使うものも)と BUILD_TOOLS の分を、fileName に出す。
 // サーバだけで使うもの等、配らないパッケージも入るが、入れるものを手で選ぶと、足したときに漏れるため、分けない
 export function licenses(fileName: string, root: string): Plugin {
@@ -89,6 +105,7 @@ export function licenses(fileName: string, root: string): Plugin {
           return [
             `## ${name} ${version} (${license ?? "license not stated"})`,
             ...sectionTexts(root, path, name),
+            ...compiledInTexts(name),
           ];
         });
       this.emitFile({

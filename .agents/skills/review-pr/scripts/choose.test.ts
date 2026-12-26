@@ -162,6 +162,12 @@ describe("groupsFor", () => {
   );
 
   it.each([
+    [
+      "ライセンスの文",
+      "vite/license-texts/musl.txt",
+      "operations: Part 8: license notices",
+      "K122",
+    ],
     ["端末から受け取る API", "worker/app/memos.ts", "sync: Not sent", "N5"],
     ["画像を並べる部品", "src/lib/memos/card/CardThumbnails.svelte", "usability: Waiting", "U43"],
   ])("%s は、どの行が変わっても、それを見る項目だけを返す", (_, path, heading, item) => {
