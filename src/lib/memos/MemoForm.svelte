@@ -1,6 +1,5 @@
 <script lang="ts">
   import { hasFinePointer } from "../focus/pointer";
-  import { mayFocusTextField } from "../focus/text-field";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
   import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
   import { categories } from "../categories/categories.svelte";
@@ -92,10 +91,11 @@
   // 書きかけが空か、書く欄の中を選んでいなければ undefined(ほかの書きかけより先に出すこともしない)
   let form: HTMLFormElement;
   export function handOverFocus(): FormFocus | undefined {
-    if (draft.blank || !form.contains(document.activeElement)) return undefined;
+    const active = document.activeElement;
+    if (draft.blank || !form.contains(active)) return undefined;
     // 移った先に、もっと後に書いたほかの書きかけがあっても、こちらを出す(続けて打ったものが、ほかの書きかけに入らないように)
     draft.updatedAt = Date.now();
-    return mayFocusTextField() ? "text" : "button";
+    return active === input ? "text" : "button";
   }
 
   onDestroy(() => {
