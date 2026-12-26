@@ -460,6 +460,9 @@ describe("受け取る", () => {
     await idle();
     await advanceClock(PULL_INTERVAL_MS);
     expect(pulls(sent.requests())).toHaveLength(first + 1);
+    // 代わったこのタブも、1つだけが持てる形でロックを持つ(分け合える形で頼むと、表のタブがどれも受け取りに行く)
+    const { held } = await navigator.locks.query();
+    expect(held).toMatchObject([{ name: POLL_LOCK, mode: "exclusive" }]);
 
     // このタブが裏に回ると、ほかのタブが受け持てる
     browser.setVisibility("hidden");
