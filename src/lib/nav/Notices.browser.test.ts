@@ -150,6 +150,24 @@ it("押したボタンが消える操作の読み上げも、ここで読む(消
     .toBeInTheDocument();
 });
 
+it("操作の結果を画面にも出すときは、ほかの知らせと同じ見た目で上に積み、ほかの知らせの場所を動かさない(押そうとしたボタンがずれないように)", async () => {
+  bothDue();
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  await animationsDone(document.body);
+  const boxes = [syncNotice, undoButton].map((shown) => noticeBox(shown.element()));
+  const places = () => boxes.map((box) => box.getBoundingClientRect().top);
+  const before = places();
+  announce("メモを戻しました。", { onScreen: true });
+  const text = page.getByText("メモを戻しました。");
+  await expect.element(text).toBeVisible();
+  await animationsDone(document.body);
+  expect(places()).toEqual(before);
+  const result = noticeBox(text.element());
+  expect(result.getBoundingClientRect().bottom).toBeLessThanOrEqual(before[0]);
+  expect(layerLook(result)).toEqual(layerLook(boxes[1]));
+});
+
 // 重ねて出す層の見た目(枠の線・角・影・背景)。設定のメニューと比べる
 function layerLook(element: Element) {
   const { borderTopColor, borderTopWidth, borderTopLeftRadius, boxShadow, backgroundColor } =

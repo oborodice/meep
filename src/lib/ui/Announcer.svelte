@@ -1,17 +1,21 @@
 <script module lang="ts">
   import { ShownFor } from "../shown-for.svelte";
 
-  // 操作の結果(メモの追加・復元・完全に削除・カテゴリの削除・画像の削除)を、読み上げだけに伝える。
+  // 操作の結果(メモの追加・復元・完全に削除・カテゴリの削除・画像の削除)を、読み上げに伝える。
+  // 見て分かる操作がほとんどのため、ふだんは見せない。見ても分からない結果(戻したメモの行き先等)は、onScreen で、
+  // 画面の下の知らせとしても出す(読み上げの囲みは同じため、2度は読まれない)。
   // 押したボタンが消える操作もあり、消える所の中に囲みを置くと、囲みごと消えて読まれないため、
   // アプリに1つだけ置いた囲み(Notices.svelte)で読む。
   // 続けて同じ操作をしたら、同じ文でも読むよう、知らせるごとに入れ直す(count)。
   // 同期の結果と同じ時間で消す(残すと、後で見て回ったときに、古い知らせを読むため)
   let text = $state("");
   let count = $state(0);
+  let onScreen = $state(false);
   const shown = new ShownFor();
 
-  export function announce(message: string): void {
+  export function announce(message: string, options: { onScreen?: boolean } = {}): void {
     text = message;
+    onScreen = options.onScreen ?? false;
     count++;
     shown.show();
   }
@@ -19,11 +23,13 @@
 
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import LiveRegion from "./LiveRegion.svelte";
+  import LiveRegion, { NOTICE_BOX } from "./LiveRegion.svelte";
 
   onDestroy(() => shown.hide());
 </script>
 
-<LiveRegion shown={shown.shown} class="sr-only">
-  {#key count}<span>{text}</span>{/key}
+<!-- 画面に出すときは、ほかの知らせの上に積む。下に積むと、出て消えるたびに、上の知らせのボタン(「元に戻す」等)が
+     ずれて押し損なうため -->
+<LiveRegion shown={shown.shown} class={onScreen ? "-order-1" : "sr-only"}>
+  {#key count}<div class={onScreen ? NOTICE_BOX : undefined}>{text}</div>{/key}
 </LiveRegion>
