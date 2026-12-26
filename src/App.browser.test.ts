@@ -18,6 +18,7 @@ import { fakeSession, resetSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
+import { holdKey } from "./test/hold-key";
 import { signOut, type SignOutResult } from "./lib/auth/sign-out";
 import { imageFile, png, webp } from "./test/images";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
@@ -1092,6 +1093,23 @@ describe("カードの「完了」を押したときの、選んでいる場所"
     await page.getByRole("button", { name: "完了" }).click();
     await expect.poll(() => document.activeElement).toBe(rowOf("b"));
     expect(focused.filter((target) => target instanceof HTMLTextAreaElement)).toEqual([]);
+  });
+});
+
+// どの繰り返しを止めるかは、held-enter のテストで確かめている
+describe("Enter を押し続けたとき", () => {
+  it("メモの「×」で押し続けても、出てきた「元に戻す」は押さない", async () => {
+    fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
+    // 本物と同じく、ゴミ箱に入れたら一覧から外し、取り消しを出す
+    fakeMemos.moveToTrash.mockImplementation((id: string) => {
+      fakeMemos.list = fakeMemos.list.filter((item) => item.id !== id);
+      fakeMemos.justTrashed = id;
+    });
+    await render(App);
+    (page.getByRole("button", { name: "「メモA」を削除" }).element() as HTMLElement).focus();
+    await holdKey("Enter", 3);
+    await expect.element(undoButton).toHaveFocus();
+    expect(fakeMemos.undoTrash).not.toHaveBeenCalled();
   });
 });
 
