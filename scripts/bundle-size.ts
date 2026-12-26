@@ -12,13 +12,13 @@ import { copyPackages, withWorktree } from "./worktree.ts";
 const USAGE = "usage: node scripts/bundle-size.ts [<ref>]";
 const MEASURED = /\.(js|mjs|css|wasm)$/;
 const NOT_COUNTED = /(^|\/)sw\.m?js$|\.wasm$/;
-// ビルドの出力ではない、大きなフォルダ
-const DEPENDENCIES = "node_modules";
+// 出力先を探さないフォルダ。パッケージと、エージェントの worktree(.claude/worktrees/。同じ時にビルドしていることがある)
+const NOT_SEARCHED = ["node_modules", ".claude"];
 
-// dir の下のファイルを、名前の順に(dir からの道のりで)。skip という名前のフォルダには入らない
-function filesUnder(dir: string, skip?: string): string[] {
+// dir の下のファイルを、名前の順に(dir からの道のりで)。skip にある名前のフォルダには入らない
+function filesUnder(dir: string, skip: string[] = []): string[] {
   return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.name !== skip)
+    .filter((entry) => !skip.includes(entry.name))
     .flatMap((entry) =>
       entry.isDirectory()
         ? filesUnder(join(dir, entry.name), skip).map((path) => join(entry.name, path))
@@ -29,7 +29,7 @@ function filesUnder(dir: string, skip?: string): string[] {
 
 // 出力先はビルドの道具が決めるので、since より後に書かれた Service Worker から探す
 export function findOutput(dir: string, since: number): string {
-  const sw = filesUnder(dir, DEPENDENCIES).find(
+  const sw = filesUnder(dir, NOT_SEARCHED).find(
     (path) => /(^|\/)sw\.js$/.test(path) && statSync(join(dir, path)).mtimeMs >= since,
   );
   if (!sw) throw new Error("no sw.js from this build");

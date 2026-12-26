@@ -95,8 +95,11 @@ describe("findOutput", () => {
     expect(findOutput(top, Date.now())).toBe(join(top, "dist"));
   });
 
-  it("node_modules の中の sw.js は、出力先としない", () => {
-    putBuilt(top, "node_modules/pkg/sw.js");
+  it.each([
+    ["パッケージ", "node_modules/pkg/sw.js"],
+    ["ほかの worktree の、同じ時のビルド", ".claude/worktrees/other/dist/sw.js"],
+  ])("%sの sw.js は、出力先としない", (_, path) => {
+    putBuilt(top, path);
     expect(() => findOutput(top, Date.now())).toThrow("no sw.js from this build");
   });
 
