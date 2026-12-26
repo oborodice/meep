@@ -372,6 +372,13 @@ describe("長い名前", () => {
     fakeRoute.current = categoryRoute("c1");
   });
 
+  it("指で触る端末(スマホ)で、押せる名前を高くしても、上の列の高さ(56px)は変えない", async () => {
+    await emulateTouchScreen();
+    await show();
+    await expect.element(expandButton).toBeInTheDocument();
+    expect(header.element().getBoundingClientRect().height).toBe(56);
+  });
+
   it("名前の方を縮め、右に置くものは押し縮めない(広げても)", async () => {
     await show();
     for (const press of [false, true]) {
