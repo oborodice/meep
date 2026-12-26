@@ -120,20 +120,34 @@ When a release turns out to be faulty, say so at the top of the notes of the rel
 
 A branch or a pull request here would show the flaw before anyone can install the fix. So the fix is made in the [temporary private fork](https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork) of a draft security advisory:
 
-1. The draft is made when the flaw is found: by the maintainer, by an agent as [Private findings](../.agents/skills/audit/common.md#private-findings) says, or from a private report that the maintainer accepts. The maintainer then decides whether to keep it, close it, have it opened as an issue or have it fixed. Only the maintainer closes or publishes an advisory, starts the fork, pushes to it and merges.
+1. The draft is made when the flaw is found: by the maintainer, by an agent as [Private findings](../.agents/skills/audit/common.md#private-findings) says, or from a private report that the maintainer accepts. The maintainer then decides whether to keep it, close it, have it opened as an issue or have it fixed.
 2. The fix, its test and the raised version ([Releasing](#releasing)) go in one pull request in the fork: GitHub merges only one into `main` from there. Push the branch nowhere else. Whoever reviews it on GitHub has to be a collaborator on the advisory.
 3. CI doesn't run in the fork. Whoever writes the fix fetches this repository's whole history and tags, runs the commands of the jobs `static` and `test` in [`ci.yml`](../.github/workflows/ci.yml) (the check for leftover fixup commits works only in CI), and names the results in the pull request.
-4. The maintainer merges from the advisory, which makes the fix public. If the ruleset of `main` blocks the merge because CI didn't run, the maintainer lifts it for the merge and sets it again.
+4. The maintainer merges on the advisory's page, the only place where GitHub offers it. This makes the fix public, so an agent asks before the merge whether it may release right after. If the ruleset of `main` blocks the merge because CI didn't run, it is lifted for the merge, only when the maintainer explicitly asks for that, and set again right after, also when the merge fails.
 5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
-6. Once the release is out, the maintainer publishes the advisory.
+6. Once the release is out, the advisory gets the affected versions and the fixed one, and is published. This deletes the fork.
 
-An agent writes the fix only when the maintainer asks. It does the work of steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, with these differences:
+Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, up to the pull request in the fork, without asking again. As usual, the merge and the release wait for the maintainer's word, and so does publishing the advisory. What differs from the skill:
 
-- The text of the draft, which the maintainer gives it, takes the place of the issue.
-- It pushes and posts nothing, and opens no pull request or issue: other problems that it finds go in its report. The name of its branch doesn't hint at the flaw.
+- The text of the draft takes the place of the issue.
+- Nothing about this work goes in this repository or another public place. The name of the branch doesn't hint at the flaw, and other problems that the agent finds go in its report instead of issues.
+- `publish.ts` would push the branch here. In its place, the agent runs `squash.ts` once more, which moves the branch onto the present `main`, then the commands of step 3, pushes and opens the pull request with the commands below, and unlocks the worktree.
+- Every `gh pr` command takes `-R <fork>`, or it acts on this repository. If GitHub refuses to open the pull request that way, the maintainer opens it on the advisory's page.
 - What a review finds about the flaw itself is fixed on the branch, also when it is private.
-- It runs the commands of step 3 once the commits are final and on the present `main`, then unlocks the worktree. Its report gives the worktree, the branch, and the title and body for the pull request, which the maintainer opens after pushing the branch to the fork.
-- For a follow-up, it locks that worktree again with `git worktree lock <path>` and goes on there, with the feedback that the maintainer gives it.
+- For a follow-up, `read-record.ts` and `setup-worktree.ts` don't know the fork: the agent reads the pull request with `gh pr view <pr> -R <fork> --comments` and the comments on its lines with `gh api --paginate repos/<fork>/pulls/<pr>/comments`, locks the worktree that is there with `git worktree lock <path>`, and goes on in it.
+
+```console
+$ gh api repos/oborodice/meep/security-advisories/<GHSA ID> --jq '.summary, .description, .private_fork.full_name'   # the draft, and its fork if it has one
+$ gh api -X POST repos/oborodice/meep/security-advisories/<GHSA ID>/forks --jq .full_name   # starts the fork, which is ready within 5 minutes
+$ git push https://github.com/<fork>.git <branch>   # in a follow-up, with --force-with-lease=<branch>:<commit pushed last>
+$ gh pr create -R <fork> --base main --head <branch> --title '<title>' --body-file <file>
+```
+
+To publish the advisory in step 6:
+
+```console
+$ gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
+```
 
 ## API spec
 
