@@ -45,7 +45,7 @@ await browser.close();
 await server.stop();
 ```
 
-- `newWatchedDevice(browser, options)` is `newDevice` that also records what is announced. It blocks the Service Worker, so that `device.route` sees every request (to reload while offline, allow it: `{ serviceWorkers: "allow" }`), and turns off the page's CSP, so that styles can be added. Useful options: `viewport`, `colorScheme: "dark"`, `reducedMotion: "reduce"`, `forcedColors: "active"`, and `app.PHONE` for a phone.
+- `newWatchedDevice(browser, options)` is `newDevice` that also records what is announced. It blocks the Service Worker, so that `device.route` sees every request (to reload while offline, allow it: `{ serviceWorkers: "allow" }`), and turns off the page's CSP, so that styles can be added. Useful options: `viewport`, `colorScheme: "dark"`, `reducedMotion: "reduce"`, `forcedColors: "active"`, and `app.PHONE` for a phone. Use its tabs for every function in this list: on one of `newDevice`, all but `tree` fail.
 - `press(tab, key)` presses a key and says what has the focus after it: its line in the tree, its box, and how many of nine points in it can be seen. `focused(tab)` says the same without a key.
 - `tree(tab)` prints what Chromium gives a screen reader. It leaves out `aria-current`, which Chromium doesn't hand over here: look for that in the page. A disabled button reads `disabled=true` whether it is `disabled` or `aria-disabled`.
 - `announced(tab)` returns what the live regions were given since the last call. It marks what a screen reader may not read: a region that arrived with its text, and one that was inert at that moment.
