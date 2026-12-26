@@ -1,12 +1,22 @@
+// 空白と、日本語の括弧・句読点で区切る(「https://example.com」のように、続けて書かれることが多いため)。
+// 括弧は、パスの題名(「【推しの子】」等)の中でも区切る(URL のすぐ後ろの括弧書きと、見分けられないため)
+const BREAKS = String.raw`\s<>"「」『』【】《》〈〉〔〕（）［］｛｝＜＞“”、。`;
+// 全角の記号は、パスの中では区切らない(「レオナルド・ダ・ヴィンチ」のように、ページの題名にあるため)。
+// ホスト(初めの / ? # まで)の中と、URL の終わりでだけ区切る
+const FULL_WIDTH_SIGNS = "！？：；，．…・";
 // 本文の中の URL を見つける(カーソルが URL の上にあるときに「リンクを開く」を出すため)。
 // 開けるのは http・https だけにする(javascript: 等を開かないように)。大文字で書いたもの(HTTPS:// 等)も見つける
-// (スマホの入力で、先頭が大文字になることがあるため)。
-// 空白と、日本語の括弧・句読点で区切る(「https://example.com」のように、続けて書かれることが多いため)
-const URL_PATTERN = /https?:\/\/[^\s<>"「」『』（）、。]+/gi;
+// (スマホの入力で、先頭が大文字になることがあるため)
+const URL_PATTERN = new RegExp(
+  `https?://[^${BREAKS}${FULL_WIDTH_SIGNS}/?#]+(?:[/?#][^${BREAKS}]*)?`,
+  "gi",
+);
+const TRAILING_SIGN = new RegExp(String.raw`[.,!?:;)\]'’${FULL_WIDTH_SIGNS}]$`);
+
 // URL の後ろに続けて書かれやすい記号は、URL に含めない(「https://example.com.」の . 等)。
 // 閉じ括弧は、URL の中の開き括弧と対になっていれば残す(https://ja.wikipedia.org/wiki/Foo_(bar) 等)
 function trimTrailing(url: string): string {
-  while (/[.,!?:;)\]'’]$/.test(url)) {
+  while (TRAILING_SIGN.test(url)) {
     if (url.endsWith(")") && count(url, "(") >= count(url, ")")) break;
     url = url.slice(0, -1);
   }
