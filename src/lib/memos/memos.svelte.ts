@@ -11,7 +11,7 @@ import {
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { SvelteMap } from "svelte/reactivity";
 import { categoryOf, isEmptyMemo, isTooLong, type Memo } from "#shared/memo";
-import { addMissing, findById, indexById, putById, removeById } from "../by-id";
+import { addMissing, findById, indexById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
@@ -24,8 +24,9 @@ export const SAVE_DELAY_MS = PAUSE_MS;
 // 取り消すときは、ゴミ箱から戻す編集を送る
 export const UNDO_TRASH_MS = 5_000;
 
-// このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ
-const all = $state<Memo[]>([]);
+// このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ。
+// $state.raw にし、変えるときは配列ごと置き換える($state のプロキシ越しでは、一覧をたどるのが何倍も遅く、数千件をまとめて変えると画面が止まるため)
+let all = $state.raw<readonly Memo[]>([]);
 const list = $derived(all.filter((memo) => memo.trashedAt === null));
 const trashed = $derived(
   all
@@ -154,7 +155,7 @@ function storeImages(
       if (i === -1) return;
       const kept = all[i].images.filter((image) => !failedImages.has(image.id));
       if (kept.length === all[i].images.length) return;
-      all[i] = { ...all[i], images: kept };
+      replaceAt(i, { ...all[i], images: kept });
       if (isEmptyMemo(all[i].body, kept.length)) onEmptied?.();
     },
   );
@@ -168,11 +169,15 @@ function showDeferredBody(id: string): void {
   if (body === undefined || focusedBody === id) return;
   deferredBodies.delete(id);
   const i = indexOf(id);
-  if (i !== -1) all[i] = { ...all[i], body };
+  if (i !== -1) replaceAt(i, { ...all[i], body });
 }
 
-function sortList(): void {
-  all.sort((a, b) => b.createdAt - a.createdAt);
+function newestFirst(list: Iterable<Memo>): Memo[] {
+  return [...list].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+function replaceAt(i: number, memo: Memo): void {
+  all = all.with(i, memo);
 }
 
 function indexOf(id: string): number {
@@ -184,8 +189,7 @@ function saveNow(id: string): void {
   const fields = changed.get(id);
   changed.delete(id);
   if (i === -1 || !fields) return;
-  // $state のプロキシのままでは IndexedDB に保存できないため、素のオブジェクトにする
-  const memo = $state.snapshot(all[i]);
+  const memo = all[i];
   const held = heldBodies.get(id);
   storeMemo(held === undefined ? memo : { ...memo, body: held }, fields);
 }
@@ -231,9 +235,15 @@ function clearUndo(): void {
   justTrashed = null;
 }
 
-// 消したメモを一覧から外し、そのメモについて持っているものも捨てる(書き込んでいる最中の保存は、終われば外れる)。
-// ロックは呼んだ側で外す(まとめて消すときに、1回で済ませるため)
+// 消したメモを一覧から外し、そのメモについて持っているものも捨てる。ロックは呼んだ側で外す
 function forget(id: string): void {
+  dropPending(id);
+  all = all.filter((memo) => memo.id !== id);
+}
+
+// 消したメモについて、一覧のほかに持っているものを捨てる(書き込んでいる最中の保存は、終われば外れる)。
+// ロックは呼んだ側で外す(まとめて消すときに、1回で済ませるため)
+function dropPending(id: string): void {
   // もう戻せないため、取り消しの表示を消す
   if (justTrashed === id) clearUndo();
   cancelSave(id);
@@ -242,7 +252,6 @@ function forget(id: string): void {
   cancelRetry(id);
   heldBodies.delete(id);
   deferredBodies.delete(id);
-  removeById(all, id);
 }
 
 // ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
@@ -252,7 +261,7 @@ function setTrashedAt(i: number, trashedAt: number | null): void {
   cancelSave(id);
   const held = heldBodies.get(id);
   heldBodies.delete(id);
-  all[i] = { ...all[i], ...(held !== undefined && { body: held }), trashedAt };
+  replaceAt(i, { ...all[i], ...(held !== undefined && { body: held }), trashedAt });
   markChanged(id, "trashedAt");
   saveNow(id);
 }
@@ -261,7 +270,7 @@ function setTrashedAt(i: number, trashedAt: number | null): void {
 function setImages(i: number, images: MemoImage[]): void {
   const { id } = all[i];
   cancelSave(id);
-  all[i] = { ...all[i], images, updatedAt: Date.now() };
+  replaceAt(i, { ...all[i], images, updatedAt: Date.now() });
   markChanged(id, "images", "updatedAt");
   saveNow(id);
 }
@@ -306,8 +315,11 @@ export const memos = {
 
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
   async load(): Promise<void> {
-    addMissing(all, await getAllMemos());
-    sortList();
+    const stored = await getAllMemos();
+    // 今の一覧は、読み終えてから写す(読んでいる間に書いたメモを落とさないように)
+    const merged = [...all];
+    addMissing(merged, stored);
+    all = newestFirst(merged);
     loaded = true;
   },
 
@@ -334,7 +346,7 @@ export const memos = {
         updateEditsLock();
       }),
     };
-    all.unshift(memo);
+    all = [memo, ...all];
     storeMemo(memo, MEMO_FIELDS);
     return memo;
   },
@@ -348,11 +360,11 @@ export const memos = {
     deferredBodies.delete(id);
     if (isTooLong(body)) {
       if (!heldBodies.has(id)) heldBodies.set(id, all[i].body);
-      all[i] = { ...all[i], body };
+      replaceAt(i, { ...all[i], body });
       return;
     }
     heldBodies.delete(id);
-    all[i] = { ...all[i], body, updatedAt: Date.now() };
+    replaceAt(i, { ...all[i], body, updatedAt: Date.now() });
     markChanged(id, "body", "updatedAt");
     saveLater(id);
   },
@@ -473,8 +485,12 @@ export const memos = {
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を一覧に出す。ほかのタブには知らせない。IndexedDB へは受け取った処理(sync.ts)か変更したタブが保存するため、
   // ここでは保存も送信待ちへの積み込みもしない
   applyOutsideChanges({ saved, deleted }: AppliedChanges): void {
+    if (saved.length === 0 && deleted.length === 0) return;
+    // 初めての受け取りでは数千件が一度に届くため、1件ごとに一覧を探さず、ID で引けるものに変更をまとめてから、一覧を1回だけ置き換える
+    const next = new Map(all.map((memo) => [memo.id, memo]));
     for (const id of deleted) {
-      forget(id);
+      dropPending(id);
+      next.delete(id);
       gone.add(id);
     }
     updateEditsLock();
@@ -486,7 +502,7 @@ export const memos = {
       // 長すぎる間に戻す本文は、受け取った本文にする(端末に保存されているのは、受け取った本文のため)。
       // ただし、長くなる前の本文を、まだ書き込み終えていない(SAVE_DELAY_MS の待ちの間・書き込んでいる最中)なら、その本文のままにする
       // (ほかの本文の編集と同じく、手元の編集が後から送られて勝つため)
-      const local = findById(all, memo.id);
+      const local = next.get(memo.id);
       if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
         heldBodies.set(memo.id, memo.body);
       const kept = keptFields(memo.id);
@@ -496,11 +512,11 @@ export const memos = {
         else deferredBodies.set(memo.id, memo.body);
         kept.add("body");
       }
-      const next = local ? { ...memo, ...pickFields(local, kept) } : memo;
-      putById(all, next);
+      const shown = local ? { ...memo, ...pickFields(local, kept) } : memo;
+      next.set(memo.id, shown);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
-      if (justTrashed === memo.id && next.trashedAt === null) clearUndo();
+      if (justTrashed === memo.id && shown.trashedAt === null) clearUndo();
     }
-    if (saved.length > 0) sortList();
+    all = newestFirst(next.values());
   },
 };
