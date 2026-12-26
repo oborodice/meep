@@ -10,6 +10,8 @@ To deploy, you need:
 - git
 - [mise](https://mise.jdx.dev), which installs the Node.js version the project uses, [activated in your shell](https://mise.jdx.dev/getting-started.html#activate-mise) so that `npm` runs on that version
 
+On the free plan, all the Workers on an account share [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/). A device that shows Meep sends about 1,400 an hour. Once the requests are used up, nothing syncs until 00:00 UTC. The devices keep unsent changes and send them after that, once Meep is open.
+
 To use it, you need one of these browsers:
 
 - Safari 17 or later
@@ -35,11 +37,13 @@ $ npm run deploy
 
 - Deploy a [release](https://github.com/oborodice/meep/releases), not `main`. `main` has the latest changes, which may not be ready yet. Git says you are in "detached HEAD" state after checking out a release; that is expected.
 - For `PASSPHRASE`, use a long, hard-to-guess phrase: there is no second factor, so apart from a limit on wrong attempts, only the phrase keeps others out. Generate `API_TOKEN` with `openssl rand -hex 32`.
-- To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now; it can't be changed later without starting over.
+- To change any [settings](#settings-appconfiglocalts), create `app.config.local.ts` before `npm run deploy`. Decide `resourceName` now, also when you keep `meep`: [nothing else on your account may use the name](#settings-appconfiglocalts), and it can't be changed later without starting over.
 - `npm run deploy` builds and deploys the app, uploads the two secrets and prints the app's URL (`https://meep.<your-subdomain>.workers.dev`). On the first run, it also creates the D1 database and the R2 bucket (`meep` and `meep-images` by default).
-- It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to continue.
+- It also applies the migrations, which create the tables in the D1 database. Answer Yes when it asks to apply them. If your first deploy warns instead that it will override a Worker, answer No and [choose another name](#settings-appconfiglocalts).
 
 Open the URL that `npm run deploy` printed and sign in with your passphrase.
+
+Before you sign in on a domain of your own, turn on [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/) for it in the Cloudflare dashboard. It leads every `http://` address of the domain to HTTPS. Over plain HTTP, others could read the passphrase on its way.
 
 ## Configuration
 
@@ -63,7 +67,8 @@ export default { name: "My Notes" } satisfies Partial<AppConfig>;
 ```
 
 - Set `resourceName` before the first deploy. Changing it later creates a new Worker, D1 database and R2 bucket; existing data is not moved.
-- To host more than one Meep on the same Cloudflare account, give each a different `resourceName`.
+- Choose a `resourceName` that nothing else on your Cloudflare account uses, and look in its dashboard before the first deploy: the deploy takes over any Worker, D1 database or R2 bucket that already has one of these names. In such a bucket, Meep then deletes the files under `images/` that no memo uses, once they are 7 days old.
+- To host more than one Meep on the same Cloudflare account, give each a different `resourceName`. They share the account's [requests of the day](#requirements).
 - The other settings are read when the app is built, so run `npm run deploy` again after changing them.
 
 ### Secrets (`.dev.vars.production`)
