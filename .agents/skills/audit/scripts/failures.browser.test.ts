@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import { SECOND_MS } from "#shared/time";
 import { newDevice, openTab } from "./app.ts";
 import {
   answerWith,
@@ -216,16 +217,19 @@ it("遅くした間は、画面の処理に長くかかり、戻すと元の速�
   const work = () =>
     page.tab.evaluate(() => {
       const start = performance.now();
-      // 短すぎると、遅くする働きが追い付かないことがある
+      // 短すぎると、途切れた間に終わってしまう
       for (let i = 0; i < 1e8; i++) Math.sqrt(i);
       return performance.now() - start;
     });
-  const before = await work();
-  const restore = await slowDown(page.tab);
-  const slowed = await work();
-  await restore();
   // PC が忙しくて揺れても間違えないように、20倍より小さく見る
-  expect(slowed).toBeGreaterThan(5 * Math.max(before, await work()));
+  const limit = 5 * (await work());
+  const restore = await slowDown(page.tab);
+  // PC が忙しいと、遅くする働きは、いつでも途切れることがある(始めを待っても防げない)。途切れた回は、測り直す。
+  // 1回は長くても1.3秒ほど(2026-12-26)で、何度か測れるだけ待つ
+  await expect.poll(work, { timeout: 5 * SECOND_MS }).toBeGreaterThan(limit);
+  await restore();
+  // 戻した後は、測り直さない(戻っていなくても、途切れた回に当たると通ってしまう)
+  expect(await work()).toBeLessThan(limit);
 });
 
 it("localStorage に書けない端末では、次に開いたタブから、書くと失敗する", async () => {
