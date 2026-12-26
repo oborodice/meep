@@ -27,13 +27,16 @@ export async function intercept(
   return () => device.unroute(url, tryToHandle);
 }
 
-// url に合うリクエストに、サーバの代わりに status で答える(500 で失敗、401 でサインアウト、409 で古い版)
+// url に合うリクエストに、サーバの代わりに status で答える(500 で失敗、401 でサインアウト、409 で古い版)。
+// body は、画面が本文も見る応答のときに渡す
 export const answerWith = (
   device: BrowserContext,
   url: UrlPattern,
   status: number,
   headers: Record<string, string> = {},
-) => intercept(device, url, (route) => route.fulfill({ status, headers, body: "{}" }));
+  body: object = {},
+) =>
+  intercept(device, url, (route) => route.fulfill({ status, headers, body: JSON.stringify(body) }));
 
 type Held = { arrived: Promise<void>; release: () => Promise<void> };
 

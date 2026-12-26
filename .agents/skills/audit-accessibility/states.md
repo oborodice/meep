@@ -8,7 +8,7 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 
 - The first screen: `openTab` without `signIn`.
 - While waiting: `failures.holdAnswers(device, "**/auth/sign-in")`.
-- A wrong passphrase: `failures.answerWith(device, "**/auth/sign-in", 401)`. Too many tries: `429` with `{ "retry-after": "600" }`. Don't really use the tries up, or this server keeps you out as well. The server fails: `500`. An old version: `409`.
+- A wrong passphrase: `failures.answerWith(device, "**/auth/sign-in", 401)`. Too many tries: `429` with `{ "retry-after": "600" }` and the body `{ error: "Too many failed attempts" }`, by which the app tells its own `429`. Don't really use the tries up, or this server keeps you out as well. The server fails: `500`. An old version: `409`.
 - Signed out by the server while in use: `failures.answerWith(device, "**/api/app/**", 401)`, then wait six seconds. Do it from the memos, with a dialog open, and with something half-typed. Sign in again after it.
 - A browser that can't store anything: `failures.blockLocalStorage(device)`, then `tab.reload()`.
 

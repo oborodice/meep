@@ -26,6 +26,9 @@ const API = "**/api/app/**";
 const MEMOS = "**/api/app/memos/*";
 const IMAGES = "**/api/app/images/**";
 const SIGN_IN = "**/auth/sign-in";
+// 失敗が続いたときの 429 の本文。shared/api.ts の SIGN_IN_LOCKED_BODY と同じにする
+// (shared/ の拡張子のない import は、Node.js では読み込めない)。ずれれば、sign-in-locked に着けなくなる
+const LOCKED = { error: "Too many failed attempts" };
 
 const press = (place: Page | Locator, name: string | RegExp) =>
   place.getByRole("button", { name, exact: true }).first().click();
@@ -81,7 +84,7 @@ export const STATES: State[] = [
   {
     name: "sign-in-locked",
     signedOut: true,
-    before: (device) => failures.answerWith(device, SIGN_IN, 429, { "retry-after": "600" }),
+    before: (device) => failures.answerWith(device, SIGN_IN, 429, { "retry-after": "600" }, LOCKED),
     show: async (tab) => {
       await app.submitPassphrase(tab, "違う");
       await tab.getByText("10分ほど").waitFor();
