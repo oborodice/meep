@@ -314,6 +314,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Part 7: releases": AUDIT_ONLY,
     "Part 8: license notices": [
       { paths: ["vite/licenses.ts"] },
+      { paths: ["vite/license-texts/*"], items: ["K122"] },
       // 依存を足すか替えるとき。版を上げただけの行も当たる
       { paths: ["package.json"], lines: VERSION, items: ["K121", "K122", "K125"] },
     ],

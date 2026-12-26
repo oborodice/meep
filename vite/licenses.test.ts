@@ -201,6 +201,18 @@ describe("このアプリのパッケージ", () => {
     expect(section("drizzle-orm")).not.toContain("Google Inc.");
   });
 
+  it("WebP を作る WebAssembly に入った、libwebp・Emscripten・musl と、musl の log10 の文も載せる", () => {
+    // 順に並ぶため、次の見出しの文で区切る。区切らないと、欠けた文の代わりに、次の文に合ってしまう
+    const [libwebp, emscripten, musl, log10] = section("@jsquash/webp")!.split(
+      /^(?=Emscripten is available|musl as a whole|Copyright \(C\) 1993 by Sun)/m,
+    );
+    expect(libwebp).toMatch(/Copyright .* Google Inc\.[^]*Redistribution and use[^]*AS IS/);
+    const mit = "[^]*Permission is hereby granted[^]*THE SOFTWARE IS PROVIDED";
+    expect(emscripten).toMatch(new RegExp(`Copyright .* Emscripten authors${mit}`));
+    expect(musl).toMatch(new RegExp(`Copyright .* Rich Felker${mit}`));
+    expect(log10).toMatch(/Sun Microsystems[^]*provided that this notice\s+is preserved/);
+  });
+
   it("ビルドが足すコードの、Vite と vite-plugin-pwa の文も載せる。Vite が中に取り込んだ物の文は載せない", () => {
     const vite = section("vite");
     expect(vite).toMatch(/Copyright .* Vite contributors\n[^]*Permission is hereby granted/);
