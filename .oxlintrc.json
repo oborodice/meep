@@ -1,4 +1,4 @@
-// docs/ARCHITECTURE.md の決まりのうち、import と名前だけで分かるものと、テストの書き間違い(最後の指定)を、変更のたびに確かめる。
+// docs/ARCHITECTURE.md の決まりのうち import と名前だけで分かるもの、docs/CODE.md の Node.js の決まり(worker/)、テストの書き間違い(最後の指定)を、変更のたびに確かめる。
 // 同じ規則が2つの files に合うと、後の指定が前の指定を丸ごと置き換える
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
@@ -34,7 +34,7 @@
                 "message": "Keep the server's packages out of client code."
               },
               {
-                "regex": "^idb$",
+                "regex": "^idb(/|$)",
                 "message": "Only shared/db.ts uses IndexedDB."
               },
               {
@@ -58,7 +58,7 @@
                 "message": "Keep the server's packages out of client code."
               },
               {
-                "regex": "^idb$",
+                "regex": "^idb(/|$)",
                 "message": "Only shared/db.ts uses IndexedDB."
               },
               {
@@ -102,10 +102,36 @@
     {
       "files": ["worker/**"],
       "rules": {
+        // Node.js の型だけが持ち込む名前。テストの型と一緒に入るため、型の確認では止まらない(src/・sw/・shared/ には入らない)。
+        // Buffer 等は Worker でも動き、動かしても気づけない。Performance で始まるものは、Web の標準で Worker にもあるため、入れない
+        "no-restricted-globals": [
+          "error",
+          "Buffer",
+          "process",
+          "global",
+          "setImmediate",
+          "clearImmediate",
+          "require",
+          "__dirname",
+          "__filename",
+          "module",
+          "exports",
+          "localStorage",
+          "sessionStorage",
+          "Storage",
+          "BroadcastChannel",
+          "gc"
+        ],
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
+              // この並びは、すぐ下の指定にもある。node: を付けない名前は、もう増えない(Node.js は、新しいものを node: だけで足す)。
+              // unicorn/prefer-node-protocol では代えられない。コミットの前の --fix が node: を付け、そのまま通すため
+              {
+                "regex": "^(node:|(assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib)(/|$))",
+                "message": "Keep Node.js modules out of worker/."
+              },
               {
                 "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|\\.(agents|claude))/|app\\.config)",
                 "message": "worker/ imports only from itself and shared/."
@@ -122,6 +148,10 @@
           "error",
           {
             "patterns": [
+              {
+                "regex": "^(node:|(assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib)(/|$))",
+                "message": "Keep Node.js modules out of worker/."
+              },
               {
                 "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|\\.(agents|claude))/|app\\.config)",
                 "message": "worker/ imports only from itself and shared/."
