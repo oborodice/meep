@@ -1,13 +1,16 @@
 import { getOutbox } from "#shared/db";
 import { DAY_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
+import { STALE_AFTER_DAYS } from "./stale";
 
 // 同期の状態。画面に「送れていないメモがあるか」を出すために使う(SyncStatus.svelte)。
 // 数え直す・失敗を記録するのは、送る処理(sync.ts)が行う
 
-// 送信待ちがこれより長く残っていたら、理由を問わず目立たせる(裏で詰まっていることに気付けるように)。
-// 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
-export const STALE_AFTER_MS = DAY_MS;
+const STALE_AFTER_MS = STALE_AFTER_DAYS * DAY_MS;
+
+// 送信待ちが、すぐには送れない理由。stale: STALE_AFTER_MS より長く残っている、offline: ブラウザがオフラインと見ている、
+// failing: 前に送ったときに失敗し、その後まだ送れていない(サインインが要る・画面が古いと分かったときは、立ても下ろしもしない)
+export type HeldBy = "stale" | "offline" | "failing";
 
 // 送信待ちにあるメモ・カテゴリの ID。画像は数えない(件数は、書いたものの数で伝えるため。
 // 画像はメモより先に送るため、画像が残っている間は、たいていそのメモも残っている)
@@ -44,13 +47,14 @@ export const syncStatus = {
   get imagesPending(): boolean {
     return imagesPending;
   },
-  // ブラウザがオンラインと見ているか
-  get online(): boolean {
-    return online;
-  },
-  // 前回送ったときに失敗したか(サインインが要るときは含めない)
-  get failing(): boolean {
-    return failing;
+  // 送信待ちが、すぐには送れない理由(送信待ちがなくても返す)。重なったら、先に伝えるものを返す。null なら、送れている・送っている途中(すぐ終わる)。
+  // 利用者の操作を待っているか(サインインが要る・画面が古い)は、これでは分からない(session.signInRequired と outdated で見る)。
+  // 同期の知らせ(SyncStatus.svelte)とカードの印(isWaiting)が、同じ条件で出るように、どちらもこれを見る
+  get heldBy(): HeldBy | null {
+    if (stale) return "stale";
+    if (!online) return "offline";
+    if (failing) return "failing";
+    return null;
   },
 
   // この画面が古く、サーバが受け付けないため(409。shared/build.ts)、送ることも受け取ることもできないか。
@@ -92,15 +96,10 @@ export const syncStatus = {
     loadFailed = true;
   },
 
-  // 送信待ちが STALE_AFTER_MS(1日)より長く残っているか(数え直したときに確かめる)
-  get stale(): boolean {
-    return stale;
-  },
-  // このメモが、送れるのを待っているか(送信待ちにあり、オフライン・前回送ったときに失敗した・送信待ちが長く残っている)。
-  // カードの印に使う。同期の知らせ(SyncStatus.svelte)が出る条件と同じにし、送っている途中(すぐ終わる)は含めない。
-  // 書くたびに印が一瞬出て、ちらつかないように
+  // このメモが、送れるのを待っているか(送信待ちにあり、すぐには送れない)。カードの印に使う。
+  // 送っている途中(すぐ終わる)は含めない。書くたびに印が一瞬出て、ちらつかないように
   isWaiting(id: string): boolean {
-    return (!online || failing || stale) && pendingIds.has(id);
+    return syncStatus.heldBy !== null && pendingIds.has(id);
   },
 
   // 送信待ちを数え直す。端末を読めなければ(新しい版に譲った・サインアウトで消した後等)、記録して前のままにする

@@ -8,6 +8,10 @@ import { DAY_MS } from "#shared/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { useFakeClock, advanceClock } from "../../test/clock";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
+import { STALE_AFTER_DAYS } from "./stale";
+
+// 送信待ちが長く残っているとする長さ
+const STALE_AFTER_MS = STALE_AFTER_DAYS * DAY_MS;
 
 // ブラウザの代わり。テストごとに load で置き直す
 let browser: Browser;
@@ -20,27 +24,49 @@ beforeEach(() => {
 // オンラインかを決めてから読み込む。見張りの補助も、同じ Svelte を使うように一緒に読み込み直す
 async function load(onLine = true) {
   browser = stubBrowser({ onLine });
-  const { syncStatus, STALE_AFTER_MS } = await import("./sync-status.svelte");
+  const { syncStatus } = await import("./sync-status.svelte");
   const { watch, flushSync } = await import("../../test/watch.svelte");
-  return { syncStatus, STALE_AFTER_MS, watch, flushSync };
+  return { syncStatus, watch, flushSync };
 }
 
-describe("オンラインか", () => {
-  it.each([true, false])(
-    "開いたときは、ブラウザの見立て(navigator.onLine が %s)に合わせる",
-    async (onLine) => {
-      expect((await load(onLine)).syncStatus.online).toBe(onLine);
-    },
-  );
+describe("すぐには送れない理由(heldBy)", () => {
+  it.each([
+    [true, null],
+    [false, "offline"],
+  ])("開いたときは、ブラウザの見立て(navigator.onLine が %s)に合わせる", async (onLine, heldBy) => {
+    expect((await load(onLine)).syncStatus.heldBy).toBe(heldBy);
+  });
 
   it("オフライン・オンラインの知らせで変わり、画面に伝わる", async () => {
     const { syncStatus, watch, flushSync } = await load();
-    const seen = watch(() => syncStatus.online);
+    const seen = watch(() => syncStatus.heldBy);
     browser.dispatch("offline");
     flushSync();
     browser.dispatch("online");
     flushSync();
-    expect(seen).toEqual([true, false, true]);
+    expect(seen).toEqual([null, "offline", null]);
+  });
+
+  it("前回送ったときに失敗したら、送れるまで理由にし、画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.heldBy);
+    syncStatus.setFailing(true);
+    flushSync();
+    syncStatus.setFailing(false);
+    flushSync();
+    expect(seen).toEqual([null, "failing", null]);
+  });
+
+  it("重なったら、長く残っている・オフライン・失敗した、の順に先のものを返す", async () => {
+    const { syncStatus } = await load();
+    at(1_000);
+    await saveMemo(memo("a"));
+    syncStatus.setFailing(true);
+    browser.dispatch("offline");
+    expect(syncStatus.heldBy).toBe("offline");
+    at(1_000 + STALE_AFTER_MS + 1);
+    await syncStatus.refresh();
+    expect(syncStatus.heldBy).toBe("stale");
   });
 });
 
@@ -108,7 +134,7 @@ describe("送れるのを待っているメモ", () => {
 
   it("つながっていて送れていても、送信待ちが長く残っていれば、待っている(裏で詰まっていても、どのメモか分かるように)", async () => {
     at(1_000);
-    const { syncStatus, STALE_AFTER_MS } = await loadWithPending();
+    const { syncStatus } = await loadWithPending();
     at(1_000 + STALE_AFTER_MS + 1);
     await syncStatus.refresh();
     expect(syncStatus.isWaiting("a")).toBe(true);
@@ -133,52 +159,52 @@ describe("送れるのを待っているメモ", () => {
 describe("送信待ちが長く残っているか", () => {
   const QUEUED = 1_000;
 
-  it("積んでから1日ちょうどまでは残っていないとし、それを過ぎたら残っているとする。画面に伝わる", async () => {
-    const { syncStatus, STALE_AFTER_MS, watch, flushSync } = await load();
-    const seen = watch(() => syncStatus.stale);
+  it("積んでから決めた長さちょうどまでは残っていないとし、それを過ぎたら残っているとする。画面に伝わる", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.heldBy);
     at(QUEUED);
     await saveMemo(memo("a"));
     at(QUEUED + STALE_AFTER_MS);
     await syncStatus.refresh();
     flushSync();
-    expect(syncStatus.stale).toBe(false);
+    expect(syncStatus.heldBy).toBe(null);
     at(QUEUED + STALE_AFTER_MS + 1);
     await syncStatus.refresh();
     flushSync();
-    expect(seen).toEqual([false, true]);
+    expect(seen).toEqual([null, "stale"]);
   });
 
   it("送り終えて数え直したら、残っていないとする", async () => {
-    const { syncStatus, STALE_AFTER_MS } = await load();
+    const { syncStatus } = await load();
     at(QUEUED);
     await saveMemo(memo("a"));
     at(QUEUED + STALE_AFTER_MS + 1);
     await syncStatus.refresh();
-    expect(syncStatus.stale).toBe(true);
+    expect(syncStatus.heldBy).toBe("stale");
     await saveMemoSent(memo("a"));
     await syncStatus.refresh();
-    expect(syncStatus.stale).toBe(false);
+    expect(syncStatus.heldBy).toBe(null);
   });
 
   describe("積んだときに端末の時計が進んでいたら(積んだ時刻が今より先)", () => {
     const AHEAD = 3 * DAY_MS;
 
-    it("初めて数え直したときから1日を数える(時計が進んでいた分、遅れないように)", async () => {
-      const { syncStatus, STALE_AFTER_MS } = await load();
+    it("初めて数え直したときから数える(時計が進んでいた分、遅れないように)", async () => {
+      const { syncStatus } = await load();
       at(QUEUED + AHEAD);
       await saveMemo(memo("a"));
       at(QUEUED);
       await syncStatus.refresh();
       at(QUEUED + STALE_AFTER_MS);
       await syncStatus.refresh();
-      expect(syncStatus.stale).toBe(false);
+      expect(syncStatus.heldBy).toBe(null);
       at(QUEUED + STALE_AFTER_MS + 1);
       await syncStatus.refresh();
-      expect(syncStatus.stale).toBe(true);
+      expect(syncStatus.heldBy).toBe("stale");
     });
 
     it("送り終えて積み直したものは、積み直した後に初めて見たときから数える", async () => {
-      const { syncStatus, STALE_AFTER_MS } = await load();
+      const { syncStatus } = await load();
       at(QUEUED + AHEAD);
       await saveMemo(memo("a"));
       at(QUEUED);
@@ -188,7 +214,7 @@ describe("送信待ちが長く残っているか", () => {
       await saveMemo(memo("a"));
       at(QUEUED + STALE_AFTER_MS + 1);
       await syncStatus.refresh();
-      expect(syncStatus.stale).toBe(false);
+      expect(syncStatus.heldBy).toBe(null);
     });
   });
 });
@@ -202,18 +228,6 @@ it("数え直すときに端末を読めなければ、記録して前のまま�
   });
   await expect(syncStatus.refresh()).resolves.toBeUndefined();
   expect(error).toHaveBeenCalledWith(failure);
-});
-
-describe("送れていないか", () => {
-  it("開いたときは立っておらず、立てる・下ろすと画面に伝わる", async () => {
-    const { syncStatus, watch, flushSync } = await load();
-    const seen = watch(() => syncStatus.failing);
-    syncStatus.setFailing(true);
-    flushSync();
-    syncStatus.setFailing(false);
-    flushSync();
-    expect(seen).toEqual([false, true, false]);
-  });
 });
 
 describe("端末に保存できなかったか", () => {

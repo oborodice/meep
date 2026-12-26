@@ -1,7 +1,7 @@
 // ブラウザのテストで、同期の状態(src/lib/sync/sync-status.svelte.ts)の代わりに使う。
 // 本物と同じく、値を変えると画面に伝わる($state)。テストの中から変える
 import { vi } from "vitest";
-import type { SyncResult } from "../lib/sync/sync-status.svelte";
+import type { HeldBy, SyncResult } from "../lib/sync/sync-status.svelte";
 import { resetMocks } from "./reset-mocks";
 
 const INITIAL = {
@@ -9,12 +9,8 @@ const INITIAL = {
   pending: 0,
   // 送信待ちに画像があるか
   imagesPending: false,
-  // ブラウザがオンラインと見ているか
-  online: true,
-  // 前回送ったときに失敗したか
-  failing: false,
-  // 送信待ちが1日より長く残っているか
-  stale: false,
+  // 送信待ちが、すぐには送れない理由
+  heldBy: null as HeldBy | null,
   // この画面が古く、送ることも受け取ることもできないか
   outdated: false,
   // 前回、端末への保存に失敗したか
@@ -31,7 +27,7 @@ const INITIAL = {
 
 export const fakeSyncStatus = $state({ ...INITIAL, setLoadFailed: vi.fn() });
 
-// 始めの状態(送信待ちなし・オンライン・送れている・印なし)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
+// 始めの状態(送信待ちなし・送れている・印なし)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetSyncStatus(): void {
   Object.assign(fakeSyncStatus, INITIAL);
   resetMocks(fakeSyncStatus);
