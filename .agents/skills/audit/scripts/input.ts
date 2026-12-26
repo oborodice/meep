@@ -57,7 +57,7 @@ export async function pressTwice(target: Locator, gap = 100): Promise<string> {
   const tab = target.page();
   // 動き終わり、隠れていないのを待つ(trial なので、カーソルは動かさない)
   await target.hover({ trial: true });
-  const element = (await target.elementHandle())!;
+  const element = await target.elementHandle();
   const box = (await element.boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   const touch = await tab.evaluate(() => navigator.maxTouchPoints > 0);

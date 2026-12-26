@@ -120,7 +120,7 @@ export function main(args: string[], shell: Shell, exists: (path: string) => boo
   const { values, positionals } = read;
   try {
     const { path, reused } = setupWorktree(shell, exists, {
-      branch: positionals[0]!,
+      branch: positionals[0],
       isNew: values.new === true,
       base: values.base ?? MAIN,
     });
