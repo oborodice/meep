@@ -198,6 +198,24 @@ describe.each(tables)(
       }
     });
 
+    // サインインし直すと、送信待ちは端末に残ったまま、サーバの付ける端末の ID が変わる
+    it("もう書いた変更を、サインインし直して別の端末の ID で送り直しても、中身を変えない", async () => {
+      const id = newId();
+      const token = newId();
+      await upsert(id, {}, { token });
+      await upsert(id, { updatedAt: 9 }, { deviceId: "computer" });
+      const since = await currentSeq();
+
+      const [, written, redelivered] = await upsert(
+        id,
+        { updatedAt: 5 },
+        { deviceId: "phone-again", token },
+      );
+      expect([written, redelivered]).toEqual([[], [{ deletedAt: null }]]);
+      const { rows } = await changedSince(db, table, since);
+      expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 9 })]);
+    });
+
     it("印を持たない行(印を覚える前の版で書いた行)も、書き換えて印を覚える", async () => {
       const id = newId();
       const token = newId();
