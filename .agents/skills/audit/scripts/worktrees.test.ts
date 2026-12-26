@@ -8,6 +8,7 @@ const UNIQUE = "1f9c03ab";
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const SECURITY = `/repo/.claude/worktrees/audit-security-20261224-063015-${UNIQUE}`;
 const SYNC = `/repo/.claude/worktrees/audit-sync-20261224-063015-${UNIQUE}`;
+const FETCH = "git fetch -q origin";
 const make = (path: string) =>
   `git -C /repo worktree add -q --lock --reason audit ${path} --detach ${COMMIT}`;
 const copy = (path: string) => `cp -cR /repo/node_modules ${path}/node_modules`;
@@ -37,7 +38,7 @@ describe("add", () => {
     expect(main(["add", "security", "sync"], shell, NOW, UNIQUE)).toBe(0);
     expect(shell.ran).toEqual([
       "git rev-parse --path-format=absolute --git-common-dir",
-      "git fetch -q origin",
+      FETCH,
       "git rev-parse --verify origin/main^{commit}",
       make(SECURITY),
       copy(SECURITY),
@@ -63,6 +64,19 @@ describe("add", () => {
     const made = shell.ran.filter((command) => command.includes(" worktree add "));
     expect(made).toHaveLength(2);
     expect(made[0]).not.toBe(made[1]);
+  });
+
+  it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて作る", () => {
+    const shell = fake([FETCH]);
+    expect(main(["add", "security"], shell, NOW, UNIQUE)).toBe(0);
+    expect(shell.ran).toContain(make(SECURITY));
+  });
+
+  it("2度とも取り寄せられなければ、古いコミットでは作らず、理由を出して 1 で終わる", () => {
+    const shell = fake([FETCH, FETCH]);
+    expect(main(["add", "security"], shell, NOW, UNIQUE)).toBe(1);
+    expect(shell.ran.at(-1)).toBe(FETCH);
+    expect(console.error).toHaveBeenCalledWith(`failed: ${FETCH}`);
   });
 
   it("途中で失敗したら、作りかけも、先に作ったものも消し、理由を出して 1 で終わる", () => {

@@ -35,9 +35,15 @@ function removeEach(shell: Shell, paths: string[]): boolean {
   return removed;
 }
 
+// 同じ時に別のエージェントも取り寄せていると、先を越されたほうは、ref の値が変わったと言って失敗する。もう1度なら、もう新しい
+function fetchOrigin(shell: Shell): void {
+  const fetch = ["fetch", "-q", "origin"];
+  if (!shell.succeeds("git", fetch)) shell.read("git", fetch);
+}
+
 function add(shell: Shell, names: string[], at: string, now: Date, unique: string): void {
   const top = mainCheckout(shell);
-  shell.read("git", ["fetch", "-q", "origin"]);
+  fetchOrigin(shell);
   // 途中で main が進んでも、どれも同じコミットになるよう、先に1つに決める
   const commit = shell.read("git", ["rev-parse", "--verify", `${at}^{commit}`]);
   // 前の監査が残した worktree とも、同じ秒に始めたほかのエージェントのものとも重ならないよう、名前に時刻と unique を入れる
