@@ -80,6 +80,11 @@ export const categories = {
     return list;
   },
 
+  // 端末の保存から読み終えたか(サイドバーの行が並び終えるのを待つため。AppShell.svelte)
+  get loaded(): boolean {
+    return loaded;
+  },
+
   // その ID のカテゴリがないと言えるか(消された・打ち間違い)。端末から読み終えるまで・サーバから受け取るまでは、
   // まだ届いていないだけかもしれないため、このタブで消えたと分かったもののほかは false
   missing(id: string): boolean {

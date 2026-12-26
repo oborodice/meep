@@ -80,6 +80,18 @@ describe("読み込みと並び", () => {
     expect(ids(categories.list)).toEqual([added?.id, "x"]);
   });
 
+  it("読み終えたかは、カテゴリが並ぶのと同時に立ち、画面に伝わる", async () => {
+    const { categories, categoryHelpers, watch, flushSync } = await load();
+    await categoryHelpers.saveCategory(category("x", "x"));
+    const seen = watch(() => [categories.loaded, categories.list.length]);
+    await categories.load();
+    flushSync();
+    expect(seen).toEqual([
+      [false, 0],
+      [true, 1],
+    ]);
+  });
+
   it("端末にサーバから受け取った番号があれば、ないカテゴリは、読み終えたときに、ないと言え、画面に伝わる", async () => {
     const { categories, applyRemoteCategories, watch, flushSync } = await load();
     await applyRemoteCategories([], 3);
