@@ -2,22 +2,15 @@
   import DownloadIcon from "@lucide/svelte/icons/download";
   import IconButton from "../../ui/IconButton.svelte";
   import { keepFocus } from "../../focus/keep-focus";
+  import { Saving } from "../../images/viewer/saving.svelte";
 
   // カードを選んでいる間、サムネイルの左下に重ねるダウンロードのボタン。「×」と同じ形にする。
   // 置く側の要素を、位置の基準にする。position は何枚目か(読み上げの名前「画像Nをダウンロード」に使う)。
-  // ondownload が済むまでは押せなくし、待っていることを伝える(読んで保存するのは、並べる側)
+  // ondownload が済むまでと、押したばかりの間(saving.svelte.ts)は押せなくし、済むまでは、待っていることを伝える
+  // (読んで保存するのは、並べる側)
   let { position, ondownload }: { position: number; ondownload: () => Promise<void> } = $props();
 
-  let busy = $state(false);
-
-  async function onclick() {
-    busy = true;
-    try {
-      await ondownload();
-    } finally {
-      busy = false;
-    }
-  }
+  const saving = new Saving();
 </script>
 
 <!-- 押しても入力欄を選んだままにする(カードから離れたとみなされ、ボタンごと隠れないように)。
@@ -30,8 +23,8 @@
   size="sm"
   variant="thumbnail"
   class="absolute bottom-1 left-1"
-  {busy}
-  inactive={busy}
+  busy={saving.running}
+  inactive={saving.inactive}
   onpointerdown={keepFocus}
-  {onclick}
+  onclick={() => void saving.run(ondownload)}
 />
