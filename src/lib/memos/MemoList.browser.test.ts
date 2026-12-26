@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import type { Memo } from "#shared/memo";
 import { memo } from "#shared/test/memo";
@@ -67,10 +67,14 @@ it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出
 });
 
 // どれを選ぶかの決まりは、card-list-focus のテストで確かめている
-it("選んでいるカードが、ほかの端末・タブで消されたら、隣のカードの本文を選ぶ", async () => {
+it("書いているカードが、ほかの端末・タブで消されたら、隣のカードの行を選び、打ち続けたキーで隣のメモを変えない", async () => {
   const { rerender } = await show([memo("a", "メモA"), memo("b", "メモB")]);
   await cards.nth(0).click();
   await rerender({ list: [memo("b", "メモB")] });
-  await expect.element(cards.nth(0)).toHaveValue("メモB");
-  await expect.element(cards.nth(0)).toHaveFocus();
+  const row = page.getByRole("listitem");
+  await expect.element(row).toHaveFocus();
+  await userEvent.keyboard("abc {Enter}{Backspace}{Delete}");
+  await expect.element(cards).toHaveValue("メモB");
+  expect(fakeMemos.updateBody).not.toHaveBeenCalled();
+  await expect.element(row).toHaveFocus();
 });

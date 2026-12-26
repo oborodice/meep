@@ -1,5 +1,4 @@
 import {
-  contentStart,
   emptyMessage,
   focusFirst,
   focusIfLost,
@@ -13,10 +12,11 @@ import { mayFocusTextField } from "../focus/text-field";
 // 全てのメモのカードを削除したら「元に戻す」を選ぶ(UndoTrash.svelte)。そこから Esc で離れたら、削除したカードの隣を選び、
 // 押して戻したら、戻したカードを選ぶ(ゴミ箱の画面では、戻したカードが消えるため、すぐ隣を選ぶ)。
 // ゴミ箱のカードを復元・完全に削除したら、すぐ隣を選ぶ(押したボタンごとカードが消えたのを見て選ぶ。followCards)。
+// ほかの端末・タブで消されたら、書ける欄を避けて隣を選ぶ(打ち続けたキーが入るため。これも followCards)。
 // 隣は、消す前に覚えておく(消えた後では、どこにあったか分からないため)。
-// 隣がなければ(ゴミ箱の最後の1件)、空になったと伝える文言(EmptyMessage.svelte)を選ぶ
+// 隣がなければ、空になったと伝える文言(EmptyMessage.svelte)を選ぶ
 // (選択がページの頭に落ちると、キーボード・読み上げで使う人が、どこにいるか分からなくなるため)。
-// メモの画面には、いつも書く欄があるため、隣がないのはゴミ箱だけ。
+// ここで削除したときの隣は、書く欄も数えるため、隣がないのはゴミ箱だけ。
 // 本文を選ぶ所は、スマホで入力欄を選んでいなかったなら、本文の代わりに、そのカードの行を選ぶ(キーボードが出るため。text-field.ts)。
 // カード・書く欄が残るときは、行ではなく、その中の「画像を添付」を選ぶ(bodyOrPicker)
 
@@ -69,18 +69,32 @@ export function rememberNeighbor(textarea: HTMLElement): void {
   neighbor = neighborFinder(textarea)();
 }
 
+const neighborPlaces = (toText: boolean) => [
+  bodyOrRow(neighbor, toText),
+  emptyMessage(),
+  bodyOrRow(firstCardBody(), toText),
+];
+
 // 覚えておいた隣を選ぶ。隣がなければ、空の文言を選ぶ(消えた後に呼ぶ)。
 // 隣がもう画面にないとき(ゴミ箱に入れた後に、ほかの画面へ移ってから戻した等)も、空の文言、なければ最初のカードの本文、
 // なければ見出しを選ぶ
 export function focusNeighbor(): void {
-  const toText = mayFocusTextField();
-  focusFirst(bodyOrRow(neighbor, toText), emptyMessage(), bodyOrRow(firstCardBody(), toText));
+  focusFirst(...neighborPlaces(mayFocusTextField()));
+}
+
+// 「元に戻す」が、押さずに消えるとき(ほかの端末・タブで戻された・消された)に、覚えておいた隣の行を選ぶ(消える前に呼ぶ)。
+// 端末によらず入力欄を選ばないのは、「元に戻す」に押そうとしたキーで、隣のメモを書き換えないように。
+// 一覧も同時に変わるため、書き換えた後に選ぶ
+export function focusNeighborRowIfLost(): void {
+  void focusIfLost(() => neighborPlaces(false));
 }
 
 // 並べるメモ(list)が変わるたびに、書き換える前に呼ぶものを返す(MemoList・TrashList の $effect.pre)。
 // 選んでいるカード(本文・ボタン・開いた確かめの画面・行そのもの)が、ほかの端末・タブで消されたら(ゴミ箱に入れた・戻した・完全に削除した・
-// 30日で消えた・カテゴリが変わった)、押して消したときと同じく、隣のカード、なければ書く欄か空の文言を選ぶ。
-// 空の文言を選んでいる間にメモが来て、文言が一覧に替わったら、最初のカードの本文(スマホでは行)を選ぶ。
+// 30日で消えた・カテゴリが変わった)、隣のカード、なければ空の文言を選ぶ。ゴミ箱のカードを、ここで復元・完全に削除したときも同じ。
+// 空の文言を選んでいる間にメモが来て、文言が一覧に替わったら、最初のカードを選ぶ。
+// カードは、書ける本文ではなく行を選ぶ(書く欄も選ばない)。消えたことに気付かずに打ち続けたキーで、関係のないメモを書き換えないように。
+// ゴミ箱の本文は読むだけのため、入力欄を選んでよければ(行を選んでいたとき・スマホで入力欄でない所を選んでいたときは、よくない)本文を選ぶ。
 // 初めて並べるとき(画面を移った)は、前の画面のカードが消えるだけのため、何もしない
 export function followCards(list: () => readonly { id: string }[]): () => void {
   let first = true;
@@ -90,21 +104,22 @@ export function followCards(list: () => readonly { id: string }[]): () => void {
       first = false;
       return;
     }
-    if (memos.length > 0 && document.activeElement?.matches("[data-empty-message]")) {
-      const toText = mayFocusTextField();
-      void focusIfLost(() => [bodyOrRow(firstCardBody(), toText)]);
+    const active = document.activeElement;
+    const toText = !active?.matches(rowSelector()) && mayFocusTextField();
+    const readOnlyBodyOrRow = (row: HTMLElement | null) =>
+      (toText && row?.querySelector<HTMLElement>("textarea[readonly]")) || row;
+    const firstCard = () => readOnlyBodyOrRow(document.querySelector<HTMLElement>(rowSelector()));
+    if (memos.length > 0 && active?.matches("[data-empty-message]")) {
+      void focusIfLost(() => [firstCard()]);
       return;
     }
     const ids = new Set(memos.map((memo) => memo.id));
-    const rows = [...document.querySelectorAll<HTMLElement>(rowSelector())];
-    // 行そのもの(スマホで追加したカード・「完了」を押したカード)か、スマホで入力欄でない所(カードのボタン)を選んでいたなら、隣の行、
-    // なければ空の文言を選ぶ(入力欄を選ぶと、キーボードが出るため)
-    const toText = !document.activeElement?.matches(rowSelector()) && mayFocusTextField();
     refocusRemovedRow(
-      rows,
+      [...document.querySelectorAll<HTMLElement>(rowSelector())],
       (row) => ids.has(row.querySelector<HTMLElement>(cardSelector())?.dataset.memoId ?? ""),
-      toText ? (row) => row.querySelector("textarea") : (row) => row,
-      toText ? () => contentStart(true) : emptyMessage,
+      readOnlyBodyOrRow,
+      // 隣がなくても、同時に来たメモがあれば、空の文言は出ていない
+      () => firstCard() ?? emptyMessage(),
     );
   };
 }

@@ -2,7 +2,12 @@
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
   import { tick } from "svelte";
   import { memos } from "./memos.svelte";
-  import { focusCard, focusNeighbor, rememberCardNeighbor } from "./card-list-focus";
+  import {
+    focusCard,
+    focusNeighbor,
+    focusNeighborRowIfLost,
+    rememberCardNeighbor,
+  } from "./card-list-focus";
 
   // actionsCovered: 「元に戻す」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
@@ -34,13 +39,13 @@
     held.hovered = false;
   }
 
-  // 「元に戻す」を選んだまま、押さずに知らせが消えるなら(ほかの端末・タブで戻された・消された)、Esc で離れたときと同じく、
-  // 削除したカードの隣を選ぶ(消えたボタンから、選択がページの頭に落ちないように)。消す前(画面を書き換える前)に選ぶ。
+  // 「元に戻す」を選んだまま、押さずに知らせが消えるなら(ほかの端末・タブで戻された・消された)、
+  // 削除したカードの隣の行を選ぶ(消えたボタンから、選択がページの頭に落ちないように)。選んでいたかは、消す前(画面を書き換える前)に確かめる。
   // 続けて入れて出し直すときは、新しい「元に戻す」を選ぶため、何もしない
   let button = $state<HTMLButtonElement>();
   $effect.pre(() => {
     if (memos.justTrashed !== null) return;
-    if (!pressed && button && document.activeElement === button) focusNeighbor();
+    if (!pressed && button && document.activeElement === button) focusNeighborRowIfLost();
     pressed = false;
   });
 

@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
-import { focusCard, focusNeighbor, rememberCardNeighbor } from "./card-list-focus";
+import {
+  focusCard,
+  focusNeighbor,
+  focusNeighborRowIfLost,
+  rememberCardNeighbor,
+} from "./card-list-focus";
 import UndoTrash from "./UndoTrash.svelte";
 import { normalSpeedAnimations } from "../../test/chromium";
 import { focusStandIn } from "../../test/stand-in";
@@ -21,6 +26,7 @@ vi.mock("./memos.svelte", async () => ({
 vi.mock("./card-list-focus", () => ({
   focusCard: vi.fn(() => (focusStandIn(), true)),
   focusNeighbor: vi.fn(() => void focusStandIn()),
+  focusNeighborRowIfLost: vi.fn(() => void focusStandIn()),
   rememberCardNeighbor: vi.fn(),
 }));
 
@@ -134,13 +140,13 @@ it("Esc で離れたら、削除したカードの隣を選ぶ", async () => {
   expect(focusNeighbor).toHaveBeenCalledOnce();
 });
 
-it("選んだまま、押さずに消えたら(ほかの端末・タブで戻された・消された)、削除したカードの隣を選ぶ", async () => {
+it("選んだまま、押さずに消えたら(ほかの端末・タブで戻された・消された)、削除したカードの隣の行を選ぶ", async () => {
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);
   await expect.element(undoButton).toHaveFocus();
   fakeMemos.justTrashed = null;
   await expect.element(undoButton).not.toBeInTheDocument();
-  expect(focusNeighbor).toHaveBeenCalledOnce();
+  expect(focusNeighborRowIfLost).toHaveBeenCalledOnce();
 });
 
 it("選んでいないときに消えたら(ほかを選んでいて、時間が過ぎた等)、隣を選ばない(選択を奪わない)", async () => {
@@ -150,7 +156,7 @@ it("選んでいないときに消えたら(ほかを選んでいて、時間が
   undoButton.element().blur();
   fakeMemos.justTrashed = null;
   await expect.element(undoButton).not.toBeInTheDocument();
-  expect(focusNeighbor).not.toHaveBeenCalled();
+  expect(focusNeighborRowIfLost).not.toHaveBeenCalled();
 });
 
 it("押して消えたとき・続けて入れて出し直したときは、隣を選ばない(戻したカード・新しい「元に戻す」を選ぶため)", async () => {
@@ -163,6 +169,7 @@ it("押して消えたとき・続けて入れて出し直したときは、隣�
   await userEvent.click(undoButton);
   await expect.poll(() => focusCard).toHaveBeenCalledOnce();
   expect(focusNeighbor).not.toHaveBeenCalled();
+  expect(focusNeighborRowIfLost).not.toHaveBeenCalled();
 });
 
 it("選んでいる間・マウスを乗せている間は、消えるまでの時間を止め、両方から離れたら数え直す", async () => {
