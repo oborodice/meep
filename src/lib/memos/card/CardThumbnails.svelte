@@ -75,14 +75,15 @@
   }
 
   // 選んでいる画像のボタン(開く・「×」・ダウンロード)が、ほかの端末・タブで画像が外されて消えるなら、
-  // カードの本文(スマホでは「画像を添付」。card-list-focus.ts)を選ぶ
-  // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ
+  // カードの「画像を添付」(ゴミ箱のカードでは行)を選ぶ(選択がページの頭に落ちると、カードから離れたことにもなるため)。
+  // 本文は選ばない(ボタンに押そうとした Enter・Space が、本文に入るため)。消す前(画面を書き換える前)に選ぶ
   $effect.pre(() => {
     const ids = new Set(images.map((image) => image.id));
     const row = [...(list?.querySelectorAll<HTMLElement>("[data-image]") ?? [])].find((item) =>
       item.contains(document.activeElement),
     );
-    if (list && row && !ids.has(row.dataset.image ?? "")) bodyOrPicker(cardBodyOf(list))?.focus();
+    if (list && row && !ids.has(row.dataset.image ?? ""))
+      bodyOrPicker(cardBodyOf(list), false)?.focus();
   });
 </script>
 

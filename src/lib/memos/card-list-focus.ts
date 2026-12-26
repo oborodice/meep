@@ -46,6 +46,7 @@ export function bodyOrRow(
 // カード・書く欄は残り、その中の選んでいた所(画像の「×」・「折りたたむ」等)だけが消える・押せなくなるときに、選ぶ所。
 // 入力欄を選んでよければ本文、よくなければ、同じカード・書く欄の「画像を添付」。カードの行を選ぶと、カードから離れたことになり、
 // 続けて画像を外すことも、差し替えることもできなくなるため。「画像を添付」のないカード(ゴミ箱)は行
+// ほかの端末・タブの変更で消えるときは、本文を選ばない(toText に false。押そうとしたキーが、本文に入るため)
 export function bodyOrPicker(
   body: HTMLElement | null | undefined,
   toText = mayFocusTextField(),
