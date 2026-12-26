@@ -282,6 +282,18 @@ describe("取り消し・やり直し", () => {
     await userEvent.click(addButton);
     await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
   });
+
+  it("打った本文を消して、画像だけを追加しても、履歴を消す(消した本文を、次のメモに出さないように)", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await input.click();
+    await userEvent.keyboard("本文");
+    await userEvent.clear(input);
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "false");
+    await userEvent.upload(fileInput, imageFile("a"));
+    await userEvent.click(addButton);
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
+  });
 });
 
 describe("追加しないとき", () => {
