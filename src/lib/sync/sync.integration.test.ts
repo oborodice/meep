@@ -222,6 +222,21 @@ describe("送り直し", () => {
     await advanceClock(5 * SECOND_MS);
     expect(sends(sent.requests())).toHaveLength(5);
   });
+
+  it("送り直しの前に別のきっかけで送ったら、前の予約では送らない(予約は1つだけ)", async () => {
+    const sent = server(answers(500));
+    silenceErrors();
+    const { startSync, helpers } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+    startSync();
+    await idle();
+    await advanceClock(4 * SECOND_MS);
+    browser.dispatch("online");
+    await idle();
+    expect(sends(sent.requests())).toHaveLength(2);
+    await advanceClock(SECOND_MS);
+    expect(sends(sent.requests())).toHaveLength(2);
+  });
 });
 
 describe("応えないサーバ", () => {
@@ -1089,6 +1104,141 @@ describe("同期の状態", () => {
     expect(syncStatus.failing).toBe(false);
   });
 
+  describe("ほかのタブ・Service Worker が送ったとき", () => {
+    // ほかのタブで書く・送り終える。読み込み直した別のものを使うため、このタブの送る処理には知らされない
+    async function otherTab() {
+      vi.resetModules();
+      return import("#shared/test/memos");
+    }
+    // ほかのタブ・Service Worker が、送った結果を知らせる
+    const announce = (failed: boolean) => browser.otherTabs.send(failed, "meep-send-result");
+
+    // 送信待ちなしで始めてから、ほかのタブがメモを書いて送るのに失敗した
+    async function afterFailureElsewhere(options?: BrowserOptions) {
+      let answer: () => number | Promise<number> = () => 500;
+      const sent = server((url) => (isPull(url) ? answers()(url) : answer()));
+      silenceErrors();
+      const { startSync, syncStatus } = await load(options);
+      startSync();
+      await idle();
+      const { memo, saveMemo, saveMemoSent } = await otherTab();
+      await saveMemo(memo("a"));
+      announce(true);
+      await idle();
+      return {
+        syncStatus,
+        sent,
+        // この後に送ったものへの応え方を替える
+        answerWith: (next: typeof answer) => (answer = next),
+        // ほかのタブが送り終えた(知らせるのは announce)
+        sendElsewhere: () => saveMemoSent(memo("a")),
+        writeElsewhere: (id: string) => saveMemo(memo(id)),
+      };
+    }
+
+    it("送れなかったら、数え直し、送れていないとする", async () => {
+      const { syncStatus } = await afterFailureElsewhere();
+      expect(syncStatus.pending).toBe(1);
+      expect(syncStatus.isWaiting("a")).toBe(true);
+    });
+
+    it("送れたら、数え直し、送れていないのをやめる", async () => {
+      const { syncStatus, sendElsewhere, writeElsewhere } = await afterFailureElsewhere();
+      await sendElsewhere();
+      announce(false);
+      await idle();
+      expect(syncStatus.pending).toBe(0);
+
+      // 送れていないままなら、次に積んだものに、送る前から印が付く
+      await writeElsewhere("b");
+      await syncStatus.refresh();
+      expect(syncStatus.isWaiting("b")).toBe(false);
+    });
+
+    it("送れなかったら、このタブでも送り直す(送ったタブが閉じても、送られるように)", async () => {
+      const { syncStatus, sent, answerWith } = await afterFailureElsewhere();
+      expect(sends(sent.requests())).toEqual([]);
+      answerWith(() => 204);
+      await advanceClock(5 * SECOND_MS);
+      expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
+      expect(syncStatus.pending).toBe(0);
+    });
+
+    it("送れたら、このタブでは送り直さない", async () => {
+      const sent = server(answers());
+      const { startSync } = await load();
+      startSync();
+      await idle();
+      announce(false);
+      // このタブが送れば、ほかのタブが積んだものも一緒に送られる
+      const { memo, saveMemo } = await otherTab();
+      await saveMemo(memo("a"));
+      await advanceClock(5 * SECOND_MS);
+      expect(sends(sent.requests())).toEqual([]);
+    });
+
+    it("裏にある間は、このタブでは送り直さない(表に戻ったときに送る)", async () => {
+      const { sent } = await afterFailureElsewhere({ visible: false });
+      await advanceClock(MINUTE_MS);
+      expect(sends(sent.requests())).toEqual([]);
+    });
+
+    it("続けて送れなくても、このタブの送り直しの予約は、延ばしも増やしもしない", async () => {
+      const { sent } = await afterFailureElsewhere();
+      await advanceClock(4 * SECOND_MS);
+      announce(true);
+      await advanceClock(SECOND_MS);
+      expect(sends(sent.requests())).toHaveLength(1);
+      await advanceClock(4 * SECOND_MS);
+      expect(sends(sent.requests())).toHaveLength(1);
+    });
+
+    it("送れたら、予約していた送り直しをやめ、次に送れなかったときの間隔を初めに戻す", async () => {
+      const { sent } = await afterFailureElsewhere();
+      await advanceClock(5 * SECOND_MS);
+      expect(sends(sent.requests())).toHaveLength(1);
+      // このタブでも失敗し、次は10秒後になっている。メモは残したまま、送れたとだけ知らせる(予約が残っていれば送るため)
+      announce(false);
+      await advanceClock(10 * SECOND_MS);
+      expect(sends(sent.requests())).toHaveLength(1);
+      announce(true);
+      await advanceClock(5 * SECOND_MS);
+      expect(sends(sent.requests())).toHaveLength(2);
+    });
+
+    it("このタブが送っている間に送れなかったと知らされても、このタブが送れたら、送り直さない", async () => {
+      const { sent, answerWith, writeElsewhere } = await afterFailureElsewhere();
+      const sending = gate();
+      answerWith(() => sending.opened.then(() => 204));
+      browser.dispatch("online");
+      await idle();
+      announce(true);
+      sending.open();
+      await idle();
+      expect(sends(sent.requests())).toHaveLength(1);
+      // 予約が残っていれば、ほかのタブが積んだものを送る
+      await writeElsewhere("b");
+      await advanceClock(5 * SECOND_MS);
+      expect(sends(sent.requests())).toHaveLength(1);
+    });
+
+    it("このタブが送っている間に送り直しの時刻が来ても、その後に失敗したら、また送り直す", async () => {
+      const { sent, answerWith } = await afterFailureElsewhere();
+      const sending = gate();
+      answerWith(() => sending.opened.then(() => 500));
+      browser.dispatch("online");
+      await idle();
+      announce(true);
+      await advanceClock(5 * SECOND_MS);
+      sending.open();
+      await idle();
+      expect(sends(sent.requests())).toHaveLength(1);
+
+      await advanceClock(5 * SECOND_MS);
+      expect(sends(sent.requests())).toHaveLength(2);
+    });
+  });
+
   it("送信待ちの件数を、開いたとき・積んだとき・送り終えたときに数え直す", async () => {
     let status = 500;
     server(answers(() => status));
@@ -1112,7 +1262,7 @@ describe("同期の状態", () => {
     expect(syncStatus.pending).toBe(0);
   });
 
-  it("画面に戻ったときも数え直す(裏にある間に Service Worker が送った分)", async () => {
+  it("画面に戻ったときも数え直す(裏にある間にほかで送り、知らせが来なかった分)", async () => {
     server(answers());
     // サインインが要る間は送らないため、数え直すのは画面に戻ったときだけになる
     const { startSync, syncStatus, getOutbox, removeOutboxEntry, helpers } = await load({
@@ -1124,7 +1274,7 @@ describe("同期の状態", () => {
     expect(syncStatus.pending).toBe(1);
 
     browser.setVisibility("hidden");
-    // Service Worker が送り、送信待ちから消した
+    // ほかで送り、送信待ちから消した
     const [entry] = await getOutbox();
     await removeOutboxEntry(entry);
     browser.setVisibility("visible");

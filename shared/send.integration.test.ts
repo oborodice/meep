@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, OutdatedError, UnauthorizedError } from "./api";
 import { getImage, getMemo, getOutbox } from "./db";
-import { sendAll, withSendLock } from "./send";
+import { onSendResult, sendAll, withSendLock } from "./send";
 import { category, removeCategory, saveCategory } from "./test/categories";
 import { entry, failNextWrite, memo, removeMemo, saveMemo, saveMemoSent } from "./test/memos";
 import { saveImage } from "./test/images";
@@ -648,4 +648,72 @@ describe("画像", () => {
     expect(sent.requests()).toEqual(["PUT /api/app/images/i/large"]);
     expect(await getOutbox()).toEqual([entry("i", "put", "images")]);
   });
+});
+
+describe("送った結果の知らせ(onSendResult)", () => {
+  // 次に届く知らせ
+  const nextResult = () => new Promise<boolean>((resolve) => onSendResult(resolve));
+
+  it("送り終えたら、失敗しなかったと知らせる。届いたときには、送信待ちから消えている", async () => {
+    server();
+    await saveMemo(memo("a"));
+    const outbox = nextResult().then(async (failed) => ({ failed, left: await getOutbox() }));
+    await sendAll();
+    expect(await outbox).toEqual({ failed: false, left: [] });
+  });
+
+  it.each([
+    ["500", () => 500],
+    [
+      "通信の失敗",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ],
+  ])("送れなかったら(%s)、失敗したと知らせる", async (_, answer) => {
+    server(answer);
+    await saveMemo(memo("a"));
+    const result = nextResult();
+    await expect(sendAll()).rejects.toThrow();
+    expect(await result).toBe(true);
+  });
+
+  it.each([401, 409])(
+    "利用者の操作を待つ失敗(%i)では知らせない(送り直しても、サインインか更新をするまで送れないため)",
+    async (status) => {
+      let answer = status;
+      server(() => answer);
+      await saveMemo(memo("a"));
+      const result = nextResult();
+      await expect(sendAll()).rejects.toThrow();
+      // 知らせていれば、失敗したという知らせが、この後に送れたという知らせより先に届く
+      answer = 204;
+      await sendAll();
+      expect(await result).toBe(false);
+    },
+  );
+
+  it.each([
+    ["送れたら", 204, false],
+    ["送れなかったら", 500, true],
+  ])(
+    "%s、次に送る番を譲る前に知らせる(前の結果が後から届いて、新しい結果を打ち消さないように)",
+    async (_, status, failed) => {
+      const posted: boolean[] = [];
+      vi.stubGlobal(
+        "BroadcastChannel",
+        class {
+          postMessage(data: boolean) {
+            posted.push(data);
+          }
+          close() {}
+        },
+      );
+      server(() => status);
+      await saveMemo(memo("a"));
+      const sending = sendAll().catch(() => {});
+      expect(await withSendLock(async () => [...posted])).toEqual([failed]);
+      await sending;
+    },
+  );
 });

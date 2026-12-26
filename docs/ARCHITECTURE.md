@@ -50,7 +50,7 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 - Images live on the device only in IndexedDB: image responses stay `Cache-Control: private, no-store`, and the Service Worker never caches `/api/`.
 - Every attached image is redrawn through a canvas before upload (`resize.ts`), which strips EXIF such as location; small images too.
 - Which category a memo is in is decided only by `categoryOf` and `inCategory` (`shared/memo.ts`), in the UI and in `/api/v1`: a memo whose category was deleted counts as uncategorized.
-- Old and new versions run side by side in different tabs during an update. When the message format of a `BroadcastChannel` (`meep-memos`, `meep-categories`, `meep-db-delete-failed`) changes, rename the channel. Keep shared lock names such as `meep-send`.
+- Old and new versions run side by side in different tabs during an update. When the message format of a `BroadcastChannel` (`meep-memos`, `meep-categories`, `meep-send-result`, `meep-db-delete-failed`) changes, rename the channel. Keep shared lock names such as `meep-send`.
 - Tell other tabs about a change only after the write has succeeded: a tab that finds the row missing removes it from the screen.
 - `localStorage` may throw when the browser blocks storage; catch it. Keys that stay start with `meep:` and hold small strings only.
 - The Service Worker never calls `skipWaiting` on its own; a new version takes over only when the user presses 「更新する」.

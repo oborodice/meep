@@ -36,7 +36,7 @@ addEventListener("online", () => (online = true));
 addEventListener("offline", () => (online = false));
 
 export const syncStatus = {
-  // 送信待ちの件数(ほかのタブ・Service Worker が送った分は、次に数え直したときに反映される)
+  // 送信待ちの件数
   get pending(): number {
     return pendingIds.size;
   },
@@ -126,6 +126,7 @@ export const syncStatus = {
     }
   },
 
+  // 送った結果を入れる。このタブのほか、ほかのタブ・Service Worker が送った結果も入る(sync.ts)
   setFailing(value: boolean): void {
     failing = value;
   },
