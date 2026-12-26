@@ -5,7 +5,7 @@
 
   // カテゴリの名前の入力欄。サイドバーの行の中で、カテゴリを足すときと、名前を変えるときに使う。
   // initial: 初めに入れておく名前(変えるときは今の名前)。
-  // onfinish: 終えたときに1回だけ呼ぶ。name は書いた名前で、やめた(Esc)・空(空白だけ)なら null。
+  // onfinish: 終えたときに1回だけ呼ぶ。name は書いた名前で、やめた(Esc)・空(空白だけ)・初めの名前のままなら null。
   // byKey は、Enter・Esc で終えたか(離れて終えたときは false。キーで終えたら、選択を戻す先を決めてもらうため)
   let {
     initial = "",
@@ -14,6 +14,8 @@
 
   // 初めの名前は、出したときの値だけを使う(書いている途中に、ほかの端末で名前が変わっても、書いた名前を消さない)
   // svelte-ignore state_referenced_locally
+  const openedName = initial.trim();
+  // svelte-ignore state_referenced_locally
   let name = $state(initial);
   // 終えたか(Enter・Esc で終えた後に、入力欄が消えて離れた扱いになっても、もう一度は終えない)
   let done = false;
@@ -21,7 +23,8 @@
   function finish(cancel: boolean, byKey: boolean) {
     if (done) return;
     done = true;
-    onfinish(cancel || isBlank(name) ? null : name, byKey);
+    // 初めの名前のままなら渡さない(書いている間にほかの端末で変わった名前を、開いたときの名前に戻さないように)
+    onfinish(cancel || isBlank(name) || name.trim() === openedName ? null : name, byKey);
   }
 
   // Enter で終え、Esc でやめる。変換中の Enter(変換の確定)・Esc(変換の取り消し)では、終えない・やめない

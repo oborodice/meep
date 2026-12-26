@@ -46,7 +46,7 @@
   const linkTo = (to: Route) => () =>
     nav?.querySelector<HTMLAnchorElement>(`a[href="${CSS.escape(route.path(to))}"]`);
 
-  // 書いた名前で変える(変えていなければ、層が保存も送信もしない)。やめた・空なら変えない。
+  // 書いた名前で変える。やめた・空・書き換えていないなら変えない(null)。
   // キーで終えたら、その行のリンクを選ぶ(マウスでほかを押して終えたときは、押した所のまま)
   function finishRename(category: Category, name: string | null, byKey: boolean) {
     renaming = null;

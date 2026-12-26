@@ -93,6 +93,29 @@ it.each([
   expect(onfinish).toHaveBeenCalledExactlyOnceWith(null, true);
 });
 
+it.each([
+  ["触らずに Enter", "{Enter}", true],
+  ["触らずに Tab", "{Tab}", false],
+  ["空白を足しただけで Enter", "{End} {Enter}", true],
+])(
+  "%s なら、書いている間にほかの端末で名前が変わっていても、やめたことにする(初めの名前に戻さないように)",
+  async (_, keys, byKey) => {
+    const onfinish = vi.fn();
+    const { rerender } = await render(CategoryNameInput, { initial: "買い物", onfinish });
+    await rerender({ initial: "食べ物" });
+    await userEvent.keyboard(keys);
+    expect(onfinish).toHaveBeenCalledExactlyOnceWith(null, byKey);
+  },
+);
+
+it("書いている間にほかの端末で名前が変わっていても、書き換えたなら、書いた名前を渡す", async () => {
+  const onfinish = vi.fn();
+  const { rerender } = await render(CategoryNameInput, { initial: "買い物", onfinish });
+  await rerender({ initial: "食べ物" });
+  await userEvent.keyboard("日用品{Enter}");
+  expect(onfinish).toHaveBeenCalledExactlyOnceWith("日用品", true);
+});
+
 it("名前が空のまま離れても、やめたことにする", async () => {
   const onfinish = await show();
   await userEvent.click(document.body);
