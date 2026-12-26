@@ -41,13 +41,25 @@ it("メモがなく、読み終えていれば、渡した文言を出す", asyn
   await expect.element(cards).not.toBeInTheDocument();
 });
 
-it("読み終えるまでは、メモがなくても文言を出さない(読み込みの間に一瞬出ないように)。読み終えたら出す", async () => {
-  fakeMemos.loaded = false;
-  await show([]);
-  await expect.element(page.getByRole("list")).not.toBeInTheDocument();
-  await expect.element(empty).not.toBeInTheDocument();
-  fakeMemos.loaded = true;
-  await expect.element(empty).toBeVisible();
+// いつ・何を出すかは、EmptyOrReceiving のテストで確かめている
+it("サーバのメモを受け取り終えるまでは、並べたカードの上に、受け取っていることを伝える", async () => {
+  fakeMemos.received = false;
+  await show([memo("a", "メモA")]);
+  const receiving = page.getByText("メモを受け取っています。");
+  await expect.element(receiving).toBeVisible();
+  const card = page.getByRole("list").element().getBoundingClientRect();
+  expect(receiving.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(card.top);
+});
+
+it("受け取っていることを伝える文言を選んでいる間にメモが届いたら、受け取り終える前でも、最初のカードを選ぶ(選択がページの頭に落ちないように)", async () => {
+  fakeMemos.received = false;
+  const { rerender } = await show([]);
+  page.getByText("メモを受け取っています。").element().closest("p")!.focus();
+  await rerender({ list: [memo("a", "メモA")] });
+  await expect.element(cards).toHaveFocus();
+  fakeMemos.received = true;
+  await expect.element(page.getByText("メモを受け取っています。")).not.toBeInTheDocument();
+  await expect.element(cards).toHaveFocus();
 });
 
 it("渡すメモが変わったら、並びも変わる", async () => {

@@ -39,12 +39,17 @@ describe("並び", () => {
     await expect.element(note).not.toBeInTheDocument();
   });
 
-  it("端末から読み終えるまでは、空だと伝えない(読み込みの間に一瞬出ないように)", async () => {
-    fakeMemos.loaded = false;
+  // いつ・何を出すかは、EmptyOrReceiving のテストで確かめている
+  it("サーバのメモを受け取り終えるまでは、空だと言わず、受け取っていることを伝える", async () => {
+    fakeMemos.received = false;
     await render(TrashList);
+    const receiving = page.getByText("メモを受け取っています。");
+    await expect.element(receiving).toBeVisible();
     await expect.element(empty).not.toBeInTheDocument();
-    fakeMemos.loaded = true;
-    await expect.element(empty).toBeVisible();
+    // メモがあっても、それで全部だと思われないように出す
+    fakeMemos.trashed = [trashed("a")];
+    await expect.element(note).toBeVisible();
+    await expect.element(receiving).toBeVisible();
   });
 });
 

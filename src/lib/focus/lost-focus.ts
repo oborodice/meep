@@ -14,7 +14,7 @@ export function nextOrPrevious<T>(
   return items.slice(i + 1).find(keep) ?? items.slice(0, Math.max(i, 0)).findLast(keep);
 }
 
-// 空の文言(EmptyMessage.svelte。メモ・ゴミ箱が空のとき)
+// 空の文言(EmptyMessage.svelte。メモ・ゴミ箱が空のとき。まだ受け取り終えていないときも)
 export const emptyMessage = () => document.querySelector<HTMLElement>("[data-empty-message]");
 // 画面の中身の最初の入力欄(書く欄。ゴミ箱は最初のカードの本文)、なければ空の文言。
 // 入力欄を選ばないとき(toText でない。text-field.ts)は、入力欄の代わりに、最初の行(カードの行。IncrementalList.svelte)

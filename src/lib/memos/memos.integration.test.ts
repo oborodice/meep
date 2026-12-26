@@ -1440,7 +1440,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     const changes = { saved: [writtenAt("new", 4)], deleted: ["b"] };
     await memos.applyReceived(changes, false);
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);
-    expect(browser.otherTabs.posted).toEqual([{ saved: ["new"], deleted: ["b"] }]);
+    expect(browser.otherTabs.posted).toContainEqual({ saved: ["new"], deleted: ["b"] });
   });
 });
 
@@ -1511,9 +1511,111 @@ describe("何ページにも分かれた受け取り(applyReceived・showUnshown
     expect(ids(memos.list)).toEqual(["d", "c", "b", "a"]);
 
     // 出し終えたら、もう読み直さない
+    await idle();
     transaction.mockClear();
     await memos.showUnshown();
     expect(transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("サーバのメモを受け取り終えたか(received)", () => {
+  it("端末から読んだときに分かる。続きが残っていれば、まだとする", async () => {
+    const { memos, applyRemoteMemos } = await load();
+    await applyRemoteMemos([], 1, true);
+    await memos.load();
+    expect(memos.received).toBe(false);
+    await applyRemoteMemos([], 2);
+    await memos.load();
+    expect(memos.received).toBe(true);
+  });
+
+  it("このタブで受け取り終えたら、メモが1つもなくても分かり、画面に伝わり、ほかのタブにも1度だけ知らせる", async () => {
+    const { memos, watch, flushSync } = await load();
+    await memos.load();
+    const seen = watch(() => memos.received);
+    const none = { saved: [], deleted: [] };
+    await memos.applyReceived(none, true);
+    expect(browser.otherTabs.posted).toEqual([]);
+
+    await memos.applyReceived(none, false);
+    await memos.applyReceived(none, false);
+    flushSync();
+    expect(seen).toEqual([false, true]);
+    expect(browser.otherTabs.posted).toEqual([none]);
+  });
+
+  it("取っておいたメモを出し終えるまでは、ほかのタブが受け取り終えても、まだとする(一覧に足りないのに、ないと伝えないように)", async () => {
+    const { memos, applyRemoteMemos, helpers, watch, flushSync } = await load();
+    await memos.load();
+    await memos.applyReceived(await applyRemoteMemos([helpers.remoteMemo("a")], 1, true), true);
+    await applyRemoteMemos([], 2);
+    browser.otherTabs.send({ saved: [], deleted: [] });
+    await idle();
+    expect(memos.received).toBe(false);
+
+    const seen = watch(() => [memos.received, memos.list.length]);
+    await memos.applyReceived({ saved: [], deleted: [] }, false);
+    flushSync();
+    expect(seen).not.toContainEqual([true, 0]);
+    expect(seen.at(-1)).toEqual([true, 1]);
+  });
+
+  it("このタブの受け取りは失敗しても、取っておいたメモを出した後、ほかのタブが受け取り終えていれば分かる", async () => {
+    const { memos, applyRemoteMemos, helpers } = await load();
+    await memos.load();
+    await memos.applyReceived(await applyRemoteMemos([helpers.remoteMemo("a")], 1, true), true);
+    await applyRemoteMemos([], 2);
+    browser.otherTabs.send({ saved: [], deleted: [] });
+    await memos.showUnshown();
+    await idle();
+    expect(memos.received).toBe(true);
+  });
+
+  it("端末から読んでいる間に受け取り終えても、読み終えた後に、まだとは戻さない", async () => {
+    const { memos } = await load();
+    const loading = memos.load();
+    await memos.applyReceived({ saved: [], deleted: [] }, false);
+    await loading;
+    expect(memos.received).toBe(true);
+  });
+
+  it("ほかのタブが受け取り終えたら、変更のない知らせでも分かる", async () => {
+    const { memos, applyRemoteMemos } = await load();
+    await memos.load();
+    browser.otherTabs.send({ saved: [], deleted: [] });
+    await idle();
+    expect(memos.received).toBe(false);
+
+    await applyRemoteMemos([], 0);
+    browser.otherTabs.send({ saved: [], deleted: [] });
+    await idle();
+    expect(memos.received).toBe(true);
+
+    // 分かった後は、知らせのたびに端末を確かめない
+    const transaction = vi.spyOn(IDBDatabase.prototype, "transaction");
+    browser.otherTabs.send({ saved: [], deleted: [] });
+    await idle();
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("端末を読めなくても、エラーを記録するだけにし、次の知らせで確かめ直す", async () => {
+    const error = silenceErrors();
+    const { memos, applyRemoteMemos } = await load();
+    await applyRemoteMemos([], 0);
+    const transaction = vi
+      .spyOn(IDBDatabase.prototype, "transaction")
+      .mockImplementationOnce(() => {
+        throw new Error("読めない");
+      });
+    browser.otherTabs.send({ saved: [], deleted: [] });
+    await idle();
+    expect(transaction).toHaveBeenCalled();
+    expect(error).toHaveBeenCalledOnce();
+    expect(memos.received).toBe(false);
+
+    browser.otherTabs.send({ saved: [], deleted: [] });
+    await idle();
+    expect(memos.received).toBe(true);
   });
 });
 

@@ -79,14 +79,16 @@ interface MeepDB extends DBSchema {
     key: string;
     value: OutboxEntry;
   };
-  // 同期の状態。サーバからどの番号まで受け取ったかを、メモ・カテゴリごとに持つ(受け取る API が別のため)
+  // 同期の状態。サーバからどの番号まで受け取ったかを、メモ・カテゴリごとに持つ(受け取る API が別のため)。
+  // 初めての受け取りの途中で、続きがまだ残っている間は、その印(1)も持つ
   meta: {
-    key: SeqKey;
+    key: SeqKey | MoreKey;
     value: number;
   };
 }
 
 type SeqKey = `${SyncedStore}Seq`;
+type MoreKey = `${SyncedStore}More`;
 
 // 受け取った変更のうち、端末に反映したもの
 export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
@@ -269,17 +271,24 @@ export async function getSeq(store: SyncedStore): Promise<number> {
   return (await (await connection()).get("meta", `${store}Seq`)) ?? 0;
 }
 
-// サーバから一度でも受け取ったか。受け取ると、変更がなくても番号を覚えるため、番号が 0 のまま(何も作っていないアカウント)でも分かる
+// サーバから一度でも、続きがなくなるまで受け取ったか。受け取ると、変更がなくても番号を覚えるため、番号が 0 のまま(何も作っていないアカウント)でも分かる
 export async function hasReceived(store: SyncedStore): Promise<boolean> {
-  return (await (await connection()).get("meta", `${store}Seq`)) !== undefined;
+  const meta = (await connection()).transaction("meta").store;
+  const [seq, more] = await Promise.all([meta.get(`${store}Seq`), meta.get(`${store}More`)]);
+  return seq !== undefined && more === undefined;
 }
 
 // サーバから受け取ったメモの変更を反映し、受け取った番号を覚える(1つのトランザクション)。
 // - 削除されたメモは消す。送信待ちに手元の編集があっても消す(削除を優先する)。付いていた画像も端末から消す
 // - 送信待ちにあるメモは上書きしない(まだ送っていない手元の変更を優先する。送れば、変えた項目は後から届いた方として勝つ)
 // - 上書きしたメモから外れた画像(ほかの端末で外した)は、端末から消す
-export function applyRemoteMemos(remote: RemoteMemo[], seq: number): Promise<AppliedChanges> {
-  return applyRemoteTo("memos", remote, seq);
+// more は、続きがまだ残っているか(hasReceived のために覚える)
+export function applyRemoteMemos(
+  remote: RemoteMemo[],
+  seq: number,
+  more = false,
+): Promise<AppliedChanges> {
+  return applyRemoteTo("memos", remote, seq, more);
 }
 
 // カテゴリの変更を、メモと同じ決まりで反映する
@@ -287,13 +296,14 @@ export function applyRemoteCategories(
   remote: RemoteCategory[],
   seq: number,
 ): Promise<AppliedChanges<Category>> {
-  return applyRemoteTo("categories", remote, seq);
+  return applyRemoteTo("categories", remote, seq, false);
 }
 
 async function applyRemoteTo<S extends SyncedStore>(
   storeName: S,
   remote: Remote<Synced[S]>[],
   seq: number,
+  more: boolean,
 ): Promise<AppliedChanges<Synced[S]>> {
   const tx = (await connection()).transaction([storeName, "images", "outbox", "meta"], "readwrite");
   const store = tx.objectStore(storeName);
@@ -321,7 +331,12 @@ async function applyRemoteTo<S extends SyncedStore>(
         applied.saved.push(item);
       }
     }
-    await tx.objectStore("meta").put(seq, `${storeName}Seq`);
+    const meta = tx.objectStore("meta");
+    // 印は、初めての受け取りの途中だけに付ける(一度でも受け取り終えた端末は、後の受け取りが途中で切れても、受け取ったことがあるまま)
+    if (!more) await meta.delete(`${storeName}More`);
+    else if ((await meta.get(`${storeName}Seq`)) === undefined)
+      await meta.put(1, `${storeName}More`);
+    await meta.put(seq, `${storeName}Seq`);
   };
   await untilDone(tx, write);
   return applied;

@@ -290,6 +290,16 @@ describe("受け取った変更の反映(applyRemoteMemos)", () => {
     expect(await hasReceived("categories")).toBe(false);
   });
 
+  it("初めての受け取りの続きが残っている間は、受け取ったことがあるとしない。一度受け取り終えたら、後の受け取りの途中でも、あるとする", async () => {
+    await applyRemoteMemos([remoteMemo("a")], 1, true);
+    await applyRemoteMemos([remoteMemo("b")], 2, true);
+    expect(await hasReceived("memos")).toBe(false);
+    await applyRemoteMemos([remoteMemo("c")], 3, false);
+    expect(await hasReceived("memos")).toBe(true);
+    await applyRemoteMemos([remoteMemo("d")], 4, true);
+    expect(await hasReceived("memos")).toBe(true);
+  });
+
   it("削除されていないメモは保存し、削除されたメモは消す。反映したものを返し、番号を覚える", async () => {
     await saveMemoSent(memo("gone"));
 
