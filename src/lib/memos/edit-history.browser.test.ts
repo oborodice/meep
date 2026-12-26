@@ -165,6 +165,19 @@ describe("やり直し", () => {
     expect(textarea.selectionStart).toBe(3);
   });
 
+  it("何回分かを取り消してやり直した後も、1回ずつ取り消せる", async () => {
+    await userEvent.keyboard("a{Enter}b");
+    history.undo();
+    history.undo();
+    history.redo();
+    history.redo();
+    expect(textarea.value).toBe("a\nb");
+    history.undo();
+    expect(textarea.value).toBe("a\n");
+    history.undo();
+    expect(textarea.value).toBe("a");
+  });
+
   it("取り消した後に打つと、やり直せなくなる", async () => {
     await userEvent.keyboard("abc");
     history.undo();
@@ -172,6 +185,28 @@ describe("やり直し", () => {
     expect(history.canRedo).toBe(false);
     history.redo();
     expect(textarea.value).toBe("x");
+  });
+
+  it("取り消した後に、空の欄で Backspace を押しても、やり直せる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await userEvent.keyboard("{Backspace}");
+    expect([history.canUndo, history.canRedo]).toEqual([false, true]);
+    history.redo();
+    expect(textarea.value).toBe("abc");
+  });
+
+  it("取り消した後に、変換を始めてやめても、やり直せる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await startComposing("に");
+    expect(history.canRedo).toBe(false);
+    await startComposing("");
+    await settle();
+    expect(textarea.value).toBe("");
+    expect([history.canUndo, history.canRedo]).toEqual([false, true]);
+    history.redo();
+    expect(textarea.value).toBe("abc");
   });
 });
 
@@ -269,5 +304,6 @@ describe("履歴を消す", () => {
     await userEvent.keyboard("!");
     history.undo();
     expect(textarea.value).toBe("ほかの端末の本文");
+    expect(history.canUndo).toBe(false);
   });
 });
