@@ -309,6 +309,20 @@ describe("同期ボタンを押した結果", () => {
     expect(seen).toEqual([null, "failed", null]);
   });
 
+  it("オフラインでできなかったら、オフラインとし、オンラインに戻っても、次に受け取れるまで消さない(戻った後の同期も、できないことがあるため)", async () => {
+    const { syncStatus, watch, flushSync } = await load();
+    const seen = watch(() => syncStatus.result);
+    browser.dispatch("offline");
+    syncStatus.showResult(false);
+    flushSync();
+    browser.dispatch("online");
+    flushSync();
+    expect(seen).toEqual([null, "offline"]);
+    syncStatus.received();
+    flushSync();
+    expect(seen).toEqual([null, "offline", null]);
+  });
+
   it("受け取れても、できた結果は消さない(しばらくしたら消える)", async () => {
     const { syncStatus } = await load();
     syncStatus.showResult(true);

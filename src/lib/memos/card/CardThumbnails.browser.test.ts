@@ -409,6 +409,9 @@ describe("押して大きく見る", () => {
 
 describe("ダウンロード(カードを選んでいる間)", () => {
   const alert = page.getByRole("alert");
+  // position 枚目の画像をダウンロードできなかった知らせの文
+  const failedText = (position: number) =>
+    `画像${position}をダウンロードできませんでした。しばらくしてから、再度試してください。`;
 
   async function selected(count = 3) {
     return render(CardThumbnails, {
@@ -476,11 +479,11 @@ describe("ダウンロード(カードを選んでいる間)", () => {
     await expect.element(button).toHaveAttribute("aria-busy", "false");
   });
 
-  it("読めなかったら(サーバにもない・通信の失敗等)、何枚目の画像をダウンロードできなかったかを、注意の印を付けて、すぐ読み上げる囲みに出す", async () => {
+  it("読めなかったら(サーバにもない・通信の失敗等)、何枚目の画像をダウンロードできなかったかと、後で試すことを、注意の印を付けて、すぐ読み上げる囲みに出す", async () => {
     vi.mocked(loadImageToSave).mockResolvedValue(undefined);
     await selected();
     await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
-    await expect.element(alert).toHaveTextContent("画像2をダウンロードできませんでした。");
+    await expect.element(alert).toHaveTextContent(failedText(2));
     expect(leadingWarning(alert.element().firstElementChild!)).not.toBeNull();
     expect(saveImage).not.toHaveBeenCalled();
   });
@@ -490,7 +493,7 @@ describe("ダウンロード(カードを選んでいる間)", () => {
       vi.mocked(loadImageToSave).mockResolvedValue(undefined);
       const rendered = await selected();
       await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
-      await expect.element(alert).toHaveTextContent("画像2をダウンロードできませんでした。");
+      await expect.element(alert).toHaveTextContent(failedText(2));
       return rendered;
     }
 
@@ -513,7 +516,7 @@ describe("ダウンロード(カードを選んでいる間)", () => {
       const all = images(3);
       const { rerender } = await failed();
       await rerender({ images: [all[1], all[2]] });
-      await expect.element(alert).toHaveTextContent("画像1をダウンロードできませんでした。");
+      await expect.element(alert).toHaveTextContent(failedText(1));
       await rerender({ images: [all[2]] });
       await expect.element(alert).toBeEmptyDOMElement();
     });
