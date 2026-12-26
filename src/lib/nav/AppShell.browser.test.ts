@@ -75,11 +75,14 @@ afterEach(async () => {
   await mark.settled();
 });
 
-// 上の列の下端より下から始まるか(上の列の裏に隠れないか)
-function expectBelowHeader(element: Element) {
-  expect(element.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-    header.element().getBoundingClientRect().bottom,
-  );
+// 上の列の下端より下から始まるか(上の列の裏に隠れないか)。
+// サイドバーは、上の列の高さが変わったという知らせ(ResizeObserver)を受けて、少し後に動くため、待つ
+async function expectBelowHeader(element: Element) {
+  await expect
+    .poll(
+      () => element.getBoundingClientRect().top - header.element().getBoundingClientRect().bottom,
+    )
+    .toBeGreaterThanOrEqual(0);
 }
 
 // サイドバーの列(サイドバーを包み、幅を変えて開け閉めする所)
@@ -392,7 +395,7 @@ describe("長い名前", () => {
     expect(header.element().getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
       expandButton.element().getBoundingClientRect().bottom,
     );
-    expectBelowHeader(content.element());
+    await expectBelowHeader(content.element());
   });
 
   it("広げて上の列が高くなったら、ページの上で隠れる高さも、その高さにする", async () => {
@@ -415,7 +418,7 @@ describe("長い名前", () => {
     await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
     scrollPageTo(1000);
     await expect.poll(() => window.scrollY).toBe(1000);
-    expectBelowHeader(sidebar.element());
+    await expectBelowHeader(sidebar.element());
   });
 
   it("広げたままサイドバーを引き出しても、上の列の下から出す", async () => {
@@ -423,7 +426,7 @@ describe("長い名前", () => {
     await expandButton.click();
     await menuButton.click();
     await expect.element(sidebar).toBeVisible();
-    expectBelowHeader(sidebar.element());
+    await expectBelowHeader(sidebar.element());
   });
 });
 
@@ -461,7 +464,7 @@ describe("狭い画面", () => {
     await show();
     await menuButton.click();
     await expect.element(sidebar).toBeVisible();
-    expectBelowHeader(sidebar.element());
+    await expectBelowHeader(sidebar.element());
     await menuButton.click();
     await expect.element(sidebar).not.toBeVisible();
   });
