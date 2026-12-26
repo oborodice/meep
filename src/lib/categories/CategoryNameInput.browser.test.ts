@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
@@ -104,6 +104,39 @@ it(`名前は ${MAX_CATEGORY_NAME_LENGTH} 文字より先は打てない`, async
   await expect.element(nameInput).toHaveAttribute("maxlength", String(MAX_CATEGORY_NAME_LENGTH));
   await userEvent.keyboard("あ".repeat(MAX_CATEGORY_NAME_LENGTH + 5));
   await expect.element(nameInput).toHaveValue("あ".repeat(MAX_CATEGORY_NAME_LENGTH));
+});
+
+describe("名前の長さの上限の知らせ", () => {
+  const LIMIT = `名前は${MAX_CATEGORY_NAME_LENGTH}文字までです。`;
+  const notice = page.getByRole("status");
+
+  it("上限の1文字手前から出し、入力欄の説明にする。短くしたら消す", async () => {
+    await show();
+    await nameInput.fill("あ".repeat(MAX_CATEGORY_NAME_LENGTH - 2));
+    await expect.element(notice).toBeEmptyDOMElement();
+    await expect.element(nameInput).not.toHaveAttribute("aria-describedby");
+    await userEvent.keyboard("あ");
+    await expect.element(notice).toHaveTextContent(LIMIT);
+    await expect.element(nameInput).toHaveAccessibleDescription(LIMIT);
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(notice).toBeEmptyDOMElement();
+    await expect.element(nameInput).not.toHaveAttribute("aria-describedby");
+  });
+
+  // 貼り付けと同じく、まとめて入れる
+  it.each([
+    ["長い名前", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 10), MAX_CATEGORY_NAME_LENGTH],
+    [
+      "終わりの絵文字(2文字と数える)だけが入りきらない名前",
+      `${"あ".repeat(MAX_CATEGORY_NAME_LENGTH - 1)}🎉`,
+      MAX_CATEGORY_NAME_LENGTH - 1,
+    ],
+  ])("%sを貼り付けて切れたときも出す", async (_, pasted, kept) => {
+    await show();
+    document.execCommand("insertText", false, pasted);
+    await expect.element(nameInput).toHaveValue("あ".repeat(kept));
+    await expect.element(notice).toHaveTextContent(LIMIT);
+  });
 });
 
 it("変換中の Enter(変換の確定)では、終えない", async () => {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
+import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { emulateMedia, holdMouseDown } from "../../test/chromium";
 import { contrastOver, contrastWithBackground, cssColor, lineColor } from "../../test/color";
 import { isOneLine } from "../../test/one-line";
@@ -416,6 +417,43 @@ describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput
     await expect.element(nameInput).not.toBeInTheDocument();
     await expect.element(shopping).not.toHaveFocus();
   });
+});
+
+it("名前の上限の知らせは、入力欄のすぐ下に重ねて出し、下の行を動かさず、押すのも邪魔しない", async () => {
+  fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+  await render(Sidebar, { onnavigate: () => {} });
+  await userEvent.click(actionsOf("買い物"), { force: true });
+  const work = page.getByRole("link", { name: "仕事" });
+  const before = work.element().getBoundingClientRect();
+  await nameInput.fill("あ".repeat(MAX_CATEGORY_NAME_LENGTH));
+  const notice = page.getByText(`名前は${MAX_CATEGORY_NAME_LENGTH}文字までです。`);
+  await expect.element(notice).toBeVisible();
+  const box = notice.element().getBoundingClientRect();
+  expect(work.element().getBoundingClientRect()).toEqual(before);
+  expect(box.top).toBeCloseTo(nameInput.element().getBoundingClientRect().bottom, 0);
+  expect(box.left).toBeCloseTo(nameInput.element().getBoundingClientRect().left, 0);
+  expect(
+    work
+      .element()
+      .contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)),
+  ).toBe(true);
+  // 下の行より手前に描く(押しを通すと、一番手前の要素として見つからないため、少しの間だけ受けさせて確かめる)
+  (notice.element() as HTMLElement).style.pointerEvents = "auto";
+  expect(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)).toBe(
+    notice.element(),
+  );
+});
+
+it("画面の下の端にある行を名前の入力欄に変えても、名前の上限の知らせが画面に入る", async () => {
+  fakeCategories.list = Array.from({ length: 60 }, (_, i) => category(`c${i}`, `カテゴリ${i}`));
+  await render(Sidebar, { onnavigate: () => {} });
+  const rename = actionsOf("カテゴリ30").element() as HTMLElement;
+  rename.closest("li")!.scrollIntoView({ block: "end" });
+  rename.click();
+  await nameInput.fill("あ".repeat(MAX_CATEGORY_NAME_LENGTH));
+  const notice = page.getByText(`名前は${MAX_CATEGORY_NAME_LENGTH}文字までです。`);
+  await expect.element(notice).toBeVisible();
+  expect(notice.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight);
 });
 
 describe("カテゴリの名前の変更と削除のボタン", () => {
