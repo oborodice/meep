@@ -793,6 +793,120 @@ describe("広い画面", () => {
     expect(getComputedStyle(overlay().element()).backgroundColor).toBe(cssColor("transparent"));
   });
 
+  describe("カテゴリが多く、サイドバーに収まらないとき", () => {
+    const many = Array.from({ length: 40 }, (_, i) => category(`c${i}`, `カテゴリ${i}`));
+    const boxOf = (name: string) =>
+      page.getByRole("link", { name, exact: true }).element().getBoundingClientRect();
+    // サイドバーの、行が見える範囲に、行がすっかり入っているか
+    const isShown = (name: string) =>
+      boxOf(name).top >= header.element().getBoundingClientRect().bottom &&
+      boxOf(name).bottom <= innerHeight;
+
+    it("開いたカテゴリの行を、カテゴリを読み終えたら、下の端に見える所まで出す(読み込み直したとき)。ページは動かさない", async () => {
+      fakeRoute.current = categoryRoute("c35");
+      await show("3000px");
+      fakeCategories.list = many;
+      await expect.element(page.getByRole("link", { name: "カテゴリ35" })).toBeInTheDocument();
+      await expect.poll(() => boxOf("カテゴリ35").bottom).toBeCloseTo(innerHeight, 0);
+      expect(scrollY).toBe(0);
+      // 最初の Tab は、ふだんどおり「メモへ移動」を選ぶ
+      await userEvent.tab();
+      await expect.element(page.getByRole("link", { name: "メモへ移動" })).toHaveFocus();
+    });
+
+    it("同じ画面のまま履歴が戻っても(大きく見る画面を閉じた等)、動かさない", async () => {
+      fakeCategories.list = many;
+      fakeRoute.current = categoryRoute("c35");
+      await show();
+      await expect.poll(() => isShown("カテゴリ35")).toBe(true);
+      column().scrollTop = 0;
+      fakeRoute.current = categoryRoute("c35");
+      await quietPeriod();
+      expect(column().scrollTop).toBe(0);
+    });
+
+    it("ゴミ箱の行も、カテゴリを読み終えてから見える所に出す(読み込み直したとき)", async () => {
+      fakeCategories.loaded = false;
+      fakeRoute.current = TRASH;
+      await show();
+      await expect.element(page.getByRole("link", { name: "ゴミ箱" })).toBeInTheDocument();
+      Object.assign(fakeCategories, { list: many, loaded: true });
+      await expect.element(page.getByRole("link", { name: "カテゴリ35" })).toBeInTheDocument();
+      await expect.poll(() => isShown("ゴミ箱")).toBe(true);
+    });
+
+    // 見ているカテゴリが消えて、全てのメモに移る(ほかの端末で消された等)
+    const leaveDeleted = () => {
+      fakeCategories.list = many.filter(({ id }) => id !== "c35");
+      fakeRoute.current = ALL;
+    };
+
+    it("ほかの行の名前を書いている間に画面が移っても、書いている欄が見えなくなるようには動かさない", async () => {
+      fakeCategories.list = many;
+      fakeRoute.current = categoryRoute("c35");
+      await show();
+      await expect.poll(() => isShown("カテゴリ35")).toBe(true);
+      await userEvent.click(page.getByRole("button", { name: "「カテゴリ33」の名前を変更" }), {
+        force: true,
+      });
+      const field = page.getByRole("textbox", { name: "カテゴリの名前" });
+      await expect.element(field).toHaveFocus();
+      const before = column().scrollTop;
+      leaveDeleted();
+      await expect.element(title).toHaveTextContent("全てのメモ");
+      await quietPeriod();
+      expect(column().scrollTop).toBe(before);
+    });
+
+    it("狭い画面で開いてから、広い画面にしたときも出す", async () => {
+      await setViewport(NARROW);
+      fakeCategories.list = many;
+      fakeRoute.current = categoryRoute("c35");
+      await show();
+      await setViewport(WIDE);
+      await expect.poll(() => isShown("カテゴリ35")).toBe(true);
+    });
+
+    it("上に隠れた行に移ったら、上の端に見える所まで動かす", async () => {
+      fakeCategories.list = many;
+      fakeRoute.current = categoryRoute("c35");
+      await show();
+      await expect.poll(() => isShown("カテゴリ35")).toBe(true);
+      expect(isShown("カテゴリ10")).toBe(false);
+      fakeRoute.current = categoryRoute("c10");
+      const headerBottom = header.element().getBoundingClientRect().bottom;
+      await expect.poll(() => boxOf("カテゴリ10").top).toBeCloseTo(headerBottom, 0);
+    });
+
+    it("見えていないカテゴリに移ったら(戻る等)、その行を見える所に出す。見えている行に移っても、動かさない", async () => {
+      fakeCategories.list = many;
+      await show();
+      expect(isShown("カテゴリ35")).toBe(false);
+      fakeRoute.current = categoryRoute("c35");
+      await expect.poll(() => isShown("カテゴリ35")).toBe(true);
+      const before = boxOf("カテゴリ35").top;
+      fakeRoute.current = categoryRoute("c33");
+      await expect
+        .element(page.getByRole("link", { name: "カテゴリ33" }))
+        .toHaveAttribute("aria-current", "page");
+      expect(boxOf("カテゴリ35").top).toBe(before);
+    });
+
+    it("今のカテゴリの名前がほかで変わっても、サイドバーを動かさない(見ている所・名前を書いている欄がずれないように)", async () => {
+      fakeCategories.list = many;
+      await show();
+      fakeRoute.current = categoryRoute("c35");
+      await expect.poll(() => isShown("カテゴリ35")).toBe(true);
+      column().scrollTop = 0;
+      fakeCategories.list = many.map((item) =>
+        item.id === "c35" ? { ...item, name: "新しい名前" } : item,
+      );
+      await expect.element(title).toHaveTextContent("新しい名前");
+      await quietPeriod();
+      expect(column().scrollTop).toBe(0);
+    });
+  });
+
   it("閉じたら、サイドバーの中は Tab で選べない", async () => {
     await show();
     await menuButton.click();
