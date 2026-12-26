@@ -31,4 +31,4 @@ When a package with an install script isn't listed there, whether you add it or 
 
 - Leave `npm audit fix --force` and `overrides` alone: the remaining advisories are in build-only tools and wait for their parents to update (`npm audit fix --force` would downgrade `vite-plugin-pwa`).
 - Keep `workbox-*` at the version of the `workbox-build` that `vite-plugin-pwa` uses, and raise them together.
-- Raise the versions in `mise.toml` by hand; Dependabot doesn't cover them.
+- Raise the versions in `mise.toml` by hand, and with them the version of mise itself, which each `jdx/mise-action` step in `.github/workflows/` names; Dependabot covers neither.

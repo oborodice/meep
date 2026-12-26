@@ -39,6 +39,9 @@ jobs:
           fi
       # 手元と同じ版の Node を入れる(mise.toml)
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        # mise の版も固定する。Dependabot は上げないので、使っている全部を手で上げる(docs/DEPENDENCIES.md)
+        with:
+          version: 2026.12.12
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
@@ -69,6 +72,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.12
       # テスト用の Chromium も、postinstall で入る
       - run: npm ci
       # 日本語のフォントを入れる(ブラウザのテストは、「あ」の幅で折り返しを測るため。
