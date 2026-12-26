@@ -165,6 +165,19 @@ describe("やり直し", () => {
     expect(textarea.selectionStart).toBe(3);
   });
 
+  it("何回分かを取り消してやり直した後も、1回ずつ取り消せる", async () => {
+    await userEvent.keyboard("a{Enter}b");
+    history.undo();
+    history.undo();
+    history.redo();
+    history.redo();
+    expect(textarea.value).toBe("a\nb");
+    history.undo();
+    expect(textarea.value).toBe("a\n");
+    history.undo();
+    expect(textarea.value).toBe("a");
+  });
+
   it("取り消した後に打つと、やり直せなくなる", async () => {
     await userEvent.keyboard("abc");
     history.undo();
@@ -172,6 +185,38 @@ describe("やり直し", () => {
     expect(history.canRedo).toBe(false);
     history.redo();
     expect(textarea.value).toBe("x");
+  });
+
+  it("取り消した後に、空の欄で Backspace を押しても、やり直せる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await userEvent.keyboard("{Backspace}");
+    expect([history.canUndo, history.canRedo]).toEqual([false, true]);
+    history.redo();
+    expect(textarea.value).toBe("abc");
+  });
+
+  it("打って消した(何も変わらない1回分が続いている)すぐ後にやり直して、続けて打っても、やり直した所に戻せる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await userEvent.keyboard("x{Backspace}");
+    history.redo();
+    await userEvent.keyboard("d");
+    history.undo();
+    expect(textarea.value).toBe("abc");
+  });
+
+  it("取り消した後に、変換を始めてやめても、やり直せる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await startComposing("に");
+    expect(history.canRedo).toBe(false);
+    await startComposing("");
+    await settle();
+    expect(textarea.value).toBe("");
+    expect([history.canUndo, history.canRedo]).toEqual([false, true]);
+    history.redo();
+    expect(textarea.value).toBe("abc");
   });
 });
 
@@ -250,6 +295,16 @@ describe("履歴を消す", () => {
     expect([history.canUndo, history.canRedo]).toEqual([false, false]);
   });
 
+  it("打っている途中に消しても、続けて打ったときに、消した履歴を戻さない", async () => {
+    // 改行で区切られた1回分がある後に、打って消し、1回分が続いているまま、本文を空にしておく
+    await userEvent.keyboard("a{Enter}{Backspace}{Backspace}bc{Backspace}{Backspace}");
+    history.clear();
+    await userEvent.keyboard("x");
+    history.undo();
+    expect(textarea.value).toBe("");
+    expect(history.canUndo).toBe(false);
+  });
+
   it("本文がほかから書き換えられたと知らされたら、消す(前の本文に戻して、その変更を黙って消さないように)", async () => {
     await userEvent.keyboard("abc");
     textarea.value = "ほかの端末の本文";
@@ -269,5 +324,6 @@ describe("履歴を消す", () => {
     await userEvent.keyboard("!");
     history.undo();
     expect(textarea.value).toBe("ほかの端末の本文");
+    expect(history.canUndo).toBe(false);
   });
 });

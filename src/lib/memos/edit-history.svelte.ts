@@ -32,14 +32,26 @@ const CARET_KEYS = new Set([
 
 type Snapshot = { value: string; start: number; end: number };
 
+// 今、打っている1回分
+type Entry = {
+  // 打つ前の本文とカーソル、取り消し・やり直しの履歴
+  before: Snapshot;
+  undo: Snapshot[];
+  redo: Snapshot[];
+  // 次の入力の後で区切るか(改行・貼り付け等)
+  closeAfter: boolean;
+};
+
+function withLatest(snapshots: Snapshot[], latest: Snapshot): Snapshot[] {
+  return [...snapshots, latest].slice(-MAX_UNDO_STEPS);
+}
+
 export class EditHistory {
   #undo = $state.raw<Snapshot[]>([]);
   #redo = $state.raw<Snapshot[]>([]);
   #textarea: HTMLTextAreaElement | undefined;
-  // 今、打っている1回分が続いているか(続いている間は、新しく覚えない)
-  #open = false;
-  // 今の1回分を、次の入力の後で区切るか(改行・貼り付け等)
-  #closeAfter = false;
+  // 続いている間は、新しく覚えない。区切ると、なくなる
+  #entry: Entry | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   // 最後に見た本文。ほかから書き換えられたか(ほかの端末からの変更・追加した後に空にした)を見分ける
   #known = "";
@@ -66,17 +78,14 @@ export class EditHistory {
       if (textarea.value !== this.#known) this.clear();
       const alone = STANDALONE_INPUTS.has(e.inputType);
       if (alone) this.#close();
-      if (!this.#open) {
-        this.#push(this.#snapshot());
-        this.#redo = [];
-        this.#open = true;
-      }
-      if (alone) this.#closeAfter = true;
+      this.#entry ??= this.#newEntry();
+      this.#entry.closeAfter = alone;
     };
     const oninput = () => {
       this.#known = textarea.value;
+      this.#record();
       clearTimeout(this.#timer);
-      if (this.#closeAfter) this.#close();
+      if (this.#entry?.closeAfter) this.#close();
       else this.#timer = setTimeout(() => this.#close(), PAUSE_MS);
     };
     // 日本語を確定したら区切る。確定の直後に、確定した文字を入れ直すブラウザがある(Safari と聞いている。確かめていない)ため、
@@ -127,7 +136,7 @@ export class EditHistory {
     this.#close();
     const last = this.#redo.at(-1);
     if (!last) return;
-    this.#push(this.#snapshot());
+    this.#undo = withLatest(this.#undo, this.#snapshot());
     this.#redo = this.#redo.slice(0, -1);
     this.#restore(last);
   }
@@ -157,8 +166,23 @@ export class EditHistory {
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  #push(snapshot: Snapshot): void {
-    this.#undo = [...this.#undo, snapshot].slice(-MAX_UNDO_STEPS);
+  #newEntry(): Entry {
+    return {
+      before: this.#snapshot(),
+      undo: this.#undo,
+      redo: this.#redo,
+      closeAfter: false,
+    };
+  }
+
+  // 今の1回分を履歴に入れる。本文が打つ前と同じなら(空の欄で Backspace・変換をやめた等)、履歴も打つ前のままにする
+  // (何も戻さない1回を作らず、やり直しも消さないように)
+  #record(): void {
+    const entry = this.#entry;
+    if (!entry) return;
+    const changed = this.#textarea!.value !== entry.before.value;
+    this.#undo = changed ? withLatest(entry.undo, entry.before) : entry.undo;
+    this.#redo = changed ? [] : entry.redo;
   }
 
   #snapshot(): Snapshot {
@@ -168,7 +192,6 @@ export class EditHistory {
 
   #close(): void {
     clearTimeout(this.#timer);
-    this.#open = false;
-    this.#closeAfter = false;
+    this.#entry = undefined;
   }
 }
