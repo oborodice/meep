@@ -14,7 +14,8 @@ export interface Shell {
   read(command: string, args: string[], cwd?: string): string;
   // 出力を画面に出したまま動かし、成功したかを返す
   run(command: string, args: string[]): boolean;
-  // 成功したかだけを知る(失敗が答えの1つであるコマンド: ref があるか、印を付けられたか)。出力は捨てる
+  // 成功したかだけを知る(失敗が答えの1つであるコマンド: ref があるか)。出力は捨てる。
+  // 途中で止められたのも失敗に見えるので、Ctrl-C ですぐに終わらないスクリプトは、attempt の stopped も見る
   succeeds(command: string, args: string[]): boolean;
   // 失敗が答えの1つで、出力も読むコマンド(テストを流す)
   attempt(command: string, args: string[], cwd?: string): Attempt;

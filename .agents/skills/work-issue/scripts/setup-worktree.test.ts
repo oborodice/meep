@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { main, setupWorktree } from "./setup-worktree.ts";
+import type { Shell } from "../../../../scripts/shell.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const TOP = "/repo";
@@ -146,6 +147,23 @@ it.each<[string, boolean, string[]]>([
   const shell = fake(fails);
   setupWorktree(shell, exists(), { branch: "fix", isNew, base: "main" });
   expect(shell.ran.filter((line) => [FETCH, ON_ORIGIN].includes(line))).toEqual([FETCH, ON_ORIGIN]);
+});
+
+it.each<[string, string, boolean, string[]]>([
+  ["origin のブランチを探す", ON_ORIGIN, true, []],
+  ["手元のブランチを探す", LOCAL, true, []],
+  ["前の worktree に印を付ける", LOCK, false, [PATH]],
+])("%s途中で止められれば(Ctrl-C)、答えとはみなさずに止める", (_, stoppedAt, isNew, paths) => {
+  const shell = fake(isNew ? [ON_ORIGIN, LOCAL] : []);
+  const attempt: Shell["attempt"] = (command, args) => {
+    const result = shell.attempt(command, args);
+    const stopped = [command, ...args].join(" ") === stoppedAt;
+    return stopped ? { succeeded: false, output: "", stopped } : result;
+  };
+  expect(() =>
+    setupWorktree({ ...shell, attempt }, exists(...paths), { branch: "fix", isNew, base: "main" }),
+  ).toThrow("stopped during git");
+  expect(shell.ran.at(-1)).toBe(stoppedAt);
 });
 
 it("/ を含むブランチの名前では、何もせずに止める", () => {

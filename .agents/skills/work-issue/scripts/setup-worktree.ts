@@ -35,10 +35,17 @@ interface Worktree {
   reused: boolean;
 }
 
+// git の失敗が「ない」「付けられない」という答えであるもの。途中で止められたら(Ctrl-C)、その答えと取り違えない
+function gitSucceeds(shell: Shell, top: string, ...args: string[]): boolean {
+  const { succeeded, stopped } = shell.attempt("git", ["-C", top, ...args]);
+  if (stopped) throw new Error(`stopped during git ${args.join(" ")}`);
+  return succeeded;
+}
+
 // 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、origin の中身に合わせる
 // (origin のブランチは、main に載せ直すと変わる)。先に印を付けるのは、2つのエージェントが同時に来ても、片方だけが通るようにするため
 function reuseWorktree(shell: Shell, top: string, path: string, branch: string): void {
-  if (!shell.succeeds("git", ["-C", top, "worktree", "lock", "--reason", LOCK_REASON, path])) {
+  if (!gitSucceeds(shell, top, "worktree", "lock", "--reason", LOCK_REASON, path)) {
     throw new Error(
       `${path} is locked: another agent is using it. If none is, run: git worktree unlock ${path}`,
     );
@@ -87,12 +94,12 @@ export function setupWorktree(
 
   const top = mainCheckout(shell);
   const path = worktreePath(top, branch);
-  const gitSucceeds = (...args: string[]) => shell.succeeds("git", ["-C", top, ...args]);
   fetchOrigin(shell);
-  const onOrigin = gitSucceeds("rev-parse", "-q", "--verify", `refs/remotes/origin/${branch}`);
+  const succeeds = (...args: string[]) => gitSucceeds(shell, top, ...args);
+  const onOrigin = succeeds("rev-parse", "-q", "--verify", `refs/remotes/origin/${branch}`);
   if (
     isNew &&
-    (exists(path) || onOrigin || gitSucceeds("show-ref", "-q", "--verify", `refs/heads/${branch}`))
+    (exists(path) || onOrigin || succeeds("show-ref", "-q", "--verify", `refs/heads/${branch}`))
   ) {
     throw new Error(`${branch} is already taken (worktree or branch); pick another name`);
   }
