@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
-import { cssColor, isErrorColor } from "../../test/color";
+import { emulateMedia } from "../../test/chromium";
+import { contrastOver, cssColor, isErrorColor } from "../../test/color";
 import { drawingOf } from "../../test/drawing";
 import { placement, spinner } from "../../test/placement";
 import { pressArea } from "../../test/press-area";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { isUpsideDown } from "../../test/upside-down";
+import { animationsDone } from "../../test/wait";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -127,6 +129,84 @@ it.each([
     expectPressedAroundIcon(32);
   },
 );
+
+// ボタンの周りに、ぼかさずに広げた影(線の下に敷く面)。なければ undefined。
+// 影の書き方は「色 x y ぼかし 広がり」。daisyUI のボタンの影と、何も描かない影も並ぶため、広がりのあるもの(内側の影 inset は除く)を選ぶ
+function underlay(): { color: string; spread: number } | undefined {
+  const { boxShadow } = getComputedStyle(button.element());
+  const found = boxShadow.match(/(\S+\([^)]*\)) 0px 0px 0px ([1-9]\d*)px(?! inset)/);
+  return found ? { color: found[1], spread: Number(found[2]) } : undefined;
+}
+
+// 写真の上に出る線は、写真の色によっては見えないため、線の内と外に、線と見分けられる色を敷いてある
+it.each([
+  ["light", "押せるとき", {}],
+  ["dark", "押せるとき", {}],
+  ["light", "待っている間", { busy: true, inactive: true }],
+  ["dark", "待っている間", { busy: true, inactive: true }],
+])(
+  "thumbnail の形では、キーボードで選んだときの線の両側に、線との比が3以上の面を敷く(%s のテーマ、%s)",
+  async (theme, _, props) => {
+    document.documentElement.dataset.theme = theme;
+    await show({ variant: "thumbnail", ...props });
+    await userEvent.tab();
+    await expect.element(button).toHaveFocus();
+    await animationsDone(button.element());
+    const { outlineColor, outlineOffset, outlineStyle, outlineWidth } = getComputedStyle(
+      button.element(),
+    );
+    expect(outlineStyle).toBe("solid");
+    expect(parseFloat(outlineOffset)).toBeGreaterThan(0);
+    const { color, spread } = underlay()!;
+    expect(contrastOver(outlineColor, [color])).toBeGreaterThanOrEqual(3);
+    expect(spread).toBeGreaterThan(parseFloat(outlineOffset) + parseFloat(outlineWidth));
+  },
+);
+
+it.each([
+  ["押せるとき", {}],
+  ["待っている間", { busy: true, inactive: true }],
+])(
+  "thumbnail の形では、ハイコントラストの表示でも、キーボードで選んだときの線は、丸の地の色の上に出て見分けられる(影は消えるため。%s)",
+  async (_, props) => {
+    await emulateMedia([{ name: "forced-colors", value: "active" }]);
+    await show({ variant: "thumbnail", ...props });
+    await userEvent.tab();
+    await expect.element(button).toHaveFocus();
+    await animationsDone(button.element());
+    const { outlineColor, outlineOffset, outlineStyle, outlineWidth, backgroundColor } =
+      getComputedStyle(button.element());
+    expect(outlineStyle).toBe("solid");
+    // 線の外の端が、丸からはみ出さない
+    expect(parseFloat(outlineOffset) + parseFloat(outlineWidth)).toBeLessThanOrEqual(0);
+    // 下の写真が、線に似た色でも見える(地の色が透けない)
+    expect(contrastOver(outlineColor, [outlineColor, backgroundColor])).toBeGreaterThanOrEqual(3);
+  },
+);
+
+// 写真の色は分からないため、印に一番似た色(明るいテーマでは黒、暗いテーマでは白)の写真で測る
+it.each([
+  ["light", "black"],
+  ["dark", "white"],
+])(
+  "thumbnail の形では、待っている間の印は、写真の色によらず見える(比が3以上。%s のテーマで、%s の写真)",
+  async (theme, photo) => {
+    document.documentElement.dataset.theme = theme;
+    await show({ variant: "thumbnail", busy: true, inactive: true });
+    await animationsDone(button.element());
+    const { backgroundColor } = getComputedStyle(button.element());
+    const { color } = getComputedStyle(spinner(button.element())!);
+    expect(contrastOver(color, [photo, backgroundColor])).toBeGreaterThanOrEqual(3);
+  },
+);
+
+it("thumbnail の形では、マウスで押しただけのときは、線の面を敷かない", async () => {
+  await show({ variant: "thumbnail" });
+  await userEvent.click(button);
+  await expect.element(button).toHaveFocus();
+  await animationsDone(button.element());
+  expect(underlay()).toBeUndefined();
+});
 
 describe("viewer の形(大きく見る画面の暗い背景の上でも見えるよう、地の色のある丸)", () => {
   const drawn = async () => {
