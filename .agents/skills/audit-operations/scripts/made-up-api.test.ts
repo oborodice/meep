@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { main, type RunCf } from "./made-up-api.ts";
-import { CF_ENV, readAccount, REAL_CF } from "./stand-in.ts";
+import { CF_ENV, readAccount, REAL_CF, writeAccount } from "./stand-in.ts";
 
 const COMMIT = "0123456789abcdef";
 let folder: string;
@@ -184,6 +184,8 @@ it("作った Worker・D1・R2 を、次のデプロイまで覚え、ないも�
     databases: ["meep-work", "meep"],
     buckets: ["meep-images"],
     deployed: COMMIT,
+    deployments: 2,
+    lastDeployedFrom: "wrangler",
   });
 });
 
@@ -203,6 +205,21 @@ it("出した版は、本番に出す呼び出しが届いたときだけ、取�
   expect(await deployedAfter("POST", "/deployments", {})).toBe("fedcba");
   checkOut("abcdef");
   expect(await deployedAfter("PUT", "", worker({ bindings: [] }))).toBe("abcdef");
+});
+
+it("Worker を最後に変えたものは、account.json に書いたとおりに答え、デプロイすると cf に戻る", async () => {
+  const service = "workers/services/meep";
+  const from = (lastDeployedFrom: string) => ({
+    default_environment: {
+      script: expect.objectContaining({ last_deployed_from: lastDeployedFrom }),
+    },
+  });
+  writeAccount(folder, { ...readAccount(folder), workers: ["meep"], lastDeployedFrom: "api" });
+  await deploying(async (ask) => {
+    expect(await ask("GET", service)).toEqual(from("api"));
+    await ask("POST", "workers/scripts/meep/deployments", {});
+    expect(await ask("GET", service)).toEqual(from("wrangler"));
+  });
 });
 
 function onlyFile(): FormData {

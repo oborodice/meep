@@ -52,6 +52,10 @@ export interface Account {
   buckets: string[];
   // デプロイした版のコミット
   deployed: string | null;
+  // デプロイした回数。最後のデプロイの ID を決める
+  deployments: number;
+  // Worker を最後に変えたもの。api にすると、本物の cf deploy が、上書きしてよいかを聞く
+  lastDeployedFrom: "wrangler" | "api";
 }
 const accountFile = (folder: string) => join(folder, "account.json");
 // リポジトリの写し。どのコマンドも、ここで動く
@@ -61,7 +65,14 @@ export const stateFolder = (folder: string, database: string) => join(folder, "a
 export const commandsFile = (folder: string) => join(folder, "commands.txt");
 
 export function readAccount(folder: string): Account {
-  const empty = { workers: [], databases: [], buckets: [], deployed: null };
+  const empty: Account = {
+    workers: [],
+    databases: [],
+    buckets: [],
+    deployed: null,
+    deployments: 0,
+    lastDeployedFrom: "wrangler",
+  };
   if (!existsSync(accountFile(folder))) return empty;
   return { ...empty, ...JSON.parse(readFileSync(accountFile(folder), "utf8")) };
 }
@@ -83,7 +94,7 @@ function runWithRealCommands(folder: string, args: string[], shell: Shell): bool
 // sh に渡す1行の中で、1つの引数として読ませる
 export const quoted = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
-// 動かすコマンドの問いに、No と答えるシェル。cf は、端末でないか CI なら聞かずに進むため、script コマンドで端末につなぐ。
+// 動かすコマンドの問いに、No と答えるシェル。cf は、端末でないか CI なら聞かずに進むか止まるため、script コマンドで端末につなぐ。
 // 問いの前に打った n は答えにならないため、コマンドが終わるまで打ち続ける
 function answeringNo(shell: Shell): Shell {
   const inTerminal = (line: string) =>
@@ -105,6 +116,10 @@ function answeringNo(shell: Shell): Shell {
 // 代わりのアカウントでの D1 の ID。できた順に振る
 export const idOf = (index: number) => `00000000-0000-4000-9000-${String(index).padStart(12, "0")}`;
 
+// 最後のデプロイの ID。デプロイのたびに変わる
+const deploymentIdOf = ({ deployments }: Account) =>
+  `00000000-0000-4000-b000-${String(deployments).padStart(12, "0")}`;
+
 function cf(folder: string, args: string[], shell: Shell): boolean {
   const account = readAccount(folder);
   const command = args.join(" ");
@@ -113,7 +128,14 @@ function cf(folder: string, args: string[], shell: Shell): boolean {
     console.log(JSON.stringify(databases.filter(({ name }) => name.includes(args[3]!))));
     return true;
   }
-  if (command.startsWith("d1 migrations apply ")) {
+  if (command.startsWith("workers deployments list --worker ")) {
+    // 本物と同じ番号で断る
+    if (!account.workers.includes(args[4]!))
+      throw new Error('{"error":{"errors":[{"code":10007}]}}');
+    console.log(JSON.stringify({ deployments: [{ id: deploymentIdOf(account) }] }));
+    return true;
+  }
+  if (/^d1 migrations (apply|list) /.test(command)) {
     const database = account.databases.find((_, i) => idOf(i) === args[3]);
     if (!database) throw new Error(`No D1 database has the ID ${args[3]}`);
     const local = ["--local", "--persist-to", stateFolder(folder, database)];

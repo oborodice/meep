@@ -80,7 +80,7 @@ function environment(folder: string): Record<string, string | undefined> {
 }
 
 export type Run = (args: string[], cwd: string, env: Record<string, string | undefined>) => number;
-// 問いには答えない(cf は、端末でなければ Yes とみなして進む。--answer-no は、stand-in.ts が端末につなぐ)
+// 問いには答えない(cf は、端末でなければ、多くの問いを Yes とみなして進む。--answer-no は、stand-in.ts が端末につなぐ)
 const npm: Run = (args, cwd, env) =>
   spawnSync("npm", args, { cwd, env, stdio: ["ignore", "inherit", "inherit"] }).status ?? 1;
 
