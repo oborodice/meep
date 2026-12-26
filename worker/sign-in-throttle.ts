@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, lte, ne, notExists, sql, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { HOUR_MS, MINUTE_MS } from "#shared/time";
+import { HOUR_MS, MINUTE_MS, SECOND_MS } from "#shared/time";
 import { signInAttempts } from "./schema";
 import { ALL_SOURCES } from "./source-key";
 
@@ -83,7 +83,7 @@ export async function takeAttempt(
     .from(signInAttempts)
     .where(inArray(signInAttempts.key, keys));
   // 書き込みと読むまでの間に、期限が過ぎていることがある。そのときも 0 にせず、すぐ試し直せる1秒にする
-  return { lockRemaining: Math.max(1000, ...rows.map((row) => row.lockedUntil - now)) };
+  return { lockRemaining: Math.max(SECOND_MS, ...rows.map((row) => row.lockedUntil - now)) };
 }
 
 // 成功したら、取った枠を返す(合っていた試みは、失敗ではないため)。この枠で止めた行は、止めるのもやめる。

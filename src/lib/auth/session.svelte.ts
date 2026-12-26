@@ -1,5 +1,6 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
+import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { reloadPage } from "../reload";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 
@@ -81,8 +82,8 @@ export const session = {
       if (response.status === OUTDATED_STATUS) return { kind: "outdated" };
       if (response.status === 429) {
         // サーバが返す残りの秒数(Retry-After)を、分に切り上げる
-        const seconds = Number(response.headers.get("retry-after"));
-        return { kind: "locked", minutes: Math.max(1, Math.ceil(seconds / 60)) };
+        const lockedMs = Number(response.headers.get("retry-after")) * SECOND_MS;
+        return { kind: "locked", minutes: Math.max(1, Math.ceil(lockedMs / MINUTE_MS)) };
       }
       return { kind: "failed" };
     } catch (error) {

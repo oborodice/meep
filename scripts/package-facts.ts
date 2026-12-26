@@ -2,6 +2,7 @@
 // 合うかどうかは決めない: 値からは分からない条件もあり、読んで判断する
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
+import { DAY_MS } from "#shared/time";
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
 import { realShell, type Shell } from "./shell.ts";
@@ -88,8 +89,6 @@ export function cooldownDays(dependabotYaml: string): number {
   const npm = config.updates?.find((u) => u["package-ecosystem"] === "npm");
   return npm?.cooldown?.["default-days"] ?? 0;
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // 出てから days 日が過ぎた版のうち、いちばん新しい版 (x.y.z の数で比べる)。プレリリース (1.0.0-beta など) は除く
 export function newestPastCooldown(

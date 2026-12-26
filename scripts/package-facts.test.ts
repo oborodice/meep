@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { DAY_MS } from "#shared/time";
 import {
   cooldownDays,
   githubRepo,
@@ -130,7 +131,7 @@ describe("cooldownDays", () => {
 
 describe("newestPastCooldown", () => {
   const now = new Date("2026-12-22T00:00:00Z");
-  const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+  const daysAgo = (n: number) => new Date(now.getTime() - n * DAY_MS).toISOString();
 
   it("出てから日数が過ぎた版のうち、いちばん新しい版を選ぶ(待っている間の新しい版は選ばない)", () => {
     const time = { "1.0.0": daysAgo(30), "1.1.0": daysAgo(10), "1.2.0": daysAgo(2) };
