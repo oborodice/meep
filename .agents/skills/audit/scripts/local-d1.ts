@@ -18,7 +18,7 @@ export function openD1(state = STATE): DatabaseSync {
         .filter((path) => path.endsWith(".sqlite") && !path.endsWith("metadata.sqlite"))
     : [];
   if (files.length !== 1) throw new Error(`Expected one local D1 in ${folder}: ${files.length}`);
-  return new DatabaseSync(join(folder, files[0]!));
+  return new DatabaseSync(join(folder, files[0]));
 }
 
 export function appliedMigrations(state = STATE): string[] {

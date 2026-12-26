@@ -110,7 +110,7 @@ function cf(folder: string, args: string[], shell: Shell): boolean {
   const command = args.join(" ");
   if (command.startsWith("d1 list --name ")) {
     const databases = account.databases.map((name, i) => ({ uuid: idOf(i), name }));
-    console.log(JSON.stringify(databases.filter(({ name }) => name.includes(args[3]!))));
+    console.log(JSON.stringify(databases.filter(({ name }) => name.includes(args[3]))));
     return true;
   }
   if (command.startsWith("d1 migrations apply ")) {

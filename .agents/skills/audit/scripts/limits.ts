@@ -72,7 +72,7 @@ export async function main(
 ): Promise<number> {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 1, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
-  const folder = join(resolve(parsed.positionals[0]!), "limits");
+  const folder = join(resolve(parsed.positionals[0]), "limits");
   mkdirSync(folder, { recursive: true });
   const failures: unknown[] = [];
   // 1ページ読めなくても、残りは出す

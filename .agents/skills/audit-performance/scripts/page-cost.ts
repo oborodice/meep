@@ -117,7 +117,7 @@ export async function startOf(
   const shown = await tab.waitForFunction((selector) => {
     return document.querySelector(selector) ? performance.now() : 0;
   }, selector);
-  const at = (await shown.jsonValue()) as number;
+  const at = await shown.jsonValue();
   await untilQuiet(tab);
   const seen = await tab.evaluate(() => {
     const { longTasks, largestPaint, shift } = window.seen!;

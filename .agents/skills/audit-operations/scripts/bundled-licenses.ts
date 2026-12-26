@@ -65,7 +65,7 @@ function compare(dir: string): void {
   const css = readFileSync(join(dir, "src/app.css"), "utf8");
   const packageOf = (path: string) => /^(?:@[^/]+\/)?[^/]+/.exec(path)![0];
   const styles = [...css.matchAll(/^@(?:import|plugin) ["']([^"'.][^"']*)["']/gm)].map(([, path]) =>
-    packageOf(path!),
+    packageOf(path),
   );
   console.log("Brought in by src/app.css");
   for (const name of new Set(styles)) {

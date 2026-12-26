@@ -79,7 +79,7 @@ export function main(args: string[], shell: Shell): number {
   const read = readArgs({}, (parsed) => parsed.positionals.length === 1, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    update(shell, read.positionals[0]!);
+    update(shell, read.positionals[0]);
     return 0;
   } catch (error) {
     printFailure(error);

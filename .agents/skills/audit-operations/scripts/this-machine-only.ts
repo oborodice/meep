@@ -14,8 +14,7 @@ Socket.prototype.connect = function (this: Socket, ...args: unknown[]) {
   // net.connect から来るときは、引数が1つの配列にまとまっている
   const [first, second] = (Array.isArray(args[0]) ? args[0] : args) as unknown[];
   // ポートとホストを並べて渡す形と、まとめて渡す形がある。ホストがなければ、localhost か、このコンピュータの中のソケット
-  const host =
-    typeof first === "object" ? (first as Partial<TcpNetConnectOpts>).host : (second as unknown);
+  const host = typeof first === "object" ? (first as Partial<TcpNetConnectOpts>).host : second;
   if (typeof host === "string" && !isThisMachine(host)) {
     writeSync(2, `Stopped: this would connect to ${host}, which isn't on this machine\n`);
     // exit では、スレッドの中だとそのスレッドしか終わらない

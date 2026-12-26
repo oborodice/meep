@@ -10,7 +10,7 @@ const benchmark = () => {
   const start = performance.now();
   let times = 0;
   while (performance.now() - start < 500) {
-    for (let i = 0; i < from.length; i++) to[i] = from[i]!;
+    for (let i = 0; i < from.length; i++) to[i] = from[i];
     times++;
   }
   return times / 10 / ((performance.now() - start) / 1000);

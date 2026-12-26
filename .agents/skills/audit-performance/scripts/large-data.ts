@@ -44,7 +44,7 @@ export const imageId = (i: number) => id(3, i);
 export const FIRST_NOT_USED = 1_000_000;
 
 function bodyOf(i: number): string {
-  const length = LENGTHS[i % LENGTHS.length]!;
+  const length = LENGTHS[i % LENGTHS.length];
   const random = randomFrom(i + 1); // 種は1以上
   let text = `メモ${i}\n${LINK}${i}\n`;
   while (text.length < length) {
@@ -105,7 +105,7 @@ export const lastSeq = ({ memos, categories }: ReturnType<typeof dataOf>): numbe
 export function statementsFor(data: ReturnType<typeof dataOf>): [sql: string, value?: string][] {
   const insert = (table: "memos" | "categories"): [string, string][] => {
     const rows = data[table];
-    const columns = Object.keys(rows[0]!);
+    const columns = Object.keys(rows[0]);
     const values = columns.map((name) => `json_extract(value, '$.${name}')`).join(", ");
     const sql = `INSERT INTO ${table} (${columns.join(", ")}) SELECT ${values} FROM json_each(?1)`;
     return Array.from({ length: Math.ceil(rows.length / CHUNK) }, (_, i) => [
