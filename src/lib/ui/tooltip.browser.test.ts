@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { chromium, holdMouseDown, moveMouseAway } from "../../test/chromium";
+import { chromium, frameOffset, holdMouseDown, moveMouseAway } from "../../test/chromium";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { focusStandIn } from "../../test/stand-in";
 import { emulateTouchScreen } from "../../test/touch";
@@ -143,7 +143,7 @@ it("指で押したときは出さない(長く押している間も)", async ()
 });
 
 function center(element: Element) {
-  const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  const frame = frameOffset();
   const box = element.getBoundingClientRect();
   return { x: frame.left + box.left + box.width / 2, y: frame.top + box.top + box.height / 2 };
 }

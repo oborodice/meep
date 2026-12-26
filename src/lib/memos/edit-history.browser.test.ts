@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
+import { chromium, frameOffset } from "../../test/chromium";
 import { commitComposition, pressKeyWhileComposing, startComposing } from "../../test/ime";
+import { textPosition } from "./card/link/text-position";
 import { EditHistory, PAUSE_MS } from "./edit-history.svelte";
 
 let textarea: HTMLTextAreaElement;
@@ -32,22 +34,39 @@ async function type(reading: string, text: string) {
   await settle();
 }
 
+// 欄の start から end までを text に置き換え、その前後に、ブラウザと同じ知らせを送る(入力の種類だけで決まる区切り方を試すため)
+function edit(inputType: string, start: number, end: number, text: string, isComposing = false) {
+  textarea.dispatchEvent(new InputEvent("beforeinput", { inputType, isComposing }));
+  textarea.setRangeText(text, start, end, "end");
+  textarea.dispatchEvent(new InputEvent("input", { inputType, isComposing }));
+}
+
 // 日本語を確定する(本物の変換の代わりに、知らせを順に送る。Chromium の本物の変換では起きない順を試すため)
 function compose(text: string) {
-  const start = textarea.selectionStart;
   textarea.dispatchEvent(new CompositionEvent("compositionstart"));
-  textarea.dispatchEvent(
-    new InputEvent("beforeinput", {
-      inputType: "insertCompositionText",
-      data: text,
-      cancelable: false,
-    }),
-  );
-  textarea.setRangeText(text, start, textarea.selectionEnd, "end");
-  textarea.dispatchEvent(
-    new InputEvent("input", { inputType: "insertCompositionText", data: text }),
-  );
+  edit("insertCompositionText", textarea.selectionStart, textarea.selectionEnd, text);
   textarea.dispatchEvent(new CompositionEvent("compositionend", { data: text }));
+}
+
+// 選んでいる文字(start から)を、本物のマウスで引きずって、to の位置に落とす
+async function dragSelection(start: number, to: number) {
+  const frame = frameOffset();
+  const field = textarea.getBoundingClientRect();
+  const point = (index: number, inside: number) => {
+    const { top, left, height } = textPosition(textarea, index);
+    return {
+      x: frame.left + field.left + left + inside,
+      y: frame.top + field.top + top + height / 2,
+    };
+  };
+  const mouse = (type: string, at: { x: number; y: number }) =>
+    chromium().send("Input.dispatchMouseEvent", { type, button: "left", clickCount: 1, ...at });
+  const from = point(start, 3);
+  await mouse("mousePressed", from);
+  // 少し動かすと、引きずり始める
+  await mouse("mouseMoved", { ...from, x: from.x + 10 });
+  await mouse("mouseMoved", point(to, 0));
+  await mouse("mouseReleased", point(to, 0));
 }
 
 // 確定の後の区切りまで、時計を進める
@@ -86,9 +105,7 @@ describe("区切り方", () => {
     "%s は、それだけで1回分にする",
     async (inputType) => {
       await userEvent.keyboard("abc");
-      textarea.dispatchEvent(new InputEvent("beforeinput", { inputType, data: "XYZ" }));
-      textarea.setRangeText("XYZ", 3, 3, "end");
-      textarea.dispatchEvent(new InputEvent("input", { inputType, data: "XYZ" }));
+      edit(inputType, 3, 3, "XYZ");
       await userEvent.keyboard("def");
       history.undo();
       expect(textarea.value).toBe("abcXYZ");
@@ -124,6 +141,37 @@ describe("区切り方", () => {
     expect(textarea.value).toBe("");
   });
 
+  it("文字を打ってすぐ変換を始めたら、途中で手が止まっても、確定までを同じ1回分にする", async () => {
+    await userEvent.keyboard("ab");
+    await startComposing("に");
+    await pause();
+    await commitComposition("日本");
+    await settle();
+    expect(textarea.value).toBe("ab日本");
+    history.undo();
+    expect(textarea.value).toBe("");
+  });
+
+  it("確定した後に続けて打った文字は、別の1回分にする", async () => {
+    await type("にほん", "日本");
+    await userEvent.keyboard("abc");
+    history.undo();
+    expect(textarea.value).toBe("日本");
+  });
+
+  it("確定のキーを押さずに次の変換を始めても、確定した所で区切る", async () => {
+    await startComposing("きょうは");
+    await commitComposition("今日は");
+    // 区切りの時計が進む前に、次の変換が始まる
+    await startComposing("は");
+    await commitComposition("晴れ");
+    await settle();
+    history.undo();
+    expect(textarea.value).toBe("今日は");
+    history.undo();
+    expect(textarea.value).toBe("");
+  });
+
   it("変換の候補を矢印キーで選んでも、そこでは区切らない(確定までを1回分にする)", async () => {
     await pressKeyWhileComposing("きょう", "ArrowDown");
     await startComposing("今日");
@@ -134,15 +182,128 @@ describe("区切り方", () => {
     expect(history.canUndo).toBe(false);
   });
 
-  it("確定の直後に、確定した文字を入れ直されても、同じ1回分に入れる(入れ直すブラウザがあるため)", async () => {
-    compose("今日は");
-    textarea.dispatchEvent(
-      new InputEvent("beforeinput", { inputType: "insertFromComposition", data: "今日は" }),
-    );
-    textarea.dispatchEvent(
-      new InputEvent("input", { inputType: "insertFromComposition", data: "今日は" }),
-    );
+  it("変換の途中で手が0.5秒止まっても区切らない(変換する前の読みに戻さないように)", async () => {
+    for (const reading of ["に", "にほ", "にほん"]) {
+      await startComposing(reading);
+      await pause();
+    }
+    await commitComposition("日本");
     await settle();
+    history.undo();
+    expect(textarea.value).toBe("");
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("打ってすぐ全部を選んで消したら、打った文字に戻せる", async () => {
+    await userEvent.keyboard("abc");
+    textarea.select();
+    await userEvent.keyboard("{Backspace}");
+    history.undo();
+    expect(textarea.value).toBe("abc");
+    history.undo();
+    expect(textarea.value).toBe("");
+  });
+
+  it("打ってすぐ全部を選んで変換を始めても、打った文字に戻せる", async () => {
+    await userEvent.keyboard("abc");
+    textarea.select();
+    await type("にほん", "日本");
+    expect(textarea.value).toBe("日本");
+    history.undo();
+    expect(textarea.value).toBe("abc");
+  });
+
+  it("カーソルの始まりが同じでも、選んだ終わりが変わっていたら区切る", async () => {
+    await userEvent.keyboard("abcd");
+    await pause();
+    textarea.setSelectionRange(0, 0);
+    await userEvent.keyboard("{Delete}");
+    textarea.select();
+    await userEvent.keyboard("{Delete}");
+    history.undo();
+    expect(textarea.value).toBe("bcd");
+    history.undo();
+    expect(textarea.value).toBe("abcd");
+  });
+
+  it("欄の中で文字を引きずって動かしたら、1回で元の場所に戻す", async () => {
+    await userEvent.keyboard("abcdef");
+    textarea.setSelectionRange(0, 2);
+    await dragSelection(0, 6);
+    await expect.poll(() => textarea.value).toBe("cdefab");
+    // 落とした後に打った文字(選ばれている「ab」と入れ替わる)は、別の1回分
+    await userEvent.keyboard("x");
+    expect(textarea.value).toBe("cdefx");
+    history.undo();
+    expect(textarea.value).toBe("cdefab");
+    history.undo();
+    expect(textarea.value).toBe("abcdef");
+    history.redo();
+    expect(textarea.value).toBe("cdefab");
+  });
+
+  it("文字を欄の外へ引きずり出したすぐ後に貼り付けたら、別の1回分にする", async () => {
+    await userEvent.keyboard("abc");
+    await pause();
+    edit("deleteByDrag", 0, 1, "");
+    edit("insertFromPaste", 0, 0, "XYZ");
+    history.undo();
+    expect(textarea.value).toBe("bc");
+    history.undo();
+    expect(textarea.value).toBe("abc");
+  });
+
+  it.each([
+    ["最後の1文字を選んで打ち替え", 2, "x"],
+    ["離れた1文字を選んで消し", 0, "{Backspace}"],
+  ])("打ってすぐ%sたら、区切る", async (_, start, keys) => {
+    await userEvent.keyboard("abc");
+    textarea.setSelectionRange(start, start + 1);
+    await userEvent.keyboard(keys);
+    history.undo();
+    expect(textarea.value).toBe("abc");
+  });
+
+  it("続けて消すときに、消す1文字をブラウザが先に選んでも、同じ1回分にする(Android のキーボードのため)", async () => {
+    const before = "あいう😀え";
+    textarea.value = before;
+    history.sync(before);
+    while (textarea.value) {
+      const end = textarea.value.length;
+      const start = end - [...textarea.value].at(-1)!.length;
+      textarea.setSelectionRange(start, end);
+      edit("deleteContentBackward", start, end, "");
+    }
+    history.undo();
+    expect(textarea.value).toBe(before);
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("確定の前に、読みを消して、確定した文字を入れ直されても、同じ1回分に入れる(Safari のため)", async () => {
+    textarea.dispatchEvent(new CompositionEvent("compositionstart"));
+    edit("insertCompositionText", 0, 0, "にほん", true);
+    await pause();
+    textarea.setSelectionRange(0, 3);
+    edit("deleteCompositionText", 0, 3, "", true);
+    edit("insertFromComposition", 0, 0, "日本", true);
+    textarea.dispatchEvent(new CompositionEvent("compositionend", { data: "日本" }));
+    await settle();
+    expect(textarea.value).toBe("日本");
+    history.undo();
+    expect(textarea.value).toBe("");
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("確定の直後に、確定した文字を入れ直されても、同じ1回分に入れる(入れ直すブラウザがあるかもしれないため)", async () => {
+    compose("にほん");
+    // 変換中の文字を選んで消し、確定した文字を入れる
+    textarea.setSelectionRange(0, 3);
+    edit("deleteCompositionText", 0, 3, "");
+    edit("insertFromComposition", 0, 0, "日本");
+    await settle();
+    await userEvent.keyboard("abc");
+    history.undo();
+    expect(textarea.value).toBe("日本");
     history.undo();
     expect(textarea.value).toBe("");
     expect(history.canUndo).toBe(false);
@@ -165,6 +326,19 @@ describe("やり直し", () => {
     expect(textarea.selectionStart).toBe(3);
   });
 
+  it("何回分かを取り消してやり直した後も、1回ずつ取り消せる", async () => {
+    await userEvent.keyboard("a{Enter}b");
+    history.undo();
+    history.undo();
+    history.redo();
+    history.redo();
+    expect(textarea.value).toBe("a\nb");
+    history.undo();
+    expect(textarea.value).toBe("a\n");
+    history.undo();
+    expect(textarea.value).toBe("a");
+  });
+
   it("取り消した後に打つと、やり直せなくなる", async () => {
     await userEvent.keyboard("abc");
     history.undo();
@@ -172,6 +346,28 @@ describe("やり直し", () => {
     expect(history.canRedo).toBe(false);
     history.redo();
     expect(textarea.value).toBe("x");
+  });
+
+  it("取り消した後に、空の欄で Backspace を押しても、やり直せる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await userEvent.keyboard("{Backspace}");
+    expect([history.canUndo, history.canRedo]).toEqual([false, true]);
+    history.redo();
+    expect(textarea.value).toBe("abc");
+  });
+
+  it("取り消した後に、変換を始めてやめても、やり直せる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await startComposing("に");
+    expect(history.canRedo).toBe(false);
+    await startComposing("");
+    await settle();
+    expect(textarea.value).toBe("");
+    expect([history.canUndo, history.canRedo]).toEqual([false, true]);
+    history.redo();
+    expect(textarea.value).toBe("abc");
   });
 });
 
@@ -269,5 +465,6 @@ describe("履歴を消す", () => {
     await userEvent.keyboard("!");
     history.undo();
     expect(textarea.value).toBe("ほかの端末の本文");
+    expect(history.canUndo).toBe(false);
   });
 });

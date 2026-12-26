@@ -3,7 +3,7 @@
 // CSSのメディアの条件(`@media` の `hover` 等)を直接替える `Emulation.setEmulatedMedia` では、`hover` は替わらなかった(2026-12-07に確かめた)
 import { onTestFinished, vi } from "vitest";
 import { hasFinePointer } from "../lib/focus/pointer";
-import { chromium } from "./chromium";
+import { chromium, frameOffset } from "./chromium";
 import { spacing } from "./spacing";
 
 export async function emulateTouchScreen(): Promise<void> {
@@ -15,11 +15,10 @@ export async function emulateTouchScreen(): Promise<void> {
 }
 
 // 本物の指の動き(Chromium の操作の窓口のタッチ)で、画面の真ん中から下へ 300px 払う。先に emulateTouchScreen を呼んでおく。
-// ブラウザのスクロール等に取られるか(touch-action)まで確かめるため。PointerEvent を送るだけのまねでは、取られない。
-// 窓口は画面全体の位置で触れるため、テストの画面が入っている枠の位置を足す
+// ブラウザのスクロール等に取られるか(touch-action)まで確かめるため。PointerEvent を送るだけのまねでは、取られない
 export async function swipeDownByTouch(): Promise<void> {
   const session = chromium();
-  const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  const frame = frameOffset();
   const x = frame.left + window.innerWidth / 2;
   const y = frame.top + window.innerHeight / 2;
   const touch = (type: string, touchPoints: { x: number; y: number }[]) =>
