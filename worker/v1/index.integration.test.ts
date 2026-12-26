@@ -5,7 +5,7 @@ import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
 import { expectInvalid } from "../test/responses";
 
-// 外部から使う API の入り口(/api/v1)。まだ操作がないため、通ったかは 404(知らない URL)で見る
+// 外部から使う API の入り口(/api/v1)。操作によらないことを確かめるため、通ったかは 404(知らない URL)で見る
 
 const URL = "https://meep.test/api/v1/nothing";
 

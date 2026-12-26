@@ -1,4 +1,4 @@
-// アプリの設定を、ビルドとデプロイのときに読み込む(vite.config.ts・cloudflare.config.ts から使う)
+// アプリの設定を、ビルドとデプロイのときに読み込む(vite.config.ts・cloudflare.config.ts・scripts/deploy.ts から使う)
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";

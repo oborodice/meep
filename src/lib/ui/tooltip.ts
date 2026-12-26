@@ -24,7 +24,7 @@ function createTip(name: string | null): HTMLElement {
   tip.className =
     "inset-auto m-0 cursor-default overflow-visible border-0 bg-transparent px-0 py-1";
   const label = tip.appendChild(document.createElement("span"));
-  // 枠・背景・角の丸み・影は、リンクの吹き出し(MemoCard.svelte)とそろえる。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
+  // 枠・背景・角の丸み・影は、リンクの吹き出し(OpenLinkBubble.svelte)とそろえる。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
   label.className =
     "block w-max rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
   label.style.maxWidth = `calc(100vw - ${2 * EDGE_PX}px)`;
