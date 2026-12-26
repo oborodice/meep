@@ -12,12 +12,20 @@ const IN_URL = 10;
 
 type Textarea = Pick<
   HTMLTextAreaElement,
-  "value" | "selectionStart" | "selectionEnd" | "offsetTop" | "offsetLeft"
->;
+  "value" | "selectionStart" | "selectionEnd" | "offsetTop" | "offsetLeft" | "scrollTop"
+> & { getBoundingClientRect: () => Pick<DOMRect, "width"> };
 
 // 入力欄の代わり。カーソルは at に置く(end を渡すと、at から end までを選んだことにする)
 function textarea(value: string, at: number, end = at): Textarea {
-  return { value, selectionStart: at, selectionEnd: end, offsetTop: 8, offsetLeft: 4 };
+  return {
+    value,
+    selectionStart: at,
+    selectionEnd: end,
+    offsetTop: 8,
+    offsetLeft: 4,
+    scrollTop: 0,
+    getBoundingClientRect: () => ({ width: 200 }),
+  };
 }
 
 // 入力欄を付けて、選ばれている状態にした LinkBubble

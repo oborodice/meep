@@ -3,10 +3,12 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { pressArea } from "../../../../test/press-area";
 import { focusStandIn } from "../../../../test/stand-in";
+import { applyTextSpacing } from "../../../../test/text-spacing";
 import { emulateTouchScreen, touchSize } from "../../../../test/touch";
 import { quietPeriod } from "../../../../test/wait";
 import { LinkBubble } from "./link-bubble.svelte";
 import OpenLinkBubble from "./OpenLinkBubble.svelte";
+import { textPosition } from "./text-position";
 
 // いつ出すか・入力欄の側の扱いは、link-bubble と MemoCard のテストで確かめている
 const LINK = "https://example.com";
@@ -101,6 +103,106 @@ it("吹き出しから入力欄へ移っても消さず、ほかの所へ移っ�
   (link.element() as HTMLElement).focus();
   other.focus();
   await expect.element(link).not.toBeInTheDocument();
+});
+
+describe("出している間に、本文の並びが変わったとき", () => {
+  // 後ろに行が続くため、吹き出しはカーソルの行のすぐ下に出る。幅を狭めると、URL は2行目に送られる
+  const BODY = `${WITH_LINK}\n次の行`;
+
+  // 吹き出しが、カーソルの行のすぐ下・URL の始まりにあるか(ずれの大きさ。1px に満たない端数は、丸めて除く)
+  function offset(textarea: HTMLTextAreaElement) {
+    const field = textarea.getBoundingClientRect();
+    const box = link.element().getBoundingClientRect();
+    const line = textPosition(textarea, textarea.selectionStart);
+    const start = textPosition(textarea, textarea.value.indexOf(LINK));
+    return {
+      top: Math.round(box.top - field.top - line.top - line.height),
+      left: Math.round(box.left - field.left - start.left),
+    };
+  }
+
+  it.each([
+    ["入力欄", false],
+    ["吹き出し(Tab で移った)", true],
+  ])("%s を選んでいて、入力欄の幅が変わったら、カーソルの行に付いていく", async (_, onBubble) => {
+    const { textarea } = await shown(BODY);
+    if (onBubble) (link.element() as HTMLElement).focus();
+    const before = textPosition(textarea, IN_URL).top;
+    textarea.style.width = "170px";
+    expect(textPosition(textarea, IN_URL).top).toBeGreaterThan(before);
+    await expect.poll(() => offset(textarea)).toEqual({ top: 0, left: 0 });
+  });
+
+  it("幅が変わって、また元に戻っても、付いていく(スマホを横にして、戻したとき等)", async () => {
+    const { textarea } = await shown(BODY);
+    for (const width of ["170px", "300px"]) {
+      textarea.style.width = width;
+      await expect.poll(() => offset(textarea)).toEqual({ top: 0, left: 0 });
+      // 幅の変化の知らせが済んでから、次を変える
+      await quietPeriod();
+    }
+  });
+
+  it("後ろの文字が折り返して、カーソルの行が最後の行でなくなったら、行の上から下に移る", async () => {
+    const { textarea } = await shown(WITH_LINK);
+    const field = textarea.getBoundingClientRect();
+    expect(link.element().getBoundingClientRect().bottom).toBeLessThan(
+      field.top + field.height / 2,
+    );
+    textarea.style.width = "190px";
+    await expect.poll(() => offset(textarea)).toEqual({ top: 0, left: 0 });
+  });
+
+  it("幅が変わって URL が折り返したら、URL の始まりの行ではなく、カーソルの行に付いていく", async () => {
+    const { textarea } = await shown(BODY);
+    const start = BODY.indexOf(LINK);
+    const end = start + LINK.length;
+    textarea.setSelectionRange(end, end);
+    textarea.style.width = "100px";
+    expect(textPosition(textarea, end).top).toBeGreaterThan(textPosition(textarea, start).top);
+    await expect.poll(() => offset(textarea).top).toBe(0);
+  });
+
+  it.each([
+    ["入力欄", false],
+    ["吹き出し", true],
+  ])(
+    "%s を選んでいて、文字の間が広がったら、入力欄の大きさは変わらなくても、URL の始まりに付いていく",
+    async (_, onBubble) => {
+      const { textarea } = await shown(BODY);
+      // 前のテストで外したスタイルの知らせが済むまで待つ(済む前に当て直すと、変わっていないことになるため)
+      await quietPeriod();
+      if (onBubble) (link.element() as HTMLElement).focus();
+      const size = [textarea.offsetWidth, textarea.offsetHeight];
+      const before = textPosition(textarea, BODY.indexOf(LINK)).left;
+      applyTextSpacing();
+      expect(textPosition(textarea, BODY.indexOf(LINK)).left).toBeGreaterThan(before);
+      expect([textarea.offsetWidth, textarea.offsetHeight]).toEqual(size);
+      await expect.poll(() => offset(textarea)).toEqual({ top: 0, left: 0 });
+    },
+  );
+
+  // 値を書き換えると、カーソルは本文の終わりに移る
+  it.each([
+    ["URL のない本文", "ほかの端末の本文"],
+    ["カーソルの所が別の URL の本文", "ほかの端末の本文\n\nhttps://other.example"],
+  ])(
+    "吹き出しを選んでいる間に、%s に替わっていたら、消しも動かしもしない(選択がページの頭に落ちたり、別の URL の所で前の URL を開いたりしないように)",
+    async (_, body) => {
+      const { textarea } = await shown(BODY);
+      (link.element() as HTMLElement).focus();
+      const place = () => {
+        const { left, top } = link.element().getBoundingClientRect();
+        return { left, top };
+      };
+      const before = place();
+      textarea.value = body;
+      textarea.style.width = "170px";
+      await quietPeriod();
+      await expect.element(link).toHaveFocus();
+      expect(place()).toEqual(before);
+    },
+  );
 });
 
 describe("押せる所の高さ", () => {
