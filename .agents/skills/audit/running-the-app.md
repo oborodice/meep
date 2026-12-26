@@ -73,7 +73,7 @@ These, in `failures.ts`, make something fail or slow:
 - `failWrites(tab)`: the device can't save. `failReads(tab)`: it can't read, now and after a reload.
 - `blockLocalStorage(device)`: a browser that stores nothing for the site, from the next load on.
 - `failUpdates(tab)`: changing to a new build fails, until a reload. It needs a device with its Service Worker.
-- `slowDown(tab)` makes the page 20 times slower.
+- `slowDown(tab)` makes the page 20 times slower; on a busy machine, it still runs at full speed now and then.
 
 `slowDown`, `intercept`, `answerWith`, `failWrites` and `failReads` return a function that ends it; after `failReads`, reload as well. Check that a failure really came about before its result counts, such as by the notice that nothing could be saved, or by the memo missing on the server: a function that does nothing makes the app look fine.
 
