@@ -5,11 +5,7 @@ import { Collapsible } from "./collapsible.svelte";
 import CollapseToggle from "./CollapseToggle.svelte";
 import { measure, measuredTextarea } from "../../../test/measured-textarea";
 import { tooltipText } from "../../../test/tooltip";
-import { fakeTouchPointer } from "../../../test/touch";
 import { isUpsideDown } from "../../../test/upside-down";
-
-// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
-vi.mock("../../focus/pointer", { spy: true });
 
 const button = page.getByRole("button");
 // 1行を超えたら長い(measured-textarea.ts の入力欄の1行には「あ」が9文字入る)。
@@ -80,24 +76,7 @@ it("渡したクラスを付ける(置く場所ごとの見た目)", async () =>
   expect(button.element().getBoundingClientRect().right).toBe(row.getBoundingClientRect().right);
 });
 
-it("選んでいる間に、ほかの端末・タブで本文が短くなってボタンが消えるなら、カードの本文を選ぶ", async () => {
-  const card = document.body.appendChild(document.createElement("article"));
-  onTestFinished(() => card.remove());
-  const body = card.appendChild(document.createElement("textarea"));
-  const c = collapsible(true, body);
-  await render(CollapseToggle, {
-    target: card,
-    props: { collapsible: c, card: () => card, name: NAME },
-  });
-  (button.element() as HTMLElement).focus();
-  body.value = "あ";
-  c.measure();
-  await expect.element(button).not.toBeInTheDocument();
-  expect(document.activeElement).toBe(body);
-});
-
-it("スマホでは、ボタンが消えるなら、本文ではなくカードの「画像を添付」を選ぶ(キーボードが出るため)", async () => {
-  fakeTouchPointer();
+it("選んでいる間に、ほかの端末・タブで本文が短くなってボタンが消えるなら、カードの「画像を添付」を選ぶ(押そうとしたキーで、本文を変えないように)", async () => {
   const card = document.body.appendChild(document.createElement("article"));
   onTestFinished(() => card.remove());
   const body = card.appendChild(document.createElement("textarea"));
@@ -114,4 +93,21 @@ it("スマホでは、ボタンが消えるなら、本文ではなくカード�
   c.measure();
   await expect.poll(() => toggle.isConnected).toBe(false);
   expect(document.activeElement).toBe(picker);
+});
+
+it("本文を短くしてボタンが消えても、本文を選んでいたなら、そのまま(打っている途中で離れないように)", async () => {
+  const card = document.body.appendChild(document.createElement("article"));
+  onTestFinished(() => card.remove());
+  const body = card.appendChild(document.createElement("textarea"));
+  const c = collapsible(true, body);
+  await render(CollapseToggle, {
+    target: card,
+    props: { collapsible: c, card: () => card, name: NAME },
+  });
+  card.appendChild(document.createElement("button")).dataset.imagePick = "";
+  body.focus();
+  body.value = "あ";
+  c.measure();
+  await expect.element(page.getByRole("button", { name: NAME })).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(body);
 });

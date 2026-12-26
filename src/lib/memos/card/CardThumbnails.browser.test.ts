@@ -13,10 +13,6 @@ import { focusedOutsideInput } from "../../../test/outside-input";
 import { gate } from "../../../test/gate";
 import { leadingWarning } from "../../../test/warning";
 import { quietPeriod } from "../../../test/wait";
-import { fakeTouchPointer } from "../../../test/touch";
-
-// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
-vi.mock("../../focus/pointer", { spy: true });
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
 vi.mock("../../images/load", () => ({ loadImage: vi.fn() }));
@@ -315,13 +311,15 @@ describe("外せるとき(カードを選んでいる間)", () => {
 });
 
 describe("選んでいる画像のボタンが、ほかの端末・タブで画像が外されて消えるとき", () => {
-  // カードの中に出す(本文を選ぶため)
+  // 本文と「画像を添付」のあるカードの中に出す
   async function inCard(props: { images: MemoImage[]; onremove?: (id: string) => void }) {
     const card = document.body.appendChild(document.createElement("article"));
     onTestFinished(() => card.remove());
-    const body = card.appendChild(document.createElement("textarea"));
+    card.appendChild(document.createElement("textarea"));
+    const picker = card.appendChild(document.createElement("button"));
+    picker.dataset.imagePick = "";
     return {
-      body,
+      picker,
       ...(await render(CardThumbnails, {
         target: card,
         props: { memoId: MEMO_ID, name: NAME, ...props },
@@ -333,29 +331,17 @@ describe("選んでいる画像のボタンが、ほかの端末・タブで画�
     ["開くボタン", `${NAME}の画像2を拡大表示`, undefined],
     ["「×」", "画像2を削除", vi.fn()],
     ["ダウンロード", "画像2をダウンロード", vi.fn()],
-  ])("%sなら、カードの本文を選ぶ", async (_, name, onremove) => {
-    const all = images(3);
-    const { body, rerender } = await inCard({ images: all, onremove });
-    (page.getByRole("button", { name }).element() as HTMLElement).focus();
-    await rerender({ images: [all[0], all[2]] });
-    await expect.poll(() => thumbnails.all()).toHaveLength(2);
-    expect(document.activeElement).toBe(body);
-  });
-
-  it("スマホでは、本文ではなくカードの「画像を添付」を選ぶ(キーボードが出るため)", async () => {
-    fakeTouchPointer();
-    const all = images(3);
-    const { body, rerender } = await inCard({ images: all });
-    const picker = document.createElement("button");
-    picker.dataset.imagePick = "";
-    body.after(picker);
-    (
-      page.getByRole("button", { name: `${NAME}の画像2を拡大表示` }).element() as HTMLElement
-    ).focus();
-    await rerender({ images: [all[0], all[2]] });
-    await expect.poll(() => thumbnails.all()).toHaveLength(2);
-    expect(document.activeElement).toBe(picker);
-  });
+  ])(
+    "%sなら、カードの「画像を添付」を選ぶ(押そうとしたキーで、本文を変えないように)",
+    async (_, name, onremove) => {
+      const all = images(3);
+      const { picker, rerender } = await inCard({ images: all, onremove });
+      (page.getByRole("button", { name }).element() as HTMLElement).focus();
+      await rerender({ images: [all[0], all[2]] });
+      await expect.poll(() => thumbnails.all()).toHaveLength(2);
+      expect(document.activeElement).toBe(picker);
+    },
+  );
 
   it("ほかの画像のボタンを選んでいたら、そのまま", async () => {
     const all = images(3);
