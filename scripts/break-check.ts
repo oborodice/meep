@@ -1,5 +1,6 @@
 // <file> の中の <search>(1か所だけ)を <replace> に置き換えて壊し、テストを流して、元に戻す。
-// テストが落ちれば、そのテストは壊れたコードを見つけられる。--list は、壊し方の一覧を1つずつ試す
+// テストが落ちれば、そのテストは壊れたコードを見つけられる。--list は、壊し方の一覧を1つずつ試す。
+// 壊さなくても落ちるものは、何も示さないので、数えずに別に出す
 import { readFileSync, writeFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "./args.ts";
@@ -12,6 +13,7 @@ const USAGE = [
   "       node scripts/break-check.ts --help",
   '  <breaks.json>: [{ "file": <file>, "search": <search>, "replace": <replace>, "tests": [<test-file>, …] }, …]',
   "  a break that makes the tests hang: stop Vitest's worker (the node process at full load); it counts as caught",
+  "  what fails without a break too doesn't count",
 ].join("\n");
 // 読めないファイルを流したときに、どこで止まったかが分かるだけの行数
 const SHOWN_LINES = 20;
@@ -28,26 +30,99 @@ export interface Break {
   replace: string;
 }
 
-export type Outcome = { caught: true; failed: string[] } | { caught: false };
+export type RunTests = (testFiles: string[]) => TestRun;
 
+// failed は、壊したために落ちたテストやエラー。ignored は、落ちたが、壊さなくても落ちるので、数えないもの
+export type Outcome =
+  | { caught: true; failed: string[]; ignored: string[] }
+  | { caught: false; ignored: string[] };
+
+// テストを流して落ちたもの。どれも Vitest の出力の1行で、壊さずに流したときの行と比べられる
+interface Failures {
+  tests: string[];
+  // テストを始められなかったファイルや組(読めないファイルと、フックの失敗)
+  suites: string[];
+  // 終わらないコードでは、テストを動かすプロセスごと、外から止めるしかない。テストは落ちたと数えられないが、CI でも通らない
+  cutOff: string[];
+  // どのテストも受け止めなかったエラー(Promise の失敗と、タイマーやイベントの処理の中の例外)の、見出しと初めの行と、
+  // その間に動いていたテストのファイル(同じ言葉のエラーが、別のファイルでも出ることがある)。
+  // テストが全て通っても、Vitest は失敗で終わるため、CI でも通らない。見出しの Error は、画面で動くテストの例外
+  unhandled: string[];
+}
+
+// 出力の中の、始められなかったものの節。落ちたテストの節の前か、終わりまで
+const SUITES = /^⎯+ Failed Suites \d+ ⎯+\n[\s\S]*?(?=^⎯+ Failed Tests |(?![\s\S]))/m;
+// 受け止められなかったエラーの1つ: 見出し、初めの行、次の区切りまでの残り
+const UNHANDLED =
+  /^⎯+ (Unhandled Rejection|Uncaught Exception|Error) ⎯+\n(.*)([\s\S]*?)(?=^⎯|(?![\s\S]))/gm;
 // 待たれない import() の先が読めなかったときの言葉(Node.js で動くテストと、画面で動くテスト)
 const NOT_LOADED = /Transform failed|Failed to fetch dynamically imported module/;
 
-// どのテストも受け止めなかったエラー(Promise の失敗と、タイマーやイベントの処理の中の例外)の、見出しと初めの行。
-// テストが全て通っても、Vitest は失敗で終わるため、CI でも通らない。見出しの Error は、画面で動くテストの例外。
-// 読めないファイルや落ちたテストがあれば、そちらで決まるため、ないものとする
-function unhandledErrors(output: string): string[] {
-  if (/Test Files +.*\d+ failed/.test(output) || !/Tests +.*\d+ passed/.test(output)) return [];
-  const errors = output.matchAll(/^⎯+ (Unhandled Rejection|Uncaught Exception|Error) ⎯+\n(.*)/gm);
-  const lines = [...errors].map(([, kind, error]) => `${kind}: ${error}`);
-  return lines.some((line) => NOT_LOADED.test(line)) ? [] : lines;
+function failuresIn(output: string): Failures {
+  const failLines = (text: string) => text.split("\n").filter((line) => line.startsWith(" FAIL "));
+  const suites = output.match(SUITES)?.[0] ?? "";
+  const errors = output.matchAll(UNHANDLED);
+  return {
+    tests: failLines(output.replace(suites, "")),
+    suites: failLines(suites),
+    cutOff: output.match(/(?<=^Caused by: Error: )Worker exited unexpectedly.*/gm) ?? [],
+    unhandled: [...errors].map(([, kind, error, rest = ""]) => {
+      const file = rest.match(/^This error originated in "(.+)" test file/m)?.[1];
+      return `${kind}: ${error}${file === undefined ? "" : ` (${file})`}`;
+    }),
+  };
 }
 
-export function breakCheck(
-  runTests: (testFiles: string[]) => TestRun,
+// Vitest 自身が、どれかのファイルを流せなかったか(ブラウザを開けない、テストの間に画面が読み込み直された等)。
+// そのファイルのテストは、出力のどこにも出ない。プロセスごと止められたものは、cutOff に数える
+const isIncomplete = (output: string, { cutOff }: Failures): boolean =>
+  (output.match(/^⎯+ Unhandled Error ⎯+$/gm) ?? []).length > cutOff.length;
+
+function didNotRun(output: string, reason: string): Error {
+  const end = output.trimEnd().split("\n").slice(-SHOWN_LINES).join("\n");
+  return new Error(`${end}\n${reason}`);
+}
+
+// 壊さずに流しても落ちるものを、そのテストのファイルを渡すと返す関数。流すのは、初めて要るときの1度だけ:
+// 落ちるものがない間は、比べるものがない。all(一覧の全部のテスト)をまとめて1度に流し、
+// 流せないファイルが混じっていれば、ほかの壊し方を巻き添えにしないよう、渡されたファイルだけで流し直す
+export function failingAnyway(
+  runTests: RunTests,
+  all: string[],
+): (testFiles: string[]) => string[] {
+  const results = new Map<string, string[] | Error>();
+  const resultOf = (testFiles: string[]): string[] | Error => {
+    const files = [...new Set(testFiles)];
+    const key = files.join("\n");
+    const known = results.get(key);
+    if (known) return known;
+    const { passed, output } = runTests(files);
+    const failures = failuresIn(output);
+    const lines = Object.values(failures).flat();
+    const result =
+      passed || (lines.length > 0 && !isIncomplete(output, failures))
+        ? lines
+        : didNotRun(
+            output,
+            "the tests didn't run without the break, so there is nothing to compare with",
+          );
+    results.set(key, result);
+    return result;
+  };
+  return (testFiles) => {
+    const together = resultOf(all);
+    const result = together instanceof Error ? resultOf(testFiles) : together;
+    if (result instanceof Error) throw result;
+    return result;
+  };
+}
+
+// file を壊してテストを流し、元に戻す
+function runBroken(
+  runTests: RunTests,
   { file, search, replace }: Break,
   testFiles: string[],
-): Outcome {
+): TestRun {
   const original = readFileSync(file, "utf8");
   const count = original.split(search).length - 1;
   if (count !== 1) throw new Error(`'${search}' occurs ${count} times in ${file}, not once`);
@@ -57,32 +132,70 @@ export function breakCheck(
     file,
     original.replace(search, () => replace),
   );
-  let run: TestRun;
   try {
-    run = runTests(testFiles);
+    return runTests(testFiles);
   } finally {
     writeFileSync(file, original);
   }
-  if (run.passed) return { caught: false };
-  // 終わらないコードでは、テストを動かすプロセスごと、外から止めるしかない。テストは落ちたと数えられないが、CI でも通らない
-  const cutOff = run.output.match(/(?<=^Caused by: Error: )Worker exited unexpectedly.*/gm) ?? [];
-  const unhandled = unhandledErrors(run.output);
+}
+
+// anyway は failingAnyway の返す関数。壊したファイルを元に戻してから呼ぶ
+export function breakCheck(
+  runTests: RunTests,
+  anyway: (testFiles: string[]) => string[],
+  toBreak: Break,
+  testFiles: string[],
+): Outcome {
+  const { passed, output } = runBroken(runTests, toBreak, testFiles);
+  if (passed) return { caught: false, ignored: [] };
+
+  const all = failuresIn(output);
+  const lines = Object.values(all).flat();
+  // 同じ行が、壊さずに流したときより多く出ていれば(同じ名前のテスト等)、多い分は壊したため
+  const known = lines.length > 0 ? [...anyway(testFiles)] : [];
+  const ignored: string[] = [];
+  const fresh = (failures: string[]) =>
+    failures.filter((line) => {
+      const at = known.indexOf(line);
+      if (at === -1) return true;
+      ignored.push(...known.splice(at, 1));
+      return false;
+    });
+  const tests = fresh(all.tests);
+  const suites = fresh(all.suites);
+  const cutOff = fresh(all.cutOff);
+  const unhandled = fresh(all.unhandled);
+
+  if (tests.length > 0 || cutOff.length > 0) {
+    return { caught: true, failed: [...suites, ...tests, ...cutOff], ignored };
+  }
   // 読めないファイルは、テストが落ちたのではなく、流れなかっただけ
-  if (cutOff.length === 0 && unhandled.length === 0 && !/Tests +.*\d+ failed/.test(run.output)) {
-    const end = run.output.trimEnd().split("\n").slice(-SHOWN_LINES).join("\n");
-    throw new Error(
-      `${end}\nthe tests didn't run with the break; keep it valid JavaScript, unless a hook failed`,
+  const ran =
+    /Tests +.*\d+ (passed|failed)/.test(output) &&
+    suites.length === 0 &&
+    !unhandled.some((line) => NOT_LOADED.test(line)) &&
+    !isIncomplete(output, all);
+  if (ran && unhandled.length > 0) return { caught: true, failed: unhandled, ignored };
+  if (ran && ignored.length > 0) return { caught: false, ignored };
+  if (isIncomplete(output, all)) {
+    throw didNotRun(
+      output,
+      "Vitest couldn't run one of the files; see whether it runs without the break",
     );
   }
-  // どのテスト・エラーが見つけたか
-  return {
-    caught: true,
-    failed: [
-      ...run.output.split("\n").filter((line) => line.startsWith(" FAIL ")),
-      ...cutOff,
-      ...unhandled,
-    ],
-  };
+  if (ignored.length === lines.length && lines.length > 0) {
+    throw didNotRun(output, "the tests don't run without the break either");
+  }
+  throw didNotRun(
+    output,
+    "the tests didn't run with the break; keep it valid JavaScript, unless a hook failed",
+  );
+}
+
+// 壊さなくても落ちるので数えなかったものを、断って出す
+function ignoredReport(ignored: string[]): string[] {
+  if (ignored.length === 0) return [];
+  return ["not counted, since these fail without a break too:", ...new Set(ignored)];
 }
 
 // 一覧の1つ: 壊し方と、それを見つけるはずのテスト
@@ -121,25 +234,28 @@ interface ListReport {
   allCaught: boolean;
 }
 
-// 一覧の壊し方を順に試し、1つごとに 1 行(見つけたなら落ちたテストかエラーも)と、最後に数を出す。
+// 一覧の壊し方を順に試し、1つごとに 1 行(見つけたなら落ちたテストかエラーも)と、最後に、数えなかったものと数を出す。
 // 試せなかったもの(探す文字が1か所でない、テストが流れなかった)も、止めずに次へ進む
-export function checkList(
-  runTests: (testFiles: string[]) => TestRun,
-  list: ListedBreak[],
-): ListReport {
+export function checkList(runTests: RunTests, list: ListedBreak[]): ListReport {
+  const anyway = failingAnyway(
+    runTests,
+    list.flatMap(({ tests }) => tests),
+  );
   const lines: string[] = [];
+  const ignored: string[] = [];
   const counts = { caught: 0, "not caught": 0, "not run": 0 };
   for (const { tests, ...listed } of list) {
     const label = `${listed.file}: ${JSON.stringify(listed.search)} -> ${JSON.stringify(listed.replace)}`;
     let outcome: Outcome;
     try {
-      outcome = breakCheck(runTests, listed, tests);
+      outcome = breakCheck(runTests, anyway, listed, tests);
     } catch (error) {
       counts["not run"]++;
       const message = failureText(error);
       lines.push(`not run: ${label}`, ...message.split("\n").map((line) => `    ${line}`));
       continue;
     }
+    ignored.push(...outcome.ignored);
     if (outcome.caught) {
       counts.caught++;
       lines.push(`caught: ${label}`, ...outcome.failed);
@@ -148,6 +264,7 @@ export function checkList(
       lines.push(`NOT CAUGHT: ${label}`);
     }
   }
+  lines.push(...ignoredReport(ignored));
   const total = Object.entries(counts).map(([result, count]) => `${count} ${result}`);
   lines.push(`${list.length} break${list.length === 1 ? "" : "s"}: ${total.join(", ")}`);
   return { report: lines.join("\n"), allCaught: counts.caught === list.length };
@@ -167,17 +284,18 @@ function checkOne(
   [file, search, replace, ...testFiles]: [string, string, string, ...string[]],
 ): number {
   try {
+    const runTests = (tests: string[]) => runVitest(shell, tests);
     const outcome = breakCheck(
-      (tests) => runVitest(shell, tests),
+      runTests,
+      failingAnyway(runTests, testFiles),
       { file, search, replace },
       testFiles,
     );
-    if (!outcome.caught) {
-      console.log("NOT CAUGHT: the tests pass with the break");
-      return 1;
-    }
-    console.log(["caught: the test run fails with the break", ...outcome.failed].join("\n"));
-    return 0;
+    const result = outcome.caught
+      ? ["caught: the test run fails with the break", ...outcome.failed]
+      : ["NOT CAUGHT: nothing fails because of the break"];
+    console.log([...result, ...ignoredReport(outcome.ignored)].join("\n"));
+    return outcome.caught ? 0 : 1;
   } catch (error) {
     printFailure(error);
     return 2;
