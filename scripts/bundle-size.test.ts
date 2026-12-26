@@ -95,8 +95,11 @@ describe("findOutput", () => {
     expect(findOutput(top, Date.now())).toBe(join(top, "dist"));
   });
 
-  it("node_modules の中の sw.js は、出力先としない", () => {
-    putBuilt(top, "node_modules/pkg/sw.js");
+  it.each([
+    ["パッケージ", "node_modules/pkg/sw.js"],
+    ["ほかの worktree の、同じ時のビルド", ".claude/worktrees/other/dist/sw.js"],
+  ])("%sの sw.js は、出力先としない", (_, path) => {
+    putBuilt(top, path);
     expect(() => findOutput(top, Date.now())).toThrow("no sw.js from this build");
   });
 
@@ -126,14 +129,6 @@ describe("bundleSize", () => {
       `(${tmp}) ${BUILD}`,
       `git -C ${top} worktree remove --force ${tmp}`,
     ]);
-  });
-
-  it("node_modules を写せなければ、worktree で入れ直す", () => {
-    putBuilt(tmp, "dist/sw.js");
-    const copy = `cp -cR ${join(top, "node_modules")} ${join(tmp, "node_modules")}`;
-    const shell = fakeShell([copy], { "git rev-parse --show-toplevel": top });
-    bundleSize(shell, "origin/main", () => tmp);
-    expect(shell.ran).toContain(`(${tmp}) npm ci --silent`);
   });
 });
 

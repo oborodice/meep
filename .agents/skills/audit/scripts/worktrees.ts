@@ -1,5 +1,6 @@
 // 監査のエージェント(とレビューのエージェント。review-pr)が1つずつ使う worktree を、どれも同じコミットに作り、終わったら消す。
 // どちらも何もコミットしないので、ブランチは作らない
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
@@ -34,17 +35,24 @@ function removeEach(shell: Shell, paths: string[]): boolean {
   return removed;
 }
 
-function add(shell: Shell, names: string[], at: string, now: Date): void {
+// 同じ時に別のエージェントも取り寄せていると、先を越されたほうは、ref の値が変わったと言って失敗する。もう1度なら、もう新しい
+function fetchOrigin(shell: Shell): void {
+  const fetch = ["fetch", "-q", "origin"];
+  if (!shell.succeeds("git", fetch)) shell.read("git", fetch);
+}
+
+function add(shell: Shell, names: string[], at: string, now: Date, unique: string): void {
   const top = mainCheckout(shell);
-  shell.read("git", ["fetch", "-q", "origin"]);
+  fetchOrigin(shell);
   // 途中で main が進んでも、どれも同じコミットになるよう、先に1つに決める
   const commit = shell.read("git", ["rev-parse", "--verify", `${at}^{commit}`]);
-  // 前の監査が残した worktree と重ならないよう、名前に時刻を入れる (20261224-063015)
+  // 前の監査が残した worktree とも、同じ秒に始めたほかのエージェントのものとも重ならないよう、名前に時刻と unique を入れる
+  // (20261224-063015-1f9c03ab)
   const time = now.toISOString().slice(0, 19).replaceAll(/[-:]/g, "").replace("T", "-");
   const made: string[] = [];
   try {
     for (const name of names) {
-      const path = worktreePath(top, `audit-${name}-${time}`);
+      const path = worktreePath(top, `audit-${name}-${time}-${unique}`);
       addLockedWorktree(shell, top, path, LOCK_REASON, ["--detach", commit]);
       made.push(path);
       copyPackages(shell, top, path);
@@ -83,7 +91,13 @@ function remove(shell: Shell, given: string[], exists: (path: string) => boolean
   return removed && others.length === 0;
 }
 
-export function main(args: string[], shell: Shell, now: Date, exists = existsSync): number {
+export function main(
+  args: string[],
+  shell: Shell,
+  now: Date,
+  unique = randomBytes(4).toString("hex"),
+  exists = existsSync,
+): number {
   const parsed = readArgs(
     { at: { type: "string" } },
     ({ values, positionals: [action, ...rest] }) =>
@@ -97,7 +111,7 @@ export function main(args: string[], shell: Shell, now: Date, exists = existsSyn
   const [action, ...rest] = parsed.positionals;
   try {
     if (action === "remove") return remove(shell, rest, exists) ? 0 : 1;
-    add(shell, rest, parsed.values.at ?? "origin/main", now);
+    add(shell, rest, parsed.values.at ?? "origin/main", now, unique);
     return 0;
   } catch (error) {
     printFailure(error);

@@ -48,7 +48,7 @@ export function addLockedWorktree(
   shell.read("git", ["-C", top, ...add]);
 }
 
-// 元の checkout の node_modules を写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
+// top の node_modules を path に写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
 // macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す
 export function copyPackages(shell: Shell, top: string, path: string): void {
   if (!shell.succeeds("cp", ["-cR", join(top, "node_modules"), join(path, "node_modules")])) {
