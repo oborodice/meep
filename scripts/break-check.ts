@@ -30,6 +30,19 @@ export interface Break {
 
 export type Outcome = { caught: true; failed: string[] } | { caught: false };
 
+// 待たれない import() の先が読めなかったときの言葉(Node.js で動くテストと、画面で動くテスト)
+const NOT_LOADED = /Transform failed|Failed to fetch dynamically imported module/;
+
+// どのテストも受け止めなかったエラー(Promise の失敗と、タイマーやイベントの処理の中の例外)の、見出しと初めの行。
+// テストが全て通っても、Vitest は失敗で終わるため、CI でも通らない。見出しの Error は、画面で動くテストの例外。
+// 読めないファイルや落ちたテストがあれば、そちらで決まるため、ないものとする
+function unhandledErrors(output: string): string[] {
+  if (/Test Files +.*\d+ failed/.test(output) || !/Tests +.*\d+ passed/.test(output)) return [];
+  const errors = output.matchAll(/^⎯+ (Unhandled Rejection|Uncaught Exception|Error) ⎯+\n(.*)/gm);
+  const lines = [...errors].map(([, kind, error]) => `${kind}: ${error}`);
+  return lines.some((line) => NOT_LOADED.test(line)) ? [] : lines;
+}
+
 export function breakCheck(
   runTests: (testFiles: string[]) => TestRun,
   { file, search, replace }: Break,
@@ -53,15 +66,22 @@ export function breakCheck(
   if (run.passed) return { caught: false };
   // 終わらないコードでは、テストを動かすプロセスごと、外から止めるしかない。テストは落ちたと数えられないが、CI でも通らない
   const cutOff = run.output.match(/(?<=^Caused by: Error: )Worker exited unexpectedly.*/gm) ?? [];
+  const unhandled = unhandledErrors(run.output);
   // 読めないファイルは、テストが落ちたのではなく、流れなかっただけ
-  if (cutOff.length === 0 && !/Tests +.*\d+ failed/.test(run.output)) {
+  if (cutOff.length === 0 && unhandled.length === 0 && !/Tests +.*\d+ failed/.test(run.output)) {
     const end = run.output.trimEnd().split("\n").slice(-SHOWN_LINES).join("\n");
-    throw new Error(`${end}\nthe tests didn't run with the break; keep it valid JavaScript`);
+    throw new Error(
+      `${end}\nthe tests didn't run with the break; keep it valid JavaScript, unless a hook failed`,
+    );
   }
-  // どのテストが見つけたか
+  // どのテスト・エラーが見つけたか
   return {
     caught: true,
-    failed: [...run.output.split("\n").filter((line) => line.startsWith(" FAIL ")), ...cutOff],
+    failed: [
+      ...run.output.split("\n").filter((line) => line.startsWith(" FAIL ")),
+      ...cutOff,
+      ...unhandled,
+    ],
   };
 }
 
@@ -101,7 +121,7 @@ interface ListReport {
   allCaught: boolean;
 }
 
-// 一覧の壊し方を順に試し、1つごとに 1 行(見つけたなら落ちたテストも)と、最後に数を出す。
+// 一覧の壊し方を順に試し、1つごとに 1 行(見つけたなら落ちたテストかエラーも)と、最後に数を出す。
 // 試せなかったもの(探す文字が1か所でない、テストが流れなかった)も、止めずに次へ進む
 export function checkList(
   runTests: (testFiles: string[]) => TestRun,
@@ -156,7 +176,7 @@ function checkOne(
       console.log("NOT CAUGHT: the tests pass with the break");
       return 1;
     }
-    console.log(["caught: the tests fail with the break", ...outcome.failed].join("\n"));
+    console.log(["caught: the test run fails with the break", ...outcome.failed].join("\n"));
     return 0;
   } catch (error) {
     printFailure(error);
