@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeAll, describe, expect, it } from "vitest";
 import { TRASH_DAYS } from "#shared/memo";
+import { silenceErrors } from "#shared/test/console";
 import { memoImage } from "#shared/test/memo";
 import { DAY_MS } from "#shared/time";
 import { ORPHAN_IMAGE_DAYS, purgeOrphanImages } from "./image-cleanup";
@@ -183,6 +184,7 @@ describe("定期処理", () => {
     const found = Date.now() + (TRASH_DAYS + 1) * DAY_MS;
     await runScheduled(found);
     await save(newId(), "本文", { trashedAt: Date.now() });
+    silenceErrors();
     // 期限切れに削除の印を付ける書き込み(batch)だけを失敗させる
     const failure = new Error("D1 batch failed");
     const DB = {

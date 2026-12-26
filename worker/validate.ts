@@ -22,9 +22,13 @@ export const UNAUTHORIZED_BODY = { error: "Unauthorized" };
 // 正しくない送られ方に、400 と短い文言だけを返し、細かい理由(detail)はサーバの記録に残す。
 // Zod のエラーを返すと、その形が API の応答の一部になり、Zod の版が上がるだけで応答が変わるため
 // (3 から 4 でも、エラーの種類の名前が変わった)。画面は 400 を状態の番号でしか見ず、理由は動かしている人が記録で読める。
-// where は、どこが正しくなかったか(json・param 等。どれか分からなければ request)
+// where は、どこが正しくなかったか(json・param 等。どれか分からなければ request)。detail に、送られてきた値を入れない。
+// 記録の文は決まったものにし、送る側が決められるパスは、% の形のまま(c.req.path は戻してしまう)、値として分けて渡す
+// (改行や端末の制御文字を送って、記録の見え方を変えられないように)。
+// detail は、パス等と同じオブジェクトに入れない(深くなり、手元の端末では、どの項目かが [Array] と略されるため)
 export function invalidRequest(c: Context, where: string, detail: unknown) {
-  console.warn(`Invalid ${where}: ${c.req.method} ${c.req.path}`, detail);
+  const { pathname } = new URL(c.req.url);
+  console.warn("Invalid request", { where, method: c.req.method, path: pathname }, detail);
   return c.json({ error: "Invalid request" }, 400);
 }
 

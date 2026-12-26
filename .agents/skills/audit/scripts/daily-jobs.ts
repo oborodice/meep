@@ -2,7 +2,7 @@
 const PATH = "/cdn-cgi/local/scheduled";
 
 // time は、定期処理が動くはずだった時刻(ミリ秒)。先の時刻にすると、日数がたったことになる。
-// 定期処理が投げれば、投げる(理由は応答に入らないため、worker/ の一時的なテストで見る)
+// 定期処理が投げれば、投げる(理由は応答に入らず、サーバが出す記録にある)
 export async function runDailyJobs(serverUrl: string, time = Date.now()): Promise<void> {
   const response = await fetch(`${serverUrl}${PATH}?time=${time}`);
   const text = await response.text();

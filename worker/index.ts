@@ -5,6 +5,7 @@ import { APP_API } from "#shared/api";
 import appApi from "./app";
 import type { AppEnv } from "./env";
 import { purgeOrphanImages } from "./image-cleanup";
+import { logFailure } from "./log-failure";
 import { purgeExpiredTrash } from "./trash";
 import { invalidRequest } from "./validate";
 import v1 from "./v1";
@@ -37,14 +38,15 @@ app.notFound((c) => c.json({ error: "Not Found" }, 404));
 
 // Hono が自分で投げる 400(JSON として読めない本文等)も、invalidRequest で返し、記録に残す。
 // Hono の文言には送られてきた値が入らないため、記録に残しても本文は漏れない。
+// 文言が空なのは、専用トークンの確かめ(v1/index.ts の bearerAuth)が、Authorization の形がおかしいと断ったとき。
 // それ以外のエラーは、Hono の既定と同じに扱う(HTTPException はその応答を返し、ほかは記録して 500)。
 // 500 も、ほかの失敗と同じ形の JSON で返す
 app.onError((err, c) => {
   if (err instanceof HTTPException) {
     if (err.status !== 400) return err.getResponse();
-    return invalidRequest(c, "request", err.message);
+    return invalidRequest(c, "request", err.message || "malformed Authorization header");
   }
-  console.error(err);
+  logFailure("Request failed", err);
   return c.json({ error: "Internal Server Error" }, 500);
 });
 
@@ -52,15 +54,18 @@ export default {
   fetch: app.fetch,
   // 定期処理(cloudflare.config.ts の triggers)。ゴミ箱の期限切れを消し、その後で、どのメモにも付いていない画像を片付ける
   // (期限切れのメモの画像も、同じ回から日数を数えられるように)。片方が失敗しても、もう片方は行う。失敗は最後にまとめて投げる
-  // (定期処理の失敗として、Cloudflare の記録に残すため)。
+  // (定期処理の失敗として、Cloudflare の記録に残すため。まとめた中の失敗は記録に残らないため、起きたときに1つずつ残す)。
   // 処理を足すときは、そのファイルを .oxlintrc.json の、定期処理の files と regex の両方にも足す
   async scheduled(controller, env) {
     const db = drizzle(env.DB);
     const time = controller.scheduledTime;
     const errors: unknown[] = [];
-    const keep = (error: unknown) => errors.push(error);
-    await purgeExpiredTrash(db, time).catch(keep);
-    await purgeOrphanImages(db, env.IMAGES, time).catch(keep);
+    const keep = (job: string) => (error: unknown) => {
+      logFailure(`Daily job failed (${job})`, error);
+      errors.push(error);
+    };
+    await purgeExpiredTrash(db, time).catch(keep("trash"));
+    await purgeOrphanImages(db, env.IMAGES, time).catch(keep("images"));
     if (errors.length > 0) throw new AggregateError(errors, "Scheduled cleanup failed");
   },
 } satisfies ExportedHandler<Env>;

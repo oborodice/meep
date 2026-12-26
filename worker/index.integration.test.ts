@@ -1,11 +1,12 @@
+import { createScheduledController } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import worker from "./index";
 import { BUILD_HEADER } from "#shared/build";
 import { silenceErrors } from "#shared/test/console";
 import { currentBuild } from "./test/build";
 import { upload } from "./test/images";
-import { signInCookie } from "./test/sign-in";
+import { postSignIn, signInCookie } from "./test/sign-in";
 import { expectInvalid } from "./test/responses";
 
 let cookie: string;
@@ -78,8 +79,11 @@ describe("エラーの返し方", () => {
     });
     await expectInvalid(res);
     expect(warn).toHaveBeenCalledOnce();
-    const logged = warn.mock.calls[0].join(" ");
-    expect(logged).toContain(`PATCH /api/app/memos/${id}`);
+    const logged = JSON.stringify(warn.mock.calls[0]);
+    expect(warn.mock.calls[0].slice(1)).toEqual([
+      { where: "request", method: "PATCH", path: `/api/app/memos/${id}` },
+      expect.stringContaining("JSON"),
+    ]);
     expect(logged).not.toContain("{bad");
   });
 
@@ -115,9 +119,62 @@ describe("エラーの返し方", () => {
       expect(res.status).toBe(500);
       expect(await res.json()).toEqual({ error: "Internal Server Error" });
       expect(error).toHaveBeenCalledOnce();
-      expect(String(error.mock.calls[0][0])).toContain("D1 is down");
+      expect(error.mock.calls[0].join(" ")).toContain("D1 is down");
     },
   );
+});
+
+// 本物の D1 で問い合わせを失敗させ、記録(console.error)に残るものを確かめる
+describe("失敗の記録", () => {
+  // 記録に残ったもの全部。エラーは、中の cause も含めて文言にする
+  function recorded(calls: unknown[][]): string {
+    const text = (value: unknown): string =>
+      value instanceof Error ? `${value.message} ${text(value.cause)}` : String(value);
+    return calls.flat().map(text).join("\n");
+  }
+
+  it("サインインの失敗には、問い合わせと D1 の理由を残し、端末トークンのハッシュ・User-Agent は残さない", async () => {
+    const error = silenceErrors();
+    // 端末の行を入れる問い合わせだけを失敗させる
+    await env.DB.exec(
+      "CREATE TRIGGER refuse_device BEFORE INSERT ON devices BEGIN SELECT RAISE(ABORT, 'device refused'); END",
+    );
+    onTestFinished(async () => {
+      await env.DB.exec("DROP TRIGGER refuse_device");
+    });
+    const res = await postSignIn(
+      { passphrase: env.PASSPHRASE },
+      { "user-agent": "secret-user-agent" },
+    );
+    expect(res.status).toBe(500);
+    const text = recorded(error.mock.calls);
+    expect(text).toContain("Request failed");
+    expect(text).toContain('insert into "devices"');
+    expect(text).toContain("device refused");
+    expect(text).not.toContain("secret-user-agent");
+    expect(text).not.toMatch(/[0-9a-f]{64}/);
+  });
+
+  it("定期処理は、失敗したものを1つずつ、どれが・なぜ失敗したかを添えて残す", async () => {
+    const error = silenceErrors();
+    // 期限切れを探す問い合わせだけを、本物の D1 で失敗させる(ない表を読ませる)
+    const DB = {
+      prepare: (query: string) =>
+        env.DB.prepare(query.includes("trashed_at") ? "SELECT ? FROM no_table" : query),
+    } as unknown as D1Database;
+    const IMAGES = {
+      list: () => Promise.reject(new Error("R2 is down")),
+    } as unknown as R2Bucket;
+    await expect(
+      worker.scheduled(createScheduledController(), { ...env, DB, IMAGES }),
+    ).rejects.toThrow("Scheduled cleanup failed");
+    expect(error.mock.calls.map((call) => recorded([call]))).toEqual([
+      expect.stringMatching(/\(trash\)[^]*no such table: no_table/),
+      expect.stringMatching(/\(images\)[^]*R2 is down/),
+    ]);
+    // Drizzle の文言をそのまま残すと、問い合わせに渡した値が付く
+    expect(recorded(error.mock.calls)).not.toContain("params:");
+  });
 });
 
 describe("ブラウザの守りの設定", () => {

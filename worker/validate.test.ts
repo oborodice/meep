@@ -10,6 +10,9 @@ const app = new Hono().post(
   (c) => c.json({ name: c.req.valid("json").name }),
 );
 
+// パスの一部を確かめるための小さなアプリ
+const idApp = new Hono().get("/names/:id", validate("param", idParam), (c) => c.body(null, 204));
+
 function post(body: unknown) {
   return app.request("/names", {
     method: "POST",
@@ -36,15 +39,28 @@ describe("validate", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await post({ name: "too long" });
     expect(warn).toHaveBeenCalledOnce();
-    const [message, issues] = warn.mock.calls[0];
-    expect(message).toBe("Invalid json: POST /names");
-    expect(issues).toEqual([expect.objectContaining({ path: ["name"], code: "too_big" })]);
+    expect(warn.mock.calls[0]).toEqual([
+      "Invalid request",
+      {
+        where: "json",
+        method: "POST",
+        path: "/names",
+      },
+      [expect.objectContaining({ path: ["name"], code: "too_big" })],
+    ]);
   });
 
   it("記録には、送られてきた値を残さない(パスフレーズ・本文が残らないように)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await post({ name: "secret-passphrase" });
     expect(JSON.stringify(warn.mock.calls)).not.toContain("secret-passphrase");
+  });
+
+  it("記録に残すパスは、% の形のまま(改行や端末の制御文字を、記録に出させないように)で、? より後は残さない", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await idApp.request("/names/a%0Ab%1B%5B31m%C2%9B?q=secret");
+    expect(res.status).toBe(400);
+    expect(warn.mock.calls[0][1]).toMatchObject({ path: "/names/a%0Ab%1B%5B31m%C2%9B" });
   });
 });
 
