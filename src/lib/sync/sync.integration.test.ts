@@ -270,6 +270,34 @@ describe("応えないサーバ", () => {
   });
 });
 
+describe("ほかのタブが、送るロックを持ったまま止まったとき", () => {
+  // どう数えるかは、send-lock.integration.test.ts で確かめている
+  it.each([
+    ["送る", (_: unknown, save: () => Promise<void>) => save()],
+    ["受け取る", (focus: () => void) => focus()],
+  ])("%sのを長く待っていると分かる", async (_, start) => {
+    server(answers());
+    const { startSync, syncStatus, helpers } = await load();
+    const { LONG_WAIT_MS } = await import("./send-lock");
+    const { withSendLock } = await import("#shared/send");
+    startSync();
+    await idle();
+    const otherTab = gate();
+    const held = withSendLock(() => otherTab.opened);
+    await start(
+      () => browser.dispatch("focus"),
+      () => helpers.saveMemo(helpers.memo("a")),
+    );
+    await idle();
+    await advanceClock(LONG_WAIT_MS);
+    expect(syncStatus.waitingLong).toBe(true);
+    // 後片付け。手放さないと、待っている処理が次のテストまで残る
+    otherTab.open();
+    await held;
+    await idle();
+  });
+});
+
 describe("受け取る", () => {
   it("送り終えてから受け取り、端末と画面に反映し、ほかのタブにも知らせる", async () => {
     const { startSync, memos, getSeq, helpers } = await load();
