@@ -124,10 +124,53 @@ describe("区切り方", () => {
     expect(textarea.value).toBe("");
   });
 
+  it("文字を打ってすぐ変換を始めたら、途中で手が止まっても、確定までを同じ1回分にする", async () => {
+    await userEvent.keyboard("ab");
+    await startComposing("に");
+    await pause();
+    await commitComposition("日本");
+    await settle();
+    expect(textarea.value).toBe("ab日本");
+    history.undo();
+    expect(textarea.value).toBe("");
+  });
+
+  it("確定した後に続けて打った文字は、別の1回分にする", async () => {
+    await type("にほん", "日本");
+    await userEvent.keyboard("abc");
+    history.undo();
+    expect(textarea.value).toBe("日本");
+  });
+
+  it("確定のキーを押さずに次の変換を始めても、確定した所で区切る", async () => {
+    await startComposing("きょうは");
+    await commitComposition("今日は");
+    // 区切りの時計が進む前に、次の変換が始まる
+    await startComposing("は");
+    await commitComposition("晴れ");
+    await settle();
+    history.undo();
+    expect(textarea.value).toBe("今日は");
+    history.undo();
+    expect(textarea.value).toBe("");
+  });
+
   it("変換の候補を矢印キーで選んでも、そこでは区切らない(確定までを1回分にする)", async () => {
     await pressKeyWhileComposing("きょう", "ArrowDown");
     await startComposing("今日");
     await commitComposition("今日");
+    await settle();
+    history.undo();
+    expect(textarea.value).toBe("");
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("変換の途中で手が0.5秒止まっても区切らない(変換する前の読みに戻さないように)", async () => {
+    for (const reading of ["に", "にほ", "にほん"]) {
+      await startComposing(reading);
+      await pause();
+    }
+    await commitComposition("日本");
     await settle();
     history.undo();
     expect(textarea.value).toBe("");

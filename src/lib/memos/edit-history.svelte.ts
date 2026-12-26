@@ -40,6 +40,8 @@ type Entry = {
   redo: Snapshot[];
   // 次の入力の後で区切るか(改行・貼り付け等)
   closeAfter: boolean;
+  // 日本語を確定して、区切るのを待っているか
+  committed: boolean;
 };
 
 function withLatest(snapshots: Snapshot[], latest: Snapshot): Snapshot[] {
@@ -81,16 +83,23 @@ export class EditHistory {
       this.#entry ??= this.#newEntry();
       this.#entry.closeAfter = alone;
     };
-    const oninput = () => {
+    const oninput = (e: InputEvent) => {
       this.#known = textarea.value;
       this.#record();
       clearTimeout(this.#timer);
       if (this.#entry?.closeAfter) this.#close();
-      else this.#timer = setTimeout(() => this.#close(), PAUSE_MS);
+      // 変換中は、手が止まっても区切らない(確定で区切る。変換する前の読みには戻さない)
+      else if (!e.isComposing)
+        this.#timer = setTimeout(() => this.#close(), this.#entry?.committed ? 0 : PAUSE_MS);
     };
-    // 日本語を確定したら区切る。確定の直後に、確定した文字を入れ直すブラウザがある(Safari と聞いている。確かめていない)ため、
+    // 確定のキーを押さずに次の文字を打つと、確定のすぐ後(区切るより先)に、次の変換が始まる。そのときは、ここで区切る
+    const oncompositionstart = () => {
+      if (this.#entry?.committed) this.#close();
+    };
+    // 日本語を確定したら区切る。確定の直後に、確定した文字を入れ直すブラウザがあるかもしれない(確かめていない)ため、
     // すぐには区切らず、続けて来る入力を同じ1回分に入れてから区切る
     const oncompositionend = () => {
+      if (this.#entry) this.#entry.committed = true;
       clearTimeout(this.#timer);
       this.#timer = setTimeout(() => this.#close());
     };
@@ -113,6 +122,7 @@ export class EditHistory {
     // 本文を受け取る側(bind:value 等)より先に、打った本文を覚える。先に受け取る側が動くと、sync で、
     // ほかからの書き換えと見分けられず、履歴を消してしまうため(同じ要素の上では、捕まえる側が先に動く)
     textarea.addEventListener("input", oninput, { capture: true, signal });
+    textarea.addEventListener("compositionstart", oncompositionstart, { signal });
     textarea.addEventListener("compositionend", oncompositionend, { signal });
     textarea.addEventListener("keydown", onkeydown, { signal });
     textarea.addEventListener("pointerdown", onpointerdown, { signal });
@@ -172,6 +182,7 @@ export class EditHistory {
       undo: this.#undo,
       redo: this.#redo,
       closeAfter: false,
+      committed: false,
     };
   }
 
