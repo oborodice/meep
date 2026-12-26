@@ -156,7 +156,7 @@ End with this report, written in Japanese whatever language the request came in.
 - the issue comment, if any
 - what is left
 - the issues opened or commented on, as URLs
-- the problems that step 9 keeps out of the issues: what someone could do, the evidence or what would settle it, a proposal, and any doubt whether it is private
+- the problems that step 9 keeps out of the issues: what someone could do, where, the evidence or what would settle it, a proposal, and any doubt whether it is private
 - last, the [questions](#questions) for the maintainer, numbered
 
 ## Questions

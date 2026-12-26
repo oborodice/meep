@@ -120,14 +120,14 @@ When a release turns out to be faulty, say so at the top of the notes of the rel
 
 A branch or a pull request here would show the flaw before anyone can install the fix. So the fix is made in the [temporary private fork](https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork) of a draft security advisory:
 
-1. The maintainer creates the draft advisory, or accepts the private report as one, and starts the fork from it. An agent never creates or publishes an advisory.
+1. As soon as a flaw turns out to be severe, the maintainer creates the draft advisory and pastes the finder's report into it, or accepts the private report as one. The draft keeps the flaw until the maintainer decides to have it fixed and starts the fork from it. An agent never creates or publishes an advisory.
 2. The fix, its test and the raised version ([Releasing](#releasing)) go in one pull request in the fork: GitHub merges only one into `main` from there. Push the branch nowhere else. Whoever reviews it on GitHub has to be a collaborator on the advisory.
 3. CI doesn't run in the fork. Whoever writes the fix fetches this repository's whole history and tags, runs the commands of the jobs `static` and `test` in [`ci.yml`](../.github/workflows/ci.yml) (the check for leftover fixup commits works only in CI), and names the results in the pull request.
 4. The maintainer merges from the advisory, which makes the fix public. If the ruleset of `main` blocks the merge because CI didn't run, the maintainer lifts it for the merge and sets it again.
 5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
 6. Once the release is out, the maintainer publishes the advisory.
 
-An agent writes the fix only when the maintainer asks. It does the work of steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, but takes what the maintainer tells it in place of the issue, and pushes and posts nothing. It ends with local commits and a report, from which the maintainer pushes to the fork and opens the pull request.
+An agent writes the fix only when the maintainer asks. It does the work of steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, but takes the text of the draft, which the maintainer gives it, in place of the issue, and pushes and posts nothing. It ends with local commits and a report, from which the maintainer pushes to the fork and opens the pull request.
 
 ## API spec
 

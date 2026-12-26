@@ -167,7 +167,7 @@ Remove the worktrees of the specialists and of the checking agents: `node .claud
 
 Then report to the maintainer in Japanese:
 
-- first what step 4 set aside, in full: what someone could do, the evidence, what the checking agent did, a proposal, and for one in doubt, what the doubt is. The maintainer decides how each is handled.
+- first what step 4 set aside, in full: what someone could do, where, the evidence, what the checking agent did, a proposal, and for one in doubt, what the doubt is. The maintainer decides how each is handled.
 - the issues opened and the record, as URLs. After a dry run, say plainly that nothing was opened, give their full text instead, and ask the maintainer whether to open the issues.
 - what needs a person or a real device
 - steps or items of these skills that were unclear, wrong or gave a false finding

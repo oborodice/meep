@@ -69,7 +69,7 @@ Every other finding is public, security included, and so is one that is already 
 
 When in doubt, don't publish the finding, and don't quietly keep it either: name the doubt in your report, and the maintainer decides.
 
-A finding that is private or in doubt goes only in your report. Leave it out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a suspicion you couldn't prove, a check for a person, an item left unchecked.
+A finding that is private or in doubt goes only in your report, as text that the maintainer can paste into a [draft advisory](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw) as it stands: what is wrong, where, and how you checked it. Leave it out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a suspicion you couldn't prove, a check for a person, an item left unchecked.
 
 ## The report
 
