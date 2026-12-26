@@ -1,11 +1,19 @@
 // テストの設定。vite.config.ts とは分け、アプリのビルド用のプラグイン(Cloudflare・PWA 等)はテストに持ち込まず、
 // 要るプロジェクトにだけ、要るもの(Svelte・Tailwind)を入れる。
 // 動かす環境ごとに「プロジェクト」を分け、npm test 1つで全部を動かす
+import { readFileSync } from "node:fs";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { checkNodeVersion } from "./vite/node-version.ts";
+
+// 設定を読む所で確かめるため、テストは1つも動かずに止まる
+checkNodeVersion(
+  readFileSync(new URL("mise.toml", import.meta.url), "utf8"),
+  process.versions.node,
+);
 
 // 結合テスト(保存場所・通信につないで確かめる)のファイル名。ユニットテストと分けるため
 const INTEGRATION = "**/*.integration.test.ts";

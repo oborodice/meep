@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { matchesGlob } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import config from "./vitest.config.ts";
 
 // プロジェクトごとの、名前と、それが流すファイルの選び方
@@ -42,4 +42,13 @@ describe("テストのファイルは、どれもちょうど1つのプロジェ
     expect(tests).toContain("vitest.config.test.ts");
     expect(tests.filter((path) => projectsOf(path).length !== 1)).toEqual([]);
   });
+});
+
+// 版の比べ方は vite/node-version.test.ts で確かめる。ここでは、動いている版が、比べる所に渡るかを見る
+it("動いている Node.js が mise.toml の指す版と違えば、設定を読む所で止まる", async () => {
+  const versions = { ...process.versions, node: "0.0.0" };
+  vi.stubGlobal("process", Object.create(process, { versions: { value: versions } }));
+  vi.resetModules();
+
+  await expect(import("./vitest.config.ts")).rejects.toThrow("the tests run on 0.0.0");
 });
