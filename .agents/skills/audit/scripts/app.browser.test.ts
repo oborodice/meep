@@ -61,6 +61,14 @@ describe("サーバを出す", () => {
     await expect(fetch(server.url)).rejects.toThrow();
   });
 
+  it("開発用のものも、sendMemos が送る名前(a)で動かす", async () => {
+    const port = await freePort();
+    runInstead(serveOn(port));
+    const server = await startServer(port, { dev: true });
+    expect(vi.mocked(spawn).mock.lastCall?.[2].env).toMatchObject({ MEEP_BUILD_ID: "a" });
+    await server.stop();
+  });
+
   it.each([
     ["アプリではないサーバ", "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", "it is taken"],
     [

@@ -17,6 +17,7 @@ import {
 } from "playwright";
 import { MINUTE_MS } from "#shared/time";
 import { memoName } from "../../../../src/lib/memos/card/memo-name.ts";
+import { BUILD_ID_ENV } from "../../../../vite/build-id.ts";
 import { BUILD } from "./prepare.ts";
 import { signInRefusal } from "./sign-in-refusal.ts";
 
@@ -90,6 +91,8 @@ export async function startServer(
         API_TOKEN,
         // 外につなげないと、起動のたびに、失敗に見えるエラーを出すため、Cloudflare に尋ねさせない(アプリは使わない)
         CLOUDFLARE_CF_FETCH_ENABLED: "false",
+        // 開発用のものにも、ビルドと同じ名前を付ける。付けないと、起動のたびに違う名前になり、sendMemos が 409 で断られる
+        [BUILD_ID_ENV]: BUILD,
       },
       stdio: ["ignore", "ignore", "inherit"],
     },
