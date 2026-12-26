@@ -133,7 +133,7 @@ Once the maintainer asks for the fix, an agent starts the fork and does steps 2 
 
 - The text of the draft takes the place of the issue.
 - Until step 4, nothing about this work goes in this repository or another public place. The name of the branch doesn't hint at the flaw, and other problems that the agent finds go in its report instead of issues.
-- `publish.ts` pushes here, so it is only for step 4. For the fork, the agent runs `squash.ts` once more, which moves the branch onto the present `main`, then the commands of step 3, pushes and opens the pull request with the commands below, and unlocks the worktree.
+- `setup-worktree.ts` makes the branch with `--private` added. `publish.ts`, which pushes here, then stops until it is run with `--make-public`: in step 4, on every run. For the fork, the agent runs `squash.ts` once more, which moves the branch onto the present `main`, then the commands of step 3, pushes and opens the pull request with the commands below, and unlocks the worktree.
 - Until step 4, every `gh pr` command takes `-R <fork>`, or it acts on this repository. If GitHub refuses to open the pull request that way, the maintainer opens it on the advisory's page.
 - What a review finds about the flaw itself is fixed on the branch, also when it is private.
 - For a follow-up, `read-record.ts` and `setup-worktree.ts` don't know the fork: the agent reads the pull request with `gh pr view <pr> -R <fork>`, once without and once with `--comments`, and the comments on its lines with `gh api --paginate repos/<fork>/pulls/<pr>/comments`, locks the worktree that is there with `git worktree lock <path>`, and goes on in it.

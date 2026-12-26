@@ -12,6 +12,7 @@ const LOCK = `git -C /repo worktree lock --reason work-issue ${PATH}`;
 const STATUS = `git -C ${PATH} status --porcelain`;
 const COMMIT = "abc123";
 const BRANCH = `git -C /repo branch -q --no-track -- fix ${COMMIT}`;
+const RECORD = "git -C /repo config --local branch.fix.mayBePublic true";
 const UPSTREAM = "git -C /repo branch -q --set-upstream-to=origin/main fix";
 const TIP = "git -C /repo rev-parse refs/heads/fix";
 const ADD = `git -C /repo worktree add -q --lock --reason work-issue ${PATH} fix`;
@@ -37,13 +38,13 @@ const exists =
     paths.includes(path);
 
 describe("新しい作業", () => {
-  it("名前が空いていれば、origin/main から印を付けた worktree を作り、node_modules を写す", () => {
+  it("名前が空いていれば、origin/main から印を付けた worktree を作り、出してよい印を残し、node_modules を写す", () => {
     const shell = fake([ON_ORIGIN, LOCAL]);
     expect(setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" })).toEqual({
       path: PATH,
       reused: false,
     });
-    expect(shell.ran.slice(-4)).toEqual([BRANCH, UPSTREAM, ADD, COPY]);
+    expect(shell.ran.slice(-5)).toEqual([BRANCH, RECORD, UPSTREAM, ADD, COPY]);
   });
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて作る", () => {
@@ -71,6 +72,7 @@ describe("新しい作業", () => {
   });
 
   it.each([
+    ["出してよいかの印を付ける", RECORD],
     ["upstream を決める", UPSTREAM],
     ["worktree を作る", ADD],
   ])("%s途中で止まれば(Ctrl-C)、先に作ったブランチを消して止める", (_, stoppedAt) => {
@@ -233,6 +235,14 @@ describe("main", () => {
     expect(shell.ran).toContain("git -C /repo branch -q --set-upstream-to=origin/first fix");
   });
 
+  it("--private も渡せば、出してはいけない印を付けて作る", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([ON_ORIGIN, LOCAL]);
+    expect(main(["--new", "fix", "--private"], shell, exists())).toBe(0);
+    expect(shell.ran).toContain("git -C /repo config --local branch.fix.mayBePublic false");
+    expect(shell.ran).not.toContain(RECORD);
+  });
+
   it("ブランチだけを渡せば、続きの作業として origin のブランチから作る", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([]);
@@ -264,6 +274,7 @@ describe("main", () => {
     [["--new"]],
     [["--old", "fix"]],
     [["--base", "first", "fix"]],
+    [["--private", "fix"]],
   ])("引数が %j なら、何も作らずに、使い方を出して 2 で終わる", (args) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fake([]);

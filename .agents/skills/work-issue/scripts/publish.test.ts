@@ -11,7 +11,7 @@ import {
 } from "./publish.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
-const LIST = "gh pr list --head fix --state open --json number --jq .[0].number // empty";
+const LIST = "gh pr list --head fix --state open --json number";
 const URL = "https://github.com/owner/repo/pull/42";
 const REPORTED = "gh pr checks 42 --required --json name --jq .[].name";
 const CI = "static\ntest";
@@ -22,6 +22,7 @@ const FAILED_LINKS = "gh pr checks 42 --required --json bucket,link";
 const JOB = "https://github.com/owner/repo/actions/runs/9/job";
 const FETCH = "git fetch -q origin refs/heads/main";
 const REBASE = "git rebase -q origin/main";
+const MARK = "git config --local --get-all branch.fix.mayBePublic";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
 
 // ほかに決めない限り、どのテストでも同じ答え
@@ -29,6 +30,7 @@ const fake = (fails: string[], outputs: Record<string, string | string[]> = {}) 
   fakeShell(fails, {
     "git branch --show-current": "fix",
     "git rev-parse --show-toplevel": "/work/fix",
+    [MARK]: "true",
     [REPORTED]: CI,
     "gh pr checks 57 --required --json name": CI,
     ...outputs,
@@ -311,6 +313,21 @@ describe("main", () => {
     expect(shell.ran).toContain("git rebase -q --onto origin/first abc123");
     expect(shell.ran).toContain(create);
     expect(shell.ran).toContain("gh pr checks 57 --watch");
+  });
+
+  it("出してはいけない印のあるブランチなら、GitHub に何も送らずに、理由を出して 1 で終わる", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([], { [MARK]: "false", [CREATE]: NEW_URL });
+    expect(await run(["round.md", "題"], shell)).toBe(1);
+    expect(shell.ran.filter((line) => /^(gh|git push)/.test(line))).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("nothing was pushed"));
+  });
+
+  it("--make-public を渡せば、出してはいけない印のあるブランチでも PR を作る", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([], { [MARK]: "false", [CREATE]: NEW_URL });
+    expect(await run(["--make-public", "round.md", "題"], shell)).toBe(0);
+    expect(shell.ran).toContain(CREATE);
   });
 
   it("必須の checks が通れば、worktree の印を外す", async () => {

@@ -1,5 +1,6 @@
 // 新しい作業は origin の main(--base を渡せば、マージを待つ別の PR のブランチ)から作り、続きの作業は origin のブランチを取り出す。
 // ほかの作業の worktree・ブランチを取り違えたり、ほかのエージェントが使っている worktree に入ったりしないよう、合わないときは止まる。
+// 新しいブランチには、公開のリポジトリに出してよいかの印も付ける(may-be-public.ts)。
 // 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
 import { basename } from "node:path";
@@ -8,6 +9,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { MAIN } from "./base.ts";
+import { recordMayBePublic } from "./may-be-public.ts";
 import {
   addLockedWorktree,
   copyPackages,
@@ -15,10 +17,9 @@ import {
   worktreePath,
 } from "../../../../scripts/worktree.ts";
 
-const USAGE = [
-  "usage: node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch> [--base <branch>]",
-  "       node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>",
-].join("\n");
+const USAGE = `usage: node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch> [--base <branch>] [--private]
+       node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>
+--private is for the fix of a severe security flaw: publish.ts then doesn't push the branch.`;
 const LOCK_REASON = "work-issue";
 
 interface Work {
@@ -27,6 +28,8 @@ interface Work {
   isNew: boolean;
   // 新しい作業を作り始める、origin のブランチ
   base: string;
+  // 新しい作業が、まだ公開できないもの(重い脆弱性の修正)か
+  isPrivate?: boolean;
 }
 
 interface Worktree {
@@ -75,12 +78,18 @@ function makeWorktree(shell: Shell, top: string, path: string, start: string[]):
 }
 
 // worktree より先に、ブランチだけを作る。同じ名前があれば失敗するので、その先で消すのは、必ずここで作ったもの
-function makeWithNewBranch(shell: Shell, top: string, path: string, { branch, base }: Work): void {
+function makeWithNewBranch(
+  shell: Shell,
+  top: string,
+  path: string,
+  { branch, base, isPrivate = false }: Work,
+): void {
   const git = (...args: string[]) => shell.read("git", ["-C", top, ...args]);
   const commit = git("rev-parse", "--verify", `origin/${base}^{commit}`);
   // upstream も一緒に決めさせると、ブランチを作った後に、そちらだけが失敗しうる(ほかの git が設定を書いている間等)
   git("branch", "-q", "--no-track", "--", branch, commit);
   try {
+    recordMayBePublic(shell, top, branch, !isPrivate);
     // 作り始めのブランチを upstream に残す。PR を開くまで、base はここから知る(base.ts)
     git("branch", "-q", `--set-upstream-to=origin/${base}`, branch);
     makeWorktree(shell, top, path, [branch]);
@@ -128,9 +137,10 @@ export function setupWorktree(
 // 終わりの番号を返す
 export function main(args: string[], shell: Shell, exists: (path: string) => boolean): number {
   const read = readArgs(
-    { new: { type: "boolean" }, base: { type: "string" } },
+    { new: { type: "boolean" }, base: { type: "string" }, private: { type: "boolean" } },
     ({ values, positionals }) =>
-      positionals.length === 1 && (values.new === true || values.base === undefined),
+      positionals.length === 1 &&
+      (values.new === true || (values.base === undefined && !values.private)),
     args,
   );
   if ("help" in read) return showUsage(USAGE, read);
@@ -140,6 +150,7 @@ export function main(args: string[], shell: Shell, exists: (path: string) => boo
       branch: positionals[0],
       isNew: values.new === true,
       base: values.base ?? MAIN,
+      isPrivate: values.private,
     });
     if (reused) console.error(`reusing the existing worktree, at origin/${basename(path)}`);
     console.log(path);
