@@ -1,11 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
 import { main } from "./tour.ts";
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
+  pretendNothingRuns();
 });
 
 it.each([
@@ -19,6 +21,14 @@ it.each([
   expect(await main(args, shell)).toBe(WRONG_ARGS);
   expect(shell.ran).toEqual([]);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage:"));
+});
+
+it("使えないポートなら、手元のデータを消さずに、理由を出して失敗で終わる", async () => {
+  vi.unstubAllGlobals(); // 本物の fetch は、このポートを、つながずに断る
+  const shell = fakeShell([]);
+  expect(await main(["6000", "out"], shell)).toBe(1);
+  expect(shell.ran).toEqual([]);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("6000: bad port"));
 });
 
 it("用意に失敗したら、サーバを出さずに、失敗で終わる", async () => {

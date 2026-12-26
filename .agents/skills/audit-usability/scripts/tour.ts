@@ -192,6 +192,7 @@ export async function main(args: string[], shell: Shell): Promise<number> {
   if ("help" in read) return showUsage(USAGE, read);
   const [port, folder, ...wanted] = read.positionals;
   try {
+    await app.checkPort(Number(port));
     prepareEmpty(shell);
     shell.read("mkdir", ["-p", folder]);
     const states = STATES.filter(({ name }) => wanted.length === 0 || wanted.includes(name));

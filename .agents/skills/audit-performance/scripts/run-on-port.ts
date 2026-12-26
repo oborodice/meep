@@ -2,6 +2,7 @@
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
+import { checkPort } from "../../audit/scripts/app.ts";
 import { prepareEmpty } from "../../audit/scripts/prepare.ts";
 import { fixSlowdown } from "./phone-speed.ts";
 
@@ -31,6 +32,7 @@ export async function runOnPort<G extends string = never>(
   const { slowdown } = parsed.values;
   try {
     if (slowdown !== undefined) fixSlowdown(Number(slowdown));
+    await checkPort(Number(port));
     prepareEmpty(shell);
     console.log(await measure(Number(port), group as G));
     return 0;

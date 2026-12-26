@@ -3,7 +3,7 @@
 Examples to change for each item. Write a script in the worktree's root, such as `audit-performance-try.ts`, run it with `node`, and delete it at the end. Everything starts from this:
 
 ```ts
-import { goTo } from "./.agents/skills/audit/scripts/app.ts";
+import { checkPort, goTo } from "./.agents/skills/audit/scripts/app.ts";
 import { prepareEmpty } from "./.agents/skills/audit/scripts/prepare.ts";
 import { MANY } from "./.agents/skills/audit-performance/scripts/large-data.ts";
 import { withApp } from "./.agents/skills/audit-performance/scripts/open-app.ts";
@@ -11,6 +11,7 @@ import { costOf } from "./.agents/skills/audit-performance/scripts/page-cost.ts"
 import { realShell } from "./scripts/shell.ts";
 
 const PORT = 4473; // a free port of your own
+await checkPort(PORT); // stops here when the port can't be used, before anything is deleted
 prepareEmpty(realShell); // deletes the checkout's local data; once is enough while the code stays the same
 
 await withApp(PORT, MANY, async ({ newTab, signInFilled }) => {

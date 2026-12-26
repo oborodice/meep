@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
 import { fixSlowdown } from "./phone-speed.ts";
 import { runOnPort } from "./run-on-port.ts";
 
@@ -11,6 +12,7 @@ const usage = "usage: it";
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
+  pretendNothingRuns();
 });
 
 it("空のデータから用意してから、渡したポートで測り、測ったものを出す", async () => {
@@ -26,21 +28,21 @@ it("空のデータから用意してから、渡したポートで測り、測�
 
 it("組があるスクリプトには、渡した組も渡す", async () => {
   const measure = vi.fn(async () => "");
-  await runOnPort({ usage, args: ["1", "b"], shell: fakeShell([]) }, measure, ["a", "b"]);
-  expect(measure).toHaveBeenCalledWith(1, "b");
+  await runOnPort({ usage, args: ["4500", "b"], shell: fakeShell([]) }, measure, ["a", "b"]);
+  expect(measure).toHaveBeenCalledWith(4500, "b");
 });
 
 it("CPU を遅くするスクリプトでは、渡した倍率に決めてから測る。渡さなければ決めない", async () => {
   const measure = vi.fn(async () => "");
   const run = (args: string[]) =>
     runOnPort({ usage, args, shell: fakeShell([]), slows: true }, measure);
-  await run(["1"]);
+  await run(["4500"]);
   expect(fixSlowdown).not.toHaveBeenCalled();
   measure.mockImplementation(async () => {
     expect(fixSlowdown).toHaveBeenCalledWith(4);
     return "";
   });
-  expect(await run(["1", "--slowdown", "4"])).toBe(0);
+  expect(await run(["4500", "--slowdown", "4"])).toBe(0);
 });
 
 it.each(["0", "x", "1.5"])("倍率が %s なら、何もせずに使い方を出す", async (times) => {
@@ -50,9 +52,19 @@ it.each(["0", "x", "1.5"])("倍率が %s なら、何もせずに使い方を出
   expect(shell.ran).toEqual([]);
 });
 
+it("使えないポートなら、何も消さず、測らずに、理由を出して1で終わる", async () => {
+  vi.unstubAllGlobals(); // 本物の fetch は、このポートを、つながずに断る
+  const shell = fakeShell([]);
+  const measure = vi.fn(async () => "");
+  expect(await runOnPort({ usage, args: ["6000"], shell }, measure)).toBe(1);
+  expect(shell.ran).toEqual([]);
+  expect(measure).not.toHaveBeenCalled();
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("6000: bad port"));
+});
+
 it("測れなければ、理由を出して1で終わる", async () => {
   const measure = () => Promise.reject(new Error("lost"));
-  expect(await runOnPort({ usage, args: ["1"], shell: fakeShell([]) }, measure)).toBe(1);
+  expect(await runOnPort({ usage, args: ["4500"], shell: fakeShell([]) }, measure)).toBe(1);
   expect(vi.mocked(console.error).mock.calls.join()).toContain("lost");
 });
 

@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
 import { main, report, type Idle } from "./idle.ts";
 
 const idle: Idle = {
@@ -25,6 +26,7 @@ it("触らない間のリクエストと処理、開いたすぐ後と回るた�
 });
 
 it("渡したポートで測り、測ったものを出す", async () => {
+  pretendNothingRuns();
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
   const measure = vi.fn(async () => [idle]);
   expect(await main(["4500"], fakeShell([]), measure)).toBe(0);

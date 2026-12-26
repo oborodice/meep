@@ -25,6 +25,8 @@ export const API_TOKEN = "local";
 const ACTION_TIMEOUT_MS = 10_000;
 // サーバが応えるか・画面に出たかを、見に行く間隔。短く待てれば足りるため、選んだ値
 const POLL_MS = 200;
+// つながっても何も答えないポートを、使われているとみなすまで。手元では、答えるか断るかがすぐに分かるため、選んだ値
+const SILENCE_MS = 2000;
 // 画面の動き・色の移り変わり(一番長いもので0.3秒)が終わるまで待つ時間
 export const SETTLE_MS = 400;
 // この幅(px。Tailwind の md)から、メニューがメモの横に並ぶ。狭ければ、ボタンで引き出す
@@ -34,23 +36,48 @@ const MENU_BESIDE_FROM = 768;
 export const BUILD_HEADER = "x-meep-build";
 export const SIGN_IN_PATH = "/api/app/auth/sign-in";
 
+const urlOf = (port: number) => `http://localhost:${port}`;
+
 export type Server = { url: string; stop: () => Promise<void> };
 
+// fetch の失敗の cause が、誰も受け付けていないというものか。localhost のアドレスがいくつもあって、
+// どれにもつながらなければ、それぞれの失敗を errors に持つ(IPv6 のない PC では、断られたものだけとは限らない)
+const isNobodyThere = (cause?: { code?: string; errors?: unknown[] }) =>
+  cause?.code === "ECONNREFUSED" || cause?.errors !== undefined;
+
+// 使えないポートなら、理由を付けて投げる: もう何かが動いているもの(前の回の残り・ほかの担当のサーバを、相手にしないように)、
+// サーバが動いても、Node.js の fetch がつなぐ前に断るもの(6000 等)、大きすぎる数、空いているものをシステムが選ぶ 0。
+// startServer も呼ぶが、手元のデータを消すスクリプトは、消す前にも呼ぶ
+export async function checkPort(port: number): Promise<void> {
+  const reason =
+    port === 0
+      ? "the system would pick another"
+      : await fetch(urlOf(port), {
+          redirect: "manual",
+          signal: AbortSignal.timeout(SILENCE_MS),
+        }).then(
+          () => "it is taken",
+          // 時間切れには、cause がない
+          ({ cause }) => (isNobodyThere(cause) ? undefined : (cause?.message ?? "it is taken")),
+        );
+  if (reason !== undefined) throw new Error(`Choose another port than ${port}: ${reason}`);
+}
+
 // ビルドしてあるアプリ(dev なら、ビルドしていない開発用のもの)を出し、応えるようになったら返す。
-// ポートが使われていれば投げる(前の回の残り・ほかの担当のサーバを、相手にしないように)。
+// 使えないポートなら投げる(checkPort)。
 // スクリプトが失敗しても、止められても、サーバを残さない。minutes を過ぎたら、スクリプトごと終わらせる
 // (既定は、一番長い audit-sync のでたらめな操作が、ビルドも入れて2分余りで終わったため、その倍ほど。2026-12-24)
 export async function startServer(
   port: number,
   { dev = false, minutes = 5 } = {},
 ): Promise<Server> {
-  const url = `http://localhost:${port}`;
+  await checkPort(port);
+  const url = urlOf(port);
   const answers = () =>
     fetch(`${url}/api/health`).then(
       ({ ok }) => ok,
       () => false,
     );
-  if (await answers()) throw new Error(`Port ${port} is taken`);
   const server = spawn(
     process.execPath,
     ["node_modules/.bin/vite", dev ? "dev" : "preview", "--port", String(port), "--strictPort"],
