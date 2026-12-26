@@ -72,7 +72,10 @@ function compare(dir: string): void {
     console.log(`  ${name}: ${listed(name)}`);
   }
   const others = [...sections].filter(([name]) => !bundled.has(name) && !styles.includes(name));
-  console.log("In licenses.txt, without code in the output");
+  // ビルドの道具が足すコード(vite の先読み等)には、ソースマップが付かない
+  console.log(
+    "In licenses.txt, not found through source maps (code that a build tool adds has none)",
+  );
   console.log(`  ${others.map(([name]) => name).join(", ") || "none"}`);
 }
 

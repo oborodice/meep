@@ -63,14 +63,14 @@ it("ビルドに入ったパッケージごとに、入った場所と、license
   ]);
 });
 
-it("CSS が読み込むパッケージと、ビルドに中身のない節も出す", () => {
+it("CSS が読み込むパッケージと、ソースマップでは見つからない節も出す", () => {
   putBuild();
   main([], fakeShell([], TOP), () => dir);
   expect(printed().slice(5)).toEqual([
     "Brought in by src/app.css",
     "  @x/styles: NOT IN licenses.txt",
     "  theme: MIT, 2",
-    "In licenses.txt, without code in the output",
+    "In licenses.txt, not found through source maps (code that a build tool adds has none)",
     "  tool",
   ]);
 });
