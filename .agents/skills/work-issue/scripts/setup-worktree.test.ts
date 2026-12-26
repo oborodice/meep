@@ -4,6 +4,7 @@ import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const TOP = "/repo";
 const PATH = "/repo/.claude/worktrees/fix";
+const FETCH = "git fetch -q origin";
 const ON_ORIGIN = "git -C /repo rev-parse -q --verify refs/remotes/origin/fix";
 const LOCAL = "git -C /repo show-ref -q --verify refs/heads/fix";
 const LOCK = `git -C /repo worktree lock --reason work-issue ${PATH}`;
@@ -33,11 +34,26 @@ describe("新しい作業", () => {
       path: PATH,
       reused: false,
     });
-    expect(shell.ran).toContain("git -C /repo fetch -q origin");
+    expect(shell.ran).toContain(FETCH);
     expect(shell.ran.slice(-2)).toEqual([
       `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/main`,
       COPY,
     ]);
+  });
+
+  it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて作る", () => {
+    const shell = fake([FETCH, ON_ORIGIN, LOCAL]);
+    expect(setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }).path).toBe(
+      PATH,
+    );
+  });
+
+  it("2度とも取り寄せられなければ、古い main からは作らずに止める", () => {
+    const shell = fake([FETCH, FETCH, ON_ORIGIN, LOCAL]);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
+    ).toThrow(FETCH);
+    expect(shell.ran.at(-1)).toBe(FETCH);
   });
 
   it("node_modules を用意できなければ、作った worktree とブランチを消して止める", () => {

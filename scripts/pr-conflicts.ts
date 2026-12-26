@@ -2,6 +2,7 @@
 // main に merge した後に動かし、その merge でぶつかるようになった PR を見つける
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
+import { fetchOrigin } from "./fetch-origin.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = "usage: node scripts/pr-conflicts.ts";
@@ -34,13 +35,7 @@ export function findConflicts(shell: Shell): Conflict[] {
     ]),
   );
   // ほかの人の PR の先頭のコミットは、手元にまだないことがある
-  shell.read("git", [
-    "fetch",
-    "-q",
-    "origin",
-    "main",
-    ...open.map((pr) => `pull/${pr.number}/head`),
-  ]);
+  fetchOrigin(shell, ["main", ...open.map((pr) => `pull/${pr.number}/head`)]);
   return open.flatMap(({ number, title, headRefOid }) => {
     const { succeeded, output } = shell.attempt("git", [
       // 日本語等の名前を、読める形のまま出す
