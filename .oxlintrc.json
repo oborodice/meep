@@ -127,7 +127,7 @@
           {
             "patterns": [
               // この並びは、すぐ下の指定にもある。node: を付けない名前は、もう増えない(Node.js は、新しいものを node: だけで足す)。
-              // unicorn/prefer-node-protocol では代えられない。コミットの前の --fix が node: を付け、そのまま通すため
+              // unicorn/prefer-node-protocol では代えない。node: を付けるように勧め、付けると今度はこの決まりが止めるため
               {
                 "regex": "^(node:|(assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib)(/|$))",
                 "message": "Keep Node.js modules out of worker/."

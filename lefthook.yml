@@ -7,10 +7,12 @@ pre-commit:
     - name: format
       run: npx --no -- oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+    # 止めるだけで、直さない(--fix を付けない)。規則によっては、直すとコードの動きが変わり、
+    # 確かめたものと違うものがコミットされるため(unicorn/no-useless-spread は、
+    # [...text.slice(a, b)].length を text.slice(a, b).length に変え、絵文字を2つに数えさせる)
     - name: lint
       glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
-      run: npx --no -- oxlint --fix --deny-warnings {staged_files}
-      stage_fixed: true
+      run: npx --no -- oxlint --deny-warnings {staged_files}
     # 型の誤りは、変えていないファイルにも出るため、全体を見る
     - name: check
       glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
