@@ -52,11 +52,17 @@ describe("fromPullRequest", () => {
     expect(read(pr).change.origin).toContain("from OUTSIDE");
   });
 
+  it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて読む", () => {
+    expect(read(inside, [FETCH]).change.commits).toEqual(["fork", "head"]);
+  });
+
   it.each([
     ["取ってこられない", FETCH, "`origin`"],
     ["分かれたところがない", "git merge-base base head", "--unshallow"],
   ])("%sなら、git の言葉に、考えられるわけを添えて投げる", (_, command, hint) => {
-    expect(() => read(inside, [command])).toThrow(new RegExp(`^failed: ${command}\\n.*${hint}`));
+    expect(() => read(inside, [command, command])).toThrow(
+      new RegExp(`^failed: ${command}\\n.*${hint}`),
+    );
   });
 });
 

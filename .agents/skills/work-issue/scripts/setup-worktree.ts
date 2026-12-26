@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
+import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { MAIN } from "./base.ts";
 import {
@@ -87,7 +88,7 @@ export function setupWorktree(
   const top = mainCheckout(shell);
   const path = worktreePath(top, branch);
   const gitSucceeds = (...args: string[]) => shell.succeeds("git", ["-C", top, ...args]);
-  shell.read("git", ["-C", top, "fetch", "-q", "origin"]);
+  fetchOrigin(shell);
   const onOrigin = gitSucceeds("rev-parse", "-q", "--verify", `refs/remotes/origin/${branch}`);
   if (
     isNew &&

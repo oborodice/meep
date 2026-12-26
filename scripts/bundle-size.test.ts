@@ -11,6 +11,7 @@ vi.mock("node:fs", { spy: true });
 const realFs = await vi.importActual<typeof import("node:fs")>("node:fs");
 
 const BUILD = "npm run -s build";
+const FETCH = "git fetch -q origin";
 
 let top: string;
 let tmp: string;
@@ -123,12 +124,24 @@ describe("bundleSize", () => {
     expect(bundleSize(shell, "origin/main", () => tmp)).toBe(sizes(join(tmp, "dist")));
     expect(shell.ran).toEqual([
       "git rev-parse --show-toplevel",
-      `git -C ${top} fetch -q`,
+      FETCH,
       `git -C ${top} worktree add -q --detach ${tmp} origin/main`,
       `cp -cR ${join(top, "node_modules")} ${join(tmp, "node_modules")}`,
       `(${tmp}) ${BUILD}`,
       `git -C ${top} worktree remove --force ${tmp}`,
     ]);
+  });
+
+  it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せてビルドする", () => {
+    putBuilt(tmp, "dist/sw.js");
+    const shell = fakeShell([FETCH], { "git rev-parse --show-toplevel": top });
+    expect(bundleSize(shell, "origin/main", () => tmp)).toBe(sizes(join(tmp, "dist")));
+  });
+
+  it("2度とも取り寄せられなければ、古い版をビルドせずに止める", () => {
+    const shell = fakeShell([FETCH, FETCH], { "git rev-parse --show-toplevel": top });
+    expect(() => bundleSize(shell, "origin/main", () => tmp)).toThrow(FETCH);
+    expect(shell.ran.at(-1)).toBe(FETCH);
   });
 });
 

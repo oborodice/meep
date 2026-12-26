@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
+import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import {
   addLockedWorktree,
@@ -33,12 +34,6 @@ function removeEach(shell: Shell, paths: string[]): boolean {
     }
   }
   return removed;
-}
-
-// 同じ時に別のエージェントも取り寄せていると、先を越されたほうは、ref の値が変わったと言って失敗する。もう1度なら、もう新しい
-function fetchOrigin(shell: Shell): void {
-  const fetch = ["fetch", "-q", "origin"];
-  if (!shell.succeeds("git", fetch)) shell.read("git", fetch);
 }
 
 function add(shell: Shell, names: string[], at: string, now: Date, unique: string): void {

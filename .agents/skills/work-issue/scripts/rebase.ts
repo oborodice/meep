@@ -1,4 +1,5 @@
 // squash.ts と publish.ts が、ブランチを origin の base の上に載せ直す部品
+import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { forkPoint } from "../../../../scripts/fork-point.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
 import { MAIN } from "./base.ts";
@@ -55,7 +56,7 @@ function upstreamArgs(shell: Shell, base: string): string[] {
 // ぶつかれば、rebase を途中のまま残し、ぶつかったファイルを挙げて止める。
 // まとめられていない fixup が残っていても、挙げて止める(元のコミットがなければ、git は黙って残す)
 export function rebaseOntoBase(shell: Shell, base: string, args: string[]): void {
-  shell.read("git", ["fetch", "-q", "origin", base]);
+  fetchOrigin(shell, [base]);
   const upstream = upstreamArgs(shell, base);
   try {
     shell.read("git", [...args, ...upstream]);

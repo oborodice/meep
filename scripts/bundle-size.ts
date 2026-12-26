@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
+import { fetchOrigin } from "./fetch-origin.ts";
 import { realShell, type Shell } from "./shell.ts";
 import { copyPackages, withWorktree } from "./worktree.ts";
 
@@ -74,7 +75,7 @@ export function bundleSize(
   const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
   if (ref === undefined) return build(shell, top);
   // origin/main などの古い写しを測らないよう、先に取り寄せる
-  shell.read("git", ["-C", top, "fetch", "-q"]);
+  fetchOrigin(shell);
   const tmp = makeTemp();
   return withWorktree(shell, top, ref, tmp, () => {
     copyPackages(shell, top, tmp);

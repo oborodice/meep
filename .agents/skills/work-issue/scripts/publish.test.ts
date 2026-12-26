@@ -113,7 +113,7 @@ describe("catchUpWithBase", () => {
   });
 
   it("取ってこられなければ、載せ直さずに止める", () => {
-    const shell = fake([FETCH]);
+    const shell = fake([FETCH, FETCH]);
     expect(() => catchUpWithBase(shell, "main")).toThrow(FETCH);
     expect(shell.ran).not.toContain(REBASE);
   });

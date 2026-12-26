@@ -22,6 +22,17 @@ describe("findConflicts", () => {
     ]);
   });
 
+  it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて試す", () => {
+    const shell = fakeShell(["git fetch -q origin main"], { [LIST]: "[]" });
+    expect(findConflicts(shell)).toEqual([]);
+  });
+
+  it("2度とも取り寄せられなければ、古い main と比べずに止める", () => {
+    const fetch = "git fetch -q origin main";
+    const shell = fakeShell([fetch, fetch], { [LIST]: "[]" });
+    expect(() => findConflicts(shell)).toThrow(fetch);
+  });
+
   it("ぶつかる PR だけを、ぶつかるファイルと返す", () => {
     const shell = fakeShell([`${MERGE} bbb222`], {
       [LIST]: JSON.stringify(OPEN),

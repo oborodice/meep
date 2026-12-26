@@ -31,6 +31,12 @@ describe("rebaseOntoBase", () => {
     expect(shell.ran.slice(0, 2)).toEqual(["git fetch -q origin first", FORK_POINT]);
   });
 
+  it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて rebase する", () => {
+    const shell = fakeShell(["git fetch -q origin main"], { "git merge-base": "abc123" });
+    rebaseOntoBase(shell, "main", ["rebase", "-q"]);
+    expect(rebased(shell.ran)).toEqual([REBASE]);
+  });
+
   it("base が別のブランチなら、前に載っていた先頭より後のコミットだけを移す", () => {
     const shell = fakeShell([], {
       [FORK_POINT]: "abc123",

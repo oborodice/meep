@@ -1,5 +1,6 @@
 // レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む
 import { failureText } from "../../../../scripts/failure.ts";
+import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { forkPoint } from "../../../../scripts/fork-point.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
 import { type CodeFile, isCode, isTest, type ReadFile } from "../../audit/scripts/code-files.ts";
@@ -30,17 +31,17 @@ const NEEDS_ORIGIN =
   "look whether the branch is still there, and whether `origin` here is the repository on GitHub";
 const NEEDS_HISTORY = "in a shallow clone, first run: git fetch --unshallow origin";
 
-// git の言葉だけでは、何が足りないか分からないことのあるコマンド。考えられるわけ(hint)を添えて投げる
-function readOrExplain(shell: Shell, args: string[], hint: string): string {
+// git の言葉だけでは、何が足りないか分からないことのあるもの(run)。失敗したら、考えられるわけ(hint)を添えて投げる
+function orExplain<T>(run: () => T, hint: string): T {
   try {
-    return shell.read("git", args);
+    return run();
   } catch (error) {
     throw new Error(`${failureText(error)}\n${hint}`);
   }
 }
 
 const mergeBase = (shell: Shell, base: string, head: string): string =>
-  readOrExplain(shell, ["merge-base", base, head], NEEDS_HISTORY);
+  orExplain(() => shell.read("git", ["merge-base", base, head]), NEEDS_HISTORY);
 
 export function fromPullRequest(shell: Shell, pr: string): Change {
   const fields = "baseRefName,baseRefOid,headRefOid,isCrossRepository,author";
@@ -49,7 +50,7 @@ export function fromPullRequest(shell: Shell, pr: string): Change {
   ) as PullRequest;
   // refs/ から書く: - で始まる名前のブランチを、git のオプションと読ませない
   const refs = [`refs/heads/${baseRefName}`, `refs/pull/${pr}/head`];
-  readOrExplain(shell, ["fetch", "-q", "origin", ...refs], NEEDS_ORIGIN);
+  orExplain(() => fetchOrigin(shell, refs), NEEDS_ORIGIN);
   // このリポジトリにブランチを作れるのは、書き込める人とボットだけ。ボットの PR は、外のパッケージのコードを運ぶ
   const outside = isCrossRepository || author.is_bot;
   return {
@@ -67,9 +68,8 @@ export function fromBranch(shell: Shell, base: string): Change {
       "there are uncommitted changes, which the review would miss: whoever made them commits them first",
     );
   }
-  const from = readOrExplain(
-    shell,
-    ["rev-parse", "--verify", `origin/${base}`],
+  const from = orExplain(
+    () => shell.read("git", ["rev-parse", "--verify", `origin/${base}`]),
     `run git fetch origin, then ${NEEDS_ORIGIN}`,
   );
   const to = shell.read("git", ["rev-parse", "--verify", "HEAD"]);
