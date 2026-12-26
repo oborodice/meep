@@ -10,19 +10,28 @@
   import { memos } from "../memos.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
+  import { ROUTE_NAMES } from "../../nav/routes";
   import { announce } from "../../ui/Announcer.svelte";
 
   let { memo }: { memo: Memo } = $props();
-  // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。吹き出しには、見て分かるため入れない)
+  // どのメモかを伝える名前(ボタンの読み上げの名前と、復元の知らせに入れる。吹き出しには、見て分かるため入れない)
   const name = $derived(memoName(memo));
   let article: HTMLElement;
   let deleteDialog: ConfirmDialog;
 
   // 復元・完全に削除すると、カードは押したボタンごとゴミ箱から消え、ゴミ箱の一覧が隣のカードを選ぶ(TrashList.svelte)。
-  // 選び直す隣のカードだけでは、何が起きたか読み上げでは分からないため、した操作を伝える
-  function leave(action: () => void, done: string) {
-    action();
-    announce(done);
+  // 選び直す隣のカードだけでは、何が起きたか読み上げでは分からないため、した操作を伝える。
+  // 復元は、どのメモをどこへ戻したかを、画面にも出す(カードが消えるだけでは、間違えて押したことも、行き先も、見て分からないため。
+  // ゴミ箱に入れた知らせと同じ形。UndoTrash.svelte)。カテゴリのメモも、全てのメモに並ぶ
+  function restore() {
+    // 一覧から消える前に取っておく
+    const restored = name;
+    memos.restore(memo.id);
+    announce(`${restored}を「${ROUTE_NAMES.all}」に戻しました。`, { onScreen: true });
+  }
+  function deleteForever() {
+    memos.deleteForever(memo.id);
+    announce("完全に削除しました。");
   }
 </script>
 
@@ -52,7 +61,7 @@
           title="復元"
           size="sm"
           data-press-series="restore-memo"
-          onclick={() => leave(() => memos.restore(memo.id), "ゴミ箱から戻しました。")}
+          onclick={restore}
         />
         <!-- ゴミ箱の形(メモをゴミ箱に入れるボタンは「×」のため、入れるのではなく消すボタンだと見分けられる) -->
         <IconButton
@@ -74,5 +83,5 @@
   bind:this={deleteDialog}
   message={`${memoName(memo, LONG_MEMO_NAME_LENGTH)}を完全に削除します。${memo.images.length > 0 ? `添付した画像${memo.images.length}枚も削除され、` : ""}復元できません。`}
   confirmLabel="完全に削除"
-  onconfirm={() => leave(() => memos.deleteForever(memo.id), "完全に削除しました。")}
+  onconfirm={deleteForever}
 />

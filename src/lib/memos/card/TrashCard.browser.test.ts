@@ -9,13 +9,14 @@ import { overlaps } from "../../../test/overlaps";
 import { pressArea } from "../../../test/press-area";
 import { spacing } from "../../../test/spacing";
 import TrashCard from "./TrashCard.svelte";
-import { LONG_MEMO_NAME_LENGTH } from "./memo-name";
+import { LONG_MEMO_NAME_LENGTH, MEMO_NAME_LENGTH } from "./memo-name";
 import { loadImage } from "../../images/load";
 import { memos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { tooltipText } from "../../../test/tooltip";
 import { emulateTouchScreen, touchSize } from "../../../test/touch";
 import { expectAnnounced } from "../../../test/announced";
+import { isVisuallyHidden } from "../../../test/visually-hidden";
 import Announcer from "../../ui/Announcer.svelte";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
@@ -127,11 +128,29 @@ it("「復元」を押したら、ゴミ箱から戻す", async () => {
   expect(memos.restore).toHaveBeenCalledExactlyOnceWith(ID);
 });
 
-it("「復元」を押したら、読み上げに伝える(カードが消えて隣を選ぶだけでは、戻したか分からないため)。続けて押しても、また伝える", async () => {
-  await shown("本文");
+it("「復元」を押したら、どのメモをどこへ戻したかを、読み上げと画面の両方に伝える(カードが消えるだけでは分からないため)。続けて押しても、また伝える", async () => {
+  await shown("買い物\n牛乳");
   await render(Announcer);
-  await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(restoreButton));
-  await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(restoreButton));
+  const done = "「買い物」を「全てのメモ」に戻しました。";
+  await expectAnnounced(done, () => userEvent.click(restoreButton));
+  await expectAnnounced(done, () => userEvent.click(restoreButton));
+  expect(isVisuallyHidden(page.getByRole("status").element())).toBe(false);
+});
+
+it.each([
+  ["画像だけのメモも、そう呼んで", "", [memoImage("i1")], "画像だけのメモ"],
+  [
+    "長い名前は短く切って(ゴミ箱に入れた知らせと同じ長さ)、",
+    "あ".repeat(MEMO_NAME_LENGTH + 1),
+    [],
+    `「${"あ".repeat(MEMO_NAME_LENGTH)}…」`,
+  ],
+])("%s戻したと伝える", async (_, text, images, name) => {
+  await shown(text, images);
+  await render(Announcer);
+  await expectAnnounced(`${name}を「全てのメモ」に戻しました。`, () =>
+    userEvent.click(page.getByRole("button", { name: /を復元$/ })),
+  );
 });
 
 // 確かめの画面の動き(「キャンセル」を選んだ状態で開く・Esc で閉じる等)は、ConfirmDialog のテストで確かめている
@@ -183,7 +202,7 @@ describe("完全に削除の確かめ", () => {
     expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
-  it("確かめて消したら、読み上げに伝える。続けて消しても、また伝える", async () => {
+  it("確かめて消したら、読み上げだけに伝える(見て分かるため)。続けて消しても、また伝える", async () => {
     await shown("本文");
     await render(Announcer);
     const confirmed = async () => {
@@ -192,6 +211,7 @@ describe("完全に削除の確かめ", () => {
     };
     await expectAnnounced("完全に削除しました。", confirmed);
     await expectAnnounced("完全に削除しました。", confirmed);
+    expect(isVisuallyHidden(page.getByRole("status").element())).toBe(true);
   });
 });
 

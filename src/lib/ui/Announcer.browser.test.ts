@@ -5,6 +5,7 @@ import { tick } from "svelte";
 import Announcer, { announce } from "./Announcer.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
+import { noticeBox } from "../../test/notice";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 
 const region = page.getByRole("status");
@@ -21,6 +22,32 @@ it("知らせたら、同じ囲みに文を入れる。見せずに、読み上�
   await expect.element(region).toHaveTextContent("画像を削除しました。");
   expect(region.element()).toBe(element);
   expect(isVisuallyHidden(element)).toBe(true);
+});
+
+it("onScreen なら、同じ囲みのまま、見える知らせとしても出す。次の知らせは、また読み上げだけに戻す", async () => {
+  await render(Announcer);
+  const element = region.element();
+  announce("メモを戻しました。", { onScreen: true });
+  const text = page.getByText("メモを戻しました。");
+  await expect.element(text).toBeVisible();
+  expect(region.element()).toBe(element);
+  expect(isVisuallyHidden(element)).toBe(false);
+  // 読み上げで2度読まれないよう、文は1つだけ
+  expect(text.elements()).toHaveLength(1);
+  announce("画像を削除しました。");
+  await expect.element(region).toHaveTextContent("画像を削除しました。");
+  expect(isVisuallyHidden(element)).toBe(true);
+});
+
+it("画面にも出す文は、空白のない長い名前が入っていても、狭い画面で知らせからはみ出さない", async () => {
+  const { container } = await render(Announcer);
+  container.style.width = "240px";
+  announce(`「${"W".repeat(40)}」を戻しました。`, { onScreen: true });
+  const text = page.getByText(/戻しました。$/);
+  await expect.element(text).toBeVisible();
+  const box = noticeBox(text.element());
+  expect(box.getBoundingClientRect().width).toBeLessThanOrEqual(240);
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
 });
 
 it("続けて同じ文を知らせたら、入れ直す(また読むように)", async () => {

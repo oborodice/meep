@@ -25,6 +25,7 @@ vi.mock("../memos/memos.svelte", async () => ({
 const syncNotice = page.getByText(/^オフラインです/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
 const closeButton = page.getByRole("button", { name: "閉じる" });
+const result = page.getByText("メモを戻しました。");
 
 // 一覧の下に空けておく余白(Notices が決めた値)
 function space(): number {
@@ -68,15 +69,18 @@ async function showAll() {
   bothDue();
   await render(NoticesWithSpace);
   typedMemoGoes();
+  announce("メモを戻しました。", { onScreen: true });
+  await expect.element(result).toBeVisible();
   await expect.element(closeButton).toBeVisible();
   await expect.element(undoButton).toBeVisible();
-  return [syncNotice, closeButton, undoButton].map((shown) => noticeBox(shown.element()));
+  return [result, syncNotice, closeButton, undoButton].map((shown) => noticeBox(shown.element()));
 }
 
-it("画面の下に、同期の知らせ・入力中のメモが消えた知らせ・取り消しの順に、上から積む(押したばかりの操作の知らせを一番下に)", async () => {
+it("画面の下に、操作の結果・同期の知らせ・入力中のメモが消えた知らせ・取り消しの順に、上から積む(押したばかりの操作の知らせを一番下に)", async () => {
   const boxes = await showAll();
   await animationsDone(document.body);
-  const [sync, gone, undo] = boxes.map((box) => box.getBoundingClientRect());
+  const [done, sync, gone, undo] = boxes.map((box) => box.getBoundingClientRect());
+  expect(done.bottom).toBeLessThanOrEqual(sync.top);
   expect(sync.bottom).toBeLessThanOrEqual(gone.top);
   expect(gone.bottom).toBeLessThanOrEqual(undo.top);
   expect(innerHeight - undo.bottom).toBeLessThan(40);
@@ -113,13 +117,13 @@ it("どの知らせも、出るたびに動く(読み上げの囲みは置いた
   const running = (await showAll()).map((box) =>
     box.getAnimations().some((animation) => (animation as CSSAnimation).animationName === "toast"),
   );
-  expect(running).toEqual([true, true, true]);
+  expect(running).toEqual([true, true, true, true]);
 });
 
 it("動きを減らす設定の端末では、どの知らせも動かさずに出す", async () => {
   await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
   const moving = (await showAll()).map((box) => box.getAnimations().length);
-  expect(moving).toEqual([0, 0, 0]);
+  expect(moving).toEqual([0, 0, 0, 0]);
 });
 
 it("知らせが出たら、余白を、知らせの上の端から画面の下の端まで広げる(知らせの下の空きの分も、選んだ所が知らせに掛からないように)", async () => {
@@ -162,6 +166,20 @@ it("押したボタンが消える操作の読み上げも、ここで読む(消
   await expect
     .element(page.getByRole("status").getByText("カテゴリを削除しました。"))
     .toBeInTheDocument();
+});
+
+it("操作の結果を画面にも出しても、ほかの知らせを上下に動かさない(押そうとしたボタンがずれないように)", async () => {
+  bothDue();
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  await animationsDone(document.body);
+  const boxes = [syncNotice, undoButton].map((shown) => noticeBox(shown.element()));
+  const places = () => boxes.map((box) => box.getBoundingClientRect().top);
+  const before = places();
+  announce("メモを戻しました。", { onScreen: true });
+  await expect.element(result).toBeVisible();
+  await animationsDone(document.body);
+  expect(places()).toEqual(before);
 });
 
 // 重ねて出す層の見た目(枠の線・角・影・背景)。設定のメニューと比べる
