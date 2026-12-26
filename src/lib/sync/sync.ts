@@ -47,7 +47,8 @@ let stopped = false;
 // 送信待ちは、積んだとき・開いたとき(前に送り損ねた分)・オンラインに戻ったとき・画面に戻ったとき・
 // 同期ボタンを押したとき(syncNow)に送る。
 // 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバへ入れておく)・ウィンドウを選んだとき・
-// 同期ボタンを押したとき・画面を開いている間の一定間隔(表のタブのうち1つだけ)。画面が裏にある間は受け取りを止め、通信と電池を使わない。
+// 同期ボタンを押したとき・画面を開いている間の一定間隔(表のタブのうち1つだけ)。画面が裏にある間は受け取りを始めず、通信と電池を使わない
+// (始めた受け取りは、何ページに分かれていても、裏に回っても終わりまで続ける。初めての受け取りの途中でほかのアプリに移っても、戻ったら揃っているように)。
 // 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)。
 // 端末への保存に失敗したら、知らせを出す(書けなかったメモ・カテゴリを書き直せたら消す。画像は書き直さないため、次に何かを保存できたら消す)。新しい版に端末の保存を譲ったら、画面が古いことにする
 // (その後は保存できないため、書くのを止めて更新を促す。サーバの 409 を待つと、その間に打った内容が消える)
@@ -117,6 +118,7 @@ export async function pauseSync(): Promise<void> {
 // 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。両方できたかを返す。
 // 受け取りの最中なら、送るのはその受け取りが終わるのを待つ(同じロックのため)。そのため、送り終えた後の受け取りは、
 // 押した後に始まった新しい受け取りになる(押す前に始まった受け取りの中身には、押す直前のほかの端末の変更が入っていないかもしれない)
+// メモが何ページにも分かれている受け取りの最中なら、今のページの後に送り、続きのページの終わりを待つ(続きは、押した後に受け取る)
 export async function syncNow(): Promise<boolean> {
   if (!(await requestSend())) return false;
   return pull();
@@ -221,34 +223,61 @@ function poll(): Promise<boolean> {
 }
 
 // 送っている最中なら、送り終えるのを待ってから受け取る(先に受け取っても、送り終えた後にもう一度受け取ることになるため)。
-// 受け取りは、端末全体で送ることと重ねない(withSendLock。受け取っている間は、ほかのタブ・Service Worker も送らずに待つ)。
+// 受け取りは、端末全体で送ることと重ねない(withSendLock。1ページを受け取っている間は、ほかのタブ・Service Worker も送らずに待つ)。
 // 受け取りの途中で送り終えると、送る前の古い中身で、送ったばかりのものを上書きしてしまうため
 async function receive(): Promise<boolean> {
   try {
     await sending;
-    return await withSendLock(async () => {
-      if (paused()) return false;
-      // カテゴリを先に受け取る(新しいカテゴリに入ったメモが、カテゴリより先に届かないように)
-      const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
-        await getSeq("categories"),
-      );
-      categories.applyReceived(
-        await storeReceived(applyRemoteCategories(remoteCategories, categoriesSeq)),
-      );
-      const { memos: remoteMemos, seq: memosSeq } = await api.getMemos(await getSeq("memos"));
-      memos.applyReceived(await storeReceived(applyRemoteMemos(remoteMemos, memosSeq)));
-      syncStatus.received();
-      // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
-      if (Date.now() - imagesRetriedAt >= IMAGE_RETRY_MS) {
-        imagesRetriedAt = Date.now();
-        LoadedImage.retryFailed();
-      }
-      return true;
-    });
+    if (!(await receivePages())) return false;
+    syncStatus.received();
+    // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
+    if (Date.now() - imagesRetriedAt >= IMAGE_RETRY_MS) {
+      imagesRetriedAt = Date.now();
+      LoadedImage.retryFailed();
+    }
+    return true;
   } catch (error) {
     if (!askUser(error)) console.error(error);
     return false;
   }
+}
+
+// 続きがなくなるまで1ページずつ受け取り、最後まで受け取れたかを返す(途中で止められたら false)
+async function receivePages(): Promise<boolean> {
+  let more: boolean | undefined = true;
+  // ロックはページごとに取り直す(受け取りが長くかかっても、その間に書いたメモを送れるように)
+  while (more) more = await withSendLock(receiveNextPage);
+  return more === false;
+}
+
+// 次の1ページを受け取り、続きがあるかを返す(止めている間は、受け取らずに undefined)。
+// 途中で終えるなら(切れた・止めた)、取っておいたメモを、ロックを放す前に出す(最後のページの後なら、applyReceived が出し終えている)。放した後に出すと、
+// 同期ボタンの送る処理が先に済み、押す前に始まったこの受け取りを待つだけになるため(syncNow)
+async function receiveNextPage(): Promise<boolean | undefined> {
+  let more: boolean | undefined;
+  try {
+    if (!paused()) more = await receivePage();
+    return more;
+  } finally {
+    // 出せなくても、元の失敗を隠さないように、投げない(次の受け取りで出す)
+    if (!more) await memos.showUnshown().catch((error: unknown) => console.error(error));
+  }
+}
+
+// カテゴリとメモの1ページを受け取り、端末と画面に反映し、続きがあるかを返す。
+// カテゴリは、ページごとに先に受け取る(受け取りの間に作られたカテゴリに入ったメモが、カテゴリより先に届かないように)。
+async function receivePage(): Promise<boolean> {
+  const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
+    await getSeq("categories"),
+  );
+  categories.applyReceived(
+    await storeReceived(applyRemoteCategories(remoteCategories, categoriesSeq)),
+  );
+  const { memos: remoteMemos, seq: memosSeq, more } = await api.getMemos(await getSeq("memos"));
+  // more を付けないサーバ(分けずに全部返していた前の版)なら、続きはないとする。ふだんは、版の違うサーバは 409 で断るため(shared/build.ts)、備え
+  const hasMore = more === true;
+  await memos.applyReceived(await storeReceived(applyRemoteMemos(remoteMemos, memosSeq)), hasMore);
+  return hasMore;
 }
 
 // 受け取った分を端末に書く。書けなかったら(容量の不足等)知らせる。受け取った番号が進まず、黙って同じ分を受け取り直し続けるため

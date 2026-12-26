@@ -49,11 +49,14 @@ async function load(options?: BrowserOptions) {
 
 // サーバの応え方
 
+// メモの受け取りの1ページ。more を省くと、続きがない
+type MemosPage = Omit<MemosResponse, "more"> & Partial<MemosResponse>;
+
 // メモの受け取りには changes を、カテゴリの受け取りには categories を、送る(PATCH・PUT・DELETE)には status で応える。
 // 途中で応えを変えるときは、今の値を返す関数を渡す
 function answers(
   status: number | (() => number) = 204,
-  changes: MemosResponse | (() => MemosResponse) = { memos: [], seq: 0 },
+  changes: MemosPage | (() => MemosPage) = { memos: [], seq: 0 },
   categories: CategoriesResponse = { categories: [], seq: 0 },
 ) {
   return (url: string) => {
@@ -70,7 +73,7 @@ function pulls(requests: string[]): string[] {
 
 // 送る前に始まった受け取りを作る。メモの受け取りに、開けるまで待たせてから old で応え、開けた後の受け取りには fresh で応える。
 // ほかには answers() で応える
-function oldPullThenFresh(old: MemosResponse, fresh: MemosResponse) {
+function oldPullThenFresh(old: MemosPage, fresh: MemosPage) {
   const pulling = gate();
   let opened = false;
   const sent = server(async (url) => {
@@ -377,6 +380,111 @@ describe("受け取る", () => {
     expect(pulls(sent.requests())).toHaveLength(1);
   });
 
+  describe("何ページにも分かれているとき", () => {
+    // 1ページに1件ずつ、古い順(m1・m2・m3)に返すサーバ。since(もう受け取ったページの数)のページを返す前に before を待つ。
+    // 端末と画面には、初めのページで消される old がある
+    async function threePages(before: (since: number) => unknown = () => {}) {
+      const loaded = await load();
+      const { helpers } = loaded;
+      await helpers.saveMemoSent({ ...helpers.memo("old"), createdAt: 0 });
+      await loaded.memos.load();
+      const deleted = { ...helpers.remoteMemo("old"), deletedAt: 1 };
+      const page = (since: number): MemosPage => {
+        const next = { ...helpers.remoteMemo(`m${since + 1}`), createdAt: since + 1 };
+        return since < 3
+          ? { memos: since === 0 ? [next, deleted] : [next], seq: since + 1, more: since < 2 }
+          : { memos: [], seq: since, more: false };
+      };
+      const sent = server(async (url) => {
+        if (!isMemoPull(url)) return answers()(url);
+        const since = Number(new URL(url, "http://meep.test").searchParams.get("since"));
+        await before(since);
+        return Response.json(page(since));
+      });
+      const list = () => loaded.memos.list.map(({ id }) => id);
+      const stored = async () => (await loaded.getAllMemos()).map(({ id }) => id);
+      return { ...loaded, sent, list, stored };
+    }
+
+    it("続きがなくなるまで受け取り、1ページごとに端末に書いてほかのタブに知らせ、このタブの画面には、終わってから1度に出す", async () => {
+      const last = gate();
+      const { startSync, getSeq, sent, list, stored } = await threePages((since) =>
+        since === 2 ? last.opened : undefined,
+      );
+      startSync();
+      await idle();
+      expect(await stored()).toEqual(["m1", "m2"]);
+      expect(await getSeq("memos")).toBe(2);
+      expect(browser.otherTabs.posted).toEqual([
+        { saved: ["m1"], deleted: ["old"] },
+        { saved: ["m2"], deleted: [] },
+      ]);
+      expect(list()).toEqual([]);
+
+      last.open();
+      await idle();
+      expect(list()).toEqual(["m3", "m2", "m1"]);
+      // カテゴリも、ページごとに先に受け取る(受け取りの間に作られたカテゴリに入ったメモが、先に届かないように)
+      expect(sent.requests()).toEqual(
+        [0, 1, 2].flatMap((since) => [
+          "GET /api/app/categories?since=0",
+          `GET /api/app/memos?since=${since}`,
+        ]),
+      );
+    });
+
+    it("途中で切れたら、受け取れなかったとし、端末に書いた分は画面に出して、次は続きから受け取る", async () => {
+      silenceErrors();
+      let cut = true;
+      const { syncNow, syncStatus, sent, list } = await threePages((since) => {
+        if (since === 2 && cut) throw new TypeError("切れた");
+      });
+      syncStatus.showResult(false);
+      expect(await syncNow()).toBe(false);
+      // 途中まで受け取れても、できなかった結果は消さない
+      expect(syncStatus.result).toBe("failed");
+      expect(list()).toEqual(["m2", "m1"]);
+
+      cut = false;
+      expect(await syncNow()).toBe(true);
+      expect(list()).toEqual(["m3", "m2", "m1"]);
+      expect(pulls(sent.requests())).toEqual([
+        "GET /api/app/memos?since=0",
+        "GET /api/app/memos?since=1",
+        "GET /api/app/memos?since=2",
+        "GET /api/app/memos?since=2",
+      ]);
+    });
+
+    it("受け取り終える前に書いたメモも、次のページの前に送る", async () => {
+      const second = gate();
+      const { startSync, sent, helpers } = await threePages((since) =>
+        since === 1 ? second.opened : undefined,
+      );
+      startSync();
+      await idle();
+      await helpers.saveMemo(helpers.memo("a"));
+      second.open();
+      await idle();
+      const requests = sent.requests();
+      const send = requests.indexOf("PATCH /api/app/memos/a");
+      expect(send).toBeGreaterThan(requests.indexOf("GET /api/app/memos?since=1"));
+      expect(send).toBeLessThan(requests.indexOf("GET /api/app/memos?since=2"));
+    });
+
+    it("途中で止めたら(サインアウト)、続きを受け取らず、できなかったとする", async () => {
+      const first = gate();
+      const { syncNow, pauseSync, sent } = await threePages(() => first.opened);
+      const done = syncNow();
+      await idle();
+      const paused = pauseSync();
+      first.open();
+      await paused;
+      expect(await done).toBe(false);
+      expect(pulls(sent.requests())).toEqual(["GET /api/app/memos?since=0"]);
+    });
+  });
+
   it("前回受け取った番号から受け取る", async () => {
     let seq = 7;
     const sent = server(answers(204, () => ({ memos: [], seq })));
@@ -666,6 +774,72 @@ describe("同期ボタン(syncNow)", () => {
     await idle();
     expect(pulls(sent.requests())).toHaveLength(2);
     expect(result).toBe(true);
+  });
+
+  it("途中のページが失敗する間に押しても、もう一度受け取る(届いた分を画面に出している間も、受け取りの最中とするため)", async () => {
+    silenceErrors();
+    const { syncNow, startSync, memos, helpers } = await load();
+    const many = Array.from({ length: 300 }, (_, i) => helpers.remoteMemo(`m${i}`));
+    const second = gate();
+    let cut = true;
+    server(async (url) => {
+      if (!isMemoPull(url)) return answers()(url);
+      if (url.endsWith("since=0")) return Response.json({ memos: many, seq: 300, more: true });
+      await second.opened;
+      if (cut) {
+        cut = false;
+        throw new TypeError("切れた");
+      }
+      return Response.json({ memos: [helpers.remoteMemo("last")], seq: 301, more: false });
+    });
+    startSync();
+    await idle();
+
+    const done = syncNow();
+    second.open();
+    expect(await done).toBe(true);
+    expect(memos.list).toHaveLength(301);
+  });
+
+  it("受け取った分を端末から読めなくても、サインインが要ることを伝える", async () => {
+    silenceErrors();
+    const { syncNow, session, helpers } = await load();
+    server((url) => {
+      if (!isMemoPull(url)) return answers()(url);
+      if (!url.endsWith("since=0")) {
+        // 次に端末を読むのは、届いた分を画面に出すとき
+        vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementationOnce(() => {
+          throw new Error("読めない");
+        });
+        return 401;
+      }
+      return Response.json({ memos: [helpers.remoteMemo("a")], seq: 1, more: true });
+    });
+    expect(await syncNow()).toBe(false);
+    expect(session.signInRequired).toBe(true);
+  });
+
+  it("たくさんのメモの最後のページの間に押しても、もう一度受け取る(端末から読み直して画面に出している間も、受け取りの最中とするため)", async () => {
+    const { syncNow, startSync, helpers } = await load();
+    const many = Array.from({ length: 300 }, (_, i) => helpers.remoteMemo(`m${i}`));
+    const last = gate();
+    const sent = server(async (url) => {
+      if (!isMemoPull(url)) return answers()(url);
+      if (url.endsWith("since=0")) return Response.json({ memos: many, seq: 300, more: true });
+      await last.opened;
+      return Response.json({ memos: [], seq: 300, more: false });
+    });
+    startSync();
+    await idle();
+
+    const done = syncNow();
+    last.open();
+    expect(await done).toBe(true);
+    expect(pulls(sent.requests())).toEqual([
+      "GET /api/app/memos?since=0",
+      "GET /api/app/memos?since=300",
+      "GET /api/app/memos?since=300",
+    ]);
   });
 });
 

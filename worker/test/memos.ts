@@ -53,12 +53,12 @@ export async function pull(since?: number): Promise<MemosResponse> {
   return res.json();
 }
 
-// 全件を受け取り、その ID のメモを返す(なければ undefined)
+// 初めの1ページ(MEMOS_PER_PAGE 件)から、その ID のメモを返す(なければ undefined)。1つのファイルで、それより多く入れない
 export async function find(id: string): Promise<RemoteMemo | undefined> {
   return (await pull()).memos.find((memo) => memo.id === id);
 }
 
-// メモの今の番号(次にメモを受け取るときの since)
+// メモの今の番号(次にメモを受け取るときの since)。find と同じく、メモが1ページに収まる前提
 export async function memosSeq(): Promise<number> {
   return (await pull()).seq;
 }

@@ -65,15 +65,23 @@ function trashedIfCategoryDeleted(
   return sql`CASE WHEN ${exists(deleted)} THEN COALESCE(${trashedAt}, ${now}) ELSE ${trashedAt} END`;
 }
 
+// 1度に返すメモの数。無料枠で1回のリクエストに使える CPU の時間(10ミリ秒)に収め、つながりが切れても、受け取り終えたページの続きから受け取れるように分ける。
+// 500文字のメモ500件で、手元の Worker の CPU の時間は約5ミリ秒(分けないと、1万件で約157ミリ秒)、遅い 4G(1.6Mbit/s)で約1.5秒かかる
+export const MEMOS_PER_PAGE = 500;
+
 const app = new Hono<AppEnv>();
 
-// since より後に変わったメモを返す(削除したメモも含む)。since を省くと全件。
-// 返す seq は、次に取得するときの since に使う
+// since より後に変わったメモを、変わった順に MEMOS_PER_PAGE 件まで返す(削除したメモも含む)。since を省くと初めから。
+// 返す seq は、続き・次に取得するときの since に使う
 app.get("/", validate("query", sinceQuery), async (c) => {
   const { since } = c.req.valid("query");
 
-  const { rows, seq } = await changedSince(c.var.db, memos, since);
-  return c.json({ memos: rows, seq } satisfies MemosResponse);
+  const { rows, seq } = await changedSince(c.var.db, memos, since, MEMOS_PER_PAGE);
+  return c.json({
+    memos: rows,
+    seq,
+    more: rows.length === MEMOS_PER_PAGE,
+  } satisfies MemosResponse);
 });
 
 // メモを追加・編集する。なければ全部の項目で作り、あれば変えた項目(changed)だけを書き換える
