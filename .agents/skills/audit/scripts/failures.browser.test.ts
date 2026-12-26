@@ -36,6 +36,14 @@ it("url に合うものにだけ、サーバに届けずに答え、終えると
   expect(await request("/memos")).toBe(200);
 });
 
+it("本文は、渡したものを JSON で返し、省けば空のオブジェクトにする", async () => {
+  const bodyOf = (path: string) =>
+    page.tab.evaluate(async (path) => (await fetch(path)).json(), path);
+  onTestFinished(await answerWith(page.device, "**/memos", 429, {}, { error: "locked" }));
+  onTestFinished(await answerWith(page.device, "**/images", 500));
+  expect([await bodyOf("/memos"), await bodyOf("/images")]).toEqual([{ error: "locked" }, {}]);
+});
+
 it("処理が失敗しても、スクリプトを止めずに、理由を出す", async () => {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
   const restore = await intercept(page.device, "**/memos", async (route) => {

@@ -66,8 +66,8 @@ In `contents.ts`, `stored(tab)` returns what the device holds, `onServer(tab)` w
 
 These, in `failures.ts`, make something fail or slow:
 
-- `intercept(device, url, handle)` hands each request to a function of yours, for what the others don't do, such as an answer with a body or a request that is lost: `(route) => route.abort()`.
-- `answerWith(device, url, status, headers)` answers in place of the server, such as `500`.
+- `intercept(device, url, handle)` hands each request to a function of yours, for what the others don't do, such as an answer whose body isn't JSON or a request that is lost: `(route) => route.abort()`.
+- `answerWith(device, url, status, headers, body)` answers in place of the server, such as `500`. The body is `{}` when it is left out.
 - `holdAnswers(device, url)` lets the server answer and keeps the answer back, to act in between: wait for `arrived`, act, then `await release()`.
 - `holdFirstRequest(device, url)` keeps the first request from the server, in the same way. Later ones pass it, also the app's second try after it has given the first one up (`API_TIMEOUT_MS`). On `release()` the first one arrives, late. To try a page that has gone, leave with `tab.goto("about:blank")`: when a tab closes, the browser itself may send what either function holds, and the server gets it twice.
 - `failWrites(tab)`: the device can't save. `failReads(tab)`: it can't read, now and after a reload.

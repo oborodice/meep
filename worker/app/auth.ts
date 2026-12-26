@@ -3,7 +3,7 @@ import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
-import { APP_API, type SignInInput } from "#shared/api";
+import { APP_API, SIGN_IN_LOCKED_BODY, type SignInInput } from "#shared/api";
 import { DAY_MS, SECOND_MS } from "#shared/time";
 import type { AppEnv } from "../env";
 import { devices } from "../schema";
@@ -75,7 +75,7 @@ app.post("/sign-in", limitSignInBody, validate("json", signInInput), async (c) =
   const attempt = await takeAttempt(db, source, now);
   if ("lockRemaining" in attempt) {
     c.header("Retry-After", String(Math.ceil(attempt.lockRemaining / SECOND_MS)));
-    return c.json({ error: "Too many failed attempts" }, 429);
+    return c.json(SIGN_IN_LOCKED_BODY, 429);
   }
 
   // 外れたら、取った枠がそのまま失敗の1回になる

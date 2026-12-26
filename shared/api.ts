@@ -138,6 +138,10 @@ export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "
 // サインイン(POST /api/app/auth/sign-in)で送る形
 export type SignInInput = { passphrase: string };
 
+// 失敗が続いてサインインを止めているときに、サーバが 429 に付ける本文。
+// 429 は、1日のリクエストの上限を超えたときに Cloudflare も返すため、画面はこの本文で見分ける
+export const SIGN_IN_LOCKED_BODY = { error: "Too many failed attempts" } as const;
+
 // 受け取りに失敗していたら投げる。利用者の操作を待つ失敗は throwIfWaitsForUser のとおり、ほかの失敗は what を添えて投げる
 function throwIfFailed(response: Response, what: string): void {
   throwIfWaitsForUser(response);
