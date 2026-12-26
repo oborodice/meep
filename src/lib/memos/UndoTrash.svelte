@@ -1,11 +1,19 @@
 <script lang="ts">
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
   import { tick } from "svelte";
+  import { isBlank } from "#shared/text";
+  import { memoName } from "./card/memo-name";
   import { memos } from "./memos.svelte";
   import { focusCard, focusNeighbor, rememberCardNeighbor } from "./card-list-focus";
 
   // actionsCovered: 「元に戻す」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
+
+  // どのメモを入れたか。間違えて押したときに、戻すものかが分かるように(カードはもう消えていて、見て確かめられないため)。
+  // 本文のないメモ(画像だけ等)は、名前にする文字がないため、名前を出さない
+  const trashedBody = $derived(
+    memos.trashed.find((memo) => memo.id === memos.justTrashed)?.body ?? "",
+  );
 
   // 押したら戻し、戻したカードを選ぶ(押したボタンは消えるため)。pressed は、押して消えるか(そのときは、隣を選ばない)。
   // ゴミ箱の画面で押したら、戻したカードはゴミ箱から消えて選べないため、その隣を選ぶ(ゴミ箱のカードの復元と同じ)
@@ -67,7 +75,9 @@
       onmouseleave={() => setHeld("hovered", false)}
       {@attach () => forgetHeld}
     >
-      <span>ゴミ箱に移動しました。</span>
+      <span class="wrap-anywhere">
+        {isBlank(trashedBody) ? "" : `${memoName(trashedBody)}を`}ゴミ箱に移動しました。
+      </span>
       <button
         class="btn btn-sm button-frame not-pointer-fine:h-touch"
         type="button"
