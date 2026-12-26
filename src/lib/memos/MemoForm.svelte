@@ -1,6 +1,5 @@
 <script lang="ts">
   import { hasFinePointer } from "../focus/pointer";
-  import { mayFocusTextField } from "../focus/text-field";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
   import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
   import { autosize, fitHeight } from "../autosize";
@@ -67,8 +66,8 @@
   export function handOver(): Draft | undefined {
     if (empty && !attachments.resizing) return undefined;
     handedOver = true;
-    const focused =
-      form.contains(document.activeElement) && (mayFocusTextField() ? "text" : "button");
+    const active = document.activeElement;
+    const focused = form.contains(active) && (active === input ? "text" : "button");
     return { body, attachments, focused };
   }
 
