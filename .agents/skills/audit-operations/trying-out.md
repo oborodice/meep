@@ -22,9 +22,26 @@ await worker.scheduled(createScheduledController(), broken).catch((error: unknow
 });
 ```
 
-- Cloudflare records what the Worker prints with `console`, and what it throws. How it shows a thrown error isn't seen here: list that for a person.
 - To fail only one step, pass on every other call to the real binding, as [`usage.ts`](../audit/scripts/usage.ts) does.
 - For a limit, throw the message that Cloudflare documents for it.
+
+The terminal shows more than Cloudflare records, such as the `cause` of an error. [`recorded.ts`](scripts/recorded.ts) runs the built Worker on the local data and returns what Cloudflare hands to a [tail Worker](https://developers.cloudflare.com/workers/observability/logs/tail-workers/): how each run ended, what was printed and what was thrown. [Build the app](../audit/running-the-app.md#build-it) first, stop its server, and use it in a script in the worktree's root:
+
+```ts
+import { startRecorded } from "./.agents/skills/audit-operations/scripts/recorded.ts";
+import { openD1 } from "./.agents/skills/audit/scripts/local-d1.ts";
+
+const d1 = openD1();
+d1.exec("ALTER TABLE memos RENAME TO gone"); // name it back at the end
+d1.close();
+const recorded = await startRecorded();
+await recorded.fetch("/api/v1/memos");
+await recorded.runDailyJobs();
+console.log(JSON.stringify(await recorded.records(), null, 2));
+await recorded.stop();
+```
+
+How the dashboard shows a record isn't seen here: list that for a person.
 
 ## Back to an earlier database
 

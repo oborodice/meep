@@ -74,7 +74,7 @@ From [Platform](../../../docs/ARCHITECTURE.md#platform) and Cloudflare's own pag
 From [Logs](../../../docs/INSTALL.md#logs) and "Error responses" in [Server](../../../docs/ARCHITECTURE.md#server). Read `worker/index.ts` and `worker/validate.ts`, and search for `console.` in `worker/`. Make things fail as in [What is logged](trying-out.md#what-is-logged). What the logs must not hold, and whether an attack shows in them, belongs to `audit-security`.
 
 - **K71**: Each kind of failure on the server (D1 failing, R2 failing, a secret missing, a bug that throws, a refused input) leaves a line, and someone who has only the log can tell from it which part failed and at which request.
-- **K72**: A failed run of the daily jobs shows as failed, and the log says which step failed and why, also when two did.
+- **K72**: A failed run of the daily jobs shows as failed, and the log says which step failed and why, also when two did. Look with [`recorded.ts`](trying-out.md#what-is-logged): a test prints more than is recorded.
 - **K73**: What goes wrong without an exception is there too: a job that skipped something, an answer that Meep refused on purpose and that makes the app stop syncing.
 - **K74**: Normal use logs nothing as an error, so that an error stands out. Use the app for a while against the local server and read its output.
 - **K75**: The logs are switched on by the configuration that is deployed, for requests and for scheduled runs, with no sampling that would lose the one line that counts. Look at the default values of `observability` at the installed `cf`.
@@ -89,7 +89,7 @@ From [Logs](../../../docs/INSTALL.md#logs) and "Error responses" in [Server](../
 From [Recreating the D1 database](../../../docs/INSTALL.md#recreating-the-d1-database) and D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). For each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in INSTALL.md. Imitate it as in [Back to an earlier database](trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one.
 
 - **K91**: The database set back to an earlier time, with devices that have synced since: memos written, changed and deleted after that time, on the server and on each device, right after the next sync.
-- **K92**: The same devices a day of use later, and one that was closed during the restore: every new change on one reaches the others, or the steps for the owner see to it. Compare how far a device has synced with the number the server hands out next.
+- **K92**: The same devices a day of use later, and two that were closed during the restore, one last open before the point it went back to and one after: every new change on one reaches the others, or the steps for the owner see to it. Compare how far a device has synced with the number the server hands out next.
 - **K93**: Images after setting the database back: memos that come back, such as those that a wrong `DELETE` had removed, name images that a daily job may have deleted since. Compare how far back D1 goes on the free plan with how long an image without a memo is kept.
 - **K94**: Images that the restored database doesn't know: they aren't deleted while a device could still bring their memo back.
 - **K95**: The database deleted or made anew: the steps in INSTALL.md, followed to the letter on all three devices, end with devices that sync, and lose nothing that they don't name.

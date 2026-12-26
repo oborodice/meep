@@ -159,5 +159,6 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
 if (import.meta.main) {
   // Ctrl-C で止めても、自分は終わらずに、一時的なフォルダを消す
   process.on("SIGINT", () => {});
+  process.on("SIGTERM", () => {});
   process.exitCode = main(process.argv.slice(2), realShell);
 }

@@ -65,7 +65,11 @@ async function printPage(page: string, folder: string, fetchPage: Fetch): Promis
   if (rows.length === 0) console.log("  no table: read the page");
 }
 
-export async function main(args: string[], fetchPage: Fetch = fetch): Promise<number> {
+export async function main(
+  args: string[],
+  fetchPage: Fetch = fetch,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<number> {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 1, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const folder = join(resolve(parsed.positionals[0]!), "limits");
@@ -80,7 +84,7 @@ export async function main(args: string[], fetchPage: Fetch = fetch): Promise<nu
       console.error(`Not read: ${SITE}/${page}/ (${failureText(error)})`);
     }
   }
-  if (failures.some((error) => error instanceof NotConnected))
+  if (!env.NODE_USE_ENV_PROXY && failures.some((error) => error instanceof NotConnected))
     console.error(
       "Behind a proxy, set NODE_USE_ENV_PROXY=1: without it, Node.js ignores the proxy",
     );
