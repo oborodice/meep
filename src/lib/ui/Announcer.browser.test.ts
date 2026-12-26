@@ -23,6 +23,21 @@ it("知らせたら、同じ囲みに文を入れる。見せずに、読み上�
   expect(isVisuallyHidden(element)).toBe(true);
 });
 
+it("onScreen なら、同じ囲みのまま、見える知らせとしても出す。次の知らせは、また読み上げだけに戻す", async () => {
+  await render(Announcer);
+  const element = region.element();
+  announce("メモを戻しました。", { onScreen: true });
+  const text = page.getByText("メモを戻しました。");
+  await expect.element(text).toBeVisible();
+  expect(region.element()).toBe(element);
+  expect(isVisuallyHidden(element)).toBe(false);
+  // 読み上げで2度読まれないよう、文は1つだけ
+  expect(text.elements()).toHaveLength(1);
+  announce("画像を削除しました。");
+  await expect.element(region).toHaveTextContent("画像を削除しました。");
+  expect(isVisuallyHidden(element)).toBe(true);
+});
+
 it("続けて同じ文を知らせたら、入れ直す(また読むように)", async () => {
   await render(Announcer);
   announce("ゴミ箱から戻しました。");

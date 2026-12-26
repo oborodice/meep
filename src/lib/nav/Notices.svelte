@@ -41,6 +41,7 @@
   <div class="contents" inert={syncStatus.outdated}>
     <UndoTrash {actionsCovered} />
   </div>
-  <!-- 消える所の外に置き、引き出している間も読まれるように -->
+  <!-- 消える所の外に置き、引き出している間も読まれるように。
+       画面にも出すときは、ここではなく、ほかの知らせの上に積む(Announcer.svelte) -->
   <Announcer />
 </div>
