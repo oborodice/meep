@@ -81,6 +81,7 @@ Create `.dev.vars.production` by copying [`.dev.vars.example`](../.dev.vars.exam
 | `API_TOKEN`  | the [external API](#external-api) |
 
 - Both are required, even if you don't use the API; without them, the deploy stops.
+- What you write between the quotes is uploaded as it is, `$` and `#` included. The deploy stops at a value with `\$`, and when it isn't clear where a value ends.
 - Use only letters and digits in `API_TOKEN`.
 
 ## External API

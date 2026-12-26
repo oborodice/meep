@@ -294,7 +294,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: ["app.config.ts"], items: ["K8", "K9", "K10"] },
       { paths: ["cloudflare.config.ts"], items: ["K9", "K10", "K13"] },
       { paths: ["vite/app-config.ts"], items: ["K8", "K11"] },
-      { paths: [".dev.vars.example"], items: ["K6"] },
+      { paths: [".dev.vars.example", "scripts/secrets-file.ts"], items: ["K6"] },
     ],
     "Part 2: updates": [
       { paths: ["scripts/update.ts"] },
@@ -425,7 +425,10 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "src/lib/auth/SignInForm.svelte",
         ],
       },
-      { paths: [".dev.vars.example"], items: ["6.2.1", "6.3.2", "6.2.5"] },
+      {
+        paths: [".dev.vars.example", "scripts/secrets-file.ts"],
+        items: ["6.2.1", "6.3.2", "6.2.5"],
+      },
     ],
     "Staying signed in": [
       { paths: ["worker/app/auth.ts", "src/lib/auth/{session.svelte,sign-out,signed-in-mark}.ts"] },
@@ -480,7 +483,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [
           "worker/{secret,source-key}.ts",
           "worker/app/auth.ts",
-          "scripts/deploy.ts",
+          "scripts/{deploy,secrets-file}.ts",
           ".dev.vars.example",
         ],
       },
