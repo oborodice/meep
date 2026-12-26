@@ -30,7 +30,7 @@ As of 2026-12-17.
 - **`nodejs_compat`**: the Worker uses no Node.js module; A8 would find one.
 - **Source maps, Workers Logs and Traces, structured logs**: `audit-operations`.
 - **Secrets, federated credentials, Web Crypto, `passThroughOnException`, streaming and capped bodies**: `audit-security`.
-- **Environments, custom domains**: each Meep is deployed once, by its owner, on `workers.dev`.
+- **Environments, custom domains**: each Meep is deployed once, by its owner. A domain of one's own is set up in Cloudflare, not in Meep.
 - **Queues, Workflows, service bindings, Hyperdrive, Durable Objects**: there is one Worker with one database, and its daily job is short.
 - **Static assets, bindings instead of REST APIs**: used already; A24 and A51 look at how.
 - **`waitUntil` for work after the response**: no route has such work. A53 looks at promises that nobody waits for.
