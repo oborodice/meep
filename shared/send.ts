@@ -20,6 +20,24 @@ export const SYNC_TAG = "outbox";
 // 送る処理のロック(Web Locks)の名前。タブ・Service Worker のどこから送っても、同じ名前で待ち合わせる
 const SEND_LOCK = "meep-send";
 
+// 送った結果を、同じ端末の画面に知らせる通り道(BroadcastChannel)の名前。届けるのは、送り直すつもりで失敗したか(boolean)
+const RESULT_CHANNEL = "meep-send-result";
+
+// ほかのタブ・Service Worker が送ったときに、その結果を受け取る。送信待ちは端末で1つで、どこが送っても変わるため。
+// このタブが送った結果も届く(受け取る側は、自分の結果と重ねて受け取っても困らないようにする)
+export function onSendResult(listener: (failed: boolean) => void): void {
+  new BroadcastChannel(RESULT_CHANNEL).addEventListener(
+    "message",
+    ({ data }: MessageEvent<boolean>) => listener(data),
+  );
+}
+
+function announceResult(failed: boolean): void {
+  const channel = new BroadcastChannel(RESULT_CHANNEL);
+  channel.postMessage(failed);
+  channel.close();
+}
+
 // 送信待ちを全部、順に送る。送り直せば直るかもしれない失敗(500等・400 以外の 4xx・通信の失敗)があれば、投げる
 // (画像の失敗は、画像を待たないものを送り終えてから。ほかの失敗は、すぐに)。
 // 利用者の操作を待つ失敗は、いつもそこで止まり、throwIfWaitsForUser(api.ts)のとおりに投げる。
@@ -44,15 +62,28 @@ export function withSendLock<T>(task: () => Promise<T>): Promise<T> {
 
 // sendAll の中身。送るロックの中で呼ぶ。画面は、ロックを長く待っていることを知らせるため、ロックを取るところから
 // 自分で行う(src/lib/sync/send-lock.ts)。
+// onReadySent は、画像を待たないものを送り終えるたびに呼ぶ(その後の画像に時間がかかるため)。
+// 終わったら、結果を知らせる(onSendResult)。sendAll ではなくここで知らせるのは、画面が送ったときも
+// 知らせるため。ロックの中で知らせるのは、知らせる順を、送った順にするため。
+// 利用者の操作を待つ失敗では知らせない(送り直しても、サインインか更新をするまで送れず、「送り直す失敗」ではないため)
+export async function sendQueued(onReadySent?: () => void): Promise<void> {
+  try {
+    await sendInTurn(onReadySent);
+    announceResult(false);
+  } catch (error) {
+    if (!api.waitsForUser(error)) announceResult(true);
+    throw error;
+  }
+}
+
 // 画像を待たないものを先に送り、画像を1枚送るたびに、その間に積まれたものと、その画像を待っていたメモを送る
 // (遅い回線では、画像1枚に何分もかかることがあるため)。
 // 画像のほかを送れなければ、画像も送らない(たいていは通信かサーバの不調で、画像も送れない。大きい画像まで試すと、
 // 送れないと分かるまでが延びるため)。
 // 送れない画像があれば、残りの画像は次の送信に任せる(1枚ごとに LARGE_TIMEOUT_MS(api.ts)まで待つと、何分もロックを持ち続け、
 // その間、どのタブも送ることも受け取ることもできない。断られるだけのときも、何枚もの画像を送っては捨てることになる)。
-// メモの応答で、サーバに置かれていない画像を積み直したら、その画像も送る。
-// onReadySent は、画像を待たないものを送り終えるたびに呼ぶ(その後の画像に時間がかかるため)
-export async function sendQueued(onReadySent?: () => void): Promise<void> {
+// メモの応答で、サーバに置かれていない画像を積み直したら、その画像も送る
+async function sendInTurn(onReadySent?: () => void): Promise<void> {
   const sendOthers = async () => {
     const requeued = await sendReady();
     onReadySent?.();
