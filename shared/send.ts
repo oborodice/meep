@@ -48,8 +48,8 @@ async function sendQueued(): Promise<void> {
     for (const entry of byRank(beforeMemos)) await send(entry);
     // メモは送る瞬間の中身を送るため、画像を置いている間(大きい画像は時間がかかる)に付けた画像・作ったカテゴリも、
     // メモより先に送れるよう、メモの前に読み直す。読み直すのは1度だけ(付け続けられても、送り終えるように)。
-    // この後に積まれたものは次の送信で送る(メモが先に届いても、ほかの端末で壊れた画像の印や未分類に出るのは、それが届いて、
-    // その端末が次に受け取るまでの間だけ。読めなかった画像は、受け取れた後に読み直す: LoadedImage.retryFailed)
+    // この後に積まれたものは次の送信で送る(メモが先に届いても、ほかの端末で未分類に出るのは、それが届いて、その端末が次に
+    // 受け取るまで、壊れた画像の印が出るのは、次に読み直すまでの間だけ: LoadedImage.retryFailed)
     for (const entry of byRank(await getOutbox())) {
       if (await send(entry)) requeued = true;
     }
