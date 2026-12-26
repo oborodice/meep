@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILD_HEADER, BUILD_ID } from "./build";
 import { useFakeTimeouts } from "./test/fake-timeouts";
+import { SECOND_MS } from "./time";
 import { memo, memoImage } from "./test/memo";
 import {
   deleteCategory,
@@ -233,7 +234,19 @@ describe("打ち切り", () => {
     expect(waitsForUser(error)).toBe(false);
   });
 
-  it("中身が大きくなりうる画像と受け取りは、遅い回線でも終えられるよう、ほかより長く待つ", async () => {
+  // 少し待たせて応え始めるが、本文が終わらないサーバ(待たせるのは、応え始めてからではなく、頼んでから数えることも確かめるため)
+  function stallBody() {
+    fetchMock.mockImplementation(async (_, init) => {
+      await new Promise((resolve) => setTimeout(resolve, SECOND_MS));
+      const signal = init!.signal!;
+      const body = new ReadableStream({
+        start: (stream) => signal.addEventListener("abort", () => stream.error(signal.reason)),
+      });
+      return new Response(body);
+    });
+  }
+
+  it("中身が大きくなりうる画像は、遅い回線でも終えられるよう、ほかより長く待つ", async () => {
     useFakeTimeouts();
     stall();
     const image = new Blob(["x"], { type: "image/webp" });
@@ -241,13 +254,50 @@ describe("打ち切り", () => {
     const calls = [
       putImage("i1", "large", image).catch(() => results.push("put")),
       getImage("i1", "large").catch(() => results.push("get")),
-      getMemos(0).catch(() => results.push("memos")),
-      getCategories(0).catch(() => results.push("categories")),
     ];
     await vi.advanceTimersByTimeAsync(LARGE_TIMEOUT_MS - 1);
     expect(results).toEqual([]);
     await vi.advanceTimersByTimeAsync(1);
     await Promise.all(calls);
-    expect(results.toSorted()).toEqual(["categories", "get", "memos", "put"]);
+    expect(results.toSorted()).toEqual(["get", "put"]);
+  });
+
+  // メモの変更の応答は、送るロックを持ったまま読むため、終わらないと、どのタブも同期できなくなる。
+  // 画像は、終わらないと、読み込み中のまま、読めなかったことにも、読み直すことにもならない
+  it.each([
+    [
+      "メモの変更",
+      () => patchMemo(memo("m1"), ["body"], "token").then((response) => response.json()),
+      API_TIMEOUT_MS,
+    ],
+    ["画像", () => getImage("i1", "large"), LARGE_TIMEOUT_MS],
+  ])("%sは、応え始めた後も、本文が終わらなければ打ち切る", async (_, request, timeoutMs) => {
+    useFakeTimeouts();
+    stallBody();
+    let error: unknown;
+    const pending = request().catch((e: unknown) => (error = e));
+    await vi.advanceTimersByTimeAsync(timeoutMs - 1);
+    expect(error).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(error).toMatchObject({ name: "TimeoutError" });
+  });
+
+  // 止まった通信(応え始めない)は早く諦め、遅い回線(応え始めたが、終わらない)は長く待つ
+  it.each([
+    ["応え始めなければ、ほかと同じ長さで打ち切る", stall, API_TIMEOUT_MS],
+    ["応え始めたら、遅い回線でも本文を読み終えられるよう、長く待つ", stallBody, LARGE_TIMEOUT_MS],
+  ])("メモ・カテゴリの受け取りは、%s", async (_, answer, timeoutMs) => {
+    useFakeTimeouts();
+    answer();
+    const errors: unknown[] = [];
+    const calls = [getMemos, getCategories].map((get) =>
+      get(0).catch((error: unknown) => errors.push(error)),
+    );
+    await vi.advanceTimersByTimeAsync(timeoutMs - 1);
+    expect(errors).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    await Promise.all(calls);
+    expect(errors).toMatchObject([{ name: "TimeoutError" }, { name: "TimeoutError" }]);
   });
 });

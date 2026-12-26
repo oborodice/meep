@@ -78,7 +78,7 @@ async function hold<T>(
 }
 
 // サーバが処理した後の応答を、release を呼ぶまで届けない(その間に、ほかの操作をはさむ)。arrived は、最初の応答が来るまで待つ。
-// 画面は API_TIMEOUT_MS(画像と受け取りは LARGE_TIMEOUT_MS。shared/api.ts)で待つのをやめる
+// 画面は API_TIMEOUT_MS(画像は LARGE_TIMEOUT_MS。shared/api.ts)で待つのをやめる
 export const holdAnswers = (device: BrowserContext, url: UrlPattern): Promise<Held> =>
   hold(
     device,
