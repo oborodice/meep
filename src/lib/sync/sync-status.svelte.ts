@@ -1,13 +1,12 @@
 import { getOutbox } from "#shared/db";
 import { DAY_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
+import { STALE_AFTER_DAYS } from "./stale";
 
 // 同期の状態。画面に「送れていないメモがあるか」を出すために使う(SyncStatus.svelte)。
 // 数え直す・失敗を記録するのは、送る処理(sync.ts)が行う
 
-// 送信待ちがこれより長く残っていたら、理由を問わず目立たせる(裏で詰まっていることに気付けるように)。
-// 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
-const STALE_AFTER_MS = DAY_MS;
+const STALE_AFTER_MS = STALE_AFTER_DAYS * DAY_MS;
 
 // 送信待ちが、すぐには送れない理由。stale: STALE_AFTER_MS より長く残っている、offline: ブラウザがオフラインと見ている、
 // failing: 前に送ったときに失敗し、その後まだ送れていない(サインインが要る・画面が古いと分かったときは、立ても下ろしもしない)

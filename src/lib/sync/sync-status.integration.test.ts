@@ -8,9 +8,10 @@ import { DAY_MS } from "#shared/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { useFakeClock, advanceClock } from "../../test/clock";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
+import { STALE_AFTER_DAYS } from "./stale";
 
 // 送信待ちが長く残っているとする長さ
-const STALE_AFTER_MS = DAY_MS;
+const STALE_AFTER_MS = STALE_AFTER_DAYS * DAY_MS;
 
 // ブラウザの代わり。テストごとに load で置き直す
 let browser: Browser;
