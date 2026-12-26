@@ -27,6 +27,10 @@
   // element: ボタンの要素(使う側が、選んでいる場所をボタンに移すとき等に使う)。
   // title: 吹き出しの名前を、読み上げの名前と分けるとき(読み上げにだけ、どのメモのものか等を足すとき。渡さなければ label)
   // inactive: 今は押せないとき。押せない見た目にし、読み上げにも伝え(aria-disabled)、押しても何もしない。
+  // viewer では、丸とアイコンを、押せるときの色のまま半分の濃さにする(daisyUI の押せない見た目は、ページの上に置く前提の色で、
+  // 暗い背景の上では、明るいテーマで溶けて消え、暗いテーマで押せるボタンより明るくなるため)。
+  // ハイコントラストの表示では、daisyUI の、押せない印の文字の色(GrayText)のままにする。
+  // ボタンごと薄くしないのは、選んだときの線と吹き出しまで薄くなるため。busy の間は、daisyUI の見た目のままにする(半分の濃さの丸では、明るいテーマで、白い印が紛れるため)。
   // disabled にはしない(app.css の、押せないボタンの決まり。カードでは、選択が外れるとボタンごと隠れる)
   let {
     icon,
@@ -59,7 +63,13 @@
 </script>
 
 <button
-  class={[SHAPES[variant], className]}
+  class={[
+    SHAPES[variant],
+    variant === "viewer" &&
+      !busy &&
+      "not-forced-colors:aria-disabled:bg-base-200/50 not-forced-colors:aria-disabled:text-base-content/50",
+    className,
+  ]}
   type="button"
   aria-label={label}
   aria-disabled={inactive}

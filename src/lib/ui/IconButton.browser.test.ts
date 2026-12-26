@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tooltipText } from "../../test/tooltip";
-import { cssColor, isErrorColor } from "../../test/color";
+import { emulateMedia } from "../../test/chromium";
+import { contrastOver, cssColor, isErrorColor } from "../../test/color";
 import { drawingOf } from "../../test/drawing";
 import { placement, spinner } from "../../test/placement";
 import { pressArea } from "../../test/press-area";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { isUpsideDown } from "../../test/upside-down";
+import { animationsDone } from "../../test/wait";
 import IconButton from "./IconButton.svelte";
 
 const button = page.getByRole("button", { name: "削除" });
@@ -147,6 +149,61 @@ describe("viewer の形(大きく見る画面の暗い背景の上でも見え�
     expect(await drawn()).toEqual([40, 40]);
     expectFilledCircle();
   });
+
+  // 大きく見る画面の背景(ImageViewer.svelte)。テーマごとの、ページの色と、その上に重ねる黒(濃さは ImageViewer のテストでも確かめている)
+  const SHADES = { light: "rgb(0 0 0 / 70%)", dark: "rgb(0 0 0 / 40%)" };
+  // 背景との比(丸)と、丸との比(アイコン・待っている印)を測る
+  const contrasts = (theme: keyof typeof SHADES, mark: string) => {
+    const backdrop = [cssColor("var(--color-base-100)"), SHADES[theme]];
+    const { backgroundColor } = getComputedStyle(button.element());
+    return {
+      disc: contrastOver(backgroundColor, backdrop),
+      mark: contrastOver(mark, [...backdrop, backgroundColor]),
+    };
+  };
+  const iconColor = () => getComputedStyle(button.element()).color;
+
+  it.each(["light", "dark"] as const)(
+    "押せない(inactive)ときは、丸もアイコンも、はっきり分かるほど押せるときより背景に近い色にするが、アイコンは丸に紛れさせない(%s のテーマ)",
+    async (theme) => {
+      document.documentElement.dataset.theme = theme;
+      const { rerender } = await show({ variant: "viewer", size: "md" });
+      await animationsDone(button.element());
+      const usable = contrasts(theme, iconColor());
+      await rerender({ inactive: true });
+      await animationsDone(button.element());
+      const inactive = contrasts(theme, iconColor());
+      expect(inactive.mark).toBeLessThan(usable.mark / 2);
+      // 暗いテーマの丸は、押せるときも背景とほとんど同じ色(比1.1)のため、差を大きくはできない
+      expect(inactive.disc).toBeLessThan(theme === "light" ? usable.disc / 2 : usable.disc);
+      // 測った値は2.6(明るいテーマ)と5.0(暗いテーマ)。daisyUI の押せない見た目では1.2と1.9で、ほとんど見えない
+      expect(inactive.mark).toBeGreaterThan(2);
+    },
+  );
+
+  it("ハイコントラストの表示では、押せないときのアイコンを、押せるときと違う色(押せない印の色)にする", async () => {
+    await emulateMedia([{ name: "forced-colors", value: "active" }]);
+    const { rerender } = await show({ variant: "viewer", size: "md" });
+    const usable = iconColor();
+    await rerender({ inactive: true });
+    await animationsDone(button.element());
+    expect(iconColor()).toBe(cssColor("GrayText"));
+    expect(iconColor()).not.toBe(usable);
+  });
+
+  // 暗いテーマの丸は、どの濃さでも白い印より十分に暗いため、明るいテーマだけを見る
+  it("待っている(busy)間は、白い印が丸に紛れない(明るいテーマ)", async () => {
+    document.documentElement.dataset.theme = "light";
+    await show({ variant: "viewer", size: "md", busy: true, inactive: true });
+    await animationsDone(button.element());
+    expect(contrasts("light", "white").mark).toBeGreaterThanOrEqual(3);
+  });
+});
+
+it("ghost の形では、押せない(inactive)ときも、地の色を付けない", async () => {
+  await show({ inactive: true });
+  await animationsDone(button.element());
+  expect(getComputedStyle(button.element()).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 });
 
 it("ほか(押したときの処理・aria-expanded 等)は、そのままボタンに渡す", async () => {
