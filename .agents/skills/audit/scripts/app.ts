@@ -17,6 +17,7 @@ import {
 } from "playwright";
 import { MINUTE_MS } from "#shared/time";
 import { memoName } from "../../../../src/lib/memos/card/memo-name.ts";
+import { BUILD_ID_ENV } from "../../../../vite/build-id.ts";
 import { BUILD } from "./prepare.ts";
 import { signInRefusal } from "./sign-in-refusal.ts";
 
@@ -90,6 +91,8 @@ export async function startServer(
         API_TOKEN,
         // 外につなげないと、起動のたびに、失敗に見えるエラーを出すため、Cloudflare に尋ねさせない(アプリは使わない)
         CLOUDFLARE_CF_FETCH_ENABLED: "false",
+        // 開発用のものにも、ビルドと同じ名前を付ける。付けないと、起動のたびに違う名前になり、sendMemos が 409 で断られる
+        [BUILD_ID_ENV]: BUILD,
       },
       stdio: ["ignore", "ignore", "inherit"],
     },
@@ -181,19 +184,22 @@ export async function waitUntil(
   }
 }
 
+// 下の道具が、決まった名前の欄やボタンを探すときは、exact を付ける。カテゴリの行のボタンの名前(「買い物」の名前を変更 等)に、
+// 探す文字を含むカテゴリの名前が入っていることがあるため
+
 // 新しいメモを書く所(ダイアログにも form があるため、本文の欄を持つもの)と、その本文の欄
 export const composer = (tab: Page) => tab.locator("form:has(textarea)");
-export const composerField = (tab: Page) => tab.getByLabel("メモを入力");
+export const composerField = (tab: Page) => tab.getByLabel("メモを入力", { exact: true });
 
 // カテゴリを作るときと、名前を変えるときの欄
-export const categoryNameField = (tab: Page) => tab.getByLabel("カテゴリの名前");
+export const categoryNameField = (tab: Page) => tab.getByLabel("カテゴリの名前", { exact: true });
 
-export const passphraseField = (tab: Page) => tab.getByLabel("パスフレーズ");
+export const passphraseField = (tab: Page) => tab.getByLabel("パスフレーズ", { exact: true });
 
 // パスフレーズを入れて、サインインのボタンを押す。結果は待たない
 export async function submitPassphrase(tab: Page, passphrase: string): Promise<void> {
   await passphraseField(tab).fill(passphrase);
-  await tab.getByRole("button", { name: "サインイン" }).click();
+  await tab.getByRole("button", { name: "サインイン", exact: true }).click();
 }
 
 // 断られたら、すぐに、その理由で投げる
@@ -247,11 +253,14 @@ export async function signOut(tab: Page): Promise<void> {
   await dialog(tab).getByRole("button", { name: "サインアウト", exact: true }).click();
 }
 
-// 狭い画面では引き出してから、メニューを返す
+// 狭い画面では、まだなら引き出してから、メニューを返す(引き出してあるときに押すと、閉じてしまう)。
+// 見えているかでは決めない。閉じる動きの間も見えているため
 export async function openMenu(tab: Page): Promise<Locator> {
   const menu = tab.getByRole("navigation", { name: "メニュー" });
-  if (await tab.evaluate((from) => innerWidth < from, MENU_BESIDE_FROM))
-    await tab.getByRole("button", { name: "メニュー", exact: true }).click();
+  if (await tab.evaluate((from) => innerWidth < from, MENU_BESIDE_FROM)) {
+    const opener = tab.getByRole("button", { name: "メニュー", exact: true });
+    if ((await opener.getAttribute("aria-expanded")) !== "true") await opener.click();
+  }
   await menu.waitFor();
   return menu;
 }
@@ -288,7 +297,8 @@ export async function write(tab: Page, body: string): Promise<void> {
 }
 
 // 新しい版に切り替える(古くなったタブに出る知らせのボタン)
-export const update = (tab: Page) => tab.getByRole("button", { name: "更新する" }).first().click();
+export const update = (tab: Page) =>
+  tab.getByRole("button", { name: "更新する", exact: true }).first().click();
 
 // 送れるメモの項目。shared/api.ts の MemoPatch と同じ形だが、型を読み込めないため書き写す
 // (shared/ の拡張子のない import は、ここの型チェックでは解決できない)。形がずれれば、サーバが断って投げる
@@ -362,7 +372,7 @@ export const trashButton = (card: Locator) =>
   card.getByRole("button", { name: /^(「.*」|空のメモ)を削除$/ });
 
 // ゴミ箱に移した後の知らせのボタン
-export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す" });
+export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す", exact: true });
 
 // ゴミ箱のカードの、元に戻すボタン
 export const restoreButton = (card: Locator) => card.getByRole("button", { name: /を復元$/ });
@@ -390,9 +400,15 @@ export const untilShown = (tab: Page, body: string, timeout?: number) =>
 export const shown = (tab: Page): Promise<string[]> =>
   cards(tab).evaluateAll((bodies) => bodies.map((body) => (body as HTMLTextAreaElement).value));
 
-// 画面の下に重ねて出ている知らせの文字(上から)。読み上げだけに伝えるものは入らない
-export const notices = async (tab: Page): Promise<string[]> =>
-  (await tab.locator(".toast .alert").allInnerTexts()).map((text) => text.replace(/\s+/g, " "));
+// 画面の下に重ねて出ている知らせの文字(画面で上のものから。文書の順とは違うことがある)。読み上げだけに伝えるものは入らない
+export const notices = (tab: Page): Promise<string[]> =>
+  tab
+    .locator(".toast .alert")
+    .evaluateAll((alerts) =>
+      alerts
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+        .map((alert) => (alert as HTMLElement).innerText.replace(/\s+/g, " ")),
+    );
 
 export const sync = (tab: Page) => tab.getByRole("button", { name: "同期", exact: true }).click();
 

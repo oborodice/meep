@@ -7,11 +7,14 @@ import {
   cardOf,
   cardWithBody,
   checkPort,
+  composerField,
   edit,
   goTo,
   notices,
+  openMenu,
   openQuietTab,
   openTab,
+  passphraseField,
   reloadWithServiceWorker,
   restoreButton,
   sendMemos,
@@ -21,7 +24,9 @@ import {
   startServer,
   submitPassphrase,
   trashButton,
+  undoButton,
   untilShown,
+  update,
 } from "./app.ts";
 import { answerWith, intercept } from "./failures.ts";
 import { openSmallPage, startSmallServer } from "./test/small-page.ts";
@@ -54,6 +59,14 @@ describe("サーバを出す", () => {
     expect((await fetch(server.url)).ok).toBe(true);
     await server.stop();
     await expect(fetch(server.url)).rejects.toThrow();
+  });
+
+  it("開発用のものも、sendMemos が送る名前(a)で動かす", async () => {
+    const port = await freePort();
+    runInstead(serveOn(port));
+    const server = await startServer(port, { dev: true });
+    expect(vi.mocked(spawn).mock.lastCall?.[2].env).toMatchObject({ MEEP_BUILD_ID: "a" });
+    await server.stop();
   });
 
   it.each([
@@ -338,6 +351,33 @@ describe("画面とサーバを使う", () => {
     );
   });
 
+  it("名前に同じ文字の入ったカテゴリがあっても、そのボタンとは間違えずに、欄とボタンを選ぶ", async () => {
+    const names = ["パスフレーズ", "メモを入力", "元に戻す", "更新する"];
+    await page.show(`
+      ${names.map((name) => `<button aria-label="「${name}」を削除"></button>`).join("")}
+      <input aria-label="パスフレーズ">
+      <textarea aria-label="メモを入力"></textarea>
+      <button>元に戻す</button>
+      <button onclick="textContent = '更新中'">更新する</button>`);
+    await passphraseField(page.tab).fill("合言葉");
+    await composerField(page.tab).fill("牛乳");
+    expect(await undoButton(page.tab).textContent()).toBe("元に戻す");
+    await update(page.tab);
+    expect(await page.tab.getByRole("button", { name: "更新中" }).count()).toBe(1);
+  });
+
+  it("狭い画面で、閉じる途中のメニューがまだ見えていても、引き出し直す", async () => {
+    const before = page.tab.viewportSize()!;
+    onTestFinished(() => page.tab.setViewportSize(before));
+    await page.tab.setViewportSize({ width: 400, height: 720 });
+    await page.show(`
+      <button aria-label="メニュー" aria-expanded="false" onclick="ariaExpanded = true">≡</button>
+      <nav aria-label="メニュー">まだ見えている</nav>`);
+    await openMenu(page.tab);
+    const opener = page.tab.getByRole("button", { name: "メニュー" });
+    expect(await opener.getAttribute("aria-expanded")).toBe("true");
+  });
+
   describe.each([
     ["広い画面では、並んでいるメニューから", 1280, ""],
     ["狭い画面では、メニューを引き出してから", 400, "hidden"],
@@ -349,10 +389,17 @@ describe("画面とサーバを使う", () => {
       await tab.setViewportSize({ width, height: 720 });
       // 初めの画面の名前は、移る先の名前を含むもの(含むだけで、着いたとみなさないように)
       await page.show(`
-        ${hidden && `<button aria-label="メニュー" onclick="menu.hidden = false">≡</button>`}
+        ${
+          hidden &&
+          `<button aria-label="メニュー" aria-expanded="false" onclick="
+            menu.hidden = !menu.hidden;
+            ariaExpanded = !menu.hidden;
+          ">≡</button>`
+        }
         <nav id="menu" aria-label="メニュー" ${hidden}>
           <a href="#1" onclick="setTimeout(() => (here.textContent = 'ゴミ箱'), 100)">ゴミ箱</a>
           <a href="#2">ゴミ箱の中</a>
+          <button aria-label="「カテゴリの名前」の名前を変更"></button>
           <button onclick="field.hidden = false">カテゴリを追加</button>
           <input id="field" aria-label="カテゴリの名前" hidden onchange="setTimeout(() => (here.textContent = value), 100)">
         </nav>
@@ -364,18 +411,29 @@ describe("画面とサーバを使う", () => {
       expect(await page.tab.locator("h1").textContent()).toBe("ゴミ箱");
     });
 
+    it("メニューを先に開いていても、閉じずに移る", async () => {
+      await openMenu(page.tab);
+      await goTo(page.tab, "ゴミ箱");
+      expect(await page.tab.locator("h1").textContent()).toBe("ゴミ箱");
+    });
+
     it("カテゴリを作り、その画面に着くまで待つ", async () => {
       await addCategory(page.tab, "買い物");
       expect(await page.tab.locator("h1").textContent()).toBe("買い物");
     });
   });
 
-  it("画面の下に出ている知らせを、上から、続く空白を詰めて返す。読み上げだけのものは入らない", async () => {
-    await page.show(`<div class="toast">
+  it("画面の下に出ている知らせを、画面の上から、続く空白を詰めて返す。読み上げだけのものは入らない", async () => {
+    await page.show(`<div class="toast" style="display: flex; flex-direction: column">
       <div role="status"><div class="alert">送れません。<br><button>再送信</button></div></div>
       <div role="status"><div class="alert">削除しました。</div></div>
+      <div role="status" style="order: -1"><div class="alert">戻しました。</div></div>
       <div role="status">読み上げだけ</div></div>`);
-    expect(await notices(page.tab)).toEqual(["送れません。 再送信", "削除しました。"]);
+    expect(await notices(page.tab)).toEqual([
+      "戻しました。",
+      "送れません。 再送信",
+      "削除しました。",
+    ]);
   });
 
   it("Service Worker が動き出すのを待ってから読み直すので、読み直した画面には付いている", async () => {

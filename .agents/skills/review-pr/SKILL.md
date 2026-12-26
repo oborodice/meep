@@ -43,7 +43,7 @@ Reading alone misses much. At the places that matter most, such as those where a
 - Documents: run the commands and examples that changed, word for word, and compare what they do with what the text says.
 - Code: run it with the input that you doubt. When the change means to keep the behavior, run the old and the new side by side.
 
-Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.ts add --at <the diff's second commit> review-<part>` (`review-all` without a part) prints the commit, then the worktree's path, and `… worktrees.ts remove <path>` takes it away at the end. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app. Other files go in a folder of your scratchpad named after the pull request or branch and your part, since the agents with the other parts may share the scratchpad.
+Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.ts add --at <the diff's second commit> review-<part>` (`review-all` without a part) prints the commit, then the worktree's path, and `… worktrees.ts remove <path>` takes it away at the end. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app. Other files go in a folder of your scratchpad with the name of that worktree (without one, named after the pull request, your part and the time): other reviewers, also an earlier one of your part, may share the scratchpad.
 
 ## 3. Compare with the decisions
 

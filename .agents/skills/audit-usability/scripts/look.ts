@@ -60,14 +60,16 @@ function addLookHelpers(): void {
     const box = { left, right, top, bottom };
     let cut: string | undefined;
     for (let e: Element | null = element; e && e !== document.body; e = e.parentElement) {
-      const { overflowX, overflowY, textOverflow, position } = getComputedStyle(e);
+      const { overflowX, overflowY, textOverflow, webkitLineClamp, position } = getComputedStyle(e);
       const edge = e.getBoundingClientRect();
       const across = overflowX !== "visible" && box.right > edge.right + 1;
       // 上下は、中を送って見られる囲みを除く
       const down = ["hidden", "clip"].includes(overflowY) && box.bottom > edge.bottom + 1;
       if (across || down) {
-        const mark = textOverflow === "ellipsis" ? "with …" : "without a mark";
-        cut = `cut ${across ? "at the right" : "at the bottom"}, ${mark}`;
+        // 決めた行数で切る line-clamp は、下を切った所に印を付ける。
+        // display 等が合わずに効いていない line-clamp は、見分けない(効いているときの display の値は、Chromium の中の都合で決まるため)
+        const marked = across ? textOverflow === "ellipsis" : webkitLineClamp !== "none";
+        cut = `cut ${across ? "at the right" : "at the bottom"}, ${marked ? "with …" : "without a mark"}`;
       }
       if (overflowX !== "visible") {
         box.left = Math.max(box.left, edge.left);
