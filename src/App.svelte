@@ -20,6 +20,7 @@
   import { reserveBottom } from "./lib/focus/scroll-padding";
   import { focusIfLost } from "./lib/focus/lost-focus";
   import { lastInputWasPointer } from "./lib/focus/input-modality";
+  import { ignoreHeldEnter } from "./lib/held-enter";
   import { categories } from "./lib/categories/categories.svelte";
   import { untrack } from "svelte";
   import { APP_NAME } from "./lib/app-name";
@@ -28,6 +29,8 @@
   let noticesSpace = $state(0);
   // 同じ高さを、ページの下で隠れる高さにする(選んだ所を、知らせの裏に止めないように。scroll-padding.ts)
   $effect(() => reserveBottom(noticesSpace));
+
+  $effect(ignoreHeldEnter);
 
   // 書く欄の入力欄を選ぶのは、アプリを開いたとき・サインインしたときと、マウスで画面を移ったとき(リンクを押した・
   // マウスを使っていて戻る・進むを押した)だけ(MemoForm.svelte)。マウスなら、移ってすぐ書けるように。
