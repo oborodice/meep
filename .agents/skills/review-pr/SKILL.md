@@ -19,7 +19,9 @@ The script and the rules come from the checkout you started in. When what is che
 
 From the root of that checkout, run `node .claude/skills/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else.
 
-It prints the `git diff` that shows the change, the functions that the change made long, and then one of two things:
+Put every file that you write outside your worktree ([step 2](#2-go-through-what-the-script-printed)), such as what the script prints, in a folder that `mktemp -d <scratchpad>/review-<part>-XXXXXX` makes (`review-all` without a part): other reviewers, also an earlier one of your part, may share the scratchpad.
+
+The script prints the `git diff` that shows the change, the functions that the change made long, and then one of two things:
 
 - **What to read**: the lists of REVIEWING.md to apply, and the items of the audit checklists that fit the changed files. Leave none of them out, and go on with step 2.
 - **Briefs**, when the change is too large for one agent (or `--briefs` asks for them): start an agent for each, all at once. Then put their reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you can't start agents, take the parts yourself and say so in the report: steps 1 and 2 for each part with its `--part`, one after the other, and only then steps 3 and 4, once for all of them.
@@ -43,7 +45,7 @@ Reading alone misses much. At the places that matter most, such as those where a
 - Documents: run the commands and examples that changed, word for word, and compare what they do with what the text says.
 - Code: run it with the input that you doubt. When the change means to keep the behavior, run the old and the new side by side.
 
-Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.ts add --at <the diff's second commit> review-<part>` (`review-all` without a part) prints the commit, then the worktree's path, and `… worktrees.ts remove <path>` takes it away at the end. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app. Other files go in a folder of your scratchpad with the name of that worktree (without one, named after the pull request, your part and the time): other reviewers, also an earlier one of your part, may share the scratchpad.
+Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.ts add --at <the diff's second commit> review-<part>` (`review-all` without a part) prints the commit, then the worktree's path, and `… worktrees.ts remove <path>` takes it away at the end. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app.
 
 ## 3. Compare with the decisions
 
