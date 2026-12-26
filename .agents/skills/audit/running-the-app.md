@@ -177,9 +177,10 @@ Run it with `npx vitest run --project worker --reporter=default worker/audit-<vi
 For `curl`, or to look around:
 
 ```console
-$ PASSPHRASE=local API_TOKEN=local node node_modules/.bin/vite preview --port <free port> --strictPort
+$ PASSPHRASE=local API_TOKEN=local CLOUDFLARE_CF_FETCH_ENABLED=false node node_modules/.bin/vite preview --port <free port> --strictPort
 ```
 
+- `CLOUDFLARE_CF_FETCH_ENABLED=false` keeps the server from asking Cloudflare for data that the app doesn't use. Without a network, that prints an error which stops nothing.
 - With `--strictPort`, a taken port stops your server instead of moving it to another one.
 - Started with `node` like this, it stops when you kill its process; killing `npx` or `npm run` leaves the server behind it running. Check at the end that the port no longer answers.
 

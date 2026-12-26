@@ -88,6 +88,8 @@ export async function startServer(
         ...process.env,
         PASSPHRASE: passphrase,
         API_TOKEN,
+        // 外につなげないと、起動のたびに、失敗に見えるエラーを出すため、Cloudflare に尋ねさせない(アプリは使わない)
+        CLOUDFLARE_CF_FETCH_ENABLED: "false",
       },
       stdio: ["ignore", "ignore", "inherit"],
     },
