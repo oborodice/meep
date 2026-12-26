@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
+import { chromium, frameOffset } from "../../test/chromium";
 import { commitComposition, pressKeyWhileComposing, startComposing } from "../../test/ime";
+import { textPosition } from "./card/link/text-position";
 import { EditHistory, PAUSE_MS } from "./edit-history.svelte";
 
 let textarea: HTMLTextAreaElement;
@@ -44,6 +46,27 @@ function compose(text: string) {
   textarea.dispatchEvent(new CompositionEvent("compositionstart"));
   edit("insertCompositionText", textarea.selectionStart, textarea.selectionEnd, text);
   textarea.dispatchEvent(new CompositionEvent("compositionend", { data: text }));
+}
+
+// 選んでいる文字(start から)を、本物のマウスで引きずって、to の位置に落とす
+async function dragSelection(start: number, to: number) {
+  const frame = frameOffset();
+  const field = textarea.getBoundingClientRect();
+  const point = (index: number, inside: number) => {
+    const { top, left, height } = textPosition(textarea, index);
+    return {
+      x: frame.left + field.left + left + inside,
+      y: frame.top + field.top + top + height / 2,
+    };
+  };
+  const mouse = (type: string, at: { x: number; y: number }) =>
+    chromium().send("Input.dispatchMouseEvent", { type, button: "left", clickCount: 1, ...at });
+  const from = point(start, 3);
+  await mouse("mousePressed", from);
+  // 少し動かすと、引きずり始める
+  await mouse("mouseMoved", { ...from, x: from.x + 10 });
+  await mouse("mouseMoved", point(to, 0));
+  await mouse("mouseReleased", point(to, 0));
 }
 
 // 確定の後の区切りまで、時計を進める
@@ -201,6 +224,33 @@ describe("区切り方", () => {
     expect(textarea.value).toBe("bcd");
     history.undo();
     expect(textarea.value).toBe("abcd");
+  });
+
+  it("欄の中で文字を引きずって動かしたら、1回で元の場所に戻す", async () => {
+    await userEvent.keyboard("abcdef");
+    textarea.setSelectionRange(0, 2);
+    await dragSelection(0, 6);
+    await expect.poll(() => textarea.value).toBe("cdefab");
+    // 落とした後に打った文字(選ばれている「ab」と入れ替わる)は、別の1回分
+    await userEvent.keyboard("x");
+    expect(textarea.value).toBe("cdefx");
+    history.undo();
+    expect(textarea.value).toBe("cdefab");
+    history.undo();
+    expect(textarea.value).toBe("abcdef");
+    history.redo();
+    expect(textarea.value).toBe("cdefab");
+  });
+
+  it("文字を欄の外へ引きずり出したすぐ後に貼り付けたら、別の1回分にする", async () => {
+    await userEvent.keyboard("abc");
+    await pause();
+    edit("deleteByDrag", 0, 1, "");
+    edit("insertFromPaste", 0, 0, "XYZ");
+    history.undo();
+    expect(textarea.value).toBe("bc");
+    history.undo();
+    expect(textarea.value).toBe("abc");
   });
 
   it.each([

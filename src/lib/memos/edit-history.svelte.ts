@@ -41,6 +41,8 @@ type Entry = {
   redo: Snapshot[];
   // 最後の入力の後のカーソル
   selection: Selection;
+  // 欄の中の文字を、引きずって動かしているか(抜いた後、落とすまで)
+  dragging: boolean;
   // 次の入力の後で区切るか(改行・貼り付け等)
   closeAfter: boolean;
   // 日本語を確定して、区切るのを待っているか
@@ -82,11 +84,15 @@ export class EditHistory {
       }
       if (textarea.value !== this.#known) this.clear();
       const alone = STANDALONE_INPUTS.has(e.inputType);
-      if (alone) this.#close();
+      // 欄の中で文字を引きずって動かすと、抜く・落とすの2つの入力になる。1回で戻せるよう、間では区切らない
+      const dropsBack = e.inputType === "insertFromDrop" && this.#entry?.dragging;
+      if (alone && !dropsBack) this.#close();
       // 変換中と、確定した文字を入れ直すとき(oncompositionend)は、ブラウザがその文字を選び直すことがあるため、確かめない。
       // 変換については、始まり(compositionstart)で確かめる
-      else if (!e.isComposing && !this.#entry?.committed) this.#closeIfSelectionMoved(e.inputType);
+      else if (!dropsBack && !e.isComposing && !this.#entry?.committed)
+        this.#closeIfSelectionMoved(e.inputType);
       this.#entry ??= this.#newEntry();
+      this.#entry.dragging = e.inputType === "deleteByDrag";
       this.#entry.closeAfter = alone;
     };
     const oninput = (e: InputEvent) => {
@@ -190,6 +196,7 @@ export class EditHistory {
       undo: this.#undo,
       redo: this.#redo,
       selection: before,
+      dragging: false,
       closeAfter: false,
       committed: false,
     };
