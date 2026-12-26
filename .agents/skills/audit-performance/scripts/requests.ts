@@ -12,7 +12,7 @@ export type Sent = {
   body?: string | Uint8Array<ArrayBuffer>;
   type?: string;
 };
-export type Measured = {
+type Measured = {
   name: string;
   api: Api;
   // n は何回目か(0から)。同じリクエストを続けて送っても、毎回同じだけの仕事になるように、相手を変える

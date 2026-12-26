@@ -169,7 +169,7 @@ export function main(args: string[], shell: Shell): number {
   if ("help" in read) return showUsage(USAGE, read);
   const { positionals } = read;
   try {
-    printFacts(shell, positionals[0]!);
+    printFacts(shell, positionals[0]);
     return 0;
   } catch (error) {
     // 見つからないパッケージは、npm view のエラーの出力に理由が載る

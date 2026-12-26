@@ -11,7 +11,7 @@ async function bundleClassicScript(entry: string): Promise<string> {
     build: { write: false, minify: true, lib: { entry, formats: ["iife"], name: "classicScript" } },
   });
   const [output] = (Array.isArray(result) ? result : [result]) as Rolldown.RolldownOutput[];
-  return output!.output[0].code;
+  return output.output[0].code;
 }
 
 // 画面のビルドでは fileName のファイルとして出し、開発用のサーバでは /fileName で返す。

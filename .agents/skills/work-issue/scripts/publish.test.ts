@@ -169,20 +169,13 @@ function fakePause(ran: string[]) {
 }
 
 describe("waitForChecks", () => {
-  it("必須の checks が通れば、全部の checks を出して、worktree の印を外す", async () => {
+  it("必須の checks が通れば、全部の checks を出して、通ったとする", async () => {
     const shell = fake([]);
     expect(await waitForChecks(shell, "main", "42", fakePause(shell.ran))).toEqual({
       passed: true,
       failedLogs: [],
     });
-    expect(shell.ran).toEqual([
-      REPORTED,
-      WATCH,
-      SHOW,
-      expect.stringContaining(FAILED_LINKS),
-      "git rev-parse --show-toplevel",
-      UNLOCK,
-    ]);
+    expect(shell.ran).toEqual([REPORTED, WATCH, SHOW, expect.stringContaining(FAILED_LINKS)]);
   });
 
   it("main に入らない PR では、必須の checks が決まっていないため、全部の checks を待つ", async () => {
@@ -227,12 +220,7 @@ describe("waitForChecks", () => {
     expect(shell.ran).not.toContain(WATCH);
   });
 
-  it("印のない worktree でも、通ったとする", async () => {
-    const shell = fake([UNLOCK]);
-    expect((await waitForChecks(shell, "main", "42", fakePause(shell.ran))).passed).toBe(true);
-  });
-
-  it("落ちれば、印は付けたまま、落ちた job ごとにログの終わりを出す", async () => {
+  it("落ちれば、落ちた job ごとにログの終わりを出す", async () => {
     const longLog = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`).join("\n");
     const shell = fake([WATCH, SHOW], {
       [FAILED_LINKS]: `${JOB}/111\n${JOB}/222`,
@@ -242,7 +230,6 @@ describe("waitForChecks", () => {
     const { passed, failedLogs } = await waitForChecks(shell, "main", "42", fakePause(shell.ran));
     expect(passed).toBe(false);
     expect(shell.ran).toContain(SHOW);
-    expect(shell.ran).not.toContain(UNLOCK);
     expect(failedLogs).toHaveLength(2);
     // 長いログは、終わりだけ
     const first = failedLogs[0]!.split("\n");
@@ -252,7 +239,7 @@ describe("waitForChecks", () => {
     expect(failedLogs[1]).toBe(`=== not passed: ${JOB}/222\nError: boom`);
   });
 
-  it("job が取り消されれば(制限時間で止められたときも)、待つコマンドが成功しても通ったとせず、印は付けたまま、ログ全体の終わりを出す", async () => {
+  it("job が取り消されれば(制限時間で止められたときも)、待つコマンドが成功しても通ったとせず、ログ全体の終わりを出す", async () => {
     const shell = fake([], {
       [FAILED_LINKS]: `${JOB}/111`,
       "gh run view --job 111 --log-failed": "",
@@ -262,7 +249,6 @@ describe("waitForChecks", () => {
       passed: false,
       failedLogs: [`=== not passed: ${JOB}/111\nlast test\nThe operation was canceled.`],
     });
-    expect(shell.ran).not.toContain(UNLOCK);
   });
 
   it("ログを取れない job は、リンクと取れない理由を出し、残りの job のログも出す", async () => {
@@ -284,7 +270,6 @@ describe("waitForChecks", () => {
       passed: false,
       failedLogs: [],
     });
-    expect(shell.ran).not.toContain(UNLOCK);
   });
 });
 
@@ -328,6 +313,18 @@ describe("main", () => {
     expect(shell.ran).toContain("gh pr checks 57 --watch");
   });
 
+  it("必須の checks が通れば、worktree の印を外す", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([], { [LIST]: "42" });
+    await run(["round.md"], shell);
+    expect(shell.ran.at(-1)).toBe(UNLOCK);
+  });
+
+  it("印のない worktree でも、必須の checks が通れば 0 で終わる", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(await run(["round.md"], fake([UNLOCK], { [LIST]: "42" }))).toBe(0);
+  });
+
   it("本文だけを渡せば、開いた PR の本文だけを書き換える", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([], { [LIST]: "42" });
@@ -342,7 +339,7 @@ describe("main", () => {
     expect(shell.ran).toContain("(pause)");
   });
 
-  it("必須の checks が落ちれば、落ちた job のログを出して、1 で終わる", async () => {
+  it("必須の checks が落ちれば、印は付けたまま、落ちた job のログを出して、1 で終わる", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([WATCH, SHOW], {
       [LIST]: "42",
@@ -351,6 +348,7 @@ describe("main", () => {
     });
     expect(await run(["round.md"], shell)).toBe(1);
     expect(console.log).toHaveBeenCalledWith(`=== not passed: ${JOB}/111\nError: boom`);
+    expect(shell.ran).not.toContain(UNLOCK);
   });
 
   it("渡した本文に、形にある節が欠けていれば、何も動かさずに、その節を出して 1 で終わる", async () => {
