@@ -104,13 +104,15 @@ it("囲みに切られた文字を、切れた側と、続きの印があるか�
   const cut = "overflow: hidden; white-space: nowrap; width: 60px";
   await show(`<p style="${cut}; text-overflow: ellipsis">印のある長い文字の並び</p>
     <p style="${cut}">印のない長い文字の並び</p>
-    <p style="overflow: hidden; height: 10px; line-height: 20px">低い囲み</p>
+    <p style="overflow: hidden; height: 10px; line-height: 20px; text-overflow: ellipsis">低い囲み</p>
+    <p style="overflow: hidden; width: 60px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2">2行で切る長い文字の並び</p>
     <p style="overflow: hidden">収まる文字</p>
     <p style="position: absolute; width: 1px; height: 1px; overflow: hidden">読み上げだけの文字</p>`);
   expect(await cutText(tab)).toEqual([
     "印のある長い文字の並び: cut at the right, with …",
     "印のない長い文字の並び: cut at the right, without a mark",
     "低い囲み: cut at the bottom, without a mark",
+    "2行で切る長い文字の並び: cut at the bottom, with …",
   ]);
 });
 
