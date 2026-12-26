@@ -127,7 +127,6 @@ export const requireDevice: MiddlewareHandler<AppEnv> = async (c, next) => {
     await db.update(devices).set({ lastUsedAt: now }).where(eq(devices.id, device.id));
     setTokenCookie(c, token);
   }
-  c.set("deviceId", device.id);
   await next();
 };
 

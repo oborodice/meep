@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import type { SQLiteInsertValue } from "drizzle-orm/sqlite-core";
+import { PLACE_START, placeOf } from "#shared/change-token";
 import { categories, memos } from "./schema";
 import { currentSeq, withNextSeq } from "./seq";
 
@@ -61,13 +62,10 @@ export function deletion(
     .where(and(eq(table.id, id), isNull(table.deletedAt), where));
 }
 
-// どの端末(deviceId)の、どの変更(token。ChangeToken の印)か
-type ChangeSource = { deviceId: string; token: string };
-
-// 行を作るか、変えた項目(changes)だけを書き換える。次の行は書き換えず、中身も変えずに、新しい番号だけを振る。
+// 行を作るか、変えた項目(changes)だけを書き換える。token は、変更の印(ChangeToken)。次の行は書き換えず、中身も変えずに、新しい番号だけを振る。
 // - 削除済みの行(生き返らせない。削除を優先する)
-// - もう書いた変更の送り直し(応答だけが失われたとき。間にサインインし直して、deviceId が変わっていても)。
-//   書くと、その後のほかの端末の変更を戻してしまうため
+// - もう書いた変更の送り直し(応答だけが失われたとき)。書くと、その後のほかの端末の変更を戻してしまうため
+// - 後の変更を書いた後に、遅れて届いた前の変更(端末が応答を待つのをやめたリクエスト)。書くと、同じ端末の後の変更を戻してしまうため
 // 番号を振り直すと、送った端末は次の受け取りで、削除やほかの端末の変更をもう一度受け取る(振らないと、その端末が受け取った位置より前の
 // 変更は、もう届かない。送信待ちのある行は、受け取っても上書きせずに位置だけを進めるため、その端末にだけ古い内容が残る)。
 // 返すのは、書き込みと届け直しの組。どちらか片方だけが書き換えるため、同じ番号で withNextSeq に渡す。
@@ -75,18 +73,22 @@ type ChangeSource = { deviceId: string; token: string };
 export function upsertChange<T extends SyncedTable>(
   db: DrizzleD1Database,
   table: T,
-  { deviceId, token }: ChangeSource,
+  token: string,
   row: Omit<SQLiteInsertValue<T>, "changeTokens" | "deletedAt" | "seq">,
   changes: Partial<Omit<SQLiteInsertValue<T>, "id" | "changeTokens" | "deletedAt" | "seq">>,
 ) {
+  // 同じ保存場所の印どうしは、文字の順で前後が分かる
+  const place = placeOf(token);
   // 型は、受け取った表の行の形にする(TypeScript は、row に印と番号を足すと、表の行の形に戻ると割り出せないため)
   const values = {
     ...row,
-    changeTokens: { [deviceId]: token },
+    changeTokens: { [place]: token },
     deletedAt: null,
     seq: currentSeq,
   } as SQLiteInsertValue<T>;
-  const tokenPath = `$."${deviceId}"`;
+  // もう書いた変更か、それより前の変更か。前の版のサーバは、印を端末の ID で引く形で書いたため、引かずに、印そのものを全部見る。
+  // 前の版の画面が付けた印は、どれも乱数のため、同じ印のときだけ当てはまる
+  const written = sql`SELECT 1 FROM json_each(${table.changeTokens}) WHERE substr(json_each.value, ${PLACE_START + 1}) = ${place} AND json_each.value >= ${token}`;
   return [
     db
       .insert(table)
@@ -95,13 +97,10 @@ export function upsertChange<T extends SyncedTable>(
         target: table.id,
         set: {
           ...changes,
-          changeTokens: sql`json_set(COALESCE(${table.changeTokens}, '{}'), ${tokenPath}, ${token})`,
+          changeTokens: sql`json_set(COALESCE(${table.changeTokens}, '{}'), ${`$."${place}"`}, ${token})`,
           seq: currentSeq,
         },
-        setWhere: and(
-          isNull(table.deletedAt),
-          sql`NOT EXISTS (SELECT 1 FROM json_each(${table.changeTokens}) WHERE json_each.value = ${token})`,
-        ),
+        setWhere: and(isNull(table.deletedAt), sql`NOT EXISTS (${written})`),
       })
       .returning({ deletedAt: table.deletedAt }),
     // 今の番号でなければ、上の書き込みは書き換えていない

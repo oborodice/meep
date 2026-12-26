@@ -1,6 +1,7 @@
 import { deleteDB, openDB, type IDBPDatabase } from "idb";
 import { describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS, type MemoField } from "./api";
+import { nextChangeToken, placeOf } from "./change-token";
 import {
   DB_NAME,
   applyRemoteMemos,
@@ -86,6 +87,54 @@ describe("書き込みと送信待ち", () => {
     expect(await getOutbox()).toEqual([entry("a", "patch")]);
     const [second] = await getOutbox();
     expect(second.token).not.toBe(first.token);
+  });
+
+  // サーバは、印の順で、遅れて届いた前の変更を見分ける
+  it("送り終えた後でも、時計が戻っても、後に積んだものほど、印が文字の順で後になる(メモでもカテゴリでも)", async () => {
+    at(200);
+    await saveMemo(memo("a", "1回目"));
+    const [first] = await getOutbox();
+    await removeOutboxEntry(first);
+    at(100);
+    await saveCategory(category("a"));
+    const [second] = await getOutbox();
+    await removeOutboxEntry(second);
+    await removeMemo("a");
+    const [third] = await getOutbox();
+
+    expect(second.token > first.token).toBe(true);
+    expect(third.token > second.token).toBe(true);
+  });
+
+  // 端末のデータが前の控えに戻ると、最後の印も戻る。その後に積んだ変更を、前に送った変更より前としないように
+  it("印は、積んだ時刻に合わせて進む", async () => {
+    at(100);
+    await saveMemo(memo("a", "1回目"));
+    const [first] = await getOutbox();
+    at(5000);
+    await saveMemo(memo("a", "2回目"));
+    const [second] = await getOutbox();
+    expect(second.token > nextChangeToken(first.token, 4000)).toBe(true);
+  });
+
+  it("ほかのタブと同時に積んでも、同じ印にならず、先に積んだものより後の印になる", async () => {
+    vi.resetModules();
+    const otherTab = await import("./db");
+    at(100);
+    await saveMemo(memo("a"));
+    await Promise.all([
+      putMemo(memo("b")),
+      otherTab.putMemo(memo("c")),
+      putMemo(memo("d")),
+      otherTab.putMemo(memo("e")),
+    ]);
+
+    const tokens = (await getOutbox()).map(({ token }) => token);
+    expect(new Set(tokens).size).toBe(5);
+    // 送信待ちは ID の順に読まれる。どのタブが先に書くかは決まりではないため、先に積み終えた a だけを比べる
+    expect(tokens.toSorted()[0]).toBe(tokens[0]);
+    // 印の後ろの、保存場所ごとの部分が違うと、サーバは前後を比べない
+    expect(new Set(tokens.map(placeOf)).size).toBe(1);
   });
 
   it("積んだ時刻を覚え、送り終えるまでは、積み直しても最初の時刻のまま(長く送れていないことに気付けるように)", async () => {

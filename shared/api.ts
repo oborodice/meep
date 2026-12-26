@@ -118,7 +118,8 @@ export type MemoInput = Pick<Memo, MemoField>;
 export type MemoPatch = MemoInput & { changed: MemoField[] } & ChangeToken;
 
 // メモ・カテゴリの変更に添える、変更ごとに違う印(UUID)。送り直すときは、同じ印で送る。
-// サーバは、もう書いた変更の送り直しなら書かない(応答だけが失われた変更で、その後のほかの端末の変更を戻さないように)
+// サーバは、もう書いた変更の送り直しなら書かない(応答だけが失われた変更で、その後のほかの端末の変更を戻さないように)。
+// 同じ端末の後の変更を書いた後に、遅れて届いた前の変更も書かない(前後は、印の形で分かる。change-token.ts)
 export type ChangeToken = { changeToken: string };
 
 // メモの追加・編集の応答。missingImages は、メモに付いているのに、サーバに置かれていない画像の ID。

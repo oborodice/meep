@@ -44,8 +44,11 @@ it("端末にあるものを、画像は鍵だけにして返す", async () => {
   await page.tab.evaluate(async () => {
     const opening = indexedDB.open("meep");
     opening.addEventListener("upgradeneeded", () => {
-      for (const name of ["memos", "categories", "outbox", "images", "meta"])
+      for (const name of ["memos", "categories", "outbox", "images"])
         opening.result.createObjectStore(name).put({ from: name }, `${name}の鍵`);
+      const meta = opening.result.createObjectStore("meta");
+      meta.put("印", "lastToken");
+      meta.put(7, "memosSeq");
     });
     await new Promise((resolve) => opening.addEventListener("success", resolve));
     opening.result.close();
@@ -55,7 +58,7 @@ it("端末にあるものを、画像は鍵だけにして返す", async () => {
     categories: [{ from: "categories" }],
     outbox: [{ from: "outbox" }],
     images: ["imagesの鍵"],
-    seqs: [{ from: "meta" }],
+    seqs: [7],
   });
 });
 

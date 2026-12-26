@@ -8,6 +8,7 @@ import {
   type RemoteMemo,
 } from "./api";
 import type { Category } from "./category";
+import { nextChangeToken } from "./change-token";
 import { IMAGE_KINDS, type ImageKind, type MemoImage } from "./image";
 import type { Memo } from "./memo";
 
@@ -58,7 +59,7 @@ type OutboxOp =
 // 送信待ち。メモ・カテゴリ・画像ごとに最新の1件だけ持つ(同じものを何度変えても上書きされて1件のまま)。
 // 中身は持たず、送るときに store から最新の内容を読む。
 // token は積むたびに変わる。送っている間に積み直されたかを見分け、新しい変更を消さないために使う。
-// メモ・カテゴリでは、変更の印(ChangeToken)としてサーバにも送る。
+// メモ・カテゴリでは、変更の印(ChangeToken)としてサーバにも送る(積んだ順が分かる。change-token.ts)。
 // queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)
 export type OutboxEntry = OutboxOp & { id: string; token: string; queuedAt: number };
 
@@ -79,10 +80,11 @@ interface MeepDB extends DBSchema {
     key: string;
     value: OutboxEntry;
   };
-  // 同期の状態。サーバからどの番号まで受け取ったかを、メモ・カテゴリごとに持つ(受け取る API が別のため)
+  // 同期の状態。サーバからどの番号まで受け取ったか(数。メモ・カテゴリごとに持つ。受け取る API が別のため)と、
+  // 最後に積んだ変更の印(文字。次の印を、それより後にする)
   meta: {
-    key: SeqKey;
-    value: number;
+    key: SeqKey | "lastToken";
+    value: number | string;
   };
 }
 
@@ -266,7 +268,7 @@ export async function putReceivedImage(
 
 // サーバからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
 export async function getSeq(store: SyncedStore): Promise<number> {
-  return (await (await connection()).get("meta", `${store}Seq`)) ?? 0;
+  return ((await (await connection()).get("meta", `${store}Seq`)) as number | undefined) ?? 0;
 }
 
 // サーバから一度でも受け取ったか。受け取ると、変更がなくても番号を覚えるため、番号が 0 のまま(何も作っていないアカウント)でも分かる
@@ -391,8 +393,8 @@ export const onQueued = queuedListeners.add;
 const writeFailedListeners = listeners<[OutboxStore]>();
 export const onWriteFailed = writeFailedListeners.add;
 
-// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち
-type WriteStores<S extends OutboxStore> = (S | "images" | "outbox")[];
+// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち・最後に積んだ変更の印
+type WriteStores<S extends OutboxStore> = (S | "images" | "outbox" | "meta")[];
 type Store<S extends OutboxStore> = IDBPObjectStore<MeepDB, WriteStores<S>, S, "readwrite">;
 
 // 外れた画像を消すのに使う、同じトランザクションの中の置き場所(画像・送信待ち)
@@ -435,12 +437,12 @@ function writeWithOutbox<S extends OutboxStore, R>(
     current: OutboxEntry | undefined,
   ) => (OutboxOp & { store: NoInfer<S> }) | undefined,
 ): Promise<R | undefined> {
-  const token = crypto.randomUUID();
   const now = Date.now();
   return connection()
     .then((db) => {
-      const tx = db.transaction([storeName, "images", "outbox"], "readwrite");
+      const tx = db.transaction([storeName, "images", "outbox", "meta"], "readwrite");
       const outbox = tx.objectStore("outbox");
+      const meta = tx.objectStore("meta");
       const cleanup = { images: tx.objectStore("images"), outbox };
       const queue = async () => {
         const [written, current] = await Promise.all([
@@ -449,6 +451,10 @@ function writeWithOutbox<S extends OutboxStore, R>(
         ]);
         const next = op(written, current);
         if (!next) return { written, queued: false };
+        // 印は、積むのと同じトランザクションの中で作る(ほかのタブが積んだ変更とも、積んだ順になるように)
+        const last = (await meta.get("lastToken")) as string | undefined;
+        const token = nextChangeToken(last, now);
+        await meta.put(token, "lastToken");
         await outbox.put({
           ...next,
           id,

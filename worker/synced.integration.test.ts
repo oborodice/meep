@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import { nextChangeToken } from "#shared/change-token";
 import { categories, counters, memos } from "./schema";
 import { changedSince, markDeleted, upsertChange } from "./synced";
 import { withNextSeq } from "./seq";
@@ -138,12 +139,9 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
 describe.each(tables)(
   "$name: upsertChange",
   ({ table, saveWithContent, content, cleared, row }) => {
-    const PHONE = "phone";
-    const upsert = (
-      id: string,
-      changes: { updatedAt?: number } = {},
-      { deviceId = PHONE, token = newId() } = {},
-    ) => withNextSeq(db, [upsertChange(db, table, { deviceId, token }, row(id), changes)]);
+    // token を省くと、毎回新しい変更として書く
+    const upsert = (id: string, changes: { updatedAt?: number } = {}, { token = newId() } = {}) =>
+      withNextSeq(db, [upsertChange(db, table, token, row(id), changes)]);
 
     it("サーバにない行は、渡した行で作り、新しい番号で差分に出す", async () => {
       const id = newId();
@@ -187,7 +185,7 @@ describe.each(tables)(
       const id = newId();
       const token = newId();
       await upsert(id, {}, { token });
-      await upsert(id, { updatedAt: 9 }, { deviceId: "computer" });
+      await upsert(id, { updatedAt: 9 });
 
       for (const _ of [1, 2]) {
         const since = await currentSeq();
@@ -198,22 +196,60 @@ describe.each(tables)(
       }
     });
 
-    // サインインし直すと、送信待ちは端末に残ったまま、サーバの付ける端末の ID が変わる
-    it("もう書いた変更を、サインインし直して別の端末の ID で送り直しても、中身を変えない", async () => {
+    describe("印の前後", () => {
+      const earlier = nextChangeToken(undefined, NOW);
+      const later = nextChangeToken(earlier, NOW + 1);
+
+      it("後の変更を書いた後に、遅れて届いた前の変更は、中身を変えず、新しい番号で差分にもう一度出す", async () => {
+        const id = newId();
+        await upsert(id);
+        await upsert(id, { updatedAt: 9 }, { token: later });
+        const since = await currentSeq();
+
+        const [, written, redelivered] = await upsert(id, { updatedAt: 5 }, { token: earlier });
+        expect([written, redelivered]).toEqual([[], [{ deletedAt: null }]]);
+        const { rows } = await changedSince(db, table, since);
+        expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 9 })]);
+      });
+
+      it("順に届けば、後の変更も書く", async () => {
+        const id = newId();
+        await upsert(id, {}, { token: earlier });
+        const [, written] = await upsert(id, { updatedAt: 9 }, { token: later });
+        expect(written).toEqual([{ deletedAt: null }]);
+      });
+
+      it("遅れて届いた前の変更は、間にほかの保存場所の変更を書いていても、中身を変えない", async () => {
+        const id = newId();
+        await upsert(id);
+        await upsert(id, {}, { token: later });
+        await upsert(id, { updatedAt: 9 }, { token: nextChangeToken(undefined, NOW + 2) });
+
+        const [, written] = await upsert(id, { updatedAt: 5 }, { token: earlier });
+        expect(written).toEqual([]);
+      });
+
+      it("ほかの保存場所で作った印とは、前後を比べず、届いた順に書く", async () => {
+        const id = newId();
+        await upsert(id, {}, { token: later });
+        const elsewhere = nextChangeToken(undefined, NOW);
+        const [, written] = await upsert(id, { updatedAt: 5 }, { token: elsewhere });
+        expect(written).toEqual([{ deletedAt: null }]);
+      });
+    });
+
+    // 前の版のサーバは、印(乱数)を、端末の ID で引く形で書いた
+    it("前の版のサーバが書いた変更を、新しい版にしてから送り直しても、中身を変えない", async () => {
       const id = newId();
       const token = newId();
-      await upsert(id, {}, { token });
-      await upsert(id, { updatedAt: 9 }, { deviceId: "computer" });
-      const since = await currentSeq();
+      await upsert(id);
+      await db
+        .update(table)
+        .set({ changeTokens: { [newId()]: token } })
+        .where(eq(table.id, id));
 
-      const [, written, redelivered] = await upsert(
-        id,
-        { updatedAt: 5 },
-        { deviceId: "phone-again", token },
-      );
-      expect([written, redelivered]).toEqual([[], [{ deletedAt: null }]]);
-      const { rows } = await changedSince(db, table, since);
-      expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 9 })]);
+      const [, written] = await upsert(id, { updatedAt: 5 }, { token });
+      expect(written).toEqual([]);
     });
 
     it("印を持たない行(印を覚える前の版で書いた行)も、書き換えて印を覚える", async () => {

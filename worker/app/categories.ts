@@ -40,7 +40,7 @@ app.put("/:id", validate("param", idParam), validate("json", categoryInput), asy
     upsertChange(
       db,
       categories,
-      { deviceId: c.var.deviceId, token: changeToken },
+      changeToken,
       { id, name, position, createdAt, updatedAt },
       { name, position, updatedAt },
     ),

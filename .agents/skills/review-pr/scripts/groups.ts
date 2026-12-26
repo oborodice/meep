@@ -503,7 +503,13 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: ["worker/{validate,synced}.ts", "worker/app/*.ts"], items: ["N5"] },
     ],
     "Sent twice or late": [
-      { paths: ["worker/synced.ts", "worker/app/{memos,categories}.ts", "shared/{db,send}.ts"] },
+      {
+        paths: [
+          "worker/synced.ts",
+          "worker/app/{memos,categories}.ts",
+          "shared/{change-token,db,send}.ts",
+        ],
+      },
       { paths: ["worker/seq.ts"], items: ["R1", "R2"] },
       { paths: ["worker/app/images.ts"], items: ["R1", "R2", "R5"] },
     ],

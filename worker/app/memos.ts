@@ -118,7 +118,7 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
     upsertChange(
       db,
       memos,
-      { deviceId: c.var.deviceId, token: changeToken },
+      changeToken,
       { id, ...row, trashReceivedAt: now },
       changed.includes("trashedAt") ? { ...changes, trashReceivedAt: now } : changes,
     ),

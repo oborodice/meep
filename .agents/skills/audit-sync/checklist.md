@@ -31,7 +31,7 @@ Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/
 
 ## Sent twice or late
 
-The answer lost, the same change from two places, or a request that arrives after a newer one. `worker/synced.ts`, `worker/app/`, and how `shared/db.ts` remembers an attempt.
+The answer lost, the same change from two places, or a request that arrives after a newer one. `worker/synced.ts`, `worker/app/`, how `shared/db.ts` remembers an attempt, and how `shared/change-token.ts` orders the changes.
 
 - **R1** ([ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server)): Send each request again unchanged. The answer says that it succeeded, and nothing is doubled.
 - **R2** (same): Do so again when another device changed or deleted the same thing between the two. Try every request the outbox can hold, not only the memo's.

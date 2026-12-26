@@ -282,6 +282,17 @@ describe("応答が届かず、ほかの端末が変えた後に、同じ変更�
     expect((await patchRaw(id, edit)).status).toBe(200);
     expect((await find(id))?.[field]).toEqual(other);
   });
+
+  it("サインインし直してから送り直しても、ほかの端末が変えた値から戻さない", async () => {
+    const id = newId();
+    const creation = { ...memo, body: "送った", changeToken: newId() };
+    await patchRaw(id, creation);
+    await onOtherDevice(() => save(id, "ほかの端末"));
+
+    await signIn();
+    expect((await patchRaw(id, creation)).status).toBe(200);
+    expect((await find(id))?.body).toBe("ほかの端末");
+  });
 });
 
 describe("消えたカテゴリに入れるメモ(カテゴリの削除を受け取る前の端末から)", () => {

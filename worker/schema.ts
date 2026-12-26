@@ -6,9 +6,9 @@ import type { MemoImage } from "#shared/image";
 // テーブルを変えるときは、ここを直してから npm run db:generate で migrations/ に SQL を作る(作った SQL は手で直さない)。
 // 行を入れる等、定義で表せないものは npm run db:generate -- --custom --name <名前> で空のファイルを作り、そこに手で書く
 
-// 端末(devices.id)ごとの、この行に最後に書いた変更の印(ChangeToken)。同じ変更の送り直しを見分ける(synced.ts の upsertChange)。
-// 端末は1件ずつ順に送り、後の変更を送ってから前の変更を送り直すことはないため、端末ごとに最後の1つだけでよい。
-// 見分けるときは、どの端末の印とも比べる(サインインし直すと、同じ端末でも ID が変わるため)。JSON の文字で持つ。画面には返さない
+// 端末の保存場所ごとの、この行に最後に書いた変更の印(ChangeToken)。同じ変更の送り直しを見分ける(synced.ts の upsertChange)。
+// 端末は1件ずつ順に送り、前の変更が後の変更より遅れて届いても、印の順で分かるため、最後の1つだけでよい。
+// 端末の ID(devices.id)ごとにしないのは、サインインし直すと変わり、2つの保存場所で同じこともあるため(shared/change-token.ts)。JSON の文字で持つ。画面には返さない
 const changeTokens = () => text("change_tokens", { mode: "json" }).$type<Record<string, string>>();
 
 // メモ。削除したメモも、ほかの端末に差分として伝えるために残す(論理削除)
