@@ -67,7 +67,7 @@ export default defineConfig({
       {
         extends: true,
         // 本物のブラウザで動かすテスト: 部品を描いて操作する・画面を測る。Playwright で、画面を出さない Chromium を動かす
-        // (ブラウザ本体は、npm install の後に postinstall で入れる)
+        // (ブラウザ本体は、npm ci では入らない。入れ方は docs/CONTRIBUTING.md)
         // アプリと同じ CSS(Tailwind・daisyUI)を当てる。当てないと、行の高さ等が本物と違い、測った値が合わない
         plugins: [svelte(), tailwindcss()],
         test: {
