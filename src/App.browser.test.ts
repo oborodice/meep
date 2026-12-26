@@ -1226,6 +1226,23 @@ describe("カテゴリ", () => {
       await expect.element(memoInput).toHaveFocus();
     });
 
+    it("カテゴリが多くサイドバーに収まらないとき、全てのメモの行を見える所に出す", async () => {
+      await setViewport(WIDE);
+      const many = Array.from({ length: 40 }, (_, i) => category(`c${i}`, `カテゴリ${i}`));
+      fakeCategories.list = many;
+      fakeRoute.current = categoryRoute("c35");
+      await render(App);
+      const top = (name: string) =>
+        page.getByRole("link", { name, exact: true }).element().getBoundingClientRect().top;
+      await expect.poll(() => top("カテゴリ35")).toBeLessThan(innerHeight);
+      expect(top("全てのメモ")).toBeLessThan(0);
+      fakeCategories.list = many.filter(({ id }) => id !== "c35");
+      const header = page.getByRole("banner").element();
+      await expect
+        .poll(() => top("全てのメモ"))
+        .toBeGreaterThanOrEqual(header.getBoundingClientRect().bottom);
+    });
+
     it("自分で消したときは、書きかけを移さず、訳も読まない(画面の名前を読む)", async () => {
       await setViewport(WIDE);
       fakeCategories.remove.mockImplementation((id: string) => {
