@@ -8,9 +8,9 @@ import { DAY_MS, SECOND_MS } from "#shared/time";
 import type { AppEnv } from "../env";
 import { devices } from "../schema";
 import { sameSecret, sha256 } from "../secret";
-import { releaseAttempt, takeAttempt } from "../sign-in-throttle";
-import { sourceKey } from "../source-key";
 import { UNAUTHORIZED_BODY, validate } from "../validate";
+import { releaseAttempt, takeAttempt } from "./sign-in-throttle";
+import { sourceKey } from "./source-key";
 
 // パスフレーズでサインインした端末に端末トークンを渡し、以後のリクエストはそれで確かめる
 
@@ -74,7 +74,7 @@ app.post("/sign-in", limitSignInBody, validate("json", signInInput), async (c) =
   const source = sourceKey(c.req.header("cf-connecting-ip"));
   const attempt = await takeAttempt(db, source, now);
   if ("lockRemaining" in attempt) {
-    c.header("Retry-After", String(Math.ceil(attempt.lockRemaining / 1000)));
+    c.header("Retry-After", String(Math.ceil(attempt.lockRemaining / SECOND_MS)));
     return c.json({ error: "Too many failed attempts" }, 429);
   }
 

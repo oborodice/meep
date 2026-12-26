@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
-import { MINUTE_MS } from "#shared/time";
-import { signInAttempts } from "./schema";
+import { MINUTE_MS, SECOND_MS } from "#shared/time";
+import { signInAttempts } from "../schema";
 import { ALL_LIMIT, releaseAttempt, SOURCE_LIMIT, takeAttempt } from "./sign-in-throttle";
 import { ALL_SOURCES } from "./source-key";
 
@@ -42,7 +42,7 @@ describe("送り元ごと", () => {
   it("5回続けて失敗したら、その送り元を15分止める(合っていても比べない)", async () => {
     await fail(5, "a");
     expect(await attempt("a", { correct: true })).toBe(SOURCE_LIMIT.ms);
-    expect(await attempt("a", { at: T0 + SOURCE_LIMIT.ms - 1 })).toBe(1000);
+    expect(await attempt("a", { at: T0 + SOURCE_LIMIT.ms - 1 })).toBe(SECOND_MS);
   });
 
   it("止めるのは、その送り元だけ(他人が外しても、持ち主は別の送り元からサインインできる)", async () => {

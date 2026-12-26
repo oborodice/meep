@@ -1,4 +1,5 @@
 import { waitsForUser } from "#shared/api";
+import { MINUTE_MS } from "#shared/time";
 import { APP_NAME } from "../../app-name";
 import { hasFinePointer } from "../../focus/pointer";
 import { loadImage } from "../load";
@@ -42,7 +43,7 @@ function download(file: File) {
   link.download = file.name;
   link.click();
   // ダウンロードが始まるまで、URL を残しておく(すぐ片付けると、ブラウザによっては落とせない)
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  setTimeout(() => URL.revokeObjectURL(url), MINUTE_MS);
 }
 
 // 保存するファイルの名前。アプリの名前と、保存した日時(端末の時刻)から作る(例: Meep-20261217-140512.webp)。

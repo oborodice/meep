@@ -94,7 +94,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T57**: `worker/app/memos.ts` and `worker/app/categories.ts`: each field that is written, kept or refused, what a deletion empties, and what a device asks for since a number.
 - **T58**: `worker/validate.ts` and the schemas: each limit, on both sides of it. A 400 only for what can never succeed.
 - **T59**: `worker/app/auth.ts`, `worker/secret.ts` and `worker/app/index.ts`: every route without a sign-in, with an expired and with an ended one; each attribute of the cookie; signing out.
-- **T60**: `worker/sign-in-throttle.ts` and `worker/source-key.ts`: the count, the time, whom it counts for, and what a right passphrase does to it.
+- **T60**: `worker/app/sign-in-throttle.ts` and `worker/app/source-key.ts`: the count, the time, whom it counts for, and what a right passphrase does to it.
 - **T61**: `worker/app/build-check.ts`: an old version is refused before anything is read or written, on every route it covers.
 - **T62**: `worker/app/images.ts`, `worker/image-keys.ts` and `worker/image-cleanup.ts`: what may be stored and read, the headers of an answer, and which images the daily job deletes and leaves.
 - **T63**: `worker/trash.ts` and `scheduled` in `worker/index.ts`: what is old enough, a job that fails while the others go on, and a trigger that nothing handles.
