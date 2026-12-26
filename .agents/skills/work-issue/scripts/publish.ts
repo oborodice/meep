@@ -147,15 +147,13 @@ export async function waitForChecks(
     .split("\n")
     .filter(Boolean);
   const passed = watched && failedLinks.length === 0;
-  if (passed) {
-    // 印のない worktree(手で作ったもの)では外せないが、外すものがないだけ
-    shell.succeeds("git", [
-      "worktree",
-      "unlock",
-      shell.read("git", ["rev-parse", "--show-toplevel"]),
-    ]);
-  }
   return { passed, failedLogs: failedLinks.map((link) => failedLog(shell, link)) };
+}
+
+// 印のない worktree(手で作ったもの)では外せないが、外すものがないだけ
+function unlockWorktree(shell: Shell): void {
+  const path = shell.read("git", ["rev-parse", "--show-toplevel"]);
+  shell.succeeds("git", ["worktree", "unlock", path]);
 }
 
 // pause は、checks が出るのを待つ間。終わりの番号を返す
@@ -177,7 +175,9 @@ export async function main(
     console.log(url);
     const { passed, failedLogs } = await waitForChecks(shell, base, number, pause);
     for (const log of failedLogs) console.log(log);
-    return passed ? 0 : 1;
+    if (!passed) return 1;
+    unlockWorktree(shell);
+    return 0;
   } catch (error) {
     printFailure(error);
     return 1;
