@@ -132,6 +132,8 @@ async function useTools(port: number): Promise<void> {
   await step("sign in, move and edit on a phone", async () => {
     const phone = await app.openTab(await app.newDevice(browser, app.PHONE), server.url);
     await app.signIn(phone);
+    // 引き出してあるメニューからも移れるか
+    await app.openMenu(phone);
     await app.goTo(phone, run);
     await app.edit(phone, inCategory, `${inCategory} 2`);
   });

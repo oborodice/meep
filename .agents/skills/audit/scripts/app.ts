@@ -181,19 +181,22 @@ export async function waitUntil(
   }
 }
 
+// 下の道具が、決まった名前の欄やボタンを探すときは、exact を付ける。カテゴリの行のボタンの名前(「買い物」の名前を変更 等)に、
+// 探す文字を含むカテゴリの名前が入っていることがあるため
+
 // 新しいメモを書く所(ダイアログにも form があるため、本文の欄を持つもの)と、その本文の欄
 export const composer = (tab: Page) => tab.locator("form:has(textarea)");
-export const composerField = (tab: Page) => tab.getByLabel("メモを入力");
+export const composerField = (tab: Page) => tab.getByLabel("メモを入力", { exact: true });
 
 // カテゴリを作るときと、名前を変えるときの欄
-export const categoryNameField = (tab: Page) => tab.getByLabel("カテゴリの名前");
+export const categoryNameField = (tab: Page) => tab.getByLabel("カテゴリの名前", { exact: true });
 
-export const passphraseField = (tab: Page) => tab.getByLabel("パスフレーズ");
+export const passphraseField = (tab: Page) => tab.getByLabel("パスフレーズ", { exact: true });
 
 // パスフレーズを入れて、サインインのボタンを押す。結果は待たない
 export async function submitPassphrase(tab: Page, passphrase: string): Promise<void> {
   await passphraseField(tab).fill(passphrase);
-  await tab.getByRole("button", { name: "サインイン" }).click();
+  await tab.getByRole("button", { name: "サインイン", exact: true }).click();
 }
 
 // 断られたら、すぐに、その理由で投げる
@@ -247,11 +250,14 @@ export async function signOut(tab: Page): Promise<void> {
   await dialog(tab).getByRole("button", { name: "サインアウト", exact: true }).click();
 }
 
-// 狭い画面では引き出してから、メニューを返す
+// 狭い画面では、まだなら引き出してから、メニューを返す(引き出してあるときに押すと、閉じてしまう)。
+// 見えているかでは決めない。閉じる動きの間も見えているため
 export async function openMenu(tab: Page): Promise<Locator> {
   const menu = tab.getByRole("navigation", { name: "メニュー" });
-  if (await tab.evaluate((from) => innerWidth < from, MENU_BESIDE_FROM))
-    await tab.getByRole("button", { name: "メニュー", exact: true }).click();
+  if (await tab.evaluate((from) => innerWidth < from, MENU_BESIDE_FROM)) {
+    const opener = tab.getByRole("button", { name: "メニュー", exact: true });
+    if ((await opener.getAttribute("aria-expanded")) !== "true") await opener.click();
+  }
   await menu.waitFor();
   return menu;
 }
@@ -288,7 +294,8 @@ export async function write(tab: Page, body: string): Promise<void> {
 }
 
 // 新しい版に切り替える(古くなったタブに出る知らせのボタン)
-export const update = (tab: Page) => tab.getByRole("button", { name: "更新する" }).first().click();
+export const update = (tab: Page) =>
+  tab.getByRole("button", { name: "更新する", exact: true }).first().click();
 
 // 送れるメモの項目。shared/api.ts の MemoPatch と同じ形だが、型を読み込めないため書き写す
 // (shared/ の拡張子のない import は、ここの型チェックでは解決できない)。形がずれれば、サーバが断って投げる
@@ -362,7 +369,7 @@ export const trashButton = (card: Locator) =>
   card.getByRole("button", { name: /^(「.*」|空のメモ)を削除$/ });
 
 // ゴミ箱に移した後の知らせのボタン
-export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す" });
+export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す", exact: true });
 
 // ゴミ箱のカードの、元に戻すボタン
 export const restoreButton = (card: Locator) => card.getByRole("button", { name: /を復元$/ });
