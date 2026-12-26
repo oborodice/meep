@@ -37,10 +37,12 @@ async function load() {
   };
 }
 
-// サインアウト(POST /api/app/auth/sign-out)には signOut で、送る(PATCH・PUT 等)には send で、受け取りには空で応える
+// サインアウト(POST /api/app/auth/sign-out)には signOut で、送る(PATCH・PUT 等)には send で、受け取りには空で応える。
+// ブラウザのキャッシュを消す頼み(POST /api/app/auth/clear-cache)は、いつも通す
 function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: number } = {}) {
   return (url: string) => {
     if (url.endsWith("/auth/sign-out")) return signOut;
+    if (url.endsWith("/auth/clear-cache")) return 204;
     if (isMemoPull(url)) return Response.json({ memos: [], seq: 0 });
     if (isPull(url)) return Response.json({ categories: [], seq: 0 });
     return send;
@@ -70,6 +72,7 @@ describe("サインアウトできたとき", () => {
     expect(sends(sent.requests())).toEqual([
       "PATCH /api/app/memos/a",
       "POST /api/app/auth/sign-out",
+      "POST /api/app/auth/clear-cache",
     ]);
     expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
     expect(session.signInRequired).toBe(true);
@@ -84,9 +87,51 @@ describe("サインアウトできたとき", () => {
     await helpers.saveMemo(helpers.memo("a"));
 
     expect(await signOut({ confirmed: confirmed("a") })).toEqual({ kind: "ok" });
-    expect(sent.requests()).toEqual(["POST /api/app/auth/sign-out"]);
+    expect(sent.requests()).toEqual([
+      "POST /api/app/auth/sign-out",
+      "POST /api/app/auth/clear-cache",
+    ]);
     expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
   });
+
+  it("ブラウザのキャッシュを消すのは待たない(大きなキャッシュで何秒もかかっても、すぐに読み込み直す)", async () => {
+    const cleared = gate();
+    server(async (url) => {
+      if (url.endsWith("/auth/clear-cache")) await cleared.opened;
+      return answers()(url);
+    });
+    const { signOut, helpers } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+
+    const done = signOut();
+    await idle();
+    expect(reload).toHaveBeenCalledOnce();
+    cleared.open();
+    expect(await done).toEqual({ kind: "ok" });
+  });
+
+  it.each([
+    [
+      "届かなくても",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+      "Failed to fetch",
+    ],
+    ["断られても(409)", () => 409, "Failed to clear the cache (409)"],
+  ])(
+    "ブラウザのキャッシュを消す頼みが%s、サインアウトは済ませ、記録に出す",
+    async (_, clearCache, message) => {
+      const error = silenceErrors();
+      server((url) => (url.endsWith("/auth/clear-cache") ? clearCache() : answers()(url)));
+      const { signOut } = await load();
+
+      expect(await signOut()).toEqual({ kind: "ok" });
+      await idle();
+      expect(error).toHaveBeenCalledWith(expect.objectContaining({ message }));
+      expect(reload).toHaveBeenCalledOnce();
+    },
+  );
 
   // 消すときに、このタブの接続も閉じるため、消した後の書き込みは失敗する。書き戻されないかだけを見ると、待たなくても通るため、
   // 受け取りが終わるまで、サーバに伝える(その後に消す)のを待つかを見る
