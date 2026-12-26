@@ -65,16 +65,17 @@ beforeEach(() => {
 });
 
 it.each([
-  ["オフラインでも", { online: false }],
-  ["送れていなくても", { failing: true }],
-])("送信待ちがなければ、%s出さない", async (_, state) => {
-  Object.assign(fakeSyncStatus, state);
+  ["長く残っていても", "stale"],
+  ["オフラインでも", "offline"],
+  ["送れていなくても", "failing"],
+] as const)("送信待ちがなければ、%s出さない", async (_, heldBy) => {
+  fakeSyncStatus.heldBy = heldBy;
   await render(SyncStatus);
   await expectNoNotice();
 });
 
-it("オフラインなら、送れていなくても、つながったら送ると伝える", async () => {
-  Object.assign(fakeSyncStatus, { pending: 2, online: false, failing: true });
+it("オフラインなら、つながったら送ると伝える", async () => {
+  Object.assign(fakeSyncStatus, { pending: 2, heldBy: "offline" });
   await render(SyncStatus);
   await expect
     .element(notice)
@@ -82,7 +83,7 @@ it("オフラインなら、送れていなくても、つながったら送る�
 });
 
 it("つながっていて送れていないなら、送り直していると伝える", async () => {
-  Object.assign(fakeSyncStatus, { pending: 2, failing: true });
+  Object.assign(fakeSyncStatus, { pending: 2, heldBy: "failing" });
   await render(SyncStatus);
   await expect
     .element(notice)
@@ -96,7 +97,7 @@ it("つながっていて送れているなら、送信待ちがあっても出�
 });
 
 it("状態が変わったら、文言も変える", async () => {
-  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
   await render(SyncStatus);
   await expect
     .element(notice)
@@ -105,36 +106,29 @@ it("状態が変わったら、文言も変える", async () => {
   await expect
     .element(notice)
     .toHaveTextContent("オフラインです。未送信のメモ3件は、オンラインに復帰したら送信します。");
-  Object.assign(fakeSyncStatus, { online: true, failing: true });
+  Object.assign(fakeSyncStatus, { heldBy: "failing" });
   await expect
     .element(notice)
     .toHaveTextContent("未送信のメモが3件あります。自動で再送信しています。");
 });
 
-it.each([
-  ["オフラインでも", { online: false }],
-  ["送れていなくても", { failing: true }],
-  ["つながっていて送れていても", {}],
-])(
-  "送信待ちが1日より長く残っていたら、%s、通信とサーバを確かめるよう赤で伝える",
-  async (_, state) => {
-    Object.assign(fakeSyncStatus, { pending: 2, stale: true, ...state });
-    await render(SyncStatus);
-    await expect
-      .element(notice)
-      .toHaveTextContent(
-        "未送信のメモが2件、1日以上残っています。通信の状態とサーバを確認してください。",
-      );
-    expect(await isRed()).toBe(true);
-  },
-);
+it("送信待ちが長く残っていたら、通信とサーバを確かめるよう赤で伝える", async () => {
+  Object.assign(fakeSyncStatus, { pending: 2, heldBy: "stale" });
+  await render(SyncStatus);
+  await expect
+    .element(notice)
+    .toHaveTextContent(
+      "未送信のメモが2件、1日以上残っています。通信の状態とサーバを確認してください。",
+    );
+  expect(await isRed()).toBe(true);
+});
 
 it.each([
   ["送信待ちがなくても控えめに", {}, false],
-  ["送れていない知らせより先に、控えめに", { pending: 2, failing: true }, false],
-  ["オフラインの知らせより先に、控えめに", { pending: 2, online: false }, false],
+  ["送れていない知らせより先に、控えめに", { pending: 2, heldBy: "failing" }, false],
+  ["オフラインの知らせより先に、控えめに", { pending: 2, heldBy: "offline" }, false],
   ["同期できなかった結果より先に、控えめに", { result: "failed" }, false],
-  ["送信待ちが1日より長く残っていたら赤で", { pending: 2, stale: true }, true],
+  ["送信待ちが長く残っていたら赤で", { pending: 2, heldBy: "stale" }, true],
 ])(
   "ほかのタブを長く待っていたら、%s、そのタブを表示するか閉じるよう伝える",
   async (_, state, red) => {
@@ -160,25 +154,25 @@ it("ほかのタブを長く待っていても、端末に保存できなかっ�
 describe("送信待ちが画像だけのとき(メモを送った後に、画像を積み直したとき)", () => {
   it.each([
     [
-      "1日より長く残っていたら、赤で",
-      { stale: true },
+      "長く残っていたら、赤で",
+      "stale",
       "未送信の画像が、1日以上残っています。通信の状態とサーバを確認してください。",
     ],
     [
       "オフラインなら",
-      { online: false },
+      "offline",
       "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
     ],
-    ["送れていないなら", { failing: true }, "未送信の画像があります。自動で再送信しています。"],
-  ])("%s、画像が残っていると伝える", async (_, state, message) => {
-    Object.assign(fakeSyncStatus, { imagesPending: true, ...state });
+    ["送れていないなら", "failing", "未送信の画像があります。自動で再送信しています。"],
+  ] as const)("%s、画像が残っていると伝える", async (_, heldBy, message) => {
+    Object.assign(fakeSyncStatus, { imagesPending: true, heldBy });
     await render(SyncStatus);
     await expect.element(notice).toHaveTextContent(message);
-    expect(await isRed()).toBe("stale" in state);
+    expect(await isRed()).toBe(heldBy === "stale");
   });
 
   it("メモも残っていれば、メモの件数で伝える", async () => {
-    Object.assign(fakeSyncStatus, { pending: 2, imagesPending: true, failing: true });
+    Object.assign(fakeSyncStatus, { pending: 2, imagesPending: true, heldBy: "failing" });
     await render(SyncStatus);
     await expect
       .element(notice)
@@ -190,7 +184,7 @@ describe("端末への保存の失敗", () => {
   const SAVE_FAILED = "この端末に保存できませんでした。端末の空き容量を確認してください。";
 
   it("保存できなかったら、空き容量を確かめるよう赤で伝える(送信待ちの知らせより先に)", async () => {
-    Object.assign(fakeSyncStatus, { saveFailed: true, pending: 2, stale: true });
+    Object.assign(fakeSyncStatus, { saveFailed: true, pending: 2, heldBy: "stale" });
     await render(SyncStatus);
     await expect.element(notice).toHaveTextContent(SAVE_FAILED);
     expect(await isRed()).toBe(true);
@@ -203,7 +197,7 @@ describe("端末からの読み込みの失敗", () => {
   const reloadButton = page.getByRole("button", { name: "再読み込みする" });
 
   it("読み込めなかったら、再読み込みのボタンと一緒に赤ですぐ伝える(送信待ちの知らせより先に)", async () => {
-    Object.assign(fakeSyncStatus, { loadFailed: true, pending: 2, stale: true });
+    Object.assign(fakeSyncStatus, { loadFailed: true, pending: 2, heldBy: "stale" });
     await render(SyncStatus);
     expect(await isRed()).toBe(true);
     // ボタンは文の終わりに続けて置く
@@ -257,8 +251,8 @@ describe("端末からの読み込みの失敗", () => {
 
 describe.each(["light", "dark"])("%s のテーマ", (theme) => {
   it.each([
-    ["ふだんの知らせ", { pending: 1, online: false }],
-    ["赤の知らせ", { pending: 1, stale: true }],
+    ["ふだんの知らせ", { pending: 1, heldBy: "offline" }],
+    ["赤の知らせ", { pending: 1, heldBy: "stale" }],
   ])("%sの文字は、知らせの枠の背景に対して、色の比が4.5以上", async (_, state) => {
     document.documentElement.dataset.theme = theme;
     Object.assign(fakeSyncStatus, state);
@@ -269,7 +263,7 @@ describe.each(["light", "dark"])("%s のテーマ", (theme) => {
 });
 
 it("ふだんの知らせは、赤にしない(自動で送り直し、利用者がすることはないため)", async () => {
-  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
   await render(SyncStatus);
   expect(await isRed()).toBe(false);
 });
@@ -278,7 +272,7 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
   const box = () => noticeBox(notice.element());
 
   it.each([
-    ["1日以上残っている", { pending: 1, stale: true }],
+    ["長く残っている", { pending: 1, heldBy: "stale" }],
     ["端末に保存できない", { saveFailed: true }],
     ["端末から読み込めない", { loadFailed: true }],
     ["画面が古い", { outdated: true }],
@@ -290,8 +284,8 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
   });
 
   it.each([
-    ["オフライン", { pending: 1, online: false }],
-    ["送り直している", { pending: 1, failing: true }],
+    ["オフライン", { pending: 1, heldBy: "offline" }],
+    ["送り直している", { pending: 1, heldBy: "failing" }],
     ["同期しました", { result: "done" }],
     ["同期できませんでした", { result: "failed" }],
   ] as const)("ふだんの知らせ(%s)には、印を付けない", async (_, state) => {
@@ -304,17 +298,17 @@ describe("注意の印(色が見分けにくくても、急ぎの知らせと分
   it("急ぎとふだんを行き来したら、印も付け外しする。文は変えない", async () => {
     const OFFLINE = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
     const STALE = "未送信のメモが1件、1日以上残っています。通信の状態とサーバを確認してください。";
-    Object.assign(fakeSyncStatus, { pending: 1, online: false });
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
     await render(SyncStatus);
     await expect.element(calm).not.toBeEmptyDOMElement();
     expect(leadingWarning(box())).toBeNull();
 
-    fakeSyncStatus.stale = true;
+    fakeSyncStatus.heldBy = "stale";
     await expect.element(urgent).not.toBeEmptyDOMElement();
     expect(leadingWarning(box())).not.toBeNull();
     expect(urgent.element().textContent?.trim()).toBe(STALE);
 
-    fakeSyncStatus.stale = false;
+    fakeSyncStatus.heldBy = "offline";
     await expect.element(calm).not.toBeEmptyDOMElement();
     expect(leadingWarning(box())).toBeNull();
     expect(calm.element().textContent?.trim()).toBe(OFFLINE);
@@ -326,8 +320,8 @@ const STOPPED = "新しいバージョンがあります。更新するまで、
 it.each([
   ["送信待ちがなくても", {}, STOPPED],
   [
-    "送信待ちが1日より長く残っていても",
-    { pending: 2, stale: true },
+    "送信待ちが長く残っていても",
+    { pending: 2, heldBy: "stale" },
     `${STOPPED}未送信のメモは、更新した後に送信します。`,
   ],
   ["同期ボタンを押した結果があっても", { result: "done" }, STOPPED],
@@ -371,13 +365,13 @@ it("画面が古くなったときに画像を縮めている途中なら、縮�
 });
 
 it("画面が古くなければ、更新ボタンを出さない", async () => {
-  Object.assign(fakeSyncStatus, { pending: 2, stale: true });
+  Object.assign(fakeSyncStatus, { pending: 2, heldBy: "stale" });
   await render(SyncStatus);
   await expect.element(page.getByRole("button", { name: "更新する" })).not.toBeInTheDocument();
 });
 
 it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知らせは控えめな囲み(status)に入れる。囲みは置いたまま、中身だけを移す", async () => {
-  Object.assign(fakeSyncStatus, { pending: 1, online: false });
+  Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
   await render(SyncStatus);
   const [calmRegion, urgentRegion] = [calm.element(), urgent.element()];
   await expect
@@ -385,7 +379,7 @@ it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知�
     .toHaveTextContent("オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。");
   await expect.element(urgent).toBeEmptyDOMElement();
 
-  fakeSyncStatus.stale = true;
+  fakeSyncStatus.heldBy = "stale";
   await expect
     .element(urgent)
     .toHaveTextContent(
@@ -466,7 +460,7 @@ describe("同期ボタンを押した結果", () => {
   });
 
   it("送れていない知らせがあれば、そちらを出す(そちらのほうが詳しいため)", async () => {
-    Object.assign(fakeSyncStatus, { pending: 2, failing: true, result: "failed" });
+    Object.assign(fakeSyncStatus, { pending: 2, heldBy: "failing", result: "failed" });
     await render(SyncStatus);
     await expect
       .element(notice)
@@ -520,7 +514,7 @@ describe("サーバのメモを一度も受け取り終えていない間", () =
   });
 
   it("送れていないメモもあれば、送れていない知らせに、受け取り終えていないことを足す", async () => {
-    Object.assign(fakeSyncStatus, { pending: 1, online: false });
+    Object.assign(fakeSyncStatus, { pending: 1, online: false, heldBy: "offline" });
     await render(SyncStatus);
     const unsent = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
     await expect
@@ -531,7 +525,7 @@ describe("サーバのメモを一度も受け取り終えていない間", () =
   });
 
   it("送れていないメモが1日より長く残っていれば、受け取り終えていないことを足しても、赤のまま伝える", async () => {
-    Object.assign(fakeSyncStatus, { pending: 1, stale: true, receiveFailing: true });
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "stale", receiveFailing: true });
     await render(SyncStatus);
     await expect
       .element(urgent)

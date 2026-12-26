@@ -117,42 +117,43 @@
     if (!syncStatus.waitingLong) return null;
     return {
       text: "同期に時間がかかっています。ほかのタブでも開いているときは、そのタブを表示するか閉じてください。",
-      urgent: syncStatus.stale,
+      urgent: syncStatus.heldBy === "stale",
     };
   }
 
   // 送信待ちが画像だけのとき(メモを送った後に画像を積み直したとき)も出す(ほかの端末では、届くまで画像が壊れて見えるため)
   function pendingNotice(): Notice | null {
-    const { pending, imagesPending, online, failing, stale } = syncStatus;
+    const { pending, imagesPending, heldBy } = syncStatus;
     if (pending === 0 && !imagesPending) return null;
-    // つながっていてもサーバがエラーを返し続けていることがあり、どちらかは記録していないため、両方を確かめるよう伝える
-    if (stale) {
-      return {
-        text:
-          pending > 0
-            ? `未送信のメモが${pending}件、1日以上残っています。通信の状態とサーバを確認してください。`
-            : "未送信の画像が、1日以上残っています。通信の状態とサーバを確認してください。",
-        urgent: true,
-      };
+    switch (heldBy) {
+      case null:
+        return null;
+      // つながっていてもサーバがエラーを返し続けていることがあり、どちらかは記録していないため、両方を確かめるよう伝える
+      case "stale":
+        return {
+          text:
+            pending > 0
+              ? `未送信のメモが${pending}件、1日以上残っています。通信の状態とサーバを確認してください。`
+              : "未送信の画像が、1日以上残っています。通信の状態とサーバを確認してください。",
+          urgent: true,
+        };
+      case "offline":
+        return {
+          text:
+            pending > 0
+              ? `オフラインです。未送信のメモ${pending}件は、オンラインに復帰したら送信します。`
+              : "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
+          urgent: false,
+        };
+      case "failing":
+        return {
+          text:
+            pending > 0
+              ? `未送信のメモが${pending}件あります。自動で再送信しています。`
+              : "未送信の画像があります。自動で再送信しています。",
+          urgent: false,
+        };
     }
-    if (!online)
-      return {
-        text:
-          pending > 0
-            ? `オフラインです。未送信のメモ${pending}件は、オンラインに復帰したら送信します。`
-            : "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
-        urgent: false,
-      };
-    if (failing) {
-      return {
-        text:
-          pending > 0
-            ? `未送信のメモが${pending}件あります。自動で再送信しています。`
-            : "未送信の画像があります。自動で再送信しています。",
-        urgent: false,
-      };
-    }
-    return null;
   }
 
   // 送れていない知らせに、メモを受け取り終えていないことも足す(受け取りの知らせは、これの後ろに隠れるため)

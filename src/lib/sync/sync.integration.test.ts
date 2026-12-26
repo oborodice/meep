@@ -994,7 +994,7 @@ describe("画面が古いとき(409)", () => {
     await idle();
 
     expect(syncStatus.outdated).toBe(true);
-    expect(syncStatus.failing).toBe(false);
+    expect(syncStatus.heldBy).toBe(null);
     await advanceClock(10 * MINUTE_MS);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
     expect(await getOutbox()).toHaveLength(1);
@@ -1051,7 +1051,7 @@ describe("サインインが要るとき(401)", () => {
     await idle();
 
     expect(session.signInRequired).toBe(true);
-    expect(syncStatus.failing).toBe(false);
+    expect(syncStatus.heldBy).toBe(null);
     await advanceClock(10 * MINUTE_MS);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
   });
@@ -1407,11 +1407,11 @@ describe("同期の状態", () => {
     await helpers.saveMemo(helpers.memo("a"));
     startSync();
     await idle();
-    expect(syncStatus.failing).toBe(true);
+    expect(syncStatus.heldBy).toBe("failing");
 
     status = 204;
     await advanceClock(5 * SECOND_MS);
-    expect(syncStatus.failing).toBe(false);
+    expect(syncStatus.heldBy).toBe(null);
   });
 
   it("送信待ちの件数を、開いたとき・積んだとき・送り終えたときに数え直す", async () => {
@@ -1453,7 +1453,7 @@ describe("同期の状態", () => {
     await imageHelpers.saveImage("k");
     startSync();
     await idle();
-    expect(syncStatus.failing).toBe(true);
+    expect(syncStatus.heldBy).toBe("failing");
     await imageHelpers.saveImage("i");
     await idle();
     await imageHelpers.saveImage("j");
@@ -1487,7 +1487,7 @@ describe("同期の状態", () => {
     await imageHelpers.saveImage("i");
     startSync();
     await idle();
-    expect(syncStatus.failing).toBe(true);
+    expect(syncStatus.heldBy).toBe("failing");
 
     await helpers.saveMemo(helpers.memo("a"));
     await idle();
