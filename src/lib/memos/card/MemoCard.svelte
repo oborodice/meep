@@ -189,7 +189,14 @@
         <OpenLinkBubble {bubble} />
       </CardBody>
       <!-- 読み上げの名前に、どのメモかを入れる(カードごとにあるため。吹き出しは、見て分かるため「削除」だけ) -->
-      <IconButton icon={XIcon} label="{name}を削除" title="削除" size="sm" onclick={trash} />
+      <IconButton
+        icon={XIcon}
+        label="{name}を削除"
+        title="削除"
+        size="sm"
+        data-press-series="trash-memo"
+        onclick={trash}
+      />
     </div>
     <CardThumbnails
       memoId={memo.id}

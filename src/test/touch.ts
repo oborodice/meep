@@ -4,6 +4,7 @@
 import { onTestFinished, vi } from "vitest";
 import { hasFinePointer } from "../lib/focus/pointer";
 import { chromium } from "./chromium";
+import { inWindow, type Point } from "./point";
 import { spacing } from "./spacing";
 
 export async function emulateTouchScreen(): Promise<void> {
@@ -16,13 +17,10 @@ export async function emulateTouchScreen(): Promise<void> {
 
 // 本物の指の動き(Chromium の操作の窓口のタッチ)で、画面の真ん中から下へ 300px 払う。先に emulateTouchScreen を呼んでおく。
 // ブラウザのスクロール等に取られるか(touch-action)まで確かめるため。PointerEvent を送るだけのまねでは、取られない。
-// 窓口は画面全体の位置で触れるため、テストの画面が入っている枠の位置を足す
 export async function swipeDownByTouch(): Promise<void> {
   const session = chromium();
-  const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
-  const x = frame.left + window.innerWidth / 2;
-  const y = frame.top + window.innerHeight / 2;
-  const touch = (type: string, touchPoints: { x: number; y: number }[]) =>
+  const { x, y } = inWindow({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
+  const touch = (type: string, touchPoints: Point[]) =>
     session.send("Input.dispatchTouchEvent", { type, touchPoints });
   await touch("touchStart", [{ x, y }]);
   for (let moved = 20; moved <= 300; moved += 20) {

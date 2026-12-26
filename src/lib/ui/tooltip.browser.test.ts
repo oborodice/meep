@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { chromium, holdMouseDown, moveMouseAway } from "../../test/chromium";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { focusStandIn } from "../../test/stand-in";
+import { centerOf, inWindow } from "../../test/point";
 import { emulateTouchScreen } from "../../test/touch";
 import { setViewport } from "../../test/viewport";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
@@ -133,7 +134,7 @@ it("指で押したときは出さない(長く押している間も)", async ()
   useFakeTimeouts();
   await chromium().send("Input.dispatchTouchEvent", {
     type: "touchStart",
-    touchPoints: [center(owner)],
+    touchPoints: [inWindow(centerOf(owner))],
   });
   vi.advanceTimersByTime(700);
   expect(tipOf(owner)).toBeNull();
@@ -141,12 +142,6 @@ it("指で押したときは出さない(長く押している間も)", async ()
   vi.advanceTimersByTime(700);
   expect(tipOf(owner)).toBeNull();
 });
-
-function center(element: Element) {
-  const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
-  const box = element.getBoundingClientRect();
-  return { x: frame.left + box.left + box.width / 2, y: frame.top + box.top + box.height / 2 };
-}
 
 it("出してもボタン・ページの形は変えない", async () => {
   const owner = show();
