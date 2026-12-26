@@ -298,7 +298,7 @@ export const memos = {
   },
 
   // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する。
-  // 返すのは、書けずに書き直しを待っているメモ・カテゴリの ID(全てのタブの分。なければ空)
+  // 返すのは、書けずに書き直しを待っているメモ・カテゴリ・書きかけの ID(全てのタブの分。なければ空)
   saveAllTabs(): Promise<string[]> {
     flushPending();
     return waitForEditsInAllTabs();
@@ -312,15 +312,15 @@ export const memos = {
   },
 
   // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける。
-  // 端末に書けなかった画像は onUnsaved に渡す。そのため空になったメモ(画像だけのメモ)は、保存せずに一覧から外す
+  // 端末に書けなかった画像は onUnsaved に渡す。そのため空になったメモ(画像だけのメモ)は、保存せずに一覧から外す。
+  // id は、書きかけから追加するときに、その ID を渡す(端末の書きかけが、メモを書くのと同時に消える。shared/db.ts の putMemo)
   add(
     body: string,
     categoryId: string | null = null,
     images: readonly ResizedImage[] = [],
-    onUnsaved?: UnsavedImages,
+    { onUnsaved, id = crypto.randomUUID() }: { onUnsaved?: UnsavedImages; id?: string } = {},
   ): Memo {
     const now = Date.now();
-    const id = crypto.randomUUID();
     const memo: Memo = {
       id,
       body,
@@ -328,7 +328,8 @@ export const memos = {
       updatedAt: now,
       trashedAt: null,
       categoryId,
-      // 空になったら(画像だけのメモ)、保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)
+      // 空になったら(画像だけのメモ)、保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)。
+      // 端末に書きかけとして残っていた画像は、消さない(次に読み込んだときに、書く欄に戻る)
       images: storeImages(id, images, onUnsaved, () => {
         forget(id);
         updateEditsLock();

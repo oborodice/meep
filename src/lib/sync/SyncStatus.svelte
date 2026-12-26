@@ -1,26 +1,27 @@
 <script module lang="ts">
   let shownUpdateButton: HTMLButtonElement | undefined;
 
-  // 知らせの更新ボタン。出ていない・止めた所にある・Tab で止まらない(狭い画面でサイドバーを引き出している間。裏に隠れる)ときは undefined
-  export function focusableUpdateButton(): HTMLButtonElement | undefined {
+  // 画面が古いと伝える知らせの文(更新ボタンを含む)。止めた所の代わりに選ぶ。
+  // 出ていない・止めた所にある・ボタンが Tab で止まらない(狭い画面でサイドバーを引き出している間。裏に隠れる)ときは undefined
+  export function focusableOutdatedNotice(): HTMLElement | undefined {
     if (
       !shownUpdateButton?.isConnected ||
       shownUpdateButton.closest("[inert]") ||
       shownUpdateButton.tabIndex === -1
     )
       return undefined;
-    return shownUpdateButton;
+    return shownUpdateButton.closest<HTMLElement>("[data-notice-text]") ?? undefined;
   }
 </script>
 
 <script lang="ts">
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
+  import { isResizing } from "../images/attach/attachments.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
   import { reloadPage } from "../reload";
-  import { untrack } from "svelte";
 
   // actionsCovered: 更新ボタンがサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
@@ -41,19 +42,18 @@
       resultNotice(),
   );
 
-  // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、更新ボタンを選ぶ。
+  // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、知らせの文を選ぶ。
   // 止めた所からは選択がページの頭に落ち、キーボードでは知らせまでたどり直すことになるため。
+  // 更新ボタンにはしない。書いている途中の人は気付かずに打ち続け、次の Space・Enter で更新ボタンを押してしまうため
+  // (ボタンは文の終わりにあり、次の Tab で選べる)。
   // 止めていない所(名前を変えている途中の入力欄・設定のメニュー等)を選んでいたら、そのままにする。
-  // ボタンがサイドバーの裏に隠れている間(狭い画面で引き出している間)は選ばず、AppShell.svelte が選ぶ。
+  // サイドバーの裏に隠れている間(狭い画面で引き出している間)は選ばず、AppShell.svelte が選ぶ。
   // 隠れているかは、出たときに見るだけにする(引き出しを閉じたときに選び直すのは、AppShell.svelte に任せる)
   let updateButton = $state<HTMLButtonElement>();
   $effect(() => {
-    if (!updateButton || untrack(() => actionsCovered)) return;
-    if (document.activeElement?.closest("[inert]")) updateButton.focus();
-  });
-  // 知らせが消えたら(サインイン画面に替わった等)、消えたボタンを残さない
-  $effect(() => {
     shownUpdateButton = updateButton;
+    if (document.activeElement?.closest("[inert]")) focusableOutdatedNotice()?.focus();
+    // 知らせが消えたら(サインイン画面に替わった等)、消えたボタンを残さない
     return () => {
       if (shownUpdateButton === updateButton) shownUpdateButton = undefined;
     };
@@ -62,8 +62,15 @@
   function outdatedNotice() {
     if (!syncStatus.outdated) return null;
     const unsent = syncStatus.pending > 0 ? "未送信のメモは、更新した後に送信します。" : "";
+    // 書きかけも打った内容も端末に残してあるため、ふだんは更新しても消えない。残せていないときだけ、黙って消さないように伝える
+    // (カードの長すぎる本文は残していないが、ここでは伝えていない)
+    const unsaved = syncStatus.writesFailing
+      ? "この端末に保存できていない内容は、更新すると消えます。"
+      : "";
+    // 画像は、縮め終えてから端末に残すため(縮め終えたら、この文は消える)。画面では、縮めていることを「画像を添付」の回る印で見せるだけのため、「添付」と言う
+    const resizing = isResizing() ? "添付が終わっていない画像は、更新すると消えます。" : "";
     return {
-      text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}`,
+      text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}${unsaved}${resizing}`,
       urgent: true,
     };
   }
@@ -141,7 +148,7 @@
   <div
     class={[NOTICE_BOX, "gap-1.5 text-sm", notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
-    {#if notice?.urgent}<WarningIcon />{/if}<span>
+    {#if notice?.urgent}<WarningIcon />{/if}<span tabindex="-1" data-notice-text>
       {notice?.text}{#if syncStatus.outdated}<UpdateButton
           bind:element={updateButton}
           covered={actionsCovered}

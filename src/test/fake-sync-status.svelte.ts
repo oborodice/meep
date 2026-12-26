@@ -21,6 +21,8 @@ const INITIAL = {
   saveFailed: false,
   // このタブで書いたものの保存に失敗したままか
   ownSaveFailed: false,
+  // そのうち、書き直しを待っているものがあるか
+  writesFailing: false,
   // 起動したときに、端末に保存したものを読み込めなかったか
   loadFailed: false,
   // 同期ボタンを押した結果

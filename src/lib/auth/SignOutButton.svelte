@@ -7,10 +7,10 @@
   import LiveRegion from "../ui/LiveRegion.svelte";
   import BusyLabel from "../ui/BusyLabel.svelte";
 
-  // 設定のメニュー(上の列の歯車)に置く、サインアウトのボタン。押したら確かめ、送れていないものが残っていれば、もう一度確かめる
+  // 設定のメニュー(上の列の歯車)に置く、サインアウトのボタン。押したら確かめ、送れていないもの・書きかけが残っていれば、もう一度確かめる
   let confirmDialog: ConfirmDialog;
   let unsentDialog: ConfirmDialog;
-  // 確かめている、送れていないもの
+  // 確かめている、送れていないもの・書きかけ
   let unsent = $state<Unsent>();
   // サインアウトの最中か(終われば画面を読み込み直す)
   let busy = $state(false);
@@ -36,7 +36,7 @@
     if (nearMenu) button.focus();
   }
 
-  // confirmed は、消してよいと確かめた、送れていないもの(確かめる前は省く)
+  // confirmed は、消してよいと確かめた、送れていないもの・書きかけ(確かめる前は省く)
   async function run(confirmed?: Unsent) {
     busy = true;
     failure = null;
@@ -51,6 +51,15 @@
     } else if (result.kind !== "ok") {
       failure = result;
     }
+  }
+
+  // 消してよいかを確かめる文。残っているものを並べる(画像は数えない。メモも送れていなければ、メモだけを伝える)
+  function unsentMessage({ count, images, drafts }: Unsent): string {
+    const left = [];
+    if (count > 0) left.push(`未送信のメモが${count}件`);
+    else if (images) left.push(drafts > 0 ? "未送信の画像と" : "未送信の画像が");
+    if (drafts > 0) left.push(`書きかけのメモが${drafts}件`);
+    return `${left.join("、")}あります。サインアウトすると削除され、元に戻せません。`;
   }
 
   // 失敗ごとの文。画面が古いときは、文の終わりに更新ボタンを続ける
@@ -97,12 +106,10 @@
   onconfirm={() => void run()}
 />
 
-<!-- 送れていないものは、サーバにもないため、消すと戻せない -->
+<!-- 送れていないものと書きかけは、サーバにもないため、消すと戻せない -->
 <ConfirmDialog
   bind:this={unsentDialog}
-  message={unsent?.count
-    ? `未送信のメモが${unsent.count}件あります。サインアウトすると削除され、元に戻せません。`
-    : "未送信の画像があります。サインアウトすると削除され、元に戻せません。"}
+  message={unsent ? unsentMessage(unsent) : ""}
   confirmLabel="削除してサインアウト"
   onconfirm={() => void run(unsent)}
   oncancel={() => {

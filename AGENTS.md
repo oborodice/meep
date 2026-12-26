@@ -12,7 +12,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 - `/api/v1` is a promised contract: add to it, but change existing fields or operations only in a new version. `/api/app` changes together with the UI.
 - Released migrations are never rewritten, and migrations only add ([Updating](docs/INSTALL.md#updating)).
 - Leave remote bindings off: they write production data. Deploy, run a command on the remote database or bucket, push a tag or publish a release only when the maintainer, or the owner of that Meep, asks for it.
-- Raising `DB_VERSION` recreates every store and loses unsent changes. When the code can read the old shape next to the new one, keep the version.
+- Raising `DB_VERSION` recreates every store and loses unsent changes and half-written memos. When the code can read the old shape next to the new one, keep the version.
 - Keep the names that devices already hold (the cookie, the IndexedDB database, `localStorage` keys): `worker/app/auth.integration.test.ts` and `src/lib/storage/names-on-devices.integration.test.ts` say what a new name breaks.
 - A session talking with the maintainer writes no change that goes into a pull request, however small. It starts a separate agent that follows the [`work-issue`](.agents/skills/work-issue/SKILL.md) skill, for follow-ups too: work done in the session skips the skill's reviews.
   - The session itself may discuss, investigate (read code and docs, search, measure), take trial screenshots without committing, open issues, check results, have a pull request reviewed with [`review-pr`](.agents/skills/review-pr/SKILL.md), and merge on the maintainer's word.

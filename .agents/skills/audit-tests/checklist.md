@@ -107,7 +107,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 [[Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility) and the rest of UI.md. The markup counts as code: conditions, attributes and handlers.]
 
 - **T67**: `src/App.svelte`, `src/start.ts` and `src/main.ts`: each part that is shown, when, and what it is handed. Take out each component and each prop once.
-- **T68**: `src/lib/memos/MemoForm.svelte` and `TooLongAlert.svelte`: when a memo is added, what stays in the composer, the shortcuts, the limit.
+- **T68**: `src/lib/memos/MemoForm.svelte` and `TooLongAlert.svelte`: when a memo is added, what stays in the composer, the shortcuts, the limit. `drafts.svelte.ts`: what is kept over other screens and reloads, taking over what a closed tab left, two tabs, a deleted category.
 - **T69**: `src/lib/memos/card/`, the text: showing, editing, leaving, an emptied card, a memo that changes or goes meanwhile, folding.
 - **T70**: `src/lib/memos/card/link/`: which letters are a link, what opens, and where the underline and the bubble are.
 - **T71**: `src/lib/memos/edit-history.svelte.ts`, and every key handler in `src/`: undoing, redoing, and a key that belongs to an IME, in the order of events of Chrome and of Safari.

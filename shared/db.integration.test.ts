@@ -11,6 +11,7 @@ import {
   getAllCategories,
   getAllMemos,
   getCategory,
+  getDrafts,
   getImage,
   getMemo,
   getMemosByIds,
@@ -21,12 +22,14 @@ import {
   onWriteFailed,
   onYielded,
   putCategory,
+  putDraft,
   putImage,
   putMemo,
   putReceivedImage,
   reopenAfterYielding,
   removeOutboxEntry,
   requeueImages,
+  type StoredDraft,
 } from "./db";
 import {
   category,
@@ -50,6 +53,16 @@ import { at } from "./test/time";
 import { memoImage } from "./test/memo";
 import { silenceErrors } from "./test/console";
 
+// 中身を読むのに時間がかかる画像(本物のブラウザでは、読み終えるのは後のタスクになる)
+function slowImages(id: string): Record<"large" | "thumb", Blob> {
+  const slow = images(id);
+  for (const blob of Object.values(slow)) {
+    const read = blob.arrayBuffer.bind(blob);
+    blob.arrayBuffer = () => new Promise((resolve) => setTimeout(() => resolve(read()), 10));
+  }
+  return slow;
+}
+
 // 送信待ちを全部、送り終えたことにする
 async function clearOutbox(): Promise<void> {
   for (const entry of await getOutbox()) await removeOutboxEntry(entry);
@@ -60,6 +73,84 @@ describe("ID で読む(getMemosByIds)", () => {
     await saveMemo(memo("a"));
     await saveMemo(memo("b"));
     expect(await getMemosByIds(["b", "x", "a"])).toEqual([memo("b"), memo("a")]);
+  });
+});
+
+// 引き取る・タブごとに分ける等は、drafts の結合テストで確かめている
+describe("書きかけ(同じ ID のメモを書くと消える)", () => {
+  const draft = (id: string): StoredDraft => ({
+    id,
+    owner: "t",
+    categoryId: null,
+    body: "書きかけ",
+    images: [memoImage(`${id}-i`)],
+    updatedAt: 1,
+  });
+  const saveDraft = (id: string) =>
+    putDraft(draft(id), [{ ...memoImage(`${id}-i`), ...images(`${id}-i`) }]);
+
+  it("新しいメモを保存すると、同じ ID の書きかけだけを、付けた画像と一緒に消す", async () => {
+    await saveDraft("a");
+    await saveDraft("b");
+    await saveMemo(memo("a"));
+    expect(await getDrafts()).toEqual([draft("b")]);
+    expect(await getImage("a-i", "large")).toBeUndefined();
+    expect(await (await getImage("b-i", "large"))?.text()).toBe("b-i-large");
+  });
+
+  it("メモを保存できなければ、書きかけも残す", async () => {
+    silenceErrors();
+    await saveDraft("a");
+    failNextWrite();
+    expect(await putMemo(memo("a"))).toEqual({ kind: "failed" });
+    expect(await getMemo("a")).toBeUndefined();
+    expect(await getDrafts()).toEqual([draft("a")]);
+    expect(await getImage("a-i", "large")).toBeDefined();
+  });
+
+  it("画像を読んでいる間にメモを保存しても、書きかけは戻らない(呼んだ順に書く)", async () => {
+    const saving = putDraft(draft("a"), [{ ...memoImage("a-i"), ...slowImages("a-i") }]);
+    await saveMemo(memo("a"));
+    expect(await saving).toBe(true);
+    expect(await getDrafts()).toEqual([]);
+  });
+
+  it("ほかの画像を読んでいる間に書きかけを保存しても、後からの読み書きは、その画像も待つ", async () => {
+    void putImage("i", slowImages("i"));
+    void putDraft(draft("a"), []);
+    expect(await getImage("i", "large")).toBeDefined();
+  });
+
+  it("中身を読めない画像があっても、後からの読み書きは、先に読み始めた画像を待つ", async () => {
+    silenceErrors();
+    const unreadable = images("j");
+    unreadable.large.arrayBuffer = () => Promise.reject(new Error("unreadable"));
+    void putImage("i", slowImages("i"));
+    void putImage("j", unreadable);
+    expect(await getImage("i", "large")).toBeDefined();
+  });
+
+  it("書きかけの画像の中身を読めなくても、書けなかったと知らせ、その後の読み書きは止まらない", async () => {
+    silenceErrors();
+    const unreadable = images("i");
+    unreadable.large.arrayBuffer = () => Promise.reject(new Error("unreadable"));
+    const saving = putDraft(draft("a"), [{ ...memoImage("i"), ...unreadable }]);
+    await expect(saving).resolves.toBe(false);
+    await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "written", memo: memo("a") });
+  });
+
+  it("外した画像は、端末から消す", async () => {
+    await saveDraft("a");
+    await putDraft({ ...draft("a"), images: [] }, []);
+    expect(await getImage("a-i", "thumb")).toBeUndefined();
+  });
+
+  it("送信待ちには積まず、サーバから受け取った番号とも混ざらない", async () => {
+    await saveDraft("a");
+    await applyRemoteMemos([], 3);
+    expect(await getOutbox()).toEqual([]);
+    expect(await getSeq("memos")).toBe(3);
+    expect(await getDrafts()).toEqual([draft("a")]);
   });
 });
 
@@ -463,16 +554,6 @@ describe("画像", () => {
       type: "image/webp",
     });
   });
-
-  // 中身を読むのに時間がかかる画像(本物のブラウザでは、読み終えるのは後のタスクになる)
-  function slowImages(id: string): Record<"large" | "thumb", Blob> {
-    const slow = images(id);
-    for (const blob of Object.values(slow)) {
-      const read = blob.arrayBuffer.bind(blob);
-      blob.arrayBuffer = () => new Promise((resolve) => setTimeout(() => resolve(read()), 10));
-    }
-    return slow;
-  }
 
   it("付けた画像は、書き終えるのを待たずに読んでも、読める(後から呼んだ読み書きは、画像を書いた後に動く)。書けたら true で知らせる", async () => {
     const written = putImage("i", slowImages("i"));

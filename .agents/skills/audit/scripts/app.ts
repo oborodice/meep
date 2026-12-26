@@ -247,7 +247,7 @@ export async function askSignOut(tab: Page): Promise<void> {
   await dialog(tab).waitFor();
 }
 
-// 確かめに答えた所で返る(終わるまで待たない)。送れていないものがあると、もう一度確かめが出る(「削除してサインアウト」)
+// 確かめに答えた所で返る(終わるまで待たない)。送れていないもの・書きかけがあると、もう一度確かめが出る(「削除してサインアウト」)
 export async function signOut(tab: Page): Promise<void> {
   await askSignOut(tab);
   await dialog(tab).getByRole("button", { name: "サインアウト", exact: true }).click();

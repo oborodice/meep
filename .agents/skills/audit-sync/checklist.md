@@ -43,12 +43,12 @@ The answer lost, the same change from two places, or a request that arrives afte
 
 ## Closed halfway
 
-A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is locked. `src/lib/memos/memos.svelte.ts`, `src/lib/storage/`, `src/lib/auth/sign-out.ts`.
+A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is locked. `src/lib/memos/memos.svelte.ts`, `src/lib/memos/drafts.svelte.ts`, `src/lib/storage/`, `src/lib/auth/sign-out.ts`.
 
-- **H1**: For each place where a person types (the composer, a card, a category's name), say how much is lost at most when the tab is closed, reloaded, put in the background and dropped there, or crashes. Text in the composer counts too: nothing tells the person that it isn't kept. Don't take it for granted that a write begun as the page goes is finished: [`leave-while-typing.ts`](trying-out.md#leaving-while-typing) tries it. Compare with which events [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) promises.
+- **H1**: For each place where a person types (the composer, a card, a category's name), say how much is lost at most when the tab is closed, reloaded, put in the background and dropped there, or crashes. Text and images in the composer count too: they are saved with every change, but a write waits while received memos are being stored. Don't take it for granted that a write begun as the page goes is finished: [`leave-while-typing.ts`](trying-out.md#leaving-while-typing) tries it. Compare with which events [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) promises.
 - **H2**: What belongs together is written together: the thing and its place in the outbox, a memo and its images, a category and the memos in it. Find every operation that takes more than one write, stop between them, and say what is left.
 - **H3**: The same between the device and the server: sent but not taken off the outbox, received but not stored, and every step of signing in and out.
-- **H4**: An image that is being made smaller or saved when the page goes: afterwards the memo has it, or visibly doesn't. No memo points to an image that is nowhere, and no image stays that no memo has.
+- **H4**: An image that is being made smaller or saved when the page goes: afterwards the memo has it, or visibly doesn't. No memo points to an image that is nowhere, and no image stays that neither a memo nor a half-written memo has.
 - **H5**: What is waiting when the last tab closes is sent by the Service Worker where the browser can wake it, and at the next start elsewhere.
 - **H6**: A tab that is frozen, or put aside for the back button, holds its locks and its connection to the storage. For each lock and connection, say who then waits and for how long: another tab's sending and receiving, signing out, an update. When the tab runs on, it shows the present state and writes nothing old.
 
@@ -87,7 +87,7 @@ After a release, open tabs and the Service Worker are still the old one. `shared
 - **V1**: Every request of an old version is refused before anything else can go wrong with it, and what it held is kept and sent after the update. Go through each request the app and the Service Worker make, signing in and out included.
 - **V2**: The new version reads what each released version may have left on the device: memos, images, outbox entries, `localStorage`. Compare the shapes in `shared/db.ts` at each tag with what the code reads now, and with the check on the server. [An old version](trying-out.md#an-old-version) says how to try it, and what to do where that isn't possible.
 - **V3**: An old and a new tab at work at the same time, on the same storage: what one writes the other can read, and doesn't lose a part it doesn't know. The names of locks and channels, and what goes through them, are the same or were renamed on purpose. Take in going back to an older release.
-- **V4**: What happens to unsent changes when `DB_VERSION` goes up is what [AGENTS.md](../../../AGENTS.md#hard-rules) says. The old tab lets go of the storage, stops taking input and says so, also when it was typing or saving.
+- **V4**: What happens to unsent changes and half-written memos when `DB_VERSION` goes up is what [AGENTS.md](../../../AGENTS.md#hard-rules) says. The old tab lets go of the storage, stops taking input and says so, also when it was typing or saving.
 - **V5**: Pressing the update button gets every device to the new version, with what was typed, also in the composer. Stop it at each step: offline, the download broken off, another tab updating at once, no Service Worker, a dialog open, an image being made smaller. And a file that the old version loads only when it is needed is still there after the release.
 
 ## Storage

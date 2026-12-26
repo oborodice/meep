@@ -75,7 +75,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync) 
 - **P61**: The first sync, large: the page stops no longer than the limit, the first memos show within it, and the screen says that the rest is on its way.
 - **P62**: The same on a phone's connection: through [a slow connection](trying-out.md#a-slow-connection) of 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md). Say how long nothing shows, and whether a connection that is cut starts it all over.
 - **P63**: Bytes that a device receives and never uses: fields it drops, memos that were deleted before it signed in, changes that it sent itself.
-- **P64**: One edit: how many transactions and rows IndexedDB writes, and how many requests follow. A letter typed causes no write of its own; a pause does.
+- **P64**: One edit: how many transactions and rows IndexedDB writes, and how many requests follow. In a card, a letter typed causes no write of its own; a pause does. In the composer each change is written, but not the images again.
 - **P65**: An edit of a memo with a long text or ten images sends what changed. What it sends besides has a reason in the code.
 - **P66**: Reading everything from a store (`getAll`) where one row or a count would do, and transactions that stay open longer than they need: list each, with the time it takes large.
 - **P67**: The outbox with 1,000 entries, after a week offline: sending the next one doesn't read them all each time, or that costs less than the request itself. Say how long emptying it takes.

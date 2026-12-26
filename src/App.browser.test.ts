@@ -6,6 +6,7 @@ import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
 import { THEME_KEY } from "./lib/theme/theme";
+import { resetDrafts } from "./test/fake-drafts.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
 import { ALL, TRASH, categoryRoute } from "./lib/nav/routes";
@@ -29,7 +30,6 @@ import { NARROW, NARROWEST_WIDE, WIDE, WIDEST_NARROW, setViewport } from "./test
 import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
-import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
 import { overlaps } from "./test/overlaps";
 import { pressArea } from "./test/press-area";
 import { emulateTouchScreen, fakeTouchPointer } from "./test/touch";
@@ -41,6 +41,9 @@ vi.mock("./lib/categories/categories.svelte", async () => ({
 }));
 vi.mock("./lib/auth/session.svelte", async () => ({
   session: (await import("./test/fake-session.svelte")).fakeSession,
+}));
+vi.mock("./lib/memos/drafts.svelte", async () => ({
+  drafts: (await import("./test/fake-drafts.svelte")).fakeDrafts,
 }));
 vi.mock("./lib/memos/memos.svelte", async () => ({
   memos: (await import("./test/fake-memos.svelte")).fakeMemos,
@@ -62,6 +65,8 @@ const memoInput = page.getByRole("textbox", { name: "メモを入力" });
 const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
 const themeSelect = page.getByRole("combobox", { name: "テーマ" });
 const syncNotice = page.getByText(/^オフラインです/);
+// 画面が古いと伝える知らせの文(更新ボタンを含む)
+const outdatedNotice = page.getByText(/^新しいバージョン/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
 const syncButton = page.getByRole("button", { name: "同期" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
@@ -74,6 +79,7 @@ beforeEach(() => {
   resetSession();
   resetRoute();
   resetMemos();
+  resetDrafts();
   resetCategories();
   resetSyncStatus();
 });
@@ -632,11 +638,11 @@ describe("画面が古いとき", () => {
     expect(isInert(memoCards.element())).toBe(true);
   });
 
-  it("書く欄を選んでいたら、同期の知らせの更新ボタンを選ぶ(書く欄を止めると、選択がページの頭に落ちるため)", async () => {
+  it("書く欄を選んでいたら、更新するよう伝える知らせを選ぶ(書く欄を止めると、選択がページの頭に落ちるため)", async () => {
     await render(App);
     (memoInput.element() as HTMLTextAreaElement).focus();
     fakeSyncStatus.outdated = true;
-    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(outdatedNotice).toHaveFocus();
   });
 
   it("ゴミ箱の画面でも、カード(戻す・完全に消す)を操作できなくする", async () => {
@@ -649,7 +655,7 @@ describe("画面が古いとき", () => {
     expect(isInert(purge.element())).toBe(true);
   });
 
-  it("ゴミ箱で完全に消すか確かめている間に古くなったら、確かめの画面を閉じ、更新ボタンを選ぶ", async () => {
+  it("ゴミ箱で完全に消すか確かめている間に古くなったら、確かめの画面を閉じ、更新するよう伝える知らせを選ぶ", async () => {
     fakeMemos.trashed = [memo("t", "ゴミのメモ", { trashedAt: Date.now() })];
     fakeRoute.current = TRASH;
     await render(App);
@@ -657,7 +663,7 @@ describe("画面が古いとき", () => {
     const dialog = page.getByRole("dialog");
     await expect.element(dialog).toBeVisible();
     fakeSyncStatus.outdated = true;
-    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(outdatedNotice).toHaveFocus();
     await expect.element(dialog).not.toBeInTheDocument();
   });
 
@@ -678,14 +684,14 @@ describe("画面が古いとき", () => {
     const addCategory = page.getByRole("button", { name: "カテゴリを追加" });
     const nameInput = page.getByRole("textbox", { name: "カテゴリの名前" });
 
-    it("同期の知らせの更新ボタンを選ぶ", async () => {
+    it("更新するよう伝える知らせを選ぶ", async () => {
       await setViewport(WIDE);
       await render(App);
       await addCategory.click();
       await expect.element(nameInput).toHaveFocus();
       fakeSyncStatus.outdated = true;
       await userEvent.keyboard("{Escape}");
-      await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+      await expect.element(outdatedNotice).toHaveFocus();
     });
 
     it("狭い画面で引き出したサイドバーからなら、今の画面の項目を選ぶ(知らせも後ろで止まっているため)", async () => {
@@ -1201,54 +1207,6 @@ describe("カテゴリ", () => {
     await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("仕事");
     await expect.element(memoInput).toHaveValue("");
   });
-
-  // 何を渡すか・いつ渡すかは、MemoForm・CategoryPage のテストで確かめている。ここではつなぎ
-  describe("見ているカテゴリをほかで消されたとき", () => {
-    const moved = page.getByRole("status").getByText(MOVED_MESSAGE);
-    const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
-
-    beforeEach(() => {
-      fakeRoute.replace.mockImplementation((to) => (fakeRoute.current = to));
-      fakeRoute.current = categoryRoute("c1");
-    });
-
-    it("書きかけの本文・画像を、全てのメモの書く欄に移し、訳を読み上げ、入力欄を選ぶ", async () => {
-      await render(App);
-      await memoInput.fill("書きかけ");
-      await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [await png("a.png")]);
-      await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
-      await memoInput.click();
-      fakeCategories.list = [category("c2", "仕事")];
-      await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
-      await expect.element(memoInput).toHaveValue("書きかけ");
-      await expect.poll(() => thumbnails.all().length).toBe(1);
-      await expect.element(moved).toBeInTheDocument();
-      await expect.element(memoInput).toHaveFocus();
-    });
-
-    it("自分で消したときは、書きかけを移さず、訳も読まない(画面の名前を読む)", async () => {
-      await setViewport(WIDE);
-      fakeCategories.remove.mockImplementation((id: string) => {
-        fakeCategories.list = fakeCategories.list.filter((item) => item.id !== id);
-      });
-      await render(App);
-      await memoInput.fill("書きかけ");
-      await userEvent.click(page.getByRole("button", { name: "「買い物」を削除" }), {
-        force: true,
-      });
-      await page
-        .getByRole("dialog", { name: /を削除します/ })
-        .getByRole("button", { name: "削除" })
-        .click();
-      // 消したことと画面の名前は、別の囲みで、どちらも読む
-      await expect.element(page.getByRole("status").getByText("全てのメモ")).toBeInTheDocument();
-      await expect
-        .element(page.getByRole("status").getByText("カテゴリを削除しました。"))
-        .toBeInTheDocument();
-      await expect.element(memoInput).toHaveValue("");
-      await expect.element(moved).not.toBeInTheDocument();
-    });
-  });
 });
 
 it(`カードを少しずつ描画するのは画面ごと。ほかの画面に移ると、最初の ${STEP} 件に戻る`, async () => {
@@ -1334,7 +1292,7 @@ describe("画像の拡大表示", () => {
     await expect.element(last).toHaveFocus();
   });
 
-  it("開いている間に画面が古くなったら、閉じて、更新ボタンを選ぶ(開いたカードが止まり、閉じた後に選択を戻せないため)", async () => {
+  it("開いている間に画面が古くなったら、閉じて、更新するよう伝える知らせを選ぶ(開いたカードが止まり、閉じた後に選択を戻せないため)", async () => {
     fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
     await render(App);
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
@@ -1345,7 +1303,7 @@ describe("画像の拡大表示", () => {
     await userEvent.keyboard("{Enter}");
     await expect.element(dialog).toBeVisible();
     fakeSyncStatus.outdated = true;
-    await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(outdatedNotice).toHaveFocus();
     await expect.element(dialog).not.toBeInTheDocument();
   });
 });

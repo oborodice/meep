@@ -1,34 +1,27 @@
-import type { Attachments } from "../images/attach/attachments.svelte";
-
 // 見ていたカテゴリが、ほかの端末・タブで消されて、全てのメモに移るときに、移った先へ渡すもの。
-// カテゴリの画面は、カテゴリが消えると書く欄ごと消えるため、書きかけ(本文と、縮めている途中の画像も)と、
-// 移った訳を読み上げることを、ここに置いて渡す。利用者が自分で移った・消したときは使わない(書きかけは、そのカテゴリのものとして消す)
+// カテゴリの画面は、カテゴリが消えると書く欄ごと消えるため、書いている途中で選んでいた所と、移った訳を読み上げることを、
+// ここに置いて渡す。利用者が自分で移った・消したときは使わない(押した所・隣の行が選ばれ、移った訳も分かっているため)。
+// 書きかけは、ここでは渡さない(どの画面に出すかは、自分で消したときも含めて drafts.svelte.ts が決める)
 
-// 書きかけ。focused: 書く欄を選んでいたか(移った先でも書く欄を選び、続けて書けるように)。
+// 書く欄の中で選んでいた所(移った先の書く欄で、続けて書けるように)。
 // "text" なら入力欄、"button" なら「画像を添付」を選ぶ(スマホでボタンを選んでいたとき。入力欄を選ぶと、キーボードが出るため)
-export type Draft = {
-  body: string;
-  attachments: Attachments;
-  focused: "text" | "button" | false;
-};
+export type FormFocus = "text" | "button";
 
 export const MOVED_MESSAGE = "カテゴリが削除されたため、全てのメモに移動しました。";
 
-let draft: Draft | undefined;
+let formFocus: FormFocus | undefined;
 let moved = false;
 
-// 消されて移ることを伝える。書きかけが空なら、draft は省く
-export function leaveDeletedCategory(left?: Draft): void {
-  // 前に渡したものを、誰も受け取らないまま次が来たら、前の画像を片付ける(受け取る書く欄は1つのため)
-  draft?.attachments.dispose();
-  draft = left;
+// 消されて移ることを伝える。書いている途中でなければ、focus は省く
+export function leaveDeletedCategory(focus?: FormFocus): void {
+  formFocus = focus;
   moved = true;
 }
 
-// 全てのメモの書く欄が、できたときに受け取る。受け取ったら空にする(次に開いたときに、また出さないように)
-export function takeDraft(): Draft | undefined {
-  const taken = draft;
-  draft = undefined;
+// 全てのメモの書く欄が、できたときに受け取る。受け取ったら空にする(次に開いたときに、また選ばないように)
+export function takeFormFocus(): FormFocus | undefined {
+  const taken = formFocus;
+  formFocus = undefined;
   return taken;
 }
 
