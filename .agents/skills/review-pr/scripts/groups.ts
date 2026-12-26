@@ -158,7 +158,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [...STORES, "src/lib/memos/edit-history.svelte.ts", "shared/memo.ts"],
       },
       {
-        paths: [...TYPED_IN, "src/lib/memos/{UndoTrash,MemoList}.svelte"],
+        paths: [...TYPED_IN, "src/lib/memos/{UndoTrash,TypedMemoGone,MemoList}.svelte"],
         lines: BEHAVIOR,
       },
     ],
@@ -598,7 +598,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           "src/lib/nav/Notices.svelte",
-          "src/lib/memos/EmptyMessage.svelte",
+          "src/lib/memos/{EmptyMessage,UndoTrash,TypedMemoGone}.svelte",
           "src/lib/{storage,sync}/*.svelte",
         ],
         lines: BEHAVIOR,

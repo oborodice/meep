@@ -76,7 +76,7 @@ From UI.md, HIG's [Writing](https://developer.apple.com/design/human-interface-g
 - **U46**: Nothing there, not read yet and could not be read look different from each other: memos, the trash, a category, an image, each after `failReads`, offline, and with a failing server.
 - **U47**: A message is seen when it comes: beside what it is about, or at a place that is in view wherever one has scrolled to. Cause each failure from the top, from the middle of a long list, and with a menu, a dialog or the viewer open.
 - **U48**: A message that asks for something stays until that is done or refused. One that goes by itself can be missed without harm: what it said can be seen some other way afterwards, or doesn't matter then. Where missing it does harm, it stays for four seconds (Material's least), or for a second per four characters (the pace of Japanese subtitles) when that is longer. A shorter time alone is no finding.
-- **U49**: Two things to say at once: go through the pairs of notices that can meet (out of date, not read, not saved, unsent, offline, the result of a sync, undo, an image that failed). The one that asks for something is seen, no other hides it, and what was put aside comes back while it still holds.
+- **U49**: Two things to say at once: go through the pairs of notices that can meet (out of date, not read, not saved, unsent, offline, the result of a sync, the typed-in memo that went, undo, an image that failed). The one that asks for something is seen, no other hides it, and what was put aside comes back while it still holds.
 - **U50**: After a failure, the way to go on is there: the same button can be pressed again, or another is named, and what was typed or chosen is still in place.
 
 ## What an action does
