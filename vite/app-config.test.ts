@@ -107,4 +107,10 @@ describe("index.html への値の差し込み", () => {
       "<title>A&amp;B &lt;&quot;C&quot;&gt;</title>",
     );
   });
+
+  it("replaceAll の記号と同じ文字($$ と $')も、値のとおりに入れる", () => {
+    expect(transform({ APP_NAME: "Cash $$ $'" }, "<title>%APP_NAME%</title>")).toBe(
+      "<title>Cash $$ $'</title>",
+    );
+  });
 });

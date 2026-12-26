@@ -69,7 +69,8 @@ export function valuesInHtml(values: Readonly<Record<string, string>>): Plugin {
     name: "values-in-html",
     transformIndexHtml: (html) =>
       Object.entries(values).reduce(
-        (result, [key, value]) => result.replaceAll(`%${key}%`, escape(value)),
+        // 値は関数で渡す。文字列で渡すと、中の $$ や $& が置き換えの記号として読まれる
+        (result, [key, value]) => result.replaceAll(`%${key}%`, () => escape(value)),
         html,
       ),
   };
