@@ -9,5 +9,6 @@ export const BUILD_HEADER = "x-meep-build";
 // 版の印が違うときに、サーバが返す状態コード(画面が古い)。サーバも画面も、数字ではなくこれを使う
 export const OUTDATED_STATUS = 409;
 
-// 画面が、待っている新しい Service Worker に「すぐ交代して」と頼む知らせ(src/lib/sync/update.ts から sw/sw.ts へ)
+// 画面が、待っている新しい Service Worker に「すぐ交代して」と頼む知らせ(src/lib/sync/update.ts から sw/sw.ts へ)。
+// 古い版の画面が、新しい版の Service Worker にこの文字列のまま送るため、値だけでなく、形も変えない(オブジェクトに包む等)
 export const SKIP_WAITING = "skip-waiting";
