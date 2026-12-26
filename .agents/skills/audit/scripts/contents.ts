@@ -33,16 +33,20 @@ export const stored = (tab: Page): Promise<Stored | null> =>
     if (!(await indexedDB.databases()).some(({ name }) => name === "meep")) return null;
     const db = await done(indexedDB.open("meep"));
     const store = (name: string) => db.transaction(name).objectStore(name);
-    // 受け取った番号(数)と、書く欄の書きかけが、同じ入れ物に入っている
-    const meta: unknown[] = await done(store("meta").getAll());
-    const isSeq = (value: unknown) => typeof value === "number";
+    // 受け取った番号(memosSeq・categoriesSeq)と、初めての受け取りの途中の印(memosMore)と、書く欄の書きかけが、同じ入れ物に入っている
+    // (間に書かれて、鍵と中身がずれないように、1つのトランザクションで読む)
+    const metaStore = store("meta");
+    const [metaKeys, meta] = await Promise.all([
+      done(metaStore.getAllKeys()),
+      done<unknown[]>(metaStore.getAll()),
+    ]);
     const result = {
       memos: await done(store("memos").getAll()),
       categories: await done(store("categories").getAll()),
       outbox: await done(store("outbox").getAll()),
       images: await done(store("images").getAllKeys()),
-      seqs: meta.filter(isSeq),
-      drafts: meta.filter((value) => !isSeq(value)),
+      seqs: meta.filter((_, i) => String(metaKeys[i]).endsWith("Seq")) as number[],
+      drafts: meta.filter((value) => typeof value !== "number"),
     };
     db.close();
     return result;

@@ -58,6 +58,7 @@ it("端末にあるものを、画像は鍵だけにして返す", async () => {
       for (const name of ["memos", "categories", "outbox", "images", "meta"])
         opening.result.createObjectStore(name).put({ from: name }, `${name}の鍵`);
       opening.transaction!.objectStore("meta").put(3, "memosSeq");
+      opening.transaction!.objectStore("meta").put(1, "memosMore");
     });
     await new Promise((resolve) => opening.addEventListener("success", resolve));
     opening.result.close();

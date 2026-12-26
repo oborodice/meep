@@ -1,6 +1,9 @@
+import { flushSync } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
+import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
 import { noticeBox } from "../../test/notice";
@@ -10,12 +13,19 @@ import { Attachments } from "../images/attach/attachments.svelte";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { reloadPage } from "../reload";
 import { updateApp } from "./update";
+import { RECEIVING_DELAY_MS } from "./first-receipt.svelte";
 import SyncStatus, { focusableOutdatedNotice } from "./SyncStatus.svelte";
 
 // 同期の状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeSyncStatus はまだ使えず、中で読み込む(読み込んだものは同じものになる)
 vi.mock("./sync-status.svelte", async () => ({
   syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
+vi.mock("../memos/memos.svelte", async () => ({
+  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+}));
+vi.mock("../auth/session.svelte", async () => ({
+  session: (await import("../../test/fake-session.svelte")).fakeSession,
 }));
 // 縮め終えるときを、テストが決めるため
 vi.mock("../images/resize", async (importOriginal) => ({
@@ -49,6 +59,9 @@ async function isRed(): Promise<boolean> {
 
 beforeEach(() => {
   resetSyncStatus();
+  resetMemos();
+  // 前のテストの受け取りの様子(first-receipt.svelte.ts)を、次に残さない
+  flushSync();
 });
 
 it.each([
@@ -427,4 +440,77 @@ describe("同期ボタンを押した結果", () => {
     fakeSyncStatus.result = null;
     await expectNoNotice();
   });
+});
+
+describe("サーバのメモを一度も受け取り終えていない間", () => {
+  const FAILING = "メモをまだ受け取れていません。自動で再度受け取ります。";
+  const OFFLINE = "オフラインです。オンラインに復帰したらメモを受け取ります。";
+
+  beforeEach(() => {
+    fakeMemos.received = false;
+  });
+
+  it("しばらくかかったら、受け取っていると控えめに伝え、受け取り終えたら消す", async () => {
+    useFakeTimeouts();
+    fakeSyncStatus.receiving = true;
+    await render(SyncStatus);
+    flushSync();
+    expect(calm.element()).toBeEmptyDOMElement();
+    vi.advanceTimersByTime(RECEIVING_DELAY_MS);
+    flushSync();
+    expect(calm.element()).toHaveTextContent("メモを受け取っています。");
+    fakeMemos.received = true;
+    flushSync();
+    expect(calm.element()).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    ["失敗したら、受け取れていない", { receiveFailing: true }, FAILING],
+    ["オフラインなら、失敗した後でも、そのこと", { online: false, receiveFailing: true }, OFFLINE],
+    [
+      "同期ボタンでできなかったときも、結果の代わりに、受け取れていない",
+      { receiveFailing: true, result: "failed" },
+      FAILING,
+    ],
+  ] as const)("%sと、控えめに伝える", async (_, state, text) => {
+    Object.assign(fakeSyncStatus, state);
+    await render(SyncStatus);
+    await expect.element(calm).toHaveTextContent(text);
+    await expect.element(urgent).toBeEmptyDOMElement();
+  });
+
+  it("送れていないメモもあれば、送れていない知らせに、受け取り終えていないことを足す", async () => {
+    Object.assign(fakeSyncStatus, { pending: 1, online: false });
+    await render(SyncStatus);
+    const unsent = "オフラインです。未送信のメモ1件は、オンラインに復帰したら送信します。";
+    await expect
+      .element(calm)
+      .toHaveTextContent(`${unsent}メモの受け取りも、まだ終わっていません。`);
+    fakeMemos.received = true;
+    await expect.element(calm).toHaveTextContent(unsent);
+  });
+
+  it("送れていないメモが1日より長く残っていれば、受け取り終えていないことを足しても、赤のまま伝える", async () => {
+    Object.assign(fakeSyncStatus, { pending: 1, stale: true, receiveFailing: true });
+    await render(SyncStatus);
+    await expect
+      .element(urgent)
+      .toMatchTextContent(/^未送信のメモが1件、1日以上残っています。.*受け取りも/);
+    await expect.element(calm).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    ["画面が古い", { outdated: true }, /^新しいバージョン/],
+    ["端末に保存できていない", { saveFailed: true }, /^この端末に保存できませんでした。/],
+  ])("%sなら、そちらを先に出す", async (_, state, text) => {
+    Object.assign(fakeSyncStatus, { receiveFailing: true, ...state });
+    await render(SyncStatus);
+    await expect.element(notice).toMatchTextContent(text);
+  });
+});
+
+it("受け取り終えた後は、その後の受け取りに失敗しても、何も出さない", async () => {
+  fakeSyncStatus.receiveFailing = true;
+  await render(SyncStatus);
+  await expectNoNotice();
 });

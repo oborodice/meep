@@ -125,6 +125,14 @@ describe("notify", () => {
   });
 });
 
+describe("notifyEvenIfEmpty", () => {
+  it("変更がなくても知らせる", () => {
+    const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());
+    otherTabs.notifyEvenIfEmpty({ saved: [], deleted: [] });
+    expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: [] }]);
+  });
+});
+
 describe("notifyIfWritten", () => {
   it("書き込み終えたら知らせ、書けなかったら知らせない", async () => {
     const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());

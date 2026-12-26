@@ -18,6 +18,7 @@
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
   import { isResizing } from "../images/attach/attachments.svelte";
+  import { firstReceipt } from "./first-receipt.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
@@ -28,7 +29,8 @@
 
   // 未送信のメモ・画像があるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが1日より長く残っていたら、理由を問わず、ほかより先に目立たせて出す(裏で詰まっていることに気付けるように)。
-  // 同期ボタンを押した結果は、送れていない知らせがないときだけ、しばらく出す(送れていない知らせのほうが詳しいため)。
+  // サーバのメモを一度も受け取り終えていない間(新しい端末)は、その次に、受け取っていること・受け取れていないことを出す(メモが消えた・並んでいるメモで全部だと思われないように)。
+  // 同期ボタンを押した結果は、どちらの知らせもないときだけ、しばらく出す(どちらも、結果より詳しいため)。
   // 画面が古いときは、何よりも先に、更新ボタンと一緒に出す(送ることも受け取ることもできず、利用者が更新する番のため)。
   // 更新するまで、メモの追加・編集は止める(App.svelte)ため、そのことも伝える
   // 起動したときに端末から読み込めなかったときは、画面が古いときの次に、再読み込みのボタンと一緒に出す
@@ -38,7 +40,8 @@
     outdatedNotice() ??
       loadFailedNotice() ??
       saveFailedNotice() ??
-      pendingNotice() ??
+      unsentNotice() ??
+      receivingNotice() ??
       resultNotice(),
   );
 
@@ -124,6 +127,29 @@
       };
     }
     return null;
+  }
+
+  // 送れていない知らせに、メモを受け取り終えていないことも足す(受け取りの知らせは、これの後ろに隠れるため)
+  function unsentNotice() {
+    const unsent = pendingNotice();
+    if (!unsent || !receivingNotice()) return unsent;
+    return { ...unsent, text: `${unsent.text}メモの受け取りも、まだ終わっていません。` };
+  }
+
+  function receivingNotice() {
+    switch (firstReceipt.state) {
+      case null:
+        return null;
+      case "offline":
+        return {
+          text: "オフラインです。オンラインに復帰したらメモを受け取ります。",
+          urgent: false,
+        };
+      case "failing":
+        return { text: "メモをまだ受け取れていません。自動で再度受け取ります。", urgent: false };
+      case "receiving":
+        return { text: "メモを受け取っています。", urgent: false };
+    }
   }
 
   function resultNotice() {

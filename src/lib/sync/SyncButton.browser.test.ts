@@ -1,9 +1,11 @@
-import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { emulateMedia } from "../../test/chromium";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
+import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { RECEIVING_DELAY_MS } from "./first-receipt.svelte";
 import { syncNow } from "./sync";
 import SyncButton from "./SyncButton.svelte";
 import SyncStatus from "./SyncStatus.svelte";
@@ -15,9 +17,22 @@ import { cssColor } from "../../test/color";
 
 // 送る・受け取る処理を置き換え、押したときに呼ぶかを見る。結果は、本物の同期の状態を通して、同期の知らせに出たかで見る
 vi.mock("./sync", () => ({ syncNow: vi.fn() }));
+// 受け取り終えたかを、テストが決めるため
+vi.mock("../memos/memos.svelte", async () => ({
+  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+}));
+vi.mock("../auth/session.svelte", async () => ({
+  session: (await import("../../test/fake-session.svelte")).fakeSession,
+}));
 
 // 本物の同期の状態は、テストをまたいで残るため、出した結果を消しておく
-afterEach(() => syncStatus.clearResult());
+afterEach(() => {
+  syncStatus.clearResult();
+  syncStatus.setReceiving(false);
+  syncStatus.setReceiveFailing(false);
+  resetMemos();
+  flushSync();
+});
 
 const button = page.getByRole("button", { name: "同期" });
 // 同期ボタンを押した結果の知らせ(控えめな囲みの中)
@@ -143,4 +158,60 @@ it("動きを減らす設定の端末では、アイコンを回さず、回る�
   await expect.element(button).toBeEnabled();
   expect(spinner(button.element())).toBeNull();
   expect(spinning(container)).toBe(false);
+});
+
+// いつ同期している見た目にするかは、first-receipt のテストで確かめている
+describe("初めての受け取り", () => {
+  beforeEach(() => {
+    fakeMemos.received = false;
+  });
+
+  it("押していなくても、知らせと同時に、押したときと同じ見た目にし、受け取り終えたら戻す。選択はボタンに残す", async () => {
+    useFakeTimeouts();
+    const { container } = await render(SyncButton);
+    await render(SyncStatus);
+    button.element().focus();
+    syncStatus.setReceiving(true);
+    flushSync();
+    expect(button.element()).toBeEnabled();
+    expect(result.element()).toBeEmptyDOMElement();
+    vi.advanceTimersByTime(RECEIVING_DELAY_MS);
+    flushSync();
+    expect(button.element()).toHaveAttribute("aria-disabled", "true");
+    expect(button.element()).toHaveAttribute("aria-busy", "true");
+    expect(spinning(container)).toBe(true);
+    expect(result.element()).toHaveTextContent("メモを受け取っています。");
+    expect(button.element()).toHaveFocus();
+    fakeMemos.received = true;
+    flushSync();
+    expect(button.element()).toHaveAttribute("aria-busy", "false");
+    expect(spinning(container)).toBe(false);
+    expect(button.element()).toHaveFocus();
+  });
+
+  it("途中で押してできなかったら、結果は残さない(受け取り終えたときに、隠れていた「できませんでした」が出ないように)", async () => {
+    syncStatus.setReceiveFailing(true);
+    const finish = pendingSync();
+    await render(SyncButton);
+    await render(SyncStatus);
+    await button.click();
+    await expect.element(button).toBeDisabled();
+    finish("notReceived");
+    await expect.element(button).toBeEnabled();
+    await expect.element(result).toMatchTextContent("メモをまだ受け取れていません。");
+    fakeMemos.received = true;
+    await expectNoResult();
+  });
+
+  it("途中で押して受け取り終えたら、できたことを結果に出す", async () => {
+    syncStatus.setReceiveFailing(true);
+    const finish = pendingSync();
+    await render(SyncButton);
+    await render(SyncStatus);
+    await button.click();
+    await expect.element(button).toBeDisabled();
+    fakeMemos.received = true;
+    finish("done");
+    await expect.element(result).toHaveTextContent("同期しました。");
+  });
 });

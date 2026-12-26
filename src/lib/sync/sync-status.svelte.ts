@@ -2,8 +2,8 @@ import { getOutbox, isClosed, type OutboxEntry } from "#shared/db";
 import { DAY_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 
-// 同期の状態。画面に「送れていないメモがあるか」を出すために使う(SyncStatus.svelte)。
-// 数え直す・失敗を記録するのは、送る処理(sync.ts)が行う
+// 同期の状態。画面に「送れていないメモがあるか」・「まだ受け取れていないか」を出すために使う(SyncStatus.svelte)。
+// 数え直す・失敗を記録するのは、送る・受け取る処理(sync.ts)が行う
 
 // 送信待ちがこれより長く残っていたら、理由を問わず目立たせる(裏で詰まっていることに気付けるように)。
 // 変えたら、SyncStatus.svelte の文言(「1日以上」)も変える
@@ -20,6 +20,8 @@ const firstSeenAt = new Map<string, number>();
 let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
+let receiving = $state(false);
+let receiveFailing = $state(false);
 let outdated = $state(false);
 let writesFailing = $state(false);
 let imageSaveFailed = $state(false);
@@ -70,6 +72,21 @@ export const syncStatus = {
   // 前回送ったときに失敗したか(サインインが要るときは含めない)
   get failing(): boolean {
     return failing;
+  },
+
+  // 受け取りの最中か(何ページにも分かれていれば、終わりまで。受け取る前に、送り終えるのを待つ間も含める)
+  get receiving(): boolean {
+    return receiving;
+  },
+  setReceiving(value: boolean): void {
+    receiving = value;
+  },
+  // 前回受け取ったときに失敗したか(サインインが要る・画面が古いときは含めない)。次に(何ページにも分かれていれば、その1ページでも)受け取れるまで戻らない
+  get receiveFailing(): boolean {
+    return receiveFailing;
+  },
+  setReceiveFailing(value: boolean): void {
+    receiveFailing = value;
   },
 
   // この画面が古く、サーバが受け付けないため(409。shared/build.ts)、送ることも受け取ることもできないか。

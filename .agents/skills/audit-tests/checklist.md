@@ -80,7 +80,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T48**: `src/lib/sync/sync.ts`: each thing that starts sending and receiving, the wait after a failure, and what stops it: hidden, signed out, outdated.
 - **T49**: `src/lib/sync/update.ts`, `other-tabs.ts`, `close-when-outdated.svelte.ts` and `shared/build.ts`: an old tab stops, says so and changes to the new version; other tabs are told only after a write.
 - **T50**: `src/lib/storage/`: a write that failed is tried again and never lost, and one tab at a time saves an edited text.
-- **T51**: `src/lib/sync/sync-status.svelte.ts`: each condition for each state that the notices show.
+- **T51**: `src/lib/sync/sync-status.svelte.ts` and `first-receipt.svelte.ts`: each condition for each state that the notices show.
 - **T52**: `src/lib/auth/session.svelte.ts` and `sign-out.ts`: when signing in is asked for, what signing out sends, asks and deletes, and in which order.
 - **T53**: `sw/sw.ts`: the background sending, what it does when that fails, which requests it answers from its cache, and that a new version waits.
 - **T54**: The names that devices already hold or that old and new versions share, and that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the hidden username `meep` that password managers keep, and any added since. Change each one: a test fails, or a comment at the name says what a change does.

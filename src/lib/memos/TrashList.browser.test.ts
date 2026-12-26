@@ -46,6 +46,14 @@ describe("並び", () => {
     fakeMemos.loaded = true;
     await expect.element(empty).toBeVisible();
   });
+
+  it("サーバのメモを受け取り終えるまでは、空だと伝えない(メモが消えたと思われないように)。受け取り終えたら伝える", async () => {
+    fakeMemos.received = false;
+    await render(TrashList);
+    await expect.element(empty).not.toBeInTheDocument();
+    fakeMemos.received = true;
+    await expect.element(empty).toBeVisible();
+  });
 });
 
 // 下までスクロールしたら次を足すことは、IncrementalList のテストで確かめている

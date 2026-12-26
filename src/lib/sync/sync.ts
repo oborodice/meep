@@ -221,11 +221,17 @@ function pull(): Promise<boolean> {
 }
 
 // 前回より後にサーバで変わった分を受け取り、端末と画面に反映し、受け取れたかを返す。
-// 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録して(端末に書けなかったときは知らせる)、次のきっかけで受け取り直す
+// 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録して(端末に書けなかった・初めての受け取りができなかったときは知らせる)、次のきっかけで受け取り直す
 function poll(): Promise<boolean> {
   // オフラインと分かっているときは、失敗するだけなので受け取らない
   if (!navigator.onLine || paused()) return Promise.resolve(false);
-  pulling ??= receive().finally(() => (pulling = undefined));
+  if (!pulling) {
+    syncStatus.setReceiving(true);
+    pulling = receive().finally(() => {
+      pulling = undefined;
+      syncStatus.setReceiving(false);
+    });
+  }
   return pulling;
 }
 
@@ -244,7 +250,10 @@ async function receive(): Promise<boolean> {
     }
     return true;
   } catch (error) {
-    if (!askUser(error)) console.error(error);
+    if (!askUser(error)) {
+      console.error(error);
+      syncStatus.setReceiveFailing(true);
+    }
     return false;
   }
 }
@@ -283,7 +292,11 @@ async function receivePage(): Promise<boolean> {
   const { memos: remoteMemos, seq: memosSeq, more } = await api.getMemos(await getSeq("memos"));
   // more を付けないサーバ(分けずに全部返していた前の版)なら、続きはないとする。ふだんは、版の違うサーバは 409 で断るため(shared/build.ts)、備え
   const hasMore = more === true;
-  await memos.applyReceived(await storeReceived(applyRemoteMemos(remoteMemos, memosSeq)), hasMore);
+  await memos.applyReceived(
+    await storeReceived(applyRemoteMemos(remoteMemos, memosSeq, hasMore)),
+    hasMore,
+  );
+  syncStatus.setReceiveFailing(false);
   return hasMore;
 }
 
