@@ -8,6 +8,7 @@ import { currentBuild } from "../test/build";
 import { postSignIn, signInCookie } from "../test/sign-in";
 import { expectInvalid } from "../test/responses";
 import { PASSPHRASE_MAX_LENGTH, TOKEN_TTL_MS, USER_AGENT_MAX_LENGTH } from "./auth";
+import { SOURCE_LIMIT } from "./sign-in-throttle";
 
 // 端末トークンの Cookie の名前。auth.ts の値は使わない(変えると、どの端末もサインアウトされるため、auth.ts で変わったら気付けるように)
 const TOKEN_COOKIE = "meep_token";
@@ -287,8 +288,8 @@ describe("総当たり対策", () => {
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "Too many failed attempts" });
     const retryAfter = Number(res.headers.get("retry-after"));
-    expect(retryAfter).toBeGreaterThan(14 * 60);
-    expect(retryAfter).toBeLessThanOrEqual(15 * 60);
+    expect(retryAfter).toBeGreaterThan((SOURCE_LIMIT.ms - MINUTE_MS) / SECOND_MS);
+    expect(retryAfter).toBeLessThanOrEqual(SOURCE_LIMIT.ms / SECOND_MS);
   });
 
   it("送り元は、Cloudflare が付ける IP アドレスで見分ける(止めるのは、その送り元だけ)", async () => {
