@@ -76,7 +76,7 @@ This is how the items under "What a break must not get past" are settled. All br
 6. Say for each break what the person using Meep would notice. What the browser or the platform does anyway is a guard too: look at its specification before you call the loss of ours a finding. When reading doesn't settle it, run the app with the break, as [running-the-app.md](../audit/running-the-app.md) describes. Then [take the break back](../audit/common.md#taking-a-change-back).
 
 - The list knows conditions, limits, single statements, awaits and attributes. Write other breaks into the JSON file yourself, in the form that `node scripts/break-check.ts --help` shows: a field left out of an object, two lines swapped, another constant, a line of CSS, HTML or YAML.
-- A break in a constant that the test reads too passes on purpose, as [TESTING.md](../../../docs/TESTING.md#any-test) wants. Break the comparison instead. The names that devices already hold are the exception: T54 asks for a break in the constant itself.
+- A break in a constant that the test reads too passes on purpose, as [TESTING.md](../../../docs/TESTING.md#any-test) wants. Break the comparison instead. The names that devices already hold or that old and new versions share are the exception: T54 asks for a break in the constant itself.
 - A break that makes the code loop without an end hangs the tests until you stop Vitest's worker, the `node` process of your worktree at full load. It is then printed as `caught`, with the test file that hung.
 - `caught` lists which tests failed or, when the break made none fail, the errors that none of them caught. Keep the lists: T38 needs the tests.
 - Name the breaks you tried in the line of the item, by line and change, so that the next audit can take others.

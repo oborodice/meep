@@ -1,5 +1,5 @@
-// 端末に既に残っている名前と値を、今の版も使うかを確かめる。
-// 名前は、コードの定数を使わずに書き写す(定数と一緒に変わると、端末に残したものを見失うことに気付けないため)。
+// 端末に既に残っている名前と値、古い版と新しい版が互いに使う名前を、今の版も使うかを確かめる。
+// 名前は、コードの定数を使わずに書き写す(定数と一緒に変わると、端末に残したものを見失うこと・ほかの版と通じなくなることに気付けないため)。
 // ここが落ちたら、テストを合わせる前に、コードの名前を戻す。サインインの Cookie の名前は、worker/app/auth.integration.test.ts が見る
 import { beforeEach, expect, it, vi } from "vitest";
 import { stubBrowser } from "../../test/browser";
@@ -61,4 +61,18 @@ it("書きかけの編集と書けなかった編集があるときに、前の�
   );
   setEditing(false);
   setWriteFailed("memo", false);
+});
+
+// 更新ボタンを押すと、古い版の画面が、新しい版の Service Worker にこれを送る。変えると、新しい Service Worker が交代せず、
+// ボタンが待ったままになり、アプリの画面を全て閉じて開き直すまで更新できない
+it("前の版の画面と同じ知らせで、Service Worker に交代を頼む", async () => {
+  const { SKIP_WAITING } = await import("#shared/build");
+  expect(SKIP_WAITING).toBe("skip-waiting");
+});
+
+// 古い版の画面が頼んだものは、更新の後、新しい版の Service Worker に届く。変えると、頼まれた送信をせず、
+// オフラインで書いたメモが、次にアプリを開くまで送られない
+it("前の版と同じ名前で、つながったときの送信を頼む", async () => {
+  const { SYNC_TAG } = await import("#shared/send");
+  expect(SYNC_TAG).toBe("outbox");
 });
