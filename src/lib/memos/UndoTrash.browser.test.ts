@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { memo, memoImage } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { focusCard, focusNeighbor, rememberCardNeighbor } from "./card-list-focus";
 import UndoTrash from "./UndoTrash.svelte";
 import { normalSpeedAnimations } from "../../test/chromium";
+import { noticeBox } from "../../test/notice";
 import { focusStandIn } from "../../test/stand-in";
 import { animationsDone } from "../../test/wait";
 import { borderContrast } from "../../test/color";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
+import { MEMO_NAME_LENGTH } from "./card/memo-name";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -37,6 +40,38 @@ it("ゴミ箱に入れた直後に出し、取り消しの時間が過ぎたら�
   await expect.element(notice).toHaveTextContent("ゴミ箱に移動しました。 元に戻す");
   fakeMemos.justTrashed = null;
   await expect.element(notice).toBeEmptyDOMElement();
+});
+
+it("どのメモを入れたかを伝える。続けて入れたら、後のメモの名前に替える(名前の付け方は memo-name のテスト)", async () => {
+  fakeMemos.trashed = [
+    memo("a", "買い物\n牛乳", { trashedAt: 1 }),
+    memo("b", "旅行の準備", { trashedAt: 2 }),
+  ];
+  await render(UndoTrash);
+  fakeMemos.justTrashed = "a";
+  await expect.element(notice).toHaveTextContent("「買い物」をゴミ箱に移動しました。 元に戻す");
+  fakeMemos.justTrashed = "b";
+  await expect.element(notice).toHaveTextContent("「旅行の準備」をゴミ箱に移動しました。 元に戻す");
+});
+
+it("画像だけのメモには、名前を出さない(空のメモではないため)", async () => {
+  fakeMemos.trashed = [memo("a", " \n", { trashedAt: 1, images: [memoImage("i1")] })];
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(notice).toHaveTextContent("ゴミ箱に移動しました。 元に戻す");
+});
+
+it("空白のない長い名前でも、狭い画面で知らせからはみ出さない", async () => {
+  fakeMemos.trashed = [memo("a", "W".repeat(MEMO_NAME_LENGTH), { trashedAt: 1 })];
+  fakeMemos.justTrashed = "a";
+  const { container } = await render(UndoTrash);
+  container.style.width = "240px";
+  await animationsDone(notice.element());
+  const box = noticeBox(undoButton.element());
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+  expect(undoButton.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+    box.getBoundingClientRect().right,
+  );
 });
 
 // ボタンの中は知らせと同じ色のため、押せる所と分かるのは枠の線だけ
