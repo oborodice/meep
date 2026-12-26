@@ -8,16 +8,18 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 
 ## Hard rules
 
+- At the start, run `git fetch -q origin; git diff --name-only HEAD...origin/main -- :/AGENTS.md :/docs :/.agents`. Your checkout's copy of each file that it lists is outdated: follow the one on `origin/main` (`git show origin/main:<path>`).
 - `/api/v1` is a promised contract: add to it, but change existing fields or operations only in a new version. `/api/app` changes together with the UI.
 - Released migrations are never rewritten, and migrations only add ([Updating](docs/INSTALL.md#updating)).
-- Leave remote bindings off: they write production data.
+- Leave remote bindings off: they write production data. Deploy, run a command on the remote database or bucket, push a tag or publish a release only when the maintainer, or the owner of that Meep, asks for it.
 - Raising `DB_VERSION` recreates every store and loses unsent changes. When the code can read the old shape next to the new one, keep the version.
 - Keep the names that devices already hold (the cookie, the IndexedDB database, `localStorage` keys): `worker/app/auth.integration.test.ts` and `src/lib/storage/names-on-devices.integration.test.ts` say what a new name breaks.
 - A session talking with the maintainer writes no change that goes into a pull request, however small. It starts a separate agent that follows the [`work-issue`](.agents/skills/work-issue/SKILL.md) skill, for follow-ups too: work done in the session skips the skill's reviews.
   - The session itself may discuss, investigate (read code and docs, search, measure), take trial screenshots without committing, open issues, check results, have a pull request reviewed with [`review-pr`](.agents/skills/review-pr/SKILL.md), and merge on the maintainer's word.
   - Whatever takes long (an agent's work, waiting for CI, a long investigation) runs in the background, so the session can keep answering the maintainer.
-  - The agent started to follow work-issue does the work itself; it hands on only the reviews that the skill gives to others.
-- Agents stop at the pull request; merging waits for the maintainer's word.
+- Agents stop at the pull request; merging waits for the maintainer's word: a message that approves the pull request by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, or an "ok" without the number isn't one: say that the pull request still waits for their review.
+- A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](docs/CONTRIBUTING.md#commits-pull-requests-and-issues)).
+- Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings ([Where code goes](docs/ARCHITECTURE.md#where-code-goes)).
 
 ## Documents
 
