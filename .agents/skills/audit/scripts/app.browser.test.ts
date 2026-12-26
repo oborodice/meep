@@ -297,6 +297,7 @@ describe("画面とサーバを使う", () => {
   it.each([
     ["本文のある", "「画像1」"],
     ["本文のない", "空のメモ"],
+    ["画像だけの", "画像だけのメモ"],
   ])("%sカードで、画像を外すボタンとは間違えずに、削除のボタンを選ぶ", async (_, name) => {
     await page.show(namedCard("1", "", name, ["画像1を削除", "画像2を削除"]));
     const button = trashButton(page.tab.locator("article"));

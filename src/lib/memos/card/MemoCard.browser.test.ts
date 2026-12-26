@@ -996,6 +996,13 @@ describe("削除のボタン", () => {
     expect(await tooltipText(named)).toBe("削除");
   });
 
+  it("画像だけのメモは、読み上げの名前でも空とは呼ばない(要らないメモだと思って消さないように)", async () => {
+    await shown("", { images: [memoImage("i1")] });
+    await expect
+      .element(page.getByRole("button", { name: "画像だけのメモを削除", exact: true }))
+      .toBeInTheDocument();
+  });
+
   it("押したら、ゴミ箱に入れる", async () => {
     await shown("本文");
     await userEvent.click(deleteButton);
@@ -1111,7 +1118,10 @@ describe("折りたたみ", () => {
   // たたむ・出す・カードの頭まで戻す等の細かい所は、CardBody のテストで確かめている
   it("長い本文はたたみ、本文を選んだら全文を出す(書ける欄として渡している)", async () => {
     await shown(ELEVEN_LINES);
-    await expect.element(page.getByRole("button", { name: /を全て表示$/ })).toBeInTheDocument();
+    // どのメモかも渡している
+    await expect
+      .element(page.getByRole("button", { name: "「1行目」を全て表示" }))
+      .toBeInTheDocument();
     await userEvent.click(input);
     await expect.element(page.getByRole("button", { name: /を折りたたむ$/ })).toBeInTheDocument();
   });
