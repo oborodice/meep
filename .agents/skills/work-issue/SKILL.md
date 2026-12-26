@@ -9,6 +9,8 @@ context: fork
 
 You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews that [step 5](#5-review) gives to others.
 
+The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), which replaces every step below that pushes, opens a pull request or posts, and names what else differs. Read it before step 1.
+
 Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
 
 ## 1. Read the record
@@ -156,7 +158,7 @@ End with this report, written in Japanese whatever language the request came in.
 - the issue comment, if any
 - what is left
 - the issues opened or commented on, as URLs
-- the problems that step 9 keeps out of the issues: what someone could do, where, the evidence or what would settle it, a proposal, and any doubt whether it is private
+- the problems that step 9 keeps out of the issues, as [Private findings](../audit/common.md#private-findings) asks: what someone could do, where, the evidence or what would settle it, a proposal, and any doubt whether it is private
 - last, the [questions](#questions) for the maintainer, numbered
 
 ## Questions

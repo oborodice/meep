@@ -61,7 +61,7 @@ Give the report only to whoever started you, and post nothing. To a person, writ
 
 - what was reviewed: the two commits, and the lists or the part
 - each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with a whole checklist), with the list or the audit item that it breaks. Name an item with its viewpoint, such as `security M3`: the checklists share some numbers. When there is none, say that plainly.
-- the private findings and those in doubt, apart from the others and marked as not to be published
+- the private findings and those in doubt, as [Private findings](../audit/common.md#private-findings) asks, apart from the others and marked as not to be published
 - **Items**: for each pass, a line for every item and what you looked at or ran. Items that the change doesn't touch may share a line, and so may those of a list that you looked at and found clean.
 - **Unproven**, **For a person**, **Outside the viewpoint** and **The skill**, as in common.md. Outside your viewpoint is what you came across that belongs to another part.
 

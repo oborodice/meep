@@ -127,7 +127,13 @@ A branch or a pull request here would show the flaw before anyone can install th
 5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
 6. Once the release is out, the maintainer publishes the advisory.
 
-An agent writes the fix only when the maintainer asks. It does the work of steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, but takes the text of the draft, which the maintainer gives it, in place of the issue, and pushes and posts nothing. It ends with local commits and a report, from which the maintainer pushes to the fork and opens the pull request.
+An agent writes the fix only when the maintainer asks. It does the work of steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, with these differences:
+
+- The text of the draft, which the maintainer gives it, takes the place of the issue.
+- It pushes and posts nothing, and opens no pull request or issue: other problems that it finds go in its report. The name of its branch doesn't hint at the flaw.
+- What a review finds about the flaw itself is fixed on the branch, also when it is private.
+- It runs the commands of step 3 once the commits are final and on the present `main`, then unlocks the worktree. Its report gives the worktree, the branch, and the title and body for the pull request, which the maintainer opens after pushing the branch to the fork.
+- For a follow-up, it goes on in that worktree, with the feedback that the maintainer gives it.
 
 ## API spec
 
