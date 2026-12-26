@@ -34,7 +34,6 @@ describe("新しい作業", () => {
       path: PATH,
       reused: false,
     });
-    expect(shell.ran).toContain(FETCH);
     expect(shell.ran.slice(-2)).toEqual([
       `git -C /repo worktree add -q --lock --reason work-issue ${PATH} --track -b fix origin/main`,
       COPY,
@@ -138,6 +137,15 @@ describe("続きの作業", () => {
     ).toThrow(CHECKOUT);
     expect(shell.ran.slice(-2)).toEqual([CHECKOUT, UNLOCK]);
   });
+});
+
+it.each<[string, boolean, string[]]>([
+  ["新しい作業は、取られたばかりの名前を空いているとみなさない", true, [ON_ORIGIN, LOCAL]],
+  ["続きの作業は、古いブランチから始めない", false, []],
+])("取り寄せてから、origin のブランチを見る(%s)", (_, isNew, fails) => {
+  const shell = fake(fails);
+  setupWorktree(shell, exists(), { branch: "fix", isNew, base: "main" });
+  expect(shell.ran.filter((line) => [FETCH, ON_ORIGIN].includes(line))).toEqual([FETCH, ON_ORIGIN]);
 });
 
 it("/ を含むブランチの名前では、何もせずに止める", () => {
