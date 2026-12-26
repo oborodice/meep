@@ -11,7 +11,7 @@ type Parsed<O extends ParseArgsOptionsConfig> = ReturnType<
 >;
 
 // --help か、合わない引数(reason は parseArgs の言葉。数や組み合わせが合わないときはない)
-export type ArgsProblem = { help: true } | { help: false; reason?: string };
+type ArgsProblem = { help: true } | { help: false; reason?: string };
 
 // options は util.parseArgs のもの。fits は、読めた引数の数や組み合わせが合うか
 export function readArgs<const O extends ParseArgsOptionsConfig>(

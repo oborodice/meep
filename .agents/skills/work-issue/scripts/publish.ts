@@ -62,7 +62,7 @@ export function catchUpWithBase(shell: Shell, base: string): boolean {
   return passesChecks(shell);
 }
 
-export interface PullRequest {
+interface PullRequest {
   number: string;
   url: string;
 }
@@ -102,7 +102,7 @@ export function openPullRequest(
   };
 }
 
-export interface Checks {
+interface Checks {
   passed: boolean;
   // 通らずに終わった check ごとに、リンクとログの終わり
   failedLogs: string[];

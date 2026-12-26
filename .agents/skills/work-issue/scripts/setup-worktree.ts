@@ -21,7 +21,7 @@ const USAGE = [
 ].join("\n");
 const LOCK_REASON = "work-issue";
 
-export interface Work {
+interface Work {
   branch: string;
   // 新しい作業 (--new) か、続きの作業か
   isNew: boolean;
@@ -29,7 +29,7 @@ export interface Work {
   base: string;
 }
 
-export interface Worktree {
+interface Worktree {
   path: string;
   // 前の作業が残した worktree を使い直したか
   reused: boolean;

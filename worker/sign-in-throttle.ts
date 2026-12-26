@@ -18,7 +18,7 @@ function perRow(source: number, all: number): SQL {
 // パスフレーズを比べる前に、送り元と全体の失敗を1回分ずつ先に数える(枠を取る)。上限に達したら、その場で止める。
 // 止めているかの確かめと数えるのを1回の書き込みにする(読んでから書くまでに、同時に送られた分がすり抜けないように)。
 // 止めているなら、受け付けるまでの残り(ミリ秒)を返す。枠を取れたら、この枠で止めた行の key と、枠を取る前の全体の最後の失敗の時刻を返す
-export type TakenAttempt = { lockedKeys: string[]; allLastFailedAt: number };
+type TakenAttempt = { lockedKeys: string[]; allLastFailedAt: number };
 
 export async function takeAttempt(
   db: DrizzleD1Database,
