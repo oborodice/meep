@@ -30,7 +30,8 @@ const CARET_KEYS = new Set([
   "PageDown",
 ]);
 
-type Snapshot = { value: string; start: number; end: number };
+type Selection = { start: number; end: number };
+type Snapshot = Selection & { value: string };
 
 // 今、打っている1回分
 type Entry = {
@@ -38,6 +39,8 @@ type Entry = {
   before: Snapshot;
   undo: Snapshot[];
   redo: Snapshot[];
+  // 最後の入力の後のカーソル
+  selection: Selection;
   // 次の入力の後で区切るか(改行・貼り付け等)
   closeAfter: boolean;
   // 日本語を確定して、区切るのを待っているか
@@ -80,6 +83,9 @@ export class EditHistory {
       if (textarea.value !== this.#known) this.clear();
       const alone = STANDALONE_INPUTS.has(e.inputType);
       if (alone) this.#close();
+      // 変換中と、確定した文字を入れ直すとき(oncompositionend)は、ブラウザがその文字を選び直すことがあるため、確かめない。
+      // 変換については、始まり(compositionstart)で確かめる
+      else if (!e.isComposing && !this.#entry?.committed) this.#closeIfSelectionMoved(e.inputType);
       this.#entry ??= this.#newEntry();
       this.#entry.closeAfter = alone;
     };
@@ -95,6 +101,7 @@ export class EditHistory {
     // 確定のキーを押さずに次の文字を打つと、確定のすぐ後(区切るより先)に、次の変換が始まる。そのときは、ここで区切る
     const oncompositionstart = () => {
       if (this.#entry?.committed) this.#close();
+      else this.#closeIfSelectionMoved();
     };
     // 日本語を確定したら区切る。確定の直後に、確定した文字を入れ直すブラウザがあるかもしれない(確かめていない)ため、
     // すぐには区切らず、続けて来る入力を同じ1回分に入れてから区切る
@@ -177,10 +184,12 @@ export class EditHistory {
   }
 
   #newEntry(): Entry {
+    const before = this.#snapshot();
     return {
-      before: this.#snapshot(),
+      before,
       undo: this.#undo,
       redo: this.#redo,
+      selection: before,
       closeAfter: false,
       committed: false,
     };
@@ -191,9 +200,26 @@ export class EditHistory {
   #record(): void {
     const entry = this.#entry;
     if (!entry) return;
-    const changed = this.#textarea!.value !== entry.before.value;
+    const { value, start, end } = this.#snapshot();
+    const changed = value !== entry.before.value;
     this.#undo = changed ? withLatest(entry.undo, entry.before) : entry.undo;
     this.#redo = changed ? [] : entry.redo;
+    entry.selection = { start, end };
+  }
+
+  // 最後の入力の後に、ほかの所を選んでいたら区切る(打ってすぐ全部を選んで消しても、打った文字に戻せるように)
+  #closeIfSelectionMoved(inputType?: string): void {
+    if (!this.#entry) return;
+    const { selection } = this.#entry;
+    const { value, start, end } = this.#snapshot();
+    if (start === selection.start && end === selection.end) return;
+    // Android では、キーボードによって、1文字消すたびに、ブラウザがその文字を選んでから消す。続けて消した分は、1回分のままにする
+    // (1文字ごとに区切ると、長く消したときに、覚えておく回数を超えて、前の本文に戻せなくなるため)
+    const erasesLastLetter =
+      inputType === "deleteContentBackward" &&
+      end === selection.end &&
+      /^.$/su.test(value.slice(start, end));
+    if (!erasesLastLetter) this.#close();
   }
 
   #snapshot(): Snapshot {
