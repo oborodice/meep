@@ -58,6 +58,8 @@ jobs:
       - run: npm run build
       # ビルドした物だけにある設定(CSP・オフラインで使うファイル・定期処理等)が、壊れていないか確かめる
       - run: node scripts/check-build.ts
+      # 下の確かめは、テスト用の Chromium でアプリを使う
+      - run: npx playwright install --only-shell chromium
       # 監査の道具(.agents/skills/audit/scripts/)が使うボタンの名前や API の道のりが、今のアプリにまだ合うか確かめる。
       # アプリは動くのに落ちたら、変えた名前に、道具の方を合わせる
       - run: node .agents/skills/audit/scripts/check-tools.ts 4173
@@ -74,8 +76,9 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.12
-      # テスト用の Chromium も、postinstall で入る
       - run: npm ci
+      # テスト用の Chromium は、npm ci では入らない(デプロイするだけの人に、ダウンロードさせないため)
+      - run: npx playwright install --only-shell chromium
       # 日本語のフォントを入れる(ブラウザのテストは、「あ」の幅で折り返しを測るため。
       # Ubuntu には日本語のフォントがなく、手元と幅が変わって落ちる)。
       # Chromium が要るライブラリは runner に入っているため、playwright install-deps は使わない

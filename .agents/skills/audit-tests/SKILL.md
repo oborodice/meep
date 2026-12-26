@@ -111,7 +111,7 @@ They look up what is the same in every audit, and don't say that something is wr
 ### When something is missing
 
 - **`gh` isn't there or isn't signed in**: `ci-history.ts` can't run. Settle T1 from `ci.yml` alone, and T11, T12 and T17 from your own runs, and say so in their lines. List T4 and T9 as not checked.
-- **Chromium isn't there or doesn't start**: the projects `browser` and `scripts-browser` can't run, so no break in a component counts as tried. List the items of part 6 as not checked. Don't conclude anything from reading alone.
+- **Chromium isn't there or doesn't start**: install it as the [setup](../../../docs/CONTRIBUTING.md#development) says. When that doesn't help, the projects `browser` and `scripts-browser` can't run, so no break in a component counts as tried. List the items of part 6 as not checked. Don't conclude anything from reading alone.
 - **A test fails before you broke anything**: run it three times alone. When it passes, it is unsteady (T12). When it doesn't, compare with CI at that commit, and name what differs on your machine.
 
 ## For a person

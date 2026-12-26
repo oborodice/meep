@@ -100,7 +100,7 @@ To measure a request that isn't in the list, add it to [`requests.ts`](scripts/r
 ## When something is missing
 
 - **The network**: `limits.ts` and web.dev need it. `limits.ts` says for each page whether there was no connection or the host refused. When the pages can't be read, use the limits in the table above and Cloudflare's last known ones for the free plan, read on 2026-12-25: 10 ms of CPU time for a request and for a run of the daily jobs, 100,000 requests a day, and 5 million rows read in D1 a day. Say so in the report, and list under "For a person" to look whether they still hold.
-- **Chromium, or a way to run the app**: do parts 6 and 7, which need no browser, apart from `run` and the CSS that nothing uses, and list the others as unchecked.
+- **Chromium, or a way to run the app**: install Chromium as the [setup](../../../docs/CONTRIBUTING.md#development) says. When that doesn't help, or the app can't be run, do parts 6 and 7, which need no browser, apart from `run` and the CSS that nothing uses, and list the others as unchecked.
 - **The Worker's profiler** (`Found no single profiler of the Worker`): another server was started or stopped at the same moment. Run it again; when it stays, list P73 for a person.
 - **A real phone and a deployed Meep**: always missing. See the next section.
 
