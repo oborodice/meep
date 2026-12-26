@@ -18,8 +18,7 @@ type Current = {
 export class LinkBubble {
   // 出している URL と、吹き出しを置く目安の位置。出していないときは null
   #current = $state<Current | null>(null);
-  // 入力欄と吹き出しの要素。どちらも、離れた先が自分たちかを見るときに読むだけで、画面の表示には使わないため、
-  // $state にせず、付けたときに覚える(attachTextarea・attachBubble)
+  // 入力欄と吹き出しの要素。どちらも画面の表示には使わないため、$state にせず、付けたときに覚える(attachTextarea・attachBubble)
   #textarea: HTMLTextAreaElement | undefined;
   #bubble: HTMLElement | undefined;
   // Esc で閉じたときのカーソルの位置。カーソルを動かすまでは出し直さない(選び直したときの update で、また出ないように)
