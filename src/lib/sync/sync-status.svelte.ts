@@ -1,4 +1,4 @@
-import { getOutbox } from "#shared/db";
+import { getOutbox, type OutboxEntry } from "#shared/db";
 import { DAY_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 
@@ -33,6 +33,17 @@ let failed = $state(false);
 
 addEventListener("online", () => (online = true));
 addEventListener("offline", () => (online = false));
+
+// 送信待ちのうち、件数に数えるもの(メモ・カテゴリ。画像は数えない)の ID と、画像があるか
+export function countOutbox(outbox: readonly OutboxEntry[]): {
+  ids: ReadonlySet<string>;
+  images: boolean;
+} {
+  return {
+    ids: new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id)),
+    images: outbox.some(({ store }) => store === "images"),
+  };
+}
 
 export const syncStatus = {
   // 送信待ちの件数(ほかのタブ・Service Worker が送った分は、次に数え直したときに反映される)
@@ -107,8 +118,7 @@ export const syncStatus = {
   async refresh(): Promise<void> {
     try {
       const outbox = await getOutbox();
-      pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
-      imagesPending = outbox.some(({ store }) => store === "images");
+      ({ ids: pendingIds, images: imagesPending } = countOutbox(outbox));
       const now = Date.now();
       // 積み直しても queuedAt は変わらず、送り終えて積んだら変わるため、ID と合わせて見分ける
       const keys = new Set(outbox.map(({ id, queuedAt }) => `${id} ${queuedAt}`));

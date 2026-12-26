@@ -27,6 +27,7 @@ async function load() {
     ...(await import("./sign-out")),
     ...(await import("./session.svelte")),
     ...(await import("../memos/memos.svelte")),
+    ...(await import("../memos/drafts.svelte")),
     ...(await import("../storage/retry-write")),
     ...(await import("../sync/sync")),
     ...(await import("../sync/sync-status.svelte")),
@@ -47,16 +48,16 @@ function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: numbe
   };
 }
 
-// 利用者が消してよいと確かめた、送れていないもの(ids)
-function confirmed(...ids: string[]): Unsent {
-  return { kind: "unsent", count: ids.length, ids: new Set(ids) };
+// 送れていないメモ・カテゴリ(ids)。利用者が消してよいと確かめたものとして渡すのにも、残ったものと比べるのにも使う
+function unsentMemos(...ids: string[]): Unsent {
+  return { kind: "unsent", count: ids.length, images: false, drafts: 0, ids: new Set(ids) };
 }
 
 // サインアウトした後に、端末に残っているメモと送信待ち。サインアウトしたタブの接続は閉じているため、読み込み直した接続で読む
 async function storedAfterSignOut() {
   vi.resetModules();
-  const { getAllMemos, getOutbox } = await import("#shared/db");
-  return { memos: await getAllMemos(), outbox: await getOutbox() };
+  const { getAllMemos, getDrafts, getOutbox } = await import("#shared/db");
+  return { memos: await getAllMemos(), outbox: await getOutbox(), drafts: await getDrafts() };
 }
 
 describe("サインアウトできたとき", () => {
@@ -71,7 +72,7 @@ describe("サインアウトできたとき", () => {
       "PATCH /api/app/memos/a",
       "POST /api/app/auth/sign-out",
     ]);
-    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
+    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [], drafts: [] });
     expect(session.signInRequired).toBe(true);
     // ほかのタブに、401 ではなくサインアウトと伝え、読み込み直させる(session.svelte.ts)
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
@@ -83,9 +84,9 @@ describe("サインアウトできたとき", () => {
     const { signOut, helpers } = await load();
     await helpers.saveMemo(helpers.memo("a"));
 
-    expect(await signOut({ confirmed: confirmed("a") })).toEqual({ kind: "ok" });
+    expect(await signOut({ confirmed: unsentMemos("a") })).toEqual({ kind: "ok" });
     expect(sent.requests()).toEqual(["POST /api/app/auth/sign-out"]);
-    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [] });
+    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [], drafts: [] });
   });
 
   // 消すときに、このタブの接続も閉じるため、消した後の書き込みは失敗する。書き戻されないかだけを見ると、待たなくても通るため、
@@ -103,7 +104,7 @@ describe("サインアウトできたとき", () => {
     startSync();
     await idle();
 
-    const done = signOut({ confirmed: confirmed() });
+    const done = signOut({ confirmed: unsentMemos() });
     await idle();
     expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     response.open();
@@ -119,7 +120,7 @@ describe("サインアウトできたとき", () => {
     silenceErrors();
     const { signOut, startSync, syncStatus, putMemo, helpers } = await load();
     startSync();
-    expect(await signOut({ confirmed: confirmed() })).toEqual({ kind: "ok" });
+    expect(await signOut({ confirmed: unsentMemos() })).toEqual({ kind: "ok" });
     putMemo(helpers.memo("late"));
     await idle();
     expect([syncStatus.outdated, syncStatus.saveFailed]).toEqual([false, false]);
@@ -134,7 +135,7 @@ describe("サインアウトできたとき", () => {
     vi.resetModules();
     const { signOut } = await load();
 
-    expect(await signOut({ confirmed: confirmed() })).toEqual({ kind: "ok" });
+    expect(await signOut({ confirmed: unsentMemos() })).toEqual({ kind: "ok" });
     otherTab.putMemo(otherTab.helpers.memo("late"));
     await idle();
     expect((await storedAfterSignOut()).memos).toEqual([]);
@@ -149,7 +150,7 @@ describe("送れないものが残るとき", () => {
     await helpers.saveMemo(helpers.memo("a"));
     await categoryHelpers.saveCategory(categoryHelpers.category("c"));
 
-    expect(await signOut()).toEqual({ kind: "unsent", count: 2, ids: new Set(["a", "c"]) });
+    expect(await signOut()).toEqual(unsentMemos("a", "c"));
     expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
     expect(await getAllMemos()).toEqual([helpers.memo("a")]);
     expect(session.signInRequired).toBe(false);
@@ -171,7 +172,7 @@ describe("送れないものが残るとき", () => {
     const done = signOut();
     await idle();
     await advanceClock(SAVE_DELAY_MS);
-    expect(await done).toEqual({ kind: "unsent", count: 1, ids: new Set(["a"]) });
+    expect(await done).toEqual(unsentMemos("a"));
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
   });
 
@@ -197,9 +198,7 @@ describe("送れないものが残るとき", () => {
     await advanceClock(SAVE_DELAY_MS);
     const unsent = await done;
     expect(unsent).toEqual({
-      kind: "unsent",
-      count: 1,
-      ids: new Set(["a"]),
+      ...unsentMemos("a"),
       signedOutOnServer: { signIns: 0 },
     });
     expect((await getAllMemos()).map((memo) => memo.body)).toEqual(["編集"]);
@@ -253,7 +252,7 @@ describe("送れないものが残るとき", () => {
     vi.resetModules();
     const { signOut, getAllMemos, SAVE_DELAY_MS } = await load();
 
-    const done = signOut({ confirmed: confirmed("a") });
+    const done = signOut({ confirmed: unsentMemos("a") });
     await idle();
     expect(sent.requests()).toContain("POST /api/app/auth/sign-out");
     otherTab.memos.updateBody("b", "編集");
@@ -261,9 +260,7 @@ describe("送れないものが残るとき", () => {
     await idle();
     await advanceClock(SAVE_DELAY_MS);
     expect(await done).toEqual({
-      kind: "unsent",
-      count: 2,
-      ids: new Set(["a", "b"]),
+      ...unsentMemos("a", "b"),
       signedOutOnServer: { signIns: 0 },
     });
     expect((await getAllMemos()).map((memo) => memo.body).sort()).toEqual(["a", "編集"]);
@@ -290,7 +287,7 @@ describe("送れないものが残るとき", () => {
       const done = signOut();
       await advanceClock(SIGN_OUT_WAIT_MS);
       const unsent = await done;
-      expect(unsent).toEqual({ kind: "unsent", count: 1, ids: new Set(["a"]) });
+      expect(unsent).toEqual(unsentMemos("a"));
       // 消してよいと確かめた後も、サーバに伝えた後に数え直すため、もう一度待ちきる
       const discarded = signOut({ confirmed: unsent as Unsent });
       await idle();
@@ -339,7 +336,7 @@ describe("送れないものが残るとき", () => {
     const { signOut, imageHelpers } = await load();
     await imageHelpers.saveImage("i");
 
-    expect(await signOut()).toEqual({ kind: "unsent", count: 0, ids: new Set(["i"]) });
+    expect(await signOut()).toEqual({ ...unsentMemos("i"), count: 0, images: true });
   });
 
   it.each([
@@ -353,7 +350,7 @@ describe("送れないものが残るとき", () => {
       if (kind === "memo") await helpers.saveMemo(helpers.memo("b"));
       else await imageHelpers.saveImage("b");
 
-      expect(await signOut({ confirmed: confirmed("a") })).toMatchObject({
+      expect(await signOut({ confirmed: unsentMemos("a") })).toMatchObject({
         kind: "unsent",
         ids: new Set(["b"]),
         signedOutOnServer: {},
@@ -362,6 +359,98 @@ describe("送れないものが残るとき", () => {
       expect(reload).not.toHaveBeenCalled();
     },
   );
+
+  describe("書く欄の書きかけ", () => {
+    // タブを読み込み、全てのメモの書く欄に打つ
+    async function tabWriting(body: string) {
+      const tab = await load();
+      const draft = tab.drafts.open(null);
+      draft.body = body;
+      await idle();
+      return { ...tab, draft };
+    }
+    // 書きかけだけが残っている
+    const onlyDrafts = (...ids: string[]): Unsent => ({
+      ...unsentMemos(...ids),
+      count: 0,
+      drafts: ids.length,
+    });
+
+    it("このタブのものも、ほかのタブのものも数え、消さずに返す(サーバにも伝えない)", async () => {
+      const sent = server(answers());
+      const otherTab = await tabWriting("ほかのタブ");
+      vi.resetModules();
+      const { signOut, draft, getDrafts } = await tabWriting("このタブ");
+
+      expect(await signOut()).toEqual(onlyDrafts(draft.id, otherTab.draft.id));
+      expect(sent.requests()).not.toContain("POST /api/app/auth/sign-out");
+      expect(await getDrafts()).toHaveLength(2);
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("消してよいと確かめたら、ほかのタブで打ち続けていても、端末に残さない", async () => {
+      server(answers());
+      silenceErrors();
+      const otherTab = await tabWriting("ほかのタブ");
+      vi.resetModules();
+      const { signOut } = await load();
+
+      const unsent = (await signOut()) as Unsent;
+      otherTab.draft.body = "確かめている間に打った";
+      await idle();
+      expect(await signOut({ confirmed: unsent })).toEqual({ kind: "ok" });
+      otherTab.draft.body = "消した後に打った";
+      await idle();
+      expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [], drafts: [] });
+    });
+
+    it("サーバに伝える間に書き始めたものも、消す前に数える", async () => {
+      const response = gate();
+      server(async (url) => {
+        if (url.endsWith("/auth/sign-out")) await response.opened;
+        return answers()(url);
+      });
+      const otherTab = await load();
+      const draft = otherTab.drafts.open(null);
+      vi.resetModules();
+      const { signOut } = await load();
+
+      const done = signOut();
+      await idle();
+      draft.body = "書き始めた";
+      await idle();
+      response.open();
+      expect(await done).toEqual({
+        ...onlyDrafts(draft.id),
+        signedOutOnServer: { signIns: 0 },
+      });
+    });
+
+    it("一度も端末に書けていないものは、待ちきれなければ、送れていないメモとして数える", async () => {
+      server(answers());
+      silenceErrors();
+      const { signOut, drafts, helpers } = await load();
+      helpers.failWrites();
+      const draft = drafts.open(null);
+      draft.body = "書けない";
+      await idle();
+      const done = signOut();
+      await advanceClock(SIGN_OUT_WAIT_MS);
+      expect(await done).toEqual(unsentMemos(draft.id));
+    });
+
+    it("端末に書けた後、直した分を書けていないものは、書きかけとしてだけ数える", async () => {
+      server(answers());
+      silenceErrors();
+      const { signOut, draft, helpers } = await tabWriting("書けた");
+      helpers.failWrites();
+      draft.body = "書けない";
+      await idle();
+      const done = signOut();
+      await advanceClock(SIGN_OUT_WAIT_MS);
+      expect(await done).toEqual(onlyDrafts(draft.id));
+    });
+  });
 
   // サーバに伝えた後に見つかったものを確かめている間に、ほかのタブが 401 を受けて、サインインし直したとき
   describe("確かめの答えを待つ間に、ほかのタブでサインインし直されたら", () => {
@@ -423,7 +512,7 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     const { signOut, browser, session, syncNow, getAllMemos, helpers } = await load();
     await helpers.saveMemoSent(helpers.memo("a"));
 
-    const done = signOut({ confirmed: confirmed() });
+    const done = signOut({ confirmed: unsentMemos() });
     await idle();
     // ほかのタブは、サーバがこの端末を消した後に 401 を受け、サインインし直した
     browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });

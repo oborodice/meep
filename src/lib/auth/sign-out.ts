@@ -1,15 +1,16 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
-import { deleteDatabase, getOutbox } from "#shared/db";
+import { deleteDatabase, getDrafts, getOutbox } from "#shared/db";
 import { memos } from "../memos/memos.svelte";
 import { markOutdated, pauseSync, resumeSync, syncNow } from "../sync/sync";
 import { reloadPage } from "../reload";
-import { syncStatus } from "../sync/sync-status.svelte";
+import { countOutbox } from "../sync/sync-status.svelte";
 import { session } from "./session.svelte";
 
 // サインアウトの結果。ok のときは、画面を読み込み直している。
-// unsent は、送れていないものが残っている(消してよいかを確かめる。count はメモ・カテゴリの数で、画像だけなら 0。
-// ids は数えたものの ID(画像も含む。消してよいと確かめたら、signOut の confirmed に返す)。
+// unsent は、送れていないものか、書く欄の書きかけが残っている(消してよいかを確かめる。count は送れていないメモ・カテゴリの数、
+// images は送れていない画像があるか、drafts は書きかけの数(閉じたタブに残っているものも含む)。
+// ids は数えたものの ID(画像・書きかけも含む。消してよいと確かめたら、signOut の confirmed に返す)。
 // signedOutOnServer は、サーバに伝えた後に見つかった(サーバではサインアウトが済んでいる。keepUnsent を参照))。
 // signInRequired は、送る間にサーバが 401 を返し、サインイン画面になった(何も消さず、送れていないものはサインインし直したら送る)。
 // signedInElsewhere は、サーバに伝えた後に、ほかのタブでサインインし直された(何も消さず、同期を再開する)。
@@ -19,6 +20,8 @@ export type SignOutResult =
   | {
       kind: "unsent";
       count: number;
+      images: boolean;
+      drafts: number;
       ids: ReadonlySet<string>;
       // signIns は、サーバに伝える前の session.signInsElsewhere
       signedOutOnServer?: { signIns: number };
@@ -48,31 +51,34 @@ async function tellServer(): Promise<
 
 export type Unsent = Extract<SignOutResult, { kind: "unsent" }>;
 
-// 全てのタブの編集を端末に書き終えるのを待ってから、送れていないものを数える(残らなければ undefined)。
+// 全てのタブの編集を端末に書き終えるのを待ってから、送れていないものと書きかけを数える(残らなければ undefined)。
 // send なら、数える前に送信待ちを送る
 async function countUnsent({ send }: { send: boolean }): Promise<Unsent | undefined> {
   // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
-  // 書けなかった書き込み(メモ・カテゴリ)は、送信待ちにもないため、送れていないものとして足して数える
+  // 書けなかった書き込み(メモ・カテゴリ・書きかけ)は、送信待ちにもないため、送れていないものとして足して数える
   const failedWrites = await memos.saveAllTabs();
   if (send) await syncNow();
-  // 数え方(画像は数えない)は、同期の知らせと同じにする
-  await syncStatus.refresh();
   const outbox = await getOutbox();
-  const queued = new Set(outbox.map(({ id }) => id));
-  const unqueued = failedWrites.filter((id) => !queued.has(id));
-  if (outbox.length > 0 || unqueued.length > 0)
-    return {
-      kind: "unsent",
-      count: syncStatus.pending + unqueued.length,
-      ids: new Set([...queued, ...unqueued]),
-    };
-  return undefined;
+  const drafts = await getDrafts();
+  const stored = new Set([...outbox, ...drafts].map(({ id }) => id));
+  // 一度も書けていない書きかけも、ここに入る(メモと見分けられず、送れていないメモとして数える)
+  const unstored = failedWrites.filter((id) => !stored.has(id));
+  if (stored.size === 0 && unstored.length === 0) return undefined;
+  // 数え方(画像は数えない)は、同期の知らせと同じにする
+  const pending = countOutbox(outbox);
+  return {
+    kind: "unsent",
+    count: pending.ids.size + unstored.length,
+    images: pending.images,
+    drafts: drafts.length,
+    ids: new Set([...stored, ...unstored]),
+  };
 }
 
-// サインアウトする。サーバにこの端末を消してもらい、端末に保存したもの(メモ・カテゴリ・画像・送信待ち)を全部消して、
+// サインアウトする。サーバにこの端末を消してもらい、端末に保存したもの(メモ・カテゴリ・画像・送信待ち・書きかけ)を全部消して、
 // 画面を読み込み直す(画面が持っているメモも消え、サインイン画面から始まる)。
-// 先に送信待ちを送り、送れないものが残れば、消さずに unsent を返す(黙ってメモを消さないように)。
-// confirmed(利用者が消してよいと確かめた unsent)を渡すと、送れないものが残っていても消す。
+// 先に送信待ちを送り、送れないものか書きかけが残れば、消さずに unsent を返す(黙ってメモを消さないように)。
+// confirmed(利用者が消してよいと確かめた unsent)を渡すと、残っていても消す。
 // ただし、確かめていないものが増えていれば、消さずに unsent を返す(数が同じでも、確かめていないものまで消さないように)
 // 端末のデータを扱えなくても、投げずに failed を返す(押したボタンを、押せないままにしないように)
 export async function signOut({ confirmed }: { confirmed?: Unsent } = {}): Promise<SignOutResult> {
@@ -126,8 +132,8 @@ export async function signOut({ confirmed }: { confirmed?: Unsent } = {}): Promi
   return { kind: "ok" };
 }
 
-// サーバではサインアウトが済んだ後に、送れていないものが見つかり、消さないことにしたとき(signedOutOnServer の確かめをやめた)。
-// メモは消さずに残し、サインイン画面を出す(メモの画面は裏に残す。App.svelte)。送るにはサインインし直すしかないことを、
+// サーバではサインアウトが済んだ後に、送れていないもの・書きかけが見つかり、消さないことにしたとき(signedOutOnServer の確かめをやめた)。
+// どちらも消さずに残し、サインイン画面を出す(メモの画面は裏に残す。App.svelte)。送る・続きを書くにはサインインし直すしかないことを、
 // 画面で分かるようにするため。同期は止めたままにし、サインインし直したときに再開して送る(SignInForm.svelte)。
 // 確かめの答えを待つ間に、ほかのタブでサインインし直していたら、このタブもそのまま使えるため、同期を再開するだけにする
 // (サインイン画面にすると、ほかのタブの印まで EXPIRED に書き換え、読み込み直したタブがサインイン画面から始まるため)
