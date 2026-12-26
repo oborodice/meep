@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
-import { imageFile, nameOf, resizeByName } from "../../../test/images";
+import { imageFile, nameOf, resizeByName, resized } from "../../../test/images";
 import { Attachments } from "./attachments.svelte";
 import {
   ImageTooLargeError,
@@ -48,6 +48,18 @@ beforeEach(() => {
 function overLimit(n: number): string {
   return `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${n}枚は添付できませんでした。`;
 }
+
+it("端末に残しておいた画像を、ID のまま戻し、後から足せる。保存できなかったときは、名前なしで伝える", async () => {
+  const attachments = new Attachments();
+  attachments.restore([{ id: "i", ...resized("a") }]);
+  await attachments.add([imageFile("b")]);
+  expect(await names(attachments)).toEqual(["a", "b"]);
+  expect(attachments.items[0].id).toBe("i");
+  attachments.unsaved([attachments.images[0]]);
+  expect(attachments.errors).toEqual([
+    "画像: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。",
+  ]);
+});
 
 describe("足す", () => {
   it("選んだ順に溜め、続けて選ぶと後に足す", async () => {

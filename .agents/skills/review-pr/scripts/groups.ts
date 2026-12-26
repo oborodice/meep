@@ -18,7 +18,10 @@ const AUDIT_ONLY: Trigger[] = [];
 const COMPONENTS = "src/**/*.svelte";
 const MODULES = "src/**/*.ts";
 const STATES = "src/**/*.svelte.ts";
-const STORES = ["src/lib/memos/memos.svelte.ts", "src/lib/categories/categories.svelte.ts"];
+const STORES = [
+  "src/lib/memos/{memos,draft,drafts}.svelte.ts",
+  "src/lib/categories/categories.svelte.ts",
+];
 // 文字を打つ部品
 const TYPED_IN = [
   "src/lib/memos/MemoForm.svelte",

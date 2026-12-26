@@ -6,6 +6,7 @@ import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
 import { THEME_KEY } from "./lib/theme/theme";
+import { resetDrafts } from "./test/fake-drafts.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
 import { ALL, TRASH, categoryRoute } from "./lib/nav/routes";
@@ -29,7 +30,6 @@ import { NARROW, NARROWEST_WIDE, WIDE, WIDEST_NARROW, setViewport } from "./test
 import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
-import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
 import { overlaps } from "./test/overlaps";
 import { pressArea } from "./test/press-area";
 import { emulateTouchScreen, fakeTouchPointer } from "./test/touch";
@@ -41,6 +41,9 @@ vi.mock("./lib/categories/categories.svelte", async () => ({
 }));
 vi.mock("./lib/auth/session.svelte", async () => ({
   session: (await import("./test/fake-session.svelte")).fakeSession,
+}));
+vi.mock("./lib/memos/drafts.svelte", async () => ({
+  drafts: (await import("./test/fake-drafts.svelte")).fakeDrafts,
 }));
 vi.mock("./lib/memos/memos.svelte", async () => ({
   memos: (await import("./test/fake-memos.svelte")).fakeMemos,
@@ -74,6 +77,7 @@ beforeEach(() => {
   resetSession();
   resetRoute();
   resetMemos();
+  resetDrafts();
   resetCategories();
   resetSyncStatus();
 });
@@ -1200,54 +1204,6 @@ describe("カテゴリ", () => {
     fakeRoute.current = categoryRoute("c2");
     await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("仕事");
     await expect.element(memoInput).toHaveValue("");
-  });
-
-  // 何を渡すか・いつ渡すかは、MemoForm・CategoryPage のテストで確かめている。ここではつなぎ
-  describe("見ているカテゴリをほかで消されたとき", () => {
-    const moved = page.getByRole("status").getByText(MOVED_MESSAGE);
-    const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
-
-    beforeEach(() => {
-      fakeRoute.replace.mockImplementation((to) => (fakeRoute.current = to));
-      fakeRoute.current = categoryRoute("c1");
-    });
-
-    it("書きかけの本文・画像を、全てのメモの書く欄に移し、訳を読み上げ、入力欄を選ぶ", async () => {
-      await render(App);
-      await memoInput.fill("書きかけ");
-      await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [await png("a.png")]);
-      await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
-      await memoInput.click();
-      fakeCategories.list = [category("c2", "仕事")];
-      await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("全てのメモ");
-      await expect.element(memoInput).toHaveValue("書きかけ");
-      await expect.poll(() => thumbnails.all().length).toBe(1);
-      await expect.element(moved).toBeInTheDocument();
-      await expect.element(memoInput).toHaveFocus();
-    });
-
-    it("自分で消したときは、書きかけを移さず、訳も読まない(画面の名前を読む)", async () => {
-      await setViewport(WIDE);
-      fakeCategories.remove.mockImplementation((id: string) => {
-        fakeCategories.list = fakeCategories.list.filter((item) => item.id !== id);
-      });
-      await render(App);
-      await memoInput.fill("書きかけ");
-      await userEvent.click(page.getByRole("button", { name: "「買い物」を削除" }), {
-        force: true,
-      });
-      await page
-        .getByRole("dialog", { name: /を削除します/ })
-        .getByRole("button", { name: "削除" })
-        .click();
-      // 消したことと画面の名前は、別の囲みで、どちらも読む
-      await expect.element(page.getByRole("status").getByText("全てのメモ")).toBeInTheDocument();
-      await expect
-        .element(page.getByRole("status").getByText("カテゴリを削除しました。"))
-        .toBeInTheDocument();
-      await expect.element(memoInput).toHaveValue("");
-      await expect.element(moved).not.toBeInTheDocument();
-    });
   });
 });
 

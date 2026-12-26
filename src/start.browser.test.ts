@@ -4,9 +4,12 @@ import { page } from "vitest/browser";
 import { unmount } from "svelte";
 import { startSync } from "./lib/sync/sync";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
+import { fakeDrafts, resetDrafts } from "./test/fake-drafts.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { resetSession } from "./test/fake-session.svelte";
-import { resetRoute } from "./test/fake-route.svelte";
+import { category } from "#shared/test/categories";
+import { categoryRoute } from "./lib/nav/routes";
+import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { quietPeriod } from "./test/wait";
 import { start } from "./start";
@@ -15,6 +18,9 @@ import { start } from "./start";
 // vi.mock はファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
 vi.mock("./lib/auth/session.svelte", async () => ({
   session: (await import("./test/fake-session.svelte")).fakeSession,
+}));
+vi.mock("./lib/memos/drafts.svelte", async () => ({
+  drafts: (await import("./test/fake-drafts.svelte")).fakeDrafts,
 }));
 vi.mock("./lib/memos/memos.svelte", async () => ({
   memos: (await import("./test/fake-memos.svelte")).fakeMemos,
@@ -63,6 +69,7 @@ beforeEach(() => {
   resetSession();
   resetRoute();
   resetMemos();
+  resetDrafts();
   resetCategories();
   resetSyncStatus();
   storageIsPersisted(false);
@@ -77,8 +84,52 @@ it("画面を渡された所に出し、同期を始める", async () => {
 
 it("保存済みのメモとカテゴリを読み込む", async () => {
   startApp();
-  expect(fakeMemos.load).toHaveBeenCalledOnce();
+  await expect.poll(() => fakeMemos.load).toHaveBeenCalledOnce();
   expect(fakeCategories.load).toHaveBeenCalledOnce();
+});
+
+it("カテゴリの画面でも、カテゴリを読み終えて書く欄ができ、書きかけを引き取り終えてから、メモを読み込む", async () => {
+  const claimed = Promise.withResolvers<unknown>();
+  fakeDrafts.claimed.mockReturnValue(claimed.promise);
+  fakeRoute.current = categoryRoute("c1");
+  fakeCategories.loaded = false;
+  const loaded = Promise.withResolvers<void>();
+  startApp({
+    loadCategories: async () => {
+      await loaded.promise;
+      Object.assign(fakeCategories, { list: [category("c1", "買い物")], loaded: true });
+    },
+  });
+  await quietPeriod();
+  expect(fakeDrafts.claimed).not.toHaveBeenCalled();
+  loaded.resolve();
+  await expect.poll(() => fakeDrafts.claimed).toHaveBeenCalled();
+  expect(fakeDrafts.claim).toHaveBeenCalledBefore(fakeDrafts.claimed);
+  expect(fakeMemos.load).not.toHaveBeenCalled();
+  claimed.resolve(undefined);
+  await expect.poll(() => fakeMemos.load).toHaveBeenCalledOnce();
+});
+
+it("カテゴリを読み込めなくても、メモは読み込む", async () => {
+  silenceErrors();
+  startApp({
+    loadCategories: async () => {
+      throw new Error("IndexedDB is broken");
+    },
+  });
+  await expect.poll(() => fakeMemos.load).toHaveBeenCalledOnce();
+});
+
+it("メモは、書く欄が書きかけを引き取り終えてから読み込む(先に並べると、書きかけの高さだけ、後から下がるため)", async () => {
+  const claimed = Promise.withResolvers<unknown>();
+  fakeDrafts.claimed.mockReturnValueOnce(claimed.promise);
+  startApp();
+  await expect.element(memoInput).toBeInTheDocument();
+  await quietPeriod();
+  expect(fakeDrafts.claim).toHaveBeenCalledBefore(fakeDrafts.claimed);
+  expect(fakeMemos.load).not.toHaveBeenCalled();
+  claimed.resolve(undefined);
+  await expect.poll(() => fakeMemos.load).toHaveBeenCalledOnce();
 });
 
 it("読み込みが終わる前から、画面を出して書けるようにする(開いたらすぐ書けるように)", async () => {

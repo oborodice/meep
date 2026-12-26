@@ -4,10 +4,11 @@ import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import { memo } from "#shared/test/memo";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
+import { resetDrafts } from "../../test/fake-drafts.svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { ALL, categoryRoute } from "../nav/routes";
-import { takeDraft, takeMoved } from "./deleted-elsewhere";
+import { takeFormFocus, takeMoved } from "./deleted-elsewhere";
 import { quietPeriod } from "../../test/wait";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { focusStandIn } from "../../test/stand-in";
@@ -17,6 +18,9 @@ import CategoryPage from "./CategoryPage.svelte";
 // vi.mock はファイルの頭に移されて先に動くため、中で読み込む
 vi.mock("./categories.svelte", async () => ({
   categories: (await import("../../test/fake-categories.svelte")).fakeCategories,
+}));
+vi.mock("../memos/drafts.svelte", async () => ({
+  drafts: (await import("../../test/fake-drafts.svelte")).fakeDrafts,
 }));
 vi.mock("../memos/memos.svelte", async () => ({
   memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
@@ -34,9 +38,10 @@ const empty = page.getByText(
 beforeEach(() => {
   resetRoute();
   resetMemos();
+  resetDrafts();
   resetCategories();
   fakeCategories.list = [category("c1", "買い物")];
-  takeDraft();
+  takeFormFocus();
   takeMoved();
 });
 
@@ -57,7 +62,10 @@ it("書いたメモは、このカテゴリに入れる", async () => {
   await render(CategoryPage, { id: "c1" });
   await memoInput.fill("本文");
   await page.getByRole("button", { name: "追加" }).click();
-  expect(fakeMemos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", [], expect.any(Function));
+  expect(fakeMemos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", [], {
+    onUnsaved: expect.any(Function),
+    id: expect.any(String),
+  });
 });
 
 it("メモがなければ、書くとここに入ると伝える", async () => {
@@ -120,27 +128,27 @@ describe("開いている間にほかで消されたら、移った先に伝え�
     fakeRoute.current = categoryRoute("c1");
   });
 
-  it("書きかけを渡し、移った訳を読むよう伝える", async () => {
+  it("書いている途中で選んでいた所を渡し、移った訳を読むよう伝える", async () => {
     // 選んでいる書く欄ごと消すため(移った先の書く欄が選び直す)
     allowFocusLoss();
     await render(CategoryPage, { id: "c1" });
     await memoInput.fill("書きかけ");
     fakeCategories.list = [];
     await expect.element(memoInput).not.toBeInTheDocument();
-    expect(takeDraft()?.body).toBe("書きかけ");
+    expect(takeFormFocus()).toBe("text");
     expect(takeMoved()).toBe(true);
   });
 
-  it("書きかけが空でも、移った訳を読むよう伝える(勝手に移るため)", async () => {
+  it("書いている途中でなくても、移った訳を読むよう伝える(勝手に移るため)", async () => {
     await render(CategoryPage, { id: "c1" });
     await expect.element(memoInput).toBeInTheDocument();
     fakeCategories.list = [];
     await expect.element(memoInput).not.toBeInTheDocument();
-    expect(takeDraft()).toBeUndefined();
+    expect(takeFormFocus()).toBeUndefined();
     expect(takeMoved()).toBe(true);
   });
 
-  it("自分で消して、もう全てのメモに移っていたら、伝えない(書きかけは、そのカテゴリのものとして消す)", async () => {
+  it("自分で消して、もう全てのメモに移っていたら、伝えない", async () => {
     await render(CategoryPage, { id: "c1" });
     await memoInput.fill("書きかけ");
     // 自分で消すのは、サイドバーの確かめの画面から。選んでいる所は書く欄の外にある
@@ -148,7 +156,7 @@ describe("開いている間にほかで消されたら、移った先に伝え�
     fakeRoute.current = ALL;
     fakeCategories.list = [];
     await expect.element(memoInput).not.toBeInTheDocument();
-    expect(takeDraft()).toBeUndefined();
+    expect(takeFormFocus()).toBeUndefined();
     expect(takeMoved()).toBe(false);
   });
 });

@@ -62,6 +62,20 @@ type OutboxOp =
 // queuedAt は最初に積んだ時刻(ミリ秒)。送り終えるまで、積み直しても変えない(長く送れていないことに気付くため)
 export type OutboxEntry = OutboxOp & { id: string; token: string; queuedAt: number };
 
+// 書く欄の書きかけ(drafts.svelte.ts)。id は、追加したときにメモの ID になる(追加し終えた書きかけを、見分けて消すため。putMemo)。
+// owner は、書いているタブの印。付けた画像の中身は、メモの画像と同じ置き場所(images)に、別の ID で置く
+export type StoredDraft = {
+  id: string;
+  owner: string;
+  categoryId: string | null;
+  body: string;
+  images: MemoImage[];
+  updatedAt: number;
+};
+
+// 書きかけに付けた画像の、中身も合わせたもの
+export type DraftImage = MemoImage & Readonly<Record<ImageKind, Blob>>;
+
 interface MeepDB extends DBSchema {
   memos: {
     key: string;
@@ -79,14 +93,22 @@ interface MeepDB extends DBSchema {
     key: string;
     value: OutboxEntry;
   };
-  // 同期の状態。サーバからどの番号まで受け取ったかを、メモ・カテゴリごとに持つ(受け取る API が別のため)
+  // 同期の状態と、書きかけ。
+  // 同期の状態は、サーバからどの番号まで受け取ったか(数)を、メモ・カテゴリごとに持つ(受け取る API が別のため)。
+  // 書きかけは、置き場所を足すと版が上がって端末のデータが全部消えるため、ここに置く。
+  // 書きかけを知らない古い版は、同期の状態だけを名前で読むため、並んでいても困らない
   meta: {
-    key: SeqKey;
-    value: number;
+    key: SeqKey | DraftKey;
+    value: number | StoredDraft;
   };
 }
 
 type SeqKey = `${SyncedStore}Seq`;
+type DraftKey = `draft:${string}`;
+
+function draftKey(id: string): DraftKey {
+  return `draft:${id}`;
+}
 
 // 受け取った変更のうち、端末に反映したもの
 export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
@@ -151,7 +173,7 @@ export function reopenAfterYielding(): void {
   reopens = true;
 }
 
-// 付けた画像の中身を、バイト列に読み終えるまで(putImage)。読むのはトランザクションを作る前
+// 付けた画像の中身を、バイト列に読み終えるまで(readImages)。読むのはトランザクションを作る前
 // (作った後に待つと、その間にトランザクションが終わってしまうため)
 let imagesRead: Promise<unknown> = Promise.resolve();
 
@@ -266,7 +288,8 @@ export async function putReceivedImage(
 
 // サーバからどの番号まで受け取ったか(メモ・カテゴリごと。まだなら 0)
 export async function getSeq(store: SyncedStore): Promise<number> {
-  return (await (await connection()).get("meta", `${store}Seq`)) ?? 0;
+  // 名前から、入れる形を型で引けないため
+  return ((await (await connection()).get("meta", `${store}Seq`)) as number | undefined) ?? 0;
 }
 
 // サーバから一度でも受け取ったか。受け取ると、変更がなくても番号を覚えるため、番号が 0 のまま(何も作っていないアカウント)でも分かる
@@ -391,8 +414,8 @@ export const onQueued = queuedListeners.add;
 const writeFailedListeners = listeners<[OutboxStore]>();
 export const onWriteFailed = writeFailedListeners.add;
 
-// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち
-type WriteStores<S extends OutboxStore> = (S | "images" | "outbox")[];
+// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち・書きかけ(追加したら消すため)
+type WriteStores<S extends OutboxStore> = (S | "images" | "outbox" | "meta")[];
 type Store<S extends OutboxStore> = IDBPObjectStore<MeepDB, WriteStores<S>, S, "readwrite">;
 
 // 外れた画像を消すのに使う、同じトランザクションの中の置き場所(画像・送信待ち)
@@ -401,9 +424,9 @@ type ImageCleanupStores<T extends StoreNames<MeepDB>[]> = {
   outbox: IDBPObjectStore<MeepDB, T, "outbox", "readwrite">;
 };
 
-// メモに付いていた画像(before)のうち、次に付ける画像(next)にないものを、端末から消す(大きい画像とサムネイルの両方)。
+// メモ・書きかけに付いていた画像(before)のうち、次に付ける画像(next)にないものを、端末から消す(大きい画像とサムネイルの両方)。
 // まだ送っていなければ、送信待ちからも外す(どのメモにも付いていない画像を、サーバに送らないように)。
-// 1枚の画像は1つのメモにしか付かないため、ほかのメモを調べずに消してよい。
+// 1枚の画像は1つのメモ・書きかけにしか付かないため、ほかを調べずに消してよい。
 // 書き込みと同じトランザクションの中で呼ぶ(メモと画像の片方だけ変わらないように)
 async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
   { images, outbox }: ImageCleanupStores<T>,
@@ -420,6 +443,30 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
   );
 }
 
+// 書きかけを消すのに使う、同じトランザクションの中の置き場所(書きかけと、付けた画像)
+type DraftCleanupStores<T extends StoreNames<MeepDB>[]> = ImageCleanupStores<T> & {
+  meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">;
+};
+
+// 名前から、入れる形を型で引けないため、ここで形を決める(getSeq と同じ)
+async function getDraft<T extends StoreNames<MeepDB>[]>(
+  meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
+  id: string,
+): Promise<StoredDraft | undefined> {
+  return (await meta.get(draftKey(id))) as StoredDraft | undefined;
+}
+
+// 書きかけを、付けた画像と一緒に消す。なければ何もしない
+async function dropDraft<T extends StoreNames<MeepDB>[]>(
+  { meta, ...cleanup }: DraftCleanupStores<T>,
+  id: string,
+): Promise<void> {
+  const draft = await getDraft(meta, id);
+  if (!draft) return;
+  await dropRemovedImages(cleanup, draft.images, []);
+  await meta.delete(draftKey(id));
+}
+
 // メモ・カテゴリ・画像への書き込みと送信待ちへの積み込みを、1つのトランザクションで行う(片方だけ残らないように)。
 // op は、書き込みの結果(written)と、まだ送っていない前の送信待ち(current)から、送信待ちで何をするかを決める
 // (undefined なら積まない。何も書かなかったとき用で、送る処理にも知らせない)。
@@ -428,7 +475,7 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 function writeWithOutbox<S extends OutboxStore, R>(
   storeName: S,
   id: string,
-  write: (store: Store<S>, cleanup: ImageCleanupStores<WriteStores<S>>) => Promise<R>,
+  write: (store: Store<S>, cleanup: DraftCleanupStores<WriteStores<S>>) => Promise<R>,
   // 書く置き場所(storeName)と違う置き場所の送信待ちは、型チェックで弾く
   op: (
     written: R,
@@ -439,9 +486,9 @@ function writeWithOutbox<S extends OutboxStore, R>(
   const now = Date.now();
   return connection()
     .then((db) => {
-      const tx = db.transaction([storeName, "images", "outbox"], "readwrite");
+      const tx = db.transaction([storeName, "images", "outbox", "meta"], "readwrite");
       const outbox = tx.objectStore("outbox");
-      const cleanup = { images: tx.objectStore("images"), outbox };
+      const cleanup = { images: tx.objectStore("images"), outbox, meta: tx.objectStore("meta") };
       const queue = async () => {
         const [written, current] = await Promise.all([
           write(tx.objectStore(storeName), cleanup),
@@ -559,6 +606,8 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // 変えていない項目は今の行のまま残す(保存より先に、受け取りがほかの端末の変更を書いていても、古い値で戻さないように)。
 // 端末になければ、全部の項目を渡したとき(新しいメモ)だけ、メモをそのまま書く。一部の項目だけなら、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
+// 新しいメモなら、同じ ID の書きかけを一緒に消す(別々に書くと、間で閉じたときに、追加したメモが書きかけにも残って2つになるか、
+// どちらにも残らないため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
 // 返す Promise は、書いた行(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
 type PutMemoResult = { kind: "written"; memo: Memo } | { kind: "gone" } | { kind: "failed" };
@@ -575,6 +624,7 @@ export function putMemo(
       if (!before && MEMO_FIELDS.some((field) => !fields.includes(field))) return null;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
       await dropRemovedImages(cleanup, before?.images ?? [], next.images);
+      if (!before) await dropDraft(cleanup, memo.id);
       await memos.put(next);
       return { next, changed: changedFields(before, next) };
     },
@@ -589,7 +639,8 @@ export function putMemo(
   });
 }
 
-// メモを消す。付いていた画像も、端末から消す。返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
+// メモを消す。付いていた画像も、端末から消す。同じ ID の書きかけも消す(追加したメモを一度も書けないまま消したときに、書きかけに戻らないように)。
+// 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
 export async function deleteMemo(id: string): Promise<boolean> {
   const written = await writeWithOutbox(
     "memos",
@@ -597,6 +648,7 @@ export async function deleteMemo(id: string): Promise<boolean> {
     async (memos, cleanup) => {
       await dropRemovedImages(cleanup, (await memos.get(id))?.images ?? [], []);
       await memos.delete(id);
+      await dropDraft(cleanup, id);
       return true;
     },
     () => ({ store: "memos", op: "delete" }),
@@ -639,6 +691,22 @@ export async function deleteCategory(id: string): Promise<boolean> {
   return written === true;
 }
 
+// 書き込む前に、画像の中身を読み始める。後から呼んだ読み書き(メモの追加・書きかけの削除等)が、読む間に先に動かないようにする
+// (消した書きかけを書き戻す等)。connection() が読み終えるまで待つため、返す Promise をトランザクションの中で待ってもよい
+// (もう読み終えていて、待ってもトランザクションは終わらない)
+function readImages(
+  images: readonly ({ id: string } & Readonly<Record<ImageKind, Blob>>)[],
+): Promise<StoredImage[]> {
+  const stored = Promise.all(
+    images.flatMap((image) =>
+      IMAGE_KINDS.map((kind) => toStoredImage(image.id, kind, image[kind])),
+    ),
+  );
+  // 読めなくても、ほかの読み書きは止めない(失敗は、呼んだ側の書き込みで知らせる)。先に読み始めた画像は、待たせたままにする
+  imagesRead = Promise.allSettled([imagesRead, stored]);
+  return stored;
+}
+
 // 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
 // 画像は作った後に変えないため、同じ ID で2度呼ぶことは考えない。
 // 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
@@ -646,15 +714,82 @@ export async function putImage(
   id: string,
   images: Readonly<Record<ImageKind, Blob>>,
 ): Promise<boolean> {
-  const stored = Promise.all(IMAGE_KINDS.map((kind) => toStoredImage(id, kind, images[kind])));
-  // 読めなくても、ほかの読み書きは止めない(失敗は、下の書き込みで知らせる)
-  imagesRead = Promise.all([imagesRead, stored]).catch(() => undefined);
+  const stored = readImages([{ id, ...images }]);
   const written = await writeWithOutbox(
     "images",
     id,
-    // connection() が読み終えるまで待つため、ここではもう読み終えている(待ってもトランザクションは終わらない)
     async (store) => Promise.all((await stored).map((image) => store.put(image))),
     () => ({ store: "images", op: "put" }),
   );
   return written !== undefined;
+}
+
+// 書きかけを保存する。前に付いていて外れた画像は消す。added は、まだ保存していない画像。
+// 送信待ちには積まない(追加するまでは、この端末だけのもの)。
+// 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
+export function putDraft(draft: StoredDraft, added: readonly DraftImage[]): Promise<boolean> {
+  const stored = readImages(added);
+  return writeDraft(async ({ meta, ...cleanup }) => {
+    const before = await getDraft(meta, draft.id);
+    await dropRemovedImages(cleanup, before?.images ?? [], draft.images);
+    await Promise.all((await stored).map((image) => cleanup.images.put(image)));
+    await meta.put(draft, draftKey(draft.id));
+  });
+}
+
+// 書きかけを消す(空にしたとき)。返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
+export function deleteDraft(id: string): Promise<boolean> {
+  return writeDraft((stores) => dropDraft(stores, id));
+}
+
+async function writeDraft(
+  write: (stores: DraftCleanupStores<("meta" | "images" | "outbox")[]>) => Promise<void>,
+): Promise<boolean> {
+  try {
+    const tx = (await connection()).transaction(["meta", "images", "outbox"], "readwrite");
+    const stores = {
+      meta: tx.objectStore("meta"),
+      images: tx.objectStore("images"),
+      outbox: tx.objectStore("outbox"),
+    };
+    await untilDone(tx, () => write(stores));
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
+
+// 端末にある書きかけ(どのタブのものも)
+export async function getDrafts(): Promise<StoredDraft[]> {
+  const keys = IDBKeyRange.bound(draftKey(""), draftKey("\uffff"));
+  return (await (await connection()).getAll("meta", keys)) as StoredDraft[];
+}
+
+// 書きかけを、前のタブ(draft.owner)から引き取り、付けた画像の中身と一緒に返す。
+// 読んだ後に、ほかのタブが引き取った・なくなったなら undefined
+export async function takeOverDraft(
+  draft: StoredDraft,
+  owner: string,
+): Promise<{ draft: StoredDraft; images: DraftImage[] } | undefined> {
+  const tx = (await connection()).transaction(["meta", "images"], "readwrite");
+  const meta = tx.objectStore("meta");
+  const images = tx.objectStore("images");
+  return untilDone(tx, async () => {
+    const current = await getDraft(meta, draft.id);
+    if (current?.owner !== draft.owner) return undefined;
+    const taken = { ...current, owner };
+    await meta.put(taken, draftKey(draft.id));
+    const read = await Promise.all(
+      current.images.map(async (image) => {
+        const [large, thumb] = await Promise.all(
+          IMAGE_KINDS.map((kind) => images.get([image.id, kind])),
+        );
+        return large && thumb
+          ? [{ ...image, large: fromStoredImage(large), thumb: fromStoredImage(thumb) }]
+          : [];
+      }),
+    );
+    return { draft: taken, images: read.flat() };
+  });
 }

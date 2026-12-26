@@ -179,7 +179,7 @@ describe("画像を付けて書く", () => {
     helpers.failNextWrite();
     const images = [resized("a"), resized("b")];
     const onUnsaved = vi.fn();
-    memos.add("本文", null, images, onUnsaved);
+    memos.add("本文", null, images, { onUnsaved });
 
     await idle();
     expect(onUnsaved).toHaveBeenCalledExactlyOnceWith([images[0]]);

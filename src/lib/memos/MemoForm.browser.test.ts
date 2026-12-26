@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { silenceErrors } from "#shared/test/console";
 import { render } from "vitest-browser-svelte";
 import { hasSelectedFrame, lineColor } from "../../test/color";
 import { MAX_BODY_LENGTH, spokenLengthLabel } from "#shared/memo";
@@ -8,18 +9,20 @@ import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { imageFile, nameOf, png, resizeByName, resized } from "../../test/images";
-import { REAL_RESIZE_WAIT } from "../../test/wait";
+import { quietPeriod, REAL_RESIZE_WAIT } from "../../test/wait";
 import { spacing } from "../../test/spacing";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "./memos.svelte";
 import { hasFinePointer } from "../focus/pointer";
 import { focusStandIn } from "../../test/stand-in";
-import { allowFocusLoss } from "../../test/focus-guard";
 import Announcer from "../ui/Announcer.svelte";
 import { expectAnnounced } from "../../test/announced";
-import { leaveDeletedCategory, takeDraft } from "../categories/deleted-elsewhere";
-import { Attachments } from "../images/attach/attachments.svelte";
+import { leaveDeletedCategory, takeFormFocus } from "../categories/deleted-elsewhere";
+import { category } from "#shared/test/categories";
+import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
+import { fakeDrafts, resetDrafts } from "../../test/fake-drafts.svelte";
+import { Draft } from "./draft.svelte";
 import { memo } from "#shared/test/memo";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
@@ -28,6 +31,13 @@ vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("./memos.svelte", () => ({ memos: { add: vi.fn() } }));
+// 書きかけの置き場所。画面を移る・読み込み直すと戻ることは、drafts の結合テストで確かめている
+vi.mock("./drafts.svelte", async () => ({
+  drafts: (await import("../../test/fake-drafts.svelte")).fakeDrafts,
+}));
+vi.mock("../categories/categories.svelte", async () => ({
+  categories: (await import("../../test/fake-categories.svelte")).fakeCategories,
+}));
 // 画像を付ける決まり(上限・付けられないとき・URL の片付け等)は、Attachments のテストで確かめている。ここでは書く欄とのつなぎを確かめる。
 // 画像を縮める処理を見張る。ふだんは本物のまま動き、縮め終わるのを待たせる・すぐ返すときだけ差し替える
 vi.mock("../images/resize", { spy: true });
@@ -64,6 +74,14 @@ async function addedNames(): Promise<string[]> {
   return Promise.all(images!.map(nameOf));
 }
 
+// 本文だけのメモを、このカテゴリに1度だけ追加したか
+function expectAdded(body: string, categoryId: string | null) {
+  expect(memos.add).toHaveBeenCalledExactlyOnceWith(body, categoryId, [], {
+    onUnsaved: expect.any(Function),
+    id: expect.any(String),
+  });
+}
+
 function textarea(): HTMLTextAreaElement {
   return input.element() as HTMLTextAreaElement;
 }
@@ -74,6 +92,8 @@ function pressEnterWith(modifier: string) {
 }
 
 beforeEach(() => {
+  resetDrafts();
+  resetCategories();
   vi.mocked(hasFinePointer).mockReturnValue(true);
 });
 
@@ -149,7 +169,7 @@ describe("追加する", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, [], expect.any(Function));
+    expectAdded("本文", null);
     await expect.element(input).toHaveValue("");
     await expect.element(input).toHaveFocus();
   });
@@ -182,7 +202,7 @@ describe("追加する", () => {
     await render(MemoForm, { categoryId: "c1" });
     await userEvent.fill(input, "本文");
     await userEvent.click(addButton);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", "c1", [], expect.any(Function));
+    expectAdded("本文", "c1");
   });
 
   // 読み上げの囲み(見せない・入れ直す・消すまでの時間)は、Announcer のテストで確かめている
@@ -217,7 +237,7 @@ describe("追加する", () => {
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await pressEnterWith(modifier);
-    expect(memos.add).toHaveBeenCalledExactlyOnceWith("本文", null, [], expect.any(Function));
+    expectAdded("本文", null);
   });
 
   it("Enter だけなら、改行し、追加しない", async () => {
@@ -494,120 +514,240 @@ describe("画像を添付", () => {
     await userEvent.upload(fileInput, [imageFile("a.png"), imageFile("b.png")]);
     await expect.poll(() => thumbnails.all().length).toBe(2);
     await userEvent.click(addButton);
-    const [, , images, onUnsaved] = vi.mocked(memos.add).mock.lastCall!;
-    onUnsaved!([images![1]]);
+    const [, , images, options] = vi.mocked(memos.add).mock.lastCall!;
+    options!.onUnsaved!([images![1]]);
     // 知らせの文は attachments のテストで確かめている。ここは、保存できなかった画像の名前を伝えているか
     await expect.element(imageErrors).toBeInTheDocument();
     expect(imageErrors.element().textContent).toContain("b.png");
     expect(imageErrors.element().textContent).not.toContain("a.png");
   });
+});
 
-  it("書く欄が消えたら、付けた画像のサムネイルの URL を片付ける", async () => {
-    // 選んでいる書く欄ごと消すため
-    allowFocusLoss();
-    resizeQuickly();
-    const revoked = vi.spyOn(URL, "revokeObjectURL");
-    const { unmount } = await render(MemoForm);
-    await userEvent.upload(fileInput, [await png("a")]);
+// 本文と、画像1枚の書きかけ
+function draftOf(body: string, image: string): Draft {
+  const draft = new Draft(null);
+  draft.body = body;
+  draft.attachments.restore([{ id: image, ...resized(image) }]);
+  return draft;
+}
+
+describe("書きかけ", () => {
+  it("この画面の書きかけの続きから始め、取り消しの履歴は持ち越さない", async () => {
+    fakeDrafts.open.mockReturnValueOnce(draftOf("一行目\n二行目\n三行目", "a"));
+    await render(MemoForm, { categoryId: "c1" });
+    expect(fakeDrafts.open).toHaveBeenCalledExactlyOnceWith("c1");
+    await expect.element(input).toHaveValue("一行目\n二行目\n三行目");
     await expect.poll(() => thumbnails.all().length).toBe(1);
-    const { src } = thumbnails.element() as HTMLImageElement;
+    await expect.element(page.getByRole("button", { name: "取り消し" })).toBeDisabled();
+    // 続きがあれば、ほかのタブが残したものは引き取らない
+    expect(fakeDrafts.claim).not.toHaveBeenCalled();
+  });
+
+  it("追加したら、書きかけの ID をメモの ID にし、書きかけを空にする", async () => {
+    const draft = draftOf("本文", "a");
+    const { id } = draft;
+    fakeDrafts.open.mockReturnValueOnce(draft);
+    await render(MemoForm);
+    await userEvent.click(addButton);
+    expect(vi.mocked(memos.add).mock.lastCall![3]?.id).toBe(id);
+    expect(fakeDrafts.added).toHaveBeenCalledExactlyOnceWith(draft);
+    await expect.element(input).toHaveValue("");
+  });
+
+  it("書く欄が消えたら、書きかけを閉じる(空なら片付けるように)", async () => {
+    const draft = draftOf("本文", "a");
+    fakeDrafts.open.mockReturnValueOnce(draft);
+    const { unmount } = await render(MemoForm, { focusOnOpen: false });
     unmount();
-    expect(revoked).toHaveBeenCalledExactlyOnceWith(src);
+    expect(fakeDrafts.close).toHaveBeenCalledExactlyOnceWith(draft);
+  });
+
+  it("空なら、閉じたタブが残した書きかけを引き取り(空の方は片付ける)、本文の高さに合わせる", async () => {
+    const blank = new Draft("c1");
+    fakeDrafts.open.mockReturnValueOnce(blank);
+    fakeDrafts.claim.mockResolvedValueOnce(draftOf("行\n".repeat(10), "a"));
+    await render(MemoForm, { categoryId: "c1" });
+    await expect.element(input).toHaveValue("行\n".repeat(10));
+    expect(fakeDrafts.claim).toHaveBeenCalledExactlyOnceWith("c1", undefined);
+    expect(fakeDrafts.close).toHaveBeenCalledExactlyOnceWith(blank);
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await expect.poll(() => textarea().clientHeight).toBe(textarea().scrollHeight);
+    await expect.element(input).toHaveFocus();
+    await expect.element(page.getByRole("button", { name: "取り消し" })).toBeDisabled();
+  });
+
+  it("追加した後は空のままにし、ほかの書きかけをすぐには出さない(追加したメモと間違えないように)", async () => {
+    fakeDrafts.open.mockReturnValueOnce(draftOf("本文", "a"));
+    fakeDrafts.claim.mockResolvedValue(draftOf("残っていた", "b"));
+    await render(MemoForm);
+    await userEvent.click(addButton);
+    await quietPeriod();
+    await expect.element(input).toHaveValue("");
+    expect(fakeDrafts.claim).not.toHaveBeenCalled();
+  });
+
+  it("引き取るものが、もう出している書きかけなら(付けられなかった画像の知らせだけがある)、そのまま出しておく", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new Error("broken"));
+    silenceErrors();
+    const draft = new Draft(null);
+    await draft.attachments.add([imageFile("a.png")]);
+    fakeDrafts.open.mockReturnValueOnce(draft);
+    fakeDrafts.claim.mockResolvedValue(draft);
+    await render(MemoForm);
+    await quietPeriod();
+    await expect.element(imageErrors).toBeInTheDocument();
+  });
+
+  // 高さを合わせる入力欄がなくて投げれば、テストの実行が失敗する
+  it("引き取る間に書く欄が消えても、エラーにしない", async () => {
+    const { promise, resolve } = Promise.withResolvers<Draft>();
+    fakeDrafts.claim.mockReturnValueOnce(promise);
+    const { unmount } = await render(MemoForm);
+    unmount();
+    resolve(draftOf("残っていた", "a"));
+    await quietPeriod();
+  });
+
+  it("引き取る間に打ち始めていたら、打った方を残す", async () => {
+    const { promise, resolve } = Promise.withResolvers<Draft>();
+    fakeDrafts.claim.mockReturnValueOnce(promise);
+    await render(MemoForm);
+    await userEvent.type(input, "打った");
+    resolve(draftOf("残っていた", "a"));
+    await quietPeriod();
+    await expect.element(input).toHaveValue("打った");
+    expect(thumbnails.all()).toHaveLength(0);
+  });
+
+  it("引き取る間に画像を付け始めていたら、縮めている途中でも、付けた方を残す", async () => {
+    const claiming = Promise.withResolvers<Draft>();
+    const resizing = Promise.withResolvers<ResizedImage>();
+    fakeDrafts.claim.mockReturnValueOnce(claiming.promise);
+    vi.mocked(resizeImage).mockReturnValueOnce(resizing.promise);
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [await png("b")]);
+    claiming.resolve(draftOf("残っていた", "a"));
+    await quietPeriod();
+    resizing.resolve(resized("b"));
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await expect.element(input).toHaveValue("");
+  });
+
+  it("続きの書きかけが、画像を縮めている途中だけでも、ほかのものは引き取らない", async () => {
+    vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
+    const draft = new Draft(null);
+    void draft.attachments.add([await png("a")]);
+    fakeDrafts.open.mockReturnValueOnce(draft);
+    await render(MemoForm);
+    await quietPeriod();
+    expect(fakeDrafts.claim).not.toHaveBeenCalled();
+  });
+
+  it("カテゴリを読み終えるのを待たずに引き取る(打ち始める前に出すため)", async () => {
+    fakeCategories.loaded = false;
+    fakeDrafts.claim.mockResolvedValueOnce(draftOf("残っていた", "a"));
+    await render(MemoForm);
+    await expect.element(input).toHaveValue("残っていた");
+  });
+
+  it("引き取るものがなければ、カテゴリを読み終えたときに、もう一度引き取る(消えたカテゴリのものか、やっと分かるため)", async () => {
+    fakeCategories.loaded = false;
+    await render(MemoForm);
+    await expect.poll(() => fakeDrafts.claim).toHaveBeenCalledOnce();
+    fakeDrafts.claim.mockResolvedValueOnce(draftOf("残っていた", "a"));
+    fakeCategories.loaded = true;
+    await expect.element(input).toHaveValue("残っていた");
+  });
+
+  it("サーバのカテゴリを初めて受け取ったときも、もう一度引き取る(消えたカテゴリのものか、やっと分かるため)", async () => {
+    fakeCategories.received = false;
+    await render(MemoForm);
+    await expect.poll(() => fakeDrafts.claim).toHaveBeenCalledOnce();
+    fakeDrafts.claim.mockResolvedValueOnce(draftOf("残っていた", "a"));
+    fakeCategories.received = true;
+    await expect.element(input).toHaveValue("残っていた");
+  });
+
+  it("引き取る間にカテゴリが消えても、引き取ったものを出す", async () => {
+    const { promise, resolve } = Promise.withResolvers<Draft>();
+    fakeDrafts.claim.mockReturnValueOnce(promise);
+    fakeCategories.list = [category("c1", "買い物")];
+    await render(MemoForm);
+    fakeCategories.list = [];
+    fakeCategories.removed += 1;
+    await expect.poll(() => fakeDrafts.claim).toHaveBeenCalledTimes(2);
+    resolve(draftOf("残っていた", "a"));
+    await expect.element(input).toHaveValue("残っていた");
+  });
+
+  it("開いた後にカテゴリが足されただけなら、引き取らない(書こうとしている欄に、関わりのない書きかけが急に出ないように)", async () => {
+    await render(MemoForm);
+    await expect.poll(() => fakeDrafts.claim).toHaveBeenCalledOnce();
+    fakeCategories.list = [category("c1", "買い物")];
+    await quietPeriod();
+    expect(fakeDrafts.claim).toHaveBeenCalledOnce();
+  });
+
+  it("開いた後にカテゴリが消えたら、もう一度引き取る(そのカテゴリの書きかけが、全てのメモに移るため)", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
+    await render(MemoForm);
+    await expect.poll(() => fakeDrafts.claim).toHaveBeenCalledOnce();
+    fakeDrafts.claim.mockResolvedValueOnce(draftOf("残っていた", "a"));
+    fakeCategories.list = [];
+    fakeCategories.removed += 1;
+    await expect.element(input).toHaveValue("残っていた");
+    // 前からあった、全てのメモの書きかけは引き取らない
+    expect(fakeDrafts.claim).toHaveBeenLastCalledWith(null, { moved: true });
   });
 });
 
 // 見ていたカテゴリがほかで消されて、全てのメモに移るとき(渡し方は deleted-elsewhere のテスト、いつ渡すかは CategoryPage のテストで確かめている)
-describe("カテゴリが消されて、書きかけを渡すとき", () => {
+describe("書いている途中で選んでいる所", () => {
   beforeEach(() => {
-    takeDraft();
+    takeFormFocus();
   });
 
-  it("空なら、渡さない", async () => {
+  it("書きかけが空なら、入力欄を選んでいても、ないと答える", async () => {
     const { component } = await render(MemoForm, { categoryId: "c1" });
-    expect(component.handOver()).toBeUndefined();
+    await expect.element(input).toHaveFocus();
+    expect(component.handOverFocus()).toBeUndefined();
   });
 
-  it("本文・画像と、書く欄を選んでいたかを渡し、消えても画像は片付けない(受け取る書く欄が使うため)", async () => {
-    // 選んでいる書く欄ごと消すため(移った先の書く欄が選び直すのは、App のテストで確かめている)
-    allowFocusLoss();
-    resizeQuickly();
-    const revoked = vi.spyOn(URL, "revokeObjectURL");
-    const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+  it("縮めている途中の画像だけでも、書いている途中とみなす", async () => {
+    vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
+    const { component } = await render(MemoForm, { categoryId: "c1" });
+    await userEvent.upload(fileInput, [await png("a")]);
+    (textarea() as HTMLElement).focus();
+    expect(component.handOverFocus()).toBe("text");
+  });
+
+  it("書く欄を選んでいなければ、ないと答える", async () => {
+    const { component } = await render(MemoForm, { categoryId: "c1" });
     await input.fill("書きかけ");
-    await userEvent.upload(fileInput, [await png("a")]);
-    await expect.poll(() => thumbnails.all().length).toBe(1);
-    const draft = component.handOver()!;
-    expect(draft.body).toBe("書きかけ");
-    expect(draft.focused).toBe("text");
-    expect(await Promise.all(draft.attachments.images.map(nameOf))).toEqual(["a"]);
-    unmount();
-    expect(revoked).not.toHaveBeenCalled();
-    draft.attachments.dispose();
-  });
-
-  it("縮めている途中の画像だけでも渡し、縮め終えた画像は、受け取った書く欄に出る", async () => {
-    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
-    vi.mocked(resizeImage).mockReturnValue(promise);
-    const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
-    await userEvent.upload(fileInput, [await png("a")]);
-    leaveDeletedCategory(component.handOver());
-    unmount();
-    await render(MemoForm);
-    finish(resized("a"));
-    await expect.poll(() => thumbnails.all().length).toBe(1);
-    await userEvent.click(addButton);
-    expect(await addedNames()).toEqual(["a"]);
+    focusStandIn();
+    expect(component.handOverFocus()).toBeUndefined();
   });
 
   it.each([
     ["入力欄を選んでいたなら(キーボードが出ている)、入力欄", input, input],
     ["ボタンを選んでいたなら、「画像を添付」(キーボードが出るため)", addButton, attachButton],
-  ])("スマホで、%sを、受け取った書く欄で選ぶ", async (_, before, after) => {
+  ])("スマホで、%sを、移った先の書く欄で選ぶ", async (_, before, after) => {
     vi.mocked(hasFinePointer).mockReturnValue(false);
     const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
     await input.fill("書きかけ");
     (before.element() as HTMLElement).focus();
-    leaveDeletedCategory(component.handOver());
+    leaveDeletedCategory(component.handOverFocus());
     unmount();
     await render(MemoForm, { focusOnOpen: false });
-    await expect.element(input).toHaveValue("書きかけ");
     await expect.element(after).toHaveFocus();
-  });
-
-  it("書く欄を選んでいなかったなら、選んでいなかったと渡す", async () => {
-    const { component } = await render(MemoForm, { categoryId: "c1" });
-    await input.fill("書きかけ");
-    focusStandIn();
-    expect(component.handOver()!.focused).toBe(false);
-  });
-
-  it("全てのメモの書く欄は、渡された本文・画像を続け、選んでいたなら、スマホでも入力欄を選ぶ。取り消しの履歴は持ち越さない", async () => {
-    vi.mocked(hasFinePointer).mockReturnValue(false);
-    resizeQuickly();
-    const attachments = new Attachments();
-    await attachments.add([await png("a")]);
-    leaveDeletedCategory({ body: "書きかけ", attachments, focused: "text" });
-    await render(MemoForm, { focusOnOpen: false });
-    await expect.element(input).toHaveValue("書きかけ");
-    await expect.element(input).toHaveFocus();
-    await expect.poll(() => thumbnails.all().length).toBe(1);
-    await expect.element(page.getByRole("button", { name: "取り消し" })).toBeDisabled();
-    expect(takeDraft()).toBeUndefined();
-  });
-
-  it("選んでいなかったなら、入力欄を選ばない", async () => {
-    leaveDeletedCategory({ body: "書きかけ", attachments: new Attachments(), focused: false });
-    await render(MemoForm, { focusOnOpen: false });
-    await expect.element(input).toHaveValue("書きかけ");
-    await expect.element(input).not.toHaveFocus();
+    expect(takeFormFocus()).toBeUndefined();
   });
 
   it("カテゴリの書く欄は、受け取らない(全てのメモに移ったときだけ続ける)", async () => {
-    const attachments = new Attachments();
-    leaveDeletedCategory({ body: "書きかけ", attachments, focused: false });
-    await render(MemoForm, { categoryId: "c2" });
-    await expect.element(input).toHaveValue("");
-    expect(takeDraft()?.attachments).toBe(attachments);
+    leaveDeletedCategory("text");
+    await render(MemoForm, { categoryId: "c2", focusOnOpen: false });
+    await expect.element(input).not.toHaveFocus();
+    expect(takeFormFocus()).toBe("text");
   });
 });
 

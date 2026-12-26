@@ -22,14 +22,15 @@
     if (missing) route.replace(ALL);
   });
 
-  // 開いている間にほかで消されたら、書きかけを全てのメモの書く欄に渡し、移った訳を読み上げる(deleted-elsewhere.ts)。
-  // 書く欄がないとき(ないカテゴリを開いた)・自分で消して、もう全てのメモに移っているときは渡さない。
-  // 中身(書く欄・カード)を選んでいたなら、移った先の見出しを選ぶ(書きかけを渡したなら、書く欄が選び直す)。
+  // 開いている間にほかで消されたら、選んでいた所を全てのメモの書く欄に渡し、移った訳を読み上げる(deleted-elsewhere.ts)。
+  // 書きかけは、渡さなくても全てのメモの書く欄に出る(drafts.svelte.ts)。
+  // 書く欄がないとき(ないカテゴリを開いた)・自分で消して、もう全てのメモに移っているときは伝えない。
+  // 中身(書く欄・カード)を選んでいたなら、移った先の見出しを選ぶ(書いている途中だったなら、書く欄が選び直す)。
   // 消える前(画面を書き換える前)に確かめる
   let form: MemoForm | undefined = $state();
   $effect.pre(() => {
     if (!missing) return;
-    if (form && route.is(categoryRoute(id))) leaveDeletedCategory(form.handOver());
+    if (form && route.is(categoryRoute(id))) leaveDeletedCategory(form.handOverFocus());
     if (document.querySelector("main")?.contains(document.activeElement)) void focusIfLost();
   });
 </script>

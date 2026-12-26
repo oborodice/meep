@@ -1,3 +1,4 @@
+import type { DraftImage } from "#shared/db";
 import { MAX_IMAGES } from "#shared/image";
 import {
   ImageTooLargeError,
@@ -6,11 +7,11 @@ import {
   type ResizedImage,
 } from "../resize";
 
-// 添付する画像(縮めたもの)と、サムネイルを出すための URL(ページの中だけで使う)
-type Attachment = { readonly image: ResizedImage; readonly url: string };
+// 添付する画像(縮めたもの)と、端末に書きかけとして残すときの ID(drafts.svelte.ts)・サムネイルを出すための URL(ページの中だけで使う)
+type Attachment = { readonly id: string; readonly image: ResizedImage; readonly url: string };
 
-// メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書く欄・カード1つごとに1つ作る。
-// サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。使い終えたら(書く欄・カードが消えるとき)、dispose を呼ぶ
+// メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書きかけ・カード1つごとに1つ作る。
+// サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。使い終えたら(空の書きかけを片付けるとき・カードが消えるとき)、dispose を呼ぶ
 export class Attachments {
   // もうメモに付いている枚数(カードで付け足すとき)。上限の枚数は、これと合わせて数える
   #attached: () => number;
@@ -89,11 +90,20 @@ export class Attachments {
         const image = await resizeImage(file);
         if (this.#disposed) return;
         this.#names.set(image.large, file.name);
-        this.#items.push({ image, url: URL.createObjectURL(image.thumb) });
+        this.#push(crypto.randomUUID(), image);
       } catch (error) {
         this.#errors.push(errorMessage(file, error));
       }
     }
+  }
+
+  #push(id: string, image: ResizedImage): void {
+    this.#items.push({ id, image, url: URL.createObjectURL(image.thumb) });
+  }
+
+  // 端末に残しておいた書きかけの画像を戻す(元のファイルの名前は残していない)
+  restore(images: readonly DraftImage[]): void {
+    for (const { id, ...image } of images) this.#push(id, image);
   }
 
   remove(i: number): void {
@@ -114,7 +124,7 @@ export class Attachments {
     if (this.#disposed) return;
     for (const image of images)
       this.#errors.push(
-        `${this.#names.get(image.large)}: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。`,
+        `${this.#names.get(image.large) ?? "画像"}: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。`,
       );
   };
 
@@ -124,7 +134,7 @@ export class Attachments {
     this.#errors = [];
   }
 
-  // 使い終えた(書く欄が消えるとき)。付けた画像を片付け、縮めている途中の画像も足さない
+  // 使い終えた(空の書きかけを片付けるとき・カードが消えるとき)。付けた画像を片付け、縮めている途中の画像も足さない
   dispose(): void {
     this.#disposed = true;
     this.clear();

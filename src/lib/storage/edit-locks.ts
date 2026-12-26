@@ -1,13 +1,13 @@
-// サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモ・カテゴリがあれば、待つのをやめて伝える(waitForEditsInAllTabs)
+// サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモ・カテゴリ・書きかけがあれば、待つのをやめて伝える(waitForEditsInAllTabs)
 export const SIGN_OUT_WAIT_MS = 10_000;
 
 // 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック。サインアウトは排他で取り、
-// 全てのタブの編集が送信待ちに積まれるのを待つ(waitForEditsInAllTabs)。知らせで頼んで返事を待つのでは、
+// 全てのタブの編集が端末に書き終わるのを待つ(waitForEditsInAllTabs)。知らせで頼んで返事を待つのでは、
 // タブがいくつあるか分からず、時間で区切るしかないため、ロックにする
 const EDITS_LOCK = "meep-pending-edits";
-// 書けずに書き直しを待っている書き込みがあるメモ・カテゴリが、ID ごとに共有で持つロック(名前の後ろに ID を付ける)。
+// 書けずに書き直しを待っている書き込みがあるメモ・カテゴリ・書きかけが、ID ごとに共有で持つロック(名前の後ろに ID を付ける)。
 // サインアウトが待ちきれないときに、全てのタブの分を数えるため(ロックは、どのタブが持っているものも一覧で読める)。
-// メモとカテゴリの ID は重ならず、サインアウトは、どちらも送れていないものとして同じに数えるため、名前を分けない
+// これらの ID は重ならず(書きかけは、追加するとその ID のメモになる)、サインアウトは、どれも送れていないものとして同じに数えるため、名前を分けない
 const FAILED_WRITE_LOCK = "meep-failed-write:";
 
 // 持っている共有のロックと、外す関数(持ち手ごと)
@@ -45,14 +45,14 @@ export function onFailedWritesChanged(listener: (failing: boolean) => void): voi
   failedWritesListeners.push(listener);
 }
 
-// そのメモ・カテゴリに、書けずに書き直しを待っている書き込みがあるか
+// そのメモ・カテゴリ・書きかけに、書けずに書き直しを待っている書き込みがあるか
 export function setWriteFailed(id: string, failed: boolean): void {
   holdSharedLock(FAILED_WRITE_LOCK + id, failed);
   const failing = [...held.keys()].some((name) => name.startsWith(FAILED_WRITE_LOCK));
   for (const listener of failedWritesListeners) listener(failing);
 }
 
-// 全てのタブで、書けずに書き直しを待っている書き込みがあるメモ・カテゴリの ID
+// 全てのタブで、書けずに書き直しを待っている書き込みがあるメモ・カテゴリ・書きかけの ID
 async function failedWritesInAllTabs(): Promise<string[]> {
   const { held = [] } = await navigator.locks.query();
   const ids = held.flatMap(({ name }) =>
@@ -92,7 +92,7 @@ async function editsSavedWithin(ms: number): Promise<boolean> {
 
 // 全てのタブで、編集を書き終えるまで待つ。書き終えたら空を返す。
 // しばらく待っても、書けずに書き直しを待っている編集があれば(容量の不足等)、待つのをやめて、
-// そのメモ・カテゴリの ID を返す(全てのタブの分。書けるまで待ち続けると、サインアウトが終わらないため)。
+// そのメモ・カテゴリ・書きかけの ID を返す(全てのタブの分。書けるまで待ち続けると、サインアウトが終わらないため)。
 // 書けていない編集がなく、打ち続けている等で待ちきれないだけなら、待ち続ける
 export async function waitForEditsInAllTabs(): Promise<string[]> {
   for (;;) {
