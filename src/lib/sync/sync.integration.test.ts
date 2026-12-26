@@ -1048,6 +1048,24 @@ describe("新しい版に端末の保存を譲ったとき", () => {
     expect(syncStatus.outdated).toBe(true);
   });
 
+  it("書けていないものがあれば、書き直しをやめた後も、書けていないままと伝える", async () => {
+    server(answers());
+    silenceErrors();
+    const { startSync, syncStatus, memos, DB_NAME } = await load();
+    const { RETRY_DELAY_MS } = await import("../storage/retry-write");
+    const { failWrites } = await import("#shared/test/memos");
+    startSync();
+    await idle();
+    failWrites();
+    memos.add("a");
+    await idle();
+    expect(syncStatus.writesFailing).toBe(true);
+
+    await openNewerVersion(DB_NAME);
+    await advanceClock(RETRY_DELAY_MS);
+    expect(syncStatus.writesFailing).toBe(true);
+  });
+
   it("一定間隔の受け取りを手放す(ほかの表のタブが代われるように)", async () => {
     server(answers());
     const { startSync, DB_NAME } = await load();

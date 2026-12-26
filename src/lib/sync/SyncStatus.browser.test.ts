@@ -5,6 +5,9 @@ import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.sve
 import { contrastWithBackground, isErrorColor } from "../../test/color";
 import { noticeBox } from "../../test/notice";
 import { leadingWarning } from "../../test/warning";
+import { imageFile, resized } from "../../test/images";
+import { Attachments } from "../images/attach/attachments.svelte";
+import { resizeImage, type ResizedImage } from "../images/resize";
 import { reloadPage } from "../reload";
 import { updateApp } from "./update";
 import SyncStatus, { focusableOutdatedNotice } from "./SyncStatus.svelte";
@@ -13,6 +16,11 @@ import SyncStatus, { focusableOutdatedNotice } from "./SyncStatus.svelte";
 // 上で読み込んだ fakeSyncStatus はまだ使えず、中で読み込む(読み込んだものは同じものになる)
 vi.mock("./sync-status.svelte", async () => ({
   syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
+}));
+// 縮め終えるときを、テストが決めるため
+vi.mock("../images/resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../images/resize")>()),
+  resizeImage: vi.fn(),
 }));
 // 本当に読み込み直すと、テストの画面ごと読み込み直すため
 vi.mock("../reload", () => ({ reloadPage: vi.fn() }));
@@ -278,7 +286,14 @@ it.each([
   ],
   ["同期ボタンを押した結果があっても", { result: "done" }, STOPPED],
   // 端末に保存できないのは、新しい版に譲ったためのことがあり、更新すれば直るため
-  ["端末に保存できなかったとしても", { saveFailed: true }, STOPPED],
+  ["受け取った分を端末に保存できなかったとしても", { saveFailed: true }, STOPPED],
+  // 書けなかった画像は、外したときに伝え終えていて、更新して消えるものはないため
+  ["画像を端末に保存できなかったとしても", { saveFailed: true, ownSaveFailed: true }, STOPPED],
+  [
+    "このタブで書いたものが、端末に保存できないまま書き直しを待っていれば、消えることも合わせて",
+    { saveFailed: true, ownSaveFailed: true, writesFailing: true },
+    `${STOPPED}この端末に保存できていない内容は、更新すると消えます。`,
+  ],
   // 新しい版になったデータベースを開けなかったときは、読み込めなかったことにもなるが、更新すれば直るため
   ["端末から読み込めなかったとしても", { loadFailed: true }, STOPPED],
 ] as const)(
@@ -292,6 +307,22 @@ it.each([
     await expect.element(notice.getByRole("button", { name: "更新する" })).toBeVisible();
   },
 );
+
+it("画面が古くなったときに画像を縮めている途中なら、縮め終えるまで、更新すると消えることも伝える(端末に残すのは、縮め終えてからのため)", async () => {
+  const resizing = Promise.withResolvers<ResizedImage>();
+  vi.mocked(resizeImage).mockReturnValueOnce(resizing.promise);
+  const added = new Attachments().add([imageFile("a")]);
+  fakeSyncStatus.outdated = true;
+  await render(SyncStatus);
+  const button = "更新する";
+  await expect.element(notice.getByRole("button", { name: button })).toBeVisible();
+  expect(notice.element().textContent?.trim()).toBe(
+    `${STOPPED}添付が終わっていない画像は、更新すると消えます。${button}`,
+  );
+  resizing.resolve(resized("a"));
+  await added;
+  await expect.poll(() => notice.element().textContent?.trim()).toBe(`${STOPPED}${button}`);
+});
 
 it("画面が古くなければ、更新ボタンを出さない", async () => {
   Object.assign(fakeSyncStatus, { pending: 2, stale: true });

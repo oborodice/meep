@@ -1,4 +1,4 @@
-import { getOutbox, type OutboxEntry } from "#shared/db";
+import { getOutbox, isClosed, type OutboxEntry } from "#shared/db";
 import { DAY_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 
@@ -76,12 +76,18 @@ export const syncStatus = {
   get saveFailed(): boolean {
     return writesFailing || imageSaveFailed || receiveSaveFailed;
   },
-  // saveFailed のうち、このタブで書いたもの(メモ・カテゴリ・画像)の保存に失敗したままか(受け取った分は含めない)
+  // saveFailed のうち、このタブで書いたもの(メモ・カテゴリ・書きかけ・画像)の保存に失敗したままか(受け取った分は含めない)
   get ownSaveFailed(): boolean {
     return writesFailing || imageSaveFailed;
   },
-  // 書けずに書き直しを待っているメモ・カテゴリがあるか(edit-locks.ts)
+  // ownSaveFailed のうち、書けずに書き直しを待っているメモ・カテゴリ・書きかけがあるか(edit-locks.ts)。
+  // 画像は含めない(書き直さず、書けなかったときに外して伝え終えているため)
+  get writesFailing(): boolean {
+    return writesFailing;
+  },
+  // 端末のデータベースを閉じた後は、書き直しをやめても、書けていないままのため下ろさない(更新すると消えると、伝え続けるため)
   setWritesFailing(value: boolean): void {
+    if (!value && isClosed()) return;
     writesFailing = value;
   },
   // 画像を書けなかったか。画像は書き直さず、メモから外し、付けた欄がどの画像が付かなかったかを知らせるため、

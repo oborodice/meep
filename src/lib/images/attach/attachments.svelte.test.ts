@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
 import { imageFile, nameOf, resizeByName, resized } from "../../../test/images";
-import { Attachments } from "./attachments.svelte";
+import { Attachments, isResizing } from "./attachments.svelte";
 import {
   ImageTooLargeError,
   resizeImage,
@@ -398,4 +398,16 @@ describe("外す・空にする・使い終える", () => {
     expect(started()).toBe(1);
     expect(attachments.resizing).toBe(false);
   });
+});
+
+it("縮めている途中の画像があるかは、書く欄とカードの全てを合わせて答える", async () => {
+  const { started, finish } = resizeOnDemand();
+  const adding = ["a", "b"].map((name) => new Attachments().add([imageFile(name)]));
+  await vi.waitFor(() => expect(started()).toBe(2));
+  finish(0);
+  await adding[0];
+  expect(isResizing()).toBe(true);
+  finish(1);
+  await adding[1];
+  expect(isResizing()).toBe(false);
 });

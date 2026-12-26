@@ -10,6 +10,12 @@ import {
 // 添付する画像(縮めたもの)と、端末に書きかけとして残すときの ID(drafts.svelte.ts)・サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly id: string; readonly image: ResizedImage; readonly url: string };
 
+// 縮めている途中の画像があるか(このタブの、書く欄とカードの全て)
+let resizingCalls = $state(0);
+export function isResizing(): boolean {
+  return resizingCalls > 0;
+}
+
 // メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書きかけ・カード1つごとに1つ作る。
 // サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。使い終えたら(空の書きかけを片付けるとき・カードが消えるとき)、dispose を呼ぶ
 export class Attachments {
@@ -67,11 +73,13 @@ export class Attachments {
     if (files.length === 0) return Promise.resolve();
     if (this.#pending === 0) this.#errors = [];
     this.#pending += 1;
+    resizingCalls += 1;
     this.#resizing = true;
     this.#last = this.#last
       .then(() => this.#resize(files))
       .finally(() => {
         this.#pending -= 1;
+        resizingCalls -= 1;
         if (this.#pending === 0) this.#resizing = false;
       });
     return this.#last;

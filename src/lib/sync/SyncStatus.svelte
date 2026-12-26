@@ -17,6 +17,7 @@
 <script lang="ts">
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
+  import { isResizing } from "../images/attach/attachments.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
@@ -61,8 +62,15 @@
   function outdatedNotice() {
     if (!syncStatus.outdated) return null;
     const unsent = syncStatus.pending > 0 ? "未送信のメモは、更新した後に送信します。" : "";
+    // 書きかけも打った内容も端末に残してあるため、ふだんは更新しても消えない。残せていないときだけ、黙って消さないように伝える
+    // (カードの長すぎる本文は残していないが、ここでは伝えていない)
+    const unsaved = syncStatus.writesFailing
+      ? "この端末に保存できていない内容は、更新すると消えます。"
+      : "";
+    // 画像は、縮め終えてから端末に残すため(縮め終えたら、この文は消える)。画面では、縮めていることを「画像を添付」の回る印で見せるだけのため、「添付」と言う
+    const resizing = isResizing() ? "添付が終わっていない画像は、更新すると消えます。" : "";
     return {
-      text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}`,
+      text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}${unsaved}${resizing}`,
       urgent: true,
     };
   }
