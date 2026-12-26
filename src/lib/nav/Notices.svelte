@@ -1,6 +1,7 @@
 <script lang="ts">
   import SyncStatus from "../sync/SyncStatus.svelte";
   import { syncStatus } from "../sync/sync-status.svelte";
+  import TypedMemoGone from "../memos/TypedMemoGone.svelte";
   import UndoTrash from "../memos/UndoTrash.svelte";
   import Announcer from "../ui/Announcer.svelte";
 
@@ -23,10 +24,10 @@
   }
 </script>
 
-<!-- 知らせ(同期の知らせ・ゴミ箱の取り消し)は、画面の下に重ねて出す。一覧の流れの中に出すと、
+<!-- 知らせ(同期の知らせ・入力中のメモが消えた知らせ・ゴミ箱の取り消し)は、画面の下に重ねて出す。一覧の流れの中に出すと、
      出し入れのたびに書く欄や一覧が上下にずれ、押そうとした所が動くため(同期の知らせは、利用者が何もしなくても出入りする)。
-     同時に出たときは縦に積み、取り消し(押したばかりの操作の知らせ)を下にする。
-     画面が古い間は、書く欄・カードと同じく、取り消しも操作できなくする(同期の知らせの更新ボタンは押せる)。
+     同時に出たときは縦に、書いた順に積み、取り消し(押したばかりの操作の知らせ)を一番下にする。
+     画面が古い間は、書く欄・カードと同じく、取り消しも操作できなくする(同期の知らせの更新ボタンと、入力中のメモが消えた知らせの「閉じる」は押せる)。
      位置と幅は、AppShell.svelte が中身に合わせて置く囲みを基準にする。カードと真ん中がそろい、
      広い画面で横に並べたサイドバーにも掛からない。
      狭い画面では、引き出したサイドバーより後ろに出す(サイドバーの下の項目を隠さないように)。
@@ -38,6 +39,7 @@
   bind:clientHeight={() => space, grow}
 >
   <SyncStatus {actionsCovered} />
+  <TypedMemoGone {actionsCovered} />
   <div class="contents" inert={syncStatus.outdated}>
     <UndoTrash {actionsCovered} />
   </div>

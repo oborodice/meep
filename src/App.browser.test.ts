@@ -374,7 +374,7 @@ describe("サインインが要らないとき", () => {
   });
 });
 
-describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱の取り消し)", () => {
+describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中のメモが消えた知らせ・ゴミ箱の取り消し)", () => {
   it("出し入れしても、書く欄は動かない(押そうとした所がずれないように)", async () => {
     fakeMemos.list = [memo("a", "メモA")];
     await render(App);
@@ -458,6 +458,19 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・ゴミ箱
       const text = page.getByText("ゴミ箱に移動しました。");
       expect(isInert(text.element())).toBe(false);
       expect(text.element().closest('[role="status"]')).not.toBeNull();
+    });
+
+    it("入力中のメモが消えた知らせの「閉じる」", async () => {
+      await setViewport(NARROW);
+      fakeMemos.list = [memo("a", "メモA")];
+      await render(App);
+      await memoCards.click();
+      fakeMemos.list = [];
+      const close = page.getByRole("button", { name: "閉じる" });
+      await expect.element(close).toBeVisible();
+      const visited = await tabbedWhileDrawerOpen();
+      expect(visited).not.toContain(close.element());
+      expect(isInert(close.element())).toBe(false);
     });
 
     it("同期の知らせの「更新する」", async () => {
@@ -1494,6 +1507,16 @@ describe("アイコンの大きさ", () => {
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
     await expect.element(dialog).toBeVisible();
     expect(iconSizes(dialog.element()), "viewer").toEqual([20]);
+  });
+
+  it("画面の下の知らせの「×」は20px", async () => {
+    fakeMemos.list = [memo("a", "メモA")];
+    await render(App);
+    await memoCards.click();
+    fakeMemos.list = [];
+    const close = page.getByRole("button", { name: "閉じる" });
+    await expect.element(close).toBeVisible();
+    expect(iconSizes(close.element())).toEqual([20]);
   });
 
   it("ゴミ箱のカードは16px", async () => {
