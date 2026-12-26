@@ -15,7 +15,7 @@ import { SYNC_TAG, sendAll, withSendLock } from "#shared/send";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { session } from "../auth/session.svelte";
 import { onFailedWritesChanged } from "../storage/edit-locks";
-import { syncStatus } from "./sync-status.svelte";
+import { syncStatus, type SyncOutcome } from "./sync-status.svelte";
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
 const RETRY_MIN_MS = 5 * SECOND_MS;
@@ -114,12 +114,12 @@ export async function pauseSync(): Promise<void> {
   await Promise.all([sending, pulling]);
 }
 
-// 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。両方できたかを返す。
+// 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。どうなったかを返す。
 // 受け取りの最中なら、送るのはその受け取りが終わるのを待つ(同じロックのため)。そのため、送り終えた後の受け取りは、
 // 押した後に始まった新しい受け取りになる(押す前に始まった受け取りの中身には、押す直前のほかの端末の変更が入っていないかもしれない)
-export async function syncNow(): Promise<boolean> {
-  if (!(await requestSend())) return false;
-  return pull();
+export async function syncNow(): Promise<SyncOutcome> {
+  if (!(await requestSend())) return "notSent";
+  return (await pull()) ? "done" : "notReceived";
 }
 
 // 画面が古いことにする。古い間は受け取らないため、一定間隔の受け取りのロックも一緒に手放す

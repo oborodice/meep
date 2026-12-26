@@ -26,10 +26,19 @@ let imageSaveFailed = $state(false);
 let receiveSaveFailed = $state(false);
 let loadFailed = $state(false);
 export type SyncResult = "done" | "failed";
+// 同期ボタンを押してどうなったか。送れなかった(受け取っていない)・送れたが受け取れなかったを分ける
+export type SyncOutcome = "done" | "notSent" | "notReceived";
 
 // 同期ボタンを押した結果(syncStatus.result)
 const done = new ShownFor();
-let failed = $state(false);
+let failed = $state<Exclude<SyncOutcome, "done"> | null>(null);
+
+// 押した後に送れたら、送れなかった結果を消す(残すと、送れていない知らせが消えたとたんに、その後ろから古い結果が出てくるため。
+// 送った後の受け取りにも失敗したら何も出ないが、一定間隔で受け取り直す)。
+// 受け取れなかった結果は、送れても、まだ違うとは言えないため残す
+function clearNotSent(): void {
+  if (failed === "notSent") failed = null;
+}
 
 addEventListener("online", () => (online = true));
 addEventListener("offline", () => (online = false));
@@ -108,6 +117,8 @@ export const syncStatus = {
     try {
       const outbox = await getOutbox();
       pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
+      // ほかのタブ・Service Worker が送り終えたとき
+      if (outbox.length === 0) clearNotSent();
       imagesPending = outbox.some(({ store }) => store === "images");
       const now = Date.now();
       // 積み直しても queuedAt は変わらず、送り終えて積んだら変わるため、ID と合わせて見分ける
@@ -127,27 +138,32 @@ export const syncStatus = {
 
   setFailing(value: boolean): void {
     failing = value;
+    if (!value) clearNotSent();
   },
 
   // 同期ボタンを押した結果(できた・できなかった)。できたは NOTICE_SHOWN_MS の後に消える。
-  // できなかったは、次に受け取れるまで出しておく(時間で消すと、読み終える前・気付く前に消えることがあるため)
+  // できなかったは、次に受け取れる(送れなかったのなら、送れる)まで出しておく(時間で消すと、読み終える前・気付く前に消えることがあるため)
   get result(): SyncResult | null {
     if (failed) return "failed";
     return done.shown ? "done" : null;
   },
-  showResult(ok: boolean): void {
-    failed = !ok;
-    if (ok) done.show();
-    else done.hide();
+  showResult(outcome: SyncOutcome): void {
+    if (outcome === "done") {
+      failed = null;
+      done.show();
+    } else {
+      failed = outcome;
+      done.hide();
+    }
   },
   clearResult(): void {
-    failed = false;
+    failed = null;
     done.hide();
   },
   // 受け取れた(自動で受け取ったときも)。できなかった結果を消す。
   // 送るほうがまだ送れていなければ、送れていない知らせ(SyncStatus.svelte)が出るため、消してよい
   received(): void {
-    failed = false;
+    failed = null;
     receiveSaveFailed = false;
   },
 };
