@@ -2,6 +2,7 @@
   import DownloadIcon from "@lucide/svelte/icons/download";
   import IconButton from "../../ui/IconButton.svelte";
   import { imageFileName, loadImageToSave, saveImage } from "./save-image";
+  import { Saving } from "./saving.svelte";
 
   // 大きく見る画面で、今出している画像(メモに添付した画像)を端末に保存するボタン。
   // 押す前に画像を読んでおき、読めるまでは押せなくする(スマホの共有の画面は、押した直後でないと開けないため。
@@ -26,18 +27,25 @@
     };
   });
 
+  // 画像が替わったら、作り直す(次の画像に移ってすぐ押したのは、同じ画像を続けて2度押したのではないため)
+  const saving = $derived.by(() => {
+    void id;
+    return new Saving();
+  });
   function onclick() {
-    if (blob) void saveImage(blob, imageFileName(blob.type));
+    const image = blob;
+    if (image) void saving.run(() => saveImage(image, imageFileName(image.type)));
   }
 </script>
 
-<!-- 読めるまでは押せなくする。読んでいる間は、読めなかったときと分けて、待っていることを伝える -->
+<!-- 読めるまでと、保存している間・したばかりの間(saving.svelte.ts)は押せなくする。
+     読んでいる・保存している間は、読めなかったときと分けて、待っていることを伝える -->
 <IconButton
   icon={DownloadIcon}
   label="ダウンロード"
   size="md"
   variant="viewer"
-  inactive={!blob}
-  busy={loading}
+  inactive={!blob || saving.inactive}
+  busy={loading || saving.running}
   {onclick}
 />
