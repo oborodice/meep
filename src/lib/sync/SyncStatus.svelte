@@ -27,6 +27,13 @@
   // actionsCovered: 更新ボタンがサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
+  // action: 文の終わりに続けて置くボタン(update: 新しい版に切り替える、reload: 読み込み直す)
+  interface Notice {
+    text: string;
+    urgent: boolean;
+    action?: "update" | "reload";
+  }
+
   // 送れていない知らせは、未送信のメモ・画像があるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
   // 送信待ちが1日より長く残っていたら、理由を問わず目立たせて出す(裏で詰まっていることに気付けるように)。
   // ほかのタブを長く待っているときは、その前に出す(待っている間は、つながっても、送り直しても送れず、
@@ -65,7 +72,7 @@
     };
   });
 
-  function outdatedNotice() {
+  function outdatedNotice(): Notice | null {
     if (!syncStatus.outdated) return null;
     const unsent = syncStatus.pending > 0 ? "未送信のメモは、更新した後に送信します。" : "";
     // 書きかけも打った内容も端末に残してあるため、ふだんは更新しても消えない。残せていないときだけ、黙って消さないように伝える
@@ -78,20 +85,25 @@
     return {
       text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}${unsaved}${resizing}`,
       urgent: true,
+      action: "update",
     };
   }
 
-  function loadFailedNotice() {
+  function loadFailedNotice(): Notice | null {
     if (!syncStatus.loadFailed) return null;
     // 保存にも失敗していたら、データベースを開けていないことが多く、打った内容は残らない。
     // 保存の失敗の知らせは、これの後ろに隠れるため、ここで伝える(残っていると思って再読み込みし、打った内容をなくさないように)
     const unsaved = syncStatus.ownSaveFailed
       ? "新しく書いた内容も、この端末に保存できていません。"
       : "";
-    return { text: `この端末に保存したメモを読み込めませんでした。${unsaved}`, urgent: true };
+    return {
+      text: `この端末に保存したメモを読み込めませんでした。${unsaved}`,
+      urgent: true,
+      action: "reload",
+    };
   }
 
-  function saveFailedNotice() {
+  function saveFailedNotice(): Notice | null {
     if (!syncStatus.saveFailed) return null;
     return {
       text: "この端末に保存できませんでした。端末の空き容量を確認してください。",
@@ -101,7 +113,7 @@
 
   // ほかのタブがたくさんの画像を送っているだけのこともあるため、そのときも合う文言にし、
   // 送信待ちが1日より長く残っていなければ、急ぎにはしない
-  function waitingLongNotice() {
+  function waitingLongNotice(): Notice | null {
     if (!syncStatus.waitingLong) return null;
     return {
       text: "同期に時間がかかっています。ほかのタブでも開いているときは、そのタブを表示するか閉じてください。",
@@ -110,7 +122,7 @@
   }
 
   // 送信待ちが画像だけのとき(メモを送った後に画像を積み直したとき)も出す(ほかの端末では、届くまで画像が壊れて見えるため)
-  function pendingNotice() {
+  function pendingNotice(): Notice | null {
     const { pending, imagesPending, online, failing, stale } = syncStatus;
     if (pending === 0 && !imagesPending) return null;
     // つながっていてもサーバがエラーを返し続けていることがあり、どちらかは記録していないため、両方を確かめるよう伝える
@@ -144,13 +156,13 @@
   }
 
   // 送れていない知らせに、メモを受け取り終えていないことも足す(受け取りの知らせは、これの後ろに隠れるため)
-  function unsentNotice() {
+  function unsentNotice(): Notice | null {
     const unsent = pendingNotice();
     if (!unsent || !receivingNotice()) return unsent;
     return { ...unsent, text: `${unsent.text}メモの受け取りも、まだ終わっていません。` };
   }
 
-  function receivingNotice() {
+  function receivingNotice(): Notice | null {
     switch (firstReceipt.state) {
       case null:
         return null;
@@ -166,7 +178,7 @@
     }
   }
 
-  function resultNotice() {
+  function resultNotice(): Notice | null {
     if (syncStatus.result === "done") return { text: "同期しました。", urgent: false };
     // 自動で行うのは sync.ts。オンラインに戻ったときと、画面が表にある間の一定間隔(表のタブのうち1つが受け持つ)。
     // オフラインも、受け取れるまで出したままのため、オンラインに戻った後も正しい文にする
@@ -196,10 +208,10 @@
     class={[NOTICE_BOX, "gap-1.5 text-sm", notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
     {#if notice?.urgent}<WarningIcon />{/if}<span tabindex="-1" data-notice-text>
-      {notice?.text}{#if syncStatus.outdated}<UpdateButton
+      {notice?.text}{#if notice?.action === "update"}<UpdateButton
           bind:element={updateButton}
           covered={actionsCovered}
-        />{:else if syncStatus.loadFailed}<button
+        />{:else if notice?.action === "reload"}<button
           type="button"
           class="link whitespace-nowrap"
           tabindex={actionsCovered ? -1 : undefined}
