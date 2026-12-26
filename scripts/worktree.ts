@@ -51,7 +51,9 @@ export function addLockedWorktree(
 // top の node_modules を path に写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
 // macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す
 export function copyPackages(shell: Shell, top: string, path: string): void {
-  if (!shell.succeeds("cp", ["-cR", join(top, "node_modules"), join(path, "node_modules")])) {
-    shell.read("npm", ["ci", "--silent"], path);
-  }
+  const copy = ["-cR", join(top, "node_modules"), join(path, "node_modules")];
+  const { succeeded, stopped } = shell.attempt("cp", copy);
+  // 途中で止められたら(Ctrl-C)、写せなかったのと取り違えて、入れ直しを始めない
+  if (stopped) throw new Error("stopped while copying node_modules");
+  if (!succeeded) shell.read("npm", ["ci", "--silent"], path);
 }

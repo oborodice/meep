@@ -60,4 +60,13 @@ describe("node_modules", () => {
     copyPackages(shell, "/repo", "/work");
     expect(shell.ran).toEqual([COPY, "(/work) npm ci --silent"]);
   });
+
+  it("写す途中で止められれば(Ctrl-C)、入れ直さずに止める", () => {
+    const shell = fakeShell([]);
+    const attempt = () => ({ succeeded: false, output: "", stopped: true });
+    expect(() => copyPackages({ ...shell, attempt }, "/repo", "/work")).toThrow(
+      "stopped while copying",
+    );
+    expect(shell.ran).toEqual([]);
+  });
 });

@@ -56,7 +56,8 @@ function upstreamArgs(shell: Shell, base: string): string[] {
 // ぶつかれば、rebase を途中のまま残し、ぶつかったファイルを挙げて止める。
 // まとめられていない fixup が残っていても、挙げて止める(元のコミットがなければ、git は黙って残す)
 export function rebaseOntoBase(shell: Shell, base: string, args: string[]): void {
-  fetchOrigin(shell, [base]);
+  // refs/ から書く: - で始まる名前のブランチを、git のオプションと読ませない
+  fetchOrigin(shell, [`refs/heads/${base}`]);
   const upstream = upstreamArgs(shell, base);
   try {
     shell.read("git", [...args, ...upstream]);
