@@ -387,6 +387,21 @@ describe("画像を添付", () => {
     await expect.poll(() => dropOutlined(form)).toBe(false);
   });
 
+  it("添付する画像の縁に、カードのサムネイルと同じ線を出す(白い画像でも、どこにあるか分かるように)", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await userEvent.upload(fileInput, await png("a"));
+    const button = page.getByRole("button", { name: "画像1を拡大表示" });
+    await expect.element(button).toBeInTheDocument();
+    const { borderColor, borderWidth, borderRadius } = getComputedStyle(button.element());
+    expect([borderColor, borderWidth]).toEqual([lineColor(), "1px"]);
+    const image = page.getByRole("img", { name: "添付する画像1" }).element();
+    expect(borderRadius).toBe(getComputedStyle(image).borderRadius);
+    expect(button.element().getBoundingClientRect().toJSON()).toEqual(
+      image.getBoundingClientRect().toJSON(),
+    );
+  });
+
   it("添付する画像を押すと、その画像から、添付する画像を並べて大きく見る(縮めた大きい画像で)", async () => {
     resizeQuickly();
     await render(MemoForm);

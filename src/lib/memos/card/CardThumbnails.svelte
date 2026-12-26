@@ -88,10 +88,12 @@
 
 <!-- 押すと、start 枚目(0から数える)の画像から大きく見る。
      押してもカードを選ばない(押した瞬間に選ぶと「×」・ダウンロードと「画像を添付」が出てカードの形が変わり、
-     閉じた後も選択がこのボタンに戻って、選んだままになるため) -->
+     閉じた後も選択がこのボタンに戻って、選んだままになるため)。
+     画像の縁に、カードの枠と同じ線を重ねる(カードと同じ色の画像、例えば白い画像でも、どこにあるか分かるように)。
+     押せる所の線(line-strong)にしないのは、どの写真にも濃い枠が付き、ほとんど白い画像のほかでは邪魔なため -->
 {#snippet openButton(start: number, label: string, className: string, text = "")}
   <button
-    class={[className, "cursor-zoom-in"]}
+    class={[className, "cursor-zoom-in border border-line"]}
     type="button"
     aria-label={label}
     data-start={start}
