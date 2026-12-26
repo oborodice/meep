@@ -5,7 +5,8 @@ import type { Attachments } from "../images/attach/attachments.svelte";
 // 移った訳を読み上げることを、ここに置いて渡す。利用者が自分で移った・消したときは使わない(書きかけは、そのカテゴリのものとして消す)
 
 // 書きかけ。focused: 書く欄を選んでいたか(移った先でも書く欄を選び、続けて書けるように)。
-// "text" なら入力欄、"button" なら「画像を添付」を選ぶ(スマホでボタンを選んでいたとき。入力欄を選ぶと、キーボードが出るため)
+// "text" なら入力欄、"button" なら「画像を添付」を選ぶ(ボタンを選んでいたとき。入力欄を選ぶと、ボタンに押そうとしたキーが
+// 書きかけに入り、スマホではキーボードも出るため)
 export type Draft = {
   body: string;
   attachments: Attachments;

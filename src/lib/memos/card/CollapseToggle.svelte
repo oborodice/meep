@@ -18,12 +18,13 @@
     class?: ClassValue;
   } = $props();
 
-  // 選んでいる間に、ほかの端末・タブで本文が短くなり、ボタンが消えるなら、カードの本文(スマホでは「画像を添付」。card-list-focus.ts)を選ぶ
-  // (選択がページの頭に落ちると、カードから離れたことにもなるため)。消す前(画面を書き換える前)に選ぶ
+  // 選んでいる間に、ほかの端末・タブで本文が短くなり、ボタンが消えるなら、カードの「画像を添付」(ゴミ箱のカードでは行)を選ぶ
+  // (選択がページの頭に落ちると、カードから離れたことにもなるため)。
+  // 本文は選ばない(ボタンに押そうとした Enter・Space が、本文に入るため)。消す前(画面を書き換える前)に選ぶ
   let button = $state<HTMLButtonElement>();
   $effect.pre(() => {
     if (!collapsible.long && button && document.activeElement === button)
-      bodyOrPicker(cardBodyOf(card()))?.focus();
+      bodyOrPicker(cardBodyOf(card()), false)?.focus();
   });
 </script>
 

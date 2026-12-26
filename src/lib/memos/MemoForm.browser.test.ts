@@ -560,10 +560,12 @@ describe("カテゴリが消されて、書きかけを渡すとき", () => {
   });
 
   it.each([
-    ["入力欄を選んでいたなら(キーボードが出ている)、入力欄", input, input],
-    ["ボタンを選んでいたなら、「画像を添付」(キーボードが出るため)", addButton, attachButton],
-  ])("スマホで、%sを、受け取った書く欄で選ぶ", async (_, before, after) => {
-    vi.mocked(hasFinePointer).mockReturnValue(false);
+    ["PC で、入力欄を選んでいたなら、入力欄", true, input, input],
+    ["PC で、ボタンを選んでいたなら、「画像を添付」", true, addButton, attachButton],
+    ["スマホで、入力欄を選んでいたなら、入力欄", false, input, input],
+    ["スマホで、ボタンを選んでいたなら、「画像を添付」", false, addButton, attachButton],
+  ])("%sを、受け取った書く欄で選ぶ", async (_, finePointer, before, after) => {
+    vi.mocked(hasFinePointer).mockReturnValue(finePointer);
     const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
     await input.fill("書きかけ");
     (before.element() as HTMLElement).focus();
