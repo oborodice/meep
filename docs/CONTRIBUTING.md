@@ -82,13 +82,28 @@ $ npm test   # unit, integration and browser tests (Vitest)
 
 Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, a release may ask self-hosters to do more than the usual [update steps](INSTALL.md#updating), such as resetting a device's data. When one does, say so in its release notes.
 
+Dependabot's patch and minor updates reach `main` without anyone reading them. So first read what changed since the last release:
+
+```console
+$ git fetch origin --tags
+$ git log --author=dependabot v0.1.0..origin/main   # the updates, with links to release notes and commits
+$ packages() { git show "$1:package-lock.json" | grep '"resolved"' | sort -u; }
+$ comm -13 <(packages v0.1.0) <(packages origin/main)   # every package version that the last release didn't have
+```
+
+Open the links of each update, and look through the list for what came along with them. Don't release until you can explain each of these, which can mean that someone took a package over:
+
+- a version without a release or tag in the package's repository, when its earlier versions have one
+- commits that don't fit the release notes
+- a package that the last release didn't have in any version, when the update that brought it doesn't say what it is for
+
 Raise the version in a pull request:
 
 ```console
 $ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag comes after merging
 ```
 
-In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. Then merge it.
+In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. If updates have merged since you read them, read those too. Then merge it.
 
 Right after the merge, tag the merged `main` and publish the release: until then, INSTALL.md names a tag that doesn't exist. The notes list the pull requests merged since the previous release:
 
