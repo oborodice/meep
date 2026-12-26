@@ -30,7 +30,7 @@ export function cpuTimeOf({ nodes, samples, timeDeltas }: Profile, longestStep =
     const name = names.get(id) || "(anonymous)";
     if (name === IDLE) return;
     // 時刻が前に戻って見えることがある
-    const time = Math.min(longestStep, Math.max(0, timeDeltas[i]! / 1000));
+    const time = Math.min(longestStep, Math.max(0, timeDeltas[i] / 1000));
     ms += time;
     functions.set(name, (functions.get(name) ?? 0) + time);
   });

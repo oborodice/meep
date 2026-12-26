@@ -169,12 +169,12 @@ export function main(args: string[], shell: Shell, run: Run = npm): number {
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const { positionals, values } = parsed;
   const [given, action, release] = positionals;
-  const folder = resolve(given!);
+  const folder = resolve(given);
   try {
-    if (action === "start") return start(shell, folder, release!, run);
+    if (action === "start") return start(shell, folder, release, run);
     if (!existsSync(cloneFolder(folder)))
       throw new Error(`${folder} has no clone: run start first`);
-    const command = action === "deploy" ? ["run", "deploy"] : ["run", "update", "--", release!];
+    const command = action === "deploy" ? ["run", "deploy"] : ["run", "update", "--", release];
     rehearse(shell, folder, command, values, run);
     return 0;
   } catch (error) {

@@ -168,7 +168,7 @@ export function main(args: string[], shell: Shell): number {
   );
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const [given, ...command] = parsed.positionals;
-  const folder = resolve(given!);
+  const folder = resolve(given);
   try {
     if (!existsSync(cloneFolder(folder)))
       throw new Error(`${folder} has no clone: run rehearse.ts start first`);

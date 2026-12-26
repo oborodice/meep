@@ -26,7 +26,7 @@ const HTML_ESCAPES: Record<string, string> = {
 // index.html の %名前% に、その値を入れる(%APP_NAME% にアプリの名前、等)。HTML として読まれる文字は書き換える。
 // 設定やビルドで決まる値を、index.html にじかに書かずに済むように(書くと、変えたときに片方だけ残る)
 export function valuesInHtml(values: Readonly<Record<string, string>>): Plugin {
-  const escape = (value: string) => value.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]!);
+  const escape = (value: string) => value.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
   return {
     name: "values-in-html",
     transformIndexHtml: (html) =>

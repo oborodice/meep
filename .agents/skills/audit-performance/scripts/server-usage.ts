@@ -47,8 +47,8 @@ function report(counted: Counted[]): string {
     Object.entries(r2)
       .map(([name, times]) => `${name} ${times}`)
       .join(", ") || "-";
-  const rows = few!.map((less, i) => {
-    const more = many![i]!;
+  const rows = few.map((less, i) => {
+    const more = many[i];
     const both = (value: (one: Counted) => number | string) => fewToMany(value(less), value(more));
     return [
       less.name,
