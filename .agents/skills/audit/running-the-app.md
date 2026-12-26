@@ -1,6 +1,6 @@
 # Running the app
 
-How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, [`slow-connection.ts`](scripts/slow-connection.ts) slows the connection and cuts it, [`contents.ts`](scripts/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root.
+How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, [`slow-connection.ts`](scripts/slow-connection.ts) slows the connection and cuts it, [`contents.ts`](scripts/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root, with the Node.js that `mise.toml` names.
 
 ## Build it
 
@@ -13,7 +13,7 @@ $ node .claude/skills/audit/scripts/prepare.ts
 - To start empty, stop the server and add `--empty`: it deletes the checkout's local data, `.cloudflare/state/`, for good. In a checkout that someone develops in, ask first.
 - To make only the local D1 anew, as when an owner loses the database but not the images, stop the server, delete `.cloudflare/state/v3/d1/` and run `npm run db:migrate`. The memos in it are gone for good too.
 - To try a new version, with or without a device that holds data from before it, follow [An old version](../audit-sync/trying-out.md#an-old-version).
-- To try a proposal, see with `git status` that the files hold no changes of someone else, change them, and run the command again (or use the dev server below). `git restore <file>…` undoes it; then build once more. For looks alone, `tab.addStyleTag({ content })` on a device with `{ bypassCSP: true }` needs no build.
+- To try a proposal, change the files and run the command again (or use the dev server below). [Take the change back](common.md#taking-a-change-back) afterwards, and build once more. For looks alone, `tab.addStyleTag({ content })` on a device with `{ bypassCSP: true }` needs no build.
 
 ## Drive it with a script
 

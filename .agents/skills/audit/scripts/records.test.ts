@@ -36,7 +36,7 @@ describe("read", () => {
     expect(printed("log")).toContain(`=== ${one.url}\n${one.body}`);
   });
 
-  it("観点ごとに、それを見た最後の記録のコミットを出す", () => {
+  it("観点ごとに、それを見た最後の記録のコミットを出す。変わった所だけを見たものなら、全体を見た最後のものも", () => {
     const old = comment(record(OLD, "security (whole), bugs (whole)"));
     const latest = comment(record(NEW, `sync, bugs (changed since ${OLD})`));
     expect(main(["read", "security", "bugs", "docs"], fake(old, latest))).toBe(0);
@@ -44,14 +44,39 @@ describe("read", () => {
       [
         `security: last audited at ${OLD}, ${old.url}`,
         `bugs: last audited at ${NEW}, ${latest.url}`,
-        "docs: no record names it",
+        `bugs: last audited whole at ${OLD}, ${old.url}`,
+        "docs: no record to start from",
       ].join("\n"),
+    );
+  });
+
+  it("かっこのない古い記録は、全体を見たものとする", () => {
+    const first = comment(record("c".repeat(40), "sync (whole)"));
+    const old = comment(record(OLD, "sync, bugs (whole)"));
+    const latest = comment(record(NEW, `sync (changed since ${OLD}), docs (changed since ${OLD})`));
+    expect(main(["read", "sync", "docs"], fake(first, old, latest))).toBe(0);
+    expect(printed("log")).toContain(
+      [
+        `sync: last audited at ${NEW}, ${latest.url}`,
+        `sync: last audited whole at ${OLD}, ${old.url}`,
+        `docs: last audited at ${NEW}, ${latest.url}`,
+        "docs: no record of a whole audit",
+      ].join("\n"),
+    );
+  });
+
+  it("選んだ項目だけを見た記録は、かっこの中にコンマがあっても、続きを見る起点にしない", () => {
+    const old = comment(record(OLD, "sync (whole)"));
+    const latest = comment(record(NEW, "docs (only W24, W44), sync (only N1, N2)"));
+    expect(main(["read", "sync", "docs"], fake(old, latest))).toBe(0);
+    expect(printed("log")).toContain(
+      `sync: last audited at ${OLD}, ${old.url}\ndocs: no record to start from`,
     );
   });
 
   it("コメントが1つもなければ、どの観点にも記録がないと伝える", () => {
     expect(main(["read", "security"], fake())).toBe(0);
-    expect(printed("log")).toBe("security: no record names it");
+    expect(printed("log")).toBe("security: no record to start from");
   });
 
   it("GitHub の画面で直した記録(改行が CRLF)も読む", () => {
@@ -64,7 +89,7 @@ describe("read", () => {
     const stranger = comment(record(NEW, "security (whole)"), "NONE");
     const talk = comment(`About this:\n${record(NEW, "security (whole)")}`);
     expect(main(["read", "security"], fake(stranger, talk))).toBe(0);
-    expect(printed("log")).toBe("security: no record names it");
+    expect(printed("log")).toBe("security: no record to start from");
   });
 
   it.each([
@@ -89,6 +114,26 @@ describe("post", () => {
     expect(shell.ran).toEqual([POST]);
     expect(console.log).toHaveBeenCalledWith("https://example.com/new");
   });
+
+  it("どこまで見たかを、観点ごとに書いてあれば、付ける", () => {
+    const body = record(NEW, `security (whole), sync (changed since ${OLD}), docs (only W24, W44)`);
+    expect(main(["post", "record.md"], fakeShell([]), () => body)).toBe(0);
+  });
+
+  it.each([
+    ["初めの観点には書かずに", "sync, bugs (whole)", "sync"],
+    ["1つのかっこに2つの観点をまとめて", "sync and bugs (whole)", "sync and bugs (whole)"],
+    ["コンマで分けずに", "sync (whole); bugs (whole)", "sync (whole); bugs (whole)"],
+    ["決まりと違う言葉で", "bugs (changes since then)", "bugs (changes since then)"],
+  ])(
+    "どこまで見たかが、%s書いてあれば、付けずに、その観点を出して 1 で終わる",
+    (_, viewpoints, wrong) => {
+      const shell = fakeShell([]);
+      expect(main(["post", "record.md"], shell, () => record(NEW, viewpoints))).toBe(1);
+      expect(shell.ran).toEqual([]);
+      expect(printed("error")).toContain(`: ${wrong}`);
+    },
+  );
 
   it.each([
     ["初めの行が違う", `Record\n${record(NEW, "security (whole)")}`],

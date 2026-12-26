@@ -19,9 +19,9 @@ Read these first, and follow them:
 
 Views on architecture differ, so a finding needs one of these three, and its severity follows from which one it is:
 
-1. **What was released is broken**, or two places already disagree: run or quote both sides, and say what a device, a tool or a self-hoster gets. High when, once `main` is released, memos or unsent changes are lost, devices are signed out, or a tool that uses `/api/v1` as documented stops working. Medium otherwise.
-2. **A likely change goes wrong without a word**: you made it as [Trying a change](#trying-a-change) describes, the checks and tests passed, and you name what is then wrong in the app. Medium when that would lose or show wrong data and the change's author wouldn't notice on first trying it, low otherwise. A change is likely when the checklist names it, or when `git log` shows one of its kind.
-3. **A rule in `docs/` or AGENTS.md is broken**: quote the rule and the lines. Low, unless 1 or 2 holds as well.
+1. **What was released is broken**, or two places already disagree: run or quote both sides, and say what a device, a tool or a self-hoster gets. High when, once `main` is released, memos or unsent changes are lost, devices are signed out, or a tool that uses `/api/v1` as documented stops working. Medium otherwise, or low when only the description falls short, such as an answer that `openapi.yml` doesn't name (A58).
+2. **A likely change goes wrong without a word**: you made it as [Trying a change](#trying-a-change) describes, the checks and tests passed, and you name what is then wrong in the app. Medium when that would lose or show wrong data, or leave a browser that [Requirements](../../../docs/INSTALL.md#requirements) promises without a working app, and the change's author wouldn't notice on first trying it. Low otherwise. It is never high, since the change isn't made yet. A change is likely when the checklist names it, or when `git log` shows one of its kind.
+3. **A rule in `docs/` or AGENTS.md is broken, or what an item of the checklist asks doesn't hold**: quote the rule or the item, and the lines, and name the harm that follows. Low, unless 1 or 2 holds as well.
 
 These are no findings, whatever a book says:
 
@@ -56,15 +56,18 @@ Run these from the worktree's root before you start reading. The first four also
 
 Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](checklist.md#a-change-tried-out), and for each finding of the second kind:
 
-1. Start with a clean `git status`. Make only the first step, the one its author would think of, such as adding the field to the type.
+1. Make only the first step, the one its author would think of, such as adding the field to the type.
 2. Run `npm run check` and `npx oxlint`. Do what they ask, and only that, until they pass. `npx tsc -p worker/tsconfig.json` by itself needs the types that `npm run check` generates first (`npm run cf-typegen`).
 3. Run the tests of the files you touched and of those that import them: `npx vitest run <file>…`. Again do only what they ask. A test that fails because it lists by hand what there is asks too: add the new thing to its list, and see whether the test then asks for more.
 4. Follow the change through the code, or through the app with a temporary test. What is still missing, and nothing named, is the finding.
-5. Before the next one, put everything back with `git restore --staged --worktree .`, which also undoes a `git mv`, and delete the files you added. `git status` doesn't show those that git ignores: an `app.config.local.ts` that you made, `.vitest/` and `.cloudflare/` (all but its `state/` in a checkout that someone develops in).
+5. When your proposal is a guard that should name the missing place, try it: [take the change back](../audit/common.md#taking-a-change-back), make the guard, then the first step again, and see that something now stops. A guard that passes on today's code shows nothing yet.
+6. Take everything back before the next one.
 
 Which files to touch differs for each change, so there is no script for this. When one string stands for the change, such as a constant's value, `node scripts/break-check.ts` makes it, runs the tests and puts it back, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes.
 
 What the Worker answers (A25, A36, A58) shows in a temporary test, `worker/audit-architecture.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker --reporter=default worker/audit-architecture.integration.test.ts`.
+
+For what a device holds from before a change (A33), [An old version](../audit-sync/trying-out.md#an-old-version) runs the app of an earlier release, and `putMemos` in [`contents.ts`](../audit/running-the-app.md#drive-it-with-a-script) writes a row into a device's database.
 
 ## For a person
 

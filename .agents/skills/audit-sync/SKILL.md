@@ -18,6 +18,7 @@ Read these first, and follow them:
 ## What is right
 
 - What the person wrote is on the device as soon as the app shows it as saved, and reaches the server in the end, unless they deleted it or were told that it didn't.
+- Text that is still being typed counts before it is saved, in a card, in the composer and in a category's name. It goes only when that memo, or the category that is being renamed, is deleted elsewhere, or where a comment in the code says that a draft is dropped on purpose. How much of it goes with a tab is for H1 to say.
 - When every device is online and nothing is waiting, all of them and the server hold the same.
 - When two devices change the same field, the one that arrives last wins. Deletion wins over everything. Both are decided: that the other change is gone is no finding, but that the devices then differ is one.
 - What the app says about sending and saving is true.
