@@ -81,8 +81,13 @@ async function open(
   return { device, tab };
 }
 
-// 幅の変わったことが、欄の高さ等に行き渡るまで。測ると次の1枚で行き渡っていた(2026-12-25)ため、その数枚分
+// 幅の変わったことが、欄の高さや、画面からはみ出さない幅に行き渡るまで。測ると次の1枚で行き渡っていた(2026-12-26)ため、その数枚分
 const LAID_OUT_MS = 100;
+
+async function resize(tab: Page, size: Screen["sizes"][number]): Promise<void> {
+  await tab.setViewportSize(size);
+  await tab.waitForTimeout(LAID_OUT_MS);
+}
 
 // テーマごとに、狭い順。動きは終わらせてから撮る(ずっと回る印は、始めの所で止まる)
 async function shoot(tab: Page, { sizes, themes }: Screen): Promise<Buffer[]> {
@@ -90,8 +95,7 @@ async function shoot(tab: Page, { sizes, themes }: Screen): Promise<Buffer[]> {
   for (const colorScheme of themes) {
     await tab.emulateMedia({ colorScheme });
     for (const size of sizes) {
-      await tab.setViewportSize(size);
-      await tab.waitForTimeout(LAID_OUT_MS);
+      await resize(tab, size);
       pictures.push(await tab.screenshot({ animations: "disabled", scale: "css" }));
     }
   }
@@ -130,7 +134,7 @@ async function visit(state: State, screen: Screen, tour: Tour): Promise<void> {
     const pictures = await shoot(tab, screen);
     // 測ると画面を送るため、撮り終えてからにする
     for (const size of screen.sizes) {
-      await tab.setViewportSize(size);
+      await resize(tab, size);
       for (const [title, measure] of Object.entries(MEASURES)) {
         if (measure === smallTargets && !screen.touch) continue;
         findings.add(title, await measure(tab), `${name} ${size.width}`);

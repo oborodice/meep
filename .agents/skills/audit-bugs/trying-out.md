@@ -1,6 +1,6 @@
 # Trying out typing, timing and size in the whole app
 
-[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/inspect.ts`](scripts/inspect.ts) adds a look at what the screen doesn't show. The examples below go before the last two lines of this script, `audit-bugs-try.ts` in the worktree's root:
+[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/inspect.ts`](scripts/inspect.ts) adds a look at what the screen doesn't show. The examples below go before the last two lines of this script:
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app.ts";

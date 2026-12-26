@@ -1,6 +1,6 @@
 # Measuring what the scripts don't
 
-Examples to change for each item. Write a script in the worktree's root, such as `audit-performance-try.ts`, run it with `node`, and delete it at the end. Everything starts from this:
+Examples to change for each item. Write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says. Everything starts from this:
 
 ```ts
 import { checkPort, goTo } from "./.agents/skills/audit/scripts/app.ts";
@@ -73,23 +73,25 @@ When the second run is much faster, leave the font named for all measurements, a
 
 ```ts
 import { sendMemos, sync, untilShown } from "./.agents/skills/audit/scripts/app.ts";
-import { MANY, memoId } from "./.agents/skills/audit-performance/scripts/large-data.ts";
+import { memoId } from "./.agents/skills/audit-performance/scripts/large-data.ts";
 
+const other = await newTab(); // a second device
+await signInFilled(other);
 // the oldest memos, and at the end the newest, which the screen shows
 const ids = Array.from({ length: 999 }, (_, i) => memoId(MANY - 1 - i));
 const changes = [...ids, memoId(0)].map((id, i) => ({ id, body: `直した${i}` }));
 await tab.context().setOffline(true);
-await sendMemos(other, changes); // `other` is the tab of a second device, from `newTab()` and `signInFilled(other)`
+await sendMemos(other, changes);
 console.log(
   await costOf(tab, async () => {
     await tab.context().setOffline(false);
     await sync(tab);
-    await untilShown(tab, "直した999");
+    await untilShown(tab, "直した999", 600_000);
   }),
 );
 ```
 
-Sending a thousand takes about two minutes. Wait for something that shows the last step, as `untilShown` does here: `costOf` alone may take the wait for the server for the end.
+Sending a thousand takes from ten seconds to two minutes. Wait for something that shows the last step, as `untilShown` does here: `costOf` alone may take the wait for the server for the end. The page can stand still for a minute or more while it takes the changes in, which `longest` shows and `wait` doesn't. Without the 600 seconds, `untilShown` gives up after two minutes.
 
 For memos deleted for good, send `{ id, trashedAt: 1 }` for each, let the devices receive that, and let the daily jobs run before the last pull: `await runDailyJobs(url)`, with [`daily-jobs.ts`](../audit/scripts/daily-jobs.ts) and the `url` that `withApp` passes.
 
