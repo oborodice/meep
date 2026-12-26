@@ -125,7 +125,7 @@ A branch or a pull request here shows the flaw to everyone. So the fix is made a
 3. CI doesn't run in the fork. Whoever writes the fix fetches this repository's whole history and tags, runs the commands of the jobs `static` and `test` in [`ci.yml`](../.github/workflows/ci.yml) (the check for leftover fixup commits works only in CI), and names the results in the pull request.
 4. The pull request waits in the fork until the maintainer says when to publish it. Then the branch is moved onto the present `main`, the updates that merged since are read ([Releasing](#releasing)), step 3 is repeated, and the same branch goes into an ordinary pull request here, which is merged once CI passes. From that push on, the flaw can be seen: that is why nothing is pushed here earlier, and why steps 4 to 6 follow each other without a pause. The title, the body and the commit messages say what the change does, not how to use the flaw.
 5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
-6. Once the release is out, the advisory gets the affected versions and the fixed one, and is published. This deletes the fork, whose pull request is never merged.
+6. Once the release is out, the advisory's text is rewritten for people who run Meep: what is affected, how bad it is and what to update to, without the steps to repeat the flaw. With that text, the affected versions and the fixed one, it is published. This deletes the fork, whose pull request is never merged.
 
 Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits. One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest. As with [any approval](../AGENTS.md#hard-rules), a change of the content needs a new one, except a fix that CI needs once the branch is pushed here and that leaves the meaning as it is: the agent makes it at once, and the maintainer is told. What differs from the skill:
 
@@ -147,7 +147,7 @@ $ gh pr create -R <fork> --base main --head <branch> --title '<title>' --body-fi
 The advisory in step 6:
 
 ```console
-$ gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
+$ gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f summary='<one line>' -F description=@<file with the new text> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
 ```
 
 ## API spec
