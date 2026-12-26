@@ -32,6 +32,7 @@
     onblur={(e) => bubble.hideUnlessTo(e.relatedTarget)}
     onkeydown={bubble.closeOnEscape}
     {@attach bubble.attachBubble}
+    {@attach bubble.followTextarea}
     {@attach (element) => bubble.place(element, current)}
   >
     リンクを開く ↗
