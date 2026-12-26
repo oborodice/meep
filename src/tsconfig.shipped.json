@@ -1,0 +1,10 @@
+// 端末に届くコード(テストのほか)が、約束した一番古いブラウザ(docs/INSTALL.md)にない JavaScript の関数を使っていないかを確かめる設定。
+// lib は、ES の版のうち、そのブラウザに関数が全てそろっている一番新しいもの(ES2024 の Promise.withResolvers 等は、Safari 17.4 から)。
+// 約束するブラウザを変えたら、sw/tsconfig.shipped.json のものと一緒に見直す
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
+  "exclude": ["**/*.test.ts", "**/test/**"]
+}
