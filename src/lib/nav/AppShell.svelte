@@ -237,9 +237,9 @@
     }}
   />
   <!-- 広い画面の開け閉めは、狭い画面の引き出しと同じ動き(0.3秒で、終わりをゆるめる)で滑らせる。
-       サイドバーの列の幅を0と240pxの間で変え(中身の列も、それに合わせて横にずれる)、サイドバーは同じだけ左へずらす
+       サイドバーの列の幅を0とサイドバーの幅の間で変え(中身の列も、それに合わせて横にずれる)、サイドバーは同じだけ左へずらす
        (右の端が列の端と一緒に動き、滑って出入りするように見える。ずらす動きは daisyUI の引き出しのもの)。
-       開いたときの列の幅は、Sidebar.svelte のサイドバーの幅と同じにする(幅の決まっていない auto には、少しずつ変える動きを付けられないため)。
+       開いたときの列の幅は、中身に任せず(auto)、サイドバーの幅を書く(auto には、少しずつ変える動きを付けられないため)。
        閉じたら見えなくし、Tab でも選べないようにする。動きを減らす設定では動かさない。
        列の動きは、daisyUI が付けている0.1秒の待ちを外し、サイドバーのずれと同時に始める。
        動き方も、サイドバーのずれ(daisyUI)と同じ CSS の ease-out にする(Tailwind の ease-out は別の曲線で、途中で端がずれるため)。
@@ -253,7 +253,7 @@
     class={[
       "drawer-side md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0",
       SLIDE,
-      sidebarOpen ? "md:w-60" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
+      sidebarOpen ? "md:w-sidebar" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
       { "transition-none! **:transition-none!": crossing },
     ]}
     style:top={headerBottom}
@@ -283,7 +283,7 @@
   class={[
     "fixed inset-x-0 bottom-0 md:motion-safe:transition-[left]",
     SLIDE,
-    sidebarOpen && "md:left-60",
+    sidebarOpen && "md:left-sidebar",
     { "transition-none!": crossing },
   ]}
 >
