@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { createServer, request, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { PassThrough } from "node:stream";
+import { buffer } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
 import { setImmediate, setTimeout } from "node:timers/promises";
 import { createGzip } from "node:zlib";
@@ -68,12 +69,17 @@ export async function connectSlowly(to: string, mbits = SLOW_4G_MBITS): Promise<
   const line = slowLine(mbits, () => server.closeAllConnections());
 
   async function pass(asked: IncomingMessage, answer: ServerResponse): Promise<void> {
+    // 全部受け取ってから、まとめて送る。届くそばから送ると、中身を読まずに断って閉じるサーバでは、閉じた後に書いて失敗し、
+    // もう届いている答えまで失う
+    const body = await buffer(asked);
     const passed = request(new URL(asked.url!, to), {
       method: asked.method,
       headers: { ...asked.headers, "accept-encoding": "identity" },
     });
     const responded = once(passed, "response") as Promise<[IncomingMessage]>;
-    const [[got]] = await Promise.all([responded, pipeline(asked, passed)]);
+    passed.on("error", () => {}); // 答えの後に、残りを送れなくなってもよい。答えの前なら、responded が投げる
+    passed.end(body);
+    const [got] = await responded;
     // 縮めると変わる長さは、伝えない
     const { "content-length": _, ...headers } = got.headers;
     const compresses = COMPRESSED.test(headers["content-type"] ?? "");
