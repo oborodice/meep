@@ -81,7 +81,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
-- AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it.
+- AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it. A rule that stands in `docs/` because people need it too gets one line in AGENTS.md, with a link and without its details, when missing it does harm and no kind of change would lead an agent to it.
 - The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
 - The review-pr skill: how a review goes and, in `scripts/groups.ts`, which audit items fit which changed files. It states no rule for the change itself.
 - The audit skills: what to look for and how a finding is checked. They link to `docs/` for what the project decided; what every specialist needs, and review-pr with them, goes in `audit/common.md`, how to run and drive the app in `audit/running-the-app.md` and its scripts, and what one specialist needs in its own folder.
