@@ -110,7 +110,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "The same everywhere": [{ paths: ["src/lib/nav/*.svelte", "src/lib/ui/IconButton.svelte"] }],
   },
   architecture: {
-    "Which part depends on which": AUDIT_ONLY,
+    "Which part depends on which": [{ paths: [".oxlintrc.json"], items: ["A1"] }],
     "Where code sits": AUDIT_ONLY,
     "One way in": AUDIT_ONLY,
     "Written twice": AUDIT_ONLY,

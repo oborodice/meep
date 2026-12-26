@@ -9,7 +9,7 @@ context: fork
 
 You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is the agent of work-issue that can't start others.
 
-Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), and the issue it closes. You would look with the author's eyes.
+Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), and the issue it closes. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
 This skill only says how a review goes. What is right stands in [REVIEWING.md](../../../docs/REVIEWING.md), in the documents that [AGENTS.md](../../../AGENTS.md#documents) names for each kind of change, and in the checklists of the audit skills. Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported, the severity levels and the line for private findings hold here too. Only its bound on past issues and pull requests gives way to step 3. The scope is what changed and, for the list Code, the code right around it.
 
