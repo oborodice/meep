@@ -76,18 +76,20 @@
        ユーザー名で「どのアカウントのパスフレーズか」を覚えるため、ないと保存や自動入力がうまく働かないことがある
        (ブラウザもコンソールで置くよう案内する)。サーバには送らない -->
   <input type="text" name="username" autocomplete="username" value="meep" hidden />
-  <input
-    class="input w-full not-pointer-fine:h-touch"
-    type="password"
-    autocomplete="current-password"
-    placeholder="パスフレーズ"
-    aria-label="パスフレーズ"
-    aria-invalid={failure?.kind === "invalid"}
-    aria-describedby={failure ? errorId : undefined}
-    required
-    bind:value={passphrase}
-    bind:this={input}
-  />
+  <!-- 名前は、欄の中(placeholder)ではなく上に出す(打った後・自動で入力された後も、何の欄か分かるように) -->
+  <label class="flex flex-col gap-1 text-sm">
+    パスフレーズ
+    <input
+      class="input w-full not-pointer-fine:h-touch"
+      type="password"
+      autocomplete="current-password"
+      aria-invalid={failure?.kind === "invalid"}
+      aria-describedby={failure ? errorId : undefined}
+      required
+      bind:value={passphrase}
+      bind:this={input}
+    />
+  </label>
   <!-- 誤りの印は、パスフレーズが違うときだけ(ほかの失敗は、入力の誤りではないため) -->
   <LiveRegion shown={failure !== null} urgent>
     {#if failure}

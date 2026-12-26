@@ -101,13 +101,25 @@ describe("アイコン", () => {
   });
 });
 
-it("アイコンと名前を1つのまとまりにし、名前と下の欄の間(24px)は、アイコンと名前の間(12px)より広い", async () => {
+it("アイコンと名前を1つのまとまりにし、名前と下の欄(その名前)の間(24px)は、アイコンと名前の間(12px)より広い", async () => {
   await render(SignInForm);
   const icon = heading.element().parentElement!.querySelector("img")!.getBoundingClientRect();
   const name = heading.element().getBoundingClientRect();
-  const input = passphrase.element().getBoundingClientRect();
+  const field = passphrase.element().closest("label")!.getBoundingClientRect();
   expect(name.top - icon.bottom).toBe(12);
-  expect(input.top - name.bottom).toBe(24);
+  expect(field.top - name.bottom).toBe(24);
+});
+
+it("欄の名前を、打った後も欄の上に出しておく(何の欄か分かるように)", async () => {
+  await render(SignInForm);
+  await userEvent.fill(passphrase, TYPED);
+  const label = page.getByText("パスフレーズ", { exact: true });
+  await expect.element(label).toBeVisible();
+  const text = document.createRange();
+  text.selectNode(label.element().firstChild!);
+  expect(text.getBoundingClientRect().bottom).toBeLessThan(
+    passphrase.element().getBoundingClientRect().top,
+  );
 });
 
 it("欄とボタンは、フォームの幅いっぱい(置く側が決めた幅)に広げる", async () => {
