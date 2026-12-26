@@ -12,7 +12,7 @@ Each folder holds the code of one runtime or one job:
 - `sw/`: the Service Worker: it caches the app so that it opens offline, and sends the outbox in the background (Background Sync).
 - `worker/`: the server, with the app's API (`/api/app`) in `worker/app/`, the API for other tools (`/api/v1`) in `worker/v1/`, and the scheduled jobs. The files directly in `worker/` are the base they share, such as the schema, `seq` and validation; `worker/app/`, `worker/v1/` and the scheduled jobs never import from each other.
 - `shared/`: code that more than one runtime runs. Its type check uses the Service Worker's settings, so it can't use `document`. Lint keeps Svelte out of it and out of `sw/`.
-- `vite/`: Node.js code that `vite.config.ts`, `cloudflare.config.ts` and `scripts/deploy.ts` run at build and deploy time.
+- `vite/`: Node.js code that `vite.config.ts`, `cloudflare.config.ts` and `scripts/deploy.ts` run at build and deploy time, and `vitest.config.ts` before the tests.
 - `scripts/`: the commands anyone working on the project uses. It never imports from `.agents/`.
 - `.agents/`: the skills for coding agents, each linked from `.claude/skills/`. They may import from `scripts/`. A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock; what the audit skills and review-pr share is in `audit/scripts/`, including what scripts of two or more skills do in the running app or read from it.
 - `migrations/`: the D1 migrations, generated from `worker/schema.ts` (see [Server](#server)).
