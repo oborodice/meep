@@ -33,4 +33,5 @@
   onpointerdown={keepFocus}
   onclick={remove}
   data-image-remove
+  data-press-series="remove-image"
 />

@@ -55,7 +55,7 @@ Chromium on a computer imitates a phone's keyboard, fingers and browser only in 
 
 1. **Converting Japanese** (B9, B10): convert a sentence in the composer, a card and a category's name, choosing among the suggestions, and end each with Enter. The text stands there once, and that Enter does nothing else. Then undo step by step.
 2. **Leaving a conversion** (B11): in the middle of one, press another card; again, a button; again, the menu. The field keeps what it showed.
-3. **Quick taps** (B30): tap each button that adds, deletes, saves or opens something twice, quickly. It happens once, and nothing else is pressed.
+3. **Quick taps** (B30): tap each button that adds, deletes, saves or opens something twice, quickly. It happens once, and nothing else is pressed. Only on the buttons that remove or restore one thing after another (「×」 and 「復元」), taps 200 ms or more apart count as two.
 4. **Photos** (B47, B48): add several at once from the photo library, one from the camera and one by pasting. Each shows the right way up, once, and in the order chosen.
 5. **Turning the phone** (B27): turn it while typing, with a dialog open and in the image viewer, and turn it back. Nothing is lost, cut off or closed.
 6. **The screen's keyboard** (B43, B46): write a memo longer than the screen, then edit a card in the middle of a long list. The line with the cursor stays in view.

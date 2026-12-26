@@ -51,6 +51,7 @@
           label="{name}を復元"
           title="復元"
           size="sm"
+          data-press-series="restore-memo"
           onclick={() => leave(() => memos.restore(memo.id), "ゴミ箱から戻しました。")}
         />
         <!-- ゴミ箱の形(メモをゴミ箱に入れるボタンは「×」のため、入れるのではなく消すボタンだと見分けられる) -->

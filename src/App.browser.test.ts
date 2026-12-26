@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
 import { THEME_KEY } from "./lib/theme/theme";
@@ -20,8 +21,9 @@ import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
 import { signOut, type SignOutResult } from "./lib/auth/sign-out";
 import { imageFile, png, webp } from "./test/images";
+import { isOnPicture } from "./lib/images/viewer/picture-hit";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
-import { drag } from "./test/drop";
+import { drag, dropFiles } from "./test/drop";
 import { isInert } from "./test/inert";
 import { noticeBox } from "./test/notice";
 import { normalSpeedAnimations } from "./test/chromium";
@@ -32,6 +34,8 @@ import { applyTextSpacing } from "./test/text-spacing";
 import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
 import { overlaps } from "./test/overlaps";
 import { pressArea } from "./test/press-area";
+import { centerOf } from "./test/point";
+import { DOUBLE_CLICK_MS, HOLD_MS, ON_PURPOSE_MS, pressAt } from "./test/press-at";
 import { emulateTouchScreen, fakeTouchPointer } from "./test/touch";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
@@ -1346,6 +1350,120 @@ describe("画像の拡大表示", () => {
     await expect.element(dialog).toBeVisible();
     fakeSyncStatus.outdated = true;
     await expect.element(page.getByRole("button", { name: "更新する" })).toHaveFocus();
+    await expect.element(dialog).not.toBeInTheDocument();
+  });
+});
+
+// どの2度目を止めるかは、stray-press のテストで確かめている。ここでは、本物の並びと画面で、別の物に当たる所を見る
+describe("続けて2度押して、2度目が別の物に当たるとき", () => {
+  const DOUBLE_CLICK = [0, DOUBLE_CLICK_MS];
+  const ON_PURPOSE = [0, ON_PURPOSE_MS, ON_PURPOSE_MS * 2];
+  const confirmDialog = page.getByRole("dialog", { name: "完全に削除します。復元できません。" });
+  const confirmButton = page.getByRole("button", { name: "完全に削除", exact: true });
+  const memosOf = (ids: string[], more: Partial<Memo> = {}) =>
+    ids.map((id) => memo(id, `メモ${id}`, more));
+
+  afterEach(() => {
+    viewer.close();
+  });
+
+  it.each([
+    {
+      what: "メモの「×」",
+      name: /を削除$/,
+      prepare: () => {
+        fakeMemos.list = memosOf(["a", "b", "c", "d"]);
+        fakeMemos.moveToTrash.mockImplementation((id: string) => {
+          fakeMemos.list = fakeMemos.list.filter((item) => item.id !== id);
+        });
+        return fakeMemos.moveToTrash;
+      },
+    },
+    {
+      what: "ゴミ箱の「復元」",
+      name: /を復元$/,
+      prepare: () => {
+        fakeRoute.current = TRASH;
+        fakeMemos.trashed = memosOf(["a", "b", "c", "d"], { trashedAt: 1 });
+        fakeMemos.restore.mockImplementation((id: string) => {
+          fakeMemos.trashed = fakeMemos.trashed.filter((item) => item.id !== id);
+        });
+        return fakeMemos.restore;
+      },
+    },
+  ])("$what: 隣を巻き込まない。狙って次々に押せば、押した数だけ通す", async ({ name, prepare }) => {
+    const action = prepare();
+    await render(App);
+    const first = page.getByRole("button", { name }).nth(0);
+    const at = centerOf(first.element());
+    const start = Date.now();
+    await pressAt(at, DOUBLE_CLICK, { start });
+    expect(action.mock.calls).toEqual([["a"]]);
+    await pressAt(at, ON_PURPOSE, { start: start + 1000, hold: HOLD_MS });
+    expect(action.mock.calls).toEqual([["a"], ["b"], ["c"], ["d"]]);
+  });
+
+  it("書く欄の画像の「×」は、隣の画像を巻き込まない。狙って次々に押せば、押した数だけ外す", async () => {
+    await render(App);
+    const files = await Promise.all(["1", "2", "3", "4", "5"].map((name) => png(name)));
+    dropFiles(memoInput.element(), files);
+    const removeButtons = page.getByRole("button", { name: /^画像\dを削除$/ });
+    await expect.poll(() => removeButtons.elements().length, REAL_RESIZE_WAIT).toBe(5);
+    const at = centerOf(removeButtons.nth(0).element());
+    const start = Date.now();
+    await pressAt(at, DOUBLE_CLICK, { start });
+    await expect.poll(() => removeButtons.elements().length).toBe(4);
+    await pressAt(at, ON_PURPOSE, { start: start + 1000, hold: HOLD_MS });
+    await expect.poll(() => removeButtons.elements().length).toBe(1);
+  });
+
+  it("狭いスマホで「完全削除」の真上に「完全に削除」が出ても、続けて2度触れただけでは消さず、確かめの画面を出したままにする", async () => {
+    fakeTouchPointer();
+    await emulateTouchScreen();
+    await setViewport({ width: 360, height: 640 });
+    fakeRoute.current = TRASH;
+    fakeMemos.trashed = memosOf([..."abcdefghijklmnopqrst"], { trashedAt: 1 });
+    await render(App);
+    // 「完全に削除」が出る所を測ってから、カードの「完全削除」がそこに重なるまでスクロールする
+    const button = page
+      .getByRole("button", { name: "「メモj」を完全削除" })
+      .element() as HTMLElement;
+    button.click();
+    await animationsDone(document.body);
+    const confirmAt = centerOf(confirmButton.element());
+    await page.getByRole("button", { name: "キャンセル" }).click();
+    await expect.element(confirmDialog).not.toBeInTheDocument();
+    await animationsDone(document.body);
+    window.scrollBy(0, centerOf(button).y - confirmAt.y);
+    // 左の端を押す(テストの画面では、確かめの画面を開くとスクロールバーが消え、その幅だけ左右にずれるため)
+    const at = { x: button.getBoundingClientRect().left + 4, y: centerOf(button).y };
+    const start = Date.now() + 1000;
+    await pressAt(at, [0], { touch: true, start });
+    await animationsDone(document.body);
+    expect(confirmButton.element().contains(document.elementFromPoint(at.x, at.y))).toBe(true);
+    await pressAt(at, DOUBLE_CLICK.slice(1), { touch: true, start });
+    expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+    await expect.element(confirmDialog).toBeVisible();
+  });
+
+  it("画像を開いて、2度目が絵の外に当たっても、開いたままにする", async () => {
+    // 真ん中に出る正方形の絵が、上のカードに重ならない、縦に長い画面
+    await setViewport({ width: 400, height: 1400 });
+    fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
+    await render(App);
+    const open = page.getByRole("button", { name: /の画像1を拡大表示$/ });
+    const at = centerOf(open.element());
+    const start = Date.now();
+    await pressAt(at, [0], { start });
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    const picture = dialog.getByRole("img", { name: "画像1" });
+    await expect.element(picture).toBeVisible();
+    expect(isOnPicture(picture.element() as HTMLImageElement, at.x, at.y)).toBe(false);
+    await pressAt(at, DOUBLE_CLICK.slice(1), { start });
+    await quietPeriod();
+    await expect.element(dialog).toBeVisible();
+    // 後から絵の外を押せば、閉じる
+    await pressAt(at, [2000], { start });
     await expect.element(dialog).not.toBeInTheDocument();
   });
 });
