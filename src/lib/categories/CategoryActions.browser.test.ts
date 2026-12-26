@@ -56,7 +56,7 @@ it("鉛筆を押すと、名前を変えたいと行に知らせる(行が、そ
 });
 
 describe("削除", () => {
-  it("中のメモの数を添えて、ゴミ箱に移ることを伝える", async () => {
+  it("中のメモの数を添えて、ゴミ箱に移ることと、カテゴリは元に戻せないことを伝える", async () => {
     fakeMemos.list = [
       memo("a", "a", { categoryId: "c1" }),
       memo("b", "b", { categoryId: "c2" }),
@@ -66,16 +66,20 @@ describe("削除", () => {
     await expect
       .element(
         page.getByRole("dialog", {
-          name: "「買い物」を削除します。中のメモ2件はゴミ箱に移動します。",
+          name: "「買い物」を削除します。中のメモ2件はゴミ箱に移動します。カテゴリは元に戻せません。",
         }),
       )
       .toBeVisible();
   });
 
-  it("中にメモがなければ、ないと伝える", async () => {
+  it("中にメモがなければ、ないことと、カテゴリは元に戻せないことを伝える", async () => {
     await askRemoveButton.click();
     await expect
-      .element(page.getByRole("dialog", { name: "「買い物」を削除します。中のメモはありません。" }))
+      .element(
+        page.getByRole("dialog", {
+          name: "「買い物」を削除します。中のメモはありません。カテゴリは元に戻せません。",
+        }),
+      )
       .toBeVisible();
   });
 

@@ -205,7 +205,7 @@ export const STATES: State[] = [
       await app.write(tab, "送れないメモ");
       await app.askSignOut(tab);
       await press(app.dialog(tab), "サインアウト");
-      await tab.getByText("元に戻せません。").waitFor();
+      await app.dialog(tab).getByText("元に戻せません。").waitFor();
     },
   },
   { name: "trash", show: (tab) => app.goTo(tab, "ゴミ箱") },
