@@ -125,8 +125,8 @@ function imagesInTurn(outbox: OutboxEntry[]): OutboxEntry[] {
 // サーバは、カテゴリを消すと中のメモをゴミ箱に入れるため、そこからほかへ移したメモが待っている間に消すと、
 // そのメモもゴミ箱に入ってしまう。待つメモが前にどのカテゴリにあったかは、端末に残っていない)。
 // 画像を送っている間に付けた画像・作ったカテゴリも見るよう、呼ばれるたびに送信待ちを読み直す。
-// 読んだ後に積まれたものは次の送信で送る(メモが先に届いても、ほかの端末で壊れた画像の印や未分類に出るのは、それが届いて、
-// その端末が次に受け取るまでの間だけ。読めなかった画像は、受け取れた後に読み直す: LoadedImage.retryFailed)
+// 読んだ後に積まれたものは次の送信で送る(メモが先に届いても、ほかの端末で未分類に出るのは、それが届いて、その端末が次に
+// 受け取るまで、壊れた画像の印が出るのは、次に読み直すまでの間だけ: LoadedImage.retryFailed)
 async function sendReady(): Promise<boolean> {
   const outbox = await getOutbox();
   const waiting = await memosWaitingForImages(outbox);
