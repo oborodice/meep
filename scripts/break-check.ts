@@ -228,20 +228,15 @@ export function readList(json: string): ListedBreak[] {
   return list as ListedBreak[];
 }
 
-interface ListReport {
-  report: string;
-  // どれもテストが見つけたか
-  allCaught: boolean;
-}
-
 // 一覧の壊し方を順に試し、1つごとに 1 行(見つけたなら落ちたテストかエラーも)と、最後に、数えなかったものと数を出す。
-// 試せなかったもの(探す文字が1か所でない、テストが流れなかった)も、止めずに次へ進む
-export function checkList(runTests: RunTests, list: ListedBreak[]): ListReport {
+// 1つの結果は、分かり次第出す(時間切れで止められても、そこまでの結果が残るように)。
+// 試せなかったもの(探す文字が1か所でない、テストが流れなかった)も、止めずに次へ進む。どれもテストが見つけたかを返す
+export function checkList(runTests: RunTests, list: ListedBreak[]): boolean {
   const anyway = failingAnyway(
     runTests,
     list.flatMap(({ tests }) => tests),
   );
-  const lines: string[] = [];
+  const print = (...lines: string[]) => console.log(lines.join("\n"));
   const ignored: string[] = [];
   const counts = { caught: 0, "not caught": 0, "not run": 0 };
   for (const { tests, ...listed } of list) {
@@ -252,22 +247,24 @@ export function checkList(runTests: RunTests, list: ListedBreak[]): ListReport {
     } catch (error) {
       counts["not run"]++;
       const message = failureText(error);
-      lines.push(`not run: ${label}`, ...message.split("\n").map((line) => `    ${line}`));
+      print(`not run: ${label}`, ...message.split("\n").map((line) => `    ${line}`));
       continue;
     }
     ignored.push(...outcome.ignored);
     if (outcome.caught) {
       counts.caught++;
-      lines.push(`caught: ${label}`, ...outcome.failed);
+      print(`caught: ${label}`, ...outcome.failed);
     } else {
       counts["not caught"]++;
-      lines.push(`NOT CAUGHT: ${label}`);
+      print(`NOT CAUGHT: ${label}`);
     }
   }
-  lines.push(...ignoredReport(ignored));
   const total = Object.entries(counts).map(([result, count]) => `${count} ${result}`);
-  lines.push(`${list.length} break${list.length === 1 ? "" : "s"}: ${total.join(", ")}`);
-  return { report: lines.join("\n"), allCaught: counts.caught === list.length };
+  print(
+    ...ignoredReport(ignored),
+    `${list.length} break${list.length === 1 ? "" : "s"}: ${total.join(", ")}`,
+  );
+  return counts.caught === list.length;
 }
 
 // Ctrl-C はテストにも届き、テストはそこで止まる。
@@ -313,7 +310,7 @@ function checkListFile(shell: Shell, listFile: string): number {
   }
   // 止められたら、残りは試さない
   let stopped = false;
-  const { report, allCaught } = checkList((testFiles) => {
+  const allCaught = checkList((testFiles) => {
     if (stopped) throw new Error("stopped before this break");
     try {
       return runVitest(shell, testFiles);
@@ -322,7 +319,6 @@ function checkListFile(shell: Shell, listFile: string): number {
       throw error;
     }
   }, list);
-  console.log(report);
   return allCaught ? 0 : 1;
 }
 

@@ -336,6 +336,13 @@ describe("breakCheck", () => {
   });
 });
 
+// checkList を流し、出した行と、どれもテストが見つけたかを返す
+function runList(...args: Parameters<typeof checkList>) {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const allCaught = checkList(...args);
+  return { lines: log.mock.calls.flatMap(([text]) => text.split("\n")), allCaught };
+}
+
 describe("checkList", () => {
   // 流したときのファイルの中身で、テストが落ちるかを決める
   const byContent = (failing: Record<string, string>) => (): TestRun => {
@@ -350,13 +357,13 @@ describe("checkList", () => {
       "export const limit = a <= b;\n": FAILED,
       "export const limit = a < c;\n": "Error: Transform failed\n      Tests  no tests",
     });
-    const { report, allCaught } = checkList(runTests, [
+    const { lines, allCaught } = runList(runTests, [
       { ...toLessOrEqual, tests: ["a.test.ts"] },
       { file, search: "a <", replace: "a >", tests: ["a.test.ts"] },
       { file, search: "b;", replace: "c;", tests: ["a.test.ts"] },
       { file, search: "<=", replace: "x", tests: ["a.test.ts"] },
     ]);
-    expect(report.split("\n")).toEqual([
+    expect(lines).toEqual([
       `caught: ${file}: "<" -> "<="`,
       " FAIL  |unit| a.test.ts > 上限を守る",
       `NOT CAUGHT: ${file}: "a <" -> "a >"`,
@@ -372,16 +379,38 @@ describe("checkList", () => {
     expect(readFileSync(file, "utf8")).toBe(ORIGINAL);
   });
 
+  it("1つの結果は、次の壊し方のテストを流す前に出す(止められても、そこまでの結果が残る)", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    // 壊したファイルで流すたびに、それまでに出した結果の行
+    const printed: string[][] = [];
+    const runTests = ([test]: string[]): TestRun => {
+      if (readFileSync(file, "utf8") === ORIGINAL) return PASSED;
+      printed.push(log.mock.calls.map(([text]) => text.split(":")[0]));
+      if (test === "a.test.ts") return { passed: false, output: FAILED };
+      return test === "b.test.ts" ? PASSED : { passed: false, output: "Error: no config" };
+    };
+    checkList(
+      runTests,
+      ["a", "b", "c", "a"].map((name) => ({ ...toLessOrEqual, tests: [`${name}.test.ts`] })),
+    );
+    expect(printed).toEqual([
+      [],
+      ["caught"],
+      ["caught", "NOT CAUGHT"],
+      ["caught", "NOT CAUGHT", "not run"],
+    ]);
+  });
+
   it("どれもテストが見つければ、全て見つけたとする", () => {
     const runTests = byContent({
       "export const limit = a <= b;\n": FAILED,
       "export const limit = a > b;\n": FAILED,
     });
-    const { report, allCaught } = checkList(runTests, [
+    const { lines, allCaught } = runList(runTests, [
       { ...toLessOrEqual, tests: ["a.test.ts"] },
       { file, search: "<", replace: ">", tests: ["a.test.ts"] },
     ]);
-    expect(report).toMatch(/\n2 breaks: 2 caught, 0 not caught, 0 not run$/);
+    expect(lines.at(-1)).toBe("2 breaks: 2 caught, 0 not caught, 0 not run");
     expect(allCaught).toBe(true);
   });
 
@@ -393,7 +422,7 @@ describe("checkList", () => {
       if (readFileSync(file, "utf8") === ORIGINAL) return PASSED;
       return test === "a.test.ts" ? { passed: false, output: FAILED } : last;
     };
-    const { allCaught } = checkList(runTests, [
+    const { allCaught } = runList(runTests, [
       { ...toLessOrEqual, tests: ["a.test.ts"] },
       { ...toLessOrEqual, tests: ["b.test.ts"] },
     ]);
@@ -402,7 +431,7 @@ describe("checkList", () => {
 
   it("壊し方ごとに、そのテストを流し、壊さずに流すのは、全部のテストをまとめて1度だけ", () => {
     const { seen, runTests } = fakeTests({ passed: false, output: FAILED });
-    checkList(runTests, [
+    runList(runTests, [
       { ...toLessOrEqual, tests: ["a.test.ts", "b.test.ts"] },
       { file, search: "b", replace: "c", tests: ["b.test.ts", "c.test.ts"] },
     ]);
@@ -420,11 +449,11 @@ describe("checkList", () => {
       "export const limit = a <= b;\n": `${known}\n${FAILED}`,
       "export const limit = a > b;\n": `${known}\n Tests  1 failed | 3 passed (4)`,
     });
-    const { report, allCaught } = checkList(runTests, [
+    const { lines, allCaught } = runList(runTests, [
       { ...toLessOrEqual, tests: ["a.test.ts"] },
       { file, search: "<", replace: ">", tests: ["a.test.ts"] },
     ]);
-    expect(report.split("\n")).toEqual([
+    expect(lines).toEqual([
       `caught: ${file}: "<" -> "<="`,
       " FAIL  |unit| a.test.ts > 上限を守る",
       `NOT CAUGHT: ${file}: "<" -> ">"`,
@@ -447,12 +476,12 @@ describe("checkList で、壊さなくても流せないファイルが混じる
       if (testFiles.includes("b.browser.test.ts")) return { passed: false, output: ABORTED };
       return broken ? { passed: false, output: FAILED } : PASSED;
     };
-    const { report } = checkList(runTests, [
+    const { lines } = runList(runTests, [
       { ...toLessOrEqual, tests: ["a.test.ts"] },
       { ...toLessOrEqual, tests: ["b.browser.test.ts"] },
       { ...toLessOrEqual, tests: ["a.test.ts"] },
     ]);
-    expect(report).toMatch(/\n3 breaks: 2 caught, 0 not caught, 1 not run$/);
+    expect(lines.at(-1)).toBe("3 breaks: 2 caught, 0 not caught, 1 not run");
     expect(seen).toEqual([
       "broken: a.test.ts",
       "as is: a.test.ts b.browser.test.ts",
@@ -582,17 +611,13 @@ describe("main", () => {
       `npx vitest run a.test.ts b.test.ts c.test.ts: ${ORIGINAL}`,
       "npx vitest run b.test.ts c.test.ts: export const limit = a < c;\n",
     ]);
-    expect(console.log).toHaveBeenCalledWith(
-      expect.stringMatching(/\n2 breaks: 2 caught, 0 not caught, 0 not run$/),
-    );
+    expect(console.log).toHaveBeenLastCalledWith("2 breaks: 2 caught, 0 not caught, 0 not run");
   });
 
   it("--list の壊し方を、テストが見つけなければ、1 で終わる", () => {
     const listFile = writeList([{ ...toLessOrEqual, tests: ["a.test.ts"] }]);
     expect(main(["--list", listFile], vitestShell(MISSED))).toBe(1);
-    expect(console.log).toHaveBeenCalledWith(
-      expect.stringMatching(/\n1 break: 0 caught, 1 not caught, 0 not run$/),
-    );
+    expect(console.log).toHaveBeenLastCalledWith("1 break: 0 caught, 1 not caught, 0 not run");
   });
 
   it("--list の途中で止められれば(Ctrl-C)、残りは試さずに、1 で終わる", () => {
@@ -615,9 +640,7 @@ describe("main", () => {
     const shell = vitestShell(CAUGHT, { ...MISSED, stopped: true });
     expect(main(["--list", listFile], shell)).toBe(1);
     expect(shell.seen).toHaveLength(2);
-    expect(console.log).toHaveBeenCalledWith(
-      expect.stringMatching(/\n2 breaks: 0 caught, 0 not caught, 2 not run$/),
-    );
+    expect(console.log).toHaveBeenLastCalledWith("2 breaks: 0 caught, 0 not caught, 2 not run");
   });
 
   it("--list の一覧が読めなければ、テストを流さずに、2 で終わる", () => {
