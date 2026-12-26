@@ -78,9 +78,9 @@ This is how the items under "What a break must not get past" are settled. All br
 - The list knows conditions, limits, single statements, awaits and attributes. Write other breaks into the JSON file yourself, in the form that `node scripts/break-check.ts --help` shows: a field left out of an object, two lines swapped, another constant, a line of CSS, HTML or YAML.
 - A break in a constant that the test reads too passes on purpose, as [TESTING.md](../../../docs/TESTING.md#any-test) wants. Break the comparison instead. The names that devices already hold are the exception: T54 asks for a break in the constant itself.
 - A break that makes the code loop without an end hangs the tests until you stop Vitest's worker, the `node` process of your worktree at full load. It is then printed as `caught`, with the test file that hung.
-- `caught` lists which tests failed or, when they all passed, the errors that none of them caught. Keep the lists: T38 needs the tests.
+- `caught` lists which tests failed or, when the break made none fail, the errors that none of them caught. Keep the lists: T38 needs the tests.
 - Name the breaks you tried in the line of the item, by line and change, so that the next audit can take others.
-- One break takes about ten seconds with the file's own tests, and with every test from over one minute to more than six, depending on the machine. That is why step 4 tries them together. Run nothing else in the worktree meanwhile.
+- One break takes about ten seconds with the file's own tests, and with every test from over one minute to more than six, depending on the machine. That is why step 4 tries them together. Run nothing else in the worktree meanwhile. A list in which something fails adds a run of all its tests [without a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break), sometimes more.
 
 ## Going through the list
 
