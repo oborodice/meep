@@ -1,3 +1,4 @@
+import { tick } from "svelte";
 import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -34,6 +35,20 @@ it("済むまでは、押せないと伝え、待っていることを伝え、�
   await expect.element(button).toHaveAttribute("aria-busy", "false");
   await button.click();
   expect(ondownload).toHaveBeenCalledTimes(2);
+});
+
+it("すぐ済んでも、続けて2度押しただけでは、もう一度は知らせない。待っているとは伝えない", async () => {
+  const ondownload = vi.fn(async () => {});
+  await render(ThumbnailDownloadButton, { position: 3, ondownload });
+  const element = button.element() as HTMLButtonElement;
+  // 本物の時計で動く、押せない間に確かめ終えるよう、ブラウザの操作を挟まずに続けて押す
+  element.click();
+  await ondownload.mock.results[0].value;
+  await tick();
+  expect(element.getAttribute("aria-disabled")).toBe("true");
+  expect(element.getAttribute("aria-busy")).toBe("false");
+  element.click();
+  expect(ondownload).toHaveBeenCalledOnce();
 });
 
 it("押しても、入力欄から選択を移さない(カードから離れたとみなされ、ボタンごと隠れないように)", async () => {
