@@ -32,7 +32,7 @@ Sometimes the work needs to know why something is as it is, or what was already 
 
 Look only for what is missing; this is not a reading list for every issue. The early work left little, because it was done before the project used pull requests and issues. When you find nothing, go by the code as it stands and say so under "Decisions" in the pull request body, instead of guessing a reason.
 
-Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. Where the issue names files or docs that no longer exist, the code is the source of truth.
+Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. For a mistake that can stand in several places, that includes the others, found as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, in the code of the branch that the work starts from. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
 ## 2. Set up a worktree
 
@@ -150,7 +150,7 @@ Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull reque
 
 Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do, but none for what is still left of this issue ([step 1](#1-read-the-record)), which stays open for it:
 
-- work outside this issue, such as a bug nearby, or the same mistake elsewhere when fixing it would outgrow this pull request
+- work outside this issue, such as a bug nearby, or the same mistake elsewhere when fixing it would outgrow this pull request or needs a decision of its own
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../../../docs/CODE.md#scripts)
 - whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.
