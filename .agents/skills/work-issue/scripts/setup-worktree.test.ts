@@ -9,6 +9,7 @@ const FETCH = "git fetch -q origin";
 const ON_ORIGIN = "git -C /repo rev-parse -q --verify refs/remotes/origin/fix";
 const LOCAL = "git -C /repo show-ref -q --verify refs/heads/fix";
 const LOCK = `git -C /repo worktree lock --reason work-issue ${PATH}`;
+const CURRENT = `git -C ${PATH} branch --show-current`;
 const STATUS = `git -C ${PATH} status --porcelain`;
 const COMMIT = "abc123";
 const BRANCH = `git -C /repo branch -q --no-track -- fix ${COMMIT}`;
@@ -29,6 +30,7 @@ const fake = (fails: string[], outputs: Record<string, string> = {}) =>
     "git rev-parse --path-format=absolute --git-common-dir": `${TOP}/.git`,
     "git -C /repo rev-parse --verify origin/main^{commit}": COMMIT,
     [TIP]: COMMIT,
+    [CURRENT]: "fix",
     ...outputs,
   });
 
@@ -154,19 +156,46 @@ describe("続きの作業", () => {
       path: PATH,
       reused: true,
     });
-    expect(shell.ran.slice(-3)).toEqual([LOCK, STATUS, CHECKOUT]);
+    expect(shell.ran.slice(-4)).toEqual([LOCK, STATUS, CURRENT, CHECKOUT]);
+  });
+
+  it("/ を含むブランチは、/ を - にしたフォルダに、そのままの名前で取り出す", () => {
+    const shell = fake([]);
+    const work = { branch: "claude/late/fix", isNew: false, base: "main" };
+    const path = `${TOP}/.claude/worktrees/claude-late-fix`;
+    expect(setupWorktree(shell, exists(), work).path).toBe(path);
+    expect(shell.ran).toContain(
+      `git -C /repo worktree add -q --lock --reason work-issue ${path} -B claude/late/fix origin/claude/late/fix`,
+    );
+  });
+
+  it.each([
+    ["同じフォルダになる、別のブランチにいれば", "claude-fix", "is on claude-fix, not on"],
+    ["どのブランチにもいなければ(rebase の途中)", "", "is on no branch, not on"],
+  ])("前の worktree が%s、触らずに、付けた印を外して止める", (_, current, message) => {
+    const path = `${TOP}/.claude/worktrees/claude-fix`;
+    const read = `git -C ${path} branch --show-current`;
+    const shell = fake([], { [read]: current });
+    expect(() =>
+      setupWorktree(shell, exists(path), { branch: "claude/fix", isNew: false, base: "main" }),
+    ).toThrow(
+      `${message} claude/fix. If nobody needs that worktree, run: git worktree remove "${path}"`,
+    );
+    expect(shell.ran.slice(-2)).toEqual([read, `git -C /repo worktree unlock ${path}`]);
   });
 
   it("前の worktree に印が付いていれば(ほかのエージェントが使っている)、触らずに止める", () => {
     const shell = fake([LOCK]);
     expect(() =>
       setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" }),
-    ).toThrow("is locked");
+    ).toThrow(
+      `is locked: another agent is using it. If none is, run: git worktree unlock "${PATH}"`,
+    );
     expect(shell.ran.at(-1)).toBe(LOCK);
   });
 
-  it("前の worktree に変更が残っていれば、付けた印を外して止める", () => {
-    const shell = fake([], { [STATUS]: " M a.ts" });
+  it("前の worktree に変更が残っていれば、どのブランチにいるかを見る前に、付けた印を外して止める", () => {
+    const shell = fake([], { [STATUS]: "UU a.ts", [CURRENT]: "" });
     expect(() =>
       setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" }),
     ).toThrow("uncommitted changes");
@@ -208,7 +237,7 @@ it.each<[string, string, boolean, string[]]>([
   expect(shell.ran.at(-1)).toBe(stoppedAt);
 });
 
-it("/ を含むブランチの名前では、何もせずに止める", () => {
+it("新しい作業は、/ を含むブランチの名前では、何もせずに止める", () => {
   const shell = fake([]);
   expect(() =>
     setupWorktree(shell, exists(), { branch: "a/b", isNew: true, base: "main" }),
@@ -255,9 +284,14 @@ describe("main", () => {
   it("前の worktree を使い直せば、そう伝えてから道のりを出す", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(main(["fix"], fake([]), exists(PATH))).toBe(0);
-    expect(console.error).toHaveBeenCalledWith("reusing the existing worktree, at origin/fix");
-    expect(console.log).toHaveBeenCalledWith(PATH);
+    const path = `${TOP}/.claude/worktrees/claude-fix`;
+    const shell = fake([], { [`git -C ${path} branch --show-current`]: "claude/fix" });
+    expect(main(["claude/fix"], shell, exists(path))).toBe(0);
+    expect(shell.ran.at(-1)).toBe(`git -C ${path} checkout -q -B claude/fix origin/claude/fix`);
+    expect(console.error).toHaveBeenCalledWith(
+      "reusing the existing worktree, at origin/claude/fix",
+    );
+    expect(console.log).toHaveBeenCalledWith(path);
   });
 
   it("作れなければ、理由を出して 1 で終わる", () => {
