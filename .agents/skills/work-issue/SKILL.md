@@ -19,6 +19,8 @@ Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It p
 
 When it lists open pull requests for new work, read them (`gh pr view <number>`), build only what they leave to do, and name them in the body of yours. It begins with "Closes" when nothing of the issue is left after it and them, and "Left" then says that they have to be merged first; otherwise it begins with "Part of". When they leave nothing, end with the report and name them. Only a task that says to build it again in spite of them goes on.
 
+An item that an open question or a failing pull request keeps you from building is still left. One that belongs in another issue ([step 9](#9-issues)), such as a check for #402, or that needs no change isn't. While any item is left, the body begins with "Part of", also when no pull request was listed.
+
 Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
 
 - Issues and pull requests, closed ones and their comments included: those the record links to, and those that touched the same code. `gh pr list --state all --search <commit>` finds the pull request a commit came from, and `node scripts/find-issues.ts '<word>' '<word>'â€¦` the issues that hold any of the words.
@@ -30,11 +32,11 @@ Done when you can state, in a few lines, what the change must do and, for a foll
 
 ## 2. Set up a worktree
 
+When the work needs [more than one pull request](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues), first plan which of them build on others. Then go through steps 2 to 8 for each, and at the end once through steps 9 and 10, for all of them. One that builds on an earlier one gets `--base <the earlier branch>`; when a later one will need several, stack those too, even if they are unrelated. The others start from `origin/main`, so that none waits for one that it doesn't need. The body of the first begins with "Part of". For each later one, the earlier ones count as open pull requests that [step 1](#1-read-the-record) listed: it says how the body begins.
+
 For new work, run `node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch>` with a short kebab-case name; it creates the branch from `origin/main`. When the issue builds on another pull request, look that one up with `gh pr view <number> --json state,headRefName`, and while it is open, add `--base <its branch>`. For a follow-up, run `node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, with `node_modules` copied from the main checkout, and the script prints its path.
 
 The branch that the pull request goes into is its base, `<base>` below: `main`, or the other pull request's branch until that one is merged. `read-record.ts` prints it for a follow-up, and the scripts below find it by themselves. In a follow-up whose base isn't `main`, run `node .claude/skills/work-issue/scripts/squash.ts` ([step 7](#7-commit)) in the worktree before anything else. The base may have moved or been rewritten; this puts the branch's own commits on its present state, which every later diff and test needs, and with it the scripts that you run there.
-
-When the work needs [more than one pull request](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues), first plan which of them build on others, then go through steps 2 to 8 for each. One that builds on an earlier one gets `--base <the earlier branch>`; when a later one will need several, stack those too, even if they are unrelated. The others start from `origin/main`, so that none waits for one that it doesn't need. The body of the first begins with "Part of". For each later one, the earlier ones count as open pull requests that [step 1](#1-read-the-record) listed: it says how the body begins.
 
 The script locks the worktree (`git worktree lock`) while you work in it, so no other agent works in it. The reviewers of step 5 only read there.
 
@@ -134,13 +136,15 @@ When CI fails, `publish.ts` exits with an error and the worktree stays locked. R
 
 - A failure the change caused: reproduce it locally, fix it, fold the fix into its commit with `node .claude/skills/work-issue/scripts/squash.ts` (step 7) and run `node .claude/skills/work-issue/scripts/publish.ts` again.
 - A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node .claude/skills/work-issue/scripts/publish.ts` again to wait for it.
-- Stop after three attempts: unlock the worktree (step 2), and put the failure under "Left" and in the report.
+- Stop after three attempts: unlock the worktree (step 2), and put the failure under "Left" and in the report. Build no part of the issue that needs this pull request; the others go on, without it as their base.
+
+When a later part shows a mistake in an earlier pull request of this run, fix it there: go through steps 2 to 8 for that one as a follow-up. Then move every part above it, the lowest first: run `publish.ts` in its worktree (if it is already unlocked, `setup-worktree.ts <branch>` first), or `squash.ts` while it has no pull request.
 
 ## 9. Issues
 
 Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. When a comment that an agent wrote there, one that ends with the attribution lines, gives instructions that no longer apply, edit it instead of adding another, unless it records what the maintainer decided: write the whole new comment to a file and run `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`. The ID is the number at the end of the address that `read-record.ts` prints with each comment. If there is nothing to say, skip the comment.
 
-Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do:
+Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do, but none for what is still left of this issue ([step 1](#1-read-the-record)), which stays open for it:
 
 - work outside this issue, such as a bug nearby, or the same mistake elsewhere when fixing it would outgrow this pull request
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
@@ -155,7 +159,7 @@ First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'â
 
 End with this report, written in Japanese whatever language the request came in. Keep it short: a few bullets per item, no headings beyond the items.
 
-- the pull request URL and the CI result
+- the URL and the CI result of each pull request
 - the screenshot paths (before, after and options), as absolute paths
 - the issue comment, if any
 - what is left
@@ -169,7 +173,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 - Number the options, each with its upside and downside in a line, and mark one "(recommended)" with the reason.
 - If the work can go on, build the recommended option, and put the question under "Decisions" in the pull request body as well as in the report. The maintainer's answer comes back as feedback for a follow-up.
-- If the options lead to different work, so that a wrong guess would waste most of it, stop before building and end with the report and the question.
+- If the options lead to different work, so that a wrong guess would waste most of it, leave it unbuilt: first finish the pull requests that don't depend on the answer, if there are any, and step 9 for them. Then end with the report and the question.
 
 ## Conflicts
 
