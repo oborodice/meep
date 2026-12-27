@@ -5,7 +5,7 @@
   import ConfirmDialog from "../../ui/ConfirmDialog.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
   import CardBody, { CARD_BODY, CARD_FRAME } from "./CardBody.svelte";
-  import { memoName } from "./memo-name";
+  import { LONG_MEMO_NAME_LENGTH, memoName } from "./memo-name";
   import type { Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
@@ -14,7 +14,7 @@
 
   let { memo }: { memo: Memo } = $props();
   // 読み上げで、どのメモかを伝える名前(ボタンの読み上げの名前に入れる。吹き出しには、見て分かるため入れない)
-  const name = $derived(memoName(memo.body));
+  const name = $derived(memoName(memo));
   let article: HTMLElement;
   let deleteDialog: ConfirmDialog;
 
@@ -42,7 +42,7 @@
          名前は、上の列のボタンと同じく名詞の形にする。完全削除は赤にする(取り消せないため)。
          指で触る端末(スマホ)では、ボタンが大きいため、選んだカードの下の列のボタンと同じく、間を空けずに並べる -->
     <div class="flex items-start gap-2">
-      <CardBody body={memo.body} card={() => article} readonly />
+      <CardBody body={memo.body} {name} card={() => article} readonly />
       <div class="flex pointer-fine:gap-1">
         <!-- 箱から上へ出る矢印(しまった所から出すと分かるように。
              曲がって戻る矢印は、本文の「取り消し」と見分けにくいため使わない) -->
@@ -71,7 +71,7 @@
 <!-- 完全に削除は取り消せないため、確かめてから消す(カテゴリの削除と同じく、消すものごとに持つ) -->
 <ConfirmDialog
   bind:this={deleteDialog}
-  message="完全に削除します。復元できません。"
+  message={`${memoName(memo, LONG_MEMO_NAME_LENGTH)}を完全に削除します。${memo.images.length > 0 ? `添付した画像${memo.images.length}枚も削除され、` : ""}復元できません。`}
   confirmLabel="完全に削除"
   onconfirm={() => leave(() => memos.deleteForever(memo.id), "完全に削除しました。")}
 />

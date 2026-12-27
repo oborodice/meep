@@ -28,7 +28,7 @@
   import { route } from "../../nav/route.svelte";
 
   let { memo }: { memo: Memo } = $props();
-  const name = $derived(memoName(memo.body));
+  const name = $derived(memoName(memo));
   // 本文の入力欄と結び付ける説明の ID。長すぎるときの知らせと、「リンクを開く」の案内
   const id = $props.id();
   const tooLongId = `${id}-too-long`;
@@ -169,6 +169,7 @@
       <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
       <CardBody
         body={memo.body}
+        {name}
         card={() => article}
         bind:textarea
         {...bubble.describe(tooLongInput(memo.body, tooLongId))}

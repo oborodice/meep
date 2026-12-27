@@ -13,6 +13,8 @@ import CardBody from "./CardBody.svelte";
 const faded = () => getComputedStyle(textarea().parentElement!).maskImage !== "none";
 // 全文が見えているか(入力欄の高さが中身に足りているか)
 const fullyShown = () => textarea().clientHeight >= textarea().scrollHeight;
+// どのメモか(memoName)。「全て表示」の名前に入れる
+const NAME = "「買い物」";
 const TEN_LINES = lines(10);
 const ELEVEN_LINES = lines(11);
 
@@ -29,7 +31,7 @@ type Props = Partial<Parameters<typeof CardBody>[1]>;
 // 本文の欄を出す。card は、描画した入れ物(「折りたたむ」で、その頭まで戻す)
 async function shown(body: string, props: Props = {}) {
   let container!: HTMLElement;
-  const rendered = await render(CardBody, { body, card: () => container, ...props });
+  const rendered = await render(CardBody, { body, name: NAME, card: () => container, ...props });
   container = rendered.container;
   return { container, changeTo: (next: string) => rendered.rerender({ body: next }) };
 }
@@ -88,9 +90,9 @@ describe("折りたたみ", () => {
     expect(faded()).toBe(true);
   });
 
-  it("「全て表示」の読み上げの名前に、どのメモかを入れる(本文の最初の行)", async () => {
+  it("「全て表示」の読み上げの名前に、どのメモかを入れる", async () => {
     await shown(ELEVEN_LINES);
-    await expect.element(showAll).toHaveAccessibleName("「1行目」を全て表示");
+    await expect.element(showAll).toHaveAccessibleName(`${NAME}を全て表示`);
   });
 
   it("10行までなら、たたまない", async () => {

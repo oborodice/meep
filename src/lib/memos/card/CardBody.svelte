@@ -12,15 +12,15 @@
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
   import LinkUnderlines from "./link/LinkUnderlines.svelte";
-  import { memoName } from "./memo-name";
 
   // カードの本文の欄。全てのメモのカードとゴミ箱のカードで使い、見た目と折りたたみを揃える。
-  // body: 本文。card: 「折りたたむ」で、画面の外に出た頭まで戻すカード。readonly: 読むだけ(ゴミ箱)。
+  // body: 本文。name: どのメモか(memoName。「全て表示」「折りたたむ」の読み上げの名前に入れる)。card: 「折りたたむ」で、画面の外に出た頭まで戻すカード。readonly: 読むだけ(ゴミ箱)。
   // textarea: 入力欄(呼ぶ側が bind:textarea で受け取る)。
   // children: 入力欄と「全て表示」の間に差し込むもの(全てのメモのカードの「リンクを開く」の吹き出し。入力欄のすぐ後に置き、Tab で移れるように)。
   // ほか(入力・選んだとき等の処理と、{@attach} で付ける仕組み)は、そのまま入力欄に渡す
   let {
     body,
+    name,
     card,
     readonly = false,
     textarea = $bindable(),
@@ -29,6 +29,7 @@
     ...rest
   }: {
     body: string;
+    name: string;
     card: () => HTMLElement;
     readonly?: boolean;
     textarea?: HTMLTextAreaElement;
@@ -74,5 +75,5 @@
       {@attach collapsible.attach}></textarea>
   </LinkUnderlines>
   {@render children?.()}
-  <CollapseToggle {collapsible} {card} name={memoName(body)} class="self-start" />
+  <CollapseToggle {collapsible} {card} {name} class="self-start" />
 </div>
