@@ -123,14 +123,17 @@ describe("行とボタンの大きさ", () => {
   it("指で触る端末で高くした行は、中身(名前・アイコン)を上下の真ん中に置く", async () => {
     await emulateTouchScreen();
     await render(Sidebar, { onnavigate: () => {} });
-    const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
-    for (const row of rows()) {
-      const content = row.element().firstElementChild!.getBoundingClientRect();
-      expect(middle(content), row.element().textContent!).toBeCloseTo(
-        middle(row.element().getBoundingClientRect()),
+    // 余白(文字の上の端を切らないための、上だけの余白)を除いた、中身の真ん中
+    const middle = (element: Element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      const { paddingTop, paddingBottom } = getComputedStyle(element);
+      return (top + parseFloat(paddingTop) + bottom - parseFloat(paddingBottom)) / 2;
+    };
+    for (const row of rows())
+      expect(middle(row.element().firstElementChild!), row.element().textContent!).toBeCloseTo(
+        middle(row.element()),
         0,
       );
-    }
   });
 
   it("指で触る端末では、名前の変更と削除のボタンも、指で押しやすい大きさにする", async () => {
@@ -701,6 +704,51 @@ it("長い名前は1行で切り、マウスを乗せると全体が出る(title
   if (!text) throw new Error("No name element");
   expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
   expect(isOneLine(text)).toBe(true);
+});
+
+describe("指で触る端末(スマホ)の、長い名前", () => {
+  const rowOf = (name: string) => page.getByRole("link", { name, exact: true }).element();
+  const boxOf = (element: Element) => element.getBoundingClientRect();
+
+  it.each([
+    ["空白のある名前", "買い物リスト 食料品", "買い物リスト 日用品"],
+    ["空白のない英語の名前", "shoppinglistgroceries", "shoppinglisthousehold"],
+  ])("2行まで折り返し、初めが似た名前も終わりまで出す(%s)", async (_, ...names) => {
+    await emulateTouchScreen();
+    fakeCategories.list = names.map((name, i) => category(`c${i}`, name));
+    await render(Sidebar, { onnavigate: () => {} });
+    for (const name of names) {
+      const text = rowOf(name).querySelector("span")!;
+      const { lineHeight } = getComputedStyle(text);
+      expect(boxOf(text).height).toBeGreaterThanOrEqual(2 * parseFloat(lineHeight));
+      expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight);
+      expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+    }
+  });
+
+  it("行間より背の高い文字(絵文字・「É」等)の上の端を切らない", async () => {
+    await emulateTouchScreen();
+    fakeCategories.list = [category("c1", "É🍎果物")];
+    await render(Sidebar, { onnavigate: () => {} });
+    const text = rowOf("É🍎果物").querySelector("span")!;
+    // 文字の範囲は、行間ではなく、字体の背の高さで測られる
+    const letters = document.createRange();
+    letters.selectNodeContents(text);
+    expect(boxOf(text).top).toBeLessThanOrEqual(letters.getBoundingClientRect().top);
+    expect(boxOf(rowOf("É🍎果物")).height).toBe(touchSize());
+  });
+
+  it("2行に収まらなければ切り、行の高さは、1行の名前の行と変わらない(名前の入力欄に変わっても、下の行が動かないように)", async () => {
+    await emulateTouchScreen();
+    const long = "とても長いカテゴリの名前".repeat(4);
+    fakeCategories.list = [category("c1", long)];
+    await render(Sidebar, { onnavigate: () => {} });
+    const text = rowOf(long).querySelector("span")!;
+    expect(text.scrollHeight).toBeGreaterThan(text.clientHeight);
+    expect(boxOf(rowOf(long)).height).toBe(touchSize());
+    expect(boxOf(text).top).toBeGreaterThan(boxOf(rowOf(long)).top);
+    expect(boxOf(text).bottom).toBeLessThan(boxOf(rowOf(long)).bottom);
+  });
 });
 
 it("押したら、ページを読み込み直さずに画面を切り替え、選んだことを知らせる", async () => {
