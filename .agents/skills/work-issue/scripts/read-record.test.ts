@@ -9,28 +9,33 @@ function record(fails: string[], issue: string, pr?: string) {
   return { read, shown: shell.ran.map((line) => line.split(" --")[0]) };
 }
 
+const NONE_OPEN = '=== Open pull requests for this issue: none says "Closes" or "Part of"';
+const NONE_MERGED =
+  '=== Merged pull requests for this issue: none says "Closes" or "Part of" before its first heading';
+
 describe("readRecord", () => {
-  it("issue だけなら、issue と、それに取りかかっている開いた PR を出す", () => {
+  it("issue だけなら、issue と、それに取りかかっている開いた PR と、マージされた PR を出す", () => {
     expect(record([], "7")).toEqual({
       read: true,
       shown: [
-        "gh api repos/{owner}/{repo}/pulls?state=open&per_page=100",
+        "gh api repos/{owner}/{repo}/pulls?state=all&per_page=100",
         "=== Issue #7",
         "gh issue view 7",
         "",
-        '=== Open pull requests for this issue: none says "Closes" or "Part of"',
+        NONE_OPEN,
+        NONE_MERGED,
       ],
     });
   });
 
-  // 関わりのない開いた PR の次に、その本文の PR(#8)があるとき、issue #7 の後に並べるもの
-  function listedFor(body: string | null) {
-    const pullRequest = { number: 8, title: "Fix it", body, author_association: "MEMBER" };
-    const open = [{ ...pullRequest, number: 9, body: "Closes #6" }, pullRequest]
-      .map((each) => JSON.stringify(each))
-      .join("\n");
+  const OPEN = { title: "Fix it", author_association: "MEMBER", state: "open", merged_at: null };
+  const MERGED = { ...OPEN, state: "closed", merged_at: "2026-12-26T00:00:00Z" };
+
+  // GitHub の PR の一覧がこれらのとき、issue #7 の後に並べるもの
+  function listedFor(...pullRequests: object[]) {
+    const all = pullRequests.map((each) => JSON.stringify(each)).join("\n");
     const printed: string[] = [];
-    readRecord(fakeShell([], { "gh api": open }), (line) => printed.push(line), "7");
+    readRecord(fakeShell([], { "gh api": all }), (line) => printed.push(line), "7");
     return printed.slice(printed.indexOf("") + 1);
   }
 
@@ -51,11 +56,12 @@ describe("readRecord", () => {
     ["Resolved #7", "Resolved #7"],
     ["This resolves #7.", "resolves #7"],
   ])(
-    "本文が %j の PR は、その言葉と書いた人の関わりを添えて並べ、作り直さないよう知らせる",
+    "本文が %j の開いた PR は、その言葉と書いた人の関わりを添えて並べ、作り直さないよう知らせる",
     (body, words) => {
-      expect(listedFor(body)).toEqual([
-        expect.stringContaining("don't build the same again"),
+      expect(listedFor({ ...OPEN, number: 8, body })).toEqual([
+        expect.stringMatching(/^=== Open .*don't build the same again/),
         `#8 (${words}, by MEMBER) Fix it`,
+        NONE_MERGED,
       ]);
     },
   );
@@ -69,29 +75,64 @@ describe("readRecord", () => {
     ["Part of #5; leaves #7 open"],
     ["Part of the audit. Found beside #7"],
     ["Part of the audit\n\nFound beside #7"],
-  ])("本文が %j の PR は、並べない", (body) => {
-    expect(listedFor(body)).toEqual([
-      '=== Open pull requests for this issue: none says "Closes" or "Part of"',
+  ])("本文が %j の PR は、開いていてもマージされていても、並べない", (body) => {
+    const listed = listedFor({ ...OPEN, number: 8, body }, { ...MERGED, number: 9, body });
+    expect(listed).toEqual([NONE_OPEN, NONE_MERGED]);
+  });
+
+  it("取りかかっている PR がいくつもあれば、開いたものとマージされたものに分けて、全部を並べる", () => {
+    const body = "Part of #7";
+    const listed = listedFor(
+      { ...OPEN, number: 12, body },
+      { ...MERGED, number: 11, body },
+      { ...OPEN, number: 10, body, author_association: "NONE" },
+      { ...MERGED, number: 9, body: "Closes #7" },
+      { ...OPEN, number: 8, body: "Closes #6" },
+    );
+    expect(listed).toEqual([
+      expect.stringMatching(/^=== Open /),
+      "#12 (Part of #7, by MEMBER) Fix it",
+      "#10 (Part of #7, by NONE) Fix it",
+      expect.stringMatching(/^=== Merged .*look on main/),
+      "#11 (Part of #7, by MEMBER) Fix it",
+      "#9 (Closes #7, by MEMBER) Fix it",
     ]);
   });
 
-  it("取りかかっている PR がいくつもあれば、全部を並べる", () => {
-    const open = [
-      { number: 9, title: "One half", body: "Part of #7", author_association: "MEMBER" },
-      { number: 8, title: "The other", body: "Part of #7", author_association: "NONE" },
-    ].map((each) => JSON.stringify(each));
-    const printed: string[] = [];
-    readRecord(fakeShell([], { "gh api": open.join("\n") }), (line) => printed.push(line), "7");
-    expect(printed.slice(-2)).toEqual([
-      "#9 (Part of #7, by MEMBER) One half",
-      "#8 (Part of #7, by NONE) The other",
+  it("マージされずに閉じた PR は、並べない", () => {
+    const listed = listedFor({ ...MERGED, merged_at: null, number: 8, body: "Closes #7" });
+    expect(listed).toEqual([NONE_OPEN, NONE_MERGED]);
+  });
+
+  it("最初の見出しより後の言葉は、開いた PR のものだけを拾う", () => {
+    const body = 'Closes #6\n\n## Decisions\n\nFound by the text, such as "Closes #7"';
+    const listed = listedFor({ ...OPEN, number: 9, body }, { ...MERGED, number: 8, body });
+    expect(listed).toEqual([
+      expect.stringMatching(/^=== Open /),
+      "#9 (Closes #7, by MEMBER) Fix it",
+      NONE_MERGED,
     ]);
   });
 
-  it("開いた PR は、探すものと出すものを、全部読む", () => {
+  it("見出しから始まる本文のマージされた PR は、言葉があっても並べない", () => {
+    const body = "## What changed\n\nThe notice said Closes #7";
+    expect(listedFor({ ...MERGED, number: 8, body })).toEqual([NONE_OPEN, NONE_MERGED]);
+  });
+
+  it("空の行、行の途中の「## 」と、行の頭の issue の番号は、見出しと取り違えない", () => {
+    const body = "Renames `## Left`, as in\n#6.\n\nPart of #7";
+    const listed = listedFor({ ...MERGED, number: 8, body });
+    expect(listed).toEqual([
+      NONE_OPEN,
+      expect.stringMatching(/^=== Merged .*look on main/),
+      "#8 (Part of #7, by MEMBER) Fix it",
+    ]);
+  });
+
+  it("PR は、探すものと出すものを、全部読む", () => {
     const shell = fakeShell([]);
     readRecord(shell, () => {}, "7");
-    expect(shell.ran[0]).toContain("{number, title, body, author_association}");
+    expect(shell.ran[0]).toContain("{number, title, body, author_association, state, merged_at}");
   });
 
   it("PR も渡せば、PR・レビューの本文・レビューのコメント・コミット・差分の一覧も、見出しの後に出す", () => {
@@ -192,14 +233,14 @@ describe("main", () => {
     expect(shown(["gh pr diff 8 --name-only"], ["7", "8"]).code).toBe(1);
   });
 
-  it("開いた PR を読めなければ、「ない」とは出さず、理由を出して 1 で終わる", () => {
+  it("PR の一覧を読めなければ、「ない」とは出さず、理由を出して 1 で終わる", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fakeShell([]);
     readRecord(shell, () => {}, "7");
     const list = shell.ran[0] ?? "";
     expect(shown([list], ["7"])).toEqual({
       code: 1,
-      shown: ["gh api repos/{owner}/{repo}/pulls?state=open&per_page=100"],
+      shown: ["gh api repos/{owner}/{repo}/pulls?state=all&per_page=100"],
     });
     expect(console.error).toHaveBeenCalledWith(`failed: ${list}`);
   });

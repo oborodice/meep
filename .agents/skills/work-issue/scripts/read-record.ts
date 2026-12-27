@@ -1,5 +1,6 @@
 // issue と PR の記録(本文・コメント・レビューの本文・レビューのコメント・コミット・差分の一覧)を、まとめて出す。
-// PR を渡さなければ(新しい作業)、同じものを2度作らないよう、その issue にもう取りかかっている、開いた PR も出す
+// PR を渡さなければ(新しい作業)、同じものを2度作らないよう、
+// その issue にもう取りかかっている、開いた PR と、その一部を済ませた、マージされた PR も出す
 import { writeSync } from "node:fs";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
@@ -19,13 +20,16 @@ const REVIEW_COMMENTS =
 const COMMITS = '.[] | "\\(.sha[0:7]) \\(.commit.message | split("\\n")[0])"';
 // GitHub は、PR のコミットの一覧を、新しい方からこの件数で黙って切る
 export const MAX_COMMITS = 250;
-const OPEN_PULL_REQUESTS = ".[] | {number, title, body, author_association}";
+const PULL_REQUESTS = ".[] | {number, title, body, author_association, state, merged_at}";
 
-interface OpenPullRequest {
+interface PullRequest {
   number: number;
   title: string;
   body: string | null;
   author_association: string;
+  state: "open" | "closed";
+  // マージされていなければ null
+  merged_at: string | null;
 }
 
 // PR に付いたものを、最後のページまで読む gh の引数。
@@ -46,34 +50,56 @@ function missingCommitsNotice(shell: Shell, pr: string): string[] {
   ];
 }
 
-// issue を閉じるか、その一部だと本文に書いた、開いた PR の一覧。
-// GitHub が issue につなぐ PR には、main でないブランチに入るものと「Part of」のものが抜けるため、本文から探す。
-// 「Part of #1, #2 and #3」のように並べた、2つ目からの issue も、「Part of step 2 of #1」も見つける。
-// 誰でも PR を出せるため、書いた人とリポジトリの関わり(MEMBER、NONE 等)も出す
-function openPullRequestsFor(shell: Shell, issue: string): string[] {
+// text のうち、issue を閉じるか、その一部だと言っている言葉。なければ undefined。
+// 「Part of #1, #2 and #3」のように並べた、2つ目からの issue も、「Part of step 2 of #1」も見つける
+function claimOn(issue: string, text: string): string | undefined {
   const claim = new RegExp(
     `\\b(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?|part of[^\\n.#]*) (?:#\\d+(?:,? and |, ))*#${issue}\\b`,
     "i",
   );
-  const open = readList<OpenPullRequest>(
-    shell,
-    "pulls?state=open&per_page=100",
-    OPEN_PULL_REQUESTS,
+  return text.match(claim)?.[0];
+}
+
+// 本文の、最初の見出しより前
+const opening = (body: string) => body.split(/^## /m, 1)[0] ?? "";
+
+// 誰でも PR を出せるため、書いた人とリポジトリの関わり(MEMBER、NONE 等)も出す
+const describePullRequest = ({ number, title, author_association }: PullRequest, words: string) =>
+  `#${number} (${words}, by ${author_association}) ${title}`;
+
+// issue を閉じるか、その一部だと本文に書いた、開いた PR と、マージされた PR の一覧。
+// GitHub が issue につなぐ PR には、main でないブランチに入るものと「Part of」のものが抜けるため、本文から探す。
+// マージされたものは増えていく一方で、説明の中でほかの issue の番号に触れたものも混ざるため、
+// テンプレートが「Closes」を書かせる、最初の見出しより前だけを見る
+function pullRequestsFor(shell: Shell, issue: string): string[] {
+  const all = readList<PullRequest>(shell, "pulls?state=all&per_page=100", PULL_REQUESTS);
+  const claiming = (pullRequests: PullRequest[], textOf: (body: string) => string) =>
+    pullRequests.flatMap((each) => {
+      const words = claimOn(issue, textOf(each.body ?? ""));
+      return words ? [describePullRequest(each, words)] : [];
+    });
+  const open = claiming(
+    all.filter(({ state }) => state === "open"),
+    (body) => body,
   );
-  const lines = open.flatMap(({ number, title, body, author_association }) => {
-    const words = body?.match(claim)?.[0];
-    return words ? [`#${number} (${words}, by ${author_association}) ${title}`] : [];
-  });
-  if (lines.length === 0)
-    return ['=== Open pull requests for this issue: none says "Closes" or "Part of"'];
+  const merged = claiming(
+    all.filter(({ merged_at }) => merged_at !== null),
+    opening,
+  );
   return [
-    "=== Open pull requests for this issue: don't build the same again (work-issue, step 1)",
-    ...lines,
+    open.length === 0
+      ? '=== Open pull requests for this issue: none says "Closes" or "Part of"'
+      : "=== Open pull requests for this issue: don't build the same again (work-issue, step 1)",
+    ...open,
+    merged.length === 0
+      ? '=== Merged pull requests for this issue: none says "Closes" or "Part of" before its first heading'
+      : "=== Merged pull requests for this issue: look on main for what they already did (work-issue, step 1)",
+    ...merged,
   ];
 }
 
 // gh の出力はそのまま画面に流し、見出しは print で出す。gh が1つでも失敗すれば、そこで止めて false
-// (コミットの数と開いた PR だけは、何も出さないうちに読み、読めなければ投げる)
+// (コミットの数と PR の一覧だけは、何も出さないうちに読み、読めなければ投げる)
 export function readRecord(
   shell: Shell,
   print: (line: string) => void,
@@ -85,7 +111,7 @@ export function readRecord(
     ["issue", "view", issue, "--json", "title,state,body,comments", "--jq", ISSUE],
   ];
   if (pr === undefined) {
-    steps.push("", ...openPullRequestsFor(shell, issue));
+    steps.push("", ...pullRequestsFor(shell, issue));
   } else {
     steps.push(
       "",
