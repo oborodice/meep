@@ -31,6 +31,8 @@ type SyncNotice = Pick<SyncEvent, "tag" | "waitUntil">;
 // ブラウザに起こされた(sync の知らせが来た)ときの処理と、画面から知らせが来たときの処理。Service Worker を読み込んだときに取り出す
 let syncListener: (event: SyncNotice) => void;
 let messageListener: (event: Pick<ExtendableMessageEvent, "data">) => void;
+// 動き出した(activate の知らせが来た)ときの処理
+let activateListener: (event: Pick<ExtendableEvent, "waitUntil">) => void;
 // 画面を開くリクエストの扱い(登録したもの)
 let navigationRoute: NavigationRoute;
 // 読み込んだときに、譲った後も開き直すよう頼んだ回数
@@ -40,13 +42,14 @@ const skipWaiting = vi.fn<() => Promise<void>>();
 
 // Service Worker を読み込むのは1度だけにする(読み込み直すと、置き換えた sendAll や UnauthorizedError が、
 // テストの側と別のものになるため)。送信待ちを送る処理が self を使うのは読み込むときだけなので、置き換えはテストごとに戻されてよい
-// (交代する処理と、画面を開くリクエストの判定は、そのときにも self を使うため、そのテストで置き直す)
+// (交代する処理・開いている画面を受け持つ処理と、画面を開くリクエストの判定は、そのときにも self を使うため、そのテストで置き直す)
 beforeAll(async () => {
   vi.stubGlobal("self", {
     __WB_MANIFEST: [],
     addEventListener: (type: string, listener: never) => {
       if (type === "sync") syncListener = listener;
       if (type === "message") messageListener = listener;
+      if (type === "activate") activateListener = listener;
     },
   });
   await import("./sw");
@@ -138,6 +141,23 @@ describe("ブラウザに起こされたとき(sync)", () => {
     vi.mocked(sendAll).mockRejectedValue(error);
     const { waited } = sync(SYNC_TAG);
     await expect(waited).rejects.toBe(error);
+  });
+});
+
+describe("動き出したとき(activate)", () => {
+  it("もう開いている画面を受け持ち、受け持つまでブラウザに待ってもらう(初めて開いた画面でも、オフラインで画像を付けられるように)", async () => {
+    const claiming = Promise.withResolvers<void>();
+    const claim = vi.fn(() => claiming.promise);
+    vi.stubGlobal("self", { clients: { claim } });
+    let waited: Promise<unknown> | undefined;
+    activateListener({ waitUntil: (promise) => (waited = promise) });
+    expect(claim).toHaveBeenCalledOnce();
+    let done = false;
+    void waited?.then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(done).toBe(false);
+    claiming.resolve();
+    await expect(waited).resolves.toBeUndefined();
   });
 });
 

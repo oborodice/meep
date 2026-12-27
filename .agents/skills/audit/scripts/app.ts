@@ -219,8 +219,8 @@ export async function signIn(tab: Page, passphrase = PASSPHRASE): Promise<void> 
   await composerField(tab).waitFor();
 }
 
-// オフラインでも開けるように、Service Worker が動き出すのを待ってから読み直す。サインインのすぐ後に読み直すと、
-// まだ動いていないことがあり、その画面には最後まで付かない
+// オフラインでも開けるように、Service Worker が動き出すのを待ってから読み直す(サインインのすぐ後は、まだ動いていないことがある)。
+// 読み直した画面は、初めから Service Worker が受け持つ
 export async function reloadWithServiceWorker(tab: Page): Promise<void> {
   const isActive = () =>
     tab.evaluate(
