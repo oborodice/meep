@@ -60,10 +60,10 @@
   {@render iconButton(`「${category.name}」を削除`, "削除", askRemove, TrashIcon)}
 </div>
 
-<!-- 削除。中のメモはゴミ箱に移ることを伝え、確かめてから消す -->
+<!-- 削除。中のメモはゴミ箱に移ることと、カテゴリは元に戻せないこと(メモを復元しても未分類になる)を伝え、確かめてから消す -->
 <ConfirmDialog
   bind:this={removeDialog}
-  message={`「${category.name}」を削除します。${count > 0 ? `中のメモ${count}件はゴミ箱に移動します。` : "中のメモはありません。"}`}
+  message={`「${category.name}」を削除します。${count > 0 ? `中のメモ${count}件はゴミ箱に移動します。` : "中のメモはありません。"}カテゴリは元に戻せません。`}
   confirmLabel="削除"
   onconfirm={remove}
 />
