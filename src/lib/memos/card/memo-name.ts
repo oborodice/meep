@@ -1,5 +1,4 @@
 import { LOCALE } from "#shared/locale";
-import type { Memo } from "#shared/memo";
 
 export const MEMO_NAME_LENGTH = 20;
 // 消す前の確かめでの長さ。初めが似たメモも見分けられるように長くする。幅 360px の画面で4行ほど
@@ -21,9 +20,11 @@ function shorten(line: string, maxLength: number): string {
 // どのメモかを伝える名前。カードのボタンの読み上げの名前(どのカードも同じ「削除」では、ボタンをたどっても見分けられないため)と、
 // 完全に削除する前の確かめの文(画面にも出る)に入れる。
 // 空でない最初の行を「」で囲む。長い行は maxLength 文字で切って「…」を付ける。
-// 本文が空なら「空のメモ」、画像があれば「画像だけのメモ」(空ではないため。shared/memo.ts の isEmptyMemo)
+// 本文が空なら「空のメモ」、画像があれば「画像だけのメモ」(空ではないため。shared/memo.ts の isEmptyMemo)。
+// 引数の型に Memo を使わないのは、監査の道具(.agents/skills/audit/scripts/app.ts)も Node.js で読み込むため
+// (Memo を読み込むと、拡張子なしの import が続く shared/memo.ts まで、Node.js の決まりで確かめられて通らない)
 export function memoName(
-  { body, images }: Pick<Memo, "body" | "images">,
+  { body, images }: { body: string; images: readonly unknown[] },
   maxLength = MEMO_NAME_LENGTH,
 ): string {
   const line = body

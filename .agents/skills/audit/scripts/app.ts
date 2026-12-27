@@ -355,7 +355,7 @@ export const CARD = "article[data-memo-id]";
 // カードのボタンの名前(「牛乳を買う」を削除 等)で探す。初めのかぎは、途中に text のあるものに合わないように残す。
 // 名前に入る所(memoName。最初の行の20文字)より後は見ない
 export function cardOf(tab: Page, text: string): Locator {
-  const name = memoName(text);
+  const name = memoName({ body: text, images: [] });
   // 何も書いていないメモの名前には、かぎがない
   const beginning = name.startsWith("「") ? name.replace(/」$/, "") : new RegExp(`^${name}[をの]`);
   return tab
