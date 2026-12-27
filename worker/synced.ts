@@ -66,7 +66,8 @@ type ChangeSource = { deviceId: string; token: string };
 
 // 行を作るか、変えた項目(changes)だけを書き換える。次の行は書き換えず、中身も変えずに、新しい番号だけを振る。
 // - 削除済みの行(生き返らせない。削除を優先する)
-// - もう書いた変更の送り直し(応答だけが失われたとき)。書くと、その後のほかの端末の変更を戻してしまうため
+// - もう書いた変更の送り直し(応答だけが失われたとき。間にサインインし直して、deviceId が変わっていても)。
+//   書くと、その後のほかの端末の変更を戻してしまうため
 // 番号を振り直すと、送った端末は次の受け取りで、削除やほかの端末の変更をもう一度受け取る(振らないと、その端末が受け取った位置より前の
 // 変更は、もう届かない。送信待ちのある行は、受け取っても上書きせずに位置だけを進めるため、その端末にだけ古い内容が残る)。
 // 返すのは、書き込みと届け直しの組。どちらか片方だけが書き換えるため、同じ番号で withNextSeq に渡す。
@@ -99,7 +100,7 @@ export function upsertChange<T extends SyncedTable>(
         },
         setWhere: and(
           isNull(table.deletedAt),
-          sql`json_extract(${table.changeTokens}, ${tokenPath}) IS NOT ${token}`,
+          sql`NOT EXISTS (SELECT 1 FROM json_each(${table.changeTokens}) WHERE json_each.value = ${token})`,
         ),
       })
       .returning({ deletedAt: table.deletedAt }),
