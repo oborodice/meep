@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import { isOneLine } from "../../test/one-line";
 import PageTitle from "./PageTitle.svelte";
 import { nextFrame } from "../../test/frame";
+import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
 
 const LONG = "とても長いカテゴリの名前".repeat(4);
@@ -45,6 +46,19 @@ it("切れているときのボタンは、名前は画面の名前のまま(見
   await expect.element(expandButton).toHaveAccessibleDescription("名前を折りたたむ");
   await expandButton.click();
   await expect.element(expandButton).toHaveAccessibleDescription("名前を全て表示");
+});
+
+// マウスが主の端末(PC)で1行分のままなのは、上の、1行で切るテストで確かめている
+it("指で触る端末(スマホ)では、切れているときのボタンを、指で押す高さにする。広げたら、名前の全体が収まる高さに伸びる", async () => {
+  await emulateTouchScreen();
+  await render(PageTitle, { title: LONG });
+  await expect.element(expandButton).toBeInTheDocument();
+  const name = expandButton.element();
+  expect(name.getBoundingClientRect().height).toBe(touchSize());
+  await expandButton.click();
+  await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
+  expect(name.clientHeight).toBeGreaterThan(touchSize());
+  expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
 });
 
 it("名前が変わったら(ほかの画面に移ったら)畳む", async () => {
