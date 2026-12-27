@@ -51,7 +51,7 @@ function buildInto(output: string, shell: Shell, makeTemp: () => string): Secret
     "Installing the packages and building: about a minute, or several on a busy machine",
   );
   return withWorktree(shell, top, "HEAD", dir, () => {
-    // install のスクリプト(テストの Chromium・コミットの前の処理)は、ビルドには要らない
+    // install のスクリプト(コミットの前の処理)は、ビルドには要らない
     shell.read("npm", ["ci", "--silent", "--ignore-scripts"], dir);
     const secrets = writeSecrets(dir);
     shell.read("npm", ["run", "build"], dir);

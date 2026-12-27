@@ -160,7 +160,7 @@ function act(folder: string, real: string, args: string[], shell: Shell): boolea
     return shell.run(command ?? "", rest);
   }
   if (name === "npm" && args[0] === "ci") {
-    // install のスクリプト(テストの Chromium・コミットの前の処理)は要らない
+    // install のスクリプト(コミットの前の処理と、v0.2.0 まではテストの Chromium)は要らない
     const succeeded = shell.run(real, [...args, "--ignore-scripts"]);
     // npm run は node_modules/.bin を先に探すため、ここの cf も代わりにする。
     // 途中で落ちても、本物が入っているかもしれないため、替える

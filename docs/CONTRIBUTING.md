@@ -15,15 +15,15 @@ $ git clone https://github.com/oborodice/meep.git
 $ cd meep
 $ mise install
 $ npm ci
-$ cp .dev.vars.example .dev.vars   # then set PASSPHRASE and API_TOKEN in it
-$ npm run db:migrate               # creates the tables in the local D1 database
-$ npm run dev                      # http://localhost:5173
+$ npx playwright install --only-shell chromium   # the browser for the tests
+$ cp .dev.vars.example .dev.vars                 # then set PASSPHRASE and API_TOKEN in it
+$ npm run db:migrate                             # creates the tables in the local D1 database
+$ npm run dev                                    # http://localhost:5173
 ```
 
-`npm ci` also sets up:
+`npm ci` also sets up a pre-commit hook that formats and lints the staged files and runs the type checks (Lefthook).
 
-- a pre-commit hook that formats and lints the staged files and runs the type checks (Lefthook)
-- headless Chromium for the browser tests (Playwright)
+An update of Playwright can need a newer Chromium. When the tests say that it is missing, run `npx playwright install --only-shell chromium` again: the shorter command that their error names downloads Firefox and WebKit too.
 
 The dev server doesn't run the service worker, so PWA features (install, offline start, Background Sync) don't work there. To try them, run:
 
