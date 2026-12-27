@@ -106,18 +106,17 @@
   let drawerToggle: HTMLInputElement;
   let narrowMenu = $state<HTMLButtonElement>();
   let wasDrawerOpen = false;
-  // サイドバーの今の画面の項目(なければ最初の項目)
-  function currentLink(): HTMLElement | undefined {
-    const links = [...drawerSide.querySelectorAll<HTMLElement>("nav a")];
-    return links.find((link) => link.ariaCurrent === "page") ?? links[0];
-  }
+  // サイドバーの今の画面の行のリンク(ないカテゴリの画面・名前を書いている間はない)
+  const currentRow = () => drawerSide.querySelector<HTMLElement>('nav a[aria-current="page"]');
+  // なければ最初の項目
+  const currentLink = () => currentRow() ?? drawerSide.querySelector<HTMLElement>("nav a");
   $effect(() => {
     if (drawerOpen === wasDrawerOpen) return;
     wasDrawerOpen = drawerOpen;
     if (drawerOpen) {
       const target = currentLink();
       // 閉じたら、選び直すのをやめる(この処理が、閉じたときにもう一度動く前に、やめる関数を呼ぶ)
-      return target && focusWhenVisible(target);
+      if (target) return focusWhenVisible(target);
     } else if (
       drawerSide.contains(document.activeElement) ||
       document.activeElement === drawerToggle ||
@@ -125,6 +124,36 @@
     ) {
       narrowMenu?.focus();
     }
+  });
+
+  // サイドバーの今の画面の行を、見える範囲の端までスクロールする(もう見えていれば、動かさない)。
+  // scrollIntoView は使わない。Chromium では、次の Tab がその行から始まり、最初の Tab で「メモへ移動」を選べなくなるため
+  function revealCurrentRow() {
+    const row = currentRow();
+    // サイドバーの中を選んでいる・名前を書いているなら、そこが見えなくならないよう、動かさない
+    // (今のカテゴリを消して、アプリが隣の行を選んだとき等)
+    if (!row || drawerSide.contains(document.activeElement)) return;
+    const { top, bottom } = row.getBoundingClientRect();
+    const view = drawerSide.getBoundingClientRect();
+    if (top < view.top) drawerSide.scrollTop -= view.top - top;
+    else if (bottom > view.bottom) drawerSide.scrollTop += bottom - view.bottom;
+  }
+
+  // 広い画面で、今の画面の行がサイドバーの見える範囲の外にあれば、端に見える所までスクロールする。カテゴリが多いと、
+  // 読み込み直したときや「戻る」で移ったときに、外にあることがあるため。狭い画面では、引き出したときに行を選び、見える(上)。
+  // 画面を移ったとき・行が出たとき(カテゴリは、端末から読み終えてから出る)・広い画面になったときだけに見る。
+  // 名前や並びが変わっただけでは動かさない(ほかの端末からの変更で、見ている所・名前を書いている欄がずれないように)。
+  // ゴミ箱の行も、カテゴリを読み終えるまで待つ(カテゴリが上に並ぶと、下へずれるため)
+  const inMenu = $derived(
+    categories.loaded &&
+      (route.current.kind !== "category" || categories.ids.has(route.current.id)),
+  );
+  // 見せる行の画面(なければ null)。画面そのものではなくパスで比べる(大きく見る画面を閉じたとき等、履歴を戻すと、
+  // 同じ画面でも別の物になるため)
+  const pathToReveal = $derived(wide.current && inMenu ? route.path(route.current) : null);
+  $effect(() => {
+    // 画面の中身が、ほかの画面に移すことがある(ほかで消されたカテゴリ等)。その行に印が付くのを待ってから探す
+    if (pathToReveal !== null) void tick().then(revealCurrentRow);
   });
 
   // 引き出している間は、スマホの「戻る」で閉じ、画面は移らない(後ろの画面だけが移り、アプリから出ることもあったため)。
