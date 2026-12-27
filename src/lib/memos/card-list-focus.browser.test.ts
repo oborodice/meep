@@ -8,6 +8,7 @@ import {
   focusCard,
   focusCardRow,
   focusNeighbor,
+  focusNeighborRowIfLost,
   followCards,
   neighborFinder,
   rememberCardNeighbor,
@@ -33,6 +34,21 @@ function page(ids: string[]): { form: HTMLTextAreaElement; cards: HTMLTextAreaEl
   document.body.append(main);
   const [form, ...cards] = main.querySelectorAll("textarea");
   return { form, cards };
+}
+
+// ゴミ箱の画面。書く欄はなく、カードの本文は読むだけ
+function trashPage(ids: string[]): HTMLTextAreaElement[] {
+  const { form, cards } = page(ids);
+  form.closest("form")!.remove();
+  for (const card of cards) card.readOnly = true;
+  return cards;
+}
+
+const rowOf = (textarea: HTMLElement) => textarea.closest("li");
+
+// カードの本文の後ろに、ボタンを足す(カードの中の、入力欄でない所)
+function buttonIn(textarea: HTMLElement): HTMLButtonElement {
+  return textarea.closest("article")!.appendChild(document.createElement("button"));
 }
 
 afterEach(() => {
@@ -76,6 +92,36 @@ it("隣が、もう画面にないとき(ほかの画面に移った等)は、�
   document.body.innerHTML = '<h1 tabindex="-1">ゴミ箱</h1><main></main>';
   focusNeighbor();
   expect(document.activeElement).toBe(document.querySelector("h1"));
+});
+
+describe("「元に戻す」が、押さずに消えたとき", () => {
+  // 選んでいたボタンが消える。本物と同じく、消える前に呼び、消えるのと同時に一覧も変える
+  function removeUndo(changeList: () => void = () => {}) {
+    const undo = document.body.appendChild(document.createElement("button"));
+    undo.focus();
+    focusNeighborRowIfLost();
+    undo.remove();
+    changeList();
+  }
+
+  it("覚えておいた隣の、本文ではなく行を選ぶ(押そうとしたキーで、隣のメモを書き換えないように)", async () => {
+    const { cards } = page(["a", "b"]);
+    rememberNeighbor(cards[0]);
+    removeUndo();
+    await expect.poll(() => document.activeElement).toBe(rowOf(cards[1]));
+  });
+
+  it("最後のカードがほかで戻されて、空の文言が一覧に替わったら、書く欄ではなく、戻ったカードの行を選ぶ", async () => {
+    const { cards } = page(["a"]);
+    rememberNeighbor(cards[0]);
+    const list = document.querySelector("ul")!;
+    const empty = document.createElement("p");
+    empty.tabIndex = -1;
+    empty.dataset.emptyMessage = "";
+    list.replaceWith(empty);
+    removeUndo(() => empty.replaceWith(list));
+    await expect.poll(() => document.activeElement).toBe(rowOf(cards[0]));
+  });
 });
 
 it("メモの ID から、そのカードの本文を選ぶ。画面になければ、選べなかったと返す", () => {
@@ -129,17 +175,32 @@ describe("並べるメモが変わったとき(ほかの端末・タブで消さ
     };
   }
 
-  it("選んでいるカードが消えたら、消えた後に、隣のカードの本文を選ぶ", async () => {
-    const { cards } = page(["a", "b", "c"]);
+  it.each([
+    ["本文", (card: HTMLElement) => card],
+    ["ボタン", buttonIn],
+  ])(
+    "カードの%sを選んでいて消えたら、消えた後に、隣のカードの行を選ぶ(打ち続けたキーで、隣のメモを書き換えないように)",
+    async (_, within) => {
+      const { cards } = page(["a", "b", "c"]);
+      const change = follow(["a", "b", "c"]);
+      within(cards[1]).focus();
+      change("a", "c");
+      rowOf(cards[1])!.remove();
+      await expect.poll(() => document.activeElement).toBe(rowOf(cards[2]));
+    },
+  );
+
+  it("本文が読むだけなら(ゴミ箱)、隣のカードの本文を選ぶ", async () => {
+    const cards = trashPage(["a", "b", "c"]);
     const change = follow(["a", "b", "c"]);
     cards[1].focus();
     change("a", "c");
-    cards[1].closest("li")!.remove();
+    rowOf(cards[1])!.remove();
     await expect.poll(() => document.activeElement).toBe(cards[2]);
   });
 
   it("確かめの画面(カードと同じ行の中)を開いていても、隣を選ぶ", async () => {
-    const { cards } = page(["a", "b"]);
+    const cards = trashPage(["a", "b"]);
     const dialog = document.createElement("dialog");
     dialog.innerHTML = "<button>キャンセル</button>";
     cards[1].closest("li")!.append(dialog);
@@ -150,28 +211,34 @@ describe("並べるメモが変わったとき(ほかの端末・タブで消さ
     await expect.poll(() => document.activeElement).toBe(cards[0]);
   });
 
-  it("隣のカードがなければ、書く欄を選ぶ", async () => {
-    const { form, cards } = page(["a"]);
+  it("隣のカードがなければ、書く欄ではなく、空の文言を選ぶ", async () => {
+    const { cards } = page(["a"]);
     const change = follow(["a"]);
     cards[0].focus();
     change();
-    cards[0].closest("li")!.remove();
-    await expect.poll(() => document.activeElement).toBe(form);
+    cards[0].closest("ul")!.outerHTML =
+      '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
+    await expect.poll(() => document.activeElement).toBe(document.querySelector("p"));
   });
 
-  it("書く欄もなければ(ゴミ箱)、空の文言を選ぶ", async () => {
-    const main = document.createElement("main");
-    main.innerHTML = '<ul><li><article data-memo-id="a"><textarea></textarea></article></li></ul>';
-    document.body.append(main);
-    const change = follow(["a"]);
-    main.querySelector("textarea")!.focus();
-    change();
-    main.innerHTML = '<p tabindex="-1" data-empty-message>ゴミ箱は空です。</p>';
-    await expect.poll(() => document.activeElement).toBe(main.querySelector("p"));
-  });
+  it.each([
+    ["行", "", "li"],
+    ["本文(ゴミ箱で、読むだけのとき)", "readonly", "li textarea"],
+  ])(
+    "隣のカードがなく、消えたのと同時に別のメモが来たら、来たカードの%sを選ぶ",
+    async (_, readonly, selected) => {
+      const { cards } = page(["a"]);
+      const change = follow(["a"]);
+      cards[0].focus();
+      change("b");
+      rowOf(cards[0])!.outerHTML =
+        `<li tabindex="-1"><article data-memo-id="b"><textarea ${readonly}></textarea></article></li>`;
+      await expect.poll(() => document.activeElement).toBe(document.querySelector(selected));
+    },
+  );
 
-  it("行そのもの(スマホで追加したカード)を選んでいて消えたら、隣の行を選ぶ(本文を選ぶと、キーボードが出るため)", async () => {
-    const { cards } = page(["a", "b"]);
+  it("行そのものを選んでいて消えたら、本文が読むだけでも(ゴミ箱)、隣の行を選ぶ", async () => {
+    const cards = trashPage(["a", "b"]);
     const [first, second] = cards.map((card) => card.closest("li")!);
     const change = follow(["a", "b"]);
     first.focus();
@@ -203,16 +270,22 @@ describe("並べるメモが変わったとき(ほかの端末・タブで消さ
     expect(document.activeElement).toBe(cards[0]);
   });
 
-  it("空の文言を選んでいる間にメモが来たら、文言が一覧に替わった後に、最初のカードの本文を選ぶ", async () => {
-    const main = document.createElement("main");
-    main.innerHTML = '<p tabindex="-1" data-empty-message>ゴミ箱は空です。</p>';
-    document.body.append(main);
-    const change = follow([]);
-    main.querySelector("p")!.focus();
-    change("a");
-    main.innerHTML = '<ul><li><article data-memo-id="a"><textarea></textarea></article></li></ul>';
-    await expect.poll(() => document.activeElement).toBe(main.querySelector("textarea"));
-  });
+  it.each([
+    ["行を選ぶ(打ち続けたキーで、来たメモを書き換えないように)", "", "li"],
+    ["本文が読むだけなら(ゴミ箱)、本文を選ぶ", "readonly", "textarea"],
+  ])(
+    "空の文言を選んでいる間にメモが来たら、文言が一覧に替わった後に、最初のカードの%s",
+    async (_, readonly, selected) => {
+      const main = document.createElement("main");
+      main.innerHTML = '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
+      document.body.append(main);
+      const change = follow([]);
+      main.querySelector("p")!.focus();
+      change("a");
+      main.innerHTML = `<ul><li tabindex="-1"><article data-memo-id="a"><textarea ${readonly}></textarea></article></li></ul>`;
+      await expect.poll(() => document.activeElement).toBe(main.querySelector(selected));
+    },
+  );
 
   it("初めて並べるとき(画面を移った)は、前の画面のカードを選んでいても、何もしない", async () => {
     const { cards } = page(["a"]);
@@ -246,7 +319,6 @@ it("隣を探すものは、呼んだときの並びで、次、なければ前�
 
 describe("指で触る端末(スマホ)で、入力欄を選んでいなかったとき(本文を選ぶと、キーボードが出るため)", () => {
   const ids = (...list: string[]) => list.map((id) => ({ id }));
-  const rowOf = (textarea: HTMLElement) => textarea.closest("li");
 
   // 並べ始めてから、並びを next に変えて、書き換える前に呼ぶ
   function change(before: string[], next: string[]) {
@@ -255,11 +327,6 @@ describe("指で触る端末(スマホ)で、入力欄を選んでいなかっ�
     run();
     list = ids(...next);
     run();
-  }
-
-  // カードの本文の後ろに、ボタンを足す(カードの中の、入力欄でない所)
-  function buttonIn(textarea: HTMLElement): HTMLButtonElement {
-    return textarea.closest("article")!.appendChild(document.createElement("button"));
   }
 
   it("覚えておいた隣は、本文ではなく、その行を選ぶ", () => {
@@ -290,43 +357,42 @@ describe("指で触る端末(スマホ)で、入力欄を選んでいなかっ�
     expect(document.activeElement).toBe(rowOf(cards[1]));
   });
 
-  it("選んでいるカードのボタンが、カードごと消えたら、隣の行を選ぶ", async () => {
+  it("選んでいるカードのボタンが、カードごと消えたら、本文が読むだけでも(ゴミ箱)、隣の行を選ぶ", async () => {
     fakeTouchPointer();
-    const { cards } = page(["a", "b", "c"]);
+    const cards = trashPage(["a", "b", "c"]);
     buttonIn(cards[1]).focus();
     change(["a", "b", "c"], ["a", "c"]);
     rowOf(cards[1])!.remove();
     await expect.poll(() => document.activeElement).toBe(rowOf(cards[2]));
   });
 
-  it("隣のカードがなければ、書く欄ではなく、空の文言を選ぶ", async () => {
-    fakeTouchPointer();
-    const { cards } = page(["a"]);
-    buttonIn(cards[0]).focus();
-    change(["a"], []);
-    cards[0].closest("ul")!.outerHTML =
-      '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
-    await expect.poll(() => document.activeElement).toBe(document.querySelector("p"));
-  });
-
-  it("本文を選んでいたなら(キーボードが出ている)、隣のカードの本文を選ぶ", async () => {
+  it("本文を選んでいても(キーボードが出ている)、隣のカードの本文ではなく、行を選ぶ", async () => {
     fakeTouchPointer();
     const { cards } = page(["a", "b"]);
+    cards[0].focus();
+    change(["a", "b"], ["b"]);
+    rowOf(cards[0])!.remove();
+    await expect.poll(() => document.activeElement).toBe(rowOf(cards[1]));
+  });
+
+  it("本文が読むだけの欄を選んでいたなら(ゴミ箱)、隣のカードの本文を選ぶ", async () => {
+    fakeTouchPointer();
+    const cards = trashPage(["a", "b"]);
     cards[0].focus();
     change(["a", "b"], ["b"]);
     rowOf(cards[0])!.remove();
     await expect.poll(() => document.activeElement).toBe(cards[1]);
   });
 
-  it("空の文言を選んでいる間にメモが来たら、最初のカードの行を選ぶ", async () => {
+  it("空の文言を選んでいる間にメモが来たら、本文が読むだけでも(ゴミ箱)、最初のカードの行を選ぶ", async () => {
     fakeTouchPointer();
     const main = document.createElement("main");
-    main.innerHTML = '<p tabindex="-1" data-empty-message>メモはまだありません。</p>';
+    main.innerHTML = '<p tabindex="-1" data-empty-message>ゴミ箱は空です。</p>';
     document.body.append(main);
     main.querySelector("p")!.focus();
     change([], ["a"]);
     main.innerHTML =
-      '<ul><li tabindex="-1"><article data-memo-id="a"><textarea></textarea></article></li></ul>';
+      '<ul><li tabindex="-1"><article data-memo-id="a"><textarea readonly></textarea></article></li></ul>';
     await expect.poll(() => document.activeElement).toBe(main.querySelector("li"));
   });
 });
