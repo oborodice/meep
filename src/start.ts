@@ -1,6 +1,7 @@
-import { mount } from "svelte";
+import { mount, tick } from "svelte";
 import App from "./App.svelte";
 import { categories } from "./lib/categories/categories.svelte";
+import { drafts } from "./lib/memos/drafts.svelte";
 import { memos } from "./lib/memos/memos.svelte";
 import { syncStatus } from "./lib/sync/sync-status.svelte";
 import { startSync } from "./lib/sync/sync";
@@ -14,8 +15,16 @@ export function start(target: HTMLElement) {
     console.error(error);
     syncStatus.setLoadFailed();
   };
-  void memos.load().catch(loadFailed);
-  void categories.load().catch(loadFailed);
+  // 書く欄に、閉じたタブの書きかけを出してから、下にメモを並べる(先に並べると、書きかけの高さだけメモが後から下がり、
+  // 並べる間、書きかけが出るのも遅れて、気付かずに打ち始めるため)。
+  // カテゴリの画面の書く欄は、カテゴリを読み終えてからできる(CategoryPage.svelte)ため、カテゴリも待つ
+  void categories
+    .load()
+    .catch(loadFailed)
+    .then(tick)
+    .then(() => drafts.claimed())
+    .then(() => memos.load())
+    .catch(loadFailed);
 
   startSync();
 

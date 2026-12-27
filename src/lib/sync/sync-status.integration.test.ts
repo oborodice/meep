@@ -255,6 +255,7 @@ describe("受け取った分を端末に保存できなかったか", () => {
     syncStatus.setWritesFailing(false);
     syncStatus.setImageSaveFailed(true);
     expect(syncStatus.ownSaveFailed).toBe(true);
+    expect(syncStatus.writesFailing).toBe(false);
   });
 });
 

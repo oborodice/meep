@@ -13,7 +13,12 @@ type MemoToStore = Record<
   "id" | "body" | "createdAt" | "updatedAt" | "trashedAt" | "categoryId",
   string | number | null
 > & { images: unknown };
-type Stored = Held & { outbox: unknown[]; images: IDBValidKey[]; seqs: number[] };
+type Stored = Held & {
+  outbox: unknown[];
+  images: IDBValidKey[];
+  seqs: number[];
+  drafts: unknown[];
+};
 
 // 端末に保存されているもの。画像は、中身を除いて ID と大きさだけ。
 // データベースがなければ null(ないものを開くと、空のものができてしまうため、先に見る)。
@@ -28,12 +33,16 @@ export const stored = (tab: Page): Promise<Stored | null> =>
     if (!(await indexedDB.databases()).some(({ name }) => name === "meep")) return null;
     const db = await done(indexedDB.open("meep"));
     const store = (name: string) => db.transaction(name).objectStore(name);
+    // 受け取った番号(数)と、書く欄の書きかけが、同じ入れ物に入っている
+    const meta: unknown[] = await done(store("meta").getAll());
+    const isSeq = (value: unknown) => typeof value === "number";
     const result = {
       memos: await done(store("memos").getAll()),
       categories: await done(store("categories").getAll()),
       outbox: await done(store("outbox").getAll()),
       images: await done(store("images").getAllKeys()),
-      seqs: await done(store("meta").getAll()),
+      seqs: meta.filter(isSeq),
+      drafts: meta.filter((value) => !isSeq(value)),
     };
     db.close();
     return result;

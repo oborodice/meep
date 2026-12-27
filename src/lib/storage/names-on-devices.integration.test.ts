@@ -1,6 +1,7 @@
 // 端末に既に残っている名前と値、古い版と新しい版が互いに使う名前を、今の版も使うかを確かめる。
 // 名前は、コードの定数を使わずに書き写す(定数と一緒に変わると、端末に残したものを見失うこと・ほかの版と通じなくなることに気付けないため)。
 // ここが落ちたら、テストを合わせる前に、コードの名前を戻す。サインインの Cookie の名前は、worker/app/auth.integration.test.ts が見る
+import { openDB } from "idb";
 import { beforeEach, expect, it, vi } from "vitest";
 import { stubBrowser } from "../../test/browser";
 
@@ -10,12 +11,44 @@ beforeEach(() => {
   stubBrowser({ signedIn: false });
 });
 
-// 名前を変えると、保存したメモと、送り終えていない変更を見失う。版を上げると、どちらも消える(shared/db.ts の upgrade)。
+// 名前を変えると、保存したメモ・送り終えていない変更・書きかけを見失う。版を上げると、どれも消える(shared/db.ts の upgrade)。
 // 今までの形を新しい形と並べて読めるなら、版は上げない
 it("前の版と同じ名前と版で、データベースを開く", async () => {
   const { getAllMemos } = await import("#shared/db");
   await getAllMemos();
   expect(await indexedDB.databases()).toEqual([{ name: "meep", version: 9 }]);
+});
+
+// 変えると、更新する前の書きかけを見失う。画像の中身は、メモの画像と同じ形で残っている
+it("前の版が残した書きかけを、画像と一緒に引き取る", async () => {
+  await (await import("#shared/db")).getAllMemos();
+  const db = await openDB("meep");
+  const image = { id: "i", width: 10, height: 20, type: "image/webp" };
+  await db.put(
+    "meta",
+    { id: "d", owner: "t", categoryId: "c", body: "書きかけ", images: [image], updatedAt: 1 },
+    "draft:d",
+  );
+  for (const kind of ["large", "thumb"])
+    await db.put("images", {
+      id: "i",
+      kind,
+      bytes: new Uint8Array([1]).buffer,
+      type: "image/webp",
+    });
+  db.close();
+  const { drafts } = await import("../memos/drafts.svelte");
+  const draft = await drafts.claim("c");
+  expect([draft?.id, draft?.body]).toEqual(["d", "書きかけ"]);
+  expect(draft?.attachments.images).toMatchObject([{ width: 10, height: 20, type: "image/webp" }]);
+});
+
+// 変えると、更新の間に、開いている前の版のタブの書きかけを、閉じたタブのものとして引き取ってしまう
+it("タブを開いている間、前の版と同じ頭の名前のロックを持つ", async () => {
+  await import("../memos/drafts.svelte");
+  await vi.waitFor(async () =>
+    expect(await heldLocks()).toEqual([expect.stringMatching(/^meep-tab:/)]),
+  );
 });
 
 // 変えると、更新した端末が、どれもサインインの画面になる

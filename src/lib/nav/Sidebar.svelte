@@ -8,7 +8,7 @@
   import { categories } from "../categories/categories.svelte";
   import { focusIfLost, refocusRemovedRow } from "../focus/lost-focus";
   import { syncStatus } from "../sync/sync-status.svelte";
-  import { focusableUpdateButton } from "../sync/SyncStatus.svelte";
+  import { focusableOutdatedNotice } from "../sync/SyncStatus.svelte";
   import { route } from "./route.svelte";
   import { ALL, categoryRoute, ROUTE_NAMES, TRASH, type Route } from "./routes";
 
@@ -59,11 +59,11 @@
     adding = false;
     if (byKey) void focusAfterUpdate(added ? linkTo(categoryRoute(added)) : addAgain);
   }
-  // 画面が古い間は「カテゴリを追加」を止めていて選べないため、止めた所を選んでいたときと同じく、同期の知らせの
-  // 更新ボタンを選ぶ。知らせも止まっていて選べない(狭い画面で引き出している)なら、今の画面の行を選ぶ(AppShell.svelte と同じ)
+  // 画面が古い間は「カテゴリを追加」を止めていて選べないため、止めた所を選んでいたときと同じく、
+  // 更新するよう伝える知らせを選ぶ。知らせも止まっていて選べない(狭い画面で引き出している)なら、今の画面の行を選ぶ(AppShell.svelte と同じ)
   function addAgain() {
     if (!syncStatus.outdated) return addButton;
-    return focusableUpdateButton() ?? linkTo(route.current)();
+    return focusableOutdatedNotice() ?? linkTo(route.current)();
   }
 
   // 選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら(ここで消した・ほかの端末・タブで消された)、

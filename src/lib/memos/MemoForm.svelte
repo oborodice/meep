@@ -3,9 +3,10 @@
   import { mayFocusTextField } from "../focus/text-field";
   import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
   import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
+  import { categories } from "../categories/categories.svelte";
+  import { drafts } from "./drafts.svelte";
   import { autosize, fitHeight } from "../autosize";
-  import { isEmptyMemo, isTooLong } from "#shared/memo";
-  import { Attachments } from "../images/attach/attachments.svelte";
+  import { isTooLong } from "#shared/memo";
   import ImageErrors from "../images/attach/ImageErrors.svelte";
   import ImagePicker from "../images/attach/ImagePicker.svelte";
   import ResizeStatus from "../images/attach/ResizeStatus.svelte";
@@ -19,7 +20,7 @@
   import EditHistoryButtons from "./EditHistoryButtons.svelte";
   import LinkUnderlines from "./card/link/LinkUnderlines.svelte";
   import { announce } from "../ui/Announcer.svelte";
-  import { takeDraft, type Draft } from "../categories/deleted-elsewhere";
+  import { takeFormFocus, type FormFocus } from "../categories/deleted-elsewhere";
   import { isImeKey } from "../ime";
 
   // categoryId: 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)。
@@ -29,22 +30,49 @@
     focusOnOpen = true,
   }: { categoryId?: string | null; focusOnOpen?: boolean } = $props();
 
-  // 全てのメモの書く欄は、見ていたカテゴリがほかで消されて移ってきたなら、その書きかけを続ける(deleted-elsewhere.ts)。
-  // 取り消しの履歴は持ち越さない(書く欄を作り直したときと同じく、受け取った本文から始める)。
-  // できたときに1度だけ決める(後で categoryId が変わっても、受け取り直さない)
-  const carried = untrack(() => (categoryId === null ? takeDraft() : undefined));
-  let body = $state(carried?.body ?? "");
-  const attachments = carried?.attachments ?? new Attachments();
+  // この画面の書きかけの続きから始める(drafts.svelte.ts)。取り消しの履歴は持ち越さない(出した本文から始める)。
+  // できたときに1度だけ決める(後で categoryId が変わっても、替えない)
+  const openedIn = untrack(() => categoryId);
+  let draft = $state.raw(untrack(() => drafts.open(openedIn)));
+  const attachments = $derived(draft.attachments);
+  // 見ていたカテゴリがほかで消されて、全てのメモに移ってきたときに、前の書く欄で選んでいた所
+  const carriedFocus = untrack(() => (categoryId === null ? takeFormFocus() : undefined));
+
+  // 空なら、閉じた・読み込み直したタブが残した書きかけを引き取る。端末から読む間に打ち始めていたら、打った方を残す
+  // (引き取った方は、打った方を追加するか空にした後、次にこの画面を開いたときに出る)
+  // 引き取る間にカテゴリが変わっても、先に始めた分を捨てない(引き取り終えた書きかけが、出ないまま残るため)
+  let closed = false;
+  async function claim(options?: { moved: boolean }) {
+    if (!draft.blank) return;
+    const claimed = await drafts.claim(categoryId, options);
+    // 付けられなかった画像の知らせだけがある書きかけは、空でも、開いたときに受け取っている(drafts.svelte.ts の pick)
+    if (!claimed || claimed === draft || closed || !draft.blank) return;
+    drafts.close(draft);
+    draft = claimed;
+    // 本文が入力欄に反映されてから、高さを合わせる
+    await tick();
+    if (!closed) fitHeight(input);
+  }
+  // メモより先に出すため、できてすぐ始める(start.ts が、引き取り終えるのを待ってから、メモを読む)
+  void untrack(() => claim());
+  // 消えたカテゴリのものと分かるようになったら、もう一度試す(全てのメモの書く欄に移ってくるため)。
+  // カテゴリを足した・名前を変えただけのときは試さない(関わりのない書きかけが、書こうとしている欄に急に出ないように)
+  let revision: string | undefined;
+  $effect(() => {
+    const before = revision;
+    revision = categories.missingRevision;
+    if (before !== undefined && before !== revision) void untrack(() => claim({ moved: true }));
+  });
+
   let input: HTMLTextAreaElement;
   // 本文の取り消し・やり直し。追加して本文を空にしたら、履歴を消す(次のメモの編集に持ち越さない)
   const history = new EditHistory();
-  $effect(() => history.sync(body));
-  const empty = $derived(isEmptyMemo(body, attachments.items.length));
-  const tooLong = $derived(isTooLong(body));
+  $effect(() => history.sync(draft.body));
+  const tooLong = $derived(isTooLong(draft.body));
   // 長すぎるときの知らせの ID(入力欄と結び付ける)
   const tooLongId = $props.id();
   // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
-  const canAdd = $derived(!empty && !tooLong && !attachments.resizing);
+  const canAdd = $derived(!draft.empty && !tooLong && !attachments.resizing);
   // 「追加」を選んだまま押せなくなったら(画像を落として縮め始めた等)、入力欄(スマホでは「画像を添付」。card-list-focus.ts)を選ぶ。
   // disabled になると、選択がページの頭に落ちるため。押せなくする前に選ぶ
   let submit: HTMLButtonElement;
@@ -54,26 +82,27 @@
 
   // 開いたらすぐ書けるよう、入力欄を選んでおく。
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
-  // 書きかけを受け取ったときは、前の書く欄を選んでいたなら、端末によらず書く欄を選ぶ(書いていた所に戻す。deleted-elsewhere.ts)
+  // 前の書く欄を選んでいたなら、端末によらず書く欄を選ぶ(書いていた所に戻す。deleted-elsewhere.ts)
   onMount(() => {
-    if (carried?.focused) bodyOrPicker(input, carried.focused === "text")?.focus();
+    if (carriedFocus) bodyOrPicker(input, carriedFocus === "text")?.focus();
     else if (focusOnOpen && hasFinePointer()) input.focus();
   });
 
-  // 見ていたカテゴリが消されて移るときに、書きかけを渡す(CategoryPage.svelte)。空なら渡さない。
-  // 渡した画像は、受け取る書く欄が使うため、消えるときに片付けない
-  let handedOver = false;
+  // 書いている途中なら、移った先でもこの書きかけを出すようにし、選んでいる所を返す(見ていたカテゴリが消されて移るときに渡す。CategoryPage.svelte)。
+  // 書きかけが空か、書く欄の中を選んでいなければ undefined(ほかの書きかけより先に出すこともしない)
   let form: HTMLFormElement;
-  export function handOver(): Draft | undefined {
-    if (empty && !attachments.resizing) return undefined;
-    handedOver = true;
-    const focused =
-      form.contains(document.activeElement) && (mayFocusTextField() ? "text" : "button");
-    return { body, attachments, focused };
+  export function handOverFocus(): FormFocus | undefined {
+    if (draft.blank || !form.contains(document.activeElement)) return undefined;
+    // 移った先に、もっと後に書いたほかの書きかけがあっても、こちらを出す(続けて打ったものが、ほかの書きかけに入らないように)
+    draft.updatedAt = Date.now();
+    return mayFocusTextField() ? "text" : "button";
   }
 
   onDestroy(() => {
-    if (!handedOver) attachments.dispose();
+    closed = true;
+    // 見ていたカテゴリを自分で消したときは、先に全てのメモの書く欄ができ、この書きかけを受け取っていることがある
+    // (付けられなかった画像の知らせだけがあるもの。drafts.svelte.ts の pick)。使っている途中のものを片付けない
+    if (draft.categoryId === openedIn) drafts.close(draft);
   });
   const attach = (files: File[]) => void attachments.add(files);
   // 書く欄の全体に、画像のファイルを落として付ける
@@ -82,7 +111,10 @@
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
     if (!canAdd) return;
-    const memo = memos.add(body, categoryId, attachments.images, attachments.unsaved);
+    const memo = memos.add(draft.body, categoryId, attachments.images, {
+      onUnsaved: attachments.unsaved,
+      id: draft.id,
+    });
     // ボタンで追加すると選択がボタンに移る。マウスが主の端末(PC)では、続けて書けるよう入力欄に戻す。
     // スマホでは、追加したカードをすぐ画面に出し、その行を選ぶ(入力欄に戻すとキーボードが出たままで、追加したカードを隠すため。
     // 続けて書くことは少ない)。欄を空にする前に選ぶ(空にして「追加」を押せなくなると、書く欄の中を選び直すため)
@@ -92,8 +124,7 @@
       flushSync();
       focusCardRow(memo.id);
     }
-    body = "";
-    attachments.clear();
+    drafts.added(draft);
     // 見える人は新しいカードで分かるが、読み上げでは追加できたか分からないため
     // (PC では欄が空になり選択も残る。スマホでも、カードの行を選んだだけでは、追加したと分からない)
     announce("追加しました。");
@@ -124,19 +155,19 @@
   bind:this={form}
 >
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
-  <TooLongAlert {body} id={tooLongId} />
+  <TooLongAlert body={draft.body} id={tooLongId} />
   <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る)。
        カードと同じく、本文の URL に下線を引く -->
-  <LinkUnderlines {body}>
+  <LinkUnderlines body={draft.body}>
     <textarea
       class="textarea textarea-ghost min-h-0 w-full"
       rows="2"
       placeholder="メモを入力…"
       aria-label="メモを入力"
       aria-keyshortcuts="Control+Enter Meta+Enter"
-      {...tooLongInput(body, tooLongId)}
+      {...tooLongInput(draft.body, tooLongId)}
       bind:this={input}
-      bind:value={body}
+      bind:value={draft.body}
       {onkeydown}
       onpaste={onImagePaste(attach)}
       {@attach autosize}

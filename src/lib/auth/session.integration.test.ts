@@ -139,7 +139,7 @@ describe("ほかのタブで印が変わったとき", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("401 を受けても、読み込み直さず、このタブはサインインが要らないまま(書きかけを残すため)", async () => {
+  it("401 を受けても、読み込み直さず、このタブはサインインが要らないまま(使っている途中のままにするため)", async () => {
     const { session, browser } = await load();
     browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
     expect(reload).not.toHaveBeenCalled();

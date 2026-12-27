@@ -67,7 +67,7 @@ function store(id: string, isNew = false): void {
     return putCategory($state.snapshot(category), entry.isNew).then((result) => {
       if (result === "failed") return false;
       if (writing.get(id) === entry) writing.delete(id);
-      if (result === "gone") removeById(all, id);
+      if (result === "gone") forget(id);
       else otherTabs.notify({ saved: [id], deleted: [] });
       return true;
     });
@@ -84,6 +84,12 @@ export const categories = {
   // まだ届いていないだけかもしれないため、このタブで消えたと分かったもののほかは false
   missing(id: string): boolean {
     return loaded && !findById(all, id) && (received || removed.has(id));
+  },
+
+  // missing が、これまで false だったカテゴリで true になりうるたびに、変わる値(足した・名前を変えただけでは変わらない)。
+  // missing に条件を足したら、ここにも足す
+  get missingRevision(): string {
+    return `${loaded} ${received} ${removed.size}`;
   },
 
   // 今あるカテゴリの ID(メモが今入っているカテゴリを決めるのに使う。#shared/memo の categoryOf)。一覧が変わったときだけ作り直す

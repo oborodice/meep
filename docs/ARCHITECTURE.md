@@ -1,6 +1,6 @@
 # Architecture
 
-Meep is a single-page app with a Service Worker, served by a Cloudflare Worker that keeps memos in D1 and images in R2. The app works on the device's own copy of the data, in IndexedDB, and sends every change to the Worker through an outbox.
+Meep is a single-page app with a Service Worker, served by a Cloudflare Worker that keeps memos in D1 and images in R2. The app works on the device's own copy of the data, in IndexedDB, and sends every change to a memo or category to the Worker through an outbox.
 
 Some rules here break devices or production data when missed; they are in [AGENTS.md](../AGENTS.md#hard-rules), and they apply to every change.
 
@@ -45,12 +45,12 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 
 ## Client data and sync
 
-- The UI reads and writes only local data (IndexedDB) through the memo and category stores, and every change goes through the outbox. No online/offline branches, no direct server calls from components.
+- The UI reads and writes only local data (IndexedDB) through the stores of memos, categories and half-written memos, and every change to a memo or category goes through the outbox. A half-written memo stays on the device until it is added. No online/offline branches, no direct server calls from components.
 - One entry point each: IndexedDB only in `shared/db.ts` (apart from the existence check in `storage-usable.ts`), the network only in `shared/api.ts`, page reloads only through `reloadPage` (`src/lib/reload.ts`).
 - Images live on the device only in IndexedDB: image responses stay `Cache-Control: private, no-store`, and the Service Worker never caches `/api/`.
 - Every attached image is redrawn through a canvas before upload (`resize.ts`), which strips EXIF such as location; small images too.
 - Which category a memo is in is decided only by `categoryOf` and `inCategory` (`shared/memo.ts`), in the UI and in `/api/v1`: a memo whose category was deleted counts as uncategorized.
 - Old and new versions run side by side in different tabs during an update. When the message format of a `BroadcastChannel` (`meep-memos`, `meep-categories`, `meep-db-delete-failed`) changes, rename the channel. Keep shared lock names such as `meep-send`.
 - Tell other tabs about a change only after the write has succeeded: a tab that finds the row missing removes it from the screen.
-- `localStorage` may throw when the browser blocks storage; catch it. Keys that stay start with `meep:` and hold small strings only.
+- `localStorage` may throw when the browser blocks storage; catch it. Keys that stay start with `meep:` and hold small strings only, never what someone wrote: signing out deletes the database, not these.
 - The Service Worker never calls `skipWaiting` on its own; a new version takes over only when the user presses 「更新する」.

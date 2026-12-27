@@ -11,6 +11,8 @@ const initial = () => ({
   // 端末の保存から読み終えたか・サーバから一度でも受け取ったか。テストの中から変える
   loaded: true,
   received: true,
+  // ほかで消されたカテゴリの数。list から外したことを伝えるテストの中で増やす
+  removed: 0,
 });
 
 export const fakeCategories = $state({
@@ -24,6 +26,9 @@ export const fakeCategories = $state({
   // このタブで消えたと分かったかは扱わない(categories の結合テストで確かめている)
   missing(id: string): boolean {
     return fakeCategories.loaded && fakeCategories.received && !fakeCategories.get(id);
+  },
+  get missingRevision(): string {
+    return `${fakeCategories.loaded} ${fakeCategories.received} ${fakeCategories.removed}`;
   },
   load: vi.fn(async () => {}),
   add: vi.fn(),

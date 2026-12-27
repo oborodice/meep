@@ -1,0 +1,536 @@
+import { openDB } from "idb";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { silenceErrors } from "#shared/test/console";
+import { testLocks } from "#shared/test/locks";
+import { stubBrowser } from "../../test/browser";
+import { advanceClock, idle, useFakeClock } from "../../test/clock";
+import { imageFile, nameOf, resized } from "../../test/images";
+import { resizeImage, type ResizedImage } from "../images/resize";
+import type { Draft } from "./draft.svelte";
+
+// 縮める処理は、ブラウザでしか動かないため、終わるときをテストが決める
+vi.mock("../images/resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../images/resize")>()),
+  resizeImage: vi.fn(),
+}));
+
+beforeEach(() => {
+  // 書き直しを待つ時計を、テストから進める。書いた時刻も、進めた分だけ変わる
+  useFakeClock();
+});
+
+// タブを1つ開く(状態を持つファイルを読み込み直す)。close で、閉じた・落ちた・読み込み直したことにする(持っていたロックが外れる)
+async function openTab() {
+  vi.resetModules();
+  stubBrowser();
+  const closed = Promise.withResolvers<void>();
+  vi.stubGlobal("navigator", {
+    onLine: true,
+    locks: {
+      ...testLocks,
+      request: (name: string, ...rest: unknown[]) => {
+        const callback = rest.pop() as (lock: Lock | null) => unknown;
+        return testLocks.request(name, ...rest, (lock: Lock | null) =>
+          Promise.race([callback(lock), closed.promise]),
+        );
+      },
+    },
+  });
+  const tab = {
+    ...(await import("./drafts.svelte")),
+    ...(await import("./memos.svelte")),
+    ...(await import("../categories/categories.svelte")),
+    ...(await import("../storage/retry-write")),
+    ...(await import("#shared/db")),
+    helpers: await import("#shared/test/memos"),
+    categoryHelpers: await import("#shared/test/categories"),
+  };
+  return {
+    ...tab,
+    async write(categoryId: string | null, body: string): Promise<Draft> {
+      const draft = tab.drafts.open(categoryId);
+      draft.body = body;
+      await advanceClock(1);
+      return draft;
+    },
+    async close() {
+      closed.resolve();
+      await idle();
+    },
+  };
+}
+type Tab = Awaited<ReturnType<typeof openTab>>;
+
+// 書いて閉じたタブを1つ残す
+async function abandon(categoryId: string | null, body: string): Promise<void> {
+  const tab = await openTab();
+  await tab.write(categoryId, body);
+  await tab.close();
+}
+
+// 次に書き始める書きかけの ID を決める。端末から読むと ID の順に並ぶため、最後に書いたものを後ろに置き、並べ直していることを確かめる
+function nextDraftId(n: number): void {
+  vi.spyOn(crypto, "randomUUID").mockReturnValueOnce(`${n}-0-0-0-0`);
+}
+
+// 端末にある書きかけの本文
+async function storedBodies({ getDrafts }: Tab): Promise<string[]> {
+  return (await getDrafts()).map(({ body }) => body).toSorted();
+}
+
+describe("画面を移る", () => {
+  it("戻ると、本文と画像の続きから書ける。ほかの画面には出さない", async () => {
+    const { drafts } = await openTab();
+    for (const [categoryId, name] of [
+      [null, "全て"],
+      ["c1", "買い物"],
+    ] as const) {
+      const draft = drafts.open(categoryId);
+      expect(draft.blank).toBe(true);
+      draft.body = name;
+      draft.attachments.restore([{ id: name, ...resized(name) }]);
+      drafts.close(draft);
+    }
+    expect(drafts.open("c2").blank).toBe(true);
+    expect(drafts.open(null).body).toBe("全て");
+    const draft = drafts.open("c1");
+    expect(draft.body).toBe("買い物");
+    expect(await Promise.all(draft.attachments.images.map(nameOf))).toEqual(["買い物"]);
+  });
+
+  it("空なら捨てる(捨てた後に変わっても、残さない)", async () => {
+    const tab = await openTab();
+    const draft = tab.drafts.open(null);
+    tab.drafts.close(draft);
+    draft.body = "捨てた後";
+    await idle();
+    expect(tab.drafts.open(null).body).toBe("");
+    expect(await storedBodies(tab)).toEqual([]);
+  });
+
+  it("画像を縮めている途中でも残し、縮め終えたら付けて、端末にも残す", async () => {
+    const resizing = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValueOnce(resizing.promise);
+    const { drafts, getDrafts } = await openTab();
+    const draft = drafts.open(null);
+    void draft.attachments.add([imageFile("a")]);
+    await idle();
+    drafts.close(draft);
+    expect(drafts.open(null)).toBe(draft);
+    drafts.close(draft);
+    resizing.resolve(resized("a"));
+    await idle();
+    expect(await Promise.all(draft.attachments.images.map(nameOf))).toEqual(["a"]);
+    expect((await getDrafts()).map(({ images }) => images.length)).toEqual([1]);
+  });
+});
+
+it("ほかの画面にいる間に画像を縮められなければ、戻ったときに、付けられなかったと伝える。もう一度移ったら片付ける", async () => {
+  silenceErrors();
+  const resizing = Promise.withResolvers<ResizedImage>();
+  vi.mocked(resizeImage).mockReturnValueOnce(resizing.promise);
+  const { drafts } = await openTab();
+  const draft = drafts.open(null);
+  void draft.attachments.add([imageFile("a")]);
+  await idle();
+  drafts.close(draft);
+  resizing.reject(new Error("broken"));
+  await idle();
+  expect(drafts.open(null).attachments.errors).toHaveLength(1);
+  drafts.close(draft);
+  expect(drafts.open(null).attachments.errors).toEqual([]);
+});
+
+describe("読み込み直す・落ちる", () => {
+  it("次に開いた書く欄が、本文と画像の続きを引き取る。ほかのカテゴリの書く欄は引き取らない", async () => {
+    const before = await openTab();
+    const draft = await before.write("c1", "書きかけ");
+    draft.attachments.restore([
+      { id: "a", ...resized("a", 30, 20) },
+      { id: "b", ...resized("b") },
+    ]);
+    await idle();
+    draft.attachments.remove(1);
+    await idle();
+    await before.close();
+
+    const { drafts } = await openTab();
+    expect(await drafts.claim(null)).toBeUndefined();
+    expect(await drafts.claim("c2")).toBeUndefined();
+    const claimed = (await drafts.claim("c1"))!;
+    expect(claimed.body).toBe("書きかけ");
+    const { images } = claimed.attachments;
+    expect(await Promise.all(images.map(nameOf))).toEqual(["a"]);
+    expect(images[0]).toMatchObject({ width: 30, height: 20, type: "image/webp" });
+    expect(await images[0].thumb.text()).toBe("a-thumb");
+    // 引き取った後は、このタブのものとして、画面を移っても残る
+    drafts.close(claimed);
+    expect(drafts.open("c1")).toBe(claimed);
+  });
+
+  it("引き取った後に直した内容も、もう一度引き取れる", async () => {
+    await abandon(null, "1回目");
+    const second = await openTab();
+    (await second.drafts.claim(null))!.body = "2回目";
+    await idle();
+    await second.close();
+    const third = await openTab();
+    expect((await third.drafts.claim(null))?.body).toBe("2回目");
+    expect(await storedBodies(third)).toEqual(["2回目"]);
+  });
+
+  it("引き取っただけでは、書いた時刻を変えない(最後に書いたものとして、先に出さないように)", async () => {
+    await abandon(null, "書きかけ");
+    const tab = await openTab();
+    const [{ updatedAt }] = await tab.getDrafts();
+    await advanceClock(1_000);
+    expect(await tab.drafts.claim(null)).toBeDefined();
+    await idle();
+    expect((await tab.getDrafts())[0].updatedAt).toBe(updatedAt);
+  });
+
+  it("書いた後に空にしたら、端末からも消す", async () => {
+    const tab = await openTab();
+    const draft = await tab.write(null, "書きかけ");
+    expect(await storedBodies(tab)).toEqual(["書きかけ"]);
+    draft.body = " \n";
+    await idle();
+    expect(await storedBodies(tab)).toEqual([]);
+  });
+
+  it("空にしたのに消せなかったら、消し直す(読み込み直した後に、消した本文が戻らないように)", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const draft = await tab.write(null, "書きかけ");
+    const recover = tab.helpers.failDeletes();
+    draft.body = "";
+    await idle();
+    recover();
+    expect(await storedBodies(tab)).toEqual(["書きかけ"]);
+    await advanceClock(tab.RETRY_DELAY_MS);
+    expect(await storedBodies(tab)).toEqual([]);
+  });
+
+  it("引き取った後に空にしたら、端末からも消す", async () => {
+    await abandon(null, "書きかけ");
+    const tab = await openTab();
+    (await tab.drafts.claim(null))!.body = "";
+    await idle();
+    expect(await storedBodies(tab)).toEqual([]);
+  });
+
+  it("画像だけの書きかけから画像を外したら、画像の中身も端末から消す", async () => {
+    const { drafts, getDrafts, getImage } = await openTab();
+    const draft = drafts.open(null);
+    draft.attachments.restore([{ id: "a", ...resized("a") }]);
+    await idle();
+    expect(await getImage("a", "large")).toBeDefined();
+    draft.attachments.remove(0);
+    await idle();
+    expect(await getDrafts()).toEqual([]);
+    expect(await getImage("a", "large")).toBeUndefined();
+  });
+
+  // 端末から中身を消しておき、書き戻されないことで確かめる
+  it("本文を打つたびに、もう保存した画像を書き直さない(引き取った後も)", async () => {
+    async function loseImage() {
+      const db = await openDB("meep");
+      await db.delete("images", ["a", "large"]);
+      db.close();
+    }
+    const tab = await openTab();
+    const draft = await tab.write(null, "書きかけ");
+    draft.attachments.restore([{ id: "a", ...resized("a") }]);
+    await idle();
+    const large = (await tab.getImage("a", "large"))!;
+    // 書きかけの行には、画像の中身を入れない(行は、打つたびに書くため)
+    const { width, height, type } = resized("a");
+    expect((await tab.getDrafts())[0].images).toEqual([{ id: "a", width, height, type }]);
+    await loseImage();
+    draft.body = "打った";
+    await idle();
+    expect(await tab.getImage("a", "large")).toBeUndefined();
+
+    const db = await openDB("meep");
+    await db.put("images", {
+      id: "a",
+      kind: "large",
+      bytes: await large.arrayBuffer(),
+      type: large.type,
+    });
+    db.close();
+    await tab.close();
+    const next = await openTab();
+    const claimed = (await next.drafts.claim(null))!;
+    expect(claimed.attachments.images).toHaveLength(1);
+    await loseImage();
+    claimed.body = "また打った";
+    await idle();
+    expect(await next.getImage("a", "large")).toBeUndefined();
+  });
+
+  it("引き取っている間に、書く欄が消えてまたできても、後の書く欄が受け取る", async () => {
+    await abandon(null, "書きかけ");
+    const { drafts } = await openTab();
+    const first = drafts.claim(null);
+    const second = drafts.claim(null);
+    expect((await second)?.body).toBe("書きかけ");
+    expect(await second).toBe(await first);
+  });
+
+  it("書けなくても、画像の中身も一緒に書き直して残す", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const freeSpace = tab.helpers.failWrites();
+    const draft = tab.drafts.open(null);
+    draft.body = "書きかけ";
+    draft.attachments.restore([{ id: "a", ...resized("a") }]);
+    await idle();
+    expect(await storedBodies(tab)).toEqual([]);
+    freeSpace();
+    await advanceClock(tab.RETRY_DELAY_MS);
+    await tab.close();
+    const next = await openTab();
+    const claimed = (await next.drafts.claim(null))!;
+    expect(claimed.body).toBe("書きかけ");
+    expect(await Promise.all(claimed.attachments.images.map(nameOf))).toEqual(["a"]);
+  });
+
+  it("画像の中身が端末から欠けていても、本文とほかの画像は引き取る", async () => {
+    const tab = await openTab();
+    const draft = await tab.write(null, "書きかけ");
+    draft.attachments.restore([
+      { id: "a", ...resized("a") },
+      { id: "b", ...resized("b") },
+    ]);
+    await idle();
+    await tab.close();
+    const db = await openDB("meep");
+    await db.delete("images", ["a", "thumb"]);
+    db.close();
+    const claimed = (await (await openTab()).drafts.claim(null))!;
+    expect(claimed.body).toBe("書きかけ");
+    expect(await Promise.all(claimed.attachments.images.map(nameOf))).toEqual(["b"]);
+  });
+
+  it("端末から読めなければ、引き取らずに、空の書く欄のままにする", async () => {
+    silenceErrors();
+    await abandon(null, "書きかけ");
+    const { drafts } = await openTab();
+    vi.spyOn(IDBObjectStore.prototype, "getAll").mockImplementation(() => {
+      throw new DOMException("Failed", "UnknownError");
+    });
+    expect(await drafts.claim(null)).toBeUndefined();
+  });
+});
+
+describe("タブが2つ以上あるとき", () => {
+  it("先に書き始めたものでも、最後に直したものから引き取る", async () => {
+    const first = await openTab();
+    nextDraftId(2);
+    const draft = await first.write(null, "先に書き始めた");
+    const second = await openTab();
+    nextDraftId(1);
+    await second.write(null, "後から書いた");
+    draft.body = "最後に直した";
+    await advanceClock(1);
+    await first.close();
+    await second.close();
+    expect((await (await openTab()).drafts.claim(null))?.body).toBe("最後に直した");
+  });
+
+  it("開いているほかのタブの書きかけは引き取らず、それぞれの内容を残す", async () => {
+    const first = await openTab();
+    await first.write(null, "1つ目");
+    const second = await openTab();
+    expect(await second.drafts.claim(null)).toBeUndefined();
+    await second.write(null, "2つ目");
+    expect(await storedBodies(second)).toEqual(["1つ目", "2つ目"]);
+    expect(first.drafts.open(null).body).toBe("1つ目");
+  });
+
+  it("閉じたタブのものが2つ以上あれば、最後に書いたものから1つずつ引き取る", async () => {
+    for (const [i, body] of ["前", "後"].entries()) {
+      const tab = await openTab();
+      nextDraftId(i);
+      await tab.write(null, body);
+      await tab.close();
+    }
+    const { drafts } = await openTab();
+    for (const body of ["後", "前"]) {
+      const claimed = (await drafts.claim(null))!;
+      expect(claimed.body).toBe(body);
+      drafts.added(claimed);
+    }
+    expect(await drafts.claim(null)).toBeUndefined();
+  });
+
+  it("2つのタブが同時に引き取ろうとしても、片方だけが引き取る", async () => {
+    await abandon(null, "書きかけ");
+    const first = await openTab();
+    const second = await openTab();
+    const claimed = await Promise.all([first.drafts.claim(null), second.drafts.claim(null)]);
+    expect(claimed.map((draft) => draft?.body).filter(Boolean)).toEqual(["書きかけ"]);
+  });
+
+  it("2つのタブを同時に読み込み直しても、それぞれが1つずつ引き取る", async () => {
+    await abandon(null, "前");
+    await abandon(null, "後");
+    const first = await openTab();
+    const second = await openTab();
+    const claimed = await Promise.all([first.drafts.claim(null), second.drafts.claim(null)]);
+    expect(claimed.map((draft) => draft?.body).toSorted()).toEqual(["前", "後"].toSorted());
+  });
+});
+
+describe("追加する", () => {
+  // 書く欄(MemoForm.svelte)と同じ順に呼ぶ
+  function add({ memos, drafts }: Tab, draft: Draft) {
+    memos.add(draft.body, draft.categoryId, draft.attachments.images, { id: draft.id });
+    drafts.added(draft);
+  }
+
+  it("書きかけは消え、読み込み直しても戻らない。続けて書いたものは、別の書きかけになる", async () => {
+    const tab = await openTab();
+    const draft = await tab.write(null, "追加した");
+    add(tab, draft);
+    await idle();
+    expect(draft.blank).toBe(true);
+    expect(await storedBodies(tab)).toEqual([]);
+    draft.body = "次";
+    await idle();
+    await tab.close();
+    const next = await openTab();
+    expect((await next.getAllMemos()).map(({ body }) => body)).toEqual(["追加した"]);
+    const claimed = (await next.drafts.claim(null))!;
+    expect(claimed.body).toBe("次");
+    next.drafts.added(claimed);
+    expect(await next.drafts.claim(null)).toBeUndefined();
+  });
+
+  it("メモを書けないまま閉じたら、書きかけに戻る", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const draft = await tab.write(null, "追加した");
+    const freeSpace = tab.helpers.failWrites();
+    add(tab, draft);
+    await idle();
+    await tab.close();
+    freeSpace();
+    const next = await openTab();
+    expect(await next.getAllMemos()).toEqual([]);
+    expect((await next.drafts.claim(null))?.body).toBe("追加した");
+  });
+
+  it("画像だけのメモを書けなかったら、読み込み直した後に、画像が書く欄に戻る", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const draft = tab.drafts.open(null);
+    draft.attachments.restore([{ id: "a", ...resized("a") }]);
+    await idle();
+    const freeSpace = tab.helpers.failWrites();
+    add(tab, draft);
+    await idle();
+    await tab.close();
+    freeSpace();
+    const next = await openTab();
+    expect(await next.getAllMemos()).toEqual([]);
+    const claimed = (await next.drafts.claim(null))!;
+    expect(await Promise.all(claimed.attachments.images.map(nameOf))).toEqual(["a"]);
+  });
+
+  it("書きかけの書き直しを待っている間に追加したら、書き直さない(次に書いたものが、2つの書きかけにならないように)", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const freeSpace = tab.helpers.failWrites();
+    const draft = await tab.write(null, "追加した");
+    expect(await storedBodies(tab)).toEqual([]);
+    freeSpace();
+    add(tab, draft);
+    draft.body = "次";
+    await idle();
+    await advanceClock(tab.RETRY_DELAY_MS);
+    expect((await tab.getAllMemos()).map(({ body }) => body)).toEqual(["追加した"]);
+    expect(await storedBodies(tab)).toEqual(["次"]);
+  });
+});
+
+it("メモを書けないまま完全に消したら、書きかけにも戻らない", async () => {
+  silenceErrors();
+  const tab = await openTab();
+  const draft = await tab.write(null, "消すメモ");
+  const freeSpace = tab.helpers.failWrites();
+  const { id } = tab.memos.add(draft.body, null, [], { id: draft.id });
+  tab.drafts.added(draft);
+  await idle();
+  tab.memos.moveToTrash(id);
+  await idle();
+  tab.memos.deleteForever(id);
+  await idle();
+  freeSpace();
+  await advanceClock(tab.RETRY_DELAY_MS);
+  expect(await storedBodies(tab)).toEqual([]);
+});
+
+describe("カテゴリが消えたとき", () => {
+  it("その書きかけは、ほかのカテゴリではなく全てのメモに出し、全てのメモの書きかけも残す(最後に書いたものを先に出す)", async () => {
+    const tab = await openTab();
+    const { drafts, categories, categoryHelpers } = tab;
+    await categories.load();
+    categories.applyReceived({ saved: [categoryHelpers.category("c1")], deleted: [] });
+    await tab.write(null, "全てのメモ");
+    await tab.write("c1", "買い物");
+    expect(drafts.open(null).body).toBe("全てのメモ");
+    categories.applyReceived({ saved: [], deleted: ["c1"] });
+    expect(drafts.open("c2").body).toBe("");
+    const moved = drafts.open(null);
+    expect(moved.body).toBe("買い物");
+    moved.body = "買い物の続き";
+    await idle();
+    // もうないカテゴリのままにしない(次に読み込み直したときに、カテゴリを読み終えるまで出せなくなるため)
+    expect((await tab.getDrafts()).map(({ categoryId }) => categoryId)).toEqual([null, null]);
+    expect(await storedBodies(tab)).toEqual(["全てのメモ", "買い物の続き"].toSorted());
+    drafts.added(moved);
+    drafts.close(moved);
+    expect(drafts.open(null).body).toBe("全てのメモ");
+  });
+
+  it("全てのメモを開いている間に消えたら、このタブの書きかけも引き取る", async () => {
+    const tab = await openTab();
+    const { drafts, categories, categoryHelpers } = tab;
+    await categories.load();
+    categories.applyReceived({ saved: [categoryHelpers.category("c1")], deleted: [] });
+    const draft = await tab.write("c1", "買い物");
+    expect(await drafts.claim(null)).toBeUndefined();
+    categories.applyReceived({ saved: [], deleted: ["c1"] });
+    expect(await drafts.claim(null)).toBe(draft);
+  });
+
+  it("全てのメモを開いている間に消えたら、移ってきたものだけを引き取る(前からあった全てのメモの書きかけは、次に開いたときに出す)", async () => {
+    await abandon("c1", "買い物");
+    await advanceClock(1);
+    await abandon(null, "全てのメモ");
+    const { drafts, categories, write } = await openTab();
+    await write(null, "このタブの全てのメモ");
+    await categories.load();
+    expect(await drafts.claim(null, { moved: true })).toBeUndefined();
+    categories.applyReceived({ saved: [], deleted: [] });
+    const claimed = (await drafts.claim(null, { moved: true }))!;
+    expect(claimed.body).toBe("買い物");
+    expect(await drafts.claim(null, { moved: true })).toBeUndefined();
+  });
+
+  it("閉じている間に消えても、全てのメモの書く欄が引き取る。まだ届いていないだけかもしれない間は、引き取らない", async () => {
+    await abandon("c1", "買い物");
+    const { drafts, categories, getDrafts } = await openTab();
+    await categories.load();
+    expect(await drafts.claim(null)).toBeUndefined();
+    categories.applyReceived({ saved: [], deleted: [] });
+    const claimed = (await drafts.claim(null))!;
+    expect(claimed.body).toBe("買い物");
+    // もうないカテゴリのままにしない(上の「その書きかけは」と同じ)
+    claimed.body = "買い物の続き";
+    await idle();
+    expect((await getDrafts()).map(({ categoryId }) => categoryId)).toEqual([null]);
+  });
+});

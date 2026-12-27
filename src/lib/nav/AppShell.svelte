@@ -136,7 +136,7 @@
   });
 
   // 画面が古くなると、サイドバーのカテゴリのボタンを止める(Sidebar.svelte)。引き出している間にそこを選んでいたら、
-  // 今の画面の項目を選ぶ(止めたボタンからは選択がページの頭に落ちる。ふだんは同期の知らせの更新ボタンを選ぶ(SyncStatus.svelte)が、
+  // 今の画面の項目を選ぶ(止めたボタンからは選択がページの頭に落ちる。ふだんは更新するよう伝える知らせを選ぶ(SyncStatus.svelte)が、
   // 引き出している間は、知らせはサイドバーの裏に隠れるため(Notices.svelte))
   $effect(() => {
     if (!syncStatus.outdated || !drawerOpen || wide.current) return;

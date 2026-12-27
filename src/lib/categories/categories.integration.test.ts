@@ -48,6 +48,25 @@ async function loadThree() {
 }
 
 describe("読み込みと並び", () => {
+  it("ないと言えるカテゴリが増えうるたびに(読み終えた・初めて受け取った・消えた)、変わったと画面に伝える。足しただけでは伝えない", async () => {
+    const { categories, categoryHelpers, watch, flushSync } = await load();
+    const seen = watch(() => categories.missingRevision);
+    const changes = () => {
+      flushSync();
+      return seen.length - 1;
+    };
+    await categories.load();
+    expect(changes()).toBe(1);
+    categories.applyReceived({ saved: [categoryHelpers.category("a")], deleted: [] });
+    expect(changes()).toBe(2);
+    categories.applyReceived({ saved: [categoryHelpers.category("b")], deleted: [] });
+    expect(changes()).toBe(2);
+    categories.applyReceived({ saved: [], deleted: ["a"] });
+    expect(changes()).toBe(3);
+    categories.applyOutsideChanges({ saved: [], deleted: ["never listed"] });
+    expect(changes()).toBe(4);
+  });
+
   it("端末のカテゴリを、並び順の番号の小さい順に並べる", async () => {
     const { categories, categoryHelpers } = await load();
     await categoryHelpers.saveCategory(category("x", "x", { position: 2 }));
@@ -464,6 +483,16 @@ describe("ほかでの削除・受け取りと重なったとき", () => {
     expect(await getCategory("b")).toBeUndefined();
     expect(await getOutbox()).toEqual([helpers.entry("b", "delete", "categories")]);
     expect(categories.list).toEqual([]);
+  });
+
+  it("消されたと知らされる前に名前を変えて、端末にないと分かったら、消えたカテゴリとして扱う(中の書きかけを、全てのメモに出せるように)", async () => {
+    const { categories, categoryHelpers } = await loadThree();
+    await categoryHelpers.removeCategory("b");
+    const before = categories.missingRevision;
+    categories.rename("b", "新しい名前");
+    await idle();
+    expect(categories.missing("b")).toBe(true);
+    expect(categories.missingRevision).not.toBe(before);
   });
 
   it("名前を書き込んでいる最中に受け取った行は、手元の名前のまま出す", async () => {

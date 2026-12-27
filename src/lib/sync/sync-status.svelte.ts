@@ -1,4 +1,4 @@
-import { getOutbox } from "#shared/db";
+import { getOutbox, isClosed, type OutboxEntry } from "#shared/db";
 import { DAY_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 
@@ -34,6 +34,17 @@ let failed = $state(false);
 addEventListener("online", () => (online = true));
 addEventListener("offline", () => (online = false));
 
+// 送信待ちのうち、件数に数えるもの(メモ・カテゴリ。画像は数えない)の ID と、画像があるか
+export function countOutbox(outbox: readonly OutboxEntry[]): {
+  ids: ReadonlySet<string>;
+  images: boolean;
+} {
+  return {
+    ids: new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id)),
+    images: outbox.some(({ store }) => store === "images"),
+  };
+}
+
 export const syncStatus = {
   // 送信待ちの件数(ほかのタブ・Service Worker が送った分は、次に数え直したときに反映される)
   get pending(): number {
@@ -65,12 +76,18 @@ export const syncStatus = {
   get saveFailed(): boolean {
     return writesFailing || imageSaveFailed || receiveSaveFailed;
   },
-  // saveFailed のうち、このタブで書いたもの(メモ・カテゴリ・画像)の保存に失敗したままか(受け取った分は含めない)
+  // saveFailed のうち、このタブで書いたもの(メモ・カテゴリ・書きかけ・画像)の保存に失敗したままか(受け取った分は含めない)
   get ownSaveFailed(): boolean {
     return writesFailing || imageSaveFailed;
   },
-  // 書けずに書き直しを待っているメモ・カテゴリがあるか(edit-locks.ts)
+  // ownSaveFailed のうち、書けずに書き直しを待っているメモ・カテゴリ・書きかけがあるか(edit-locks.ts)。
+  // 画像は含めない(書き直さず、書けなかったときに外して伝え終えているため)
+  get writesFailing(): boolean {
+    return writesFailing;
+  },
+  // 端末のデータベースを閉じた後は、書き直しをやめても、書けていないままのため下ろさない(更新すると消えると、伝え続けるため)
   setWritesFailing(value: boolean): void {
+    if (!value && isClosed()) return;
     writesFailing = value;
   },
   // 画像を書けなかったか。画像は書き直さず、メモから外し、付けた欄がどの画像が付かなかったかを知らせるため、
@@ -107,8 +124,7 @@ export const syncStatus = {
   async refresh(): Promise<void> {
     try {
       const outbox = await getOutbox();
-      pendingIds = new Set(outbox.filter(({ store }) => store !== "images").map(({ id }) => id));
-      imagesPending = outbox.some(({ store }) => store === "images");
+      ({ ids: pendingIds, images: imagesPending } = countOutbox(outbox));
       const now = Date.now();
       // 積み直しても queuedAt は変わらず、送り終えて積んだら変わるため、ID と合わせて見分ける
       const keys = new Set(outbox.map(({ id, queuedAt }) => `${id} ${queuedAt}`));

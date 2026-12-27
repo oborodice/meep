@@ -51,7 +51,7 @@ await server.stop();
 - `edit(tab, before, after)` changes the memo with exactly that text all at once, and leaves the card. To type as a person does, with the time before saving running, use `await input.typeAtEnd(app.cards(card), text)`: it stays in the card.
 - `edit`, `cardWithBody` and `untilShown(tab, body)` wait 10 seconds for a memo that is still to arrive. To let `untilShown` wait longer, such as until the app gives up a request (`API_TIMEOUT_MS`), pass the milliseconds as the third argument.
 - Find things by role and name, as the app's own tests do. The images in a card lie under a button: look for its name (`/を拡大表示$/`), not for `img`.
-- `signOut(tab)` answers the question too. With something unsent, a second one follows, which is left to you.
+- `signOut(tab)` answers the question too. With something unsent or half-written, a second one follows, which is left to you.
 - `sendMemos(tab, memos)` puts memos on the server without the page, for a list of hundreds: `app.sendMemos(tab, Array.from({ length: 200 }, (_, i) => ({ body: "メモ" + i })))`. The page gets them with its next pull, and shows 50 more each time you scroll to the end. It may pull while they are still being sent: before you compare, wait until the device holds the last one (`contents.stored`), not until the first shows.
 - `sendMemos` returns their IDs. Given the ID of a memo that exists, it changes only the fields that come with it: `[{ id, body: "直した" }]`. When the build isn't named `a`, give its name as the last argument.
 
@@ -79,7 +79,7 @@ These, in `failures.ts`, make something fail or slow:
 
 What a script easily gets wrong:
 
-- **Reloading after typing**: the app saves shortly after the last key (`SAVE_DELAY_MS`). Wait longer than 500 ms before a reload, unless the save itself is what you try.
+- **Reloading after typing**: a card is saved shortly after the last key (`SAVE_DELAY_MS`). Wait longer than 500 ms before a reload, unless the save itself is what you try. The composer is saved with every change, and what was typed there is back after the reload. A write waits while received memos are being stored: on a new device, wait with `untilStored` first.
 - **Going offline**: `device.setOffline(true)` holds for every tab. Call `app.reloadWithServiceWorker(tab)` once before it: right after signing in, no Service Worker serves the page yet. That is a case of its own to try: the app's own files can then be missing as well, such as once a new version is out.
 - **Clicking**: `click()` presses and lets go at once, so it never shows a click that is lost because something moved in between. `input.pressSlowly(target)` does.
 - **Pressing in the header with the page scrolled**: Playwright's `click`, `tap` and `hover` scroll the page first, by hundreds of pixels, since the header is `sticky`. Where the place in the list matters, press the point instead: `tab.touchscreen.tap(x, y)` or `tab.mouse.click(x, y)`, from `boundingBox()`.
