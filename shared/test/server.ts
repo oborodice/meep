@@ -36,7 +36,7 @@ export function isPull(url: string): boolean {
   return url.includes("?since=");
 }
 
-// メモの受け取りか。1回の受け取りで、カテゴリ・メモの順に1回ずつ受け取るため、受け取った回数はこれで数える
+// メモの受け取りか。1ページごとに、カテゴリ・メモの順に1回ずつ受け取るため、受け取ったページの数はこれで数える
 export function isMemoPull(url: string): boolean {
   return url.includes("/api/app/memos?since=");
 }

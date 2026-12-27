@@ -45,7 +45,7 @@ export function throwIfWaitsForUser(response: Response): void {
 // 送る・消す等は中身が小さく、サーバもすぐ応えるため、遅い回線でも十分に間に合う長さにする
 export const API_TIMEOUT_MS = 30 * SECOND_MS;
 // 中身が大きくなりうるもの(画像と、受け取り)は長くする。画像は、大きい画像の上限(2MB。image.ts)を遅いモバイル回線(数百 kbps)で
-// 送り切れる長さ。受け取りは、新しい端末で初めて受け取るときに全てのメモを1度に返すため、毎回打ち切られて受け取れなくならないように
+// 送り切れる長さ。メモの受け取りは、1ページ(worker/app/memos.ts の MEMOS_PER_PAGE)ずつでも、本文が長いと大きくなるため、毎回打ち切られて受け取れなくならないように
 export const LARGE_TIMEOUT_MS = 2 * MINUTE_MS;
 
 // ms 後に TimeoutError で止まる印。AbortSignal.timeout と同じだが、テストの偽の時計(setTimeout)で進められるよう自前で作る
@@ -86,8 +86,9 @@ export type Remote<T> = T & { deletedAt: number | null };
 
 export type RemoteMemo = Remote<Memo>;
 
-// メモの受け取り(GET /api/app/memos)で返る形。seq は次に受け取るときの since
-export type MemosResponse = { memos: RemoteMemo[]; seq: number };
+// メモの受け取り(GET /api/app/memos)で返る形。1度に返す数には上限がある。seq は次に受け取るときの since。
+// more は、上限まで返し、続きが残っているかもしれないか
+export type MemosResponse = { memos: RemoteMemo[]; seq: number; more: boolean };
 
 // メモの追加・編集(PATCH /api/app/memos/:id)で送る、メモの項目の名前(全部)
 export const MEMO_FIELDS = [
@@ -144,7 +145,7 @@ function throwIfFailed(response: Response, what: string): void {
   if (!response.ok) throw new Error(`Failed to fetch ${what} (${response.status})`);
 }
 
-// since より後に変わったメモを受け取る。返る seq は次の since。失敗したら投げる
+// since より後に変わったメモを、1ページ受け取る。続きは、返る seq を次の since にして受け取る。失敗したら投げる
 export async function getMemos(since: number): Promise<MemosResponse> {
   const response = await call(`/memos?since=${since}`, {}, LARGE_TIMEOUT_MS);
   throwIfFailed(response, "memos");

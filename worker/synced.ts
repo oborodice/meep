@@ -11,18 +11,21 @@ type SyncedTable = typeof memos | typeof categories;
 // 端末に返さない列(受け取りの位置は seq で伝える)。trashReceivedAt は、メモにだけある
 type ServerOnly = "seq" | "changeTokens" | "trashReceivedAt";
 
-// since より後に変わった行を、番号の順に返す(削除したものも含む)。返す seq は、次に受け取るときの since に使う
+// since より後に変わった行を、番号の順に返す(削除したものも含む)。返す seq は、次に受け取るときの since に使う。
+// limit を渡すと、番号の小さい方からその数までにする(続きは、返した seq を since にして受け取れる)
 export async function changedSince<T extends SyncedTable>(
   db: DrizzleD1Database,
   table: T,
   since: number,
+  limit = -1, // 負の数なら、上限なし
 ): Promise<{ rows: Omit<T["$inferSelect"], ServerOnly>[]; seq: number }> {
   // 型は、受け取った表の行の形にする(drizzle は、表が決まっていない形からは、行の形を割り出せないため)
   const results = (await db
     .select()
     .from(table)
     .where(gt(table.seq, since))
-    .orderBy(table.seq)) as (T["$inferSelect"] & { trashReceivedAt?: number | null })[];
+    .orderBy(table.seq)
+    .limit(limit)) as (T["$inferSelect"] & { trashReceivedAt?: number | null })[];
   return {
     rows: results.map(
       ({ seq: _seq, changeTokens: _tokens, trashReceivedAt: _received, ...row }) => row,

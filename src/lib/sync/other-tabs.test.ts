@@ -86,6 +86,30 @@ describe("ほかのタブからの知らせ", () => {
   });
 });
 
+describe("show", () => {
+  it("その ID の行を、端末から読み直してこのタブに出し、出し終えたら解決する。ほかのタブには知らせない", async () => {
+    const apply = vi.fn();
+    const otherTabs = connectOtherTabs<Item>("test", readFrom([{ id: "a", body: "端末" }]), apply);
+    await otherTabs.show({ saved: ["a", "gone"], deleted: ["b"] });
+    expect(apply).toHaveBeenCalledExactlyOnceWith(
+      changes([{ id: "a", body: "端末" }], ["b", "gone"]),
+    );
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+
+  it("端末を読めなければ失敗し、後のものは出す", async () => {
+    const apply = vi.fn();
+    const read = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("閉じた"))
+      .mockResolvedValue([{ id: "b" }]);
+    const otherTabs = connectOtherTabs<Item>("test", read, apply);
+    await expect(otherTabs.show({ saved: ["a"], deleted: [] })).rejects.toThrow("閉じた");
+    await otherTabs.show({ saved: ["b"], deleted: [] });
+    expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "b" }]));
+  });
+});
+
 describe("notify", () => {
   it("変わった・消えたものの ID を、ほかのタブに知らせる(このタブには出さない)", () => {
     const apply = vi.fn();

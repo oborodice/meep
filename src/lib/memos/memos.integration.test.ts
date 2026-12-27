@@ -1117,7 +1117,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     // 受け取りが端末に書き込み始めた後に、保存の時刻が来る(保存は、受け取りの書き込みの後に、端末に書き込む)
     const receiving = applyRemoteMemos([{ ...writtenAt("a", 1, "前の内容"), deletedAt: null }], 1);
     vi.advanceTimersByTime(SAVE_DELAY_MS);
-    memos.applyReceived(await receiving);
+    await memos.applyReceived(await receiving, false);
     expect(inList(memos, "a")?.body).toBe("手元の編集");
 
     await idle();
@@ -1130,7 +1130,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     const other = { ...writtenAt("a", 1), categoryId: "c1", images: [memoImage("i1")] };
     const receiving = applyRemoteMemos([{ ...other, deletedAt: null }], 1);
     vi.advanceTimersByTime(SAVE_DELAY_MS);
-    memos.applyReceived(await receiving);
+    await memos.applyReceived(await receiving, false);
     const merged = { ...other, body: "手元の編集", updatedAt: NOW };
     expect(inList(memos, "a")).toEqual(merged);
 
@@ -1150,7 +1150,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
       1,
     );
     memos.moveToTrash("a");
-    memos.applyReceived(await receiving);
+    await memos.applyReceived(await receiving, false);
     const merged = { ...writtenAt("a", 1, "ほかの端末の内容"), trashedAt: NOW };
     expect(memos.trashed).toEqual([merged]);
 
@@ -1166,7 +1166,7 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     );
     memos.moveToTrash("a");
     memos.addImages("a", [resized("x")]);
-    memos.applyReceived(await receiving);
+    await memos.applyReceived(await receiving, false);
     expect(memos.trashed).toEqual([
       expect.objectContaining({
         body: "ほかの端末の内容",
@@ -1438,9 +1438,82 @@ describe("受け取った変更(applyOutsideChanges)", () => {
   it("サーバから受け取った変更は、同じく一覧に出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {
     const { memos } = await loadThree();
     const changes = { saved: [writtenAt("new", 4)], deleted: ["b"] };
-    memos.applyReceived(changes);
+    await memos.applyReceived(changes, false);
     expect(ids(memos.list)).toEqual(["new", "c", "a"]);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["new"], deleted: ["b"] }]);
+  });
+});
+
+describe("何ページにも分かれた受け取り(applyReceived・showUnshown)", () => {
+  // 受け取った1ページを端末に書き、書いた変更を返す
+  async function page(loaded: Awaited<ReturnType<typeof load>>, memos: Memo[], seq: number) {
+    return loaded.applyRemoteMemos(
+      memos.map((memo) => ({ ...memo, deletedAt: null })),
+      seq,
+    );
+  }
+
+  it("続きがある間は、新しいメモを出さずにほかのタブにだけ知らせ、最後のページの後に1度に出す", async () => {
+    const loaded = await loadThree();
+    const { memos, watch, flushSync } = loaded;
+    const seen = watch(() => ids(memos.list));
+    await memos.applyReceived(await page(loaded, [writtenAt("d", 4)], 1), true);
+    flushSync();
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["d"], deleted: [] }]);
+
+    await memos.applyReceived(await page(loaded, [writtenAt("e", 5)], 2), false);
+    flushSync();
+    expect(seen).toEqual([
+      ["c", "b", "a"],
+      ["e", "d", "c", "b", "a"],
+    ]);
+  });
+
+  it("続きがあっても、もう一覧にあるメモの変更と削除は、すぐ出す(古い一覧の上で直して、ほかの端末の変更を戻さないように)", async () => {
+    const loaded = await loadThree();
+    const { memos } = loaded;
+    const { saved } = await page(loaded, [writtenAt("a", 1, "届いた本文"), writtenAt("d", 4)], 1);
+    await memos.applyReceived({ saved, deleted: ["b"] }, true);
+    expect(ids(memos.list)).toEqual(["c", "a"]);
+    expect(inList(memos, "a")?.body).toBe("届いた本文");
+
+    // ゴミ箱の中のメモも同じ
+    const trashed = { ...writtenAt("c", 3, "ゴミ箱に届いた本文"), trashedAt: 5 };
+    await memos.applyReceived(await page(loaded, [trashed], 2), true);
+    const again = { ...trashed, body: "また届いた本文" };
+    await memos.applyReceived(await page(loaded, [again], 3), true);
+    expect(memos.trashed).toEqual([again]);
+  });
+
+  it("取っておいたメモは、端末から読み直して出す(取っておく間に、ほかのタブで直した本文を戻さず、消したメモを出さない)", async () => {
+    const loaded = await loadThree();
+    const { memos, helpers, deleteMemo } = loaded;
+    await memos.applyReceived(await page(loaded, [writtenAt("d", 4), writtenAt("e", 5)], 1), true);
+    await helpers.saveMemo(writtenAt("d", 4, "直した"));
+    await deleteMemo("e");
+    await memos.showUnshown();
+    expect(ids(memos.list)).toEqual(["d", "c", "b", "a"]);
+    expect(inList(memos, "d")?.body).toBe("直した");
+  });
+
+  it("端末から読めなければ失敗し、次に出す。出し終えたものは、もう出し直さない", async () => {
+    const loaded = await loadThree();
+    const { memos } = loaded;
+    await memos.applyReceived(await page(loaded, [writtenAt("d", 4)], 1), true);
+    const transaction = vi
+      .spyOn(IDBDatabase.prototype, "transaction")
+      .mockImplementationOnce(() => {
+        throw new Error("読めない");
+      });
+    await expect(memos.showUnshown()).rejects.toThrow("読めない");
+    expect(ids(memos.list)).toEqual(["c", "b", "a"]);
+    await memos.showUnshown();
+    expect(ids(memos.list)).toEqual(["d", "c", "b", "a"]);
+
+    // 出し終えたら、もう読み直さない
+    transaction.mockClear();
+    await memos.showUnshown();
+    expect(transaction).not.toHaveBeenCalled();
   });
 });
 
@@ -1510,7 +1583,7 @@ describe("画面に伝わる", () => {
   it("受け取った変更がなければ、一覧を作り直さない(一定間隔で受け取るたびに、全てのカードの並びを調べ直さないように)", async () => {
     const { memos, watch, flushSync } = await loadThree();
     const seen = watch(() => memos.list);
-    memos.applyReceived({ saved: [], deleted: [] });
+    await memos.applyReceived({ saved: [], deleted: [] }, false);
     flushSync();
     expect(seen).toHaveLength(1);
   });

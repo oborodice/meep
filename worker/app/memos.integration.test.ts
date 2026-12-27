@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { env } from "cloudflare:workers";
+import { beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { MEMO_FIELDS, type MemoPatchResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
@@ -7,6 +8,7 @@ import { upload } from "../test/images";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { callMemosApi, find, memosSeq, pull, save, patchRaw, remove } from "../test/memos";
 import { expectInvalid } from "../test/responses";
+import { MEMOS_PER_PAGE } from "./memos";
 
 beforeAll(signIn);
 
@@ -29,7 +31,7 @@ function image(fields: Record<string, unknown> = {}): MemoImage {
 }
 
 describe("差分の受け取り(GET)", () => {
-  it("since を省くと、削除したものも含めて全件を返す", async () => {
+  it("since を省くと、削除したものも含めて初めから返す", async () => {
     const [kept, deleted] = [newId(), newId()];
     await save(kept, "残す");
     await save(deleted, "消す");
@@ -55,7 +57,32 @@ describe("差分の受け取り(GET)", () => {
 
   it("変わったものがなければ空で、番号は since のまま", async () => {
     const since = await memosSeq();
-    expect(await pull(since)).toEqual({ memos: [], seq: since });
+    expect(await pull(since)).toEqual({ memos: [], seq: since, more: false });
+  });
+
+  it(`${MEMOS_PER_PAGE}件まで返し、続きが残っているかもしれないかを伝える`, async () => {
+    const since = await memosSeq();
+    // この後のテストは、全件が1ページに収まる前提で受け取るため、残さない
+    onTestFinished(async () => {
+      await env.DB.prepare("DELETE FROM memos WHERE seq > ?1").bind(since).run();
+    });
+    const ids = Array.from({ length: MEMOS_PER_PAGE + 1 }, newId);
+    await env.DB.prepare(
+      `INSERT INTO memos (id, body, created_at, updated_at, seq)
+       SELECT value, '', 1, 1, ?1 + key + 1 FROM json_each(?2)`,
+    )
+      .bind(since, JSON.stringify(ids))
+      .run();
+
+    const first = await pull(since);
+    expect(first.memos.map(({ id }) => id)).toEqual(ids.slice(0, MEMOS_PER_PAGE));
+    expect(first.more).toBe(true);
+    const rest = await pull(first.seq);
+    expect(rest).toMatchObject({ memos: [{ id: ids.at(-1) }], more: false });
+    // ちょうど上限の数が残っているときは、続きがあるかもしれないとし、次に空を返す
+    const exact = await pull(since + 1);
+    expect(exact).toMatchObject({ memos: { length: MEMOS_PER_PAGE }, more: true });
+    expect(await pull(exact.seq)).toEqual({ memos: [], seq: exact.seq, more: false });
   });
 
   it("メモの形は画面の Memo と同じ名前で、中の番号(seq)は出さない", async () => {
