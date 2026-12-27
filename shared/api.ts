@@ -90,17 +90,19 @@ export type RemoteMemo = Remote<Memo>;
 // more は、上限まで返し、続きが残っているかもしれないか
 export type MemosResponse = { memos: RemoteMemo[]; seq: number; more: boolean };
 
-// メモの追加・編集(PATCH /api/app/memos/:id)で送る、メモの項目の名前(全部)
-export const MEMO_FIELDS = [
-  "body",
-  "createdAt",
-  "updatedAt",
-  "trashedAt",
-  "categoryId",
-  "images",
-] as const satisfies readonly (keyof Memo)[];
+// メモの追加・編集(PATCH /api/app/memos/:id)で送る、メモの項目
+export type MemoField = Exclude<keyof Memo, "id">;
 
-export type MemoField = (typeof MEMO_FIELDS)[number];
+// その名前(全部)。Memo に足した項目を書き忘れると、変えても送られず、次の受け取りでサーバの値に戻るため、
+// 足りなければ型チェックが止まるように、並び([])ではなく、名前ごとの形(Record)で書く
+export const MEMO_FIELDS = Object.keys({
+  body: true,
+  createdAt: true,
+  updatedAt: true,
+  trashedAt: true,
+  categoryId: true,
+  images: true,
+} satisfies Record<MemoField, true>) as readonly MemoField[];
 
 // メモ(と送る形)から、渡した項目だけを抜き出す(変えた項目だけを書き換えるため)
 export function pickFields<T extends MemoInput>(
@@ -133,8 +135,7 @@ export type RemoteCategory = Remote<Category>;
 export type CategoriesResponse = { categories: RemoteCategory[]; seq: number };
 
 // カテゴリの追加・変更(PUT /api/app/categories/:id)で送る形
-export type CategoryInput = Pick<Category, "name" | "position" | "createdAt" | "updatedAt"> &
-  ChangeToken;
+export type CategoryInput = Omit<Category, "id"> & ChangeToken;
 
 // サインイン(POST /api/app/auth/sign-in)で送る形
 export type SignInInput = { passphrase: string };
