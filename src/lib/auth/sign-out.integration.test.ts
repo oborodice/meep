@@ -524,7 +524,7 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     expect(session.signInRequired).toBe(false);
     expect(reload).not.toHaveBeenCalled();
     await helpers.saveMemo(helpers.memo("b"));
-    expect(await syncNow()).toBe(true);
+    expect(await syncNow()).toBe("done");
     expect(sent.requests()).toContain("PATCH /api/app/memos/b");
   });
 
@@ -557,7 +557,7 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     expect(await signOut()).toEqual({ kind: "failed" });
     offline = false;
     await helpers.saveMemo(helpers.memo("a"));
-    expect(await syncNow()).toBe(true);
+    expect(await syncNow()).toBe("done");
     expect(sent.requests()).toContain("PATCH /api/app/memos/a");
   });
 

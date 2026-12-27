@@ -263,7 +263,7 @@ describe("応えないサーバ", () => {
     const done = syncNow();
     await idle();
     await advanceClock(LARGE_TIMEOUT_MS);
-    expect(await done).toBe(false);
+    expect(await done).toBe("notReceived");
 
     // 受け取りで持っていた送るロックも手放している(送れる)
     await helpers.saveMemo(helpers.memo("a"));
@@ -440,14 +440,14 @@ describe("受け取る", () => {
       const { syncNow, syncStatus, sent, list } = await threePages((since) => {
         if (since === 2 && cut) throw new TypeError("切れた");
       });
-      syncStatus.showResult(false);
-      expect(await syncNow()).toBe(false);
+      syncStatus.showResult("notReceived");
+      expect(await syncNow()).toBe("notReceived");
       // 途中まで受け取れても、できなかった結果は消さない
       expect(syncStatus.result).toBe("failed");
       expect(list()).toEqual(["m2", "m1"]);
 
       cut = false;
-      expect(await syncNow()).toBe(true);
+      expect(await syncNow()).toBe("done");
       expect(list()).toEqual(["m3", "m2", "m1"]);
       expect(pulls(sent.requests())).toEqual([
         "GET /api/app/memos?since=0",
@@ -481,7 +481,7 @@ describe("受け取る", () => {
       const paused = pauseSync();
       first.open();
       await paused;
-      expect(await done).toBe(false);
+      expect(await done).toBe("notReceived");
       expect(pulls(sent.requests())).toEqual(["GET /api/app/memos?since=0"]);
     });
   });
@@ -693,7 +693,7 @@ describe("受け取る", () => {
     server((url) => (failing && isPull(url) ? 500 : answers()(url)));
     silenceErrors();
     const { startSync, syncStatus, PULL_INTERVAL_MS } = await load();
-    syncStatus.showResult(false);
+    syncStatus.showResult("notReceived");
     startSync();
     await idle();
     expect(syncStatus.result).toBe("failed");
@@ -712,13 +712,13 @@ describe("同期ボタン(syncNow)", () => {
 
     const done = syncNow();
     await idle();
-    expect(await done).toBe(true);
+    expect(await done).toBe("done");
     expect(sent.requests()[0]).toBe("PATCH /api/app/memos/a");
     expect(sent.requests().at(-1)).toMatch(/^GET \/api\/app\/memos\?since=/);
     expect(memos.list.map((memo) => memo.id)).toContain("x");
   });
 
-  it("送れなかったら、受け取らず、できなかったとする", async () => {
+  it("送れなかったら、受け取らず、送れなかったとする", async () => {
     const sent = server(answers(500));
     silenceErrors();
     const { syncNow, helpers } = await load();
@@ -726,34 +726,34 @@ describe("同期ボタン(syncNow)", () => {
 
     const done = syncNow();
     await idle();
-    expect(await done).toBe(false);
+    expect(await done).toBe("notSent");
     expect(pulls(sent.requests())).toEqual([]);
   });
 
-  it("受け取れなかったら、できなかったとする", async () => {
+  it("受け取れなかったら、受け取れなかったとする", async () => {
     server((url) => (isPull(url) ? 500 : 204));
     silenceErrors();
     const { syncNow } = await load();
     const done = syncNow();
     await idle();
-    expect(await done).toBe(false);
+    expect(await done).toBe("notReceived");
   });
 
-  it("オフラインと分かっているときは、できなかったとする", async () => {
+  it("オフラインと分かっているときは、送信待ちがなければ、受け取れなかったとする", async () => {
     server(answers());
     const { syncNow } = await load({ onLine: false });
     const done = syncNow();
     await idle();
-    expect(await done).toBe(false);
+    expect(await done).toBe("notReceived");
   });
 
-  it("送って 401 なら、できなかったとし、サインインが要る状態にする", async () => {
+  it("送って 401 なら、送れなかったとし、サインインが要る状態にする", async () => {
     server(answers(401));
     const { syncNow, session, helpers } = await load();
     await helpers.saveMemo(helpers.memo("a"));
     const done = syncNow();
     await idle();
-    expect(await done).toBe(false);
+    expect(await done).toBe("notSent");
     expect(session.signInRequired).toBe(true);
   });
 
@@ -768,8 +768,8 @@ describe("同期ボタン(syncNow)", () => {
     await idle();
     expect(pulls(sent.requests())).toHaveLength(1);
 
-    let result: boolean | undefined;
-    void syncNow().then((ok) => (result = ok));
+    let result: unknown;
+    void syncNow().then((outcome) => (result = outcome));
     await idle();
     expect(pulls(sent.requests())).toHaveLength(1);
     expect(result).toBeUndefined();
@@ -777,7 +777,7 @@ describe("同期ボタン(syncNow)", () => {
     pulling.open();
     await idle();
     expect(pulls(sent.requests())).toHaveLength(2);
-    expect(result).toBe(true);
+    expect(result).toBe("done");
   });
 
   it("途中のページが失敗する間に押しても、もう一度受け取る(届いた分を画面に出している間も、受け取りの最中とするため)", async () => {
@@ -801,7 +801,7 @@ describe("同期ボタン(syncNow)", () => {
 
     const done = syncNow();
     second.open();
-    expect(await done).toBe(true);
+    expect(await done).toBe("done");
     expect(memos.list).toHaveLength(301);
   });
 
@@ -819,7 +819,7 @@ describe("同期ボタン(syncNow)", () => {
       }
       return Response.json({ memos: [helpers.remoteMemo("a")], seq: 1, more: true });
     });
-    expect(await syncNow()).toBe(false);
+    expect(await syncNow()).toBe("notReceived");
     expect(session.signInRequired).toBe(true);
   });
 
@@ -838,7 +838,7 @@ describe("同期ボタン(syncNow)", () => {
 
     const done = syncNow();
     last.open();
-    expect(await done).toBe(true);
+    expect(await done).toBe("done");
     expect(pulls(sent.requests())).toEqual([
       "GET /api/app/memos?since=0",
       "GET /api/app/memos?since=300",
