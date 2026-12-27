@@ -104,7 +104,7 @@ Before merging, the maintainer, or an agent session working with them, tries the
 - For a rule on the session that talks with the maintainer, such as who writes a change, when work starts or what approves a merge, give new sessions the situations that the rule is about, one message of the maintainer's at a time, in one of two ways:
   - On paper: the session only answers what it would do and where it would wait. No command runs, so check its answers.
   - In a [throwaway copy](../.agents/skills/audit-bugs/SKILL.md#scripts-in-a-throwaway-copy) made from the pull request's worktree, with a stand-in for `gh`: the session can go on without reaching GitHub, even through `publish.ts`, which there pushes to a local folder. The copy's `main` is the pull request's commit, so the session reads everything in the copy.
-- For anything else, run work-issue once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens.
+- For anything else, run work-issue once as new work on a small open issue whose work passes through the changed steps, then as a follow-up on the pull request it opens. Asking for a smoke test doesn't choose the issue: the session proposes one and waits for the maintainer to name it. The session may write the follow-up's feedback itself.
 
 In each:
 
