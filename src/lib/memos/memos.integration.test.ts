@@ -3,6 +3,7 @@ import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
 import { memo, memoImage } from "#shared/test/memo";
+import { SECOND_MS } from "#shared/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { resized } from "../../test/images";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
@@ -91,6 +92,15 @@ describe("読み込み", () => {
     await helpers.saveMemoSent(writtenAt("a", 1));
 
     await memos.load();
+    expect(ids(memos.list)).toEqual([added.id, "a"]);
+  });
+
+  it("読み込んでいる間に書いたメモも残す", async () => {
+    const { memos, helpers } = await load();
+    await helpers.saveMemoSent(writtenAt("a", 1));
+    const loading = memos.load();
+    const added = memos.add("読み込みの間に書いた");
+    await loading;
     expect(ids(memos.list)).toEqual([added.id, "a"]);
   });
 
@@ -1434,6 +1444,37 @@ describe("受け取った変更(applyOutsideChanges)", () => {
   });
 });
 
+describe("数千件のメモ", () => {
+  // 1件ごとに一覧全体を探す・写すと、この件数では、受け取るのに約0.7秒、消すのに約4秒かかり、その間は画面が止まる。
+  // まとめて1度だけたどれば、約0.02秒で終わる(どれも手元の PC)
+  const COUNT = 10_000;
+  const LIMIT_MS = 0.3 * SECOND_MS;
+
+  // 新しい順に、m0 から COUNT 件
+  const many = () =>
+    Array.from({ length: COUNT }, (_, i) => memo(`m${i}`, "本文", { createdAt: COUNT - i }));
+
+  function timeOf(act: () => void): number {
+    const start = performance.now();
+    act();
+    return performance.now() - start;
+  }
+
+  it("まとめて受け取っても・まとめて消されても、画面を長く止めない", async () => {
+    const { memos } = await load();
+    const all = many();
+
+    expect(timeOf(() => memos.applyOutsideChanges({ saved: all, deleted: [] }))).toBeLessThan(
+      LIMIT_MS,
+    );
+    expect(ids(memos.list)).toEqual(ids(all));
+
+    const [kept, ...deleted] = ids(all);
+    expect(timeOf(() => memos.applyOutsideChanges({ saved: [], deleted }))).toBeLessThan(LIMIT_MS);
+    expect(ids(memos.list)).toEqual([kept]);
+  });
+});
+
 describe("画面に伝わる", () => {
   it("一覧の変化(書く・編集・ゴミ箱に入れる・戻す・消す・受け取る)が、画面に伝わる", async () => {
     const { memos, watch, flushSync } = await load();
@@ -1464,6 +1505,14 @@ describe("画面に伝わる", () => {
     memos.updateBody("a", "手元の編集");
     flushSync();
     expect(seen).toEqual([undefined, "前に届いた内容", "後に届いた内容", undefined]);
+  });
+
+  it("受け取った変更がなければ、一覧を作り直さない(一定間隔で受け取るたびに、全てのカードの並びを調べ直さないように)", async () => {
+    const { memos, watch, flushSync } = await loadThree();
+    const seen = watch(() => memos.list);
+    memos.applyReceived({ saved: [], deleted: [] });
+    flushSync();
+    expect(seen).toHaveLength(1);
   });
 
   it("ゴミ箱の変化が、画面に伝わる", async () => {
