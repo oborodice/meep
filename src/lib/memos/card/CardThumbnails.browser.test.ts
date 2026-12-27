@@ -343,6 +343,25 @@ describe("選んでいる画像のボタンが、ほかの端末・タブで画�
     },
   );
 
+  it("「画像を添付」のないカード(ゴミ箱)なら、カードの行を選ぶ", async () => {
+    const row = document.body.appendChild(document.createElement("li"));
+    onTestFinished(() => row.remove());
+    row.tabIndex = -1;
+    const card = row.appendChild(document.createElement("article"));
+    card.dataset.memoId = MEMO_ID;
+    card.appendChild(document.createElement("textarea"));
+    const all = images(3);
+    const { rerender } = await render(CardThumbnails, {
+      target: card,
+      props: { memoId: MEMO_ID, name: NAME, images: all },
+    });
+    const name = `${NAME}の画像2を拡大表示`;
+    (page.getByRole("button", { name }).element() as HTMLElement).focus();
+    await rerender({ images: [all[0], all[2]] });
+    await expect.poll(() => thumbnails.all()).toHaveLength(2);
+    expect(document.activeElement).toBe(row);
+  });
+
   it("ほかの画像のボタンを選んでいたら、そのまま", async () => {
     const all = images(3);
     const { rerender } = await inCard({ images: all });

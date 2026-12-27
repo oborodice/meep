@@ -95,6 +95,26 @@ it("選んでいる間に、ほかの端末・タブで本文が短くなって�
   expect(document.activeElement).toBe(picker);
 });
 
+it("「画像を添付」のないカード(ゴミ箱)で、選んでいるボタンが消えるなら、カードの行を選ぶ", async () => {
+  const row = document.body.appendChild(document.createElement("li"));
+  onTestFinished(() => row.remove());
+  row.tabIndex = -1;
+  const card = row.appendChild(document.createElement("article"));
+  card.dataset.memoId = "m";
+  const body = card.appendChild(document.createElement("textarea"));
+  const c = collapsible(true, body);
+  await render(CollapseToggle, {
+    target: card,
+    props: { collapsible: c, card: () => card, name: NAME },
+  });
+  const toggle = button.element() as HTMLElement;
+  toggle.focus();
+  body.value = "あ";
+  c.measure();
+  await expect.poll(() => toggle.isConnected).toBe(false);
+  expect(document.activeElement).toBe(row);
+});
+
 it("本文を短くしてボタンが消えても、本文を選んでいたなら、そのまま(打っている途中で離れないように)", async () => {
   const card = document.body.appendChild(document.createElement("article"));
   onTestFinished(() => card.remove());
