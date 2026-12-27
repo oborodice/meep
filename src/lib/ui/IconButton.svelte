@@ -2,7 +2,8 @@
   // 形ごとのボタンのクラス
   const SHAPES = {
     ghost: "btn btn-ghost btn-square btn-sm not-pointer-fine:size-touch",
-    thumbnail: "btn btn-circle btn-xs before:absolute before:-inset-1.25",
+    thumbnail:
+      "btn btn-circle btn-xs before:absolute before:-inset-1.25 focus-visible:shadow-[0_0_0_5px_var(--color-base-100)] forced-colors:focus-visible:-outline-offset-3 aria-disabled:bg-base-200",
     viewer: "btn btn-circle not-pointer-fine:size-touch",
   };
 </script>
@@ -20,6 +21,10 @@
   // thumbnail の押せる所は、見た目(24px)の周りへ透明な広がり(before)で 4px ずつ広げ、アイコンを真ん中にした 32px 四方にする
   // (指で押しやすいように)。指で触る端末でも、これより広げない(幅 360px のスマホでは、サムネイルは 74px ほどで、
   // 押すと大きく見る所がなくなるため)。広がりは、ボタンの枠(1px)の内側から測るため、5px 外へ出す。
+  // キーボードで選んだときの線(ボタンの 2px 外の、太さ 2px の文字の色)は写真の上に出るため、線の内と外に面の色を敷く
+  // (5px。線の外へ 1px 出る)。敷かないと、線と似た色の写真(明るいテーマの黒い写真等)で、線が見えないため。
+  // ハイコントラストの表示では影が消えるため、線を丸の内側(枠のすぐ内)に出し、丸の地の色で見分けられるようにする。
+  // 押せない間(ダウンロードを待つ間)も、丸の地の色は透けさせない(daisyUI の押せない見た目では透け、線も回る印も写真に紛れるため)。
   // thumbnail は、使う側が位置を指定して重ね(広がりはボタンを基準に置くため)、置く側の要素をその位置の基準にする。
   // busy の間は、アイコンを、同じ大きさの回る印に替え、読み上げにも伝える(aria-busy。待っていることが分かるように)。
   // 印は、inactive でも薄い色にしない(BusyLabel と同じ理由)。viewer では、大きく見る画面の文字と同じ白にする。
