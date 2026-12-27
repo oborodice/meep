@@ -48,6 +48,11 @@ export type SignInResult =
   | { kind: "outdated" }
   | { kind: "failed" };
 
+// サーバが、失敗が続いたために断ったか(429 でも、Cloudflare の返したものなら違う)。本文が JSON でなければ投げる
+async function isLocked(response: Response): Promise<boolean> {
+  return response.status === 429 && (await response.json()).error === api.SIGN_IN_LOCKED_BODY.error;
+}
+
 export const session = {
   get signInRequired(): boolean {
     return signInRequired;
@@ -80,7 +85,7 @@ export const session = {
       }
       if (response.status === 401) return { kind: "invalid" };
       if (response.status === OUTDATED_STATUS) return { kind: "outdated" };
-      if (response.status === 429) {
+      if (await isLocked(response)) {
         // サーバが返す残りの秒数(Retry-After)を、分に切り上げる
         const lockedMs = Number(response.headers.get("retry-after")) * SECOND_MS;
         return { kind: "locked", minutes: Math.max(1, Math.ceil(lockedMs / MINUTE_MS)) };

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SIGN_IN_LOCKED_BODY } from "#shared/api";
 import { silenceErrors } from "#shared/test/console";
 import { server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
@@ -24,12 +25,9 @@ async function load(signedIn: boolean | "expired" = true) {
 // 画面の読み込み直し(location.reload)の代わり
 const reload = vi.fn();
 
-// 429 の応答。seconds は残りの秒数(Retry-After)。省くと、付けない
-function locked(seconds?: string): Response {
-  return new Response(null, {
-    status: 429,
-    headers: seconds === undefined ? {} : { "retry-after": seconds },
-  });
+// 失敗が続いたときの、サーバの 429。seconds は残りの秒数(Retry-After)
+function locked(seconds: string): Response {
+  return Response.json(SIGN_IN_LOCKED_BODY, { status: 429, headers: { "retry-after": seconds } });
 }
 
 describe("開いたとき", () => {
@@ -93,9 +91,8 @@ describe("パスフレーズでサインインする(signIn)", () => {
     ["60秒", 1, "60"],
     ["61秒", 2, "61"],
     ["0秒", 1, "0"],
-    ["付いていない", 1, undefined],
   ])(
-    "429 は、しばらく受け付けない。残りの秒数が %s なら %d 分と出す(切り上げ、最低1分)",
+    "失敗が続いたときの 429 は、しばらく受け付けない。残りの秒数が %s なら %d 分と出す(切り上げ、最低1分)",
     async (_, minutes, seconds) => {
       server(() => locked(seconds));
       const { session } = await load(false);
@@ -104,12 +101,32 @@ describe("パスフレーズでサインインする(signIn)", () => {
     },
   );
 
-  it.each([400, 500])("そのほかの応答(%d 等)は、失敗", async (status) => {
-    server(() => status);
-    const { session } = await load(false);
-    expect(await session.signIn("パスフレーズ")).toEqual({ kind: "failed" });
-    expect(session.signInRequired).toBe(true);
-  });
+  it.each([
+    ["JSON ではない", "error code: 1027"],
+    ["空の", ""],
+    ["別の JSON の", '{"error":"Rate limited"}'],
+  ])(
+    "本文が%s 429(1日の上限を超えたときに Cloudflare が返すもの等)は、失敗が続いたとは言わず、ただの失敗にする",
+    async (_, body) => {
+      server(() => new Response(body, { status: 429, headers: { "retry-after": "60" } }));
+      silenceErrors();
+      const { session } = await load(false);
+      expect(await session.signIn("パスフレーズ")).toEqual({ kind: "failed" });
+      expect(session.signInRequired).toBe(true);
+    },
+  );
+
+  it.each([400, 500])(
+    "そのほかの応答(%d 等)は、失敗。通信の失敗ではないため、記録しない",
+    async (status) => {
+      server(() => status);
+      const error = silenceErrors();
+      const { session } = await load(false);
+      expect(await session.signIn("パスフレーズ")).toEqual({ kind: "failed" });
+      expect(error).not.toHaveBeenCalled();
+      expect(session.signInRequired).toBe(true);
+    },
+  );
 
   it("通信の失敗は、記録して失敗にする", async () => {
     const failure = new TypeError("Failed to fetch");
