@@ -15,7 +15,9 @@ Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` 
 
 ## 1. Read the record
 
-Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It prints the issue, and for a follow-up the pull request, its comments, the text of its reviews, review comments, commits and changed files.
+Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It prints the issue, for new work the open pull requests that say they close it or are part of it, and for a follow-up the pull request, its comments, the text of its reviews, review comments, commits and changed files.
+
+When it lists open pull requests for new work, read them (`gh pr view <number>`), build only what they leave to do, and name them in the body of yours. It begins with "Closes" when nothing of the issue is left after it and them, and "Left" then says that they have to be merged first; otherwise it begins with "Part of". When they leave nothing, end with the report and name them. Only a task that says to build it again in spite of them goes on.
 
 Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
 
@@ -75,7 +77,7 @@ First review the change yourself:
    - Whatever the base, don't run it between the rounds: it moves the branch onto a newer base, and the reviewers would read that as yours. The exception is a base that was rewritten between the rounds: run `squash.ts`, then start the next round with `--briefs`, not `--since`. `what-to-read.ts` stops when it sees the rewriting, but not before `origin` is fetched, and never in a clone made after it. As long as it doesn't stop, the review holds, and `publish.ts` rebases at the end.
 2. Fill in the pull request [template](../../../.github/pull_request_template.md) in English, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
 3. Run `node .claude/skills/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions that the change made long, and what the reviewers will read.
-4. Go over the whole diff: compare it with each point the issue asks for, except what the issue or its comments deferred or dropped, then with [REVIEWING.md](../../../docs/REVIEWING.md), and each function that the script named with "Function size" there. Add what is missing, or name what you leave out under "Decisions".
+4. Go over the whole diff: compare it with each point the issue asks for, except what the issue or its comments deferred or dropped and what the open pull requests that the body names ([step 1](#1-read-the-record)) cover, then with [REVIEWING.md](../../../docs/REVIEWING.md), and each function that the script named with "Function size" there. Add what is missing, or name what you leave out under "Decisions".
 5. What the work taught you goes in AGENTS.md and `docs/` only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
 
 Then agents that didn't write the change review it, with the [review-pr](../review-pr/SKILL.md) skill:
