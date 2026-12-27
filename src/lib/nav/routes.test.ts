@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL, TRASH, categoryRoute, isSame, routeOf, pathOf } from "./routes";
+import { ALL, TRASH, categoryRoute, isSame, routeOf, pathOf, type Route } from "./routes";
 
 describe("pathOf", () => {
   it("全てのメモは /、ゴミ箱は /trash、カテゴリは /category/<ID>", () => {
@@ -20,9 +20,17 @@ describe("routeOf", () => {
     expect(routeOf("/category/abc")).toEqual(categoryRoute("abc"));
   });
 
-  it("カテゴリの ID の符号を戻す。pathOf で作ったパスは、元の画面に戻る", () => {
+  it("カテゴリの ID の符号を戻す", () => {
     expect(routeOf("/category/a%20b")).toEqual(categoryRoute("a b"));
-    const route = categoryRoute("a b/c");
+  });
+
+  // 画面を足すと、ここに足すまで型チェックが止まる(routeOf に足し忘れると、その画面を開き直したときに全てのメモが出るため)
+  const routes: Record<Route["kind"], Route> = {
+    all: ALL,
+    trash: TRASH,
+    category: categoryRoute("a b/c"),
+  };
+  it.each(Object.values(routes))("pathOf で作ったパスは、元の画面に戻る($kind)", (route) => {
     expect(routeOf(pathOf(route))).toEqual(route);
   });
 
