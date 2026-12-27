@@ -1,4 +1,5 @@
-// PR の本文の節がどれも書かれていれば、今のブランチを、PR の入る先(base)の最新の上に載せ直して確かめてから push し、
+// PR の本文の節がどれも書かれていて、今のブランチを公開のリポジトリに出してよいこと(may-be-public.ts)を、初めに確かめる。
+// そうなら、ブランチを、PR の入る先(base)の最新の上に載せ直して確かめてから push し、
 // PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
 // 待った checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { readFileSync } from "node:fs";
@@ -7,10 +8,13 @@ import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { baseBranch, MAIN, pullRequestField } from "./base.ts";
+import { baseBranch, currentBranch, MAIN, pullRequestField } from "./base.ts";
+import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
-const USAGE = "usage: node .claude/skills/work-issue/scripts/publish.ts <body-file> [<title>]";
+const USAGE = `usage: node .claude/skills/work-issue/scripts/publish.ts [--make-public] <body-file> [<title>]
+--make-public pushes a branch that isn't known to be one that may be public. For the fix of a
+security flaw that is or may be severe, only once the maintainer has said to publish it.`;
 // PR の本文の形。動かした場所ではなく、このスクリプトのあるリポジトリのものを読む
 export const TEMPLATE = join(import.meta.dirname, "../../../../.github/pull_request_template.md");
 // 本文の終わりに道具が付ける署名(Claude Code のもの)。最後の節の中身に数えない。
@@ -73,7 +77,7 @@ export function openPullRequest(
   body: string,
   title?: string,
 ): PullRequest {
-  const branch = shell.read("git", ["branch", "--show-current"]);
+  const branch = currentBranch(shell);
   const open = pullRequestField(shell, branch, "open", "number");
   // push の出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
   if (!open) {
@@ -163,12 +167,17 @@ export async function main(
   readFile: (path: string) => string,
   pause: () => Promise<void>,
 ): Promise<number> {
-  const read = readArgs({}, (parsed) => [1, 2].includes(parsed.positionals.length), args);
+  const read = readArgs(
+    { "make-public": { type: "boolean" } },
+    (parsed) => [1, 2].includes(parsed.positionals.length),
+    args,
+  );
   if ("help" in read) return showUsage(USAGE, read);
-  const { positionals } = read;
+  const { values, positionals } = read;
   const [body, title] = positionals as [string, string?];
   try {
     checkSections(readFile(body), readFile(TEMPLATE));
+    if (!values["make-public"]) checkMayBePublic(shell);
     const base = baseBranch(shell);
     if (!catchUpWithBase(shell, base)) return 1;
     const { number, url } = openPullRequest(shell, base, body, title);

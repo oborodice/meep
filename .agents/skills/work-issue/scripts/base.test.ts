@@ -3,7 +3,10 @@ import { baseBranch } from "./base.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const BRANCH = "git branch --show-current";
-const OWN_BASE = "gh pr list --head fix --state open --json baseRefName";
+// フォークからの PR は gh の中で除くので、頼み方の終わりまで書く
+const OWN_BASE =
+  "gh pr list --head fix --state open --json baseRefName,isCrossRepository " +
+  "--jq map(select(.isCrossRepository | not)) | .[0].baseRefName // empty";
 const UPSTREAM = "git for-each-ref --format=%(upstream:lstrip=3) refs/heads/fix";
 const START_STATE = "gh pr list --head first --state all --json state";
 
