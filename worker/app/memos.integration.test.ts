@@ -427,6 +427,15 @@ describe("削除(DELETE)", () => {
   });
 });
 
+describe("サーバにないメモの削除(DELETE)", () => {
+  it("後から届いた作る変更でも、出てこない", async () => {
+    const id = newId();
+    await remove(id);
+    await save(id, "遅れて届いた");
+    expect(await find(id)).toMatchObject({ body: "", deletedAt: expect.any(Number) });
+  });
+});
+
 describe("受け付ける値", () => {
   it("changeToken が UUID でなければ 400", async () => {
     await expectInvalid(await patchRaw(newId(), { ...memo, changeToken: "x" }));
