@@ -57,6 +57,13 @@
       "when": 1798048384856,
       "tag": "0007_add_change_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798229803779,
+      "tag": "0008_add_trash_received_at",
+      "breakpoints": true
     }
   ]
 }

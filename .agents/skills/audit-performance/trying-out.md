@@ -93,7 +93,7 @@ console.log(
 
 Sending a thousand takes from ten seconds to two minutes. Wait for something that shows the last step, as `untilShown` does here: `costOf` alone may take the wait for the server for the end. The page can stand still for a minute or more while it takes the changes in, which `longest` shows and `wait` doesn't. Without the 600 seconds, `untilShown` gives up after two minutes.
 
-For memos deleted for good, send `{ id, trashedAt: 1 }` for each, let the devices receive that, and let the daily jobs run before the last pull: `await runDailyJobs(url)`, with [`daily-jobs.ts`](../audit/scripts/daily-jobs.ts) and the `url` that `withApp` passes.
+For memos deleted for good, delete each on the server in place of `sendMemos`, with `BUILD_HEADER` from [`app.ts`](../audit/scripts/app.ts): ``await other.request.delete(new URL(`/api/app/memos/${id}`, other.url()).href, { headers: { [BUILD_HEADER]: "a" } })``. See that each answer is `ok()`: it doesn't throw.
 
 For a category with 1,000 memos, the large Meep has ten with 500 each: move more in with `sendMemos`, or measure 500 and say so.
 

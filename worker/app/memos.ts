@@ -119,8 +119,8 @@ app.patch("/:id", validate("param", idParam), validate("json", memoPatch), async
       db,
       memos,
       { deviceId: c.var.deviceId, token: changeToken },
-      { id, ...row },
-      changes,
+      { id, ...row, trashReceivedAt: now },
+      changed.includes("trashedAt") ? { ...changes, trashReceivedAt: now } : changes,
     ),
   ]);
   const live = [...written, ...redelivered].some(({ deletedAt }) => deletedAt === null);

@@ -19,6 +19,10 @@ export const memos = sqliteTable(
     createdAt: integer("created_at").notNull(), // 端末で書いた時刻。並び順に使う
     updatedAt: integer("updated_at").notNull(), // 端末で編集した時刻
     trashedAt: integer("trashed_at"), // ゴミ箱に入れた時刻。null ならゴミ箱に入っていない(戻したら null に戻る)
+    // 端末の変更で trashedAt を書いたとき(メモを作る・ゴミ箱に入れる・戻す)に、その変更が届いた時刻(サーバの時計)。
+    // ゴミ箱の期限を数えるのに使う(trash.ts)。画面には返さない。
+    // 外部用の API で入れたとき・カテゴリの削除で入ったときは書かない(trashedAt がサーバの時計のため)
+    trashReceivedAt: integer("trash_received_at"),
     // 入っているカテゴリの ID。null なら未分類。カテゴリを消しても書き換えない(消えたカテゴリの ID のままのこともある)ため、外部キーにしない
     categoryId: text("category_id"),
     // 付けた画像の一覧(ID・幅・高さ・形式)。JSON の文字で持つ。画像の中身は R2 に置く(app/images.ts)
