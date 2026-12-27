@@ -34,7 +34,7 @@ For new work, run `node .claude/skills/work-issue/scripts/setup-worktree.ts --ne
 
 The branch that the pull request goes into is its base, `<base>` below: `main`, or the other pull request's branch until that one is merged. `read-record.ts` prints it for a follow-up, and the scripts below find it by themselves. In a follow-up whose base isn't `main`, run `node .claude/skills/work-issue/scripts/squash.ts` ([step 7](#7-commit)) in the worktree before anything else. The base may have moved or been rewritten; this puts the branch's own commits on its present state, which every later diff and test needs, and with it the scripts that you run there.
 
-When the work needs [more than one pull request](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues), go through steps 2 to 8 for each, the later ones with `--base <the earlier branch>`. Only the body of the last one begins with "Closes"; the others say "Part of".
+When the work needs [more than one pull request](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues), first plan which of them build on others, then go through steps 2 to 8 for each. One that builds on an earlier one gets `--base <the earlier branch>`; when a later one will need several, stack those too, even if they are unrelated. The others start from `origin/main`, so that none waits for one that it doesn't need. The body of the first begins with "Part of". For each later one, the earlier ones count as open pull requests that [step 1](#1-read-the-record) listed: it says how the body begins.
 
 The script locks the worktree (`git worktree lock`) while you work in it, so no other agent works in it. The reviewers of step 5 only read there.
 
