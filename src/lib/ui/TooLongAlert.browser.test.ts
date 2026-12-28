@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { isErrorColor } from "../../test/color";
 import { isVisuallyHidden } from "../../test/visually-hidden";
+import { setBrowserTextSize } from "../../test/text-size";
 import { leadingWarning } from "../../test/warning";
 import { lengthLabel, spokenLengthLabel } from "./length-label";
 import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
@@ -71,7 +72,19 @@ it("幅が足りないときは、文字数の途中では折り返さず、文�
   expect(count.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
     alert.element().getBoundingClientRect().bottom,
   );
-  expect(count.element().getClientRects()).toHaveLength(1);
+  // 囲みではなく、文字の行の数を見る(囲みは、中で折り返しても1つのまま)
+  const line = document.createRange();
+  line.selectNodeContents(count.element());
+  expect(line.getClientRects()).toHaveLength(1);
+});
+
+// 幅は、画面の幅 320px のスマホの、カードの中の幅
+it("文字を大きくして、文字数だけでも1行に収まらなければ、文字数の途中で折り返し、はみ出さない", async () => {
+  await setBrowserTextSize(32);
+  await render(TooLongAlert, { ...props, text: "あ".repeat(100_001), max: 100_000 });
+  notice().style.width = "238px";
+  await expect.element(alert).not.toBeEmptyDOMElement();
+  expect(notice().scrollWidth).toBeLessThanOrEqual(notice().clientWidth);
 });
 
 describe("入力欄に付ける結び付け(tooLongInput)", () => {
