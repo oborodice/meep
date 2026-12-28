@@ -110,8 +110,11 @@
       </ErrorLine>
     {/if}
   </LiveRegion>
+  <!-- 待っていることの読み上げ。Enter で送ると、選んでいるのは欄のままで、ボタンの aria-busy は読まれないため。
+       見える人には、ボタンの回る印で伝わるため、見せない -->
+  <LiveRegion shown={submitting} class="sr-only">サインインしています…</LiveRegion>
   <!-- 送っている間は押せなくし(disabled にはしない。app.css の、押せないボタンの決まり。Enter で送るのも onsubmit で止める)、
-       待っていることを読み上げと回る印(BusyLabel)で伝える -->
+       待っていることを、ボタンを選んだときの読み上げ(aria-busy)と回る印(BusyLabel)で伝える -->
   <button
     class="btn btn-primary not-pointer-fine:h-touch"
     type="submit"
