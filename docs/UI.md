@@ -16,7 +16,7 @@ These rules apply to what the app shows and how it responds to the user.
 - Red (`text-error`) only when the user must do something; states that fix themselves stay muted. Every red message has the warning icon (`WarningIcon`), so color is never the only signal.
 - The brand color (`#2563eb`) is `--color-primary` in both themes in `src/app.css`, and the light in `public/icon.svg` and `public/maskable.svg`; change them together.
 - Icons come from [Lucide](https://lucide.dev/icons), not hand-written paths. Import each from `@lucide/svelte/icons/<name>`: importing from `@lucide/svelte` makes the dev server and the type check read every icon.
-- Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, a selected card's bottom row, viewer) or `sm` (16px: other buttons on cards and trash cards, buttons on thumbnails, sidebar rows).
+- Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, a selected card's bottom row, viewer, a notice's ×) or `sm` (16px: other buttons on cards and trash cards, buttons on thumbnails, sidebar rows).
 - The font sizes of `.input`, `.textarea` (16px) and text `.btn-sm` (14px) are set in `src/app.css` outside any layer, so a `text-*` class on the element has no effect.
 - Honor `prefers-reduced-motion`: `prefersReducedMotion` from `svelte/motion` in code, `motion-safe:` in CSS.
 - Tailwind's `ease-out` is a different curve from CSS `ease-out`. Motion that runs alongside daisyUI's uses `ease-[ease-out]`.
@@ -24,6 +24,7 @@ These rules apply to what the app shows and how it responds to the user.
 ## Interaction and accessibility
 
 - Icon-only buttons use `IconButton`. Their tooltip is the `aria-label` or a shorter part of it. Buttons that every card shows put the memo in the name (`memo-name.ts`); those shown only on the selected card don't need it.
+- A notice's button that only dismisses it is the × icon; one that does something, such as 「元に戻す」 or 「更新する」, is text.
 - An accessible name starts with the visible words, so voice control can use them. Text only for screen readers spells out symbols (「n枚目（全m枚）」, not 「n/m」).
 - Esc closes only the frontmost layer (tooltip, bubble, menu, dialog), not what's behind it. Inside the image viewer, one Esc closes the tooltip and the viewer together.
 - Focus never falls to `body`. When the focused element disappears, is hidden or stops working, move focus to the nearest meaningful place, else the screen's heading (`tabindex="-1"`). When a text field stops working by itself, that place isn't a button: the next Space of someone still typing would press it. Leave focus alone if the user already moved it. On touch devices, move focus into a text field only when the user asked to write there or a text field already had focus (`mayFocusTextField`), since the on-screen keyboard would cover the screen; else pick a place that isn't a text field, such as the card's row, or 「画像を添付」 when focus should stay in the card or the composer. On any device, when a change from elsewhere removes the card, notice or button that had focus, pick a place where typing changes nothing, not a text field to write in: keys may still be coming.

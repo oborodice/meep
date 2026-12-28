@@ -1,6 +1,6 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { createRawSnippet } from "svelte";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
@@ -9,6 +9,7 @@ import { isInert } from "../../test/inert";
 import { noticeBox } from "../../test/notice";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
 import { animationsDone, quietPeriod } from "../../test/wait";
+import { followTypedMemo } from "../memos/TypedMemoGone.svelte";
 import { announce } from "../ui/Announcer.svelte";
 import SettingsMenu from "./SettingsMenu.svelte";
 
@@ -23,6 +24,7 @@ vi.mock("../memos/memos.svelte", async () => ({
 
 const syncNotice = page.getByText(/^オフラインです/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
+const closeButton = page.getByRole("button", { name: "閉じる" });
 
 // 一覧の下に空けておく余白(Notices が決めた値)
 function space(): number {
@@ -50,13 +52,33 @@ function bothDue() {
   fakeMemos.justTrashed = "x";
 }
 
-it("画面の下に、同期の知らせ、その下に取り消しの順に積む(押したばかりの操作の知らせを下に)", async () => {
+// 本文を選んでいるメモが、ほかで消されたことにする
+function typedMemoGoes() {
+  const field = document.body.appendChild(document.createElement("textarea"));
+  field.dataset.memoId = "gone";
+  onTestFinished(() => field.remove());
+  field.focus();
+  const listChanged = followTypedMemo(() => []);
+  listChanged();
+  listChanged();
+}
+
+// どの知らせも出す
+async function showAll() {
   bothDue();
   await render(NoticesWithSpace);
+  typedMemoGoes();
+  await expect.element(closeButton).toBeVisible();
   await expect.element(undoButton).toBeVisible();
-  const sync = syncNotice.element().closest('[role="status"]')!.getBoundingClientRect();
-  const undo = undoButton.element().getBoundingClientRect();
-  expect(sync.bottom).toBeLessThanOrEqual(undo.top);
+  return [syncNotice, closeButton, undoButton].map((shown) => noticeBox(shown.element()));
+}
+
+it("画面の下に、同期の知らせ・入力中のメモが消えた知らせ・取り消しの順に、上から積む(押したばかりの操作の知らせを一番下に)", async () => {
+  const boxes = await showAll();
+  await animationsDone(document.body);
+  const [sync, gone, undo] = boxes.map((box) => box.getBoundingClientRect());
+  expect(sync.bottom).toBeLessThanOrEqual(gone.top);
+  expect(gone.bottom).toBeLessThanOrEqual(undo.top);
   expect(innerHeight - undo.bottom).toBeLessThan(40);
 });
 
@@ -76,7 +98,7 @@ it.each([
     syncNotice,
   ],
 ] as const)(
-  "%s出ているときは、出ていない方の分の空きを作らない(読み上げの囲みは空のまま置いてある)",
+  "%s出ているときは、出ていない知らせの分の空きを作らない(読み上げの囲みは空のまま置いてある)",
   async (_, show, shown) => {
     show();
     await render(NoticesWithSpace);
@@ -86,28 +108,18 @@ it.each([
   },
 );
 
-it("どちらの知らせも、出るたびに動く(読み上げの囲みは置いたままのため、知らせを積む枠の動きは囲みには任せられない)", async () => {
+it("どの知らせも、出るたびに動く(読み上げの囲みは置いたままのため、知らせを積む枠の動きは囲みには任せられない)", async () => {
   await normalSpeedAnimations();
-  await render(NoticesWithSpace);
-  bothDue();
-  await expect.element(undoButton).toBeVisible();
-  const running = [syncNotice, undoButton].map((shown) =>
-    noticeBox(shown.element())
-      .getAnimations()
-      .some((animation) => (animation as CSSAnimation).animationName === "toast"),
+  const running = (await showAll()).map((box) =>
+    box.getAnimations().some((animation) => (animation as CSSAnimation).animationName === "toast"),
   );
-  expect(running).toEqual([true, true]);
+  expect(running).toEqual([true, true, true]);
 });
 
-it("動きを減らす設定の端末では、どちらの知らせも動かさずに出す", async () => {
+it("動きを減らす設定の端末では、どの知らせも動かさずに出す", async () => {
   await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
-  await render(NoticesWithSpace);
-  bothDue();
-  await expect.element(undoButton).toBeVisible();
-  const moving = [syncNotice, undoButton].map(
-    (shown) => noticeBox(shown.element()).getAnimations().length,
-  );
-  expect(moving).toEqual([0, 0]);
+  const moving = (await showAll()).map((box) => box.getAnimations().length);
+  expect(moving).toEqual([0, 0, 0]);
 });
 
 it("知らせが出たら、余白を、知らせの上の端から画面の下の端まで広げる(知らせの下の空きの分も、選んだ所が知らせに掛からないように)", async () => {
@@ -132,10 +144,12 @@ it("知らせが消えても、余白は狭めない(一番下まで動かして
   expect(space()).toBe(shown);
 });
 
-it("画面が古い間は、取り消しを操作できなくし、同期の知らせの更新ボタンは操作できる", async () => {
+it("画面が古い間は、取り消しを操作できなくし、同期の知らせの更新ボタンと、入力中のメモが消えた知らせの「閉じる」は操作できる", async () => {
   fakeSyncStatus.outdated = true;
-  fakeMemos.justTrashed = "x";
   await render(NoticesWithSpace);
+  typedMemoGoes();
+  fakeMemos.justTrashed = "x";
+  await userEvent.click(closeButton);
   const updateButton = page.getByRole("button", { name: "更新する" });
   await expect.element(updateButton).toBeVisible();
   expect(isInert(updateButton.element())).toBe(false);
@@ -157,16 +171,12 @@ function layerLook(element: Element) {
   return { borderTopColor, borderTopWidth, borderTopLeftRadius, boxShadow, backgroundColor };
 }
 
-it("どちらの知らせも、設定のメニューと同じ枠の線・影・背景で、ページから浮かせる(重ねて出す層の見せ方を1つにする)", async () => {
+it("どの知らせも、設定のメニューと同じ枠の線・影・背景で、ページから浮かせる(重ねて出す層の見せ方を1つにする)", async () => {
   await render(SettingsMenu, {
     children: createRawSnippet(() => ({ render: () => "<p>テーマ</p>" })),
   });
   const menu = layerLook(page.getByRole("group", { name: "設定", includeHidden: true }).element());
-  bothDue();
-  await render(NoticesWithSpace);
-  await expect.element(undoButton).toBeVisible();
+  const boxes = await showAll();
   await animationsDone(document.body);
-  for (const shown of [syncNotice, undoButton]) {
-    expect(layerLook(noticeBox(shown.element()))).toEqual(menu);
-  }
+  for (const box of boxes) expect(layerLook(box)).toEqual(menu);
 });

@@ -111,7 +111,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T69**: `src/lib/memos/card/`, the text: showing, editing, leaving, an emptied card, a memo that changes or goes meanwhile, folding.
 - **T70**: `src/lib/memos/card/link/`: which letters are a link, what opens, and where the underline and the bubble are.
 - **T71**: `src/lib/memos/edit-history.svelte.ts`, and every key handler in `src/`: undoing, redoing, and a key that belongs to an IME, in the order of events of Chrome and of Safari.
-- **T72**: The lists in `src/lib/memos/` (`IncrementalList`, `MemoList`, `TrashList`, `UndoTrash`, `EmptyMessage`, `card-list-focus.ts`): the first, the last and the next step, and what is chosen when an entry goes.
+- **T72**: The lists in `src/lib/memos/` (`IncrementalList`, `MemoList`, `TrashList`, `TypedMemoGone`, `UndoTrash`, `EmptyMessage`, `card-list-focus.ts`): the first, the last and the next step, and what is chosen when an entry goes.
 - **T73**: `src/lib/categories/`: adding, renaming, deleting with its confirmation, a category that another device deleted, and the names that are refused.
 - **T74**: `src/lib/images/attach/` and `resize.ts`: every way to attach, the limits on number and size, the location that is removed from a photo, a file that isn't an image, leaving while images are made smaller.
 - **T75**: `src/lib/images/load.ts`, `loaded-image.svelte.ts` and the thumbnails: an image that comes late, never or after its card is gone.
