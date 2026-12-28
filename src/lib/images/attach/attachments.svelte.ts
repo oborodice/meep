@@ -27,6 +27,8 @@ export class Attachments {
   // 足す順番を待っている・縮めている呼び出しの数と、最後の呼び出し(次はその後に縮める)
   #pending = 0;
   #last: Promise<void> = Promise.resolve();
+  // 縮め始めてから(途中に足した分も合わせて)付けられた枚数。取り出した・外した後も、次に縮め始めるまで残す(外したことは、別に読み上げる。ImageRemoveButton.svelte)
+  #added = $state(0);
   // 付けられなかった画像の知らせ(縮めていないときに次に選ぶか、空にするまで出す)
   #errors = $state<string[]>([]);
   // 縮めた画像の元のファイルの名前(付けた後に、端末に保存できなかったと伝えるときに使う)。
@@ -51,6 +53,10 @@ export class Attachments {
     return this.#resizing;
   }
 
+  get added(): number {
+    return this.#added;
+  }
+
   get errors(): readonly string[] {
     return this.#errors;
   }
@@ -71,7 +77,10 @@ export class Attachments {
   // 知らせは、縮めていないときに呼ばれたら消し、縮めている途中なら後に足す
   add(files: readonly File[]): Promise<void> {
     if (files.length === 0) return Promise.resolve();
-    if (this.#pending === 0) this.#errors = [];
+    if (this.#pending === 0) {
+      this.#errors = [];
+      this.#added = 0;
+    }
     this.#pending += 1;
     resizingCalls += 1;
     this.#resizing = true;
@@ -99,6 +108,7 @@ export class Attachments {
         if (this.#disposed) return;
         this.#names.set(image.large, file.name);
         this.#push(crypto.randomUUID(), image);
+        this.#added += 1;
       } catch (error) {
         this.#errors.push(errorMessage(file, error));
       }

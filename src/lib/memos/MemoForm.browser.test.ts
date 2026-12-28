@@ -489,15 +489,15 @@ describe("画像を添付", () => {
     await expect.element(attachButton).toHaveFocus();
   });
 
-  // 縮めている間に画像を選べないことと知らせの文は、ImagePicker のテストで確かめている
-  it("縮めている間は追加できず(Ctrl+Enter でも)、縮めていると伝える。縮め終えたら追加できる", async () => {
+  // 縮めている間に画像を選べないことは ImagePicker の、知らせの文は ResizeStatus のテストで確かめている
+  it("縮めている間は追加できず(Ctrl+Enter でも)、添付していると伝える。縮め終えたら追加できる", async () => {
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
     vi.mocked(resizeImage).mockReturnValue(promise);
     await render(MemoForm);
     await userEvent.fill(input, "本文");
     await userEvent.upload(fileInput, [await png("a")]);
     await expect
-      .element(page.getByRole("status").getByText("画像を縮小しています…"))
+      .element(page.getByRole("status").getByText("画像を添付しています…"))
       .toBeInTheDocument();
     await expect.element(addButton).toBeDisabled();
     await pressEnterWith("Control");

@@ -7,6 +7,7 @@
   import CategoryActions from "../categories/CategoryActions.svelte";
   import CategoryNameInput from "../categories/CategoryNameInput.svelte";
   import { categories } from "../categories/categories.svelte";
+  import { announce } from "../ui/Announcer.svelte";
   import { focusIfLost, refocusRemovedRow } from "../focus/lost-focus";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { focusableOutdatedNotice } from "../sync/SyncStatus.svelte";
@@ -56,7 +57,9 @@
   // キーで終えたら、その行のリンクを選ぶ(マウスでほかを押して終えたときは、押した所のまま)
   function finishRename(category: Category, name: string | null, byKey: boolean) {
     renaming.delete(category.id);
-    if (name !== null) categories.rename(category.id, name);
+    const renamed = name !== null && categories.rename(category.id, name);
+    // 読み上げでは、離れた先を読むだけで、変えたことが分からないため(キーでは、選び直す行の新しい名前を読む)
+    if (renamed && !byKey) announce("カテゴリの名前を変更しました。");
     if (byKey) void focusAfterUpdate(linkTo(categoryRoute(category.id)));
   }
 

@@ -18,6 +18,8 @@ import { borderContrast } from "../../test/color";
 import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { MEMO_NAME_LENGTH } from "./card/memo-name";
+import Announcer from "../ui/Announcer.svelte";
+import { expectAnnounced } from "../../test/announced";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -267,4 +269,11 @@ it("マウスを乗せたまま知らせが消えても、次の知らせは、�
   await expect.element(undoButton).toHaveFocus();
   undoButton.element().blur();
   expect(fakeMemos.releaseUndo).toHaveBeenCalledOnce();
+});
+
+it("押したら、戻したことを読み上げに伝える(選び直すカードだけでは、戻ったか分からないため)", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(Announcer);
+  await render(UndoTrash);
+  await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(undoButton));
 });

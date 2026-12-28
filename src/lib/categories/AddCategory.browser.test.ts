@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
@@ -6,6 +6,9 @@ import { fakeCategories, resetCategories } from "../../test/fake-categories.svel
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { categoryRoute } from "../nav/routes";
 import AddCategory from "./AddCategory.svelte";
+import Announcer from "../ui/Announcer.svelte";
+import { quietPeriod } from "../../test/wait";
+import { expectAnnounced } from "../../test/announced";
 
 vi.mock("./categories.svelte", async () => ({
   categories: (await import("../../test/fake-categories.svelte")).fakeCategories,
@@ -74,4 +77,28 @@ it("名前が認められず足せなかったら、足したカテゴリはな�
   expect(onfinish).toHaveBeenCalledExactlyOnceWith(null, true);
   expect(fakeRoute.go).not.toHaveBeenCalled();
   expect(onnavigate).not.toHaveBeenCalled();
+});
+
+describe("読み上げに伝えること", () => {
+  const announced = page.getByRole("status").filter({ hasText: /\S/ });
+
+  it("離れて足したら、足したことを伝える(離れた先を読むだけでは、分からないため)", async () => {
+    await render(Announcer);
+    await show();
+    await userEvent.keyboard("買い物");
+    await expectAnnounced("カテゴリを追加しました。", async () => nameInput.element().blur());
+  });
+
+  it.each([
+    ["Enter で足したら(移った画面の名前を読むため)", "買い物{Enter}"],
+    ["空のまま離れたら", "{Tab}"],
+  ])("%s、伝えない", async (_, keys) => {
+    await render(Announcer);
+    const { onfinish } = await show();
+    await userEvent.keyboard(keys);
+    expect(onfinish).toHaveBeenCalledOnce();
+    await quietPeriod();
+    // 待つと、伝えても、出しておく時間が過ぎて消えるため、その場で見る
+    expect(announced.query()).toBeNull();
+  });
 });

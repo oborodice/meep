@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+  import { dialogOpen, onDialogsClosed } from "../ui/open-dialogs";
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
   import { isResizing } from "../images/attach/attachments.svelte";
@@ -55,6 +56,27 @@
       receivingNotice() ??
       resultNotice(),
   );
+
+  // 確かめの画面・大きく見る画面(モーダルの dialog)が開いている間は、後ろにあるこの知らせが読み上げに出ず、閉じても読まれない。
+  // そのため、開いている間に変わった知らせは、全て閉じたときに文を入れ直して読ませる。開く前に読んだ文に戻っていれば、入れ直さない(2度読まないように)。
+  // 画面が古い知らせでは、dialog も同時に閉じ(close-when-outdated.svelte.ts)、閉じた後の変化として読まれるため、入れ直さない
+  // (下で文を選んでいることもあり、入れ直すと選択が落ちる)
+  let heard: string | undefined;
+  // 知らせは、文が同じでも、状態が変わるたびに新しい物になるため、文だけを見る(閉じた直後に動き直すと、読ませる前に、読んだことにするため)
+  const noticeText = $derived(notice?.text);
+  let reread = $state(0);
+  $effect(() => {
+    const text = noticeText;
+    if (text === heard) return;
+    if (!dialogOpen() || syncStatus.outdated) {
+      heard = text;
+      return;
+    }
+    return onDialogsClosed(() => {
+      heard = text;
+      reread++;
+    });
+  });
 
   // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、知らせの文を選ぶ。
   // 止めた所からは選択がページの頭に落ち、キーボードでは知らせまでたどり直すことになるため。
@@ -202,6 +224,7 @@
      (色の見分けにくい人にも、ふだんの知らせと違うと分かるように。ほかの赤の知らせも同じ)。
      画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため)。
      読み込めなかったときの再読み込みのボタンも、同じ形で置く(「更新する」は新しい版に切り替えることなので、別の名前にする)。
+     入れ直して読ませるとき(reread)は、枠ではなく文だけを替える(枠ごと替えると、出るときの動きがもう一度動くため)。
      文言とボタンは1つの span に入れ、知らせの枠(中を横に並べる)の中でも、文として続けて折り返す -->
 <!-- 読み上げの囲みは、急ぎ(赤。読んでいる途中でもすぐ読む)とふだん(今の読み上げの後に読む)の2つを置き、
      知らせの急ぎかどうかで、どちらかに入れる(LiveRegion.svelte。囲みの種類は途中で変えられないため) -->
@@ -209,19 +232,19 @@
   <div
     class={[NOTICE_BOX, "gap-1.5 text-sm", notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
-    {#if notice?.urgent}<WarningIcon />{/if}<span tabindex="-1" data-notice-text>
-      {notice?.text}{#if notice?.action === "update"}<UpdateButton
-          bind:element={updateButton}
-          covered={actionsCovered}
-        />{:else if notice?.action === "reload"}<button
-          type="button"
-          class="link whitespace-nowrap"
-          tabindex={actionsCovered ? -1 : undefined}
-          onclick={reloadPage}
-        >
-          再読み込みする
-        </button>{/if}
-    </span>
+    {#if notice?.urgent}<WarningIcon />{/if}{#key reread}<span tabindex="-1" data-notice-text>
+        {notice?.text}{#if notice?.action === "update"}<UpdateButton
+            bind:element={updateButton}
+            covered={actionsCovered}
+          />{:else if notice?.action === "reload"}<button
+            type="button"
+            class="link whitespace-nowrap"
+            tabindex={actionsCovered ? -1 : undefined}
+            onclick={reloadPage}
+          >
+            再読み込みする
+          </button>{/if}
+      </span>{/key}
   </div>
 {/snippet}
 <LiveRegion shown={notice?.urgent === true} urgent>{@render body()}</LiveRegion>

@@ -208,7 +208,7 @@ describe("足す", () => {
 describe("名前を変える", () => {
   it("名前と変えた時刻を変え、すぐ保存して送信待ちに積み、ほかのタブに知らせる(並びは変えない)", async () => {
     const { categories, getCategory, getOutbox, helpers } = await loadThree();
-    categories.rename("b", "新しい名前");
+    expect(categories.rename("b", "新しい名前")).toBe(true);
     const renamed = category("b", "新しい名前", { position: 1, updatedAt: NOW });
     expect(categories.list).toEqual([
       category("a", "a", { position: 0 }),
@@ -240,7 +240,7 @@ describe("名前を変える", () => {
 
   it("認めない名前(上限を超える等)なら、何もしない", async () => {
     const { categories, getOutbox } = await loadThree();
-    categories.rename("b", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1));
+    expect(categories.rename("b", "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1))).toBe(false);
     expect(categories.get("b")?.name).toBe("b");
     await idle();
     expect(await getOutbox()).toEqual([]);
@@ -248,7 +248,7 @@ describe("名前を変える", () => {
 
   it("前後の空白を取り除くと今と同じ名前なら、何もしない(変えた時刻も変えず、保存も送信もしない)", async () => {
     const { categories, getOutbox } = await loadThree();
-    categories.rename("b", "  b ");
+    expect(categories.rename("b", "  b ")).toBe(false);
     expect(categories.get("b")).toEqual(category("b", "b", { position: 1 }));
     await idle();
     expect(await getOutbox()).toEqual([]);
@@ -257,7 +257,7 @@ describe("名前を変える", () => {
 
   it("ないカテゴリなら、何もしない", async () => {
     const { categories, getOutbox } = await loadThree();
-    categories.rename("none", "名前");
+    expect(categories.rename("none", "名前")).toBe(false);
     await idle();
     expect(await getOutbox()).toEqual([]);
     expect(ids(categories.list)).toEqual(["a", "b", "c"]);

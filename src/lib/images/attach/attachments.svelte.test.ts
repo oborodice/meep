@@ -117,6 +117,31 @@ describe("足す", () => {
   });
 });
 
+describe("付けられた枚数", () => {
+  it("付けられなかった画像を除いて数え、取り出した後も残し、次に足したら数え直す", async () => {
+    const attachments = new Attachments();
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    await attachments.add(files(3));
+    expect(attachments.added).toBe(2);
+    attachments.take();
+    expect(attachments.added).toBe(2);
+    await attachments.add(files(1));
+    expect(attachments.added).toBe(1);
+  });
+
+  it("縮めている途中に足した分も、合わせて数える", async () => {
+    const attachments = new Attachments();
+    await Promise.all([attachments.add(files(1)), attachments.add(files(2))]);
+    expect(attachments.added).toBe(3);
+  });
+
+  it("端末に残しておいた画像は、数えない", () => {
+    const attachments = new Attachments();
+    attachments.restore([{ id: "i", ...resized("a") }]);
+    expect(attachments.added).toBe(0);
+  });
+});
+
 // 貼り付け等は、「画像を添付」を押せない間(縮めている途中)にも来る
 describe("縮めている途中に足す", () => {
   it("前の画像を縮め終えてから縮め、来た順に溜める", async () => {

@@ -17,6 +17,8 @@ import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.sve
 import { spokenLengthLabel } from "../ui/length-label";
 import { ALL, TRASH, categoryRoute } from "./routes";
 import Sidebar from "./Sidebar.svelte";
+import Announcer from "../ui/Announcer.svelte";
+import { expectAnnounced } from "../../test/announced";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { allowFocusLoss } from "../../test/focus-guard";
 
@@ -423,6 +425,39 @@ describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput
     expect(fakeCategories.rename).toHaveBeenCalledExactlyOnceWith("c1", "食べ物");
     await expect.element(nameInput).not.toBeInTheDocument();
     await expect.element(shopping).not.toHaveFocus();
+  });
+
+  describe("読み上げに伝えること", () => {
+    // 伝えないことは、その場で見る(待つと、伝えても、出しておく時間が過ぎて消えるため)
+    const announced = page.getByRole("status").getByText("カテゴリの名前を変更しました。");
+
+    async function rename(keys: string) {
+      await render(Announcer);
+      await render(Sidebar, { onnavigate: () => {} });
+      await userEvent.click(actionsOf("買い物"), { force: true });
+      await userEvent.keyboard(keys);
+    }
+
+    it("離れて変えたら、変えたことを伝える(離れた先を読むだけでは、分からないため)", async () => {
+      fakeCategories.rename.mockReturnValue(true);
+      await rename("食べ物");
+      await expectAnnounced("カテゴリの名前を変更しました。", () => userEvent.click(document.body));
+    });
+
+    it("Enter で変えたら、伝えない(選び直す行の、新しい名前を読むため)", async () => {
+      fakeCategories.rename.mockReturnValue(true);
+      await rename("食べ物{Enter}");
+      await expect.element(shopping).toHaveFocus();
+      expect(announced.query()).toBeNull();
+    });
+
+    it("離れても、変えなかったら(ほかで消された等)、伝えない", async () => {
+      fakeCategories.rename.mockReturnValue(false);
+      await rename("食べ物");
+      await userEvent.click(document.body);
+      await expect.element(nameInput).not.toBeInTheDocument();
+      expect(announced.query()).toBeNull();
+    });
   });
 });
 

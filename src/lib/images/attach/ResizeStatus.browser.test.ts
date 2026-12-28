@@ -4,7 +4,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { Attachments } from "./attachments.svelte";
 import ResizeStatus from "./ResizeStatus.svelte";
-import { resizeImage, type ResizedImage } from "../resize";
+import { resizeImage, UnreadableImageError, type ResizedImage } from "../resize";
 import { imageFile, resized } from "../../../test/images";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
 import { NOTICE_SHOWN_MS } from "../../shown-for.svelte";
@@ -28,21 +28,45 @@ it("縮める前は何も読まないが、読み上げの囲みは置いてお�
   await expect.element(status).toBeEmptyDOMElement();
 });
 
-it("縮めている間は、そう読み上げに伝え(文字は見せない)、縮め終えたら、終わったと伝える", async () => {
+it("縮めている間は、添付していると読み上げに伝え(文字は見せない)、終えたら、付けられた枚数を伝える", async () => {
   const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
   vi.mocked(resizeImage).mockReturnValue(promise);
   const attachments = new Attachments();
   await render(ResizeStatus, { attachments });
   const adding = attachments.add([imageFile("a")]);
-  await expect.element(status).toHaveTextContent("画像を縮小しています…");
+  await expect.element(status).toHaveTextContent("画像を添付しています…");
   expect(isVisuallyHidden(status.element())).toBe(true);
 
   finish(resized("a"));
   await adding;
-  await expect.element(status).toHaveTextContent("画像の縮小が終わりました。");
+  await expect.element(status).toHaveTextContent("画像を1枚添付しました。");
 });
 
-describe("終わったという知らせを消すまでの時間(時計は偽にする)", () => {
+it("1枚も付けられなければ、終えても何も伝えない(付けられなかったことは、ImageErrors が伝える)", async () => {
+  const { promise, reject } = Promise.withResolvers<ResizedImage>();
+  vi.mocked(resizeImage).mockReturnValue(promise);
+  const attachments = new Attachments();
+  await render(ResizeStatus, { attachments });
+  const adding = attachments.add([imageFile("a.heic")]);
+  await expect.element(status).toHaveTextContent("画像を添付しています…");
+  reject(new UnreadableImageError());
+  await adding;
+  // 待つと、伝えても、出しておく時間が過ぎて消えるため、その場で見る
+  await tick();
+  expect(status.element().textContent!.trim()).toBe("");
+});
+
+it("枚数を伝えている間に、ほかの書きかけに替わっても、文を変えない", async () => {
+  vi.mocked(resizeImage).mockResolvedValue(resized("a"));
+  const attachments = new Attachments();
+  const { rerender } = await render(ResizeStatus, { attachments });
+  await attachments.add([imageFile("a"), imageFile("b")]);
+  await expect.element(status).toHaveTextContent("画像を2枚添付しました。");
+  await rerender({ attachments: new Attachments() });
+  expect(status.element().textContent!.trim()).toBe("画像を2枚添付しました。");
+});
+
+describe("添付した枚数の知らせを消すまでの時間(時計は偽にする)", () => {
   // 時計を偽にする前に出しておく(出すまでを待つ道具が、時計を使うため)。読み上げの文は、待たずにその場で読む
   async function shown() {
     const attachments = new Attachments();
@@ -69,14 +93,14 @@ describe("終わったという知らせを消すまでの時間(時計は偽に
   it("しばらくすると消す(後で見て回ったときに、古い知らせを読まないように)", async () => {
     const attachments = await shown();
     await resizeNow(attachments);
-    expect(text()).toBe("画像の縮小が終わりました。");
+    expect(text()).toBe("画像を1枚添付しました。");
     await advance(NOTICE_SHOWN_MS - 1);
-    expect(text()).toBe("画像の縮小が終わりました。");
+    expect(text()).toBe("画像を1枚添付しました。");
     await advance(1);
     expect(text()).toBe("");
   });
 
-  it("消す前にまた縮め始めたら、縮めていると伝え、前の知らせの時間では消さない(また縮め終えてから数え直す)", async () => {
+  it("消す前にまた縮め始めたら、添付していると伝え、前の知らせの時間では消さない(また縮め終えてから数え直す)", async () => {
     const attachments = await shown();
     await resizeNow(attachments);
     await advance(NOTICE_SHOWN_MS - 1_000);
@@ -85,13 +109,13 @@ describe("終わったという知らせを消すまでの時間(時計は偽に
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     const adding = attachments.add([imageFile("b")]);
     await tick();
-    expect(text()).toBe("画像を縮小しています…");
+    expect(text()).toBe("画像を添付しています…");
     finish(resized("b"));
     await adding;
     await tick();
     // 前の知らせの時間を過ぎても、また縮め終えた知らせは残す
     await advance(1_000);
-    expect(text()).toBe("画像の縮小が終わりました。");
+    expect(text()).toBe("画像を1枚添付しました。");
     await advance(NOTICE_SHOWN_MS - 1_000);
     expect(text()).toBe("");
   });

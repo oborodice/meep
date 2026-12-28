@@ -3,25 +3,30 @@
   import type { Attachments } from "./attachments.svelte";
   import { ShownFor } from "../../shown-for.svelte";
 
-  // 画像を縮めていること・縮め終えたことの読み上げ。縮めていることは「画像を添付」のボタンの回る印で見せるため、文字は読み上げにだけ伝える。
+  // 画像を添付していること(縮めている間)・添付した枚数の読み上げ。添付していることは「画像を添付」のボタンの回る印で見せるため、文字は読み上げにだけ伝える。
   // ボタンとは分けて、いつも置いておく(カードでは、選んでいない間はボタンがなく、縮め始めると一緒に出るため。
   // 囲みごと出すと、読まれないことがある。LiveRegion.svelte)。
-  // 縮め終えたら、そう伝える(読み上げでは、サムネイルが出たことに気付けないため)。付けられなかった画像は、ImageErrors が伝える。
+  // 終えたら、付けられた枚数を伝える(読み上げでは、サムネイルが出たことに気付けないため)。1枚も付けられなければ、何も伝えない。付けられなかった画像は、ImageErrors が伝える。
   // 終えた知らせは、同期の結果と同じ時間で消す(残すと、後で見て回ったときに、カードの下で古い知らせを読むため)
   let { attachments }: { attachments: Attachments } = $props();
 
   let wasResizing = false;
+  // 伝える枚数。終えたときに取っておく(書く欄が、ほかの書きかけに替わっても、出している文を変えないように)
+  let added = $state(0);
   const done = new ShownFor();
   $effect(() => {
     const resizing = attachments.resizing;
     if (resizing === wasResizing) return;
     wasResizing = resizing;
     if (resizing) done.hide();
-    else done.show();
+    else if (attachments.added > 0) {
+      added = attachments.added;
+      done.show();
+    }
   });
   $effect(() => () => done.hide());
 </script>
 
 <LiveRegion shown={attachments.resizing || done.shown} class="sr-only">
-  {attachments.resizing ? "画像を縮小しています…" : "画像の縮小が終わりました。"}
+  {attachments.resizing ? "画像を添付しています…" : `画像を${added}枚添付しました。`}
 </LiveRegion>
