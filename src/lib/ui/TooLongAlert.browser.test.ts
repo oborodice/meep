@@ -1,67 +1,76 @@
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { MAX_BODY_LENGTH, lengthLabel, spokenLengthLabel } from "#shared/memo";
 import { isErrorColor } from "../../test/color";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 import { leadingWarning } from "../../test/warning";
+import { lengthLabel, spokenLengthLabel } from "./length-label";
 import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
+
+const MAX = 1_000;
+const TOO_LONG = "あ".repeat(MAX + 1);
+const props = { what: "メモ", max: MAX, id: "too-long" };
 
 const alert = page.getByRole("alert");
 // 入力欄に結び付ける知らせ(文字数も含む)
 const notice = () => document.getElementById("too-long")!;
 
 it("長すぎるなら、文字数と上限を添えた知らせを、注意の印を前に付けて赤で出し、すぐ読み上げる", async () => {
-  const body = "あ".repeat(MAX_BODY_LENGTH + 1);
-  await render(TooLongAlert, { body, id: "too-long" });
+  await render(TooLongAlert, { ...props, text: TOO_LONG });
   await expect.element(alert).not.toBeEmptyDOMElement();
-  await expect.element(page.getByText(`（${lengthLabel(body)}）。`)).toBeVisible();
+  await expect.element(page.getByText(`（${lengthLabel(TOO_LONG, MAX)}）。`)).toBeVisible();
   expect(await isErrorColor(notice())).toBe(true);
   expect(leadingWarning(notice())).not.toBeNull();
 });
 
 it("すぐ読み上げるのは決まった文だけにし、文字数は入れない(打つたびに、知らせ全体を読み直さないように)", async () => {
-  await render(TooLongAlert, { body: "あ".repeat(MAX_BODY_LENGTH + 1), id: "too-long" });
+  await render(TooLongAlert, { ...props, text: TOO_LONG });
   await expect.element(alert).not.toBeEmptyDOMElement();
   expect(alert.element().textContent!.trim()).toBe("メモが長すぎます");
 });
 
+it("文の初めは、渡された名前(何が長すぎるか)にする", async () => {
+  await render(TooLongAlert, { ...props, what: "名前", text: TOO_LONG });
+  await expect.element(alert).toHaveTextContent("名前が長すぎます");
+});
+
 it("上限ちょうどなら、何も出さず、場所も取らない(読み上げの囲みは置いておく)", async () => {
-  await render(TooLongAlert, { body: "あ".repeat(MAX_BODY_LENGTH), id: "too-long" });
+  await render(TooLongAlert, { ...props, text: "あ".repeat(MAX) });
   await expect.element(alert).toBeEmptyDOMElement();
   expect(notice().textContent).toBe("");
   expect(notice().querySelector("svg")).toBeNull();
   expect(getComputedStyle(notice()).position).toBe("absolute");
 });
 
-it("本文が変わったら、出すかを決め直す(読み上げの囲みは置いたまま、中身だけを出す)", async () => {
-  const { rerender } = await render(TooLongAlert, { body: "あ", id: "too-long" });
+it("書いた文字が変わったら、出すかを決め直す(読み上げの囲みは置いたまま、中身だけを出す)", async () => {
+  const { rerender } = await render(TooLongAlert, { ...props, text: "あ" });
   const region = alert.element();
-  await rerender({ body: "あ".repeat(MAX_BODY_LENGTH + 1), id: "too-long" });
+  await rerender({ ...props, text: TOO_LONG });
   await expect.element(alert).not.toBeEmptyDOMElement();
   expect(alert.element()).toBe(region);
 });
 
 it("文字数は、見た目は「/」で区切って出し、読み上げには「/」を使わない文を読ませる", async () => {
-  const body = "あ".repeat(MAX_BODY_LENGTH + 1);
-  await render(TooLongAlert, { body, id: "too-long" });
+  await render(TooLongAlert, { ...props, text: TOO_LONG });
   await expect
-    .element(page.getByText(`（${lengthLabel(body)}）。`))
+    .element(page.getByText(`（${lengthLabel(TOO_LONG, MAX)}）。`))
     .toHaveAttribute("aria-hidden", "true");
-  expect(isVisuallyHidden(page.getByText(`（${spokenLengthLabel(body)}）。`).element())).toBe(true);
-  expect(notice().textContent).toContain(spokenLengthLabel(body));
+  expect(
+    isVisuallyHidden(page.getByText(`（${spokenLengthLabel(TOO_LONG, MAX)}）。`).element()),
+  ).toBe(true);
+  expect(notice().textContent).toContain(spokenLengthLabel(TOO_LONG, MAX));
 });
 
 describe("入力欄に付ける結び付け(tooLongInput)", () => {
   it("長すぎるなら、誤りがあると印を付け、渡した ID の知らせを説明にする", () => {
-    expect(tooLongInput("あ".repeat(MAX_BODY_LENGTH + 1), "too-long")).toEqual({
+    expect(tooLongInput(TOO_LONG, MAX, "too-long")).toEqual({
       "aria-invalid": true,
       "aria-describedby": "too-long",
     });
   });
 
   it("上限ちょうどなら、印も説明も付けない", () => {
-    expect(tooLongInput("あ".repeat(MAX_BODY_LENGTH), "too-long")).toEqual({
+    expect(tooLongInput("あ".repeat(MAX), MAX, "too-long")).toEqual({
       "aria-invalid": false,
       "aria-describedby": undefined,
     });

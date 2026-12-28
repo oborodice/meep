@@ -70,7 +70,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           "src/lib/auth/SignInForm.svelte",
-          "src/lib/memos/{MemoForm,TooLongAlert}.svelte",
+          "src/lib/memos/MemoForm.svelte",
+          "src/lib/ui/TooLongAlert.svelte",
           "src/lib/categories/{AddCategory,CategoryNameInput,CategoryActions}.svelte",
           "src/lib/images/attach/*.svelte",
           "src/lib/theme/ThemeSelect.svelte",
