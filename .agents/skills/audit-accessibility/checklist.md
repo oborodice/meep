@@ -60,7 +60,7 @@ Both themes, and what changes in each: chosen, focused, hovered, pressed, disabl
 
 Look at a screenshot, and compare the page's `scrollWidth` with the window's width.
 
-- **1.4.4**: At 200%, by zooming and by larger text alone, nothing is cut off, covered or out of reach (`coveredControls`).
+- **1.4.4** ([UI.md](../../../docs/UI.md#look)): At 200%, by zooming and by larger text alone, nothing is cut off, covered or out of reach (`coveredControls`).
 - **1.4.10**: At 400%, everything works with scrolling in one direction only: every screen, dialog, menu and notice, the viewer, a long category name, a long word or URL.
 - **1.4.12**: With the wider spacing that the criterion names, no text is cut off or lies on other text. The underlines of links still lie under them.
 - **1.3.4**: Nothing, the manifest included, holds the app to upright or sideways, and all of it can be used on a phone held sideways, about 844 × 390, and with a keyboard taking half of the height.

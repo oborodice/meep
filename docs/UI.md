@@ -18,6 +18,7 @@ These rules apply to what the app shows and how it responds to the user.
 - Icons come from [Lucide](https://lucide.dev/icons), not hand-written paths. Import each from `@lucide/svelte/icons/<name>`: importing from `@lucide/svelte` makes the dev server and the type check read every icon.
 - Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, a selected card's bottom row, viewer, a notice's ×) or `sm` (16px: other buttons on cards and trash cards, buttons on thumbnails, sidebar rows).
 - The font sizes of `.input`, `.textarea` (16px) and text `.btn-sm` (14px) are set in `src/app.css` outside any layer, so a `text-*` class on the element has no effect.
+- With the browser's text size at 200%, everything stays readable, uncovered and inside the window, in narrow and wide windows. Look at the page as well: checking the controls alone misses text that is squeezed or cut off. The menu moves beside the memos at 48rem, which is 1536px at that size.
 - Honor `prefers-reduced-motion`: `prefersReducedMotion` from `svelte/motion` in code, `motion-safe:` in CSS.
 - Tailwind's `ease-out` is a different curve from CSS `ease-out`. Motion that runs alongside daisyUI's uses `ease-[ease-out]`.
 
