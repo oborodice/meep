@@ -15,6 +15,7 @@ import { noticeBox } from "../../test/notice";
 import { focusStandIn } from "../../test/stand-in";
 import { animationsDone } from "../../test/wait";
 import { borderContrast } from "../../test/color";
+import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { MEMO_NAME_LENGTH } from "./card/memo-name";
 
@@ -82,6 +83,36 @@ it("長い名前は短く切り、空白がなくても、狭い画面で知ら�
   expect(undoButton.element().getBoundingClientRect().right).toBeLessThanOrEqual(
     box.getBoundingClientRect().right,
   );
+});
+
+// 幅は、幅 320px・412px・400px のスマホでの、知らせの最も広い幅。18px の 266px は、文言に残る幅が 8rem に少し足りない
+describe.each([
+  [16, 272, "横"],
+  [16, 364, "横"],
+  [18, 266, "下"],
+  [32, 304, "下"],
+])("スマホで、文字の大きさ %ipx・知らせの幅 %ipx のとき", (textSize, width, place) => {
+  it(`「元に戻す」を文言の${place}の右の端に置き、文言は残りの幅いっぱいに出す`, async () => {
+    await emulateTouchScreen();
+    await setBrowserTextSize(textSize);
+    fakeMemos.trashed = [memo("a", "牛乳とパンと卵を買う", { trashedAt: 1 })];
+    fakeMemos.justTrashed = "a";
+    const { container } = await render(UndoTrash);
+    container.style.width = `${width}px`;
+    await animationsDone(notice.element());
+    const box = noticeBox(undoButton.element());
+    const text = box.firstElementChild!.getBoundingClientRect();
+    const button = undoButton.element().getBoundingClientRect();
+    const right =
+      box.getBoundingClientRect().right - 1 - parseFloat(getComputedStyle(box).paddingRight);
+    expect(button.right).toBeCloseTo(right, 0);
+    if (place === "横") {
+      expect(button.left - text.right).toBeCloseTo(textSize, 0);
+    } else {
+      expect(text.right).toBeCloseTo(right, 0);
+      expect(button.top - text.bottom).toBeCloseTo(textSize / 2, 0);
+    }
+  });
 });
 
 // ボタンの中は知らせと同じ色のため、押せる所と分かるのは枠の線だけ

@@ -42,7 +42,7 @@
   import { onDestroy } from "svelte";
   import { keepFocus } from "../focus/keep-focus";
   import IconButton from "../ui/IconButton.svelte";
-  import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
+  import LiveRegion, { NOTICE_WITH_BUTTON } from "../ui/LiveRegion.svelte";
 
   // actionsCovered: 「閉じる」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
@@ -62,7 +62,7 @@
      打ち続けたキーで押さないよう、「閉じる」は選ばない。打つのをすぐ止められるよう、急ぎで読む -->
 <LiveRegion shown={notice !== null} urgent>
   {#key notice}
-    <div class={NOTICE_BOX}>
+    <div class={NOTICE_WITH_BUTTON}>
       <span>{notice?.text}</span>
       <IconButton
         icon={XIcon}

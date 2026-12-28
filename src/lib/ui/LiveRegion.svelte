@@ -5,6 +5,10 @@
   // daisyUI は積む囲みのすぐ中の要素に付けるが、それは置いたままの読み上げの囲みで、動きが1度しか動かないため、知らせの側で付ける
   export const NOTICE_BOX =
     "alert border-line bg-base-100 shadow-lg motion-safe:animate-[toast_0.25s_ease-out]";
+  // 文言の後ろにボタンを置く知らせの枠。文字が大きくて、ボタンの横に文言の幅が 8rem も残らなければ、ボタンを次の行の右に回す
+  // (横に並べたままでは、文言が1行に1文字ずつになり、知らせが画面より高くなって、初めの文言が見えない)。
+  // 文字が 16px なら、幅 320px のスマホでも横に並ぶ
+  export const NOTICE_WITH_BUTTON = `${NOTICE_BOX} flex flex-wrap gap-y-2 *:first:flex-1 *:first:basis-32 *:last:ml-auto`;
 </script>
 
 <script lang="ts">

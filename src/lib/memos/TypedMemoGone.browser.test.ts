@@ -4,7 +4,9 @@ import { render } from "vitest-browser-svelte";
 import type { Memo } from "#shared/memo";
 import { memo } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { noticeBox } from "../../test/notice";
 import { pressArea } from "../../test/press-area";
+import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { tooltipText } from "../../test/tooltip";
 import { animationsDone, quietPeriod } from "../../test/wait";
@@ -183,4 +185,19 @@ it("サイドバーの裏に隠れている間は、「閉じる」を Tab で�
   await cards.nth(0).click();
   await list([B]);
   await expect.element(closeButton).toHaveAttribute("tabindex", "-1");
+});
+
+it("文字を2倍にしたスマホでは、「閉じる」を文言の下に回す(文言が1行に1、2文字ずつにならないように)", async () => {
+  await emulateTouchScreen();
+  await setBrowserTextSize(32);
+  const list = await show();
+  await cards.nth(0).click();
+  await list([B]);
+  const box = noticeBox(closeButton.element());
+  // 知らせの幅は、幅 400px のスマホでの、最も広い幅
+  box.style.width = "304px";
+  await animationsDone(box);
+  expect(closeButton.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    box.firstElementChild!.getBoundingClientRect().bottom,
+  );
 });
