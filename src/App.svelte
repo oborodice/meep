@@ -115,7 +115,7 @@
        幅は、画面の余白の内側の囲みで決める(余白ごと決めると、欄の幅が余白の分だけ狭くなるため) -->
   <main class="flex min-h-dvh items-center justify-center p-4">
     <div class="w-full max-w-sm">
-      <SignInForm interrupted={appShown} />
+      <SignInForm interrupted={appShown && !session.signedOutHere} />
     </div>
   </main>
 {/if}

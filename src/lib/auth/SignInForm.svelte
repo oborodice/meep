@@ -22,12 +22,17 @@
   const errorId = $props.id();
   let submitting = $state(false);
   let input: HTMLInputElement;
+  // 使っている途中に切り替わったと伝える文(interrupted のときだけ)
+  let interruption: HTMLElement | undefined = $state();
 
-  // 使っている途中に切り替わったら、パスフレーズの欄を選ぶ。選んでいた所はいつもの画面ごと消え、選択がページの頭に落ちて、
-  // キーボード・読み上げでは何が起きたか分からないため。初めて開いたときは、マウスが主の端末でだけ選ぶ(すぐ打ち始められるように。
+  // 使っている途中に切り替わったら、そう伝える文を選ぶ(選んでいた所はいつもの画面ごと消え、選択がページの頭に落ちるため。
+  // 選ぶと読み上げられる)。パスフレーズの欄は選ばない。気付かずにメモを打ち続けると、続きが欄に入り、改行のたびに
+  // 送られて、サインインの失敗に数えられるため。欄には、文から Tab 1回で移れる。
+  // 初めて開いたときは、マウスが主の端末でだけ欄を選ぶ(すぐ打ち始められるように。
   // スマホでは開いただけでキーボードが出て邪魔なため選ばない)
   onMount(() => {
-    if (interrupted || hasFinePointer()) input.focus();
+    if (interrupted) interruption?.focus();
+    else if (hasFinePointer()) input.focus();
   });
 
   // 失敗ごとの文。画面が古いときは、文の終わりに更新ボタンを続ける
@@ -72,6 +77,15 @@
     <!-- アプリの名前は、上のアイコンに負けず、ひと目で分かる大きさ(24px)・太字にし、アイコンに合わせて真ん中にそろえる -->
     <h1 class="text-center text-2xl font-bold">{APP_NAME}</h1>
   </div>
+  {#if interrupted}
+    <!-- 上の onMount で選べるようにする(tabindex="-1"。Tab では止まらない)。
+         1行に収まらない狭い画面では、語の途中ではなく、文の間で折る -->
+    <p class="text-center text-sm" tabindex="-1" bind:this={interruption}>
+      <span class="inline-block">サインインが切れました。</span><span class="inline-block">
+        再度サインインしてください。
+      </span>
+    </p>
+  {/if}
   <!-- 見えないユーザー名の欄。パスフレーズだけでサインインするが、パスワードの管理機能(ブラウザの保存・1Password 等)は
        ユーザー名で「どのアカウントのパスフレーズか」を覚えるため、ないと保存や自動入力がうまく働かないことがある
        (ブラウザもコンソールで置くよう案内する)。サーバには送らない -->

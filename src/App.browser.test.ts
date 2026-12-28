@@ -66,6 +66,8 @@ vi.mock("./lib/nav/route.svelte", async () => ({
 vi.mock("./lib/focus/pointer", { spy: true });
 
 const signInForm = page.getByLabelText("パスフレーズ");
+// 使っている途中にサインイン画面に切り替わったと伝える文
+const interruption = page.getByText("サインインが切れました。再度サインインしてください。");
 const memoInput = page.getByRole("textbox", { name: "メモを入力" });
 const memoCards = page.getByRole("textbox", { name: "メモ", exact: true });
 const themeSelect = page.getByRole("combobox", { name: "テーマ" });
@@ -787,7 +789,7 @@ describe("使っている途中に、サインインが要るようになった�
     await memoInput.fill("書きかけ");
     await userEvent.upload(page.getByLabelText("添付する画像のファイル"), [await png("a.png")]);
     fakeSession.signInRequired = true;
-    await expect.element(signInForm).toHaveFocus();
+    await expect.element(signInForm).toBeVisible();
     fakeSession.signInRequired = false;
     await expect.element(memoInput).toHaveValue("書きかけ");
     await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
@@ -808,7 +810,7 @@ describe("使っている途中に、サインインが要るようになった�
     await render(App);
     await memoCards.click();
     fakeSession.signInRequired = true;
-    await expect.element(signInForm).toHaveFocus();
+    await expect.element(signInForm).toBeVisible();
     fakeSession.signInRequired = false;
     await expect.element(memoCards).toHaveFocus();
   });
@@ -816,7 +818,7 @@ describe("使っている途中に、サインインが要るようになった�
   it("カードを空にして書き直そうとしている間なら、メモを消さず、サインインし直したら前の本文にも戻せる。書かずに離れたら消す", async () => {
     await emptyCard();
     fakeSession.signInRequired = true;
-    await expect.element(signInForm).toHaveFocus();
+    await expect.element(interruption).toHaveFocus();
     fakeSession.signInRequired = false;
     await expect.element(memoCards).toHaveFocus();
     await queuedDone();
@@ -838,7 +840,7 @@ describe("使っている途中に、サインインが要るようになった�
     const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
     await expect.element(dialog).toBeVisible();
     fakeSession.signInRequired = true;
-    await expect.element(signInForm).toHaveFocus();
+    await expect.element(signInForm).toBeVisible();
     expect(isInert(signInForm.element())).toBe(false);
     await userEvent.fill(signInForm, "パスフレーズです");
     await expect.element(signInForm).toHaveValue("パスフレーズです");
@@ -850,19 +852,25 @@ describe("サインイン画面との切り替えで、選んでいる場所", (
   it.each([
     ["書く欄", () => memoInput, false],
     ["カード", () => memoCards, false],
-    // 開いたときには欄を選ばない端末でも、途中なら選ぶ
     ["スマホで書く欄", () => memoInput, true],
   ])(
-    "%sを使っている途中にサインインが要るようになったら、パスフレーズの欄を選ぶ(選んでいた所は画面ごと消えるため)",
+    "%sを使っている途中にサインインが要るようになったら、そう伝える文を選ぶ(選んでいた所は画面ごと消えるため。打ち続けたキーが入らないよう、パスフレーズの欄は選ばない)",
     async (_, target, touch) => {
       if (touch) fakeTouchPointer();
       fakeMemos.list = [memo("a", "メモA")];
       await render(App);
       await target().click();
       fakeSession.signInRequired = true;
-      await expect.element(signInForm).toHaveFocus();
+      await expect.element(interruption).toHaveFocus();
     },
   );
+
+  it("このタブでサインアウトし、読み込み直すまでの間は、サインインが切れたとは伝えない", async () => {
+    await render(App);
+    Object.assign(fakeSession, { signedOutHere: true, signInRequired: true });
+    await expect.element(signInForm).toHaveFocus();
+    await expect.element(interruption).not.toBeInTheDocument();
+  });
 
   it("開いたときのサインイン画面では、パスフレーズの欄を選ぶ(PC)", async () => {
     fakeSession.signInRequired = true;

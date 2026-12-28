@@ -16,6 +16,8 @@ let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) !== SIGNED_IN);
 const signedInElsewhere: (() => void)[] = [];
 // ほかのタブでサインインした回数(sign-out.ts が、サーバに伝えた後にサインインし直されたかを見る)
 let signInsElsewhere = 0;
+// このタブでサインアウトし、読み込み直すのを待っているか(App.svelte が、サインインが切れたのと見分ける)
+let signedOutHere = false;
 
 // ほかのタブでサインアウトしたら、読み込み直す(サインアウトしたタブは、端末のデータを消してから印を消すため、
 // 読み込み直した後に、消す前のデータは出ない)。初めてサインインしたときも読み込み直す(メモの画面にする)。
@@ -65,11 +67,16 @@ export const session = {
   // サインアウトした。印を消し、ほかのタブに読み込み直させる(端末のデータを消した後に呼ぶ)
   signedOut(): void {
     localStorage.removeItem(SIGNED_IN_KEY);
+    signedOutHere = true;
     signInRequired = true;
   },
 
   get signInsElsewhere(): number {
     return signInsElsewhere;
+  },
+
+  get signedOutHere(): boolean {
+    return signedOutHere;
   },
 
   onSignedInElsewhere(listener: () => void): void {

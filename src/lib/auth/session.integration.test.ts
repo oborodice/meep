@@ -51,9 +51,12 @@ describe("サインインが要る状態にする(requireSignIn)", () => {
 });
 
 describe("サインアウトした(signedOut)", () => {
-  it("印を消し、サインインが要る状態にする", async () => {
+  it("印を消し、サインインが要る状態にする。401 と見分けられるよう、ここでサインアウトしたと覚える", async () => {
     const { session } = await load();
+    session.requireSignIn();
+    expect(session.signedOutHere).toBe(false);
     session.signedOut();
+    expect(session.signedOutHere).toBe(true);
     expect(session.signInRequired).toBe(true);
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
   });
