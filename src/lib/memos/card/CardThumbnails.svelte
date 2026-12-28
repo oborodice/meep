@@ -13,6 +13,7 @@
   import { bodyOrPicker, cardBodyOf } from "../card-list-focus";
   import ErrorLine from "../../ui/ErrorLine.svelte";
   import LiveRegion from "../../ui/LiveRegion.svelte";
+  import { rereadAfterDialogs } from "../../ui/reread.svelte";
   import CardThumbnail from "./CardThumbnail.svelte";
   import ThumbnailDownloadButton from "./ThumbnailDownloadButton.svelte";
 
@@ -60,6 +61,13 @@
   // 画像が外されたら、知らせも消す(何枚目かは、今の並びで数える)
   let failedId = $state<string>();
   const failedAt = $derived(images.findIndex((image) => image.id === failedId));
+  // サーバにもまだない・サーバの失敗・通信の失敗のどれでも合う文にする(どれかは、読む所から伝わらないため)
+  const failure = $derived(
+    failedAt >= 0
+      ? `画像${failedAt + 1}をダウンロードできませんでした。しばらくしてから、再度試してください。`
+      : undefined,
+  );
+  const reread = rereadAfterDialogs(() => failure);
   $effect.pre(() => {
     if (!onremove) failedId = undefined;
   });
@@ -158,11 +166,9 @@
   </div>
   <!-- 知らせの囲みは、選んでいる間ずっと置く(知らせだけを出し入れする。LiveRegion) -->
   {#if onremove}
-    <LiveRegion shown={failedAt >= 0} urgent>
-      <!-- サーバにもまだない・サーバの失敗・通信の失敗のどれでも合う文にする(どれかは、読む所から伝わらないため) -->
-      <ErrorLine>
-        画像{failedAt + 1}をダウンロードできませんでした。しばらくしてから、再度試してください。
-      </ErrorLine>
+    <LiveRegion shown={failure !== undefined} urgent>
+      <!-- モーダルの dialog の後ろで変わった文は、閉じたときに入れ直して読ませる(reread.svelte.ts) -->
+      {#key reread.count}<ErrorLine>{failure}</ErrorLine>{/key}
     </LiveRegion>
   {/if}
 {/if}

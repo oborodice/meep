@@ -11,6 +11,7 @@ import { webp } from "../../../test/images";
 import { contrastOver, contrastWithBackground, lineColor } from "../../../test/color";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { gate } from "../../../test/gate";
+import { openDialog } from "../../../test/open-dialog";
 import { leadingWarning } from "../../../test/warning";
 import { setBrowserTextSize } from "../../../test/text-size";
 import { WIDEST_NARROW, setViewport } from "../../../test/viewport";
@@ -534,6 +535,23 @@ describe("ダウンロード(カードを選んでいる間)", () => {
     expect(saved).toBe(blob);
     expect(fileName).toBe(`name-of-${blob.type}`);
     expect(viewer.current).toBeNull();
+  });
+
+  it("モーダルの dialog が開いている間に読めなかったら、閉じたときに知らせを入れ直して読ませる(後ろの知らせは、読み上げに出ないため)", async () => {
+    const { opened, open } = gate();
+    vi.mocked(loadImageToSave).mockImplementation(async () => {
+      await opened;
+      return undefined;
+    });
+    await selected();
+    await userEvent.click(page.getByRole("button", { name: "画像2をダウンロード" }));
+    const dialog = openDialog();
+    open();
+    const failed = alert.getByText(failedText(2));
+    await expect.element(failed).toBeInTheDocument();
+    const before = failed.element();
+    dialog.close();
+    await expect.poll(() => failed.query() ?? before).not.toBe(before);
   });
 
   it("押すまでは、保存する画像を読まない(カードを選ぶたびに、全部の大きい画像を落とさないように)", async () => {

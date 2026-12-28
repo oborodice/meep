@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ImageErrors from "./ImageErrors.svelte";
 import { leadingWarning } from "../../../test/warning";
+import { openDialog } from "../../../test/open-dialog";
 
 const alert = page.getByRole("alert");
 
@@ -31,4 +32,17 @@ it("知らせを、1件ずつ文の前に注意の印を付けて並べる。な
 
   await rerender({ errors: [] });
   await expect.element(alert).toBeEmptyDOMElement();
+});
+
+it("モーダルの dialog が開いている間に増えた知らせは、閉じたときに、前からの分と一緒に入れ直して読ませる(後ろの知らせは、読み上げに出ないため)", async () => {
+  const { rerender } = await render(ImageErrors, { errors: ["a.heic: 壊れたファイルです。"] });
+  const dialog = openDialog();
+  const errors = ["a.heic: 壊れたファイルです。", "b.heic: 壊れたファイルです。"];
+  await rerender({ errors });
+  const items = alert.getByRole("listitem");
+  await expect.element(items.nth(1)).toBeInTheDocument();
+  const before = items.elements();
+  dialog.close();
+  await expect.poll(() => items.elements().some((item) => before.includes(item))).toBe(false);
+  expect(items.elements().map(({ textContent }) => textContent)).toEqual(errors);
 });
