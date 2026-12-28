@@ -1,3 +1,5 @@
+import { heldIds, holdShared } from "./shared-locks";
+
 // サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモ・カテゴリ・書きかけがあれば、待つのをやめて伝える(waitForEditsInAllTabs)
 export const SIGN_OUT_WAIT_MS = 10_000;
 
@@ -18,10 +20,7 @@ const held = new Map<string, () => void>();
 function holdSharedLock(name: string, on: boolean, holder = name): void {
   const release = held.get(holder);
   if (on && !release) {
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => (release = resolve));
-    void navigator.locks.request(name, { mode: "shared" }, () => released);
-    held.set(holder, release);
+    held.set(holder, holdShared(name));
   } else if (!on && release) {
     release();
     held.delete(holder);
@@ -54,11 +53,7 @@ export function setWriteFailed(id: string, failed: boolean): void {
 
 // 全てのタブで、書けずに書き直しを待っている書き込みがあるメモ・カテゴリ・書きかけの ID
 async function failedWritesInAllTabs(): Promise<string[]> {
-  const { held = [] } = await navigator.locks.query();
-  const ids = held.flatMap(({ name }) =>
-    name?.startsWith(FAILED_WRITE_LOCK) ? [name.slice(FAILED_WRITE_LOCK.length)] : [],
-  );
-  return [...new Set(ids)];
+  return [...(await heldIds(FAILED_WRITE_LOCK))];
 }
 
 // 排他で取ったときに、ほかのタブが共有で持とうとして順番を待っているか
