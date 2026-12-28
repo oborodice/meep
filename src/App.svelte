@@ -23,6 +23,9 @@
   import { categories } from "./lib/categories/categories.svelte";
   import { untrack } from "svelte";
   import { APP_NAME } from "./lib/app-name";
+  import { ignoreStrayPresses } from "./lib/stray-press";
+
+  $effect(ignoreStrayPresses);
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
