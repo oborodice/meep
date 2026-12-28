@@ -306,6 +306,25 @@ describe("書き込みと送信待ち", () => {
     await expect(deleteCategory("c")).resolves.toBe(true);
   });
 
+  // 読むと、返事を待つ間に画面がなくなったとき(足してすぐ読み込み直した等)に、残らないため
+  it("新しいカテゴリは、何も読まずに書いて積み、送る処理に知らせる", async () => {
+    const reads = (["get", "getKey", "getAll"] as const).map((read) =>
+      vi.spyOn(IDBObjectStore.prototype, read).mockImplementation(() => {
+        throw new Error(`Unexpected ${read}`);
+      }),
+    );
+    const queued = vi.fn();
+    onQueued(queued);
+    const before = Date.now();
+    await expect(putCategory(category("c"), true)).resolves.toBe("written");
+    for (const read of reads) read.mockRestore();
+    expect(await getCategory("c")).toEqual(category("c"));
+    const outbox = await getOutbox();
+    expect(outbox).toEqual([entry("c", "put", "categories")]);
+    expect(outbox[0].queuedAt).toBeGreaterThanOrEqual(before);
+    expect(queued).toHaveBeenCalledOnce();
+  });
+
   it("端末にないカテゴリは、新しいカテゴリでなければ、何も書かず、積まず、消された後だった(gone)と返す(消したカテゴリを戻さず、送信待ちの delete も残す)", async () => {
     const queued = vi.fn();
     await saveCategory(category("c"));
@@ -677,6 +696,7 @@ describe("保存し終えたと分かっていない文字", () => {
 
   it.each([
     ["保存した", () => putCategory(category("c", "新しい名前"), false)],
+    ["新しいカテゴリとして保存した", () => putCategory(category("c", "新しい名前"), true)],
     [
       "ほかの端末から受け取った",
       () => applyRemoteCategories([remoteCategory("c", "新しい名前")], 2),

@@ -459,7 +459,7 @@ export async function removeOutboxEntry({
 const queuedListeners = listeners();
 export const onQueued = queuedListeners.add;
 
-// 書き込み(writeWithOutbox)が失敗したことを、書く置き場所と一緒に知らせる先(容量の不足等)。新しい版に譲った後の失敗は、譲ったことで伝えるため知らせない
+// 書き込み(settleWrite)が失敗したことを、書く置き場所と一緒に知らせる先(容量の不足等)。新しい版に譲った後の失敗は、譲ったことで伝えるため知らせない
 const writeFailedListeners = listeners<[OutboxStore]>();
 export const onWriteFailed = writeFailedListeners.add;
 
@@ -545,8 +545,9 @@ function writeWithOutbox<S extends OutboxStore, R>(
 ): Promise<R | undefined> {
   const token = crypto.randomUUID();
   const now = Date.now();
-  return connection()
-    .then((db) => {
+  return settleWrite(
+    storeName,
+    connection().then((db) => {
       const tx = db.transaction([storeName, "images", "outbox", "meta"], "readwrite");
       const outbox = tx.objectStore("outbox");
       const cleanup = { images: tx.objectStore("images"), outbox, meta: tx.objectStore("meta") };
@@ -567,19 +568,27 @@ function writeWithOutbox<S extends OutboxStore, R>(
         return { written, queued: true };
       };
       return untilDone(tx, queue);
-    })
-    .then(
-      ({ written, queued }) => {
-        // 書き込めた後のため、知らせる先が投げても、書き込みの失敗とはしない
-        if (queued) queuedListeners.notify();
-        return written;
-      },
-      (error: unknown) => {
-        console.error(error);
-        if (!yielded) writeFailedListeners.notify(storeName);
-        return undefined;
-      },
-    );
+    }),
+  );
+}
+
+// 書き込み(writing)が終わったら、送信待ちに積んだこと(queued)か、失敗したことを知らせ、書き込みの結果(written。失敗なら undefined)で解決する
+function settleWrite<R>(
+  storeName: OutboxStore,
+  writing: Promise<{ written: R; queued: boolean }>,
+): Promise<R | undefined> {
+  return writing.then(
+    ({ written, queued }) => {
+      // 書き込めた後のため、知らせる先が投げても、書き込みの失敗とはしない
+      if (queued) queuedListeners.notify();
+      return written;
+    },
+    (error: unknown) => {
+      console.error(error);
+      if (!yielded) writeFailedListeners.notify(storeName);
+      return undefined;
+    },
+  );
 }
 
 // 端末に保存したものを、データベースごと全部消す(サインアウトしたとき)。
@@ -720,6 +729,34 @@ export async function deleteMemo(id: string): Promise<boolean> {
   return written === true;
 }
 
+// 新しいカテゴリを保存し、送信待ちに積む。足してすぐ画面がなくなっても(読み込み直した等)残るように、何も読まずに書き、
+// すぐ締め切る(commit)。読むと、返事を待つ間に画面がなくなり、書き込みごと取り消される。
+// 新しい ID のため、読んで引き継ぐもの(前の送信待ち)はない(書き終える前に名前を変えて書き直すと、積んだ時刻だけが、その分新しくなる)
+function putNewCategory(category: Category): Promise<true | undefined> {
+  const queuedAt = Date.now();
+  return settleWrite(
+    "categories",
+    connection().then(async (db) => {
+      const tx = db.transaction(["categories", "outbox", "meta"], "readwrite");
+      const writes = [
+        tx.objectStore("categories").put(category),
+        tx.objectStore("outbox").put({
+          store: "categories",
+          op: "put",
+          id: category.id,
+          token: crypto.randomUUID(),
+          queuedAt,
+        }),
+        // 書き終える前に名前を変えていれば、その名前を残してある(keepUnsaved)
+        dropUnsaved(tx.objectStore("meta"), category.id),
+      ];
+      tx.commit();
+      await Promise.all([...writes, tx.done]);
+      return { written: true as const, queued: true };
+    }),
+  );
+}
+
 // カテゴリを保存する。端末になければ、新しいカテゴリ(isNew)のときだけ書く。そうでなければ、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したカテゴリが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
 // 返す Promise は、書いた(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
@@ -727,17 +764,19 @@ export async function putCategory(
   category: Category,
   isNew: boolean,
 ): Promise<"written" | "gone" | "failed"> {
-  const written = await writeWithOutbox(
-    "categories",
-    category.id,
-    async (categories, { meta }) => {
-      await dropUnsaved(meta, category.id);
-      if (!isNew && !(await categories.getKey(category.id))) return false;
-      await categories.put(category);
-      return true;
-    },
-    (written) => (written ? { store: "categories", op: "put" } : undefined),
-  );
+  const written = isNew
+    ? await putNewCategory(category)
+    : await writeWithOutbox(
+        "categories",
+        category.id,
+        async (categories, { meta }) => {
+          await dropUnsaved(meta, category.id);
+          if (!(await categories.getKey(category.id))) return false;
+          await categories.put(category);
+          return true;
+        },
+        (written) => (written ? { store: "categories", op: "put" } : undefined),
+      );
   if (written === undefined) return "failed";
   return written ? "written" : "gone";
 }
