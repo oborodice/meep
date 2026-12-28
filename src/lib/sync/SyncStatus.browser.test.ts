@@ -7,6 +7,7 @@ import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
 import { noticeBox } from "../../test/notice";
+import { setBrowserTextSize } from "../../test/text-size";
 import { leadingWarning } from "../../test/warning";
 import { openDialog } from "../../test/open-dialog";
 import { quietPeriod } from "../../test/wait";
@@ -243,6 +244,25 @@ describe("端末からの読み込みの失敗", () => {
     await render(SyncStatus);
     await reloadButton.click();
     expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  // 幅は、画面の幅 320px のスマホでの、知らせの最も広い幅
+  it("文字を大きくして、ボタンの名前だけでも1行に収まらなければ、名前を折り返して文の左の端にそろえ、知らせからはみ出さない", async () => {
+    await setBrowserTextSize(32);
+    fakeSyncStatus.loadFailed = true;
+    const { container } = await render(SyncStatus);
+    container.style.width = "224px";
+    await expect.element(reloadButton).toBeVisible();
+    const box = noticeBox(reloadButton.element());
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    const name = document.createRange();
+    name.selectNodeContents(reloadButton.element());
+    const lefts = [...name.getClientRects()].map((line) => line.left);
+    expect(lefts.length).toBeGreaterThan(1);
+    expect(new Set(lefts).size).toBe(1);
+    const sentence = document.createRange();
+    sentence.selectNodeContents(text().firstChild!);
+    expect(lefts[0]).toBeCloseTo(sentence.getClientRects()[0].left, 0);
   });
 
   it("サイドバーの裏に隠れている間は、Tab で選べなくする", async () => {
