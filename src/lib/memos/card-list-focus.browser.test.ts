@@ -6,7 +6,9 @@ import {
   bodyOrRow,
   cardBodyOf,
   focusCard,
+  focusCardImage,
   focusCardRow,
+  focusCardRowOrNeighborIfLost,
   focusNeighbor,
   focusNeighborRowIfLost,
   followCards,
@@ -395,6 +397,42 @@ describe("指で触る端末(スマホ)で、入力欄を選んでいなかっ�
       '<ul><li tabindex="-1"><article data-memo-id="a"><textarea readonly></textarea></article></li></ul>';
     await expect.poll(() => document.activeElement).toBe(main.querySelector("li"));
   });
+});
+
+it("カードの画像を選び、選べたかを返す(ほかのカードの画像・もうない画像は選ばない)", () => {
+  const { cards } = page(["a", "b"]);
+  const image = buttonIn(cards[0]);
+  const item = document.createElement("div");
+  item.dataset.image = "i1";
+  image.replaceWith(item);
+  item.append(image);
+  expect(focusCardImage("b", "i1")).toBe(false);
+  expect(focusCardImage("a", "i2")).toBe(false);
+  expect(focusCardImage("a", "i1")).toBe(true);
+  expect(document.activeElement).toBe(image);
+});
+
+it.each([
+  ["カードが残れば、その行", ["a", "b", "c"], 1],
+  ["カードも消えれば、隣の行", ["a", "c"], 2],
+])("選んでいる知らせのボタンが消えたら、%sを選ぶ", async (_, left, chosen) => {
+  const { cards } = page(["a", "b", "c"]);
+  const button = document.body.appendChild(document.createElement("button"));
+  button.focus();
+  focusCardRowOrNeighborIfLost("b");
+  button.remove();
+  if (!left.includes("b")) rowOf(cards[1])!.remove();
+  await expect.poll(() => document.activeElement).toBe(rowOf(cards[chosen]));
+});
+
+it("選んでいる知らせのボタンが消えたら、そのメモのカードが初めからなければ(ほかの画面にいる)、前に覚えた隣ではなく、最初のカードの行を選ぶ", async () => {
+  const { cards } = page(["a", "b", "c"]);
+  rememberNeighbor(cards[1]);
+  const button = document.body.appendChild(document.createElement("button"));
+  button.focus();
+  focusCardRowOrNeighborIfLost("none");
+  button.remove();
+  await expect.poll(() => document.activeElement).toBe(rowOf(cards[0]));
 });
 
 it("本文を選ぶ代わりの所は、入力欄を選んでよければ本文、よくなければ、そのカードの行(書く欄には行がない)", () => {

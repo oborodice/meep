@@ -1,6 +1,6 @@
 <script lang="ts">
   import LiveRegion from "../ui/LiveRegion.svelte";
-  import UndoNotice from "../ui/UndoNotice.svelte";
+  import UndoNotice, { focusRedrawn } from "../ui/UndoNotice.svelte";
   import { tick } from "svelte";
   import { memoName } from "./card/memo-name";
   import { announce } from "../ui/Announcer.svelte";
@@ -36,11 +36,15 @@
 
   // 「元に戻す」を選んだまま、押さずに知らせが消えるなら(ほかの端末・タブで戻された・消された)、
   // 削除したカードの隣の行を選ぶ(消えたボタンから、選択がページの頭に落ちないように)。選んでいたかは、消す前(画面を書き換える前)に確かめる。
-  // 続けて入れて出し直すときは、新しい「元に戻す」を選ぶため、何もしない
+  // 続けて入れて出し直すときは、新しい「元に戻す」を選び直す
   let button = $state<HTMLButtonElement>();
   $effect.pre(() => {
-    if (memos.justTrashed !== null) return;
-    if (!pressed && button && document.activeElement === button) focusNeighborRowIfLost();
+    const selected = button !== undefined && document.activeElement === button;
+    if (memos.justTrashed !== null) {
+      if (selected) void focusRedrawn(() => button);
+      return;
+    }
+    if (!pressed && selected) focusNeighborRowIfLost();
     pressed = false;
   });
 
@@ -55,7 +59,9 @@
 <!-- ゴミ箱に入れた直後だけ、画面の下に重ねて出す(重ねる囲みは Notices.svelte)。押せばゴミ箱から戻す(数秒で消える。その後もゴミ箱から戻せる)。
      続けて入れたときは、メモごとに出し直し、新しく入れたことが分かるようにする(ここで戻せるのは直前の1つだけ)。
      動きを減らす設定の端末では、動かさずに出す。出し直すのは囲みの中の知らせで、読み上げの囲みは置いたままにする。
-     出たら「元に戻す」を選ぶ(削除したカードのボタンは消えるため。キーボードでも、すぐ戻せるように。card-list-focus.ts) -->
+     出たら「元に戻す」を選ぶ(削除したカードのボタンは消えるため。キーボードでも、すぐ戻せるように。card-list-focus.ts)。
+     ただし、画像を外して空になったメモから離れて出たときは、離れた先を選んだままにする(memos.svelte.ts の trashEmptied)。
+     data-undo-trash: 空にしたほかのカードを選んだまま押しに来ても、押し終えるまでは、そのカードから離れたとみなさない(card-focus.svelte.ts) -->
 <LiveRegion shown={memos.justTrashed !== null}>
   {#key memos.justTrashed}
     <UndoNotice
@@ -63,10 +69,14 @@
       covered={actionsCovered}
       hold={memos.holdUndo}
       release={memos.releaseUndo}
+      holdWhileTyping={!memos.undoTakesFocus}
       onclick={undo}
       {onkeydown}
       bind:button
-      {@attach (element) => element.focus({ preventScroll: true })}
+      data-undo-trash
+      {@attach (element) => {
+        if (memos.undoTakesFocus) element.focus({ preventScroll: true });
+      }}
     />
   {/key}
 </LiveRegion>

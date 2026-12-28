@@ -18,7 +18,9 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 - The composer: empty, with text, with images (`files.attach(app.composer(tab), ["public/pwa-512.png"])`), while an image is made smaller (`failures.slowDown(tab)`), with a file that isn't an image (`package.json`), with more images than fit, and with a text that is too long (`"あ".repeat(100_001)`).
 - A card: not chosen, chosen, with a long text folded and open, with a link and the cursor in it, with one, four and five images, chosen with images, too long, and emptied and left.
 - A card whose images can't be read: `failures.answerWith(device, "**/api/app/images/**", 500)` on a new device, before signing in.
-- Just after deleting: the notice with the undo button, reached, used, closed with Esc, and left until it goes.
+- Just after deleting: the notice with the undo button, reached, used, left with Esc, and left until it goes.
+- Just after removing an image from a card, by mouse and by keyboard: the notice with the undo button, after one image and after several; reached, used, left with Esc, and left until it goes.
+- The same after removing the only content of a memo; then leave the emptied card, once while the notice shows and once after it has gone.
 - The trash: empty, with memos and images, restoring, and the question before deleting for good.
 
 ## Categories

@@ -162,6 +162,21 @@ it.each([
   },
 );
 
+it("外した画像の取り消しも出し、メモの取り消しをその下に積む", async () => {
+  fakeMemos.removedImages = { memoId: "a", ids: ["i1"] };
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  // 出ていない、メモの取り消しの分の空きは作らない
+  expect(stack().offsetHeight).toBe(noticeBox(undoButton.element()).offsetHeight);
+  fakeMemos.justTrashed = "x";
+  await expect.element(undoButton.nth(1)).toBeVisible();
+  const [image, trashed] = [0, 1].map((i) => noticeBox(undoButton.nth(i).element()));
+  expect(image.textContent).toContain("画像を削除しました。");
+  expect(image.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    trashed.getBoundingClientRect().top,
+  );
+});
+
 it("どの知らせも、出るたびに動く(読み上げの囲みは置いたままのため、知らせを積む枠の動きは囲みには任せられない)", async () => {
   await normalSpeedAnimations();
   const running = (await showAll()).map((box) =>
@@ -203,13 +218,14 @@ it("画面が古い間は、取り消しを操作できなくし、同期の知�
   await render(NoticesWithSpace);
   typedMemoGoes();
   fakeMemos.justTrashed = "x";
+  fakeMemos.removedImages = { memoId: "a", ids: ["i1"] };
   await userEvent.click(closeButton);
   tellNotAttached("a", "「旅行」")("理由。");
   await userEvent.click(closeButton);
   const updateButton = page.getByRole("button", { name: "更新する" });
   await expect.element(updateButton).toBeVisible();
   expect(isInert(updateButton.element())).toBe(false);
-  expect(isInert(undoButton.element())).toBe(true);
+  expect(undoButton.all().map((button) => isInert(button.element()))).toEqual([true, true]);
 });
 
 it("押したボタンが消える操作の読み上げも、ここで読む(消える所の外に置き、引き出している間も読まれるように)", async () => {

@@ -31,7 +31,7 @@
     memoId: string;
     images: readonly MemoImage[];
     name: string;
-    onremove?: (id: string) => void;
+    onremove?: (id: string, byKeyboard: boolean) => void;
   } = $props();
 
   const overflow = $derived(!onremove && images.length > THUMBNAIL_SLOTS);
@@ -137,7 +137,10 @@
           <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
           {@render openButton(i, `${name}の画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
           {#if onremove}
-            <ImageRemoveButton position={i + 1} onremove={() => onremove(image.id)} />
+            <ImageRemoveButton
+              position={i + 1}
+              onremove={(byKeyboard) => onremove(image.id, byKeyboard)}
+            />
             <ThumbnailDownloadButton position={i + 1} ondownload={() => download(image.id)} />
           {/if}
         </li>

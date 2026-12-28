@@ -255,7 +255,7 @@ describe("外せるとき(カードを選んでいる間)", () => {
     const onremove = vi.fn();
     await render(CardThumbnails, { memoId: MEMO_ID, name: NAME, images: images(3), onremove });
     await userEvent.click(page.getByRole("button", { name: "画像2を削除" }));
-    expect(onremove).toHaveBeenCalledExactlyOnceWith("i1");
+    expect(onremove).toHaveBeenCalledExactlyOnceWith("i1", false);
   });
 
   it("「+N」を選んでいる間に全部並べ直したら(カードを選んだ)、その枠の画像のボタンを選ぶ(「+N」が消えて、選択が落ちないように)", async () => {
@@ -295,7 +295,7 @@ describe("外せるとき(カードを選んでいる間)", () => {
       .element(list.getByRole("img", { name: "画像2を読み込めませんでした" }))
       .toBeInTheDocument();
     await userEvent.click(page.getByRole("button", { name: "画像2を削除" }));
-    expect(onremove).toHaveBeenCalledExactlyOnceWith("i1");
+    expect(onremove).toHaveBeenCalledExactlyOnceWith("i1", false);
   });
 
   it("外せないとき(onremove を渡さない)は、「×」もダウンロードも出さない", async () => {

@@ -278,6 +278,8 @@ async function receive(): Promise<boolean> {
     await sending;
     if (!(await receivePages())) return false;
     await takeUpUnsaved();
+    // 残した本文を重ねた後に外す(重ねていない本文がある間は、外すのを待つため、先に呼ぶと、次に受け取るまで画像が残る)
+    await memos.finishRemoval();
     syncStatus.received();
     // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
     if (retryImagesOnPull) {

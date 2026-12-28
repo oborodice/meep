@@ -119,6 +119,10 @@
   const attachHere = (files: File[]) => void attachments.add(files);
   attachToShown = attachHere;
   const attach = (files: File[]) => attachToShown(files);
+  function removeImage(i: number) {
+    attachments.remove(i);
+    announce("画像を削除しました。");
+  }
   // 書く欄の全体に、画像のファイルを落として付ける
   const dropZone = new DropZone(attach);
 
@@ -207,7 +211,7 @@
                 i,
               )}
           ></button>
-          <ImageRemoveButton position={i + 1} onremove={() => attachments.remove(i)} />
+          <ImageRemoveButton position={i + 1} onremove={() => removeImage(i)} />
         </li>
       {/each}
     </ul>

@@ -25,6 +25,7 @@ import { formatMemoTime } from "./memo-time";
 import { memos as realMemos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { focusCardRow, rememberNeighbor } from "../card-list-focus";
+import { focusUndoRemove } from "../UndoRemoveImages.svelte";
 import { queuedDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
@@ -46,6 +47,7 @@ vi.mock("../memos.svelte", () => ({
     imageCount: vi.fn(),
     addImages: vi.fn(() => 0),
     removeImage: vi.fn(),
+    trashEmptied: vi.fn(() => false),
     focusBody: vi.fn(),
     blurBody: vi.fn(),
     arrivedBody: vi.fn(),
@@ -87,6 +89,9 @@ const memos = realMemos as Omit<typeof realMemos, "list" | "trashed"> & {
   list: Memo[];
   trashed: Memo[];
 };
+
+// キーボードで画像を外した後に、画面の下の「元に戻す」を選ぶこと(UndoRemoveImages のテストで確かめている)
+vi.mock("../UndoRemoveImages.svelte", () => ({ focusUndoRemove: vi.fn() }));
 
 // 読み上げに伝えること。本物のまま、何を伝えたかも確かめる
 vi.mock("../../ui/Announcer.svelte", async (importOriginal) => {
@@ -670,9 +675,10 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(removeButton(2));
     expect(memos.removeImage).toHaveBeenCalledExactlyOnceWith(ID, "i2");
     await expect.element(input).toHaveFocus();
+    expect(focusUndoRemove).not.toHaveBeenCalled();
   });
 
-  it("キーボードで「×」を押して外したら、隣の画像の「×」、なくなったら本文を選ぶ(選んだままで、続けて外せる)", async () => {
+  it("キーボードで「×」を押して外したら、隣の画像の「×」、なくなったら本文を選び(「元に戻す」から戻る所)、その後に「元に戻す」を選ぶ", async () => {
     await shown("本文", { images: [memoImage("i1"), memoImage("i2")] });
     await userEvent.click(input);
     removeButton(1).element().focus();
@@ -682,15 +688,41 @@ describe("画像を付ける・外す", () => {
     await userEvent.keyboard("{Enter}");
     await expect.element(input).toHaveFocus();
     expect(memos.removeImage).toHaveBeenCalledTimes(2);
+    expect(focusUndoRemove).toHaveBeenCalledTimes(2);
   });
 
-  it("本文が空で最後の画像を外しても、カードの中にいる間は消さず、離れたら消す", async () => {
+  it("画像を外して空になったメモは、離れたら、画像ごとゴミ箱に入れる(完全には消さない)", async () => {
+    vi.mocked(memos.trashEmptied).mockReturnValueOnce(true);
     await shown("", { images: [memoImage("i1")] });
     await userEvent.click(input);
     await userEvent.click(removeButton(1));
-    expect(memos.deleteForever).not.toHaveBeenCalled();
+    // カードの中にいる間は、そのまま
+    expect(memos.trashEmptied).not.toHaveBeenCalled();
     await leave();
-    expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    // 出た「元に戻す」から Esc で離れたときのため、先に隣を覚えておく
+    expect(rememberNeighbor).toHaveBeenCalledExactlyOnceWith(textarea());
+    expect(memos.trashEmptied).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+    // ゴミ箱に移動したことは、画面の下の知らせが伝える(削除したとは言わない)
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it("画像を外して空になったメモに、差し替える画像を付けられなかったら、ゴミ箱に入れたメモの名前で、そう伝える", async () => {
+    const { promise, reject } = heldImage();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    await shown("", { images: [memoImage("i1")] });
+    vi.mocked(memos.trashEmptied).mockImplementationOnce(() => {
+      memos.trashed = [makeMemo(ID, "", { images: [memoImage("i1")] })];
+      return true;
+    });
+    await userEvent.click(input);
+    await userEvent.click(removeButton(1));
+    await userEvent.upload(fileInput, [imageFile("b.heic")]);
+    await leave();
+    reject(new UnreadableImageError());
+    await expect
+      .poll(() => told)
+      .toHaveBeenCalledExactlyOnceWith(ID, "画像だけのメモ", expect.stringContaining("b.heic"));
   });
 
   it("スマホでは、キーボードで最後の画像を外したら、「画像を添付」を選ぶ(カードから離れず、差し替えられるように)", async () => {

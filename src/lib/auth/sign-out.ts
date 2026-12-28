@@ -61,9 +61,9 @@ async function countUnsent({ send }: { send: boolean }): Promise<Unsent | undefi
   // 書けなかった書き込み(メモ・カテゴリ・書きかけ)は、送信待ちにもないため、送れていないものとして足して数える
   const failedWrites = await memos.saveAllTabs();
   if (send) {
-    // 閉じたタブが保存し終えずに残した文字は、受け取った後に重なる(ほかの端末の新しい文字を戻さないように)ため、もう一度送る
-    const hasUnsaved = (await getUnsaved()).length > 0;
-    if ((await syncNow()) === "done" && hasUnsaved) await syncNow();
+    // 閉じたタブが保存し終えずに残した文字と、閉じる前に外した画像は、受け取った後に、重なる・外れる(ほかの端末の新しい変更を戻さないように)ため、もう一度送る
+    const sendsAgain = (await getUnsaved()).length > 0 || memos.removalWaits;
+    if ((await syncNow()) === "done" && sendsAgain) await syncNow();
   }
   const outbox = await getOutbox();
   const drafts = await getDrafts();

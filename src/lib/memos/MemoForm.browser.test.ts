@@ -474,6 +474,16 @@ describe("画像を添付", () => {
     expect(await addedNames()).toEqual(["a", "c"]);
   });
 
+  it("画像を外したら、読み上げに伝える(隣の「×」に移ると、番号が詰まって同じ名前を読み、何も起きなかったように聞こえるため)。続けて外しても、また伝える", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await render(Announcer);
+    await userEvent.upload(fileInput, [await png("a"), await png("b")]);
+    const remove = () => userEvent.click(page.getByRole("button", { name: "画像1を削除" }));
+    await expectAnnounced("画像を削除しました。", remove);
+    await expectAnnounced("画像を削除しました。", remove);
+  });
+
   it("キーボードで「×」を押して外したら、隣の画像の「×」、なくなったら入力欄を選ぶ(続けて外せるように)", async () => {
     resizeQuickly();
     await render(MemoForm);

@@ -8,7 +8,7 @@ The table crosses what a person does with what goes wrong. Each cell names the i
 | Edit its text                    | N1–N7    | R1–R4              | H1, H2, H5     | T1–T3       | D1, D2, D8     | V1–V5       | S1–S3, S6      |
 | Move to the trash, undo, restore | N1–N5    | R1–R4              | H2, H5         | T1, T3      | D1, D3, D6     | V1–V3       | S1–S3, S6      |
 | Delete for good                  | N1–N5    | R1–R4              | H2, H5         | T3          | D3             | V1–V3       | S1–S3, S6      |
-| Attach or remove an image        | N1–N7    | R1–R5              | H2, H4, H5     | T1          | D2, D3, D5     | V1–V5       | S1–S3, S6      |
+| Attach or remove an image        | N1–N7    | R1–R5              | H2, H4, H5     | T1–T3       | D2, D3, D5     | V1–V5       | S1–S3, S6      |
 | Add or rename a category         | N1–N5    | R1–R4              | H1, H2, H5     | T1–T3       | D2, D4         | V1–V3       | S1–S3, S6      |
 | Delete a category                | N1–N5    | R1–R4              | H2, H5         | T3          | D4             | V1–V3       | S1–S3, S6      |
 | Receive changes, show an image   | N8, N9   | R6                 | H3, H6         | T4, T5      | D5–D11         | V1–V3       | S1, S2, S4, S5 |
@@ -43,7 +43,7 @@ The answer lost, the same change from two places, or a request that arrives afte
 
 ## Closed halfway
 
-A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is locked. `src/lib/memos/memos.svelte.ts`, `src/lib/memos/drafts.svelte.ts`, `src/lib/storage/`, `src/lib/auth/sign-out.ts`.
+A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is locked. `src/lib/memos/memos.svelte.ts`, `src/lib/memos/removed-images.svelte.ts`, `src/lib/memos/drafts.svelte.ts`, `src/lib/storage/`, `src/lib/auth/sign-out.ts`.
 
 - **H1**: For each place where a person types (the composer, a card, a category's name), say how much is lost at most when the tab is closed, reloaded, put in the background and dropped there, or crashes. Text and images in the composer count too: they are saved with every change, but a write waits while received memos are being stored. Don't take it for granted that a write begun as the page goes is finished: [`leave-while-typing.ts`](trying-out.md#leaving-while-typing) tries it. Compare with which events [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) promises.
 - **H2**: What belongs together is written together: the thing and its place in the outbox, a memo and its images, a category and the memos in it. Find every operation that takes more than one write, stop between them, and say what is left.

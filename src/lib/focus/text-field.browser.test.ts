@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { fakeTouchPointer } from "../../test/touch";
-import { mayFocusTextField } from "./text-field";
+import { mayFocusTextField, screenKeyboardShown } from "./text-field";
 
 // マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
 vi.mock("./pointer", { spy: true });
@@ -43,4 +43,13 @@ it.each([
 it("指で触る端末で、どこも選んでいなければ、選ばない", () => {
   fakeTouchPointer();
   expect(mayFocusTextField()).toBe(false);
+});
+
+it("画面のキーボードが出ているとみなすのは、指で触る端末で、入力欄を選んでいるときだけ", () => {
+  focused("<textarea></textarea>");
+  expect(screenKeyboardShown()).toBe(false);
+  fakeTouchPointer();
+  expect(screenKeyboardShown()).toBe(true);
+  focused("<button>押す</button>");
+  expect(screenKeyboardShown()).toBe(false);
 });

@@ -2,6 +2,7 @@ import { deleteDB } from "idb";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { API_TIMEOUT_MS, type CategoriesResponse, type MemosResponse } from "#shared/api";
 import { silenceErrors } from "#shared/test/console";
+import { memoImage } from "#shared/test/memo";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
@@ -422,6 +423,87 @@ describe("受け取る", () => {
     pulling.open();
     await paused;
     expect(pulls(sent.requests())).toHaveLength(1);
+  });
+
+  it("閉じる前に外した画像は、受け取り終えてから外す。その間にほかの端末で付いた画像は残す", async () => {
+    const [i1, i2, added] = ["i1", "i2", "added"].map(memoImage);
+    const { syncNow, memos, getMemo, helpers } = await load();
+    const sent = server(
+      answers(204, { memos: [{ ...helpers.remoteMemo("a"), images: [i1, i2, added] }], seq: 1 }),
+    );
+    await helpers.saveMemoSent({ ...helpers.memo("a"), images: [i1, i2] });
+    localStorage.setItem("meep:removed-images", JSON.stringify({ memoId: "a", ids: ["i2"] }));
+    await memos.load();
+    expect(sends(sent.requests())).toEqual([]);
+    await syncNow();
+    await idle();
+    expect((await getMemo("a"))!.images).toEqual([i1, added]);
+  });
+
+  describe("画像を外した後の本文を、保存し終えずに閉じて、時間がたってから開いたとき", () => {
+    // 外した画像(i1)が付いたままのメモ(本文は body)と、保存し終えなかった本文(text)がある。
+    // leftBy: 本文を残したのが、この画面を開く前に閉じた画面か、開いた後に閉じたほかのタブか
+    async function reopened(body: string, text: string, leftBy: "前の画面" | "ほかのタブ") {
+      const loaded = await load();
+      const { memos, helpers, keepUnsaved } = loaded;
+      server(answers());
+      await helpers.saveMemoSent({ ...helpers.memo("a", body), images: [memoImage("i1")] });
+      localStorage.setItem("meep:removed-images", JSON.stringify({ memoId: "a", ids: ["i1"] }));
+      const keep = () => keepUnsaved({ store: "memos", id: "a", text, updatedAt: 1 });
+      // 重ねずに残る、ほかのメモの文字と、取り違えないかも見る
+      await helpers.saveMemoSent(helpers.memo("0"));
+      memos.useCard("0");
+      keepUnsaved({ store: "memos", id: "0", text: "ほかのメモの文字", updatedAt: 1 });
+      vi.setSystemTime(2 * MINUTE_MS);
+      if (leftBy === "前の画面") keep();
+      await memos.load();
+      if (leftBy === "ほかのタブ") keep();
+      const stored = async () => {
+        await idle();
+        const { body, images } = (await loaded.getMemo("a"))!;
+        return [body, images.map(({ id }) => id)];
+      };
+      const shown = () => memos.list.find(({ id }) => id === "a")!.images.map(({ id }) => id);
+      return { ...loaded, stored, shown };
+    }
+
+    it("画像だけだったメモに書いていれば、画像を隠したまま待ち、本文だけのメモにする", async () => {
+      const { syncNow, stored, shown } = await reopened("", "書いた", "前の画面");
+      expect(shown()).toEqual([]);
+      await syncNow();
+      expect(await stored()).toEqual(["書いた", []]);
+    });
+
+    it.each([
+      ["本文のあるメモの本文", "前の画面", "本文"],
+      ["本文のあるメモの本文", "ほかのタブ", "本文"],
+      ["画像だけだったメモに書いた本文", "前の画面", ""],
+    ] as const)(
+      "%sを消していれば、中身がその画像だけになるため、付けたままにする(閉じたのは%s)",
+      async (_, leftBy, body) => {
+        const { syncNow, stored, shown } = await reopened(body, "", leftBy);
+        await syncNow();
+        expect(await stored()).toEqual(["", ["i1"]]);
+        expect(shown()).toEqual(["i1"]);
+      },
+    );
+
+    it.each(["前の画面", "ほかのタブ"] as const)(
+      "本文を消していて、カードを使っている間に受け取っても、画像を失わない(閉じたのは%s)",
+      async (leftBy) => {
+        const { syncNow, memos, stored } = await reopened("本文", "", leftBy);
+        const release = memos.useCard("a");
+        await idle();
+        await syncNow();
+        expect(await stored()).toEqual(["本文", ["i1"]]);
+        // 本文が、前の画面のものなら外すのをやめていて、後から残されたものなら、重なるまで待っている
+        expect(memos.removalWaits).toBe(leftBy === "ほかのタブ");
+        release();
+        await idle();
+        await syncNow();
+        expect(await stored()).toEqual(["", ["i1"]]);
+      },
+    );
   });
 
   describe("何ページにも分かれているとき", () => {

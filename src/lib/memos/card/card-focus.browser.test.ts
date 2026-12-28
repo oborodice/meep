@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import FocusedCard from "../../../test/FocusedCard.svelte";
+import { allowFocusLoss } from "../../../test/focus-guard";
 import { queuedDone } from "../../../test/wait";
 import { CardFocus } from "./card-focus.svelte";
 
@@ -61,6 +62,79 @@ it("カードの中で選択が移っても(本文からボタンへ)、離れ�
   await queuedDone();
   expect(focus.selected).toBe(true);
   expect(onleave).not.toHaveBeenCalled();
+});
+
+it("カードの画像を外して出た「元に戻す」へ移っても、離れたとはみなさない。そこからほかへ移るか、ほかのメモのものなら、離れたとみなす", async () => {
+  const { card, focus, onleave, textarea, outside } = place();
+  card.dataset.memoId = "a";
+  const undo = document.body.appendChild(document.createElement("button"));
+  onTestFinished(() => undo.remove());
+  undo.dataset.undoRemoved = "a";
+  textarea.focus();
+  undo.focus();
+  await queuedDone();
+  expect(focus.selected).toBe(true);
+  outside.focus();
+  await queuedDone();
+  expect(focus.selected).toBe(false);
+  expect(onleave).toHaveBeenCalledOnce();
+
+  undo.dataset.undoRemoved = "b";
+  textarea.focus();
+  undo.focus();
+  await queuedDone();
+  expect(focus.selected).toBe(false);
+});
+
+it("削除したほかのメモの「元に戻す」へ移っても、押し終えてほかを選ぶまでは、離れたとはみなさない(空のカードが先に消えて、知らせが替わらないように)", async () => {
+  const { focus, onleave, textarea, outside } = place();
+  const undo = document.body.appendChild(document.createElement("button"));
+  onTestFinished(() => undo.remove());
+  undo.dataset.undoTrash = "";
+  textarea.focus();
+  undo.focus();
+  await queuedDone();
+  expect(focus.selected).toBe(true);
+  outside.focus();
+  await queuedDone();
+  expect(onleave).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ["カードの画像を外して出た", "undoRemoved"],
+  ["削除したほかのメモの", "undoTrash"],
+] as const)(
+  "%s「元に戻す」を選んだまま画面を閉じたら、カードの中を選んでいたときと同じく、離れたと知らせる",
+  (_, mark) => {
+    const { card, onleave, textarea } = place();
+    card.dataset.memoId = "a";
+    const undo = document.body.appendChild(document.createElement("button"));
+    onTestFinished(() => undo.remove());
+    undo.dataset[mark] = "a";
+    textarea.focus();
+    undo.focus();
+    closePage();
+    expect(onleave).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([
+  ["どこも選ばずに離れたら(何もない所を押した等)、離れたとみなす", false],
+  ["押して消えたら、離れたとはみなさない(戻した画像を選び直すため)", true],
+])("カードの画像を外して出た「元に戻す」から、%s", async (_, pressed) => {
+  const { card, onleave, textarea } = place();
+  card.dataset.memoId = "a";
+  const undo = document.body.appendChild(document.createElement("button"));
+  undo.dataset.undoRemoved = "a";
+  textarea.focus();
+  undo.focus();
+  await queuedDone();
+  if (pressed) allowFocusLoss();
+  undo.blur();
+  if (pressed) undo.remove();
+  await queuedDone();
+  undo.remove();
+  expect(onleave).toHaveBeenCalledTimes(pressed ? 0 : 1);
 });
 
 describe("カードの行に選択が移ったとき", () => {

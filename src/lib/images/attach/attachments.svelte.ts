@@ -28,7 +28,7 @@ export class Attachments {
   // 足す順番を待っている・縮めている呼び出しの数と、最後の呼び出し(次はその後に縮める)
   #pending = 0;
   #last: Promise<void> = Promise.resolve();
-  // 縮め始めてから(途中に足した分も合わせて)付けられた枚数。取り出した・外した後も、次に縮め始めるまで残す(外したことは、別に読み上げる。ImageRemoveButton.svelte)
+  // 縮め始めてから(途中に足した分も合わせて)付けられた枚数。取り出した・外した後も、次に縮め始めるまで残す(外したことは、別に伝える。MemoForm.svelte・UndoRemoveImages.svelte)
   #added = $state(0);
   // 付けられなかった画像の知らせ(縮めていないときに次に選ぶか、空にするまで出す)
   #errors = $state<string[]>([]);
