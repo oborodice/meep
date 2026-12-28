@@ -54,6 +54,7 @@ Now read why the change is as it is: run the script of step 1 again with `--deci
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
 - Something the description claims and the change doesn't do is a finding.
+- When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues): is its sentence wide enough, and is a place missing? Without one, search yourself.
 
 ## 4. Report
 
