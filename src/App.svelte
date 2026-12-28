@@ -20,6 +20,7 @@
   import { reserveBottom } from "./lib/focus/scroll-padding";
   import { focusIfLost } from "./lib/focus/lost-focus";
   import { lastInputWasPointer } from "./lib/focus/input-modality";
+  import { bodyOrRow } from "./lib/memos/card-list-focus";
   import { ignoreHeldEnter } from "./lib/held-enter";
   import { categories } from "./lib/categories/categories.svelte";
   import { untrack } from "svelte";
@@ -52,7 +53,7 @@
   // 一度出したら、401 でサインインが要る間も消さずに隠しておく(カーソル・取り消しの履歴・縮めている画像を失わないように)
   let appShown = $state(!session.signInRequired);
   // 401 でサインイン画面に切り替わったときに選んでいた所(サインインし直したら、そこに戻す)
-  let focusedBefore: Element | null = null;
+  let focusedBefore: HTMLElement | null = null;
   // 隠す前に、開いている確かめの画面・大きく見る画面(モーダルの dialog)を閉じる。隠しても開いたままだと、
   // サインイン画面まで操作できなくなるため。閉じると選択が開いた所に戻るので、その後に選んでいる所を覚える
   $effect.pre(() => {
@@ -60,14 +61,22 @@
     untrack(() => {
       for (const dialog of document.querySelectorAll("dialog[open]"))
         (dialog as HTMLDialogElement).close();
-      focusedBefore = document.activeElement;
+      const active = document.activeElement;
+      focusedBefore = active instanceof HTMLElement && active !== document.body ? active : null;
     });
+  });
+  // ほかのタブでサインインして切り替わったら、初めてできる書く欄も選ばない(下の、選んでいた所に戻すときと同じ理由)。
+  // 書く欄を作る前に決める
+  $effect.pre(() => {
+    if (!session.signInRequired && session.signedInByOtherTab) focusForm = false;
   });
   // サインインしたら、401 の前に選んでいた所に戻す。なければ(初めてのサインイン・ページの頭だった)、いつもの画面の見出し
   // (今の画面の名前)を選ぶ。押したサインインのボタンは画面ごと消え、選択がページの頭に落ちるため。
   // 書く欄にはしない。書く欄を選ぶのはマウスが主の端末だけ(スマホではキーボードが出て邪魔なため。MemoForm.svelte)で、
   // 書く欄のない画面(ゴミ箱)もあるため。見出しなら、読み上げでもどの画面に戻ったかが分かる。
-  // 書く欄が選ばれたとき(初めてのサインインの PC)は、そのままにする(書く欄の選択は、画面ができてから動くため、それを待つ)
+  // 書く欄が選ばれたとき(初めてのサインインの PC)は、そのままにする(書く欄の選択は、画面ができてから動くため、それを待つ)。
+  // ほかのタブでサインインしたときは、カードの中にいたならそのカードの行、ほかは見出しを選ぶ。ここでパスフレーズを
+  // 打っている途中かもしれず、選んでいた所に戻すと、続きが本文に入って送られたり、ボタンを押したりするため
   let wasSignInRequired = session.signInRequired;
   $effect(() => {
     const required = session.signInRequired;
@@ -77,9 +86,7 @@
     appShown = true;
     const before = focusedBefore;
     focusedBefore = null;
-    void focusIfLost(() => [
-      before instanceof HTMLElement && before !== document.body ? before : null,
-    ]);
+    void focusIfLost(() => [session.signedInByOtherTab ? bodyOrRow(before, false) : before]);
   });
 
   // 401 でサインイン画面を出している間は、タブの題をアプリ名だけにし、サインインし直したら戻す

@@ -897,6 +897,45 @@ describe("サインイン画面との切り替えで、選んでいる場所", (
     fakeSession.signInRequired = false;
     await expect.element(memoInput).toHaveFocus();
   });
+
+  // ここで打っている途中のパスフレーズの続きが、メモに入ったり、ボタンを押したりしないように
+  describe("ほかのタブでサインインして戻ったとき", () => {
+    const allMemos = page.getByRole("heading", { level: 1, name: "全てのメモ" });
+
+    // サインインが要るようにし、パスフレーズを打っている途中で、ほかのタブでサインインする
+    async function signInElsewhereWhileTyping() {
+      fakeSession.signInRequired = true;
+      await signInForm.click();
+      await userEvent.keyboard("pass");
+      Object.assign(fakeSession, { signedInByOtherTab: true, signInRequired: false });
+    }
+
+    it.each([
+      ["本文", () => memoCards],
+      ["ボタン", () => page.getByRole("button", { name: "「メモA」を削除" })],
+    ])("カードの%sを選んでいたなら、そのカードの行を選ぶ", async (_, before) => {
+      fakeMemos.list = [memo("a", "メモA")];
+      await render(App);
+      await memoCards.click();
+      (before().element() as HTMLElement).focus();
+      await signInElsewhereWhileTyping();
+      await expect.poll(() => document.activeElement).toBe(memoCards.element().closest("li"));
+    });
+
+    it("書く欄を選んでいたなら、書く欄ではなく、今の画面の見出しを選ぶ", async () => {
+      await render(App);
+      await memoInput.click();
+      await signInElsewhereWhileTyping();
+      await expect.element(allMemos).toHaveFocus();
+    });
+
+    it("開いたときからサインイン画面だったなら、初めて出す書く欄は選ばず(PC)、今の画面の見出しを選ぶ", async () => {
+      fakeSession.signInRequired = true;
+      await render(App);
+      await signInElsewhereWhileTyping();
+      await expect.element(allMemos).toHaveFocus();
+    });
+  });
 });
 
 describe("画面を移ったときの、選んでいる場所", () => {

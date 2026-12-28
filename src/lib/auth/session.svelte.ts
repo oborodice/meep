@@ -12,27 +12,32 @@ import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 // サインインが要るかどうか。サーバが 401 を返したら立て(sync.ts)、サインインし直したら下ろす
 let signInRequired = $state(localStorage.getItem(SIGNED_IN_KEY) !== SIGNED_IN);
 
-// ほかのタブでサインインし直したときに呼ぶ(sync.ts が、止めていた同期を再開する)
+// サインイン画面を出している間に、ほかのタブでサインインしたときに呼ぶ(sync.ts が、止めていた同期を再開する)
 const signedInElsewhere: (() => void)[] = [];
 // ほかのタブでサインインした回数(sign-out.ts が、サーバに伝えた後にサインインし直されたかを見る)
 let signInsElsewhere = 0;
+// サインインが要らなくなったのが、ほかのタブのサインインのためか(App.svelte が、戻った画面で選ぶ所を決める)
+let signedInByOtherTab = false;
 // このタブでサインアウトし、読み込み直すのを待っているか(App.svelte が、サインインが切れたのと見分ける)
 let signedOutHere = false;
 
 // ほかのタブでサインアウトしたら、読み込み直す(サインアウトしたタブは、端末のデータを消してから印を消すため、
-// 読み込み直した後に、消す前のデータは出ない)。初めてサインインしたときも読み込み直す(メモの画面にする)。
+// 読み込み直した後に、消す前のデータは出ない)。
 // ほかのタブの 401 では何もしない(このタブはまだ使えるかもしれず、要るならこのタブの 401 で切り替わる)。
-// 401 の後にほかのタブでサインインし直したら、読み込み直さずにメモの画面に戻す(使っている途中のままにするため)
+// サインイン画面を出している間に、ほかのタブでサインインしたら、読み込み直さずにメモの画面にする
+// (401 の前に使っていた途中のままにし、サインアウトの後・初めてのときも、ここで打っていたパスフレーズの続きが、
+// 開き直した画面の書く欄に入らないように)
 addEventListener("storage", (e) => {
   if (e.key !== SIGNED_IN_KEY || e.newValue === EXPIRED) return;
-  if (e.newValue === SIGNED_IN) signInsElsewhere++;
-  if (e.oldValue === EXPIRED && e.newValue === SIGNED_IN) {
-    if (!signInRequired) return;
-    signInRequired = false;
-    for (const listener of signedInElsewhere) listener();
+  if (e.newValue !== SIGNED_IN) {
+    reloadPage();
     return;
   }
-  reloadPage();
+  signInsElsewhere++;
+  if (!signInRequired) return;
+  signedInByOtherTab = true;
+  signInRequired = false;
+  for (const listener of signedInElsewhere) listener();
 });
 
 // 端末に覚えておく印と、サインインが要るかを一緒に変える
@@ -79,6 +84,10 @@ export const session = {
     return signedOutHere;
   },
 
+  get signedInByOtherTab(): boolean {
+    return signedInByOtherTab;
+  },
+
   onSignedInElsewhere(listener: () => void): void {
     signedInElsewhere.push(listener);
   },
@@ -87,6 +96,7 @@ export const session = {
     try {
       const response = await api.signIn(passphrase);
       if (response.ok) {
+        signedInByOtherTab = false;
         setSignInRequired(false);
         return { kind: "ok" };
       }
