@@ -11,6 +11,7 @@ import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { imageFile, nameOf, png, resizeByName, resized } from "../../test/images";
 import { quietPeriod, REAL_RESIZE_WAIT } from "../../test/wait";
+import { overlaps } from "../../test/overlaps";
 import { spacing } from "../../test/spacing";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
@@ -25,6 +26,7 @@ import { fakeCategories, resetCategories } from "../../test/fake-categories.svel
 import { fakeDrafts, resetDrafts } from "../../test/fake-drafts.svelte";
 import { Draft } from "./draft.svelte";
 import { memo } from "#shared/test/memo";
+import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // マウスが主の端末(PC)か。開いたとき・追加したときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
@@ -795,5 +797,42 @@ describe("指で押す大きさ", () => {
   it("マウスが主の端末(PC)では、追加は低いまま(並びを詰めておく)", async () => {
     await render(MemoForm);
     expect(height(addButton.element())).toBeLessThan(touchSize());
+  });
+
+  // 書く欄の幅は、幅 320px・400px のスマホでの幅(文字が2倍なら、画面の余白も2倍の 24px ずつ)
+  it.each([272, 352])(
+    "文字を2倍にしたスマホ(書く欄の幅 %ipx)でも、下の列のボタンは、書く欄の中に収まり、重ならない",
+    async (width) => {
+      await emulateTouchScreen();
+      await setBrowserTextSize(32);
+      const { container } = await render(MemoForm);
+      container.style.width = `${width}px`;
+      const form = input.element().closest("form")!;
+      const buttons = [...form.querySelectorAll("button")].map((button) =>
+        button.getBoundingClientRect(),
+      );
+      expect(buttons).toHaveLength(4);
+      for (const [i, button] of buttons.entries()) {
+        expect(button.right).toBeLessThan(form.getBoundingClientRect().right);
+        for (const other of buttons.slice(i + 1)) expect(overlaps(button, other)).toBe(false);
+      }
+    },
+  );
+
+  it("文字を2倍にしたスマホで1行に収まらなければ、左のボタンは1行のまま、追加を次の行の右に回す", async () => {
+    await emulateTouchScreen();
+    await setBrowserTextSize(32);
+    const { container } = await render(MemoForm);
+    container.style.width = "352px";
+    const [attach, undo, redo, add] = [
+      attachButton,
+      page.getByRole("button", { name: "取り消し" }),
+      page.getByRole("button", { name: "やり直し" }),
+      addButton,
+    ].map((button) => button.element().getBoundingClientRect());
+    expect([undo.top, redo.top]).toEqual([attach.top, attach.top]);
+    expect(add.top).toBeGreaterThanOrEqual(attach.bottom);
+    const form = input.element().closest("form")!.getBoundingClientRect();
+    expect(form.right - add.right).toBeCloseTo(1 + spacing("card"), 0);
   });
 });
