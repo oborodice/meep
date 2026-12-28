@@ -34,7 +34,7 @@ Read `tree` in every state, and the markup where the tree leaves something out.
 Do each action with `announced`.
 
 - **4.1.3**: Each result, wait and failure that shows without taking the focus is announced, once, in words that make sense alone. Go through every message in the app: search for `LiveRegion`, `announce(` and `ErrorLine`, then for texts that appear without any of them.
-- **M4** (UI.md): For each live region, see when it is mounted, its role and what changes in it, and press each button that its own action removes. Look also for a region that is inside something `inert`, hidden or closed at the moment it speaks.
+- **M4** (UI.md): For each live region, see when it is mounted, its role and what changes in it, and do each action whose result can't be told from where the focus is. Look also for a region that is inside something `inert`, hidden, closed or behind a modal dialog at the moment it speaks.
 - **M5** (UI.md): Press each button that can't be used for a while again while it waits. A button that stays `disabled` can't have the focus at that moment.
 
 ## Forms and mistakes
