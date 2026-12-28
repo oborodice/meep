@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo } from "#shared/test/memo";
@@ -108,4 +108,18 @@ describe("ほかの端末・タブでゴミ箱が変わったとき", () => {
     fakeMemos.trashed = [trashed("a")];
     await expect.element(cards.nth(0)).toHaveFocus();
   });
+});
+
+it("ほかの端末・タブでゴミ箱に入ったメモが届いても、選んでいるカードは動かない", async () => {
+  const many = Array.from({ length: 30 }, (_, i) => trashed(`m${i}`));
+  fakeMemos.trashed = many;
+  await render(TrashList);
+  onTestFinished(() => window.scrollTo(0, 0));
+  await cards.nth(1).click();
+  const card = cards.nth(1).element();
+  const { top } = card.getBoundingClientRect();
+  fakeMemos.arrivals++;
+  fakeMemos.trashed = [trashed("new"), ...many];
+  await expect.element(cards.nth(0)).toHaveValue("メモnew");
+  expect(card.getBoundingClientRect().top).toBeCloseTo(top, 0);
 });

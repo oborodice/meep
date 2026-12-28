@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import type { Memo } from "#shared/memo";
@@ -85,4 +85,16 @@ it("書いているカードが、ほかの端末・タブで消されたら、�
   await expect.element(cards).toHaveValue("メモB");
   expect(fakeMemos.updateBody).not.toHaveBeenCalled();
   await expect.element(row).toHaveFocus();
+});
+
+it("ほかの端末・タブからメモが届いても、選んでいるカードは動かない", async () => {
+  const many = Array.from({ length: 30 }, (_, i) => memo(`m${i}`, `メモ${i}`));
+  const { rerender } = await show(many);
+  onTestFinished(() => window.scrollTo(0, 0));
+  await cards.nth(1).click();
+  const card = cards.nth(1).element();
+  const { top } = card.getBoundingClientRect();
+  fakeMemos.arrivals++;
+  await rerender({ list: [memo("new", "届いたメモ"), ...many] });
+  expect(card.getBoundingClientRect().top).toBeCloseTo(top, 0);
 });

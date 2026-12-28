@@ -37,6 +37,8 @@ const trashed = $derived(
 let loaded = $state(false);
 // サーバのメモを、初めから終わりまで一度でも受け取り終えたか(この端末で。受け取ったのがほかのタブでも)
 let received = $state(false);
+// ほかの端末・タブの変更を、一覧に出した回数
+let arrivals = $state(0);
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
 // 手元で変えて、まだ保存していない項目(メモの ID ごと)。保存では、この項目だけを端末に書く(putMemo)
 const changed = new Map<string, Set<MemoField>>();
@@ -331,6 +333,12 @@ export const memos = {
     return received;
   },
 
+  // ほかの端末・タブの変更を、一覧に出した回数。一覧が変わったのが、ここでの操作か、ほかからの変更かを見分けるために使う
+  // (ほかからの変更では、見ているカードを動かさない。IncrementalList.svelte)
+  get arrivals(): number {
+    return arrivals;
+  },
+
   // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する。
   // 返すのは、書けずに書き直しを待っているメモ・カテゴリ・書きかけの ID(全てのタブの分。なければ空)
   saveAllTabs(): Promise<string[]> {
@@ -576,5 +584,6 @@ export const memos = {
       if (justTrashed === memo.id && shown.trashedAt === null) clearUndo();
     }
     all = newestFirst(next.values());
+    arrivals++;
   },
 };

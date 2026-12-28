@@ -5,6 +5,7 @@ import { render } from "vitest-browser-svelte";
 import IncrementalList, { STEP } from "./IncrementalList.svelte";
 import { reserveTop } from "../focus/scroll-padding";
 import { startScreen } from "../nav/kept-place";
+import { rowInUse } from "./rows-in-view";
 import { nextFrame } from "../../test/frame";
 import { startComposing } from "../../test/ime";
 import {
@@ -42,6 +43,31 @@ beforeEach(() => {
 
 function show(list: Entry[]) {
   return render(IncrementalList<Entry>, { items: list, item });
+}
+
+// 長い一覧。奥のカードから見せると、上にも下にも出していないものがある
+const long: Entry[] = Array.from({ length: STEP * 6 }, (_, i) => ({
+  id: `e${i}`,
+  label: `項目${i}`,
+}));
+const rowOf = (label: string) =>
+  [...document.querySelectorAll("li")].find((row) => row.textContent === label);
+const topOf = (label: string) => rowOf(label)!.getBoundingClientRect().top;
+const firstRow = () => document.querySelector("li")?.textContent;
+
+// 履歴に place が残っている状態で、画面を開く
+function showAt(
+  place: { id: string; index: number; top: number },
+  list = long,
+  target: HTMLElement = document.body,
+) {
+  onTestFinished(() => {
+    history.replaceState(null, "");
+    window.scrollTo(0, 0);
+  });
+  startScreen();
+  history.replaceState({ place }, "");
+  return render(IncrementalList<Entry>, { target, props: { items: list, item, arrivals: 0 } });
 }
 
 it(`最初は、上から ${STEP} 件だけ出す`, async () => {
@@ -109,7 +135,7 @@ it("画面が縦に長く、出した分が画面に収まるうちは、スク�
   await expect.poll(count).toBe(many.length);
 });
 
-it("並べるものが変わっても(書いた・受け取った)、出している件数はそのまま", async () => {
+it("ここで書いて、並べるものが増えても、出している件数はそのまま", async () => {
   const { rerender } = await show(many);
   scrollToBottom();
   await expect.poll(count).toBe(STEP * 2);
@@ -143,32 +169,8 @@ it("行は、プログラムからは選べ、Tab ではたどらない(行の�
 });
 
 describe("前に見ていた所から見せる(戻る・進む・読み込み直し)", () => {
-  // 長い一覧。奥のカードから見せると、上にも下にも出していないものがある
-  const long: Entry[] = Array.from({ length: STEP * 6 }, (_, i) => ({
-    id: `e${i}`,
-    label: `項目${i}`,
-  }));
   const DEEP = STEP * 4;
   const TOP = 130;
-
-  // 履歴に place が残っている状態で、画面を開く
-  function showAt(
-    place: { id: string; index: number; top: number },
-    list = long,
-    target: HTMLElement = document.body,
-  ) {
-    onTestFinished(() => {
-      history.replaceState(null, "");
-      window.scrollTo(0, 0);
-    });
-    startScreen();
-    history.replaceState({ place }, "");
-    return render(IncrementalList<Entry>, { target, props: { items: list, item } });
-  }
-  const rowOf = (label: string) =>
-    [...document.querySelectorAll("li")].find((row) => row.textContent === label);
-  const topOf = (label: string) => rowOf(label)?.getBoundingClientRect().top;
-  const firstRow = () => document.querySelector("li")?.textContent;
 
   it(`そのカードを、画面の同じ高さに出す。並べるのは、前後の ${STEP} 件だけ(奥にいても、開くのが遅くならないように)`, async () => {
     await showAt({ id: `e${DEEP}`, index: DEEP, top: TOP });
@@ -563,5 +565,265 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
     expect(topOf(label)).toBeCloseTo(top, 0);
     scrollPageTo(0);
     await expect.poll(() => history.state.place).toBeUndefined();
+  });
+});
+
+describe("ほかの端末・タブの変更が出たとき(arrivals が増えたとき)", () => {
+  const list: Entry[] = Array.from({ length: STEP * 2 }, (_, i) => ({
+    id: `e${i}`,
+    label: `項目${i}`,
+  }));
+  const arrived = (n: number): Entry[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `new${i}`, label: `届いた${i}` }));
+
+  // 行の中を選ぶ(行そのものは、アプリが選ぶことがあるだけのため)
+  function focusInside(row: Element) {
+    const inside = row.firstElementChild as HTMLElement;
+    inside.tabIndex = -1;
+    inside.focus({ preventScroll: true });
+    return inside;
+  }
+
+  // 一覧の上に場所(アプリでは書く欄)を空けて並べ、scrollY だけスクロールする
+  async function showScrolled(scrollY: number) {
+    spaceAbove(0.25);
+    onTestFinished(() => history.replaceState(null, ""));
+    const { rerender } = await render(IncrementalList<Entry>, { items: list, item, arrivals: 0 });
+    scrollPageTo(scrollY);
+    return (items: Entry[], arrivals = 1) => rerender({ items, arrivals });
+  }
+
+  for (const anchoring of [true, false]) {
+    describe(`ブラウザが位置を${anchoring ? "合わせる" : "合わせない"}とき`, () => {
+      beforeEach(() => {
+        if (!anchoring) withoutScrollAnchoring();
+      });
+
+      it("見ている一番上の行は、上に届いても動かない", async () => {
+        const change = await showScrolled(1000);
+        const row = rowInUse(document.querySelector("ul")!)!.textContent;
+        const top = topOf(row);
+        await change([...arrived(3), ...list]);
+        expect(firstRow()).toBe("届いた0");
+        expect(topOf(row)).toBeCloseTo(top, 0);
+      });
+
+      it("ページの頭にいても、選んでいる行は動かない", async () => {
+        const change = await showScrolled(0);
+        focusInside(rowOf("項目1")!);
+        const top = topOf("項目1");
+        await change([...arrived(1), ...list]);
+        expect(topOf("項目1")).toBeCloseTo(top, 0);
+      });
+
+      it("使っている行が消えても、その下の行は動かない", async () => {
+        const change = await showScrolled(1000);
+        const i = list.findIndex(
+          ({ label }) => label === rowInUse(document.querySelector("ul")!)!.textContent,
+        );
+        const next = list[i + 1].label;
+        const top = topOf(next);
+        await change(list.toSpliced(i, 1));
+        expect(topOf(next)).toBeCloseTo(top, 0);
+      });
+
+      it(`一度に ${STEP} 件より多く届いても、見ている行は動かず、間を全部は並べない`, async () => {
+        const change = await showScrolled(1000);
+        const row = rowInUse(document.querySelector("ul")!)!.textContent;
+        const top = topOf(row);
+        await change([...arrived(STEP * 4), ...list]);
+        expect(topOf(row)).toBeCloseTo(top, 0);
+        expect(count()).toBeLessThan(STEP * 2);
+      });
+    });
+  }
+
+  it("一覧の終わりの方を見ていても、届いた分で押し出されて消えない", async () => {
+    const change = await showScrolled(0);
+    const row = rowOf(`項目${STEP - 1}`)!;
+    row.focus();
+    await change([...arrived(1), ...list]);
+    expect(row.isConnected).toBe(true);
+  });
+
+  it("ページの頭にいて、行を選んでいなければ、動かさずに、届いたものを一番上に見せる", async () => {
+    const change = await showScrolled(0);
+    await change([...arrived(1), ...list]);
+    expect(window.scrollY).toBe(0);
+    expect(firstRow()).toBe("届いた0");
+  });
+
+  it("一覧の上の端が見えていて、多く届いたら、間を飛ばさずに、届いたものを一番上に見せる", async () => {
+    const change = await showScrolled(10);
+    await change([...arrived(STEP * 4), ...list]);
+    expect(firstRow()).toBe("届いた0");
+    expect(window.scrollY).toBe(10);
+  });
+
+  // ほかの端末のオフラインの間のメモ等、前に書いたものは、出しているカードの間に入る
+  for (const [name, n] of [
+    ["多く", STEP - 10],
+    [`${STEP} 件より多く`, STEP * 4],
+  ] as const) {
+    it(`選んでいる行の上の、出しているカードの間に${name}入っても、その行は動かず、選んだまま`, async () => {
+      withoutScrollAnchoring();
+      const [i, top] = [STEP * 4, 100];
+      const { rerender } = await showAt({ id: `e${i}`, index: i, top });
+      const row = rowOf(`項目${i}`)!;
+      row.focus({ preventScroll: true });
+      await rerender({ items: long.toSpliced(i - 10, 0, ...arrived(n)), arrivals: 1 });
+      expect(document.activeElement).toBe(row);
+      expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
+      expect(count()).toBeLessThanOrEqual(STEP * 2);
+    });
+  }
+
+  it("見ている行の上の、出しているカードの間に多く入っても、その行は動かない(何も選んでいないとき)", async () => {
+    withoutScrollAnchoring();
+    const change = await showScrolled(1500);
+    const row = rowInUse(document.querySelector("ul")!)!;
+    const { top } = row.getBoundingClientRect();
+    await change(list.toSpliced(5, 0, ...arrived(STEP * 4)));
+    expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(count()).toBeLessThanOrEqual(STEP * 2);
+  });
+
+  it("ページの頭で、アプリが選んだ行があっても(スマホで追加した後)、動かさずに、届いたものを一番上に見せる", async () => {
+    const change = await showScrolled(0);
+    rowOf("項目0")!.focus();
+    await change([...arrived(1), ...list]);
+    expect(window.scrollY).toBe(0);
+  });
+
+  it("続きを足した後に、見ている行の下がまとめて消えても、その行は動かない", async () => {
+    withoutScrollAnchoring();
+    spaceAbove(0.25);
+    const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    const label = `項目${STEP + 20}`;
+    scrollPageTo(topOf(label) + window.scrollY - 5);
+    const top = topOf(label);
+    await rerender({ items: long.toSpliced(STEP + 22, STEP - 22), arrivals: 1 });
+    expect(topOf(label)).toBeCloseTo(top, 0);
+  });
+
+  it("見ている行の下に多く入っても、間を全部は並べない", async () => {
+    const change = await showScrolled(300);
+    await change(list.toSpliced(20, 0, ...arrived(STEP * 6)));
+    expect(count()).toBeLessThanOrEqual(STEP * 2);
+  });
+
+  it("ページの頭にいて、間に多く入ったら、一番上から並べ、間を全部は並べない", async () => {
+    const change = await showScrolled(0);
+    await change(list.toSpliced(5, 0, ...arrived(STEP * 6)));
+    expect(firstRow()).toBe("項目0");
+    expect(count()).toBeLessThanOrEqual(STEP * 2);
+  });
+
+  it("出しているものが全て入れ替わったら、一番上から並べる", async () => {
+    const change = await showScrolled(1000);
+    await change(arrived(STEP * 2));
+    expect(firstRow()).toBe("届いた0");
+  });
+
+  it("画面の外で画像を縮めている途中のカードは、間に多く入っても消えない(消すと、画像が付かないため)", async () => {
+    const change = await showScrolled(1500);
+    const row = rowOf("項目2")!;
+    row.firstElementChild!.setAttribute("data-resizing", "true");
+    await change(list.toSpliced(5, 0, ...arrived(STEP * 2)));
+    expect(row.isConnected).toBe(true);
+  });
+
+  it("ページの頭にいて届いても、最後の方で画像を縮めている途中のカードは消えない", async () => {
+    const change = await showScrolled(0);
+    const row = rowOf(`項目${STEP - 1}`)!;
+    row.firstElementChild!.setAttribute("data-resizing", "true");
+    await change([...arrived(1), ...list]);
+    expect(row.isConnected).toBe(true);
+    await change([...arrived(STEP * 2), ...list], 2);
+    expect(row.isConnected).toBe(true);
+  });
+
+  it("一覧の上の端が見えていて、多く届いても、選んでいる行は動かず、選んだまま", async () => {
+    const change = await showScrolled(0);
+    const row = rowOf("項目1")!;
+    const inside = focusInside(row);
+    const { top } = row.getBoundingClientRect();
+    await change([...arrived(STEP * 4), ...list]);
+    // 上の印が近ければ、足し始める間を置く
+    await quietPeriod();
+    expect(document.activeElement).toBe(inside);
+    expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
+  });
+
+  it("少ないとき、届いた後にここで足しても、最後のものが押し出されて消えない", async () => {
+    const few = long.slice(0, 3);
+    const { rerender } = await render(IncrementalList<Entry>, { items: few, item, arrivals: 0 });
+    const received = [...arrived(1), ...few];
+    await rerender({ items: received, arrivals: 1 });
+    const last = rowOf("項目2")!;
+    await rerender({ items: [{ id: "mine", label: "書いた" }, ...received], arrivals: 1 });
+    expect(last.isConnected).toBe(true);
+    expect(count()).toBe(5);
+  });
+
+  it("動かさなくてよい変更では、進んでいる途中のスクロールを止めない", async () => {
+    const change = await showScrolled(100);
+    window.scrollTo({ top: 1500, behavior: "smooth" });
+    await nextFrame();
+    await change([...list]);
+    await expect.poll(() => window.scrollY).toBe(1500);
+  });
+
+  it("ここでの変更(arrivals が増えていない)では、合わせない(足したカードが見えるように)", async () => {
+    withoutScrollAnchoring();
+    const change = await showScrolled(30);
+    await change([...arrived(1), ...list], 0);
+    expect(window.scrollY).toBe(30);
+  });
+
+  it("ほかからの変更の後の、ここでの変更でも、合わせない", async () => {
+    withoutScrollAnchoring();
+    const change = await showScrolled(30);
+    await change([...arrived(1), ...list]);
+    const { scrollY } = window;
+    await change(list);
+    expect(window.scrollY).toBe(scrollY);
+  });
+
+  it("上のものがまとめて消えても、見ている行は動かず、その下に並ぶものも減らない", async () => {
+    const change = await showScrolled(0);
+    const label = `項目${STEP - 5}`;
+    scrollPageTo(topOf(label) + window.scrollY - 5);
+    const gone = STEP - 25;
+    await change(list.slice(gone));
+    expect(rowOf(label)).toBeDefined();
+    expect(count()).toBe(STEP);
+  });
+
+  for (const [what, change] of [
+    ["まとめて消えて", (long: Entry[]) => long.slice(STEP)],
+    ["まとめて届いて", (long: Entry[]) => [...arrived(STEP + 1), ...long]],
+  ] as const) {
+    it(`奥のカードから見せているときに、上のものが${what}も、見ている行は動かず、出している件数も変わらない`, async () => {
+      const [i, top] = [STEP * 4, 100];
+      const { rerender } = await showAt({ id: `e${i}`, index: i, top });
+      await rerender({ items: change(long), arrivals: 1 });
+      expect(topOf(`項目${i}`)).toBeCloseTo(top, 0);
+      expect(count()).toBe(STEP);
+    });
+  }
+
+  it("続きを足した後に届いても、見ている行は動かない", async () => {
+    withoutScrollAnchoring();
+    const change = await showScrolled(0);
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    const label = `項目${STEP + 10}`;
+    scrollPageTo(topOf(label) + window.scrollY - 5);
+    const top = topOf(label);
+    await change([...arrived(1), ...list]);
+    expect(topOf(label)).toBeCloseTo(top, 0);
   });
 });

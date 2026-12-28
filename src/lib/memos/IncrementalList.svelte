@@ -9,14 +9,20 @@
   import { reservedTop } from "../focus/scroll-padding";
   import { keepPlace, placeToRestore, type Place } from "../nav/kept-place";
   import { observeNear } from "../near";
+  import { rowInUse, topInView, topRow } from "./rows-in-view";
 
   // 長い一覧を、少しずつ描画する(一度に全部カードにすると、件数が多いときに開くのが重くなるため。600枚で数秒かかった)。
   // 最初は STEP 件だけ出し、一覧の下に置いた印が画面に近づいたら、次の STEP 件を足す。
   // データは全部手元にあり、絞るのは描画だけ(読み込み・同期は変わらない)。画面ごとに作られ、画面を移ると最初の件数に戻る。
   // 戻る・進む・読み込み直しでは、前に見ていたカードから見せる(kept-place.ts)。そのときも、出すのはその前後の STEP 件だけにし、
   // 上は、下と同じく、近づいたら足す(上から全部出すと、奥にいたほど戻るのが遅くなるため)。
-  // items: 並べるもの(並べる順)。item: 1件の出し方
-  let { items, item }: { items: readonly T[]; item: Snippet<[T]> } = $props();
+  // items: 並べるもの(並べる順)。item: 1件の出し方。
+  // arrivals: ほかの端末・タブの変更を出した回数。items と一緒に増えたら、使っている行を動かさない(holdRowInUse)
+  let {
+    items,
+    item,
+    arrivals = 0,
+  }: { items: readonly T[]; item: Snippet<[T]>; arrivals?: number } = $props();
 
   // 前に見ていた所。そのカードがもうなければ、今その番号にあるもの(なければ最後)にする
   const restored = untrack(() => {
@@ -27,8 +33,8 @@
     return { index, top: place.top };
   });
 
-  // 出している範囲(first 番目から last 番目の手前まで)。頭から出している間は、並べるものが変わっても(書いた・受け取った)、そのまま。
-  // 奥から見せている間は、出しているカードに合わせてずらす(followRows)
+  // 出している範囲(first 番目から last 番目の手前まで)。頭から出している間は、ここで並べるものを変えても、そのまま。
+  // 奥から見せている間と、ほかからの変更では、出しているカードに合わせてずらす(followRows)
   let first = $state(restored ? Math.max(0, restored.index - STEP / 2) : 0);
   let last = $state(untrack(() => first) + STEP);
   // 並べるものが first より減ったら(ほかの端末でまとめて消された等)、残りの最後の方を出す
@@ -42,15 +48,9 @@
   // 画面の上から top(px)の所に、上の端が来るようにする行
   type Target = { row: Element | undefined; top: number };
 
-  // 上の列の裏から出ている、一番上の行
-  function topRow(): Element | undefined {
-    const hidden = reservedTop();
-    return [...list.children].find((row) => row.getBoundingClientRect().bottom > hidden);
-  }
-
   // 今見ている所。ページの頭にいれば、なし
   function placeInView(): Place | undefined {
-    const row = scrollY > 0 && topRow();
+    const row = scrollY > 0 && topRow(list);
     if (!row) return undefined;
     const index = shown.start + [...list.children].indexOf(row);
     return { id: items[index].id, index, top: row.getBoundingClientRect().top };
@@ -62,11 +62,15 @@
     await tick();
     // 並べ終える前に、ほかの画面に移った
     if (!list) return;
-    scrollBy(0, distanceTo(find()));
+    const distance = distanceTo(find());
+    // 動かさなくてよければ、呼ばない(0でも、進んでいる途中のスクロールが止まるため)
+    if (distance !== 0) scrollBy(0, distance);
   }
 
   // 行の上の端を top にするまで、あとどれだけスクロールするか(px)
-  const distanceTo = ({ row, top }: Target) => (row ? row.getBoundingClientRect().top - top : 0);
+  const distanceTo = ({ row, top }: Target) =>
+    // 多く届いて、一番上のものに替えたときは、その行はもうない
+    row?.isConnected ? row.getBoundingClientRect().top - top : 0;
 
   // 前に見ていたカードを、同じ高さに見せる。
   // 下に出した分より画面が縦に長いと、そこまでスクロールできないため、描かれる前に、届くまで下に足す
@@ -113,11 +117,11 @@
 
   // 上に足す。見ている行は動かさない。一覧の上の端まで見えていれば(ページの頭まで一度に戻った等)、一番上のものを出す
   function showAbove() {
-    if (list.getBoundingClientRect().top > reservedTop()) {
+    if (topInView(list)) {
       showTop();
       return;
     }
-    const row = topRow();
+    const row = topRow(list);
     const top = row?.getBoundingClientRect().top ?? 0;
     first = Math.max(0, shown.start - STEP);
     void scrollBack(() => ({ row, top }));
@@ -143,22 +147,68 @@
     drawn = shown;
   });
 
-  // 奥のカードから見せている間、上のものが増減しても、出しているカードが範囲から外れて消えないように、範囲をずらす(書いている途中かもしれない)。
-  // 出しているうち、残る一番上のものから出す(消えた分を上に足すと、足したカードの高さの分だけ、見ている所が動く)。画面を書き換える前に呼ぶ
-  function followRows() {
-    for (const [i, { id }] of drawn.rows.entries()) {
-      const index = items.findIndex((entry) => entry.id === id);
-      if (index === -1) continue;
-      first = index;
-      last = index + Math.max(STEP, drawn.rows.length - i);
-      return;
+  // 上や間のものが増減しても、出しているカードが範囲から外れて消えないように、範囲をずらす(書いている途中かもしれない)。
+  // 消えた分は、上に足さない(足したカードの高さの分だけ、見ている所が動くため)。
+  // 間に多く入ったら、全部は並べず、使っている行(used。drawn の何番目か)と、消すと失うもののある行の前後だけにする。
+  // 画面を書き換える前に呼ぶ
+  function followRows(used?: number) {
+    const positions = new Map(items.map(({ id }, i) => [id, i]));
+    const now = drawn.rows.map(({ id }) => positions.get(id));
+    const rest = now.filter((i) => i !== undefined);
+    if (rest.length === 0) return;
+    // 選んでいる所のある行と、画像を縮めている途中の行(消すと、画像が付かないまま失われる)
+    const needed = now.filter(
+      (i, n) =>
+        i !== undefined &&
+        (list.children[n].contains(document.activeElement) ||
+          list.children[n].querySelector("[data-resizing]")),
+    ) as number[];
+    let start = Math.min(...rest);
+    let end = Math.max(...rest) + 1;
+    if (end - start > drawn.rows.length + STEP) {
+      const inUse = used === undefined ? undefined : now[used];
+      const around = inUse === undefined ? [...needed, start] : [...needed, inUse];
+      start = Math.max(start, Math.min(...around) - STEP / 2);
+      end = Math.min(end, Math.max(...around) + STEP / 2);
     }
+    if (drawn.start === 0) {
+      // 頭から出しているときは、届いた分も並べる。多ければ、一覧の上の端が見えているなら、一番上のものを出す。
+      // 見えていなければ、間を全部は並べない(上に少し並べておき、上の端がまた見えて、一番上のものに替わらないようにする)
+      if (start > STEP && topInView(list) && needed.length === 0) return;
+      start = start > STEP ? start - STEP / 2 : 0;
+    }
+    first = start;
+    // 下のものが消えても、出す数は減らさない(ページが短くなると、ブラウザがスクロールの位置を戻し、見ている所が動く)
+    last = Math.max(start + STEP, start + drawn.rows.length, end);
   }
 
+  // ほかからの変更で、使っている行が動かないようにする(読んでいる・書いている所がずれ、押そうとしたボタンが別のカードのものに替わるため)。
+  // その行が消えるなら、下の行のうち、残る一番上のもので合わせる。画面を書き換える前に呼ぶ
+  function holdRowInUse() {
+    const rows = [...list.children];
+    const inUse = rowInUse(list);
+    const ids = new Set(items.map(({ id }) => id));
+    const used = inUse
+      ? drawn.rows.findIndex(({ id }, i) => i >= rows.indexOf(inUse) && ids.has(id))
+      : -1;
+    if (used === -1) {
+      followRows();
+      return;
+    }
+    followRows(used);
+    const row = rows[used];
+    const { top } = row.getBoundingClientRect();
+    void scrollBack(() => ({ row, top }));
+  }
+
+  let arrivalsDrawn = untrack(() => arrivals);
   $effect.pre(() => {
     // 上が増減していなければ、何もしない(1文字打つたびに、ここに来るため)
     const moved = items[drawn.start]?.id !== drawn.rows[0]?.id;
-    if (moved && untrack(() => first) > 0) untrack(followRows);
+    if (arrivals !== arrivalsDrawn) {
+      arrivalsDrawn = arrivals;
+      untrack(holdRowInUse);
+    } else if (moved && untrack(() => first) > 0) untrack(followRows);
   });
 
   // 一覧の上・下の印を見張る。印が画面の端から1画面分の所まで来たら、続きを足す。
