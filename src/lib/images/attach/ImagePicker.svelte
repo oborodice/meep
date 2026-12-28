@@ -4,7 +4,7 @@
   import { keepFocus } from "../../focus/keep-focus";
   import type { Attachments } from "./attachments.svelte";
 
-  // 「画像を添付」のボタン(画像のアイコン。縮めている間は回る印)。書く欄とカードで使う(縮めていることの読み上げは ResizeStatus)。
+  // 「画像を添付」のボタン(画像のアイコン。縮めている間は回る印)。書く欄とカードで使う(添付していることの読み上げは ResizeStatus)。
   // 選んだファイルは onpick に渡す(縮めるのは呼ぶ側。書く欄は溜め、カードはすぐメモに付ける)
   let { attachments, onpick }: { attachments: Attachments; onpick: (files: File[]) => void } =
     $props();
