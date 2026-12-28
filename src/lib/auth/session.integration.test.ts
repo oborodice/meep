@@ -51,9 +51,12 @@ describe("サインインが要る状態にする(requireSignIn)", () => {
 });
 
 describe("サインアウトした(signedOut)", () => {
-  it("印を消し、サインインが要る状態にする", async () => {
+  it("印を消し、サインインが要る状態にする。401 と見分けられるよう、ここでサインアウトしたと覚える", async () => {
     const { session } = await load();
+    session.requireSignIn();
+    expect(session.signedOutHere).toBe(false);
     session.signedOut();
+    expect(session.signedOutHere).toBe(true);
     expect(session.signInRequired).toBe(true);
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
   });
@@ -150,12 +153,6 @@ describe("ほかのタブで印が変わったとき", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it("初めてサインインしたら、読み込み直す(メモの画面にする)", async () => {
-    const { browser } = await load(false);
-    browser.storageChanged(SIGNED_IN_KEY, { newValue: SIGNED_IN });
-    expect(reload).toHaveBeenCalledOnce();
-  });
-
   it("401 を受けても、読み込み直さず、このタブはサインインが要らないまま(使っている途中のままにするため)", async () => {
     const { session, browser } = await load();
     browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
@@ -163,15 +160,32 @@ describe("ほかのタブで印が変わったとき", () => {
     expect(session.signInRequired).toBe(false);
   });
 
-  it("401 の後にサインインし直したら、読み込み直さずにサインインが要らない状態に戻し、知らせる", async () => {
-    const { session, browser } = await load();
-    const listener = vi.fn();
-    session.onSignedInElsewhere(listener);
-    session.requireSignIn();
+  // 読み込み直すと、ここで打っていたパスフレーズの続きが、開き直した画面の書く欄に入るため
+  it.each([
+    ["401 の後にサインインし直したら", "expired" as const, EXPIRED],
+    ["サインアウトの後・初めてサインインしたら", false, null],
+  ])(
+    "%s、読み込み直さずにサインインが要らない状態にし、知らせる",
+    async (_, signedIn, oldValue) => {
+      const { session, browser } = await load(signedIn);
+      const listener = vi.fn();
+      session.onSignedInElsewhere(listener);
+      browser.storageChanged(SIGNED_IN_KEY, { oldValue, newValue: SIGNED_IN });
+      expect(reload).not.toHaveBeenCalled();
+      expect(session.signInRequired).toBe(false);
+      expect(listener).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("サインインが要らなくなったのが、ほかのタブのサインインのためかを覚える。その後にここでサインインしたら、違うとする", async () => {
+    server();
+    const { session, browser } = await load("expired");
+    expect(session.signedInByOtherTab).toBe(false);
     browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
-    expect(reload).not.toHaveBeenCalled();
-    expect(session.signInRequired).toBe(false);
-    expect(listener).toHaveBeenCalledOnce();
+    expect(session.signedInByOtherTab).toBe(true);
+    session.requireSignIn();
+    await session.signIn("パスフレーズ");
+    expect(session.signedInByOtherTab).toBe(false);
   });
 
   it("401 の後にサインインし直しても、このタブがサインインを求めていなければ、知らせない", async () => {

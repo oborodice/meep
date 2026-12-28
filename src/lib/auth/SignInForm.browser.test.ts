@@ -20,6 +20,8 @@ const passphrase = page.getByLabelText("パスフレーズ");
 const signInButton = page.getByRole("button", { name: "サインイン" });
 const alert = page.getByRole("alert");
 const heading = page.getByRole("heading", { level: 1 });
+// 使っている途中に切り替わったと伝える文
+const interruption = page.getByText("サインインが切れました。再度サインインしてください。");
 // 入れるパスフレーズ
 const TYPED = "パスフレーズです";
 
@@ -55,10 +57,45 @@ it("見出しは24pxの太字で、真ん中にそろえる", async () => {
 });
 
 describe("開いたときに選ぶ所", () => {
-  it("使っている途中に切り替わって出たら(interrupted)、指で触る端末(スマホ)でも、パスフレーズの欄を選ぶ", async () => {
-    vi.mocked(hasFinePointer).mockReturnValue(false);
-    await render(SignInForm, { interrupted: true });
-    await expect.element(passphrase).toHaveFocus();
+  describe("使っている途中に切り替わって出たら(interrupted)", () => {
+    it.each([
+      ["マウスが主の端末", true],
+      ["指で触る端末(スマホ)", false],
+    ])("%sでも、欄ではなく、そう伝える文を選ぶ", async (_, finePointer) => {
+      vi.mocked(hasFinePointer).mockReturnValue(finePointer);
+      await render(SignInForm, { interrupted: true });
+      await expect.element(interruption).toHaveFocus();
+    });
+
+    // 幅は、端末のフォームの幅(画面の幅から左右の余白を引いたもの)。360px の画面では、1行に収まらない
+    it("1行に収まらない狭い画面では、文の間で折る", async () => {
+      const { container } = await render(SignInForm, { interrupted: true });
+      container.style.width = "328px";
+      const [first, second] = [...interruption.element().children].map((sentence) =>
+        sentence.getBoundingClientRect(),
+      );
+      expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+      const lineHeight = parseFloat(getComputedStyle(interruption.element()).lineHeight);
+      expect([first.height, second.height]).toEqual([lineHeight, lineHeight]);
+    });
+
+    it("気付かずに打ち続けても、欄に入らず、送らない。Tab 1回で欄に移れる", async () => {
+      await render(SignInForm, { interrupted: true });
+      await expect.element(interruption).toHaveFocus();
+      await userEvent.keyboard("a b{Enter}c{Enter}");
+      await expect.element(passphrase).toHaveValue("");
+      // 欄が空でも送ろうとすると、ブラウザが欄を選ぶ
+      await expect.element(interruption).toHaveFocus();
+      expect(session.signIn).not.toHaveBeenCalled();
+      await userEvent.tab();
+      await expect.element(passphrase).toHaveFocus();
+    });
+  });
+
+  it("初めて開いたときは、切り替わったと伝える文を出さない", async () => {
+    await render(SignInForm);
+    await expect.element(passphrase).toBeVisible();
+    await expect.element(interruption).not.toBeInTheDocument();
   });
 
   it("初めて開いたとき、マウスが主の端末では、すぐ打てるようパスフレーズの欄を選ぶ", async () => {

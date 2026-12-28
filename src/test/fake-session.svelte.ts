@@ -6,11 +6,17 @@ import { resetMocks } from "./reset-mocks";
 export const fakeSession = $state({
   // サインインが要るか。テストの中から変える
   signInRequired: false,
+  // サインインが要らなくなったのが、ほかのタブのサインインのためか。signInRequired を下ろす前に、テストの中から変える
+  signedInByOtherTab: false,
+  // このタブでサインアウトし、読み込み直すのを待っているか。signInRequired を立てる前に、テストの中から変える
+  signedOutHere: false,
   signIn: vi.fn(),
 });
 
 // 始めの状態(サインインは要らない)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetSession(): void {
   fakeSession.signInRequired = false;
+  fakeSession.signedInByOtherTab = false;
+  fakeSession.signedOutHere = false;
   resetMocks(fakeSession);
 }

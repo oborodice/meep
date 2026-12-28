@@ -125,7 +125,7 @@
     return target instanceof Element && !target.closest("textarea, button, a, input, label");
   }
 
-  // 本文を書いている間に空いた所を押しても、本文から離れない(離れると、空のカードが消え、画像の操作が隠れるため)
+  // 本文を書いている間に空いた所を押しても、本文から離れない(離れると、スマホでキーボードが閉じ、カーソルが本文の終わりに移るため)
   function onpointerdown(e: PointerEvent) {
     if (isEmptyArea(e.target) && document.activeElement === textarea) e.preventDefault();
   }
@@ -224,14 +224,17 @@
           {#if focus.selected}
             <EditHistoryButtons {history} />
             <!-- 書き終えたことにする(スマホでは、カードの外の空いた所が狭く、離れる所が分かりにくいため)。
-                 選択はカードの行に移す(本文ではないため、キーボードが閉じる。追加したカードと同じ)。離れたときの処理は、ほかの所へ離れたときと同じ。
+                 選択はカードの行に移す(本文ではないため、キーボードが閉じる。追加したカードと同じ)。行を選んだだけでは離れたことにならないため、離れたことにする(card-focus.svelte.ts)。離れたときの処理は、ほかの所へ離れたときと同じ。
                  押す間は本文を選んだままにする(押した瞬間にキーボードが閉じて、ボタンがずれないように) -->
             <IconButton
               icon={CheckIcon}
               label="完了"
               size="md"
               onpointerdown={keepFocus}
-              onclick={() => focusCardRow(memo.id)}
+              onclick={() => {
+                focusCardRow(memo.id);
+                focus.leave();
+              }}
             />
           {/if}
         </div>
