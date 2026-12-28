@@ -1,9 +1,12 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { flushSync } from "svelte";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { loadImage } from "../load";
 import { LoadedImage } from "../loaded-image.svelte";
+import { LOADING_DELAY_MS } from "./LoadingMark.svelte";
 import ViewerImage from "./ViewerImage.svelte";
+import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { webp } from "../../../test/images";
 import { quietPeriod } from "../../../test/wait";
 
@@ -12,6 +15,7 @@ vi.mock("../load", () => ({ loadImage: vi.fn() }));
 
 const image = page.getByRole("img", { name: "画像1" });
 const failure = page.getByRole("alert");
+const loadingMark = page.getByRole("status").getByText("画像を読み込んでいます…");
 
 // 種類ごとに、読み終わるのをテストから進める形にする
 function loadOnDemand() {
@@ -139,6 +143,58 @@ it("今見ている画像でなければ(前後の画像)、読み込むが読�
   await expect
     .element(failure)
     .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
+});
+
+// 印の出し方(待つ長さ・見た目)は、LoadingMark のテストで確かめている
+describe("読んでいる印", () => {
+  function waitLong() {
+    vi.advanceTimersByTime(LOADING_DELAY_MS);
+    flushSync();
+  }
+
+  it("サムネイルが読めるまでも、サムネイルを出した後も、大きい画像を読み終えるまで出しておく", async () => {
+    useFakeTimeouts();
+    const finish = loadOnDemand();
+    await show();
+    waitLong();
+    expect(loadingMark.query()).not.toBeNull();
+    finish("thumb", webp());
+    await vi.waitUntil(() => image.query());
+    expect(loadingMark.query()).not.toBeNull();
+    finish("large", webp());
+    await vi.waitUntil(() => !loadingMark.query());
+    waitLong();
+    expect(loadingMark.query()).toBeNull();
+  });
+
+  it("読めなかったら消し、読み直している間も、読めなかった知らせのままにする", async () => {
+    useFakeTimeouts();
+    const finish = loadOnDemand();
+    await show();
+    waitLong();
+    finish("large", undefined);
+    await vi.waitUntil(() => failure.element().textContent.trim());
+    expect(loadingMark.query()).toBeNull();
+    vi.mocked(loadImage).mockClear();
+    LoadedImage.retryFailed();
+    flushSync();
+    expect(loadImage).toHaveBeenCalledWith("m", "i", "large");
+    waitLong();
+    expect(loadingMark.query()).toBeNull();
+    expect(failure.element().textContent).toContain("画像を読み込めませんでした");
+  });
+
+  it("前後の画像では出さず、見ている画像になってから待ち始める", async () => {
+    useFakeTimeouts();
+    loadOnDemand();
+    const { rerender } = await show(false);
+    waitLong();
+    expect(loadingMark.query()).toBeNull();
+    await rerender({ current: true });
+    expect(loadingMark.query()).toBeNull();
+    waitLong();
+    expect(loadingMark.query()).not.toBeNull();
+  });
 });
 
 it("消えたら、作った URL を片付ける", async () => {

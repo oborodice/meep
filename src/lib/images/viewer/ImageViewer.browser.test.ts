@@ -117,7 +117,8 @@ it("画面が古くなったら閉じ、開いたボタンを選び直す(開い
 
 it("何枚目かは、見た目は「n / m」で出し、読み上げの囲みに入れて、移ったら「n枚目（全m枚）」と読み上げる", async () => {
   await show(0);
-  const counter = dialog.getByRole("status");
+  // 画像を読んでいることを伝える囲みも、画像ごとにある
+  const counter = dialog.getByRole("status").filter({ hasText: "/ 3" });
   await expect.element(counter.getByText("1 / 3")).toBeVisible();
   await expect.element(counter.getByText("1 / 3")).toHaveAttribute("aria-hidden", "true");
   expect(isVisuallyHidden(counter.getByText("1枚目（全3枚）").element())).toBe(true);
