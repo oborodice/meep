@@ -133,13 +133,14 @@ export const categories = {
   },
 
   // 名前を変えて、すぐ保存する(名前の前後の空白は取り除く)。名前を認めないとき・今と同じ名前のときは何もしない
-  // (変えていないのに、保存して送らないように)
-  rename(id: string, rawName: string): void {
+  // (変えていないのに、保存して送らないように)。返すのは、変えたか
+  rename(id: string, rawName: string): boolean {
     const name = normalizeCategoryName(rawName);
     const i = indexOf(id);
-    if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return;
+    if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return false;
     all[i] = { ...all[i], name, updatedAt: Date.now() };
     store(id);
+    return true;
   },
 
   // 中のメモをゴミ箱に入れてから、カテゴリを消す(画面で確かめてから呼ぶ)

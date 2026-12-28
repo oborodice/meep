@@ -2,6 +2,7 @@
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
   import { tick } from "svelte";
   import { memoName } from "./card/memo-name";
+  import { announce } from "../ui/Announcer.svelte";
   import { memos } from "./memos.svelte";
   import {
     focusCard,
@@ -25,6 +26,9 @@
     const id = memos.justTrashed;
     if (id) rememberCardNeighbor(id);
     memos.undoTrash();
+    // 選び直すカードだけでは、戻ったか読み上げでは分からないため(ゴミ箱の画面では、選ぶのは隣のカード)。
+    // どのメモかは、消えた知らせで読んだばかりのため、入れない
+    announce("ゴミ箱から戻しました。");
     await tick();
     if (id && !focusCard(id)) focusNeighbor();
   }

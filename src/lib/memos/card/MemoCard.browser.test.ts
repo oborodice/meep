@@ -17,6 +17,8 @@ import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../
 import { paste } from "../../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
+import Announcer from "../../ui/Announcer.svelte";
+import { expectAnnounced } from "../../../test/announced";
 import { loadImage } from "../../images/load";
 import { formatMemoTime } from "./memo-time";
 import { memos } from "../memos.svelte";
@@ -201,6 +203,13 @@ describe("空にしたとき", () => {
     expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
+  it("消したら、読み上げに伝える(離れた先を読むだけでは、分からないため)", async () => {
+    await render(Announcer);
+    await shown("本文");
+    await userEvent.fill(input, " \n ");
+    await expectAnnounced("空のメモを削除しました。", leave);
+  });
+
   it("入力中は消さない(全部消して書き直す途中で、カードが消えないように)", async () => {
     await shown("本文");
     await userEvent.fill(input, " \n ");
@@ -256,6 +265,15 @@ describe("空にしたとき", () => {
       unmount();
       await queuedDone();
       expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("画面が替わって消したときも、読み上げに伝える", async () => {
+      allowFocusLoss();
+      await render(Announcer);
+      const { unmount } = await shown("本文");
+      await userEvent.fill(input, " \n ");
+      fakeRoute.current = TRASH;
+      await expectAnnounced("空のメモを削除しました。", async () => unmount());
     });
 
     it("選んだままでも、画面が替わらずに消えたら(ゴミ箱に入れた・ほかで消された・移された)、消さない", async () => {
@@ -445,6 +463,13 @@ describe("画像を付ける・外す", () => {
       expect(memos.deleteForever).not.toHaveBeenCalled();
       await emptied();
       expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("離れた後に消したときも、読み上げに伝える", async () => {
+      await render(Announcer);
+      const { emptied } = await attachToEmpty();
+      await leave();
+      await expectAnnounced("空のメモを削除しました。", emptied);
     });
 
     it("まだ選んでいれば、消さない(離れたときに消す)", async () => {

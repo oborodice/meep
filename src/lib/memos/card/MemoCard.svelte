@@ -26,6 +26,7 @@
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
   import { route } from "../../nav/route.svelte";
+  import { announce } from "../../ui/Announcer.svelte";
 
   let { memo }: { memo: Memo } = $props();
   const name = $derived(memoName(memo));
@@ -61,7 +62,7 @@
     if (!focus.selected || !isEmpty()) return;
     const { id } = memo;
     queueMicrotask(() => {
-      if (!route.is(shownOn)) memos.deleteForever(id);
+      if (!route.is(shownOn)) removeEmpty(id);
     });
   });
 
@@ -83,7 +84,7 @@
     return () => {
       if (destroyed ? route.is(shownOn) : focus.selected) return;
       if (!destroyed && attachments.resizing) removeAfterResize = true;
-      else memos.deleteForever(id);
+      else removeEmpty(id);
     };
   }
 
@@ -96,7 +97,13 @@
   let removeAfterResize = false;
   function removeIfEmpty() {
     if (attachments.resizing) removeAfterResize = true;
-    else if (isEmpty()) memos.deleteForever(memo.id);
+    else if (isEmpty()) removeEmpty(memo.id);
+  }
+
+  // 見える人はカードが消えて分かるが、読み上げでは、離れた先を読むだけで、消えたことが分からないため、伝える
+  function removeEmpty(id: string) {
+    memos.deleteForever(id);
+    announce("空のメモを削除しました。");
   }
 
   // 本文を選んでいる間に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)
