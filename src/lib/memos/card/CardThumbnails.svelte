@@ -1,5 +1,6 @@
 <script module lang="ts">
-  // カードに並べる枠の数。画像がこれより多ければ、最後の枠に残りの枚数(+N)を出す
+  // カードに並べる枠の数。画像がこれより多ければ、最後の枠に残りの枚数(+N)を出す。
+  // 1列に並べる数(下の一覧の列の数)は、これと、その半分にする(どちらでも、枠が余らず並ぶように)
   export const THUMBNAIL_SLOTS = 4;
 </script>
 
@@ -110,44 +111,48 @@
 {/snippet}
 
 {#if images.length > 0}
-  <ul
-    bind:this={list}
-    class="grid gap-2"
-    style:grid-template-columns="repeat({THUMBNAIL_SLOTS}, minmax(0, 1fr))"
-    aria-label="添付した画像"
-  >
-    {#each shown as image, i (image.id)}
-      <li class="relative" data-image={image.id}>
-        <div class={frame}><CardThumbnail {memoId} id={image.id} label="画像{i + 1}" /></div>
-        <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
-        {@render openButton(i, `${name}の画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
-        {#if onremove}
-          <ImageRemoveButton position={i + 1} onremove={() => onremove(image.id)} />
-          <ThumbnailDownloadButton position={i + 1} ondownload={() => download(image.id)} />
-        {/if}
-      </li>
-    {/each}
-    {#if overflow}
-      <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない)。
-           濃さは35%。暗いテーマで白っぽい画像のときも、「+N」の文字が読めるように(40%では、比が4.1しかなかった。35%なら4.9) -->
-      <!-- はみ出しを切り取る枠は内側に置き、ボタンは外に重ねる(ボタンを Tab で選んだときの線が、枠で切れないように)。
-           ボタンの名前は、見えている「+N」で始める(声で操作する人が、見えている文字で押せるように)。
-           残りの枚数は、行(li)ではなくボタンの名前で伝える(行の名前は、読み上げによっては読まれないため) -->
-      <li class="relative">
-        <div class={frame}>
-          <div class="size-full opacity-35">
-            <CardThumbnail {memoId} id={images[shown.length].id} label="" />
+  <!-- 1列に4つ並べる。文字の大きさに比べてカードが狭いときは、2つずつにする。重ねるボタンは文字と一緒に大きくなるが、
+       枠はカードの幅で決まるため、4つのままでは、ダウンロードのボタンが「×」と画像の真ん中(押すと大きく見る所)を覆う。
+       境目の 17rem は、文字が 16px のときの、幅 320px のスマホのカードの中(278px)がちょうど4つのままになる値 -->
+  <div class="@container">
+    <ul
+      bind:this={list}
+      class="grid grid-cols-4 gap-2 @max-[17rem]:grid-cols-2"
+      aria-label="添付した画像"
+    >
+      {#each shown as image, i (image.id)}
+        <li class="relative" data-image={image.id}>
+          <div class={frame}><CardThumbnail {memoId} id={image.id} label="画像{i + 1}" /></div>
+          <!-- 画像に重ねて押せる所を置く(画像を包むと、読み上げで画像が見えなくなるため) -->
+          {@render openButton(i, `${name}の画像${i + 1}を拡大表示`, "absolute inset-0 rounded-box")}
+          {#if onremove}
+            <ImageRemoveButton position={i + 1} onremove={() => onremove(image.id)} />
+            <ThumbnailDownloadButton position={i + 1} ondownload={() => download(image.id)} />
+          {/if}
+        </li>
+      {/each}
+      {#if overflow}
+        <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない)。
+             濃さは35%。暗いテーマで白っぽい画像のときも、「+N」の文字が読めるように(40%では、比が4.1しかなかった。35%なら4.9) -->
+        <!-- はみ出しを切り取る枠は内側に置き、ボタンは外に重ねる(ボタンを Tab で選んだときの線が、枠で切れないように)。
+             ボタンの名前は、見えている「+N」で始める(声で操作する人が、見えている文字で押せるように)。
+             残りの枚数は、行(li)ではなくボタンの名前で伝える(行の名前は、読み上げによっては読まれないため) -->
+        <li class="relative">
+          <div class={frame}>
+            <div class="size-full opacity-35">
+              <CardThumbnail {memoId} id={images[shown.length].id} label="" />
+            </div>
           </div>
-        </div>
-        {@render openButton(
-          shown.length,
-          `+${rest}枚 ${name}の画像${shown.length + 1}から拡大表示`,
-          "absolute inset-0 grid place-items-center rounded-box text-lg font-semibold",
-          `+${rest}`,
-        )}
-      </li>
-    {/if}
-  </ul>
+          {@render openButton(
+            shown.length,
+            `+${rest}枚 ${name}の画像${shown.length + 1}から拡大表示`,
+            "absolute inset-0 grid place-items-center rounded-box text-lg font-semibold",
+            `+${rest}`,
+          )}
+        </li>
+      {/if}
+    </ul>
+  </div>
   <!-- 知らせの囲みは、選んでいる間ずっと置く(知らせだけを出し入れする。LiveRegion) -->
   {#if onremove}
     <LiveRegion shown={failedAt >= 0} urgent>
