@@ -23,9 +23,11 @@ export const contentStart = () =>
     mayFocusTextField() ? "main textarea" : 'main li[tabindex="-1"]',
   ) ?? emptyMessage();
 
-// 候補を順に選び、選べた所で止める。どれも選べなければ、ページの見出し(tabindex="-1"。PageTitle.svelte)
+// 候補を順に選び、選べた所で止める。どれも選べなければ、ページの見出し(tabindex="-1"。PageTitle.svelte)。
+// 見出しは、いつも見えている上の列にある。それでもブラウザは一覧を動かすため、preventScroll で止める
 export function focusFirst(...candidates: (HTMLElement | null | undefined)[]): void {
-  [...candidates, document.querySelector<HTMLElement>("h1")].some(tryFocus);
+  if (!candidates.some(tryFocus))
+    document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
 }
 
 // 選び、選べたかを返す。画面にあるかでは決めない(止めた所(inert)・隠した所の中は、focus() を呼んでも何も起きないため)
@@ -42,6 +44,12 @@ export async function focusIfLost(
   await tick();
   const active = document.activeElement;
   if (active === null || active === document.body) focusFirst(...find());
+}
+
+// 画面の中身(main)がこれから替わるときに、消える前に呼ぶ。中身を選んでいて、一緒に消えたら、見出しを選ぶ。
+// 中身の外(サイドバー等)を選んでいたときは、そちらに任せる
+export function focusHeadingIfContentLost(): void {
+  if (document.querySelector("main")?.contains(document.activeElement)) void focusIfLost();
 }
 
 // 選んでいる所を含む行が、消える(keep でない)なら、消えた後に、残る隣の行(次、なければ前)の中の所(pick)を選ぶ。

@@ -53,7 +53,8 @@ export const route = {
     if (isBackLayerEntry()) {
       // 同じ画面に、もう一度置き換えたときは、印の下の元のパスを覚えたままにする
       if (location.pathname !== pathOf(to)) underMark.set(location.pathname, pathOf(to));
-      history.replaceState(history.state, "", pathOf(to));
+      // 前の画面で見ていた所(kept-place.ts)は、持ち越さない
+      history.replaceState({ ...history.state, place: undefined }, "", pathOf(to));
     } else history.replaceState(null, "", pathOf(to));
     current = to;
   },

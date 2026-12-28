@@ -1,4 +1,5 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { scrollPageTo } from "../../test/scroll";
 import { quietPeriod } from "../../test/wait";
 import { fakeTouchPointer } from "../../test/touch";
 import {
@@ -95,6 +96,18 @@ it("選んでいる所を含む行が消えるなら、消えた後に、残る�
   refocusRemovedRow(all, (row) => row !== all[1], button);
   all[1].remove();
   await expect.poll(() => document.activeElement).toBe(button(all[2]));
+});
+
+it("見出しを選んでも、ページは動かない(アプリでは、いつも見えている上の列にあるため)", () => {
+  rows(1);
+  const below = document.createElement("div");
+  below.style.height = "3000px";
+  document.body.append(below);
+  onTestFinished(() => below.remove());
+  scrollPageTo(1000);
+  focusFirst();
+  expect(document.activeElement?.tagName).toBe("H1");
+  expect(window.scrollY).toBe(1000);
 });
 
 it("隣の行がなければ、消えた後に、代わりの所(なければ見出し)を選ぶ", async () => {

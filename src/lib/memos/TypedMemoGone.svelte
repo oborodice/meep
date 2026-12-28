@@ -40,6 +40,7 @@
 <script lang="ts">
   import XIcon from "@lucide/svelte/icons/x";
   import { onDestroy } from "svelte";
+  import { focusFirst } from "../focus/lost-focus";
   import { keepFocus } from "../focus/keep-focus";
   import IconButton from "../ui/IconButton.svelte";
   import LiveRegion, { NOTICE_WITH_BUTTON } from "../ui/LiveRegion.svelte";
@@ -49,11 +50,10 @@
 
   onDestroy(() => (notice = null));
 
-  // キーで押したら、ボタンが消える前に見出しを選ぶ(見出しは、いつも見えている上の列にある。それでもブラウザは一覧を動かすため、preventScroll で止める)。
+  // キーで押したら、ボタンが消える前に見出しを選ぶ。
   // マウス・指で押したときは、選んでいる所(ほかのメモの本文等)から離れない(keepFocus)
   function close(e: MouseEvent) {
-    if (document.activeElement === e.currentTarget)
-      document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    if (document.activeElement === e.currentTarget) focusFirst();
     notice = null;
   }
 </script>

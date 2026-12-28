@@ -12,6 +12,8 @@ import { ALL, TRASH, categoryRoute, type Route } from "./routes";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import AppShell from "./AppShell.svelte";
+// アプリと同じく、ブラウザが履歴ごとの位置に戻すのを止める(戻すと、ページが動いたことに気付けない)
+import "./kept-place";
 import { APP_NAME } from "../app-name";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
@@ -494,6 +496,36 @@ describe("狭い画面", () => {
     await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
     await overlay().click({ position: { x: 380, y: 400 } });
     await expect.element(sidebar).not.toBeVisible();
+  });
+
+  it("一覧の途中で引き出し、閉じても、ページは動かない", async () => {
+    await show("3000px");
+    scrollPageTo(1000);
+    // click() は、押す前に、上の列のボタンまでページをスクロールする
+    (menuButton.element() as HTMLElement).click();
+    await expect.element(sidebar.getByRole("link").first()).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(menuButton).toHaveFocus();
+    expect(window.scrollY).toBe(1000);
+  });
+
+  it("一覧の途中で、引き出しの仕組みのチェックボックスが選ばれて、メニューのボタンに戻しても、ページは動かない", async () => {
+    await show("3000px");
+    scrollPageTo(1000);
+    document.getElementById("sidebar")!.focus({ preventScroll: true });
+    await expect.element(menuButton).toHaveFocus();
+    expect(window.scrollY).toBe(1000);
+  });
+
+  it("一覧の途中で、選んでいたメニューのボタンが幅の変化で隠れて、もう一方を選んでも、ページは動かない", async () => {
+    await show("3000px");
+    scrollPageTo(1000);
+    const narrow = menuButton.element() as HTMLElement;
+    narrow.focus({ preventScroll: true });
+    await setViewport(WIDE);
+    await expect.poll(() => document.activeElement === narrow).toBe(false);
+    await expect.element(menuButton).toHaveFocus();
+    expect(window.scrollY).toBe(1000);
   });
 
   it("外を覆う幕は、読み上げに出さない(広い画面で読み上げから押すと、隠れた引き出しが開いたことになり、後で狭くしたときに勝手に開くため)", async () => {

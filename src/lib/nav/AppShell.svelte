@@ -86,6 +86,9 @@
     return () => cancelAnimationFrame(frame);
   });
 
+  // 三本線のボタンを選ぶ。上の列にあるため、見出しと同じく、一覧を動かさない(lost-focus.ts の focusFirst)
+  const focusMenu = (menu: HTMLButtonElement | undefined) => menu?.focus({ preventScroll: true });
+
   // 三本線のボタン・サイドバーの中で選んでいた所が隠れて選択が外れたら、ページの頭に落とさず、見えている三本線のボタンを選ぶ。
   // 境目をまたいで、片方の三本線のボタン・閉じたサイドバーの中が隠れたとき。サイドバーから開いた確かめの画面を、
   // またいだ後に閉じ、開いたボタンが隠れていて戻れなかったときも
@@ -95,7 +98,7 @@
     // checkVisibility のない古い Safari(17.4 より前)では、見えているとみなし、何もしない
     const target = e.target as Element;
     if (!target.checkVisibility || target.checkVisibility({ visibilityProperty: true })) return;
-    (wide.current ? wideMenu : narrowMenu)?.focus();
+    focusMenu(wide.current ? wideMenu : narrowMenu);
   }
 
   // 狭い画面で引き出したサイドバーを、キーボード・読み上げでも使えるようにする。
@@ -124,7 +127,7 @@
       document.activeElement === drawerToggle ||
       document.activeElement === document.body
     ) {
-      narrowMenu?.focus();
+      focusMenu(narrowMenu);
     }
   });
 
@@ -264,7 +267,7 @@
     bind:this={drawerToggle}
     onfocus={() => {
       // Safari は外を押して閉じたとき、閉じた後(三本線のボタンに戻した後)にここを選ぶため、戻し直す
-      if (!drawerOpen) narrowMenu?.focus();
+      if (!drawerOpen) focusMenu(narrowMenu);
     }}
   />
   <!-- 広い画面の開け閉めは、狭い画面の引き出しと同じ動き(0.3秒で、終わりをゆるめる)で滑らせる。

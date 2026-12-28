@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { focusFirst } from "../focus/lost-focus";
+
   // 上の列に出す、今の画面の名前(サイドバーを隠しても、今どこを見ているかが分かるように)。
   // 長い名前は1行で切り、マウスを乗せると全体を出す(title)。切れているときは押せるようにし、押すと折り返して全体を出す。
   // もう一度押すと畳む(スマホはマウスを乗せて全体を見られないため)
@@ -29,10 +31,9 @@
 
   // ボタンを選んだまま、幅が広がって切れなくなりボタンが消えるなら、見出しを選ぶ(選択がページの頭に落ちないように)。
   // 消す前(画面を書き換える前)に選ぶ
-  let heading: HTMLElement | undefined = $state();
   const hintId = $props.id();
   $effect.pre(() => {
-    if (!truncated && element && document.activeElement === element) heading?.focus();
+    if (!truncated && element && document.activeElement === element) focusFirst();
   });
 </script>
 
@@ -40,7 +41,7 @@
      サインインした後に選べるようにする(tabindex="-1"。Tab では止まらない。App.svelte) -->
 <!-- 指で触る端末(スマホ)では、ボタンを指で押す高さにする(app.css の touch)。
      押すと何が起きるかは、ボタンの説明で伝え、広げたかで変える(名前は見出しの名前にもなるため、画面の名前のままにする) -->
-<h1 class="min-w-0 text-lg font-bold" tabindex="-1" bind:this={heading}>
+<h1 class="min-w-0 text-lg font-bold" tabindex="-1">
   {#if truncated}
     <button
       type="button"

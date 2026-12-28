@@ -23,7 +23,7 @@
   import { isImeKey } from "../ime";
 
   // categoryId: 書いたメモを入れるカテゴリ。省くと未分類(全てのメモの画面)。
-  // focusOnOpen: できたときに入力欄を選ぶか(App.svelte が、アプリを開いたとき・サインインしたときだけにする)
+  // focusOnOpen: できたときに入力欄を選ぶか(いつ選ぶかは、App.svelte が決める)
   let {
     categoryId = null,
     focusOnOpen = true,

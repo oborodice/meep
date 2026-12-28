@@ -5,6 +5,7 @@
   import MemoList from "./lib/memos/MemoList.svelte";
   import { memos } from "./lib/memos/memos.svelte";
   import AppShell from "./lib/nav/AppShell.svelte";
+  import { placeToRestore, startScreen } from "./lib/nav/kept-place";
   import { route } from "./lib/nav/route.svelte";
   import { session } from "./lib/auth/session.svelte";
   import SyncButton from "./lib/sync/SyncButton.svelte";
@@ -19,7 +20,7 @@
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";
   import { reserveBottom } from "./lib/focus/scroll-padding";
-  import { focusIfLost } from "./lib/focus/lost-focus";
+  import { focusHeadingIfContentLost, focusIfLost } from "./lib/focus/lost-focus";
   import { lastInputWasPointer } from "./lib/focus/input-modality";
   import { bodyOrRow } from "./lib/memos/card-list-focus";
   import { ignoreHeldEnter } from "./lib/held-enter";
@@ -40,11 +41,16 @@
   // マウスを使っていて戻る・進むを押した)だけ(MemoForm.svelte)。マウスなら、移ってすぐ書けるように。
   // キーで移ったときは選ばない。押したリンクから選択を奪い、キーでたどり直しになるため。
   // 見ていたカテゴリが消えて移ったときも選ばない(サイドバーが選び直す隣の行・CategoryPage が選ぶ見出しを奪わないように)。
-  // 書く欄を作り直す前に決める(作り直した書く欄が、できたときに読むため)
+  // 書く欄を作り直す前に決める(作り直した書く欄が、できたときに読むため)。ページの頭にも、並べる前に戻す。
+  // 前に見ていた所から見せるときも選ばない(composerFocus)
   let focusForm = $state(true);
+  // 書く欄が画面の外にあると、読み進めるキー(スペース・矢印等)が書く欄に入り、ページの頭まで戻ってしまうため
+  const composerFocus = () => focusForm && !placeToRestore();
   let shown = route.current;
   $effect.pre(() => {
     if (route.is(shown)) return;
+    startScreen();
+    focusHeadingIfContentLost();
     const left = shown;
     shown = route.current;
     focusForm = lastInputWasPointer() && !(left.kind === "category" && !categories.get(left.id));
@@ -97,12 +103,6 @@
     document.title = APP_NAME;
     return () => (document.title = title);
   });
-
-  // 戻る・進むで画面が替わり、中身を選んでいて選択がページの頭に落ちたら、サインインした後と同じく見出しを選ぶ。
-  // 前からページの頭だったときは動かさない
-  function onpopstate() {
-    if (document.activeElement !== document.body) void focusIfLost();
-  }
 </script>
 
 <!-- 書く欄・カードの外にファイルを落としても、ブラウザがそのファイルを開いて、アプリから離れないように。
@@ -111,7 +111,6 @@
   ondragover={preventFileDrop}
   ondrop={preventFileDrop}
   onstorage={followThemeElsewhere}
-  {onpopstate}
 />
 
 <!-- サーバがサインインを求めたら(401)、サインイン画面だけを出す。サインインできたら、いつもの画面に戻る。
@@ -149,7 +148,7 @@
         inert={syncStatus.outdated}
       >
         {#if route.current.kind === "all"}
-          <MemoForm focusOnOpen={focusForm} />
+          <MemoForm focusOnOpen={composerFocus()} />
           <MemoList
             list={memos.list}
             empty="メモはまだありません。上の欄から追加すると、ここに並びます。"
@@ -158,7 +157,7 @@
           <!-- カテゴリを切り替えたら、書く欄ごと作り直す(ほかのカテゴリに書きかけが持ち越されず、そのカテゴリの書きかけが出るように。
                書きかけは drafts.svelte.ts が持ち、画面を移っても残る) -->
           {#key route.current.id}
-            <CategoryPage id={route.current.id} focusOnOpen={focusForm} />
+            <CategoryPage id={route.current.id} focusOnOpen={composerFocus()} />
           {/key}
         {:else if route.current.kind === "trash"}
           <TrashList />
