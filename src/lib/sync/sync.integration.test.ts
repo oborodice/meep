@@ -109,20 +109,6 @@ async function pollLockFree(): Promise<boolean> {
   return (await navigator.locks.request(POLL_LOCK, { ifAvailable: true }, (lock) => lock)) !== null;
 }
 
-// カテゴリは書けて、メモ(受け取った分も、手元の変更も)を書けなくする
-function failMemoWrites(): void {
-  const put = IDBObjectStore.prototype.put;
-  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
-    this: IDBObjectStore,
-    ...args: Parameters<IDBObjectStore["put"]>
-  ) {
-    const request = put.apply(this, args);
-    if (this.transaction.objectStoreNames.contains("memos"))
-      request.addEventListener("success", () => this.transaction.abort());
-    return request;
-  });
-}
-
 describe("送る時機", () => {
   it("開いたとき、前に送り損ねた送信待ちを送る", async () => {
     const sent = server(answers());
@@ -912,6 +898,53 @@ it("受け取りの最中は receiving を立て、終わりまで受け取れ�
   expect(syncStatus.receiving).toBe(false);
 });
 
+// 残し方・重ね方は shared/db.ts、いつ打ったものを受け取るまで待つかは take-up-just-typed.ts のテストで確かめている
+describe("前の画面が保存し終えずに残した文字", () => {
+  // 送り終えたメモ a に、残した文字を置く
+  async function loadWithUnsaved() {
+    const loaded = await load();
+    await loaded.helpers.saveMemoSent(loaded.helpers.memo("a"));
+    await loaded.memos.load();
+    loaded.keepUnsaved({ store: "memos", id: "a", text: "残した文字", updatedAt: 1 });
+    return loaded;
+  }
+
+  it("受け取り終えたら重ね、一覧に出して送る。受け取れない間は、残しておく(ほかの端末で直しているかもしれないため)", async () => {
+    silenceErrors();
+    let pullStatus = 500;
+    const sent = server((url) => (isPull(url) && pullStatus !== 200 ? pullStatus : answers()(url)));
+    const { startSync, memos, PULL_INTERVAL_MS } = await loadWithUnsaved();
+    startSync();
+    await idle();
+    expect(memos.list.map((memo) => memo.body)).toEqual(["a"]);
+
+    pullStatus = 200;
+    await advanceClock(PULL_INTERVAL_MS);
+    expect(memos.list.map((memo) => memo.body)).toEqual(["残した文字"]);
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/a"]);
+  });
+
+  it("残した文字を読めなくても、受け取れなかったことにはしない", async () => {
+    silenceErrors();
+    server(answers());
+    const { syncNow, syncStatus, memos } = await loadWithUnsaved();
+    vi.spyOn(memos, "takeUpUnsaved").mockRejectedValue(new Error("Failed to read"));
+    expect(await syncNow()).toBe("done");
+    expect(syncStatus.receiveFailing).toBe(false);
+  });
+
+  it("カテゴリの名前も、受け取った後に重ねる", async () => {
+    server(answers());
+    const { startSync, categories, categoryHelpers, keepUnsaved } = await load();
+    await categoryHelpers.saveCategorySent(categoryHelpers.category("c"));
+    await categories.load();
+    keepUnsaved({ store: "categories", id: "c", text: "残した名前", updatedAt: 1 });
+    startSync();
+    await idle();
+    expect(categories.get("c")?.name).toBe("残した名前");
+  });
+});
+
 describe("受け取りの失敗(receiveFailing)", () => {
   it("受け取れなかったら立て、送れても下ろさず、次に受け取れたら下ろす", async () => {
     silenceErrors();
@@ -936,8 +969,8 @@ describe("受け取りの失敗(receiveFailing)", () => {
   it("届いても端末に書けない間は、立てたまま、一瞬も下ろさない(受け取るたびに、文言がちらつかないように)", async () => {
     silenceErrors();
     server(answers());
-    const { syncNow, syncStatus, watch, flushSync } = await load();
-    failMemoWrites();
+    const { syncNow, syncStatus, watch, flushSync, helpers } = await load();
+    helpers.failMemoWrites();
     await syncNow();
     const seen = watch(() => syncStatus.receiveFailing);
     await syncNow();
@@ -1394,8 +1427,8 @@ describe("端末への保存の失敗", () => {
   it("カテゴリは書けて、メモの受け取った分を書けなかったときも、知らせを出す", async () => {
     server(answers(204, { memos: [], seq: 3 }));
     silenceErrors();
-    const { startSync, syncStatus, getSeq } = await load();
-    failMemoWrites();
+    const { startSync, syncStatus, getSeq, helpers } = await load();
+    helpers.failMemoWrites();
     startSync();
     await idle();
     expect(await getSeq("memos")).toBe(0);

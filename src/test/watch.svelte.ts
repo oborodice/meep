@@ -18,3 +18,18 @@ export function watch<T>(read: () => T): T[] {
   flushSync();
   return seen;
 }
+
+// read で読む状態が変わって、前の画面を片付ける最中に、act を1度呼ぶ(消える部品の onDestroy と同じく、状態を読むと変わる前の値が返る)
+export function whenTornDown(read: () => unknown, act: () => void): void {
+  let ran = false;
+  $effect.root(() => {
+    $effect(() => {
+      read();
+      return () => {
+        if (!ran) act();
+        ran = true;
+      };
+    });
+  });
+  flushSync();
+}

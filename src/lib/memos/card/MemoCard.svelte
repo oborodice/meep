@@ -120,6 +120,10 @@
     removeIfEmpty();
   });
 
+  // 打つたびに(memo が替わる)持ち直さないように、ID だけを見る
+  const memoId = $derived(memo.id);
+  $effect(() => (focus.selected ? memos.useCard(memoId) : undefined));
+
   // 本文の取り消し・やり直し。カードを選んでから離れるまでの編集だけを戻す。
   // ほかの端末やタブから本文が変わったら、履歴を消す(前の本文に戻すと、その変更を黙って消すため)
   const history = new EditHistory(announceStep);

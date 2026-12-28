@@ -57,6 +57,8 @@ const originals = { put: IDBObjectStore.prototype.put, delete: IDBObjectStore.pr
 function abortAfter(kind: Write) {
   return function (this: IDBObjectStore, ...args: unknown[]) {
     const request: IDBRequest = Reflect.apply(originals[kind], this, args);
+    // 書いてすぐ締め切る書き込みも、取り消せるように(締め切った後は、abort が投げる。本物の失敗は、締め切った後でも起きる)
+    this.transaction.commit = () => {};
     request.addEventListener("success", () => this.transaction.abort());
     return request;
   };
@@ -67,14 +69,34 @@ function failAll(kind: Write): () => void {
   return () => spy.mockRestore();
 }
 
+// 保存の前に打った文字だけを残す書き込み(keepUnsaved)か。失敗させたい保存とは別のため、failNextWrite は見送る
+const keepsUnsaved = (args: unknown[]) => String(args[1]).startsWith("unsaved:");
+
 // 次の書き込みの後で失敗させる。容量の不足等で失敗したときと同じく、書き込みを送った後に、トランザクションごと取り消す。
 // (IndexedDB に保存できない値を渡す方法は使わない。その場で例外になるだけで、トランザクションは取り消されないため)
 export function failNextWrite(): void {
-  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(abortAfter("put"));
+  const spy = vi.spyOn(IDBObjectStore.prototype, "put");
+  spy.mockImplementation(function (this: IDBObjectStore, ...args) {
+    if (keepsUnsaved(args)) return Reflect.apply(originals.put, this, args);
+    spy.mockRestore();
+    return Reflect.apply(abortAfter("put"), this, args);
+  });
 }
 
 // 書き込みを、戻すまで全て失敗させる(容量の不足が続くとき)。返す関数を呼ぶと、また書けるようにする(空きを作ったとき)
 export const failWrites = () => failAll("put");
+
+// メモの保存と受け取りだけを、全て失敗させる(カテゴリと、打った文字だけを残す書き込み(keepUnsaved)は書ける)。
+// 保存が終わる前に画面がなくなったときの代わりにも使う
+export function failMemoWrites(): void {
+  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+    this: IDBObjectStore,
+    ...args
+  ) {
+    const fails = this.transaction.objectStoreNames.contains("memos");
+    return Reflect.apply(fails ? abortAfter("put") : originals.put, this, args);
+  });
+}
 
 // 端末からの削除を、戻すまで全て失敗させる
 export const failDeletes = () => failAll("delete");

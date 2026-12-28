@@ -173,6 +173,8 @@ const write = (value: string) =>
     return new Promise<string>((resolve) => {
       const tx = db.transaction("memos", "readwrite");
       tx.objectStore("memos").put(value, "m1");
+      // 打った文字を残す書き込み(keepUnsaved)と同じく、すぐ締め切る
+      tx.commit();
       tx.addEventListener("complete", () => resolve("written"));
       tx.addEventListener("abort", () => resolve("aborted"));
     }).finally(() => db.close());

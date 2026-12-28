@@ -1,6 +1,6 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
-import { deleteDatabase, getDrafts, getOutbox } from "#shared/db";
+import { deleteDatabase, getDrafts, getOutbox, getUnsaved } from "#shared/db";
 import { memos } from "../memos/memos.svelte";
 import { markOutdated, pauseSync, resumeSync, syncNow } from "../sync/sync";
 import { reloadPage } from "../reload";
@@ -60,12 +60,18 @@ async function countUnsent({ send }: { send: boolean }): Promise<Unsent | undefi
   // ほかのタブで保存を待っている編集も、積ませてから数える(積む前に消して、黙って失わないように)
   // 書けなかった書き込み(メモ・カテゴリ・書きかけ)は、送信待ちにもないため、送れていないものとして足して数える
   const failedWrites = await memos.saveAllTabs();
-  if (send) await syncNow();
+  if (send) {
+    // 閉じたタブが保存し終えずに残した文字は、受け取った後に重なる(ほかの端末の新しい文字を戻さないように)ため、もう一度送る
+    const hasUnsaved = (await getUnsaved()).length > 0;
+    if ((await syncNow()) === "done" && hasUnsaved) await syncNow();
+  }
   const outbox = await getOutbox();
   const drafts = await getDrafts();
+  // まだ残っている文字(受け取れない・端末に書けない・待つ間に閉じたタブが残した)も、書けなかったものとして数える
+  const unsaved = (await getUnsaved()).map(({ id }) => id);
   const stored = new Set([...outbox, ...drafts].map(({ id }) => id));
   // 一度も書けていない書きかけも、ここに入る(メモと見分けられず、送れていないメモとして数える)
-  const unstored = failedWrites.filter((id) => !stored.has(id));
+  const unstored = [...new Set([...failedWrites, ...unsaved])].filter((id) => !stored.has(id));
   if (stored.size === 0 && unstored.length === 0) return undefined;
   // 数え方(画像は数えない)は、同期の知らせと同じにする
   const pending = countOutbox(outbox);

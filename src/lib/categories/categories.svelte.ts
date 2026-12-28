@@ -4,13 +4,16 @@ import {
   getAllCategories,
   getCategoriesByIds,
   hasReceived,
+  keepUnsaved,
   putCategory,
+  takeUpUnsaved,
   type AppliedChanges,
 } from "#shared/db";
 import { SvelteSet } from "svelte/reactivity";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
 import { cancelRetry, writeWithRetry } from "../storage/retry-write";
+import { takeUpJustTyped } from "../storage/take-up-just-typed";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { normalizeCategoryName } from "./category-name";
 
@@ -105,6 +108,7 @@ export const categories = {
 
   // IndexedDB から読み込む。読み込みの前に足したカテゴリは残す
   async load(): Promise<void> {
+    const takenUp = await takeUpJustTyped("categories");
     const [stored, receivedBefore] = await Promise.all([
       getAllCategories(),
       hasReceived("categories"),
@@ -112,6 +116,13 @@ export const categories = {
     addMissing(all, stored);
     if (receivedBefore) received = true;
     loaded = true;
+    // 読む間に受け取ったものが先に一覧にあれば、重ねる前の名前のため、出し直す
+    await otherTabs.showEverywhere(takenUp);
+  },
+
+  // 閉じたタブが保存し終えずに残した名前を、端末のカテゴリに重ね、一覧に出し、ほかのタブにも知らせる
+  async takeUpUnsaved(): Promise<void> {
+    await otherTabs.showEverywhere(await takeUpUnsaved("categories"));
   },
 
   // 足して、すぐ保存する(名前の前後の空白は取り除く)。並びの一番下に足す(並び順の番号は、今の一番大きい番号に1を足す)。
@@ -138,7 +149,9 @@ export const categories = {
     const name = normalizeCategoryName(rawName);
     const i = indexOf(id);
     if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return false;
-    all[i] = { ...all[i], name, updatedAt: Date.now() };
+    const updatedAt = Date.now();
+    all[i] = { ...all[i], name, updatedAt };
+    keepUnsaved({ store: "categories", id, text: name, updatedAt });
     store(id);
     return true;
   },

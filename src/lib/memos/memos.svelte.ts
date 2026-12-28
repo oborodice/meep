@@ -5,22 +5,30 @@ import {
   getMemosByIds,
   hasReceived,
   isClosed,
+  keepUnsaved,
   putImage,
   putMemo,
+  takeUpUnsaved,
   type AppliedChanges,
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
+import { SECOND_MS } from "#shared/time";
 import { SvelteMap } from "svelte/reactivity";
 import { categoryOf, isEmptyMemo, isTooLong, type Memo } from "#shared/memo";
 import { addMissing, findById, indexById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
+import { cardsInUse, holdCard } from "../storage/card-locks";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
 import { cancelRetry, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
+import { takeUpJustTyped } from "../storage/take-up-just-typed";
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;
+// 手が止まらなくても、打ち始めてからこれだけたてば保存する。ブラウザが落ちて失う文字を、この間に打った分までにするため。
+// 短くするほど失う分は減るが、保存のたびに本文を丸ごと送るため、選んだ値
+export const MAX_SAVE_WAIT_MS = 3 * SECOND_MS;
 // ゴミ箱に入れた直後は、この時間だけ取り消しを出す。ゴミ箱に入れるのはふつうの編集なのですぐ保存し、
 // 取り消すときは、ゴミ箱から戻す編集を送る
 export const UNDO_TRASH_MS = 5_000;
@@ -39,7 +47,8 @@ let loaded = $state(false);
 let received = $state(false);
 // ほかの端末・タブの変更を、一覧に出した回数
 let arrivals = $state(0);
-const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
+// 待っている保存(メモの ID ごと)。deadline は、打ち続けていても保存する時刻
+const pendingSaves = new Map<string, { timer: ReturnType<typeof setTimeout>; deadline: number }>();
 // 手元で変えて、まだ保存していない項目(メモの ID ごと)。保存では、この項目だけを端末に書く(putMemo)
 const changed = new Map<string, Set<MemoField>>();
 // 端末に書き込んでいる最中の項目(メモの ID ごとに、書き込み終えていない保存の項目を合わせたもの。最後に始めた保存で置き換える)。
@@ -206,33 +215,43 @@ function indexOf(id: string): number {
   return indexById(all, id);
 }
 
+// 本文を、保存より先に残す(keepUnsaved)。保存が終われば消える
+function keepBody({ id, body, updatedAt }: Memo): void {
+  keepUnsaved({ store: "memos", id, text: body, updatedAt });
+}
+
 function saveNow(id: string): void {
   const i = indexOf(id);
   const fields = changed.get(id);
   changed.delete(id);
   if (i === -1 || !fields) return;
-  const memo = all[i];
-  const held = heldBodies.get(id);
-  storeMemo(held === undefined ? memo : { ...memo, body: held }, fields);
+  const memo = { ...all[i], body: heldBodies.get(id) ?? all[i].body };
+  if (fields.has("body")) keepBody(memo);
+  storeMemo(memo, fields);
 }
 
 function saveLater(id: string, delay = SAVE_DELAY_MS): void {
-  clearTimeout(pendingSaves.get(id));
-  pendingSaves.set(
-    id,
-    setTimeout(() => {
-      pendingSaves.delete(id);
-      saveNow(id);
-      updateEditsLock();
-    }, delay),
-  );
+  const waiting = pendingSaves.get(id);
+  clearTimeout(waiting?.timer);
+  const now = Date.now();
+  const deadline = waiting?.deadline ?? now + Math.max(delay, MAX_SAVE_WAIT_MS);
+  const timer = setTimeout(() => savePending(id), Math.min(delay, deadline - now));
+  pendingSaves.set(id, { timer, deadline });
+  updateEditsLock();
+}
+
+// 保存を待っていれば、待たずに保存する
+function savePending(id: string): void {
+  if (!pendingSaves.has(id)) return;
+  cancelSave(id);
+  saveNow(id);
   updateEditsLock();
 }
 
 // ロックは外さない(すぐ保存するときは、外してから持ち直す間に、サインアウトに数えられずに消されないように)。
 // 保存しないときは、呼んだ側で外す
 function cancelSave(id: string): void {
-  clearTimeout(pendingSaves.get(id));
+  clearTimeout(pendingSaves.get(id)?.timer);
   pendingSaves.delete(id);
 }
 
@@ -299,12 +318,7 @@ function setImages(i: number, images: MemoImage[]): void {
 
 // 画面を離れる前に、間を置いている保存を済ませる
 function flushPending(): void {
-  for (const [id, timer] of pendingSaves) {
-    clearTimeout(timer);
-    saveNow(id);
-  }
-  pendingSaves.clear();
-  updateEditsLock();
+  for (const id of pendingSaves.keys()) savePending(id);
 }
 
 addEventListener("pagehide", flushPending);
@@ -348,6 +362,7 @@ export const memos = {
 
   // IndexedDB から読み込んで一覧に足す。読み込みの前に追加されたメモは残す
   async load(): Promise<void> {
+    const takenUp = await takeUpJustTyped("memos");
     // 受け取り終えたかを先に読む(間にほかのタブが受け取り終えても、足りない一覧で、メモがないと伝えないように)
     const [receivedBefore, stored] = await Promise.all([hasReceived("memos"), getAllMemos()]);
     // 今の一覧は、読み終えてから写す(読んでいる間に書いたメモを落とさないように)
@@ -356,6 +371,20 @@ export const memos = {
     all = newestFirst(merged);
     if (receivedBefore) received = true;
     loaded = true;
+    // 読む間に受け取ったものが先に一覧にあれば、重ねる前の本文のため、出し直す
+    await otherTabs.showEverywhere(takenUp);
+  },
+
+  // メモのカードを選んだ。返す関数を呼ぶと、使い終えたことにする
+  // (ロックで伝えることは、カードには見せない。画面の部品は、メモのことを、この状態だけに伝えるため)
+  useCard(id: string): () => void {
+    return holdCard(id);
+  },
+
+  // 閉じたタブが保存し終えずに残した本文を、端末のメモに重ね、一覧に出し、ほかのタブにも知らせる。
+  // どこかのタブがカードを使っているメモは、残しておく(打っている途中の本文を、その度に保存して送らないように。打ち終えれば、そのタブが保存する)
+  async takeUpUnsaved(): Promise<void> {
+    await otherTabs.showEverywhere(await takeUpUnsaved("memos", { except: await cardsInUse() }));
   },
 
   // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける。
@@ -402,6 +431,8 @@ export const memos = {
     heldBodies.delete(id);
     replaceAt(i, { ...all[i], body, updatedAt: Date.now() });
     markChanged(id, "body", "updatedAt");
+    // 打ち始めにも残す(離れるときに残すのが間に合うように。keepUnsaved)
+    if (!pendingSaves.has(id)) keepBody(all[i]);
     saveLater(id);
   },
 
@@ -410,10 +441,11 @@ export const memos = {
     focusedBody = id;
   },
 
-  // 本文の欄から離れた。選んでいる間に届いた本文があれば出す(端末にはもう保存されているため、保存しない)。
-  // 欄が消えるときにも呼ばれ、その最中は状態を変えられない(state_unsafe_mutation)ため、済んでから出す
+  // 本文の欄から離れた(「完了」を押したときも)。待っている保存を済ませ、選んでいる間に届いた本文があれば出す(端末にはもう保存されているため、保存しない)。
+  // 欄が消えるときにも呼ばれ、その最中は状態を変えられず(state_unsafe_mutation)、読むと変わる前の値が返るため、済んでから行う
   blurBody(id: string): void {
     if (focusedBody === id) focusedBody = null;
+    queueMicrotask(() => savePending(id));
     if (deferredBodies.has(id)) queueMicrotask(() => showDeferredBody(id));
   },
 

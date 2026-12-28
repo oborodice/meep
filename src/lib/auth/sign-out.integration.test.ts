@@ -142,6 +142,92 @@ describe("サインアウトできたとき", () => {
   });
 });
 
+describe("閉じたタブが保存し終えずに残した文字があるとき", () => {
+  async function loadWithUnsaved() {
+    const loaded = await load();
+    await loaded.helpers.saveMemoSent(loaded.helpers.memo("a"));
+    await loaded.categoryHelpers.saveCategorySent(loaded.categoryHelpers.category("c"));
+    loaded.keepUnsaved({ store: "memos", id: "a", text: "残した文字", updatedAt: 1 });
+    loaded.keepUnsaved({ store: "categories", id: "c", text: "残した名前", updatedAt: 1 });
+    return loaded;
+  }
+
+  it("送ってから、サインアウトする", async () => {
+    const sent = server(answers());
+    const { signOut } = await loadWithUnsaved();
+    expect(await signOut()).toEqual({ kind: "ok" });
+    expect(sends(sent.requests()).toSorted()).toEqual([
+      "PATCH /api/app/memos/a",
+      "POST /api/app/auth/sign-out",
+      "PUT /api/app/categories/c",
+    ]);
+  });
+
+  it("ほかの端末で直した本文を受け取ったら、残した文字で戻さずに、サインアウトする", async () => {
+    const { signOut, helpers, keepUnsaved } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+    keepUnsaved({ store: "memos", id: "a", text: "残した文字", updatedAt: 1 });
+    const newer = { memos: [helpers.remoteMemo("a", "ほかの端末で直した")], seq: 1 };
+    const sent = server((url) => (isMemoPull(url) ? Response.json(newer) : answers()(url)));
+    expect(await signOut()).toEqual({ kind: "ok" });
+    expect(sends(sent.requests())).toEqual(["POST /api/app/auth/sign-out"]);
+  });
+
+  it("送れなければ、もう一度は送らず、送れていないものとして数える", async () => {
+    silenceErrors();
+    const sent = server(answers({ send: 500 }));
+    const { signOut, helpers } = await loadWithUnsaved();
+    await helpers.saveMemo(helpers.memo("z"));
+    expect(await signOut()).toEqual(unsentMemos("a", "c", "z"));
+    expect(sends(sent.requests())).toEqual(["PATCH /api/app/memos/z"]);
+  });
+
+  it("残した文字がなければ、受け取るのは1度だけにする(待たせないように)", async () => {
+    const sent = server(answers());
+    const { signOut } = await load();
+    await signOut();
+    expect(sent.requests().filter(isMemoPull)).toHaveLength(1);
+  });
+
+  it("端末に書けず、送信待ちに積めなくても(容量の不足等)、送れていないものとして数える", async () => {
+    silenceErrors();
+    server(answers());
+    const { signOut, helpers } = await loadWithUnsaved();
+    helpers.failWrites();
+    expect(await signOut()).toEqual(unsentMemos("a", "c"));
+  });
+
+  it("ほかのタブの保存を待つ間に閉じたタブが残したものも、数える", async () => {
+    server(answers());
+    const { signOut, helpers, keepUnsaved } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+    // 保存を待っているほかのタブ。閉じると、ロックが外れる
+    const otherTab = gate();
+    void navigator.locks.request("meep-pending-edits", { mode: "shared" }, () => otherTab.opened);
+    const done = signOut({ confirmed: unsentMemos() });
+    await idle();
+    keepUnsaved({ store: "memos", id: "a", text: "残した文字", updatedAt: 1 });
+    otherTab.open();
+    expect(await done).toEqual({ ...unsentMemos("a"), signedOutOnServer: { signIns: 0 } });
+  });
+
+  it("サインアウトすると、残した文字も端末から消える", async () => {
+    server(answers());
+    const { signOut, keepUnsaved } = await loadWithUnsaved();
+    await signOut();
+    // 消すために接続を閉じた後に残そうとしても、書かない(ほかのタブが、消した後に閉じたとき等)
+    const errors = vi.spyOn(console, "error");
+    keepUnsaved({ store: "memos", id: "a", text: "消した後の文字", updatedAt: 1 });
+    await idle();
+    expect(errors).not.toHaveBeenCalled();
+    vi.resetModules();
+    const next = await load();
+    await next.helpers.saveMemo(next.helpers.memo("a"));
+    await next.memos.takeUpUnsaved();
+    expect(await next.getAllMemos()).toEqual([next.helpers.memo("a")]);
+  });
+});
+
 describe("送れないものが残るとき", () => {
   it("消さずに、送れていないメモ・カテゴリの数を返す(サーバにも伝えない)", async () => {
     const sent = server(answers({ send: 500 }));
@@ -268,17 +354,18 @@ describe("送れないものが残るとき", () => {
   });
 
   it.each([
-    ["送り終えたメモ", 204, "saveMemoSent"],
-    ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "saveMemo"],
+    ["送り終えたメモ", 204, "saveMemoSent", "failWrites"],
+    ["送れずに送信待ちにもあるメモ(1件と数える)", 500, "saveMemo", "failWrites"],
+    ["打った文字だけは残せたメモ(1件と数える)", 204, "saveMemoSent", "failMemoWrites"],
   ] as const)(
     "ほかのタブで書けないままの編集は、待ちきれなければ送れていないメモとして数え、消してよいと確かめた後はサインアウトする(%s)",
-    async (_, send, saved) => {
+    async (_, send, saved, fail) => {
       server(answers({ send }));
       silenceErrors();
       const otherTab = await load();
       await otherTab.helpers[saved](otherTab.helpers.memo("a"));
       await otherTab.memos.load();
-      otherTab.helpers.failWrites();
+      otherTab.helpers[fail]();
       otherTab.memos.updateBody("a", "書けなかった編集");
       await advanceClock(otherTab.SAVE_DELAY_MS);
       vi.resetModules();

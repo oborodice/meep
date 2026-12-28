@@ -133,6 +133,23 @@ describe("notifyEvenIfEmpty", () => {
   });
 });
 
+describe("showEverywhere", () => {
+  it("端末から読み直して出し、ほかのタブにも知らせる", async () => {
+    const apply = vi.fn();
+    const tabs = connectOtherTabs<Item>("test", readFrom([{ id: "a" }]), apply);
+    await tabs.showEverywhere(["a"]);
+    expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "a" }]));
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["a"], deleted: [] }]);
+  });
+
+  it("変わったものがなければ、出しも知らせもしない", async () => {
+    const apply = vi.fn();
+    await connectOtherTabs<Item>("test", readFrom([]), apply).showEverywhere([]);
+    expect(apply).not.toHaveBeenCalled();
+    expect(browser.otherTabs.posted).toEqual([]);
+  });
+});
+
 describe("notifyIfWritten", () => {
   it("書き込み終えたら知らせ、書けなかったら知らせない", async () => {
     const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());

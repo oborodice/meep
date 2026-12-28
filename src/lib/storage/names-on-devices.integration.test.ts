@@ -43,6 +43,19 @@ it("前の版が残した書きかけを、画像と一緒に引き取る", asyn
   expect(draft?.attachments.images).toMatchObject([{ width: 10, height: 20, type: "image/webp" }]);
 });
 
+// 変えると、更新するための読み込み直しで、直前に打った文字を失う
+it("前の版が、保存し終えずに残した文字を重ねる", async () => {
+  const { getAllMemos, takeUpUnsaved } = await import("#shared/db");
+  const { memo, saveMemoSent } = await import("#shared/test/memos");
+  await saveMemoSent(memo("a"));
+  const db = await openDB("meep");
+  const unsaved = { store: "memos", id: "a", text: "打った文字", updatedAt: 9 };
+  await db.put("meta", unsaved, "unsaved:a");
+  db.close();
+  await takeUpUnsaved("memos");
+  expect(await getAllMemos()).toEqual([memo("a", "打った文字", { updatedAt: 9 })]);
+});
+
 // 変えると、更新の間に、開いている前の版のタブの書きかけを、閉じたタブのものとして引き取ってしまう
 it("タブを開いている間、前の版と同じ頭の名前のロックを持つ", async () => {
   await import("../memos/drafts.svelte");
@@ -94,6 +107,14 @@ it("書きかけの編集と書けなかった編集があるときに、前の�
   );
   setEditing(false);
   setWriteFailed("memo", false);
+});
+
+// 変えると、更新の間、古い版のタブが使っているカードの、打っている途中の本文を、その度に重ねて送る
+it("使っているカードに、前の版と同じロックを取る", async () => {
+  const { holdCard } = await import("./card-locks");
+  const release = holdCard("a");
+  await vi.waitFor(async () => expect(await heldLocks()).toEqual(["meep-card:a"]));
+  release();
 });
 
 // 変えると、更新の間、新しい版のタブが受け持っていても、古い版のタブが受け取りに行く
