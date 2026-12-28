@@ -429,60 +429,6 @@ describe("モーダルの dialog が開いている間(後ろの知らせは、�
     expect(await replacedByClosing(dialog)).toEqual({ text: true, box: false });
   });
 
-  it("閉じるのと同時に、文に関わらない状態だけが変わっても、入れ直す", async () => {
-    await render(SyncStatus);
-    const dialog = openDialog();
-    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
-    await expect.element(notice).toBeInTheDocument();
-    fakeSyncStatus.imagesPending = true;
-    expect((await replacedByClosing(dialog)).text).toBe(true);
-  });
-
-  it("変わっていなければ、閉じても入れ直さない(2度読まないように)", async () => {
-    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
-    await render(SyncStatus);
-    await expect.element(notice).toBeInTheDocument();
-    expect((await replacedByClosing(openDialog())).text).toBe(false);
-  });
-
-  it("変わっても、開く前の知らせに戻っていれば、入れ直さない", async () => {
-    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
-    await render(SyncStatus);
-    await expect.element(notice).toBeInTheDocument();
-    const dialog = openDialog();
-    fakeSyncStatus.heldBy = null;
-    await expectNoNotice();
-    fakeSyncStatus.heldBy = "offline";
-    await expect.element(notice).toBeInTheDocument();
-    expect((await replacedByClosing(dialog)).text).toBe(false);
-  });
-
-  it("開く前に消えていた知らせが、開いている間にまた出たら、同じ文でも入れ直す", async () => {
-    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
-    await render(SyncStatus);
-    await expect.element(notice).toBeInTheDocument();
-    fakeSyncStatus.heldBy = null;
-    await expectNoNotice();
-    const dialog = openDialog();
-    fakeSyncStatus.heldBy = "offline";
-    await expect.element(notice).toBeInTheDocument();
-    expect((await replacedByClosing(dialog)).text).toBe(true);
-  });
-
-  it("閉じたときに読ませた後、次に開いている間に、その前の知らせに戻ったら、また入れ直す", async () => {
-    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
-    await render(SyncStatus);
-    await expect.element(notice).toMatchTextContent(/^オフラインです。/);
-    const dialog = openDialog();
-    fakeSyncStatus.heldBy = "failing";
-    await expect.element(notice).toMatchTextContent(/^未送信のメモが1件あります。/);
-    expect((await replacedByClosing(dialog)).text).toBe(true);
-    dialog.showModal();
-    fakeSyncStatus.heldBy = "offline";
-    await expect.element(notice).toMatchTextContent(/^オフラインです。/);
-    expect((await replacedByClosing(dialog)).text).toBe(true);
-  });
-
   it("画面が古い知らせは、入れ直さない(dialog も同時に閉じ、文を選んでいることもあるため)", async () => {
     await render(SyncStatus);
     const dialog = openDialog();

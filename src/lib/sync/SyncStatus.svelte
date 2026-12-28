@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-  import { dialogOpen, onDialogsClosed } from "../ui/open-dialogs";
+  import { rereadAfterDialogs } from "../ui/reread.svelte";
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
   import { isResizing } from "../images/attach/attachments.svelte";
@@ -57,26 +57,13 @@
       resultNotice(),
   );
 
-  // 確かめの画面・大きく見る画面(モーダルの dialog)が開いている間は、後ろにあるこの知らせが読み上げに出ず、閉じても読まれない。
-  // そのため、開いている間に変わった知らせは、全て閉じたときに文を入れ直して読ませる。開く前に読んだ文に戻っていれば、入れ直さない(2度読まないように)。
-  // 画面が古い知らせでは、dialog も同時に閉じ(close-when-outdated.svelte.ts)、閉じた後の変化として読まれるため、入れ直さない
+  // 確かめの画面・大きく見る画面が開いている間に変わった知らせは、閉じたときに文を入れ直して読ませる。
+  // ただし、画面が古い知らせでは、dialog も同時に閉じ(close-when-outdated.svelte.ts)、閉じた後の変化として読まれるため、入れ直さない
   // (下で文を選んでいることもあり、入れ直すと選択が落ちる)
-  let heard: string | undefined;
-  // 知らせは、文が同じでも、状態が変わるたびに新しい物になるため、文だけを見る(閉じた直後に動き直すと、読ませる前に、読んだことにするため)
-  const noticeText = $derived(notice?.text);
-  let reread = $state(0);
-  $effect(() => {
-    const text = noticeText;
-    if (text === heard) return;
-    if (!dialogOpen() || syncStatus.outdated) {
-      heard = text;
-      return;
-    }
-    return onDialogsClosed(() => {
-      heard = text;
-      reread++;
-    });
-  });
+  const reread = rereadAfterDialogs(
+    () => notice?.text,
+    () => syncStatus.outdated,
+  );
 
   // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、知らせの文を選ぶ。
   // 止めた所からは選択がページの頭に落ち、キーボードでは知らせまでたどり直すことになるため。
@@ -232,7 +219,7 @@
   <div
     class={[NOTICE_BOX, "gap-1.5 text-sm", notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
-    {#if notice?.urgent}<WarningIcon />{/if}{#key reread}<span tabindex="-1" data-notice-text>
+    {#if notice?.urgent}<WarningIcon />{/if}{#key reread.count}<span tabindex="-1" data-notice-text>
         {notice?.text}{#if notice?.action === "update"}<UpdateButton
             bind:element={updateButton}
             covered={actionsCovered}
