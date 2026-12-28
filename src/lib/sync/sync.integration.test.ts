@@ -36,6 +36,7 @@ async function load(options?: BrowserOptions) {
     ...(await import("../categories/categories.svelte")),
     ...(await import("../images/loaded-image.svelte")),
     ...(await import("#shared/db")),
+    ...(await import("../../test/watch.svelte")),
     SYNC_TAG: (await import("#shared/send")).SYNC_TAG,
     helpers: await import("#shared/test/memos"),
     categoryHelpers: await import("#shared/test/categories"),
@@ -103,6 +104,20 @@ async function failedImage(
 async function pollLockFree(): Promise<boolean> {
   const { POLL_LOCK } = await import("./sync");
   return (await navigator.locks.request(POLL_LOCK, { ifAvailable: true }, (lock) => lock)) !== null;
+}
+
+// カテゴリは書けて、メモ(受け取った分も、手元の変更も)を書けなくする
+function failMemoWrites(): void {
+  const put = IDBObjectStore.prototype.put;
+  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+    this: IDBObjectStore,
+    ...args: Parameters<IDBObjectStore["put"]>
+  ) {
+    const request = put.apply(this, args);
+    if (this.transaction.objectStoreNames.contains("memos"))
+      request.addEventListener("success", () => this.transaction.abort());
+    return request;
+  });
 }
 
 describe("送る時機", () => {
@@ -314,9 +329,9 @@ describe("受け取る", () => {
     ]);
   });
 
-  it("送っている最中に受け取るきっかけが来たら、送り終えるまで受け取らない(受け取っても、送る前の中身かもしれず捨てるだけのため)", async () => {
+  it("送っている最中に受け取るきっかけが来たら、送り終えるまで受け取らず、待つ間も receiving を立てる(受け取っても、送る前の中身かもしれず捨てるだけのため)", async () => {
     const sendingA = gate();
-    const { startSync, helpers } = await load();
+    const { startSync, syncStatus, helpers } = await load();
     const sent = server(async (url) => {
       if (!isPull(url)) await sendingA.opened;
       return answers()(url);
@@ -326,6 +341,7 @@ describe("受け取る", () => {
     await idle();
     browser.dispatch("focus");
     await idle();
+    expect(syncStatus.receiving).toBe(true);
     expect(sent.requests()).toEqual(["PATCH /api/app/memos/a"]);
 
     sendingA.open();
@@ -432,7 +448,7 @@ describe("受け取る", () => {
     it("途中で切れたら、受け取れなかったとし、端末に書いた分は画面に出して、次は続きから受け取る", async () => {
       silenceErrors();
       let cut = true;
-      const { syncNow, syncStatus, sent, list } = await threePages((since) => {
+      const { syncNow, syncStatus, memos, hasReceived, sent, list } = await threePages((since) => {
         if (since === 2 && cut) throw new TypeError("切れた");
       });
       syncStatus.showResult("notReceived");
@@ -440,16 +456,51 @@ describe("受け取る", () => {
       // 途中まで受け取れても、できなかった結果は消さない
       expect(syncStatus.result).toBe("failed");
       expect(list()).toEqual(["m2", "m1"]);
+      await idle();
+      expect(memos.received).toBe(false);
+      // 読み込み直しても、まだと分かる
+      expect(await hasReceived("memos")).toBe(false);
 
       cut = false;
       expect(await syncNow()).toBe("done");
       expect(list()).toEqual(["m3", "m2", "m1"]);
+      await idle();
+      expect(memos.received).toBe(true);
       expect(pulls(sent.requests())).toEqual([
         "GET /api/app/memos?since=0",
         "GET /api/app/memos?since=1",
         "GET /api/app/memos?since=2",
         "GET /api/app/memos?since=2",
       ]);
+    });
+
+    it("失敗した後、続きのページが届き始めたら、受け取り終える前でも、失敗したままとしない", async () => {
+      silenceErrors();
+      let cut = true;
+      const last = gate();
+      const { syncNow, syncStatus } = await threePages((since) => {
+        if (since === 1 && cut) throw new TypeError("切れた");
+        if (since === 2) return last.opened;
+      });
+      await syncNow();
+      expect(syncStatus.receiveFailing).toBe(true);
+
+      cut = false;
+      const done = syncNow();
+      await idle();
+      expect(syncStatus.receiveFailing).toBe(false);
+      last.open();
+      await done;
+    });
+
+    it("続きのページの間も、receiving を立てておく", async () => {
+      const seen: boolean[] = [];
+      const loaded = await threePages(() => {
+        seen.push(loaded.syncStatus.receiving);
+      });
+      await loaded.syncNow();
+      expect(seen).toEqual([true, true, true]);
+      expect(loaded.syncStatus.receiving).toBe(false);
     });
 
     it("受け取り終える前に書いたメモも、次のページの前に送る", async () => {
@@ -576,12 +627,13 @@ describe("受け取る", () => {
 
   it("オフラインと分かっているときは、受け取らない", async () => {
     const sent = server(answers());
-    const { startSync } = await load({ onLine: false });
+    const { startSync, syncStatus } = await load({ onLine: false });
     startSync();
     // 一定間隔の受け取りが始まってから、時計を進める(ロックが取れる前に進めると、1度も回ってこないため)
     await idle();
     await advanceClock(60 * SECOND_MS);
     expect(pulls(sent.requests())).toEqual([]);
+    expect(syncStatus.receiving).toBe(false);
   });
 
   it("受け取りの最中は、重ねて受け取らない", async () => {
@@ -696,6 +748,69 @@ describe("受け取る", () => {
     failing = false;
     await advanceClock(PULL_INTERVAL_MS);
     expect(syncStatus.result).toBe(null);
+  });
+});
+
+it("受け取りの最中は receiving を立て、終わりまで受け取れても、失敗しても下ろす", async () => {
+  silenceErrors();
+  let pullStatus = 200;
+  const pull = gate();
+  server(async (url) => {
+    if (!isPull(url)) return answers()(url);
+    await pull.opened;
+    return pullStatus === 200 ? answers()(url) : pullStatus;
+  });
+  const { syncNow, syncStatus } = await load();
+  const done = syncNow();
+  await idle();
+  expect(syncStatus.receiving).toBe(true);
+  pull.open();
+  await done;
+  expect(syncStatus.receiving).toBe(false);
+
+  pullStatus = 500;
+  expect(await syncNow()).toBe("notReceived");
+  expect(syncStatus.receiving).toBe(false);
+});
+
+describe("受け取りの失敗(receiveFailing)", () => {
+  it("受け取れなかったら立て、送れても下ろさず、次に受け取れたら下ろす", async () => {
+    silenceErrors();
+    let pullStatus = 500;
+    server((url) => (isPull(url) && pullStatus !== 200 ? pullStatus : answers()(url)));
+    const { syncNow, syncStatus, helpers, watch, flushSync } = await load();
+    expect(syncStatus.receiveFailing).toBe(false);
+    await syncNow();
+    expect(syncStatus.receiveFailing).toBe(true);
+
+    await helpers.saveMemo(helpers.memo("a"));
+    const seen = watch(() => syncStatus.receiveFailing);
+    expect(await syncNow()).toBe("notReceived");
+    flushSync();
+    expect(seen).toEqual([true]);
+
+    pullStatus = 200;
+    await syncNow();
+    expect(syncStatus.receiveFailing).toBe(false);
+  });
+
+  it("届いても端末に書けない間は、立てたまま、一瞬も下ろさない(受け取るたびに、文言がちらつかないように)", async () => {
+    silenceErrors();
+    server(answers());
+    const { syncNow, syncStatus, watch, flushSync } = await load();
+    failMemoWrites();
+    await syncNow();
+    const seen = watch(() => syncStatus.receiveFailing);
+    await syncNow();
+    flushSync();
+    expect(seen).toEqual([true]);
+  });
+
+  it.each([401, 409])("利用者の操作を待つとき(%d)は立てない", async (status) => {
+    server((url) => (isPull(url) ? status : answers()(url)));
+    const { syncNow, syncStatus } = await load();
+    expect(await syncNow()).toBe("notReceived");
+    expect(syncStatus.receiveFailing).toBe(false);
   });
 });
 
@@ -1141,16 +1256,7 @@ describe("端末への保存の失敗", () => {
     server(answers(204, { memos: [], seq: 3 }));
     silenceErrors();
     const { startSync, syncStatus, getSeq } = await load();
-    const put = IDBObjectStore.prototype.put;
-    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
-      this: IDBObjectStore,
-      ...args: Parameters<IDBObjectStore["put"]>
-    ) {
-      const request = put.apply(this, args);
-      if (this.transaction.objectStoreNames.contains("memos"))
-        request.addEventListener("success", () => this.transaction.abort());
-      return request;
-    });
+    failMemoWrites();
     startSync();
     await idle();
     expect(await getSeq("memos")).toBe(0);

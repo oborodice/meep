@@ -50,6 +50,14 @@ it("読み終えるまでは、メモがなくても文言を出さない(読み
   await expect.element(empty).toBeVisible();
 });
 
+it("サーバのメモを受け取り終えるまでは、メモがなくても文言を出さない(メモが消えたと思われないように)。受け取り終えたら出す", async () => {
+  fakeMemos.received = false;
+  await show([]);
+  await expect.element(empty).not.toBeInTheDocument();
+  fakeMemos.received = true;
+  await expect.element(empty).toBeVisible();
+});
+
 it("渡すメモが変わったら、並びも変わる", async () => {
   const { rerender } = await show([memo("a", "メモA")]);
   await expect.element(cards).toHaveValue("メモA");

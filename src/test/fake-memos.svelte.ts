@@ -13,6 +13,8 @@ const initial = () => ({
   justTrashed: null as string | null,
   // 端末の保存から読み終えたか。テストの中から変える
   loaded: true,
+  // サーバのメモを一度でも受け取り終えたか。テストの中から変える
+  received: true,
 });
 
 export const fakeMemos = $state({
@@ -32,7 +34,7 @@ export const fakeMemos = $state({
   deleteForever: vi.fn(),
 } satisfies Partial<typeof memos>);
 
-// 始めの状態(メモなし・ゴミ箱は空・取り消しなし・読み終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
+// 始めの状態(メモなし・ゴミ箱は空・取り消しなし・読み終えた・受け取り終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
 export function resetMemos(): void {
   Object.assign(fakeMemos, initial());
   resetMocks(fakeMemos);

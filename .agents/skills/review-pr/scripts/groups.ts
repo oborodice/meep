@@ -567,7 +567,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [
           "src/lib/nav/Notices.svelte",
           "src/lib/sync/{SyncButton,SyncStatus,WaitingMark}.svelte",
-          "src/lib/sync/sync-status.svelte.ts",
+          "src/lib/sync/{first-receipt,sync-status}.svelte.ts",
         ],
       },
     ],

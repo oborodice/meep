@@ -110,7 +110,14 @@ export const STATES: State[] = [
     empty: true,
     show: (tab) => tab.getByText("メモはまだありません。").waitFor(),
   },
-  { name: "trash-empty", empty: true, show: (tab) => app.goTo(tab, "ゴミ箱") },
+  {
+    name: "trash-empty",
+    empty: true,
+    show: async (tab) => {
+      await app.goTo(tab, "ゴミ箱");
+      await tab.getByText("ゴミ箱は空です。").waitFor();
+    },
+  },
   { name: "memos", show: (tab) => app.cardOf(tab, WITH_IMAGES).waitFor() },
   {
     name: "composer-filled",
