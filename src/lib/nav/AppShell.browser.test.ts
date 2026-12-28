@@ -16,11 +16,13 @@ import { APP_NAME } from "../app-name";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
 import { scrollPageTo } from "../../test/scroll";
 import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
+import { setBrowserTextSize } from "../../test/text-size";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { markHistory } from "../../test/history";
+import { overlaps } from "../../test/overlaps";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
@@ -224,6 +226,40 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     await expect.element(sidebar).not.toBeVisible();
     await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
     expect(isInert(content.element())).toBe(false);
+  });
+});
+
+// 境目は、文字の大きさに合わせて動く(20px なら 960px から、12px なら 576px から広い画面)。
+// 16px では、境目を px で決めても同じになるため、ほかの大きさの、境目のすぐ手前とちょうどで見る
+describe("ブラウザの文字の大きさを変えているとき", () => {
+  // サイドバーが、中身の上に重なっているか(狭い画面の引き出し)。横に並べた広い画面では、重ならない
+  const coversContent = () =>
+    overlaps(
+      sidebar.element().getBoundingClientRect(),
+      page.getByRole("main").element().getBoundingClientRect(),
+    );
+
+  it("大きい文字: サイドバーを中身に重ねて引き出す幅では、後ろの中身を操作できなくする", async () => {
+    await setBrowserTextSize(20);
+    await setViewport({ width: 959, height: 800 });
+    await show();
+    await menuButton.click();
+    await expect.element(sidebar).toBeVisible();
+    await animationsDone(column());
+    expect(coversContent()).toBe(true);
+    expect(isInert(content.element())).toBe(true);
+  });
+
+  it("小さい文字: 引き出したまま、横に並べる幅に広げたら、中身を操作できるようにする", async () => {
+    await setBrowserTextSize(12);
+    await setViewport({ width: 575, height: 800 });
+    await show();
+    await menuButton.click();
+    await expect.poll(() => isInert(content.element())).toBe(true);
+    await setViewport({ width: 576, height: 800 });
+    await expect.poll(() => isInert(content.element())).toBe(false);
+    await animationsDone(column());
+    expect(coversContent()).toBe(false);
   });
 });
 
