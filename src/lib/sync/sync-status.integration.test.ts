@@ -106,6 +106,12 @@ describe("送れるのを待っているメモ", () => {
     expect(syncStatus.isWaiting("a")).toBe(true);
   });
 
+  it("ほかのタブを長く待っているだけなら、待っていない(そのタブが、もう送ったかもしれないため)", async () => {
+    const { syncStatus } = await loadWithPending();
+    syncStatus.setWaitingLong(true);
+    expect(syncStatus.isWaiting("a")).toBe(false);
+  });
+
   it("つながっていて送れていても、送信待ちが長く残っていれば、待っている(裏で詰まっていても、どのメモか分かるように)", async () => {
     at(1_000);
     const { syncStatus, STALE_AFTER_MS } = await loadWithPending();
@@ -226,6 +232,16 @@ describe("受け取れなかったか(receiveFailing)", () => {
     flushSync();
     expect(seen).toEqual([false, true, false]);
   });
+});
+
+it("ほかのタブを長く待っているかは、開いたときは立っておらず、立てる・下ろすと画面に伝わる", async () => {
+  const { syncStatus, watch, flushSync } = await load();
+  const seen = watch(() => syncStatus.waitingLong);
+  syncStatus.setWaitingLong(true);
+  flushSync();
+  syncStatus.setWaitingLong(false);
+  flushSync();
+  expect(seen).toEqual([false, true, false]);
 });
 
 describe("端末に保存できなかったか", () => {

@@ -103,6 +103,6 @@ Full, blocked, cleared by the browser, or closed under the app. `shared/db.ts`, 
 
 ## What the person is told, and the end
 
-- **E1**: Each notice and mark (not sent, waiting for a day, can't save, outdated, sign in) appears when it is true, in every tab, goes when it no longer is, and the more important one wins when several are true. None says that something is sent or saved when it isn't.
+- **E1**: Each notice and mark (not sent, waiting for a day, waiting long for another tab, can't save, outdated, sign in) appears when it is true, in every tab, goes when it no longer is, and the more important one wins when several are true. None says that something is sent or saved when it isn't.
 - **E2**: The sync button tells the truth about both halves, sending and receiving, also when pressed while something is running.
 - **E3**: Two devices, one of them with two tabs, do a long run of operations at random, with the failures of this list switched on and off at random; then everything goes online and quiet. The storage of both devices and the server hold the same, and every memo that wasn't deleted is there. [A script](trying-out.md#operations-at-random) does this from a seed: run it with several.
