@@ -97,11 +97,7 @@ export class Attachments {
   async #resize(files: readonly File[]): Promise<void> {
     if (this.#disposed) return;
     const room = this.#room();
-    if (files.length > room) {
-      this.#errors.push(
-        `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${files.length - room}枚は添付できませんでした。`,
-      );
-    }
+    this.leftOut(files.length - room);
     for (const file of files.slice(0, room)) {
       try {
         const image = await resizeImage(file);
@@ -135,6 +131,15 @@ export class Attachments {
     for (const { url } of this.#items) URL.revokeObjectURL(url);
     this.#items = [];
     return images;
+  }
+
+  // 上限の枚数を超えて付けられなかった枚数(count)を伝える。超えていなければ(0以下)、何もしない。
+  // 取り出した後に分かった分(縮めている間に、ほかの端末で画像が付いた等)は、メモに付けた側が呼ぶ
+  leftOut(count: number): void {
+    if (count <= 0) return;
+    this.#errors.push(
+      `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${count}枚は添付できませんでした。`,
+    );
   }
 
   // 取り出した画像のうち、端末に保存できずメモに付かなかったものを伝える(memos の onUnsaved。分かるのは取り出した・空にした後)

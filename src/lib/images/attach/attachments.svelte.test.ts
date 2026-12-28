@@ -279,6 +279,14 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     expect(attachments.canPick).toBe(true);
   });
 
+  it("取り出した後に超えたと分かった枚数も、同じ文で伝える。超えていなければ、伝えない", () => {
+    const attachments = new Attachments();
+    attachments.leftOut(0);
+    expect(attachments.errors).toEqual([]);
+    attachments.leftOut(3);
+    expect(attachments.errors).toEqual([overLimit(3)]);
+  });
+
   it("上限ちょうどなら、伝えない", async () => {
     const attachments = new Attachments();
     await attachments.add(files(MAX_IMAGES));
