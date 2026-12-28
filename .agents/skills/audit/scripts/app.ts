@@ -32,8 +32,8 @@ const POLL_MS = 200;
 const SILENCE_MS = 2000;
 // 画面の動き・色の移り変わり(一番長いもので0.3秒)が終わるまで待つ時間
 export const SETTLE_MS = 400;
-// この幅(px。Tailwind の md)から、メニューがメモの横に並ぶ。狭ければ、ボタンで引き出す
-const MENU_BESIDE_FROM = 768;
+// この幅(Tailwind の md。ブラウザの文字の大きさに合わせて動く)から、メニューがメモの横に並ぶ。狭ければ、ボタンで引き出す
+const MENU_BESIDE = "(min-width: 48rem)";
 // 今の版の印を送る見出し。shared/build.ts の BUILD_HEADER と同じ
 // (あちらは、ビルドのときに決まる値がないと読み込めないため、書き写す)
 export const BUILD_HEADER = "x-meep-build";
@@ -258,7 +258,7 @@ export async function signOut(tab: Page): Promise<void> {
 // 見えているかでは決めない。閉じる動きの間も見えているため
 export async function openMenu(tab: Page): Promise<Locator> {
   const menu = tab.getByRole("navigation", { name: "メニュー" });
-  if (await tab.evaluate((from) => innerWidth < from, MENU_BESIDE_FROM)) {
+  if (!(await tab.evaluate((beside) => matchMedia(beside).matches, MENU_BESIDE))) {
     const opener = tab.getByRole("button", { name: "メニュー", exact: true });
     if ((await opener.getAttribute("aria-expanded")) !== "true") await opener.click();
   }

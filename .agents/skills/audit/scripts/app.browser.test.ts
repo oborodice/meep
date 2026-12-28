@@ -380,6 +380,16 @@ describe("画面とサーバを使う", () => {
     expect(await opener.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("文字を大きくしたブラウザでは、16px なら横に並ぶ幅でも、メニューを引き出す", async () => {
+    const browser = await startBrowser(["--blink-settings=defaultFontSize=20"]);
+    onTestFinished(() => browser.close());
+    const tab = await browser.newPage({ viewport: { width: 900, height: 720 } });
+    await tab.setContent(`
+      <button aria-label="メニュー" aria-expanded="false" onclick="menu.hidden = false">≡</button>
+      <nav id="menu" aria-label="メニュー" hidden>行き先</nav>`);
+    expect(await (await openMenu(tab)).textContent()).toBe("行き先");
+  });
+
   describe.each([
     ["広い画面では、並んでいるメニューから", 1280, ""],
     ["狭い画面では、メニューを引き出してから", 400, "hidden"],
