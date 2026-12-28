@@ -1,5 +1,6 @@
 <script lang="ts">
   import PlusIcon from "@lucide/svelte/icons/plus";
+  import { SvelteSet } from "svelte/reactivity";
   import type { Category } from "#shared/category";
   import Icon from "../ui/Icon.svelte";
   import AddCategory from "../categories/AddCategory.svelte";
@@ -26,13 +27,18 @@
   // daisyUI の一覧の行は、中身を上に寄せるため、真ん中に置き直す
   const ROW_HEIGHT = "leading-5 not-pointer-fine:min-h-touch not-pointer-fine:content-center";
 
+  // どの行(li)にも付ける。キーボードで選んだ所・名前を書いている入力欄のある行を、上の行の知らせ(長すぎる名前。CategoryNameInput.svelte)より
+  // 手前に出し、下が透けないように塗る(知らせに隠れると、どこを選んでいるか・何を打っているかが見えないため)
+  const FOCUSED_ON_TOP = "has-focus-visible:z-20 has-focus-visible:bg-base-100";
+
   // 画面を選んだ後に呼ぶ(狭い画面で、引き出したサイドバーを閉じるため)
   let { onnavigate }: { onnavigate: () => void } = $props();
 
   // 新しいカテゴリの名前を入力しているか
   let adding = $state(false);
-  // 名前を変えているカテゴリの ID(その行が、名前の入力欄に変わる)
-  let renaming = $state<string | null>(null);
+  // 名前を変えているカテゴリの ID(その行が、名前の入力欄に変わる)。長すぎる名前の入力欄は、離れても残るため、
+  // ほかの行の名前も変え始めると、2つ以上になる(1つだけにすると、残した入力欄が書いた名前ごと消える)
+  const renaming = new SvelteSet<string>();
   let nav: HTMLElement | undefined;
   let addButton = $state<HTMLButtonElement>();
 
@@ -49,7 +55,7 @@
   // 書いた名前で変える。やめた・空・書き換えていないなら変えない(null)。
   // キーで終えたら、その行のリンクを選ぶ(マウスでほかを押して終えたときは、押した所のまま)
   function finishRename(category: Category, name: string | null, byKey: boolean) {
-    renaming = null;
+    renaming.delete(category.id);
     if (name !== null) categories.rename(category.id, name);
     if (byKey) void focusAfterUpdate(linkTo(categoryRoute(category.id)));
   }
@@ -67,11 +73,14 @@
   }
 
   // 選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら(ここで消した・ほかの端末・タブで消された)、
-  // 隣の行(次、なければ前)、なければ「全てのメモ」を選ぶ
+  // 隣の行(次、なければ前)、なければ「全てのメモ」を選ぶ。
+  // 名前の入力欄が残っている行(長すぎる名前)は、選ぶリンクがないため、飛ばしてその先の行にする
   $effect.pre(() => {
     const ids = categories.ids;
     refocusRemovedRow(
-      [...(nav?.querySelectorAll<HTMLElement>("li[data-category]") ?? [])],
+      [...(nav?.querySelectorAll<HTMLElement>("li[data-category]") ?? [])].filter(
+        (row) => row.querySelector("a") || row.contains(document.activeElement),
+      ),
       (row) => ids.has(row.dataset.category ?? ""),
       (row) => row.querySelector("a"),
       linkTo(ALL),
@@ -100,8 +109,8 @@
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
-  <li class="group relative" data-category={category?.id}>
-    {#if category && renaming === category.id}
+  <li class={["group relative", FOCUSED_ON_TOP]} data-category={category?.id}>
+    {#if category && renaming.has(category.id)}
       <CategoryNameInput
         initial={category.name}
         onfinish={(name, byKey) => finishRename(category, name, byKey)}
@@ -134,7 +143,7 @@
           ]}
           inert={syncStatus.outdated}
         >
-          <CategoryActions {category} onrename={() => (renaming = category.id)} />
+          <CategoryActions {category} onrename={() => renaming.add(category.id)} />
         </div>
       {/if}
     {/if}
@@ -171,7 +180,7 @@
          止めると入力欄から離れた扱いになり、書きかけの名前でカテゴリを足してしまうため)。
          文字は、ほかの行と同じ14px(押せる所のため、小さくしない)。
          色は控えめな文字と同じ70%(60%では、マウスを乗せた・選んだときの背景の上で比が4.4しかなかった) -->
-    <li inert={syncStatus.outdated && !adding}>
+    <li class={FOCUSED_ON_TOP} inert={syncStatus.outdated && !adding}>
       {#if adding}
         <AddCategory onfinish={finishAdd} {onnavigate} />
       {:else}

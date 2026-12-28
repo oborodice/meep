@@ -858,7 +858,7 @@ describe("広い画面", () => {
       await userEvent.click(page.getByRole("button", { name: "「カテゴリ33」の名前を変更" }), {
         force: true,
       });
-      const field = page.getByRole("textbox", { name: "カテゴリの名前" });
+      const field = page.getByRole("textbox", { name: /^カテゴリの名前/ });
       await expect.element(field).toHaveFocus();
       const before = column().scrollTop;
       leaveDeleted();

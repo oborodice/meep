@@ -61,6 +61,19 @@ it("文字数は、見た目は「/」で区切って出し、読み上げには
   expect(notice().textContent).toContain(spokenLengthLabel(TOO_LONG, MAX));
 });
 
+it("幅が足りないときは、文字数の途中では折り返さず、文字数ごと次の行に送る", async () => {
+  await render(TooLongAlert, { ...props, text: TOO_LONG });
+  const count = page.getByText(`（${lengthLabel(TOO_LONG, MAX)}）。`);
+  const widthOf = (element: Element) => element.getBoundingClientRect().width;
+  // 印・文・文字数を並べると、印との間の分だけ足りない幅(文字数の初めの方は、文の横に入る)
+  const parts = [leadingWarning(notice())!, alert.element(), count.element()];
+  notice().style.width = `${parts.reduce((sum, part) => sum + widthOf(part), 0)}px`;
+  expect(count.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    alert.element().getBoundingClientRect().bottom,
+  );
+  expect(count.element().getClientRects()).toHaveLength(1);
+});
+
 describe("入力欄に付ける結び付け(tooLongInput)", () => {
   it("長すぎるなら、誤りがあると印を付け、渡した ID の知らせを説明にする", () => {
     expect(tooLongInput(TOO_LONG, MAX, "too-long")).toEqual({

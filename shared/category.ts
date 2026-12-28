@@ -1,4 +1,4 @@
-import { isBlank } from "./text";
+import { isBlank, isOverLimit } from "./text";
 
 // カテゴリの形と決まり。画面・端末の保存・通信・サーバのどこからでも使う
 export type Category = {
@@ -10,10 +10,10 @@ export type Category = {
   readonly updatedAt: number;
 };
 
-// 名前の長さの上限(文字数)
+// 名前の長さの上限(文字数。数え方は text.ts の isOverLimit)
 export const MAX_CATEGORY_NAME_LENGTH = 50;
 
 // 名前として認めるか。空・空白と改行だけ・長すぎる名前は認めない(画面もサーバも、この決まりで確かめる)
 export function isValidCategoryName(name: string): boolean {
-  return !isBlank(name) && name.length <= MAX_CATEGORY_NAME_LENGTH;
+  return !isBlank(name) && !isOverLimit(name, MAX_CATEGORY_NAME_LENGTH);
 }
