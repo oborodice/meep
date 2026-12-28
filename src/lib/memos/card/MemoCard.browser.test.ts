@@ -36,7 +36,8 @@ vi.mock("../memos.svelte", () => ({
     updateBody: vi.fn(),
     moveToTrash: vi.fn(),
     deleteForever: vi.fn(),
-    addImages: vi.fn(),
+    imageCount: vi.fn(),
+    addImages: vi.fn(() => 0),
     removeImage: vi.fn(),
     focusBody: vi.fn(),
     blurBody: vi.fn(),
@@ -109,6 +110,7 @@ async function shown(body: string, overrides: Partial<Memo> = {}) {
   };
   const changeTo = (next: string) => change({ body: next });
   vi.mocked(memos.updateBody).mockImplementation((_, body) => void changeTo(body));
+  vi.mocked(memos.imageCount).mockImplementation(() => memo.images.length);
   vi.mocked(memos.removeImage).mockImplementation(
     (_, imageId) => void change({ images: memo.images.filter(({ id }) => id !== imageId) }),
   );
@@ -407,6 +409,30 @@ describe("画像を付ける・外す", () => {
     // 1枚だけ付けたことで、添付した枚数を渡していると分かる。知らせの文は attachments のテストで確かめている
     expect(await addedNames()).toEqual(["a"]);
     await expect.element(imageErrors).toBeInTheDocument();
+  });
+
+  it("続けて付け足すと、先の分を付けた後の枚数で上限を数える(カードに渡したメモが、まだ古いままでも)", async () => {
+    await shown("本文", {
+      images: Array.from({ length: MAX_IMAGES - 2 }, (_, i) => memoImage(`i${i}`)),
+    });
+    // 先の分を付けると、メモの枚数はすぐ増えるが、カードには渡し直さない
+    vi.mocked(memos.addImages).mockImplementationOnce(() => {
+      vi.mocked(memos.imageCount).mockReturnValue(MAX_IMAGES - 1);
+      return 0;
+    });
+    const textarea = await input.element();
+    paste(textarea, [imageFile("a")]);
+    paste(textarea, [imageFile("b"), imageFile("c")]);
+    await expect.poll(() => memos.addImages).toHaveBeenCalledTimes(2);
+    expect(await addedNames(1)).toEqual(["b"]);
+    await expect.element(imageErrors).toMatchTextContent("超えた1枚は");
+  });
+
+  it("縮めている間にほかで画像が付いて、付けられなくなった枚数も伝える", async () => {
+    vi.mocked(memos.addImages).mockReturnValueOnce(2);
+    await shown("本文");
+    paste(await input.element(), [imageFile("a"), imageFile("b"), imageFile("c")]);
+    await expect.element(imageErrors).toMatchTextContent("超えた2枚は");
   });
 
   it("付け足した後に端末に保存できなかった画像を、名前を添えて伝える", async () => {

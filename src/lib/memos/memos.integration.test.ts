@@ -333,26 +333,39 @@ describe("カードで画像を付け足す・外す", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it(`上限(${MAX_IMAGES}枚)を超える分は付けず、端末にも残さない(サーバが受け付けず、送れなくなるため)`, async () => {
+  it("付いている画像の枚数は、付け足した・外した直後のもの(カードが、続けて付ける分の残りを数えるため)。ないメモは0", async () => {
+    const { memos } = await loadWithImages();
+    expect(memos.imageCount("b")).toBe(2);
+    memos.addImages("b", [resized("x")]);
+    expect(memos.imageCount("b")).toBe(3);
+    memos.removeImage("b", "i1");
+    expect(memos.imageCount("b")).toBe(2);
+    expect(memos.imageCount("none")).toBe(0);
+  });
+
+  it(`上限(${MAX_IMAGES}枚)を超える分は付けず、その枚数を返し、端末にも残さない(サーバが受け付けず、送れなくなるため)`, async () => {
     const { memos, getOutbox } = await loadWithImages(
       Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`i${i}`)),
     );
-    memos.addImages("b", [resized("x"), resized("y")]);
+    expect(memos.addImages("b", [resized("x"), resized("y"), resized("z")])).toBe(2);
     expect(inList(memos, "b")!.images).toHaveLength(MAX_IMAGES);
     await idle();
     // 付けた1枚とメモだけを積む
     expect(await getOutbox()).toHaveLength(2);
   });
 
-  it("上限に達していれば、何もしない(直した時刻も変えず、保存もしない)", async () => {
-    const full = Array.from({ length: MAX_IMAGES }, (_, i) => memoImage(`i${i}`));
-    const { memos, getOutbox } = await loadWithImages(full);
-    memos.addImages("b", [resized("x")]);
-    expect(inList(memos, "b")).toEqual({ ...writtenAt("b", 2), images: full });
-    await idle();
-    expect(await getOutbox()).toEqual([]);
-    expect(browser.otherTabs.posted).toEqual([]);
-  });
+  it.each([MAX_IMAGES, MAX_IMAGES + 1])(
+    "上限に達していれば(%d枚)、付けられなかった枚数を返すほかは、何もしない(直した時刻も変えず、保存もしない)",
+    async (length) => {
+      const full = Array.from({ length }, (_, i) => memoImage(`i${i}`));
+      const { memos, getOutbox } = await loadWithImages(full);
+      expect(memos.addImages("b", [resized("x"), resized("y")])).toBe(2);
+      expect(inList(memos, "b")).toEqual({ ...writtenAt("b", 2), images: full });
+      await idle();
+      expect(await getOutbox()).toEqual([]);
+      expect(browser.otherTabs.posted).toEqual([]);
+    },
+  );
 
   it("外すと、その画像だけを除き、すぐ保存して、ほかのタブに知らせる", async () => {
     const { memos, getMemo, getOutbox, helpers } = await loadWithImages([
@@ -415,7 +428,7 @@ describe("カードで画像を付け足す・外す", () => {
 
   it("ないメモには、付けも外しもしない", async () => {
     const { memos, getOutbox } = await loadWithImages();
-    memos.addImages("none", [resized("x")]);
+    expect(memos.addImages("none", [resized("x")])).toBe(0);
     memos.removeImage("none", "i1");
     await idle();
     expect(await getOutbox()).toEqual([]);

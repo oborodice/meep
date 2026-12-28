@@ -414,23 +414,27 @@ export const memos = {
     return deferredBodies.get(id);
   },
 
+  // メモに今付いている画像の枚数(ないメモは 0)。カードに渡したメモは、画面を書き換えるまで古いため、付けられる残りはこれで数える
+  imageCount(id: string): number {
+    return findById(all, id)?.images.length ?? 0;
+  },
+
   // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像を端末に書き終えたら、メモもすぐ残す)。
-  // 上限の枚数を超える分は付けない(サーバが受け付けず、送れなくなるため。ふつうは画面が先に止める)。端末に書けなかった画像は onUnsaved に渡す。
+  // 上限の枚数を超える分は付けず(サーバが受け付けず、送れなくなるため)、その枚数を返す。画面が先に止めるが、
+  // 縮めている間に、ほかの端末やタブで画像が付くこともある。端末に書けなかった画像は onUnsaved に渡す。
   // そのため空になったら、onEmptied を呼ぶ(付けたカードから離れた後なら、カードが消す)
   addImages(
     id: string,
     images: readonly ResizedImage[],
     onUnsaved?: UnsavedImages,
     onEmptied?: () => void,
-  ): void {
+  ): number {
     const i = indexOf(id);
-    if (i === -1) return;
-    const room = MAX_IMAGES - all[i].images.length;
-    if (images.length === 0 || room <= 0) return;
-    setImages(i, [
-      ...all[i].images,
-      ...storeImages(id, images.slice(0, room), onUnsaved, onEmptied),
-    ]);
+    if (i === -1) return 0;
+    const attached = images.slice(0, Math.max(0, MAX_IMAGES - all[i].images.length));
+    if (attached.length > 0)
+      setImages(i, [...all[i].images, ...storeImages(id, attached, onUnsaved, onEmptied)]);
+    return images.length - attached.length;
   },
 
   // 画像を1枚外し、すぐ保存する。外した画像は、端末からはすぐ、サーバからは毎日の定期処理で消える
