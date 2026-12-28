@@ -10,6 +10,7 @@ import { centerOf, type Point } from "../../test/point";
 import { isInert } from "../../test/inert";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
+import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
@@ -1041,5 +1042,17 @@ it("行(全てのメモ・カテゴリ・カテゴリを追加・ゴミ箱)を T
   for (const row of [all, shopping, addButton, page.getByRole("link", { name: "ゴミ箱" })]) {
     focusByKeyboard(row.element());
     expect(getComputedStyle(row.element()).outlineStyle, row.element().textContent!).toBe("solid");
+  }
+});
+
+// 決めた幅(15rem)は、文字が2倍だと 480px になり、スマホの画面より広い
+it("文字を2倍にしたスマホでも、カテゴリの行と、その右端の削除のボタンが、画面の中に収まる", async () => {
+  await emulateTouchScreen();
+  await setBrowserTextSize(32);
+  fakeCategories.list = [category("c1", "買い物")];
+  await render(Sidebar, { onnavigate: () => {} });
+  const remove = page.getByRole("button", { name: "「買い物」を削除" });
+  for (const item of [shopping, remove]) {
+    expect(item.element().getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);
   }
 });
