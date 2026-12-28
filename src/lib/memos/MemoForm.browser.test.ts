@@ -836,3 +836,21 @@ describe("指で押す大きさ", () => {
     expect(form.right - add.right).toBeCloseTo(1 + spacing("card"), 0);
   });
 });
+
+// ほかの端末からメモが届いても、書いている間は書く欄を動かさないための印(rows-in-view.ts)
+it("本文か画像がある間・画像を縮めている間だけ、書きかけの印を付ける", async () => {
+  const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+  vi.mocked(resizeImage).mockReturnValueOnce(promise);
+  await render(MemoForm);
+  const marked = () => document.querySelector("form[data-half-written]") !== null;
+  expect(marked()).toBe(false);
+  await userEvent.type(input, "あ");
+  expect(marked()).toBe(true);
+  await userEvent.clear(input);
+  expect(marked()).toBe(false);
+  await userEvent.upload(fileInput, imageFile("a"));
+  await expect.poll(marked).toBe(true);
+  finish(resized("a"));
+  await expect.element(thumbnails).toBeInTheDocument();
+  expect(marked()).toBe(true);
+});

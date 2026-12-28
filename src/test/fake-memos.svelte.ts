@@ -15,6 +15,8 @@ const initial = () => ({
   loaded: true,
   // サーバのメモを一度でも受け取り終えたか。テストの中から変える
   received: true,
+  // ほかの端末・タブの変更を、一覧に出した回数。テストの中から変える
+  arrivals: 0,
 });
 
 export const fakeMemos = $state({

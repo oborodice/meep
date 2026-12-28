@@ -17,7 +17,7 @@
 <!-- メモがないときの表示は、端末の保存から読み終えてから出す(読み込みの間に一瞬出ないように)。
      サーバのメモを一度も受け取り終えていない間(新しい端末)も、出さない(メモが消えたと思われないように)。受け取っていることは、同期の知らせ(SyncStatus.svelte)が伝える -->
 {#if list.length > 0}
-  <IncrementalList items={list}>
+  <IncrementalList items={list} arrivals={memos.arrivals}>
     {#snippet item(memo)}<MemoCard {memo} />{/snippet}
   </IncrementalList>
 {:else if memos.loaded && memos.received}

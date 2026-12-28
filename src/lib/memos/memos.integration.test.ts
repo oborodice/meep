@@ -1705,6 +1705,23 @@ describe("画面に伝わる", () => {
     expect(seen).toEqual(["", "1", "2", "2,x", "x", "2,x", "x"]);
   });
 
+  it("ほかからの変更を出した回数(arrivals)が、変更と一緒に画面に伝わる。ここでの変更では増えない", async () => {
+    const { memos, watch, flushSync } = await load();
+    const seen = watch(() => [memos.arrivals, memos.list.length]);
+    const added = memos.add("1");
+    flushSync();
+    memos.applyOutsideChanges({ saved: [writtenAt("x", 0)], deleted: [] });
+    flushSync();
+    memos.moveToTrash(added.id);
+    flushSync();
+    expect(seen).toEqual([
+      [0, 0],
+      [0, 1],
+      [1, 2],
+      [1, 1],
+    ]);
+  });
+
   it("本文の欄を選んでいる間に届いた本文が、画面に伝わる(カードが、取り消しの履歴を消すため)", async () => {
     const { memos, watch, flushSync } = await loadThree();
     const seen = watch(() => memos.arrivedBody("a"));
