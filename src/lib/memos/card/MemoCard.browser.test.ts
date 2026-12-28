@@ -595,9 +595,12 @@ describe("画像を付ける・外す", () => {
     await expect.element(page.getByRole("button", { name: "画像を添付" })).toHaveFocus();
   });
 
-  it("縮めている途中は、カードから離れても縮めていると出したまま。縮め終えたら付け足して、表示を消す", async () => {
+  it("縮めている途中は、カードから離れても縮めていると出し、使っていることにしたまま。縮め終えたら付け足して、表示を消す", async () => {
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    const release = vi.fn();
+    vi.mocked(memos.useCard).mockReturnValue(release);
+    onTestFinished(() => void vi.mocked(memos.useCard).mockReset());
     await shown("本文");
     await userEvent.click(input);
     await userEvent.upload(fileInput, [imageFile("a")]);
@@ -607,11 +610,14 @@ describe("画像を付ける・外す", () => {
     // 一覧が、このカードを画面から外さないための印(IncrementalList.svelte)
     const resizing = () => document.querySelector("article[data-resizing]");
     expect(resizing()).not.toBeNull();
+    // 使っていることにしたまま(ほかのタブに、空にして離れたメモとして消されないように)
+    expect(release).not.toHaveBeenCalled();
 
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     await expect.element(attachButton).not.toBeInTheDocument();
     expect(resizing()).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
   });
 
   it("キーボードで「画像を添付」を押して選んでも、縮めている間に離れた扱いにしない(本文が空でも消さずに、付け足す)", async () => {

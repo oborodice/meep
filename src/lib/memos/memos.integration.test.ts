@@ -961,6 +961,14 @@ describe("画面を離れるとき", () => {
     await idle();
     expect((await getMemo("a"))?.body).toBe("最後に打った本文");
   });
+
+  it("空にしたメモは、本文の欄から離れてもすぐには保存しない(カードからも離れたのなら、すぐ後で消すため)", async () => {
+    const { memos, getOutbox } = await loadThree();
+    memos.updateBody("a", " ");
+    memos.blurBody("a");
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+  });
 });
 
 // 前の画面が保存し終えずになくなった後の画面。前の画面の時計は進めない
@@ -1017,6 +1025,18 @@ describe("保存し終える前に画面がなくなった後", () => {
     expect(inList(next.memos, "a")?.body).toBe("編集");
   });
 
+  it("届いてまだ出していない本文があるメモに、長すぎる本文を書いても、届いた本文を前の本文に戻さない", async () => {
+    const { memos, getMemo, getOutbox, applyRemoteMemos, helpers } = await loadThree();
+    memos.focusBody("a");
+    memos.applyOutsideChanges(await applyRemoteMemos([helpers.remoteMemo("a", "届いた本文")], 1));
+    memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
+    memos.blurBody("a");
+    await idle();
+    await memos.takeUpUnsaved();
+    expect((await getMemo("a"))?.body).toBe("届いた本文");
+    expect(await getOutbox()).toEqual([]);
+  });
+
   it("本文が長すぎる間に閉じたら、長くなる前の本文が残る", async () => {
     const { memos, helpers } = await loadThree();
     silenceErrors();
@@ -1070,6 +1090,17 @@ describe("保存し終える前に画面がなくなった後", () => {
     expect(inList(memos, "a")?.body).toBe("a");
   });
 
+  it("まだ重ねていない間に、長すぎて保存しない本文を書いても、残した文字は捨てない", async () => {
+    const { memos, helpers, keepUnsaved, getUnsaved, JUST_TYPED_MS } = await load();
+    await helpers.saveMemoSent(writtenAt("a", 1));
+    const updatedAt = NOW - JUST_TYPED_MS;
+    keepUnsaved({ store: "memos", id: "a", text: "前に残した文字", updatedAt });
+    await memos.load();
+    memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
+    await idle();
+    expect(await getUnsaved()).toMatchObject([{ id: "a", text: "前に残した文字" }]);
+  });
+
   it("届いてまだ出していない本文があるメモをゴミ箱に入れても、手元の前の本文は残さない(届いた本文を戻さないように)", async () => {
     const { memos, getMemo, applyRemoteMemos, helpers } = await loadThree();
     memos.focusBody("a");
@@ -1084,6 +1115,151 @@ describe("保存し終える前に画面がなくなった後", () => {
     const next = await reopen();
     await next.memos.takeUpUnsaved();
     expect((await getMemo("a"))?.body).toBe("届いた本文");
+  });
+
+  describe("空にしたメモを消すところだったとき(閉じる・離れる)", () => {
+    // 空にして、その保存を終えた・始めた・待つ間に、消し始めて、画面がなくなる
+    async function leaveEmpty(save: "終えた" | "始めた" | "待つ") {
+      const { memos, helpers, SAVE_DELAY_MS } = await loadThree();
+      memos.updateBody("a", "");
+      if (save === "終えた") await advanceClock(SAVE_DELAY_MS);
+      silenceErrors();
+      helpers.failMemoWrites();
+      if (save === "始めた") vi.advanceTimersByTime(SAVE_DELAY_MS);
+      memos.deleteForever("a");
+      await idle();
+      vi.restoreAllMocks();
+      return reopen();
+    }
+
+    it.each(["終えた", "始めた", "待つ"] as const)(
+      "受け取り終えたら消し、一覧から外して、ほかのタブにも知らせる(空にしたことの保存: %s)",
+      async (save) => {
+        const { memos, getMemo, getOutbox, helpers } = await leaveEmpty(save);
+        expect(inList(memos, "a")?.body).toBe("");
+        await helpers.markAllSent();
+        await memos.takeUpUnsaved();
+        expect(ids(memos.list)).toEqual(["c", "b"]);
+        expect(await getMemo("a")).toBeUndefined();
+        expect(await getOutbox()).toEqual([helpers.entry("a", "delete")]);
+        expect(browser.otherTabs.posted).toContainEqual({ saved: ["a"], deleted: [] });
+      },
+    );
+
+    it("離れる前に、ほかのタブが本文を書いていれば(まだ知らされていない)、消さず、空にも戻さない", async () => {
+      const { memos, helpers, putMemo, SAVE_DELAY_MS } = await loadThree();
+      memos.updateBody("a", "");
+      await advanceClock(SAVE_DELAY_MS);
+      await putMemo(editedAt("a", 1, "ほかのタブで書いた"), ["body"]);
+      silenceErrors();
+      helpers.failMemoWrites();
+      memos.deleteForever("a");
+      await idle();
+      vi.restoreAllMocks();
+
+      const next = await reopen();
+      await helpers.markAllSent();
+      await next.memos.takeUpUnsaved();
+      expect(inList(next.memos, "a")?.body).toBe("ほかのタブで書いた");
+    });
+
+    it("開き直した後に長すぎる本文を書いて、消すところだった印を外せなくても(容量の不足等)、記録するだけにする", async () => {
+      const { memos, helpers } = await leaveEmpty("終えた");
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      helpers.failDeletes();
+      memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
+      await vi.waitFor(() => expect(errors).toHaveBeenCalledOnce());
+    });
+
+    it("開き直した後に、長すぎて保存しない本文を書いていれば、消さない", async () => {
+      const { memos, helpers } = await leaveEmpty("終えた");
+      const tooLong = "あ".repeat(MAX_BODY_LENGTH + 1);
+      memos.updateBody("a", tooLong);
+      await idle();
+      await helpers.markAllSent();
+      await memos.takeUpUnsaved();
+      expect(inList(memos, "a")?.body).toBe(tooLong);
+    });
+  });
+
+  it("空にしてすぐ閉じるときは、保存を始めず、空にしたことだけを残す(その後の削除を残す書き込みが、保存を待たないように)", async () => {
+    const { memos, getOutbox } = await loadThree();
+    memos.updateBody("a", "消す前");
+    memos.updateBody("a", " ");
+    browser.dispatch("pagehide");
+    await idle();
+    expect(await getOutbox()).toEqual([]);
+    const next = await reopen();
+    expect(inList(next.memos, "a")?.body).toBe(" ");
+  });
+
+  it.each([
+    ["画像だけのメモ", { body: "", images: [memoImage("i")] }],
+    ["空のメモ", { body: "" }],
+  ])(
+    "%sの、書けずに書き直しを待っているほかの変更は、閉じるときにすぐ書き直す",
+    async (_, fields) => {
+      const { memos, getMemo, helpers } = await load();
+      await helpers.saveMemoSent({ ...writtenAt("a", 1), ...fields });
+      await memos.load();
+      silenceErrors();
+      helpers.failNextWrite();
+      memos.moveToTrash("a");
+      await idle();
+      browser.dispatch("pagehide");
+      await idle();
+      expect((await getMemo("a"))?.trashedAt).toBe(NOW);
+    },
+  );
+
+  it("画像のあるメモの本文を消して欄から離れたら、すぐ保存する(空のメモではなく、消さないため)", async () => {
+    const { memos, getMemo, helpers } = await load();
+    await helpers.saveMemoSent({ ...writtenAt("a", 1), images: [memoImage("i")] });
+    await memos.load();
+    memos.updateBody("a", "");
+    memos.blurBody("a");
+    await idle();
+    expect((await getMemo("a"))?.body).toBe("");
+  });
+
+  it("空にしたメモも、画面が裏に回るときは、その場で保存する(止められた後で、ほかの端末で書いた本文を空で上書きしないように)", async () => {
+    const { memos, getOutbox } = await loadThree();
+    memos.updateBody("a", "");
+    browser.setVisibility("hidden");
+    await idle();
+    expect(await getOutbox()).toMatchObject([{ id: "a", op: "patch" }]);
+  });
+
+  it("空にしたメモも、サインアウトの前(saveAllTabs)には、その場で保存する", async () => {
+    const { memos, getMemo } = await loadThree();
+    memos.updateBody("a", "");
+    void memos.saveAllTabs();
+    await idle();
+    expect((await getMemo("a"))?.body).toBe("");
+  });
+
+  it("画像のあるメモの本文を消してすぐ閉じるときは、すぐ保存する(空のメモではなく、消さないため)", async () => {
+    const { memos, getMemo, helpers } = await load();
+    await helpers.saveMemoSent({ ...writtenAt("a", 1), images: [memoImage("i")] });
+    await memos.load();
+    memos.updateBody("a", "");
+    browser.dispatch("pagehide");
+    await idle();
+    expect((await getMemo("a"))?.body).toBe("");
+  });
+
+  it("空でないメモを完全に削除し終えなかったら、残ったままにし、消すところだった印も残さない", async () => {
+    const { memos, helpers, getUnsaved } = await loadThree();
+    silenceErrors();
+    helpers.failMemoWrites();
+    memos.deleteForever("a");
+    await idle();
+    vi.restoreAllMocks();
+    expect(await getUnsaved()).toEqual([]);
+
+    const next = await reopen();
+    await next.memos.takeUpUnsaved();
+    expect(inList(next.memos, "a")).toEqual(writtenAt("a", 1));
   });
 });
 

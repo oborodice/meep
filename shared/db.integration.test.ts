@@ -46,6 +46,7 @@ import {
   entry,
   failNextWrite,
   failWrites,
+  markAllSent,
   memo,
   remoteMemo,
   removeMemo,
@@ -649,6 +650,88 @@ describe("保存し終えたと分かっていない文字", () => {
     expect(await getOutbox()).toEqual([entry("a", "delete")]);
     expect(await getUnsaved()).toEqual([]);
     expect(errors).not.toHaveBeenCalled();
+  });
+
+  describe("空にして離れたメモ(leftEmpty)", () => {
+    const leaveEmpty = (text?: string) =>
+      keepUnsaved({
+        store: "memos",
+        id: "a",
+        updatedAt: 10,
+        leftEmpty: true,
+        ...(text === undefined ? {} : { text }),
+      });
+
+    it("消してよければ消し、送信待ちに積む", async () => {
+      await saveMemoSent(memo("a", " \n"));
+      leaveEmpty();
+      expect(await takeUpUnsaved("memos", { removesEmpty: true })).toEqual(["a"]);
+      expect(await getMemo("a")).toBeUndefined();
+      expect(await getOutbox()).toEqual([entry("a", "delete")]);
+      expect(await getUnsaved()).toEqual([]);
+    });
+
+    it("空にしたことを保存し終えていなくても、消す", async () => {
+      await saveMemoSent(memo("a", "前の本文"));
+      leaveEmpty("");
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect(await getMemo("a")).toBeUndefined();
+    });
+
+    it("まだ消すか決められなければ、空にしたことだけを重ね、次に消す", async () => {
+      await saveMemoSent(memo("a", "前の本文"));
+      leaveEmpty("");
+      expect(await takeUpUnsaved("memos")).toEqual(["a"]);
+      expect((await getMemo("a"))?.body).toBe("");
+      expect(await getUnsaved()).toEqual([
+        { store: "memos", id: "a", updatedAt: 10, leftEmpty: true },
+      ]);
+      await markAllSent();
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect(await getMemo("a")).toBeUndefined();
+    });
+
+    it("まだ送っていない変更があれば、消さずに印を残す(受け取った行は重ねていないため、ほかの端末で付けた画像等を知らない)", async () => {
+      await saveMemo(memo("a", ""));
+      leaveEmpty();
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect(await getMemo("a")).toEqual(memo("a", ""));
+      expect(await getUnsaved()).toMatchObject([{ id: "a", leftEmpty: true }]);
+    });
+
+    it.each([
+      ["本文を保存していれば", () => putMemo(memo("a", "書き直した"), ["body"])],
+      [
+        "ほかの端末の本文を受け取っていれば",
+        () => applyRemoteMemos([remoteMemo("a", "書き直した")], 1),
+      ],
+      [
+        "画像を付けていれば",
+        () => putMemo(memo("a", "", { images: [memoImage("i")] }), ["images"]),
+      ],
+    ])("その後に%s、消さない", async (_, write) => {
+      await saveMemoSent(memo("a", ""));
+      leaveEmpty();
+      await write();
+      await markAllSent();
+      const written = await getMemo("a");
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect(await getMemo("a")).toEqual(written);
+    });
+
+    it("離れる前に、ほかで本文が書かれていれば、消さず、空に戻しもしない", async () => {
+      await saveMemoSent(memo("a", "ほかで書いた"));
+      leaveEmpty();
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect(await getMemo("a")).toEqual(memo("a", "ほかで書いた"));
+    });
+  });
+
+  it("空のメモでも、離れた印がなければ消さない(書き直そうと空にして、アプリに止められたメモのため)", async () => {
+    await saveMemoSent(memo("a", "前の本文"));
+    keepBody("");
+    await takeUpUnsaved("memos", { removesEmpty: true });
+    expect(await getMemo("a")).toEqual(memo("a", "", { updatedAt: 10 }));
   });
 
   it("行と同じ本文なら、何も変えず、送信待ちにも積まない", async () => {

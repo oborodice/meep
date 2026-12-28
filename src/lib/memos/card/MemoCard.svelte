@@ -122,7 +122,9 @@
 
   // 打つたびに(memo が替わる)持ち直さないように、ID だけを見る
   const memoId = $derived(memo.id);
-  $effect(() => (focus.selected ? memos.useCard(memoId) : undefined));
+  // 縮めている間は、離れても使っていることにする。空にして離れたメモとして、ほかのタブが消すと、画像を付ける先がなくなるため
+  const inUse = $derived(focus.selected || attachments.resizing);
+  $effect(() => (inUse ? memos.useCard(memoId) : undefined));
 
   // 本文の取り消し・やり直し。カードを選んでから離れるまでの編集だけを戻す。
   // ほかの端末やタブから本文が変わったら、履歴を消す(前の本文に戻すと、その変更を黙って消すため)
@@ -231,7 +233,7 @@
          (12px。「×」のボタンが大きい、指で触る端末では 18px)。その分、ボタンとの間は空けない
          (ボタンの絵の周りに空きがあり、空けると、幅 360px で日時が次の行に回りやすくなるため)。
          文字が大きくて、ボタンだけでも1行に収まらなければ、ボタンも折り返す(「完了」が画面の外に出ないように) -->
-    {#if focus.selected || attachments.resizing}
+    {#if inUse}
       <div
         class="flex flex-wrap items-center max-md:pr-3 md:gap-x-2 max-md:not-pointer-fine:pr-4.5"
       >

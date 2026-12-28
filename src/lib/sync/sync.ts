@@ -294,7 +294,8 @@ async function receive(): Promise<boolean> {
   }
 }
 
-// 閉じたタブが保存し終えずに残した文字を、受け取り終えた後に重ねる(take-up-just-typed.ts)。受け取れない間は、残しておく
+// 閉じたタブが保存し終えずに残した文字を、受け取り終えた後に重ねる(take-up-just-typed.ts)。空にして離れたまま消し終えなかったメモも、
+// ここで消す(memos.svelte.ts の takeUpUnsaved)。受け取れない間は、どちらも残しておく
 // (重ねて送ると、ほかの端末で直した新しい文字を戻すかもしれないため)
 async function takeUpUnsaved(): Promise<void> {
   try {
