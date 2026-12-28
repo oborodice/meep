@@ -289,6 +289,14 @@ describe("取り消し・やり直し", () => {
     expect(undo.top).toBeCloseTo(attach.top, 0);
   });
 
+  it("取り消したことを、読み上げに伝える", async () => {
+    await render(Announcer);
+    await render(MemoForm);
+    await input.click();
+    await userEvent.keyboard("本文");
+    await expectAnnounced("取り消しました。", () => undoButton.click());
+  });
+
   it("打ってから取り消すと、打つ前の本文に戻し、追加する本文も戻す", async () => {
     await render(MemoForm);
     await input.click();

@@ -5,15 +5,17 @@ import { chromium } from "../../test/chromium";
 import { commitComposition, pressKeyWhileComposing, startComposing } from "../../test/ime";
 import { inWindow } from "../../test/point";
 import { textPosition } from "./card/link/text-position";
-import { EditHistory, PAUSE_MS } from "./edit-history.svelte";
+import { EditHistory, PAUSE_MS, type HistoryStep } from "./edit-history.svelte";
 
 let textarea: HTMLTextAreaElement;
 let history: EditHistory;
 let detach: () => void;
+const onstep = vi.fn<(step: HistoryStep) => void>();
 
 beforeEach(() => {
   textarea = document.body.appendChild(document.createElement("textarea"));
-  history = new EditHistory();
+  onstep.mockClear();
+  history = new EditHistory(onstep);
   detach = history.attach(textarea);
   textarea.focus();
   // 区切りの時計は、偽にして進める。本物だと、PC が忙しくて打つ間が空いたときに、続けて打った分が区切られてしまう
@@ -485,5 +487,23 @@ describe("履歴を消す", () => {
     history.undo();
     expect(textarea.value).toBe("ほかの端末の本文");
     expect(history.canUndo).toBe(false);
+  });
+});
+
+describe("取り消した・やり直したことを知らせる(onstep)", () => {
+  it("呼ばれても、キーでも知らせる", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    expect(onstep.mock.calls).toEqual([["undo"]]);
+    history.redo();
+    expect(onstep.mock.calls).toEqual([["undo"], ["redo"]]);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(onstep.mock.calls).toEqual([["undo"], ["redo"], ["undo"]]);
+  });
+
+  it("戻すもの・やり直すものがなければ、知らせない", () => {
+    history.undo();
+    history.redo();
+    expect(onstep).not.toHaveBeenCalled();
   });
 });
