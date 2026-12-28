@@ -4,6 +4,15 @@ These rules apply to the code, its comments, the app's size and the scripts. The
 
 How code is cut and named (files, functions, names, order, types, duplication) is the list [Code](REVIEWING.md#code) in REVIEWING.md. Write by it from the first line, not only when reviewing.
 
+## Adding to existing code
+
+Before adding to a file, class or function that exists, tell apart what it already holds, as "File boundaries", "Class size" and "Function size" in [Code](REVIEWING.md#code) say. Then:
+
+- What belongs to a concern that the file holds goes with it, where that is now, also when that concern should have a file of its own.
+- A new concern gets a file of its own, also when the existing file holds several already. Lines there that belong to it, but were too few to be a concern so far, move along. A new thing that a function would do gets a function of its own.
+- When the existing file is the only place for something, such as an entry point, it gains just the access, and the rest goes in the new file.
+- Any other split is a refactoring, with a [pull request of its own](CONTRIBUTING.md#commits-pull-requests-and-issues) or an issue.
+
 ## Language
 
 - Japanese: code comments, UI text and test names (`describe`, `it`). Write 「サーバ」, not 「サーバー」.

@@ -1,14 +1,14 @@
-import { expect, it } from "vitest";
-import { longFunctions, MAX_LINES } from "./long-functions.ts";
+import { describe, expect, it } from "vitest";
+import { largeFiles, longFunctions, MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
 
 const code = (path: string, name: string, lines: number) => ({
   path,
   source: `function ${name}() {\n${"a;\n".repeat(lines - 2)}}`,
 });
-const LONG = MAX_LINES + 1;
+const LONG = MAX_FUNCTION_LINES + 1;
 
 it("足した関数は、決まった行の数を超えるものだけを返す", () => {
-  const after = [code("a.ts", "short", MAX_LINES), code("b.ts", "long", LONG)];
+  const after = [code("a.ts", "short", MAX_FUNCTION_LINES), code("b.ts", "long", LONG)];
   expect(longFunctions([], after)).toEqual([`${LONG} b.ts:1 long (new)`]);
 });
 
@@ -84,4 +84,38 @@ it("前の中身だけが読めなければ、今ある長い関数を、新し�
   expect(longFunctions([before], [code("a.ts", "long", LONG)])).toEqual([
     `${LONG} a.ts:1 long (new)`,
   ]);
+});
+
+describe("大きいファイル", () => {
+  // コメントと空の行は、数えない
+  const file = (path: string, lines: number) => ({
+    path,
+    source: `// a\n\n${"a;\n".repeat(lines)}`,
+  });
+  const LARGE = MAX_FILE_LINES + 1;
+
+  it("足したファイルは、決まった行の数を超えるものだけを返す", () => {
+    const after = [file("a.ts", MAX_FILE_LINES), file("b.ts", LARGE)];
+    expect(largeFiles([], after)).toEqual([`${LARGE} b.ts (new)`]);
+  });
+
+  it("前からある大きいファイルは、行が増えたものだけを、前の数と一緒に返す", () => {
+    const before = [file("a.ts", LARGE), file("b.ts", LARGE), file("c.ts", LARGE + 2)];
+    const after = [file("a.ts", LARGE + 1), file("b.ts", LARGE), file("c.ts", LARGE)];
+    expect(largeFiles(before, after)).toEqual([`${LARGE + 1} a.ts (was ${LARGE})`]);
+  });
+
+  it("読めないファイルは返さない。前の中身だけが読めなければ、新しいものとして返す", () => {
+    const broken = { path: "a.ts", source: `const = ;${"\na;".repeat(LARGE)}` };
+    expect(largeFiles([], [broken])).toEqual([]);
+    expect(largeFiles([broken], [file("a.ts", LARGE)])).toEqual([`${LARGE} a.ts (new)`]);
+  });
+
+  it("別のフォルダへ移しただけのファイルは返さず、移して伸ばしたものは、前の数と一緒に返す", () => {
+    const before = [file("a/x.ts", LARGE)];
+    expect(largeFiles(before, [file("b/x.ts", LARGE)])).toEqual([]);
+    expect(largeFiles(before, [file("b/x.ts", LARGE + 1)])).toEqual([
+      `${LARGE + 1} b/x.ts (was ${LARGE})`,
+    ]);
+  });
 });
