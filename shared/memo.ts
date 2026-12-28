@@ -1,6 +1,5 @@
 import type { MemoImage } from "./image";
-import { LOCALE } from "./locale";
-import { isBlank } from "./text";
+import { isBlank, isOverLimit } from "./text";
 
 // メモの形と決まり。画面・端末の保存・通信・サーバのどこからでも使うため、画面の状態(memos.svelte.ts)とは分けて置く
 export type Memo = {
@@ -44,21 +43,10 @@ export function isEmptyMemo(body: string, imageCount: number): boolean {
 // ゴミ箱に残す日数。過ぎたメモは、サーバの定期処理(worker/trash.ts)が完全に削除する。ゴミ箱の画面の説明にも使う
 export const TRASH_DAYS = 30;
 
-// 本文の長さの上限(文字数。JS の length と同じ数え方)。サーバはこれを超える本文を 400 で受け付けない。
+// 本文の長さの上限(文字数。数え方は text.ts の isOverLimit)。サーバはこれを超える本文を 400 で受け付けない。
 // D1 の1行あたりの上限(約2MB)に確実に収めるため。一時メモには十分な長さ
 export const MAX_BODY_LENGTH = 100_000;
 
 export function isTooLong(body: string): boolean {
-  return body.length > MAX_BODY_LENGTH;
-}
-
-// 長すぎるときに出す、今の文字数と上限(例: 123,456 / 100,000文字)。
-// 桁区切りは画面の言葉に合わせる(LOCALE。端末の言語の設定に任せると、ドイツ語では 123.456 のように変わるため)
-export function lengthLabel(body: string): string {
-  return `${body.length.toLocaleString(LOCALE)} / ${MAX_BODY_LENGTH.toLocaleString(LOCALE)}文字`;
-}
-
-// lengthLabel を読み上げるときの文(例: 123,456文字、上限100,000文字)。「/」は「スラッシュ」と読まれるため、言葉にする
-export function spokenLengthLabel(body: string): string {
-  return `${body.length.toLocaleString(LOCALE)}文字、上限${MAX_BODY_LENGTH.toLocaleString(LOCALE)}文字`;
+  return isOverLimit(body, MAX_BODY_LENGTH);
 }

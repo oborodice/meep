@@ -1,7 +1,7 @@
 <script lang="ts">
   import CheckIcon from "@lucide/svelte/icons/check";
   import XIcon from "@lucide/svelte/icons/x";
-  import TooLongAlert, { tooLongInput } from "../TooLongAlert.svelte";
+  import TooLongAlert, { tooLongInput } from "../../ui/TooLongAlert.svelte";
   import { onDestroy } from "svelte";
   import IconButton from "../../ui/IconButton.svelte";
   import { Attachments } from "../../images/attach/attachments.svelte";
@@ -17,7 +17,7 @@
   import OpenLinkBubble from "./link/OpenLinkBubble.svelte";
   import MemoTimes from "./MemoTimes.svelte";
   import { memoName } from "./memo-name";
-  import { isEmptyMemo, type Memo } from "#shared/memo";
+  import { isEmptyMemo, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
   import { focusCardRow, rememberNeighbor } from "../card-list-focus";
   import { keepFocus } from "../../focus/keep-focus";
@@ -164,7 +164,7 @@
   <div class={CARD_BODY}>
     <!-- 長すぎる本文は、サーバが受け付けないため保存しない(memos.updateBody)。カードを離れても、打った本文と知らせは出したままにし、
          短くすれば保存して送る。本文が長いので、気付けるよう本文より上に出す -->
-    <TooLongAlert body={memo.body} id={tooLongId} />
+    <TooLongAlert what="メモ" text={memo.body} max={MAX_BODY_LENGTH} id={tooLongId} />
     <div class="flex items-start gap-2">
       <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
       <CardBody
@@ -172,7 +172,7 @@
         {name}
         card={() => article}
         bind:textarea
-        {...bubble.describe(tooLongInput(memo.body, tooLongId))}
+        {...bubble.describe(tooLongInput(memo.body, MAX_BODY_LENGTH, tooLongId))}
         oninput={(e) => memos.updateBody(memo.id, e.currentTarget.value)}
         onpaste={onImagePaste(attach)}
         onfocus={() => {

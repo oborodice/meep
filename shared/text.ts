@@ -4,3 +4,8 @@
 export function isBlank(text: string): boolean {
   return text.trim() === "";
 }
+
+// 上限(max 文字)より長いか。文字数は JS の length で数える(絵文字は2文字)
+export function isOverLimit(text: string, max: number): boolean {
+  return text.length > max;
+}

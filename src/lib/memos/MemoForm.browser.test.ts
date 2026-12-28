@@ -3,7 +3,8 @@ import { page, userEvent } from "vitest/browser";
 import { silenceErrors } from "#shared/test/console";
 import { render } from "vitest-browser-svelte";
 import { hasSelectedFrame, lineColor } from "../../test/color";
-import { MAX_BODY_LENGTH, spokenLengthLabel } from "#shared/memo";
+import { MAX_BODY_LENGTH } from "#shared/memo";
+import { spokenLengthLabel } from "../ui/length-label";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
@@ -348,7 +349,9 @@ describe("追加しないとき", () => {
     await expect.element(input).toHaveAttribute("aria-invalid", "true");
     await expect
       .element(input)
-      .toHaveAccessibleDescription(`メモが長すぎます （${spokenLengthLabel(body)}）。`);
+      .toHaveAccessibleDescription(
+        `メモが長すぎます （${spokenLengthLabel(body, MAX_BODY_LENGTH)}）。`,
+      );
     await userEvent.fill(input, "短い");
     await expect.element(input).toHaveAttribute("aria-invalid", "false");
     await expect.element(input).not.toHaveAttribute("aria-describedby");

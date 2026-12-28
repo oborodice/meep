@@ -6,6 +6,7 @@ import {
   addCategory,
   cardOf,
   cardWithBody,
+  categoryNameField,
   checkPort,
   composerField,
   edit,
@@ -422,6 +423,13 @@ describe("画面とサーバを使う", () => {
       await addCategory(page.tab, "買い物");
       expect(await page.tab.locator("h1").textContent()).toBe("買い物");
     });
+  });
+
+  it("カテゴリの名前の入力欄を、名前を変えるとき(後ろにカテゴリの名前が付く)も見つける。行のボタンは入らない", async () => {
+    await page.show(`
+      <button aria-label="「カテゴリの名前」の名前を変更"></button>
+      <input aria-label="カテゴリの名前「買い物」" value="買い物">`);
+    expect(await categoryNameField(page.tab).inputValue()).toBe("買い物");
   });
 
   it("画面の下に出ている知らせを、画面の上から、続く空白を詰めて返す。読み上げだけのものは入らない", async () => {

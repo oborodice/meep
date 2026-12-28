@@ -191,8 +191,9 @@ export async function waitUntil(
 export const composer = (tab: Page) => tab.locator("form:has(textarea)");
 export const composerField = (tab: Page) => tab.getByLabel("メモを入力", { exact: true });
 
-// カテゴリを作るときと、名前を変えるときの欄
-export const categoryNameField = (tab: Page) => tab.getByLabel("カテゴリの名前", { exact: true });
+// カテゴリを作るときと、名前を変えるときの欄。変えるときは、後ろにカテゴリの名前が付くため、exact ではなく、初めの文字で探す
+// (行のボタンの名前は「 で始まるため、当たらない)
+export const categoryNameField = (tab: Page) => tab.getByLabel(/^カテゴリの名前/);
 
 export const passphraseField = (tab: Page) => tab.getByLabel("パスフレーズ", { exact: true });
 

@@ -1,16 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { category } from "#shared/test/categories";
 import { emulateMedia, holdMouseDown } from "../../test/chromium";
 import { contrastOver, contrastWithBackground, cssColor, lineColor } from "../../test/color";
 import { isOneLine } from "../../test/one-line";
+import { centerOf, type Point } from "../../test/point";
 import { isInert } from "../../test/inert";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
+import { spokenLengthLabel } from "../ui/length-label";
 import { ALL, TRASH, categoryRoute } from "./routes";
 import Sidebar from "./Sidebar.svelte";
 import { animationsDone, quietPeriod } from "../../test/wait";
@@ -36,7 +39,8 @@ const all = page.getByRole("link", { name: "全てのメモ" });
 const trash = page.getByRole("link", { name: "ゴミ箱" });
 const shopping = page.getByRole("link", { name: "買い物" });
 const addButton = page.getByRole("button", { name: "カテゴリを追加" });
-const nameInput = page.getByRole("textbox", { name: "カテゴリの名前" });
+// 名前を変えるときは、後ろに「…」(変えるカテゴリの名前)が付くため、初めの文字で探す
+const nameInput = page.getByRole("textbox", { name: /^カテゴリの名前/ });
 
 beforeEach(() => {
   resetRoute();
@@ -351,7 +355,7 @@ describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput
     await userEvent.click(actionsOf("買い物"), { force: true });
     const items = page.getByRole("listitem");
     await expect
-      .element(items.nth(1).getByRole("textbox", { name: "カテゴリの名前" }))
+      .element(items.nth(1).getByRole("textbox", { name: "カテゴリの名前「買い物」" }))
       .toHaveValue("買い物");
     await expect.element(shopping).not.toBeInTheDocument();
     await expect.element(page.getByRole("link", { name: "仕事" })).toBeVisible();
@@ -418,6 +422,158 @@ describe("カテゴリの名前の変更(入力欄の動きは CategoryNameInput
     expect(fakeCategories.rename).toHaveBeenCalledExactlyOnceWith("c1", "食べ物");
     await expect.element(nameInput).not.toBeInTheDocument();
     await expect.element(shopping).not.toHaveFocus();
+  });
+});
+
+describe("長すぎる名前を書いているとき(終えないことは CategoryNameInput のテスト)", () => {
+  const TOO_LONG = "あ".repeat(MAX_CATEGORY_NAME_LENGTH + 1);
+  const work = page.getByRole("link", { name: "仕事" });
+  // 知らせの枠(注意の印と文を包む)。入力欄のすぐ後に置く
+  const bubble = () => nameInput.first().element().nextElementSibling as HTMLElement;
+  // 押しを通す知らせは、一番手前の要素として見つからないため、少しの間だけ受けさせて、その点で手前にあるかを見る
+  function isInFront(element: Element, { x, y }: Point): boolean {
+    bubble().style.pointerEvents = "auto";
+    const front = document.elementFromPoint(x, y);
+    bubble().style.pointerEvents = "";
+    return element.contains(front);
+  }
+
+  beforeEach(() => {
+    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
+  });
+
+  async function renameTooLong(name = "買い物") {
+    await userEvent.click(actionsOf(name), { force: true });
+    await nameInput.fill(TOO_LONG);
+    await expect.element(page.getByText("名前が長すぎます")).toBeVisible();
+  }
+
+  it.each([
+    ["変えるとき", () => actionsOf("買い物"), work],
+    ["足すとき", () => addButton, trash],
+  ])(
+    "%s、知らせは、入力欄のすぐ下に重ねて出し、下の行を動かさず、押すのも邪魔しない",
+    async (_, open, below) => {
+      await render(Sidebar, { onnavigate: () => {} });
+      const before = below.element().getBoundingClientRect().toJSON();
+      await userEvent.click(open(), { force: true });
+      await nameInput.fill(TOO_LONG);
+      await expect.element(page.getByText("名前が長すぎます")).toBeVisible();
+      expect(below.element().getBoundingClientRect().toJSON()).toEqual(before);
+      const box = bubble().getBoundingClientRect();
+      const input = nameInput.element().getBoundingClientRect();
+      expect(box.top).toBeCloseTo(input.bottom, 0);
+      expect(box.left).toBeCloseTo(input.left, 0);
+      const middle = centerOf(bubble());
+      expect(document.elementFromPoint(middle.x, middle.y)?.closest("a")).toBe(below.element());
+      expect(isInFront(bubble(), middle)).toBe(true);
+      // 下の行の文字が透けない(一覧の形が付ける、背景が変わる動きを待つ)
+      await animationsDone(bubble());
+      const style = getComputedStyle(bubble());
+      expect(style.backgroundColor).toBe(cssColor("var(--color-base-200)"));
+      // 背景は下の行とほとんど同じ色のため、枠の線で見分ける
+      expect([style.borderTopWidth, style.borderTopColor]).toEqual(["1px", lineColor()]);
+    },
+  );
+
+  it("長すぎない間は、枠も出さない", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await userEvent.click(actionsOf("買い物"), { force: true });
+    await expect.element(nameInput).toHaveFocus();
+    const { width, height } = bubble().getBoundingClientRect();
+    expect([width, height]).toEqual([0, 0]);
+  });
+
+  it.each([
+    ["カテゴリの行", "買い物", work],
+    ["カテゴリを追加", "仕事", addButton],
+  ])(
+    "Tab で下の行(%s)に移ったら、その行を知らせより手前に出す(選んでいる所が隠れないように)",
+    async (_, renamed, below) => {
+      await render(Sidebar, { onnavigate: () => {} });
+      await renameTooLong(renamed);
+      await userEvent.tab();
+      await expect.element(below).toHaveFocus();
+      expect(isInFront(below.element(), centerOf(below.element()))).toBe(true);
+      // 下が透けない
+      const row = below.element().closest("li")!;
+      expect(getComputedStyle(row).backgroundColor).toBe(cssColor("var(--color-base-100)"));
+    },
+  );
+
+  it("入力欄を離れて、知らせの下にない行を選んでも、知らせを下の行より手前に出す", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await renameTooLong();
+    (trash.element() as HTMLElement).focus();
+    await expect.element(trash).toHaveFocus();
+    expect(isInFront(bubble(), centerOf(bubble()))).toBe(true);
+  });
+
+  it("画面の下の端にある行を名前の入力欄に変えても、知らせが画面に入る", async () => {
+    fakeCategories.list = Array.from({ length: 60 }, (_, i) => category(`c${i}`, `カテゴリ${i}`));
+    await render(Sidebar, { onnavigate: () => {} });
+    const rename = actionsOf("カテゴリ30").element() as HTMLElement;
+    rename.closest("li")!.scrollIntoView({ block: "end" });
+    rename.click();
+    await nameInput.fill(TOO_LONG);
+    await expect.element(page.getByText("名前が長すぎます")).toBeVisible();
+    expect(bubble().getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight);
+  });
+
+  it("ほかの画面に移っても、変えずに入力欄と書いた名前を残す", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await renameTooLong();
+    await work.click();
+    expect(fakeRoute.go).toHaveBeenCalledExactlyOnceWith(categoryRoute("c2"));
+    await expect.element(nameInput).toHaveValue(TOO_LONG);
+    expect(fakeCategories.rename).not.toHaveBeenCalled();
+  });
+
+  it("ほかの行の名前も変え始めたら、入力欄を両方出し(書いている方を、知らせより手前に)、終えた方だけを閉じる", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await renameTooLong();
+    await userEvent.click(actionsOf("仕事"), { force: true });
+    const second = nameInput.nth(1);
+    await expect.element(second).toHaveFocus();
+    expect(isInFront(second.element(), centerOf(second.element()))).toBe(true);
+    await userEvent.keyboard("副業{Enter}");
+    expect(fakeCategories.rename).toHaveBeenCalledExactlyOnceWith("c2", "副業");
+    await expect.element(work).toHaveFocus();
+    await expect.element(nameInput).toHaveValue(TOO_LONG);
+  });
+
+  it("長すぎる名前の入力欄が2つあるとき、それぞれに自分の知らせを結び付ける", async () => {
+    const longer = `${TOO_LONG}い`;
+    await render(Sidebar, { onnavigate: () => {} });
+    await renameTooLong();
+    await userEvent.click(actionsOf("仕事"), { force: true });
+    await nameInput.nth(1).fill(longer);
+    for (const [i, name] of [TOO_LONG, longer].entries())
+      await expect
+        .element(nameInput.nth(i))
+        .toHaveAccessibleDescription(
+          expect.stringContaining(spokenLengthLabel(name, MAX_CATEGORY_NAME_LENGTH)),
+        );
+  });
+
+  it("そのカテゴリがほかの端末・タブで消されたら、変えずに入力欄を閉じ、隣の行を選ぶ", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    await renameTooLong();
+    fakeCategories.list = [category("c2", "仕事")];
+    await expect.element(work).toHaveFocus();
+    await expect.element(nameInput).not.toBeInTheDocument();
+    expect(fakeCategories.rename).not.toHaveBeenCalled();
+  });
+
+  it("選んでいる隣の行のカテゴリが消されたら、入力欄の行を飛ばして、その先の行を選ぶ", async () => {
+    const rest = [category("c1", "買い物"), category("c2", "仕事")];
+    fakeCategories.list = [category("c0", "本"), ...rest];
+    await render(Sidebar, { onnavigate: () => {} });
+    await renameTooLong();
+    (page.getByRole("link", { name: "本" }).element() as HTMLElement).focus();
+    fakeCategories.list = rest;
+    await expect.element(work).toHaveFocus();
+    await expect.element(nameInput).toHaveValue(TOO_LONG);
   });
 });
 

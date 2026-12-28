@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { hasSelectedFrame, lineColor } from "../../../test/color";
-import { MAX_BODY_LENGTH, spokenLengthLabel, type Memo } from "#shared/memo";
+import { MAX_BODY_LENGTH, type Memo } from "#shared/memo";
+import { spokenLengthLabel } from "../../ui/length-label";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
@@ -1105,7 +1106,9 @@ it("長すぎるなら、知らせを出し、本文の入力欄に誤りの印�
   await expect.element(input).toHaveAttribute("aria-invalid", "true");
   await expect
     .element(input)
-    .toHaveAccessibleDescription(`メモが長すぎます （${spokenLengthLabel(body)}）。`);
+    .toHaveAccessibleDescription(
+      `メモが長すぎます （${spokenLengthLabel(body, MAX_BODY_LENGTH)}）。`,
+    );
 });
 
 it("長すぎなければ、本文の入力欄に誤りの印を付けない", async () => {
@@ -1185,7 +1188,7 @@ describe("「リンクを開く」の吹き出し", () => {
   it("出している間だけ、入力欄の説明に案内を足す(長すぎるときの知らせの説明は残す)", async () => {
     const body = `${WITH_LINK}${"あ".repeat(MAX_BODY_LENGTH)}`;
     await shown(body);
-    const tooLong = `メモが長すぎます （${spokenLengthLabel(body)}）。`;
+    const tooLong = `メモが長すぎます （${spokenLengthLabel(body, MAX_BODY_LENGTH)}）。`;
     await expect.element(input).toHaveAccessibleDescription(tooLong);
     await cursorAt(IN_URL);
     await expect.element(bubble).toBeVisible();

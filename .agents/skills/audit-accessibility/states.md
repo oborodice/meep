@@ -23,7 +23,7 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 
 ## Categories
 
-- Adding one, renaming one, both given up with Esc and left with Tab.
+- Adding one, renaming one, both given up with Esc and left with Tab, and with a name that is too long (`"あ".repeat(51)`), also after leaving the field.
 - A category without and with memos, one with a name of 50 characters, and more of them than the screen is high.
 - The question before deleting one, with and without memos in it, and the screen after deleting the one that is open.
 - Another device deletes the open category while something is half-typed.

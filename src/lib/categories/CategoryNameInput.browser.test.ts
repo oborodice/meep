@@ -1,11 +1,13 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { pressKeyWhileComposing } from "../../test/ime";
+import { spokenLengthLabel } from "../ui/length-label";
 import CategoryNameInput from "./CategoryNameInput.svelte";
 
-const nameInput = page.getByRole("textbox", { name: "カテゴリの名前" });
+// 名前を変えるときは、後ろに「…」(変えるカテゴリの名前)が付くため、初めの文字で探す
+const nameInput = page.getByRole("textbox", { name: /^カテゴリの名前/ });
 
 async function show(initial?: string) {
   const onfinish = vi.fn();
@@ -29,6 +31,16 @@ it("初めの名前を入れて、全部選んでおく(打てば置き換わる
   expect([input().selectionStart, input().selectionEnd]).toEqual([0, 3]);
   await userEvent.keyboard("食べ物{Enter}");
   await expect.element(nameInput).toHaveValue("食べ物");
+});
+
+it("読み上げの名前に、変えるカテゴリの、開いたときの名前を入れる(足すときは入れない)", async () => {
+  const { rerender } = await render(CategoryNameInput, { initial: "買い物", onfinish: vi.fn() });
+  await userEvent.keyboard("食べ物");
+  // 書いている間に、ほかの端末で名前が変わった
+  await rerender({ initial: "日用品" });
+  await expect.element(nameInput).toHaveAccessibleName("カテゴリの名前「買い物」");
+  await show();
+  await expect.element(nameInput.nth(1)).toHaveAccessibleName("カテゴリの名前");
 });
 
 it("Enter で、書いた名前を渡して終える", async () => {
@@ -122,11 +134,56 @@ it("名前が空のまま離れても、やめたことにする", async () => {
   expect(onfinish).toHaveBeenCalledExactlyOnceWith(null, false);
 });
 
-it(`名前は ${MAX_CATEGORY_NAME_LENGTH} 文字より先は打てない`, async () => {
-  await show();
-  await expect.element(nameInput).toHaveAttribute("maxlength", String(MAX_CATEGORY_NAME_LENGTH));
-  await userEvent.keyboard("あ".repeat(MAX_CATEGORY_NAME_LENGTH + 5));
-  await expect.element(nameInput).toHaveValue("あ".repeat(MAX_CATEGORY_NAME_LENGTH));
+describe("名前が長すぎるとき(知らせの文の細かい所は TooLongAlert のテスト)", () => {
+  const LONGEST = "あ".repeat(MAX_CATEGORY_NAME_LENGTH);
+  const TOO_LONG = `${LONGEST}いうえ`;
+  const alert = page.getByRole("alert");
+
+  it("切らずに残し、誤りの印を付け、知らせを出して入力欄の説明にする。上限まで短くしたら消す", async () => {
+    await show();
+    await nameInput.fill(TOO_LONG);
+    await expect.element(nameInput).toHaveValue(TOO_LONG);
+    await expect.element(alert).toHaveTextContent("名前が長すぎます");
+    await expect.element(nameInput).toHaveAttribute("aria-invalid", "true");
+    await expect
+      .element(nameInput)
+      .toHaveAccessibleDescription(
+        `名前が長すぎます （${spokenLengthLabel(TOO_LONG, MAX_CATEGORY_NAME_LENGTH)}）。`,
+      );
+    await userEvent.keyboard("{Backspace}{Backspace}{Backspace}");
+    await expect.element(nameInput).toHaveValue(LONGEST);
+    await expect.element(alert).toBeEmptyDOMElement();
+    await expect.element(nameInput).toHaveAttribute("aria-invalid", "false");
+    await expect.element(nameInput).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("Enter でも、外を押して離れても終えず、書いた名前を残す。短くしてから離れたら、その名前で終える", async () => {
+    const onfinish = await show("買い物");
+    await nameInput.fill(TOO_LONG);
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(document.body);
+    expect(onfinish).not.toHaveBeenCalled();
+    await expect.element(nameInput).toHaveValue(TOO_LONG);
+    await nameInput.fill(LONGEST);
+    await userEvent.click(document.body);
+    expect(onfinish).toHaveBeenCalledExactlyOnceWith(LONGEST, false);
+  });
+
+  it("Esc ではやめる", async () => {
+    const onfinish = await show("買い物");
+    await nameInput.fill(TOO_LONG);
+    await userEvent.keyboard("{Escape}");
+    expect(onfinish).toHaveBeenCalledExactlyOnceWith(null, true);
+  });
+
+  it("前後の空白は、保存するときに取り除くため、長さに数えない", async () => {
+    const onfinish = await show();
+    await nameInput.fill(` ${LONGEST} `);
+    await expect.element(alert).toBeEmptyDOMElement();
+    await expect.element(nameInput).toHaveAttribute("aria-invalid", "false");
+    await userEvent.keyboard("{Enter}");
+    expect(onfinish).toHaveBeenCalledExactlyOnceWith(` ${LONGEST} `, true);
+  });
 });
 
 it("変換中の Enter(変換の確定)では、終えない", async () => {

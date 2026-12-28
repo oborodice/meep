@@ -1,11 +1,11 @@
 <script lang="ts">
   import { hasFinePointer } from "../focus/pointer";
-  import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
+  import TooLongAlert, { tooLongInput } from "../ui/TooLongAlert.svelte";
   import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
   import { categories } from "../categories/categories.svelte";
   import { drafts } from "./drafts.svelte";
   import { autosize, fitHeight } from "../autosize";
-  import { isTooLong } from "#shared/memo";
+  import { isTooLong, MAX_BODY_LENGTH } from "#shared/memo";
   import ImageErrors from "../images/attach/ImageErrors.svelte";
   import ImagePicker from "../images/attach/ImagePicker.svelte";
   import ResizeStatus from "../images/attach/ResizeStatus.svelte";
@@ -157,7 +157,7 @@
   bind:this={form}
 >
   <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
-  <TooLongAlert body={draft.body} id={tooLongId} />
+  <TooLongAlert what="メモ" text={draft.body} max={MAX_BODY_LENGTH} id={tooLongId} />
   <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る)。
        カードと同じく、本文の URL に下線を引く -->
   <LinkUnderlines body={draft.body}>
@@ -167,7 +167,7 @@
       placeholder="メモを入力…"
       aria-label="メモを入力"
       aria-keyshortcuts="Control+Enter Meta+Enter"
-      {...tooLongInput(draft.body, tooLongId)}
+      {...tooLongInput(draft.body, MAX_BODY_LENGTH, tooLongId)}
       bind:this={input}
       bind:value={draft.body}
       {onkeydown}

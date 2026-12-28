@@ -12,6 +12,7 @@ import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
 import { cancelRetry, writeWithRetry } from "../storage/retry-write";
 import { connectOtherTabs } from "../sync/other-tabs";
+import { normalizeCategoryName } from "./category-name";
 
 type Changes = AppliedChanges<Category>;
 
@@ -47,11 +48,6 @@ function forget(id: string): void {
 
 function indexOf(id: string): number {
   return indexById(all, id);
-}
-
-// 名前は、前後の空白・改行を取り除いて保存する(見えない空白で、同じに見える名前が並ばないように)
-function normalize(name: string): string {
-  return name.trim();
 }
 
 // 一覧の今の行を端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。書けなかったら、書き直す
@@ -121,7 +117,7 @@ export const categories = {
   // 足して、すぐ保存する(名前の前後の空白は取り除く)。並びの一番下に足す(並び順の番号は、今の一番大きい番号に1を足す)。
   // 名前を認めないときは、何もせず undefined を返す(画面が先に止める。ここは念のため)
   add(rawName: string): Category | undefined {
-    const name = normalize(rawName);
+    const name = normalizeCategoryName(rawName);
     if (!isValidCategoryName(name)) return undefined;
     const now = Date.now();
     const category: Category = {
@@ -139,7 +135,7 @@ export const categories = {
   // 名前を変えて、すぐ保存する(名前の前後の空白は取り除く)。名前を認めないとき・今と同じ名前のときは何もしない
   // (変えていないのに、保存して送らないように)
   rename(id: string, rawName: string): void {
-    const name = normalize(rawName);
+    const name = normalizeCategoryName(rawName);
     const i = indexOf(id);
     if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return;
     all[i] = { ...all[i], name, updatedAt: Date.now() };
