@@ -19,6 +19,7 @@ import { memos } from "./memos.svelte";
 import { hasFinePointer } from "../focus/pointer";
 import { focusStandIn } from "../../test/stand-in";
 import Announcer from "../ui/Announcer.svelte";
+import NotAttached from "../images/attach/NotAttached.svelte";
 import { expectAnnounced } from "../../test/announced";
 import { leaveDeletedCategory, takeFormFocus } from "../categories/deleted-elsewhere";
 import { category } from "#shared/test/categories";
@@ -599,7 +600,7 @@ describe("書きかけ", () => {
     fakeDrafts.open.mockReturnValueOnce(draft);
     const { unmount } = await render(MemoForm, { focusOnOpen: false });
     unmount();
-    expect(fakeDrafts.close).toHaveBeenCalledExactlyOnceWith(draft);
+    expect(fakeDrafts.close).toHaveBeenCalledExactlyOnceWith(draft, expect.any(Function));
   });
 
   it("空なら、閉じたタブが残した書きかけを引き取り(空の方は片付ける)、本文の高さに合わせる", async () => {
@@ -609,7 +610,13 @@ describe("書きかけ", () => {
     await render(MemoForm, { categoryId: "c1" });
     await expect.element(input).toHaveValue("行\n".repeat(10));
     expect(fakeDrafts.claim).toHaveBeenCalledExactlyOnceWith("c1", undefined);
-    expect(fakeDrafts.close).toHaveBeenCalledExactlyOnceWith(blank);
+    expect(fakeDrafts.close).toHaveBeenCalledExactlyOnceWith(blank, expect.any(Function));
+    // 片付けた書きかけの知らせは、画面の下に出す
+    await render(NotAttached);
+    fakeDrafts.close.mock.lastCall![1]("a: 理由。");
+    await expect
+      .element(page.getByText("追加したメモに添付できなかった画像があります。a: 理由。"))
+      .toBeInTheDocument();
     await expect.poll(() => thumbnails.all().length).toBe(1);
     await expect.poll(() => textarea().clientHeight).toBe(textarea().scrollHeight);
     await expect.element(input).toHaveFocus();

@@ -9,11 +9,12 @@ import { MOVED_MESSAGE } from "./lib/categories/deleted-elsewhere";
 import { drafts } from "./lib/memos/drafts.svelte";
 import { categoryRoute } from "./lib/nav/routes";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
-import { resetMemos } from "./test/fake-memos.svelte";
+import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { resetSession } from "./test/fake-session.svelte";
 import { resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { png } from "./test/images";
+import { pickFiles } from "./test/pick-files";
 import { WIDE, setViewport } from "./test/viewport";
 import { REAL_RESIZE_WAIT } from "./test/wait";
 
@@ -70,7 +71,7 @@ afterEach(() => {
   for (let i = 0; i < 2; i++) {
     const draft = drafts.open(null);
     drafts.added(draft);
-    drafts.close(draft);
+    drafts.close(draft, () => {});
   }
   if (!drafts.open(null).blank) throw new Error("A half-written memo is left for the next test");
 });
@@ -114,6 +115,45 @@ it("見ているカテゴリをほかで消されたら、書きかけの本文�
   expect(thumbnails.all()).toHaveLength(1);
   await expect.element(moved).toBeInTheDocument();
   await expect.element(memoInput).toHaveFocus();
+});
+
+it.each(["", "書きかけ"])(
+  "ファイルを選ぶ画面を開いている間に、見ているカテゴリをほかで消されても、選んだ画像を全てのメモの書く欄に付ける(本文「%s」)",
+  async (body) => {
+    fakeRoute.current = categoryRoute("c1");
+    await render(App);
+    await memoInput.fill(body);
+    const picker = page.getByLabelText("添付する画像のファイル").element() as HTMLInputElement;
+    fakeCategories.list = [category("c2", "仕事")];
+    await expect.element(heading).toHaveTextContent("全てのメモ");
+    pickFiles(picker, [await png("a.png")]);
+    await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
+    await expect.element(memoInput).toHaveValue(body);
+  },
+);
+
+it("ファイルを選ぶ画面を開いている間に、書く欄のない画面に移っていても、選んだ画像は、そのカテゴリに戻ったときの書く欄に付いている", async () => {
+  fakeRoute.current = categoryRoute("c1");
+  await render(App);
+  await memoInput.fill("");
+  const picker = page.getByLabelText("添付する画像のファイル").element() as HTMLInputElement;
+  await go("ゴミ箱");
+  pickFiles(picker, [await png("a.png")]);
+  await go("買い物");
+  await expect.poll(() => thumbnails.all().length, REAL_RESIZE_WAIT).toBe(1);
+});
+
+it("追加してすぐ画面を移った後に、画像を端末に保存できなかったと分かったら、閉じるまで画面の下に出す", async () => {
+  await render(App);
+  await write("");
+  await page.getByRole("button", { name: "追加" }).click();
+  const [, , images, options] = fakeMemos.add.mock.lastCall!;
+  await go("ゴミ箱");
+  options.onUnsaved(images);
+  await expect
+    .element(page.getByText(/^追加したメモに添付できなかった画像があります。a\.png: 端末に保存/))
+    .toBeVisible();
+  await page.getByRole("button", { name: "閉じる" }).click();
 });
 
 it("カテゴリの書きかけを書いている途中にほかで消されたら、全てのメモに後から書いたものがあっても、書いていた方を出す(続けて打ったものが、ほかに入らないように)", async () => {

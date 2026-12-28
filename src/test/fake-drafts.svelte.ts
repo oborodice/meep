@@ -10,7 +10,7 @@ export const fakeDrafts = {
   claim: vi.fn<typeof drafts.claim>(async () => undefined),
   claimed: vi.fn(async (): Promise<unknown> => undefined),
   added: vi.fn((draft: Draft) => draft.renew()),
-  close: vi.fn((draft: Draft) => draft.attachments.dispose()),
+  close: vi.fn<typeof drafts.close>((draft, tell) => draft.attachments.leaveScreen(tell)),
 } satisfies typeof drafts;
 
 export function resetDrafts(): void {

@@ -11,11 +11,16 @@
 
   let fileInput: HTMLInputElement;
 
-  function onchange() {
-    const files = [...(fileInput.files ?? [])];
-    // 同じファイルをもう一度選べるように、選んだものを空にする
-    fileInput.value = "";
-    onpick(files);
+  // 選んだファイルを受け取る。ファイルを選ぶ画面を開いている間に、ほかの端末・タブの変更でカードや書く欄が消えても受け取り、
+  // どうするかは呼ぶ側に任せる(黙って捨てないように)。onchange では受け取れない(Svelte は、change をページの根元で受けるため、
+  // ページから外れた欄の分は届かない)。欄が消えても外さず、欄と一緒に片付くのに任せる
+  function receivePicked(input: HTMLInputElement) {
+    input.addEventListener("change", () => {
+      const files = [...(input.files ?? [])];
+      // 同じファイルをもう一度選べるように、選んだものを空にする
+      input.value = "";
+      onpick(files);
+    });
   }
 </script>
 
@@ -41,5 +46,5 @@
   aria-label="添付する画像のファイル"
   disabled={!attachments.canPick}
   bind:this={fileInput}
-  {onchange}
+  {@attach receivePicked}
 />

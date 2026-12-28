@@ -195,7 +195,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "src/lib/images/attach/*",
           "src/lib/images/viewer/viewer.svelte.ts",
           "src/lib/memos/{IncrementalList,MemoList,TrashList}.svelte",
-          "src/lib/memos/card/{MemoCard.svelte,card-focus.svelte.ts}",
+          "src/lib/memos/card/{MemoCard.svelte,card-attachments.ts,card-focus.svelte.ts}",
           "src/lib/ui/ConfirmDialog.svelte",
         ],
         lines: BEHAVIOR,
@@ -617,6 +617,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [
           "src/lib/nav/Notices.svelte",
           "src/lib/memos/{EmptyMessage,UndoTrash,TypedMemoGone}.svelte",
+          "src/lib/images/attach/NotAttached.svelte",
+          "src/lib/ui/ClosableNotice.svelte",
           "src/lib/{storage,sync}/*.svelte",
         ],
         lines: BEHAVIOR,

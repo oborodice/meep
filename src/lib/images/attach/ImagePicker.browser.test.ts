@@ -6,6 +6,7 @@ import { Attachments } from "./attachments.svelte";
 import ImagePicker from "./ImagePicker.svelte";
 import { resizeImage, type ResizedImage } from "../resize";
 import { imageFile, resizeByName, resized } from "../../../test/images";
+import { pickFiles } from "../../../test/pick-files";
 import { focusedOutsideInput } from "../../../test/outside-input";
 
 // 縮める処理は差し替える(縮めている間の表示を確かめるため。縮めることは、resize のテストで確かめている)
@@ -33,6 +34,15 @@ it("選んだファイルを、選んだ順に渡し、同じファイルをも�
   await userEvent.upload(fileInput, [imageFile("a"), imageFile("b")]);
   expect(onpick.mock.calls.map(([files]) => files.map(({ name }) => name))).toEqual([["a", "b"]]);
   expect((fileInput.element() as HTMLInputElement).value).toBe("");
+});
+
+it("ファイルを選んでいる間にボタンごと消えても、選んだファイルを渡す(黙って捨てないように)", async () => {
+  const onpick = vi.fn<(files: File[]) => void>();
+  const { unmount } = await render(ImagePicker, { attachments: new Attachments(), onpick });
+  const input = fileInput.element() as HTMLInputElement;
+  unmount();
+  pickFiles(input, [imageFile("a")]);
+  expect(onpick.mock.calls.map(([files]) => files.map(({ name }) => name))).toEqual([["a"]]);
 });
 
 it("「画像を添付」は、キーボードでも押せ、ファイルを選ぶ欄を開く", async () => {

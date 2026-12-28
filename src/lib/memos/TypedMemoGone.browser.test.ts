@@ -123,14 +123,12 @@ it("続けて同じことが起きたら、新しい知らせとして出し直�
   await expect.element(closeButton).toBeVisible();
 });
 
-it("ほかのメモの本文を選んでから「閉じる」をマウスで押しても、その本文から離れない(続けて打てるように)", async () => {
+it("「閉じる」を押したら消す(押した後に選ぶ所は、ClosableNotice のテストで確かめている)", async () => {
   const list = await show();
   await cards.nth(0).click();
   await list([B]);
-  await cards.click();
   await userEvent.click(closeButton);
   await expect.element(closeButton).not.toBeInTheDocument();
-  await expect.element(cards).toHaveFocus();
 });
 
 it("サイドバーの裏に隠れている間は、「閉じる」を Tab で選べなくする", async () => {

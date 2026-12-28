@@ -1,3 +1,7 @@
+<script module lang="ts">
+  export const attachedMessage = (count: number) => `画像を${count}枚添付しました。`;
+</script>
+
 <script lang="ts">
   import LiveRegion from "../../ui/LiveRegion.svelte";
   import type { Attachments } from "./attachments.svelte";
@@ -28,5 +32,5 @@
 </script>
 
 <LiveRegion shown={attachments.resizing || done.shown} class="sr-only">
-  {attachments.resizing ? "画像を添付しています…" : `画像を${added}枚添付しました。`}
+  {attachments.resizing ? "画像を添付しています…" : attachedMessage(added)}
 </LiveRegion>

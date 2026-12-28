@@ -2,14 +2,16 @@
   import CheckIcon from "@lucide/svelte/icons/check";
   import XIcon from "@lucide/svelte/icons/x";
   import TooLongAlert, { tooLongInput } from "../../ui/TooLongAlert.svelte";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import IconButton from "../../ui/IconButton.svelte";
-  import { Attachments } from "../../images/attach/attachments.svelte";
+  import type { ResizedImage } from "../../images/resize";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
   import ImagePicker from "../../images/attach/ImagePicker.svelte";
-  import ResizeStatus from "../../images/attach/ResizeStatus.svelte";
+  import ResizeStatus, { attachedMessage } from "../../images/attach/ResizeStatus.svelte";
   import { onImagePaste } from "../../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
+  import { tellNotAttached } from "../../images/attach/NotAttached.svelte";
+  import { closeCardAttachments, isCardSelected, openCardAttachments } from "./card-attachments";
   import { CardFocus } from "./card-focus.svelte";
   import CardBody, { CARD_BODY, CARD_FRAME } from "./CardBody.svelte";
   import CardThumbnails from "./CardThumbnails.svelte";
@@ -19,6 +21,7 @@
   import { memoName } from "./memo-name";
   import { isEmptyMemo, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
   import { memos } from "../memos.svelte";
+  import { findById } from "../../by-id";
   import { focusCardRow, rememberNeighbor } from "../card-list-focus";
   import { keepFocus } from "../../focus/keep-focus";
   import { EditHistory } from "../edit-history.svelte";
@@ -29,6 +32,8 @@
   import { announce } from "../../ui/Announcer.svelte";
 
   let { memo }: { memo: Memo } = $props();
+  // カードが消えた後にも使うため、取っておく(1つのカードは、いつも同じメモのもの)
+  const memoId = untrack(() => memo.id);
   const name = $derived(memoName(memo));
   // 本文の入力欄と結び付ける説明の ID。長すぎるときの知らせと、「リンクを開く」の案内
   const id = $props.id();
@@ -45,49 +50,53 @@
 
   const bubble = new LinkBubble(`${id}-link-hint`);
 
+  const isSelected = () => focus.selected;
   // 付け足す画像。縮め終えたら、すぐメモに付ける(カードはもうメモのため、「追加」のボタンはない)。
   // 上限の枚数は、もう添付した画像と合わせて数える
-  const attachments = new Attachments(() => memos.imageCount(memo.id));
+  const attachments = openCardAttachments(memoId, memos.imageCount, isSelected);
   // 選んだまま、戻る・進むで画面ごと消えたときも、空なら消す(離れたことが知らされないか、カードが消えた後に知らされ、
   // CardFocus からは片付けられないため)。ゴミ箱に入れた・ほかで消された・移された等でカードだけ消えたときは、画面は替わらないため消さない。
   // 消える最中は、状態を変えられず(state_unsafe_mutation)、読むと変わる前の値が返るため、画面が替わったかは済んでから確かめる
   const shownOn = route.current;
   let destroyed = false;
+  let screenChanged = false;
   onDestroy(() => {
     destroyed = true;
     // 選んだまま消えたときに、欄から離れた知らせ(blur)を出さないブラウザがあるため、ここでも離れたことにする
     memos.blurBody(memo.id);
-    attachments.dispose();
-    removeAfterResize = false;
-    if (!focus.selected || !isEmpty()) return;
-    const { id } = memo;
+    closeCardAttachments(memoId, isSelected, tellNotAttached(memoId, name));
     queueMicrotask(() => {
-      if (!route.is(shownOn)) removeEmpty(id);
+      screenChanged = !route.is(shownOn);
+      if (screenChanged && focus.selected) removeIfEmpty();
     });
   });
 
+  // 縮めている間にカードが消えても、メモがゴミ箱の外にあれば付ける(ほかの画面へ移った・ゴミ箱に入れてから戻した等)
   function attach(files: File[]): void {
     void attachments.add(files).then(() => {
       const images = attachments.take();
-      if (images.length > 0)
-        attachments.leftOut(
-          memos.addImages(memo.id, images, attachments.unsaved, removeWhenEmptied(memo.id)),
-        );
-      if (!removeAfterResize || attachments.resizing) return;
-      removeAfterResize = false;
-      // 縮められなかった等で、空のまま離れていたら、ここで消す。戻って選んでいれば、また離れたときに確かめる
-      if (images.length === 0 && !focus.selected) removeIfEmpty();
+      if (images.length > 0) addToMemo(images);
     });
   }
 
+  function addToMemo(images: ResizedImage[]): void {
+    if (!findById(memos.list, memoId)) {
+      attachments.memoGone(findById(memos.trashed, memoId) !== undefined);
+      return;
+    }
+    const leftOut = memos.addImages(memoId, images, attachments.unsaved, removeWhenEmptied);
+    attachments.leftOut(leftOut);
+    // カードが出ていれば、ResizeStatus が伝える
+    const added = images.length - leftOut;
+    if (!attachments.onScreen && added > 0) announce(attachedMessage(added), { background: true });
+  }
+
   // 付けた画像を端末に書けずに空になったとき、もう離れていたら消す(離れたときは、まだ画像があったため消さなかった)。
+  // このカードが消えた後でも、画面を移って戻ったとき等にできた、同じメモの新しいカードを選んでいれば、離れたときに任せる。
   // カードが消えた後は、onDestroy と同じく、画面が替わって消えたときだけ消す
-  function removeWhenEmptied(id: string): () => void {
-    return () => {
-      if (destroyed ? route.is(shownOn) : focus.selected) return;
-      if (!destroyed && attachments.resizing) removeAfterResize = true;
-      else removeEmpty(id);
-    };
+  function removeWhenEmptied(): void {
+    if (isCardSelected(memoId) || (destroyed && !screenChanged)) return;
+    removeIfEmpty({ late: true });
   }
 
   // カードの全体に、画像のファイルを落として付け足す(選んでいないカードにも)
@@ -96,21 +105,30 @@
   // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ)。
   // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため。
   // 画像を縮めている途中も消さず、縮め終えてから確かめる(消すと、縮め終えた画像を付けるメモがなく、黙って捨ててしまうため)
-  let removeAfterResize = false;
-  function removeIfEmpty() {
-    if (attachments.resizing) removeAfterResize = true;
-    else if (isEmpty()) removeEmpty(memo.id);
+  // late: 離れたときではなく、待っていた画像を付けられずに空のままだと分かったとき
+  function removeIfEmpty({ late = false } = {}) {
+    if (attachments.resizing) {
+      // 待つ間にカードに戻って選んでいれば、また離れたときに確かめる
+      void attachments.settled().then(() => {
+        if (!isCardSelected(memoId)) removeIfEmpty({ late: true });
+      });
+    } else if (isEmpty()) removeEmpty(late);
   }
 
   // 見える人はカードが消えて分かるが、読み上げでは、離れた先を読むだけで、消えたことが分からないため、伝える
-  function removeEmpty(id: string) {
-    memos.deleteForever(id);
-    announce("空のメモを削除しました。");
+  function removeEmpty(late: boolean) {
+    // 付けられなかった知らせは、今カードに出したばかりで、カードごと消えるため、消えた後にも残る所に出す
+    if (late) attachments.moveErrors(tellNotAttached(memoId, memoName({ body: "", images: [] })));
+    memos.deleteForever(memoId);
+    announce("空のメモを削除しました。", { background: late });
   }
 
-  // 本文を選んでいる間に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)
+  // 本文を選んでいる間に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)。
+  // カードが消えた後にも確かめるため、カードに渡されたものではなく、今のメモを見る。ゴミ箱に入れたメモ・もうないメモは、片付けない
   function isEmpty(): boolean {
-    return isEmptyMemo(memos.arrivedBody(memo.id) ?? memo.body, memo.images.length);
+    const now = findById(memos.list, memoId);
+    if (!now) return false;
+    return isEmptyMemo(memos.arrivedBody(memoId) ?? now.body, now.images.length);
   }
 
   // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す・ダウンロードする操作と、取り消し・やり直し・完了を出す
@@ -120,8 +138,7 @@
     removeIfEmpty();
   });
 
-  // 打つたびに(memo が替わる)持ち直さないように、ID だけを見る
-  const memoId = $derived(memo.id);
+  // memo.id は見ない(打つたびに memo が替わり、持ち直すため)
   // 縮めている間は、離れても使っていることにする。空にして離れたメモとして、ほかのタブが消すと、画像を付ける先がなくなるため
   const inUse = $derived(focus.selected || attachments.resizing);
   $effect(() => (inUse ? memos.useCard(memoId) : undefined));
@@ -162,7 +179,7 @@
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため)。
      重ねる順をカードの中で閉じる。中の「未送信」の印・吹き出しが、画面の下の知らせより手前に出ないように -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<!-- data-resizing: 画像を縮めている途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte。外すと、画像が付かないまま失われるため) -->
+<!-- data-resizing: 画像を縮めている途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte。外しても画像は付くが、縮めていることが見えなくなるため) -->
 <article
   data-memo-id={memo.id}
   data-resizing={attachments.resizing || undefined}

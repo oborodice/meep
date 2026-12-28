@@ -3,6 +3,9 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import type { Memo } from "#shared/memo";
 import { memo } from "#shared/test/memo";
+import { imageFile, nameOf, resized } from "../../test/images";
+import { paste } from "../../test/paste";
+import { resizeImage, type ResizedImage } from "../images/resize";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { STEP } from "./IncrementalList.svelte";
 import MemoList from "./MemoList.svelte";
@@ -14,6 +17,12 @@ vi.mock("./memos.svelte", async () => ({
 }));
 vi.mock("../nav/route.svelte", async () => ({
   route: (await import("../../test/fake-route.svelte")).fakeRoute,
+}));
+
+// 画像を縮める処理。縮め終わるのを、テストから進める
+vi.mock("../images/resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../images/resize")>()),
+  resizeImage: vi.fn(),
 }));
 
 const cards = page.getByRole("textbox", { name: "メモ", exact: true });
@@ -72,6 +81,27 @@ it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出
   await show(Array.from({ length: STEP + 10 }, (_, i) => memo(`m${i}`, `メモ${i}`)));
   const count = () => document.querySelectorAll("li").length;
   await expect.poll(count).toBe(STEP);
+});
+
+it("画像を縮めている途中に、メモを足して、描画する件数から押し出されたカードにも、縮め終えたら画像を付ける", async () => {
+  const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+  vi.mocked(resizeImage).mockReturnValueOnce(promise);
+  const list = Array.from({ length: STEP }, (_, i) => memo(`m${i}`, `メモ${i}`));
+  fakeMemos.list = list;
+  const { rerender } = await show(list);
+  const last = cards.nth(STEP - 1).element();
+  paste(last, [imageFile("a")]);
+  await expect.poll(() => resizeImage).toHaveBeenCalledOnce();
+
+  fakeMemos.list = [memo("new", "足したメモ"), ...list];
+  // 描画が次の件数に進む前に、押し出される
+  await rerender({ list: fakeMemos.list });
+  expect(last.isConnected).toBe(false);
+  finish(resized("a"));
+  await expect.poll(() => fakeMemos.addImages).toHaveBeenCalledOnce();
+  const [id, images] = fakeMemos.addImages.mock.lastCall!;
+  expect(id).toBe(`m${STEP - 1}`);
+  expect(await Promise.all(images.map(nameOf))).toEqual(["a"]);
 });
 
 // どれを選ぶかの決まりは、card-list-focus のテストで確かめている

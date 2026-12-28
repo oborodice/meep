@@ -24,6 +24,7 @@ import { holdKey } from "./test/hold-key";
 import { signOut, type SignOutResult } from "./lib/auth/sign-out";
 import { imageFile, png, webp } from "./test/images";
 import { isOnPicture } from "./lib/images/viewer/picture-hit";
+import { tellNotAttached } from "./lib/images/attach/NotAttached.svelte";
 import { viewer } from "./lib/images/viewer/viewer.svelte";
 import { drag, dropFiles } from "./test/drop";
 import { isInert } from "./test/inert";
@@ -383,7 +384,7 @@ describe("サインインが要らないとき", () => {
   });
 });
 
-describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中のメモが消えた知らせ・ゴミ箱の取り消し)", () => {
+describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中のメモが消えた知らせ・画像を添付できなかった知らせ・ゴミ箱の取り消し)", () => {
   it("出し入れしても、書く欄は動かない(押そうとした所がずれないように)", async () => {
     fakeMemos.list = [memo("a", "メモA")];
     await render(App);
@@ -475,6 +476,17 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中
       await render(App);
       await memoCards.click();
       fakeMemos.list = [];
+      const close = page.getByRole("button", { name: "閉じる" });
+      await expect.element(close).toBeVisible();
+      const visited = await tabbedWhileDrawerOpen();
+      expect(visited).not.toContain(close.element());
+      expect(isInert(close.element())).toBe(false);
+    });
+
+    it("画像を添付できなかった知らせの「閉じる」", async () => {
+      await setViewport(NARROW);
+      await render(App);
+      tellNotAttached("a", "「旅行」")("理由。");
       const close = page.getByRole("button", { name: "閉じる" });
       await expect.element(close).toBeVisible();
       const visited = await tabbedWhileDrawerOpen();

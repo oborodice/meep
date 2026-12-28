@@ -171,11 +171,12 @@ export const drafts = {
     draft.renew();
   },
 
-  // 書く欄が消えた。書きかけは残し、空なら片付ける
-  close(draft: Draft): void {
+  // 書く欄が消えた。書きかけは残し、空なら片付ける。
+  // 片付けた後に分かったこと(追加したばかりのメモの画像を、端末に保存できなかった)は、tell で伝える
+  close(draft: Draft, tell: (message: string) => void): void {
     if (!draft.blank) return;
     own.get(draft)?.();
     own.delete(draft);
-    draft.attachments.dispose();
+    draft.attachments.leaveScreen(tell);
   },
 };
