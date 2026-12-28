@@ -45,7 +45,8 @@
   // 2つのボタンが、文字を折り返さずに1行に並ぶか。並ばなければ、どちらも幅いっぱいにして縦に積む
   let stacked = $state(false);
 
-  // ボタンの文字を折り返さないときの幅(文字の幅と、左右の余白・枠)。積んで幅いっぱいにしていても測れるよう、文字から測る
+  // ボタンの文字を折り返さないときの幅(文字の幅と、左右の余白・枠)。積んで幅いっぱいにしていても測れるよう、文字から測る。
+  // 積んで文字を折り返している間は、折り返した幅になる。それでも行は幅のほとんどを埋め、もう1つのボタンは横に入らないため、積んだままになる
   function naturalWidth(button: HTMLElement): number {
     const text = document.createRange();
     text.selectNodeContents(button);
@@ -81,21 +82,30 @@
 <dialog class="modal" aria-labelledby={titleId} bind:this={dialog} onclose={closed}>
   <div class="modal-box">
     <p id={titleId} class="wrap-break-word">{message}</p>
-    <!-- ボタンの文字は折り返さない。2つが1行に収まらない狭い画面(320px で「削除してサインアウト」)では、どちらも幅いっぱいにして
+    <!-- 並べている間は、ボタンの文字を折り返さない。2つが1行に収まらない狭い画面(320px で「削除してサインアウト」)では、どちらも幅いっぱいにして
          縦に積む。上から「キャンセル」、進めるボタンの順にし、Tab でたどる順と見た目の順をそろえる。
          前は「キャンセル」が縮められて2行に折れ、ボタンの高さからはみ出していた。
+         積んでも文字が大きくて収まらなければ、折り返し、その分だけボタンを高くする(文字の両端が切れないように)。
          指で触る端末(スマホ)では、指で押す高さにする(app.css の touch) -->
-    <div class={["modal-action", stacked && "flex-col [&_button]:w-full"]} {@attach fitActions}>
+    <div
+      class={[
+        "modal-action",
+        stacked
+          ? "flex-col [&_button]:h-auto [&_button]:w-full [&_button]:py-1"
+          : "[&_button]:whitespace-nowrap",
+      ]}
+      {@attach fitActions}
+    >
       <form method="dialog">
         <button
-          class="btn whitespace-nowrap button-frame not-pointer-fine:h-touch"
+          class="btn min-h-(--size) button-frame not-pointer-fine:min-h-touch"
           bind:this={cancelButton}
         >
           キャンセル
         </button>
       </form>
       <button
-        class="btn whitespace-nowrap btn-error not-pointer-fine:h-touch"
+        class="btn min-h-(--size) btn-error not-pointer-fine:min-h-touch"
         type="button"
         onclick={confirm}
       >
