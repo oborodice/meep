@@ -13,6 +13,7 @@ import { focusedOutsideInput } from "../../../test/outside-input";
 import { gate } from "../../../test/gate";
 import { leadingWarning } from "../../../test/warning";
 import { setBrowserTextSize } from "../../../test/text-size";
+import { WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
@@ -305,10 +306,11 @@ describe("外せるとき(カードを選んでいる間)", () => {
       .not.toBeInTheDocument();
   });
 
-  // 幅は、画面の幅 320px・400px のスマホの、カードの中の幅。押せる所を広げた分(文字が 16px なら 4px)の、
+  // 幅は、画面の幅 320px・360px・400px のスマホの、カードの中の幅。押せる所を広げた分(文字が 16px なら 4px)の、
   // 4分の3だけ外の点を見る(最も狭い 32px・238px では、広げた分の角どうしが 1px だけ重なり、害はないため)
   it.each([
     [16, 278],
+    [16, 318],
     [16, 358],
     [24, 338],
     [32, 238],
@@ -340,7 +342,7 @@ describe("外せるとき(カードを選んでいる間)", () => {
   );
 });
 
-describe("1列に並べる数(枚数が枠の数を超えても、枠を余らせない)", () => {
+describe("1列に並べる数", () => {
   // 段ごとの枠の数
   async function rows(textSize: number, width: number): Promise<number[]> {
     await setBrowserTextSize(textSize);
@@ -357,19 +359,48 @@ describe("1列に並べる数(枚数が枠の数を超えても、枠を余ら�
     return [...new Set(tops)].map((top) => tops.filter((other) => other === top).length);
   }
 
-  it("ふつうの大きさの文字なら、幅 320px のスマホ(カードの中は 278px)でも、1列に並べる", async () => {
-    expect(await rows(16, 278)).toEqual([THUMBNAIL_SLOTS]);
-  });
-
-  // 407px は、切り替わる幅(文字の大きさの17倍)のすぐ手前
+  // 312px・272px は、切り替わる幅(文字の大きさの19.5倍・17倍)
   it.each([
-    [24, 338],
-    [24, 407],
-    [32, 318],
+    [16, 312, [THUMBNAIL_SLOTS]],
+    [16, 311, [3, 1]],
+    [16, 272, [3, 1]],
+    [16, 271, [2, 2]],
+    [32, 623, [3, 1]],
+    [32, 543, [2, 2]],
   ])(
-    "文字を %ipx にしたスマホ(カードの中は %ipx)では、半分ずつ2段に並べる(ボタンも大きくなり、画像を覆うため)",
+    "文字の大きさ %ipx・カードの中の幅 %ipx では、段ごとに %j 枚(文字に比べてカードが狭いほど、減らす)",
+    async (textSize, width, expected) => {
+      expect(await rows(textSize, width)).toEqual(expected);
+    },
+  );
+
+  // 278px は、画面の幅 320px のスマホの、カードの中の幅。556px は、文字が 32px のときの、それと同じ割合の幅
+  it.each([
+    [16, 278],
+    [32, 556],
+  ])(
+    "文字の大きさ %ipx・カードの中の幅 %ipx で、カードを選んでいても、画像の真ん中は、大きく見るボタンのまま(重ねるボタンが覆わない)",
     async (textSize, width) => {
-      expect(await rows(textSize, width)).toEqual([THUMBNAIL_SLOTS / 2, THUMBNAIL_SLOTS / 2]);
+      // 556px のカードが、画面に収まる広さ
+      await setViewport(WIDEST_NARROW);
+      await setBrowserTextSize(textSize);
+      const { container } = await render(CardThumbnails, {
+        memoId: MEMO_ID,
+        name: NAME,
+        images: images(THUMBNAIL_SLOTS),
+        onremove: vi.fn(),
+      });
+      container.style.width = `${width}px`;
+      const buttons = page.getByRole("button", { name: /を拡大表示$/ });
+      await expect.poll(() => buttons.all()).toHaveLength(THUMBNAIL_SLOTS);
+      for (const button of buttons.elements()) {
+        const box = button.getBoundingClientRect();
+        const pressed = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        expect(pressed, button.ariaLabel!).toBe(button);
+      }
     },
   );
 });
