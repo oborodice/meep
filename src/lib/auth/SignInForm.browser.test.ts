@@ -6,6 +6,7 @@ import SignInForm from "./SignInForm.svelte";
 import { quietPeriod } from "../../test/wait";
 import { spinner } from "../../test/placement";
 import { leadingWarning } from "../../test/warning";
+import { isVisuallyHidden } from "../../test/visually-hidden";
 import { type SignInResult, session } from "./session.svelte";
 import { hasFinePointer } from "../focus/pointer";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
@@ -19,6 +20,7 @@ vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 const passphrase = page.getByLabelText("パスフレーズ");
 const signInButton = page.getByRole("button", { name: "サインイン" });
 const alert = page.getByRole("alert");
+const status = page.getByRole("status");
 const heading = page.getByRole("heading", { level: 1 });
 // 使っている途中に切り替わったと伝える文
 const interruption = page.getByText("サインインが切れました。再度サインインしてください。");
@@ -306,6 +308,21 @@ it("送っている間も、選択はボタンに残し、押しても・Enter �
   await userEvent.click(signInButton, { force: true });
   await userEvent.type(passphrase, "{Enter}");
   expect(session.signIn).toHaveBeenCalledOnce();
+});
+
+it("Enter で送っている間は、欄を選んだままでも、サインインしていると読み上げに伝え(文字は見せない)、返事が来たら消す。囲みは前から置く", async () => {
+  await render(SignInForm);
+  const answer = holdSignIn();
+  const region = status.element();
+  await expect.element(status).toBeEmptyDOMElement();
+  await userEvent.fill(passphrase, TYPED);
+  await userEvent.type(passphrase, "{Enter}");
+  await expect.element(status).toHaveTextContent("サインインしています…");
+  await expect.element(passphrase).toHaveFocus();
+  expect(status.element()).toBe(region);
+  expect(isVisuallyHidden(region)).toBe(true);
+  answer({ kind: "invalid" });
+  await expect.element(status).toBeEmptyDOMElement();
 });
 
 it("送っている間は、ボタンを押せず、読み上げには待っていると伝える。返事が来たら、また押せる", async () => {
