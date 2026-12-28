@@ -17,7 +17,8 @@ export function openBackLayer(onback: () => void): { dispose(): void } {
     stop();
     onback();
   };
-  history.pushState({ layer: id }, "");
+  // 一覧のどこを見ていたか(kept-place.ts)も写す(開いたまま読み込み直しても、同じ所から見られるように)
+  history.pushState({ ...history.state, layer: id }, "");
   addEventListener("popstate", onpopstate);
   return {
     // 「戻る」でもう印が戻っていれば、何もしない(さらに戻ると、前の画面に移るため)。

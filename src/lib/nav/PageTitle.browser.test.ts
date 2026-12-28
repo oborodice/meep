@@ -1,9 +1,10 @@
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { isOneLine } from "../../test/one-line";
 import PageTitle from "./PageTitle.svelte";
 import { nextFrame } from "../../test/frame";
+import { scrollPageTo } from "../../test/scroll";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
 
@@ -101,6 +102,19 @@ it("ボタンを選んだまま幅が広くなってボタンが消えたら、�
   await setViewport(WIDE);
   await expect.element(expandButton).not.toBeInTheDocument();
   await expect.element(title).toHaveFocus();
+});
+
+it("ボタンの代わりに見出しを選んでも、ページは動かない(アプリでは、いつも見えている上の列にあるため)", async () => {
+  await render(PageTitle, { title: LONG });
+  document.body.style.paddingBottom = "3000px";
+  onTestFinished(() => {
+    document.body.style.paddingBottom = "";
+  });
+  (expandButton.element() as HTMLElement).focus();
+  scrollPageTo(1000);
+  await setViewport(WIDE);
+  await expect.element(title).toHaveFocus();
+  expect(window.scrollY).toBe(1000);
 });
 
 it("ボタンを選んでいなければ、幅が広くなってボタンが消えても、見出しを選ばない", async () => {

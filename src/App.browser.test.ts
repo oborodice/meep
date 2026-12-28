@@ -31,7 +31,6 @@ import { noticeBox } from "./test/notice";
 import { normalSpeedAnimations } from "./test/chromium";
 import { NARROW, NARROWEST_WIDE, WIDE, WIDEST_NARROW, setViewport } from "./test/viewport";
 import { REAL_RESIZE_WAIT, animationsDone, queuedDone, quietPeriod } from "./test/wait";
-import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
 import { overlaps } from "./test/overlaps";
 import { pressArea } from "./test/press-area";
@@ -1044,7 +1043,6 @@ describe("画面を移ったときの、選んでいる場所", () => {
     await render(App);
     await memoCards.click();
     fakeRoute.current = TRASH;
-    dispatchEvent(new PopStateEvent("popstate"));
     await expect.element(page.getByRole("heading", { level: 1, name: "ゴミ箱" })).toHaveFocus();
   });
 
@@ -1057,7 +1055,6 @@ describe("画面を移ったときの、選んでいる場所", () => {
     await render(App);
     await memoCards.click();
     fakeRoute.current = TRASH;
-    dispatchEvent(new PopStateEvent("popstate"));
     await expect.element(page.getByRole("heading", { level: 1, name: "ゴミ箱" })).toHaveFocus();
     expect(fakeMemos.deleteForever).toHaveBeenCalledExactlyOnceWith("a");
   });
@@ -1074,7 +1071,6 @@ describe("画面を移ったときの、選んでいる場所", () => {
     it("前にマウスを使っていたら、書く欄の入力欄を選ぶ", async () => {
       await trashLink.click();
       fakeRoute.current = ALL;
-      dispatchEvent(new PopStateEvent("popstate"));
       await expect.element(memoInput).toHaveFocus();
     });
 
@@ -1083,7 +1079,6 @@ describe("画面を移ったときの、選んでいる場所", () => {
       // 戻るのキー(Alt+←)の代わり。本物を押すと、テストを動かしている画面が戻ってしまうため
       await userEvent.keyboard("{Shift}");
       fakeRoute.current = ALL;
-      dispatchEvent(new PopStateEvent("popstate"));
       await expect.element(memoInput).toBeInTheDocument();
       await expect.element(trashLink).toHaveFocus();
     });
@@ -1093,7 +1088,6 @@ describe("画面を移ったときの、選んでいる場所", () => {
     await render(App);
     (document.activeElement as HTMLElement).blur();
     fakeRoute.current = TRASH;
-    dispatchEvent(new PopStateEvent("popstate"));
     await expect.element(emptyTrash).toBeVisible();
     await quietPeriod();
     expect(document.activeElement).toBe(document.body);
@@ -1338,6 +1332,56 @@ describe("ゴミ箱", () => {
     await expect.element(emptyTrash).toBeVisible();
     await expect.element(memoInput).not.toBeInTheDocument();
   });
+
+  describe("前に見ていた所のある画面に戻ったとき", () => {
+    const place = { id: `m${STEP}`, index: STEP, top: 100 };
+    const topOf = (id: string) =>
+      document.querySelector(`[data-memo-id="${id}"]`)?.getBoundingClientRect().top;
+
+    beforeEach(async () => {
+      fakeRoute.current = TRASH;
+      // 並べた後に折りたたむほど長い本文(折りたたむ前に測ると、ずれた所を出す)。どちらの画面にも並ぶ
+      fakeCategories.list = [category("c1", "買い物")];
+      const body = Array(40).fill("行").join("\n");
+      fakeMemos.list = Array.from({ length: STEP * 3 }, (_, i) =>
+        memo(`m${i}`, body, { categoryId: "c1" }),
+      );
+      await render(App);
+      // 戻る前の画面での操作は、戻した所を止めない
+      await userEvent.click(emptyTrash);
+      history.replaceState({ ...history.state, place }, "");
+    });
+
+    it("そこから見せる", async () => {
+      fakeRoute.current = ALL;
+      await expect.poll(() => topOf(place.id)).toBeCloseTo(place.top, 0);
+    });
+
+    it.each([
+      ["全てのメモ", ALL],
+      ["カテゴリ", categoryRoute("c1")],
+    ])(
+      "%sの書く欄は選ばない(PC。読み進めるキーが、画面の外の書く欄に入らないように)",
+      async (_, to) => {
+        fakeRoute.current = to;
+        await expect.element(memoInput).toBeInTheDocument();
+        await quietPeriod();
+        await expect.element(memoInput).not.toHaveFocus();
+      },
+    );
+  });
+
+  it("一覧の途中から移っても、頭から見せる", async () => {
+    const many = Array.from({ length: STEP }, (_, i) => memo(`m${i}`, `メモ${i}`));
+    fakeMemos.list = many;
+    fakeMemos.trashed = many.map(({ id, body }) => memo(`t${id}`, body, { trashedAt: 1 }));
+    await render(App);
+    await expect.element(memoCards.first()).toBeInTheDocument();
+    scrollToBottom();
+    fakeRoute.current = TRASH;
+    await expect.element(page.getByText(/日経過すると/)).toBeInTheDocument();
+    expect(window.scrollY).toBe(0);
+  });
 });
 
 describe("カテゴリ", () => {
@@ -1355,8 +1399,6 @@ describe("カテゴリ", () => {
   });
 
   it("別のカテゴリに切り替えたら、書きかけの欄を空にする(ほかのカテゴリに持ち越さない)", async () => {
-    // 画面を移る操作(リンク・戻る)を通さずに替え、選んでいる書く欄ごと作り直すため
-    allowFocusLoss();
     fakeRoute.current = categoryRoute("c1");
     await render(App);
     await memoInput.fill("書きかけ");
@@ -1385,8 +1427,6 @@ describe("カテゴリ", () => {
 });
 
 it(`カードを少しずつ描画するのは画面ごと。ほかの画面に移ると、最初の ${STEP} 件に戻る`, async () => {
-  // 画面を移る操作(リンク・戻る)を通さずに替え、選んでいる書く欄ごと作り直すため
-  allowFocusLoss();
   fakeCategories.list = [category("c1", "買い物")];
   fakeMemos.list = Array.from({ length: STEP + 10 }, (_, i) =>
     memo(`m${i}`, `メモ${i}`, { categoryId: "c1" }),

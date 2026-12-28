@@ -20,3 +20,11 @@ export function spaceAbove(screens: number): void {
   document.body.prepend(spacer);
   onTestFinished(() => spacer.remove());
 }
+
+// ブラウザが、上の変化に合わせてスクロールの位置を直すのを止める(scroll anchoring。Safari は 27 から)
+export function withoutScrollAnchoring(): void {
+  document.documentElement.style.overflowAnchor = "none";
+  onTestFinished(() => {
+    document.documentElement.style.overflowAnchor = "";
+  });
+}

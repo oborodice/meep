@@ -157,6 +157,13 @@ describe("重ねたものの印の上で置き換える(replace)", () => {
     expect(history.state).toEqual({ layer: 1 });
   });
 
+  it("前の画面で見ていた所(place)は、移った画面に持ち越さない", async () => {
+    const route = await load("/category/gone");
+    history.pushState({ layer: 1, place: { id: "m1", index: 3, top: 0 } }, "");
+    route.replace(ALL);
+    expect(history.state).toEqual({ layer: 1 });
+  });
+
   it("印から戻ったら、印の下も置き換え、なくなった画面を通らない", async () => {
     const route = await replacedOnMark();
     // 1回目と同じ画面に、もう一度置き換えても、印の下の元のパスを覚えている(消したときに2か所から置き換えるため)

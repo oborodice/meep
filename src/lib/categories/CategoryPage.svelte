@@ -1,6 +1,6 @@
 <script lang="ts">
   import { inCategory } from "#shared/memo";
-  import { focusIfLost } from "../focus/lost-focus";
+  import { focusHeadingIfContentLost } from "../focus/lost-focus";
   import MemoForm from "../memos/MemoForm.svelte";
   import MemoList from "../memos/MemoList.svelte";
   import { memos } from "../memos/memos.svelte";
@@ -31,7 +31,7 @@
   $effect.pre(() => {
     if (!missing) return;
     if (form && route.is(categoryRoute(id))) leaveDeletedCategory(form.handOverFocus());
-    if (document.querySelector("main")?.contains(document.activeElement)) void focusIfLost();
+    focusHeadingIfContentLost();
   });
 </script>
 

@@ -10,7 +10,8 @@ export function markHistory(): { state: unknown; settled: () => Promise<void> } 
   return {
     state,
     settled: async () => {
-      await expect.poll(() => history.state).toEqual(state);
+      // アプリが、同じ履歴に、一覧で見ている所も書き足すことがある(src/lib/nav/kept-place.ts)
+      await expect.poll(() => ({ ...history.state, place: undefined })).toEqual(state);
     },
   };
 }
