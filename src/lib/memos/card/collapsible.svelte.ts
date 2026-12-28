@@ -41,10 +41,11 @@ export class Collapsible {
   // 折り返しが変わるため確かめ直す。
   // 確かめ直すのは次の描画の前まで待つ。知らせを受けたその場で入力欄の高さを変えると、その変化がまた同じ描画の中で
   // 知らされ、ブラウザが「ResizeObserver loop completed with undelivered notifications.」の警告を出すため。
+  // 付けた時点では、高さは合わせない(先に付けた autosize が合わせている。カードの数だけ繰り返すと、一覧を開くのが遅くなる)。
   // アロー関数にしているのは、{@attach collapsible.attach} と関数だけを渡しても this がこの Collapsible を指すように
   attach = (textarea: HTMLTextAreaElement) => {
     this.#textarea = textarea;
-    this.measure();
+    this.#checkLength(textarea);
     let width = textarea.clientWidth;
     let frame = 0;
     const observer = new ResizeObserver(() => {
@@ -68,6 +69,11 @@ export class Collapsible {
     const textarea = this.#textarea;
     if (!textarea) return;
     fitHeight(textarea);
+    this.#checkLength(textarea);
+  }
+
+  // 折りたたむほど長いかを確かめ、折りたたんだときの高さを決める
+  #checkLength(textarea: HTMLTextAreaElement): void {
     const style = getComputedStyle(textarea);
     const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
     const paddingTop = parseFloat(style.paddingTop);
