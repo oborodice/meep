@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { openDialogs } from "./lib/ui/open-dialogs";
   import SignInForm from "./lib/auth/SignInForm.svelte";
   import MemoForm from "./lib/memos/MemoForm.svelte";
   import MemoList from "./lib/memos/MemoList.svelte";
@@ -59,8 +60,7 @@
   $effect.pre(() => {
     if (!session.signInRequired || !appShown) return;
     untrack(() => {
-      for (const dialog of document.querySelectorAll("dialog[open]"))
-        (dialog as HTMLDialogElement).close();
+      for (const dialog of openDialogs()) dialog.close();
       const active = document.activeElement;
       focusedBefore = active instanceof HTMLElement && active !== document.body ? active : null;
     });
