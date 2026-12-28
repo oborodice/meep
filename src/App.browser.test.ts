@@ -30,7 +30,7 @@ import { isInert } from "./test/inert";
 import { noticeBox } from "./test/notice";
 import { normalSpeedAnimations } from "./test/chromium";
 import { NARROW, NARROWEST_WIDE, WIDE, WIDEST_NARROW, setViewport } from "./test/viewport";
-import { REAL_RESIZE_WAIT, animationsDone, quietPeriod } from "./test/wait";
+import { REAL_RESIZE_WAIT, animationsDone, queuedDone, quietPeriod } from "./test/wait";
 import { allowFocusLoss } from "./test/focus-guard";
 import { applyTextSpacing } from "./test/text-spacing";
 import { overlaps } from "./test/overlaps";
@@ -98,6 +98,13 @@ beforeEach(() => {
 afterEach(async () => {
   await mark.settled();
 });
+
+// 本物と同じく、カードに打った本文をメモに入れる
+function storeTypedBody() {
+  fakeMemos.updateBody.mockImplementation((id: string, body: string) => {
+    fakeMemos.list = fakeMemos.list.map((item) => (item.id === id ? { ...item, body } : item));
+  });
+}
 
 // 同期の知らせと「元に戻す」の知らせが、出るはずの状態にする(送れていないメモと、ゴミ箱に入れた直後のメモがある)
 function noticesAreDue() {
@@ -645,6 +652,14 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中
   });
 });
 
+// カードの本文を空にし、書き直す前にする
+async function emptyCard() {
+  fakeMemos.list = [memo("a", "メモA")];
+  storeTypedBody();
+  await render(App);
+  await userEvent.fill(memoCards, "");
+}
+
 describe("画面が古いとき", () => {
   // 取り消しと更新ボタンは、Notices のテストで確かめている
   it("書く欄・カードを操作できなくする", async () => {
@@ -661,6 +676,14 @@ describe("画面が古いとき", () => {
     (memoInput.element() as HTMLTextAreaElement).focus();
     fakeSyncStatus.outdated = true;
     await expect.element(outdatedNotice).toHaveFocus();
+  });
+
+  it("カードを空にして書き直そうとしている間に古くなっても、メモを消さない(離れたのは、利用者ではないため)", async () => {
+    await emptyCard();
+    fakeSyncStatus.outdated = true;
+    await expect.element(outdatedNotice).toHaveFocus();
+    await queuedDone();
+    expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
   });
 
   it("ゴミ箱の画面でも、カード(戻す・完全に消す)を操作できなくする", async () => {
@@ -788,6 +811,21 @@ describe("使っている途中に、サインインが要るようになった�
     await expect.element(signInForm).toHaveFocus();
     fakeSession.signInRequired = false;
     await expect.element(memoCards).toHaveFocus();
+  });
+
+  it("カードを空にして書き直そうとしている間なら、メモを消さず、サインインし直したら前の本文にも戻せる。書かずに離れたら消す", async () => {
+    await emptyCard();
+    fakeSession.signInRequired = true;
+    await expect.element(signInForm).toHaveFocus();
+    fakeSession.signInRequired = false;
+    await expect.element(memoCards).toHaveFocus();
+    await queuedDone();
+    expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+    await page.getByRole("article").getByRole("button", { name: "取り消し" }).click();
+    await expect.element(memoCards).toHaveValue("メモA");
+    await userEvent.fill(memoCards, "");
+    await memoInput.click();
+    await expect.poll(() => fakeMemos.deleteForever.mock.calls).toEqual([["a"]]);
   });
 
   it("大きく見る画面を開いていたら閉じ、サインイン画面を使えるようにする", async () => {
@@ -1100,10 +1138,8 @@ describe("カードの「完了」を押したときの、選んでいる場所"
   ])("%sで、空にしたカードは消し、入力欄を選ばずに、隣のカードの行を選ぶ", async (_, touch) => {
     if (touch) fakeTouchPointer();
     fakeMemos.list = [memo("a", "メモA"), memo("b", "メモB")];
-    // 本物と同じく、打った本文をメモに入れ、消したら一覧から外す
-    fakeMemos.updateBody.mockImplementation((id: string, body: string) => {
-      fakeMemos.list = fakeMemos.list.map((item) => (item.id === id ? { ...item, body } : item));
-    });
+    storeTypedBody();
+    // 本物と同じく、消したら一覧から外す
     fakeMemos.deleteForever.mockImplementationOnce((id: string) => {
       fakeMemos.list = fakeMemos.list.filter((item) => item.id !== id);
     });

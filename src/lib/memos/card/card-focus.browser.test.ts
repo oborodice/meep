@@ -1,4 +1,4 @@
-import { expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import FocusedCard from "../../../test/FocusedCard.svelte";
@@ -20,7 +20,7 @@ function place() {
     card.remove();
     outside.remove();
   });
-  return { focus, onleave, textarea, button, outside };
+  return { card, focus, onleave, textarea, button, outside };
 }
 
 // 画面を閉じる
@@ -83,6 +83,72 @@ it("重ねて出す画面(モーダルの dialog。画像を大きく見る画�
   expect(onleave).not.toHaveBeenCalled();
 });
 
+it("dialog を閉じても選択がカードに戻らず、カードの外が選ばれたら、離れたと知らせる", async () => {
+  const { focus, onleave, textarea, outside } = place();
+  const dialog = document.body.appendChild(document.createElement("dialog"));
+  onTestFinished(() => dialog.remove());
+  textarea.focus();
+  dialog.showModal();
+  await queuedDone();
+  // 開いたときに選んでいた所を選べなくし、閉じたときに、ブラウザが選択を戻せないようにする
+  textarea.disabled = true;
+  dialog.close();
+  outside.focus();
+  await queuedDone();
+  expect(focus.selected).toBe(false);
+  expect(onleave).toHaveBeenCalledOnce();
+});
+
+describe("アプリがカードを止めて(inert)、選択をほかへ移したとき", () => {
+  // カードを選んでから、囲みごと止めて、カードの外の欄を選ぶ。返す resume は、止めるのを終える
+  async function stopped() {
+    const placed = place();
+    const wrapper = document.createElement("div");
+    placed.card.replaceWith(wrapper);
+    wrapper.append(placed.card);
+    onTestFinished(() => wrapper.remove());
+    placed.textarea.focus();
+    wrapper.inert = true;
+    placed.outside.focus();
+    await queuedDone();
+    return { ...placed, resume: () => (wrapper.inert = false) };
+  }
+
+  it("離れたとはみなさず、選んだまま", async () => {
+    const { focus, onleave } = await stopped();
+    expect(focus.selected).toBe(true);
+    expect(onleave).not.toHaveBeenCalled();
+  });
+
+  it("画面を閉じても、知らせない(更新するための読み込み直しで、書き直す途中のメモを消さないように)", async () => {
+    const { onleave } = await stopped();
+    closePage();
+    expect(onleave).not.toHaveBeenCalled();
+  });
+
+  it("止めるのが終わり、カードに選択を戻してから離れたら、知らせる", async () => {
+    const { focus, onleave, textarea, outside, resume } = await stopped();
+    resume();
+    textarea.focus();
+    await queuedDone();
+    expect(onleave).not.toHaveBeenCalled();
+    outside.focus();
+    await queuedDone();
+    expect(focus.selected).toBe(false);
+    expect(onleave).toHaveBeenCalledOnce();
+  });
+
+  it("止めるのが終わっても選択が戻らず、カードの外が選ばれたら、知らせる", async () => {
+    const { focus, onleave, outside, resume } = await stopped();
+    outside.blur();
+    resume();
+    outside.focus();
+    await queuedDone();
+    expect(focus.selected).toBe(false);
+    expect(onleave).toHaveBeenCalledOnce();
+  });
+});
+
 it("いったん外れても、すぐにカードの中へ選択が戻れば(知らせが済む前に)、離れたとはみなさない", async () => {
   const { focus, onleave, textarea } = place();
   textarea.focus();
@@ -110,13 +176,18 @@ it("カードの外を選んでいるときに画面を閉じても、知らせ�
 it("見張りを止めたら、離れても閉じても知らせない", async () => {
   const card = document.body.appendChild(document.createElement("article"));
   const textarea = card.appendChild(document.createElement("textarea"));
-  onTestFinished(() => card.remove());
+  const outside = document.body.appendChild(document.createElement("input"));
+  onTestFinished(() => {
+    card.remove();
+    outside.remove();
+  });
   const onleave = vi.fn();
   const stop = new CardFocus(onleave).attach(card);
   textarea.focus();
   stop();
   closePage();
   textarea.blur();
+  outside.focus();
   await queuedDone();
   expect(onleave).not.toHaveBeenCalled();
 });
