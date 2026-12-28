@@ -73,11 +73,26 @@ $ npm test   # unit, integration and browser tests (Vitest)
 - When a pull request would pass about 1,000 changed lines, tests included, move the parts that are useful alone, such as moved code or a script, to pull requests of their own that come first: the larger the diff, the less thoroughly it gets reviewed. When no part is, say so in the body.
 - The pull request body follows the [template](../.github/pull_request_template.md). GitHub offers it on the web page and in `gh pr create`, but `--body` and `--body-file` leave it out: copy it for those.
 - When a branch conflicts with `main`, rebase it onto `origin/main` and keep both sides' behavior and rules. Then run the tests of every file the conflict touched and of the files that import them, and the pre-commit hook's checks, which a rebase skips. Update the measurements in the pull request body that the conflict changed.
-- Changes reach `main` through a pull request and are merged with a merge commit. One that mainly changes how agents work needs a [smoke test](REVIEWING.md#smoke-testing-how-agents-work) first. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes. After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how it was found, and a proposal. It has one label: `bug` for something broken, `documentation` for a change only to `docs/`, AGENTS.md or the skill's text, `enhancement` for anything else. On GitHub's page, [forms](../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for this and set the label; for a change only to documents, change the label by hand. `gh issue create --body` doesn't use them: pass `--label` too.
 - One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
 - Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first, and [Fixing a severe security flaw](#fixing-a-severe-security-flaw) says how it is made. An agent puts one that is or may be severe in a draft advisory for the maintainer, and opens an issue for any other; [Private findings](../.agents/skills/audit/common.md#private-findings) draws the exact line and says how.
+
+## Merging
+
+Changes reach `main` through a pull request and are merged with a merge commit. One that mainly changes how agents work needs a [smoke test](REVIEWING.md#smoke-testing-how-agents-work) first. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes.
+
+An approval and a passed CI say how things stood when they were given. So right before merging, check that they still hold:
+
+- **The head is what was approved**, apart from what [the approval outlasts](../AGENTS.md#hard-rules).
+- **Merging closes only the issues that it finishes.** GitHub closes every issue that the body names after a word such as "close" or "fix", even in "Close #1 when both are merged". `gh pr view <pr> --json closingIssuesReferences` lists them, but not those that a commit message names in the same way. Reword what would close another issue.
+- **CI passed together with the present `main`.** Two changes can break each other without a conflict, and GitHub also accepts a result from before `main` moved. When it has moved since that run began, rebase the branch onto `origin/main`, push it and wait for CI: a rerun would test the old state again.
+
+Whoever merges does the rewording and the rebase, also an agent session. When the rebase conflicts or CI fails after it, the session leaves the fix to a separate agent.
+
+Then merge with `gh pr merge <pr> --merge --match-head-commit <full commit>`, which refuses when something was pushed after these checks.
+
+After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 
 ## Releasing
 
