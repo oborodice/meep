@@ -6,6 +6,7 @@ import { Attachments } from "./attachments.svelte";
 import ResizeStatus from "./ResizeStatus.svelte";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../resize";
 import { imageFile, resized } from "../../../test/images";
+import { openDialog } from "../../../test/open-dialog";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
 import { NOTICE_SHOWN_MS } from "../../shown-for.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
@@ -119,4 +120,16 @@ describe("添付した枚数の知らせを消すまでの時間(時計は偽に
     await advance(NOTICE_SHOWN_MS - 1_000);
     expect(text()).toBe("");
   });
+});
+
+it("モーダルの dialog が開いている間に縮め終えたら、閉じてから枚数を伝える(後ろの知らせは、読み上げに出ないため)", async () => {
+  vi.mocked(resizeImage).mockResolvedValue(resized("a"));
+  const attachments = new Attachments();
+  await render(ResizeStatus, { attachments });
+  const dialog = openDialog();
+  await attachments.add([imageFile("a"), imageFile("b")]);
+  await tick();
+  expect(status.element().textContent!.trim()).toBe("");
+  dialog.close();
+  await expect.element(status).toHaveTextContent("画像を2枚添付しました。");
 });

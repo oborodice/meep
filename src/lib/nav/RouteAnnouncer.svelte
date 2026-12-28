@@ -20,7 +20,7 @@
     if (route.is(shown)) return;
     shown = route.current;
     announced = takeMoved() ? MOVED_MESSAGE : title;
-    announcement.show();
+    announcement.showWhenReadable();
   });
   $effect(() => () => announcement.hide());
 </script>

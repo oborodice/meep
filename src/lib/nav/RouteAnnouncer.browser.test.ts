@@ -8,6 +8,7 @@ import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { MOVED_MESSAGE, leaveDeletedCategory, takeMoved } from "../categories/deleted-elsewhere";
 import RouteAnnouncer from "./RouteAnnouncer.svelte";
+import { openDialog } from "../../test/open-dialog";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 
 // 本物は URL を読み書きするため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
@@ -62,6 +63,17 @@ it("見ていたカテゴリがほかで消されて移ったときは、名前�
   await expect.element(announcement).toHaveTextContent(MOVED_MESSAGE);
   await go(shell, categoryRoute("c1"), "買い物");
   await expect.element(announcement).toHaveTextContent("買い物");
+});
+
+it("モーダルの dialog が開いている間に移ったら、閉じてから読む(大きく見ている間に、見ていたカテゴリがほかで消された等)", async () => {
+  fakeRoute.current = categoryRoute("c1");
+  const shell = await show("買い物");
+  const dialog = openDialog();
+  leaveDeletedCategory();
+  await go(shell, TRASH, "ゴミ箱");
+  expect(text()).toBe("");
+  dialog.close();
+  await expect.element(announcement).toHaveTextContent(MOVED_MESSAGE);
 });
 
 describe("読んだ名前を消すまでの時間(時計は偽にする)", () => {

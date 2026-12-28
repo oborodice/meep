@@ -17,7 +17,7 @@
     text = message;
     onScreen = options.onScreen ?? false;
     count++;
-    shown.show();
+    shown.showWhenReadable();
   }
 </script>
 
