@@ -6,9 +6,11 @@ import { queuedDone } from "../../../test/wait";
 import { CardFocus } from "./card-focus.svelte";
 
 // 離れたときの処理は、選択が外れた知らせが済んでから行うため、確かめる前に queuedDone で待つ。
-// 本文の欄とボタンが入ったカードと、カードの外の欄を置き、見張りを付ける
+// 本文の欄とボタンが入ったカード(一覧の行で包む)と、カードの外の欄を置き、見張りを付ける
 function place() {
-  const card = document.body.appendChild(document.createElement("article"));
+  const row = document.body.appendChild(document.createElement("li"));
+  row.tabIndex = -1;
+  const card = row.appendChild(document.createElement("article"));
   const textarea = card.appendChild(document.createElement("textarea"));
   const button = card.appendChild(document.createElement("button"));
   const outside = document.body.appendChild(document.createElement("input"));
@@ -17,10 +19,10 @@ function place() {
   const stop = focus.attach(card);
   onTestFinished(() => {
     stop();
-    card.remove();
+    row.remove();
     outside.remove();
   });
-  return { card, focus, onleave, textarea, button, outside };
+  return { row, card, focus, onleave, textarea, button, outside };
 }
 
 // 画面を閉じる
@@ -59,6 +61,46 @@ it("カードの中で選択が移っても(本文からボタンへ)、離れ�
   await queuedDone();
   expect(focus.selected).toBe(true);
   expect(onleave).not.toHaveBeenCalled();
+});
+
+describe("カードの行に選択が移ったとき", () => {
+  it.each([
+    ["ほかの所を選んだら", ({ outside }: ReturnType<typeof place>) => outside.focus()],
+    ["どこも選ばなくなったら", ({ row }: ReturnType<typeof place>) => row.blur()],
+    ["画面を閉じたら", closePage],
+  ])("離れたとはみなさず、選んだまま。行から%s、離れたと知らせる", async (_, leaveRow) => {
+    const placed = place();
+    placed.textarea.focus();
+    placed.row.focus();
+    await queuedDone();
+    expect(placed.focus.selected).toBe(true);
+    expect(placed.onleave).not.toHaveBeenCalled();
+    leaveRow(placed);
+    await queuedDone();
+    expect(placed.onleave).toHaveBeenCalledOnce();
+  });
+
+  it("前からカードを選んでいなければ、選んだことにせず、離れても閉じても知らせない", async () => {
+    const { focus, onleave, row, outside } = place();
+    row.focus();
+    expect(focus.selected).toBe(false);
+    closePage();
+    outside.focus();
+    await queuedDone();
+    expect(onleave).not.toHaveBeenCalled();
+  });
+
+  it("離れたことにしたら(leave)、行を選んだままでも知らせ、その後に行から離れても、もう知らせない", async () => {
+    const { focus, onleave, textarea, row, outside } = place();
+    textarea.focus();
+    row.focus();
+    focus.leave();
+    expect(focus.selected).toBe(false);
+    expect(onleave).toHaveBeenCalledOnce();
+    outside.focus();
+    await queuedDone();
+    expect(onleave).toHaveBeenCalledOnce();
+  });
 });
 
 it("ページそのものから離れたとき(ファイルを選ぶ画面・ほかのアプリ)は、離れたとはみなさず、選んだまま", async () => {

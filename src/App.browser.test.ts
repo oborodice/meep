@@ -662,6 +662,17 @@ async function emptyCard() {
   await userEvent.fill(memoCards, "");
 }
 
+it("カードを空にし、カードのボタンを選んでいるときに、カードの空いた所を押しても、メモを消さず、本文を選ぶ", async () => {
+  await emptyCard();
+  const card = page.getByRole("article");
+  (card.getByRole("button", { name: "画像を添付" }).element() as HTMLElement).focus();
+  const { width, height } = card.element().getBoundingClientRect();
+  await card.click({ position: { x: width / 2, y: height - 4 } });
+  await expect.element(memoCards).toHaveFocus();
+  await queuedDone();
+  expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+});
+
 describe("画面が古いとき", () => {
   // 取り消しと更新ボタンは、Notices のテストで確かめている
   it("書く欄・カードを操作できなくする", async () => {
@@ -920,6 +931,34 @@ describe("サインイン画面との切り替えで、選んでいる場所", (
       (before().element() as HTMLElement).focus();
       await signInElsewhereWhileTyping();
       await expect.poll(() => document.activeElement).toBe(memoCards.element().closest("li"));
+    });
+
+    describe("カードを空にして書き直そうとしている間だったなら", () => {
+      async function backToEmptiedCard() {
+        await emptyCard();
+        await signInElsewhereWhileTyping();
+        await expect.poll(() => document.activeElement).toBe(memoCards.element().closest("li"));
+        await queuedDone();
+      }
+
+      it("メモを消さず、前の本文に戻せる", async () => {
+        await backToEmptiedCard();
+        expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+        await page.getByRole("article").getByRole("button", { name: "取り消し" }).click();
+        await expect.element(memoCards).toHaveValue("メモA");
+      });
+
+      it.each([
+        ["カードの外を選んだら", () => memoInput],
+        [
+          "「完了」を押したら",
+          () => page.getByRole("article").getByRole("button", { name: "完了" }),
+        ],
+      ])("書かずに%s、消す", async (_, next) => {
+        await backToEmptiedCard();
+        await next().click();
+        await expect.poll(() => fakeMemos.deleteForever.mock.calls).toEqual([["a"]]);
+      });
     });
 
     it("書く欄を選んでいたなら、書く欄ではなく、今の画面の見出しを選ぶ", async () => {
