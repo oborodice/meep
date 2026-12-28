@@ -12,6 +12,7 @@ import { contrastOver, contrastWithBackground, lineColor } from "../../../test/c
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { gate } from "../../../test/gate";
 import { leadingWarning } from "../../../test/warning";
+import { setBrowserTextSize } from "../../../test/text-size";
 import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方は差し替える(1枚の読み方・出し方は、CardThumbnail のテストで確かめている)
@@ -304,27 +305,73 @@ describe("外せるとき(カードを選んでいる間)", () => {
       .not.toBeInTheDocument();
   });
 
-  // カードと同じ幅(狭い画面のカードの中)に、2段に並べる。押せる所を広げた分(4px)の内側の点を見る
-  it("「×」とダウンロードは、押せる所(32px 四方)のどこを押しても、そのボタンを押す(2段に並べても、ほかのボタンと重ならない)", async () => {
+  // 幅は、画面の幅 320px・400px のスマホの、カードの中の幅。押せる所を広げた分(文字が 16px なら 4px)の、
+  // 4分の3だけ外の点を見る(最も狭い 32px・238px では、広げた分の角どうしが 1px だけ重なり、害はないため)
+  it.each([
+    [16, 278],
+    [16, 358],
+    [24, 338],
+    [32, 238],
+    [32, 318],
+  ])(
+    "文字の大きさ %ipx・幅 %ipx で、「×」とダウンロードは、押せる所のどこを押しても、そのボタンを押す(ほかのボタンと重ならない)",
+    async (textSize, width) => {
+      await setBrowserTextSize(textSize);
+      const { container } = await render(CardThumbnails, {
+        memoId: MEMO_ID,
+        name: NAME,
+        images: images(THUMBNAIL_SLOTS + 2),
+        onremove: vi.fn(),
+      });
+      container.style.cssText = `margin: 40px; width: ${width}px`;
+      const buttons = page.getByRole("button", { name: /^画像\d+を(削除|ダウンロード)$/ });
+      await expect.poll(() => buttons.all()).toHaveLength((THUMBNAIL_SLOTS + 2) * 2);
+      for (const button of buttons.elements()) {
+        const shown = button.getBoundingClientRect();
+        const out = (textSize / 16) * 3;
+        for (const x of [shown.left - out, shown.right + out])
+          for (const y of [shown.top - out, shown.bottom + out])
+            expect(
+              button.contains(document.elementFromPoint(x, y)),
+              `${button.ariaLabel} (${x}, ${y})`,
+            ).toBe(true);
+      }
+    },
+  );
+});
+
+describe("1列に並べる数(枚数が枠の数を超えても、枠を余らせない)", () => {
+  // 段ごとの枠の数
+  async function rows(textSize: number, width: number): Promise<number[]> {
+    await setBrowserTextSize(textSize);
     const { container } = await render(CardThumbnails, {
       memoId: MEMO_ID,
       name: NAME,
-      images: images(THUMBNAIL_SLOTS + 2),
-      onremove: vi.fn(),
+      images: images(THUMBNAIL_SLOTS + 1),
     });
-    container.style.cssText = "margin: 40px; width: 320px";
-    const buttons = page.getByRole("button", { name: /^画像\d+を(削除|ダウンロード)$/ });
-    await expect.poll(() => buttons.all()).toHaveLength((THUMBNAIL_SLOTS + 2) * 2);
-    for (const button of buttons.elements()) {
-      const shown = button.getBoundingClientRect();
-      for (const x of [shown.left - 3, shown.right + 3])
-        for (const y of [shown.top - 3, shown.bottom + 3])
-          expect(
-            button.contains(document.elementFromPoint(x, y)),
-            `${button.ariaLabel} (${x}, ${y})`,
-          ).toBe(true);
-    }
+    container.style.width = `${width}px`;
+    const tops = list
+      .getByRole("listitem")
+      .elements()
+      .map((item) => item.getBoundingClientRect().top);
+    return [...new Set(tops)].map((top) => tops.filter((other) => other === top).length);
+  }
+
+  it("ふつうの大きさの文字なら、幅 320px のスマホ(カードの中は 278px)でも、1列に並べる", async () => {
+    expect(await rows(16, 278)).toEqual([THUMBNAIL_SLOTS]);
   });
+
+  // 407px は、切り替わる幅(文字の大きさの17倍)のすぐ手前
+  it.each([
+    [24, 338],
+    [24, 407],
+    [32, 318],
+  ])(
+    "文字を %ipx にしたスマホ(カードの中は %ipx)では、半分ずつ2段に並べる(ボタンも大きくなり、画像を覆うため)",
+    async (textSize, width) => {
+      expect(await rows(textSize, width)).toEqual([THUMBNAIL_SLOTS / 2, THUMBNAIL_SLOTS / 2]);
+    },
+  );
 });
 
 describe("選んでいる画像のボタンが、ほかの端末・タブで画像が外されて消えるとき", () => {

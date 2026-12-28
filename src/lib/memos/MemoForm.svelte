@@ -199,10 +199,11 @@
   <ImageErrors errors={attachments.errors} />
   <ResizeStatus {attachments} />
   <!-- 一番下の列。左に画像を付けるボタンと、取り消し・やり直し、右に追加。
-       追加も、指で触る端末(スマホ)では、左のボタンと同じ指で押す高さにする(app.css の touch) -->
-  <div class="flex items-center gap-2">
+       追加も、指で触る端末(スマホ)では、左のボタンと同じ指で押す高さにする(app.css の touch)。
+       文字が大きくて1行に収まらなければ、追加を次の行の右に回し、左のボタンも折り返す(画面の外にはみ出さないように) -->
+  <div class="flex flex-wrap items-center gap-2">
     <!-- 左のボタンは間を空けずに並べる(カードと同じ。アイコンの周りに、押せる所の余白があるため) -->
-    <div class="flex">
+    <div class="flex flex-wrap">
       <ImagePicker {attachments} onpick={attach} />
       <EditHistoryButtons {history} />
     </div>

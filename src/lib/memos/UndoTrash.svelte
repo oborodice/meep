@@ -1,5 +1,5 @@
 <script lang="ts">
-  import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
+  import LiveRegion, { NOTICE_WITH_BUTTON } from "../ui/LiveRegion.svelte";
   import { tick } from "svelte";
   import { memoName } from "./card/memo-name";
   import { memos } from "./memos.svelte";
@@ -72,7 +72,7 @@
     <!-- マウスを乗せている間は、消えるまでの時間を止めるだけで、操作ではない(操作は「元に戻す」のボタン) -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-      class={NOTICE_BOX}
+      class={NOTICE_WITH_BUTTON}
       onmouseenter={() => setHeld("hovered", true)}
       onmouseleave={() => setHeld("hovered", false)}
       {@attach () => forgetHeld}

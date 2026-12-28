@@ -28,6 +28,7 @@ import { focusStandIn } from "../../../test/stand-in";
 import { tooltipText } from "../../../test/tooltip";
 import { fakeRoute, resetRoute } from "../../../test/fake-route.svelte";
 import { TRASH } from "../../nav/routes";
+import { setBrowserTextSize } from "../../../test/text-size";
 import { emulateTouchScreen, fakeTouchPointer, touchSize } from "../../../test/touch";
 
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
@@ -874,6 +875,20 @@ describe("作成・更新の日時", () => {
       expect(pressArea(done.element())).toMatchObject({ width: touchSize(), height: touchSize() });
       expect(dates.left).toBeGreaterThan(card.left);
       expect(right).toBeGreaterThan(0);
+    },
+  );
+
+  // カードの幅は、幅 320px・360px のスマホでの幅(文字が2倍なら、画面の余白も2倍の 24px ずつ)
+  it.each(["272px", "312px"])(
+    "文字を2倍にしたスマホ(カードの幅 %s)でも、「完了」までのボタンは、カードの中に収まる",
+    async (width) => {
+      await emulateTouchScreen();
+      await setBrowserTextSize(32);
+      const { card } = await bottomRow(width);
+      for (const name of ["画像を添付", "取り消し", "やり直し", "完了"]) {
+        const button = page.getByRole("button", { name }).element().getBoundingClientRect();
+        expect(button.right, name).toBeLessThan(card.right);
+      }
     },
   );
 

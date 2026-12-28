@@ -214,12 +214,13 @@
          日時の段落は、行の残りいっぱいに広げず(daisyUI の、カードの中の段落の決まりを消す)、段落ごと右に寄せる(縦に並べた作成と更新の、左の端をそろえるため)。
          狭い画面では、カードの内側の余白が狭く、日時だけが右の枠に寄って見えるため、右を空け、日時の右の端を、右上の「×」の線の端にそろえる
          (12px。「×」のボタンが大きい、指で触る端末では 18px)。その分、ボタンとの間は空けない
-         (ボタンの絵の周りに空きがあり、空けると、幅 360px で日時が次の行に回りやすくなるため) -->
+         (ボタンの絵の周りに空きがあり、空けると、幅 360px で日時が次の行に回りやすくなるため)。
+         文字が大きくて、ボタンだけでも1行に収まらなければ、ボタンも折り返す(「完了」が画面の外に出ないように) -->
     {#if focus.selected || attachments.resizing}
       <div
         class="flex flex-wrap items-center max-md:pr-3 md:gap-x-2 max-md:not-pointer-fine:pr-4.5"
       >
-        <div class="flex">
+        <div class="flex flex-wrap">
           <ImagePicker {attachments} onpick={attach} />
           {#if focus.selected}
             <EditHistoryButtons {history} />

@@ -952,6 +952,16 @@ describe("広い画面", () => {
     });
   });
 
+  it("閉じても、サイドバーの幅は変えない(列と一緒に縮むと、滑って隠れずに、中の文字が折り返しながらつぶれるため)", async () => {
+    await show();
+    const width = () => sidebar.element().getBoundingClientRect().width;
+    const open = width();
+    await menuButton.click();
+    await animationsDone(column());
+    expect(column().getBoundingClientRect().width).toBe(0);
+    expect(width()).toBe(open);
+  });
+
   it("閉じたら、サイドバーの中は Tab で選べない", async () => {
     await show();
     await menuButton.click();
