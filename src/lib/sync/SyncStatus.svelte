@@ -20,6 +20,7 @@
   import { isResizing } from "../images/attach/attachments.svelte";
   import { firstReceipt } from "./first-receipt.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
+  import { STALE_AFTER_DAYS } from "./stale";
   import { syncStatus } from "./sync-status.svelte";
   import UpdateButton from "./UpdateButton.svelte";
   import { reloadPage } from "../reload";
@@ -27,8 +28,15 @@
   // actionsCovered: 更新ボタンがサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
+  // action: 文の終わりに続けて置くボタン(update: 新しい版に切り替える、reload: 読み込み直す)
+  interface Notice {
+    text: string;
+    urgent: boolean;
+    action?: "update" | "reload";
+  }
+
   // 送れていない知らせは、未送信のメモ・画像があるときだけ出す。送れている・送っている途中(すぐ終わる)は何も出さない。
-  // 送信待ちが1日より長く残っていたら、理由を問わず目立たせて出す(裏で詰まっていることに気付けるように)。
+  // 送信待ちが STALE_AFTER_DAYS(日)より長く残っていたら、理由を問わず目立たせて出す(裏で詰まっていることに気付けるように)。
   // ほかのタブを長く待っているときは、その前に出す(待っている間は、つながっても、送り直しても送れず、
   // 止まったタブは利用者にしか動かせないため)。
   // サーバのメモを一度も受け取り終えていない間(新しい端末)は、送れていない知らせの次に、受け取っていること・受け取れていないことを出す(メモが消えた・並んでいるメモで全部だと思われないように)。
@@ -65,7 +73,7 @@
     };
   });
 
-  function outdatedNotice() {
+  function outdatedNotice(): Notice | null {
     if (!syncStatus.outdated) return null;
     const unsent = syncStatus.pending > 0 ? "未送信のメモは、更新した後に送信します。" : "";
     // 書きかけも打った内容も端末に残してあるため、ふだんは更新しても消えない。残せていないときだけ、黙って消さないように伝える
@@ -78,20 +86,25 @@
     return {
       text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}${unsaved}${resizing}`,
       urgent: true,
+      action: "update",
     };
   }
 
-  function loadFailedNotice() {
+  function loadFailedNotice(): Notice | null {
     if (!syncStatus.loadFailed) return null;
     // 保存にも失敗していたら、データベースを開けていないことが多く、打った内容は残らない。
     // 保存の失敗の知らせは、これの後ろに隠れるため、ここで伝える(残っていると思って再読み込みし、打った内容をなくさないように)
     const unsaved = syncStatus.ownSaveFailed
       ? "新しく書いた内容も、この端末に保存できていません。"
       : "";
-    return { text: `この端末に保存したメモを読み込めませんでした。${unsaved}`, urgent: true };
+    return {
+      text: `この端末に保存したメモを読み込めませんでした。${unsaved}`,
+      urgent: true,
+      action: "reload",
+    };
   }
 
-  function saveFailedNotice() {
+  function saveFailedNotice(): Notice | null {
     if (!syncStatus.saveFailed) return null;
     return {
       text: "この端末に保存できませんでした。端末の空き容量を確認してください。",
@@ -100,57 +113,58 @@
   }
 
   // ほかのタブがたくさんの画像を送っているだけのこともあるため、そのときも合う文言にし、
-  // 送信待ちが1日より長く残っていなければ、急ぎにはしない
-  function waitingLongNotice() {
+  // 送信待ちが STALE_AFTER_DAYS(日)より長く残っていなければ、急ぎにはしない
+  function waitingLongNotice(): Notice | null {
     if (!syncStatus.waitingLong) return null;
     return {
       text: "同期に時間がかかっています。ほかのタブでも開いているときは、そのタブを表示するか閉じてください。",
-      urgent: syncStatus.stale,
+      urgent: syncStatus.heldBy === "stale",
     };
   }
 
   // 送信待ちが画像だけのとき(メモを送った後に画像を積み直したとき)も出す(ほかの端末では、届くまで画像が壊れて見えるため)
-  function pendingNotice() {
-    const { pending, imagesPending, online, failing, stale } = syncStatus;
+  function pendingNotice(): Notice | null {
+    const { pending, imagesPending, heldBy } = syncStatus;
     if (pending === 0 && !imagesPending) return null;
-    // つながっていてもサーバがエラーを返し続けていることがあり、どちらかは記録していないため、両方を確かめるよう伝える
-    if (stale) {
-      return {
-        text:
-          pending > 0
-            ? `未送信のメモが${pending}件、1日以上残っています。通信の状態とサーバを確認してください。`
-            : "未送信の画像が、1日以上残っています。通信の状態とサーバを確認してください。",
-        urgent: true,
-      };
+    switch (heldBy) {
+      case null:
+        return null;
+      // つながっていてもサーバがエラーを返し続けていることがあり、どちらかは記録していないため、両方を確かめるよう伝える
+      case "stale":
+        return {
+          text:
+            pending > 0
+              ? `未送信のメモが${pending}件、${STALE_AFTER_DAYS}日以上残っています。通信の状態とサーバを確認してください。`
+              : `未送信の画像が、${STALE_AFTER_DAYS}日以上残っています。通信の状態とサーバを確認してください。`,
+          urgent: true,
+        };
+      case "offline":
+        return {
+          text:
+            pending > 0
+              ? `オフラインです。未送信のメモ${pending}件は、オンラインに復帰したら送信します。`
+              : "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
+          urgent: false,
+        };
+      case "failing":
+        return {
+          text:
+            pending > 0
+              ? `未送信のメモが${pending}件あります。自動で再送信しています。`
+              : "未送信の画像があります。自動で再送信しています。",
+          urgent: false,
+        };
     }
-    if (!online)
-      return {
-        text:
-          pending > 0
-            ? `オフラインです。未送信のメモ${pending}件は、オンラインに復帰したら送信します。`
-            : "オフラインです。未送信の画像は、オンラインに復帰したら送信します。",
-        urgent: false,
-      };
-    if (failing) {
-      return {
-        text:
-          pending > 0
-            ? `未送信のメモが${pending}件あります。自動で再送信しています。`
-            : "未送信の画像があります。自動で再送信しています。",
-        urgent: false,
-      };
-    }
-    return null;
   }
 
   // 送れていない知らせに、メモを受け取り終えていないことも足す(受け取りの知らせは、これの後ろに隠れるため)
-  function unsentNotice() {
+  function unsentNotice(): Notice | null {
     const unsent = pendingNotice();
     if (!unsent || !receivingNotice()) return unsent;
     return { ...unsent, text: `${unsent.text}メモの受け取りも、まだ終わっていません。` };
   }
 
-  function receivingNotice() {
+  function receivingNotice(): Notice | null {
     switch (firstReceipt.state) {
       case null:
         return null;
@@ -166,7 +180,7 @@
     }
   }
 
-  function resultNotice() {
+  function resultNotice(): Notice | null {
     if (syncStatus.result === "done") return { text: "同期しました。", urgent: false };
     // 自動で行うのは sync.ts。オンラインに戻ったときと、画面が表にある間の一定間隔(表のタブのうち1つが受け持つ)。
     // オフラインも、受け取れるまで出したままのため、オンラインに戻った後も正しい文にする
@@ -184,7 +198,7 @@
 <!-- 画面の下に重ねて出す知らせの1つ(Notices.svelte。出し入れで、書く欄や一覧がずれないように)。
      ふだんは自動で送り直し、利用者がすることはないため、目立つ色(赤・黄)にせず控えめな色にする。
      ほかのタブを長く待っているときは、利用者がすることがあるが、待てば済むことも多いため、控えめな色のままにする。
-     1日より長く送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にし、文の前に注意の印を付ける
+     長く(STALE_AFTER_DAYS)送れていないとき・画面が古いときは、利用者が何かをする番なので、赤にし、文の前に注意の印を付ける
      (色の見分けにくい人にも、ふだんの知らせと違うと分かるように。ほかの赤の知らせも同じ)。
      画面が古いときは、更新ボタンを文言の終わりに続けて置く(離して置くと、何のためのものか分かりにくかったため)。
      読み込めなかったときの再読み込みのボタンも、同じ形で置く(「更新する」は新しい版に切り替えることなので、別の名前にする)。
@@ -196,10 +210,10 @@
     class={[NOTICE_BOX, "gap-1.5 text-sm", notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
     {#if notice?.urgent}<WarningIcon />{/if}<span tabindex="-1" data-notice-text>
-      {notice?.text}{#if syncStatus.outdated}<UpdateButton
+      {notice?.text}{#if notice?.action === "update"}<UpdateButton
           bind:element={updateButton}
           covered={actionsCovered}
-        />{:else if syncStatus.loadFailed}<button
+        />{:else if notice?.action === "reload"}<button
           type="button"
           class="link whitespace-nowrap"
           tabindex={actionsCovered ? -1 : undefined}
