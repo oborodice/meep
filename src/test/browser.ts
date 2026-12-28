@@ -47,18 +47,30 @@ export function stubBrowser({
   });
 
   // ほかのタブへの知らせ(BroadcastChannel)の代わり。送った知らせを覚え、ほかのタブからの知らせを届けられる。
+  // 本物と同じく、このタブで開いている同じ名前のほかの通り道にも、後から届く(setTimeout は偽の時計が止めるため使わない)。
   // 本物では、前のテストで読み込んだものの通り道も同じプロセスに残っていて、知らせが届いてしまう(テスト同士が混ざる)ため、代わりを置く
   const posted: unknown[] = [];
-  const channels: EventTarget[] = [];
+  const postedByName = new Map<string, unknown[]>();
+  const channels = new Set<EventTarget & { name: string }>();
   vi.stubGlobal(
     "BroadcastChannel",
     class extends EventTarget {
-      constructor() {
+      readonly name: string;
+      constructor(name: string) {
         super();
-        channels.push(this);
+        this.name = name;
+        channels.add(this);
       }
       postMessage(data: unknown) {
         posted.push(data);
+        postedByName.set(this.name, [...(postedByName.get(this.name) ?? []), data]);
+        const others = [...channels].filter((other) => other !== this && other.name === this.name);
+        queueMicrotask(() => {
+          for (const other of others) other.dispatchEvent(new MessageEvent("message", { data }));
+        });
+      }
+      close() {
+        channels.delete(this);
       }
     },
   );
@@ -86,10 +98,13 @@ export function stubBrowser({
     otherTabs: {
       // このタブが、ほかのタブに送った知らせ
       posted,
-      // ほかのタブからの知らせを届ける
-      send(data: unknown): void {
+      // そのうち、name の通り道に送ったもの
+      postedTo: (name: string): unknown[] => postedByName.get(name) ?? [],
+      // ほかのタブからの知らせを届ける。name は通り道の名前(省くと、開いている全ての通り道に届ける)
+      send(data: unknown, name?: string): void {
         for (const channel of channels)
-          channel.dispatchEvent(new MessageEvent("message", { data }));
+          if (name === undefined || channel.name === name)
+            channel.dispatchEvent(new MessageEvent("message", { data }));
       },
     },
   };
