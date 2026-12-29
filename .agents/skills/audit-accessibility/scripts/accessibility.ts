@@ -2,29 +2,28 @@
 import type { BrowserContext, BrowserContextOptions, Locator, Page } from "playwright";
 import { devtoolsOf, newDevice, SETTLE_MS, type Browser } from "../../audit/scripts/app.ts";
 import { addContrastRatio, type Pixel } from "../../audit/scripts/contrast-ratio.ts";
+import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";
+import { addTopAt, type TopAt } from "../../audit/scripts/top-at.ts";
 
 declare global {
   interface Window {
     // 読み上げの囲みに入った文(recordAnnouncements が貯め、announced が取り出す)
     announced: string[];
     // 画面の中で動く、下の関数が共に使うもの(addHelpers が用意する)
-    pointsSeen: (element: Element) => number;
+    pointsSeen: (topAt: TopAt, element: Element) => number;
   }
 }
 
 // 画面の中で動く(外の値は使えない)
 function addHelpers(): void {
   // 9点のうち、何かに隠れずに見えている数
-  window.pointsSeen = (element) => {
+  window.pointsSeen = (topAt, element) => {
     const { left, top, width, height } = element.getBoundingClientRect();
     // 端に寄せすぎると、丸いボタンの角の外に当たる
     const parts = [0.2, 0.5, 0.8];
-    return parts
-      .flatMap((x) =>
-        parts.map((y) => document.elementFromPoint(left + width * x, top + height * y)),
-      )
-      .filter((hit) => element.contains(hit)).length;
+    const points = parts.flatMap((x) => parts.map((y) => [left + width * x, top + height * y]));
+    return points.filter(([x, y]) => element.contains(topAt(element, x, y))).length;
   };
 }
 
@@ -76,6 +75,8 @@ export async function newWatchedDevice(
   });
   await device.addInitScript(addIsInert);
   await device.addInitScript(addContrastRatio);
+  await device.addInitScript(addIsClear);
+  await device.addInitScript(addTopAt);
   await device.addInitScript(addHelpers);
   await device.addInitScript(recordAnnouncements);
   return device;
@@ -126,7 +127,8 @@ export async function focused(tab: Page): Promise<string> {
     const element = document.activeElement ?? document.body;
     const { left, top, width, height } = element.getBoundingClientRect();
     const box = [left, top, width, height].map(Math.round).join(" ");
-    return `<${element.localName}> at ${box}, ${window.pointsSeen(element)} of 9 points seen`;
+    const seen = window.withTopAt((topAt) => window.pointsSeen(topAt, element));
+    return `<${element.localName}> at ${box}, ${seen} of 9 points seen`;
   });
   return `${node?.trim() ?? "not in the tree"} ${place}`;
 }
@@ -138,35 +140,43 @@ export async function press(tab: Page, key: string): Promise<string> {
   return `${key} -> ${await focused(tab)}`;
 }
 
-// 操作できるもののうち、画面をそこまで送っても、選んでも、9点のどこかが切れているか隠れているもの
+// 操作するもの(今は押せなくしたものも)のうち、画面をそこまで送っても、選んでも、9点のどこかが切れているか隠れているもの
 export async function coveredControls(tab: Page): Promise<string[]> {
   return tab.evaluate(() => {
-    const covered: string[] = [];
-    // 押せなくしたものは、ポインタを後ろへ通すことがあり、隠れているのと見分けられない
-    const controls = ":is(a, button, input, textarea, select):not(:disabled)";
-    for (const control of document.querySelectorAll<HTMLElement>(controls)) {
-      if (!control.checkVisibility({ visibilityProperty: true }) || window.isInert(control))
-        continue;
+    const bringIntoView = (control: HTMLElement) => {
       control.scrollIntoView({ block: "center", behavior: "instant" });
       // はみ出しを隠す囲みは、人には送れないため、元の位置に戻す
       for (let e = control.parentElement; e; e = e.parentElement)
         if (getComputedStyle(e).overflow === "hidden") e.scrollTo(0, 0);
-      // 大きさのないものには、隠れる所がない
-      const { width, height } = control.getBoundingClientRect();
-      if (width === 0 || height === 0) continue;
-      let seen = window.pointsSeen(control);
-      if (seen < 9) {
-        // 選んでいる間だけ出るものは、選べば見える
-        const before = document.activeElement as HTMLElement | null;
-        control.focus({ preventScroll: true });
-        seen = window.pointsSeen(control);
-        control.blur();
-        before?.focus({ preventScroll: true });
-      }
+    };
+    const controls = [
+      ...document.querySelectorAll<HTMLElement>("a, button, input, textarea, select"),
+    ].filter(
+      (control) =>
+        control.checkVisibility({ visibilityProperty: true }) && !window.isInert(control),
+    );
+    // topAt の用意は、要素が多いと遅いため、1度の用意で全部を見る
+    const partlySeen = window.withTopAt((topAt) =>
+      controls.filter((control) => {
+        bringIntoView(control);
+        // 大きさのないものには、隠れる所がない
+        const { width, height } = control.getBoundingClientRect();
+        return width > 0 && height > 0 && window.pointsSeen(topAt, control) < 9;
+      }),
+    );
+    return partlySeen.flatMap((control) => {
+      // 選んでいる間だけ出るものは、選べば見える
+      const before = document.activeElement as HTMLElement | null;
+      // 上で最後のものまで送ったため、送り直す
+      bringIntoView(control);
+      control.focus({ preventScroll: true });
+      // 選ぶと、押しを通すかも変わりうるため、用意し直す
+      const seen = window.withTopAt((topAt) => window.pointsSeen(topAt, control));
+      control.blur();
+      before?.focus({ preventScroll: true });
       const name = control.ariaLabel ?? control.textContent.trim().slice(0, 30);
-      if (seen < 9) covered.push(`<${control.localName}> ${name}, ${seen} of 9 points seen`);
-    }
-    return covered;
+      return seen < 9 ? [`<${control.localName}> ${name}, ${seen} of 9 points seen`] : [];
+    });
   });
 }
 
@@ -209,6 +219,7 @@ export async function contrast(
   return tab.evaluate(
     ([selector, property]) => {
       type Layer = { color: string; opacity: number };
+      const VISIBLE = { visibilityProperty: true, opacityProperty: true };
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d", { willReadFrequently: true })!;
       // 下から順に塗り重ねた色(一番下は白い紙)
@@ -240,6 +251,11 @@ export async function contrast(
         for (let e: Element | null = element; e; e = e.parentElement) all.push(e);
         return all;
       }
+      // 後ろの物の薄さ。親の薄さも掛ける。element も囲む物の薄さは、文字にも同じく掛かるため、数えない
+      const opacityApart = (behind: Element, element: Element) =>
+        withAncestors(behind)
+          .filter((e) => !e.contains(element))
+          .reduce((all, e) => all * Number(getComputedStyle(e).opacity), 1);
       // 真ん中の後ろに塗られている色を、下から順に
       function layersBehind(element: Element): Layer[] {
         // 後ろに重なる、親でない要素の背景も数える。画面の外にあって分からないときは、親だけで見る
@@ -251,7 +267,10 @@ export async function contrast(
         // 線は、要素の外の面と比べる
         if (!ofText) under.shift();
         return under
-          .map((e) => ({ color: getComputedStyle(e).backgroundColor, opacity: 1 }))
+          .map((e) => ({
+            color: getComputedStyle(e).backgroundColor,
+            opacity: opacityApart(e, element),
+          }))
           .reverse();
       }
       function nameOf(element: Element): string {
@@ -261,13 +280,11 @@ export async function contrast(
         return `<${element.localName}> ${button?.ariaLabel ?? text.slice(0, 30)}${disabled}`;
       }
 
-      const VISIBLE = { visibilityProperty: true, opacityProperty: true };
       const found: { ratio: number; name: string }[] = [];
-      for (const element of document.querySelectorAll(selector)) {
-        if (ofText && !hasText(element)) continue;
+      const measure = (element: Element) => {
+        if (ofText && !hasText(element)) return;
         const color = colorOf(element);
-        const transparent = /^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
-        if (transparent || !element.checkVisibility(VISIBLE)) continue;
+        if (window.isClear(color) || !element.checkVisibility(VISIBLE)) return;
         const behind = layersBehind(element);
         const opacity = withAncestors(element).reduce(
           (all, e) => all * Number(getComputedStyle(e).opacity),
@@ -277,7 +294,9 @@ export async function contrast(
           ratio: window.contrastRatio(paint(behind), paint([...behind, { color, opacity }])),
           name: nameOf(element),
         });
-      }
+      };
+      // 背景は、押しを下へ通す物のものも数える
+      window.withEverythingHit(() => document.querySelectorAll(selector).forEach(measure));
       return found
         .sort((a, b) => a.ratio - b.ratio)
         .map(({ ratio, name }) => `${ratio.toFixed(2)} ${name}`);

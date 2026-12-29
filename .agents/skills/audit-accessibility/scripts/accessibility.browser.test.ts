@@ -70,6 +70,13 @@ it("キーを押すと、選択が移った先と、見えている広さを返�
   );
 });
 
+it("選択のある所が、押しを下へ通すものに隠れていれば、その分を見えている広さから除く", async () => {
+  await show(`<button style="position: absolute; left: 0; top: 100px; width: 90px; height: 90px">下</button>
+    <div style="position: absolute; left: 0; top: 100px; width: 90px; height: 60px; background: red; pointer-events: none"></div>`);
+  await tab.getByRole("button", { name: "下" }).focus();
+  expect(await focused(tab)).toContain("3 of 9 points seen");
+});
+
 it("選択がページに落ちたら、そうと分かる", async () => {
   await show("<button>消える</button>");
   await tab.getByRole("button", { name: "消える" }).focus();
@@ -173,6 +180,43 @@ it("送れば全部が見えるものは除いて、切れているものと、�
   ]);
 });
 
+it("1画面に入らないほど離れたものも、それぞれの所まで送って測る", async () => {
+  const half = (name: string) => `<div style="position: relative; width: 90px; height: 90px">
+    <button aria-label="${name}" style="width: 90px; height: 90px"></button>
+    <div style="position: absolute; inset: 0 0 30px; background: red"></div></div>`;
+  const space = '<div style="height: 3000px"></div>';
+  await show(half("上") + space + half("中") + space + half("下"));
+  expect(await coveredControls(tab)).toEqual([
+    "<button> 上, 3 of 9 points seen",
+    "<button> 中, 3 of 9 points seen",
+    "<button> 下, 3 of 9 points seen",
+  ]);
+});
+
+it("押しを下へ通すものに隠れていれば返し、今は押せなくしたものも、隠れていれば返す", async () => {
+  const over = (style: string) =>
+    `<div style="position: absolute; inset: 0 0 30px; background: red; ${style}"></div>`;
+  const place = (inside: string) =>
+    `<div style="position: relative; width: 90px; height: 90px">${inside}</div>`;
+  const size = 'style="width: 90px; height: 90px; pointer-events: none"';
+  await show(
+    place(`<button aria-label="隠れた" ${size}></button>${over("pointer-events: none")}`) +
+      place(`<button aria-label="押せない" disabled ${size}></button>${over("")}`),
+  );
+  expect(await coveredControls(tab)).toEqual([
+    "<button> 隠れた, 3 of 9 points seen",
+    "<button> 押せない, 3 of 9 points seen",
+  ]);
+});
+
+it("選ぶと押しを通すようになる透明なものは、隠しているとみなさない", async () => {
+  await show(`<style>button:focus + div { pointer-events: none }</style>
+    <div style="position: relative; width: 90px; height: 90px">
+      <button style="width: 90px; height: 90px">選ぶと押せる</button>
+      <div style="position: absolute; inset: 0"></div></div>`);
+  expect(await coveredControls(tab)).toEqual([]);
+});
+
 it("コントラスト比を、重なった背景と薄さも入れて測り、低い順に返す", async () => {
   await show(`<p style="color: black; background: white">黒</p>
     <p style="color: transparent">透明</p>
@@ -200,6 +244,26 @@ it("親でない要素の背景が後ろにあれば、それと比べ、aria-di
     <button aria-disabled="true" style="position: relative; color: white; background: none">重ねた</button>
   </div>`);
   expect(await contrast(tab, "main button")).toEqual(["21.00 <button> 重ねた (disabled)"]);
+});
+
+it("後ろの背景が押しを下へ通していても、それと比べる", async () => {
+  await show(`<div style="position: relative">
+    <div style="position: absolute; inset: 0; background: black; pointer-events: none"></div>
+    <p style="position: relative; color: white">重ねた</p></div>`);
+  expect(await contrast(tab, "main p")).toEqual(["21.00 <p> 重ねた"]);
+});
+
+it.each([
+  // 白に半分の黒を重ねた灰色(127)と、黒
+  ["その物が薄ければ", "", "opacity: 0.5", "5.24 <p> 黒"],
+  ["それを囲む物が薄ければ", "opacity: 0.5", "", "5.24 <p> 黒"],
+  ["見えないほど薄ければ", "opacity: 0", "", "21.00 <p> 黒"],
+])("後ろに重なった背景は、%s、その薄さで塗り重ねて比べる", async (_, group, layer, ratio) => {
+  await show(`<div style="position: relative; background: white">
+    <div style="position: absolute; inset: 0; pointer-events: none; ${group}">
+      <div style="height: 100%; background: black; ${layer}"></div></div>
+    <p style="position: relative; color: black">黒</p></div>`);
+  expect(await contrast(tab, "main p")).toEqual([ratio]);
 });
 
 it("文字の色は、自分の文字を持つ要素とアイコンだけを測る", async () => {

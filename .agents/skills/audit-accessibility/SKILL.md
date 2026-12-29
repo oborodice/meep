@@ -51,7 +51,7 @@ await server.stop();
 - `announced(tab)` returns what the live regions were given since the last call. It marks what a screen reader may not read: a region that arrived with its text, and one that was inert at that moment.
 - `contrast(tab, selector, property)` measures the `color` of icons and of elements with text of their own, or with `property` a `placeholder` that is showing or an edge (`borderTopColor`, `outlineColor`). It compares with the background colors behind the middle of each element, and leaves out what is hidden or fully transparent.
 - `contrastOnPicture(target)` is for what `contrast` doesn't see: images, blur and shadows. It returns the worst ratio in the box of one text or icon. Pass the text or icon itself, not a round button around it.
-- `coveredControls(tab)` scrolls to each control and lists those that are cut off or covered at one of nine points, also when they have the focus.
+- `coveredControls(tab)` scrolls to each control and lists those that are cut off or covered at one of nine points, also when they have the focus. What lets presses through covers a control too, when it draws a surface or a picture.
 
 Further ways:
 
