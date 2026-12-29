@@ -24,6 +24,9 @@ const LONG_TEXT = `会議の記録\n${"決まったことと、次までにす�
 const WITH_IMAGES = "写真を付けたメモ";
 const API = "**/api/app/**";
 const MEMOS = "**/api/app/memos/*";
+// メモの受け取り。since は、この端末が受け取り終えた番号で、新しい端末では 0 から始まる
+const RECEIVE = "**/api/app/memos?since=*";
+const FIRST_PAGE = "**/api/app/memos?since=0";
 const IMAGES = "**/api/app/images/**";
 const SIGN_IN = "**/auth/sign-in";
 // 失敗が続いたときの 429 の本文。shared/api.ts の SIGN_IN_LOCKED_BODY と同じにする
@@ -70,6 +73,15 @@ export async function fill(tab: Page): Promise<void> {
   await tab.getByText("同期しました。").waitFor();
 }
 
+// 初めの1ページだけが届き、続きの答えが来ない
+async function holdAfterFirstPage(device: BrowserContext): Promise<void> {
+  await failures.holdAnswers(device, RECEIVE);
+  await failures.intercept(device, FIRST_PAGE, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), more: true } });
+  });
+}
+
 export const STATES: State[] = [
   { name: "sign-in", signedOut: true, show: (tab) => app.passphraseField(tab).waitFor() },
   {
@@ -104,6 +116,51 @@ export const STATES: State[] = [
     signedOut: true,
     before: failures.blockLocalStorage,
     show: (tab) => tab.getByText("このブラウザの設定では使えません。").waitFor(),
+  },
+  {
+    name: "first-receipt",
+    signedOut: true,
+    before: (device) => failures.holdAnswers(device, RECEIVE),
+    show: async (tab) => {
+      await app.signIn(tab);
+      await tab.getByText("メモを受け取っています。").waitFor();
+    },
+  },
+  {
+    name: "first-receipt-fails",
+    signedOut: true,
+    before: (device) => failures.answerWith(device, RECEIVE, 500),
+    show: async (tab) => {
+      await app.signIn(tab);
+      await tab.getByText("メモをまだ受け取れていません。").waitFor();
+    },
+  },
+  {
+    name: "first-receipt-offline",
+    signedOut: true,
+    before: (device) => failures.holdAnswers(device, RECEIVE),
+    show: async (tab, device) => {
+      // カテゴリは、メモより先に届く。届く前に切ると、メニューに出たり出なかったりする
+      const asked = tab.waitForRequest(RECEIVE);
+      await app.signIn(tab);
+      await asked;
+      await device.setOffline(true);
+      await tab.getByText("オンラインに復帰したらメモを受け取ります。").waitFor();
+    },
+  },
+  {
+    name: "first-receipt-partly",
+    signedOut: true,
+    before: holdAfterFirstPage,
+    show: async (tab) => {
+      const rest = tab.waitForRequest(/\/memos\?since=[1-9]/);
+      await app.signIn(tab);
+      await rest;
+      // 届いた分は、受け取り終えるまで一覧に出ないため、途中で閉じて開き直した端末にする
+      await tab.reload();
+      await tab.locator(app.CARD).first().waitFor();
+      await tab.getByText("メモを受け取っています。").waitFor();
+    },
   },
   {
     name: "no-memos",
