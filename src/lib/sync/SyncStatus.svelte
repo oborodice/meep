@@ -238,7 +238,7 @@
             covered={actionsCovered}
           />{:else if notice?.action === "reload"}<button
             type="button"
-            class="link whitespace-nowrap"
+            class="link text-left"
             tabindex={actionsCovered ? -1 : undefined}
             onclick={reloadPage}
           >

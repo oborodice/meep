@@ -4,6 +4,7 @@ import { render } from "vitest-browser-svelte";
 import ConfirmDialog from "./ConfirmDialog.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { focusStandIn } from "../../test/stand-in";
+import { setBrowserTextSize } from "../../test/text-size";
 import { setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { borderContrast } from "../../test/color";
@@ -181,6 +182,25 @@ it("狭い画面(320px)で2つのボタンが1行に収まらなければ、ど�
   }
 });
 
+it("文字を大きくして、積んでもボタンの文字が1行に収まらなければ、折り返して、文字をボタンの中に収める(縁にも付けない)", async () => {
+  await setBrowserTextSize(32);
+  const { cancel, confirm } = await openWithLongLabel(320);
+  await expect.poll(() => isStacked(cancel, confirm)).toBe(true);
+  // 積んだ後の、幅を測り直す知らせで、1行に戻らないことも見る
+  await quietPeriod();
+  expect(isStacked(cancel, confirm)).toBe(true);
+  for (const button of [cancel, confirm]) {
+    const text = document.createRange();
+    text.selectNodeContents(button);
+    const inner = text.getBoundingClientRect();
+    const outer = button.getBoundingClientRect();
+    expect(inner.left, button.textContent!).toBeGreaterThanOrEqual(outer.left);
+    expect(inner.right, button.textContent!).toBeLessThanOrEqual(outer.right);
+    expect(inner.top - outer.top, button.textContent!).toBeGreaterThanOrEqual(8);
+    expect(outer.bottom - inner.bottom, button.textContent!).toBeGreaterThanOrEqual(8);
+  }
+});
+
 it("1行に収まる幅では、積まずに1行に並べる(幅いっぱいにしない)", async () => {
   const { cancel, confirm } = await openWithLongLabel(414);
   const actions = confirm.parentElement!.getBoundingClientRect();
@@ -209,6 +229,15 @@ describe("2つのボタンの高さ", () => {
 
   it("マウスが主の端末(PC)では、低いまま", async () => {
     for (const height of await heights()) expect(height).toBeLessThan(touchSize());
+  });
+
+  it("縦に積んでも、並べたときと変わらない", async () => {
+    const { cancel, confirm } = await openWithLongLabel(414);
+    await expect.poll(() => isStacked(cancel, confirm)).toBe(false);
+    const sideBySide = [cancel, confirm].map((b) => (b as HTMLElement).offsetHeight);
+    await setViewport({ width: 320, height: 640 });
+    await expect.poll(() => isStacked(cancel, confirm)).toBe(true);
+    expect([cancel, confirm].map((b) => (b as HTMLElement).offsetHeight)).toEqual(sideBySide);
   });
 });
 
