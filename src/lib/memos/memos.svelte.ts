@@ -1,6 +1,7 @@
 import { MEMO_FIELDS, pickFields, type MemoField } from "#shared/api";
 import {
   deleteMemo,
+  forgetLeftEmpty,
   getAllMemos,
   getMemosByIds,
   hasReceived,
@@ -47,6 +48,8 @@ let loaded = $state(false);
 let received = $state(false);
 // ほかの端末・タブの変更を、一覧に出した回数
 let arrivals = $state(0);
+// 本文を直すと変わる項目
+const BODY_FIELDS: readonly MemoField[] = ["body", "updatedAt"];
 // 待っている保存(メモの ID ごと)。deadline は、打ち続けていても保存する時刻
 const pendingSaves = new Map<string, { timer: ReturnType<typeof setTimeout>; deadline: number }>();
 // 手元で変えて、まだ保存していない項目(メモの ID ごと)。保存では、この項目だけを端末に書く(putMemo)
@@ -316,14 +319,33 @@ function setImages(i: number, images: MemoImage[]): void {
   saveNow(id);
 }
 
-// 画面を離れる前に、間を置いている保存を済ませる
-function flushPending(): void {
+// 本文を消して空のメモにした保存だけを、待っているか(書き直しを待っている、ゴミ箱への移動等もあれば、すぐ保存する)
+function justEmptied(id: string): boolean {
+  const memo = findById(all, id);
+  const others = [...(changed.get(id) ?? [])].some((field) => !BODY_FIELDS.includes(field));
+  return memo !== undefined && isEmptyMemo(memo.body, memo.images.length) && !others;
+}
+
+// 間を置いている保存を、全て済ませる
+function saveAllPending(): void {
   for (const id of pendingSaves.keys()) savePending(id);
 }
 
-addEventListener("pagehide", flushPending);
+// 画面がなくなる前に、間を置いている保存を済ませる。
+// 空にしたメモは、空にしたことだけを残し、保存は待たせておく。閉じるときは、この後でカードが消し始め(deleteForever)、
+// 保存を始めた後では、消すと決めたことを残す書き込みが間に合わないため
+function leavePage(): void {
+  for (const id of pendingSaves.keys()) {
+    if (justEmptied(id)) keepBody(all[indexOf(id)]);
+    else savePending(id);
+  }
+}
+
+addEventListener("pagehide", leavePage);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") flushPending();
+  // ほかのアプリに切り替えただけなら、カードは消えない。空にしたことも、すぐ保存して送る(そのまま止められると、
+  // 後で再開したときに、ほかの端末で書いた本文を空で上書きするため)。閉じるときは、pagehide が先に届く
+  if (document.visibilityState === "hidden") saveAllPending();
 });
 
 export const memos = {
@@ -356,7 +378,7 @@ export const memos = {
   // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する。
   // 返すのは、書けずに書き直しを待っているメモ・カテゴリ・書きかけの ID(全てのタブの分。なければ空)
   saveAllTabs(): Promise<string[]> {
-    flushPending();
+    saveAllPending();
     return waitForEditsInAllTabs();
   },
 
@@ -382,9 +404,11 @@ export const memos = {
   },
 
   // 閉じたタブが保存し終えずに残した本文を、端末のメモに重ね、一覧に出し、ほかのタブにも知らせる。
-  // どこかのタブがカードを使っているメモは、残しておく(打っている途中の本文を、その度に保存して送らないように。打ち終えれば、そのタブが保存する)
+  // どこかのタブがカードを使っているメモは、残しておく(打っている途中の本文を、その度に保存して送らないように。打ち終えれば、そのタブが保存する)。
+  // 空にして離れたまま消し終えなかったメモも消す。サーバの変更を受け取り終えてから呼ぶ(受け取る前だと、ほかで書いた本文ごと消すため。空にしたことを先に送っていれば、本文の編集と同じく、後から送った方が勝つ)
   async takeUpUnsaved(): Promise<void> {
-    await otherTabs.showEverywhere(await takeUpUnsaved("memos", { except: await cardsInUse() }));
+    const except = await cardsInUse();
+    await otherTabs.showEverywhere(await takeUpUnsaved("memos", { except, removesEmpty: true }));
   },
 
   // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける。
@@ -424,13 +448,18 @@ export const memos = {
     // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)
     deferredBodies.delete(id);
     if (isTooLong(body)) {
-      if (!heldBodies.has(id)) heldBodies.set(id, all[i].body);
+      if (!heldBodies.has(id)) {
+        heldBodies.set(id, all[i].body);
+        // 空にして離れた印(leftEmpty)が前の画面から残っていれば、外す(保存しない長い本文を、メモごと消さないように)。
+        // 打って保存を待っている本文があれば、もう替わっている。画面の本文は残さない(届いてまだ出していない新しい本文を、戻さないように)
+        if (!editingFields(id).has("body")) void forgetLeftEmpty(id);
+      }
       replaceAt(i, { ...all[i], body });
       return;
     }
     heldBodies.delete(id);
     replaceAt(i, { ...all[i], body, updatedAt: Date.now() });
-    markChanged(id, "body", "updatedAt");
+    markChanged(id, ...BODY_FIELDS);
     // 打ち始めにも残す(離れるときに残すのが間に合うように。keepUnsaved)
     if (!pendingSaves.has(id)) keepBody(all[i]);
     saveLater(id);
@@ -445,7 +474,10 @@ export const memos = {
   // 欄が消えるときにも呼ばれ、その最中は状態を変えられず(state_unsafe_mutation)、読むと変わる前の値が返るため、済んでから行う
   blurBody(id: string): void {
     if (focusedBody === id) focusedBody = null;
-    queueMicrotask(() => savePending(id));
+    // 空にしたメモは、少し待つ。カードからも離れたのなら、この後で消すため(deleteForever)
+    queueMicrotask(() => {
+      if (!justEmptied(id)) savePending(id);
+    });
     if (deferredBodies.has(id)) queueMicrotask(() => showDeferredBody(id));
   },
 
@@ -542,8 +574,15 @@ export const memos = {
 
   // ゴミ箱に入れずに、取り消しも出さずに、完全に削除する。空にしたカード(取り消して空のカードに戻す意味がないため)と、
   // ゴミ箱の「完全に削除」(画面で確かめてから呼ぶ)で使う
+  // 空のメモなら、消すと決めたことを先に残す(閉じるときに始めた削除は、画面がなくなるまでに終わらないことが多いため)
   deleteForever(id: string): void {
-    if (indexOf(id) === -1) return;
+    const i = indexOf(id);
+    if (i === -1) return;
+    const { body, images, updatedAt } = all[i];
+    if (isEmptyMemo(body, images.length)) {
+      const text = editingFields(id).has("body") ? { text: body } : {};
+      keepUnsaved({ store: "memos", id, updatedAt, leftEmpty: true, ...text });
+    }
     forget(id);
     updateEditsLock();
     deleteNow(id);

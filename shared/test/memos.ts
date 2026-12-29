@@ -50,6 +50,11 @@ export async function saveMemoSent(m: Memo): Promise<void> {
   await removeOutboxEntry(sent);
 }
 
+// 送信待ちを、全て送り終えた状態にする
+export async function markAllSent(): Promise<void> {
+  await Promise.all((await getOutbox()).map(removeOutboxEntry));
+}
+
 type Write = "put" | "delete";
 const originals = { put: IDBObjectStore.prototype.put, delete: IDBObjectStore.prototype.delete };
 

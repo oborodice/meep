@@ -933,6 +933,38 @@ describe("前の画面が保存し終えずに残した文字", () => {
     expect(syncStatus.receiveFailing).toBe(false);
   });
 
+  it("空にして離れたまま消し終えなかったメモは、受け取り終えたら消す", async () => {
+    server(answers());
+    const { startSync, memos, helpers, keepUnsaved } = await load();
+    await helpers.saveMemoSent(helpers.memo("a", ""));
+    await memos.load();
+    keepUnsaved({ store: "memos", id: "a", updatedAt: 1, leftEmpty: true });
+    startSync();
+    await idle();
+    expect(memos.list).toEqual([]);
+  });
+
+  it("空にしたことをまだ送れていなければ、受け取っても消さず、送り終えて受け取り直してから消す", async () => {
+    silenceErrors();
+    let patchStatus = 500;
+    const sent = server((url) => (isPull(url) ? answers()(url) : patchStatus));
+    const { startSync, PULL_INTERVAL_MS, memos, helpers, keepUnsaved } = await load();
+    await helpers.saveMemo(helpers.memo("a", ""));
+    await memos.load();
+    keepUnsaved({ store: "memos", id: "a", updatedAt: 1, leftEmpty: true });
+    startSync();
+    await idle();
+    browser.dispatch("focus");
+    await idle();
+    expect(pulls(sent.requests())).toHaveLength(1);
+    expect(memos.list.map((memo) => memo.id)).toEqual(["a"]);
+
+    patchStatus = 204;
+    await advanceClock(PULL_INTERVAL_MS);
+    expect(memos.list).toEqual([]);
+    expect(sends(sent.requests()).at(-1)).toBe("DELETE /api/app/memos/a");
+  });
+
   it("カテゴリの名前も、受け取った後に重ねる", async () => {
     server(answers());
     const { startSync, categories, categoryHelpers, keepUnsaved } = await load();

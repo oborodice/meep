@@ -67,8 +67,9 @@ async function countUnsent({ send }: { send: boolean }): Promise<Unsent | undefi
   }
   const outbox = await getOutbox();
   const drafts = await getDrafts();
-  // まだ残っている文字(受け取れない・端末に書けない・待つ間に閉じたタブが残した)も、書けなかったものとして数える
-  const unsaved = (await getUnsaved()).map(({ id }) => id);
+  // まだ残っている文字(受け取れない・端末に書けない・待つ間に閉じたタブが残した)も、書けなかったものとして数える。
+  // 空にして離れたメモの印だけ(空にしたことは、もう保存した)なら数えない(空のメモが残るだけで、失うものがないため)
+  const unsaved = (await getUnsaved()).filter(({ text }) => text !== undefined).map(({ id }) => id);
   const stored = new Set([...outbox, ...drafts].map(({ id }) => id));
   // 一度も書けていない書きかけも、ここに入る(メモと見分けられず、送れていないメモとして数える)
   const unstored = [...new Set([...failedWrites, ...unsaved])].filter((id) => !stored.has(id));

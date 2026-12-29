@@ -211,6 +211,26 @@ describe("閉じたタブが保存し終えずに残した文字があるとき"
     expect(await done).toEqual({ ...unsentMemos("a"), signedOutOnServer: { signIns: 0 } });
   });
 
+  it("空にしたことを保存できていないメモは、空にして離れた後でも数える(サーバに前の本文が残るため)", async () => {
+    server(answers());
+    const { signOut, helpers, keepUnsaved } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+    helpers.failMemoWrites();
+    silenceErrors();
+    keepUnsaved({ store: "memos", id: "a", text: "", updatedAt: 1, leftEmpty: true });
+    expect(await signOut()).toEqual(unsentMemos("a"));
+  });
+
+  it("空にして離れたまま消し終えなかったメモは、数えない", async () => {
+    server(answers());
+    const { signOut, helpers, keepUnsaved } = await load();
+    await helpers.saveMemoSent(helpers.memo("a", ""));
+    helpers.failMemoWrites();
+    silenceErrors();
+    keepUnsaved({ store: "memos", id: "a", updatedAt: 1, leftEmpty: true });
+    expect(await signOut()).toEqual({ kind: "ok" });
+  });
+
   it("サインアウトすると、残した文字も端末から消える", async () => {
     server(answers());
     const { signOut, keepUnsaved } = await loadWithUnsaved();

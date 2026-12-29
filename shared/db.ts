@@ -9,7 +9,7 @@ import {
 } from "./api";
 import type { Category } from "./category";
 import { IMAGE_KINDS, type ImageKind, type MemoImage } from "./image";
-import type { Memo } from "./memo";
+import { isEmptyMemo, type Memo } from "./memo";
 
 // サーバと同期するもの(ストアの名前と、入れる形)。どれも ID で見分け、同じ仕組みで送り・受け取る
 type Synced = { memos: Memo; categories: Category };
@@ -77,7 +77,13 @@ export type StoredDraft = {
 export type DraftImage = MemoImage & Readonly<Record<ImageKind, Blob>>;
 
 // 打った文字のうち、置き場所(memos・categories)に書き終えたと分かっていないもの(メモの本文か、カテゴリの名前)。keepUnsaved を参照
-export type Unsaved = { store: SyncedStore; id: string; text: string; updatedAt: number };
+// leftEmpty は、空のメモを消すところだったという印(空にしたカードから離れた・閉じた、ゴミ箱から完全に削除した)。
+// text は、空にしたことをもう保存していれば省く(その後に書かれた本文を、空に戻さないように)。空のメモを全て消すと、書き直そうと空にして、アプリに止められたメモ(新しい版が出た等。card-focus.svelte.ts)まで消えるため、消すときだけ付ける
+export type Unsaved = { id: string; updatedAt: number } & (
+  | { store: "categories"; text: string; leftEmpty?: undefined }
+  | { store: "memos"; text: string; leftEmpty?: boolean }
+  | { store: "memos"; text?: undefined; leftEmpty: true }
+);
 
 interface MeepDB extends DBSchema {
   memos: {
@@ -818,41 +824,75 @@ export function keepUnsaved(unsaved: Unsaved): void {
     .catch((error: unknown) => console.error(error));
 }
 
+// 空にして離れた印(leftEmpty)を捨てる。印のない、保存し終えずに残った本文は、まだ重ねていないため残す
+export async function forgetLeftEmpty(id: string): Promise<void> {
+  try {
+    const tx = (await connection()).transaction("meta", "readwrite");
+    const unsaved = (await tx.store.get(unsavedKey(id))) as Unsaved | undefined;
+    await Promise.all([unsaved?.leftEmpty && tx.store.delete(unsavedKey(id)), tx.done]);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 export async function getUnsaved(): Promise<Unsaved[]> {
   return (await (await connection()).getAll("meta", unsavedKeys())) as Unsaved[];
 }
 
 // 画面がなくなって残った文字を、今の行に重ねて保存し、送信待ちに積む。行がもうなければ捨てる。返すのは、行が変わったものの ID。
-// typedAfter より後に打ったものだけにする(省くと全部)。except は、重ねずに残すものの ID
+// typedAfter より後に打ったものだけにする(省くと全部)。except は、重ねずに残すものの ID。
+// 空にして離れたメモ(leftEmpty)は、removesEmpty なら、今も空で、送っていない変更もなければ消す(消したものの ID も返す)。そうでなければ、印を残す
 export async function takeUpUnsaved(
   store: SyncedStore,
-  { typedAfter = 0, except }: { typedAfter?: number; except?: ReadonlySet<string> } = {},
+  {
+    typedAfter = 0,
+    except,
+    removesEmpty = false,
+  }: { typedAfter?: number; except?: ReadonlySet<string>; removesEmpty?: boolean } = {},
 ): Promise<string[]> {
   const ids = (await getUnsaved())
     .filter((item) => item.store === store && item.updatedAt > typedAfter && !except?.has(item.id))
     .map(({ id }) => id);
   const changed = await Promise.all(
-    ids.map((id) => (store === "memos" ? takeUpBody(id) : takeUpName(id))),
+    ids.map((id) => (store === "memos" ? takeUpBody(id, removesEmpty) : takeUpName(id))),
   );
   return ids.filter((_, i) => changed[i]);
 }
 
-function takeUpBody(id: string): Promise<boolean | undefined> {
-  return writeWithOutbox(
+async function takeUpBody(id: string, removesEmpty: boolean): Promise<boolean> {
+  const done = await writeWithOutbox(
     "memos",
     id,
-    (memos, { meta }) =>
-      takeUpText(meta, id, async ({ text, updatedAt }) => {
-        const memo = await memos.get(id);
-        if (!memo || memo.body === text) return false;
-        await memos.put({ ...memo, body: text, updatedAt: Math.max(memo.updatedAt, updatedAt) });
-        return true;
-      }),
-    (changed, current) =>
-      changed
-        ? { store: "memos", op: "patch", ...mergeChange(current, ["body", "updatedAt"]) }
-        : undefined,
+    (memos, { outbox, meta }) =>
+      takeUpText<"memos", "removed" | "written" | undefined, WriteStores<"memos">>(
+        meta,
+        id,
+        async (unsaved) => {
+          const memo = await memos.get(id);
+          if (!memo) return undefined;
+          const { text = memo.body, updatedAt, leftEmpty } = unsaved;
+          if (leftEmpty && isEmptyMemo(text, memo.images.length)) {
+            // まだ送っていない変更があると、受け取った行は重ねていない(ほかの端末で付けた画像等を知らない)。
+            // 印を残し、送り終えて受け取り直した後に消す
+            if (removesEmpty && !(await outbox.get(id))) {
+              await memos.delete(id);
+              return "removed";
+            }
+            // 空にしたことは、下で書く。印だけを残す
+            await meta.put({ store: "memos", id, updatedAt, leftEmpty: true }, unsavedKey(id));
+          }
+          if (memo.body === text) return undefined;
+          await memos.put({ ...memo, body: text, updatedAt: Math.max(memo.updatedAt, updatedAt) });
+          return "written";
+        },
+      ),
+    (done, current) => {
+      if (!done) return undefined;
+      if (done === "removed") return { store: "memos", op: "delete" };
+      return { store: "memos", op: "patch", ...mergeChange(current, ["body", "updatedAt"]) };
+    },
   );
+  return done !== undefined;
 }
 
 function takeUpName(id: string): Promise<boolean | undefined> {
@@ -860,28 +900,33 @@ function takeUpName(id: string): Promise<boolean | undefined> {
     "categories",
     id,
     (categories, { meta }) =>
-      takeUpText(meta, id, async ({ text, updatedAt }) => {
-        const category = await categories.get(id);
-        if (!category || category.name === text) return false;
-        await categories.put({
-          ...category,
-          name: text,
-          updatedAt: Math.max(category.updatedAt, updatedAt),
-        });
-        return true;
-      }),
+      takeUpText<"categories", boolean, WriteStores<"categories">>(
+        meta,
+        id,
+        async ({ text, updatedAt }) => {
+          const category = await categories.get(id);
+          if (!category || category.name === text) return false;
+          await categories.put({
+            ...category,
+            name: text,
+            updatedAt: Math.max(category.updatedAt, updatedAt),
+          });
+          return true;
+        },
+      ),
     (changed) => (changed ? { store: "categories", op: "put" } : undefined),
   );
 }
 
 // 残った文字を読み、行に重ね(write)、消す。もうなければ(ほかのタブが先に重ねた等)、何もしない
-async function takeUpText<T extends StoreNames<MeepDB>[]>(
+async function takeUpText<S extends SyncedStore, R, T extends StoreNames<MeepDB>[]>(
   meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
   id: string,
-  write: (unsaved: Unsaved) => Promise<boolean>,
-): Promise<boolean> {
-  const unsaved = (await meta.get(unsavedKey(id))) as Unsaved | undefined;
-  if (!unsaved) return false;
+  write: (unsaved: Extract<Unsaved, { store: S }>) => Promise<R>,
+): Promise<R | undefined> {
+  // 名前から、入れる形を型で引けないため(getDraft と同じ)
+  const unsaved = (await meta.get(unsavedKey(id))) as Extract<Unsaved, { store: S }> | undefined;
+  if (!unsaved) return undefined;
   await dropUnsaved(meta, id);
   return write(unsaved);
 }
