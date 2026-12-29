@@ -7,8 +7,8 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 [Class size, function size, file boundaries, deep nesting, long parameter lists. Printed by [`measure.ts`](scripts/measure.ts).]
 
 - **C1**: In each of the longest functions, look for a stretch that has a comment for what it does and uses few of the function's variables: it is a function of its own, unless it would have to hand back several values.
-- **C2**: For each of the largest files, write down its variables and which functions use which: two groups that share no variable and never call each other are two concerns.
-- **C3**: The same within each class and each store: its private state and members form one group, not two.
+- **C2**: Each of the largest files holds one concern. Write down its concerns, as "File boundaries" in [Code](../../../docs/REVIEWING.md#code) tells them apart, each with its functions and state.
+- **C3**: The same within each class and each store, for its responsibilities ("Class size" there).
 - **C4**: A component's markup holds one part of the screen. A part with state, effects and handlers that the rest of the component never uses is a component of its own.
 - **C6**: The steps of a function are on one level: no stretch works out by hand (indexes, dates, positions, parsing) what the steps next to it leave to named functions.
 - **C7**: In each function that is nested deeply, look for a branch that only ends the function and doesn't come first, and for an inner loop with work of its own and no name.

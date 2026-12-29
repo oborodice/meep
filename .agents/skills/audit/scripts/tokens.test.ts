@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { tokensOf } from "./tokens.ts";
+import { codeLines, tokensOf } from "./tokens.ts";
 
 const texts = (source: string, path = "a.ts") => tokensOf({ path, source }).map(({ text }) => text);
 
@@ -40,4 +40,13 @@ it("Svelte は、マークアップも分け、属性の値を1語にする", ()
 
 it("Svelte の文にある引用符は、次の行の引用符とつなげない", () => {
   expect(texts('<p>5" b\n6" c</p>', "A.svelte").join(" ")).toBe('< p > 5 " b 6 " c < / p >');
+});
+
+it("行の数に、コメントと空の行は入らず、マークアップの行は入る", () => {
+  expect(codeLines({ path: "a.ts", source: "// a\n\na; b; // c\n/* d\ne */\nf;\n" })).toBe(2);
+  expect(codeLines({ path: "A.svelte", source: "<!-- a -->\n<p>\n  b\n</p>\n" })).toBe(3);
+});
+
+it("何行にもわたるテンプレートは、始まる行だけを数える", () => {
+  expect(codeLines({ path: "a.ts", source: "a = `b\nc\nd`" })).toBe(1);
 });

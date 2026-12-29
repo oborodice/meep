@@ -23,10 +23,14 @@ And for each test:
 
 Apply each item to the changed code, including code and commands in documents, and to the code right around it:
 
-- File boundaries: each file holds one concern, and code sits in the file its concern belongs to.
+- File boundaries: each file holds one concern, and code sits in the file its concern belongs to. To tell concerns apart, group the functions by what they are there for, each group with its state:
+  - Groups that write the same state, have to agree on what it means, or keep an order between them (send first, then receive) are one concern. Of stored data, the state is the rows or keys, not the whole store.
+  - These don't make groups one: a call or a question to the other (drop this draft, is the connection closed), what both only go through (a connection, a lock, a write helper, a type), or a rule that makes the file the only place for something.
+  - A group of a few lines stays where it is used, also with state of its own. One of a few dozen lines that serves the rest of the file stays there when only tests use it from outside, or when it has no state of its own.
+  - Length only says where to look: a long file with one concern stays.
 - Folders: each file sits where [Where code goes](ARCHITECTURE.md#where-code-goes) puts it.
 - Existing patterns: new code follows them and uses the existing helpers instead of adding parallel ones.
-- Class size: a class has one responsibility; split one that grew several, and merge one too thin to stand alone.
+- Class size: a class or store has one responsibility, told apart as the concerns of a file are; split one that grew several, and merge one too thin to stand alone.
 - Function size: a function or component does one thing at one level of detail; split one that does several, inline ones that only rename a call. Length only says where to look: a long function that does one thing stays.
 - Names of constants, variables, functions, classes and files say what the thing is or does, and use the same words as elsewhere for the same thing.
 - Definition order: constants and helpers come before the code that uses them, and related definitions sit together, as in the neighboring files.

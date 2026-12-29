@@ -1,5 +1,5 @@
-// コードを語に分ける。コメントは入らない
-import type { CodeFile } from "./code-files.ts";
+// コードを語に分け、語のある行を数える。コメントは入らない
+import { lineAt, type CodeFile } from "./code-files.ts";
 import { treeOf, visit } from "./tree.ts";
 
 interface Token {
@@ -29,3 +29,7 @@ export function tokensOf(file: CodeFile): Token[] {
   }
   return tokens;
 }
+
+// コメントと空の行を除いた、行の数。何行にもわたるテンプレートの文字列は、1語なので1行と数える
+export const codeLines = (file: CodeFile): number =>
+  new Set(tokensOf(file).map(({ start }) => lineAt(file.source, start))).size;

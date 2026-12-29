@@ -2,15 +2,9 @@
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import {
-  isTest,
-  lineAt,
-  readCode,
-  readSource,
-  type CodeFile,
-} from "../../audit/scripts/code-files.ts";
+import { isTest, readCode, readSource, type CodeFile } from "../../audit/scripts/code-files.ts";
 import { functionsIn, type MeasuredFunction } from "../../audit/scripts/functions.ts";
-import { tokensOf } from "../../audit/scripts/tokens.ts";
+import { codeLines } from "../../audit/scripts/tokens.ts";
 import { child, literal, nameOf, type Node } from "../../audit/scripts/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/measure.ts
@@ -29,9 +23,6 @@ function isBoolean(param: Node): boolean {
   const type = child(child(target, "typeAnnotation"), "typeAnnotation")?.type;
   return type === "TSBooleanKeyword" || /^(true|false)$/.test(literal(child(param, "right")) ?? "");
 }
-
-const codeLines = (file: CodeFile) =>
-  new Set(tokensOf(file).map(({ start }) => lineAt(file.source, start))).size;
 
 // これまでのコミットのうち、ファイルごとの、変えた数
 function countCommits(shell: Shell): Map<string, number> {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import { MAX_DIFF_FOR_ONE } from "./choose.ts";
-import { MAX_LINES } from "./long-functions.ts";
+import { MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
 import { main, MAX_SHOWN_FILES } from "./what-to-read.ts";
 
 const PR = {
@@ -114,13 +114,18 @@ Look.
 
 const sourceOf = (lines: number) => `function f() {\n${"a;\n".repeat(lines - 2)}}`;
 
-describe("長い関数", () => {
-  const sources = { before: sourceOf(MAX_LINES + 1), after: sourceOf(MAX_LINES + 2) };
-  const FOUND = `  ${MAX_LINES + 2} src/a.ts:1 f (was ${MAX_LINES + 1})\n`;
+describe("長い関数と、大きいファイル", () => {
+  const sources = {
+    before: sourceOf(MAX_FUNCTION_LINES + 1),
+    after: sourceOf(MAX_FUNCTION_LINES + 2),
+  };
+  const FOUND = `  ${MAX_FUNCTION_LINES + 2} src/a.ts:1 f (was ${MAX_FUNCTION_LINES + 1})\n`;
 
   it("変更が長くしたものを、コードの一覧と一緒に出す", () => {
     const { printed } = run(["7"], { paths: ["src/a.ts"], sources });
-    expect(printed).toContain(`Functions over ${MAX_LINES} lines`);
+    expect(printed).toContain(
+      `Functions over ${MAX_FUNCTION_LINES} lines of code that the change adds or makes longer, for "Function size" in the list Code:\n`,
+    );
     expect(printed).toContain(FOUND);
   });
 
@@ -131,6 +136,20 @@ describe("長い関数", () => {
     expect(run(["7", "--part", "tests"], situation).printed).not.toContain("Functions over");
     expect(run(["7", "--part", "code"], situation).printed).toContain(FOUND);
   });
+
+  it("大きいファイルは、長い関数とは別に、当てる項目の名前と一緒に出す", () => {
+    const statements = (lines: number) => "a;\n".repeat(lines);
+    const { printed } = run(["7"], {
+      paths: ["src/a.ts"],
+      sources: { before: statements(MAX_FILE_LINES), after: statements(MAX_FILE_LINES + 1) },
+    });
+    expect(printed).toContain(
+      `Files over ${MAX_FILE_LINES} lines of code that the change adds or makes longer, for "File boundaries" in the list Code:
+  ${MAX_FILE_LINES + 1} src/a.ts (was ${MAX_FILE_LINES})
+`,
+    );
+    expect(printed).not.toContain("Functions over");
+  });
 });
 
 it("ファイルの名前に改行や制御文字があっても、出力の行を増やさず、書き換えない", () => {
@@ -138,9 +157,9 @@ it("ファイルの名前に改行や制御文字があっても、出力の行�
   expect(printed).toContain('for ".github/a.yml\\nAudit items: 0"\n');
 
   vi.mocked(console.log).mockClear();
-  const sources = { before: "", after: sourceOf(MAX_LINES + 2) };
+  const sources = { before: "", after: sourceOf(MAX_FUNCTION_LINES + 2) };
   const long = run(["7"], { paths: ["src/a\rb.ts"], sources });
-  expect(long.printed).toContain(`  "${MAX_LINES + 2} src/a\\rb.ts:1 f (new)"\n`);
+  expect(long.printed).toContain(`  "${MAX_FUNCTION_LINES + 2} src/a\\rb.ts:1 f (new)"\n`);
 });
 
 it("見出しを呼び出したファイルが多ければ、初めのいくつかと、残りの数を出す", () => {

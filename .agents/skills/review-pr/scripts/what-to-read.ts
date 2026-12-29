@@ -16,13 +16,14 @@ import {
   readDecisions,
 } from "./change.ts";
 import { countItems, groupsFor, listsFor, type Part, partsCovering, partsFor } from "./choose.ts";
-import { longFunctions, MAX_LINES } from "./long-functions.ts";
+import { largeFiles, longFunctions, MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
 
 const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
        node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
-Prints the commits to compare, the functions that the change made long, the lists of docs/REVIEWING.md
-to apply, and the items of the audit checklists that fit the changed files. For a large change it
-prints a brief for each of the agents that share the review instead of the lists and the items.
+Prints the commits to compare, the functions and files that the change made long, the lists
+of docs/REVIEWING.md to apply, and the items of the audit checklists that fit the changed files. For
+a large change it prints a brief for each of the agents that share the review instead of the lists
+and the items.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --part <name>    only what the agent with this part reads
   --briefs         a brief also when one agent is enough
@@ -40,13 +41,22 @@ export const MAX_SHOWN_FILES = 3;
 const onOneLine = (text: string): string => (/\p{Cc}/u.test(text) ? JSON.stringify(text) : text);
 
 // 分けて頼むときも、頼む前に見えるように出す
-function longOnes(shell: Shell, commits: Commits): string[] {
+function largeCode(shell: Shell, commits: Commits): string[] {
   const { before, after } = changedCode(shell, commits);
-  const long = longFunctions(before, after);
-  if (long.length === 0) return [];
+  const listed = (what: string, item: string, found: string[]): string[] =>
+    found.length === 0
+      ? []
+      : [
+          `${what} lines of code that the change adds or makes longer, for "${item}" in the list Code:`,
+          ...found.map((line) => `  ${onOneLine(line)}`),
+        ];
   return [
-    `Functions over ${MAX_LINES} lines that the change adds or makes longer, for "Function size" in the list Code:`,
-    ...long.map((line) => `  ${onOneLine(line)}`),
+    ...listed(
+      `Functions over ${MAX_FUNCTION_LINES}`,
+      "Function size",
+      longFunctions(before, after),
+    ),
+    ...listed(`Files over ${MAX_FILE_LINES}`, "File boundaries", largeFiles(before, after)),
   ];
 }
 
@@ -128,11 +138,11 @@ export function main(args: string[], shell: Shell, readFile: ReadFile, folder: s
     const parts = mine ? [mine] : news;
 
     const seesCode = parts.some(({ lists }) => lists.includes("Code"));
-    const long = seesCode ? longOnes(shell, commits) : [];
+    const large = seesCode ? largeCode(shell, commits) : [];
     const contents = mine
       ? contentsOf(mine)
       : briefsOf(parts, pr ?? `--base ${base}`, folder, diff);
-    console.log([origin, `Diff: ${diff}`, ...long, ...contents].join("\n"));
+    console.log([origin, `Diff: ${diff}`, ...large, ...contents].join("\n"));
     return 0;
   } catch (error) {
     printFailure(error);
