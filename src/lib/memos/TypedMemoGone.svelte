@@ -42,7 +42,7 @@
   import ClosableNotice from "../ui/ClosableNotice.svelte";
   import LiveRegion from "../ui/LiveRegion.svelte";
 
-  // actionsCovered: 「閉じる」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
+  // actionsCovered: 知らせがサイドバーの裏に隠れているか(その間は、中を Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
   onDestroy(() => (notice = null));

@@ -1,10 +1,12 @@
 import { createRawSnippet } from "svelte";
-import { expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { allowFocusLoss } from "../../test/focus-guard";
 import { pressArea } from "../../test/press-area";
 import { focusStandIn } from "../../test/stand-in";
 import { setBrowserTextSize } from "../../test/text-size";
+import { setViewport } from "../../test/viewport";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { tooltipText } from "../../test/tooltip";
 import { animationsDone } from "../../test/wait";
@@ -63,16 +65,54 @@ it("「閉じる」は、指で触る端末(スマホ)では、指で押す大�
   expect([width, height]).toEqual([touchSize(), touchSize()]);
 });
 
-it("サイドバーの裏に隠れている間は、「閉じる」を Tab で選べなくする", async () => {
-  await show({ covered: true });
-  await expect.element(closeButton).toHaveAttribute("tabindex", "-1");
+describe("文言が長くて収まらないとき", () => {
+  const LONG = "とても長い知らせ。".repeat(500);
+  const text = () => closeButton.element().previousElementSibling as HTMLElement;
+
+  it("文言を Tab で選んで矢印で動かせ、選んだまま「閉じる」をマウスで押したら、画面の見出しを選ぶ(選んでいた文言は消えるため)", async () => {
+    const { onclose } = await show({ text: LONG });
+    const heading = headingFarBelow();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(text());
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(() => text().scrollTop).toBeGreaterThan(0);
+    await userEvent.click(closeButton);
+    expect(onclose).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it("選んでいた文言が、窓を広げて収まったら、画面の見出しを選ぶ(動かせなくなると、ブラウザが選択を外すため)", async () => {
+    await setViewport({ width: 320, height: 256 });
+    await show({ text: "少し長い知らせ。".repeat(15) });
+    const heading = headingFarBelow();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(text());
+    await setViewport({ width: 1280, height: 720 });
+    await expect.poll(() => document.activeElement).toBe(heading);
+  });
+
+  it("動かせる文言から選択が外れただけなら(窓から離れた等)、見出しは選ばない", async () => {
+    // 窓から離れる代わりに、選択をページに落とす
+    allowFocusLoss();
+    await show({ text: LONG });
+    headingFarBelow();
+    await userEvent.tab();
+    text().blur();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("サイドバーの裏に隠れている間は、文言も「閉じる」も Tab で選べなくする", async () => {
+    await show({ text: LONG, covered: true });
+    await userEvent.tab();
+    expect(text().parentElement!.contains(document.activeElement)).toBe(false);
+  });
 });
 
 it("空白のない長い名前でも、狭い画面で知らせからはみ出さない", async () => {
   const { container } = await show({ text: "W".repeat(60) });
   container.style.width = "240px";
-  const box = closeButton.element().parentElement!;
-  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+  const text = closeButton.element().previousElementSibling!;
+  expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
 });
 
 it("文字を2倍にしたスマホでは、「閉じる」を文言の下に回す(文言が1行に1、2文字ずつにならないように)", async () => {

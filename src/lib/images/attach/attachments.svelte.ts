@@ -203,7 +203,7 @@ export class Attachments {
 }
 
 // 知らせに出すファイルの名前の長さ。画面を撮った画像等のふつうの名前は、そのまま収まる。
-// 長いままだと、狭い画面で、知らせ(NotAttached.svelte)の初めが画面の上にはみ出す
+// 長いままだと、狭い画面で、知らせ(NotAttached.svelte)が収まらず、中を動かさないと読めない(ClosableNotice.svelte)
 export const MAX_FILE_NAME = 40;
 const FILE_NAME_END = 10;
 

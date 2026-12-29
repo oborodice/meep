@@ -8,6 +8,8 @@ import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { isInert } from "../../test/inert";
 import { noticeBox } from "../../test/notice";
 import { png } from "../../test/images";
+import { setBrowserTextSize } from "../../test/text-size";
+import { emulateTouchScreen } from "../../test/touch";
 import { setViewport } from "../../test/viewport";
 import { memo } from "#shared/test/memo";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
@@ -95,21 +97,44 @@ it("画面の下に、操作の結果・同期の知らせ・入力中のメモ�
   expect(innerHeight - undo.bottom).toBeLessThan(40);
 });
 
-it("画像を添付できなかった知らせは、名前も理由も最も長いメモが続いても、狭い画面で初めが上にはみ出さない(どのメモか読めるように)", async () => {
-  await setViewport({ width: 320, height: 568 });
-  await render(NoticesWithSpace);
-  const attachments = new Attachments();
-  await attachments.add([await png(`${"W".repeat(200)}.png`)]);
-  const name = memoName(memo("a", "あ".repeat(MEMO_NAME_LENGTH + 1)));
-  for (const key of ["a", "b"]) {
-    attachments.leaveScreen(tellNotAttached(key, name));
-    // 端末に保存できなかったときの理由が、最も長い。2枚分で「ほかにもあります。」も出す
-    attachments.unsaved([...attachments.images, ...attachments.images]);
-  }
-  await expect.element(page.getByText(/^ほかのメモにも/)).toBeVisible();
-  await animationsDone(document.body);
-  expect(noticeBox(closeButton.element()).getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
-});
+it.each([
+  [320, 568, 16, "収まり", false],
+  [320, 568, 32, "収まらなくても", true],
+  [640, 360, 32, "収まらなくても", true],
+])(
+  "画像を添付できなかった知らせは、名前も理由も最も長いメモが続いて、%i×%i の画面(文字の大きさ %ipx)に%s、上の列にも画面の外にも掛からず、初めから終わりまで読めて、「閉じる」はいつも見える",
+  async (width, height, textSize, _, scrolls) => {
+    await emulateTouchScreen();
+    await setBrowserTextSize(textSize);
+    await setViewport({ width, height });
+    await render(NoticesWithSpace);
+    const attachments = new Attachments();
+    await attachments.add([await png(`${"W".repeat(200)}.png`)]);
+    const name = memoName(memo("a", "あ".repeat(MEMO_NAME_LENGTH + 1)));
+    for (const key of ["a", "b"]) {
+      attachments.leaveScreen(tellNotAttached(key, name));
+      // 端末に保存できなかったときの理由が、最も長い。2枚分で「ほかにもあります。」も出す
+      attachments.unsaved([...attachments.images, ...attachments.images]);
+    }
+    const last = page.getByText(/^ほかのメモにも/);
+    await expect.element(last).toBeInTheDocument();
+    await animationsDone(document.body);
+    const rect = (element: Element) => element.getBoundingClientRect();
+    const box = noticeBox(closeButton.element());
+    const text = box.firstElementChild!;
+    // 上の列は1行分の高さ(AppShell.svelte)
+    expect(rect(box).top).toBeGreaterThanOrEqual(3.5 * textSize);
+    expect(rect(box).bottom).toBeLessThanOrEqual(innerHeight);
+    expect(rect(closeButton.element()).bottom).toBeLessThan(rect(box).bottom);
+    expect(rect(text.firstElementChild!).top).toBeGreaterThanOrEqual(rect(text).top);
+    expect(text.clientHeight).toBeGreaterThanOrEqual(
+      3 * parseFloat(getComputedStyle(text).lineHeight),
+    );
+    text.scrollTo({ top: text.scrollHeight, behavior: "instant" });
+    expect(text.scrollTop > 0).toBe(scrolls);
+    expect(rect(last.element()).bottom).toBeLessThanOrEqual(rect(text).bottom + 1);
+  },
+);
 
 it.each([
   [

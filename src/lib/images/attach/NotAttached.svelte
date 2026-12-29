@@ -27,7 +27,7 @@
   import LiveRegion from "../../ui/LiveRegion.svelte";
   import { rereadAfterDialogs } from "../../ui/reread.svelte";
 
-  // actionsCovered: 「閉じる」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
+  // actionsCovered: 知らせがサイドバーの裏に隠れているか(その間は、中を Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
   const shown = $derived(entries.at(0));
