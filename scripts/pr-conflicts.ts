@@ -3,16 +3,16 @@
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
 import { fetchOrigin } from "./fetch-origin.ts";
+import { readList } from "./github-list.ts";
 import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = "usage: node scripts/pr-conflicts.ts";
-// gh pr list は、--limit を渡さないと30件で黙って止まる。同時に開く PR の数より、ずっと大きくしておく
-export const MAX_OPEN = 1000;
+const PULL_REQUESTS = ".[] | {number, title, head: .head.sha}";
 
 interface OpenPullRequest {
   number: number;
   title: string;
-  headRefOid: string;
+  head: string;
 }
 
 interface Conflict {
@@ -22,21 +22,10 @@ interface Conflict {
 }
 
 export function findConflicts(shell: Shell): Conflict[] {
-  const open: OpenPullRequest[] = JSON.parse(
-    shell.read("gh", [
-      "pr",
-      "list",
-      "--state",
-      "open",
-      "--limit",
-      String(MAX_OPEN),
-      "--json",
-      "number,title,headRefOid",
-    ]),
-  );
+  const open = readList<OpenPullRequest>(shell, "pulls?state=open&per_page=100", PULL_REQUESTS);
   // ほかの人の PR の先頭のコミットは、手元にまだないことがある
   fetchOrigin(shell, ["main", ...open.map((pr) => `pull/${pr.number}/head`)]);
-  return open.flatMap(({ number, title, headRefOid }) => {
+  return open.flatMap(({ number, title, head }) => {
     const { succeeded, output } = shell.attempt("git", [
       // 日本語等の名前を、読める形のまま出す
       "-c",
@@ -47,7 +36,7 @@ export function findConflicts(shell: Shell): Conflict[] {
       "--name-only",
       "--no-messages",
       "origin/main",
-      headRefOid,
+      head,
     ]);
     if (succeeded) return [];
     // ぶつかれば、初めの行に merge した木、続く行にぶつかるファイルが出る。そうでなければ、merge-tree が動けなかった

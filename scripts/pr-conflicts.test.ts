@@ -1,18 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
-import { findConflicts, main, MAX_OPEN } from "./pr-conflicts.ts";
+import { findConflicts, main } from "./pr-conflicts.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 
-const LIST = `gh pr list --state open --limit ${MAX_OPEN} --json number,title,headRefOid`;
+const LIST =
+  "gh api repos/{owner}/{repo}/pulls?state=open&per_page=100 --paginate --jq .[] | {number, title, head: .head.sha}";
 const MERGE =
   "git -c core.quotePath=false merge-tree --write-tree --name-only --no-messages origin/main";
 const OPEN = [
-  { number: 12, title: "Add a", headRefOid: "aaa111" },
-  { number: 34, title: "Fix b", headRefOid: "bbb222" },
+  { number: 12, title: "Add a", head: "aaa111" },
+  { number: 34, title: "Fix b", head: "bbb222" },
 ];
+// gh は、PR を1行に1つずつ出す
+const LISTED = OPEN.map((pr) => JSON.stringify(pr)).join("\n");
 
 describe("findConflicts", () => {
   it("main と、開いた PR の先頭のコミットを取ってきてから、PR ごとに merge を試す", () => {
-    const shell = fakeShell([], { [LIST]: JSON.stringify(OPEN) });
+    const shell = fakeShell([], { [LIST]: LISTED });
     expect(findConflicts(shell)).toEqual([]);
     expect(shell.ran).toEqual([
       LIST,
@@ -23,19 +26,19 @@ describe("findConflicts", () => {
   });
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて試す", () => {
-    const shell = fakeShell(["git fetch -q origin main"], { [LIST]: "[]" });
+    const shell = fakeShell(["git fetch -q origin main"]);
     expect(findConflicts(shell)).toEqual([]);
   });
 
   it("2度とも取り寄せられなければ、古い main と比べずに止める", () => {
     const fetch = "git fetch -q origin main";
-    const shell = fakeShell([fetch, fetch], { [LIST]: "[]" });
+    const shell = fakeShell([fetch, fetch]);
     expect(() => findConflicts(shell)).toThrow(fetch);
   });
 
   it("ぶつかる PR だけを、ぶつかるファイルと返す", () => {
     const shell = fakeShell([`${MERGE} bbb222`], {
-      [LIST]: JSON.stringify(OPEN),
+      [LIST]: LISTED,
       [`${MERGE} bbb222`]:
         "af46a77386f927b5d4a95629354ecf59dc2c4371\ndocs/CODE.md\nsrc/App.svelte\n",
     });
@@ -46,7 +49,7 @@ describe("findConflicts", () => {
 
   it("merge-tree が動けなければ(木が出なければ)、その PR を挙げて止める", () => {
     const shell = fakeShell([`${MERGE} aaa111`], {
-      [LIST]: JSON.stringify(OPEN),
+      [LIST]: LISTED,
       [`${MERGE} aaa111`]: "merge-tree: aaa111 - not something we can merge\n",
     });
     expect(() => findConflicts(shell)).toThrow(
@@ -55,7 +58,7 @@ describe("findConflicts", () => {
   });
 
   it("開いた PR がなければ、main だけを取ってくる", () => {
-    const shell = fakeShell([], { [LIST]: "[]" });
+    const shell = fakeShell([]);
     expect(findConflicts(shell)).toEqual([]);
     expect(shell.ran).toEqual([LIST, "git fetch -q origin main"]);
   });
@@ -65,7 +68,7 @@ describe("main", () => {
   it("ぶつかる PR を、番号と題、その下にファイルを並べて出す", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fakeShell([`${MERGE} aaa111`], {
-      [LIST]: JSON.stringify(OPEN),
+      [LIST]: LISTED,
       [`${MERGE} aaa111`]: "af46a77386f927b5d4a95629354ecf59dc2c4371\nAGENTS.md\n",
     });
     expect(main([], shell)).toBe(0);
@@ -74,7 +77,7 @@ describe("main", () => {
 
   it("ぶつかる PR がなければ、そう出す", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(main([], fakeShell([], { [LIST]: JSON.stringify(OPEN) }))).toBe(0);
+    expect(main([], fakeShell([], { [LIST]: LISTED }))).toBe(0);
     expect(console.log).toHaveBeenCalledWith("No open pull request conflicts with origin/main.");
   });
 
