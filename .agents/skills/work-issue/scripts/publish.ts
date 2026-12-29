@@ -7,8 +7,10 @@ import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
+import { readList } from "../../../../scripts/github-list.ts";
+import { sendToGitHub } from "../../../../scripts/github-send.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { baseBranch, currentBranch, MAIN, pullRequestField } from "./base.ts";
+import { baseBranch, currentBranch, MAIN, pullRequestOf } from "./base.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
@@ -22,14 +24,27 @@ export const TEMPLATE = join(import.meta.dirname, "../../../../.github/pull_requ
 const ATTRIBUTION = /^🤖 Generated with.*/ms;
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
 const SHOWN_LINES = 60;
-// push の直後は CI がまだ checks を出しておらず、--watch は「checks がない」ですぐ終わる。出るまで、この間を置いて見直す
-const CHECKS_START_MS = 10_000;
-// main に入る PR で必須の checks(ci.yml の job)
+// checks を見直す間
+const CHECKS_PAUSE_MS = 10_000;
+// main に入る PR で必須の checks(ci.yml の job)。GitHub の設定で増やしたら、ここにも足す(ここにないものは待たずに、通ったとする)
 const REQUIRED = ["static", "test"];
-// これだけ見直しても出なければ、CI が動いていない
+// push の直後は、CI がまだ checks を出していない。続けてこれだけ見直しても出なければ、CI が動いていない
 export const CHECKS_START_TRIES = 30;
-// 通らずに終わった checks のリンク。job が制限時間(timeout-minutes)で止められたときも、取り消し(cancel)になる
-const FAILED_LINKS = '.[] | select(.bucket == "fail" or .bucket == "cancel") | .link';
+// checks は、main に入るときに GitHub が必須の checks を見るのと同じところ(check runs)から読む
+const CHECK_RUNS = ".check_runs[] | {id, name, status, conclusion, url: .html_url}";
+// check の終わり方
+type Conclusion =
+  | "success"
+  | "neutral"
+  | "skipped"
+  | "failure"
+  | "cancelled"
+  | "timed_out"
+  | "action_required"
+  | "stale"
+  | "startup_failure";
+// 必須の checks が通ったと、GitHub が見なす終わり方。job が制限時間(timeout-minutes)で止められたときは、cancelled になる
+const PASSING: Conclusion[] = ["success", "neutral", "skipped"];
 
 // 見出し(## )ごとの、次の見出しまでの中身
 function sections(markdown: string): Map<string, string> {
@@ -66,60 +81,63 @@ export function catchUpWithBase(shell: Shell, base: string): boolean {
   return passesChecks(shell);
 }
 
-interface PullRequest {
-  number: string;
-  url: string;
-}
-
-export function openPullRequest(
-  shell: Shell,
-  base: string,
-  body: string,
-  title?: string,
-): PullRequest {
+// PR の場所を返す
+export function openPullRequest(shell: Shell, base: string, body: string, title?: string): string {
   const branch = currentBranch(shell);
-  const open = pullRequestField(shell, branch, "open", "number");
+  const open = pullRequestOf(shell, branch, "open");
+  // -F は @ の後のファイルの中身を送り、-f は値を文字のまま送る
+  const fields = ["-F", `body=@${body}`, ...(title ? ["-f", `title=${title}`] : [])];
   // push の出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
   if (!open) {
     if (!title) throw new Error("a new pull request needs a title");
     // -u は付けない: PR を作れずにやり直すとき、base を upstream から知る(base.ts)
     shell.read("git", ["push", "-q", "origin", branch]);
-    const url = shell.read("gh", [
-      "pr",
-      "create",
-      "--base",
-      base,
-      "--head",
-      branch,
-      "--title",
-      title,
-      "--body-file",
-      body,
-    ]);
-    return { number: url.slice(url.lastIndexOf("/") + 1), url };
+    return sendToGitHub(shell, "pulls", [...fields, "-f", `base=${base}`, "-f", `head=${branch}`]);
   }
   shell.read("git", ["push", "-q", "--force-with-lease", "origin", branch]);
-  shell.read("gh", ["pr", "edit", open, "--body-file", body, ...(title ? ["--title", title] : [])]);
-  return {
-    number: open,
-    url: shell.read("gh", ["pr", "view", open, "--json", "url", "--jq", ".url"]),
-  };
+  return sendToGitHub(shell, `pulls/${open.number}`, ["-X", "PATCH", ...fields]);
+}
+
+interface Check {
+  // GitHub Actions のものでは、job の番号と同じ
+  id: number;
+  name: string;
+  status: "queued" | "in_progress" | "completed" | "waiting" | "requested" | "pending";
+  // 終わるまで null
+  conclusion: Conclusion | null;
+  url: string;
 }
 
 interface Checks {
   passed: boolean;
-  // 通らずに終わった check ごとに、リンクとログの終わり
-  failedLogs: string[];
+  // どの check も1行ずつと、通らずに終わった check ごとの、リンクとログの終わり
+  report: string[];
 }
 
-function failedLog(shell: Shell, link: string): string {
-  const job = link.slice(link.lastIndexOf("/") + 1);
+// commit の checks。同じ commit で CI が2度動くと(PR を開き直した等)、前の回の取り消されたものも並ぶため、名前ごとに新しい方だけ
+function readChecks(shell: Shell, commit: string): Check[] {
+  const path = `commits/${commit}/check-runs?per_page=100`;
+  const runs = readList<Check>(shell, path, CHECK_RUNS).toSorted((a, b) => a.id - b.id);
+  return [...new Map(runs.map((run) => [run.name, run])).values()];
+}
+
+// 待つ間に1度読めなくても(通信や GitHub の不調)、待つのをやめない
+function readChecksIfPossible(shell: Shell, commit: string): Check[] {
+  try {
+    return readChecks(shell, commit);
+  } catch (error) {
+    printFailure(error);
+    return [];
+  }
+}
+
+function failedLog(shell: Shell, { id, url }: Check): string {
   // ログを取れなければ(始まる前に取り消された job にはない)、出力はその理由になる
   const view = (option: string) =>
-    shell.attempt("gh", ["run", "view", "--job", job, option]).output.trimEnd();
+    shell.attempt("gh", ["run", "view", "--job", String(id), option]).output.trimEnd();
   // 取り消された job には落ちたステップがなく、--log-failed は何も出さない
   const log = view("--log-failed") || view("--log");
-  return [`=== not passed: ${link}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
+  return [`=== not passed: ${url}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
 }
 
 // 待つのは必須の checks だけ。出すのは全部。
@@ -128,30 +146,37 @@ function failedLog(shell: Shell, link: string): string {
 export async function waitForChecks(
   shell: Shell,
   base: string,
-  pr: string,
+  commit: string,
   pause: () => Promise<void>,
 ): Promise<Checks> {
-  const awaited = ["pr", "checks", pr, ...(base === MAIN ? ["--required"] : [])];
-  const reported = () => {
-    const names = shell.attempt("gh", [...awaited, "--json", "name", "--jq", ".[].name"]);
-    return names.succeeded && REQUIRED.every((name) => names.output.split("\n").includes(name));
-  };
-  for (let tries = 1; !reported(); tries++) {
-    if (tries === CHECKS_START_TRIES) {
-      throw new Error(`the checks ${REQUIRED.join(" and ")} didn't start on #${pr}`);
+  const isAwaited = ({ name }: Check) => base !== MAIN || REQUIRED.includes(name);
+  // CI のものがそろって見えなかった、続けての回数(まだ出ていないときと、読めなかったとき)
+  let missing = 0;
+  while (true) {
+    const checks = readChecksIfPossible(shell, commit);
+    const started = REQUIRED.every((name) => checks.some((check) => check.name === name));
+    const awaited = checks.filter(isAwaited);
+    if (started && awaited.every(({ status }) => status === "completed")) {
+      const failed = awaited.filter(
+        ({ conclusion }) => !conclusion || !PASSING.includes(conclusion),
+      );
+      const lines = checks.map(
+        ({ name, status, conclusion, url }) => `${conclusion ?? status}\t${name}\t${url}`,
+      );
+      return {
+        passed: failed.length === 0,
+        report: [...lines, ...failed.map((check) => failedLog(shell, check))],
+      };
+    }
+    missing = started ? 0 : missing + 1;
+    if (missing === CHECKS_START_TRIES) {
+      throw new Error(
+        `the checks ${REQUIRED.join(" and ")} on ${commit} weren't seen in ${missing} tries in a row: ` +
+          "CI didn't start, or they couldn't be read (the reasons are above)",
+      );
     }
     await pause();
   }
-  const watched = shell.succeeds("gh", [...awaited, "--watch"]);
-  // 落ちた checks があると失敗で終わるが、出すことはできている
-  shell.run("gh", ["pr", "checks", pr]);
-  // --watch は、取り消された checks があっても成功で終わるため、通ったかはこれも見て決める
-  const failedLinks = shell
-    .read("gh", [...awaited, "--json", "bucket,link", "--jq", FAILED_LINKS])
-    .split("\n")
-    .filter(Boolean);
-  const passed = watched && failedLinks.length === 0;
-  return { passed, failedLogs: failedLinks.map((link) => failedLog(shell, link)) };
 }
 
 // 印のない worktree(手で作ったもの)では外せないが、外すものがないだけ
@@ -160,7 +185,7 @@ function unlockWorktree(shell: Shell): void {
   shell.succeeds("git", ["worktree", "unlock", path]);
 }
 
-// pause は、checks が出るのを待つ間。終わりの番号を返す
+// pause は、checks を見直す間。終わりの番号を返す
 export async function main(
   args: string[],
   shell: Shell,
@@ -180,10 +205,10 @@ export async function main(
     if (!values["make-public"]) checkMayBePublic(shell);
     const base = baseBranch(shell);
     if (!catchUpWithBase(shell, base)) return 1;
-    const { number, url } = openPullRequest(shell, base, body, title);
-    console.log(url);
-    const { passed, failedLogs } = await waitForChecks(shell, base, number, pause);
-    for (const log of failedLogs) console.log(log);
+    console.log(openPullRequest(shell, base, body, title));
+    const commit = shell.read("git", ["rev-parse", "HEAD"]);
+    const { passed, report } = await waitForChecks(shell, base, commit, pause);
+    for (const part of report) console.log(part);
     if (!passed) return 1;
     unlockWorktree(shell);
     return 0;
@@ -198,6 +223,6 @@ if (import.meta.main) {
     process.argv.slice(2),
     realShell,
     (path) => readFileSync(path, "utf8"),
-    () => setTimeout(CHECKS_START_MS),
+    () => setTimeout(CHECKS_PAUSE_MS),
   );
 }

@@ -98,7 +98,8 @@ describe("印のないブランチ", () => {
   it("開いた PR があれば、もう出ているので、通す", () => {
     const shell = fakeShell([], {
       "git branch --show-current": "fix",
-      "gh pr list --head fix --state open --json number": "42",
+      'gh api repos/{owner}/{repo}/pulls?state=open&per_page=100 --paginate --jq .[] | select(.head.ref == "fix"':
+        '{"number":42}',
     });
     expect(() => checkMayBePublic(shell)).not.toThrow();
   });

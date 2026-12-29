@@ -2,7 +2,7 @@
 // 印は、この clone の git の設定(branch.<ブランチ>.*)に置く。どの worktree からも見え、ブランチの名前を変えても付いていく。
 // ほかの名前のブランチや別の clone に移したコミットには付いていかないので、印がないときも、出してよいとはみなさない
 import type { Shell } from "../../../../scripts/shell.ts";
-import { currentBranch, pullRequestField } from "./base.ts";
+import { currentBranch, pullRequestOf } from "./base.ts";
 
 const SECTION = '"Fixing a severe security flaw" in docs/CONTRIBUTING.md';
 
@@ -33,7 +33,7 @@ export function checkMayBePublic(shell: Shell): void {
   }
   if (marks.length > 0 && marks.every((mark) => mark === "true")) return;
   // 開いた PR があれば、もう出ている
-  if (pullRequestField(shell, branch, "open", "number")) return;
+  if (pullRequestOf(shell, branch, "open")) return;
   throw new Error(
     `nothing was pushed: it isn't recorded here whether ${branch} may be public, ` +
       "as when setup-worktree.ts didn't make it, or its commits came from another branch or clone. " +

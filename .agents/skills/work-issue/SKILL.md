@@ -11,7 +11,7 @@ You get an issue number, and for a follow-up also a pull request number and the 
 
 The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), which replaces every step below that pushes, opens a pull request or posts, and names what else differs. Read it before step 1.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's.
+Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
 ## 1. Read the record
 
@@ -44,7 +44,7 @@ The branch that the pull request goes into is its base, `<base>` below: `main`, 
 
 The script locks the worktree (`git worktree lock`) while you work in it, so no other agent works in it. The reviewers of step 5 only read there.
 
-- It stops when the name is already taken by another worktree or branch: pick another name.
+- It stops when the name is already taken by another worktree or branch: pick another name. When your task gave the name, end with the report and say that it is taken.
 - A follow-up reuses the worktree an earlier run left, moved to the branch on `origin`. It stops when that worktree is locked or has uncommitted changes: another agent may be using it, so end with the report and say so. When it is on another branch or on none, an earlier run is done with it: save what only it holds and someone may still need (screenshots, commits on no branch), remove it with the command in the message, and run the script again.
 - `publish.ts` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), unlock it yourself: `git worktree unlock <path>`.
 
@@ -137,7 +137,7 @@ Beyond what the template asks for, the body holds:
 
 End the body with any attribution lines your tool asks for.
 
-When CI fails, `publish.ts` exits with an error and the worktree stays locked. Read the whole log with `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<job-id>/logs`: after a rerun, `gh run view` shows only the latest attempt's. A job that hit its `timeout-minutes` counts as cancelled; `gh run view --job <job-id>` says which it was. Then:
+When CI fails, `publish.ts` exits with an error and the worktree stays locked. Read the whole log with `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<job-id>/logs` (without the option when your `gh` doesn't know it): after a rerun, `gh run view` shows only the latest attempt's. A job that hit its `timeout-minutes` counts as cancelled; `gh run view --job <job-id>` says which it was. Then:
 
 - A failure the change caused: reproduce it locally and fix it. When the fix changes only when or how long a test waits, not what it checks, name it under "Checked"; any other goes through up to five new rounds of [step 5](#5-review), the first with `--since <the commit pushed last>`. Then fold the fix into its commit with `node .claude/skills/work-issue/scripts/squash.ts` (step 7) and run `node .claude/skills/work-issue/scripts/publish.ts` again.
 - A failure in a test the change doesn't touch: run that test locally. If it passes, the test is flaky: open or comment on an issue for it (step 9), rerun it, unless you push a fix anyway, with `gh run rerun <run-id> --failed` (the run's ID is in the check's URL), and run `node .claude/skills/work-issue/scripts/publish.ts` again to wait for it.
@@ -188,6 +188,20 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 - Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the hook's [other three](../../../docs/CONTRIBUTING.md#tests-and-checks) by hand for what the conflict touched.
 - Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
+
+## Without GraphQL
+
+Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with this public repository, so for [the fix of a severe flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), write the fork's `<fork>` in place of `{owner}/{repo}`.
+
+- Read a pull request: `gh api repos/{owner}/{repo}/pulls/<pr> --jq '.title, (if .merged then "merged" else .state end), .head.ref, .body'`
+- Save only its body to a file ([step 5](#5-review)): `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > <file>`
+- Find the pull request that a commit came from: `gh api repos/{owner}/{repo}/commits/<commit>/pulls --jq '.[].number'`
+- Open a pull request, where `publish.ts` isn't used: `gh api repos/{owner}/{repo}/pulls -f title='<title>' -f base=<base> -f head=<branch> -F body=@<file> --jq .html_url`
+- Rewrite a pull request's body: `gh api -X PATCH repos/{owner}/{repo}/pulls/<pr> -F body=@<file> --jq .html_url`
+- Read the comments of an issue or a pull request: `gh api --paginate repos/{owner}/{repo}/issues/<number>/comments --jq '.[] | .user.login, .body'`
+- Read the text of a pull request's reviews: `gh api --paginate repos/{owner}/{repo}/pulls/<pr>/reviews --jq '.[] | .user.login, .state, .body'`
+- Comment on an issue or a pull request: `gh api repos/{owner}/{repo}/issues/<number>/comments -F body=@<file> --jq .html_url`
+- Open an issue: `gh api repos/{owner}/{repo}/issues -f title='<title>' -F body=@<file> -f 'labels[]=<label>' --jq .html_url`
 
 ## Screenshots
 

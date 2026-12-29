@@ -21,7 +21,7 @@ export interface Shell {
   attempt(command: string, args: string[], cwd?: string): Attempt;
 }
 
-// テストの出力、CI の待ち(gh pr checks --watch)と落ちた job のログは、既定の上限(1 MiB)を超えうる。
+// テストの出力と落ちた job のログは、既定の上限(1 MiB)を超えうる。
 // 超えるとコマンドは途中で止められ、落ちたのと見分けられない
 const MAX_OUTPUT = 256 * 1024 * 1024;
 

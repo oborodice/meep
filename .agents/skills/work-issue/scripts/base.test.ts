@@ -3,36 +3,52 @@ import { baseBranch } from "./base.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const BRANCH = "git branch --show-current";
-// フォークからの PR は gh の中で除くので、頼み方の終わりまで書く
-const OWN_BASE =
-  "gh pr list --head fix --state open --json baseRefName,isCrossRepository " +
-  "--jq map(select(.isCrossRepository | not)) | .[0].baseRefName // empty";
+// ブランチの名前で選ぶことと、フォークからの PR を除くことは gh の中でするので、頼み方の終わりまで書く
+const pulls = (state: "open" | "all", head: string) =>
+  `gh api repos/{owner}/{repo}/pulls?state=${state}&per_page=100 --paginate ` +
+  `--jq .[] | select(.head.ref == "${head}" and .head.repo.id == .base.repo.id) ` +
+  "| {number, base: .base.ref, state, merged_at}";
+const OWN = pulls("open", "fix");
+const START = pulls("all", "first");
+const pullRequest = (state: string, merged_at: string | null = null, base = "main") =>
+  JSON.stringify({ number: 42, base, state, merged_at });
+const OPEN = pullRequest("open");
+const MERGED = pullRequest("closed", "2026-12-26T00:00:00Z");
 const UPSTREAM = "git for-each-ref --format=%(upstream:lstrip=3) refs/heads/fix";
-const START_STATE = "gh pr list --head first --state all --json state";
 
 const base = (outputs: Record<string, string>) =>
   baseBranch(fakeShell([], { [BRANCH]: "fix", ...outputs }));
 
 describe("baseBranch", () => {
   it("開いた PR があれば、作り始めのブランチによらず、その PR の base", () => {
-    expect(base({ [OWN_BASE]: "second", [UPSTREAM]: "first", [START_STATE]: "OPEN" })).toBe(
-      "second",
-    );
+    const own = pullRequest("open", null, "second");
+    expect(base({ [OWN]: own, [UPSTREAM]: "first", [START]: OPEN })).toBe("second");
+  });
+
+  it("ブランチの名前に引用符があっても、その名前で探す", () => {
+    const shell = fakeShell([], { [BRANCH]: 'a"b', [pulls("open", 'a\\"b')]: OPEN });
+    expect(baseBranch(shell)).toBe("main");
+    expect(shell.ran).toEqual([BRANCH, pulls("open", 'a\\"b')]);
   });
 
   it("PR がまだなければ、作り始めのブランチの PR が開いている間は、そのブランチ", () => {
-    expect(base({ [UPSTREAM]: "first", [START_STATE]: "OPEN" })).toBe("first");
+    expect(base({ [UPSTREAM]: "first", [START]: OPEN })).toBe("first");
   });
 
   it("PR がまだなく、作り始めのブランチがもうマージされていれば、main", () => {
-    expect(base({ [UPSTREAM]: "first", [START_STATE]: "MERGED" })).toBe("main");
+    expect(base({ [UPSTREAM]: "first", [START]: MERGED })).toBe("main");
+  });
+
+  it("作り始めのブランチの PR がいくつもあれば、いちばん新しいもので決める", () => {
+    expect(base({ [UPSTREAM]: "first", [START]: `${OPEN}\n${MERGED}` })).toBe("first");
+    expect(base({ [UPSTREAM]: "first", [START]: `${MERGED}\n${OPEN}` })).toBe("main");
   });
 
   it.each([
-    ["マージせずに閉じられた", "CLOSED"],
+    ["マージせずに閉じられた", pullRequest("closed")],
     ["見つからない", ""],
-  ])("作り始めのブランチの PR が%sなら、main に向ける道を添えて止める", (_, state) => {
-    expect(() => base({ [UPSTREAM]: "first", [START_STATE]: state })).toThrow(
+  ])("作り始めのブランチの PR が%sなら、main に向ける道を添えて止める", (_, listed) => {
+    expect(() => base({ [UPSTREAM]: "first", [START]: listed })).toThrow(
       "git branch --set-upstream-to origin/main",
     );
   });

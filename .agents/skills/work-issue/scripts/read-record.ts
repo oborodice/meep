@@ -10,9 +10,10 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 const USAGE = `usage: node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]
   <issue>, <pr>: the number alone, such as 708`;
 // アドレスの終わりの番号は、コメントを書き直すときに要る
-const COMMENTS = '(.comments[] | "--- \\(.author.login) \\(.url):\\n\\(.body)\\n")';
-const ISSUE = `"\\(.title) [\\(.state)]\\n\\n\\(.body)\\n", ${COMMENTS}`;
-const PR = `"\\(.title) [\\(.state)] \\(.headRefName) into \\(.baseRefName)\\n\\n\\(.body)\\n", ${COMMENTS}`;
+const COMMENTS = '.[] | "--- \\(.user.login) \\(.html_url):\\n\\(.body)\\n"';
+const ISSUE = '"\\(.title) [\\(.state)]\\n\\n\\(.body // "")\\n"';
+const PR =
+  '"\\(.title) [\\(if .merged then "merged" else .state end)] \\(.head.ref) into \\(.base.ref)\\n\\n\\(.body // "")\\n"';
 // 行へのコメントだけを付けたレビューや、ただの承認には、本文がない
 const REVIEWS = '.[] | select(.body != "") | "--- \\(.user.login) [\\(.state)]:\\n\\(.body)\\n"';
 const REVIEW_COMMENTS =
@@ -20,6 +21,7 @@ const REVIEW_COMMENTS =
 const COMMITS = '.[] | "\\(.sha[0:7]) \\(.commit.message | split("\\n")[0])"';
 // GitHub は、PR のコミットの一覧を、新しい方からこの件数で黙って切る
 export const MAX_COMMITS = 250;
+const FILES = ".[].filename";
 const PULL_REQUESTS = ".[] | {number, title, body, author_association, state, merged_at}";
 
 interface PullRequest {
@@ -32,17 +34,26 @@ interface PullRequest {
   merged_at: string | null;
 }
 
-// PR に付いたものを、最後のページまで読む gh の引数。
-// gh pr view --json commits は使わない: 100件を超えた分を黙って落とす
-function listOf(pr: string, kind: "reviews" | "comments" | "commits", filter: string): string[] {
-  return ["api", `repos/{owner}/{repo}/pulls/${pr}/${kind}`, "--paginate", "--jq", filter];
-}
+// path(repos/{owner}/{repo}/ より後)の1つを読む gh の引数
+const oneOf = (path: string, filter: string): string[] => [
+  "api",
+  `repos/{owner}/{repo}/${path}`,
+  "--jq",
+  filter,
+];
+
+// path の一覧を、最後のページまで読む gh の引数
+const listOf = (path: string, filter: string): string[] => [
+  "api",
+  `repos/{owner}/{repo}/${path}?per_page=100`,
+  "--paginate",
+  "--jq",
+  filter,
+];
 
 // コミットの一覧から抜けるものがあれば、それを知らせる行。なければ空
 function missingCommitsNotice(shell: Shell, pr: string): string[] {
-  const total = Number(
-    shell.read("gh", ["api", `repos/{owner}/{repo}/pulls/${pr}`, "--jq", ".commits"]),
-  );
+  const total = Number(shell.read("gh", oneOf(`pulls/${pr}`, ".commits")));
   if (total <= MAX_COMMITS) return [];
   const missing = total - MAX_COMMITS;
   return [
@@ -108,7 +119,8 @@ export function readRecord(
 ): boolean {
   const steps: (string | string[])[] = [
     `=== Issue #${issue}`,
-    ["issue", "view", issue, "--json", "title,state,body,comments", "--jq", ISSUE],
+    oneOf(`issues/${issue}`, ISSUE),
+    listOf(`issues/${issue}/comments`, COMMENTS),
   ];
   if (pr === undefined) {
     steps.push("", ...pullRequestsFor(shell, issue));
@@ -116,18 +128,20 @@ export function readRecord(
     steps.push(
       "",
       `=== Pull request #${pr}`,
-      ["pr", "view", pr, "--json", "title,state,headRefName,baseRefName,body,comments", "--jq", PR],
+      oneOf(`pulls/${pr}`, PR),
+      // 行に付けていないコメントは、GitHub では issue のコメントに入る
+      listOf(`issues/${pr}/comments`, COMMENTS),
       "",
       "=== Reviews",
-      listOf(pr, "reviews", REVIEWS),
+      listOf(`pulls/${pr}/reviews`, REVIEWS),
       "=== Review comments",
-      listOf(pr, "comments", REVIEW_COMMENTS),
+      listOf(`pulls/${pr}/comments`, REVIEW_COMMENTS),
       "=== Commits",
       ...missingCommitsNotice(shell, pr),
-      listOf(pr, "commits", COMMITS),
+      listOf(`pulls/${pr}/commits`, COMMITS),
       "",
       "=== Files",
-      ["pr", "diff", pr, "--name-only"],
+      listOf(`pulls/${pr}/files`, FILES),
     );
   }
   return steps.every((step) => {

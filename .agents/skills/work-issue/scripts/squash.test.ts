@@ -26,7 +26,7 @@ describe("squash", () => {
 
   it("別の PR のブランチに入る PR なら、そのブランチの上でまとめる", () => {
     const shell = fake([], {
-      "gh pr list --head fix": "first",
+      "gh api repos/{owner}/{repo}/pulls?state=open": '{"base":"first"}',
       "git merge-base --fork-point origin/first HEAD": "abc123",
     });
     squash(shell);
