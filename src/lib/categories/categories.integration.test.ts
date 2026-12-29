@@ -413,6 +413,15 @@ describe("端末に書けなかったとき", () => {
     expect(await getOutbox()).toEqual([helpers.entry("b", "put", "categories")]);
   });
 
+  it("足してすぐ名前を変えたら、変えた名前で書き、残した名前は捨てる", async () => {
+    const { categories, getCategory, getUnsaved } = await loadThree();
+    const added = categories.add("足した名前")!;
+    categories.rename(added.id, "変えた名前");
+    await idle();
+    expect((await getCategory(added.id))?.name).toBe("変えた名前");
+    expect(await getUnsaved()).toEqual([]);
+  });
+
   it("足したカテゴリを書けず、書き直す前に名前を変えても、新しいカテゴリとして書く", async () => {
     const { categories, getCategory, helpers } = await loadThree();
     silenceErrors();
