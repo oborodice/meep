@@ -22,7 +22,7 @@
   import { focusCardRow, rememberNeighbor } from "../card-list-focus";
   import { keepFocus } from "../../focus/keep-focus";
   import { EditHistory } from "../edit-history.svelte";
-  import EditHistoryButtons from "../EditHistoryButtons.svelte";
+  import EditHistoryButtons, { announceStep } from "../EditHistoryButtons.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
   import { route } from "../../nav/route.svelte";
@@ -122,7 +122,7 @@
 
   // 本文の取り消し・やり直し。カードを選んでから離れるまでの編集だけを戻す。
   // ほかの端末やタブから本文が変わったら、履歴を消す(前の本文に戻すと、その変更を黙って消すため)
-  const history = new EditHistory();
+  const history = new EditHistory(announceStep);
   $effect(() => history.sync(memo.body));
   // 選んでいる間に届いた本文は、まだ欄に出さないが、届いた時点で履歴を消す(戻すと、打った本文として送られ、届いた本文を黙って消すため)
   $effect(() => {

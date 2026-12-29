@@ -16,7 +16,7 @@
   import { memos } from "./memos.svelte";
   import { bodyOrPicker, focusCardRow } from "./card-list-focus";
   import { EditHistory } from "./edit-history.svelte";
-  import EditHistoryButtons from "./EditHistoryButtons.svelte";
+  import EditHistoryButtons, { announceStep } from "./EditHistoryButtons.svelte";
   import LinkUnderlines from "./card/link/LinkUnderlines.svelte";
   import { announce } from "../ui/Announcer.svelte";
   import { takeFormFocus, type FormFocus } from "../categories/deleted-elsewhere";
@@ -65,7 +65,7 @@
 
   let input: HTMLTextAreaElement;
   // 本文の取り消し・やり直し。追加して本文を空にしたら、履歴を消す(次のメモの編集に持ち越さない)
-  const history = new EditHistory();
+  const history = new EditHistory(announceStep);
   $effect(() => history.sync(draft.body));
   const tooLong = $derived(isTooLong(draft.body));
   // 長すぎるときの知らせの ID(入力欄と結び付ける)

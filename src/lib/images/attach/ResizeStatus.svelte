@@ -21,7 +21,7 @@
     if (resizing) done.hide();
     else if (attachments.added > 0) {
       added = attachments.added;
-      done.show();
+      done.showWhenReadable();
     }
   });
   $effect(() => () => done.hide());

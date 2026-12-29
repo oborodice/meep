@@ -6,6 +6,7 @@ import Announcer, { announce } from "./Announcer.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { noticeBox } from "../../test/notice";
+import { openDialog } from "../../test/open-dialog";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 
 const region = page.getByRole("status");
@@ -88,4 +89,14 @@ it("消したら、出していた知らせも消す(サインインし直して
   await render(Announcer);
   // 待つと、出しておく時間が過ぎて消えるため、出し直した所ですぐ見る
   expect(region.element().textContent!.trim()).toBe("");
+});
+
+it("モーダルの dialog が開いている間に知らせたら、閉じてから文を入れる(後ろの知らせは、読み上げに出ないため)", async () => {
+  await render(Announcer);
+  const dialog = openDialog();
+  announce("カテゴリを追加しました。");
+  await tick();
+  expect(region.element().textContent!.trim()).toBe("");
+  dialog.close();
+  await expect.element(region).toHaveTextContent("カテゴリを追加しました。");
 });

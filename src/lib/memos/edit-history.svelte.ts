@@ -59,6 +59,8 @@ function isOneLetter(text: string): boolean {
   return letters.segment(text).containing(0)?.segment === text;
 }
 
+export type HistoryStep = "undo" | "redo";
+
 export class EditHistory {
   #undo = $state.raw<Snapshot[]>([]);
   #redo = $state.raw<Snapshot[]>([]);
@@ -68,6 +70,14 @@ export class EditHistory {
   #timer: ReturnType<typeof setTimeout> | undefined;
   // 最後に見た本文。ほかから書き換えられたか(ほかの端末からの変更・追加した後に空にした)を見分ける
   #known = "";
+
+  // onstep: 取り消した・やり直した後に呼ぶ(ボタン・キー・ブラウザのメニューのどれからでも)。
+  // 読み上げ(Announcer.svelte)をここで直接呼ばないのは、memos.svelte.ts がこのファイルを読み込み、画面のない所(Node.js のテスト)でも動くため
+  readonly #onstep: (step: HistoryStep) => void;
+
+  constructor(onstep: (step: HistoryStep) => void) {
+    this.#onstep = onstep;
+  }
 
   get canUndo(): boolean {
     return this.#undo.length > 0;
@@ -159,6 +169,7 @@ export class EditHistory {
     this.#redo = [...this.#redo, this.#snapshot()];
     this.#undo = this.#undo.slice(0, -1);
     this.#restore(last);
+    this.#onstep("undo");
   }
 
   redo(): void {
@@ -168,6 +179,7 @@ export class EditHistory {
     this.#undo = withLatest(this.#undo, this.#snapshot());
     this.#redo = this.#redo.slice(0, -1);
     this.#restore(last);
+    this.#onstep("redo");
   }
 
   // 履歴を消す(カードから離れたとき等)
