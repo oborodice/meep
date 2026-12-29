@@ -1241,6 +1241,22 @@ describe("上の列で、画面の名前とボタンを並べる", () => {
   );
 });
 
+it("文字の大きさが2倍で幅 320px のスマホでも、長い知らせは文言だけをスクロールし、知らせごとはスクロールしない(2重にしないように)", async () => {
+  await setBrowserTextSize(32);
+  await setViewport({ width: 320, height: 568 });
+  await emulateTouchScreen();
+  await render(App);
+  tellNotAttached("a", "「旅行」")("とても長い理由。".repeat(50));
+  const close = page.getByRole("button", { name: "閉じる" });
+  await expect.element(close).toBeVisible();
+  await animationsDone(document.body);
+  const box = noticeBox(close.element());
+  const text = box.firstElementChild!;
+  expect(text.scrollHeight).toBeGreaterThan(text.clientHeight);
+  const area = box.closest("[data-notices]")!;
+  expect(area.scrollHeight).toBe(area.clientHeight);
+});
+
 describe("メモへ移動(広い画面で、サイドバーを飛ばす)", () => {
   const skip = page.getByRole("link", { name: "メモへ移動" });
 

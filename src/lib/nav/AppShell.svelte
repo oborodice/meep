@@ -20,7 +20,7 @@
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
-  // 知らせは、画面の一番下に置いた囲み(左右の範囲は中身と同じで、高さはない)を基準に、位置と幅を決める。
+  // 知らせは、上の列の下から画面の一番下までの囲み(左右の範囲は中身と同じ)を基準に、位置と幅を決める。
   // 知らせがサイドバーの裏に隠れているか(狭い画面で引き出している間)を渡す(知らせの側で、ボタン等を Tab で選べなくする)
   let {
     actions,
@@ -316,16 +316,21 @@
     </main>
   </div>
 </div>
-<!-- 知らせの囲み。広い画面でサイドバーを開いている間は、サイドバーの列の幅だけ左を空け、知らせを、画面ではなく一覧の列の真ん中に出す。
+<!-- 知らせの囲み。上の列の下から画面の下までにし、知らせが多くても、上の列の裏に入らないようにする(Notices.svelte が、この高さまでに収める)。
+     長い文言を中で動かす知らせ(ClosableNotice.svelte)も、残る高さ(--below-header)に合わせる。
+     画面の中身に重なるため、押す・払うは受けず、知らせだけが受ける。
+     広い画面でサイドバーを開いている間は、サイドバーの列の幅だけ左を空け、知らせを、画面ではなく一覧の列の真ん中に出す。
      開け閉めでは、サイドバーの列の幅と一緒に動かす。
      中身の中に貼り付けて(sticky)置けば位置は自然に合うが、知らせのボタンを選んだときに、ブラウザがページを動かしてしまう -->
 <div
   class={[
-    "fixed inset-x-0 bottom-0 md:motion-safe:transition-[left]",
+    "pointer-events-none fixed inset-x-0 bottom-0 md:motion-safe:transition-[left]",
     SLIDE,
     sidebarOpen && "md:left-sidebar",
     { "transition-none!": crossing },
   ]}
+  style:top={headerBottom}
+  style:--below-header={belowHeader}
 >
   {@render notices?.(drawerOpen && !wide.current)}
 </div>

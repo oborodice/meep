@@ -26,6 +26,7 @@ import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { markHistory } from "../../test/history";
 import { overlaps } from "../../test/overlaps";
+import { centerOf } from "../../test/point";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
@@ -266,6 +267,14 @@ describe("ブラウザの文字の大きさを変えているとき", () => {
   });
 });
 
+it("知らせの囲みは画面の中身に重なるが、中身を押せる", async () => {
+  await show();
+  await expect.element(content).toBeVisible();
+  const { x, y } = centerOf(content.element());
+  expect(noticesArea().getBoundingClientRect().top).toBeLessThan(y);
+  expect(document.elementFromPoint(x, y)).toBe(content.element());
+});
+
 it("上の列に、今の画面の名前と、右に置くものを出し、その下に画面の中身を出す", async () => {
   await show();
   await expect.element(title).toHaveTextContent("全てのメモ");
@@ -479,6 +488,16 @@ describe("長い名前", () => {
     expect(menuButton.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
     expect(menuButton.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(name.top);
     expect(name.bottom).toBeLessThanOrEqual(window.innerHeight);
+  });
+
+  it("広げて上の列が高くなっても、知らせの囲みは、その下から画面の下まで(知らせが、上の列の裏に入らないように)", async () => {
+    await show();
+    await expandButton.click();
+    await expectBelowHeader(noticesArea());
+    expect(noticesArea().getBoundingClientRect().top).toBe(
+      header.element().getBoundingClientRect().bottom,
+    );
+    expect(noticesArea().getBoundingClientRect().bottom).toBe(window.innerHeight);
   });
 
   it("広い画面でも、広げたまま下へスクロールすると、横に並べたサイドバーは上の列の下に止まる", async () => {

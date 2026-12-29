@@ -1,24 +1,28 @@
-import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { createRawSnippet } from "svelte";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { createRawSnippet, flushSync } from "svelte";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
-import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
+import { chromium, emulateMedia, normalSpeedAnimations } from "../../test/chromium";
+import { allowFocusLoss } from "../../test/focus-guard";
 import { isInert } from "../../test/inert";
 import { noticeBox } from "../../test/notice";
 import { png } from "../../test/images";
-import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen } from "../../test/touch";
-import { setViewport } from "../../test/viewport";
 import { memo } from "#shared/test/memo";
+import { centerOf, inWindow } from "../../test/point";
+import { focusStandIn } from "../../test/stand-in";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
+import { setBrowserTextSize } from "../../test/text-size";
+import { WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { followTypedMemo } from "../memos/TypedMemoGone.svelte";
 import { announce } from "../ui/Announcer.svelte";
 import { Attachments } from "../images/attach/attachments.svelte";
 import { tellNotAttached } from "../images/attach/NotAttached.svelte";
 import { MEMO_NAME_LENGTH, memoName } from "../memos/card/memo-name";
+import Notices from "./Notices.svelte";
 import SettingsMenu from "./SettingsMenu.svelte";
 
 // 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -42,14 +46,31 @@ function space(): number {
   return Number(document.querySelector("[data-space]")!.getAttribute("data-space"));
 }
 
-// 知らせを積む囲み(NoticesWithSpace が、余白を出す要素のすぐ後に置く)
-function stack(): HTMLElement {
+// 積んだ知らせをスクロールする囲み(NoticesWithSpace が、余白を出す要素のすぐ後に置く)
+function scroller(): HTMLElement {
   return document.querySelector("[data-space]")!.nextElementSibling as HTMLElement;
 }
 
-// 知らせの囲みの上の端から、画面の下の端まで(知らせの下の空きも含む)
+// 知らせを積む囲み
+function stack(): HTMLElement {
+  return scroller().firstElementChild as HTMLElement;
+}
+
+// 全体が、スクロールする囲みの見える範囲にあるか(その上に出た分は、囲みに切られて見えない)
+function expectInView(element: Element) {
+  const { top, bottom } = element.getBoundingClientRect();
+  expect(top).toBeGreaterThanOrEqual(scroller().getBoundingClientRect().top);
+  expect(bottom).toBeLessThanOrEqual(innerHeight);
+}
+
+// 初めが、スクロールする囲みの上に隠れているか
+function expectCutAbove(element: Element) {
+  expect(element.getBoundingClientRect().top).toBeLessThan(scroller().getBoundingClientRect().top);
+}
+
+// スクロールする囲みの上の端から、画面の下の端まで(知らせの下の空きも含む)
 function noticesReach(): number {
-  return innerHeight - stack().getBoundingClientRect().top;
+  return innerHeight - scroller().getBoundingClientRect().top;
 }
 
 beforeEach(() => {
@@ -205,9 +226,13 @@ it("知らせが消えても、余白は狭めない(一番下まで動かして
   await expect.element(undoButton).toBeVisible();
   await expect.poll(space).toBeGreaterThan(0);
   const shown = space();
-  Object.assign(fakeSyncStatus, { pending: 0, heldBy: null });
+  // 1つだけ消えたときも、全て消えたときも
   fakeMemos.justTrashed = null;
   await expect.element(undoButton).not.toBeInTheDocument();
+  await quietPeriod();
+  expect(space()).toBe(shown);
+  Object.assign(fakeSyncStatus, { pending: 0, heldBy: null });
+  await expect.element(syncNotice).not.toBeInTheDocument();
   // 知らせの高さは、消えた後に少し遅れて伝わるため、伝わるのを待ってから比べる
   await quietPeriod();
   expect(space()).toBe(shown);
@@ -248,6 +273,272 @@ it("操作の結果を画面にも出しても、ほかの知らせを上下に�
   await expect.element(result).toBeVisible();
   await animationsDone(document.body);
   expect(places()).toEqual(before);
+});
+
+describe("文字が大きく、知らせが画面の高さに収まらないとき", () => {
+  // 幅 320px・高さ 568px のスマホで、2行になった上の列(161px)の下に残る高さ
+  const ROOM = 407;
+
+  async function showTooMany() {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 400 });
+    bothDue();
+    await render(NoticesWithSpace);
+    await expect.element(undoButton).toBeVisible();
+    await animationsDone(document.body);
+    return { first: noticeBox(syncNotice.element()), last: noticeBox(undoButton.element()) };
+  }
+
+  it("一番下の知らせを見せ、上の知らせは、スクロールすれば初めから見える", async () => {
+    const { first, last } = await showTooMany();
+    expect(last.getBoundingClientRect().bottom).toBeLessThan(innerHeight);
+    expectCutAbove(first);
+    await chromium().send("Input.dispatchMouseEvent", {
+      type: "mouseWheel",
+      ...inWindow(centerOf(last)),
+      deltaX: 0,
+      deltaY: -10_000,
+    });
+    await expect
+      .poll(() => first.getBoundingClientRect().top)
+      .toBeGreaterThanOrEqual(scroller().getBoundingClientRect().top);
+    expect(last.getBoundingClientRect().bottom).toBeGreaterThan(innerHeight);
+  });
+
+  it.each([
+    [
+      "積んだ上の方に出た、画面に収まる知らせは、初めから",
+      () => announce("メモを戻しました。", { onScreen: true }),
+      () => noticeBox(result.element()),
+    ],
+    [
+      "オフラインの知らせに押し上げられる、操作の結果は、初めから",
+      () => {
+        fakeSyncStatus.pending = 0;
+        flushSync();
+        announce("メモを戻しました。", { onScreen: true });
+        flushSync();
+        fakeSyncStatus.pending = 1;
+      },
+      () => noticeBox(result.element()),
+    ],
+    [
+      "スクロールして上を見ている間に、下に出た知らせは、終わりまで",
+      () => {
+        scroller().scrollTop = -scroller().scrollHeight;
+        fakeMemos.justTrashed = "x";
+      },
+      () => noticeBox(undoButton.element()),
+    ],
+    [
+      "スクロールして上を見ている間に、下に出た、外した画像の取り消しは、終わりまで",
+      () => {
+        scroller().scrollTop = -scroller().scrollHeight;
+        fakeMemos.removedImages = { memoId: "a", ids: ["i1"] };
+      },
+      () => noticeBox(undoButton.element()),
+    ],
+  ])("%s見える所に動かす", async (_, show, box) => {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 568 });
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
+    await render(NoticesWithSpace);
+    typedMemoGoes();
+    await expect.element(closeButton).toBeVisible();
+    show();
+    for (const shown of [syncNotice, closeButton]) await expect.element(shown).toBeInTheDocument();
+    await vi.waitUntil(box);
+    await animationsDone(document.body);
+    expectInView(box());
+  });
+
+  it("「元に戻す」を選んでいる間に、上に知らせが出ても、「元に戻す」を見える所に残す(すぐ押せるように)", async () => {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 400 });
+    fakeMemos.justTrashed = "x";
+    await render(NoticesWithSpace);
+    await expect.element(undoButton).toHaveFocus();
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
+    await expect.element(syncNotice).toBeInTheDocument();
+    await animationsDone(document.body);
+    expectCutAbove(noticeBox(syncNotice.element()));
+    expectInView(undoButton.element());
+  });
+
+  it("「閉じる」を選んでいる間に、下に知らせが出ても、「閉じる」を見える所に残す", async () => {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 400 });
+    await render(NoticesWithSpace);
+    typedMemoGoes();
+    await expect.element(closeButton).toBeVisible();
+    const chosen = closeButton.element() as HTMLElement;
+    chosen.focus();
+    tellNotAttached("a", "「旅行」")("画像として読み込めませんでした。");
+    await expect.element(closeButton.nth(1)).toBeInTheDocument();
+    await animationsDone(document.body);
+    expect(document.activeElement).toBe(chosen);
+    expectInView(chosen);
+  });
+
+  // 見出しを置き、収まらない知らせの、スクロールする所を選ぶ
+  async function focusScroller() {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 200 });
+    const heading = document.body.appendChild(document.createElement("h1"));
+    heading.tabIndex = -1;
+    onTestFinished(() => heading.remove());
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
+    await render(NoticesWithSpace);
+    await expect.element(syncNotice).toBeVisible();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(scroller());
+    return heading;
+  }
+  const noticeGoes = () => Object.assign(fakeSyncStatus, { pending: 0, heldBy: null });
+
+  it("スクロールする所を選んでいて、知らせが消えたら、見出しを選ぶ(選択をページの頭に落とさない)", async () => {
+    const heading = await focusScroller();
+    noticeGoes();
+    await expect.poll(() => document.activeElement).toBe(heading);
+  });
+
+  it("スクロールする所を選んでいる印は、文字の色の 2px の線を、内側に出す(窓の端で切れないように)", async () => {
+    await focusScroller();
+    const { outlineWidth, outlineStyle, outlineColor, outlineOffset, color } =
+      getComputedStyle(scroller());
+    expect([outlineWidth, outlineStyle, outlineColor]).toEqual(["2px", "solid", color]);
+    expect(outlineOffset).toBe("-2px");
+  });
+
+  it("知らせが消えたときに、もうほかの所を選んでいれば、見出しを選ばない", async () => {
+    await focusScroller();
+    noticeGoes();
+    flushSync();
+    const elsewhere = focusStandIn();
+    await quietPeriod();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("まだスクロールできるのに選択が外れただけなら(窓から離れた等)、見出しは選ばない", async () => {
+    // 窓から離れる代わりに、選択をページに落とす
+    allowFocusLoss();
+    await focusScroller();
+    scroller().blur();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it.each([
+    ["「元に戻す」を選んでいるときに画面が古くなったら", { pending: 1 }, true],
+    ["ほかの赤の知らせが、枠を残して、画面が古い知らせに替わったら", { saveFailed: true }, false],
+  ])("%s、更新ボタンを見える所に出す", async (_, before, trashed) => {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: ROOM });
+    if (trashed) fakeMemos.justTrashed = "x";
+    Object.assign(fakeSyncStatus, before);
+    await render(NoticesWithSpace);
+    if (!trashed) typedMemoGoes();
+    await expect.element(trashed ? undoButton : closeButton).toBeVisible();
+    fakeSyncStatus.outdated = true;
+    const updateButton = page.getByRole("button", { name: "更新する" });
+    await expect.element(updateButton).toBeInTheDocument();
+    await quietPeriod();
+    await animationsDone(document.body);
+    expectInView(updateButton.element());
+  });
+
+  it("画面が古くなり、止めた所から知らせの文を選んでも、文の終わりの更新ボタンが見える", async () => {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: ROOM });
+    await render(NoticesWithSpace);
+    const stopped = document.body.appendChild(document.createElement("div"));
+    onTestFinished(() => stopped.remove());
+    const field = stopped.appendChild(document.createElement("textarea"));
+    field.focus();
+    stopped.inert = true;
+    Object.assign(fakeSyncStatus, { outdated: true, pending: 1 });
+    const text = page.getByText(/^新しいバージョン/);
+    await expect.element(text).toHaveFocus();
+    await animationsDone(document.body);
+    expectInView(page.getByRole("button", { name: "更新する" }).element());
+    expectCutAbove(noticeBox(text.element()));
+  });
+
+  // ボタンのない知らせだけなら、ブラウザは、スクロールする所を Tab で止める(矢印キーで動かせるように)
+  it.each([
+    ["見えている間は、スクロールする所を Tab で選べる", false],
+    ["サイドバーの裏に隠れている間は、スクロールする所も Tab で選ばない", true],
+  ])("%s", async (_, actionsCovered) => {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 200 });
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
+    await render(Notices, { actionsCovered });
+    await expect.element(syncNotice).toBeVisible();
+    await userEvent.tab();
+    expect(document.activeElement!.matches("[data-notices]")).toBe(!actionsCovered);
+  });
+
+  it("上に、本文2行分(3rem)を残す。余白も、そこまでにする(書いている行・選んだ所が、知らせの上に見えるように)", async () => {
+    await showTooMany();
+    expect(scroller().getBoundingClientRect().top).toBe(2 * 48);
+    await expect.poll(space).toBe(innerHeight - 2 * 48);
+  });
+});
+
+it("スクロールバーは出さない(つかんでも、囲みは押す・払うを受けず、後ろのページの文字を選んでしまうため)", async () => {
+  await render(NoticesWithSpace);
+  expect(getComputedStyle(scroller()).scrollbarWidth).toBe("none");
+});
+
+it("2本指で拡大して読んでいるときに出ても、見ている所を動かさない", async () => {
+  await emulateTouchScreen();
+  await render(NoticesWithSpace);
+  const zoom = (pageScaleFactor: number) =>
+    chromium().send("Emulation.setPageScaleFactor", { pageScaleFactor });
+  onTestFinished(async () => void (await zoom(1)));
+  await zoom(2);
+  // 拡大されるのは、テストを入れた枠(iframe)ではなく、一番外の画面
+  const view = window.top!.visualViewport!;
+  await expect.poll(() => view.scale).toBe(2);
+  const place = () => [view.pageLeft, view.pageTop];
+  const before = place();
+  announce("メモを戻しました。", { onScreen: true });
+  await expect.element(result).toBeInTheDocument();
+  await quietPeriod();
+  expect(place()).toEqual(before);
+});
+
+it("知らせは、左右の真ん中に出す(一覧の列と真ん中がそろう)", async () => {
+  await setViewport(WIDE);
+  bothDue();
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  const { left, right } = stack().getBoundingClientRect();
+  expect(left).toBeGreaterThan(0);
+  expect(left).toBeCloseTo(WIDE.width - right, 0);
+});
+
+it.each([
+  ["知らせがないとき", () => {}],
+  ["知らせが収まるとき", bothDue],
+])("%sは、スクロールするものがない(ホイールをページに渡す)", async (_, show) => {
+  show();
+  await render(NoticesWithSpace);
+  // 読み上げだけに伝える囲みは、見えないが、知らせの上に少しはみ出す
+  announce("カテゴリを削除しました。");
+  await expect.element(page.getByText("カテゴリを削除しました。")).toBeInTheDocument();
+  await expect.poll(() => undoButton.query() !== null).toBe(fakeMemos.justTrashed !== null);
+  await animationsDone(document.body);
+  expect(scroller().scrollHeight).toBe(scroller().clientHeight);
+});
+
+it("知らせの左右では、後ろのページを押せる", async () => {
+  bothDue();
+  await render(NoticesWithSpace);
+  await expect.element(undoButton).toBeVisible();
+  await animationsDone(document.body);
+  const { top, left } = noticeBox(undoButton.element()).getBoundingClientRect();
+  const beside = document.elementFromPoint(left - 5, top + 5);
+  expect(scroller().contains(beside)).toBe(false);
 });
 
 // 重ねて出す層の見た目(枠の線・角・影・背景)。設定のメニューと比べる
