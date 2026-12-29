@@ -18,6 +18,7 @@ type Stored = Held & {
   images: IDBValidKey[];
   seqs: number[];
   drafts: unknown[];
+  unsaved: unknown[];
 };
 
 // 端末に保存されているもの。画像は、中身を除いて ID と大きさだけ。
@@ -33,7 +34,8 @@ export const stored = (tab: Page): Promise<Stored | null> =>
     if (!(await indexedDB.databases()).some(({ name }) => name === "meep")) return null;
     const db = await done(indexedDB.open("meep"));
     const store = (name: string) => db.transaction(name).objectStore(name);
-    // 受け取った番号(memosSeq・categoriesSeq)と、初めての受け取りの途中の印(memosMore)と、書く欄の書きかけが、同じ入れ物に入っている
+    // 受け取った番号(memosSeq・categoriesSeq)と、初めての受け取りの途中の印(memosMore)と、書く欄の書きかけと、
+    // 保存し終えたと分かっていない文字が、同じ入れ物に入っている
     // (間に書かれて、鍵と中身がずれないように、1つのトランザクションで読む)
     const metaStore = store("meta");
     const [metaKeys, meta] = await Promise.all([
@@ -46,7 +48,8 @@ export const stored = (tab: Page): Promise<Stored | null> =>
       outbox: await done(store("outbox").getAll()),
       images: await done(store("images").getAllKeys()),
       seqs: meta.filter((_, i) => String(metaKeys[i]).endsWith("Seq")) as number[],
-      drafts: meta.filter((value) => typeof value !== "number"),
+      drafts: meta.filter((_, i) => String(metaKeys[i]).startsWith("draft:")),
+      unsaved: meta.filter((_, i) => String(metaKeys[i]).startsWith("unsaved:")),
     };
     db.close();
     return result;

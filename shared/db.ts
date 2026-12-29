@@ -76,6 +76,9 @@ export type StoredDraft = {
 // 書きかけに付けた画像の、中身も合わせたもの
 export type DraftImage = MemoImage & Readonly<Record<ImageKind, Blob>>;
 
+// 打った文字のうち、置き場所(memos・categories)に書き終えたと分かっていないもの(メモの本文か、カテゴリの名前)。keepUnsaved を参照
+export type Unsaved = { store: SyncedStore; id: string; text: string; updatedAt: number };
+
 interface MeepDB extends DBSchema {
   memos: {
     key: string;
@@ -93,14 +96,15 @@ interface MeepDB extends DBSchema {
     key: string;
     value: OutboxEntry;
   };
-  // 同期の状態と、書きかけ。
+  // 同期の状態と、書きかけと、書き終えたと分かっていない文字(Unsaved)。
   // 同期の状態は、サーバからどの番号まで受け取ったか(数)を、メモ・カテゴリごとに持つ(受け取る API が別のため)。
   // 初めての受け取りの途中で、続きがまだ残っている間は、その印(1)も持つ。
-  // 書きかけは、置き場所を足すと版が上がって端末のデータが全部消えるため、ここに置く。
-  // 書きかけを知らない古い版は、同期の状態だけを名前で読むため、並んでいても困らない
+  // ほかの2つは、置き場所を足すと版が上がって端末のデータが全部消えるため、ここに置く。
+  // それらを知らない古い版は、知っているものだけを名前で読むため、並んでいても困らない
+  // (Unsaved を知らない版と並んで動く間・その版に戻した間だけは、その版が新しい本文を書いても Unsaved が消えず、残した古い文字が後から重なりうる)
   meta: {
-    key: SeqKey | MoreKey | DraftKey;
-    value: number | StoredDraft;
+    key: SeqKey | MoreKey | DraftKey | UnsavedKey;
+    value: number | StoredDraft | Unsaved;
   };
 }
 
@@ -111,6 +115,15 @@ type DraftKey = `draft:${string}`;
 function draftKey(id: string): DraftKey {
   return `draft:${id}`;
 }
+
+// ID は、メモとカテゴリで重ならない
+type UnsavedKey = `unsaved:${string}`;
+
+function unsavedKey(id: string): UnsavedKey {
+  return `unsaved:${id}`;
+}
+
+const unsavedKeys = () => IDBKeyRange.bound(unsavedKey(""), unsavedKey("\uffff"));
 
 // 受け取った変更のうち、端末に反映したもの
 export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
@@ -306,6 +319,7 @@ export async function hasReceived(store: SyncedStore): Promise<boolean> {
 // - 削除されたメモは消す。送信待ちに手元の編集があっても消す(削除を優先する)。付いていた画像も端末から消す
 // - 送信待ちにあるメモは上書きしない(まだ送っていない手元の変更を優先する。送れば、変えた項目は後から届いた方として勝つ)
 // - 上書きしたメモから外れた画像(ほかの端末で外した)は、端末から消す
+// - 違う本文を受け取ったメモの Unsaved は、本文を送信待ちにしていなければ消す(keepUnsaved)
 // more は、続きがまだ残っているか(hasReceived のために覚える)
 export function applyRemoteMemos(
   remote: RemoteMemo[],
@@ -341,21 +355,40 @@ async function applyRemoteTo<S extends SyncedStore>(
     await dropRemovedImages(cleanup, current?.images ?? [], next);
   };
 
+  const meta = tx.objectStore("meta");
   const write = async () => {
+    // ほとんどいつも空のため、先に1度だけ調べる(初めての受け取りでは、数千件が届く)
+    const unsaved = new Set(await meta.getAllKeys(unsavedKeys()));
+    const dropOldUnsaved = async (next: Synced[S]) => {
+      if (!unsaved.has(unsavedKey(next.id))) return;
+      const current = (await store.get(next.id)) as Synced[S] | undefined;
+      if (current && textOf(storeName, current) !== textOf(storeName, next))
+        await dropUnsaved(meta, next.id);
+    };
     for (const { deletedAt, ...rest } of remote) {
       // deletedAt を外した残りが、端末に入れる形
       const item = rest as unknown as Synced[S];
       if (deletedAt !== null) {
         await dropImages(item.id, []);
-        await Promise.all([store.delete(item.id), outbox.delete(item.id)]);
+        await Promise.all([
+          store.delete(item.id),
+          outbox.delete(item.id),
+          // 残すと、サインアウトが、送れていないものとして数える
+          dropUnsaved(meta, item.id),
+        ]);
         applied.deleted.push(item.id);
-      } else if (!(await outbox.get(item.id))) {
+        continue;
+      }
+      const entry = await outbox.get(item.id);
+      // 本文を送っていない変更があるメモは、本文も手元のものを優先する(ほかの項目だけなら、受け取った新しい本文を、残した文字で戻さない)
+      const textWaits = entry?.op === "patch" ? entry.changed.includes("body") : entry;
+      if (!textWaits) await dropOldUnsaved(item);
+      if (!entry) {
         await dropImages(item.id, (item as Memo).images);
         await store.put(item);
         applied.saved.push(item);
       }
     }
-    const meta = tx.objectStore("meta");
     // 印は、初めての受け取りの途中だけに付ける(一度でも受け取り終えた端末は、後の受け取りが途中で切れても、受け取ったことがあるまま)
     if (!more) await meta.delete(`${storeName}More`);
     else if ((await meta.get(`${storeName}Seq`)) === undefined)
@@ -430,7 +463,7 @@ export const onQueued = queuedListeners.add;
 const writeFailedListeners = listeners<[OutboxStore]>();
 export const onWriteFailed = writeFailedListeners.add;
 
-// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち・書きかけ(追加したら消すため)
+// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち・meta(書きかけは追加したら、Unsaved は書いたら・消したら消すため)
 type WriteStores<S extends OutboxStore> = (S | "images" | "outbox" | "meta")[];
 type Store<S extends OutboxStore> = IDBPObjectStore<MeepDB, WriteStores<S>, S, "readwrite">;
 
@@ -470,6 +503,18 @@ async function getDraft<T extends StoreNames<MeepDB>[]>(
   id: string,
 ): Promise<StoredDraft | undefined> {
   return (await meta.get(draftKey(id))) as StoredDraft | undefined;
+}
+
+function dropUnsaved<T extends StoreNames<MeepDB>[]>(
+  meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
+  id: string,
+): Promise<void> {
+  return meta.delete(unsavedKey(id));
+}
+
+// Unsaved に入れる文字
+function textOf<S extends SyncedStore>(store: S, row: Synced[S]): string {
+  return store === "memos" ? (row as Memo).body : (row as Category).name;
 }
 
 // 書きかけを、付けた画像と一緒に消す。なければ何もしない
@@ -636,6 +681,8 @@ export function putMemo(
     "memos",
     memo.id,
     async (memos, cleanup) => {
+      // 消された後でも消す(残すと、サインアウトが、送れていないものとして数える)
+      if (fields.includes("body")) await dropUnsaved(cleanup.meta, memo.id);
       const before = await memos.get(memo.id);
       if (!before && MEMO_FIELDS.some((field) => !fields.includes(field))) return null;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
@@ -665,6 +712,7 @@ export async function deleteMemo(id: string): Promise<boolean> {
       await dropRemovedImages(cleanup, (await memos.get(id))?.images ?? [], []);
       await memos.delete(id);
       await dropDraft(cleanup, id);
+      await dropUnsaved(cleanup.meta, id);
       return true;
     },
     () => ({ store: "memos", op: "delete" }),
@@ -682,7 +730,8 @@ export async function putCategory(
   const written = await writeWithOutbox(
     "categories",
     category.id,
-    async (categories) => {
+    async (categories, { meta }) => {
+      await dropUnsaved(meta, category.id);
       if (!isNew && !(await categories.getKey(category.id))) return false;
       await categories.put(category);
       return true;
@@ -698,13 +747,104 @@ export async function deleteCategory(id: string): Promise<boolean> {
   const written = await writeWithOutbox(
     "categories",
     id,
-    async (categories) => {
+    async (categories, { meta }) => {
       await categories.delete(id);
+      await dropUnsaved(meta, id);
       return true;
     },
     () => ({ store: "categories", op: "delete" }),
   );
   return written === true;
+}
+
+// 打った文字を、読まずに書き、すぐ締め切る(commit)。画面がなくなる直前に始めても残るように。
+// ふつうの保存は、先に今の行を読むため、その返事を待つ間に画面がなくなると残らない。読まずに行ごと書くと、
+// ほかで消した・戻した・直したメモを、このタブの古い行で上書きしてしまうため、文字だけを別に置き、次に開いたときに今の行に重ねる(takeUpUnsaved)。
+// いつ消すかの決まりは、docs/ARCHITECTURE.md の Client data and sync(受け取った行の本文が同じままなら、変えていないため残す)。
+// 同じ画面の meta のトランザクションが先に動いていると、待つ間に画面がなくなり、残らない。そのため、保存を始めるより前に呼ぶ。
+// Chromium では、30秒より長く何も書いていないと、空き容量を調べ直す間に画面がなくなり、残らないことが多い(2026-12-28 に、35秒空けて
+// 読み込み直すと、残ったのは14回中2回。25秒なら14回とも残った)。そのため、打ち始めにも書いておく
+export function keepUnsaved(unsaved: Unsaved): void {
+  // 譲った後は、書けないのが当たり前のため、失敗を出さない
+  if (yielded) return;
+  // connection() と違い、画像を読み終えるのは待たない(待つ間に画面がなくなるため。先に頼んだ保存が後から動いて
+  // これを消しても、画面があれば、続きは次の保存が書く)
+  void db
+    .then(async (db) => {
+      const tx = db.transaction("meta", "readwrite");
+      const put = tx.store.put(unsaved, unsavedKey(unsaved.id));
+      tx.commit();
+      await Promise.all([put, tx.done]);
+    })
+    .catch((error: unknown) => console.error(error));
+}
+
+export async function getUnsaved(): Promise<Unsaved[]> {
+  return (await (await connection()).getAll("meta", unsavedKeys())) as Unsaved[];
+}
+
+// 画面がなくなって残った文字を、今の行に重ねて保存し、送信待ちに積む。行がもうなければ捨てる。返すのは、行が変わったものの ID。
+// typedAfter より後に打ったものだけにする(省くと全部)。except は、重ねずに残すものの ID
+export async function takeUpUnsaved(
+  store: SyncedStore,
+  { typedAfter = 0, except }: { typedAfter?: number; except?: ReadonlySet<string> } = {},
+): Promise<string[]> {
+  const ids = (await getUnsaved())
+    .filter((item) => item.store === store && item.updatedAt > typedAfter && !except?.has(item.id))
+    .map(({ id }) => id);
+  const changed = await Promise.all(
+    ids.map((id) => (store === "memos" ? takeUpBody(id) : takeUpName(id))),
+  );
+  return ids.filter((_, i) => changed[i]);
+}
+
+function takeUpBody(id: string): Promise<boolean | undefined> {
+  return writeWithOutbox(
+    "memos",
+    id,
+    (memos, { meta }) =>
+      takeUpText(meta, id, async ({ text, updatedAt }) => {
+        const memo = await memos.get(id);
+        if (!memo || memo.body === text) return false;
+        await memos.put({ ...memo, body: text, updatedAt: Math.max(memo.updatedAt, updatedAt) });
+        return true;
+      }),
+    (changed, current) =>
+      changed
+        ? { store: "memos", op: "patch", ...mergeChange(current, ["body", "updatedAt"]) }
+        : undefined,
+  );
+}
+
+function takeUpName(id: string): Promise<boolean | undefined> {
+  return writeWithOutbox(
+    "categories",
+    id,
+    (categories, { meta }) =>
+      takeUpText(meta, id, async ({ text, updatedAt }) => {
+        const category = await categories.get(id);
+        if (!category || category.name === text) return false;
+        await categories.put({
+          ...category,
+          name: text,
+          updatedAt: Math.max(category.updatedAt, updatedAt),
+        });
+        return true;
+      }),
+    (changed) => (changed ? { store: "categories", op: "put" } : undefined),
+  );
+}
+
+// 残った文字を読み、行に重ね(write)、消す。もうなければ(ほかのタブが先に重ねた等)、何もしない
+async function takeUpText<T extends StoreNames<MeepDB>[]>(
+  meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
+  id: string,
+  write: (unsaved: Unsaved) => Promise<boolean>,
+): Promise<boolean> {
+  const unsaved = (await meta.get(unsavedKey(id))) as Unsaved | undefined;
+  if (!unsaved) return false;
+  await dropUnsaved(meta, id);
+  return write(unsaved);
 }
 
 // 書き込む前に、画像の中身を読み始める。後から呼んだ読み書き(メモの追加・書きかけの削除等)が、読む間に先に動かないようにする

@@ -73,7 +73,7 @@ In the headless shell, the app logs `Background Sync is disabled` when a tab goe
 $ node .claude/skills/audit-sync/scripts/leave-while-typing.ts <port> [<browser>]
 ```
 
-The ways differ in what is still saved, and so do browsers and runs: the headless shell keeps the text less often than a full Chromium. Run it in both, with the path of a [full Chromium](../audit/running-the-app.md#drive-it-with-a-script) as `<browser>`, before you say how often something is lost; 15 runs that lose nothing don't prove that nothing can be. It types only a few letters: to see how much can go at most, type longer without a pause in a script of your own. Try what else the page saves as it goes too (search `src/` for `pagehide`).
+The ways differ in what is still saved, and so do browsers and runs. Run it in the headless shell and in a full Chromium, with [its path](../audit/running-the-app.md#drive-it-with-a-script) as `<browser>`, before you say how often something is lost; 15 runs that lose nothing don't prove that nothing can be. It types only a few letters: to see how much can go at most, type longer without a pause in a script of your own. Try what else the page saves as it goes too (search `src/` for `pagehide`).
 
 ## An old version
 

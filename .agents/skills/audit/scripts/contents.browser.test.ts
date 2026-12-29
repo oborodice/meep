@@ -57,6 +57,8 @@ it("端末にあるものを、画像は鍵だけにして返す", async () => {
     opening.addEventListener("upgradeneeded", () => {
       for (const name of ["memos", "categories", "outbox", "images", "meta"])
         opening.result.createObjectStore(name).put({ from: name }, `${name}の鍵`);
+      opening.transaction!.objectStore("meta").put({ from: "draft" }, "draft:a");
+      opening.transaction!.objectStore("meta").put({ from: "unsaved" }, "unsaved:a");
       opening.transaction!.objectStore("meta").put(3, "memosSeq");
       opening.transaction!.objectStore("meta").put(1, "memosMore");
     });
@@ -69,7 +71,8 @@ it("端末にあるものを、画像は鍵だけにして返す", async () => {
     outbox: [{ from: "outbox" }],
     images: ["imagesの鍵"],
     seqs: [3],
-    drafts: [{ from: "meta" }],
+    drafts: [{ from: "draft" }],
+    unsaved: [{ from: "unsaved" }],
   });
 });
 

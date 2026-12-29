@@ -48,6 +48,12 @@ export function connectOtherTabs<T extends { id: string }>(
     // 端末に書いてから時間のたった変更を、このタブに出す。ほかのタブからの知らせと同じく、端末から読み直して出す
     // (書いた後に、どこかのタブで直していることがあるため)。出し終えたら解決し、読めなければ失敗する
     show,
+    // 画面の操作によらずに端末の行を変えたとき(takeUpUnsaved)。このタブに出し、ほかのタブにも知らせる
+    async showEverywhere(saved: string[]): Promise<void> {
+      if (saved.length === 0) return;
+      notify({ saved, deleted: [] });
+      await show({ saved, deleted: [] });
+    },
     // 端末に書き込み終えたら知らせる。書けなかったら知らせない(知らせを受けたタブは、端末にない行を消えたものとして
     // 画面から外すため、端末に残っているものが消えて見える)
     notifyIfWritten(writing: Promise<boolean>, notice: Notice): Promise<boolean> {

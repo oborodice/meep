@@ -277,6 +277,7 @@ async function receive(): Promise<boolean> {
   try {
     await sending;
     if (!(await receivePages())) return false;
+    await takeUpUnsaved();
     syncStatus.received();
     // 受け取れたなら、読めなかった画像も読めるかもしれない(ほかの端末から届いた・オンラインに戻った・サインインし直した)
     if (retryImagesOnPull) {
@@ -290,6 +291,17 @@ async function receive(): Promise<boolean> {
       syncStatus.setReceiveFailing(true);
     }
     return false;
+  }
+}
+
+// 閉じたタブが保存し終えずに残した文字を、受け取り終えた後に重ねる(take-up-just-typed.ts)。受け取れない間は、残しておく
+// (重ねて送ると、ほかの端末で直した新しい文字を戻すかもしれないため)
+async function takeUpUnsaved(): Promise<void> {
+  try {
+    await Promise.all([categories.takeUpUnsaved(), memos.takeUpUnsaved()]);
+  } catch (error) {
+    // 残した文字は端末にあるため、次に受け取った後に重ねる
+    console.error(error);
   }
 }
 

@@ -8,6 +8,7 @@ import {
 } from "#shared/db";
 import { categories } from "../categories/categories.svelte";
 import { cancelRetry, writeWithRetry } from "../storage/retry-write";
+import { heldIds } from "../storage/shared-locks";
 import { Draft } from "./draft.svelte";
 
 // 書く欄の書きかけ。画面を移っても、読み込み直しても(更新・ブラウザが落ちた等)なくさないように、このタブで持ち、端末にも残す。
@@ -90,9 +91,8 @@ function keep(draft: Draft): void {
 async function abandoned(): Promise<StoredDraft[]> {
   const all = await getDrafts();
   if (all.length === 0) return [];
-  const { held = [] } = await navigator.locks.query();
-  const locks = new Set(held.map(({ name }) => name));
-  return all.filter((draft) => draft.owner !== owner && !locks.has(TAB_LOCK + draft.owner));
+  const openTabs = await heldIds(TAB_LOCK);
+  return all.filter((draft) => draft.owner !== owner && !openTabs.has(draft.owner));
 }
 
 // このタブの書きかけから、その画面に出すものを選び、その画面のものにする(カテゴリが消えて移ってきたものは、ここで未分類になる)。

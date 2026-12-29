@@ -109,6 +109,8 @@ export async function failWrites(tab: Page): Promise<() => Promise<void>> {
     const put = (window.realPut ??= IDBObjectStore.prototype.put);
     IDBObjectStore.prototype.put = function (...args) {
       const request = put.apply(this, args);
+      // 書いてすぐ締め切る(commit)書き込みも、取り消せるように(締め切った後は、abort が投げる)
+      this.transaction.commit = () => {};
       request.addEventListener("success", () => this.transaction.abort());
       return request;
     };

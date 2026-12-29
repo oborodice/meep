@@ -54,7 +54,7 @@ A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is 
 
 ## Another tab
 
-Two tabs of one device share the storage, the locks and the sign-in, but each has its own lists. `src/lib/sync/other-tabs.ts`, `src/lib/storage/edit-locks.ts`, `src/lib/auth/session.svelte.ts`.
+Two tabs of one device share the storage, the locks and the sign-in, but each has its own lists. `src/lib/sync/other-tabs.ts`, `src/lib/storage/{edit,card,shared}-locks.ts`, `src/lib/auth/session.svelte.ts`.
 
 - **T1**: Each operation in one tab shows in the other without a reload, and so does what the other one received: text, images, the trash, categories, the marks and notices about sending.
 - **T2**: Both tabs change the same memo or category within the time before saving. Different fields both stay. For the same field the last one wins in both tabs and in the storage, and text that someone is typing isn't replaced under the cursor.

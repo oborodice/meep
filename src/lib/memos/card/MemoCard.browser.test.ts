@@ -39,6 +39,7 @@ vi.mock("../memos.svelte", () => ({
     updateBody: vi.fn(),
     moveToTrash: vi.fn(),
     deleteForever: vi.fn(),
+    useCard: vi.fn(),
     imageCount: vi.fn(),
     addImages: vi.fn(() => 0),
     removeImage: vi.fn(),
@@ -196,6 +197,20 @@ describe("カードの空いた所を押す", () => {
     await userEvent.click(deleteButton);
     await expect.element(input).not.toHaveFocus();
   });
+});
+
+it("カードを選んでいる間、そのカードを使っていることを伝える", async () => {
+  const release = vi.fn();
+  vi.mocked(memos.useCard).mockReturnValue(release);
+  onTestFinished(() => void vi.mocked(memos.useCard).mockReset());
+  await shown("本文");
+  expect(memos.useCard).not.toHaveBeenCalled();
+  await userEvent.click(input);
+  await userEvent.type(input, "あい");
+  expect(memos.useCard).toHaveBeenCalledExactlyOnceWith(ID);
+  expect(release).not.toHaveBeenCalled();
+  await leave();
+  expect(release).toHaveBeenCalledOnce();
 });
 
 describe("空にしたとき", () => {

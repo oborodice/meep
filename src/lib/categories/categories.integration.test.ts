@@ -5,6 +5,7 @@ import { silenceErrors } from "#shared/test/console";
 import { memo } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
+import { whenReadingAll } from "../../test/when-reading-all";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 
 // 作った・変えた時刻(Date.now)。偽の時計で、この時刻から始める
@@ -27,6 +28,7 @@ async function load() {
     ...(await import("./categories.svelte")),
     ...(await import("../memos/memos.svelte")),
     ...(await import("../storage/retry-write")),
+    ...(await import("../storage/take-up-just-typed")),
     ...(await import("#shared/db")),
     ...(await import("../../test/watch.svelte")),
     helpers: await import("#shared/test/memos"),
@@ -220,6 +222,50 @@ describe("名前を変える", () => {
     expect(await getCategory("b")).toEqual(renamed);
     expect(await getOutbox()).toEqual([helpers.entry("b", "put", "categories")]);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
+  });
+
+  it("保存し終える前に画面がなくなっても、次に開いたときに、その名前で出て、送信待ちに積む。ほかのタブにも知らせる", async () => {
+    const { categories, helpers } = await loadThree();
+    silenceErrors();
+    // 名前だけを先に残す書き込みは、見送られる(保存が終わらなかったことになる)
+    helpers.failNextWrite();
+    categories.rename("b", "新しい名前");
+    await idle();
+
+    vi.resetModules();
+    const next = await load();
+    await next.categories.load();
+    const renamed = category("b", "新しい名前", { position: 1, updatedAt: NOW });
+    expect(next.categories.get("b")).toEqual(renamed);
+    expect(await next.getCategory("b")).toEqual(renamed);
+    expect(await next.getOutbox()).toEqual([next.helpers.entry("b", "put", "categories")]);
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
+  });
+
+  it("閉じたタブが残した名前を、頼まれたときに一覧に出し(takeUpUnsaved)、ほかのタブにも知らせる", async () => {
+    const { categories, keepUnsaved } = await loadThree();
+    keepUnsaved({ store: "categories", id: "b", text: "新しい名前", updatedAt: NOW });
+    await categories.takeUpUnsaved();
+    expect(categories.get("b")?.name).toBe("新しい名前");
+    expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
+  });
+
+  it("読み終える前に、同じカテゴリを受け取って一覧に出していても、残した名前を出す", async () => {
+    const { categories, categoryHelpers, keepUnsaved } = await load();
+    await categoryHelpers.saveCategorySent(category("b"));
+    keepUnsaved({ store: "categories", id: "b", text: "残した名前", updatedAt: NOW });
+    categories.applyReceived({ saved: [category("b")], deleted: [] });
+    await categories.load();
+    expect(categories.get("b")?.name).toBe("残した名前");
+  });
+
+  it("時間がたっていれば、読み込んだときには重ねない(ほかの端末で変えているかもしれないため)", async () => {
+    const { categories, categoryHelpers, keepUnsaved, JUST_TYPED_MS } = await load();
+    await categoryHelpers.saveCategorySent(category("b"));
+    const updatedAt = NOW - JUST_TYPED_MS;
+    keepUnsaved({ store: "categories", id: "b", text: "前に残した名前", updatedAt });
+    await categories.load();
+    expect(categories.get("b")?.name).toBe("b");
   });
 
   it("端末に保存できなければ、ほかのタブに知らせない", async () => {
@@ -484,10 +530,13 @@ describe("ほかでの削除・受け取りと重なったとき", () => {
   it("読み込んでいる間に消されて一覧に戻ったカテゴリは、名前を変えても端末に書き戻さず、一覧から外す", async () => {
     const { categories, getCategory, getOutbox, helpers, categoryHelpers } = await load();
     await categoryHelpers.saveCategorySent(category("b"));
-    const loading = categories.load();
-    const deleting = categoryHelpers.removeCategory("b");
-    categories.applyOutsideChanges({ saved: [], deleted: ["b"] });
-    await Promise.all([loading, deleting]);
+    let deleting: Promise<unknown> | undefined;
+    whenReadingAll("categories", () => {
+      deleting = categoryHelpers.removeCategory("b");
+      categories.applyOutsideChanges({ saved: [], deleted: ["b"] });
+    });
+    await categories.load();
+    await deleting;
     expect(ids(categories.list)).toEqual(["b"]);
 
     categories.rename("b", "新しい名前");

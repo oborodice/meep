@@ -541,7 +541,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [
           ...STORES,
           "src/lib/sync/other-tabs.ts",
-          "src/lib/storage/edit-locks.ts",
+          "src/lib/storage/{edit,card,shared}-locks.ts",
           "src/lib/auth/{session.svelte,sign-out}.ts",
         ],
       },

@@ -35,6 +35,7 @@ export const fakeMemos = $state({
   holdUndo: vi.fn(),
   releaseUndo: vi.fn(),
   deleteForever: vi.fn(),
+  useCard: vi.fn(),
 } satisfies Partial<typeof memos>);
 
 // 始めの状態(メモなし・ゴミ箱は空・取り消しなし・読み終えた・受け取り終えた)に戻す。前のテストで変えた値・仕込んだ動きを残さないため
