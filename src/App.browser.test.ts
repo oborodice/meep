@@ -37,6 +37,7 @@ import { overlaps } from "./test/overlaps";
 import { pressArea } from "./test/press-area";
 import { centerOf } from "./test/point";
 import { DOUBLE_CLICK_MS, HOLD_MS, ON_PURPOSE_MS, pressAt } from "./test/press-at";
+import { setBrowserTextSize } from "./test/text-size";
 import { emulateTouchScreen, fakeTouchPointer } from "./test/touch";
 
 // 中の部品は本物を組み込み、部品が読み込むアプリの部分を置き換える。値を変えると画面に伝わる置き換えは、
@@ -1187,6 +1188,58 @@ it.each([
     expect(Math.abs(above - below)).toBeLessThan(40);
   },
 );
+
+describe("上の列で、画面の名前とボタンを並べる", () => {
+  const title = page.getByRole("heading", { level: 1 });
+
+  // 上の列のボタンと画面の名前の位置。名前は、切れていれば押せる(PageTitle)ため、切れていないことも確かめる
+  function places() {
+    expect(title.getByRole("button").query()).toBeNull();
+    const [menu, sync, settings, name] = [menuButton, syncButton, settingsButton, title].map(
+      (item) => item.element().getBoundingClientRect(),
+    );
+    return { menu, sync, settings, name };
+  }
+
+  // 320px: スマホの最も狭い幅。559px: 名前を分ける最も広い幅(ボタンの右に、名前が入るだけ空いている)
+  it.each([320, 559])(
+    "指で触る端末(スマホ)で、文字の大きさが2倍で幅 %dpx なら、ボタンは1行のまま画面に収まり、名前はそのすぐ下に、切れずに出る",
+    async (width) => {
+      await setBrowserTextSize(32);
+      await setViewport({ width, height: 568 });
+      await emulateTouchScreen();
+      await render(App);
+      await expect.element(title).toHaveTextContent("全てのメモ");
+      const { menu, sync, settings, name } = places();
+      expect(menu.left).toBeGreaterThanOrEqual(0);
+      expect(sync.left).toBeGreaterThan(menu.right);
+      expect(settings.left).toBeGreaterThan(sync.right);
+      expect(settings.right).toBeLessThanOrEqual(width);
+      expect([sync.top, settings.top]).toEqual([menu.top, menu.top]);
+      expect(name.top).toBe(menu.bottom);
+      expect(document.documentElement.scrollWidth).toBe(width);
+    },
+  );
+
+  // 名前を分ける境目(文字の大きさの17.5倍)のちょうど。ふつうの文字の大きさでは、スマホの幅より狭い
+  it.each([
+    [16, 280],
+    [32, 560],
+  ])(
+    "文字が %dpx なら、幅 %dpx から、名前はボタンの横に、切れずに入る",
+    async (textSize, width) => {
+      await setBrowserTextSize(textSize);
+      await setViewport({ width, height: 568 });
+      await emulateTouchScreen();
+      await render(App);
+      await expect.element(title).toHaveTextContent("全てのメモ");
+      const { menu, sync, name } = places();
+      expect(name.left).toBeGreaterThan(menu.right);
+      expect(name.right).toBeLessThan(sync.left);
+      expect(name.top).toBeLessThan(menu.bottom);
+    },
+  );
+});
 
 describe("メモへ移動(広い画面で、サイドバーを飛ばす)", () => {
   const skip = page.getByRole("link", { name: "メモへ移動" });

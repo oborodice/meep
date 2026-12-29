@@ -208,9 +208,13 @@
 
 <!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように
      (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる)。
-     指で触る端末(スマホ)では、ボタンが大きくなる(IconButton)分、上下の余白を詰め、高さ(56px)を変えない -->
+     指で触る端末(スマホ)では、ボタンが大きくなる(IconButton)分、上下の余白を詰め、高さ(56px)を変えない。
+     窓が文字の大きさに比べて狭ければ(app.css の bar)、画面の名前を、ボタンの下の行に分ける(ボタンの横では、1文字も入らないことがあるため)。
+     そのときは、左右の余白と、右のボタンの間も詰める(文字が 32px のとき、幅 320px のスマホに、ボタン3つがちょうど収まる)。
+     名前がまだないカテゴリでも、名前1行の高さを空けておく(後から名前が出たときに、中身が下へずれないように)。
+     指で触る端末で、切れた名前を押す高さ(PageTitle)までは空けない(その名前が出ると、少しずれる)。いつも空けると、短い名前でも列が高くなり、小さい画面で見えるメモが減るため -->
 <header
-  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2 not-pointer-fine:py-1"
+  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2 not-pointer-fine:py-1 max-bar:flex-wrap max-bar:gap-y-0 max-bar:px-2"
   bind:offsetHeight={headerHeight}
 >
   <!-- Tab で最初に選ぶ所。選んでいる間だけ、上の列のすぐ下(サイドバーの最初の行の上)に重ねて出す(並びをずらさないように。
@@ -243,10 +247,12 @@
     bind:element={wideMenu}
     onfocusout={focusMenuIfHidden}
   />
-  <PageTitle {title} />
+  <div class="min-w-0 max-bar:order-last max-bar:min-h-7 max-bar:w-full">
+    <PageTitle {title} />
+  </div>
   <RouteAnnouncer {title} />
   <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->
-  <div class="ml-auto flex shrink-0 items-center gap-2">
+  <div class="ml-auto flex shrink-0 items-center gap-2 max-bar:gap-1">
     {@render actions()}
   </div>
 </header>
