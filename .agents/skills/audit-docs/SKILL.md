@@ -96,7 +96,7 @@ List these under "For a person", without those that the scope doesn't touch, and
 
 1. **Installing** (W2, W21): on a computer that never had Meep, with a Cloudflare account that has none, follow INSTALL.md from the top to a memo on a phone. Nothing is asked that the text doesn't mention.
 2. **Updating** (W4, W22): update that Meep from the release before to the latest one, as INSTALL.md says.
-3. **Maintaining** (W4): follow the steps for the logs, for a lost device and for a D1 database made anew. Each does what the text says it does.
+3. **Maintaining** (W4): follow the steps for the logs, for a lost device, and for a D1 database set back to an earlier time or made anew. Each does what the text says it does.
 
 ## The references
 

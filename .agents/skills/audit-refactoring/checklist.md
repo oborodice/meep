@@ -128,5 +128,5 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 - **C73**: A route's handler reads as its steps: take the input, act, answer. A query condition that several queries share has a name.
 - **C74**: Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment.
-- **C75**: Each script has the form that CODE.md asks. `run-directly.test.ts` checks only that it starts and refuses an unknown flag.
+- **C75**: Each script has the form that CODE.md asks. `run-directly.test.ts` checks only that it starts, refuses an unknown flag with a usage that names the script, and holds no `node` or `npm run` command for something that doesn't exist.
 - **C76**: In a script, deciding is apart from running commands and printing, so that a test can give it values.

@@ -46,7 +46,7 @@ Reading alone misses much. At the places that matter most, such as those where a
 - Documents: run the commands and examples that changed, word for word, and compare what they do with what the text says.
 - Code: run it with the input that you doubt. When the change means to keep the behavior, run the old and the new side by side.
 
-Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.ts add --at <the diff's second commit> review-<part>` (`review-all` without a part) prints the commit, then the worktree's path, and `… worktrees.ts remove <path>` takes it away at the end. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app.
+Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.ts add --at <the diff's second commit> review-<part>` (`review-all` without a part) prints the commit, then the worktree's path, and `… worktrees.ts remove <path>` takes it away at the end. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app. Build it before you break any code, or break the code in a second worktree: a break that gets into the build looks like a fault of the change.
 
 ## 3. Compare with the decisions
 

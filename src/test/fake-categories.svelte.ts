@@ -6,10 +6,14 @@ import type { categories } from "../lib/categories/categories.svelte";
 import { resetMocks } from "./reset-mocks";
 
 const initial = () => ({
-  // サイドバーに出す並び。テストの中から変える
-  list: [] as Category[],
-  // 端末の保存から読み終えたか・サーバから一度でも受け取ったか。テストの中から変える
-  loaded: true,
+  ...({
+    // サイドバーに出す並び。テストの中から変える
+    list: [] as Category[],
+    // 端末の保存から読み終えたか。テストの中から変える
+    loaded: true as boolean,
+  } satisfies Partial<typeof categories>),
+  // 本物は外に出さない値。
+  // サーバから一度でも受け取ったか。テストの中から変える
   received: true,
   // ほかで消されたカテゴリの数。list から外したことを伝えるテストの中で増やす
   removed: 0,

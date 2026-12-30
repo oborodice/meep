@@ -5,23 +5,24 @@ import type { Memo } from "#shared/memo";
 import type { memos } from "../lib/memos/memos.svelte";
 import { resetMocks } from "./reset-mocks";
 
-const initial = () => ({
-  // 全てのメモ・ゴミ箱に出すメモ。テストの中から変える
-  list: [] as Memo[],
-  trashed: [] as Memo[],
-  // 取り消しを出している、ゴミ箱に入れたメモのID。テストの中から変える
-  justTrashed: null as string | null,
-  // その取り消しが出たら「元に戻す」を選ぶか。テストの中から変える
-  undoTakesFocus: true,
-  // 取り消しを出している、カードで外した画像。テストの中から変える
-  removedImages: null as typeof memos.removedImages,
-  // 端末の保存から読み終えたか。テストの中から変える
-  loaded: true,
-  // サーバのメモを一度でも受け取り終えたか。テストの中から変える
-  received: true,
-  // ほかの端末・タブの変更を、一覧に出した回数。テストの中から変える
-  arrivals: 0,
-});
+const initial = () =>
+  ({
+    // 全てのメモ・ゴミ箱に出すメモ。テストの中から変える
+    list: [] as Memo[],
+    trashed: [] as Memo[],
+    // 取り消しを出している、ゴミ箱に入れたメモのID。テストの中から変える
+    justTrashed: null as string | null,
+    // その取り消しが出たら「元に戻す」を選ぶか。テストの中から変える
+    undoTakesFocus: true as boolean,
+    // 取り消しを出している、カードで外した画像。テストの中から変える
+    removedImages: null as typeof memos.removedImages,
+    // 端末の保存から読み終えたか。テストの中から変える
+    loaded: true as boolean,
+    // サーバのメモを一度でも受け取り終えたか。テストの中から変える
+    received: true as boolean,
+    // ほかの端末・タブの変更を、一覧に出した回数。テストの中から変える
+    arrivals: 0,
+  }) satisfies Partial<typeof memos>;
 
 export const fakeMemos = $state({
   ...initial(),

@@ -52,7 +52,7 @@ These are about the tests in `src/`.
 - `src/test/browser-setup.ts` unmounts what a test rendered before the test file's `afterEach` runs, so leave unmounting out of `afterEach`: a second `unmount()` warns `lifecycle_double_unmount`.
 - Measuring tests use a font size and line height unlike the page defaults (`measuredTextarea`, `measure`) and place the target in a container shaped like the app's, so a missing offset can't pass by chance.
 - Elements that tests create are styled with `style`: classes written only in tests aren't in the CSS.
-- Fakes of a module are typed `satisfies Partial<typeof real>`, so they break when the real one changes.
+- Fakes of a module are typed `satisfies Partial<typeof real>`, so they break when the real one changes. `satisfies` doesn't notice an unknown name inside a spread: put it on the spread object too. It also narrows `false` to that one value: write `false as boolean`, so that tests can set `true`.
 - `toHaveTextContent` matches the whole text; use `toMatchTextContent` for a part.
 - Playwright treats `aria-disabled` buttons as not clickable: press them with `click({ force: true })`, and read `disabled` itself, since `toBeEnabled` and `toBeDisabled` look at `aria-disabled`.
 - Modifier clicks use Shift: on macOS, Control-click becomes a right-click.
@@ -76,7 +76,7 @@ $ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "tr
 - When the string or its replacement starts with `-`, put `--` before the arguments.
 - For several breaks, list them in a JSON file and pass it with `--list`; `--help` shows the file's shape.
 - A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
-- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file.
+- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file. Build nothing in that copy meanwhile: the break would be in the build.
 
 ## Other checks
 
