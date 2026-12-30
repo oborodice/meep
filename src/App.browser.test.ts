@@ -1421,6 +1421,8 @@ describe("ゴミ箱", () => {
 
     it("そこから見せる", async () => {
       fakeRoute.current = ALL;
+      // 並べ終えてから待ち始める(遅い PC では、並べるだけで expect.poll の上限を過ぎ、スクロールする前に1度見ただけで終わるため)
+      await tick();
       await expect.poll(() => topOf(place.id)).toBeCloseTo(place.top, 0);
     });
 
