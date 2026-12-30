@@ -283,6 +283,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: SKILL_PAGES, lines: COMMANDS, items: ["W24", "W26", "W27"] },
     ],
     "What is missing": AUDIT_ONLY,
+    "How it reads": AUDIT_ONLY,
     "Documents against each other": [
       { paths: ["AGENTS.md", "docs/*.md", ...SKILL_PAGES], items: ["W44", "W45"] },
     ],

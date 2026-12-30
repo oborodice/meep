@@ -17,7 +17,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
   - `accessibility`: the keyboard, screen readers, contrast, zoom and motion
   - `architecture`: how files and folders depend on each other, what is written twice, and what releases promised
   - `bugs`: mistakes on one device with a working connection, and in the scripts
-  - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed
+  - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed, and whether it reads well
   - `operations`: deploying, updating and running a Meep, and what its owner can do when something goes wrong
   - `performance`: how long the user waits, and what each request costs, with few and with thousands of memos
   - `refactoring`: code that is hard to read or change within one file or component, and special cases that aren't worth their code

@@ -2,16 +2,12 @@
 
 What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) ask that isn't in the [checklist](checklist.md), and why.
 
-An item is in the checklist when breaking it leads a reader astray, and two people who look would agree that it is broken.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count.
 
-## Asked of a change, not of the whole
+## Can't be asked of text that stands
 
-These are for the one who writes the text and the one who reviews it. In text that stands, breaking them costs a reader nothing that can be shown:
-
-- **Length of sentences, plain wording, American spelling, bullets or prose, code blocks inside ordered lists**.
-- **Size of a section**, whether to split or merge it. A topic that a reader can't find is W34.
-- **The style of headings and tables**. A heading that promises something else than its section holds is W34.
-- **"Fold it into an existing line"**: how to add a line, not a state of the text.
+- **"Nothing lost"**: compares the text before and after a change. What is missing now is W31 to W33.
+- **"Fold it into an existing line"**: how to add a line. Two lines that say the same are W42.
 
 ## Checked by a test
 
@@ -23,9 +19,9 @@ These are for the one who writes the text and the one who reviews it. In text th
 
 ## Left to the others
 
-- **UI text**: `audit-usability`. **Test names**: `audit-tests`.
-- **Comments about the code beside them**: `audit-refactoring`. Those about something elsewhere are W8.
-- **License notices**: `audit-operations`.
+- **UI text**: `audit-usability` (U1 to U14). **Test names**: `audit-tests` (T34, T91).
+- **Comments about the code beside them**: `audit-refactoring` (C40 to C46). Those about something elsewhere are W8.
+- **License notices**: `audit-operations` (K121 to K127).
 - **Commit messages, pull requests, issues and audit records**: they say what was true when they were written, and nobody updates them. Specialists don't read them.
 - **Release notes**: written for each release from the merged pull requests. That INSTALL.md sends its reader there is W22.
 
