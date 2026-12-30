@@ -204,8 +204,11 @@ export const syncStatus = {
   showResult(outcome: SyncOutcome): void {
     if (outcome === "done") {
       failed = null;
-      done.show();
+      // しばらくすると消えるため、モーダルの dialog が閉じるまで待って出す。
+      // サインイン画面に切り替わって閉じたときは、読まれずに消えてよい(サインインし直した後には、古い結果のため)
+      done.showWhenReadable(undefined);
     } else {
+      // 残り、SyncStatus.svelte が読ませ直すため、待たずに出す(待つと、その間に受け取れた後に出ることもある)
       failed = { outcome, offline: !online };
       done.hide();
     }

@@ -11,6 +11,7 @@ import SyncButton from "./SyncButton.svelte";
 import SyncStatus from "./SyncStatus.svelte";
 import { syncStatus, type SyncOutcome } from "./sync-status.svelte";
 import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
+import { openDialog } from "../../test/open-dialog";
 import { quietPeriod } from "../../test/wait";
 import { placement, spinner } from "../../test/placement";
 import { cssColor } from "../../test/color";
@@ -107,6 +108,32 @@ it("できなかった結果は、時間がたっても消さず、もう一度�
   await expectNoResult();
   finish("notReceived");
   await expect.element(result).toHaveTextContent(FAILED);
+});
+
+describe("終わる前に、大きく見る画面等(モーダルの dialog)が開いたとき", () => {
+  // 押した後に dialog を開き、同期を終わらせる
+  async function finishBehindDialog(outcome: SyncOutcome) {
+    const finish = pendingSync();
+    await render(SyncButton);
+    await render(SyncStatus);
+    await button.click();
+    const dialog = openDialog();
+    finish(outcome);
+    await expect.element(button).toHaveAttribute("aria-busy", "false");
+    return dialog;
+  }
+
+  it("できた結果は、閉じてから出す(後ろでは読まれず、しばらくすると消えるため)", async () => {
+    const dialog = await finishBehindDialog("done");
+    expect(syncStatus.result).toBeNull();
+    dialog.close();
+    await expect.element(result).toHaveTextContent("同期しました。");
+  });
+
+  it("できなかった結果は、待たずに出す(残り、閉じたときに読ませ直すため)", async () => {
+    await finishBehindDialog("notReceived");
+    expect(syncStatus.result).toBe("failed");
+  });
 });
 
 // アイコンが回っているか(付けたクラスではなく、動きが本当に動いているかで見る)
