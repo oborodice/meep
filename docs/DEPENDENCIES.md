@@ -1,6 +1,10 @@
 # Dependencies
 
-`package.json` shows what reaches production: libraries shipped in the app, the service worker or the Worker go in `dependencies`, build and dev tools in `devDependencies`. The build puts the license texts of `dependencies`, and of what they depend on, in `/licenses.txt`; a shipped library listed as a dev dependency would go out without its notice. A build tool that adds code of its own to the files that browsers download stays in `devDependencies`, and is listed in `BUILD_TOOLS` in `vite/licenses.ts`. A shipped package can also hold compiled code of others, such as a runtime in its WebAssembly. When that code's license asks for a notice that the package lacks, put the text in `vite/license-texts/` and list the file in `COMPILED_IN` in `vite/licenses.ts`.
+## Where a package goes and its license notice
+
+`package.json` shows what reaches production: libraries shipped in the app, the service worker or the Worker go in `dependencies`, build and dev tools in `devDependencies`. The build puts the license texts of `dependencies`, and of what they depend on, in `/licenses.txt`; a shipped library listed as a dev dependency would go out without its notice. A build tool that adds code of its own to the files that browsers download stays in `devDependencies`, and is listed in `BUILD_TOOLS` in `vite/licenses.ts`.
+
+A shipped package can also hold compiled code of others, such as a runtime in its WebAssembly. When that code's license asks for a notice that the package lacks, put the text in `vite/license-texts/` and list the file in `COMPILED_IN` in `vite/licenses.ts`.
 
 ## Adding a package
 
@@ -19,7 +23,7 @@ Add a package, to either list, only when it meets all of these, and give the rea
 $ node scripts/package-facts.ts <name>
 ```
 
-Add the newest version that has been out as long as the Dependabot cooldown (`cooldown.default-days` in [`.github/dependabot.yml`](../.github/dependabot.yml)), so a new package waits as long as an update would; only a security fix may be newer. `package-facts.ts` prints that version. Pin it exactly: npm saves the exact version (`save-exact` in [`.npmrc`](../.npmrc)), and a GitHub Action is pinned to the commit SHA of that release.
+Add the newest version that has been out as long as the Dependabot cooldown (`cooldown.default-days` in [`.github/dependabot.yml`](../.github/dependabot.yml)), so a new package waits as long as an update would; only a security fix may be newer. `package-facts.ts` prints that version. Pin it exactly: npm saves the exact version (`save-exact` in [`.npmrc`](../.npmrc)).
 
 ## Install scripts
 

@@ -32,7 +32,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## Fakes
 
-[[Any test](../../../docs/TESTING.md#any-test), on what may be faked. `src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`.]
+[[What to fake](../../../docs/TESTING.md#what-to-fake) in TESTING.md. `src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`.]
 
 - **T19**: Each module that `test-spots.ts` prints as replaced is one of the boundaries that "Any test" lists. For any other, break the call to it in the code: a test fails.
 - **T20**: Each stand-in for a store in `src/test/` starts in a state that the real one can have, tells the screen about the same changes, and its functions return what the real ones do. Compare them member by member. Where a comment says that something isn't covered, the test it points at covers it.

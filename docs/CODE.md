@@ -43,7 +43,7 @@ What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and 
 - Key handlers that react to Enter, Esc and the like check `isImeKey(e)` (`src/lib/ime.ts`), not `e.isComposing`: in WebKit the key that commits Japanese input has `isComposing` false.
 - Detect "near the viewport" with `observeNear` (`src/lib/near.ts`), not a bare `IntersectionObserver`: browser tests run the app in an iframe, which clips `rootMargin`.
 - Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
-- Workflows: GitHub Actions are pinned to a commit SHA, `actions/checkout` uses `persist-credentials: false`, and every job sets `timeout-minutes` from measured run times, so a hung job fails fast instead of after GitHub's default 6 hours.
+- Workflows: GitHub Actions are pinned to a commit SHA, `actions/checkout` uses `persist-credentials: false`, and every job sets `timeout-minutes` from measured run times, so a hung job fails fast instead of after GitHub's default 6 hours. When adding an action, take the newest release that has been out [as long as a new package](DEPENDENCIES.md#adding-a-package) has to be.
 
 ## App size
 

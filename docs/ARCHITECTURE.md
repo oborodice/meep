@@ -17,7 +17,7 @@ Each folder holds the code of one runtime or one job:
 - `tests/`: the tests of the root's files and of the repository as a whole, since none goes in the root, among the configuration that people look for there. One that needs another folder's runtime or type check goes in that folder, and every other test sits next to what it tests.
 - `.agents/`: the skills for coding agents, each linked from `.claude/skills/`. They may import from `scripts/`. A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock; what the audit skills and review-pr share is in `audit/scripts/`, including what scripts of two or more skills do in the running app or read from it.
 - `migrations/`: the D1 migrations, generated from `worker/schema.ts` (see [Server](#server)).
-- `public/`: files served as they are, such as the icons and `_headers`. After changing an icon's SVG, run `node scripts/icons.ts` to redraw its PNGs.
+- `public/`: files served as they are, such as the icons and `_headers`.
 
 "Folders" in [Code](REVIEWING.md#code) says when files in one of these folders get a subfolder.
 
@@ -56,6 +56,8 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 - Which category a memo is in is decided only by `categoryOf` and `inCategory` (`shared/memo.ts`), in the UI and in `/api/v1`: a memo whose category was deleted counts as uncategorized.
 - Old and new versions run side by side in different tabs during an update. When the message format of a `BroadcastChannel` (`meep-memos`, `meep-categories`, `meep-send-result`, `meep-db-deleting`, `meep-db-delete-failed`) changes, rename the channel. Keep shared lock names such as `meep-send`.
 - Tell other tabs about a change only after the write has succeeded: a tab that finds the row missing removes it from the screen.
-- Whatever changes a memo's body or a category's name on the device, or deletes the memo or category, also removes the text that `keepUnsaved` (`shared/db/unsaved.ts`) kept for it, in the same transaction. Otherwise that text, typed right before the page closed or reloaded, later overwrites the newer one: it is laid over the row by the Service Worker right after the page has gone, at the next start, or once changes have been received from the server. Kept for something deleted, it counts as unsent when signing out. What is kept can also be the decision to delete a memo that was left empty, which is carried out only after changes have been received from the server.
+- Whatever changes a memo's body or a category's name on the device, or deletes the memo or category, also removes the text that `keepUnsaved` (`shared/db/unsaved.ts`) kept for it, in the same transaction.
+  - Otherwise that text, typed right before the page closed or reloaded, later overwrites the newer one: it is laid over the row by the Service Worker right after the page has gone, at the next start, or once changes have been received from the server. Kept for something deleted, it counts as unsent when signing out.
+  - What is kept can also be the decision to delete a memo that was left empty, which is carried out only after changes have been received from the server.
 - `localStorage` may throw when the browser blocks storage; catch it. Keys that stay start with `meep:` and hold small strings only, never what someone wrote: signing out deletes the database, not these.
 - The Service Worker never calls `skipWaiting` on its own; a new version takes over only when the user presses 「更新する」.
