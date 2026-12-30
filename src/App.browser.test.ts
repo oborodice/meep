@@ -1841,6 +1841,8 @@ describe("続けて2度押して、2度目が別の物に当たるとき", () =>
     const button = page
       .getByRole("button", { name: "「メモj」を完全削除" })
       .element() as HTMLElement;
+    // click() だけでは選ばれず、確かめの画面を閉じたときに、選択の戻る所がない
+    button.focus();
     button.click();
     await animationsDone(document.body);
     const confirmAt = centerOf(confirmButton.element());
