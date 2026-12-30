@@ -49,13 +49,14 @@
 
 <!-- 吹き出しの位置の基準にする -->
 <div class="relative flex min-w-0 flex-1 flex-col gap-1">
-  <!-- 本文の URL に下線を引く。
+  <!-- 本文の URL に下線を引く。読むだけの欄(ゴミ箱)には引かない。リンクが要るメモはゴミ箱に入れないため、
+       そこでは「リンクを開く」を出さず、押せるように見せない。
        daisyUI の入力欄の最低の高さ(5rem)は外し、1行のメモは1行分の高さにする。
        折りたたんでいる間は、下の端を薄くして続きがあることを示す(線も一緒に薄くするため、下線の囲みに付ける)。
        薄くする式は、Tailwind の下の端を薄くする専用のクラスを使わず、[] に直に書く(専用のクラスを使うと、使わない @property が多く出て CSS が大きくなるため)。
        書ける欄は、選んだら全文を出す(続きが隠れたまま書かないように) -->
   <LinkUnderlines
-    {body}
+    body={readonly ? "" : body}
     class={[collapsible.collapsed && "mask-[linear-gradient(to_bottom,black_70%,transparent)]"]}
   >
     <textarea
