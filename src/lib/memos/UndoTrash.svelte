@@ -1,5 +1,6 @@
 <script lang="ts">
-  import LiveRegion, { NOTICE_WITH_BUTTON } from "../ui/LiveRegion.svelte";
+  import LiveRegion from "../ui/LiveRegion.svelte";
+  import UndoNotice, { focusRedrawn } from "../ui/UndoNotice.svelte";
   import { tick } from "svelte";
   import { memoName } from "./card/memo-name";
   import { announce } from "../ui/Announcer.svelte";
@@ -33,28 +34,17 @@
     if (id && !focusCard(id)) focusNeighbor();
   }
 
-  // 選んでいる間・マウスを乗せている間は、消えるまでの時間を止める。両方から離れたら、数え直す
-  const held = { focused: false, hovered: false };
-  function setHeld(by: keyof typeof held, value: boolean) {
-    held[by] = value;
-    if (held.focused || held.hovered) memos.holdUndo();
-    else memos.releaseUndo();
-  }
-
-  // 知らせが消えたら(押した・時間が過ぎた・続けて入れて出し直した)、乗せている・選んでいる印を戻す。
-  // 消えた要素からは、マウスが離れた・選択が外れたの知らせが来ないため。残すと、次の知らせの時間が止まったままになる
-  function forgetHeld() {
-    held.focused = false;
-    held.hovered = false;
-  }
-
   // 「元に戻す」を選んだまま、押さずに知らせが消えるなら(ほかの端末・タブで戻された・消された)、
   // 削除したカードの隣の行を選ぶ(消えたボタンから、選択がページの頭に落ちないように)。選んでいたかは、消す前(画面を書き換える前)に確かめる。
-  // 続けて入れて出し直すときは、新しい「元に戻す」を選ぶため、何もしない
+  // 続けて入れて出し直すときは、新しい「元に戻す」を選び直す
   let button = $state<HTMLButtonElement>();
   $effect.pre(() => {
-    if (memos.justTrashed !== null) return;
-    if (!pressed && button && document.activeElement === button) focusNeighborRowIfLost();
+    const selected = button !== undefined && document.activeElement === button;
+    if (memos.justTrashed !== null) {
+      if (selected) void focusRedrawn(() => button);
+      return;
+    }
+    if (!pressed && selected) focusNeighborRowIfLost();
     pressed = false;
   });
 
@@ -70,33 +60,23 @@
      続けて入れたときは、メモごとに出し直し、新しく入れたことが分かるようにする(ここで戻せるのは直前の1つだけ)。
      動きを減らす設定の端末では、動かさずに出す。出し直すのは囲みの中の知らせで、読み上げの囲みは置いたままにする。
      出たら「元に戻す」を選ぶ(削除したカードのボタンは消えるため。キーボードでも、すぐ戻せるように。card-list-focus.ts)。
-     指で触る端末(スマホ)では、「元に戻す」を指で押す高さにする(app.css の touch) -->
+     ただし、画像を外して空になったメモから離れて出たときは、離れた先を選んだままにする(memos.svelte.ts の trashEmptied)。
+     data-undo-trash: 空にしたほかのカードを選んだまま押しに来ても、押し終えるまでは、そのカードから離れたとみなさない(card-focus.svelte.ts) -->
 <LiveRegion shown={memos.justTrashed !== null}>
   {#key memos.justTrashed}
-    <!-- マウスを乗せている間は、消えるまでの時間を止めるだけで、操作ではない(操作は「元に戻す」のボタン) -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class={NOTICE_WITH_BUTTON}
-      onmouseenter={() => setHeld("hovered", true)}
-      onmouseleave={() => setHeld("hovered", false)}
-      {@attach () => forgetHeld}
-    >
-      <span class="wrap-anywhere">
-        {trashedMemo ? `${memoName(trashedMemo)}を` : ""}ゴミ箱に移動しました。
-      </span>
-      <button
-        class="btn btn-sm button-frame not-pointer-fine:h-touch"
-        type="button"
-        tabindex={actionsCovered ? -1 : undefined}
-        onclick={undo}
-        onfocus={() => setHeld("focused", true)}
-        onblur={() => setHeld("focused", false)}
-        {onkeydown}
-        bind:this={button}
-        {@attach (element) => element.focus({ preventScroll: true })}
-      >
-        元に戻す
-      </button>
-    </div>
+    <UndoNotice
+      text="{trashedMemo ? `${memoName(trashedMemo)}を` : ''}ゴミ箱に移動しました。"
+      covered={actionsCovered}
+      hold={memos.holdUndo}
+      release={memos.releaseUndo}
+      holdWhileTyping={!memos.undoTakesFocus}
+      onclick={undo}
+      {onkeydown}
+      bind:button
+      data-undo-trash
+      {@attach (element) => {
+        if (memos.undoTakesFocus) element.focus({ preventScroll: true });
+      }}
+    />
   {/key}
 </LiveRegion>

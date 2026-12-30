@@ -11,6 +11,10 @@ const initial = () => ({
   trashed: [] as Memo[],
   // 取り消しを出している、ゴミ箱に入れたメモのID。テストの中から変える
   justTrashed: null as string | null,
+  // その取り消しが出たら「元に戻す」を選ぶか。テストの中から変える
+  undoTakesFocus: true,
+  // 取り消しを出している、カードで外した画像。テストの中から変える
+  removedImages: null as typeof memos.removedImages,
   // 端末の保存から読み終えたか。テストの中から変える
   loaded: true,
   // サーバのメモを一度でも受け取り終えたか。テストの中から変える
@@ -33,6 +37,11 @@ export const fakeMemos = $state({
   moveToTrash: vi.fn(),
   restore: vi.fn(),
   undoTrash: vi.fn(),
+  removeImage: vi.fn(),
+  undoRemoveImages: vi.fn(),
+  holdRemovedImages: vi.fn(),
+  releaseRemovedImages: vi.fn(),
+  trashEmptied: vi.fn(() => false),
   holdUndo: vi.fn(),
   releaseUndo: vi.fn(),
   deleteForever: vi.fn(),

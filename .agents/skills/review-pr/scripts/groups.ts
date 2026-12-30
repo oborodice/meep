@@ -19,7 +19,7 @@ const COMPONENTS = "src/**/*.svelte";
 const MODULES = "src/**/*.ts";
 const STATES = "src/**/*.svelte.ts";
 const STORES = [
-  "src/lib/memos/{memos,draft,drafts}.svelte.ts",
+  "src/lib/memos/{memos,removed-images,draft,drafts}.svelte.ts",
   "src/lib/categories/categories.svelte.ts",
 ];
 // 文字を打つ部品
@@ -165,7 +165,10 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [...STORES, "src/lib/memos/edit-history.svelte.ts", "shared/memo.ts"],
       },
       {
-        paths: [...TYPED_IN, "src/lib/memos/{UndoTrash,TypedMemoGone,MemoList}.svelte"],
+        paths: [
+          ...TYPED_IN,
+          "src/lib/memos/{UndoTrash,UndoRemoveImages,TypedMemoGone,MemoList}.svelte",
+        ],
         lines: BEHAVIOR,
       },
     ],
@@ -616,9 +619,9 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           "src/lib/nav/Notices.svelte",
-          "src/lib/memos/{EmptyMessage,UndoTrash,TypedMemoGone}.svelte",
+          "src/lib/memos/{EmptyMessage,UndoTrash,UndoRemoveImages,TypedMemoGone}.svelte",
           "src/lib/images/attach/NotAttached.svelte",
-          "src/lib/ui/ClosableNotice.svelte",
+          "src/lib/ui/{ClosableNotice,UndoNotice}.svelte",
           "src/lib/{storage,sync}/*.svelte",
         ],
         lines: BEHAVIOR,
@@ -626,7 +629,10 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: [COMPONENTS], lines: /ErrorLine|WarningIcon|error/i },
     ],
     "What an action does": [
-      { paths: [COMPONENTS], lines: /on(?:click|submit|confirm)|ConfirmDialog|UndoTrash/ },
+      {
+        paths: [COMPONENTS],
+        lines: /on(?:click|submit|confirm)|ConfirmDialog|Undo(?:Trash|RemoveImages)/,
+      },
     ],
     "Finding one's way": [
       { paths: ["src/lib/nav/*", "src/lib/memos/card/CollapseToggle.svelte"], lines: BEHAVIOR },

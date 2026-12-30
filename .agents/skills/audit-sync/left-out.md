@@ -19,8 +19,8 @@ What the [table](checklist.md) leaves out, and why. An operation is a row when t
 - **The request lost, an error answer and offline** are one column: the change stays in the outbox in all three. N4 goes through the answers that are treated differently.
 - **Sent twice** and **the answer lost** are one column: the device can't tell them apart, and sends again.
 - **Closed halfway while receiving** and **an answer lost while receiving**: the received number is stored with the changes, so both ask again from the same place (N8, H3, R6).
-- **Undo and restore**: the same change to the same field.
-- **Emptying a card and "delete for good"**: the same deletion.
+- **Undo and restore of a memo**: the same change to the same field. (Undoing the removal of an image writes and sends nothing: the image was only hidden until then.)
+- **Emptying a card of its text and "delete for good"**: the same deletion. (A card emptied by removing its images goes to the trash with them.)
 - **The Service Worker** has no column: it sends with the same code as a tab, so it is one more tab in T4, H5, R4 and V1.
 
 ## Left to the others

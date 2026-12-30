@@ -372,7 +372,7 @@ export const cardWithId = (tab: Page, id: string) => tab.locator(`article[data-m
 export const trashButton = (card: Locator) =>
   card.getByRole("button", { name: /^(「.*」|空のメモ|画像だけのメモ)を削除$/ });
 
-// ゴミ箱に移した後の知らせのボタン
+// ゴミ箱に移した後・カードの画像を外した後の知らせのボタン。両方の知らせが出ていると、2つに当たる(見分けるなら [data-undo-trash]・[data-undo-removed])
 export const undoButton = (tab: Page) => tab.getByRole("button", { name: "元に戻す", exact: true });
 
 // ゴミ箱のカードの、元に戻すボタン

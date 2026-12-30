@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
@@ -12,11 +12,10 @@ import {
 import UndoTrash from "./UndoTrash.svelte";
 import { normalSpeedAnimations } from "../../test/chromium";
 import { noticeBox } from "../../test/notice";
+import { fakeTouchPointer } from "../../test/touch";
+import { focusedOutsideInput } from "../../test/outside-input";
 import { focusStandIn } from "../../test/stand-in";
 import { animationsDone } from "../../test/wait";
-import { borderContrast } from "../../test/color";
-import { setBrowserTextSize } from "../../test/text-size";
-import { emulateTouchScreen, touchSize } from "../../test/touch";
 import { MEMO_NAME_LENGTH } from "./card/memo-name";
 import Announcer from "../ui/Announcer.svelte";
 import { expectAnnounced } from "../../test/announced";
@@ -35,6 +34,9 @@ vi.mock("./card-list-focus", () => ({
   focusNeighborRowIfLost: vi.fn(() => void focusStandIn()),
   rememberCardNeighbor: vi.fn(),
 }));
+
+// マウスが主の端末(PC)か。スマホのふりをするときだけ差し替える(fakeTouchPointer)
+vi.mock("../focus/pointer", { spy: true });
 
 const notice = page.getByRole("status");
 const undoButton = page.getByRole("button", { name: "元に戻す" });
@@ -87,67 +89,6 @@ it("長い名前は短く切り、空白がなくても、狭い画面で知ら�
   );
 });
 
-// 幅は、幅 320px・412px・400px のスマホでの、知らせの最も広い幅。18px の 266px は、文言に残る幅が 8rem に少し足りない
-describe.each([
-  [16, 272, "横"],
-  [16, 364, "横"],
-  [18, 266, "下"],
-  [32, 304, "下"],
-])("スマホで、文字の大きさ %ipx・知らせの幅 %ipx のとき", (textSize, width, place) => {
-  it(`「元に戻す」を文言の${place}の右の端に置き、文言は残りの幅いっぱいに出す`, async () => {
-    await emulateTouchScreen();
-    await setBrowserTextSize(textSize);
-    fakeMemos.trashed = [memo("a", "牛乳とパンと卵を買う", { trashedAt: 1 })];
-    fakeMemos.justTrashed = "a";
-    const { container } = await render(UndoTrash);
-    container.style.width = `${width}px`;
-    await animationsDone(notice.element());
-    const box = noticeBox(undoButton.element());
-    const text = box.firstElementChild!.getBoundingClientRect();
-    const button = undoButton.element().getBoundingClientRect();
-    const right =
-      box.getBoundingClientRect().right - 1 - parseFloat(getComputedStyle(box).paddingRight);
-    expect(button.right).toBeCloseTo(right, 0);
-    if (place === "横") {
-      expect(button.left - text.right).toBeCloseTo(textSize, 0);
-    } else {
-      expect(text.right).toBeCloseTo(right, 0);
-      expect(button.top - text.bottom).toBeCloseTo(textSize / 2, 0);
-    }
-  });
-});
-
-// ボタンの中は知らせと同じ色のため、押せる所と分かるのは枠の線だけ
-it.each(["light", "dark"])(
-  "%s のテーマで、「元に戻す」の枠は、知らせの背景との比が3以上",
-  async (theme) => {
-    document.documentElement.dataset.theme = theme;
-    await render(UndoTrash);
-    fakeMemos.justTrashed = "a";
-    await expect.element(undoButton).toBeVisible();
-    expect(await borderContrast(undoButton.element())).toBeGreaterThanOrEqual(3);
-  },
-);
-
-describe("「元に戻す」の高さ", () => {
-  const height = async () => {
-    fakeMemos.justTrashed = "a";
-    await render(UndoTrash);
-    // 出るときの動き(小さい所から現れる)が終わってから測る
-    await animationsDone(notice.element());
-    return undoButton.element().getBoundingClientRect().height;
-  };
-
-  it("指で触る端末(スマホ)では、指で押す高さにする", async () => {
-    await emulateTouchScreen();
-    expect(await height()).toBe(touchSize());
-  });
-
-  it("マウスが主の端末(PC)では、低いまま", async () => {
-    expect(await height()).toBeLessThan(touchSize());
-  });
-});
-
 it("「元に戻す」を押したら、ゴミ箱から戻す", async () => {
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);
@@ -180,6 +121,40 @@ it("出たら「元に戻す」を選ぶ(削除したカードのボタンは消
   fakeMemos.justTrashed = "b";
   await expect.poll(() => undoButton.element()).not.toBe(first);
   await expect.element(undoButton).toHaveFocus();
+});
+
+it("画像を外して空になったメモから離れて出たときは、「元に戻す」を選ばず、離れた先を選んだままにする", async () => {
+  fakeMemos.undoTakesFocus = false;
+  const elsewhere = focusStandIn();
+  await render(UndoTrash);
+  fakeMemos.justTrashed = "a";
+  await expect.element(undoButton).toBeVisible();
+  expect(document.activeElement).toBe(elsewhere);
+});
+
+it("「元に戻す」を選んでいる間に、画像を外して空になったメモがゴミ箱に入って出し直したら、新しい方を選ぶ(選択がページの頭に落ちないように)", async () => {
+  await render(UndoTrash);
+  fakeMemos.justTrashed = "a";
+  await expect.element(undoButton).toHaveFocus();
+  const first = undoButton.element();
+  fakeMemos.undoTakesFocus = false;
+  fakeMemos.justTrashed = "b";
+  await expect.poll(() => first.isConnected).toBe(false);
+  await expect.element(undoButton).toHaveFocus();
+});
+
+it("マウスで押しても、押し終えるまで、選んでいる所(空にしたほかのカード等)から離れない。空にしたカードを選んだまま来たと分かる印を付ける", async () => {
+  fakeMemos.undoTakesFocus = false;
+  const elsewhere = focusStandIn();
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  let selected: Element | null = null;
+  fakeMemos.undoTrash.mockImplementationOnce(() => {
+    selected = document.activeElement;
+  });
+  await userEvent.click(undoButton);
+  expect(selected).toBe(elsewhere);
+  await expect.element(undoButton).toHaveAttribute("data-undo-trash");
 });
 
 it("押したら、戻したカードを選ぶ", async () => {
@@ -244,16 +219,33 @@ it("押して消えたとき・続けて入れて出し直したときは、隣�
   expect(focusNeighborRowIfLost).not.toHaveBeenCalled();
 });
 
-it("選んでいる間・マウスを乗せている間は、消えるまでの時間を止め、両方から離れたら数え直す", async () => {
+it("選んでいる間は、消えるまでの時間を止め、離れたら数え直す", async () => {
   fakeMemos.justTrashed = "a";
   await render(UndoTrash);
   await expect.element(undoButton).toHaveFocus();
   expect(fakeMemos.holdUndo).toHaveBeenCalledOnce();
-  await userEvent.hover(undoButton);
   undoButton.element().blur();
-  expect(fakeMemos.releaseUndo).not.toHaveBeenCalled();
-  await userEvent.unhover(undoButton);
   expect(fakeMemos.releaseUndo).toHaveBeenCalledOnce();
+});
+
+it.each([
+  [
+    "画像を外して空になったメモから離れた先で打っているなら、スマホでは、キーボードを閉じるまで時間を止める(知らせがその裏に隠れるため)",
+    false,
+    1,
+  ],
+  ["「元に戻す」を選んだ後に、ほかのメモを打ち始めても、時間は止めない", true, 0],
+])("%s", async (_, undoTakesFocus, held) => {
+  fakeTouchPointer();
+  fakeMemos.undoTakesFocus = undoTakesFocus;
+  const textarea = focusedOutsideInput("textarea");
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(undoButton).toBeVisible();
+  fakeMemos.holdUndo.mockClear();
+  textarea.blur();
+  textarea.focus();
+  expect(fakeMemos.holdUndo).toHaveBeenCalledTimes(held);
 });
 
 it("マウスを乗せたまま知らせが消えても、次の知らせは、選択が外れたら数え直す(乗せている印を残さない)", async () => {

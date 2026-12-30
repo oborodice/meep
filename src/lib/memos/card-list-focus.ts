@@ -9,7 +9,7 @@ import {
 import { mayFocusTextField } from "../focus/text-field";
 
 // カードが一覧から消えた後に、選ぶ場所。押したボタンがカードごと消えるため、選ぶ場所を決めて渡す。
-// 全てのメモのカードを削除したら「元に戻す」を選ぶ(UndoTrash.svelte)。そこから Esc で離れたら、削除したカードの隣を選び、
+// 全てのメモのカードを削除したら「元に戻す」を選ぶ(UndoTrash.svelte。画像を外して空になったカードから離れたときは、離れた先のまま)。そこから Esc で離れたら、削除したカードの隣を選び、
 // 押して戻したら、戻したカードを選ぶ(ゴミ箱の画面では、戻したカードが消えるため、すぐ隣を選ぶ)。
 // ゴミ箱のカードを復元・完全に削除したら、すぐ隣を選ぶ(押したボタンごとカードが消えたのを見て選ぶ。followCards)。
 // ほかの端末・タブで消されたら、書ける欄を避けて隣を選ぶ(打ち続けたキーが入るため。これも followCards)。
@@ -140,6 +140,23 @@ export function rememberCardNeighbor(id: string): void {
 // 選べたかを返す(カードがあっても、止めた所の中なら選べない)
 export function focusCard(id: string): boolean {
   return tryFocus(bodyOrRow(cardBody(id)));
+}
+
+// そのメモのカードの画像(大きく見るボタン)を選ぶ(元に戻した画像。画面に出た後に呼ぶ)。選べたかを返す
+export function focusCardImage(id: string, imageId: string): boolean {
+  const image = `[data-image="${CSS.escape(imageId)}"]`;
+  return tryFocus(document.querySelector<HTMLElement>(`${cardSelector(id)} ${image} button`));
+}
+
+// 選んでいる知らせのボタンが消えるとき(消える前に呼ぶ)に、そのメモのカードの行を選ぶ。カードも同時に消えるなら、隣の行。
+// 端末によらず入力欄を選ばないのは、focusNeighborRowIfLost と同じ
+export function focusCardRowOrNeighborIfLost(id: string): void {
+  neighbor = undefined;
+  rememberCardNeighbor(id);
+  void focusIfLost(() => [
+    document.querySelector<HTMLElement>(rowSelector(id)),
+    ...neighborPlaces(false),
+  ]);
 }
 
 // そのメモのカードの行を選ぶ(追加したカード・「完了」を押したカード。追加したカードは、画面に出た後に呼ぶ)。行がなければ、見出しを選ぶ。

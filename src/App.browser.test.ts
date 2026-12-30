@@ -75,6 +75,7 @@ const syncNotice = page.getByText(/^オフラインです/);
 // 画面が古いと伝える知らせの文(更新ボタンを含む)
 const outdatedNotice = page.getByText(/^新しいバージョン/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
+const doneButton = page.getByRole("button", { name: "完了" });
 const syncButton = page.getByRole("button", { name: "同期" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
 const settingsButton = page.getByRole("button", { name: "設定" });
@@ -384,7 +385,7 @@ describe("サインインが要らないとき", () => {
   });
 });
 
-describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中のメモが消えた知らせ・画像を添付できなかった知らせ・ゴミ箱の取り消し)", () => {
+describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中のメモが消えた知らせ・画像を添付できなかった知らせ・外した画像とゴミ箱の取り消し)", () => {
   it("出し入れしても、書く欄は動かない(押そうとした所がずれないように)", async () => {
     fakeMemos.list = [memo("a", "メモA")];
     await render(App);
@@ -460,11 +461,16 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中
     it("「元に戻す」", async () => {
       await setViewport(NARROW);
       noticesAreDue();
+      fakeMemos.removedImages = { memoId: "a", ids: ["i1"] };
       await render(App);
-      await expect.element(undoButton).toBeVisible();
+      await expect.element(undoButton.nth(1)).toBeVisible();
       const visited = await tabbedWhileDrawerOpen();
-      expect(visited).not.toContain(undoButton.element());
-      expect(isInert(undoButton.element())).toBe(false);
+      const buttons = undoButton.all().map((button) => button.element());
+      expect(buttons).toHaveLength(2);
+      for (const button of buttons) {
+        expect(visited).not.toContain(button);
+        expect(isInert(button)).toBe(false);
+      }
       const text = page.getByText("ゴミ箱に移動しました。");
       expect(isInert(text.element())).toBe(false);
       expect(text.element().closest('[role="status"]')).not.toBeNull();
@@ -1500,6 +1506,110 @@ describe("画像の拡大表示", () => {
     await expect.element(removeButton).toBeInTheDocument();
     expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
   });
+
+  // 知らせへ選択が移ると、ふつうはカードから離れたことになり、空のカードは片付ける(card-focus.svelte.ts)
+  it("中身が画像だけのメモの画像をキーボードで外すと、「元に戻す」を選び、カードは消さない。押すと、戻した画像を選ぶ", async () => {
+    const full = memo("a", "", { images: [memoImage("i")] });
+    fakeMemos.list = [full];
+    fakeMemos.removeImage.mockImplementation(() => {
+      fakeMemos.list = [{ ...full, images: [] }];
+      fakeMemos.removedImages = { memoId: "a", ids: ["i"] };
+    });
+    fakeMemos.undoRemoveImages.mockImplementation(() => {
+      fakeMemos.list = [full];
+      fakeMemos.removedImages = null;
+    });
+    await render(App);
+    await memoCards.click();
+    page.getByRole("button", { name: "画像1を削除" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(undoButton).toHaveFocus();
+    await queuedDone();
+    expect(fakeMemos.trashEmptied).not.toHaveBeenCalled();
+    expect(fakeMemos.deleteForever).not.toHaveBeenCalled();
+    await expect.element(page.getByRole("button", { name: "画像を添付" }).nth(1)).toBeVisible();
+
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .element(page.getByRole("button", { name: "画像だけのメモの画像1を拡大表示" }))
+      .toHaveFocus();
+    await expect.element(page.getByRole("button", { name: "画像1を削除" })).toBeVisible();
+  });
+
+  it.each([
+    ["カードの本文を押し", "", () => memoCards.click(), memoCards],
+    [
+      "Shift+Tab でカードに戻っ",
+      "本文",
+      () => userEvent.keyboard("{Shift>}{Tab}{/Shift}"),
+      doneButton,
+    ],
+  ])(
+    "キーボードで画像を外して「元に戻す」を選んだ後、%sても、離れたとはみなさない",
+    async (_, body, back, chosen) => {
+      const full = memo("a", body, { images: [memoImage("i")] });
+      fakeMemos.list = [full];
+      fakeMemos.removeImage.mockImplementation(() => {
+        fakeMemos.list = [{ ...full, images: [] }];
+        fakeMemos.removedImages = { memoId: "a", ids: ["i"] };
+      });
+      await render(App);
+      await memoCards.click();
+      page.getByRole("button", { name: "画像1を削除" }).element().focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(undoButton).toHaveFocus();
+      await back();
+      await queuedDone();
+      await expect.element(chosen).toHaveFocus();
+      await expect.element(doneButton).toBeVisible();
+      expect(fakeMemos.trashEmptied).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["マウスで押し", () => undoButton.click()],
+    [
+      "キーボードで押し",
+      async () => {
+        undoButton.element().focus();
+        await userEvent.keyboard("{Enter}");
+      },
+    ],
+  ])(
+    "メモを削除した後に、ほかのメモの画像を外して空にし、削除したメモの「元に戻す」を%sても、そのメモが戻る(空にしたメモから離れるのは、その後)",
+    async (_, press) => {
+      const deleted = memo("b", "削除したメモ");
+      const full = memo("a", "", { images: [memoImage("i")] });
+      fakeMemos.list = [full];
+      fakeMemos.trashed = [{ ...deleted, trashedAt: 1 }];
+      fakeMemos.removeImage.mockImplementation(() => {
+        fakeMemos.list = [{ ...full, images: [] }];
+      });
+      fakeMemos.trashEmptied.mockImplementation(() => {
+        fakeMemos.list = fakeMemos.list.filter(({ id }) => id !== "a");
+        fakeMemos.trashed = [...fakeMemos.trashed, { ...full, trashedAt: 2 }];
+        Object.assign(fakeMemos, { justTrashed: "a", undoTakesFocus: false });
+        return true;
+      });
+      let undone: string | null = null;
+      fakeMemos.undoTrash.mockImplementation(() => {
+        undone = fakeMemos.justTrashed;
+        fakeMemos.list = [deleted, ...fakeMemos.list];
+        Object.assign(fakeMemos, { trashed: [], justTrashed: null });
+      });
+      await render(App);
+      fakeMemos.justTrashed = "b";
+      await expect.element(undoButton).toBeVisible();
+      await memoCards.click();
+      await page.getByRole("button", { name: "画像1を削除" }).click();
+      await press();
+      await expect.poll(() => undone).toBe("b");
+      await expect.poll(() => fakeMemos.trashEmptied).toHaveBeenCalledOnce();
+      await expect.element(page.getByText("画像だけのメモをゴミ箱に移動しました。")).toBeVisible();
+      await expect.element(memoCards).toHaveValue("削除したメモ");
+      expect(document.activeElement).not.toBe(document.body);
+    },
+  );
 
   // 選んでいる間だけ並べる画像(枠に収まらない分)から開いても、閉じたら開いたボタンに戻る
   it("選んでいるカードの、枠に収まらない画像からキーボードで開いて閉じると、開いたボタンに戻る", async () => {

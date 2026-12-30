@@ -23,6 +23,7 @@
   import { memos } from "../memos.svelte";
   import { findById } from "../../by-id";
   import { focusCardRow, rememberNeighbor } from "../card-list-focus";
+  import { focusUndoRemove } from "../UndoRemoveImages.svelte";
   import { keepFocus } from "../../focus/keep-focus";
   import { EditHistory } from "../edit-history.svelte";
   import EditHistoryButtons, { announceStep } from "../EditHistoryButtons.svelte";
@@ -102,7 +103,7 @@
   // カードの全体に、画像のファイルを落として付け足す(選んでいないカードにも)
   const dropZone = new DropZone(attach);
 
-  // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ)。
+  // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ。removeEmpty)。
   // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため。
   // 画像を縮めている途中も消さず、縮め終えてから確かめる(消すと、縮め終えた画像を付けるメモがなく、黙って捨ててしまうため)
   // late: 離れたときではなく、待っていた画像を付けられずに空のままだと分かったとき
@@ -115,12 +116,25 @@
     } else if (isEmpty()) removeEmpty(late);
   }
 
-  // 見える人はカードが消えて分かるが、読み上げでは、離れた先を読むだけで、消えたことが分からないため、伝える
+  // 画像を外して空になったメモは、その画像ごとゴミ箱に入れる(画像が中身だったため、戻せるように)。ほかは、戻す中身がないため、完全に消す
   function removeEmpty(late: boolean) {
+    // 出た「元に戻す」から Esc で離れたときに選ぶ、隣のカード
+    if (textarea) rememberNeighbor(textarea);
+    const trashed = memos.trashEmptied(memoId);
     // 付けられなかった知らせは、今カードに出したばかりで、カードごと消えるため、消えた後にも残る所に出す
-    if (late) attachments.moveErrors(tellNotAttached(memoId, memoName({ body: "", images: [] })));
+    if (late) {
+      const name = memoName(findById(memos.trashed, memoId) ?? { body: "", images: [] });
+      attachments.moveErrors(tellNotAttached(memoId, name));
+    }
+    if (trashed) return;
     memos.deleteForever(memoId);
+    // 見える人はカードが消えて分かるが、読み上げでは、離れた先を読むだけで、消えたことが分からないため、伝える(ゴミ箱に入れたことは、UndoTrash が伝える)
     announce("空のメモを削除しました。", { background: late });
+  }
+
+  function removeImage(id: string, byKeyboard: boolean) {
+    memos.removeImage(memoId, id);
+    if (byKeyboard) void focusUndoRemove();
   }
 
   // 本文を選んでいる間に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)。
@@ -237,7 +251,7 @@
       memoId={memo.id}
       images={memo.images}
       {name}
-      onremove={focus.selected ? (id) => memos.removeImage(memo.id, id) : undefined}
+      onremove={focus.selected ? removeImage : undefined}
     />
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />

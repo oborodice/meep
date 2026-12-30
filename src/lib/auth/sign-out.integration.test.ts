@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { silenceErrors } from "#shared/test/console";
+import { memoImage } from "#shared/test/memo";
 import { isMemoPull, isPull, sends, server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
@@ -142,7 +143,7 @@ describe("サインアウトできたとき", () => {
   });
 });
 
-describe("閉じたタブが保存し終えずに残した文字があるとき", () => {
+describe("閉じたタブが保存し終えずに残したものがあるとき", () => {
   async function loadWithUnsaved() {
     const loaded = await load();
     await loaded.helpers.saveMemoSent(loaded.helpers.memo("a"));
@@ -160,6 +161,19 @@ describe("閉じたタブが保存し終えずに残した文字があるとき"
       "PATCH /api/app/memos/a",
       "POST /api/app/auth/sign-out",
       "PUT /api/app/categories/c",
+    ]);
+  });
+
+  it("読み込み直す前に外した画像も、受け取った後に外して送ってから、サインアウトする", async () => {
+    const sent = server(answers());
+    const { signOut, memos, helpers } = await load();
+    await helpers.saveMemoSent({ ...helpers.memo("a"), images: [memoImage("i1")] });
+    localStorage.setItem("meep:removed-images", JSON.stringify({ memoId: "a", ids: ["i1"] }));
+    await memos.load();
+    expect(await signOut()).toEqual({ kind: "ok" });
+    expect(sends(sent.requests())).toEqual([
+      "PATCH /api/app/memos/a",
+      "POST /api/app/auth/sign-out",
     ]);
   });
 

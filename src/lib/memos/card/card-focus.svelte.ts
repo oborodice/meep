@@ -6,6 +6,9 @@
 // ページそのものから離れたとき(画像のファイルを選ぶ画面・ほかのアプリ)も、戻ってくるため離れたとみなさない。
 // 重ねて出す画面(モーダルの dialog。カードの画像を大きく見る画面等)へ移ったときも、閉じると戻ってくるため、離れたとみなさない
 // (離れたとみなすと、選んでいる間だけ並べる画像のボタンが消え、閉じたときに戻る先がなくなるため)。
+// カードの画像を外して出た「元に戻す」へ移ったときも、戻ってくるため、同じ(UndoRemoveImages.svelte。空になったカードが、戻す前に消えないように)。
+// 削除したほかのメモの「元に戻す」へ移ったときも、押し終えるまでは同じ(UndoTrash.svelte。空になったカードが先に消えると、
+// その知らせに替わり、押そうとしたボタンがなくなるため)。押せば、戻したカードを選ぶため、離れたとみなす。
 // アプリがカードを止めて(inert。画面が古くなった・サインインが要るようになった等)、選択をほかへ移したときも、利用者が離れたのではないため、
 // 離れたとみなさない(書き直そうと空にしたメモが、打つ前に消え、取り消しの履歴もなくなるため)。
 // 選択がカードに戻らないまま、止めるのが終わった・dialog が閉じた後は、行の外が選ばれたときに、離れたとみなす。
@@ -41,6 +44,7 @@ export class CardFocus {
       queueMicrotask(() => {
         if (!card.isConnected || row.contains(document.activeElement)) return;
         if (inModal(document.activeElement) || card.closest("[inert]")) return;
+        if (isUndoOf(card, document.activeElement)) return;
         this.leave();
       });
     };
@@ -52,16 +56,34 @@ export class CardFocus {
       if (e.relatedTarget instanceof Node && row.contains(e.relatedTarget)) return;
       if (document.hasFocus()) checkLeft();
     };
+    // 「元に戻す」から、どこも選ばずに離れた(何もない所を押した等)。ほかの所を選べば focusin で分かるが、これでは来ない。
+    // 押して消えたときは、戻した画像を選び直すため、離れたとみなさない
+    const onundoblur = (e: FocusEvent) => {
+      const undo = e.target as Element;
+      if (e.relatedTarget !== null || !isUndoOf(card, undo) || !document.hasFocus()) return;
+      queueMicrotask(() => {
+        if (undo.isConnected) checkLeft();
+      });
+    };
     const onpagehide = () => {
-      if (this.#selected && row.contains(document.activeElement)) this.#onleave();
+      const active = document.activeElement;
+      if (this.#selected && (row.contains(active) || isUndoOf(card, active))) this.#onleave();
     };
     const controller = new AbortController();
     const { signal } = controller;
     document.addEventListener("focusin", onfocusin, { signal });
+    document.addEventListener("focusout", onundoblur, { signal });
     row.addEventListener("focusout", onfocusout, { signal });
     window.addEventListener("pagehide", onpagehide, { signal });
     return () => controller.abort();
   };
+}
+
+// カードの画像を外して出たか、メモを削除して出た「元に戻す」か
+function isUndoOf(card: HTMLElement, element: Element | null): boolean {
+  if (!(element instanceof HTMLElement)) return false;
+  const { undoRemoved, undoTrash } = element.dataset;
+  return undoTrash !== undefined || (undoRemoved ?? null) === card.dataset.memoId;
 }
 
 // 重ねて出す画面(モーダルの dialog)の中か
