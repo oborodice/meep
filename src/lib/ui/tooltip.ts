@@ -6,11 +6,13 @@ import type { Attachment } from "svelte/attachments";
 // - 読み上げには出さない(aria-hidden。名前は aria-label で伝わっている)
 // - 指で押したときは出さない(指には乗せるだけの操作がなく、押せばすぐボタンが動くため)
 // - Esc で消せる(選んでいる所は動かさない)。押したときも消す(title と同じ)。マウスも選択も離れたら、次はまた出す
+// - 止まったままのマウスの下に、ボタンの方が来たとき(名前の入力欄が閉じて戻った・スクロールした・上のカードが消えた等)は、
+//   マウスを動かすまで出さない(乗せたのではないのに出て、下の隣の行等を隠さないように)
 // - マウスで吹き出しの上へ移っても消さない(ボタンの中に置き、乗せたままとみなす。ボタンとの間もすき間なく覆う)。
 //   キーボードで選んで出しただけのときは、マウスの押しを下へ通す(下の隣の行のボタン等を、隠して押せなくしないように)
 // - ページの一番上(top layer)に出し、外側の枠で切れないようにする。画面の端では、はみ出さない所へずらす。
 //   場所はボタンから測って決める(CSS のアンカーは、ボタンに付けた別のアンカー(設定のメニュー)とぶつかるため)
-// マウスを乗せてから出すまで(ブラウザの title と同じくらい。上の列等をマウスで横切るたびに出ないように)
+// ボタンの上でマウスが動いてから出すまで(ブラウザの title と同じくらい。上の列等をマウスで横切るたびに出ないように)
 const HOVER_DELAY_MS = 500;
 // 画面の端から空ける幅(px)
 const EDGE_PX = 8;
@@ -51,13 +53,34 @@ function placeTip(tip: HTMLElement, owner: HTMLElement) {
   tip.style.top = `${below ? box.bottom : box.top - height}px`;
 }
 
+// マウスの最後の場所と、今来た pointermove で動いたか。WebKit(Safari)は、スクロールで物がマウスの下に来たときも、
+// 止まったままの場所で pointermove を送るため、場所で見分ける
+// (最初の吹き出しのボタンが出てから、まだマウスが動いていない間は、最後の場所が分からず、WebKit では出ることがある)
+// (movementX・movementY では見分けない。マウスが窓の外から戻ったとき、Chromium では動いていても 0 になるため)
+let lastAt: { x: number; y: number } | undefined;
+let pointerMoved = false;
+function notePointer({ pointerType, clientX: x, clientY: y }: PointerEvent) {
+  // 指では出さない。止まったままのマウスも、動いたことにしない(両方ある端末)
+  if (pointerType === "touch") {
+    pointerMoved = false;
+    return;
+  }
+  pointerMoved = x !== lastAt?.x || y !== lastAt.y;
+  lastAt = { x, y };
+}
+// マウスがページの外へ出たら忘れる(同じ場所に戻ってきても、動いたことにする)。指は、離すたびに出たことになるため、除く
+function forgetPointer({ pointerType }: PointerEvent) {
+  if (pointerType !== "touch") lastAt = undefined;
+}
+
 // text: 出す名前。渡さなければ、ボタンの読み上げの名前(aria-label)をそのまま出す(出すときに読み、名前が変わっても合わせる)
 export function tooltip(text?: string): Attachment<HTMLElement> {
   return (owner) => {
     let tip: HTMLElement | null = null;
     let whileShown: AbortController | undefined;
-    // マウスが乗っているか(hovered)と、乗せてから少したったか(hoverShown)
+    // マウスが乗っているか(hovered)・乗ってから動いたか(moved)・動いてから少したったか(hoverShown)
     let hovered = false;
+    let moved = false;
     let hoverShown = false;
     let focused = false;
     let dismissed = false;
@@ -103,10 +126,15 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
       update();
     }
 
-    function onpointerenter(e: PointerEvent) {
-      if (e.pointerType === "touch") return;
-      clearTimeout(timer);
+    function onpointerenter() {
       hovered = true;
+    }
+
+    // 動かして乗せたときは、乗った知らせ(pointerenter)のすぐ後に来る。乗った知らせがまだなら出さない
+    // (押すと名前が変わるボタンでは、乗せたまま付け直されるため。押して消した吹き出しが、また出ないように)
+    function onpointermove() {
+      if (!hovered || moved || !pointerMoved) return;
+      moved = true;
       timer = setTimeout(() => {
         hoverShown = true;
         update();
@@ -116,6 +144,7 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
     function onpointerleave() {
       clearTimeout(timer);
       hovered = false;
+      moved = false;
       hoverShown = false;
       update();
     }
@@ -140,7 +169,11 @@ export function tooltip(text?: string): Attachment<HTMLElement> {
 
     const controller = new AbortController();
     const { signal } = controller;
+    // どちらも、全てのボタンで1つ(同じ関数は、何度付けても1つのまま)。ボタンの onpointermove より先に動くよう、capture にする
+    addEventListener("pointermove", notePointer, { capture: true, passive: true });
+    document.documentElement.addEventListener("pointerleave", forgetPointer);
     owner.addEventListener("pointerenter", onpointerenter, { signal });
+    owner.addEventListener("pointermove", onpointermove, { signal });
     owner.addEventListener("pointerleave", onpointerleave, { signal });
     owner.addEventListener("focus", onfocus, { signal });
     owner.addEventListener("blur", onblur, { signal });
