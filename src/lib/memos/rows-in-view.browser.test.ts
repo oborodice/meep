@@ -99,6 +99,13 @@ describe("使っている行(rowInUse)", () => {
     expect(rowInUse(list)).toBe(row(1));
   });
 
+  it("ページの頭にいて、画面の外の行の中を選んでいれば、見えている一番上の行", () => {
+    const button = document.createElement("button");
+    row(ROWS - 1).append(button);
+    button.focus({ preventScroll: true });
+    expect(rowInUse(list)).toBe(row(0));
+  });
+
   it("書きかけのある書く欄の中(入力欄・ボタン)を選んでいれば、なし。書く欄が画面の外なら、見えている一番上の行", () => {
     form.dataset.halfWritten = "true";
     for (const inside of [field, button]) {

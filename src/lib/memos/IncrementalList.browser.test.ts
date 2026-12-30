@@ -757,6 +757,23 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
+  for (const [name, n] of [
+    ["少し", 1],
+    ["多く", STEP * 4],
+  ] as const) {
+    it(`ページの頭にいて、画面の外の行の中を選んでいるとき、${name}届いても、見ている行は動かず、選んだまま(続けて打ったキーが失われないように)`, async () => {
+      const change = await showScrolled(0);
+      const inside = focusInside(rowOf(`項目${STEP - 1}`)!);
+      const top = topOf("項目0");
+      await change([...arrived(n), ...list]);
+      // 上の印が近ければ、一番上のものに替える間を置く
+      await quietPeriod();
+      expect(document.activeElement).toBe(inside);
+      expect(topOf("項目0")).toBeCloseTo(top, 0);
+      expect(count()).toBeLessThanOrEqual(STEP * 2);
+    });
+  }
+
   it("少ないとき、届いた後にここで足しても、最後のものが押し出されて消えない", async () => {
     const few = long.slice(0, 3);
     const { rerender } = await render(IncrementalList<Entry>, { items: few, item, arrivals: 0 });

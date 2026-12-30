@@ -19,13 +19,14 @@ function inView(element: Element): boolean {
 
 // 今使っている行: 選んでいる所のある行。なければ、見ている一番上の行。どちらも、画面に出ているものだけ。
 // 書きかけのある書く欄(data-half-written。MemoForm.svelte)の中を選んでいれば、なし(行を止めると、書く欄が動くため)。
-// ページの頭にいるときも、なし(止めると、開いてすぐ届いたメモの分だけページが下がり、書く欄も新しいメモも見えなくなるため)。
+// ページの頭にいるときも、行の中を選んでいなければ、なし(止めると、開いてすぐ届いたメモの分だけページが下がり、書く欄も新しいメモも見えなくなるため)。
 // 行そのものを選んでいるときも同じ。スマホで追加した後等に、アプリが選んだだけで、見た目では分からない(card-list-focus.ts の focusCardRow)
 export function rowInUse(list: Element): Element | undefined {
   const active = document.activeElement;
   const focused = [...list.children].find((row) => row.contains(active));
-  const chosen = focused !== active || scrollY > 0;
-  if (focused && chosen && inView(focused)) return focused;
+  const inside = focused && focused !== active;
+  const mayHold = inside || scrollY > 0;
+  if (focused && mayHold && inView(focused)) return focused;
   const writing = active?.closest("[data-half-written]");
-  return (writing && inView(writing)) || scrollY <= 0 ? undefined : topRow(list);
+  return (writing && inView(writing)) || !mayHold ? undefined : topRow(list);
 }
