@@ -110,16 +110,16 @@ describe("足す", () => {
     expect(await names(attachments)).toEqual(["a", "b"]);
   });
 
-  it("縮めている間は「縮めている途中」で、画像を選べない。縮め終えたら戻る", async () => {
+  it("縮めている間は「縮めている途中」。縮め終えたら戻る", async () => {
     const { started, finish } = resizeOnDemand();
     const attachments = new Attachments();
-    expect([attachments.resizing, attachments.canPick]).toEqual([false, true]);
+    expect(attachments.resizing).toBe(false);
     const adding = attachments.add([imageFile("a")]);
-    expect([attachments.resizing, attachments.canPick]).toEqual([true, false]);
+    expect(attachments.resizing).toBe(true);
     await vi.waitFor(() => expect(started()).toBe(1));
     finish(0);
     await adding;
-    expect([attachments.resizing, attachments.canPick]).toEqual([false, true]);
+    expect(attachments.resizing).toBe(false);
   });
 
   it("1枚も選ばなかったら、何もしない(前の知らせも残す)", async () => {
@@ -316,6 +316,25 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     expect(attachments.canPick).toBe(false);
     attached -= 1;
     expect(attachments.canPick).toBe(true);
+  });
+
+  it("縮めている間も、待っている分と合わせて上限に達するまでは、続けて選べる。縮め終えた画像を外せば、また選べる", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments(() => MAX_IMAGES - 3);
+    void attachments.add(files(2));
+    expect(attachments.canPick).toBe(true);
+    void attachments.add(files(1));
+    expect(attachments.canPick).toBe(false);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    finish(0);
+    await vi.waitFor(() => expect(started()).toBe(2));
+    expect(attachments.canPick).toBe(false);
+    attachments.remove(0);
+    expect(attachments.canPick).toBe(true);
+    finish(1);
+    await vi.waitFor(() => expect(started()).toBe(3));
+    finish(2);
+    await attachments.settled();
   });
 
   it("取り出した後に超えたと分かった枚数も、同じ文で伝える。超えていなければ、伝えない", () => {

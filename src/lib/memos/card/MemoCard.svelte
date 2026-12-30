@@ -262,7 +262,7 @@
       waiting={attachments.items.length + attachments.waiting}
       onremove={focus.selected ? removeImage : undefined}
     />
-    <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->
+    <!-- 付けられなかった知らせと、縮めていることの読み上げは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
     <ResizeStatus {attachments} />
     <!-- 画像を付けるボタン(と、その右に取り消し・やり直し・完了)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
