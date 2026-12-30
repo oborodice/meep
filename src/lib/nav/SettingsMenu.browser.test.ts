@@ -1,9 +1,11 @@
 import { createRawSnippet } from "svelte";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { cssColor, lineColor } from "../../test/color";
+import { reserveTop } from "../focus/scroll-padding";
 import SettingsMenu from "./SettingsMenu.svelte";
+import { scrollPageTo } from "../../test/scroll";
 import { animationsDone } from "../../test/wait";
 
 const gear = page.getByRole("button", { name: "設定" });
@@ -86,6 +88,33 @@ it("Tab でメニューの外へ移ったら閉じる(開いたままだと、�
   (inside.element() as HTMLElement).focus();
   (outside.element() as HTMLElement).focus();
   expect(isOpen()).toBe(false);
+  await expect.element(outside).toHaveFocus();
+});
+
+it("中を選んだまま、押しても選択の移らない所(カードの画像等)を押して閉じたら、歯車を選ぶ(選択をページの頭に落とさない)", async () => {
+  await show();
+  outside.element().addEventListener("pointerdown", (e) => e.preventDefault());
+  await gear.click();
+  (inside.element() as HTMLElement).focus();
+  await outside.click();
+  expect(isOpen()).toBe(false);
+  await expect.element(gear).toHaveFocus();
+});
+
+it("一覧の途中で、中を選んだまま Esc で閉じ、歯車を選んでも、ページは動かない", async () => {
+  await show();
+  const { style } = gear.element().parentElement!;
+  // 本物と同じく、歯車をスクロールしても上に残し、その高さを、隠れる所としてブラウザに伝える(AppShell.svelte)
+  Object.assign(style, { position: "sticky", top: "0" });
+  onTestFinished(reserveTop(gear.element().parentElement!.offsetHeight));
+  document.body.style.height = "3000px";
+  onTestFinished(() => void (document.body.style.height = ""));
+  scrollPageTo(1000);
+  document.querySelector<HTMLElement>("[popover]")!.showPopover();
+  (inside.element() as HTMLElement).focus({ preventScroll: true });
+  await userEvent.keyboard("{Escape}");
+  await expect.element(gear).toHaveFocus();
+  expect(window.scrollY).toBe(1000);
 });
 
 it("中で選んでいたものから選択が外れ、ページの頭に落ちても閉じない(移った先を覆うことはないため)", async () => {

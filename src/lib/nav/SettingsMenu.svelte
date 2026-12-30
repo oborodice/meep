@@ -29,6 +29,13 @@
     document.addEventListener("focusin", onfocusin);
     return () => document.removeEventListener("focusin", onfocusin);
   });
+
+  // 中を選んだまま閉じるなら、歯車を選ぶ。カードの画像は、押しても選択が移らない(keep-focus.ts)ため、
+  // 中を選んだままメニューが閉じ、画像を大きく見る画面を閉じたときに、選択がページの頭に落ちるため。
+  // 歯車は、いつも見えている上の列にある。それでもブラウザは一覧を動かすため、preventScroll で止める
+  function onbeforetoggle() {
+    if (menu.contains(document.activeElement)) gear?.focus({ preventScroll: true });
+  }
 </script>
 
 <!-- 開いている間は、マウスを乗せたときと同じ薄い背景を付けたままにする(どのボタンで開いたメニューかが分かるように) -->
@@ -56,6 +63,7 @@
   aria-label="設定"
   class="dropdown dropdown-end max-h-full rounded-box border border-line bg-base-100 p-3 shadow-lg"
   style:position-anchor={anchor}
+  {onbeforetoggle}
   ontoggle={(e) => (open = e.newState === "open")}
   bind:this={menu}
 >
