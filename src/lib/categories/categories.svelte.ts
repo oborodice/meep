@@ -44,6 +44,7 @@ const writing = new Map<string, { isNew: boolean }>();
 const otherTabs = connectOtherTabs<Category>(
   CHANGE_CHANNELS.categories,
   getCategoriesByIds,
+  () => hasReceived("categories"),
   (changes) => categories.applyOutsideChanges(changes),
 );
 

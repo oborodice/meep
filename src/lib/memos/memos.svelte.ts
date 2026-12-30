@@ -112,10 +112,15 @@ const trashOffer = new UndoOffer<{ memoId: string; takesFocus: boolean }>();
 let unshown: string[] = [];
 
 // ほかのタブとの知らせ(other-tabs.ts)
-const otherTabs = connectOtherTabs<Memo>(CHANGE_CHANNELS.memos, getMemosByIds, (changes) => {
-  memos.applyOutsideChanges(changes);
-  void checkReceived();
-});
+const otherTabs = connectOtherTabs<Memo>(
+  CHANGE_CHANNELS.memos,
+  getMemosByIds,
+  () => hasReceived("memos"),
+  (changes) => {
+    memos.applyOutsideChanges(changes);
+    void checkReceived();
+  },
+);
 
 // ほかのタブが受け取り終えていないかを、知らせが届くたびに、端末で確かめる。
 // このタブに、まだ一覧に出していないメモがある間は、確かめない(一覧に足りないのに、メモがないと伝えないように。出し終えた後に、確かめ直す。showUnshown)。

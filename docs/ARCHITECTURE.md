@@ -55,7 +55,7 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 - Every attached image is redrawn through a canvas before upload (`resize.ts`), which strips EXIF such as location; small images too.
 - Which category a memo is in is decided only by `categoryOf` and `inCategory` (`shared/memo.ts`), in the UI and in `/api/v1`: a memo whose category was deleted counts as uncategorized.
 - Old and new versions run side by side in different tabs during an update. When the message format of a `BroadcastChannel` (`meep-memos`, `meep-categories`, `meep-send-result`, `meep-db-deleting`, `meep-db-delete-failed`) changes, rename the channel. Keep shared lock names such as `meep-send`.
-- Tell other tabs about a change only after the write has succeeded: a tab that finds the row missing removes it from the screen.
+- Tell other tabs about a change only after the write has succeeded: a tab that finds the row missing removes it from the screen if the device has received everything.
 - Whatever changes a memo's body or a category's name on the device, or deletes the memo or category, also removes the text that `keepUnsaved` (`shared/db/unsaved.ts`) kept for it, in the same transaction.
   - Otherwise that text, typed right before the page closed or reloaded, later overwrites the newer one: it is laid over the row by the Service Worker right after the page has gone, at the next start, or once changes have been received from the server. Kept for something deleted, it counts as unsent when signing out.
   - What is kept can also be the decision to delete a memo that was left empty, which is carried out only after changes have been received from the server.

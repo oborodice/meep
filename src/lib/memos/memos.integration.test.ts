@@ -2053,9 +2053,10 @@ describe("保存し終える前に画面がなくなった後", () => {
     it.each(["終えた", "始めた", "待つ"] as const)(
       "受け取り終えたら消し、一覧から外して、ほかのタブにも知らせる(空にしたことの保存: %s)",
       async (save) => {
-        const { memos, getMemo, getOutbox, helpers } = await leaveEmpty(save);
+        const { memos, getMemo, getOutbox, applyRemoteMemos, helpers } = await leaveEmpty(save);
         expect(inList(memos, "a")?.body).toBe("");
         await helpers.markAllSent();
+        await applyRemoteMemos([], 0);
         await memos.takeUpUnsaved();
         expect(ids(memos.list)).toEqual(["c", "b"]);
         expect(await getMemo("a")).toBeUndefined();

@@ -556,12 +556,15 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     expect(ids(categories.list)).toEqual(["a", "c"]);
   });
 
-  it("ほかのタブからの知らせは、端末から読み直した行を、同じく出す", async () => {
-    const { categories, categoryHelpers } = await loadThree();
+  it("ほかのタブからの知らせは、端末から読み直した行を、同じく出し、もう端末にないカテゴリは外す", async () => {
+    const { categories, categoryHelpers, applyRemoteCategories, deleteCategory } =
+      await loadThree();
+    await applyRemoteCategories([], 0);
     await categoryHelpers.saveCategory(category("x", "x", { position: 9 }));
-    browser.otherTabs.send({ saved: ["x"], deleted: ["a"] });
+    await deleteCategory("c");
+    browser.otherTabs.send({ saved: ["x", "c"], deleted: ["a"] });
     await idle();
-    expect(ids(categories.list)).toEqual(["b", "c", "x"]);
+    expect(ids(categories.list)).toEqual(["b", "x"]);
   });
 
   it("サーバから受け取った変更は、同じく出し、ほかのタブにも知らせる(受け取った番号はタブ同士で共有するため、ほかのタブは自分では受け取らない)", async () => {

@@ -7,10 +7,12 @@ import type { AppliedChanges } from "#shared/db";
 // 知らせるのは、端末に書き込み終えた後。受け取ったタブは、行を知らせから取らず、その ID の行を端末から読み直す(read)。
 // 知らせが届くまでの間に、受け取ったタブが同じ行をもっと新しく書いていることがあり、送った行のまま出すと、画面が端末より古くなり、
 // その上に打つと、書いた内容が消えるため。端末になければ、その後で消されたため、消えたものとして出す。
+// ただし、サーバから受け取り終えるまで(hasReceived)は、消えたものとしない(開いている間にサイトのデータを消されると、消していない行もないため)。
 // apply は、ほかのタブからの知らせと、サーバから受け取った変更を、このタブの一覧に出す(ほかのタブには知らせない)
 export function connectOtherTabs<T extends { id: string }>(
   name: string,
   read: (ids: string[]) => Promise<T[]>,
+  hasReceived: () => Promise<boolean>,
   apply: (changes: AppliedChanges<T>) => void,
 ) {
   const channel = new BroadcastChannel(name);
@@ -34,14 +36,17 @@ export function connectOtherTabs<T extends { id: string }>(
     const shown = applying.then(async () => {
       waiting = undefined;
       let rows: T[] = [];
+      let received = false;
       try {
-        if (notice.saved.size > 0) rows = await read([...notice.saved]);
+        // 行を読んだ後に確かめると、待つ間にこのタブで書いた行を、読んだ古い行で戻すことがあるため、一緒に読む
+        if (notice.saved.size > 0)
+          [received, rows] = await Promise.all([hasReceived(), read([...notice.saved])]);
       } catch (error) {
         if (notice.deleted.size > 0) apply({ saved: [], deleted: [...notice.deleted] });
         throw error;
       }
       const found = new Set(rows.map((row) => row.id));
-      for (const id of notice.saved) if (!found.has(id)) notice.deleted.add(id);
+      if (received) for (const id of notice.saved) if (!found.has(id)) notice.deleted.add(id);
       apply({ saved: rows, deleted: [...notice.deleted] });
     });
     waiting = { ...notice, shown };
