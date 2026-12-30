@@ -22,3 +22,11 @@ it("並べて出すときは、li にする", async () => {
   const { container } = await render(ErrorLine, { children, tag: "li" });
   expect(container.firstElementChild!.tagName).toBe("LI");
 });
+
+it("空白のない長い名前が入っていても、狭い画面ではみ出さない", async () => {
+  const long = createRawSnippet(() => ({ render: () => `<b>${"W".repeat(40)}</b>` }));
+  const { container } = await render(ErrorLine, { children: long });
+  container.style.width = "240px";
+  const line = container.firstElementChild!;
+  expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+});
