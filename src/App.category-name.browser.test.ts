@@ -14,7 +14,6 @@ import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSession, resetSession } from "./test/fake-session.svelte";
 import { resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { emulateMedia } from "./test/chromium";
-import { allowFocusLoss } from "./test/focus-guard";
 import { nextFrame } from "./test/frame";
 import { isInert } from "./test/inert";
 import { markHistory } from "./test/history";
@@ -144,16 +143,15 @@ describe.each([
     await expectKept();
   });
 
-  it("選択を移さずに「メニュー」を押してサイドバーを閉じたら(読み上げソフト等)、書いた名前を保存する(自分で閉じたため)", async () => {
+  it("選択を移さずに「メニュー」を押してサイドバーを閉じたら(読み上げソフト等)、書いた名前を保存し、「メニュー」を選ぶ", async () => {
     // スマホを横にして、見えたまま広い画面になった後
     await openDrawer();
     await typeName();
     await widen();
-    // 閉じたサイドバーと一緒に、選択もページの頭に落ちる(ここで確かめるのは、名前だけ)
-    allowFocusLoss();
     (menuButton.element() as HTMLElement).click();
     const saved = () => [...fakeCategories.add.mock.calls, ...fakeCategories.rename.mock.calls];
     await expect.poll(() => saved().map((args) => args.at(-1))).toEqual(["りょ"]);
+    await expect.element(menuButton).toHaveFocus();
   });
 
   describe.each([
