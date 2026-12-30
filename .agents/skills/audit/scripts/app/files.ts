@@ -1,4 +1,4 @@
-// ファイルを渡すための道具(選ぶ・貼り付ける・落とす)と、渡す画像を描く道具。使い方は ../running-the-app.md
+// ファイルを渡すための道具(選ぶ・貼り付ける・落とす)と、渡す画像を描く道具。使い方は ../../running-the-app.md
 import { writeFile } from "node:fs/promises";
 import type { Locator, Page } from "playwright";
 

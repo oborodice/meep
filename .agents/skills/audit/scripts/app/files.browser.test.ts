@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished } from "vitest";
 import { attach, drawImage, drawPhoto, drop, paste } from "./files.ts";
-import { openSmallPage } from "./test/small-page.ts";
+import { openSmallPage } from "../test/small-page.ts";
 
 let page: Awaited<ReturnType<typeof openSmallPage>>;
 beforeAll(async () => {

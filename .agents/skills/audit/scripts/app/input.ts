@@ -1,5 +1,5 @@
 // 人の手の動きを、本物に近い形で起こすための道具(1文字ずつ打つ・IME での変換・ゆっくり押す・続けて2度押す・
-// キーを押し続ける)。使い方は ../running-the-app.md
+// キーを押し続ける)。使い方は ../../running-the-app.md
 import type { Locator, Page } from "playwright";
 import { devtoolsOf } from "./app.ts";
 
@@ -13,7 +13,7 @@ export async function typeAtEnd(field: Locator, text: string, gap = 100): Promis
   await field.page().keyboard.type(text, { delay: gap });
 }
 
-// IME での変換。下の3つは、フォーカスのある欄に、本物の変換を起こす。ブラウザごとの順番は ../running-the-app.md
+// IME での変換。下の3つは、フォーカスのある欄に、本物の変換を起こす。ブラウザごとの順番は ../../running-the-app.md
 // text を変換中の文字として出す。続けて呼ぶと、変換中の文字が変わる。空なら、変換をやめる
 export async function compose(tab: Page, text: string): Promise<void> {
   const devtools = await devtoolsOf(tab);

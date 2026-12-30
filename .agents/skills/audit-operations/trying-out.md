@@ -29,7 +29,7 @@ The terminal shows more than Cloudflare records, such as the `cause` of an error
 
 ```ts
 import { startRecorded } from "./.agents/skills/audit-operations/scripts/recorded.ts";
-import { openD1 } from "./.agents/skills/audit/scripts/local-d1.ts";
+import { openD1 } from "./.agents/skills/audit/scripts/app/local-d1.ts";
 
 const d1 = openD1();
 d1.exec("ALTER TABLE memos RENAME TO gone"); // name it back at the end
@@ -45,12 +45,12 @@ How the dashboard shows a record isn't seen here: list that for a person.
 
 ## Back to an earlier database
 
-[`local-d1.ts`](../audit/scripts/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`daily-jobs.ts`](../audit/scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../audit/running-the-app.md#build-it) first, then write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says:
+[`local-d1.ts`](../audit/scripts/app/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`daily-jobs.ts`](../audit/scripts/app/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../audit/running-the-app.md#build-it) first, then write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app.ts";
-import { runDailyJobs } from "./.agents/skills/audit/scripts/daily-jobs.ts";
-import { openD1, restoreD1, saveD1 } from "./.agents/skills/audit/scripts/local-d1.ts";
+import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import { runDailyJobs } from "./.agents/skills/audit/scripts/app/daily-jobs.ts";
+import { openD1, restoreD1, saveD1 } from "./.agents/skills/audit/scripts/app/local-d1.ts";
 import { DAY_MS } from "./shared/time.ts";
 
 const PORT = 4473; // a free port of your own

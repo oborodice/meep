@@ -1,5 +1,5 @@
 // コードのファイルを確かめるテストを見つける
-import { importedPath, type ReadFile } from "../../audit/scripts/code-files.ts";
+import { importedPath, type ReadFile } from "../../audit/scripts/code/code-files.ts";
 
 // 名前がそのファイルのものであるテスト(MemoCard.svelte なら、隣の MemoCard.browser.test.ts 等)
 export function ownTests(source: string, files: string[]): string[] {

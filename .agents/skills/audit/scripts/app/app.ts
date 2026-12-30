@@ -1,4 +1,4 @@
-// 監査のエージェントが、ビルドしたアプリを動かし、本物のブラウザで使うための道具。使い方は ../running-the-app.md。
+// 監査のエージェントが、ビルドしたアプリを動かし、本物のブラウザで使うための道具。使い方は ../../running-the-app.md。
 // 手の動きは input.ts、ファイルを渡すのは files.ts、失敗は failures.ts が受け持つ。
 // 端末は Playwright のブラウザの context 1つ、タブはその中の page 1つにする
 // (context ごとに、Cookie・IndexedDB・ロック・Service Worker が分かれるため)
@@ -16,8 +16,8 @@ import {
   type Page,
 } from "playwright";
 import { MINUTE_MS } from "#shared/time";
-import { memoName } from "../../../../src/lib/memos/card/memo-name.ts";
-import { BUILD_ID_ENV } from "../../../../vite/build-id.ts";
+import { memoName } from "../../../../../src/lib/memos/card/memo-name.ts";
+import { BUILD_ID_ENV } from "../../../../../vite/build-id.ts";
 import { BUILD } from "./prepare.ts";
 import { signInRefusal } from "./sign-in-refusal.ts";
 

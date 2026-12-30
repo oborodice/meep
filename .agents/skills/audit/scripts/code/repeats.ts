@@ -1,12 +1,12 @@
 // 同じ形のコードが、1つのファイルの2か所か、2つのファイルに書いてある所を並べる。名前・文字列・数だけが違うものも、同じ形とみなす
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../../../../scripts/args.ts";
+import { printFailure } from "../../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../../scripts/shell.ts";
 import { isTest, lineAt, readCode, readSource, type CodeFile } from "./code-files.ts";
 import { tokensOf } from "./tokens.ts";
 import { children, treeOf } from "./tree.ts";
 
-const USAGE = `usage: node .claude/skills/audit/scripts/repeats.ts [--across]
+const USAGE = `usage: node .claude/skills/audit/scripts/code/repeats.ts [--across]
 Lists code that has the same shape in two places of one file, longest first: names, strings and
 numbers may differ. With --across, the two places are in two files. Tests are left out.`;
 

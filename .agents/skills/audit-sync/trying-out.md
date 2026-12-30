@@ -1,10 +1,10 @@
 # Trying out failures in the whole app
 
-[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/sync-failures.ts`](scripts/sync-failures.ts) adds failures to the shared ones, and the shared [`contents.ts`](../audit/scripts/contents.ts) reads what a device and the server hold. This script loses the answer to a new memo and lets another device change the memo before it is sent again:
+[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/sync-failures.ts`](scripts/sync-failures.ts) adds failures to the shared ones, and the shared [`contents.ts`](../audit/scripts/app/contents.ts) reads what a device and the server hold. This script loses the answer to a new memo and lets another device change the memo before it is sent again:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app.ts";
-import { onServer, stored } from "./.agents/skills/audit/scripts/contents.ts";
+import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import { onServer, stored } from "./.agents/skills/audit/scripts/app/contents.ts";
 import * as syncFailures from "./.agents/skills/audit-sync/scripts/sync-failures.ts";
 
 const server = await app.startServer(4473); // a free port of your own
@@ -80,7 +80,7 @@ The ways differ in what is still saved, and so do browsers and runs. Run it in t
 Two builds of the same code show how the change of version itself goes. Open the tabs on one build, stop the server, build again under another name and start the server on the same port. The tabs are now the old version, and `app.update(tab)` moves one to the new version. Here `server` is declared with `let`:
 
 ```ts
-import { build } from "./.agents/skills/audit/scripts/prepare.ts";
+import { build } from "./.agents/skills/audit/scripts/app/prepare.ts";
 
 await server.stop();
 build("b");

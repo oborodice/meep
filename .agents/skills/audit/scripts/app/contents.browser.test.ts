@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, onTestFinished } from "vitest";
 import { onServer, putMemos, stored, untilStored } from "./contents.ts";
-import { openSmallPage } from "./test/small-page.ts";
+import { openSmallPage } from "../test/small-page.ts";
 
 let page: Awaited<ReturnType<typeof openSmallPage>>;
 beforeAll(async () => {

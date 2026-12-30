@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { newDevice, PHONE } from "./app.ts";
 import { commit, compose, holdKey, imeKey, pressSlowly, pressTwice, typeAtEnd } from "./input.ts";
-import { openSmallPage } from "./test/small-page.ts";
+import { openSmallPage } from "../test/small-page.ts";
 
 type SmallPage = Awaited<ReturnType<typeof openSmallPage>>;
 

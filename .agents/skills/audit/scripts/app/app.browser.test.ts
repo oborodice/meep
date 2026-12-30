@@ -30,7 +30,7 @@ import {
   update,
 } from "./app.ts";
 import { answerWith, intercept } from "./failures.ts";
-import { openSmallPage, startSmallServer } from "./test/small-page.ts";
+import { openSmallPage, startSmallServer } from "../test/small-page.ts";
 
 vi.mock("node:child_process", { spy: true });
 const { spawn: realSpawn } =

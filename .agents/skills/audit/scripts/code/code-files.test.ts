@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
 import { codeFiles, foldersOf, importedPath, isTest, lineAt, readCode } from "./code-files.ts";
 
 const LIST = "git ls-files --cached --others --exclude-standard --deduplicate *.ts *.svelte";

@@ -1,8 +1,8 @@
 // tour.ts で巡る状態: 監査のたびに、同じ手順で行けるもの。それ以外の行き方は ../SKILL.md
 import type { BrowserContext, Locator, Page } from "playwright";
-import * as app from "../../audit/scripts/app.ts";
-import * as failures from "../../audit/scripts/failures.ts";
-import * as files from "../../audit/scripts/files.ts";
+import * as app from "../../audit/scripts/app/app.ts";
+import * as failures from "../../audit/scripts/app/failures.ts";
+import * as files from "../../audit/scripts/app/files.ts";
 
 export interface State {
   // 撮った絵のファイルの名前にする

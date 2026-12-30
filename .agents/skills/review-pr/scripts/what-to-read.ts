@@ -3,7 +3,11 @@ import { join } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { MAX_FOLDER_FILES, type ReadFile, readSource } from "../../audit/scripts/code-files.ts";
+import {
+  MAX_FOLDER_FILES,
+  type ReadFile,
+  readSource,
+} from "../../audit/scripts/code/code-files.ts";
 import { firstFew } from "../../audit/scripts/print-list.ts";
 import {
   changedCode,

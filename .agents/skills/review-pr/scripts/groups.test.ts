@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isTest } from "../../audit/scripts/code-files.ts";
+import { isTest } from "../../audit/scripts/code/code-files.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import { GROUPS } from "./groups.ts";
 import { isCommentLine } from "./change.ts";

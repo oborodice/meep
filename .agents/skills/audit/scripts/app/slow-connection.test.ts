@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { setTimeout } from "node:timers/promises";
 import { afterEach, beforeEach, expect, it, onTestFinished } from "vitest";
 import { connectSlowly, type SlowConnection } from "./slow-connection.ts";
-import { startSmallServer } from "./test/small-page.ts";
+import { startSmallServer } from "../test/small-page.ts";
 
 // 速さを見ないテストで、待たされないだけの速さ(Mbit/s)
 const FAST = 1000;

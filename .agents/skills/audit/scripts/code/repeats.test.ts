@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../../../../scripts/args.ts";
+import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
 import { MIN_TOKENS, main } from "./repeats.ts";
-import { repository } from "./test/repository.ts";
+import { repository } from "../test/repository.ts";
 
 // 1行の語の数
 const LINE_TOKENS = 7;

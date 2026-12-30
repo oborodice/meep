@@ -1,4 +1,4 @@
-// 通信・保存・更新の失敗と、遅い端末を起こすための道具。返す関数を呼ぶと、元に戻る。使い方は ../running-the-app.md
+// 通信・保存・更新の失敗と、遅い端末を起こすための道具。返す関数を呼ぶと、元に戻る。使い方は ../../running-the-app.md
 import type { BrowserContext, Page, Route } from "playwright";
 import { devtoolsOf } from "./app.ts";
 

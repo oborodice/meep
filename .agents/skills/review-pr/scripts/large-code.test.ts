@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_FOLDER_FILES } from "../../audit/scripts/code-files.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code/code-files.ts";
 import {
   largeFiles,
   largeFolders,

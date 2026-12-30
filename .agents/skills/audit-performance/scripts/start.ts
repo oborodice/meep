@@ -2,7 +2,7 @@
 import { gzipSync } from "node:zlib";
 import type { Page } from "playwright";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import * as app from "../../audit/scripts/app.ts";
+import * as app from "../../audit/scripts/app/app.ts";
 import { FEW, MANY } from "./large-data.ts";
 import { withApp, type Opened } from "./open-app.ts";
 import { startOf, type Start } from "./page-cost.ts";

@@ -5,7 +5,12 @@ import { dirname, join, posix, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { codeFiles, isTest, readSource, type ReadFile } from "../../audit/scripts/code-files.ts";
+import {
+  codeFiles,
+  isTest,
+  readSource,
+  type ReadFile,
+} from "../../audit/scripts/code/code-files.ts";
 
 const USAGE = `usage: node .claude/skills/audit-architecture/scripts/lint-gaps.ts
 Prints which imports .oxlintrc.json lets through: it writes files that import, for each code file that isn't a test

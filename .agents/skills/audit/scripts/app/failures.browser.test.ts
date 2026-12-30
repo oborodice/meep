@@ -12,7 +12,7 @@ import {
   intercept,
   slowDown,
 } from "./failures.ts";
-import { openSmallPage } from "./test/small-page.ts";
+import { openSmallPage } from "../test/small-page.ts";
 
 let page: Awaited<ReturnType<typeof openSmallPage>>;
 beforeAll(async () => {

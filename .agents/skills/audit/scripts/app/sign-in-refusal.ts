@@ -1,7 +1,7 @@
 // サインインを断られた理由の言葉。画面でサインインするもの(app.ts)と、画面を通さないもの(signed-in-headers.ts)が使う
 import { BUILD } from "./prepare.ts";
 
-const PREPARE = "node .claude/skills/audit/scripts/prepare.ts";
+const PREPARE = "node .claude/skills/audit/scripts/app/prepare.ts";
 
 // ありそうな原因が分かる番号には、それと、どうすればよいかを添える。retryAfter は、答えの見出し retry-after
 export function signInRefusal(status: number, retryAfter?: string | null): string {

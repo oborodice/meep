@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, it } from "vitest";
-import { codeFiles, readSource } from "./.agents/skills/audit/scripts/code-files.ts";
-import { exportsOf, readImports } from "./.agents/skills/audit/scripts/imports.ts";
+import { codeFiles, readSource } from "./.agents/skills/audit/scripts/code/code-files.ts";
+import { exportsOf, readImports } from "./.agents/skills/audit/scripts/code/imports.ts";
 import { realShell } from "./scripts/shell.ts";
 
 const files = execFileSync("git", ["ls-files", "*.md"], { encoding: "utf8" }).trim().split("\n");

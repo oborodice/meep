@@ -1,6 +1,6 @@
 // 画面での1つの操作に、どれだけかかるかを測る。時間は PC で変わるため、時間と一緒に、変わらない数(並べ直しの回数・要素の数)も返す
 import type { BrowserContext, Page } from "playwright";
-import { devtoolsOf } from "../../audit/scripts/app.ts";
+import { devtoolsOf } from "../../audit/scripts/app/app.ts";
 
 declare global {
   interface Window {

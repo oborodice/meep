@@ -2,8 +2,8 @@
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { codeFiles, lineAt, readSource } from "../../audit/scripts/code-files.ts";
-import { child, text, treeOf, visit, type Node } from "../../audit/scripts/tree.ts";
+import { codeFiles, lineAt, readSource } from "../../audit/scripts/code/code-files.ts";
+import { child, text, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
 import { testsFor } from "./tests-of.ts";
 
 const USAGE = `usage: node .claude/skills/audit-tests/scripts/breaks.ts <file>…

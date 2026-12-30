@@ -8,7 +8,7 @@ import {
   readCode,
   readSource,
   type CodeFile,
-} from "../../audit/scripts/code-files.ts";
+} from "../../audit/scripts/code/code-files.ts";
 
 const USAGE = `usage: node .claude/skills/audit-tests/scripts/test-spots.ts
 Lists places in the tests and their helpers to look at one by one: what Oxlint's rules for tests

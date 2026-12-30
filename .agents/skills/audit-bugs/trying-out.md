@@ -3,10 +3,10 @@
 [running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/inspect.ts`](scripts/inspect.ts) adds a look at what the screen doesn't show. The examples below go before the last two lines of this script:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app.ts";
-import * as failures from "./.agents/skills/audit/scripts/failures.ts";
-import * as files from "./.agents/skills/audit/scripts/files.ts";
-import * as input from "./.agents/skills/audit/scripts/input.ts";
+import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import * as failures from "./.agents/skills/audit/scripts/app/failures.ts";
+import * as files from "./.agents/skills/audit/scripts/app/files.ts";
+import * as input from "./.agents/skills/audit/scripts/app/input.ts";
 import * as inspect from "./.agents/skills/audit-bugs/scripts/inspect.ts";
 
 const server = await app.startServer(4473); // a free port of your own

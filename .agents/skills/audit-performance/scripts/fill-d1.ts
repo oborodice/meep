@@ -1,5 +1,5 @@
 // 手元の D1 に、測るときのデータを入れる。サーバを止めてから呼ぶ(local-d1.ts)
-import { openD1 } from "../../audit/scripts/local-d1.ts";
+import { openD1 } from "../../audit/scripts/app/local-d1.ts";
 import { dataOf, statementsFor } from "./large-data.ts";
 
 // 入れたものを返す

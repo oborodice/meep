@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { newDevice } from "../../audit/scripts/app.ts";
+import { newDevice } from "../../audit/scripts/app/app.ts";
 import { openSmallPage } from "../../audit/scripts/test/small-page.ts";
 import { costOf, memoryOf, observe, startOf } from "./page-cost.ts";
 

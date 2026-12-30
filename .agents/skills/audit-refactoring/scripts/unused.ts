@@ -10,7 +10,7 @@ import {
   readCode,
   readSource,
   type CodeFile,
-} from "../../audit/scripts/code-files.ts";
+} from "../../audit/scripts/code/code-files.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
 import {
   child,
@@ -25,7 +25,7 @@ import {
   type Node,
   type Tree,
   type Visit,
-} from "../../audit/scripts/tree.ts";
+} from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/unused.ts
 Prints members of classes, objects and components that no other file uses, and parameters (those of

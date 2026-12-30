@@ -1,7 +1,7 @@
 // アプリを使うときの操作に、どれだけかかるかを、メモが少ないときと多いときで比べて出す
 import type { Page } from "playwright";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import * as app from "../../audit/scripts/app.ts";
+import * as app from "../../audit/scripts/app/app.ts";
 import { FEW, MANY, memoId } from "./large-data.ts";
 import { scrollTo, withApp, type Opened } from "./open-app.ts";
 import { costOf, type Cost } from "./page-cost.ts";

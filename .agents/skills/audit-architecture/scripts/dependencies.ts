@@ -3,8 +3,13 @@ import { dirname } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { codeFiles, isTest, readSource, type ReadFile } from "../../audit/scripts/code-files.ts";
-import { exportsOf, readImports, type Import } from "../../audit/scripts/imports.ts";
+import {
+  codeFiles,
+  isTest,
+  readSource,
+  type ReadFile,
+} from "../../audit/scripts/code/code-files.ts";
+import { exportsOf, readImports, type Import } from "../../audit/scripts/code/imports.ts";
 
 const USAGE = `usage: node .claude/skills/audit-architecture/scripts/dependencies.ts
 Prints, from the imports of the code that isn't a test: what each folder imports, which files import

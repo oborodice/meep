@@ -1,7 +1,7 @@
 // 変わったファイルから、当てる一覧(docs/REVIEWING.md)と監査の項目を選び、何人のエージェントに分けるかを決める。
 // エージェントに選ばせると、読み飛ばしたり、まとめたりできてしまうため、ここで決める
 import { matchesGlob } from "node:path";
-import { isTest } from "../../audit/scripts/code-files.ts";
+import { isTest } from "../../audit/scripts/code/code-files.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import type { ChangedFile } from "./change.ts";
 import { GROUPS, type Trigger } from "./groups.ts";

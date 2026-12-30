@@ -1,6 +1,6 @@
 // 画面の CPU を、中くらいのスマホの速さまで遅くする
 import type { Page } from "playwright";
-import { slowDown } from "../../audit/scripts/failures.ts";
+import { slowDown } from "../../audit/scripts/app/failures.ts";
 
 // 配列の写しが、1秒に何回できるか(の10分の1)。Lighthouse の BenchmarkIndex のうち、メモリの片付けを含まない方と同じ
 // (https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md)

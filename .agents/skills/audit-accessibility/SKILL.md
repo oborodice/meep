@@ -25,7 +25,7 @@ What belongs to others: wording, looks and how touching feels go to `audit-usabi
 Build the app and drive it with a script, as [running-the-app.md](../audit/running-the-app.md) describes. [accessibility.ts](scripts/accessibility.ts), next to this file, adds what this viewpoint needs:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app.ts";
+import * as app from "./.agents/skills/audit/scripts/app/app.ts";
 import * as a11y from "./.agents/skills/audit-accessibility/scripts/accessibility.ts";
 
 const server = await app.startServer(4473); // a free port of your own

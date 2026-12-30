@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../../../../scripts/args.ts";
+import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
 import { main } from "./check-tools.ts";
 
 const use = vi.fn(async (_port: number) => {});

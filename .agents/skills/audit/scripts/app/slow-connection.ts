@@ -1,5 +1,5 @@
 // 動いているサーバの前に、遅く、途中で切れる通信をはさむ。ブラウザの、通信を遅くする設定は、Service Worker が読むものに
-// 届かないため、別のポートで受けて取り次ぐ。使い方は ../running-the-app.md
+// 届かないため、別のポートで受けて取り次ぐ。使い方は ../../running-the-app.md
 import { once } from "node:events";
 import { createServer, request, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";

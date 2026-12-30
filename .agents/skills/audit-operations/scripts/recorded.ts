@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { API_TOKEN, PASSPHRASE } from "../../audit/scripts/app.ts";
+import { API_TOKEN, PASSPHRASE } from "../../audit/scripts/app/app.ts";
 
 // prepare.ts がビルドした Worker と、手元のデータ
 const BUILT = ".cloudflare/output/v1/workers/default";

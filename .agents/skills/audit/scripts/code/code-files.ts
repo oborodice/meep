@@ -1,7 +1,7 @@
 // 監査のスクリプトが読むコード: リポジトリの .ts と .svelte。テストも入る
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
-import type { Shell } from "../../../../scripts/shell.ts";
+import type { Shell } from "../../../../../scripts/shell.ts";
 
 export type ReadFile = (path: string) => string;
 export const readSource: ReadFile = (path) => readFileSync(path, "utf8");

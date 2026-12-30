@@ -4,9 +4,9 @@ import { readdirSync } from "node:fs";
 import { extname } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
-import { API_TOKEN, BUILD_HEADER, startServer } from "../../audit/scripts/app.ts";
-import { BUILD } from "../../audit/scripts/prepare.ts";
-import { signedInHeaders } from "../../audit/scripts/signed-in-headers.ts";
+import { API_TOKEN, BUILD_HEADER, startServer } from "../../audit/scripts/app/app.ts";
+import { BUILD } from "../../audit/scripts/app/prepare.ts";
+import { signedInHeaders } from "../../audit/scripts/app/signed-in-headers.ts";
 
 const USAGE = `usage: node .claude/skills/audit-security/scripts/response-headers.ts <free port>
 Serves the build that prepare.ts made, asks for one file of each type and for answers of the API,
