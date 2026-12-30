@@ -53,20 +53,10 @@ import {
   saveMemo,
   saveMemoSent,
 } from "./test/memos";
-import { images, saveImage } from "./test/images";
+import { images, saveImage, slowImages } from "./test/images";
 import { at } from "./test/time";
 import { memoImage } from "./test/memo";
 import { silenceErrors } from "./test/console";
-
-// 中身を読むのに時間がかかる画像(本物のブラウザでは、読み終えるのは後のタスクになる)
-function slowImages(id: string): Record<"large" | "thumb", Blob> {
-  const slow = images(id);
-  for (const blob of Object.values(slow)) {
-    const read = blob.arrayBuffer.bind(blob);
-    blob.arrayBuffer = () => new Promise((resolve) => setTimeout(() => resolve(read()), 10));
-  }
-  return slow;
-}
 
 // 送信待ちを全部、送り終えたことにする
 async function clearOutbox(): Promise<void> {

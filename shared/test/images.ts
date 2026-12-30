@@ -10,6 +10,16 @@ export function images(id: string): Record<ImageKind, Blob> {
   };
 }
 
+// 中身を読むのに時間がかかる画像(本物のブラウザでは、読み終えるのは後のタスクになる)
+export function slowImages(id: string): Record<ImageKind, Blob> {
+  const slow = images(id);
+  for (const blob of Object.values(slow)) {
+    const read = blob.arrayBuffer.bind(blob);
+    blob.arrayBuffer = () => new Promise((resolve) => setTimeout(() => resolve(read()), 10));
+  }
+  return slow;
+}
+
 // 画像を端末に残し、送信待ちに積み終えるまで待つ
 export async function saveImage(id: string): Promise<void> {
   await putImage(id, images(id));
