@@ -20,7 +20,8 @@ describe("readRecord", () => {
       shown: [
         "gh api repos/{owner}/{repo}/pulls?state=all&per_page=100",
         "=== Issue #7",
-        "gh issue view 7",
+        "gh api repos/{owner}/{repo}/issues/7",
+        "gh api repos/{owner}/{repo}/issues/7/comments?per_page=100",
         "",
         NONE_OPEN,
         NONE_MERGED,
@@ -141,40 +142,45 @@ describe("readRecord", () => {
       shown: [
         "gh api repos/{owner}/{repo}/pulls/8",
         "=== Issue #7",
-        "gh issue view 7",
+        "gh api repos/{owner}/{repo}/issues/7",
+        "gh api repos/{owner}/{repo}/issues/7/comments?per_page=100",
         "",
         "=== Pull request #8",
-        "gh pr view 8",
+        "gh api repos/{owner}/{repo}/pulls/8",
+        "gh api repos/{owner}/{repo}/issues/8/comments?per_page=100",
         "",
         "=== Reviews",
-        "gh api repos/{owner}/{repo}/pulls/8/reviews",
+        "gh api repos/{owner}/{repo}/pulls/8/reviews?per_page=100",
         "=== Review comments",
-        "gh api repos/{owner}/{repo}/pulls/8/comments",
+        "gh api repos/{owner}/{repo}/pulls/8/comments?per_page=100",
         "=== Commits",
-        "gh api repos/{owner}/{repo}/pulls/8/commits",
+        "gh api repos/{owner}/{repo}/pulls/8/commits?per_page=100",
         "",
         "=== Files",
-        "gh pr diff 8",
+        "gh api repos/{owner}/{repo}/pulls/8/files?per_page=100",
       ],
     });
   });
 
-  it("issue と PR のコメントには、書き直すときに要るアドレスも出す", () => {
+  // gh は、項目の名前を間違えても失敗せず、null と出すため、頼み方を終わりまで比べる。一覧は、最後のページまで読む(--paginate)
+  it("題・状態・本文・コメント等の、どの項目を出すかを決めていて、一覧は2ページ目以降も読む", () => {
     const shell = fakeShell([]);
     readRecord(shell, () => {}, "7", "8");
-    const views = shell.ran.filter((line) => line.includes(" view "));
-    const withAddress = expect.stringContaining("\\(.url)");
-    expect(views).toEqual([withAddress, withAddress]);
-  });
-
-  it.each([
-    ["レビューの本文", "reviews"],
-    ["レビューのコメント", "comments"],
-    ["コミット", "commits"],
-  ])("PR の%sは、2ページ目以降も読む", (_, list) => {
-    const shell = fakeShell([]);
-    readRecord(shell, () => {}, "7", "8");
-    expect(shell.ran).toContainEqual(expect.stringContaining(`pulls/8/${list} --paginate`));
+    const [, ...asked] = shell.ran.map((line) =>
+      line.replace(/^gh api repos\/{owner}\/{repo}\//, ""),
+    );
+    const comments = String.raw`.[] | "--- \(.user.login) \(.html_url):\n\(.body)\n"`;
+    const state = 'if .merged then "merged" else .state end';
+    expect(asked).toEqual([
+      String.raw`issues/7 --jq "\(.title) [\(.state)]\n\n\(.body // "")\n"`,
+      `issues/7/comments?per_page=100 --paginate --jq ${comments}`,
+      `pulls/8 --jq ${String.raw`"\(.title) [\(`}${state}${String.raw`)] \(.head.ref) into \(.base.ref)\n\n\(.body // "")\n"`}`,
+      `issues/8/comments?per_page=100 --paginate --jq ${comments}`,
+      String.raw`pulls/8/reviews?per_page=100 --paginate --jq .[] | select(.body != "") | "--- \(.user.login) [\(.state)]:\n\(.body)\n"`,
+      String.raw`pulls/8/comments?per_page=100 --paginate --jq .[] | "\(.path):\(.line // .original_line) \(.user.login): \(.body)\n"`,
+      String.raw`pulls/8/commits?per_page=100 --paginate --jq .[] | "\(.sha[0:7]) \(.commit.message | split("\n")[0])"`,
+      "pulls/8/files?per_page=100 --paginate --jq .[].filename",
+    ]);
   });
 
   // コミットの見出しと、コミットを読むコマンドの間に出たもの
@@ -199,10 +205,14 @@ describe("readRecord", () => {
   it("gh が失敗すれば、そこで止める", () => {
     const shell = fakeShell([]);
     readRecord(shell, () => {}, "7");
-    const issueView = shell.ran.find((line) => line.startsWith("gh issue view")) ?? "";
-    expect(record([issueView], "7", "8")).toEqual({
+    const issue = shell.ran.find((line) => line.includes("/issues/7 ")) ?? "";
+    expect(record([issue], "7", "8")).toEqual({
       read: false,
-      shown: ["gh api repos/{owner}/{repo}/pulls/8", "=== Issue #7", "gh issue view 7"],
+      shown: [
+        "gh api repos/{owner}/{repo}/pulls/8",
+        "=== Issue #7",
+        "gh api repos/{owner}/{repo}/issues/7",
+      ],
     });
   });
 });
@@ -218,7 +228,7 @@ describe("main", () => {
   it("issue だけを渡せば、PR の記録は出さない", () => {
     const { code, shown: lines } = shown([], ["7"]);
     expect(code).toBe(0);
-    expect(lines).toContain("gh issue view 7");
+    expect(lines).toContain("gh api repos/{owner}/{repo}/issues/7");
     expect(lines).not.toContainEqual(expect.stringContaining("=== Pull request"));
   });
 
@@ -226,11 +236,13 @@ describe("main", () => {
     const { code, shown: lines } = shown([], ["7", "8"]);
     expect(code).toBe(0);
     expect(lines).toContain("=== Pull request #8");
-    expect(lines).toContain("gh pr diff 8");
+    expect(lines).toContain("gh api repos/{owner}/{repo}/pulls/8/files?per_page=100");
   });
 
   it("gh が失敗すれば、1 で終わる", () => {
-    expect(shown(["gh pr diff 8 --name-only"], ["7", "8"]).code).toBe(1);
+    const files =
+      "gh api repos/{owner}/{repo}/pulls/8/files?per_page=100 --paginate --jq .[].filename";
+    expect(shown([files], ["7", "8"]).code).toBe(1);
   });
 
   it("PR の一覧を読めなければ、「ない」とは出さず、理由を出して 1 で終わる", () => {

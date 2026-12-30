@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { readList } from "../../../../scripts/github-list.ts";
+import { sendToGitHub } from "../../../../scripts/github-send.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 // 記録を付ける issue
@@ -97,7 +98,7 @@ function post(shell: Shell, file: string, body: string): void {
       `${file} needs "(whole)", "(changed since <hash>)" or "(only <items>)" after each viewpoint: ${unscoped.join(", ")}`,
     );
   }
-  console.log(shell.read("gh", ["issue", "comment", ISSUE, "--body-file", file]));
+  console.log(sendToGitHub(shell, `issues/${ISSUE}/comments`, ["-F", `body=@${file}`]));
 }
 
 export function main(

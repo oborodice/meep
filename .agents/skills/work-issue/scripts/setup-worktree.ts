@@ -116,10 +116,8 @@ export function setupWorktree(
   work: Work,
 ): Worktree {
   const { branch, isNew } = work;
-  if (isNew && branch.includes("/")) throw new Error(`branch name without '/': ${branch}`);
-
   const top = mainCheckout(shell);
-  // 続きの作業のブランチは、ほかで作られ、/ を含むことがある。フォルダは、どの作業のものも同じ深さに置く
+  // ブランチの名前は / を含むことがある。フォルダは、どの作業のものも同じ深さに置く
   const path = worktreePath(top, branch.replaceAll("/", "-"));
   fetchOrigin(shell);
   const succeeds = (...args: string[]) => gitSucceeds(shell, top, ...args);

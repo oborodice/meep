@@ -106,7 +106,7 @@ describe("read", () => {
 });
 
 describe("post", () => {
-  const POST = "gh issue comment 178 --body-file record.md";
+  const POST = "gh api repos/{owner}/{repo}/issues/178/comments -F body=@record.md --jq .html_url";
 
   it("次に読める記録なら、付けて、その場所を出す", () => {
     const shell = fakeShell([], { [POST]: "https://example.com/new" });

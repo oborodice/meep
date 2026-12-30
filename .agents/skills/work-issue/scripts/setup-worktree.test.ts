@@ -119,6 +119,31 @@ describe("新しい作業", () => {
     ).toThrow("already taken");
     expect(shell.ran.filter((line) => line.includes("worktree"))).toEqual([]);
   });
+
+  it("/ を含む名前では、そのままの名前のブランチを作り、/ を - にしたフォルダに取り出す", () => {
+    const shell = fake([
+      "git -C /repo rev-parse -q --verify refs/remotes/origin/claude/late/fix",
+      "git -C /repo show-ref -q --verify refs/heads/claude/late/fix",
+    ]);
+    const work = { branch: "claude/late/fix", isNew: true, base: "main" };
+    const path = `${TOP}/.claude/worktrees/claude-late-fix`;
+    expect(setupWorktree(shell, exists(), work).path).toBe(path);
+    expect(shell.ran).toContain(`git -C /repo branch -q --no-track -- claude/late/fix ${COMMIT}`);
+    expect(shell.ran).toContain(
+      `git -C /repo worktree add -q --lock --reason work-issue ${path} claude/late/fix`,
+    );
+  });
+
+  it("/ を - にしたフォルダを、ほかのブランチがもう使っている名前では、何も作らずに止める", () => {
+    const shell = fake([
+      "git -C /repo rev-parse -q --verify refs/remotes/origin/claude/fix",
+      "git -C /repo show-ref -q --verify refs/heads/claude/fix",
+    ]);
+    const work = { branch: "claude/fix", isNew: true, base: "main" };
+    const path = `${TOP}/.claude/worktrees/claude-fix`;
+    expect(() => setupWorktree(shell, exists(path), work)).toThrow("already taken");
+    expect(shell.ran.filter((line) => line.includes("worktree"))).toEqual([]);
+  });
 });
 
 describe("続きの作業", () => {
@@ -235,14 +260,6 @@ it.each<[string, string, boolean, string[]]>([
     setupWorktree({ ...shell, attempt }, exists(...paths), { branch: "fix", isNew, base: "main" }),
   ).toThrow("stopped during git");
   expect(shell.ran.at(-1)).toBe(stoppedAt);
-});
-
-it("新しい作業は、/ を含むブランチの名前では、何もせずに止める", () => {
-  const shell = fake([]);
-  expect(() =>
-    setupWorktree(shell, exists(), { branch: "a/b", isNew: true, base: "main" }),
-  ).toThrow("without '/'");
-  expect(shell.ran).toEqual([]);
 });
 
 describe("main", () => {
