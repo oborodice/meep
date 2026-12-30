@@ -56,7 +56,7 @@ export function reopenAfterYielding(): void {
 
 // 付けた画像の中身を、バイト列に読み終えるまで(readImages)。読むのはトランザクションを作る前
 // (作った後に待つと、その間にトランザクションが終わってしまうため)
-let imagesRead: Promise<unknown> = Promise.resolve();
+let imagesRead: Promise<void> = Promise.resolve();
 
 // 今の接続。ブラウザに閉じられた後なら(Service Worker では、譲った後でも)、開き直す。画面は、譲った後は開き直さない
 export function currentDb(): ReturnType<typeof open> {
@@ -248,7 +248,8 @@ export function readImages(
       IMAGE_KINDS.map((kind) => toStoredImage(image.id, kind, image[kind])),
     ),
   );
-  // 読めなくても、ほかの読み書きは止めない(失敗は、呼んだ側の書き込みで知らせる)。先に読み始めた画像は、待たせたままにする
-  imagesRead = Promise.allSettled([imagesRead, stored]);
+  // 読めなくても、ほかの読み書きは止めない(失敗は、呼んだ側の書き込みで知らせる)。先に読み始めた画像は、待たせたままにする。
+  // 結果は捨てる(持ち続けると、付けた全ての画像の中身が、読み込み直すまでメモリに残るため)
+  imagesRead = Promise.allSettled([imagesRead, stored]).then(() => {});
   return stored;
 }
