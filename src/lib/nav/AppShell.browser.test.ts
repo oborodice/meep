@@ -173,6 +173,18 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
   });
 });
 
+it("選んでいた所が隠れても、ほかの所を選び直したなら、メニューのボタンを選び直さない", async () => {
+  await setViewport(WIDE);
+  await show();
+  const link = page.getByRole("link", { name: "全てのメモ" }).element() as HTMLElement;
+  link.focus();
+  // 隠れてから、ブラウザが選択を外すまでの間に移る
+  link.style.visibility = "hidden";
+  (title.element() as HTMLElement).focus();
+  await quietPeriod();
+  await expect.element(title).toHaveFocus();
+});
+
 it("選んでいた所が見えたまま、選べない所を押して選択が外れたら、メニューのボタンを選び直さない", async () => {
   await setViewport(WIDE);
   await show();
