@@ -13,7 +13,7 @@ import {
   type SyncedStore,
   type Unsaved,
 } from "./schema";
-import { dropUnsaved } from "./unsaved";
+import { dropUnsaved, isKeptTooLong } from "./unsaved";
 
 // 受け取った変更のうち、端末に反映したもの
 export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
@@ -96,9 +96,12 @@ async function applyRemoteTo<S extends SyncedStore>(
       if (!unsaved.has(unsavedKey(next.id))) return;
       const current = (await store.get(next.id)) as Synced[S] | undefined;
       // 行がなければ(データベースを消された後)、違う本文かが分からないため、残した後に変わったものなら消す
+      const kept = (await meta.get(unsavedKey(next.id))) as Unsaved;
+      // ほかの端末でゴミ箱に入れたメモの、長すぎる本文も捨てる(この端末で入れたときと同じ。putMemo)
+      const discarded = isKeptTooLong(kept) && (next as Memo).trashedAt !== null;
       const isOld = current
-        ? textOf(storeName, current) !== textOf(storeName, next)
-        : ((await meta.get(unsavedKey(next.id))) as Unsaved).updatedAt < next.updatedAt;
+        ? discarded || textOf(storeName, current) !== textOf(storeName, next)
+        : kept.updatedAt < next.updatedAt;
       if (isOld) await dropUnsaved(meta, next.id);
     };
     const applyRow = async ({ deletedAt, ...rest }: Remote<Synced[S]>) => {

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { MAX_BODY_LENGTH } from "#shared/memo";
 import { silenceErrors } from "#shared/test/console";
 import { holdDelete } from "#shared/test/held-delete";
 import { loseConnection } from "#shared/test/lost-connection";
@@ -262,6 +263,41 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     silenceErrors();
     keepUnsaved({ store: "memos", id: "a", text: "", updatedAt: 1, leftEmpty: true });
     expect(await signOut()).toEqual(unsentMemos(1));
+  });
+
+  it("カードの長すぎる本文は、送らずに、送れていないものとして数える(短くしないと送れないため)", async () => {
+    const sent = server(answers());
+    const { signOut, memos, helpers } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+    await memos.load();
+    memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
+    expect(await signOut()).toEqual(unsentMemos(1));
+    expect(sends(sent.requests())).toEqual([]);
+  });
+
+  it("カードの長すぎる本文は、ほかの端末で直した本文を受け取った後でも、数える", async () => {
+    server(answers());
+    const { signOut, memos, helpers, applyRemoteMemos } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+    await memos.load();
+    memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
+    memos.applyOutsideChanges(await applyRemoteMemos([helpers.remoteMemo("a", "直した")], 1));
+    expect(await signOut()).toEqual(unsentMemos(1));
+  });
+
+  it("カードの長すぎる本文を端末に残せなければ(容量の不足等)、書けなかったものとして数える", async () => {
+    server(answers());
+    silenceErrors();
+    const { signOut, memos, helpers } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+    await memos.load();
+    helpers.failWrites();
+    memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
+    await idle();
+    const done = signOut();
+    await idle();
+    await advanceClock(SIGN_OUT_WAIT_MS);
+    expect(await done).toEqual(unsentMemos(1));
   });
 
   it("空にして離れたまま消し終えなかったメモは、数えない", async () => {

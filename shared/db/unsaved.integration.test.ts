@@ -28,6 +28,7 @@ import {
 } from "../test/memos";
 import { images } from "../test/images";
 import { memoImage } from "../test/memo";
+import { MAX_BODY_LENGTH } from "../memo";
 import { silenceErrors } from "../test/console";
 
 // 画面がなくなる直前に残し(keepUnsaved)、画面がなくなった後か、次に開いたときに重ねる(takeUpUnsaved)
@@ -104,8 +105,8 @@ describe("保存し終えたと分かっていない文字", () => {
   it.each([
     ["本文のほかの項目を保存して", () => putMemo(memo("a", "a", { trashedAt: 3 }), ["trashedAt"])],
     [
-      "本文が同じままのメモを受け取って",
-      () => applyRemoteMemos([{ ...remoteMemo("a"), categoryId: "c" }], 1),
+      "本文が同じままのメモを受け取って(ゴミ箱に入れられていて)",
+      () => applyRemoteMemos([{ ...remoteMemo("a"), trashedAt: 3 }], 1),
     ],
     [
       "本文の送っていない変更があり、受け取った本文を使わなくて",
@@ -232,6 +233,63 @@ describe("保存し終えたと分かっていない文字", () => {
       await takeUpUnsaved("memos", { removesEmpty: true });
       expect(await getMemo("a")).toEqual(memo("a", "ほかで書いた"));
     });
+  });
+
+  describe("長すぎる本文(サーバが受け付けない)", () => {
+    const tooLong = "あ".repeat(MAX_BODY_LENGTH + 1);
+    const keptTooLong = { store: "memos", id: "a", text: tooLong, updatedAt: 10 };
+
+    it("重ねずに残し、送信待ちにも積まない", async () => {
+      await saveMemoSent(memo("a"));
+      keepBody(tooLong);
+      expect(await takeUpUnsaved("memos")).toEqual([]);
+      expect(await getMemo("a")).toEqual(memo("a"));
+      expect(await getOutbox()).toEqual([]);
+      expect(await getUnsaved()).toEqual([keptTooLong]);
+    });
+
+    it("それより前に打った本文を保存しても、残す", async () => {
+      await saveMemoSent(memo("a"));
+      keepBody(tooLong);
+      await putMemo(memo("a", "前に打った本文"), ["body"]);
+      expect(await getUnsaved()).toEqual([keptTooLong]);
+    });
+
+    it.each([
+      ["この端末", () => putMemo(memo("a", "a", { trashedAt: 3 }), ["trashedAt"])],
+      ["ほかの端末", () => applyRemoteMemos([{ ...remoteMemo("a"), trashedAt: 3 }], 1)],
+    ])("%sでゴミ箱に入れたら捨てる", async (_, trash) => {
+      await saveMemoSent(memo("a"));
+      keepBody(tooLong);
+      await trash();
+      expect(await getUnsaved()).toEqual([]);
+    });
+
+    it("ほかの端末の、本文とゴミ箱のほかの変更を受け取っても、残す", async () => {
+      await saveMemoSent(memo("a"));
+      keepBody(tooLong);
+      await applyRemoteMemos([{ ...remoteMemo("a"), categoryId: "c" }], 1);
+      expect(await getUnsaved()).toEqual([keptTooLong]);
+    });
+
+    it("一度書けなかった新しいメモを書き直しても、その間に打った分は残す", async () => {
+      keepBody(tooLong);
+      await putMemo(memo("a", "新しいメモ"));
+      expect(await getUnsaved()).toEqual([keptTooLong]);
+    });
+
+    it.each([
+      ["重ねようとしたとき", () => takeUpUnsaved("memos")],
+      ["本文を保存しようとしたとき", () => putMemo(memo("a", "前に打った本文"), ["body"])],
+    ])(
+      "%sに、メモがもう消されていれば捨てる(サインアウトで、送れていないものと数えないように)",
+      async (_, write) => {
+        await applyRemoteMemos([], 0);
+        keepBody(tooLong);
+        await write();
+        expect(await getUnsaved()).toEqual([]);
+      },
+    );
   });
 
   it("空のメモでも、離れた印がなければ消さない(書き直そうと空にして、アプリに止められたメモのため)", async () => {

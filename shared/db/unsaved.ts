@@ -1,5 +1,5 @@
 import type { IDBPObjectStore, StoreNames } from "idb";
-import { isEmptyMemo } from "../memo";
+import { isEmptyMemo, isTooLong } from "../memo";
 import { connection, currentDb, isClosed } from "./connection";
 import { mergeChange, writeWithOutbox, type WriteStores } from "./outbox";
 import { hasReceivedIn } from "./received";
@@ -12,6 +12,11 @@ export function dropUnsaved<T extends StoreNames<MeepDB>[]>(
   return meta.delete(unsavedKey(id));
 }
 
+// 長すぎて保存しない本文か。行には重ねず(サーバが受け付けず、送れないため)、短くするまで残し、画面にだけ出す(memos.svelte.ts)
+export function isKeptTooLong(unsaved: Unsaved | undefined): boolean {
+  return isTooLong(unsaved?.text ?? "");
+}
+
 // 打った文字を、読まずに書き、すぐ締め切る(commit)。画面がなくなる直前に始めても残るように。
 // ふつうの保存は、先に今の行を読むため、その返事を待つ間に画面がなくなると残らない。読まずに行ごと書くと、
 // ほかで消した・戻した・直したメモを、このタブの古い行で上書きしてしまうため、文字だけを別に置き、画面がなくなった後か、次に開いたときに今の行に重ねる(takeUpUnsaved)。
@@ -19,29 +24,21 @@ export function dropUnsaved<T extends StoreNames<MeepDB>[]>(
 // 同じ画面の meta のトランザクションが先に動いていると、待つ間に画面がなくなり、残らない。そのため、保存を始めるより前に呼ぶ。
 // Chromium では、30秒より長く何も書いていないと、空き容量を調べ直す間に画面がなくなり、残らないことが多い(2026-12-28 に、35秒空けて
 // 読み込み直すと、残ったのは14回中2回。25秒なら14回とも残った)。そのため、離れるときだけでなく、打つたびにも書いておく
-export function keepUnsaved(unsaved: Unsaved): void {
+// 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
+export async function keepUnsaved(unsaved: Unsaved): Promise<boolean> {
   // 譲った後は、書けないのが当たり前のため、失敗を出さない
-  if (isClosed()) return;
+  if (isClosed()) return false;
   // connection() と違い、画像を読み終えるのは待たない(待つ間に画面がなくなるため。先に頼んだ保存が後から動いて
   // これを消しても、画面があれば、続きは次の保存が書く)
-  void currentDb()
-    .then(async (db) => {
-      const tx = db.transaction("meta", "readwrite");
-      const put = tx.store.put(unsaved, unsavedKey(unsaved.id));
-      tx.commit();
-      await Promise.all([put, tx.done]);
-    })
-    .catch((error: unknown) => console.error(error));
-}
-
-// 空にして離れた印(leftEmpty)を捨てる。印のない、保存し終えずに残った本文は、まだ重ねていないため残す
-export async function forgetLeftEmpty(id: string): Promise<void> {
   try {
-    const tx = (await connection()).transaction("meta", "readwrite");
-    const unsaved = (await tx.store.get(unsavedKey(id))) as Unsaved | undefined;
-    await Promise.all([unsaved?.leftEmpty && tx.store.delete(unsavedKey(id)), tx.done]);
+    const tx = (await currentDb()).transaction("meta", "readwrite");
+    const put = tx.store.put(unsaved, unsavedKey(unsaved.id));
+    tx.commit();
+    await Promise.all([put, tx.done]);
+    return true;
   } catch (error) {
     console.error(error);
+    return false;
   }
 }
 
@@ -49,7 +46,7 @@ export async function getUnsaved(): Promise<Unsaved[]> {
   return (await (await connection()).getAll("meta", unsavedKeys())) as Unsaved[];
 }
 
-// 画面がなくなって残った文字を、今の行に重ねて保存し、送信待ちに積む。行がもうなければ捨てる(受け取り終えるまでは、これから届くかもしれないため、残す)。返すのは、行が変わったものの ID。
+// 画面がなくなって残った文字を、今の行に重ねて保存し、送信待ちに積む。行がもうなければ捨てる(受け取り終えるまでは、これから届くかもしれないため、残す)。長すぎる本文は、重ねずに残す。返すのは、行が変わったものの ID。
 // typedAfter より後に打ったものだけにする(省くと全部)。except は、重ねずに残すものの ID。
 // 空にして離れたメモ(leftEmpty)は、removesEmpty なら、今も空で、送っていない変更もなければ消す(消したものの ID も返す)。そうでなければ、印を残す
 export async function takeUpUnsaved(
@@ -81,6 +78,10 @@ async function takeUpBody(id: string, removesEmpty: boolean): Promise<boolean> {
         async (unsaved) => {
           const memo = await memos.get(id);
           if (!memo) return undefined;
+          if (isKeptTooLong(unsaved)) {
+            await meta.put(unsaved, unsavedKey(id));
+            return undefined;
+          }
           const { text = memo.body, updatedAt, leftEmpty } = unsaved;
           if (leftEmpty && isEmptyMemo(text, memo.images.length)) {
             // まだ送っていない変更があると、受け取った行は重ねていない(ほかの端末で付けた画像等を知らない)。

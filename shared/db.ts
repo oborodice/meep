@@ -45,4 +45,4 @@ export {
   type AppliedChanges,
 } from "./db/received";
 export type { OutboxEntry, StoredDraft, SyncedStore, Unsaved } from "./db/schema";
-export { forgetLeftEmpty, getUnsaved, keepUnsaved, takeUpUnsaved } from "./db/unsaved";
+export { getUnsaved, isKeptTooLong, keepUnsaved, takeUpUnsaved } from "./db/unsaved";

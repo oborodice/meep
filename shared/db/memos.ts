@@ -5,7 +5,8 @@ import { dropDraft } from "./drafts";
 import { addImages, dropRemovedImages, type AttachedImage } from "./images";
 import { mergeChange, writeWithOutbox } from "./outbox";
 import { assertReceived } from "./received";
-import { dropUnsaved } from "./unsaved";
+import { unsavedKey, type Unsaved } from "./schema";
+import { dropUnsaved, isKeptTooLong } from "./unsaved";
 
 export async function getAllMemos(): Promise<Memo[]> {
   return (await connection()).getAll("memos");
@@ -58,8 +59,12 @@ export function putMemo(
       const before = await memos.get(memo.id);
       const isGone = !before && MEMO_FIELDS.some((field) => !fields.includes(field));
       if (isGone) await assertReceived(stores.meta, "memos");
-      // 消された後でも消す(残すと、サインアウトが、送れていないものとして数える)
-      if (fields.includes("body")) await dropUnsaved(stores.meta, memo.id);
+      // 長すぎる本文は、書く本文より後に打ったものなので残し、ゴミ箱に入れる・戻すときに捨てる(画面でも、保存した本文に戻す。setTrashedAt)。
+      // 消された後なら、どちらも消す(残すと、サインアウトが、送れていないものとして数える)
+      const unsaved = (await stores.meta.get(unsavedKey(memo.id))) as Unsaved | undefined;
+      const trashes = before && fields.includes("trashedAt");
+      const replaces = isKeptTooLong(unsaved) ? trashes : fields.includes("body");
+      if (isGone || replaces) await dropUnsaved(stores.meta, memo.id);
       if (isGone) return null;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
       await dropRemovedImages(stores, before?.images ?? [], next.images);

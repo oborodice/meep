@@ -1,12 +1,12 @@
 import { MEMO_FIELDS, pickFields, type MemoField } from "#shared/api";
 import {
   deleteMemo,
-  forgetLeftEmpty,
   getAllMemos,
   getMemosByIds,
   getUnsaved,
   hasReceived,
   isClosed,
+  isKeptTooLong,
   keepUnsaved,
   putImage,
   putMemo,
@@ -81,8 +81,12 @@ const changed = new Map<string, Set<MemoField>>();
 // 書き込む前に始まった受け取りは、この保存より前の値を持つため、書き込み終えるまでは、まだ保存していない項目と同じく、その項目を上書きさせない(applyOutsideChanges)
 const writing = new Map<string, ReadonlySet<MemoField>>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
-// 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
+// 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。長い本文は、別に残す(keepUnsaved)。短くしたら外す
 const heldBodies = new Map<string, string>();
+// そのうち、この画面で打ったのではなく、端末に残っていたものを出しているメモの ID。違う本文が届いたら(ほかでゴミ箱に入れたときも)、届いた方を出す
+// (端末に残した長い本文も、受け取ると消える。閉じていた間にほかの端末で直した本文を隠し、気付かずに上書きしないように)。
+// 出した後も heldBodies に残るが、出している本文と同じため、何も変わらない
+const reopenedBodies = new Set<string>();
 // 本文の欄を選んでいるメモの ID と、選んでいる間に外から届いた本文(まだ画面に出していないもの。メモの ID ごと)。
 // 手を止めている間に替えると、カーソルが動き、変換も切れるため、欄から離れるまで出さない(focusBody・blurBody)。
 // 届いたことは画面に伝える(カードが、取り消しの履歴を消すため)
@@ -301,9 +305,31 @@ function indexOf(id: string): number {
   return indexById(all, id);
 }
 
+// 端末に残っていた、長すぎて保存しない本文を、続きから直せるように出す
+function showTooLong(unsaved: readonly Unsaved[]): void {
+  for (const { id, text = "" } of unsaved.filter(isKeptTooLong)) {
+    const i = indexOf(id);
+    // 読み込んでいる間に、この画面で打っていれば、そちらを残す
+    if (i === -1 || keptFields(id).has("body")) continue;
+    heldBodies.set(id, all[i].body);
+    reopenedBodies.add(id);
+    replaceAt(i, { ...all[i], body: text });
+  }
+}
+
+// 長すぎて保存しない本文を、端末に残す。後で保存しないため、残せなければ、ほかの書けなかった保存と同じく伝え、書き直し、サインアウトで数える
+function keepTooLong(id: string): void {
+  writeWithRetry(id, () => {
+    const memo = findById(all, id);
+    // ほかの端末でゴミ箱に入れたメモの分は、残さない(受け取ったときに捨てたため)
+    if (!memo || memo.trashedAt !== null || !heldBodies.has(id)) return undefined;
+    return keepUnsaved({ store: "memos", id, text: memo.body, updatedAt: Date.now() });
+  });
+}
+
 // 本文を、保存より先に残す(keepUnsaved)。保存が終われば消える
 function keepBody({ id, body, updatedAt }: Memo): void {
-  keepUnsaved({ store: "memos", id, text: body, updatedAt });
+  void keepUnsaved({ store: "memos", id, text: body, updatedAt });
 }
 
 // listed: 一覧の中の、そのメモ(まとめて保存するときに渡す。1件ごとに一覧から探すと、件数の2乗の時間がかかるため)
@@ -317,8 +343,9 @@ async function saveNow(
   changed.delete(id);
   if (!listed || !fields) return;
   const memo = { ...listed, body: heldBodies.get(id) ?? listed.body };
-  // 打つたびに残した分は、画像を待っていた前の保存や、違う本文の受け取りが消していることがあるため、残し直す
-  if (fields.has("body")) keepBody(memo);
+  // 打つたびに残した分は、画像を待っていた前の保存や、違う本文の受け取りが消していることがあるため、残し直す。
+  // 長すぎる本文を残していれば、そのままにする(その方が新しいため)
+  if (fields.has("body") && !heldBodies.has(id)) keepBody(memo);
   await storeMemo(memo, fields, toStore);
 }
 
@@ -555,6 +582,8 @@ export const memos = {
   // 返すのは、書けずに書き直しを待っているメモ・カテゴリ・書きかけの ID(全てのタブの分。なければ空)。待ちきれなければ、EditsHeldUpError を投げる
   saveAllTabs(): Promise<string[]> {
     saveAllPending();
+    // この画面で打った長すぎる本文は、違う本文を受け取って端末から消えていても、画面にはあるため、残し直す(サインアウトで、黙って消さないように)
+    for (const id of heldBodies.keys()) if (!reopenedBodies.has(id)) keepTooLong(id);
     return waitForEditsInAllTabs();
   },
 
@@ -572,7 +601,9 @@ export const memos = {
     addMissing(merged, stored);
     all = newestFirst(merged);
     if (receivedBefore) received = true;
-    resumeRemoval(unsaved);
+    showTooLong(unsaved);
+    // 長すぎる本文は重ならないため、外すと空になるかは、端末の行の本文で確かめる
+    resumeRemoval(unsaved.filter((item) => !isKeptTooLong(item)));
     loaded = true;
     // 読む間に受け取ったものが先に一覧にあれば、重ねる前の本文のため、出し直す
     await otherTabs.showEverywhere(takenUp);
@@ -628,7 +659,7 @@ export const memos = {
     return memo;
   },
 
-  // 本文が長すぎる(サーバが受け付けない)間は、画面にだけ出して保存しない(書く欄で追加できないのと同じ)。
+  // 本文が長すぎる(サーバが受け付けない)間は、メモには保存せず(書く欄で追加できないのと同じ)、端末に残しておいて、次に開いたときも出す。
   // その前に待っていた保存は、長くなる前の本文で済ませる。短くしたら、ふつうに保存する
   updateBody(id: string, body: string): void {
     const i = indexOf(id);
@@ -636,13 +667,10 @@ export const memos = {
     // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)
     deferredBodies.delete(id);
     if (isTooLong(body)) {
-      if (!heldBodies.has(id)) {
-        heldBodies.set(id, all[i].body);
-        // 空にして離れた印(leftEmpty)が前の画面から残っていれば、外す(保存しない長い本文を、メモごと消さないように)。
-        // 打って保存を待っている本文があれば、もう替わっている。画面の本文は残さない(届いてまだ出していない新しい本文を、戻さないように)
-        if (!editingFields(id).has("body")) void forgetLeftEmpty(id);
-      }
+      if (!heldBodies.has(id)) heldBodies.set(id, all[i].body);
+      reopenedBodies.delete(id);
       replaceAt(i, { ...all[i], body });
+      keepTooLong(id);
       return;
     }
     heldBodies.delete(id);
@@ -745,7 +773,8 @@ export const memos = {
   // まだ重ねていない本文(ほかのタブがカードを使っている等)があれば、次に受け取り終えるまで待つ(本文が消されていると、外した後に重なって、画像ごと失うため)
   async finishRemoval(): Promise<void> {
     if (!removalWaits) return;
-    if ((await getUnsaved()).some(({ id }) => id === removed.memoId)) return;
+    const unsaved = await getUnsaved();
+    if (unsaved.some((item) => item.id === removed.memoId && !isKeptTooLong(item))) return;
     removalWaits = false;
     commitExpired();
   },
@@ -836,7 +865,7 @@ export const memos = {
     const { body, images, updatedAt } = all[i];
     if (isEmptyMemo(body, images.length)) {
       const text = editingFields(id).has("body") ? { text: body } : {};
-      keepUnsaved({ store: "memos", id, updatedAt, leftEmpty: true, ...text });
+      void keepUnsaved({ store: "memos", id, updatedAt, leftEmpty: true, ...text });
     }
     forget(id);
     updateEditsLock();
@@ -897,9 +926,13 @@ export const memos = {
       // ただし、長くなる前の本文を、まだ書き込み終えていない(SAVE_DELAY_MS の待ちの間・書き込んでいる最中)なら、その本文のままにする
       // (ほかの本文の編集と同じく、手元の編集が後から送られて勝つため)
       const local = next.get(memo.id);
-      if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
+      const held = heldBodies.get(memo.id);
+      if (held !== undefined && !editingFields(memo.id).has("body"))
         heldBodies.set(memo.id, memo.body);
       const kept = keptFields(memo.id);
+      const replaced = held !== memo.body || memo.trashedAt !== null;
+      const givesWay = held !== undefined && replaced && reopenedBodies.has(memo.id);
+      if (givesWay) kept.delete("body");
       // 本文の欄を選んで手を止めている間は、届いた本文を取っておき、離れたときに出す(blurBody。離れてから出すまでに届いたものも)
       if (local && !kept.has("body") && (memo.id === focusedBody || deferredBodies.has(memo.id))) {
         if (memo.body === local.body) deferredBodies.delete(memo.id);

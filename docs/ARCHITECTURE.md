@@ -58,6 +58,7 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 - Tell other tabs about a change only after the write has succeeded: a tab that finds the row missing removes it from the screen.
 - Whatever changes a memo's body or a category's name on the device, or deletes the memo or category, also removes the text that `keepUnsaved` (`shared/db/unsaved.ts`) kept for it, in the same transaction.
   - Otherwise that text, typed right before the page closed or reloaded, later overwrites the newer one: it is laid over the row by the Service Worker right after the page has gone, at the next start, or once changes have been received from the server. Kept for something deleted, it counts as unsent when signing out.
+  - A memo's text that is too long to send stays kept until it is shortened: it is only shown, never laid over the row, and saving the body typed before it leaves it there. It goes when the memo is put in the trash or taken out, or when a different body is received.
   - What is kept can also be the decision to delete a memo that was left empty, which is carried out only after changes have been received from the server.
 - `localStorage` may throw when the browser blocks storage; catch it. Keys that stay start with `meep:` and hold small strings only, never what someone wrote: signing out deletes the database, not these.
 - The Service Worker never calls `skipWaiting` on its own; a new version takes over only when the user presses 「更新する」.

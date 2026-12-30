@@ -155,7 +155,7 @@ export const categories = {
     if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return false;
     const updatedAt = Date.now();
     all[i] = { ...all[i], name, updatedAt };
-    keepUnsaved({ store: "categories", id, text: name, updatedAt });
+    void keepUnsaved({ store: "categories", id, text: name, updatedAt });
     store(id);
     return true;
   },

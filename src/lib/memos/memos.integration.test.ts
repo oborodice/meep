@@ -10,6 +10,7 @@ import { SECOND_MS } from "#shared/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { attached } from "../../test/images";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
+import { whenReadingAll } from "../../test/when-reading-all";
 import { openNewerVersion } from "../../test/newer-version";
 import { watchMemoWrites } from "../../test/watch-memo-writes";
 import { writeBetweenReads } from "../../test/write-between-reads";
@@ -940,6 +941,20 @@ describe("外した画像を元に戻す", () => {
       await idle();
       expect(inList(memos, "b")!.updatedAt).toBe(2);
       expect(await getOutbox()).toEqual([]);
+    });
+
+    it.each([
+      ["端末の本文も空なら、付けたままにする", "", ["i1"]],
+      ["端末の本文があれば、受け取り終えたら外す", "本文", []],
+    ])("長すぎて保存しない本文が残っているメモは、%s", async (_, body, left) => {
+      const { memos, getMemo } = await reloaded([I1], body, (memos) => {
+        memos.removeImage("b", "i1");
+        memos.updateBody("b", "x".repeat(MAX_BODY_LENGTH + 1));
+      });
+      await memos.finishRemoval();
+      await idle();
+      expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual(left);
+      expect(imageIds(memos)).toEqual(left);
     });
 
     it("中身がその画像だけのメモには、付けたままにする", async () => {
@@ -1955,18 +1970,153 @@ describe("保存し終える前に画面がなくなった後", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
-  it("本文が長すぎる間に閉じたら、長くなる前の本文が残る", async () => {
-    const { memos, helpers } = await loadThree();
-    silenceErrors();
-    helpers.failMemoWrites();
-    memos.updateBody("a", "長くなる前");
-    memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
-    browser.dispatch("pagehide");
-    await idle();
-    vi.restoreAllMocks();
+  describe("長すぎて保存しない本文を打っていたとき", () => {
+    const tooLong = "あ".repeat(MAX_BODY_LENGTH + 1);
 
-    const next = await reopen();
-    expect(inList(next.memos, "a")?.body).toBe("長くなる前");
+    // 長すぎる本文を打って(その前に短い本文を打っていれば、それも)、閉じ、開き直す
+    async function reopenTooLong(before?: string) {
+      const { memos } = await loadThree();
+      if (before !== undefined) memos.updateBody("a", before);
+      memos.updateBody("a", tooLong);
+      browser.dispatch("pagehide");
+      await idle();
+      return reopen();
+    }
+
+    it("次に開いたときも一覧に出し、続きから直せる。短くするまで、メモには保存せず、送信待ちにも積まない", async () => {
+      const { memos, getMemo, getOutbox, getUnsaved, SAVE_DELAY_MS } = await reopenTooLong();
+      await memos.takeUpUnsaved();
+      expect(inList(memos, "a")?.body).toBe(tooLong);
+      expect(await getMemo("a")).toEqual(writtenAt("a", 1));
+      expect(await getOutbox()).toEqual([]);
+
+      memos.updateBody("a", "縮めた");
+      await advanceClock(SAVE_DELAY_MS);
+      expect((await getMemo("a"))?.body).toBe("縮めた");
+      expect(await getUnsaved()).toEqual([]);
+    });
+
+    it("長くなる前に打って、保存を待っていた本文は保存し、長い本文も残す", async () => {
+      const { memos, getMemo } = await reopenTooLong("短い編集");
+      expect((await getMemo("a"))?.body).toBe("短い編集");
+      expect(inList(memos, "a")?.body).toBe(tooLong);
+    });
+
+    it("時間がたっていても出す", async () => {
+      const { memos, helpers, keepUnsaved, JUST_TYPED_MS } = await load();
+      await helpers.saveMemoSent(writtenAt("a", 1));
+      const updatedAt = NOW - JUST_TYPED_MS;
+      keepUnsaved({ store: "memos", id: "a", text: tooLong, updatedAt });
+      await memos.load();
+      expect(inList(memos, "a")?.body).toBe(tooLong);
+    });
+
+    it("読み込んでいる間に打った本文は、残っていた長い本文に替えない", async () => {
+      const { memos, helpers, keepUnsaved } = await load();
+      await helpers.saveMemoSent(writtenAt("a", 1));
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1)], deleted: [] });
+      keepUnsaved({ store: "memos", id: "a", text: tooLong, updatedAt: NOW });
+      whenReadingAll("memos", () => memos.updateBody("a", "いま打った"));
+      await memos.load();
+      expect(inList(memos, "a")?.body).toBe("いま打った");
+    });
+
+    it("開き直した後に違う本文を受け取ったら、そちらを出し、長い本文は捨てる(ほかで直した本文を隠して、上書きしないように)", async () => {
+      const { memos, applyRemoteMemos, helpers, getUnsaved } = await reopenTooLong();
+      memos.applyOutsideChanges(await applyRemoteMemos([helpers.remoteMemo("a", "届いた本文")], 1));
+      expect(inList(memos, "a")?.body).toBe("届いた本文");
+      expect(await memos.saveAllTabs()).toEqual([]);
+      expect(await getUnsaved()).toEqual([]);
+
+      // もう長い本文を持っていないため、次に届いた本文も、ふつうに出す
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "届いた本文")], deleted: [] });
+      expect(inList(memos, "a")?.body).toBe("届いた本文");
+    });
+
+    it("開き直した後に欄を選んでいれば、届いた本文は、離れてから出す", async () => {
+      const { memos } = await reopenTooLong();
+      memos.focusBody("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "届いた本文")], deleted: [] });
+      expect(inList(memos, "a")?.body).toBe(tooLong);
+      expect(memos.arrivedBody("a")).toBe("届いた本文");
+      memos.blurBody("a");
+      await idle();
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "次に届いた本文")], deleted: [] });
+      expect(inList(memos, "a")?.body).toBe("次に届いた本文");
+    });
+
+    it("開き直した後も、本文が同じ変更なら、長い本文を出したまま、ほかの項目だけを替える", async () => {
+      const { memos } = await reopenTooLong();
+      const changed = { ...writtenAt("a", 1), categoryId: "c1" };
+      memos.applyOutsideChanges({ saved: [changed], deleted: [] });
+      expect(inList(memos, "a")).toEqual({ ...changed, body: tooLong });
+    });
+
+    it("開き直した後に続きを打ったら、違う本文を受け取っても、打った本文を出したままにする", async () => {
+      const { memos } = await reopenTooLong();
+      memos.updateBody("a", tooLong + "い");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "届いた本文")], deleted: [] });
+      expect(inList(memos, "a")?.body).toBe(tooLong + "い");
+    });
+
+    it("開き直した後に、ほかの端末でゴミ箱に入れたら、ゴミ箱には保存した本文を出す", async () => {
+      const { memos } = await reopenTooLong();
+      memos.applyOutsideChanges({ saved: [{ ...writtenAt("a", 1), trashedAt: 9 }], deleted: [] });
+      expect(memos.trashed.map(({ body }) => body)).toEqual(["a"]);
+    });
+
+    it("ほかの端末でゴミ箱に入れたら、サインアウトの前(saveAllTabs)にも残し直さない", async () => {
+      const { memos, getUnsaved, applyRemoteMemos, helpers } = await loadThree();
+      memos.updateBody("a", tooLong);
+      await idle();
+      const trashed = { ...helpers.remoteMemo("a"), trashedAt: 9 };
+      memos.applyOutsideChanges(await applyRemoteMemos([trashed], 1));
+      await memos.saveAllTabs();
+      expect(await getUnsaved()).toEqual([]);
+    });
+
+    it("まだ受け取っていないメモの本文が残っていても、ほかのメモを読み込む", async () => {
+      const { memos, helpers, keepUnsaved } = await load();
+      await helpers.saveMemoSent(writtenAt("b", 1));
+      void keepUnsaved({ store: "memos", id: "a", text: tooLong, updatedAt: NOW });
+      await memos.load();
+      expect(ids(memos.list)).toEqual(["b"]);
+    });
+
+    it("端末に残せなければ、少し置いて残し直す", async () => {
+      const { memos, helpers, getUnsaved, RETRY_DELAY_MS } = await loadThree();
+      silenceErrors();
+      const writeAgain = helpers.failWrites();
+      memos.updateBody("a", tooLong);
+      await idle();
+      expect(await getUnsaved()).toEqual([]);
+      writeAgain();
+      await advanceClock(RETRY_DELAY_MS);
+      expect(await getUnsaved()).toMatchObject([{ id: "a", text: tooLong }]);
+    });
+
+    it("端末に残せないまま短くしたら、もう残し直さない", async () => {
+      const { memos, helpers, getUnsaved, RETRY_DELAY_MS } = await loadThree();
+      silenceErrors();
+      const writeAgain = helpers.failWrites();
+      memos.updateBody("a", tooLong);
+      await idle();
+      writeAgain();
+      memos.updateBody("a", "縮めた");
+      memos.blurBody("a");
+      await idle();
+      await advanceClock(RETRY_DELAY_MS);
+      expect(await getUnsaved()).toEqual([]);
+    });
+
+    it("ゴミ箱に入れて捨てた長い本文は、次に開いても出さない", async () => {
+      const { memos } = await loadThree();
+      memos.updateBody("a", tooLong);
+      memos.moveToTrash("a");
+      await idle();
+      const next = await reopen();
+      expect(next.memos.trashed.map(({ body }) => body)).toEqual(["a"]);
+    });
   });
 
   it("開いている間は、閉じたタブが残した文字を、頼まれたときに一覧に出し(takeUpUnsaved)、ほかのタブにも知らせる", async () => {
@@ -2006,17 +2156,6 @@ describe("保存し終える前に画面がなくなった後", () => {
     keepUnsaved({ store: "memos", id: "a", text: "前に残した文字", updatedAt });
     await memos.load();
     expect(inList(memos, "a")?.body).toBe("a");
-  });
-
-  it("まだ重ねていない間に、長すぎて保存しない本文を書いても、残した文字は捨てない", async () => {
-    const { memos, helpers, keepUnsaved, getUnsaved, JUST_TYPED_MS } = await load();
-    await helpers.saveMemoSent(writtenAt("a", 1));
-    const updatedAt = NOW - JUST_TYPED_MS;
-    keepUnsaved({ store: "memos", id: "a", text: "前に残した文字", updatedAt });
-    await memos.load();
-    memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
-    await idle();
-    expect(await getUnsaved()).toMatchObject([{ id: "a", text: "前に残した文字" }]);
   });
 
   it("届いてまだ出していない本文があるメモをゴミ箱に入れても、手元の前の本文は残さない(届いた本文を戻さないように)", async () => {
@@ -2079,14 +2218,6 @@ describe("保存し終える前に画面がなくなった後", () => {
       await helpers.markAllSent();
       await next.memos.takeUpUnsaved();
       expect(inList(next.memos, "a")?.body).toBe("ほかのタブで書いた");
-    });
-
-    it("開き直した後に長すぎる本文を書いて、消すところだった印を外せなくても(容量の不足等)、記録するだけにする", async () => {
-      const { memos, helpers } = await leaveEmpty("終えた");
-      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-      helpers.failDeletes();
-      memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
-      await vi.waitFor(() => expect(errors).toHaveBeenCalledOnce());
     });
 
     it("開き直した後に、長すぎて保存しない本文を書いていれば、消さない", async () => {

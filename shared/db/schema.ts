@@ -66,7 +66,8 @@ export type StoredDraft = {
   updatedAt: number;
 };
 
-// 打った文字のうち、置き場所(memos・categories)に書き終えたと分かっていないもの(メモの本文か、カテゴリの名前)。keepUnsaved を参照
+// 打った文字のうち、置き場所(memos・categories)に書き終えたと分かっていないもの(メモの本文か、カテゴリの名前)。keepUnsaved を参照。
+// 長すぎて保存しない本文も、ここに残す(isKeptTooLong)
 // leftEmpty は、空のメモを消すところだったという印(空にしたカードから離れた・閉じた、ゴミ箱から完全に削除した)。
 // text は、空にしたことをもう保存していれば省く(その後に書かれた本文を、空に戻さないように)。空のメモを全て消すと、書き直そうと空にして、アプリに止められたメモ(新しい版が出た等。card-focus.svelte.ts)まで消えるため、消すときだけ付ける
 export type Unsaved = { id: string; updatedAt: number } & (

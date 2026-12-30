@@ -40,7 +40,7 @@ export function setEditing(busy: boolean): void {
   holdSharedLock(EDITS_LOCK, busy);
 }
 
-// このタブに、書き込んでいる最中・書き直しを待っている、メモの編集のほかの書き込み(retry-write.ts)があるか。
+// このタブに、書き込んでいる最中・書き直しを待っている、メモの編集の保存のほかの書き込み(retry-write.ts)があるか。
 // メモの編集(setEditing)とは別に持つ(片方が終わって外したときに、もう片方の分まで外さないように)
 export function setWriting(busy: boolean): void {
   holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:writes`);
