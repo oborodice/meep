@@ -997,7 +997,7 @@ describe("画面が古いとき", () => {
     expect(isInert(trash.element())).toBe(false);
   });
 
-  it("名前を変えている途中の入力欄は止めない(止めると、離れた扱いになって閉じるだけのため)", async () => {
+  it("名前を変えている途中の入力欄は止めない(止めると選択が落ち、続きを書けないため)", async () => {
     fakeCategories.list = [category("c1", "買い物")];
     await render(Sidebar, { onnavigate: () => {} });
     await actionsOf("買い物").click();
@@ -1008,7 +1008,7 @@ describe("画面が古いとき", () => {
     expect(isInert(nameInput.element())).toBe(false);
   });
 
-  it("足すカテゴリの名前を書いている途中の入力欄も止めない(止めると、離れた扱いになって、書きかけの名前で足すため)", async () => {
+  it("足すカテゴリの名前を書いている途中の入力欄も止めない(止めると選択が落ち、続きを書けないため)", async () => {
     fakeCategories.list = [category("c1", "買い物")];
     await render(Sidebar, { onnavigate: () => {} });
     await addButton.click();
