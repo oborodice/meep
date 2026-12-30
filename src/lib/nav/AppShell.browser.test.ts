@@ -951,6 +951,8 @@ describe("広い画面", () => {
       fakeRoute.current = categoryRoute("c35");
       await show();
       await setViewport(WIDE);
+      // ブラウザが次の画面を描くまで、サイドバーは隠れたまま。CI で、描くまでが既定の待ち時間(1秒)を超えたため、動きの終わりを待つ
+      await animationsDone(column());
       await expect.poll(() => isShown("カテゴリ35")).toBe(true);
     });
 
