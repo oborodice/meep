@@ -21,6 +21,7 @@ import {
   deletedMemo,
   entry,
   failNextWrite,
+  markAllSent,
   memo,
   removeMemo,
   saveMemo,
@@ -30,11 +31,6 @@ import { saveImage } from "../test/images";
 import { at } from "../test/time";
 import { memoImage } from "../test/memo";
 import { silenceErrors } from "../test/console";
-
-// 送信待ちを全部、送り終えたことにする
-async function clearOutbox(): Promise<void> {
-  for (const entry of await getOutbox()) await removeOutboxEntry(entry);
-}
 
 describe("書き込みと送信待ち", () => {
   it("保存すると、メモと送信待ち(patch)が両方残る", async () => {
@@ -221,7 +217,7 @@ describe("画像の積み直し(requeueImages)", () => {
     await saveImage("both");
     await saveMemoSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
     await putReceivedImage("a", "thumbOnly", "thumb", new Blob(["x"]));
-    await clearOutbox();
+    await markAllSent();
 
     expect(await requeueImages(["both", "thumbOnly", "absent"])).toBe(true);
     expect(await getOutbox()).toEqual([entry("both", "put", "images")]);
