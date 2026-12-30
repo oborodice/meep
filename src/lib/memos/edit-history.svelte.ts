@@ -34,12 +34,11 @@ const CARET_KEYS = new Set([
 type Selection = { start: number; end: number };
 type Snapshot = Selection & { value: string };
 
+// 打つ前の本文とカーソル、取り消し・やり直しの履歴
+type Start = { before: Snapshot; undo: Snapshot[]; redo: Snapshot[] };
+
 // 今、打っている1回分
-type Entry = {
-  // 打つ前の本文とカーソル、取り消し・やり直しの履歴
-  before: Snapshot;
-  undo: Snapshot[];
-  redo: Snapshot[];
+type Entry = Start & {
   // 最後の入力の後のカーソル
   selection: Selection;
   // 欄の中の文字を、引きずって動かしているか(抜いた後、落とすまで)
@@ -67,6 +66,9 @@ export class EditHistory {
   #textarea: HTMLTextAreaElement | undefined;
   // 続いている間は、新しく覚えない。区切ると、なくなる
   #entry: Entry | undefined;
+  // 最後に変換を始めたとき。変換の途中で区切っても(押した・clear)、変換が続くことがあるため、続きをここからの1回分にする
+  // (変換する前の読みを、取り消して戻る所にしないように)
+  #compositionStart: Start | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   // 最後に見た本文。ほかから書き換えられたか(ほかの端末からの変更・追加した後に空にした)を見分ける
   #known = "";
@@ -98,7 +100,7 @@ export class EditHistory {
         else this.redo();
         return;
       }
-      if (textarea.value !== this.#known) this.clear();
+      if (textarea.value !== this.#known) this.#clearRewritten();
       const alone = STANDALONE_INPUTS.has(e.inputType);
       // 欄の中で文字を引きずって動かすと、抜く・落とすの2つの入力になる。1回で戻せるよう、間では区切らない
       const dropsBack = e.inputType === "insertFromDrop" && this.#entry?.dragging;
@@ -107,7 +109,7 @@ export class EditHistory {
       // 変換については、始まり(compositionstart)で確かめる
       else if (!dropsBack && !e.isComposing && !this.#entry?.committed)
         this.#closeIfSelectionMoved(e.inputType);
-      this.#entry ??= this.#newEntry();
+      this.#entry ??= this.#newEntry(e.isComposing);
       this.#entry.dragging = e.inputType === "deleteByDrag";
       this.#entry.closeAfter = alone;
     };
@@ -124,6 +126,7 @@ export class EditHistory {
     const oncompositionstart = () => {
       if (this.#entry?.committed) this.#close();
       else this.#closeIfSelectionMoved();
+      this.#compositionStart = this.#start();
     };
     // 日本語を確定したら区切る。確定の直後に、確定した文字を入れ直すブラウザがあるかもしれない(確かめていない)ため、
     // すぐには区切らず、続けて来る入力を同じ1回分に入れてから区切る
@@ -187,14 +190,22 @@ export class EditHistory {
     this.#close();
     this.#undo = [];
     this.#redo = [];
+    if (this.#compositionStart)
+      this.#compositionStart = { ...this.#compositionStart, undo: [], redo: [] };
   }
 
   // 本文の今の値を知らせる。ほかから書き換えられていたら(ほかの端末からの変更・追加した後に空にした)、
   // 前の履歴に戻すと、その変更を黙って消すため、履歴を消す。$effect の中で呼ぶ
   sync(value: string): void {
     if (value === this.#known) return;
-    this.clear();
+    this.#clearRewritten();
     this.#known = value;
+  }
+
+  // ほかから書き換えられたときに、履歴を消す。変換を始めたときの本文も、書き換えられる前のもののため、忘れる
+  #clearRewritten(): void {
+    this.#compositionStart = undefined;
+    this.clear();
   }
 
   // 覚えておいた本文とカーソルに戻す
@@ -203,17 +214,21 @@ export class EditHistory {
     textarea.value = value;
     textarea.setSelectionRange(start, end);
     this.#known = value;
+    // 書き換えた後も変換が続くブラウザがあっても、戻す前の本文から続けない
+    this.#compositionStart = undefined;
     // 打ったときと同じく、保存や高さの合わせ直しが動くよう、入力として知らせる
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  #newEntry(): Entry {
-    const before = this.#snapshot();
+  #start(): Start {
+    return { before: this.#snapshot(), undo: this.#undo, redo: this.#redo };
+  }
+
+  #newEntry(isComposing: boolean): Entry {
+    const start = (isComposing && this.#compositionStart) || this.#start();
     return {
-      before,
-      undo: this.#undo,
-      redo: this.#redo,
-      selection: before,
+      ...start,
+      selection: start.before,
       dragging: false,
       closeAfter: false,
       committed: false,
