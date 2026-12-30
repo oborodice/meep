@@ -774,6 +774,121 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     });
   }
 
+  // 少しずつ何度も届く(API でまとめて足している間等)。どれも、一番上に入る
+  async function arriveBitByBit(change: Awaited<ReturnType<typeof showScrolled>>) {
+    const received = arrived(STEP * 4);
+    const bit = STEP / 2;
+    for (let left = received.length - bit; left >= 0; left -= bit)
+      await change([...received.slice(left), ...list], received.length - left);
+  }
+
+  it("ページの頭にいて、少しずつ何度も届いても、並べる数が増え続けない", async () => {
+    const change = await showScrolled(0);
+    await arriveBitByBit(change);
+    expect(firstRow()).toBe("届いた0");
+    expect(count()).toBeLessThanOrEqual(STEP * 2);
+  });
+
+  it("続きを足した後の終わりの方を見ていて、少しずつ何度も届いても、見ている行は動かず、並べる数が増え続けない", async () => {
+    withoutScrollAnchoring();
+    const change = await showScrolled(0);
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    const label = `項目${STEP * 2 - 20}`;
+    scrollPageTo(topOf(label) + window.scrollY - 5);
+    const top = topOf(label);
+    await arriveBitByBit(change);
+    expect(topOf(label)).toBeCloseTo(top, 0);
+    expect(count()).toBeLessThanOrEqual(STEP * 2);
+  });
+
+  it("縦に長い画面で、途中を見ていて、少しずつ何度も届いても、並べる数が増え続けない", async () => {
+    await setViewport({ ...DEFAULT_SIZE, height: 1300 });
+    const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    scrollPageTo(topOf(`項目${STEP + 10}`) + window.scrollY - 5);
+    const received = arrived(STEP * 4);
+    for (let n = 10; n <= received.length; n += 10) {
+      await rerender({ items: [...received.slice(-n), ...long], arrivals: n });
+      // 下の印が近ければ、足す間を置く
+      await nextFrame();
+      await nextFrame();
+    }
+    expect(count()).toBeLessThanOrEqual(STEP * 3);
+  });
+
+  it("縦に長い画面の下の方の行の中を選んでいて、少しずつ何度も届いても、その行は動かず、選んだままで、並べる数が増え続けない", async () => {
+    await setViewport({ ...DEFAULT_SIZE, height: 2400 });
+    const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    scrollPageTo(0);
+    const inside = focusInside(rowOf("項目30")!);
+    const top = topOf("項目30");
+    const received = arrived(STEP * 4);
+    for (let n = 5; n <= received.length; n += 5) {
+      await rerender({ items: [...received.slice(-n), ...long], arrivals: n });
+      // 上の印が近ければ、一番上のものに替える間を置く
+      await nextFrame();
+      await nextFrame();
+    }
+    expect(document.activeElement).toBe(inside);
+    expect(topOf("項目30")).toBeCloseTo(top, 0);
+    expect(count()).toBeLessThanOrEqual(STEP * 3);
+  });
+
+  // 続きを2回足し、ページの頭に戻る
+  async function showThreeSteps() {
+    onTestFinished(() => history.replaceState(null, ""));
+    spaceAbove(0.25);
+    const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
+    for (const expected of [STEP * 2, STEP * 3]) {
+      scrollToBottom();
+      await expect.poll(count).toBe(expected);
+    }
+    scrollPageTo(0);
+    return (items: Entry[]) => rerender({ items, arrivals: 1 });
+  }
+
+  it("ページの頭にいて、画面の外の行そのものを選んでいるとき、届いたものを一番上に見せ、行は選んだまま", async () => {
+    const change = await showThreeSteps();
+    const row = rowOf(`項目${STEP * 3 - 20}`)!;
+    row.focus({ preventScroll: true });
+    await change([...arrived(STEP - 10), ...long]);
+    // 上の印が近ければ、一番上のものに替える間を置く
+    await quietPeriod();
+    expect(firstRow()).toBe("届いた0");
+    expect(document.activeElement).toBe(row);
+  });
+
+  it("続きを何度も足した後の奥を見ていて届いても、上に出している行は、ほとんど外さない", async () => {
+    const change = await showThreeSteps();
+    scrollPageTo(topOf(`項目${STEP * 2 + 10}`) + window.scrollY - 5);
+    await change([...arrived(1), ...long]);
+    expect(rowOf("項目0")).toBeDefined();
+    expect(count()).toBe(STEP * 3);
+  });
+
+  it(`出しているのが ${STEP} 件だけなら、届いた分だけ増え、最後の行も残る`, async () => {
+    const change = await showScrolled(0);
+    const last = rowOf(`項目${STEP - 1}`)!;
+    await change([...arrived(1), ...list]);
+    expect(last.isConnected).toBe(true);
+  });
+
+  it("続きを足した後、ページの頭にいて、少しずつ何度も届いても、画面の外で選んでいる行は消えない", async () => {
+    const change = await showScrolled(0);
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    const inside = focusInside(rowOf(`項目${STEP * 2 - 1}`)!);
+    scrollPageTo(0);
+    await arriveBitByBit(change);
+    expect(document.activeElement).toBe(inside);
+    // 見ている所から、選んでいる行までと、その前後
+    expect(count()).toBeLessThanOrEqual(STEP * 3);
+  });
+
   it("少ないとき、届いた後にここで足しても、最後のものが押し出されて消えない", async () => {
     const few = long.slice(0, 3);
     const { rerender } = await render(IncrementalList<Entry>, { items: few, item, arrivals: 0 });

@@ -197,7 +197,7 @@
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため)。
      重ねる順をカードの中で閉じる。中の「未送信」の印・吹き出しが、画面の下の知らせより手前に出ないように -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<!-- data-resizing: 画像を縮めている途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte)。
+<!-- data-resizing: 画像を縮めている途中か。一覧の頭へ一度に戻るとき・ほかからメモが届いたときに、このカードを画面から外さないための印(IncrementalList.svelte)。
      外すと、縮めていることが見えなくなり、使っている印(memos.useCard)もなくなる。空にして離れたまま消し終えなかったメモだと、
      続く片付け(memos.takeUpUnsaved)で消え、縮め終えた画像を付ける先がなくなる -->
 <article

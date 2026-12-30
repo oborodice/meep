@@ -165,11 +165,13 @@
     ) as number[];
     let start = Math.min(...rest);
     let end = Math.max(...rest) + 1;
+    // 消せない範囲
+    const around = [...needed, (used === undefined ? undefined : now[used]) ?? start];
+    const from = Math.min(...around) - STEP / 2;
+    const to = Math.max(...around) + STEP / 2;
     if (end - start > drawn.rows.length + STEP) {
-      const inUse = used === undefined ? undefined : now[used];
-      const around = inUse === undefined ? [...needed, start] : [...needed, inUse];
-      start = Math.max(start, Math.min(...around) - STEP / 2);
-      end = Math.min(end, Math.max(...around) + STEP / 2);
+      start = Math.max(start, from);
+      end = Math.min(end, to);
     }
     if (drawn.start === 0) {
       // 頭から出しているときは、届いた分も並べる。多ければ、一覧の上の端が見えているなら、一番上のものを出す。
@@ -177,6 +179,16 @@
       if (start > STEP && topInView(list) && needed.length === 0) return;
       start = start > STEP ? start - STEP / 2 : 0;
     }
+    // 少しずつ何度も届いても、並べる数が増え続けないように、増えた分だけ、消せない範囲の外を外す。
+    // 見えている一番上の行の前に3分の1、後に3分の2を残す(片側を短くすると、縦に長い画面では、印が近づいて足し続けるため)。
+    // 使っている行がなければ、上は外さない(一覧の上の端が見えていると、一番上のものに替わるため。showTop)。
+    const most = Math.max(drawn.rows.length, STEP * 2);
+    if (used !== undefined) {
+      const seen = [...list.children].indexOf(topRow(list)!);
+      const top = now.slice(seen).find((i) => i !== undefined) ?? start;
+      start = Math.max(start, Math.min(end - most, from, top - Math.floor(most / 3)));
+    }
+    end = Math.min(end, Math.max(start + most, to));
     first = start;
     // 下のものが消えても、出す数は減らさない(ページが短くなると、ブラウザがスクロールの位置を戻し、見ている所が動く)
     last = Math.max(start + STEP, start + drawn.rows.length, end);
