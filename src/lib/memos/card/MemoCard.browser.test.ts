@@ -750,6 +750,25 @@ describe("画像を付ける・外す", () => {
     await expect.element(page.getByRole("button", { name: "画像を添付" })).toHaveFocus();
   });
 
+  it("選んですぐ、付ける画像の枠を出し、全部を縮め終えるまで減らさない(一緒に選んだ画像は、まとめて付くため)", async () => {
+    const first = heldImage();
+    const second = heldImage();
+    vi.mocked(resizeImage).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [imageFile("a"), imageFile("b")]);
+    const slots = page
+      .getByRole("list", { name: "添付した画像", includeHidden: true })
+      .getByRole("listitem", { includeHidden: true });
+    await expect.poll(() => slots.all()).toHaveLength(2);
+    first.resolve(resized("a"));
+    await expect.poll(() => resizeImage).toHaveBeenCalledTimes(2);
+    expect(slots.all()).toHaveLength(2);
+    second.resolve(resized("b"));
+    // 渡したメモは変わらないため、付いた画像はここには出ない
+    await expect.poll(() => slots.all()).toHaveLength(0);
+  });
+
   it("縮めている途中は、カードから離れても縮めていると出し、使っていることにしたまま。縮め終えたら付け足して、表示を消す", async () => {
     const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);

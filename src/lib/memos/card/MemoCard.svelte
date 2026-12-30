@@ -254,10 +254,12 @@
         onclick={trash}
       />
     </div>
+    <!-- 縮め終えた画像(items)も、一緒に選んだ全部を縮め終えるまではメモに付かないため、待っている枚数に入れる -->
     <CardThumbnails
       memoId={memo.id}
       images={memo.images}
       {name}
+      waiting={attachments.items.length + attachments.waiting}
       onremove={focus.selected ? removeImage : undefined}
     />
     <!-- 縮めている途中・知らせがあるときは、選択が外れても出したままにする(結果が分かるように) -->

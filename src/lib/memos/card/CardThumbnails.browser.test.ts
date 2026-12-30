@@ -11,6 +11,7 @@ import { webp } from "../../../test/images";
 import { contrastOver, contrastWithBackground, lineColor } from "../../../test/color";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { gate } from "../../../test/gate";
+import { spinner } from "../../../test/placement";
 import { openDialog } from "../../../test/open-dialog";
 import { leadingWarning } from "../../../test/warning";
 import { setBrowserTextSize } from "../../../test/text-size";
@@ -108,6 +109,53 @@ it(`${THUMBNAIL_SLOTS + 1}枚からは、${THUMBNAIL_SLOTS - 1}枚と、残り�
   expect(faded.alt).toBe("");
   expect(opacityWithin(faded, more.element())).toBeLessThan(1);
   expect(readImages()).toEqual(readable(images(THUMBNAIL_SLOTS)));
+});
+
+describe("付け足している途中の画像の枠", () => {
+  const props = { memoId: MEMO_ID, name: NAME };
+  const row = page.getByRole("list", { name: "添付した画像", includeHidden: true });
+  const slots = row.getByRole("listitem", { includeHidden: true });
+
+  it("画像がないメモでも、付いた後と同じ高さの場所を空ける。画像が付くまで、読み上げに出さない(中が空の並びになるため)", async () => {
+    const height = () => row.element().getBoundingClientRect().height;
+    const { rerender } = await render(CardThumbnails, { ...props, images: [], waiting: 2 });
+    const waiting = height();
+    expect(waiting).toBeGreaterThan(0);
+    await expect.element(list).not.toBeInTheDocument();
+    await rerender({ images: images(2), waiting: 0 });
+    await expect.poll(() => thumbnails.all()).toHaveLength(2);
+    expect(height()).toBe(waiting);
+  });
+
+  it("サムネイルと同じ縁の線を付け、画像と並んでいても読み上げに出さない", async () => {
+    await render(CardThumbnails, { ...props, images: images(1), waiting: 1 });
+    expect(list.getByRole("listitem").all()).toHaveLength(1);
+    const { borderColor, borderWidth } = getComputedStyle(slots.nth(1).element());
+    expect([borderColor, borderWidth]).toEqual([lineColor(), "1px"]);
+  });
+
+  it.each([
+    ["画像と枠を合わせて、枠の数まで出す", 2],
+    ["「+N」が出ていれば、足さない", THUMBNAIL_SLOTS + 1],
+  ])("選んでいないカードでは、%s(付いた後と同じ高さにするため)", async (_, count) => {
+    await render(CardThumbnails, { ...props, images: images(count), waiting: 3 });
+    expect(slots.all()).toHaveLength(THUMBNAIL_SLOTS);
+  });
+
+  it("選んでいるカードでは、全部の分を出す", async () => {
+    await render(CardThumbnails, { ...props, images: images(3), waiting: 3, onremove: () => {} });
+    expect(slots.all()).toHaveLength(6);
+  });
+
+  it.each([
+    ["選んでいる", () => {}],
+    ["選んでいない", undefined],
+  ])("%sカードでは、最初の枠にだけ、回る印を出す", async (_, onremove) => {
+    await render(CardThumbnails, { ...props, images: images(1), waiting: 3, onremove });
+    // 画像に重ねたボタンの印と混ざらないように、枠だけを見る
+    const waiting = slots.elements().slice(1);
+    expect(waiting.map((slot) => spinner(slot) !== null)).toEqual([true, false, false]);
+  });
 });
 
 // 白い画像は明るいテーマのカードと同じ色で、縁の線がないと、どこにあるか分からない

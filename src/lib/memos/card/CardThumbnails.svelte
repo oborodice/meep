@@ -20,25 +20,33 @@
   // カードに添付した画像を、正方形の枠で横に並べる(縦長の画像でも、カードが高くならないように)。
   // 枠に収まらない分は、最後の枠に「+N」で数を出す(その枠の画像を、後ろに薄く出す)。押すと、その画像(「+N」は、その枠の画像)から大きく見る。
   // onremove を渡すと(カードを選んでいる間)、全部の画像を並べ(どれでも外せるように)、1枚ずつ「×」で外せ、ダウンロードできる。
+  // waiting: 付け足している途中の(まだメモに付いていない)枚数。画像の後ろに、その分の枠を空けておき、最初の枠に回る印を出す(まとめて付くため、どれを縮めているかは分けない)。
   // memoId: 画像が付いているメモ(読むときに渡す)。
   // name: どのメモか(memoName。大きく見るボタンの読み上げの名前に入れる。カードごとにあるため)
   let {
     memoId,
     images,
     name,
+    waiting = 0,
     onremove,
   }: {
     memoId: string;
     images: readonly MemoImage[];
     name: string;
+    waiting?: number;
     onremove?: (id: string, byKeyboard: boolean) => void;
   } = $props();
 
   const overflow = $derived(!onremove && images.length > THUMBNAIL_SLOTS);
   const shown = $derived(overflow ? images.slice(0, THUMBNAIL_SLOTS - 1) : images);
   const rest = $derived(images.length - shown.length);
+  // 選んでいないカードでは、付いた後と同じ高さになるよう、画像と合わせて THUMBNAIL_SLOTS までにする(「+N」が出ていれば、負になり、1つも出ない)。
+  // もう4枚以上あるカードでは、枠と一緒に回る印も出ない(縮め終えるまでの間だけのため、ほかの所には出さない)
+  const waitingSlots = $derived(
+    onremove ? waiting : Math.min(waiting, THUMBNAIL_SLOTS - images.length),
+  );
 
-  // 枠の見た目(正方形・角を丸める・読み終えるまでの地の色)。サムネイルと「+N」で揃える
+  // 枠の見た目(正方形・角を丸める・読み終えるまでの地の色)。サムネイル・「+N」・付け足している途中の枠で揃える
   const frame = "aspect-square overflow-hidden rounded-box bg-base-200";
 
   // 並べ方が変わる(「+N」にまとめる・全部並べる)前に、開くボタンを選んでいたら、並べ直した後も、同じ画像から開くボタンを選ぶ。
@@ -118,7 +126,7 @@
   </button>
 {/snippet}
 
-{#if images.length > 0}
+{#if images.length + waiting > 0}
   <!-- 1列に4つ並べる。文字の大きさに比べてカードが狭いときは、3つ、2つと減らす。重ねるボタンは文字と一緒に大きくなるが、
        枠はカードの幅で決まるため、4つのままでは、ダウンロードのボタンが画像の真ん中(押すと大きく見る所)と「×」を覆う。
        境目の 19.5rem は、4つ並べても、画像の真ん中がダウンロードの押せる所から、文字の大きさの4分の1ほど離れる幅。
@@ -126,10 +134,12 @@
        文字が 32px で、画面の幅が 360px に足りないスマホ(320px 等)では、2つでも真ん中を覆うが、
        画像のほかの所を押せば開くため、1つずつにはしない -->
   <div class="@container">
+    <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない -->
     <ul
       bind:this={list}
       class="grid grid-cols-4 gap-2 @max-[19.5rem]:grid-cols-3 @max-[17rem]:grid-cols-2"
       aria-label="添付した画像"
+      aria-hidden={images.length === 0 || undefined}
     >
       {#each shown as image, i (image.id)}
         <li class="relative" data-image={image.id}>
@@ -165,6 +175,11 @@
           )}
         </li>
       {/if}
+      {#each { length: waitingSlots }, i}
+        <li class={[frame, "grid place-items-center border border-line"]} aria-hidden="true">
+          {#if i === 0}<span class="loading loading-spinner loading-sm"></span>{/if}
+        </li>
+      {/each}
     </ul>
   </div>
   <!-- 知らせの囲みは、選んでいる間ずっと置く(知らせだけを出し入れする。LiveRegion) -->
