@@ -11,7 +11,7 @@ function canStillFocus(element: Element): boolean {
     element.isConnected &&
     element.closest("[inert]") === null &&
     !(element as HTMLButtonElement).disabled &&
-    element.checkVisibility()
+    element.checkVisibility({ visibilityProperty: true })
   );
 }
 
