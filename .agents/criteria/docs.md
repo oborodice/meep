@@ -1,6 +1,6 @@
 # Documents
 
-Each item names what to look at and what is right. The items are Meep's own; each group names the part of [REVIEWING.md](../../docs/REVIEWING.md) or the document it comes from. [How to go through it](../skills/audit-docs/SKILL.md#how-to-go-through-it) says how a statement is settled, and [Running the steps](../skills/audit-docs/SKILL.md#running-the-steps) where a step may be tried.
+Each item names what is right. The items are Meep's own; each group names the part of [REVIEWING.md](../../docs/REVIEWING.md) or the document it comes from.
 
 ## What each document states
 
@@ -22,14 +22,14 @@ From "Accurate" in [Docs and wording](../../docs/REVIEWING.md#docs-and-wording).
 
 From "Accurate" and "Links".
 
-- **W12**: Every link to another site opens, and leads to what the text says is there, at the version in use. Run [`external-links.ts`](../skills/audit-docs/SKILL.md#the-scripts), then read the page wherever a sentence relies on what it says.
-- **W13**: Every file, function, constant, setting, flag, label of the app and message that a document names exists under that name. Go through what [`unknown-names.ts`](../skills/audit-docs/SKILL.md#the-scripts) lists, and settle each.
+- **W12**: Every link to another site opens, and leads to what the text says is there, at the version in use.
+- **W13**: Every file, function, constant, setting, flag, label of the app and message that a document names exists under that name.
 - **W14**: What a name stands for is still what the text says: for each function, helper and script that a document tells the reader to use, read it, and compare its arguments, its result and its limits.
 - **W15**: Read the section that each link leads to: it still says what the link promises, and no more specific heading does.
 
 ## Steps
 
-From "Accurate", for commands. Run them as [Running the steps](../skills/audit-docs/SKILL.md#running-the-steps) says.
+From "Accurate", for commands.
 
 - **W21**: Setting up works from an empty folder, in the order written: "Deploy" in INSTALL.md up to the deploy, and "Development" in CONTRIBUTING.md to the app in a browser. Nothing is needed that the text doesn't name before it.
 - **W22**: Updating and releasing: follow INSTALL.md's "Updating" through `scripts/update.ts` for a clone at the latest release, and CONTRIBUTING.md's "Releasing" up to the push. Each file with the version in it is named, and what a release may ask beyond the command is where the reader is sent.
@@ -52,14 +52,14 @@ From what "Where text goes" promises each reader.
 From the lists in [Docs and wording](../../docs/REVIEWING.md#docs-and-wording).
 
 - **W34**: Compare each heading with what its section holds: nothing stands under a heading where its reader wouldn't look. Hold the sections of each document against "Flow", "Size" and "Titles" there, and its headings and tables against "Consistent".
-- **W35**: Hold the text of each section against "Flow", "Length", "Wording" and "Lists" there, and each sentence against "Every sentence tells the reader something". `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists.
+- **W35**: The text of each section keeps "Flow", "Length", "Wording" and "Lists" there, and each sentence keeps "Every sentence tells the reader something".
 
 ## Documents against each other
 
 From "Consistent" and "Nothing repeated".
 
 - **W41**: No two documents give different answers. Compare what more than one of them speaks of: the checks to run and when, who merges, what the hook and CI do, versions, what goes in an issue or a pull request, how long something is kept, what may be read or run.
-- **W42**: Go through what [`repeated-text.ts`](../skills/audit-docs/SKILL.md#the-scripts) lists, then look for the same rule in other words: search for each hard rule, and for each rule of `docs/` that a skill or the criteria touch. A short reminder that links to the rule is fine; two texts that have to be changed together are not.
+- **W42**: No rule stands in two places, also in other words: neither a hard rule nor a rule of `docs/` that a skill or the criteria touch. A short reminder that links to the rule is fine; two texts that have to be changed together are not.
 - **W43**: The same thing has the same name everywhere: in the documents, the skills, `openapi.yml` and, where it is shown, the app. Report a second name only where a reader would take it for another thing, or searching for one misses the other.
 - **W44**: A rule says when it applies and what counts as following it. Take each rule that an agent has to decide by, and think of two agents who read it: if they would do different things, quote the words that allow both.
 - **W45**: An exception stands with its rule, or is linked from there. Search the documents for "except", "exception", "unless" and "only when", and look at the rule each one bends.
@@ -68,7 +68,7 @@ From "Consistent" and "Nothing repeated".
 
 From [Where text goes](../../docs/REVIEWING.md#where-text-goes). The harm is that of a rule nobody finds, or of two that drift apart: name it for each finding.
 
-- **W51**: Hold each line in `docs/` against the test that "Where text goes" sets for `docs/`, above all those that have already gone stale, and README.md against what it sets for that.
+- **W51**: Each line in `docs/` passes the test that "Where text goes" sets for `docs/`, and README.md keeps what it sets for that. Lines that went stale are the ones that fail it most often.
 - **W52**: Each rule is in the document that its reader opens: compare the list in "Where text goes", AGENTS.md's list of documents, the opening sentences of each document and what stands in it.
 - **W53**: The documents stand on their own. No sentence relies on an issue, a pull request, a conversation or a file that a clone doesn't have.
 - **W54**: Nothing describes a plan as if it were there, or a past state as if it were the present: "now", "yet", "soon", "currently", "no longer", "for the time being", a date. Look at each and see whether it still holds.
@@ -78,7 +78,7 @@ From [Where text goes](../../docs/REVIEWING.md#where-text-goes). The harm is tha
 
 From "Where text goes" and AGENTS.md's own opening.
 
-- **W61**: For each hard rule, name what breaks when it is ignored today, and which kinds of change can break it: one that matters for a single kind only belongs in that kind's document. Check each name, number and reason in it.
+- **W61**: Each hard rule breaks something when it is ignored today, and more than one kind of change can break it: one that matters for a single kind only belongs in that kind's document. Each name, number and reason in it is right.
 - **W63**: Every document that a change can call for has its one line, and the line names the kinds of change that the document covers. For each section of each document, see whether someone who makes such a change would be sent there.
 - **W64**: It names nothing that only one tool has, as [ARCHITECTURE.md](../../docs/ARCHITECTURE.md#where-code-goes) asks, and the files of the tools (`CLAUDE.md`, `.claude/`) only point at the shared ones. Look at what in the skills works with one tool only, and whether another tool's agent is told what to do instead.
 - **W65**: An agent that follows it with a skill meets no contradiction: who may commit, push, merge, open issues, start other agents, and what stays unread. Read it next to each skill's own bounds.
@@ -100,8 +100,8 @@ From "Where text goes" and AGENTS.md's own opening.
 - **W82**: [running-the-app.md](../skills/audit/running-the-app.md) and each skill's own page about trying things out describe every function as it is in `scripts/`: its name, its arguments, what it returns, and the traps, which still exist.
 - **W83**: Every place that the criteria name (a file, a table, a class, a screen, a label) exists, and holds what the item looks for there.
 - **W84**: Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
-- **W85**: What the app has gained since the criteria were last changed is covered: take `git log --oneline <that commit>.. -- src sw shared worker public scripts .github` (`git log -1 --format=%h -- .agents/criteria/<viewpoint>.md` gives the commit), and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
+- **W85**: What the app has gained since the criteria were last changed is covered.
 - **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's criteria. A rule of `docs/` is left out only for a reason that [Auditing the whole codebase](../../docs/REVIEWING.md#auditing-the-whole-codebase) allows. Take each point of the lists in REVIEWING.md too, and find the item that asks it, or the line that leaves it out.
 - **W87**: The lines between the specialists meet. For each "belongs to", the other skill takes it. Nothing is claimed by two or refused by both.
-- **W88**: No specialist states in its own folder what `common.md` or `running-the-app.md` says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`.
+- **W88**: No specialist states in its own folder what `common.md` or `running-the-app.md` says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`, except that a broken rule of `docs/` may be a low finding without a harm to name.
 - **W89**: Two agents would answer each item alike: it names what to look at and what is right. Quote the item that only asks whether something is good.

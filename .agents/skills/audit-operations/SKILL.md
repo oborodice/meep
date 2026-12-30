@@ -52,7 +52,7 @@ Each of these gets one line under "Outside the viewpoint":
 
 ## How to go through it
 
-Take the parts one at a time. For each: read what the line under its heading names, run its script, try its items, and write its findings and item lines to the report before you open the next part. For [`missing-items.ts`](../audit/common.md#the-report), the viewpoint is `operations`. Later parts use what earlier ones showed: part 6 the states from part 2, part 7 the steps that part 2 found to be needed.
+Take the parts one at a time. For each: read what [Under each heading](#under-each-heading) names, run its script, try its items, and write its findings and item lines to the report before you open the next part. For [`missing-items.ts`](../audit/common.md#the-report), the viewpoint is `operations`. Later parts use what earlier ones showed: part 6 the states from part 2, part 7 the steps that part 2 found to be needed.
 
 When the scope is what changed, parts 4 and 7 stay in it: Cloudflare's limits and the releases change without the code.
 
@@ -78,6 +78,29 @@ Run these from the worktree's root. They look up or prepare what is the same in 
 - **Releases** (parts 2 and 7): `node .claude/skills/audit-operations/scripts/releases.ts` prints how each release is published, and what changed for an owner since the one before. Compare `migrations/`, `scripts/deploy.ts` and `scripts/update.ts` yourself with `git diff <tag> <tag> -- <path>`.
 - **Limits** (parts 1 to 6): `node .claude/skills/audit/scripts/limits.ts <folder>` fetches the Cloudflare pages under [The references](#the-references) and prints the rows of their tables. Read the text of the saved page before you rely on a row: what counts, when it starts anew and what happens above it aren't in the tables.
 - **Licenses** (part 8): `node .claude/skills/audit-operations/scripts/bundled-licenses.ts` builds the last commit and compares the packages in the output with `licenses.txt`.
+
+### Under each heading
+
+What has to hold stands in the criteria. What to read and how to try it:
+
+- **Part 1**: read `scripts/deploy.ts`, `scripts/secrets-file.ts`, `cloudflare.config.ts`, `vite/app-config.ts` and `.dev.vars.example`. Try it with `rehearse.ts`, from the latest release and from `next`.
+  - K2 takes `--fail`, and K3 `--fail-after`, `--skip` and `--answer-no`.
+  - For K6, rehearse with made-up values that hold quotes, `$`, `#` and `\`, and compare them with the secrets that Cloudflare would have got.
+  - For K13, the rehearsal prints what `cloudflare.config.ts` sends.
+- **Part 2**: read `scripts/update.ts`, `migrations/`, and what `releases.ts` prints. Rehearse from each release that has `npm run update`, to the latest one and to `next`.
+  - For K22, compare the message with what `rehearse.ts` prints. For K26, try each pair with [`build-release.ts`](trying-out.md#an-old-worker-on-new-tables).
+  - For K33, compare the releases with `releases.ts`.
+- **Part 3**: read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
+- **Part 4**: `limits.ts` reads Cloudflare's pages. Read `shared/send.ts`, `shared/api.ts` and `worker/validate.ts` for what follows a refusal.
+  - For K51, make a table of each limit that `limits.ts` prints for the free plan and that Meep can meet, what in Meep counts towards it, and how much the large Meep uses.
+  - For K52, multiply what [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses) counts for each request by how often the app sends it.
+  - For K62, take the sizes and the number of files that the deploy prints in a rehearsal. The startup time there is made up, since only a real deploy measures it: list it for a person.
+- **Part 5**: read `worker/index.ts` and `worker/validate.ts`, and search for `console.` in `worker/`. Make things fail as in [What is logged](trying-out.md#what-is-logged).
+  - For K72, look with `recorded.ts`: a test prints more than is recorded.
+  - For K74, use the app for a while against the local server and read its output. For K75, look at the default values of `observability` at the installed `cf`.
+- **Part 6**: for each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in INSTALL.md. Imitate it as in [Back to an earlier database](trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one.
+- **Part 7**: read what `releases.ts` prints. For K114, compare the notes with the differences that it prints and with the changes that a user notices. For K116, a rehearsal that starts at each tag shows it.
+- **Part 8**: read `vite/licenses.ts` and what `bundled-licenses.ts` prints. For K125, search the lockfile's `license` fields for what isn't MIT, ISC, BSD or Apache-2.0.
 
 ## When something is missing
 

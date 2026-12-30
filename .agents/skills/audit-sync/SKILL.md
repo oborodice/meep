@@ -17,11 +17,12 @@ Read these first, and follow them:
 
 ## What is right
 
-- What the person wrote is on the device as soon as the app shows it as saved, and reaches the server in the end, unless they deleted it or were told that it didn't.
-- Text that is still being typed counts before it is saved, in a card, in the composer and in a category's name. It goes only when that memo, or the category that is being renamed, is deleted elsewhere, or where a comment in the code says that a draft is dropped on purpose. How much of it goes with a tab is for H1 to say.
-- When every device is online and nothing is waiting, all of them and the server hold the same.
-- When two devices change the same field, the one that arrives last wins. Deletion wins over everything. Both are decided: that the other change is gone is no finding, but that the devices then differ is one.
-- What the app says about sending and saving is true.
+The [criteria](../../criteria/sync.md) say it. Above all:
+
+- What the person wrote reaches the server in the end, unless they deleted it or were told that it didn't (N4, E1).
+- Text that is still being typed counts too (E4). How much of it goes with a tab is for H1 to say.
+- When every device is online and nothing is waiting, all of them and the server hold the same (E3).
+- That the last change to arrive wins (D2), and a deletion over everything (D3), is decided: that the other change is gone is no finding, but that the devices then differ is one.
 
 ## Trying things out
 
@@ -32,6 +33,14 @@ Read the code for an item first and write down the order of events that would br
 - **The whole app, with real tabs, devices, a Service Worker and an old version**: a script on the built app, as [trying-out.md](trying-out.md) describes.
 
 A test shows what the code does with an order you made; say in the finding how that order comes about in use.
+
+### Under each heading
+
+What has to hold stands in the criteria. What to run for it:
+
+- **Closed halfway**: for H1, [`leave-while-typing.ts`](trying-out.md#leaving-while-typing) tries whether a write begun as the page goes is finished.
+- **Old version**: the released versions are the tags. `git diff <tag> HEAD -- shared src/lib/sync src/lib/storage src/lib/auth sw` shows what an old tab does differently; when that is empty, V2 needs no run. [An old version](trying-out.md#an-old-version) says how to try V2, and what to do where that isn't possible.
+- **What the person is told, and the end**: [a script](trying-out.md#operations-at-random) does E3 from a seed: run it with several.
 
 ### For a person
 

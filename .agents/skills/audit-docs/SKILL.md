@@ -91,6 +91,16 @@ $ git clone -q . <your folder>/fresh
 - SQL from a document runs in a temporary test, `worker/audit-docs.integration.test.ts`, written like the ones beside it: `await env.DB.prepare("<query>").all()` after `signIn()` from `worker/test/api.ts`, with `npx vitest run --project worker --reporter=default worker/audit-docs.integration.test.ts`.
 - For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
 
+### Under each heading
+
+What has to hold stands in the criteria. Besides what the parts above say:
+
+- **Names and links**: for W12, run `external-links.ts`, then read the page wherever a sentence relies on what it says. For W13, go through what `unknown-names.ts` lists, and settle each.
+- **Steps**: run them as [Running the steps](#running-the-steps) says.
+- **How it reads**: `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists (W35).
+- **Documents against each other**: for W42, go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each hard rule, and for each rule of `docs/` that a skill or the criteria touch.
+- **The audit skills**: for W85, take `git log --oneline <that commit>.. -- src sw shared worker public scripts .github` (`git log -1 --format=%h -- .agents/criteria/<viewpoint>.md` gives the commit; one that only moved or reworded the items, such as the move to `.agents/criteria/`, doesn't count: go back past it with `git log --follow --oneline -- <file>`), and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
+
 ## For a person
 
 List these under "For a person", without those that the scope doesn't touch, and add what you met:
@@ -101,4 +111,4 @@ List these under "For a person", without those that the scope doesn't touch, and
 
 ## The references
 
-The criteria come from "Docs and wording" and "Where text goes" in [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording), and from the lists of what each document is for. The numbers are its own. [left-out.md](left-out.md) says what was left out, and why.
+The criteria come from "Docs and wording" and "Where text goes" in [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording), and from the lists of what each document is for. The numbers are their own. [left-out.md](left-out.md) says what was left out, and why.

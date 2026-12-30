@@ -52,6 +52,29 @@ Run these from the worktree's root before you start reading. The first four also
 - **Repetition**: `node .claude/skills/audit/scripts/code/repeats.ts --across` prints code of the same shape in two files, also where names and values differ.
 - **Releases**: `node .claude/skills/audit-architecture/scripts/since-releases.ts` compares each released version with the last commit: `openapi.yml`, the migrations, and the names and database version that devices hold. It needs the release tags.
 
+## Under each heading
+
+What has to hold stands in the criteria. This is how to look:
+
+- **Which part depends on which**: `dependencies.ts` prints the imports. Leave out what lint already refuses.
+  - For A1, take each folder, package and scheduled job that exists now, and find the entry that covers it. `lint-gaps.ts` tries the imports out and prints which ones pass: judge which of them should have been refused. It doesn't try the entry points (`fetch`, `indexedDB`, `reload`) or, of Node.js, the globals and the modules without `node:` (`"fs"`). Take out the exceptions one at a time and run `npx oxlint`: an exception is needed when something is then reported, and should let through only that.
+  - Go through each circle that the script prints (A4), follow each arrow of A5 to a feature's folder to its end, and for each pair of A6 in `src/lib/`, name what goes each way.
+  - For A7, list what each file does when it is merely imported, and follow who imports it. For A8, search the tests of `worker/` for Node.js.
+  - For A64, take what "Files that no code imports" and "Exports that no other code imports" print.
+- **Where code sits**: `dependencies.ts` again.
+  - For A11, follow a name that only `shared/` itself uses to who uses that. For A13, go through "Files that only one other folder imports".
+  - For A14, write down the groups, each with its files, of each folder that [`measure.ts`](../audit-refactoring/scripts/measure.ts) lists as large. For A15, list the questions, and find where each is answered.
+  - For A66, `git ls-files '*.svelte' '*.ts'` lists the names, and `git grep -nE '"(\.\./)+shared/' -- '*.ts' '*.svelte'` prints imports by another path.
+- **One way in**: list the functions that write and what each queues (A21), every use of `navigator.onLine` and of the `online` state (A22), every access to `localStorage` (A23), and every answer that isn't a success (A25).
+- **Written twice**: `literals.ts` finds the texts and numbers (A29); reading finds the rest. For A27, look at each pair that `repeats.ts --across` prints and at what is too small for it, and show a change that both would need. For A28, read the two side by side.
+- **A change, tried out**: make each change as [Trying a change](#trying-a-change) describes, and list the places that stayed silent. For A34, three are enough: one in what the app sends, one in what the Worker answers, one that a list such as `MEMO_FIELDS` names.
+- **Settings and configuration**: for A47, list every use of `mode`, of `import.meta.env` and of `process.env`. For A51, take each path that the Worker, a file or a screen answers, and go through all five.
+- **The Worker**: for A52, list every `let`, `Map`, `Set` and array at the top of a file. For A53, read each call that returns a promise.
+- **What was promised**: `since-releases.ts` compares each released version with the last commit.
+  - For A56, read `git diff <tag> HEAD -- worker/v1 worker/validate.ts worker/index.ts worker/secret.ts shared/memo.ts shared/image.ts`, and for each change in it ask what a tool would see.
+  - For A57, list every import of `worker/v1/` that decides what it accepts or returns, and change one of each kind that you find.
+  - For A63, compare `vite.config.ts`, `cloudflare.config.ts`, `worker/image-keys.ts`, `worker/seq.ts` and `migrations/` at the tag and now.
+
 ## Trying a change
 
 Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](../../criteria/architecture.md#a-change-tried-out), and for each finding of the second kind:

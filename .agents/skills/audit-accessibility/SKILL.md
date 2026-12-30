@@ -63,6 +63,24 @@ Further ways:
 
 Not a finding: one Tab after the last control of the page, or of a modal dialog, lands on `<body>`, and the next one is back at the first. That is where the browser's own buttons come in.
 
+### Under each heading
+
+What has to hold stands in the criteria. This is how to look:
+
+- **With the keyboard alone**: walk through every state with `press`, without a mouse.
+  - For 2.1.1, list every handler for `click`, `pointer…`, `mouse…`, `drag…`, `drop`, `touch…` and `selectionchange` in `src/`, and every control that shows only on hover, and find the way to each with keys. For 2.1.4, read every `keydown` handler.
+  - For 2.4.7, compare a screenshot with the focus and one without, and get there by keys: after a mouse click, focus set by a script draws no ring.
+  - For 2.4.11, `press` counts what is seen. Go through a list longer than the screen, with a notice showing, in both directions and at both widths.
+  - For M1, try each of the actions, and see where the focus goes.
+- **What a screen reader is given**: read `tree` in every state, and the markup where the tree leaves something out. For 2.5.3, compare every visible text on a control with its name.
+- **What is announced**: do each action with `announced`.
+  - For 4.1.3, go through every message in the app: search for `LiveRegion`, `announce(` and `ErrorLine`, then for texts that appear without any of them.
+  - For M4, do each action whose result can't be told from where the focus is. For M5, press each such button again while it waits.
+- **Colors and contrast**: use `contrast` for text in every state, and `contrastOnPicture` for text over an image or a blurred page. For M6, take screenshots with `forcedColors`.
+- **Zoom, text size and turning the device**: look at a screenshot, compare the page's `scrollWidth` with the window's width, and use `coveredControls`. For 1.4.4, take a size in between as well, such as 150%.
+- **Mouse and touch**: for 2.5.8, find the edge of a target with `elementFromPoint`. For 2.5.2, read every `pointerdown` and `mousedown` handler.
+- **Time and motion**: for 2.2.1, measure how long it takes to get there with keys, and with a screen reader that first reads the message. For M7, read every `transition`, `animate-`, `@keyframes` and scroll, and list what still runs.
+
 ## For a person
 
 Chromium's tree is not a screen reader, and other browsers build another tree. List these under "For a person", without those that the scope doesn't touch, and add what you met. With VoiceOver on an iPhone (Safari) and on a Mac (Safari), TalkBack on Android (Chrome) and NVDA on Windows (Firefox), as far as they are at hand:

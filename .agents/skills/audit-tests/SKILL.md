@@ -114,6 +114,33 @@ They look up what is the same in every audit, and don't say that something is wr
 - **Chromium isn't there or doesn't start**: install it as the [setup](../../../docs/CONTRIBUTING.md#development) says. When that doesn't help, the projects `browser` and `scripts-browser` can't run, so no break in a component counts as tried. List the items of part 6 as not checked. Don't conclude anything from reading alone.
 - **A test fails before you broke anything**: run it three times alone. When it passes, it is unsteady (T12). When it doesn't, compare with CI at that commit, and name what differs on your machine.
 
+### Under each heading
+
+What has to hold stands in the criteria. This is how to look:
+
+- **What runs**:
+  - For T1, the number of test files that `ci-history.ts` prints for the last run on `main` is what `git ls-tree -r --name-only <its commit>` lists with `.test.ts` at the end.
+  - For T3, make each of the mistakes, run the step's command as it stands in `ci.yml`, and put it back. For T4, `gh api "repos/{owner}/{repo}/rules/branches/main"` names the required jobs.
+  - For T5, use a temporary file of two tests in each project. For T6, write one temporary test that should trip each guard, and a second one that would see what the first left behind.
+  - For T9, compare with what `ci-history.ts` prints. For T10, list what the tests and the dev server don't have, break one line of each, and run every step of CI. The build is in `.cloudflare/output/v1/workers/default/`.
+- **Unsteady and slow**:
+  - For T11, `ci-history.ts` prints them. Look at whether the test or its code changed since (`git log -- <file>`). If not, make the failure happen, slowing the CPU as [Other checks](../../../docs/TESTING.md#other-checks) describes, and name what the test doesn't wait for. For T12, compare the other failures, which are printed with the run and its branch.
+  - For T13, take the fixed waits that `test-spots.ts` prints. For T14, make the thing happen a moment later than usual.
+  - For T15, run `npx vitest run --sequence.shuffle.tests --sequence.seed=<number>` with three seeds, for each project. For T17, look for a file or test that starts, loads or waits more than it needs: it is a finding when your change makes the job `test` or that file at least five seconds shorter.
+  - For T18, break what a test waits for, for one test in each project: the message doesn't name only the time limit.
+- **Fakes**:
+  - For T19, take the modules that `test-spots.ts` prints as replaced. For any that isn't a boundary, break the call to it in the code: a test fails.
+  - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test in `worker/`, and compare. For T27, run each command that reads, and compare.
+- **Passing for the wrong reason**: `test-spots.ts` prints the places.
+  - Break what a test names, and see it fail: T28, T34 (each of two promises), T36. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
+  - For T35, find the break that only one of two like rows catches. For T38, compare the lists that `break-check.ts` printed, for each pair of tests that always fails together.
+  - For T37, make a change that keeps the behavior and fails the test. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
+  - For T40, search the names for what `src/`, `worker/` and `docs/` no longer know. For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
+- **What a break must not get past**: choose and try breaks as [Breaking the code](#breaking-the-code) says, for each item.
+  - For T54, change each name. For T66, break a migration that the last release doesn't have, or a copy of the last one, and stage what you change: `npm run db:check` looks only at git's index.
+  - For T67, take out each component and each prop once. For T80, take out one of each kind for each component, and each call that moves the focus. For T87, put in one case that each test should find.
+  - For T88, move each comparison. For T89, empty those that the items above left out. For T90, take each one out.
+
 ## For a person
 
 Nothing here needs a real phone. List under "For a person" the differences of T22 and T26 that only a real browser or a deployed Meep can settle, with what to compare.

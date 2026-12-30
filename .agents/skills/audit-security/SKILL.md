@@ -54,6 +54,20 @@ These look up what is the same in every audit. They change nothing in the reposi
 - **The Actions**: `node .claude/skills/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
 - **GitHub's settings and alerts**: `node .claude/skills/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository. The settings can change while you work: run it again before you report a finding about one.
 
+### Under each heading
+
+What has to hold stands in the criteria. What to run or try for it:
+
+- **Signing in**: for 6.2.5, try the marks in a rehearsed deploy (`rehearse.ts`, above): the local server may read the file differently. The deploy sends only the two secrets, so put many of these in one `PASSPHRASE`, or call `readSecrets` (`scripts/secrets-file.ts`) for each.
+- **Staying signed in**: for 7.4.3, follow INSTALL.md's steps against the schema.
+- **Overuse**: work out what a stranger, and then someone with a leaked token, can spend.
+- **Injection**: read every `sql` template (1.2.4).
+- **Response headers**: `response-headers.ts` prints what both send. For 3.4.3, compare each source that the policy allows with what the built app loads.
+- **What stays on a device**: for 14.3.2, look in a real browser. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from its HTTP cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.
+- **Secrets and hashing**: for 13.3.1, `build-contents.ts` marks the built files that hold a secret, and `secret-file-names.ts` searches the history for file names, not contents.
+- **Packages and the build**: for 15.1.1, take `npm audit` and the open alerts that `github-settings.ts` prints, and say for each whether it ships, runs in the build or neither. For 13.4.1, `build-contents.ts` lists what `npm run deploy` would send. For M16, read what a deploy sends, and ask of each line what a stranger or a second Worker could do with it.
+- **GitHub**: `action-pins.ts` prints what M12 needs, and `github-settings.ts` what M14 does.
+
 ## For a person
 
 What Cloudflare does in front of a deployed Worker (TLS, plain HTTP, its own limits), and what a real phone keeps, can't be tried here. List these under "For a person", without those that the scope doesn't touch, and add what you met. They need a Meep deployed for testing, with secrets of its own.
