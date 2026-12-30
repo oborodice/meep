@@ -1,5 +1,5 @@
 import { getOutbox, isClosed, type OutboxEntry } from "#shared/db";
-import { DAY_MS } from "#shared/time";
+import { DAY_MS, MINUTE_MS } from "#shared/time";
 import { ShownFor } from "../shown-for.svelte";
 import { STALE_AFTER_DAYS } from "./stale";
 
@@ -7,6 +7,8 @@ import { STALE_AFTER_DAYS } from "./stale";
 // 数え直す・失敗を記録するのは、送る・受け取る処理(sync.ts)が、待った長さを知らせるのは、ロックを取る処理(send-lock.ts)が行う
 
 const STALE_AFTER_MS = STALE_AFTER_DAYS * DAY_MS;
+// 受け取れないまま、これだけたったら知らせる(サーバの短い不調では、出さないように)
+export const RECEIVE_FAILING_LONG_MS = MINUTE_MS;
 
 // 送信待ちが、すぐには送れない理由。stale: STALE_AFTER_MS より長く残っている、offline: ブラウザがオフラインと見ている、
 // failing: 前に送ったときに失敗し、その後まだ送れていない(サインインが要る・画面が古いと分かったときは、立ても下ろしもしない)
@@ -21,6 +23,9 @@ let online = $state(navigator.onLine);
 let failing = $state(false);
 let receiving = $state(false);
 let receiveFailing = $state(false);
+// 受け取れないまま、一定間隔の受け取りを続けている長さ
+let receiveFailingMs = $state(0);
+const receiveFailingLong = $derived(receiveFailingMs >= RECEIVE_FAILING_LONG_MS);
 let waitingLong = $state(false);
 let outdated = $state(false);
 let writesFailing = $state(false);
@@ -37,14 +42,20 @@ const done = new ShownFor();
 let failed = $state.raw<{ outcome: Exclude<SyncOutcome, "done">; offline: boolean } | null>(null);
 
 // 押した後に送れたら、送れなかった結果を消す(残すと、送れていない知らせが消えたとたんに、その後ろから古い結果が出てくるため。
-// 送った後の受け取りにも失敗したら何も出ないが、一定間隔で受け取り直す)。
+// 送った後の受け取りにも失敗したら、長く続くまで何も出ないが、一定間隔で受け取り直す)。
 // 受け取れなかった結果は、送れても、まだ違うとは言えないため残す
-function clearNotSent(): void {
+// 送れずにいたのなら、受け取れていない長さも数え直す(続く受け取りもできることが多く、それまでの間だけ、受け取れていない知らせが出ないように)
+function onSent(): void {
   if (failed?.outcome === "notSent") failed = null;
+  if (failing) receiveFailingMs = 0;
 }
 
 addEventListener("online", () => (online = true));
-addEventListener("offline", () => (online = false));
+addEventListener("offline", () => {
+  online = false;
+  // つながった直後に、受け取り直す前から知らせないように
+  receiveFailingMs = 0;
+});
 
 // 送信待ちのうち、件数に数えるもの(メモ・カテゴリ。画像は数えない)の ID と、画像があるか
 export function countOutbox(outbox: readonly OutboxEntry[]): {
@@ -64,7 +75,7 @@ async function recount(): Promise<void> {
     const outbox = await getOutbox();
     ({ ids: pendingIds, images: imagesPending } = countOutbox(outbox));
     // ほかのタブ・Service Worker が送り終えたとき
-    if (outbox.length === 0) clearNotSent();
+    if (outbox.length === 0) onSent();
     const now = Date.now();
     // 端末の時計が進んでいたときに積んだものは、進んでいた分だけ遅れて気付く(めったになく、それで済ませる)
     stale = outbox.some(({ queuedAt }) => now - queuedAt > STALE_AFTER_MS);
@@ -114,6 +125,16 @@ export const syncStatus = {
   },
   setReceiveFailing(value: boolean): void {
     receiveFailing = value;
+  },
+  // 失敗したまま、長く受け取れていないか。終わりまで受け取れる(received)か、送れるようになるか、オフラインになるまで戻らない
+  // (1ページ受け取れただけで戻すと、終わるまでの間、後ろに隠れていた「同期できませんでした。」が出るため)
+  get receiveFailingLong(): boolean {
+    return receiveFailingLong;
+  },
+  // 一定間隔の受け取り(sync.ts)が回ってくるたびに、その間隔を足す。時刻の差で測ると、眠っていた間・裏にあった間も入り、
+  // 失敗の回数で測ると、書くたびの受け取りで早く、応えないサーバでは遅くなるため
+  addReceiveFailingTime(ms: number): void {
+    if (receiveFailing && online) receiveFailingMs += ms;
   },
 
   // ほかのタブ・Service Worker が送る・受け取るのを、長く待っているか(send-lock.ts)
@@ -191,8 +212,8 @@ export const syncStatus = {
 
   // 送った結果を入れる。このタブのほか、ほかのタブ・Service Worker が送った結果も入る(sync.ts)
   setFailing(value: boolean): void {
+    if (!value) onSent();
     failing = value;
-    if (!value) clearNotSent();
   },
 
   // 同期ボタンを押した結果(できた・できなかった・オフライン)。できたは NOTICE_SHOWN_MS の後に消える。
@@ -222,5 +243,6 @@ export const syncStatus = {
   received(): void {
     failed = null;
     receiveSaveFailed = false;
+    receiveFailingMs = 0;
   },
 };

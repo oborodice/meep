@@ -19,6 +19,8 @@ const INITIAL = {
   receiving: false as boolean,
   // 前回受け取ったときに失敗したか
   receiveFailing: false as boolean,
+  // 失敗したまま、長く受け取れていないか
+  receiveFailingLong: false as boolean,
   // この画面が古く、送ることも受け取ることもできないか
   outdated: false as boolean,
   // 前回、端末への保存に失敗したか
