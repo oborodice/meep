@@ -185,6 +185,80 @@ describe("前の知らせを読んでいる間の show", () => {
   });
 });
 
+describe("afterShowing", () => {
+  it("届いた知らせがなければ・出し終えていれば、その場で行う", async () => {
+    const task = vi.fn();
+    const otherTabs = connectOtherTabs<Item>("test", readFrom([{ id: "a" }]), vi.fn());
+    otherTabs.afterShowing(task);
+    expect(task).toHaveBeenCalledTimes(1);
+
+    browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
+    otherTabs.afterShowing(task);
+    expect(task).toHaveBeenCalledTimes(2);
+  });
+
+  it("知らせを端末から読んでいる最中なら、後に待つ知らせがなくても、出し終えてから行う", async () => {
+    const task = vi.fn();
+    const reading = gate();
+    const otherTabs = connectOtherTabs<Item>(
+      "test",
+      () => reading.opened.then(() => [{ id: "a" }]),
+      vi.fn(),
+    );
+    browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
+    otherTabs.afterShowing(task);
+    await settle();
+    expect(task).not.toHaveBeenCalled();
+    reading.open();
+    await settle();
+    expect(task).toHaveBeenCalledOnce();
+  });
+
+  it("もう届いている知らせを、どれも出し終えてから行う。その最後のものを出し始めた後に届いた知らせは待たない", async () => {
+    const order: string[] = [];
+    const reads = [gate(), gate(), gate()];
+    const waiting = reads.values();
+    const otherTabs = connectOtherTabs<Item>(
+      "test",
+      async (ids) => {
+        await waiting.next().value?.opened;
+        return ids.map((id) => ({ id }));
+      },
+      ({ saved }) => order.push(saved[0].id),
+    );
+    // 読み始める前に続けて届くと、1つにまとまるため、前のものを読み始めてから次を届ける
+    browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
+    browser.otherTabs.send({ saved: ["b"], deleted: [] });
+    otherTabs.afterShowing(() => order.push("task"));
+
+    reads[0].open();
+    await settle();
+    expect(order).toEqual(["a"]);
+    browser.otherTabs.send({ saved: ["c"], deleted: [] });
+    reads[1].open();
+    await settle();
+    expect(order).toEqual(["a", "b", "task"]);
+    reads[2].open();
+    await settle();
+    expect(order).toEqual(["a", "b", "task", "c"]);
+  });
+
+  it("端末を読めなかった知らせがあっても行う", async () => {
+    silenceErrors();
+    const task = vi.fn();
+    const read = vi.fn().mockRejectedValue(new Error("閉じた"));
+    const otherTabs = connectOtherTabs<Item>("test", read, vi.fn());
+    browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    otherTabs.afterShowing(task);
+    expect(task).not.toHaveBeenCalled();
+    await settle();
+    expect(task).toHaveBeenCalledOnce();
+  });
+});
+
 describe("notify", () => {
   it("変わった・消えたものの ID を、ほかのタブに知らせる(このタブには出さない)", () => {
     const apply = vi.fn();

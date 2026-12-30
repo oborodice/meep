@@ -21,12 +21,15 @@ export function connectOtherTabs<T extends { id: string }>(
   // まとめても、出るものは変わらない(行は出すときに読み直し、消えたものは戻ることがないため)。
   // 端末を読めなければ、まとめた知らせの行はどれも出ないが、消えたことは、読まなくても分かるため出す
   let waiting: { saved: Set<string>; deleted: Set<string>; shown: Promise<void> } | undefined;
+  // まだ出し終えていないもの(ほかのタブからの知らせと、このタブで読み直すもの。まとめたものは1つ)の数
+  let unfinished = 0;
   function show({ saved, deleted }: ChangeNotice): Promise<void> {
     if (waiting) {
       for (const id of saved) waiting.saved.add(id);
       for (const id of deleted) waiting.deleted.add(id);
       return waiting.shown;
     }
+    unfinished++;
     const notice = { saved: new Set(saved), deleted: new Set(deleted) };
     const shown = applying.then(async () => {
       waiting = undefined;
@@ -43,7 +46,7 @@ export function connectOtherTabs<T extends { id: string }>(
     });
     waiting = { ...notice, shown };
     // 読めなくても(新しい版に譲った後等)、後の知らせは出す
-    applying = shown.catch(() => {});
+    applying = shown.catch(() => {}).then(() => void unfinished--);
     return shown;
   }
   channel.addEventListener("message", ({ data }: MessageEvent<ChangeNotice>) => {
@@ -66,6 +69,15 @@ export function connectOtherTabs<T extends { id: string }>(
     // 端末に書いてから時間のたった変更を、このタブに出す。ほかのタブからの知らせと同じく、端末から読み直して出す
     // (書いた後に、どこかのタブで直していることがあるため)。出し終えたら解決し、読めなければ失敗する
     show,
+    // もう届いている知らせ(このタブで読み直しているものも)を出し終えたら task を行う(なければ、その場で行う)。
+    // 後から届いた知らせは、もう届いているものにまとめて出すとき(waiting)のほかは、待たない。
+    // 一覧が揃ったとするのに使う。受け取った番号は端末で1つのため、ほかのタブが受け取った行は、このタブの受け取りには
+    // 入っておらず、知らせから読み終えるまで、一覧に足りない
+    // (送るロックの中で知らせてから放すため、このタブが受け取る前にほかのタブが受け取った分は、もう知らせてある。sync.ts)
+    afterShowing(task: () => void): void {
+      if (unfinished === 0) task();
+      else void applying.then(task);
+    },
     // 画面の操作によらずに端末の行を変えたとき(takeUpUnsaved)。このタブに出し、ほかのタブにも知らせる
     async showEverywhere(saved: string[]): Promise<void> {
       if (saved.length === 0) return;

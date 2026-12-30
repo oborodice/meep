@@ -141,6 +141,24 @@ describe("読み込みと並び", () => {
     expect(seen.at(-1)).toBe(true);
   });
 
+  it("ほかのタブが受け取ったカテゴリを端末から読んでいる間に、このタブの受け取りが終わっても、読んでいるカテゴリを、ないとは言わない", async () => {
+    const { categories, applyRemoteCategories, watch, flushSync } = await load();
+    await categories.load();
+    await applyRemoteCategories([remoteCategory("a")], 1);
+    browser.otherTabs.send({ saved: ["a"], deleted: [] }, "meep-categories");
+    // 端末から読み始めるまで
+    await Promise.resolve();
+    const seen = watch(() => [categories.missing("a"), categories.missing("none")]);
+    categories.applyReceived({ saved: [], deleted: [] });
+    flushSync();
+    expect(seen).toEqual([[false, false]]);
+
+    await idle();
+    flushSync();
+    expect(seen.some(([a]) => a)).toBe(false);
+    expect(seen.at(-1)).toEqual([false, true]);
+  });
+
   it("端末から読んでいる間に受け取り終えても、読み終えた後に、まだとは戻さない", async () => {
     const { categories } = await load();
     const loading = categories.load();
