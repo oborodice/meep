@@ -11,8 +11,7 @@ function canStillFocus(element: Element): boolean {
     element.isConnected &&
     element.closest("[inert]") === null &&
     !(element as HTMLButtonElement).disabled &&
-    // 調べられないブラウザ(Safari 17.4 より前のふりをするテスト)では、見えているとみなす
-    (!element.checkVisibility || element.checkVisibility())
+    element.checkVisibility()
   );
 }
 

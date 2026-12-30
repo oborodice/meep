@@ -95,9 +95,7 @@
   let wideMenu = $state<HTMLButtonElement>();
   function focusMenuIfHidden(e: FocusEvent) {
     if (e.relatedTarget !== null) return;
-    // checkVisibility のない古い Safari(17.4 より前)では、見えているとみなし、何もしない
-    const target = e.target as Element;
-    if (!target.checkVisibility || target.checkVisibility({ visibilityProperty: true })) return;
+    if ((e.target as Element).checkVisibility({ visibilityProperty: true })) return;
     focusMenu(wide.current ? wideMenu : narrowMenu);
   }
 
