@@ -33,7 +33,8 @@ app.get("/", validate("query", sinceQuery), async (c) => {
 // 削除済みのカテゴリは生き返らせず、削除をもう一度届ける。もう書いた変更の送り直しでは書かない(どちらも upsertChange)
 app.put("/:id", validate("param", idParam), validate("json", categoryInput), async (c) => {
   const { id } = c.req.valid("param");
-  const { name, position, createdAt, updatedAt, changeToken } = c.req.valid("json");
+  // 項目の名前を並べない(カテゴリに足した項目が、受け付けても書かれないまま、気付かれないことがないように)
+  const { changeToken, createdAt, ...changes } = c.req.valid("json");
 
   const db = c.var.db;
   await withNextSeq(db, [
@@ -41,8 +42,8 @@ app.put("/:id", validate("param", idParam), validate("json", categoryInput), asy
       db,
       categories,
       { deviceId: c.var.deviceId, token: changeToken },
-      { id, name, position, createdAt, updatedAt },
-      { name, position, updatedAt },
+      { id, createdAt, ...changes },
+      changes,
     ),
   ]);
 
