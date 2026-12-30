@@ -980,7 +980,7 @@ it("受け取りの最中は receiving を立て、終わりまで受け取れ�
   expect(syncStatus.receiving).toBe(false);
 });
 
-// 残し方・重ね方は shared/db.ts、いつ打ったものを受け取るまで待つかは take-up-just-typed.ts のテストで確かめている
+// 残し方・重ね方は shared/db/unsaved.ts、いつ打ったものを受け取るまで待つかは take-up-just-typed.ts のテストで確かめている
 describe("前の画面が保存し終えずに残した文字", () => {
   // 送り終えたメモ a に、残した文字を置く
   async function loadWithUnsaved() {
@@ -1570,7 +1570,7 @@ describe("端末への保存の失敗", () => {
 });
 
 describe("ほかのタブのサインアウトがデータベースを消したとき", () => {
-  // このタブは譲って接続を閉じ、譲ったことは知らせない(shared/db.ts)
+  // このタブは譲って接続を閉じ、譲ったことは知らせない(shared/db/connection.ts)
   it("受け取りの途中で消されて、受け取った分を書けなくても、保存の失敗の知らせを出さない", async () => {
     const { DB_NAME } = await import("#shared/db");
     server(async (url) => {

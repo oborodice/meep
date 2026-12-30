@@ -12,7 +12,7 @@ import { heldIds } from "../storage/shared-locks";
 import { Draft } from "./draft.svelte";
 
 // 書く欄の書きかけ。画面を移っても、読み込み直しても(更新・ブラウザが落ちた等)なくさないように、このタブで持ち、端末にも残す。
-// サインアウトすると、端末のデータと一緒に消える(ほかのタブで打っていても、接続が閉じていて書き戻せない。shared/db.ts)。
+// サインアウトすると、端末のデータと一緒に消える(ほかのタブで打っていても、接続が閉じていて書き戻せない。shared/db/connection.ts)。
 //
 // 書きかけは、書いたタブのもの。ほかのタブには出さない(同じ書きかけを2つのタブで直すと、片方の内容が消えるため)。
 // 閉じた・読み込み直したタブのものは、次に開いた書く欄が引き取る(claim)。
@@ -165,7 +165,7 @@ export const drafts = {
     return claiming;
   },
 
-  // 書きかけをメモに追加した。端末の書きかけは、メモを書くときに一緒に消える(shared/db.ts の putMemo)
+  // 書きかけをメモに追加した。端末の書きかけは、メモを書くときに一緒に消える(shared/db/memos.ts の putMemo)
   added(draft: Draft): void {
     cancelRetry(draft.id);
     draft.renew();

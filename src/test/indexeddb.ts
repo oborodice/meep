@@ -4,7 +4,7 @@ import { openDB } from "idb";
 import { afterEach } from "vitest";
 
 // テストごとに、どのデータベースも中身を空にする(同じファイルのテスト同士で、保存したものが残らないように)。
-// データベースそのものは消さない。アプリ(shared/db.ts)が開いたままの接続があり、消すと待たされるため
+// データベースそのものは消さない。アプリ(shared/db/connection.ts)が開いたままの接続があり、消すと待たされるため
 afterEach(async () => {
   for (const { name } of await indexedDB.databases()) {
     if (!name) continue;

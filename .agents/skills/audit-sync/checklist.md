@@ -31,7 +31,7 @@ Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/
 
 ## Sent twice or late
 
-The answer lost, the same change from two places, or a request that arrives after a newer one. `worker/synced.ts`, `worker/app/`, and how `shared/db.ts` remembers an attempt.
+The answer lost, the same change from two places, or a request that arrives after a newer one. `worker/synced.ts`, `worker/app/`, and how `shared/db/outbox.ts` remembers an attempt.
 
 - **R1** ([ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server)): Send each request again unchanged. The answer says that it succeeded, and nothing is doubled.
 - **R2** (same): Do so again when another device changed or deleted the same thing between the two. Try every request the outbox can hold, not only the memo's.
@@ -66,7 +66,7 @@ Two tabs of one device share the storage, the locks and the sign-in, but each ha
 
 ## Another device
 
-Two devices share only the server. `applyRemoteMemos` and its neighbors in `shared/db.ts`, `applyOutsideChanges` in the stores, `worker/`.
+Two devices share only the server. `applyRemoteMemos` and its neighbors in `shared/db/received.ts`, `applyOutsideChanges` in the stores, `worker/`.
 
 - **D1**: Two devices change different fields of one memo, offline or at once: both changes stay, on both devices. Go through every pair of operations on a memo.
 - **D2**: Two devices change the same field: the last to arrive wins, and both show it. Work out what counts as one field, such as the list of images or a whole category, and what is lost there that a person wouldn't expect.
@@ -85,14 +85,14 @@ Two devices share only the server. `applyRemoteMemos` and its neighbors in `shar
 After a release, open tabs and the Service Worker are still the old one. `shared/build.ts`, `worker/app/build-check.ts`, `src/lib/sync/update.ts`, `sw/sw.ts`. The released versions are the tags; `git diff <tag> HEAD -- shared src/lib/sync src/lib/storage src/lib/auth sw` shows what an old tab does differently. When that is empty, V2 needs no run.
 
 - **V1**: Every request of an old version is refused before anything else can go wrong with it, and what it held is kept and sent after the update. Go through each request the app and the Service Worker make, signing in and out included.
-- **V2**: The new version reads what each released version may have left on the device: memos, images, outbox entries, `localStorage`. Compare the shapes in `shared/db.ts` at each tag with what the code reads now, and with the check on the server. [An old version](trying-out.md#an-old-version) says how to try it, and what to do where that isn't possible.
+- **V2**: The new version reads what each released version may have left on the device: memos, images, outbox entries, `localStorage`. Compare the shapes in `shared/db/schema.ts` (`shared/db.ts` up to v0.2.0) at each tag with what the code reads now, and with the check on the server. [An old version](trying-out.md#an-old-version) says how to try it, and what to do where that isn't possible.
 - **V3**: An old and a new tab at work at the same time, on the same storage: what one writes the other can read, and doesn't lose a part it doesn't know. The names of locks and channels, and what goes through them, are the same or were renamed on purpose. Take in going back to an older release.
 - **V4**: What happens to unsent changes and half-written memos when `DB_VERSION` goes up is what [AGENTS.md](../../../AGENTS.md#hard-rules) says. The old tab lets go of the storage, stops taking input and says so, also when it was typing or saving.
 - **V5**: Pressing the update button gets every device to the new version, with what was typed, also in the composer. Stop it at each step: offline, the download broken off, another tab updating at once, no Service Worker, a dialog open, an image being made smaller. And a file that the old version loads only when it is needed is still there after the release.
 
 ## Storage
 
-Full, blocked, cleared by the browser, or closed under the app. `shared/db.ts`, `src/lib/storage/`, `src/lib/sync/sync-status.svelte.ts`.
+Full, blocked, cleared by the browser, or closed under the app. `shared/db/`, `src/lib/storage/`, `src/lib/sync/sync-status.svelte.ts`.
 
 - **S1**: For each kind of write (a memo, a deletion, a category, an image, received changes, the note that sending has started), when it fails: the person is told, what they wrote stays on the screen, and it is written once there is room.
 - **S2**: While writes fail, the rest goes on: reading, sending what is queued, other tabs. A failed write is never announced to other tabs or counted as saved.

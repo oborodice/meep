@@ -1,5 +1,5 @@
 // ブラウザのテストで、カテゴリの状態(src/lib/categories/categories.svelte.ts)の代わりに使う。
-// 本物と同じく、値を変えると画面に伝わる($state)。端末の保存・送信はしない(categories の結合テストで確かめている)
+// 本物と同じく、値を変えると画面に伝わる($state)。端末の保存・送信はしない(src/lib/categories/categories.integration.test.ts で確かめている)
 import { vi } from "vitest";
 import type { Category } from "#shared/category";
 import type { categories } from "../lib/categories/categories.svelte";
@@ -23,7 +23,7 @@ export const fakeCategories = $state({
   get(id: string): Category | undefined {
     return fakeCategories.list.find((category) => category.id === id);
   },
-  // このタブで消えたと分かったかは扱わない(categories の結合テストで確かめている)
+  // このタブで消えたと分かったかは扱わない(src/lib/categories/categories.integration.test.ts で確かめている)
   missing(id: string): boolean {
     return fakeCategories.loaded && fakeCategories.received && !fakeCategories.get(id);
   },

@@ -96,7 +96,7 @@ For what a released version leaves on a device, put that version in place of the
 3. Go on as above: stop the server, build `b`, start it again and update the tabs.
 
 - Where an old version can't be built, such as without the tags or a network, read the code at the tag instead (`git show <tag>:<file>`), and say in the report that it wasn't tried.
-- For a new shape of the storage, raise `DB_VERSION` in `shared/db.ts` before building `b`, and put it back afterwards.
+- For a new shape of the storage, raise `DB_VERSION` in `shared/db/schema.ts` before building `b`, and put it back afterwards.
 
 ## Operations at random
 

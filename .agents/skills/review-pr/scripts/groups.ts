@@ -32,6 +32,8 @@ const TYPED_IN = [
 const SCRIPTS = ["scripts/**/*.ts", ".agents/skills/*/scripts/**/*.ts"];
 // スキルの、手順の文書。チェックリストは、項目が並ぶだけ。項目の中のコマンドは、REVIEWING.md の一覧(Accurate)が見る
 const SKILL_PAGES = [".agents/skills/*/!(checklist).md"];
+// 端末の保存。入口(shared/db.ts)は、名前を並べるだけのため入れない
+const DEVICE_DATA = "shared/db/**/*.ts";
 const WORKER = "worker/**/*.ts";
 const SERVER_ROUTES = ["worker/index.ts", "worker/app/**/*.ts", "worker/v1/**/*.ts"];
 const DAILY_JOBS = ["worker/trash.ts", "worker/image-cleanup.ts"];
@@ -256,7 +258,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     Browsers: [
       {
-        paths: [COMPONENTS, MODULES, "shared/db.ts"],
+        paths: [COMPONENTS, MODULES, DEVICE_DATA],
         lines: /blur|focus|clipboard|navigator\.|indexedDB|:open|@supports/i,
       },
     ],
@@ -389,7 +391,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "Part 5: the data on the device and on its way": [
       {
-        paths: ["shared/{db,send,api}.ts"],
+        paths: [DEVICE_DATA, "shared/{send,api}.ts"],
         items: ["P63", "P64", "P65", "P66", "P67", "P68", "P69"],
       },
     ],
@@ -480,7 +482,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Response headers": [{ paths: ["public/_headers"] }, { paths: [WORKER], lines: /header/i }],
     "What stays on a device": [
       { paths: ["src/lib/auth/sign-out.ts"] },
-      { paths: ["shared/db.ts"], items: ["14.3.1", "14.3.3", "M4"] },
+      { paths: [DEVICE_DATA], items: ["14.3.1", "14.3.3", "M4"] },
       { paths: ["sw/**/*.ts"], items: ["14.3.1", "14.3.2", "M3", "M4", "M6"] },
       {
         paths: [MODULES, COMPONENTS],
@@ -523,7 +525,14 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: ["worker/{validate,synced}.ts", "worker/app/**/*.ts"], items: ["N5"] },
     ],
     "Sent twice or late": [
-      { paths: ["worker/synced.ts", "worker/app/{memos,categories}.ts", "shared/{db,send}.ts"] },
+      {
+        paths: [
+          "worker/synced.ts",
+          "worker/app/{memos,categories}.ts",
+          DEVICE_DATA,
+          "shared/send.ts",
+        ],
+      },
       { paths: ["worker/seq.ts"], items: ["R1", "R2"] },
       { paths: ["worker/app/images.ts"], items: ["R1", "R2", "R5"] },
     ],
@@ -531,7 +540,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           ...STORES,
-          "shared/db.ts",
+          DEVICE_DATA,
           "src/lib/storage/**/*.ts",
           "src/lib/auth/sign-out.ts",
           "src/lib/images/attach/attachments.svelte.ts",
@@ -556,7 +565,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "Another device": [
       {
-        paths: [...STORES, "shared/db.ts", "worker/synced.ts", "worker/app/{memos,categories}.ts"],
+        paths: [...STORES, DEVICE_DATA, "worker/synced.ts", "worker/app/{memos,categories}.ts"],
       },
       { paths: DAILY_JOBS, items: ["D5", "D6", "D7", "D9", "D10"] },
       { paths: ["src/lib/sync/sync.ts"], items: ["D8", "D9", "D11"] },
@@ -565,14 +574,15 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Old version": [
       {
         paths: [
-          "shared/{build,db}.ts",
+          DEVICE_DATA,
+          "shared/build.ts",
           "worker/app/build-check.ts",
           "src/lib/sync/{update,outdated,close-when-outdated.svelte}.ts",
           "sw/**/*.ts",
         ],
       },
     ],
-    Storage: [{ paths: ["shared/db.ts", "src/lib/storage/**/*"] }],
+    Storage: [{ paths: [DEVICE_DATA, "src/lib/storage/**/*"] }],
     "What the person is told, and the end": [
       {
         paths: [

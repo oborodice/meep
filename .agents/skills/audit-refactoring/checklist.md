@@ -92,7 +92,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **C51**: A shape or union that is written out twice in a file has a name, or is taken from its source (`Pick`, `typeof`, `satisfies`, a schema).
 - **C52**: A string or number that stands for something with rules of its own uses the type or helper that exists for it. Look for keys glued together from parts and taken apart again.
 - **C53**: `null` and `undefined` mean different things in a file, or only one of them is used.
-- **C54**: A schema and the type it stands for can't drift apart: add a field to a Zod schema and to a Drizzle table, and see that the type check stops wherever the type lacks it. IndexedDB has no schema of its own: `MeepDB` in `shared/db.ts` stores the types of `shared/` as they are. Add a field to one of those, and see that every list that names its fields stops too.
+- **C54**: A schema and the type it stands for can't drift apart: add a field to a Zod schema and to a Drizzle table, and see that the type check stops wherever the type lacks it. IndexedDB has no schema of its own: `MeepDB` in `shared/db/schema.ts` stores the types of `shared/` as they are. Add a field to one of those, and see that every list that names its fields stops too.
 
 ## Offered, and dead
 

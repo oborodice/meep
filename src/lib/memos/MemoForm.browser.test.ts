@@ -33,9 +33,9 @@ import { emulateTouchScreen, touchSize } from "../../test/touch";
 // マウスが主の端末(PC)か。開いたとき・追加したときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
-// 書いたメモの行き先。端末の保存・送信は、memos の結合テストで確かめている
+// 書いたメモの行き先。端末の保存・送信は、src/lib/memos/memos.integration.test.ts で確かめている
 vi.mock("./memos.svelte", () => ({ memos: { add: vi.fn() } }));
-// 書きかけの置き場所。画面を移る・読み込み直すと戻ることは、drafts の結合テストで確かめている
+// 書きかけの置き場所。画面を移る・読み込み直すと戻ることは、src/lib/memos/drafts.integration.test.ts で確かめている
 vi.mock("./drafts.svelte", async () => ({
   drafts: (await import("../../test/fake-drafts.svelte")).fakeDrafts,
 }));

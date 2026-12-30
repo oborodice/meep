@@ -19,7 +19,7 @@ import { expectAnnounced } from "../../../test/announced";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
 import Announcer from "../../ui/Announcer.svelte";
 
-// メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
+// メモの状態の変え方。端末の保存・送信は、src/lib/memos/memos.integration.test.ts で確かめている
 vi.mock("../memos.svelte", () => ({
   memos: { updateBody: vi.fn(), restore: vi.fn(), deleteForever: vi.fn() },
 }));
