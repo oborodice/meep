@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { missingIn, npmScriptsIn, scriptsIn } from "./scripts/test/commands.ts";
+import { missingIn, npmScriptsIn, scriptsIn } from "../scripts/test/commands.ts";
 
 const files = execFileSync("git", ["ls-files", "*.md"], { encoding: "utf8" }).trim().split("\n");
 const read = (path: string) => readFileSync(path, "utf8");

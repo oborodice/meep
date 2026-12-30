@@ -4,7 +4,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## What runs
 
-[[Test levels](../../../docs/TESTING.md#test-levels) and [Any test](../../../docs/TESTING.md#any-test) in TESTING.md, [Tests and checks](../../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
+[[Test levels](../../../docs/TESTING.md#test-levels) and [Any test](../../../docs/TESTING.md#any-test) in TESTING.md, [Tests and checks](../../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
 
 - **T1**: CI runs every test, on every pull request and every push to `main`. The number of test files that [`ci-history.ts`](scripts/ci-history.ts) prints for the last run on `main` is what `git ls-tree -r --name-only <its commit>` lists with `.test.ts` at the end, and nothing in `ci.yml` narrows it: a filter of paths or branches, a condition, a flag, an exit code that is ignored.
 - **T2**: Each command that CONTRIBUTING.md asks for before a pull request and each job of `lefthook.yml` is also a step of CI. A change that skipped the hook meets the same checks.
@@ -131,7 +131,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T84**: The other files of `scripts/`: each choice between two ways, and what is put back after a failure or Ctrl-C.
 - **T85**: `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `.agents/skills/review-pr/scripts/`: that no changed file and no fitting item is left out without a word.
 - **T86**: `.agents/skills/*/scripts/` of the audits: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
-- **T87**: The tests about the repository itself (at its root, `scripts/run-directly.test.ts`, `.agents/skills/skills.test.ts`): put in one case that each should find. The lists of exceptions in them hold only what still exists and still needs it.
+- **T87**: The tests about the repository itself (`tests/`, `scripts/run-directly.test.ts`, `.agents/skills/skills.test.ts`): put in one case that each should find. The lists of exceptions in them hold only what still exists and still needs it.
 
 ### Everywhere
 

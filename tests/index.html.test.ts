@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 // 画面の入口の HTML を、文字として読む(Vite の ?raw)
-import indexHtml from "./index.html?raw";
+import indexHtml from "../index.html?raw";
 
 describe("index.html", () => {
   it("画面の幅を端末の幅に合わせる(合わせないと、スマホが広い画面のレイアウトを縮めて出すため)", () => {

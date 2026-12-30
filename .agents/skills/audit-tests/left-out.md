@@ -10,7 +10,7 @@ An item is in the checklist when breaking it lets a mistake through, fails for n
 - **The lowest level that can show a behavior**: what a test at a higher level costs is time, and is T17. Where two levels check the same, it is T38.
 - **How to write a test** (which helper to use, how to press a button, how to compare a `Blob`, naming locks, passing a time zone): whoever breaks one of these meets a failing or unsteady test, which T11 to T16 look for, or one that can't fail, which T28 to T36 look for.
 - **"Export no function only for a test"**: `audit-architecture`, whose script lists the exports.
-- **Which project a file belongs to**: `vitest.config.test.ts` checks that it is exactly one. Whether it is the right one shows when it runs.
+- **Which project a file belongs to**: `tests/vitest.config.test.ts` checks that it is exactly one. Whether it is the right one shows when it runs.
 
 ## REVIEWING.md, Tests
 
