@@ -76,7 +76,7 @@ $ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "tr
 - When the string or its replacement starts with `-`, put `--` before the arguments.
 - For several breaks, list them in a JSON file and pass it with `--list`; `--help` shows the file's shape.
 - A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
-- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file.
+- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file. Build nothing in that copy meanwhile: the break would be in the build.
 
 ## Other checks
 
