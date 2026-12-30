@@ -6,6 +6,7 @@ import { stubBrowser } from "../../test/browser";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
+import { whenReadingAll } from "../../test/when-reading-all";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 import type { Unsent } from "./sign-out";
 
@@ -223,6 +224,16 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     keepUnsaved({ store: "memos", id: "a", text: "残した文字", updatedAt: 1 });
     otherTab.open();
     expect(await done).toEqual({ ...unsentMemos("a"), signedOutOnServer: { signIns: 0 } });
+  });
+
+  it("数えている間に、ほかのタブが同じメモを書いて、残した文字が送信待ちに替わっても、数える", async () => {
+    server(answers());
+    const { signOut, putMemo, helpers } = await loadWithUnsaved();
+    whenReadingAll("outbox", () => void putMemo(helpers.memo("a", "ほかのタブの本文")));
+    expect(await signOut({ confirmed: unsentMemos() })).toEqual({
+      ...unsentMemos("a", "c"),
+      signedOutOnServer: { signIns: 0 },
+    });
   });
 
   it("空にしたことを保存できていないメモは、空にして離れた後でも数える(サーバに前の本文が残るため)", async () => {
@@ -546,6 +557,19 @@ describe("送れないものが残るとき", () => {
         signedOutOnServer: { signIns: 0 },
       });
     });
+
+    it.each(["outbox", "meta"] as const)(
+      "数えている間(%s を読んだとき)に、ほかのタブが追加しても、1度だけ数える",
+      async (store) => {
+        server(answers());
+        const { signOut, draft, putMemo, helpers } = await tabWriting("書きかけ");
+        whenReadingAll(store, () => void putMemo(helpers.memo(draft.id, "書きかけ")));
+        expect(await signOut({ confirmed: unsentMemos() })).toEqual({
+          ...onlyDrafts(draft.id),
+          signedOutOnServer: { signIns: 0 },
+        });
+      },
+    );
 
     it("一度も端末に書けていないものは、待ちきれなければ、送れていないメモとして数える", async () => {
       server(answers());

@@ -130,6 +130,7 @@ function unsavedKey(id: string): UnsavedKey {
 }
 
 const unsavedKeys = () => IDBKeyRange.bound(unsavedKey(""), unsavedKey("\uffff"));
+const draftKeys = () => IDBKeyRange.bound(draftKey(""), draftKey("\uffff"));
 
 // 受け取った変更のうち、端末に反映したもの
 export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
@@ -1002,8 +1003,25 @@ async function writeDraft(
 
 // 端末にある書きかけ(どのタブのものも)
 export async function getDrafts(): Promise<StoredDraft[]> {
-  const keys = IDBKeyRange.bound(draftKey(""), draftKey("\uffff"));
-  return (await (await connection()).getAll("meta", keys)) as StoredDraft[];
+  return (await (await connection()).getAll("meta", draftKeys())) as StoredDraft[];
+}
+
+// 端末を消すと失うもの(送信待ち・書きかけ・残った文字)を、1つのトランザクションで読む。残った文字は重ねると、書きかけは追加すると、
+// 送信待ちに移るため、別々に読むと、間にほかのタブが移したものが、どちらにもないように見える(逆の順に読むと、両方にあるように見える)
+export async function getAllUnsent(): Promise<{
+  outbox: OutboxEntry[];
+  drafts: StoredDraft[];
+  unsaved: Unsaved[];
+}> {
+  const tx = (await connection()).transaction(["outbox", "meta"]);
+  const meta = tx.objectStore("meta");
+  const [outbox, drafts, unsaved] = await Promise.all([
+    tx.objectStore("outbox").getAll(),
+    meta.getAll(draftKeys()),
+    meta.getAll(unsavedKeys()),
+  ]);
+  // キーの範囲から、入れる形を型で引けないため
+  return { outbox, drafts: drafts as StoredDraft[], unsaved: unsaved as Unsaved[] };
 }
 
 // 書きかけを、前のタブ(draft.owner)から引き取り、付けた画像の中身と一緒に返す。
