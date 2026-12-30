@@ -52,7 +52,7 @@ The script locks the worktree (`git worktree lock`) while you work in it, so no 
 
 Work only in this worktree, and change or add files there only for the pull request. What a step has you make there for a while, such as the temporary screenshot test ([Screenshots](#screenshots)), stays out of the commits. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
 
-Every file you write outside the worktree, except the pull request body (step 5), goes in your scratchpad folder: `<scratchpad>/<branch>/` (each `/` in the branch's name as a `-`, as for the worktree), where the scratchpad is the folder your tool gives you for temporary files. Agents started from the same session share the scratchpad, and would overwrite or delete each other's files. Before you write the first file, look at what is already in your folder: keep the files that your task names, such as a brief, and delete the rest. An earlier run on the same branch left it, and the pull request holds what you need from that run.
+Every file you write outside the worktree, except the pull request body (step 5), goes in your scratchpad folder: `<scratchpad>/<branch>/` (each `/` in the branch's name as a `-`, as for the worktree; before there is a branch, the issue's number instead), where the scratchpad is the folder your tool gives you for temporary files. Agents started from the same session share the scratchpad, and would overwrite or delete each other's files. Before you write the first file, look at what is already in your folder: keep the files that your task names, such as a brief, and delete the rest. An earlier run on the same branch left it, and the pull request holds what you need from that run.
 
 ## 3. Screenshots before
 
