@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { applyRemoteMemos, getAllMemos, getMemo, getOutbox, getSeq, hasReceived } from "../db";
 import {
   deletedMemo,
@@ -98,5 +98,24 @@ describe("受け取った変更の反映(applyRemoteMemos)", () => {
     expect(applied.saved).toEqual([]);
     expect(await getMemo("a")).toBeUndefined();
     expect(await getOutbox()).toEqual([entry("a", "delete")]);
+  });
+
+  it("どの行も、前の行の返事を待たずに調べ始める(何百件が届いても、ほかの書き込みを長く待たせないように)", async () => {
+    const remote = ["a", "b", "c"].map((id) => remoteMemo(id));
+    const asked = new Set<unknown>();
+    let askedBeforeAnswer: unknown[] | undefined;
+    const get = IDBObjectStore.prototype.get;
+    vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(function (
+      this: IDBObjectStore,
+      key,
+    ) {
+      const request = Reflect.apply(get, this, [key]);
+      asked.add(key);
+      request.addEventListener("success", () => (askedBeforeAnswer ??= [...asked]));
+      return request;
+    });
+
+    await applyRemoteMemos(remote, 1);
+    expect(askedBeforeAnswer).toEqual(["a", "b", "c"]);
   });
 });
