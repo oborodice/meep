@@ -100,9 +100,10 @@
      文字は、サイドバーの行(14px)より大きい16px(入力欄の決まり。app.css)。
      高さはサイドバーの行にそろえる(名前を書き始めても、下の行が動かないように)。指で触る端末では、行と同じく高くする。
      読み上げの名前には、変えるカテゴリの、開いたときの名前も入れる(長すぎる名前の欄が残り、欄が2つ以上あっても、どれの名前か分かるように)。
-     画面の下の端で選んだときも、下に重ねる知らせ(2行まで)が見えるように、その分を空けて送る -->
+     画面の下の端で選んだときも、下に重ねる知らせが見えるように、その分を空けて送る(ふつうは2行まで。
+     窓が文字の大きさに比べて狭ければ(app.css の bar)、4行まで) -->
 <input
-  class="input input-sm w-full scroll-mb-12 cursor-text bg-base-100 text-base-content not-pointer-fine:min-h-touch"
+  class="input input-sm w-full scroll-mb-12 max-bar:scroll-mb-22 cursor-text bg-base-100 text-base-content not-pointer-fine:min-h-touch"
   aria-label={`カテゴリの名前${openedName && `「${openedName}」`}`}
   placeholder="カテゴリの名前"
   {...tooLongInput(normalized, MAX_CATEGORY_NAME_LENGTH, tooLongId)}
