@@ -17,7 +17,7 @@ import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { session } from "../auth/session.svelte";
 import { onFailedWritesChanged } from "../storage/edit-locks";
 import { sendLeftOnClosing, requestBackgroundSync } from "./after-closing";
-import { inSendLock } from "./send-lock";
+import { holdsSendLock, inSendLock } from "./send-lock";
 import { syncStatus, type SyncOutcome } from "./sync-status.svelte";
 
 // 送るのに失敗したら、この間隔を空けて送り直す。失敗が続くたびに倍にし、上限で止める
@@ -117,12 +117,16 @@ export function resumeSync(): void {
   void requestSend();
 }
 
-// 送ることも受け取ることも止め、送っている最中・受け取りの最中のものが終わるまで待つ(サインアウトで端末のデータを消す前に呼ぶ。
-// 消した後に、受け取ったものが書き戻されないように)。resumeSync で再開する
+// 送ることも受け取ることも止め、このタブが送るロックを持っていれば、手放すまで待つ(サインアウトで端末のデータを消す前に呼ぶ。
+// 消した後に、受け取ったものが書き戻されないように)。待つのは、今の画像か1ページの受け取りの終わりまで。画像を待たないものは、残りも全部送り終える。
+// ロックの順番を待っているだけなら待たない(ほかのタブ・Service Worker が、何枚もの画像を送っていることがあるため)。取れても、何もしない。
+// resumeSync で再開する
 export async function pauseSync(): Promise<void> {
   stopped = true;
   updatePolling();
-  await Promise.all([sending, pulling]);
+  // もう片方は、ほかのタブ等の後ろで順番を待っていることがあるため、先に終わるほうだけを待つ。
+  // 受け取りの終わり(ロックを放した後)に、送るほうが取っていることもあるため、終わるたびに確かめる
+  while (holdsSendLock()) await Promise.race([sending, pulling].filter(Boolean));
 }
 
 // 同期ボタンから呼ぶ。送信待ちを送り、終わったら受け取る。どうなったかを返す。
@@ -203,9 +207,17 @@ async function runSend(): Promise<boolean> {
   try {
     do {
       sendAgain = false;
-      // 画像を送り終えるのを待たずに数え直す(送れたメモに、送れていない印を何分も残さないように)
-      await inSendLock(() => sendQueued(() => void syncStatus.refresh()));
-    } while (sendAgain);
+      await inSendLock(async () => {
+        if (stopped) return;
+        await sendQueued(() => {
+          // 画像を送り終えるのを待たずに数え直す(送れたメモに、送れていない印を何分も残さないように)
+          void syncStatus.refresh();
+          return !stopped;
+        });
+      });
+    } while (sendAgain && !stopped);
+    // 残りは、再開したときに送る(resumeSync)
+    if (stopped) return false;
     resetRetry();
     syncStatus.setFailing(false);
     void pull();
@@ -306,7 +318,7 @@ async function takeUpUnsaved(): Promise<void> {
 async function receivePages(): Promise<boolean> {
   let more: boolean | undefined = true;
   // ロックはページごとに取り直す(受け取りが長くかかっても、その間に書いたメモを送れるように)
-  while (more) more = await inSendLock(receiveNextPage);
+  while (more && !stopped) more = await inSendLock(receiveNextPage);
   return more === false;
 }
 
@@ -320,7 +332,7 @@ async function receiveNextPage(): Promise<boolean | undefined> {
     return more;
   } finally {
     // 出せなくても、元の失敗を隠さないように、投げない(次の受け取りで出す)
-    if (!more) await memos.showUnshown().catch((error: unknown) => console.error(error));
+    if (!more || stopped) await memos.showUnshown().catch((error: unknown) => console.error(error));
   }
 }
 

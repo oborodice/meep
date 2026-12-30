@@ -40,7 +40,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 - **A19**: Nothing goes around the entry points in a way that lint doesn't see: `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, a URL under `/api/` in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
 - **A20**: From `shared/db.ts`, `shared/api.ts` and `shared/send.ts`, a `.svelte` file imports types and constants at most.
 - **A21**: List the exported functions of `shared/db.ts` that write, and what each queues. What the person did is queued in the same transaction; the ones that store what was received say so and queue nothing.
-- **A22**: List every use of `navigator.onLine` and of the `online` state: each only shows something or decides when to send.
+- **A22**: List every use of `navigator.onLine` and of the `online` state: each only shows something, decides when to send, or ends signing out.
 - **A23**: List every access to `localStorage`, and hold it against the rule there. One that can't throw at its place needs no `catch`.
 - **A24**: The Worker reaches D1 only through Drizzle on `c.var.db`, or on the one that `scheduled` makes, and R2 only through the binding it is handed. Look for `env.DB` elsewhere, `.prepare(`, a binding imported from `cloudflare:workers`, and a call to Cloudflare's own API.
 - **A25**: Every answer of the Worker that isn't a success comes from the shared places: the 400 from `invalidRequest`, the 401 from one body, the 404 and 500 from `worker/index.ts`. Go through every route and middleware, the ones from packages included, and find an answer of another shape.

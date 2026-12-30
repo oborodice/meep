@@ -21,6 +21,8 @@ let signInsElsewhere = 0;
 let signedInByOtherTab = false;
 // このタブでサインアウトし、読み込み直すのを待っているか(App.svelte が、サインインが切れたのと見分ける)
 let signedOutHere = false;
+// このタブでサインアウトしている最中か(sign-out.ts が変え、その間は App.svelte が画面を使えなくする)
+let signingOut = $state(false);
 
 // ほかのタブでサインアウトしたら、読み込み直す(サインアウトしたタブは、端末のデータを消してから印を消すため、
 // 読み込み直した後に、消す前のデータは出ない)。
@@ -67,7 +69,9 @@ export const session = {
     return signInRequired;
   },
 
+  // サインアウトの最中なら、やめさせる(サインインが切れただけのため、データを残す。sign-out.ts)
   requireSignIn(): void {
+    signingOut = false;
     setSignInRequired(true);
   },
 
@@ -84,6 +88,14 @@ export const session = {
 
   get signedOutHere(): boolean {
     return signedOutHere;
+  },
+
+  get signingOut(): boolean {
+    return signingOut;
+  },
+
+  set signingOut(value: boolean) {
+    signingOut = value;
   },
 
   get signedInByOtherTab(): boolean {

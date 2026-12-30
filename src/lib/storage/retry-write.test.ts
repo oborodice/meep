@@ -63,6 +63,8 @@ describe("書き込みと書き直し(writeWithRetry)", () => {
     await idle();
     await advanceClock(RETRY_DELAY_MS);
     const waiting = startWaiting(waitForEditsInAllTabs);
+    // ロックを待ち始めてから進める(待ちきれずにやめる長さも超えるため)
+    await idle();
     await advanceClock(RETRY_DELAY_MS * 3);
     expect(write).toHaveBeenCalledTimes(2);
     expect(waiting.result).toEqual([]);
@@ -98,6 +100,8 @@ describe("書き込みと書き直し(writeWithRetry)", () => {
     await idle();
     cancelRetry("a");
     const waiting = startWaiting(waitForEditsInAllTabs);
+    // ロックを待ち始めてから進める(待ちきれずにやめる長さも超えるため)
+    await idle();
     await advanceClock(RETRY_DELAY_MS * 3);
     expect(write).toHaveBeenCalledOnce();
     expect(waiting.result).toEqual([]);
@@ -114,6 +118,8 @@ describe("書き込みと書き直し(writeWithRetry)", () => {
     await idle();
     expect(failing).not.toHaveBeenCalledWith(true);
     const waiting = startWaiting(waitForEditsInAllTabs);
+    // ロックを待ち始めてから進める(待ちきれずにやめる長さも超えるため)
+    await idle();
     await advanceClock(RETRY_DELAY_MS * 3);
     expect(write).toHaveBeenCalledOnce();
     expect(waiting.result).toEqual([]);

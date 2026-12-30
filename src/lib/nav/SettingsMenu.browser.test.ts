@@ -53,6 +53,17 @@ it("開いたメニューは、「設定」という名前のまとまりにす�
     .toContainElement(inside.element());
 });
 
+it("外を選んだまま開いても、次に選択が外のほかの所へ移ったら閉じる(移った先を覆わないように)", async () => {
+  await show();
+  const elsewhere = document.createElement("button");
+  outside.element().after(elsewhere);
+  (outside.element() as HTMLElement).focus();
+  document.querySelector<HTMLElement>("[popover]")!.showPopover();
+  expect(isOpen()).toBe(true);
+  elsewhere.focus();
+  expect(isOpen()).toBe(false);
+});
+
 it("もう一度押す・Esc・外を押すと閉じる", async () => {
   await show();
   await gear.click();

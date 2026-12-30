@@ -1,12 +1,11 @@
-// カテゴリの名前を書いている間に、ほかのこと(遅れて届いたカテゴリ・サインインの終わり・サインアウトの確かめ・画面の向き等)が起きても、
+// カテゴリの名前を書いている間に、ほかのこと(遅れて届いたカテゴリ・サインインの終わり・画面の向き等)が起きても、
 // 書いている名前を、勝手に保存せず、失わないこと。欄だけで分かることは、CategoryNameInput のテストで確かめている
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { category } from "#shared/test/categories";
 import App from "./App.svelte";
-import { signOut, type SignOutResult } from "./lib/auth/sign-out";
 import { categoryRoute } from "./lib/nav/routes";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { resetDrafts } from "./test/fake-drafts.svelte";
@@ -17,7 +16,6 @@ import { resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { emulateMedia } from "./test/chromium";
 import { allowFocusLoss } from "./test/focus-guard";
 import { nextFrame } from "./test/frame";
-import { gate } from "./test/gate";
 import { isInert } from "./test/inert";
 import { markHistory } from "./test/history";
 import { holdKey } from "./test/hold-key";
@@ -54,9 +52,6 @@ const nameInput = page.getByRole("textbox", { name: /^カテゴリの名前/ });
 const renameShopping = page.getByRole("button", { name: "「買い物」の名前を変更" });
 const menuButton = page.getByRole("button", { name: "メニュー" });
 const sidebar = page.getByRole("navigation", { name: "メニュー" });
-const settingsButton = page.getByRole("button", { name: "設定" });
-const signOutButton = page.getByRole("button", { name: "サインアウト" }).first();
-const confirmSignOut = page.getByRole("dialog", { name: /^サインアウトします/ });
 
 // 引き出したサイドバーは、履歴に印を足し、消えるときに戻す。戻り終えるのを待つ
 let mark: ReturnType<typeof markHistory>;
@@ -134,22 +129,17 @@ describe.each([
     await expectKept();
   });
 
-  it("未送信のメモを消してよいかの確かめが開いても、保存せず、閉じたら続きを書ける", async () => {
+  it("遅れて開いた dialog(大きく見る画面等)に選択を奪われても、保存せず、閉じたら続きを書ける", async () => {
     await setViewport(WIDE);
-    const signedOut = gate();
-    vi.mocked(signOut).mockImplementationOnce(async (): Promise<SignOutResult> => {
-      await signedOut.opened;
-      return { kind: "unsent", count: 1, images: false, drafts: 0, ids: new Set(["a"]) };
-    });
     await render(App);
-    await settingsButton.click();
-    await signOutButton.click();
-    await confirmSignOut.getByRole("button", { name: "サインアウト" }).click();
     await typeName();
-    signedOut.open();
-    const question = page.getByRole("dialog", { name: /^未送信の/ });
-    await expect.element(question).toBeVisible();
-    await question.getByRole("button", { name: "キャンセル" }).click();
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    onTestFinished(() => dialog.remove());
+    dialog.append(document.createElement("button"));
+    dialog.showModal();
+    await quietPeriod();
+    expectNothingSaved();
+    dialog.close();
     await expect.element(nameInput).toHaveFocus();
     await expectKept();
   });

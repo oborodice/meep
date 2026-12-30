@@ -22,7 +22,6 @@ import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte"
 import { scrollToBottom } from "./test/scroll";
 import { markHistory } from "./test/history";
 import { holdKey } from "./test/hold-key";
-import { signOut, type SignOutResult } from "./lib/auth/sign-out";
 import { imageFile, png, webp } from "./test/images";
 import { isOnPicture } from "./lib/images/viewer/picture-hit";
 import { tellNotAttached } from "./lib/images/attach/NotAttached.svelte";
@@ -325,66 +324,6 @@ describe("サインインが要らないとき", () => {
       expect(card.right - time.right).toBeCloseTo(1 + inner + beside, 0);
     },
   );
-
-  describe("サインアウトを待つ間にメニューが閉じられ、できなかったら、メニューを開き直す", () => {
-    // 設定のメニュー(歯車の吹き出しも popover のため、名前で探す)
-    const menu = () => document.querySelector<HTMLElement>('[popover][aria-label="設定"]')!;
-
-    // メニューを開いてサインアウトを進め、終わるのを待たせる。終わらせる関数を返す
-    async function startSignOut(): Promise<(result: SignOutResult) => void> {
-      const { promise, resolve } = Promise.withResolvers<SignOutResult>();
-      vi.mocked(signOut).mockReturnValueOnce(promise);
-      await render(App);
-      await settingsButton.click();
-      await signOutButton.click();
-      await page
-        .getByRole("dialog", { name: /^サインアウトします/ })
-        .getByRole("button", { name: "サインアウト" })
-        .click();
-      await expect.element(signOutButton).toHaveFocus();
-      return resolve;
-    }
-
-    it("Esc で閉じて歯車に戻っていたら、サインアウトを選ぶ。Tab で外へ移ると、また閉じる", async () => {
-      const finish = await startSignOut();
-      await userEvent.keyboard("{Escape}");
-      expect(menu().matches(":popover-open")).toBe(false);
-      await expect.element(settingsButton).toHaveFocus();
-
-      finish({ kind: "failed" });
-      await expect.element(page.getByText(/^サインアウトできませんでした/)).toBeVisible();
-      expect(menu().matches(":popover-open")).toBe(true);
-      await expect.element(signOutButton).toHaveFocus();
-      await userEvent.tab();
-      expect(menu().matches(":popover-open")).toBe(false);
-    });
-
-    it("Tab でメニューの外へ移っていたら、選択はそのまま。次に Tab でほかへ移ったら閉じる(開いたまま中身を覆わないように)", async () => {
-      const finish = await startSignOut();
-      await userEvent.tab();
-      expect(menu().matches(":popover-open")).toBe(false);
-      const moved = document.activeElement;
-      expect(moved).not.toBe(document.body);
-
-      finish({ kind: "failed" });
-      await expect.element(page.getByText(/^サインアウトできませんでした/)).toBeVisible();
-      expect(menu().matches(":popover-open")).toBe(true);
-      expect(document.activeElement).toBe(moved);
-      await userEvent.tab();
-      expect(menu().matches(":popover-open")).toBe(false);
-    });
-
-    it("ほかへ移って書いていたら、選択はそのまま(奪わない)", async () => {
-      const finish = await startSignOut();
-      await memoInput.click();
-      expect(menu().matches(":popover-open")).toBe(false);
-
-      finish({ kind: "failed" });
-      await expect.element(page.getByText(/^サインアウトできませんでした/)).toBeVisible();
-      expect(menu().matches(":popover-open")).toBe(true);
-      await expect.element(memoInput).toHaveFocus();
-    });
-  });
 });
 
 describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中のメモが消えた知らせ・画像を添付できなかった知らせ・外した画像とゴミ箱の取り消し)", () => {

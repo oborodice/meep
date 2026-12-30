@@ -65,14 +65,14 @@ export function withSendLock<T>(task: () => Promise<T>): Promise<T> {
 
 // sendAll の中身。送るロックの中で呼ぶ。画面は、ロックを長く待っていることを知らせるため、ロックを取るところから
 // 自分で行う(src/lib/sync/send-lock.ts)。
-// onReadySent は、画像を待たないものを送り終えるたびに呼ぶ(その後の画像に時間がかかるため)。
+// onReadySent は、画像を待たないものを送り終えるたびに呼ぶ(その後の画像に時間がかかるため)。false を返したら、残りの画像は送らずに終える。
 // 終わったら、結果を知らせる(onSendResult)。sendAll ではなくここで知らせるのは、画面が送ったときも
 // 知らせるため。ロックの中で知らせるのは、知らせる順を、送った順にするため。
 // 利用者の操作を待つ失敗では知らせない(送り直しても、サインインか更新をするまで送れず、「送り直す失敗」ではないため)
-export async function sendQueued(onReadySent?: () => void): Promise<void> {
+export async function sendQueued(onReadySent?: () => boolean): Promise<void> {
   try {
-    await sendInTurn(onReadySent);
-    announceResult(false);
+    // 途中で終えたなら、前に送れなかった画像を送り直していないかもしれないため、知らせない(前の結果のままにする)
+    if (await sendInTurn(onReadySent)) announceResult(false);
   } catch (error) {
     if (!api.waitsForUser(error)) announceResult(true);
     throw error;
@@ -85,11 +85,13 @@ export async function sendQueued(onReadySent?: () => void): Promise<void> {
 // 送れないと分かるまでが延びるため)。
 // 送れない画像があれば、残りの画像は次の送信に任せる(1枚ごとに LARGE_TIMEOUT_MS(api.ts)まで待つと、何分もロックを持ち続け、
 // その間、どのタブも送ることも受け取ることもできない。断られるだけのときも、何枚もの画像を送っては捨てることになる)。
-// メモの応答で、サーバに置かれていない画像を積み直したら、その画像も送る
-async function sendInTurn(onReadySent?: () => void): Promise<void> {
+// メモの応答で、サーバに置かれていない画像を積み直したら、その画像も送る。
+// 返すのは、残りの画像まで送り終えたか(onReadySent に止められたら false)
+async function sendInTurn(onReadySent?: () => boolean): Promise<boolean> {
+  let stopped = false;
   const sendOthers = async () => {
     const requeued = await sendReady();
-    onReadySent?.();
+    stopped = onReadySent?.() === false;
     return requeued;
   };
   await sendOthers();
@@ -97,6 +99,7 @@ async function sendInTurn(onReadySent?: () => void): Promise<void> {
   do {
     requeued = false;
     for (const image of imagesInTurn(await getOutbox())) {
+      if (stopped) return false;
       try {
         await send(image);
       } catch (error) {
@@ -108,6 +111,7 @@ async function sendInTurn(onReadySent?: () => void): Promise<void> {
       if (await sendOthers()) requeued = true;
     }
   } while (requeued);
+  return true;
 }
 
 // 最後に送れなかった画像の ID。次は、その後ろの画像から送る(いつも同じ画像から送ると、

@@ -1,9 +1,10 @@
 import { flushSync } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { fakeSession, resetSession } from "../../test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
 import { noticeBox } from "../../test/notice";
@@ -449,6 +450,19 @@ describe("モーダルの dialog が開いている間(後ろの知らせは、�
     fakeSyncStatus.outdated = true;
     await expect.element(notice).toBeInTheDocument();
     expect((await replacedByClosing(dialog)).text).toBe(false);
+  });
+
+  it("サインアウトの最中に画面が古くなったら、終わったときに入れ直す(その間の画面は、古くなっても閉じず、読まれないため)", async () => {
+    await render(SyncStatus);
+    fakeSession.signingOut = true;
+    onTestFinished(resetSession);
+    const dialog = openDialog();
+    fakeSyncStatus.outdated = true;
+    await expect.element(notice).toBeInTheDocument();
+    // 終わると、印を下ろしてから、画面が消える
+    fakeSession.signingOut = false;
+    flushSync();
+    expect((await replacedByClosing(dialog)).text).toBe(true);
   });
 });
 

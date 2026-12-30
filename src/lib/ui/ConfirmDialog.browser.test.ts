@@ -27,7 +27,6 @@ const confirmButton = dialog.getByRole("button", { name: "消す" });
 const cancelButton = dialog.getByRole("button", { name: "キャンセル" });
 
 const onconfirm = vi.fn();
-const oncancel = vi.fn();
 
 // 開いたボタンの代わりを選んでから、描いて、開く
 async function open(message = "削除します。元に戻せません。") {
@@ -36,7 +35,6 @@ async function open(message = "削除します。元に戻せません。") {
     message,
     confirmLabel: "消す",
     onconfirm,
-    oncancel,
   });
   result.component.open();
   return { ...result, opener };
@@ -88,7 +86,6 @@ it("進めるボタンで、処理を1回呼んで閉じる", async () => {
   await confirmButton.click();
   expect(onconfirm).toHaveBeenCalledOnce();
   await expect.element(dialog).not.toBeInTheDocument();
-  expect(oncancel).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -96,12 +93,11 @@ it.each([
   ["Esc", () => userEvent.keyboard("{Escape}")],
   // 確かめの枠の外(画面の左上の端)を押す
   ["外側を押す", () => dialog.click({ position: { x: 5, y: 5 } })],
-])("%sで、処理を呼ばずに閉じ、やめたときの処理を呼ぶ", async (_, cancel) => {
+])("%sで、処理を呼ばずに閉じる", async (_, cancel) => {
   await open();
   await cancel();
   await expect.element(dialog).not.toBeInTheDocument();
   expect(onconfirm).not.toHaveBeenCalled();
-  expect(oncancel).toHaveBeenCalledOnce();
 });
 
 describe("閉じて消えていく間", () => {
@@ -234,7 +230,8 @@ describe("開いている間に文言が変わったとき", () => {
     const { rerender } = await open();
     await rerender({ message: "別の文言" });
     await named("別の文言").getByRole("button", { name: "キャンセル" }).click();
-    expect(oncancel).toHaveBeenCalledOnce();
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(onconfirm).not.toHaveBeenCalled();
   });
 
   it("閉じて開き直したら、その文言を初めから読むため、すぐ押せて、読み上げにも重ねて伝えない", async () => {

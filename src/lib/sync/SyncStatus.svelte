@@ -15,6 +15,8 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
+  import { session } from "../auth/session.svelte";
   import { rereadWhenReadable } from "../ui/reread.svelte";
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
@@ -59,13 +61,14 @@
 
   // 確かめの画面・大きく見る画面が開いている間・サインイン画面を出している間に変わった知らせは、終わったときに文を入れ直して読ませる。
   // ただし、画面が古い知らせでは、dialog も同時に閉じ(close-when-outdated.svelte.ts)、閉じた後の変化として読まれるため、入れ直さない
-  // (下で文を選んでいることもあり、入れ直すと選択が落ちる)
+  // (下で文を選んでいることもあり、入れ直すと選択が落ちる)。サインアウトの最中の画面(SigningOut.svelte)は、古くなっても閉じないため、
+  // その間に出たものは入れ直す(untrack は、サインアウトが終わったときに、読ませる前に、読んだことにしないため)
   // 囲みは2つあるが、同じ所に並び、一緒に止まるため、片方だけを見る
   let region = $state<HTMLElement>();
   const reread = rereadWhenReadable(
     () => notice?.text,
     () => region,
-    () => syncStatus.outdated,
+    () => syncStatus.outdated && !untrack(() => session.signingOut),
   );
 
   // 画面が古くなったら、止めた所(App.svelte の書く欄・カード等。inert)を選んでいた人は、知らせの文を選ぶ。

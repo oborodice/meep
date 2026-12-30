@@ -63,7 +63,7 @@ From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelin
 
 - **U39**: What the device can do by itself doesn't wait for the server: adding, editing, deleting, undoing, restoring and categories show their result while every answer is held back.
 - **U40**: A wait of more than a second shows that it goes on, where one pressed or where the result will be. List each wait: signing in, signing out, syncing, updating, making an image smaller, loading a thumbnail and a large image, saving an image, the first memos on a new device.
-- **U41**: In a wait of more than ten seconds, one can go on with something else or leave it, and sees that it hasn't stopped.
+- **U41**: In a wait of more than ten seconds, one can go on with something else or leave it, and sees that it hasn't stopped. While signing out, only the last holds.
 - **U42**: Nothing looks finished or empty before it is known. Look at each list, count and image before its first answer has come: on a new device, on another screen, and after a reload with thousands of memos.
 - **U43**: What comes late has its place kept: nothing moves when an image, a name or the rest of a list arrives. `watchShifts` names what moved by itself.
 - **U44**: Let what comes and goes by itself (notices, marks, what another device sends) do so while someone reads, writes or is about to press: `watchShifts`, with the page at its top, scrolled a little so that the composer is still in view, and scrolled far. UI.md says what may move.

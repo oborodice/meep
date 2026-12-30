@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type Locator, page } from "vitest/browser";
+import { page } from "vitest/browser";
+import { APP_NAME } from "../app-name";
 import { render } from "vitest-browser-svelte";
-import { keepUnsent, signOut, type SignOutResult, type Unsent } from "./sign-out";
+import { signOut, type SignOutResult, type Unsent } from "./sign-out";
 import SignOutButton from "./SignOutButton.svelte";
 import { quietPeriod } from "../../test/wait";
-import { spinner } from "../../test/placement";
 import { leadingWarning } from "../../test/warning";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // サインアウトの行き先。サーバとのやり取り・端末のデータを消すことは、signOut のテストで確かめている
-vi.mock("./sign-out", () => ({ signOut: vi.fn(), keepUnsent: vi.fn() }));
+vi.mock("./sign-out", () => ({ signOut: vi.fn() }));
 
 // 確かめの画面にも同じ名前のボタンがあるため、最初の1つ(サイドバーに置くボタン)を指す
 const signOutButton = page.getByRole("button", { name: "サインアウト" }).first();
@@ -26,7 +26,7 @@ beforeEach(() => {
 
 // 残っているもの。省いた種類は、残っていない
 function unsentOf(left: Partial<Unsent>): Unsent {
-  return { kind: "unsent", count: 0, images: false, drafts: 0, ids: new Set(["a"]), ...left };
+  return { kind: "unsent", count: 0, images: false, drafts: 0, ...left };
 }
 
 // ボタンを押し、確かめの画面で「サインアウト」を押す
@@ -47,7 +47,7 @@ describe("確かめ", () => {
       )
       .toBeVisible();
     await confirmDialog.getByRole("button", { name: "サインアウト" }).click();
-    expect(signOut).toHaveBeenCalledExactlyOnceWith({});
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({ discard: false });
   });
 
   it("キャンセルなら、サインアウトしない", async () => {
@@ -107,42 +107,29 @@ describe("送れていないものが残っているとき", () => {
     await expect.element(page.getByRole("dialog", { name: message })).toBeVisible();
   });
 
-  it.each([
-    ["サーバに伝える前", undefined],
-    ["サーバでサインアウトが済んだ後", { signIns: 0 }],
-  ])(
-    "もう一度確かめ、進めたら、確かめたもの(%s)を渡して、削除してサインアウトする",
-    async (_, signedOutOnServer) => {
-      const unsent = unsentOf({ count: 2, ids: new Set(["a", "b"]), signedOutOnServer });
-      vi.mocked(signOut).mockResolvedValueOnce(unsent);
-      await render(SignOutButton);
-      await confirmSignOut();
-      await unsentDialog.getByRole("button", { name: "削除してサインアウト" }).click();
-      expect(vi.mocked(signOut).mock.calls).toEqual([[{}], [{ confirmed: unsent }]]);
-    },
-  );
+  it("もう一度確かめ、進めたら、消してよいと伝えて(discard)サインアウトする", async () => {
+    vi.mocked(signOut).mockResolvedValueOnce(unsentOf({ count: 2 }));
+    await render(SignOutButton);
+    await confirmSignOut();
+    await unsentDialog.getByRole("button", { name: "削除してサインアウト" }).click();
+    expect(vi.mocked(signOut).mock.calls).toEqual([[{ discard: false }], [{ discard: true }]]);
+  });
 
-  it("やめたら、サインアウトしない", async () => {
+  it("やめたら、サインアウトせず、ボタンに戻る", async () => {
     vi.mocked(signOut).mockResolvedValueOnce(unsentOf({ count: 1 }));
     await render(SignOutButton);
     await confirmSignOut();
     await unsentDialog.getByRole("button", { name: "キャンセル" }).click();
+    await expect.element(signOutButton).toHaveFocus();
     expect(signOut).toHaveBeenCalledOnce();
-    expect(keepUnsent).not.toHaveBeenCalled();
-  });
-
-  it("サーバでサインアウトが済んだ後に見つかったものなら、やめたときに、確かめたものを渡して残す(keepUnsent)", async () => {
-    const unsent = unsentOf({ count: 1, signedOutOnServer: { signIns: 0 } });
-    vi.mocked(signOut).mockResolvedValueOnce(unsent);
-    await render(SignOutButton);
-    await confirmSignOut();
-    await unsentDialog.getByRole("button", { name: "キャンセル" }).click();
-    expect(keepUnsent).toHaveBeenCalledExactlyOnceWith(unsent);
   });
 });
 
 // 401 でいつもの画面ごと隠れた(App.svelte)後に開くと、隠れた中の確かめの画面が、サインイン画面まで操作できなくするため
-it("サインインが要るようになったら、メニューを開き直さず、確かめも知らせも出さない", async () => {
+it.each<[string, SignOutResult]>([
+  ["サインインが要るようになった", { kind: "signInRequired" }],
+  ["サインアウトできた(読み込み直すのを待っている)", { kind: "ok" }],
+])("%sら、メニューを開き直さず、確かめも知らせも出さない", async (_, result) => {
   // メニューを閉じて、選択を落とす(本物でも、いつもの画面ごと隠れて落ちる。戻すのは App.svelte)
   allowFocusLoss();
   const { promise, resolve } = Promise.withResolvers<SignOutResult>();
@@ -150,11 +137,9 @@ it("サインインが要るようになったら、メニューを開き直さ�
   const menu = await renderInMenu();
   await confirmSignOut();
   // 閉じたメニューの中は、役割では探せないため、要素を直に見る
-  const button = signOutButton.element();
   const region = alert.element();
   menu.hidePopover();
-  resolve({ kind: "signInRequired" });
-  await expect.poll(() => button.getAttribute("aria-busy")).toBe("false");
+  resolve(result);
   await quietPeriod();
   expect(menu.matches(":popover-open")).toBe(false);
   expect(menu.querySelector("dialog[open]")).toBeNull();
@@ -178,6 +163,11 @@ describe("サインアウトできなかったとき", () => {
       "ほかのタブでサインインし直された",
       { kind: "signedInElsewhere" },
       "ほかのタブでサインインし直したため、サインアウトしませんでした。",
+    ],
+    [
+      "ほかのタブが応えない",
+      { kind: "otherTab" },
+      `サインアウトできませんでした。ほかのタブで開いている${APP_NAME}を閉じるか、しばらく待ってから、再度試してください。`,
     ],
   ])("%sときは、文の前に注意の印を付けて、そう伝える", async (_, result, message) => {
     vi.mocked(signOut).mockResolvedValueOnce(result);
@@ -237,42 +227,6 @@ describe("サインアウトできなかったとき", () => {
   });
 });
 
-it("サインアウトの最中は、押せず、読み上げには待っていると伝える", async () => {
-  const { promise, resolve } = Promise.withResolvers<SignOutResult>();
-  vi.mocked(signOut).mockReturnValueOnce(promise);
-  await render(SignOutButton);
-  await confirmSignOut();
-  await expect.element(signOutButton).toBeDisabled();
-  await expect.element(signOutButton).toHaveAttribute("aria-busy", "true");
-  resolve({ kind: "failed" });
-  await expect.element(signOutButton).toBeEnabled();
-  await expect.element(signOutButton).toHaveAttribute("aria-busy", "false");
-});
-
-it("サインアウトの最中は、回る印を出し(BusyLabel)、終わったら消す", async () => {
-  const { promise, resolve } = Promise.withResolvers<SignOutResult>();
-  vi.mocked(signOut).mockReturnValueOnce(promise);
-  await render(SignOutButton);
-  await confirmSignOut();
-  await expect.element(signOutButton).toHaveAttribute("aria-busy", "true");
-  expect(spinner(signOutButton.element())).not.toBeNull();
-  await expect.element(signOutButton).toHaveAccessibleName("サインアウト");
-  resolve({ kind: "failed" });
-  await expect.element(signOutButton).toHaveAttribute("aria-busy", "false");
-  expect(spinner(signOutButton.element())).toBeNull();
-});
-
-it("サインアウトの最中も、選択はボタンに残し、押しても確かめの画面を出さない(disabled にすると、選択がページへ外れ、キーボードで続けられないため)", async () => {
-  vi.mocked(signOut).mockReturnValueOnce(new Promise(() => {}));
-  await render(SignOutButton);
-  await confirmSignOut();
-  await expect.element(signOutButton).toBeDisabled();
-  await quietPeriod();
-  await expect.element(signOutButton).toHaveFocus();
-  await signOutButton.click({ force: true });
-  await expect.element(confirmDialog).not.toBeInTheDocument();
-});
-
 // 本物は設定のメニュー(popover)の中に置くため、描いた所をメニューにして開く
 async function renderInMenu(): Promise<HTMLElement> {
   const { container } = await render(SignOutButton);
@@ -280,38 +234,6 @@ async function renderInMenu(): Promise<HTMLElement> {
   container.showPopover();
   return container;
 }
-
-describe("サインアウトを待つ間に、メニューが閉じられたとき", () => {
-  it.each<[string, SignOutResult, () => Locator]>([
-    ["送れていないものが残っていたら、確かめ", unsentOf({ count: 1 }), () => unsentDialog],
-    ["できなかったら、その知らせ", { kind: "failed" }, () => alert],
-  ])(
-    "%sを、メニューを開き直して出す(閉じたメニューの中では見えないため)",
-    async (_, result, shown) => {
-      const { promise, resolve } = Promise.withResolvers<SignOutResult>();
-      vi.mocked(signOut).mockReturnValueOnce(promise);
-      const menu = await renderInMenu();
-      await confirmSignOut();
-      menu.hidePopover();
-      resolve(result);
-      await expect.element(shown()).toBeVisible();
-      expect(menu.matches(":popover-open")).toBe(true);
-    },
-  );
-
-  it("選択がページの頭に落ちていたら、できなかったときに、サインアウトを選ぶ(知らせのそばに選択を置く)", async () => {
-    const { promise, resolve } = Promise.withResolvers<SignOutResult>();
-    vi.mocked(signOut).mockReturnValueOnce(promise);
-    const menu = await renderInMenu();
-    await confirmSignOut();
-    menu.hidePopover();
-    (document.activeElement as HTMLElement).blur();
-    expect(document.activeElement).toBe(document.body);
-    resolve({ kind: "failed" });
-    await expect.element(alert).toBeVisible();
-    await expect.element(signOutButton).toHaveFocus();
-  });
-});
 
 it("失敗の知らせの文字は14px(ほかの失敗の知らせとそろえる)", async () => {
   vi.mocked(signOut).mockResolvedValueOnce({ kind: "failed" });
