@@ -2,13 +2,13 @@
 
 What the [checklist](checklist.md)'s references hold that isn't in it, and why.
 
-An item is in the checklist when someone who uses the app misreads, misses, can't find or does something by mistake when it is broken, and two people who look would agree that it is.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for UI.md. What another reference asks is in the checklist when someone who uses the app misreads, misses, can't find or does something by mistake when it is broken, and two people who look would agree that it is.
 
 ## UI.md
 
-- **The brand color in two places, icons by the path of their import, `ease-[ease-out]`, `.input` and `.btn-sm` outside a layer**: how the code is written. A look that differs because of it is U33.
-- **Contrast, names, focus, live regions, reduced motion, `aria-disabled`**: `audit-accessibility`. **Esc**: B25 of `audit-bugs`.
-- **Memo bodies as text, no `maxlength` on fields**: `audit-security` and `audit-bugs`.
+- **The brand color in two places**: A30 of `audit-architecture`. **Icons by the path of their import, `ease-[ease-out]`**: C78 of `audit-refactoring`. **`text-*` on `.input` and `.btn-sm`**: C61 there.
+- **Contrast, names, focus, live regions, reduced motion, `aria-disabled`**: `audit-accessibility` (1.4.3, 4.1.2, M1, M4, M7, M5). **Esc**: B25 of `audit-bugs`.
+- **Memo bodies as text, no `maxlength` on fields**: `audit-security` (1.1.2) and `audit-bugs` (B6).
 - **Dates with `LOCALE`, `IconButton`, `(pointer: fine)` as the only way to tell devices apart**: A26 of `audit-architecture`. What a person sees of them is U10, U12 and U30.
 
 ## Apple's Human Interface Guidelines

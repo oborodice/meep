@@ -423,6 +423,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     Names: AUDIT_ONLY,
     Order: AUDIT_ONLY,
     Comments: AUDIT_ONLY,
+    Form: AUDIT_ONLY,
     Types: AUDIT_ONLY,
     "Offered, and dead": AUDIT_ONLY,
     Worth: AUDIT_ONLY,
