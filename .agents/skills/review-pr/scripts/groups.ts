@@ -424,6 +424,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     Comments: AUDIT_ONLY,
     Types: AUDIT_ONLY,
     "Offered, and dead": AUDIT_ONLY,
+    Worth: AUDIT_ONLY,
     // REVIEWING.md にはない、Svelte の決まり
     Components: [
       {

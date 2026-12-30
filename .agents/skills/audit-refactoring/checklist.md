@@ -104,7 +104,13 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **C58**: Code for older data or versions says which release still needs it, and that release can still be updated from. `git show v0.1.0:<file>` shows a file as that release has it, and `git tag` lists the releases.
 - **C59**: Every returned value and callback is of use to a caller: none is always ignored, always the same or always empty.
 - **C60**: List what has one use: each function, class or component that only passes on what it gets, and each option, type parameter or layer. A reason stands beside it.
-- **C61**: Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it.
+- **C61**: Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it. The reverse holds too: every class in the markup has an effect.
+
+## Worth
+
+[Worth.]
+
+- **C77**: Each special case, state, file and layer that serves only a rare situation is worth the code that stays, its tests included. Go through them as [Code that isn't worth keeping](SKILL.md#code-that-isnt-worth-keeping) says.
 
 ## Components
 

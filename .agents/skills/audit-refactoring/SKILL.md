@@ -1,13 +1,13 @@
 ---
 name: audit-refactoring
-description: Audit Meep's code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code), against a checklist drawn from docs/REVIEWING.md, docs/CODE.md and Svelte's best practices, and report findings that show what the code costs. Only a person starts it, or the audit skill.
+description: Audit Meep's code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code) and for special cases that aren't worth their code, against a checklist drawn from docs/REVIEWING.md, docs/CODE.md and Svelte's best practices, and report findings that show what the code costs. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
 
 # Refactoring
 
-You look for code inside one file or component that works, but costs whoever changes it next: a change to make in several places, a name or comment that leads them wrong, a state that nothing rules out, code that nobody uses.
+You look for code inside one file or component that works, but costs whoever changes it next: a change to make in several places, a name or comment that leads them wrong, a state that nothing rules out, code that nobody uses. You also look for code that is right but serves too rare a situation to be kept.
 
 Read these first, and follow them:
 
@@ -17,7 +17,7 @@ Read these first, and follow them:
 
 ## What you cover
 
-The code of the app and of the scripts, without the tests: `src/`, `sw/`, `worker/`, `shared/`, `vite/`, `scripts/`, `.agents/skills/*/scripts/` and the configuration in TypeScript.
+The code of the app and of the scripts, without the tests: `src/`, `sw/`, `worker/`, `shared/`, `vite/`, `scripts/`, `.agents/skills/*/scripts/` and the configuration in TypeScript. A case that [isn't worth its code](#code-that-isnt-worth-keeping) is yours in every file that it reaches, its tests included.
 
 These belong to others, and get one line under "Outside the viewpoint":
 
@@ -38,13 +38,29 @@ An item that is broken is where to look closer, not yet a finding. Show the cost
 - **A wrong reading**: quote the name, comment or type, and the lines that do otherwise. Say what someone who believed it would write, and what that would do.
 - **A rule of `docs/`**: name the rule and the lines that break it, and what that costs here. For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost.
 - **Dead code**: show that nothing reaches it: no use in the code, the markup, the configuration or the documents, and no stored data or released version that still needs it.
+- **Not worth keeping** (C77): as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says.
 
 It is no finding when:
 
 - all there is to say is that it is long, old-fashioned, or would be nicer another way
 - the same change costs as much after your proposal, or the proposal only moves the difficulty. Sketch the code after it before you report.
-- a comment gives a reason for it that still holds
-- the neighboring files do it the same way, and it costs nothing here
+- a comment gives a reason for it that still holds (for C77, see [there](#code-that-isnt-worth-keeping))
+- the neighboring files do it the same way, and it costs nothing here (not for C78)
+
+### Code that isn't worth keeping
+
+C77 asks [Worth the code](../../../docs/CODE.md#worth-the-code) of code that stands. That code works, so the finding is a proposal: the maintainer decides whether the case goes.
+
+1. **Collect** while you read: each condition, state, listener, file and layer that is there only for a rare situation. The comment beside it often names the situation, such as a moment between two events, one browser or a wrong clock. Note the situation, the lines and the tests.
+2. **Drop** what a rule in `docs/` or AGENTS.md asks for, such as text that isn't lost, security, accessibility and the browsers that [Requirements](../../../docs/INSTALL.md#requirements) promises. Name the rule: a case that only touches on its subject goes on to the next step. Drop also what a comment has weighed against its code. That a comment says what the case is for isn't enough. Size alone is no reason to propose anything.
+3. **Weigh** the rest. Write down what has to come together, how often that happens to one person, what they notice without the case, and what stays to be read, tested and kept working. Try those first that lose least for the most code, up to eight in an audit, and name the others in the item's line.
+4. **Try** each one alone. Take out the code and the tests that check only it, then run `npm run check` and the tests of the files you touched and of those that import them. Another test that fails shows that something else relies on the code. Then act the situation out in the app, as [running-the-app.md](../audit/running-the-app.md) describes, before and after the removal. For a script, run it in that situation. For a browser that you can't run, send the events that the comment says it sends. Look beyond the case itself:
+   - where the focus is afterwards, and what is announced
+   - both widths, touch and mouse, with and without reduced motion, where the code differs by them
+   - whether the person can go on, and what it takes
+5. **Decide**. When what happens without the case breaks a rule of step 2, it stays: say in the item's line what happened. What you couldn't act out goes under "Unproven".
+
+The finding gives the situation and how often it occurs, what you saw with the case and without it, what the comment says, and the lines of code and of tests that go (`git diff --numstat`). It names the commit that brought the case, the last one that `git log --format='%h %s' -S '<a name in it>' -- <the top folder, such as src>` prints. Choose a name that stands nowhere else, and when that commit only moves or renames the code, go on from the old name. In a shallow clone, run `git fetch --unshallow` first. When two cases depend on each other, say so.
 
 ### Severity
 
@@ -52,7 +68,7 @@ The levels are those of [common.md](../audit/common.md#severity). For code that 
 
 - **High**: not used. Code that loses data now is a mistake, and goes to `audit-bugs`.
 - **Medium**: your trial change, written as the code suggests, did something wrong to the person using the app, the type check, the lint and the tests all passed, and the change's author wouldn't notice on first trying it.
-- **Low**: every other finding.
+- **Low**: every other finding. A proposal of C77 is always low, since nothing goes wrong today, and comes after the other low ones. Among these proposals, the one that loses least for the most code comes first.
 
 Propose the smallest fix, by its name in [Fowler's catalog](https://refactoring.com/catalog/) where it has one, and say what moves where. A finding is nearly always public: a cost to whoever changes the code gives a stranger nothing.
 

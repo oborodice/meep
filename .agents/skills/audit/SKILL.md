@@ -20,7 +20,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
   - `docs`: whether what README, `docs/`, AGENTS.md and the skills say is true and can be followed
   - `operations`: deploying, updating and running a Meep, and what its owner can do when something goes wrong
   - `performance`: how long the user waits, and what each request costs, with few and with thousands of memos
-  - `refactoring`: code that is hard to read or change within one file or component
+  - `refactoring`: code that is hard to read or change within one file or component, and special cases that aren't worth their code
   - `security`: attackers, secrets and what self-hosters install
   - `sync`: failed requests, and several devices, tabs and versions
   - `tests`: what the tests and CI let through, and tests that are unsteady, slow or can't fail
@@ -103,6 +103,7 @@ The first row that fits counts:
 | Past state                                                                                                  | What to do                                                                                           |
 | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | It is about what an open pull request brings                                                                | Open none; tell its author in a comment on that pull request                                         |
+| It proposes to take out code (C77 of `audit-refactoring`) that the maintainer decided to keep               | Open none; if its reason is new to that decision, list it in the record to look at again             |
 | A code comment or `docs/` says it is deliberate, and weighs the harm shown                                  | Open none; for security, list the difference in the record                                           |
 | Closed as not planned                                                                                       | Open none; if the reason no longer holds, list it in the record to look at again                     |
 | An open issue covers it, or several do together, or all but a rest that is neither worse nor met more often | Open none; put what is new, if anything, in a comment there, for several in the one whose part it is |
@@ -112,12 +113,13 @@ The first row that fits counts:
 | A code comment or `docs/` says it is deliberate, but doesn't weigh the harm shown                           | Open one that quotes it                                                                              |
 | None of these                                                                                               | Open one                                                                                             |
 
+- What the maintainer decided to keep can also stand in the description of a merged pull request, which `find-issues.ts` leaves out. For a proposal to take code out, search those too: `gh api -X GET --paginate search/issues -F per_page=100 -F q='repo:{owner}/{repo} is:pr is:merged "<word>"' --jq '.items[] | .number, .title, .body'`. A rare word finds best here too.
 - A severity other than the one that the open issue names is new too: give both, and why.
 - When the open issue is a list of findings in its body, written here by the maintainer or an agent of theirs, add yours to the list, or what is new to its line there, instead of a comment. `gh api -X PATCH "repos/{owner}/{repo}/issues/<number>" -F body=@<file>` replaces the whole body: read it again right before, and change nothing else in it.
 
 ## 6. Open the issues
 
-Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) asks, with its label; that section also says when small findings share one. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it.
+Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) asks, with its label; that section also says when small findings share one. Proposals to take code out are those of C77 in `audit-refactoring`. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it.
 
 ## 7. Write the record
 
