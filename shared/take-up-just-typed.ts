@@ -1,5 +1,5 @@
-import { takeUpUnsaved, type Unsaved } from "#shared/db";
-import { MINUTE_MS } from "#shared/time";
+import { takeUpUnsaved, type Unsaved } from "./db";
+import { MINUTE_MS } from "./time";
 
 // これより前に打った文字は、受け取った後に重ねる(takeUpJustTyped)。読み込み直した・落ちてすぐ開き直したときは、
 // 待たずに出したい。その間にほかの端末で同じものを直すことは、ほとんどないとみなして選んだ値

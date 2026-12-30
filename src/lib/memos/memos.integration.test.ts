@@ -38,7 +38,7 @@ async function load() {
     ...(await import("./undo-offer/undo-offer.svelte")),
     ...(await import("../storage/edit-locks")),
     ...(await import("../storage/retry-write")),
-    ...(await import("../storage/take-up-just-typed")),
+    ...(await import("#shared/take-up-just-typed")),
     ...(await import("#shared/db")),
     ...(await import("../../test/watch.svelte")),
     helpers: await import("#shared/test/memos"),

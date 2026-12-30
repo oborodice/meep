@@ -1,14 +1,14 @@
 import { expect, it, vi } from "vitest";
 import { getMemo, keepUnsaved } from "#shared/db";
 import { memo, saveMemoSent } from "#shared/test/memos";
-import { useFakeClock } from "../../test/clock";
+import { at } from "#shared/test/time";
 import { JUST_TYPED_MS, takeUpJustTyped } from "./take-up-just-typed";
 
 const NOW = 1_000_000;
 
 // ms 前に打って保存し終えなかった文字を残し、画面を開く
 async function openAfter(ms: number, { onLine }: { onLine: boolean }) {
-  useFakeClock(NOW);
+  at(NOW);
   vi.stubGlobal("navigator", { onLine });
   await saveMemoSent(memo("a"));
   keepUnsaved({ store: "memos", id: "a", text: "打った文字", updatedAt: NOW - ms });

@@ -28,7 +28,8 @@ import { RemovedImages, type RemovedFrom } from "./undo-offer/removed-images.sve
 import { UndoOffer } from "./undo-offer/undo-offer.svelte";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
 import { cancelRetry, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
-import { takeUpJustTyped } from "../storage/take-up-just-typed";
+import { CHANGE_CHANNELS } from "#shared/change-notice";
+import { takeUpJustTyped } from "#shared/take-up-just-typed";
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;
@@ -93,7 +94,7 @@ const trashOffer = new UndoOffer<{ memoId: string; takesFocus: boolean }>();
 let unshown: string[] = [];
 
 // ほかのタブとの知らせ(other-tabs.ts)
-const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) => {
+const otherTabs = connectOtherTabs<Memo>(CHANGE_CHANNELS.memos, getMemosByIds, (changes) => {
   memos.applyOutsideChanges(changes);
   void checkReceived();
 });

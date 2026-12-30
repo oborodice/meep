@@ -13,7 +13,8 @@ import { SvelteSet } from "svelte/reactivity";
 import { addMissing, findById, indexById, putById, removeById } from "../by-id";
 import { memos } from "../memos/memos.svelte";
 import { cancelRetry, writeWithRetry } from "../storage/retry-write";
-import { takeUpJustTyped } from "../storage/take-up-just-typed";
+import { CHANGE_CHANNELS } from "#shared/change-notice";
+import { takeUpJustTyped } from "#shared/take-up-just-typed";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { normalizeCategoryName } from "./category-name";
 
@@ -40,8 +41,10 @@ const removed = new SvelteSet<string>();
 const writing = new Map<string, { isNew: boolean }>();
 
 // ほかのタブとの知らせ(other-tabs.ts)。知らせないと、ほかのタブのサイドバーが古いままになる
-const otherTabs = connectOtherTabs<Category>("meep-categories", getCategoriesByIds, (changes) =>
-  categories.applyOutsideChanges(changes),
+const otherTabs = connectOtherTabs<Category>(
+  CHANGE_CHANNELS.categories,
+  getCategoriesByIds,
+  (changes) => categories.applyOutsideChanges(changes),
 );
 
 function forget(id: string): void {

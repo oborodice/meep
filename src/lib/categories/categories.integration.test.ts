@@ -29,7 +29,7 @@ async function load() {
     ...(await import("./categories.svelte")),
     ...(await import("../memos/memos.svelte")),
     ...(await import("../storage/retry-write")),
-    ...(await import("../storage/take-up-just-typed")),
+    ...(await import("#shared/take-up-just-typed")),
     ...(await import("#shared/db")),
     ...(await import("../../test/watch.svelte")),
     helpers: await import("#shared/test/memos"),

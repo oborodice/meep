@@ -1,7 +1,5 @@
+import type { ChangeNotice } from "#shared/change-notice";
 import type { AppliedChanges } from "#shared/db";
-
-// ほかのタブに送る知らせ。変わった・消えたものの ID だけを送る
-type Notice = { saved: string[]; deleted: string[] };
 
 // 同じブラウザのほかのタブに、このタブでの変更と、このタブがサーバから受け取った変更を知らせる(メモとカテゴリで、知らせの名前を分ける)。
 // IndexedDB はタブ同士で共有されるが、一覧はタブごとに持つため、知らせないと揃わず、古い一覧のタブで編集すると上書きしてしまう
@@ -23,7 +21,7 @@ export function connectOtherTabs<T extends { id: string }>(
   // まとめても、出るものは変わらない(行は出すときに読み直し、消えたものは戻ることがないため)。
   // 端末を読めなければ、まとめた知らせの行はどれも出ないが、消えたことは、読まなくても分かるため出す
   let waiting: { saved: Set<string>; deleted: Set<string>; shown: Promise<void> } | undefined;
-  function show({ saved, deleted }: Notice): Promise<void> {
+  function show({ saved, deleted }: ChangeNotice): Promise<void> {
     if (waiting) {
       for (const id of saved) waiting.saved.add(id);
       for (const id of deleted) waiting.deleted.add(id);
@@ -48,15 +46,15 @@ export function connectOtherTabs<T extends { id: string }>(
     applying = shown.catch(() => {});
     return shown;
   }
-  channel.addEventListener("message", ({ data }: MessageEvent<Notice>) => {
+  channel.addEventListener("message", ({ data }: MessageEvent<ChangeNotice>) => {
     show(data).catch((error: unknown) => console.error(error));
   });
 
-  function notifyEvenIfEmpty(notice: Notice): void {
+  function notifyEvenIfEmpty(notice: ChangeNotice): void {
     channel.postMessage(notice);
   }
 
-  function notify(notice: Notice): void {
+  function notify(notice: ChangeNotice): void {
     if (notice.saved.length === 0 && notice.deleted.length === 0) return;
     notifyEvenIfEmpty(notice);
   }
@@ -76,7 +74,7 @@ export function connectOtherTabs<T extends { id: string }>(
     },
     // 端末に書き込み終えたら知らせる。書けなかったら知らせない(知らせを受けたタブは、端末にない行を消えたものとして
     // 画面から外すため、端末に残っているものが消えて見える)
-    notifyIfWritten(writing: Promise<boolean>, notice: Notice): Promise<boolean> {
+    notifyIfWritten(writing: Promise<boolean>, notice: ChangeNotice): Promise<boolean> {
       return writing.then((written) => {
         if (written) notify(notice);
         return written;
