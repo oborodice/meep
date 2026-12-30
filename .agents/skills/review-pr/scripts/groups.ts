@@ -320,7 +320,16 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
           "src/lib/images/viewer/save-image.ts",
         ],
       },
-      { paths: ["src/lib/sync/sync-status.svelte.ts"], items: ["B17"] },
+      {
+        // 端末の時計を読むもののうち、sync の D7 を読まないファイル
+        paths: [
+          "src/lib/sync/{sync,sync-status.svelte}.ts",
+          "src/lib/auth/unfinished-sign-out.ts",
+          "shared/take-up-just-typed.ts",
+        ],
+        items: ["B17"],
+      },
+      { paths: ["src/lib/memos/MemoForm.svelte"], lines: /Date\.now/, items: ["B17"] },
       { paths: ["src/lib/memos/card/replace-text.ts"], items: ["B13"] },
     ],
     "Features that meet": [

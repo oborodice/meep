@@ -228,6 +228,13 @@ describe("groupsFor", () => {
       "H1",
     ],
     [
+      "書きかけの順を決める時刻",
+      "src/lib/memos/MemoForm.svelte",
+      "draft.updatedAt = Date.now();",
+      "bugs: Values at the edges",
+      "B17",
+    ],
+    [
       "mise の版",
       ".github/workflows/ci.yml",
       "          version: 2026.12.12",
@@ -254,6 +261,19 @@ describe("groupsFor", () => {
     [
       "時計で数える同期の状態",
       "src/lib/sync/sync-status.svelte.ts",
+      "bugs: Values at the edges",
+      "B17",
+    ],
+    [
+      "時計で決める、サインアウトの印",
+      "src/lib/auth/unfinished-sign-out.ts",
+      "bugs: Values at the edges",
+      "B17",
+    ],
+    ["頼んだ時刻を覚える同期", "src/lib/sync/sync.ts", "bugs: Values at the edges", "B17"],
+    [
+      "打ったばかりかを時計で決める所",
+      "shared/take-up-just-typed.ts",
       "bugs: Values at the edges",
       "B17",
     ],
