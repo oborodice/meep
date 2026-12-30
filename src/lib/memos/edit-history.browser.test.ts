@@ -131,6 +131,19 @@ describe("区切り方", () => {
     expect(textarea.value).toBe("abc");
   });
 
+  it("変換の途中で押しても、変換が続けば、確定までを1回分にする(変換する前の読みに戻さないように)", async () => {
+    await type("きょうは", "今日は");
+    await startComposing("に");
+    textarea.dispatchEvent(new PointerEvent("pointerdown"));
+    await commitComposition("日本");
+    await settle();
+    expect(textarea.value).toBe("今日は日本");
+    history.undo();
+    expect(textarea.value).toBe("今日は");
+    history.undo();
+    expect(textarea.value).toBe("");
+  });
+
   it("日本語は、確定するたびに区切る(手を止めずに続けて変換しても)", async () => {
     await type("きょうは", "今日は");
     await type("はれ", "晴れ");
@@ -368,6 +381,17 @@ describe("やり直し", () => {
     expect(textarea.value).toBe("abc");
   });
 
+  it("変換の途中に取り消し、変換が続いても、取り消した先の本文には戻さない", async () => {
+    await type("きょうは", "今日は");
+    await startComposing("に");
+    history.undo();
+    history.undo();
+    // Chromium では、取り消すと変換も終わるため、続くブラウザがあったときの知らせを送る
+    edit("insertCompositionText", 0, 0, "日本", true);
+    history.undo();
+    expect(textarea.value).toBe("");
+  });
+
   it("取り消した後に、変換を始めてやめても、やり直せる", async () => {
     await userEvent.keyboard("abc");
     history.undo();
@@ -466,6 +490,44 @@ describe("履歴を消す", () => {
     expect(textarea.value).toBe("");
     expect(history.canUndo).toBe(false);
   });
+
+  it("変換の途中に消しても、変換を始める前の本文に戻し、変換する前の読みにも、消した履歴にも戻さない", async () => {
+    await type("きょうは", "今日は");
+    await startComposing("に");
+    history.clear();
+    await commitComposition("日本");
+    await settle();
+    expect(textarea.value).toBe("今日は日本");
+    history.undo();
+    expect(textarea.value).toBe("今日は");
+    expect(history.canUndo).toBe(false);
+  });
+
+  it("変換の途中に消したら、その変換をやめても、やり直せるようには戻らない", async () => {
+    await userEvent.keyboard("abc");
+    history.undo();
+    await startComposing("に");
+    history.clear();
+    await startComposing("");
+    expect(textarea.value).toBe("");
+    expect(history.canRedo).toBe(false);
+  });
+
+  it.each([
+    ["知らされたら", () => history.sync("ほかの端末の本文")],
+    ["知らされる前でも", () => {}],
+  ])(
+    "変換の途中に本文がほかから書き換えられ、%s、変換が続いても、書き換えられる前の本文には戻さない",
+    async (_, tell) => {
+      await startComposing("に");
+      textarea.value = "ほかの端末の本文";
+      tell();
+      // Chromium では、書き換えると変換も終わるため、続くブラウザがあったときの知らせを送る
+      edit("insertCompositionText", 8, 8, "日本", true);
+      history.undo();
+      expect(textarea.value).toBe("ほかの端末の本文");
+    },
+  );
 
   it("本文がほかから書き換えられたと知らされたら、消す(前の本文に戻して、その変更を黙って消さないように)", async () => {
     await userEvent.keyboard("abc");
