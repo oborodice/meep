@@ -19,7 +19,7 @@ Add a package, to either list, only when it meets all of these, and give the rea
 $ node scripts/package-facts.ts <name>
 ```
 
-Add the newest version that has been out as long as the Dependabot cooldown (`cooldown.default-days` in [`.github/dependabot.yml`](../.github/dependabot.yml)), so a new package waits as long as an update would; only a security fix may be newer. `package-facts.ts` prints that version. Pin it exactly: npm saves the exact version (`save-exact` in [`.npmrc`](../.npmrc)), and a GitHub Action is pinned to the commit SHA of that release.
+Add the newest version that has been out as long as the Dependabot cooldown (`cooldown.default-days` in [`.github/dependabot.yml`](../.github/dependabot.yml)), so a new package waits as long as an update would; only a security fix may be newer. `package-facts.ts` prints that version. Pin it exactly: npm saves the exact version (`save-exact` in [`.npmrc`](../.npmrc)).
 
 ## Install scripts
 
