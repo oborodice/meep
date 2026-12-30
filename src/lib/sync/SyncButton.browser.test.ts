@@ -5,6 +5,8 @@ import { render } from "vitest-browser-svelte";
 import { flushSync, tick } from "svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { fakeSession, resetSession } from "../../test/fake-session.svelte";
+import Announcer, { announce } from "../ui/Announcer.svelte";
 import { RECEIVING_DELAY_MS } from "./first-receipt.svelte";
 import { syncNow } from "./sync";
 import SyncButton from "./SyncButton.svelte";
@@ -14,6 +16,7 @@ import { NOTICE_SHOWN_MS } from "../shown-for.svelte";
 import { openDialog } from "../../test/open-dialog";
 import { quietPeriod } from "../../test/wait";
 import { placement, spinner } from "../../test/placement";
+import { isVisuallyHidden } from "../../test/visually-hidden";
 import { cssColor } from "../../test/color";
 
 // 送る・受け取る処理を置き換え、押したときに呼ぶかを見る。結果は、本物の同期の状態を通して、同期の知らせに出たかで見る
@@ -31,6 +34,8 @@ afterEach(() => {
   syncStatus.clearResult();
   syncStatus.setReceiving(false);
   syncStatus.setReceiveFailing(false);
+  syncStatus.setWaitingLong(false);
+  syncStatus.setWritesFailing(false);
   resetMemos();
   flushSync();
 });
@@ -133,6 +138,175 @@ describe("終わる前に、大きく見る画面等(モーダルの dialog)が�
   it("できなかった結果は、待たずに出す(残り、閉じたときに読ませ直すため)", async () => {
     await finishBehindDialog("notReceived");
     expect(syncStatus.result).toBe("failed");
+  });
+});
+
+describe("ほかの知らせが出たままのとき(結果は、その裏に隠れる)", () => {
+  // 操作の結果の読み上げ。同期の知らせの囲みとは別の囲みに入る
+  const said = page.getByText(/^同期(しました|できませんでした)。$/);
+  const standing = page.getByText(/^メモをまだ受け取れていません。/);
+
+  beforeEach(() => {
+    fakeMemos.received = false;
+    syncStatus.setReceiveFailing(true);
+  });
+  afterEach(resetSession);
+
+  // 伝えていないこと。伝えた文はしばらくすると消えるため、消えるのを待たず、落ち着いたところで1度だけ見る
+  async function expectNotSaid() {
+    await quietPeriod();
+    expect(said.query()).toBeNull();
+  }
+
+  // 知らせを出したまま押し、同期が終わるのを待たせておく
+  async function pressBehindNotice(notice = standing) {
+    const finish = pendingSync();
+    await render(SyncButton);
+    await render(SyncStatus);
+    await render(Announcer);
+    await expect.element(notice).toBeVisible();
+    await button.click();
+    await expect.element(button).toHaveAttribute("aria-busy", "true");
+    return async (outcome: SyncOutcome) => {
+      finish(outcome);
+      await expect.element(button).toHaveAttribute("aria-busy", "false");
+    };
+  }
+
+  it.each<[string, SyncOutcome, string]>([
+    ["できた", "done", "同期しました。"],
+    ["送れなくてできなかった", "notSent", "同期できませんでした。"],
+    ["受け取れなくてできなかった", "notReceived", "同期できませんでした。"],
+  ])("%sことを、読み上げだけに伝え、画面の知らせは変えない", async (_, outcome, message) => {
+    const finish = await pressBehindNotice();
+    const before = standing.element();
+    await finish(outcome);
+    await expect.element(said).toHaveTextContent(message);
+    expect(isVisuallyHidden(said.element().parentElement!)).toBe(true);
+    expect(standing.element()).toBe(before);
+  });
+
+  it.each([
+    [
+      "ほかのタブを長く待っている",
+      () => syncStatus.setWaitingLong(true),
+      /^同期に時間がかかっています。/,
+    ],
+    [
+      "端末に保存できていない",
+      () => syncStatus.setWritesFailing(true),
+      /^この端末に保存できませんでした。/,
+    ],
+  ])("受け取り終えた後の知らせ(%s)でも、できなかったことを伝える", async (_, show, text) => {
+    fakeMemos.received = true;
+    show();
+    const finish = await pressBehindNotice(page.getByText(text));
+    await finish("notSent");
+    await expect.element(said).toHaveTextContent("同期できませんでした。");
+  });
+
+  it("同期している間に知らせが変わったら、伝えない(変わった知らせが読まれるため)", async () => {
+    const finish = await pressBehindNotice();
+    syncStatus.setWaitingLong(true);
+    await finish("notReceived");
+    await expectNotSaid();
+  });
+
+  it("知らせが消えて、結果が知らせとして出たら、伝えない(2度読まないように)", async () => {
+    const finish = await pressBehindNotice();
+    fakeMemos.received = true;
+    await finish("notReceived");
+    await expect.element(page.getByText(FAILED)).toBeVisible();
+    await expectNotSaid();
+  });
+
+  it("知らせがなければ、dialog の後ろで終わっても、閉じてから知らせとして出すだけで、伝えない(2度読まないように)", async () => {
+    fakeMemos.received = true;
+    const finish = pendingSync();
+    await render(SyncButton);
+    await render(SyncStatus);
+    await render(Announcer);
+    await button.click();
+    const dialog = openDialog();
+    finish("done");
+    await expect.element(button).toHaveAttribute("aria-busy", "false");
+    dialog.close();
+    // 知らせとして出たものだけ(読み上げだけに伝えたものがあれば、2つになる)
+    await quietPeriod();
+    expect(said.elements()).toHaveLength(1);
+  });
+
+  it("知らせがなければ、できなかった後、dialog が閉じるまでに受け取れたら、伝えない(もう違う結果のため)", async () => {
+    fakeMemos.received = true;
+    const finish = pendingSync();
+    await render(SyncButton);
+    await render(SyncStatus);
+    await render(Announcer);
+    await button.click();
+    const dialog = openDialog();
+    finish("notReceived");
+    await expect.element(button).toHaveAttribute("aria-busy", "false");
+    syncStatus.received();
+    flushSync();
+    dialog.close();
+    await expectNotSaid();
+  });
+
+  it("続けて押して、またできなかったら、知らせとして出し直すだけで、伝えない(前の結果を、出たままの知らせと取り違えないように)", async () => {
+    fakeMemos.received = true;
+    await render(SyncButton);
+    await render(SyncStatus);
+    await render(Announcer);
+    for (let pressed = 0; pressed < 2; pressed++) {
+      const finish = pendingSync();
+      await button.click();
+      finish("notReceived");
+      await expect.element(page.getByText(FAILED)).toBeVisible();
+      await expectNotSaid();
+    }
+  });
+
+  it("同期している間にした操作の結果が画面に出ていたら、残して、伝えない", async () => {
+    const finish = await pressBehindNotice();
+    announce("「牛乳」を戻しました。", { onScreen: true });
+    await finish("notReceived");
+    await expectNotSaid();
+    expect(page.getByText("「牛乳」を戻しました。").query()).not.toBeNull();
+  });
+
+  it("モーダルの dialog が開いていたら、閉じてから伝える", async () => {
+    const finish = await pressBehindNotice();
+    const dialog = openDialog();
+    await finish("notReceived");
+    await expectNotSaid();
+    dialog.close();
+    await expect.element(said).toBeInTheDocument();
+  });
+
+  it("dialog が閉じるまでに知らせが消えたら、伝えない(もう違う結果のため)", async () => {
+    const finish = await pressBehindNotice();
+    const dialog = openDialog();
+    await finish("notReceived");
+    fakeMemos.received = true;
+    flushSync();
+    dialog.close();
+    await expectNotSaid();
+  });
+
+  it("端末に保存できていないものがあれば、できたとは伝えない(それは送れていないため)", async () => {
+    syncStatus.setWritesFailing(true);
+    const finish = await pressBehindNotice(page.getByText(/^この端末に保存できませんでした。/));
+    await finish("done");
+    await expectNotSaid();
+  });
+
+  it("サインインが要ると分かったら、伝えない(サインインし直した後には、古い結果のため)", async () => {
+    // 初めての受け取りの知らせは、サインインが要ると消えるため、残る知らせで見る
+    syncStatus.setWaitingLong(true);
+    const finish = await pressBehindNotice(page.getByText(/^同期に時間がかかっています。/));
+    fakeSession.signInRequired = true;
+    await finish("notSent");
+    await expectNotSaid();
   });
 });
 
