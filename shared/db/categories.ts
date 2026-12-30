@@ -1,6 +1,7 @@
 import type { Category } from "../category";
 import { connection, getByIds } from "./connection";
 import { settleWrite, writeWithOutbox } from "./outbox";
+import { assertReceived } from "./received";
 import { dropUnsaved } from "./unsaved";
 
 export function getCategoriesByIds(ids: readonly string[]): Promise<Category[]> {
@@ -45,6 +46,7 @@ function putNewCategory(category: Category): Promise<true | undefined> {
 
 // カテゴリを保存する。端末になければ、新しいカテゴリ(isNew)のときだけ書く。そうでなければ、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したカテゴリが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
+// サーバから受け取り終えるまでは、消されたとは限らないため、失敗とする(assertReceived)。
 // 返す Promise は、書いた(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
 export async function putCategory(
   category: Category,
@@ -56,8 +58,10 @@ export async function putCategory(
         "categories",
         category.id,
         async (categories, { meta }) => {
+          const isGone = !(await categories.getKey(category.id));
+          if (isGone) await assertReceived(meta, "categories");
           await dropUnsaved(meta, category.id);
-          if (!(await categories.getKey(category.id))) return false;
+          if (isGone) return false;
           await categories.put(category);
           return true;
         },

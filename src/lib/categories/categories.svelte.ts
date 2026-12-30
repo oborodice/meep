@@ -58,7 +58,7 @@ function indexOf(id: string): number {
 
 // 一覧の今の行を端末に保存して送信待ちに積み、書き込み終えたら、ほかのタブにも知らせる。書けなかったら、書き直す
 // (書き直すときも一覧の今の行を書く。その間に受け取った行を、古い行で戻さないように)。
-// 端末に行がもうなければ、ほかで消されたカテゴリとして一覧から外す(消す前に始まった読み込みで、一覧に戻っていたため)
+// 受け取り終えていて、端末に行がもうなければ、ほかで消されたカテゴリとして一覧から外す(消す前に始まった読み込みで、一覧に戻っていたため)
 function store(id: string, isNew = false): void {
   const entry = { isNew: isNew || writing.get(id)?.isNew === true };
   writing.set(id, entry);

@@ -123,7 +123,31 @@ describe("保存し終えたと分かっていない文字", () => {
     expect((await getMemo("a"))?.body).toBe("打った本文");
   });
 
+  it("受け取り終えるまでは、行がなくても、残した本文・名前を捨てず、受け取った後に重ねる(データベースを消された後に直して、読み込み直したとき)", async () => {
+    keepBody();
+    keepName();
+    expect(await takeUpUnsaved("memos")).toEqual([]);
+    expect(await takeUpUnsaved("categories")).toEqual([]);
+    expect(await getUnsaved()).toHaveLength(2);
+
+    await applyRemoteMemos([remoteMemo("a")], 1);
+    await applyRemoteCategories([remoteCategory("c")], 1);
+    expect(await takeUpUnsaved("memos")).toEqual(["a"]);
+    expect(await takeUpUnsaved("categories")).toEqual(["c"]);
+    expect((await getMemo("a"))?.body).toBe("打った本文");
+    expect((await getCategory("c"))?.name).toBe("打った名前");
+  });
+
+  it("行がないまま残した本文・名前より、後に変わったものを受け取ったら、捨てる(ほかの端末で直した新しい文字を戻さないように)", async () => {
+    keepBody();
+    keepName();
+    await applyRemoteMemos([{ ...remoteMemo("a"), updatedAt: 11 }], 1);
+    await applyRemoteCategories([{ ...remoteCategory("c"), updatedAt: 11 }], 1);
+    expect(await getUnsaved()).toEqual([]);
+  });
+
   it("消したメモは戻さず、送信待ちも変えず、残した本文は捨てる", async () => {
+    await applyRemoteMemos([], 0);
     const errors = vi.spyOn(console, "error");
     await saveMemoSent(memo("a"));
     await removeMemo("a");
@@ -344,6 +368,8 @@ describe("保存し終えたと分かっていない文字", () => {
     ["メモの本文", keepBody, () => putMemo(memo("a", "打った本文"), ["body"])],
     ["カテゴリの名前", keepName, () => putCategory(category("c", "打った名前"), false)],
   ])("%sを、消された後に保存しようとしたときも、残した文字は捨てる", async (_, keep, save) => {
+    await applyRemoteMemos([], 0);
+    await applyRemoteCategories([], 0);
     keep();
     await save();
     expect(await getUnsaved()).toEqual([]);
@@ -357,6 +383,7 @@ describe("保存し終えたと分かっていない文字", () => {
   });
 
   it("消したカテゴリは戻さず、残した名前は捨てる", async () => {
+    await applyRemoteCategories([], 0);
     const errors = vi.spyOn(console, "error");
     await removeCategory("c");
     keepName();

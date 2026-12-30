@@ -1594,6 +1594,26 @@ describe("開いている間に、ブラウザがデータベースを消した�
     expect(await syncNow()).toBe("done");
     expect(await getCategory("c")).toEqual(category("c"));
   });
+
+  it("受け取り直す前に直した、前からあるメモも、画面に残し、受け取り直した後に保存する", async () => {
+    silenceErrors();
+    const { syncNow, clear, memos, getMemo, SAVE_DELAY_MS } = await received({
+      memos: [remoteMemo("a")],
+      memosSeq: 2,
+    });
+    const { RETRY_DELAY_MS } = await import("../storage/retry-write");
+    await clear();
+    memos.updateBody("a", "直した");
+    await advanceClock(SAVE_DELAY_MS);
+    await idle();
+    expect(memos.list.map(({ body }) => body)).toEqual(["直した"]);
+
+    await syncNow();
+    await advanceClock(RETRY_DELAY_MS);
+    await idle();
+    expect(memos.list.map(({ body }) => body)).toEqual(["直した"]);
+    expect((await getMemo("a"))?.body).toBe("直した");
+  });
 });
 
 describe("ほかのタブのサインアウトがデータベースを消したとき", () => {

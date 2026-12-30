@@ -2,6 +2,7 @@ import type { IDBPObjectStore, StoreNames } from "idb";
 import { isEmptyMemo } from "../memo";
 import { connection, currentDb, isClosed } from "./connection";
 import { mergeChange, writeWithOutbox, type WriteStores } from "./outbox";
+import { hasReceivedIn } from "./received";
 import { unsavedKey, unsavedKeys, type MeepDB, type SyncedStore, type Unsaved } from "./schema";
 
 export function dropUnsaved<T extends StoreNames<MeepDB>[]>(
@@ -48,7 +49,7 @@ export async function getUnsaved(): Promise<Unsaved[]> {
   return (await (await connection()).getAll("meta", unsavedKeys())) as Unsaved[];
 }
 
-// 画面がなくなって残った文字を、今の行に重ねて保存し、送信待ちに積む。行がもうなければ捨てる。返すのは、行が変わったものの ID。
+// 画面がなくなって残った文字を、今の行に重ねて保存し、送信待ちに積む。行がもうなければ捨てる(受け取り終えるまでは、これから届くかもしれないため、残す)。返すのは、行が変わったものの ID。
 // typedAfter より後に打ったものだけにする(省くと全部)。except は、重ねずに残すものの ID。
 // 空にして離れたメモ(leftEmpty)は、removesEmpty なら、今も空で、送っていない変更もなければ消す(消したものの ID も返す)。そうでなければ、印を残す
 export async function takeUpUnsaved(
@@ -74,6 +75,7 @@ async function takeUpBody(id: string, removesEmpty: boolean): Promise<boolean> {
     id,
     (memos, { outbox, meta }) =>
       takeUpText<"memos", "removed" | "written" | undefined, WriteStores<"memos">>(
+        memos,
         meta,
         id,
         async (unsaved) => {
@@ -110,6 +112,7 @@ function takeUpName(id: string): Promise<boolean | undefined> {
     id,
     (categories, { meta }) =>
       takeUpText<"categories", boolean, WriteStores<"categories">>(
+        categories,
         meta,
         id,
         async ({ text, updatedAt }) => {
@@ -127,8 +130,10 @@ function takeUpName(id: string): Promise<boolean | undefined> {
   );
 }
 
-// 残った文字を読み、行に重ね(write)、消す。もうなければ(ほかのタブが先に重ねた等)、何もしない
+// 残った文字を読み、行に重ね(write)、消す。もうなければ(ほかのタブが先に重ねた等)、何もしない。
+// 行(rows)がなく、受け取り終えてもいなければ、消さずに残す
 async function takeUpText<S extends SyncedStore, R, T extends StoreNames<MeepDB>[]>(
+  rows: IDBPObjectStore<MeepDB, T, S, "readwrite">,
   meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
   id: string,
   write: (unsaved: Extract<Unsaved, { store: S }>) => Promise<R>,
@@ -136,6 +141,7 @@ async function takeUpText<S extends SyncedStore, R, T extends StoreNames<MeepDB>
   // 名前から、入れる形を型で引けないため(drafts.ts の getDraft と同じ)
   const unsaved = (await meta.get(unsavedKey(id))) as Extract<Unsaved, { store: S }> | undefined;
   if (!unsaved) return undefined;
+  if (!(await rows.getKey(id)) && !(await hasReceivedIn(meta, unsaved.store))) return undefined;
   await dropUnsaved(meta, id);
   return write(unsaved);
 }
