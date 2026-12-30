@@ -22,7 +22,6 @@ import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { setBrowserTextSize } from "../../test/text-size";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
-import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { markHistory } from "../../test/history";
 import { overlaps } from "../../test/overlaps";
@@ -116,43 +115,6 @@ function overlay() {
 }
 
 describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
-  // サイドバーの列(中も含む)と、知らせの囲みで動いているもの
-  function slides() {
-    return [...column().getAnimations({ subtree: true }), ...noticesArea().getAnimations()];
-  }
-
-  // 境目をまたいだときに止めた動きを、戻すまで待つ(戻すのは2回描画した後。余裕をみて、その倍)
-  async function nextFrames() {
-    await nextFrame();
-    await nextFrame();
-  }
-
-  it.each([
-    ["広い画面から狭い画面", WIDE, NARROW],
-    ["狭い画面から広い画面", NARROW, WIDE],
-  ])(
-    "%sになっても、サイドバーも知らせも動かさない(開け閉めしたのではないため)",
-    async (_, from, to) => {
-      await setViewport(from);
-      await show();
-      await expect.element(menuButton).toBeVisible();
-      await nextFrames();
-      await setViewport(to);
-      await new Promise(requestAnimationFrame);
-      expect(slides()).toEqual([]);
-    },
-  );
-
-  it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
-    await normalSpeedAnimations();
-    await setViewport(WIDE);
-    await show();
-    await setViewport(NARROW);
-    await nextFrames();
-    await startSlide();
-    expect(slides()).not.toEqual([]);
-  });
-
   describe("選んでいた所が見えなくなったら、見えている方のメニューのボタンを選ぶ(選択をページの頭に落とさない)", () => {
     it.each([
       ["広い画面から狭い画面", WIDE, NARROW],

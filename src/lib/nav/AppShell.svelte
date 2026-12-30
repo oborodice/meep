@@ -65,25 +65,11 @@
 
   // 狭い画面と広い画面の境目。Tailwind の md と同じ値(ブラウザの文字の大きさに合わせて動く rem)にする。px で書くと、
   // 文字の大きさが 16px でないときに md: の並びと食い違い、メニューを重ねて出しているのに、後ろの中身を止めない幅ができる。
-  // 窓の幅や画面の向きを変えて境目をまたいだ瞬間だけ、
-  // サイドバーまわりの動きを止める(crossing)。止めないと、狭い画面になるときは一瞬画面が暗くなってサイドバーが滑って消え、
-  // 広い画面になるときはサイドバーが滑って出る。利用者が開け閉めしたのではないのに、勝手に動くため。
-  // 動きが始まるのは、印を付けた次の描画なので、2回描画した後に外す。
-  // 外す前にまたいだら(すぐに向きを戻した等)、前の外す予定は取りやめ、またいだ所から数え直す(早く外れて動かないように)
   const wide = new MediaQuery("min-width: 48rem");
-  let crossing = $state(false);
-  let wasWide = wide.current;
   $effect(() => {
-    if (wide.current === wasWide) return;
-    wasWide = wide.current;
-    crossing = true;
     // 広い画面では引き出しを使わない。開いたままにすると、狭い画面に戻したときに勝手に引き出され、中身も操作できなくなる。
     // 閉じたときに三本線のボタンへ戻す決まり(下)は、広い画面では隠れたボタンを選ぶことになるため、動かさない
     if (wide.current) drawerOpen = wasDrawerOpen = false;
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => (crossing = false));
-    });
-    return () => cancelAnimationFrame(frame);
   });
 
   // 三本線のボタンを選ぶ。上の列にあるため、見出しと同じく、一覧を動かさない(lost-focus.ts の focusFirst)
@@ -283,7 +269,6 @@
        動き方も、サイドバーのずれ(daisyUI)と同じ CSS の ease-out にする(Tailwind の ease-out は別の曲線で、途中で端がずれるため)。
        daisyUI の「開いておくのをやめる」形では閉じない。暗い幕を出したまま滑らせて隠すため、
        閉じた一瞬だけ中身が暗くなり、光ったように見えた。
-       境目をまたいだ瞬間は、中のものも含めて動きを止める(上の crossing)。
        中身より前に置く(Tab・読み上げで、左に並べたサイドバーを先にたどるように。並ぶ位置は daisyUI が列を決めていて、変わらない) -->
   <div
     bind:this={drawerSide}
@@ -292,7 +277,6 @@
       "drawer-side md:motion-safe:transition-[width,visibility] md:motion-safe:delay-0",
       SLIDE,
       sidebarOpen ? "md:w-sidebar" : "md:invisible md:w-0 md:[&>nav]:-translate-x-full",
-      { "transition-none! **:transition-none!": crossing },
     ]}
     style:top={headerBottom}
     style:height={belowHeader}
@@ -325,7 +309,6 @@
     "pointer-events-none fixed inset-x-0 bottom-0 md:motion-safe:transition-[left]",
     SLIDE,
     sidebarOpen && "md:left-sidebar",
-    { "transition-none!": crossing },
   ]}
   style:top={headerBottom}
   style:--below-header={belowHeader}
