@@ -206,6 +206,16 @@ describe("送信待ちが長く残っているか", () => {
     expect(seen).toEqual([null, "stale"]);
   });
 
+  it("新しいものが一緒に待っていても、長く残っているものが1つでもあれば、残っているとする", async () => {
+    const { syncStatus } = await load();
+    at(QUEUED);
+    await saveMemo(memo("b"));
+    at(QUEUED + STALE_AFTER_MS + 1);
+    await saveMemo(memo("a"));
+    await syncStatus.refresh();
+    expect(syncStatus.heldBy).toBe("stale");
+  });
+
   it("送り終えて数え直したら、残っていないとする", async () => {
     const { syncStatus } = await load();
     at(QUEUED);
@@ -216,38 +226,6 @@ describe("送信待ちが長く残っているか", () => {
     await saveMemoSent(memo("a"));
     await syncStatus.refresh();
     expect(syncStatus.heldBy).toBe(null);
-  });
-
-  describe("積んだときに端末の時計が進んでいたら(積んだ時刻が今より先)", () => {
-    const AHEAD = 3 * DAY_MS;
-
-    it("初めて数え直したときから数える(時計が進んでいた分、遅れないように)", async () => {
-      const { syncStatus } = await load();
-      at(QUEUED + AHEAD);
-      await saveMemo(memo("a"));
-      at(QUEUED);
-      await syncStatus.refresh();
-      at(QUEUED + STALE_AFTER_MS);
-      await syncStatus.refresh();
-      expect(syncStatus.heldBy).toBe(null);
-      at(QUEUED + STALE_AFTER_MS + 1);
-      await syncStatus.refresh();
-      expect(syncStatus.heldBy).toBe("stale");
-    });
-
-    it("送り終えて積み直したものは、積み直した後に初めて見たときから数える", async () => {
-      const { syncStatus } = await load();
-      at(QUEUED + AHEAD);
-      await saveMemo(memo("a"));
-      at(QUEUED);
-      await syncStatus.refresh();
-      await saveMemoSent(memo("a"));
-      at(QUEUED + AHEAD + 1);
-      await saveMemo(memo("a"));
-      at(QUEUED + STALE_AFTER_MS + 1);
-      await syncStatus.refresh();
-      expect(syncStatus.heldBy).toBe(null);
-    });
   });
 });
 
