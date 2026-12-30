@@ -68,6 +68,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [COMPONENTS, STATES],
         lines: /LiveRegion|announce|ErrorLine|aria-(?:live|busy|disabled)|role="(?:alert|status)"/i,
       },
+      // 押した結果を伝え忘れたボタンは、上の語を1つも持たない
+      { paths: [COMPONENTS], lines: /\bonclick\b/, items: ["M4"] },
     ],
     "Forms and mistakes": [
       {

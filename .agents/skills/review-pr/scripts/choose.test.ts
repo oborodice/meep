@@ -147,6 +147,13 @@ describe("groupsFor", () => {
     ],
     ["キーを受け取る行", "src/lib/ui/New.svelte", "{onkeydown}", "bugs: Features that meet", "B25"],
     [
+      "押すもの",
+      "src/lib/ui/New.svelte",
+      "<button {onclick}>",
+      "accessibility: What is announced",
+      "M4",
+    ],
+    [
       "文字を打つ場所の動き",
       "src/lib/memos/MemoForm.svelte",
       "() => {}",
