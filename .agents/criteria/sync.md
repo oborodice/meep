@@ -27,7 +27,7 @@ Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/
 - **N7**: A request that never gets an answer is given up and frees what it holds. A slow line that needs longer than the limit still gets through in the end, or the person learns that it doesn't: 2 MB of image, and a page of memos on a new device.
 - **N8**: Receiving that fails at any step (categories in, memos not; received, not stored) is taken up again without a gap.
 - **N9**: An image that can't be loaded now is shown as missing, and appears by itself later.
-- **N10**: When a device's sign-in has ended (401), nothing written is lost: text being typed, waiting saves and the outbox are still there after signing in again, and are sent. The same with a sign-out that fails, or that finds something unsent.
+- **N10**: When a device's sign-in has ended (401), nothing written is lost: text being typed, waiting saves and the outbox are still there after signing in again, and are sent. The same with a sign-out that fails, or that finds something unsent. The exception is a 401 after a sign-out was begun, while no later answer has shown that it didn't happen: it deletes everything, as [ARCHITECTURE.md](../../docs/ARCHITECTURE.md#client-data-and-sync) says.
 
 ## Sent twice or late
 
@@ -39,7 +39,7 @@ The answer lost, the same change from two places, or a request that arrives afte
 - **R4**: Whatever else in this list happens between the two tries, the second one is still taken for the same change. And a request that the device has given up may still arrive, after later ones: work out for each operation what it does then.
 - **R5**: What an answer asks the device to do (send an image again) still gets done when that answer is lost, and ends when it can't be done.
 - **R6**: Receiving the same change twice, or an older answer after a newer one, changes nothing on the device.
-- **R7**: When the answer to signing in or out is lost, the person can go on: no memo is lost, and the app doesn't stay in a state that neither side agrees on.
+- **R7**: When the answer to signing in or out is lost, the person can go on: no memo is lost, except as N10 says, and the app doesn't stay in a state that neither side agrees on.
 
 ## Closed halfway
 
@@ -62,7 +62,7 @@ Two tabs of one device share the storage, the locks and the sign-in, but each ha
 - **T4**: One tab at a time sends, and one receives on the timer. Another takes over when that one is closed, hidden, outdated or signed out.
 - **T5**: A message that comes while a tab is still loading, twice, in another order, or about something that has changed again leaves the tab showing what is stored. Tabs are told only after the write has succeeded.
 - **T6**: Signing out in one tab while another is typing, waiting to save, sending, receiving or can't save: nothing written before the count goes without the question, the question counts right, and nothing is written back afterwards. Go through what each step does when the other tab acts just before and just after it.
-- **T7**: A sign-in that ended is found by one tab first. The others, and signing in again in any of them, lead every tab back to work without losing what was typed.
+- **T7**: A sign-in that ended is found by one tab first. The others, and signing in again in any of them, lead every tab back to work without losing what was typed, except as N10 says.
 
 ## Another device
 
