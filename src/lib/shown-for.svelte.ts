@@ -1,6 +1,6 @@
 import { dialogOpen, onDialogsClosed } from "./ui/open-dialogs";
 
-// 知らせを出しておく時間(同期の結果・操作の結果・読み上げる画面の名前)
+// 知らせを出しておく時間(同期の結果・操作の結果・読み上げる画面の名前・変わった確かめの文言)
 export const NOTICE_SHOWN_MS = 3_000;
 
 // しばらく出してから消すもの(操作の結果・同期の結果等)。

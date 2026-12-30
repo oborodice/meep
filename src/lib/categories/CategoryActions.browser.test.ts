@@ -56,6 +56,40 @@ it("鉛筆を押すと、名前を変えたいと行に知らせる(行が、そ
 });
 
 describe("削除", () => {
+  // 確かめの画面の名前(= 確かめる文言)。中のメモがどうなるか(contents)だけが変わる
+  const question = (contents: string) =>
+    page.getByRole("dialog", {
+      name: `「買い物」を削除します。${contents}カテゴリは元に戻せません。`,
+    });
+
+  it.each([
+    ["1件も届いていなくても", []],
+    ["一部が届いていても", [memo("a", "a", { categoryId: "c1" })]],
+  ])(
+    "サーバのメモを一度も受け取り終えていない間は、%s、数も、ないことも伝えない(届いていないメモも、サーバでゴミ箱に移るため)",
+    async (_, list) => {
+      Object.assign(fakeMemos, { received: false, list });
+      await askRemoveButton.click();
+      await expect.element(question("中のメモはゴミ箱に移動します。")).toBeVisible();
+    },
+  );
+
+  it("端末から読み終えていない間も、数も、ないことも伝えない", async () => {
+    fakeMemos.loaded = false;
+    await askRemoveButton.click();
+    await expect.element(question("中のメモはゴミ箱に移動します。")).toBeVisible();
+  });
+
+  it("確かめている間に、受け取り終えた・メモが届いたら、今の数を伝える(届いたメモも、ゴミ箱に移るため)", async () => {
+    fakeMemos.received = false;
+    await askRemoveButton.click();
+    await expect.element(question("中のメモはゴミ箱に移動します。")).toBeVisible();
+    fakeMemos.received = true;
+    await expect.element(question("中のメモはありません。")).toBeVisible();
+    fakeMemos.list = [memo("a", "a", { categoryId: "c1" })];
+    await expect.element(question("中のメモ1件はゴミ箱に移動します。")).toBeVisible();
+  });
+
   it("中のメモの数を添えて、ゴミ箱に移ることと、カテゴリは元に戻せないことを伝える", async () => {
     fakeMemos.list = [
       memo("a", "a", { categoryId: "c1" }),
@@ -63,24 +97,12 @@ describe("削除", () => {
       memo("c", "c", { categoryId: "c1" }),
     ];
     await askRemoveButton.click();
-    await expect
-      .element(
-        page.getByRole("dialog", {
-          name: "「買い物」を削除します。中のメモ2件はゴミ箱に移動します。カテゴリは元に戻せません。",
-        }),
-      )
-      .toBeVisible();
+    await expect.element(question("中のメモ2件はゴミ箱に移動します。")).toBeVisible();
   });
 
   it("中にメモがなければ、ないことと、カテゴリは元に戻せないことを伝える", async () => {
     await askRemoveButton.click();
-    await expect
-      .element(
-        page.getByRole("dialog", {
-          name: "「買い物」を削除します。中のメモはありません。カテゴリは元に戻せません。",
-        }),
-      )
-      .toBeVisible();
+    await expect.element(question("中のメモはありません。")).toBeVisible();
   });
 
   it("開いたときは「キャンセル」を選んでおく(うっかり消さないように)", async () => {
