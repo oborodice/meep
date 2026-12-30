@@ -197,7 +197,12 @@ If you have already set the database back without the first steps, compare each 
 
 If you deleted the D1 database by mistake, don't run `npm run deploy`, which would create an empty one. Within 7 days, `npx cf d1 undelete <database-id>` brings it back with its memos; answer Yes when it asks.
 
-If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. Sign in on each device and copy out the memos you want to keep: the devices' copies are all that is left, and signing out deletes them. Then sign out from the menu and sign in once more.
+If you ever delete the D1 database and create it again, its memos are gone and every device is signed out. The devices' copies are all that is left, and signing out deletes them. The images are still in the R2 bucket, but the daily job deletes them after 7 days if no memo on the server has them. So follow these steps within 7 days:
 
-- When you sign out, the app says that the memos stay on the server; here they don't.
+1. Sign in on every device before you send anything. This sends the changes that a device hadn't sent yet.
+2. Send every memo and category that you want to keep, each from the device that has its newest version. To send a memo, add a space at its end: its images go with it. To send one that is in the trash, take it out. To send a category, change its name, then change it back.
+3. Sign in to Meep in a private window, which shows what the server has, and check that nothing is missing or older there than on your devices. If a memo lacks images there that a device still has, add any image to it on that device and remove it again, which sends them.
+4. On every device, sign out from the menu and sign in again.
+
+- When you sign out, the app says that the memos stay on the server; here only those that you sent do.
 - Signing out clears the device's copy of the memos, along with how far it has synced. Without that, the device keeps asking only for changes newer than what it already has, so it stops receiving changes without noticing.
