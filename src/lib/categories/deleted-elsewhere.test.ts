@@ -21,7 +21,7 @@ it("移ったことは、書いている途中でなくても伝わり、1度だ
 });
 
 it("受け取られないまま、書いている途中でない次が来たら、前の所は渡さない", () => {
-  leaveDeletedCategory("text");
+  leaveDeletedCategory("button");
   leaveDeletedCategory();
   expect(takeFormFocus()).toBeUndefined();
 });

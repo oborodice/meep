@@ -93,8 +93,13 @@
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
   // 前の書く欄を選んでいたなら、端末によらず書く欄を選ぶ(書いていた所に戻す。deleted-elsewhere.ts)
   onMount(() => {
-    if (carriedFocus) bodyOrPicker(input, carriedFocus === "text")?.focus();
-    else if (focusOnOpen && hasFinePointer()) input.focus();
+    if (carriedFocus === "button") bodyOrPicker(input, false)?.focus();
+    else if (carriedFocus) {
+      // 選ぶ前に、前と同じ所にカーソルを置く(先に選ぶと、ブラウザが本文の終わりまでスクロールするため)
+      const { selectionStart, selectionEnd, selectionDirection } = carriedFocus;
+      input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+      input.focus();
+    } else if (focusOnOpen && hasFinePointer()) input.focus();
   });
 
   // 書いている途中なら、移った先でもこの書きかけを出すようにし、選んでいる所を返す(見ていたカテゴリが消されて移るときに渡す。CategoryPage.svelte)。
@@ -105,7 +110,9 @@
     if (draft.blank || !form.contains(active)) return undefined;
     // 移った先に、もっと後に書いたほかの書きかけがあっても、こちらを出す(続けて打ったものが、ほかの書きかけに入らないように)
     draft.updatedAt = Date.now();
-    return active === input ? "text" : "button";
+    if (active !== input) return "button";
+    const { selectionStart, selectionEnd, selectionDirection } = input;
+    return { selectionStart, selectionEnd, selectionDirection };
   }
 
   onDestroy(() => {

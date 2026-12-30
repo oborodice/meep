@@ -10,6 +10,7 @@ import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { imageFile, nameOf, png, resizeByName, resized } from "../../test/images";
+import { nextFrame } from "../../test/frame";
 import { quietPeriod, REAL_RESIZE_WAIT } from "../../test/wait";
 import { overlaps } from "../../test/overlaps";
 import { spacing } from "../../test/spacing";
@@ -775,8 +776,8 @@ describe("書いている途中で選んでいる所", () => {
     vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
     const { component } = await render(MemoForm, { categoryId: "c1" });
     await userEvent.upload(fileInput, [await png("a")]);
-    (textarea() as HTMLElement).focus();
-    expect(component.handOverFocus()).toBe("text");
+    textarea().focus();
+    expect(component.handOverFocus()).toMatchObject({ selectionStart: 0, selectionEnd: 0 });
   });
 
   it("書く欄を選んでいなければ、ないと答える", async () => {
@@ -803,11 +804,54 @@ describe("書いている途中で選んでいる所", () => {
     expect(takeFormFocus()).toBeUndefined();
   });
 
+  it.each([
+    ["カーソルの位置", 2, 2, "none"],
+    ["選んでいた範囲", 1, 3, "forward"],
+    ["後ろから選んでいた範囲", 1, 3, "backward"],
+  ] as const)(
+    "%sを、移った先の書く欄でもそのままにする(続けて打ったものが、同じ所に入るように)",
+    async (_, start, end, direction) => {
+      const draft = new Draft("c1");
+      draft.body = "書きかけ";
+      fakeDrafts.open.mockReturnValue(draft);
+      const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+      textarea().focus();
+      textarea().setSelectionRange(start, end, direction);
+      // ブラウザによっては、向きのない選択を forward と答える
+      const { selectionDirection } = textarea();
+      leaveDeletedCategory(component.handOverFocus());
+      unmount();
+      await render(MemoForm, { focusOnOpen: false });
+      await expect.element(input).toHaveFocus();
+      expect([
+        textarea().selectionStart,
+        textarea().selectionEnd,
+        textarea().selectionDirection,
+      ]).toEqual([start, end, selectionDirection]);
+    },
+  );
+
+  it("長い本文の頭を書いていたなら、移った先でも、本文の終わりまでスクロールしない", async () => {
+    const draft = new Draft("c1");
+    draft.body = "行\n".repeat(100);
+    fakeDrafts.open.mockReturnValue(draft);
+    const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+    textarea().focus();
+    textarea().setSelectionRange(1, 1);
+    leaveDeletedCategory(component.handOverFocus());
+    unmount();
+    await render(MemoForm, { focusOnOpen: false });
+    await expect.element(input).toHaveFocus();
+    await nextFrame();
+    expect(textarea().offsetHeight).toBeGreaterThan(innerHeight);
+    expect(scrollY).toBe(0);
+  });
+
   it("カテゴリの書く欄は、受け取らない(全てのメモに移ったときだけ続ける)", async () => {
-    leaveDeletedCategory("text");
+    leaveDeletedCategory("button");
     await render(MemoForm, { categoryId: "c2", focusOnOpen: false });
-    await expect.element(input).not.toHaveFocus();
-    expect(takeFormFocus()).toBe("text");
+    await expect.element(attachButton).not.toHaveFocus();
+    expect(takeFormFocus()).toBe("button");
   });
 });
 

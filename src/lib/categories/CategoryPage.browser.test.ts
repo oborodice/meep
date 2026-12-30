@@ -133,9 +133,14 @@ describe("開いている間にほかで消されたら、移った先に伝え�
     allowFocusLoss();
     await render(CategoryPage, { id: "c1" });
     await memoInput.fill("書きかけ");
+    (memoInput.element() as HTMLTextAreaElement).setSelectionRange(1, 3, "backward");
     fakeCategories.list = [];
     await expect.element(memoInput).not.toBeInTheDocument();
-    expect(takeFormFocus()).toBe("text");
+    expect(takeFormFocus()).toEqual({
+      selectionStart: 1,
+      selectionEnd: 3,
+      selectionDirection: "backward",
+    });
     expect(takeMoved()).toBe(true);
   });
 
