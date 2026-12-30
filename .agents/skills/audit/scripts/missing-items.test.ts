@@ -1,8 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { main } from "./missing-items.ts";
 
-const CHECKLIST = `# Checklist
+const CRITERIA = `# Security
 
 Read \`worker/\`.
 
@@ -10,6 +11,8 @@ Read \`worker/\`.
 - **6.1.10**: Another.
 - **M1** (Top 10): What a token can do.
 `;
+// 場所が違えば、報告の中身が返り、数が合わない
+const CRITERIA_FILE = fileURLToPath(new URL("../../../criteria/security.md", import.meta.url));
 const REPORT = `# Report
 
 ### Something is wrong
@@ -30,9 +33,9 @@ const REPORT = `# Report
 `;
 
 const files =
-  (report: string, checklist = CHECKLIST) =>
+  (report: string, criteria = CRITERIA) =>
   (path: string) =>
-    path.endsWith("/audit-security/checklist.md") ? checklist : report;
+    path === CRITERIA_FILE ? criteria : report;
 const run = (...texts: Parameters<typeof files>) =>
   main(["security", "report.md"], files(...texts));
 
@@ -54,10 +57,10 @@ it("「Items」が最後の見出しでも、終わりの行まで読み、全�
 });
 
 it.each([
-  ["報告に「Items」の見出しがなければ", "# Report\n\n- **M1**: ok", CHECKLIST, '"## Items"'],
-  ["チェックリストに番号のない項目があれば", REPORT, "- No number.", "- No number."],
-])("%s、理由を出して 1 で終わる", (_, report, checklist, reason) => {
-  expect(run(report, checklist)).toBe(1);
+  ["報告に「Items」の見出しがなければ", "# Report\n\n- **M1**: ok", CRITERIA, '"## Items"'],
+  ["基準に番号のない項目があれば", REPORT, "- No number.", "- No number."],
+])("%s、理由を出して 1 で終わる", (_, report, criteria, reason) => {
+  expect(run(report, criteria)).toBe(1);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining(reason));
   expect(console.log).not.toHaveBeenCalled();
 });

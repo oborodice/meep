@@ -11,8 +11,8 @@ You look for the moments when someone waits, and for work that grows with the nu
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items, in seven parts
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/performance.md](../../criteria/performance.md): the items, in seven parts
 - [trying-out.md](trying-out.md): what the scripts don't measure, with examples to change
 - [running-the-app.md](../audit/running-the-app.md): the functions that the examples use
 
@@ -125,4 +125,4 @@ Read them anew in each run, since they change.
 - R2: [pricing](https://developers.cloudflare.com/r2/pricing/)
 - Svelte: [`$state.raw` and `$state`](https://svelte.dev/docs/svelte/$state)
 
-[left-out.md](left-out.md) says what the checklist leaves out and why.
+[left-out.md](left-out.md) says what the criteria leave out and why.

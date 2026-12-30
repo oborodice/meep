@@ -1,6 +1,6 @@
 ---
 name: audit-refactoring
-description: Audit Meep's code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code) and for special cases that aren't worth their code, against a checklist drawn from docs/REVIEWING.md, docs/CODE.md and Svelte's best practices, and report findings that show what the code costs. Only a person starts it, or the audit skill.
+description: Audit Meep's code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code) and for special cases that aren't worth their code, against criteria drawn from docs/REVIEWING.md, docs/CODE.md and Svelte's best practices, and report findings that show what the code costs. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for code inside one file or component that works, but costs whoever cha
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/refactoring.md](../../criteria/refactoring.md): the items
 - [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md, and [CODE.md](../../../docs/CODE.md): the project's rules
 
 ## What you cover
@@ -101,7 +101,7 @@ These look up what is the same in every audit, and change nothing. What they pri
 
 ## The references
 
-- [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md is the main one: every point of it is in the checklist or in [left-out.md](left-out.md). [CODE.md](../../../docs/CODE.md) gives the rules for comments, conventions and scripts.
+- [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md is the main one: every point of it is in the criteria or in [left-out.md](left-out.md). [CODE.md](../../../docs/CODE.md) gives the rules for comments, conventions and scripts.
 - [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one makes a component harder to change.
 - [Fowler's catalog](https://refactoring.com/catalog/), only for the names of fixes. That a refactoring exists for some code is no reason to do it.
-- The numbers are the checklist's own.
+- The numbers are the criteria's own.

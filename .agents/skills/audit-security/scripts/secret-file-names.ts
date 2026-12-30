@@ -1,4 +1,4 @@
-// 公開してある履歴に、秘密の値を置くファイルが一度でも入ったかを、名前だけで探す。中身は読まない(checklist.md の 13.3.1)
+// 公開してある履歴に、秘密の値を置くファイルが一度でも入ったかを、名前だけで探す。中身は読まない(.agents/criteria/security.md の 13.3.1)
 import { basename } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";

@@ -1,12 +1,12 @@
-# Tests checklist
+# Tests
 
-Each item names what to look at, and what is right. What breaks it is a finding only when it is shown as [What counts as a finding](SKILL.md#what-counts-as-a-finding) says. The brackets give what a group comes from.
+Each item names what to look at, and what is right. What breaks it is a finding only when it is shown as [What counts as a finding](../skills/audit-tests/SKILL.md#what-counts-as-a-finding) says. The brackets give what a group comes from.
 
 ## What runs
 
-[[Test levels](../../../docs/TESTING.md#test-levels) and [Any test](../../../docs/TESTING.md#any-test) in TESTING.md, [Tests and checks](../../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
+[[Test levels](../../docs/TESTING.md#test-levels) and [Any test](../../docs/TESTING.md#any-test) in TESTING.md, [Tests and checks](../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
 
-- **T1**: CI runs every test, on every pull request and every push to `main`. The number of test files that [`ci-history.ts`](scripts/ci-history.ts) prints for the last run on `main` is what `git ls-tree -r --name-only <its commit>` lists with `.test.ts` at the end, and nothing in `ci.yml` narrows it: a filter of paths or branches, a condition, a flag, an exit code that is ignored.
+- **T1**: CI runs every test, on every pull request and every push to `main`. The number of test files that [`ci-history.ts`](../skills/audit-tests/scripts/ci-history.ts) prints for the last run on `main` is what `git ls-tree -r --name-only <its commit>` lists with `.test.ts` at the end, and nothing in `ci.yml` narrows it: a filter of paths or branches, a condition, a flag, an exit code that is ignored.
 - **T2**: Each command that CONTRIBUTING.md asks for before a pull request and each job of `lefthook.yml` is also a step of CI. A change that skipped the hook meets the same checks.
 - **T3**: Each step of the job `static` fails for the mistake it is there for. Make one for each, run the step's command as it stands in `ci.yml`, and put it back: a fixup commit on a branch that `git merge --no-ff` brought in, wrong formatting, a type error in each folder that has a `tsconfig.json`, a Svelte warning, a column without its migration, a change to a released migration, an invalid `openapi.yml`, a workflow with a wrong expression, a build that can't resolve an import, a button renamed in the app but not in the tools that the audits share.
 - **T4**: `main` accepts a pull request only when every job of `ci.yml` that checks something has passed: `gh api "repos/{owner}/{repo}/rules/branches/main"` names them all.
@@ -19,11 +19,11 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## Unsteady and slow
 
-[[Any test](../../../docs/TESTING.md#any-test) and [Other checks](../../../docs/TESTING.md#other-checks) in TESTING.md. Printed by [`ci-history.ts`](scripts/ci-history.ts).]
+[[Any test](../../docs/TESTING.md#any-test) and [Other checks](../../docs/TESTING.md#other-checks) in TESTING.md. Printed by [`ci-history.ts`](../skills/audit-tests/scripts/ci-history.ts).]
 
 - **T11**: No test failed and passed at the same commit. For each that is printed, look at whether the test or its code changed since (`git log -- <file>`). If not, make the failure happen, slowing the CPU as "Other checks" describes, and name what the test doesn't wait for.
 - **T12**: No test failed in runs whose branch touched neither it nor what it covers. Compare them for the other failures, which are printed with the run and its branch.
-- **T13**: Every fixed wait that [`test-spots.ts`](scripts/test-spots.ts) prints is there because the length itself matters, or belongs to a helper that says why.
+- **T13**: Every fixed wait that [`test-spots.ts`](../skills/audit-tests/scripts/test-spots.ts) prints is there because the length itself matters, or belongs to a helper that says why.
 - **T14**: A test that something does not happen would notice if it did. For each with a timer, a request or a notice in it, make the thing happen a moment later than usual: the test still fails.
 - **T15**: The order makes no difference: `npx vitest run --sequence.shuffle.tests --sequence.seed=<number>` passes with three seeds, for each project. In a file whose comments say that the order matters, a failure counts only when a likely change, not a test added at its end, runs into it.
 - **T16**: No result depends on the date or on how fast the machine is: look for `Date.now()`, `new Date()` and `performance.now()` in the tests, and ask what they give at midnight, at the end of a month and on the day the clocks change.
@@ -32,7 +32,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## Fakes
 
-[[What to fake](../../../docs/TESTING.md#what-to-fake) in TESTING.md. `src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`.]
+[[What to fake](../../docs/TESTING.md#what-to-fake) in TESTING.md. `src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`.]
 
 - **T19**: Each module that `test-spots.ts` prints as replaced is one of the boundaries that "Any test" lists. For any other, break the call to it in the code: a test fails.
 - **T20**: Each stand-in for a store in `src/test/` starts in a state that the real one can have, tells the screen about the same changes, and its functions return what the real ones do. Compare them member by member. Where a comment says that something isn't covered, the test it points at covers it.
@@ -46,7 +46,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## Passing for the wrong reason
 
-[[Any test](../../../docs/TESTING.md#any-test), the last list of [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md. The places are printed by [`test-spots.ts`](scripts/test-spots.ts).]
+[[Any test](../../docs/TESTING.md#any-test), the last list of [Tests](../../docs/REVIEWING.md#tests) in REVIEWING.md. The places are printed by [`test-spots.ts`](../skills/audit-tests/scripts/test-spots.ts).]
 
 - **T28**: Each test that is printed as having no assertion fails when what it names is broken: through a helper, a wait or a throw.
 - **T29**: A check inside a condition or a loop always runs: the list is never empty, and each branch is taken by a row of the test.
@@ -61,22 +61,22 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **T38**: Compare the lists that `break-check.ts` printed: for each pair of tests that always fails together, look for a break that only one catches.
 - **T39**: Each guard that a test switches off (a focus that may fall, a silenced warning, a type error let through) is still needed: take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need. The reason beside it holds.
 - **T40**: Every test is about something the app still does. Search the names for what `src/`, `worker/` and `docs/` no longer know.
-- **T41**: Each file that [`untested-files.ts`](scripts/untested-files.ts) prints decides nothing: one that decides something has a test file of its own, as "Any test" asks. Break each condition in it, to see what the tests that import it let through.
+- **T41**: Each file that [`untested-files.ts`](../skills/audit-tests/scripts/untested-files.ts) prints decides nothing: one that decides something has a test file of its own, as "Any test" asks. Break each condition in it, to see what the tests that import it let through.
 - **T42**: Each helper in the `test/` folders is right by reading, is used, and does what its comment says. One that decides something has a test that would fail without it.
 
 ## How they are written
 
-[TESTING.md, and the lists [Tests](../../../docs/REVIEWING.md#tests) and [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md.]
+[TESTING.md, and the lists [Tests](../../docs/REVIEWING.md#tests) and [Code](../../docs/REVIEWING.md#code) in REVIEWING.md.]
 
-- **T91**: Hold each test against every rule of TESTING.md for its kind, and against those two lists, also where no other item asks for them. Look above all at these: it is at the lowest level that can show the behavior, it uses the helpers in the `test/` folders and the code's constants instead of its own, and its name and comments are as [Language](../../../docs/CODE.md#language) and [Comments](../../../docs/CODE.md#comments) say.
+- **T91**: Hold each test against every rule of TESTING.md for its kind, and against those two lists, also where no other item asks for them. Look above all at these: it is at the lowest level that can show the behavior, it uses the helpers in the `test/` folders and the code's constants instead of its own, and its name and comments are as [Language](../../docs/CODE.md#language) and [Comments](../../docs/CODE.md#comments) say.
 
 ## What a break must not get past
 
-For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-the-code) says. Right is: a test, the type check or the lint fails for every one that a person would notice. The words after the files say which promises to break first.
+For each item, choose and try breaks as [Breaking the code](../skills/audit-tests/SKILL.md#breaking-the-code) says. Right is: a test, the type check or the lint fails for every one that a person would notice. The words after the files say which promises to break first.
 
 ### What a device keeps and sends
 
-[[Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync), the [hard rules](../../../AGENTS.md#hard-rules).]
+[[Client data and sync](../../docs/ARCHITECTURE.md#client-data-and-sync), the [hard rules](../../AGENTS.md#hard-rules).]
 
 - **T43**: `shared/send.ts`: the order of sending, one sender at a time, what each answer does to the queued change, images that are asked for again.
 - **T44**: `shared/db/`, writing: each change and its place in the outbox are one transaction, and a write that fails leaves neither.
@@ -94,7 +94,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 
 ### The Worker
 
-[[Server](../../../docs/ARCHITECTURE.md#server), `/api/v1` in the [hard rules](../../../AGENTS.md#hard-rules).]
+[[Server](../../docs/ARCHITECTURE.md#server), `/api/v1` in the [hard rules](../../AGENTS.md#hard-rules).]
 
 - **T56**: `worker/synced.ts` and `worker/seq.ts`: a request that comes twice, one that another device's change came before, and the number that every write raises together with the change.
 - **T57**: `worker/app/memos.ts`, `worker/app/categories.ts` and `worker/app/changes.ts`: each field that is written, kept or refused, what a deletion empties, and what a device asks for since a number.
@@ -110,7 +110,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 
 ### What the app shows
 
-[[Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility) and the rest of UI.md. The markup counts as code: conditions, attributes and handlers.]
+[[Interaction and accessibility](../../docs/UI.md#interaction-and-accessibility) and the rest of UI.md. The markup counts as code: conditions, attributes and handlers.]
 
 - **T67**: `src/App.svelte`, `src/start.ts` and `src/main.ts`: each part that is shown, when, and what it is handed. Take out each component and each prop once.
 - **T68**: `src/lib/memos/MemoForm.svelte` and `src/lib/ui/TooLongAlert.svelte`: when a memo is added, what stays in the composer, the shortcuts, the limit. `drafts.svelte.ts`: what is kept over other screens and reloads, taking over what a closed tab left, two tabs, a deleted category.
@@ -130,7 +130,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 
 ### The build and the scripts
 
-[[Scripts](../../../docs/CODE.md#scripts), [Settings](../../../docs/ARCHITECTURE.md#settings).]
+[[Scripts](../../docs/CODE.md#scripts), [Settings](../../docs/ARCHITECTURE.md#settings).]
 
 - **T82**: `vite/`, `vite.config.ts` and `cloudflare.config.ts`: the settings of a self-hoster in every place that uses them, the name of the build, the licenses, each binding and each scheduled time.
 - **T83**: `scripts/deploy.ts` and `scripts/update.ts`: each command that fails stops what comes after it, in the right order, with an exit code that says so.
@@ -141,7 +141,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 
 ### Everywhere
 
-[The points of [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md that cut across the files.]
+[The points of [Tests](../../docs/REVIEWING.md#tests) in REVIEWING.md that cut across the files.]
 
 - **T88**: Every limit, on the limit and one over it: search `shared/`, `src/`, `sw/` and `worker/` for constants named `MAX_`, `MIN_`, `…_LIMIT`, `STEP` and `…_MS`, and move each comparison that uses one.
 - **T89**: Every `catch`, `.catch(` and `finally` in `src/`, `shared/`, `sw/` and `worker/`: empty those that the items above left out.

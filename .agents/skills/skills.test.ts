@@ -43,9 +43,17 @@ it("監査の入口(audit)は、ある専門家を全部挙げている", () => 
   expect(listed.toSorted()).toEqual(specialists.toSorted());
 });
 
-describe.each(specialists)("監査の専門家 %s のチェックリスト", (skill) => {
-  const folder = new URL(`.agents/skills/${skill}/`, root);
-  const items = readFileSync(new URL("checklist.md", folder), "utf8")
+// 書く人もレビューも監査も読む、詳しい決まり。観点ごとに1つのファイル
+const criteria = new URL(".agents/criteria/", root);
+const viewpoints = specialists.map((skill) => skill.replace("audit-", ""));
+
+it("基準は、専門家ごとに1つずつある", () => {
+  expect(readdirSync(criteria).toSorted()).toEqual(viewpoints.map((name) => `${name}.md`));
+});
+
+describe.each(viewpoints)("基準 %s", (viewpoint) => {
+  const path = `${viewpoint}.md`;
+  const items = readFileSync(new URL(path, criteria), "utf8")
     .split("\n")
     .filter((line) => line.startsWith("- "))
     // 番号で始まらない行は、行のまま残し、下で落とす
@@ -57,13 +65,16 @@ describe.each(specialists)("監査の専門家 %s のチェックリスト", (sk
     expect(numbers.filter((number, i) => numbers.indexOf(number) !== i)).toEqual([]);
   });
 
-  it("スキルの文書が挙げる項目は、どれもチェックリストにある", () => {
+  it("基準と、その専門家の文書が挙げる項目は、どれも基準にある", () => {
     const own = new Set(items.flat().filter((number) => /^[A-Z]/.test(number)));
     const letters = new Set([...own].map((number) => number[0]));
-    // D1 と R2 は、Cloudflare のものの名前でもある
-    const mentioned = readdirSync(folder)
+    const folder = new URL(`.agents/skills/audit-${viewpoint}/`, root);
+    const pages = readdirSync(folder)
       .filter((name) => name.endsWith(".md"))
-      .flatMap((name) => readFileSync(new URL(name, folder), "utf8").match(/\b[A-Z]\d+\b/g) ?? [])
+      .map((name) => new URL(name, folder));
+    // D1 と R2 は、Cloudflare のものの名前でもある
+    const mentioned = [new URL(path, criteria), ...pages]
+      .flatMap((page) => readFileSync(page, "utf8").match(/\b[A-Z]\d+\b/g) ?? [])
       .filter((number) => letters.has(number[0] ?? "") && !["D1", "R2"].includes(number));
     expect(mentioned.filter((number) => !own.has(number))).toEqual([]);
   });

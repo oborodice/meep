@@ -1,10 +1,10 @@
-# Operations checklist
+# Operations
 
-Each item names what to look at and what is right. The numbers are Meep's own; the line under each heading says where its items come from, and what to read for that part. [How to go through it](SKILL.md#how-to-go-through-it) says how the parts follow each other.
+Each item names what to look at and what is right. The numbers are Meep's own; the line under each heading says where its items come from, and what to read for that part. [How to go through it](../skills/audit-operations/SKILL.md#how-to-go-through-it) says how the parts follow each other.
 
 ## Part 1: the first deploy
 
-From [Deploy](../../../docs/INSTALL.md#deploy) and [Configuration](../../../docs/INSTALL.md#configuration) in INSTALL.md. Read `scripts/deploy.ts`, `scripts/secrets-file.ts`, `cloudflare.config.ts`, `vite/app-config.ts` and `.dev.vars.example`. Try it with [`rehearse.ts`](SKILL.md#the-scripts), from the latest release and from `next`.
+From [Deploy](../../docs/INSTALL.md#deploy) and [Configuration](../../docs/INSTALL.md#configuration) in INSTALL.md. Read `scripts/deploy.ts`, `scripts/secrets-file.ts`, `cloudflare.config.ts`, `vite/app-config.ts` and `.dev.vars.example`. Try it with [`rehearse.ts`](../skills/audit-operations/SKILL.md#the-scripts), from the latest release and from `next`.
 
 - **K1**: From an empty account, one `npm run deploy` ends with the app deployed, every migration applied and exit code 0.
 - **K2**: Each command that the deploy runs, made to fail (`--fail`): the deploy stops there, exits with an error, and the last lines name the command. Nothing after it ran.
@@ -21,17 +21,17 @@ From [Deploy](../../../docs/INSTALL.md#deploy) and [Configuration](../../../docs
 
 ## Part 2: updates
 
-From [Updating](../../../docs/INSTALL.md#updating) and the [hard rules](../../../AGENTS.md#hard-rules). Read `scripts/update.ts`, `migrations/`, and what [`releases.ts`](SKILL.md#the-scripts) prints. Rehearse from each release that has `npm run update`, to the latest one and to `next`.
+From [Updating](../../docs/INSTALL.md#updating) and the [hard rules](../../AGENTS.md#hard-rules). Read `scripts/update.ts`, `migrations/`, and what [`releases.ts`](../skills/audit-operations/SKILL.md#the-scripts) prints. Rehearse from each release that has `npm run update`, to the latest one and to `next`.
 
 - **K21**: From each of those releases, `npm run update` ends with the new release checked out, deployed and migrated, also when it skips releases in between.
 - **K22**: Each command that the update runs, made to go wrong as in K2 and K3: the message says truthfully which release is checked out and which one is deployed. Compare it with what `rehearse.ts` prints.
 - **K23**: After each stop in K22, doing what the message says, and only that, finishes the update. Stopping by Ctrl-C or a closed terminal between two commands leaves the same states; see what the owner has been shown by then.
 - **K24**: The update refuses before it changes anything when it can't go on: local changes, a tag that doesn't exist, no mise, no network.
 - **K25**: The owner's two files survive every way an update can end, and the new release reads them as the old one did. A new required secret or setting stops the deploy by its name before anything on the account changes.
-- **K26**: Between the migrations and the deploy, and after a deploy that failed, the old Worker works on the new tables: write, edit, trash, sync, and the daily jobs. Try each pair with [`build-release.ts`](trying-out.md#an-old-worker-on-new-tables).
+- **K26**: Between the migrations and the deploy, and after a deploy that failed, the old Worker works on the new tables: write, edit, trash, sync, and the daily jobs. Try each pair with [`build-release.ts`](../skills/audit-operations/trying-out.md#an-old-worker-on-new-tables).
 - **K27**: Going back to the release before is possible, or the owner is told in the release notes that it isn't: `npm run update` to the older release, then the old app on devices that had the new one. Look also at the way back that Cloudflare offers, an earlier version of the Worker, which leaves D1 as it is.
 - **K28**: A migration that fails halfway, by a wrong statement or by a limit: what D1 keeps of it, whether running the update again goes on or gets stuck, and whether the app works until then.
-- **K29**: The migrations since the last release finish within D1's limits (time for a query, rows written in a day, storage) on the [large Meep](SKILL.md#a-large-meep), and memos sent meanwhile aren't lost.
+- **K29**: The migrations since the last release finish within D1's limits (time for a query, rows written in a day, storage) on the [large Meep](../skills/audit-operations/SKILL.md#a-large-meep), and memos sent meanwhile aren't lost.
 - **K30**: Two deploys at once, or an update started again while one still runs, don't apply a migration twice or leave an older Worker deployed without a word.
 - **K31**: A device that was offline during several releases comes back with unsent changes: it reaches the new version by itself or by the button, and the owner needs no step that the release notes don't give. The pairs of versions themselves belong to `audit-sync` (its V items).
 - **K32**: A tool that uses `/api/v1` gets correct answers or a retryable error throughout an update, never wrong data.
@@ -39,7 +39,7 @@ From [Updating](../../../docs/INSTALL.md#updating) and the [hard rules](../../..
 
 ## Part 3: the daily jobs
 
-From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudflare.config.ts`. Read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
+From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudflare.config.ts`. Read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](../skills/audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](../skills/audit-operations/trying-out.md#back-to-an-earlier-database).
 
 - **K41**: The trigger is part of what is deployed, and runs the jobs of the version that is deployed. The build's `worker.config.json` lists it.
 - **K42**: On the large Meep, one run stays within the limits of the free plan for a scheduled run: queries, subrequests, time, memory, and the size of one statement and of a batch.
@@ -53,10 +53,10 @@ From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudfl
 
 ## Part 4: the free plan
 
-From [Platform](../../../docs/ARCHITECTURE.md#platform) and Cloudflare's own pages, which [`limits.ts`](SKILL.md#the-scripts) reads. Read `shared/send.ts`, `shared/api.ts` and `worker/validate.ts` for what follows a refusal. How much a query reads and how to make it cheaper belongs to `audit-performance`; these items ask whether the owner runs into a limit, and what happens then.
+From [Platform](../../docs/ARCHITECTURE.md#platform) and Cloudflare's own pages, which [`limits.ts`](../skills/audit-operations/SKILL.md#the-scripts) reads. Read `shared/send.ts`, `shared/api.ts` and `worker/validate.ts` for what follows a refusal. How much a query reads and how to make it cheaper belongs to `audit-performance`; these items ask whether the owner runs into a limit, and what happens then.
 
 - **K51**: Every limit that `limits.ts` prints for the free plan and that Meep can meet has a place in the code or a reason: make a table of the limit, what in Meep counts towards it, and how much the large Meep uses.
-- **K52**: A normal day on the large Meep stays within the daily limits: requests, rows read and written, R2 operations. Multiply what [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses) counts for each request by how often the app sends it.
+- **K52**: A normal day on the large Meep stays within the daily limits: requests, rows read and written, R2 operations. Multiply what [`usage.ts`](../skills/audit/running-the-app.md#what-a-job-or-a-request-uses) counts for each request by how often the app sends it.
 - **K53**: An unusual day stays within them too, or the owner is told what to expect: a new device signing in, every device after a cleared browser, a thousand memos deleted, a hundred images added.
 - **K54**: The longest request that the app can send (the longest memo, the most images, the most categories) stays within D1's sizes for a row, a statement and its parameters, and within the request size.
 - **K55**: Storage: what D1 and R2 hold for each memo and image, rows that are kept after deleting included, and after how many years of such use a limit comes.
@@ -71,10 +71,10 @@ From [Platform](../../../docs/ARCHITECTURE.md#platform) and Cloudflare's own pag
 
 ## Part 5: what the logs show
 
-From [Logs](../../../docs/INSTALL.md#logs) and "Error responses" in [Server](../../../docs/ARCHITECTURE.md#server). Read `worker/index.ts` and `worker/validate.ts`, and search for `console.` in `worker/`. Make things fail as in [What is logged](trying-out.md#what-is-logged). What the logs must not hold, and whether an attack shows in them, belongs to `audit-security`.
+From [Logs](../../docs/INSTALL.md#logs) and "Error responses" in [Server](../../docs/ARCHITECTURE.md#server). Read `worker/index.ts` and `worker/validate.ts`, and search for `console.` in `worker/`. Make things fail as in [What is logged](../skills/audit-operations/trying-out.md#what-is-logged). What the logs must not hold, and whether an attack shows in them, belongs to `audit-security`.
 
 - **K71**: Each kind of failure on the server (D1 failing, R2 failing, a secret missing, a bug that throws, a refused input) leaves a line, and someone who has only the log can tell from it which part failed and at which request.
-- **K72**: A failed run of the daily jobs shows as failed, and the log says which step failed and why, also when two did. Look with [`recorded.ts`](trying-out.md#what-is-logged): a test prints more than is recorded.
+- **K72**: A failed run of the daily jobs shows as failed, and the log says which step failed and why, also when two did. Look with [`recorded.ts`](../skills/audit-operations/trying-out.md#what-is-logged): a test prints more than is recorded.
 - **K73**: What goes wrong without an exception is there too: a job that skipped something, an answer that Meep refused on purpose and that makes the app stop syncing.
 - **K74**: Normal use logs nothing as an error, so that an error stands out. Use the app for a while against the local server and read its output.
 - **K75**: The logs are switched on by the configuration that is deployed, for requests and for scheduled runs, with no sampling that would lose the one line that counts. Look at the default values of `observability` at the installed `cf`.
@@ -86,7 +86,7 @@ From [Logs](../../../docs/INSTALL.md#logs) and "Error responses" in [Server](../
 
 ## Part 6: getting data back
 
-From [Setting the D1 database back](../../../docs/INSTALL.md#setting-the-d1-database-back) and [Recreating the D1 database](../../../docs/INSTALL.md#recreating-the-d1-database) in INSTALL.md, and D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). For each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in INSTALL.md. Imitate it as in [Back to an earlier database](trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one.
+From [Setting the D1 database back](../../docs/INSTALL.md#setting-the-d1-database-back) and [Recreating the D1 database](../../docs/INSTALL.md#recreating-the-d1-database) in INSTALL.md, and D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). For each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in INSTALL.md. Imitate it as in [Back to an earlier database](../skills/audit-operations/trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one.
 
 - **K91**: The database set back to an earlier time, with devices that have synced since: memos written, changed and deleted after that time, on the server and on each device, right after the next sync.
 - **K92**: The same devices a day of use later, and two that were closed during the restore, one last open before the point it went back to and one after: every new change on one reaches the others, or the steps for the owner see to it. Compare how far a device has synced with the number the server hands out next.
@@ -103,7 +103,7 @@ From [Setting the D1 database back](../../../docs/INSTALL.md#setting-the-d1-data
 
 ## Part 7: releases
 
-From [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md. Read what [`releases.ts`](SKILL.md#the-scripts) prints.
+From [Releasing](../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md. Read what [`releases.ts`](../skills/audit-operations/SKILL.md#the-scripts) prints.
 
 - **K111**: For each release, `package.json`, `package-lock.json` and the tag name the same version, the tag is on `main`, and there is a published release for it.
 - **K112**: INSTALL.md at each tag, and on `main` today, checks out a release that exists. On `main` it is the latest one.
@@ -116,7 +116,7 @@ From [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md. Re
 
 ## Part 8: license notices
 
-From the license texts of the packages, which ask that their notice goes along with each copy. A deployed Meep hands copies to the browsers that open it. Read `vite/licenses.ts` and what [`bundled-licenses.ts`](SKILL.md#the-scripts) prints.
+From the license texts of the packages, which ask that their notice goes along with each copy. A deployed Meep hands copies to the browsers that open it. Read `vite/licenses.ts` and what [`bundled-licenses.ts`](../skills/audit-operations/SKILL.md#the-scripts) prints.
 
 - **K121**: Every package whose code or CSS is in the files that browsers download has its section in `licenses.txt`, in the build that `npm run deploy` makes.
 - **K122**: Each of those sections has the copyright line and the full text that its license asks for. For one without a text, look in the package and its repository for what it ships.

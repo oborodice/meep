@@ -11,8 +11,8 @@ You follow one self-hoster: they deploy a Meep, update it a few times a year, an
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items, in eight parts
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/operations.md](../../criteria/operations.md): the items, in eight parts
 - [trying-out.md](trying-out.md): how to make a job, a request or a restore go wrong
 - [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md
 
@@ -104,4 +104,4 @@ Read them anew in each run, since they change; the installed `cf` decides what a
 - D1: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [errors](https://developers.cloudflare.com/d1/observability/debug-d1/), [limits](https://developers.cloudflare.com/d1/platform/limits/) and [pricing](https://developers.cloudflare.com/d1/platform/pricing/)
 - Workers: [limits](https://developers.cloudflare.com/workers/platform/limits/), [static assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and their [prices](https://developers.cloudflare.com/observability/pricing/), [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) and [rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
 - R2: [first steps](https://developers.cloudflare.com/r2/get-started/), [errors](https://developers.cloudflare.com/r2/api/error-codes/), [limits](https://developers.cloudflare.com/r2/platform/limits/) and [pricing](https://developers.cloudflare.com/r2/pricing/)
-- [left-out.md](left-out.md) says what the checklist leaves out and why.
+- [left-out.md](left-out.md) says what the criteria leave out and why.

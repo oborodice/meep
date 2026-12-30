@@ -1,5 +1,5 @@
 // デプロイするのと同じビルドを、自分でホストする人のフォルダに似せた一時的な worktree で作り、出力に何が入ったかを並べる
-// (checklist.md の 13.3.1・13.4)。今のビルドも、手元の秘密の値も、使わず、変えない
+// (.agents/criteria/security.md の 13.3.1・13.4)。今のビルドも、手元の秘密の値も、使わず、変えない
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";

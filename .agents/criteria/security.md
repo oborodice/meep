@@ -1,4 +1,4 @@
-# Security checklist
+# Security
 
 The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2. Those that begin with `M` are Meep's own, for what ASVS doesn't ask; each says in brackets, or above its group, where it comes from or what it is about. Where the text says who is allowed or what is right, it is the reference's view: Meep may differ on purpose, and that difference is what to report.
 
@@ -11,7 +11,7 @@ The numbers are requirements of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS
 - **4.1.3, 15.3.4**: The address that is counted comes from something only Cloudflare sets. Try IPv6 forms, a missing header and one sent by the client.
 - **6.2.1, 6.2.4, 6.2.12**: A short, common or leaked passphrase is refused, or the self-hoster is at least warned where they set it. The same for `API_TOKEN` and for guesses at it.
 - **6.3.2, 13.2.3**: Nothing deploys with the example values of `.dev.vars.example`, or with an empty secret that lets everyone in.
-- **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the passphrase is compared exactly as typed: nothing trims, cuts or changes it on the way, from `.dev.vars.production` to the comparison. Try every ASCII punctuation mark, alone, in pairs and before letters, in a [rehearsed deploy](SKILL.md#the-scripts): the local server may read the file differently. The deploy sends only the two secrets, so put many of these in one `PASSPHRASE`, or call `readSecrets` (`scripts/secrets-file.ts`) for each. Values that stop the deploy with a message, such as one with `\$`, are refused on purpose.
+- **6.2.5, 6.2.8, 6.2.9**: Any characters and at least 64 of them work, and the passphrase is compared exactly as typed: nothing trims, cuts or changes it on the way, from `.dev.vars.production` to the comparison. Try every ASCII punctuation mark, alone, in pairs and before letters, in a [rehearsed deploy](../skills/audit-security/SKILL.md#the-scripts): the local server may read the file differently. The deploy sends only the two secrets, so put many of these in one `PASSPHRASE`, or call `readSecrets` (`scripts/secrets-file.ts`) for each. Values that stop the deploy with a message, such as one with `\$`, are refused on purpose.
 - **6.2.6, 6.2.7**: The field hides what is typed, and pasting and password managers work.
 - **6.2.2, 6.4.3**: INSTALL.md says how to change either secret, or replace a forgotten one, and what that does to signed-in devices.
 - **6.3.3**: One factor is all it takes. The reference asks for two, or a written reason with what makes up for it.
@@ -29,7 +29,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **7.4.1**: After signing out or expiring, the token is refused everywhere, also when the request races with the sign-out or comes from the Service Worker.
 - **7.4.3, 7.4.5, 7.5.2**: The owner can see what is signed in and end one device or all of them, also after changing the passphrase. Follow INSTALL.md's steps against the schema: do the queries work, and is it enough to recognize a device?
 - **7.4.4**: Signing out is easy to find wherever the app is signed in.
-- **3.3.1, 3.3.2, 3.3.3, 3.3.4**: The cookie is `Secure`, `HttpOnly` and `SameSite`, never appears in a response body, and has the `__Host-` prefix. The same settings hold where it is renewed and removed. [Its name can't change](../../../AGENTS.md#hard-rules) without signing everyone out.
+- **3.3.1, 3.3.2, 3.3.3, 3.3.4**: The cookie is `Secure`, `HttpOnly` and `SameSite`, never appears in a response body, and has the `__Host-` prefix. The same settings hold where it is renewed and removed. [Its name can't change](../../AGENTS.md#hard-rules) without signing everyone out.
 
 ## What a request may do
 
@@ -70,11 +70,11 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **3.2.1**: An image or an API answer opened directly in the browser can't run as a page.
 - **5.3.2**: Where an image is stored comes from checked values only, and nobody can replace an image that exists.
 - **5.4.1**: No file name from outside is kept or used for a download.
-- **M2** (location in photos): No path sends or stores the original file instead of the [redrawn](../../../docs/ARCHITECTURE.md#client-data-and-sync) one: try a small image, a WebP, a pasted and a dropped one, and one that can't be redrawn.
+- **M2** (location in photos): No path sends or stores the original file instead of the [redrawn](../../docs/ARCHITECTURE.md#client-data-and-sync) one: try a small image, a WebP, a pasted and a dropped one, and one that can't be redrawn.
 
 ## Response headers
 
-`public/_headers` covers the files, `worker/index.ts` the API; errors too. [`response-headers.ts`](scripts/response-headers.ts) prints what both send.
+`public/_headers` covers the files, `worker/index.ts` the API; errors too. [`response-headers.ts`](../skills/audit-security/scripts/response-headers.ts) prints what both send.
 
 - **3.4.1, 4.1.2, 12.2.1**: The app stays on HTTPS: a `Strict-Transport-Security` header of a year or more, and no answer to a token sent over plain HTTP.
 - **3.4.3**: The Content Security Policy lets through only what the app uses. Compare each source it allows with what the built app loads.
@@ -96,7 +96,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Secrets and hashing
 
-- **13.3.1, 13.3.2**: The two secrets are only where they are needed: not in the repository or its history, the built files, the logs, a command's arguments or CI. [`build-contents.ts`](scripts/build-contents.ts) marks the built files that hold a secret, and [`secret-file-names.ts`](scripts/secret-file-names.ts) searches the history for file names, not contents.
+- **13.3.1, 13.3.2**: The two secrets are only where they are needed: not in the repository or its history, the built files, the logs, a command's arguments or CI. [`build-contents.ts`](../skills/audit-security/scripts/build-contents.ts) marks the built files that hold a secret, and [`secret-file-names.ts`](../skills/audit-security/scripts/secret-file-names.ts) searches the history for file names, not contents.
 - **11.2.1, 11.4.1, 11.4.3**: Hashing, random values and comparing secrets use the platform's functions, with SHA-256 or stronger, and take the same time whatever is sent.
 - **11.4.2**: How the passphrase is kept. The reference asks for a slow password hash; Meep has it as a Worker secret. Say who can read it and what it would take to turn it into a sign-in.
 - **14.2.1**: No secret and no memo text is in a URL.
@@ -104,7 +104,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 ## Errors and logs
 
 - **16.5.1**: An error answer says nothing about the inside: no query, stack or name of a binding.
-- **16.2.5**: The logs hold no token and nothing that [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server) keeps out of them, whatever goes wrong. Make things fail and read everything that is logged.
+- **16.2.5**: The logs hold no token and nothing that [ARCHITECTURE.md](../../docs/ARCHITECTURE.md#server) keeps out of them, whatever goes wrong. Make things fail and read everything that is logged.
 - **1.3.10, 16.4.1**: What a stranger sends can't forge a log line or act as a format string.
 - **16.3.1, 16.3.2, 16.3.3, 16.3.4, 16.2.1**: From what the Worker logs and Cloudflare adds, the owner could see that someone is guessing the passphrase or the token, that a new device signed in, and that something broke.
 
@@ -115,10 +115,10 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## Packages and the build
 
-- **15.1.1, 15.2.1**: No package has a known flaw that Meep can reach: `npm audit`, and the open alerts that [`github-settings.ts`](scripts/github-settings.ts) prints. Say for each whether it ships, runs in the build or neither. A security fix [doesn't wait](../../../docs/DEPENDENCIES.md#adding-a-package), and what is [left waiting](../../../docs/DEPENDENCIES.md#updating) still has a reason.
+- **15.1.1, 15.2.1**: No package has a known flaw that Meep can reach: `npm audit`, and the open alerts that [`github-settings.ts`](../skills/audit-security/scripts/github-settings.ts) prints. Say for each whether it ships, runs in the build or neither. A security fix [doesn't wait](../../docs/DEPENDENCIES.md#adding-a-package), and what is [left waiting](../../docs/DEPENDENCIES.md#updating) still has a reason.
 - **15.1.2**: `package-lock.json` pins every package to the npm registry with a hash, which `tests/package-lock.test.ts` checks on every change: see that it still looks at every entry, and whether what it accepts is still right. What ships is under `dependencies`.
-- **13.4.1, 13.4.2, 15.2.3**: Only the built app is deployed: [`build-contents.ts`](scripts/build-contents.ts) lists what `npm run deploy` would send. Look for source maps among the files that are served (`assets/`), tests, development code and anything from the working folder.
-- **M16** (what a deploy sends): The settings, bindings and secrets that arrive at Cloudflare open nothing beyond the app. Read [what a deploy sends](SKILL.md#the-scripts), and ask of each line what a stranger or a second Worker could do with it: every address under which the app answers, a secret sent as plain text, a binding that no code uses, and what Cloudflare chooses by itself for what isn't sent. What was once set and is gone from `cloudflare.config.ts` doesn't stay behind.
+- **13.4.1, 13.4.2, 15.2.3**: Only the built app is deployed: [`build-contents.ts`](../skills/audit-security/scripts/build-contents.ts) lists what `npm run deploy` would send. Look for source maps among the files that are served (`assets/`), tests, development code and anything from the working folder.
+- **M16** (what a deploy sends): The settings, bindings and secrets that arrive at Cloudflare open nothing beyond the app. Read [what a deploy sends](../skills/audit-security/SKILL.md#the-scripts), and ask of each line what a stranger or a second Worker could do with it: every address under which the app answers, a secret sent as plain text, a binding that no code uses, and what Cloudflare chooses by itself for what isn't sent. What was once set and is gone from `cloudflare.config.ts` doesn't stay behind.
 - **M7** (Top 10:2025, A03): What runs on a self-hoster's machine during `npm ci` and `npm run deploy`, next to their Cloudflare login and both secrets: install scripts, downloads without a hash, configuration that is run as code.
 - **M8** (Top 10:2025, A08): What a self-hoster checks out is what was released: who can move a tag, and would `npm run update` notice?
 
@@ -129,7 +129,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **M9**: No workflow runs code or uses files from a stranger's pull request with a token that can write or with a secret: look for `pull_request_target`, `workflow_run`, `issue_comment`, shared caches and artifacts.
 - **M10**: Each job's token has only what it needs, and doesn't stay where a later step can read it.
 - **M11**: No `${{ }}` with a value that a stranger can set (a title, a branch name, a body) is inside a `run:` or a script.
-- **M12** ([CODE.md](../../../docs/CODE.md#conventions)): The commit that each Action is pinned to belongs to its own repository, is the version that the comment says, and is still maintained: see what [`action-pins.ts`](scripts/action-pins.ts) prints. The tools that workflows download are pinned too.
+- **M12** ([CODE.md](../../docs/CODE.md#conventions)): The commit that each Action is pinned to belongs to its own repository, is the version that the comment says, and is still maintained: see what [`action-pins.ts`](../skills/audit-security/scripts/action-pins.ts) prints. The tools that workflows download are pinned too.
 - **M13**: What reaches `main` without a person looking: follow a bad version of a package from its release to `main` through the cooldown, CI and the automatic merge, and see what each would stop. Could someone else's commit take the same way?
-- **M14**: The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately. [`github-settings.ts`](scripts/github-settings.ts) prints them.
+- **M14**: The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately. [`github-settings.ts`](../skills/audit-security/scripts/github-settings.ts) prints them.
 - **M15** (instructions in outside text): Coding agents work here with the maintainer's rights and read issues that anyone can write. See what `.agents/` and AGENTS.md tell them to do with such text, and what an agent that was fooled could reach.

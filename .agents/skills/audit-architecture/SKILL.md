@@ -1,6 +1,6 @@
 ---
 name: audit-architecture
-description: Audit how the parts of Meep's codebase fit together (which part depends on which, where code sits, what is written twice across files, the configuration) and whether what was released is kept, above all /api/v1, against a checklist from docs/ARCHITECTURE.md and the hard rules, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit how the parts of Meep's codebase fit together (which part depends on which, where code sits, what is written twice across files, the configuration) and whether what was released is kept, above all /api/v1, against criteria from docs/ARCHITECTURE.md and the hard rules, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look at what lies between files: a dependency that ties together what should
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/architecture.md](../../criteria/architecture.md): the items
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and the [hard rules](../../../AGENTS.md#hard-rules): what the project decided
 
 ## When something is a finding
@@ -20,8 +20,8 @@ Read these first, and follow them:
 Views on architecture differ, so a finding needs one of these three, and its severity follows from which one it is:
 
 1. **What was released is broken**, or two places already disagree: run or quote both sides, and say what a device, a tool or a self-hoster gets. High when, once `main` is released, memos or unsent changes are lost, devices are signed out, or a tool that uses `/api/v1` as documented stops working. Medium otherwise, or low when only the description falls short, such as an answer that `openapi.yml` doesn't name (A58).
-2. **A likely change goes wrong without a word**: you made it as [Trying a change](#trying-a-change) describes, the checks and tests passed, and you name what is then wrong in the app. Medium when that would lose or show wrong data, or leave a browser that [Requirements](../../../docs/INSTALL.md#requirements) promises without a working app, and the change's author wouldn't notice on first trying it. Low otherwise. It is never high, since the change isn't made yet. A change is likely when the checklist names it, or when `git log` shows one of its kind.
-3. **A rule in `docs/` or AGENTS.md is broken, or what an item of the checklist asks doesn't hold**: quote the rule or the item, and the lines, and name the harm that follows. For a group that lacks the subfolder that A14 asks for, having to find its files among the others is the harm. For A66, the rule and the lines are enough. Low, unless 1 or 2 holds as well.
+2. **A likely change goes wrong without a word**: you made it as [Trying a change](#trying-a-change) describes, the checks and tests passed, and you name what is then wrong in the app. Medium when that would lose or show wrong data, or leave a browser that [Requirements](../../../docs/INSTALL.md#requirements) promises without a working app, and the change's author wouldn't notice on first trying it. Low otherwise. It is never high, since the change isn't made yet. A change is likely when the criteria name it, or when `git log` shows one of its kind.
+3. **A rule in `docs/` or AGENTS.md is broken, or what an item of the criteria asks doesn't hold**: quote the rule or the item, and the lines, and name the harm that follows. For a group that lacks the subfolder that A14 asks for, having to find its files among the others is the harm. For A66, the rule and the lines are enough. Low, unless 1 or 2 holds as well.
 
 These are no findings, whatever a book says:
 
@@ -54,7 +54,7 @@ Run these from the worktree's root before you start reading. The first four also
 
 ## Trying a change
 
-Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](checklist.md#a-change-tried-out), and for each finding of the second kind:
+Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](../../criteria/architecture.md#a-change-tried-out), and for each finding of the second kind:
 
 1. Make only the first step, the one its author would think of, such as adding the field to the type.
 2. Run `npm run check` and `npx oxlint`. Do what they ask, and only that, until they pass. `npx tsc -p worker/tsconfig.json` by itself needs the types that `npm run check` generates first (`npm run cf-typegen`).
@@ -75,6 +75,6 @@ Nothing here needs a real phone or a deployed Meep as a rule. When a finding dep
 
 ## The references
 
-- [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), the [hard rules](../../../AGENTS.md#hard-rules), and in [REVIEWING.md](../../../docs/REVIEWING.md#code) what concerns more than one file. The numbers are the checklist's own.
+- [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), the [hard rules](../../../AGENTS.md#hard-rules), and in [REVIEWING.md](../../../docs/REVIEWING.md#code) what concerns more than one file. The numbers are the criteria's own.
 - [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/), for what the documents above don't cover.
 - [left-out.md](left-out.md) says what was left out of these and why; a second Worker, an outside service or a second user would change that.

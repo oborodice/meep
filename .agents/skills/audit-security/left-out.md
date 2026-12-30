@@ -1,8 +1,8 @@
 # Requirements left out
 
-What [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en) asks at levels 1 and 2 that isn't in the [checklist](checklist.md), and why. Level 3 is left out as a whole: it is for systems whose failure costs far more than one person's notes.
+What [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en) asks at levels 1 and 2 that isn't in the [criteria](../../criteria/security.md), and why. Level 3 is left out as a whole: it is for systems whose failure costs far more than one person's notes.
 
-An item is in the checklist when the code or configuration in this repository, or what INSTALL.md has a self-hoster do, can meet or break it today.
+An item is in the criteria when the code or configuration in this repository, or what INSTALL.md has a self-hoster do, can meet or break it today.
 
 ## Whole chapters
 
@@ -12,7 +12,7 @@ An item is in the checklist when the code or configuration in this repository, o
 
 ## Whole sections
 
-- **2.1 Validation documentation, 5.1 File documentation, 8.1 Authorization documentation, 11.1 Cryptographic inventory, 13.1 Configuration documentation, 14.1 Data protection documentation, 16.1 Logging documentation**: papers for a team or an assessor. Here the code and its comments hold the rules, and the checklist asks whether they work. Where a self-hoster has to know something, the item is kept: 6.1.1, 6.1.3, 7.1.1, 7.1.2, 15.1.1.
+- **2.1 Validation documentation, 5.1 File documentation, 8.1 Authorization documentation, 11.1 Cryptographic inventory, 13.1 Configuration documentation, 14.1 Data protection documentation, 16.1 Logging documentation**: papers for a team or an assessor. Here the code and its comments hold the rules, and the criteria ask whether they work. Where a self-hoster has to know something, the item is kept: 6.1.1, 6.1.3, 7.1.1, 7.1.2, 15.1.1.
 - **4.2 HTTP message structure**: Cloudflare reads the HTTP messages before the Worker does.
 - **4.3 GraphQL, 4.4 WebSocket**: not used.
 - **6.5 Multi-factor in general, 6.6 Out-of-band codes**: there is no second factor; 6.3.3 asks about that.

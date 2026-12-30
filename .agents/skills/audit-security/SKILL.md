@@ -1,6 +1,6 @@
 ---
 name: audit-security
-description: Audit Meep's security against a checklist chosen from OWASP ASVS 5.0 and what it leaves out (GitHub Actions, the supply chain, the PWA), and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit Meep's security against criteria chosen from OWASP ASVS 5.0 and what it leaves out (GitHub Actions, the supply chain, the PWA), and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for ways that someone other than the owner could read, change or destro
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/security.md](../../criteria/security.md): the items
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [INSTALL.md](../../../docs/INSTALL.md): how the app is built, and what a self-hoster does
 
 ## Who attacks
@@ -66,5 +66,5 @@ What Cloudflare does in front of a deployed Worker (TLS, plain HTTP, its own lim
 
 ## The references
 
-- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, gives the numbers. The checklist words them for this app; when an item is unclear, read the requirement there. [left-out.md](left-out.md) says which ones were left out and why; a second user or an outgoing request would change that.
+- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, gives the numbers. The criteria word them for this app; when an item is unclear, read the requirement there. [left-out.md](left-out.md) says which ones were left out and why; a second user or an outgoing request would change that.
 - For a fix, the [Cheat Sheets](https://cheatsheetseries.owasp.org/).

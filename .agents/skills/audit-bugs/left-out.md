@@ -1,8 +1,8 @@
 # What was left out
 
-What the [checklist](checklist.md)'s references hold that isn't in it, and why.
+What the references of the [criteria](../../criteria/bugs.md) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own rules. Otherwise an item is in the checklist when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own rules. Otherwise an item is in the criteria when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
 
 ## Kinds of past bugs
 

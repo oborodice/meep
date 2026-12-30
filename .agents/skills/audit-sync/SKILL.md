@@ -11,8 +11,8 @@ You look for ways that a memo, a category or an image is lost, comes back, is do
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the table and the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/sync.md](../../criteria/sync.md): the table and the items
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md): what should happen, above all [Server](../../../docs/ARCHITECTURE.md#server) and [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync)
 
 ## What is right
@@ -46,5 +46,5 @@ Chromium on a computer doesn't show how a phone stops an app, or what Safari and
 
 ## The references
 
-- There is no outside standard for this app's sync: the table in the checklist is the reference, and `docs/ARCHITECTURE.md` says what should happen. [left-out.md](left-out.md) says which cells were left out and why; a way to move a memo to another category would change that.
+- There is no outside standard for this app's sync: the table in the criteria is the reference, and `docs/ARCHITECTURE.md` says what should happen. [left-out.md](left-out.md) says which cells were left out and why; a way to move a memo to another category would change that.
 - What browsers do: [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) for tabs that are hidden, frozen or dropped, and [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB) for storage.

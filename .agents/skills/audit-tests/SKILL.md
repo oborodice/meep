@@ -1,6 +1,6 @@
 ---
 name: audit-tests
-description: Audit what Meep's tests and CI let through (breaks that no test catches, tests that pass for the wrong reason, fakes that differ from the real thing, unsteady and slow tests, whether CI runs all of it, how the tests are written), against a checklist drawn from docs/TESTING.md and docs/REVIEWING.md, and report findings that name the mistake that would ship. Only a person starts it, or the audit skill.
+description: Audit what Meep's tests and CI let through (breaks that no test catches, tests that pass for the wrong reason, fakes that differ from the real thing, unsteady and slow tests, whether CI runs all of it, how the tests are written), against criteria drawn from docs/TESTING.md and docs/REVIEWING.md, and report findings that name the mistake that would ship. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for mistakes that someone could make tomorrow and that every test and c
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/tests.md](../../criteria/tests.md): the items
 - [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md: the project's rules
 
 ## What counts as a finding
@@ -84,7 +84,7 @@ This is how the items under "What a break must not get past" are settled. All br
 
 ## Going through the list
 
-The list and everything it asks you to read are more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next. At the end, put the lines in the order of the checklist.
+The list and everything it asks you to read are more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next. At the end, put the lines in the order of the criteria.
 
 1. What runs: T1 to T10
 2. Unsteady and slow tests: T11 to T18
@@ -120,5 +120,5 @@ Nothing here needs a real phone. List under "For a person" the differences of T2
 
 ## The references
 
-- [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md, are the main ones. The checklist applies them to the whole repository, and doesn't repeat them. The promises that a break mustn't get past come from the [hard rules](../../../AGENTS.md#hard-rules), [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), [UI.md](../../../docs/UI.md) and the comments in the code.
-- The numbers are the checklist's own. [left-out.md](left-out.md) says what was left out, and why.
+- [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md, are the main ones. The criteria apply them to the whole repository, and don't repeat them. The promises that a break mustn't get past come from the [hard rules](../../../AGENTS.md#hard-rules), [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), [UI.md](../../../docs/UI.md) and the comments in the code.
+- The numbers are the criteria's own. [left-out.md](left-out.md) says what was left out, and why.

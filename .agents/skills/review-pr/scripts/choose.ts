@@ -1,4 +1,4 @@
-// 変わったファイルから、当てる一覧(docs/REVIEWING.md)と監査の項目を選び、何人のエージェントに分けるかを決める。
+// 変わったファイルから、当てる一覧(docs/REVIEWING.md)と基準(.agents/criteria/)の項目を選び、何人のエージェントに分けるかを決める。
 // エージェントに選ばせると、読み飛ばしたり、まとめたりできてしまうため、ここで決める
 import { matchesGlob } from "node:path";
 import { isTest } from "../../audit/scripts/code/code-files.ts";
@@ -36,15 +36,15 @@ export interface Group {
   section: Section;
 }
 
-// チェックリストの、見出しごとの中身。項目のない見出し(題と、小見出しをまとめるもの)は入らない
-export function sectionsOf(checklist: string): Map<string, Section> {
+// 基準の、見出しごとの中身。項目のない見出し(題と、小見出しをまとめるもの)は入らない
+export function sectionsOf(criteria: string): Map<string, Section> {
   const sections = new Map<string, Section>();
-  for (const part of checklist.split(/^#+ /m).slice(1)) {
+  for (const part of criteria.split(/^#+ /m).slice(1)) {
     const [heading, ...lines] = part.split("\n").filter((line) => line !== "");
     const isItem = (line: string) => line.startsWith("- ");
     const items = lines.filter(isItem);
     if (items.length === 0) continue;
-    if (sections.has(heading)) throw new Error(`two headings "${heading}" in one checklist`);
+    if (sections.has(heading)) throw new Error(`two headings "${heading}" in one file`);
     sections.set(heading, { intro: lines.filter((line) => !isItem(line)), items });
   }
   return sections;
@@ -52,15 +52,15 @@ export function sectionsOf(checklist: string): Map<string, Section> {
 
 export function groupsFor(
   files: ChangedFile[],
-  readChecklist: (viewpoint: string) => string,
+  readCriteria: (viewpoint: string) => string,
 ): Group[] {
   const matched = files.filter(({ path }) => !isTest(path));
   return Object.entries(GROUPS).flatMap(([viewpoint, headings]) =>
     Object.entries(headings).flatMap(([heading, triggers]) => {
       const fired = triggers.filter((trigger) => matched.some((file) => fires(trigger, file)));
       if (fired.length === 0) return [];
-      const section = sectionsOf(readChecklist(viewpoint)).get(heading);
-      if (!section) throw new Error(`audit-${viewpoint} has no items under "${heading}"`);
+      const section = sectionsOf(readCriteria(viewpoint)).get(heading);
+      if (!section) throw new Error(`${viewpoint}.md has no items under "${heading}"`);
       const wanted = new Set(
         fired.flatMap(({ items }) => items ?? section.items.flatMap(numbersOf)),
       );
@@ -123,7 +123,7 @@ export function partsFor(lists: List[], groups: Group[], size: number): Part[] {
   return [
     ...forLists,
     ...forItems.map((part, i) => ({
-      name: forItems.length === 1 ? "audit" : `audit-${i + 1}`,
+      name: forItems.length === 1 ? "criteria" : `criteria-${i + 1}`,
       lists: [],
       groups: part,
     })),

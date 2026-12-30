@@ -8,8 +8,7 @@ import { GROUPS } from "./groups.ts";
 import { isCommentLine } from "./change.ts";
 import { sectionsOf } from "./choose.ts";
 
-const skills = new URL("../../", import.meta.url);
-const specialists = readdirSync(skills).filter((name) => name.startsWith("audit-"));
+const criteriaFolder = new URL("../../../criteria/", import.meta.url);
 const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).trimEnd().split("\n");
 
 // 「{a,b}.ts」を、「a.ts」と「b.ts」に分ける
@@ -19,27 +18,25 @@ function alternatives(glob: string): string[] {
   return inside.split(",").flatMap((part) => alternatives(glob.replace(whole, part)));
 }
 
-it("監査の専門家が、全部載っている", () => {
-  expect(Object.keys(GROUPS).map((viewpoint) => `audit-${viewpoint}`)).toEqual(
-    specialists.toSorted(),
+it("基準のファイルが、全部載っている", () => {
+  expect(Object.keys(GROUPS).map((viewpoint) => `${viewpoint}.md`)).toEqual(
+    readdirSync(criteriaFolder).toSorted(),
   );
 });
 
-describe.each(Object.entries(GROUPS))("監査の %s", (viewpoint, headings) => {
-  const checklist = sectionsOf(
-    readFileSync(new URL(`audit-${viewpoint}/checklist.md`, skills), "utf8"),
-  );
+describe.each(Object.entries(GROUPS))("基準の %s", (viewpoint, headings) => {
+  const criteria = sectionsOf(readFileSync(new URL(`${viewpoint}.md`, criteriaFolder), "utf8"));
   const globs = Object.values(headings).flatMap((triggers) =>
     triggers.flatMap(({ paths }) => paths.flatMap(alternatives)),
   );
 
-  it("チェックリストの、項目のある見出しが、同じ順に全部載っている", () => {
-    expect(Object.keys(headings)).toEqual([...checklist.keys()]);
+  it("項目のある見出しが、同じ順に全部載っている", () => {
+    expect(Object.keys(headings)).toEqual([...criteria.keys()]);
   });
 
   it("挙げている番号の項目は、どれも、その見出しの下にある", () => {
     const missing = Object.entries(headings).flatMap(([heading, triggers]) => {
-      const numbers = (checklist.get(heading)?.items ?? []).flatMap(numbersOf);
+      const numbers = (criteria.get(heading)?.items ?? []).flatMap(numbersOf);
       return triggers.flatMap(({ items = [] }) => items.filter((item) => !numbers.includes(item)));
     });
     expect(missing).toEqual([]);

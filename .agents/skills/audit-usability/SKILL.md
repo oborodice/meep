@@ -1,6 +1,6 @@
 ---
 name: audit-usability
-description: Audit what someone who uses Meep sees and has to understand (wording, both themes, sizes from a small phone to a wide window, touch, waiting, empty and failed states, what an action tells and how it is undone, older browsers) against a checklist drawn from docs/UI.md, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit what someone who uses Meep sees and has to understand (wording, both themes, sizes from a small phone to a wide window, touch, waiting, empty and failed states, what an action tells and how it is undone, older browsers) against criteria drawn from docs/UI.md, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,15 +11,15 @@ You go through every screen and state of the app as the person who uses it, and 
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/usability.md](../../criteria/usability.md): the items
 - [UI.md](../../../docs/UI.md): what the project decided. It wins over the other references where they differ.
 
 ## When something is a finding
 
 Everyone has views on how an app should look, so a finding names three things: **who** meets it (on which screen, at which width, in which theme, with a finger or a mouse), **what they do wrong or can't do** because of it, and **what shows it** (a picture, a measured value, the steps and what came out). "Unclear", "inconsistent" or "could be better" says none of them.
 
-A rule of UI.md that is broken is a finding by itself: quote the rule. An item of the checklist isn't one: it says where to look, and may ask for more than UI.md does. When an item is broken, UI.md has no such rule and you can't name the harm, write what you saw in the item's line, and no finding.
+A rule of UI.md that is broken is a finding by itself: quote the rule. An item of the criteria isn't one: it says where to look, and may ask for more than UI.md does. When an item is broken, UI.md has no such rule and you can't name the harm, write what you saw in the item's line, and no finding.
 
 Not a finding:
 
@@ -152,5 +152,5 @@ Chromium with touch turned on is no phone, and neither Safari nor Firefox. List 
 
 ## The references
 
-- [UI.md](../../../docs/UI.md) comes first. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) and [Material Design](https://m3.material.io/) give sizes, times and what a text should say; [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) fill what these leave open. The numbers of the items are the checklist's own.
+- [UI.md](../../../docs/UI.md) comes first. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) and [Material Design](https://m3.material.io/) give sizes, times and what a text should say; [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) fill what these leave open. The numbers of the items are the criteria's own.
 - [left-out.md](left-out.md) says what was left out of these and why. A second user, a help page, sharing memos or a native app would change that.

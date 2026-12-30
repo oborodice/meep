@@ -1,6 +1,6 @@
 ---
 name: audit-bugs
-description: Audit Meep for mistakes on one device with a working connection (each feature, the features that meet, edge values, timing) and in the repository's scripts, against a checklist drawn from its own past bugs, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit Meep for mistakes on one device with a working connection (each feature, the features that meet, edge values, timing) and in the repository's scripts, against criteria drawn from its own past bugs, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for places where the app, or a script of this repository, does somethin
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/bugs.md](../../criteria/bugs.md): the items
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [UI.md](../../../docs/UI.md): how the app is built, and what it should do when used
 
 ## What you cover
@@ -62,5 +62,5 @@ Chromium on a computer imitates a phone's keyboard, fingers and browser only in 
 
 ## The references
 
-- The checklist comes from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths in [REVIEWING.md](../../../docs/REVIEWING.md#tests). Its numbers are its own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
-- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](checklist.md#svelte) name them.
+- The criteria come from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths in [REVIEWING.md](../../../docs/REVIEWING.md#tests). Their numbers are their own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
+- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](../../criteria/bugs.md#svelte) name them.

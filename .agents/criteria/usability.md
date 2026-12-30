@@ -1,12 +1,12 @@
-# Usability checklist
+# Usability
 
-The numbers are the checklist's own. Each group names what it comes from: [UI.md](../../../docs/UI.md) first, then Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) (HIG) and [Material Design](https://m3.material.io/) for sizes, times and wording, then [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) (N1 to N10 there, written out here) for what these leave open.
+The numbers are the criteria's own. Each group names what it comes from: [UI.md](../../docs/UI.md) first, then Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) (HIG) and [Material Design](https://m3.material.io/) for sizes, times and wording, then [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) (N1 to N10 there, written out here) for what these leave open.
 
-"The pictures" are those that [`tour.ts`](SKILL.md#the-scripts) saves, "the tour" is what it prints, and "every screen" means each of its states at its four widths. An item is settled by what it says is right, not by whether another way would be nicer.
+"The pictures" are those that [`tour.ts`](../skills/audit-usability/SKILL.md#the-scripts) saves, "the tour" is what it prints, and "every screen" means each of its states at its four widths. An item is settled by what it says is right, not by whether another way would be nicer.
 
 ## Words
 
-From [Text](../../../docs/UI.md#text) and HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing). Go through the list that [`texts.ts`](SKILL.md#the-scripts) prints, once for each item. Whether a text is true belongs to `audit-bugs` and `audit-sync`; here it is about what someone makes of it.
+From [Text](../../docs/UI.md#text) and HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing). Go through the list that [`texts.ts`](../skills/audit-usability/SKILL.md#the-scripts) prints, once for each item. Whether a text is true belongs to `audit-bugs` and `audit-sync`; here it is about what someone makes of it.
 
 - **U1**: Each text ends with 「。」 or without it, as UI.md says.
 - **U2**: One thing has one word, and one word means one thing. Write down each noun and verb for what the app holds and does, with the texts that use it. Right: the established words of UI.md where it has one, the same verb on a button, in its question and in the notice of its result, and no word that stands for two things.
@@ -25,7 +25,7 @@ From [Text](../../../docs/UI.md#text) and HIG's [Writing](https://developer.appl
 
 ## Sizes and places
 
-From [Look](../../../docs/UI.md#look) and [Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility), HIG's [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), and Material's [Structure](https://m3.material.io/foundations/designing/structure). The tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen.
+From [Look](../../docs/UI.md#look) and [Interaction and accessibility](../../docs/UI.md#interaction-and-accessibility), HIG's [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), and Material's [Structure](https://m3.material.io/foundations/designing/structure). The tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen.
 
 - **U15**: On a touch screen, everything that takes a tap takes it on at least 44 × 44px, with the exceptions that UI.md names.
 - **U16**: On each exception, tapping what lies beside or under the small target still works: the part of the thumbnail that opens the image is at least 24 × 24px (WCAG 2.5.8) in one piece, at 320px too.
@@ -37,14 +37,14 @@ From [Look](../../../docs/UI.md#look) and [Interaction and accessibility](../../
 - **U22**: What stands in one row or column shares an edge or its middle. A difference of 1px or more counts between edges that are drawn (frames, icons, lines of text), unless a comment gives a reason.
 - **U23**: The same distance stands for the same thing: the space around the column, between cards and inside them is that of `--spacing-gutter` and `--spacing-card` for the composer, a card, a card in the trash, and what stands in their place (a notice, an empty screen, a loading one).
 - **U24**: No line of text is longer than the column (`--container-column`), and in a window of 2560px (a wide monitor) nothing that belongs to a memo stands outside it.
-- **U25**: At 320 × 568 (the smallest screen of the tour), the last line of a text being written and the button that ends writing fit on the screen together, above the highest notice. Write 40 lines, committing a [conversion](../audit/running-the-app.md#typing-through-an-ime) in each, in the composer with nothing else on the screen and in the last card of a list: with little below the field, the page can jump.
+- **U25**: At 320 × 568 (the smallest screen of the tour), the last line of a text being written and the button that ends writing fit on the screen together, above the highest notice. Write 40 lines, committing a [conversion](../skills/audit/running-the-app.md#typing-through-an-ime) in each, in the composer with nothing else on the screen and in the last card of a list: with little below the field, the page can jump.
 - **U26**: On both sides of the change at 768px (767 and 768), nothing overlaps, and no name is cut shorter than at 390px.
 - **U27**: No text is smaller than 11px (the least that HIG's [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) names for a phone), and none that has to be read to go on is smaller than 12px (Material's smallest running text). Text fields have at least 16px: Safari on an iPhone zooms into smaller ones and stays there.
 - **U28**: The order fits the importance: what one came for (writing, the newest memos) is in view without scrolling on each phone size, and nothing that is rarely needed stands before it.
 
 ## Looks and states
 
-From [Look](../../../docs/UI.md#look), HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode) and Material's [states](https://m3.material.io/foundations/interaction/states/overview). Contrast itself belongs to `audit-accessibility` (1.4.3, 1.4.11).
+From [Look](../../docs/UI.md#look), HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode) and Material's [states](https://m3.material.io/foundations/interaction/states/overview). Contrast itself belongs to `audit-accessibility` (1.4.3, 1.4.11).
 
 - **U29**: Whatever a light picture shows, the dark one shows too, and the reverse: edges, shadows, icons, frames, the end of a card. Look at images of several colors as well, as thumbnails and enlarged: each can be told from what is around it, and its buttons are seen on it.
 - **U30**: Pressing shows. For each kind of control, `lookChange` with the mouse held down on it sees a change before it is let go, and on a device with a mouse, also with the mouse over it. On a touch screen nothing stays behind after the tap.
@@ -104,7 +104,7 @@ From N4, N6, N7 and N8.
 
 ## Fingers and keyboards of phones
 
-From [Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility) and HIG's [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields). `app.PHONE` stands for a phone, as far as Chromium shows it; what depends on a real one goes under "For a person".
+From [Interaction and accessibility](../../docs/UI.md#interaction-and-accessibility) and HIG's [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields). `app.PHONE` stands for a phone, as far as Chromium shows it; what depends on a real one goes under "For a person".
 
 - **U64**: After each action on a phone, a text field has the focus if UI.md's rule on `mayFocusTextField` gives it, and only then.
 - **U65**: Each field brings the keyboard that fits it, and its Enter key says what it does: read `type`, `inputmode`, `enterkeyhint`, `autocapitalize` and `autocomplete` of every field, and compare with what Enter does there.
@@ -115,9 +115,9 @@ From [Interaction and accessibility](../../../docs/UI.md#interaction-and-accessi
 
 ## Other browsers
 
-From [Requirements](../../../docs/INSTALL.md#requirements). The tests and the audits run in Chromium only. How events differ is B64 of `audit-bugs`; here it is about what is seen.
+From [Requirements](../../docs/INSTALL.md#requirements). The tests and the audits run in Chromium only. How events differ is B64 of `audit-bugs`; here it is about what is seen.
 
-- **U70**: Nothing needed is missing in the oldest browsers. Go through what [`old-browsers.ts`](SKILL.md#the-scripts) prints, as [Judging the list](SKILL.md#judging-the-list) says, and note for each entry what a person sees there instead.
+- **U70**: Nothing needed is missing in the oldest browsers. Go through what [`old-browsers.ts`](../skills/audit-usability/SKILL.md#the-scripts) prints, as [Judging the list](../skills/audit-usability/SKILL.md#judging-the-list) says, and note for each entry what a person sees there instead.
 - **U71**: What browsers draw differently is drawn by the app, or fine either way: the fields, the select and its list, the file picker, `dialog` and popovers, scrollbars, the focus ring, the gray flash of a tap. For each of these that the app uses, name the styles that settle it, and look in MDN for what Safari and Firefox do with each `appearance`, `-webkit-…`, `::-webkit-…`, `scrollbar-…` and `color-scheme` in the build.
 - **U72**: Heights that mean "the screen" follow the bars of a phone's browser: search for `vh`, `h-screen`, `100%` on the page and `innerHeight`; nothing needed is hidden while the bars show.
 - **U73**: No text depends on one font: with a Japanese font that is higher or wider (`font-family` changed by `addStyleTag`, on a device with `bypassCSP: true`), nothing is cut, doubled or shifted off its underline.

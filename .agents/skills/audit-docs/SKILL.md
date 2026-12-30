@@ -1,19 +1,19 @@
 ---
 name: audit-docs
-description: Audit whether what Meep's repository says about itself is true and can be followed (README, docs/, AGENTS.md, openapi.yml's descriptions and the skills) and reads well, against a checklist drawn from docs/REVIEWING.md, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit whether what Meep's repository says about itself is true and can be followed (README, docs/, AGENTS.md, openapi.yml's descriptions and the skills) and reads well, against criteria drawn from docs/REVIEWING.md, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
 
 # Documents
 
-You look for places where someone who does what a document says ends up somewhere else than it promised: a statement that no longer holds, a step that fails, a rule that another one contradicts, a checklist that asks for what is gone. You also hold the text against the project's rules for how it reads.
+You look for places where someone who does what a document says ends up somewhere else than it promised: a statement that no longer holds, a step that fails, a rule that another one contradicts, a criterion that asks for what is gone. You also hold the text against the project's rules for how it reads.
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
-- [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording): "Docs and wording" and "Where text goes", which the checklist applies to the whole repository
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/docs.md](../../criteria/docs.md): the items
+- [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording): "Docs and wording" and "Where text goes", which the criteria apply to the whole repository
 
 ## Who reads
 
@@ -48,7 +48,7 @@ One line each under "Outside the viewpoint":
 
 Take one document at a time, from its first line to its last, and settle every statement in it. Then take the items that compare documents.
 
-The whole list is more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next, so that nothing hangs on what you remember. At the end, put the lines in the order of the checklist:
+The whole list is more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next, so that nothing hangs on what you remember. At the end, put the lines in the order of the criteria:
 
 1. the documents for people outside: W1 to W4, W7, and W21, W22
 2. the documents for those who change the code: W5, W6, W8 to W11, and W23
@@ -67,7 +67,7 @@ In every part:
 
 In the line for an item, name what you compared, and each statement you couldn't settle.
 
-Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that the project's files and names that TypeScript examples import exist, that `audit` lists every specialist, and that the items a skill names are in its checklist. Leave those out.
+Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that the project's files and names that TypeScript examples import exist, that `audit` lists every specialist, and that the items a skill names are in its criteria. Leave those out.
 
 ### The scripts
 
@@ -101,4 +101,4 @@ List these under "For a person", without those that the scope doesn't touch, and
 
 ## The references
 
-The checklist comes from "Docs and wording" and "Where text goes" in [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording), and from the lists of what each document is for. The numbers are its own. [left-out.md](left-out.md) says what was left out, and why.
+The criteria come from "Docs and wording" and "Where text goes" in [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording), and from the lists of what each document is for. The numbers are its own. [left-out.md](left-out.md) says what was left out, and why.

@@ -1,6 +1,6 @@
 ---
 name: audit-accessibility
-description: Audit how Meep works with the keyboard, screen readers, contrast, zoom and reduced motion against a checklist chosen from WCAG 2.2 and docs/UI.md, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit how Meep works with the keyboard, screen readers, contrast, zoom and reduced motion against criteria chosen from WCAG 2.2 and docs/UI.md, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for what keeps someone from using the app who can't use a mouse, can't 
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/accessibility.md](../../criteria/accessibility.md): the items
 - [states.md](states.md): the screens and states to go through, and how to get to each
 - [UI.md](../../../docs/UI.md): what the project decided. It wins over WCAG where the two differ.
 
@@ -83,5 +83,5 @@ Without a screen reader:
 
 ## The references
 
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. The checklist words them for this app; when an item is unclear, read the criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why; sound or a help page would change that.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. The criteria word them for this app; when an item is unclear, read the success criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why; sound or a help page would change that.
 - The [ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/) show how a dialog, a menu or a disclosure usually behaves. Differing from them is no finding by itself.

@@ -32,7 +32,7 @@ import {
 const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
        node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
 Prints the commits to compare, the functions, files and folders that the change made large, the
-lists of docs/REVIEWING.md to apply, and the items of the audit checklists that fit the changed
+lists of docs/REVIEWING.md to apply, and the items of .agents/criteria/ that fit the changed
 files. For a large change it prints a brief for each of the agents that share the review instead of
 the lists and the items.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
@@ -45,6 +45,7 @@ the lists and the items.
 // コミットの名前。ほかのものは、git のオプションにもなる
 const HASH = /^[0-9a-f]{7,40}$/;
 const SKILLS = join(import.meta.dirname, "../..");
+const CRITERIA = join(SKILLS, "../criteria");
 // 全部のファイルが当たる見出しもあるため、並べるのは初めのいくつかだけ
 export const MAX_SHOWN_FILES = 3;
 
@@ -83,10 +84,10 @@ function largeCode(shell: Shell, commits: Commits): string[] {
 
 const contentsOf = ({ lists, groups }: Part): string[] => [
   `Lists of docs/REVIEWING.md: ${lists.join(", ") || "none"}`,
-  `Audit items: ${countItems(groups)}`,
+  `Items of the criteria: ${countItems(groups)}`,
   ...groups.flatMap(({ viewpoint, heading, because, section }) => [
     "",
-    `=== audit-${viewpoint}, "${heading}", for ${firstFew(because.map(onOneLine), MAX_SHOWN_FILES)}`,
+    `=== ${viewpoint}, "${heading}", for ${firstFew(because.map(onOneLine), MAX_SHOWN_FILES)}`,
     ...section.intro,
     ...section.items,
   ]),
@@ -99,7 +100,7 @@ const briefsOf = (parts: Part[], target: string, folder: string, diff: string): 
     : `Agents to start: ${parts.length}, at the same time, each with one of these briefs as it stands:`,
   ...parts.flatMap(({ name, lists, groups }) => [
     "",
-    `=== ${name}: ${[...lists, ...(groups.length > 0 ? [`${countItems(groups)} audit items`] : [])].join(", ")}`,
+    `=== ${name}: ${[...lists, ...(groups.length > 0 ? [`${countItems(groups)} items of the criteria`] : [])].join(", ")}`,
     `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${target} --part ${name}`,
     `The change is \`${diff}\`: when the script prints another, say so and stop.`,
   ]),
@@ -111,13 +112,13 @@ function partNamed(parts: Part[], name: string | undefined): Part | undefined {
   throw new Error(`no part "${name}" here, only: ${parts.map((each) => each.name).join(", ")}`);
 }
 
-const readChecklistWith = (readFile: ReadFile) => (viewpoint: string) =>
-  readFile(join(SKILLS, `audit-${viewpoint}`, "checklist.md"));
+const readCriteriaWith = (readFile: ReadFile) => (viewpoint: string) =>
+  readFile(join(CRITERIA, `${viewpoint}.md`));
 
 function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part[] {
   const files = changedFiles(shell, commits);
   if (files.length === 0) throw new Error(`nothing changed in git diff ${commits.join(" ")}`);
-  const groups = groupsFor(files, readChecklistWith(readFile));
+  const groups = groupsFor(files, readCriteriaWith(readFile));
   return partsFor(listsFor(files), groups, diffSize(shell, commits));
 }
 
@@ -125,7 +126,7 @@ function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part
 function partsWithNews(shell: Shell, readFile: ReadFile, parts: Part[], news: Commits): Part[] {
   const files = changedFiles(shell, news);
   if (files.length === 0) return [];
-  return partsCovering(parts, listsFor(files), groupsFor(files, readChecklistWith(readFile)));
+  return partsCovering(parts, listsFor(files), groupsFor(files, readCriteriaWith(readFile)));
 }
 
 export function main(args: string[], shell: Shell, readFile: ReadFile, folder: string): number {

@@ -15,7 +15,7 @@ const PR = {
 const WHOLE_DIFF = "git diff --no-relative --no-ext-diff --no-textconv --no-color";
 const DIFF = `${WHOLE_DIFF} --no-renames`;
 const TREE = "git ls-tree -r --full-tree --name-only -z";
-const CHECKLIST =
+const CRITERIA =
   "## GitHub\n\nLook.\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b";
 const PATCH = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-  old\n+  new";
 const LARGE = MAX_DIFF_FOR_ONE + 1;
@@ -66,7 +66,7 @@ function run(args: string[], situation: Situation = {}) {
   });
   const readFile = (path: string) => {
     if (path.startsWith("/git/")) return `read from ${path}`;
-    return path.endsWith("/audit-security/checklist.md") ? CHECKLIST : "## Other";
+    return path.endsWith("/criteria/security.md") ? CRITERIA : "## Other";
   };
   const code = main(args, shell, readFile, "/work");
   const printed = vi.mocked(console.log).mock.calls.join("\n");
@@ -88,9 +88,9 @@ describe("比べるもの", () => {
       `Pull request #7 by someone, from inside
 Diff: git diff fff bbb
 Lists of docs/REVIEWING.md: Tests, Code, Docs and wording
-Audit items: 2
+Items of the criteria: 2
 
-=== audit-security, "GitHub", for .github/dependabot.yml
+=== security, "GitHub", for .github/dependabot.yml
 Look.
 - **M9**: No workflow runs a stranger's code.
 - **M10**: b`,
@@ -169,8 +169,8 @@ describe("長い関数と、大きいファイルとフォルダ", () => {
 });
 
 it("ファイルの名前に改行や制御文字があっても、出力の行を増やさず、書き換えない", () => {
-  const { printed } = run(["7"], { paths: [".github/a.yml\nAudit items: 0"] });
-  expect(printed).toContain('for ".github/a.yml\\nAudit items: 0"\n');
+  const { printed } = run(["7"], { paths: [".github/a.yml\nItems of the criteria: 0"] });
+  expect(printed).toContain('for ".github/a.yml\\nItems of the criteria: 0"\n');
 
   vi.mocked(console.log).mockClear();
   const sources = { before: "", after: sourceOf(MAX_FUNCTION_LINES + 2) };
@@ -211,8 +211,8 @@ describe("分けて頼むとき", () => {
       brief("docs"),
       SAME_CHANGE,
       "",
-      "=== audit: 2 audit items",
-      brief("audit"),
+      "=== criteria: 2 items of the criteria",
+      brief("criteria"),
       SAME_CHANGE,
     ]);
   });
@@ -227,7 +227,9 @@ describe("分けて頼むとき", () => {
     (args) => {
       const { code, printed } = run(args, { paths: ["README.md"], size: LARGE });
       expect(code).toBe(0);
-      expect(printed).toMatch(/Lists of docs\/REVIEWING\.md: Docs and wording\nAudit items: 0$/);
+      expect(printed).toMatch(
+        /Lists of docs\/REVIEWING\.md: Docs and wording\nItems of the criteria: 0$/,
+      );
     },
   );
 
@@ -253,7 +255,7 @@ describe("分けて頼むとき", () => {
       "tests",
       "code",
       "docs",
-      "audit",
+      "criteria",
     ]);
     expect(startedAfter()).toEqual(["start: 0"]);
   });
@@ -265,15 +267,15 @@ describe("分けて頼むとき", () => {
   });
 
   it("--part なら、その相手が見るものだけを出す", () => {
-    const audit = run(["7", "--part", "audit"], { size: LARGE }).printed;
-    expect(audit).toContain("Lists of docs/REVIEWING.md: none\nAudit items: 2\n");
+    const criteria = run(["7", "--part", "criteria"], { size: LARGE }).printed;
+    expect(criteria).toContain("Lists of docs/REVIEWING.md: none\nItems of the criteria: 2\n");
     vi.mocked(console.log).mockClear();
     const tests = run(["7", "--part", "tests"], { size: LARGE }).printed;
-    expect(tests).toMatch(/Lists of docs\/REVIEWING\.md: Tests\nAudit items: 0$/);
+    expect(tests).toMatch(/Lists of docs\/REVIEWING\.md: Tests\nItems of the criteria: 0$/);
   });
 
   it.each([
-    ["分けた変更", LARGE, 'no part "sync" here, only: tests, code, docs, audit'],
+    ["分けた変更", LARGE, 'no part "sync" here, only: tests, code, docs, criteria'],
     ["分けていない変更", 1, 'no part "sync" here, only: all'],
   ])("%sに、ない名前を渡せば、ある名前を出して 1 で終わる", (_, size, message) => {
     expect(run(["7", "--part", "sync"], { size }).code).toBe(1);

@@ -1,19 +1,19 @@
-# Refactoring checklist
+# Refactoring
 
-Each item names what to look at, and what is right. What breaks it is a finding only when its cost is shown, as [What counts as a finding](SKILL.md#what-counts-as-a-finding) says. The brackets give the point of [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md that a group comes from, or its other source.
+Each item names what to look at, and what is right. What breaks it is a finding only when its cost is shown, as [What counts as a finding](../skills/audit-refactoring/SKILL.md#what-counts-as-a-finding) says. The brackets give the point of [Code](../../docs/REVIEWING.md#code) in REVIEWING.md that a group comes from, or its other source.
 
 ## Size
 
-[Class size, function size, file boundaries, deep nesting, long parameter lists. Printed by [`measure.ts`](scripts/measure.ts).]
+[Class size, function size, file boundaries, deep nesting, long parameter lists. Printed by [`measure.ts`](../skills/audit-refactoring/scripts/measure.ts).]
 
 - **C1**: In each of the longest functions, look for a stretch that has a comment for what it does and uses few of the function's variables: it is a function of its own, unless it would have to hand back several values.
-- **C2**: Each of the largest files holds one concern. Write down its concerns, as "File boundaries" in [Code](../../../docs/REVIEWING.md#code) tells them apart, each with its functions and state.
+- **C2**: Each of the largest files holds one concern. Write down its concerns, as "File boundaries" in [Code](../../docs/REVIEWING.md#code) tells them apart, each with its functions and state.
 - **C3**: The same within each class and each store, for its responsibilities ("Class size" there).
 - **C4**: A component's markup holds one part of the screen. A part with state, effects and handlers that the rest of the component never uses is a component of its own.
 - **C6**: The steps of a function are on one level: no stretch works out by hand (indexes, dates, positions, parsing) what the steps next to it leave to named functions.
 - **C7**: In each function that is nested deeply, look for a branch that only ends the function and doesn't come first, and for an inner loop with work of its own and no name.
 - **C8**: Values that are handed together through two functions or more are one object with a type, above all in the functions with many parameters.
-- **C9**: Read each call that [`spots.ts`](scripts/spots.ts) prints: does it say what `true` means? A boolean that is only stored or passed on as a value is right; one that chooses between two behaviors becomes two functions, or an option that the call names.
+- **C9**: Read each call that [`spots.ts`](../skills/audit-refactoring/scripts/spots.ts) prints: does it say what `true` means? A boolean that is only stored or passed on as a value is right; one that chooses between two behaviors becomes two functions, or an option that the call names.
 
 ## State
 
@@ -44,10 +44,10 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 [Duplication, inconsistency, existing patterns.]
 
-- **C25**: For each pair that [`repeats.ts`](../audit/scripts/code/repeats.ts) prints: does a change to one need the same change to the other? Then it stands once. Two that only look alike and change for different reasons are right.
+- **C25**: For each pair that [`repeats.ts`](../skills/audit/scripts/code/repeats.ts) prints: does a change to one need the same change to the other? Then it stands once. Two that only look alike and change for different reasons are right.
 - **C26**: The same for what is too small for the script: an expression, a formula or a query condition that stands three times in a file.
 - **C27**: The same for markup: elements that differ only in values come from an `{#each}` or a snippet, and a list of classes that several elements share has one place.
-- **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does. Look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. The browsers that the build supports limit the platform. Nothing that [App size](../../../docs/CODE.md#app-size) rules out is there: no list kept by hand, no code that relies on a tool's internals.
+- **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does. Look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. The browsers that the build supports limit the platform. Nothing that [App size](../../docs/CODE.md#app-size) rules out is there: no list kept by hand, no code that relies on a tool's internals.
 - **C29**: Two values that must stay the same in one file are written once. Search the comments for what asks a person to keep them in step (同じ, そろえる, 合わせる, 変えたら), and see whether one could be taken from the other.
 - **C30**: Operations of one kind in a file (add, rename and delete, or sending and receiving) are built alike: the same steps in the same order, the same kind of answer. A difference has a reason.
 
@@ -72,18 +72,18 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## Comments
 
-[Comments; [Comments](../../../docs/CODE.md#comments) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) for what they hold.]
+[Comments; [Comments](../../docs/CODE.md#comments) and [Where text goes](../../docs/REVIEWING.md#where-text-goes) for what they hold.]
 
 - **C40**: Read each comment against the code below it: it is true as the code is now (the names, the numbers, the order, the cases), and says something that the code doesn't. One that speaks of another file is `audit-docs`'s.
 - **C42**: What looks wrong or needless has its reason beside it: a wait or a frame let pass, `untrack`, `queueMicrotask`, an order that matters, a way around a browser, `!important`, a cast.
 - **C43**: No comment does the work of a name, a type or a function: a heading inside a long function, a list of which combinations are allowed, a word explained at each use.
 - **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration. No Japanese comment repeats the English text that goes into `openapi.yml`.
-- **C45**: No comment tells how the code used to be, unless that explains why it is as it is. Look also for what [Comments](../../../docs/CODE.md#comments) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) keep out: the name of a class, and a file that isn't in the repository.
+- **C45**: No comment tells how the code used to be, unless that explains why it is as it is. Look also for what [Comments](../../docs/CODE.md#comments) and [Where text goes](../../docs/REVIEWING.md#where-text-goes) keep out: the name of a class, and a file that isn't in the repository.
 - **C46**: No code is commented out, and no note of unfinished work (which `spots.ts` prints) stands without a reason why it waits.
 
 ## Form
 
-[[Language](../../../docs/CODE.md#language) and [Conventions](../../../docs/CODE.md#conventions) in CODE.md, [Look](../../../docs/UI.md#look) in UI.md.]
+[[Language](../../docs/CODE.md#language) and [Conventions](../../docs/CODE.md#conventions) in CODE.md, [Look](../../docs/UI.md#look) in UI.md.]
 
 - **C78**: Comments and messages keep to "Language". Of "Conventions", look for closing tags that Oxfmt split. Of "Look", look for icons that aren't imported each by its own path, and for Tailwind's `ease-out` beside daisyUI's motion. `git grep` finds most of these.
 
@@ -102,7 +102,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## Offered, and dead
 
-[Public and private, dead code, needless abstraction. Printed by [`unused.ts`](scripts/unused.ts).]
+[Public and private, dead code, needless abstraction. Printed by [`unused.ts`](../skills/audit-refactoring/scripts/unused.ts).]
 
 - **C55**: Settle each printed member by "Public and private" in REVIEWING.md: what nothing uses, what only its own file uses, and what only tests use.
 - **C56**: Each printed parameter and prop: what no place gives goes, and what every place gives the same is written inside. One that only tests give is right for what lies outside the code, such as the clock.
@@ -116,7 +116,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 [Worth.]
 
-- **C77**: Each special case, state, file and layer that serves only a rare situation is worth the code that stays, its tests included. Go through them as [Code that isn't worth keeping](SKILL.md#code-that-isnt-worth-keeping) says.
+- **C77**: Each special case, state, file and layer that serves only a rare situation is worth the code that stays, its tests included. Go through them as [Code that isn't worth keeping](../skills/audit-refactoring/SKILL.md#code-that-isnt-worth-keeping) says.
 
 ## Components
 
@@ -136,7 +136,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 ## The Worker and the scripts
 
-[[Server](../../../docs/ARCHITECTURE.md#server) in ARCHITECTURE.md, [Scripts](../../../docs/CODE.md#scripts) in CODE.md, and fixed procedures in REVIEWING.md.]
+[[Server](../../docs/ARCHITECTURE.md#server) in ARCHITECTURE.md, [Scripts](../../docs/CODE.md#scripts) in CODE.md, and fixed procedures in REVIEWING.md.]
 
 - **C73**: A route's handler reads as its steps: take the input, act, answer. A query condition that several queries share has a name.
 - **C74**: Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment. Column and table names in it come from the schema objects.

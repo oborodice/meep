@@ -176,7 +176,7 @@ export function foldersAround(
 }
 
 // レビューする人が読む差分の文字数。道具が書いたファイルは、読むものに数えない。
-// openapi.yml も道具が書くが、監査の項目が読むので数える
+// openapi.yml も道具が書くが、基準の項目が読むので数える
 export function diffSize(shell: Shell, commits: Commits): number {
   const generated = [":(top,exclude)package-lock.json", ":(top,exclude)migrations/meta"];
   // 名前を変えただけのファイルは、見出しだけになるように数える

@@ -1,4 +1,4 @@
-// 監査のチェックリストの見出しごとに、どこが変わったら、その下の項目をレビューで見るか。
+// 基準(.agents/criteria/)の見出しごとに、どこが変わったら、その下の項目をレビューで見るか。
 // 見出しは全部載せる: 新しい見出しを足したときに、どちらにするかを必ず決めるため(groups.test.ts が確かめる)
 import { JAPANESE } from "../../audit/scripts/japanese.ts";
 
@@ -30,8 +30,8 @@ const TYPED_IN = [
   "src/lib/categories/{AddCategory,CategoryNameInput}.svelte",
 ];
 const SCRIPTS = ["scripts/**/*.ts", ".agents/skills/*/scripts/**/*.ts"];
-// スキルの、手順の文書。チェックリストは、項目が並ぶだけ。項目の中のコマンドは、REVIEWING.md の一覧(Accurate)が見る
-const SKILL_PAGES = [".agents/skills/*/!(checklist).md"];
+// スキルの、手順の文書
+const SKILL_PAGES = [".agents/skills/*/*.md"];
 // 端末の保存。入口(shared/db.ts)は、名前を並べるだけのため入れない
 const DEVICE_DATA = "shared/db/**/*.ts";
 const WORKER = "worker/**/*.ts";
@@ -266,7 +266,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       },
     ],
   },
-  // .github/ のほかの文書(.md)を読むのは、この観点だけ。スキルとチェックリストと AGENTS.md も文書とし、足す見出しはここで決める。
+  // .github/ のほかの文書(.md)を読むのは、この観点だけ。スキルと基準と AGENTS.md も文書とし、足す見出しはここで決める。
   // 正しさ・名前・リンク・重複は、REVIEWING.md の文書の一覧が見る。ここに載せるのは、人やエージェントが
   // そのとおりに動く文書で、読む人が迷うか、途中で止まるかを見る項目と、決まったコードと読み比べる項目
   // (INSTALL.md と deploy.ts、スキルとそのスクリプトなど)だけ
@@ -297,7 +297,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "The audit skills": [
       { paths: [".agents/skills/audit/*.md"], items: ["W81"] },
-      { paths: [".agents/skills/audit-*/checklist.md"], items: ["W84", "W87", "W89"] },
+      { paths: [".agents/criteria/*.md"], items: ["W84", "W87", "W89"] },
       {
         paths: [
           ".agents/skills/audit*/scripts/**/*.ts",

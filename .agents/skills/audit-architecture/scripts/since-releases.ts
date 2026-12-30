@@ -1,5 +1,5 @@
 // 出した版ごとに、約束したもの(外部用の API・マイグレーション・端末に残る名前)が、今のコミットでどう変わったかを並べる。
-// よいかどうかは決めない(checklist.md の「What was promised」)
+// よいかどうかは決めない(.agents/criteria/architecture.md の「What was promised」)
 import { parse } from "yaml";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";

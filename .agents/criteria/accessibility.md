@@ -1,6 +1,6 @@
-# Accessibility checklist
+# Accessibility
 
-The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA. Those that begin with `M` are Meep's own; each names where it comes from. "Every state" means those in [states.md](states.md).
+The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA. Those that begin with `M` are Meep's own; each names where it comes from. "Every state" means those in [states.md](../skills/audit-accessibility/states.md).
 
 ## With the keyboard alone
 
@@ -14,7 +14,7 @@ Walk through every state with `press`, without a mouse.
 - **2.4.7**: The focus can be seen on everything that takes it, in both themes, also on what takes it only from code (a heading, a card's row). Compare a screenshot with the focus and one without, and get there by keys: after a mouse click, focus set by a script draws no ring.
 - **2.4.11**: The top bar, a notice, a menu or the end of the screen never hides all of what has the focus: `press` counts what is seen. Go through a list longer than the screen, with a notice showing, in both directions and at both widths.
 - **3.2.1**: Nothing opens, closes, sends or moves to another screen only because the focus arrived.
-- **M1** ([UI.md](../../../docs/UI.md#interaction-and-accessibility)): Try each action that removes, hides or stops what has the focus, and see where the focus goes: adding, deleting, undoing, restoring, renaming, closing, crossing 768px, signing out, a notice that goes away by itself, and a memo or category that another device deletes.
+- **M1** ([UI.md](../../docs/UI.md#interaction-and-accessibility)): Try each action that removes, hides or stops what has the focus, and see where the focus goes: adding, deleting, undoing, restoring, renaming, closing, crossing 768px, signing out, a notice that goes away by itself, and a memo or category that another device deletes.
 
 ## What a screen reader is given
 
@@ -50,7 +50,7 @@ Signing in, the composer, a card, a category's name, the theme, the file picker.
 
 Both themes, and what changes in each: chosen, focused, hovered, pressed, disabled, wrong.
 
-- **1.4.3** ([UI.md](../../../docs/UI.md#look)): Use `contrast` for the text in every state, placeholders and text on colored rows included. What is disabled is exempt. For text over an image or a blurred page, use `contrastOnPicture` with the worst case, such as a white photo in the light theme.
+- **1.4.3** ([UI.md](../../docs/UI.md#look)): Use `contrast` for the text in every state, placeholders and text on colored rows included. What is disabled is exempt. For text over an image or a blurred page, use `contrastOnPicture` with the worst case, such as a white photo in the light theme.
 - **1.4.11** (UI.md): Measure icons that say something and the edges of fields and buttons that nothing else shows against what is next to them. The marks for chosen and focused need 3:1 as well. The frame around a card only groups, so it is exempt.
 - **1.4.1**: Color is never the only sign: errors, the current row, a link inside text, a disabled button, a button that deletes for good.
 - **1.3.3**: No text or message tells people what to do only by a place, shape, color or picture.
@@ -60,7 +60,7 @@ Both themes, and what changes in each: chosen, focused, hovered, pressed, disabl
 
 Look at a screenshot, and compare the page's `scrollWidth` with the window's width.
 
-- **1.4.4** ([UI.md](../../../docs/UI.md#look)): At 200%, by zooming and by larger text alone, nothing is cut off, covered or out of reach (`coveredControls`).
+- **1.4.4** ([UI.md](../../docs/UI.md#look)): At 200%, by zooming and by larger text alone, nothing is cut off, covered or out of reach (`coveredControls`).
 - **1.4.10**: At 400%, everything works with scrolling in one direction only: every screen, dialog, menu and notice, the viewer, a long category name, a long word or URL.
 - **1.4.12**: With the wider spacing that the criterion names, no text is cut off or lies on other text. The underlines of links still lie under them.
 - **1.3.4**: Nothing, the manifest included, holds the app to upright or sideways, and all of it can be used on a phone held sideways, about 844 × 390, and with a keyboard taking half of the height.

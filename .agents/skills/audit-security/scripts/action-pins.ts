@@ -1,4 +1,4 @@
-// ワークフローが使う Action ごとに、固定したコミットが、横に書いた版のものかと、手入れされているかの目安を並べる(checklist.md の M12)
+// ワークフローが使う Action ごとに、固定したコミットが、横に書いた版のものかと、手入れされているかの目安を並べる(.agents/criteria/security.md の M12)
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
