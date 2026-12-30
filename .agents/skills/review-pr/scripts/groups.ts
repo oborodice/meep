@@ -454,7 +454,12 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       },
     ],
     "Staying signed in": [
-      { paths: ["worker/app/auth.ts", "src/lib/auth/{session.svelte,sign-out,signed-in-mark}.ts"] },
+      {
+        paths: [
+          "worker/app/auth.ts",
+          "src/lib/auth/{session.svelte,sign-out,unfinished-sign-out,signed-in-mark}.ts",
+        ],
+      },
     ],
     "What a request may do": [{ paths: [...SERVER_ROUTES, "worker/{validate,secret,synced}.ts"] }],
     Overuse: [{ paths: SERVER_ROUTES }],
@@ -487,7 +492,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "Response headers": [{ paths: ["public/_headers"] }, { paths: [WORKER], lines: /header/i }],
     "What stays on a device": [
-      { paths: ["src/lib/auth/sign-out.ts"] },
+      { paths: ["src/lib/auth/{session.svelte,sign-out,unfinished-sign-out}.ts"] },
       { paths: [DEVICE_DATA], items: ["14.3.1", "14.3.3", "M4"] },
       { paths: ["sw/**/*.ts"], items: ["14.3.1", "14.3.2", "M3", "M4", "M6"] },
       {
@@ -558,7 +563,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "shared/take-up-just-typed.ts",
           "src/lib/sync/after-closing.ts",
           "sw/send-left.ts",
-          "src/lib/auth/sign-out.ts",
+          "src/lib/auth/{session.svelte,sign-out,unfinished-sign-out}.ts",
           "src/lib/images/attach/attachments.svelte.ts",
         ],
       },
@@ -574,7 +579,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "shared/change-notice.ts",
           "sw/send-left.ts",
           "src/lib/storage/{edit,card,shared}-locks.ts",
-          "src/lib/auth/{session.svelte,sign-out}.ts",
+          "src/lib/auth/{session.svelte,sign-out,unfinished-sign-out}.ts",
         ],
       },
       { paths: ["shared/send.ts", "src/lib/sync/sync.ts"], items: ["T4", "T5"] },

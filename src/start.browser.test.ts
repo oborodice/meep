@@ -6,7 +6,7 @@ import { startSync } from "./lib/sync/sync";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeDrafts, resetDrafts } from "./test/fake-drafts.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
-import { resetSession } from "./test/fake-session.svelte";
+import { fakeSession, resetSession } from "./test/fake-session.svelte";
 import { category } from "#shared/test/categories";
 import { categoryRoute } from "./lib/nav/routes";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
@@ -176,4 +176,9 @@ it("既に許されていれば、頼まない(ブラウザによっては、頼
   // 許されているかの答えを受け取った後まで待つ
   await quietPeriod();
   expect(persist).not.toHaveBeenCalled();
+});
+
+it("終えていないサインアウトがあれば、続ける", () => {
+  startApp();
+  expect(fakeSession.finishIfSignedOut).toHaveBeenCalledOnce();
 });

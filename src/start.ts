@@ -1,5 +1,6 @@
 import { mount, tick } from "svelte";
 import App from "./App.svelte";
+import { session } from "./lib/auth/session.svelte";
 import { categories } from "./lib/categories/categories.svelte";
 import { drafts } from "./lib/memos/drafts.svelte";
 import { memos } from "./lib/memos/memos.svelte";
@@ -8,6 +9,7 @@ import { startSync } from "./lib/sync/sync";
 
 // アプリを始める(端末に保存できると分かってから、main.ts が呼ぶ)
 export function start(target: HTMLElement) {
+  session.finishIfSignedOut();
   const app = mount(App, { target });
 
   // 画面は先に出し、保存済みのメモ・カテゴリは読み込めたら足す(開いたらすぐ書けるようにするため)

@@ -57,8 +57,6 @@
         return `サインアウトできませんでした。ほかのタブで開いている${APP_NAME}を閉じるか、しばらく待ってから、再度試してください。`;
       case "failed":
         return `サインアウトできませんでした。${RETRY_MESSAGE}`;
-      case "signedInElsewhere":
-        return "ほかのタブでサインインし直したため、サインアウトしませんでした。";
     }
   }
 </script>
