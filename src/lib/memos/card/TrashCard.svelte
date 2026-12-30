@@ -1,3 +1,15 @@
+<script lang="ts" module>
+  import { ROUTE_NAMES } from "../../nav/routes";
+  import { announce } from "../../ui/Announcer.svelte";
+
+  // 戻したカードが、見ている画面に出ないときに、どのメモ(name)をどこへ戻したかを伝える(ゴミ箱の「復元」と、取り消しの「元に戻す」)。
+  // 画面にも出すのは、カードが消えるだけでは、間違えて押したことも、行き先も、見て分からないため(ゴミ箱に入れた知らせと同じ形。
+  // UndoTrash.svelte)。カテゴリのメモも、全てのメモに並ぶ
+  export function announceRestored(name: string): void {
+    announce(`${name}を「${ROUTE_NAMES.all}」に戻しました。`, { onScreen: true });
+  }
+</script>
+
 <script lang="ts">
   import ArchiveArrowUpIcon from "@lucide/svelte/icons/archive-arrow-up";
   import TrashIcon from "@lucide/svelte/icons/trash";
@@ -10,8 +22,6 @@
   import { memos } from "../memos.svelte";
   import { syncStatus } from "../../sync/sync-status.svelte";
   import WaitingMark from "../../sync/WaitingMark.svelte";
-  import { ROUTE_NAMES } from "../../nav/routes";
-  import { announce } from "../../ui/Announcer.svelte";
 
   let { memo }: { memo: Memo } = $props();
   // どのメモかを伝える名前(ボタンの読み上げの名前と、復元の知らせに入れる。吹き出しには、見て分かるため入れない)
@@ -28,14 +38,12 @@
   );
 
   // 復元・完全に削除すると、カードは押したボタンごとゴミ箱から消え、ゴミ箱の一覧が隣のカードを選ぶ(TrashList.svelte)。
-  // 選び直す隣のカードだけでは、何が起きたか読み上げでは分からないため、した操作を伝える。
-  // 復元は、どのメモをどこへ戻したかを、画面にも出す(カードが消えるだけでは、間違えて押したことも、行き先も、見て分からないため。
-  // ゴミ箱に入れた知らせと同じ形。UndoTrash.svelte)。カテゴリのメモも、全てのメモに並ぶ
+  // 選び直す隣のカードだけでは、何が起きたか読み上げでは分からないため、した操作を伝える
   function restore() {
     // 一覧から消える前に取っておく
     const restored = name;
     memos.restore(memo.id);
-    announce(`${restored}を「${ROUTE_NAMES.all}」に戻しました。`, { onScreen: true });
+    announceRestored(restored);
   }
   function deleteForever() {
     memos.deleteForever(memo.id);

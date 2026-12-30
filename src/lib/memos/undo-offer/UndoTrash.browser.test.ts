@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
@@ -19,6 +19,7 @@ import { animationsDone } from "../../../test/wait";
 import { MEMO_NAME_LENGTH } from "../card/memo-name";
 import Announcer from "../../ui/Announcer.svelte";
 import { expectAnnounced } from "../../../test/announced";
+import { isVisuallyHidden } from "../../../test/visually-hidden";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
@@ -264,8 +265,34 @@ it("マウスを乗せたまま知らせが消えても、次の知らせは、�
 });
 
 it("押したら、戻したことを読み上げに伝える(選び直すカードだけでは、戻ったか分からないため)", async () => {
+  fakeMemos.trashed = [memo("a", "買い物", { trashedAt: 1 })];
   fakeMemos.justTrashed = "a";
   await render(Announcer);
   await render(UndoTrash);
   await expectAnnounced("ゴミ箱から戻しました。", () => userEvent.click(undoButton));
+});
+
+it("押しても、戻したカードが画面に出ないなら(ゴミ箱の画面等)、どのメモをどこへ戻したかを、画面にも出し、1度だけ読み上げる", async () => {
+  vi.mocked(focusCard).mockReturnValueOnce(false);
+  fakeMemos.trashed = [memo("a", "買い物\n牛乳", { trashedAt: 1 })];
+  fakeMemos.justTrashed = "a";
+  // 本物と同じく、戻したらゴミ箱の一覧から外して取り消しを消す
+  fakeMemos.undoTrash.mockImplementationOnce(() => {
+    fakeMemos.trashed = [];
+    fakeMemos.justTrashed = null;
+  });
+  const { container } = await render(Announcer);
+  const said: (string | null)[] = [];
+  const reading = new MutationObserver((records) => {
+    for (const { addedNodes } of records)
+      said.push(...[...addedNodes].map((node) => node.textContent).filter(Boolean));
+  });
+  reading.observe(container, { childList: true, subtree: true });
+  onTestFinished(() => reading.disconnect());
+  await render(UndoTrash);
+  await userEvent.click(undoButton);
+  const done = page.elementLocator(container).getByText("「買い物」を「全てのメモ」に戻しました。");
+  await expect.element(done).toBeVisible();
+  expect(isVisuallyHidden(done.element().parentElement!)).toBe(false);
+  expect(said).toEqual(["「買い物」を「全てのメモ」に戻しました。"]);
 });

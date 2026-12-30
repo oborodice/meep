@@ -3,6 +3,7 @@
   import UndoNotice, { focusRedrawn } from "../../ui/UndoNotice.svelte";
   import { tick } from "svelte";
   import { memoName } from "../card/memo-name";
+  import { announceRestored } from "../card/TrashCard.svelte";
   import { announce } from "../../ui/Announcer.svelte";
   import { memos } from "../memos.svelte";
   import {
@@ -18,6 +19,7 @@
   // 入れたメモ。間違えて押したときに、戻すものか分かるように、知らせに名前を出す(カードはもう消えていて、見て確かめられないため)。
   // 知らせを出している間は、いつもゴミ箱にある(戻した・消されたら、知らせも消える。memos.svelte.ts)。名前のない文は、型の上で要るだけ
   const trashedMemo = $derived(memos.trashed.find((memo) => memo.id === memos.justTrashed));
+  const name = $derived(trashedMemo && memoName(trashedMemo));
 
   // 押したら戻し、戻したカードを選ぶ(押したボタンは消えるため)。pressed は、押して消えるか(そのときは、隣を選ばない)。
   // ゴミ箱の画面で押したら、戻したカードはゴミ箱から消えて選べないため、その隣を選ぶ(ゴミ箱のカードの復元と同じ)
@@ -25,13 +27,16 @@
   async function undo() {
     pressed = true;
     const id = memos.justTrashed;
+    // 一覧から消える前に取っておく
+    const restored = name;
     if (id) rememberCardNeighbor(id);
     memos.undoTrash();
-    // 選び直すカードだけでは、戻ったか読み上げでは分からないため(ゴミ箱の画面では、選ぶのは隣のカード)。
-    // どのメモかは、消えた知らせで読んだばかりのため、入れない
-    announce("ゴミ箱から戻しました。");
     await tick();
-    if (id && !focusCard(id)) focusNeighbor();
+    const onScreen = !id || focusCard(id);
+    if (!onScreen) focusNeighbor();
+    if (!onScreen && restored) announceRestored(restored);
+    // 選び直すカードだけでは、戻ったか読み上げでは分からないため。どのメモかは、消えた知らせで読んだばかりのため、入れない
+    else announce("ゴミ箱から戻しました。");
   }
 
   // 「元に戻す」を選んだまま、押さずに知らせが消えるなら(ほかの端末・タブで戻された・消された)、
@@ -65,7 +70,7 @@
 <LiveRegion shown={memos.justTrashed !== null}>
   {#key memos.justTrashed}
     <UndoNotice
-      text="{trashedMemo ? `${memoName(trashedMemo)}を` : ''}ゴミ箱に移動しました。"
+      text="{name ? `${name}を` : ''}ゴミ箱に移動しました。"
       covered={actionsCovered}
       hold={memos.holdUndo}
       release={memos.releaseUndo}
