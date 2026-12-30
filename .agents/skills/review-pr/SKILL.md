@@ -52,6 +52,8 @@ Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.
 
 Now read why the change is as it is: run the script of step 1 again with `--decisions` added, and read the issue that the change closes and the pull request's comments and reviews: `node .claude/skills/work-issue/scripts/read-record.ts <issue> <pr>` prints them all (without an issue, take `gh pr view <pr> --comments`). With `--base`, `gh pr list --head <branch>` finds the pull request; new work has none, so leave `<pr>` out. Its description may then be older than the change: what `--decisions` prints counts. That this names what earlier reviews found does no harm from here on. When `--decisions` finds none written down, take the commit messages instead and say so.
 
+Where these `gh pr` commands fail because GraphQL is refused, take the two forms for reading comments and reviews from [Without GraphQL](../work-issue/SKILL.md#without-graphql), and find the pull request with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | select(.head.ref == "<branch>" and .head.repo.id == .base.repo.id) | .number'`.
+
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
 - Something the description claims and the change doesn't do is a finding.

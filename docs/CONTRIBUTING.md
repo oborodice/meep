@@ -92,6 +92,8 @@ Whoever merges does the rewording and the rebase, also an agent session. When th
 
 Then merge with `gh pr merge <pr> --merge --match-head-commit <full commit>`, which refuses when something was pushed after these checks.
 
+Where `gh` may use only GitHub's REST API, such as in a cloud session, both `gh pr` commands fail. There, look for the closing words with `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body | grep -iE '(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+[^ ]*[0-9]'`, which leaves out an issue linked by hand on GitHub's page, and merge with `gh api -X PUT repos/{owner}/{repo}/pulls/<pr>/merge -f merge_method=merge -f sha=<full commit>`, which refuses in the same case.
+
 After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 
 ## Releasing

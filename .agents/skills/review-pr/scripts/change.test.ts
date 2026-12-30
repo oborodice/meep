@@ -19,16 +19,16 @@ const listOf = (...paths: string[]) => paths.map((path) => `${path}\0`).join("")
 describe("fromPullRequest", () => {
   const FETCH = "git fetch -q origin refs/heads/next refs/pull/7/head";
   const inside = {
-    baseRefName: "next",
-    baseRefOid: "base",
-    headRefOid: "head",
-    isCrossRepository: false,
-    author: { is_bot: false, login: "someone" },
+    base: { ref: "next", sha: "base", repo: { id: 1 } },
+    head: { sha: "head", repo: { id: 1 } },
+    user: { login: "someone", type: "User" },
   };
-  const bot = { is_bot: true, login: "app/dependabot" };
-  const read = (pr: typeof inside, fails: string[] = []) => {
+  const fork = { sha: "head", repo: { id: 2 } };
+  const deletedFork = { sha: "head", repo: null };
+  const bot = { login: "dependabot[bot]", type: "Bot" };
+  const read = (pr: object, fails: string[] = []) => {
     const shell = fakeShell(fails, {
-      "gh pr view 7": JSON.stringify(pr),
+      "gh api repos/{owner}/{repo}/pulls/7": JSON.stringify(pr),
       "git merge-base": "fork",
     });
     return { change: fromPullRequest(shell, "7"), ran: shell.ran };
@@ -40,15 +40,14 @@ describe("fromPullRequest", () => {
       commits: ["fork", "head"],
       origin: "Pull request #7 by someone, from inside",
     });
-    // 頼まない項目は、gh の答えに入らない
-    const fields = "baseRefName,baseRefOid,headRefOid,isCrossRepository,author";
-    expect(ran).toEqual([`gh pr view 7 --json ${fields}`, FETCH, "git merge-base base head"]);
+    expect(ran).toEqual(["gh api repos/{owner}/{repo}/pulls/7", FETCH, "git merge-base base head"]);
   });
 
   it.each([
-    ["別のリポジトリからの PR", { ...inside, isCrossRepository: true }],
-    ["ボットの PR", { ...inside, author: bot }],
-    ["別のリポジトリからの、ボットの PR", { ...inside, isCrossRepository: true, author: bot }],
+    ["別のリポジトリからの PR", { ...inside, head: fork }],
+    ["今は消された、別のリポジトリからの PR", { ...inside, head: deletedFork }],
+    ["ボットの PR", { ...inside, user: bot }],
+    ["別のリポジトリからの、ボットの PR", { ...inside, head: fork, user: bot }],
   ])("%sは、外からのものだと知らせる", (_, pr) => {
     expect(read(pr).change.origin).toContain("from OUTSIDE");
   });
@@ -105,8 +104,9 @@ describe("fromBranch", () => {
 describe("readDecisions", () => {
   const shell = fakeShell([], {
     "git rev-parse --git-path": "/git/review-decisions.md",
-    "gh pr view 7": "\n",
-    "gh pr view 8": "why",
+    "gh api repos/{owner}/{repo}/pulls/6": '{"body":null}',
+    "gh api repos/{owner}/{repo}/pulls/7": '{"body":"\\n"}',
+    "gh api repos/{owner}/{repo}/pulls/8": '{"body":"why"}',
   });
   const missing = () => {
     throw new Error("ENOENT");
@@ -119,6 +119,7 @@ describe("readDecisions", () => {
   it.each([
     ["ファイルがない", missing, undefined, "/git/review-decisions.md"],
     ["ファイルが空", () => " \n", undefined, "/git/review-decisions.md"],
+    ["PR の説明文がない", missing, "6", "the description of #6"],
     ["PR の説明文が空", missing, "7", "the description of #7"],
   ])("%sなら、何も書いていないことと、読んだ場所を投げる", (_, readFile, pr, place) => {
     expect(() => readDecisions(shell, readFile, pr)).toThrow(
