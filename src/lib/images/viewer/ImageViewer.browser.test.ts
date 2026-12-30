@@ -25,10 +25,7 @@ import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.
 import { overlaps } from "../../../test/overlaps";
 import { tooltipText } from "../../../test/tooltip";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
-import { emulateTouchScreen, fakeTouchPointer, swipeDownByTouch } from "../../../test/touch";
-
-// マウスが主の端末(PC)か。ふだんは本物のまま(テストのブラウザは PC)で、スマホのふりをするときだけ差し替える(fakeTouchPointer)
-vi.mock("../../focus/pointer", { spy: true });
+import { emulateTouchScreen, swipeDownByTouch } from "../../../test/touch";
 
 // 画面が古いか
 vi.mock("../../sync/sync-status.svelte", async () => ({
@@ -683,25 +680,30 @@ it("閉じたら、選択を開く前の場所に戻す", async () => {
 });
 
 describe("開いたボタンが、開いている間に消えたとき(ほかの端末・タブで、画像を外した・メモを消した)", () => {
-  // 画面の中身に、開くボタンを置いたカードを並べ、1枚目のボタンで開く。返すのは、各カードの本文の入力欄
-  async function openFromCard(count: number) {
+  // 画面の中身に、書く欄と、開くボタンのあるカードを並べ(行は、一覧と同じく、プログラムからだけ選べる。IncrementalList.svelte)、
+  // 1枚目のカードの中(from)を選んで開く。返すのは、各カードの行
+  async function openFromCard(count: number, from: "button" | "textarea" = "button") {
     const main = document.body.appendChild(document.createElement("main"));
     onTestFinished(() => main.remove());
     main.innerHTML =
-      "<ul>" +
-      "<li><article><textarea></textarea><button>開く</button></article></li>".repeat(count) +
+      "<form><textarea></textarea></form><ul>" +
+      '<li tabindex="-1"><article data-memo-id="m"><textarea></textarea><button>開く</button></article></li>'.repeat(
+        count,
+      ) +
       "</ul>";
-    main.querySelector("button")!.focus();
+    main.querySelector<HTMLElement>(`article ${from}`)!.focus();
     await show();
     await expect.element(closeButton).toHaveFocus();
-    return [...main.querySelectorAll("textarea")];
+    return [...main.querySelectorAll("li")];
   }
 
-  it("閉じたら、そのカードの本文を選ぶ", async () => {
-    const [body] = await openFromCard(2);
-    body.parentElement!.querySelector("button")!.remove();
+  it("閉じたら、本文ではなく、そのカードの「画像を添付」を選ぶ(次に押したキーが、本文に入らないように)", async () => {
+    const [row] = await openFromCard(2);
+    const picker = document.createElement("button");
+    picker.dataset.imagePick = "";
+    row.querySelector("button")!.replaceWith(picker);
     await userEvent.click(closeButton);
-    await expect.poll(() => document.activeElement).toBe(body);
+    await expect.poll(() => document.activeElement).toBe(picker);
   });
 
   it("開いたときに、どこも選んでいなかったら、閉じても何も選ばない", async () => {
@@ -718,33 +720,35 @@ describe("開いたボタンが、開いている間に消えたとき(ほかの
     expect(main.contains(document.activeElement)).toBe(false);
   });
 
-  it("カードも消えていたら、開いたときの隣のカードの本文を選ぶ", async () => {
-    const [first, second] = await openFromCard(2);
-    first.closest("li")!.remove();
+  it.each([
+    ["ボタン", "button"],
+    ["本文", "textarea"],
+  ] as const)(
+    "カードも消えていたら、%sから開いていても、隣のカードの、本文ではなく行を選ぶ(次に押したキーが、隣のメモに入らないように)",
+    async (_, from) => {
+      const [first, second] = await openFromCard(2, from);
+      first.remove();
+      await userEvent.click(closeButton);
+      await expect.poll(() => document.activeElement).toBe(second);
+    },
+  );
+
+  it("隣のカードも消えていたら、その次に残るカードの行を選ぶ", async () => {
+    const [first, second, third] = await openFromCard(3);
+    first.remove();
+    second.remove();
     await userEvent.click(closeButton);
-    await expect.poll(() => document.activeElement).toBe(second);
+    await expect.poll(() => document.activeElement).toBe(third);
   });
 
-  it("スマホでは、本文ではなくカードの「画像を添付」を選ぶ(開いたのがボタンで、キーボードが出ていなかったため)", async () => {
-    fakeTouchPointer();
-    const [body] = await openFromCard(2);
-    const picker = document.createElement("button");
-    picker.dataset.imagePick = "";
-    body.parentElement!.querySelector("button")!.replaceWith(picker);
+  it("カードも消え、隣のカードもなければ、書く欄ではなく、空の文言を選ぶ", async () => {
+    const [row] = await openFromCard(1);
+    const empty = document.createElement("p");
+    empty.tabIndex = -1;
+    empty.dataset.emptyMessage = "";
+    row.parentElement!.replaceWith(empty);
     await userEvent.click(closeButton);
-    await expect.poll(() => document.activeElement).toBe(picker);
-  });
-
-  it("スマホでカードも消えていたら、隣のカードの、本文ではなく行を選ぶ", async () => {
-    fakeTouchPointer();
-    const [first, second] = await openFromCard(2);
-    // 一覧と同じく、カードに ID を付け、行をプログラムから選べるようにする(IncrementalList.svelte)
-    const row = second.closest("li")!;
-    second.closest("article")!.dataset.memoId = "b";
-    row.tabIndex = -1;
-    first.closest("li")!.remove();
-    await userEvent.click(closeButton);
-    await expect.poll(() => document.activeElement).toBe(row);
+    await expect.poll(() => document.activeElement).toBe(empty);
   });
 });
 
