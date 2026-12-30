@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
+import { gate } from "../../../test/gate";
 import { imageFile, nameOf, resizeByName, resized } from "../../../test/images";
 import { Attachments, isResizing, MAX_FILE_NAME } from "./attachments.svelte";
 import {
@@ -157,8 +158,8 @@ describe("付けられた枚数", () => {
 
   it("すぐ付けるときは、縮めた画像を渡し、返ってきた、付けられた枚数を数える。続けて足した分も合わせる", async () => {
     const attachments = new Attachments();
-    const attach = vi.fn<(images: ResizedImage[]) => number>();
-    attach.mockReturnValueOnce(2).mockReturnValueOnce(1);
+    const attach = vi.fn<(images: ResizedImage[]) => Promise<number>>();
+    attach.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
     await Promise.all([attachments.add(files(3), attach), attachments.add(files(2, 4), attach)]);
     expect(attachments.added).toBe(3);
     const given = attach.mock.calls.map(([images]) => Promise.all(images.map(nameOf)));
@@ -168,20 +169,22 @@ describe("付けられた枚数", () => {
     ]);
   });
 
-  it("すぐ付けるときは、付け終えてから、縮め終えたことにする(終えたときに、枚数が決まっているように)", async () => {
+  it("すぐ付けるときは、付け終えてから、添付し終えたことにする(終えたときに、枚数が決まっているように)", async () => {
     const attachments = new Attachments();
-    const during: boolean[] = [];
-    await attachments.add(files(1), () => {
-      during.push(attachments.resizing);
-      return 1;
-    });
-    expect([...during, attachments.resizing]).toEqual([true, false]);
+    const { opened, open } = gate();
+    const attach = vi.fn(() => opened.then(() => 1));
+    const adding = attachments.add(files(1), attach);
+    await vi.waitFor(() => expect(attach).toHaveBeenCalledOnce());
+    expect([attachments.resizing, isResizing(), attachments.added]).toEqual([true, true, 0]);
+    open();
+    await adding;
+    expect([attachments.resizing, isResizing(), attachments.added]).toEqual([false, false, 1]);
   });
 
   it("1枚も縮められなかったら、付ける処理は呼ばない", async () => {
     vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
     const attachments = new Attachments();
-    const attach = vi.fn(() => 0);
+    const attach = vi.fn(async () => 0);
     await attachments.add(files(1), attach);
     expect(attach).not.toHaveBeenCalled();
     expect(attachments.added).toBe(0);
@@ -539,7 +542,7 @@ describe("外す・空にする", () => {
     });
     const attachments = new Attachments();
     let given: readonly ResizedImage[] = [];
-    await attachments.add([imageFile("a"), imageFile("bad"), imageFile("b")], (images) => {
+    await attachments.add([imageFile("a"), imageFile("bad"), imageFile("b")], async (images) => {
       given = images;
       return images.length;
     });

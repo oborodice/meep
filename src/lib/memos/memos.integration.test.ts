@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { deleteDB } from "idb";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
+import { loseConnection } from "#shared/test/lost-connection";
 import { memo, memoImage } from "#shared/test/memo";
 import { remoteMemo } from "#shared/test/memos";
 import { SECOND_MS } from "#shared/time";
@@ -9,6 +11,7 @@ import { stubBrowser, type Browser } from "../../test/browser";
 import { attached } from "../../test/images";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { openNewerVersion } from "../../test/newer-version";
+import { watchMemoWrites } from "../../test/watch-memo-writes";
 import { writeBetweenReads } from "../../test/write-between-reads";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 
@@ -169,7 +172,7 @@ describe("画像を付けて書く", () => {
   it("端末に書けなかった画像は、メモに付けずに保存し、画面のメモからも外す(中身がどこにもない画像を指さないように)", async () => {
     const { memos, getMemo, getOutbox, helpers } = await load();
     silenceErrors();
-    helpers.failNextWrite();
+    helpers.failImageWrites("a");
     const added = memos.add("", null, [attached("a"), attached("b")]);
     const [, b] = added.images;
 
@@ -188,7 +191,7 @@ describe("画像を付けて書く", () => {
   it("端末に書けなかった画像を、付けたときに渡したもので知らせる", async () => {
     const { memos, helpers } = await load();
     silenceErrors();
-    helpers.failNextWrite();
+    helpers.failImageWrites("a");
     const images = [attached("a"), attached("b")];
     const onUnsaved = vi.fn();
     memos.add("本文", null, images, { onUnsaved });
@@ -200,7 +203,7 @@ describe("画像を付けて書く", () => {
   it("画像を全て書けず空になったメモは、保存も送信もせず、一覧からも外す(書く欄が空のメモを追加しないのと同じ)", async () => {
     const { memos, getMemo, getOutbox, helpers } = await load();
     silenceErrors();
-    helpers.failNextWrite();
+    helpers.failImageWrites("a");
     const added = memos.add(" ", null, [attached("a")]);
 
     await idle();
@@ -209,10 +212,37 @@ describe("画像を付けて書く", () => {
     expect(await getOutbox()).toEqual([]);
   });
 
+  it("1枚を書けず、書き直している間は、書ける画像も出さない(まだ端末にない画像を読みに行き、読めなかった印を出したままにしないように)", async () => {
+    const { memos, helpers, watch } = await load();
+    silenceErrors();
+    helpers.failImageWrites("a");
+    const added = memos.add("本文", null, [attached("a"), attached("b")]);
+    const seen = watch(() =>
+      inList(memos, added.id)!
+        .images.map(({ id }) => id)
+        .join(),
+    );
+    await idle();
+    expect(seen).toContain("");
+    expect(seen.at(-1)).toBe("b");
+  });
+
+  it("外した画像だけが残っても、保存し、元に戻せるままにする(ほかの画像を書けなかったとき)", async () => {
+    const { memos, getMemo, helpers } = await load();
+    silenceErrors();
+    helpers.failImageWrites("b");
+    const { id } = memos.add("", null, [attached("a"), attached("b")]);
+    memos.removeImage(id, "a");
+    await idle();
+    expect((await getMemo(id))!.images.map((image) => image.id)).toEqual(["a"]);
+    memos.undoRemoveImages();
+    expect(inList(memos, id)!.images.map((image) => image.id)).toEqual(["a"]);
+  });
+
   it("本文があれば、画像を全て書けなくても、本文だけで保存する", async () => {
     const { memos, getMemo, helpers } = await load();
     silenceErrors();
-    helpers.failNextWrite();
+    helpers.failImageWrites("a");
     const added = memos.add("本文", null, [attached("a")]);
 
     await idle();
@@ -248,7 +278,7 @@ describe("カードで画像を付け足す・外す", () => {
 
   it("付け足すと、後ろに付けた順に足し、画像を端末に残して送信待ちに積み、メモもすぐ保存して、ほかのタブに知らせる", async () => {
     const { memos, getImage, getMemo, getOutbox, helpers } = await loadWithImages();
-    memos.addImages("b", [attached("x", 30, 20), attached("y")]);
+    await memos.addImages("b", [attached("x", 30, 20), attached("y")]);
     const b = inList(memos, "b")!;
     expect(b.images).toEqual([
       memoImage("i1"),
@@ -277,7 +307,7 @@ describe("カードで画像を付け足す・外す", () => {
   it("端末に書けなかった画像は、付け足さずに保存し、画面のメモからも外す", async () => {
     const { memos, getMemo, helpers } = await loadWithImages();
     silenceErrors();
-    helpers.failNextWrite();
+    helpers.failImageWrites("x");
     memos.addImages("b", [attached("x")]);
 
     await idle();
@@ -289,20 +319,20 @@ describe("カードで画像を付け足す・外す", () => {
   it("端末に書けなかった画像を、付けたときに渡したもので知らせる", async () => {
     const { memos, helpers } = await loadWithImages();
     silenceErrors();
-    helpers.failNextWrite();
-    const images = [attached("x")];
+    helpers.failImageWrites("x", "y");
+    const images = [attached("x"), attached("y"), attached("z")];
     const onUnsaved = vi.fn();
     memos.addImages("b", images, onUnsaved);
 
     await idle();
-    expect(onUnsaved).toHaveBeenCalledExactlyOnceWith(images);
+    expect(onUnsaved).toHaveBeenCalledExactlyOnceWith(images.slice(0, 2));
   });
 
   it("画像を全て書けず空になったメモでも、カードのメモは消さない(空のカードは、カードから離れたときに消す)", async () => {
     const { memos, getMemo, helpers } = await loadWithImages([]);
     memos.updateBody("b", "");
     silenceErrors();
-    helpers.failNextWrite();
+    helpers.failImageWrites("x");
     memos.addImages("b", [attached("x")]);
 
     await idle();
@@ -310,31 +340,199 @@ describe("カードで画像を付け足す・外す", () => {
     expect(await getMemo("b")).toEqual(inList(memos, "b"));
   });
 
-  it("画像を書けずに空になったら、画面のメモから外した後に、付けたときに渡したもので知らせる(離れた後なら、カードが消すため)", async () => {
-    const { memos, helpers } = await loadWithImages([]);
-    memos.updateBody("b", "");
-    silenceErrors();
-    helpers.failNextWrite();
-    const onEmptied = vi.fn(() => expect(inList(memos, "b")?.images).toEqual([]));
-    memos.addImages("b", [attached("x")], undefined, onEmptied);
-
-    await idle();
-    expect(onEmptied).toHaveBeenCalledOnce();
-    expect(onEmptied).toHaveReturned();
+  it("付け足した画像は、メモと一緒に端末に書き終えてから、一覧に出す(出た画像は、すぐに閉じても残るように)", async () => {
+    const { memos, getMemo, watch, flushSync } = await loadWithImages();
+    const seen = watch(() => inList(memos, "b")!.images.length);
+    const before = getMemo("b");
+    const attaching = memos.addImages("b", [attached("x")]);
+    const written = getMemo("b");
+    await before;
+    flushSync();
+    expect(new Set(seen)).toEqual(new Set([2]));
+    expect((await written)!.images).toHaveLength(3);
+    await attaching;
+    flushSync();
+    expect(seen.at(-1)).toBe(3);
   });
 
-  it("付け足した画像は、すぐに端末から読める(カードのサムネイルが、付けた直後に読むため)", async () => {
-    const { memos } = await loadWithImages([]);
-    const { loadImage } = await import("../images/load");
-    // サーバには聞かない(聞いたら落とす)
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 500 })),
+  // 出した画像の枚数と、場所だけを空けておく枚数
+  const room = (memos: Memos, id: string) =>
+    [inList(memos, id)!.images.length, memos.hiddenImageCount(id)] as const;
+
+  it("一覧に出すまでの間は、付け足した画像の枚数を伝え、出すのと同時に減らす(カードが空けておく場所が、途中で変わらないように)。ないメモは0", async () => {
+    const { memos, watch, flushSync } = await loadWithImages();
+    const seen = watch(() => room(memos, "b"));
+    const attaching = memos.addImages("b", [attached("x"), attached("y")]);
+    flushSync();
+    expect(memos.hiddenImageCount("a")).toBe(0);
+    expect(memos.hiddenImageCount("none")).toBe(0);
+    await attaching;
+    flushSync();
+    // 初めは、付け足す前
+    expect(seen[0]).toEqual([2, 0]);
+    expect(new Set(seen.slice(1).map(([shown, hidden]) => shown + hidden))).toEqual(new Set([4]));
+    expect([seen[1], seen.at(-1)]).toEqual([
+      [2, 2],
+      [4, 0],
+    ]);
+  });
+
+  it("追加したメモの画像を、1枚ずつ書き直す間に隠しても、書けた画像の場所は空けておく", async () => {
+    const { memos, helpers, watch, flushSync } = await load();
+    silenceErrors();
+    helpers.failImageWrites("y");
+    const { id } = memos.add("本文", null, [attached("x"), attached("y")]);
+    const seen = watch(() => room(memos, id));
+    await idle();
+    flushSync();
+    expect(seen).toContainEqual([0, 2]);
+    expect(seen.at(-1)).toEqual([1, 0]);
+    expect(Math.min(...seen.map(([shown, hidden]) => shown + hidden))).toBe(1);
+  });
+
+  it("書き直す間に隠していても、外した画像の場所は空けておかない", async () => {
+    const { memos, helpers, watch } = await load();
+    silenceErrors();
+    helpers.failImageWrites("y");
+    const { id } = memos.add("本文", null, [attached("x"), attached("y")]);
+    memos.removeImage(id, "x");
+    const seen = watch(() => room(memos, id));
+    await idle();
+    expect(seen).toContainEqual([0, 1]);
+    expect(Math.max(...seen.map(([, hidden]) => hidden))).toBe(1);
+  });
+
+  it("ブラウザに接続を閉じられた後に付け足しても、開き直して、メモと一緒に書く", async () => {
+    const { memos, getMemo, getImage } = await loadWithImages([]);
+    await loseConnection(() => getMemo("b"));
+    await memos.addImages("b", [attached("x")]);
+    expect(inList(memos, "b")!.images.map(({ id }) => id)).toEqual(["x"]);
+    expect(await getMemo("b")).toEqual(inList(memos, "b"));
+    expect(await (await getImage("x", "large"))?.text()).toBe("x-large");
+  });
+
+  it("データベースを消された後に付け足しても、消されたメモとは見ずに画像を出し、受け取り終えたら書き直す", async () => {
+    const loaded = await loadWithImages([]);
+    const { memos, getMemo, getImage, applyRemoteMemos, helpers } = loaded;
+    silenceErrors();
+    await loseConnection(() => getMemo("b"));
+    await deleteDB(loaded.DB_NAME);
+    await memos.addImages("b", [attached("x")]);
+    expect(inList(memos, "b")!.images.map(({ id }) => id)).toEqual(["x"]);
+
+    await memos.applyReceived(await applyRemoteMemos([helpers.remoteMemo("b")], 1), false);
+    await advanceClock(loaded.RETRY_DELAY_MS);
+    expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual(["x"]);
+    expect(await (await getImage("x", "large"))?.text()).toBe("x-large");
+    expect(await loaded.getOutbox()).toEqual(
+      expect.arrayContaining([helpers.entry("x", "put", "images"), helpers.entry("b", "patch")]),
     );
-    memos.addImages("b", [attached("x")]);
-    const [{ id }] = inList(memos, "b")!.images;
-    expect(await (await loadImage("b", id, "thumb"))?.text()).toBe("x-thumb");
-    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("2つのメモに続けて付け足しても、先に書き終えたメモの画像だけを出す", async () => {
+    const { memos } = await loadWithImages([]);
+    const first = memos.addImages("a", [attached("x")]);
+    const second = memos.addImages("b", [attached("y")]);
+    await first;
+    expect(inList(memos, "a")!.images).toHaveLength(1);
+    expect(inList(memos, "b")!.images).toEqual([]);
+    await second;
+    expect(inList(memos, "b")!.images).toHaveLength(1);
+  });
+
+  it("1枚を端末に書けず、書き直すときも、書けた画像は、メモを書き終えてから出す", async () => {
+    const { memos, getMemo, helpers, watch, flushSync } = await loadWithImages([]);
+    silenceErrors();
+    let shownBeforeSaved = false;
+    let saved = false;
+    watch(() => {
+      if (inList(memos, "b")!.images.length > 0 && !saved) shownBeforeSaved = true;
+    });
+    helpers.failImageWrites("y");
+    watchMemoWrites("b", (_, tx) =>
+      tx.addEventListener("complete", () => {
+        flushSync();
+        saved = true;
+      }),
+    );
+    await memos.addImages("b", [attached("x"), attached("y")]);
+    flushSync();
+    expect([shownBeforeSaved, saved]).toEqual([false, true]);
+    expect(inList(memos, "b")!.images.map(({ id }) => id)).toEqual(["x"]);
+    expect(await getMemo("b")).toEqual(inList(memos, "b"));
+  });
+
+  it("1枚を端末に書けず、書き直している間に、付け足す前のメモが届いても、書けた画像は外れない", async () => {
+    const { memos, getMemo, helpers } = await loadWithImages([]);
+    silenceErrors();
+    helpers.failImageWrites("y");
+    const arrives = vi.fn(() =>
+      memos.applyOutsideChanges({ saved: [writtenAt("b", 2, "届いた本文")], deleted: [] }),
+    );
+    watchMemoWrites("b", arrives);
+    await memos.addImages("b", [attached("x"), attached("y")]);
+    expect(arrives).toHaveBeenCalledOnce();
+    expect(inList(memos, "b")).toMatchObject({ body: "届いた本文", images: [{ id: "x" }] });
+    expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual(["x"]);
+  });
+
+  it("画像を書けたのに、メモを書けなければ、画像を出し、少し置いて書き直す", async () => {
+    const { memos, getMemo, helpers, RETRY_DELAY_MS } = await loadWithImages([]);
+    silenceErrors();
+    helpers.failMemoWrites();
+    await memos.addImages("b", [attached("x")]);
+    expect(inList(memos, "b")!.images).toHaveLength(1);
+    vi.restoreAllMocks();
+    await advanceClock(RETRY_DELAY_MS);
+    expect((await getMemo("b"))!.images).toHaveLength(1);
+  });
+
+  it("端末に書けないと分かる前に、メモを消したら、書ける画像も残さず、送らない", async () => {
+    const { memos, getImage, getOutbox, helpers } = await loadWithImages([]);
+    silenceErrors();
+    helpers.failImageWrites("y");
+    const attaching = memos.addImages("b", [attached("x"), attached("y")]);
+    memos.deleteForever("b");
+    expect(await attaching).toBe(0);
+    await idle();
+    expect(await getImage("x", "large")).toBeUndefined();
+    expect(await getOutbox()).toEqual([helpers.entry("b", "delete")]);
+  });
+
+  it("書けなかった画像を知らせたときにメモを消しても、付け終えたことになる(後の画像も付けられるように)", async () => {
+    const { memos, helpers } = await loadWithImages([]);
+    silenceErrors();
+    helpers.failImageWrites("y");
+    const onUnsaved = vi.fn(() => memos.deleteForever("b"));
+    expect(await memos.addImages("b", [attached("y")], onUnsaved)).toBe(0);
+    expect(onUnsaved).toHaveBeenCalledOnce();
+    expect(ids(memos.list)).toEqual(["c", "a"]);
+  });
+
+  it("端末からもう消されていたメモに付け足しても、画像を残さず、送らない", async () => {
+    const loaded = await loadWithImages([]);
+    const { memos, deleteMemo, getImage, getOutbox, helpers } = loaded;
+    await loaded.applyRemoteMemos([], 0);
+    await deleteMemo("b");
+    await helpers.markAllSent();
+    await memos.addImages("b", [attached("x")]);
+    await idle();
+    expect(await getImage("x", "large")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+    expect(inList(memos, "b")).toBeUndefined();
+  });
+
+  it("書き終える前に続けて付け足し、途中の画像を端末に書けなくても、ほかの画像はどれも付く", async () => {
+    const { memos, getMemo, helpers } = await loadWithImages([]);
+    silenceErrors();
+    helpers.failImageWrites("y");
+    const first = memos.addImages("b", [attached("x")]);
+    memos.addImages("b", [attached("y")]);
+    await first;
+    memos.addImages("b", [attached("z")]);
+    await idle();
+    expect(inList(memos, "b")!.images.map(({ id }) => id)).toEqual(["x", "z"]);
+    expect(await getMemo("b")).toEqual(inList(memos, "b"));
   });
 
   it("付いている画像の枚数は、付け足した・外した直後のもの(カードが、続けて付ける分の残りを数えるため)。ないメモは0", async () => {
@@ -351,7 +549,7 @@ describe("カードで画像を付け足す・外す", () => {
     const { memos, getOutbox } = await loadWithImages(
       Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`i${i}`)),
     );
-    expect(memos.addImages("b", [attached("x"), attached("y"), attached("z")])).toBe(2);
+    expect(await memos.addImages("b", [attached("x"), attached("y"), attached("z")])).toBe(2);
     expect(inList(memos, "b")!.images).toHaveLength(MAX_IMAGES);
     await idle();
     // 付けた1枚とメモだけを積む
@@ -363,7 +561,7 @@ describe("カードで画像を付け足す・外す", () => {
     async (length) => {
       const full = Array.from({ length }, (_, i) => memoImage(`i${i}`));
       const { memos, getOutbox } = await loadWithImages(full);
-      expect(memos.addImages("b", [attached("x"), attached("y")])).toBe(2);
+      expect(await memos.addImages("b", [attached("x"), attached("y")])).toBe(2);
       expect(inList(memos, "b")).toEqual({ ...writtenAt("b", 2), images: full });
       await idle();
       expect(await getOutbox()).toEqual([]);
@@ -393,7 +591,7 @@ describe("カードで画像を付け足す・外す", () => {
   // 端末から消す決まりそのものは、端末の保存(db)のテストで確かめている。ここでは、外す・消すとつながっていることだけ
   it("付け足して、まだ送っていない画像を外すと、元に戻せる間は端末に残し、過ぎたら消して、送らない", async () => {
     const { memos, getImage, getOutbox, helpers, UNDO_OFFER_MS } = await loadWithImages([]);
-    memos.addImages("b", [attached("x")]);
+    await memos.addImages("b", [attached("x")]);
     const [{ id }] = inList(memos, "b")!.images;
     await idle();
     memos.removeImage("b", id);
@@ -407,7 +605,7 @@ describe("カードで画像を付け足す・外す", () => {
 
   it("完全に削除すると、付いていた画像も端末から消す", async () => {
     const { memos, getImage } = await loadWithImages([]);
-    memos.addImages("b", [attached("x")]);
+    await memos.addImages("b", [attached("x")]);
     const [{ id }] = inList(memos, "b")!.images;
     await idle();
     memos.deleteForever("b");
@@ -444,7 +642,7 @@ describe("カードで画像を付け足す・外す", () => {
 
   it("ないメモには、付けも外しもしない", async () => {
     const { memos, getOutbox } = await loadWithImages();
-    expect(memos.addImages("none", [attached("x")])).toBe(0);
+    expect(await memos.addImages("none", [attached("x")])).toBe(0);
     memos.removeImage("none", "i1");
     await idle();
     expect(await getOutbox()).toEqual([]);
@@ -509,10 +707,12 @@ describe("外した画像を元に戻す", () => {
   it("元に戻せる間に付け足しても、元の並びに戻せる", async () => {
     const { memos } = await loadWith();
     memos.removeImage("b", "i2");
-    memos.addImages("b", [attached("x")]);
+    const attaching = memos.addImages("b", [attached("x")]);
+    // 端末に書き終えるまでは、外した画像も、付け足した画像も出さず、付け足した画像の場所だけを空けておく
+    expect(imageIds(memos)).toEqual(["i1", "i3"]);
+    expect(memos.hiddenImageCount("b")).toBe(1);
+    await attaching;
     expect(imageIds(memos)).toEqual(["i1", "i3", expect.any(String)]);
-    // 付けた画像を端末に書き終えた後も
-    await idle();
     memos.undoRemoveImages();
     expect(imageIds(memos)).toEqual(["i1", "i2", "i3", expect.any(String)]);
   });
@@ -523,8 +723,9 @@ describe("外した画像を元に戻す", () => {
     memos.removeImage("b", "f0");
     memos.removeImage("b", "f1");
     expect(memos.imageCount("b")).toBe(MAX_IMAGES - 2);
-    expect(memos.addImages("b", [attached("x"), attached("y"), attached("z")])).toBe(1);
+    const attaching = memos.addImages("b", [attached("x"), attached("y"), attached("z")]);
     expect(memos.removedImages).toBeNull();
+    expect(await attaching).toBe(1);
     await idle();
     expect((await getMemo("b"))!.images).toHaveLength(MAX_IMAGES);
     expect((await getMemo("b"))!.images.slice(0, MAX_IMAGES - 2)).toEqual(full.slice(2));
@@ -535,7 +736,7 @@ describe("外した画像を元に戻す", () => {
       Array.from({ length: MAX_IMAGES - 1 }, (_, i) => memoImage(`f${i}`)),
     );
     memos.removeImage("b", "f0");
-    memos.addImages("b", [attached("x")]);
+    await memos.addImages("b", [attached("x")]);
     memos.undoRemoveImages();
     expect(imageIds(memos)).toHaveLength(MAX_IMAGES);
     expect(imageIds(memos)[0]).toBe("f0");
@@ -787,14 +988,14 @@ describe("外した画像を元に戻す", () => {
   });
 
   it("端末に書けなかった画像を外していたら、書けなかったと分かったときに、取り消しの表示を消す", async () => {
-    const { memos, helpers } = await loadWith();
+    const { memos, helpers } = await load();
     silenceErrors();
-    helpers.failNextWrite();
-    memos.addImages("b", [attached("x")]);
-    memos.removeImage("b", imageIds(memos)[3]);
+    helpers.failImageWrites("x");
+    const { id } = memos.add("本文", null, [attached("x"), attached("y")]);
+    memos.removeImage(id, "x");
     await idle();
     expect(memos.removedImages).toBeNull();
-    expect(imageIds(memos)).toEqual(["i1", "i2", "i3"]);
+    expect(imageIds(memos, id)).toEqual(["y"]);
   });
 
   it("取り消しの表示の変化が、画面に伝わる", async () => {
@@ -911,7 +1112,7 @@ describe("外した画像を元に戻す", () => {
       memos.removeImage("b", "i1");
       await advanceClock(UNDO_OFFER_MS);
       silenceErrors();
-      helpers.failNextWrite();
+      helpers.failImageWrites("x");
       memos.addImages("b", [attached("x")]);
       await idle();
       expect((await getMemo("b"))!.images).toEqual([I1]);
@@ -949,7 +1150,7 @@ describe("外した画像を元に戻す", () => {
         const { memos, getMemo, helpers, UNDO_OFFER_MS } = await loadWith(N(count), "");
         for (const { id } of N(count)) memos.removeImage("b", id);
         silenceErrors();
-        helpers.failNextWrite();
+        helpers.failImageWrites("x");
         memos.addImages("b", [attached("x")]);
         meanwhile(memos, UNDO_OFFER_MS);
         await idle();
@@ -966,17 +1167,11 @@ describe("外した画像を元に戻す", () => {
         const { memos, getMemo, helpers } = await loadWith(N(MAX_IMAGES), "");
         for (const { id } of N(MAX_IMAGES)) memos.removeImage("b", id);
         const saved: number[] = [];
-        // vi.spyOn にはしない(failNextWrite が、同じ所の spy を戻すときに、一緒に外れるため)
-        const put = IDBObjectStore.prototype.put;
-        onTestFinished(() => void (IDBObjectStore.prototype.put = put));
-        IDBObjectStore.prototype.put = function (value, key) {
-          if (value?.id === "b" && value.images) saved.push(value.images.length);
-          return put.call(this, value, key);
-        };
         if (fails) {
           silenceErrors();
-          helpers.failNextWrite();
+          helpers.failImageWrites("x");
         }
+        watchMemoWrites("b", ({ images }) => saved.push(images.length));
         memos.addImages("b", fails ? [attached("x"), attached("y")] : [attached("x")]);
         expect(memos.removedImages).toBeNull();
         await idle();
@@ -986,6 +1181,20 @@ describe("外した画像を元に戻す", () => {
         expect(imageIds(memos)).toHaveLength(1);
       },
     );
+
+    it("付け直した画像の1枚を端末に書けず、メモを書き直す前に、ほかのメモの画像を外しても、上限を超えて保存しない", async () => {
+      const { memos, helpers } = await loadWith(N(MAX_IMAGES), "");
+      for (const { id } of N(MAX_IMAGES)) memos.removeImage("b", id);
+      silenceErrors();
+      helpers.failImageWrites("x");
+      const saved: number[] = [];
+      watchMemoWrites("b", ({ images }) => saved.push(images.length));
+      memos.addImages("b", [attached("x"), attached("y")]);
+      memos.removeImage("a", "a1");
+      await idle();
+      expect(saved.length).toBeGreaterThan(0);
+      expect(Math.max(...saved)).toBe(1);
+    });
 
     it("代わりに付けた画像を書いている間に、ほかのメモの画像を外しても、その取り消しは出したまま", async () => {
       const { memos, getMemo } = await loadWith([I1], "");
@@ -1012,11 +1221,10 @@ describe("外した画像を元に戻す", () => {
       const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
       await advanceClock(UNDO_OFFER_MS);
-      memos.addImages("b", [attached("x")]);
+      await memos.addImages("b", [attached("x")]);
       const [x] = imageIds(memos);
       memos.removeImage("b", x);
       expect(memos.removedImages).toEqual({ memoId: "b", ids: [x] });
-      await idle();
       memos.undoRemoveImages();
       expect(imageIds(memos)).toEqual([x]);
       await idle();
@@ -1026,7 +1234,7 @@ describe("外した画像を元に戻す", () => {
     it("上限の枚数を外して付け直し、それも外して離れたら、付け直した画像ごとゴミ箱に入れる(前の分は、もう端末にないため)", async () => {
       const { memos, getMemo } = await loadWith(N(MAX_IMAGES), "");
       for (const { id } of N(MAX_IMAGES)) memos.removeImage("b", id);
-      memos.addImages("b", [attached("x"), attached("y")]);
+      await memos.addImages("b", [attached("x"), attached("y")]);
       const added = imageIds(memos);
       for (const id of added) memos.removeImage("b", id);
       await idle();
@@ -1128,17 +1336,6 @@ describe("外した画像を元に戻す", () => {
       await advanceClock(UNDO_OFFER_MS);
       memos.addImages("a", [attached("x")]);
       expect(imageIds(memos)).toEqual([]);
-    });
-
-    it("付け足した画像を端末に書けずに空になったら、外した画像があっても、空になったと知らせる", async () => {
-      const { memos, helpers } = await loadWith([I1], "");
-      memos.removeImage("b", "i1");
-      silenceErrors();
-      helpers.failNextWrite();
-      const onEmptied = vi.fn();
-      memos.addImages("b", [attached("x")], undefined, onEmptied);
-      await idle();
-      expect(onEmptied).toHaveBeenCalledOnce();
     });
 
     it("本文の欄を選んでいる間に届いた本文があれば(まだ出していない)、空とはみなさず、外す", async () => {

@@ -1,8 +1,8 @@
 import { MEMO_FIELDS, pickFields, type MemoField } from "../api";
 import type { Memo } from "../memo";
-import { connection, getByIds } from "./connection";
+import { connection, getByIds, readImages } from "./connection";
 import { dropDraft } from "./drafts";
-import { dropRemovedImages } from "./images";
+import { addImages, dropRemovedImages, type AttachedImage } from "./images";
 import { mergeChange, writeWithOutbox } from "./outbox";
 import { assertReceived } from "./received";
 import { dropUnsaved } from "./unsaved";
@@ -38,26 +38,33 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // 新しいメモなら、同じ ID の書きかけを一緒に消し、その画像を引き継ぐ(別々に書くと、間で閉じたときに、追加したメモが書きかけにも残って2つになるか、
 // どちらにも残らないため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
+// added は、memo に付けたばかりの画像の中身。同じトランザクションで書く(別々に書くと、間で閉じたときに、メモに付かず、
+// 誰も片付けない画像が残るため)。1枚でも書けなければ、メモも書けない
 // 返す Promise は、書いた行(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
-type PutMemoResult = { kind: "written"; memo: Memo } | { kind: "gone" } | { kind: "failed" };
+export type PutMemoResult = { kind: "written"; memo: Memo } | { kind: "gone" } | { kind: "failed" };
 
 export function putMemo(
   memo: Memo,
   fields: readonly MemoField[] = MEMO_FIELDS,
+  added: readonly AttachedImage[] = [],
 ): Promise<PutMemoResult> {
+  const stored = readImages(added);
   return writeWithOutbox(
     "memos",
     memo.id,
-    async (memos, cleanup) => {
+    async (memos, stores) => {
+      // 消す前に待つ(中身を読めずに失敗しても、トランザクションは取り消されず、先に頼んだ削除だけが残るため)
+      const addedRows = await stored;
       const before = await memos.get(memo.id);
       const isGone = !before && MEMO_FIELDS.some((field) => !fields.includes(field));
-      if (isGone) await assertReceived(cleanup.meta, "memos");
+      if (isGone) await assertReceived(stores.meta, "memos");
       // 消された後でも消す(残すと、サインアウトが、送れていないものとして数える)
-      if (fields.includes("body")) await dropUnsaved(cleanup.meta, memo.id);
+      if (fields.includes("body")) await dropUnsaved(stores.meta, memo.id);
       if (isGone) return null;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
-      await dropRemovedImages(cleanup, before?.images ?? [], next.images);
-      if (!before) await dropDraft(cleanup, memo.id, next.images);
+      await dropRemovedImages(stores, before?.images ?? [], next.images);
+      await addImages(stores, addedRows);
+      if (!before) await dropDraft(stores, memo.id, next.images);
       await memos.put(next);
       return { next, changed: changedFields(before, next) };
     },
@@ -78,11 +85,11 @@ export async function deleteMemo(id: string): Promise<boolean> {
   const written = await writeWithOutbox(
     "memos",
     id,
-    async (memos, cleanup) => {
-      await dropRemovedImages(cleanup, (await memos.get(id))?.images ?? [], []);
+    async (memos, stores) => {
+      await dropRemovedImages(stores, (await memos.get(id))?.images ?? [], []);
       await memos.delete(id);
-      await dropDraft(cleanup, id);
-      await dropUnsaved(cleanup.meta, id);
+      await dropDraft(stores, id);
+      await dropUnsaved(stores.meta, id);
       return true;
     },
     () => ({ store: "memos", op: "delete" }),

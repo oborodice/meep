@@ -91,18 +91,18 @@ export const onQueued = queuedListeners.add;
 const writeFailedListeners = listeners<[OutboxStore]>();
 export const onWriteFailed = writeFailedListeners.add;
 
-// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち・meta(書きかけは追加したら、Unsaved は書いたら・消したら消すため)
+// 書き込みに使うトランザクションの置き場所。書くもの・画像(メモに付けたばかりの画像を書き、外れた画像を消すため)・送信待ち・meta(書きかけは追加したら、Unsaved は書いたら・消したら消すため)
 export type WriteStores<S extends OutboxStore> = (S | "images" | "outbox" | "meta")[];
 type Store<S extends OutboxStore> = IDBPObjectStore<MeepDB, WriteStores<S>, S, "readwrite">;
 
-// 外れた画像を消すのに使う、同じトランザクションの中の置き場所(画像・送信待ち)
-export type ImageCleanupStores<T extends StoreNames<MeepDB>[]> = {
+// 付けたばかりの画像を書く・外れた画像を消すのに使う、同じトランザクションの中の置き場所(画像・送信待ち)
+export type ImageStores<T extends StoreNames<MeepDB>[]> = {
   images: IDBPObjectStore<MeepDB, T, "images", "readwrite">;
   outbox: IDBPObjectStore<MeepDB, T, "outbox", "readwrite">;
 };
 
-// 書きかけを消すのに使う、同じトランザクションの中の置き場所(書きかけと、付けた画像)
-export type DraftCleanupStores<T extends StoreNames<MeepDB>[]> = ImageCleanupStores<T> & {
+// 書きかけを書く・消すのにも使う、同じトランザクションの中の置き場所(書きかけと、付けた画像)
+export type DraftStores<T extends StoreNames<MeepDB>[]> = ImageStores<T> & {
   meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">;
 };
 
@@ -114,7 +114,7 @@ export type DraftCleanupStores<T extends StoreNames<MeepDB>[]> = ImageCleanupSto
 export function writeWithOutbox<S extends OutboxStore, R>(
   storeName: S,
   id: string,
-  write: (store: Store<S>, cleanup: DraftCleanupStores<WriteStores<S>>) => Promise<R>,
+  write: (store: Store<S>, stores: DraftStores<WriteStores<S>>) => Promise<R>,
   // 書く置き場所(storeName)と違う置き場所の送信待ちは、型チェックで弾く
   op: (
     written: R,
@@ -128,10 +128,10 @@ export function writeWithOutbox<S extends OutboxStore, R>(
     connection().then((db) => {
       const tx = db.transaction([storeName, "images", "outbox", "meta"], "readwrite");
       const outbox = tx.objectStore("outbox");
-      const cleanup = { images: tx.objectStore("images"), outbox, meta: tx.objectStore("meta") };
+      const stores = { images: tx.objectStore("images"), outbox, meta: tx.objectStore("meta") };
       const queue = async () => {
         const [written, current] = await Promise.all([
-          write(tx.objectStore(storeName), cleanup),
+          write(tx.objectStore(storeName), stores),
           outbox.get(id),
         ]);
         const next = op(written, current);

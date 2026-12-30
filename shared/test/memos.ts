@@ -91,6 +91,20 @@ export function failNextWrite(): void {
 // 書き込みを、戻すまで全て失敗させる(容量の不足が続くとき)。返す関数を呼ぶと、また書けるようにする(空きを作ったとき)
 export const failWrites = () => failAll("put");
 
+// 画像(ids)の書き込みを、全て失敗させる(メモと一緒に書くときも、1枚だけで書くときも)。容量の不足で、その画像だけが入らないとき
+export function failImageWrites(...ids: string[]): void {
+  const fails = (value: unknown) =>
+    typeof value === "object" && value !== null && "kind" in value && "id" in value
+      ? ids.includes(String(value.id))
+      : false;
+  vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+    this: IDBObjectStore,
+    ...args
+  ) {
+    return Reflect.apply(fails(args[0]) ? abortAfter("put") : originals.put, this, args);
+  });
+}
+
 // メモの保存と受け取りだけを、全て失敗させる(カテゴリと、打った文字だけを残す書き込み(keepUnsaved)は書ける)。
 // 保存が終わる前に画面がなくなったときの代わりにも使う
 export function failMemoWrites(): void {

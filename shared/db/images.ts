@@ -1,8 +1,8 @@
 import type { StoreNames } from "idb";
 import { IMAGE_KINDS, type ImageKind, type MemoImage } from "../image";
 import { connection, readImages, untilDone } from "./connection";
-import { hasImage, writeWithOutbox, type ImageCleanupStores } from "./outbox";
-import { fromStoredImage, toStoredImage, type MeepDB } from "./schema";
+import { hasImage, queueImage, writeWithOutbox, type ImageStores } from "./outbox";
+import { fromStoredImage, toStoredImage, type MeepDB, type StoredImage } from "./schema";
 
 // 付けた画像(書きかけ・メモに持たせる形)に、中身も合わせたもの
 export type AttachedImage = MemoImage & Readonly<Record<ImageKind, Blob>>;
@@ -39,7 +39,7 @@ export async function putReceivedImage(
 // 1枚の画像は1つのメモ・書きかけにしか付かないため、ほかを調べずに消してよい。
 // 書き込みと同じトランザクションの中で呼ぶ(メモと画像の片方だけ変わらないように)
 export async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
-  { images, outbox }: ImageCleanupStores<T>,
+  { images, outbox }: ImageStores<T>,
   before: readonly MemoImage[],
   next: readonly MemoImage[],
 ): Promise<void> {
@@ -53,7 +53,21 @@ export async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
   );
 }
 
-// 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
+// 付けた画像(stored。readImages で読んだもの)を、メモと同じトランザクションの中で残し、送信待ちに積む。
+// もう端末にある画像は、putImage と同じく、書かず、積まない
+export async function addImages<T extends StoreNames<MeepDB>[]>(
+  { images, outbox }: ImageStores<T>,
+  stored: readonly StoredImage[],
+): Promise<void> {
+  const added = new Set<string>();
+  for (const { id } of stored) if (!(await hasImage(images, id))) added.add(id);
+  await Promise.all([
+    ...stored.filter(({ id }) => added.has(id)).map((image) => images.put(image)),
+    ...[...added].map((id) => queueImage(outbox, id)),
+  ]);
+}
+
+// 付けた画像(縮めた大きい画像とサムネイル)1枚だけを端末に残し、送信待ちに積む(メモと一緒に書けなかったとき)。
 // もう端末にあれば(書きかけと一緒に保存した画像)、書かず、積まない(メモを書くときに積む。drafts.ts の dropDraft)。
 // 画像は作った後に変えないため、中身は比べない。
 // 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)

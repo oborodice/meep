@@ -14,12 +14,11 @@ afterEach(async () => {
   db.close();
 });
 
-it("付け足した画像は、すぐに(保存を待たずに)端末から読める。サーバには聞かない(カードのサムネイルが、付けた直後に読むため)", async () => {
+it("追加したメモの画像は、すぐに(保存を待たずに)端末から読める。サーバには聞かない(カードのサムネイルが、追加した直後に読むため)", async () => {
   const fetch = vi.fn(async () => new Response(null, { status: 500 }));
   vi.stubGlobal("fetch", fetch);
-  const memo = memos.add("本文");
-  memos.addImages(memo.id, [attached("x")]);
-  const [{ id }] = memos.list.find(({ id: memoId }) => memoId === memo.id)!.images;
+  const memo = memos.add("本文", null, [attached("x")]);
+  const [{ id }] = memo.images;
   expect(await (await loadImage(memo.id, id, "thumb"))?.text()).toBe("x-thumb");
   expect(fetch).not.toHaveBeenCalled();
 });

@@ -60,16 +60,12 @@
   // CardFocus からは片付けられないため)。ゴミ箱に入れた・ほかで消された・移された等でカードだけ消えたときは、画面は替わらないため消さない。
   // 消える最中は、状態を変えられず(state_unsafe_mutation)、読むと変わる前の値が返るため、画面が替わったかは済んでから確かめる
   const shownOn = route.current;
-  let destroyed = false;
-  let screenChanged = false;
   onDestroy(() => {
-    destroyed = true;
     // 選んだまま消えたときに、欄から離れた知らせ(blur)を出さないブラウザがあるため、ここでも離れたことにする
     memos.blurBody(memo.id);
     closeCardAttachments(memoId, isSelected, tellNotAttached(memoId, name));
     queueMicrotask(() => {
-      screenChanged = !route.is(shownOn);
-      if (screenChanged && focus.selected) removeIfEmpty();
+      if (!route.is(shownOn) && focus.selected) removeIfEmpty();
     });
   });
 
@@ -86,22 +82,18 @@
   }
 
   // メモに付けて、付けられた枚数を返す
-  function addToMemo(images: AttachedImage[]): number {
+  async function addToMemo(images: AttachedImage[]): Promise<number> {
     if (!findById(memos.list, memoId)) {
       attachments.memoGone(findById(memos.trashed, memoId) !== undefined);
       return 0;
     }
-    const leftOut = memos.addImages(memoId, images, attachments.unsaved, removeWhenEmptied);
+    let unsaved = 0;
+    const leftOut = await memos.addImages(memoId, images, (lost) => {
+      unsaved = lost.length;
+      attachments.unsaved(lost);
+    });
     attachments.leftOut(leftOut);
-    return images.length - leftOut;
-  }
-
-  // 付けた画像を端末に書けずに空になったとき、もう離れていたら消す(離れたときは、まだ画像があったため消さなかった)。
-  // このカードが消えた後でも、画面を移って戻ったとき等にできた、同じメモの新しいカードを選んでいれば、離れたときに任せる。
-  // カードが消えた後は、onDestroy と同じく、画面が替わって消えたときだけ消す
-  function removeWhenEmptied(): void {
-    if (isCardSelected(memoId) || (destroyed && !screenChanged)) return;
-    removeIfEmpty({ late: true });
+    return images.length - leftOut - unsaved;
   }
 
   // カードの全体に、画像のファイルを落として付け足す(選んでいないカードにも)
@@ -109,7 +101,7 @@
 
   // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ。removeEmpty)。
   // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため。
-  // 画像を縮めている途中も消さず、縮め終えてから確かめる(消すと、縮め終えた画像を付けるメモがなく、黙って捨ててしまうため)
+  // 画像を添付している途中(縮めて、端末に書き終えるまで)も消さず、終えてから確かめる(消すと、縮め終えた画像を付けるメモがなく、黙って捨ててしまうため)
   // late: 離れたときではなく、待っていた画像を付けられずに空のままだと分かったとき
   function removeIfEmpty({ late = false } = {}) {
     if (attachments.resizing) {
@@ -142,11 +134,12 @@
   }
 
   // 本文を選んでいる間に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)。
-  // カードが消えた後にも確かめるため、カードに渡されたものではなく、今のメモを見る。ゴミ箱に入れたメモ・もうないメモは、片付けない
+  // カードが消えた後にも確かめるため、カードに渡されたものではなく、今のメモを見る。ゴミ箱に入れたメモ・もうないメモは、片付けない。
+  // 画像は、端末に書いている途中で、まだ一覧に出していないものも数える
   function isEmpty(): boolean {
     const now = findById(memos.list, memoId);
     if (!now) return false;
-    return isEmptyMemo(memos.arrivedBody(memoId) ?? now.body, now.images.length);
+    return isEmptyMemo(memos.arrivedBody(memoId) ?? now.body, memos.imageCount(memoId));
   }
 
   // カードを選んでいるか。選んでいる間だけ、画像を付ける・外す・ダウンロードする操作と、取り消し・やり直し・完了を出す
@@ -157,7 +150,7 @@
   });
 
   // memo.id は見ない(打つたびに memo が替わり、持ち直すため)
-  // 縮めている間は、離れても使っていることにする。空にして離れたメモとして、ほかのタブが消すと、画像を付ける先がなくなるため
+  // 画像を添付している間は、離れても使っていることにする。空にして離れたメモとして、ほかのタブが消すと、画像を付ける先がなくなるため
   const inUse = $derived(focus.selected || attachments.resizing);
   $effect(() => (inUse ? memos.useCard(memoId) : undefined));
 
@@ -197,9 +190,9 @@
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため)。
      重ねる順をカードの中で閉じる。中の「未送信」の印・吹き出しが、画面の下の知らせより手前に出ないように -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<!-- data-resizing: 画像を縮めている途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte)。
-     外すと、縮めていることが見えなくなり、使っている印(memos.useCard)もなくなる。空にして離れたまま消し終えなかったメモだと、
-     続く片付け(memos.takeUpUnsaved)で消え、縮め終えた画像を付ける先がなくなる -->
+<!-- data-resizing: 画像を添付している途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte)。
+     外すと、添付していることが見えなくなり、使っている印(memos.useCard)もなくなる。空にして離れたまま消し終えなかったメモだと、
+     続く片付け(memos.takeUpUnsaved)で消え、画像を付ける先がなくなる -->
 <article
   data-memo-id={memo.id}
   data-resizing={attachments.resizing || undefined}
@@ -254,15 +247,15 @@
         onclick={trash}
       />
     </div>
-    <!-- 縮め終えた画像(items)も、一緒に選んだ全部を縮め終えるまではメモに付かないため、待っている枚数に入れる -->
+    <!-- 縮め終えた画像(items)も、一緒に選んだ全部を縮め終えるまではメモに付かず、付けた画像も、端末に書き終えるまでは出ないため、待っている枚数に入れる -->
     <CardThumbnails
       memoId={memo.id}
       images={memo.images}
       {name}
-      waiting={attachments.items.length + attachments.waiting}
+      waiting={attachments.items.length + attachments.waiting + memos.hiddenImageCount(memo.id)}
       onremove={focus.selected ? removeImage : undefined}
     />
-    <!-- 付けられなかった知らせと、縮めていることの読み上げは、選択が外れても出したままにする(結果が分かるように) -->
+    <!-- 付けられなかった知らせと、添付していることの読み上げは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
     <ResizeStatus {attachments} />
     <!-- 画像を付けるボタン(と、その右に取り消し・やり直し・完了)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
