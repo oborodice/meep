@@ -283,6 +283,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: SKILL_PAGES, lines: COMMANDS, items: ["W24", "W26", "W27"] },
     ],
     "What is missing": AUDIT_ONLY,
+    "How it reads": AUDIT_ONLY,
     "Documents against each other": [
       { paths: ["AGENTS.md", "docs/*.md", ...SKILL_PAGES], items: ["W44", "W45"] },
     ],
@@ -422,8 +423,10 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     Names: AUDIT_ONLY,
     Order: AUDIT_ONLY,
     Comments: AUDIT_ONLY,
+    Form: AUDIT_ONLY,
     Types: AUDIT_ONLY,
     "Offered, and dead": AUDIT_ONLY,
+    Worth: AUDIT_ONLY,
     // REVIEWING.md にはない、Svelte の決まり
     Components: [
       {
@@ -626,6 +629,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Unsteady and slow": AUDIT_ONLY,
     Fakes: AUDIT_ONLY,
     "Passing for the wrong reason": AUDIT_ONLY,
+    "How they are written": AUDIT_ONLY,
     "What a device keeps and sends": AUDIT_ONLY,
     "The Worker": AUDIT_ONLY,
     "What the app shows": AUDIT_ONLY,

@@ -2,21 +2,17 @@
 
 What the [checklist](checklist.md)'s references hold that isn't in it, and why.
 
-An item is in the checklist when breaking it lets a mistake through, fails for nothing or costs time, when two people who look would agree on it, and when nothing checks it already.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for TESTING.md and REVIEWING.md. What another reference asks is in the checklist when breaking it lets a mistake through, fails for nothing or costs time, and two people who look would agree on it.
 
 ## TESTING.md
 
-- **"Every module that decides something gets its own test file"**: a missing file alone is no harm. T41 looks for what gets through.
-- **The lowest level that can show a behavior**: what a test at a higher level costs is time, and is T17. Where two levels check the same, it is T38.
-- **How to write a test** (which helper to use, how to press a button, how to compare a `Blob`, naming locks, passing a time zone): whoever breaks one of these meets a failing or unsteady test, which T11 to T16 look for, or one that can't fail, which T28 to T36 look for.
-- **"Export no function only for a test"**: `audit-architecture`, whose script lists the exports.
+- **"Export no function only for a test"**: `audit-architecture` (A64), whose script lists the exports.
 - **Which project a file belongs to**: `tests/vitest.config.test.ts` checks that it is exactly one. Whether it is the right one shows when it runs.
 
 ## REVIEWING.md, Tests
 
-- **"Every branch the change adds or alters"**: for the whole codebase there are thousands, so the breaks are chosen, as [Breaking the code](SKILL.md#breaking-the-code) says.
-- **Existing helpers instead of new ones**: costs whoever changes the tests, and hides no mistake. Whether a helper is right is T42.
-- **Both themes and both widths**: only where the code or the CSS decides by them: T77, T81.
+- **"Every branch the change adds or alters"**: for the whole codebase there are thousands, so T43 to T90 take chosen breaks, as [Breaking the code](SKILL.md#breaking-the-code) says.
+- **Both themes and both widths**: only where the code or the CSS decides by them: T81.
 
 ## Checks that others have
 

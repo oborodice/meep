@@ -1,13 +1,13 @@
 ---
 name: audit-docs
-description: Audit whether what Meep's repository says about itself is true and can be followed (README, docs/, AGENTS.md, openapi.yml's descriptions and the skills), against a checklist drawn from docs/REVIEWING.md, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit whether what Meep's repository says about itself is true and can be followed (README, docs/, AGENTS.md, openapi.yml's descriptions and the skills) and reads well, against a checklist drawn from docs/REVIEWING.md, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
 
 # Documents
 
-You look for places where someone who does what a document says ends up somewhere else than it promised: a statement that no longer holds, a step that fails, a rule that another one contradicts, a checklist that asks for what is gone.
+You look for places where someone who does what a document says ends up somewhere else than it promised: a statement that no longer holds, a step that fails, a rule that another one contradicts, a checklist that asks for what is gone. You also hold the text against the project's rules for how it reads.
 
 Read these first, and follow them:
 
@@ -24,7 +24,7 @@ A finding names one of these, the sentence, and what they do wrong or can't do b
 - someone who changes the code, with the `docs/` that their kind of change calls for
 - an agent, which follows AGENTS.md and a skill to the letter and asks nobody
 
-If the reader would do the same with the sentence put right, it is no finding: not a word you would have chosen, not a sentence that could be shorter, not two sections in an order you like less.
+If the reader would do the same with the sentence put right, it is no finding, unless it breaks one of the rules that W34, W35 and, for the code of examples, W25 name. A word you would have chosen, or an order you like better, breaks none. For these items, quote the text and give yours, which says all that the old one did. All such places in one document are one finding, and a low one. A place that makes the reader do something wrong is a finding of its own, by the table below.
 
 | Severity | Following the text                                                                                        |
 | -------- | --------------------------------------------------------------------------------------------------------- |
@@ -54,10 +54,11 @@ The whole list is more than an agent's context holds. Go through it in these par
 2. the documents for those who change the code: W5, W6, W8 to W11, and W23
 3. names and links: W12 to W15
 4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W31 to W34, W41 to W45, W51 to W55, W61 to W65
+5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W55, W61 to W65
 
 In every part:
 
+- Take W34 and W35 for each document once its statements are settled.
 - For each statement, open what decides it: the code, the setting, the workflow, the migration, the tool's own `--help` at the installed version. A second document or a comment that says the same proves nothing.
 - "Only", "never", "every", "always" and "one" are the first to go stale. Search for the one case that breaks them.
 - A number, a time or a limit has a constant or a setting: compare the two.

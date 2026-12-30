@@ -35,7 +35,7 @@ From "Accurate", for commands. Run them as [Running the steps](SKILL.md#running-
 - **W22**: Updating and releasing: follow INSTALL.md's "Updating" through `scripts/update.ts` for a clone at the latest release, and CONTRIBUTING.md's "Releasing" up to the push. Each file with the version in it is named, and what a release may ask beyond the command is where the reader is sent.
 - **W23**: Every other command in `docs/`: run it, or compare its flags with the tool's `--help` at the installed version. It prints, makes or changes what the text says, and a comment after it is true.
 - **W24**: Every command in the skills, the same way, in the order in which the skill reaches them and from the folder it says. What a later step uses, an earlier one has made.
-- **W25**: Every example in the skills that is to be copied runs as it stands and shows what the text says it shows.
+- **W25**: Every example in the skills that is to be copied runs as it stands and shows what the text says it shows. Its code keeps the list [Code](../../../docs/REVIEWING.md#code) as well.
 - **W26**: A step that can fail or ask something says what the reader sees and does then: a question that waits for an answer, a wait of minutes, an error that is expected. Compare with the messages in the script's code.
 - **W27**: Before a step that can't be undone (deleting, resetting, signing every device out, a name that can't be changed), the text says so, not after it.
 
@@ -46,7 +46,13 @@ From what "Where text goes" promises each reader.
 - **W31**: For each setting in `app.config.ts` and `.dev.vars.example`, each script in `package.json` and `scripts/` that people are to run, each project in `vitest.config.ts` and each folder at the top of the repository, the document for that kind of thing covers it.
 - **W32**: For each error with which `deploy.ts`, `update.ts`, the build's own checks and a missing secret stop a self-hoster, the message or INSTALL.md says what to do.
 - **W33**: What breaks devices, production data or the promise of `/api/v1` when someone changes it, and can't be seen at that place, is a rule in AGENTS.md or `docs/`. Search the comments for warnings ("変えると", "消える", "合わせて変える") about things that a change elsewhere can break.
-- **W34**: Compare each heading with what its section holds: nothing stands under a heading where its reader wouldn't look.
+
+## How it reads
+
+From the lists in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording).
+
+- **W34**: Compare each heading with what its section holds: nothing stands under a heading where its reader wouldn't look. Hold the sections of each document against "Flow", "Size" and "Titles" there, and its headings and tables against "Consistent".
+- **W35**: Hold the text of each section against "Flow", "Length", "Wording" and "Lists" there, and each sentence against "Every sentence tells the reader something". `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists.
 
 ## Documents against each other
 
@@ -62,7 +68,7 @@ From "Consistent" and "Nothing repeated".
 
 From [Where text goes](../../../docs/REVIEWING.md#where-text-goes). The harm is that of a rule nobody finds, or of two that drift apart: name it for each finding.
 
-- **W51**: Hold each line in `docs/` against the test that "Where text goes" sets for `docs/`, above all those that have already gone stale.
+- **W51**: Hold each line in `docs/` against the test that "Where text goes" sets for `docs/`, above all those that have already gone stale, and README.md against what it sets for that.
 - **W52**: Each rule is in the document that its reader opens: compare the list in "Where text goes", AGENTS.md's list of documents, the opening sentences of each document and what stands in it.
 - **W53**: The documents stand on their own. No sentence relies on an issue, a pull request, a conversation or a file that a clone doesn't have.
 - **W54**: Nothing describes a plan as if it were there, or a past state as if it were the present: "now", "yet", "soon", "currently", "no longer", "for the time being", a date. Look at each and see whether it still holds.
@@ -95,7 +101,7 @@ From "Where text goes" and AGENTS.md's own opening.
 - **W83**: Every place that a checklist names (a file, a table, a class, a screen, a label) exists, and holds what the item looks for there.
 - **W84**: Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
 - **W85**: What the app has gained since the checklist was last changed is covered: take `git log --oneline <that commit>.. -- src sw shared worker public scripts .github` (`git log -1 --format=%h -- <checklist>` gives the commit), and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
-- **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's checklist, or that one doesn't exist yet.
+- **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's checklist. A rule of `docs/` is left out only for a reason that [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) allows. Take each point of the lists in REVIEWING.md too, and find the item that asks it, or the line that leaves it out.
 - **W87**: The lines between the specialists meet. For each "belongs to", the other skill takes it. Nothing is claimed by two or refused by both.
 - **W88**: No specialist states in its own folder what `common.md` or `running-the-app.md` says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`.
 - **W89**: Two agents would answer each item alike: it names what to look at and what is right. Quote the item that only asks whether something is good.

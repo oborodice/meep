@@ -14,7 +14,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **T6**: Each guard in the files that `setupFiles` names trips: the focus that falls to `body`, a Svelte warning, and the resets of the storage, the theme, the viewport and the mouse. Write one temporary test that should trip each, and a second one that would see what the first left behind.
 - **T7**: An error outside a test fails the run, in each project: an unhandled rejection, a throw in a timer, a throw in a hook. A timer in the project `worker` is the exception, since workerd keeps its throw to itself: there, see that no code in `worker/` sets one. No setting and no helper swallows it.
 - **T8**: The tests give the same result on another machine: with `TZ=America/New_York` and `TZ=Asia/Kolkata`, with `LANG=en_US.UTF-8` and `LANG=ja_JP.UTF-8`, and with an `app.config.local.ts` that sets every setting to another value. The Node.js projects are enough for the first two.
-- **T9**: Each `timeout-minutes` in the workflows fits what `ci-history.ts` prints: the longest run that passed took at most two thirds of it, and a single test that hangs ends before the job does, with its name in the log.
+- **T9**: Each `timeout-minutes` in the workflows fits what `ci-history.ts` prints: the longest run that passed took at most two thirds of it, and a single test that hangs ends before the job does, with its name in the log. Every job has one.
 - **T10**: What is only in the built app is seen by something before a release. List what the tests and the dev server don't have (`_headers`, the Service Worker's list of files, the plugins of `vite.config.ts`, the code that `import.meta.env` switches on), break one line of each, and run every step of CI. The build is in `.cloudflare/output/v1/workers/default/`.
 
 ## Unsteady and slow
@@ -61,8 +61,14 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **T38**: Compare the lists that `break-check.ts` printed: for each pair of tests that always fails together, look for a break that only one catches.
 - **T39**: Each guard that a test switches off (a focus that may fall, a silenced warning, a type error let through) is still needed: take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need. The reason beside it holds.
 - **T40**: Every test is about something the app still does. Search the names for what `src/`, `worker/` and `docs/` no longer know.
-- **T41**: Each file that [`untested-files.ts`](scripts/untested-files.ts) prints decides nothing, or its decisions are caught through the tests that import it: break each condition in it.
+- **T41**: Each file that [`untested-files.ts`](scripts/untested-files.ts) prints decides nothing: one that decides something has a test file of its own, as "Any test" asks. Break each condition in it, to see what the tests that import it let through.
 - **T42**: Each helper in the `test/` folders is right by reading, is used, and does what its comment says. One that decides something has a test that would fail without it.
+
+## How they are written
+
+[TESTING.md, and the lists [Tests](../../../docs/REVIEWING.md#tests) and [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md.]
+
+- **T91**: Hold each test against every rule of TESTING.md for its kind, and against those two lists, also where no other item asks for them. Look above all at these: it is at the lowest level that can show the behavior, it uses the helpers in the `test/` folders and the code's constants instead of its own, and its name and comments are as [Language](../../../docs/CODE.md#language) and [Comments](../../../docs/CODE.md#comments) say.
 
 ## What a break must not get past
 

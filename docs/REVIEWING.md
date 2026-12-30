@@ -81,6 +81,7 @@ For the content:
 - Nothing repeated across sections or documents; link instead.
 - Links point at the most specific heading, and they all resolve: `npx vitest run tests/markdown-links.test.ts` checks the relative ones, anchors included.
 - Every sentence tells the reader something they can act on or need to know; cut the rest.
+- A new rule has its item in the checklist of an audit, as [Auditing the whole codebase](#auditing-the-whole-codebase) asks.
 - Text follows every rule it touches, not only [Language](CODE.md#language), [Comments](CODE.md#comments) and [Text](UI.md#text): rules about text sit in other sections too.
 
 ### Where text goes
@@ -127,5 +128,14 @@ In each:
 ## Auditing the whole codebase
 
 The reviews above keep each change to the rules, and still miss things. The [`audit`](../.agents/skills/audit/SKILL.md) skill looks for those in the whole codebase. Apart from the dry run of a [smoke test](#smoke-testing-how-agents-work), only a person starts it: from time to time, without a fixed schedule, and above all after a release with large changes.
+
+Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So whatever the lists above and the rules in `docs/` ask of a change, a viewpoint's checklist asks of the code and text that stand. A new rule gets its item, or a place in one, in the same pull request. A viewpoint's `left-out.md` may leave a rule out for one of these reasons only:
+
+- A check or a test settles it on every change.
+- Another viewpoint asks it, in an item that `left-out.md` names.
+- It can't be asked of what stands, such as whether a change lost something. Then `left-out.md` names what is asked instead, if anything is.
+- There are too many places to ask it of all. Then an item asks it of a chosen part, and `left-out.md` names that item.
+
+That breaking a rule costs little is no such reason: it makes the finding a low one.
 
 An audit misses things too, so one that finds nothing doesn't show that nothing is there, and no run is the last. When a bug turns up that an audit should have found, add an item for it to the checklist of the specialist whose viewpoint covers it, with a number that no item has had: old records name those that are gone. If a review could have caught it, see that [`groups.ts`](../.agents/skills/review-pr/scripts/groups.ts) names the item's heading for such a change, and its number where numbers are listed.

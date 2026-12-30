@@ -2,26 +2,25 @@
 
 What the [checklist](checklist.md)'s references hold that isn't in it, and why.
 
-An item is in the checklist when one file or component can break it, when two people looking at the same code would mostly agree on it, and when nothing checks it already.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for REVIEWING.md and CODE.md. What another reference asks is in the checklist when one file or component can break it and two people looking at the same code would mostly agree on it.
 
 ## REVIEWING.md, Code
 
-- **Worth**: it weighs a change before it is merged. Of code that is there, the cost has to be shown, as [What counts as a finding](SKILL.md#what-counts-as-a-finding) says.
 - **Folders, and code in the file its concern belongs to; code that mostly works on another module's data**: `audit-architecture` (A13, A14, A65). Whether one file holds several concerns stays here: C2.
-- **Duplication across files, and code that does the same as a neighboring file in another way**: `audit-architecture`. Within a file it stays here: C25 to C30. Not using a helper that exists is here too (C28), since it shows in the one file.
-- **Files and exports that nothing imports**: `audit-architecture`, whose scripts print them. What a class, an object, a function or a component offers and nobody uses stays here: C55, C56.
-- **Comments that speak of another file, a document or a tool**: `audit-docs`, which compares both places. Those about the code beside them stay here: C40 to C46.
-- **Commands in documents, and procedures left to type by hand**: `audit-docs`. The form of the scripts stays here: C75.
+- **Duplication across files, and code that does the same as a neighboring file in another way**: `audit-architecture` (A27, A28). Within a file it stays here: C25 to C30. Not using a helper that exists is here too (C28), since it shows in the one file.
+- **Files and exports that nothing imports**: `audit-architecture` (A64), whose scripts print them. What a class, an object, a function or a component offers and nobody uses stays here: C55, C56.
+- **Comments that speak of another file, a document or a tool**: `audit-docs` (W8), which compares both places. Those about the code beside them stay here: C40 to C46.
+- **Commands in documents, and procedures left to type by hand**: `audit-docs` (W23 to W25, W74). The form of the scripts stays here: C75.
 
 ## CODE.md
 
-- **Language**: a slip costs nobody anything when changing the code, so it is mentioned at most under "Outside the viewpoint".
-- **Numbers based on measurements**: whether a limit is right is for the viewpoint it serves, such as `audit-performance`. That it says where it comes from is C36.
+- **Numbers based on measurements**: whether a number is right is for the viewpoint it serves; for those about speed, that is P99 of `audit-performance`. That it says where it comes from is C36.
 - **`tsconfig.json` for each runtime**: `audit-architecture` (A48).
-- **File names, and how `shared/` is imported**: nobody looks at them, for the reason in `audit-architecture`'s [left-out.md](../audit-architecture/left-out.md#codemd).
-- **Workflows**: `audit-security`.
-- **`bind:this` to a property that isn't `$state`, listeners that go with a component, `isImeKey`, `observeNear`**: breaking them makes a mistake: `audit-bugs`.
-- **App size**: `audit-performance`.
+- **File names, and how `shared/` is imported**: `audit-architecture` (A66).
+- **Workflows**: `audit-security` (M10, M12). Their `timeout-minutes` are T9 of `audit-tests`.
+- **`bind:this` to a property that isn't `$state`, `isImeKey`**: `audit-bugs` (B42, B9). **`observeNear`**: `audit-architecture` (A26).
+- **Listeners that go with a removed component**: asked of the change that removes it. Of the code that stands, B25 of `audit-bugs` asks it for Esc.
+- **App size**: `audit-performance` (P91 to P98). What it says of the code is C28.
 
 ## Svelte's best practices
 
@@ -39,4 +38,4 @@ It lists fixes, not problems, so nothing was taken from it item by item. Its fix
 ## Common measures
 
 - **A limit for lines, complexity or nesting**: a number says nothing about whether the code is hard to change, and a limit invites splitting for its own sake. `measure.ts` prints the largest as places to read.
-- **How much of the code tests cover**: `audit-tests`.
+- **How much of the code tests cover**: no measure for `audit-tests` either, whose [left-out.md](../audit-tests/left-out.md) says why.

@@ -47,7 +47,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **C25**: For each pair that [`repeats.ts`](../audit/scripts/code/repeats.ts) prints: does a change to one need the same change to the other? Then it stands once. Two that only look alike and change for different reasons are right.
 - **C26**: The same for what is too small for the script: an expression, a formula or a query condition that stands three times in a file.
 - **C27**: The same for markup: elements that differ only in values come from an `{#each}` or a snippet, and a list of classes that several elements share has one place.
-- **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does. Look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. The browsers that the build supports limit the platform.
+- **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does. Look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. The browsers that the build supports limit the platform. Nothing that [App size](../../../docs/CODE.md#app-size) rules out is there: no list kept by hand, no code that relies on a tool's internals.
 - **C29**: Two values that must stay the same in one file are written once. Search the comments for what asks a person to keep them in step (同じ, そろえる, 合わせる, 変えたら), and see whether one could be taken from the other.
 - **C30**: Operations of one kind in a file (add, rename and delete, or sending and receiving) are built alike: the same steps in the same order, the same kind of answer. A difference has a reason.
 
@@ -60,7 +60,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **C33**: A boolean's name reads as a statement that is true or false, without a "not" in it.
 - **C34**: A name says what kind of value it holds where that can be mistaken: an ID or the thing itself, a count or a position, and the unit of a number (`_MS`, `_PX`).
 - **C35**: A name of one or two letters is used within a few lines of where it is set.
-- **C36**: Go through each number that `spots.ts` prints. It may stay without a name when it stands once beside a comment that says what it is. Look in `shared/time.ts` and the other constants for one that holds it already.
+- **C36**: Go through each number that `spots.ts` prints. It may stay without a name when it stands once beside a comment that says what it is. Look in `shared/time.ts` and the other constants for one that holds it already. A limit, a time or a size that isn't a choice about the product rests on a measurement or a guideline, which its comment or the commit that set it names.
 - **C37**: Each string that `spots.ts` prints and that several places must spell alike (a key, an event, a selector, an attribute) is a constant or a type.
 
 ## Order
@@ -77,9 +77,15 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **C40**: Read each comment against the code below it: it is true as the code is now (the names, the numbers, the order, the cases), and says something that the code doesn't. One that speaks of another file is `audit-docs`'s.
 - **C42**: What looks wrong or needless has its reason beside it: a wait or a frame let pass, `untrack`, `queueMicrotask`, an order that matters, a way around a browser, `!important`, a cast.
 - **C43**: No comment does the work of a name, a type or a function: a heading inside a long function, a list of which combinations are allowed, a word explained at each use.
-- **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration.
+- **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration. No Japanese comment repeats the English text that goes into `openapi.yml`.
 - **C45**: No comment tells how the code used to be, unless that explains why it is as it is. Look also for what [Comments](../../../docs/CODE.md#comments) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) keep out: the name of a class, and a file that isn't in the repository.
 - **C46**: No code is commented out, and no note of unfinished work (which `spots.ts` prints) stands without a reason why it waits.
+
+## Form
+
+[[Language](../../../docs/CODE.md#language) and [Conventions](../../../docs/CODE.md#conventions) in CODE.md, [Look](../../../docs/UI.md#look) in UI.md.]
+
+- **C78**: Comments and messages keep to "Language". Of "Conventions", look for closing tags that Oxfmt split. Of "Look", look for icons that aren't imported each by its own path, and for Tailwind's `ease-out` beside daisyUI's motion. `git grep` finds most of these.
 
 ## Types
 
@@ -104,7 +110,13 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **C58**: Code for older data or versions says which release still needs it, and that release can still be updated from. `git show v0.1.0:<file>` shows a file as that release has it, and `git tag` lists the releases.
 - **C59**: Every returned value and callback is of use to a caller: none is always ignored, always the same or always empty.
 - **C60**: List what has one use: each function, class or component that only passes on what it gets, and each option, type parameter or layer. A reason stands beside it.
-- **C61**: Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it.
+- **C61**: Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it. The reverse holds too: every class in the markup has an effect.
+
+## Worth
+
+[Worth.]
+
+- **C77**: Each special case, state, file and layer that serves only a rare situation is worth the code that stays, its tests included. Go through them as [Code that isn't worth keeping](SKILL.md#code-that-isnt-worth-keeping) says.
 
 ## Components
 
@@ -127,6 +139,6 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 [[Server](../../../docs/ARCHITECTURE.md#server) in ARCHITECTURE.md, [Scripts](../../../docs/CODE.md#scripts) in CODE.md, and fixed procedures in REVIEWING.md.]
 
 - **C73**: A route's handler reads as its steps: take the input, act, answer. A query condition that several queries share has a name.
-- **C74**: Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment.
+- **C74**: Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment. Column and table names in it come from the schema objects.
 - **C75**: Each script has the form that CODE.md asks. `run-directly.test.ts` checks only that it starts, refuses an unknown flag with a usage that names the script, and holds no `node` or `npm run` command for something that doesn't exist.
 - **C76**: In a script, deciding is apart from running commands and printing, so that a test can give it values.
