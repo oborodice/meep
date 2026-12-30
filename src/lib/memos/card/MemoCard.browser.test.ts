@@ -1733,6 +1733,9 @@ describe("指で触る端末(スマホ)での、ボタンの大きさと場所",
     // before の後の行に URL、その次に最後の行を置いたカードを出し、カーソルを URL の上に置く
     async function shownWithLink(before: string, images: Memo["images"] = []) {
       await shown(`${before}\n${LINK}\n最後の行`, { images });
+      // 吹き出しは文字の下端に付くため、文字の低いフォントの PC では、広がりが下のボタンに届かない。
+      // どのフォントでも届くよう、行の高さ(24px)は変えずに、字を大きくする
+      Object.assign(textarea().style, { fontSize: "20px", lineHeight: "24px" });
       await input.click();
       const at = before.length + 5;
       textarea().setSelectionRange(at, at);
@@ -1748,12 +1751,10 @@ describe("指で触る端末(スマホ)での、ボタンの大きさと場所",
       expect(pressArea(remove)).toMatchObject({ width, height });
     });
 
-    it("押せる所は、折りたたむボタンに掛からない(隣を押し間違えないように)", async () => {
+    it("折りたたむボタンの押せる所も、狭くならない(隣を押し間違えないように)", async () => {
       await shownWithLink(lines(10));
       const fold = page.getByRole("button", { name: /を折りたたむ$/ }).element();
-      expect(pressArea(openLink.element()).bottom).toBeLessThanOrEqual(
-        fold.getBoundingClientRect().top,
-      );
+      expect(pressArea(fold)).toMatchObject(square());
     });
   });
 });

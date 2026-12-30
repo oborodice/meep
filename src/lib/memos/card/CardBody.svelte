@@ -82,5 +82,6 @@
       {@attach collapsible.attach}></textarea>
   </LinkUnderlines>
   {@render children?.()}
-  <CollapseToggle {collapsible} {card} {name} class="self-start" />
+  <!-- ボタンを「リンクを開く」より手前に重ねる(押せる所の広がりが、文字の高いフォントで掛かっても、ボタンが受けるように。OpenLinkBubble.svelte) -->
+  <CollapseToggle {collapsible} {card} {name} class="relative self-start" />
 </div>
