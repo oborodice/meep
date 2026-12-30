@@ -83,9 +83,11 @@ export function followTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement)
 
 type TextPosition = { top: number; left: number; height: number };
 
-// index(文字と文字の間を 0 から数える)にある文字の、上端・左端・高さ。
-// 上端と高さは、行ではなく文字の箱(字の大きさ分)のもの。行の高さが字より大きいと、行の上下に少しずつ隙間が残る
-export function textPosition(textarea: HTMLTextAreaElement, index: number): TextPosition {
+// indexes(文字と文字の間を 0 から数える)のそれぞれにある文字の、上端・左端・高さ。
+// 上端と高さは、行ではなく文字の箱(字の大きさ分)のもの。行の高さが字より大きいと、行の上下に少しずつ隙間が残る。
+// 複製を並べるのは、長い本文では時間がかかる。打つたびに測るため、いくつ測っても1度で済ませ、
+// 一番後ろの index の行より後は写さない(改行の後の文字は、その前の並びに関わらない)
+export function textPositions(textarea: HTMLTextAreaElement, ...indexes: number[]): TextPosition[] {
   const style = getComputedStyle(textarea);
   const mirror = document.createElement("div");
   copyTextLayout(textarea, mirror);
@@ -98,20 +100,33 @@ export function textPosition(textarea: HTMLTextAreaElement, index: number): Text
     whiteSpace: "pre-wrap",
     overflowWrap: "break-word",
   });
-  const value = textarea.value;
+  const { value } = textarea;
+  const lineEnd = value.indexOf("\n", Math.max(...indexes));
+  // 改行も写す(index が改行そのものを指すことがあるため)
+  const text = lineEnd === -1 ? value : value.slice(0, lineEnd + 1);
   // 印は index の1文字だけにし、続きの文字も後ろに置く(続きがないと、折り返す位置が入力欄と変わるため)。
   // 本文の終わりには文字がないため、幅のない文字(ゼロ幅スペース)を置く。幅のある文字を置くと、行の右の端近くでは
   // その文字が行に収まらず、直前の語ごと次の行へ送られ、カーソルより1行下を測ってしまうため
-  const marker = document.createElement("span");
-  marker.textContent = value[index] ?? "\u200b";
-  mirror.append(value.slice(0, index), marker, value.slice(index + 1));
+  const markers = new Map<number, HTMLElement>();
+  let end = 0;
+  for (const index of [...new Set(indexes)].sort((a, b) => a - b)) {
+    const marker = document.createElement("span");
+    marker.textContent = text[index] ?? "\u200b";
+    mirror.append(text.slice(end, index), marker);
+    markers.set(index, marker);
+    end = index + 1;
+  }
+  mirror.append(text.slice(end));
   document.body.append(mirror);
   const border = { top: parseFloat(style.borderTopWidth), left: parseFloat(style.borderLeftWidth) };
-  const position = {
-    top: marker.offsetTop + border.top - textarea.scrollTop,
-    left: marker.offsetLeft + border.left,
-    height: marker.offsetHeight,
-  };
+  const positions = indexes.map((index) => {
+    const marker = markers.get(index)!;
+    return {
+      top: marker.offsetTop + border.top - textarea.scrollTop,
+      left: marker.offsetLeft + border.left,
+      height: marker.offsetHeight,
+    };
+  });
   mirror.remove();
-  return position;
+  return positions;
 }

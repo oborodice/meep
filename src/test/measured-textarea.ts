@@ -3,6 +3,7 @@
 // 字の大きさと行の高さは、ページの既定(16px と、その1.5倍)と違う値にする
 // (測る処理が入力欄の設定を読み忘れても、ページの既定とたまたま合って、気付けないことがないように)
 import { onTestFinished } from "vitest";
+import { textPositions } from "../lib/memos/card/link/text-position";
 
 export const BORDER = 2;
 export const PADDING = 8;
@@ -45,4 +46,24 @@ export function measure(
   if (overflowHidden) element.style.overflow = "hidden";
   if (rows) element.rows = rows;
   element.value = value;
+}
+
+// index(文字と文字の間を 0 から数える)にある文字の、上端・左端・高さ
+export function textPosition(textarea: HTMLTextAreaElement, index: number) {
+  return textPositions(textarea, index)[0];
+}
+
+// run の間に、文字の位置を測るためにページに置いて並べた、本文の写し
+export async function laidOutCopies(run: () => void): Promise<(string | null)[]> {
+  const copies: (string | null)[] = [];
+  const added = new MutationObserver((records) => {
+    for (const { addedNodes } of records)
+      copies.push(...[...addedNodes].map((node) => node.textContent));
+  });
+  added.observe(document.body, { childList: true });
+  run();
+  // 置いた知らせは、今の処理が終わってから届く
+  await Promise.resolve();
+  added.disconnect();
+  return copies;
 }

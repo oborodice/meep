@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LinkBubble } from "./link-bubble.svelte";
-import { textPosition } from "./text-position";
+import { textPositions } from "./text-position";
 
 // 文字の位置を測る部分は、本物のブラウザでないと測れないため、決まった位置を返すものに置き換える
-vi.mock("./text-position", () => ({ textPosition: vi.fn() }));
+vi.mock("./text-position", () => ({ textPositions: vi.fn() }));
 
 const LINK = "https://example.com";
 const URL_TEXT = `見て ${LINK} です`;
@@ -38,7 +38,9 @@ function attached(input: Textarea): LinkBubble {
 
 // 文字の位置は、どれも行の左上にする(位置は link-bubble.browser.test.ts で、本物を測って確かめる)
 beforeEach(() => {
-  vi.mocked(textPosition).mockReturnValue({ top: 0, left: 0, height: 20 });
+  vi.mocked(textPositions).mockImplementation((_, ...indexes) =>
+    indexes.map(() => ({ top: 0, left: 0, height: 20 })),
+  );
 });
 
 describe("入力欄の説明(describe)", () => {

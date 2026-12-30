@@ -2,10 +2,9 @@ import { createRawSnippet } from "svelte";
 import { expect, it, onTestFinished } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { emulateMedia } from "../../../../test/chromium";
-import { measure } from "../../../../test/measured-textarea";
+import { measure, textPosition } from "../../../../test/measured-textarea";
 import { quietPeriod } from "../../../../test/wait";
 import LinkUnderlines from "./LinkUnderlines.svelte";
-import { textPosition } from "./text-position";
 
 // 中に入れる入力欄は、アプリと同じ daisyUI の入力欄にし、測る設定にする。
 // はみ出した分は隠す(アプリと同じく、スクロールバーを出さない)。どの URL を見つけるかは link のテストで確かめる
