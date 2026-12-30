@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import ConfirmDialog, { REREAD_MS } from "./ConfirmDialog.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
+import { closePopoversOnShowModal } from "../../test/old-show-modal";
 import { focusStandIn } from "../../test/stand-in";
 import { setBrowserTextSize } from "../../test/text-size";
 import { setViewport } from "../../test/viewport";
@@ -100,6 +101,41 @@ it.each([
   await expect.element(dialog).not.toBeInTheDocument();
   expect(onconfirm).not.toHaveBeenCalled();
   expect(oncancel).toHaveBeenCalledOnce();
+});
+
+describe("popover の中に置き、モーダルを開くとその popover も閉じるブラウザ(Chrome 124 まで・Safari 17)で開いたとき", () => {
+  async function openInPopover() {
+    closePopoversOnShowModal();
+    const { container, component } = await render(ConfirmDialog, {
+      message: "削除します。元に戻せません。",
+      confirmLabel: "消す",
+      onconfirm,
+      oncancel,
+    });
+    container.append(document.createElement("button"));
+    container.popover = "auto";
+    container.showPopover();
+    container.querySelector<HTMLElement>(":scope > button")!.focus();
+    component.open();
+    return container;
+  }
+
+  it("見えていて、開いただけでは、やめたときの処理を呼ばない", async () => {
+    await openInPopover();
+    await expect.element(dialog).toBeVisible();
+    await expect.element(cancelButton).toHaveFocus();
+    await quietPeriod();
+    expect(oncancel).not.toHaveBeenCalled();
+  });
+
+  it("すぐにやめても、処理を1回だけ呼び、popover を、外を押す・Esc で閉じるものに戻す", async () => {
+    const popover = await openInPopover();
+    await userEvent.keyboard("{Escape}");
+    await quietPeriod();
+    expect(oncancel).toHaveBeenCalledOnce();
+    expect(popover.matches(":popover-open")).toBe(true);
+    expect(popover.popover).toBe("auto");
+  });
 });
 
 it("外側を押して閉じるためのボタンは、読み上げにも出さない(キャンセル・Esc で閉じられるため)", async () => {

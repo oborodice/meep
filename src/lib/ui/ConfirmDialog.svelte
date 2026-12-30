@@ -11,6 +11,7 @@
   import { ShownFor } from "../shown-for.svelte";
   import { closeWhenOutdated } from "../sync/close-when-outdated.svelte";
   import LiveRegion from "./LiveRegion.svelte";
+  import { releasePopover, showModalInPopover } from "./modal-in-popover";
 
   // 取り消せない・大きな操作の前に出す確かめの画面。open() で開く。
   // message: 確かめる文言(画面の名前として読み上げる)。開いている間だけ読む(閉じている間は、数え直さない)。confirmLabel: 進めるボタンの名前。onconfirm: 進めたときの処理。
@@ -38,11 +39,14 @@
   // 出している文。閉じたら、最後の文のままにする(消えていく間に変わらないように)
   let text = $state("");
   let opened = $state(false);
+  // 開いてから、閉じた知らせを受けるまで(opened は、進めるボタンを押したときに、先に終わる)
+  let asking = false;
 
   export function open(): void {
+    asking = true;
     text = message;
     opened = true;
-    dialog.showModal();
+    showModalInPopover(dialog);
     // Safari は、閉じている間 daisyUI のダイアログの形で隠れていた見た目のまま選ぶ先を探し、何も選ばないため、自分で選ぶ
     cancelButton.focus();
   }
@@ -76,7 +80,12 @@
     dialog.close();
   }
 
-  function closed() {
+  // 知らせは、この部品が消えた後にも届くため、bind:this ではなく、知らせの元を見る
+  function closed({ currentTarget }: Event & { currentTarget: HTMLDialogElement }) {
+    // 開き直すために閉じた知らせ(modal-in-popover.ts)は数えない。すぐに答えると、それも答えた後に届く
+    if (currentTarget.open || !asking) return;
+    asking = false;
+    releasePopover(currentTarget);
     opened = false;
     if (!confirmed) oncancel?.();
     confirmed = false;
