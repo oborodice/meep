@@ -5,6 +5,7 @@ import {
   changedFiles,
   type Commits,
   diffSize,
+  foldersAround,
   fromBranch,
   fromPullRequest,
   readDecisions,
@@ -186,6 +187,18 @@ describe("changedCode", () => {
       before: [],
       after: [],
     });
+  });
+});
+
+it("foldersAround は、変わらなかったファイルも入れて、前と後のフォルダを数える", () => {
+  const TREE = "git ls-tree -r --full-tree --name-only -z";
+  const shell = fakeShell([], {
+    [`${TREE} aaa`]: listOf("src/a.ts", "README.md"),
+    [`${TREE} bbb`]: listOf("src/a.ts", "src/b.ts", "README.md"),
+  });
+  expect(foldersAround(shell, COMMITS)).toEqual({
+    before: [{ path: "src", files: 1 }],
+    after: [{ path: "src", files: 2 }],
   });
 });
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code-files.ts";
 import { MAX_DIFF_FOR_ONE } from "./choose.ts";
 import { MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
 import { main, MAX_SHOWN_FILES } from "./what-to-read.ts";
@@ -14,6 +15,7 @@ const PR = {
 };
 const WHOLE_DIFF = "git diff --no-relative --no-ext-diff --no-textconv --no-color";
 const DIFF = `${WHOLE_DIFF} --no-renames`;
+const TREE = "git ls-tree -r --full-tree --name-only -z";
 const CHECKLIST =
   "## GitHub\n\nLook.\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b";
 const PATCH = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-  old\n+  new";
@@ -28,6 +30,8 @@ interface Situation {
   since?: Record<string, string[]>;
   // どの変わったファイルの中身にもなる。前と後
   sources?: { before: string; after: string };
+  // リポジトリの全部のファイル。前と後
+  trees?: { before: string[]; after: string[] };
 }
 
 function run(args: string[], situation: Situation = {}) {
@@ -36,6 +40,7 @@ function run(args: string[], situation: Situation = {}) {
     size = 1,
     status = "",
     sources,
+    trees,
     since = {},
   } = situation;
   const shell = fakeShell([], {
@@ -48,6 +53,8 @@ function run(args: string[], situation: Situation = {}) {
     "git merge-base": "fff",
     "git show fff:": sources?.before ?? "",
     "git show": sources?.after ?? "",
+    [`${TREE} fff`]: trees?.before.join("\0") ?? "",
+    [TREE]: trees?.after.join("\0") ?? "",
     ...Object.fromEntries(
       Object.entries(since).map(([commits, changed]) => [
         `${DIFF} --name-only -z ${commits}`,
@@ -114,7 +121,7 @@ Look.
 
 const sourceOf = (lines: number) => `function f() {\n${"a;\n".repeat(lines - 2)}}`;
 
-describe("長い関数と、大きいファイル", () => {
+describe("長い関数と、大きいファイルとフォルダ", () => {
   const sources = {
     before: sourceOf(MAX_FUNCTION_LINES + 1),
     after: sourceOf(MAX_FUNCTION_LINES + 2),
@@ -124,7 +131,7 @@ describe("長い関数と、大きいファイル", () => {
   it("変更が長くしたものを、コードの一覧と一緒に出す", () => {
     const { printed } = run(["7"], { paths: ["src/a.ts"], sources });
     expect(printed).toContain(
-      `Functions over ${MAX_FUNCTION_LINES} lines of code that the change adds or makes longer, for "Function size" in the list Code:\n`,
+      `Functions over ${MAX_FUNCTION_LINES} lines of code that the change adds or makes larger, for "Function size" in the list Code:\n`,
     );
     expect(printed).toContain(FOUND);
   });
@@ -144,11 +151,22 @@ describe("長い関数と、大きいファイル", () => {
       sources: { before: statements(MAX_FILE_LINES), after: statements(MAX_FILE_LINES + 1) },
     });
     expect(printed).toContain(
-      `Files over ${MAX_FILE_LINES} lines of code that the change adds or makes longer, for "File boundaries" in the list Code:
+      `Files over ${MAX_FILE_LINES} lines of code that the change adds or makes larger, for "File boundaries" in the list Code:
   ${MAX_FILE_LINES + 1} src/a.ts (was ${MAX_FILE_LINES})
 `,
     );
     expect(printed).not.toContain("Functions over");
+  });
+
+  it("大きいフォルダは、変わらなかったファイルも数えて、当てる項目の名前と一緒に出す", () => {
+    const files = Array.from({ length: MAX_FOLDER_FILES + 1 }, (_, i) => `src/${i}.ts`);
+    const trees = { before: files.slice(1), after: files };
+    const { printed } = run(["7"], { paths: ["src/0.ts"], trees });
+    expect(printed).toContain(
+      `Folders over ${MAX_FOLDER_FILES} files, tests aside, that the change adds or makes larger, for "Folders" in the list Code:
+  ${MAX_FOLDER_FILES + 1} src (was ${MAX_FOLDER_FILES})
+`,
+    );
   });
 });
 

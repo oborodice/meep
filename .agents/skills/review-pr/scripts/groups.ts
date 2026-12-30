@@ -28,11 +28,11 @@ const TYPED_IN = [
   "src/lib/memos/card/{CardBody,MemoCard}.svelte",
   "src/lib/categories/{AddCategory,CategoryNameInput}.svelte",
 ];
-const SCRIPTS = ["scripts/*.ts", ".agents/skills/*/scripts/*.ts"];
+const SCRIPTS = ["scripts/**/*.ts", ".agents/skills/*/scripts/**/*.ts"];
 // スキルの、手順の文書。チェックリストは、項目が並ぶだけ。項目の中のコマンドは、REVIEWING.md の一覧(Accurate)が見る
 const SKILL_PAGES = [".agents/skills/*/!(checklist).md"];
 const WORKER = "worker/**/*.ts";
-const SERVER_ROUTES = ["worker/index.ts", "worker/app/*.ts", "worker/v1/*.ts"];
+const SERVER_ROUTES = ["worker/index.ts", "worker/app/**/*.ts", "worker/v1/**/*.ts"];
 const DAILY_JOBS = ["worker/trash.ts", "worker/image-cleanup.ts"];
 
 // 手で打つか、写して動かすもの。文書の中の、例のスクリプトの行も
@@ -48,7 +48,7 @@ const FOCUS = /focus|outline|tabindex|inert|keydown|disabled|<dialog|popover/i;
 export const GROUPS: Record<string, Record<string, Trigger[]>> = {
   accessibility: {
     "With the keyboard alone": [
-      { paths: ["src/lib/focus/*.ts", "src/lib/nav/back-layer.ts"] },
+      { paths: ["src/lib/focus/**/*.ts", "src/lib/nav/back-layer.ts"] },
       { paths: [COMPONENTS, STATES], lines: FOCUS },
       // 押すと自分ごと消えるボタンや、消える一覧は、フォーカスの行き先を考えていないと、FOCUS の語を1つも持たない
       { paths: [COMPONENTS], lines: /\bonclick\b|\{#(?:if|each|key)|\{:else/, items: ["M1"] },
@@ -73,7 +73,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "src/lib/memos/MemoForm.svelte",
           "src/lib/ui/TooLongAlert.svelte",
           "src/lib/categories/{AddCategory,CategoryNameInput,CategoryActions}.svelte",
-          "src/lib/images/attach/*.svelte",
+          "src/lib/images/attach/**/*.svelte",
           "src/lib/theme/ThemeSelect.svelte",
           "src/lib/ui/ConfirmDialog.svelte",
         ],
@@ -82,7 +82,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       },
     ],
     "Colors and contrast": [
-      { paths: ["src/lib/theme/*.ts"] },
+      { paths: ["src/lib/theme/**/*.ts"] },
       { paths: ["src/app.css"], lines: /color|--[a-z]|outline|border|opacity|forced/ },
       {
         paths: [COMPONENTS],
@@ -111,7 +111,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           /transition|animat|@keyframes|motion|setTimeout|shownFor|spin|scroll(?:To|IntoView)/i,
       },
     ],
-    "The same everywhere": [{ paths: ["src/lib/nav/*.svelte", "src/lib/ui/IconButton.svelte"] }],
+    "The same everywhere": [{ paths: ["src/lib/nav/**/*.svelte", "src/lib/ui/IconButton.svelte"] }],
   },
   architecture: {
     "Which part depends on which": [{ paths: [".oxlintrc.json"], items: ["A1"] }],
@@ -145,14 +145,14 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "The Worker": [{ paths: [WORKER] }],
     "What was promised": [
       {
-        paths: ["openapi.yml", "worker/v1/*.ts", "worker/{validate,secret}.ts"],
+        paths: ["openapi.yml", "worker/v1/**/*.ts", "worker/{validate,secret}.ts"],
         items: ["A54", "A55", "A56", "A57", "A58", "A59"],
       },
       { paths: ["shared/{memo,image}.ts"], items: ["A54", "A55", "A56", "A57"] },
       { paths: ["migrations/*.sql", "worker/schema.ts"], items: ["A60"] },
       { paths: ["cloudflare.config.ts", "worker/{image-keys,seq}.ts"], items: ["A63"] },
       {
-        paths: ["shared/*.ts", MODULES, "sw/*.ts", "worker/app/auth.ts", "vite.config.ts"],
+        paths: ["shared/**/*.ts", MODULES, "sw/**/*.ts", "worker/app/auth.ts", "vite.config.ts"],
         lines:
           /DB_VERSION|DB_NAME|meep[-_:]|localStorage|BroadcastChannel|createObjectStore|cookie/i,
         items: ["A61", "A62", "A63"],
@@ -183,7 +183,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "worker/validate.ts",
           "worker/trash.ts",
           "src/lib/memos/card/{memo-name,memo-time}.ts",
-          "src/lib/memos/card/link/*.ts",
+          "src/lib/memos/card/link/**/*.ts",
           "src/lib/categories/category-name.ts",
           "src/lib/ui/length-label.ts",
           "src/lib/images/viewer/save-image.ts",
@@ -194,8 +194,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           "src/App.svelte",
-          "src/lib/nav/*",
-          "src/lib/images/attach/*",
+          "src/lib/nav/**/*",
+          "src/lib/images/attach/**/*",
           "src/lib/images/viewer/viewer.svelte.ts",
           "src/lib/memos/{IncrementalList,MemoList,TrashList}.svelte",
           "src/lib/memos/card/{MemoCard.svelte,card-attachments.ts,card-focus.svelte.ts}",
@@ -212,7 +212,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     Timing: [
       {
-        paths: [COMPONENTS, MODULES, "shared/*.ts", "sw/*.ts"],
+        paths: [COMPONENTS, MODULES, "shared/**/*.ts", "sw/**/*.ts"],
         lines:
           /\bawait\b|\.then\(|\.finally\(|setTimeout|clearTimeout|\bon(?:click|submit|pointer|key)|\$effect|new Map|new Set/,
       },
@@ -247,7 +247,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "The scripts": [
       { paths: SCRIPTS, items: ["B57", "B58", "B59", "B60", "B61", "B62"] },
-      { paths: ["vite/*.ts"], items: ["B63"] },
+      { paths: ["vite/**/*.ts"], items: ["B63"] },
       { paths: ["lefthook.yml"], items: ["B59", "B61"] },
       // scripts の行。値が、空白のあるコマンドになる
       { paths: ["package.json"], lines: /": "[a-z]\S* /, items: ["B59", "B61"] },
@@ -285,14 +285,14 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       { paths: [".agents/skills/{work-issue,review-pr}/*.md"], items: ["W73"] },
       // この見出しの下にあるが、ほかのスキルと docs/ にも当てる項目
       { paths: ["docs/*.md", ...SKILL_PAGES], lines: COMMANDS, items: ["W74"] },
-      { paths: [".agents/skills/{work-issue,review-pr}/scripts/*.ts"], items: ["W71"] },
+      { paths: [".agents/skills/{work-issue,review-pr}/scripts/**/*.ts"], items: ["W71"] },
     ],
     "The audit skills": [
       { paths: [".agents/skills/audit/*.md"], items: ["W81"] },
       { paths: [".agents/skills/audit-*/checklist.md"], items: ["W84", "W87", "W89"] },
       {
         paths: [
-          ".agents/skills/audit*/scripts/*.ts",
+          ".agents/skills/audit*/scripts/**/*.ts",
           ".agents/skills/audit/running-the-app.md",
           ".agents/skills/audit-*/{SKILL,trying-out}.md",
         ],
@@ -326,7 +326,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Part 7: releases": AUDIT_ONLY,
     "Part 8: license notices": [
       { paths: ["vite/licenses.ts"] },
-      { paths: ["vite/license-texts/*"], items: ["K122"] },
+      { paths: ["vite/license-texts/**/*"], items: ["K122"] },
       // 依存を足すか替えるとき。版を上げただけの行も当たる
       { paths: ["package.json"], lines: VERSION, items: ["K121", "K122", "K125"] },
     ],
@@ -339,7 +339,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: ["index.html", "src/{main,start}.ts", "src/App.svelte"],
         items: ["P1", "P2", "P7", "P8", "P9"],
       },
-      { paths: ["sw/*.ts"], items: ["P3", "P11"] },
+      { paths: ["sw/**/*.ts"], items: ["P3", "P11"] },
       { paths: ["vite.config.ts"], items: ["P9", "P12"] },
       { paths: ["public/_headers"], items: ["P10"] },
     ],
@@ -378,11 +378,11 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Part 4: staying open": [
       { paths: ["src/lib/sync/sync.ts"], items: ["P51", "P52", "P53", "P54"] },
       {
-        paths: [COMPONENTS, MODULES, "shared/*.ts"],
+        paths: [COMPONENTS, MODULES, "shared/**/*.ts"],
         lines: /setInterval/,
         items: ["P51", "P52", "P53"],
       },
-      { paths: [MODULES, "shared/*.ts"], lines: /new (?:Svelte)?(?:Map|Set)\b/, items: ["P57"] },
+      { paths: [MODULES, "shared/**/*.ts"], lines: /new (?:Svelte)?(?:Map|Set)\b/, items: ["P57"] },
       { paths: [COMPONENTS], lines: /animate-/, items: ["P59"] },
     ],
     "Part 5: the data on the device and on its way": [
@@ -404,7 +404,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Part 7: the app's size": [
       { paths: ["vite.config.ts"], items: ["P93", "P94", "P96"] },
       { paths: ["package.json"], lines: VERSION, items: ["P91", "P93"] },
-      { paths: ["public/*"], items: ["P97"] },
+      { paths: ["public/**/*"], items: ["P97"] },
     ],
   },
   refactoring: {
@@ -453,8 +453,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [WORKER, "shared/api.ts"],
         items: ["1.2.4", "1.1.1", "1.3.2", "1.5.2", "1.3.6"],
       },
-      { paths: ["vite/*.ts", "index.html"], items: ["1.1.2", "1.3.2", "1.3.6"] },
-      { paths: ["src/lib/memos/card/link/*"], items: ["1.1.1", "1.1.2"] },
+      { paths: ["vite/**/*.ts", "index.html"], items: ["1.1.2", "1.3.2", "1.3.6"] },
+      { paths: ["src/lib/memos/card/link/**/*"], items: ["1.1.1", "1.1.2"] },
       // Shell を通せば値は別々の引数になるが、- で始まる値は、それでもオプションになる。
       // 引数だけの行が変わることもあるので、コマンドを呼ぶ行に限らない
       { paths: SCRIPTS, items: ["1.2.5"] },
@@ -468,7 +468,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           "src/lib/images/{resize,webp,load}.ts",
-          "src/lib/images/attach/*.ts",
+          "src/lib/images/attach/**/*.ts",
           "src/lib/images/viewer/save-image.ts",
           "worker/app/images.ts",
           "worker/image-{cleanup,keys}.ts",
@@ -479,7 +479,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "What stays on a device": [
       { paths: ["src/lib/auth/sign-out.ts"] },
       { paths: ["shared/db.ts"], items: ["14.3.1", "14.3.3", "M4"] },
-      { paths: ["sw/*.ts"], items: ["14.3.1", "14.3.2", "M3", "M4", "M6"] },
+      { paths: ["sw/**/*.ts"], items: ["14.3.1", "14.3.2", "M3", "M4", "M6"] },
       {
         paths: [MODULES, COMPONENTS],
         lines: /localStorage|BroadcastChannel|postMessage/i,
@@ -503,7 +503,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "Errors and logs": [{ paths: [WORKER], lines: /console\.|onError|\bcatch\b|throw|error/i }],
     "What leaves the app, and what is deleted": [
-      { paths: [...DAILY_JOBS, "worker/app/{memos,images}.ts", "src/lib/memos/card/link/*"] },
+      { paths: [...DAILY_JOBS, "worker/app/{memos,images}.ts", "src/lib/memos/card/link/**/*"] },
     ],
     "Packages and the build": [
       { paths: ["package.json", "package-lock.json", ".npmrc"], items: ["15.1.1", "15.1.2", "M7"] },
@@ -516,9 +516,9 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
   sync: {
     "Not sent": [
       { paths: ["shared/{send,api}.ts", "src/lib/sync/sync.ts"] },
-      { paths: ["sw/*.ts"], items: ["N1", "N4", "N6", "N7"] },
+      { paths: ["sw/**/*.ts"], items: ["N1", "N4", "N6", "N7"] },
       { paths: ["src/lib/sync/send-lock.ts"], items: ["N6", "N7"] },
-      { paths: ["worker/{validate,synced}.ts", "worker/app/*.ts"], items: ["N5"] },
+      { paths: ["worker/{validate,synced}.ts", "worker/app/**/*.ts"], items: ["N5"] },
     ],
     "Sent twice or late": [
       { paths: ["worker/synced.ts", "worker/app/{memos,categories}.ts", "shared/{db,send}.ts"] },
@@ -530,7 +530,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [
           ...STORES,
           "shared/db.ts",
-          "src/lib/storage/*.ts",
+          "src/lib/storage/**/*.ts",
           "src/lib/auth/sign-out.ts",
           "src/lib/images/attach/attachments.svelte.ts",
         ],
@@ -566,11 +566,11 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "shared/{build,db}.ts",
           "worker/app/build-check.ts",
           "src/lib/sync/{update,outdated,close-when-outdated.svelte}.ts",
-          "sw/*.ts",
+          "sw/**/*.ts",
         ],
       },
     ],
-    Storage: [{ paths: ["shared/db.ts", "src/lib/storage/*"] }],
+    Storage: [{ paths: ["shared/db.ts", "src/lib/storage/**/*"] }],
     "What the person is told, and the end": [
       {
         paths: [
@@ -622,7 +622,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "src/lib/memos/{EmptyMessage,UndoTrash,UndoRemoveImages,TypedMemoGone}.svelte",
           "src/lib/images/attach/NotAttached.svelte",
           "src/lib/ui/{ClosableNotice,UndoNotice}.svelte",
-          "src/lib/{storage,sync}/*.svelte",
+          "src/lib/{storage,sync}/**/*.svelte",
         ],
         lines: BEHAVIOR,
       },
@@ -635,7 +635,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       },
     ],
     "Finding one's way": [
-      { paths: ["src/lib/nav/*", "src/lib/memos/card/CollapseToggle.svelte"], lines: BEHAVIOR },
+      { paths: ["src/lib/nav/**/*", "src/lib/memos/card/CollapseToggle.svelte"], lines: BEHAVIOR },
     ],
     "Fingers and keyboards of phones": [
       {

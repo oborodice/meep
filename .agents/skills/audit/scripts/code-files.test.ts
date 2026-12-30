@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
-import { codeFiles, importedPath, isTest, lineAt, readCode } from "./code-files.ts";
+import { codeFiles, foldersOf, importedPath, isTest, lineAt, readCode } from "./code-files.ts";
 
 const LIST = "git ls-files --cached --others --exclude-standard --deduplicate *.ts *.svelte";
 
@@ -23,6 +23,16 @@ it.each([
   ["src/test.ts", false],
 ])("%s がテストかは %s", (path, expected) => {
   expect(isTest(path)).toBe(expected);
+});
+
+it("フォルダごとに、直接あるコードのファイルを数える。テストとその道具、コードでないもの、下のフォルダのものは数えない", () => {
+  const code = ["src/a.ts", "src/B.svelte", "src/c/d.ts", "vite.config.ts"];
+  const others = ["src/a.test.ts", "src/test/gate.ts", "src/app.css", "src/c/e.d.ts", ""];
+  expect(foldersOf([...others, ...code])).toEqual([
+    { path: "src", files: 2 },
+    { path: "src/c", files: 1 },
+    { path: ".", files: 1 },
+  ]);
 });
 
 it("コードのファイルを、中身と並べて返す", () => {

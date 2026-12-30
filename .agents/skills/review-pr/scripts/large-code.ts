@@ -1,8 +1,8 @@
-// 変更が足したか長くした、長い関数と大きいファイル。長いこと自体は指摘にならず、1つのことをするか、
-// 1つの関心だけを持つかを、特に見る場所を挙げる
+// 変更が足したか大きくした、長い関数と、大きいファイルとフォルダ。大きいこと自体は指摘にならず、1つのことをするか、
+// 1つの関心や仕事だけを持つかを、特に見る場所を挙げる
 import { basename } from "node:path";
 import { failureText } from "../../../../scripts/failure.ts";
-import type { CodeFile } from "../../audit/scripts/code-files.ts";
+import { type CodeFile, type Folder, MAX_FOLDER_FILES } from "../../audit/scripts/code-files.ts";
 import { functionsIn } from "../../audit/scripts/functions.ts";
 import { codeLines } from "../../audit/scripts/tokens.ts";
 
@@ -17,32 +17,40 @@ export const MAX_FILE_LINES = 200;
 
 interface Measured {
   name: string;
-  lines: number;
+  size: number;
   // 出すときの、場所と名前
   shown: string;
 }
 
-type Measure = (file: CodeFile) => Measured[];
+type Measure<T> = (item: T) => Measured[];
 
-const measureFunctions: Measure = (file) =>
-  functionsIn(file).map(({ place, name, lines }) => ({ name, lines, shown: `${place} ${name}` }));
+const measureFunctions: Measure<CodeFile> = (file) =>
+  functionsIn(file).map(({ place, name, lines }) => ({
+    name,
+    size: lines,
+    shown: `${place} ${name}`,
+  }));
 
 // 読めないファイルは、大きいとは言えないため出さない。測れなかったことは、長い関数のほうで1度だけ伝える
-const measureFile: Measure = (file) => {
+const measureFile: Measure<CodeFile> = (file) => {
   try {
-    return [{ name: basename(file.path), lines: codeLines(file), shown: file.path }];
+    return [{ name: basename(file.path), size: codeLines(file), shown: file.path }];
   } catch {
     return [];
   }
 };
 
-// 名前から、行の数。同じ名前がいくつかあれば、いちばん大きいもの。
+const measureFolder: Measure<Folder> = ({ path, files }) => [
+  { name: basename(path), size: files, shown: path },
+];
+
+// 名前から、大きさ。同じ名前がいくつかあれば、いちばん大きいもの。
 // 読めないファイルなら空にする: 前の中身が壊れていれば、今あるものは、どれも新しいものとして出る
-function sizesIn(file: CodeFile, measure: Measure): Map<string, number> {
+function sizesIn<T>(item: T, measure: Measure<T>): Map<string, number> {
   const sizes = new Map<string, number>();
   try {
-    for (const { name, lines } of measure(file)) {
-      sizes.set(name, Math.max(lines, sizes.get(name) ?? 0));
+    for (const { name, size } of measure(item)) {
+      sizes.set(name, Math.max(size, sizes.get(name) ?? 0));
     }
   } catch {
     return new Map();
@@ -50,18 +58,18 @@ function sizesIn(file: CodeFile, measure: Measure): Map<string, number> {
   return sizes;
 }
 
-// 前の行の数は、同じファイルの同じ名前から取る。なければ、ほかのファイルから消えた同じ名前から取る
+// 前の大きさは、同じファイル(フォルダなら、そのもの)の同じ名前から取る。なければ、ほかのファイルから消えた同じ名前から取る
 // (移しただけのものを、足したと数えないため)。
 // 1つのファイルに同じ名前(名前がない場合も)の長い関数がいくつもあれば、前のいちばん長いものを超えない限り、
 // 伸びても足しても出ない。名前を変えたものは、足したものとして出る
-function madeLarger(
-  before: CodeFile[],
-  after: CodeFile[],
-  measure: Measure,
-  maxLines: number,
+function madeLarger<T extends { path: string }>(
+  before: T[],
+  after: T[],
+  measure: Measure<T>,
+  max: number,
 ): string[] {
-  const old = new Map(before.map((file) => [file.path, sizesIn(file, measure)]));
-  const now = new Map(after.map((file) => [file.path, sizesIn(file, measure)]));
+  const old = new Map(before.map((item) => [item.path, sizesIn(item, measure)]));
+  const now = new Map(after.map((item) => [item.path, sizesIn(item, measure)]));
   const movedSize = (name: string): number | undefined => {
     // 「(no name)」「(given to map)」は、名前ではない
     if (name.startsWith("(")) return undefined;
@@ -70,15 +78,15 @@ function madeLarger(
     );
     return gone.length === 0 ? undefined : Math.max(...gone);
   };
-  const largeIn = (file: CodeFile): string[] =>
-    measure(file).flatMap(({ name, lines, shown }) => {
-      const size = old.get(file.path)?.get(name) ?? movedSize(name);
-      if (lines <= maxLines || lines <= (size ?? 0)) return [];
-      return `${lines} ${shown} (${size === undefined ? "new" : `was ${size}`})`;
+  const largeIn = (item: T): string[] =>
+    measure(item).flatMap(({ name, size, shown }) => {
+      const oldSize = old.get(item.path)?.get(name) ?? movedSize(name);
+      if (size <= max || size <= (oldSize ?? 0)) return [];
+      return `${size} ${shown} (${oldSize === undefined ? "new" : `was ${oldSize}`})`;
     });
-  return after.flatMap((file) => {
+  return after.flatMap((item) => {
     try {
-      return largeIn(file);
+      return largeIn(item);
     } catch (error) {
       // 大きさは、手がかりでしかない。壊れたファイルが1つあっても、レビューは止めない
       return `not measured, since it can't be parsed: ${failureText(error)}`;
@@ -92,3 +100,6 @@ export const longFunctions = (before: CodeFile[], after: CodeFile[]): string[] =
 // クラスとストアは別に測らない: 大きいものは、それを置いた大きいファイルと一緒に挙がる
 export const largeFiles = (before: CodeFile[], after: CodeFile[]): string[] =>
   madeLarger(before, after, measureFile, MAX_FILE_LINES);
+
+export const largeFolders = (before: Folder[], after: Folder[]): string[] =>
+  madeLarger(before, after, measureFolder, MAX_FOLDER_FILES);

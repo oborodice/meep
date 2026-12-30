@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { largeFiles, longFunctions, MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code-files.ts";
+import {
+  largeFiles,
+  largeFolders,
+  longFunctions,
+  MAX_FILE_LINES,
+  MAX_FUNCTION_LINES,
+} from "./large-code.ts";
 
 const code = (path: string, name: string, lines: number) => ({
   path,
@@ -117,5 +124,34 @@ describe("大きいファイル", () => {
     expect(largeFiles(before, [file("b/x.ts", LARGE + 1)])).toEqual([
       `${LARGE + 1} b/x.ts (was ${LARGE})`,
     ]);
+  });
+});
+
+describe("大きいフォルダ", () => {
+  const folder = (path: string, files: number) => ({ path, files });
+  const LARGE = MAX_FOLDER_FILES + 1;
+
+  it("決まった数を超えるフォルダのうち、足したものと、ファイルが増えたものだけを返す", () => {
+    const before = [
+      folder("up-to", MAX_FOLDER_FILES - 1),
+      folder("src/over", MAX_FOLDER_FILES),
+      folder("same", LARGE),
+      folder("cut", LARGE + 1),
+    ];
+    const after = [
+      folder("up-to", MAX_FOLDER_FILES),
+      folder("src/over", LARGE),
+      folder("same", LARGE),
+      folder("cut", LARGE),
+      folder("added", LARGE),
+    ];
+    expect(largeFolders(before, after)).toEqual([
+      `${LARGE} src/over (was ${MAX_FOLDER_FILES})`,
+      `${LARGE} added (new)`,
+    ]);
+  });
+
+  it("別の場所へ移しただけのフォルダは返さない", () => {
+    expect(largeFolders([folder("a/x", LARGE)], [folder("b/x", LARGE)])).toEqual([]);
   });
 });
