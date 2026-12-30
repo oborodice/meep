@@ -1,13 +1,11 @@
-import { flushSync } from "svelte";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import ConfirmDialog, { REREAD_MS } from "./ConfirmDialog.svelte";
+import ConfirmDialog from "./ConfirmDialog.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { focusStandIn } from "../../test/stand-in";
 import { setBrowserTextSize } from "../../test/text-size";
 import { setViewport } from "../../test/viewport";
-import { isVisuallyHidden } from "../../test/visually-hidden";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { holdAnimations } from "../../test/chromium";
 import { borderContrast } from "../../test/color";
@@ -21,8 +19,7 @@ vi.mock("../sync/sync-status.svelte", async () => ({
 beforeEach(resetSyncStatus);
 
 // 確かめの画面は、名前(読み上げで最初に読まれる言葉 = 確かめる文言)で探す
-const named = (name: string) => page.getByRole("dialog", { name });
-const dialog = named("削除します。元に戻せません。");
+const dialog = page.getByRole("dialog", { name: "削除します。元に戻せません。" });
 const confirmButton = dialog.getByRole("button", { name: "消す" });
 const cancelButton = dialog.getByRole("button", { name: "キャンセル" });
 
@@ -154,117 +151,14 @@ it("外側を押して閉じるためのボタンは、読み上げにも出さ�
   await expect.element(dialog.getByRole("button", { name: "閉じる" })).not.toBeInTheDocument();
 });
 
-it("文言が変わったら、出している文言も変える", async () => {
-  const { rerender } = await open();
-  await rerender({ message: "別の文言" });
-  await expect.element(page.getByRole("dialog", { name: "別の文言" })).toBeVisible();
-});
-
-describe("開いている間に文言が変わったとき", () => {
-  const announced = named("別の文言").getByRole("status");
-  const confirmChanged = named("別の文言").getByRole("button", { name: "消す" });
-
-  it("変わった文言を、確かめの画面の中の囲みで読み上げに伝える。開いたときの文言は、画面の名前として読まれるため、伝えない", async () => {
-    const { rerender } = await open();
-    await expect.element(dialog).toBeVisible();
-    expect(dialog.getByRole("status").element().textContent).toBe("");
-    await rerender({ message: "別の文言" });
-    await expect.element(announced).toHaveTextContent("別の文言");
-    expect(isVisuallyHidden(announced.element())).toBe(true);
-  });
-
-  it("進めるボタンは、変わる前の文言を読んで押した手で進まないよう、少しの間、選んだまま押せなくする", async () => {
-    const { rerender } = await open();
-    confirmButton.element().focus();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    onTestFinished(() => void vi.useRealTimers());
-    const button = confirmButton.element() as HTMLElement;
-    await rerender({ message: "別の文言" });
-    vi.advanceTimersByTime(REREAD_MS - 1);
-    flushSync();
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(document.activeElement).toBe(button);
-    button.click();
-    expect(onconfirm).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    flushSync();
-    expect(button.getAttribute("aria-disabled")).toBe("false");
-    button.click();
-    expect(onconfirm).toHaveBeenCalledOnce();
-  });
-
-  it("続けて変わったら、最後に変わったときから数え直す", async () => {
-    const { rerender } = await open();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    onTestFinished(() => void vi.useRealTimers());
-    const button = confirmButton.element() as HTMLElement;
-    await rerender({ message: "途中の文言" });
-    vi.advanceTimersByTime(REREAD_MS - 1);
-    await rerender({ message: "別の文言" });
-    vi.advanceTimersByTime(REREAD_MS - 1);
-    button.click();
-    expect(onconfirm).not.toHaveBeenCalled();
-  });
-
-  it("その後、文言の元になる値が変わっても文言が同じなら、読み上げも押せない間も途中で終えない", async () => {
-    const { component } = await render(ConfirmDialog, {
-      // 使う側の式のとおり、文言に出ない値も読む
-      get message() {
-        void fakeSyncStatus.pending;
-        return fakeSyncStatus.online ? "削除します。元に戻せません。" : "別の文言";
-      },
-      confirmLabel: "消す",
-      onconfirm,
-    });
-    component.open();
-    await expect.element(dialog).toBeVisible();
-    fakeSyncStatus.online = false;
-    flushSync();
-    fakeSyncStatus.pending++;
-    flushSync();
-    expect(announced.element().textContent).toBe("別の文言");
-    expect(confirmChanged.element().getAttribute("aria-disabled")).toBe("true");
-  });
-
-  it("「キャンセル」は、すぐ押せる", async () => {
-    const { rerender } = await open();
-    await rerender({ message: "別の文言" });
-    await named("別の文言").getByRole("button", { name: "キャンセル" }).click();
-    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-    expect(onconfirm).not.toHaveBeenCalled();
-  });
-
-  it("閉じて開き直したら、その文言を初めから読むため、すぐ押せて、読み上げにも重ねて伝えない", async () => {
-    const { rerender, component } = await open();
-    await rerender({ message: "別の文言" });
-    await userEvent.keyboard("{Escape}");
-    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-    component.open();
-    await expect.element(confirmChanged).toBeVisible();
-    // 待たずに見る(待つと、時間がたって消えた・押せるようになったのと見分けられないため)
-    expect(announced.element().textContent).toBe("");
-    expect(confirmChanged.element().getAttribute("aria-disabled")).toBe("false");
-  });
-});
-
-it("閉じている間に文言が変わったら、次に開いたとき、初めからその文言を出す", async () => {
+it("開いている間に文言が変わっても、開いたときの文言のままにし、次に開いたときに、変わった文言を出す", async () => {
   const { rerender, component } = await open();
+  await rerender({ message: "別の文言" });
+  await expect.element(dialog).toBeVisible();
   await userEvent.keyboard("{Escape}");
   await expect.element(dialog).not.toBeInTheDocument();
-  await rerender({ message: "別の文言" });
   component.open();
-  await expect.element(named("別の文言")).toBeVisible();
-  // 待たずに見る(待つと、時間がたって消えたのと見分けられないため)
-  expect(named("別の文言").getByRole("status").element().textContent).toBe("");
-});
-
-it("進めたことで文言が変わっても、閉じて消えていく間の文言は変えない", async () => {
-  const { rerender } = await open();
-  const text = page.getByText("削除します。元に戻せません。").element();
-  onconfirm.mockImplementationOnce(() => void rerender({ message: "別の文言" }));
-  await confirmButton.click();
-  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-  expect(text.textContent).toBe("削除します。元に戻せません。");
+  await expect.element(page.getByRole("dialog", { name: "別の文言" })).toBeVisible();
 });
 
 it("区切りのない長い文言も折り返す(画面の幅からはみ出さない)", async () => {

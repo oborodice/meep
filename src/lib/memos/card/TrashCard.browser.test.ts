@@ -216,8 +216,7 @@ describe("完全に削除の確かめ", () => {
     };
     await expectAnnounced("完全に削除しました。", confirmed);
     await expectAnnounced("完全に削除しました。", confirmed);
-    const announcement = page.getByRole("status").filter({ hasText: "完全に削除しました。" });
-    expect(isVisuallyHidden(announcement.element())).toBe(true);
+    expect(isVisuallyHidden(page.getByRole("status").element())).toBe(true);
   });
 });
 

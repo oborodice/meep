@@ -80,16 +80,6 @@ describe("削除", () => {
     await expect.element(question("中のメモはゴミ箱に移動します。")).toBeVisible();
   });
 
-  it("確かめている間に、受け取り終えた・メモが届いたら、今の数を伝える(届いたメモも、ゴミ箱に移るため)", async () => {
-    fakeMemos.received = false;
-    await askRemoveButton.click();
-    await expect.element(question("中のメモはゴミ箱に移動します。")).toBeVisible();
-    fakeMemos.received = true;
-    await expect.element(question("中のメモはありません。")).toBeVisible();
-    fakeMemos.list = [memo("a", "a", { categoryId: "c1" })];
-    await expect.element(question("中のメモ1件はゴミ箱に移動します。")).toBeVisible();
-  });
-
   it("中のメモの数を添えて、ゴミ箱に移ることと、カテゴリは元に戻せないことを伝える", async () => {
     fakeMemos.list = [
       memo("a", "a", { categoryId: "c1" }),

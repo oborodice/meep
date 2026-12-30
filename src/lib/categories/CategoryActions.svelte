@@ -23,9 +23,9 @@
   }: { category: Category; onrename: () => void; onremove: () => void } = $props();
 
   let removeDialog: ConfirmDialog;
-  // 中のメモがどうなるか。確かめている間に届いたメモも、消すとゴミ箱に移るため、数え直す。
+  // 中のメモがどうなるか。
   // サーバのメモを一度も受け取り終えていない間(新しい端末)は、まだ届いていないメモもサーバでゴミ箱に移るため、数も、ないことも伝えない。
-  // 数えるのは、確かめの画面が読む間(開いている間)だけ(行ごとにあり、メモが変わるたびに全ての行で数えないように)
+  // 数えるのは、確かめの画面を開くときだけ(行ごとにあり、メモが変わるたびに全ての行で数えないように)
   const contents = $derived.by(() => {
     if (!memos.loaded || !memos.received) return "中のメモはゴミ箱に移動します。";
     const count = inCategory(memos.list, category.id, categories.ids).length;
