@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitByLinks, urlAt } from "./link";
+import { linesToLastLink, splitByLinks, urlAt } from "./link";
 
 // 本文の中の text の位置(カーソルを text の始まりに置いたときの position)
 function at(body: string, text: string): number {
@@ -213,5 +213,26 @@ describe("splitByLinks", () => {
 
   it("開けない URL は、ほかの文字と同じに扱う", () => {
     expect(splitByLinks("https://[bad")).toEqual([{ text: "https://[bad", link: false }]);
+  });
+});
+
+describe("linesToLastLink", () => {
+  it("本文の初めから、最後の URL のある行の終わりまでを、行ごとに返す(空の行も)", () => {
+    const body = "一\n\nhttps://a.example\n二 https://b.example です\n三\n四";
+    expect(linesToLastLink(body)).toEqual([
+      "一",
+      "",
+      "https://a.example",
+      "二 https://b.example です",
+    ]);
+  });
+
+  it("最後の行に URL があれば、全ての行を返す", () => {
+    expect(linesToLastLink("一\nhttps://example.com")).toEqual(["一", "https://example.com"]);
+  });
+
+  it("URL がなければ、何も返さない", () => {
+    expect(linesToLastLink("一\n二")).toEqual([]);
+    expect(linesToLastLink("")).toEqual([]);
   });
 });

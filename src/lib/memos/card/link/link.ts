@@ -61,3 +61,11 @@ export function splitByLinks(text: string): { text: string; link: boolean }[] {
   if (end < text.length) parts.push({ text: text.slice(end), link: false });
   return parts;
 }
+
+// 本文の初めから、最後の URL のある行までを、行ごとに分ける(URL がなければ空)。下線を引くには、その後の行は要らないため
+export function linesToLastLink(body: string): string[] {
+  const last = links(body).at(-1);
+  if (!last) return [];
+  const end = body.indexOf("\n", last.start);
+  return body.slice(0, end === -1 ? undefined : end).split("\n");
+}
