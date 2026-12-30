@@ -2,33 +2,33 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo, memoImage } from "#shared/test/memo";
-import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
 import {
   focusCard,
   focusNeighbor,
   focusNeighborRowIfLost,
   rememberCardNeighbor,
-} from "./card-list-focus";
+} from "../card-list-focus";
 import UndoTrash from "./UndoTrash.svelte";
-import { normalSpeedAnimations } from "../../test/chromium";
-import { noticeBox } from "../../test/notice";
-import { fakeTouchPointer } from "../../test/touch";
-import { focusedOutsideInput } from "../../test/outside-input";
-import { focusStandIn } from "../../test/stand-in";
-import { animationsDone } from "../../test/wait";
-import { MEMO_NAME_LENGTH } from "./card/memo-name";
-import Announcer from "../ui/Announcer.svelte";
-import { expectAnnounced } from "../../test/announced";
+import { normalSpeedAnimations } from "../../../test/chromium";
+import { noticeBox } from "../../../test/notice";
+import { fakeTouchPointer } from "../../../test/touch";
+import { focusedOutsideInput } from "../../../test/outside-input";
+import { focusStandIn } from "../../../test/stand-in";
+import { animationsDone } from "../../../test/wait";
+import { MEMO_NAME_LENGTH } from "../card/memo-name";
+import Announcer from "../../ui/Announcer.svelte";
+import { expectAnnounced } from "../../../test/announced";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだ fakeMemos はまだ使えず、中で読み込む(読み込んだものは同じものになる)
-vi.mock("./memos.svelte", async () => ({
-  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+vi.mock("../memos.svelte", async () => ({
+  memos: (await import("../../../test/fake-memos.svelte")).fakeMemos,
 }));
 
 // 削除した後に選ぶ場所(card-list-focus のテストで確かめている)。選んだことは、代わりのボタンを選んで表す
 // focusCard は、ふだんは戻したカードを選べたことにする
-vi.mock("./card-list-focus", () => ({
+vi.mock("../card-list-focus", () => ({
   focusCard: vi.fn(() => (focusStandIn(), true)),
   focusNeighbor: vi.fn(() => void focusStandIn()),
   focusNeighborRowIfLost: vi.fn(() => void focusStandIn()),
@@ -36,7 +36,7 @@ vi.mock("./card-list-focus", () => ({
 }));
 
 // マウスが主の端末(PC)か。スマホのふりをするときだけ差し替える(fakeTouchPointer)
-vi.mock("../focus/pointer", { spy: true });
+vi.mock("../../focus/pointer", { spy: true });
 
 const notice = page.getByRole("status");
 const undoButton = page.getByRole("button", { name: "元に戻す" });

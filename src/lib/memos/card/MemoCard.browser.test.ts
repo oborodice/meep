@@ -25,7 +25,7 @@ import { formatMemoTime } from "./memo-time";
 import { memos as realMemos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { focusCardRow, rememberNeighbor } from "../card-list-focus";
-import { focusUndoRemove } from "../UndoRemoveImages.svelte";
+import { focusUndoRemove } from "../undo-offer/UndoRemoveImages.svelte";
 import { queuedDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
 import { focusStandIn } from "../../../test/stand-in";
@@ -91,7 +91,7 @@ const memos = realMemos as Omit<typeof realMemos, "list" | "trashed"> & {
 };
 
 // キーボードで画像を外した後に、画面の下の「元に戻す」を選ぶこと(UndoRemoveImages のテストで確かめている)
-vi.mock("../UndoRemoveImages.svelte", () => ({ focusUndoRemove: vi.fn() }));
+vi.mock("../undo-offer/UndoRemoveImages.svelte", () => ({ focusUndoRemove: vi.fn() }));
 
 // 読み上げに伝えること。本物のまま、何を伝えたかも確かめる
 vi.mock("../../ui/Announcer.svelte", async (importOriginal) => {

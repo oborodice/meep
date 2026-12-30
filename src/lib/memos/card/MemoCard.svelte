@@ -23,7 +23,7 @@
   import { memos } from "../memos.svelte";
   import { findById } from "../../by-id";
   import { focusCardRow, rememberNeighbor } from "../card-list-focus";
-  import { focusUndoRemove } from "../UndoRemoveImages.svelte";
+  import { focusUndoRemove } from "../undo-offer/UndoRemoveImages.svelte";
   import { keepFocus } from "../../focus/keep-focus";
   import { EditHistory } from "../edit-history.svelte";
   import EditHistoryButtons, { announceStep } from "../EditHistoryButtons.svelte";

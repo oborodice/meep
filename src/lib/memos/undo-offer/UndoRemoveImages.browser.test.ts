@@ -1,26 +1,26 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { expectAnnounced } from "../../test/announced";
-import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
-import { focusedOutsideInput } from "../../test/outside-input";
-import { focusStandIn } from "../../test/stand-in";
-import { fakeTouchPointer } from "../../test/touch";
-import { queuedDone } from "../../test/wait";
-import Announcer from "../ui/Announcer.svelte";
-import { focusCardImage, focusCardRow, focusCardRowOrNeighborIfLost } from "./card-list-focus";
+import { expectAnnounced } from "../../../test/announced";
+import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
+import { focusedOutsideInput } from "../../../test/outside-input";
+import { focusStandIn } from "../../../test/stand-in";
+import { fakeTouchPointer } from "../../../test/touch";
+import { queuedDone } from "../../../test/wait";
+import Announcer from "../../ui/Announcer.svelte";
+import { focusCardImage, focusCardRow, focusCardRowOrNeighborIfLost } from "../card-list-focus";
 import UndoRemoveImages, { focusUndoRemove } from "./UndoRemoveImages.svelte";
 
 // vi.mock はファイルの頭に移されて先に動くため、中で読み込む
-vi.mock("./memos.svelte", async () => ({
-  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+vi.mock("../memos.svelte", async () => ({
+  memos: (await import("../../../test/fake-memos.svelte")).fakeMemos,
 }));
 
 // マウスが主の端末(PC)か。スマホのふりをするときだけ差し替える(fakeTouchPointer)
-vi.mock("../focus/pointer", { spy: true });
+vi.mock("../../focus/pointer", { spy: true });
 
 // カードの中の、選ぶ場所(card-list-focus のテストで確かめている)。選んだことは、代わりのボタンを選んで表す
-vi.mock("./card-list-focus", () => ({
+vi.mock("../card-list-focus", () => ({
   focusCardImage: vi.fn(() => (focusStandIn(), true)),
   focusCardRow: vi.fn(() => void focusStandIn()),
   focusCardRowOrNeighborIfLost: vi.fn(() => void focusStandIn()),

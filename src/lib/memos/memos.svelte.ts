@@ -23,7 +23,7 @@ import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
 import { cardsInUse, holdCard } from "../storage/card-locks";
-import { RemovedImages, type RemovedFrom } from "./removed-images.svelte";
+import { RemovedImages, type RemovedFrom } from "./undo-offer/removed-images.svelte";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
 import { cancelRetry, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
 import { takeUpJustTyped } from "../storage/take-up-just-typed";

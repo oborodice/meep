@@ -3,8 +3,8 @@
   import { syncStatus } from "../sync/sync-status.svelte";
   import NotAttached from "../images/attach/NotAttached.svelte";
   import TypedMemoGone from "../memos/TypedMemoGone.svelte";
-  import UndoRemoveImages from "../memos/UndoRemoveImages.svelte";
-  import UndoTrash from "../memos/UndoTrash.svelte";
+  import UndoRemoveImages from "../memos/undo-offer/UndoRemoveImages.svelte";
+  import UndoTrash from "../memos/undo-offer/UndoTrash.svelte";
   import Announcer from "../ui/Announcer.svelte";
 
   // space: 一覧の下に空けておく余白(一番下まで動かしても、最後のカードが知らせに隠れないように。App.svelte が足す)。

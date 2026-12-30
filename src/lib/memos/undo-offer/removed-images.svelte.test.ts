@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { memo, memoImage } from "#shared/test/memo";
-import { useFakeClock } from "../../test/clock";
+import { useFakeClock } from "../../../test/clock";
 import { RemovedImages } from "./removed-images.svelte";
 
 const UNDO_MS = 1_000;

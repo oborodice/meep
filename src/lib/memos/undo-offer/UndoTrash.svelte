@@ -1,16 +1,16 @@
 <script lang="ts">
-  import LiveRegion from "../ui/LiveRegion.svelte";
-  import UndoNotice, { focusRedrawn } from "../ui/UndoNotice.svelte";
+  import LiveRegion from "../../ui/LiveRegion.svelte";
+  import UndoNotice, { focusRedrawn } from "../../ui/UndoNotice.svelte";
   import { tick } from "svelte";
-  import { memoName } from "./card/memo-name";
-  import { announce } from "../ui/Announcer.svelte";
-  import { memos } from "./memos.svelte";
+  import { memoName } from "../card/memo-name";
+  import { announce } from "../../ui/Announcer.svelte";
+  import { memos } from "../memos.svelte";
   import {
     focusCard,
     focusNeighbor,
     focusNeighborRowIfLost,
     rememberCardNeighbor,
-  } from "./card-list-focus";
+  } from "../card-list-focus";
 
   // actionsCovered: 「元に戻す」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();

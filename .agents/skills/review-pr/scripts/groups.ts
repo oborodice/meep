@@ -19,7 +19,8 @@ const COMPONENTS = "src/**/*.svelte";
 const MODULES = "src/**/*.ts";
 const STATES = "src/**/*.svelte.ts";
 const STORES = [
-  "src/lib/memos/{memos,removed-images,draft,drafts}.svelte.ts",
+  "src/lib/memos/{memos,draft,drafts}.svelte.ts",
+  "src/lib/memos/undo-offer/**/*.svelte.ts",
   "src/lib/categories/categories.svelte.ts",
 ];
 // 文字を打つ部品
@@ -167,7 +168,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           ...TYPED_IN,
-          "src/lib/memos/{UndoTrash,UndoRemoveImages,TypedMemoGone,MemoList}.svelte",
+          "src/lib/memos/{TypedMemoGone,MemoList}.svelte",
+          "src/lib/memos/undo-offer/**/*.svelte",
         ],
         lines: BEHAVIOR,
       },
@@ -619,7 +621,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
       {
         paths: [
           "src/lib/nav/Notices.svelte",
-          "src/lib/memos/{EmptyMessage,UndoTrash,UndoRemoveImages,TypedMemoGone}.svelte",
+          "src/lib/memos/{EmptyMessage,TypedMemoGone}.svelte",
+          "src/lib/memos/undo-offer/**/*.svelte",
           "src/lib/images/attach/NotAttached.svelte",
           "src/lib/ui/{ClosableNotice,UndoNotice}.svelte",
           "src/lib/{storage,sync}/**/*.svelte",
