@@ -14,8 +14,8 @@ On the free plan, all the Workers on an account share [100,000 requests a day](h
 
 To use it, you need one of these browsers:
 
-- Safari 17 or later
-- Chrome 120 or later, or another browser built on Chromium 120 or later (Edge, Brave, …)
+- Safari 18 or later
+- Chrome 128 or later, or another browser built on Chromium 128 or later (Edge, Brave, …)
 - Firefox 125 or later
 
 Meep is mainly used and tested on Chromium browsers, on Android and desktop. Safari (including iPhone) and Firefox haven't been checked by hand.

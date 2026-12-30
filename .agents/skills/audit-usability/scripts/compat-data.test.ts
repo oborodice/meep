@@ -8,7 +8,7 @@ import {
   type Oldest,
 } from "./compat-data.ts";
 
-const OLDEST: Oldest = { Safari: "17", Chrome: "120", Firefox: "125" };
+const OLDEST: Oldest = { Safari: "18", Chrome: "128", Firefox: "125" };
 const EVERYWHERE = { safari: "1", safari_ios: "1", chrome: "1", chrome_android: "1", firefox: "1" };
 
 // 使えるようになった版(か、期間の並び)から、表の1つを作る
@@ -25,9 +25,9 @@ function feature(changes: Record<string, unknown>): Feature {
 describe("lacking", () => {
   it.each([
     ["どれでも使える", {}, []],
-    ["約束した版そのもので入った", { chrome: "120", chrome_android: "120" }, []],
-    ["次の版で入った", { chrome: "121", chrome_android: "121" }, ["Chrome 121"]],
-    ["小さい番号だけが新しい", { safari: "17.5", safari_ios: "17.5" }, ["Safari 17.5"]],
+    ["約束した版そのもので入った", { chrome: "128", chrome_android: "128" }, []],
+    ["次の版で入った", { chrome: "129", chrome_android: "129" }, ["Chrome 129"]],
+    ["小さい番号だけが新しい", { safari: "18.2", safari_ios: "18.2" }, ["Safari 18.2"]],
     ["「≤」の付いた版", { chrome: "≤37" }, []],
     ["まだない", { firefox: false }, ["Firefox never"]],
     ["出る前の版にだけある", { firefox: "preview" }, ["Firefox preview"]],
@@ -82,10 +82,10 @@ describe("lacking", () => {
 
 describe("oldestBrowsers", () => {
   const INSTALL =
-    "- Safari 17.2 or later\n- Chrome 120 or later, or another\n- Firefox 125 or later";
+    "- Safari 18.2 or later\n- Chrome 128 or later, or another\n- Firefox 125 or later";
 
   it("約束した版を、文書から読む", () => {
-    expect(oldestBrowsers(INSTALL)).toEqual({ Safari: "17.2", Chrome: "120", Firefox: "125" });
+    expect(oldestBrowsers(INSTALL)).toEqual({ Safari: "18.2", Chrome: "128", Firefox: "125" });
   });
 
   it("書いていないブラウザがあれば、名前を付けて投げる", () => {

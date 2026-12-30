@@ -25,7 +25,7 @@ const data = compat({
   },
 });
 const FILES = {
-  "docs/INSTALL.md": "- Safari 17 or later\n- Chrome 120 or later\n- Firefox 125 or later",
+  "docs/INSTALL.md": "- Safari 18 or later\n- Chrome 128 or later\n- Firefox 125 or later",
   "/data/package/data.json": JSON.stringify(data),
   "out/a.css": "a:open {} b:open { new-one: 1 }",
   "out/b.js":
@@ -56,7 +56,7 @@ beforeEach(() => {
 
 it("約束した版を挙げ、同じものは、初めの所と残りの数にまとめる", () => {
   expect(run().code).toBe(0);
-  expect(printedLines()[0]).toBe("Compared with Safari 17, Chrome 120, Firefox 125");
+  expect(printedLines()[0]).toBe("Compared with Safari 18, Chrome 128, Firefox 125");
   expect(printedUnder(SELECTORS)).toEqual([":open [Firefox 130] a:open and 1 more"]);
   expect(printedLines().at(-1)).toBe("CSS properties that the data doesn't know: new-one");
 });
