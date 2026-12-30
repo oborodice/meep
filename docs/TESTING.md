@@ -17,23 +17,39 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 
 ## Any test
 
+### What to test
+
 - Every module that decides something gets its own test file, written when the module is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`): keep helpers simple enough to be right by reading.
 - Test behavior, not how it's built. Drive and check the code only through what it offers to the outside: the screen, the API, or what a module exports for its callers. Export no function only for a test, read no internal state, and check no class names, storage keys, call counts or `style` values. Measure what shows (colors, sizes, results). Contracts between parts may be checked (`data-memo-id`, stored values the next version reads).
-- Fake only the boundaries to the outside (the network, IndexedDB, files, the clock, the URL, and browser features such as layout, canvas, Service Workers and WebAssembly), modules that place elements in the page, and modules that move focus or change the screen in a part the test doesn't render (the card list's focus, in a single card's test). The project's own entry points to the outside count as boundaries: `shared/api.ts`, `shared/db.ts`, the stores (memos, categories, half-written memos, session, sync status), `hasFinePointer`, `reloadPage`, the route through `src/test/fake-route.svelte.ts`, and, in a script, `Shell` (`scripts/shell.ts`). A caller's test then checks only the wiring: what it hands to the fake, and what it does with the answer.
 - Every new test fails when the code it covers is broken. Check it as [Checking that a test catches a break](#checking-that-a-test-catches-a-break) describes.
-- A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
 - Test the current behavior only. A test that only checks that something removed is gone is left out.
 - A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.
-- Take limits and durations from the code's constants (`shared/time.ts` for units), not copied numbers.
+
+### What to fake
+
+- Fake only the boundaries to the outside (the network, IndexedDB, files, the clock, the URL, and browser features such as layout, canvas, Service Workers and WebAssembly), modules that place elements in the page, and modules that move focus or change the screen in a part the test doesn't render (the card list's focus, in a single card's test).
+- The project's own entry points to the outside count as boundaries: `shared/api.ts`, `shared/db.ts`, the stores (memos, categories, half-written memos, session, sync status), `hasFinePointer`, `reloadPage`, the route through `src/test/fake-route.svelte.ts`, and, in a script, `Shell` (`scripts/shell.ts`).
+- A caller's test then checks only the wiring: what it hands to the fake, and what it does with the answer.
+
+### Waiting
+
 - Wait for what you're waiting for, not a fixed time: `animationsDone`, `quietPeriod`, `nextFrame`, `queuedDone` in browser tests; a state such as `navigator.locks.query()`'s `pending` for "hasn't happened yet". Write a duration only when the length itself matters (e.g. swipe speed).
 - Fail a blocked wait as soon as it's blocked (e.g. reject on `blocked`), not by timeout.
 - To test that code waits for something, use a fake that finishes only when the test releases it (`gate` in `src/test/gate.ts`, always opened by the end), and check the state before releasing it.
+
+### Values and comparisons
+
+- Take limits and durations from the code's constants (`shared/time.ts` for units), not copied numbers.
 - What a test prepares differs from the result it expects and from the defaults, so doing nothing can't pass, nor can a field that is dropped when sending. A test that something stays as it is is the exception.
-- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
-- Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 - To check that a value reaches the UI (is `$state`), watch it with `src/test/watch.svelte.ts` and call `flushSync()` after each change.
 - Compare `Blob`s by their contents (`text()`) and `DOMRect`s by their `toJSON()`. `toEqual` compares own properties, and these types keep their values behind methods and getters, so it passes for different ones too.
 - Pass a time zone to date formatting in tests (`formatMemoTime(time, "Asia/Tokyo")`).
+
+### Cleaning up
+
+- A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
+- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
+- Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 
 ## Node.js tests
 
