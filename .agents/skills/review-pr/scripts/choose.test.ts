@@ -147,6 +147,13 @@ describe("groupsFor", () => {
     ],
     ["キーを受け取る行", "src/lib/ui/New.svelte", "{onkeydown}", "bugs: Features that meet", "B25"],
     [
+      "押すもの",
+      "src/lib/ui/New.svelte",
+      "<button {onclick}>",
+      "accessibility: What is announced",
+      "M4",
+    ],
+    [
       "文字を打つ場所の動き",
       "src/lib/memos/MemoForm.svelte",
       "() => {}",
@@ -177,6 +184,12 @@ describe("groupsFor", () => {
     ],
     ["端末から受け取る API", "worker/app/memos.ts", "sync: Not sent", "N5"],
     ["画像を並べる部品", "src/lib/memos/card/CardThumbnails.svelte", "usability: Waiting", "U43"],
+    [
+      "時計で数える同期の状態",
+      "src/lib/sync/sync-status.svelte.ts",
+      "bugs: Values at the edges",
+      "B17",
+    ],
     ["lint の設定", ".oxlintrc.json", "architecture: Which part depends on which", "A1"],
   ])("%s は、どの行が変わっても、それを見る項目だけを返す", (_, path, heading, item) => {
     expect(itemsUnder(heading, changed(path, ""))).toEqual([item]);
