@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   applyRemoteMemos,
   applyRemoteCategories,
@@ -9,6 +9,7 @@ import {
   keepUnsaved,
   onWriteFailed,
   putCategory,
+  putImage,
   putMemo,
   takeUpUnsaved,
 } from "../db";
@@ -25,6 +26,7 @@ import {
   saveMemo,
   saveMemoSent,
 } from "../test/memos";
+import { images } from "../test/images";
 import { memoImage } from "../test/memo";
 import { silenceErrors } from "../test/console";
 
@@ -287,6 +289,25 @@ describe("保存し終えたと分かっていない文字", () => {
     keepName();
     await takeUpUnsaved("categories");
     expect(await getCategory("c")).toEqual({ ...current, name: "打った名前" });
+  });
+
+  it("付けた画像の中身を読み終えるのを待たずに残す(待つ間に画面がなくなると、残らないため)", async () => {
+    const reading = Promise.withResolvers<void>();
+    // 落ちたときも読み終え、後のテストを待たせない
+    onTestFinished(() => reading.resolve());
+    const unread = images("i");
+    const read = unread.large.arrayBuffer.bind(unread.large);
+    unread.large.arrayBuffer = () => reading.promise.then(read);
+    const saving = putImage("i", unread);
+    keepBody();
+
+    // 同じタブの読み込みは画像を待つため、ほかのタブから見る
+    vi.resetModules();
+    const otherTab = await import("../db");
+    await vi.waitFor(async () => expect(await otherTab.getUnsaved()).toHaveLength(1));
+    // 書き終える前に終わると、次のテストの端末に書いてしまう
+    reading.resolve();
+    await saving;
   });
 
   it("残すのに失敗しても(容量の不足等)、記録するだけにする", async () => {
