@@ -35,6 +35,7 @@ beforeEach(() => {
 // ブラウザの仕組みを置いてから、同期の処理と、それが使う状態・補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
 async function load(options?: BrowserOptions) {
   browser = stubBrowser(options);
+  const helpers = await import("#shared/test/memos");
   return {
     ...(await import("./sync")),
     ...(await import("./sync-status.svelte")),
@@ -45,7 +46,8 @@ async function load(options?: BrowserOptions) {
     ...(await import("#shared/db")),
     ...(await import("../../test/watch.svelte")),
     SYNC_TAG: (await import("#shared/send")).SYNC_TAG,
-    helpers: await import("#shared/test/memos"),
+    getMemo: helpers.getMemo,
+    helpers,
     categoryHelpers: await import("#shared/test/categories"),
     imageHelpers: await import("#shared/test/images"),
   };

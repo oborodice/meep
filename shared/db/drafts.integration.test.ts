@@ -3,7 +3,6 @@ import {
   applyRemoteMemos,
   getDrafts,
   getImage,
-  getMemo,
   getOutbox,
   getSeq,
   putDraft,
@@ -11,7 +10,7 @@ import {
   putMemo,
   type StoredDraft,
 } from "../db";
-import { entry, failNextWrite, markAllSent, memo, saveMemo } from "../test/memos";
+import { entry, failNextWrite, getMemo, markAllSent, memo, saveMemo } from "../test/memos";
 import { images, saveImage, slowImages } from "../test/images";
 import { memoImage } from "../test/memo";
 import { silenceErrors } from "../test/console";

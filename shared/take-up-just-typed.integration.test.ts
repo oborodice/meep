@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { getMemo, keepUnsaved } from "#shared/db";
-import { memo, saveMemoSent } from "#shared/test/memos";
+import { keepUnsaved } from "#shared/db";
+import { getMemo, memo, saveMemoSent } from "#shared/test/memos";
 import { at } from "#shared/test/time";
 import { JUST_TYPED_MS, takeUpJustTyped } from "./take-up-just-typed";
 

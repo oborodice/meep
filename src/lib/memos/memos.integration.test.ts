@@ -36,6 +36,7 @@ beforeEach(() => {
 // ブラウザの仕組みを置いてから、画面のメモの状態と、それが使う補助を読み込む(読み込み直した同じものを使うため、まとめて読み込む)
 async function load() {
   browser = stubBrowser();
+  const helpers = await import("#shared/test/memos");
   return {
     ...(await import("./memos.svelte")),
     ...(await import("./undo-offer/undo-offer.svelte")),
@@ -44,7 +45,8 @@ async function load() {
     ...(await import("#shared/take-up-just-typed")),
     ...(await import("#shared/db")),
     ...(await import("../../test/watch.svelte")),
-    helpers: await import("#shared/test/memos"),
+    getMemo: helpers.getMemo,
+    helpers,
   };
 }
 

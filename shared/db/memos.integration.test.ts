@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS } from "../api";
 import {
   applyRemoteMemos,
-  getMemo,
   getMemosByIds,
   getOutbox,
   getUnsaved,
@@ -14,6 +13,7 @@ import {
 import {
   entry,
   failNextWrite,
+  getMemo,
   memo,
   remoteMemo,
   removeMemo,

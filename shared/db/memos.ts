@@ -11,10 +11,6 @@ export async function getAllMemos(): Promise<Memo[]> {
   return (await connection()).getAll("memos");
 }
 
-export async function getMemo(id: string): Promise<Memo | undefined> {
-  return (await connection()).get("memos", id);
-}
-
 // その ID のメモを、1つのトランザクションで読む(端末にないものは除く)
 export function getMemosByIds(ids: readonly string[]): Promise<Memo[]> {
   return getByIds("memos", ids);

@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMO_FIELDS } from "./api";
-import { getImage, getMemo, getOutbox } from "./db";
+import { getImage, getOutbox } from "./db";
 import { category, removeCategory, saveCategory } from "./test/categories";
-import { entry, failNextWrite, memo, removeMemo, saveMemo, saveMemoSent } from "./test/memos";
+import {
+  entry,
+  failNextWrite,
+  getMemo,
+  memo,
+  removeMemo,
+  saveMemo,
+  saveMemoSent,
+} from "./test/memos";
 import { saveImage } from "./test/images";
 import { memoImage } from "./test/memo";
 import { server } from "./test/server";

@@ -4,7 +4,6 @@ import {
   DB_NAME,
   DELETE_WAIT_MS,
   deleteDatabase,
-  getMemo,
   getSeq,
   OPEN_WAIT_MS,
   onWriteFailed,
@@ -12,7 +11,7 @@ import {
   putMemo,
   reopenAfterYielding,
 } from "../db";
-import { failClears, memo } from "../test/memos";
+import { failClears, getMemo, memo } from "../test/memos";
 import { silenceErrors } from "../test/console";
 import { closeByBrowser, connectionUsedBy, loseConnection } from "../test/lost-connection";
 import { useFakeTimeouts } from "../test/fake-timeouts";
@@ -306,8 +305,8 @@ describe("ブラウザが接続を閉じたとき", () => {
     const tab = await openTab();
     await loseConnection(tab.use);
     failNextOpen();
-    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "AbortError" });
-    expect(await tab.getMemo("a")).toEqual(memo("a"));
+    await expect(tab.getAllMemos()).rejects.toMatchObject({ name: "AbortError" });
+    expect(await tab.getAllMemos()).toEqual([memo("a")]);
   });
 
   it("開くのを待たされたら(ほかのタブが、サインアウトで消すのを待たせている等)、失敗にする。待たされなくなったら、開き直して保存できる", async () => {
@@ -316,13 +315,13 @@ describe("ブラウザが接続を閉じたとき", () => {
     // 読み込むとすぐ開き、待ち始めるため、先に偽の時計にする
     useFakeTimeouts();
     const tab = await import("../db");
-    const reading = tab.getMemo("a").catch(() => "failed");
+    const reading = tab.getAllMemos().catch(() => "failed");
     await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS - 1);
     expect(await Promise.race([reading, "waiting"])).toBe("waiting");
     await vi.advanceTimersByTimeAsync(1);
     expect(await reading).toBe("failed");
     await tab.putMemo(memo("a"));
-    expect(await tab.getMemo("a")).toEqual(memo("a"));
+    expect(await tab.getAllMemos()).toEqual([memo("a")]);
     // 遅れて開いた接続は、新しい版を待たせないように閉じる
     const close = vi.spyOn(IDBDatabase.prototype, "close");
     finishOpening();
@@ -335,7 +334,7 @@ describe("ブラウザが接続を閉じたとき", () => {
     vi.spyOn(indexedDB, "open").mockImplementationOnce(() => waiting);
     useFakeTimeouts();
     const tab = await import("../db");
-    const reading = tab.getMemo("a").catch(() => "failed");
+    const reading = tab.getAllMemos().catch(() => "failed");
     await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS);
     expect(await reading).toBe("failed");
     Object.assign(waiting, {
@@ -351,7 +350,7 @@ describe("ブラウザが接続を閉じたとき", () => {
     await deleteDB(DB_NAME);
     await closeByBrowser(connection);
 
-    await expect(tab.getMemo("a")).rejects.toThrow();
+    await expect(tab.getAllMemos()).rejects.toThrow();
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
   });
 
@@ -362,7 +361,7 @@ describe("ブラウザが接続を閉じたとき", () => {
     tab.closeAfterSignOut();
 
     tab.keepUnsaved({ store: "memos", id: "a", text: "打った本文", updatedAt: 10 });
-    await expect(tab.getMemo("a")).rejects.toThrow();
+    await expect(tab.getAllMemos()).rejects.toThrow();
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
   });
 
@@ -377,7 +376,7 @@ describe("ブラウザが接続を閉じたとき", () => {
 
     const open = vi.spyOn(indexedDB, "open");
     tab.keepUnsaved({ store: "memos", id: "a", text: "打った本文", updatedAt: 10 });
-    await expect(tab.getMemo("a")).rejects.toThrow();
+    await expect(tab.getAllMemos()).rejects.toThrow();
     expect(open).not.toHaveBeenCalled();
     finishDeleting();
     await deleting;
@@ -387,7 +386,7 @@ describe("ブラウザが接続を閉じたとき", () => {
     vi.resetModules();
     failNextOpen();
     const tab = await import("../db");
-    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "AbortError" });
+    await expect(tab.getAllMemos()).rejects.toMatchObject({ name: "AbortError" });
     vi.resetModules();
     const signingOut = await import("../db");
     const finishDeleting = holdDelete();
@@ -401,7 +400,7 @@ describe("ブラウザが接続を閉じたとき", () => {
     const tab = await openTab();
     await loseConnection(tab.use);
     failNextOpen();
-    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "AbortError" });
+    await expect(tab.getAllMemos()).rejects.toMatchObject({ name: "AbortError" });
 
     await tab.deleteDatabase();
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
@@ -412,7 +411,7 @@ describe("ブラウザが接続を閉じたとき", () => {
     await loseConnection(tab.use);
     await tab.use();
     tab.closeAfterSignOut();
-    await expect(tab.getMemo("a")).rejects.toThrow();
+    await expect(tab.getAllMemos()).rejects.toThrow();
   });
 
   it("閉じられている間に新しい版になっていたら、開き直せず、新しい版に譲ったときと同じく知らせる", async () => {
@@ -423,7 +422,7 @@ describe("ブラウザが接続を閉じたとき", () => {
     await openNewerVersion();
     expect(yielded).not.toHaveBeenCalled();
 
-    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "VersionError" });
+    await expect(tab.getAllMemos()).rejects.toMatchObject({ name: "VersionError" });
     expect(yielded).toHaveBeenCalledOnce();
     // 開けなかった後にサインアウトを知らされても、処理されないエラーを残さない(残すと、このテストが失敗する)
     tab.closeAfterSignOut();
