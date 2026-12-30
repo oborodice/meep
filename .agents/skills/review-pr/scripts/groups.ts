@@ -349,6 +349,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         lines:
           /\bawait\b|\.then\(|\.finally\(|setTimeout|clearTimeout|\bon(?:click|submit|pointer|key)|\$effect|new Map|new Set/,
       },
+      // 書いていた所から離れたときの動き。並びを動かすなら、押し終えるまで待つ
+      { paths: [COMPONENTS, MODULES], lines: /onblur|focusout|afterPress/, items: ["B30"] },
     ],
     Svelte: [
       {

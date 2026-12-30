@@ -199,6 +199,21 @@ describe("groupsFor", () => {
     ],
     ["キーを受け取る行", "src/lib/ui/New.svelte", "{onkeydown}", "bugs: Features that meet", "B25"],
     [
+      "離れたときに動く行",
+      "src/lib/ui/New.svelte",
+      "<input {onfocusout} />",
+      "bugs: Timing",
+      "B30",
+    ],
+    [
+      "離れたとき(blur)に動く行",
+      "src/lib/ui/New.svelte",
+      "<input {onblur} />",
+      "bugs: Timing",
+      "B30",
+    ],
+    ["押し終えるまで待つ行", "src/lib/ui/New.svelte", "afterPress(finish);", "bugs: Timing", "B30"],
+    [
       "押すもの",
       "src/lib/ui/New.svelte",
       "<button {onclick}>",
