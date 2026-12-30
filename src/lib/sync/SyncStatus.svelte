@@ -12,10 +12,17 @@
       return undefined;
     return shownUpdateButton.closest<HTMLElement>("[data-notice-text]") ?? undefined;
   }
+
+  let readNoticeText: (() => string | undefined) | undefined;
+
+  // 今出している知らせの文(出していなければ undefined)。同期ボタンが、結果を知らせに出せるかを見る(SyncButton.svelte)
+  export function shownNoticeText(): string | undefined {
+    return readNoticeText?.();
+  }
 </script>
 
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { session } from "../auth/session.svelte";
   import { rereadWhenReadable } from "../ui/reread.svelte";
   import WarningIcon from "../ui/WarningIcon.svelte";
@@ -43,7 +50,8 @@
   // ほかのタブを長く待っているときは、その前に出す(待っている間は、つながっても、送り直しても送れず、
   // 止まったタブは利用者にしか動かせないため)。
   // サーバのメモを一度も受け取り終えていない間(新しい端末)は、送れていない知らせの次に、受け取っていること・受け取れていないことを出す(メモが消えた・並んでいるメモで全部だと思われないように)。
-  // 同期ボタンを押した結果は、どの知らせもないときだけ、しばらく出す(どれも、結果より詳しいため)。
+  // 同期ボタンを押した結果は、どの知らせもないときだけ、しばらく出す(どれも、結果より詳しいため。ほかの知らせが出たままなら、
+  // 結果は読み上げだけに伝える。SyncButton.svelte)。
   // 画面が古いときは、何よりも先に、更新ボタンと一緒に出す(送ることも受け取ることもできず、利用者が更新する番のため)。
   // 更新するまで、メモの追加・編集は止める(App.svelte)ため、そのことも伝える
   // 起動したときに端末から読み込めなかったときは、画面が古いときの次に、再読み込みのボタンと一緒に出す
@@ -58,6 +66,8 @@
       receivingNotice() ??
       resultNotice(),
   );
+  readNoticeText = () => notice?.text;
+  onDestroy(() => (readNoticeText = undefined));
 
   // 確かめの画面・大きく見る画面が開いている間・サインイン画面を出している間に変わった知らせは、終わったときに文を入れ直して読ませる。
   // ただし、画面が古い知らせでは、dialog も同時に閉じ(close-when-outdated.svelte.ts)、閉じた後の変化として読まれるため、入れ直さない
