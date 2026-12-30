@@ -100,6 +100,7 @@
   const dropZone = new DropZone(attach);
 
   // 空のメモ(本文が空白・改行だけで、画像もない。isEmptyMemo)にしてカードから離れたら(閉じたときも)、カードを消す(Keep と同じ。removeEmpty)。
+  // ほかの端末・タブで空にしたメモは消さない(そこで書き直している途中かもしれないため。空のまま離れたら、そこで消す)。
   // 選んでいる間は消さない。全部消して書き直す途中・画像を差し替える途中でカードが消えると困るため。
   // 画像を添付している途中(縮めて、端末に書き終えるまで)も消さず、終えてから確かめる(消すと、縮め終えた画像を付けるメモがなく、黙って捨ててしまうため)
   // late: 離れたときではなく、待っていた画像を付けられずに空のままだと分かったとき
@@ -109,7 +110,7 @@
       void attachments.settled().then(() => {
         if (!isCardSelected(memoId)) removeIfEmpty({ late: true });
       });
-    } else if (isEmpty()) removeEmpty(late);
+    } else if (isEmpty() && memos.isEmptiedHere(memoId)) removeEmpty(late);
   }
 
   // 画像を外して空になったメモは、その画像ごとゴミ箱に入れる(画像が中身だったため、戻せるように)。ほかは、戻す中身がないため、完全に消す

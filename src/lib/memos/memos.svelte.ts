@@ -89,6 +89,8 @@ const heldBodies = new Map<string, string>();
 // 届いたことは画面に伝える(カードが、取り消しの履歴を消すため)
 let convertingBody: string | null = null;
 const deferredBodies = new SvelteMap<string, string>();
+// 最後に本文を変えたのが、このタブのメモの ID(isEmptiedHere)
+const bodiesTypedHere = new Set<string>();
 // 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの後の保存は、これを待ってから書く
 // (書けなかった画像を外してから保存し、中身がどこにもない画像をメモが指さないように)
 const imageWrites = new Map<string, Promise<unknown>>();
@@ -461,6 +463,7 @@ function dropPending(id: string): void {
   cancelRetry(id);
   heldBodies.delete(id);
   deferredBodies.delete(id);
+  bodiesTypedHere.delete(id);
 }
 
 // メモ(ids)の、ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
@@ -641,6 +644,7 @@ export const memos = {
     if (i === -1) return;
     // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)
     deferredBodies.delete(id);
+    bodiesTypedHere.add(id);
     if (isTooLong(body)) {
       if (!heldBodies.has(id)) {
         heldBodies.set(id, all[i].body);
@@ -689,6 +693,11 @@ export const memos = {
   // 変換中に届いて、まだ出していない本文(なければ undefined)
   arrivedBody(id: string): string | undefined {
     return deferredBodies.get(id);
+  },
+
+  // 空のメモを、このタブで空にしたか(本文を消した・画像を外した)。ほかの端末・タブで空にしたメモは、そこで書き直している途中かもしれない
+  isEmptiedHere(id: string): boolean {
+    return bodiesTypedHere.has(id) || removed.memoId === id;
   },
 
   // メモに今付いている画像の枚数(ないメモは 0)。カードに渡したメモは、画面を書き換えるまで古いため、付けられる残りはこれで数える。
@@ -914,6 +923,10 @@ export const memos = {
       if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
         heldBodies.set(memo.id, memo.body);
       const kept = keptFields(memo.id);
+      // 本文が同じでも、後で直されていれば外す(受け取らない間に、ほかで書いて、また空にしたメモを、ここで空にしたと間違えないように)
+      const changedElsewhere =
+        local && (memo.body !== local.body || memo.updatedAt > local.updatedAt);
+      if (changedElsewhere && !kept.has("body")) bodiesTypedHere.delete(memo.id);
       // 変換中は、届いた本文を取っておき、終えたときに出す(endConversion。終えてから出すまでに届いたものも)
       const waits = memo.id === convertingBody || deferredBodies.has(memo.id);
       if (local && !kept.has("body") && waits) {

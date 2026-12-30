@@ -10,7 +10,7 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 - **B2**: Text typed right before changing screens, 「完了」 or signing out survives it. Try each within `SAVE_DELAY_MS` of the last letter.
 - **B3**: Looking changes nothing: opening, selecting and leaving a card, or opening a name field and leaving it as it was, writes nothing, sends nothing and moves neither the update time nor the order.
 - **B4**: A draft in the composer, with its images, survives what isn't about it: the viewer, the menu, a sync, signing in again, its category being deleted. Where a draft is dropped on purpose, a comment says so.
-- **B5**: "Empty" means the same everywhere: in the composer, in a card that is left, for a memo with only images, for spaces, line breaks and `　`. An empty card is removed, and one that is only empty for a moment is not.
+- **B5**: "Empty" means the same everywhere: in the composer, in a card that is left, for a memo with only images, for spaces, line breaks and `　`. A card that was emptied here is removed when it is left; one that was emptied on another device or in another tab, or is only empty for a moment, is not.
 - **B6**: At the length limit, one over it, and back under it, the text, the notice and what is saved agree. See what becomes of text over the limit when the card is left, trashed or reloaded.
 - **B7**: Undo and redo walk through the steps the person made: typed, pasted, cut, dropped, converted by an IME. They never bring back another memo's text or an older version of text that changed elsewhere, and they start empty where the comments say they do.
 - **B8**: Lists are in the order the screen promises, also with equal times, after editing, restoring and undoing, and after a reload.

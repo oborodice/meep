@@ -51,7 +51,7 @@ export async function getUnsaved(): Promise<Unsaved[]> {
 
 // 画面がなくなって残った文字を、今の行に重ねて保存し、送信待ちに積む。行がもうなければ捨てる(受け取り終えるまでは、これから届くかもしれないため、残す)。返すのは、行が変わったものの ID。
 // typedAfter より後に打ったものだけにする(省くと全部)。except は、重ねずに残すものの ID。
-// 空にして離れたメモ(leftEmpty)は、removesEmpty なら、今も空で、送っていない変更もなければ消す(消したものの ID も返す)。そうでなければ、印を残す
+// 空にして離れたメモ(leftEmpty)は、removesEmpty なら、今も空で、送っていない変更もなければ消す(消したものの ID も返す)。離れた後にほかで変わっていれば、消さずに印を捨て、ほかは印を残す
 export async function takeUpUnsaved(
   store: SyncedStore,
   {
@@ -82,7 +82,10 @@ async function takeUpBody(id: string, removesEmpty: boolean): Promise<boolean> {
           const memo = await memos.get(id);
           if (!memo) return undefined;
           const { text = memo.body, updatedAt, leftEmpty } = unsaved;
-          if (leftEmpty && isEmptyMemo(text, memo.images.length)) {
+          // 離れた後に、ほかで書いて、また空にしたメモは消さない(そこで書き直している途中かもしれないため)。
+          // 空にしたことをまだ重ねていない行は、離れる前のもの(時刻が後でも、時計の進んだ端末で書いただけ)
+          const changedLater = memo.body === text && memo.updatedAt > updatedAt;
+          if (leftEmpty && !changedLater && isEmptyMemo(text, memo.images.length)) {
             // まだ送っていない変更があると、受け取った行は重ねていない(ほかの端末で付けた画像等を知らない)。
             // 印を残し、送り終えて受け取り直した後に消す
             if (removesEmpty && !(await outbox.get(id))) {

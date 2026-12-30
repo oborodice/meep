@@ -1591,6 +1591,71 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
   });
 });
 
+describe("空のメモを、このタブで空にしたか(isEmptiedHere)", () => {
+  const arrive = (memos: Memos, body: string, updatedAt = 1) =>
+    memos.applyOutsideChanges({ saved: [editedAt("a", 1, body, updatedAt)], deleted: [] });
+
+  it("ここで本文を消したら、保存した後も、同じ本文がまた届いた後も、ここで空にしたとする", async () => {
+    const { memos, SAVE_DELAY_MS } = await loadThree();
+    memos.updateBody("a", " \n");
+    await advanceClock(SAVE_DELAY_MS);
+    arrive(memos, " \n", NOW);
+    expect(memos.isEmptiedHere("a")).toBe(true);
+    expect(memos.isEmptiedHere("b")).toBe(false);
+  });
+
+  it("保存を待つ間にほかの本文が届いても、残るのはここで空にした本文のため、ここで空にしたとする", async () => {
+    const { memos } = await loadThree();
+    memos.updateBody("a", "");
+    arrive(memos, "ほかの端末の本文");
+    expect(memos.isEmptiedHere("a")).toBe(true);
+  });
+
+  it("ほかの端末やタブで空にしたら、ここで空にしたとはしない", async () => {
+    const { memos } = await loadThree();
+    arrive(memos, "");
+    expect(memos.isEmptiedHere("a")).toBe(false);
+  });
+
+  it("ここで空にした後に、ほかの端末やタブで書いて、また空にしたら、ここで空にしたとはしない", async () => {
+    const { memos, SAVE_DELAY_MS } = await loadThree();
+    memos.updateBody("a", "");
+    await advanceClock(SAVE_DELAY_MS);
+    arrive(memos, "ほかの端末の本文");
+    arrive(memos, "");
+    expect(memos.isEmptiedHere("a")).toBe(false);
+  });
+
+  it("ここで空にした後に、ほかで書いて空にしたことが、まとめて届いても(受け取らない間に直された)、ここで空にしたとはしない", async () => {
+    const { memos, SAVE_DELAY_MS } = await loadThree();
+    memos.updateBody("a", "");
+    await advanceClock(SAVE_DELAY_MS);
+    arrive(memos, "", NOW + 1);
+    expect(memos.isEmptiedHere("a")).toBe(false);
+  });
+
+  it("ここで空にした後に、ここで書いて、ほかの端末やタブで空にしたら、ここで空にしたとはしない", async () => {
+    const { memos, SAVE_DELAY_MS } = await loadThree();
+    memos.updateBody("a", "");
+    memos.updateBody("a", "書き直した本文");
+    await advanceClock(SAVE_DELAY_MS);
+    arrive(memos, "");
+    expect(memos.isEmptiedHere("a")).toBe(false);
+  });
+
+  it("ここで画像を外して空になったら、取り消しの時間が過ぎた後も、ここで空にしたとする", async () => {
+    const { memos, helpers, UNDO_OFFER_MS } = await load();
+    await helpers.saveMemoSent(memo("a", "", { images: [memoImage("i1")] }));
+    await helpers.saveMemoSent(memo("b", ""));
+    await memos.load();
+    expect(memos.isEmptiedHere("a")).toBe(false);
+    memos.removeImage("a", "i1");
+    await advanceClock(UNDO_OFFER_MS);
+    expect(memos.isEmptiedHere("a")).toBe(true);
+    expect(memos.isEmptiedHere("b")).toBe(false);
+  });
+});
+
 describe("相手がないとき", () => {
   it.each([
     ["一覧にないメモを編集する", (memos: Memos) => memos.updateBody("unknown", "本文")],
