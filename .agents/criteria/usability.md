@@ -32,7 +32,7 @@ From [Look](../../docs/UI.md#look) and [Interaction and accessibility](../../doc
 - **U17**: A button that removes something at once doesn't touch one that is pressed often: the areas that take the press are at least 8px apart (Material's space between targets), or the removal can be undone where one stands.
 - **U18**: Nothing covers text or a control that is in use. What lies over the page on purpose (a notice, a menu, a bubble, a badge) leaves free the line that is being written, and what it belongs to. The end of each list can be scrolled clear of the highest notice.
 - **U19**: Text that is cut off shows that there is more (… or a fade), and the whole can be read at that place, by touch as well: a tooltip alone doesn't count on a phone. Names that begin alike can be told apart.
-- **U20**: No screen scrolls sideways, with a URL, a word or a name that has no place to break in every place that shows one.
+- **U20**: No screen scrolls sideways: text without a place to break stays inside the window, as [UI.md](../../docs/UI.md#look) says, in every place that shows a URL, a word or a name.
 - **U21**: What belongs together is closer than what doesn't: a label to its field, a message to what it is about, a button to what it acts on.
 - **U22**: What stands in one row or column shares an edge or its middle. A difference of 1px or more counts between edges that are drawn (frames, icons, lines of text), unless a comment gives a reason.
 - **U23**: The same distance stands for the same thing: the space around the column, between cards and inside them is that of `--spacing-gutter` and `--spacing-card` for the composer, a card, a card in the trash, and what stands in their place (a notice, an empty screen, a loading one).
@@ -50,7 +50,7 @@ From [Look](../../docs/UI.md#look), HIG's [Dark Mode](https://developer.apple.co
 - **U30**: Pressing shows. Each kind of control changes its look before it is let go, and on a device with a mouse, also with the mouse over it. On a touch screen nothing stays behind after the tap.
 - **U31**: What can't be used now looks different from what can, in the same way everywhere, and still legible. What makes it usable again is seen on the same screen, or follows from the screen by itself, such as a send button beside an empty field.
 - **U32**: What can be pressed looks it, and nothing else does. What reacts to a press has a frame, an underline, an icon or a row of a menu.
-- **U33**: The parts within each group that UI.md's first rule under "Look" names have the same frame, corners, shadow, padding, text size and color, across all screens. Icons have the size that UI.md gives them, and muted parts have its shade.
+- **U33**: The parts within each group that UI.md's first rule under "Look" names have the same frame, corners, shadow, padding, text size and color, across all screens, and sizes and spaces that suit their content, as the rule says. Icons have the size that UI.md gives them, and muted parts have its shade.
 - **U34**: Each use of `text-error` and `btn-error`, and each message without it, keeps UI.md's rule for red.
 - **U35**: Colors in `src/` are the theme's, not written out (`#`, `rgb`, `oklch`, `black`, `white`, a Tailwind color with a number). An exception has a comment that says why, or lies on what has the same color in both themes, such as a photo. Of the theme's colors, borders use those that UI.md names, and no new color does what an existing one could.
 - **U36**: An icon without a word means here what it means in the apps that come with a phone (SF Symbols, Material Symbols). For one that has no such meaning, or another, a word stands beside it, or it is met only where its meaning shows by itself. A notice's button that does something is a word, as UI.md says.
@@ -84,8 +84,8 @@ From UI.md, HIG's [Writing](https://developer.apple.com/design/human-interface-g
 From N1, N3 and N5, HIG's [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts) and [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo). An action is whatever a person can do: add, edit, finish, delete, undo, restore, delete for good, attach, remove and save an image, add, rename and delete a category, change the theme, sync, update, sign out.
 
 - **U51**: Each action shows that it was done, in view, without scrolling: the thing itself changes, or a notice says so.
-- **U52**: Each change can be taken back, or asks first; never neither. The way back is named or shown at the moment one would want it.
-- **U53**: What can be taken back doesn't ask.
+- **U52**: Each action keeps the rule of [UI.md](../../docs/UI.md#interaction-and-accessibility) on undoing and asking. The way back is named or shown at the moment one would want it.
+- **U53**: No question comes before what can be undone, as the same rule says, such as moving a memo to the trash.
 - **U54**: In a question, the button that destroys looks like one, the other one is what Enter or a hasty tap meets first, and both stand in the same order in every question.
 - **U55**: Everything that opens shows how to close it: the menu, the settings, a question, the viewer, a name being typed, a memo being edited. On a phone, that is a button or the free space around it, and not only Esc or a gesture.
 - **U56**: One sees where a thing went: a memo after adding, restoring or deleting its category, an image after attaching, a category after adding or renaming.

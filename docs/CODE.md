@@ -23,7 +23,7 @@ Before adding to a file, class or function that exists, or a file to a folder, t
 ## Language
 
 - Japanese: code comments, UI text and test names (`describe`, `it`). Write 「サーバ」, not 「サーバー」.
-- English: error messages (console, API responses, Zod, and messages that fail a test), README and `docs/`, commit messages, and the text that goes into `openapi.yml` (`summary`, `description`, `.describe`). Don't repeat that text in a Japanese comment.
+- English: error messages (console, API responses, Zod, and messages that fail a test), README and `docs/`, commit messages, pull requests and issues, and the text that goes into `openapi.yml` (`summary`, `description`, `.describe`). Don't repeat that text in a Japanese comment.
 
 ## Comments
 
