@@ -84,12 +84,12 @@ it("隣がなければ(ゴミ箱の最後の1件)、消えた後に出る、空�
   expect(document.activeElement).toBe(main.querySelector("p"));
 });
 
-it("隣が、もう画面にないとき(ほかの画面に移った等)は、最初のカードの本文、なければ見出しを選ぶ", () => {
+it("隣が、もう画面にないとき(ほかの画面に移った等)は、最初のカードの、本文ではなく行、なければ見出しを選ぶ", () => {
   rememberNeighbor(page(["a", "b"]).cards[0]);
   document.body.replaceChildren();
   const { cards: others } = page(["c", "d"]);
   focusNeighbor();
-  expect(document.activeElement).toBe(others[0]);
+  expect(document.activeElement).toBe(rowOf(others[0]));
   rememberNeighbor(others[0]);
   document.body.innerHTML = '<h1 tabindex="-1">ゴミ箱</h1><main></main>';
   focusNeighbor();

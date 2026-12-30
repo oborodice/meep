@@ -74,11 +74,12 @@ export function rememberNeighbor(textarea: HTMLElement): void {
 const neighborPlaces = (toText: boolean) => [
   bodyOrRow(neighbor, toText),
   emptyMessage(),
-  bodyOrRow(firstCardBody(), toText),
+  // 隣がもう画面にないときのカードは、選んだ覚えのないもののため、本文は選ばない(次に押したキーで、書き換えないように)
+  bodyOrRow(firstCardBody(), false),
 ];
 
 // 覚えておいた隣を選ぶ。隣がなければ、空の文言を選ぶ(消えた後に呼ぶ)。
-// 隣がもう画面にないとき(ゴミ箱に入れた後に、ほかの画面へ移ってから戻した等)も、空の文言、なければ最初のカードの本文、
+// 隣がもう画面にないとき(ゴミ箱に入れた後に、ほかの画面へ移ってから戻した等)も、空の文言、なければ最初のカードの行、
 // なければ見出しを選ぶ
 export function focusNeighbor(): void {
   focusFirst(...neighborPlaces(mayFocusTextField()));
