@@ -56,6 +56,7 @@ Where these `gh pr` commands fail because GraphQL is refused, take the two forms
 
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
+- If the list Code was yours, weigh "Worth" again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
 - When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues): is its sentence wide enough, and is a place missing? Without one, search yourself.
 

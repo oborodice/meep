@@ -6,6 +6,7 @@ An item is in the checklist when one file or component can break it, when two pe
 
 ## REVIEWING.md, Code
 
+- **Worth**: it weighs a change before it is merged. Of code that is there, the cost has to be shown, as [What counts as a finding](SKILL.md#what-counts-as-a-finding) says.
 - **Folders, and code in the file its concern belongs to; code that mostly works on another module's data**: `audit-architecture` (A13, A14, A65). Whether one file holds several concerns stays here: C2.
 - **Duplication across files, and code that does the same as a neighboring file in another way**: `audit-architecture`. Within a file it stays here: C25 to C30. Not using a helper that exists is here too (C28), since it shows in the one file.
 - **Files and exports that nothing imports**: `audit-architecture`, whose scripts print them. What a class, an object, a function or a component offers and nobody uses stays here: C55, C56.
