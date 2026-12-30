@@ -1,3 +1,5 @@
+import { afterPress } from "../../focus/after-press";
+
 // カードを選んでいるか(カードの中に選択がある)と、カードから離れたとき。{@attach focus.attach} でカードに付ける。
 // 選択がカードの中で移る(本文からカードの中のボタンへ等)間は、離れたとみなさない。
 // カードを包む行(一覧の項目)へ移ったときも、行から外へ移るまでは、離れたとみなさない(ほかのタブでサインインして戻ったときに、アプリが行を選び(App.svelte)、
@@ -14,7 +16,7 @@
 // 選択がカードに戻らないまま、止めるのが終わった・dialog が閉じた後は、行の外が選ばれたときに、離れたとみなす。
 // 選んだままタブを閉じたときは、離れたことが知らされないため、閉じるときにも離れたとして知らせる(選んだままにはする)。
 // ただし、アプリがカードを止めている間に閉じたときは、知らせない(更新するための読み込み直しと、見分けられないため)。
-// 離れたときの処理は、選択が外れた知らせが済んでから行う(すぐには行わない)
+// 離れたときの処理は、選択が外れた知らせが済んでから行う(すぐには行わない)。ほかの所を押して離れたなら、押し終えてから行う(after-press.ts)
 export class CardFocus {
   #selected = $state(false);
   #onleave: () => void;
@@ -40,14 +42,13 @@ export class CardFocus {
     // 選択が外れた知らせが済んでから確かめる。選んだままのカードを Svelte が片付ける(ゴミ箱に入れた等)ときも、片付ける最中に選択が外れたと知らされ、
     // その最中は状態を変えられない(state_unsafe_mutation)ため。
     // カードが消えていれば、片付けるものもないため何もしない。選択がカードか行にあれば、離れていない
-    const checkLeft = () => {
-      queueMicrotask(() => {
-        if (!card.isConnected || row.contains(document.activeElement)) return;
-        if (inModal(document.activeElement) || card.closest("[inert]")) return;
-        if (isUndoOf(card, document.activeElement)) return;
-        this.leave();
-      });
+    const leaveIfLeft = () => {
+      if (!card.isConnected || row.contains(document.activeElement)) return;
+      if (inModal(document.activeElement) || card.closest("[inert]")) return;
+      if (isUndoOf(card, document.activeElement)) return;
+      this.leave();
     };
+    const checkLeft = () => queueMicrotask(() => afterPress(leaveIfLeft));
     const onfocusin = (e: FocusEvent) => {
       if (e.target instanceof Node && card.contains(e.target)) this.#selected = true;
       else checkLeft();

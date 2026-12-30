@@ -21,7 +21,7 @@ export const SERIES_PRESS_MS = SECOND_MS / 5;
 export const SAME_PLACE_PX = 40;
 
 type Press = {
-  // 触れた物と、クリックの届いた物。触れて画面が動くと(選んでいたカードから離れて縮む等)、クリックは、触れた物と離した所の物を囲む所に届く
+  // 触れた物と、クリックの届いた物。触れただけで画面が動くと、クリックは、触れた物と離した所の物を囲む所に届く
   touched: Element;
   on: Element;
   series: string | undefined;

@@ -195,6 +195,21 @@ describe("書く", () => {
     expect(memos.blurBody).toHaveBeenCalledWith(ID);
   });
 
+  it("ほかの所を押して離れたら、押し終えてから離れたことを伝える(届いた本文が出て、押した物がずれないように)", async () => {
+    await shown("本文");
+    await userEvent.click(input);
+    const outside = document.body.appendChild(document.createElement("button"));
+    onTestFinished(() => outside.remove());
+    outside.textContent = "外";
+    const calledAt: number[] = [];
+    outside.addEventListener("pointerup", () =>
+      calledAt.push(vi.mocked(memos.blurBody).mock.calls.length),
+    );
+    await userEvent.click(outside);
+    expect(calledAt).toEqual([0]);
+    expect(memos.blurBody).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
   it("カードが消えるときも、離れたことを伝える(選んだまま消えても blur を出さないブラウザがあるため)", async () => {
     const { unmount } = await shown("本文");
     unmount();
