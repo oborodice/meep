@@ -1,4 +1,5 @@
-import { LOCALE } from "#shared/locale";
+// 拡張子を付ける(監査の道具 .agents/skills/audit/scripts/app.ts が、このファイルを Node.js でもそのまま動かすため)
+import { LOCALE } from "../../locale.ts";
 
 export const MEMO_NAME_LENGTH = 20;
 // 消す前の確かめでの長さ。初めが似たメモも見分けられるように長くする。幅 360px の画面で4行ほど

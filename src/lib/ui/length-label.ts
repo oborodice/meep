@@ -1,4 +1,4 @@
-import { LOCALE } from "#shared/locale";
+import { LOCALE } from "../locale";
 
 // 上限を超えたときに出す、今の文字数と上限(例: 123,456 / 100,000文字)。
 // 桁区切りは画面の言葉に合わせる(LOCALE。端末の言語の設定に任せると、ドイツ語では 123.456 のように変わるため)
