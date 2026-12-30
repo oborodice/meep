@@ -19,7 +19,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - After each trial, put back the files that it changed with `git restore --staged --worktree <file>…`, which also undoes a `git mv` when you name both paths, and delete those that it added. What you still need, such as your script, stays.
 - At the end, `git status` shows nothing of yours. It leaves out what git ignores: delete an `app.config.local.ts` that you made, `.vitest/` and `.cloudflare/` too. In a checkout that someone develops in, leave `.vitest/` and `.cloudflare/state/`, which may hold what they need.
 
-## Going through a checklist
+## Going through the criteria
 
 - Look at every item, also when the first ones find a lot. An audit ends when the list is done, not when nothing more turns up.
 - Read the code that decides the item, not only the comment that says it is handled: comments say what was meant.
@@ -100,7 +100,7 @@ For each finding, most severe first:
 
 Then these, each under a heading of its name (`## Items`):
 
-- **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed or only some of the items, those it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
+- **Items**: one line for each, in the order of the criteria: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed or only some of the items, those it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
 - **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, for whom, and how often>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`

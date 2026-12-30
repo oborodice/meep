@@ -1,6 +1,6 @@
-# What the checklist leaves out
+# What the criteria leave out
 
-What web.dev, Lighthouse, Svelte's and Cloudflare's guides ask for and this checklist doesn't, with the reason. When the reason no longer holds, say so in the report.
+What web.dev, Lighthouse, Svelte's and Cloudflare's guides ask for and these criteria don't, with the reason. When the reason no longer holds, say so in the report.
 
 - **Lighthouse's score**: one number of several that change from run to run, for a first visit only. The values behind it that matter here are measured in part 1.
 - **Real users' numbers (the 75th percentile, `web-vitals`, analytics)**: a Meep has one user and sends nothing about them anywhere. The limits are applied to the median on a slowed computer instead.

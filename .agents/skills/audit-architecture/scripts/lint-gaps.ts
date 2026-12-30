@@ -1,4 +1,4 @@
-// .oxlintrc.json が止めない import を並べる。止めるべきものかは決めない(checklist.md の A1)
+// .oxlintrc.json が止めない import を並べる。止めるべきものかは決めない(.agents/criteria/architecture.md の A1)
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";

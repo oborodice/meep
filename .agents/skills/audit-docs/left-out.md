@@ -1,6 +1,6 @@
 # What was left out
 
-What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) ask that isn't in the [checklist](checklist.md), and why.
+What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) ask that isn't in the [criteria](../../criteria/docs.md), and why.
 
 [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count.
 
@@ -15,7 +15,7 @@ What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where 
 - **Whether the project's files and names that an example in TypeScript imports exist**: `tests/markdown-examples.test.ts`. Packages, and what the example uses of `import * as app`, are in the items.
 - **Whether a script that is named exists**: `tests/markdown-commands.test.ts`. Whether it does what the text says is in the items.
 - **`openapi.yml` as the code generates it**: `worker/v1/openapi.test.ts`. Whether the words are true is W7.
-- **Skills**: the name, the link from `.claude/skills/`, that only a person starts an audit, the list of specialists and the numbers of items: `.agents/skills/skills.test.ts`.
+- **Skills and criteria**: the name, the link from `.claude/skills/`, that only a person starts an audit, the list of specialists, the numbers of items, and that no skill holds numbered rules of its own: `.agents/skills/skills.test.ts`. That each item is picked for a change or has a reason why not: `.agents/skills/review-pr/scripts/groups.test.ts`. Whether that reason holds, and whether a skill holds a rule without a number, is W56.
 
 ## Left to the others
 

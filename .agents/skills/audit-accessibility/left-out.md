@@ -1,8 +1,8 @@
 # Criteria left out
 
-What [WCAG 2.2](https://www.w3.org/TR/WCAG22/) asks at levels A and AA that isn't in the [checklist](checklist.md), and why. Level AAA is left out as a whole: W3C itself doesn't recommend asking it of a whole site. The one thing `docs/UI.md` takes from it, reduced motion, is item M7.
+What [WCAG 2.2](https://www.w3.org/TR/WCAG22/) asks at levels A and AA that isn't in the [criteria](../../criteria/accessibility.md), and why. Level AAA is left out as a whole: W3C itself doesn't recommend asking it of a whole site. The one thing `docs/UI.md` takes from it, reduced motion, is item M7.
 
-A criterion is in the checklist when the app can meet or break it today.
+A success criterion is among them when the app can meet or break it today.
 
 - **1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5**: there is no video and no audio, and a memo can't hold any.
 - **1.4.2**: nothing makes a sound.

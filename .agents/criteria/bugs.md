@@ -1,6 +1,6 @@
-# Bugs checklist
+# Bugs
 
-Each item names a kind of mistake that this app has made or could make, where to look, and what is right. Where it says "try", reading alone doesn't settle it; [Trying things out](SKILL.md#trying-things-out) says how.
+Each item names a kind of mistake that this app has made or could make, and what is right.
 
 ## Writing and editing
 
@@ -17,9 +17,9 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 
 ## Typing through an IME
 
-Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try both orders of events that [running-the-app.md](../audit/running-the-app.md#typing-through-an-ime) gives: Chrome's and Safari's.
+Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try both orders of events that [running-the-app.md](../skills/audit/running-the-app.md#typing-through-an-ime) gives: Chrome's and Safari's.
 
-- **B9**: The Enter, Esc, arrows and shortcuts that belong to a conversion do nothing else: they don't add, confirm, cancel, close or move. [CODE.md](../../../docs/CODE.md#conventions) names the check. Look for a handler without it.
+- **B9**: The Enter, Esc, arrows and shortcuts that belong to a conversion do nothing else: they don't add, confirm, cancel, close or move. [CODE.md](../../docs/CODE.md#conventions) names the check. Look for a handler without it.
 - **B10**: Nothing rewrites a field during a conversion: a save, a pull, a limit on the length, a change of height, a redraw. Text is neither doubled nor cut.
 - **B11**: Leaving in the middle of a conversion (pressing a button, another card, a link) keeps what the field showed.
 
@@ -38,12 +38,10 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 
 ## Features that meet
 
-Write down what a person can do and what can be open or under way, from `src/App.svelte` and what it renders. Then go through the pairs, and list in the report the ones you tried.
-
 - **B22**: Two things under way at once don't disturb each other: editing, a conversion, resizing images, a sync, signing out, an open viewer, menu, dialog, drawer or name field, the undo notice.
 - **B23**: What is shown goes away while it is used: the category on screen, the memo whose image is open, the card being edited or resized for, the row being renamed. The person ends up somewhere sensible, and what they were writing isn't lost.
 - **B24**: An action reaches the thing it was started on, also when the list moved meanwhile. Look for an index, or an object copied earlier, used after a wait.
-- **B25**: Open one layer on top of another in each combination that can happen, such as a tooltip in a menu, or a dialog from the menu or the drawer. Esc closes what [UI.md](../../../docs/UI.md#interaction-and-accessibility) says, and back and pressing outside close the front layer only, once. Every way to close a layer (key, button, back, outside, its content going away) leaves the same state behind.
+- **B25**: Open one layer on top of another in each combination that can happen, such as a tooltip in a menu, or a dialog from the menu or the drawer. Esc closes what [UI.md](../../docs/UI.md#interaction-and-accessibility) says, and back and pressing outside close the front layer only, once. Every way to close a layer (key, button, back, outside, its content going away) leaves the same state behind.
 - **B26**: Every address works when opened directly, reloaded, or reached with back and forward: each screen, an unknown one, a deleted category, a layer's entry in the history. Back never does nothing, and never skips a screen.
 - **B27**: Crossing 768px, turning the phone and zooming, with something open or half typed, keep it usable. Nothing opens or closes by itself later.
 - **B28**: "The card was left" is decided right for everything that takes focus away for a while: the file picker, a dialog, the viewer, the sharing screen, another window.
@@ -51,7 +49,7 @@ Write down what a person can do and what can be open or under way, from `src/App
 
 ## Timing
 
-- **B30**: Every button, key and gesture that starts something does it once when pressed twice or held down, with the same result as one press. Try each in states of different size, such as with and without an image or with one line and many, and with something else under the pointer after the first press: the second one mustn't act on it. On [buttons that are pressed in a row](../../../docs/UI.md#interaction-and-accessibility), that holds only for touches less than 200 ms apart. [`pressTwice`](../audit/running-the-app.md#drive-it-with-a-script) tells what lies there, and `holdKey` there holds a key. Try single presses that last a moment too (`pressSlowly`), and a slow device.
+- **B30**: Every button, key and gesture that starts something does it once when pressed twice or held down, with the same result as one press. Try each in states of different size, such as with and without an image or with one line and many, and with something else under the pointer after the first press: the second one mustn't act on it. On [buttons that are pressed in a row](../../docs/UI.md#interaction-and-accessibility), that holds only for touches less than 200 ms apart. It holds as well for single presses that last a moment, and on a slow device.
 - **B31**: An answer or a file that comes late changes only what still wants it: after its screen, card or layer is gone, after a newer request, after the person did something else. Read what follows each `await` and `.then` that changes state, and ask what may have changed since.
 - **B32**: Data that a pull brings while something on this device is typed, being written or not yet sent never replaces the newer change, for each field, also when the pull started first. What was deleted here stays deleted.
 - **B33**: Each timer is stopped or started anew when what it waits for goes away, happens again or is held. Look at every `setTimeout`, and at timers in a page that was in the background.
@@ -65,8 +63,8 @@ Write down what a person can do and what can be open or under way, from `src/App
 - **B38**: An effect or `$derived` runs again for everything it depends on: a value read only in one branch, after an `await`, through `untrack`, or in a plain variable, `Map` or `Set` isn't followed.
 - **B39**: A component whose props change without it being made again shows the new ones: values taken from a prop once, at the start, and the comments that allow it.
 - **B40**: The key of each `{#each}` is unique and stays with its entry, never the index. Try equal entries, and see that focus, scroll and half-typed text stay with the right one.
-- **B41**: What an effect, an attachment or `onMount` starts ends with it: listeners, observers, object URLs, timers. Open and close each screen, card and layer a hundred times and compare what [`countLeftovers`](trying-out.md) returns.
-- **B42**: Going through the whole app leaves the console clean: no exception, no unhandled rejection, no Svelte warning. The dev server prints warnings that the built app doesn't.
+- **B41**: What an effect, an attachment or `onMount` starts ends with it: listeners, observers, object URLs, timers.
+- **B42**: Going through the whole app leaves the console clean: no exception, no unhandled rejection, no Svelte warning.
 
 ## Layout that code measures
 

@@ -1,6 +1,6 @@
 ---
 name: audit-bugs
-description: Audit Meep for mistakes on one device with a working connection (each feature, the features that meet, edge values, timing) and in the repository's scripts, against a checklist drawn from its own past bugs, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit Meep for mistakes on one device with a working connection (each feature, the features that meet, edge values, timing) and in the repository's scripts, against criteria drawn from its own past bugs, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for places where the app, or a script of this repository, does somethin
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/bugs.md](../../criteria/bugs.md): the items
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [UI.md](../../../docs/UI.md): how the app is built, and what it should do when used
 
 ## What you cover
@@ -49,6 +49,14 @@ $ node .claude/skills/audit-bugs/scripts/throwaway-copy.ts <your folder>
 
 Run the script there, such as `cd <your folder>/repo && node .claude/skills/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) of a rule on sessions puts a stand-in in its place, and may then run `publish.ts` in the copy too.
 
+### Under each heading
+
+What has to hold stands in the criteria, often with what to try: reading alone doesn't settle that. Besides:
+
+- **Features that meet**: write down what a person can do and what can be open or under way, from `src/App.svelte` and what it renders. Then go through the pairs, and list in the report the ones you tried.
+- **Timing**: for B30, [`pressTwice`](../audit/running-the-app.md#drive-it-with-a-script) tells what lies under the second press, `holdKey` there holds a key, and `pressSlowly` presses for a moment.
+- **Svelte**: for B41, open and close each screen, card and layer a hundred times and compare what [`countLeftovers`](trying-out.md) returns. For B42, use the dev server too: it prints warnings that the built app doesn't.
+
 ## For a person
 
 Chromium on a computer imitates a phone's keyboard, fingers and browser only in part. List these under "For a person", without those that the scope doesn't touch, and add the places where you found that Safari or Firefox could differ (B64). They need an iPhone (Safari) and an Android phone (Chrome); do the first two on a Mac (Safari) as well.
@@ -62,5 +70,5 @@ Chromium on a computer imitates a phone's keyboard, fingers and browser only in 
 
 ## The references
 
-- The checklist comes from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths in [REVIEWING.md](../../../docs/REVIEWING.md#tests). Its numbers are its own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
-- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](checklist.md#svelte) name them.
+- The criteria come from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths in [REVIEWING.md](../../../docs/REVIEWING.md#tests). Their numbers are their own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
+- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](../../criteria/bugs.md#svelte) name them.

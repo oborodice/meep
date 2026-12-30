@@ -1,8 +1,8 @@
 # What was left out
 
-What the [checklist](checklist.md)'s references hold that isn't in it, and why.
+What the references of the [criteria](../../criteria/bugs.md) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own rules. Otherwise an item is in the checklist when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own rules. Otherwise an item is in the criteria when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
 
 ## Kinds of past bugs
 
@@ -21,7 +21,7 @@ These came up in this repository, but another viewpoint looks for them:
 
 - **Network errors, 400, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync` (N1 to N10, S1 to S6, T1 to T7, V1 to V5).
 - **Keyboard use, focus, screen readers, themes**: `audit-accessibility` (2.1.1, M1, 4.1.2, 4.1.3, 1.4.3) and `audit-usability` (U29).
-- **Whether a test exists for each branch, and the lists under "Code" and "Docs and wording"**: `audit-tests` (T41, T43 to T90), every item of `audit-refactoring`, with A13, A14 and A27 of `audit-architecture`, and W34, W35 and W41 to W55 of `audit-docs`.
+- **Whether a test exists for each branch, and the lists under "Code" and "Docs and wording"**: `audit-tests` (T41, T43 to T90), every item of `audit-refactoring`, with A13, A14 and A27 of `audit-architecture`, and W34, W35 and W41 to W56 of `audit-docs`.
 
 ## Svelte's best practices
 

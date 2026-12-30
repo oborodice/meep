@@ -1,6 +1,6 @@
 ---
 name: audit-tests
-description: Audit what Meep's tests and CI let through (breaks that no test catches, tests that pass for the wrong reason, fakes that differ from the real thing, unsteady and slow tests, whether CI runs all of it, how the tests are written), against a checklist drawn from docs/TESTING.md and docs/REVIEWING.md, and report findings that name the mistake that would ship. Only a person starts it, or the audit skill.
+description: Audit what Meep's tests and CI let through (breaks that no test catches, tests that pass for the wrong reason, fakes that differ from the real thing, unsteady and slow tests, whether CI runs all of it, how the tests are written), against criteria drawn from docs/TESTING.md and docs/REVIEWING.md, and report findings that name the mistake that would ship. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for mistakes that someone could make tomorrow and that every test and c
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/tests.md](../../criteria/tests.md): the items
 - [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md: the project's rules
 
 ## What counts as a finding
@@ -84,7 +84,7 @@ This is how the items under "What a break must not get past" are settled. All br
 
 ## Going through the list
 
-The list and everything it asks you to read are more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next. At the end, put the lines in the order of the checklist.
+The list and everything it asks you to read are more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next. At the end, put the lines in the order of the criteria.
 
 1. What runs: T1 to T10
 2. Unsteady and slow tests: T11 to T18
@@ -114,11 +114,38 @@ They look up what is the same in every audit, and don't say that something is wr
 - **Chromium isn't there or doesn't start**: install it as the [setup](../../../docs/CONTRIBUTING.md#development) says. When that doesn't help, the projects `browser` and `scripts-browser` can't run, so no break in a component counts as tried. List the items of part 6 as not checked. Don't conclude anything from reading alone.
 - **A test fails before you broke anything**: run it three times alone. When it passes, it is unsteady (T12). When it doesn't, compare with CI at that commit, and name what differs on your machine.
 
+### Under each heading
+
+What has to hold stands in the criteria. This is how to look:
+
+- **What runs**:
+  - For T1, the number of test files that `ci-history.ts` prints for the last run on `main` is what `git ls-tree -r --name-only <its commit>` lists with `.test.ts` at the end.
+  - For T3, make each of the mistakes, run the step's command as it stands in `ci.yml`, and put it back. For T4, `gh api "repos/{owner}/{repo}/rules/branches/main"` names the required jobs.
+  - For T5, use a temporary file of two tests in each project. For T6, write one temporary test that should trip each guard, and a second one that would see what the first left behind.
+  - For T9, compare with what `ci-history.ts` prints. For T10, list what the tests and the dev server don't have, break one line of each, and run every step of CI. The build is in `.cloudflare/output/v1/workers/default/`.
+- **Unsteady and slow**:
+  - For T11, `ci-history.ts` prints them. Look at whether the test or its code changed since (`git log -- <file>`). If not, make the failure happen, slowing the CPU as [Other checks](../../../docs/TESTING.md#other-checks) describes, and name what the test doesn't wait for. For T12, compare the other failures, which are printed with the run and its branch.
+  - For T13, take the fixed waits that `test-spots.ts` prints. For T14, make the thing happen a moment later than usual.
+  - For T15, run `npx vitest run --sequence.shuffle.tests --sequence.seed=<number>` with three seeds, for each project. For T17, look for a file or test that starts, loads or waits more than it needs: it is a finding when your change makes the job `test` or that file at least five seconds shorter.
+  - For T18, break what a test waits for, for one test in each project: the message doesn't name only the time limit.
+- **Fakes**:
+  - For T19, take the modules that `test-spots.ts` prints as replaced. For any that isn't a boundary, break the call to it in the code: a test fails.
+  - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test in `worker/`, and compare. For T27, run each command that reads, and compare.
+- **Passing for the wrong reason**: `test-spots.ts` prints the places.
+  - Break what a test names, and see it fail: T28, T34 (each of two promises), T36. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
+  - For T35, find the break that only one of two like rows catches. For T38, compare the lists that `break-check.ts` printed, for each pair of tests that always fails together.
+  - For T37, make a change that keeps the behavior and fails the test. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
+  - For T40, search the names for what `src/`, `worker/` and `docs/` no longer know. For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
+- **What a break must not get past**: choose and try breaks as [Breaking the code](#breaking-the-code) says, for each item.
+  - For T54, change each name. For T66, break a migration that the last release doesn't have, or a copy of the last one, and stage what you change: `npm run db:check` looks only at git's index.
+  - For T67, take out each component and each prop once. For T80, take out one of each kind for each component, and each call that moves the focus. For T87, put in one case that each test should find.
+  - For T88, move each comparison. For T89, empty those that the items above left out. For T90, take each one out.
+
 ## For a person
 
 Nothing here needs a real phone. List under "For a person" the differences of T22 and T26 that only a real browser or a deployed Meep can settle, with what to compare.
 
 ## The references
 
-- [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md, are the main ones. The checklist applies them to the whole repository, and doesn't repeat them. The promises that a break mustn't get past come from the [hard rules](../../../AGENTS.md#hard-rules), [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), [UI.md](../../../docs/UI.md) and the comments in the code.
-- The numbers are the checklist's own. [left-out.md](left-out.md) says what was left out, and why.
+- [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md, are the main ones. The criteria apply them to the whole repository, and don't repeat them. The promises that a break mustn't get past come from the [hard rules](../../../AGENTS.md#hard-rules), [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), [UI.md](../../../docs/UI.md) and the comments in the code.
+- The numbers are the criteria's own. [left-out.md](left-out.md) says what was left out, and why.

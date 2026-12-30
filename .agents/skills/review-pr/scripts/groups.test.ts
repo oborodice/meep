@@ -4,12 +4,11 @@ import { matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isTest } from "../../audit/scripts/code/code-files.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
-import { GROUPS } from "./groups.ts";
+import { GROUPS, type Trigger, type Use } from "./groups.ts";
 import { isCommentLine } from "./change.ts";
 import { sectionsOf } from "./choose.ts";
 
-const skills = new URL("../../", import.meta.url);
-const specialists = readdirSync(skills).filter((name) => name.startsWith("audit-"));
+const criteriaFolder = new URL("../../../criteria/", import.meta.url);
 const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).trimEnd().split("\n");
 
 // 「{a,b}.ts」を、「a.ts」と「b.ts」に分ける
@@ -19,52 +18,84 @@ function alternatives(glob: string): string[] {
   return inside.split(",").flatMap((part) => alternatives(glob.replace(whole, part)));
 }
 
-it("監査の専門家が、全部載っている", () => {
-  expect(Object.keys(GROUPS).map((viewpoint) => `audit-${viewpoint}`)).toEqual(
-    specialists.toSorted(),
+it("基準のファイルが、全部載っている", () => {
+  expect(Object.keys(GROUPS).map((viewpoint) => `${viewpoint}.md`)).toEqual(
+    readdirSync(criteriaFolder).toSorted(),
   );
 });
 
-describe.each(Object.entries(GROUPS))("監査の %s", (viewpoint, headings) => {
-  const checklist = sectionsOf(
-    readFileSync(new URL(`audit-${viewpoint}/checklist.md`, skills), "utf8"),
+// 新しいフォルダのテストが、どの項目も呼び出さないまま、黙って残らないように
+it("テストと test/ の下は、どれも、テストの項目を呼び出す", () => {
+  const paths = Object.values(GROUPS.tests)
+    .flat()
+    .filter((use) => "paths" in use && use.inTests && !use.lines)
+    .flatMap((use) => ("paths" in use ? use.paths : []));
+  const left = files.filter(
+    (file) => isTest(file) && !paths.some((glob) => matchesGlob(file, glob)),
   );
-  const globs = Object.values(headings).flatMap((triggers) =>
-    triggers.flatMap(({ paths }) => paths.flatMap(alternatives)),
-  );
+  expect(left).toEqual([]);
+});
 
-  it("チェックリストの、項目のある見出しが、同じ順に全部載っている", () => {
-    expect(Object.keys(headings)).toEqual([...checklist.keys()]);
+describe.each(Object.entries(GROUPS))("基準の %s", (viewpoint, headings) => {
+  const criteria = sectionsOf(readFileSync(new URL(`${viewpoint}.md`, criteriaFolder), "utf8"));
+  const triggers = Object.values(headings)
+    .flat()
+    .filter((use) => "paths" in use);
+  const matches = (file: string, { paths, inTests = false }: Pick<Trigger, "paths" | "inTests">) =>
+    isTest(file) === inTests && paths.some((glob) => matchesGlob(file, glob));
+
+  it("項目のある見出しが、同じ順に全部載っている", () => {
+    expect(Object.keys(headings)).toEqual([...criteria.keys()]);
   });
 
-  it("挙げている番号の項目は、どれも、その見出しの下にある", () => {
-    const missing = Object.entries(headings).flatMap(([heading, triggers]) => {
-      const numbers = (checklist.get(heading)?.items ?? []).flatMap(numbersOf);
-      return triggers.flatMap(({ items = [] }) => items.filter((item) => !numbers.includes(item)));
+  it("どの項目も、変更で読むか、読まない理由があるかの、どちらか一方だけ。挙げている番号は、どれもその見出しの下にある", () => {
+    const wrong = Object.entries(headings).flatMap(([heading, uses]) => {
+      // 1つの行が番号をいくつか持つ項目は、そのどれかを挙げれば、行ごと入る
+      const lines = (criteria.get(heading)?.items ?? []).map(numbersOf);
+      const countIn = (some: Use[], line: string[]) =>
+        some.filter(({ items }) => !items || line.some((number) => items.includes(number))).length;
+      const read = uses.filter((use) => "paths" in use);
+      const left = uses.filter((use) => "auditOnly" in use);
+      const inOne = (line: string[]) => {
+        const reasons = countIn(left, line);
+        return countIn(read, line) > 0 ? reasons === 0 : reasons === 1;
+      };
+      const named = uses.flatMap(({ items = [] }) => items);
+      return [
+        ...lines.filter((line) => !inOne(line)).map((line) => line.join(", ")),
+        ...named.filter((number) => !lines.flat().includes(number)),
+      ].map((item) => `${heading}: ${item}`);
     });
-    expect(missing).toEqual([]);
+    expect(wrong).toEqual([]);
   });
 
-  it("挙げている場所には、どれも、レビューで見るファイルがある", () => {
-    const reviewed = files.filter((file) => !isTest(file));
-    expect(globs.filter((glob) => !reviewed.some((file) => matchesGlob(file, glob)))).toEqual([]);
+  it("挙げている場所には、どれも、当たるファイルがある", () => {
+    const nowhere = triggers.flatMap(({ paths, inTests }) =>
+      paths
+        .flatMap(alternatives)
+        .filter((glob) => !files.some((file) => matches(file, { paths: [glob], inTests }))),
+    );
+    expect(nowhere).toEqual([]);
   });
 
   // ファイルを下のフォルダに分けても、項目が黙って外れないように
   it("フォルダのコードを挙げる場所は、どれも、下のフォルダまで届く", () => {
+    const globs = triggers.flatMap(({ paths }) => paths.flatMap(alternatives));
     expect(globs.filter((glob) => /(?<!\*\*)\/\*(?:\.svelte)?(?:\.ts)?$/.test(glob))).toEqual([]);
   });
 
   it("挙げている行の形には、どれも、その場所のファイルに、コメントのほかに合う行がある", () => {
-    const matching = (paths: string[], lines: RegExp) =>
-      files
-        .filter((file) => !isTest(file) && paths.some((glob) => matchesGlob(file, glob)))
-        .some((file) =>
-          readFileSync(file, "utf8")
-            .split("\n")
-            .some((line) => !isCommentLine(file, line) && lines.test(line)),
-        );
-    const patterns = Object.values(headings).flat();
-    expect(patterns.filter(({ paths, lines }) => lines && !matching(paths, lines))).toEqual([]);
+    const nowhere = triggers.filter(
+      (trigger) =>
+        trigger.lines &&
+        !files
+          .filter((file) => matches(file, trigger))
+          .some((file) =>
+            readFileSync(file, "utf8")
+              .split("\n")
+              .some((line) => !isCommentLine(file, line) && trigger.lines?.test(line)),
+          ),
+    );
+    expect(nowhere).toEqual([]);
   });
 });

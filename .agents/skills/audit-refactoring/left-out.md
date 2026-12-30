@@ -1,8 +1,8 @@
 # What was left out
 
-What the [checklist](checklist.md)'s references hold that isn't in it, and why.
+What the references of the [criteria](../../criteria/refactoring.md) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for REVIEWING.md and CODE.md. What another reference asks is in the checklist when one file or component can break it and two people looking at the same code would mostly agree on it.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for REVIEWING.md and CODE.md. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
 
 ## REVIEWING.md, Code
 

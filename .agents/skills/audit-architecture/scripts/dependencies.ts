@@ -1,4 +1,4 @@
-// フォルダとファイルが何を読み込むかを並べる。よいかどうかは決めない(checklist.md の初めの2つの節)
+// フォルダとファイルが何を読み込むかを並べる。よいかどうかは決めない(.agents/criteria/architecture.md の初めの2つの節)
 import { dirname } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";

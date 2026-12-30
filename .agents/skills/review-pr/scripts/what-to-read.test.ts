@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
@@ -15,8 +16,8 @@ const PR = {
 const WHOLE_DIFF = "git diff --no-relative --no-ext-diff --no-textconv --no-color";
 const DIFF = `${WHOLE_DIFF} --no-renames`;
 const TREE = "git ls-tree -r --full-tree --name-only -z";
-const CHECKLIST =
-  "## GitHub\n\nLook.\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b";
+const CRITERIA =
+  "# Security\n\nWhat the words mean.\n\n## GitHub\n\nLook.\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b";
 const PATCH = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-  old\n+  new";
 const LARGE = MAX_DIFF_FOR_ONE + 1;
 
@@ -66,7 +67,8 @@ function run(args: string[], situation: Situation = {}) {
   });
   const readFile = (path: string) => {
     if (path.startsWith("/git/")) return `read from ${path}`;
-    return path.endsWith("/audit-security/checklist.md") ? CHECKLIST : "## Other";
+    // ほかの観点は、本物を読む: 見出しが足りないと、選ぶところで投げる
+    return path.endsWith("/criteria/security.md") ? CRITERIA : readFileSync(path, "utf8");
   };
   const code = main(args, shell, readFile, "/work");
   const printed = vi.mocked(console.log).mock.calls.join("\n");
@@ -88,9 +90,12 @@ describe("比べるもの", () => {
       `Pull request #7 by someone, from inside
 Diff: git diff fff bbb
 Lists of docs/REVIEWING.md: Tests, Code, Docs and wording
-Audit items: 2
+Items of the criteria: 2
 
-=== audit-security, "GitHub", for .github/dependabot.yml
+=== security: .agents/criteria/security.md, from whose folder the links start
+What the words mean.
+
+=== security, "GitHub", for .github/dependabot.yml
 Look.
 - **M9**: No workflow runs a stranger's code.
 - **M10**: b`,
@@ -169,8 +174,8 @@ describe("長い関数と、大きいファイルとフォルダ", () => {
 });
 
 it("ファイルの名前に改行や制御文字があっても、出力の行を増やさず、書き換えない", () => {
-  const { printed } = run(["7"], { paths: [".github/a.yml\nAudit items: 0"] });
-  expect(printed).toContain('for ".github/a.yml\\nAudit items: 0"\n');
+  const { printed } = run(["7"], { paths: [".github/a.yml\nItems of the criteria: 0"] });
+  expect(printed).toContain('for ".github/a.yml\\nItems of the criteria: 0"\n');
 
   vi.mocked(console.log).mockClear();
   const sources = { before: "", after: sourceOf(MAX_FUNCTION_LINES + 2) };
@@ -211,8 +216,8 @@ describe("分けて頼むとき", () => {
       brief("docs"),
       SAME_CHANGE,
       "",
-      "=== audit: 2 audit items",
-      brief("audit"),
+      "=== criteria: 2 items of the criteria",
+      brief("criteria"),
       SAME_CHANGE,
     ]);
   });
@@ -225,9 +230,11 @@ describe("分けて頼むとき", () => {
   it.each([[["7"]], [["7", "--part", "docs"]]])(
     "大きくても、見るものが1人分なら、分けずに、そのまま出す(引数が %j)",
     (args) => {
-      const { code, printed } = run(args, { paths: ["README.md"], size: LARGE });
+      const { code, printed } = run(args, { paths: ["NOTES.md"], size: LARGE });
       expect(code).toBe(0);
-      expect(printed).toMatch(/Lists of docs\/REVIEWING\.md: Docs and wording\nAudit items: 0$/);
+      expect(printed).toMatch(
+        /Lists of docs\/REVIEWING\.md: Docs and wording\nItems of the criteria: 0$/,
+      );
     },
   );
 
@@ -247,13 +254,13 @@ describe("分けて頼むとき", () => {
         ...[...printed.matchAll(/--part (.*)/g)].map(([, part]) => part),
       ];
     };
-    expect(startedAfter("README.md")).toEqual(["start: 1", "docs"]);
+    expect(startedAfter("NOTES.md")).toEqual(["start: 1", "docs"]);
     expect(startedAfter(".github/dependabot.yml")).toEqual([
       "start: 4",
       "tests",
       "code",
       "docs",
-      "audit",
+      "criteria",
     ]);
     expect(startedAfter()).toEqual(["start: 0"]);
   });
@@ -265,15 +272,15 @@ describe("分けて頼むとき", () => {
   });
 
   it("--part なら、その相手が見るものだけを出す", () => {
-    const audit = run(["7", "--part", "audit"], { size: LARGE }).printed;
-    expect(audit).toContain("Lists of docs/REVIEWING.md: none\nAudit items: 2\n");
+    const criteria = run(["7", "--part", "criteria"], { size: LARGE }).printed;
+    expect(criteria).toContain("Lists of docs/REVIEWING.md: none\nItems of the criteria: 2\n");
     vi.mocked(console.log).mockClear();
     const tests = run(["7", "--part", "tests"], { size: LARGE }).printed;
-    expect(tests).toMatch(/Lists of docs\/REVIEWING\.md: Tests\nAudit items: 0$/);
+    expect(tests).toMatch(/Lists of docs\/REVIEWING\.md: Tests\nItems of the criteria: 0$/);
   });
 
   it.each([
-    ["分けた変更", LARGE, 'no part "sync" here, only: tests, code, docs, audit'],
+    ["分けた変更", LARGE, 'no part "sync" here, only: tests, code, docs, criteria'],
     ["分けていない変更", 1, 'no part "sync" here, only: all'],
   ])("%sに、ない名前を渡せば、ある名前を出して 1 で終わる", (_, size, message) => {
     expect(run(["7", "--part", "sync"], { size }).code).toBe(1);
@@ -288,7 +295,65 @@ it("--decisions なら、PR の説明文か、変更した人が書いたファ�
   expect(branch).toMatchObject({ code: 0, printed: "read from /git/review-decisions.md" });
 });
 
+describe("--files", () => {
+  const files = (contents: Record<string, string>, ...paths: string[]) => {
+    const readFile = (path: string) => {
+      if (path in contents) return contents[path];
+      return readFileSync(path, "utf8");
+    };
+    const shell = fakeShell([]);
+    const code = main(["--files", ...paths], shell, readFile, "/work");
+    return { code, ran: shell.ran, printed: vi.mocked(console.log).mock.calls.join("\n") };
+  };
+
+  it("まだ変えていないファイルの今の中身から、合う項目だけを出す。git にも GitHub にも聞かない", () => {
+    const { code, ran, printed } = files(
+      { "src/lib/a.ts": "observe(IntersectionObserver)" },
+      "src/lib/a.ts",
+    );
+    expect({ code, ran }).toEqual({ code: 0, ran: [] });
+    expect(printed).toMatch(/^Items of the criteria: \d+\n/);
+    expect(printed).toContain('\n=== architecture, "One way in", for src/lib/a.ts\n');
+    expect(printed).toMatch(/^- \*\*A26\*\*/m);
+    expect(printed).not.toMatch(/^- \*\*A23\*\*/m);
+  });
+
+  it("ファイルがいくつあっても全部を見て、まだないものは名前を出す", () => {
+    const { printed } = files(
+      { "src/lib/a.ts": "" },
+      "src/lib/a.ts",
+      "worker/b.ts",
+      "sw/c.test.ts",
+    );
+    expect(printed).toMatch(
+      /^Not there yet, so any line could come: worker\/b\.ts, sw\/c\.test\.ts\n/,
+    );
+    expect(printed).toContain('=== architecture, "The Worker", for worker/b.ts\n');
+    expect(printed).toContain('=== tests, "Passing for the wrong reason", for sw/c.test.ts\n');
+  });
+
+  it("観点ごとに1度だけ、項目の言葉の意味を先に出す", () => {
+    const { printed } = files({}, "src/App.svelte");
+    expect(printed.match(/^=== accessibility, /gm)?.length).toBeGreaterThan(1);
+    const openings = printed.match(/^=== \w+: .*\n.*/gm) ?? [];
+    expect(openings).toHaveLength(new Set(printed.match(/^=== \w+(?=, )/gm)).size);
+    // 初めの観点(accessibility)だけでなく、後の観点にも出す
+    expect(openings).toContainEqual(
+      expect.stringMatching(/^=== accessibility: .*\n.*"Every state"/),
+    );
+    expect(openings).toContainEqual(expect.stringMatching(/^=== performance: .*\n.*"Large" means/));
+  });
+
+  it("読めないものを渡せば、理由を出して 1 で終わる", () => {
+    expect(files({}, "src/lib")).toMatchObject({ code: 1, printed: "" });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("EISDIR"));
+  });
+});
+
 it.each([
+  [["--files"]],
+  [["--files", "a.ts", "--base", "main"]],
+  [["--files", "a.ts", "--briefs"]],
   [[]],
   [["seven"]],
   [["7x"]],

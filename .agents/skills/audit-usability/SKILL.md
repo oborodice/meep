@@ -1,6 +1,6 @@
 ---
 name: audit-usability
-description: Audit what someone who uses Meep sees and has to understand (wording, both themes, sizes from a small phone to a wide window, touch, waiting, empty and failed states, what an action tells and how it is undone, older browsers) against a checklist drawn from docs/UI.md, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit what someone who uses Meep sees and has to understand (wording, both themes, sizes from a small phone to a wide window, touch, waiting, empty and failed states, what an action tells and how it is undone, older browsers) against criteria drawn from docs/UI.md, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,15 +11,15 @@ You go through every screen and state of the app as the person who uses it, and 
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/usability.md](../../criteria/usability.md): the items
 - [UI.md](../../../docs/UI.md): what the project decided. It wins over the other references where they differ.
 
 ## When something is a finding
 
 Everyone has views on how an app should look, so a finding names three things: **who** meets it (on which screen, at which width, in which theme, with a finger or a mouse), **what they do wrong or can't do** because of it, and **what shows it** (a picture, a measured value, the steps and what came out). "Unclear", "inconsistent" or "could be better" says none of them.
 
-A rule of UI.md that is broken is a finding by itself: quote the rule. An item of the checklist isn't one: it says where to look, and may ask for more than UI.md does. When an item is broken, UI.md has no such rule and you can't name the harm, write what you saw in the item's line, and no finding.
+A rule of UI.md that is broken is a finding by itself: quote the rule. A broken item of the criteria isn't one by itself, since it may ask for more than UI.md does. When an item is broken, UI.md has no such rule and you can't name the harm, write what you saw in the item's line, and no finding.
 
 Not a finding:
 
@@ -138,6 +138,24 @@ The script goes by names. It can't see a feature that shares its name with an ol
 
 Without the network, say so in the line for U70, and go through the CSS that the project wrote (`src/app.css`, and what Tailwind makes of the less common classes in `src/`) with what you know, marked as unproven.
 
+### Under each heading
+
+What has to hold stands in the criteria. "The pictures" are those that `tour.ts` saves, and "the tour" is what it prints.
+
+- **Words**: go through the list that `texts.ts` prints, once for each item.
+  - For U2, write down each noun and verb for what the app holds and does, with the texts that use it. For U4, find in the code every cause that leads to each message. For U6, cover each sentence in turn. For U8, press each button, and compare.
+- **Sizes and places**: the tour measures U15, U18, U19, U20 and U22; the pictures show whether what it printed is seen. For U21, measure the gap on both sides wherever a picture leaves a doubt. For U25, write 40 lines, committing a [conversion](../audit/running-the-app.md#typing-through-an-ime) in each, in the composer and in the last card.
+- **Looks and states**:
+  - For U30, use `lookChange` with the mouse held down on each kind of control, and with the mouse over it. For U32, list each element that reacts to a press, then what looks as if it did and doesn't.
+  - For U33, compare the computed styles. For U34, go through each use. For U35, search `src/` for colors written out. For U37, take screenshots during a slowed load.
+- **Waiting**: use `holdAnswers`, `slowDown` and a large photo to make each wait last. For U43 and U44, `watchShifts` names what moved by itself.
+- **Nothing there, and failures**: for U46, use `failReads`. For U47, cause each failure from each of those places.
+- **What an action does**: list what a person can do, try each on a phone and with a mouse, and write in one line what is seen half a second later. For U53, write ten memos, edit, sort and delete some, and restore one: no question comes. For U57, fill in a table of the fields against the ways to leave them.
+- **Finding one's way**: for U59, name each thing that one place has and its likeness lacks.
+- **Fingers and keyboards of phones**: `app.PHONE` stands for a phone, as far as Chromium shows it; what depends on a real one goes under "For a person".
+  - For U65, read those attributes of every field, and compare with what Enter does there. For U66, read how each fixed part is placed, and what the browser does to it then. For U67, read each `touch-action`, `preventDefault`, `user-select` and `overscroll-behavior`, and say what still works on that element.
+- **Other browsers**: for U70, go through what `old-browsers.ts` prints, as [Judging the list](#judging-the-list) says, and note for each entry what a person sees there instead. For U71, name the styles, and look in MDN for what Safari and Firefox do with each `appearance`, `-webkit-…`, `::-webkit-…`, `scrollbar-…` and `color-scheme` in the build. For U72, look also at where `innerHeight` is read once and kept. For U73, change the `font-family` with `addStyleTag`, on a device with `bypassCSP: true`.
+
 ## For a person
 
 Chromium with touch turned on is no phone, and neither Safari nor Firefox. List these under "For a person", without those that the scope doesn't touch, and add what you met. They need an iPhone (Safari, and installed on the home screen), an Android phone (Chrome), and Safari and Firefox on a computer:
@@ -152,5 +170,5 @@ Chromium with touch turned on is no phone, and neither Safari nor Firefox. List 
 
 ## The references
 
-- [UI.md](../../../docs/UI.md) comes first. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) and [Material Design](https://m3.material.io/) give sizes, times and what a text should say; [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) fill what these leave open. The numbers of the items are the checklist's own.
+- [UI.md](../../../docs/UI.md) comes first. Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) and [Material Design](https://m3.material.io/) give sizes, times and what a text should say; [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) fill what these leave open. The numbers of the items are the criteria's own.
 - [left-out.md](left-out.md) says what was left out of these and why. A second user, a help page, sharing memos or a native app would change that.

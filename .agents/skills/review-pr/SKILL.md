@@ -11,7 +11,7 @@ You look for what is wrong with a change that you didn't write. If you wrote any
 
 Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), and the issue it closes. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
-This skill only says how a review goes. What is right stands in [REVIEWING.md](../../../docs/REVIEWING.md), in the documents that [AGENTS.md](../../../AGENTS.md#documents) names for each kind of change, and in the checklists of the audit skills. Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported, the severity levels and the line for private findings hold here too. Only its bound on past issues and pull requests gives way to step 3. The scope is what changed and, for the list Code, the code right around it and the whole of each large file and folder that the script names.
+This skill only says how a review goes. What is right stands in [REVIEWING.md](../../../docs/REVIEWING.md), in the documents that [AGENTS.md](../../../AGENTS.md#documents) names for each kind of change, and in the criteria (`.agents/criteria/`, a file for each viewpoint), which whoever writes a change and the audits share. Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported, the severity levels and the line for private findings hold here too. Only its bound on past issues and pull requests gives way to step 3. The scope is what changed and, for the list Code, the code right around it and the whole of each large file and folder that the script names.
 
 ## 1. Find out what to read
 
@@ -23,14 +23,14 @@ Put every file that you write outside your worktree ([step 2](#2-go-through-what
 
 The script prints the `git diff` that shows the change, the functions, files and folders that the change made large, and then one of two things:
 
-- **What to read**: the lists of REVIEWING.md to apply, and the items of the audit checklists that fit the changed files. Leave none of them out, and go on with step 2.
+- **What to read**: the lists of REVIEWING.md to apply, and the items of the criteria that fit the changed files. Leave none of them out, and go on with step 2.
 - **Briefs**, when the change is too large for one agent (or `--briefs` asks for them): start an agent for each, all at once. Then put their reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you can't start agents, take the parts yourself and say so in the report: steps 1 and 2 for each part with its `--part`, one after the other, and only then steps 3 and 4, once for all of them.
 
 When it stops with an error, answer with its message, unless you can remove the cause without changing anything in the checkout.
 
 ## 2. Go through what the script printed
 
-Make one pass for each list, in the order printed, and a last one for the audit items. In each pass:
+Make one pass for each list, in the order printed, and a last one for the items of the criteria. In each pass:
 
 - Read the whole diff again from its start, with this list only, and the code around each change.
 - Take every item. For the lists of REVIEWING.md, that includes the rules in `docs/` that the change touches.
@@ -38,7 +38,7 @@ Make one pass for each list, in the order printed, and a last one for the audit 
 - For each large file that it names, write down the concerns that the whole file holds, and the responsibilities of each class and store in it, as "File boundaries" tells them apart. For each large folder, write down its groups with their files, as "Folders" tells them apart, and the one that each added file belongs to. Several concerns or responsibilities, or a group that lacks the subfolder that "Folders" gives it, are a finding also when they were there before: each change adds only a little, so no diff shows it. The proposal says where the change's own part goes, and leaves the rest to a pull request of its own. For that rest, an open issue that the decisions name ([step 3](#3-compare-with-the-decisions)) is answer enough.
 - Write its findings and its lines for the report down before the next pass begins.
 
-An audit item is written for the whole codebase. Apply it to what this change can affect, not to everything it names. What its words mean, such as "every state", stands in the first lines of its checklist. Links in it start from its checklist's folder, `.agents/skills/audit-<viewpoint>/`.
+An item is written for the whole codebase. Apply it to what this change can affect, not to everything it names. What its words mean, such as "every state", stands in the first lines of its file, `.agents/criteria/<viewpoint>.md`, which the script prints before its items. Its links start from that folder. How to look for what breaks it stands in the skill of its viewpoint, `audit-<viewpoint>/SKILL.md`.
 
 Reading alone misses much. At the places that matter most, such as those where a mistake would go unnoticed, try the change, with commands that take seconds rather than minutes:
 
@@ -65,7 +65,7 @@ Where these `gh pr` commands fail because GraphQL is refused, take the two forms
 Give the report only to whoever started you, and post nothing. To a person, write in Japanese; to an agent, in English. Give:
 
 - what was reviewed: the two commits, and the lists or the part
-- each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with a whole checklist), with the list or the audit item that it breaks. Name an item with its viewpoint, such as `security M3`: the checklists share some numbers. When there is none, say that plainly.
+- each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with all the items of a viewpoint), with the list or the item that it breaks. Name an item with its viewpoint, such as `security M3`: the files share some numbers. When there is none, say that plainly.
 - the private findings and those in doubt, as [Private findings](../audit/common.md#private-findings) asks, apart from the others and marked as not to be published
 - **Items**: for each pass, a line for every item and what you looked at or ran. Items that the change doesn't touch may share a line, and so may those of a list that you looked at and found clean.
 - **Unproven**, **For a person**, **Outside the viewpoint** and **The skill**, as in common.md. Outside your viewpoint is what you came across that belongs to another part.

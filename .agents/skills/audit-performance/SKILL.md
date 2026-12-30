@@ -11,8 +11,8 @@ You look for the moments when someone waits, and for work that grows with the nu
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items, in seven parts
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/performance.md](../../criteria/performance.md): the items, in seven parts
 - [trying-out.md](trying-out.md): what the scripts don't measure, with examples to change
 - [running-the-app.md](../audit/running-the-app.md): the functions that the examples use
 
@@ -22,17 +22,7 @@ The one that `audit-operations` [describes](../audit-operations/SKILL.md#a-large
 
 ## The limits
 
-Read those of Core Web Vitals and of Cloudflare anew in each run ([the references](#the-references)). When a page gives another number, that one counts, and it is worth a line under "The skill".
-
-| What the user waits for                                                                               | Limit                                | From                     |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------ |
-| The first memos, or the sign-in screen (`shown`, `largest paint`)                                     | 2.5 s                                | Core Web Vitals, LCP     |
-| The answer to a tap or a letter (`wait`)                                                              | 200 ms                               | Core Web Vitals, INP     |
-| Things that move by themselves (`shift`)                                                              | 0.1                                  | Core Web Vitals, CLS     |
-| Anything that stops the page (`longest stop`)                                                         | 200 ms                               | INP: a tap waits for it  |
-| What is done once per device or once in months, such as the first sync, and shows that it is going on | 10 s in all, 1 s for one stop        | our own, for large data  |
-| One request on the server                                                                             | Cloudflare's CPU time per request    | Workers' limits          |
-| What three devices do in a day                                                                        | Cloudflare's daily requests and rows | Workers' and D1's limits |
+They stand at the top of the [criteria](../../criteria/performance.md). Read those of Core Web Vitals and of Cloudflare anew in each run ([the references](#the-references)). When a page gives another number, that one counts, and it is worth a line under "The skill".
 
 ### What the numbers mean
 
@@ -71,7 +61,7 @@ Each of these gets one line under "Outside the viewpoint":
 
 ## How to go through it
 
-Take the parts one at a time. For each: read what the line under its heading names, run its script, go through its items, and write its findings and item lines to the report before you open the next part. For [`missing-items.ts`](../audit/common.md#the-report), the viewpoint is `performance`.
+Take the parts one at a time. For each: read what [Under each heading](#under-each-heading) names, run its script, go through its items, and write its findings and item lines to the report before you open the next part. For [`missing-items.ts`](../audit/common.md#the-report), the viewpoint is `performance`.
 
 When the scope is what changed, run all the scripts at both commits, in the same hour, and follow what differs. Cloudflare's limits change without the code: part 6 stays in.
 
@@ -97,9 +87,32 @@ Run these from the worktree's root, one at a time. They print what they measured
 
 To measure a request that isn't in the list, add it to [`requests.ts`](scripts/server/requests.ts) in the worktree, and undo that at the end: both scripts for the server send it.
 
+### Under each heading
+
+What has to hold stands in the criteria. An item that names a time is judged by the median that a script prints, and one that names a count by the count.
+
+- **Part 1**: read `index.html`, `src/main.ts`, `src/App.svelte`, `sw/sw.ts` and `vite.config.ts`. Run `start.ts`.
+  - For P3, compare `offline` with `again`: a difference beyond the spread means that something waits for a request to fail. For P4, hold the API's answers as in [A slow connection](trying-out.md#a-slow-connection).
+  - For P5, take `free` and `longest stop`; for P7, `shift`. For P8, list the requests in order with what each waits for.
+  - For P10, read `public/_headers`, and look at the headers that the built app sends. For P12, build twice with a small change between, and compare the file names that the Service Worker lists.
+- **Part 2**: read `src/lib/memos/memos.svelte.ts`, `src/lib/by-id.ts`, `src/lib/memos/IncrementalList.svelte` and the card's components. Run `use.ts`.
+  - For P36, count them after 200 cards, and measure one event.
+  - For P23 and P35, `layouts` shows how often the page is laid out, and [a profile](trying-out.md#where-the-time-goes) how much that takes. For P28, take `receive a change`.
+  - For P29, try old memos too, as in [Many changes at once](trying-out.md#many-changes-at-once). For P32, try 1,000 and 10,000, and compare the times.
+- **Part 3**: read `src/lib/images/`, `src/lib/memos/card/CardThumbnails.svelte` and `worker/app/images.ts`. Try them as in [Images](trying-out.md#images). For P41, scroll the large Meep to 200 cards; for P48, count the object URLs before and after that.
+- **Part 4**: read the timers (`setInterval`, `setTimeout`) in `src/` and `shared/`, and `src/lib/sync/sync.ts`. Run `idle.ts`.
+  - For P51, multiply the requests by the hours of the large Meep's three devices. For P55, it prints five rounds, in MB and nodes. For P56, repeat each 50 times, as in [Memory](trying-out.md#memory).
+- **Part 5**: read `shared/db/`, `shared/send.ts` and `shared/api.ts`. `first-sync.ts` prints how long the first sync takes, `server-usage.ts` the size of each answer. For P66, list each place, with the time it takes large. For P62, use [a slow connection](trying-out.md#a-slow-connection) of 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md), and say how long nothing shows.
+- **Part 6**: read `worker/schema.ts`, `worker/synced.ts` and every query in `worker/`. Run `server-usage.ts`, `server-cpu.ts` and `limits.ts`.
+  - For P72, multiply by how often three devices send them in a day. For P73, the machine isn't Cloudflare's: see [What the numbers mean](#what-the-numbers-mean).
+  - For P76, run `EXPLAIN QUERY PLAN` as in [How a query is answered](trying-out.md#how-a-query-is-answered). For P84, only a deploy measures the startup time: list it for a person, with the size of the Worker's bundle.
+- **Part 7**: `start.ts` prints the files, and `node scripts/bundle-size.ts` their sizes alone.
+  - For P91, run `parts.ts`. For P92, take the share of each file that ran (`run`), and name what didn't run and is large. For P95, use the browser's [coverage over every screen](trying-out.md#what-no-screen-uses), and count what Tailwind's word matching adds.
+  - For P98, compare `node scripts/bundle-size.ts <tag>` with now, and name the change behind each kB.
+
 ## When something is missing
 
-- **The network**: `limits.ts` and web.dev need it. `limits.ts` says for each page whether there was no connection or the host refused. When the pages can't be read, use the limits in the table above and Cloudflare's last known ones for the free plan, read on 2026-12-25: 10 ms of CPU time for a request and for a run of the daily jobs, 100,000 requests a day, and 5 million rows read in D1 a day. Say so in the report, and list under "For a person" to look whether they still hold.
+- **The network**: `limits.ts` and web.dev need it. `limits.ts` says for each page whether there was no connection or the host refused. When the pages can't be read, use the limits in the criteria and Cloudflare's last known ones for the free plan, read on 2026-12-25: 10 ms of CPU time for a request and for a run of the daily jobs, 100,000 requests a day, and 5 million rows read in D1 a day. Say so in the report, and list under "For a person" to look whether they still hold.
 - **Chromium, or a way to run the app**: install Chromium as the [setup](../../../docs/CONTRIBUTING.md#development) says. When that doesn't help, or the app can't be run, do parts 6 and 7, which need no browser, apart from `run` and the CSS that nothing uses, and list the others as unchecked.
 - **The Worker's profiler** (`Found no profiler of the Worker`): the script reads its address from the server's `/__debug` page, which is missing while `VSCODE_INSPECTOR_OPTIONS` is set: unset it and run the script again. When it stays, an update of Cloudflare's Vite plugin may have changed the page: list P73 for a person.
 - **A real phone and a deployed Meep**: always missing. See the next section.
@@ -125,4 +138,4 @@ Read them anew in each run, since they change.
 - R2: [pricing](https://developers.cloudflare.com/r2/pricing/)
 - Svelte: [`$state.raw` and `$state`](https://svelte.dev/docs/svelte/$state)
 
-[left-out.md](left-out.md) says what the checklist leaves out and why.
+[left-out.md](left-out.md) says what the criteria leave out and why.

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { numbersOf } from "./audit/scripts/item-numbers.ts";
 
 const root = new URL("../../", import.meta.url);
 const skills = readdirSync(new URL(".agents/skills/", root), { withFileTypes: true })
@@ -43,9 +44,48 @@ it("監査の入口(audit)は、ある専門家を全部挙げている", () => 
   expect(listed.toSorted()).toEqual(specialists.toSorted());
 });
 
-describe.each(specialists)("監査の専門家 %s のチェックリスト", (skill) => {
-  const folder = new URL(`.agents/skills/${skill}/`, root);
-  const items = readFileSync(new URL("checklist.md", folder), "utf8")
+// 項目の番号の形をした、Cloudflare のものの名前
+const CLOUDFLARE = ["D1", "R2"];
+
+// 書く人もレビューも監査も読む、詳しい決まり。観点ごとに1つのファイル
+const criteria = new URL(".agents/criteria/", root);
+const viewpoints = specialists.map((skill) => skill.replace("audit-", ""));
+
+it("基準は、専門家ごとに1つずつある", () => {
+  expect(readdirSync(criteria).toSorted()).toEqual(viewpoints.map((name) => `${name}.md`));
+});
+
+// 書く人とレビューは、同じスクリプトで項目を選ぶ。どの見出しと番号を選ぶかは、groups.test.ts が確かめる
+it.each([
+  ["work-issue", "node .claude/skills/review-pr/scripts/what-to-read.ts --files "],
+  ["review-pr", "node .claude/skills/review-pr/scripts/what-to-read.ts`"],
+])("スキル %s は、基準から項目を選ぶスクリプトを動かす", (skill, command) => {
+  expect(read(skill)).toContain(command);
+});
+
+it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpoint) => {
+  expect(read(`audit-${viewpoint}`)).toContain(`](../../criteria/${viewpoint}.md)`);
+});
+
+// スキルだけにある決まりは、書く人にもレビューにも届かない。left-out.md の番号は、決まりにしなかったもの
+it("スキルの文書は、番号の付いた決まりを持たない", () => {
+  const pages = readdirSync(new URL(".agents/skills/", root), {
+    recursive: true,
+    encoding: "utf8",
+  }).filter((path) => path.endsWith(".md") && !path.endsWith("/left-out.md"));
+  const numbered = pages.flatMap((path) =>
+    readFileSync(new URL(`.agents/skills/${path}`, root), "utf8")
+      .split("\n")
+      .filter((line) => numbersOf(line.trimStart()).some((number) => !CLOUDFLARE.includes(number)))
+      .map((line) => `${path}: ${line}`),
+  );
+  expect(pages).toContain("work-issue/SKILL.md");
+  expect(numbered).toEqual([]);
+});
+
+describe.each(viewpoints)("基準 %s", (viewpoint) => {
+  const path = `${viewpoint}.md`;
+  const items = readFileSync(new URL(path, criteria), "utf8")
     .split("\n")
     .filter((line) => line.startsWith("- "))
     // 番号で始まらない行は、行のまま残し、下で落とす
@@ -57,14 +97,16 @@ describe.each(specialists)("監査の専門家 %s のチェックリスト", (sk
     expect(numbers.filter((number, i) => numbers.indexOf(number) !== i)).toEqual([]);
   });
 
-  it("スキルの文書が挙げる項目は、どれもチェックリストにある", () => {
+  it("基準と、その専門家の文書が挙げる項目は、どれも基準にある", () => {
     const own = new Set(items.flat().filter((number) => /^[A-Z]/.test(number)));
     const letters = new Set([...own].map((number) => number[0]));
-    // D1 と R2 は、Cloudflare のものの名前でもある
-    const mentioned = readdirSync(folder)
+    const folder = new URL(`.agents/skills/audit-${viewpoint}/`, root);
+    const pages = readdirSync(folder)
       .filter((name) => name.endsWith(".md"))
-      .flatMap((name) => readFileSync(new URL(name, folder), "utf8").match(/\b[A-Z]\d+\b/g) ?? [])
-      .filter((number) => letters.has(number[0] ?? "") && !["D1", "R2"].includes(number));
+      .map((name) => new URL(name, folder));
+    const mentioned = [new URL(path, criteria), ...pages]
+      .flatMap((page) => readFileSync(page, "utf8").match(/\b[A-Z]\d+\b/g) ?? [])
+      .filter((number) => letters.has(number[0] ?? "") && !CLOUDFLARE.includes(number));
     expect(mentioned.filter((number) => !own.has(number))).toEqual([]);
   });
 });

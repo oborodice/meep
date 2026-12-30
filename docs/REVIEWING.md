@@ -1,6 +1,6 @@
 # Reviewing a change
 
-Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, and the lists below. The [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill has it checked by an agent that didn't write the change, and adds the items of the audit checklists that fit the changed files.
+Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, and the lists below. The [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill has it checked by an agent that didn't write the change, and adds the items of the [criteria](#where-text-goes) that fit the changed files.
 
 ## Tests
 
@@ -81,7 +81,7 @@ For the content:
 - Nothing repeated across sections or documents; link instead.
 - Links point at the most specific heading, and they all resolve: `npx vitest run tests/markdown-links.test.ts` checks the relative ones, anchors included.
 - Every sentence tells the reader something they can act on or need to know; cut the rest.
-- A new rule has its item in the checklist of an audit, as [Auditing the whole codebase](#auditing-the-whole-codebase) asks.
+- A new rule reaches whoever writes, reviews and audits, as [Auditing the whole codebase](#auditing-the-whole-codebase) asks. Compare what it means, not its words, with the rules that stand: no test sees that two texts say the same, or that a line added to a section of a skill is a rule.
 - Text follows every rule it touches, not only [Language](CODE.md#language), [Comments](CODE.md#comments) and [Text](UI.md#text): rules about text sit in other sections too.
 
 ### Where text goes
@@ -95,9 +95,10 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it. A rule that stands in `docs/` because people need it too gets one line in AGENTS.md, with a link and without its details, when missing it does harm and no kind of change would lead an agent to it.
-- The work-issue skill: only how the agent's work proceeds; it points at `docs/` for the rules instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
-- The review-pr skill: how a review goes and, in `scripts/groups.ts`, which audit items fit which changed files. It states no rule for the change itself.
-- The audit skills: what to look for and how a finding is checked. They link to `docs/` for what the project decided; what every specialist needs, and review-pr with them, goes in `audit/common.md`, how to run and drive the app in `audit/running-the-app.md` and its scripts, and what one specialist needs in its own folder.
+- The criteria ([`.agents/criteria/`](../.agents/criteria/), a file for each viewpoint): the detailed rules that a developer doesn't need, as numbered items that only agents read, whether they write, review or audit. An item says what has to hold, and links to `docs/` for what stands there. How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit; where an item is easier to follow with what to try beside it, that stays.
+- The work-issue skill: only how the agent's work proceeds; it points at `docs/` and has the script pick the items of the criteria for the rules, instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
+- The review-pr skill: how a review goes and, in `scripts/groups.ts`, which items of the criteria fit which files, for whoever writes a change too. It states no rule for the change itself.
+- The audit skills: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own; what every specialist needs, and review-pr with them, goes in `audit/common.md`, how to run and drive the app in `audit/running-the-app.md` and its scripts, and what one specialist needs in its own folder, `left-out.md` included: it accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give. They stand on their own: point only at files in the repository.
 - The records of the work (commit messages, pull request bodies, issues and their comments): as [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues) describes.
 
@@ -105,15 +106,15 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 A pull request needs a smoke test when it mainly changes how agents work:
 
-- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill or its scripts, or AGENTS.md
+- the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill or its scripts, the [criteria](#where-text-goes) when more changes than a new or reworded item, or AGENTS.md
 - a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks, review, commit or write an issue
 
 Other changes to `docs/` need none: what the app does, a fact about the code, or a rule or step for only one part of the app or one kind of code, such as touch sizes or redrawing the icons. A pull request that changes only the repository's `scripts/` needs none either: those scripts have tests of their own, and the steps that call them stay the same.
 
 Before merging, the maintainer, or an agent session working with them, tries the change:
 
-- For an audit skill, run `audit` with `dry-run` on a viewpoint that passes through the changed text. When only a script and the lines that describe it changed, running that script on the real app or code is enough.
-- For review-pr, run it on a change with mistakes put in on purpose, some against the lists above and some that only an audit item names, and on one without. Its own worktree holds the reviewed change, not `origin/main`; the rest below applies as it stands.
+- For an audit skill or the criteria, run `audit` with `dry-run` on a viewpoint that passes through the changed text. When only a script and the lines that describe it changed, running that script on the real app or code is enough.
+- For review-pr, run it on a change with mistakes put in on purpose, some against the lists above and some that only an item of the criteria names, and on one without. Its own worktree holds the reviewed change, not `origin/main`; the rest below applies as it stands.
 - For a rule on the session that talks with the maintainer, such as who writes a change, when work starts or what approves a merge, give new sessions the situations that the rule is about, one message of the maintainer's at a time, in one of two ways:
   - On paper: the session only answers what it would do and where it would wait. No command runs, so check its answers.
   - In a [throwaway copy](../.agents/skills/audit-bugs/SKILL.md#scripts-in-a-throwaway-copy) made from the pull request's worktree, with a stand-in for `gh`: the session can go on without reaching GitHub, even through `publish.ts`, which there pushes to a local folder. The copy's `main` is the pull request's commit, so the session reads everything in the copy.
@@ -129,7 +130,9 @@ In each:
 
 The reviews above keep each change to the rules, and still miss things. The [`audit`](../.agents/skills/audit/SKILL.md) skill looks for those in the whole codebase. Apart from the dry run of a [smoke test](#smoke-testing-how-agents-work), only a person starts it: from time to time, without a fixed schedule, and above all after a release with large changes.
 
-Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So whatever the lists above and the rules in `docs/` ask of a change, a viewpoint's checklist asks of the code and text that stand. A new rule gets its item, or a place in one, in the same pull request. A viewpoint's `left-out.md` may leave a rule out for one of these reasons only:
+Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So all three share the same rules, and a rule that only some of them have is a defect. It stands once: in `docs/` when a developer needs it, else in the [criteria](#where-text-goes). Whoever writes or reviews a change reads the items that [`groups.ts`](../.agents/skills/review-pr/scripts/groups.ts) picks for its files, and an audit goes through all of them. `groups.ts` leaves an item to the audits only with the reason beside it: a change can't show it, or a list or rule that it names asks the same of every change.
+
+Whatever the lists above and the rules in `docs/` ask of a change, the criteria of a viewpoint ask of the code and text that stand. A new rule in `docs/` gets its item, or a place in one, in the same pull request. A viewpoint's `left-out.md` may leave a rule out for one of these reasons only:
 
 - A check or a test settles it on every change.
 - Another viewpoint asks it, in an item that `left-out.md` names.
@@ -138,4 +141,4 @@ Writing a change, reviewing it and auditing the codebase look at the same things
 
 That breaking a rule costs little is no such reason: it makes the finding a low one.
 
-An audit misses things too, so one that finds nothing doesn't show that nothing is there, and no run is the last. When a bug turns up that an audit should have found, add an item for it to the checklist of the specialist whose viewpoint covers it, with a number that no item has had: old records name those that are gone. If a review could have caught it, see that [`groups.ts`](../.agents/skills/review-pr/scripts/groups.ts) names the item's heading for such a change, and its number where numbers are listed.
+An audit misses things too, so one that finds nothing doesn't show that nothing is there, and no run is the last. When a bug turns up that a rule would have prevented, add the rule where all three read it: in `docs/`, or as an item in the criteria of the viewpoint that covers it, with a number that no item has had, since old records name those that are gone. Then see that `groups.ts` picks the item for such a change.

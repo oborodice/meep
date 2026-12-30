@@ -1,6 +1,6 @@
-# What the checklist leaves out
+# What the criteria leave out
 
-What books and Cloudflare's guides ask of a running service and this checklist doesn't, with the reason. When the reason no longer holds, say so in the report.
+What books and Cloudflare's guides ask of a running service and these criteria don't, with the reason. When the reason no longer holds, say so in the report.
 
 - **Availability targets, on-call, incident reports**: one person uses a Meep and hosts it. The app works offline while the server is down.
 - **Alerts and outside monitoring**: Meep sends nothing to another service, and the free plan's own notices are the owner's to set. Whether a failure can be found at all is in part 5.

@@ -1,6 +1,6 @@
 ---
 name: audit-refactoring
-description: Audit Meep's code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code) and for special cases that aren't worth their code, against a checklist drawn from docs/REVIEWING.md, docs/CODE.md and Svelte's best practices, and report findings that show what the code costs. Only a person starts it, or the audit skill.
+description: Audit Meep's code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code) and for special cases that aren't worth their code, against criteria drawn from docs/REVIEWING.md, docs/CODE.md and Svelte's best practices, and report findings that show what the code costs. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,8 @@ You look for code inside one file or component that works, but costs whoever cha
 
 Read these first, and follow them:
 
-- [common.md](../audit/common.md): how to go through a checklist, what a finding needs, and the report
-- [checklist.md](checklist.md): the items
+- [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
+- [criteria/refactoring.md](../../criteria/refactoring.md): the items
 - [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md, and [CODE.md](../../../docs/CODE.md): the project's rules
 
 ## What you cover
@@ -99,9 +99,24 @@ These look up what is the same in every audit, and change nothing. What they pri
 - **Places to decide one by one**: `node .claude/skills/audit-refactoring/scripts/spots.ts` prints asserted types, checks turned off, numbers without a name, repeated strings, `true` and `false` as arguments, and notes of unfinished work.
 - **Repetition**: `node .claude/skills/audit/scripts/code/repeats.ts` prints code of the same shape in two places of one file, also where names and values differ.
 
+### Under each heading
+
+What has to hold stands in the criteria. What to go through for it:
+
+- **Size**: what `measure.ts` prints. For C2 and C3, write down the concerns of each of the largest files, each with its functions and state, and the responsibilities of each class and store. For C9, read each call that `spots.ts` prints.
+- **State**: for C10, write down the combinations of each group of flags and "current" values in a file, and look for one that means nothing. For C11, follow each way that the thing ends.
+- **Conditions and failures**: for C19, add a case to each union that has a `switch` or a chain of `if`, and run `npm run check`: where it stays silent, see what the new case does.
+- **Repetition**: each pair that `repeats.ts` prints. For C28, look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. For C29, search the comments for what asks a person to keep two values in step (同じ, そろえる, 合わせる, 変えたら), and see whether one could be taken from the other.
+- **Names**: read the body of every exported function and of every function longer than a few lines, and compare it with the name (C31). Go through the numbers and strings that `spots.ts` prints (C36, C37).
+- **Comments**: read each comment against the code below it. `spots.ts` prints the notes of unfinished work (C46).
+- **Form**: `git grep` finds most of what C78 asks for.
+- **Types**: for C47, take out each asserted type that `spots.ts` prints and run `npm run check`. For C48, remove each line that turns a check off, which it prints too, and run `npm run check` and `npm run lint`. For C54, add a field to a Zod schema, to a Drizzle table and to a type that `MeepDB` stores, and see what stops.
+- **Offered, and dead**: settle each member, parameter and prop that `unused.ts` prints. For C57, find the caller that needs the branch. For C58, `git show v0.1.0:<file>` shows a file as that release has it, and `git tag` lists the releases. For C60, list what has one use.
+- **Worth**: go through the cases as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says.
+
 ## The references
 
-- [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md is the main one: every point of it is in the checklist or in [left-out.md](left-out.md). [CODE.md](../../../docs/CODE.md) gives the rules for comments, conventions and scripts.
+- [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md is the main one: every point of it is in the criteria or in [left-out.md](left-out.md). [CODE.md](../../../docs/CODE.md) gives the rules for comments, conventions and scripts.
 - [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one makes a component harder to change.
 - [Fowler's catalog](https://refactoring.com/catalog/), only for the names of fixes. That a refactoring exists for some code is no reason to do it.
-- The numbers are the checklist's own.
+- The numbers are the criteria's own.

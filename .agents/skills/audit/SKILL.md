@@ -55,7 +55,7 @@ Add nothing about past issues, past audits or what was decided on purpose: an ag
 
 Go through the reports first:
 
-- Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the checklist that have no line in the report: have the specialist add them.
+- Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the criteria that have no line in the report: have the specialist add them.
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem, and one under "Items" when it names a problem that no finding holds. It belongs to the viewpoint that it names; when it names none or that one has no skill, to the viewpoint of the specialist who wrote it.
 - Merge findings with the same cause, not those that only share a fix or that their viewpoint's SKILL.md keeps apart, as `audit-tests` does with each guard. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
@@ -70,7 +70,7 @@ How to run the app and try a proposal: <absolute path>/audit/running-the-app.md.
 Read in <absolute path>/audit-<viewpoint>/SKILL.md, the skill of each viewpoint that a finding names: what it asks of a finding, and what it says about severity and about trying or running things, with the bounds it sets.
 
 Try to refute each finding; don't take its steps or its reasoning for granted. The scripts and files that its finder wrote are left out on purpose, so one you can't find may be theirs: reproduce it in your own way, look for whatever elsewhere in the code or the platform prevents it, and ask whether the harm is as large as stated. Try the proposal against the finding's own cases too and, when it has several parts, each part alone.
-Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds, and for which cases it doesn't; the severity (for several viewpoints, by each), and whether it is private, as you judge them; and for a finding that names no item, the one of its viewpoint's checklist that it breaks, if there is one. Add what its finder missed: another place, a larger harm. A new problem goes at the end, with the viewpoint it belongs to, in the form that common.md gives a finding under "The report".
+Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds, and for which cases it doesn't; the severity (for several viewpoints, by each), and whether it is private, as you judge them; and for a finding that names no item, the one of its viewpoint's criteria that it breaks, if there is one. Add what its finder missed: another place, a larger harm. A new problem goes at the end, with the viewpoint it belongs to, in the form that common.md gives a finding under "The report".
 ```
 
 When an answer overlooks a rule in `docs/` that bears on the finding, send that agent the rule and let it judge again, instead of deciding yourself.

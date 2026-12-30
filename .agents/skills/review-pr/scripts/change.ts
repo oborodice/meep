@@ -1,4 +1,6 @@
-// レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む
+// レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む。
+// これから書く変更なら、変えるつもりのファイルを、今の中身から読む(expectedFiles)
+import { isAbsolute, normalize } from "node:path";
 import { failureText } from "../../../../scripts/failure.ts";
 import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { forkPoint } from "../../../../scripts/fork-point.ts";
@@ -22,8 +24,9 @@ interface Change {
 
 export interface ChangedFile {
   path: string;
-  // 足した行と消した行。コメントだけの行は入らない
-  lines: string[];
+  // 足した行と消した行。まだ変えていないファイルなら、今ある全部の行(expectedFiles)。コメントだけの行は入らない。
+  // どんな行になるか分からなければ、undefined
+  lines?: string[];
 }
 
 // GitHub の答えのうち、ここで使うところ
@@ -149,6 +152,24 @@ export function changedFiles(shell: Shell, commits: Commits): ChangedFile[] {
   });
 }
 
+// これから変えるつもりのファイル。どの行が変わるかはまだ分からないため、今ある行の全部を、変わる行とみなす。
+// これで選ぶ項目は、変えた後の差分で選ぶものの 99%(マージ済みの PR の新しいほうから60)を含む
+export function expectedFiles(readFile: ReadFile, paths: string[]): ChangedFile[] {
+  return paths.map((path) => {
+    // 場所の合わない道のりは、どの項目も黙って呼び出さない
+    if (isAbsolute(path) || normalize(path) !== path || path.startsWith("..")) {
+      throw new Error(`write ${path} as git does, from the repository's root`);
+    }
+    try {
+      const lines = readFile(path).split("\n");
+      return { path, lines: lines.filter((line) => !isCommentLine(path, line)) };
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return { path };
+      throw error;
+    }
+  });
+}
+
 // 変わったコード(テストを除く)の、変更の前と後の中身
 export function changedCode(
   shell: Shell,
@@ -176,7 +197,7 @@ export function foldersAround(
 }
 
 // レビューする人が読む差分の文字数。道具が書いたファイルは、読むものに数えない。
-// openapi.yml も道具が書くが、監査の項目が読むので数える
+// openapi.yml も道具が書くが、基準の項目が読むので数える
 export function diffSize(shell: Shell, commits: Commits): number {
   const generated = [":(top,exclude)package-lock.json", ":(top,exclude)migrations/meta"];
   // 名前を変えただけのファイルは、見出しだけになるように数える
