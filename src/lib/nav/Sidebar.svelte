@@ -30,14 +30,17 @@
 
   // どの行(li)にも付ける。キーボードで選んだ所・名前を書いている入力欄のある行を、上の行の知らせ(長すぎる名前。CategoryNameInput.svelte)より
   // 手前に出し、下が透けないように塗る(知らせに隠れると、どこを選んでいるか・何を打っているかが見えないため)
-  const FOCUSED_ON_TOP = "has-focus-visible:z-20 has-focus-visible:bg-base-100";
+  const FOCUSED_ON_TOP = [
+    "has-focus-visible:z-20 has-focus-visible:bg-base-100",
+    "focus-visible:z-20 focus-visible:bg-base-100",
+  ].join(" ");
 
   // 画面を選んだ後に呼ぶ(狭い画面で、引き出したサイドバーを閉じるため)
   let { onnavigate }: { onnavigate: () => void } = $props();
 
   // 新しいカテゴリの名前を入力しているか
   let adding = $state(false);
-  // 名前を変えているカテゴリの ID(その行が、名前の入力欄に変わる)。長すぎる名前の入力欄は、離れても残るため、
+  // 名前を変えているカテゴリの ID(その行が、名前の入力欄に変わる)。長すぎる名前・画面が変わって離れた名前の入力欄は残るため、
   // ほかの行の名前も変え始めると、2つ以上になる(1つだけにすると、残した入力欄が書いた名前ごと消える)
   const renaming = new SvelteSet<string>();
   let nav: HTMLElement | undefined;
@@ -75,18 +78,24 @@
     return focusableOutdatedNotice() ?? linkTo(route.current)();
   }
 
-  // 選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら(ここで消した・ほかの端末・タブで消された)、
-  // 隣の行(次、なければ前)、なければ「全てのメモ」を選ぶ。
-  // 名前の入力欄が残っている行(長すぎる名前)は、選ぶリンクがないため、飛ばしてその先の行にする
+  // ここで最後に消したカテゴリの ID
+  let removedHere: string | undefined;
+  // 選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら、
+  // 隣の行(次、なければ前)、なければ「全てのメモ」を選ぶ。ここで消したなら、行のリンクを選ぶ。
+  // ほかの端末・タブで消されたなら、リンクではなく、行(li)そのものを選ぶ。気付かずに打った Enter で、隣のカテゴリを開かないように。
+  // 名前の入力欄が残っている行(長すぎる名前・画面が変わって離れた名前。CategoryNameInput.svelte)は、選ぶリンクがないため、飛ばしてその先の行にする
   $effect.pre(() => {
     const ids = categories.ids;
+    const focused = document.activeElement?.closest<HTMLElement>("li[data-category]");
+    const here = focused?.dataset.category === removedHere;
+    const linkOrRow = (link: HTMLElement | null | undefined) => (here ? link : link?.closest("li"));
     refocusRemovedRow(
       [...(nav?.querySelectorAll<HTMLElement>("li[data-category]") ?? [])].filter(
         (row) => row.querySelector("a") || row.contains(document.activeElement),
       ),
       (row) => ids.has(row.dataset.category ?? ""),
-      (row) => row.querySelector("a"),
-      linkTo(ALL),
+      (row) => linkOrRow(row.querySelector("a")),
+      () => linkOrRow(linkTo(ALL)()),
     );
   });
 
@@ -112,7 +121,12 @@
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
-  <li class={["group relative", FOCUSED_ON_TOP]} data-category={category?.id}>
+  <!-- tabindex="-1": ほかで消されたカテゴリの隣として、アプリが選ぶため(上の removedHere)。Tab では止まらない -->
+  <li
+    class={["group relative rounded-field", FOCUSED_ON_TOP]}
+    tabindex="-1"
+    data-category={category?.id}
+  >
     {#if category && renaming.has(category.id)}
       <CategoryNameInput
         initial={category.name}
@@ -137,7 +151,7 @@
              ときと押したときの背景・指の形のカーソルを付ける。どちらかのボタンに乗せると、2つを包む背景まで出たため、
              余白と背景を消し、カーソルも戻す(色・カーソルは、中のボタンが自分で出す)。
              画面が古い間は、2つのボタンを止める(App.svelte の書く欄・カードと同じ理由)。行を選んで移るのは止めない。
-             名前を変えている途中の入力欄は止めない(止めると入力欄から離れた扱いになり、書いた名前を保存して閉じるだけのため) -->
+             名前を変えている途中の入力欄は止めない(止めると選択がページの頭に落ち、続きを書けないため) -->
         <div
           class={[
             "absolute top-1/2 right-1 -translate-y-1/2 cursor-auto bg-transparent p-0",
@@ -146,7 +160,11 @@
           ]}
           inert={syncStatus.outdated}
         >
-          <CategoryActions {category} onrename={() => renaming.add(category.id)} />
+          <CategoryActions
+            {category}
+            onrename={() => renaming.add(category.id)}
+            onremove={() => (removedHere = category.id)}
+          />
         </div>
       {/if}
     {/if}
@@ -181,8 +199,7 @@
     {#each categories.list as category (category.id)}
       {@render item(categoryRoute(category.id), category.name, category)}
     {/each}
-    <!-- カテゴリを足すのも、画面が古い間は止める。ただし、名前を書いている途中の入力欄は止めない(名前の変更と同じ理由。
-         止めると入力欄から離れた扱いになり、書きかけの名前でカテゴリを足してしまうため)。
+    <!-- カテゴリを足すのも、画面が古い間は止める。ただし、名前を書いている途中の入力欄は止めない(名前の変更と同じ理由)。
          文字は、ほかの行と同じ14px(押せる所のため、小さくしない)。
          色は控えめな文字と同じ70%(60%では、マウスを乗せた・選んだときの背景の上で比が4.4しかなかった) -->
     <li class={FOCUSED_ON_TOP} inert={syncStatus.outdated && !adding}>

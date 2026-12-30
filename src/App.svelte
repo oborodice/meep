@@ -24,6 +24,7 @@
   import { lastInputWasPointer } from "./lib/focus/input-modality";
   import { bodyOrRow } from "./lib/memos/card-list-focus";
   import { ignoreHeldEnter } from "./lib/held-enter";
+  import { ignoreHeldEscape } from "./lib/held-escape";
   import { categories } from "./lib/categories/categories.svelte";
   import { untrack } from "svelte";
   import { APP_NAME } from "./lib/app-name";
@@ -31,6 +32,7 @@
 
   $effect(ignoreStrayPresses);
   $effect(ignoreHeldEnter);
+  $effect(ignoreHeldEscape);
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
@@ -44,13 +46,22 @@
   // 書く欄を作り直す前に決める(作り直した書く欄が、できたときに読むため)。ページの頭にも、並べる前に戻す。
   // 前に見ていた所から見せるときも選ばない(composerFocus)
   let focusForm = $state(true);
-  // 書く欄が画面の外にあると、読み進めるキー(スペース・矢印等)が書く欄に入り、ページの頭まで戻ってしまうため
-  const composerFocus = () => focusForm && !placeToRestore();
+  // 開いた・画面を移ったときに選んでいた所(マウスで押したリンク等)
+  let focusedOnOpen = document.activeElement;
+  // その後、ほかの所を選んだか。ページの頭と、アプリが選ぶ見出し(サインインした後等)は、まだ選んでいないとみなす
+  function focusMoved(): boolean {
+    const active = document.activeElement;
+    return active !== focusedOnOpen && active !== document.body && !active?.matches("h1");
+  }
+  // 書く欄が画面の外にあると、読み進めるキー(スペース・矢印等)が書く欄に入り、ページの頭まで戻ってしまうため。
+  // 書く欄が遅れてできる間に(開いたカテゴリが、サーバから届くのを待つ間)、利用者がほかの所を選んでいたら、奪わない
+  const composerFocus = () => focusForm && !placeToRestore() && !focusMoved();
   let shown = route.current;
   $effect.pre(() => {
     if (route.is(shown)) return;
     startScreen();
     focusHeadingIfContentLost();
+    focusedOnOpen = document.activeElement;
     const left = shown;
     shown = route.current;
     focusForm = lastInputWasPointer() && !(left.kind === "category" && !categories.get(left.id));

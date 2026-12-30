@@ -52,12 +52,12 @@ export function focusHeadingIfContentLost(): void {
   if (document.querySelector("main")?.contains(document.activeElement)) void focusIfLost();
 }
 
-// 選んでいる所を含む行が、消える(keep でない)なら、消えた後に、残る隣の行(次、なければ前)の中の所(pick)を選ぶ。
+// 選んでいる所を含む行が、消える(keep でない)なら、消えた後に、残る隣の行(次、なければ前)か、その中の所(pick)を選ぶ。
 // 隣がなければ、fallback(書き換えた後に探す)。書き換える前に呼ぶ($effect.pre)。選んでいる所が行の中になければ、何もしない
 export function refocusRemovedRow(
   rows: readonly HTMLElement[],
   keep: (row: HTMLElement) => boolean,
-  pick: (row: HTMLElement) => HTMLElement | null,
+  pick: (row: HTMLElement) => HTMLElement | null | undefined,
   fallback: () => HTMLElement | null | undefined = () => null,
 ): void {
   const i = rows.findIndex((row) => row.contains(document.activeElement));

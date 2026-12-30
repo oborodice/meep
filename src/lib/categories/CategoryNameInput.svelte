@@ -2,6 +2,7 @@
   import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
   import { isBlank, isOverLimit } from "#shared/text";
   import { isImeKey } from "../ime";
+  import { dialogOpen } from "../ui/open-dialogs";
   import TooLongAlert, { tooLongInput } from "../ui/TooLongAlert.svelte";
   import { normalizeCategoryName } from "./category-name";
 
@@ -46,10 +47,42 @@
     }
   }
 
+  // 隠れているか。checkVisibility のない古い Safari(17.4 より前)では、見えているとみなす。
+  // checkVisibilityCSS は visibilityProperty の古い名前(新しい名前は、Chrome 120 が知らず、隠れても見えているとみなすため)
+  function isHidden(input: HTMLInputElement): boolean {
+    return !!input.checkVisibility && !input.checkVisibility({ checkVisibilityCSS: true });
+  }
+
+  // サイドバーを横に並べる広い画面か(境目は AppShell.svelte と同じ)
+  const wide = matchMedia("(min-width: 48rem)");
+  // 最後に欄が見えていたとき、広い画面だったか。今と違えば、境目をまたいで隠れたと分かる。
+  // 境目をまたいだ知らせ(change)だけでは決めない。動きを減らす設定では、選択が外れるのが、知らせより先のことがあるため
+  let wideWhenShown = wide.matches;
+  // 境目をまたいでも、2回描画した後にまだ見えていれば、覚え直す(サイドバーごと隠れるなら、それまでに隠れるため)。
+  // 隠れたら、また選ぶまで覚え直さない(選択が外れるのは、端末が忙しいと、もっと後になるため)
+  function watchCrossing(input: HTMLInputElement) {
+    const rememberIfShown = () => {
+      if (!isHidden(input)) wideWhenShown = wide.matches;
+    };
+    const onchange = () => requestAnimationFrame(() => requestAnimationFrame(rememberIfShown));
+    wide.addEventListener("change", onchange);
+    return () => wide.removeEventListener("change", onchange);
+  }
+
+  // 画面が変わって離れたか: サインイン画面に替わって止まった(inert)・確かめの画面が開いた・
+  // 窓の幅や向きが変わり、サイドバーごと隠れた(ほかのときに隠れたなら、利用者がサイドバーを閉じたため、離れたとみなす)。
+  // 逆に、押した・Tab を使ったかでは決めない。iPhone のキーボードの「完了」や、読み上げソフトで離れると、どちらも来ないため。
+  function takenAway(input: HTMLInputElement): boolean {
+    if (input.closest("[inert]") || dialogOpen()) return true;
+    return wide.matches !== wideWhenShown && isHidden(input);
+  }
+
   // ほかのアプリ・タブに移って離れたときは、終えずに入力欄を残す(戻るとブラウザがこの入力欄を選び直し、続きを書けるように。
   // 終えると、書きかけの名前で足したり変えたりし、入力欄も消えるため)
-  function onblur() {
+  // 利用者が離れたのではなく、画面が変わって離れたときも、同じく残す(書きかけの名前が、全ての端末に届かないように)
+  function onblur(e: FocusEvent & { currentTarget: HTMLInputElement }) {
     if (!document.hasFocus() || document.visibilityState === "hidden") return;
+    if (takenAway(e.currentTarget)) return;
     finish(false, false);
   }
 
@@ -75,8 +108,10 @@
   {...tooLongInput(normalized, MAX_CATEGORY_NAME_LENGTH, tooLongId)}
   bind:value={name}
   {onkeydown}
+  onfocus={() => (wideWhenShown = wide.matches)}
   {onblur}
   {@attach focusOnMount}
+  {@attach watchCrossing}
 />
 <!-- 長すぎるときの知らせ。下の行に重ねて出す(下の行を動かすと、直して消えたときや、下の行を押そうとしたときに、押す所がずれるため)。
      押しは下の行へ通す。枠・背景・角の丸み・影は、アイコンの吹き出し(tooltip.ts)とそろえる。

@@ -15,7 +15,12 @@
   // サイドバーのカテゴリの行の右端に置く、名前の変更と削除のボタン。
   // 名前の変更は、行がその場で入力欄に変わる(onrename で行に頼む)。削除は、中のメモがゴミ箱に移る大きな操作のため、確かめの画面で行う
   // 押したボタンは行ごと消えるため、次に選ぶ行は、サイドバー(Sidebar.svelte)が消えたのを見て決める
-  let { category, onrename }: { category: Category; onrename: () => void } = $props();
+  // (ほかで消されたのと見分けられるよう、ここで消す前に onremove で知らせる)
+  let {
+    category,
+    onrename,
+    onremove,
+  }: { category: Category; onrename: () => void; onremove: () => void } = $props();
 
   let removeDialog: ConfirmDialog;
   // 消すと、ゴミ箱に移るメモの数(確かめの画面を開いたときに数える)
@@ -30,6 +35,7 @@
   // ほかのカテゴリを消したときは、今の画面のまま
   function remove() {
     const viewing = route.is(categoryRoute(category.id));
+    onremove();
     categories.remove(category.id);
     if (viewing) route.replace(ALL);
     // 選び直す隣の行・見出しだけでは、消えたか読み上げでは分からないため

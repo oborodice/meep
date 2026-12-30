@@ -62,6 +62,11 @@ function icon(button: Locator): Element {
   return button.element().querySelector("svg")!;
 }
 
+// リンクではなく、それを包む行(li)が選ばれるのを待つ
+async function expectRowFocused(link: Locator) {
+  await expect.poll(() => document.activeElement).toBe(link.element().closest("li"));
+}
+
 // 見えているか(ボタンは、出さない間も押せる場所に置き、包む要素ごと透明にしている)。
 // 透明さは子に受け継がれた値として出ないため、ボタンから上へたどって掛け合わせる
 function isShown(name: string): boolean {
@@ -318,24 +323,80 @@ describe("選んでいる行のカテゴリが、ほかの端末・タブで消�
   const removeShopping = () => (fakeCategories.list = [category("c2", "仕事")]);
   const work = page.getByRole("link", { name: "仕事" });
 
-  it("リンクなら、消したときと同じく、隣のカテゴリの行を選ぶ", async () => {
+  const removeButton = page.getByRole("button", { name: "「買い物」を削除" });
+
+  it.each([
+    ["リンク", async () => (shopping.element() as HTMLElement).focus()],
+    ["削除のボタン", async () => (removeButton.element() as HTMLElement).focus()],
+    [
+      "名前の入力欄",
+      async () => {
+        await userEvent.click(actionsOf("買い物"), { force: true });
+        await expect.element(nameInput).toHaveFocus();
+        await userEvent.keyboard("食べ物");
+      },
+    ],
+    [
+      "削除の確かめの画面",
+      async () => {
+        await userEvent.click(removeButton, { force: true });
+        await expect.element(page.getByRole("dialog")).toBeVisible();
+      },
+    ],
+  ])(
+    "%sなら、リンクではなく、隣の行そのものを選ぶ(気付かずに打った Enter で、隣のカテゴリを開かないように)",
+    async (_, focus) => {
+      await render(Sidebar, { onnavigate: () => {} });
+      await focus();
+      removeShopping();
+      await expectRowFocused(work);
+      await userEvent.keyboard("{Enter}");
+      expect(fakeRoute.go).not.toHaveBeenCalled();
+      // Tab なら、その行のリンクから続けられる
+      await userEvent.tab();
+      await expect.element(work).toHaveFocus();
+    },
+  );
+
+  it("ほかにカテゴリがなければ、「全てのメモ」の行を選ぶ", async () => {
+    fakeCategories.list = [category("c1", "買い物")];
     await render(Sidebar, { onnavigate: () => {} });
     (shopping.element() as HTMLElement).focus();
-    removeShopping();
-    await expect.element(work).toHaveFocus();
+    fakeCategories.list = [];
+    await expectRowFocused(all);
   });
 
-  it("名前の入力欄・削除の確かめの画面でも、隣を選ぶ(行と一緒に消えるため)", async () => {
+  it("前にここでほかのカテゴリを消していても、行を選ぶ", async () => {
+    fakeCategories.remove.mockImplementation((id: string) => {
+      fakeCategories.list = fakeCategories.list.filter((item) => item.id !== id);
+    });
     await render(Sidebar, { onnavigate: () => {} });
-    await userEvent.click(actionsOf("買い物"), { force: true });
-    await expect.element(nameInput).toHaveFocus();
-    removeShopping();
+    await userEvent.click(removeButton, { force: true });
+    await page.getByRole("dialog").getByRole("button", { name: "削除" }).click();
     await expect.element(work).toHaveFocus();
-    fakeCategories.list = [category("c1", "買い物"), category("c2", "仕事")];
-    await userEvent.click(page.getByRole("button", { name: "「仕事」を削除" }), { force: true });
-    await expect.element(page.getByRole("dialog")).toBeVisible();
-    fakeCategories.list = [category("c1", "買い物")];
+    fakeCategories.list = [];
+    await expectRowFocused(all);
+  });
+
+  it("キーボードを使っていたら、選んだ行に、リンクと同じ所に線を出す", async () => {
+    await render(Sidebar, { onnavigate: () => {} });
+    const lineOf = (element: Element) => {
+      const { outlineStyle, outlineWidth, outlineOffset, outlineColor, borderRadius } =
+        getComputedStyle(element);
+      return { outlineStyle, outlineWidth, outlineOffset, outlineColor, borderRadius };
+    };
+    await userEvent.tab();
+    await userEvent.tab();
     await expect.element(shopping).toHaveFocus();
+    const before = lineOf(shopping.element());
+    expect(before.outlineStyle).toBe("solid");
+    removeShopping();
+    await expectRowFocused(work);
+    const row = work.element().closest("li")!;
+    expect(lineOf(row)).toEqual(before);
+    expect(row.getBoundingClientRect().toJSON()).toEqual(
+      work.element().getBoundingClientRect().toJSON(),
+    );
   });
 
   it("ほかの行を選んでいたら、そのまま", async () => {
@@ -545,6 +606,22 @@ describe("長すぎる名前を書いているとき(終えないことは Categ
     expect(isInFront(bubble(), centerOf(bubble()))).toBe(true);
   });
 
+  it("知らせの下の行を、ほかで消されたカテゴリの隣として選んだときも、その行を知らせより手前に出す", async () => {
+    const rest = [category("c1", "買い物"), category("c3", "旅行")];
+    fakeCategories.list = [rest[0], category("c2", "仕事"), rest[1]];
+    await render(Sidebar, { onnavigate: () => {} });
+    await renameTooLong();
+    await userEvent.tab();
+    await expect.element(work).toHaveFocus();
+    fakeCategories.list = rest;
+    const travel = page.getByRole("link", { name: "旅行" });
+    await expectRowFocused(travel);
+    const row = travel.element().closest("li")!;
+    expect(isInFront(row, centerOf(row))).toBe(true);
+    // 下が透けない
+    expect(getComputedStyle(row).backgroundColor).toBe(cssColor("var(--color-base-100)"));
+  });
+
   it("画面の下の端にある行を名前の入力欄に変えても、知らせが画面に入る", async () => {
     fakeCategories.list = Array.from({ length: 60 }, (_, i) => category(`c${i}`, `カテゴリ${i}`));
     await render(Sidebar, { onnavigate: () => {} });
@@ -596,7 +673,7 @@ describe("長すぎる名前を書いているとき(終えないことは Categ
     await render(Sidebar, { onnavigate: () => {} });
     await renameTooLong();
     fakeCategories.list = [category("c2", "仕事")];
-    await expect.element(work).toHaveFocus();
+    await expectRowFocused(work);
     await expect.element(nameInput).not.toBeInTheDocument();
     expect(fakeCategories.rename).not.toHaveBeenCalled();
   });
@@ -608,7 +685,7 @@ describe("長すぎる名前を書いているとき(終えないことは Categ
     await renameTooLong();
     (page.getByRole("link", { name: "本" }).element() as HTMLElement).focus();
     fakeCategories.list = rest;
-    await expect.element(work).toHaveFocus();
+    await expectRowFocused(work);
     await expect.element(nameInput).toHaveValue(TOO_LONG);
   });
 });
@@ -997,7 +1074,7 @@ describe("画面が古いとき", () => {
     expect(isInert(trash.element())).toBe(false);
   });
 
-  it("名前を変えている途中の入力欄は止めない(止めると、離れた扱いになって閉じるだけのため)", async () => {
+  it("名前を変えている途中の入力欄は止めない(止めると選択が落ち、続きを書けないため)", async () => {
     fakeCategories.list = [category("c1", "買い物")];
     await render(Sidebar, { onnavigate: () => {} });
     await actionsOf("買い物").click();
@@ -1008,7 +1085,7 @@ describe("画面が古いとき", () => {
     expect(isInert(nameInput.element())).toBe(false);
   });
 
-  it("足すカテゴリの名前を書いている途中の入力欄も止めない(止めると、離れた扱いになって、書きかけの名前で足すため)", async () => {
+  it("足すカテゴリの名前を書いている途中の入力欄も止めない(止めると選択が落ち、続きを書けないため)", async () => {
     fakeCategories.list = [category("c1", "買い物")];
     await render(Sidebar, { onnavigate: () => {} });
     await addButton.click();
