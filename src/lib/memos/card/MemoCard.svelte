@@ -24,6 +24,7 @@
   import { findById } from "../../by-id";
   import { focusCardRow, rememberNeighbor } from "../card-list-focus";
   import { focusUndoRemove } from "../undo-offer/UndoRemoveImages.svelte";
+  import { afterPress } from "../../focus/after-press";
   import { keepFocus } from "../../focus/keep-focus";
   import { EditHistory } from "../edit-history.svelte";
   import EditHistoryButtons, { announceStep } from "../EditHistoryButtons.svelte";
@@ -233,7 +234,8 @@
           bubble.update();
         }}
         onblur={(e) => {
-          memos.blurBody(memo.id);
+          // 選んでいる間に届いた本文が出て、カードの高さが変わるため、ほかの所を押して離れたなら、押し終えるまで待つ
+          afterPress(() => memos.blurBody(memoId));
           bubble.hideUnlessTo(e.relatedTarget);
         }}
         onkeydown={bubble.closeOnEscape}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
   import { isBlank, isOverLimit } from "#shared/text";
+  import { afterPress } from "../focus/after-press";
   import { isImeKey } from "../ime";
   import { dialogOpen } from "../ui/open-dialogs";
   import TooLongAlert, { tooLongInput } from "../ui/TooLongAlert.svelte";
@@ -79,11 +80,12 @@
 
   // ほかのアプリ・タブに移って離れたときは、終えずに入力欄を残す(戻るとブラウザがこの入力欄を選び直し、続きを書けるように。
   // 終えると、書きかけの名前で足したり変えたりし、入力欄も消えるため)
-  // 利用者が離れたのではなく、画面が変わって離れたときも、同じく残す(書きかけの名前が、全ての端末に届かないように)
+  // 利用者が離れたのではなく、画面が変わって離れたときも、同じく残す(書きかけの名前が、全ての端末に届かないように)。
+  // ほかの所を押して離れたなら、押し終えてから終える(足した名前の行が並びに入って、押した下の行がずれるため。after-press.ts)
   function onblur(e: FocusEvent & { currentTarget: HTMLInputElement }) {
     if (!document.hasFocus() || document.visibilityState === "hidden") return;
     if (takenAway(e.currentTarget)) return;
-    finish(false, false);
+    afterPress(() => finish(false, false));
   }
 
   // 出したらすぐ書けるよう、入力欄を選び、入れておいた名前を全部選ぶ(打てば置き換わり、矢印キーで直すこともできる)

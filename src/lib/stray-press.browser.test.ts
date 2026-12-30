@@ -248,7 +248,7 @@ it.each([
 ])(
   "触れただけで画面が動き、クリックが別の物に届いても、2度目に当たった物は押さない(%s)",
   async (_, series, gap) => {
-    // 離すまでの間に、触れた物が上へ動き、その下のボタンが同じ所に来る(選んでいたカードから離れて、並びが詰まる等)
+    // 離すまでの間に、触れた物が上へ動き、その下のボタンが同じ所に来る
     const card = document.body.appendChild(document.createElement("div"));
     onTestFinished(() => card.remove());
     const under = button("下", { series });
