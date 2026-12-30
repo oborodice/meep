@@ -173,16 +173,21 @@ describe("完全に削除の確かめ", () => {
       1,
       "画像だけのメモを完全に削除します。添付した画像1枚も",
     ],
-  ])("%s伝える(画像も一緒に消え、戻せないため)", async (_, text, count, start) => {
-    await shown(
-      text,
-      Array.from({ length: count }, (_, i) => memoImage(`i${i}`)),
-    );
-    await userEvent.click(page.getByRole("button", { name: /を完全削除$/ }));
-    await expect
-      .element(page.getByRole("dialog", { name: `${start}削除され、復元できません。` }))
-      .toBeVisible();
-  });
+  ])(
+    "%s伝え、戻せないことと、いつ消えるかも伝える(サーバからは、すぐには消えないため)",
+    async (_, text, count, start) => {
+      await shown(
+        text,
+        Array.from({ length: count }, (_, i) => memoImage(`i${i}`)),
+      );
+      await userEvent.click(page.getByRole("button", { name: /を完全削除$/ }));
+      await expect
+        .element(
+          page.getByRole("dialog", { name: `${start}復元できません。画像は約1週間後に消えます。` }),
+        )
+        .toBeVisible();
+    },
+  );
 
   it("メモの名前は、ボタンの名前より長く入れ(初めの同じメモを見分けられるように)、それより長ければ切る", async () => {
     const line = "あ".repeat(LONG_MEMO_NAME_LENGTH);

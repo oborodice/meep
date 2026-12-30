@@ -19,6 +19,14 @@
   let article: HTMLElement;
   let deleteDialog: ConfirmDialog;
 
+  // 完全に削除すると、どうなるか。画像は、サーバからはすぐに消えないため、いつ消えるかも伝える。約1週間は、どのメモにも
+  // 付いていない画像を定期処理が残しておく日数(worker/image-cleanup.ts)。残っている間も、アプリからは戻せない
+  const consequence = $derived(
+    memo.images.length > 0
+      ? `添付した画像${memo.images.length}枚も復元できません。画像は約1週間後に消えます。`
+      : "復元できません。",
+  );
+
   // 復元・完全に削除すると、カードは押したボタンごとゴミ箱から消え、ゴミ箱の一覧が隣のカードを選ぶ(TrashList.svelte)。
   // 選び直す隣のカードだけでは、何が起きたか読み上げでは分からないため、した操作を伝える。
   // 復元は、どのメモをどこへ戻したかを、画面にも出す(カードが消えるだけでは、間違えて押したことも、行き先も、見て分からないため。
@@ -81,7 +89,7 @@
 <!-- 完全に削除は取り消せないため、確かめてから消す(カテゴリの削除と同じく、消すものごとに持つ) -->
 <ConfirmDialog
   bind:this={deleteDialog}
-  message={`${memoName(memo, LONG_MEMO_NAME_LENGTH)}を完全に削除します。${memo.images.length > 0 ? `添付した画像${memo.images.length}枚も削除され、` : ""}復元できません。`}
+  message={`${memoName(memo, LONG_MEMO_NAME_LENGTH)}を完全に削除します。${consequence}`}
   confirmLabel="完全に削除"
   onconfirm={deleteForever}
 />
