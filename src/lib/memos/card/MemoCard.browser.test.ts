@@ -57,6 +57,7 @@ vi.mock("../memos.svelte", () => ({
     endConversion: vi.fn(),
     blurBody: vi.fn(),
     arrivedBody: vi.fn(),
+    isEmptiedHere: vi.fn(() => true),
   },
 }));
 
@@ -175,6 +176,14 @@ async function shown(body: string, overrides: Partial<Memo> = {}) {
     (_, imageId) => void change({ images: memo.images.filter(({ id }) => id !== imageId) }),
   );
   return { change, changeTo, unmount: rendered.unmount };
+}
+
+// 空のメモは、ほかの端末やタブで空にしたもの
+function emptiedElsewhere() {
+  vi.mocked(memos.isEmptiedHere).mockReturnValue(false);
+  onTestFinished(() => {
+    vi.mocked(memos.isEmptiedHere).mockReset();
+  });
 }
 
 // 変換中に、ほかの端末やタブから本文が届いた(まだ出していない)
@@ -368,6 +377,16 @@ describe("空にしたとき", () => {
     arrived("ほかの端末の本文");
     await leave();
     closePage();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
+  it("ほかの端末やタブで空にしたメモは、離れても、閉じても消さない(そこで書き直している途中かもしれないため)", async () => {
+    emptiedElsewhere();
+    const { changeTo } = await shown("本文");
+    await userEvent.click(input);
+    await changeTo("");
+    closePage();
+    await leave();
     expect(memos.deleteForever).not.toHaveBeenCalled();
   });
 
@@ -647,6 +666,19 @@ describe("画像を付ける・外す", () => {
       expect(memos.deleteForever).not.toHaveBeenCalled();
       emptied();
       await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("ほかの端末やタブで空にしたメモなら、もう離れていても消さず、付けられなかった訳をカードに出す", async () => {
+      emptiedElsewhere();
+      const { emptied } = await attachToEmpty();
+      await leave();
+      const [, images, onUnsaved] = vi.mocked(memos.addImages).mock.lastCall!;
+      onUnsaved!(images);
+      emptied();
+      await expect.element(imageErrors).toBeInTheDocument();
+      await quietPeriod();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+      expect(told).not.toHaveBeenCalled();
     });
 
     it("離れた後に消すときは、付けられなかった訳を、カードが消えた後にも残る知らせで伝える", async () => {
