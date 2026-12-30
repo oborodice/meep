@@ -9,7 +9,7 @@
         "no-restricted-globals": [
           "error",
           { "name": "fetch", "message": "Only shared/api.ts uses the network." },
-          { "name": "indexedDB", "message": "Only shared/db.ts uses IndexedDB." }
+          { "name": "indexedDB", "message": "Only shared/db/ uses IndexedDB." }
         ],
         "no-restricted-properties": [
           "error",
@@ -28,14 +28,19 @@
           "error",
           {
             "patterns": [
-              // この並びは、下の sw/・shared/ と shared/db.ts の指定にもある。変えるときは、3つとも変える
+              // この並びは、下の sw/・shared/ と、shared/db.ts と、shared/db/ の指定にもある。変えるときは、どれも変える
+              // (idb と shared/db/ への決まりは、ここと sw/・shared/ の指定だけにある)
               {
                 "regex": "^(zod|hono|@hono/.*|drizzle-orm)(/|$)",
                 "message": "Keep the server's packages out of client code."
               },
               {
                 "regex": "^idb(/|$)",
-                "message": "Only shared/db.ts uses IndexedDB."
+                "message": "Only shared/db/ uses IndexedDB."
+              },
+              {
+                "regex": "^(#shared|\\.|(\\.\\./)+shared)/db/",
+                "message": "Import from shared/db.ts: what it leaves out is only for the files in shared/db/."
               },
               {
                 "regex": "^(\\.\\./)+((worker|sw|vite|scripts|\\.(agents|claude))/|app\\.config)",
@@ -59,7 +64,11 @@
               },
               {
                 "regex": "^idb(/|$)",
-                "message": "Only shared/db.ts uses IndexedDB."
+                "message": "Only shared/db/ uses IndexedDB."
+              },
+              {
+                "regex": "^(#shared|\\.|(\\.\\./)+shared)/db/",
+                "message": "Import from shared/db.ts: what it leaves out is only for the files in shared/db/."
               },
               {
                 "regex": "^(svelte|@lucide/svelte)(/|$)",
@@ -74,7 +83,7 @@
         ]
       }
     },
-    // すぐ上から、idb だけを外したもの
+    // すぐ上から、idb と shared/db/ への決まりを外したもの
     {
       "files": ["shared/db.ts"],
       "rules": {
@@ -93,6 +102,35 @@
               {
                 "regex": "^\\.\\./",
                 "message": "sw/ imports only from shared/ (#shared/…), and shared/ only from itself."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // shared/db/ の中。idb を使ってよく、shared/ のほかのファイルは ../ にある。入口と送る処理は、shared/db/ を使う側のため、読み込まない(循環させない)
+    {
+      "files": ["shared/db/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(zod|hono|@hono/.*|drizzle-orm)(/|$)",
+                "message": "Keep the server's packages out of client code."
+              },
+              {
+                "regex": "^(svelte|@lucide/svelte)(/|$)",
+                "message": "Svelte runs only in the page (src/)."
+              },
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "shared/ imports only from itself."
+              },
+              {
+                "regex": "^(#shared|\\.\\.)/(db|send)(\\.[jt]s)?$",
+                "message": "shared/db.ts and shared/send.ts build on shared/db/, not the other way round."
               }
             ]
           }
@@ -187,7 +225,7 @@
       "rules": {
         "no-restricted-globals": [
           "error",
-          { "name": "indexedDB", "message": "Only shared/db.ts uses IndexedDB." }
+          { "name": "indexedDB", "message": "Only shared/db/ uses IndexedDB." }
         ]
       }
     },
