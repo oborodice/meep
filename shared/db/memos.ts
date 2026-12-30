@@ -4,6 +4,7 @@ import { connection, getByIds } from "./connection";
 import { dropDraft } from "./drafts";
 import { dropRemovedImages } from "./images";
 import { mergeChange, writeWithOutbox } from "./outbox";
+import { assertReceived } from "./received";
 import { dropUnsaved } from "./unsaved";
 
 export async function getAllMemos(): Promise<Memo[]> {
@@ -33,6 +34,7 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // 変えていない項目は今の行のまま残す(保存より先に、受け取りがほかの端末の変更を書いていても、古い値で戻さないように)。
 // 端末になければ、全部の項目を渡したとき(新しいメモ)だけ、メモをそのまま書く。一部の項目だけなら、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
+// サーバから受け取り終えるまでは、消されたとは限らないため、失敗とする(assertReceived)。
 // 新しいメモなら、同じ ID の書きかけを一緒に消し、その画像を引き継ぐ(別々に書くと、間で閉じたときに、追加したメモが書きかけにも残って2つになるか、
 // どちらにも残らないため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
@@ -47,10 +49,12 @@ export function putMemo(
     "memos",
     memo.id,
     async (memos, cleanup) => {
+      const before = await memos.get(memo.id);
+      const isGone = !before && MEMO_FIELDS.some((field) => !fields.includes(field));
+      if (isGone) await assertReceived(cleanup.meta, "memos");
       // 消された後でも消す(残すと、サインアウトが、送れていないものとして数える)
       if (fields.includes("body")) await dropUnsaved(cleanup.meta, memo.id);
-      const before = await memos.get(memo.id);
-      if (!before && MEMO_FIELDS.some((field) => !fields.includes(field))) return null;
+      if (isGone) return null;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
       await dropRemovedImages(cleanup, before?.images ?? [], next.images);
       if (!before) await dropDraft(cleanup, memo.id, next.images);

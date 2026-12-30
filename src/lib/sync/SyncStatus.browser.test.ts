@@ -152,7 +152,9 @@ it("ほかのタブを長く待っていても、端末に保存できなかっ�
   await render(SyncStatus);
   await expect
     .element(urgent)
-    .toHaveTextContent("この端末に保存できませんでした。端末の空き容量を確認してください。");
+    .toHaveTextContent(
+      "この端末に保存できませんでした。端末の空き容量を確認してください。空きがあるときは、書いた内容をコピーしてから、アプリを開き直してください。",
+    );
 });
 
 describe("送信待ちが画像だけのとき(メモを送った後に、画像を積み直したとき)", () => {
@@ -185,9 +187,10 @@ describe("送信待ちが画像だけのとき(メモを送った後に、画像
 });
 
 describe("端末への保存の失敗", () => {
-  const SAVE_FAILED = "この端末に保存できませんでした。端末の空き容量を確認してください。";
+  const SAVE_FAILED =
+    "この端末に保存できませんでした。端末の空き容量を確認してください。空きがあるときは、書いた内容をコピーしてから、アプリを開き直してください。";
 
-  it("保存できなかったら、空き容量を確かめるよう赤で伝える(送信待ちの知らせより先に)", async () => {
+  it("保存できなかったら、空き容量を確かめ、空きがあれば書いた内容をコピーして開き直すよう、赤で伝える(送信待ちの知らせより先に)", async () => {
     Object.assign(fakeSyncStatus, { saveFailed: true, pending: 2, heldBy: "stale" });
     await render(SyncStatus);
     await expect.element(notice).toHaveTextContent(SAVE_FAILED);

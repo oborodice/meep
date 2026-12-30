@@ -7,6 +7,8 @@ import {
   getCategory,
   getOutbox,
   getSeq,
+  getUnsaved,
+  keepUnsaved,
   onQueued,
   putCategory,
 } from "../db";
@@ -17,6 +19,7 @@ import {
   removeCategory,
   saveCategory,
 } from "../test/categories";
+import { silenceErrors } from "../test/console";
 import { entry } from "../test/memos";
 
 describe("カテゴリの保存(putCategory)", () => {
@@ -43,11 +46,20 @@ describe("カテゴリの保存(putCategory)", () => {
     const queued = vi.fn();
     await saveCategory(category("c"));
     await removeCategory("c");
+    await applyRemoteCategories([], 0);
     onQueued(queued);
     await expect(putCategory(category("c", "直した"), false)).resolves.toBe("gone");
     expect(await getCategory("c")).toBeUndefined();
     expect(await getOutbox()).toEqual([entry("c", "delete", "categories")]);
     expect(queued).not.toHaveBeenCalled();
+  });
+
+  it("受け取り終えるまでは、端末になくても消されたとはせず、失敗とし、残した文字も捨てない", async () => {
+    silenceErrors();
+    const unsaved = { store: "categories", id: "c", text: "直した", updatedAt: 10 } as const;
+    keepUnsaved(unsaved);
+    await expect(putCategory(category("c", "直した"), false)).resolves.toBe("failed");
+    expect(await getUnsaved()).toEqual([unsaved]);
   });
 
   it("端末にあるカテゴリは、新しいカテゴリでなくても書く", async () => {

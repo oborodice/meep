@@ -1,5 +1,6 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
+import { closeAfterSignOut } from "#shared/db";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { reloadPage } from "../reload";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
@@ -30,6 +31,7 @@ let signedOutHere = false;
 addEventListener("storage", (e) => {
   if (e.key !== SIGNED_IN_KEY || e.newValue === EXPIRED) return;
   if (e.newValue !== SIGNED_IN) {
+    closeAfterSignOut();
     reloadPage();
     return;
   }

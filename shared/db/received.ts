@@ -1,10 +1,18 @@
+import type { IDBPObjectStore, StoreNames } from "idb";
 import type { Remote, RemoteCategory, RemoteMemo } from "../api";
 import type { Category } from "../category";
 import type { MemoImage } from "../image";
 import type { Memo } from "../memo";
 import { connection, untilDone } from "./connection";
 import { dropRemovedImages } from "./images";
-import { unsavedKey, unsavedKeys, type Synced, type SyncedStore } from "./schema";
+import {
+  unsavedKey,
+  unsavedKeys,
+  type MeepDB,
+  type Synced,
+  type SyncedStore,
+  type Unsaved,
+} from "./schema";
 import { dropUnsaved } from "./unsaved";
 
 // 受け取った変更のうち、端末に反映したもの
@@ -18,16 +26,33 @@ export async function getSeq(store: SyncedStore): Promise<number> {
 
 // サーバから一度でも、続きがなくなるまで受け取ったか。受け取ると、変更がなくても番号を覚えるため、番号が 0 のまま(何も作っていないアカウント)でも分かる
 export async function hasReceived(store: SyncedStore): Promise<boolean> {
-  const meta = (await connection()).transaction("meta").store;
+  return hasReceivedIn((await connection()).transaction("meta").store, store);
+}
+
+// 書き込みと同じトランザクションの中で確かめるときに使う
+export async function hasReceivedIn<T extends StoreNames<MeepDB>[], M extends IDBTransactionMode>(
+  meta: IDBPObjectStore<MeepDB, T, "meta", M>,
+  store: SyncedStore,
+): Promise<boolean> {
   const [seq, more] = await Promise.all([meta.get(`${store}Seq`), meta.get(`${store}More`)]);
   return seq !== undefined && more === undefined;
+}
+
+// 端末に行がないのを、消されたためと見てよいか(サーバから受け取り終えているか)を確かめ、まだなら投げる。書き込みと同じトランザクションの中で呼ぶ。
+// 開いている間にデータベースを消されて開き直した後は、受け取り直すまで、消していない行もない。
+// 消されたと見ると、直した内容を捨ててしまうため、書き込みを失敗させ、受け取った後に書き直させる
+export async function assertReceived<T extends StoreNames<MeepDB>[]>(
+  meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
+  store: SyncedStore,
+): Promise<void> {
+  if (!(await hasReceivedIn(meta, store))) throw new Error(`The ${store} are not received yet`);
 }
 
 // サーバから受け取ったメモの変更を反映し、受け取った番号を覚える(1つのトランザクション)。
 // - 削除されたメモは消す。送信待ちに手元の編集があっても消す(削除を優先する)。付いていた画像も端末から消す
 // - 送信待ちにあるメモは上書きしない(まだ送っていない手元の変更を優先する。送れば、変えた項目は後から届いた方として勝つ)
 // - 上書きしたメモから外れた画像(ほかの端末で外した)は、端末から消す
-// - 違う本文を受け取ったメモの Unsaved は、本文を送信待ちにしていなければ消す(keepUnsaved)
+// - 違う本文を受け取ったメモの Unsaved は、本文を送信待ちにしていなければ消す(keepUnsaved)。端末に行がなければ、受け取った方が新しいときに消す
 // more は、続きがまだ残っているか(hasReceived のために覚える)
 export function applyRemoteMemos(
   remote: RemoteMemo[],
@@ -70,8 +95,11 @@ async function applyRemoteTo<S extends SyncedStore>(
     const dropOldUnsaved = async (next: Synced[S]) => {
       if (!unsaved.has(unsavedKey(next.id))) return;
       const current = (await store.get(next.id)) as Synced[S] | undefined;
-      if (current && textOf(storeName, current) !== textOf(storeName, next))
-        await dropUnsaved(meta, next.id);
+      // 行がなければ(データベースを消された後)、違う本文かが分からないため、残した後に変わったものなら消す
+      const isOld = current
+        ? textOf(storeName, current) !== textOf(storeName, next)
+        : ((await meta.get(unsavedKey(next.id))) as Unsaved).updatedAt < next.updatedAt;
+      if (isOld) await dropUnsaved(meta, next.id);
     };
     const applyRow = async ({ deletedAt, ...rest }: Remote<Synced[S]>) => {
       // deletedAt を外した残りが、端末に入れる形

@@ -575,7 +575,9 @@ describe("受け取った変更(applyOutsideChanges)", () => {
 
 describe("ほかでの削除・受け取りと重なったとき", () => {
   it("読み込んでいる間に消されて一覧に戻ったカテゴリは、名前を変えても端末に書き戻さず、一覧から外す", async () => {
-    const { categories, getCategory, getOutbox, helpers, categoryHelpers } = await load();
+    const { categories, getCategory, getOutbox, applyRemoteCategories, helpers, categoryHelpers } =
+      await load();
+    await applyRemoteCategories([], 0);
     await categoryHelpers.saveCategorySent(category("b"));
     let deleting: Promise<unknown> | undefined;
     whenReadingAll("categories", () => {
@@ -594,7 +596,8 @@ describe("ほかでの削除・受け取りと重なったとき", () => {
   });
 
   it("消されたと知らされる前に名前を変えて、端末にないと分かったら、消えたカテゴリとして扱う(中の書きかけを、全てのメモに出せるように)", async () => {
-    const { categories, categoryHelpers } = await loadThree();
+    const { categories, applyRemoteCategories, categoryHelpers } = await loadThree();
+    await applyRemoteCategories([], 0);
     await categoryHelpers.removeCategory("b");
     const before = categories.missingRevision;
     categories.rename("b", "新しい名前");

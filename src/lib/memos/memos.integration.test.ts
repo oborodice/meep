@@ -2344,7 +2344,9 @@ describe("受け取った変更(applyOutsideChanges)", () => {
   });
 
   it("消した後に、それより前に始まった読み直しで戻ったメモを編集したら、一覧から外し、書き直さない(端末にもう行がないため)", async () => {
-    const { memos, getMemo, getOutbox, helpers, SAVE_DELAY_MS, RETRY_DELAY_MS } = await loadThree();
+    const loaded = await loadThree();
+    const { memos, getMemo, getOutbox, helpers, SAVE_DELAY_MS, RETRY_DELAY_MS } = loaded;
+    await loaded.applyRemoteMemos([], 0);
     await helpers.removeMemo("a");
     memos.updateBody("a", "消えたメモへの編集");
     await advanceClock(SAVE_DELAY_MS);
