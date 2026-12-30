@@ -31,6 +31,8 @@ export class Attachments {
   // 足す順番を待っている・縮めている呼び出しの数と、最後の呼び出し(次はその後に縮める)
   #pending = 0;
   #last: Promise<void> = Promise.resolve();
+  // まだ縮め終えていない枚数。順番を待っている分は、上限を超える分も数える(付けられる枚数は、縮め始めるときまで決まらないため)
+  #unfinished = $state(0);
   // 縮め始めてから(途中に足した分も合わせて)付けられた枚数。すぐ付けるときは、縮めた枚数ではなく、メモに付いた枚数。取り出した・外した後も、次に縮め始めるまで残す(外したことは、別に伝える。MemoForm.svelte・UndoRemoveImages.svelte)
   #added = $state(0);
   // 付けられなかった画像の知らせ(縮めていないときに次に選ぶか、空にするまで出す)
@@ -66,6 +68,13 @@ export class Attachments {
     return this.#errors;
   }
 
+  // 縮め終えるのを待っている画像のうち、付けられる枚数。選んだときから、サムネイルの場所を空けておく
+  // (縮め終えてから空けると、「×」を押そうとした所に「追加」が来る等、下のボタンが後から動くため)
+  get waiting(): number {
+    // 待っていなければ、残りの枚数を数えない(数えると、1文字打つたびに、出ている全てのカードが全部のメモを探すため)
+    return this.#unfinished && Math.min(this.#unfinished, this.#room());
+  }
+
   // 画像を選べるか(縮めている途中でなく、上限の枚数に達していない)
   get canPick(): boolean {
     return !this.#resizing && this.#room() > 0;
@@ -83,6 +92,7 @@ export class Attachments {
   // attach: 溜めずに、縮め終えたらこれで付ける。付け終えてから縮め終えたことにする(読み上げる枚数(added)が、そのときに決まっているように)
   add(files: readonly File[], attach?: Attach): Promise<void> {
     if (files.length === 0) return Promise.resolve();
+    this.#unfinished += files.length;
     if (this.#pending === 0) {
       this.#errors = [];
       this.#added = 0;
@@ -105,10 +115,12 @@ export class Attachments {
 
   // 縮めて溜める。溜めた枚数を返す
   async #resize(files: readonly File[]): Promise<number> {
-    const room = this.#room();
+    const accepted = files.slice(0, this.#room());
+    const over = files.length - accepted.length;
     let resized = 0;
-    this.leftOut(files.length - room);
-    for (const file of files.slice(0, room)) {
+    this.#unfinished -= over;
+    this.leftOut(over);
+    for (const file of accepted) {
       try {
         const image = await resizeImage(file);
         this.#names.set(image.large, shownFileName(file.name));
@@ -117,6 +129,7 @@ export class Attachments {
       } catch (error) {
         this.#tell(errorMessage(file, error));
       }
+      this.#unfinished -= 1;
     }
     return resized;
   }

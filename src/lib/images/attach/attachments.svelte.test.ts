@@ -334,6 +334,65 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
   });
 });
 
+// 枠の出し方は、書く欄とカードのテストで確かめている
+describe("縮め終えるのを待っている枚数(空けておく場所)", () => {
+  const counts = ({ items, waiting }: Attachments) => [items.length, waiting];
+
+  it("選んですぐ全部を数え、縮め終えた分から減らす。読めなかった分も減らす", async () => {
+    const { started, finish } = resizeOnDemand();
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments();
+    const adding = attachments.add(files(3));
+    expect(counts(attachments)).toEqual([0, 3]);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    expect(counts(attachments)).toEqual([0, 2]);
+    finish(0);
+    await vi.waitFor(() => expect(started()).toBe(2));
+    expect(counts(attachments)).toEqual([1, 1]);
+    finish(1);
+    await adding;
+    expect(counts(attachments)).toEqual([2, 0]);
+  });
+
+  it("上限を超える分は、続けて足したときも数えず、縮め終えた後に残さない", async () => {
+    const attachments = new Attachments(() => 1);
+    void attachments.add(files(MAX_IMAGES - 3));
+    const adding = attachments.add(files(4));
+    expect(counts(attachments)).toEqual([0, MAX_IMAGES - 1]);
+    await adding;
+    attachments.remove(0);
+    expect(counts(attachments)).toEqual([MAX_IMAGES - 2, 0]);
+  });
+
+  it("縮め終えた画像も合わせて、上限までにする", async () => {
+    const { started, finish } = resizeOnDemand();
+    const attachments = new Attachments();
+    void attachments.add(files(2));
+    const adding = attachments.add(files(MAX_IMAGES));
+    for (let i = 0; i < MAX_IMAGES; i++) {
+      await vi.waitFor(() => expect(started()).toBe(i + 1));
+      expect(counts(attachments)).toEqual([i, MAX_IMAGES - i]);
+      finish(i);
+    }
+    await adding;
+    expect(counts(attachments)).toEqual([MAX_IMAGES, 0]);
+  });
+
+  it("前の画像が読めずに空いた所には、上限を超えていた分を数える", async () => {
+    const { started, finish } = resizeOnDemand();
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments(() => MAX_IMAGES - 1);
+    void attachments.add(files(1));
+    const adding = attachments.add(files(1));
+    expect(attachments.waiting).toBe(1);
+    await vi.waitFor(() => expect(started()).toBe(1));
+    expect(attachments.waiting).toBe(1);
+    finish(0);
+    await adding;
+    expect(counts(attachments)).toEqual([1, 0]);
+  });
+});
+
 describe("付けられない画像", () => {
   it.each([
     ["ちょうど上限の長さの名前は、そのまま", "あ".repeat(MAX_FILE_NAME)],

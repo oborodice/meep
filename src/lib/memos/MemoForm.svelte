@@ -202,8 +202,13 @@
       {@attach autosize}
       {@attach history.attach}></textarea>
   </LinkUnderlines>
-  {#if attachments.items.length > 0}
-    <ul class="flex flex-wrap gap-2" aria-label="添付する画像">
+  {#if attachments.items.length + attachments.waiting > 0}
+    <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない -->
+    <ul
+      class="flex flex-wrap gap-2"
+      aria-label="添付する画像"
+      aria-hidden={attachments.items.length === 0 || undefined}
+    >
       {#each attachments.items as { url }, i (url)}
         <li class="relative">
           <img class="size-16 rounded-box object-cover" src={url} alt="添付する画像{i + 1}" />
@@ -219,6 +224,15 @@
               )}
           ></button>
           <ImageRemoveButton position={i + 1} onremove={() => removeImage(i)} />
+        </li>
+      {/each}
+      <!-- 縮め終えるのを待つ画像の枠。カードの読み終えていないサムネイルと同じ見た目にし、今縮めている画像(1枚ずつ、前から)の枠にだけ、回る印を出す -->
+      {#each { length: attachments.waiting }, i}
+        <li
+          class="grid size-16 place-items-center rounded-box border border-line bg-base-200"
+          aria-hidden="true"
+        >
+          {#if i === 0}<span class="loading loading-spinner loading-sm"></span>{/if}
         </li>
       {/each}
     </ul>
