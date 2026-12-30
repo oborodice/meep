@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { tick } from "svelte";
+import { MAX_IMAGES } from "#shared/image";
 import { loadImage } from "../load";
 import { saveImage } from "./save-image";
 import ImageViewer from "./ImageViewer.svelte";
@@ -25,7 +26,9 @@ import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.
 import { overlaps } from "../../../test/overlaps";
 import { tooltipText } from "../../../test/tooltip";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
+import { setBrowserTextSize } from "../../../test/text-size";
 import { emulateTouchScreen, swipeDownByTouch } from "../../../test/touch";
+import { setViewport } from "../../../test/viewport";
 
 // 画面が古いか
 vi.mock("../../sync/sync-status.svelte", async () => ({
@@ -236,6 +239,19 @@ it("指で触る端末(スマホ)では、何枚目かの文字と右上のボ�
   };
   const counter = middle(dialog.getByText("2 / 3").element());
   expect(Math.abs(counter - middle(closeButton.element()))).toBeLessThan(1);
+});
+
+it("文字を2倍にした幅 320px のスマホでも、10枚目の「10 / 10」は、ダウンロードのボタンに隠れない", async () => {
+  await emulateTouchScreen();
+  await setBrowserTextSize(32);
+  await setViewport({ width: 320, height: 568 });
+  await show(
+    MAX_IMAGES - 1,
+    Array.from({ length: MAX_IMAGES }, (_, i) => item(`${i}`)),
+  );
+  const counter = dialog.getByText(`${MAX_IMAGES} / ${MAX_IMAGES}`).element();
+  const button = downloadButton.element().getBoundingClientRect();
+  expect(overlaps(counter.getBoundingClientRect(), button)).toBe(false);
 });
 
 it("閉じる・前へ・次へは、マウスを重ねた・キーボードで選んだときにも名前を出す(記号だけでは何をするか分かりにくいため)", async () => {

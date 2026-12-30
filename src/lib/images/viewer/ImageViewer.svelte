@@ -240,8 +240,9 @@
     </div>
     <!-- 何枚目か。移ったら読み上げる(読み上げの囲みは開いている間ずっと置き、中身だけが変わる)。
          指で触る端末では、大きくしたボタンに合わせて下げ、右上のボタンと縦の真ん中を揃える。
+         窓が文字の大きさに比べて狭ければ(app.css の bar)、左の端に寄せる(「10 / 10」の右の端が、ダウンロードのボタンに隠れないように)。
          見せる「n / m」は「スラッシュ」と読まれるため、読み上げには下の説明と同じ文を読ませる -->
-    <p class="absolute top-4 left-4 text-sm not-pointer-fine:top-5" role="status">
+    <p class="absolute top-4 left-4 text-sm not-pointer-fine:top-5 max-bar:left-2" role="status">
       <span aria-hidden="true">{index + 1} / {items.length}</span><span class="sr-only">
         {position}
       </span>
