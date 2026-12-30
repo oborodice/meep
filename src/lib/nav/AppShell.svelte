@@ -12,6 +12,7 @@
   import RouteAnnouncer from "./RouteAnnouncer.svelte";
   import Sidebar from "./Sidebar.svelte";
   import { focusWhenVisible } from "../focus/focus-when-visible";
+  import { isHidden } from "../focus/is-hidden";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
   import { syncStatus } from "../sync/sync-status.svelte";
   import { reserveTop } from "../focus/scroll-padding";
@@ -95,9 +96,7 @@
   let wideMenu = $state<HTMLButtonElement>();
   function focusMenuIfHidden(e: FocusEvent) {
     if (e.relatedTarget !== null) return;
-    // checkVisibility のない古い Safari(17.4 より前)では、見えているとみなし、何もしない
-    const target = e.target as Element;
-    if (!target.checkVisibility || target.checkVisibility({ visibilityProperty: true })) return;
+    if (!isHidden(e.target as Element)) return;
     focusMenu(wide.current ? wideMenu : narrowMenu);
   }
 
