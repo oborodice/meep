@@ -266,7 +266,7 @@ export async function openMenu(tab: Page): Promise<Locator> {
   return menu;
 }
 
-// メニューから、その名前の画面(「全てのメモ」「ゴミ箱」・カテゴリ)に移る
+// メニューから、その名前の画面(「全てのメモ」「ゴミ箱」・カテゴリ)に移る。着いたかは見出しで見るため、もう開いている画面なら、何かが変わるのを待たずに返る
 export async function goTo(tab: Page, name: string): Promise<void> {
   const menu = await openMenu(tab);
   await menu.getByRole("link", { name, exact: true }).click();
