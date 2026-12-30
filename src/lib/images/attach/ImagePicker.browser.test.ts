@@ -4,8 +4,8 @@ import { render } from "vitest-browser-svelte";
 import { MAX_IMAGES } from "#shared/image";
 import { Attachments } from "./attachments.svelte";
 import ImagePicker from "./ImagePicker.svelte";
-import { resizeImage, type ResizedImage } from "../resize";
-import { imageFile, resizeByName, resized } from "../../../test/images";
+import { resizeImage } from "../resize";
+import { imageFile, resizeByName } from "../../../test/images";
 import { pickFiles } from "../../../test/pick-files";
 import { focusedOutsideInput } from "../../../test/outside-input";
 
@@ -61,22 +61,15 @@ it("押しても、入力欄から選択を移さない(カードでは、入力
   expect(document.activeElement).toBe(textarea);
 });
 
-it("縮めている間は、押せなくし、ボタンのアイコンを回る印に替える。縮め終えたら戻る", async () => {
-  const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
-  vi.mocked(resizeImage).mockReturnValue(promise);
+it("縮めている間も、続けて選べる", async () => {
+  vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
   const attachments = new Attachments();
-  await show(attachments);
-  const adding = attachments.add([imageFile("a")]);
-  await expect.element(attachButton).toHaveAttribute("aria-disabled", "true");
-  // 回る印の出し方は IconButton のテストで確かめている。ここは、アイコンを替えさせているか
-  expect(attachButton.element().querySelector("svg")).toBeNull();
-  await expect.element(fileInput).toBeDisabled();
-
-  finish(resized("a"));
-  await adding;
-  expect(attachButton.element().querySelector("svg")).not.toBeNull();
+  const { onpick } = await show(attachments);
+  void attachments.add([imageFile("a")]);
   await expect.element(attachButton).toHaveAttribute("aria-disabled", "false");
   await expect.element(fileInput).toBeEnabled();
+  await userEvent.upload(fileInput, [imageFile("b")]);
+  expect(onpick.mock.calls.map(([files]) => files.map(({ name }) => name))).toEqual([["b"]]);
 });
 
 it(`上限(${MAX_IMAGES}枚)に達していれば、選べない`, async () => {

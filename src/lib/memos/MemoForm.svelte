@@ -93,8 +93,13 @@
   // マウスが主の端末(PC)だけにする。スマホでは開くたびにキーボードが出て邪魔なため
   // 前の書く欄を選んでいたなら、端末によらず書く欄を選ぶ(書いていた所に戻す。deleted-elsewhere.ts)
   onMount(() => {
-    if (carriedFocus) bodyOrPicker(input, carriedFocus === "text")?.focus();
-    else if (focusOnOpen && hasFinePointer()) input.focus();
+    if (carriedFocus === "button") bodyOrPicker(input, false)?.focus();
+    else if (carriedFocus) {
+      // 選ぶ前に、前と同じ所にカーソルを置く(先に選ぶと、ブラウザが本文の終わりまでスクロールするため)
+      const { selectionStart, selectionEnd, selectionDirection } = carriedFocus;
+      input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+      input.focus();
+    } else if (focusOnOpen && hasFinePointer()) input.focus();
   });
 
   // 書いている途中なら、移った先でもこの書きかけを出すようにし、選んでいる所を返す(見ていたカテゴリが消されて移るときに渡す。CategoryPage.svelte)。
@@ -105,7 +110,9 @@
     if (draft.blank || !form.contains(active)) return undefined;
     // 移った先に、もっと後に書いたほかの書きかけがあっても、こちらを出す(続けて打ったものが、ほかの書きかけに入らないように)
     draft.updatedAt = Date.now();
-    return active === input ? "text" : "button";
+    if (active !== input) return "button";
+    const { selectionStart, selectionEnd, selectionDirection } = input;
+    return { selectionStart, selectionEnd, selectionDirection };
   }
 
   onDestroy(() => {
@@ -195,8 +202,13 @@
       {@attach autosize}
       {@attach history.attach}></textarea>
   </LinkUnderlines>
-  {#if attachments.items.length > 0}
-    <ul class="flex flex-wrap gap-2" aria-label="添付する画像">
+  {#if attachments.items.length + attachments.waiting > 0}
+    <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない -->
+    <ul
+      class="flex flex-wrap gap-2"
+      aria-label="添付する画像"
+      aria-hidden={attachments.items.length === 0 || undefined}
+    >
       {#each attachments.items as { url }, i (url)}
         <li class="relative">
           <img class="size-16 rounded-box object-cover" src={url} alt="添付する画像{i + 1}" />
@@ -212,6 +224,15 @@
               )}
           ></button>
           <ImageRemoveButton position={i + 1} onremove={() => removeImage(i)} />
+        </li>
+      {/each}
+      <!-- 縮め終えるのを待つ画像の枠。カードの読み終えていないサムネイルと同じ見た目にし、今縮めている画像(1枚ずつ、前から)の枠にだけ、回る印を出す -->
+      {#each { length: attachments.waiting }, i}
+        <li
+          class="grid size-16 place-items-center rounded-box border border-line bg-base-200"
+          aria-hidden="true"
+        >
+          {#if i === 0}<span class="loading loading-spinner loading-sm"></span>{/if}
         </li>
       {/each}
     </ul>

@@ -15,6 +15,7 @@ import { pressArea } from "../../../test/press-area";
 import { emulateMedia } from "../../../test/chromium";
 import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
+import { spinner } from "../../../test/placement";
 import { pickFiles } from "../../../test/pick-files";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
@@ -404,6 +405,13 @@ describe("画像を付ける・外す", () => {
   const fileInput = page.getByLabelText("添付する画像のファイル");
   const removeButton = (n: number) => page.getByRole("button", { name: `画像${n}を削除` });
 
+  // 縮めていると、画像の枠の回る印で出しているか
+  const resizingShown = () =>
+    page
+      .getByRole("list", { name: "添付した画像", includeHidden: true })
+      .elements()
+      .some((list) => spinner(list) !== null);
+
   // 付け足した画像として memos.addImages に渡したものの名前(中身の頭)。call は何回目の呼び出しか(0から。省くと最後)
   async function addedNames(
     call = vi.mocked(memos.addImages).mock.calls.length - 1,
@@ -750,6 +758,25 @@ describe("画像を付ける・外す", () => {
     await expect.element(page.getByRole("button", { name: "画像を添付" })).toHaveFocus();
   });
 
+  it("選んですぐ、付ける画像の枠を出し、全部を縮め終えるまで減らさない(一緒に選んだ画像は、まとめて付くため)", async () => {
+    const first = heldImage();
+    const second = heldImage();
+    vi.mocked(resizeImage).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [imageFile("a"), imageFile("b")]);
+    const slots = page
+      .getByRole("list", { name: "添付した画像", includeHidden: true })
+      .getByRole("listitem", { includeHidden: true });
+    await expect.poll(() => slots.all()).toHaveLength(2);
+    first.resolve(resized("a"));
+    await expect.poll(() => resizeImage).toHaveBeenCalledTimes(2);
+    expect(slots.all()).toHaveLength(2);
+    second.resolve(resized("b"));
+    // 渡したメモは変わらないため、付いた画像はここには出ない
+    await expect.poll(() => slots.all()).toHaveLength(0);
+  });
+
   it("縮めている途中は、カードから離れても縮めていると出し、使っていることにしたまま。縮め終えたら付け足して、表示を消す", async () => {
     const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
@@ -760,6 +787,7 @@ describe("画像を付ける・外す", () => {
     await userEvent.click(input);
     await userEvent.upload(fileInput, [imageFile("a")]);
     await leave();
+    expect(resizingShown()).toBe(true);
     // 知らせの文は ResizeStatus のテストで確かめている
     await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
     // 一覧が、このカードを画面から外さないための印(IncrementalList.svelte)
@@ -1137,7 +1165,7 @@ describe("画像を付ける・外す", () => {
 
       it("新しいカードにも、縮めていると出し、縮め終えたら付ける。読み上げは、新しいカードに任せる", async () => {
         const { finish } = await back();
-        await expect.element(attachButton).toHaveAttribute("aria-busy", "true");
+        await expect.poll(resizingShown).toBe(true);
         finish();
         await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
         await expect.element(attachButton).not.toBeInTheDocument();
@@ -1222,7 +1250,7 @@ describe("画像を付ける・外す", () => {
       unmount();
       await shown("");
       pickFiles(picker, [imageFile("a")]);
-      await expect.element(attachButton).toHaveAttribute("aria-busy", "true");
+      await expect.poll(resizingShown).toBe(true);
       await userEvent.click(input);
       await leave();
       expect(memos.deleteForever).not.toHaveBeenCalled();

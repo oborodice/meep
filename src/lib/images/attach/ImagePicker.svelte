@@ -4,7 +4,7 @@
   import { keepFocus } from "../../focus/keep-focus";
   import type { Attachments } from "./attachments.svelte";
 
-  // 「画像を添付」のボタン(画像のアイコン。縮めている間は回る印)。書く欄とカードで使う(添付していることの読み上げは ResizeStatus)。
+  // 「画像を添付」のボタン(画像のアイコン)。書く欄とカードで使う(添付していることの読み上げは ResizeStatus)。
   // 選んだファイルは onpick に渡す(縮めるのは呼ぶ側。書く欄は溜め、カードはすぐメモに付ける)
   let { attachments, onpick }: { attachments: Attachments; onpick: (files: File[]) => void } =
     $props();
@@ -25,14 +25,12 @@
 </script>
 
 <!-- ファイルを選ぶ欄は隠し、ボタンから開く(隠した欄には Tab で移れないため、キーボードでも押せるボタンにする)。
-     縮めている間・上限に達したら、押せない見た目にし、押しても何もしない(IconButton の inactive。キーボードで押した後に
-     disabled にすると、選択がボタンから外れ、カードでは、離れた扱いで空のカードを消してしまったため)。
-     縮めている間は、アイコンを回る印に替える(押せないことと、待っていることが分かるように) -->
+     上限に達したら(縮め終えるのを待つ画像も数える)、押せない見た目にし、押しても何もしない(IconButton の inactive。キーボードで押した後に
+     disabled にすると、選択がボタンから外れ、カードでは、離れた扱いで空のカードを消してしまったため) -->
 <IconButton
   icon={ImageIcon}
   label="画像を添付"
   size="md"
-  busy={attachments.resizing}
   inactive={!attachments.canPick}
   data-image-pick
   onpointerdown={keepFocus}

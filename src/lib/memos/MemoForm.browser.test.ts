@@ -10,8 +10,11 @@ import { paste } from "../../test/paste";
 import { drag, dropFiles, dropOutlined } from "../../test/drop";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { imageFile, nameOf, png, resizeByName, resized } from "../../test/images";
+import { nextFrame } from "../../test/frame";
+import { gate } from "../../test/gate";
 import { quietPeriod, REAL_RESIZE_WAIT } from "../../test/wait";
 import { overlaps } from "../../test/overlaps";
+import { spinner } from "../../test/placement";
 import { spacing } from "../../test/spacing";
 import MemoForm from "./MemoForm.svelte";
 import { viewer } from "../images/viewer/viewer.svelte";
@@ -508,7 +511,7 @@ describe("画像を添付", () => {
     await expect.element(attachButton).toHaveFocus();
   });
 
-  // 縮めている間に画像を選べないことは ImagePicker の、知らせの文は ResizeStatus のテストで確かめている
+  // 知らせの文は ResizeStatus のテストで確かめている
   it("縮めている間は追加できず(Ctrl+Enter でも)、添付していると伝える。縮め終えたら追加できる", async () => {
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
     vi.mocked(resizeImage).mockReturnValue(promise);
@@ -524,8 +527,65 @@ describe("画像を添付", () => {
 
     finish(resized("a"));
     await expect.element(addButton).toBeEnabled();
-    await expect.element(attachButton).toBeEnabled();
-    await expect.element(fileInput).toBeEnabled();
+  });
+
+  it("選んですぐ画像の場所を空け、縮め終えても「追加」を動かさない(ほかのボタンを押そうとした所に来ないように)", async () => {
+    const { opened, open } = gate();
+    vi.mocked(resizeImage).mockImplementation(async (file) => {
+      await opened;
+      return resizeByName(file);
+    });
+    const { container } = await render(MemoForm);
+    // 2行に折り返す幅
+    container.style.width = "296px";
+    const addTop = () => addButton.element().getBoundingClientRect().top;
+    const before = addTop();
+    await userEvent.upload(
+      fileInput,
+      Array.from({ length: 5 }, (_, i) => imageFile(`${i}.png`)),
+    );
+    await expect.poll(addTop).toBeGreaterThan(before);
+    const waiting = addTop();
+    // 中が空の並びは、読み上げに出さない
+    const list = page.getByRole("list", { name: "添付する画像" });
+    await expect.element(list).not.toBeInTheDocument();
+    open();
+    await expect.poll(() => thumbnails.all()).toHaveLength(5);
+    await expect.element(list).toBeInTheDocument();
+    expect(addTop()).toBe(waiting);
+  });
+
+  it("待っている画像の枠は、サムネイルと同じ縁の線を付け、画像と並んでいても読み上げに出さない", async () => {
+    resizeQuickly();
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [imageFile("a.png")]);
+    await expect.poll(() => thumbnails.all()).toHaveLength(1);
+    vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
+    await userEvent.upload(fileInput, [imageFile("b.png")]);
+    const list = page.getByRole("list", { name: "添付する画像" });
+    const slots = list.getByRole("listitem", { includeHidden: true });
+    await expect.poll(() => slots.all()).toHaveLength(2);
+    expect(list.getByRole("listitem").all()).toHaveLength(1);
+    const { borderColor, borderWidth } = getComputedStyle(slots.nth(1).element());
+    expect([borderColor, borderWidth]).toEqual([lineColor(), "1px"]);
+  });
+
+  it("今縮めている画像の枠にだけ、回る印を出す。続けて選んだ画像の枠には、順番が来てから出す", async () => {
+    const first = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage)
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValue(new Promise(() => {}));
+    await render(MemoForm);
+    await userEvent.upload(fileInput, [imageFile("a.png")]);
+    await userEvent.upload(fileInput, [imageFile("b.png"), imageFile("c.png")]);
+    const slots = page
+      .getByRole("list", { name: "添付する画像", includeHidden: true })
+      .getByRole("listitem", { includeHidden: true });
+    const spinning = () => slots.elements().map((slot) => spinner(slot) !== null);
+    await expect.poll(spinning).toEqual([true, false, false]);
+    first.resolve(resized("a.png"));
+    await expect.poll(() => thumbnails.all()).toHaveLength(1);
+    expect(spinning()).toEqual([false, true, false]);
   });
 
   it("「追加」を選んだまま、画像を落として縮め始めたら、入力欄を選ぶ(押せなくなった「追加」から、選択がページの頭に落ちないように)", async () => {
@@ -775,8 +835,8 @@ describe("書いている途中で選んでいる所", () => {
     vi.mocked(resizeImage).mockReturnValue(new Promise(() => {}));
     const { component } = await render(MemoForm, { categoryId: "c1" });
     await userEvent.upload(fileInput, [await png("a")]);
-    (textarea() as HTMLElement).focus();
-    expect(component.handOverFocus()).toBe("text");
+    textarea().focus();
+    expect(component.handOverFocus()).toMatchObject({ selectionStart: 0, selectionEnd: 0 });
   });
 
   it("書く欄を選んでいなければ、ないと答える", async () => {
@@ -803,11 +863,54 @@ describe("書いている途中で選んでいる所", () => {
     expect(takeFormFocus()).toBeUndefined();
   });
 
+  it.each([
+    ["カーソルの位置", 2, 2, "none"],
+    ["選んでいた範囲", 1, 3, "forward"],
+    ["後ろから選んでいた範囲", 1, 3, "backward"],
+  ] as const)(
+    "%sを、移った先の書く欄でもそのままにする(続けて打ったものが、同じ所に入るように)",
+    async (_, start, end, direction) => {
+      const draft = new Draft("c1");
+      draft.body = "書きかけ";
+      fakeDrafts.open.mockReturnValue(draft);
+      const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+      textarea().focus();
+      textarea().setSelectionRange(start, end, direction);
+      // ブラウザによっては、向きのない選択を forward と答える
+      const { selectionDirection } = textarea();
+      leaveDeletedCategory(component.handOverFocus());
+      unmount();
+      await render(MemoForm, { focusOnOpen: false });
+      await expect.element(input).toHaveFocus();
+      expect([
+        textarea().selectionStart,
+        textarea().selectionEnd,
+        textarea().selectionDirection,
+      ]).toEqual([start, end, selectionDirection]);
+    },
+  );
+
+  it("長い本文の頭を書いていたなら、移った先でも、本文の終わりまでスクロールしない", async () => {
+    const draft = new Draft("c1");
+    draft.body = "行\n".repeat(100);
+    fakeDrafts.open.mockReturnValue(draft);
+    const { component, unmount } = await render(MemoForm, { categoryId: "c1" });
+    textarea().focus();
+    textarea().setSelectionRange(1, 1);
+    leaveDeletedCategory(component.handOverFocus());
+    unmount();
+    await render(MemoForm, { focusOnOpen: false });
+    await expect.element(input).toHaveFocus();
+    await nextFrame();
+    expect(textarea().offsetHeight).toBeGreaterThan(innerHeight);
+    expect(scrollY).toBe(0);
+  });
+
   it("カテゴリの書く欄は、受け取らない(全てのメモに移ったときだけ続ける)", async () => {
-    leaveDeletedCategory("text");
+    leaveDeletedCategory("button");
     await render(MemoForm, { categoryId: "c2", focusOnOpen: false });
-    await expect.element(input).not.toHaveFocus();
-    expect(takeFormFocus()).toBe("text");
+    await expect.element(attachButton).not.toHaveFocus();
+    expect(takeFormFocus()).toBe("button");
   });
 });
 

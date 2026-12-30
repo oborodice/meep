@@ -4,9 +4,12 @@
 // 書きかけは、ここでは渡さない(どの画面に出すかは、自分で消したときも含めて drafts.svelte.ts が決める)
 
 // 書く欄の中で選んでいた所(移った先の書く欄で、続けて書けるように)。
-// "text" なら入力欄、"button" なら「画像を添付」を選ぶ(ボタンを選んでいたとき。入力欄を選ぶと、ボタンに押そうとしたキーが
+// 入力欄なら、カーソルの位置か、選んでいた範囲とその向き(Shift+矢印で、続けて伸ばせるように)。
+// "button" なら「画像を添付」を選ぶ(ボタンを選んでいたとき。入力欄を選ぶと、ボタンに押そうとしたキーが
 // 書きかけに入り、スマホではキーボードも出るため)
-export type FormFocus = "text" | "button";
+export type FormFocus =
+  | Pick<HTMLTextAreaElement, "selectionStart" | "selectionEnd" | "selectionDirection">
+  | "button";
 
 export const MOVED_MESSAGE = "カテゴリが削除されたため、全てのメモに移動しました。";
 
