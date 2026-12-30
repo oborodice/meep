@@ -1,7 +1,7 @@
-// 同期の失敗のうち、共通の道具(../../audit/scripts/failures.ts)にないものを、本物の画面で起こす。使い方は ../trying-out.md
+// 同期の失敗のうち、共通の道具(../../audit/scripts/app/failures.ts)にないものを、本物の画面で起こす。使い方は ../trying-out.md
 import type { BrowserContext, Page } from "playwright";
-import { devtoolsOf } from "../../audit/scripts/app.ts";
-import { intercept, type UrlPattern } from "../../audit/scripts/failures.ts";
+import { devtoolsOf } from "../../audit/scripts/app/app.ts";
+import { intercept, type UrlPattern } from "../../audit/scripts/app/failures.ts";
 
 // shared/send.ts の SYNC_TAG と同じ(拡張子のない import があり、Node.js では読み込めないため、書き写す)
 const SYNC_TAG = "outbox";

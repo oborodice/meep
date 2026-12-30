@@ -44,7 +44,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 
 [Duplication, inconsistency, existing patterns.]
 
-- **C25**: For each pair that [`repeats.ts`](../audit/scripts/repeats.ts) prints: does a change to one need the same change to the other? Then it stands once. Two that only look alike and change for different reasons are right.
+- **C25**: For each pair that [`repeats.ts`](../audit/scripts/code/repeats.ts) prints: does a change to one need the same change to the other? Then it stands once. Two that only look alike and change for different reasons are right.
 - **C26**: The same for what is too small for the script: an expression, a formula or a query condition that stands three times in a file.
 - **C27**: The same for markup: elements that differ only in values come from an `{#each}` or a snippet, and a list of classes that several elements share has one place.
 - **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does. Look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. The browsers that the build supports limit the platform.

@@ -4,7 +4,7 @@ import { posix } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { isTest } from "../../audit/scripts/code-files.ts";
+import { isTest } from "../../audit/scripts/code/code-files.ts";
 import { linesOutsideBlocks, readDocuments, type Document } from "./documents.ts";
 
 const USAGE = `usage: node .claude/skills/audit-docs/scripts/unknown-names.ts [<document>…]

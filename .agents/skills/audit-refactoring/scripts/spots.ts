@@ -10,7 +10,7 @@ import {
   readCode,
   readSource,
   type CodeFile,
-} from "../../audit/scripts/code-files.ts";
+} from "../../audit/scripts/code/code-files.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
 import {
   child,
@@ -22,7 +22,7 @@ import {
   visit,
   type Node,
   type Visit,
-} from "../../audit/scripts/tree.ts";
+} from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/spots.ts
 Prints the places to read one by one: type checks and lint rules turned off, numbers without a name,

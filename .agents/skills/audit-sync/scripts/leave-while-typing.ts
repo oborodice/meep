@@ -4,9 +4,9 @@ import type { Locator, Page } from "playwright";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import * as app from "../../audit/scripts/app.ts";
-import { typeAtEnd } from "../../audit/scripts/input.ts";
-import { prepareEmpty } from "../../audit/scripts/prepare.ts";
+import * as app from "../../audit/scripts/app/app.ts";
+import { typeAtEnd } from "../../audit/scripts/app/input.ts";
+import { prepareEmpty } from "../../audit/scripts/app/prepare.ts";
 import { lostLetters } from "./lost-letters.ts";
 import { crash, setVisibility } from "./sync-failures.ts";
 

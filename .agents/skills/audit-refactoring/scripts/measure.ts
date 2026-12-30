@@ -9,10 +9,10 @@ import {
   readCode,
   readSource,
   type CodeFile,
-} from "../../audit/scripts/code-files.ts";
-import { functionsIn, type MeasuredFunction } from "../../audit/scripts/functions.ts";
-import { codeLines } from "../../audit/scripts/tokens.ts";
-import { child, literal, nameOf, type Node } from "../../audit/scripts/tree.ts";
+} from "../../audit/scripts/code/code-files.ts";
+import { functionsIn, type MeasuredFunction } from "../../audit/scripts/code/functions.ts";
+import { codeLines } from "../../audit/scripts/code/tokens.ts";
+import { child, literal, nameOf, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/measure.ts
 Prints the files that change most often, the largest files, folders and functions, deeply nested

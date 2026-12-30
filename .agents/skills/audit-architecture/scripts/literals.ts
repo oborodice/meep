@@ -8,8 +8,8 @@ import {
   readCode,
   readSource,
   type CodeFile,
-} from "../../audit/scripts/code-files.ts";
-import { literal, textOf, treeOf, visit, type Node } from "../../audit/scripts/tree.ts";
+} from "../../audit/scripts/code/code-files.ts";
+import { literal, textOf, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-architecture/scripts/literals.ts
 Prints the texts and numbers that stand in the code of more than one file, with every place.

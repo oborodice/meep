@@ -1,4 +1,4 @@
-// 拡張子を付ける(監査の道具 .agents/skills/audit/scripts/app.ts が、このファイルを Node.js でもそのまま動かすため)
+// 拡張子を付ける(監査の道具 .agents/skills/audit/scripts/app/app.ts が、このファイルを Node.js でもそのまま動かすため)
 import { LOCALE } from "../../locale.ts";
 
 export const MEMO_NAME_LENGTH = 20;
@@ -23,7 +23,7 @@ function shorten(line: string, maxLength: number): string {
 // 画面にも出る文(ゴミ箱に入れた知らせ・ゴミ箱から戻した知らせ・完全に削除する前の確かめ・画像を添付できなかった知らせ)に入れる。
 // 空でない最初の行を「」で囲む。長い行は maxLength 文字で切って「…」を付ける。
 // 本文が空なら「空のメモ」、画像があれば「画像だけのメモ」(空ではないため。shared/memo.ts の isEmptyMemo)。
-// 引数の型に Memo を使わないのは、監査の道具(.agents/skills/audit/scripts/app.ts)も Node.js で読み込むため
+// 引数の型に Memo を使わないのは、監査の道具(.agents/skills/audit/scripts/app/app.ts)も Node.js で読み込むため
 // (Memo を読み込むと、拡張子なしの import が続く shared/memo.ts まで、Node.js の決まりで確かめられて通らない)
 export function memoName(
   { body, images }: { body: string; images: readonly unknown[] },

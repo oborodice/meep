@@ -93,7 +93,7 @@ Take screenshots at other sizes and in other states with a script of your own, a
 [`look.ts`](scripts/look.ts) holds what the tour uses (`smallTargets`, `coveredText`, `cutText` and `nearlyAligned`, each given a tab), and three more:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app.ts";
+import * as app from "./.agents/skills/audit/scripts/app/app.ts";
 import * as look from "./.agents/skills/audit-usability/scripts/look.ts";
 
 const server = await app.startServer(4473); // a free port of your own

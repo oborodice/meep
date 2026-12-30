@@ -1,6 +1,6 @@
 // 画面に出ないもの(サーバにあるもの・画面が残しているもの)を見るための道具。使い方は ../trying-out.md
 import type { Page } from "playwright";
-import { API_TOKEN, devtoolsOf } from "../../audit/scripts/app.ts";
+import { API_TOKEN, devtoolsOf } from "../../audit/scripts/app/app.ts";
 
 // 外部用の API の返事。path は /api/v1/ より後(memos?category=<ID> 等)
 export async function readApi(tab: Page, path = "memos"): Promise<unknown> {

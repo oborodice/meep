@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { openTab } from "../../audit/scripts/app.ts";
+import { openTab } from "../../audit/scripts/app/app.ts";
 import { openSmallPage } from "../../audit/scripts/test/small-page.ts";
 import { clearStorage, loseAnswers, loseRequests, suspend } from "./sync-failures.ts";
 

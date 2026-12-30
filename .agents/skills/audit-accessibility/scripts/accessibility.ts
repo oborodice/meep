@@ -1,6 +1,6 @@
 // 監査のエージェントが、動かしたアプリをキーボードでたどり、読み上げに渡るものを見るための道具。使い方は ../SKILL.md。
 import type { BrowserContext, BrowserContextOptions, Locator, Page } from "playwright";
-import { devtoolsOf, newDevice, SETTLE_MS, type Browser } from "../../audit/scripts/app.ts";
+import { devtoolsOf, newDevice, SETTLE_MS, type Browser } from "../../audit/scripts/app/app.ts";
 import { addContrastRatio, type Pixel } from "../../audit/scripts/contrast-ratio.ts";
 import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";

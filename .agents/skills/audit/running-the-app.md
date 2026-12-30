@@ -1,11 +1,11 @@
 # Running the app
 
-How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, [`input.ts`](scripts/input.ts) acts like a hand or an IME, [`files.ts`](scripts/files.ts) gives it files, [`failures.ts`](scripts/failures.ts) makes things fail, [`slow-connection.ts`](scripts/slow-connection.ts) slows the connection and cuts it, [`contents.ts`](scripts/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](scripts/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root, with the Node.js that `mise.toml` names and the headless Chromium that the [setup](../../../docs/CONTRIBUTING.md#development) installs.
+How to run the built app and use it from a script in headless Chromium. The functions are in [`scripts/app/`](scripts/app/): [`app.ts`](scripts/app/app.ts) runs and uses the app, [`input.ts`](scripts/app/input.ts) acts like a hand or an IME, [`files.ts`](scripts/app/files.ts) gives it files, [`failures.ts`](scripts/app/failures.ts) makes things fail, [`slow-connection.ts`](scripts/app/slow-connection.ts) slows the connection and cuts it, [`contents.ts`](scripts/app/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](scripts/app/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share the server's memos. Run everything from the worktree's root, with the Node.js that `mise.toml` names and the headless Chromium that the [setup](../../../docs/CONTRIBUTING.md#development) installs.
 
 ## Build it
 
 ```console
-$ node .claude/skills/audit/scripts/prepare.ts
+$ node .claude/skills/audit/scripts/app/prepare.ts
 ```
 
 - It migrates the local data and builds the app under the name `a` (`MEEP_BUILD_ID`). The name lets a script call the app's API, which refuses requests without it.
@@ -20,11 +20,11 @@ $ node .claude/skills/audit/scripts/prepare.ts
 Write a script in the worktree's root, named after the worktree's folder, such as `audit-sync-20261224-063015-1f9c03ab-try.ts`: no other agent on the machine has that name. Run it with `node`, stop it by its process ID when you must, and delete it at the end:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app.ts";
+import * as app from "./.agents/skills/audit/scripts/app/app.ts";
 // when you need them:
-import * as failures from "./.agents/skills/audit/scripts/failures.ts";
-import * as files from "./.agents/skills/audit/scripts/files.ts";
-import * as input from "./.agents/skills/audit/scripts/input.ts";
+import * as failures from "./.agents/skills/audit/scripts/app/failures.ts";
+import * as files from "./.agents/skills/audit/scripts/app/files.ts";
+import * as input from "./.agents/skills/audit/scripts/app/input.ts";
 
 const server = await app.startServer(4473); // a free port of your own
 const browser = await app.startBrowser();
@@ -97,10 +97,10 @@ What a script easily gets wrong:
 
 ### A slow connection
 
-`connectSlowly`, in [`slow-connection.ts`](scripts/slow-connection.ts), puts a slow line in front of the server, which can also be cut. The browser's own slow network doesn't reach what the Service Worker loads. With the server and the browser of the script above, open the line's `url` in place of the server's:
+`connectSlowly`, in [`slow-connection.ts`](scripts/app/slow-connection.ts), puts a slow line in front of the server, which can also be cut. The browser's own slow network doesn't reach what the Service Worker loads. With the server and the browser of the script above, open the line's `url` in place of the server's:
 
 ```ts
-import { connectSlowly } from "./.agents/skills/audit/scripts/slow-connection.ts";
+import { connectSlowly } from "./.agents/skills/audit/scripts/app/slow-connection.ts";
 
 const connection = await connectSlowly(server.url); // 1.6 Mbit/s; another speed comes second
 const slowTab = await app.openTab(await app.newDevice(browser), connection.url);

@@ -2,7 +2,7 @@
 import { createServer, type OutgoingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { BrowserContext } from "playwright";
-import { newDevice, openTab, startBrowser, type Browser } from "../app.ts";
+import { newDevice, openTab, startBrowser, type Browser } from "../app/app.ts";
 
 const PAGE = "<!doctype html><title>代わり</title><main></main>";
 

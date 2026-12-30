@@ -1,7 +1,7 @@
 // 監査のエージェントが、今の画面を測るための道具。押せる大きさ・隠れた文字・切れた文字・わずかなずれ・動いた物・
 // 状態による見た目の違い・2つの点の色の差。よいかどうかは決めない。使い方は ../SKILL.md
 import type { Locator, Page } from "playwright";
-import { SETTLE_MS } from "../../audit/scripts/app.ts";
+import { SETTLE_MS } from "../../audit/scripts/app/app.ts";
 import { addContrastRatio } from "../../audit/scripts/contrast-ratio.ts";
 import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";

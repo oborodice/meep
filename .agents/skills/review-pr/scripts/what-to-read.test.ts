@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
-import { MAX_FOLDER_FILES } from "../../audit/scripts/code-files.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code/code-files.ts";
 import { MAX_DIFF_FOR_ONE } from "./choose.ts";
 import { MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
 import { main, MAX_SHOWN_FILES } from "./what-to-read.ts";

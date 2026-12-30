@@ -2,9 +2,13 @@
 // 1つの関心や仕事だけを持つかを、特に見る場所を挙げる
 import { basename } from "node:path";
 import { failureText } from "../../../../scripts/failure.ts";
-import { type CodeFile, type Folder, MAX_FOLDER_FILES } from "../../audit/scripts/code-files.ts";
-import { functionsIn } from "../../audit/scripts/functions.ts";
-import { codeLines } from "../../audit/scripts/tokens.ts";
+import {
+  type CodeFile,
+  type Folder,
+  MAX_FOLDER_FILES,
+} from "../../audit/scripts/code/code-files.ts";
+import { functionsIn } from "../../audit/scripts/code/functions.ts";
+import { codeLines } from "../../audit/scripts/code/tokens.ts";
 
 // 長いとする行の数(コメントと空の行を除く)は、これより上。main(2026-12)では、テストを除いて14個ある
 export const MAX_FUNCTION_LINES = 50;

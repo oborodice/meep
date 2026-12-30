@@ -2,9 +2,9 @@
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
-import { checkPort } from "../../audit/scripts/app.ts";
-import { prepareEmpty } from "../../audit/scripts/prepare.ts";
-import { fixSlowdown } from "./phone-speed.ts";
+import { checkPort } from "../../audit/scripts/app/app.ts";
+import { prepareEmpty } from "../../audit/scripts/app/prepare.ts";
+import { fixSlowdown } from "./page/phone-speed.ts";
 
 // measure は、port でサーバを動かして測り、出す文を返す。groups があれば、ポートの次に、そのどれか1つを渡してもらう。
 // slows は、画面の CPU を遅くするスクリプトで true にし、倍率(--slowdown)も受け取る

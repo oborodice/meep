@@ -6,7 +6,7 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { findOutput } from "../../../../scripts/bundle-size.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { codeFiles, isTest } from "../../audit/scripts/code-files.ts";
+import { codeFiles, isTest } from "../../audit/scripts/code/code-files.ts";
 import { firstFew, printList } from "../../audit/scripts/print-list.ts";
 import { fetchCompatData, oldestBrowsers } from "./compat-data.ts";
 import { lacksInCss, lacksInScript, type Kind, type Lack } from "./used-features.ts";

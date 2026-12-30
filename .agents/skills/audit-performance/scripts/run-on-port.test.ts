@@ -2,10 +2,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
-import { fixSlowdown } from "./phone-speed.ts";
+import { fixSlowdown } from "./page/phone-speed.ts";
 import { runOnPort } from "./run-on-port.ts";
 
-vi.mock("./phone-speed.ts");
+vi.mock("./page/phone-speed.ts");
 
 const usage = "usage: it";
 

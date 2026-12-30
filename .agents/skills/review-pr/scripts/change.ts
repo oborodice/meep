@@ -10,7 +10,7 @@ import {
   isCode,
   isTest,
   type ReadFile,
-} from "../../audit/scripts/code-files.ts";
+} from "../../audit/scripts/code/code-files.ts";
 
 // git diff に渡す2つのコミット: 分かれたところと、変更の最後
 export type Commits = [from: string, to: string];

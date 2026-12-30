@@ -8,10 +8,10 @@ import {
   lineAt,
   readSource,
   type CodeFile,
-} from "../../audit/scripts/code-files.ts";
+} from "../../audit/scripts/code/code-files.ts";
 import { JAPANESE } from "../../audit/scripts/japanese.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
-import { text, treeOf, visit, writtenParts, type Node } from "../../audit/scripts/tree.ts";
+import { text, treeOf, visit, writtenParts, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-usability/scripts/texts.ts <path>...
 Prints every Japanese text in the code at the paths (src, shared and sw are the app), file by

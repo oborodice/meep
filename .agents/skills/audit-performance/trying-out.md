@@ -3,11 +3,11 @@
 Examples to change for each item. Write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says. Everything starts from this:
 
 ```ts
-import { checkPort, goTo } from "./.agents/skills/audit/scripts/app.ts";
-import { prepareEmpty } from "./.agents/skills/audit/scripts/prepare.ts";
+import { checkPort, goTo } from "./.agents/skills/audit/scripts/app/app.ts";
+import { prepareEmpty } from "./.agents/skills/audit/scripts/app/prepare.ts";
 import { MANY } from "./.agents/skills/audit-performance/scripts/large-data.ts";
-import { withApp } from "./.agents/skills/audit-performance/scripts/open-app.ts";
-import { costOf } from "./.agents/skills/audit-performance/scripts/page-cost.ts";
+import { withApp } from "./.agents/skills/audit-performance/scripts/page/open-app.ts";
+import { costOf } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
 import { realShell } from "./scripts/shell.ts";
 
 const PORT = 4473; // a free port of your own
@@ -35,8 +35,8 @@ process.exit(); // the timer that ends a forgotten script keeps it running
 A profile of the page, with the functions that took the most time. Build with `prepareEmpty` as it is: the names are short, but the place in the file leads to them.
 
 ```ts
-import { devtoolsOf } from "./.agents/skills/audit/scripts/app.ts";
-import { cpuTimeOf } from "./.agents/skills/audit-performance/scripts/worker-profile.ts";
+import { devtoolsOf } from "./.agents/skills/audit/scripts/app/app.ts";
+import { cpuTimeOf } from "./.agents/skills/audit-performance/scripts/server/worker-profile.ts";
 
 const devtools = await devtoolsOf(tab);
 await devtools.send("Profiler.enable");
@@ -55,7 +55,7 @@ console.log(ms, longest);
 
 The app's list of fonts names no Japanese one, and leaves the choice to the system. On Linux, Chromium then searches one again and again, and laying out text can take three to five times as long as with a font it is told, even where Japanese fonts are installed. A finding about layout would be about this machine.
 
-`fc-list :lang=ja family` prints the Japanese fonts of the machine. When it prints none, install one, or say in the report that the text is drawn as boxes. Run `use.ts <port> screens` as it is and once more with one of these fonts named. To name it, add this to `newTab` in the worktree's [`open-app.ts`](scripts/open-app.ts), before the page is opened:
+`fc-list :lang=ja family` prints the Japanese fonts of the machine. When it prints none, install one, or say in the report that the text is drawn as boxes. Run `use.ts <port> screens` as it is and once more with one of these fonts named. To name it, add this to `newTab` in the worktree's [`open-app.ts`](scripts/page/open-app.ts), before the page is opened:
 
 ```ts
 await device.addInitScript(() => {
@@ -72,7 +72,7 @@ When the second run is much faster, leave the font named for all measurements, a
 `sendMemos` puts changes on the server without the page, which then gets all of them with one pull:
 
 ```ts
-import { sendMemos, sync, untilShown } from "./.agents/skills/audit/scripts/app.ts";
+import { sendMemos, sync, untilShown } from "./.agents/skills/audit/scripts/app/app.ts";
 import { memoId } from "./.agents/skills/audit-performance/scripts/large-data.ts";
 
 const other = await newTab(); // a second device
@@ -93,7 +93,7 @@ console.log(
 
 Sending a thousand takes from ten seconds to two minutes. Wait for something that shows the last step, as `untilShown` does here: `costOf` alone may take the wait for the server for the end. The page can stand still for a minute or more while it takes the changes in, which `longest` shows and `wait` doesn't. Without the 600 seconds, `untilShown` gives up after two minutes.
 
-For memos deleted for good, delete each on the server in place of `sendMemos`, with `BUILD_HEADER` from [`app.ts`](../audit/scripts/app.ts): ``await other.request.delete(new URL(`/api/app/memos/${id}`, other.url()).href, { headers: { [BUILD_HEADER]: "a" } })``. See that each answer is `ok()`: it doesn't throw.
+For memos deleted for good, delete each on the server in place of `sendMemos`, with `BUILD_HEADER` from [`app.ts`](../audit/scripts/app/app.ts): ``await other.request.delete(new URL(`/api/app/memos/${id}`, other.url()).href, { headers: { [BUILD_HEADER]: "a" } })``. See that each answer is `ok()`: it doesn't throw.
 
 For a category with 1,000 memos, the large Meep has ten with 500 each: move more in with `sendMemos`, or measure 500 and say so.
 
@@ -102,9 +102,9 @@ For a category with 1,000 memos, the large Meep has ten with 500 each: move more
 Keep the answers of the API back, and see whether the memos of the device wait for them:
 
 ```ts
-import { CARD } from "./.agents/skills/audit/scripts/app.ts";
-import { intercept } from "./.agents/skills/audit/scripts/failures.ts";
-import { startOf } from "./.agents/skills/audit-performance/scripts/page-cost.ts";
+import { CARD } from "./.agents/skills/audit/scripts/app/app.ts";
+import { intercept } from "./.agents/skills/audit/scripts/app/failures.ts";
+import { startOf } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
 
 await intercept(tab.context(), "**/api/app/**", async (route) => {
   await new Promise((resolve) => setTimeout(resolve, 5000));
@@ -116,9 +116,9 @@ console.log(await startOf(tab, () => tab.reload(), CARD));
 To slow the download itself, and to cut it, open the app through [a slow connection](../audit/running-the-app.md#a-slow-connection). This is the first sync, with the `url` and `seq` that `withApp` passes:
 
 ```ts
-import { CARD, signIn } from "./.agents/skills/audit/scripts/app.ts";
-import { untilStored } from "./.agents/skills/audit/scripts/contents.ts";
-import { connectSlowly } from "./.agents/skills/audit/scripts/slow-connection.ts";
+import { CARD, signIn } from "./.agents/skills/audit/scripts/app/app.ts";
+import { untilStored } from "./.agents/skills/audit/scripts/app/contents.ts";
+import { connectSlowly } from "./.agents/skills/audit/scripts/app/slow-connection.ts";
 
 const connection = await connectSlowly(url); // 1.6 Mbit/s
 const phone = await newTab({ slow: false });
@@ -144,8 +144,8 @@ await connection.stop();
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { composer } from "./.agents/skills/audit/scripts/app.ts";
-import { attach, drawPhoto } from "./.agents/skills/audit/scripts/files.ts";
+import { composer } from "./.agents/skills/audit/scripts/app/app.ts";
+import { attach, drawPhoto } from "./.agents/skills/audit/scripts/app/files.ts";
 
 const asked: string[] = [];
 tab.on("request", (request) => {
@@ -166,7 +166,7 @@ rmSync(folder, { recursive: true });
 ## Memory
 
 ```ts
-import { memoryOf, untilQuiet } from "./.agents/skills/audit-performance/scripts/page-cost.ts";
+import { memoryOf, untilQuiet } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
 
 for (let round = 0; round < 5; round++) {
   for (let i = 0; i < 10; i++) await openAndClose(tab); // the dialog, the viewer, the menu
@@ -182,7 +182,7 @@ for (let round = 0; round < 5; round++) {
 SQLite says which index a query uses, without running it. Stop the server first, and fill the database as `withApp` does:
 
 ```ts
-import { openD1 } from "./.agents/skills/audit/scripts/local-d1.ts";
+import { openD1 } from "./.agents/skills/audit/scripts/app/local-d1.ts";
 import { fillD1 } from "./.agents/skills/audit-performance/scripts/fill-d1.ts";
 import { MANY } from "./.agents/skills/audit-performance/scripts/large-data.ts";
 
