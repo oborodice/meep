@@ -1,14 +1,21 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { memo, memoImage } from "#shared/test/memo";
 import { expectAnnounced } from "../../../test/announced";
 import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { focusStandIn } from "../../../test/stand-in";
 import { fakeTouchPointer } from "../../../test/touch";
+import { isVisuallyHidden } from "../../../test/visually-hidden";
 import { queuedDone } from "../../../test/wait";
 import Announcer from "../../ui/Announcer.svelte";
-import { focusCardImage, focusCardRow, focusCardRowOrNeighborIfLost } from "../card-list-focus";
+import {
+  focusCardImage,
+  focusCardRow,
+  focusCardRowOrNeighborIfLost,
+  hasCard,
+} from "../card-list-focus";
 import UndoRemoveImages, { focusUndoRemove } from "./UndoRemoveImages.svelte";
 
 // vi.mock はファイルの頭に移されて先に動くため、中で読み込む
@@ -24,6 +31,7 @@ vi.mock("../card-list-focus", () => ({
   focusCardImage: vi.fn(() => (focusStandIn(), true)),
   focusCardRow: vi.fn(() => void focusStandIn()),
   focusCardRowOrNeighborIfLost: vi.fn(() => void focusStandIn()),
+  hasCard: vi.fn(() => true),
 }));
 
 const notice = page.getByRole("status");
@@ -57,7 +65,8 @@ it("外したら出し、続けて外したら枚数を伝え、元に戻せな�
   await expect.element(notice).toBeEmptyDOMElement();
 });
 
-it("マウス・指で外して押しても、本文から離れない。戻したことを、枚数を添えて読み上げる", async () => {
+it("マウス・指で外して押しても、本文から離れない。戻したことを、枚数を添えて読み上げにだけ伝える", async () => {
+  fakeMemos.list = [memo("a", "買い物")];
   await render(Announcer);
   await render(UndoRemoveImages);
   const textarea = focusedOutsideInput("textarea");
@@ -65,10 +74,32 @@ it("マウス・指で外して押しても、本文から離れない。戻し�
   await expect.element(undoButton).toBeVisible();
   expect(document.activeElement).toBe(textarea);
   await expectAnnounced("画像を2枚元に戻しました。", () => userEvent.click(undoButton));
+  expect(
+    isVisuallyHidden(page.getByText("画像を2枚元に戻しました。").element().parentElement!),
+  ).toBe(true);
   expect(fakeMemos.undoRemoveImages).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(textarea);
   removed("i1");
   await expectAnnounced("画像を元に戻しました。", () => userEvent.click(undoButton));
+});
+
+it("押しても、カードが今の画面になければ(ゴミ箱の画面等)、どのメモの画像を戻したかを、画面にも出す", async () => {
+  vi.mocked(hasCard).mockReturnValueOnce(false);
+  fakeMemos.list = [memo("b", "旅行"), memo("a", "")];
+  // 本物と同じく、画像だけのメモは、戻すまで空のメモになっている
+  fakeMemos.undoRemoveImages.mockImplementationOnce(() => {
+    fakeMemos.list = [memo("b", "旅行"), memo("a", "", { images: [memoImage("i1")] })];
+    fakeMemos.removedImages = null;
+  });
+  await render(Announcer);
+  await render(UndoRemoveImages);
+  removed("i1");
+  await expectAnnounced("画像だけのメモの画像を元に戻しました。", () =>
+    userEvent.click(undoButton),
+  );
+  const done = page.getByText("画像だけのメモの画像を元に戻しました。").element();
+  expect(isVisuallyHidden(done.parentElement!)).toBe(false);
+  expect(hasCard).toHaveBeenCalledExactlyOnceWith("a");
 });
 
 it("キーボードで外したら「元に戻す」を選び、続けて外しても選び直す。押したら、戻した画像を選ぶ", async () => {

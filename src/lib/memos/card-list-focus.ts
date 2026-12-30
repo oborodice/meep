@@ -137,6 +137,12 @@ export function rememberCardNeighbor(id: string): void {
   if (textarea) rememberNeighbor(textarea);
 }
 
+// そのメモのカードが、今の画面に描画してあるか(スクロールして見えない所にあっても、あるとみなす。
+// 長い一覧で、まだ描画していないものは、ないとみなす。IncrementalList.svelte)
+export function hasCard(id: string): boolean {
+  return cardBody(id) !== null;
+}
+
 // そのメモのカードの本文(スマホでは行)を選ぶ(戻したカード。画面に出た後に呼ぶ)。
 // 選べたかを返す(カードがあっても、止めた所の中なら選べない)
 export function focusCard(id: string): boolean {
