@@ -37,7 +37,10 @@ export const DB_NAME = "meep";
 
 // 譲った後に、次に使うときに開き直すか(Service Worker だけ。reopenAfterYielding)
 let reopens = false;
-export let db = open();
+// 譲ったのではなく、ブラウザに接続を閉じられたか(サイトのデータを消した・ブラウザの不調等)、開けなかったか。
+// 画面でも、次に使うときに開き直す
+let lost = false;
+let db = open();
 
 // Service Worker が初めに呼ぶ。譲った後も、次に使うときに開き直す。
 // Service Worker は、打った内容を持たず、画面のように読み込み直されることもないため。
@@ -53,14 +56,19 @@ export function reopenAfterYielding(): void {
 // (作った後に待つと、その間にトランザクションが終わってしまうため)
 let imagesRead: Promise<unknown> = Promise.resolve();
 
-// 譲った後なら、開き直してから返す。
+// 今の接続。ブラウザに閉じられた後なら(Service Worker では、譲った後でも)、開き直す。画面は、譲った後は開き直さない
+export function currentDb(): ReturnType<typeof open> {
+  if (yielded ? reopens : lost) {
+    db = open();
+    yielded = false;
+    lost = false;
+  }
+  return db;
+}
+
 // 付けた画像を読み終えるまで待たせる。後から呼んだ読み書きが、その画像を書く前に動かないように(呼んだ順に動く)
 export function connection(): ReturnType<typeof open> {
-  if (yielded && reopens) {
-    yielded = false;
-    db = open();
-  }
-  const current = db;
+  const current = currentDb();
   return imagesRead.then(() => current);
 }
 
@@ -87,6 +95,10 @@ function open() {
       else notifyYielded();
       void opening.then((db) => db.close());
     },
+    // ここで開き直すと、ブラウザがまだ閉じている途中で失敗するため(Chromium で確かめた)、次に使うときに開き直す
+    terminated() {
+      lost = true;
+    },
   });
   // 既に新しい版になっていたら(新しい版の Service Worker が、交代を待つ間に開いた後に、古い画面を読み込み直した等)、
   // 新しい版に譲ったときと同じく知らせる。読み込みの失敗として知らせると、読み込み直しても同じ失敗を繰り返すため
@@ -95,7 +107,7 @@ function open() {
     if (error instanceof DOMException && error.name === "VersionError") {
       yielded = true;
       notifyYielded();
-    }
+    } else lost = true;
   });
   return opening;
 }
@@ -140,6 +152,18 @@ export async function deleteDatabase(): Promise<void> {
     channel.close();
     throw error;
   }
+}
+
+// ほかのタブがサインアウトしたと分かったら、読み込み直す前に呼び、この後は保存しない。
+// ふだんは、消されるときに譲って閉じている(blocking)。その前にブラウザに接続を閉じられていたタブは、譲るよう頼まれず、
+// 次に使うときに開き直して、画面がなくなる直前の保存等で、消したデータベースを作り直してしまうため
+export function closeAfterSignOut(): void {
+  yielded = true;
+  db.then(
+    (db) => db.close(),
+    // 開けなかったなら、閉じるものがない
+    () => {},
+  );
 }
 
 // サインアウトでデータベースを消せなかったことを、譲ったほかのタブに伝える知らせの名前

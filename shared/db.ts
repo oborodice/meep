@@ -8,7 +8,14 @@ export {
   getCategory,
   putCategory,
 } from "./db/categories";
-export { DB_NAME, deleteDatabase, isClosed, onYielded, reopenAfterYielding } from "./db/connection";
+export {
+  closeAfterSignOut,
+  DB_NAME,
+  deleteDatabase,
+  isClosed,
+  onYielded,
+  reopenAfterYielding,
+} from "./db/connection";
 export { deleteDraft, getDrafts, putDraft, takeOverDraft } from "./db/drafts";
 export { getImage, putImage, putReceivedImage, type AttachedImage } from "./db/images";
 export { deleteMemo, getAllMemos, getMemo, getMemosByIds, putMemo } from "./db/memos";
@@ -28,5 +35,5 @@ export {
   hasReceived,
   type AppliedChanges,
 } from "./db/received";
-export type { OutboxEntry, StoredDraft, Unsaved } from "./db/schema";
+export type { OutboxEntry, StoredDraft, SyncedStore, Unsaved } from "./db/schema";
 export { forgetLeftEmpty, getUnsaved, keepUnsaved, takeUpUnsaved } from "./db/unsaved";

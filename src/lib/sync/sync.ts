@@ -7,6 +7,7 @@ import {
   onQueued,
   onWriteFailed,
   onYielded,
+  type SyncedStore,
 } from "#shared/db";
 import { categories } from "../categories/categories.svelte";
 import { LoadedImage } from "../images/loaded-image.svelte";
@@ -323,11 +324,19 @@ async function receiveNextPage(): Promise<boolean | undefined> {
   }
 }
 
+// 受け取っている間に、端末のデータベースが消されたか(開き直すと空になり、受け取った番号が戻る)。
+// そのまま書くと、その番号より前のものを、二度と受け取らなくなるため、捨てて初めから受け取り直す
+async function wasCleared(store: SyncedStore, since: number): Promise<boolean> {
+  return (await getSeq(store)) < since;
+}
+
 // カテゴリとメモの1ページを受け取り、端末と画面に反映し、続きがあるかを返す。
 // カテゴリを先に反映する(作られたばかりのカテゴリに入ったメモが、カテゴリより先に出ないように)。
 async function receivePage(): Promise<boolean> {
   const [categoriesSince, memosSince] = await Promise.all([getSeq("categories"), getSeq("memos")]);
   const page = await api.getChanges({ categories: categoriesSince, memos: memosSince });
+  if (await wasCleared("categories", categoriesSince)) return true;
+  if (await wasCleared("memos", memosSince)) return true;
   categories.applyReceived(
     await storeReceived(applyRemoteCategories(page.categories, page.categoriesSeq)),
   );

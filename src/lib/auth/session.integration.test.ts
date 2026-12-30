@@ -153,6 +153,13 @@ describe("ほかのタブで印が変わったとき", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it("サインアウトしたら、読み込み直すまでの間も、端末に保存しない(消したものを書き戻さないように)", async () => {
+    const { browser } = await load();
+    const { isClosed } = await import("#shared/db");
+    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN });
+    expect(isClosed()).toBe(true);
+  });
+
   it("401 を受けても、読み込み直さず、このタブはサインインが要らないまま(使っている途中のままにするため)", async () => {
     const { session, browser } = await load();
     browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });

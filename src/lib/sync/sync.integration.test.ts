@@ -1,8 +1,11 @@
 import { deleteDB } from "idb";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { API_TIMEOUT_MS, type ChangesResponse } from "#shared/api";
+import { category, remoteCategory } from "#shared/test/categories";
 import { silenceErrors } from "#shared/test/console";
-import { memoImage } from "#shared/test/memo";
+import { loseConnection } from "#shared/test/lost-connection";
+import { memo, memoImage } from "#shared/test/memo";
+import { remoteMemo } from "#shared/test/memos";
 import { changes, isPull, sends, server } from "#shared/test/server";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { stubBrowser, type Browser, type BrowserOptions } from "../../test/browser";
@@ -1545,6 +1548,51 @@ describe("端末への保存の失敗", () => {
     await idle();
     await advanceClock(API_TIMEOUT_MS);
     expect(syncStatus.saveFailed).toBe(false);
+  });
+});
+
+describe("開いている間に、ブラウザがデータベースを消したとき(サイトのデータを消した等)", () => {
+  // 番号0からの受け取りには page を、その後は変更がないと応えるサーバから、受け取り終えたタブ。
+  // clear で消す。clearDuringPull は、次の受け取りの間に1度だけ消す
+  async function received(page: Page) {
+    const loaded = await load();
+    const clear = async () => {
+      await loseConnection(() => loaded.getSeq("memos"));
+      await deleteDB(loaded.DB_NAME);
+    };
+    let clears = false;
+    server(async (url) => {
+      if (!isPull(url)) return 204;
+      if (clears) {
+        clears = false;
+        await clear();
+      }
+      const { memosSeq, categoriesSeq } = page;
+      return changes(pull(0) === `GET ${url}` ? page : { memosSeq, categoriesSeq });
+    });
+    await loaded.syncNow();
+    return { ...loaded, clear, clearDuringPull: () => (clears = true) };
+  }
+
+  // 片方だけを受け取ったことがあるとき(もう片方の番号は0のまま)も、それぞれの番号で分かる
+  it("メモを受け取っている間でも、初めから受け取り直す", async () => {
+    const { syncNow, clearDuringPull, getMemo } = await received({
+      memos: [remoteMemo("a")],
+      memosSeq: 2,
+    });
+    clearDuringPull();
+    expect(await syncNow()).toBe("done");
+    expect(await getMemo("a")).toEqual(memo("a"));
+  });
+
+  it("カテゴリを受け取っている間でも、初めから受け取り直す", async () => {
+    const { syncNow, clearDuringPull, getCategory } = await received({
+      categories: [remoteCategory("c")],
+      categoriesSeq: 1,
+    });
+    clearDuringPull();
+    expect(await syncNow()).toBe("done");
+    expect(await getCategory("c")).toEqual(category("c"));
   });
 });
 

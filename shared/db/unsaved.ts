@@ -1,6 +1,6 @@
 import type { IDBPObjectStore, StoreNames } from "idb";
 import { isEmptyMemo } from "../memo";
-import { connection, db, isClosed } from "./connection";
+import { connection, currentDb, isClosed } from "./connection";
 import { mergeChange, writeWithOutbox, type WriteStores } from "./outbox";
 import { unsavedKey, unsavedKeys, type MeepDB, type SyncedStore, type Unsaved } from "./schema";
 
@@ -23,7 +23,7 @@ export function keepUnsaved(unsaved: Unsaved): void {
   if (isClosed()) return;
   // connection() と違い、画像を読み終えるのは待たない(待つ間に画面がなくなるため。先に頼んだ保存が後から動いて
   // これを消しても、画面があれば、続きは次の保存が書く)
-  void db
+  void currentDb()
     .then(async (db) => {
       const tx = db.transaction("meta", "readwrite");
       const put = tx.store.put(unsaved, unsavedKey(unsaved.id));

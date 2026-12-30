@@ -12,6 +12,7 @@ import {
 } from "../db";
 import { memo } from "../test/memos";
 import { silenceErrors } from "../test/console";
+import { closeByBrowser, connectionUsedBy, loseConnection } from "../test/lost-connection";
 
 // 今より1つ新しい版で、アプリのデータベースを開いて閉じる(アプリの接続は、このとき譲って閉じる)。
 // 待たされたら(アプリが譲らなければ)、時間切れを待たずに、その場で失敗させる
@@ -84,10 +85,13 @@ describe("Service Worker は、譲った後に開き直す", () => {
 
   it("ほかの所(サインアウトした画面)がデータベースを消しても、開き直して、消した後のデータベースを使う", async () => {
     await deleteDB(DB_NAME);
+    const open = vi.spyOn(indexedDB, "open");
     expect(await getMemo("a")).toBeUndefined();
 
     putMemo(memo("b"));
     await vi.waitFor(async () => expect(await getMemo("b")).toEqual(memo("b")));
+    // 使うたびに開き、接続を増やし続けない
+    expect(open).toHaveBeenCalledOnce();
   });
 });
 
@@ -164,5 +168,95 @@ describe("ほかのタブのサインアウトがデータベースを消すと�
 
     await expect(signingOut.deleteDatabase()).rejects.toThrow();
     await vi.waitFor(() => expect(yielded).toHaveBeenCalledOnce());
+  });
+});
+
+// 「ほかのタブのサインアウトがデータベースを消すとき」の後に置く。データベースを消し、新しい版にもするため
+describe("ブラウザが接続を閉じたとき", () => {
+  // 接続を開いたタブ。端末には、メモ a がある
+  async function openTab() {
+    await deleteDB(DB_NAME);
+    vi.resetModules();
+    const tab = await import("../db");
+    await tab.putMemo(memo("a"));
+    return { ...tab, use: () => tab.getSeq("memos") };
+  }
+
+  it("次に使うときに開き直し、残っているデータに続けて保存できる", async () => {
+    const tab = await openTab();
+    await loseConnection(tab.use);
+    const open = vi.spyOn(indexedDB, "open");
+    expect(await tab.putMemo(memo("b"))).toEqual({ kind: "written", memo: memo("b") });
+    expect(await tab.getAllMemos()).toEqual([memo("a"), memo("b")]);
+    // 使うたびに開き、接続を増やし続けない
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("閉じられた後に初めに使うのが、画面がなくなる直前の書き込み(keepUnsaved)でも残す", async () => {
+    const tab = await openTab();
+    await loseConnection(tab.use);
+    const unsaved = { store: "memos", id: "a", text: "打った本文", updatedAt: 10 } as const;
+    tab.keepUnsaved(unsaved);
+    expect(await tab.getUnsaved()).toEqual([unsaved]);
+  });
+
+  it("開き直せなくても、その次に使うときに、また開き直す", async () => {
+    const tab = await openTab();
+    await loseConnection(tab.use);
+    const { open } = indexedDB;
+    vi.spyOn(indexedDB, "open").mockImplementationOnce((name, version) => {
+      const request = open.call(indexedDB, `${name}-failing`, version);
+      request.addEventListener("upgradeneeded", (e) => {
+        // 作る処理(upgrade)に渡さない(渡すと、取り消した失敗を、誰も受けないため)
+        e.stopImmediatePropagation();
+        request.transaction?.abort();
+      });
+      return request;
+    });
+    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "AbortError" });
+    expect(await tab.getMemo("a")).toEqual(memo("a"));
+  });
+
+  it("譲った後なら、開き直さない(サインアウトで消したデータベースを、作り直さないように)", async () => {
+    const tab = await openTab();
+    const connection = await connectionUsedBy(tab.use);
+    await deleteDB(DB_NAME);
+    await closeByBrowser(connection);
+
+    await expect(tab.getMemo("a")).rejects.toThrow();
+    expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
+  });
+
+  it("閉じられている間にほかのタブがサインアウトしたと分かったら(closeAfterSignOut)、消したデータベースを作り直さない", async () => {
+    const tab = await openTab();
+    await loseConnection(tab.use);
+    await deleteDB(DB_NAME);
+    tab.closeAfterSignOut();
+
+    tab.keepUnsaved({ store: "memos", id: "a", text: "打った本文", updatedAt: 10 });
+    await expect(tab.getMemo("a")).rejects.toThrow();
+    expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
+  });
+
+  it("サインアウトしたと分かったときに、もう開き直していても、閉じて、その後は保存しない", async () => {
+    const tab = await openTab();
+    await loseConnection(tab.use);
+    await tab.use();
+    tab.closeAfterSignOut();
+    await expect(tab.getMemo("a")).rejects.toThrow();
+  });
+
+  it("閉じられている間に新しい版になっていたら、開き直せず、新しい版に譲ったときと同じく知らせる", async () => {
+    const tab = await openTab();
+    const yielded = vi.fn();
+    tab.onYielded(yielded);
+    await loseConnection(tab.use);
+    await openNewerVersion();
+    expect(yielded).not.toHaveBeenCalled();
+
+    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "VersionError" });
+    expect(yielded).toHaveBeenCalledOnce();
+    // 開けなかった後にサインアウトを知らされても、処理されないエラーを残さない(残すと、このテストが失敗する)
+    tab.closeAfterSignOut();
   });
 });
