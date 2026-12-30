@@ -23,13 +23,14 @@
   }: { category: Category; onrename: () => void; onremove: () => void } = $props();
 
   let removeDialog: ConfirmDialog;
-  // 消すと、ゴミ箱に移るメモの数(確かめの画面を開いたときに数える)
-  let count = $state(0);
-
-  function askRemove() {
-    count = inCategory(memos.list, category.id, categories.ids).length;
-    removeDialog.open();
-  }
+  // 中のメモがどうなるか。確かめている間に届いたメモも、消すとゴミ箱に移るため、数え直す。
+  // サーバのメモを一度も受け取り終えていない間(新しい端末)は、まだ届いていないメモもサーバでゴミ箱に移るため、数も、ないことも伝えない。
+  // 数えるのは、確かめの画面が読む間(開いている間)だけ(行ごとにあり、メモが変わるたびに全ての行で数えないように)
+  const contents = $derived.by(() => {
+    if (!memos.loaded || !memos.received) return "中のメモはゴミ箱に移動します。";
+    const count = inCategory(memos.list, category.id, categories.ids).length;
+    return count > 0 ? `中のメモ${count}件はゴミ箱に移動します。` : "中のメモはありません。";
+  });
 
   // 開いているカテゴリを消したら、全てのメモに移る(履歴には積まず、戻るで消したカテゴリに戻らないように)。
   // ほかのカテゴリを消したときは、今の画面のまま
@@ -63,13 +64,13 @@
 <!-- 読み上げの名前にカテゴリの名前を入れる(行ごとにあるため。また、メモのカードの削除(×)と同じ名前にならないように) -->
 <div class="flex">
   {@render iconButton(`「${category.name}」の名前を変更`, "名前を変更", onrename, PencilIcon)}
-  {@render iconButton(`「${category.name}」を削除`, "削除", askRemove, TrashIcon)}
+  {@render iconButton(`「${category.name}」を削除`, "削除", () => removeDialog.open(), TrashIcon)}
 </div>
 
 <!-- 削除。中のメモはゴミ箱に移ることと、カテゴリは元に戻せないこと(メモを復元しても未分類になる)を伝え、確かめてから消す -->
 <ConfirmDialog
   bind:this={removeDialog}
-  message={`「${category.name}」を削除します。${count > 0 ? `中のメモ${count}件はゴミ箱に移動します。` : "中のメモはありません。"}カテゴリは元に戻せません。`}
+  message={`「${category.name}」を削除します。${contents}カテゴリは元に戻せません。`}
   confirmLabel="削除"
   onconfirm={remove}
 />
