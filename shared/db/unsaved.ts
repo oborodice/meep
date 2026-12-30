@@ -18,7 +18,7 @@ export function dropUnsaved<T extends StoreNames<MeepDB>[]>(
 // いつ消すかの決まりは、docs/ARCHITECTURE.md の Client data and sync(受け取った行の本文が同じままなら、変えていないため残す)。
 // 同じ画面の meta のトランザクションが先に動いていると、待つ間に画面がなくなり、残らない。そのため、保存を始めるより前に呼ぶ。
 // Chromium では、30秒より長く何も書いていないと、空き容量を調べ直す間に画面がなくなり、残らないことが多い(2026-12-28 に、35秒空けて
-// 読み込み直すと、残ったのは14回中2回。25秒なら14回とも残った)。そのため、打ち始めにも書いておく
+// 読み込み直すと、残ったのは14回中2回。25秒なら14回とも残った)。そのため、離れるときだけでなく、打つたびにも書いておく
 export function keepUnsaved(unsaved: Unsaved): void {
   // 譲った後は、書けないのが当たり前のため、失敗を出さない
   if (isClosed()) return;

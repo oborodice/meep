@@ -33,8 +33,9 @@ import { takeUpJustTyped } from "#shared/take-up-just-typed";
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;
-// 手が止まらなくても、打ち始めてからこれだけたてば保存する。ブラウザが落ちて失う文字を、この間に打った分までにするため。
-// 短くするほど失う分は減るが、保存のたびに本文を丸ごと送るため、選んだ値
+// 手が止まらなくても、打ち始めてからこれだけたてば保存する。打ち続けている間も、ほかのタブと端末に届くように
+// (この端末には、打つたびに残している。keepBody)。
+// 短くするほど早く届くが、保存のたびに本文を丸ごと送るため、選んだ値
 export const MAX_SAVE_WAIT_MS = 3 * SECOND_MS;
 
 // このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ。
@@ -252,6 +253,7 @@ function saveNow(id: string, listed = findById(all, id)): void {
   changed.delete(id);
   if (!listed || !fields) return;
   const memo = { ...listed, body: heldBodies.get(id) ?? listed.body };
+  // 打つたびに残した分は、画像を待っていた前の保存や、違う本文の受け取りが消していることがあるため、残し直す
   if (fields.has("body")) keepBody(memo);
   storeMemo(memo, fields);
 }
@@ -433,7 +435,7 @@ function saveAllPending(): void {
 }
 
 // 画面がなくなる(閉じる・読み込み直す)前に、間を置いている保存を済ませる。
-// 空にしたメモは、空にしたことだけを残し、保存は待たせておく。閉じるときは、この後でカードが消し始め(deleteForever)、
+// 空にしたメモは、空にしたことだけを残し(打ったときに残した分は、消えていることがある。saveNow)、保存は待たせておく。閉じるときは、この後でカードが消し始め(deleteForever)、
 // 保存を始めた後では、消すと決めたことを残す書き込みが間に合わないため。
 // 外した画像は、控えだけを残し、次に開いて、サーバの変更を受け取った後に外す。
 // ここで外すと、オフラインで閉じたときに、送るのがずっと後になり、その間にほかの端末で付いた画像を、古い並びで消すため(画像の並びは、丸ごと送る)
@@ -570,8 +572,9 @@ export const memos = {
     heldBodies.delete(id);
     replaceAt(i, { ...all[i], body, updatedAt: Date.now() });
     markChanged(id, ...BODY_FIELDS);
-    // 打ち始めにも残す(離れるときに残すのが間に合うように。keepUnsaved)
-    if (!pendingSaves.has(id)) keepBody(all[i]);
+    // 打つたびに残す。離れるときに残すのは、ほかの書き込み(受け取ったものの保存等)を待つ間に画面がなくなると、間に合わないため。
+    // CPU を遅くしてスマホに合わせた Chromium で、1回に、500文字なら約1ミリ秒、上限の長さなら約3ミリ秒かかる(2026-12-30)
+    keepBody(all[i]);
     saveLater(id);
   },
 

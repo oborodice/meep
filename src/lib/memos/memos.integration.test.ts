@@ -1719,22 +1719,25 @@ describe("保存し終える前に画面がなくなった後", () => {
     expect(inList(next.memos, "a")?.body).toBe("");
   });
 
-  it("続けて打った文字は、そのたびには残さない(長い本文を、打つたびに端末に書かないように)", async () => {
+  it("続けて打った文字も、そのたびに残す(離れるときに残すのは、間に合わないことがあるため)", async () => {
     const { memos } = await loadThree();
     memos.updateBody("a", "編");
     memos.updateBody("a", "編集");
     await idle();
 
     const next = await reopen();
-    expect(inList(next.memos, "a")?.body).toBe("編");
+    expect(inList(next.memos, "a")?.body).toBe("編集");
   });
 
-  it("画面を閉じるときの保存が終わらなくても、最後の文字まで残る", async () => {
-    const { memos, helpers } = await loadThree();
+  it("打つたびに残した文字を、先に始まった画像の保存が消していても、画面を閉じるときに残し直す。閉じるときの保存が終わらなくても残る", async () => {
+    const { memos, helpers, getUnsaved } = await loadThree();
+    memos.updateBody("a", "編");
+    memos.addImages("a", [attached("x")]);
+    memos.updateBody("a", "編集");
+    await idle();
+    expect(await getUnsaved()).toEqual([]);
     silenceErrors();
     helpers.failMemoWrites();
-    memos.updateBody("a", "編");
-    memos.updateBody("a", "編集");
     browser.dispatch("pagehide");
     await idle();
     vi.restoreAllMocks();
@@ -1900,13 +1903,18 @@ describe("保存し終える前に画面がなくなった後", () => {
     });
   });
 
-  it("空にしてすぐ閉じるときは、保存を始めず、空にしたことだけを残す(その後の削除を残す書き込みが、保存を待たないように)", async () => {
-    const { memos, getOutbox } = await loadThree();
+  it("空にしてすぐ閉じるときは、保存を始めず、空にしたことだけを残す(その後の削除を残す書き込みが、保存を待たないように)。打ったときに残した分が消えていても残す", async () => {
+    const { memos, getMemo, getUnsaved, SAVE_DELAY_MS } = await loadThree();
     memos.updateBody("a", "消す前");
+    // 画像の保存に待たされた「消す前」の保存が、後から残した分を消す
+    memos.add("画像の付いたメモ", null, [attached("x")]);
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
     memos.updateBody("a", " ");
+    await idle();
+    expect(await getUnsaved()).toEqual([]);
     browser.dispatch("pagehide");
     await idle();
-    expect(await getOutbox()).toEqual([]);
+    expect((await getMemo("a"))?.body).toBe("消す前");
     const next = await reopen();
     expect(inList(next.memos, "a")?.body).toBe(" ");
   });
