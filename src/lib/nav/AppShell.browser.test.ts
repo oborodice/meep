@@ -22,7 +22,6 @@ import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { setBrowserTextSize } from "../../test/text-size";
 import { NARROW, WIDE, setViewport } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
-import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { markHistory } from "../../test/history";
 import { overlaps } from "../../test/overlaps";
@@ -116,43 +115,6 @@ function overlay() {
 }
 
 describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・画面の向きを変えた)", () => {
-  // サイドバーの列(中も含む)と、知らせの囲みで動いているもの
-  function slides() {
-    return [...column().getAnimations({ subtree: true }), ...noticesArea().getAnimations()];
-  }
-
-  // 境目をまたいだときに止めた動きを、戻すまで待つ(戻すのは2回描画した後。余裕をみて、その倍)
-  async function nextFrames() {
-    await nextFrame();
-    await nextFrame();
-  }
-
-  it.each([
-    ["広い画面から狭い画面", WIDE, NARROW],
-    ["狭い画面から広い画面", NARROW, WIDE],
-  ])(
-    "%sになっても、サイドバーも知らせも動かさない(開け閉めしたのではないため)",
-    async (_, from, to) => {
-      await setViewport(from);
-      await show();
-      await expect.element(menuButton).toBeVisible();
-      await nextFrames();
-      await setViewport(to);
-      await new Promise(requestAnimationFrame);
-      expect(slides()).toEqual([]);
-    },
-  );
-
-  it("またいだ後に開け閉めすれば、いつもどおり滑らせる", async () => {
-    await normalSpeedAnimations();
-    await setViewport(WIDE);
-    await show();
-    await setViewport(NARROW);
-    await nextFrames();
-    await startSlide();
-    expect(slides()).not.toEqual([]);
-  });
-
   describe("選んでいた所が見えなくなったら、見えている方のメニューのボタンを選ぶ(選択をページの頭に落とさない)", () => {
     it.each([
       ["広い画面から狭い画面", WIDE, NARROW],
@@ -209,6 +171,18 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
     expect(isInert(content.element())).toBe(false);
   });
+});
+
+it("選んでいた所が隠れても、ほかの所を選び直したなら、メニューのボタンを選び直さない", async () => {
+  await setViewport(WIDE);
+  await show();
+  const link = page.getByRole("link", { name: "全てのメモ" }).element() as HTMLElement;
+  link.focus();
+  // 隠れてから、ブラウザが選択を外すまでの間に移る
+  link.style.visibility = "hidden";
+  (title.element() as HTMLElement).focus();
+  await quietPeriod();
+  await expect.element(title).toHaveFocus();
 });
 
 it("選んでいた所が見えたまま、選べない所を押して選択が外れたら、メニューのボタンを選び直さない", async () => {
@@ -665,7 +639,7 @@ describe("狭い画面", () => {
       await expect.element(menuButton).toHaveFocus();
     });
 
-    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、今の画面の項目を選ぶ(止めたボタンからは選択が落ち、更新するよう伝える知らせも、後ろの止めた側にあるため)", async () => {
+    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、今の画面の行を選び、続けて Enter を打っても閉じない(止めたボタンからは選択が落ち、更新するよう伝える知らせも、後ろの止めた側にあるため)", async () => {
       fakeCategories.list = [category("c1", "買い物")];
       fakeRoute.current = categoryRoute("c1");
       await show();
@@ -677,8 +651,10 @@ describe("狭い画面", () => {
       (rename.element() as HTMLButtonElement).focus();
       await expect.element(rename).toHaveFocus();
       fakeSyncStatus.outdated = true;
+      await expect.element(page.getByRole("listitem").filter({ has: current })).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
       await quietPeriod();
-      await expect.element(current).toHaveFocus();
+      await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
     });
 
     it("今の画面の項目がサイドバーにないとき(ないカテゴリ)は、最初の項目を選ぶ", async () => {

@@ -27,9 +27,7 @@
     if (result.kind === "ok" || result.kind === "signInRequired") return;
     // 使えなくしていた画面(SigningOut.svelte)が開いたときに閉じた、設定のメニューを開き直して、押したボタンに戻す。
     // 確かめも知らせもメニューの中にあり、閉じたままでは見えないため。
-    // 先に歯車を選ぶのは、メニューを Esc で閉じたときに、ブラウザが、開く前に選んでいた所に戻すため
     const menu = button.closest<HTMLElement>("[popover]");
-    document.querySelector<HTMLElement>(`[popovertarget="${menu?.id}"]`)?.focus();
     menu?.showPopover();
     button.focus();
     if (result.kind === "unsent") {

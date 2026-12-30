@@ -14,6 +14,7 @@ import { resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { markHistory } from "./test/history";
 import { isInert } from "./test/inert";
 import { centerOf } from "./test/point";
+import { scrollPageTo } from "./test/scroll";
 import { quietPeriod } from "./test/wait";
 
 // vi.mock はファイルの頭に移されて先に動き、上で読み込んだものはまだ使えないため、中で読み込む
@@ -136,6 +137,18 @@ it.each([
   await userEvent.keyboard(key);
   await expect.poll(() => menu().matches(":popover-open")).toBe(false);
   if (key === "{Escape}") await expect.element(settingsButton).toHaveFocus();
+});
+
+it("一覧の途中でできなくても、設定のメニューを開き直しても、Esc で閉じても、ページは動かない", async () => {
+  const finish = await startSignOut();
+  document.querySelector("main")!.style.height = "3000px";
+  scrollPageTo(1000);
+  finish({ kind: "failed" });
+  await expect.element(signOutButton).toHaveFocus();
+  expect(window.scrollY).toBe(1000);
+  await userEvent.keyboard("{Escape}");
+  await expect.element(settingsButton).toHaveFocus();
+  expect(window.scrollY).toBe(1000);
 });
 
 it("送れていないものが残っていたら、消してよいかを確かめ、やめたら、書きかけはそのままで、また書ける", async () => {

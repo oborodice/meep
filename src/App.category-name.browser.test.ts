@@ -1,5 +1,5 @@
 // カテゴリの名前を書いている間に、ほかのこと(遅れて届いたカテゴリ・サインインの終わり・画面の向き等)が起きても、
-// 書いている名前を、勝手に保存せず、失わないこと。欄だけで分かることは、CategoryNameInput のテストで確かめている
+// 書いている名前を失わず、離れていないのに保存しないこと。欄だけで分かることは、CategoryNameInput のテストで確かめている
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -14,12 +14,10 @@ import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
 import { fakeSession, resetSession } from "./test/fake-session.svelte";
 import { resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { emulateMedia } from "./test/chromium";
-import { allowFocusLoss } from "./test/focus-guard";
 import { nextFrame } from "./test/frame";
 import { isInert } from "./test/inert";
 import { markHistory } from "./test/history";
 import { holdKey } from "./test/hold-key";
-import { setBrowserTextSize } from "./test/text-size";
 import { NARROW, WIDE, setViewport } from "./test/viewport";
 import { quietPeriod } from "./test/wait";
 
@@ -72,6 +70,12 @@ afterEach(async () => {
 function expectNothingSaved() {
   expect(fakeCategories.add).not.toHaveBeenCalled();
   expect(fakeCategories.rename).not.toHaveBeenCalled();
+}
+
+function savedNames() {
+  return [...fakeCategories.add.mock.calls, ...fakeCategories.rename.mock.calls].map((args) =>
+    args.at(-1),
+  );
 }
 
 it("開いたカテゴリが遅れて届いても(PC)、書く欄は選ばず、書いている名前のまま続けられる", async () => {
@@ -144,47 +148,31 @@ describe.each([
     await expectKept();
   });
 
-  it("選択を移さずに「メニュー」を押してサイドバーを閉じたら(読み上げソフト等)、書いた名前を保存する(自分で閉じたため)", async () => {
+  it("選択を移さずに「メニュー」を押してサイドバーを閉じたら(読み上げソフト等)、書いた名前を保存し、「メニュー」を選ぶ", async () => {
     // スマホを横にして、見えたまま広い画面になった後
     await openDrawer();
     await typeName();
     await widen();
-    // 閉じたサイドバーと一緒に、選択もページの頭に落ちる(ここで確かめるのは、名前だけ)
-    allowFocusLoss();
     (menuButton.element() as HTMLElement).click();
-    const saved = () => [...fakeCategories.add.mock.calls, ...fakeCategories.rename.mock.calls];
-    await expect.poll(() => saved().map((args) => args.at(-1))).toEqual(["りょ"]);
+    await expect.poll(savedNames).toEqual(["りょ"]);
+    await expect.element(menuButton).toHaveFocus();
   });
 
-  describe.each([
+  it.each([
     ["ふつうの設定", "no-preference"],
     ["動きを減らす設定", "reduce"],
-  ])("%sで", (_, value) => {
-    it("画面が狭くなり、サイドバーごと隠れても、保存せず、広く戻したら残っている", async () => {
+  ])(
+    "画面が狭くなり、サイドバーごと隠れたら、書いた名前を保存し、メニューのボタンを選ぶ(%s)",
+    async (_, value) => {
       await emulateMedia([{ name: "prefers-reduced-motion", value }]);
       await setViewport(WIDE);
       await render(App);
       await typeName();
       await setViewport(NARROW);
       await expect.element(menuButton).toHaveFocus();
-      await setViewport(WIDE);
-      await expect.element(nameInput).toBeVisible();
-      await expectKept();
-    });
-
-    it("スマホを横にして戻し、引き出したサイドバーごと隠れても、保存せず、引き出せば残っている", async () => {
-      await emulateMedia([{ name: "prefers-reduced-motion", value }]);
-      await openDrawer();
-      await typeName();
-      await widen();
-      await expect.element(nameInput).toHaveFocus();
-      await setViewport(NARROW);
-      await expect.element(menuButton).toHaveFocus();
-      await menuButton.click();
-      await expect.element(nameInput).toBeVisible();
-      await expectKept();
-    });
-  });
+      expect(savedNames()).toEqual(["りょ"]);
+    },
+  );
 });
 
 it.each([
@@ -199,42 +187,11 @@ it.each([
     await menuButton.click();
     await addCategory.click();
     await nameInput.fill("旅行");
-    // 狭いまま向きや幅が変わっただけでは、隠れない
-    await setViewport({ ...NARROW, width: NARROW.width + 100 });
-    await nextFrame();
     history.back();
     await expect.element(menuButton).toHaveFocus();
     expect(fakeCategories.add).toHaveBeenCalledExactlyOnceWith("旅行");
   },
 );
-
-it("ブラウザの文字を大きくしていても、サイドバーが隠れる幅まで画面が狭くなったら、保存せずに残す", async () => {
-  await setBrowserTextSize(20);
-  await setViewport({ ...WIDE, width: 1000 });
-  await render(App);
-  await addCategory.click();
-  await nameInput.fill("りょ");
-  // 境目は、文字の大きさに合わせて 960px になる
-  await setViewport({ ...WIDE, width: 900 });
-  await expect.element(menuButton).toHaveFocus();
-  await quietPeriod();
-  expectNothingSaved();
-});
-
-it("画面が狭くなって残った入力欄に戻ってから、サイドバーを閉じたら、書いた名前で足す(自分で離れたため)", async () => {
-  await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
-  await setViewport(WIDE);
-  await render(App);
-  await addCategory.click();
-  await nameInput.fill("旅行");
-  await setViewport(NARROW);
-  await expect.element(menuButton).toHaveFocus();
-  await menuButton.click();
-  await nameInput.click();
-  history.back();
-  await expect.element(menuButton).toHaveFocus();
-  expect(fakeCategories.add).toHaveBeenCalledExactlyOnceWith("旅行");
-});
 
 it("引き出したサイドバーの名前の入力欄で Esc を押し続けても、入力欄だけを閉じる。押し直せば、サイドバーも閉じる", async () => {
   await setViewport(NARROW);

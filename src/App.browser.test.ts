@@ -465,7 +465,7 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中
       expect(await tabbed()).toContain(undoButton.element());
     });
 
-    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、裏に隠れた「更新する」ではなく、今の画面の項目を選ぶ", async () => {
+    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、裏に隠れた「更新する」ではなく、今の画面の行を選ぶ", async () => {
       await setViewport(NARROW);
       fakeCategories.list = [category("c1", "買い物")];
       await render(App);
@@ -478,7 +478,7 @@ describe("画面の下に重ねて出す知らせ(同期の知らせ・入力中
       fakeSyncStatus.outdated = true;
       await expect.element(page.getByRole("button", { name: "更新する" })).toBeInTheDocument();
       await quietPeriod();
-      await expect.element(current).toHaveFocus();
+      await expect.element(page.getByRole("listitem").filter({ has: current })).toHaveFocus();
     });
   });
 
@@ -679,7 +679,7 @@ describe("画面が古いとき", () => {
     await expect.element(dialog).not.toBeInTheDocument();
   });
 
-  it("狭い画面で引き出したサイドバーから、カテゴリを消すか確かめている間に古くなったら、確かめの画面を閉じ、今の画面の項目を選ぶ", async () => {
+  it("狭い画面で引き出したサイドバーから、カテゴリを消すか確かめている間に古くなったら、確かめの画面を閉じ、今の画面の行を選ぶ", async () => {
     await setViewport(NARROW);
     fakeCategories.list = [category("c1", "買い物")];
     await render(App);
@@ -688,7 +688,8 @@ describe("画面が古いとき", () => {
     const dialog = page.getByRole("dialog");
     await expect.element(dialog).toBeVisible();
     fakeSyncStatus.outdated = true;
-    await expect.element(page.getByRole("link", { name: "全てのメモ" })).toHaveFocus();
+    const current = page.getByRole("link", { name: "全てのメモ" });
+    await expect.element(page.getByRole("listitem").filter({ has: current })).toHaveFocus();
     await expect.element(dialog).not.toBeInTheDocument();
   });
 
