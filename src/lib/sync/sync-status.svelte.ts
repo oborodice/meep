@@ -61,6 +61,34 @@ export function countOutbox(outbox: readonly OutboxEntry[]): {
   };
 }
 
+// 送信待ちを数え直す。端末を読めなければ(新しい版に譲った・サインアウトで消した後等)、記録して前のままにする
+// (待たずに呼ぶ所が多く、投げると受け取る所がないため)
+async function recount(): Promise<void> {
+  try {
+    const outbox = await getOutbox();
+    ({ ids: pendingIds, images: imagesPending } = countOutbox(outbox));
+    // ほかのタブ・Service Worker が送り終えたとき
+    if (outbox.length === 0) clearNotSent();
+    const now = Date.now();
+    // 積み直しても queuedAt は変わらず、送り終えて積んだら変わるため、ID と合わせて見分ける
+    const keys = new Set(outbox.map(({ id, queuedAt }) => `${id} ${queuedAt}`));
+    for (const key of firstSeenAt.keys()) if (!keys.has(key)) firstSeenAt.delete(key);
+    stale = outbox
+      .map(({ id, queuedAt }) => {
+        const key = `${id} ${queuedAt}`;
+        if (queuedAt > now && !firstSeenAt.has(key)) firstSeenAt.set(key, now);
+        return firstSeenAt.get(key) ?? queuedAt;
+      })
+      .some((since) => now - since > STALE_AFTER_MS);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// 最後に頼まれた数え直し(終わっていることもある)と、そのうち、まだ始めていないもの
+let lastRecount = Promise.resolve();
+let waitingRecount: Promise<void> | undefined;
+
 export const syncStatus = {
   // 送信待ちの件数(ほかのタブ・Service Worker が送った分は、画像まで送り終えて、その結果が届いたときに反映される。sync.ts)
   get pending(): number {
@@ -160,28 +188,17 @@ export const syncStatus = {
     return syncStatus.heldBy !== null && pendingIds.has(id);
   },
 
-  // 送信待ちを数え直す。端末を読めなければ(新しい版に譲った・サインアウトで消した後等)、記録して前のままにする
-  // (待たずに呼ぶ所が多く、投げると受け取る所がないため)
-  async refresh(): Promise<void> {
-    try {
-      const outbox = await getOutbox();
-      ({ ids: pendingIds, images: imagesPending } = countOutbox(outbox));
-      // ほかのタブ・Service Worker が送り終えたとき
-      if (outbox.length === 0) clearNotSent();
-      const now = Date.now();
-      // 積み直しても queuedAt は変わらず、送り終えて積んだら変わるため、ID と合わせて見分ける
-      const keys = new Set(outbox.map(({ id, queuedAt }) => `${id} ${queuedAt}`));
-      for (const key of firstSeenAt.keys()) if (!keys.has(key)) firstSeenAt.delete(key);
-      stale = outbox
-        .map(({ id, queuedAt }) => {
-          const key = `${id} ${queuedAt}`;
-          if (queuedAt > now && !firstSeenAt.has(key)) firstSeenAt.set(key, now);
-          return firstSeenAt.get(key) ?? queuedAt;
-        })
-        .some((since) => now - since > STALE_AFTER_MS);
-    } catch (error) {
-      console.error(error);
-    }
+  // 送信待ちを数え直す(recount)。
+  // 数えている間に何度頼まれても、終わってから1度だけ数え直す。カテゴリを消すと、中のメモの数だけ続けて積まれ、
+  // そのたびに送信待ちを全部読むと、件数の2乗の時間がかかるため
+  refresh(): Promise<void> {
+    if (waitingRecount) return waitingRecount;
+    lastRecount = lastRecount.then(() => {
+      waitingRecount = undefined;
+      return recount();
+    });
+    waitingRecount = lastRecount;
+    return waitingRecount;
   },
 
   // 送った結果を入れる。このタブのほか、ほかのタブ・Service Worker が送った結果も入る(sync.ts)
