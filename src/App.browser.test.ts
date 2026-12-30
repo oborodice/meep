@@ -1077,6 +1077,40 @@ describe("画面を移ったときの、選んでいる場所", () => {
     expect(fakeMemos.deleteForever).toHaveBeenCalledExactlyOnceWith("a");
   });
 
+  describe("移った先のカテゴリが、遅れて届いたとき(PC)", () => {
+    const title = page.getByRole("heading", { level: 1, includeHidden: true });
+
+    // マウスで書く欄を選んでから移り、届く前に見出しが選ばれるのを待つ
+    beforeEach(async () => {
+      fakeCategories.received = false;
+      await render(App);
+      await memoInput.click();
+      fakeRoute.current = categoryRoute("c9");
+      await expect.element(title).toHaveFocus();
+    });
+    const arrive = () => (fakeCategories.list = [category("c9", "旅行")]);
+
+    it("見出しを選んだままなら、書く欄の入力欄を選ぶ(すぐ書けるように)", async () => {
+      arrive();
+      await expect.element(memoInput).toHaveFocus();
+    });
+
+    it("何もない所を押していても、書く欄の入力欄を選ぶ", async () => {
+      await userEvent.click(document.body);
+      expect(document.activeElement).toBe(document.body);
+      arrive();
+      await expect.element(memoInput).toHaveFocus();
+    });
+
+    it("ボタンを選んでいたら、そのまま(押そうとしたキーが、書く欄に入らないように)", async () => {
+      await settingsButton.click();
+      arrive();
+      await expect.element(memoInput).toBeInTheDocument();
+      await quietPeriod();
+      await expect.element(settingsButton).toHaveFocus();
+    });
+  });
+
   describe("戻る・進むで、書く欄のある画面に移ったとき(PC)", () => {
     const trashLink = page.getByRole("link", { name: "ゴミ箱" });
 
