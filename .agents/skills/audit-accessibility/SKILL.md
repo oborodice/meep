@@ -22,11 +22,13 @@ What belongs to others: wording, looks and how touching feels go to `audit-usabi
 
 ## Trying things out
 
-Build the app and drive it with a script, as [running-the-app.md](../audit/running-the-app.md) describes. [accessibility.ts](scripts/accessibility.ts), next to this file, adds what this viewpoint needs:
+Build the app and drive it with a script, as [running-the-app.md](../audit/running-the-app.md) describes. Three files next to this one add what this viewpoint needs: [accessibility.ts](scripts/accessibility.ts) goes through the page, [announcements.ts](scripts/announcements.ts) returns what is announced, and [contrast.ts](scripts/contrast.ts) measures contrast.
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app/app.ts";
 import * as a11y from "./.agents/skills/audit-accessibility/scripts/accessibility.ts";
+import { announced } from "./.agents/skills/audit-accessibility/scripts/announcements.ts";
+import { contrast } from "./.agents/skills/audit-accessibility/scripts/contrast.ts"; // and contrastOnPicture
 
 const server = await app.startServer(4473); // a free port of your own
 const browser = await app.startBrowser();
@@ -36,10 +38,10 @@ await app.signIn(tab);
 
 await app.composerField(tab).focus();
 await tab.keyboard.type("牛乳を買う");
-console.log(await a11y.press(tab, "Control+Enter"), await a11y.announced(tab));
+console.log(await a11y.press(tab, "Control+Enter"), await announced(tab));
 for (let i = 0; i < 10; i++) console.log(await a11y.press(tab, "Tab"));
 console.log(await a11y.tree(tab));
-console.log(await a11y.contrast(tab, "body *"));
+console.log(await contrast(tab, "body *"));
 
 await browser.close();
 await server.stop();
