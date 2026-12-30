@@ -1,4 +1,4 @@
-// 出した版(タグ)をビルドし、今のビルドと置き換える。今のスクリプトのまま、古い版のアプリを相手にできる
+// 出した版(タグ)をビルドし、今のビルドと置き換える。今のスクリプトのまま、古い版のアプリを相手にできる(できないことは ../trying-out.md)
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

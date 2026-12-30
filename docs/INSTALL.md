@@ -10,7 +10,7 @@ To deploy, you need:
 - git
 - [mise](https://mise.jdx.dev), which installs the Node.js version the project uses, [activated in your shell](https://mise.jdx.dev/getting-started.html#activate-mise) so that `npm` runs on that version
 
-On the free plan, all the Workers on an account share [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/). A device that shows Meep sends about 1,400 an hour. Once the requests are used up, nothing syncs until 00:00 UTC. The devices keep unsent changes and send them after that, once Meep is open.
+On the free plan, all the Workers on an account share [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/). A device that shows Meep sends about 700 an hour. Once the requests are used up, nothing syncs until 00:00 UTC. The devices keep unsent changes and send them after that, once Meep is open.
 
 To use it, you need one of these browsers:
 

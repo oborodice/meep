@@ -6,9 +6,8 @@ import { memo, memoImage } from "./test/memo";
 import {
   deleteCategory,
   deleteMemo,
-  getCategories,
+  getChanges,
   getImage,
-  getMemos,
   signIn,
   signOut,
   putCategory,
@@ -35,6 +34,9 @@ beforeEach(() => {
 // どの呼び出しにも付く、この画面の版の印
 const BUILD = { [BUILD_HEADER]: BUILD_ID };
 
+// 初めから受け取るときの since
+const FROM_START = { categories: 0, memos: 0 };
+
 // 呼んだパスと、送り方(method・headers・body)。打ち切りの印(signal)は、「打ち切り」で確かめるため除く
 function lastCall(): [string, RequestInit | undefined] {
   const [url, init] = fetchMock.mock.lastCall!;
@@ -51,13 +53,19 @@ function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status });
 }
 
-describe("メモ", () => {
-  it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
-    fetchMock.mockResolvedValue(json({ memos: [], seq: 7 }));
-    expect(await getMemos(3)).toEqual({ memos: [], seq: 7 });
-    expect(lastCall()).toEqual(["/api/app/memos?since=3", { headers: BUILD }]);
+describe("受け取り", () => {
+  it("カテゴリとメモの、それぞれの since を付けて読み、応答をそのまま返す", async () => {
+    const page = { categories: [], categoriesSeq: 2, memos: [], memosSeq: 7, more: false };
+    fetchMock.mockResolvedValue(json(page));
+    expect(await getChanges({ categories: 1, memos: 3 })).toEqual(page);
+    expect(lastCall()).toEqual([
+      "/api/app/changes?categoriesSince=1&memosSince=3",
+      { headers: BUILD },
+    ]);
   });
+});
 
+describe("メモ", () => {
   it("送るときは、ID をパスに、決まった項目と変えた項目の名前と変更の印を JSON で送る(ID は本文に入れない)", async () => {
     const m = memo("m1", "本文", { trashedAt: 5, categoryId: "c1", images: [memoImage("i1")] });
     const response = await patchMemo(m, ["body", "trashedAt"], "token");
@@ -93,12 +101,6 @@ describe("メモ", () => {
 });
 
 describe("カテゴリ", () => {
-  it("受け取りは since を付けて読み、応答をそのまま返す", async () => {
-    fetchMock.mockResolvedValue(json({ categories: [], seq: 2 }));
-    expect(await getCategories(1)).toEqual({ categories: [], seq: 2 });
-    expect(lastCall()).toEqual(["/api/app/categories?since=1", { headers: BUILD }]);
-  });
-
   it("送るときは、ID をパスに、決まった項目と変更の印だけを JSON で送る", async () => {
     const c = { id: "c1", name: "仕事", position: 2, createdAt: 3, updatedAt: 4 };
     await putCategory(c, "token");
@@ -126,20 +128,17 @@ describe("カテゴリ", () => {
 describe("受け取りの失敗", () => {
   it("401 なら、サインインが要ると投げる", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
-    await expect(getMemos(0)).rejects.toBeInstanceOf(UnauthorizedError);
-    await expect(getCategories(0)).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(getChanges(FROM_START)).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
   it("409 なら、この画面が古いと投げる", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 409 }));
-    await expect(getMemos(0)).rejects.toBeInstanceOf(OutdatedError);
-    await expect(getCategories(0)).rejects.toBeInstanceOf(OutdatedError);
+    await expect(getChanges(FROM_START)).rejects.toBeInstanceOf(OutdatedError);
   });
 
   it("ほかの失敗は、何を受け取れなかったかと状態の番号を添えて投げる", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
-    await expect(getMemos(0)).rejects.toThrow("Failed to fetch memos (500)");
-    await expect(getCategories(0)).rejects.toThrow("Failed to fetch categories (500)");
+    await expect(getChanges(FROM_START)).rejects.toThrow("Failed to fetch changes (500)");
   });
 });
 
@@ -287,17 +286,15 @@ describe("打ち切り", () => {
   it.each([
     ["応え始めなければ、ほかと同じ長さで打ち切る", stall, API_TIMEOUT_MS],
     ["応え始めたら、遅い回線でも本文を読み終えられるよう、長く待つ", stallBody, LARGE_TIMEOUT_MS],
-  ])("メモ・カテゴリの受け取りは、%s", async (_, answer, timeoutMs) => {
+  ])("カテゴリとメモの受け取りは、%s", async (_, answer, timeoutMs) => {
     useFakeTimeouts();
     answer();
-    const errors: unknown[] = [];
-    const calls = [getMemos, getCategories].map((get) =>
-      get(0).catch((error: unknown) => errors.push(error)),
-    );
+    let error: unknown;
+    const pending = getChanges(FROM_START).catch((e: unknown) => (error = e));
     await vi.advanceTimersByTimeAsync(timeoutMs - 1);
-    expect(errors).toEqual([]);
+    expect(error).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
-    await Promise.all(calls);
-    expect(errors).toMatchObject([{ name: "TimeoutError" }, { name: "TimeoutError" }]);
+    await pending;
+    expect(error).toMatchObject({ name: "TimeoutError" });
   });
 });

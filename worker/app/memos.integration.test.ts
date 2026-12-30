@@ -1,5 +1,4 @@
-import { env } from "cloudflare:workers";
-import { beforeAll, describe, expect, it, onTestFinished } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { MEMO_FIELDS, type MemoPatchResponse } from "#shared/api";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
@@ -8,7 +7,6 @@ import { upload } from "../test/images";
 import { put as putCategory, remove as removeCategory } from "../test/categories";
 import { callMemosApi, find, memosSeq, pull, save, patchRaw, remove } from "../test/memos";
 import { expectInvalid } from "../test/responses";
-import { MEMOS_PER_PAGE } from "./memos";
 
 beforeAll(signIn);
 
@@ -29,82 +27,6 @@ const memo = { ...fields, changed: [...MEMO_FIELDS] };
 function image(fields: Record<string, unknown> = {}): MemoImage {
   return { id: newId(), width: 1600, height: 1200, type: "image/webp", ...fields } as MemoImage;
 }
-
-describe("差分の受け取り(GET)", () => {
-  it("since を省くと、削除したものも含めて初めから返す", async () => {
-    const [kept, deleted] = [newId(), newId()];
-    await save(kept, "残す");
-    await save(deleted, "消す");
-    await remove(deleted);
-
-    const { memos } = await pull();
-    expect(memos.find((m) => m.id === kept)).toMatchObject({ body: "残す", deletedAt: null });
-    expect(memos.find((m) => m.id === deleted)?.deletedAt).toEqual(expect.any(Number));
-  });
-
-  it("since より後に変わったメモだけを、変わった順に返す", async () => {
-    const [a, b, c] = [newId(), newId(), newId()];
-    await save(a, "a");
-    const since = await memosSeq();
-    await save(c, "c");
-    await save(b, "b");
-
-    const { memos, seq } = await pull(since);
-    expect(memos.map((m) => m.id)).toEqual([c, b]);
-    // 返す番号は、次に受け取るときの since に使える(続けて受け取ると、もう何も返らない)
-    expect((await pull(seq)).memos).toEqual([]);
-  });
-
-  it("変わったものがなければ空で、番号は since のまま", async () => {
-    const since = await memosSeq();
-    expect(await pull(since)).toEqual({ memos: [], seq: since, more: false });
-  });
-
-  it(`${MEMOS_PER_PAGE}件まで返し、続きが残っているかもしれないかを伝える`, async () => {
-    const since = await memosSeq();
-    // この後のテストは、全件が1ページに収まる前提で受け取るため、残さない
-    onTestFinished(async () => {
-      await env.DB.prepare("DELETE FROM memos WHERE seq > ?1").bind(since).run();
-    });
-    const ids = Array.from({ length: MEMOS_PER_PAGE + 1 }, newId);
-    await env.DB.prepare(
-      `INSERT INTO memos (id, body, created_at, updated_at, seq)
-       SELECT value, '', 1, 1, ?1 + key + 1 FROM json_each(?2)`,
-    )
-      .bind(since, JSON.stringify(ids))
-      .run();
-
-    const first = await pull(since);
-    expect(first.memos.map(({ id }) => id)).toEqual(ids.slice(0, MEMOS_PER_PAGE));
-    expect(first.more).toBe(true);
-    const rest = await pull(first.seq);
-    expect(rest).toMatchObject({ memos: [{ id: ids.at(-1) }], more: false });
-    // ちょうど上限の数が残っているときは、続きがあるかもしれないとし、次に空を返す
-    const exact = await pull(since + 1);
-    expect(exact).toMatchObject({ memos: { length: MEMOS_PER_PAGE }, more: true });
-    expect(await pull(exact.seq)).toEqual({ memos: [], seq: exact.seq, more: false });
-  });
-
-  it("メモの形は画面の Memo と同じ名前で、中の番号(seq)は出さない", async () => {
-    const id = newId();
-    const since = await memosSeq();
-    await save(id, "形", { createdAt: 10, updatedAt: 20 });
-
-    const { memos } = await pull(since);
-    expect(memos).toEqual([
-      {
-        id,
-        body: "形",
-        createdAt: 10,
-        updatedAt: 20,
-        trashedAt: null,
-        categoryId: null,
-        images: [],
-        deletedAt: null,
-      },
-    ]);
-  });
-});
 
 describe("追加と編集(PATCH)", () => {
   it("編集すると、本文と更新時刻を上書きし、作成時刻は最初のまま", async () => {
@@ -474,12 +396,7 @@ describe("受け付ける値", () => {
     await expectInvalid(await callMemosApi("/not-a-uuid", { method: "DELETE" }));
   });
 
-  // 値の決まり(ID・時刻・画像・since)の細かい所は、validate のテストで確かめている。ここは、それぞれに決まりを使っているか
-  // 数字でないものは、数字に直す所で弾かれるため、負の数で確かめる
-  it("since が負の数なら 400", async () => {
-    await expectInvalid(await callMemosApi("?since=-1"));
-  });
-
+  // 値の決まり(ID・時刻・画像)の細かい所は、validate のテストで確かめている。ここは、それぞれに決まりを使っているか
   it("本文は上限ちょうどまで受け付け、1文字でも超えたら 400", async () => {
     expect((await patchRaw(newId(), { ...memo, body: "a".repeat(MAX_BODY_LENGTH) })).status).toBe(
       200,

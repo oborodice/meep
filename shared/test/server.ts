@@ -1,5 +1,6 @@
 // 端末の結合テストで使う、サーバの代わり。fetch を差し替え、送られたリクエストを覚えて、answer の返す応答で応える
 import { vi } from "vitest";
+import type { ChangesResponse } from "../api";
 
 // 状態の番号だけを返せば、本文のない応答にする。本文が要るとき(受け取り等)は Response をそのまま返す。
 // 通信の失敗は、answer の中で投げる。応えないサーバは、終わらない Promise を返す(本物の fetch と同じく、打ち切られたら失敗する)
@@ -31,14 +32,21 @@ function aborted(signal: AbortSignal | null | undefined): Promise<never> {
   });
 }
 
-// 受け取り(GET /api/app/memos?since=・GET /api/app/categories?since=)か。送る(PATCH・PUT・DELETE)の URL には付かない
+// 受け取り(GET /api/app/changes)か。1ページごとに1回受け取るため、受け取ったページの数もこれで数える
 export function isPull(url: string): boolean {
-  return url.includes("?since=");
+  return url.includes("/api/app/changes?");
 }
 
-// メモの受け取りか。1ページごとに、カテゴリ・メモの順に1回ずつ受け取るため、受け取ったページの数はこれで数える
-export function isMemoPull(url: string): boolean {
-  return url.includes("/api/app/memos?since=");
+// 受け取りに返す中身。省いたものは、変わったものがなく、番号は 0 で、続きもないとする
+export function changes(page: Partial<ChangesResponse> = {}): Response {
+  return Response.json({
+    categories: [],
+    categoriesSeq: 0,
+    memos: [],
+    memosSeq: 0,
+    more: false,
+    ...page,
+  } satisfies ChangesResponse);
 }
 
 // 送るリクエストだけ(受け取りを除く)

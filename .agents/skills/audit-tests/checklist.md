@@ -91,7 +91,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 [[Server](../../../docs/ARCHITECTURE.md#server), `/api/v1` in the [hard rules](../../../AGENTS.md#hard-rules).]
 
 - **T56**: `worker/synced.ts` and `worker/seq.ts`: a request that comes twice, one that another device's change came before, and the number that every write raises together with the change.
-- **T57**: `worker/app/memos.ts` and `worker/app/categories.ts`: each field that is written, kept or refused, what a deletion empties, and what a device asks for since a number.
+- **T57**: `worker/app/memos.ts`, `worker/app/categories.ts` and `worker/app/changes.ts`: each field that is written, kept or refused, what a deletion empties, and what a device asks for since a number.
 - **T58**: `worker/validate.ts` and the schemas: each limit, on both sides of it. A 400 only for what can never succeed.
 - **T59**: `worker/app/auth.ts`, `worker/secret.ts` and `worker/app/index.ts`: every route without a sign-in, with an expired and with an ended one; each attribute of the cookie; signing out.
 - **T60**: `worker/app/sign-in-throttle.ts` and `worker/app/source-key.ts`: the count, the time, whom it counts for, and what a right passphrase does to it.

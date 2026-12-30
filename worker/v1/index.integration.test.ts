@@ -69,7 +69,7 @@ describe("画面用の API と分ける", () => {
   });
 
   it("専用トークンでは、画面用の API は使えない", async () => {
-    const res = await exports.default.fetch("https://meep.test/api/app/memos", {
+    const res = await exports.default.fetch("https://meep.test/api/app/changes", {
       headers: { ...bearer(env.API_TOKEN), ...currentBuild },
     });
     expect(res.status).toBe(401);

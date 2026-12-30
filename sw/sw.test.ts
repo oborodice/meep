@@ -165,7 +165,7 @@ describe("画面を開くリクエスト", () => {
   });
 
   it("/api/ は返さず、サーバへそのまま送る(ブラウザで API の URL を直接開いたときも、API の返事が出るように)", () => {
-    expect(["/api/v1/memos", "/api/app/memos?since=0"].map(servesApp)).toEqual([false, false]);
+    expect(["/api/v1/memos", "/api/app/changes"].map(servesApp)).toEqual([false, false]);
   });
 
   it("/api で始まるだけの画面のパスは、対象外にしない(/api/ の下だけを外す)", () => {

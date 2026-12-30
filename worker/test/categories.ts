@@ -1,8 +1,9 @@
 // サーバの結合テストで、サインインした端末としてカテゴリの API を呼ぶための補助。
 // 使うファイルは、頭で beforeAll(signIn) を呼ぶ(signIn は api.ts)
 import { expect } from "vitest";
-import type { CategoriesResponse, CategoryInput, RemoteCategory } from "#shared/api";
+import type { CategoryInput, RemoteCategory } from "#shared/api";
 import { callApi, newId } from "./api";
+import { pullChanges } from "./changes";
 
 // 中身を PUT し、応答を返す。changeToken を省くと、毎回新しい変更として送る。同じ値を渡すと、送り直しになる
 export function putRaw(id: string, body: object): Promise<Response> {
@@ -30,10 +31,10 @@ export async function remove(id: string): Promise<void> {
   expect((await callApi(`/categories/${id}`, { method: "DELETE" })).status).toBe(204);
 }
 
-export async function pull(since?: number): Promise<CategoriesResponse> {
-  const res = await callApi(`/categories${since === undefined ? "" : `?since=${since}`}`);
-  expect(res.status).toBe(200);
-  return res.json();
+// 受け取ったうち、カテゴリの分だけを返す
+export async function pull(since = 0): Promise<{ categories: RemoteCategory[]; seq: number }> {
+  const { categories, categoriesSeq } = await pullChanges({ categoriesSince: since });
+  return { categories, seq: categoriesSeq };
 }
 
 export async function find(id: string): Promise<RemoteCategory | undefined> {

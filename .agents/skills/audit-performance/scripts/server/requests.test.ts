@@ -28,7 +28,8 @@ it("変えるメモは、違う種類の書き込みの間で重ならない", (
 it("読むだけのものを、書くものより先に送る(一番新しい番号が変わる前に)", () => {
   const methods = requests.map(({ request }) => request(0).method);
   const firstWrite = methods.findIndex((method) => method !== undefined);
-  const pulls = requests.map(({ request }) => request(0).path.includes("since="));
+  const pulls = requests.map(({ request }) => request(0).path.includes("/changes?"));
+  expect(pulls).toContain(true);
   expect(pulls.lastIndexOf(true)).toBeLessThan(firstWrite);
 });
 

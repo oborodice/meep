@@ -17,7 +17,7 @@ const routes = [
 ].filter((route) => !PUBLIC.includes(route));
 
 it("確かめる API が登録されている(一覧が空で、何も確かめずに通らないように)", () => {
-  expect(routes).toContain("GET /memos");
+  expect(routes).toContain("GET /changes");
 });
 
 it.each(routes)("%s は、サインインしていなければ 401(付け忘れがないように)", async (route) => {

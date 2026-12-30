@@ -40,7 +40,7 @@ function withToken(token?: string): Record<string, string> {
 
 // サインインが要る API を、そのトークンで呼ぶ
 function useToken(token?: string): Promise<Response> {
-  return exports.default.fetch("https://meep.test/api/app/memos", {
+  return exports.default.fetch("https://meep.test/api/app/changes", {
     headers: withToken(token),
   });
 }

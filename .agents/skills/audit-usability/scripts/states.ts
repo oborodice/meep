@@ -24,9 +24,9 @@ const LONG_TEXT = `会議の記録\n${"決まったことと、次までにす�
 const WITH_IMAGES = "写真を付けたメモ";
 const API = "**/api/app/**";
 const MEMOS = "**/api/app/memos/*";
-// メモの受け取り。since は、この端末が受け取り終えた番号で、新しい端末では 0 から始まる
-const RECEIVE = "**/api/app/memos?since=*";
-const FIRST_PAGE = "**/api/app/memos?since=0";
+// 受け取り。memosSince は、この端末がメモを受け取り終えた番号で、新しい端末では 0 から始まる
+const RECEIVE = "**/api/app/changes?*";
+const FIRST_PAGE = "**/api/app/changes?*memosSince=0";
 const IMAGES = "**/api/app/images/**";
 const SIGN_IN = "**/auth/sign-in";
 // 失敗が続いたときの 429 の本文。shared/api.ts の SIGN_IN_LOCKED_BODY と同じにする
@@ -140,7 +140,7 @@ export const STATES: State[] = [
     signedOut: true,
     before: (device) => failures.holdAnswers(device, RECEIVE),
     show: async (tab, device) => {
-      // カテゴリは、メモより先に届く。届く前に切ると、メニューに出たり出なかったりする
+      // 受け取りの途中で切れた様子にするため、頼むのを待ってから切る
       const asked = tab.waitForRequest(RECEIVE);
       await app.signIn(tab);
       await asked;
@@ -153,7 +153,7 @@ export const STATES: State[] = [
     signedOut: true,
     before: holdAfterFirstPage,
     show: async (tab) => {
-      const rest = tab.waitForRequest(/\/memos\?since=[1-9]/);
+      const rest = tab.waitForRequest(/\/changes\?.*memosSince=[1-9]/);
       await app.signIn(tab);
       await rest;
       // 届いた分は、受け取り終えるまで一覧に出ないため、途中で閉じて開き直した端末にする

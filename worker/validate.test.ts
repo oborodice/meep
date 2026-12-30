@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { idParam, memoImage, sinceQuery, timestamp, validate } from "./validate";
+import { idParam, memoImage, since, timestamp, validate } from "./validate";
 
 // 確かめるための小さなアプリ。名前は3文字まで
 const app = new Hono().post(
@@ -117,18 +117,18 @@ describe("共通の値の決まり", () => {
 
   // 決めた動き。数字に直す処理が空の文字を 0 にするため、初めからになる(害はないため、そのままにする)
   it.each([
-    ["ない", {}, 0],
-    ["空", { since: "" }, 0],
-    ["数字", { since: "5" }, 5],
-  ])("差分の since(sinceQuery): %sなら %s から", (_, query, since) => {
-    expect(sinceQuery.parse(query)).toEqual({ since });
+    ["ない", undefined, 0],
+    ["空", "", 0],
+    ["数字", "5", 5],
+  ])("差分の since: %sなら %s から", (_, sent, expected) => {
+    expect(since.parse(sent)).toBe(expected);
   });
 
   it.each([
     ["数字でない", "abc"],
     ["負の数", "-1"],
     ["小数", "1.5"],
-  ])("差分の since(sinceQuery): %sなら受け付けない", (_, since) => {
-    expect(ok(sinceQuery, { since })).toBe(false);
+  ])("差分の since: %sなら受け付けない", (_, sent) => {
+    expect(ok(since, sent)).toBe(false);
   });
 });

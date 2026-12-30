@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { categories, counters, memos } from "./schema";
-import { changedSince, markDeleted, upsertChange } from "./synced";
+import { changedSince, markDeleted, toChanges, upsertChange } from "./synced";
 import { withNextSeq } from "./seq";
 import { newId, signIn } from "./test/api";
 import * as categoryApi from "./test/categories";
@@ -54,11 +54,15 @@ const tables = [
   },
 ] as const;
 
+// since より後に変わった行を、端末に返す形で読む
+const changesOf = async (table: typeof memos | typeof categories, since: number, limit?: number) =>
+  toChanges(await changedSince(db, table, since, limit), since);
+
 // 今の番号(メモとカテゴリで共通。seq.ts)
 const currentSeq = async () => (await db.select().from(counters).get())!.value;
 
 describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, content, cleared }) => {
-  describe("changedSince", () => {
+  describe("changedSince・toChanges", () => {
     it("since より後に変わった行を、番号の順に、番号と変更の印を除いて返し、最後の番号を返す", async () => {
       const [first, second] = [newId(), newId()];
       await save(first);
@@ -66,7 +70,7 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       await save(second);
       await save(first);
 
-      const { rows, seq } = await changedSince(db, table, since);
+      const { rows, seq } = await changesOf(table, since);
       expect(rows.map(({ id }) => id)).toEqual([second, first]);
       expect(rows.some((row) => "seq" in row || "changeTokens" in row)).toBe(false);
       expect(seq).toBe(since + 2);
@@ -77,16 +81,16 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       const since = await currentSeq();
       for (const id of [first, second, third]) await save(id);
 
-      const page = await changedSince(db, table, since, 2);
+      const page = await changesOf(table, since, 2);
       expect(page.rows.map(({ id }) => id)).toEqual([first, second]);
       expect(page.seq).toBe(since + 2);
-      const rest = await changedSince(db, table, page.seq, 2);
+      const rest = await changesOf(table, page.seq, 2);
       expect(rest.rows.map(({ id }) => id)).toEqual([third]);
     });
 
     it("変わった行がなければ、空と since をそのまま返す", async () => {
       const since = await currentSeq();
-      expect(await changedSince(db, table, since)).toEqual({ rows: [], seq: since });
+      expect(await changesOf(table, since)).toEqual({ rows: [], seq: since });
     });
   });
 
@@ -97,7 +101,7 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       const since = await currentSeq();
 
       await markDeleted(db, table, ids, NOW);
-      const { rows, seq } = await changedSince(db, table, since);
+      const { rows, seq } = await changesOf(table, since);
       expect(rows.map(({ id }) => id).sort()).toEqual([...ids].sort());
       expect(rows.map(({ deletedAt }) => deletedAt)).toEqual([NOW, NOW]);
       expect(seq).toBe(since + 2);
@@ -118,7 +122,7 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       const since = await currentSeq();
 
       await markDeleted(db, table, [id], NOW + 1);
-      expect((await changedSince(db, table, since)).rows).toEqual([]);
+      expect((await changesOf(table, since)).rows).toEqual([]);
       expect(await deletedAt(id)).toBe(NOW);
     });
 
@@ -136,7 +140,7 @@ describe.each(tables)("$name", ({ table, save, deletedAt, saveWithContent, conte
       const since = await currentSeq();
 
       await markDeleted(db, table, [id], NOW);
-      const { rows } = await changedSince(db, table, since);
+      const { rows } = await changesOf(table, since);
       expect(rows).toEqual([expect.objectContaining({ id, deletedAt: NOW, ...cleared })]);
     });
 
@@ -164,7 +168,7 @@ describe.each(tables)(
 
       const [, written, redelivered] = await upsert(id);
       expect([written, redelivered]).toEqual([[{ deletedAt: null }], []]);
-      const { rows } = await changedSince(db, table, since);
+      const { rows } = await changesOf(table, since);
       expect(rows).toEqual([{ ...row(id), deletedAt: null }]);
     });
 
@@ -176,7 +180,7 @@ describe.each(tables)(
 
       const [, written, redelivered] = await upsert(id, { updatedAt: 5 });
       expect([written, redelivered]).toEqual([[{ deletedAt: null }], []]);
-      const { rows } = await changedSince(db, table, since);
+      const { rows } = await changesOf(table, since);
       expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 5 })]);
       expect(await content(id)).toEqual(before);
     });
@@ -189,7 +193,7 @@ describe.each(tables)(
 
       const [, written, redelivered] = await upsert(id, { updatedAt: 5 });
       expect([written, redelivered]).toEqual([[], [{ deletedAt: NOW }]]);
-      const { rows } = await changedSince(db, table, since);
+      const { rows } = await changesOf(table, since);
       expect(rows).toEqual([
         expect.objectContaining({ id, deletedAt: NOW, updatedAt: 1, ...cleared }),
       ]);
@@ -206,7 +210,7 @@ describe.each(tables)(
         const since = await currentSeq();
         const [, written, redelivered] = await upsert(id, { updatedAt: 5 }, { token });
         expect([written, redelivered]).toEqual([[], [{ deletedAt: null }]]);
-        const { rows } = await changedSince(db, table, since);
+        const { rows } = await changesOf(table, since);
         expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 9 })]);
       }
     });
@@ -225,7 +229,7 @@ describe.each(tables)(
         { deviceId: "phone-again", token },
       );
       expect([written, redelivered]).toEqual([[], [{ deletedAt: null }]]);
-      const { rows } = await changedSince(db, table, since);
+      const { rows } = await changesOf(table, since);
       expect(rows).toEqual([expect.objectContaining({ id, updatedAt: 9 })]);
     });
 
@@ -250,7 +254,7 @@ it("ほかの表の行は返さない・消さない", async () => {
   await memoApi.save(id, "本文");
   const since = (await currentSeq()) - 1;
 
-  expect((await changedSince(db, categories, since)).rows).toEqual([]);
+  expect((await changesOf(categories, since)).rows).toEqual([]);
   await markDeleted(db, categories, [id], NOW);
   expect((await memoApi.find(id))?.deletedAt).toBeNull();
 });

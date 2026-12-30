@@ -96,21 +96,20 @@ export const putMemos = (tab: Page, memos: MemoToStore[], seq: number) =>
 export const onServer = (tab: Page, build = BUILD): Promise<Held> =>
   tab.evaluate(
     async ([header, build]) => {
-      const get = async (path: "memos" | "categories") => {
-        const rows = [];
-        // 続きがあれば(more)、最後まで読む
-        for (let since = 0, more = true; more;) {
-          const response = await fetch(`/api/app/${path}?since=${since}`, {
-            headers: { [header]: build },
-          });
-          if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
-          const page = await response.json();
-          rows.push(...page[path]);
-          ({ seq: since, more = false } = page);
-        }
-        return rows;
-      };
-      return { memos: await get("memos"), categories: await get("categories") };
+      const held: Held = { memos: [], categories: [] };
+      // 続きがあれば(more)、最後まで読む
+      for (let categoriesSince = 0, memosSince = 0, more = true; more;) {
+        const response = await fetch(
+          `/api/app/changes?categoriesSince=${categoriesSince}&memosSince=${memosSince}`,
+          { headers: { [header]: build } },
+        );
+        if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+        const page = await response.json();
+        held.memos.push(...page.memos);
+        held.categories.push(...page.categories);
+        ({ categoriesSeq: categoriesSince, memosSeq: memosSince, more } = page);
+      }
+      return held;
     },
     [BUILD_HEADER, build],
   );

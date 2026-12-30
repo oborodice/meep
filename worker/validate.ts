@@ -13,8 +13,8 @@ export const memoImage = z.object({
   height: z.int().min(1),
   type: z.enum(IMAGE_TYPES),
 }) satisfies z.ZodType<MemoImage>;
-// 差分の受け取りの since。省くと 0(初めから)
-export const sinceQuery = z.object({ since: z.coerce.number().int().min(0).default(0) });
+// 差分の受け取りで、どの番号より後を返すか(URL で送る)。省くと 0(初めから)
+export const since = z.coerce.number().int().min(0).default(0);
 
 // 端末トークン(画面用)・専用トークン(外部用)がない・知らない・期限切れのときの、401 の中身。どちらの API も同じ形で返す
 export const UNAUTHORIZED_BODY = { error: "Unauthorized" };
