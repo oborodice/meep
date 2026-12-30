@@ -42,6 +42,7 @@
   export function open(): void {
     text = message;
     opened = true;
+    dialog.inert = false;
     dialog.showModal();
     // Safari は、閉じている間 daisyUI のダイアログの形で隠れていた見た目のまま選ぶ先を探し、何も選ばないため、自分で選ぶ
     cancelButton.focus();
@@ -82,6 +83,15 @@
     confirmed = false;
   }
 
+  // 閉じて消えていく間に Tab で中のボタンを選ぶと、消えたときに選択がページの頭に落ちるため、選べなくする。
+  // 閉じた知らせ(close)では遅い。後から届くため、待っていた Tab が先に中へ入る。ブラウザは、閉じるとその場で選択を開いた所に戻すため、
+  // 選択が外へ出たときに見る。開いた所が隠れていて戻れなければ、選択は中に残り、消えたときに AppShell.svelte が選び直す
+  function onfocusout({ relatedTarget }: FocusEvent) {
+    // 中で移っただけなら、選択はまだ中にある
+    if (relatedTarget instanceof Node && dialog.contains(relatedTarget)) return;
+    dialog.inert = !dialog.open;
+  }
+
   // 2つのボタンが、文字を折り返さずに1行に並ぶか。並ばなければ、どちらも幅いっぱいにして縦に積む
   let stacked = $state(false);
 
@@ -119,7 +129,7 @@
 </script>
 
 <!-- 開いたときは「キャンセル」を選んだ状態にする(うっかり進めないように)。Esc・外側を押したときも、キャンセルと同じく閉じる -->
-<dialog class="modal" aria-labelledby={titleId} bind:this={dialog} onclose={closed}>
+<dialog class="modal" aria-labelledby={titleId} bind:this={dialog} onclose={closed} {onfocusout}>
   <div class="modal-box">
     <p id={titleId} class="wrap-break-word">{text}</p>
     <LiveRegion shown={changed.shown} class="sr-only">{text}</LiveRegion>

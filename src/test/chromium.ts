@@ -28,7 +28,7 @@ export const FAST_ANIMATIONS = 10;
 // 0 にはしない。起動して間もない PC(CI 等)では、速さを戻しても、動きが止まったままになることがあるため。
 // Chromium は、速さが 0 の間に画面を描くと、ページの時計を、動きの時刻(速く再生した分だけ、早く進んでいる)まで進める。
 // それが PC の起動からの時間より先だと、起動からの時間が追いつくまで、時計も動きも進まない
-export const HELD_ANIMATIONS = 1e-6;
+const HELD_ANIMATIONS = 1e-6;
 
 type AnimationSpeed = 1 | typeof FAST_ANIMATIONS | typeof HELD_ANIMATIONS;
 
@@ -41,6 +41,14 @@ export async function setAnimationSpeed(playbackRate: AnimationSpeed): Promise<v
 // このテストの間だけ等倍にする。動いている間を見るテスト(速いと、見る前に終わる)と、動きが終わる前に操作するテスト用
 export async function normalSpeedAnimations(): Promise<void> {
   await setAnimationSpeed(1);
+  onTestFinished(async () => {
+    await setAnimationSpeed(FAST_ANIMATIONS);
+  });
+}
+
+// 動きをほぼ止めておき(動いている途中を、終わる前に確かめる・操作するため)、テストの終わりに戻す
+export async function holdAnimations(): Promise<void> {
+  await setAnimationSpeed(HELD_ANIMATIONS);
   onTestFinished(async () => {
     await setAnimationSpeed(FAST_ANIMATIONS);
   });

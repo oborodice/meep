@@ -9,6 +9,7 @@ import { setBrowserTextSize } from "../../test/text-size";
 import { setViewport } from "../../test/viewport";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 import { animationsDone, quietPeriod } from "../../test/wait";
+import { holdAnimations } from "../../test/chromium";
 import { borderContrast } from "../../test/color";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
@@ -28,8 +29,9 @@ const cancelButton = dialog.getByRole("button", { name: "キャンセル" });
 const onconfirm = vi.fn();
 const oncancel = vi.fn();
 
-// 描いて、開く
+// 開いたボタンの代わりを選んでから、描いて、開く
 async function open(message = "削除します。元に戻せません。") {
+  const opener = focusStandIn();
   const result = await render(ConfirmDialog, {
     message,
     confirmLabel: "消す",
@@ -37,7 +39,7 @@ async function open(message = "削除します。元に戻せません。") {
     oncancel,
   });
   result.component.open();
-  return result;
+  return { ...result, opener };
 }
 
 it("開くまでは出さない", async () => {
@@ -100,6 +102,54 @@ it.each([
   await expect.element(dialog).not.toBeInTheDocument();
   expect(onconfirm).not.toHaveBeenCalled();
   expect(oncancel).toHaveBeenCalledOnce();
+});
+
+describe("閉じて消えていく間", () => {
+  // 開いて、閉じる。消える前に操作できるよう、動きをほぼ止めておく。beforeClose: 閉じる前にすること
+  async function openAndClose(beforeClose?: (opener: HTMLElement) => void) {
+    const { opener, component } = await open();
+    const element = dialog.element();
+    await animationsDone(element);
+    await holdAnimations();
+    beforeClose?.(opener);
+    await userEvent.keyboard("{Escape}");
+    return { opener, component, element };
+  }
+
+  it("見えていても、Tab で中のボタンを選ばない(消えたときに、選択がページの頭に落ちるため)", async () => {
+    const { opener, element } = await openAndClose();
+    expect(document.activeElement).toBe(opener);
+    await userEvent.tab();
+    expect(element.checkVisibility({ visibilityProperty: true })).toBe(true);
+    expect(element.contains(document.activeElement)).toBe(false);
+  });
+
+  it("開いたボタンが隠れていて選択を戻せなければ、Tab で移っても、消えるまで選択を中に残す(消えたときに、AppShell.svelte が選び直せるように)", async () => {
+    const { opener, element } = await openAndClose((button) => (button.hidden = true));
+    await userEvent.tab();
+    // 選べなくしていれば、選択が外れるまで待つ
+    await quietPeriod();
+    expect(element.contains(document.activeElement)).toBe(true);
+    // 消えるときに、選択がページの頭に落ちないように
+    opener.hidden = false;
+    opener.focus();
+  });
+
+  it("開き直すと、「キャンセル」を選び、閉じると、開いたボタンに選択を戻す", async () => {
+    const { opener, component } = await openAndClose();
+    component.open();
+    await expect.element(cancelButton).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(document.activeElement).toBe(opener);
+  });
+});
+
+it("閉じたその場から、中のボタンを選べない(閉じた知らせより先に、待っていた Tab が届くことがあるため)", async () => {
+  const { opener } = await open();
+  const cancel = cancelButton.element() as HTMLElement;
+  (dialog.element() as HTMLDialogElement).close();
+  cancel.focus();
+  expect(document.activeElement).toBe(opener);
 });
 
 it("外側を押して閉じるためのボタンは、読み上げにも出さない(キャンセル・Esc で閉じられるため)", async () => {
@@ -351,8 +401,7 @@ describe("2つのボタンの高さ", () => {
 });
 
 it("画面が古くなったら閉じ、開いたボタンを選び直す(開いた所ごと止まり、押せなくなるため)", async () => {
-  const opener = focusStandIn();
-  await open();
+  const { opener } = await open();
   fakeSyncStatus.outdated = true;
   await expect.element(dialog).not.toBeInTheDocument();
   expect(document.activeElement).toBe(opener);
