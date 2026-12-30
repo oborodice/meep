@@ -5,7 +5,7 @@
 
 <script lang="ts" generics="T extends { id: string }">
   import { onMount, tick, untrack, type Snippet } from "svelte";
-  import { contentStart, focusFirst } from "../focus/lost-focus";
+  import { contentStart, focusFirst, nextOrPrevious } from "../focus/lost-focus";
   import { reservedTop } from "../focus/scroll-padding";
   import { keepPlace, placeToRestore, type Place } from "../nav/kept-place";
   import { observeNear } from "../near";
@@ -147,8 +147,21 @@
     drawn = shown;
   });
 
+  // 消すと失うもののある行の、items の中の番号。now は、今出している行のもの(もうなければ undefined)。
+  // 選んでいる所のある行(それが消えるなら、代わりに選ぶ隣の行。refocusRemovedRow)と、
+  // 画像を縮めている途中の行(消せない理由は、MemoCard.svelte の data-resizing)
+  function neededRows(now: readonly (number | undefined)[]): number[] {
+    const rows = [...list.children];
+    const isLeft = (i: number | undefined) => i !== undefined;
+    const focused = rows.findIndex((row) => row.contains(document.activeElement));
+    const kept =
+      now[focused] ?? (focused === -1 ? undefined : nextOrPrevious(now, focused, isLeft));
+    const resizing = now.filter((_, n) => rows[n].querySelector("[data-resizing]"));
+    return [kept, ...resizing].filter((i) => i !== undefined);
+  }
+
   // 上や間のものが増減しても、出しているカードが範囲から外れて消えないように、範囲をずらす(書いている途中かもしれない)。
-  // 消えた分は、上に足さない(足したカードの高さの分だけ、見ている所が動くため)。
+  // 使っている行がなければ、消えた分は、上に足さない(足したカードの高さの分だけ、見ている所が動くため)。
   // 間に多く入ったら、全部は並べず、使っている行(used。drawn の何番目か)と、消すと失うもののある行の前後だけにする。
   // 画面を書き換える前に呼ぶ
   function followRows(used?: number) {
@@ -156,13 +169,7 @@
     const now = drawn.rows.map(({ id }) => positions.get(id));
     const rest = now.filter((i) => i !== undefined);
     if (rest.length === 0) return;
-    // 選んでいる所のある行と、画像を縮めている途中の行(消せない理由は、MemoCard.svelte の data-resizing)
-    const needed = now.filter(
-      (i, n) =>
-        i !== undefined &&
-        (list.children[n].contains(document.activeElement) ||
-          list.children[n].querySelector("[data-resizing]")),
-    ) as number[];
+    const needed = neededRows(now);
     let start = Math.min(...rest);
     let end = Math.max(...rest) + 1;
     // 消せない範囲
@@ -180,13 +187,16 @@
       start = start > STEP ? start - STEP / 2 : 0;
     }
     // 少しずつ何度も届いても、並べる数が増え続けないように、増えた分だけ、消せない範囲の外を外す。
-    // 見えている一番上の行の前に3分の1、後に3分の2を残す(片側を短くすると、縦に長い画面では、印が近づいて足し続けるため)。
+    // 上から外す(下を先に外すと、使っている行の下が短くなり、縦に長い画面では、下の印が近づいて足し続けるため)。
     // 使っている行がなければ、上は外さない(一覧の上の端が見えていると、一番上のものに替わるため。showTop)。
     const most = Math.max(drawn.rows.length, STEP * 2);
     if (used !== undefined) {
       const seen = [...list.children].indexOf(topRow(list)!);
-      const top = now.slice(seen).find((i) => i !== undefined) ?? start;
-      start = Math.max(start, Math.min(end - most, from, top - Math.floor(most / 3)));
+      // その行も消えるなら、使っている行から、間にあった行の数だけ上
+      const top = now[seen] ?? now[used]! - (used - seen);
+      start = Math.max(start, Math.min(end - most, from));
+      // 使っている行が画面の下の方にあっても、上のものがまとめて消えても、見えている一番上の行の上に少し並べておく(一覧の上の端が見えて、一番上のものに替わらないように)
+      start = Math.min(start, Math.max(0, top - STEP / 5));
     }
     end = Math.min(end, Math.max(start + most, to));
     first = start;
@@ -203,13 +213,17 @@
     const used = inUse
       ? drawn.rows.findIndex(({ id }, i) => i >= rows.indexOf(inUse) && ids.has(id))
       : -1;
-    if (used === -1) {
+    if (!inUse || used === -1) {
       followRows();
       return;
     }
     followRows(used);
     const row = rows[used];
-    const { top } = row.getBoundingClientRect();
+    // 見えている行が全て消えて、残るのが画面より下の行なら、消えた行の所に出す(下のままでは、上に並べた分が足りず、一覧の頭まで戻るため)。
+    // 消えた行の頭が画面の上に隠れていたら、上の列の下に出す
+    const rowTop = row.getBoundingClientRect().top;
+    const top =
+      rowTop < innerHeight ? rowTop : Math.max(reservedTop(), inUse.getBoundingClientRect().top);
     void scrollBack(() => ({ row, top }));
   }
 

@@ -6,6 +6,7 @@ import IncrementalList, { STEP } from "./IncrementalList.svelte";
 import { reserveTop } from "../focus/scroll-padding";
 import { startScreen } from "../nav/kept-place";
 import { rowInUse } from "./rows-in-view";
+import { allowFocusLoss } from "../../test/focus-guard";
 import { nextFrame } from "../../test/frame";
 import { startComposing } from "../../test/ime";
 import {
@@ -674,6 +675,7 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
       await rerender({ items: long.toSpliced(i - 10, 0, ...arrived(n)), arrivals: 1 });
       expect(document.activeElement).toBe(row);
       expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
+      expect([...row.parentElement!.children].indexOf(row)).toBeGreaterThanOrEqual(STEP / 2);
       expect(count()).toBeLessThanOrEqual(STEP * 2);
     });
   }
@@ -774,6 +776,66 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     });
   }
 
+  it("奥の行の中を選んでいるとき、出している上のものが全て消えても、その行は動かず、選んだまま", async () => {
+    spaceAbove(0.25);
+    const [i, top] = [STEP * 4, 100];
+    const { rerender } = await showAt({ id: `e${i}`, index: i, top });
+    const inside = focusInside(rowOf(`項目${i}`)!);
+    await rerender({ items: long.toSpliced(i - STEP, STEP), arrivals: 1 });
+    // 上の印が近ければ、一番上のものに替える間を置く
+    await quietPeriod();
+    expect(document.activeElement).toBe(inside);
+    expect(topOf(`項目${i}`)).toBeCloseTo(top, 0);
+  });
+
+  it("奥を見ていて、見えている行が上のものと一緒に全て消えたら、残る次の行をその所に出し、画面の外で選んでいる行は選んだまま", async () => {
+    spaceAbove(0.25);
+    const [i, top] = [STEP * 4, 100];
+    const { rerender } = await showAt({ id: `e${i}`, index: i, top });
+    const seen = topOf(rowInUse(document.querySelector("ul")!)!.textContent);
+    // 出しているのは、見ている行の後に STEP / 2 件
+    const inside = focusInside(rowOf(`項目${i + STEP / 2 - 1}`)!);
+    const next = i + STEP / 2 - 4;
+    await rerender({ items: long.toSpliced(i - STEP, next - i + STEP), arrivals: 1 });
+    // 上の印が近ければ、一番上のものに替える間を置く
+    await quietPeriod();
+    expect(document.activeElement).toBe(inside);
+    expect(topOf(`項目${next}`)).toBeCloseTo(Math.max(0, seen), 0);
+  });
+
+  it("縦に長い画面の下の方の行の中を選んでいるとき、出している上のものが全て消えても、その行は動かず、選んだまま", async () => {
+    await setViewport({ ...DEFAULT_SIZE, height: 1300 });
+    spaceAbove(0.1);
+    const [i, top] = [STEP * 4, 1100];
+    const { rerender } = await showAt({ id: `e${i}`, index: i, top });
+    const inside = focusInside(rowOf(`項目${i}`)!);
+    await rerender({ items: long.toSpliced(i - STEP, STEP), arrivals: 1 });
+    // 上の印が近ければ、一番上のものに替える間を置く
+    await quietPeriod();
+    expect(document.activeElement).toBe(inside);
+    expect(topOf(`項目${i}`)).toBeCloseTo(top, 0);
+  });
+
+  it("画面の途中の行の中を選んでいて、見えているその下の行と一緒に消えたら、残る次の行を、選んでいた行の所に出す", async () => {
+    const [i, top] = [STEP * 4, 400];
+    const { rerender } = await showAt({ id: `e${i}`, index: i, top });
+    focusInside(rowOf(`項目${i}`)!);
+    // 選んでいた行ごと消える
+    allowFocusLoss();
+    await rerender({ items: long.toSpliced(i, STEP / 2 - 2), arrivals: 1 });
+    expect(topOf(`項目${i + STEP / 2 - 2}`)).toBeCloseTo(top, 0);
+  });
+
+  it("画面いっぱいの長い行を途中まで読んでいて、その行が消えたら、次の行を、上の列の下に頭から見せる", async () => {
+    onTestFinished(reserveTop(56));
+    const i = STEP * 4;
+    const { rerender } = await showAt({ id: `e${i}`, index: i, top: 100 });
+    (rowOf(`項目${i}`)!.firstElementChild as HTMLElement).style.height = "3000px";
+    window.scrollBy(0, topOf(`項目${i}`) + 1500);
+    await rerender({ items: long.toSpliced(i, 1), arrivals: 1 });
+    expect(topOf(`項目${i + 1}`)).toBeCloseTo(56, 0);
+  });
+
   // 少しずつ何度も届く(API でまとめて足している間等)。どれも、一番上に入る
   async function arriveBitByBit(change: Awaited<ReturnType<typeof showScrolled>>) {
     const received = arrived(STEP * 4);
@@ -802,6 +864,30 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     expect(count()).toBeLessThanOrEqual(STEP * 2);
   });
 
+  it("選んでいる行が消えて、同時に届いても、代わりに選ぶ隣の行は消えない(card-list-focus.ts の followCards が、消えた後に選ぶ)", async () => {
+    const change = await showScrolled(0);
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    scrollPageTo(1500);
+    const i = STEP * 2 - 5;
+    focusInside(rowOf(`項目${i}`)!);
+    const next = rowOf(`項目${i + 1}`)!;
+    // 選んでいた行ごと消える
+    allowFocusLoss();
+    await change([...arrived(8), ...list.toSpliced(i, 1)]);
+    expect(next.isConnected).toBe(true);
+  });
+
+  it("届くのと同時に、見えている一番上の行が消えても、並べる数が増えない", async () => {
+    const change = await showScrolled(0);
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    scrollPageTo(topOf(`項目${STEP + 20}`) + window.scrollY - 5);
+    const seen = rowInUse(document.querySelector("ul")!)!.textContent;
+    await change([...arrived(STEP / 2), ...list.filter(({ label }) => label !== seen)]);
+    expect(count()).toBe(STEP * 2);
+  });
+
   it("縦に長い画面で、途中を見ていて、少しずつ何度も届いても、並べる数が増え続けない", async () => {
     await setViewport({ ...DEFAULT_SIZE, height: 1300 });
     const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
@@ -820,6 +906,7 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
 
   it("縦に長い画面の下の方の行の中を選んでいて、少しずつ何度も届いても、その行は動かず、選んだままで、並べる数が増え続けない", async () => {
     await setViewport({ ...DEFAULT_SIZE, height: 2400 });
+    spaceAbove(0.1);
     const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
     scrollToBottom();
     await expect.poll(count).toBe(STEP * 2);
@@ -838,24 +925,14 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     expect(count()).toBeLessThanOrEqual(STEP * 3);
   });
 
-  // 続きを2回足し、ページの頭に戻る
-  async function showThreeSteps() {
-    onTestFinished(() => history.replaceState(null, ""));
-    spaceAbove(0.25);
-    const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
-    for (const expected of [STEP * 2, STEP * 3]) {
-      scrollToBottom();
-      await expect.poll(count).toBe(expected);
-    }
-    scrollPageTo(0);
-    return (items: Entry[]) => rerender({ items, arrivals: 1 });
-  }
-
   it("ページの頭にいて、画面の外の行そのものを選んでいるとき、届いたものを一番上に見せ、行は選んだまま", async () => {
-    const change = await showThreeSteps();
-    const row = rowOf(`項目${STEP * 3 - 20}`)!;
+    const change = await showScrolled(0);
+    scrollToBottom();
+    await expect.poll(count).toBe(STEP * 2);
+    scrollPageTo(0);
+    const row = rowOf(`項目${STEP * 2 - 20}`)!;
     row.focus({ preventScroll: true });
-    await change([...arrived(STEP - 10), ...long]);
+    await change([...arrived(STEP - 10), ...list]);
     // 上の印が近ければ、一番上のものに替える間を置く
     await quietPeriod();
     expect(firstRow()).toBe("届いた0");
@@ -863,9 +940,14 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
   });
 
   it("続きを何度も足した後の奥を見ていて届いても、上に出している行は、ほとんど外さない", async () => {
-    const change = await showThreeSteps();
+    onTestFinished(() => history.replaceState(null, ""));
+    const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
+    for (const expected of [STEP * 2, STEP * 3]) {
+      scrollToBottom();
+      await expect.poll(count).toBe(expected);
+    }
     scrollPageTo(topOf(`項目${STEP * 2 + 10}`) + window.scrollY - 5);
-    await change([...arrived(1), ...long]);
+    await rerender({ items: [...arrived(1), ...long], arrivals: 1 });
     expect(rowOf("項目0")).toBeDefined();
     expect(count()).toBe(STEP * 3);
   });
