@@ -12,45 +12,45 @@ import { IMAGE_KINDS, type ImageKind, type MemoImage } from "./image";
 import { isEmptyMemo, type Memo } from "./memo";
 
 // サーバと同期するもの(ストアの名前と、入れる形)。どれも ID で見分け、同じ仕組みで送り・受け取る
-type Synced = { memos: Memo; categories: Category };
-type SyncedStore = keyof Synced;
+export type Synced = { memos: Memo; categories: Category };
+export type SyncedStore = keyof Synced;
 
 // 端末に残す画像。大きい画像とサムネイルを、別々に1つずつ持つ(ほかの端末で付けた画像は、出したものだけを持つため)。
 // 自分で付けた画像も、サーバから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す。
 // 中身は Blob でなく、バイト列(bytes)と形式(type)で持つ。Safari のプライベートブラウズでは、Blob を保存できないため。
 // 前に残した画像は Blob(blob)のまま。読むときに両方を受け付け、版は上げない(上げると、端末のデータが全部消えるため)
-type StoredImage = { id: string; kind: ImageKind } & (
+export type StoredImage = { id: string; kind: ImageKind } & (
   | { bytes: ArrayBuffer; type: string }
   | { blob: Blob }
 );
 
-async function toStoredImage(id: string, kind: ImageKind, blob: Blob): Promise<StoredImage> {
+export async function toStoredImage(id: string, kind: ImageKind, blob: Blob): Promise<StoredImage> {
   return { id, kind, bytes: await blob.arrayBuffer(), type: blob.type };
 }
 
-function fromStoredImage(stored: StoredImage): Blob {
+export function fromStoredImage(stored: StoredImage): Blob {
   return "blob" in stored ? stored.blob : new Blob([stored.bytes], { type: stored.type });
 }
 
 // 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
-type OutboxStore = SyncedStore | "images";
+export type OutboxStore = SyncedStore | "images";
 
 // 送りかけたメモの変更。サーバに届いたかは、応答を受け取るまで分からない。届いていれば、同じ token の送り直しは
 // サーバが書かないため(ChangeToken。api.ts)、その後に手元で変えた分とは分けて、同じ token で送り直す
 // (まとめて新しい token で送ると、手元で変えていない項目まで、ほかの端末の変更を戻してしまう)。
 // changed は、送った項目のうち、その後に手元で変えていないもの(変えた項目は、後の変更として送るため、ここからは外す)
-type MemoAttempt = { token: string; changed: MemoField[] };
+export type MemoAttempt = { token: string; changed: MemoField[] };
 
 // メモの、送り終えていない変更。changed には、送りかけた項目も入れる
 // (attempt を知らない古いタブが積み直して attempt を落としても、送りかけた項目が、送る項目から抜けないように)
-type MemoChange = { changed: MemoField[]; attempt?: MemoAttempt };
+export type MemoChange = { changed: MemoField[]; attempt?: MemoAttempt };
 
 // 送信待ちで、何をするか。store は、メモかカテゴリか画像か(ID は UUID なので、互いに重ならない)。
 // - patch(メモ): 変えた項目(changed)を、今の内容にする。changed は、送り終えるまでに変えた項目の名前(積み直すたびに足し合わせる)。
 //   サーバは、この項目だけを書き換える(PATCH)。attempt は、送りかけて、まだ応答を受け取っていない変更(MemoAttempt)
 // - put(カテゴリ・画像): 丸ごと今の内容にする(PUT)。画像は、大きい画像とサムネイルの両方を置く
 // - delete(メモ・カテゴリ): 消す。画像では使わない(外した画像は、端末から消すときに送信待ちからも外し、サーバでは定期処理が消す)
-type OutboxOp =
+export type OutboxOp =
   | ({ store: "memos"; op: "patch" } & MemoChange)
   | { store: "categories" | "images"; op: "put" }
   | { store: SyncedStore; op: "delete" };
@@ -85,7 +85,7 @@ export type Unsaved = { id: string; updatedAt: number } & (
   | { store: "memos"; text?: undefined; leftEmpty: true }
 );
 
-interface MeepDB extends DBSchema {
+export interface MeepDB extends DBSchema {
   memos: {
     key: string;
     value: Memo;
@@ -118,19 +118,19 @@ type SeqKey = `${SyncedStore}Seq`;
 type MoreKey = `${SyncedStore}More`;
 type DraftKey = `draft:${string}`;
 
-function draftKey(id: string): DraftKey {
+export function draftKey(id: string): DraftKey {
   return `draft:${id}`;
 }
 
 // ID は、メモとカテゴリで重ならない
 type UnsavedKey = `unsaved:${string}`;
 
-function unsavedKey(id: string): UnsavedKey {
+export function unsavedKey(id: string): UnsavedKey {
   return `unsaved:${id}`;
 }
 
-const unsavedKeys = () => IDBKeyRange.bound(unsavedKey(""), unsavedKey("\uffff"));
-const draftKeys = () => IDBKeyRange.bound(draftKey(""), draftKey("\uffff"));
+export const unsavedKeys = () => IDBKeyRange.bound(unsavedKey(""), unsavedKey("\uffff"));
+export const draftKeys = () => IDBKeyRange.bound(draftKey(""), draftKey("\uffff"));
 
 // 受け取った変更のうち、端末に反映したもの
 export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
@@ -138,10 +138,10 @@ export type AppliedChanges<T = Memo> = { saved: T[]; deleted: string[] };
 // データの形を変えたら、バージョンを上げる。
 // 開発中は、上げたら全部消して今の形で作り直す(手元のデータは消える)。
 // 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
-const DB_VERSION = 9;
+export const DB_VERSION = 9;
 
 // 知らせる先の一覧。db.ts は画面も通信も知らないため、知らせを受ける側に、外から登録してもらう
-function listeners<A extends unknown[] = []>() {
+export function listeners<A extends unknown[] = []>() {
   const list: ((...args: A) => void)[] = [];
   return {
     add: (listener: (...args: A) => void): void => void list.push(listener),
@@ -184,7 +184,7 @@ export const DB_NAME = "meep";
 
 // 譲った後に、次に使うときに開き直すか(Service Worker だけ。reopenAfterYielding)
 let reopens = false;
-let db = open();
+export let db = open();
 
 // Service Worker が初めに呼ぶ。譲った後も、次に使うときに開き直す。
 // Service Worker は、打った内容を持たず、画面のように読み込み直されることもないため。
@@ -202,7 +202,7 @@ let imagesRead: Promise<unknown> = Promise.resolve();
 
 // 譲った後なら、開き直してから返す。
 // 付けた画像を読み終えるまで待たせる。後から呼んだ読み書きが、その画像を書く前に動かないように(呼んだ順に動く)
-function connection(): ReturnType<typeof open> {
+export function connection(): ReturnType<typeof open> {
   if (yielded && reopens) {
     yielded = false;
     db = open();
@@ -264,7 +264,7 @@ export function getCategoriesByIds(ids: readonly string[]): Promise<Category[]> 
   return getByIds("categories", ids);
 }
 
-async function getByIds<S extends SyncedStore>(
+export async function getByIds<S extends SyncedStore>(
   storeName: S,
   ids: readonly string[],
 ): Promise<Synced[S][]> {
@@ -409,7 +409,10 @@ async function applyRemoteTo<S extends SyncedStore>(
 // トランザクションの中の書き込み(work)を、トランザクションが終わるまで待ち、work の結果を返す。
 // 途中で失敗する(トランザクションが取り消される)と、書き込みも tx.done も失敗する。
 // 書き込みの失敗で先に抜けると tx.done の失敗を誰も受けず、処理されなかったエラーになるため、両方を一緒に待つ
-async function untilDone<T>(tx: { done: Promise<void> }, work: () => Promise<T>): Promise<T> {
+export async function untilDone<T>(
+  tx: { done: Promise<void> },
+  work: () => Promise<T>,
+): Promise<T> {
   const [result] = await Promise.all([work(), tx.done]);
   return result;
 }
@@ -471,11 +474,11 @@ const writeFailedListeners = listeners<[OutboxStore]>();
 export const onWriteFailed = writeFailedListeners.add;
 
 // 書き込みに使うトランザクションの置き場所。書くもの・画像(メモの書き込みで外れた画像を消すため)・送信待ち・meta(書きかけは追加したら、Unsaved は書いたら・消したら消すため)
-type WriteStores<S extends OutboxStore> = (S | "images" | "outbox" | "meta")[];
+export type WriteStores<S extends OutboxStore> = (S | "images" | "outbox" | "meta")[];
 type Store<S extends OutboxStore> = IDBPObjectStore<MeepDB, WriteStores<S>, S, "readwrite">;
 
 // 外れた画像を消すのに使う、同じトランザクションの中の置き場所(画像・送信待ち)
-type ImageCleanupStores<T extends StoreNames<MeepDB>[]> = {
+export type ImageCleanupStores<T extends StoreNames<MeepDB>[]> = {
   images: IDBPObjectStore<MeepDB, T, "images", "readwrite">;
   outbox: IDBPObjectStore<MeepDB, T, "outbox", "readwrite">;
 };
@@ -484,7 +487,7 @@ type ImageCleanupStores<T extends StoreNames<MeepDB>[]> = {
 // まだ送っていなければ、送信待ちからも外す(どのメモにも付いていない画像を、サーバに送らないように)。
 // 1枚の画像は1つのメモ・書きかけにしか付かないため、ほかを調べずに消してよい。
 // 書き込みと同じトランザクションの中で呼ぶ(メモと画像の片方だけ変わらないように)
-async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
+export async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
   { images, outbox }: ImageCleanupStores<T>,
   before: readonly MemoImage[],
   next: readonly MemoImage[],
@@ -500,7 +503,7 @@ async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 }
 
 // 書きかけを消すのに使う、同じトランザクションの中の置き場所(書きかけと、付けた画像)
-type DraftCleanupStores<T extends StoreNames<MeepDB>[]> = ImageCleanupStores<T> & {
+export type DraftCleanupStores<T extends StoreNames<MeepDB>[]> = ImageCleanupStores<T> & {
   meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">;
 };
 
@@ -512,7 +515,7 @@ async function getDraft<T extends StoreNames<MeepDB>[]>(
   return (await meta.get(draftKey(id))) as StoredDraft | undefined;
 }
 
-function dropUnsaved<T extends StoreNames<MeepDB>[]>(
+export function dropUnsaved<T extends StoreNames<MeepDB>[]>(
   meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
   id: string,
 ): Promise<void> {
@@ -525,7 +528,7 @@ function textOf<S extends SyncedStore>(store: S, row: Synced[S]): string {
 }
 
 // 書きかけを、付けた画像と一緒に消す。なければ何もしない
-async function dropDraft<T extends StoreNames<MeepDB>[]>(
+export async function dropDraft<T extends StoreNames<MeepDB>[]>(
   { meta, ...cleanup }: DraftCleanupStores<T>,
   id: string,
 ): Promise<void> {
@@ -540,7 +543,7 @@ async function dropDraft<T extends StoreNames<MeepDB>[]>(
 // (undefined なら積まない。何も書かなかったとき用で、送る処理にも知らせない)。
 // 保存は裏で行い、呼び出し側を待たせない。失敗はコンソールに出し、知らせる(onWriteFailed)。
 // 返す Promise は、書き込み終えたら、書き込みの結果(written)で解決する(失敗しても拒否せず、undefined で解決する。書き込みの最中かを知りたい呼び出し側のため)
-function writeWithOutbox<S extends OutboxStore, R>(
+export function writeWithOutbox<S extends OutboxStore, R>(
   storeName: S,
   id: string,
   write: (store: Store<S>, cleanup: DraftCleanupStores<WriteStores<S>>) => Promise<R>,
@@ -580,7 +583,7 @@ function writeWithOutbox<S extends OutboxStore, R>(
 }
 
 // 書き込み(writing)が終わったら、送信待ちに積んだこと(queued)か、失敗したことを知らせ、書き込みの結果(written。失敗なら undefined)で解決する
-function settleWrite<R>(
+export function settleWrite<R>(
   storeName: OutboxStore,
   writing: Promise<{ written: R; queued: boolean }>,
 ): Promise<R | undefined> {
@@ -592,7 +595,7 @@ function settleWrite<R>(
     },
     (error: unknown) => {
       console.error(error);
-      if (!yielded) writeFailedListeners.notify(storeName);
+      if (!isClosed()) writeFailedListeners.notify(storeName);
       return undefined;
     },
   );
@@ -658,7 +661,7 @@ export async function requeueImages(ids: readonly string[]): Promise<boolean> {
 }
 
 // まだ送り終えていない前の変更(current)に、今回変えた項目を足し合わせる。前が削除・なしなら、今回の分だけ
-function mergeChange(current: OutboxEntry | undefined, changed: MemoField[]): MemoChange {
+export function mergeChange(current: OutboxEntry | undefined, changed: MemoField[]): MemoChange {
   if (current?.op !== "patch") return { changed };
   const { attempt } = current;
   return {
@@ -812,7 +815,7 @@ export async function deleteCategory(id: string): Promise<boolean> {
 // 読み込み直すと、残ったのは14回中2回。25秒なら14回とも残った)。そのため、打ち始めにも書いておく
 export function keepUnsaved(unsaved: Unsaved): void {
   // 譲った後は、書けないのが当たり前のため、失敗を出さない
-  if (yielded) return;
+  if (isClosed()) return;
   // connection() と違い、画像を読み終えるのは待たない(待つ間に画面がなくなるため。先に頼んだ保存が後から動いて
   // これを消しても、画面があれば、続きは次の保存が書く)
   void db
@@ -935,7 +938,7 @@ async function takeUpText<S extends SyncedStore, R, T extends StoreNames<MeepDB>
 // 書き込む前に、画像の中身を読み始める。後から呼んだ読み書き(メモの追加・書きかけの削除等)が、読む間に先に動かないようにする
 // (消した書きかけを書き戻す等)。connection() が読み終えるまで待つため、返す Promise をトランザクションの中で待ってもよい
 // (もう読み終えていて、待ってもトランザクションは終わらない)
-function readImages(
+export function readImages(
   images: readonly ({ id: string } & Readonly<Record<ImageKind, Blob>>)[],
 ): Promise<StoredImage[]> {
   const stored = Promise.all(
