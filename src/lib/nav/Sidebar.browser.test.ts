@@ -10,8 +10,10 @@ import { centerOf, type Point } from "../../test/point";
 import { isInert } from "../../test/inert";
 import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
 import { resetMemos } from "../../test/fake-memos.svelte";
+import { overlaps } from "../../test/overlaps";
 import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
+import { setViewport } from "../../test/viewport";
 import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { spokenLengthLabel } from "../ui/length-label";
@@ -844,16 +846,20 @@ describe("カテゴリの名前の変更と削除のボタン", () => {
   it.each([
     ["マウスが主の端末", async () => {}],
     ["指で触る端末", emulateTouchScreen],
-  ])("長い名前は、ボタンの手前で切る(名前とボタンが重ならない。%s)", async (_, emulate) => {
-    await emulate();
-    const long = "とても長いカテゴリの名前".repeat(4);
-    fakeCategories.list = [category("c1", long)];
-    await render(Sidebar, { onnavigate: () => {} });
-    const name = page.getByRole("link", { name: long }).element().querySelector("span")!;
-    expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(
-      actionsOf(long).element().getBoundingClientRect().left,
-    );
-  });
+  ])(
+    "長い名前は、ボタンのすぐ手前で切る(名前とボタンが重ならず、間も空けすぎない。%s)",
+    async (_, emulate) => {
+      await emulate();
+      const long = "とても長いカテゴリの名前".repeat(4);
+      fakeCategories.list = [category("c1", long)];
+      await render(Sidebar, { onnavigate: () => {} });
+      const name = page.getByRole("link", { name: long }).element().querySelector("span")!;
+      const gap =
+        actionsOf(long).element().getBoundingClientRect().left - name.getBoundingClientRect().right;
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(8);
+    },
+  );
 });
 
 it("カテゴリの変化(足す・名前を変える)が、並びに出る", async () => {
@@ -1158,13 +1164,31 @@ it("行(全てのメモ・カテゴリ・カテゴリを追加・ゴミ箱)を T
 });
 
 // 決めた幅(15rem)は、文字が2倍だと 480px になり、スマホの画面より広い
-it("文字を2倍にしたスマホでも、カテゴリの行と、その右端の削除のボタンが、画面の中に収まる", async () => {
-  await emulateTouchScreen();
-  await setBrowserTextSize(32);
-  fakeCategories.list = [category("c1", "買い物")];
-  await render(Sidebar, { onnavigate: () => {} });
-  const remove = page.getByRole("button", { name: "「買い物」を削除" });
-  for (const item of [shopping, remove]) {
-    expect(item.element().getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);
-  }
-});
+it.each([
+  ["指で触る端末", emulateTouchScreen],
+  ["マウスが主の端末", async () => {}],
+])(
+  "文字を2倍にした幅 320px の画面(%s)でも、カテゴリの行と2つのボタンが画面の中に収まる。ボタンは、行いっぱいの高さのまま、互いにも、リンクの真ん中にも重ならず、名前はボタンのすぐ手前まで使う",
+  async (_, emulate) => {
+    await emulate();
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 568 });
+    // 名前の幅いっぱいに出て、切れる長さ
+    const name = "買い物の袋に入れるもの";
+    fakeCategories.list = [category("c1", name)];
+    await render(Sidebar, { onnavigate: () => {} });
+    const link = page.getByRole("link", { name }).element();
+    const box = (element: Element) => element.getBoundingClientRect();
+    const rename = box(actionsOf(name).element());
+    const remove = box(page.getByRole("button", { name: `「${name}」を削除` }).element());
+    for (const { right } of [box(link), remove]) expect(right).toBeLessThanOrEqual(innerWidth);
+    const { x, y } = centerOf(link);
+    expect(document.elementFromPoint(x, y)?.closest("a")).toBe(link);
+    const gap = rename.left - box(link.querySelector("span")!).right;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(rename.width / 2);
+    expect(overlaps(rename, remove)).toBe(false);
+    // 狭めるのは幅だけで、押せる高さは行いっぱいのまま
+    for (const { height } of [rename, remove]) expect(height).toBe(box(link).height);
+  },
+);

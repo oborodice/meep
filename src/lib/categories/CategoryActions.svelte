@@ -48,6 +48,8 @@
      (今の画面の行は青く塗っていて、決まった灰色を重ねると、そこだけ浮いて見えるため)。
      背景は、ボタン(押せる広さ。行と同じ高さ)ではなく、アイコンの周りの一回り小さい枠(24px 四方)に塗る。ボタンに塗ると、行の上下の端まで届き、
      行からはみ出しそうに見えたため。
+     幅は 48px までにする。文字を大きくしたときに、文字に合わせて広がると、狭い画面で、名前とリンクの真ん中を覆うため(高さは行に合わせて広がる)。
+     48px は、文字を2倍にしたときの、アイコンの周りの枠の幅(ボタンの線の分の 2px だけ、枠が縮む)。
      forced-color-adjust-auto: 絵(svg)に塗った背景は、そのままではハイコントラストの表示でも残るため、ほかのボタンと同じく出さない -->
 {#snippet iconButton(label: string, title: string, onclick: () => void, icon: IconDrawing)}
   <IconButton
@@ -55,7 +57,7 @@
     {label}
     {title}
     size="sm"
-    class="group/icon text-current hover:bg-transparent"
+    class="group/icon max-w-[48px] text-current hover:bg-transparent"
     iconClass="box-content forced-color-adjust-auto rounded-field p-1 group-hover/icon:bg-current/15 group-focus-visible/icon:bg-current/15"
     {onclick}
   />
