@@ -1,15 +1,15 @@
 // アプリを開くのに、何をどれだけ読み、どれだけ待つかを、メモが少ないときと多いときで比べて出す
 import { gzipSync } from "node:zlib";
 import type { Page } from "playwright";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import * as app from "../../audit/scripts/app/app.ts";
-import { FEW, MANY } from "./large-data.ts";
+import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import * as app from "../../../audit/scripts/app/app.ts";
+import { FEW, MANY } from "../large-data.ts";
 import { withApp, type Opened } from "./open-app.ts";
 import { startOf, type Start } from "./page-cost.ts";
-import { runOnPort } from "./run-on-port.ts";
-import { median, spread, table } from "./table.ts";
+import { runOnPort } from "../run-on-port.ts";
+import { median, spread, table } from "../table.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/start.ts <port> [--slowdown <times>]
+const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/start.ts <port> [--slowdown <times>]
 Builds the app, then prints what the first visit downloads (gzip) and runs, and how long each way of opening the
 app takes with the CPU as slow as a phone's, with ${FEW} and with ${MANY} memos: the median (shortest-longest)
 of several runs, in ms, and offline once. The network is this computer's: add the time of the download yourself.

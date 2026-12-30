@@ -1,14 +1,14 @@
 // アプリを使うときの操作に、どれだけかかるかを、メモが少ないときと多いときで比べて出す
 import type { Page } from "playwright";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import * as app from "../../audit/scripts/app/app.ts";
-import { FEW, MANY, memoId } from "./large-data.ts";
+import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import * as app from "../../../audit/scripts/app/app.ts";
+import { FEW, MANY, memoId } from "../large-data.ts";
 import { scrollTo, withApp, type Opened } from "./open-app.ts";
 import { costOf, type Cost } from "./page-cost.ts";
-import { runOnPort } from "./run-on-port.ts";
-import { median, spread, table } from "./table.ts";
+import { runOnPort } from "../run-on-port.ts";
+import { median, spread, table } from "../table.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/use.ts <port> edit|screens [--slowdown <times>]
+const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/use.ts <port> edit|screens [--slowdown <times>]
 Builds the app, then prints what each action of a group costs the page (edit: typing, adding, trashing and
 receiving; screens: switching, scrolling and turning the phone), with the CPU as slow as a phone's, with ${FEW} and
 with ${MANY} memos: the median (shortest-longest) of up to three runs, in ms.

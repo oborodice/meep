@@ -1,8 +1,8 @@
 // サーバに送って測る、リクエストの一覧。server-usage.worker.ts(D1 と R2)と server-cpu.ts(CPU の時間)が、同じものを送る。
 // worker/ のテストでも動くため、Node.js の機能は使わない
 import { IMAGE_KINDS, type ImageKind } from "#shared/image";
-import type { Usage } from "../../audit/scripts/usage.ts";
-import { categoryId, FIRST_NOT_USED, imageId, memoId, type Row } from "./large-data.ts";
+import type { Usage } from "../../../audit/scripts/usage.ts";
+import { categoryId, FIRST_NOT_USED, imageId, memoId, type Row } from "../large-data.ts";
 
 // どの守りを通すか。app は端末の Cookie と版の印、v1 は外部用のトークン
 export type Api = "app" | "v1";

@@ -4,11 +4,11 @@ import { createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { it } from "vitest";
 import { DAY_MS } from "#shared/time";
-import worker from "../../../../worker/index";
-import { currentBuild } from "../../../../worker/test/build";
-import { signInCookie } from "../../../../worker/test/sign-in";
-import { countUsage } from "../../audit/scripts/usage.ts";
-import { dataOf, DAYS_TO_FIRST_EXPIRY, FEW, lastSeq, MANY, statementsFor } from "./large-data.ts";
+import worker from "../../../../../worker/index";
+import { currentBuild } from "../../../../../worker/test/build";
+import { signInCookie } from "../../../../../worker/test/sign-in";
+import { countUsage } from "../../../audit/scripts/usage.ts";
+import { dataOf, DAYS_TO_FIRST_EXPIRY, FEW, lastSeq, MANY, statementsFor } from "../large-data.ts";
 import {
   initOf,
   measuredRequests,

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { dataOf } from "./large-data.ts";
+import { dataOf } from "../large-data.ts";
 import { initOf, measuredRequests, putImages, type Sent } from "./requests.ts";
 
 const requests = measuredRequests(500, "local");

@@ -1,20 +1,20 @@
 // 画面・外部用の API・定期処理が、D1 と R2 をどれだけ使うかを、メモが少ないときと多いときで比べて出す
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { FEW, MANY } from "./large-data.ts";
+import { readArgs, showUsage } from "../../../../../scripts/args.ts";
+import { printFailure } from "../../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { FEW, MANY } from "../large-data.ts";
 import { RESULT, type Counted } from "./requests.ts";
-import { fewToMany, table } from "./table.ts";
+import { fewToMany, table } from "../table.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/server-usage.ts
+const USAGE = `usage: node .claude/skills/audit-performance/scripts/server/server-usage.ts
 Prints what each request and the daily jobs use of D1 and R2, with ${FEW} and with ${MANY} memos (few -> many).
 It uses a D1 and R2 of its own, in a test. Takes about a minute.`;
 
 // workerd の中で動かすには、worker/ のテストから読み込む。中身は、型を確かめられるよう、スキルのファイルに置く
 const TEST = "worker/audit-performance-usage.integration.test.ts";
-const COUNTING = "../.agents/skills/audit-performance/scripts/server-usage.worker.ts";
+const COUNTING = "../.agents/skills/audit-performance/scripts/server/server-usage.worker.ts";
 // 既定(5秒)では、遅い PC でデータを入れるだけで切れるため、数分待つ
 export const TIMEOUT_MS = 180_000;
 

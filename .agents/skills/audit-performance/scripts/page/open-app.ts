@@ -1,12 +1,12 @@
 // メモを memos 件持つサーバと、そこにサインインする遅い端末を用意する。画面を測るスクリプトが使う
 import type { Page } from "playwright";
 import { MINUTE_MS } from "#shared/time";
-import * as app from "../../audit/scripts/app/app.ts";
-import { putMemos } from "../../audit/scripts/app/contents.ts";
-import { intercept } from "../../audit/scripts/app/failures.ts";
-import { drawImage } from "../../audit/scripts/app/files.ts";
-import { fillD1 } from "./fill-d1.ts";
-import { lastSeq, type Row } from "./large-data.ts";
+import * as app from "../../../audit/scripts/app/app.ts";
+import { putMemos } from "../../../audit/scripts/app/contents.ts";
+import { intercept } from "../../../audit/scripts/app/failures.ts";
+import { drawImage } from "../../../audit/scripts/app/files.ts";
+import { fillD1 } from "../fill-d1.ts";
+import { lastSeq, type Row } from "../large-data.ts";
 import { observe, untilQuiet } from "./page-cost.ts";
 import { slowDownToPhone } from "./phone-speed.ts";
 

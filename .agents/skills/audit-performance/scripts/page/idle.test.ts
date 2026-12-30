@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
-import { pretendNothingRuns } from "../../audit/scripts/test/nothing-runs.ts";
+import { WRONG_ARGS } from "../../../../../scripts/args.ts";
+import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
+import { pretendNothingRuns } from "../../../audit/scripts/test/nothing-runs.ts";
 import { main, report, type Idle } from "./idle.ts";
 
 const idle: Idle = {

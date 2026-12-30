@@ -1,19 +1,19 @@
 // 開いたまま触らない間に何をするかと、使ううちに覚えている量が増え続けないかを出す
 import { SECOND_MS } from "#shared/time";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import * as app from "../../audit/scripts/app/app.ts";
-import { FEW, MANY } from "./large-data.ts";
+import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import * as app from "../../../audit/scripts/app/app.ts";
+import { FEW, MANY } from "../large-data.ts";
 import { scrollTo, withApp, type Opened } from "./open-app.ts";
 import { costOf, memoryOf, untilQuiet, type Memory } from "./page-cost.ts";
-import { runOnPort } from "./run-on-port.ts";
-import { table } from "./table.ts";
+import { runOnPort } from "../run-on-port.ts";
+import { table } from "../table.ts";
 
 // 一定間隔の受け取り(sync.ts の PULL_INTERVAL_MS)が、何度か入る長さ
 const IDLE_S = 20;
 // 初めの何回かは、使い回すものが増えるため、その後の増え方を見る
 const ROUNDS = 5;
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/idle.ts <port>
+const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/idle.ts <port>
 Builds the app, then prints the requests and the work of a page that is left alone for ${IDLE_S} s, with ${FEW} and with
 ${MANY} memos, and its memory after opening and, with ${FEW}, after each of ${ROUNDS} rounds through every screen.
 The CPU isn't slowed. It deletes this checkout's local data (.cloudflare/state) first. Takes about two minutes.`;

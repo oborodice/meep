@@ -1,9 +1,9 @@
 import type { Page } from "playwright";
 import { expect, it, vi } from "vitest";
-import { slowDown } from "../../audit/scripts/app/failures.ts";
+import { slowDown } from "../../../audit/scripts/app/failures.ts";
 import { fixSlowdown, slowDownToPhone, slowdownFor } from "./phone-speed.ts";
 
-vi.mock("../../audit/scripts/app/failures.ts");
+vi.mock("../../../audit/scripts/app/failures.ts");
 
 it("速い PC ほど、CPU を遅くする。スマホより遅い PC は、そのまま使う", () => {
   expect([1760, 880, 440, 200].map(slowdownFor)).toEqual([4, 2, 1, 1]);

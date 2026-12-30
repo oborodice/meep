@@ -6,8 +6,8 @@ Examples to change for each item. Write a script as [Drive it with a script](../
 import { checkPort, goTo } from "./.agents/skills/audit/scripts/app/app.ts";
 import { prepareEmpty } from "./.agents/skills/audit/scripts/app/prepare.ts";
 import { MANY } from "./.agents/skills/audit-performance/scripts/large-data.ts";
-import { withApp } from "./.agents/skills/audit-performance/scripts/open-app.ts";
-import { costOf } from "./.agents/skills/audit-performance/scripts/page-cost.ts";
+import { withApp } from "./.agents/skills/audit-performance/scripts/page/open-app.ts";
+import { costOf } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
 import { realShell } from "./scripts/shell.ts";
 
 const PORT = 4473; // a free port of your own
@@ -36,7 +36,7 @@ A profile of the page, with the functions that took the most time. Build with `p
 
 ```ts
 import { devtoolsOf } from "./.agents/skills/audit/scripts/app/app.ts";
-import { cpuTimeOf } from "./.agents/skills/audit-performance/scripts/worker-profile.ts";
+import { cpuTimeOf } from "./.agents/skills/audit-performance/scripts/server/worker-profile.ts";
 
 const devtools = await devtoolsOf(tab);
 await devtools.send("Profiler.enable");
@@ -55,7 +55,7 @@ console.log(ms, longest);
 
 The app's list of fonts names no Japanese one, and leaves the choice to the system. On Linux, Chromium then searches one again and again, and laying out text can take three to five times as long as with a font it is told, even where Japanese fonts are installed. A finding about layout would be about this machine.
 
-`fc-list :lang=ja family` prints the Japanese fonts of the machine. When it prints none, install one, or say in the report that the text is drawn as boxes. Run `use.ts <port> screens` as it is and once more with one of these fonts named. To name it, add this to `newTab` in the worktree's [`open-app.ts`](scripts/open-app.ts), before the page is opened:
+`fc-list :lang=ja family` prints the Japanese fonts of the machine. When it prints none, install one, or say in the report that the text is drawn as boxes. Run `use.ts <port> screens` as it is and once more with one of these fonts named. To name it, add this to `newTab` in the worktree's [`open-app.ts`](scripts/page/open-app.ts), before the page is opened:
 
 ```ts
 await device.addInitScript(() => {
@@ -104,7 +104,7 @@ Keep the answers of the API back, and see whether the memos of the device wait f
 ```ts
 import { CARD } from "./.agents/skills/audit/scripts/app/app.ts";
 import { intercept } from "./.agents/skills/audit/scripts/app/failures.ts";
-import { startOf } from "./.agents/skills/audit-performance/scripts/page-cost.ts";
+import { startOf } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
 
 await intercept(tab.context(), "**/api/app/**", async (route) => {
   await new Promise((resolve) => setTimeout(resolve, 5000));
@@ -166,7 +166,7 @@ rmSync(folder, { recursive: true });
 ## Memory
 
 ```ts
-import { memoryOf, untilQuiet } from "./.agents/skills/audit-performance/scripts/page-cost.ts";
+import { memoryOf, untilQuiet } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
 
 for (let round = 0; round < 5; round++) {
   for (let i = 0; i < 10; i++) await openAndClose(tab); // the dialog, the viewer, the menu

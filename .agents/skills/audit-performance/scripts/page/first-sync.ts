@@ -1,14 +1,14 @@
 // 新しい端末でサインインし、サーバの全てのメモを受け取るまでに、どれだけかかるかを、メモの数を変えて出す
 import { setTimeout } from "node:timers/promises";
 import { SECOND_MS } from "#shared/time";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import * as app from "../../audit/scripts/app/app.ts";
-import { untilStored } from "../../audit/scripts/app/contents.ts";
-import { FEW, MANY, memoId } from "./large-data.ts";
+import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import * as app from "../../../audit/scripts/app/app.ts";
+import { untilStored } from "../../../audit/scripts/app/contents.ts";
+import { FEW, MANY, memoId } from "../large-data.ts";
 import { withApp, type Opened } from "./open-app.ts";
 import { costOf, type Cost } from "./page-cost.ts";
-import { runOnPort } from "./run-on-port.ts";
-import { table } from "./table.ts";
+import { runOnPort } from "../run-on-port.ts";
+import { table } from "../table.ts";
 
 // 間の数でも測り、かかる時間が、メモの数に比例するか、その2乗かを見分けられるようにする
 const COUNTS = [FEW, MANY / 4, MANY];
@@ -16,7 +16,7 @@ const COUNTS = [FEW, MANY / 4, MANY];
 // 終わらなければ、あきらめる。上限(SKILL.md の The limits)の何倍もかかると分かれば足りる
 const GIVE_UP_S = 100;
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/first-sync.ts <port>
+const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/first-sync.ts <port>
 Builds the app, then prints how long a new device takes from signing in until it shows a first memo,
 shows the newest and has stored all, in ms, with ${COUNTS.join(", ")} memos. Each is measured once, for at
 most ${GIVE_UP_S} s, and the CPU isn't slowed: a phone takes longer.
