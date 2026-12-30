@@ -628,6 +628,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     "Unsteady and slow": AUDIT_ONLY,
     Fakes: AUDIT_ONLY,
     "Passing for the wrong reason": AUDIT_ONLY,
+    "How they are written": AUDIT_ONLY,
     "What a device keeps and sends": AUDIT_ONLY,
     "The Worker": AUDIT_ONLY,
     "What the app shows": AUDIT_ONLY,

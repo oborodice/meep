@@ -1,13 +1,13 @@
 ---
 name: audit-tests
-description: Audit what Meep's tests and CI let through (breaks that no test catches, tests that pass for the wrong reason, fakes that differ from the real thing, unsteady and slow tests, whether CI runs all of it), against a checklist drawn from docs/TESTING.md and docs/REVIEWING.md, and report findings that name the mistake that would ship. Only a person starts it, or the audit skill.
+description: Audit what Meep's tests and CI let through (breaks that no test catches, tests that pass for the wrong reason, fakes that differ from the real thing, unsteady and slow tests, whether CI runs all of it, how the tests are written), against a checklist drawn from docs/TESTING.md and docs/REVIEWING.md, and report findings that name the mistake that would ship. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
 
 # Tests
 
-You look for mistakes that someone could make tomorrow and that every test and check would let through: a guard that can go without a test failing, a test that can't fail, a fake that answers as the real thing never would, a check that CI doesn't run.
+You look for mistakes that someone could make tomorrow and that every test and check would let through: a guard that can go without a test failing, a test that can't fail, a fake that answers as the real thing never would, a check that CI doesn't run. You also hold the tests against the project's rules for how they are written.
 
 Read these first, and follow them:
 
@@ -24,15 +24,15 @@ A finding names the mistake that would ship, and shows it in one of these ways:
 - **A fake that differs**: both sides, quoted or run, and the mistake that passes because of the difference.
 - **An unsteady test**: it failed and passed on the same code, in CI or with you. Say how often, out of how many runs.
 - **Time**: seconds measured before and after the change you propose.
-- **A rule of [TESTING.md](../../../docs/TESTING.md)**: the rule, the lines that break it, and the mistake that gets through or the harmless change that fails the test because of it. For a rule about time or clarity, such as failing a blocked wait as soon as it's blocked, the seconds measured are enough.
+- **A rule of [TESTING.md](../../../docs/TESTING.md)**: the rule, the lines that break it, and the mistake that gets through or the harmless change that fails the test because of it. For a rule about time or clarity, such as failing a blocked wait as soon as it's blocked, the seconds measured are enough. For a missing test file (T41) and for T91, the rule and the lines are enough; all places that break one rule are one finding.
 
 Each guard that can go and each test that can't fail is a finding of its own, with what the person would then notice, also when several breaks got through together: whoever checks a finding gives it one verdict.
 
 It is no finding when:
 
-- all there is to say is that a file, a function or a line has no test, or how much of the code the tests reach
+- all there is to say is that a function or a line has no test, or how much of the code the tests reach
 - the break changes nothing that anyone can notice: only speed, a log, or a guard behind another guard that still holds
-- the test could be shorter, better named or arranged another way
+- the test could be shorter, better named or arranged another way, and no rule asks for it
 - `docs/` or a comment says that this is left to a person or to another test, and that holds
 
 ### Severity
@@ -93,7 +93,7 @@ The list and everything it asks you to read are more than an agent's context hol
 5. Breaks in the Worker: T56 to T66
 6. Breaks in what the app shows: T67 to T81
 7. Breaks in the build and the scripts, and those that cut across the files: T82 to T90
-8. Tests that pass for the wrong reason: T28 to T42. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7. T31 to T36 and T40 are about every test: read for them the five test files that changed last in each of `src/`, `worker/`, `shared/` and `scripts/` (`git log --format= --name-only -- 'src/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
+8. Tests that pass for the wrong reason: T28 to T42, and T91. For these, use `test-spots.ts`, and what you noted about the tests you read in parts 4 to 7. T31 to T36, T40 and T91 are about every test: read for them the five test files that changed last in each of `src/`, `worker/`, `shared/` and `scripts/` (`git log --format= --name-only -- 'src/*.test.ts' | awk 'NF && !seen[$0]++'`, without those that are gone), and name these files in the lines. Read more only where something looked odd.
 
 In parts 4 to 7, read the source file of an item whole, and of its tests the names and the ones that a break concerns.
 
