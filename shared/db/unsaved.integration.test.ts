@@ -185,6 +185,13 @@ describe("保存し終えたと分かっていない文字", () => {
       expect(await getMemo("a")).toBeUndefined();
     });
 
+    it("時計の進んだ端末で前に書いたメモでも、消す(空にしたことを保存し終えていなくても)", async () => {
+      await saveMemoSent(memo("a", "前の本文", { updatedAt: 11 }));
+      leaveEmpty("");
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect(await getMemo("a")).toBeUndefined();
+    });
+
     it("まだ消すか決められなければ、空にしたことだけを重ね、次に消す", async () => {
       await saveMemoSent(memo("a", "前の本文"));
       leaveEmpty("");
@@ -225,6 +232,21 @@ describe("保存し終えたと分かっていない文字", () => {
       await takeUpUnsaved("memos", { removesEmpty: true });
       expect(await getMemo("a")).toEqual(written);
     });
+
+    it.each([
+      ["保存していた", undefined],
+      ["保存し終えていなかった", ""],
+    ])(
+      "離れた後に、ほかで書いて、また空にしていれば、消さない(そこで書き直している途中かもしれないため。離れる前に空にしたことは、%s)",
+      async (_, text) => {
+        const emptiedLater = memo("a", "", { updatedAt: 11 });
+        await saveMemoSent(emptiedLater);
+        leaveEmpty(text);
+        expect(await takeUpUnsaved("memos", { removesEmpty: true })).toEqual([]);
+        expect(await getMemo("a")).toEqual(emptiedLater);
+        expect(await getUnsaved()).toEqual([]);
+      },
+    );
 
     it("離れる前に、ほかで本文が書かれていれば、消さず、空に戻しもしない", async () => {
       await saveMemoSent(memo("a", "ほかで書いた"));
