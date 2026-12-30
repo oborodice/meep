@@ -193,6 +193,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "src/lib/images/viewer/save-image.ts",
         ],
       },
+      { paths: ["src/lib/sync/sync-status.svelte.ts"], items: ["B17"] },
     ],
     "Features that meet": [
       {
