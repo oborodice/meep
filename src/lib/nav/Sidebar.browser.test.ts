@@ -1192,3 +1192,19 @@ it.each([
     for (const { height } of [rename, remove]) expect(height).toBe(box(link).height);
   },
 );
+
+it("文字を2倍にした幅 320px のスマホの下の端で、名前を長すぎるものに変えても、知らせが画面の中に収まる", async () => {
+  await emulateTouchScreen();
+  await setBrowserTextSize(32);
+  await setViewport({ width: 320, height: 568 });
+  fakeCategories.list = Array.from({ length: 20 }, (_, i) => category(`c${i}`, `分類${i}`));
+  await render(Sidebar, { onnavigate: () => {} });
+  actionsOf("分類10").element().scrollIntoView({ block: "end" });
+  await actionsOf("分類10").click();
+  await nameInput.fill("あ".repeat(MAX_CATEGORY_NAME_LENGTH * 2));
+  const alert = page.getByRole("alert");
+  await expect.element(alert).toHaveTextContent("名前が長すぎます");
+  // 文字数は、すぐ読む囲みの外に続く
+  const notice = alert.element().parentElement!.getBoundingClientRect();
+  expect(notice.bottom).toBeLessThanOrEqual(innerHeight);
+});
