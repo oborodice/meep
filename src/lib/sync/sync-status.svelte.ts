@@ -16,10 +16,6 @@ export type HeldBy = "stale" | "offline" | "failing";
 // 画像はメモより先に送るため、画像が残っている間は、たいていそのメモも残っている)
 let pendingIds = $state.raw<ReadonlySet<string>>(new Set());
 let imagesPending = $state(false);
-// 時計が進んでいたときに積んだ(積んだ時刻が今より先の)送信待ちを、このタブで初めて見た時刻。
-// 積んだ時刻のままだと、時計が戻った後、進んでいた分だけ長く残っていると気付くのが遅れるため、こちらから数える。
-// 読み込み直すと数え直しになるが、遅れはそこまでに抑えられる
-const firstSeenAt = new Map<string, number>();
 let stale = $state(false);
 let online = $state(navigator.onLine);
 let failing = $state(false);
@@ -70,16 +66,8 @@ async function recount(): Promise<void> {
     // ほかのタブ・Service Worker が送り終えたとき
     if (outbox.length === 0) clearNotSent();
     const now = Date.now();
-    // 積み直しても queuedAt は変わらず、送り終えて積んだら変わるため、ID と合わせて見分ける
-    const keys = new Set(outbox.map(({ id, queuedAt }) => `${id} ${queuedAt}`));
-    for (const key of firstSeenAt.keys()) if (!keys.has(key)) firstSeenAt.delete(key);
-    stale = outbox
-      .map(({ id, queuedAt }) => {
-        const key = `${id} ${queuedAt}`;
-        if (queuedAt > now && !firstSeenAt.has(key)) firstSeenAt.set(key, now);
-        return firstSeenAt.get(key) ?? queuedAt;
-      })
-      .some((since) => now - since > STALE_AFTER_MS);
+    // 端末の時計が進んでいたときに積んだものは、進んでいた分だけ遅れて気付く(めったになく、それで済ませる)
+    stale = outbox.some(({ queuedAt }) => now - queuedAt > STALE_AFTER_MS);
   } catch (error) {
     console.error(error);
   }

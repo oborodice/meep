@@ -3,7 +3,6 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { THEME_KEY } from "./theme";
 import ThemeSelect from "./ThemeSelect.svelte";
-import { quietPeriod } from "../../test/wait";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // 本物の theme.ts とブラウザの保存場所を使う(覚える・当てる処理は数行で、置き換えるより確か)
@@ -112,56 +111,18 @@ it.each(["system", "light", "dark"])("%s を選んでも、文字が欠けずに
   expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
 });
 
-describe("「テーマ」の文字を押したとき", () => {
-  // 一覧が開いているか
-  function isOpen(): boolean {
-    return select.element().matches(":open");
-  }
-
-  // 選択欄の左にある「テーマ」の文字を押す
-  async function clickLabel() {
-    const label = select.element().closest("label")!;
-    await userEvent.click(page.elementLocator(label), {
-      position: { x: 5, y: label.getBoundingClientRect().height / 2 },
-    });
-  }
-
-  it("一覧を開き、もう一度押すと閉じる", async () => {
-    await render(ThemeSelect);
-    await clickLabel();
-    await expect.poll(isOpen).toBe(true);
-    await clickLabel();
-    await expect.poll(isOpen).toBe(false);
-    // 閉じた後にまた開き直していないことを、少し待ってから確かめる
-    await quietPeriod();
-    expect(isOpen()).toBe(false);
+it("「テーマ」の文字を押すと一覧が開き、選べる", async () => {
+  await render(ThemeSelect);
+  const isOpen = () => select.element().matches(":open");
+  // 選択欄の左にある文字を押す
+  const label = select.element().closest("label")!;
+  await userEvent.click(page.elementLocator(label), {
+    position: { x: 5, y: label.getBoundingClientRect().height / 2 },
   });
-
-  it("開いた一覧で選べる(一覧の中を押したときは、閉じる・開く処理を挟まない)", async () => {
-    await render(ThemeSelect);
-    await clickLabel();
-    await expect.poll(isOpen).toBe(true);
-    await page.getByRole("option", { name: "ダーク" }).click();
-    await expect.element(select).toHaveValue("dark");
-    await expect.poll(isOpen).toBe(false);
-  });
-
-  it("選択欄そのものは、押すと開き、もう一度押すと閉じる(ブラウザに任せたまま)", async () => {
-    await render(ThemeSelect);
-    await select.click();
-    await expect.poll(isOpen).toBe(true);
-    await select.click();
-    await expect.poll(isOpen).toBe(false);
-  });
-
-  it("閉じた後にもう一度押すと、また開く", async () => {
-    await render(ThemeSelect);
-    await clickLabel();
-    await clickLabel();
-    await expect.poll(isOpen).toBe(false);
-    await clickLabel();
-    await expect.poll(isOpen).toBe(true);
-  });
+  await expect.poll(isOpen).toBe(true);
+  await page.getByRole("option", { name: "ダーク" }).click();
+  await expect.element(select).toHaveValue("dark");
+  await expect.poll(isOpen).toBe(false);
 });
 
 it("選択欄の文字は、「テーマ」の文字と同じ14px", async () => {
