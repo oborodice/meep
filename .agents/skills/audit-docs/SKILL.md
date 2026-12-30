@@ -54,7 +54,7 @@ The whole list is more than an agent's context holds. Go through it in these par
 2. the documents for those who change the code: W5, W6, W8 to W11, and W23
 3. names and links: W12 to W15
 4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W55, W61 to W65
+5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65
 
 In every part:
 

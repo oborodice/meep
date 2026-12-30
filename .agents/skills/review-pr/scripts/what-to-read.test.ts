@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
@@ -66,7 +67,8 @@ function run(args: string[], situation: Situation = {}) {
   });
   const readFile = (path: string) => {
     if (path.startsWith("/git/")) return `read from ${path}`;
-    return path.endsWith("/criteria/security.md") ? CRITERIA : "## Other";
+    // ほかの観点は、本物を読む: 見出しが足りないと、選ぶところで投げる
+    return path.endsWith("/criteria/security.md") ? CRITERIA : readFileSync(path, "utf8");
   };
   const code = main(args, shell, readFile, "/work");
   const printed = vi.mocked(console.log).mock.calls.join("\n");
@@ -225,7 +227,7 @@ describe("分けて頼むとき", () => {
   it.each([[["7"]], [["7", "--part", "docs"]]])(
     "大きくても、見るものが1人分なら、分けずに、そのまま出す(引数が %j)",
     (args) => {
-      const { code, printed } = run(args, { paths: ["README.md"], size: LARGE });
+      const { code, printed } = run(args, { paths: ["NOTES.md"], size: LARGE });
       expect(code).toBe(0);
       expect(printed).toMatch(
         /Lists of docs\/REVIEWING\.md: Docs and wording\nItems of the criteria: 0$/,
@@ -249,7 +251,7 @@ describe("分けて頼むとき", () => {
         ...[...printed.matchAll(/--part (.*)/g)].map(([, part]) => part),
       ];
     };
-    expect(startedAfter("README.md")).toEqual(["start: 1", "docs"]);
+    expect(startedAfter("NOTES.md")).toEqual(["start: 1", "docs"]);
     expect(startedAfter(".github/dependabot.yml")).toEqual([
       "start: 4",
       "tests",

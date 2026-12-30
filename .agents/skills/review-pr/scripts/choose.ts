@@ -17,9 +17,10 @@ export function listsFor(files: ChangedFile[]): List[] {
   return onlyDocuments ? ["Docs and wording"] : ["Tests", "Code", "Docs and wording"];
 }
 
-const fires = ({ paths, lines }: Trigger, file: ChangedFile): boolean =>
+const fires = ({ paths, lines, inTests = false }: Trigger, file: ChangedFile): boolean =>
+  isTest(file.path) === inTests &&
   paths.some((glob) => matchesGlob(file.path, glob)) &&
-  (lines === undefined || file.lines.some((line) => lines.test(line)));
+  (!lines || file.lines.some((line) => lines.test(line)));
 
 interface Section {
   // 見出しと項目の間の文。項目の言葉の意味や、確かめ方が書いてある
@@ -50,14 +51,22 @@ export function sectionsOf(criteria: string): Map<string, Section> {
   return sections;
 }
 
+// 初めの見出しまでの文。項目の言葉(「every state」「the limits」等)の意味が書いてある
+export const openingOf = (criteria: string): string[] =>
+  criteria
+    .split(/^## /m)[0]
+    .split("\n")
+    .slice(1)
+    .filter((line) => line !== "");
+
 export function groupsFor(
   files: ChangedFile[],
   readCriteria: (viewpoint: string) => string,
 ): Group[] {
-  const matched = files.filter(({ path }) => !isTest(path));
   return Object.entries(GROUPS).flatMap(([viewpoint, headings]) =>
-    Object.entries(headings).flatMap(([heading, triggers]) => {
-      const fired = triggers.filter((trigger) => matched.some((file) => fires(trigger, file)));
+    Object.entries(headings).flatMap(([heading, uses]) => {
+      const triggers = uses.filter((use) => "paths" in use);
+      const fired = triggers.filter((trigger) => files.some((file) => fires(trigger, file)));
       if (fired.length === 0) return [];
       const section = sectionsOf(readCriteria(viewpoint)).get(heading);
       if (!section) throw new Error(`${viewpoint}.md has no items under "${heading}"`);
@@ -67,7 +76,7 @@ export function groupsFor(
       return {
         viewpoint,
         heading,
-        because: matched
+        because: files
           .filter((file) => fired.some((trigger) => fires(trigger, file)))
           .map(({ path }) => path),
         section: {
@@ -82,11 +91,11 @@ export function groupsFor(
 }
 
 // 1人が全部の一覧を当てるのは、一覧ごとに差分を読み直せる大きさ(文字数)まで。およそ1,000行で、
-// 新しいほうから201のマージ済みの PR(2026-12)のうち、177 がこれより小さい。146,000 の PR では、
+// 新しいほうから201のマージ済みの PR(2026-12)のうち、170 がこれより小さい。146,000 の PR では、
 // 1人のエージェントは読み直さず、一度に読んで済ませた
 export const MAX_DIFF_FOR_ONE = 40_000;
-// 項目がこれより多ければ、2人に分ける。分けた後も、これを少し超えることがある
-// (201の PR のうち4つで、114まで)
+// 項目がこれより多ければ、2人に分ける。分けた後も、これを超えることがある
+// (201の PR のうち10で、174まで)
 export const SPLIT_ITEMS_ABOVE = 100;
 
 export interface Part {

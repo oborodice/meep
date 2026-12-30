@@ -6,6 +6,7 @@ import {
   type Group,
   groupsFor,
   listsFor,
+  openingOf,
   MAX_DIFF_FOR_ONE,
   SPLIT_ITEMS_ABOVE,
   partsCovering,
@@ -62,8 +63,16 @@ describe("groupsFor", () => {
     expect(promised?.because).toEqual([CODE.path, other.path]);
   });
 
-  it("テストは、場所が合っても、見出しを呼び出さない", () => {
-    expect(headings(TEST, TEST_HELPER)).toEqual([]);
+  it("テストと test/ の下は、コードの場所に合っても、テストの項目だけを呼び出す", () => {
+    expect(headings(TEST)).toEqual(["tests: Passing for the wrong reason"]);
+    expect(headings(TEST_HELPER)).toEqual([
+      "architecture: Which part depends on which",
+      "architecture: Where code sits",
+      "tests: Passing for the wrong reason",
+    ]);
+    expect(itemsUnder("tests: Passing for the wrong reason", TEST_HELPER)).toEqual(["T42"]);
+    // コードは、テストの項目を呼び出さない
+    expect(headings(CODE).filter((heading) => heading.startsWith("tests:"))).toEqual([]);
   });
 
   it("エージェントが従う文書は、文書の項目を呼び出す。基準は、手順の項目を呼び出さない", () => {
@@ -71,9 +80,14 @@ describe("groupsFor", () => {
     expect(headings(changed(".agents/skills/work-issue/SKILL.md", step))).toEqual([
       "docs: Steps",
       "docs: Documents against each other",
+      "docs: Where text goes",
       "docs: The work-issue and review-pr skills",
     ]);
-    expect(headings(changed(".agents/criteria/docs.md", step))).toEqual(["docs: The audit skills"]);
+    expect(headings(changed(".agents/criteria/docs.md", step))).toEqual([
+      "docs: Documents against each other",
+      "docs: Where text goes",
+      "docs: The audit skills",
+    ]);
   });
 
   it("行も決めてある見出しは、変わった行のどれかに合うときだけ返す", () => {
@@ -116,6 +130,40 @@ describe("groupsFor", () => {
     ['<button class="outline-none">', "accessibility: With the keyboard alone"],
   ])("Tailwind の書き方(%s)でも、合う見出しを返す", (line, heading) => {
     expect(headings(changed("src/App.svelte", line))).toContain(heading);
+  });
+
+  it.each([
+    ['<button class="btn btn-error">', "usability: Nothing there, and failures"],
+    ['<button class="min-h-touch">', "usability: Fingers and keyboards of phones"],
+  ])("言葉が似ているだけの行(%s)では、見出しを返さない", (line, heading) => {
+    expect(headings(changed("src/lib/ui/New.svelte", line))).not.toContain(heading);
+  });
+
+  it("画面が使う、指の動きの受け取り方の行は、端末のジェスチャーの項目を返す", () => {
+    const line = 'element.style.touchAction = zoomed() ? "auto" : "pinch-zoom";';
+    const file = changed("src/lib/images/viewer/swipe.svelte.ts", line);
+    expect(headings(file)).toContain("usability: Fingers and keyboards of phones");
+  });
+
+  it.each([
+    ["let signInRequired = $state(localStorage.getItem(KEY) !== SIGNED_IN);", true],
+    ["let db = open();", true],
+    ["const otherTabs = connectOtherTabs<Memo>(CHANNEL, apply);", true],
+    ["let shown = $state(false);", false],
+    ['export const memos = sqliteTable("memos", {', false],
+    ["  const image = blob();", false],
+  ])("読み込んだだけで動く行(%s)なら、その項目を返す: %s", (line, picked) => {
+    const found = itemsUnder(
+      "architecture: Which part depends on which",
+      changed("src/lib/a.ts", line),
+    );
+    expect(found?.includes("A7") ?? false).toBe(picked);
+  });
+
+  it("後から出る文(<p>)だけを足した部品でも、伝え方と、出しておく時間の項目を返す", () => {
+    const file = changed("src/lib/ui/New.svelte", "<p>{done}</p>");
+    expect(itemsUnder("accessibility: What is announced", file)).toEqual(["4.1.3", "M4"]);
+    expect(itemsUnder("usability: Nothing there, and failures", file)).toEqual(["U47", "U48"]);
   });
 
   it("番号も決めてあれば、その項目だけを、合ったファイルの分を合わせて、基準の順に返す", () => {
@@ -169,7 +217,7 @@ describe("groupsFor", () => {
     "%s が変われば、それを見る項目だけを返し、ほかの行なら返さない",
     (_, path, line, heading, item) => {
       expect(itemsUnder(heading, changed(path, line))).toEqual([item]);
-      expect(itemsUnder(heading, changed(path, "<p>"))).toBeUndefined();
+      expect(itemsUnder(heading, changed(path, "<div>"))).toBeUndefined();
     },
   );
 
@@ -218,6 +266,13 @@ it("sectionsOf は、項目と、その前の文を、すぐ上の見出しに�
   expect([...sectionsOf(criteria)]).toEqual([
     ["Part", { intro: ["How."], items: ["- **A1**: a", "- **A2**: b"] }],
     ["Next", { intro: [], items: ["- c"] }],
+  ]);
+});
+
+it("openingOf は、題の後、初めの見出しまでの文を返す", () => {
+  expect(openingOf("# Title\n\nWords.\n\n| a |\n\n## One\n\nHow.\n\n- a")).toEqual([
+    "Words.",
+    "| a |",
   ]);
 });
 
