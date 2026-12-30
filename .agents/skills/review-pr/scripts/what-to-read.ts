@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { type ReadFile, readSource } from "../../audit/scripts/code-files.ts";
+import { MAX_FOLDER_FILES, type ReadFile, readSource } from "../../audit/scripts/code-files.ts";
 import { firstFew } from "../../audit/scripts/print-list.ts";
 import {
   changedCode,
@@ -11,19 +11,26 @@ import {
   type Commits,
   DECISIONS_FILE,
   diffSize,
+  foldersAround,
   fromBranch,
   fromPullRequest,
   readDecisions,
 } from "./change.ts";
 import { countItems, groupsFor, listsFor, type Part, partsCovering, partsFor } from "./choose.ts";
-import { largeFiles, longFunctions, MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
+import {
+  largeFiles,
+  largeFolders,
+  longFunctions,
+  MAX_FILE_LINES,
+  MAX_FUNCTION_LINES,
+} from "./large-code.ts";
 
 const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
        node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
-Prints the commits to compare, the functions and files that the change made long, the lists
-of docs/REVIEWING.md to apply, and the items of the audit checklists that fit the changed files. For
-a large change it prints a brief for each of the agents that share the review instead of the lists
-and the items.
+Prints the commits to compare, the functions, files and folders that the change made large, the
+lists of docs/REVIEWING.md to apply, and the items of the audit checklists that fit the changed
+files. For a large change it prints a brief for each of the agents that share the review instead of
+the lists and the items.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --part <name>    only what the agent with this part reads
   --briefs         a brief also when one agent is enough
@@ -43,20 +50,30 @@ const onOneLine = (text: string): string => (/\p{Cc}/u.test(text) ? JSON.stringi
 // 分けて頼むときも、頼む前に見えるように出す
 function largeCode(shell: Shell, commits: Commits): string[] {
   const { before, after } = changedCode(shell, commits);
+  const folders = foldersAround(shell, commits);
   const listed = (what: string, item: string, found: string[]): string[] =>
     found.length === 0
       ? []
       : [
-          `${what} lines of code that the change adds or makes longer, for "${item}" in the list Code:`,
+          `${what} that the change adds or makes larger, for "${item}" in the list Code:`,
           ...found.map((line) => `  ${onOneLine(line)}`),
         ];
   return [
     ...listed(
-      `Functions over ${MAX_FUNCTION_LINES}`,
+      `Functions over ${MAX_FUNCTION_LINES} lines of code`,
       "Function size",
       longFunctions(before, after),
     ),
-    ...listed(`Files over ${MAX_FILE_LINES}`, "File boundaries", largeFiles(before, after)),
+    ...listed(
+      `Files over ${MAX_FILE_LINES} lines of code`,
+      "File boundaries",
+      largeFiles(before, after),
+    ),
+    ...listed(
+      `Folders over ${MAX_FOLDER_FILES} files, tests aside,`,
+      "Folders",
+      largeFolders(folders.before, folders.after),
+    ),
   ];
 }
 

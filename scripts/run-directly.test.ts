@@ -14,7 +14,7 @@ const skillFolders = readdirSync(new URL("../.claude/skills/", import.meta.url))
   .map((skill) => `.claude/skills/${skill}/scripts`)
   .filter((dir) => existsSync(`${root}${dir}`));
 const scripts = ["scripts", ...skillFolders].flatMap((dir) =>
-  readdirSync(new URL(`../${dir}/`, import.meta.url))
+  readdirSync(new URL(`../${dir}/`, import.meta.url), { recursive: true, encoding: "utf8" })
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
     .map((name) => `${dir}/${name}`)
     .filter((script) => isScript(`${root}${script}`)),

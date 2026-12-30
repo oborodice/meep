@@ -29,6 +29,9 @@ describe.each(Object.entries(GROUPS))("監査の %s", (viewpoint, headings) => {
   const checklist = sectionsOf(
     readFileSync(new URL(`audit-${viewpoint}/checklist.md`, skills), "utf8"),
   );
+  const globs = Object.values(headings).flatMap((triggers) =>
+    triggers.flatMap(({ paths }) => paths.flatMap(alternatives)),
+  );
 
   it("チェックリストの、項目のある見出しが、同じ順に全部載っている", () => {
     expect(Object.keys(headings)).toEqual([...checklist.keys()]);
@@ -43,11 +46,13 @@ describe.each(Object.entries(GROUPS))("監査の %s", (viewpoint, headings) => {
   });
 
   it("挙げている場所には、どれも、レビューで見るファイルがある", () => {
-    const globs = Object.values(headings).flatMap((triggers) =>
-      triggers.flatMap(({ paths }) => paths.flatMap(alternatives)),
-    );
     const reviewed = files.filter((file) => !isTest(file));
     expect(globs.filter((glob) => !reviewed.some((file) => matchesGlob(file, glob)))).toEqual([]);
+  });
+
+  // ファイルを下のフォルダに分けても、項目が黙って外れないように
+  it("フォルダのコードを挙げる場所は、どれも、下のフォルダまで届く", () => {
+    expect(globs.filter((glob) => /(?<!\*\*)\/\*(?:\.svelte)?(?:\.ts)?$/.test(glob))).toEqual([]);
   });
 
   it("挙げている行の形には、どれも、その場所のファイルに、コメントのほかに合う行がある", () => {

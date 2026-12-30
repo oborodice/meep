@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { MAX_FOLDER_FILES } from "../../audit/scripts/code-files.ts";
 import { printedLines } from "../../audit/scripts/test/printed.ts";
 import { repository } from "../../audit/scripts/test/repository.ts";
 import { main, SHOWN } from "./measure.ts";
@@ -39,6 +40,21 @@ it("ファイルを、コメントと空の行を除いた行の数で、大き�
   };
   expect(run(code)).toBe(0);
   expect(under("Largest files")).toEqual(["4 large.svelte", "1 small.ts"]);
+});
+
+it("決まった数を超えるフォルダだけを、ファイルの多いものから並べる", () => {
+  const filesIn = (folder: string, count: number) =>
+    Array.from({ length: count }, (_, i) => [`${folder}/${i}.ts`, ""]);
+  const code = [
+    ...filesIn("small", MAX_FOLDER_FILES),
+    ...filesIn("large", MAX_FOLDER_FILES + 1),
+    ...filesIn("largest", MAX_FOLDER_FILES + 2),
+  ];
+  run(Object.fromEntries(code));
+  expect(under("Folders over")).toEqual([
+    `${MAX_FOLDER_FILES + 2} largest`,
+    `${MAX_FOLDER_FILES + 1} large`,
+  ]);
 });
 
 it("長い関数は、大きいものから決まった数だけ出す", () => {

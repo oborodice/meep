@@ -28,7 +28,14 @@ Apply each item to the changed code, including code and commands in documents, a
   - These don't make groups one: a call or a question to the other (drop this draft, is the connection closed), what both only go through (a connection, a lock, a write helper, a type), or a rule that makes the file the only place for something.
   - A group of a few lines stays where it is used, also with state of its own. One of a few dozen lines that serves the rest of the file stays there when only tests use it from outside, or when it has no state of its own.
   - Length only says where to look: a long file with one concern stays.
-- Folders: each file sits where [Where code goes](ARCHITECTURE.md#where-code-goes) puts it.
+- Folders: each file sits where [Where code goes](ARCHITECTURE.md#where-code-goes) puts it. Directly in a folder are the files of its own job, as its name or that section says. A group of files with another job has a subfolder when dividing makes the files easier to find and change. To tell the groups apart, say for each file, tests aside, what it is there for:
+  - A group is files of the folder that do one job together: a few words name the job and tell which files belong to it and which don't. A file belongs to the group whose job it does, whoever else uses it.
+  - These alone don't make a group: the same kind (all components, all stores), a word that the names share, or one file that imports another. Nor do parts that each do a job of their own for whoever picks them (a button, an icon, a limit, a helper), also when one is built from another.
+  - When the folder's name, or what that section says of the folder, fits a group too, see who uses it: a group that several of the folder's other files use is part of the folder's own job and stays. Any other has a job of its own.
+  - Dividing helps when whoever changes how the group does its job finds the code and the state for it in its files, however much they call others, and whoever changes the folder's other jobs mostly doesn't need them. Judge by the code as it stands. A past commit speaks against dividing only when one change needed files of the group and others of the folder, not when it renamed or reworded them together.
+  - A group of two or three files normally stays even then: they are seen at a glance.
+  - A file that does no single group's job stays directly in the folder, unless that section gives it a folder of its own, as it does for each feature in `src/lib/`. A subfolder that is there already stays until a single file is left in it, or longer when that section puts it there.
+  - The number of files only says where to look: a large folder with one job stays.
 - Existing patterns: new code follows them and uses the existing helpers instead of adding parallel ones.
 - Class size: a class or store has one responsibility, told apart as the concerns of a file are; split one that grew several, and merge one too thin to stand alone.
 - Function size: a function or component does one thing at one level of detail; split one that does several, inline ones that only rename a call. Length only says where to look: a long function that does one thing stays.

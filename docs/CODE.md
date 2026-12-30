@@ -6,11 +6,12 @@ How code is cut and named (files, functions, names, order, types, duplication) i
 
 ## Adding to existing code
 
-Before adding to a file, class or function that exists, tell apart what it already holds, as "File boundaries", "Class size" and "Function size" in [Code](REVIEWING.md#code) say. Then:
+Before adding to a file, class or function that exists, or a file to a folder, tell apart what it already holds, as "File boundaries", "Folders", "Class size" and "Function size" in [Code](REVIEWING.md#code) say. Then:
 
 - What belongs to a concern that the file holds goes with it, where that is now, also when that concern should have a file of its own.
 - A new concern gets a file of its own, also when the existing file holds several already. Lines there that belong to it, but were too few to be a concern so far, move along. A new thing that a function would do gets a function of its own.
 - When the existing file is the only place for something, such as an entry point, it gains just the access, and the rest goes in the new file.
+- A new file goes with its group, where that is now, also when that group should have a subfolder. When it is the one that makes a subfolder worth it, the subfolder is made for it, and the group's other files move along in a commit of their own.
 - Any other split is a refactoring, with a [pull request of its own](CONTRIBUTING.md#commits-pull-requests-and-issues) or an issue.
 
 ## Language

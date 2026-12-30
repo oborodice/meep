@@ -2,15 +2,22 @@
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { isTest, readCode, readSource, type CodeFile } from "../../audit/scripts/code-files.ts";
+import {
+  foldersOf,
+  isTest,
+  MAX_FOLDER_FILES,
+  readCode,
+  readSource,
+  type CodeFile,
+} from "../../audit/scripts/code-files.ts";
 import { functionsIn, type MeasuredFunction } from "../../audit/scripts/functions.ts";
 import { codeLines } from "../../audit/scripts/tokens.ts";
 import { child, literal, nameOf, type Node } from "../../audit/scripts/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/measure.ts
-Prints the files that change most often, the largest files and functions, deeply nested functions,
-and those with many or boolean parameters. Lines are counted without comments and blank lines.
-Tests are left out.`;
+Prints the files that change most often, the largest files, folders and functions, deeply nested
+functions, and those with many or boolean parameters. Lines are counted without comments and blank
+lines. Tests are left out.`;
 
 // 大きさの順に並べる表の、行の数
 export const SHOWN = 20;
@@ -45,6 +52,11 @@ function largestFiles(files: CodeFile[]): string[] {
   return largest(sizes, ({ lines }) => lines).map(({ path, lines }) => `${lines} ${path}`);
 }
 
+const largeFolders = (files: CodeFile[]): string[] =>
+  largest(foldersOf(files.map(({ path }) => path)), (folder) => folder.files)
+    .filter((folder) => folder.files > MAX_FOLDER_FILES)
+    .map((folder) => `${folder.files} ${folder.path}`);
+
 const longestFunctions = (functions: MeasuredFunction[]) =>
   largest(functions, ({ lines }) => lines).map((f) => `${f.lines} ${f.place} ${f.name}`);
 
@@ -73,6 +85,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
     const functions = files.flatMap(functionsIn);
     printTable("Files changed most often (commits)", mostChanged(files, countCommits(shell)));
     printTable("Largest files (lines of code)", largestFiles(files));
+    printTable(`Folders over ${MAX_FOLDER_FILES} files, tests aside`, largeFolders(files));
     printTable(
       "Longest functions (lines of code, inner functions included)",
       longestFunctions(functions),

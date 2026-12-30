@@ -3,7 +3,14 @@ import { failureText } from "../../../../scripts/failure.ts";
 import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { forkPoint } from "../../../../scripts/fork-point.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
-import { type CodeFile, isCode, isTest, type ReadFile } from "../../audit/scripts/code-files.ts";
+import {
+  type CodeFile,
+  type Folder,
+  foldersOf,
+  isCode,
+  isTest,
+  type ReadFile,
+} from "../../audit/scripts/code-files.ts";
 
 // git diff に渡す2つのコミット: 分かれたところと、変更の最後
 export type Commits = [from: string, to: string];
@@ -154,6 +161,18 @@ export function changedCode(
       .map((path) => ({ path, source: shell.read("git", ["show", `${commit}:${path}`]) }));
   const [from, to] = commits;
   return { before: read(from, "a"), after: read(to, "d") };
+}
+
+// 変更の前と後の、コードのあるフォルダ。変わらなかったファイルも数えるため、差分ではなく、全部のファイルから出す
+export function foldersAround(
+  shell: Shell,
+  [from, to]: Commits,
+): { before: Folder[]; after: Folder[] } {
+  const read = (commit: string): Folder[] =>
+    foldersOf(
+      shell.read("git", ["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit]).split("\0"),
+    );
+  return { before: read(from), after: read(to) };
 }
 
 // レビューする人が読む差分の文字数。道具が書いたファイルは、読むものに数えない。

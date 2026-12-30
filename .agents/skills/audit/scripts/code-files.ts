@@ -21,6 +21,26 @@ export function codeFiles(shell: Shell): string[] {
 // テストと、テストだけが使うファイル(test/ の下)
 export const isTest = (path: string): boolean => /\.test\.ts$|(^|\/)test\//.test(path);
 
+export interface Folder {
+  path: string;
+  files: number;
+}
+
+// フォルダは、直接あるコードのファイルがこれより多ければ、大きいとする。main(2026-12)のアプリでは、21個のうち7つ。
+// src/lib/ の機能のフォルダの半分は4〜7個なので、これを超えるフォルダは、2つの仕事を持てる大きさになる。
+// マージ済みの PR の新しいほうから200のうち、どれかのフォルダが挙がるのは30(アプリのものは12)
+export const MAX_FOLDER_FILES = 10;
+
+// コードのファイルが直接あるフォルダと、その数。テストは入らない: テストのファイルは確かめるファイルと一緒に動き、
+// test/ の道具の置き場所は、使うテストで決まる(docs/ARCHITECTURE.md)
+export function foldersOf(paths: readonly string[]): Folder[] {
+  const files = paths.filter((path) => isCode(path) && !isTest(path));
+  return [...Map.groupBy(files, posix.dirname)].map(([path, inside]) => ({
+    path,
+    files: inside.length,
+  }));
+}
+
 // from にある import の行き先のファイル。files になければ、書いてある道のりのまま返す。パッケージなら undefined
 export function importedPath(
   from: string,
