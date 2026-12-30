@@ -1,8 +1,6 @@
-// 監査のエージェントが、今の画面を測るための道具。押せる大きさ・隠れた文字・切れた文字・わずかなずれ・動いた物・
-// 状態による見た目の違い・2つの点の色の差。よいかどうかは決めない。使い方は ../SKILL.md
-import type { Locator, Page } from "playwright";
-import { SETTLE_MS } from "../../audit/scripts/app/app.ts";
-import { addContrastRatio } from "../../audit/scripts/contrast-ratio.ts";
+// 監査のエージェントが、今の画面を測るための道具。押せる大きさ・隠れた文字・切れた文字・わずかなずれ。
+// よいかどうかは決めない。使い方は ../SKILL.md
+import type { Page } from "playwright";
 import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";
 import { addTopAt } from "../../audit/scripts/top-at.ts";
@@ -19,19 +17,13 @@ interface TextLine {
 
 declare global {
   interface Window {
-    // 下の関数が共に使うもの(addLookHelpers が用意する)
+    // 下の関数と shifts.ts が使うもの(addLookHelpers が用意する)
     look: {
       controls: () => HTMLElement[];
       textLines: (within?: Element) => TextLine[];
       isShown: (element: Element) => boolean;
       nameOf: (element: Element) => string;
     };
-    // 前に呼んでから動いた物(watchShifts が用意する)
-    takeShifts: () => string[];
-    // 今の画面を描き終えるまで待つ(watchShifts が用意する)
-    painted: () => Promise<void>;
-    // 絵(base64 の PNG)の画素の色(comparePictures が用意する)
-    pixelsOf: (png: string) => Promise<Uint8ClampedArray>;
   }
 }
 
@@ -106,7 +98,7 @@ function addLookHelpers(): void {
 }
 
 // 画面の中で動く道具を用意してから、use を画面の中で動かす
-async function inPage<T, A>(tab: Page, use: (arg: A) => T | Promise<T>, arg: A): Promise<T> {
+export async function inPage<T, A>(tab: Page, use: (arg: A) => T | Promise<T>, arg: A): Promise<T> {
   await tab.evaluate(addIsInert);
   await tab.evaluate(addIsClear);
   await tab.evaluate(addTopAt);
@@ -266,127 +258,4 @@ export async function nearlyAligned(tab: Page, most = 4): Promise<string[]> {
     },
     most,
   );
-}
-
-// 今から、位置の動いた物を覚える。返す関数を呼ぶと、前に呼んでから動いた物を返す。
-// 画面を送ったことによる動きと、transform による動きは入らない(Chromium の layout-shift の数え方)
-export async function watchShifts(tab: Page): Promise<() => Promise<string[]>> {
-  await inPage(
-    tab,
-    async () => {
-      type Shift = PerformanceEntry & {
-        hadRecentInput: boolean;
-        sources: { node?: Node; previousRect: DOMRect; currentRect: DOMRect }[];
-      };
-      const shifts: string[] = [];
-      const keep = (entries: PerformanceEntry[]) => {
-        for (const { hadRecentInput, sources } of entries as Shift[])
-          for (const { node, previousRect: from, currentRect: to } of sources) {
-            const element = node instanceof Element ? node : node?.parentElement;
-            const name = element ? window.look.nameOf(element) : "(gone)";
-            const place = ({ x, y, width, height }: DOMRect) => [x, y, width, height].join(" ");
-            const cause = hadRecentInput ? "just after input" : "by itself";
-            shifts.push(`${name}: ${place(from)} -> ${place(to)}, ${cause}`);
-          }
-      };
-      const observer = new PerformanceObserver((list) => keep(list.getEntries()));
-      window.takeShifts = () => {
-        // 描き終えても、まだ届いていないことがある
-        keep(observer.takeRecords());
-        return shifts.splice(0);
-      };
-      // 2度目の知らせは、1度目に描いた後に来る
-      window.painted = () =>
-        new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
-      // 一度も描いていない物は、動いたことにならない
-      await window.painted();
-      observer.observe({ type: "layout-shift" });
-    },
-    undefined,
-  );
-  return () =>
-    tab.evaluate(async () => {
-      await window.painted();
-      return window.takeShifts();
-    });
-}
-
-// 画面の中で動く(外の値は使えない)
-function addPixelsOf(): void {
-  window.pixelsOf = async (png) => {
-    const response = await fetch(`data:image/png;base64,${png}`);
-    const image = await createImageBitmap(await response.blob());
-    const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
-    context.drawImage(image, 0, 0);
-    return context.getImageData(0, 0, image.width, image.height).data;
-  };
-}
-
-type Clip = { x: number; y: number; width: number; height: number };
-const shoot = async (tab: Page, clip: Clip) => (await tab.screenshot({ clip })).toString("base64");
-
-// 2枚の絵を、compare で比べる。アプリの CSP は data: を読ませないため、何もないページの中で動かす
-async function comparePictures<T>(
-  tab: Page,
-  pictures: [string, string],
-  compare: (pictures: [string, string]) => Promise<T>,
-): Promise<T> {
-  const blank = await tab.context().newPage();
-  try {
-    await blank.evaluate(addContrastRatio);
-    await blank.evaluate(addPixelsOf);
-    return await blank.evaluate(compare, pictures);
-  } finally {
-    await blank.close();
-  }
-}
-
-// 影や、選んだときの外側の線(太さと間が2px ずつ。src/app.css)も入るように、要素の周りも撮る幅
-const AROUND = 6;
-
-// act の前と後で、target とその周りがどれだけ変わって見えるか。変わった画素の割合と、一番変わった画素の前後のコントラスト比
-export async function lookChange(target: Locator, act: () => Promise<unknown>): Promise<string> {
-  const tab = target.page();
-  // 画面の外にあるものは撮れない
-  await target.scrollIntoViewIfNeeded();
-  await tab.waitForTimeout(SETTLE_MS);
-  const box = await target.boundingBox();
-  if (!box) throw new Error("Nothing to look at");
-  const clip = {
-    x: box.x - AROUND,
-    y: box.y - AROUND,
-    width: box.width + AROUND * 2,
-    height: box.height + AROUND * 2,
-  };
-  const before = await shoot(tab, clip);
-  await act();
-  await tab.waitForTimeout(SETTLE_MS);
-  return comparePictures(tab, [before, await shoot(tab, clip)], async (pictures) => {
-    const [before, after] = await Promise.all(pictures.map(window.pixelsOf));
-    let changed = 0;
-    let most = 1;
-    for (let i = 0; i < before.length; i += 4) {
-      if ([0, 1, 2].every((k) => before[i + k] === after[i + k])) continue;
-      changed += 1;
-      const pair = [before.subarray(i, i + 4), after.subarray(i, i + 4)] as const;
-      most = Math.max(most, window.contrastRatio(...pair));
-    }
-    const share = Math.round((changed / (before.length / 4)) * 100);
-    return changed === 0
-      ? "nothing changed"
-      : `${share}% of the pixels changed, by up to ${most.toFixed(2)}:1`;
-  });
-}
-
-type Point = [x: number, y: number];
-
-// 今の画面の2つの点(左上からの px)の色の、コントラスト比
-export async function contrastBetween(tab: Page, a: Point, b: Point): Promise<number> {
-  const at = ([x, y]: Point) => shoot(tab, { x, y, width: 1, height: 1 });
-  return comparePictures(tab, [await at(a), await at(b)], async (pictures) => {
-    const [a, b] = await Promise.all(pictures.map(window.pixelsOf));
-    return window.contrastRatio(a.subarray(0, 4), b.subarray(0, 4));
-  });
 }
