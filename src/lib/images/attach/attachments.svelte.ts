@@ -11,10 +11,10 @@ import {
 // 添付する画像(縮めたもの)と、その ID(書きかけとして端末に残すとき(drafts.svelte.ts)も、メモに付いた後も同じ)・サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly id: string; readonly image: ResizedImage; readonly url: string };
 
-// 縮め終えた画像の、溜めずにすぐ付ける付け方(カード)。付けられた枚数を返す(縮めている間に、ほかで画像が付いて、上限を超えることがあるため)
-type Attach = (images: AttachedImage[]) => number;
+// 縮め終えた画像の、溜めずにすぐ付ける付け方(カード)。付け終えたら、付けられた枚数で解決する(縮めている間に、ほかで画像が付いて、上限を超えることも、端末に書けないこともあるため)
+type Attach = (images: AttachedImage[]) => Promise<number>;
 
-// 縮めている途中の画像があるか(このタブの、書く欄とカードの全て)
+// 添付している途中(縮めて、カードなら端末に書き終えるまで)の画像があるか(このタブの、書く欄とカードの全て)
 let resizingCalls = $state(0);
 export function isResizing(): boolean {
   return resizingCalls > 0;
@@ -26,16 +26,16 @@ export class Attachments {
   // もうメモに付いている枚数(カードで付け足すとき)。上限の枚数は、これと合わせて数える
   #attached: () => number;
   #items = $state<Attachment[]>([]);
-  // 縮めている途中か(その間に来た画像は、順番を待たせる)
+  // 添付している途中か(その間に来た画像は、順番を待たせる)
   #resizing = $state(false);
-  // 足す順番を待っている・縮めている呼び出しの数と、最後の呼び出し(次はその後に縮める)
+  // 足す順番を待っている・添付している呼び出しの数と、最後の呼び出し(次はその後に縮める)
   #pending = 0;
   #last: Promise<void> = Promise.resolve();
   // まだ縮め終えていない枚数。順番を待っている分は、上限を超える分も数える(付けられる枚数は、縮め始めるときまで決まらないため)
   #unfinished = $state(0);
-  // 縮め始めてから(途中に足した分も合わせて)付けられた枚数。すぐ付けるときは、縮めた枚数ではなく、メモに付いた枚数。取り出した・外した後も、次に縮め始めるまで残す(外したことは、別に伝える。MemoForm.svelte・UndoRemoveImages.svelte)
+  // 添付を始めてから(途中に足した分も合わせて)付けられた枚数。すぐ付けるときは、縮めた枚数ではなく、メモに付いた枚数。取り出した・外した後も、添付していないときに次に選ぶまで残す(外したことは、別に伝える。MemoForm.svelte・UndoRemoveImages.svelte)
   #added = $state(0);
-  // 付けられなかった画像の知らせ(縮めていないときに次に選ぶか、空にするまで出す)
+  // 付けられなかった画像の知らせ(添付していないときに次に選ぶか、空にするまで出す)
   #errors = $state<string[]>([]);
   // 縮めた画像の元のファイルの名前(付けた後に、端末に保存できなかったと伝えるときに使う)。
   // 大きい画像で引く(溜めた画像は $state が包んだ別の物になり、その物では引けないため)
@@ -86,10 +86,10 @@ export class Attachments {
   }
 
   // 選んだ・貼り付けた・落とした画像を、1枚ずつ縮めて足す(一度に縮めると、大きな写真でメモリが足りなくなるため)。
-  // 縮めている途中に呼ばれたら、前の呼び出しが終わってから縮める。
+  // 添付している途中に呼ばれたら、前の呼び出しが終わってから縮める。
   // 上限の枚数を超えた分は足さず、そう伝える(残りの枚数は、縮め始めるときに数える)。
-  // 知らせは、縮めていないときに呼ばれたら消し、縮めている途中なら後に足す。
-  // attach: 溜めずに、縮め終えたらこれで付ける。付け終えてから縮め終えたことにする(読み上げる枚数(added)が、そのときに決まっているように)
+  // 知らせは、添付していないときに呼ばれたら消し、添付している途中なら後に足す。
+  // attach: 溜めずに、縮め終えたらこれで付ける。付け終えてから、添付し終えたことにする(読み上げる枚数(added)が、そのときに決まっているように)
   add(files: readonly File[], attach?: Attach): Promise<void> {
     if (files.length === 0) return Promise.resolve();
     this.#unfinished += files.length;
@@ -102,8 +102,9 @@ export class Attachments {
     this.#resizing = true;
     this.#last = this.#last
       .then(() => this.#resize(files))
-      .then((resized) => {
-        this.#added += attach && resized > 0 ? attach(this.#take()) : resized;
+      .then((resized) => (attach && resized > 0 ? attach(this.#take()) : resized))
+      .then((added) => {
+        this.#added += added;
       })
       .finally(() => {
         this.#pending -= 1;
@@ -194,8 +195,8 @@ export class Attachments {
     this.#errors = [];
   }
 
-  // 出す画面が、またできた(縮めている間に戻って、同じメモの新しいカードが出た。card-attachments.ts)。この後の知らせは、また errors に出す。
-  // 縮めていないなら、もう見せた知らせは忘れる(前のカードより先に新しいカードができる画面の替わり方では、leaveScreen が呼ばれないため)
+  // 出す画面が、またできた(添付している間に戻って、同じメモの新しいカードが出た。card-attachments.ts)。この後の知らせは、また errors に出す。
+  // 添付していないなら、もう見せた知らせは忘れる(前のカードより先に新しいカードができる画面の替わり方では、leaveScreen が呼ばれないため)
   enterScreen(): void {
     if (!this.#resizing) this.#errors = [];
     this.#tellElsewhere = undefined;
@@ -213,7 +214,7 @@ export class Attachments {
     return this.#tellElsewhere === undefined;
   }
 
-  // 今までに来た画像を縮め終えるまで待つ(add の呼び出し側の処理も済んでいる)
+  // 今までに来た画像を添付し終えるまで待つ(add の呼び出し側の処理も済んでいる)
   settled(): Promise<void> {
     return this.#last;
   }

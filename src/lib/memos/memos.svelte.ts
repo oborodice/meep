@@ -13,11 +13,12 @@ import {
   takeUpUnsaved,
   type AppliedChanges,
   type AttachedImage,
+  type PutMemoResult,
   type Unsaved,
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { SECOND_MS } from "#shared/time";
-import { SvelteMap } from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { categoryOf, isEmptyMemo, isTooLong, type Memo } from "#shared/memo";
 import { addMissing, findById, indexById } from "../by-id";
 import type { ResizedImage } from "../images/resize";
@@ -43,11 +44,22 @@ export const MAX_SAVE_WAIT_MS = 3 * SECOND_MS;
 let all = $state.raw<readonly Memo[]>([]);
 // カードで外して、まだ本当には外していない画像。一覧には、除いたメモを出す
 const removed = new RemovedImages(() => commitRemoved());
+// 端末に書き終えるまで、一覧に出さない画像の ID(ほかの処理では、もうメモに付いているものとして扱う)。
+// - カードで付けた画像: 出た画像は、すぐに閉じても残るように
+// - 追加したメモの画像: 初めから出し、一緒に書けずに1枚ずつ書き直す間だけ隠す(storeWithImages)
+// 画像だけを書けて、メモを書けなかったときは出す(メモは、少し置いて書き直し、その間は、端末に保存できなかった知らせを出すため)。
+// ゴミ箱の一覧では除かない(書き直す間に開くと、次に読み直すまで読めなかった印が出ることがあるが、画像は残るため)
+const hiddenUntilWritten = new SvelteSet<string>();
 // 隠している画像を外すのを、サーバの変更を次に受け取り終えるまで待つか(閉じる前に外した分。finishRemoval)
 let removalWaits = false;
 const list = $derived.by(() => {
   const outside = all.filter((memo) => memo.trashedAt === null);
-  return removed.memoId === null ? outside : outside.map((memo) => removed.visible(memo));
+  const shown = removed.memoId === null ? outside : outside.map((memo) => removed.visible(memo));
+  if (hiddenUntilWritten.size === 0) return shown;
+  const isShown = ({ id }: MemoImage) => !hiddenUntilWritten.has(id);
+  return shown.map((memo) =>
+    memo.images.every(isShown) ? memo : { ...memo, images: memo.images.filter(isShown) },
+  );
 });
 const trashed = $derived(
   all
@@ -76,14 +88,19 @@ const heldBodies = new Map<string, string>();
 // 届いたことは画面に伝える(カードが、取り消しの履歴を消すため)
 let focusedBody: string | null = null;
 const deferredBodies = new SvelteMap<string, string>();
-// 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの保存は、これを待ってから書く
+// 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの後の保存は、これを待ってから書く
 // (書けなかった画像を外してから保存し、中身がどこにもない画像をメモが指さないように)
-const imageWrites = new Map<string, Promise<void>>();
+const imageWrites = new Map<string, Promise<unknown>>();
 // 端末に書いている最中の画像と、書けなかった画像の ID
 const writingImages = new Set<string>();
 const failedImages = new Set<string>();
-// 端末に書けなかった画像(付けたときに渡したもの)を受け取る
-type UnsavedImages = (images: readonly ResizedImage[]) => void;
+// 付けた画像(縮めたもの)。端末に書けなかった画像は、付けたときに渡したもののまま onUnsaved に渡す(付けた画面が、どの画像が付かなかったかを伝える)。
+// そのため追加したメモが空になったら(画像だけのメモ)、onEmptied を呼ぶ
+type ImagesToStore = {
+  readonly images: readonly AttachedImage[];
+  readonly onUnsaved?: (images: readonly ResizedImage[]) => void;
+  readonly onEmptied?: () => void;
+};
 // このタブで消した・ほかで消されたと分かったメモ。消す前に始まった受け取り・読み直しが届けても、一覧に戻さない
 // (サーバでも消えたままで、同じ ID で戻ることはないため)。このタブで消せなかった間は外す(端末には残っているため)
 const gone = new Set<string>();
@@ -118,15 +135,21 @@ async function checkReceived(): Promise<void> {
 // 戻さないと、書けなかった内容は読み込み直すと失われる。
 // 書き直しを待たせるのは、端末に保存できなかった知らせを書き直せるまで出し、画面を離れるときの保存とサインアウトの待ちに、ほかの編集と同じく数えるため)。
 // 受け取り終えていて、端末に行がもうなければ、ほかで消されたメモとして一覧から外す(消す前に始まった読み直しで、画面に戻っていたため。
-// 書き直しても書けず、サインアウトでも書けていないメモと数えられてしまう)
-function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
+// 書き直しても書けず、サインアウトでも書けていないメモと数えられてしまう)。
+// toStore: 付けたばかりの画像(メモと一緒に書く)。
+// 返す Promise は、書き終えたら(書けなくても)解決する
+function storeMemo(
+  memo: Memo,
+  fields: Iterable<MemoField>,
+  toStore?: ImagesToStore,
+): Promise<void> {
   const stored = [...fields];
   const inFlight = new Set([...(writing.get(memo.id) ?? []), ...stored]);
   writing.set(memo.id, inFlight);
   updateEditsLock();
   // 待つ前に決める(書くときには、別の画像を隠していることがあるため)
   const restorable = removed.restorable(memo);
-  const put = (): ReturnType<typeof putMemo> => {
+  const put = (added?: readonly AttachedImage[]): Promise<PutMemoResult> => {
     const written = (images: readonly MemoImage[]) =>
       images.filter((image) => !failedImages.has(image.id));
     const images = written(memo.images);
@@ -134,36 +157,48 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
     return putMemo(
       { ...memo, images: images.length > MAX_IMAGES ? written(restorable) : images },
       stored,
+      added,
     );
   };
   // 画像を書き終えるのを待つ間に一覧から外れたら、書かない(ほかで消された・画像が全て書けず空になった新しいメモを、作り直さないように)
-  const putIfListed = (): ReturnType<typeof putMemo> =>
-    indexOf(memo.id) === -1 ? Promise.resolve({ kind: "gone" }) : put();
-  const imagesWritten = imageWrites.get(memo.id);
-  void (imagesWritten ? imagesWritten.then(putIfListed) : put()).then((result) => {
+  const putIfListed = (added?: readonly AttachedImage[]): Promise<PutMemoResult> =>
+    indexOf(memo.id) === -1 ? Promise.resolve({ kind: "gone" }) : put(added);
+  const earlier = imageWrites.get(memo.id);
+  const together = earlier
+    ? earlier.then(() => putIfListed(toStore?.images))
+    : put(toStore?.images);
+  const writes = toStore
+    ? storeWithImages(memo.id, toStore, together, () => putIfListed())
+    : together;
+  return writes.then((result) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
-    switch (result.kind) {
-      case "gone":
-        writing.delete(memo.id);
-        forget(memo.id);
-        break;
-      case "written":
-        otherTabs.notify({ saved: [result.memo.id], deleted: [] });
-        // 書けなかった項目が、書き込んでいる間の別の保存に含まれず、まだ残っているかもしれないため、残りがなくなってから外す
-        if (!changed.has(memo.id)) setWriteFailed(memo.id, false);
-        if (stored.includes("images")) removed.dropNote(memo.id);
-        break;
-      case "failed":
-        if (indexOf(memo.id) === -1) break;
-        markChanged(memo.id, ...stored);
-        setWriteFailed(memo.id, !isClosed());
-        // 編集の保存を待っていれば、それが一緒に書く
-        if (!isClosed() && !pendingSaves.has(memo.id)) saveLater(memo.id, RETRY_DELAY_MS);
-        break;
-    }
+    settleStored(memo.id, stored, result);
     // 書き直しを待たせてから外す(一度外すと、持ち直すまでに、サインアウトが排他で取れてしまう)
     updateEditsLock();
   });
+}
+
+// 端末に書いた結果を受けて、ほかのタブに知らせる・一覧から外す・書き直しを待たせる(storeMemo)
+function settleStored(id: string, stored: readonly MemoField[], result: PutMemoResult): void {
+  switch (result.kind) {
+    case "gone":
+      writing.delete(id);
+      forget(id);
+      break;
+    case "written":
+      otherTabs.notify({ saved: [result.memo.id], deleted: [] });
+      // 書けなかった項目が、書き込んでいる間の別の保存に含まれず、まだ残っているかもしれないため、残りがなくなってから外す
+      if (!changed.has(id)) setWriteFailed(id, false);
+      if (stored.includes("images")) removed.dropNote(id);
+      break;
+    case "failed":
+      if (indexOf(id) === -1) break;
+      markChanged(id, ...stored);
+      setWriteFailed(id, !isClosed());
+      // 編集の保存を待っていれば、それが一緒に書く
+      if (!isClosed() && !pendingSaves.has(id)) saveLater(id, RETRY_DELAY_MS);
+      break;
+  }
 }
 
 function updateEditsLock(): void {
@@ -185,41 +220,65 @@ function keptFields(id: string): Set<MemoField> {
   return new Set([...editingFields(id), ...(heldBodies.has(id) ? (["body"] as const) : [])]);
 }
 
-// 付けた画像(縮めたもの)を端末に残し、送信待ちに積む。返すのはメモ(memoId)に持たせる形。
-// 書きかけと一緒に保存してある画像は、書かずにそのまま使う(putImage)。
-// 書けなかった画像は、書き終えたときに画面のメモから外し、onUnsaved に渡す(付けた画面が、どの画像が付かなかったかを伝える)。
-// 外して空になったら、onEmptied を呼ぶ
-function storeImages(
+// 付けた画像を、メモと一緒に書く(together。もう始めてある)。書けなければ(容量の不足等)、画像を1枚ずつ書き、
+// 書けなかった画像を知らせ、画面のメモから外してから、書けた分だけを付けたメモを書く(putMemoAgain)。
+// 画像を書き終えるまで、そのメモの後の保存を待たせる(imageWrites)
+async function storeWithImages(
   memoId: string,
-  images: readonly AttachedImage[],
-  onUnsaved?: UnsavedImages,
-  onEmptied?: () => void,
-): MemoImage[] {
-  const stored = images.map(({ id, large, thumb, width, height, type }) => {
-    writingImages.add(id);
-    const written = putImage(id, { large, thumb }).then((ok) => {
-      writingImages.delete(id);
-      if (!ok) failedImages.add(id);
-    });
-    return { image: { id, width, height, type }, written };
-  });
-  const done = Promise.all([imageWrites.get(memoId), ...stored.map(({ written }) => written)]).then(
-    () => {
-      if (imageWrites.get(memoId) === done) imageWrites.delete(memoId);
-      const unsaved = images.filter(({ id }) => failedImages.has(id));
-      if (unsaved.length > 0) onUnsaved?.(unsaved);
-      const i = indexOf(memoId);
-      if (i === -1) return;
-      const kept = all[i].images.filter((image) => !failedImages.has(image.id));
-      if (kept.length === all[i].images.length) return;
-      replaceAt(i, { ...all[i], images: kept });
-      forgetLostImages();
-      if (isEmptyMemo(all[i].body, removed.visible(all[i]).images.length)) onEmptied?.();
-    },
-  );
+  { images, onUnsaved, onEmptied }: ImagesToStore,
+  together: Promise<PutMemoResult>,
+  putMemoAgain: () => Promise<PutMemoResult>,
+): Promise<PutMemoResult> {
+  for (const { id } of images) writingImages.add(id);
+  const writeImages = async () => {
+    const failed = (await together).kind === "failed";
+    // もう消されたメモの画像は書かない(誰も片付けないため)
+    if (failed && indexOf(memoId) !== -1) {
+      // 追加したメモの画像も、いったん隠す。出したままだと、サムネイルが、まだ端末にない画像をサーバに聞きに行く。
+      // オフライン等で聞けないと、次に読み直すまで(sync.ts の IMAGE_RETRY_MS)、読めなかった印が残る
+      for (const { id } of images) hiddenUntilWritten.add(id);
+      await Promise.all(images.map(storeImage));
+    }
+    for (const { id } of images) writingImages.delete(id);
+    if (imageWrites.get(memoId) === done) imageWrites.delete(memoId);
+    const unsaved = images.filter(({ id }) => failedImages.has(id));
+    if (unsaved.length > 0) {
+      onUnsaved?.(unsaved);
+      dropFailedImages(memoId, onEmptied);
+    }
+    return failed;
+  };
+  const done = writeImages();
   imageWrites.set(memoId, done);
-  return stored.map(({ image }) => image);
+  // done を await で待たない(開発用のビルド(テストも)では、Svelte が await に手を加え、同じ done を待つ後の保存が、先に書くことがあるため)
+  const result = await done.then((failed) => (failed ? putMemoAgain() : together));
+  for (const { id } of images) hiddenUntilWritten.delete(id);
+  return result;
 }
+
+async function storeImage({ id, large, thumb }: AttachedImage): Promise<void> {
+  if (!(await putImage(id, { large, thumb }))) failedImages.add(id);
+}
+
+// 端末に書けなかった画像を、画面のメモから外す
+function dropFailedImages(memoId: string, onEmptied?: () => void): void {
+  const i = indexOf(memoId);
+  if (i === -1) return;
+  replaceAt(i, {
+    ...all[i],
+    images: all[i].images.filter((image) => !failedImages.has(image.id)),
+  });
+  forgetLostImages();
+  if (isEmptyMemo(all[i].body, all[i].images.length)) onEmptied?.();
+}
+
+// 付けた画像の、メモに持たせる形
+const toMemoImage = ({ id, width, height, type }: AttachedImage): MemoImage => ({
+  id,
+  width,
+  height,
+  type,
+});
 
 // 本文の欄を選んでいる間に届いた本文を出す(離れた後。また選んでいれば、次に離れるまで待つ)
 function showDeferredBody(id: string): void {
@@ -248,14 +307,19 @@ function keepBody({ id, body, updatedAt }: Memo): void {
 }
 
 // listed: 一覧の中の、そのメモ(まとめて保存するときに渡す。1件ごとに一覧から探すと、件数の2乗の時間がかかるため)
-function saveNow(id: string, listed = findById(all, id)): void {
+// toStore・返す Promise は、storeMemo と同じ
+async function saveNow(
+  id: string,
+  listed = findById(all, id),
+  toStore?: ImagesToStore,
+): Promise<void> {
   const fields = changed.get(id);
   changed.delete(id);
   if (!listed || !fields) return;
   const memo = { ...listed, body: heldBodies.get(id) ?? listed.body };
   // 打つたびに残した分は、画像を待っていた前の保存や、違う本文の受け取りが消していることがあるため、残し直す
   if (fields.has("body")) keepBody(memo);
-  storeMemo(memo, fields);
+  await storeMemo(memo, fields, toStore);
 }
 
 function saveLater(id: string, delay = SAVE_DELAY_MS): void {
@@ -272,7 +336,7 @@ function saveLater(id: string, delay = SAVE_DELAY_MS): void {
 function savePending(id: string): void {
   if (!pendingSaves.has(id)) return;
   cancelSave(id);
-  saveNow(id);
+  void saveNow(id);
   updateEditsLock();
 }
 
@@ -315,7 +379,7 @@ function commitRemoved(): void {
   }
   const { images } = removed.visible(all[i]);
   removed.stopHiding();
-  setImages(i, images);
+  void setImages(i, images);
 }
 
 // 隠している画像のメモの、一覧の中の位置(隠していない・もうないなら -1)
@@ -344,7 +408,7 @@ function commitExpired(): void {
 function endRemoval(): void {
   commitRemoved();
   const i = removedIndex();
-  if (i !== -1 && all[i].images.length > MAX_IMAGES) setImages(i, removed.restorable(all[i]));
+  if (i !== -1 && all[i].images.length > MAX_IMAGES) void setImages(i, removed.restorable(all[i]));
   removed.clear();
 }
 
@@ -406,17 +470,21 @@ function setTrashedAt(ids: ReadonlySet<string>, trashedAt: number | null): void 
     cancelSave(memo.id);
     heldBodies.delete(memo.id);
     markChanged(memo.id, "trashedAt");
-    saveNow(memo.id, memo);
+    void saveNow(memo.id, memo);
   }
 }
 
 // 添付した画像を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
-function setImages(i: number, images: readonly MemoImage[]): void {
+function setImages(
+  i: number,
+  images: readonly MemoImage[],
+  toStore?: ImagesToStore,
+): Promise<void> {
   const { id } = all[i];
   cancelSave(id);
   replaceAt(i, { ...all[i], images, updatedAt: Date.now() });
   markChanged(id, "images", "updatedAt");
-  saveNow(id);
+  return saveNow(id, all[i], toStore);
 }
 
 // 本文を消して空のメモにした保存だけを、待っているか(書き直しを待っている、ゴミ箱への移動等もあれば、すぐ保存する)
@@ -531,7 +599,10 @@ export const memos = {
     body: string,
     categoryId: string | null = null,
     images: readonly AttachedImage[] = [],
-    { onUnsaved, id = crypto.randomUUID() }: { onUnsaved?: UnsavedImages; id?: string } = {},
+    {
+      onUnsaved,
+      id = crypto.randomUUID(),
+    }: { onUnsaved?: ImagesToStore["onUnsaved"]; id?: string } = {},
   ): Memo {
     const now = Date.now();
     const memo: Memo = {
@@ -541,14 +612,19 @@ export const memos = {
       updatedAt: now,
       trashedAt: null,
       categoryId,
-      // 空になったら(画像だけのメモ)、保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)。
-      images: storeImages(id, images, onUnsaved, () => {
-        forget(id);
-        updateEditsLock();
-      }),
+      images: images.map(toMemoImage),
     };
     all = [memo, ...all];
-    storeMemo(memo, MEMO_FIELDS);
+    // 空になったら(画像だけのメモ)、保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)
+    const onEmptied = () => {
+      forget(id);
+      updateEditsLock();
+    };
+    void storeMemo(
+      memo,
+      MEMO_FIELDS,
+      images.length > 0 ? { images, onUnsaved, onEmptied } : undefined,
+    );
     return memo;
   },
 
@@ -601,22 +677,31 @@ export const memos = {
     return deferredBodies.get(id);
   },
 
-  // メモに今付いている画像の枚数(ないメモは 0)。カードに渡したメモは、画面を書き換えるまで古いため、付けられる残りはこれで数える
+  // メモに今付いている画像の枚数(ないメモは 0)。カードに渡したメモは、画面を書き換えるまで古いため、付けられる残りはこれで数える。
+  // まだ一覧に出していない、端末に書いている途中の画像も数える
   imageCount(id: string): number {
     const memo = findById(all, id);
     return memo ? removed.visible(memo).images.length : 0;
   },
 
-  // 画像(縮めたもの)を後ろに付け足し、すぐ保存する(画像を端末に書き終えたら、メモもすぐ残す)。
+  // メモに付いていて、端末に書き終えるまで一覧に出していない画像の枚数。カードが、出すまで場所を空けておく(書き終えて出すのと同時に減る)
+  hiddenImageCount(id: string): number {
+    // 隠していなければ、メモを探さない(探すと、1文字打つたびに、出ている全てのカードが全部のメモを探すため)
+    if (hiddenUntilWritten.size === 0) return 0;
+    const memo = findById(all, id);
+    if (!memo) return 0;
+    return removed.visible(memo).images.filter((image) => hiddenUntilWritten.has(image.id)).length;
+  },
+
+  // 画像(縮めたもの)を後ろに付け足し、すぐ保存する。
   // 上限の枚数を超える分は付けず(サーバが受け付けず、送れなくなるため)、その枚数を返す。画面が先に止めるが、
   // 縮めている間に、ほかの端末やタブで画像が付くこともある。端末に書けなかった画像は onUnsaved に渡す。
-  // そのため空になったら、onEmptied を呼ぶ(付けたカードから離れた後なら、カードが消す)
-  addImages(
+  // 返す Promise は、端末に書き終えたら(書けなくても)解決する。付けた画像は、そのとき一覧に出ている
+  async addImages(
     id: string,
     images: readonly AttachedImage[],
-    onUnsaved?: UnsavedImages,
-    onEmptied?: () => void,
-  ): number {
+    onUnsaved?: ImagesToStore["onUnsaved"],
+  ): Promise<number> {
     const i = indexOf(id);
     if (i === -1) return 0;
     const visible = removed.visible(all[i]).images;
@@ -625,8 +710,13 @@ export const memos = {
     // 外した画像を元に戻すと上限を超えるなら(上限の枚数から外して、付け直した)、もう戻せないため、取り消しを出し終える。
     // 外した画像は、付けた画像を端末に書き終えるまで、隠したまま残す(書けなければ、隠した画像だけが中身のまま残る)
     if (all[i].images.length + attached.length > MAX_IMAGES) removed.endOffer();
-    setImages(i, [...all[i].images, ...storeImages(id, attached, onUnsaved, onEmptied)]);
+    for (const image of attached) hiddenUntilWritten.add(image.id);
+    const saved = setImages(i, [...all[i].images, ...attached.map(toMemoImage)], {
+      images: attached,
+      onUnsaved,
+    });
     commitExpired();
+    await saved;
     return images.length - attached.length;
   },
 

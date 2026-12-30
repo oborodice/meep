@@ -2,7 +2,7 @@ import type { IDBPObjectStore, StoreNames } from "idb";
 import { IMAGE_KINDS, type MemoImage } from "../image";
 import { connection, readImages, untilDone } from "./connection";
 import { dropRemovedImages, type AttachedImage } from "./images";
-import { queueImage, type DraftCleanupStores } from "./outbox";
+import { queueImage, type DraftStores } from "./outbox";
 import { draftKey, draftKeys, fromStoredImage, type MeepDB, type StoredDraft } from "./schema";
 
 // 名前から、入れる形を型で引けないため、ここで形を決める(received.ts の getSeq と同じ)
@@ -17,7 +17,7 @@ async function getDraft<T extends StoreNames<MeepDB>[]>(
 // taken は、追加したメモに付いている画像。書きかけにもあれば、端末に残したまま同じ ID でメモのものにし、送信待ちに積む
 // (写してから元を消すと、写せなかったとき(容量の不足等)に、保存してあった画像まで失うため)
 export async function dropDraft<T extends StoreNames<MeepDB>[]>(
-  { meta, ...cleanup }: DraftCleanupStores<T>,
+  { meta, ...cleanup }: DraftStores<T>,
   id: string,
   taken: readonly MemoImage[] = [],
 ): Promise<void> {
@@ -38,10 +38,10 @@ export async function dropDraft<T extends StoreNames<MeepDB>[]>(
 // 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
 export function putDraft(draft: StoredDraft, added: readonly AttachedImage[]): Promise<boolean> {
   const stored = readImages(added);
-  return writeDraft(async ({ meta, ...cleanup }) => {
+  return writeDraft(async ({ meta, ...stores }) => {
     const before = await getDraft(meta, draft.id);
-    await dropRemovedImages(cleanup, before?.images ?? [], draft.images);
-    await Promise.all((await stored).map((image) => cleanup.images.put(image)));
+    await dropRemovedImages(stores, before?.images ?? [], draft.images);
+    await Promise.all((await stored).map((image) => stores.images.put(image)));
     await meta.put(draft, draftKey(draft.id));
   });
 }
@@ -52,7 +52,7 @@ export function deleteDraft(id: string): Promise<boolean> {
 }
 
 async function writeDraft(
-  write: (stores: DraftCleanupStores<("meta" | "images" | "outbox")[]>) => Promise<void>,
+  write: (stores: DraftStores<("meta" | "images" | "outbox")[]>) => Promise<void>,
 ): Promise<boolean> {
   try {
     const tx = (await connection()).transaction(["meta", "images", "outbox"], "readwrite");

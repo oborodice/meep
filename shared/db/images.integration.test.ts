@@ -7,6 +7,8 @@ import {
   getImage,
   getMemo,
   getOutbox,
+  getUnsaved,
+  keepUnsaved,
   onWriteFailed,
   putImage,
   putMemo,
@@ -16,7 +18,9 @@ import { remoteCategory } from "../test/categories";
 import {
   deletedMemo,
   entry,
+  failImageWrites,
   failNextWrite,
+  markAllSent,
   memo,
   remoteMemo,
   removeMemo,
@@ -150,6 +154,79 @@ describe("画像", () => {
 
     expect(await getImage("i", "large")).toBeUndefined();
     expect(await getImage("i", "thumb")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+  });
+});
+
+describe("メモと一緒に書く、付けたばかりの画像", () => {
+  const added = (id: string) => ({ ...memoImage(id), ...images(id) });
+
+  it("メモと画像を書き、どちらも送信待ちに積む", async () => {
+    const saved = memo("a", "本文", { images: [memoImage("x")] });
+    await putMemo(saved, undefined, [added("x")]);
+    expect(await getMemo("a")).toEqual(saved);
+    expect(await (await getImage("x", "large"))?.text()).toBe("x-large");
+    expect(await (await getImage("x", "thumb"))?.text()).toBe("x-thumb");
+    expect(await getOutbox()).toEqual([entry("a", "patch"), entry("x", "put", "images")]);
+  });
+
+  it("片方だけ残らない: 1枚でも書けなければ、メモも、ほかの画像も、送信待ちも残さない", async () => {
+    silenceErrors();
+    failImageWrites("y");
+    const both = memo("a", "本文", { images: [memoImage("x"), memoImage("y")] });
+    await expect(putMemo(both, undefined, [added("x"), added("y")])).resolves.toEqual({
+      kind: "failed",
+    });
+    expect(await getMemo("a")).toBeUndefined();
+    expect(await getImage("x", "large")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("画像の中身を読めなければ、外した画像も、残した文字も消さない", async () => {
+    silenceErrors();
+    await saveImage("i");
+    await saveMemoSent(memo("a", "本文", { images: [memoImage("i")] }));
+    keepUnsaved({ store: "memos", id: "a", text: "打った", updatedAt: 2 });
+    const unreadable = added("x");
+    unreadable.large.arrayBuffer = () => Promise.reject(new Error("unreadable"));
+    const next = memo("a", "打った", { images: [memoImage("x")] });
+    await expect(putMemo(next, undefined, [unreadable])).resolves.toEqual({ kind: "failed" });
+    expect(await getImage("i", "large")).toBeDefined();
+    expect(await getUnsaved()).toHaveLength(1);
+  });
+
+  it("もう端末にある画像は、送り終えていれば、積み直さない", async () => {
+    await saveImage("x");
+    await markAllSent();
+    await putMemo(memo("a", "本文", { images: [memoImage("x")] }), undefined, [added("x")]);
+    expect(await getOutbox()).toEqual([entry("a", "patch")]);
+  });
+
+  it("もう端末にある画像は、書き直さない", async () => {
+    await saveImage("x");
+    const again = { ...added("x"), large: new Blob(["other"], { type: "image/webp" }) };
+    await putMemo(memo("a", "本文", { images: [memoImage("x")] }), undefined, [again]);
+    expect(await (await getImage("x", "large"))?.text()).toBe("x-large");
+  });
+
+  it("受け取り終えるまでは、付ける先のメモが端末になくても、消されたとはせず、失敗とし、画像も残さない", async () => {
+    silenceErrors();
+    await applyRemoteMemos([remoteMemo("b")], 1, true);
+    const unknown = memo("a", "本文", { images: [memoImage("x")] });
+    await expect(putMemo(unknown, ["images", "updatedAt"], [added("x")])).resolves.toEqual({
+      kind: "failed",
+    });
+    expect(await getImage("x", "large")).toBeUndefined();
+    expect(await getOutbox()).toEqual([]);
+  });
+
+  it("付ける先のメモがもう消されていれば、画像も残さない(誰も片付けないため)", async () => {
+    await applyRemoteMemos([], 0);
+    const gone = memo("a", "本文", { images: [memoImage("x")] });
+    await expect(putMemo(gone, ["images", "updatedAt"], [added("x")])).resolves.toEqual({
+      kind: "gone",
+    });
+    expect(await getImage("x", "large")).toBeUndefined();
     expect(await getOutbox()).toEqual([]);
   });
 });

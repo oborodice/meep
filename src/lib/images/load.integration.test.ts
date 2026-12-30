@@ -72,6 +72,14 @@ describe("端末の保存にないとき", () => {
     expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/thumb"]);
   });
 
+  it("サーバにもまだないと分かるまでに、端末に書き終えていれば、それを返す", async () => {
+    server(async () => {
+      await saveImage("i");
+      return 404;
+    });
+    expect(await text(await loadImage("a", "i", "thumb"))).toBe("i-thumb");
+  });
+
   it("端末に残せなくても(容量の不足等)、読めた画像は返し、失敗を記録する", async () => {
     const error = silenceErrors();
     server(() => image("from-server"));

@@ -27,7 +27,8 @@ async function read(memoId: string, id: string, kind: ImageKind): Promise<Blob |
   if (stored) return stored;
 
   const received = await api.getImage(id, kind);
-  if (!received) return undefined;
+  // 聞いている間に、端末に書き終えていることがある(付けた画像を、メモと一緒に書けずに書き直したとき。memos.svelte.ts)
+  if (!received) return getImage(id, kind);
   // 端末に残せなくても(容量の不足等)、読めた画像は出す。次に出すときに、また読みに行く
   await putReceivedImage(memoId, id, kind, received).catch(console.error);
   return received;

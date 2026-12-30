@@ -7,6 +7,8 @@ import { spokenLengthLabel } from "../../ui/length-label";
 import { MAX_IMAGES } from "#shared/image";
 import { memo as makeMemo, memoImage } from "#shared/test/memo";
 import { resizeImage, UnreadableImageError, type ResizedImage } from "../../images/resize";
+import { nextFrame } from "../../../test/frame";
+import { gate } from "../../../test/gate";
 import { imageFile, nameOf, resized } from "../../../test/images";
 import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
@@ -46,7 +48,8 @@ vi.mock("../memos.svelte", () => ({
     deleteForever: vi.fn(),
     useCard: vi.fn(),
     imageCount: vi.fn(),
-    addImages: vi.fn(() => 0),
+    hiddenImageCount: vi.fn(() => 0),
+    addImages: vi.fn(async () => 0),
     removeImage: vi.fn(),
     trashEmptied: vi.fn(() => false),
     focusBody: vi.fn(),
@@ -159,13 +162,13 @@ async function shown(body: string, overrides: Partial<Memo> = {}) {
   vi.mocked(memos.deleteForever).mockImplementation((id) => {
     memos.list = memos.list.filter((item) => item.id !== id);
   });
-  // 付けた画像は、一覧のメモにはすぐ付く(カードには、change で渡し直す)
-  vi.mocked(memos.addImages).mockImplementation((_, images) => {
+  // 付けた画像は、一覧のメモに付く(カードには、change で渡し直す)
+  vi.mocked(memos.addImages).mockImplementation(async (_, images) => {
     const added = images.map((_, i) => memoImage(`added${i}`));
     memos.list = memos.list.map((item) => ({ ...item, images: [...item.images, ...added] }));
     return 0;
   });
-  vi.mocked(memos.imageCount).mockImplementation(() => memo.images.length);
+  vi.mocked(memos.imageCount).mockImplementation(() => memos.list[0]?.images.length ?? 0);
   vi.mocked(memos.removeImage).mockImplementation(
     (_, imageId) => void change({ images: memo.images.filter(({ id }) => id !== imageId) }),
   );
@@ -523,7 +526,7 @@ describe("画像を付ける・外す", () => {
       images: Array.from({ length: MAX_IMAGES - 2 }, (_, i) => memoImage(`i${i}`)),
     });
     // 先の分を付けると、メモの枚数はすぐ増えるが、カードには渡し直さない
-    vi.mocked(memos.addImages).mockImplementationOnce(() => {
+    vi.mocked(memos.addImages).mockImplementationOnce(async () => {
       vi.mocked(memos.imageCount).mockReturnValue(MAX_IMAGES - 1);
       return 0;
     });
@@ -536,7 +539,7 @@ describe("画像を付ける・外す", () => {
   });
 
   it("縮めている間にほかで画像が付いて、付けられなくなった枚数も伝える", async () => {
-    vi.mocked(memos.addImages).mockReturnValueOnce(2);
+    vi.mocked(memos.addImages).mockResolvedValueOnce(2);
     await shown("本文");
     paste(await input.element(), [imageFile("a"), imageFile("b"), imageFile("c")]);
     await expect.element(imageErrors).toMatchTextContent("超えた2枚は");
@@ -555,29 +558,57 @@ describe("画像を付ける・外す", () => {
     expect(imageErrors.element().textContent).not.toContain("b:");
   });
 
+  it("付け足した画像を端末に保存できなければ、付けたとは伝えない", async () => {
+    await shown("本文");
+    vi.mocked(memos.addImages).mockImplementationOnce(async (_, images, onUnsaved) => {
+      onUnsaved!(images);
+      return 0;
+    });
+    paste(await input.element(), [imageFile("a")]);
+    await expect.element(imageErrors).toBeInTheDocument();
+    await quietPeriod();
+    expect(page.getByRole("status").element().textContent).toBe("");
+  });
+
+  it("一部だけ端末に保存できたら、付いた枚数だけを伝える", async () => {
+    await shown("本文");
+    vi.mocked(memos.addImages).mockImplementationOnce(async (_, images, onUnsaved) => {
+      onUnsaved!([images[0]]);
+      return 0;
+    });
+    paste(await input.element(), [imageFile("a"), imageFile("b"), imageFile("c")]);
+    await expect.element(page.getByRole("status")).toHaveTextContent("画像を2枚添付しました。");
+  });
+
+  it("まだ一覧に出していない画像があれば、空のまま離れても消さない(端末に書き直している間)", async () => {
+    await shown("");
+    vi.mocked(memos.imageCount).mockReturnValue(1);
+    await userEvent.click(input);
+    await leave();
+    await quietPeriod();
+    expect(memos.deleteForever).not.toHaveBeenCalled();
+  });
+
   describe("本文が空で、付け足した画像を端末に保存できずに空になったとき", () => {
     beforeEach(resetRoute);
 
-    // 本文が空のカードに画像を付け足し、memos が画像を付けたことにする。返すのは、保存できずに空になったと伝える関数
+    // 本文が空のカードに画像を付け足し、memos が端末に書いている途中にする。返すのは、書けずに終える関数
     async function attachToEmpty() {
-      const { change, unmount } = await shown("");
+      const { unmount } = await shown("");
+      const { opened, open } = gate();
+      vi.mocked(memos.addImages).mockReturnValueOnce(opened.then(() => 0));
       await userEvent.click(input);
       await userEvent.upload(fileInput, [imageFile("a")]);
       await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
-      await change({ images: [memoImage("a")] });
-      const emptied = async () => {
-        await change({ images: [] });
-        vi.mocked(memos.addImages).mock.lastCall![3]!();
-      };
-      return { emptied, unmount };
+      return { emptied: open, unmount };
     }
 
-    it("もう離れていたら、消す(離れたときは画像があり、消さなかったため)", async () => {
+    it("もう離れていたら、消す(離れたときは、まだ書いている途中で、消さなかったため)", async () => {
       const { emptied } = await attachToEmpty();
       await leave();
       expect(memos.deleteForever).not.toHaveBeenCalled();
-      await emptied();
-      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+      emptied();
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
     });
 
     it("離れた後に消すときは、付けられなかった訳を、カードが消えた後にも残る知らせで伝える", async () => {
@@ -585,24 +616,27 @@ describe("画像を付ける・外す", () => {
       await leave();
       const [, images, onUnsaved] = vi.mocked(memos.addImages).mock.lastCall!;
       onUnsaved!(images);
-      await emptied();
-      expect(told).toHaveBeenCalledExactlyOnceWith(
-        ID,
-        "空のメモ",
-        expect.stringContaining("端末に保存できなかったため"),
-      );
+      emptied();
+      await expect
+        .poll(() => told)
+        .toHaveBeenCalledExactlyOnceWith(
+          ID,
+          "空のメモ",
+          expect.stringContaining("端末に保存できなかったため"),
+        );
     });
 
     it("離れた後に消したときも、読み上げに伝える", async () => {
       await render(Announcer);
       const { emptied } = await attachToEmpty();
       await leave();
-      await expectAnnounced("空のメモを削除しました。", emptied);
+      await expectAnnounced("空のメモを削除しました。", async () => emptied());
     });
 
     it("まだ選んでいれば、消さない(離れたときに消す)", async () => {
       const { emptied } = await attachToEmpty();
-      await emptied();
+      emptied();
+      await quietPeriod();
       expect(memos.deleteForever).not.toHaveBeenCalled();
       await leave();
       expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
@@ -616,7 +650,8 @@ describe("画像を付ける・外す", () => {
       place.inert = true;
       outside.focus();
       await queuedDone();
-      await emptied();
+      emptied();
+      await quietPeriod();
       expect(memos.deleteForever).not.toHaveBeenCalled();
       place.inert = false;
     });
@@ -625,9 +660,10 @@ describe("画像を付ける・外す", () => {
       const { emptied } = await attachToEmpty();
       const { promise, reject } = heldImage();
       vi.mocked(resizeImage).mockReturnValueOnce(promise);
-      await userEvent.upload(fileInput, [imageFile("b.heic")]);
+      dropFiles(page.getByRole("article").element(), [imageFile("b.heic")]);
       await leave();
-      await emptied();
+      emptied();
+      await quietPeriod();
       expect(memos.deleteForever).not.toHaveBeenCalled();
 
       reject(new UnreadableImageError());
@@ -640,8 +676,8 @@ describe("画像を付ける・外す", () => {
       const { promise, reject } = heldImage();
       vi.mocked(resizeImage).mockReturnValueOnce(promise);
       dropFiles(page.getByRole("article").element(), [imageFile("b.heic")]);
+      emptied();
       await expect.poll(() => resizeImage).toHaveBeenCalledTimes(2);
-      await emptied();
       expect(memos.deleteForever).not.toHaveBeenCalled();
       reject(new UnreadableImageError());
       await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
@@ -654,8 +690,8 @@ describe("画像を付ける・外す", () => {
       unmount();
       await queuedDone();
       expect(memos.deleteForever).not.toHaveBeenCalled();
-      await emptied();
-      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+      emptied();
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
     });
 
     it("画面が替わって消えた後、元の画面に戻っていても、消す", async () => {
@@ -666,8 +702,8 @@ describe("画像を付ける・外す", () => {
       unmount();
       await queuedDone();
       fakeRoute.current = before;
-      await emptied();
-      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+      emptied();
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
     });
 
     it("画面が替わって消えた後、戻って、同じメモの新しいカードを選んでいれば、消さない", async () => {
@@ -678,7 +714,8 @@ describe("画像を付ける・外す", () => {
       await queuedDone();
       await shown("");
       await userEvent.click(input);
-      await emptied();
+      emptied();
+      await quietPeriod();
       expect(memos.deleteForever).not.toHaveBeenCalled();
     });
 
@@ -687,7 +724,8 @@ describe("画像を付ける・外す", () => {
       const { emptied, unmount } = await attachToEmpty();
       unmount();
       await queuedDone();
-      await emptied();
+      emptied();
+      await quietPeriod();
       expect(memos.deleteForever).not.toHaveBeenCalled();
     });
   });
@@ -775,6 +813,38 @@ describe("画像を付ける・外す", () => {
     second.resolve(resized("b"));
     // 渡したメモは変わらないため、付いた画像はここには出ない
     await expect.poll(() => slots.all()).toHaveLength(0);
+  });
+
+  it("付けた画像を端末に書き終えて出すまで、枠と回る印を残し、出しても下の物を動かさない", async () => {
+    const { change } = await shown("本文");
+    const { opened, open } = gate();
+    vi.mocked(memos.addImages).mockImplementationOnce(async (_, images) => {
+      vi.mocked(memos.hiddenImageCount).mockReturnValue(images.length);
+      await opened;
+      return 0;
+    });
+    onTestFinished(() => void vi.mocked(memos.hiddenImageCount).mockReset());
+    const { promise, resolve: finish } = heldImage();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    await userEvent.click(input);
+    const buttonTop = () => attachButton.element().getBoundingClientRect().top;
+    const before = buttonTop();
+    await userEvent.upload(fileInput, [imageFile("a")]);
+    await expect.poll(resizingShown).toBe(true);
+    const reserved = buttonTop();
+    expect(reserved).toBeGreaterThan(before);
+
+    finish(resized("a"));
+    await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+    await nextFrame();
+    expect(resizingShown()).toBe(true);
+    expect(buttonTop()).toBe(reserved);
+
+    vi.mocked(memos.hiddenImageCount).mockReturnValue(0);
+    await change({ images: [memoImage("added")] });
+    open();
+    await expect.poll(resizingShown).toBe(false);
+    expect(buttonTop()).toBe(reserved);
   });
 
   it("縮めている途中は、カードから離れても縮めていると出し、使っていることにしたまま。縮め終えたら付け足して、表示を消す", async () => {
@@ -904,7 +974,7 @@ describe("画像を付ける・外す", () => {
     const spoken = page.getByRole("status");
 
     it("縮めている間にほかで画像が付いて、一部だけ付けられたら、付けられた枚数を伝える", async () => {
-      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      vi.mocked(memos.addImages).mockResolvedValueOnce(1);
       const { promise, resolve: finish } = heldImage();
       vi.mocked(resizeImage).mockReturnValueOnce(promise);
       await shown("本文");
@@ -918,7 +988,7 @@ describe("画像を付ける・外す", () => {
     });
 
     it("1枚も付けられなければ、付けたとは伝えない", async () => {
-      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      vi.mocked(memos.addImages).mockResolvedValueOnce(1);
       const { promise, resolve: finish } = heldImage();
       vi.mocked(resizeImage).mockReturnValueOnce(promise);
       await shown("本文");
@@ -973,7 +1043,7 @@ describe("画像を付ける・外す", () => {
     });
 
     it("1枚も付けられなければ(縮めている間に、ほかで上限の枚数まで付いた)、付けたとは伝えず、付けられなかったと伝える", async () => {
-      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      vi.mocked(memos.addImages).mockResolvedValueOnce(1);
       const { leaveTo, finish } = await resizing("本文");
       await leaveTo(TRASH);
       finish();
@@ -996,7 +1066,7 @@ describe("画像を付ける・外す", () => {
     });
 
     it("一部だけ付けられたら、付けたことも、付けられなかったことも伝える", async () => {
-      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      vi.mocked(memos.addImages).mockResolvedValueOnce(1);
       const { unmount } = await shown("本文");
       paste(textarea(), [imageFile("a"), imageFile("b")]);
       unmount();

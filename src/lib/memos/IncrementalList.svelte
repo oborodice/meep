@@ -96,7 +96,7 @@
   // 間を足さずに、一番上のものを出す。
   // 行の中を選んでいれば、その行は消えるため、見出しを選ぶ。ただし、出していた一番上の行を選んでいて、
   // そこに書いているのでなければ、中身の最初の所(contentStart)を選び直す(「メモへ移動」は、一番上の行を選び、それでここに来るため)。
-  // 画像を縮めている途中のカードがあれば、間を全部足して残す(消せない理由は、MemoCard.svelte の data-resizing。遅くても、めったにない)
+  // 画像を添付している途中のカードがあれば、間を全部足して残す(消せない理由は、MemoCard.svelte の data-resizing。遅くても、めったにない)
   function showTop() {
     if (list.querySelector("[data-resizing]")) {
       first = 0;
@@ -143,7 +143,7 @@
     const now = drawn.rows.map(({ id }) => positions.get(id));
     const rest = now.filter((i) => i !== undefined);
     if (rest.length === 0) return;
-    // 選んでいる所のある行と、画像を縮めている途中の行(消せない理由は、MemoCard.svelte の data-resizing)
+    // 選んでいる所のある行と、画像を添付している途中の行(消せない理由は、MemoCard.svelte の data-resizing)
     const needed = now.filter(
       (i, n) =>
         i !== undefined &&

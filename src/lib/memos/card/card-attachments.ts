@@ -1,6 +1,6 @@
 import { Attachments } from "../../images/attach/attachments.svelte";
 
-// カードで付け足す画像(Attachments)を、同じメモのカードで共有する。縮めている間やファイルを選ぶ画面を開いている間に、
+// カードで付け足す画像(Attachments)を、同じメモのカードで共有する。添付している間やファイルを選ぶ画面を開いている間に、
 // 画面を移って戻る等で、同じメモの新しいカードができるため。分けると、新しいカードは、画像が来ることを知らず、空のメモを消してしまう。
 // cards: 出ているカード。それぞれが、自分を選んでいるかを答える
 type Shared = { readonly attachments: Attachments; readonly cards: Set<IsSelected> };
