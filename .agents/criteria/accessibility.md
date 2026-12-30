@@ -44,8 +44,8 @@ Signing in, the composer, a card, a category's name, the theme, the file picker.
 
 Both themes, and what changes in each: chosen, focused, hovered, pressed, disabled, wrong.
 
-- **1.4.3** ([UI.md](../../docs/UI.md#look)): Text has the contrast that UI.md asks in every state, placeholders and text on colored rows included, and over an image or a blurred page in the worst case too, such as a white photo in the light theme. What is disabled is exempt.
-- **1.4.11** (UI.md): Icons that say something, and the edges of fields and buttons that nothing else shows, have the contrast that UI.md asks against what is next to them. The marks for chosen and focused need 3:1 as well. The frame around a card only groups, so it is exempt.
+- **1.4.3** ([UI.md](../../docs/UI.md#look)): Text has the contrast that UI.md asks in every state, placeholders and text on colored rows included, and over an image or a blurred page in the worst case too, such as a white photo in the light theme.
+- **1.4.11** (UI.md): Icons that say something, and the edges of fields and buttons that nothing else shows, have the contrast that UI.md asks against what is next to them. The marks for chosen and focused need 3:1 as well.
 - **1.4.1**: Color is never the only sign: errors, the current row, a link inside text, a disabled button, a button that deletes for good.
 - **1.3.3**: No text or message tells people what to do only by a place, shape, color or picture.
 - **M6** (`src/app.css`, which supports it on purpose): With the system's high contrast, controls, icons, links in a memo, the current row and the focus can still be seen.

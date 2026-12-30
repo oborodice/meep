@@ -11,8 +11,8 @@ These rules apply to what the app shows and how it responds to the user.
 ## Look
 
 - A new part looks like the existing parts that do the same job: a menu or notice laid over the page like the settings menu, a small bubble like the tooltip, a dialog in daisyUI's `modal-box`, a text button like 「キャンセル」, a selected frame, a focused field, a small button. Its sizes and spaces suit what its content is for, not only its neighbors. If that precedent has a problem of its own, fix it as well, or open an issue when the fix is large.
-- Colors: only daisyUI's theme colors (`bg-base-100`, `text-base-content`, `btn-primary`…), so both themes follow. Theme tweaks live in `src/app.css`; change the light and dark ones together. Borders use `border-line` or `border-line-strong`, not `base-300`. Reuse existing colors before adding one.
-- Contrast in both themes: text at least 4.5:1, meaningful icons and control borders at least 3:1. Muted text and icons use `text-base-content/70`.
+- Colors: only daisyUI's theme colors (`bg-base-100`, `text-base-content`, `btn-primary`…), so both themes follow. An exception has a comment that says why, or lies on what has the same color in both themes, such as a photo. Theme tweaks live in `src/app.css`; change the light and dark ones together. Borders use `border-line` or `border-line-strong`, not `base-300`. Reuse existing colors before adding one.
+- Contrast in both themes: text at least 4.5:1, meaningful icons and control borders at least 3:1. What is disabled is exempt, and so is the frame around a card, which only groups. Muted text and icons use `text-base-content/70`.
 - Red (`text-error`) only when the user must do something; states that fix themselves stay muted. Every red message has the warning icon (`WarningIcon`), so color is never the only signal.
 - The brand color (`#2563eb`) is `--color-primary` in both themes in `src/app.css`, and the light in `public/icon.svg` and `public/maskable.svg`; change them together.
 - After changing `public/icon.svg` or `public/maskable.svg`, run `node scripts/icons.ts` to redraw their PNGs.
