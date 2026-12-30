@@ -70,6 +70,20 @@ describe("足す", () => {
     expect(attachments.errors).toEqual([]);
   });
 
+  it("画像ごとに、空にした後も、ほかのメモの画像とも違う ID を振る(メモに付いた後も使う。同じだと、端末にもうある画像として、保存されないため)", async () => {
+    const attachments = new Attachments();
+    await attachments.add([imageFile("a"), imageFile("b")]);
+    const ids = attachments.images.map(({ id }) => id);
+    attachments.clear();
+    const others = new Attachments();
+    for (const next of [attachments, others]) {
+      await next.add([imageFile("a")]);
+      ids.push(...next.images.map(({ id }) => id));
+    }
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+  });
+
   it("サムネイルの URL は、縮めたサムネイルから作る(大きい画像ではなく)", async () => {
     const createObjectURL = vi.spyOn(URL, "createObjectURL");
     const attachments = new Attachments();

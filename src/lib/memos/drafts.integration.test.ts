@@ -4,7 +4,7 @@ import { silenceErrors } from "#shared/test/console";
 import { testLocks } from "#shared/test/locks";
 import { stubBrowser } from "../../test/browser";
 import { advanceClock, idle, useFakeClock } from "../../test/clock";
-import { imageFile, nameOf, resized } from "../../test/images";
+import { attached, imageFile, nameOf, resized } from "../../test/images";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import type { Draft } from "./draft.svelte";
 
@@ -398,7 +398,10 @@ describe("タブが2つ以上あるとき", () => {
 describe("追加する", () => {
   // 書く欄(MemoForm.svelte)と同じ順に呼ぶ
   function add({ memos, drafts }: Tab, draft: Draft) {
-    memos.add(draft.body, draft.categoryId, draft.attachments.images, { id: draft.id });
+    memos.add(draft.body, draft.categoryId, draft.attachments.images, {
+      onUnsaved: draft.attachments.unsaved,
+      id: draft.id,
+    });
     drafts.added(draft);
   }
 
@@ -434,21 +437,66 @@ describe("追加する", () => {
     expect((await next.drafts.claim(null))?.body).toBe("追加した");
   });
 
-  it("画像だけのメモを書けなかったら、読み込み直した後に、画像が書く欄に戻る", async () => {
+  // 画像 a を付けた書きかけを、端末に残す
+  async function writeWithImage(tab: Tab, body: string): Promise<Draft> {
+    const draft = await tab.write(null, body);
+    draft.attachments.restore([attached("a")]);
+    await idle();
+    return draft;
+  }
+
+  describe.each(["", "追加した"])("画像を付けて保存した書きかけ(本文「%s」)", (body) => {
+    it("端末に書けない間に追加しても、画像はメモに付いたままで、書けるようになったら一緒に残り、送信待ちに積む", async () => {
+      silenceErrors();
+      const tab = await openTab();
+      const draft = await writeWithImage(tab, body);
+      const freeSpace = tab.helpers.failWrites();
+      add(tab, draft);
+      await idle();
+      expect(draft.attachments.errors).toEqual([]);
+      expect(tab.memos.list.map(({ images }) => images.map(({ id }) => id))).toEqual([["a"]]);
+      freeSpace();
+      await advanceClock(tab.RETRY_DELAY_MS);
+      const [memo] = await tab.getAllMemos();
+      expect(memo).toMatchObject({ body, images: [{ id: "a" }] });
+      expect(await nameOf({ large: (await tab.getImage("a", "large"))! })).toBe("a");
+      expect(await tab.getDrafts()).toEqual([]);
+      expect(await tab.getOutbox()).toEqual(
+        expect.arrayContaining([
+          tab.helpers.entry("a", "put", "images"),
+          tab.helpers.entry(memo.id, "patch"),
+        ]),
+      );
+    });
+
+    it("端末に書けないまま、追加した後に閉じたら、画像ごと書きかけに戻る", async () => {
+      silenceErrors();
+      const tab = await openTab();
+      const draft = await writeWithImage(tab, body);
+      const freeSpace = tab.helpers.failWrites();
+      add(tab, draft);
+      await idle();
+      await tab.close();
+      freeSpace();
+      const next = await openTab();
+      expect(await next.getAllMemos()).toEqual([]);
+      const claimed = (await next.drafts.claim(null))!;
+      expect(claimed.body).toBe(body);
+      expect(await Promise.all(claimed.attachments.images.map(nameOf))).toEqual(["a"]);
+    });
+  });
+
+  it("画像を書きかけと一緒に保存できていなければ、追加したときに保存する", async () => {
     silenceErrors();
     const tab = await openTab();
-    const draft = tab.drafts.open(null);
-    draft.attachments.restore([{ id: "a", ...resized("a") }]);
-    await idle();
     const freeSpace = tab.helpers.failWrites();
+    const draft = await writeWithImage(tab, "追加した");
+    freeSpace();
     add(tab, draft);
     await idle();
-    await tab.close();
-    freeSpace();
-    const next = await openTab();
-    expect(await next.getAllMemos()).toEqual([]);
-    const claimed = (await next.drafts.claim(null))!;
-    expect(await Promise.all(claimed.attachments.images.map(nameOf))).toEqual(["a"]);
+    expect((await tab.getAllMemos())[0].images).toMatchObject([{ id: "a" }]);
+    expect(await nameOf({ large: (await tab.getImage("a", "large"))! })).toBe("a");
+    expect(await tab.getOutbox()).toHaveLength(2);
   });
 
   it("書きかけの書き直しを待っている間に追加したら、書き直さない(次に書いたものが、2つの書きかけにならないように)", async () => {

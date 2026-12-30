@@ -211,11 +211,13 @@ describe("送り終えた後(removeOutboxEntry)", () => {
 describe("画像の積み直し(requeueImages)", () => {
   it("積み直す(requeueImages)と、端末に両方残っている画像だけを送信待ちに積み、積んだかを返す", async () => {
     await saveImage("both");
-    await saveMemoSent(memo("a", "本文", { images: [memoImage("thumbOnly")] }));
+    const received = [memoImage("largeOnly"), memoImage("thumbOnly")];
+    await saveMemoSent(memo("a", "本文", { images: received }));
+    await putReceivedImage("a", "largeOnly", "large", new Blob(["x"]));
     await putReceivedImage("a", "thumbOnly", "thumb", new Blob(["x"]));
     await markAllSent();
 
-    expect(await requeueImages(["both", "thumbOnly", "absent"])).toBe(true);
+    expect(await requeueImages(["largeOnly", "thumbOnly", "absent", "both"])).toBe(true);
     expect(await getOutbox()).toEqual([entry("both", "put", "images")]);
   });
 

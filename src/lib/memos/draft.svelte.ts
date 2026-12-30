@@ -1,4 +1,4 @@
-import type { DraftImage, StoredDraft } from "#shared/db";
+import type { AttachedImage, StoredDraft } from "#shared/db";
 import { isEmptyMemo } from "#shared/memo";
 import { Attachments } from "../images/attach/attachments.svelte";
 
@@ -34,7 +34,7 @@ export class Draft {
   // 端末に残しておいた書きかけを続ける
   restore(
     stored: Pick<StoredDraft, "id" | "body" | "updatedAt">,
-    images: readonly DraftImage[],
+    images: readonly AttachedImage[],
   ): void {
     this.#id = stored.id;
     this.body = stored.body;

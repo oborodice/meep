@@ -1,11 +1,4 @@
-import {
-  deleteDraft,
-  getDrafts,
-  putDraft,
-  takeOverDraft,
-  type DraftImage,
-  type StoredDraft,
-} from "#shared/db";
+import { deleteDraft, getDrafts, putDraft, takeOverDraft, type StoredDraft } from "#shared/db";
 import { categories } from "../categories/categories.svelte";
 import { cancelRetry, writeWithRetry } from "../storage/retry-write";
 import { heldIds } from "../storage/shared-locks";
@@ -40,10 +33,6 @@ function belongsTo(categoryId: string | null, draft: Pick<Draft, "categoryId">):
 const newestFirst = <T extends { updatedAt: number }>(drafts: T[]): T[] =>
   drafts.toSorted((a, b) => b.updatedAt - a.updatedAt);
 
-function toImages(draft: Draft): DraftImage[] {
-  return draft.attachments.items.map(({ id, image }) => ({ id, ...image }));
-}
-
 function store(draft: Draft): void {
   const { id } = draft;
   if (draft.empty && !stored.has(id)) return;
@@ -51,7 +40,7 @@ function store(draft: Draft): void {
   draft.updatedAt = Date.now();
   writeWithRetry(id, async () => {
     if (draft.empty) return deleteDraft(id);
-    const images = toImages(draft);
+    const { images } = draft.attachments;
     const written = await putDraft(
       {
         id,

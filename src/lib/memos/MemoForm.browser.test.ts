@@ -594,7 +594,7 @@ describe("書きかけ", () => {
     expect(fakeDrafts.claim).not.toHaveBeenCalled();
   });
 
-  it("追加したら、書きかけの ID をメモの ID にし、書きかけを空にする", async () => {
+  it("追加したら、書きかけと、付けた画像の ID をそのまま渡し、書きかけを空にする", async () => {
     const draft = draftOf("本文", "a");
     const { id } = draft;
     fakeDrafts.open.mockReturnValueOnce(draft);
@@ -603,6 +603,7 @@ describe("書きかけ", () => {
     expect(vi.mocked(memos.add).mock.lastCall![3]?.id).toBe(id);
     expect(fakeDrafts.added).toHaveBeenCalledExactlyOnceWith(draft);
     await expect.element(input).toHaveValue("");
+    expect(vi.mocked(memos.add).mock.lastCall![2]).toMatchObject([{ id: "a" }]);
   });
 
   it("書く欄が消えたら、書きかけを閉じる(空なら片付けるように)", async () => {

@@ -169,25 +169,40 @@ export function settleWrite<R>(
   );
 }
 
+// 端末に、大きい画像とサムネイルの両方があるか
+export async function hasImage<T extends StoreNames<MeepDB>[]>(
+  images: IDBPObjectStore<MeepDB, T, "images", "readwrite">,
+  id: string,
+): Promise<boolean> {
+  const keys = await Promise.all(IMAGE_KINDS.map((kind) => images.getKey([id, kind])));
+  return !keys.includes(undefined);
+}
+
+// 端末にある画像を、送信待ちに積む。同じトランザクションの中で呼ぶ。送る処理には知らせない
+export async function queueImage<T extends StoreNames<MeepDB>[]>(
+  outbox: IDBPObjectStore<MeepDB, T, "outbox", "readwrite">,
+  id: string,
+): Promise<void> {
+  await outbox.put({
+    id,
+    store: "images",
+    op: "put",
+    token: crypto.randomUUID(),
+    queuedAt: Date.now(),
+  });
+}
+
 // サーバに置かれていないと分かった画像を、送信待ちに積み直す(端末に大きい画像とサムネイルの両方が残っているものだけ)。
 // 積み直したら true。送る処理が、その場で送るため、送る処理への知らせ(onQueued)は出さない
 export async function requeueImages(ids: readonly string[]): Promise<boolean> {
   const tx = (await connection()).transaction(["images", "outbox"], "readwrite");
   const images = tx.objectStore("images");
   const outbox = tx.objectStore("outbox");
-  const now = Date.now();
   const queue = async () => {
     let queued = false;
     for (const id of ids) {
-      const kept = await Promise.all(IMAGE_KINDS.map((kind) => images.getKey([id, kind])));
-      if (kept.includes(undefined)) continue;
-      await outbox.put({
-        id,
-        store: "images",
-        op: "put",
-        token: crypto.randomUUID(),
-        queuedAt: now,
-      });
+      if (!(await hasImage(images, id))) continue;
+      await queueImage(outbox, id);
       queued = true;
     }
     return queued;

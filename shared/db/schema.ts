@@ -56,7 +56,7 @@ export type OutboxOp =
 export type OutboxEntry = OutboxOp & { id: string; token: string; queuedAt: number };
 
 // 書く欄の書きかけ(drafts.svelte.ts)。id は、追加したときにメモの ID になる(追加し終えた書きかけを、見分けて消すため。putMemo)。
-// owner は、書いているタブの印。付けた画像の中身は、メモの画像と同じ置き場所(images)に、別の ID で置く
+// owner は、書いているタブの印。付けた画像の中身は、メモの画像と同じ置き場所(images)に置き、追加したメモが、同じ ID のまま引き継ぐ(dropDraft)
 export type StoredDraft = {
   id: string;
   owner: string;

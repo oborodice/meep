@@ -9,8 +9,8 @@ export {
   putCategory,
 } from "./db/categories";
 export { DB_NAME, deleteDatabase, isClosed, onYielded, reopenAfterYielding } from "./db/connection";
-export { deleteDraft, getDrafts, putDraft, takeOverDraft, type DraftImage } from "./db/drafts";
-export { getImage, putImage, putReceivedImage } from "./db/images";
+export { deleteDraft, getDrafts, putDraft, takeOverDraft } from "./db/drafts";
+export { getImage, putImage, putReceivedImage, type AttachedImage } from "./db/images";
 export { deleteMemo, getAllMemos, getMemo, getMemosByIds, putMemo } from "./db/memos";
 export {
   getAllUnsent,

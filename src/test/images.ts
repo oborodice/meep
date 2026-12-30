@@ -1,4 +1,5 @@
 // 画面のテストで使う画像の代わり
+import type { AttachedImage } from "#shared/db";
 import type { ResizedImage } from "../lib/images/resize";
 
 // 画像を縮めた結果(src/lib/images/resize.ts の ResizedImage)の代わり。中身で見分けられるよう、名前と種類を入れる
@@ -10,6 +11,11 @@ export function resized(name: string, width = 10, height = 10): ResizedImage {
     height,
     type: "image/webp",
   };
+}
+
+// 付ける画像。ID で見分けられるよう、名前を ID と同じにする
+export function attached(id: string, width?: number, height?: number): AttachedImage {
+  return { id, ...resized(id, width, height) };
 }
 
 // 選ぶ・貼る・落とすファイルの代わり(中身は空。中身を読まないテストで使う)。type は、画像でないファイルも作れる

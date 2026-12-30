@@ -1,4 +1,4 @@
-import type { DraftImage } from "#shared/db";
+import type { AttachedImage } from "#shared/db";
 import { MAX_IMAGES } from "#shared/image";
 import { letters } from "../../memos/card/memo-name";
 import {
@@ -8,11 +8,11 @@ import {
   type ResizedImage,
 } from "../resize";
 
-// 添付する画像(縮めたもの)と、端末に書きかけとして残すときの ID(drafts.svelte.ts)・サムネイルを出すための URL(ページの中だけで使う)
+// 添付する画像(縮めたもの)と、その ID(書きかけとして端末に残すとき(drafts.svelte.ts)も、メモに付いた後も同じ)・サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly id: string; readonly image: ResizedImage; readonly url: string };
 
 // 縮め終えた画像の、溜めずにすぐ付ける付け方(カード)。付けられた枚数を返す(縮めている間に、ほかで画像が付いて、上限を超えることがあるため)
-type Attach = (images: ResizedImage[]) => number;
+type Attach = (images: AttachedImage[]) => number;
 
 // 縮めている途中の画像があるか(このタブの、書く欄とカードの全て)
 let resizingCalls = $state(0);
@@ -50,8 +50,8 @@ export class Attachments {
     return this.#items;
   }
 
-  get images(): ResizedImage[] {
-    return this.#items.map(({ image }) => image);
+  get images(): AttachedImage[] {
+    return this.#items.map(({ id, image }) => ({ ...image, id }));
   }
 
   get resizing(): boolean {
@@ -126,7 +126,7 @@ export class Attachments {
   }
 
   // 端末に残しておいた書きかけの画像を戻す(元のファイルの名前は残していない)
-  restore(images: readonly DraftImage[]): void {
+  restore(images: readonly AttachedImage[]): void {
     for (const { id, ...image } of images) this.#push(id, image);
   }
 
@@ -136,7 +136,7 @@ export class Attachments {
   }
 
   // 溜めた画像を取り出して空にする(カードで、縮め終えた画像をメモに付けるとき)。知らせは残す
-  #take(): ResizedImage[] {
+  #take(): AttachedImage[] {
     const images = this.images;
     for (const { url } of this.#items) URL.revokeObjectURL(url);
     this.#items = [];
