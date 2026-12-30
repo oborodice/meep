@@ -30,9 +30,10 @@ export function mainCheckout(shell: Shell): string {
   return dirname(shell.read("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]));
 }
 
-// エージェントが作業する worktree の場所。top は元の checkout
+// エージェントが作業する worktree を入れるフォルダと、その中の1つの場所。top は元の checkout
+export const worktreesIn = (top: string): string => join(top, ".claude", "worktrees");
 export function worktreePath(top: string, name: string): string {
-  return join(top, ".claude", "worktrees", name);
+  return join(worktreesIn(top), name);
 }
 
 // ほかのエージェントが入ったり消したりしないよう、初めから印(git worktree lock)を付けて作る。

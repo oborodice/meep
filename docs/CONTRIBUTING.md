@@ -35,6 +35,8 @@ The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalt
 
 Restarting `npm run dev` makes open tabs outdated: they show 「新しいバージョンがあります」 and stop syncing until you press 「更新する」.
 
+Several checkouts, such as git worktrees, can run at the same time: each has its own local data, and a server whose port is taken moves to the next one. In one browser they share the sign-in cookie, though, so signing in to one signs you out of the other. A browser also keeps what it stored for a port, so a checkout on a port that another one used before shows the other's memos and misses its own. Open the second checkout in a private window.
+
 To run SQL in the local D1, use its ID from `cloudflare.config.ts`:
 
 ```console

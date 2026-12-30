@@ -9,7 +9,7 @@ import { DAYS_TO_FIRST_EXPIRY, FEW, lastSeq, MANY } from "../large-data.ts";
 import { initOf, measuredRequests, putImages, type Api, type Sent } from "./requests.ts";
 import { runOnPort } from "../run-on-port.ts";
 import { median, spread, table } from "../table.ts";
-import { startProfiled, type CpuTime } from "./worker-profile.ts";
+import { connectProfiler, type CpuTime } from "./worker-profile.ts";
 
 const USAGE = `usage: node .claude/skills/audit-performance/scripts/server/server-cpu.ts <port>
 Builds the app, then prints the Worker's CPU time for each request and the daily jobs, in ms: the median
@@ -26,7 +26,8 @@ export type Timed = { name: string; few: CpuTime[]; many: CpuTime[] };
 async function timesWith(port: number, memos: number): Promise<Map<string, CpuTime[]>> {
   const now = Date.now();
   const data = fillD1(memos, now);
-  const { server, cpuTime, close } = await startProfiled(() => app.startServer(port));
+  const server = await app.startServer(port);
+  const { cpuTime, close } = await connectProfiler(server.url);
   const headers = {
     app: await signedInHeaders(server.url),
     v1: { authorization: `Bearer ${app.API_TOKEN}` },

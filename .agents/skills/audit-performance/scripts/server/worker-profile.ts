@@ -2,9 +2,6 @@
 // 外から測ると、D1 とサーバの道具の時間まで入るため
 // (https://developers.cloudflare.com/workers/observability/dev-tools/cpu-usage/ のやり方を、スクリプトから行う)
 
-// プロファイラの口。使われていれば、サーバは次の番号を使う(ほかの担当のサーバが、同時に動いているとき)
-const FIRST_PORT = 9229;
-const PORTS = Array.from({ length: 10 }, (_, i) => FIRST_PORT + i);
 // 動いている間は、およそ2ミリ秒おきに、どの関数の中にいるかが見える(細かく頼んでも変わらなかった。2026-12-25)。
 // 見えた所の間がこれより空いていれば、その間は D1 等を待っていて、Worker は動いていない
 const STEP_MS = 2;
@@ -37,23 +34,18 @@ export function cpuTimeOf({ nodes, samples, timeDeltas }: Profile, longestStep =
   return { ms, functions };
 }
 
-async function debuggersNow(): Promise<string[]> {
-  const found = await Promise.all(
-    PORTS.map((port) =>
-      fetch(`http://127.0.0.1:${port}/json`)
-        .then((response) => response.json() as Promise<{ webSocketDebuggerUrl: string }[]>)
-        .catch(() => []),
-    ),
-  );
-  return found.flat().map(({ webSocketDebuggerUrl }) => webSocketDebuggerUrl);
+// プロファイラの口。ポートは起動のたびに変わるため(vite.config.ts の inspectorPort)、サーバの、デバッガへ移るページから読む
+async function profilerAddress(serverUrl: string): Promise<string> {
+  const page = await fetch(`${serverUrl}/__debug`).then((response) => response.text());
+  const address = /[?&]ws=([^&"]+)/.exec(page)?.[1];
+  // 道のりが違えば、画面の index.html が返る
+  if (!address) throw new Error("Found no profiler of the Worker");
+  return `ws://${decodeURIComponent(address)}`;
 }
 
-// start がサーバを動かす。その前からあった口は、ほかのサーバのもの
-export async function startProfiled<S>(start: () => Promise<S>) {
-  const before = await debuggersNow();
-  const server = await start();
-  const [url, ...rest] = (await debuggersNow()).filter((url) => !before.includes(url));
-  if (!url || rest.length > 0) throw new Error("Found no single profiler of the Worker");
+// 動いているサーバの Worker のプロファイラにつなぐ
+export async function connectProfiler(serverUrl: string) {
+  const url = await profilerAddress(serverUrl);
   // 手元の画面からの求めと分からなければ、すぐ閉じられる
   const headers = { origin: "http://localhost" };
   // 2つ目の引数の headers は Node.js だけのもので、ブラウザの型にはない
@@ -81,7 +73,6 @@ export async function startProfiled<S>(start: () => Promise<S>) {
   }
   await send("Profiler.enable");
   return {
-    server,
     async cpuTime(run: () => Promise<unknown>): Promise<CpuTime> {
       await send("Profiler.start");
       await run();

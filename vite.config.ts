@@ -5,12 +5,15 @@ import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { loadAppConfig, valuesInHtml } from "./vite/app-config.ts";
 import { THEME_BACKGROUNDS } from "./src/lib/theme/backgrounds.ts";
+import { worktreesIn } from "./scripts/worktree.ts";
 import { buildId } from "./vite/build-id.ts";
 import { classicScript } from "./vite/classic-script.ts";
 import { licenses } from "./vite/licenses.ts";
 
 // アプリの設定。既定値(app.config.ts)に、自分の設定(app.config.local.ts。あれば)を重ねる
 const appConfig = await loadAppConfig();
+
+const WORKTREES = `${worktreesIn(import.meta.dirname)}/`;
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -22,6 +25,9 @@ export default defineConfig({
   },
   // 対応ブラウザ(Safari 17・Chrome 120・Firefox 125 以上)は、どれも modulepreload を知っているため、補いは要らない
   build: { modulePreload: { polyfill: false } },
+  // このフォルダの中に作る、エージェントの worktree は見張らない。見張ると、そこで tsconfig.json や index.html が変わるたびに、
+  // ここの開発サーバの画面が読み込み直される。worktree の中で動かしたサーバが、自分のファイルまで外さないように、絶対パスで比べる
+  server: { watch: { ignored: (path) => path.startsWith(WORKTREES) } },
   plugins: [
     svelte(),
     tailwindcss(),
@@ -37,7 +43,14 @@ export default defineConfig({
     licenses("licenses.txt", import.meta.dirname),
     // Worker の環境の名前を worker にする(既定は ssr)。ssr のままだと、Svelte のプラグインが ssr の設定に足す外部のパッケージ
     // (tinypool)を Worker も受け継ぎ、開発サーバが起動しない
-    cloudflare({ viteEnvironment: { name: "worker" } }),
+    cloudflare({
+      viteEnvironment: { name: "worker" },
+      // Worker のデバッガのポートは、空いているものをシステムに選ばせる。既定(9229 から順に、空いているものを探す)では、
+      // 2つの worktree で同時に起動すると、同じポートを選び、片方が EADDRINUSE で止まる。
+      // デバッガは、起動したときに出る Debug の URL(/__debug)から開く
+      // (npm run preview では、シークレットウィンドウで。アプリを開いたことのあるブラウザでは、Service Worker がアプリの画面を返す)
+      inspectorPort: 0,
+    }),
     // 画面(client)のビルドにだけ使う。Worker のビルドにまで manifest 等が出力されないように
     ...VitePWA({
       // Service Worker は自分で書き(sw/sw.ts)、キャッシュするファイルの一覧の差し込みと manifest の生成だけを任せる
