@@ -34,8 +34,30 @@ export async function changedSince<T extends SyncedTable>(
   };
 }
 
+// 削除するときに、空にする列はその値、残す列は undefined(Drizzle は、undefined の列を書き換えない)。
+// 表に足した列を書き忘れると、消したはずの内容がサーバに残るため、足りなければ型チェックが止まるように、全部の列を書く
+// (どの行にも同じように書く id・deletedAt・seq は除く。deletion)
+type OnDelete<Row> = { [K in Exclude<keyof Row, "id" | "deletedAt" | "seq">]: Row[K] | undefined };
+const MEMO_ON_DELETE: OnDelete<typeof memos.$inferSelect> = {
+  body: "",
+  images: [],
+  createdAt: undefined,
+  updatedAt: undefined,
+  trashedAt: undefined,
+  trashReceivedAt: undefined,
+  categoryId: undefined,
+  changeTokens: undefined,
+};
+const CATEGORY_ON_DELETE: OnDelete<typeof categories.$inferSelect> = {
+  name: "",
+  position: undefined,
+  createdAt: undefined,
+  updatedAt: undefined,
+  changeTokens: undefined,
+};
+
 // 削除の印(deleted_at)を付けて残し、削除もほかの端末に差分として伝える(論理削除)。1件ずつ別の番号を振る。
-// 中身(メモの本文と画像の一覧・カテゴリの名前)は空にする。端末は削除の印の付いた行から ID しか使わず、
+// 中身(どの列かは MEMO_ON_DELETE・CATEGORY_ON_DELETE)は空にする。端末は削除の印の付いた行から ID しか使わず、
 // 残すと、消したはずの内容がずっとサーバに残り、新しい端末にも送られ続けるため。
 // サーバにないものは、削除の印だけの行を作る。端末は、作る変更の応答を待つのをやめて、削除を送ることがある。
 // 印がないと、その後に届いた作る変更で、消したものが戻るため。
@@ -59,14 +81,15 @@ export function deletion(
   now: number,
   where?: SQL,
 ) {
-  const cleared = table === memos ? { body: "", images: [] } : { name: "" };
-  const marked = { ...cleared, deletedAt: now, seq: currentSeq };
+  const onDelete = table === memos ? MEMO_ON_DELETE : CATEGORY_ON_DELETE;
+  const marked = { ...onDelete, deletedAt: now, seq: currentSeq };
   // サーバにないときに作る行。端末は、削除の印の付いた行から ID しか使わないため、時刻と並び順は、列を埋めるだけの値にする
+  // (marked では、残す列として undefined のため、row を後に重ねる)
   const times = { createdAt: now, updatedAt: now };
   const row = table === memos ? times : { ...times, position: 0 };
   return db
     .insert(table)
-    .values({ id, ...row, ...marked })
+    .values({ ...marked, id, ...row })
     .onConflictDoUpdate({
       target: table.id,
       set: marked,
