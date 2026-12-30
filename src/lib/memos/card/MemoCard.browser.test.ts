@@ -1869,15 +1869,15 @@ describe("送れるのを待っている印", () => {
 });
 
 // 知らせの文と、いつ出すかの細かい所は、TooLongAlert のテストで確かめている
-it("長すぎるなら、知らせを出し、本文の入力欄に誤りの印と、知らせの説明を付ける(このメモの本文を渡している)", async () => {
+it("長すぎるなら、保存されていないことも知らせ、本文の入力欄に誤りの印と、知らせの説明を付ける(このメモの本文を渡している)", async () => {
   const body = "あ".repeat(MAX_BODY_LENGTH + 1);
   await shown(body);
-  await expect.element(page.getByText("メモが長すぎます")).toBeVisible();
+  await expect.element(page.getByText("メモが長すぎるため、保存されていません")).toBeVisible();
   await expect.element(input).toHaveAttribute("aria-invalid", "true");
   await expect
     .element(input)
     .toHaveAccessibleDescription(
-      `メモが長すぎます （${spokenLengthLabel(body, MAX_BODY_LENGTH)}）。`,
+      `メモが長すぎるため、保存されていません （${spokenLengthLabel(body, MAX_BODY_LENGTH)}）。`,
     );
 });
 
@@ -1958,7 +1958,7 @@ describe("「リンクを開く」の吹き出し", () => {
   it("出している間だけ、入力欄の説明に案内を足す(長すぎるときの知らせの説明は残す)", async () => {
     const body = `${WITH_LINK}${"あ".repeat(MAX_BODY_LENGTH)}`;
     await shown(body);
-    const tooLong = `メモが長すぎます （${spokenLengthLabel(body, MAX_BODY_LENGTH)}）。`;
+    const tooLong = `メモが長すぎるため、保存されていません （${spokenLengthLabel(body, MAX_BODY_LENGTH)}）。`;
     await expect.element(input).toHaveAccessibleDescription(tooLong);
     await cursorAt(IN_URL);
     await expect.element(bubble).toBeVisible();

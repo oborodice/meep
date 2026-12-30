@@ -15,10 +15,11 @@
   import LiveRegion from "./LiveRegion.svelte";
 
   // 書いた文字が上限より長いときの知らせ(長すぎるものは、サーバが受け付けないため保存・追加しない)。
-  // どの入力欄でも同じ文と見た目にする。長すぎないときは何も出さない。
+  // どの入力欄でも同じ見た目にする。長すぎないときは何も出さない。
   // メモの本文は、長いと入力欄が伸びて下が見えにくいため、置く側は入力欄より上に置く。
-  // what: 何が長すぎるか(文の初め)。max: 上限の文字数。id: 入力欄と結び付けるための ID(入力欄には tooLongInput で付ける)
-  let { what, text, max, id }: { what: string; text: string; max: number; id: string } = $props();
+  // message: 何が長すぎるかと、そのためにどうなっているか(文字数の前に出す文。「。」は付けない)。max: 上限の文字数。id: 入力欄と結び付けるための ID(入力欄には tooLongInput で付ける)
+  let { message, text, max, id }: { message: string; text: string; max: number; id: string } =
+    $props();
   const tooLong = $derived(isOverLimit(text, max));
 </script>
 
@@ -30,7 +31,7 @@
 <div class={["text-sm text-error", tooLong ? "flex gap-1.5" : "absolute"]} {id}>
   {#if tooLong}<WarningIcon />{/if}<span>
     <LiveRegion shown={tooLong} urgent class="inline">
-      {what}が長すぎます
+      {message}
     </LiveRegion>{#if tooLong}<span aria-hidden="true" class="inline-block">
         （{lengthLabel(text, max)}）。
       </span><span class="sr-only">（{spokenLengthLabel(text, max)}）。</span>{/if}

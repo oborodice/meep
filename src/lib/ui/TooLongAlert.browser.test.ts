@@ -10,7 +10,7 @@ import TooLongAlert, { tooLongInput } from "./TooLongAlert.svelte";
 
 const MAX = 1_000;
 const TOO_LONG = "あ".repeat(MAX + 1);
-const props = { what: "メモ", max: MAX, id: "too-long" };
+const props = { message: "メモが長すぎます", max: MAX, id: "too-long" };
 
 const alert = page.getByRole("alert");
 // 入力欄に結び付ける知らせ(文字数も含む)
@@ -30,8 +30,8 @@ it("すぐ読み上げるのは決まった文だけにし、文字数は入れ�
   expect(alert.element().textContent!.trim()).toBe("メモが長すぎます");
 });
 
-it("文の初めは、渡された名前(何が長すぎるか)にする", async () => {
-  await render(TooLongAlert, { ...props, what: "名前", text: TOO_LONG });
+it("文字数の前の文は、渡されたものにする", async () => {
+  await render(TooLongAlert, { ...props, message: "名前が長すぎます", text: TOO_LONG });
   await expect.element(alert).toHaveTextContent("名前が長すぎます");
 });
 

@@ -183,8 +183,9 @@
   {@attach dropZone.attach}
   bind:this={form}
 >
-  <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す -->
-  <TooLongAlert what="メモ" text={draft.body} max={MAX_BODY_LENGTH} id={tooLongId} />
+  <!-- 長い文章を貼ると入力欄が伸びるため、気付けるよう入力欄より上に出す。
+       書きかけは、長すぎても端末に残しているため、カードと違い、保存されていないとは言わない -->
+  <TooLongAlert message="メモが長すぎます" text={draft.body} max={MAX_BODY_LENGTH} id={tooLongId} />
   <!-- 空のときは2行分の高さ(rows)。daisyUIの最低の高さ(5rem)は外す(残すと、1行の案内の下に約2行分の空きが出る)。
        カードと同じく、本文の URL に下線を引く -->
   <LinkUnderlines body={draft.body}>
