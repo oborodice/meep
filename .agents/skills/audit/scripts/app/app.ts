@@ -428,7 +428,7 @@ export async function cardWithBody(tab: Page, body: string): Promise<Locator> {
   return cardWithId(tab, id!);
 }
 
-// 本文が before のメモを直し、カードから離れる(カーソルのあるカードには、後から届いたものが出ないため)
+// 本文が before のメモを直し、カードから離れる(間を置かずに保存し、後から届いたものがすぐ出るように)
 export async function edit(tab: Page, before: string, after: string): Promise<void> {
   const field = cards(await cardWithBody(tab, before));
   await field.fill(after);

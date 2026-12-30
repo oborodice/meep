@@ -10,6 +10,7 @@ import { resizeImage, UnreadableImageError, type ResizedImage } from "../../imag
 import { nextFrame } from "../../../test/frame";
 import { gate } from "../../../test/gate";
 import { imageFile, nameOf, resized } from "../../../test/images";
+import { commitComposition, startComposing } from "../../../test/ime";
 import { lines } from "../../../test/lines";
 import { spacing } from "../../../test/spacing";
 import { overlaps } from "../../../test/overlaps";
@@ -52,7 +53,8 @@ vi.mock("../memos.svelte", () => ({
     addImages: vi.fn(async () => 0),
     removeImage: vi.fn(),
     trashEmptied: vi.fn(() => false),
-    focusBody: vi.fn(),
+    startConversion: vi.fn(),
+    endConversion: vi.fn(),
     blurBody: vi.fn(),
     arrivedBody: vi.fn(),
   },
@@ -175,7 +177,7 @@ async function shown(body: string, overrides: Partial<Memo> = {}) {
   return { change, changeTo, unmount: rendered.unmount };
 }
 
-// 本文を選んでいる間に、ほかの端末やタブから本文が届いた(まだ出していない)
+// 変換中に、ほかの端末やタブから本文が届いた(まだ出していない)
 function arrived(body: string) {
   vi.mocked(memos.arrivedBody).mockReturnValue(body);
   onTestFinished(() => {
@@ -190,13 +192,33 @@ describe("書く", () => {
     expect(memos.updateBody).toHaveBeenLastCalledWith(ID, "新しい本文");
   });
 
-  it("本文を選んだこと・離れたことを伝える(選んでいる間は、ほかで変わった本文を出さないため)", async () => {
+  it("本文から離れたことを伝える", async () => {
     await shown("本文");
     await userEvent.click(input);
-    expect(memos.focusBody).toHaveBeenCalledExactlyOnceWith(ID);
     expect(memos.blurBody).not.toHaveBeenCalled();
     await leave();
     expect(memos.blurBody).toHaveBeenCalledWith(ID);
+  });
+
+  it("変換を始めたこと・終えたことを伝える(変換中は、ほかで変わった本文を出さないため)", async () => {
+    await shown("本文");
+    await userEvent.click(input);
+    expect(memos.startConversion).not.toHaveBeenCalled();
+    await startComposing("にほ");
+    expect(memos.startConversion).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(memos.endConversion).not.toHaveBeenCalled();
+    await commitComposition("日本");
+    expect(memos.endConversion).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("カーソルがある間にほかの端末やタブで本文が変わったら、カーソルを元の所に残し、続きを隠さない", async () => {
+    const { changeTo } = await shown("本文");
+    await input.click();
+    textarea().setSelectionRange(1, 1);
+    await changeTo("本文\n続き\n終わり");
+    expect(textarea().value).toBe("本文\n続き\n終わり");
+    expect([textarea().selectionStart, textarea().selectionEnd]).toEqual([1, 1]);
+    expect(textarea().clientHeight).toBeGreaterThanOrEqual(textarea().scrollHeight);
   });
 
   it("ほかの所を押して離れたら、押し終えてから離れたことを伝える(届いた本文が出て、押した物がずれないように)", async () => {
@@ -212,6 +234,22 @@ describe("書く", () => {
     await userEvent.click(outside);
     expect(calledAt).toEqual([0]);
     expect(memos.blurBody).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it("変換中にほかの所を押したら、押し終えてから変換を終えたことを伝える(届いた本文が出て、押した物がずれないように)", async () => {
+    await shown("本文");
+    await userEvent.click(input);
+    await startComposing("にほ");
+    const outside = document.body.appendChild(document.createElement("button"));
+    onTestFinished(() => outside.remove());
+    outside.textContent = "外";
+    const calledAt: number[] = [];
+    outside.addEventListener("pointerup", () =>
+      calledAt.push(vi.mocked(memos.endConversion).mock.calls.length),
+    );
+    await userEvent.click(outside);
+    expect(calledAt).toEqual([0]);
+    expect(memos.endConversion).toHaveBeenCalledExactlyOnceWith(ID);
   });
 
   it("カードが消えるときも、離れたことを伝える(選んだまま消えても blur を出さないブラウザがあるため)", async () => {
@@ -324,7 +362,7 @@ describe("空にしたとき", () => {
     expect(memos.deleteForever).not.toHaveBeenCalled();
   });
 
-  it("選んでいる間にほかで本文が届いていたら(まだ出していない)、離れても、閉じても消さない(届いた本文ごと消さないように)", async () => {
+  it("変換中にほかで本文が届いていたら(まだ出していない)、離れても、閉じても消さない(届いた本文ごと消さないように)", async () => {
     await shown("本文");
     await userEvent.fill(input, " \n ");
     arrived("ほかの端末の本文");
@@ -1420,7 +1458,7 @@ describe("取り消し・やり直し", () => {
     await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("選んでいる間にほかの端末やタブから本文が届いたら、まだ出していなくても、履歴を消す(戻すと、届いた本文を黙って消すため)", async () => {
+  it("変換中にほかの端末やタブから本文が届いたら、まだ出していなくても、履歴を消す(戻すと、届いた本文を黙って消すため)", async () => {
     const { change } = await shown("本文");
     await input.click();
     await userEvent.keyboard("を足す");

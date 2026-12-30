@@ -11,6 +11,7 @@
   import { autosize } from "../../autosize";
   import CollapseToggle from "./CollapseToggle.svelte";
   import { Collapsible } from "./collapsible.svelte";
+  import { replaceText } from "./replace-text";
   import LinkUnderlines from "./link/LinkUnderlines.svelte";
 
   // カードの本文の欄。全てのメモのカードとゴミ箱のカードで使い、見た目と折りたたみを揃える。
@@ -38,6 +39,11 @@
 
   // 長い本文は、決まった行数で止めて折りたたむ
   const collapsible = new Collapsible();
+
+  // ほかの端末やタブで変わった本文は、下の value より先に(画面を書き換える前に)入れる。value に任せると、カーソルが終わりに移るため
+  $effect.pre(() => {
+    if (textarea) replaceText(textarea, body);
+  });
 
   // 本文が変わったとき(入力・ほかの端末やタブからの変更)に確かめ直す。
   // ほかからの変更では入力のイベントが起きず、高さも合わせ直されないため、ここで合わせる

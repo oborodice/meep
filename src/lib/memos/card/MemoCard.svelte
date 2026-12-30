@@ -133,7 +133,7 @@
     if (byKeyboard) void focusUndoRemove();
   }
 
-  // 本文を選んでいる間に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)。
+  // 変換中に届いて、まだ出していない本文があれば、それで確かめる(届いた本文ごと消さないように)。
   // カードが消えた後にも確かめるため、カードに渡されたものではなく、今のメモを見る。ゴミ箱に入れたメモ・もうないメモは、片付けない。
   // 画像は、端末に書いている途中で、まだ一覧に出していないものも数える
   function isEmpty(): boolean {
@@ -158,7 +158,7 @@
   // ほかの端末やタブから本文が変わったら、履歴を消す(前の本文に戻すと、その変更を黙って消すため)
   const history = new EditHistory(announceStep);
   $effect(() => history.sync(memo.body));
-  // 選んでいる間に届いた本文は、まだ欄に出さないが、届いた時点で履歴を消す(戻すと、打った本文として送られ、届いた本文を黙って消すため)
+  // 変換中に届いた本文は、まだ欄に出さないが、届いた時点で履歴を消す(戻すと、打った本文として送られ、届いた本文を黙って消すため)
   $effect(() => {
     if (memos.arrivedBody(memo.id) !== undefined) history.clear();
   });
@@ -222,12 +222,11 @@
         {...bubble.describe(tooLongInput(memo.body, MAX_BODY_LENGTH, tooLongId))}
         oninput={(e) => memos.updateBody(memo.id, e.currentTarget.value)}
         onpaste={onImagePaste(attach)}
-        onfocus={() => {
-          memos.focusBody(memo.id);
-          bubble.update();
-        }}
+        onfocus={() => bubble.update()}
+        oncompositionstart={() => memos.startConversion(memo.id)}
+        oncompositionend={() => afterPress(() => memos.endConversion(memoId))}
         onblur={(e) => {
-          // 選んでいる間に届いた本文が出て、カードの高さが変わるため、ほかの所を押して離れたなら、押し終えるまで待つ
+          // 変換中に届いた本文が出て、カードの高さが変わることがあるため、ほかの所を押して離れたなら、押し終えるまで待つ(変換も、押した瞬間に終わる。上の oncompositionend)
           afterPress(() => memos.blurBody(memoId));
           bubble.hideUnlessTo(e.relatedTarget);
         }}

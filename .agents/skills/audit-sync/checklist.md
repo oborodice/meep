@@ -57,7 +57,7 @@ A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is 
 Two tabs of one device share the storage, the locks and the sign-in, but each has its own lists. `src/lib/sync/other-tabs.ts`, `shared/change-notice.ts`, `sw/send-left.ts`, `src/lib/storage/{edit,card,shared}-locks.ts`, `src/lib/auth/session.svelte.ts`.
 
 - **T1**: Each operation in one tab shows in the other without a reload, and so does what the other one received: text, images, the trash, categories, the marks and notices about sending.
-- **T2**: Both tabs change the same memo or category within the time before saving. Different fields both stay. For the same field the last one wins in both tabs and in the storage, and text that someone is typing isn't replaced under the cursor.
+- **T2**: Both tabs change the same memo or category within the time before saving. Different fields both stay. For the same field the last one wins in both tabs and in the storage, and text that is typed but not yet saved, or being converted, isn't replaced. What the other tab saves after that shows, also in a card with the cursor in it.
 - **T3**: Something is deleted in one tab while the other edits it, waits to save it, attaches an image to it, offers to undo or asks to confirm. It stays deleted everywhere, and the other tab says or shows something sensible.
 - **T4**: One tab at a time sends, and one receives on the timer. Another takes over when that one is closed, hidden, outdated or signed out.
 - **T5**: A message that comes while a tab is still loading, twice, in another order, or about something that has changed again leaves the tab showing what is stored. Tabs are told only after the write has succeeded.
@@ -78,7 +78,7 @@ Two devices share only the server. `applyRemoteMemos` and its neighbors in `shar
 - **D8**: Changes that arrive while the same memo is being typed in, is waiting to be saved, is being written or is being sent, and at the same moment as a sign-out or a reload. The screen, the storage and the server agree afterwards.
 - **D9**: No change is skipped for good. Every write on the server raises `seq`, in one step with the change: the app's API, `/api/v1`, the daily jobs. What a device passes over because it has its own unsent change comes to it again.
 - **D10**: Memos moved to the trash through `/api/v1`, and what the daily jobs delete, reach the devices as if another device had done it, also when a device has that memo open or has changed it.
-- **D11**: Without anyone touching it, a device in front shows another's change within seconds, and one that comes back (another app, a locked phone, no network) shortly after. The text of a card with the cursor in it is the exception: there D8 and T2 come first, and the change shows once the cursor leaves.
+- **D11**: Without anyone touching it, a device in front shows another's change within seconds, and one that comes back (another app, a locked phone, no network) shortly after. That includes the text of a card with the cursor in it, and the cursor stays at the same letters, or near its place when the text both before and after it changed. Only while something waits to be saved, the text is too long to be saved, or a conversion is running do D8 and T2 come first.
 
 ## Old version
 

@@ -278,7 +278,7 @@ async function settle(sides: Side[], written: Set<string>, deleted: Set<string>)
   for (const tab of tabs) {
     await tab.keyboard.press("Escape");
     await goTo(tab, "全てのメモ");
-    // カーソルのあるカードには、ほかの端末の変更を出さないため
+    // 変換中・保存を待っているカードには、ほかの端末の変更を出さず、空にしたカードは、離れるまで消さないため
     await tab.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   }
   const deadline = Date.now() + QUIET_MS;

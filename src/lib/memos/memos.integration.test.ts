@@ -1121,13 +1121,10 @@ describe("外した画像を元に戻す", () => {
 
     it.each([
       ["画像が届いたら", { images: [I1, I2] }],
-      [
-        "本文が届いたら(本文の欄を選んでいて、まだ出していなくても)",
-        { body: "届いた", images: [I1] },
-      ],
+      ["本文が届いたら(変換中で、まだ出していなくても)", { body: "届いた", images: [I1] }],
     ])("時間が過ぎた後に、ほかから%s、そこで本当に外す", async (_, fields) => {
       const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
-      memos.focusBody("b");
+      memos.startConversion("b");
       memos.removeImage("b", "i1");
       await advanceClock(UNDO_OFFER_MS);
       memos.applyOutsideChanges({
@@ -1287,7 +1284,6 @@ describe("外した画像を元に戻す", () => {
 
     it("時間が過ぎた後に、本文を書いても、消して離れたら、画像ごとゴミ箱に入れる(戻せない形で失わないように)", async () => {
       const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
-      memos.focusBody("b");
       memos.removeImage("b", "i1");
       await advanceClock(UNDO_OFFER_MS);
       memos.updateBody("b", "a");
@@ -1338,9 +1334,9 @@ describe("外した画像を元に戻す", () => {
       expect(imageIds(memos)).toEqual([]);
     });
 
-    it("本文の欄を選んでいる間に届いた本文があれば(まだ出していない)、空とはみなさず、外す", async () => {
+    it("変換中に届いた本文があれば(まだ出していない)、空とはみなさず、外す", async () => {
       const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
-      memos.focusBody("b");
+      memos.startConversion("b");
       memos.removeImage("b", "i1");
       memos.applyOutsideChanges({
         saved: [{ ...writtenAt("b", 2, "届いた"), images: [I1] }],
@@ -1945,7 +1941,7 @@ describe("保存し終える前に画面がなくなった後", () => {
 
   it("届いてまだ出していない本文があるメモに、長すぎる本文を書いても、届いた本文を前の本文に戻さない", async () => {
     const { memos, getMemo, getOutbox, applyRemoteMemos, helpers } = await loadThree();
-    memos.focusBody("a");
+    memos.startConversion("a");
     memos.applyOutsideChanges(await applyRemoteMemos([helpers.remoteMemo("a", "届いた本文")], 1));
     memos.updateBody("a", "あ".repeat(MAX_BODY_LENGTH + 1));
     memos.blurBody("a");
@@ -2021,7 +2017,7 @@ describe("保存し終える前に画面がなくなった後", () => {
 
   it("届いてまだ出していない本文があるメモをゴミ箱に入れても、手元の前の本文は残さない(届いた本文を戻さないように)", async () => {
     const { memos, getMemo, applyRemoteMemos, helpers } = await loadThree();
-    memos.focusBody("a");
+    memos.startConversion("a");
     const received = await applyRemoteMemos([helpers.remoteMemo("a", "届いた本文")], 1);
     memos.applyOutsideChanges(received);
     helpers.failMemoWrites();
@@ -2593,10 +2589,10 @@ describe("受け取った変更(applyOutsideChanges)", () => {
     expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
   });
 
-  describe("本文の欄を選んで、手を止めている間(保存し終えた後)", () => {
-    it("届いた本文は、欄から離れるまで出さない。ほかの項目はすぐ出す(本文を替えると、カーソルが動き、変換も切れるため)", async () => {
+  describe("変換中(保存し終えた後)", () => {
+    it("届いた本文は、変換を終えるまで出さない。ほかの項目はすぐ出す(本文を替えると、変換が切れるため)", async () => {
       const { memos } = await loadThree();
-      memos.focusBody("a");
+      memos.startConversion("a");
       memos.applyOutsideChanges({
         saved: [{ ...writtenAt("a", 1, "ほかの端末の内容"), categoryId: "c1" }],
         deleted: [],
@@ -2604,14 +2600,14 @@ describe("受け取った変更(applyOutsideChanges)", () => {
       expect(inList(memos, "a")).toEqual({ ...writtenAt("a", 1), categoryId: "c1" });
 
       expect(memos.arrivedBody("a")).toBe("ほかの端末の内容");
-      memos.blurBody("a");
-      await idle();
+      memos.endConversion("a");
+      await advanceClock(0);
       expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
     });
 
     it("届いた後に打ったら、打った本文を残して保存し、離れても届いた本文に戻さない(入力中に届いたときと同じ)", async () => {
       const { memos, getMemo, SAVE_DELAY_MS } = await loadThree();
-      memos.focusBody("a");
+      memos.startConversion("a");
       memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
       memos.updateBody("a", "手元の編集");
       await advanceClock(SAVE_DELAY_MS);
@@ -2622,13 +2618,73 @@ describe("受け取った変更(applyOutsideChanges)", () => {
       expect((await getMemo("a"))?.body).toBe("手元の編集");
     });
 
-    it("離れてから出すまでに、また届いたら、新しく届いた方を出す", async () => {
+    it("終えてから出すまでに、また届いたら、新しく届いた方を出す", async () => {
       const { memos } = await loadThree();
-      memos.focusBody("a");
+      memos.startConversion("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "前に届いた内容")], deleted: [] });
+      memos.endConversion("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "後に届いた内容")], deleted: [] });
+      await advanceClock(0);
+      expect(inList(memos, "a")?.body).toBe("後に届いた内容");
+    });
+
+    it("終えた後に確定した本文が入力されたら(Firefox)、届いた本文で消さない", async () => {
+      const { memos } = await loadThree();
+      memos.startConversion("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
+      memos.endConversion("a");
+      await idle();
+      expect(inList(memos, "a")?.body).toBe("a");
+      memos.updateBody("a", "確定した本文");
+      await advanceClock(0);
+      expect(inList(memos, "a")?.body).toBe("確定した本文");
+    });
+
+    it("終えてすぐ次の変換を始めたら、それを終えるまで出さない", async () => {
+      const { memos } = await loadThree();
+      memos.startConversion("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
+      memos.endConversion("a");
+      memos.startConversion("a");
+      await advanceClock(0);
+      expect(inList(memos, "a")?.body).toBe("a");
+      memos.endConversion("a");
+      await advanceClock(0);
+      expect(inList(memos, "a")?.body).toBe("ほかの端末の内容");
+    });
+
+    it("ほかのメモに届いた本文はすぐ出し、ほかのメモの変換が終わっても・カードが消えても、出さずに待つ", async () => {
+      const { memos } = await loadThree();
+      memos.startConversion("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("b", 2, "b に届いた内容")], deleted: [] });
+      expect(inList(memos, "b")?.body).toBe("b に届いた内容");
+      for (const end of [memos.endConversion, memos.blurBody]) {
+        end("b");
+        memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "a に届いた内容")], deleted: [] });
+        await advanceClock(0);
+        expect(inList(memos, "a")?.body).toBe("a");
+        memos.applyOutsideChanges({ saved: [writtenAt("a", 1)], deleted: [] });
+      }
+    });
+
+    it("本文のほかだけが変わったら、届いた本文があるとは伝えない(取り消しの履歴を消さないように)", async () => {
+      const { memos } = await loadThree();
+      memos.startConversion("a");
+      memos.applyOutsideChanges({
+        saved: [{ ...writtenAt("a", 1), categoryId: "c1" }],
+        deleted: [],
+      });
+      expect(memos.arrivedBody("a")).toBeUndefined();
+    });
+
+    it("終えずに欄から離れたら、届いた本文を出し、その後に届いた本文もすぐ出す", async () => {
+      const { memos } = await loadThree();
+      memos.startConversion("a");
       memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "前に届いた内容")], deleted: [] });
       memos.blurBody("a");
-      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "後に届いた内容")], deleted: [] });
       await idle();
+      expect(inList(memos, "a")?.body).toBe("前に届いた内容");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "後に届いた内容")], deleted: [] });
       expect(inList(memos, "a")?.body).toBe("後に届いた内容");
     });
   });
@@ -3027,10 +3083,10 @@ describe("画面に伝わる", () => {
     ]);
   });
 
-  it("本文の欄を選んでいる間に届いた本文が、画面に伝わる(カードが、取り消しの履歴を消すため)", async () => {
+  it("変換中に届いた本文が、画面に伝わる(カードが、取り消しの履歴を消すため)", async () => {
     const { memos, watch, flushSync } = await loadThree();
     const seen = watch(() => memos.arrivedBody("a"));
-    memos.focusBody("a");
+    memos.startConversion("a");
     memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "前に届いた内容")], deleted: [] });
     flushSync();
     memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "後に届いた内容")], deleted: [] });
