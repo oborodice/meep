@@ -1,3 +1,10 @@
+<script module lang="ts">
+  // 今出ている書く欄に、画像を付ける。ファイルを選ぶ画面を開いている間に、見ていたカテゴリがほかで消されると、書く欄は全てのメモのものに替わる。
+  // 選んだファイルは前の書く欄に届くため、今の書く欄に渡す(前の書きかけは、空なら片付けられていて、付けても失われるため)。
+  // 書く欄のない画面(ゴミ箱)に移っていたら、ファイルを選び始めた画面の書きかけに付ける(その画面に戻ると出る)
+  let attachToShown: (files: File[]) => void;
+</script>
+
 <script lang="ts">
   import { hasFinePointer } from "../focus/pointer";
   import TooLongAlert, { tooLongInput } from "../ui/TooLongAlert.svelte";
@@ -9,6 +16,7 @@
   import ImageErrors from "../images/attach/ImageErrors.svelte";
   import ImagePicker from "../images/attach/ImagePicker.svelte";
   import ResizeStatus from "../images/attach/ResizeStatus.svelte";
+  import { tellNotAttached } from "../images/attach/NotAttached.svelte";
   import { onImagePaste } from "../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../images/attach/drop.svelte";
   import ImageRemoveButton from "../images/attach/ImageRemoveButton.svelte";
@@ -41,12 +49,14 @@
   // (引き取った方は、打った方を追加するか空にした後、次にこの画面を開いたときに出る)
   // 引き取る間にカテゴリが変わっても、先に始めた分を捨てない(引き取り終えた書きかけが、出ないまま残るため)
   let closed = false;
+  // 書きかけを片付けた後に分かるのは、追加したメモの画像を、端末に保存できなかったこと(drafts.svelte.ts の close)
+  const tellAfterAdding = tellNotAttached("added", "追加したメモ");
   async function claim(options?: { moved: boolean }) {
     if (!draft.blank) return;
     const claimed = await drafts.claim(categoryId, options);
     // 付けられなかった画像の知らせだけがある書きかけは、空でも、開いたときに受け取っている(drafts.svelte.ts の pick)
     if (!claimed || claimed === draft || closed || !draft.blank) return;
-    drafts.close(draft);
+    drafts.close(draft, tellAfterAdding);
     draft = claimed;
     // 本文が入力欄に反映されてから、高さを合わせる
     await tick();
@@ -102,9 +112,13 @@
     closed = true;
     // 見ていたカテゴリを自分で消したときは、先に全てのメモの書く欄ができ、この書きかけを受け取っていることがある
     // (付けられなかった画像の知らせだけがあるもの。drafts.svelte.ts の pick)。使っている途中のものを片付けない
-    if (draft.categoryId === openedIn) drafts.close(draft);
+    if (draft.categoryId === openedIn) drafts.close(draft, tellAfterAdding);
+    if (attachToShown === attachHere)
+      attachToShown = (files) => void drafts.open(openedIn).attachments.add(files);
   });
-  const attach = (files: File[]) => void attachments.add(files);
+  const attachHere = (files: File[]) => void attachments.add(files);
+  attachToShown = attachHere;
+  const attach = (files: File[]) => attachToShown(files);
   // 書く欄の全体に、画像のファイルを落として付ける
   const dropZone = new DropZone(attach);
 

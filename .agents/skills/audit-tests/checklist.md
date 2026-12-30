@@ -113,7 +113,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T71**: `src/lib/memos/edit-history.svelte.ts`, and every key handler in `src/`: undoing, redoing, and a key that belongs to an IME, in the order of events of Chrome and of Safari.
 - **T72**: The lists in `src/lib/memos/` (`IncrementalList`, `MemoList`, `TrashList`, `TypedMemoGone`, `UndoTrash`, `EmptyMessage`, `card-list-focus.ts`, `rows-in-view.ts`): the first, the last and the next step, and what is chosen when an entry goes.
 - **T73**: `src/lib/categories/`: adding, renaming, deleting with its confirmation, a category that another device deleted, and the names that are refused.
-- **T74**: `src/lib/images/attach/` and `resize.ts`: every way to attach, the limits on number and size, the location that is removed from a photo, a file that isn't an image, leaving while images are made smaller.
+- **T74**: `src/lib/images/attach/`, `resize.ts` and `src/lib/memos/card/card-attachments.ts`: every way to attach, the limits on number and size, the location that is removed from a photo, a file that isn't an image, leaving while images are made smaller.
 - **T75**: `src/lib/images/load.ts`, `loaded-image.svelte.ts` and the thumbnails: an image that comes late, never or after its card is gone.
 - **T76**: `src/lib/images/viewer/`: opening, moving, zooming, each way of closing, saving a file.
 - **T77**: `src/lib/nav/`: each address, back and forward, the drawer, the menu, and which layer Esc and back close.

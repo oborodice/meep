@@ -7,10 +7,18 @@ import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.sve
 import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
 import { isInert } from "../../test/inert";
 import { noticeBox } from "../../test/notice";
+import { png } from "../../test/images";
+import { setBrowserTextSize } from "../../test/text-size";
+import { emulateTouchScreen } from "../../test/touch";
+import { setViewport } from "../../test/viewport";
+import { memo } from "#shared/test/memo";
 import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { followTypedMemo } from "../memos/TypedMemoGone.svelte";
 import { announce } from "../ui/Announcer.svelte";
+import { Attachments } from "../images/attach/attachments.svelte";
+import { tellNotAttached } from "../images/attach/NotAttached.svelte";
+import { MEMO_NAME_LENGTH, memoName } from "../memos/card/memo-name";
 import SettingsMenu from "./SettingsMenu.svelte";
 
 // 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
@@ -25,6 +33,8 @@ vi.mock("../memos/memos.svelte", async () => ({
 const syncNotice = page.getByText(/^オフラインです/);
 const undoButton = page.getByRole("button", { name: "元に戻す" });
 const closeButton = page.getByRole("button", { name: "閉じる" });
+const typedGone = page.getByText(/^入力していたメモが/);
+const notAttached = page.getByText(/^「旅行」に添付できなかった画像があります。/);
 const result = page.getByText("メモを戻しました。");
 
 // 一覧の下に空けておく余白(Notices が決めた値)
@@ -69,22 +79,62 @@ async function showAll() {
   bothDue();
   await render(NoticesWithSpace);
   typedMemoGoes();
+  tellNotAttached("a", "「旅行」")("理由。");
   announce("メモを戻しました。", { onScreen: true });
-  await expect.element(result).toBeVisible();
-  await expect.element(closeButton).toBeVisible();
-  await expect.element(undoButton).toBeVisible();
-  return [result, syncNotice, closeButton, undoButton].map((shown) => noticeBox(shown.element()));
+  const all = [result, syncNotice, typedGone, notAttached, undoButton];
+  for (const shown of all) await expect.element(shown).toBeVisible();
+  return all.map((shown) => noticeBox(shown.element()));
 }
 
-it("画面の下に、操作の結果・同期の知らせ・入力中のメモが消えた知らせ・取り消しの順に、上から積む(押したばかりの操作の知らせを一番下に)", async () => {
+it("画面の下に、操作の結果・同期の知らせ・入力中のメモが消えた知らせ・画像を添付できなかった知らせ・取り消しの順に、上から積む(押したばかりの操作の知らせを一番下に)", async () => {
   const boxes = await showAll();
   await animationsDone(document.body);
-  const [done, sync, gone, undo] = boxes.map((box) => box.getBoundingClientRect());
+  const [done, sync, gone, image, undo] = boxes.map((box) => box.getBoundingClientRect());
   expect(done.bottom).toBeLessThanOrEqual(sync.top);
   expect(sync.bottom).toBeLessThanOrEqual(gone.top);
-  expect(gone.bottom).toBeLessThanOrEqual(undo.top);
+  expect(gone.bottom).toBeLessThanOrEqual(image.top);
+  expect(image.bottom).toBeLessThanOrEqual(undo.top);
   expect(innerHeight - undo.bottom).toBeLessThan(40);
 });
+
+it.each([
+  [320, 568, 16, "収まり", false],
+  [320, 568, 32, "収まらなくても", true],
+  [640, 360, 32, "収まらなくても", true],
+])(
+  "画像を添付できなかった知らせは、名前も理由も最も長いメモが続いて、%i×%i の画面(文字の大きさ %ipx)に%s、上の列にも画面の外にも掛からず、初めから終わりまで読めて、「閉じる」はいつも見える",
+  async (width, height, textSize, _, scrolls) => {
+    await emulateTouchScreen();
+    await setBrowserTextSize(textSize);
+    await setViewport({ width, height });
+    await render(NoticesWithSpace);
+    const attachments = new Attachments();
+    await attachments.add([await png(`${"W".repeat(200)}.png`)]);
+    const name = memoName(memo("a", "あ".repeat(MEMO_NAME_LENGTH + 1)));
+    for (const key of ["a", "b"]) {
+      attachments.leaveScreen(tellNotAttached(key, name));
+      // 端末に保存できなかったときの理由が、最も長い。2枚分で「ほかにもあります。」も出す
+      attachments.unsaved([...attachments.images, ...attachments.images]);
+    }
+    const last = page.getByText(/^ほかのメモにも/);
+    await expect.element(last).toBeInTheDocument();
+    await animationsDone(document.body);
+    const rect = (element: Element) => element.getBoundingClientRect();
+    const box = noticeBox(closeButton.element());
+    const text = box.firstElementChild!;
+    // 上の列は1行分の高さ(AppShell.svelte)
+    expect(rect(box).top).toBeGreaterThanOrEqual(3.5 * textSize);
+    expect(rect(box).bottom).toBeLessThanOrEqual(innerHeight);
+    expect(rect(closeButton.element()).bottom).toBeLessThan(rect(box).bottom);
+    expect(rect(text.firstElementChild!).top).toBeGreaterThanOrEqual(rect(text).top);
+    expect(text.clientHeight).toBeGreaterThanOrEqual(
+      3 * parseFloat(getComputedStyle(text).lineHeight),
+    );
+    text.scrollTo({ top: text.scrollHeight, behavior: "instant" });
+    expect(text.scrollTop > 0).toBe(scrolls);
+    expect(rect(last.element()).bottom).toBeLessThanOrEqual(rect(text).bottom + 1);
+  },
+);
 
 it.each([
   [
@@ -117,13 +167,13 @@ it("どの知らせも、出るたびに動く(読み上げの囲みは置いた
   const running = (await showAll()).map((box) =>
     box.getAnimations().some((animation) => (animation as CSSAnimation).animationName === "toast"),
   );
-  expect(running).toEqual([true, true, true, true]);
+  expect(running).toEqual([true, true, true, true, true]);
 });
 
 it("動きを減らす設定の端末では、どの知らせも動かさずに出す", async () => {
   await emulateMedia([{ name: "prefers-reduced-motion", value: "reduce" }]);
   const moving = (await showAll()).map((box) => box.getAnimations().length);
-  expect(moving).toEqual([0, 0, 0, 0]);
+  expect(moving).toEqual([0, 0, 0, 0, 0]);
 });
 
 it("知らせが出たら、余白を、知らせの上の端から画面の下の端まで広げる(知らせの下の空きの分も、選んだ所が知らせに掛からないように)", async () => {
@@ -148,11 +198,13 @@ it("知らせが消えても、余白は狭めない(一番下まで動かして
   expect(space()).toBe(shown);
 });
 
-it("画面が古い間は、取り消しを操作できなくし、同期の知らせの更新ボタンと、入力中のメモが消えた知らせの「閉じる」は操作できる", async () => {
+it("画面が古い間は、取り消しを操作できなくし、同期の知らせの更新ボタンと、入力中のメモが消えた知らせ等の「閉じる」は操作できる", async () => {
   fakeSyncStatus.outdated = true;
   await render(NoticesWithSpace);
   typedMemoGoes();
   fakeMemos.justTrashed = "x";
+  await userEvent.click(closeButton);
+  tellNotAttached("a", "「旅行」")("理由。");
   await userEvent.click(closeButton);
   const updateButton = page.getByRole("button", { name: "更新する" });
   await expect.element(updateButton).toBeVisible();

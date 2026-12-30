@@ -29,6 +29,7 @@ export const fakeMemos = $state({
   blurBody: vi.fn(),
   arrivedBody: vi.fn(),
   imageCount: vi.fn(() => 0),
+  addImages: vi.fn<typeof memos.addImages>(() => 0),
   moveToTrash: vi.fn(),
   restore: vi.fn(),
   undoTrash: vi.fn(),

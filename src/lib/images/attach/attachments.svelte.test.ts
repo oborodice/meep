@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
 import { imageFile, nameOf, resizeByName, resized } from "../../../test/images";
-import { Attachments, isResizing } from "./attachments.svelte";
+import { Attachments, isResizing, MAX_FILE_NAME } from "./attachments.svelte";
 import {
   ImageTooLargeError,
   resizeImage,
@@ -222,19 +222,6 @@ describe("縮めている途中に足す", () => {
     await Promise.all([attachments.add([imageFile("x")]), attachments.add([imageFile("a")])]);
     expect(await names(attachments)).toEqual(["a"]);
   });
-
-  it("順番を待つ間に使い終えたら、縮めない", async () => {
-    const { started, finish } = resizeOnDemand();
-    const attachments = new Attachments();
-    const first = attachments.add([imageFile("a")]);
-    const second = attachments.add([imageFile("b")]);
-    await vi.waitFor(() => expect(started()).toBe(1));
-    attachments.dispose();
-    finish(0);
-    await Promise.all([first, second]);
-    expect(started()).toBe(1);
-    expect(attachments.resizing).toBe(false);
-  });
 });
 
 describe(`上限(${MAX_IMAGES}枚)`, () => {
@@ -297,6 +284,37 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
 
 describe("付けられない画像", () => {
   it.each([
+    ["ちょうど上限の長さの名前は、そのまま", "あ".repeat(MAX_FILE_NAME)],
+    [
+      "それより長い名前は、間を「…」にし、終わりの番号と種類を残して",
+      "あ".repeat(MAX_FILE_NAME) + "12.png",
+    ],
+  ])("%s伝える(端末に保存できなかったときも)", async (_, name) => {
+    const shown =
+      name.length > MAX_FILE_NAME ? `${"あ".repeat(MAX_FILE_NAME - 11)}…ああああ12.png` : name;
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments();
+    await attachments.add([imageFile(name), imageFile(name)]);
+    attachments.unsaved(attachments.images);
+    expect(attachments.errors.map((message) => message.split(": ")[0])).toEqual([shown, shown]);
+  });
+
+  it.each([
+    ["2つの符号で1文字の絵文字", "😀"],
+    ["いくつもの絵文字をつないだ家族", "👨‍👩‍👧"],
+    ["濁点が別の符号の文字(Mac のファイルの名前)", "か\u3099"],
+  ])("長い名前を縮めるとき、%sも1文字と数え、途中で切らない", async (_, letter) => {
+    vi.mocked(resizeImage).mockRejectedValue(new UnreadableImageError());
+    const attachments = new Attachments();
+    const [exact, longer] = [MAX_FILE_NAME, MAX_FILE_NAME + 1].map((n) => letter.repeat(n));
+    await attachments.add([imageFile(exact), imageFile(longer)]);
+    expect(attachments.errors.map((message) => message.split(": ")[0])).toEqual([
+      exact,
+      `${letter.repeat(MAX_FILE_NAME - 11)}…${letter.repeat(10)}`,
+    ]);
+  });
+
+  it.each([
     ["読めない画像", new UnreadableImageError(), "対応していない形式か、壊れたファイルです。"],
     [
       "縮めても大きすぎる画像",
@@ -347,18 +365,9 @@ describe("端末に保存できなかった画像", () => {
     attachments.unsaved([a, c]);
     expect(attachments.errors).toEqual([unsaved("a"), unsaved("c")]);
   });
-
-  it("使い終えた後は、伝えない", async () => {
-    const attachments = new Attachments();
-    await attachments.add([imageFile("a")]);
-    const images = attachments.images;
-    attachments.dispose();
-    attachments.unsaved(images);
-    expect(attachments.errors).toEqual([]);
-  });
 });
 
-describe("外す・空にする・使い終える", () => {
+describe("外す・空にする", () => {
   // 作った URL を覚え、片付けた URL を見張る
   function watchUrls() {
     const created: string[] = [];
@@ -406,31 +415,96 @@ describe("外す・空にする・使い終える", () => {
     expect(revoked.mock.calls).toEqual([[created[0]], [created[1]]]);
     expect(attachments.errors).toEqual(["bad: 対応していない形式か、壊れたファイルです。"]);
   });
+});
 
-  it("使い終えると、すべての URL を片付ける", async () => {
-    const { created, revoked } = watchUrls();
-    const attachments = new Attachments();
-    await attachments.add([imageFile("a")]);
-    attachments.dispose();
-    expect(attachments.items).toEqual([]);
-    expect(revoked.mock.calls).toEqual([[created[0]]]);
-  });
+describe("出していた画面が消えた後(カードが消えた・空の書きかけを片付けた)", () => {
+  const tell = vi.fn<(message: string) => void>();
 
-  it("縮めている途中に使い終えたら、縮め終えた画像は足さず、URL も作らない(片付ける人がいないため)", async () => {
-    const { created } = watchUrls();
+  it("縮めている途中の画像も、順番を待つ画像も、縮め終えて溜める(取り出して、メモに付けられるように)", async () => {
     const { started, finish } = resizeOnDemand();
     const attachments = new Attachments();
-    const adding = attachments.add([imageFile("a"), imageFile("b")]);
+    const first = attachments.add([imageFile("a"), imageFile("b")]);
+    const second = attachments.add([imageFile("c")]);
     await vi.waitFor(() => expect(started()).toBe(1));
-    attachments.dispose();
-    finish(0);
-    await adding;
-    expect(attachments.items).toEqual([]);
-    expect(created).toEqual([]);
-    // 残りの画像にも取りかからない
-    expect(started()).toBe(1);
-    expect(attachments.resizing).toBe(false);
+    attachments.leaveScreen(tell);
+    for (const i of [0, 1, 2]) {
+      await vi.waitFor(() => expect(started()).toBe(i + 1));
+      finish(i);
+    }
+    await Promise.all([first, second]);
+    expect(await names(attachments)).toEqual(["a", "b", "c"]);
   });
+
+  it("付けられなかったことは、渡された伝え方で1つずつ伝え、カード・書く欄の知らせには残さない", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments();
+    const adding = attachments.add([imageFile("x"), imageFile("a")]);
+    attachments.leaveScreen(tell);
+    await adding;
+    attachments.unsaved(attachments.take());
+    expect(tell.mock.calls).toEqual([
+      ["x: 対応していない形式か、壊れたファイルです。"],
+      ["a: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。"],
+    ]);
+    expect(attachments.errors).toEqual([]);
+  });
+
+  it("画面が消える前に見せた知らせは、忘れる", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments();
+    await attachments.add([imageFile("x")]);
+    attachments.leaveScreen(tell);
+    expect(attachments.errors).toEqual([]);
+    expect(tell).not.toHaveBeenCalled();
+  });
+
+  it("また画面ができたら、知らせは、その画面に出す", () => {
+    const attachments = new Attachments();
+    expect(attachments.onScreen).toBe(true);
+    attachments.leaveScreen(tell);
+    expect(attachments.onScreen).toBe(false);
+    attachments.enterScreen();
+    expect(attachments.onScreen).toBe(true);
+    attachments.leftOut(1);
+    expect(tell).not.toHaveBeenCalled();
+    expect(attachments.errors).toEqual([overLimit(1)]);
+  });
+
+  it("また画面ができて、メモがまた消えたら(戻してから、また削除した)、もう一度伝える", () => {
+    const attachments = new Attachments();
+    attachments.leaveScreen(tell);
+    attachments.memoGone(true);
+    attachments.enterScreen();
+    attachments.leaveScreen(tell);
+    attachments.memoGone(true);
+    expect(tell).toHaveBeenCalledTimes(2);
+  });
+});
+
+it("今までに来た画像を縮め終えるまで待てる。待ち終えたときは、足した側の処理も済んでいる", async () => {
+  const { started, finish } = resizeOnDemand();
+  const attachments = new Attachments();
+  const done: string[] = [];
+  void attachments.add([imageFile("a")]);
+  void attachments.add([imageFile("b")]).then(() => done.push("足した側"));
+  const settled = attachments.settled().then(() => done.push("待った側"));
+  await vi.waitFor(() => expect(started()).toBe(1));
+  finish(0);
+  await vi.waitFor(() => expect(started()).toBe(2));
+  expect(done).toEqual([]);
+  finish(1);
+  await settled;
+  expect(done).toEqual(["足した側", "待った側"]);
+});
+
+it("付けるメモが、縮めている間に消えたことを、1度だけ伝える", () => {
+  const attachments = new Attachments();
+  attachments.memoGone(true);
+  attachments.memoGone(true);
+  expect(attachments.errors).toEqual(["添付が終わる前に、メモがゴミ箱に移動されました。"]);
+  const deleted = new Attachments();
+  deleted.memoGone(false);
+  expect(deleted.errors).toEqual(["添付が終わる前に、メモが完全に削除されました。"]);
 });
 
 it("縮めている途中の画像があるかは、書く欄とカードの全てを合わせて答える", async () => {

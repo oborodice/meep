@@ -38,41 +38,22 @@
 </script>
 
 <script lang="ts">
-  import XIcon from "@lucide/svelte/icons/x";
   import { onDestroy } from "svelte";
-  import { focusFirst } from "../focus/lost-focus";
-  import { keepFocus } from "../focus/keep-focus";
-  import IconButton from "../ui/IconButton.svelte";
-  import LiveRegion, { NOTICE_WITH_BUTTON } from "../ui/LiveRegion.svelte";
+  import ClosableNotice from "../ui/ClosableNotice.svelte";
+  import LiveRegion from "../ui/LiveRegion.svelte";
 
-  // actionsCovered: 「閉じる」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
+  // actionsCovered: 知らせがサイドバーの裏に隠れているか(その間は、中を Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
   onDestroy(() => (notice = null));
-
-  // キーで押したら、ボタンが消える前に見出しを選ぶ。
-  // マウス・指で押したときは、選んでいる所(ほかのメモの本文等)から離れない(keepFocus)
-  function close(e: MouseEvent) {
-    if (document.activeElement === e.currentTarget) focusFirst();
-    notice = null;
-  }
 </script>
 
 <!-- 画面の下に重ねて出す知らせの1つ(Notices.svelte)。打っている人は、しばらく画面を見ないことがあるため、閉じるまで出しておく。
      打ち続けたキーで押さないよう、「閉じる」は選ばない。打つのをすぐ止められるよう、急ぎで読む -->
 <LiveRegion shown={notice !== null} urgent>
   {#key notice}
-    <div class={NOTICE_WITH_BUTTON}>
-      <span>{notice?.text}</span>
-      <IconButton
-        icon={XIcon}
-        label="閉じる"
-        size="md"
-        class="-my-1 -mr-1"
-        tabindex={actionsCovered ? -1 : undefined}
-        onpointerdown={keepFocus}
-        onclick={close}
-      />
-    </div>
+    <ClosableNotice covered={actionsCovered} onclose={() => (notice = null)}>
+      {notice?.text}
+    </ClosableNotice>
   {/key}
 </LiveRegion>

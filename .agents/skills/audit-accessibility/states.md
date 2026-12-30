@@ -45,4 +45,5 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 - The app is out of date: `failures.answerWith(device, "**/api/app/**", 409)`, then wait six seconds. Do it with the drawer open and while writing too.
 - Updating fails: on a device with `{ serviceWorkers: "allow" }`, `failures.failUpdates(tab)`, then make the app out of date and press 「更新する」.
 - The memo being typed in goes away: with the focus in its text, trash it on another device, or, to have it deleted for good, empty its text there and leave the card. In a category, move it too: nothing in the app does that, so use `app.sendMemos(tab, [{ id, categoryId: null }])`.
+- An image couldn't be attached after its card had gone: attach a photo to a card, trash the memo before the photo is there (hold it back with `tab.evaluate(() => { const make = createImageBitmap; window.createImageBitmap = async (...args) => { await new Promise((done) => setTimeout(done, 5000)); return make(...args); }; })`), and wait. With several unreadable files, too.
 - The device can't save: `failures.failWrites(tab)`, then add a memo. It can't read: `failures.failReads(tab)`, then `tab.reload()`.

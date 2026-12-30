@@ -14,6 +14,9 @@ vi.mock("../images/resize", async (importOriginal) => ({
   resizeImage: vi.fn(),
 }));
 
+// 書きかけを片付けた後の知らせを受け取る
+const tell = vi.fn<(message: string) => void>();
+
 beforeEach(() => {
   // 書き直しを待つ時計を、テストから進める。書いた時刻も、進めた分だけ変わる
   useFakeClock();
@@ -89,7 +92,7 @@ describe("画面を移る", () => {
       expect(draft.blank).toBe(true);
       draft.body = name;
       draft.attachments.restore([{ id: name, ...resized(name) }]);
-      drafts.close(draft);
+      drafts.close(draft, tell);
     }
     expect(drafts.open("c2").blank).toBe(true);
     expect(drafts.open(null).body).toBe("全て");
@@ -101,7 +104,7 @@ describe("画面を移る", () => {
   it("空なら捨てる(捨てた後に変わっても、残さない)", async () => {
     const tab = await openTab();
     const draft = tab.drafts.open(null);
-    tab.drafts.close(draft);
+    tab.drafts.close(draft, tell);
     draft.body = "捨てた後";
     await idle();
     expect(tab.drafts.open(null).body).toBe("");
@@ -115,9 +118,9 @@ describe("画面を移る", () => {
     const draft = drafts.open(null);
     void draft.attachments.add([imageFile("a")]);
     await idle();
-    drafts.close(draft);
+    drafts.close(draft, tell);
     expect(drafts.open(null)).toBe(draft);
-    drafts.close(draft);
+    drafts.close(draft, tell);
     resizing.resolve(resized("a"));
     await idle();
     expect(await Promise.all(draft.attachments.images.map(nameOf))).toEqual(["a"]);
@@ -133,12 +136,21 @@ it("ほかの画面にいる間に画像を縮められなければ、戻った�
   const draft = drafts.open(null);
   void draft.attachments.add([imageFile("a")]);
   await idle();
-  drafts.close(draft);
+  drafts.close(draft, tell);
   resizing.reject(new Error("broken"));
   await idle();
   expect(drafts.open(null).attachments.errors).toHaveLength(1);
-  drafts.close(draft);
+  drafts.close(draft, tell);
   expect(drafts.open(null).attachments.errors).toEqual([]);
+});
+
+it("追加してすぐ画面を移り、書きかけを片付けた後に、画像を端末に保存できなかったと分かったら、そう伝える", async () => {
+  const { drafts } = await openTab();
+  const draft = drafts.open(null);
+  const image = resized("a");
+  drafts.close(draft, tell);
+  draft.attachments.unsaved([image]);
+  expect(tell).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("端末に保存できなかった"));
 });
 
 describe("読み込み直す・落ちる", () => {
@@ -164,7 +176,7 @@ describe("読み込み直す・落ちる", () => {
     expect(images[0]).toMatchObject({ width: 30, height: 20, type: "image/webp" });
     expect(await images[0].thumb.text()).toBe("a-thumb");
     // 引き取った後は、このタブのものとして、画面を移っても残る
-    drafts.close(claimed);
+    drafts.close(claimed, tell);
     expect(drafts.open("c1")).toBe(claimed);
   });
 
@@ -491,7 +503,7 @@ describe("カテゴリが消えたとき", () => {
     expect((await tab.getDrafts()).map(({ categoryId }) => categoryId)).toEqual([null, null]);
     expect(await storedBodies(tab)).toEqual(["全てのメモ", "買い物の続き"].toSorted());
     drafts.added(moved);
-    drafts.close(moved);
+    drafts.close(moved, tell);
     expect(drafts.open(null).body).toBe("全てのメモ");
   });
 

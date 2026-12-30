@@ -1,6 +1,7 @@
 <script lang="ts">
   import SyncStatus from "../sync/SyncStatus.svelte";
   import { syncStatus } from "../sync/sync-status.svelte";
+  import NotAttached from "../images/attach/NotAttached.svelte";
   import TypedMemoGone from "../memos/TypedMemoGone.svelte";
   import UndoTrash from "../memos/UndoTrash.svelte";
   import Announcer from "../ui/Announcer.svelte";
@@ -10,7 +11,7 @@
   // 広げ、消えても狭めない。狭めるとページが短くなり、一番下まで動かしていたときに、
   // ブラウザがスクロールの位置を詰めて、一覧が勝手に下へずれるため。一覧の最後に空きが残るだけで、困らない
   // actionsCovered: 知らせのボタンがサイドバーの裏に隠れているか(狭い画面で、引き出している間)。
-  // その間は、ボタンを Tab で選べなくする(tabindex="-1")。inert にはしない。読み上げの囲みの中で、
+  // その間は、ボタンと、長くて中を動かせる文言(ClosableNotice.svelte)を Tab で選べなくする(tabindex="-1")。inert にはしない。読み上げの囲みの中で、
   // ボタンが読み上げの対象から出入りすると、引き出すたびに知らせ全体を読み直すことがあるため)
   let {
     space = $bindable(0),
@@ -24,10 +25,10 @@
   }
 </script>
 
-<!-- 知らせ(同期の知らせ・入力中のメモが消えた知らせ・ゴミ箱の取り消し・画面にも出す操作の結果)は、画面の下に重ねて出す。一覧の流れの中に出すと、
+<!-- 知らせ(同期の知らせ・入力中のメモが消えた知らせ・画像を添付できなかった知らせ・ゴミ箱の取り消し・画面にも出す操作の結果)は、画面の下に重ねて出す。一覧の流れの中に出すと、
      出し入れのたびに書く欄や一覧が上下にずれ、押そうとした所が動くため(同期の知らせは、利用者が何もしなくても出入りする)。
      同時に出たときは縦に、書いた順に積み、取り消し(押したばかりの操作の知らせ)を一番下にする。操作の結果だけは、一番上に積む(Announcer.svelte)。
-     画面が古い間は、書く欄・カードと同じく、取り消しも操作できなくする(同期の知らせの更新ボタンと、入力中のメモが消えた知らせの「閉じる」は押せる)。
+     画面が古い間は、書く欄・カードと同じく、取り消しも操作できなくする(同期の知らせの更新ボタンと、入力中のメモが消えた知らせ等の「閉じる」は押せる)。
      位置と幅は、AppShell.svelte が中身に合わせて置く囲みを基準にする。カードと真ん中がそろい、
      広い画面で横に並べたサイドバーにも掛からない。
      狭い画面では、引き出したサイドバーより後ろに出す(サイドバーの下の項目を隠さないように)。
@@ -40,6 +41,7 @@
 >
   <SyncStatus {actionsCovered} />
   <TypedMemoGone {actionsCovered} />
+  <NotAttached {actionsCovered} />
   <div class="contents" inert={syncStatus.outdated}>
     <UndoTrash {actionsCovered} />
   </div>

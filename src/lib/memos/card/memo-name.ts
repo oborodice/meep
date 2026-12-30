@@ -5,7 +5,7 @@ export const MEMO_NAME_LENGTH = 20;
 export const LONG_MEMO_NAME_LENGTH = 60;
 
 // 見て1文字に見えるものを1文字と数える(絵文字の中には、国旗・家族等、いくつもの文字を組み合わせて1つに見えるものがあるため)。
-// 本文の取り消し(edit-history.svelte.ts)でも使う
+// 本文の取り消し(edit-history.svelte.ts)と、画像のファイルの名前を縮めるとき(attachments.svelte.ts)にも使う
 export const letters = new Intl.Segmenter(LOCALE, { granularity: "grapheme" });
 
 // 文字の途中では切らない。長い行(本文は10万文字まで)を終わりまで数えないよう、超えたと分かった所でやめる
@@ -19,7 +19,7 @@ function shorten(line: string, maxLength: number): string {
 }
 
 // どのメモかを伝える名前。カードのボタンの読み上げの名前(どのカードも同じ「削除」では、ボタンをたどっても見分けられないため)と、
-// 画面にも出る文(ゴミ箱に入れた知らせ・ゴミ箱から戻した知らせ・完全に削除する前の確かめ)に入れる。
+// 画面にも出る文(ゴミ箱に入れた知らせ・ゴミ箱から戻した知らせ・完全に削除する前の確かめ・画像を添付できなかった知らせ)に入れる。
 // 空でない最初の行を「」で囲む。長い行は maxLength 文字で切って「…」を付ける。
 // 本文が空なら「空のメモ」、画像があれば「画像だけのメモ」(空ではないため。shared/memo.ts の isEmptyMemo)。
 // 引数の型に Memo を使わないのは、監査の道具(.agents/skills/audit/scripts/app.ts)も Node.js で読み込むため

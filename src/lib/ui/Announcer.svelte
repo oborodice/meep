@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { ShownFor } from "../shown-for.svelte";
 
-  // 操作の結果(メモの追加・復元・完全に削除・空のメモの削除・カテゴリの追加と名前の変更・削除・画像の削除・本文の取り消しとやり直し・画像を拡大表示できなかったこと)を、読み上げに伝える。
+  // 操作の結果(メモの追加・復元・完全に削除・空のメモの削除・カテゴリの追加と名前の変更・削除・画像の削除・カードが消えた後の画像の添付・本文の取り消しとやり直し・画像を拡大表示できなかったこと)を、読み上げに伝える。
   // 見て分かる操作がほとんどのため、ふだんは見せない。見ても分からない結果(戻したメモの行き先等)は、onScreen で、
   // 画面の下の知らせとしても出す(読み上げの囲みは同じため、2度は読まれない)。
   // 押したボタンが消える操作もあり、消える所の中に囲みを置くと、囲みごと消えて読まれないため、
@@ -13,7 +13,13 @@
   let onScreen = $state(false);
   const shown = new ShownFor();
 
-  export function announce(message: string, options: { onScreen?: boolean } = {}): void {
+  // background: 今した操作の結果ではないこと(待っていた画像の添付が終わった等)。画面に出している知らせがあれば、それを残して、伝えない
+  // (画面にも出すのは、ほかに分かる所のない結果で、途中で消すと分からなくなるため)
+  export function announce(
+    message: string,
+    options: { onScreen?: boolean; background?: boolean } = {},
+  ): void {
+    if (options.background && shown.shown && onScreen) return;
     text = message;
     onScreen = options.onScreen ?? false;
     count++;

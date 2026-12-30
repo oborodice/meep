@@ -1,5 +1,6 @@
 import type { DraftImage } from "#shared/db";
 import { MAX_IMAGES } from "#shared/image";
+import { letters } from "../../memos/card/memo-name";
 import {
   ImageTooLargeError,
   resizeImage,
@@ -16,8 +17,8 @@ export function isResizing(): boolean {
   return resizingCalls > 0;
 }
 
-// メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書きかけ・カード1つごとに1つ作る。
-// サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。使い終えたら(空の書きかけを片付けるとき・カードが消えるとき)、dispose を呼ぶ
+// メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書きかけ1つごとに1つ作る。カードの分は、同じメモのカードで共有する(card-attachments.ts)。
+// サムネイルの URL は、外したとき・空にしたとき・取り出したときに片付ける。出していた画面が消えたら(空の書きかけを片付けるとき・カードが消えるとき)、leaveScreen を呼ぶ
 export class Attachments {
   // もうメモに付いている枚数(カードで付け足すとき)。上限の枚数は、これと合わせて数える
   #attached: () => number;
@@ -34,8 +35,9 @@ export class Attachments {
   // 縮めた画像の元のファイルの名前(付けた後に、端末に保存できなかったと伝えるときに使う)。
   // 大きい画像で引く(溜めた画像は $state が包んだ別の物になり、その物では引けないため)
   #names = new WeakMap<Blob, string>();
-  // 使い終えたか。縮めている途中に使い終えたら、縮め終えた画像は足さずに捨てる(URL を作ると、片付ける人がいないため)
-  #disposed = false;
+  // 知らせを出していた画面が消えた後の、知らせの出し方
+  #tellElsewhere: ((message: string) => void) | undefined;
+  #memoGoneTold = false;
 
   constructor(attached: () => number = () => 0) {
     this.#attached = attached;
@@ -95,18 +97,16 @@ export class Attachments {
   }
 
   async #resize(files: readonly File[]): Promise<void> {
-    if (this.#disposed) return;
     const room = this.#room();
     this.leftOut(files.length - room);
     for (const file of files.slice(0, room)) {
       try {
         const image = await resizeImage(file);
-        if (this.#disposed) return;
-        this.#names.set(image.large, file.name);
+        this.#names.set(image.large, shownFileName(file.name));
         this.#push(crypto.randomUUID(), image);
         this.#added += 1;
       } catch (error) {
-        this.#errors.push(errorMessage(file, error));
+        this.#tell(errorMessage(file, error));
       }
     }
   }
@@ -137,16 +137,22 @@ export class Attachments {
   // 取り出した後に分かった分(縮めている間に、ほかの端末で画像が付いた等)は、メモに付けた側が呼ぶ
   leftOut(count: number): void {
     if (count <= 0) return;
-    this.#errors.push(
+    this.#tell(
       `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${count}枚は添付できませんでした。`,
     );
   }
 
+  // 取り出した画像を付けるメモが、縮めている間に、ゴミ箱に入れられた(trashed)・消されたことを伝える(続けて来た画像があっても、1度だけ)
+  memoGone(trashed: boolean): void {
+    if (this.#memoGoneTold) return;
+    this.#memoGoneTold = true;
+    this.#tell(`添付が終わる前に、メモが${trashed ? "ゴミ箱に移動" : "完全に削除"}されました。`);
+  }
+
   // 取り出した画像のうち、端末に保存できずメモに付かなかったものを伝える(memos の onUnsaved。分かるのは取り出した・空にした後)
   unsaved = (images: readonly ResizedImage[]): void => {
-    if (this.#disposed) return;
     for (const image of images)
-      this.#errors.push(
+      this.#tell(
         `${this.#names.get(image.large) ?? "画像"}: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。`,
       );
   };
@@ -157,18 +163,65 @@ export class Attachments {
     this.#errors = [];
   }
 
-  // 使い終えた(空の書きかけを片付けるとき・カードが消えるとき)。付けた画像を片付け、縮めている途中の画像も足さない
-  dispose(): void {
-    this.#disposed = true;
-    this.clear();
+  // 出していた画面が消えた(空の書きかけを片付けるとき・カードが消えるとき)。もう見せた知らせは忘れ、この後の知らせは tell で伝える
+  // (NotAttached.svelte の tellNotAttached。ここで直に使わないのは、部品を読み込めない Node.js のテストでも、書きかけを動かすため)。
+  // 縮めている途中の画像は、縮め終えて溜める(取り出すのは、呼ぶ側)
+  leaveScreen(tell: (message: string) => void): void {
+    this.#tellElsewhere = tell;
+    this.#errors = [];
+  }
+
+  // 出す画面が、またできた(縮めている間に戻って、同じメモの新しいカードが出た。card-attachments.ts)。この後の知らせは、また errors に出す。
+  // 縮めていないなら、もう見せた知らせは忘れる(前のカードより先に新しいカードができる画面の替わり方では、leaveScreen が呼ばれないため)
+  enterScreen(): void {
+    if (!this.#resizing) this.#errors = [];
+    this.#tellElsewhere = undefined;
+    this.#memoGoneTold = false;
+  }
+
+  // 出している知らせを、tell に移す(出している画面が、見る間もなく消えるとき)
+  moveErrors(tell: (message: string) => void): void {
+    for (const message of this.#errors) tell(message);
+    this.#errors = [];
+  }
+
+  // 出している画面があるか
+  get onScreen(): boolean {
+    return this.#tellElsewhere === undefined;
+  }
+
+  // 今までに来た画像を縮め終えるまで待つ(add の呼び出し側の処理も済んでいる)
+  settled(): Promise<void> {
+    return this.#last;
+  }
+
+  // 付けられなかったことを知らせる
+  #tell(message: string): void {
+    if (this.#tellElsewhere) this.#tellElsewhere(message);
+    else this.#errors.push(message);
   }
 }
 
+// 知らせに出すファイルの名前の長さ。画面を撮った画像等のふつうの名前は、そのまま収まる。
+// 長いままだと、狭い画面で、知らせ(NotAttached.svelte)が収まらず、中を動かさないと読めない(ClosableNotice.svelte)
+export const MAX_FILE_NAME = 40;
+const FILE_NAME_END = 10;
+
+// 長い名前は、間を「…」にする(終わりの番号と種類で、見分けられるように)
+function shownFileName(name: string): string {
+  // 見て1文字に見えるものの途中では切らない(Mac のファイルの名前は、「が」等が2つの符号に分かれている)
+  const all = Array.from(letters.segment(name), ({ segment }) => segment);
+  if (all.length <= MAX_FILE_NAME) return name;
+  const start = all.slice(0, MAX_FILE_NAME - FILE_NAME_END - 1);
+  return [...start, "…", ...all.slice(-FILE_NAME_END)].join("");
+}
+
 function errorMessage(file: File, error: unknown): string {
+  const name = shownFileName(file.name);
   if (error instanceof UnreadableImageError)
-    return `${file.name}: 対応していない形式か、壊れたファイルです。`;
+    return `${name}: 対応していない形式か、壊れたファイルです。`;
   if (error instanceof ImageTooLargeError)
-    return `${file.name}: ファイルサイズが上限を超えるため、添付できません。`;
+    return `${name}: ファイルサイズが上限を超えるため、添付できません。`;
   console.error(error);
-  return `${file.name}: 添付できませんでした。`;
+  return `${name}: 添付できませんでした。`;
 }

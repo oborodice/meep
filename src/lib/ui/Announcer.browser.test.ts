@@ -40,6 +40,28 @@ it("onScreen なら、同じ囲みのまま、見える知らせとしても出�
   expect(isVisuallyHidden(element)).toBe(true);
 });
 
+it("今した操作の結果ではないこと(background)は、画面に出している知らせを消してまでは伝えない", async () => {
+  await render(Announcer);
+  announce("メモを戻しました。", { onScreen: true });
+  announce("画像を1枚添付しました。", { background: true });
+  await expect.element(page.getByText("メモを戻しました。")).toBeVisible();
+  await expect.element(region).toHaveTextContent("メモを戻しました。");
+  // 読み上げだけに伝えているものには、ふつうに替わる
+  announce("画像を削除しました。");
+  announce("画像を1枚添付しました。", { background: true });
+  await expect.element(region).toHaveTextContent("画像を1枚添付しました。");
+});
+
+it("今した操作の結果ではないこと(background)も、画面に出していた知らせが消えた後なら伝える", async () => {
+  await render(Announcer);
+  useFakeTimeouts();
+  announce("メモを戻しました。", { onScreen: true });
+  vi.advanceTimersByTime(NOTICE_SHOWN_MS);
+  announce("画像を1枚添付しました。", { background: true });
+  await tick();
+  expect(region.element().textContent!.trim()).toBe("画像を1枚添付しました。");
+});
+
 it("画面にも出す文は、空白のない長い名前が入っていても、狭い画面で知らせからはみ出さない", async () => {
   const { container } = await render(Announcer);
   container.style.width = "240px";

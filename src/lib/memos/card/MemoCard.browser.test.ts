@@ -15,13 +15,14 @@ import { pressArea } from "../../../test/press-area";
 import { emulateMedia } from "../../../test/chromium";
 import { DEFAULT_SIZE, NARROWEST_WIDE, WIDEST_NARROW, setViewport } from "../../../test/viewport";
 import { paste } from "../../../test/paste";
+import { pickFiles } from "../../../test/pick-files";
 import { drag, dropFiles, dropOutlined } from "../../../test/drop";
 import MemoCard from "./MemoCard.svelte";
-import Announcer from "../../ui/Announcer.svelte";
+import Announcer, { announce } from "../../ui/Announcer.svelte";
 import { expectAnnounced } from "../../../test/announced";
 import { loadImage } from "../../images/load";
 import { formatMemoTime } from "./memo-time";
-import { memos } from "../memos.svelte";
+import { memos as realMemos } from "../memos.svelte";
 import { syncStatus } from "../../sync/sync-status.svelte";
 import { focusCardRow, rememberNeighbor } from "../card-list-focus";
 import { queuedDone, quietPeriod } from "../../../test/wait";
@@ -36,6 +37,8 @@ import { emulateTouchScreen, fakeTouchPointer, touchSize } from "../../../test/t
 // メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
 vi.mock("../memos.svelte", () => ({
   memos: {
+    list: [],
+    trashed: [],
     updateBody: vi.fn(),
     moveToTrash: vi.fn(),
     deleteForever: vi.fn(),
@@ -79,7 +82,37 @@ vi.mock("../../sync/sync-status.svelte", () => ({
   syncStatus: { isWaiting: vi.fn(() => false) },
 }));
 
+// 今のメモ(ゴミ箱の外)。カードが消えた後にも変わるため、テストの中から変える
+const memos = realMemos as Omit<typeof realMemos, "list" | "trashed"> & {
+  list: Memo[];
+  trashed: Memo[];
+};
+
+// 読み上げに伝えること。本物のまま、何を伝えたかも確かめる
+vi.mock("../../ui/Announcer.svelte", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../ui/Announcer.svelte")>();
+  return { ...original, announce: vi.fn(original.announce) };
+});
+
+// カードが消えた後に、画像を付けられなかったことの伝え方(知らせの出し方は、NotAttached のテストで確かめている)
+const told = vi.hoisted(() => vi.fn<(id: string, target: string, message: string) => void>());
+vi.mock(
+  "../../images/attach/NotAttached.svelte",
+  () =>
+    ({
+      tellNotAttached: (id, target) => (message) => told(id, target, message),
+    }) satisfies Partial<typeof import("../../images/attach/NotAttached.svelte")>,
+);
+
 const ID = "00000000-0000-4000-8000-000000000001";
+
+// 縮め終えるのを待たせる画像。テストの終わりには必ず終える
+// (付け足す画像は、同じメモのカードで共有する。待たせたまま落ちると、後のテストのカードまで、縮めている途中のままになるため)
+function heldImage() {
+  const held = Promise.withResolvers<ResizedImage>();
+  onTestFinished(() => held.resolve(resized("held")));
+  return held;
+}
 // 折りたたむのは、10行を超えたとき
 const ELEVEN_LINES = lines(11);
 
@@ -107,13 +140,25 @@ function closePage() {
 // 返す changeTo は、ほかの端末やタブで本文が変わったときの代わり
 async function shown(body: string, overrides: Partial<Memo> = {}) {
   let memo: Memo = makeMemo(ID, body, overrides);
+  memos.list = [memo];
+  memos.trashed = [];
   const rendered = await render(MemoCard, { memo });
   const change = (patch: Partial<Memo>) => {
     memo = { ...memo, ...patch };
+    memos.list = [memo];
     return rendered.rerender({ memo });
   };
   const changeTo = (next: string) => change({ body: next });
   vi.mocked(memos.updateBody).mockImplementation((_, body) => void changeTo(body));
+  vi.mocked(memos.deleteForever).mockImplementation((id) => {
+    memos.list = memos.list.filter((item) => item.id !== id);
+  });
+  // 付けた画像は、一覧のメモにはすぐ付く(カードには、change で渡し直す)
+  vi.mocked(memos.addImages).mockImplementation((_, images) => {
+    const added = images.map((_, i) => memoImage(`added${i}`));
+    memos.list = memos.list.map((item) => ({ ...item, images: [...item.images, ...added] }));
+    return 0;
+  });
   vi.mocked(memos.imageCount).mockImplementation(() => memo.images.length);
   vi.mocked(memos.removeImage).mockImplementation(
     (_, imageId) => void change({ images: memo.images.filter(({ id }) => id !== imageId) }),
@@ -412,7 +457,7 @@ describe("画像を付ける・外す", () => {
   });
 
   it("選んでいないカードに落としても、縮めていることを読み上げる(読み上げの囲みは、画像を添付のボタンと一緒に出さず、前から置いておく)", async () => {
-    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     await shown("本文");
     await expect.element(attachButton).not.toBeInTheDocument();
@@ -507,6 +552,19 @@ describe("画像を付ける・外す", () => {
       expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
     });
 
+    it("離れた後に消すときは、付けられなかった訳を、カードが消えた後にも残る知らせで伝える", async () => {
+      const { emptied } = await attachToEmpty();
+      await leave();
+      const [, images, onUnsaved] = vi.mocked(memos.addImages).mock.lastCall!;
+      onUnsaved!(images);
+      await emptied();
+      expect(told).toHaveBeenCalledExactlyOnceWith(
+        ID,
+        "空のメモ",
+        expect.stringContaining("端末に保存できなかったため"),
+      );
+    });
+
     it("離れた後に消したときも、読み上げに伝える", async () => {
       await render(Announcer);
       const { emptied } = await attachToEmpty();
@@ -522,15 +580,41 @@ describe("画像を付ける・外す", () => {
       expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
     });
 
+    it("アプリがカードを止めて(inert)、選択をほかへ移していても、離れたのではないため、消さない", async () => {
+      const { emptied } = await attachToEmpty();
+      const place = page.getByRole("article").element().parentElement!;
+      const outside = focusStandIn();
+      textarea().focus();
+      place.inert = true;
+      outside.focus();
+      await queuedDone();
+      await emptied();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+      place.inert = false;
+    });
+
     it("ほかの画像を縮めている途中なら、縮め終えてから確かめる(消すと、縮め終えた画像を黙って捨てるため)", async () => {
       const { emptied } = await attachToEmpty();
-      const { promise, reject } = Promise.withResolvers<ResizedImage>();
+      const { promise, reject } = heldImage();
       vi.mocked(resizeImage).mockReturnValueOnce(promise);
       await userEvent.upload(fileInput, [imageFile("b.heic")]);
       await leave();
       await emptied();
       expect(memos.deleteForever).not.toHaveBeenCalled();
 
+      reject(new UnreadableImageError());
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("離れた後に落としたほかの画像を縮めている途中でも、縮め終えてから確かめる", async () => {
+      const { emptied } = await attachToEmpty();
+      await leave();
+      const { promise, reject } = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(promise);
+      dropFiles(page.getByRole("article").element(), [imageFile("b.heic")]);
+      await expect.poll(() => resizeImage).toHaveBeenCalledTimes(2);
+      await emptied();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
       reject(new UnreadableImageError());
       await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
     });
@@ -544,6 +628,30 @@ describe("画像を付ける・外す", () => {
       expect(memos.deleteForever).not.toHaveBeenCalled();
       await emptied();
       expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("画面が替わって消えた後、元の画面に戻っていても、消す", async () => {
+      allowFocusLoss();
+      const { emptied, unmount } = await attachToEmpty();
+      const before = fakeRoute.current;
+      fakeRoute.current = TRASH;
+      unmount();
+      await queuedDone();
+      fakeRoute.current = before;
+      await emptied();
+      expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("画面が替わって消えた後、戻って、同じメモの新しいカードを選んでいれば、消さない", async () => {
+      allowFocusLoss();
+      const { emptied, unmount } = await attachToEmpty();
+      fakeRoute.current = TRASH;
+      unmount();
+      await queuedDone();
+      await shown("");
+      await userEvent.click(input);
+      await emptied();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
     });
 
     it("画面が替わらずに消えた後なら(ゴミ箱に入れた等)、消さない", async () => {
@@ -596,7 +704,7 @@ describe("画像を付ける・外す", () => {
   });
 
   it("縮めている途中は、カードから離れても縮めていると出し、使っていることにしたまま。縮め終えたら付け足して、表示を消す", async () => {
-    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     const release = vi.fn();
     vi.mocked(memos.useCard).mockReturnValue(release);
@@ -621,7 +729,7 @@ describe("画像を付ける・外す", () => {
   });
 
   it("キーボードで「画像を添付」を押して選んでも、縮めている間に離れた扱いにしない(本文が空でも消さずに、付け足す)", async () => {
-    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     await shown("");
     await userEvent.click(input);
@@ -638,7 +746,7 @@ describe("画像を付ける・外す", () => {
   });
 
   it("本文が空で、縮めている途中に離れても、消さずに付け足す(消すと、縮め終えた画像を黙って捨てるため)", async () => {
-    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
+    const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     await shown("");
     await userEvent.click(input);
@@ -653,7 +761,7 @@ describe("画像を付ける・外す", () => {
   });
 
   it("縮めている途中に離れ、縮められずに空のままなら、縮め終えたときに消す", async () => {
-    const { promise, reject } = Promise.withResolvers<ResizedImage>();
+    const { promise, reject } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     await shown("");
     await userEvent.click(input);
@@ -663,10 +771,31 @@ describe("画像を付ける・外す", () => {
 
     reject(new UnreadableImageError());
     await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    // カードに出す間もなく消えるため、消えた後にも残る知らせで伝える。画面に出している知らせは消さない
+    expect(told).toHaveBeenCalledExactlyOnceWith(
+      ID,
+      "空のメモ",
+      expect.stringContaining("a.heic: 対応していない形式"),
+    );
+    expect(announce).toHaveBeenCalledExactlyOnceWith("空のメモを削除しました。", {
+      background: true,
+    });
+  });
+
+  it("もう見せた知らせは、空にして離れたときに、カードが消えても繰り返さない", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    await shown("本文");
+    await userEvent.click(input);
+    await userEvent.upload(fileInput, [imageFile("a.heic")]);
+    await expect.element(imageErrors).toBeInTheDocument();
+    await userEvent.fill(input, "");
+    await leave();
+    expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(told).not.toHaveBeenCalled();
   });
 
   it("縮めている途中に離れても、縮め終える前にカードに戻っていれば、空でも消さない", async () => {
-    const { promise, reject } = Promise.withResolvers<ResizedImage>();
+    const { promise, reject } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     await shown("");
     await userEvent.click(input);
@@ -695,19 +824,262 @@ describe("画像を付ける・外す", () => {
     expect(memos.addImages).not.toHaveBeenCalled();
   });
 
-  it("縮めている途中にカードが消えたら、縮め終えても付けない", async () => {
-    // 選んでいる本文ごと消すため
-    allowFocusLoss();
-    const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
-    vi.mocked(resizeImage).mockReturnValueOnce(promise);
-    const { unmount } = await shown("本文");
-    await userEvent.click(input);
-    await userEvent.upload(fileInput, [imageFile("a")]);
-    await expect.poll(() => resizeImage).toHaveBeenCalledOnce();
-    unmount();
-    finish(resized("a"));
-    await quietPeriod();
-    expect(memos.addImages).not.toHaveBeenCalled();
+  describe("縮めている途中にカードが消えたとき", () => {
+    beforeEach(() => {
+      resetRoute();
+      // 選んでいる本文ごと消すため
+      allowFocusLoss();
+    });
+
+    // カードを選んで画像を選び、縮めている途中にする。返すのは、カードを消し、縮め終える・縮められないことにする関数
+    async function resizing(body: string) {
+      const { promise, resolve, reject } = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(promise);
+      const { unmount } = await shown(body);
+      await userEvent.click(input);
+      await userEvent.upload(fileInput, [imageFile("a")]);
+      await expect.poll(() => resizeImage).toHaveBeenCalledOnce();
+      return {
+        async leaveTo(route = fakeRoute.current) {
+          fakeRoute.current = route;
+          unmount();
+          await queuedDone();
+        },
+        finish: () => resolve(resized("a")),
+        fail: () => reject(new UnreadableImageError()),
+      };
+    }
+
+    it("メモがゴミ箱の外にあれば、縮め終えたら付ける(ほかの画面へ移った・ゴミ箱に入れてから戻した等)", async () => {
+      const { leaveTo, finish } = await resizing("本文");
+      await leaveTo(TRASH);
+      finish();
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      expect(vi.mocked(memos.addImages).mock.lastCall![0]).toBe(ID);
+      expect(await addedNames()).toEqual(["a"]);
+      expect(told).not.toHaveBeenCalled();
+      // カードの読み上げの囲みは、もうない
+      expect(announce).toHaveBeenCalledExactlyOnceWith("画像を1枚添付しました。", {
+        background: true,
+      });
+    });
+
+    it("1枚も付けられなければ(縮めている間に、ほかで上限の枚数まで付いた)、付けたとは伝えず、付けられなかったと伝える", async () => {
+      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      const { leaveTo, finish } = await resizing("本文");
+      await leaveTo(TRASH);
+      finish();
+      await expect.poll(() => told).toHaveBeenCalledOnce();
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("メモが完全に削除されていれば、付けずに、そう伝える", async () => {
+      const { leaveTo, finish } = await resizing("本文");
+      memos.list = [];
+      await leaveTo();
+      finish();
+      // 知らせの文は attachments のテストで確かめている
+      await expect
+        .poll(() => told)
+        .toHaveBeenCalledExactlyOnceWith(ID, "「本文」", expect.stringContaining("完全に削除"));
+      expect(memos.addImages).not.toHaveBeenCalled();
+    });
+
+    it("一部だけ付けられたら、付けたことも、付けられなかったことも伝える", async () => {
+      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      const { unmount } = await shown("本文");
+      paste(textarea(), [imageFile("a"), imageFile("b")]);
+      unmount();
+      await expect.poll(() => announce).toHaveBeenCalledOnce();
+      expect(vi.mocked(announce).mock.lastCall![0]).toBe("画像を1枚添付しました。");
+      expect(told).toHaveBeenCalledOnce();
+    });
+
+    it("本文を空にして画面を移っても、画像が付くまでメモを消さない", async () => {
+      const { leaveTo, finish } = await resizing("");
+      await leaveTo(TRASH);
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+      finish();
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
+
+    it("本文を空にしてカードから離れた後に画面を移り、縮められなければ、空のメモを消す", async () => {
+      const { leaveTo, fail } = await resizing("");
+      await leave();
+      await leaveTo(TRASH);
+      fail();
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("本文を空にして、選んだまま画面を移り、縮められなければ、空のメモを消す", async () => {
+      const { leaveTo, fail } = await resizing("");
+      await leaveTo(TRASH);
+      fail();
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("本文を空にして離れた後に、画面が替わらずにカードが消え(描画する件数から押し出された等)、縮められなければ、空のメモを消す", async () => {
+      const { leaveTo, fail } = await resizing("");
+      await leave();
+      await leaveTo();
+      fail();
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+
+    it("メモがゴミ箱に入ったままなら、そう伝える(戻して、付け直せるように)", async () => {
+      const { leaveTo, finish } = await resizing("本文");
+      memos.trashed = memos.list;
+      memos.list = [];
+      await leaveTo();
+      finish();
+      await expect
+        .poll(() => told)
+        .toHaveBeenCalledExactlyOnceWith(ID, "「本文」", expect.stringContaining("ゴミ箱"));
+    });
+
+    it("本文を空にして離れた後にゴミ箱に入れ、縮められなくても、ゴミ箱のメモは消さない", async () => {
+      const { leaveTo, fail } = await resizing("");
+      await leave();
+      memos.trashed = memos.list;
+      memos.list = [];
+      await leaveTo();
+      fail();
+      await expect.poll(() => told).toHaveBeenCalledOnce();
+      await quietPeriod();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["本文を書いて", makeMemo(ID, "書いた本文")],
+      ["ほかで画像が付いて", makeMemo(ID, "", { images: [memoImage("i1")] })],
+    ])(
+      "縮められなくても、その間に%sいれば、消さない(前のカードに渡された、空のメモでは確かめない)",
+      async (_, now) => {
+        const { leaveTo, fail } = await resizing("");
+        await leaveTo(TRASH);
+        memos.list = [now];
+        fail();
+        await expect.poll(() => told).toHaveBeenCalledOnce();
+        await quietPeriod();
+        expect(memos.deleteForever).not.toHaveBeenCalled();
+      },
+    );
+
+    describe("戻って、同じメモの新しいカードが出ているとき", () => {
+      async function back() {
+        const { leaveTo, finish, fail } = await resizing("");
+        await leaveTo(TRASH);
+        return { ...(await shown("")), finish, fail };
+      }
+
+      it("新しいカードにも、縮めていると出し、縮め終えたら付ける。読み上げは、新しいカードに任せる", async () => {
+        const { finish } = await back();
+        await expect.element(attachButton).toHaveAttribute("aria-busy", "true");
+        finish();
+        await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+        await expect.element(attachButton).not.toBeInTheDocument();
+        expect(announce).not.toHaveBeenCalled();
+      });
+
+      it("空のまま離れても、縮め終えるまで消さない(縮め終えた画像を、付けるメモがなくならないように)", async () => {
+        const { finish } = await back();
+        await userEvent.click(input);
+        await leave();
+        expect(memos.deleteForever).not.toHaveBeenCalled();
+        finish();
+        await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+        await quietPeriod();
+        expect(memos.deleteForever).not.toHaveBeenCalled();
+      });
+
+      it("新しいカードで選んだ画像を縮めている間は、前の画像を縮められなくても消さない", async () => {
+        const { fail } = await back();
+        const second = heldImage();
+        vi.mocked(resizeImage).mockReturnValueOnce(second.promise);
+        paste(textarea(), [imageFile("b")]);
+        await userEvent.click(input);
+        await leave();
+        fail();
+        await expect.poll(() => resizeImage).toHaveBeenCalledTimes(2);
+        await quietPeriod();
+        expect(memos.deleteForever).not.toHaveBeenCalled();
+        second.resolve(resized("b"));
+        await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+        expect(await addedNames()).toEqual(["b"]);
+      });
+
+      it("縮められなければ、新しいカードに出し、選んでいれば空でも消さない(離れたときに消す)", async () => {
+        const { fail } = await back();
+        await userEvent.click(input);
+        fail();
+        await expect.element(imageErrors).toBeInTheDocument();
+        await quietPeriod();
+        expect(told).not.toHaveBeenCalled();
+        expect(memos.deleteForever).not.toHaveBeenCalled();
+        await leave();
+        expect(memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+      });
+    });
+
+    it("ほかのメモのカードを選んでいても、縮められなければ、空のメモを消す", async () => {
+      const { leaveTo, fail } = await resizing("");
+      await leaveTo(TRASH);
+      const empty = memos.list;
+      const other = makeMemo("00000000-0000-4000-8000-000000000002", "ほか");
+      await render(MemoCard, { memo: other });
+      await userEvent.click(input);
+      memos.list = [...empty, other];
+      fail();
+      await expect.poll(() => memos.deleteForever).toHaveBeenCalledExactlyOnceWith(ID);
+    });
+  });
+
+  describe("ファイルを選ぶ画面を開いている間にカードが消えたとき", () => {
+    // カードの、ファイルを選ぶ欄。カードが消えた後も、選んだファイルを受け取る
+    async function openPicker() {
+      allowFocusLoss();
+      const { unmount } = await shown("本文");
+      await userEvent.click(input);
+      const picker = fileInput.element() as HTMLInputElement;
+      return { picker, unmount };
+    }
+
+    it("メモが残っていれば(ほかの端末でカテゴリを移された等)、選んだ画像を付ける", async () => {
+      const { picker, unmount } = await openPicker();
+      unmount();
+      pickFiles(picker, [imageFile("a")]);
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      expect(await addedNames()).toEqual(["a"]);
+    });
+
+    it("同じメモの新しいカードが出ていれば、そこに縮めていると出し、空のまま離れても消さずに付ける", async () => {
+      const { promise, resolve: finish } = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(promise);
+      const { picker, unmount } = await openPicker();
+      unmount();
+      await shown("");
+      pickFiles(picker, [imageFile("a")]);
+      await expect.element(attachButton).toHaveAttribute("aria-busy", "true");
+      await userEvent.click(input);
+      await leave();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+      finish(resized("a"));
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      expect(memos.deleteForever).not.toHaveBeenCalled();
+    });
+
+    it("メモがほかの端末でゴミ箱に入れられていれば、付けられなかったと伝える", async () => {
+      const { picker, unmount } = await openPicker();
+      memos.trashed = memos.list;
+      memos.list = [];
+      unmount();
+      pickFiles(picker, [imageFile("a")]);
+      await expect
+        .poll(() => told)
+        .toHaveBeenCalledExactlyOnceWith(ID, "「本文」", expect.stringContaining("ゴミ箱"));
+      expect(memos.addImages).not.toHaveBeenCalled();
+    });
   });
 });
 
