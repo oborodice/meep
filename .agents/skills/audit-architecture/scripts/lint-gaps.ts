@@ -136,7 +136,11 @@ function printGaps(shell: Shell, readFile: ReadFile): void {
     string,
     Record<string, string>
   >;
-  const targets = targetsOf(files, Object.keys({ ...dependencies, ...devDependencies }));
+  const targets = targetsOf(
+    // tests/ にはテストしかなく、files には入らない
+    [...files, `tests/${NEW_FILE}`],
+    Object.keys({ ...dependencies, ...devDependencies }),
+  );
   const spellings = targets.flatMap((target) => target.spellings);
   const newFiles = [...new Set(files.map(newFileBeside))];
   const sources = new Map(
