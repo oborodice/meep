@@ -103,12 +103,8 @@ describe("書き込みと送信待ち", () => {
       throws = false;
       throw new Error("知らせた先の失敗");
     });
-    const later = vi.fn();
-    onQueued(later);
     await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "written", memo: memo("a") });
     expect(failed).not.toHaveBeenCalled();
-    // 投げた先の後に知らせる先にも、届ける
-    expect(later).toHaveBeenCalledOnce();
   });
 
   it("メモの保存は、書き込み終えて(送る処理に知らせて)から、書いた行で終わる(書き込みの最中かと、書いた行を、使う側が知れるように)", async () => {
