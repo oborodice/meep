@@ -133,6 +133,23 @@ it("歯車のすぐ下に、右の端をそろえて出す(画面の右端から
   expect(menu.right).toBeLessThanOrEqual(window.innerWidth);
 });
 
+it("中身が画面の下に収まらなければ、残る高さまでにし、スクロールして終わりまで見られる(文字が大きいとき・画面が低いとき)", async () => {
+  await show();
+  document.querySelector<HTMLElement>("[popover] button")!.style.height = "2000px";
+  await gear.click();
+  await opened();
+  const menu = inside.element().closest("[popover]")!;
+  expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+  expect(menu.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    gear.element().getBoundingClientRect().bottom,
+  );
+  // 隠していても動く scrollTop ではなく、利用者と同じくホイールで動かす
+  await userEvent.wheel(menu, { delta: { y: 5000 } });
+  await expect
+    .poll(() => inside.element().getBoundingClientRect().bottom)
+    .toBeLessThanOrEqual(window.innerHeight);
+});
+
 it("枠の線は、ほかの線と同じ色(ページと見分けられるように)", async () => {
   await show();
   await gear.click();
