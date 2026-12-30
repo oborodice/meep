@@ -1304,6 +1304,21 @@ describe("Enter を押し続けたとき", () => {
   });
 });
 
+// どの繰り返しを止めるかは、held-escape のテストで確かめている
+it("サインアウトの確かめの画面で Esc を押し続けても、確かめだけを閉じ、後ろの設定のメニューは開けておく。押し直せば、閉じる", async () => {
+  const confirm = page.getByRole("dialog", { name: /^サインアウトします/ });
+  await render(App);
+  await settingsButton.click();
+  await signOutButton.click();
+  await expect.element(confirm).toBeVisible();
+  await holdKey("Escape", 5);
+  await expect.element(confirm).not.toBeInTheDocument();
+  await quietPeriod();
+  await expect.element(signOutButton).toBeVisible();
+  await holdKey("Escape", 0);
+  await expect.element(signOutButton).not.toBeInTheDocument();
+});
+
 describe("メモがないとき", () => {
   it("読み終えて空なら、書くとここに並ぶと伝える", async () => {
     await render(App);

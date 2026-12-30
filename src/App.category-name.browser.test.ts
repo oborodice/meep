@@ -1,5 +1,6 @@
 // カテゴリの名前を書いている間に、ほかのこと(遅れて届いたカテゴリ・サインインの終わり・サインアウトの確かめ・画面の向き等)が起きても、
 // 書いている名前を、勝手に保存せず、失わないこと。欄だけで分かることは、CategoryNameInput のテストで確かめている
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
@@ -19,6 +20,7 @@ import { nextFrame } from "./test/frame";
 import { gate } from "./test/gate";
 import { isInert } from "./test/inert";
 import { markHistory } from "./test/history";
+import { holdKey } from "./test/hold-key";
 import { setBrowserTextSize } from "./test/text-size";
 import { NARROW, WIDE, setViewport } from "./test/viewport";
 import { quietPeriod } from "./test/wait";
@@ -242,4 +244,18 @@ it("画面が狭くなって残った入力欄に戻ってから、サイドバ�
   history.back();
   await expect.element(menuButton).toHaveFocus();
   expect(fakeCategories.add).toHaveBeenCalledExactlyOnceWith("旅行");
+});
+
+it("引き出したサイドバーの名前の入力欄で Esc を押し続けても、入力欄だけを閉じる。押し直せば、サイドバーも閉じる", async () => {
+  await setViewport(NARROW);
+  await render(App);
+  await menuButton.click();
+  await addCategory.click();
+  await expect.element(nameInput).toHaveFocus();
+  // 欄が閉じてから、繰り返しを届ける
+  await holdKey("Escape", 5, { beforeRepeats: tick });
+  await expect.element(addCategory).toHaveFocus();
+  await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
+  await holdKey("Escape", 0);
+  await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
 });

@@ -6,6 +6,7 @@ import { chromium } from "./chromium";
 const KEYS = {
   Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
   Backspace: { key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 },
+  Escape: { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 },
 };
 // 窓口に渡す、一緒に押すキーの番号
 const MODIFIERS = { Control: 2, Meta: 4 };

@@ -24,6 +24,7 @@
   import { lastInputWasPointer } from "./lib/focus/input-modality";
   import { bodyOrRow } from "./lib/memos/card-list-focus";
   import { ignoreHeldEnter } from "./lib/held-enter";
+  import { ignoreHeldEscape } from "./lib/held-escape";
   import { categories } from "./lib/categories/categories.svelte";
   import { untrack } from "svelte";
   import { APP_NAME } from "./lib/app-name";
@@ -31,6 +32,7 @@
 
   $effect(ignoreStrayPresses);
   $effect(ignoreHeldEnter);
+  $effect(ignoreHeldEscape);
 
   // 画面の下に重ねて出す知らせに空けておく、一覧の下の余白(Notices.svelte が決める)
   let noticesSpace = $state(0);
