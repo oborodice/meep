@@ -90,11 +90,15 @@ Take screenshots at other sizes and in other states with a script of your own, a
 
 ### Measuring by hand
 
-[`look.ts`](scripts/look.ts) holds what the tour uses (`smallTargets`, `coveredText`, `cutText` and `nearlyAligned`, each given a tab), and three more:
+[`look.ts`](scripts/look.ts) holds what the tour uses (`smallTargets`, `coveredText`, `cutText` and `nearlyAligned`, each given a tab). [`shifts.ts`](scripts/shifts.ts) watches what moves, and [`compare-pictures.ts`](scripts/compare-pictures.ts) compares what is seen:
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app/app.ts";
-import * as look from "./.agents/skills/audit-usability/scripts/look.ts";
+import {
+  contrastBetween,
+  lookChange,
+} from "./.agents/skills/audit-usability/scripts/compare-pictures.ts";
+import { watchShifts } from "./.agents/skills/audit-usability/scripts/shifts.ts";
 
 const server = await app.startServer(4473); // a free port of your own
 const browser = await app.startBrowser();
@@ -102,14 +106,14 @@ const device = await app.newDevice(browser, { colorScheme: "dark" });
 const tab = await app.openTab(device, server.url);
 await app.signIn(tab);
 
-const shifts = await look.watchShifts(tab);
+const shifts = await watchShifts(tab);
 await app.write(tab, "牛乳を買う");
 console.log(await shifts());
 
 const settings = tab.getByRole("button", { name: "設定", exact: true });
-console.log(await look.lookChange(settings, () => settings.hover()));
-console.log(await look.lookChange(settings, () => tab.mouse.down()));
-console.log(await look.contrastBetween(tab, [600, 300], [610, 300]));
+console.log(await lookChange(settings, () => settings.hover()));
+console.log(await lookChange(settings, () => tab.mouse.down()));
+console.log(await contrastBetween(tab, [600, 300], [610, 300]));
 
 await browser.close();
 await server.stop();

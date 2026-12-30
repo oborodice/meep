@@ -1,15 +1,14 @@
 // 監査のエージェントが、動かしたアプリをキーボードでたどり、読み上げに渡るものを見るための道具。使い方は ../SKILL.md。
-import type { BrowserContext, BrowserContextOptions, Locator, Page } from "playwright";
+import type { BrowserContext, BrowserContextOptions, Page } from "playwright";
 import { devtoolsOf, newDevice, SETTLE_MS, type Browser } from "../../audit/scripts/app/app.ts";
-import { addContrastRatio, type Pixel } from "../../audit/scripts/contrast-ratio.ts";
+import { addContrastRatio } from "../../audit/scripts/contrast-ratio.ts";
 import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";
 import { addTopAt, type TopAt } from "../../audit/scripts/top-at.ts";
+import { recordAnnouncements } from "./announcements.ts";
 
 declare global {
   interface Window {
-    // 読み上げの囲みに入った文(recordAnnouncements が貯め、announced が取り出す)
-    announced: string[];
     // 画面の中で動く、下の関数が共に使うもの(addHelpers が用意する)
     pointsSeen: (topAt: TopAt, element: Element) => number;
   }
@@ -25,39 +24,6 @@ function addHelpers(): void {
     const points = parts.flatMap((x) => parts.map((y) => [left + width * x, top + height * y]));
     return points.filter(([x, y]) => element.contains(topAt(element, x, y))).length;
   };
-}
-
-// 画面の中で動く(外の値は使えない)
-function recordAnnouncements(): void {
-  window.announced = [];
-  const REGIONS = "[role=status], [role=alert], [role=log], [aria-live]";
-  const isHidden = (node: Node) =>
-    Boolean((node instanceof Element ? node : node.parentElement)?.closest("[aria-hidden=true]"));
-  const record = (region: Element, arrival = "") => {
-    const copy = region.cloneNode(true) as Element;
-    for (const hidden of copy.querySelectorAll("[aria-hidden=true]")) hidden.remove();
-    const text = copy.textContent.trim();
-    const note = window.isInert(region) ? "inert, not read: " : arrival;
-    if (text) window.announced.push(`${note}${region.role ?? region.ariaLive}: ${text}`);
-  };
-  new MutationObserver((records) => {
-    const changed = new Set<Element>();
-    for (const { type, target, addedNodes } of records) {
-      const entered = (type === "childList" ? [...addedNodes] : [target]).filter(
-        (node) => !isHidden(node),
-      );
-      if (entered.length === 0) continue;
-      const region = (target instanceof Element ? target : target.parentElement)?.closest(REGIONS);
-      if (region) changed.add(region);
-      for (const node of entered) {
-        if (!(node instanceof Element)) continue;
-        const arrived = [node, ...node.querySelectorAll(REGIONS)];
-        for (const added of arrived)
-          if (added.matches(REGIONS)) record(added, "arrived with its text, may not be read: ");
-      }
-    }
-    for (const region of changed) record(region);
-  }).observe(document, { subtree: true, childList: true, characterData: true });
 }
 
 // 読み上げの囲みに入った文を記録する端末。options は Playwright の newContext に渡す
@@ -200,137 +166,4 @@ export async function widenSpacing(tab: Page): Promise<void> {
     content: `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }
       p { margin-bottom: 2em !important }`,
   });
-}
-
-// 前に呼んでから、読み上げの囲み(status・alert 等)に入った文
-export async function announced(tab: Page): Promise<string[]> {
-  return tab.evaluate(() => window.announced.splice(0));
-}
-
-// selector に当たる要素の色と、その真ん中の後ろに塗られている色のコントラスト比。低い順。
-// 文字の色(color)は、自分の文字を持つ要素と、アイコン(svg)だけを測る。placeholder は、出ている案内の文字の色
-export async function contrast(
-  tab: Page,
-  selector: string,
-  property: "color" | "placeholder" | "borderTopColor" | "outlineColor" = "color",
-): Promise<string[]> {
-  // 出てくる途中の薄い色を測らないように
-  await tab.waitForTimeout(SETTLE_MS);
-  return tab.evaluate(
-    ([selector, property]) => {
-      type Layer = { color: string; opacity: number };
-      const VISIBLE = { visibilityProperty: true, opacityProperty: true };
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d", { willReadFrequently: true })!;
-      // 下から順に塗り重ねた色(一番下は白い紙)
-      function paint(layers: Layer[]): Pixel {
-        for (const { color, opacity } of [{ color: "white", opacity: 1 }, ...layers]) {
-          context.globalAlpha = opacity;
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-        }
-        return context.getImageData(0, 0, 1, 1).data;
-      }
-      function hasText(element: Element): boolean {
-        if (property === "placeholder") return element.matches(":placeholder-shown");
-        if (element.localName === "svg") return true;
-        if (element.matches("input, textarea, select"))
-          return (element as HTMLInputElement).value !== "";
-        return [...element.childNodes].some(
-          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
-        );
-      }
-
-      const ofText = property === "color" || property === "placeholder";
-      const colorOf = (element: Element) =>
-        property === "placeholder"
-          ? getComputedStyle(element, "::placeholder").color
-          : getComputedStyle(element)[property];
-      function withAncestors(element: Element): Element[] {
-        const all: Element[] = [];
-        for (let e: Element | null = element; e; e = e.parentElement) all.push(e);
-        return all;
-      }
-      // 後ろの物の薄さ。親の薄さも掛ける。element も囲む物の薄さは、文字にも同じく掛かるため、数えない
-      const opacityApart = (behind: Element, element: Element) =>
-        withAncestors(behind)
-          .filter((e) => !e.contains(element))
-          .reduce((all, e) => all * Number(getComputedStyle(e).opacity), 1);
-      // 真ん中の後ろに塗られている色を、下から順に
-      function layersBehind(element: Element): Layer[] {
-        // 後ろに重なる、親でない要素の背景も数える。画面の外にあって分からないときは、親だけで見る
-        const { left, top, width, height } = element.getBoundingClientRect();
-        const stack = document.elementsFromPoint(left + width / 2, top + height / 2);
-        const under = stack.includes(element)
-          ? stack.slice(stack.indexOf(element))
-          : withAncestors(element);
-        // 線は、要素の外の面と比べる
-        if (!ofText) under.shift();
-        return under
-          .map((e) => ({
-            color: getComputedStyle(e).backgroundColor,
-            opacity: opacityApart(e, element),
-          }))
-          .reverse();
-      }
-      function nameOf(element: Element): string {
-        const button = element.closest("button");
-        const disabled = button?.disabled || button?.ariaDisabled === "true" ? " (disabled)" : "";
-        const text = element.textContent.trim() || element.getAttribute("placeholder") || "";
-        return `<${element.localName}> ${button?.ariaLabel ?? text.slice(0, 30)}${disabled}`;
-      }
-
-      const found: { ratio: number; name: string }[] = [];
-      const measure = (element: Element) => {
-        if (ofText && !hasText(element)) return;
-        const color = colorOf(element);
-        if (window.isClear(color) || !element.checkVisibility(VISIBLE)) return;
-        const behind = layersBehind(element);
-        const opacity = withAncestors(element).reduce(
-          (all, e) => all * Number(getComputedStyle(e).opacity),
-          1,
-        );
-        found.push({
-          ratio: window.contrastRatio(paint(behind), paint([...behind, { color, opacity }])),
-          name: nameOf(element),
-        });
-      };
-      // 背景は、押しを下へ通す物のものも数える
-      window.withEverythingHit(() => document.querySelectorAll(selector).forEach(measure));
-      return found
-        .sort((a, b) => a.ratio - b.ratio)
-        .map(({ ratio, name }) => `${ratio.toFixed(2)} ${name}`);
-    },
-    [selector, property] as const,
-  );
-}
-
-// 写真やぼかしの上の文字(かアイコン)の、一番悪い所のコントラスト比。文字を隠して撮り、後ろの画素を1つずつ文字の色と比べる
-export async function contrastOnPicture(target: Locator): Promise<number> {
-  await target.page().waitForTimeout(SETTLE_MS);
-  // 撮った後は、文字の色が少しずつ戻ることがあるため、先に読む
-  const color = await target.evaluate((element) => getComputedStyle(element).color);
-  const style = "* { color: transparent !important; transition: none !important }";
-  const png = (await target.screenshot({ style })).toString("base64");
-  return target.page().evaluate(
-    async ([color, png]) => {
-      const response = await fetch(`data:image/png;base64,${png}`);
-      const image = await createImageBitmap(await response.blob());
-      const area = [0, 0, image.width, image.height] as const;
-      const canvas = new OffscreenCanvas(image.width, image.height);
-      const context = canvas.getContext("2d", { willReadFrequently: true })!;
-      context.drawImage(image, 0, 0);
-      const behind = context.getImageData(...area).data;
-      context.fillStyle = color;
-      context.fillRect(...area);
-      const text = context.getImageData(...area).data;
-      let worst = Infinity;
-      for (let i = 0; i < text.length; i += 4) {
-        const pair = [behind.subarray(i, i + 4), text.subarray(i, i + 4)] as const;
-        worst = Math.min(worst, window.contrastRatio(...pair));
-      }
-      return worst;
-    },
-    [color, png],
-  );
 }

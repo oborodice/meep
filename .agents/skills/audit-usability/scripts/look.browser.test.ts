@@ -1,27 +1,16 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Page } from "playwright";
-import { openSmallPage } from "../../audit/scripts/test/small-page.ts";
-import {
-  contrastBetween,
-  coveredText,
-  cutText,
-  lookChange,
-  nearlyAligned,
-  smallTargets,
-  watchShifts,
-} from "./look.ts";
+import { coveredText, cutText, nearlyAligned, smallTargets } from "./look.ts";
+import { button, openBarePage } from "./test/bare-page.ts";
 
-let small: Awaited<ReturnType<typeof openSmallPage>>;
+let small: Awaited<ReturnType<typeof openBarePage>>;
 let tab: Page;
 beforeAll(async () => {
-  small = await openSmallPage();
+  small = await openBarePage();
   tab = small.tab;
 });
 afterAll(() => small?.close());
-const show = (html: string) => small.show(`<style>* { margin: 0; padding: 0 }</style>${html}`);
-
-const button = (text: string, width: number, height: number, style = "") =>
-  `<button style="display: block; border: 0; width: ${width}px; height: ${height}px; ${style}">${text}</button>`;
+const show = (html: string) => small.show(html);
 
 it("押せる範囲の幅か高さが足りないものを、画面の外のものも、大きさと並べて返す", async () => {
   await show(
@@ -217,66 +206,4 @@ it("折り返してほかの行に回ったものは、横の隣と比べない"
     `<div style="display: flex; flex-wrap: ${wrap}; width: 30px">${button("1", 20, 2)}${button("2", 20, 2)}</div>`;
   await show(wrapped("wrap") + wrapped("wrap-reverse"));
   expect(await nearlyAligned(tab)).toEqual([]);
-});
-
-it("動いた物を、前と後の位置・押したすぐ後かと並べて、1度だけ返す", async () => {
-  await show(`<i id="above" style="display: block"></i>${button("押す", 100, 50)}`);
-  const shifts = await watchShifts(tab);
-  const push = () =>
-    tab.evaluate(() => (document.querySelector<HTMLElement>("#above")!.style.height = "40px"));
-  await push();
-  expect(await shifts()).toEqual(["<button> 押す: 0 0 100 50 -> 0 40 100 50, by itself"]);
-  expect(await shifts()).toEqual([]);
-  await tab.evaluate(() => {
-    document.querySelector("button")!.onclick = () =>
-      (document.querySelector<HTMLElement>("#above")!.style.height = "80px");
-  });
-  await tab.getByRole("button").click();
-  expect(await shifts()).toEqual(["<button> 押す: 0 40 100 50 -> 0 80 100 50, just after input"]);
-});
-
-it("文字だけが動いたら、それを囲む要素の名前で返す", async () => {
-  await show(`<p><i id="before" style="display: inline-block"></i>動く文字</p>`);
-  const shifts = await watchShifts(tab);
-  await tab.evaluate(() => (document.querySelector<HTMLElement>("#before")!.style.width = "80px"));
-  expect(await shifts()).toEqual([expect.stringMatching(/^<p> 動く文字: /)]);
-});
-
-it("見た目の変わり方を、変わった画素の割合と、一番変わった所の比で返す", async () => {
-  await show(
-    `<div style="padding: 6px">${button("", 88, 88, "background: white")}</div><style>button:hover { box-shadow: inset 0 0 0 100px black }</style>`,
-  );
-  const target = tab.getByRole("button");
-  await tab.mouse.move(500, 500);
-  // 周りの6pxも撮るため、100 × 100 のうちの 88 × 88
-  expect(await lookChange(target, () => target.hover())).toBe(
-    "77% of the pixels changed, by up to 21.00:1",
-  );
-  expect(await lookChange(target, async () => {})).toBe("nothing changed");
-});
-
-it("画面の外にあるものは、見える所まで送ってから比べる", async () => {
-  await show(`<div style="height: 3000px"></div>${button("", 88, 88, "background: white")}`);
-  const target = tab.getByRole("button");
-  const blacken = () => target.evaluate((element) => (element.style.background = "black"));
-  expect(await lookChange(target, blacken)).toContain("by up to 21.00:1");
-});
-
-it("前の移り変わりが終わってから act を行い、その移り変わりも終わってから比べる", async () => {
-  await show(button("", 88, 88, "background: white; transition: background 0.3s"));
-  const target = tab.getByRole("button");
-  const paint = (color: string) =>
-    target.evaluate((element, color) => (element.style.background = color), color);
-  await tab.screenshot(); // 一度も描いていないと、移り変わらない
-  await paint("black");
-  expect(await lookChange(target, async () => {})).toBe("nothing changed");
-  expect(await lookChange(target, () => paint("white"))).toContain("by up to 21.00:1");
-});
-
-it("今の画面の2つの点の色の、コントラスト比を返す", async () => {
-  await show(`<div style="display: flex; height: 60px; background: black">
-    ${button("", 20, 20)}${button("", 20, 20, "background: white")}</div>`);
-  expect(await contrastBetween(tab, [30, 10], [50, 30])).toBeCloseTo(21);
-  expect(await contrastBetween(tab, [50, 30], [30, 10])).toBeCloseTo(21);
-  expect(await contrastBetween(tab, [25, 5], [35, 15])).toBe(1);
 });
