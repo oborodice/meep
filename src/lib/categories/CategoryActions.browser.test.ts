@@ -41,7 +41,7 @@ beforeEach(async () => {
   // 行に出すカテゴリは、今あるカテゴリ(中のメモを数えるのに使う)
   fakeCategories.list = [SHOPPING];
   onrename.mockReset();
-  await render(CategoryActions, { category: SHOPPING, onrename });
+  await render(CategoryActions, { category: SHOPPING, onrename, onremove: vi.fn() });
 });
 
 it("吹き出しは、操作の名前だけ(どのカテゴリかは、行を見て分かるため)", async () => {

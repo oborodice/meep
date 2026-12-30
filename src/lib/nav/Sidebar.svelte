@@ -30,7 +30,10 @@
 
   // どの行(li)にも付ける。キーボードで選んだ所・名前を書いている入力欄のある行を、上の行の知らせ(長すぎる名前。CategoryNameInput.svelte)より
   // 手前に出し、下が透けないように塗る(知らせに隠れると、どこを選んでいるか・何を打っているかが見えないため)
-  const FOCUSED_ON_TOP = "has-focus-visible:z-20 has-focus-visible:bg-base-100";
+  const FOCUSED_ON_TOP = [
+    "has-focus-visible:z-20 has-focus-visible:bg-base-100",
+    "focus-visible:z-20 focus-visible:bg-base-100",
+  ].join(" ");
 
   // 画面を選んだ後に呼ぶ(狭い画面で、引き出したサイドバーを閉じるため)
   let { onnavigate }: { onnavigate: () => void } = $props();
@@ -75,18 +78,24 @@
     return focusableOutdatedNotice() ?? linkTo(route.current)();
   }
 
-  // 選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら(ここで消した・ほかの端末・タブで消された)、
-  // 隣の行(次、なければ前)、なければ「全てのメモ」を選ぶ。
+  // ここで最後に消したカテゴリの ID
+  let removedHere: string | undefined;
+  // 選んでいる所(リンク・ボタン・名前の入力欄・削除の確かめ)のある行のカテゴリが消されたら、
+  // 隣の行(次、なければ前)、なければ「全てのメモ」を選ぶ。ここで消したなら、行のリンクを選ぶ。
+  // ほかの端末・タブで消されたなら、リンクではなく、行(li)そのものを選ぶ。気付かずに打った Enter で、隣のカテゴリを開かないように。
   // 名前の入力欄が残っている行(長すぎる名前・画面が変わって離れた名前。CategoryNameInput.svelte)は、選ぶリンクがないため、飛ばしてその先の行にする
   $effect.pre(() => {
     const ids = categories.ids;
+    const focused = document.activeElement?.closest<HTMLElement>("li[data-category]");
+    const here = focused?.dataset.category === removedHere;
+    const linkOrRow = (link: HTMLElement | null | undefined) => (here ? link : link?.closest("li"));
     refocusRemovedRow(
       [...(nav?.querySelectorAll<HTMLElement>("li[data-category]") ?? [])].filter(
         (row) => row.querySelector("a") || row.contains(document.activeElement),
       ),
       (row) => ids.has(row.dataset.category ?? ""),
-      (row) => row.querySelector("a"),
-      linkTo(ALL),
+      (row) => linkOrRow(row.querySelector("a")),
+      () => linkOrRow(linkTo(ALL)()),
     );
   });
 
@@ -112,7 +121,12 @@
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
-  <li class={["group relative", FOCUSED_ON_TOP]} data-category={category?.id}>
+  <!-- tabindex="-1": ほかで消されたカテゴリの隣として、アプリが選ぶため(上の removedHere)。Tab では止まらない -->
+  <li
+    class={["group relative rounded-field", FOCUSED_ON_TOP]}
+    tabindex="-1"
+    data-category={category?.id}
+  >
     {#if category && renaming.has(category.id)}
       <CategoryNameInput
         initial={category.name}
@@ -146,7 +160,11 @@
           ]}
           inert={syncStatus.outdated}
         >
-          <CategoryActions {category} onrename={() => renaming.add(category.id)} />
+          <CategoryActions
+            {category}
+            onrename={() => renaming.add(category.id)}
+            onremove={() => (removedHere = category.id)}
+          />
         </div>
       {/if}
     {/if}
