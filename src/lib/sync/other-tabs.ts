@@ -18,12 +18,32 @@ export function connectOtherTabs<T extends { id: string }>(
   const channel = new BroadcastChannel(name);
   // 届いた順に出す。前の知らせで読んだ行を、後の知らせ(削除等)より後に出して、戻さないように
   let applying = Promise.resolve();
+  // 前の知らせを出し終えるのを待っている知らせ。待つ間に届いたものは、これに足して1度に出す。ほかのタブでカテゴリを消すと、
+  // 中のメモの数だけ続けて届き、そのたびに一覧を作り直すと、件数の2乗の時間がかかるため。
+  // まとめても、出るものは変わらない(行は出すときに読み直し、消えたものは戻ることがないため)。
+  // 端末を読めなければ、まとめた知らせの行はどれも出ないが、消えたことは、読まなくても分かるため出す
+  let waiting: { saved: Set<string>; deleted: Set<string>; shown: Promise<void> } | undefined;
   function show({ saved, deleted }: Notice): Promise<void> {
+    if (waiting) {
+      for (const id of saved) waiting.saved.add(id);
+      for (const id of deleted) waiting.deleted.add(id);
+      return waiting.shown;
+    }
+    const notice = { saved: new Set(saved), deleted: new Set(deleted) };
     const shown = applying.then(async () => {
-      const rows = saved.length > 0 ? await read(saved) : [];
+      waiting = undefined;
+      let rows: T[] = [];
+      try {
+        if (notice.saved.size > 0) rows = await read([...notice.saved]);
+      } catch (error) {
+        if (notice.deleted.size > 0) apply({ saved: [], deleted: [...notice.deleted] });
+        throw error;
+      }
       const found = new Set(rows.map((row) => row.id));
-      apply({ saved: rows, deleted: [...deleted, ...saved.filter((id) => !found.has(id))] });
+      for (const id of notice.saved) if (!found.has(id)) notice.deleted.add(id);
+      apply({ saved: rows, deleted: [...notice.deleted] });
     });
+    waiting = { ...notice, shown };
     // 読めなくても(新しい版に譲った後等)、後の知らせは出す
     applying = shown.catch(() => {});
     return shown;

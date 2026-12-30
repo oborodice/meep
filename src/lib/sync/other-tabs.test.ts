@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppliedChanges } from "#shared/db";
 import { silenceErrors } from "#shared/test/console";
 import { stubBrowser, type Browser } from "../../test/browser";
+import { gate } from "../../test/gate";
 import { connectOtherTabs } from "./other-tabs";
 
 type Item = { id: string; body?: string };
@@ -62,6 +63,7 @@ describe("ほかのタブからの知らせ", () => {
     );
     connectOtherTabs<Item>("test", read, apply);
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
     browser.otherTabs.send({ saved: [], deleted: ["a"] });
     await settle();
     expect(apply).not.toHaveBeenCalled();
@@ -69,6 +71,29 @@ describe("ほかのタブからの知らせ", () => {
     finishRead();
     await settle();
     expect(apply.mock.calls).toEqual([[changes([{ id: "a" }])], [changes([], ["a"])]]);
+  });
+
+  it("前の知らせを読んでいる間に届いた知らせは、読み終えた後に、まとめて1度に出す", async () => {
+    const apply = vi.fn();
+    const first = gate();
+    const rows = readFrom([{ id: "a" }, { id: "b" }, { id: "c" }]);
+    const read = vi.fn(async (ids: string[]) => {
+      if (ids.includes("a")) await first.opened;
+      return rows(ids);
+    });
+    connectOtherTabs<Item>("test", read, apply);
+    browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
+    browser.otherTabs.send({ saved: ["b"], deleted: ["x"] });
+    browser.otherTabs.send({ saved: ["b", "gone"], deleted: [] });
+    browser.otherTabs.send({ saved: ["c"], deleted: ["y"] });
+    first.open();
+    await settle();
+    expect(read.mock.calls).toEqual([[["a"]], [["b", "gone", "c"]]]);
+    expect(apply.mock.calls).toEqual([
+      [changes([{ id: "a" }])],
+      [changes([{ id: "b" }, { id: "c" }], ["x", "y", "gone"])],
+    ]);
   });
 
   it("端末を読めなくても、後の知らせは出す", async () => {
@@ -80,6 +105,7 @@ describe("ほかのタブからの知らせ", () => {
       .mockResolvedValue([{ id: "b" }]);
     connectOtherTabs<Item>("test", read, apply);
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
     browser.otherTabs.send({ saved: ["b"], deleted: [] });
     await settle();
     expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "b" }]));
@@ -107,6 +133,55 @@ describe("show", () => {
     await expect(otherTabs.show({ saved: ["a"], deleted: [] })).rejects.toThrow("閉じた");
     await otherTabs.show({ saved: ["b"], deleted: [] });
     expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "b" }]));
+  });
+});
+
+describe("前の知らせを読んでいる間の show", () => {
+  // 前の知らせ(a)を読み終えるのを待たせ、その間に届いた知らせ(b と、消えた x)に、show(c)を重ねる
+  async function showWhileReading(read: (ids: string[]) => Promise<Item[]>) {
+    const apply = vi.fn();
+    const first = gate();
+    const otherTabs = connectOtherTabs<Item>(
+      "test",
+      async (ids) => {
+        if (!ids.includes("a")) return read(ids);
+        await first.opened;
+        return [];
+      },
+      apply,
+    );
+    browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
+    browser.otherTabs.send({ saved: ["b"], deleted: ["x"] });
+    const shown = otherTabs.show({ saved: ["c"], deleted: [] });
+    return { apply, first, shown };
+  }
+
+  it("届いていた知らせとまとめて出し、出し終えたら解決する", async () => {
+    const second = gate();
+    const { apply, first, shown } = await showWhileReading(async (ids) => {
+      await second.opened;
+      return ids.map((id) => ({ id }));
+    });
+    const done = vi.fn();
+    void shown.then(done);
+    first.open();
+    await settle();
+    expect(done).not.toHaveBeenCalled();
+
+    second.open();
+    await shown;
+    expect(apply).toHaveBeenLastCalledWith(changes([{ id: "b" }, { id: "c" }], ["x"]));
+  });
+
+  it("端末を読めなければ失敗するが、消えたものは出す", async () => {
+    silenceErrors();
+    const { apply, first, shown } = await showWhileReading(() =>
+      Promise.reject(new Error("閉じた")),
+    );
+    first.open();
+    await expect(shown).rejects.toThrow("閉じた");
+    expect(apply).toHaveBeenLastCalledWith(changes([], ["x"]));
   });
 });
 

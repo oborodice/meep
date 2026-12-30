@@ -2733,6 +2733,25 @@ describe("数千件のメモ", () => {
     expect(timeOf(() => memos.applyOutsideChanges({ saved: [], deleted }))).toBeLessThan(LIMIT_MS);
     expect(ids(memos.list)).toEqual([kept]);
   });
+
+  // 1件ごとに一覧を探すと約0.2秒、写しもすると約0.5秒、まとめて1度だけたどれば約0.02秒(手元の PC)。
+  // 書き込みに時間がかかるため、入れるメモは少なくし、一覧を長くする(かかる時間は、2つの件数の積で決まる)
+  it("カテゴリのメモをまとめてゴミ箱に入れても、画面を長く止めない", async () => {
+    const LISTED = 30_000;
+    const TRASHED = 700;
+    const { memos } = await load();
+    const listed = Array.from({ length: LISTED }, (_, i) =>
+      memo(`m${i}`, "本文", {
+        createdAt: LISTED - i,
+        categoryId: i < LISTED - TRASHED ? "c2" : "c1",
+      }),
+    );
+    memos.applyOutsideChanges({ saved: listed, deleted: [] });
+    expect(timeOf(() => memos.trashMemosIn("c1", CATEGORIES))).toBeLessThan(0.1 * SECOND_MS);
+    expect(ids(memos.trashed)).toEqual(ids(listed.slice(-TRASHED)));
+    // 書き込みを、次のテストに残さない
+    await idle();
+  });
 });
 
 describe("画面に伝わる", () => {

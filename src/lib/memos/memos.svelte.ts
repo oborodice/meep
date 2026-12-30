@@ -123,9 +123,7 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
   updateEditsLock();
   // 待つ前に決める(書くときには、別の画像を隠していることがあるため)
   const restorable = removed.restorable(memo);
-  // 画像を書き終えるのを待つ間に一覧から外れたら、書かない(ほかで消された・画像が全て書けず空になった新しいメモを、作り直さないように)
   const put = (): ReturnType<typeof putMemo> => {
-    if (indexOf(memo.id) === -1) return Promise.resolve({ kind: "gone" });
     const written = (images: readonly MemoImage[]) =>
       images.filter((image) => !failedImages.has(image.id));
     const images = written(memo.images);
@@ -135,8 +133,11 @@ function storeMemo(memo: Memo, fields: Iterable<MemoField>): void {
       stored,
     );
   };
+  // 画像を書き終えるのを待つ間に一覧から外れたら、書かない(ほかで消された・画像が全て書けず空になった新しいメモを、作り直さないように)
+  const putIfListed = (): ReturnType<typeof putMemo> =>
+    indexOf(memo.id) === -1 ? Promise.resolve({ kind: "gone" }) : put();
   const imagesWritten = imageWrites.get(memo.id);
-  void (imagesWritten ? imagesWritten.then(put) : put()).then((result) => {
+  void (imagesWritten ? imagesWritten.then(putIfListed) : put()).then((result) => {
     if (writing.get(memo.id) === inFlight) writing.delete(memo.id);
     switch (result.kind) {
       case "gone":
@@ -243,12 +244,12 @@ function keepBody({ id, body, updatedAt }: Memo): void {
   keepUnsaved({ store: "memos", id, text: body, updatedAt });
 }
 
-function saveNow(id: string): void {
-  const i = indexOf(id);
+// listed: 一覧の中の、そのメモ(まとめて保存するときに渡す。1件ごとに一覧から探すと、件数の2乗の時間がかかるため)
+function saveNow(id: string, listed = findById(all, id)): void {
   const fields = changed.get(id);
   changed.delete(id);
-  if (i === -1 || !fields) return;
-  const memo = { ...all[i], body: heldBodies.get(id) ?? all[i].body };
+  if (!listed || !fields) return;
+  const memo = { ...listed, body: heldBodies.get(id) ?? listed.body };
   if (fields.has("body")) keepBody(memo);
   storeMemo(memo, fields);
 }
@@ -388,17 +389,21 @@ function dropPending(id: string): void {
   deferredBodies.delete(id);
 }
 
-// ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
+// メモ(ids)の、ゴミ箱に入れた時刻を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
 // 本文が長すぎる間なら、打った長い本文は捨て、最後に保存できた本文に戻す(ゴミ箱で、保存した本文と違うものを出さないように)
-function setTrashedAt(i: number, trashedAt: number | null): void {
-  const { id } = all[i];
-  if (removed.memoId === id) endRemoval();
-  cancelSave(id);
-  const held = heldBodies.get(id);
-  heldBodies.delete(id);
-  replaceAt(i, { ...all[i], ...(held !== undefined && { body: held }), trashedAt });
-  markChanged(id, "trashedAt");
-  saveNow(id);
+// 数千件のこともあるため、一覧は1回だけ置き換える
+function setTrashedAt(ids: ReadonlySet<string>, trashedAt: number | null): void {
+  if (removed.memoId !== null && ids.has(removed.memoId)) endRemoval();
+  all = all.map((memo) =>
+    ids.has(memo.id) ? { ...memo, body: heldBodies.get(memo.id) ?? memo.body, trashedAt } : memo,
+  );
+  for (const memo of all) {
+    if (!ids.has(memo.id)) continue;
+    cancelSave(memo.id);
+    heldBodies.delete(memo.id);
+    markChanged(memo.id, "trashedAt");
+    saveNow(memo.id, memo);
+  }
 }
 
 // 添付した画像を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
@@ -690,7 +695,7 @@ export const memos = {
   moveToTrash(id: string, { undoTakesFocus = true }: { undoTakesFocus?: boolean } = {}): void {
     const i = indexOf(id);
     if (i === -1 || all[i].trashedAt !== null) return;
-    setTrashedAt(i, Date.now());
+    setTrashedAt(new Set([id]), Date.now());
     trashOffer.show({ memoId: id, takesFocus: undoTakesFocus });
   },
 
@@ -700,10 +705,9 @@ export const memos = {
   // 直前にゴミ箱に入れたメモがこのカテゴリのものなら、その取り消しの表示も消す(押すと、消したカテゴリではなく未分類に戻り、分かりにくいため)
   // existing は、今あるカテゴリの ID(消すカテゴリも含む)
   trashMemosIn(categoryId: string, existing: ReadonlySet<string>): void {
-    const now = Date.now();
     const isIn = (memo: Memo) => categoryOf(memo, existing) === categoryId;
-    for (const [i, memo] of all.entries())
-      if (isIn(memo) && memo.trashedAt === null) setTrashedAt(i, now);
+    const trashing = all.filter((memo) => isIn(memo) && memo.trashedAt === null);
+    setTrashedAt(new Set(trashing.map(({ id }) => id)), Date.now());
     const { offered } = trashOffer;
     const undoable = offered && findById(all, offered.memoId);
     if (undoable && isIn(undoable)) trashOffer.end();
@@ -713,7 +717,7 @@ export const memos = {
   restore(id: string): void {
     const i = indexOf(id);
     if (i === -1 || all[i].trashedAt === null) return;
-    setTrashedAt(i, null);
+    setTrashedAt(new Set([id]), null);
     endTrashOffer(id);
   },
 

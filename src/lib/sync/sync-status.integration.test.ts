@@ -91,6 +91,26 @@ describe("送信待ちの件数", () => {
     expect(seen).toEqual([0, 2]);
   });
 
+  it("数えている間に何度頼まれても、終わってから1度だけ数え直し、その間に積まれたものも数える", async () => {
+    const { syncStatus } = await load();
+    // 端末を開いておく(この後は、読み始めるまで Promise だけで進む)
+    await syncStatus.refresh();
+    const readAll = vi.spyOn(IDBObjectStore.prototype, "getAll");
+    const first = syncStatus.refresh();
+    // Promise だけで進め、読み終える前(端末の返事は、順番を譲らないと来ない)に頼む
+    while (readAll.mock.calls.length === 0) await Promise.resolve();
+    const saved = saveMemo(memo("a"));
+    const again: Promise<void>[] = [];
+    for (let i = 0; i < 5; i++) {
+      again.push(syncStatus.refresh());
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+    }
+    expect(readAll).toHaveBeenCalledOnce();
+    await Promise.all([first, saved, ...again]);
+    expect(syncStatus.pending).toBe(1);
+    expect(readAll).toHaveBeenCalledTimes(2);
+  });
+
   it("画像は数えない(件数は、書いたメモ・カテゴリの数で伝える)", async () => {
     const { syncStatus } = await load();
     await saveImage("i");
