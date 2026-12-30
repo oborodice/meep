@@ -856,6 +856,39 @@ describe("画像を付ける・外す", () => {
     expect(memos.addImages).not.toHaveBeenCalled();
   });
 
+  describe("付け足した枚数の読み上げ", () => {
+    // 知らせは2つとも読み上げの囲みに出るが、付けられなかった方は alert
+    const spoken = page.getByRole("status");
+
+    it("縮めている間にほかで画像が付いて、一部だけ付けられたら、付けられた枚数を伝える", async () => {
+      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      const { promise, resolve: finish } = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(promise);
+      await shown("本文");
+      paste(textarea(), [imageFile("a"), imageFile("b"), imageFile("c")]);
+      await expect.element(spoken).not.toBeEmptyDOMElement();
+      finish(resized("a"));
+      await expect.element(spoken).toHaveTextContent("画像を2枚添付しました。");
+      await expect.element(imageErrors).toMatchTextContent("超えた1枚は添付できませんでした。");
+      // カードが出ていれば、カードの囲みだけが伝える
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("1枚も付けられなければ、付けたとは伝えない", async () => {
+      vi.mocked(memos.addImages).mockReturnValueOnce(1);
+      const { promise, resolve: finish } = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(promise);
+      await shown("本文");
+      paste(textarea(), [imageFile("a")]);
+      await expect.element(spoken).not.toBeEmptyDOMElement();
+      finish(resized("a"));
+      await expect.element(imageErrors).toBeInTheDocument();
+      await queuedDone();
+      // 待つと、伝えても、出しておく時間が過ぎて消えるため、その場で見る
+      expect(spoken.element().textContent).toBe("");
+    });
+  });
+
   describe("縮めている途中にカードが消えたとき", () => {
     beforeEach(() => {
       resetRoute();
@@ -915,6 +948,8 @@ describe("画像を付ける・外す", () => {
         .poll(() => told)
         .toHaveBeenCalledExactlyOnceWith(ID, "「本文」", expect.stringContaining("完全に削除"));
       expect(memos.addImages).not.toHaveBeenCalled();
+      await queuedDone();
+      expect(announce).not.toHaveBeenCalled();
     });
 
     it("一部だけ付けられたら、付けたことも、付けられなかったことも伝える", async () => {
@@ -925,6 +960,86 @@ describe("画像を付ける・外す", () => {
       await expect.poll(() => announce).toHaveBeenCalledOnce();
       expect(vi.mocked(announce).mock.lastCall![0]).toBe("画像を1枚添付しました。");
       expect(told).toHaveBeenCalledOnce();
+    });
+
+    it("続けて足した途中でカードが消えたら、先に付いていた分も合わせた枚数を、終わってから1度だけ伝える", async () => {
+      const second = heldImage();
+      vi.mocked(resizeImage)
+        .mockResolvedValueOnce(resized("a"))
+        .mockReturnValueOnce(second.promise);
+      const { unmount } = await shown("本文");
+      paste(textarea(), [imageFile("a")]);
+      paste(textarea(), [imageFile("b")]);
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      unmount();
+      second.resolve(resized("b"));
+      await expect
+        .poll(() => announce)
+        .toHaveBeenCalledExactlyOnceWith("画像を2枚添付しました。", { background: true });
+    });
+
+    it("続けて足した途中でメモが消えたら、先に付いていた分があっても、付けたとは伝えず、消えたことを伝える", async () => {
+      const second = heldImage();
+      vi.mocked(resizeImage)
+        .mockResolvedValueOnce(resized("a"))
+        .mockReturnValueOnce(second.promise);
+      const { unmount } = await shown("本文");
+      paste(textarea(), [imageFile("a")]);
+      paste(textarea(), [imageFile("b")]);
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      memos.list = [];
+      unmount();
+      second.resolve(resized("b"));
+      await expect.poll(() => told).toHaveBeenCalledOnce();
+      await queuedDone();
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("続けて足した途中で、メモが一度消えてから戻ったら、消えていた間に付けられなかった分は、枚数に入れない", async () => {
+      const first = heldImage();
+      const second = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+      const { unmount } = await shown("本文");
+      const { list } = memos;
+      paste(textarea(), [imageFile("a")]);
+      paste(textarea(), [imageFile("b")]);
+      memos.list = [];
+      unmount();
+      first.resolve(resized("a"));
+      await expect.poll(() => told).toHaveBeenCalledOnce();
+      memos.list = list;
+      second.resolve(resized("b"));
+      await expect
+        .poll(() => announce)
+        .toHaveBeenCalledExactlyOnceWith("画像を1枚添付しました。", { background: true });
+    });
+
+    it("続けて足した途中でカードがまた出たら、消えていた間に付いた分も合わせた枚数を、終わってからカードで伝える", async () => {
+      const first = heldImage();
+      const second = heldImage();
+      vi.mocked(resizeImage).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+      const { unmount } = await shown("本文");
+      paste(textarea(), [imageFile("a")]);
+      paste(textarea(), [imageFile("b")]);
+      unmount();
+      first.resolve(resized("a"));
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      await shown("本文");
+      second.resolve(resized("b"));
+      await expect.element(page.getByRole("status")).toHaveTextContent("画像を2枚添付しました。");
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("カードが消えた後に、何も選ばずにファイルを選ぶ画面を閉じても、前に付けた枚数を伝えない", async () => {
+      const { unmount } = await shown("本文");
+      await userEvent.click(input);
+      const picker = fileInput.element() as HTMLInputElement;
+      await userEvent.upload(fileInput, [imageFile("a")]);
+      await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
+      unmount();
+      picker.dispatchEvent(new Event("change"));
+      await queuedDone();
+      expect(announce).not.toHaveBeenCalled();
     });
 
     it("本文を空にして画面を移っても、画像が付くまでメモを消さない", async () => {

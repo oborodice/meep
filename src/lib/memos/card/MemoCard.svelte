@@ -74,22 +74,25 @@
 
   // 縮めている間にカードが消えても、メモがゴミ箱の外にあれば付ける(ほかの画面へ移った・ゴミ箱に入れてから戻した等)
   function attach(files: File[]): void {
-    void attachments.add(files).then(() => {
-      const images = attachments.take();
-      if (images.length > 0) addToMemo(images);
+    if (files.length === 0) return;
+    void attachments.add(files, addToMemo).then(() => {
+      // 続けて足した分も合わせて、最後に1度だけ伝える。カードが出ていれば、ResizeStatus が伝える
+      if (attachments.resizing || attachments.onScreen || attachments.added === 0) return;
+      // 先の分が付いた後に、メモがゴミ箱に入れられた・消されていたら、付けたとは伝えない(付けられなかった画像のことは、もう伝えている)
+      if (!findById(memos.list, memoId)) return;
+      announce(attachedMessage(attachments.added), { background: true });
     });
   }
 
-  function addToMemo(images: ResizedImage[]): void {
+  // メモに付けて、付けられた枚数を返す
+  function addToMemo(images: ResizedImage[]): number {
     if (!findById(memos.list, memoId)) {
       attachments.memoGone(findById(memos.trashed, memoId) !== undefined);
-      return;
+      return 0;
     }
     const leftOut = memos.addImages(memoId, images, attachments.unsaved, removeWhenEmptied);
     attachments.leftOut(leftOut);
-    // カードが出ていれば、ResizeStatus が伝える
-    const added = images.length - leftOut;
-    if (!attachments.onScreen && added > 0) announce(attachedMessage(added), { background: true });
+    return images.length - leftOut;
   }
 
   // 付けた画像を端末に書けずに空になったとき、もう離れていたら消す(離れたときは、まだ画像があったため消さなかった)。
@@ -193,7 +196,9 @@
      空いた所を押したときの扱い(onpointerdown・onclick)は、押すことだけを受ける(キーボードでは本文に直接移れるため)。
      重ねる順をカードの中で閉じる。中の「未送信」の印・吹き出しが、画面の下の知らせより手前に出ないように -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<!-- data-resizing: 画像を縮めている途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte。外しても画像は付くが、縮めていることが見えなくなるため) -->
+<!-- data-resizing: 画像を縮めている途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte)。
+     外すと、縮めていることが見えなくなり、使っている印(memos.useCard)もなくなる。空にして離れたまま消し終えなかったメモだと、
+     続く片付け(memos.takeUpUnsaved)で消え、縮め終えた画像を付ける先がなくなる -->
 <article
   data-memo-id={memo.id}
   data-resizing={attachments.resizing || undefined}

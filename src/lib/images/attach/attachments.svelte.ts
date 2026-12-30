@@ -11,6 +11,9 @@ import {
 // 添付する画像(縮めたもの)と、端末に書きかけとして残すときの ID(drafts.svelte.ts)・サムネイルを出すための URL(ページの中だけで使う)
 type Attachment = { readonly id: string; readonly image: ResizedImage; readonly url: string };
 
+// 縮め終えた画像の、溜めずにすぐ付ける付け方(カード)。付けられた枚数を返す(縮めている間に、ほかで画像が付いて、上限を超えることがあるため)
+type Attach = (images: ResizedImage[]) => number;
+
 // 縮めている途中の画像があるか(このタブの、書く欄とカードの全て)
 let resizingCalls = $state(0);
 export function isResizing(): boolean {
@@ -28,7 +31,7 @@ export class Attachments {
   // 足す順番を待っている・縮めている呼び出しの数と、最後の呼び出し(次はその後に縮める)
   #pending = 0;
   #last: Promise<void> = Promise.resolve();
-  // 縮め始めてから(途中に足した分も合わせて)付けられた枚数。取り出した・外した後も、次に縮め始めるまで残す(外したことは、別に伝える。MemoForm.svelte・UndoRemoveImages.svelte)
+  // 縮め始めてから(途中に足した分も合わせて)付けられた枚数。すぐ付けるときは、縮めた枚数ではなく、メモに付いた枚数。取り出した・外した後も、次に縮め始めるまで残す(外したことは、別に伝える。MemoForm.svelte・UndoRemoveImages.svelte)
   #added = $state(0);
   // 付けられなかった画像の知らせ(縮めていないときに次に選ぶか、空にするまで出す)
   #errors = $state<string[]>([]);
@@ -76,8 +79,9 @@ export class Attachments {
   // 選んだ・貼り付けた・落とした画像を、1枚ずつ縮めて足す(一度に縮めると、大きな写真でメモリが足りなくなるため)。
   // 縮めている途中に呼ばれたら(貼り付け・落とす)、前の呼び出しが終わってから縮める。
   // 上限の枚数を超えた分は足さず、そう伝える(残りの枚数は、縮め始めるときに数える)。
-  // 知らせは、縮めていないときに呼ばれたら消し、縮めている途中なら後に足す
-  add(files: readonly File[]): Promise<void> {
+  // 知らせは、縮めていないときに呼ばれたら消し、縮めている途中なら後に足す。
+  // attach: 溜めずに、縮め終えたらこれで付ける。付け終えてから縮め終えたことにする(読み上げる枚数(added)が、そのときに決まっているように)
+  add(files: readonly File[], attach?: Attach): Promise<void> {
     if (files.length === 0) return Promise.resolve();
     if (this.#pending === 0) {
       this.#errors = [];
@@ -88,6 +92,9 @@ export class Attachments {
     this.#resizing = true;
     this.#last = this.#last
       .then(() => this.#resize(files))
+      .then((resized) => {
+        this.#added += attach && resized > 0 ? attach(this.#take()) : resized;
+      })
       .finally(() => {
         this.#pending -= 1;
         resizingCalls -= 1;
@@ -96,19 +103,22 @@ export class Attachments {
     return this.#last;
   }
 
-  async #resize(files: readonly File[]): Promise<void> {
+  // 縮めて溜める。溜めた枚数を返す
+  async #resize(files: readonly File[]): Promise<number> {
     const room = this.#room();
+    let resized = 0;
     this.leftOut(files.length - room);
     for (const file of files.slice(0, room)) {
       try {
         const image = await resizeImage(file);
         this.#names.set(image.large, shownFileName(file.name));
         this.#push(crypto.randomUUID(), image);
-        this.#added += 1;
+        resized += 1;
       } catch (error) {
         this.#tell(errorMessage(file, error));
       }
     }
+    return resized;
   }
 
   #push(id: string, image: ResizedImage): void {
@@ -126,7 +136,7 @@ export class Attachments {
   }
 
   // 溜めた画像を取り出して空にする(カードで、縮め終えた画像をメモに付けるとき)。知らせは残す
-  take(): ResizedImage[] {
+  #take(): ResizedImage[] {
     const images = this.images;
     for (const { url } of this.#items) URL.revokeObjectURL(url);
     this.#items = [];
@@ -159,13 +169,13 @@ export class Attachments {
 
   // 付けた画像と知らせを空にする(メモを追加したとき)
   clear(): void {
-    this.take();
+    this.#take();
     this.#errors = [];
   }
 
   // 出していた画面が消えた(空の書きかけを片付けるとき・カードが消えるとき)。もう見せた知らせは忘れ、この後の知らせは tell で伝える
   // (NotAttached.svelte の tellNotAttached。ここで直に使わないのは、部品を読み込めない Node.js のテストでも、書きかけを動かすため)。
-  // 縮めている途中の画像は、縮め終えて溜める(取り出すのは、呼ぶ側)
+  // 縮めている途中の画像は、縮め終えて溜める(add に attach を渡していれば、それで付ける)
   leaveScreen(tell: (message: string) => void): void {
     this.#tellElsewhere = tell;
     this.#errors = [];
