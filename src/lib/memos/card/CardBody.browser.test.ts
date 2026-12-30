@@ -77,6 +77,15 @@ it("本文の URL に下線を引く", async () => {
   expect(getComputedStyle(line).textDecorationLine).toBe("underline");
 });
 
+it("readonly なら、本文の URL に下線を引かない(ゴミ箱ではリンクを開けず、押せるように見せないため)", async () => {
+  const { container } = await shown("見て https://example.com", { readonly: true });
+  await expect.element(input).toHaveValue("見て https://example.com");
+  const underlined = [...container.querySelectorAll("*")].filter(
+    (element) => getComputedStyle(element).textDecorationLine === "underline",
+  );
+  expect(underlined).toEqual([]);
+});
+
 it("readonly なら、書き換えられない", async () => {
   await shown("本文", { readonly: true });
   await expect.element(input).toHaveAttribute("readonly");
