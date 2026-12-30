@@ -27,6 +27,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 
 ## Documents
 
+- Before writing any change, read the detailed rules in `.agents/criteria/` that fit its files, as step 4 of the [`work-issue`](.agents/skills/work-issue/SKILL.md#4-implement-and-test) skill says: `docs/` holds only what developers need too.
 - Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, the commands and checks, and how commits, pull requests and issues are written.
 - Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts, docs or commit messages: which language, what a comment says, the app's size, and the project's conventions.
 - Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, where a file goes or what it imports, or what coding agents follow (AGENTS.md, `.agents/`, a tool's own files such as `.claude/`).

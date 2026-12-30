@@ -3,6 +3,7 @@ import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import {
   changedCode,
   changedFiles,
+  expectedFiles,
   type Commits,
   diffSize,
   foldersAround,
@@ -209,4 +210,29 @@ it("diffSize は、道具が書いたファイルを除いた差分の文字数�
     [`${DIFF} --find-renames -U3 aaa bbb -- :(top) ${generated}`]: "12345",
   });
   expect(diffSize(shell, COMMITS)).toBe(5);
+});
+
+describe("expectedFiles", () => {
+  const missing = Object.assign(new Error("no such file"), { code: "ENOENT" });
+
+  it("今ある行の全部を、コメントの行を除いて返す", () => {
+    const readFile = () => "const a = 1;\n// onclick\nb();";
+    expect(expectedFiles(readFile, ["src/a.ts"])).toEqual([
+      { path: "src/a.ts", lines: ["const a = 1;", "b();"] },
+    ]);
+  });
+
+  it("まだないファイルは、行を決めずに返す", () => {
+    const readFile = () => {
+      throw missing;
+    };
+    expect(expectedFiles(readFile, ["src/new.ts"])).toEqual([{ path: "src/new.ts" }]);
+  });
+
+  it.each(["/work/src/a.ts", "./src/a.ts", "../a.ts", "src//a.ts"])(
+    "git の書き方でない道のり(%s)は、項目を黙って減らさずに投げる",
+    (path) => {
+      expect(() => expectedFiles(() => "", [path])).toThrow("from the repository's root");
+    },
+  );
 });

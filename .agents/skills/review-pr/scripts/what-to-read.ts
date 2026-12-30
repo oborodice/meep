@@ -1,4 +1,5 @@
-// 変更の差分から、レビューで見るものを出す。大きな変更なら、分けて頼む相手ごとの頼み方を出す
+// 変更の差分から、レビューで見るものを出す。大きな変更なら、分けて頼む相手ごとの頼み方を出す。
+// 変更を書く前には、変えるつもりのファイルから、書く人が読む項目を出す
 import { join } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
@@ -15,12 +16,22 @@ import {
   type Commits,
   DECISIONS_FILE,
   diffSize,
+  expectedFiles,
   foldersAround,
   fromBranch,
   fromPullRequest,
   readDecisions,
 } from "./change.ts";
-import { countItems, groupsFor, listsFor, type Part, partsCovering, partsFor } from "./choose.ts";
+import {
+  countItems,
+  type Group,
+  groupsFor,
+  listsFor,
+  openingOf,
+  type Part,
+  partsCovering,
+  partsFor,
+} from "./choose.ts";
 import {
   largeFiles,
   largeFolders,
@@ -31,10 +42,13 @@ import {
 
 const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
        node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
+       node .claude/skills/review-pr/scripts/what-to-read.ts --files <path>...
 Prints the commits to compare, the functions, files and folders that the change made large, the
 lists of docs/REVIEWING.md to apply, and the items of .agents/criteria/ that fit the changed
 files. For a large change it prints a brief for each of the agents that share the review instead of
 the lists and the items.
+  --files          before a change is written: only the items that fit the files it will change or
+                   add, tests included, each by its path from the repository's root
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --part <name>    only what the agent with this part reads
   --briefs         a brief also when one agent is enough
@@ -82,15 +96,28 @@ function largeCode(shell: Shell, commits: Commits): string[] {
   ];
 }
 
-const contentsOf = ({ lists, groups }: Part): string[] => [
-  `Lists of docs/REVIEWING.md: ${lists.join(", ") || "none"}`,
+type ReadCriteria = (viewpoint: string) => string;
+
+const itemsOf = (groups: Group[], readCriteria: ReadCriteria): string[] => [
   `Items of the criteria: ${countItems(groups)}`,
-  ...groups.flatMap(({ viewpoint, heading, because, section }) => [
+  ...groups.flatMap(({ viewpoint, heading, because, section }, i) => [
+    ...(viewpoint === groups[i - 1]?.viewpoint
+      ? []
+      : [
+          "",
+          `=== ${viewpoint}: .agents/criteria/${viewpoint}.md, from whose folder the links start`,
+          ...openingOf(readCriteria(viewpoint)),
+        ]),
     "",
     `=== ${viewpoint}, "${heading}", for ${firstFew(because.map(onOneLine), MAX_SHOWN_FILES)}`,
     ...section.intro,
     ...section.items,
   ]),
+];
+
+const contentsOf = ({ lists, groups }: Part, readCriteria: ReadCriteria): string[] => [
+  `Lists of docs/REVIEWING.md: ${lists.join(", ") || "none"}`,
+  ...itemsOf(groups, readCriteria),
 ];
 
 // target は、どの変更かを決める引数。頼む相手が、同じ変更を読む。その間に PR に push されると、相手ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
@@ -112,8 +139,10 @@ function partNamed(parts: Part[], name: string | undefined): Part | undefined {
   throw new Error(`no part "${name}" here, only: ${parts.map((each) => each.name).join(", ")}`);
 }
 
-const readCriteriaWith = (readFile: ReadFile) => (viewpoint: string) =>
-  readFile(join(CRITERIA, `${viewpoint}.md`));
+const readCriteriaWith =
+  (readFile: ReadFile): ReadCriteria =>
+  (viewpoint) =>
+    readFile(join(CRITERIA, `${viewpoint}.md`));
 
 function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part[] {
   const files = changedFiles(shell, commits);
@@ -133,19 +162,32 @@ export function main(args: string[], shell: Shell, readFile: ReadFile, folder: s
   const text = { type: "string" } as const;
   const flag = { type: "boolean" } as const;
   const parsed = readArgs(
-    { base: text, part: text, briefs: flag, since: text, decisions: flag },
+    { base: text, part: text, briefs: flag, since: text, decisions: flag, files: flag },
     ({ values, positionals }) =>
       (values.since === undefined || HASH.test(values.since)) &&
       (values.part === undefined || !(values.briefs || values.since !== undefined)) &&
-      (values.base === undefined
-        ? positionals.length === 1 && /^\d+$/.test(positionals[0])
-        : positionals.length === 0),
+      (values.files
+        ? Object.keys(values).length === 1 && positionals.length > 0
+        : values.base === undefined
+          ? positionals.length === 1 && /^\d+$/.test(positionals[0])
+          : positionals.length === 0),
     args,
   );
   if ("help" in parsed) return showUsage(USAGE, parsed);
-  const { base, part, briefs, since, decisions } = parsed.values;
+  const { base, part, briefs, since, decisions, files } = parsed.values;
   const [pr] = parsed.positionals as [string?];
   try {
+    if (files) {
+      const expected = expectedFiles(readFile, parsed.positionals);
+      const readCriteria = readCriteriaWith(readFile);
+      const added = expected.filter(({ lines }) => !lines).map(({ path }) => onOneLine(path));
+      // 書き間違えた道のりも、足すファイルに見える
+      if (added.length > 0) {
+        console.log(`Not there yet, so any line could come: ${added.join(", ")}`);
+      }
+      console.log(itemsOf(groupsFor(expected, readCriteria), readCriteria).join("\n"));
+      return 0;
+    }
     if (decisions) {
       console.log(readDecisions(shell, readFile, pr));
       return 0;
@@ -162,7 +204,7 @@ export function main(args: string[], shell: Shell, readFile: ReadFile, folder: s
     const seesCode = parts.some(({ lists }) => lists.includes("Code"));
     const large = seesCode ? largeCode(shell, commits) : [];
     const contents = mine
-      ? contentsOf(mine)
+      ? contentsOf(mine, readCriteriaWith(readFile))
       : briefsOf(parts, pr ?? `--base ${base}`, folder, diff);
     console.log([origin, `Diff: ${diff}`, ...large, ...contents].join("\n"));
     return 0;

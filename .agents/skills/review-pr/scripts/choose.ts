@@ -20,7 +20,7 @@ export function listsFor(files: ChangedFile[]): List[] {
 const fires = ({ paths, lines, inTests = false }: Trigger, file: ChangedFile): boolean =>
   isTest(file.path) === inTests &&
   paths.some((glob) => matchesGlob(file.path, glob)) &&
-  (!lines || file.lines.some((line) => lines.test(line)));
+  (!lines || !file.lines || file.lines.some((line) => lines.test(line)));
 
 interface Section {
   // 見出しと項目の間の文。項目の言葉の意味や、確かめ方が書いてある

@@ -132,6 +132,12 @@ describe("groupsFor", () => {
     expect(headings(changed("src/App.svelte", line))).toContain(heading);
   });
 
+  it("どんな行になるか分からないファイル(まだないもの)は、行も決めてある見出しを、どれも呼び出す", () => {
+    const heading = "bugs: Typing through an IME";
+    expect(headings({ path: "src/lib/nav/New.svelte" })).toContain(heading);
+    expect(headings(changed("src/lib/nav/New.svelte", "<p>"))).not.toContain(heading);
+  });
+
   it.each([
     ['<button class="btn btn-error">', "usability: Nothing there, and failures"],
     ['<button class="min-h-touch">', "usability: Fingers and keyboards of phones"],
