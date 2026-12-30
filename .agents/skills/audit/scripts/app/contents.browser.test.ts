@@ -25,20 +25,35 @@ it("サーバにあるメモとカテゴリを、選んだ版の印で読む", a
   Object.assign(page.server.answer, { status: 200, body: JSON.stringify(held) });
   expect(await onServer(page.tab, "b")).toEqual(held);
   expect(page.server.received.map(({ url, headers }) => [url, headers["x-meep-build"]])).toEqual([
-    ["/api/app/memos?since=0", "b"],
-    ["/api/app/categories?since=0", "b"],
+    ["/api/app/changes?categoriesSince=0&memosSince=0", "b"],
   ]);
 });
 
-it("サーバのメモが何ページにも分かれていれば、最後まで読む", async () => {
-  await page.tab.route(/\/api\/app\/memos\?since=/, (route) => {
-    const first = route.request().url().endsWith("since=0");
-    const memos = [{ id: first ? "m1" : "m2" }];
-    return route.fulfill({ json: { memos, seq: first ? 1 : 2, more: first } });
-  });
+it("サーバのメモが何ページにも分かれていれば、続きの番号から、最後まで読む", async () => {
+  const pages: Record<string, object> = {
+    "?categoriesSince=0&memosSince=0": {
+      categories: [{ id: "c1" }],
+      categoriesSeq: 3,
+      memos: [{ id: "m1" }],
+      memosSeq: 1,
+      more: true,
+    },
+    "?categoriesSince=3&memosSince=1": {
+      categories: [],
+      categoriesSeq: 3,
+      memos: [{ id: "m2" }],
+      memosSeq: 2,
+      more: false,
+    },
+  };
+  await page.tab.route(/\/api\/app\/changes\?/, (route) =>
+    route.fulfill({ json: pages[new URL(route.request().url()).search] }),
+  );
   onTestFinished(() => page.tab.unrouteAll());
-  Object.assign(page.server.answer, { status: 200, body: JSON.stringify({ categories: [] }) });
-  expect(await onServer(page.tab)).toEqual({ memos: [{ id: "m1" }, { id: "m2" }], categories: [] });
+  expect(await onServer(page.tab)).toEqual({
+    memos: [{ id: "m1" }, { id: "m2" }],
+    categories: [{ id: "c1" }],
+  });
 });
 
 it("サーバが断ったら、何もないとは答えずに投げる", async () => {

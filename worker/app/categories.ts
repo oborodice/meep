@@ -2,13 +2,13 @@ import { and, eq, exists, isNotNull, isNull, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { CategoriesResponse, CategoryInput } from "#shared/api";
+import type { CategoryInput } from "#shared/api";
 import { isValidCategoryName } from "#shared/category";
 import type { AppEnv } from "../env";
 import { categories, counters, memos } from "../schema";
 import { currentSeq, SEQ_COUNTER, withNextSeq } from "../seq";
-import { changedSince, deletion, upsertChange } from "../synced";
-import { idParam, sinceQuery, timestamp, validate } from "../validate";
+import { deletion, upsertChange } from "../synced";
+import { idParam, timestamp, validate } from "../validate";
 
 const categoryInput = z.object({
   // 画面と同じ決まりで確かめる(空白だけ・長すぎる名前は認めない)
@@ -20,14 +20,6 @@ const categoryInput = z.object({
 }) satisfies z.ZodType<CategoryInput>;
 
 const app = new Hono<AppEnv>();
-
-// since より後に変わったカテゴリを返す(削除したカテゴリも含む)。メモの受け取りと同じ形
-app.get("/", validate("query", sinceQuery), async (c) => {
-  const { since } = c.req.valid("query");
-
-  const { rows, seq } = await changedSince(c.var.db, categories, since);
-  return c.json({ categories: rows, seq } satisfies CategoriesResponse);
-});
 
 // カテゴリを追加・変更する(名前・並び順)。なければ作り、あれば上書きする(作った時刻は最初の値のまま)。
 // 削除済みのカテゴリは生き返らせず、削除をもう一度届ける。もう書いた変更の送り直しでは書かない(どちらも upsertChange)

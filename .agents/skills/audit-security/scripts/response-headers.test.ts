@@ -52,9 +52,9 @@ it("渡したポートで出し、種類ごとに1つのファイルと、ない
     "/index.html",
     "/api/health",
     "/api/nothing",
-    "/api/app/memos?since=0",
-    "/api/app/memos?since=0",
-    "/api/app/memos?since=0",
+    "/api/app/changes",
+    "/api/app/changes",
+    "/api/app/changes",
     "/api/v1/memos",
     "/api/v1/memos",
   ]);
@@ -66,8 +66,8 @@ it("画面用の API には版の名前のありとなしとサインインし�
   await main(["4600"], start, served);
   const sent = (api: string, name: string) =>
     asked.filter(({ path }) => path.startsWith(api)).map(({ headers }) => headers.get(name));
-  expect(sent("/api/app/memos", "x-meep-build")).toEqual([null, "a", "a"]);
-  expect(sent("/api/app/memos", "cookie")).toEqual([null, null, COOKIE]);
+  expect(sent("/api/app/changes", "x-meep-build")).toEqual([null, "a", "a"]);
+  expect(sent("/api/app/changes", "cookie")).toEqual([null, null, COOKIE]);
   expect(sent("/api/v1/", "authorization")).toEqual([null, "Bearer local"]);
 });
 
@@ -88,9 +88,9 @@ it("見出しが同じ答えはまとめ、違う答えは分け、答えごと�
       "/assets/c.css: 200, text/plain",
       "/index.html: 200, text/plain",
       "/api/health: 200, text/plain",
-      "/api/app/memos?since=0 (no build named): 200, text/plain",
-      "/api/app/memos?since=0 (not signed in): 200, text/plain",
-      "/api/app/memos?since=0 (signed in): 200, text/plain",
+      "/api/app/changes (no build named): 200, text/plain",
+      "/api/app/changes (not signed in): 200, text/plain",
+      "/api/app/changes (signed in): 200, text/plain",
       "/api/v1/memos (no token): 200, text/plain",
       "/api/v1/memos (with the token): 200, text/plain",
       "  x-robots-tag: noindex\n",

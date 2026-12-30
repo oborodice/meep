@@ -52,6 +52,9 @@ const putImage = (path: string, size: number): Sent => ({
   body: image(size),
 });
 
+const pullPath = (categoriesSince: number, memosSince: number) =>
+  `/api/app/changes?categoriesSince=${categoriesSince}&memosSince=${memosSince}`;
+
 // 送って測る画像の大きさ(バイト)
 const IMAGE_BYTES = 200_000;
 
@@ -70,11 +73,9 @@ export function measuredRequests(last: number, passphrase: string): Measured[] {
   });
   const largePath = (n: number) => imagePath(imageId(FIRST_NOT_USED + n), "large");
   return [
-    get("pull memos, nothing new", "app", `/api/app/memos?since=${last}`),
-    get("pull categories, nothing new", "app", `/api/app/categories?since=${last}`),
-    get("pull memos, one changed", "app", `/api/app/memos?since=${last - 1}`),
-    get("pull memos, a new device's first page", "app", "/api/app/memos?since=0"),
-    get("pull categories, a new device", "app", "/api/app/categories?since=0"),
+    get("pull, nothing new", "app", pullPath(last, last)),
+    get("pull, one memo changed", "app", pullPath(last, last - 1)),
+    get("pull, a new device's first page", "app", pullPath(0, 0)),
     get("v1: list the memos", "v1", "/api/v1/memos"),
     get("v1: list one category", "v1", `/api/v1/memos?category=${categoryId(1)}`),
     change("sign in", () => ({ path: "/api/app/auth/sign-in", ...send("POST", { passphrase }) })),

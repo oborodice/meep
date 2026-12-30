@@ -61,7 +61,7 @@ Where the steps of undo matter (B7), type with `tab.keyboard`: `document.execCom
 ## Late answers
 
 ```ts
-const held = await failures.holdAnswers(device, /\/api\/app\/memos\?since=/);
+const held = await failures.holdAnswers(device, /\/api\/app\/changes\?/);
 await tab.goto(server.url);
 await app.sync(tab);
 await held.arrived;

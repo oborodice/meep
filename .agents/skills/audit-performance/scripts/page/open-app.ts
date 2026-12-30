@@ -65,10 +65,13 @@ export async function withApp<T>(
   }
   async function signInFilled(tab: Page): Promise<void> {
     const live = data.memos.filter((row) => row.deleted_at === null).map(memoOf);
-    // 入れて読み直すまでに、アプリが自分で全て受け取り始めないように
-    const all = /\/api\/app\/memos\?since=0$/;
-    const json = { memos: [], seq };
-    const restore = await intercept(tab.context(), all, (route) => route.fulfill({ json }));
+    // 入れて読み直すまでに、アプリが自分で全てのメモを受け取り始めないように。カテゴリは、サーバのものをそのまま渡す
+    const all = /\/api\/app\/changes\?.*memosSince=0$/;
+    const restore = await intercept(tab.context(), all, async (route) => {
+      const response = await route.fetch();
+      const json = { ...(await response.json()), memos: [], memosSeq: seq, more: false };
+      await route.fulfill({ response, json });
+    });
     await tab.goto(server.url);
     await app.signIn(tab);
     await putMemos(tab, live, seq);

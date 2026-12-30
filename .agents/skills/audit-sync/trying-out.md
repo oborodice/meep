@@ -95,6 +95,7 @@ For what a released version leaves on a device, put that version in place of the
 2. In your script, start the server, open the tabs and act.
 3. Go on as above: stop the server, build `b`, start it again and update the tabs.
 
+- Releases up to v0.2.0 receive through `/api/app/memos?since=` and `/api/app/categories?since=`, not `/api/app/changes`. Name those addresses in patterns for failures. `onServer` can't read such a server: call it after step 3.
 - Where an old version can't be built, such as without the tags or a network, read the code at the tag instead (`git show <tag>:<file>`), and say in the report that it wasn't tried.
 - For a new shape of the storage, raise `DB_VERSION` in `shared/db/schema.ts` before building `b`, and put it back afterwards.
 

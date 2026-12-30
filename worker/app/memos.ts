@@ -8,16 +8,15 @@ import {
   type MemoInput,
   type MemoPatch,
   type MemoPatchResponse,
-  type MemosResponse,
 } from "#shared/api";
 import { IMAGE_KINDS, MAX_IMAGES, type MemoImage } from "#shared/image";
 import { MAX_BODY_LENGTH } from "#shared/memo";
 import type { AppEnv } from "../env";
 import { imageKey } from "../image-keys";
-import { changedSince, markDeleted, upsertChange } from "../synced";
+import { markDeleted, upsertChange } from "../synced";
 import { categories, memos } from "../schema";
 import { withNextSeq } from "../seq";
-import { idParam, memoImage, sinceQuery, timestamp, validate } from "../validate";
+import { idParam, memoImage, timestamp, validate } from "../validate";
 
 const memoInput = z.object({
   body: z.string().max(MAX_BODY_LENGTH),
@@ -65,24 +64,7 @@ function trashedIfCategoryDeleted(
   return sql`CASE WHEN ${exists(deleted)} THEN COALESCE(${trashedAt}, ${now}) ELSE ${trashedAt} END`;
 }
 
-// 1度に返すメモの数。無料枠で1回のリクエストに使える CPU の時間(10ミリ秒)に収め、つながりが切れても、受け取り終えたページの続きから受け取れるように分ける。
-// 500文字のメモ500件で、手元の Worker の CPU の時間は約5ミリ秒(分けないと、1万件で約157ミリ秒)、遅い 4G(1.6Mbit/s)で約1.5秒かかる
-export const MEMOS_PER_PAGE = 500;
-
 const app = new Hono<AppEnv>();
-
-// since より後に変わったメモを、変わった順に MEMOS_PER_PAGE 件まで返す(削除したメモも含む)。since を省くと初めから。
-// 返す seq は、続き・次に取得するときの since に使う
-app.get("/", validate("query", sinceQuery), async (c) => {
-  const { since } = c.req.valid("query");
-
-  const { rows, seq } = await changedSince(c.var.db, memos, since, MEMOS_PER_PAGE);
-  return c.json({
-    memos: rows,
-    seq,
-    more: rows.length === MEMOS_PER_PAGE,
-  } satisfies MemosResponse);
-});
 
 // メモを追加・編集する。なければ全部の項目で作り、あれば変えた項目(changed)だけを書き換える
 // (本文を触らない操作で、古い本文を送った端末が、ほかの端末で直した本文を消さないように。

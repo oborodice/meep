@@ -101,11 +101,11 @@ const otherTabs = connectOtherTabs<Memo>(CHANGE_CHANNELS.memos, getMemosByIds, (
 
 // ほかのタブが受け取り終えていないかを、知らせが届くたびに、端末で確かめる。
 // このタブに、まだ一覧に出していないメモがある間は、確かめない(一覧に足りないのに、メモがないと伝えないように。出し終えた後に、確かめ直す。showUnshown)。
-// ほかのタブからの知らせがいくつも溜まっていると、後の知らせのメモが出るまでの一瞬だけ、先に受け取り終えたことになる
+// 知らせがいくつも溜まっていたら、後の知らせのメモも出し終えてから、受け取り終えたとする
 async function checkReceived(): Promise<void> {
   if (received || unshown.length > 0) return;
   try {
-    if (await hasReceived("memos")) received = true;
+    if (await hasReceived("memos")) otherTabs.afterShowing(() => (received = true));
   } catch (error) {
     // 端末の保存を譲った後等。次の知らせで確かめ直す
     console.error(error);
@@ -766,7 +766,8 @@ export const memos = {
       if (!more) await memos.showUnshown();
     }
     if (more || received) return;
-    received = true;
+    // ほかのタブが受け取ったメモも、出し終えてから(一覧に足りないのに、メモがないと伝えないように)
+    otherTabs.afterShowing(() => (received = true));
     // 受け取り終えたことが、変更がなくても、ほかのタブに伝わるように(checkReceived)
     otherTabs.notifyEvenIfEmpty({ saved: [], deleted: [] });
   },

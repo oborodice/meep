@@ -1,8 +1,6 @@
-import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategoryInput } from "#shared/api";
 import { callApi, signIn, newId, onOtherDevice } from "../test/api";
-import { currentBuild } from "../test/build";
 import { categoriesSeq, find, pull, put, putRaw, remove } from "../test/categories";
 import {
   find as findMemo,
@@ -14,40 +12,6 @@ import {
 import { expectInvalid } from "../test/responses";
 
 beforeAll(signIn);
-
-describe("差分の受け取り(GET)", () => {
-  it("since より後に変わったカテゴリだけを、変わった順に返す(削除したものも含む)", async () => {
-    const [a, b] = [newId(), newId()];
-    await put(a, "A");
-    const since = await categoriesSeq();
-    await put(b, "B");
-    await remove(a);
-
-    const { categories, seq } = await pull(since);
-    expect(categories.map(({ id }) => id)).toEqual([b, a]);
-    expect(categories[1].deletedAt).toEqual(expect.any(Number));
-    expect(seq).toBe(since + 2);
-  });
-
-  it("カテゴリの形は画面の Category と同じ名前で、中の番号(seq)は出さない", async () => {
-    const id = newId();
-    const since = await categoriesSeq();
-    await put(id, "買い物", { position: 3, createdAt: 10, updatedAt: 20 });
-    expect((await pull(since)).categories).toEqual([
-      { id, name: "買い物", position: 3, createdAt: 10, updatedAt: 20, deletedAt: null },
-    ]);
-  });
-
-  it("番号はメモと共通で、メモとカテゴリの番号は重ならない", async () => {
-    const before = await memosSeq();
-    await put(newId(), "カテゴリ");
-    await saveMemo(newId(), "メモ");
-    const memoSeq = await memosSeq();
-    const categorySeq = await categoriesSeq();
-    expect(new Set([memoSeq, categorySeq]).size).toBe(2);
-    expect(Math.min(memoSeq, categorySeq)).toBeGreaterThan(before);
-  });
-});
 
 describe("追加と変更(PUT)", () => {
   it("名前・並び順・変えた時刻を上書きし、作った時刻は最初のまま", async () => {
@@ -230,11 +194,6 @@ describe("受け付ける値", () => {
     await expectInvalid(await callApi("/categories/not-a-uuid", { method: "DELETE" }));
   });
 
-  // 数字でないものは、数字に直す所で弾かれるため、負の数で確かめる
-  it("since が負の数なら 400", async () => {
-    await expectInvalid(await callApi("/categories?since=-1"));
-  });
-
   // 名前の決まりの細かい所は、shared/category.test.ts で確かめる
   it.each([
     ["空白・改行だけ(認めない名前)", " \n　"],
@@ -259,12 +218,5 @@ describe("受け付ける値", () => {
     ["updatedAt", "ない", undefined],
   ])("%s が%sなら 400", async (key, _, value) => {
     await expectInvalid(await putRaw(newId(), { ...category, [key]: value }));
-  });
-
-  it("サインインしていなければ 401", async () => {
-    const res = await exports.default.fetch("https://meep.test/api/app/categories", {
-      headers: currentBuild,
-    });
-    expect(res.status).toBe(401);
   });
 });

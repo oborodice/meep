@@ -29,9 +29,9 @@ interface Ask {
 const apiAsks = (signedIn: Record<string, string>): Ask[] => [
   { path: "/api/health" },
   { path: "/api/nothing" },
-  { path: "/api/app/memos?since=0", note: "no build named" },
-  { path: "/api/app/memos?since=0", headers: { [BUILD_HEADER]: BUILD }, note: "not signed in" },
-  { path: "/api/app/memos?since=0", headers: signedIn, note: "signed in" },
+  { path: "/api/app/changes", note: "no build named" },
+  { path: "/api/app/changes", headers: { [BUILD_HEADER]: BUILD }, note: "not signed in" },
+  { path: "/api/app/changes", headers: signedIn, note: "signed in" },
   { path: "/api/v1/memos", note: "no token" },
   {
     path: "/api/v1/memos",

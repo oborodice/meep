@@ -1,14 +1,9 @@
 // サーバの結合テストで、サインインした端末としてメモの API を呼ぶための補助。
 // 使うファイルは、頭で beforeAll(signIn) を呼ぶ(signIn は api.ts)
 import { expect } from "vitest";
-import {
-  MEMO_FIELDS,
-  type MemoInput,
-  type MemoField,
-  type MemosResponse,
-  type RemoteMemo,
-} from "#shared/api";
+import { MEMO_FIELDS, type MemoInput, type MemoField, type RemoteMemo } from "#shared/api";
 import { callApi, newId } from "./api";
+import { pullChanges } from "./changes";
 
 // メモの API(/api/app/memos の下)を呼ぶ
 export function callMemosApi(path: string, init: RequestInit = {}): Promise<Response> {
@@ -47,10 +42,10 @@ export async function remove(id: string): Promise<void> {
   expect(res.status).toBe(204);
 }
 
-export async function pull(since?: number): Promise<MemosResponse> {
-  const res = await callMemosApi(since === undefined ? "" : `?since=${since}`);
-  expect(res.status).toBe(200);
-  return res.json();
+// 受け取ったうち、メモの分だけを返す
+export async function pull(since = 0): Promise<{ memos: RemoteMemo[]; seq: number }> {
+  const { memos, memosSeq } = await pullChanges({ memosSince: since });
+  return { memos, seq: memosSeq };
 }
 
 // 初めの1ページ(MEMOS_PER_PAGE 件)から、その ID のメモを返す(なければ undefined)。1つのファイルで、それより多く入れない

@@ -2615,6 +2615,40 @@ describe("サーバのメモを受け取り終えたか(received)", () => {
     expect(browser.otherTabs.posted).toEqual([none]);
   });
 
+  it("ほかのタブが受け取ったメモを端末から読んでいる間に、このタブの受け取りが終わっても、出し終えるまでは、まだとする", async () => {
+    const { memos, applyRemoteMemos, helpers, watch, flushSync } = await load();
+    await memos.load();
+    await applyRemoteMemos([helpers.remoteMemo("a")], 1);
+    browser.otherTabs.send({ saved: ["a"], deleted: [] }, "meep-memos");
+    // 端末から読み始めるまで
+    await Promise.resolve();
+    const seen = watch(() => [memos.received, memos.list.length]);
+    await memos.applyReceived({ saved: [], deleted: [] }, false);
+    await idle();
+    flushSync();
+    expect(seen).not.toContainEqual([true, 0]);
+    expect(seen.at(-1)).toEqual([true, 1]);
+  });
+
+  it("ほかのタブからの知らせが溜まっている間は、どのメモも出し終えるまで、まだとする", async () => {
+    const { memos, applyRemoteMemos, helpers, watch, flushSync } = await load();
+    await memos.load();
+    // 後の知らせのメモを読み終えるより先に、受け取り終えたかを端末で確かめ終える数
+    const [first, ...rest] = Array.from({ length: 300 }, (_, i) => `m${i}`);
+    await applyRemoteMemos(
+      [first, ...rest].map((id) => helpers.remoteMemo(id)),
+      1,
+    );
+    const shown = watch(() => (memos.received ? memos.list.length : null));
+    browser.otherTabs.send({ saved: [first], deleted: [] }, "meep-memos");
+    // 読み始める前に届くと、1つにまとまる
+    await Promise.resolve();
+    browser.otherTabs.send({ saved: rest, deleted: [] }, "meep-memos");
+    await idle();
+    flushSync();
+    expect(shown).toEqual([null, 300]);
+  });
+
   it("取っておいたメモを出し終えるまでは、ほかのタブが受け取り終えても、まだとする(一覧に足りないのに、ないと伝えないように)", async () => {
     const { memos, applyRemoteMemos, helpers, watch, flushSync } = await load();
     await memos.load();

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { silenceErrors } from "#shared/test/console";
 import { memoImage } from "#shared/test/memo";
-import { isMemoPull, isPull, sends, server } from "#shared/test/server";
+import { changes, isPull, sends, server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
 import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
@@ -44,8 +44,7 @@ async function load() {
 function answers({ signOut = 204, send = 204 }: { signOut?: number; send?: number } = {}) {
   return (url: string) => {
     if (url.endsWith("/auth/sign-out")) return signOut;
-    if (isMemoPull(url)) return Response.json({ memos: [], seq: 0 });
-    if (isPull(url)) return Response.json({ categories: [], seq: 0 });
+    if (isPull(url)) return changes();
     return send;
   };
 }
@@ -97,9 +96,9 @@ describe("サインアウトできたとき", () => {
     const response = gate();
     const { signOut, startSync, helpers } = await load();
     const sent = server(async (url) => {
-      if (isMemoPull(url)) {
+      if (isPull(url)) {
         await response.opened;
-        return Response.json({ memos: [helpers.remoteMemo("x")], seq: 1 });
+        return changes({ memos: [helpers.remoteMemo("x")], memosSeq: 1 });
       }
       return answers()(url);
     });
@@ -182,8 +181,8 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     const { signOut, helpers, keepUnsaved } = await load();
     await helpers.saveMemoSent(helpers.memo("a"));
     keepUnsaved({ store: "memos", id: "a", text: "残した文字", updatedAt: 1 });
-    const newer = { memos: [helpers.remoteMemo("a", "ほかの端末で直した")], seq: 1 };
-    const sent = server((url) => (isMemoPull(url) ? Response.json(newer) : answers()(url)));
+    const newer = { memos: [helpers.remoteMemo("a", "ほかの端末で直した")], memosSeq: 1 };
+    const sent = server((url) => (isPull(url) ? changes(newer) : answers()(url)));
     expect(await signOut()).toEqual({ kind: "ok" });
     expect(sends(sent.requests())).toEqual(["POST /api/app/auth/sign-out"]);
   });
@@ -201,7 +200,7 @@ describe("閉じたタブが保存し終えずに残したものがあるとき"
     const sent = server(answers());
     const { signOut } = await load();
     await signOut();
-    expect(sent.requests().filter(isMemoPull)).toHaveLength(1);
+    expect(sent.requests().filter(isPull)).toHaveLength(1);
   });
 
   it("端末に書けず、送信待ちに積めなくても(容量の不足等)、送れていないものとして数える", async () => {

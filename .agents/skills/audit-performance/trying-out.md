@@ -126,7 +126,7 @@ await phone.goto(connection.url);
 const start = performance.now();
 const log = (what: string) => console.log(what, Math.round(performance.now() - start));
 phone.on("request", (request) => {
-  if (request.url().includes("/api/app/memos?")) log(request.url()); // from `since=0` again: starts all over
+  if (request.url().includes("/api/app/changes?")) log(request.url()); // from `memosSince=0` again: starts all over
 });
 await signIn(phone);
 const firstMemo = phone.locator(CARD).first().waitFor({ timeout: 0 });

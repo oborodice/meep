@@ -44,12 +44,12 @@ describe("エラーの返し方", () => {
   });
 
   it("画面用の API は /api/app の下だけにあり、/api の直下では 404", async () => {
-    const res = await call("/api/memos?since=0", { headers: { cookie } });
+    const res = await call("/api/changes", { headers: { cookie } });
     expect(res.status).toBe(404);
   });
 
   it("知らないメソッドも 404", async () => {
-    const res = await call("/api/app/memos", { method: "POST", headers: { cookie } });
+    const res = await call("/api/app/changes", { method: "POST", headers: { cookie } });
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "Not Found" });
   });
@@ -185,15 +185,15 @@ describe("ブラウザの守りの設定", () => {
 
   it.each([
     ["ふつうの応答", () => call("/api/health")],
-    ["メモの受け取り", () => call("/api/app/memos?since=0", { headers: { cookie } })],
+    ["変更の受け取り", () => call("/api/app/changes", { headers: { cookie } })],
     [
       "外部用の API のメモ",
       () => call("/api/v1/memos", { headers: { authorization: `Bearer ${env.API_TOKEN}` } }),
     ],
     ["知らない URL(404)", () => call("/api/nothing")],
-    ["サインインしていない(401)", () => call("/api/app/memos?since=0")],
+    ["サインインしていない(401)", () => call("/api/app/changes")],
     ["外部用の API のトークンがない(401)", () => call("/api/v1/memos")],
-    ["版の印がない(409)", () => exports.default.fetch("https://meep.test/api/app/memos?since=0")],
+    ["版の印がない(409)", () => exports.default.fetch("https://meep.test/api/app/changes")],
     [
       "読めない本文(400)",
       () =>

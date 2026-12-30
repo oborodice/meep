@@ -507,7 +507,13 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "Errors and logs": [{ paths: [WORKER], lines: /console\.|onError|\bcatch\b|throw|error/i }],
     "What leaves the app, and what is deleted": [
-      { paths: [...DAILY_JOBS, "worker/app/{memos,images}.ts", "src/lib/memos/card/link/**/*"] },
+      {
+        paths: [
+          ...DAILY_JOBS,
+          "worker/app/{memos,changes,images}.ts",
+          "src/lib/memos/card/link/**/*",
+        ],
+      },
     ],
     "Packages and the build": [
       { paths: ["package.json", "package-lock.json", ".npmrc"], items: ["15.1.1", "15.1.2", "M7"] },
@@ -533,6 +539,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           "shared/send.ts",
         ],
       },
+      { paths: ["worker/app/changes.ts"], items: ["R6"] },
       { paths: ["worker/seq.ts"], items: ["R1", "R2"] },
       { paths: ["worker/app/images.ts"], items: ["R1", "R2", "R5"] },
     ],
@@ -570,7 +577,12 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
     ],
     "Another device": [
       {
-        paths: [...STORES, DEVICE_DATA, "worker/synced.ts", "worker/app/{memos,categories}.ts"],
+        paths: [
+          ...STORES,
+          DEVICE_DATA,
+          "worker/synced.ts",
+          "worker/app/{memos,categories,changes}.ts",
+        ],
       },
       { paths: DAILY_JOBS, items: ["D5", "D6", "D7", "D9", "D10"] },
       { paths: ["src/lib/sync/sync.ts"], items: ["D8", "D9", "D11"] },

@@ -178,10 +178,11 @@ export const categories = {
     });
   },
 
-  // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)
+  // サーバから受け取った変更(端末には保存済み)を出し、ほかのタブにも知らせる(変更がなければ知らせない)。
+  // 受け取ったことがあるとするのは、ほかのタブが受け取ったカテゴリも出し終えてから(あるカテゴリを、ないと言わないように)
   applyReceived(changes: Changes): void {
-    received = true;
     otherTabs.received(changes);
+    otherTabs.afterShowing(() => (received = true));
   },
 
   // ほかのタブからの知らせ(端末から読み直した行)と、サーバから受け取った変更(applyReceived から)を出す。ほかのタブには知らせない。IndexedDB へは受け取った処理か変更したタブが保存するため、ここでは保存しない

@@ -23,7 +23,7 @@ import { syncStatus, type SyncOutcome } from "./sync-status.svelte";
 const RETRY_MIN_MS = 5 * SECOND_MS;
 const RETRY_MAX_MS = 5 * MINUTE_MS;
 // 画面を開いている間、ほかの端末の変更をこの間隔で受け取る。見ているだけで操作しない端末にも、数秒で出るように。
-// 1回に2リクエスト(カテゴリ・メモ)を送るため、2台を一日中表に出すと1日に約7万で、Workers の無料枠(1日10万)に収まる(3台では超える)
+// 1回に1リクエストを送るため、一日中表に出すと1台で1日に約1.7万で、Workers の無料枠(1日10万)に5台まで収まる(6台では超える)
 export const PULL_INTERVAL_MS = 5 * SECOND_MS;
 // 表にある間、読めなかった画像の読み直しを、この間隔で頼む。一定間隔の受け取りはタブのうち1つだけが行い、
 // 画像が届いてもほかのタブには何も知らされないため、表にあるどのタブでも頼む
@@ -324,23 +324,19 @@ async function receiveNextPage(): Promise<boolean | undefined> {
 }
 
 // カテゴリとメモの1ページを受け取り、端末と画面に反映し、続きがあるかを返す。
-// カテゴリは、ページごとに先に受け取る(受け取りの間に作られたカテゴリに入ったメモが、カテゴリより先に届かないように)。
+// カテゴリを先に反映する(作られたばかりのカテゴリに入ったメモが、カテゴリより先に出ないように)。
 async function receivePage(): Promise<boolean> {
-  const { categories: remoteCategories, seq: categoriesSeq } = await api.getCategories(
-    await getSeq("categories"),
-  );
+  const [categoriesSince, memosSince] = await Promise.all([getSeq("categories"), getSeq("memos")]);
+  const page = await api.getChanges({ categories: categoriesSince, memos: memosSince });
   categories.applyReceived(
-    await storeReceived(applyRemoteCategories(remoteCategories, categoriesSeq)),
+    await storeReceived(applyRemoteCategories(page.categories, page.categoriesSeq)),
   );
-  const { memos: remoteMemos, seq: memosSeq, more } = await api.getMemos(await getSeq("memos"));
-  // more を付けないサーバ(分けずに全部返していた前の版)なら、続きはないとする。ふだんは、版の違うサーバは 409 で断るため(shared/build.ts)、備え
-  const hasMore = more === true;
   await memos.applyReceived(
-    await storeReceived(applyRemoteMemos(remoteMemos, memosSeq, hasMore)),
-    hasMore,
+    await storeReceived(applyRemoteMemos(page.memos, page.memosSeq, page.more)),
+    page.more,
   );
   syncStatus.setReceiveFailing(false);
-  return hasMore;
+  return page.more;
 }
 
 // 受け取った分を端末に書く。書けなかったら(容量の不足等)知らせる。受け取った番号が進まず、黙って同じ分を受け取り直し続けるため

@@ -41,7 +41,7 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 ## Notices
 
 - The sync button: while it runs, when it worked, and when it failed (`failures.answerWith(device, "**/api/app/**", 500)`).
-- The first sync on a new device: while it runs (`failures.holdAnswers(device, "**/api/app/memos?since=*")` before signing in), offline (then `device.setOffline(true)`), and when it failed (`failures.answerWith(device, "**/api/app/memos?since=*", 500)` before signing in). With some memos listed while the rest is on its way: the state `first-receipt-partly` in the usability audit's [states.ts](../audit-usability/scripts/states.ts) shows how.
+- The first sync on a new device: while it runs (`failures.holdAnswers(device, "**/api/app/changes?*")` before signing in), offline (then `device.setOffline(true)`), and when it failed (`failures.answerWith(device, "**/api/app/changes?*", 500)` before signing in). With some memos listed while the rest is on its way: the state `first-receipt-partly` in the usability audit's [states.ts](../audit-usability/scripts/states.ts) shows how.
 - Offline with an unsent memo: `device.setOffline(true)`. The server fails: `failures.answerWith(device, "**/api/app/memos/*", 500)`. Unsent for over a day: then `tab.clock.install({ time: Date.now() + 25 * 3_600_000 })` and `tab.reload()`.
 - Waiting long for another tab: in a second tab, `tab.evaluate(() => void navigator.locks.request("meep-send", () => new Promise(() => {})))`, then wait two minutes (`LONG_WAIT_MS`) in the first.
 - The app is out of date: `failures.answerWith(device, "**/api/app/**", 409)`, then wait six seconds. Do it with the drawer open and while writing too.

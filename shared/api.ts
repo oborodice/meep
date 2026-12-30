@@ -5,7 +5,7 @@ import type { Memo } from "./memo";
 import { MINUTE_MS, SECOND_MS } from "./time";
 
 // サーバの画面用の API(/api/app)の呼び方をここに集める。外と通信するのはこのファイルだけ(画面からも Service Worker からも使う)。
-// 受け取り(getMemos 等)は、中身を返し、失敗したら投げる。
+// 受け取り(getChanges 等)は、中身を返し、失敗したら投げる。
 // 送る・サインイン・サインアウトは、応答の扱い(成功・送り直し等)を呼び出し側が決めるため、Response をそのまま返す
 
 // 画面用の API のパスの頭(外部用の /api/v1 とは分ける)
@@ -43,10 +43,10 @@ export function throwIfWaitsForUser(response: Response): void {
 // 回線を切り替えた直後等に、成功も失敗もしないまま止まった通信が、送るロック(send.ts)を持ち続けて、
 // どのタブも Service Worker も同期できず、サインアウトも終わらなくなるのを防ぐため。
 // 送る・消す等は中身が小さく、サーバもすぐ応えるため、遅い回線でも十分に間に合う長さにする
-// (受け取りでは、応答が始まるまでの長さに使う。短くするときは、receive の注意も見る)
+// (受け取りでは、応答が始まるまでの長さに使う。短くするときは、getChanges の注意も見る)
 export const API_TIMEOUT_MS = 30 * SECOND_MS;
 // 中身が大きくなりうるもの(画像と、受け取り)は長くする。画像は、大きい画像の上限(2MB。image.ts)を遅いモバイル回線(数百 kbps)で
-// 送り切れる長さ。メモの受け取りは、1ページ(worker/app/memos.ts の MEMOS_PER_PAGE)ずつでも、本文が長いと大きくなるため、毎回打ち切られて受け取れなくならないように
+// 送り切れる長さ。受け取りは、1ページ(worker/app/changes.ts の MEMOS_PER_PAGE)ずつでも、本文が長いと大きくなるため、毎回打ち切られて受け取れなくならないように
 export const LARGE_TIMEOUT_MS = 2 * MINUTE_MS;
 
 // 画面用の API を呼ぶ(path は /api/app より後)。どの呼び出しにも、この画面の版の印を付け、timeoutMs で打ち切る。
@@ -77,14 +77,6 @@ async function call(
   }
 }
 
-// メモ・カテゴリを受け取る。応答が始まらなければ、LARGE_TIMEOUT_MS を待たずに API_TIMEOUT_MS で打ち切る。
-// サーバは中身が大きくてもすぐ応え始めるため、始まらないのは、ほとんどが、遅いのではなく、止まった通信のため
-// (待つ間は、送ることもできない。受け取りも送るロックの中で行うため。send.ts)。
-// 遅い回線で画像も読んでいると、始まりも遅れるため、もっと短くするなら、そのときの長さを測ってから
-function receive(path: string): Promise<Response> {
-  return call(path, {}, LARGE_TIMEOUT_MS, API_TIMEOUT_MS);
-}
-
 function callJson(path: string, method: string, body: unknown): Promise<Response> {
   return call(path, {
     method,
@@ -99,10 +91,6 @@ function callJson(path: string, method: string, body: unknown): Promise<Response
 export type Remote<T> = T & { deletedAt: number | null };
 
 export type RemoteMemo = Remote<Memo>;
-
-// メモの受け取り(GET /api/app/memos)で返る形。1度に返す数には上限がある。seq は次に受け取るときの since。
-// more は、上限まで返し、続きが残っているかもしれないか
-export type MemosResponse = { memos: RemoteMemo[]; seq: number; more: boolean };
 
 // メモの追加・編集(PATCH /api/app/memos/:id)で送る、メモの項目
 export type MemoField = Exclude<keyof Memo, "id">;
@@ -145,8 +133,18 @@ export type MemoPatchResponse = { missingImages: string[] };
 
 export type RemoteCategory = Remote<Category>;
 
-// カテゴリの受け取り(GET /api/app/categories)で返る形。seq は次に受け取るときの since
-export type CategoriesResponse = { categories: RemoteCategory[]; seq: number };
+// どの番号まで受け取ったか(メモとカテゴリで別に覚える)
+type Since = { categories: number; memos: number };
+
+// 変更の受け取り(GET /api/app/changes)で返る形。categoriesSeq・memosSeq は次に受け取るときの since。
+// メモを1度に返す数には上限があり、more は、上限まで返し、続きが残っているかもしれないか。カテゴリは、変わったものがいつも全部返る
+export type ChangesResponse = {
+  categories: RemoteCategory[];
+  categoriesSeq: number;
+  memos: RemoteMemo[];
+  memosSeq: number;
+  more: boolean;
+};
 
 // カテゴリの追加・変更(PUT /api/app/categories/:id)で送る形
 export type CategoryInput = Omit<Category, "id"> & ChangeToken;
@@ -164,10 +162,19 @@ function throwIfFailed(response: Response, what: string): void {
   if (!response.ok) throw new Error(`Failed to fetch ${what} (${response.status})`);
 }
 
-// since より後に変わったメモを、1ページ受け取る。続きは、返る seq を次の since にして受け取る。失敗したら投げる
-export async function getMemos(since: number): Promise<MemosResponse> {
-  const response = await receive(`/memos?since=${since}`);
-  throwIfFailed(response, "memos");
+// since より後に変わったカテゴリとメモを、1ページ受け取る。続きは、返る番号を次の since にして受け取る。失敗したら投げる。
+// 応答が始まらなければ、LARGE_TIMEOUT_MS を待たずに API_TIMEOUT_MS で打ち切る。
+// サーバは中身が大きくてもすぐ応え始めるため、始まらないのは、ほとんどが、遅いのではなく、止まった通信のため
+// (待つ間は、送ることもできない。受け取りも送るロックの中で行うため。send.ts)。
+// 遅い回線で画像も読んでいると、始まりも遅れるため、もっと短くするなら、そのときの長さを測ってから
+export async function getChanges(since: Since): Promise<ChangesResponse> {
+  const response = await call(
+    `/changes?categoriesSince=${since.categories}&memosSince=${since.memos}`,
+    {},
+    LARGE_TIMEOUT_MS,
+    API_TIMEOUT_MS,
+  );
+  throwIfFailed(response, "changes");
   return response.json();
 }
 
@@ -192,13 +199,6 @@ export function patchMemo(
 
 export function deleteMemo(id: string): Promise<Response> {
   return call(`/memos/${id}`, { method: "DELETE" });
-}
-
-// since より後に変わったカテゴリを受け取る(メモと同じ形)。失敗したら投げる
-export async function getCategories(since: number): Promise<CategoriesResponse> {
-  const response = await receive(`/categories?since=${since}`);
-  throwIfFailed(response, "categories");
-  return response.json();
 }
 
 export function putCategory(
