@@ -3,8 +3,8 @@ import { userEvent } from "vitest/browser";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { chromium } from "../../test/chromium";
 import { commitComposition, pressKeyWhileComposing, startComposing } from "../../test/ime";
+import { textPosition } from "../../test/measured-textarea";
 import { inWindow } from "../../test/point";
-import { textPosition } from "./card/link/text-position";
 import { EditHistory, PAUSE_MS, type HistoryStep } from "./edit-history.svelte";
 
 let textarea: HTMLTextAreaElement;

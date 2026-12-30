@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { textPosition } from "../../../../test/measured-textarea";
 import { pressArea } from "../../../../test/press-area";
 import { focusStandIn } from "../../../../test/stand-in";
 import { applyTextSpacing } from "../../../../test/text-spacing";
@@ -8,7 +9,6 @@ import { emulateTouchScreen, touchSize } from "../../../../test/touch";
 import { quietPeriod } from "../../../../test/wait";
 import { LinkBubble } from "./link-bubble.svelte";
 import OpenLinkBubble from "./OpenLinkBubble.svelte";
-import { textPosition } from "./text-position";
 
 // いつ出すか・入力欄の側の扱いは、link-bubble と MemoCard のテストで確かめている
 const LINK = "https://example.com";

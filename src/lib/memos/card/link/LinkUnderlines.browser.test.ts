@@ -1,11 +1,11 @@
-import { createRawSnippet } from "svelte";
-import { expect, it, onTestFinished } from "vitest";
+import { createRawSnippet, tick } from "svelte";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { emulateMedia } from "../../../../test/chromium";
-import { measure } from "../../../../test/measured-textarea";
+import { measure, textPosition } from "../../../../test/measured-textarea";
 import { quietPeriod } from "../../../../test/wait";
+import { fitHeight } from "../../../autosize";
 import LinkUnderlines from "./LinkUnderlines.svelte";
-import { textPosition } from "./text-position";
 
 // 中に入れる入力欄は、アプリと同じ daisyUI の入力欄にし、測る設定にする。
 // はみ出した分は隠す(アプリと同じく、スクロールバーを出さない)。どの URL を見つけるかは link のテストで確かめる
@@ -116,14 +116,130 @@ it("本文が変われば(ほかの端末やタブの変更)、写し直す", as
   expect(underlined().map((span) => span.textContent)).toEqual(["https://b.example"]);
 });
 
+// 2行分の高さの入力欄の中を少し送っても、続けて終わりまで送っても、頭まで戻しても、線が URL の文字と同じ所にあるか
+async function expectScrolledWithText(body: string) {
+  const { textarea, underlined } = await shown(body, { rows: 2 });
+  const scrollTo = async (top: number) => {
+    textarea.scrollTop = top;
+    textarea.dispatchEvent(new Event("scroll"));
+    await tick();
+    const start = textPosition(textarea, body.indexOf("https"));
+    expect(linePositions(underlined()[0], textarea).first.top).toBeCloseTo(start.top, 0);
+  };
+  await scrollTo(10);
+  await scrollTo(textarea.scrollHeight);
+  expect(textarea.scrollTop).toBeGreaterThan(0);
+  await scrollTo(0);
+}
+
 it("入力欄の中を送る(スクロールする)と、線も同じだけ送る", async () => {
   const body = `${"行\n".repeat(5)}https://example.com`;
-  const { textarea, layer, underlined } = await shown(body, { rows: 2 });
+  await expectScrolledWithText(body);
+});
+
+it("URL の後に行が続いていても、入力欄の中を送った分だけ、線も送る", async () => {
+  await expectScrolledWithText(`https://example.com${"\n行".repeat(8)}`);
+});
+
+it("折りたたんだ入力欄の中を送ったまま、高さを測り直しても(ほかの端末からの変更・幅の変更)、線は URL の文字と同じ所にある", async () => {
+  const body = `https://example.com${"\n行".repeat(20)}`;
+  const { textarea, underlined, changeTo } = await shown(body);
+  fitHeight(textarea);
+  // 折りたたみと同じく、全文の高さのまま、見える高さだけを抑える
+  textarea.style.maxHeight = "80px";
+  textarea.scrollTop = 60;
+  textarea.dispatchEvent(new Event("scroll"));
+  // 送ったときの何倍もの長さになっても合うように、長くしてから、もう一度測る
+  const longer = body + "\n行".repeat(100);
+  textarea.value = longer;
+  await changeTo(longer);
+  for (let i = 0; i < 2; i++) {
+    fitHeight(textarea);
+    expect(textarea.scrollTop).toBe(60);
+    const start = textPosition(textarea, 0);
+    expect(linePositions(underlined()[0], textarea).first.top).toBeCloseTo(start.top, 0);
+  }
+});
+
+it("中を送ったまま、カードの並びが変わっても(入力欄の送りは、知らせなしに頭に戻る)、線は URL の文字と同じ所に戻る", async () => {
+  const body = `https://example.com${"\n行".repeat(8)}`;
+  const { textarea, underlined } = await shown(body, { rows: 2 });
   textarea.scrollTop = textarea.scrollHeight;
   textarea.dispatchEvent(new Event("scroll"));
-  expect(layer.scrollTop).toBe(textarea.scrollTop);
-  const start = textPosition(textarea, body.indexOf("https"));
+  const card = textarea.parentElement!;
+  card.parentElement!.prepend(card);
+  expect(textarea.scrollTop).toBe(0);
+  const start = textPosition(textarea, 0);
   expect(linePositions(underlined()[0], textarea).first.top).toBeCloseTo(start.top, 0);
+});
+
+it("入力欄からはみ出した行の分は、ページの高さに入れない(折りたたんだ長いメモの下に、空きができないように)", async () => {
+  await shown(`${"行\n".repeat(200)}https://example.com`, { rows: 2 });
+  const { scrollHeight, clientHeight } = document.documentElement;
+  expect(scrollHeight).toBe(clientHeight);
+});
+
+it("URL より上に空の行や、空白だけの行、折り返す行があっても、線は URL の文字と同じ所に引く", async () => {
+  const body = `\n\n  \n${"あ".repeat(20)}\n\n見て https://example.com です\n次の行`;
+  const { textarea, underlined } = await shown(body);
+  const start = textPosition(textarea, body.indexOf("https"));
+  const { first } = linePositions(underlined()[0], textarea);
+  expect(first.top).toBeCloseTo(start.top, 0);
+  expect(first.left).toBeCloseTo(start.left, 0);
+});
+
+it("長い本文の途中を見ている間に、上の行が長くなっても(ほかの端末やタブの変更)、写した行に合わせてページを動かさない", async () => {
+  const body = Array.from({ length: 60 }, (_, i) => `${i} あいうえお https://a.example`).join("\n");
+  const { textarea, changeTo } = await shown(body);
+  fitHeight(textarea);
+  window.scrollTo(0, textarea.offsetHeight / 2);
+  await quietPeriod();
+  const [before, height] = [window.scrollY, textarea.offsetHeight];
+  expect(before).toBeGreaterThan(0);
+  const next = "あ".repeat(90) + body;
+  textarea.value = next;
+  await changeTo(next);
+  fitHeight(textarea);
+  await quietPeriod();
+  expect(textarea.offsetHeight).toBeGreaterThan(height);
+  expect(window.scrollY).toBe(before);
+});
+
+// 長い本文で打つのが遅くならないように、並べ直す文字を減らす。時間は機械によって変わるため、書き換えた文字で確かめる
+describe("打つたびに並べ直す文字", () => {
+  // 打って value にした間に、層の中で書き換えた所の文字
+  async function rewritten(body: string, value: string): Promise<string[]> {
+    const { textarea, layer } = await shown(body);
+    const records: MutationRecord[] = [];
+    const changes = new MutationObserver((delivered) => void records.push(...delivered));
+    onTestFinished(() => changes.disconnect());
+    changes.observe(layer, { childList: true, characterData: true, subtree: true });
+    textarea.value = value;
+    textarea.dispatchEvent(new Event("input"));
+    await tick();
+    return [...records, ...changes.takeRecords()]
+      .flatMap(({ type, target, addedNodes }) =>
+        type === "characterData" ? target : [...addedNodes],
+      )
+      .map((node) => node.textContent ?? "")
+      .filter((text) => text !== "");
+  }
+
+  it("打った行だけを書き換える(ほかの行は、そのまま残す)", async () => {
+    const body = `1行目\n2行目\n3行目\nhttps://example.com`;
+    expect(await rewritten(body, body.replace("2行目", "2行目を打つ"))).toEqual(["2行目を打つ"]);
+  });
+
+  it("行の途中で改行しても、分けた行だけを書き換える(下の行は、そのまま残す)", async () => {
+    const body = `1行目\n2行目\n3行目\nhttps://example.com`;
+    const texts = await rewritten(body, body.replace("2行目", "2\n行目"));
+    expect(texts.toSorted()).toEqual(["2", "行目"]);
+  });
+
+  it("最後の URL のある行より後は、写さない", async () => {
+    const body = `https://example.com\n2行目`;
+    expect(await rewritten(body, `${body}を打つ`)).toEqual([]);
+  });
 });
 
 it("線の色は、入力欄の文字の色(「リンクを開く」と同じく、色は変えず線だけ)", async () => {

@@ -1,8 +1,13 @@
 import { describe, expect, it, onTestFinished } from "vitest";
-import { INSET, LINE, measuredTextarea } from "../../../../test/measured-textarea";
+import {
+  INSET,
+  laidOutCopies,
+  LINE,
+  measuredTextarea,
+  textPosition,
+} from "../../../../test/measured-textarea";
 import { quietPeriod } from "../../../../test/wait";
 import { LinkBubble } from "./link-bubble.svelte";
-import { textPosition } from "./text-position";
 
 // 吹き出しの位置を確かめる。出す・消すの動きは MemoCard のテストで確かめている
 // 「見て 」の後ろに置いても1行に収まる、短い URL(URL の始まりが、行の左の端にならないように)
@@ -96,8 +101,18 @@ describe("カーソルの行", () => {
     expect(cursorAt(URL_START + 5, AFTER_WORDS).bubble.current?.lastLine).toBe(true);
   });
 
+  it("前に行があっても、本文の最後の行なら、最後の行と分かる", () => {
+    const value = `前の行\n${AFTER_WORDS}`;
+    expect(cursorAt(value.length, value).bubble.current?.lastLine).toBe(true);
+  });
+
   it("後ろに行が続くなら、最後の行ではない", () => {
     expect(cursorAt(URL_START + 5, `${AFTER_WORDS}\n次の行`).bubble.current?.lastLine).toBe(false);
+  });
+
+  it("カーソルの行より後は、測るために並べない(長い本文で打つのが遅くならないように)", async () => {
+    const { bubble } = cursorAt(URL_START + 5, `${AFTER_WORDS}\n次の行\n終わり`);
+    expect(await laidOutCopies(() => bubble.update())).toEqual([`${AFTER_WORDS}\n`]);
   });
 
   it("後ろの文字が折り返して次の行に続くなら、最後の行ではない", () => {

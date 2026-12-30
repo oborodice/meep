@@ -1,6 +1,13 @@
 import { expect, it, onTestFinished } from "vitest";
-import { INSET, LINE, measuredTextarea, PADDING } from "../../../../test/measured-textarea";
-import { followTextLayout, textPosition } from "./text-position";
+import {
+  INSET,
+  laidOutCopies,
+  LINE,
+  measuredTextarea,
+  PADDING,
+  textPosition,
+} from "../../../../test/measured-textarea";
+import { followTextLayout, textPositions } from "./text-position";
 
 // 見える行は既定で10行(スクロールしないように)
 function textarea(value: string, rows = 10): HTMLTextAreaElement {
@@ -66,13 +73,16 @@ it("長いURLは、入力欄と同じ所で、語の途中から折り返す", (
   expect(measuredLines(input)).toBeGreaterThan(1);
 });
 
-it("行に収まらない英単語は、先頭の文字も、語の残りと一緒に次の行の左端へ送る", () => {
-  const value = `${"a".repeat(8)} ${"b".repeat(10)}`;
+it.each([
+  ["本文の終わりの行", ""],
+  ["後ろに改行が続く行", "\n次の行"],
+])("行に収まらない英単語は、先頭の文字も、語の残りと一緒に次の行の左端へ送る(%s)", (_, after) => {
+  const value = `${"a".repeat(8)} ${"b".repeat(10)}${after}`;
   const input = textarea(value);
   const head = textPosition(input, value.indexOf("b"));
   expect(head.top).toBe(textPosition(input, 0).top + LINE);
   expect(head.left).toBe(INSET);
-  expect(textPosition(input, value.length - 1).top).toBe(head.top);
+  expect(textPosition(input, value.lastIndexOf("b")).top).toBe(head.top);
 });
 
 it("入力欄をスクロールした分だけ、上にずらす", () => {
@@ -81,6 +91,32 @@ it("入力欄をスクロールした分だけ、上にずらす", () => {
   input.scrollTop = LINE;
   expect(input.scrollTop).toBe(LINE);
   expect(textPosition(input, 6).top).toBe(before.top - LINE);
+});
+
+it("いくつも一度に測っても、1つずつ測ったのと同じ位置を、渡した順に返す(同じ所・改行・本文の終わりがあっても)", () => {
+  const value = `あ\n${"い".repeat(20)}\nうえ`;
+  const input = textarea(value);
+  const indexes = [3, value.length, value.indexOf("う"), 1, 3, value.indexOf("う") - 1, 0];
+  expect(textPositions(input, ...indexes)).toEqual(
+    indexes.map((index) => textPosition(input, index)),
+  );
+});
+
+it("ちょうどいっぱいの行の終わりは、次の行ではなく、その行にある", () => {
+  const input = textarea("あ".repeat(9));
+  expect(textPosition(input, 9).top).toBe(textPosition(input, 0).top);
+});
+
+it("行に収まらない空白の後の改行も、空白と同じ行にある", () => {
+  const line = `${"あ".repeat(9)}  `;
+  const input = textarea(`${line}\n次`);
+  expect(textPosition(input, line.length).top).toBe(textPosition(input, 0).top);
+});
+
+it("測る所の行より後は写さず、いくつ測っても1度しか並べない(長い本文で打つのが遅くならないように)", async () => {
+  const input = textarea("1行目\n2行目\n3行目");
+  const copies = await laidOutCopies(() => textPositions(input, 0, 5));
+  expect(copies).toEqual(["1行目\n2行目\n"]);
 });
 
 it("測った後に、見えない複製を残さない", () => {

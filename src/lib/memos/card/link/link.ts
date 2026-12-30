@@ -11,20 +11,26 @@ const URL_PATTERN = new RegExp(
   `https?://[^${BREAKS}${FULL_WIDTH_SIGNS}/?#]+(?:[/?#][^${BREAKS}]*)?`,
   "gi",
 );
-const TRAILING_SIGN = new RegExp(String.raw`[.,!?:;)\]'’${FULL_WIDTH_SIGNS}]$`);
-
-// URL の後ろに続けて書かれやすい記号は、URL に含めない(「https://example.com.」の . 等)。
-// 閉じ括弧は、URL の中の開き括弧と対になっていれば残す(https://ja.wikipedia.org/wiki/Foo_(bar) 等)
-function trimTrailing(url: string): string {
-  while (TRAILING_SIGN.test(url)) {
-    if (url.endsWith(")") && count(url, "(") >= count(url, ")")) break;
-    url = url.slice(0, -1);
-  }
-  return url;
-}
+const TRAILING_SIGNS = new Set(`.,!?:;)]'’${FULL_WIDTH_SIGNS}`);
 
 function count(text: string, char: string): number {
   return text.split(char).length - 1;
+}
+
+// URL の後ろに続けて書かれやすい記号は、URL に含めない(「https://example.com.」の . 等)。
+// 閉じ括弧は、URL の中の開き括弧と対になっていれば残す(https://ja.wikipedia.org/wiki/Foo_(bar) 等)。
+// 1文字外すたびに URL の全体を見ない(入力のたびに動き、記号が長く続くと、その数の2乗の時間がかかって固まるため)
+function trimTrailing(url: string): string {
+  let unpaired = count(url, ")") - count(url, "(");
+  let end = url.length;
+  while (TRAILING_SIGNS.has(url[end - 1])) {
+    if (url[end - 1] === ")") {
+      if (unpaired <= 0) break;
+      unpaired--;
+    }
+    end--;
+  }
+  return url.slice(0, end);
 }
 
 // 本文の中の、開ける URL と、本文の中で URL が始まる位置(前から順に)
@@ -43,15 +49,23 @@ export function urlAt(body: string, position: number): { url: string; start: num
   );
 }
 
-// 本文を、URL とそれ以外に分ける(前から順に。つなげると本文に戻る)。URL に下線を引くため
-export function splitByLinks(body: string): { text: string; link: boolean }[] {
+// 文字を、URL とそれ以外に分ける(前から順に。つなげると元に戻る)。URL に下線を引くため
+export function splitByLinks(text: string): { text: string; link: boolean }[] {
   const parts: { text: string; link: boolean }[] = [];
   let end = 0;
-  for (const { url, start } of links(body)) {
-    if (start > end) parts.push({ text: body.slice(end, start), link: false });
+  for (const { url, start } of links(text)) {
+    if (start > end) parts.push({ text: text.slice(end, start), link: false });
     parts.push({ text: url, link: true });
     end = start + url.length;
   }
-  if (end < body.length) parts.push({ text: body.slice(end), link: false });
+  if (end < text.length) parts.push({ text: text.slice(end), link: false });
   return parts;
+}
+
+// 本文の初めから、最後の URL のある行までを、行ごとに分ける(URL がなければ空)。下線を引くには、その後の行は要らないため
+export function linesToLastLink(body: string): string[] {
+  const last = links(body).at(-1);
+  if (!last) return [];
+  const end = body.indexOf("\n", last.start);
+  return body.slice(0, end === -1 ? undefined : end).split("\n");
 }

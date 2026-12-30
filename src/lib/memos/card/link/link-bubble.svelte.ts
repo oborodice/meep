@@ -1,7 +1,7 @@
 import { isImeKey } from "../../../ime";
 import { onTextStyleChange } from "../../../text-style";
 import { urlAt } from "./link";
-import { textPosition } from "./text-position";
+import { textPositions } from "./text-position";
 
 type Current = {
   url: string;
@@ -156,22 +156,28 @@ export class LinkBubble {
 
   // 左は URL の始まりにそろえる(カーソルを URL の中で動かしても、吹き出しが動かないように)。
   // URL が折り返して前の行から始まっているときは、行の左端にそろえる。
-  // 最後の行かは、本文の終わりがカーソルと同じ行にあるかで見る(後ろの文字が折り返して次の行に続くときも、最後の行ではない)
+  // 最後の行かは、後ろに改行がなく、本文の終わりがカーソルと同じ行にあるかで見る(後ろの文字が折り返して次の行に続くときも、最後の行ではない)。
+  // 改行があれば、本文の終わりは測らない(その行より後を並べずに済むように)
   #position(textarea: HTMLTextAreaElement, urlStart: number, caret: number) {
+    const { value } = textarea;
     this.#measured = {
-      value: textarea.value,
+      value,
       width: measureWidth(textarea),
       scrollTop: textarea.scrollTop,
     };
-    const line = textPosition(textarea, caret);
-    const start = textPosition(textarea, urlStart);
-    const end = textPosition(textarea, textarea.value.length);
+    const inLastParagraph = !value.includes("\n", caret);
+    const [line, start, end] = textPositions(
+      textarea,
+      caret,
+      urlStart,
+      inLastParagraph ? value.length : caret,
+    );
     const lineTop = textarea.offsetTop + line.top;
     return {
       lineTop,
       lineBottom: lineTop + line.height,
       left: textarea.offsetLeft + (start.top === line.top ? start.left : 0),
-      lastLine: end.top === line.top,
+      lastLine: inLastParagraph && end.top === line.top,
     };
   }
 }
