@@ -210,8 +210,13 @@
   {/if}
   <div class={CARD_BODY}>
     <!-- 長すぎる本文は、サーバが受け付けないため保存しない(memos.updateBody)。カードを離れても、打った本文と知らせは出したままにし、
-         短くすれば保存して送る。本文が長いので、気付けるよう本文より上に出す -->
-    <TooLongAlert what="メモ" text={memo.body} max={MAX_BODY_LENGTH} id={tooLongId} />
+         短くすれば保存して送る。それまでに画面を閉じる等すると消えるため、保存されていないと伝える。本文が長いので、気付けるよう本文より上に出す -->
+    <TooLongAlert
+      message="メモが長すぎるため、保存されていません"
+      text={memo.body}
+      max={MAX_BODY_LENGTH}
+      id={tooLongId}
+    />
     <div class="flex items-start gap-2">
       <!-- 「リンクを開く」は入力欄のすぐ後に置き、Tab で入力欄から次に移れるようにする(削除より先) -->
       <CardBody
