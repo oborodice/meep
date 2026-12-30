@@ -517,7 +517,7 @@ export const memos = {
 
   // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける。
   // 端末に書けなかった画像は onUnsaved に渡す。そのため空になったメモ(画像だけのメモ)は、保存せずに一覧から外す。
-  // id は、書きかけから追加するときに、その ID を渡す(端末の書きかけが、メモを書くのと同時に消える。shared/db.ts の putMemo)
+  // id は、書きかけから追加するときに、その ID を渡す(端末の書きかけが、メモを書くのと同時に消える。shared/db/memos.ts の putMemo)
   add(
     body: string,
     categoryId: string | null = null,

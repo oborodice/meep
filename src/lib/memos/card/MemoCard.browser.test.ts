@@ -35,7 +35,7 @@ import { TRASH } from "../../nav/routes";
 import { setBrowserTextSize } from "../../../test/text-size";
 import { emulateTouchScreen, fakeTouchPointer, touchSize } from "../../../test/touch";
 
-// メモの状態の変え方。端末の保存・送信は、memos の結合テストで確かめている
+// メモの状態の変え方。端末の保存・送信は、src/lib/memos/memos.integration.test.ts で確かめている
 vi.mock("../memos.svelte", () => ({
   memos: {
     list: [],

@@ -36,7 +36,7 @@ vi.mock("./lib/auth/sign-out", () => ({ signOut: vi.fn() }));
 vi.mock("./lib/nav/route.svelte", async () => ({
   route: (await import("./test/fake-route.svelte")).fakeRoute,
 }));
-// 端末には何も残っておらず、書いても残さない(残した書きかけを引き取ることは、drafts の結合テストで確かめている)
+// 端末には何も残っておらず、書いても残さない(残した書きかけを引き取ることは、src/lib/memos/drafts.integration.test.ts で確かめている)
 vi.mock(
   "#shared/db",
   () =>

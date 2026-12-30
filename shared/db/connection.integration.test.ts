@@ -28,8 +28,9 @@ async function openNewerVersion(): Promise<void> {
   newer.close();
 }
 
-// このファイルの最後に置く。譲るとアプリの接続が閉じて戻らず、この後は、このファイルの中で保存できないため
-describe("新しい版に譲る(このファイルの最後)", () => {
+// ここから下は、並び順に頼る(前の describe が残した接続とデータベースから始める)。譲るとアプリの接続が閉じて戻らないため、
+// 開いたままの接続を使うテストは、この前に置く
+describe("新しい版に譲る", () => {
   it("新しい版がデータベースを開こうとしたら、接続を閉じて譲り、譲ったことを知らせる(新しい版を待たせない)", async () => {
     // アプリの接続を開いておく
     await getSeq("memos");
@@ -52,7 +53,7 @@ describe("新しい版に譲る(このファイルの最後)", () => {
 });
 
 // 「新しい版に譲る」の後に置く。消すとアプリの接続が閉じて戻らないため
-describe("全部消す(deleteDatabase。このファイルの最後)", () => {
+describe("全部消す(deleteDatabase)", () => {
   it("消せなかったら、新しい版に譲ったときと同じく知らせる(この後の書き込みが、黙って失敗し続けないように)", async () => {
     const yielded = vi.fn();
     onYielded(yielded);
@@ -74,7 +75,7 @@ describe("全部消す(deleteDatabase。このファイルの最後)", () => {
 });
 
 // 「全部消す」の後に置く。開き直すのは Service Worker だけのため、ここで初めて Service Worker として動かす
-describe("Service Worker は、譲った後に開き直す(このファイルの最後)", () => {
+describe("Service Worker は、譲った後に開き直す", () => {
   it("譲った後も、次に使うときに開き直して保存できる", async () => {
     reopenAfterYielding();
     putMemo(memo("a"));
@@ -91,7 +92,7 @@ describe("Service Worker は、譲った後に開き直す(このファイルの
 });
 
 // 「Service Worker は、譲った後に開き直す」の後に置く。データベースをこの版より新しくして、戻さないため
-describe("開いたときに、既に新しい版になっていたら(このファイルの最後)", () => {
+describe("開いたときに、既に新しい版になっていたら", () => {
   it("新しい版に譲ったときと同じく知らせる。開けなかった後に登録した先にも知らせる(画面は、同期を後から始めるため)", async () => {
     await openNewerVersion();
     vi.resetModules();
@@ -119,7 +120,7 @@ describe("開いたときに、既に新しい版になっていたら(このフ
 });
 
 // 「開いたときに、既に新しい版になっていたら」の後に置く。新しくした版のデータベースを、消してから使うため
-describe("ほかのタブのサインアウトがデータベースを消すとき(このファイルの最後)", () => {
+describe("ほかのタブのサインアウトがデータベースを消すとき", () => {
   // 接続を開いたほかのタブの、譲ったことの知らせを受ける先
   async function openOtherTab() {
     vi.resetModules();

@@ -8,7 +8,7 @@ import { draftKey, draftKeys, fromStoredImage, type MeepDB, type StoredDraft } f
 // 書きかけに付けた画像の、中身も合わせたもの
 export type DraftImage = MemoImage & Readonly<Record<ImageKind, Blob>>;
 
-// 名前から、入れる形を型で引けないため、ここで形を決める(getSeq と同じ)
+// 名前から、入れる形を型で引けないため、ここで形を決める(received.ts の getSeq と同じ)
 async function getDraft<T extends StoreNames<MeepDB>[]>(
   meta: IDBPObjectStore<MeepDB, T, "meta", "readwrite">,
   id: string,

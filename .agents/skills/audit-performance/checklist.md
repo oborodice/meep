@@ -70,7 +70,7 @@ From how a Meep is used: a tab that stays open for days on a computer, and a pho
 
 ## Part 5: the data on the device and on its way
 
-From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync) and `shared/db.ts`. Read `shared/db.ts`, `shared/send.ts` and `shared/api.ts`. [`first-sync.ts`](SKILL.md#the-scripts) prints how long the first sync takes, `server-usage.ts` the size of each answer.
+From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync) and `shared/db/`. Read `shared/db/`, `shared/send.ts` and `shared/api.ts`. [`first-sync.ts`](SKILL.md#the-scripts) prints how long the first sync takes, `server-usage.ts` the size of each answer.
 
 - **P61**: The first sync, large: the page stops no longer than the limit, the first memos show within it, and the screen says that the rest is on its way.
 - **P62**: The same on a phone's connection: through [a slow connection](trying-out.md#a-slow-connection) of 1.6 Mbit/s, which is [Lighthouse's slow 4G](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md). Say how long nothing shows, and whether a connection that is cut starts it all over.

@@ -16,7 +16,7 @@ import { images, slowImages } from "../test/images";
 import { memoImage } from "../test/memo";
 import { silenceErrors } from "../test/console";
 
-// 引き取る・タブごとに分ける等は、drafts の結合テストで確かめている
+// 引き取る・タブごとに分ける等は、src/lib/memos/drafts.integration.test.ts で確かめている
 describe("書きかけ(同じ ID のメモを書くと消える)", () => {
   const draft = (id: string): StoredDraft => ({
     id,

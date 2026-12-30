@@ -133,7 +133,7 @@ async function takeUpText<S extends SyncedStore, R, T extends StoreNames<MeepDB>
   id: string,
   write: (unsaved: Extract<Unsaved, { store: S }>) => Promise<R>,
 ): Promise<R | undefined> {
-  // 名前から、入れる形を型で引けないため(getDraft と同じ)
+  // 名前から、入れる形を型で引けないため(drafts.ts の getDraft と同じ)
   const unsaved = (await meta.get(unsavedKey(id))) as Extract<Unsaved, { store: S }> | undefined;
   if (!unsaved) return undefined;
   await dropUnsaved(meta, id);

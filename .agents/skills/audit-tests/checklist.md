@@ -38,7 +38,7 @@ Each item names what to look at, and what is right. What breaks it is a finding 
 - **T20**: Each stand-in for a store in `src/test/` starts in a state that the real one can have, tells the screen about the same changes, and its functions return what the real ones do. Compare them member by member. Where a comment says that something isn't covered, the test it points at covers it.
 - **T21**: A stand-in follows the real thing when that changes: rename a member of each real store, and `npm run check` stops at the stand-in, or a test fails. Take also a member that the stand-in gets through a spread, since `satisfies` doesn't check those.
 - **T22**: `stubBrowser` (`src/test/browser.ts`) does what browsers do, for all that the code relies on: when each event comes, in which order, what isn't delivered to the tab that sent it, what may throw. For each difference, a test in the project `browser` covers the code that meets it.
-- **T23**: What the code relies on in IndexedDB is the same in fake-indexeddb: when a transaction commits by itself, an aborted write, a blocked upgrade, a connection that the browser closes, stored `Blob`s. Go through what `shared/db.ts` relies on by its comments.
+- **T23**: What the code relies on in IndexedDB is the same in fake-indexeddb: when a transaction commits by itself, an aborted write, a blocked upgrade, a connection that the browser closes, stored `Blob`s. Go through what `shared/db/` relies on by its comments.
 - **T24**: The answers that tests give in the server's place (`shared/test/server.ts` and the tests of `shared/api.ts`) are answers that the Worker gives: for each route the same status, headers and body. Send the same request in a temporary test in `worker/`, and compare.
 - **T25**: The helpers that make something fail do it as the real failure does: which error, at which moment, and what has been stored by then. Compare `failNextWrite` and `failWrites` with a full storage, and the fake requests with a lost connection and one that runs out of time.
 - **T26**: What the local D1, R2 and workerd do differently from Cloudflare isn't what a test relies on. Take what the comments in `worker/` say about batches, limits, headers and scheduled jobs, look it up in Cloudflare's documentation, and see which tests would pass either way.
@@ -73,9 +73,9 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 [[Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync), the [hard rules](../../../AGENTS.md#hard-rules).]
 
 - **T43**: `shared/send.ts`: the order of sending, one sender at a time, what each answer does to the queued change, images that are asked for again.
-- **T44**: `shared/db.ts`, writing: each change and its place in the outbox are one transaction, and a write that fails leaves neither.
-- **T45**: `shared/db.ts`, receiving: a change that isn't sent yet is kept, field by field; what was deleted stays deleted; the received number is stored together with what was received.
-- **T46**: `shared/db.ts`, opening: a new version, a blocked one, a connection that is closed. Rows and outbox entries as the last release stored them are read by a test.
+- **T44**: `shared/db/`, writing: each change and its place in the outbox are one transaction, and a write that fails leaves neither.
+- **T45**: `shared/db/received.ts`: a change that isn't sent yet is kept, field by field; what was deleted stays deleted; the received number is stored together with what was received.
+- **T46**: `shared/db/connection.ts`: a new version, a blocked one, a connection that is closed. Rows and outbox entries as the last release stored them are read by a test.
 - **T47**: `shared/api.ts`: each status becomes the right kind of failure, each request carries what the Worker asks for, and gives up after its time.
 - **T48**: `src/lib/sync/sync.ts`: each thing that starts sending and receiving, the wait after a failure, and what stops it: hidden, signed out, outdated.
 - **T49**: `src/lib/sync/update.ts`, `other-tabs.ts`, `close-when-outdated.svelte.ts` and `shared/build.ts`: an old tab stops, says so and changes to the new version; other tabs are told only after a write.

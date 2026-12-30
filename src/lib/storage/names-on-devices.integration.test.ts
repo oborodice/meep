@@ -11,7 +11,7 @@ beforeEach(() => {
   stubBrowser({ signedIn: false });
 });
 
-// 名前を変えると、保存したメモ・送り終えていない変更・書きかけを見失う。版を上げると、どれも消える(shared/db.ts の upgrade)。
+// 名前を変えると、保存したメモ・送り終えていない変更・書きかけを見失う。版を上げると、どれも消える(shared/db/connection.ts の upgrade)。
 // 今までの形を新しい形と並べて読めるなら、版は上げない
 it("前の版と同じ名前と版で、データベースを開く", async () => {
   const { getAllMemos } = await import("#shared/db");

@@ -4,7 +4,7 @@ import { Attachments } from "../images/attach/attachments.svelte";
 
 // 書く欄の書きかけ1つ(本文と、付けた画像)。端末への保存と、どれをどの画面に出すかは drafts.svelte.ts
 export class Draft {
-  // 追加したときに、メモの ID になる(shared/db.ts の putMemo)
+  // 追加したときに、メモの ID になる(shared/db/memos.ts の putMemo)
   #id = $state<string>(crypto.randomUUID());
   body = $state("");
   readonly attachments = new Attachments();

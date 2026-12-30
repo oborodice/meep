@@ -22,7 +22,7 @@ vi.mock("workbox-routing", async (importOriginal) => ({
 // 送信待ちを送る処理は、テストごとに結果を決める(送る中身は shared/send の結合テストで確かめている)。
 // 本物の shared/send は、読み込むだけで端末の保存(IndexedDB)を開くため、合図の名前ごと置き換える
 vi.mock("#shared/send", () => ({ SYNC_TAG: "outbox", sendAll: vi.fn() }));
-// 端末の保存も同じく、読み込むだけで開くため置き換える(開き直す動きは shared/db の結合テストで確かめている)
+// 端末の保存も同じく、読み込むだけで開くため置き換える(開き直す動きは shared/db/connection.ts の結合テストで確かめている)
 vi.mock("#shared/db", () => ({ reopenAfterYielding: vi.fn() }));
 
 // ブラウザの sync イベント(sw/background-sync.d.ts)のうち、Service Worker が使う分

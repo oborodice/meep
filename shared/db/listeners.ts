@@ -1,4 +1,4 @@
-// 知らせる先の一覧。db.ts は画面も通信も知らないため、知らせを受ける側に、外から登録してもらう
+// 知らせる先の一覧。shared/db/ は画面も通信も知らないため、知らせを受ける側に、外から登録してもらう
 export function listeners<A extends unknown[] = []>() {
   const list: ((...args: A) => void)[] = [];
   return {
