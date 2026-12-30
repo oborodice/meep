@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { encodeWebp } from "./webp";
 
 // 写真に似せた、細かい変化のある画像(単色だと、画質を変えても大きさがほとんど変わらないため)
@@ -16,6 +16,15 @@ function noisy(width: number, height: number): ImageData {
 }
 
 describe("encodeWebp", () => {
+  // 一度読めれば、このファイルの終わりまで読んだままのため、初めに置く
+  it("作る部分を読めなかったら失敗し、通信が戻れば、次は読み直して作る", async () => {
+    const image = noisy(10, 10);
+    const online = vi.spyOn(window, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(encodeWebp(image, 50)).rejects.toThrow();
+    online.mockRestore();
+    expect((await encodeWebp(image, 50)).size).toBeGreaterThan(0);
+  });
+
   it("渡した画質で作る(画質を低くすると、高くしたときより小さい)", async () => {
     const image = noisy(200, 200);
     const low = await encodeWebp(image, 10);
