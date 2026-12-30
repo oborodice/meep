@@ -165,6 +165,20 @@ describe("urlAt", () => {
       expect(urlAt(`${wiki}.`, 0)?.url).toBe(wiki);
     });
 
+    it("後ろに閉じ括弧がいくつ続いても、対になる分だけを残す", () => {
+      const url = "https://example.com/(a)_(b)";
+      expect(urlAt(`${url})).)`, 0)?.url).toBe(url);
+    });
+
+    // 括弧の数の2乗の時間がかかると、この長さで10秒を超え、画面が固まる。1度数えるだけなら、数ミリ秒
+    it("閉じ括弧がとても長く続いても、固まらない", () => {
+      const before = performance.now();
+      expect(urlAt(`https://example.com/${")".repeat(50_000)}`, 0)?.url).toBe(
+        "https://example.com/",
+      );
+      expect(performance.now() - before).toBeLessThan(2000);
+    });
+
     it("URL を囲む括弧は URL に含めない", () => {
       expect(urlAt("(https://example.com)", 1)?.url).toBe("https://example.com");
     });
