@@ -2,7 +2,7 @@
 
 What the [checklist](checklist.md)'s references hold that isn't in it, and why.
 
-An item is in the checklist when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own rules. Otherwise an item is in the checklist when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
 
 ## Kinds of past bugs
 
@@ -15,21 +15,21 @@ These came up in this repository, but another viewpoint looks for them:
 - **Contents kept after deletion, uploads without a limit, sign-in counts**: `audit-security`.
 - **Deploying, the daily jobs and license notices**: `audit-operations`. The day on which the trash is emptied (B18) and writing after a wait (B36) stay here, in the jobs too. The scripts' own mistakes stay here: B57 to B63.
 - **Tests that pass on broken code or fail by chance**: `audit-tests`.
-- **Comments and documents that are no longer true, steps that don't run as written**: `audit-docs`.
+- **Comments and documents that are no longer true, steps that don't run as written**: `audit-docs`, and for comments about the code beside them C40 of `audit-refactoring`.
 
 ## REVIEWING.md
 
-- **Network errors, 400, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync`.
-- **Keyboard use, focus, screen readers, themes**: `audit-accessibility` and `audit-usability`.
-- **Whether a test exists for each branch, and the lists under "Code" and "Docs and wording"**: `audit-tests`, `audit-refactoring` and `audit-docs`.
+- **Network errors, 400, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync` (N1 to N10, S1 to S6, T1 to T7, V1 to V5).
+- **Keyboard use, focus, screen readers, themes**: `audit-accessibility` (2.1.1, M1, 4.1.2, 4.1.3, 1.4.3) and `audit-usability` (U29).
+- **Whether a test exists for each branch, and the lists under "Code" and "Docs and wording"**: `audit-tests` (T41, T43 to T90), every item of `audit-refactoring`, with A13, A14 and A27 of `audit-architecture`, and W34, W35 and W41 to W55 of `audit-docs`.
 
 ## Svelte's best practices
 
-Left out because breaking them costs speed, size or clarity, but shows a person nothing wrong here:
+Breaking these costs speed, size or clarity, but shows a person nothing wrong here, so others ask those that apply:
 
-- **`$state` only for what is reactive, and `$state.raw` for large objects**: speed. State that should be reactive and isn't is B38.
+- **`$state` only for what is reactive**: C62 of `audit-refactoring`. **`$state.raw` for large objects**: P33 of `audit-performance`. State that should be reactive and isn't is B38.
 - **`$inspect.trace`**: a tool for looking, not a rule.
-- **`{#key}` used sparingly**: speed. What it throws away when it runs is B4.
-- **`<svelte:window>` instead of `onMount` for listeners, snippets, CSS variables, styling child components, legacy features**: style. A listener that isn't removed is B41.
+- **`{#key}` used sparingly**: C71 and P34. What it throws away when it runs is B4.
+- **`<svelte:window>` instead of `onMount` for listeners, snippets, CSS variables, legacy features**: C65, C27, C69 and C72. Styling child components isn't used. A listener that isn't removed is B41.
 - **Context instead of shared modules**: it protects users from each other on a server that renders pages; nothing here does.
 - **Async Svelte**: not used.
