@@ -3,12 +3,13 @@ import { inCategory, MAX_BODY_LENGTH, type Memo } from "#shared/memo";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
 import { memo, memoImage } from "#shared/test/memo";
+import { remoteMemo } from "#shared/test/memos";
 import { SECOND_MS } from "#shared/time";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { resized } from "../../test/images";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { openNewerVersion } from "../../test/newer-version";
-import { whenReadingAll } from "../../test/when-reading-all";
+import { writeBetweenReads } from "../../test/write-between-reads";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 
 // 書いた・直した時刻(Date.now)。偽の時計で、この時刻から始める
@@ -2651,14 +2652,13 @@ describe("サーバのメモを受け取り終えたか(received)", () => {
   });
 
   it("端末から読んでいる間にほかのタブが受け取り終えても、読んだ一覧に足りないなら、まだとする", async () => {
-    const { memos, applyRemoteMemos, helpers } = await load();
+    const written = writeBetweenReads("getAllMemos", ({ applyRemoteMemos }) =>
+      applyRemoteMemos([remoteMemo("a")], 2),
+    );
+    const { memos, applyRemoteMemos } = await load();
     await applyRemoteMemos([], 1, true);
-    let finished: Promise<unknown> | undefined;
-    whenReadingAll("memos", () => {
-      finished = applyRemoteMemos([helpers.remoteMemo("a")], 2);
-    });
     await memos.load();
-    await finished;
+    await written();
     expect(memos.list).toEqual([]);
     expect(memos.received).toBe(false);
   });

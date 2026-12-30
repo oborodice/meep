@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_CATEGORY_NAME_LENGTH, type Category } from "#shared/category";
-import { category } from "#shared/test/categories";
+import { category, remoteCategory } from "#shared/test/categories";
 import { silenceErrors } from "#shared/test/console";
 import { memo } from "#shared/test/memo";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { whenReadingAll } from "../../test/when-reading-all";
+import { writeBetweenReads } from "../../test/write-between-reads";
 import { SIGN_OUT_WAIT_MS } from "../storage/edit-locks";
 
 // 作った・変えた時刻(Date.now)。偽の時計で、この時刻から始める
@@ -138,6 +139,25 @@ describe("読み込みと並び", () => {
     categories.applyReceived({ saved: [], deleted: [] });
     flushSync();
     expect(seen.at(-1)).toBe(true);
+  });
+
+  it("端末から読んでいる間に受け取り終えても、読み終えた後に、まだとは戻さない", async () => {
+    const { categories } = await load();
+    const loading = categories.load();
+    categories.applyReceived({ saved: [], deleted: [] });
+    await loading;
+    expect(categories.missing("none")).toBe(true);
+  });
+
+  it("端末から読んでいる間にほかのタブが初めて受け取っても、読んだ一覧に足りないカテゴリを、ないとは言わない", async () => {
+    const written = writeBetweenReads("getAllCategories", ({ applyRemoteCategories }) =>
+      applyRemoteCategories([remoteCategory("a")], 1),
+    );
+    const { categories } = await load();
+    await categories.load();
+    await written();
+    expect(categories.list).toEqual([]);
+    expect(categories.missing("a")).toBe(false);
   });
 
   it("受け取る前でも、このタブで消えたと分かったカテゴリ(自分で消した・ほかで消された)は、ないと言う", async () => {

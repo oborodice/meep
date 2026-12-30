@@ -109,9 +109,10 @@ export const categories = {
   // IndexedDB から読み込む。読み込みの前に足したカテゴリは残す
   async load(): Promise<void> {
     const takenUp = await takeUpJustTyped("categories");
-    const [stored, receivedBefore] = await Promise.all([
-      getAllCategories(),
+    // 受け取ったことがあるかを先に読む(間にほかのタブが初めて受け取っても、足りない一覧で、カテゴリがないと言わないように)
+    const [receivedBefore, stored] = await Promise.all([
       hasReceived("categories"),
+      getAllCategories(),
     ]);
     addMissing(all, stored);
     if (receivedBefore) received = true;
