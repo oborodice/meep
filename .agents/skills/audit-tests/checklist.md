@@ -84,7 +84,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T52**: `src/lib/auth/session.svelte.ts` and `sign-out.ts`: when signing in is asked for, what signing out sends, asks and deletes, and in which order.
 - **T53**: `sw/sw.ts`: the background sending, what it does when that fails, which requests it answers from its cache, and that a new version waits.
 - **T54**: The names that devices already hold or that old and new versions share, and that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the hidden username `meep` that password managers keep, and any added since. Change each one: a test fails, or a comment at the name says what a change does.
-- **T55**: `src/lib/memos/memos.svelte.ts` (with `removed-images.svelte.ts`) and `src/lib/categories/categories.svelte.ts`: adding, the wait before saving, leaving, the trash, undoing, restoring, deleting for good, the order, and what arrives meanwhile.
+- **T55**: `src/lib/memos/memos.svelte.ts` (with `undo-offer/`) and `src/lib/categories/categories.svelte.ts`: adding, the wait before saving, leaving, the trash, undoing, restoring, deleting for good, the order, and what arrives meanwhile.
 
 ### The Worker
 
@@ -111,7 +111,7 @@ For each item, choose and try breaks as [Breaking the code](SKILL.md#breaking-th
 - **T69**: `src/lib/memos/card/`, the text: showing, editing, leaving, an emptied card, a memo that changes or goes meanwhile, folding.
 - **T70**: `src/lib/memos/card/link/`: which letters are a link, what opens, and where the underline and the bubble are.
 - **T71**: `src/lib/memos/edit-history.svelte.ts`, and every key handler in `src/`: undoing, redoing, and a key that belongs to an IME, in the order of events of Chrome and of Safari.
-- **T72**: The lists in `src/lib/memos/` (`IncrementalList`, `MemoList`, `TrashList`, `TypedMemoGone`, `UndoTrash`, `UndoRemoveImages`, `EmptyMessage`, `card-list-focus.ts`, `rows-in-view.ts`): the first, the last and the next step, and what is chosen when an entry goes.
+- **T72**: The lists in `src/lib/memos/` (`IncrementalList`, `MemoList`, `TrashList`, `TypedMemoGone`, `undo-offer/UndoTrash`, `undo-offer/UndoRemoveImages`, `EmptyMessage`, `card-list-focus.ts`, `rows-in-view.ts`): the first, the last and the next step, and what is chosen when an entry goes.
 - **T73**: `src/lib/categories/`: adding, renaming, deleting with its confirmation, a category that another device deleted, and the names that are refused.
 - **T74**: `src/lib/images/attach/`, `resize.ts` and `src/lib/memos/card/card-attachments.ts`: every way to attach, the limits on number and size, the location that is removed from a photo, a file that isn't an image, leaving while images are made smaller.
 - **T75**: `src/lib/images/load.ts`, `loaded-image.svelte.ts` and the thumbnails: an image that comes late, never or after its card is gone.

@@ -16,12 +16,12 @@
 </script>
 
 <script lang="ts">
-  import { tryFocus } from "../focus/lost-focus";
-  import { announce } from "../ui/Announcer.svelte";
-  import LiveRegion from "../ui/LiveRegion.svelte";
-  import UndoNotice, { focusRedrawn } from "../ui/UndoNotice.svelte";
-  import { focusCardImage, focusCardRow, focusCardRowOrNeighborIfLost } from "./card-list-focus";
-  import { memos } from "./memos.svelte";
+  import { tryFocus } from "../../focus/lost-focus";
+  import { announce } from "../../ui/Announcer.svelte";
+  import LiveRegion from "../../ui/LiveRegion.svelte";
+  import UndoNotice, { focusRedrawn } from "../../ui/UndoNotice.svelte";
+  import { focusCardImage, focusCardRow, focusCardRowOrNeighborIfLost } from "../card-list-focus";
+  import { memos } from "../memos.svelte";
 
   // actionsCovered: 「元に戻す」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();

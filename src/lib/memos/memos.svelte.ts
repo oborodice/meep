@@ -23,7 +23,8 @@ import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
 import { cardsInUse, holdCard } from "../storage/card-locks";
-import { RemovedImages, type RemovedFrom } from "./removed-images.svelte";
+import { RemovedImages, type RemovedFrom } from "./undo-offer/removed-images.svelte";
+import { UndoOffer } from "./undo-offer/undo-offer.svelte";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
 import { cancelRetry, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
 import { takeUpJustTyped } from "../storage/take-up-just-typed";
@@ -33,15 +34,12 @@ export const SAVE_DELAY_MS = PAUSE_MS;
 // 手が止まらなくても、打ち始めてからこれだけたてば保存する。ブラウザが落ちて失う文字を、この間に打った分までにするため。
 // 短くするほど失う分は減るが、保存のたびに本文を丸ごと送るため、選んだ値
 export const MAX_SAVE_WAIT_MS = 3 * SECOND_MS;
-// ゴミ箱に入れた直後は、この時間だけ取り消しを出す。ゴミ箱に入れるのはふつうの編集なのですぐ保存し、
-// 取り消すときは、ゴミ箱から戻す編集を送る。カードで画像を外した直後も、同じ時間だけ出す
-export const UNDO_TRASH_MS = 5_000;
 
 // このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ。
 // $state.raw にし、変えるときは配列ごと置き換える($state のプロキシ越しでは、一覧をたどるのが何倍も遅く、数千件をまとめて変えると画面が止まるため)
 let all = $state.raw<readonly Memo[]>([]);
 // カードで外して、まだ本当には外していない画像。一覧には、除いたメモを出す
-const removed = new RemovedImages(UNDO_TRASH_MS, () => commitRemoved());
+const removed = new RemovedImages(() => commitRemoved());
 // 隠している画像を外すのを、サーバの変更を次に受け取り終えるまで待つか(閉じる前に外した分。finishRemoval)
 let removalWaits = false;
 const list = $derived.by(() => {
@@ -86,10 +84,9 @@ type UnsavedImages = (images: readonly ResizedImage[]) => void;
 // このタブで消した・ほかで消されたと分かったメモ。消す前に始まった受け取り・読み直しが届けても、一覧に戻さない
 // (サーバでも消えたままで、同じ ID で戻ることはないため)。このタブで消せなかった間は外す(端末には残っているため)
 const gone = new Set<string>();
-let justTrashed = $state<string | null>(null);
-// 取り消しの表示で「元に戻す」を選ぶか(moveToTrash)。$state にしないのは、justTrashed と一緒に変わり、そのたびに表示を出し直すため(UndoTrash.svelte)
-let undoTakesFocus = true;
-let undoTimer: ReturnType<typeof setTimeout> | undefined;
+// 直前にゴミ箱に入れたメモの取り消し。takesFocus は、出たら「元に戻す」を選ぶか(moveToTrash)。
+// ゴミ箱に入れるのはふつうの編集なのですぐ保存し、取り消すときは、ゴミ箱から戻す編集を送る
+const trashOffer = new UndoOffer<{ memoId: string; takesFocus: boolean }>();
 
 // 何ページにも分かれた受け取りの途中で、端末に書いて、まだ一覧に出していない、新しいメモの ID(applyReceived)
 let unshown: string[] = [];
@@ -366,10 +363,9 @@ function resumeRemoval(unsaved: readonly Unsaved[]): void {
   removalWaits = removed.memoId !== null;
 }
 
-// 取り消しの表示を消す(時間切れ・取り消した・戻した・ほかで削除された・ほかで戻されたとき)
-function clearUndo(): void {
-  clearTimeout(undoTimer);
-  justTrashed = null;
+// メモをゴミ箱に入れた取り消しを出していれば、消す(戻した・完全に削除したとき。ほかの端末・タブでも)
+function endTrashOffer(id: string): void {
+  if (trashOffer.offered?.memoId === id) trashOffer.end();
 }
 
 // 消したメモを一覧から外し、そのメモについて持っているものも捨てる。ロックは呼んだ側で外す
@@ -382,7 +378,7 @@ function forget(id: string): void {
 // ロックは呼んだ側で外す(まとめて消すときに、1回で済ませるため)
 function dropPending(id: string): void {
   // もう戻せないため、取り消しの表示を消す
-  if (justTrashed === id) clearUndo();
+  endTrashOffer(id);
   if (removed.memoId === id) removed.clear();
   cancelSave(id);
   changed.delete(id);
@@ -662,7 +658,7 @@ export const memos = {
     commitExpired();
   },
 
-  // 外した画像の取り消しの表示を、消えるまでの時間を止めて出したままにする・数え直す(holdUndo・releaseUndo と同じ)
+  // 外した画像の取り消しの表示を、消えるまでの時間を止めて出したままにする・数え直す(UndoOffer)
   holdRemovedImages(): void {
     removed.hold();
   },
@@ -680,25 +676,22 @@ export const memos = {
 
   // 取り消しを出している、ゴミ箱に入れたメモのID(一度に1つだけ。取り消しの表示に使う)
   get justTrashed(): string | null {
-    return justTrashed;
+    return trashOffer.offered?.memoId ?? null;
   },
 
   // justTrashed の取り消しの表示が出たときに、「元に戻す」を選ぶか
   get undoTakesFocus(): boolean {
-    return undoTakesFocus;
+    return trashOffer.offered?.takesFocus ?? false;
   },
 
   // ゴミ箱に入れてすぐ保存し、少しの間だけ取り消しを出す(取り消せるのは直前の1つだけ)。
   // 直した時刻は変えない(本文を直したわけではないため)。
   // undoTakesFocus: 「元に戻す」を選ぶか(押したボタンがカードごと消えるため、ふつうは選ぶ)
-  moveToTrash(id: string, options: { undoTakesFocus?: boolean } = {}): void {
+  moveToTrash(id: string, { undoTakesFocus = true }: { undoTakesFocus?: boolean } = {}): void {
     const i = indexOf(id);
     if (i === -1 || all[i].trashedAt !== null) return;
     setTrashedAt(i, Date.now());
-    clearUndo();
-    justTrashed = id;
-    undoTakesFocus = options.undoTakesFocus ?? true;
-    undoTimer = setTimeout(clearUndo, UNDO_TRASH_MS);
+    trashOffer.show({ memoId: id, takesFocus: undoTakesFocus });
   },
 
   // カテゴリを消すときに、中のメモ(ゴミ箱の外)をまとめてゴミ箱に入れ、すぐ保存する。取り消しは出さない
@@ -711,8 +704,9 @@ export const memos = {
     const isIn = (memo: Memo) => categoryOf(memo, existing) === categoryId;
     for (const [i, memo] of all.entries())
       if (isIn(memo) && memo.trashedAt === null) setTrashedAt(i, now);
-    const undoable = justTrashed === null ? undefined : findById(all, justTrashed);
-    if (undoable && isIn(undoable)) clearUndo();
+    const { offered } = trashOffer;
+    const undoable = offered && findById(all, offered.memoId);
+    if (undoable && isIn(undoable)) trashOffer.end();
   },
 
   // ゴミ箱から戻して、すぐ保存する(元の位置は、書いた時刻で決まる)
@@ -720,23 +714,19 @@ export const memos = {
     const i = indexOf(id);
     if (i === -1 || all[i].trashedAt === null) return;
     setTrashedAt(i, null);
-    if (justTrashed === id) clearUndo();
+    endTrashOffer(id);
   },
 
-  // 取り消しの表示を、消えるまでの時間を止めて出したままにする(いつ止めるかは UndoNotice.svelte。
-  // 読んでいる・押そうとしている途中で消えないように)
+  // 取り消しの表示を、消えるまでの時間を止めて出したままにする・数え直す(UndoOffer)
   holdUndo(): void {
-    clearTimeout(undoTimer);
+    trashOffer.hold();
   },
-
-  // 止めていた取り消しの表示を、初めから数え直して消す(離れた後も、少しの間は押せるように)
   releaseUndo(): void {
-    clearTimeout(undoTimer);
-    undoTimer = setTimeout(clearUndo, UNDO_TRASH_MS);
+    trashOffer.release();
   },
 
   undoTrash(): void {
-    if (justTrashed) memos.restore(justTrashed);
+    if (trashOffer.offered) memos.restore(trashOffer.offered.memoId);
   },
 
   // ゴミ箱に入れずに、取り消しも出さずに、完全に削除する。空にしたカード(取り消して空のカードに戻す意味がないため。画像を外して空にしたカードは trashEmptied)と、
@@ -820,7 +810,7 @@ export const memos = {
       const shown = local ? { ...memo, ...pickFields(local, kept) } : memo;
       next.set(memo.id, shown);
       // 取り消しを出している間に、ほかでゴミ箱から戻された。もう取り消すものがないため、取り消しの表示を消す
-      if (justTrashed === memo.id && shown.trashedAt === null) clearUndo();
+      if (shown.trashedAt === null) endTrashOffer(memo.id);
     }
     all = newestFirst(next.values());
     forgetLostImages();

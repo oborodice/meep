@@ -1,16 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { memo, memoImage } from "#shared/test/memo";
-import { useFakeClock } from "../../test/clock";
+import { useFakeClock } from "../../../test/clock";
 import { RemovedImages } from "./removed-images.svelte";
+import { UNDO_OFFER_MS } from "./undo-offer.svelte";
 
-const UNDO_MS = 1_000;
 const MEMO = memo("a", "本文", { images: ["i1", "i2", "i3"].map(memoImage) });
 const imageIds = (removed: RemovedImages, of = MEMO) =>
   removed.visible(of).images.map(({ id }) => id);
 
 function create() {
   const onexpire = vi.fn();
-  return { removed: new RemovedImages(UNDO_MS, onexpire), onexpire };
+  return { removed: new RemovedImages(onexpire), onexpire };
 }
 
 beforeEach(() => {
@@ -57,24 +57,17 @@ it("メモにもうない画像を忘れ、1つも残らなければ、全て忘
 it("時間が過ぎたら、取り消しを出すのをやめて知らせる。画像は、忘れるまで隠したまま", () => {
   const { removed, onexpire } = create();
   removed.add("a", "i2");
-  vi.advanceTimersByTime(UNDO_MS);
+  vi.advanceTimersByTime(UNDO_OFFER_MS);
   expect(onexpire).toHaveBeenCalledOnce();
   expect(removed.offered).toEqual([]);
   expect(imageIds(removed)).toEqual(["i1", "i3"]);
 });
 
-it.each([
-  ["忘れた後は、時間が過ぎても知らせない", () => {}],
-  [
-    "忘れた後に、止めるのをやめたことが届いても、数え始めない(消えた知らせから届く)",
-    (removed: RemovedImages) => removed.release(),
-  ],
-])("%s", (_, then) => {
+it("忘れた後は、時間が過ぎても知らせない", () => {
   const { removed, onexpire } = create();
   removed.add("a", "i2");
   removed.clear();
-  then(removed);
-  vi.advanceTimersByTime(UNDO_MS);
+  vi.advanceTimersByTime(UNDO_OFFER_MS);
   expect(onexpire).not.toHaveBeenCalled();
 });
 
@@ -132,7 +125,7 @@ it("外した画像の一部がメモからなくなったら、止めていて�
   removed.add("a", "i2");
   removed.hold();
   removed.forgetLost(memo("a", "本文", { images: ["i2", "i3"].map(memoImage) }));
-  vi.advanceTimersByTime(UNDO_MS);
+  vi.advanceTimersByTime(UNDO_OFFER_MS);
   expect(onexpire).toHaveBeenCalledOnce();
 });
 
@@ -144,6 +137,17 @@ it("取り消しを出し終えた画像と、出している画像の一部が�
   removed.add("a", "i3");
   removed.forgetLost(memo("a", "本文", { images: ["i1", "i2"].map(memoImage) }));
   expect(removed.offered).toEqual(["i2"]);
+});
+
+it("取り消しを出している画像だけがメモからなくなったら、取り消しを消し、時間が過ぎても知らせない", () => {
+  const { removed, onexpire } = create();
+  removed.add("a", "i1");
+  removed.endOffer();
+  removed.add("a", "i2");
+  removed.forgetLost(memo("a", "本文", { images: ["i1", "i3"].map(memoImage) }));
+  expect(removed.offered).toEqual([]);
+  vi.advanceTimersByTime(UNDO_OFFER_MS);
+  expect(onexpire).not.toHaveBeenCalled();
 });
 
 it("ブラウザが localStorage を止めていても、外せる。壊れた控えは、ないものとする", () => {

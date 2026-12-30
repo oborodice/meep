@@ -35,6 +35,7 @@ async function load() {
   browser = stubBrowser();
   return {
     ...(await import("./memos.svelte")),
+    ...(await import("./undo-offer/undo-offer.svelte")),
     ...(await import("../storage/edit-locks")),
     ...(await import("../storage/retry-write")),
     ...(await import("../storage/take-up-just-typed")),
@@ -373,7 +374,7 @@ describe("カードで画像を付け足す・外す", () => {
   );
 
   it("外すと、画面ではすぐにその画像だけを除き、取り消しの時間が過ぎたら保存して、ほかのタブに知らせる", async () => {
-    const { memos, getMemo, getOutbox, helpers, UNDO_TRASH_MS } = await loadWithImages([
+    const { memos, getMemo, getOutbox, helpers, UNDO_OFFER_MS } = await loadWithImages([
       memoImage("i1"),
       memoImage("i2"),
       memoImage("i3"),
@@ -381,10 +382,10 @@ describe("カードで画像を付け足す・外す", () => {
     memos.removeImage("b", "i2");
     const images = [memoImage("i1"), memoImage("i3")];
     expect(inList(memos, "b")).toEqual({ ...writtenAt("b", 2), images });
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     expect(await getOutbox()).toEqual([]);
     await advanceClock(1);
-    const b = { ...writtenAt("b", 2), updatedAt: NOW + UNDO_TRASH_MS, images };
+    const b = { ...writtenAt("b", 2), updatedAt: NOW + UNDO_OFFER_MS, images };
     expect(inList(memos, "b")).toEqual(b);
     expect(await getMemo("b")).toEqual(b);
     expect(await getOutbox()).toEqual([helpers.entry("b", "patch")]);
@@ -393,12 +394,12 @@ describe("カードで画像を付け足す・外す", () => {
 
   // 端末から消す決まりそのものは、端末の保存(db)のテストで確かめている。ここでは、外す・消すとつながっていることだけ
   it("付け足して、まだ送っていない画像を外すと、元に戻せる間は端末に残し、過ぎたら消して、送らない", async () => {
-    const { memos, getImage, getOutbox, helpers, UNDO_TRASH_MS } = await loadWithImages([]);
+    const { memos, getImage, getOutbox, helpers, UNDO_OFFER_MS } = await loadWithImages([]);
     memos.addImages("b", [resized("x")]);
     const [{ id }] = inList(memos, "b")!.images;
     await idle();
     memos.removeImage("b", id);
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     expect(await (await getImage(id, "large"))?.text()).toBe("x-large");
     await advanceClock(1);
     expect(await getImage(id, "large")).toBeUndefined();
@@ -433,12 +434,12 @@ describe("カードで画像を付け足す・外す", () => {
   });
 
   it("本当に外すときに、保存を待っている本文の編集も一緒に保存し、0.5秒たっても、もう一度は保存しない", async () => {
-    const { memos, getMemo, SAVE_DELAY_MS, UNDO_TRASH_MS } = await loadWithImages();
+    const { memos, getMemo, SAVE_DELAY_MS, UNDO_OFFER_MS } = await loadWithImages();
     memos.removeImage("b", "i1");
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     memos.updateBody("b", "編集");
     await advanceClock(SAVE_DELAY_MS);
-    const b = { ...editedAt("b", 2, "編集", NOW + UNDO_TRASH_MS), images: [memoImage("i2")] };
+    const b = { ...editedAt("b", 2, "編集", NOW + UNDO_OFFER_MS), images: [memoImage("i2")] };
     expect(await getMemo("b")).toEqual(b);
     expect(browser.otherTabs.posted).toEqual([{ saved: ["b"], deleted: [] }]);
   });
@@ -466,7 +467,7 @@ describe("外した画像を元に戻す", () => {
   const imageIds = (memos: Memos, id = "b") => inList(memos, id)!.images.map((image) => image.id);
 
   it("続けて外した画像を、まとめて元の並びに戻す。端末にも書かず、送らず、ほかのタブにも知らせない", async () => {
-    const { memos, getMemo, getOutbox, UNDO_TRASH_MS } = await loadWith();
+    const { memos, getMemo, getOutbox, UNDO_OFFER_MS } = await loadWith();
     memos.removeImage("b", "i2");
     memos.removeImage("b", "i1");
     expect(imageIds(memos)).toEqual(["i3"]);
@@ -475,23 +476,23 @@ describe("外した画像を元に戻す", () => {
     expect(memos.removedImages).toBeNull();
     const before = { ...writtenAt("b", 2, "本文"), images: [I1, I2, I3] };
     expect(inList(memos, "b")).toEqual(before);
-    await advanceClock(UNDO_TRASH_MS);
+    await advanceClock(UNDO_OFFER_MS);
     expect(await getMemo("b")).toEqual(before);
     expect(await getOutbox()).toEqual([]);
     expect(browser.otherTabs.posted).toEqual([]);
   });
 
   it("続けて外したら、そこから数え直す。止めている間は過ぎず、やめたら初めから数える", async () => {
-    const { memos, UNDO_TRASH_MS } = await loadWith();
+    const { memos, UNDO_OFFER_MS } = await loadWith();
     memos.removeImage("b", "i1");
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     memos.removeImage("b", "i2");
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     memos.holdRemovedImages();
-    await advanceClock(UNDO_TRASH_MS);
+    await advanceClock(UNDO_OFFER_MS);
     expect(memos.removedImages).not.toBeNull();
     memos.releaseRemovedImages();
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     expect(memos.removedImages).not.toBeNull();
     await advanceClock(1);
     expect(memos.removedImages).toBeNull();
@@ -603,10 +604,10 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("時間が過ぎて外すときも、届いた画像は残す", async () => {
-      const { memos, UNDO_TRASH_MS } = await loadWith();
+      const { memos, UNDO_OFFER_MS } = await loadWith();
       memos.removeImage("b", "i2");
       arrive(memos, { images: [I1, I2, I3, memoImage("new")] });
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       expect(imageIds(memos)).toEqual(["i1", "i3", "new"]);
     });
 
@@ -799,7 +800,7 @@ describe("外した画像を元に戻す", () => {
   });
 
   it("取り消しの表示の変化が、画面に伝わる", async () => {
-    const { memos, watch, flushSync, UNDO_TRASH_MS } = await loadWith();
+    const { memos, watch, flushSync, UNDO_OFFER_MS } = await loadWith();
     const seen = watch(() => `${memos.removedImages?.ids.length ?? 0},${imageIds(memos).length}`);
     memos.removeImage("b", "i2");
     flushSync();
@@ -810,7 +811,7 @@ describe("外した画像を元に戻す", () => {
     // 続けて外した
     memos.removeImage("b", "i3");
     flushSync();
-    await advanceClock(UNDO_TRASH_MS);
+    await advanceClock(UNDO_OFFER_MS);
     flushSync();
     expect(seen).toEqual(["0,3", "1,2", "0,3", "1,2", "2,1", "0,1"]);
   });
@@ -825,20 +826,20 @@ describe("外した画像を元に戻す", () => {
   });
 
   it("中身がその画像だけのメモでも、取り消しの時間が過ぎたことが、画面に伝わる", async () => {
-    const { memos, watch, flushSync, UNDO_TRASH_MS } = await loadWith([I1], "");
+    const { memos, watch, flushSync, UNDO_OFFER_MS } = await loadWith([I1], "");
     const seen = watch(() => memos.removedImages !== null);
     memos.removeImage("b", "i1");
     flushSync();
-    await advanceClock(UNDO_TRASH_MS);
+    await advanceClock(UNDO_OFFER_MS);
     flushSync();
     expect(seen).toEqual([false, true, false]);
   });
 
   describe("中身がその画像だけのメモ", () => {
     it("取り消しの時間が過ぎても、画面を閉じても、保存されたメモからは外さない(戻せない形で失わないように)", async () => {
-      const { memos, getMemo, getOutbox, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, getOutbox, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       browser.dispatch("pagehide");
       await idle();
       expect(memos.removedImages).toBeNull();
@@ -855,8 +856,8 @@ describe("外した画像を元に戻す", () => {
     ])(
       "空のまま離れたら(%s)、画像ごとゴミ箱に入れ、取り消しを出す。「元に戻す」は選ばない",
       async (_, expired) => {
-        const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
-        const wait = expired ? UNDO_TRASH_MS : 0;
+        const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
+        const wait = expired ? UNDO_OFFER_MS : 0;
         memos.removeImage("b", "i1");
         await advanceClock(wait);
         expect(memos.trashEmptied("b")).toBe(true);
@@ -887,10 +888,10 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("長すぎて保存されない本文を書いていても、空とみなして外さない(端末には、空の本文が残るため)。短くしたら外す", async () => {
-      const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
       memos.updateBody("b", "x".repeat(MAX_BODY_LENGTH + 1));
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       expect(await getMemo("b")).toMatchObject({ body: "", images: [I1] });
       memos.updateBody("b", "短い");
       memos.blurBody("b");
@@ -908,9 +909,9 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("時間が過ぎた後に付けた画像を端末に書けなければ、外さずに隠したままにする", async () => {
-      const { memos, getMemo, helpers, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, helpers, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       silenceErrors();
       helpers.failNextWrite();
       memos.addImages("b", [resized("x")]);
@@ -926,10 +927,10 @@ describe("外した画像を元に戻す", () => {
         { body: "届いた", images: [I1] },
       ],
     ])("時間が過ぎた後に、ほかから%s、そこで本当に外す", async (_, fields) => {
-      const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.focusBody("b");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       memos.applyOutsideChanges({
         saved: [{ ...writtenAt("b", 2, ""), ...fields }],
         deleted: [],
@@ -947,12 +948,12 @@ describe("外した画像を元に戻す", () => {
     ])(
       "代わりに付けた画像を端末に書けなければ、%s、外した画像を失わない",
       async (_, count, meanwhile) => {
-        const { memos, getMemo, helpers, UNDO_TRASH_MS } = await loadWith(N(count), "");
+        const { memos, getMemo, helpers, UNDO_OFFER_MS } = await loadWith(N(count), "");
         for (const { id } of N(count)) memos.removeImage("b", id);
         silenceErrors();
         helpers.failNextWrite();
         memos.addImages("b", [resized("x")]);
-        meanwhile(memos, UNDO_TRASH_MS);
+        meanwhile(memos, UNDO_OFFER_MS);
         await idle();
         expect((await getMemo("b"))!.images).toEqual(N(count));
       },
@@ -1010,9 +1011,9 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("取り消しの時間が過ぎた後に、付けた画像を外したら、その画像だけを元に戻せる。前に外した画像は、そこで本当に外す", async () => {
-      const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       memos.addImages("b", [resized("x")]);
       const [x] = imageIds(memos);
       memos.removeImage("b", x);
@@ -1048,15 +1049,15 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("取り消しの時間が過ぎた後に、ほかでその画像も外されたら、ゴミ箱に入れない(戻す中身がないため)", async () => {
-      const { memos, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       memos.applyOutsideChanges({ saved: [writtenAt("b", 2, "")], deleted: [] });
       expect(memos.trashEmptied("b")).toBe(false);
     });
 
     it("外した後に、ほかで本文を消されて、その画像だけが中身になったら、画像をまた出す(選んでいない空のカードを残さないように)", async () => {
-      const { memos, UNDO_TRASH_MS } = await loadWith([I1]);
+      const { memos, UNDO_OFFER_MS } = await loadWith([I1]);
       memos.removeImage("b", "i1");
       memos.applyOutsideChanges({
         saved: [{ ...writtenAt("b", 2, ""), images: [I1] }],
@@ -1064,7 +1065,7 @@ describe("外した画像を元に戻す", () => {
       });
       expect(imageIds(memos)).toEqual(["i1"]);
       expect(memos.removedImages).toBeNull();
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       expect(imageIds(memos)).toEqual(["i1"]);
     });
 
@@ -1079,10 +1080,10 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("時間が過ぎた後に、本文を書いても、消して離れたら、画像ごとゴミ箱に入れる(戻せない形で失わないように)", async () => {
-      const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.focusBody("b");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       memos.updateBody("b", "a");
       await idle();
       memos.updateBody("b", "");
@@ -1094,10 +1095,10 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("時間が過ぎた後に、本文を書いて欄から離れたら、そこで本当に外す", async () => {
-      const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
       memos.updateBody("b", " ");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       expect((await getMemo("b"))!.images).toEqual([I1]);
       memos.updateBody("b", "書いた");
       memos.blurBody("b");
@@ -1114,9 +1115,9 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("時間が過ぎた後に、画像を付けたら、そこで本当に外す", async () => {
-      const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       memos.addImages("b", [resized("x")]);
       await idle();
       expect((await getMemo("b"))!.images).toEqual(inList(memos, "b")!.images);
@@ -1124,9 +1125,9 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("時間が過ぎた後に、ほかのメモに画像を付けても、外した画像は隠したまま", async () => {
-      const { memos, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.removeImage("b", "i1");
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       memos.addImages("a", [resized("x")]);
       expect(imageIds(memos)).toEqual([]);
     });
@@ -1143,14 +1144,14 @@ describe("外した画像を元に戻す", () => {
     });
 
     it("本文の欄を選んでいる間に届いた本文があれば(まだ出していない)、空とはみなさず、外す", async () => {
-      const { memos, getMemo, UNDO_TRASH_MS } = await loadWith([I1], "");
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
       memos.focusBody("b");
       memos.removeImage("b", "i1");
       memos.applyOutsideChanges({
         saved: [{ ...writtenAt("b", 2, "届いた"), images: [I1] }],
         deleted: [],
       });
-      await advanceClock(UNDO_TRASH_MS);
+      await advanceClock(UNDO_OFFER_MS);
       expect((await getMemo("b"))!.images).toEqual([]);
     });
   });
@@ -1412,9 +1413,9 @@ describe("相手がないとき", () => {
       (memos: Memos) => memos.applyOutsideChanges({ saved: [], deleted: ["unknown"] }),
     ],
   ])("%s と、何もしない", async (_, act) => {
-    const { memos, getOutbox, UNDO_TRASH_MS } = await loadThree();
+    const { memos, getOutbox, UNDO_OFFER_MS } = await loadThree();
     act(memos);
-    await advanceClock(UNDO_TRASH_MS);
+    await advanceClock(UNDO_OFFER_MS);
     expect(memos.list).toEqual([writtenAt("c", 3), writtenAt("b", 2), writtenAt("a", 1)]);
     expect(memos.trashed).toEqual([]);
     expect(memos.justTrashed).toBeNull();
@@ -1456,10 +1457,10 @@ describe("ゴミ箱に入れる", () => {
   });
 
   it("取り消しを5秒だけ出す。ゴミ箱の中身は、その後も変えない", async () => {
-    const { memos, UNDO_TRASH_MS } = await loadThree();
+    const { memos, UNDO_OFFER_MS } = await loadThree();
     memos.moveToTrash("b");
     expect(memos.justTrashed).toBe("b");
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     expect(memos.justTrashed).toBe("b");
     await advanceClock(1);
     expect(memos.justTrashed).toBeNull();
@@ -1467,27 +1468,27 @@ describe("ゴミ箱に入れる", () => {
   });
 
   it("止めている間は、取り消しを消さない。止めるのをやめたら、そこから5秒出す", async () => {
-    const { memos, UNDO_TRASH_MS } = await loadThree();
+    const { memos, UNDO_OFFER_MS } = await loadThree();
     memos.moveToTrash("b");
     await advanceClock(4000);
     memos.holdUndo();
     await advanceClock(60_000);
     expect(memos.justTrashed).toBe("b");
     memos.releaseUndo();
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     expect(memos.justTrashed).toBe("b");
     await advanceClock(1);
     expect(memos.justTrashed).toBeNull();
   });
 
   it("続けて入れたら、取り消しは後のものに替わり、そこから5秒出す。前のものはゴミ箱に残る", async () => {
-    const { memos, UNDO_TRASH_MS } = await loadThree();
+    const { memos, UNDO_OFFER_MS } = await loadThree();
     memos.moveToTrash("b");
     await advanceClock(1000);
     memos.moveToTrash("c");
     expect(memos.justTrashed).toBe("c");
 
-    await advanceClock(UNDO_TRASH_MS - 1);
+    await advanceClock(UNDO_OFFER_MS - 1);
     expect(memos.justTrashed).toBe("c");
     await advanceClock(1);
     expect(memos.justTrashed).toBeNull();
