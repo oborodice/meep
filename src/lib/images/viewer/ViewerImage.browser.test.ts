@@ -8,6 +8,8 @@ import { LOADING_DELAY_MS } from "./LoadingMark.svelte";
 import ViewerImage from "./ViewerImage.svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { webp } from "../../../test/images";
+import { setBrowserTextSize } from "../../../test/text-size";
+import { NARROW, WIDE, setViewport } from "../../../test/viewport";
 import { quietPeriod } from "../../../test/wait";
 
 // 画像の読み方は差し替える(読めない・サインインが要るときの扱いは、LoadedImage のユニットテストで確かめている)
@@ -90,6 +92,37 @@ it("大きい画像を読めなければ、サムネイルのまま、縮小版�
     .toHaveTextContent("画像を読み込めませんでした（縮小版を表示しています）。");
   expect(failure.element()).toBe(region);
   await expect.element(image).toBeInTheDocument();
+});
+
+describe("読めなかった知らせの位置", () => {
+  // 知らせの丸い地と、その中の文の位置
+  async function showFailure() {
+    vi.mocked(loadImage).mockResolvedValue(undefined);
+    await show();
+    const message = failure.getByText("画像を読み込めませんでした。");
+    await expect.element(message).toBeVisible();
+    const words = document.createRange();
+    words.selectNodeContents(message.element());
+    return {
+      box: message.element().getBoundingClientRect(),
+      words: words.getBoundingClientRect(),
+    };
+  }
+
+  it("画面の左右の真ん中に、文の幅だけで出す", async () => {
+    await setViewport(WIDE);
+    const { box, words } = await showFailure();
+    expect(box.left).toBeCloseTo(WIDE.width - box.right, 0);
+    expect(box.width - words.width).toBeLessThan(40);
+  });
+
+  it("文字が大きく、狭い画面で折り返すときも、画面の端に付けない", async () => {
+    await setBrowserTextSize(32);
+    await setViewport(NARROW);
+    const { box } = await showFailure();
+    expect(box.left).toBeGreaterThan(0);
+    expect(box.right).toBeLessThan(NARROW.width);
+  });
 });
 
 it("大きい画像を読めなかったら、読み直しを頼まれたとき(受け取れた後等)に読み直し、出せたら知らせを消す", async () => {

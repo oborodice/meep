@@ -2,6 +2,7 @@ import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { category } from "#shared/test/categories";
 import { isInert } from "../../test/inert";
 import { isOneLine } from "../../test/one-line";
@@ -25,6 +26,7 @@ import { nextFrame } from "../../test/frame";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { markHistory } from "../../test/history";
 import { overlaps } from "../../test/overlaps";
+import { centerOf } from "../../test/point";
 import { isVisuallyHidden } from "../../test/visually-hidden";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
@@ -265,6 +267,14 @@ describe("ブラウザの文字の大きさを変えているとき", () => {
   });
 });
 
+it("知らせの囲みは画面の中身に重なるが、中身を押せる", async () => {
+  await show();
+  await expect.element(content).toBeVisible();
+  const { x, y } = centerOf(content.element());
+  expect(noticesArea().getBoundingClientRect().top).toBeLessThan(y);
+  expect(document.elementFromPoint(x, y)).toBe(content.element());
+});
+
 it("上の列に、今の画面の名前と、右に置くものを出し、その下に画面の中身を出す", async () => {
   await show();
   await expect.element(title).toHaveTextContent("全てのメモ");
@@ -398,6 +408,19 @@ it("カテゴリの画面では、カテゴリの名前を出す(名前を変え
   await expect.element(title).toHaveTextContent("食べ物");
 });
 
+it("名前を下の行に分ける幅では、カテゴリの名前が後から出ても、上の列の高さは変わらない(中身がずれないように)", async () => {
+  await emulateTouchScreen();
+  await setBrowserTextSize(32);
+  await setViewport({ width: 320, height: 568 });
+  fakeRoute.current = categoryRoute("c1");
+  await show();
+  const height = () => header.element().getBoundingClientRect().height;
+  const before = height();
+  fakeCategories.list = [category("c1", "買い物")];
+  await expect.element(title).toHaveTextContent("買い物");
+  expect(height()).toBe(before);
+});
+
 it("ないカテゴリ(読み終える前・消された)の画面では、名前を空にする", async () => {
   fakeRoute.current = categoryRoute("none");
   await show();
@@ -451,6 +474,30 @@ describe("長い名前", () => {
     await expect
       .poll(() => getComputedStyle(document.documentElement).scrollPaddingTop)
       .toBe(`${height}px`);
+  });
+
+  it("文字の大きさが2倍で幅 320px のスマホでは、最も長い名前を広げても、上の列が画面に収まり、ボタンは名前の上に残る", async () => {
+    await setBrowserTextSize(32);
+    await setViewport({ width: 320, height: 568 });
+    await emulateTouchScreen();
+    fakeCategories.list = [category("c1", "あ".repeat(MAX_CATEGORY_NAME_LENGTH))];
+    await show();
+    await expandButton.click();
+    await expect.element(expandButton).toHaveAttribute("aria-expanded", "true");
+    const name = expandButton.element().getBoundingClientRect();
+    expect(menuButton.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    expect(menuButton.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(name.top);
+    expect(name.bottom).toBeLessThanOrEqual(window.innerHeight);
+  });
+
+  it("広げて上の列が高くなっても、知らせの囲みは、その下から画面の下まで(知らせが、上の列の裏に入らないように)", async () => {
+    await show();
+    await expandButton.click();
+    await expectBelowHeader(noticesArea());
+    expect(noticesArea().getBoundingClientRect().top).toBe(
+      header.element().getBoundingClientRect().bottom,
+    );
+    expect(noticesArea().getBoundingClientRect().bottom).toBe(window.innerHeight);
   });
 
   it("広い画面でも、広げたまま下へスクロールすると、横に並べたサイドバーは上の列の下に止まる", async () => {

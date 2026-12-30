@@ -52,7 +52,7 @@
 <LoadingMark loading={current && !large.url && !large.failed} />
 <!-- 「大きい画像」は使う人には分からないため、読み込めなかったとだけ伝え、小さい画像(サムネイル)を出せているときは、そう添える -->
 <LiveRegion shown={current && large.failed} urgent>
-  <p class="absolute bottom-4 rounded-box bg-black/70 px-3 py-1 text-sm">
+  <p class="absolute inset-x-4 bottom-4 mx-auto w-fit rounded-box bg-black/70 px-3 py-1 text-sm">
     画像を読み込めませんでした{url ? "（縮小版を表示しています）" : ""}。
   </p>
 </LiveRegion>

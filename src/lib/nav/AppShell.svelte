@@ -20,7 +20,7 @@
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
-  // 知らせは、画面の一番下に置いた囲み(左右の範囲は中身と同じで、高さはない)を基準に、位置と幅を決める。
+  // 知らせは、上の列の下から画面の一番下までの囲み(左右の範囲は中身と同じ)を基準に、位置と幅を決める。
   // 知らせがサイドバーの裏に隠れているか(狭い画面で引き出している間)を渡す(知らせの側で、ボタン等を Tab で選べなくする)
   let {
     actions,
@@ -208,9 +208,13 @@
 
 <!-- 上の列は画面の幅いっぱいにし、スクロールしても上に残す。三本線のボタンが左の端に来て、開くサイドバーのすぐ上になるように
      (中身の幅に収めると、広い画面ではボタンが真ん中に来て、左の端に開くサイドバーと離れる)。
-     指で触る端末(スマホ)では、ボタンが大きくなる(IconButton)分、上下の余白を詰め、高さ(56px)を変えない -->
+     指で触る端末(スマホ)では、ボタンが大きくなる(IconButton)分、上下の余白を詰め、高さ(56px)を変えない。
+     窓が文字の大きさに比べて狭ければ(app.css の bar)、画面の名前を、ボタンの下の行に分ける(ボタンの横では、1文字も入らないことがあるため)。
+     そのときは、左右の余白と、右のボタンの間も詰める(文字が 32px のとき、幅 320px のスマホに、ボタン3つがちょうど収まる)。
+     名前がまだないカテゴリでも、名前1行の高さを空けておく(後から名前が出たときに、中身が下へずれないように)。
+     指で触る端末で、切れた名前を押す高さ(PageTitle)までは空けない(その名前が出ると、少しずれる)。いつも空けると、短い名前でも列が高くなり、小さい画面で見えるメモが減るため -->
 <header
-  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2 not-pointer-fine:py-1"
+  class="sticky top-0 z-20 flex min-h-14 items-center gap-2 border-b border-line bg-base-100 px-4 py-2 not-pointer-fine:py-1 max-bar:flex-wrap max-bar:gap-y-0 max-bar:px-2"
   bind:offsetHeight={headerHeight}
 >
   <!-- Tab で最初に選ぶ所。選んでいる間だけ、上の列のすぐ下(サイドバーの最初の行の上)に重ねて出す(並びをずらさないように。
@@ -243,10 +247,12 @@
     bind:element={wideMenu}
     onfocusout={focusMenuIfHidden}
   />
-  <PageTitle {title} />
+  <div class="min-w-0 max-bar:order-last max-bar:min-h-7 max-bar:w-full">
+    <PageTitle {title} />
+  </div>
   <RouteAnnouncer {title} />
   <!-- 右に置くものは縮めない(長い名前に押されて、ボタンの文字が折れないように。縮むのは名前の方) -->
-  <div class="ml-auto flex shrink-0 items-center gap-2">
+  <div class="ml-auto flex shrink-0 items-center gap-2 max-bar:gap-1">
     {@render actions()}
   </div>
 </header>
@@ -310,16 +316,21 @@
     </main>
   </div>
 </div>
-<!-- 知らせの囲み。広い画面でサイドバーを開いている間は、サイドバーの列の幅だけ左を空け、知らせを、画面ではなく一覧の列の真ん中に出す。
+<!-- 知らせの囲み。上の列の下から画面の下までにし、知らせが多くても、上の列の裏に入らないようにする(Notices.svelte が、この高さまでに収める)。
+     長い文言を中で動かす知らせ(ClosableNotice.svelte)も、残る高さ(--below-header)に合わせる。
+     画面の中身に重なるため、押す・払うは受けず、知らせだけが受ける。
+     広い画面でサイドバーを開いている間は、サイドバーの列の幅だけ左を空け、知らせを、画面ではなく一覧の列の真ん中に出す。
      開け閉めでは、サイドバーの列の幅と一緒に動かす。
      中身の中に貼り付けて(sticky)置けば位置は自然に合うが、知らせのボタンを選んだときに、ブラウザがページを動かしてしまう -->
 <div
   class={[
-    "fixed inset-x-0 bottom-0 md:motion-safe:transition-[left]",
+    "pointer-events-none fixed inset-x-0 bottom-0 md:motion-safe:transition-[left]",
     SLIDE,
     sidebarOpen && "md:left-sidebar",
     { "transition-none!": crossing },
   ]}
+  style:top={headerBottom}
+  style:--below-header={belowHeader}
 >
   {@render notices?.(drawerOpen && !wide.current)}
 </div>

@@ -30,15 +30,15 @@
 
 <!-- 文言は、知らせが上の列の下に収まる高さまでにし、超えたら中を動かして読む(文字が大きいとき・低い窓で、初めの文が上の列の裏に隠れて読めないため)。
      動かすのは文言だけにし、「閉じる」はいつも見せておく(隠れると、閉じられないように見えるため)。
-     9.25rem は、上の列(3.5)・知らせの下の空き(1)・枠の余白(1.5)・下に回った「閉じる」の行(2.75)・上の列との間(0.5)。
-     横向きのスマホ等の低い窓でも、3行は見せる。「閉じる」が横に並ぶ幅なら、上の列には掛からない
-     (狭くて低い窓で文字も大きいと、少し掛かるが、行が見えないよりよい)。
+     8.5rem は、積んだ知らせの上に残す所(3。Notices.svelte)・知らせの下の空き(1)・枠の余白(1.5)・下に回った「閉じる」の行(2.75)と、端数。
+     上の列の下に残る高さは、AppShell.svelte が渡す(列は、文字が大きいと2行になる)。渡されなければ、1行分の列(3.5)の下とみなす。
+     横向きのスマホ等の低い窓でも、3行は見せる。それで収まらない分は、積んだ知らせごとスクロールする(Notices.svelte)。
      動かせるときは、文言も Tab で選べ、上下の矢印で動かせる(ブラウザの決まり。Safari では確かめていない) -->
 <div class={NOTICE_WITH_BUTTON} bind:this={notice}>
   <!-- 0 以上にはしない(covered でなければ付けず、動かせるときだけ選べる) -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <span
-    class="max-h-[max(3lh,calc(100dvh-9.25rem))] overflow-y-auto outline-offset-2 outline-base-content wrap-anywhere focus-visible:outline-2"
+    class="max-h-[max(3lh,calc(var(--below-header,calc(100dvh_-_3.5rem))_-_8.5rem))] overflow-y-auto outline-offset-2 outline-base-content wrap-anywhere focus-visible:outline-2"
     tabindex={covered ? -1 : undefined}
     onblur={keepFocusWhenFits}
   >

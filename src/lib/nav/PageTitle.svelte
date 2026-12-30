@@ -41,7 +41,7 @@
      サインインした後に選べるようにする(tabindex="-1"。Tab では止まらない。App.svelte) -->
 <!-- 指で触る端末(スマホ)では、ボタンを指で押す高さにする(app.css の touch)。
      押すと何が起きるかは、ボタンの説明で伝え、広げたかで変える(名前は見出しの名前にもなるため、画面の名前のままにする) -->
-<h1 class="min-w-0 text-lg font-bold" tabindex="-1">
+<h1 class="text-lg font-bold" tabindex="-1">
   {#if truncated}
     <button
       type="button"
