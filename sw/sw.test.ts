@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { addPlugins } from "workbox-precaching";
 import { registerRoute, type NavigationRoute } from "workbox-routing";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
@@ -8,6 +9,7 @@ import { SYNC_TAG, sendAll } from "#shared/send";
 // キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える。
 // 画面を開くリクエストのうち、どれにキャッシュした画面を返すか(NavigationRoute)は、本物で確かめる(登録だけ置き換える)
 vi.mock("workbox-precaching", () => ({
+  addPlugins: vi.fn(),
   cleanupOutdatedCaches: vi.fn(),
   // 本物の NavigationRoute は、渡す処理が関数かを確かめるため、関数を返す
   createHandlerBoundToURL: vi.fn(() => () => new Response()),
@@ -33,6 +35,9 @@ let syncListener: (event: SyncNotice) => void;
 let messageListener: (event: Pick<ExtendableMessageEvent, "data">) => void;
 // 動き出した(activate の知らせが来た)ときの処理
 let activateListener: (event: Pick<ExtendableEvent, "waitUntil">) => void;
+// 取ってきた返事を、キャッシュするか決める処理(Workbox に渡したもの)
+type CacheWillUpdate = NonNullable<Parameters<typeof addPlugins>[0][number]["cacheWillUpdate"]>;
+let cacheWillUpdate: CacheWillUpdate;
 // 画面を開くリクエストの扱い(登録したもの)
 let navigationRoute: NavigationRoute;
 // 読み込んだときに、譲った後も開き直すよう頼んだ回数
@@ -45,7 +50,10 @@ const skipWaiting = vi.fn<() => Promise<void>>();
 // (交代する処理・開いている画面を受け持つ処理と、画面を開くリクエストの判定は、そのときにも self を使うため、そのテストで置き直す)
 beforeAll(async () => {
   vi.stubGlobal("self", {
-    __WB_MANIFEST: [],
+    __WB_MANIFEST: [
+      { url: "index.html", revision: "abc" },
+      { url: "assets/start-new.js", revision: null },
+    ],
     addEventListener: (type: string, listener: never) => {
       if (type === "sync") syncListener = listener;
       if (type === "message") messageListener = listener;
@@ -54,6 +62,7 @@ beforeAll(async () => {
   });
   await import("./sw");
   // 登録した記録は、テストごとに消されるため、読み込んだときに取っておく
+  cacheWillUpdate = vi.mocked(addPlugins).mock.calls[0][0][0].cacheWillUpdate!;
   navigationRoute = vi.mocked(registerRoute).mock.calls[0][0] as NavigationRoute;
   reopenRequests = vi.mocked(reopenAfterYielding).mock.calls.length;
 });
@@ -72,6 +81,65 @@ beforeEach(() => {
 
 it("読み込んだら、端末の保存を、譲った後も開き直すようにする", () => {
   expect(reopenRequests).toBe(1);
+});
+
+describe("インストールのときに取ってきた返事", () => {
+  const PAGE = "/index.html";
+  const HTML = { "Content-Type": "text/html; charset=utf-8" };
+  const SCRIPT = { "Content-Type": "text/javascript" };
+
+  // path のファイルに、この返事が来たら、キャッシュするか
+  async function stores(path: string, body: string, init: ResponseInit): Promise<boolean> {
+    const request = new Request(new URL(path, "https://meep.example"));
+    // バイト列で渡す(文字列で渡すと、Content-Type が自動で付くため)
+    const response = new Response(new TextEncoder().encode(body), init);
+    const stored = await cacheWillUpdate({ request, response, event: {} as never });
+    // キャッシュするなら、返事をそのまま、中身を読める形で渡す
+    if (stored) {
+      expect(stored).toBe(response);
+      expect(await stored.text()).toBe(body);
+    }
+    return Boolean(stored);
+  }
+
+  it.each([
+    ["スクリプト", SCRIPT],
+    ["種類(Content-Type)の分からないもの", undefined],
+  ])("画面でないファイルに、%sが返ってきたら、キャッシュする", async (_, headers) => {
+    expect(await stores("/assets/start-new.js", "start()", { headers })).toBe(true);
+  });
+
+  it.each(["/assets/start-new.js", "/theme.js"])(
+    "画面でないファイル(%s)に HTML が返ってきたら、キャッシュしない(まだないファイルに、サーバが返した index.html のため)",
+    async (path) => {
+      expect(await stores(path, "<html></html>", { headers: HTML })).toBe(false);
+    },
+  );
+
+  it("画面は、読む /assets/ のファイルが全てこの版にあれば、キャッシュする(ほかの所のファイルは、一覧になくてもよい)", async () => {
+    const body = `<link href="/apple-touch-icon.png"><script src="/assets/start-new.js"></script>`;
+    expect(await stores(PAGE, body, { headers: HTML })).toBe(true);
+  });
+
+  it("画面が、この版にない /assets/ のファイルを1つでも読むなら、キャッシュしない(前の版の画面のため)", async () => {
+    const body = `<script src="/assets/start-new.js"></script><link rel="stylesheet" href="/assets/index-old.css">`;
+    expect(await stores(PAGE, body, { headers: HTML })).toBe(false);
+  });
+
+  it("画面が /assets/ のファイルを1つも読まないなら、キャッシュしない(途中の何かが返した、Meep のものではない画面のため)", async () => {
+    expect(await stores(PAGE, "<title>Error</title>", { headers: HTML })).toBe(false);
+  });
+
+  it("画面が、ほかの所の assets のファイルを読んでも、キャッシュする", async () => {
+    const body = `<script src="/assets/start-new.js"></script><script src="/other/assets/x.js"></script>`;
+    expect(await stores(PAGE, body, { headers: HTML })).toBe(true);
+  });
+
+  it.each([404, 500])("失敗の返事(%i)は、キャッシュしない", async (status) => {
+    expect(await stores("/assets/start-new.js", "start()", { status, headers: SCRIPT })).toBe(
+      false,
+    );
+  });
 });
 
 describe("画面を開くリクエスト", () => {

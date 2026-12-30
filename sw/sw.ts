@@ -1,6 +1,7 @@
 // Service Worker。アプリ本体を端末にキャッシュし、オフラインでも開けるようにする。
 // 画面を閉じた後も、つながったら送信待ちを送る(Background Sync)
 import {
+  addPlugins,
   cleanupOutdatedCaches,
   createHandlerBoundToURL,
   precacheAndRoute,
@@ -12,13 +13,38 @@ import { SKIP_WAITING } from "#shared/build";
 import { reopenAfterYielding } from "#shared/db";
 import { SYNC_TAG, sendAll } from "#shared/send";
 
-declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] };
+declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: PrecacheEntry[] };
 
 reopenAfterYielding();
 
-// ビルド時に vite-plugin-pwa が差し込んだファイルの一覧(HTML・JS・CSS・アイコン)を、
-// インストールのときにキャッシュし、以後はキャッシュから返す(ネットワークを待たない)
-precacheAndRoute(self.__WB_MANIFEST);
+// ビルド時に vite-plugin-pwa が差し込む、この版のファイルの一覧(HTML・JS・CSS・アイコン)
+const files: PrecacheEntry[] = self.__WB_MANIFEST;
+const fileUrls = new Set(files.map((file) => file.url));
+
+// url のファイルとして返ってきたものが、この版のそのファイルでありうるか。デプロイの途中では、次のものが 200 で返ることがある:
+// - まだないファイルに、index.html(サーバは、ない URL にも画面を返す)
+// - 前の版の index.html。この版にないスクリプトを読むため、読む /assets/ のファイルが全て一覧にあるかで見分ける
+//   (1つも読まない画面は、Meep のものではない)
+// 名前にハッシュのないほかのファイル(theme.js 等)の、前の版のものは、ここでは見分けられない
+async function canBeFile(url: string, response: Response): Promise<boolean> {
+  if (!url.endsWith(".html")) return !response.headers.get("Content-Type")?.startsWith("text/html");
+  const page = await response.clone().text();
+  const assets = [...page.matchAll(/="\/(assets\/[\w.-]+)/g)];
+  return assets.length > 0 && assets.every(([, asset]) => fileUrls.has(asset));
+}
+
+// 違うものをキャッシュすると、アプリが白いままになるため、断る。1つでも断ると、インストールごと失敗し、今の版が動き続ける
+// (ブラウザが、後でインストールし直す。もうキャッシュしたファイルは、そのとき取り直さない)。
+// 失敗の返事は Workbox も断るが、自分の cacheWillUpdate を足すと、そちらは使われなくなるため、ここで見る
+addPlugins([
+  {
+    cacheWillUpdate: async ({ request, response }) =>
+      response.ok && (await canBeFile(request.url, response)) ? response : null,
+  },
+]);
+
+// 一覧のファイルを、インストールのときにキャッシュし、以後はキャッシュから返す(ネットワークを待たない)
+precacheAndRoute(files);
 cleanupOutdatedCaches();
 
 // 画面を開くリクエスト(どのURLでも)には、キャッシュした index.html を返す。
