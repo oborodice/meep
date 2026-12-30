@@ -48,19 +48,19 @@ it("本物の lint が止めない import を、結果が同じフォルダと�
   const worker = "worker/, worker/app/, worker/trash.ts, worker/v1/";
   expect(printed()).toEqual([
     "./, worker/, worker/v1/",
-    `  passes: app.config.ts, src/, ${worker}, zod, vite, node:fs`,
+    `  passes: app.config.ts, src/, tests/, ${worker}, zod, vite, node:fs`,
     "  passes only as: (none)",
     "src/, src/lib/",
-    "  passes: app.config.ts, src/, vite, node:fs",
+    "  passes: app.config.ts, src/, tests/, vite, node:fs",
     "  passes only as: /worker, zod/sub",
     "worker/app/",
-    "  passes: app.config.ts, src/, worker/, worker/app/, zod, vite, node:fs",
+    "  passes: app.config.ts, src/, tests/, worker/, worker/app/, zod, vite, node:fs",
     "  passes only as: /worker/trash, /worker/trash.js",
     "src/entry.ts",
-    `  passes: app.config.ts, src/, ${worker}, vite, node:fs`,
+    `  passes: app.config.ts, src/, tests/, ${worker}, vite, node:fs`,
     "  passes only as: (none)",
     "worker/trash.ts",
-    "  passes: app.config.ts, src/, worker/, worker/app/, worker/trash.ts, zod, vite, node:fs",
+    "  passes: app.config.ts, src/, tests/, worker/, worker/app/, worker/trash.ts, zod, vite, node:fs",
     "  passes only as: (none)",
   ]);
 });

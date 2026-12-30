@@ -43,7 +43,7 @@
                 "message": "Import from shared/db.ts: what it leaves out is only for the files in shared/db/."
               },
               {
-                "regex": "^(\\.\\./)+((worker|sw|vite|scripts|\\.(agents|claude))/|app\\.config)",
+                "regex": "^(\\.\\./)+((worker|sw|vite|scripts|tests|\\.(agents|claude))/|[^/]+\\.config)",
                 "message": "src/ imports only from itself and shared/. An imported app.config.ts misses app.config.local.ts: take a setting through `define` (vite.config.ts)."
               }
             ]
@@ -179,7 +179,7 @@
                 "message": "Keep Node.js modules out of worker/."
               },
               {
-                "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|\\.(agents|claude))/|app\\.config)",
+                "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|tests|\\.(agents|claude))/|[^/]+\\.config)",
                 "message": "worker/ imports only from itself and shared/."
               }
             ]
@@ -199,7 +199,7 @@
                 "message": "Keep Node.js modules out of worker/."
               },
               {
-                "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|\\.(agents|claude))/|app\\.config)",
+                "regex": "^\\.\\./(\\.\\./)*((src|sw|vite|scripts|tests|\\.(agents|claude))/|[^/]+\\.config)",
                 "message": "worker/ imports only from itself and shared/."
               },
               {
