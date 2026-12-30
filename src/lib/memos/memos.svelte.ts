@@ -14,7 +14,6 @@ import {
   type AppliedChanges,
   type AttachedImage,
   type PutMemoResult,
-  type Unsaved,
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
 import { SECOND_MS } from "#shared/time";
@@ -25,7 +24,8 @@ import type { ResizedImage } from "../images/resize";
 import { connectOtherTabs } from "../sync/other-tabs";
 import { PAUSE_MS } from "./edit-history.svelte";
 import { cardsInUse, holdCard } from "../storage/card-locks";
-import { RemovedImages, type RemovedFrom } from "./undo-offer/removed-images.svelte";
+import { connectImageRemoval } from "./undo-offer/image-removal";
+import type { RemovedFrom } from "./undo-offer/removed-images.svelte";
 import { UndoOffer } from "./undo-offer/undo-offer.svelte";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
 import { cancelRetry, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
@@ -42,16 +42,22 @@ export const MAX_SAVE_WAIT_MS = 3 * SECOND_MS;
 // このタブのメモ。ゴミ箱の中のものも含め、書いた時刻の新しい順に持つ。
 // $state.raw にし、変えるときは配列ごと置き換える($state のプロキシ越しでは、一覧をたどるのが何倍も遅く、数千件をまとめて変えると画面が止まるため)
 let all = $state.raw<readonly Memo[]>([]);
+// カードで外した画像を、本当に外す・元に戻す
+const removal = connectImageRemoval({
+  find: (id) => findById(all, id),
+  storedBody: ({ id, body }) => heldBodies.get(id) ?? deferredBodies.get(id) ?? body,
+  isWriting: (imageId) => writingImages.has(imageId),
+  imagesWritten: (id) => imageWrites.get(id),
+  setImages: (id, images) => void setImages(indexOf(id), images),
+});
 // カードで外して、まだ本当には外していない画像。一覧には、除いたメモを出す
-const removed = new RemovedImages(() => commitRemoved());
+const { removed } = removal;
 // 端末に書き終えるまで、一覧に出さない画像の ID(ほかの処理では、もうメモに付いているものとして扱う)。
 // - カードで付けた画像: 出た画像は、すぐに閉じても残るように
 // - 追加したメモの画像: 初めから出し、一緒に書けずに1枚ずつ書き直す間だけ隠す(storeWithImages)
 // 画像だけを書けて、メモを書けなかったときは出す(メモは、少し置いて書き直し、その間は、端末に保存できなかった知らせを出すため)。
 // ゴミ箱の一覧では除かない(書き直す間に開くと、次に読み直すまで読めなかった印が出ることがあるが、画像は残るため)
 const hiddenUntilWritten = new SvelteSet<string>();
-// 隠している画像を外すのを、サーバの変更を次に受け取り終えるまで待つか(閉じる前に外した分。finishRemoval)
-let removalWaits = false;
 const list = $derived.by(() => {
   const outside = all.filter((memo) => memo.trashedAt === null);
   const shown = removed.memoId === null ? outside : outside.map((memo) => removed.visible(memo));
@@ -276,7 +282,7 @@ function dropFailedImages(memoId: string, onEmptied?: () => void): void {
     ...all[i],
     images: all[i].images.filter((image) => !failedImages.has(image.id)),
   });
-  forgetLostImages();
+  removal.forgetLostImages();
   if (isEmptyMemo(all[i].body, all[i].images.length)) onEmptied?.();
 }
 
@@ -370,76 +376,6 @@ function deleteNow(id: string): void {
   });
 }
 
-// 隠している画像(removed)を、本当にメモから外して保存する。
-// 外すとメモが空になるなら、外さずに隠したままにする(中身がその画像だけだったメモを、戻せない形で失わないように。
-// 空のままカードから離れたら、画像ごとゴミ箱に入れる。trashEmptied)。
-// 端末に書いている最中の画像しか残らないときも、書けなければ空になるため、書き終えてから確かめ直す
-// (待つ間に元に戻した・続けて外した・ほかのメモの画像を外したら、その分の取り消しを出しているため、外さない)
-function commitRemoved(): void {
-  const i = removedIndex();
-  if (i === -1) return;
-  if (emptyWithoutRemoved()) {
-    const { hidden } = removed;
-    void imageWrites.get(all[i].id)?.then(() => {
-      if (removed.hidden === hidden) commitRemoved();
-    });
-    return;
-  }
-  const { images } = removed.visible(all[i]);
-  removed.stopHiding();
-  void setImages(i, images);
-}
-
-// 隠している画像のメモの、一覧の中の位置(隠していない・もうないなら -1)
-function removedIndex(): number {
-  return removed.memoId === null ? -1 : indexOf(removed.memoId);
-}
-
-// 隠している画像を外すと、メモが空になるか。書いている最中の画像は、中身に数えない。
-// 端末に残る本文で確かめる(長すぎる本文は保存しないため、画面では空でなくても、端末では空のことがある)。
-// kept は、閉じる前に保存し終えず、まだ重ねていない本文(後で重なるため、あれば、これで確かめる)
-function emptyWithoutRemoved(kept?: string): boolean {
-  const i = removedIndex();
-  if (i === -1) return false;
-  const { id, body, images } = removed.visible(all[i]);
-  const storedBody = kept ?? heldBodies.get(id) ?? deferredBodies.get(id) ?? body;
-  return isEmptyMemo(storedBody, images.filter((image) => !writingImages.has(image.id)).length);
-}
-
-// 取り消しを出し終えた後も隠している画像を、外せるようになっていれば外す(外すと空になるメモが、空でなくなった等)
-function commitExpired(): void {
-  if (removed.offered.length === 0 && !removalWaits) commitRemoved();
-}
-
-// 外した画像を、もう元に戻せないようにする(ほかのメモの画像を外した・メモをゴミ箱に入れた)。外すとメモが空になるなら、画像をメモに戻す。
-// 付け直した画像と合わせて上限を超えるなら、もう元に戻せなかった分は戻さずに外す(上限を超えると、送れなくなるため)
-function endRemoval(): void {
-  commitRemoved();
-  const i = removedIndex();
-  if (i !== -1 && all[i].images.length > MAX_IMAGES) void setImages(i, removed.restorable(all[i]));
-  removed.clear();
-}
-
-// 隠している画像のうち、もうメモにないもの(ほかの端末で外された・端末に書けなかった)を忘れる(元に戻せないため)
-function forgetLostImages(): void {
-  const i = removedIndex();
-  if (i !== -1) removed.forgetLost(all[i]);
-}
-
-// 読み込み直す・閉じる前に外した画像があれば、続きから隠す。本当に外すのは、サーバの変更を受け取った後(finishRemoval)。
-// もうないメモ・もう外れていた画像の控えは捨てる。外すと空になるメモは、画像を付けたままにする
-// (カードを選んだまま閉じると、カードがゴミ箱に入れ始めるが、ふつうは書き終わらず、画像の付いたメモが残る。card-focus.svelte.ts)
-function resumeRemoval(unsaved: readonly Unsaved[]): void {
-  const { note } = removed;
-  if (!note) return;
-  const memo = findById(all, note.memoId);
-  removed.resume(note);
-  if (memo) removed.forgetLost(memo);
-  const kept = unsaved.find(({ id }) => id === note.memoId)?.text;
-  if (!memo || emptyWithoutRemoved(kept)) removed.clear();
-  removalWaits = removed.memoId !== null;
-}
-
 // メモをゴミ箱に入れた取り消しを出していれば、消す(戻した・完全に削除したとき。ほかの端末・タブでも)
 function endTrashOffer(id: string): void {
   if (trashOffer.offered?.memoId === id) trashOffer.end();
@@ -470,7 +406,7 @@ function dropPending(id: string): void {
 // 本文が長すぎる間なら、打った長い本文は捨て、最後に保存できた本文に戻す(ゴミ箱で、保存した本文と違うものを出さないように)
 // 数千件のこともあるため、一覧は1回だけ置き換える
 function setTrashedAt(ids: ReadonlySet<string>, trashedAt: number | null): void {
-  if (removed.memoId !== null && ids.has(removed.memoId)) endRemoval();
+  if (removed.memoId !== null && ids.has(removed.memoId)) removal.endRemoval();
   all = all.map((memo) =>
     ids.has(memo.id) ? { ...memo, body: heldBodies.get(memo.id) ?? memo.body, trashedAt } : memo,
   );
@@ -507,18 +443,16 @@ function justEmptied(id: string): boolean {
 // 外した画像も本当に外す(裏で止められると、次にアプリを開くまで、送られないため。もう元には戻せない)。
 // 外すと空になるメモは、隠したままにする。閉じるとき(leavePage)は外さず、その後に裏に回っても外さない
 function saveAllPending(): void {
-  if (!removalWaits) commitRemoved();
+  if (!removal.removalWaits) removal.commitRemoved();
   for (const id of pendingSaves.keys()) savePending(id);
 }
 
 // 画面がなくなる(閉じる・読み込み直す)前に、間を置いている保存を済ませる。
 // 空にしたメモは、空にしたことだけを残し(打ったときに残した分は、消えていることがある。saveNow)、保存は待たせておく。閉じるときは、この後でカードが消し始め(deleteForever)、
 // 保存を始めた後では、消すと決めたことを残す書き込みが間に合わないため。
-// 外した画像は、控えだけを残し、次に開いて、サーバの変更を受け取った後に外す。
-// ここで外すと、オフラインで閉じたときに、送るのがずっと後になり、その間にほかの端末で付いた画像を、古い並びで消すため(画像の並びは、丸ごと送る)
+// 外した画像は、ここでは外さない(postponeRemoval)
 function leavePage(): void {
-  removed.endOffer();
-  removalWaits = removed.memoId !== null;
+  removal.postponeRemoval();
   for (const id of pendingSaves.keys()) {
     if (justEmptied(id)) keepBody(all[indexOf(id)]);
     else savePending(id);
@@ -581,7 +515,7 @@ export const memos = {
     addMissing(merged, stored);
     all = newestFirst(merged);
     if (receivedBefore) received = true;
-    resumeRemoval(unsaved);
+    removal.resumeRemoval(unsaved);
     loaded = true;
     // 読む間に受け取ったものが先に一覧にあれば、重ねる前の本文のため、出し直す
     await otherTabs.showEverywhere(takenUp);
@@ -686,7 +620,7 @@ export const memos = {
       if (!justEmptied(id)) savePending(id);
     });
     // 書いた本文があれば、隠していた画像を外す。書いている間は外さない(書いたものを消して離れると、画像ごと戻せなくなるため)
-    queueMicrotask(commitExpired);
+    queueMicrotask(removal.commitExpired);
     if (deferredBodies.has(id)) queueMicrotask(() => showDeferredBody(id));
   },
 
@@ -738,20 +672,12 @@ export const memos = {
       images: attached,
       onUnsaved,
     });
-    commitExpired();
+    removal.commitExpired();
     await saved;
     return images.length - attached.length;
   },
 
-  // 画像を1枚外し、少しの間だけ取り消しを出す。続けて外したら、まとめて元に戻せる(ほかのメモの画像を外したら、前のメモの分は、もう戻せない)。
-  // 保存するのは、取り消しを出し終えてから。外した画像は、そのときに端末から消え、サーバからは毎日の定期処理で消える
-  removeImage(id: string, imageId: string): void {
-    const memo = findById(all, id);
-    if (!memo || !removed.visible(memo).images.some((image) => image.id === imageId)) return;
-    if (removed.memoId !== id) endRemoval();
-    removalWaits = false;
-    removed.add(id, imageId);
-  },
+  removeImage: removal.removeImage,
 
   // 取り消しを出している、カードで外した画像(なければ null)
   get removedImages(): RemovedFrom | null {
@@ -759,26 +685,12 @@ export const memos = {
     return memoId === null || ids.length === 0 ? null : { memoId, ids };
   },
 
-  // 閉じる前に外した画像を、次に受け取り終えたときに外すか(finishRemoval)
+  // 閉じる前に外した画像を、次に受け取り終えたときに外すか
   get removalWaits(): boolean {
-    return removalWaits;
+    return removal.removalWaits;
   },
-
-  // 閉じる前に外した画像を、本当に外す。サーバの変更を受け取り終えてから呼ぶ(sync.ts。受け取る前だと、ほかの端末で付いた画像を、古い並びで消すため)。
-  // まだ重ねていない本文(ほかのタブがカードを使っている等)があれば、次に受け取り終えるまで待つ(本文が消されていると、外した後に重なって、画像ごと失うため)
-  async finishRemoval(): Promise<void> {
-    if (!removalWaits) return;
-    if ((await getUnsaved()).some(({ id }) => id === removed.memoId)) return;
-    removalWaits = false;
-    commitExpired();
-  },
-
-  // 外した画像を、元の並びに戻す
-  undoRemoveImages(): void {
-    if (removed.offered.length === 0) return;
-    removed.undo();
-    commitExpired();
-  },
+  finishRemoval: removal.finishRemoval,
+  undoRemoveImages: removal.undoRemoveImages,
 
   // 外した画像の取り消しの表示を、消えるまでの時間を止めて出したままにする・数え直す(UndoOffer)
   holdRemovedImages(): void {
@@ -904,7 +816,7 @@ export const memos = {
     if (saved.length === 0 && deleted.length === 0) return;
     // 初めての受け取りでは数千件が一度に届くため、1件ごとに一覧を探さず、ID で引けるものに変更をまとめてから、一覧を1回だけ置き換える
     const next = new Map(all.map((memo) => [memo.id, memo]));
-    const wasEmpty = emptyWithoutRemoved();
+    const wasEmpty = removal.emptyWithoutRemoved();
     for (const id of deleted) {
       dropPending(id);
       next.delete(id);
@@ -940,12 +852,7 @@ export const memos = {
       if (shown.trashedAt === null) endTrashOffer(memo.id);
     }
     all = newestFirst(next.values());
-    forgetLostImages();
-    // ほかで本文・残りの画像を消されて、外した画像だけが中身になった。隠したままだと、選んでいない空のカードが残るため、画像をまた出す
-    if (!wasEmpty && emptyWithoutRemoved()) removed.clear();
-    commitExpired();
-    // ほかでゴミ箱に入れられた
-    if (removed.memoId !== null && findById(all, removed.memoId)?.trashedAt != null) endRemoval();
+    removal.afterOutsideChanges(wasEmpty);
     arrivals++;
   },
 };

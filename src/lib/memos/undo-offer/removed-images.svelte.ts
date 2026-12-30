@@ -9,7 +9,7 @@ const NOTE_KEY = "meep:removed-images";
 
 // カードで外して、まだ本当には外していない画像。一度に1つのメモの分だけを覚える(続けて外したものは、まとめて元に戻す)。
 // メモからは外さず、画面のメモから隠すだけにする(まだ送っていない画像も端末に残り、並びも、ほかの端末のメモも、変わらないため)。
-// 本当に外すのは memos.svelte.ts。取り消しを出し終えた後(offered が空)も、外すとメモが空になる間は、隠したままになる。
+// 本当に外すのは image-removal.ts。取り消しを出し終えた後(offered が空)も、外すとメモが空になる間は、隠したままになる。
 // 読み込み直した・閉じたときのために、控えを残す。次に読み込んだページが、続きから隠し(resume)、サーバの変更を受け取った後に外す
 export class RemovedImages {
   #memoId = $state<string | null>(null);
@@ -94,7 +94,7 @@ export class RemovedImages {
     this.#offer.end();
   }
 
-  // 隠すのをやめる。控えは残す(本当に外すときは、呼ぶ側がメモから外し、端末に書き終えたら dropNote を呼ぶ)
+  // 隠すのをやめる。控えは残す(本当に外すときは、呼ぶ側がメモから外し、端末に書き終えたら memos.svelte.ts が dropNote を呼ぶ)
   stopHiding(): void {
     this.endOffer();
     this.#memoId = null;
