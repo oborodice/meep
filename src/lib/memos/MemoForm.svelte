@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import { keepFocus } from "../focus/keep-focus";
   import { hasFinePointer } from "../focus/pointer";
   import TooLongAlert, { tooLongInput } from "../ui/TooLongAlert.svelte";
   import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
@@ -160,6 +161,16 @@
     fitHeight(input);
   }
 
+  // PC で、追加した後に「追加」をもう一度押しても、続けて書けるように、入力欄を選んだままにする。
+  // すぐ続けた2度目は stray-press.ts が止めるため、これは、それより遅い2度目のため。
+  // 効くのは、追加しても「追加」が動かないとき(長い本文・画像があったときは、欄が縮み、2度目はこの列の外に当たる)。
+  // 押せない間の「追加」は、押しを下の列へ素通りさせるため、列で受ける。
+  // 押せる間はふつうに離れる(変換中に押したら、欄を空にする前に、ブラウザが変換を終えるように)。
+  // カード・カテゴリの名前を書いていたなら、ふつうに離れる(離れて終えるため)。スマホでも離れる(キーボードを閉じられるように)
+  function keepWriting(e: PointerEvent) {
+    if (!canAdd && hasFinePointer() && document.activeElement === input) keepFocus(e);
+  }
+
   // Ctrl+Enter(Mac は Cmd+Enter)で追加する。Enter だけなら改行
   function onkeydown(e: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
     if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || isImeKey(e)) return;
@@ -242,7 +253,8 @@
   <!-- 一番下の列。左に画像を付けるボタンと、取り消し・やり直し、右に追加。
        追加も、指で触る端末(スマホ)では、左のボタンと同じ指で押す高さにする(app.css の touch)。
        文字が大きくて1行に収まらなければ、追加を次の行の右に回し、左のボタンも折り返す(画面の外にはみ出さないように) -->
-  <div class="flex flex-wrap items-center gap-2">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="flex flex-wrap items-center gap-2" onpointerdown={keepWriting}>
     <!-- 左のボタンは間を空けずに並べる(カードと同じ。アイコンの周りに、押せる所の余白があるため) -->
     <div class="flex flex-wrap">
       <ImagePicker {attachments} onpick={attach} />

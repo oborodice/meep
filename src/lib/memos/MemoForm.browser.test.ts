@@ -32,6 +32,11 @@ import { Draft } from "./draft.svelte";
 import { memo } from "#shared/test/memo";
 import { setBrowserTextSize } from "../../test/text-size";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
+import { focusedOutsideInput } from "../../test/outside-input";
+import { centerOf } from "../../test/point";
+import { holdMouseDown } from "../../test/chromium";
+import { DOUBLE_PRESS_MS } from "../stray-press";
+import { pressAt } from "../../test/press-at";
 
 // マウスが主の端末(PC)か。開いたとき・追加したときに入力欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
@@ -179,6 +184,40 @@ describe("追加する", () => {
     expectAdded("本文", null);
     await expect.element(input).toHaveValue("");
     await expect.element(input).toHaveFocus();
+  });
+
+  it("PC で「追加」を、少し間を置いてもう一度押しても、1度だけ追加し、入力欄を選んだまま(続けて打った文字が、次のメモに入るように)", async () => {
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    await pressAt(centerOf(addButton.element()), [0, 2 * DOUBLE_PRESS_MS]);
+    // キーで打つ(かな・漢字は、テストのブラウザでは、選択が外れていても前のカーソルの所に入る)
+    await userEvent.keyboard("next");
+    expectAdded("本文", null);
+    await expect.element(input).toHaveValue("next");
+  });
+
+  it("PC で、ほかの入力欄を選んでいるときに、押せない「追加」を押したら、そこから離れる(カード・カテゴリの名前は、離れて終えるため)", async () => {
+    await render(MemoForm);
+    const other = focusedOutsideInput("textarea");
+    await pressAt(centerOf(addButton.element()), [0]);
+    expect(document.activeElement).not.toBe(other);
+  });
+
+  it("PC で、押せる「追加」を押したら、追加する前に入力欄から離れる(変換中なら、欄を空にする前に、ブラウザが変換を終えるように)", async () => {
+    await render(MemoForm);
+    await userEvent.fill(input, "本文");
+    await holdMouseDown(addButton.element());
+    await expect.element(input).not.toHaveFocus();
+    expect(memos.add).not.toHaveBeenCalled();
+  });
+
+  it("スマホで、押せない「追加」に触れたら、入力欄から離れる(キーボードを閉じられるように)", async () => {
+    vi.mocked(hasFinePointer).mockReturnValue(false);
+    await emulateTouchScreen();
+    await render(MemoForm);
+    textarea().focus();
+    await pressAt(centerOf(addButton.element()), [0], { touch: true });
+    await expect.element(input).not.toHaveFocus();
   });
 
   it("スマホでは、入力欄を空にして、追加したカードの行を選ぶ(入力欄から離れて、キーボードを閉じるため)。追加したことは読み上げる", async () => {
