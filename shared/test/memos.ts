@@ -55,8 +55,12 @@ export async function markAllSent(): Promise<void> {
   await Promise.all((await getOutbox()).map(removeOutboxEntry));
 }
 
-type Write = "put" | "delete";
-const originals = { put: IDBObjectStore.prototype.put, delete: IDBObjectStore.prototype.delete };
+type Write = "put" | "delete" | "clear";
+const originals = {
+  put: IDBObjectStore.prototype.put,
+  delete: IDBObjectStore.prototype.delete,
+  clear: IDBObjectStore.prototype.clear,
+};
 
 // 書き込み(kind)を送った後に、トランザクションごと取り消すもの
 function abortAfter(kind: Write) {
@@ -119,3 +123,6 @@ export function failMemoWrites(): void {
 
 // 端末からの削除を、戻すまで全て失敗させる
 export const failDeletes = () => failAll("delete");
+
+// ストアを空にすることを、戻すまで全て失敗させる
+export const failClears = () => failAll("clear");

@@ -1,33 +1,30 @@
 import * as api from "#shared/api";
 import { OUTDATED_STATUS } from "#shared/build";
-import { DeleteHeldUpError, deleteDatabase, getAllUnsent, getUnsaved } from "#shared/db";
+import { getAllUnsent, getUnsaved } from "#shared/db";
 import { inTime } from "#shared/time-limit";
 import { viewer } from "../images/viewer/viewer.svelte";
 import { memos } from "../memos/memos.svelte";
 import { EditsHeldUpError } from "../storage/edit-locks";
 import { markOutdated, pauseSync, resumeSync, syncNow } from "../sync/sync";
-import { reloadPage } from "../reload";
 import { countOutbox } from "../sync/sync-status.svelte";
 import { session } from "./session.svelte";
+import { unfinishedSignOut } from "./unfinished-sign-out";
 
 // サインアウトの結果は、2つしかない。ok なら、端末のデータを全部消し、画面を読み込み直している。
 // ほかは、サインアウトせず、何も消していない(401 ならサインイン、409 なら更新をすれば、続けられる)。
-// どちらにもならないことが3つある。サーバではサインアウトが済んだのに、端末にデータが残る:
-// - 端末のデータを消せなかった(tellAndDelete の終わり)
-// - サーバの返事だけを失った(failed になる)
-// - サーバに伝えてから消すまでの間に、タブが閉じた・読み込み直された
+// サーバの返事だけを失うと、済んだか分からない。failed にし、済んでいたと後で分かったら、そのときに全部消す
+// (できなかったと伝えた後に書いたものも。session.svelte.ts)。消し終える前にタブが閉じた・消せなかったときも、次に開いたときに消す
 // unsent は、送れていないものか、書く欄の書きかけが残っている(消してよいかを確かめる。count は送れていないメモ・カテゴリの数、
 // images は送れていない画像があるか、drafts は書きかけの数(閉じたタブに残っているものも含む))。
-// signInRequired は、サインアウトの間にサーバが 401 を返し、サインイン画面になった(送れていないものはサインインし直したら送る)。
-// signedInElsewhere は、サーバに伝えた後に、ほかのタブでサインインし直された。
-// otherTab は、ほかのタブが応えず、待ちきれなかった(ブラウザに止められている等。端末のデータを消すのを待たされたときも)。
+// signInRequired は、サインアウトの間にサーバが 401 を返し、サインイン画面になった(送れていないものはサインインし直したら送る)か、
+// サーバに伝えた後に、端末のデータを消せなかった。
+// otherTab は、ほかのタブが応えず、待ちきれなかった(ブラウザに止められている等)。
 // このタブで大きな画像を縮めていて、待ちきれなかったときも、これになる(しばらく待てばよいのは、同じため)。
-// outdated はこの画面が古い(409。端末のデータを消せず、接続を閉じたときも)、failed はそれ以外(通信の失敗等)
+// outdated はこの画面が古い(409)、failed はそれ以外(通信の失敗等)
 export type SignOutResult =
   | { kind: "ok" }
   | { kind: "unsent"; count: number; images: boolean; drafts: number }
   | { kind: "signInRequired" }
-  | { kind: "signedInElsewhere" }
   | { kind: "otherTab" }
   | { kind: "outdated" }
   | { kind: "failed" };
@@ -37,6 +34,7 @@ async function tellServer(): Promise<
   Extract<SignOutResult, { kind: "outdated" | "failed" }> | undefined
 > {
   try {
+    unfinishedSignOut.begin();
     const response = await api.signOut();
     if (response.status === OUTDATED_STATUS) {
       markOutdated();
@@ -93,46 +91,22 @@ async function sendAndCountUnsent(): Promise<Unsent | undefined> {
   };
 }
 
-// サーバに伝えた後、端末のデータを消せなかったときの結果。otherTab なら、消すのをほかのタブに待たされている(閉じれば、消し終えて、画面を読み込み直す)
-let deleteFailure: Extract<SignOutResult, { kind: "otherTab" | "outdated" }> | undefined;
-
 async function tellAndDelete(): Promise<SignOutResult> {
   // 消した後に、受け取ったものが書き戻されないよう、同期を止めてから進める。サインアウトしなければ、再開する
-  // (端末のデータを消せなかったときは、接続を閉じているため、再開しない)
   await pauseSync();
   // ここまでに 401 を受けたら、サインインし直した後でも、続けない(requireSignIn が下ろす)
   if (!session.signingOut) {
     resumeSync();
     return { kind: "signInRequired" };
   }
-  const signIns = session.signInsElsewhere;
   const failure = await tellServer();
-  // サーバに伝えた後に、ほかのタブが 401 を受けてサインインし直していたら、消さずにやめる。消すと、どのタブも
-  // サインアウトになるのに、サインインし直した端末の行がサーバに残るため。このタブの返事が
-  // サインインし直した Cookie も消していれば、次の通信の 401 でサインイン画面になる(データは残る)
-  const signedInElsewhere = session.signInsElsewhere !== signIns;
-  if (failure || signedInElsewhere) {
+  // 印が消えていれば、返事を待つ間に、ほかのタブがサインアウトを終え、サインインし直している(このタブが止められていた等)。
+  // サインインし直した端末のデータを消さないように、やめる
+  if (failure || !unfinishedSignOut.exists) {
     resumeSync();
-    return failure ?? { kind: "signedInElsewhere" };
+    return failure ?? { kind: "failed" };
   }
-
-  // ほかのタブは、この印が変わったのを見て読み込み直す(session.svelte.ts)
-  // 消すのを待たされている間に、ほかのタブでサインインし直していたら、印は残し、このタブだけ読み込み直す
-  const finish = () => {
-    if (session.signInsElsewhere === signIns) session.signedOut();
-    reloadPage();
-  };
-  try {
-    await deleteDatabase(finish);
-  } catch (error) {
-    // サーバではサインアウトが済み、端末のデータだけが残った。接続は閉じていて、画面は古いことになっている(deleteDatabase)。
-    // ほかのタブに待たされているなら、閉じるよう伝える(閉じれば、消し終えて finish に進む)。ほかは、更新すると、401 でサインイン画面になる
-    console.error(error);
-    return (deleteFailure = {
-      kind: error instanceof DeleteHeldUpError ? "otherTab" : "outdated",
-    });
-  }
-  finish();
+  await session.finishSignOut();
   return { kind: "ok" };
 }
 
@@ -150,15 +124,12 @@ async function countThenDelete(): Promise<SignOutResult> {
 // 数えるのは1度だけで、サーバに伝えた後も、もう確かめない。
 // そのため、数えた後にほかのタブで書いたものは、確かめの答えを待つ間のものも、一緒に消える。
 // 終わるまで、このタブは使えなくする(session.signingOut。SigningOut.svelte)ため、ほかのタブと、応えない通信は、待ち続けない
-// (通信は shared/api.ts、編集は EditsHeldUpError、送るのは SEND_WAIT_MS、端末のデータを消すのは deleteDatabase が打ち切る)。
-// 例外は、消すのを待たされたまま読み込み直した後。データベースを開けず、待たせているタブが閉じるまで続く
+// (通信は shared/api.ts、編集は EditsHeldUpError、送るのは SEND_WAIT_MS、端末のデータを消すのは deleteDatabase が打ち切る)
 export async function signOut({
   discard = false,
 }: { discard?: boolean } = {}): Promise<SignOutResult> {
   // オフラインと分かっていれば、サーバに伝えられないため、残っているものも確かめずにやめる
   if (!navigator.onLine) return { kind: "failed" };
-  // 押し直しても、接続を閉じていて数えられないため、前と同じことを伝える
-  if (deleteFailure) return deleteFailure;
   session.signingOut = true;
   // 画像を押した後、大きく見る画面をまだ読み込んでいたら、開くのをやめる(使えなくした画面の上に、遅れて重なるため)
   viewer.close();

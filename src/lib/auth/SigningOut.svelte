@@ -10,7 +10,7 @@
   onMount(() => dialog?.showModal());
 
   // 閉じられないようにする(closedby)。効かないブラウザ(Safari 等)で Esc・「戻る」で閉じたら、開き直す。
-  // 閉じたのがサインイン画面に切り替わったため(App.svelte)なら、もう置かれていない
+  // サインインが要るようになって閉じたとき(App.svelte)も、サインアウトを終えている間なら開き直し、ほかは、もう置かれていない
   function reopen() {
     dialog?.showModal();
   }

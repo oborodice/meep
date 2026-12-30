@@ -5,7 +5,7 @@ import { loseConnection } from "#shared/test/lost-connection";
 import { memoImage } from "#shared/test/memo";
 import { changes, isPull, sends, server } from "#shared/test/server";
 import { stubBrowser } from "../../test/browser";
-import { EXPIRED, SIGNED_IN, SIGNED_IN_KEY } from "./signed-in-mark";
+import { EXPIRED, SIGNED_IN_KEY } from "./signed-in-mark";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { gate } from "../../test/gate";
 import { whenReadingAll } from "../../test/when-reading-all";
@@ -35,6 +35,7 @@ async function load() {
     browser,
     ...(await import("./sign-out")),
     ...(await import("./session.svelte")),
+    ...(await import("./unfinished-sign-out")),
     ...(await import("../memos/memos.svelte")),
     ...(await import("../memos/drafts.svelte")),
     ...(await import("../storage/retry-write")),
@@ -87,13 +88,6 @@ describe("サインアウトできたとき", () => {
     // ほかのタブに、401 ではなくサインアウトと伝え、読み込み直させる(session.svelte.ts)
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
     expect(reload).toHaveBeenCalledOnce();
-  });
-
-  it("前に、ほかのタブでサインインし直したことがあっても、サインアウトできる(見るのは、サーバに伝えている間のものだけ)", async () => {
-    server(answers());
-    const { signOut, browser } = await load();
-    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
-    expect(await signOut()).toEqual({ kind: "ok" });
   });
 
   it("送れないものを消してよいと確かめた後(discard)は、送らずに消す", async () => {
@@ -626,29 +620,24 @@ describe("送れないものが残るとき", () => {
 });
 
 describe("サインアウトできなかったとき(何も消さず、同期を続ける)", () => {
-  it("サーバに伝えた後に、ほかのタブでサインインし直されたら、何も消さずに signedInElsewhere を返し、同期を再開する(サインインし直した端末の行を、サーバに残さないように)", async () => {
+  it("返事を待つ間に、ほかのタブがサインアウトを終え、サインインし直していたら、何も消さずに同期を再開する(サインインし直した端末のデータのため)", async () => {
     const response = gate();
-    const sent = server(async (url) => {
+    server(async (url) => {
       if (url.endsWith("/auth/sign-out")) await response.opened;
       return answers()(url);
     });
-    const { signOut, browser, session, syncNow, getAllMemos, helpers } = await load();
-    await helpers.saveMemoSent(helpers.memo("a"));
-
+    const { signOut, session, syncNow, getAllMemos, helpers } = await load();
     const done = signOut({ discard: true });
     await idle();
-    // ほかのタブは、サーバがこの端末を消した後に 401 を受け、サインインし直した
-    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
-    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
+    // ほかのタブのサインインと同じく、端末に残した印を消す
+    await session.signIn("パスフレーズ");
+    await helpers.saveMemo(helpers.memo("a"));
     response.open();
-    expect(await done).toEqual({ kind: "signedInElsewhere" });
+    expect(await done).toEqual({ kind: "failed" });
     expect(await getAllMemos()).toEqual([helpers.memo("a")]);
-    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(SIGNED_IN);
     expect(session.signInRequired).toBe(false);
     expect(reload).not.toHaveBeenCalled();
-    await helpers.saveMemo(helpers.memo("b"));
     expect(await syncNow()).toBe("done");
-    expect(sent.requests()).toContain("PATCH /api/app/memos/b");
   });
 
   it.each([
@@ -785,19 +774,15 @@ describe("サインアウトできなかったとき(何も消さず、同期を
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("サーバに伝えた後に、データベースを消せなければ、画面を古いことにして、更新するよう伝える(接続は閉じていて、書いても保存できないため)", async () => {
+  it("サーバに伝えた後に、端末のデータを消せなければ、サインイン画面にする(次に開いたときに消す)", async () => {
     server(answers());
     silenceErrors();
-    const { signOut, session, startSync, syncStatus } = await load();
-    startSync();
+    const { signOut, session } = await load();
     vi.spyOn(indexedDB, "deleteDatabase").mockImplementationOnce(() => {
       throw new DOMException("Failed", "UnknownError");
     });
-    expect(await signOut()).toEqual({ kind: "outdated" });
-    expect(syncStatus.outdated).toBe(true);
-    // 押し直しても、通信のせいにせず、同じことを伝える
-    expect(await signOut()).toEqual({ kind: "outdated" });
-    expect(session.signInRequired).toBe(false);
+    expect(await signOut()).toEqual({ kind: "signInRequired" });
+    expect(session.signInRequired).toBe(true);
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -966,40 +951,122 @@ describe("相手が応えなくても、必ず終わる(その間、画面を使
     });
   });
 
-  it("ほかのタブがデータベースを閉じなければ、待つのをやめて otherTab を返し、画面を古いことにする。後で閉じて消えたら、サインアウトを終える", async () => {
-    silenceErrors();
+  it("ほかのタブがデータベースを閉じなければ、待つのをやめて、サインアウトを終える(中身は空にしてある)", async () => {
     server(answers());
-    const { signOut, session, startSync, syncStatus, DELETE_WAIT_MS } = await load();
-    startSync();
-    const finishDeleting = holdDelete();
+    const { signOut, helpers, DELETE_WAIT_MS } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+    holdDelete();
     const done = signOut({ discard: true });
     await idle();
-    await advanceClock(DELETE_WAIT_MS);
-    expect(await done).toEqual({ kind: "otherTab" });
-    expect(syncStatus.outdated).toBe(true);
     expect(reload).not.toHaveBeenCalled();
-    // 押し直しても、通信のせいにせず、同じことを伝える
-    expect(await signOut()).toEqual({ kind: "otherTab" });
-    finishDeleting();
-    await idle();
-    expect(session.signedOutHere).toBe(true);
+    // この間に閉じても、次に開いたときに、メモを見せずに続ける
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(EXPIRED);
+    await advanceClock(DELETE_WAIT_MS);
+    expect(await done).toEqual({ kind: "ok" });
     expect(reload).toHaveBeenCalledOnce();
+    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [], drafts: [] });
+  });
+});
+
+describe("サーバの返事を失ったとき(サインアウトが済んだか分からない)", () => {
+  // サーバはサインアウトを受け取るが、返事は届かない。その後の受け取りには pull で応える
+  async function loseAnswer() {
+    silenceErrors();
+    let pull = 200;
+    const sent = server((url) => {
+      if (url.endsWith("/auth/sign-out")) throw new TypeError("Failed to fetch");
+      return isPull(url) && pull !== 200 ? pull : answers()(url);
+    });
+    const loaded = await load();
+    const answerPullWith = (status: number) => (pull = status);
+    return { ...loaded, sent, answerPullWith };
+  }
+
+  it("できなかったと伝え、使い続けられる。済んでいたと分かったら(401)、その間に書いたものも全部消す", async () => {
+    const { signOut, session, syncNow, getAllMemos, helpers, answerPullWith } = await loseAnswer();
+    expect(await signOut({ discard: true })).toEqual({ kind: "failed" });
+    await helpers.saveMemo(helpers.memo("a"));
+    expect(session.signInRequired).toBe(false);
+    expect(await getAllMemos()).toEqual([helpers.memo("a")]);
+    answerPullWith(401);
+    await syncNow();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [], drafts: [] });
   });
 
-  it("消すのを待たされている間に、ほかのタブでサインインし直したら、消し終えても、サインインの印を消さない(サーバに、その端末の行が残るため)", async () => {
+  it("押し直したときに、済んでいたと分かっても、確かめずに全部消す", async () => {
+    const { signOut, sent, helpers, answerPullWith } = await loseAnswer();
+    await signOut({ discard: true });
+    answerPullWith(401);
+    await helpers.saveMemo(helpers.memo("a"));
+    expect(await signOut()).toEqual({ kind: "signInRequired" });
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(sent.requests().filter((r) => r.endsWith("/sign-out"))).toHaveLength(1);
+    expect(await storedAfterSignOut()).toEqual({ memos: [], outbox: [], drafts: [] });
+  });
+
+  it.each([
+    [
+      "後に送った受け取りに応えたら、済んでいなかったと見て、その後にサインインが切れても、残す",
+      0,
+      1,
+    ],
+    ["前に送った受け取りに応えても、まだ分からないため、後の 401 で消す", -1, 0],
+  ])("届いたはずの頃より%s", async (_, offset, left) => {
+    const { signOut, session, syncNow, ARRIVED_AFTER_MS, helpers, answerPullWith } =
+      await loseAnswer();
+    await signOut({ discard: true });
+    await helpers.saveMemo(helpers.memo("a"));
+    // 偽の時計を進めると、送り直し等の予約も動くため、時刻だけを変える
+    vi.setSystemTime(Date.now() + ARRIVED_AFTER_MS + offset);
+    expect(await syncNow()).toBe("done");
+    answerPullWith(401);
+    await syncNow();
+    expect(session.signInRequired).toBe(true);
+    if (left === 0) await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    await idle();
+    expect((await storedAfterSignOut()).memos).toHaveLength(left);
+  });
+
+  it("押し直して、画面が古い(409)と断られても、前のサインアウトが済んでいたと分かったら(401)、消す", async () => {
     silenceErrors();
-    server(answers());
-    const finishDeleting = holdDelete();
-    const { signOut, session, browser, DELETE_WAIT_MS } = await load();
-    const done = signOut({ discard: true });
+    let signOutStatus = 0;
+    server((url) => {
+      if (!url.endsWith("/auth/sign-out")) return isPull(url) ? 200 : 204;
+      if (signOutStatus === 0) throw new TypeError("Failed to fetch");
+      return signOutStatus;
+    });
+    const { signOut, session, helpers } = await load();
+    await helpers.saveMemoSent(helpers.memo("a"));
+    await signOut({ discard: true });
+    signOutStatus = 409;
+    expect(await signOut({ discard: true })).toEqual({ kind: "outdated" });
+    session.requireSignIn();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect((await storedAfterSignOut()).memos).toEqual([]);
+  });
+
+  it("届いたはずの頃より前に送った受け取りの返事が、その後に届いても、まだ分からないため、後の 401 で消す", async () => {
+    silenceErrors();
+    const response = gate();
+    let pull: "held" | 401 = "held";
+    server(async (url) => {
+      if (url.endsWith("/auth/sign-out")) throw new TypeError("Failed to fetch");
+      if (!isPull(url)) return 204;
+      if (pull === 401) return 401;
+      await response.opened;
+      return changes();
+    });
+    const { signOut, syncNow, ARRIVED_AFTER_MS, unfinishedSignOut } = await load();
+    await signOut({ discard: true });
+    const received = syncNow();
     await idle();
-    await advanceClock(DELETE_WAIT_MS);
-    await done;
-    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
-    finishDeleting();
-    await idle();
-    expect(session.signedOutHere).toBe(false);
-    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(SIGNED_IN);
-    expect(reload).toHaveBeenCalledOnce();
+    vi.setSystemTime(Date.now() + ARRIVED_AFTER_MS);
+    response.open();
+    expect(await received).toBe("done");
+    expect(unfinishedSignOut.exists).toBe(true);
+    pull = 401;
+    await syncNow();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 });

@@ -71,6 +71,18 @@ it("前の版が付けた、サインインの印を読む", async () => {
   expect(session.signInRequired).toBe(false);
 });
 
+// 変えると、更新する前に終えていなかったサインアウトの続きをせず、メモが端末に残る
+it("前の版が付けた、終えていないサインアウトの印を読む", async () => {
+  localStorage.setItem("meep:signing-out", "1767000000000");
+  const { unfinishedSignOut, ARRIVED_AFTER_MS } = await import("../auth/unfinished-sign-out");
+  expect(unfinishedSignOut.exists).toBe(true);
+  // 時刻も読めて、済んでいなかったと分かれば消す
+  unfinishedSignOut.stillSignedIn(1767000000000 + ARRIVED_AFTER_MS - 1);
+  expect(unfinishedSignOut.exists).toBe(true);
+  unfinishedSignOut.stillSignedIn(1767000000000 + ARRIVED_AFTER_MS);
+  expect(unfinishedSignOut.exists).toBe(false);
+});
+
 // 変えると、選んだ色が「自動」に戻る
 it.each(["light", "dark"])("前の版が覚えた色(%s)を読む", async (choice) => {
   localStorage.setItem("meep:theme", choice);

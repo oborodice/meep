@@ -165,7 +165,7 @@ it("送れていないものが残っていたら、消してよいかを確か�
 
 it("サインインが要るようになったら(401)、サインイン画面だけを出し、使えるようにする", async () => {
   const finish = await startSignOut();
-  fakeSession.signInRequired = true;
+  Object.assign(fakeSession, { signInRequired: true, signingOut: false });
   await expect.element(interruption).toHaveFocus();
   await expect.element(signingOut).not.toBeInTheDocument();
   finish({ kind: "signInRequired" });
@@ -176,4 +176,12 @@ it("サインインが要るようになったら(401)、サインイン画面�
   await quietPeriod();
   expect(menu().matches(":popover-open")).toBe(false);
   expect(document.querySelector("dialog[open]")).toBeNull();
+});
+
+it("サーバではサインアウトが済んでいたと、後で分かったら、消し終えて読み込み直すまで、サインイン画面を出さずに、使えなくする", async () => {
+  await render(App);
+  Object.assign(fakeSession, { signInRequired: true, finishingSignOut: true });
+  await expect.element(signingOut).toHaveFocus();
+  await expect.element(signInForm).not.toBeInTheDocument();
+  await expectNotReachable();
 });

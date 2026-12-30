@@ -50,15 +50,72 @@ describe("サインインが要る状態にする(requireSignIn)", () => {
   });
 });
 
-describe("サインアウトした(signedOut)", () => {
-  it("印を消し、サインインが要る状態にする。401 と見分けられるよう、ここでサインアウトしたと覚える", async () => {
-    const { session } = await load();
+// サーバの返事を失ったサインアウト(sign-out.integration.test.ts が、本物のサインアウトから確かめる)の続き
+describe("終えていないサインアウト", () => {
+  async function loadUnfinished(signedIn: boolean | "expired" = true) {
+    const loaded = await load(signedIn);
+    const { unfinishedSignOut } = await import("./unfinished-sign-out");
+    unfinishedSignOut.begin();
+    const { getAllMemos } = await import("#shared/db");
+    const { memo, saveMemo } = await import("#shared/test/memos");
+    await saveMemo(memo("a"));
+    return { ...loaded, unfinishedSignOut, getAllMemos, memo };
+  }
+
+  // 消したタブの接続は閉じているため、読み込み直した接続で読む
+  async function storedMemos() {
+    vi.resetModules();
+    return (await import("#shared/db")).getAllMemos();
+  }
+
+  it("401 を受けたら、送れていないものも全部消し、印を消してほかのタブにも伝え、読み込み直すまで画面を使えなくする", async () => {
+    const { session, unfinishedSignOut } = await loadUnfinished();
     session.requireSignIn();
-    expect(session.signedOutHere).toBe(false);
-    session.signedOut();
-    expect(session.signedOutHere).toBe(true);
-    expect(session.signInRequired).toBe(true);
+    expect(session.finishingSignOut).toBe(true);
+    // 消し終える前に閉じても、次に開いたときに、メモを見せずに続ける
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(EXPIRED);
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(session.finishingSignOut).toBe(true);
+    expect(unfinishedSignOut.exists).toBe(false);
     expect(localStorage.getItem(SIGNED_IN_KEY)).toBeNull();
+    expect(await storedMemos()).toEqual([]);
+  });
+
+  it("消し終える前に閉じていたら、次に開いたときに続ける", async () => {
+    const { session } = await loadUnfinished("expired");
+    session.finishIfSignedOut();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(await storedMemos()).toEqual([]);
+  });
+
+  it("開いたときに、済んだとまだ分かっていなければ、消さずに、いつもどおり使える", async () => {
+    const { session, getAllMemos, memo } = await loadUnfinished();
+    session.finishIfSignedOut();
+    expect([session.finishingSignOut, session.signInRequired]).toEqual([false, false]);
+    expect(await getAllMemos()).toEqual([memo("a")]);
+  });
+
+  it("サインインし直したら、続けない。その後にサインインが切れても、データを残す", async () => {
+    server();
+    const { session, getAllMemos, memo } = await loadUnfinished();
+    await session.signIn("パスフレーズ");
+    session.requireSignIn();
+    expect(session.finishingSignOut).toBe(false);
+    expect(await getAllMemos()).toEqual([memo("a")]);
+  });
+
+  it("消せなければ、読み込み直さずにサインイン画面を使えるようにし、次に開いたときにまた消す", async () => {
+    silenceErrors();
+    const { session, unfinishedSignOut } = await loadUnfinished();
+    vi.spyOn(indexedDB, "deleteDatabase").mockImplementationOnce(() => {
+      throw new DOMException("Failed", "UnknownError");
+    });
+    session.requireSignIn();
+    await vi.waitFor(() => expect(session.finishingSignOut).toBe(false));
+    expect(session.signInRequired).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+    expect(unfinishedSignOut.exists).toBe(true);
+    expect(localStorage.getItem(SIGNED_IN_KEY)).toBe(EXPIRED);
   });
 });
 
@@ -203,17 +260,6 @@ describe("ほかのタブで印が変わったとき", () => {
     expect(reload).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
   });
-
-  it("サインインした回数を数える(401・サインアウト・ほかのキーは数えない。サインアウトの途中で、サインインし直されたかを見るため)", async () => {
-    const { session, browser } = await load();
-    browser.storageChanged(THEME_KEY, { newValue: SIGNED_IN });
-    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN, newValue: EXPIRED });
-    browser.storageChanged(SIGNED_IN_KEY, { oldValue: SIGNED_IN });
-    expect(session.signInsElsewhere).toBe(0);
-    browser.storageChanged(SIGNED_IN_KEY, { oldValue: EXPIRED, newValue: SIGNED_IN });
-    browser.storageChanged(SIGNED_IN_KEY, { newValue: SIGNED_IN });
-    expect(session.signInsElsewhere).toBe(2);
-  });
 });
 
 describe("画面に伝わる", () => {
@@ -236,5 +282,14 @@ describe("画面に伝わる", () => {
     session.signingOut = false;
     flushSync();
     expect(seen).toEqual([false, true, false]);
+  });
+
+  it("サインアウトを終えている最中かの変化が、画面に伝わる", async () => {
+    const { session, watch, flushSync } = await load();
+    const seen = watch(() => session.finishingSignOut);
+    const finished = session.finishSignOut();
+    flushSync();
+    expect(seen).toEqual([false, true]);
+    await finished;
   });
 });

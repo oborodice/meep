@@ -17,6 +17,7 @@ import { STEP } from "./lib/memos/IncrementalList.svelte";
 import { THUMBNAIL_SLOTS } from "./lib/memos/card/CardThumbnails.svelte";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
+import { unfinishedSignOut } from "./lib/auth/unfinished-sign-out";
 import { fakeSession, resetSession } from "./test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "./test/fake-sync-status.svelte";
 import { scrollToBottom } from "./test/scroll";
@@ -835,9 +836,12 @@ describe("サインイン画面との切り替えで、選んでいる場所", (
     },
   );
 
-  it("このタブでサインアウトし、読み込み直すまでの間は、サインインが切れたとは伝えない", async () => {
+  it("サーバでは済んでいたサインアウトを終えられなかったら、サインインが切れたとは伝えずに、パスフレーズの欄を選ぶ(PC)", async () => {
+    unfinishedSignOut.begin();
     await render(App);
-    Object.assign(fakeSession, { signedOutHere: true, signInRequired: true });
+    Object.assign(fakeSession, { finishingSignOut: true, signInRequired: true });
+    await expect.element(signInForm).not.toBeInTheDocument();
+    fakeSession.finishingSignOut = false;
     await expect.element(signInForm).toHaveFocus();
     await expect.element(interruption).not.toBeInTheDocument();
   });

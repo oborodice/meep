@@ -9,10 +9,11 @@ export const fakeSession = $state({
   signInRequired: false as boolean,
   // サインインが要らなくなったのが、ほかのタブのサインインのためか。signInRequired を下ろす前に、テストの中から変える
   signedInByOtherTab: false as boolean,
-  // このタブでサインアウトし、読み込み直すのを待っているか。signInRequired を立てる前に、テストの中から変える
-  signedOutHere: false as boolean,
   // このタブでサインアウトしている最中か。signOut の代わりから変える
   signingOut: false as boolean,
+  // 端末のデータを消し、読み込み直すのを待っているか。signInRequired を立てる前に、テストの中から変える
+  finishingSignOut: false as boolean,
+  finishIfSignedOut: vi.fn(),
   signIn: vi.fn(),
 } satisfies Partial<typeof session>);
 
@@ -20,7 +21,7 @@ export const fakeSession = $state({
 export function resetSession(): void {
   fakeSession.signInRequired = false;
   fakeSession.signedInByOtherTab = false;
-  fakeSession.signedOutHere = false;
   fakeSession.signingOut = false;
+  fakeSession.finishingSignOut = false;
   resetMocks(fakeSession);
 }

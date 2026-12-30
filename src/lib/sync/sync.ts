@@ -15,6 +15,7 @@ import { memos } from "../memos/memos.svelte";
 import { onSendResult, sendQueued } from "#shared/send";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { session } from "../auth/session.svelte";
+import { unfinishedSignOut } from "../auth/unfinished-sign-out";
 import { onFailedWritesChanged } from "../storage/edit-locks";
 import { sendLeftOnClosing, requestBackgroundSync } from "./after-closing";
 import { holdsSendLock, inSendLock } from "./send-lock";
@@ -346,7 +347,9 @@ async function wasCleared(store: SyncedStore, since: number): Promise<boolean> {
 // カテゴリを先に反映する(作られたばかりのカテゴリに入ったメモが、カテゴリより先に出ないように)。
 async function receivePage(): Promise<boolean> {
   const [categoriesSince, memosSince] = await Promise.all([getSeq("categories"), getSeq("memos")]);
+  const requestedAt = Date.now();
   const page = await api.getChanges({ categories: categoriesSince, memos: memosSince });
+  unfinishedSignOut.stillSignedIn(requestedAt);
   if (await wasCleared("categories", categoriesSince)) return true;
   if (await wasCleared("memos", memosSince)) return true;
   categories.applyReceived(

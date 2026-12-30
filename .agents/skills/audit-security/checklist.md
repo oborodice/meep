@@ -83,7 +83,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 
 ## What stays on a device
 
-`shared/db/`, `src/lib/auth/sign-out.ts`, `src/lib/sync/`, `sw/`.
+`shared/db/`, `src/lib/auth/`, `src/lib/sync/`, `sw/`.
 
 - **14.3.1**: Signing out leaves nothing of the memos: IndexedDB, caches, `localStorage`, other tabs, and what a tab still holds in memory. Go through each way it can stop halfway (offline, a blocked delete, unsent changes) and what the owner is told.
 - **14.3.2, 14.2.2**: Every response with the owner's data tells browsers and caches not to keep it. Then look in a real browser: after signing out, its HTTP cache holds none of them. `fetch(url, { cache: "only-if-cached", mode: "same-origin" })` in the page is answered only from that cache. Playwright's `route`, which `intercept` and `answerWith` use, turns the cache off.

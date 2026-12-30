@@ -12,9 +12,9 @@ export {
   closeAfterSignOut,
   DB_NAME,
   DELETE_WAIT_MS,
-  DeleteHeldUpError,
   deleteDatabase,
   isClosed,
+  OPEN_WAIT_MS,
   onYielded,
   reopenAfterYielding,
 } from "./db/connection";

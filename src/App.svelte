@@ -8,6 +8,7 @@
   import { placeToRestore, startScreen } from "./lib/nav/kept-place";
   import { route } from "./lib/nav/route.svelte";
   import { session } from "./lib/auth/session.svelte";
+  import { unfinishedSignOut } from "./lib/auth/unfinished-sign-out";
   import SyncButton from "./lib/sync/SyncButton.svelte";
   import { syncStatus } from "./lib/sync/sync-status.svelte";
   import Notices from "./lib/nav/Notices.svelte";
@@ -126,14 +127,16 @@
 />
 
 <!-- サーバがサインインを求めたら(401)、サインイン画面だけを出す。サインインできたら、いつもの画面に戻る。
+     サインアウトを終えている間は、まだ出さない(使えない画面の後ろで、欄を選ばないように)。終えられなかったときは、
+     サインインが切れたとは伝えない。
      設定のメニュー(テーマ)は出さない。サインイン画面を見るのは初めての端末かサインアウトしたときくらいで、
      テーマは「自動」で端末に合い、前に選んだテーマもサインアウトで消えないため -->
-{#if session.signInRequired}
+{#if session.signInRequired && !session.finishingSignOut}
   <!-- 画面の上下と左右の真ん中に、パスフレーズの欄とボタンに合う狭さ(384px)で置く。
        幅は、画面の余白の内側の囲みで決める(余白ごと決めると、欄の幅が余白の分だけ狭くなるため) -->
   <main class="flex min-h-dvh items-center justify-center p-4">
     <div class="w-full max-w-sm">
-      <SignInForm interrupted={appShown && !session.signedOutHere} />
+      <SignInForm interrupted={appShown && !unfinishedSignOut.exists} />
     </div>
   </main>
 {/if}
@@ -185,6 +188,6 @@
     </AppShell>
   </div>
 {/if}
-{#if session.signingOut && !session.signInRequired}
+{#if session.signingOut || session.finishingSignOut}
   <SigningOut />
 {/if}
