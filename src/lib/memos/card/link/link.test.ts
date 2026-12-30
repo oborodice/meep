@@ -53,6 +53,37 @@ describe("urlAt", () => {
     it("URL として読めないものは開かない", () => {
       expect(urlAt("https://[x", 0)).toBeNull();
     });
+
+    it.each([
+      ["名前", "https://accounts.google.com@evil.example/login"],
+      ["名前とパスワード", "https://name:pass@evil.example"],
+      ["パスワードだけ", "https://:pass@evil.example"],
+      ["空の名前", "https://@evil.example"],
+      ["空の名前とパスワード", "https://:@evil.example"],
+      ["@ を含む名前", "https://a@b@evil.example"],
+      ["文字の並びを逆に見せる記号(U+202E)のある名前", "https://name\u202E@evil.example"],
+      ["空の名前(パスにも @ がある)", "https://@evil.example/@name"],
+      ["余分な \\ と / に続く名前", "https://\\/accounts.google.com@evil.example"],
+    ])("ホストの前に%sがあれば、どこにカーソルを置いても開かない: %s", (_, url) => {
+      for (let i = 0; i <= url.length; i++) expect(urlAt(url, i)).toBeNull();
+    });
+
+    it.each([
+      "https://example.com/@name",
+      "https://example.com?q=a@b",
+      "https://example.com#@name",
+      "https://example.com/＠name",
+      "https://example.com/%40name",
+      // ブラウザは \ を / と同じに読むため、@ はパスの中
+      "https://example.com\\@name",
+    ])("ホストより後ろの @ は、あっても開ける: %s", (url) => {
+      expect(urlAt(url, 0)?.url).toBe(url);
+    });
+
+    it("名前のある URL の後ろの、ほかの URL は開ける", () => {
+      const body = "https://name@evil.example https://good.example/@name";
+      expect(urlAt(body, at(body, "good"))?.url).toBe("https://good.example/@name");
+    });
   });
 
   describe("URL の区切り", () => {
@@ -229,6 +260,12 @@ describe("linesToLastLink", () => {
 
   it("最後の行に URL があれば、全ての行を返す", () => {
     expect(linesToLastLink("一\nhttps://example.com")).toEqual(["一", "https://example.com"]);
+  });
+
+  it("名前のある URL の行は、最後の URL のある行に数えない", () => {
+    expect(linesToLastLink("https://good.example\nhttps://name@evil.example")).toEqual([
+      "https://good.example",
+    ]);
   });
 
   it("URL がなければ、何も返さない", () => {

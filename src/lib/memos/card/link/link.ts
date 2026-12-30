@@ -33,11 +33,19 @@ function trimTrailing(url: string): string {
   return url.slice(0, end);
 }
 
-// 本文の中の、開ける URL と、本文の中で URL が始まる位置(前から順に)
+// ホストの前に、名前かパスワード(@ まで)があるか。空の名前(https://@host)は new URL() の結果に残らないため、
+// 初めの @ の前に1文字足して読む(パス等の中の @ なら、足しても名前にならない)
+function hasUserInfo(url: string): boolean {
+  const { username, password } = new URL(url.replace("@", "x@"));
+  return username !== "" || password !== "";
+}
+
+// 本文の中の、開ける URL と、本文の中で URL が始まる位置(前から順に)。
+// 名前やパスワードのある URL は、別のサイトに見せかけられるため(https://accounts.google.com@evil.example 等)、リンクにしない
 function links(body: string): { url: string; start: number }[] {
   return [...body.matchAll(URL_PATTERN)]
     .map((match) => ({ url: trimTrailing(match[0]), start: match.index }))
-    .filter(({ url }) => URL.canParse(url));
+    .filter(({ url }) => URL.canParse(url) && !hasUserInfo(url));
 }
 
 // position(カーソルの位置。文字と文字の間を 0 から数える)が URL の上か、URL のすぐ前後にあれば、
