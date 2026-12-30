@@ -167,7 +167,11 @@ function startPolling(): void {
       // (Chromium と Node.js で確かめた)ため、テストでは通らない。確かめていないブラウザが呼んだときの備えに残す
       // (持ち続けると、ほかの表のタブが代われないため)
       if (stop.signal.aborted) return;
-      pullTimer = setInterval(() => void poll(), PULL_INTERVAL_MS);
+      pullTimer = setInterval(() => {
+        // 初めての受け取りの間は数えない(別の知らせ(first-receipt.svelte.ts)が出ていて、受け取り終えたとたんに、こちらが一瞬出るため)
+        if (memos.received) syncStatus.addReceiveFailingTime(PULL_INTERVAL_MS);
+        void poll();
+      }, PULL_INTERVAL_MS);
       return new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve()));
     })
     .catch((error: unknown) => {
@@ -263,7 +267,7 @@ function pull(): Promise<boolean> {
 }
 
 // 前回より後にサーバで変わった分を受け取り、端末と画面に反映し、受け取れたかを返す。
-// 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録して(端末に書けなかった・初めての受け取りができなかったときは知らせる)、次のきっかけで受け取り直す
+// 受け取りの最中なら、重ねずにその終わりを待つ。失敗したら記録して(端末に書けなかった・初めての受け取りができなかった・長く受け取れていないときは知らせる)、次のきっかけで受け取り直す
 function poll(): Promise<boolean> {
   // オフラインと分かっているときは、失敗するだけなので受け取らない
   if (!navigator.onLine || paused()) return Promise.resolve(false);

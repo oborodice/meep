@@ -623,8 +623,31 @@ describe("サーバのメモを一度も受け取り終えていない間", () =
   });
 });
 
-it("受け取り終えた後は、その後の受け取りに失敗しても、何も出さない", async () => {
-  fakeSyncStatus.receiveFailing = true;
-  await render(SyncStatus);
-  await expectNoNotice();
+describe("サーバのメモを受け取り終えた後", () => {
+  it("受け取りに失敗しても、長く続くまでは、何も出さない", async () => {
+    fakeSyncStatus.receiveFailing = true;
+    await render(SyncStatus);
+    await expectNoNotice();
+  });
+
+  it("長く受け取れていなければ、同期ボタンの結果より先に、控えめに伝え、受け取れたら消す", async () => {
+    Object.assign(fakeSyncStatus, { receiveFailingLong: true, result: "failed" });
+    await render(SyncStatus);
+    await expect
+      .element(calm)
+      .toHaveTextContent("メモを受け取れていません。自動で再度受け取ります。");
+    await expect.element(urgent).toBeEmptyDOMElement();
+    Object.assign(fakeSyncStatus, { receiveFailingLong: false, result: null });
+    await expectNoNotice();
+  });
+
+  it("送れていないメモもあれば、送れていない知らせに、受け取り終えていないことを足す", async () => {
+    Object.assign(fakeSyncStatus, { pending: 1, heldBy: "failing", receiveFailingLong: true });
+    await render(SyncStatus);
+    await expect
+      .element(calm)
+      .toHaveTextContent(
+        "未送信のメモが1件あります。自動で再送信しています。メモの受け取りも、まだ終わっていません。",
+      );
+  });
 });

@@ -1100,6 +1100,144 @@ describe("受け取りの失敗(receiveFailing)", () => {
   });
 });
 
+describe("長く受け取れていないか(receiveFailingLong)", () => {
+  // 受け取り終えた後に、受け取りが失敗し始めた端末。一定間隔の受け取りが失敗し、あと1回で長いとするところまで進める。
+  // answer で、この後の受け取りの応え方を変える
+  async function almostLong() {
+    silenceErrors();
+    let status = 200;
+    server((url) => (isPull(url) && status !== 200 ? status : answers()(url)));
+    const loaded = await load();
+    const { startSync, PULL_INTERVAL_MS, RECEIVE_FAILING_LONG_MS } = loaded;
+    startSync();
+    await idle();
+    status = 500;
+    // 1回目に失敗してから数える
+    await advanceClock(PULL_INTERVAL_MS);
+    for (let ms = PULL_INTERVAL_MS; ms < RECEIVE_FAILING_LONG_MS; ms += PULL_INTERVAL_MS)
+      await advanceClock(PULL_INTERVAL_MS);
+    expect(loaded.syncStatus.receiveFailingLong).toBe(false);
+    return {
+      ...loaded,
+      answer: (next: number) => void (status = next),
+      nextPull: () => advanceClock(PULL_INTERVAL_MS),
+    };
+  }
+
+  it("失敗したまま、決めた長さがたったら立て、受け取れたら下ろし、画面に伝わる", async () => {
+    const { syncStatus, answer, nextPull, watch, flushSync } = await almostLong();
+    const seen = watch(() => syncStatus.receiveFailingLong);
+    await nextPull();
+    flushSync();
+    expect(seen).toEqual([false, true]);
+    answer(200);
+    await nextPull();
+    flushSync();
+    expect(seen).toEqual([false, true, false]);
+  });
+
+  it("途中で1度でも受け取れたら、初めから数え直す", async () => {
+    const { syncStatus, answer, nextPull } = await almostLong();
+    answer(200);
+    await nextPull();
+    answer(500);
+    await nextPull();
+    await nextPull();
+    expect(syncStatus.receiveFailing).toBe(true);
+    expect(syncStatus.receiveFailingLong).toBe(false);
+  });
+
+  it("初めての受け取りの間は数えない", async () => {
+    silenceErrors();
+    let status = 500;
+    server((url) => (isPull(url) && status !== 200 ? status : answers()(url)));
+    const { startSync, syncStatus, memos, watch, flushSync, ...rest } = await load();
+    const seen = watch(() => syncStatus.receiveFailingLong);
+    startSync();
+    await idle();
+    for (let ms = 0; ms <= rest.RECEIVE_FAILING_LONG_MS; ms += rest.PULL_INTERVAL_MS)
+      await advanceClock(rest.PULL_INTERVAL_MS);
+    expect(memos.received).toBe(false);
+    status = 200;
+    await advanceClock(rest.PULL_INTERVAL_MS);
+    flushSync();
+    expect(memos.received).toBe(true);
+    expect(seen).toEqual([false]);
+  });
+
+  it("送れずにいたものを送れたら、受け取る前に下ろす。送れ続けている間に送っても、下ろさない", async () => {
+    const { syncStatus, nextPull, helpers } = await almostLong();
+    await nextPull();
+    await helpers.saveMemo(helpers.memo("a"));
+    await idle();
+    expect(syncStatus.pending).toBe(0);
+    expect(syncStatus.receiveFailingLong).toBe(true);
+
+    syncStatus.setFailing(true);
+    syncStatus.setFailing(false);
+    expect(syncStatus.receiveFailing).toBe(true);
+    expect(syncStatus.receiveFailingLong).toBe(false);
+  });
+
+  it("送れたとの知らせより先に、送信待ちがなくなったと分かっても、下ろす", async () => {
+    const { syncStatus, nextPull } = await almostLong();
+    await nextPull();
+    syncStatus.setFailing(true);
+    expect(syncStatus.receiveFailingLong).toBe(true);
+    await syncStatus.refresh();
+    expect(syncStatus.receiveFailingLong).toBe(false);
+  });
+
+  it("書いた後等の、一定間隔でない受け取りに何度失敗しても、早く立てない", async () => {
+    const { syncStatus, syncNow } = await almostLong();
+    for (let i = 0; i < 3; i++) expect(await syncNow()).toBe("notReceived");
+    expect(syncStatus.receiveFailingLong).toBe(false);
+  });
+
+  it("裏にあった間は数えない", async () => {
+    const { syncStatus, RECEIVE_FAILING_LONG_MS } = await almostLong();
+    browser.setVisibility("hidden");
+    await advanceClock(RECEIVE_FAILING_LONG_MS);
+    browser.setVisibility("visible");
+    await idle();
+    expect(syncStatus.receiveFailingLong).toBe(false);
+  });
+
+  it("オフラインになったら下ろし、その間は数えない", async () => {
+    const { syncStatus, nextPull, RECEIVE_FAILING_LONG_MS } = await almostLong();
+    await nextPull();
+    expect(syncStatus.receiveFailingLong).toBe(true);
+    browser.dispatch("offline");
+    expect(syncStatus.receiveFailingLong).toBe(false);
+    await advanceClock(RECEIVE_FAILING_LONG_MS);
+    browser.dispatch("online");
+    await idle();
+    expect(syncStatus.receiveFailingLong).toBe(false);
+  });
+
+  it("何ページもの途中では下ろさず、終わりまで受け取れたら下ろす(隠れていた「同期できませんでした。」を、間に出さないように)", async () => {
+    const { syncStatus, nextPull, syncNow } = await almostLong();
+    await nextPull();
+    expect(await syncNow()).toBe("notReceived");
+    syncStatus.showResult("notReceived");
+    const second = gate();
+    let page = 0;
+    server(async (url) => {
+      if (!isPull(url)) return answers()(url);
+      if (++page === 1) return changes({ memosSeq: 1, more: true });
+      await second.opened;
+      return changes({ memosSeq: 1 });
+    });
+    await nextPull();
+    expect(syncStatus.receiveFailing).toBe(false);
+    expect(syncStatus.receiveFailingLong).toBe(true);
+    second.open();
+    await idle();
+    expect(syncStatus.receiveFailingLong).toBe(false);
+    expect(syncStatus.result).toBe(null);
+  });
+});
+
 describe("同期ボタン(syncNow)", () => {
   it("送信待ちを送ってから受け取り、できたとする。端末と画面に反映する", async () => {
     const { syncNow, memos, helpers } = await load();
