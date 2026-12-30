@@ -61,11 +61,17 @@ export async function pressSlowly(target: Locator, ms = 150): Promise<void> {
   await mouse.up();
 }
 
-// 画面の同じ所を、gap(ms)あけて2度押し(タッチの端末なら、指で触れ)、2度目を押す前にそこにあったものを返す。
+// 画面の同じ所を、gap(ms)あけて2度押す(タッチの端末なら、指で触れる)。
+// 2度目を押す前にそこにあったもの(found)と、画面に届いた2度の間(gap。ms)を返す。
+// 間は、触れたとき(pointerdown)から次に触れるときまで。渡した長さより、2度目が画面に届くまでの分だけ長い。
+// 画面の時計で待つため、時計を止めたタブ(tab.clock.pauseAt)では終わらない。
 // click() を2度呼ぶと、動いたボタンを追いかけて押すため、別の物を押す間違いが隠れる
-export async function pressTwice(target: Locator, gap = 100): Promise<string> {
+export async function pressTwice(
+  target: Locator,
+  gap = 100,
+): Promise<{ found: string; gap: number }> {
   const tab = target.page();
-  // 動き終わり、隠れていないのを待つ(trial なので、カーソルは動かさない)
+  // 動き終わり、隠れていないのを待つ(カーソルは、ここでボタンの上に移る)
   await target.hover({ trial: true });
   const element = await target.elementHandle();
   const box = (await element.boundingBox())!;
@@ -73,21 +79,35 @@ export async function pressTwice(target: Locator, gap = 100): Promise<string> {
   const touch = await tab.evaluate(() => navigator.maxTouchPoints > 0);
   const press = async (clickCount: number) => {
     if (touch) return tab.touchscreen.tap(x, y);
-    await tab.mouse.move(x, y);
     await tab.mouse.down({ clickCount });
     await tab.mouse.up({ clickCount });
   };
+  // 触れたときを、画面の中で覚える(こちらで計ると、画面とのやりとりにかかる時間も混ざる)
+  const touched = await tab.evaluateHandle(() => {
+    const times: number[] = [];
+    const note = (event: PointerEvent) => times.push(event.timeStamp);
+    addEventListener("pointerdown", note, { capture: true });
+    return { times, stop: () => removeEventListener("pointerdown", note, { capture: true }) };
+  });
+  if (!touch) await tab.mouse.move(x, y);
   await press(1);
-  await tab.waitForTimeout(gap);
-  const between = await element.evaluate(
-    (element, [x, y]) => {
+  // 残りを画面の中で待ち、そのまますぐに見る(待つのと見るのを分けると、その間のやりとりだけ、2度目が遅れる)
+  const found = await touched.evaluate(
+    async ({ times }, { element, x, y, gap }) => {
+      const left = times[0] + gap - performance.now();
+      if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
       const hit = document.elementFromPoint(x, y);
       if (element.contains(hit)) return "the same";
-      const found = hit?.closest("a, button, input, textarea") ?? hit;
-      return `<${found?.localName}> ${found?.ariaLabel ?? found?.textContent.trim().slice(0, 30)}`;
+      const thing = hit?.closest("a, button, input, textarea") ?? hit;
+      return `<${thing?.localName}> ${thing?.ariaLabel ?? thing?.textContent.trim().slice(0, 30)}`;
     },
-    [x, y],
+    { element, x, y, gap },
   );
   await press(2);
-  return between;
+  const real = await touched.evaluate(({ times, stop }) => {
+    stop();
+    return times[1] - times[0];
+  });
+  await touched.dispose();
+  return { found, gap: Math.round(real) };
 }

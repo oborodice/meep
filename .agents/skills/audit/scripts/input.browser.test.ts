@@ -24,7 +24,8 @@ describe.each([
   it("ボタンが動かなければ、同じものを2度押す", async () => {
     await page.tab.evaluate(() => (document.title = ""));
     await show(`<button aria-label="残る"><i>中の印</i></button>`);
-    expect(await pressTwice(page.tab.getByRole("button", { name: "残る" }))).toBe("the same");
+    const { found } = await pressTwice(page.tab.getByRole("button", { name: "残る" }));
+    expect(found).toBe("the same");
     expect(await pressed()).toBe("残る残る");
   });
 
@@ -37,8 +38,33 @@ describe.each([
         `<button style="display: block; width: 90px; height: 90px"`,
       ),
     );
-    expect(await pressTwice(page.tab.getByRole("button", { name: "消える" }))).toBe("<button> 次");
+    const { found } = await pressTwice(page.tab.getByRole("button", { name: "消える" }));
+    expect(found).toBe("<button> 次");
     expect(await pressed()).toBe("消える次");
+  });
+
+  it("画面に届いた2度の間を返し、それは渡した長さより短くない", async () => {
+    await show(`<button aria-label="残る"></button>`);
+    const button = page.tab.getByRole("button", { name: "残る" });
+    const times = await page.tab.evaluateHandle(() => {
+      const times: number[] = [];
+      addEventListener("pointerdown", (e) => times.push(e.timeStamp));
+      return times;
+    });
+    const { gap } = await pressTwice(button, 200);
+    const [first, second] = await times.jsonValue();
+    expect(gap).toBe(Math.round(second! - first!));
+    // タイマーは、数ミリ秒早く鳴ることがある
+    expect(gap).toBeGreaterThan(195);
+  });
+
+  it("1度目で画面が渡した長さより長く固まれば、もう待たずに押し、実際に空いた間を返す", async () => {
+    await show(`<button aria-label="固まる" onclick="
+      const until = performance.now() + 300; while (performance.now() < until);"></button>`);
+    // 固まっていた間を差し引かずに待つと、600ms 近くになる
+    const { gap } = await pressTwice(page.tab.getByRole("button", { name: "固まる" }), 290);
+    expect(gap).toBeGreaterThanOrEqual(300);
+    expect(gap).toBeLessThan(500);
   });
 });
 

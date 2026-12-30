@@ -72,6 +72,29 @@ it("ほかの物の下になる文字と、隠している物を返す。画面�
   ]);
 });
 
+it("押しを下へ通す物の下になった文字も返す", async () => {
+  await show(`<div style="position: relative"><p>下の文字</p>
+    <b style="position: absolute; inset: 0; background: red; pointer-events: none">上の札</b></div>`);
+  expect(await coveredText(tab)).toEqual(["下の文字 is under <b> 上の札"]);
+});
+
+it("囲む物が文字の上に描く面(::after)に隠れた文字も返す", async () => {
+  await show(`<style>#over::after { content: ""; position: absolute; inset: 0; background: red }</style>
+    <div id="over" style="position: relative"><p>下の文字</p></div>`);
+  expect(await coveredText(tab)).toEqual(["下の文字 is under <div> 下の文字"]);
+});
+
+it("枠からはみ出しただけの文字は、囲む物の下にあるとみなさない", async () => {
+  await show('<p style="width: 20px; white-space: nowrap">はみ出した長い文字</p>');
+  expect(await coveredText(tab)).toEqual([]);
+});
+
+it("押しを下へ通す透明な物の下の文字は、見えているため返さない", async () => {
+  await show(`<div style="position: relative"><p>下の文字</p>
+    <b style="position: absolute; inset: 0; pointer-events: none"></b></div>`);
+  expect(await coveredText(tab)).toEqual([]);
+});
+
 it("初めか終わりだけが隠れた文字も返す", async () => {
   const half = (text: string, side: string) =>
     `<div style="position: relative; width: max-content"><p>${text}</p>

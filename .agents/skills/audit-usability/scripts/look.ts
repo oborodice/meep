@@ -3,7 +3,9 @@
 import type { Locator, Page } from "playwright";
 import { SETTLE_MS } from "../../audit/scripts/app.ts";
 import { addContrastRatio } from "../../audit/scripts/contrast-ratio.ts";
+import { addIsClear } from "../../audit/scripts/is-clear.ts";
 import { addIsInert } from "../../audit/scripts/is-inert.ts";
+import { addTopAt } from "../../audit/scripts/top-at.ts";
 
 // 見えている文字の1行
 interface TextLine {
@@ -92,7 +94,7 @@ function addLookHelpers(): void {
       const { parentElement: element, textContent } = walker.currentNode;
       const text = textContent?.trim();
       if (!element || !text || !isShown(element)) continue;
-      if (/^rgba\(.*, 0\)$|\/ 0\)$/.test(getComputedStyle(element).color)) continue;
+      if (window.isClear(getComputedStyle(element).color)) continue;
       const range = document.createRange();
       range.selectNodeContents(walker.currentNode);
       for (const box of range.getClientRects())
@@ -106,6 +108,8 @@ function addLookHelpers(): void {
 // 画面の中で動く道具を用意してから、use を画面の中で動かす
 async function inPage<T, A>(tab: Page, use: (arg: A) => T | Promise<T>, arg: A): Promise<T> {
   await tab.evaluate(addIsInert);
+  await tab.evaluate(addIsClear);
+  await tab.evaluate(addTopAt);
   await tab.evaluate(addLookHelpers);
   return tab.evaluate(use as (arg: unknown) => T | Promise<T>, arg);
 }
@@ -152,24 +156,33 @@ export async function coveredText(tab: Page): Promise<string[]> {
     tab,
     () => {
       const found = new Set<string>();
-      for (const element of new Set(window.look.textLines().map(({ element }) => element))) {
-        element.scrollIntoView({ block: "center", behavior: "instant" });
-        for (const line of window.look
-          .textLines(element)
-          .filter((line) => line.element === element)) {
-          const { left, right, top, bottom } = line.box;
-          if (right <= left || bottom <= top) continue;
-          for (const part of [0.1, 0.5, 0.9]) {
-            const [x, y] = [left + (right - left) * part, (top + bottom) / 2];
-            const hit = document.elementFromPoint(x, y);
-            // 自分か、自分を囲む物に当たれば、上には何もない(文字だけを素通りさせる物もあるため、囲む物も数える)
-            if (!hit || hit.contains(element) || element.contains(hit)) continue;
-            // 同じボタンの中の物は、組にして見せている
-            if (element.closest("button, a, label")?.contains(hit)) continue;
-            found.add(`${line.text} is under ${window.look.nameOf(hit)}`);
+      const isWithin = (element: Element, x: number, y: number) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return left <= x && x <= right && top <= y && y <= bottom;
+      };
+      const elements = new Set(window.look.textLines().map(({ element }) => element));
+      window.withTopAt((topAt) => {
+        for (const element of elements) {
+          element.scrollIntoView({ block: "center", behavior: "instant" });
+          for (const line of window.look
+            .textLines(element)
+            .filter((line) => line.element === element)) {
+            const { left, right, top, bottom } = line.box;
+            if (right <= left || bottom <= top) continue;
+            for (const part of [0.1, 0.5, 0.9]) {
+              const [x, y] = [left + (right - left) * part, (top + bottom) / 2];
+              const hit = topAt(element, x, y);
+              // 自分に当たれば、上には何もない
+              if (!hit || element.contains(hit)) continue;
+              // 枠からはみ出した文字の所では、上に何もなくても、自分ではなく、囲む物に当たる
+              if (hit.contains(element) && !isWithin(element, x, y)) continue;
+              // 同じボタンの中の物は、組にして見せている
+              if (element.closest("button, a, label")?.contains(hit)) continue;
+              found.add(`${line.text} is under ${window.look.nameOf(hit)}`);
+            }
           }
         }
-      }
+      });
       return [...found];
     },
     undefined,
