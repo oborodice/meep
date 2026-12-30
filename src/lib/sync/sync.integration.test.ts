@@ -1723,6 +1723,37 @@ describe("開いている間に、ブラウザがデータベースを消した�
     expect(memos.list.map(({ body }) => body)).toEqual(["直した"]);
     expect((await getMemo("a"))?.body).toBe("直した");
   });
+
+  // もう片方(カテゴリ・メモ)だけを受け取り終えていても、同じ
+  it("受け取り直す前にほかのタブの知らせを読んでも、端末にないメモを、消えたものとしない。受け取り直した後も出ている", async () => {
+    const { syncNow, clear, memos, applyRemoteCategories } = await received({
+      memos: [remoteMemo("a")],
+      memosSeq: 2,
+    });
+    await clear();
+    await applyRemoteCategories([], 0);
+    browser.otherTabs.send({ saved: ["a"], deleted: [] }, "meep-memos");
+    await idle();
+    expect(memos.list).toEqual([memo("a")]);
+
+    await syncNow();
+    expect(memos.list).toEqual([memo("a")]);
+  });
+
+  it("カテゴリも、受け取り直す前にほかのタブの知らせを読んで、消えたものとしない", async () => {
+    const { syncNow, clear, categories, applyRemoteMemos } = await received({
+      categories: [remoteCategory("c")],
+      categoriesSeq: 1,
+    });
+    await clear();
+    await applyRemoteMemos([], 0);
+    browser.otherTabs.send({ saved: ["c"], deleted: [] }, "meep-categories");
+    await idle();
+    expect(categories.list).toEqual([category("c")]);
+
+    await syncNow();
+    expect(categories.list).toEqual([category("c")]);
+  });
 });
 
 describe("ほかのタブのサインアウトがデータベースを消したとき", () => {

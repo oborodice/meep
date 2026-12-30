@@ -21,6 +21,15 @@ function readFrom(rows: Item[]) {
   return vi.fn(async (ids: string[]) => rows.filter((row) => ids.includes(row.id)));
 }
 
+// サーバから受け取り終えた端末(hasReceived で変える)で、つなぐ
+function connect(
+  read: (ids: string[]) => Promise<Item[]>,
+  apply: (changes: AppliedChanges<Item>) => void,
+  hasReceived = true,
+) {
+  return connectOtherTabs<Item>("test", read, async () => hasReceived, apply);
+}
+
 // 読み終えて、出し終えるまで待つ
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
@@ -28,7 +37,7 @@ describe("ほかのタブからの知らせ", () => {
   it("知らせの ID の行を、端末から1度にまとめて読み直して出す", async () => {
     const apply = vi.fn();
     const read = readFrom([{ id: "a", body: "端末の本文" }, { id: "b" }]);
-    connectOtherTabs<Item>("test", read, apply);
+    connect(read, apply);
     browser.otherTabs.send({ saved: ["a", "b"], deleted: ["c"] });
     await settle();
     expect(read).toHaveBeenCalledExactlyOnceWith(["a", "b"]);
@@ -39,16 +48,34 @@ describe("ほかのタブからの知らせ", () => {
 
   it("端末にない行は、その後で消されたため、消えたものとして出す", async () => {
     const apply = vi.fn();
-    connectOtherTabs<Item>("test", readFrom([{ id: "a" }]), apply);
+    connect(readFrom([{ id: "a" }]), apply);
     browser.otherTabs.send({ saved: ["a", "gone"], deleted: [] });
     await settle();
     expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "a" }], ["gone"]));
   });
 
+  it("サーバから受け取り終えるまでは、端末にない行を、消えたものとしない。消えたと知らされたものは、消えたものとして出す", async () => {
+    const apply = vi.fn();
+    connect(readFrom([{ id: "a" }]), apply, false);
+    browser.otherTabs.send({ saved: ["a", "missing"], deleted: ["gone"] });
+    await settle();
+    expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "a" }], ["gone"]));
+  });
+
+  it("行を読み終えるのを待たずに、サーバから受け取り終えたかを確かめる(読んだ後に待つ間に、このタブで書いた行を、読んだ古い行で戻さないように)", async () => {
+    const reading = gate();
+    const hasReceived = vi.fn(async () => true);
+    connectOtherTabs<Item>("test", () => reading.opened.then(() => []), hasReceived, vi.fn());
+    browser.otherTabs.send({ saved: ["a"], deleted: [] });
+    await settle();
+    expect(hasReceived).toHaveBeenCalledOnce();
+    reading.open();
+  });
+
   it("消しただけの知らせは、端末を読まずに出す", async () => {
     const apply = vi.fn();
     const read = readFrom([]);
-    connectOtherTabs<Item>("test", read, apply);
+    connect(read, apply);
     browser.otherTabs.send({ saved: [], deleted: ["a"] });
     await settle();
     expect(read).not.toHaveBeenCalled();
@@ -61,7 +88,7 @@ describe("ほかのタブからの知らせ", () => {
     const read = vi.fn(
       () => new Promise<Item[]>((resolve) => (finishRead = () => resolve([{ id: "a" }]))),
     );
-    connectOtherTabs<Item>("test", read, apply);
+    connect(read, apply);
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
     await settle();
     browser.otherTabs.send({ saved: [], deleted: ["a"] });
@@ -81,7 +108,7 @@ describe("ほかのタブからの知らせ", () => {
       if (ids.includes("a")) await first.opened;
       return rows(ids);
     });
-    connectOtherTabs<Item>("test", read, apply);
+    connect(read, apply);
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
     await settle();
     browser.otherTabs.send({ saved: ["b"], deleted: ["x"] });
@@ -103,7 +130,7 @@ describe("ほかのタブからの知らせ", () => {
       .fn()
       .mockRejectedValueOnce(new Error("閉じた"))
       .mockResolvedValue([{ id: "b" }]);
-    connectOtherTabs<Item>("test", read, apply);
+    connect(read, apply);
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
     await settle();
     browser.otherTabs.send({ saved: ["b"], deleted: [] });
@@ -115,7 +142,7 @@ describe("ほかのタブからの知らせ", () => {
 describe("show", () => {
   it("その ID の行を、端末から読み直してこのタブに出し、出し終えたら解決する。ほかのタブには知らせない", async () => {
     const apply = vi.fn();
-    const otherTabs = connectOtherTabs<Item>("test", readFrom([{ id: "a", body: "端末" }]), apply);
+    const otherTabs = connect(readFrom([{ id: "a", body: "端末" }]), apply);
     await otherTabs.show({ saved: ["a", "gone"], deleted: ["b"] });
     expect(apply).toHaveBeenCalledExactlyOnceWith(
       changes([{ id: "a", body: "端末" }], ["b", "gone"]),
@@ -129,7 +156,7 @@ describe("show", () => {
       .fn()
       .mockRejectedValueOnce(new Error("閉じた"))
       .mockResolvedValue([{ id: "b" }]);
-    const otherTabs = connectOtherTabs<Item>("test", read, apply);
+    const otherTabs = connect(read, apply);
     await expect(otherTabs.show({ saved: ["a"], deleted: [] })).rejects.toThrow("閉じた");
     await otherTabs.show({ saved: ["b"], deleted: [] });
     expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "b" }]));
@@ -141,15 +168,11 @@ describe("前の知らせを読んでいる間の show", () => {
   async function showWhileReading(read: (ids: string[]) => Promise<Item[]>) {
     const apply = vi.fn();
     const first = gate();
-    const otherTabs = connectOtherTabs<Item>(
-      "test",
-      async (ids) => {
-        if (!ids.includes("a")) return read(ids);
-        await first.opened;
-        return [];
-      },
-      apply,
-    );
+    const otherTabs = connect(async (ids) => {
+      if (!ids.includes("a")) return read(ids);
+      await first.opened;
+      return [];
+    }, apply);
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
     await settle();
     browser.otherTabs.send({ saved: ["b"], deleted: ["x"] });
@@ -188,7 +211,7 @@ describe("前の知らせを読んでいる間の show", () => {
 describe("afterShowing", () => {
   it("届いた知らせがなければ・出し終えていれば、その場で行う", async () => {
     const task = vi.fn();
-    const otherTabs = connectOtherTabs<Item>("test", readFrom([{ id: "a" }]), vi.fn());
+    const otherTabs = connect(readFrom([{ id: "a" }]), vi.fn());
     otherTabs.afterShowing(task);
     expect(task).toHaveBeenCalledTimes(1);
 
@@ -201,11 +224,7 @@ describe("afterShowing", () => {
   it("知らせを端末から読んでいる最中なら、後に待つ知らせがなくても、出し終えてから行う", async () => {
     const task = vi.fn();
     const reading = gate();
-    const otherTabs = connectOtherTabs<Item>(
-      "test",
-      () => reading.opened.then(() => [{ id: "a" }]),
-      vi.fn(),
-    );
+    const otherTabs = connect(() => reading.opened.then(() => [{ id: "a" }]), vi.fn());
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
     await settle();
     otherTabs.afterShowing(task);
@@ -220,8 +239,7 @@ describe("afterShowing", () => {
     const order: string[] = [];
     const reads = [gate(), gate(), gate()];
     const waiting = reads.values();
-    const otherTabs = connectOtherTabs<Item>(
-      "test",
+    const otherTabs = connect(
       async (ids) => {
         await waiting.next().value?.opened;
         return ids.map((id) => ({ id }));
@@ -250,7 +268,7 @@ describe("afterShowing", () => {
     silenceErrors();
     const task = vi.fn();
     const read = vi.fn().mockRejectedValue(new Error("閉じた"));
-    const otherTabs = connectOtherTabs<Item>("test", read, vi.fn());
+    const otherTabs = connect(read, vi.fn());
     browser.otherTabs.send({ saved: ["a"], deleted: [] });
     otherTabs.afterShowing(task);
     expect(task).not.toHaveBeenCalled();
@@ -262,21 +280,21 @@ describe("afterShowing", () => {
 describe("notify", () => {
   it("変わった・消えたものの ID を、ほかのタブに知らせる(このタブには出さない)", () => {
     const apply = vi.fn();
-    const otherTabs = connectOtherTabs<Item>("test", readFrom([]), apply);
+    const otherTabs = connect(readFrom([]), apply);
     otherTabs.notify({ saved: ["a"], deleted: ["b"] });
     expect(browser.otherTabs.posted).toEqual([{ saved: ["a"], deleted: ["b"] }]);
     expect(apply).not.toHaveBeenCalled();
   });
 
   it("変更がなければ知らせない", () => {
-    connectOtherTabs<Item>("test", readFrom([]), vi.fn()).notify({ saved: [], deleted: [] });
+    connect(readFrom([]), vi.fn()).notify({ saved: [], deleted: [] });
     expect(browser.otherTabs.posted).toEqual([]);
   });
 });
 
 describe("notifyEvenIfEmpty", () => {
   it("変更がなくても知らせる", () => {
-    const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());
+    const otherTabs = connect(readFrom([]), vi.fn());
     otherTabs.notifyEvenIfEmpty({ saved: [], deleted: [] });
     expect(browser.otherTabs.posted).toEqual([{ saved: [], deleted: [] }]);
   });
@@ -285,7 +303,7 @@ describe("notifyEvenIfEmpty", () => {
 describe("showEverywhere", () => {
   it("端末から読み直して出し、ほかのタブにも知らせる", async () => {
     const apply = vi.fn();
-    const tabs = connectOtherTabs<Item>("test", readFrom([{ id: "a" }]), apply);
+    const tabs = connect(readFrom([{ id: "a" }]), apply);
     await tabs.showEverywhere(["a"]);
     expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "a" }]));
     expect(browser.otherTabs.posted).toEqual([{ saved: ["a"], deleted: [] }]);
@@ -293,7 +311,7 @@ describe("showEverywhere", () => {
 
   it("変わったものがなければ、出しも知らせもしない", async () => {
     const apply = vi.fn();
-    await connectOtherTabs<Item>("test", readFrom([]), apply).showEverywhere([]);
+    await connect(readFrom([]), apply).showEverywhere([]);
     expect(apply).not.toHaveBeenCalled();
     expect(browser.otherTabs.posted).toEqual([]);
   });
@@ -301,7 +319,7 @@ describe("showEverywhere", () => {
 
 describe("notifyIfWritten", () => {
   it("書き込み終えたら知らせ、書けなかったら知らせない", async () => {
-    const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());
+    const otherTabs = connect(readFrom([]), vi.fn());
     otherTabs.notifyIfWritten(Promise.resolve(false), { saved: ["a"], deleted: [] });
     otherTabs.notifyIfWritten(Promise.resolve(true), { saved: [], deleted: ["b"] });
     await settle();
@@ -309,7 +327,7 @@ describe("notifyIfWritten", () => {
   });
 
   it("書けたかを返す(書けなければ書き直すため)", async () => {
-    const otherTabs = connectOtherTabs<Item>("test", readFrom([]), vi.fn());
+    const otherTabs = connect(readFrom([]), vi.fn());
     const notice = { saved: ["a"], deleted: [] };
     expect(await otherTabs.notifyIfWritten(Promise.resolve(false), notice)).toBe(false);
     expect(await otherTabs.notifyIfWritten(Promise.resolve(true), notice)).toBe(true);
@@ -320,7 +338,7 @@ describe("received", () => {
   it("サーバから受け取った変更を、端末を読み直さずにこのタブに出し、ほかのタブにも知らせる", () => {
     const apply = vi.fn();
     const read = readFrom([]);
-    connectOtherTabs<Item>("test", read, apply).received(changes([{ id: "a" }]));
+    connect(read, apply).received(changes([{ id: "a" }]));
     expect(read).not.toHaveBeenCalled();
     expect(apply).toHaveBeenCalledExactlyOnceWith(changes([{ id: "a" }]));
     expect(browser.otherTabs.posted).toEqual([{ saved: ["a"], deleted: [] }]);
@@ -328,7 +346,7 @@ describe("received", () => {
 
   it("変更がなければ、出すだけで知らせない", () => {
     const apply = vi.fn();
-    connectOtherTabs<Item>("test", readFrom([]), apply).received(changes([]));
+    connect(readFrom([]), apply).received(changes([]));
     expect(apply).toHaveBeenCalledOnce();
     expect(browser.otherTabs.posted).toEqual([]);
   });
