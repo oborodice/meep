@@ -4,7 +4,8 @@ import { chromium, holdMouseDown, moveMouseAway } from "../../test/chromium";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { focusStandIn } from "../../test/stand-in";
 import { centerOf, inWindow } from "../../test/point";
-import { emulateTouchScreen } from "../../test/touch";
+import { pressAt } from "../../test/press-at";
+import { emulateTouchScreen, sendTouch } from "../../test/touch";
 import { setViewport } from "../../test/viewport";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { tooltip } from "./tooltip";
@@ -67,6 +68,119 @@ it("マウスを乗せたら少し後に出し、吹き出しの上へ移って�
   await expect.poll(() => tipOf(owner)).toBeNull();
 });
 
+// (120, 120) に置いたマウスの下に、ボタンを置く
+const UNDER_MOUSE = "position: fixed; left: 100px; top: 100px; width: 40px; height: 40px";
+
+// 止まったままのマウスの下へ、ボタンの方を持ってくる(名前の入力欄が閉じて、元のボタンが戻ったときのように)。乗った知らせが来るまで待つ
+async function comeUnderMouse(owner: HTMLElement) {
+  const entered = new Promise((resolve) =>
+    owner.addEventListener("pointerenter", resolve, { once: true }),
+  );
+  await moveMouseTo(300, 300);
+  await moveMouseTo(120, 120);
+  owner.style.cssText = UNDER_MOUSE;
+  await entered;
+}
+
+async function moveMouseTo(x: number, y: number) {
+  await chromium().send("Input.dispatchMouseEvent", { type: "mouseMoved", ...inWindow({ x, y }) });
+}
+
+it("止まったままのマウスの下にボタンの方が来ても、出さない(下の隣の行等を隠さないように)。そこでマウスを動かしたら出す。離れた後にまた来ても、同じ", async () => {
+  const owner = show();
+  useFakeTimeouts();
+  // 横にも縦にも動かしてみる
+  for (const [x, y] of [
+    [122, 120],
+    [120, 122],
+  ]) {
+    await comeUnderMouse(owner);
+    // Safari は、スクロールでボタンが来ると、同じ場所のままの pointermove も送る
+    await moveMouseTo(120, 120);
+    vi.advanceTimersByTime(700);
+    expect(tipOf(owner)).toBeNull();
+    await moveMouseTo(x, y);
+    vi.advanceTimersByTime(700);
+    expect(tipOf(owner)?.textContent).toBe("削除");
+    await moveMouseAway();
+    expect(tipOf(owner)).toBeNull();
+    owner.style.cssText = "";
+  }
+});
+
+it("マウスの下に来たボタンを、動かさずに押したら、その後に動かしても、離れて乗せ直すまで出さない", async () => {
+  const owner = show();
+  useFakeTimeouts();
+  await comeUnderMouse(owner);
+  await pressAt({ x: 120, y: 120 }, [0]);
+  expect(document.activeElement).toBe(owner);
+  await moveMouseTo(122, 120);
+  vi.advanceTimersByTime(700);
+  expect(tipOf(owner)).toBeNull();
+  await moveMouseAway();
+  await moveMouseTo(120, 120);
+  vi.advanceTimersByTime(700);
+  expect(tipOf(owner)?.textContent).toBe("削除");
+});
+
+it("マウスで横切っただけでは(ボタンの上で何度動いても)、離れた後も出さない", async () => {
+  const owner = show(UNDER_MOUSE);
+  useFakeTimeouts();
+  for (const x of [110, 120, 130]) await moveMouseTo(x, 120);
+  await moveMouseAway();
+  vi.advanceTimersByTime(700);
+  expect(tipOf(owner)).toBeNull();
+});
+
+it("押すと付け直されるボタン(名前が変わるもの)でも、押した後にマウスを動かしただけでは出さない", async () => {
+  const owner = show(UNDER_MOUSE);
+  useFakeTimeouts();
+  await moveMouseTo(120, 120);
+  // 前の吹き出しは外さない(押して消したままになる)。付け直した方が出さないことを見る
+  await pressAt({ x: 120, y: 120 }, [0]);
+  const detach = tooltip("元に戻す")(owner);
+  onTestFinished(() => {
+    if (typeof detach === "function") detach();
+  });
+  await moveMouseTo(122, 120);
+  vi.advanceTimersByTime(700);
+  expect(tipOf(owner)).toBeNull();
+});
+
+it("ページの外へ出たマウスが、前と同じ場所に戻ってきても出す", async () => {
+  const owner = show(UNDER_MOUSE);
+  useFakeTimeouts();
+  for (const _ of ["初めて", "戻ってきたとき"]) {
+    await moveMouseTo(120, 120);
+    vi.advanceTimersByTime(700);
+    expect(tipOf(owner)?.textContent).toBe("削除");
+    await moveMouseAway();
+    expect(tipOf(owner)).toBeNull();
+  }
+});
+
+it.each([
+  ["そのボタンの上で", { x: 110, y: 110 }],
+  ["ほかの所で", { x: 300, y: 300 }],
+])(
+  "止まったままのマウスの下にボタンが来た後、指を%s動かしても、マウスが動いたことにしない",
+  async (_, { x, y }) => {
+    await emulateTouchScreen();
+    const owner = show();
+    useFakeTimeouts();
+    await comeUnderMouse(owner);
+    await sendTouch("touchStart", { x, y });
+    await sendTouch("touchMove", { x: x + 3, y });
+    vi.advanceTimersByTime(700);
+    expect(tipOf(owner)).toBeNull();
+    await sendTouch("touchEnd");
+    // Safari が送る、同じ場所のままの pointermove
+    await moveMouseTo(120, 120);
+    vi.advanceTimersByTime(700);
+    expect(tipOf(owner)).toBeNull();
+  },
+);
+
 it("吹き出しを押しても、ボタンを押したことにしない", async () => {
   const onclick = vi.fn();
   const owner = show("", onclick);
@@ -128,17 +242,16 @@ it("マウスを乗せて出したものも Esc で消せる", async () => {
   expect(tipOf(owner)).toBeNull();
 });
 
-it("指で押したときは出さない(長く押している間も)", async () => {
+it("指で押したときは出さない(長く押している間も、押したまま少し動いても)", async () => {
   await emulateTouchScreen();
   const owner = show();
   useFakeTimeouts();
-  await chromium().send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [inWindow(centerOf(owner))],
-  });
+  const { x, y } = centerOf(owner);
+  await sendTouch("touchStart", { x, y });
+  await sendTouch("touchMove", { x: x + 2, y });
   vi.advanceTimersByTime(700);
   expect(tipOf(owner)).toBeNull();
-  await chromium().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await sendTouch("touchEnd");
   vi.advanceTimersByTime(700);
   expect(tipOf(owner)).toBeNull();
 });

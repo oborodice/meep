@@ -15,18 +15,27 @@ export async function emulateTouchScreen(): Promise<void> {
   });
 }
 
+// 指の動きを1つ送る(Chromium の操作の窓口のタッチ)。at は触れている所で、離すとき(touchEnd)は渡さない。先に emulateTouchScreen を呼んでおく
+export async function sendTouch(
+  type: "touchStart" | "touchMove" | "touchEnd",
+  at?: Point,
+): Promise<void> {
+  await chromium().send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: at ? [inWindow(at)] : [],
+  });
+}
+
 // 本物の指の動き(Chromium の操作の窓口のタッチ)で、画面の真ん中から下へ 300px 払う。先に emulateTouchScreen を呼んでおく。
 // ブラウザのスクロール等に取られるか(touch-action)まで確かめるため。PointerEvent を送るだけのまねでは、取られない。
 export async function swipeDownByTouch(): Promise<void> {
-  const session = chromium();
-  const { x, y } = inWindow({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-  const touch = (type: string, touchPoints: Point[]) =>
-    session.send("Input.dispatchTouchEvent", { type, touchPoints });
-  await touch("touchStart", [{ x, y }]);
+  const x = window.innerWidth / 2;
+  const y = window.innerHeight / 2;
+  await sendTouch("touchStart", { x, y });
   for (let moved = 20; moved <= 300; moved += 20) {
-    await touch("touchMove", [{ x, y: y + moved }]);
+    await sendTouch("touchMove", { x, y: y + moved });
   }
-  await touch("touchEnd", []);
+  await sendTouch("touchEnd");
 }
 
 // コードから見て、指で触る端末(hasFinePointer が false)にする。テストの終わりに戻す。
