@@ -115,7 +115,8 @@
     if (skippedToFirst) void tick().then(() => focusFirst(contentStart()));
   }
 
-  // 上に足す。見ている行は動かさない。一覧の上の端まで見えていれば(ページの頭まで一度に戻った等)、一番上のものを出す
+  // 上に足す。見ている行は動かさない。一覧の上の端まで見えていれば(ページの頭まで一度に戻った等)、一番上のものを出す。
+  // 動きを付けて頭へ戻る途中(Home 等)に足すと、そこで止まる(もう一度押せば、続きから動く)
   function showAbove() {
     if (topInView(list)) {
       showTop();
@@ -125,20 +126,6 @@
     const top = row?.getBoundingClientRect().top ?? 0;
     first = Math.max(0, shown.start - STEP);
     void scrollBack(() => ({ row, top }));
-  }
-
-  // キーでページの頭へ戻るとき(Home。Mac は Cmd+↑ も)は、先に一番上のものを出す。ブラウザは少しずつ動かして戻るため、
-  // 途中で上に足すと、そこで止まる。
-  // ページを動かすキーでないときは、何もしない(欄の中・重ねて出した画面(dialog)・それだけでスクロールするサイドバー(nav)を選んでいる間と、
-  // サインイン画面が出て、一覧を隠している間)
-  function onkeydown(e: KeyboardEvent) {
-    if (first === 0 || !(e.key === "Home" || (e.metaKey && e.key === "ArrowUp"))) return;
-    if (e.target instanceof Element && e.target.closest("input, textarea, select, dialog, nav"))
-      return;
-    if (list.closest("[hidden]")) return;
-    showTop();
-    // 途中の所を通らないように、すぐ頭へ動かす(替えたばかりの一覧の終わりの方に止まると、下に足し始める)
-    scrollTo(0, 0);
   }
 
   // 今画面にある行に並べたもの(書き換える前に、行がどれのものかを知るため)
@@ -222,8 +209,6 @@
     return observeNear(element, "0px 0px 100% 0px", () => (last += STEP));
   }
 </script>
-
-<svelte:window {onkeydown} />
 
 {#if first > 0}
   <div {@attach watchAbove}></div>
