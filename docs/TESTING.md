@@ -45,7 +45,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 
 These are about the tests in `src/`.
 
-- Animations play at 10× speed; a test that watches an animation midway wraps itself in `normalSpeedAnimations` (`src/test/chromium.ts`).
+- Animations play at 10× speed; a test that watches an animation midway wraps itself in `normalSpeedAnimations` or stops it with `holdAnimations` (`src/test/chromium.ts`).
 - The route is faked (`src/test/fake-route.svelte.ts`). Tests that touch `history` use `markHistory` (`src/test/history.ts`).
 - The focus guard fails a test whose focus falls to `body`. When a dialog returns focus to an opener outside the rendered component, use `focusStandIn()` (`src/test/stand-in.ts`). `allowFocusLoss()` is only for tests that drop focus on purpose, with the reason in a comment.
 - A Svelte warning (`[svelte] …` in the console) fails the test that printed it, hooks included. Fix its cause; where a warning is expected, silence it in that test with `vi.spyOn(console, "warn")` and give the reason in a comment.
