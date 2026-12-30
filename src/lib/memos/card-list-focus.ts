@@ -12,7 +12,8 @@ import { mayFocusTextField } from "../focus/text-field";
 // 全てのメモのカードを削除したら「元に戻す」を選ぶ(UndoTrash.svelte。画像を外して空になったカードから離れたときは、離れた先のまま)。そこから Esc で離れたら、削除したカードの隣を選び、
 // 押して戻したら、戻したカードを選ぶ(ゴミ箱の画面では、戻したカードが消えるため、すぐ隣を選ぶ)。
 // ゴミ箱のカードを復元・完全に削除したら、すぐ隣を選ぶ(押したボタンごとカードが消えたのを見て選ぶ。followCards)。
-// ほかの端末・タブで消されたら、書ける欄を避けて隣を選ぶ(打ち続けたキーが入るため。これも followCards)。
+// ほかの端末・タブで消されたら、書ける欄を避けて隣を選ぶ(打ち続けたキーが入るため。これも followCards。
+// 画像を大きく見ている間に消されたら、閉じたときに同じく選ぶ。ImageViewer.svelte)。
 // 隣は、消す前に覚えておく(消えた後では、どこにあったか分からないため)。
 // 隣がなければ、空になったと伝える文言(EmptyMessage.svelte)を選ぶ
 // (選択がページの頭に落ちると、キーボード・読み上げで使う人が、どこにいるか分からなくなるため)。
@@ -47,7 +48,6 @@ export function bodyOrRow(
 // 入力欄を選んでよければ本文、よくなければ、同じカード・書く欄の「画像を添付」。カードの行を選ぶと、
 // 続けて画像を外す・差し替えるのに、キーボードでは本文から選び直すことになるため。「画像を添付」のないカード(ゴミ箱)は行
 // ボタンを選んでいて、ほかの端末・タブの変更で消えるときは、本文を選ばない(toText に false。押そうとしたキーが、本文に入るため)。
-// ただし、拡大画面を閉じて戻るときは、開いた所がほかで消えていても、選んでよければ本文(自分で閉じたときで、そのおそれがないため。ImageViewer.svelte)
 export function bodyOrPicker(
   body: HTMLElement | null | undefined,
   toText = mayFocusTextField(),
@@ -74,11 +74,12 @@ export function rememberNeighbor(textarea: HTMLElement): void {
 const neighborPlaces = (toText: boolean) => [
   bodyOrRow(neighbor, toText),
   emptyMessage(),
-  bodyOrRow(firstCardBody(), toText),
+  // 隣がもう画面にないときのカードは、選んだ覚えのないもののため、本文は選ばない(次に押したキーで、書き換えないように)
+  bodyOrRow(firstCardBody(), false),
 ];
 
 // 覚えておいた隣を選ぶ。隣がなければ、空の文言を選ぶ(消えた後に呼ぶ)。
-// 隣がもう画面にないとき(ゴミ箱に入れた後に、ほかの画面へ移ってから戻した等)も、空の文言、なければ最初のカードの本文、
+// 隣がもう画面にないとき(ゴミ箱に入れた後に、ほかの画面へ移ってから戻した等)も、空の文言、なければ最初のカードの行、
 // なければ見出しを選ぶ
 export function focusNeighbor(): void {
   focusFirst(...neighborPlaces(mayFocusTextField()));
