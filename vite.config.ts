@@ -23,7 +23,7 @@ export default defineConfig({
     __BUILD_ID__: JSON.stringify(buildId()),
     __APP_NAME__: JSON.stringify(appConfig.name),
   },
-  // 対応ブラウザ(Safari 17・Chrome 120・Firefox 125 以上)は、どれも modulepreload を知っているため、補いは要らない
+  // 対応ブラウザ(Safari 18・Chrome 128・Firefox 125 以上)は、どれも modulepreload を知っているため、補いは要らない
   build: { modulePreload: { polyfill: false } },
   // このフォルダの中に作る、エージェントの worktree は見張らない。見張ると、そこで tsconfig.json や index.html が変わるたびに、
   // ここの開発サーバの画面が読み込み直される。worktree の中で動かしたサーバが、自分のファイルまで外さないように、絶対パスで比べる

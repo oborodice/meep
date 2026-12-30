@@ -5,7 +5,6 @@ import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { pressKeyWhileComposing } from "../../test/ime";
 import { allowFocusLoss } from "../../test/focus-guard";
 import { nextFrame } from "../../test/frame";
-import { WIDE, setViewport } from "../../test/viewport";
 import { spokenLengthLabel } from "../ui/length-label";
 import CategoryNameInput from "./CategoryNameInput.svelte";
 
@@ -87,15 +86,6 @@ it.each([
     expect(onfinish).toHaveBeenCalledExactlyOnceWith("買い物", false);
   },
 );
-
-it("隠れているかを調べられない古い Safari(17.4 より前)でも、広い画面に変わった後に、外を押して離れたら終える", async () => {
-  const onfinish = await show();
-  Object.defineProperty(input(), "checkVisibility", { value: undefined });
-  await userEvent.keyboard("買い物");
-  await setViewport(WIDE);
-  await userEvent.click(document.body);
-  expect(onfinish).toHaveBeenCalledExactlyOnceWith("買い物", false);
-});
 
 describe("広い画面から狭い画面になって、選択が外れたとき", () => {
   // 境目をまたぐ知らせを、好きなときに届けられるようにする(本物は、選択が外れるのと、どちらが先とも決まらないため)

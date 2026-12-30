@@ -3,7 +3,7 @@ import type { Oldest } from "./compat-data.ts";
 import { compat } from "./test/compat.ts";
 import { lacksInCss, lacksInScript } from "./used-features.ts";
 
-const OLDEST: Oldest = { Safari: "17", Chrome: "120", Firefox: "125" };
+const OLDEST: Oldest = { Safari: "18", Chrome: "128", Firefox: "125" };
 const [OLD, NEW] = ["1", "130"];
 
 describe("lacksInCss", () => {

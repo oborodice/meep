@@ -1,5 +1,5 @@
 import { createRawSnippet, tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
@@ -197,28 +197,6 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     });
   });
 
-  it("見えるかを調べられないブラウザ(Safari 17.4 より前)では、選び直さず、エラーにもしない", async () => {
-    // 選び直さず、選択がページの頭に落ちることを確かめるため
-    allowFocusLoss();
-    const { checkVisibility } = Element.prototype;
-    // @ts-expect-error 古いブラウザにないものを消す
-    delete Element.prototype.checkVisibility;
-    onTestFinished(() => {
-      Element.prototype.checkVisibility = checkVisibility;
-    });
-    const errors: unknown[] = [];
-    const collect = (e: ErrorEvent) => errors.push(e.error);
-    addEventListener("error", collect);
-    onTestFinished(() => removeEventListener("error", collect));
-    await setViewport(NARROW);
-    await show();
-    (menuButton.element() as HTMLButtonElement).focus();
-    await setViewport(WIDE);
-    await quietPeriod();
-    expect(errors).toEqual([]);
-    expect(document.activeElement).toBe(document.body);
-  });
-
   it("引き出したまま広い画面にして、狭い画面に戻したら、閉じている(勝手に引き出さない)", async () => {
     await setViewport(NARROW);
     await show();
@@ -231,6 +209,15 @@ describe("狭い画面と広い画面の境目をまたいだとき(窓の幅・
     await expect.element(menuButton).toHaveAttribute("aria-expanded", "false");
     expect(isInert(content.element())).toBe(false);
   });
+});
+
+it("選んでいた所が見えたまま、選べない所を押して選択が外れたら、メニューのボタンを選び直さない", async () => {
+  await setViewport(WIDE);
+  await show();
+  (page.getByRole("link", { name: "全てのメモ" }).element() as HTMLElement).focus();
+  await userEvent.click(content);
+  await quietPeriod();
+  expect(document.activeElement).toBe(document.body);
 });
 
 // 境目は、文字の大きさに合わせて動く(20px なら 960px から、12px なら 576px から広い画面)。

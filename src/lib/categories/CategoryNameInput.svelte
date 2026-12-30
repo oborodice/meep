@@ -48,10 +48,8 @@
     }
   }
 
-  // 隠れているか。checkVisibility のない古い Safari(17.4 より前)では、見えているとみなす。
-  // checkVisibilityCSS は visibilityProperty の古い名前(新しい名前は、Chrome 120 が知らず、隠れても見えているとみなすため)
   function isHidden(input: HTMLInputElement): boolean {
-    return !!input.checkVisibility && !input.checkVisibility({ checkVisibilityCSS: true });
+    return !input.checkVisibility({ visibilityProperty: true });
   }
 
   // サイドバーを横に並べる広い画面か(境目は AppShell.svelte と同じ)
