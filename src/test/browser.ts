@@ -29,9 +29,10 @@ export function stubBrowser({
     removeItem: (key: string) => stored.delete(key),
   });
 
-  // 画面(document)の代わり。表か裏か(visibilityState)と、その切り替えの知らせを持つ
+  // 画面(document)の代わり。表か裏か(visibilityState)と、その切り替えの知らせを持つ。要素は1つもない(dialog を探しても、ない)
   const page = Object.assign(new EventTarget(), {
     visibilityState: (visible ? "visible" : "hidden") as DocumentVisibilityState,
+    querySelectorAll: () => [],
   });
   vi.stubGlobal("document", page);
 

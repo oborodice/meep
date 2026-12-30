@@ -2295,17 +2295,16 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
     expect(failedWrites?.toSorted()).toEqual(["a", "b"]);
   });
 
-  it("ほかのタブで書き直して書けたメモは、書けていないとせず、書き終えるまで待つ", async () => {
+  it("ほかのタブで書き直して書けたメモは、書けていないとしない。ほかのメモを打ち続けて待ちきれなければ、そう伝える(EditsHeldUpError)", async () => {
     const otherTab = await loadThree();
     silenceErrors();
     otherTab.helpers.failNextWrite();
     otherTab.memos.updateBody("a", "書けなかった編集");
     await advanceClock(otherTab.SAVE_DELAY_MS);
     vi.resetModules();
-    const { memos, SAVE_DELAY_MS } = await load();
+    const { memos } = await load();
 
-    let failedWrites: string[] | undefined;
-    void memos.saveAllTabs().then((ids) => (failedWrites = ids));
+    const saving = memos.saveAllTabs().catch((error: Error) => error.name);
     // 書き直しで書けた後も、ほかのメモを打ち続ける。打ち続けていても一定の時間で保存するため、
     // 2つのメモをずらして打ち、どちらかの保存をいつも待っているようにする
     for (let i = 0; i < 30; i++) {
@@ -2313,9 +2312,7 @@ describe("全てのタブの保存を待つ(saveAllTabs)", () => {
       if (i >= 4) otherTab.memos.updateBody("c", `打ち続ける${i}`);
       await advanceClock(400);
     }
-    expect(failedWrites).toBeUndefined();
-    await advanceClock(SAVE_DELAY_MS);
-    expect(failedWrites).toEqual([]);
+    expect(await saving).toBe("EditsHeldUpError");
   });
 
   it("ほかのタブで、保存を待っている編集のメモを完全に削除したら、待たない", async () => {

@@ -7,7 +7,7 @@ The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), l
 Walk through every state with `press`, without a mouse.
 
 - **2.1.1**: Everything that a mouse or a finger can do can be done with keys. List every handler for `click`, `pointer…`, `mouse…`, `drag…`, `drop`, `touch…` and `selectionchange` in `src/`, and every control that shows only on hover, and find the way to each with keys.
-- **2.1.2**: Tab, Shift+Tab or Esc leads out of every place, also out of a text field, an open menu, a dialog and the image viewer.
+- **2.1.2**: Tab, Shift+Tab or Esc leads out of every place, also out of a text field, an open menu, a dialog and the image viewer. Only 「サインアウトしています…」 can't be left; it ends by itself.
 - **2.1.4**: No single letter, digit or sign works as a shortcut away from the control it belongs to. Read every `keydown` handler.
 - **2.4.1**: The link that skips the menu comes first and leads to the memos, in every screen and at both widths, with the menu open and closed.
 - **2.4.3**: Tab follows the order in which things are seen and used, forwards and backwards. What opens gets the focus or comes next, and what is closed, hidden or behind a dialog is skipped.

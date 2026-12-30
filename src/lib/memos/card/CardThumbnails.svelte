@@ -13,7 +13,7 @@
   import { bodyOrPicker, cardBodyOf } from "../card-list-focus";
   import ErrorLine from "../../ui/ErrorLine.svelte";
   import LiveRegion from "../../ui/LiveRegion.svelte";
-  import { rereadAfterDialogs } from "../../ui/reread.svelte";
+  import { rereadWhenReadable } from "../../ui/reread.svelte";
   import CardThumbnail from "./CardThumbnail.svelte";
   import ThumbnailDownloadButton from "./ThumbnailDownloadButton.svelte";
 
@@ -75,7 +75,11 @@
       ? `画像${failedAt + 1}をダウンロードできませんでした。しばらくしてから、再度試してください。`
       : undefined,
   );
-  const reread = rereadAfterDialogs(() => failure);
+  let region = $state<HTMLElement>();
+  const reread = rereadWhenReadable(
+    () => failure,
+    () => region,
+  );
   $effect.pre(() => {
     if (!onremove) failedId = undefined;
   });
@@ -184,8 +188,8 @@
   </div>
   <!-- 知らせの囲みは、選んでいる間ずっと置く(知らせだけを出し入れする。LiveRegion) -->
   {#if onremove}
-    <LiveRegion shown={failure !== undefined} urgent>
-      <!-- モーダルの dialog の後ろで変わった文は、閉じたときに入れ直して読ませる(reread.svelte.ts) -->
+    <LiveRegion shown={failure !== undefined} urgent bind:element={region}>
+      <!-- モーダルの dialog の後ろ・止めた所で変わった文は、読めるようになったときに入れ直して読ませる(reread.svelte.ts) -->
       {#key reread.count}<ErrorLine>{failure}</ErrorLine>{/key}
     </LiveRegion>
   {/if}

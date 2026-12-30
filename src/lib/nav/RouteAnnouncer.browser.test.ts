@@ -76,6 +76,15 @@ it("モーダルの dialog が開いている間に移ったら、閉じてか�
   await expect.element(announcement).toHaveTextContent(MOVED_MESSAGE);
 });
 
+it("囲みごと止まっている間(サインイン画面に切り替わった)に移ったら、また使えるようになってから読む", async () => {
+  const shell = await show();
+  shell.container.inert = true;
+  await go(shell, TRASH, "ゴミ箱");
+  expect(shell.container.textContent!.trim()).toBe("");
+  shell.container.inert = false;
+  await expect.element(announcement).toHaveTextContent("ゴミ箱");
+});
+
 describe("読んだ名前を消すまでの時間(時計は偽にする)", () => {
   // 時計を偽にする前に出しておく(出すまでを待つ道具が、時計を使うため)。読み上げの文は、待たずにその場で読む
   async function shown() {

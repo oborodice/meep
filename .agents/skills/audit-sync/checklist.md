@@ -61,7 +61,7 @@ Two tabs of one device share the storage, the locks and the sign-in, but each ha
 - **T3**: Something is deleted in one tab while the other edits it, waits to save it, attaches an image to it, offers to undo or asks to confirm. It stays deleted everywhere, and the other tab says or shows something sensible.
 - **T4**: One tab at a time sends, and one receives on the timer. Another takes over when that one is closed, hidden, outdated or signed out.
 - **T5**: A message that comes while a tab is still loading, twice, in another order, or about something that has changed again leaves the tab showing what is stored. Tabs are told only after the write has succeeded.
-- **T6**: Signing out in one tab while another is typing, waiting to save, sending, receiving or can't save: nothing goes without the question, the question counts right, and nothing is written back afterwards. Go through what each step does when the other tab acts just before and just after it.
+- **T6**: Signing out in one tab while another is typing, waiting to save, sending, receiving or can't save: nothing written before the count goes without the question, the question counts right, and nothing is written back afterwards. Go through what each step does when the other tab acts just before and just after it.
 - **T7**: A sign-in that ended is found by one tab first. The others, and signing in again in any of them, lead every tab back to work without losing what was typed.
 
 ## Another device

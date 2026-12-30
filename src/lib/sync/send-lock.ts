@@ -13,6 +13,11 @@ let waiting = 0;
 let holding = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+// このタブが、送るロックを持っているか
+export function holdsSendLock(): boolean {
+  return holding;
+}
+
 // 待った長さを、初めから数え直す。このタブが持っている間は数えない
 function restartWait(): void {
   clearTimeout(timer);

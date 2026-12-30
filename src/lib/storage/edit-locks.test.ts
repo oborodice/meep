@@ -41,15 +41,20 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
     expect(waiting.result).toEqual([]);
   });
 
-  it("メモの編集(setEditing)とほかの書き込み(setWriting)は別々に持ち、両方終わるまで待つ", async () => {
+  // どの2つが同じ持ち手を分け合っても、片方が終わったときにもう片方の分まで外れるため、最後に終わるものを替えて確かめる
+  it.each([
+    ["メモの編集", "setEditing"],
+    ["ほかの書き込み", "setWriting"],
+    ["縮めている画像", "setResizing"],
+  ] as const)("%s(%s)だけが残っていても、終わるまで待つ(別々に持つ)", async (_, last) => {
     const other = await openTab();
-    other.setEditing(true);
-    other.setWriting(true);
-    other.setEditing(false);
+    const all = ["setEditing", "setWriting", "setResizing"] as const;
+    for (const set of all) other[set](true);
     const waiting = startWaiting(await openTab());
-    await advanceClock(5_000);
+    for (const set of all) if (set !== last) other[set](false);
+    await idle();
     expect(waiting.result).toBeUndefined();
-    other.setWriting(false);
+    other[last](false);
     await idle();
     expect(waiting.result).toEqual([]);
   });
@@ -93,17 +98,17 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
     expect(waiting.result?.toSorted()).toEqual(["a", "b"]);
   });
 
-  it("書けていないメモがなければ、10秒を過ぎても、編集中でなくなるまで待つ", async () => {
+  it("書けていないメモがなければ、決まった長さで待つのをやめ、編集を待ちきれなかったと伝える(止められたタブがあると、サインアウトが終わらないため)", async () => {
     const other = await openTab();
     other.setEditing(true);
     other.setWriteFailed("a", true);
     other.setWriteFailed("a", false);
-    const waiting = startWaiting(await openTab());
-    await advanceClock(25_000);
-    expect(waiting.result).toBeUndefined();
-    other.setEditing(false);
-    await idle();
-    expect(waiting.result).toEqual([]);
+    const { waitForEditsInAllTabs, SIGN_OUT_WAIT_MS } = await openTab();
+    const waiting = waitForEditsInAllTabs().catch((error: Error) => error.name);
+    await advanceClock(SIGN_OUT_WAIT_MS - 1);
+    expect(await Promise.race([waiting, "waiting"])).toBe("waiting");
+    await advanceClock(1);
+    expect(await waiting).toBe("EditsHeldUpError");
   });
 });
 

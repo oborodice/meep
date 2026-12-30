@@ -227,4 +227,14 @@ describe("画面に伝わる", () => {
     flushSync();
     expect(seen).toEqual([true, false, true]);
   });
+
+  it("サインアウトの最中かの変化が、画面に伝わる", async () => {
+    const { session, watch, flushSync } = await load();
+    const seen = watch(() => session.signingOut);
+    session.signingOut = true;
+    flushSync();
+    session.signingOut = false;
+    flushSync();
+    expect(seen).toEqual([false, true, false]);
+  });
 });

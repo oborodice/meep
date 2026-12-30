@@ -11,6 +11,8 @@ export {
 export {
   closeAfterSignOut,
   DB_NAME,
+  DELETE_WAIT_MS,
+  DeleteHeldUpError,
   deleteDatabase,
   isClosed,
   onYielded,

@@ -2,6 +2,7 @@ import { deleteDB, openDB, type IDBPDatabase } from "idb";
 import { describe, expect, it, vi } from "vitest";
 import {
   DB_NAME,
+  DELETE_WAIT_MS,
   deleteDatabase,
   getMemo,
   getSeq,
@@ -13,6 +14,8 @@ import {
 import { memo } from "../test/memos";
 import { silenceErrors } from "../test/console";
 import { closeByBrowser, connectionUsedBy, loseConnection } from "../test/lost-connection";
+import { useFakeTimeouts } from "../test/fake-timeouts";
+import { holdDelete } from "../test/held-delete";
 
 // 今より1つ新しい版で、アプリのデータベースを開いて閉じる(アプリの接続は、このとき譲って閉じる)。
 // 待たされたら(アプリが譲らなければ)、時間切れを待たずに、その場で失敗させる
@@ -53,6 +56,9 @@ describe("新しい版に譲る", () => {
   });
 });
 
+// 消し終えたのが遅くなければ、呼ばない
+const unused = () => expect.unreachable();
+
 // 「新しい版に譲る」の後に置く。消すとアプリの接続が閉じて戻らないため
 describe("全部消す(deleteDatabase)", () => {
   it("消せなかったら、新しい版に譲ったときと同じく知らせる(この後の書き込みが、黙って失敗し続けないように)", async () => {
@@ -65,12 +71,42 @@ describe("全部消す(deleteDatabase)", () => {
       throw failure;
     });
 
-    await expect(deleteDatabase()).rejects.toBe(failure);
+    await expect(deleteDatabase(unused)).rejects.toBe(failure);
     expect(yielded).toHaveBeenCalledOnce();
   });
 
+  it("ほかの接続が閉じずに(止められたタブ等)、決まった長さを過ぎたら、消せなかったことにする。その後に消し終えたら知らせる", async () => {
+    useFakeTimeouts();
+    const finishDeleting = holdDelete();
+    const deletedLate = vi.fn();
+    const deleting = deleteDatabase(deletedLate).then(
+      () => "deleted",
+      () => "failed",
+    );
+    await vi.advanceTimersByTimeAsync(DELETE_WAIT_MS - 1);
+    expect(await Promise.race([deleting, "waiting"])).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await deleting).toBe("failed");
+    expect(deletedLate).not.toHaveBeenCalled();
+    finishDeleting();
+    await vi.waitFor(() => expect(deletedLate).toHaveBeenCalledOnce());
+  });
+
+  it("待ちきれなかった後に、消すのに失敗したら、消し終えたとは知らせない(メモが残っているのに、サインアウトしたことにしないように)", async () => {
+    useFakeTimeouts();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const finishDeleting = holdDelete();
+    const deletedLate = vi.fn();
+    const deleting = deleteDatabase(deletedLate).catch(() => "failed");
+    await vi.advanceTimersByTimeAsync(DELETE_WAIT_MS);
+    expect(await deleting).toBe("failed");
+    finishDeleting({ failed: true });
+    await vi.waitFor(() => expect(errors).toHaveBeenCalledOnce());
+    expect(deletedLate).not.toHaveBeenCalled();
+  });
+
   it("データベースごと消す(メモ・カテゴリ・画像・送信待ち・受け取った番号の、どれも残らない)", async () => {
-    await deleteDatabase();
+    await deleteDatabase(unused);
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
   });
 });
@@ -141,7 +177,7 @@ describe("ほかのタブのサインアウトがデータベースを消すと�
     vi.resetModules();
     const signingOut = await import("../db");
 
-    await signingOut.deleteDatabase();
+    await signingOut.deleteDatabase(unused);
     expect(yielded).not.toHaveBeenCalled();
   });
 
@@ -156,6 +192,16 @@ describe("ほかのタブのサインアウトがデータベースを消すと�
     expect(tab.isClosed()).toBe(true);
   });
 
+  it("譲った後、知らせが来ないまま読み込み直されなければ(止められていて、聞き逃した)、しばらくして知らせる", async () => {
+    const yielded = await openOtherTab();
+    useFakeTimeouts();
+    await deleteDB(DB_NAME);
+    await vi.advanceTimersByTimeAsync(DELETE_WAIT_MS - 1);
+    expect(yielded).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(yielded).toHaveBeenCalledOnce();
+  });
+
   it("消したタブが消せなかったら、譲ったタブにも知らせる(読み込み直されず、書き込みが失敗し続けるため)", async () => {
     const yielded = await openOtherTab();
     // ほかのタブは、消すのに譲って接続を閉じた後
@@ -166,7 +212,7 @@ describe("ほかのタブのサインアウトがデータベースを消すと�
       throw new DOMException("Failed", "UnknownError");
     });
 
-    await expect(signingOut.deleteDatabase()).rejects.toThrow();
+    await expect(signingOut.deleteDatabase(unused)).rejects.toThrow();
     await vi.waitFor(() => expect(yielded).toHaveBeenCalledOnce());
   });
 });
@@ -180,6 +226,20 @@ describe("ブラウザが接続を閉じたとき", () => {
     const tab = await import("../db");
     await tab.putMemo(memo("a"));
     return { ...tab, use: () => tab.getSeq("memos") };
+  }
+
+  // 次に開くのを、失敗させる
+  function failNextOpen(): void {
+    const { open } = indexedDB;
+    vi.spyOn(indexedDB, "open").mockImplementationOnce((name, version) => {
+      const request = open.call(indexedDB, `${name}-failing`, version);
+      request.addEventListener("upgradeneeded", (e) => {
+        // 作る処理(upgrade)に渡さない(渡すと、取り消した失敗を、誰も受けないため)
+        e.stopImmediatePropagation();
+        request.transaction?.abort();
+      });
+      return request;
+    });
   }
 
   it("次に使うときに開き直し、残っているデータに続けて保存できる", async () => {
@@ -203,16 +263,7 @@ describe("ブラウザが接続を閉じたとき", () => {
   it("開き直せなくても、その次に使うときに、また開き直す", async () => {
     const tab = await openTab();
     await loseConnection(tab.use);
-    const { open } = indexedDB;
-    vi.spyOn(indexedDB, "open").mockImplementationOnce((name, version) => {
-      const request = open.call(indexedDB, `${name}-failing`, version);
-      request.addEventListener("upgradeneeded", (e) => {
-        // 作る処理(upgrade)に渡さない(渡すと、取り消した失敗を、誰も受けないため)
-        e.stopImmediatePropagation();
-        request.transaction?.abort();
-      });
-      return request;
-    });
+    failNextOpen();
     await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "AbortError" });
     expect(await tab.getMemo("a")).toEqual(memo("a"));
   });
@@ -235,6 +286,63 @@ describe("ブラウザが接続を閉じたとき", () => {
 
     tab.keepUnsaved({ store: "memos", id: "a", text: "打った本文", updatedAt: 10 });
     await expect(tab.getMemo("a")).rejects.toThrow();
+    expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
+  });
+
+  it("閉じられている間にほかのタブがサインアウトで消し始めたら、譲る。消すのを待つ間に書いても、消したデータベースを作り直さない", async () => {
+    const tab = await openTab();
+    await loseConnection(tab.use);
+    vi.resetModules();
+    const signingOut = await import("../db");
+    const finishDeleting = holdDelete();
+    const deleting = signingOut.deleteDatabase(unused);
+    await vi.waitFor(() => expect(tab.isClosed()).toBe(true));
+
+    const open = vi.spyOn(indexedDB, "open");
+    tab.keepUnsaved({ store: "memos", id: "a", text: "打った本文", updatedAt: 10 });
+    await expect(tab.getMemo("a")).rejects.toThrow();
+    expect(open).not.toHaveBeenCalled();
+    finishDeleting();
+    await deleting;
+  });
+
+  it("初めから開けなかったタブも、ほかのタブがサインアウトで消し始めたら、譲る", async () => {
+    vi.resetModules();
+    failNextOpen();
+    const tab = await import("../db");
+    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "AbortError" });
+    vi.resetModules();
+    const signingOut = await import("../db");
+    const finishDeleting = holdDelete();
+    const deleting = signingOut.deleteDatabase(unused);
+    await vi.waitFor(() => expect(tab.isClosed()).toBe(true));
+    finishDeleting();
+    await deleting;
+  });
+
+  it("閉じられている間に譲ったサインアウトが消せなかったら、譲ったほかのタブと同じく知らせる(書き込みが失敗し続けるため)", async () => {
+    const tab = await openTab();
+    const yielded = vi.fn();
+    tab.onYielded(yielded);
+    await loseConnection(tab.use);
+    vi.resetModules();
+    const signingOut = await import("../db");
+    const finishDeleting = holdDelete();
+    const deleting = signingOut.deleteDatabase(unused).catch(() => "failed");
+    await vi.waitFor(() => expect(tab.isClosed()).toBe(true));
+    expect(yielded).not.toHaveBeenCalled();
+    finishDeleting({ failed: true });
+    expect(await deleting).toBe("failed");
+    await vi.waitFor(() => expect(yielded).toHaveBeenCalledOnce());
+  });
+
+  it("開き直せなかった後にこのタブでサインアウトしても、全部消す(サーバだけサインアウトして、端末に残さないように)", async () => {
+    const tab = await openTab();
+    await loseConnection(tab.use);
+    failNextOpen();
+    await expect(tab.getMemo("a")).rejects.toMatchObject({ name: "AbortError" });
+
+    await tab.deleteDatabase(unused);
     expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DB_NAME);
   });
 

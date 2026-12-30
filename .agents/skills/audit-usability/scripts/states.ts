@@ -275,6 +275,15 @@ export const STATES: State[] = [
       await app.dialog(tab).getByText("元に戻せません。").waitFor();
     },
   },
+  {
+    name: "signing-out",
+    show: async (tab, device) => {
+      await failures.holdAnswers(device, "**/auth/sign-out");
+      await app.askSignOut(tab);
+      await press(app.dialog(tab), "サインアウト");
+      await app.dialog(tab).getByText("サインアウトしています…").waitFor();
+    },
+  },
   { name: "trash", show: (tab) => app.goTo(tab, "ゴミ箱") },
   {
     name: "deleting-forever",

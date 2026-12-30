@@ -1,5 +1,7 @@
 import { deleteDB, openDB } from "idb";
 import { IMAGE_KINDS, type ImageKind } from "../image";
+import { SECOND_MS } from "../time";
+import { inTime } from "../time-limit";
 import { listeners } from "./listeners";
 import {
   DB_VERSION,
@@ -14,7 +16,7 @@ import {
 let yielded = false;
 // 画面が、閉じた後の書き込みの失敗を、書き直さず、知らせないために使う。
 // 閉じる前に書けていなかったものを、書けていないままと伝え続けるのにも使う(sync-status.svelte.ts)。
-// ほかのタブのサインアウトに譲ったときは、譲ったことを知らせない(onYielded)ため、こちらで確かめる
+// ほかのタブのサインアウトに譲ったときは、譲ったことをすぐには知らせない(onYielded)ため、こちらで確かめる
 export function isClosed(): boolean {
   return yielded;
 }
@@ -88,16 +90,19 @@ function open() {
     // 閉じた後に打った内容は保存できないため、譲ったことを知らせる(黙って消えないように)
     // ほかのタブのサインアウトが消すとき(blockedVersion が null)は、まだ知らせない。消したタブがサインインの印を消し、
     // このタブは読み込み直すため(session.svelte.ts)、知らせると、その間だけ「新しいバージョンがあります」が出てしまう。
-    // 消せなかったときだけ、消したタブから届く知らせで、新しい版と同じく知らせる(読み込み直されず、書き込みが失敗し続けるため)
+    // 消せなかったと消したタブから知らせが届くか、しばらく読み込み直されなければ、新しい版と同じく知らせる(読み込み直されず、書き込みが失敗し続けるため)
     blocking(_, blockedVersion) {
+      if (blockedVersion === null) {
+        yieldToSignOut();
+        return;
+      }
       yielded = true;
-      if (blockedVersion === null) waitForDeleteFailure();
-      else notifyYielded();
-      void opening.then((db) => db.close());
+      notifyYielded();
+      void closeConnection();
     },
     // ここで開き直すと、ブラウザがまだ閉じている途中で失敗するため(Chromium で確かめた)、次に使うときに開き直す
     terminated() {
-      lost = true;
+      connectionLost();
     },
   });
   // 既に新しい版になっていたら(新しい版の Service Worker が、交代を待つ間に開いた後に、古い画面を読み込み直した等)、
@@ -107,7 +112,7 @@ function open() {
     if (error instanceof DOMException && error.name === "VersionError") {
       yielded = true;
       notifyYielded();
-    } else lost = true;
+    } else connectionLost();
   });
   return opening;
 }
@@ -133,44 +138,98 @@ export async function untilDone<T>(
   return result;
 }
 
+// 消し終えるのを待つ長さ。止まったタブがなければ、メモ3000件・画像200MB でも 0.2 秒ほどで終わる
+// (PC の Chromium で測った。遅いスマホのために、長めに取る)
+export const DELETE_WAIT_MS = 10 * SECOND_MS;
+
+// 閉じないタブがあり、待ちきれなかったことを表す(消すのは、裏で待ち続ける)
+export class DeleteHeldUpError extends Error {
+  constructor() {
+    super("Another tab has kept the database open for too long");
+    this.name = "DeleteHeldUpError";
+  }
+}
+
+async function deletedInTime(deletedLate: () => void): Promise<void> {
+  const deleting = deleteDB(DB_NAME);
+  await inTime(deleting, DELETE_WAIT_MS, () => {
+    deleting.then(deletedLate, (error: unknown) => console.error(error));
+    throw new DeleteHeldUpError();
+  });
+}
+
 // 端末に保存したものを、データベースごと全部消す(サインアウトしたとき)。
 // 中身を空にするだけでは、ほかのタブ(・Service Worker)が、消した後に保存を待っていたメモ等を書き戻せるため、
 // ほかの接続には、新しい版のときと同じく譲って閉じてもらい(blocking)、閉じ終えてから消す。このタブの接続も閉じる
 // (この後の書き込みは失敗するが、読み込み直す前のため、失敗としては知らせない)。
+// 閉じないタブ(ブラウザに止められている等)があれば、待ちきれずに、消せなかったことにする。そのタブが動き出す・閉じると、その後に消え、
+// そのときに deletedLate を呼ぶ。
 // 消せなかったときは、読み込み直さず、この後の書き込みが黙って失敗し続けるため、新しい版に譲ったときと同じく知らせる
 // (画面は古いことにして、書くのを止め、読み込み直して開き直すよう促す)
-export async function deleteDatabase(): Promise<void> {
+export async function deleteDatabase(deletedLate: () => void): Promise<void> {
   yielded = true;
+  tellOtherTabs(DELETING_CHANNEL);
   try {
-    // 今の接続を閉じる(connection() は、譲った後の Service Worker では、新しく開いてしまう)
-    (await db).close();
-    await deleteDB(DB_NAME);
+    await closeConnection();
+    await deletedInTime(deletedLate);
   } catch (error) {
     notifyYielded();
-    const channel = new BroadcastChannel(DELETE_FAILED_CHANNEL);
-    channel.postMessage(null);
-    channel.close();
+    tellOtherTabs(DELETE_FAILED_CHANNEL);
     throw error;
   }
 }
 
 // ほかのタブがサインアウトしたと分かったら、読み込み直す前に呼び、この後は保存しない。
-// ふだんは、消されるときに譲って閉じている(blocking)。その前にブラウザに接続を閉じられていたタブは、譲るよう頼まれず、
-// 次に使うときに開き直して、画面がなくなる直前の保存等で、消したデータベースを作り直してしまうため
+// ふだんは、消されるときに譲って閉じている(blocking)。その前にブラウザに接続を閉じられていたタブが、消す知らせ(DELETING_CHANNEL)を
+// 受け取る前に開き直していても、画面がなくなる直前の保存等で、消したデータベースに書かないため
 export function closeAfterSignOut(): void {
   yielded = true;
-  db.then(
+  void closeConnection();
+}
+
+// 今の接続を閉じる(currentDb() は、開き直すことがあるため、使わない)。開けなかったなら、閉じるものがない
+function closeConnection(): Promise<void> {
+  return db.then(
     (db) => db.close(),
-    // 開けなかったなら、閉じるものがない
     () => {},
   );
+}
+
+function tellOtherTabs(name: string): void {
+  const channel = new BroadcastChannel(name);
+  channel.postMessage(null);
+  channel.close();
+}
+
+// サインアウトでデータベースを消し始めることを、ブラウザに接続を閉じられたほかのタブに伝える知らせの名前
+const DELETING_CHANNEL = "meep-db-deleting";
+let deletingChannel: BroadcastChannel | undefined;
+
+// ブラウザに接続を閉じられた・開けなかった。次に使うときに開き直す(currentDb)。
+// 接続のないタブは、消すときに譲るよう頼まれない(blocking が呼ばれない)ため、知らせで受け取って譲る。
+// 譲らないと、消し終わるまで開き直せず、打ったものが黙って保存されない。消し終わると、消したデータベースを作り直して書いてしまう
+function connectionLost(): void {
+  lost = true;
+  if (deletingChannel) return;
+  deletingChannel = new BroadcastChannel(DELETING_CHANNEL);
+  deletingChannel.addEventListener("message", yieldToSignOut);
+}
+
+// ほかのタブのサインアウトに譲る。接続を閉じ、消せなかったと分かるまでは知らせない(blocking)
+function yieldToSignOut(): void {
+  yielded = true;
+  waitForDeleteFailure();
+  void closeConnection();
 }
 
 // サインアウトでデータベースを消せなかったことを、譲ったほかのタブに伝える知らせの名前
 const DELETE_FAILED_CHANNEL = "meep-db-delete-failed";
 
-// 譲ったときに聞き始める(読み込んだだけで、通り道を開いたままにしないように)
+// 譲ったときに聞き始める(読み込んだだけで、通り道を開いたままにしないように)。
+// ブラウザに止められていたタブは、動き出してから譲るため、知らせを聞き逃していることがある。
+// しばらくしても読み込み直されなければ、知らせが来なくても、消せなかったことにする(書いたものが、黙って失われ続けないように)
 function waitForDeleteFailure(): void {
+  setTimeout(notifyYielded, DELETE_WAIT_MS);
   const channel = new BroadcastChannel(DELETE_FAILED_CHANNEL);
   channel.addEventListener("message", () => {
     channel.close();

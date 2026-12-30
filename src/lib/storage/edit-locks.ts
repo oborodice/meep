@@ -1,6 +1,14 @@
 import { heldIds, holdShared } from "./shared-locks";
 
-// サインアウトが、編集を書き終えるのを待つ長さ。過ぎても書けていないメモ・カテゴリ・書きかけがあれば、待つのをやめて伝える(waitForEditsInAllTabs)
+// 編集を書き終えるのを待ちきれず、やめたことを表す(ほかのタブの編集か、縮めている画像。画像は、このタブのものもある)
+export class EditsHeldUpError extends Error {
+  constructor() {
+    super("Edits took too long to finish");
+    this.name = "EditsHeldUpError";
+  }
+}
+
+// サインアウトが、編集を書き終えるのを待つ長さ。過ぎたら、待つのをやめて伝える(waitForEditsInAllTabs)
 export const SIGN_OUT_WAIT_MS = 10_000;
 
 // 保存を待っている・書き込んでいる最中の編集があるタブが、共有で持つロック。サインアウトは排他で取り、
@@ -36,6 +44,11 @@ export function setEditing(busy: boolean): void {
 // メモの編集(setEditing)とは別に持つ(片方が終わって外したときに、もう片方の分まで外さないように)
 export function setWriting(busy: boolean): void {
   holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:writes`);
+}
+
+// このタブに、縮めている途中の画像があるか(付けるのも編集のため、サインアウトを待たせる。縮め終えると、書きかけ・メモに書き込む)
+export function setResizing(busy: boolean): void {
+  holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:resizing`);
 }
 
 // このタブの、書けずに書き直しを待っている書き込みがあるかを知らせる先(端末に保存できなかった知らせ。sync.ts)
@@ -87,12 +100,12 @@ async function editsSavedWithin(ms: number): Promise<boolean> {
 
 // 全てのタブで、編集を書き終えるまで待つ。書き終えたら空を返す。
 // しばらく待っても、書けずに書き直しを待っている編集があれば(容量の不足等)、待つのをやめて、
-// そのメモ・カテゴリ・書きかけの ID を返す(全てのタブの分。書けるまで待ち続けると、サインアウトが終わらないため)。
-// 書けていない編集がなく、打ち続けている等で待ちきれないだけなら、待ち続ける
+// そのメモ・カテゴリ・書きかけの ID を返す(全てのタブの分)。
+// 書けていない編集がなく待ちきれないだけなら(ブラウザに止められたタブがある・ほかのタブで打ち続けている・大きな画像を縮めている)、EditsHeldUpError を投げる。
+// どちらも、待ち続けると、サインアウトが終わらないため
 export async function waitForEditsInAllTabs(): Promise<string[]> {
-  for (;;) {
-    if (await editsSavedWithin(SIGN_OUT_WAIT_MS)) return [];
-    const failedWrites = await failedWritesInAllTabs();
-    if (failedWrites.length > 0) return failedWrites;
-  }
+  if (await editsSavedWithin(SIGN_OUT_WAIT_MS)) return [];
+  const failedWrites = await failedWritesInAllTabs();
+  if (failedWrites.length === 0) throw new EditsHeldUpError();
+  return failedWrites;
 }

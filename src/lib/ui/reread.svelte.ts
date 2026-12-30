@@ -1,13 +1,15 @@
-import { dialogOpen, onDialogsClosed } from "./open-dialogs";
+import { onReadable, readable } from "./readable";
 
-// 出したままにする知らせを、確かめの画面・大きく見る画面(モーダルの dialog)が閉じたときに読ませる。
-// 開いている間は、後ろにある知らせが読み上げに出ず、閉じても読まれない。
-// そのため、開いている間に変わった知らせは、全て閉じたときに count を増やす。{#key} に渡し、文を入れ直して読ませる。
-// 開く前に読んだ文に戻っていれば、増やさない(2度読まないように)。
-// text: 知らせの文(出していなければ undefined)。readAnyway: dialog が開いていても、変わった文は読まれるか。
+// 出したままにする知らせを、確かめの画面・大きく見る画面(モーダルの dialog)が閉じたとき・止めていた所(inert)がまた使えるようになったときに読ませる。
+// その間は、知らせが読み上げに出ず、出るようになっても読まれない(readable.ts)。
+// そのため、間に変わった知らせは、出るようになったときに count を増やす。{#key} に渡し、文を入れ直して読ませる。
+// その前に読んだ文に戻っていれば、増やさない(2度読まないように)。
+// text: 知らせの文(出していなければ undefined)。region: 知らせの囲み(undefined を返すと、dialog だけを見る)。
+// readAnyway: 読み上げに出ない間でも、変わった文は読まれるか。
 // 部品を作るときに呼ぶ($effect を使うため)。しばらくすると消える知らせは、ShownFor の showWhenReadable で出す
-export function rereadAfterDialogs(
+export function rereadWhenReadable(
   text: () => string | undefined,
+  region: () => Element | undefined,
   readAnyway: () => boolean = () => false,
 ): { readonly count: number } {
   let heard: string | undefined;
@@ -17,14 +19,15 @@ export function rereadAfterDialogs(
   $effect(() => {
     const now = current;
     if (now === heard) return;
-    if (!dialogOpen() || readAnyway()) {
+    const element = region();
+    if (readable(element) || readAnyway()) {
       heard = now;
       return;
     }
-    return onDialogsClosed(() => {
+    return onReadable(() => {
       heard = now;
       count++;
-    });
+    }, element);
   });
   return {
     get count() {

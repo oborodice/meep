@@ -15,6 +15,7 @@
   import { followThemeElsewhere } from "./lib/theme/theme";
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
   import SignOutButton from "./lib/auth/SignOutButton.svelte";
+  import SigningOut from "./lib/auth/SigningOut.svelte";
   import TrashList from "./lib/memos/TrashList.svelte";
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
@@ -183,4 +184,7 @@
       {/snippet}
     </AppShell>
   </div>
+{/if}
+{#if session.signingOut && !session.signInRequired}
+  <SigningOut />
 {/if}

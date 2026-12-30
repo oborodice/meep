@@ -552,7 +552,7 @@ export const memos = {
 
   // 全てのタブで、保存を待っている編集を書き終えるまで待つ(waitForEditsInAllTabs)。このタブの分は、その場で保存する。
   // ほかのタブが取り消しを出している、外した画像は待たない(出したままにできるため、待つと終わらないことがある。画像はメモに残る)。
-  // 返すのは、書けずに書き直しを待っているメモ・カテゴリ・書きかけの ID(全てのタブの分。なければ空)
+  // 返すのは、書けずに書き直しを待っているメモ・カテゴリ・書きかけの ID(全てのタブの分。なければ空)。待ちきれなければ、EditsHeldUpError を投げる
   saveAllTabs(): Promise<string[]> {
     saveAllPending();
     return waitForEditsInAllTabs();

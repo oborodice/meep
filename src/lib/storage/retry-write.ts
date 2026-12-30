@@ -33,7 +33,7 @@ export function writeWithRetry(id: string, write: () => Promise<boolean> | undef
   void writing.then((written) => {
     if (latest.get(id) !== mark) return;
     // 接続を閉じた後(新しい版・サインアウトに譲った)は、書き込みが全て失敗するため、書き直さない
-    // (書き直し続けると、ロックを持ったままになり、ほかのタブのサインアウトが待ち続ける)
+    // (書き直し続けると、ロックを持ったままになり、ほかのタブのサインアウトが、待ちきれずに終わる)
     if (written || isClosed()) finish(id);
     else {
       setWriteFailed(id, true);

@@ -34,7 +34,7 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 
 - The drawer, open and closed, and its Tab order: `{ viewport: { width: 400, height: 800 } }`.
 - The settings menu, the theme's list, and the question before signing out.
-- Signing out with unsent memos: `failures.answerWith(device, "**/api/app/memos/*", 500)`, add a memo, then sign out and confirm.
+- Signing out with unsent memos: `failures.answerWith(device, "**/api/app/memos/*", 500)`, add a memo, then sign out and confirm. While signing out: `failures.holdAnswers(device, "**/auth/sign-out")`.
 - The image viewer: from the composer, from a card and from the trash; the first, a middle and the last image; one image alone; an image that can't be read.
 - The tooltips, by mouse and by keyboard.
 

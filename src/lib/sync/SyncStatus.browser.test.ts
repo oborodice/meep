@@ -1,9 +1,10 @@
 import { flushSync } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { useFakeTimeouts } from "#shared/test/fake-timeouts";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { fakeSession, resetSession } from "../../test/fake-session.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { contrastWithBackground, isErrorColor } from "../../test/color";
 import { noticeBox } from "../../test/notice";
@@ -415,6 +416,17 @@ it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知�
   expect([calm.element(), urgent.element()]).toEqual([calmRegion, urgentRegion]);
 });
 
+it("囲みごと止まっている間(サインイン画面に切り替わった)に変わった知らせは、また使えるようになったときに文を入れ直して読ませる", async () => {
+  const { container } = await render(SyncStatus);
+  container.inert = true;
+  Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
+  const shownText = () => container.querySelector("[data-notice-text]");
+  await expect.poll(shownText).not.toBeNull();
+  const before = shownText();
+  container.inert = false;
+  await expect.poll(shownText).not.toBe(before);
+});
+
 describe("モーダルの dialog が開いている間(後ろの知らせは、読み上げに出ない)", () => {
   // 閉じる前後で、知らせの文と枠の要素が入れ替わったか
   async function replacedByClosing(dialog: HTMLDialogElement) {
@@ -438,6 +450,19 @@ describe("モーダルの dialog が開いている間(後ろの知らせは、�
     fakeSyncStatus.outdated = true;
     await expect.element(notice).toBeInTheDocument();
     expect((await replacedByClosing(dialog)).text).toBe(false);
+  });
+
+  it("サインアウトの最中に画面が古くなったら、終わったときに入れ直す(その間の画面は、古くなっても閉じず、読まれないため)", async () => {
+    await render(SyncStatus);
+    fakeSession.signingOut = true;
+    onTestFinished(resetSession);
+    const dialog = openDialog();
+    fakeSyncStatus.outdated = true;
+    await expect.element(notice).toBeInTheDocument();
+    // 終わると、印を下ろしてから、画面が消える
+    fakeSession.signingOut = false;
+    flushSync();
+    expect((await replacedByClosing(dialog)).text).toBe(true);
   });
 });
 

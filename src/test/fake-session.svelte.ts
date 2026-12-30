@@ -11,6 +11,8 @@ export const fakeSession = $state({
   signedInByOtherTab: false as boolean,
   // このタブでサインアウトし、読み込み直すのを待っているか。signInRequired を立てる前に、テストの中から変える
   signedOutHere: false as boolean,
+  // このタブでサインアウトしている最中か。signOut の代わりから変える
+  signingOut: false as boolean,
   signIn: vi.fn(),
 } satisfies Partial<typeof session>);
 
@@ -19,5 +21,6 @@ export function resetSession(): void {
   fakeSession.signInRequired = false;
   fakeSession.signedInByOtherTab = false;
   fakeSession.signedOutHere = false;
+  fakeSession.signingOut = false;
   resetMocks(fakeSession);
 }

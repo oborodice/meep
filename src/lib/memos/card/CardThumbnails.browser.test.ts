@@ -602,6 +602,23 @@ describe("ダウンロード(カードを選んでいる間)", () => {
     await expect.poll(() => failed.query() ?? before).not.toBe(before);
   });
 
+  it("カードごと止まっている間(サインイン画面に切り替わった)に読めなかったら、また使えるようになったときに知らせを入れ直して読ませる", async () => {
+    vi.mocked(loadImageToSave).mockResolvedValue(undefined);
+    const { container } = await selected();
+    const download = page.getByRole("button", { name: "画像2をダウンロード" });
+    await expect.element(download).toBeVisible();
+    const pressed = download.element() as HTMLElement;
+    container.inert = true;
+    // 止まっている間は押せないため、押した後に止まったことの代わりに、押した知らせを直に送る
+    pressed.click();
+    const failed = () => container.querySelector('[role="alert"]')!.firstElementChild;
+    await expect.poll(failed).not.toBeNull();
+    const before = failed();
+    container.inert = false;
+    await expect.poll(failed).not.toBe(before);
+    expect(failed()).toHaveTextContent(failedText(2));
+  });
+
   it("押すまでは、保存する画像を読まない(カードを選ぶたびに、全部の大きい画像を落とさないように)", async () => {
     await selected();
     await expect.poll(() => thumbnails.all()).toHaveLength(3);

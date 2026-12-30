@@ -1,8 +1,13 @@
 <script lang="ts">
-  import { rereadAfterDialogs } from "../lib/ui/reread.svelte";
+  import { rereadWhenReadable } from "../lib/ui/reread.svelte";
 
-  // rereadAfterDialogs を使う知らせ1つ。入れ直したかを、文の要素が替わったかで見る
-  let { text, readAnyway = false }: { text: string | undefined; readAnyway?: boolean } = $props();
+  // rereadWhenReadable を使う知らせ1つ。入れ直したかを、文の要素が替わったかで見る
+  // region: 囲みの代わりにする要素
+  let {
+    text,
+    readAnyway = false,
+    region,
+  }: { text: string | undefined; readAnyway?: boolean; region?: Element } = $props();
 
   // 文を作るときに読むが、文には出ない状態。touch で変える
   let touched = $state(0);
@@ -10,11 +15,12 @@
     touched++;
   }
 
-  const reread = rereadAfterDialogs(
+  const reread = rereadWhenReadable(
     () => {
       void touched;
       return text;
     },
+    () => region,
     () => readAnyway,
   );
 </script>

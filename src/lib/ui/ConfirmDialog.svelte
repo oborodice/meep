@@ -14,17 +14,14 @@
 
   // 取り消せない・大きな操作の前に出す確かめの画面。open() で開く。
   // message: 確かめる文言(画面の名前として読み上げる)。開いている間だけ読む(閉じている間は、数え直さない)。confirmLabel: 進めるボタンの名前。onconfirm: 進めたときの処理。
-  // oncancel: 進めずに閉じたときの処理(キャンセル・Esc・外側を押した・画面が古くなって閉じた)
   let {
     message,
     confirmLabel,
     onconfirm,
-    oncancel,
   }: {
     message: string;
     confirmLabel: string;
     onconfirm: () => void;
-    oncancel?: () => void;
   } = $props();
 
   let dialog: HTMLDialogElement;
@@ -67,10 +64,8 @@
     };
   });
 
-  let confirmed = false;
   function confirm() {
     if (rereading) return;
-    confirmed = true;
     // 進めたことで文が変わっても(中のメモがなくなった等)、もう替えない
     opened = false;
     onconfirm();
@@ -79,8 +74,6 @@
 
   function closed() {
     opened = false;
-    if (!confirmed) oncancel?.();
-    confirmed = false;
   }
 
   // 閉じて消えていく間に Tab で中のボタンを選ぶと、消えたときに選択がページの頭に落ちるため、選べなくする。

@@ -1,5 +1,6 @@
 import type { AttachedImage } from "#shared/db";
 import { MAX_IMAGES } from "#shared/image";
+import { setResizing } from "../../storage/edit-locks";
 import { letters } from "../../memos/card/memo-name";
 import {
   ImageTooLargeError,
@@ -18,6 +19,10 @@ type Attach = (images: AttachedImage[]) => Promise<number>;
 let resizingCalls = $state(0);
 export function isResizing(): boolean {
   return resizingCalls > 0;
+}
+function countResizing(change: 1 | -1): void {
+  resizingCalls += change;
+  setResizing(isResizing());
 }
 
 // メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書きかけ1つごとに1つ作る。カードの分は、同じメモのカードで共有する(card-attachments.ts)。
@@ -98,7 +103,7 @@ export class Attachments {
       this.#added = 0;
     }
     this.#pending += 1;
-    resizingCalls += 1;
+    countResizing(1);
     this.#resizing = true;
     this.#last = this.#last
       .then(() => this.#resize(files))
@@ -108,7 +113,7 @@ export class Attachments {
       })
       .finally(() => {
         this.#pending -= 1;
-        resizingCalls -= 1;
+        countResizing(-1);
         if (this.#pending === 0) this.#resizing = false;
       });
     return this.#last;

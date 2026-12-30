@@ -1398,6 +1398,115 @@ describe("止めている間(pauseSync。サインアウトの間)", () => {
     expect(paused).toBe(true);
   });
 
+  // 待つと、ほかが何枚もの画像を送り終えるまで、サインアウトが終わらない
+  describe("ほかのタブ・Service Worker が送るロックの順番を待っていても、先に取られるのを待たない", () => {
+    const patches = (requests: string[], id: string) =>
+      requests.filter((request) => request === `PATCH /api/app/memos/${id}`);
+
+    it.each([
+      [
+        "受け取りの最中(続きのページがあり、送るのも順番を待っている)",
+        isPull,
+        [],
+        // 受け取った1ページは、止めたときに出す
+        ["x"],
+      ],
+      [
+        "送っている最中(その間に積まれ、受け取りも待っている)",
+        (url: string) => url.endsWith("/a"),
+        ["a"],
+        [],
+      ],
+    ])("%s", async (_, held, stored, shown) => {
+      const response = gate();
+      const { startSync, pauseSync, memos, helpers } = await load();
+      const sent = server(async (url) => {
+        if (held(url)) await response.opened;
+        return answers(204, { memos: [helpers.remoteMemo("x")], memosSeq: 1, more: true })(url);
+      });
+      for (const id of stored) await helpers.saveMemo(helpers.memo(id));
+      startSync();
+      await idle();
+      const other = gate();
+      const otherHeld = navigator.locks.request("meep-send", () => other.opened);
+      browser.dispatch("focus");
+      await helpers.saveMemo(helpers.memo("b"));
+      await idle();
+
+      const paused = pauseSync();
+      response.open();
+      await paused;
+      expect(memos.list.map(({ id }) => id)).toEqual(shown);
+      other.open();
+      await otherHeld;
+      await idle();
+      expect(patches(sent.requests(), "b")).toEqual([]);
+      expect(pulls(sent.requests()).length).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it("ほかのタブを待っている間に止め、何も送らなかったら、送れない知らせを消さない", async () => {
+    silenceErrors();
+    server(answers(500));
+    const { startSync, pauseSync, syncStatus, helpers } = await load();
+    await helpers.saveMemo(helpers.memo("a"));
+    startSync();
+    await idle();
+    expect(syncStatus.heldBy).toBe("failing");
+    const other = gate();
+    const held = navigator.locks.request("meep-send", () => other.opened);
+    await helpers.saveMemo(helpers.memo("b"));
+    await idle();
+    await pauseSync();
+    other.open();
+    await held;
+    await idle();
+    expect(syncStatus.heldBy).toBe("failing");
+  });
+
+  it("画像を送る前に止めたら、前に画像を送れなかった知らせを消さない(その画像を、送り直していないため)", async () => {
+    silenceErrors();
+    const response = gate();
+    server(async (url) => {
+      if (url.endsWith("/b")) await response.opened;
+      return url.includes("/images/") ? 500 : answers()(url);
+    });
+    const { startSync, pauseSync, syncStatus, helpers, imageHelpers } = await load();
+    await imageHelpers.saveImage("i");
+    startSync();
+    await idle();
+    expect(syncStatus.heldBy).toBe("failing");
+    await helpers.saveMemo(helpers.memo("b"));
+    await idle();
+    const paused = pauseSync();
+    response.open();
+    await paused;
+    await idle();
+    expect(syncStatus.heldBy).toBe("failing");
+  });
+
+  it("受け取りの後始末の間に送り始めていたら、後始末が先に終わっても、送り終えるまで待つ", async () => {
+    const [removal, response] = [gate(), gate()];
+    server(async (url) => {
+      if (!isPull(url)) await response.opened;
+      return answers()(url);
+    });
+    const { startSync, pauseSync, memos, helpers } = await load();
+    vi.spyOn(memos, "finishRemoval").mockReturnValueOnce(removal.opened);
+    startSync();
+    await idle();
+    await helpers.saveMemo(helpers.memo("a"));
+    await idle();
+    let paused = false;
+    void pauseSync().then(() => (paused = true));
+    removal.open();
+    await idle();
+    expect(paused).toBe(false);
+    response.open();
+    await idle();
+    expect(paused).toBe(true);
+  });
+
   it("止めている間は一定間隔の受け取りを手放し、再開(resumeSync)すると、表にあれば受け持ち直す", async () => {
     const sent = server(answers());
     const { startSync, pauseSync, resumeSync, PULL_INTERVAL_MS } = await load();
