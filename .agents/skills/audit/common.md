@@ -38,6 +38,8 @@ One of these, produced by you:
 
 For that, you may use the scripts of any viewpoint. Its SKILL.md, in `audit-<viewpoint>/` next to this folder, says how to run them, and the bounds it sets hold while you do. For example, `rehearse.ts` of [audit-operations](../audit-operations/SKILL.md#the-scripts) tries a deploy or an update without an account.
 
+Say also how often the problem occurs and what it does then, so that the maintainer can decide whether a fix is [worth the code](../../../docs/CODE.md#worth-the-code) before anyone starts on it.
+
 "Could", "might" and "consider" without one of them is not a finding. If you suspect something and can't show it, try once more in another way, then list it as unproven.
 
 `docs/` wins over an outside reference: what follows `docs/` is no finding, unless you show harm that the reason there doesn't weigh. Security is the exception: report the difference, and quote the reason given.
@@ -89,7 +91,7 @@ For each finding, most severe first:
 
 - Item: <number>
 - Place: <file:line, every place>
-- Harm: <who is hurt, how, and when>
+- Harm: <who is hurt, how, when, and how often>
 - Evidence: <what you ran and what came out, or the lines>
 - Severity: <high, medium or low, and why>
 - Private: <yes, no or in doubt, and why>
@@ -101,7 +103,7 @@ Then these, each under a heading of its name (`## Items`):
 - **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
-- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, and for whom>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
+- **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, for whom, and how often>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 
 When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.

@@ -23,6 +23,7 @@ And for each test:
 
 Apply each item to the changed code, including code and commands in documents, and to the code right around it:
 
+- Worth: the change is [worth the code that stays](CODE.md#worth-the-code). One that does too much is a finding, which names the smaller way, be it leaving the problem as it is, and what that leaves out.
 - File boundaries: each file holds one concern, and code sits in the file its concern belongs to. To tell concerns apart, group the functions by what they are there for, each group with its state:
   - Groups that write the same state, have to agree on what it means, or keep an order between them (send first, then receive) are one concern. Of stored data, the state is the rows or keys, not the whole store.
   - These don't make groups one: a call or a question to the other (drop this draft, is the connection closed), what both only go through (a connection, a lock, a write helper, a type), or a rule that makes the file the only place for something.

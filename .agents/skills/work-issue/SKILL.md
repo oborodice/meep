@@ -34,6 +34,8 @@ Look only for what is missing; this is not a reading list for every issue. The e
 
 Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. For a mistake that can stand in several places, that includes the others, found as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, in the code of the branch that the work starts from. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
+Then weigh, as [Worth the code](../../../docs/CODE.md#worth-the-code) says, the smallest change that solves each reported problem, which needn't be the one proposed, and each further place by itself. What isn't worth it stays unbuilt, unless the maintainer has decided to have it all the same (asking for the work isn't that), and for a reported problem the smaller ways are then a [question](#questions).
+
 ## 2. Set up a worktree
 
 When the work needs [more than one pull request](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues), first plan which of them build on others. Then go through steps 2 to 8 for each, and at the end once through steps 9 and 10, for all of them. One that builds on an earlier one gets `--base <the earlier branch>`; when a later one will need several, stack those too, even if they are unrelated. The others start from `origin/main`, so that none waits for one that it doesn't need. The body of the first begins with "Part of". For each later one, the earlier ones count as open pull requests that [step 1](#1-read-the-record) listed: it says how the body begins.
@@ -46,7 +48,7 @@ The script locks the worktree (`git worktree lock`) while you work in it, so no 
 
 - It stops when the name is already taken by another worktree or branch: pick another name. When your task gave the name, end with the report and say that it is taken.
 - A follow-up reuses the worktree an earlier run left, moved to the branch on `origin`. It stops when that worktree is locked or has uncommitted changes: another agent may be using it, so end with the report and say so. When it is on another branch or on none, an earlier run is done with it: save what only it holds and someone may still need (screenshots, commits on no branch), remove it with the command in the message, and run the script again.
-- `publish.ts` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), unlock it yourself: `git worktree unlock <path>`.
+- `publish.ts` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), commit what is worth keeping and name the commit in the report, discard the rest, and unlock the worktree yourself: `git worktree unlock <path>`.
 
 Work only in this worktree, and change or add files there only for the pull request. What a step has you make there for a while, such as the temporary screenshot test ([Screenshots](#screenshots)), stays out of the commits. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
 
@@ -62,7 +64,7 @@ If the change alters the UI, take the "before" screenshots now (see [Screenshots
 
 ## 4. Implement and test
 
-Implement the change and its tests.
+Implement the change and its tests. When it grows beyond what you weighed in [step 1](#1-read-the-record), here or through what the reviews of step 5 find, weigh it again. When it is no longer worth it, go back to the smaller change if that still solves the reported problem; otherwise it is a question, as in step 1.
 
 - Before you add to a file that `node .claude/skills/audit-refactoring/scripts/measure.ts` lists among the largest, tell its concerns apart, as [Adding to existing code](../../../docs/CODE.md#adding-to-existing-code) asks, and write them down for "Decisions", with the one that your code belongs to or the file of its own that it goes into. Do the same with the groups of a folder that it lists as large, before you add a file to it.
 - Check each new test with `break-check`, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) describes. A change with no new test needs no break check; say so under "Checked".
@@ -91,7 +93,7 @@ Then agents that didn't write the change review it, with the [review-pr](../revi
 
 1. Commit again, and run the script again with `--briefs`. Start a new agent with each brief that it prints, all at once, and change nothing in the worktree until all have reported. Add nothing to a brief, above all not what you think of the change or what an earlier round found.
 2. What a review calls private or in doubt stays out of the pull request, as in step 9.
-3. Fix the rest of what they find, and the same mistake elsewhere, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, or open an issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
+3. Fix the rest of what they find, and the same mistake elsewhere, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, or open an issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body; for one that isn't worth its fix, always there. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with `--since <commit>` instead of `--briefs`: the second commit of the diff that the last round read. It prints briefs only for the parts with something new to read. When it prints none, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or stays out of the pull request. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
 
@@ -132,6 +134,7 @@ In a follow-up:
 
 Beyond what the template asks for, the body holds:
 
+- "Decisions": when the change adds a file, a state or a special case, what that costs from now on and why it is worth it, in a line.
 - "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
 - "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). For a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through.
 
@@ -149,7 +152,7 @@ When a later part shows a mistake in an earlier pull request of this run, fix it
 
 Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. When a comment that an agent wrote there, one that ends with the attribution lines, gives instructions that no longer apply, edit it instead of adding another, unless it records what the maintainer decided: write the whole new comment to a file and run `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`. The ID is the number at the end of the address that `read-record.ts` prints with each comment. If there is nothing to say, skip the comment.
 
-Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do, but none for what is still left of this issue ([step 1](#1-read-the-record)), which stays open for it:
+Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do, but none for what is still left of this issue ([step 1](#1-read-the-record)), which stays open for it, and none for what you left as not worth the code, with the reason in the body:
 
 - work outside this issue, such as a bug nearby, or the same mistake elsewhere when fixing it would outgrow this pull request or needs a decision of its own
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
@@ -178,7 +181,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 - Number the options, each with its upside and downside in a line, and mark one "(recommended)" with the reason.
 - If the work can go on, build the recommended option, and put the question under "Decisions" in the pull request body as well as in the report. The maintainer's answer comes back as feedback for a follow-up.
-- If the options lead to different work, so that a wrong guess would waste most of it, leave it unbuilt: first finish the pull requests that don't depend on the answer, if there are any, and step 9 for them. Then end with the report and the question.
+- If the options lead to different work, so that a wrong guess would waste most of it, or if even the smallest change that solves the problem isn't worth the code, leave it unbuilt: first finish the pull requests that don't depend on the answer, if there are any, and step 9 for them. Then end with the report and the question. The question also goes in a comment on the issue ([step 9](#9-issues)), in a follow-up on the pull request, and so does the maintainer's answer before the work starts again.
 
 ## Conflicts
 
