@@ -69,7 +69,7 @@ export default { name: "My Notes" } satisfies Partial<AppConfig>;
 ```
 
 - Set `resourceName` before the first deploy. Changing it later creates a new Worker, D1 database and R2 bucket; existing data is not moved.
-- Choose a `resourceName` that nothing else on your Cloudflare account uses, and look in its dashboard before the first deploy: the deploy takes over any Worker, D1 database or R2 bucket that already has one of these names. In such a bucket, Meep then deletes the files under `images/` that no memo uses, once they are 7 days old.
+- Choose a `resourceName` that nothing else on your Cloudflare account uses, and look in its dashboard before the first deploy: the deploy takes over any Worker, D1 database or R2 bucket that already has one of these names. In such a bucket, Meep then deletes the files under `images/` that no memo uses, 7 days after its daily job first finds them.
 - To host more than one Meep on the same Cloudflare account, give each a different `resourceName`. They share the account's [requests of the day](#requirements).
 - The other settings are read when the app is built, so run `npm run deploy` again after changing them.
 
