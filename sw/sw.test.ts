@@ -1,10 +1,11 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addPlugins } from "workbox-precaching";
 import { registerRoute, type NavigationRoute } from "workbox-routing";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
 import { reopenAfterYielding } from "#shared/db";
-import { SYNC_TAG, sendAll } from "#shared/send";
+import { SEND_LEFT, SYNC_TAG, sendAll } from "#shared/send";
+import { sendLeft } from "./send-left";
 
 // キャッシュの準備(workbox)は、本物の Service Worker でないと動かないため、何もしないものに置き換える。
 // 画面を開くリクエストのうち、どれにキャッシュした画面を返すか(NavigationRoute)は、本物で確かめる(登録だけ置き換える)
@@ -23,7 +24,13 @@ vi.mock("workbox-routing", async (importOriginal) => ({
 }));
 // 送信待ちを送る処理は、テストごとに結果を決める(送る中身は shared/send の結合テストで確かめている)。
 // 本物の shared/send は、読み込むだけで端末の保存(IndexedDB)を開くため、合図の名前ごと置き換える
-vi.mock("#shared/send", () => ({ SYNC_TAG: "outbox", sendAll: vi.fn() }));
+vi.mock("#shared/send", () => ({
+  SEND_LEFT: "send-left",
+  SYNC_TAG: "outbox",
+  sendAll: vi.fn(),
+}));
+// 残したものを送る中身は、send-left.test.ts で確かめている
+vi.mock("./send-left", () => ({ sendLeft: vi.fn() }));
 // 端末の保存も同じく、読み込むだけで開くため置き換える(開き直す動きは shared/db/connection.ts の結合テストで確かめている)
 vi.mock("#shared/db", () => ({ reopenAfterYielding: vi.fn() }));
 
@@ -32,7 +39,7 @@ type SyncNotice = Pick<SyncEvent, "tag" | "waitUntil">;
 
 // ブラウザに起こされた(sync の知らせが来た)ときの処理と、画面から知らせが来たときの処理。Service Worker を読み込んだときに取り出す
 let syncListener: (event: SyncNotice) => void;
-let messageListener: (event: Pick<ExtendableMessageEvent, "data">) => void;
+let messageListener: (event: Pick<ExtendableMessageEvent, "data" | "waitUntil">) => void;
 // 動き出した(activate の知らせが来た)ときの処理
 let activateListener: (event: Pick<ExtendableEvent, "waitUntil">) => void;
 // 取ってきた返事を、キャッシュするか決める処理(Workbox に渡したもの)
@@ -230,18 +237,34 @@ describe("動き出したとき(activate)", () => {
 });
 
 describe("画面から知らせが来たとき(message)", () => {
+  // 知らせを届け、ブラウザに渡した処理(waitUntil)を返す
+  function message(data: unknown): unknown {
+    let waited: unknown;
+    messageListener({ data, waitUntil: (promise) => (waited = promise) });
+    return waited;
+  }
+
   // 交代するときは self を使うため、テストごとに置き直す(読み込んだときの置き換えは、最初のテストの後に戻されている)
   beforeEach(() => {
     vi.stubGlobal("self", { skipWaiting });
   });
 
   it("交代を頼まれたら、待たずに交代する", () => {
-    messageListener({ data: SKIP_WAITING });
+    message(SKIP_WAITING);
     expect(skipWaiting).toHaveBeenCalledOnce();
   });
 
-  it("ほかの知らせなら、交代しない", () => {
-    messageListener({ data: "other" });
+  it("画面がなくなるときに頼まれたら、残したものを送り、終わるまでブラウザに待ってもらう", () => {
+    const sending = Promise.resolve();
+    vi.mocked(sendLeft).mockReturnValue(sending);
+    onTestFinished(() => void vi.mocked(sendLeft).mockReset());
+    expect(message(SEND_LEFT)).toBe(sending);
     expect(skipWaiting).not.toHaveBeenCalled();
+  });
+
+  it("ほかの知らせなら、何もしない", () => {
+    message("other");
+    expect(skipWaiting).not.toHaveBeenCalled();
+    expect(sendLeft).not.toHaveBeenCalled();
   });
 });

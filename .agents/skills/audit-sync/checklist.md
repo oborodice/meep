@@ -16,7 +16,7 @@ The table crosses what a person does with what goes wrong. Each cell names the i
 
 ## Not sent
 
-Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/api.ts`, `src/lib/sync/sync.ts`, `sw/sw.ts`.
+Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/api.ts`, `src/lib/sync/{sync,after-closing}.ts`, `sw/`.
 
 - **N1**: Everything works offline as it does online, and is still there after a reload. Do each operation offline, reload, go online: it arrives once, with every field. Look for anything that asks the server first.
 - **N2**: Several operations on one thing before any of them is sent end as the last one: write, edit, trash; write, then delete; attach, then remove; add a category, write in it, delete it. Nothing is sent for what was undone, and nothing that was sent stays behind.
@@ -43,18 +43,18 @@ The answer lost, the same change from two places, or a request that arrives afte
 
 ## Closed halfway
 
-A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is locked. `src/lib/memos/memos.svelte.ts`, `src/lib/memos/undo-offer/removed-images.svelte.ts`, `src/lib/memos/drafts.svelte.ts`, `src/lib/storage/`, `src/lib/auth/sign-out.ts`.
+A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is locked. `src/lib/memos/memos.svelte.ts`, `src/lib/memos/undo-offer/removed-images.svelte.ts`, `src/lib/memos/drafts.svelte.ts`, `src/lib/storage/`, `shared/take-up-just-typed.ts`, `src/lib/sync/after-closing.ts`, `sw/send-left.ts`, `src/lib/auth/sign-out.ts`.
 
 - **H1**: For each place where a person types (the composer, a card, a category's name), say how much is lost at most when the tab is closed, reloaded, put in the background and dropped there, or crashes. Text and images in the composer count too: they are saved with every change, but a write waits while received memos are being stored. Don't take it for granted that a write begun as the page goes is finished: [`leave-while-typing.ts`](trying-out.md#leaving-while-typing) tries it. Compare with which events [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) promises.
 - **H2**: What belongs together is written together: the thing and its place in the outbox, a memo and its images, a category and the memos in it. Find every operation that takes more than one write, stop between them, and say what is left.
 - **H3**: The same between the device and the server: sent but not taken off the outbox, received but not stored, and every step of signing in and out.
 - **H4**: An image that is being made smaller or saved when the page goes: afterwards the memo has it, or visibly doesn't. No memo points to an image that is nowhere, and no image stays that neither a memo nor a half-written memo has.
-- **H5**: What is waiting when the last tab closes is sent by the Service Worker where the browser can wake it, and at the next start elsewhere.
+- **H5**: What is waiting when the last tab closes, text typed right before included, is sent by the Service Worker at once. When the tab closed offline or while sending failed, the outbox is sent later where the browser has Background Sync, and at the next start elsewhere. These wait for the next start: a memo left empty, unless the page still managed to queue its deletion; an image removed right before closing; and what first fails to send after the tab has closed.
 - **H6**: A tab that is frozen, or put aside for the back button, holds its locks and its connection to the storage. For each lock and connection, say who then waits and for how long: another tab's sending and receiving, signing out, an update. When the tab runs on, it shows the present state and writes nothing old.
 
 ## Another tab
 
-Two tabs of one device share the storage, the locks and the sign-in, but each has its own lists. `src/lib/sync/other-tabs.ts`, `src/lib/storage/{edit,card,shared}-locks.ts`, `src/lib/auth/session.svelte.ts`.
+Two tabs of one device share the storage, the locks and the sign-in, but each has its own lists. `src/lib/sync/other-tabs.ts`, `shared/change-notice.ts`, `sw/send-left.ts`, `src/lib/storage/{edit,card,shared}-locks.ts`, `src/lib/auth/session.svelte.ts`.
 
 - **T1**: Each operation in one tab shows in the other without a reload, and so does what the other one received: text, images, the trash, categories, the marks and notices about sending.
 - **T2**: Both tabs change the same memo or category within the time before saving. Different fields both stay. For the same field the last one wins in both tabs and in the storage, and text that someone is typing isn't replaced under the cursor.
@@ -92,7 +92,7 @@ After a release, open tabs and the Service Worker are still the old one. `shared
 
 ## Storage
 
-Full, blocked, cleared by the browser, or closed under the app. `shared/db/`, `src/lib/storage/`, `src/lib/sync/sync-status.svelte.ts`.
+Full, blocked, cleared by the browser, or closed under the app. `shared/db/`, `shared/take-up-just-typed.ts`, `sw/send-left.ts`, `src/lib/storage/`, `src/lib/sync/sync-status.svelte.ts`.
 
 - **S1**: For each kind of write (a memo, a deletion, a category, an image, received changes, the note that sending has started), when it fails: the person is told, what they wrote stays on the screen, and it is written once there is room.
 - **S2**: While writes fail, the rest goes on: reading, sending what is queued, other tabs. A failed write is never announced to other tabs or counted as saved.

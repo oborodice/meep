@@ -39,7 +39,7 @@ Chromium on a computer doesn't show how a phone stops an app, or what Safari and
 
 1. **Leaving while typing** (H1): on an iPhone, edit a memo and at once lock the phone; again, and switch to another app; again, and swipe the app away. Open it each time: is the text there, and on the other device?
 2. **Leaving while sending** (H4, H6, N7): on a slow mobile connection, attach three photos and lock the phone at once. Unlock it a few minutes later: are the photos on the other device, and does the notice go?
-3. **Sending after closing** (H5): in airplane mode, write a memo and close the app, then go online without opening it. On Android the memo should reach the other device; on an iPhone it should when the app is opened again.
+3. **Sending after closing** (H5): online, type in a memo and close the app at once: without opening it again, the text should reach the other device. Then in airplane mode, write a memo and close the app, then go online without opening it. On Android the memo should reach the other device; on an iPhone it should when the app is opened again.
 4. **Changing networks** (N6): write while going from Wi-Fi to mobile data, and on a Wi-Fi without internet access.
 5. **Updating** (V5): with the app open and a memo unsent, deploy a new build, then press 「更新する」 on the phone.
 6. **Storage that Safari clears** (S6): sign in with Safari on a Mac or an iPhone without installing the app, leave the site for more than a week while using the browser for others, then open it: does it ask to sign in or bring everything back?
