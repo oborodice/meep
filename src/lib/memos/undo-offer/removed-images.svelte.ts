@@ -1,4 +1,5 @@
 import type { Memo } from "#shared/memo";
+import { UndoOffer } from "./undo-offer.svelte";
 
 // あるメモから外した画像(ids。外した順)
 export type RemovedFrom = { readonly memoId: string; readonly ids: readonly string[] };
@@ -15,15 +16,11 @@ export class RemovedImages {
   // 隠している画像の ID(外した順)
   #ids = $state.raw<readonly string[]>([]);
   // そのうち、取り消しを出しているもの(前に外して、もう元に戻せないものは入らない)
-  #offered = $state.raw<readonly string[]>([]);
-  #timer: ReturnType<typeof setTimeout> | undefined;
-  #undoMs: number;
-  #onexpire: () => void;
+  #offer: UndoOffer<readonly string[]>;
 
-  // undoMs: 取り消しを出す時間。onexpire: その時間が過ぎたとき
-  constructor(undoMs: number, onexpire: () => void) {
-    this.#undoMs = undoMs;
-    this.#onexpire = onexpire;
+  // onexpire: 取り消しを出す時間が過ぎたとき
+  constructor(onexpire: () => void) {
+    this.#offer = new UndoOffer(onexpire);
   }
 
   // どのメモの画像か(なければ null)
@@ -33,7 +30,7 @@ export class RemovedImages {
 
   // 取り消しを出している間の、外した画像の ID(出していなければ空)
   get offered(): readonly string[] {
-    return this.#offered;
+    return this.#offer.offered ?? [];
   }
 
   // 隠している画像の ID。隠すものが変わるたびに、別の配列になる(待つ前と同じものを隠しているかを、比べて確かめられるように)
@@ -44,7 +41,7 @@ export class RemovedImages {
   // もう元に戻せない画像を除いた、メモの画像
   restorable(memo: Memo): Memo["images"] {
     if (memo.id !== this.#memoId) return memo.images;
-    return memo.images.filter(({ id }) => !this.#ids.includes(id) || this.#offered.includes(id));
+    return memo.images.filter(({ id }) => !this.#ids.includes(id) || this.offered.includes(id));
   }
 
   // 画面に出すメモ(外した画像を除いたもの)
@@ -56,10 +53,9 @@ export class RemovedImages {
   add(memoId: string, imageId: string): void {
     const same = this.#memoId === memoId;
     this.#ids = [...(same ? this.#ids : []), imageId];
-    this.#offered = [...(same ? this.#offered : []), imageId];
+    this.#offer.show([...(same ? this.offered : []), imageId]);
     this.#memoId = memoId;
     writeNote({ memoId, ids: this.#ids });
-    this.release();
   }
 
   // メモ(memo)にもうない画像を忘れる
@@ -72,14 +68,14 @@ export class RemovedImages {
     // 変わらないなら、そのままにする(知らせを出し直さないように)
     if (hidden.length === this.#ids.length) return;
     this.#ids = hidden;
-    this.#offered = left(this.#offered);
-    // 知らせを出し直すため、時間も数え直す(マウスを乗せて止めていたまま、離れた知らせが来ないことがある)
-    this.release();
+    const offered = left(this.offered);
+    if (offered.length > 0) this.#offer.show(offered);
+    else this.endOffer();
   }
 
   // 取り消しを出している画像を元に戻す
   undo(): void {
-    const left = this.#ids.filter((id) => !this.#offered.includes(id));
+    const left = this.#ids.filter((id) => !this.offered.includes(id));
     if (this.#memoId === null || left.length === 0) return this.clear();
     this.endOffer();
     this.#ids = left;
@@ -95,8 +91,7 @@ export class RemovedImages {
 
   // 取り消しを出し終える。隠したままにする
   endOffer(): void {
-    clearTimeout(this.#timer);
-    this.#offered = [];
+    this.#offer.end();
   }
 
   // 隠すのをやめる。控えは残す(本当に外すときは、呼ぶ側がメモから外し、端末に書き終えたら dropNote を呼ぶ)
@@ -122,19 +117,12 @@ export class RemovedImages {
     this.#ids = ids;
   }
 
-  // 取り消しを、消えるまでの時間を止めて出したままにする
+  // 取り消しが消えるまでの時間を止める・数え直す(UndoOffer)
   hold(): void {
-    clearTimeout(this.#timer);
+    this.#offer.hold();
   }
-
-  // 止めていた時間を、初めから数え直す
   release(): void {
-    clearTimeout(this.#timer);
-    if (this.#offered.length === 0) return;
-    this.#timer = setTimeout(() => {
-      this.#offered = [];
-      this.#onexpire();
-    }, this.#undoMs);
+    this.#offer.release();
   }
 }
 
