@@ -30,7 +30,7 @@ import { images } from "../test/images";
 import { memoImage } from "../test/memo";
 import { silenceErrors } from "../test/console";
 
-// 画面がなくなる直前に残し(keepUnsaved)、次に開いたときに重ねる(takeUpUnsaved)
+// 画面がなくなる直前に残し(keepUnsaved)、画面がなくなった後か、次に開いたときに重ねる(takeUpUnsaved)
 describe("保存し終えたと分かっていない文字", () => {
   const keepBody = (text = "打った本文", updatedAt = 10) =>
     keepUnsaved({ store: "memos", id: "a", text, updatedAt });

@@ -90,7 +90,7 @@ The device token: `worker/app/auth.ts`, the `devices` table, `src/lib/auth/`.
 - **14.3.3**: The device keeps memos and images unencrypted, which the app needs offline. Nothing else sensitive is there: no passphrase, no token that a script can read.
 - **3.5.5**: What arrives through `postMessage` or a `BroadcastChannel` is checked, and the worst it can do is harmless.
 - **M3** (PWA, the Service Worker): Its caches hold only the app's own files from the build: no answer from `/api/`, and no page or script that something else put there.
-- **M4** (PWA, several tabs): After one tab signs out, no other tab, waiting request or Background Sync writes the memos back or sends what was queued.
+- **M4** (PWA, several tabs): After one tab signs out, no other tab, waiting request or Service Worker (woken by Background Sync, or by a tab that closes) writes the memos back or sends what was queued.
 - **M5** (PWA, a lost device): What someone holding the device sees after the token was removed or ran out, online and offline, is what INSTALL.md says.
 - **M6** (PWA, updates): A release with a security fix reaches devices that have the app installed: how long can an old version go on, and does the owner learn that there is a new one?
 

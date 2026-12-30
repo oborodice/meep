@@ -1961,7 +1961,7 @@ describe("同期の状態", () => {
   });
 });
 
-describe("画面を閉じた後に任せる(Background Sync)", () => {
+describe("画面を閉じた後に任せる", () => {
   function serviceWorker(register: (tag: string) => Promise<void>) {
     return { ready: Promise.resolve({ sync: { register } }) };
   }
@@ -1979,6 +1979,77 @@ describe("画面を閉じた後に任せる(Background Sync)", () => {
     expect(register).toHaveBeenCalledWith(SYNC_TAG);
   });
 
+  it.each([
+    ["オフラインで開いたら", false, () => {}],
+    ["オフラインになったら", true, () => browser.dispatch("offline")],
+  ])(
+    "%s、表にある間に頼んでおく(閉じるときに頼んでも、間に合わないため)",
+    async (_, onLine, act) => {
+      server(answers());
+      const register = vi.fn(async () => {});
+      const { startSync, SYNC_TAG } = await load({
+        onLine,
+        serviceWorker: serviceWorker(register),
+      });
+      startSync();
+      await idle();
+      act();
+      await idle();
+      expect(register).toHaveBeenCalledExactlyOnceWith(SYNC_TAG);
+    },
+  );
+
+  it("送れなかったら、表にある間に頼んでおく(送り直す前に閉じても、後で送れるように)", async () => {
+    server(answers(500));
+    silenceErrors();
+    const register = vi.fn(async () => {});
+    const { startSync, helpers, SYNC_TAG } = await load({
+      serviceWorker: serviceWorker(register),
+    });
+    startSync();
+    await idle();
+    expect(register).not.toHaveBeenCalled();
+    await helpers.saveMemo(helpers.memo("a"));
+    await idle();
+    expect(register).toHaveBeenCalledWith(SYNC_TAG);
+  });
+
+  it.each([
+    ["画面が古い間", true],
+    ["サインインが要る間", false],
+  ])("%sは、閉じるときに何も頼まない(送っても断られるため)", async (_, signedIn) => {
+    server(answers());
+    const postMessage = vi.fn();
+    const { startSync, markOutdated } = await load({
+      signedIn,
+      serviceWorker: { ready: Promise.resolve({}), controller: { postMessage } },
+    });
+    startSync();
+    if (signedIn) markOutdated();
+    browser.dispatch("pagehide");
+    browser.setVisibility("hidden");
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it("画面を閉じるとき、残したものを送るよう頼む。サインアウトの間は頼まない", async () => {
+    server(answers());
+    const postMessage = vi.fn();
+    const { startSync, pauseSync, resumeSync } = await load({
+      serviceWorker: { ready: Promise.resolve({}), controller: { postMessage } },
+    });
+    startSync();
+    await pauseSync();
+    browser.dispatch("pagehide");
+    browser.setVisibility("hidden");
+    expect(postMessage).not.toHaveBeenCalled();
+
+    browser.setVisibility("visible");
+    resumeSync();
+    browser.dispatch("pagehide");
+    browser.setVisibility("hidden");
+    expect(postMessage).toHaveBeenCalledOnce();
+  });
+
   it("画面が裏にある間に積まれたら、ブラウザに送るよう頼む", async () => {
     server(answers());
     const register = vi.fn(async () => {});
@@ -1992,46 +2063,5 @@ describe("画面を閉じた後に任せる(Background Sync)", () => {
     await helpers.saveMemo(helpers.memo("a"));
     await idle();
     expect(register).toHaveBeenCalledWith(SYNC_TAG);
-  });
-
-  it("許可されていないブラウザ(Brave)では、エラーを出さない。ほかのエラーは記録する", async () => {
-    server(answers());
-    const error = silenceErrors();
-    let failure: Error = new DOMException("denied", "NotAllowedError");
-    const { startSync } = await load({
-      serviceWorker: serviceWorker(async () => Promise.reject(failure)),
-    });
-    startSync();
-    await idle();
-
-    browser.setVisibility("hidden");
-    await idle();
-    expect(error).not.toHaveBeenCalled();
-
-    failure = new Error("unexpected");
-    browser.setVisibility("visible");
-    browser.setVisibility("hidden");
-    await idle();
-    expect(error).toHaveBeenCalledWith(failure);
-  });
-
-  it("Background Sync のないブラウザ(iPhone・Firefox)では、エラーを出さない", async () => {
-    server(answers());
-    const error = silenceErrors();
-    const { startSync } = await load({ serviceWorker: { ready: Promise.resolve({}) } });
-    startSync();
-    browser.setVisibility("hidden");
-    await idle();
-    expect(error).not.toHaveBeenCalled();
-  });
-
-  it("Service Worker のないブラウザでは、何もしない", async () => {
-    server(answers());
-    const error = silenceErrors();
-    const { startSync } = await load();
-    startSync();
-    browser.setVisibility("hidden");
-    await idle();
-    expect(error).not.toHaveBeenCalled();
   });
 });

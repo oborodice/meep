@@ -28,7 +28,8 @@ import { RemovedImages, type RemovedFrom } from "./undo-offer/removed-images.sve
 import { UndoOffer } from "./undo-offer/undo-offer.svelte";
 import { setEditing, setWriteFailed, waitForEditsInAllTabs } from "../storage/edit-locks";
 import { cancelRetry, RETRY_DELAY_MS, writeWithRetry } from "../storage/retry-write";
-import { takeUpJustTyped } from "../storage/take-up-just-typed";
+import { CHANGE_CHANNELS } from "#shared/change-notice";
+import { takeUpJustTyped } from "#shared/take-up-just-typed";
 
 // 編集は入力のたびに保存せず、手が止まるまで間を置いてまとめて保存する
 export const SAVE_DELAY_MS = PAUSE_MS;
@@ -93,7 +94,7 @@ const trashOffer = new UndoOffer<{ memoId: string; takesFocus: boolean }>();
 let unshown: string[] = [];
 
 // ほかのタブとの知らせ(other-tabs.ts)
-const otherTabs = connectOtherTabs<Memo>("meep-memos", getMemosByIds, (changes) => {
+const otherTabs = connectOtherTabs<Memo>(CHANGE_CHANNELS.memos, getMemosByIds, (changes) => {
   memos.applyOutsideChanges(changes);
   void checkReceived();
 });
@@ -435,7 +436,7 @@ function saveAllPending(): void {
 // 空にしたメモは、空にしたことだけを残し、保存は待たせておく。閉じるときは、この後でカードが消し始め(deleteForever)、
 // 保存を始めた後では、消すと決めたことを残す書き込みが間に合わないため。
 // 外した画像は、控えだけを残し、次に開いて、サーバの変更を受け取った後に外す。
-// ここで外すと、送るのは、たいてい次に開いたときになり、その間にほかの端末で付いた画像を、古い並びで消すため(画像の並びは、丸ごと送る)
+// ここで外すと、オフラインで閉じたときに、送るのがずっと後になり、その間にほかの端末で付いた画像を、古い並びで消すため(画像の並びは、丸ごと送る)
 function leavePage(): void {
   removed.endOffer();
   removalWaits = removed.memoId !== null;

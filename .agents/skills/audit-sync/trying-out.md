@@ -63,7 +63,7 @@ The functions are in `sync-failures.ts`; those that begin with `failures.` are i
 
 With `runBeforeUnload`, wait for the tab's `close` event, since the call returns before the tab is gone.
 
-In the headless shell, the app logs `Background Sync is disabled` when a tab goes to the background: that comes from the shell, not from the app.
+In the headless shell, the app logs `Background Sync is disabled` when a tab goes to the background or offline, opens offline, or can't send: that comes from the shell, not from the app.
 
 ## Leaving while typing
 

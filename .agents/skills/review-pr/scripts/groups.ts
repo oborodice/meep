@@ -519,7 +519,7 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
   },
   sync: {
     "Not sent": [
-      { paths: ["shared/{send,api}.ts", "src/lib/sync/sync.ts"] },
+      { paths: ["shared/{send,api}.ts", "src/lib/sync/{sync,after-closing}.ts"] },
       { paths: ["sw/**/*.ts"], items: ["N1", "N4", "N6", "N7"] },
       { paths: ["src/lib/sync/send-lock.ts"], items: ["N6", "N7"] },
       { paths: ["worker/{validate,synced}.ts", "worker/app/**/*.ts"], items: ["N5"] },
@@ -542,6 +542,9 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
           ...STORES,
           DEVICE_DATA,
           "src/lib/storage/**/*.ts",
+          "shared/take-up-just-typed.ts",
+          "src/lib/sync/after-closing.ts",
+          "sw/send-left.ts",
           "src/lib/auth/sign-out.ts",
           "src/lib/images/attach/attachments.svelte.ts",
         ],
@@ -555,6 +558,8 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         paths: [
           ...STORES,
           "src/lib/sync/other-tabs.ts",
+          "shared/change-notice.ts",
+          "sw/send-left.ts",
           "src/lib/storage/{edit,card,shared}-locks.ts",
           "src/lib/auth/{session.svelte,sign-out}.ts",
         ],
@@ -582,7 +587,10 @@ export const GROUPS: Record<string, Record<string, Trigger[]>> = {
         ],
       },
     ],
-    Storage: [{ paths: [DEVICE_DATA, "src/lib/storage/**/*"] }],
+    Storage: [
+      { paths: [DEVICE_DATA, "shared/take-up-just-typed.ts", "src/lib/storage/**/*"] },
+      { paths: ["sw/send-left.ts"], items: ["S1"] },
+    ],
     "What the person is told, and the end": [
       {
         paths: [

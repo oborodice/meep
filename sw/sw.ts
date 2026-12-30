@@ -1,5 +1,5 @@
 // Service Worker。アプリ本体を端末にキャッシュし、オフラインでも開けるようにする。
-// 画面を閉じた後も、つながったら送信待ちを送る(Background Sync)
+// 画面を閉じた後も、残した文字と送信待ちを送る(オフラインで閉じたら、つながったときに。Background Sync)
 import {
   addPlugins,
   cleanupOutdatedCaches,
@@ -11,7 +11,8 @@ import { NavigationRoute, registerRoute } from "workbox-routing";
 import { waitsForUser } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
 import { reopenAfterYielding } from "#shared/db";
-import { SYNC_TAG, sendAll } from "#shared/send";
+import { SEND_LEFT, SYNC_TAG, sendAll } from "#shared/send";
+import { sendLeft } from "./send-left";
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: PrecacheEntry[] };
 
@@ -61,7 +62,7 @@ registerRoute(
 // 端末で初めて開いた画面でも、読み込み直さずに、オフラインで画像を付けられるように(作るライブラリをキャッシュから返す)
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-// ブラウザに起こされたら、送信待ちを送る(頼むのは画面の src/lib/sync/sync.ts)。
+// ブラウザに起こされたら、送信待ちを送る(頼むのは画面の src/lib/sync/after-closing.ts)。
 // 失敗したら(500等・400 以外の 4xx・通信の失敗)、ブラウザが間を空けて何度か起こし直す。
 // サインインが要るとき(401)・画面が古いとき(409)は、起こし直しても送れないため、失敗にしない
 // (送信待ちは残り、サインインした後・新しい版にした後に画面が送る)
@@ -74,8 +75,11 @@ self.addEventListener("sync", (event) => {
   );
 });
 
+// 画面からの知らせ。
 // 新しい版は、入れた後も、古い版の画面が全て閉じるまで待つ(ブラウザの決まり)。
-// 画面の更新ボタン(src/lib/sync/update.ts)に頼まれたら、待たずに交代する。交代した後、頼んだ画面は読み込み直す
+// 画面の更新ボタン(src/lib/sync/update.ts)に頼まれたら、待たずに交代する。交代した後、頼んだ画面は読み込み直す。
+// 画面がなくなるときに頼まれたら、残したものを送る(src/lib/sync/after-closing.ts)
 self.addEventListener("message", (event) => {
   if (event.data === SKIP_WAITING) void self.skipWaiting();
+  if (event.data === SEND_LEFT) event.waitUntil(sendLeft());
 });

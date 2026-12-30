@@ -131,6 +131,13 @@ it("前の版の画面と同じ知らせで、Service Worker に交代を頼む"
   expect(SKIP_WAITING).toBe("skip-waiting");
 });
 
+// 更新ボタンを押したタブのほかにも、古い版の画面が残っていて、閉じるときに、新しい版の Service Worker にこれを送る。
+// 変えると、そのときに残した文字が、次にアプリを開くまで送られない
+it("前の版の画面と同じ知らせで、Service Worker に残したものを送るよう頼む", async () => {
+  const { SEND_LEFT } = await import("#shared/send");
+  expect(SEND_LEFT).toBe("send-left");
+});
+
 // 古い版の画面が頼んだものは、更新の後、新しい版の Service Worker に届く。変えると、頼まれた送信をせず、
 // オフラインで書いたメモが、次にアプリを開くまで送られない
 it("前の版と同じ名前で、つながったときの送信を頼む", async () => {

@@ -17,6 +17,9 @@ import { IMAGE_KINDS } from "./image";
 // Background Sync で、画面と Service Worker が同じ頼みごとを指すための名前
 export const SYNC_TAG = "outbox";
 
+// 画面がなくなるときに、残した文字と送信待ちを送るよう、Service Worker に頼む知らせ(src/lib/sync/after-closing.ts から sw/sw.ts へ)
+export const SEND_LEFT = "send-left";
+
 // 送る処理のロック(Web Locks)の名前。タブ・Service Worker のどこから送っても、同じ名前で待ち合わせる
 const SEND_LOCK = "meep-send";
 

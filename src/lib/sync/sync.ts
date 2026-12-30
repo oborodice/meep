@@ -11,10 +11,11 @@ import {
 import { categories } from "../categories/categories.svelte";
 import { LoadedImage } from "../images/loaded-image.svelte";
 import { memos } from "../memos/memos.svelte";
-import { SYNC_TAG, onSendResult, sendQueued } from "#shared/send";
+import { onSendResult, sendQueued } from "#shared/send";
 import { MINUTE_MS, SECOND_MS } from "#shared/time";
 import { session } from "../auth/session.svelte";
 import { onFailedWritesChanged } from "../storage/edit-locks";
+import { sendLeftOnClosing, requestBackgroundSync } from "./after-closing";
 import { inSendLock } from "./send-lock";
 import { syncStatus, type SyncOutcome } from "./sync-status.svelte";
 
@@ -55,7 +56,7 @@ let stopped = false;
 // 受け取るのは、送り終えたとき(送るのを先にし、自分の変更を先にサーバへ入れておく)・ウィンドウを選んだとき・
 // 同期ボタンを押したとき・画面を開いている間の一定間隔(表のタブのうち1つだけ)。画面が裏にある間は受け取りを始めず、通信と電池を使わない
 // (始めた受け取りは、何ページに分かれていても、裏に回っても終わりまで続ける。初めての受け取りの途中でほかのアプリに移っても、戻ったら揃っているように)。
-// 画面が裏に回るときは、送り残しを Service Worker に任せる(画面を閉じても送れるように)。
+// 画面が裏に回るとき・閉じるときは、送り残しを Service Worker に任せる(after-closing.ts)。
 // 端末への保存に失敗したら、知らせを出す(書けなかったメモ・カテゴリを書き直せたら消す。画像は書き直さないため、次に何かを保存できたら消す)。新しい版に端末の保存を譲ったら、画面が古いことにする
 // (その後は保存できないため、書くのを止めて更新を促す。サーバの 409 を待つと、その間に打った内容が消える)
 export function startSync(): void {
@@ -84,6 +85,11 @@ export function startSync(): void {
     else if (document.visibilityState === "visible") retryLater();
   });
   addEventListener("online", () => void requestSend());
+  // オフラインの間に閉じても、つながったら送れるように、先に頼んでおく
+  addEventListener("offline", requestBackgroundSync);
+  if (!navigator.onLine) requestBackgroundSync();
+  // 閉じるときは、保存し終えていない文字も Service Worker に任せる。送れない間・サインアウトの間は任せない
+  sendLeftOnClosing(() => !paused());
   // ウィンドウを選んだときも、PULL_INTERVAL_MS を待たずに受け取る。ほかのアプリに移っていて、ブラウザに戻ってきたときは、
   // タブは見えたままで visibilitychange が起きないため。タブを切り替えて戻ったときは両方起きるが、受け取りが重なるだけで害はない。
   // ウィンドウを選んだまま(ほかのアプリに移らず)スマホで書いて戻ってきたときは、どちらも起きない
@@ -101,21 +107,6 @@ export function startSync(): void {
   void syncStatus.refresh();
   void requestSend();
   updatePolling();
-}
-
-// ブラウザに「つながったら送信待ちを送って」と頼む(Background Sync)。
-// ブラウザは、画面を閉じた後でも、つながったときに Service Worker を起こして送らせる(sw/sw.ts)。
-// 送信待ちが空なら Service Worker は何もしないため、中身を確かめずに頼む。
-// 対応していないブラウザ(iPhone・Firefox)と、Service Worker のない開発サーバでは何もしない(次に開いたときに送る)。
-// 許可されていないブラウザ(Brave は既定で拒否)も、対応していないのと同じ扱いにし、エラーを出さない
-function requestBackgroundSync(): void {
-  if (!("serviceWorker" in navigator)) return;
-  void navigator.serviceWorker.ready
-    .then((registration) => registration.sync?.register(SYNC_TAG))
-    .catch((error: unknown) => {
-      if (!(error instanceof DOMException && error.name === "NotAllowedError"))
-        console.error(error);
-    });
 }
 
 // サインインし直した後・サインアウトをやめた後に呼ぶ。止めていた送信と受け取りを再開する(送った後に受け取る)
@@ -223,6 +214,8 @@ async function runSend(): Promise<boolean> {
     if (askUser(error)) return false;
     console.error(error);
     syncStatus.setFailing(true);
+    // 送り直す前に閉じても、後で送れるように
+    requestBackgroundSync();
     retryLater();
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
     return false;
