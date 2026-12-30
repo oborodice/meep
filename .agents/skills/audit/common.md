@@ -46,7 +46,7 @@ Say also how often the problem occurs and what it does then, so that the maintai
 
 ## What isn't reported
 
-- taste, style, and changes with no harm to name
+- taste and style that no rule in `docs/` settles, and changes with no harm to name
 - features that don't exist, unless an item asks for them
 - an extra guard that no item asks for, when what is there already stops the problem
 - what lies outside your viewpoint: one line at the end of [the report](#the-report), also when the skill for that viewpoint doesn't exist yet
@@ -100,7 +100,7 @@ For each finding, most severe first:
 
 Then these, each under a heading of its name (`## Items`):
 
-- **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed, the items it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
+- **Items**: one line for each, in the checklist's order: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed or only some of the items, those it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
 - **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
 - **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, for whom, and how often>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
