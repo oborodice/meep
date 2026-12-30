@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { APP_API } from "#shared/api";
+import { DAY_MS, SECOND_MS } from "#shared/time";
 import appApi from "./app";
 import type { AppEnv } from "./env";
 import { purgeOrphanImages } from "./image-cleanup";
@@ -12,16 +13,22 @@ import v1 from "./v1";
 
 const app = new Hono<AppEnv>();
 
+// HTTPS で開いたブラウザが、その後も HTTPS だけでつなぐ長さ(秒)。
+// ブラウザは最後に受け取った長さを覚えるため、public/_headers と同じにする
+const HTTPS_ONLY_SECONDS = (365 * DAY_MS) / SECOND_MS;
+
 // どの応答にも付ける、ブラウザの守りの設定(画面のファイルの分は public/_headers)。
 // ブラウザにも、途中の中継にも覚えさせない(メモも画像も、端末での置き場所を端末の保存だけにし、サインアウトで残らず消せるように)。
 // ファイルの種類を中身から推測させない(画像のつもりの中身を、スクリプトとして動かされないように)。参照元を伝えない。
-// 検索エンジンの結果に出さない(画面のファイルと揃える)
+// 検索エンジンの結果に出さない。ほかのサイトに埋め込ませない。次からは HTTPS だけでつながせる(どれも画面のファイルと揃える)
 app.use("/api/*", async (c, next) => {
   await next();
   c.header("Cache-Control", "private, no-store");
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "no-referrer");
   c.header("X-Robots-Tag", "noindex");
+  c.header("Content-Security-Policy", "frame-ancestors 'none'");
+  c.header("Strict-Transport-Security", `max-age=${HTTPS_ONLY_SECONDS}`);
 });
 
 // D1 を Drizzle で使えるようにし、各処理に c.var.db で渡す

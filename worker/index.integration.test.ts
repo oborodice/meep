@@ -1,6 +1,7 @@
 import { createScheduledController } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
+import fileHeaders from "../public/_headers?raw";
 import worker from "./index";
 import { BUILD_HEADER } from "#shared/build";
 import { silenceErrors } from "#shared/test/console";
@@ -26,6 +27,14 @@ function call(
     headers: { ...currentBuild, ...init.headers },
   });
 }
+
+// 使うと失敗する D1。Worker はそのままに、渡す環境の D1 だけを差し替える
+// (call() で呼ぶと cloudflare.config.ts どおりの環境になり、差し替えられないため、Worker の fetch を直接呼ぶ)
+const brokenDB = {
+  prepare() {
+    throw new Error("D1 is down: internal detail");
+  },
+};
 
 describe("エラーの返し方", () => {
   it("知らない URL は 404", async () => {
@@ -108,13 +117,6 @@ describe("エラーの返し方", () => {
     "%sの API の予期しないエラー(D1の障害等)は、記録に残し、中身を返さず、ほかと同じ形の 500",
     async (_, request) => {
       const error = silenceErrors();
-      // 使うと失敗する D1。Worker はそのままに、渡す環境の D1 だけを差し替える
-      // (call() で呼ぶと cloudflare.config.ts どおりの環境になり、差し替えられないため、Worker の fetch を直接呼ぶ)
-      const brokenDB = {
-        prepare() {
-          throw new Error("D1 is down: internal detail");
-        },
-      };
       const res = await worker.fetch(request(), { ...env, DB: brokenDB });
       expect(res.status).toBe(500);
       expect(await res.json()).toEqual({ error: "Internal Server Error" });
@@ -178,6 +180,9 @@ describe("失敗の記録", () => {
 });
 
 describe("ブラウザの守りの設定", () => {
+  // 画面のファイルの、HTTPS だけでつながせる設定(API の応答と違うと、ブラウザが覚える長さが、最後の応答しだいになる)
+  const fileHttpsOnly = /^ +Strict-Transport-Security: (max-age=\d+)$/m.exec(fileHeaders)?.[1];
+
   it.each([
     ["ふつうの応答", () => call("/api/health")],
     ["メモの受け取り", () => call("/api/app/memos?since=0", { headers: { cookie } })],
@@ -206,14 +211,28 @@ describe("ブラウザの守りの設定", () => {
         return call(`/api/app/images/${id}/thumb`, { headers: { cookie } });
       },
     ],
+    [
+      "予期しないエラー(500)",
+      async () => {
+        silenceErrors();
+        const request = new Request("https://meep.test/api/v1/memos", {
+          headers: { authorization: `Bearer ${env.API_TOKEN}` },
+        });
+        const res = await worker.fetch(request, { ...env, DB: brokenDB });
+        expect(res.status).toBe(500);
+        return res;
+      },
+    ],
   ])(
-    "%sにも、覚えさせない・種類を推測させない・参照元を伝えない・検索の結果に出さない設定を付ける",
+    "%sにも、覚えさせない・種類を推測させない・参照元を伝えない・検索の結果に出さない・埋め込ませない・HTTPS だけでつながせる設定を付ける",
     async (_, send) => {
       const res = await send();
       expect(res.headers.get("cache-control")).toBe("private, no-store");
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(res.headers.get("referrer-policy")).toBe("no-referrer");
       expect(res.headers.get("x-robots-tag")).toBe("noindex");
+      expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+      expect(res.headers.get("strict-transport-security")).toBe(fileHttpsOnly);
     },
   );
 });
