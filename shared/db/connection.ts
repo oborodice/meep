@@ -239,7 +239,8 @@ function waitForDeleteFailure(): void {
 
 // 書き込む前に、画像の中身を読み始める。後から呼んだ読み書き(メモの追加・書きかけの削除等)が、読む間に先に動かないようにする
 // (消した書きかけを書き戻す等)。connection() が読み終えるまで待つため、返す Promise をトランザクションの中で待ってもよい
-// (もう読み終えていて、待ってもトランザクションは終わらない)
+// (もう読み終えていて、待ってもトランザクションは終わらない)。待つのは、そこで何かを消す・書く前にする
+// (中身を読めずに失敗しても、トランザクションは取り消されず、先に頼んだ削除等だけが残るため)
 export function readImages(
   images: readonly ({ id: string } & Readonly<Record<ImageKind, Blob>>)[],
 ): Promise<StoredImage[]> {

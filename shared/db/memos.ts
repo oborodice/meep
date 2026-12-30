@@ -53,7 +53,7 @@ export function putMemo(
     "memos",
     memo.id,
     async (memos, stores) => {
-      // 消す前に待つ(中身を読めずに失敗しても、トランザクションは取り消されず、先に頼んだ削除だけが残るため)
+      // 消す前に待つ(readImages)
       const addedRows = await stored;
       const before = await memos.get(memo.id);
       const isGone = !before && MEMO_FIELDS.some((field) => !fields.includes(field));

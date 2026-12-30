@@ -108,6 +108,18 @@ describe("書きかけ(同じ ID のメモを書くと消える)", () => {
     await expect(putMemo(memo("a"))).resolves.toEqual({ kind: "written", memo: memo("a") });
   });
 
+  it("付けた画像の中身を読めなければ、前の書きかけを、外した画像も含めて残す", async () => {
+    silenceErrors();
+    await saveDraft("a");
+    const unreadable = images("i");
+    unreadable.large.arrayBuffer = () => Promise.reject(new Error("unreadable"));
+    const next = { ...draft("a"), images: [memoImage("i")] };
+    expect(await putDraft(next, [{ ...memoImage("i"), ...unreadable }])).toBe(false);
+    expect(await getDrafts()).toEqual([draft("a")]);
+    expect(await (await getImage("a-i", "large"))?.text()).toBe("a-i-large");
+    expect(await (await getImage("a-i", "thumb"))?.text()).toBe("a-i-thumb");
+  });
+
   it("外した画像は、端末から消す", async () => {
     await saveDraft("a");
     await putDraft({ ...draft("a"), images: [] }, []);

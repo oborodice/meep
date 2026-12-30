@@ -39,9 +39,11 @@ export async function dropDraft<T extends StoreNames<MeepDB>[]>(
 export function putDraft(draft: StoredDraft, added: readonly AttachedImage[]): Promise<boolean> {
   const stored = readImages(added);
   return writeDraft(async ({ meta, ...stores }) => {
+    // 消す前に待つ(readImages)
+    const addedRows = await stored;
     const before = await getDraft(meta, draft.id);
     await dropRemovedImages(stores, before?.images ?? [], draft.images);
-    await Promise.all((await stored).map((image) => stores.images.put(image)));
+    await Promise.all(addedRows.map((image) => stores.images.put(image)));
     await meta.put(draft, draftKey(draft.id));
   });
 }
