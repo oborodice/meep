@@ -86,7 +86,7 @@ From [Logs](../../../docs/INSTALL.md#logs) and "Error responses" in [Server](../
 
 ## Part 6: getting data back
 
-From [Recreating the D1 database](../../../docs/INSTALL.md#recreating-the-d1-database) and D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). For each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in INSTALL.md. Imitate it as in [Back to an earlier database](trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one.
+From [Setting the D1 database back](../../../docs/INSTALL.md#setting-the-d1-database-back) and [Recreating the D1 database](../../../docs/INSTALL.md#recreating-the-d1-database) in INSTALL.md, and D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/). For each item, say what is lost for good, what comes back, by which steps, and whether the owner finds them in INSTALL.md. Imitate it as in [Back to an earlier database](trying-out.md#back-to-an-earlier-database), with one device that was in use the whole time, one with unsent changes and a new one.
 
 - **K91**: The database set back to an earlier time, with devices that have synced since: memos written, changed and deleted after that time, on the server and on each device, right after the next sync.
 - **K92**: The same devices a day of use later, and two that were closed during the restore, one last open before the point it went back to and one after: every new change on one reaches the others, or the steps for the owner see to it. Compare how far a device has synced with the number the server hands out next.
