@@ -11,10 +11,11 @@ import {
   putMemo,
   type StoredDraft,
 } from "../db";
-import { failNextWrite, memo, saveMemo } from "../test/memos";
-import { images, slowImages } from "../test/images";
+import { entry, failNextWrite, markAllSent, memo, saveMemo } from "../test/memos";
+import { images, saveImage, slowImages } from "../test/images";
 import { memoImage } from "../test/memo";
 import { silenceErrors } from "../test/console";
+import { at } from "../test/time";
 
 // 引き取る・タブごとに分ける等は、src/lib/memos/drafts.integration.test.ts で確かめている
 describe("書きかけ(同じ ID のメモを書くと消える)", () => {
@@ -29,13 +30,50 @@ describe("書きかけ(同じ ID のメモを書くと消える)", () => {
   const saveDraft = (id: string) =>
     putDraft(draft(id), [{ ...memoImage(`${id}-i`), ...images(`${id}-i`) }]);
 
-  it("新しいメモを保存すると、同じ ID の書きかけだけを、付けた画像と一緒に消す", async () => {
+  it("新しいメモを保存すると、同じ ID の書きかけだけを、メモに付いていない画像と一緒に消す", async () => {
     await saveDraft("a");
     await saveDraft("b");
     await saveMemo(memo("a"));
     expect(await getDrafts()).toEqual([draft("b")]);
     expect(await getImage("a-i", "large")).toBeUndefined();
     expect(await (await getImage("b-i", "large"))?.text()).toBe("b-i-large");
+  });
+
+  it("メモが付けた画像は、書きかけから同じ ID のまま引き継ぎ、メモと一緒に、メモを書いた時刻で送信待ちに積む。外した画像は消す", async () => {
+    at(100);
+    const all = [memoImage("j"), memoImage("removed"), memoImage("i")];
+    await putDraft(
+      { ...draft("a"), images: all },
+      all.map((image) => ({ ...image, ...images(image.id) })),
+    );
+    at(200);
+    await saveMemo(memo("a", "本文", { images: [memoImage("j"), memoImage("i")] }));
+    expect(await getDrafts()).toEqual([]);
+    for (const id of ["i", "j"]) {
+      expect(await (await getImage(id, "large"))?.text()).toBe(`${id}-large`);
+      expect(await (await getImage(id, "thumb"))?.text()).toBe(`${id}-thumb`);
+    }
+    expect(await getImage("removed", "large")).toBeUndefined();
+    expect(await getOutbox()).toEqual([
+      { ...entry("a", "patch"), queuedAt: 200 },
+      { ...entry("i", "put", "images"), queuedAt: 200 },
+      { ...entry("j", "put", "images"), queuedAt: 200 },
+    ]);
+  });
+
+  it("書きかけにない画像は、メモを保存しても、また送信待ちに積まない(もう送り終えていることがあるため)", async () => {
+    await saveDraft("a");
+    await saveImage("i");
+    await markAllSent();
+    await saveMemo(memo("a", "本文", { images: [memoImage("i")] }));
+    expect(await getOutbox()).toEqual([entry("a", "patch")]);
+  });
+
+  it("書きかけと一緒に保存した画像は、残し直しても、送信待ちに積まない(メモを書くまでは、この端末だけのもの)", async () => {
+    await saveDraft("a");
+    expect(await putImage("a-i", images("other"))).toBe(true);
+    expect(await getOutbox()).toEqual([]);
+    expect(await (await getImage("a-i", "large"))?.text()).toBe("a-i-large");
   });
 
   it("メモを保存できなければ、書きかけも残す", async () => {

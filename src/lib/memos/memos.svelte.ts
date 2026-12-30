@@ -12,6 +12,7 @@ import {
   putMemo,
   takeUpUnsaved,
   type AppliedChanges,
+  type AttachedImage,
   type Unsaved,
 } from "#shared/db";
 import { MAX_IMAGES, type MemoImage } from "#shared/image";
@@ -182,17 +183,17 @@ function keptFields(id: string): Set<MemoField> {
   return new Set([...editingFields(id), ...(heldBodies.has(id) ? (["body"] as const) : [])]);
 }
 
-// 付けた画像(縮めたもの)に ID を振って端末に残し、送信待ちに積む。返すのはメモ(memoId)に持たせる形。
+// 付けた画像(縮めたもの)を端末に残し、送信待ちに積む。返すのはメモ(memoId)に持たせる形。
+// 書きかけと一緒に保存してある画像は、書かずにそのまま使う(putImage)。
 // 書けなかった画像は、書き終えたときに画面のメモから外し、onUnsaved に渡す(付けた画面が、どの画像が付かなかったかを伝える)。
 // 外して空になったら、onEmptied を呼ぶ
 function storeImages(
   memoId: string,
-  images: readonly ResizedImage[],
+  images: readonly AttachedImage[],
   onUnsaved?: UnsavedImages,
   onEmptied?: () => void,
 ): MemoImage[] {
-  const stored = images.map(({ large, thumb, width, height, type }) => {
-    const id = crypto.randomUUID();
+  const stored = images.map(({ id, large, thumb, width, height, type }) => {
     writingImages.add(id);
     const written = putImage(id, { large, thumb }).then((ok) => {
       writingImages.delete(id);
@@ -203,7 +204,7 @@ function storeImages(
   const done = Promise.all([imageWrites.get(memoId), ...stored.map(({ written }) => written)]).then(
     () => {
       if (imageWrites.get(memoId) === done) imageWrites.delete(memoId);
-      const unsaved = images.filter((_, j) => failedImages.has(stored[j].image.id));
+      const unsaved = images.filter(({ id }) => failedImages.has(id));
       if (unsaved.length > 0) onUnsaved?.(unsaved);
       const i = indexOf(memoId);
       if (i === -1) return;
@@ -522,11 +523,11 @@ export const memos = {
 
   // 書く。カテゴリを渡すと、そのカテゴリに入れる(省くと未分類)。画像(縮めたもの)を渡すと、付けた順に付ける。
   // 端末に書けなかった画像は onUnsaved に渡す。そのため空になったメモ(画像だけのメモ)は、保存せずに一覧から外す。
-  // id は、書きかけから追加するときに、その ID を渡す(端末の書きかけが、メモを書くのと同時に消える。shared/db/memos.ts の putMemo)
+  // id は、書きかけから追加するときに、その ID を渡す。画像も、書きかけでの ID のまま渡す(端末の書きかけは、メモを書くのと同時に、画像をメモに渡して消える。shared/db/memos.ts の putMemo)
   add(
     body: string,
     categoryId: string | null = null,
-    images: readonly ResizedImage[] = [],
+    images: readonly AttachedImage[] = [],
     { onUnsaved, id = crypto.randomUUID() }: { onUnsaved?: UnsavedImages; id?: string } = {},
   ): Memo {
     const now = Date.now();
@@ -538,7 +539,6 @@ export const memos = {
       trashedAt: null,
       categoryId,
       // 空になったら(画像だけのメモ)、保存せずに一覧から外す(書く欄が空のメモを追加しないのと同じ)。
-      // 端末に書きかけとして残っていた画像は、消さない(次に読み込んだときに、書く欄に戻る)
       images: storeImages(id, images, onUnsaved, () => {
         forget(id);
         updateEditsLock();
@@ -609,7 +609,7 @@ export const memos = {
   // そのため空になったら、onEmptied を呼ぶ(付けたカードから離れた後なら、カードが消す)
   addImages(
     id: string,
-    images: readonly ResizedImage[],
+    images: readonly AttachedImage[],
     onUnsaved?: UnsavedImages,
     onEmptied?: () => void,
   ): number {

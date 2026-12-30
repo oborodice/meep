@@ -1,12 +1,9 @@
 import type { IDBPObjectStore, StoreNames } from "idb";
-import { IMAGE_KINDS, type ImageKind, type MemoImage } from "../image";
+import { IMAGE_KINDS, type MemoImage } from "../image";
 import { connection, readImages, untilDone } from "./connection";
-import { dropRemovedImages } from "./images";
-import type { DraftCleanupStores } from "./outbox";
+import { dropRemovedImages, type AttachedImage } from "./images";
+import { queueImage, type DraftCleanupStores } from "./outbox";
 import { draftKey, draftKeys, fromStoredImage, type MeepDB, type StoredDraft } from "./schema";
-
-// 書きかけに付けた画像の、中身も合わせたもの
-export type DraftImage = MemoImage & Readonly<Record<ImageKind, Blob>>;
 
 // 名前から、入れる形を型で引けないため、ここで形を決める(received.ts の getSeq と同じ)
 async function getDraft<T extends StoreNames<MeepDB>[]>(
@@ -16,21 +13,30 @@ async function getDraft<T extends StoreNames<MeepDB>[]>(
   return (await meta.get(draftKey(id))) as StoredDraft | undefined;
 }
 
-// 書きかけを、付けた画像と一緒に消す。なければ何もしない
+// 書きかけを、付けた画像と一緒に消す。なければ何もしない。
+// taken は、追加したメモに付いている画像。書きかけにもあれば、端末に残したまま同じ ID でメモのものにし、送信待ちに積む
+// (写してから元を消すと、写せなかったとき(容量の不足等)に、保存してあった画像まで失うため)
 export async function dropDraft<T extends StoreNames<MeepDB>[]>(
   { meta, ...cleanup }: DraftCleanupStores<T>,
   id: string,
+  taken: readonly MemoImage[] = [],
 ): Promise<void> {
   const draft = await getDraft(meta, id);
   if (!draft) return;
-  await dropRemovedImages(cleanup, draft.images, []);
+  await dropRemovedImages(cleanup, draft.images, taken);
+  const stored = new Set(draft.images.map((image) => image.id));
+  await Promise.all(
+    taken
+      .filter((image) => stored.has(image.id))
+      .map((image) => queueImage(cleanup.outbox, image.id)),
+  );
   await meta.delete(draftKey(id));
 }
 
 // 書きかけを保存する。前に付いていて外れた画像は消す。added は、まだ保存していない画像。
 // 送信待ちには積まない(追加するまでは、この端末だけのもの)。
 // 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
-export function putDraft(draft: StoredDraft, added: readonly DraftImage[]): Promise<boolean> {
+export function putDraft(draft: StoredDraft, added: readonly AttachedImage[]): Promise<boolean> {
   const stored = readImages(added);
   return writeDraft(async ({ meta, ...cleanup }) => {
     const before = await getDraft(meta, draft.id);
@@ -73,7 +79,7 @@ export async function getDrafts(): Promise<StoredDraft[]> {
 export async function takeOverDraft(
   draft: StoredDraft,
   owner: string,
-): Promise<{ draft: StoredDraft; images: DraftImage[] } | undefined> {
+): Promise<{ draft: StoredDraft; images: AttachedImage[] } | undefined> {
   const tx = (await connection()).transaction(["meta", "images"], "readwrite");
   const meta = tx.objectStore("meta");
   const images = tx.objectStore("images");

@@ -4,7 +4,7 @@
   import TooLongAlert, { tooLongInput } from "../../ui/TooLongAlert.svelte";
   import { onDestroy, untrack } from "svelte";
   import IconButton from "../../ui/IconButton.svelte";
-  import type { ResizedImage } from "../../images/resize";
+  import type { AttachedImage } from "#shared/db";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
   import ImagePicker from "../../images/attach/ImagePicker.svelte";
   import ResizeStatus, { attachedMessage } from "../../images/attach/ResizeStatus.svelte";
@@ -86,7 +86,7 @@
   }
 
   // メモに付けて、付けられた枚数を返す
-  function addToMemo(images: ResizedImage[]): number {
+  function addToMemo(images: AttachedImage[]): number {
     if (!findById(memos.list, memoId)) {
       attachments.memoGone(findById(memos.trashed, memoId) !== undefined);
       return 0;

@@ -33,7 +33,7 @@ function changedFields(before: Memo | undefined, after: Memo): MemoField[] {
 // 変えていない項目は今の行のまま残す(保存より先に、受け取りがほかの端末の変更を書いていても、古い値で戻さないように)。
 // 端末になければ、全部の項目を渡したとき(新しいメモ)だけ、メモをそのまま書く。一部の項目だけなら、ほかのタブや受け取りで
 // 消された後のため、何も書かない(書くと消したメモが戻り、まだ送っていない削除も送信待ちから消えて、どの端末でも戻るため)。
-// 新しいメモなら、同じ ID の書きかけを一緒に消す(別々に書くと、間で閉じたときに、追加したメモが書きかけにも残って2つになるか、
+// 新しいメモなら、同じ ID の書きかけを一緒に消し、その画像を引き継ぐ(別々に書くと、間で閉じたときに、追加したメモが書きかけにも残って2つになるか、
 // どちらにも残らないため)。
 // 前に付いていて外れた画像は、端末から消す。送信待ちには、前の内容から変わった項目を覚える(サーバで、その項目だけを書き換えるため)。
 // 返す Promise は、書いた行(written)・消された後で何も書かなかった(gone)・失敗した(failed)のどれかで解決する
@@ -53,7 +53,7 @@ export function putMemo(
       if (!before && MEMO_FIELDS.some((field) => !fields.includes(field))) return null;
       const next = before ? { ...before, ...pickFields(memo, fields) } : memo;
       await dropRemovedImages(cleanup, before?.images ?? [], next.images);
-      if (!before) await dropDraft(cleanup, memo.id);
+      if (!before) await dropDraft(cleanup, memo.id, next.images);
       await memos.put(next);
       return { next, changed: changedFields(before, next) };
     },

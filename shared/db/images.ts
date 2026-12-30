@@ -1,8 +1,11 @@
 import type { StoreNames } from "idb";
 import { IMAGE_KINDS, type ImageKind, type MemoImage } from "../image";
 import { connection, readImages, untilDone } from "./connection";
-import { writeWithOutbox, type ImageCleanupStores } from "./outbox";
+import { hasImage, writeWithOutbox, type ImageCleanupStores } from "./outbox";
 import { fromStoredImage, toStoredImage, type MeepDB } from "./schema";
+
+// 付けた画像(書きかけ・メモに持たせる形)に、中身も合わせたもの
+export type AttachedImage = MemoImage & Readonly<Record<ImageKind, Blob>>;
 
 // 端末に残した画像。なければ undefined
 export async function getImage(id: string, kind: ImageKind): Promise<Blob | undefined> {
@@ -51,7 +54,8 @@ export async function dropRemovedImages<T extends StoreNames<MeepDB>[]>(
 }
 
 // 付けた画像(縮めた大きい画像とサムネイル)を端末に残し、送信待ちに積む。
-// 画像は作った後に変えないため、同じ ID で2度呼ぶことは考えない。
+// もう端末にあれば(書きかけと一緒に保存した画像)、書かず、積まない(メモを書くときに積む。drafts.ts の dropDraft)。
+// 画像は作った後に変えないため、中身は比べない。
 // 返す Promise は、書き込み終えたら、書けたかで解決する(失敗しても拒否しない)
 export async function putImage(
   id: string,
@@ -61,8 +65,12 @@ export async function putImage(
   const written = await writeWithOutbox(
     "images",
     id,
-    async (store) => Promise.all((await stored).map((image) => store.put(image))),
-    () => ({ store: "images", op: "put" }),
+    async (store) => {
+      if (await hasImage(store, id)) return false;
+      await Promise.all((await stored).map((image) => store.put(image)));
+      return true;
+    },
+    (added) => (added ? { store: "images", op: "put" } : undefined),
   );
   return written !== undefined;
 }
