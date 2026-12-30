@@ -7,11 +7,10 @@ import { MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
 import { main, MAX_SHOWN_FILES } from "./what-to-read.ts";
 
 const PR = {
-  baseRefName: "main",
-  baseRefOid: "aaa",
-  headRefOid: "bbb",
-  isCrossRepository: false,
-  author: { is_bot: false, login: "someone" },
+  base: { ref: "main", sha: "aaa", repo: { id: 1 } },
+  head: { sha: "bbb", repo: { id: 1 } },
+  user: { login: "someone", type: "User" },
+  body: "why",
 };
 const WHOLE_DIFF = "git diff --no-relative --no-ext-diff --no-textconv --no-color";
 const DIFF = `${WHOLE_DIFF} --no-renames`;
@@ -44,9 +43,8 @@ function run(args: string[], situation: Situation = {}) {
     since = {},
   } = situation;
   const shell = fakeShell([], {
-    "gh pr view 7 --json body --jq .body": "why",
     "git rev-parse --git-path review-decisions.md": "/git/review-decisions.md",
-    "gh pr view 7 ": JSON.stringify(PR),
+    "gh api repos/{owner}/{repo}/pulls/7": JSON.stringify(PR),
     "git status": status,
     "git rev-parse --verify origin/next": "ccc",
     "git rev-parse --verify HEAD": "ddd",

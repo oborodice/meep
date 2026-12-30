@@ -26,12 +26,14 @@ export interface ChangedFile {
   lines: string[];
 }
 
+// GitHub の答えのうち、ここで使うところ
 interface PullRequest {
-  baseRefName: string;
-  baseRefOid: string;
-  headRefOid: string;
-  isCrossRepository: boolean;
-  author: { is_bot: boolean; login: string };
+  base: { ref: string; sha: string; repo: { id: number } };
+  // 消されたフォークは null
+  head: { sha: string; repo: { id: number } | null };
+  user: { login: string; type: string };
+  // 何も書いていなければ null
+  body: string | null;
 }
 
 const NEEDS_ORIGIN =
@@ -50,19 +52,19 @@ function orExplain<T>(run: () => T, hint: string): T {
 const mergeBase = (shell: Shell, base: string, head: string): string =>
   orExplain(() => shell.read("git", ["merge-base", base, head]), NEEDS_HISTORY);
 
+const readPullRequest = (shell: Shell, pr: string): PullRequest =>
+  JSON.parse(shell.read("gh", ["api", `repos/{owner}/{repo}/pulls/${pr}`]));
+
 export function fromPullRequest(shell: Shell, pr: string): Change {
-  const fields = "baseRefName,baseRefOid,headRefOid,isCrossRepository,author";
-  const { baseRefName, baseRefOid, headRefOid, isCrossRepository, author } = JSON.parse(
-    shell.read("gh", ["pr", "view", pr, "--json", fields]),
-  ) as PullRequest;
+  const { base, head, user } = readPullRequest(shell, pr);
   // refs/ から書く: - で始まる名前のブランチを、git のオプションと読ませない
-  const refs = [`refs/heads/${baseRefName}`, `refs/pull/${pr}/head`];
+  const refs = [`refs/heads/${base.ref}`, `refs/pull/${pr}/head`];
   orExplain(() => fetchOrigin(shell, refs), NEEDS_ORIGIN);
   // このリポジトリにブランチを作れるのは、書き込める人とボットだけ。ボットの PR は、外のパッケージのコードを運ぶ
-  const outside = isCrossRepository || author.is_bot;
+  const outside = head.repo?.id !== base.repo.id || user.type === "Bot";
   return {
-    commits: [mergeBase(shell, baseRefOid, headRefOid), headRefOid],
-    origin: `Pull request #${pr} by ${author.login}, ${
+    commits: [mergeBase(shell, base.sha, head.sha), head.sha],
+    origin: `Pull request #${pr} by ${user.login}, ${
       outside ? 'from OUTSIDE: see "From outside" in the skill before you go on' : "from inside"
     }`,
   };
@@ -111,9 +113,7 @@ function readIfThere(readFile: ReadFile, path: string): string {
 export function readDecisions(shell: Shell, readFile: ReadFile, pr?: string): string {
   const path = shell.read("git", ["rev-parse", "--git-path", DECISIONS_FILE]);
   const decisions =
-    pr === undefined
-      ? readIfThere(readFile, path)
-      : shell.read("gh", ["pr", "view", pr, "--json", "body", "--jq", ".body"]);
+    pr === undefined ? readIfThere(readFile, path) : (readPullRequest(shell, pr).body ?? "");
   if (decisions.trim() !== "") return decisions;
   const place = pr === undefined ? path : `the description of #${pr}`;
   throw new Error(`the author wrote down no decisions in ${place}`);
