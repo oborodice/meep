@@ -12,6 +12,7 @@ import {
   focusNeighbor,
   focusNeighborRowIfLost,
   followCards,
+  hasCard,
   neighborFinder,
   rememberCardNeighbor,
   rememberNeighbor,
@@ -138,6 +139,12 @@ it("カードが止めた所(inert)の中なら、選べなかったと返す", 
   const { cards } = page(["a"]);
   cards[0].closest("li")!.inert = true;
   expect(focusCard("a")).toBe(false);
+});
+
+it("メモの ID から、そのカードが画面に描画してあるかを返す", () => {
+  page(["a", "b"]);
+  expect(hasCard("b")).toBe(true);
+  expect(hasCard("c")).toBe(false);
 });
 
 it("メモの ID から、そのカードの行を選ぶ(本文の入力欄ではなく)。画面になければ、見出しを選ぶ", () => {

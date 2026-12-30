@@ -20,7 +20,14 @@
   import { announce } from "../../ui/Announcer.svelte";
   import LiveRegion from "../../ui/LiveRegion.svelte";
   import UndoNotice, { focusRedrawn } from "../../ui/UndoNotice.svelte";
-  import { focusCardImage, focusCardRow, focusCardRowOrNeighborIfLost } from "../card-list-focus";
+  import { findById } from "../../by-id";
+  import { memoName } from "../card/memo-name";
+  import {
+    focusCardImage,
+    focusCardRow,
+    focusCardRowOrNeighborIfLost,
+    hasCard,
+  } from "../card-list-focus";
   import { memos } from "../memos.svelte";
 
   // actionsCovered: 「元に戻す」がサイドバーの裏に隠れているか(その間は Tab で選べなくする。Notices.svelte)
@@ -46,7 +53,10 @@
     // 押して消えるときは、カードの行を選ばない(下で、戻した画像を選ぶ)
     shownFor = undefined;
     memos.undoRemoveImages();
-    announce(`${images(ids.length)}元に戻しました。`);
+    // カードが今の画面になければ(ゴミ箱・ほかのカテゴリの画面等)、戻ったことが見て分からないため、どのメモの画像かを添えて、画面にも出す
+    const elsewhere = hasCard(memoId) ? undefined : findById(memos.list, memoId);
+    const whose = elsewhere ? `${memoName(elsewhere)}の` : "";
+    announce(`${whose}${images(ids.length)}元に戻しました。`, { onScreen: whose !== "" });
     await tick();
     if (chosen && !focusCardImage(memoId, ids[0])) focusCardRow(memoId);
   }
