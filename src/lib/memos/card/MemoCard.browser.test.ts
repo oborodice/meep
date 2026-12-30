@@ -39,7 +39,7 @@ import { TRASH } from "../../nav/routes";
 import { setBrowserTextSize } from "../../../test/text-size";
 import { emulateTouchScreen, fakeTouchPointer, touchSize } from "../../../test/touch";
 
-// メモの状態の変え方。端末の保存・送信は、src/lib/memos/memos.integration.test.ts で確かめている
+// メモの状態の変え方。端末の保存・送信は、src/lib/memos/memos.integration.test.ts で確かめている(外した画像は、src/lib/memos/undo-offer/image-removal.integration.test.ts)
 vi.mock("../memos.svelte", () => ({
   memos: {
     list: [],
