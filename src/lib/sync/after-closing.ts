@@ -29,6 +29,7 @@ export function sendLeftOnClosing(maySend: () => boolean): void {
 
 // ブラウザに「つながったら送信待ちを送って」と頼む(Background Sync)。
 // ブラウザは、画面を閉じた後でも、つながったときに Service Worker を起こして送らせる(sw/sw.ts)。
+// 閉じるときに頼んでも届かない(2026-12-30 に Chrome 159 で、3回とも送られなかった)ため、裏に回ったとき・オフラインになったとき・送れなかったときに、先に頼む。
 // 送信待ちが空なら Service Worker は何もしないため、中身を確かめずに頼む。
 // 対応していないブラウザ(iPhone・Firefox)と、Service Worker のない開発サーバでは何もしない(次に開いたときに送る)。
 // 許可されていないブラウザ(Brave は既定で拒否)も、対応していないのと同じ扱いにし、エラーを出さない

@@ -1980,6 +1980,41 @@ describe("画面を閉じた後に任せる", () => {
   });
 
   it.each([
+    ["オフラインで開いたら", false, () => {}],
+    ["オフラインになったら", true, () => browser.dispatch("offline")],
+  ])(
+    "%s、表にある間に頼んでおく(閉じるときに頼んでも、間に合わないため)",
+    async (_, onLine, act) => {
+      server(answers());
+      const register = vi.fn(async () => {});
+      const { startSync, SYNC_TAG } = await load({
+        onLine,
+        serviceWorker: serviceWorker(register),
+      });
+      startSync();
+      await idle();
+      act();
+      await idle();
+      expect(register).toHaveBeenCalledExactlyOnceWith(SYNC_TAG);
+    },
+  );
+
+  it("送れなかったら、表にある間に頼んでおく(送り直す前に閉じても、後で送れるように)", async () => {
+    server(answers(500));
+    silenceErrors();
+    const register = vi.fn(async () => {});
+    const { startSync, helpers, SYNC_TAG } = await load({
+      serviceWorker: serviceWorker(register),
+    });
+    startSync();
+    await idle();
+    expect(register).not.toHaveBeenCalled();
+    await helpers.saveMemo(helpers.memo("a"));
+    await idle();
+    expect(register).toHaveBeenCalledWith(SYNC_TAG);
+  });
+
+  it.each([
     ["画面が古い間", true],
     ["サインインが要る間", false],
   ])("%sは、閉じるときに何も頼まない(送っても断られるため)", async (_, signedIn) => {

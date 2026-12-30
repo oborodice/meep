@@ -85,6 +85,9 @@ export function startSync(): void {
     else if (document.visibilityState === "visible") retryLater();
   });
   addEventListener("online", () => void requestSend());
+  // オフラインの間に閉じても、つながったら送れるように、先に頼んでおく
+  addEventListener("offline", requestBackgroundSync);
+  if (!navigator.onLine) requestBackgroundSync();
   // 閉じるときは、保存し終えていない文字も Service Worker に任せる。送れない間・サインアウトの間は任せない
   sendLeftOnClosing(() => !paused());
   // ウィンドウを選んだときも、PULL_INTERVAL_MS を待たずに受け取る。ほかのアプリに移っていて、ブラウザに戻ってきたときは、
@@ -211,6 +214,8 @@ async function runSend(): Promise<boolean> {
     if (askUser(error)) return false;
     console.error(error);
     syncStatus.setFailing(true);
+    // 送り直す前に閉じても、後で送れるように
+    requestBackgroundSync();
     retryLater();
     retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
     return false;
