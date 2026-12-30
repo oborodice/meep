@@ -83,10 +83,11 @@ const writing = new Map<string, ReadonlySet<MemoField>>();
 // 本文が長すぎる間(サーバが受け付けないため、保存しない)、最後に保存できた本文(メモの ID ごと)。
 // 画面の一覧には打った長い本文を出し、端末へは、本文だけここに戻して保存する。短くしたら外す
 const heldBodies = new Map<string, string>();
-// 本文の欄を選んでいるメモの ID と、選んでいる間に外から届いた本文(まだ画面に出していないもの。メモの ID ごと)。
-// 手を止めている間に替えると、カーソルが動き、変換も切れるため、欄から離れるまで出さない(focusBody・blurBody)。
+// 本文を変換中のメモの ID と、変換中に外から届いた本文(まだ画面に出していないもの。メモの ID ごと)。
+// 替えると変換が切れるため、変換を終えるまで出さない(startConversion・endConversion)。
+// 変換中でなく、保存を待つ本文もなければ、欄にカーソルがあってもすぐ出す。古い本文に続きを打って、届いた本文を全ての端末で消さないように。
 // 届いたことは画面に伝える(カードが、取り消しの履歴を消すため)
-let focusedBody: string | null = null;
+let convertingBody: string | null = null;
 const deferredBodies = new SvelteMap<string, string>();
 // 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの後の保存は、これを待ってから書く
 // (書けなかった画像を外してから保存し、中身がどこにもない画像をメモが指さないように)
@@ -285,10 +286,10 @@ const toMemoImage = ({ id, width, height, type }: AttachedImage): MemoImage => (
   type,
 });
 
-// 本文の欄を選んでいる間に届いた本文を出す(離れた後。また選んでいれば、次に離れるまで待つ)
+// 変換中に届いた本文を出す(変換を終えた後。また変換していれば、次に終えるまで待つ)
 function showDeferredBody(id: string): void {
   const body = deferredBodies.get(id);
-  if (body === undefined || focusedBody === id) return;
+  if (body === undefined || convertingBody === id) return;
   deferredBodies.delete(id);
   const i = indexOf(id);
   if (i !== -1) replaceAt(i, { ...all[i], body });
@@ -659,15 +660,23 @@ export const memos = {
     saveLater(id);
   },
 
-  // 本文の欄を選んだ。離れるまで、外から届いた本文は出さずに取っておく
-  focusBody(id: string): void {
-    focusedBody = id;
+  // 本文の変換を始めた。終えるまで、外から届いた本文は出さずに取っておく
+  startConversion(id: string): void {
+    convertingBody = id;
   },
 
-  // 本文の欄から離れた(「完了」を押したときも)。待っている保存を済ませ、選んでいる間に届いた本文があれば出す(端末にはもう保存されているため、保存しない)。
+  // 本文の変換を終えた。変換中に届いて、まだ出していない本文があれば出す(端末にはもう保存されているため、保存しない)。
+  // 確定・取り消しで input が起きたときは、打った本文が勝つため、もうない(updateBody)。
+  // Firefox は、この後に確定した本文の input を出すため、それが済んでから出す
+  endConversion(id: string): void {
+    if (convertingBody === id) convertingBody = null;
+    if (deferredBodies.has(id)) setTimeout(() => showDeferredBody(id));
+  },
+
+  // 本文の欄から離れた(「完了」を押したときも)。待っている保存を済ませ、変換したまま離れたなら、変換中に届いた本文があれば出す。
   // 欄が消えるときにも呼ばれ、その最中は状態を変えられず(state_unsafe_mutation)、読むと変わる前の値が返るため、済んでから行う
   blurBody(id: string): void {
-    if (focusedBody === id) focusedBody = null;
+    if (convertingBody === id) convertingBody = null;
     // 空にしたメモは、少し待つ。カードからも離れたのなら、この後で消すため(deleteForever)
     queueMicrotask(() => {
       if (!justEmptied(id)) savePending(id);
@@ -677,7 +686,7 @@ export const memos = {
     if (deferredBodies.has(id)) queueMicrotask(() => showDeferredBody(id));
   },
 
-  // 本文の欄を選んでいる間に届いて、まだ出していない本文(なければ undefined)
+  // 変換中に届いて、まだ出していない本文(なければ undefined)
   arrivedBody(id: string): string | undefined {
     return deferredBodies.get(id);
   },
@@ -905,8 +914,9 @@ export const memos = {
       if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
         heldBodies.set(memo.id, memo.body);
       const kept = keptFields(memo.id);
-      // 本文の欄を選んで手を止めている間は、届いた本文を取っておき、離れたときに出す(blurBody。離れてから出すまでに届いたものも)
-      if (local && !kept.has("body") && (memo.id === focusedBody || deferredBodies.has(memo.id))) {
+      // 変換中は、届いた本文を取っておき、終えたときに出す(endConversion。終えてから出すまでに届いたものも)
+      const waits = memo.id === convertingBody || deferredBodies.has(memo.id);
+      if (local && !kept.has("body") && waits) {
         if (memo.body === local.body) deferredBodies.delete(memo.id);
         else deferredBodies.set(memo.id, memo.body);
         kept.add("body");
