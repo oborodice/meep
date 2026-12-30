@@ -118,12 +118,12 @@ describe("足す", () => {
 });
 
 describe("付けられた枚数", () => {
-  it("付けられなかった画像を除いて数え、取り出した後も残し、次に足したら数え直す", async () => {
+  it("付けられなかった画像を除いて数え、空にした後も残し、次に足したら数え直す", async () => {
     const attachments = new Attachments();
     vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
     await attachments.add(files(3));
     expect(attachments.added).toBe(2);
-    attachments.take();
+    attachments.clear();
     expect(attachments.added).toBe(2);
     await attachments.add(files(1));
     expect(attachments.added).toBe(1);
@@ -133,6 +133,44 @@ describe("付けられた枚数", () => {
     const attachments = new Attachments();
     await Promise.all([attachments.add(files(1)), attachments.add(files(2))]);
     expect(attachments.added).toBe(3);
+  });
+
+  it("上限の枚数を超えて、足さなかった分は、数えない", async () => {
+    const attachments = new Attachments(() => MAX_IMAGES - 1);
+    await attachments.add(files(3));
+    expect(attachments.added).toBe(1);
+  });
+
+  it("すぐ付けるときは、縮めた画像を渡し、返ってきた、付けられた枚数を数える。続けて足した分も合わせる", async () => {
+    const attachments = new Attachments();
+    const attach = vi.fn<(images: ResizedImage[]) => number>();
+    attach.mockReturnValueOnce(2).mockReturnValueOnce(1);
+    await Promise.all([attachments.add(files(3), attach), attachments.add(files(2, 4), attach)]);
+    expect(attachments.added).toBe(3);
+    const given = attach.mock.calls.map(([images]) => Promise.all(images.map(nameOf)));
+    expect(await Promise.all(given)).toEqual([
+      ["1", "2", "3"],
+      ["4", "5"],
+    ]);
+  });
+
+  it("すぐ付けるときは、付け終えてから、縮め終えたことにする(終えたときに、枚数が決まっているように)", async () => {
+    const attachments = new Attachments();
+    const during: boolean[] = [];
+    await attachments.add(files(1), () => {
+      during.push(attachments.resizing);
+      return 1;
+    });
+    expect([...during, attachments.resizing]).toEqual([true, false]);
+  });
+
+  it("1枚も縮められなかったら、付ける処理は呼ばない", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments();
+    const attach = vi.fn(() => 0);
+    await attachments.add(files(1), attach);
+    expect(attach).not.toHaveBeenCalled();
+    expect(attachments.added).toBe(0);
   });
 
   it("端末に残しておいた画像は、数えない", () => {
@@ -401,16 +439,22 @@ describe("外す・空にする", () => {
     expect(await names(attachments)).toEqual(["c"]);
   });
 
-  it("取り出すと、溜めた画像を選んだ順に返して空にし、URL を片付ける。知らせは残す(カードで、メモに付けるとき)", async () => {
+  it("すぐ付けるときは、選んだ順に渡して空にし、URL を片付ける。知らせは残す", async () => {
     const { created, revoked } = watchUrls();
     vi.mocked(resizeImage).mockImplementation(async (f) => {
       if ((f as File).name === "bad") throw new UnreadableImageError();
       return resizeByName(f);
     });
     const attachments = new Attachments();
-    await attachments.add([imageFile("a"), imageFile("bad"), imageFile("b")]);
-    const taken = await Promise.all(attachments.take().map(({ large }) => large.text()));
-    expect(taken).toEqual(["a-large", "b-large"]);
+    let given: readonly ResizedImage[] = [];
+    await attachments.add([imageFile("a"), imageFile("bad"), imageFile("b")], (images) => {
+      given = images;
+      return images.length;
+    });
+    expect(await Promise.all(given.map(({ large }) => large.text()))).toEqual([
+      "a-large",
+      "b-large",
+    ]);
     expect(attachments.items).toEqual([]);
     expect(revoked.mock.calls).toEqual([[created[0]], [created[1]]]);
     expect(attachments.errors).toEqual(["bad: 対応していない形式か、壊れたファイルです。"]);
@@ -420,7 +464,7 @@ describe("外す・空にする", () => {
 describe("出していた画面が消えた後(カードが消えた・空の書きかけを片付けた)", () => {
   const tell = vi.fn<(message: string) => void>();
 
-  it("縮めている途中の画像も、順番を待つ画像も、縮め終えて溜める(取り出して、メモに付けられるように)", async () => {
+  it("縮めている途中の画像も、順番を待つ画像も、縮め終えて溜める(書きかけに残せるように)", async () => {
     const { started, finish } = resizeOnDemand();
     const attachments = new Attachments();
     const first = attachments.add([imageFile("a"), imageFile("b")]);
@@ -441,7 +485,7 @@ describe("出していた画面が消えた後(カードが消えた・空の書
     const adding = attachments.add([imageFile("x"), imageFile("a")]);
     attachments.leaveScreen(tell);
     await adding;
-    attachments.unsaved(attachments.take());
+    attachments.unsaved(attachments.images);
     expect(tell.mock.calls).toEqual([
       ["x: 対応していない形式か、壊れたファイルです。"],
       ["a: 端末に保存できなかったため、添付できませんでした。端末の空き容量を確認してください。"],
