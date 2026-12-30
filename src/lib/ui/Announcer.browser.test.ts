@@ -122,3 +122,13 @@ it("モーダルの dialog が開いている間に知らせたら、閉じて�
   dialog.close();
   await expect.element(region).toHaveTextContent("カテゴリを追加しました。");
 });
+
+it("囲みごと止まっている間(サインイン画面に切り替わった)に知らせたら、また使えるようになってから文を入れる", async () => {
+  const { container } = await render(Announcer);
+  container.inert = true;
+  announce("カテゴリを追加しました。");
+  await tick();
+  expect(container.textContent!.trim()).toBe("");
+  container.inert = false;
+  await expect.element(region).toHaveTextContent("カテゴリを追加しました。");
+});

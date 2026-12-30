@@ -21,18 +21,30 @@
   // 知らせの枠(NOTICE_BOX)は、囲みではなく children の側に置く。出すたびに新しく入る要素にしないと、
   // 出るときの動きが動かないため(囲みは置いたままで、動きは置いたときに1度だけ動く)。
   // class は、囲みに付ける(読み上げだけに伝え、見た目では隠すとき等)。
+  // element: 囲みの要素(読み上げに出ているかを見るため。readable.ts)。
   // urgent: 急ぎの知らせの囲み。読んでいる途中でも、すぐ読む囲み(alert)にする(ふだんは、今の読み上げの後に読む status)。
   // 囲みの種類は途中で変えない(囲みを置いたままにするのと同じく、変えた直後の中身が読まれないことがあるため)。
   // 急ぎとふだんを行き来する知らせは、囲みを2つ置き、中身を移す(SyncStatus.svelte)
   let {
     shown,
     urgent = false,
+    element = $bindable(),
     class: className,
     children,
-  }: { shown: boolean; urgent?: boolean; class?: ClassValue; children: Snippet } = $props();
+  }: {
+    shown: boolean;
+    urgent?: boolean;
+    element?: HTMLElement;
+    class?: ClassValue;
+    children: Snippet;
+  } = $props();
 </script>
 
-<div class={[className, !shown && "absolute"]} role={urgent ? "alert" : "status"}>
+<div
+  class={[className, !shown && "absolute"]}
+  role={urgent ? "alert" : "status"}
+  bind:this={element}
+>
   {#if shown}
     {@render children()}
   {/if}

@@ -14,15 +14,18 @@
   // 操作の結果の知らせ(Announcer.svelte)とは別の囲みで読む。開いているカテゴリを消すと、「カテゴリを削除しました。」と
   // 画面の名前を同時に知らせ、1つの囲みでは、後の文に替わって片方しか読まれないため
   let announced = $state("");
+  let region = $state<HTMLElement>();
   const announcement = new ShownFor();
   let shown = route.current;
   $effect(() => {
     if (route.is(shown)) return;
     shown = route.current;
     announced = takeMoved() ? MOVED_MESSAGE : title;
-    announcement.showWhenReadable();
+    announcement.showWhenReadable(region);
   });
   $effect(() => () => announcement.hide());
 </script>
 
-<LiveRegion shown={announcement.shown} class="sr-only">{announced}</LiveRegion>
+<LiveRegion shown={announcement.shown} class="sr-only" bind:element={region}>
+  {announced}
+</LiveRegion>

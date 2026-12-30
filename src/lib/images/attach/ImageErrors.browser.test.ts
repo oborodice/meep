@@ -46,3 +46,15 @@ it("モーダルの dialog が開いている間に増えた知らせは、閉�
   await expect.poll(() => items.elements().some((item) => before.includes(item))).toBe(false);
   expect(items.elements().map(({ textContent }) => textContent)).toEqual(errors);
 });
+
+it("止めた所(狭い画面でメニューを引き出した間の中身)で出た知らせは、また使えるようになったときに入れ直して読ませる", async () => {
+  const { container, rerender } = await render(ImageErrors, { errors: [] });
+  container.inert = true;
+  await rerender({ errors: ["a.heic: 壊れたファイルです。"] });
+  const item = () => container.querySelector("li");
+  const before = item();
+  expect(before).not.toBeNull();
+  container.inert = false;
+  await expect.poll(item).not.toBe(before);
+  expect(item()).toHaveTextContent("a.heic: 壊れたファイルです。");
+});

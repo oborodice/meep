@@ -415,6 +415,17 @@ it("急ぎの知らせ(赤)は、すぐ読む囲み(alert)に、ふだんの知�
   expect([calm.element(), urgent.element()]).toEqual([calmRegion, urgentRegion]);
 });
 
+it("囲みごと止まっている間(サインイン画面に切り替わった)に変わった知らせは、また使えるようになったときに文を入れ直して読ませる", async () => {
+  const { container } = await render(SyncStatus);
+  container.inert = true;
+  Object.assign(fakeSyncStatus, { pending: 1, heldBy: "offline" });
+  const shownText = () => container.querySelector("[data-notice-text]");
+  await expect.poll(shownText).not.toBeNull();
+  const before = shownText();
+  container.inert = false;
+  await expect.poll(shownText).not.toBe(before);
+});
+
 describe("モーダルの dialog が開いている間(後ろの知らせは、読み上げに出ない)", () => {
   // 閉じる前後で、知らせの文と枠の要素が入れ替わったか
   async function replacedByClosing(dialog: HTMLDialogElement) {

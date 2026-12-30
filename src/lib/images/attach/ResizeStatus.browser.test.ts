@@ -133,3 +133,15 @@ it("モーダルの dialog が開いている間に縮め終えたら、閉じ�
   dialog.close();
   await expect.element(status).toHaveTextContent("画像を2枚添付しました。");
 });
+
+it("止めた所(狭い画面でメニューを引き出した間の中身)で縮め終えたら、また使えるようになってから枚数を伝える", async () => {
+  vi.mocked(resizeImage).mockResolvedValue(resized("a"));
+  const attachments = new Attachments();
+  const { container } = await render(ResizeStatus, { attachments });
+  container.inert = true;
+  await attachments.add([imageFile("a"), imageFile("b")]);
+  await tick();
+  expect(container.textContent!.trim()).toBe("");
+  container.inert = false;
+  await expect.element(status).toHaveTextContent("画像を2枚添付しました。");
+});

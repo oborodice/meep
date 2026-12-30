@@ -11,6 +11,7 @@
   let text = $state("");
   let count = $state(0);
   let onScreen = $state(false);
+  let region = $state<HTMLElement>();
   const shown = new ShownFor();
 
   // background: 今した操作の結果ではないこと(待っていた画像の添付が終わった等)。画面に出している知らせがあれば、それを残して、伝えない
@@ -23,7 +24,7 @@
     text = message;
     onScreen = options.onScreen ?? false;
     count++;
-    shown.showWhenReadable();
+    shown.showWhenReadable(region);
   }
 </script>
 
@@ -36,6 +37,6 @@
 
 <!-- 画面に出すときは、ほかの知らせの上に積む。下に積むと、出て消えるたびに、上の知らせのボタン(「元に戻す」等)が
      上下にずれて押し損なうため(ほかの知らせより幅が広いと、積む囲みごと広がり、左右にはずれる)。メモの名前が入ることもあり、空白のない長い名前もはみ出さないよう、どこでも折り返す -->
-<LiveRegion shown={shown.shown} class={onScreen ? "-order-1" : "sr-only"}>
+<LiveRegion shown={shown.shown} class={onScreen ? "-order-1" : "sr-only"} bind:element={region}>
   {#key count}<div class={onScreen ? [NOTICE_BOX, "wrap-anywhere"] : undefined}>{text}</div>{/key}
 </LiveRegion>

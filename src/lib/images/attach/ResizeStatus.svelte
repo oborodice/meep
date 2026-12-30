@@ -17,6 +17,7 @@
   let wasResizing = false;
   // 伝える枚数。終えたときに取っておく(書く欄が、ほかの書きかけに替わっても、出している文を変えないように)
   let added = $state(0);
+  let region = $state<HTMLElement>();
   const done = new ShownFor();
   $effect(() => {
     const resizing = attachments.resizing;
@@ -25,12 +26,12 @@
     if (resizing) done.hide();
     else if (attachments.added > 0) {
       added = attachments.added;
-      done.showWhenReadable();
+      done.showWhenReadable(region);
     }
   });
   $effect(() => () => done.hide());
 </script>
 
-<LiveRegion shown={attachments.resizing || done.shown} class="sr-only">
+<LiveRegion shown={attachments.resizing || done.shown} class="sr-only" bind:element={region}>
   {attachments.resizing ? "画像を添付しています…" : attachedMessage(added)}
 </LiveRegion>

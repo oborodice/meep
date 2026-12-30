@@ -25,22 +25,26 @@
   import { onDestroy } from "svelte";
   import ClosableNotice from "../../ui/ClosableNotice.svelte";
   import LiveRegion from "../../ui/LiveRegion.svelte";
-  import { rereadAfterDialogs } from "../../ui/reread.svelte";
+  import { rereadWhenReadable } from "../../ui/reread.svelte";
 
   // actionsCovered: 知らせがサイドバーの裏に隠れているか(その間は、中を Tab で選べなくする。Notices.svelte)
   let { actionsCovered = false }: { actionsCovered?: boolean } = $props();
 
   const shown = $derived(entries.at(0));
   const others = $derived(entries.length > 1);
-  // 確かめの画面・大きく見る画面の後ろで変わった分は、閉じたときに文を入れ直して読ませる。文の代わりに、文の元を渡して比べさせる
-  const reread = rereadAfterDialogs(() => JSON.stringify([shown, others]));
+  let region = $state<HTMLElement>();
+  // 確かめの画面・大きく見る画面の後ろ・サインイン画面の裏で変わった分は、読めるようになったときに文を入れ直して読ませる。文の代わりに、文の元を渡して比べさせる
+  const reread = rereadWhenReadable(
+    () => JSON.stringify([shown, others]),
+    () => region,
+  );
 
   onDestroy(() => (entries = []));
 </script>
 
 <!-- 画面の下に重ねて出す知らせの1つ(Notices.svelte)。画像が付いていないことは、ほかに見て分かる所がないため、閉じるまで出しておく。
      続けて来た分は、出し直さずに書き足す(出し直すと、選んでいた「閉じる」が消えるため) -->
-<LiveRegion shown={entries.length > 0} urgent>
+<LiveRegion shown={entries.length > 0} urgent bind:element={region}>
   <!-- 閉じて次のメモの分を出すときは、新しい知らせにする(続けて2度押しても、2度目で次の分まで閉じないように。stray-press.ts) -->
   {#key shown?.key}
     <ClosableNotice covered={actionsCovered} onclose={() => (entries = entries.slice(1))}>

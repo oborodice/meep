@@ -6,6 +6,7 @@ import { render } from "vitest-browser-svelte";
 import type { Memo } from "#shared/memo";
 import { memo, memoImage } from "#shared/test/memo";
 import App from "./App.svelte";
+import { announce } from "./lib/ui/Announcer.svelte";
 import { THEME_KEY } from "./lib/theme/theme";
 import { resetDrafts } from "./test/fake-drafts.svelte";
 import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
@@ -1762,6 +1763,40 @@ describe("画像の拡大表示", () => {
     fakeSyncStatus.outdated = true;
     await expect.element(outdatedNotice).toHaveFocus();
     await expect.element(dialog).not.toBeInTheDocument();
+  });
+});
+
+describe("止めた所・dialog の後ろで出た結果を、読み上げに出るようになってから入れる", () => {
+  it("狭い画面でメニューを引き出している間に、画像を付けられなかったら、閉じたときに入れ直す。画面の下の知らせは待たせない", async () => {
+    await setViewport(NARROW);
+    await render(App);
+    await menuButton.click();
+    await expect.poll(() => isInert(memoInput.element())).toBe(true);
+    dropFiles(memoInput.element(), [imageFile("a.png")]);
+    const error = () => document.querySelector('form [role="alert"] li');
+    await expect.poll(error, REAL_RESIZE_WAIT).not.toBeNull();
+    const before = error();
+    announce("カテゴリを追加しました。");
+    await expect.element(page.getByText("カテゴリを追加しました。")).toBeInTheDocument();
+    await menuButton.click();
+    await expect.poll(error).not.toBe(before);
+    expect(error()).toMatchTextContent("a.png: ");
+  });
+
+  it("画像を大きく見ている間に知らせ、サインインが要るようになって閉じたら、サインインし直してから入れる", async () => {
+    fakeMemos.list = [memo("a", "メモA", { images: [memoImage("i")] })];
+    await render(App);
+    await page.getByRole("button", { name: /の画像1を拡大表示$/ }).click();
+    const dialog = page.getByRole("dialog", { name: "画像の拡大表示" });
+    await expect.element(dialog).toBeVisible();
+    announce("カテゴリを追加しました。");
+    fakeSession.signInRequired = true;
+    await expect.element(signInForm).toBeInTheDocument();
+    await quietPeriod();
+    const result = page.getByText("カテゴリを追加しました。");
+    await expect.element(result).not.toBeInTheDocument();
+    fakeSession.signInRequired = false;
+    await expect.element(result).toBeInTheDocument();
   });
 });
 

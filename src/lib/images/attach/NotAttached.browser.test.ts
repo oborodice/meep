@@ -102,6 +102,18 @@ it.each([
   },
 );
 
+it("囲みごと止まっている間(サインイン画面に切り替わった)に来た分は、また使えるようになったときに文を入れ直して読ませる", async () => {
+  const { container } = await render(NotAttached);
+  container.inert = true;
+  tellNotAttached("1", "「メモ1」")("理由。");
+  const line = () => container.querySelector("[role=alert] span span");
+  await expect.poll(line).not.toBeNull();
+  const before = line();
+  container.inert = false;
+  await expect.poll(line).not.toBe(before);
+  expect(line()).toMatchTextContent("「メモ1」に");
+});
+
 it("モーダルの dialog が開いている間に、待つメモが増えても、文が同じなら、閉じたときに入れ直さない(2度読まないように)", async () => {
   await render(NotAttached);
   for (const n of [1, 2]) tellNotAttached(`${n}`, `「メモ${n}」`)("理由。");
