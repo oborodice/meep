@@ -627,7 +627,7 @@ describe("狭い画面", () => {
       await expect.element(menuButton).toHaveFocus();
     });
 
-    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、今の画面の項目を選ぶ(止めたボタンからは選択が落ち、更新するよう伝える知らせも、後ろの止めた側にあるため)", async () => {
+    it("引き出したサイドバーのカテゴリのボタンを選んでいて、画面が古くなったら、今の画面の行を選び、続けて Enter を打っても閉じない(止めたボタンからは選択が落ち、更新するよう伝える知らせも、後ろの止めた側にあるため)", async () => {
       fakeCategories.list = [category("c1", "買い物")];
       fakeRoute.current = categoryRoute("c1");
       await show();
@@ -639,8 +639,10 @@ describe("狭い画面", () => {
       (rename.element() as HTMLButtonElement).focus();
       await expect.element(rename).toHaveFocus();
       fakeSyncStatus.outdated = true;
+      await expect.element(page.getByRole("listitem").filter({ has: current })).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
       await quietPeriod();
-      await expect.element(current).toHaveFocus();
+      await expect.element(menuButton).toHaveAttribute("aria-expanded", "true");
     });
 
     it("今の画面の項目がサイドバーにないとき(ないカテゴリ)は、最初の項目を選ぶ", async () => {

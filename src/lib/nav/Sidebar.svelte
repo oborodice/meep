@@ -72,7 +72,7 @@
     if (byKey) void focusAfterUpdate(added ? linkTo(categoryRoute(added)) : addAgain);
   }
   // 画面が古い間は「カテゴリを追加」を止めていて選べないため、止めた所を選んでいたときと同じく、
-  // 更新するよう伝える知らせを選ぶ。知らせも止まっていて選べない(狭い画面で引き出している)なら、今の画面の行を選ぶ(AppShell.svelte と同じ)
+  // 更新するよう伝える知らせを選ぶ。知らせも止まっていて選べない(狭い画面で引き出している)なら、今の画面の行のリンクを選ぶ
   function addAgain() {
     if (!syncStatus.outdated) return addButton;
     return focusableOutdatedNotice() ?? linkTo(route.current)();
@@ -122,7 +122,7 @@
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
   {@const active = route.is(to)}
-  <!-- tabindex="-1": ほかで消されたカテゴリの隣として、アプリが選ぶため(上の removedHere)。Tab では止まらない -->
+  <!-- tabindex="-1": アプリが選ぶため(ほかで消されたカテゴリの隣として。上の removedHere。画面が古くなったときは AppShell.svelte)。Tab では止まらない -->
   <li
     class={["group relative rounded-field", FOCUSED_ON_TOP]}
     tabindex="-1"

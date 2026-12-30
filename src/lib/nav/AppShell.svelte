@@ -154,12 +154,14 @@
   });
 
   // 画面が古くなると、サイドバーのカテゴリのボタンを止める(Sidebar.svelte)。引き出している間にそこを選んでいたら、
-  // 今の画面の項目を選ぶ(止めたボタンからは選択がページの頭に落ちる。ふだんは更新するよう伝える知らせを選ぶ(SyncStatus.svelte)が、
-  // 引き出している間は、知らせはサイドバーの裏に隠れるため(Notices.svelte))
+  // 今の画面の項目の行を選ぶ(止めたボタンからは選択がページの頭に落ちる。ふだんは更新するよう伝える知らせを選ぶ(SyncStatus.svelte)が、
+  // 引き出している間は、知らせはサイドバーの裏に隠れるため(Notices.svelte))。
+  // リンクではなく、行(li)そのものを選ぶ。気付かずに打った Enter で、引き出しが閉じないように
   $effect(() => {
     if (!syncStatus.outdated || !drawerOpen || wide.current) return;
     const active = document.activeElement;
-    if (drawerSide.contains(active) && active?.closest("[inert]")) currentLink()?.focus();
+    if (drawerSide.contains(active) && active?.closest("[inert]"))
+      currentLink()?.closest("li")?.focus();
   });
 
   // 引き出している間は、Esc で閉じる。確かめの画面(dialog)の Esc・名前の入力欄の Esc(やめる)・変換中の Esc・
