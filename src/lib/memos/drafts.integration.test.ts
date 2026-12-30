@@ -281,6 +281,27 @@ describe("読み込み直す・落ちる", () => {
     expect(await next.getImage("a", "large")).toBeUndefined();
   });
 
+  it("書きかけを保存している間に付けた画像を、書けなかったら、書き直して残す(先の保存で、もう残したことにしない)", async () => {
+    silenceErrors();
+    const tab = await openTab();
+    const draft = await tab.write(null, "書きかけ");
+    const first = resized("a");
+    const reading = Promise.withResolvers<ArrayBuffer>();
+    first.large.arrayBuffer = () => reading.promise;
+    draft.attachments.restore([{ id: "a", ...first }]);
+    await idle();
+    const second = resized("b");
+    vi.spyOn(second.large, "arrayBuffer").mockRejectedValueOnce(new Error("unreadable"));
+    draft.attachments.restore([{ id: "b", ...second }]);
+    await idle();
+    reading.resolve(new ArrayBuffer(1));
+    await idle();
+    expect((await tab.getDrafts())[0].images).toMatchObject([{ id: "a" }]);
+    await advanceClock(tab.RETRY_DELAY_MS);
+    expect((await tab.getDrafts())[0].images).toMatchObject([{ id: "a" }, { id: "b" }]);
+    expect(await tab.getImage("b", "large")).toBeDefined();
+  });
+
   it("引き取っている間に、書く欄が消えてまたできても、後の書く欄が受け取る", async () => {
     await abandon(null, "書きかけ");
     const { drafts } = await openTab();
