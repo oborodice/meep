@@ -90,15 +90,23 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 
 - README: what Meep is, the entry for people who use it and self-host it.
 - `docs/`: the project rules and criteria a developer needs. A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
-  - Choose the document by who needs the line, and when: CONTRIBUTING.md for what every contributor needs (setup, the local servers and data, commits, pull requests and issues); CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md for what a kind of change needs while it is written; REVIEWING.md for what is checked once the change is done, and for how code is cut and named, where CODE.md sends its reader.
+  - Choose the document by who needs the line, and when:
+    - CONTRIBUTING.md: what every contributor needs (setup, the local servers and data, commits, pull requests and issues).
+    - CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md: what a kind of change needs while it is written.
+    - REVIEWING.md: what is checked once the change is done, and how code is cut and named, where CODE.md sends its reader.
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
-- AGENTS.md: the entry an agent reads on every turn: only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it. A rule that stands in `docs/` because people need it too gets one line in AGENTS.md, with a link and without its details, when missing it does harm and no kind of change would lead an agent to it.
-- The criteria ([`.agents/criteria/`](../.agents/criteria/), a file for each viewpoint): the detailed rules that a developer doesn't need, as numbered items that only agents read, whether they write, review or audit. An item says what has to hold, and links to `docs/` for what stands there. How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit; where an item is easier to follow with what to try beside it, that stays.
-- The work-issue skill: only how the agent's work proceeds; it points at `docs/` and has the script pick the items of the criteria for the rules, instead of stating them. What only the skill's agent does, such as locking its worktree, goes in the skill at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
+- AGENTS.md: the entry an agent reads on every turn. It holds only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it. A rule that stands in `docs/` because people need it too gets one line, a link without the details, when missing it does harm and no kind of change would lead an agent to it.
+- The criteria ([`.agents/criteria/`](../.agents/criteria/), a file for each viewpoint): the detailed rules that a developer doesn't need, as numbered items that only agents read, whether they write, review or audit.
+  - An item says what has to hold, and links to `docs/` for what stands there.
+  - How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit. What to try stays beside an item that is easier to follow with it.
+- The work-issue skill: only how the agent's work proceeds. Instead of stating rules, it points at `docs/` and has the script pick the items of the criteria. What only its agent does, such as locking its worktree, goes at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
 - The review-pr skill: how a review goes and, in `scripts/groups.ts`, which items of the criteria fit which files, for whoever writes a change too. It states no rule for the change itself.
-- The audit skills: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own; what every specialist needs, and review-pr with them, goes in `audit/common.md`, how to run and drive the app in `audit/running-the-app.md` and its scripts, and what one specialist needs in its own folder, `left-out.md` included: it accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.
+- The audit skills: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
+  - `audit/common.md`: what every specialist needs, and review-pr with them.
+  - `audit/running-the-app.md` and its scripts: how to run and drive the app.
+  - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give. They stand on their own: point only at files in the repository.
 - The records of the work (commit messages, pull request bodies, issues and their comments): as [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues) describes.
 

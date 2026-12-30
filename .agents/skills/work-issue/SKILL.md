@@ -90,7 +90,13 @@ First review the change yourself:
    - Whatever the base, don't run it between the rounds: it moves the branch onto a newer base, and the reviewers would read that as yours. The exception is a base that was rewritten between the rounds: run `squash.ts`, then start the next round with `--briefs`, not `--since`. `what-to-read.ts` stops when it sees the rewriting, but not before `origin` is fetched, and never in a clone made after it. As long as it doesn't stop, the review holds, and `publish.ts` rebases at the end.
 2. Fill in the pull request [template](../../../.github/pull_request_template.md) in English, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
 3. Run `node .claude/skills/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions, files and folders that the change made large, and what the reviewers will read.
-4. Go over the whole diff: compare it with each point the issue asks for, except what the issue or its comments deferred or dropped, what a merged pull request already did, and what the open ones that the body names cover ([step 1](#1-read-the-record)), then with [REVIEWING.md](../../../docs/REVIEWING.md) and the items that you noted in step 4, and each function, file and folder that the script named with "Function size", "File boundaries" and "Folders" there. Add what is missing, or name what you leave out under "Decisions".
+4. Go over the whole diff, and compare:
+   - the diff with each point the issue asks for, except what the issue or its comments deferred or dropped, what a merged pull request already did, and what the open ones that the body names cover ([step 1](#1-read-the-record))
+   - the diff with [REVIEWING.md](../../../docs/REVIEWING.md) and the items that you noted in step 4
+   - each function, file and folder that the script named with "Function size", "File boundaries" and "Folders" there
+
+   Add what is missing, or name what you leave out under "Decisions".
+
 5. What the work taught you goes in AGENTS.md and `docs/` only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
 
 Then agents that didn't write the change review it, with the [review-pr](../review-pr/SKILL.md) skill:
