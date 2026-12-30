@@ -84,7 +84,7 @@ Run these from the worktree's root. They look up or prepare what is the same in 
 What has to hold stands in the criteria. What to read and how to try it:
 
 - **Part 1**: read `scripts/deploy.ts`, `scripts/secrets-file.ts`, `cloudflare.config.ts`, `vite/app-config.ts` and `.dev.vars.example`. Try it with `rehearse.ts`, from the latest release and from `next`.
-  - K2 takes `--fail`, and K3 `--fail-after`, `--skip` and `--answer-no`.
+  - For K2, use `--fail`, and for K3 `--fail-after`, `--skip` and `--answer-no`.
   - For K6, rehearse with made-up values that hold quotes, `$`, `#` and `\`, and compare them with the secrets that Cloudflare would have got.
   - For K13, the rehearsal prints what `cloudflare.config.ts` sends.
 - **Part 2**: read `scripts/update.ts`, `migrations/`, and what `releases.ts` prints. Rehearse from each release that has `npm run update`, to the latest one and to `next`.
