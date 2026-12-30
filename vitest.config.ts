@@ -51,8 +51,7 @@ export default defineConfig({
         test: {
           name: "unit",
           include: [
-            // 直下のファイル(index.html 等)のテスト
-            "*.test.ts",
+            "tests/**/*.test.ts",
             "shared/**/*.test.ts",
             "src/**/*.test.ts",
             "sw/**/*.test.ts",

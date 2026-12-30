@@ -1,9 +1,11 @@
 // コードのファイルを確かめるテストを見つける
 import { importedPath, type ReadFile } from "../../audit/scripts/code/code-files.ts";
 
-// 名前がそのファイルのものであるテスト(MemoCard.svelte なら、隣の MemoCard.browser.test.ts 等)
+// 名前がそのファイルのものであるテスト(MemoCard.svelte なら、隣の MemoCard.browser.test.ts 等)。
+// リポジトリの一番上のファイルのものは、tests/ にある(docs/ARCHITECTURE.md)
 export function ownTests(source: string, files: string[]): string[] {
-  const name = source.replace(/(?:\.svelte)?\.ts$|\.svelte$/, "");
+  const beside = source.includes("/") ? source : `tests/${source}`;
+  const name = beside.replace(/(?:\.svelte)?\.ts$|\.svelte$/, "");
   return files.filter(
     (path) =>
       path.startsWith(`${name}.`) &&

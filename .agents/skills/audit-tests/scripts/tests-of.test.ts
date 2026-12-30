@@ -6,7 +6,8 @@ it.each([
   ["src/list.svelte.ts", ["src/list.integration.test.ts"]],
   ["src/Card.svelte", ["src/Card.load.browser.test.ts"]],
   ["src/b.ts", []],
-])("%s のテストは、隣にある、同じ名前のもの", (source, expected) => {
+  ["a.config.ts", ["tests/a.config.test.ts"]],
+])("%s のテストは、隣(一番上のファイルなら tests/)にある、同じ名前のもの", (source, expected) => {
   const files = [
     "src/a.ts",
     "src/a.test.ts",
@@ -18,6 +19,8 @@ it.each([
     "src/Card.load.browser.test.ts",
     "src/a.b/c.test.ts",
     "lib/src/b.test.ts",
+    "a.config.ts",
+    "tests/a.config.test.ts",
   ];
   expect(ownTests(source, files)).toEqual(expected);
 });

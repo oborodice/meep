@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { matchesGlob } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import config from "./vitest.config.ts";
+import config from "../vitest.config.ts";
 
 // プロジェクトごとの、名前と、それが流すファイルの選び方
 const projects = (config.test?.projects ?? []).map((project) => {
@@ -39,7 +39,7 @@ describe("テストのファイルは、どれもちょうど1つのプロジェ
   });
 
   it("どこにも合わないファイルも、2つに合うファイルもない", () => {
-    expect(tests).toContain("vitest.config.test.ts");
+    expect(tests).toContain("tests/vitest.config.test.ts");
     expect(tests.filter((path) => projectsOf(path).length !== 1)).toEqual([]);
   });
 });
@@ -50,5 +50,5 @@ it("動いている Node.js が mise.toml の指す版と違えば、設定を�
   vi.stubGlobal("process", Object.create(process, { versions: { value: versions } }));
   vi.resetModules();
 
-  await expect(import("./vitest.config.ts")).rejects.toThrow("the tests run on 0.0.0");
+  await expect(import("../vitest.config.ts")).rejects.toThrow("the tests run on 0.0.0");
 });

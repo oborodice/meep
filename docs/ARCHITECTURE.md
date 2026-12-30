@@ -14,6 +14,7 @@ Each folder holds the code of one runtime or one job:
 - `shared/`: code that more than one runtime runs. Its type check uses the Service Worker's settings, so it can't use `document`. Lint keeps Svelte out of it and out of `sw/`.
 - `vite/`: Node.js code that `vite.config.ts`, `cloudflare.config.ts` and `scripts/deploy.ts` run at build and deploy time, and `vitest.config.ts` before the tests.
 - `scripts/`: the commands anyone working on the project uses. It never imports from `.agents/`.
+- `tests/`: the tests of the root's files and of the repository as a whole, since none goes in the root, among the configuration that people look for there. One that needs another folder's runtime or type check goes in that folder, and every other test sits next to what it tests.
 - `.agents/`: the skills for coding agents, each linked from `.claude/skills/`. They may import from `scripts/`. A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock; what the audit skills and review-pr share is in `audit/scripts/`, including what scripts of two or more skills do in the running app or read from it.
 - `migrations/`: the D1 migrations, generated from `worker/schema.ts` (see [Server](#server)).
 - `public/`: files served as they are, such as the icons and `_headers`. After changing an icon's SVG, run `node scripts/icons.ts` to redraw its PNGs.
