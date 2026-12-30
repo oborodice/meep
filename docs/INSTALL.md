@@ -45,6 +45,8 @@ Open the URL that `npm run deploy` printed and sign in with your passphrase.
 
 Before you sign in on a domain of your own, turn on [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/) for it in the Cloudflare dashboard. It leads every `http://` address of the domain to HTTPS. Over plain HTTP, others could read the passphrase on its way.
 
+Once a browser has opened Meep over HTTPS, it uses only HTTPS for that domain. This lasts until a year after the last visit, and doesn't cover subdomains. Whatever you put on the domain later has to support HTTPS too.
+
 ## Configuration
 
 Your own settings go in two files. Both are ignored by git, so [updating](#updating) never conflicts with them.

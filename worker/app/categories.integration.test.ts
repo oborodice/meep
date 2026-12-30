@@ -61,6 +61,18 @@ describe("追加と変更(PUT)", () => {
       updatedAt: 200,
     });
   });
+
+  it("サーバが決める値(削除の印・番号)を送ってきても、書かない", async () => {
+    const id = newId();
+    const since = await categoriesSeq();
+    const sent = { name: "名前", position: 0, createdAt: 1, updatedAt: 1 };
+    await putRaw(id, { ...sent, deletedAt: 5, seq: since + 100 });
+    await putRaw(id, { ...sent, deletedAt: 5, seq: since + 100 });
+    expect(await pull(since)).toMatchObject({
+      categories: [{ id, deletedAt: null }],
+      seq: since + 2,
+    });
+  });
 });
 
 describe("応答が届かず、ほかの端末が変えた後に、同じ変更を送り直したとき", () => {

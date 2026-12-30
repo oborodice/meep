@@ -8,9 +8,13 @@
 # Cross-Origin-Opener-Policy: 外のサイトから開かれても、相手がこの画面のウィンドウに触れないようにする
 # X-Robots-Tag: 検索エンジンの結果に出さない(自分だけで使うアプリのため)。robots.txt で拾うのを止めると、
 #   noindex を読めず、URL だけが結果に残ることがあるため、こちらで止める
+# Strict-Transport-Security: 一度 HTTPS で開いたブラウザは、その後1年、このドメインに HTTPS だけでつなぐ(開くたびに延びる)。
+#   includeSubDomains と preload は付けない(同じ持ち主の、Meep ではないサイトまで縛り、取り消しにくくなるため)。
+#   長さは worker/index.ts と同じにする
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Cross-Origin-Opener-Policy: same-origin
   X-Robots-Tag: noindex
+  Strict-Transport-Security: max-age=31536000
