@@ -11,7 +11,7 @@ import { sendToGitHub } from "../../../../scripts/github-send.ts";
 import { isLabel, type Label, LABELS } from "../../../../scripts/labels.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { baseBranch, currentBranch, pullRequestOf } from "./base.ts";
-import { checkMessages } from "./check-commits.ts";
+import { checkMessages, largeNotice } from "./check-commits.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 import { CHECKS_PAUSE_MS, waitForChecks } from "./wait-for-checks.ts";
@@ -141,6 +141,8 @@ export async function main(
     if (!values["make-public"]) checkMayBePublic(shell);
     const base = baseBranch(shell);
     if (!catchUpWithBase(shell, base)) return 1;
+    const notice = largeNotice(shell, base);
+    if (notice) console.error(notice);
     console.log(openPullRequest(shell, base, { body, title, label }));
     const commit = shell.read("git", ["rev-parse", "HEAD"]);
     const { passed, report } = await waitForChecks(shell, base, commit, pause);

@@ -1,12 +1,14 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { checkMessages } from "./check-commits.ts";
+import { checkMessages, LARGE_LINES, largeNotice } from "./check-commits.ts";
 
 const SIGNED =
   "Co-Authored-By: Claude <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/x";
+
+const lines = (count: number) => "a\n".repeat(count);
 
 // 何が出るかは git が決めるので、その場かぎりのリポジトリで本物の git を動かす。
 // base(origin/main)には、確かめに引っかかるコミットが先にある
@@ -18,7 +20,13 @@ function repository() {
     read: (...[command, args]) => realShell.read(command, args, top),
   };
   const git = (...args: string[]) => shell.read("git", args);
-  const commit = (message: string) => {
+  // 渡したファイルを書いて、コミットする
+  const commit = (message: string, files: Record<string, string | Buffer> = {}) => {
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(top, path)), { recursive: true });
+      writeFileSync(join(top, path), content);
+    }
+    git("add", "-A");
     git("commit", "-q", "--no-verify", "--allow-empty", "-m", message);
     return git("rev-parse", "--short", "HEAD");
   };
@@ -26,7 +34,7 @@ function repository() {
   git("config", "user.name", "a");
   git("config", "user.email", "a@example.com");
   git("config", "commit.gpgsign", "false");
-  commit("Old\n\nWith a body.");
+  commit("Old\n\nWith a body.", { "old.txt": lines(LARGE_LINES + 1) });
   git("update-ref", "refs/remotes/origin/main", "HEAD");
   return { shell, git, commit };
 }
@@ -65,5 +73,29 @@ describe("checkMessages", () => {
     const first = commit("Add a\n\nBecause b.");
     const second = commit("Add c\n\nBecause d.");
     expect(() => checkMessages(shell, "main")).toThrow(`\n${second} Add c\n${first} Add a\n`);
+  });
+});
+
+describe("largeNotice", () => {
+  it("足した行と消した行の合計が、上限までなら何も返さず、超えれば、その数を伝える", () => {
+    const { shell, commit } = repository();
+    commit("Shorten old", { "old.txt": lines(LARGE_LINES - 9) });
+    commit("Add a", { "a.test.ts": lines(LARGE_LINES - 10) });
+    expect(largeNotice(shell, "main")).toBeUndefined();
+    commit("Add b", { "b.ts": lines(1) });
+    expect(largeNotice(shell, "main")).toContain(`changes ${LARGE_LINES + 1} lines`);
+  });
+
+  it("道具が書いたファイル、画像、場所だけが変わったファイルは、数えない", () => {
+    const { shell, git, commit } = repository();
+    // 使う人がこう設定していても、場所の変更を見分ける
+    git("config", "diff.renames", "false");
+    git("mv", "old.txt", "new.txt");
+    commit("Add a", {
+      "package-lock.json": lines(LARGE_LINES + 1),
+      "migrations/meta/0000_snapshot.json": lines(LARGE_LINES + 1),
+      "a.png": Buffer.from(`\0${lines(LARGE_LINES + 1)}`),
+    });
+    expect(largeNotice(shell, "main")).toBeUndefined();
   });
 });
