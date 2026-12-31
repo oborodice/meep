@@ -15,8 +15,8 @@ When it isn't worth it, look for a smaller way: a simpler behavior, a narrower p
 Before adding to a file, class or function that exists, or a file to a folder, tell apart what it already holds, as "File boundaries", "Folders", "Class size" and "Function size" in [Code](REVIEWING.md#code) say. Then:
 
 - What belongs to a concern that the file holds goes with it, where that is now, also when that concern should have a file of its own.
-- A new concern gets a file of its own, also when the existing file holds several already. Lines there that belong to it, but were too few to be a concern so far, move along. A new thing that a function would do gets a function of its own.
-- When the existing file is the only place for something, such as an entry point, it gains just the access, and the rest goes in the new file.
+- A new concern gets a file of its own, also when the existing file holds several already, unless it is so small that "File boundaries" keeps it where it is used. Lines there that belong to it, but were too few to be a concern so far, move along. A new thing that a function would do gets a function of its own, unless it is a few plain steps on the level of the others.
+- When the existing file is the only place for something, such as an entry point, it gains just the access to the new file, when the new concern gets one.
 - A new file goes with its group, where that is now, also when that group should have a subfolder. When it is the one that makes a subfolder worth it, the subfolder is made for it, and the group's other files move along in a commit of their own.
 - Any other split is a refactoring, with a [pull request of its own](../.agents/skills/work-issue/records.md) or an issue.
 

@@ -2,7 +2,7 @@
 
 ## Size
 
-- **C4** (Svelte): A component's markup holds one part of the screen. A part with state, effects and handlers that the rest of the component never uses is a component of its own.
+- **C4** (Svelte): A component's markup holds one part of the screen. A part with state, effects and handlers that the rest of the component never uses is a component of its own, unless C80 puts one so small back.
 
 ## Conditions and failures
 
@@ -46,7 +46,7 @@
 - **C64** (Svelte): An effect does one thing: two that need different values are two effects.
 - **C65** (Svelte): Listeners on the window or the document are attributes of `<svelte:window>` and `<svelte:document>`, and work on an element is an attachment, where the component has markup for it.
 - **C66** (Svelte): The markup only shows: a condition of several parts, or one that stands twice, is a `$derived` with a name, and a handler of more than one statement is a function in the script.
-- **C67** (Svelte): Code that decides from its inputs alone sits outside the component, where a test reaches it without the page.
+- **C67** (Svelte): Code that decides from its inputs alone sits outside the component, where a test reaches it without the page, unless C80 puts a file so small back into the component.
 - **C68** (Svelte): A component reaches its own elements through `bind:this` or an attachment. Each `querySelector` in a component finds what those can't, and says so by a `data-` attribute or a role, not by a class.
 - **C69** (Tailwind, Svelte): Class names stand whole in the code, since Tailwind finds them by reading: conditions choose between whole names in an array or object, and a value from the code goes through `style:`.
 - **C70** (Tailwind): Each value in square brackets in a class name has a reason, or has no name in the theme of `src/app.css` and Tailwind's scale.
