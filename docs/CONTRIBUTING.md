@@ -58,7 +58,7 @@ The pre-commit hook runs the formatting, lint and type checks, and three more wh
 - `npm run openapi:lint` (the API spec is valid) for `openapi.yml`
 - `actionlint` for a workflow
 
-Run the tests yourself before opening a pull request; CI runs everything:
+Your changes reach `main` through a pull request, which the maintainer merges. Run the tests yourself before opening one; CI runs everything:
 
 ```console
 $ npm test   # unit, integration and browser tests (Vitest)
@@ -68,27 +68,11 @@ $ npm test   # unit, integration and browser tests (Vitest)
 
 Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first, and [Fixing a severe security flaw](#fixing-a-severe-security-flaw) says how it is made. An agent goes by [Private findings](../.agents/skills/audit/common.md#private-findings) instead, which draws the exact line.
 
-## Merging
-
-Changes reach `main` through a pull request and are merged with a merge commit. One that mainly changes how agents work needs a [smoke test](REVIEWING.md#smoke-testing-how-agents-work) first. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes.
-
-An approval and a passed CI say how things stood when they were given. So right before merging, check that they still hold:
-
-- **The head is what was approved**, apart from what [the approval outlasts](../AGENTS.md#hard-rules).
-- **Merging closes only the issues that it finishes.** GitHub closes every issue that the body names after a word such as "close" or "fix", even in "Close #1 when both are merged". The title and the commit messages do the same. Reword what would close another issue.
-- **CI passed together with the present `main`.** Two changes can break each other without a conflict, and GitHub also accepts a result from before `main` moved. When it has moved since that run began, rebase the branch onto `origin/main`, push it and wait for CI: a rerun would test the old state again.
-
-Whoever merges does the rewording and the rebase, also an agent session. When the rebase conflicts or CI fails after it, the session leaves the fix to a separate agent.
-
-The [`merge-pr`](../.agents/skills/merge-pr/SKILL.md) skill's script makes these checks, the rebase and the merge. It also waits for the CI of `main` itself. It can't tell whether an issue is finished, and doesn't see one that was linked by hand: GitHub shows that under "Development" on the pull request's page.
-
-The script also names the open pull requests that now conflict with `main`. After any other merge, such as an automatic one, run `node scripts/pr-conflicts.ts` to find them.
-
 ## Releasing
 
 Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, a release may ask self-hosters to do more than the usual [update steps](INSTALL.md#updating), such as resetting a device's data, and may [break `/api/v1`](../AGENTS.md#hard-rules). When one does, say so in its release notes.
 
-Dependabot's patch and minor updates reach `main` without anyone reading them. So first read what changed since the last release:
+Dependabot's patch and minor updates merge by themselves once CI passes, without anyone reading them. So first read what changed since the last release:
 
 ```console
 $ git fetch origin --tags
@@ -109,7 +93,7 @@ Raise the version in a pull request:
 $ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag comes after merging
 ```
 
-In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. If updates have merged since you read them, read those too. Then merge it. The merge can take in more of them while it waits for CI: read those before you tag.
+In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. If updates have merged since you read them, read those too. Then merge it with the [`merge-pr`](../.agents/skills/merge-pr/SKILL.md) skill, which waits until CI passed on the present `main`. That can take in more updates: read those before you tag.
 
 Right after the merge, tag the merged `main` and publish the release: until then, INSTALL.md names a tag that doesn't exist. Neither step can be taken back: the repository's settings keep a pushed release tag from being moved or deleted, and the files of a published release from being changed. So a mistake gets the next version number. A published release's title and notes can still be edited.
 
