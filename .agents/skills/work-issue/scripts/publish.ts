@@ -20,7 +20,7 @@ has none of them yet, such as a new one, needs it; on one that has, it takes the
 place of that one. Other labels stay.
 --make-public pushes a branch that isn't known to be one that may be public. For the fix of a
 security flaw that is or may be severe, only once the maintainer has said to publish it.`;
-// PR に1つ付けるラベル。どれを選ぶかは docs/CONTRIBUTING.md
+// PR に1つ付けるラベル。どれを選ぶかは docs/CONTRIBUTING.md、リリースノートでの分け方は .github/release.yml
 const LABELS = ["bug", "documentation", "enhancement"] as const;
 type Label = (typeof LABELS)[number];
 const LABEL_NEEDED = `--label with ${LABELS.join(", ")}, whichever docs/CONTRIBUTING.md says`;
