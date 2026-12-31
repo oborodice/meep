@@ -21,7 +21,7 @@ Views on architecture differ, so a finding needs one of these three, and its sev
 
 1. **What was released is broken**, or two places already disagree: run or quote both sides, and say what a device, a tool or a self-hoster gets. High when, once `main` is released, memos or unsent changes are lost, devices are signed out, or a tool that uses `/api/v1` as documented stops working. Medium otherwise, or low when only the description falls short, such as an answer that `openapi.yml` doesn't name (A58).
 2. **A likely change goes wrong without a word**: you made it as [Trying a change](#trying-a-change) describes, the checks and tests passed, and you name what is then wrong in the app. Medium when that would lose or show wrong data, or leave a browser that [Requirements](../../../docs/INSTALL.md#requirements) promises without a working app, and the change's author wouldn't notice on first trying it. Low otherwise. It is never high, since the change isn't made yet. A change is likely when the criteria name it, or when `git log` shows one of its kind.
-3. **A rule in `docs/` or AGENTS.md is broken, or what an item of the criteria asks doesn't hold**: quote the rule or the item, and the lines, and name the harm that follows. For a group that lacks the subfolder that A14 asks for, having to find its files among the others is the harm. For A66, the rule and the lines are enough. Low, unless 1 or 2 holds as well.
+3. **A rule in `docs/` or AGENTS.md is broken, or what an item of the criteria asks doesn't hold**: quote the rule or the item, and the lines, and name the harm that follows. For a group that lacks the subfolder that A14 asks for, having to find its files among the others is the harm; for a folder around a single other one, or two folders with one job, having to look in both is. For A66, the rule and the lines are enough. Low, unless 1 or 2 holds as well.
 
 These are no findings, whatever a book says:
 
@@ -35,7 +35,7 @@ These are no findings, whatever a book says:
 
 Each of these gets one line under "Outside the viewpoint":
 
-- what one file or component shows by itself, such as duplication within it, or a member, parameter or prop that nobody uses: `audit-refactoring`. A file or an export that nobody imports is yours (A64).
+- what one file or component shows by itself, such as duplication within it, whether a small file has a reason to stand alone (C80) or two files are one (C81), or a member, parameter or prop that nobody uses: `audit-refactoring`. A file or an export that nobody imports is yours (A64).
 - a sentence in `docs/`, a comment or a skill that isn't true, unless the code is what breaks the rule: `audit-docs`
 - a mistake that a person meets on one device: `audit-bugs`; one that needs a lost request, a second device or an old version: `audit-sync`
 - a way for a stranger to read, change or stop something: `audit-security`
@@ -64,7 +64,7 @@ What has to hold stands in the criteria. This is how to look:
   - For A64, take what "Files that no code imports" and "Exports that no other code imports" print.
 - **Where code sits**: `dependencies.ts` again.
   - For A11, follow a name that only `shared/` itself uses to who uses that. For A13, go through "Files that only one other folder imports".
-  - For A14, write down the groups, each with its files, of each folder that [`measure.ts`](../audit-refactoring/scripts/measure.ts) lists as large. For A15, list the questions, and find where each is answered.
+  - For A14, write down the groups, each with its files, of each folder that [`measure.ts`](../audit-refactoring/scripts/measure.ts) lists as large. Then name the job of each folder with only a few files, and see whether a folder near it does a part of the same job; look also for a folder that holds nothing but another one. For A15, list the questions, and find where each is answered.
   - For A66, `git ls-files '*.svelte' '*.ts'` lists the names, and `git grep -nE '"(\.\./)+shared/' -- '*.ts' '*.svelte'` prints imports by another path.
 - **One way in**: list the functions that write and what each queues (A21), every use of `navigator.onLine` and of the `online` state (A22), every access to `localStorage` (A23), and every answer that isn't a success (A25).
 - **Written twice**: `literals.ts` finds the texts and numbers (A29); reading finds the rest. For A27, look at each pair that `repeats.ts --across` prints and at what is too small for it, and show a change that both would need. For A28, read the two side by side.

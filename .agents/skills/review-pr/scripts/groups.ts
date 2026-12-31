@@ -652,7 +652,10 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
   },
   refactoring: {
     // 一覧 Code にあるものは、そちらで見る。ここで読むのは、一覧にないもの
-    Size: [{ auditOnly: CODE_LIST }],
+    Size: [
+      { paths: CODE, items: ["C79", "C80", "C81"] },
+      { auditOnly: CODE_LIST, items: ["C1", "C2", "C3", "C4", "C6", "C7", "C8", "C9"] },
+    ],
     State: [
       {
         paths: CODE,

@@ -21,7 +21,7 @@ The code of the app and of the scripts, without the tests: `src/`, `sw/`, `worke
 
 These belong to others, and get one line under "Outside the viewpoint":
 
-- what lies between files, such as which file code belongs in, what depends on what, the same code in two files, and a file or export that nothing imports: `audit-architecture`. Code that does by hand what an existing helper does is yours (C28).
+- what lies between files, such as which file code belongs in (except whether a small file goes into its user or two files are one, C80 and C81), what depends on what, the same code in two files, and a file or export that nothing imports: `audit-architecture`. Code that does by hand what an existing helper does is yours (C28).
 - configuration that isn't in TypeScript, such as `.oxlintrc.json`: `audit-architecture`
 - code that does something wrong today: `audit-bugs`, or `audit-sync` when it takes a failed request, another tab or another device
 - tests, and code that no test covers: `audit-tests`
@@ -36,7 +36,7 @@ An item that is broken is where to look closer, not yet a finding. Show the cost
 
 - **A trial change**: take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run `npm run check` and the tests of the file. Report every place that had to change, and what happened when one was missed. [Take it back](../audit/common.md#taking-a-change-back) afterwards.
 - **A wrong reading**: quote the name, comment or type, and the lines that do otherwise. Say what someone who believed it would write, and what that would do.
-- **A rule of `docs/`**: name the rule and the lines that break it, and what that costs here. For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost. For C78, the rule and the lines are enough.
+- **A rule of `docs/`, or C79 to C81**: name the rule and the lines that break it, and what that costs here. For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost. For a function or file that should go into its user, or two files that should be one (C79 to C81), having to follow or open the other to understand the one is. For C78, the rule and the lines are enough.
 - **Dead code**: show that nothing reaches it: no use in the code, the markup, the configuration or the documents, and no stored data or released version that still needs it.
 - **Not worth keeping** (C77): as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says.
 
@@ -103,7 +103,7 @@ These look up what is the same in every audit, and change nothing. What they pri
 
 What has to hold stands in the criteria. What to go through for it:
 
-- **Size**: what `measure.ts` prints. For C2 and C3, write down the concerns of each of the largest files, each with its functions and state, and the responsibilities of each class and store. For C9, read each call that `spots.ts` prints.
+- **Size**: what `measure.ts` prints. For C2 and C3, write down the concerns of each of the largest files, each with its functions and state, and the responsibilities of each class and store. For C79, take the short functions with one use. For C80, `git grep -cvE '^[[:space:]]*(//.*)?$' -- '*.ts' '*.svelte'` prints the lines of code of each file, with comments between `<!--` or `/*` and their end among them: take those of up to 15, and longer ones with such comments, and find who uses each, tests included. For C81, try a likely change to each of two files that you had to read together. For C9, read each call that `spots.ts` prints.
 - **State**: for C10, write down the combinations of each group of flags and "current" values in a file, and look for one that means nothing. For C11, follow each way that the thing ends.
 - **Conditions and failures**: for C19, add a case to each union that has a `switch` or a chain of `if`, and run `npm run check`: where it stays silent, see what the new case does.
 - **Repetition**: each pair that `repeats.ts` prints. For C28, look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. For C29, search the comments for what asks a person to keep two values in step (同じ, そろえる, 合わせる, 変えたら), and see whether one could be taken from the other.

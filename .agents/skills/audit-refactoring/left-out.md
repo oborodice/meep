@@ -6,7 +6,7 @@ What the references of the criteria ([general](../../criteria/refactoring.md), [
 
 ## REVIEWING.md, Code
 
-- **Folders, and code in the file its concern belongs to; code that mostly works on another module's data**: `audit-architecture` (A13, A14, A65). Whether one file holds several concerns stays here: C2.
+- **Folders, and code in the file its concern belongs to; code that mostly works on another module's data**: `audit-architecture` (A13, A14, A65). Whether one file holds several concerns, whether a small one has a reason to stand alone, and whether two are one stays here: C2, C80, C81.
 - **Duplication across files, and code that does the same as a neighboring file in another way**: `audit-architecture` (A27, A28). Within a file it stays here: C25 to C30. Not using a helper that exists is here too (C28), since it shows in the one file.
 - **Files and exports that nothing imports**: `audit-architecture` (A64), whose scripts print them. What a class, an object, a function or a component offers and nobody uses stays here: C55, C56.
 - **Comments that speak of another file, a document or a tool**: `audit-docs` (W8), which compares both places. Those about the code beside them stay here: C40 to C46.
