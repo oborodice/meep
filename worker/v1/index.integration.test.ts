@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import worker from "../index";
 import { currentBuild } from "../test/build";
 import { signInCookie } from "../test/sign-in";
-import { expectInvalid } from "../test/responses";
 
 // 外部から使う API の入り口(/api/v1)。操作によらないことを確かめるため、通ったかは 404(知らない URL)で見る
 
@@ -36,13 +35,15 @@ describe("専用トークン", () => {
 
   it("トークンに使えない文字があれば、比べずに 400", async () => {
     const res = await call(bearer(`${env.API_TOKEN}!`));
-    await expectInvalid(res);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid request" });
   });
 
   it("Bearer の形でなければ、ほかと同じ形の 400 にし、理由を記録に残す(トークンは残さない)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const res = await call({ authorization: `Basic ${env.API_TOKEN}` });
-    await expectInvalid(res);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid request" });
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).toContain("Authorization");
     expect(logged).not.toContain(env.API_TOKEN);
