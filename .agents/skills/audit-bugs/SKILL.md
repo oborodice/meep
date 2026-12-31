@@ -12,7 +12,7 @@ You look for places where the app, or a script of this repository, does somethin
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/bugs.md](../../criteria/bugs.md): the items
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint bugs` prints from [criteria/bugs.md](../../criteria/bugs.md), [stack/bugs.md](../../criteria/stack/bugs.md) and [project/bugs.md](../../criteria/project/bugs.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [UI.md](../../../docs/UI.md): how the app is built, and what it should do when used
 
 ## What you cover
@@ -71,4 +71,4 @@ Chromium on a computer imitates a phone's keyboard, fingers and browser only in 
 ## The references
 
 - The criteria come from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths in [REVIEWING.md](../../../docs/REVIEWING.md#tests). Their numbers are their own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
-- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](../../criteria/bugs.md#svelte) name them.
+- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](../../criteria/stack/bugs.md#svelte) name them.

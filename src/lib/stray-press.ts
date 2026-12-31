@@ -8,7 +8,7 @@ import { SECOND_MS } from "#shared/time";
 // 同じ物を2度押しても1度だけにしたいボタンは、そのボタンで止める。
 // 触れたこと(pointerdown)を伴わないクリック(キーボード・コード・読み上げソフトが出すもの)は見ない
 
-// 下の2つの時間は、監査の手引き(.agents/skills/audit/running-the-app.md・audit-bugs/SKILL.md・.agents/criteria/bugs.md)にも書いてある。変えたら、そちらも直す
+// 下の2つの時間は、監査の手引き(.agents/skills/audit/running-the-app.md・audit-bugs/SKILL.md・.agents/criteria/project/bugs.md)にも書いてある。変えたら、そちらも直す
 
 // 続けて2度押したとみなす時間(1度目を離してから、2度目に触れるまで)。Windows のダブルクリックの既定の間隔に合わせる
 export const DOUBLE_PRESS_MS = SECOND_MS / 2;
