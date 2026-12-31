@@ -1,4 +1,5 @@
 // 開いた PR のうち、今の origin/main の上へ merge するとぶつかるものを、ぶつかるファイルと並べて出す。
+// 比べられない PR があっても止まらず、わけを出して、残りを比べる。
 // main に merge した後に動かし、その merge でぶつかるようになった PR を見つける
 import { readArgs, showUsage } from "./args.ts";
 import { printFailure } from "./failure.ts";
@@ -15,13 +16,10 @@ interface OpenPullRequest {
   head: string;
 }
 
-interface Conflict {
-  number: number;
-  title: string;
-  files: string[];
-}
+// failure は、比べられなかったわけ
+type Finding = { number: number; title: string } & ({ files: string[] } | { failure: string });
 
-export function findConflicts(shell: Shell): Conflict[] {
+export function findConflicts(shell: Shell): Finding[] {
   const open = readList<OpenPullRequest>(shell, "pulls?state=open&per_page=100", PULL_REQUESTS);
   // ほかの人の PR の先頭のコミットは、手元にまだないことがある
   fetchOrigin(shell, ["main", ...open.map((pr) => `pull/${pr.number}/head`)]);
@@ -41,10 +39,8 @@ export function findConflicts(shell: Shell): Conflict[] {
     if (succeeded) return [];
     // ぶつかれば、初めの行に merge した木、続く行にぶつかるファイルが出る。そうでなければ、merge-tree が動けなかった
     const [tree = "", ...files] = output.split("\n").filter(Boolean);
-    if (!/^[0-9a-f]+$/.test(tree)) {
-      throw new Error(`git merge-tree failed for #${number}: ${output.trim()}`);
-    }
-    return [{ number, title, files }];
+    const wasCompared = /^[0-9a-f]+$/.test(tree);
+    return [{ number, title, ...(wasCompared ? { files } : { failure: output.trim() }) }];
   });
 }
 
@@ -53,12 +49,17 @@ export function main(args: string[], shell: Shell): number {
   const read = readArgs({}, (parsed) => parsed.positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    const conflicts = findConflicts(shell);
-    if (conflicts.length === 0) console.log("No open pull request conflicts with origin/main.");
-    for (const { number, title, files } of conflicts) {
-      console.log([`#${number} ${title}`, ...files.map((file) => `  ${file}`)].join("\n"));
+    const findings = findConflicts(shell);
+    if (findings.length === 0) console.log("No open pull request conflicts with origin/main.");
+    for (const finding of findings) {
+      const details =
+        "files" in finding
+          ? finding.files
+          : ["couldn't be compared:", ...finding.failure.split("\n")];
+      const lines = details.map((line) => `  ${line}`);
+      console.log([`#${finding.number} ${finding.title}`, ...lines].join("\n"));
     }
-    return 0;
+    return findings.some((finding) => "failure" in finding) ? 1 : 0;
   } catch (error) {
     printFailure(error);
     return 1;

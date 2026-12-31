@@ -186,7 +186,7 @@ First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'â
 
 End with this report, in the language that [Language](records.md#language) gives it. Keep it short: a few bullets per item, no headings beyond the items.
 
-- the URL and the CI result of each pull request
+- the URL, the full commit of the head and the CI result of each pull request
 - the screenshot paths (before, after and options), as absolute paths
 - the issue comment, if any
 - what is left

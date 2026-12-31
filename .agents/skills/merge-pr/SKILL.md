@@ -26,4 +26,4 @@ Only the maintainer's word on this pull request, by its number, allows the merge
    - The head isn't the approved content: go back to step 2.
    - A conflict, content that the rebase changes, or failed CI of the pull request: a separate agent fixes it, as a follow-up by [`work-issue`](../work-issue/SKILL.md). Then go back to step 2 with the new head: what it changed may need a new approval.
    - Anything else: settle the reason and run the same command again. It goes on where it stopped.
-5. Tell the maintainer the result, and what can start now that waited for the merge. Each pull request that the script names as in conflict or stacked on this one needs a follow-up by `work-issue` that rebases it.
+5. Tell the maintainer the result, and what can start now that waited for the merge. Each pull request that the script names as in conflict or stacked on this one needs a follow-up by `work-issue` that rebases it. One that "couldn't be compared" may have no conflict: settle the reason, such as a shallow clone (`git fetch --unshallow`), and run `node scripts/pr-conflicts.ts` again.

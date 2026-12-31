@@ -1,8 +1,7 @@
 // CI の結果(コミットの checks)を待ち、通ったかと、落ちた job のログの終わりを返す
-import { printFailure } from "../../../../scripts/failure.ts";
-import { readList } from "../../../../scripts/github-list.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
-import { MAIN } from "./base.ts";
+import { printFailure } from "./failure.ts";
+import { readList } from "./github-list.ts";
+import type { Shell } from "./shell.ts";
 
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
 const SHOWN_LINES = 60;
@@ -79,7 +78,7 @@ export async function waitForChecks(
   commit: string,
   pause: () => Promise<void>,
 ): Promise<Checks> {
-  const isAwaited = ({ name }: Check) => base !== MAIN || REQUIRED.includes(name);
+  const isAwaited = ({ name }: Check) => base !== "main" || REQUIRED.includes(name);
   // CI のものがそろって見えなかった、続けての回数(まだ出ていないときと、読めなかったとき)
   let missing = 0;
   while (true) {
