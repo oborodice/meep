@@ -9,9 +9,9 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 const USAGE = `usage: node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]
   <issue>, <pr>: the number alone, such as 708`;
-// アドレスの終わりの番号は、コメントを書き直すときに要る
-const COMMENTS = '.[] | "--- \\(.user.login) \\(.html_url):\\n\\(.body)\\n"';
-const ISSUE = '"\\(.title) [\\(.state)]\\n\\n\\(.body // "")\\n"';
+// 日付は、その後に変わったコードがあるかを見るときに、アドレスの終わりの番号は、コメントを書き直すときに要る
+const COMMENTS = '.[] | "--- \\(.user.login) \\(.created_at) \\(.html_url):\\n\\(.body)\\n"';
+const ISSUE = '"\\(.title) [\\(.state), opened \\(.created_at)]\\n\\n\\(.body // "")\\n"';
 const PR =
   '"\\(.title) [\\(if .merged then "merged" else .state end)] \\(.head.ref) into \\(.base.ref)\\n\\n\\(.body // "")\\n"';
 // 行へのコメントだけを付けたレビューや、ただの承認には、本文がない
