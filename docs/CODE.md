@@ -8,7 +8,7 @@ How code is cut and named (files, functions, names, order, types, duplication) i
 
 A change must be worth the code that stays. Weigh how often the problem occurs, and what it does then, against what has to be read, tested and kept working from then on: new files, states and special cases, not only lines. Losing data and security flaws aren't weighed away by being rare.
 
-When it isn't worth it, look for a smaller way: a simpler behavior, a narrower promise, a line in the documents, or leaving it as it is. Say what that leaves out, and why, where the maintainer sees it: in the issue or the pull request body. The rules for tests and accessibility hold all the same, and no part of a reported bug is left out without a word.
+When it isn't worth it, look for a smaller way: a simpler behavior, a narrower promise, a line in the documents, or leaving it as it is. Say what that leaves out, and why, where the maintainer sees it: in the issue or the pull request body. What a change builds keeps the rules for tests and accessibility, however rare the case. A rare accessibility bug in what already stands is weighed like any other. No part of a reported bug is left out without a word.
 
 ## Adding to existing code
 

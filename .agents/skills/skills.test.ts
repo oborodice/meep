@@ -83,6 +83,24 @@ it("スキルの文書は、番号の付いた決まりを持たない", () => {
   expect(numbered).toEqual([]);
 });
 
+// what-to-read.ts は、項目のない見出しを出さない。そこにある文は、書く人にもレビューにも届かない
+it("基準の文は、どれも、題のすぐ下か、項目のある見出しの下にある", () => {
+  const files = readdirSync(criteria, { recursive: true, encoding: "utf8" }).filter((path) =>
+    path.endsWith(".md"),
+  );
+  const unprinted = files.flatMap((path) =>
+    readFileSync(new URL(path, criteria), "utf8")
+      .split(/^#+ /m)
+      // 初めの見出しの前(空)と、題
+      .slice(2)
+      .map((part) => part.split("\n").filter((line) => line !== ""))
+      .filter((lines) => lines.length > 1 && !lines.some((line) => line.startsWith("- ")))
+      .map(([heading]) => `${path}: ${heading}`),
+  );
+  expect(files).toContain("tests.md");
+  expect(unprinted).toEqual([]);
+});
+
 describe.each(viewpoints)("基準 %s", (viewpoint) => {
   const path = `${viewpoint}.md`;
   const items = readFileSync(new URL(path, criteria), "utf8")
