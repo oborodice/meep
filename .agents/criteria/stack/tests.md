@@ -20,6 +20,11 @@
 - **T23** (fake-indexeddb): What the code relies on in IndexedDB is the same in fake-indexeddb: when a transaction commits by itself, an aborted write, a blocked upgrade, a connection that the browser closes.
 - **T26** (Workers, D1, R2): What the local D1, R2 and workerd do differently from Cloudflare isn't what a test relies on. Take what the comments in `worker/` say about batches, limits, headers and scheduled jobs, look it up in Cloudflare's documentation, and see which tests would pass either way.
 
+## Passing for the wrong reason
+
+- **T30** (Vitest, Tailwind): `toBeVisible` passes for a text that only a screen reader gets (`sr-only`). That a text shows on the screen, or doesn't, is seen from the size of its box.
+- **T31** (Vitest): `expect.element`, `expect.poll`, `vi.waitFor` and `vi.waitUntil` try again until they pass, so one that waits for something to be absent passes once a timer has taken it away. A fake clock doesn't prevent that: each new try moves its time on. That something never came is checked once, with a plain `expect`, after the page is drawn, or with a time limit shorter than the timer's.
+
 ## What a break must not get past
 
 ### What a device keeps and sends
