@@ -1,0 +1,10 @@
+// Worker で動くコード(テストのほか)を、番号や名前で取り出したものが、ないこともあるとして確かめる設定(src/tsconfig.shipped.json と同じ)。
+// cloudflare.config.ts と、それが読む vite/app-config.ts も、型(Env)のために一緒に確かめられる
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["**/*.ts", "../.cloudflare/types/index.d.ts"],
+  "exclude": ["**/*.test.ts", "test/**"]
+}
