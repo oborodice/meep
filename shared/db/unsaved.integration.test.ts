@@ -205,6 +205,35 @@ describe("保存し終えたと分かっていない文字", () => {
       expect(await getMemo("a")).toBeUndefined();
     });
 
+    it("時計の進んだ端末で前に書いたメモでも、空にしたことだけを先に重ねた後に、消す", async () => {
+      await saveMemoSent(memo("a", "前の本文", { updatedAt: 20 }));
+      leaveEmpty("");
+      await takeUpUnsaved("memos");
+      await markAllSent();
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect(await getMemo("a")).toBeUndefined();
+    });
+
+    it("時計の進んだ端末で前に書いたメモに、空にしたことだけを先に重ねた後でも、ほかで書いて、また空にしていれば、消さない", async () => {
+      await saveMemoSent(memo("a", "前の本文", { updatedAt: 20 }));
+      leaveEmpty("");
+      await takeUpUnsaved("memos");
+      await markAllSent();
+      // ほかで書いた本文は受け取らず、また空にした後だけを受け取った。その端末の時計は進んでいない
+      const emptiedLater = { ...remoteMemo("a", ""), updatedAt: 11 };
+      await applyRemoteMemos([emptiedLater], 1);
+      await takeUpUnsaved("memos", { removesEmpty: true });
+      expect((await getMemo("a"))?.updatedAt).toBe(11);
+    });
+
+    it("離れた後に、時計の進んだ端末で画像を付けていれば、空にしたことだけを重ね、直した時刻は戻さない", async () => {
+      const withImage = memo("a", "前の本文", { images: [memoImage("i")], updatedAt: 20 });
+      await saveMemoSent(withImage);
+      leaveEmpty("");
+      await takeUpUnsaved("memos");
+      expect(await getMemo("a")).toEqual({ ...withImage, body: "" });
+    });
+
     it("まだ送っていない変更があれば、消さずに印を残す(受け取った行は重ねていないため、ほかの端末で付けた画像等を知らない)", async () => {
       await saveMemo(memo("a", ""));
       leaveEmpty();

@@ -85,7 +85,8 @@ async function takeUpBody(id: string, removesEmpty: boolean): Promise<boolean> {
           // 離れた後に、ほかで書いて、また空にしたメモは消さない(そこで書き直している途中かもしれないため)。
           // 空にしたことをまだ重ねていない行は、離れる前のもの(時刻が後でも、時計の進んだ端末で書いただけ)
           const changedLater = memo.body === text && memo.updatedAt > updatedAt;
-          if (leftEmpty && !changedLater && isEmptyMemo(text, memo.images.length)) {
+          const stillEmpty = leftEmpty && !changedLater && isEmptyMemo(text, memo.images.length);
+          if (stillEmpty) {
             // まだ送っていない変更があると、受け取った行は重ねていない(ほかの端末で付けた画像等を知らない)。
             // 印を残し、送り終えて受け取り直した後に消す
             if (removesEmpty && !(await outbox.get(id))) {
@@ -96,7 +97,9 @@ async function takeUpBody(id: string, removesEmpty: boolean): Promise<boolean> {
             await meta.put({ store: "memos", id, updatedAt, leftEmpty: true }, unsavedKey(id));
           }
           if (memo.body === text) return undefined;
-          await memos.put({ ...memo, body: text, updatedAt: Math.max(memo.updatedAt, updatedAt) });
+          // 印を残したら、行も印と同じ時刻にする(時計の進んだ端末で書いた行でも。違うと、次に読んだときに、離れた後に変わったかを見分けられない)
+          const editedAt = stillEmpty ? updatedAt : Math.max(memo.updatedAt, updatedAt);
+          await memos.put({ ...memo, body: text, updatedAt: editedAt });
           return "written";
         },
       ),
