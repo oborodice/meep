@@ -1,0 +1,18 @@
+# Accessibility: with the tools in round brackets
+
+## What a screen reader is given
+
+- **1.3.1** (HTML): Times are in `<time>`. There is one `main`, and landmarks can be told apart.
+- **1.3.2** (CSS): Look at what is placed by CSS.
+
+## What is announced
+
+- **M5** (HTML): A button that can't be used for a while and stays `disabled` can't have the focus at that moment.
+
+## Forms and mistakes
+
+- **1.3.5, 3.3.8** (browsers): The passphrase field tells the browser what it is, so a password manager can fill it, and pasting works.
+
+## Time and motion
+
+- **M7** (CSS, Tailwind, daisyUI): Reduced motion applies to every `transition`, `animate-`, `@keyframes` and scroll in `src/`, daisyUI's own included.
