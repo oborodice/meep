@@ -48,7 +48,7 @@ Write each behavior at the lowest level that can show it: a unit test when the c
 ### Cleaning up
 
 - A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
-- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it, and give a new project `extends: true`. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
+- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
 - Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 
 ## Node.js tests

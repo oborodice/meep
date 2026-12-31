@@ -43,10 +43,9 @@ export default defineConfig({
     // 変えたテストで戻す(mockReset)
     restoreMocks: true,
     unstubGlobals: true,
-    // どのプロジェクトにも extends: true を付け、上の設定を引き継ぐ(付けないと、プロジェクトは上の設定を引き継がない)
+    // どのプロジェクトも、上の設定を引き継ぐ(Vitest の既定。extends: false を付けると、引き継がない)
     projects: [
       {
-        extends: true,
         // ユニットテスト: 保存場所・通信・画面の描画に頼らず、テストの中だけで答えが確かめられるもの。Node.js で動かす
         test: {
           name: "unit",
@@ -64,7 +63,6 @@ export default defineConfig({
         },
       },
       {
-        extends: true,
         // 本物のブラウザで動かすテスト: 部品を描いて操作する・画面を測る。Playwright で、画面を出さない Chromium を動かす
         // (ブラウザ本体は、npm ci では入らない。入れ方は docs/CONTRIBUTING.md)
         // アプリと同じ CSS(Tailwind・daisyUI)を当てる。当てないと、行の高さ等が本物と違い、測った値が合わない
@@ -85,7 +83,6 @@ export default defineConfig({
         },
       },
       {
-        extends: true,
         // *.svelte.ts のユニットテスト: 保存場所・通信に頼らず確かめる。保存場所は使わないため、IndexedDB は置かない
         ...svelteInBrowser,
         test: {
@@ -95,7 +92,6 @@ export default defineConfig({
         },
       },
       {
-        extends: true,
         // 端末の結合テスト: 端末の保存(IndexedDB)につないで確かめる。Node.js で動かし、IndexedDB は fake-indexeddb で置く。
         // 画面のメモの状態等(*.svelte.ts)も動かすため、ブラウザ向けとして扱う
         ...svelteInBrowser,
@@ -111,7 +107,6 @@ export default defineConfig({
         },
       },
       {
-        extends: true,
         // サーバの結合テスト: 手元の workerd の中で Worker を動かし、cloudflare.config.ts どおりの D1 を渡す。
         // D1 はテストのファイルごとに分けられ、終わったら消える(本番にも、手元の開発用の D1 にも触らない)
         plugins: [
@@ -139,7 +134,6 @@ export default defineConfig({
         },
       },
       {
-        extends: true,
         // スキルのスクリプトのうち、画面で動く関数のテスト: Node.js で動かし、テストのファイルごとに、自分で Chromium を起動する
         test: {
           name: "scripts-browser",
