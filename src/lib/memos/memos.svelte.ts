@@ -521,7 +521,7 @@ export const memos = {
     await otherTabs.showEverywhere(takenUp);
   },
 
-  // メモのカードを選んだ。返す関数を呼ぶと、使い終えたことにする
+  // メモのカードを使い始めた(card-locks.ts)。返す関数を呼ぶと、使い終えたことにする
   // (ロックで伝えることは、カードには見せない。画面の部品は、メモのことを、この状態だけに伝えるため)
   useCard(id: string): () => void {
     return holdCard(id);

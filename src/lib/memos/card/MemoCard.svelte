@@ -72,7 +72,11 @@
   // 縮めている間にカードが消えても、メモがゴミ箱の外にあれば付ける(ほかの画面へ移った・ゴミ箱に入れてから戻した等)
   function attach(files: File[]): void {
     if (files.length === 0) return;
-    void attachments.add(files, addToMemo).then(() => {
+    // 添付し終えるまで、カードから離れても消えても、使っていることにする。空にして離れたメモとして、受け取った後の片付け(memos.takeUpUnsaved)や
+    // ほかのタブが消すと、画像を付ける先がなくなるため
+    const release = memos.useCard(memoId);
+    const attaching = attachments.add(files, addToMemo).finally(release);
+    void attaching.then(() => {
       // 続けて足した分も合わせて、最後に1度だけ伝える。カードが出ていれば、ResizeStatus が伝える
       if (attachments.resizing || attachments.onScreen || attachments.added === 0) return;
       // 先の分が付いた後に、メモがゴミ箱に入れられた・消されていたら、付けたとは伝えない(付けられなかった画像のことは、もう伝えている)
@@ -150,10 +154,10 @@
     removeIfEmpty();
   });
 
+  // 下の行(画像を付けるボタン等)を出すか
+  const showsActions = $derived(focus.selected || attachments.resizing);
   // memo.id は見ない(打つたびに memo が替わり、持ち直すため)
-  // 画像を添付している間は、離れても使っていることにする。空にして離れたメモとして、ほかのタブが消すと、画像を付ける先がなくなるため
-  const inUse = $derived(focus.selected || attachments.resizing);
-  $effect(() => (inUse ? memos.useCard(memoId) : undefined));
+  $effect(() => (focus.selected ? memos.useCard(memoId) : undefined));
 
   // 本文の取り消し・やり直し。カードを選んでから離れるまでの編集だけを戻す。
   // ほかの端末やタブから本文が変わったら、履歴を消す(前の本文に戻すと、その変更を黙って消すため)
@@ -192,8 +196,7 @@
      重ねる順をカードの中で閉じる。中の「未送信」の印・吹き出しが、画面の下の知らせより手前に出ないように -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <!-- data-resizing: 画像を添付している途中か。一覧の頭へ一度に戻るとき・ほかからメモが多く届いたときに、このカードを画面から外さないための印(IncrementalList.svelte)。
-     外すと、添付していることが見えなくなり、使っている印(memos.useCard)もなくなる。空にして離れたまま消し終えなかったメモだと、
-     続く片付け(memos.takeUpUnsaved)で消え、画像を付ける先がなくなる -->
+     外すと、添付していることが見えなくなる -->
 <article
   data-memo-id={memo.id}
   data-resizing={attachments.resizing || undefined}
@@ -271,7 +274,7 @@
          (12px。「×」のボタンが大きい、指で触る端末では 18px)。その分、ボタンとの間は空けない
          (ボタンの絵の周りに空きがあり、空けると、幅 360px で日時が次の行に回りやすくなるため)。
          文字が大きくて、ボタンだけでも1行に収まらなければ、ボタンも折り返す(「完了」が画面の外に出ないように) -->
-    {#if inUse}
+    {#if showsActions}
       <div
         class="flex flex-wrap items-center max-md:pr-3 md:gap-x-2 max-md:not-pointer-fine:pr-4.5"
       >
