@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { UUID } from "#shared/test/uuid";
 import { imageFile, nameOf, resized } from "../../test/images";
 import { resizeImage, type ResizedImage } from "../images/resize";
 import { Draft } from "./draft.svelte";
@@ -42,4 +43,11 @@ it("追加した後は、空にして、別の ID の書きかけにする", () 
   draft.renew();
   expect(draft.blank).toBe(true);
   expect(draft.id).not.toBe("d");
+});
+
+it("ID は、初めも、追加した後も UUID(追加すると、メモの ID になるため)", () => {
+  const draft = new Draft(null);
+  expect(draft.id).toMatch(UUID);
+  draft.renew();
+  expect(draft.id).toMatch(UUID);
 });
