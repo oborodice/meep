@@ -13,6 +13,7 @@ How an agent divides its work into commits, pull requests and issues, what it wr
 - An issue holds work not done yet, standing on its own: what is wrong, where, how often it occurs and what it does then, how it was found, and a proposal. It has one label, the first that fits: `documentation` for a change only to documents (README, SECURITY.md, `docs/`, AGENTS.md, the text of the skills and the criteria), `bug` for something broken, `enhancement` for anything else. An agent opens it with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. On GitHub's page, [forms](../../../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for most of this and set the label; for a change only to documents, change the label by hand.
 - One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
+- An issue or a comment that an agent writes ends with the same attribution lines as the body of a pull request.
 
 ## Language
 
