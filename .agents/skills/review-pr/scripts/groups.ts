@@ -85,6 +85,8 @@ const BEHAVIOR =
 // package.json の、版の書かれた行
 const VERSION = /"[\^~]?\d+\.\d+/;
 const KEYS = /key(?:down|up)|beforeinput|oninput|onblur|isImeKey|composi/i;
+// 押したときの処理のあるもの。{onclick} と縮めた書き方も。フォームを送るボタンには onclick がなく、当たらない
+const PRESSED = /\bonclick\b/;
 const FOCUS = /focus|outline|tabindex|inert|keydown|disabled|<dialog|popover/i;
 
 export const GROUPS: Record<string, Record<string, Use[]>> = {
@@ -93,7 +95,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { paths: ["src/lib/focus/**/*.ts", "src/lib/nav/back-layer.ts"] },
       { paths: [COMPONENTS, STATES], lines: FOCUS },
       // 押すと自分ごと消えるボタンや、消える一覧は、フォーカスの行き先を考えていないと、FOCUS の語を1つも持たない
-      { paths: [COMPONENTS], lines: /\bonclick\b|\{#(?:if|each|key)|\{:else/, items: ["M1"] },
+      { paths: [COMPONENTS], lines: PRESSED, items: ["M1"] },
+      { paths: [COMPONENTS], lines: /\{#(?:if|each|key)|\{:else/, items: ["M1"] },
     ],
     "What a screen reader is given": [
       {
@@ -107,8 +110,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         paths: [COMPONENTS, STATES],
         lines: /LiveRegion|announce|ErrorLine|aria-(?:live|busy|disabled)|role="(?:alert|status)"/i,
       },
-      // 押した結果を伝え忘れたボタンは、上の語を1つも持たない
-      { paths: [COMPONENTS], lines: /\bonclick\b/, items: ["M4"] },
+      // 押した結果や、押せない間のことを忘れたボタンは、上の語を1つも持たない
+      { paths: [COMPONENTS], lines: PRESSED, items: ["M4", "M5"] },
       // 後から出る文も、伝え忘れれば、上の語を持たない
       { paths: [COMPONENTS], lines: /<p\b/, items: ["4.1.3", "M4"] },
       // 知らせを、いつ読み上げに出すかを決める所
@@ -151,6 +154,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         paths: [COMPONENTS, "src/lib/**/*.ts", "src/app.css"],
         lines: /pointer|mouse|touch|swipe|drag|hover|tooltip/i,
       },
+      // 指で押す大きさを忘れたボタンは、上の語を1つも持たない
+      { paths: [COMPONENTS], lines: PRESSED, items: ["2.5.8"] },
     ],
     "Time and motion": [
       {
@@ -1036,6 +1041,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         lines:
           /size-|gap-|\b[pm][xytblr]?-\d|\b(?:min|max)-[wh]-|fixed|absolute|sticky|truncate|(?:sm|md|lg):|@media/,
       },
+      // 指で押す大きさを忘れたボタンは、上の語を持つとは限らない
+      { paths: [COMPONENTS], lines: PRESSED, items: ["U15"] },
       // 人が付けた名前や、書いた文を出す所
       { paths: [COMPONENTS], lines: /\{[\w.]*(?:name|text|body|label)\b/i, items: ["U19", "U20"] },
     ],
@@ -1061,6 +1068,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
     ],
     Waiting: [
       { paths: [COMPONENTS, STATES], lines: /busy|loading|spinner|BusyLabel/i },
+      // 待っていることを見せ忘れたボタンは、上の語を1つも持たない
+      { paths: [COMPONENTS], lines: PRESSED, items: ["U40"] },
       {
         paths: ["src/lib/images/**/*.svelte", "src/lib/memos/card/CardThumbnail*.svelte"],
         items: ["U43"],
