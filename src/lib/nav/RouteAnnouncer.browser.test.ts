@@ -34,13 +34,15 @@ async function go(shell: Awaited<ReturnType<typeof show>>, to: Route, title: str
   await tick();
 }
 
+// 出ていないことは、待たずに見る(待つと、出ていても、読んだ名前を消す時間が過ぎて消えるため)
 function text(): string {
   return announcement.element().textContent!.trim();
 }
 
 it("画面を移ったら、その画面の名前を、見せずに読み上げる(開いたときは、読まない)", async () => {
   const shell = await show();
-  await expect.element(announcement).toBeEmptyDOMElement();
+  await tick();
+  expect(text()).toBe("");
   await go(shell, categoryRoute("c1"), "買い物");
   await expect.element(announcement).toHaveTextContent("買い物");
   expect(isVisuallyHidden(announcement.element())).toBe(true);
@@ -52,7 +54,8 @@ it("同じ画面のまま名前が変わっても(カテゴリの名前の変更
   fakeRoute.current = categoryRoute("c1");
   const shell = await show("買い物");
   await shell.rerender({ title: "食べ物" });
-  await expect.element(announcement).toBeEmptyDOMElement();
+  await tick();
+  expect(text()).toBe("");
 });
 
 it("見ていたカテゴリがほかで消されて移ったときは、名前の代わりに訳を読む(次に移ったときは、名前に戻す)", async () => {

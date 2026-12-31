@@ -13,7 +13,9 @@ const region = page.getByRole("status");
 
 it("知らせる前から、控えめな読み上げの囲みを空のまま置いておく(前からある囲みでないと、読まれないことがあるため)", async () => {
   await render(Announcer);
-  await expect.element(region).toBeEmptyDOMElement();
+  // 待つと、出ていても、消す時間が過ぎて消えるため、すぐ見る
+  await tick();
+  expect(region.element().textContent!.trim()).toBe("");
 });
 
 it("知らせたら、同じ囲みに文を入れる。見せずに、読み上げだけに伝える", async () => {
@@ -44,8 +46,8 @@ it("今した操作の結果ではないこと(background)は、画面に出し�
   await render(Announcer);
   announce("メモを戻しました。", { onScreen: true });
   announce("画像を1枚添付しました。", { background: true });
-  await expect.element(page.getByText("メモを戻しました。")).toBeVisible();
   await expect.element(region).toHaveTextContent("メモを戻しました。");
+  expect(isVisuallyHidden(region.element())).toBe(false);
   // 読み上げだけに伝えているものには、ふつうに替わる
   announce("画像を削除しました。");
   announce("画像を1枚添付しました。", { background: true });
