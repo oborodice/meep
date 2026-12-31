@@ -79,7 +79,7 @@ describe("groupsFor", () => {
       "docs: Steps",
       "docs: Documents against each other",
       "docs: Where text goes",
-      "docs: The work-issue and review-pr skills",
+      "docs: The work-issue, review-pr and merge-pr skills",
     ]);
     for (const path of [".agents/criteria/docs.md", ".agents/criteria/stack/docs.md"]) {
       expect(headings(changed(path, step)), path).toEqual([

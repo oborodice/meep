@@ -4,7 +4,7 @@ This guide is for working on Meep's code. You need [mise](https://mise.jdx.dev),
 
 The project's rules, for people and coding agents alike, are in `docs/`. [AGENTS.md](../AGENTS.md) holds the few that break things when missed, and its [list of documents](../AGENTS.md#documents) says which one each kind of change calls for.
 
-To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
+To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have an approved one merged, use the [`merge-pr`](../.agents/skills/merge-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
 
 ## Development
 
@@ -64,27 +64,11 @@ Run the tests yourself before opening a pull request; CI runs everything:
 $ npm test   # unit, integration and browser tests (Vitest)
 ```
 
+Changes reach `main` through a pull request. The maintainer merges it, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes.
+
 ## Security flaws
 
 Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first, and [Fixing a severe security flaw](#fixing-a-severe-security-flaw) says how it is made. An agent goes by [Private findings](../.agents/skills/audit/common.md#private-findings) instead, which draws the exact line.
-
-## Merging
-
-Changes reach `main` through a pull request and are merged with a merge commit. One that mainly changes how agents work needs a [smoke test](REVIEWING.md#smoke-testing-how-agents-work) first. The maintainer merges, or an agent session on the maintainer's word; Dependabot's patch and minor updates merge by themselves once CI passes.
-
-An approval and a passed CI say how things stood when they were given. So right before merging, check that they still hold:
-
-- **The head is what was approved**, apart from what [the approval outlasts](../AGENTS.md#hard-rules).
-- **Merging closes only the issues that it finishes.** GitHub closes every issue that the body names after a word such as "close" or "fix", even in "Close #1 when both are merged". `gh pr view <pr> --json closingIssuesReferences` lists them, but not those that a commit message names in the same way. Reword what would close another issue.
-- **CI passed together with the present `main`.** Two changes can break each other without a conflict, and GitHub also accepts a result from before `main` moved. When it has moved since that run began, rebase the branch onto `origin/main`, push it and wait for CI: a rerun would test the old state again.
-
-Whoever merges does the rewording and the rebase, also an agent session. When the rebase conflicts or CI fails after it, the session leaves the fix to a separate agent.
-
-Then merge with `gh pr merge <pr> --merge --match-head-commit <full commit>`, which refuses when something was pushed after these checks.
-
-Where `gh` may use only GitHub's REST API, such as in a cloud session, both `gh pr` commands fail. There, look for the closing words with `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body | grep -iE '(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+[^ ]*[0-9]'`, which leaves out an issue linked by hand on GitHub's page, and merge with `gh api -X PUT repos/{owner}/{repo}/pulls/<pr>/merge -f merge_method=merge -f sha=<full commit>`, which refuses in the same case.
-
-After each merge while pull requests are open, an automatic one included, run `node scripts/pr-conflicts.ts` to find those that now conflict with `main`.
 
 ## Releasing
 
@@ -137,7 +121,7 @@ A branch or a pull request here shows the flaw to everyone. So the fix is made a
 5. Right after the merge, tag and publish the release, with a line at the top of its notes that it fixes a severe security flaw.
 6. Once the release is out, the advisory's text is rewritten for people who run Meep: what is affected, how bad it is and what to update to, without the steps to repeat the flaw. With that text, the affected versions and the fixed one, it is published. This deletes the fork, whose pull request is never merged.
 
-Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits. One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest. As with [any approval](../AGENTS.md#hard-rules), a change of the content needs a new one, except a fix that CI needs once the branch is pushed here and that leaves the meaning as it is: the agent makes it at once, and the maintainer is told. What differs from the skill:
+Once the maintainer asks for the fix, an agent starts the fork and does steps 2 and 3 by the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill, without asking again. Then it waits. One message from the maintainer that approves the fork's pull request and says to publish it covers steps 4 to 6: a `work-issue` agent does step 4 until CI passes, and the session that talks with the maintainer merges and does the rest. As with [any approval](../.agents/skills/merge-pr/SKILL.md#1-is-it-approved), a change of the content needs a new one, except a fix that CI needs once the branch is pushed here and that leaves the meaning as it is: the agent makes it at once, and the maintainer is told. What differs from the skill:
 
 - The text of the draft takes the place of the issue.
 - Until step 4, nothing about this work goes in this repository or another public place. The name of the branch doesn't hint at the flaw, and other problems that the agent finds go in its report instead of issues.

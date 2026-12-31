@@ -466,11 +466,11 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { auditOnly: TEXT_LIST, items: ["W51", "W52"] },
     ],
     "AGENTS.md": [{ paths: ["AGENTS.md"] }],
-    "The work-issue and review-pr skills": [
-      { paths: [".agents/skills/{work-issue,review-pr}/*.md"], items: ["W73"] },
+    "The work-issue, review-pr and merge-pr skills": [
+      { paths: [".agents/skills/{work-issue,review-pr,merge-pr}/*.md"], items: ["W73"] },
       // この見出しの下にあるが、ほかのスキルと docs/ にも当てる項目
       { paths: ["docs/*.md", ...SKILL_PAGES], lines: COMMANDS, items: ["W74"] },
-      { paths: [".agents/skills/{work-issue,review-pr}/scripts/**/*.ts"], items: ["W71"] },
+      { paths: [".agents/skills/{work-issue,review-pr,merge-pr}/scripts/**/*.ts"], items: ["W71"] },
       { auditOnly: TEXT_LIST, items: ["W72"] },
     ],
     "The audit skills": [
@@ -1046,7 +1046,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
     "The Worker": [{ auditOnly: BRANCHES }],
     "What the app shows": [{ auditOnly: BRANCHES }],
     "The build and the scripts": [
-      { paths: [".agents/skills/{work-issue,review-pr}/scripts/**/*.ts"], items: ["T85"] },
+      { paths: [".agents/skills/{work-issue,review-pr,merge-pr}/scripts/**/*.ts"], items: ["T85"] },
       { paths: [".agents/skills/audit*/scripts/**/*.ts"], items: ["T86"] },
       { auditOnly: BRANCHES, items: ["T82", "T83", "T84", "T87"] },
     ],
