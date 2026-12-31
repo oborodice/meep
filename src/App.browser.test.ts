@@ -1511,12 +1511,16 @@ describe("カテゴリ", () => {
 
 it(`カードを少しずつ描画するのは画面ごと。ほかの画面に移ると、最初の ${STEP} 件に戻る`, async () => {
   fakeCategories.list = [category("c1", "買い物")];
+  // 数行のメモにする(短いと、出した分が画面とその先に足りず、スクロールしなくても続きを足すため)
+  const body = Array(8).fill("行").join("\n");
   fakeMemos.list = Array.from({ length: STEP + 10 }, (_, i) =>
-    memo(`m${i}`, `メモ${i}`, { categoryId: "c1" }),
+    memo(`m${i}`, body, { categoryId: "c1" }),
   );
   await render(App);
   const count = () => document.querySelectorAll("main li").length;
   await expect.poll(count).toBe(STEP);
+  await quietPeriod();
+  expect(count()).toBe(STEP);
   scrollToBottom();
   await expect.poll(count).toBe(STEP + 10);
   // カテゴリの画面へ移ると、そこでまた最初から

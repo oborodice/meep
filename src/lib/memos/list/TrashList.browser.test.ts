@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
+import { quietPeriod } from "../../../test/wait";
 import { STEP } from "./IncrementalList.svelte";
 import TrashList from "./TrashList.svelte";
 
@@ -58,10 +59,16 @@ describe("並び", () => {
 
 // 下までスクロールしたら次を足すことは、IncrementalList のテストで確かめている
 it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出す一覧に渡している)`, async () => {
-  fakeMemos.trashed = Array.from({ length: STEP + 10 }, (_, i) => trashed(`${i}`));
+  // 数行のメモにする(短いと、出した分が画面とその先に足りず、スクロールしなくても続きを足すため)
+  const body = Array(8).fill("行").join("\n");
+  fakeMemos.trashed = Array.from({ length: STEP + 10 }, (_, i) =>
+    memo(`${i}`, body, { trashedAt: 1 }),
+  );
   await render(TrashList);
   const count = () => document.querySelectorAll("li").length;
   await expect.poll(count).toBe(STEP);
+  await quietPeriod();
+  expect(count()).toBe(STEP);
 });
 
 // 押したボタンはカードごと消えるため、消えたのを見て選び直す(ほかの端末・タブで消えたときと同じ)

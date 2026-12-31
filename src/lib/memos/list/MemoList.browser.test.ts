@@ -6,6 +6,7 @@ import { memo } from "#shared/test/memo";
 import { imageFile, nameOf, resized } from "../../../test/images";
 import { paste } from "../../../test/paste";
 import { resizeImage, type ResizedImage } from "../../images/resize";
+import { quietPeriod } from "../../../test/wait";
 import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
 import { STEP } from "./IncrementalList.svelte";
 import MemoList from "./MemoList.svelte";
@@ -76,17 +77,22 @@ it("渡すメモが変わったら、並びも変わる", async () => {
   await expect.element(empty).toBeVisible();
 });
 
+// 数行のメモの本文(短いと、出した分が画面とその先に足りず、スクロールしなくても続きを足すため)
+const body = Array(8).fill("行").join("\n");
+
 // 下までスクロールしたら次を足すことは、IncrementalList のテストで確かめている
 it(`カードは少しずつ描画する(最初は ${STEP} 件。少しずつ出す一覧に渡している)`, async () => {
-  await show(Array.from({ length: STEP + 10 }, (_, i) => memo(`m${i}`, `メモ${i}`)));
+  await show(Array.from({ length: STEP + 10 }, (_, i) => memo(`m${i}`, body)));
   const count = () => document.querySelectorAll("li").length;
   await expect.poll(count).toBe(STEP);
+  await quietPeriod();
+  expect(count()).toBe(STEP);
 });
 
 it("画像を縮めている途中に、メモを足して、描画する件数から押し出されたカードにも、縮め終えたら画像を付ける", async () => {
   const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
   vi.mocked(resizeImage).mockReturnValueOnce(promise);
-  const list = Array.from({ length: STEP }, (_, i) => memo(`m${i}`, `メモ${i}`));
+  const list = Array.from({ length: STEP }, (_, i) => memo(`m${i}`, body));
   fakeMemos.list = list;
   const { rerender } = await show(list);
   const last = cards.nth(STEP - 1).element();
@@ -94,7 +100,7 @@ it("画像を縮めている途中に、メモを足して、描画する件数�
   await expect.poll(() => resizeImage).toHaveBeenCalledOnce();
 
   fakeMemos.list = [memo("new", "足したメモ"), ...list];
-  // 描画が次の件数に進む前に、押し出される
+  // 描画する件数は増えないため、押し出される
   await rerender({ list: fakeMemos.list });
   expect(last.isConnected).toBe(false);
   finish(resized("a"));
