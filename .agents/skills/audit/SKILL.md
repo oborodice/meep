@@ -36,7 +36,7 @@ Read [common.md](common.md) first: the rules the specialists and the checking ag
 - Without `changed` or `dry-run`, look at what changed since each viewpoint's last audit of everything, whose commit the script prints too: `git fetch -q origin`, then `git diff --stat <commit> origin/main`. When it is only a few files that a viewpoint covers, ask once, for all such viewpoints, whether `changed` is enough, and wait for the answer: an audit of the same code finds mostly the same again. One such run took about 990,000 tokens and led to four comments.
 - Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node .claude/skills/audit/scripts/worktrees.ts add <viewpoint>…`. It takes the latest `origin/main`; when that doesn't hold the skill as you read it, new or changed, add `--at <commit>` with a commit that does. It prints the full hash of the commit, which is the one you audit, and what it was taken from, then the paths.
 
-When the run ends early, remove its worktrees as in [step 8](#8-report). `git worktree list --verbose` shows those that an earlier run left as `locked: audit`. Another audit or a review may be using them, so ask before you remove them.
+When the run ends early, remove its worktrees as in [step 8](#8-report). `git worktree list --verbose` shows those that an earlier run left as `locked: audit`. Another audit, a review or a check of an issue (`work-issue`) may be using them, so ask before you remove them.
 
 ## 2. Start the specialists
 

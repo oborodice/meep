@@ -1,5 +1,6 @@
-// 監査のエージェント(とレビューのエージェント。review-pr)が1つずつ使う worktree を、どれも同じコミットに作り、終わったら消す。
-// どちらも何もコミットしないので、ブランチは作らない
+// 監査のエージェントが1つずつ使う worktree を、どれも同じコミットに作り、終わったら消す。
+// レビューのエージェント(review-pr)と、issue の問題がまだ起きるかを見るとき(work-issue)にも使う。
+// 誰も何もコミットしないので、ブランチは作らない
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";

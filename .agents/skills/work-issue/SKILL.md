@@ -34,6 +34,14 @@ Look only for what is missing; this is not a reading list for every issue. The e
 
 Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. For a mistake that can stand in several places, that includes the others, found as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, in the code of the branch that the work starts from. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
+### Check and weigh
+
+For new work, check on the present code that each reported problem still happens. This is needed when the code it names has changed since the issue was written, when the problem was found by reading only or is rare, or when the issue leaves a choice open. Skip what the issue or a comment shows as checked and decided, on code that hasn't changed since.
+
+- Try it where that is possible, in a worktree that `node .claude/skills/audit/scripts/worktrees.ts add check-<issue>` makes of `origin/main` (`--at origin/<branch>` when the work builds on another pull request) and `… worktrees.ts remove <path>` takes away. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app there, from that worktree's root.
+- When the problem doesn't show, see that the same steps show it on the commit before the one that fixed it, with `--at <commit>`: otherwise the steps may be wrong. When you find no such commit, go by the code: a problem that it still allows is still there, only rare.
+- Say under "Checked", or with the [question](#questions) when you stop, whether you tried it or only read the code.
+
 Then weigh, as [Worth the code](../../../docs/CODE.md#worth-the-code) says, the smallest change that solves each reported problem, which needn't be the one proposed, and each further place by itself. What isn't worth it stays unbuilt, unless the maintainer has decided to have it all the same (asking for the work isn't that), and for a reported problem the smaller ways are then a [question](#questions).
 
 ## 2. Set up a worktree
@@ -191,7 +199,11 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 - Number the options, each with its upside and downside in a line, and mark one "(recommended)" with the reason.
 - If the work can go on, build the recommended option, and put the question under "Decisions" in the pull request body as well as in the report. The maintainer's answer comes back as feedback for a follow-up.
-- If the options lead to different work, so that a wrong guess would waste most of it, or if even the smallest change that solves the problem isn't worth the code, leave it unbuilt: first finish the pull requests that don't depend on the answer, if there are any, and step 9 for them. Then end with the report and the question. The question also goes in a comment on the issue ([step 9](#9-issues)), in a follow-up on the pull request, and so does the maintainer's answer before the work starts again.
+- Leave it unbuilt in these cases:
+  - The options lead to different work, so that a wrong guess would waste most of it.
+  - Nothing that the issue reports still happens, or even the smallest change that solves the problem isn't worth the code. The question then gives what you found and recommends doing less or closing the issue as not planned; only the maintainer decides to close it.
+
+  First finish the pull requests that don't depend on the answer, if there are any, and step 9 for them. Then end with the report and the question. The question also goes in a comment on the issue ([step 9](#9-issues)), in a follow-up on the pull request, and so does the maintainer's answer before the work starts again.
 
 ## Conflicts
 
