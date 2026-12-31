@@ -118,7 +118,6 @@ export function unsavedKey(id: string): UnsavedKey {
 export const unsavedKeys = () => IDBKeyRange.bound(unsavedKey(""), unsavedKey("\uffff"));
 export const draftKeys = () => IDBKeyRange.bound(draftKey(""), draftKey("\uffff"));
 
-// データの形を変えたら、バージョンを上げる。
-// 開発中は、上げたら全部消して今の形で作り直す(手元のデータは消える)。
-// 毎日使い始めて端末に大事なメモが乗るようになったら、この方式をやめて移し替えを書く
+// データの形を変えても、コードが古い形も一緒に読めるなら、上げない(AGENTS.md の「Hard rules」)。
+// 上げると、どの端末でも全部消して今の形で作り直し、まだ送っていない変更と書きかけのメモは失われる
 export const DB_VERSION = 9;

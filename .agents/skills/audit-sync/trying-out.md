@@ -97,7 +97,7 @@ For what a released version leaves on a device, put that version in place of the
 
 - Releases up to v0.2.0 receive through `/api/app/memos?since=` and `/api/app/categories?since=`, not `/api/app/changes`. Name those addresses in patterns for failures. `onServer` can't read such a server: call it after step 3.
 - Where an old version can't be built, such as without the tags or a network, read the code at the tag instead (`git show <tag>:<file>`), and say in the report that it wasn't tried.
-- For a new shape of the storage, raise `DB_VERSION` in `shared/db/schema.ts` before building `b`, and put it back afterwards.
+- For a new shape of the storage that the code can't read next to the old one, raise `DB_VERSION` in `shared/db/schema.ts` before building `b`, and put it back afterwards.
 
 ## Operations at random
 
