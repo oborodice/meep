@@ -8,14 +8,20 @@ const listeners = new Set<() => void>();
 let probe: HTMLElement | undefined;
 let observer: ResizeObserver | undefined;
 
+function sizeOf(element: Element): string {
+  const { width, height } = element.getBoundingClientRect();
+  return `${width}x${height}`;
+}
+
 // 見本を置き直すとき(ほかが取り除いた)は、前の見張りをやめてから置く
 function watch(): void {
   observer?.disconnect();
-  probe = document.createElement("span");
+  const sample = document.createElement("span");
+  probe = sample;
   // 漢字・かな、英字、空白を入れる(文字の間・単語の間の、どちらが広がっても幅が変わるように)
-  probe.textContent = "あ a";
-  probe.ariaHidden = "true";
-  Object.assign(probe.style, {
+  sample.textContent = "あ a";
+  sample.ariaHidden = "true";
+  Object.assign(sample.style, {
     position: "fixed",
     top: "0",
     left: "0",
@@ -23,21 +29,19 @@ function watch(): void {
     pointerEvents: "none",
     whiteSpace: "nowrap",
   });
-  document.body.append(probe);
+  document.body.append(sample);
   // 置いたときの大きさをすぐ測っておく(見張り始めの最初の知らせは、変わっていなければ知らせない。
   // 最初の知らせを待ってから測ると、その前に変わった分を見落とすため)
-  const { width, height } = probe.getBoundingClientRect();
-  let size = `${width}x${height}`;
+  let size = sizeOf(sample);
   let frame = 0;
-  observer = new ResizeObserver(([entry]) => {
-    const { inlineSize, blockSize } = entry.borderBoxSize[0];
-    const next = `${inlineSize}x${blockSize}`;
+  observer = new ResizeObserver(() => {
+    const next = sizeOf(sample);
     if (next === size) return;
     size = next;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => listeners.forEach((listener) => listener()));
   });
-  observer.observe(probe);
+  observer.observe(sample);
 }
 
 // 変わったときに listener を呼ぶ。返す関数でやめる

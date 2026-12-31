@@ -152,10 +152,10 @@ export const categories = {
   // (変えていないのに、保存して送らないように)。返すのは、変えたか
   rename(id: string, rawName: string): boolean {
     const name = normalizeCategoryName(rawName);
-    const i = indexOf(id);
-    if (i === -1 || !isValidCategoryName(name) || all[i].name === name) return false;
+    const category = findById(all, id);
+    if (!category || !isValidCategoryName(name) || category.name === name) return false;
     const updatedAt = Date.now();
-    all[i] = { ...all[i], name, updatedAt };
+    putById(all, { ...category, name, updatedAt });
     keepUnsaved({ store: "categories", id, text: name, updatedAt });
     store(id);
     return true;

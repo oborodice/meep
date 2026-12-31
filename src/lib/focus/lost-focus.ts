@@ -60,8 +60,8 @@ export function refocusRemovedRow(
   pick: (row: HTMLElement) => HTMLElement | null | undefined,
   fallback: () => HTMLElement | null | undefined = () => null,
 ): void {
-  const i = rows.findIndex((row) => row.contains(document.activeElement));
-  if (i === -1 || keep(rows[i])) return;
-  const next = nextOrPrevious(rows, i, keep);
+  const chosen = rows.find((row) => row.contains(document.activeElement));
+  if (!chosen || keep(chosen)) return;
+  const next = nextOrPrevious(rows, rows.indexOf(chosen), keep);
   void focusIfLost(() => [next && pick(next), fallback()]);
 }

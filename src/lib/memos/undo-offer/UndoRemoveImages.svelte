@@ -58,7 +58,8 @@
     const whose = elsewhere ? `${memoName(elsewhere)}の` : "";
     announce(`${whose}${images(ids.length)}元に戻しました。`, { onScreen: whose !== "" });
     await tick();
-    if (chosen && !focusCardImage(memoId, ids[0])) focusCardRow(memoId);
+    // 外した画像がなければ removedImages は null のため、ids は空でない
+    if (chosen && !focusCardImage(memoId, ids[0]!)) focusCardRow(memoId);
   }
 
   // 「元に戻す」を選んだまま、押さずに知らせが消えるなら(ほかの端末・タブで外された・メモが消された)、カードの行、カードも消えるなら隣の行を選ぶ

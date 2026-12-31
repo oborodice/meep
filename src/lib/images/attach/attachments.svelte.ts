@@ -150,8 +150,7 @@ export class Attachments {
   }
 
   remove(i: number): void {
-    URL.revokeObjectURL(this.#items[i].url);
-    this.#items.splice(i, 1);
+    for (const { url } of this.#items.splice(i, 1)) URL.revokeObjectURL(url);
   }
 
   // 溜めた画像を取り出して空にする(カードで、縮め終えた画像をメモに付けるとき)。知らせは残す

@@ -44,7 +44,7 @@ app.put("/:id/:kind", validate("param", imageParam), async (c) => {
   const key = imageKey(id, kind);
   // 中身をそのまま読むため Hono の検証を通らず、形式の部分(小文字、引数なし)はここで取り出す。
   // HTTP の形式は大文字・小文字を区別せず、引数(charset 等)が付くこともあるため
-  const type = c.req.header("content-type")?.split(";")[0].trim().toLowerCase();
+  const type = c.req.header("content-type")?.replace(/;.*/, "").trim().toLowerCase();
   if (!isImageType(type)) return invalidRequest(c, "content-type", "not an accepted image type");
 
   // 送る側が付けた大きさ(Content-Length)が上限を超えていれば、中身を読まずに断る。

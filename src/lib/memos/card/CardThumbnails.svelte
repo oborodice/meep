@@ -40,6 +40,8 @@
   const overflow = $derived(!onremove && images.length > THUMBNAIL_SLOTS);
   const shown = $derived(overflow ? images.slice(0, THUMBNAIL_SLOTS - 1) : images);
   const rest = $derived(images.length - shown.length);
+  // 「+N」の枠に薄く出す画像(全部並べていれば undefined)
+  const behind = $derived(images[shown.length]);
   // 選んでいないカードでは、付いた後と同じ高さになるよう、画像と合わせて THUMBNAIL_SLOTS までにする(「+N」が出ていれば、負になり、1つも出ない)。
   // もう4枚以上あるカードでは、枠と一緒に回る印も出ない(付け終えるまでの間だけのため、ほかの所には出さない)
   const waitingSlots = $derived(
@@ -159,7 +161,7 @@
           {/if}
         </li>
       {/each}
-      {#if overflow}
+      {#if behind}
         <!-- 後ろに、その枠の画像を薄く出す(続きの画像があると分かるように。名前は「+N」のボタンが持つため、画像には付けない)。
              濃さは35%。暗いテーマで白っぽい画像のときも、「+N」の文字が読めるように(40%では、比が4.1しかなかった。35%なら4.9) -->
         <!-- はみ出しを切り取る枠は内側に置き、ボタンは外に重ねる(ボタンを Tab で選んだときの線が、枠で切れないように)。
@@ -168,7 +170,7 @@
         <li class="relative">
           <div class={frame}>
             <div class="size-full opacity-35">
-              <CardThumbnail {memoId} id={images[shown.length].id} label="" />
+              <CardThumbnail {memoId} id={behind.id} label="" />
             </div>
           </div>
           {@render openButton(
