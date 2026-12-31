@@ -4,45 +4,45 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { category } from "#shared/test/categories";
-import { isInert } from "../../test/inert";
-import { isOneLine } from "../../test/one-line";
-import { borderContrast, cssColor, lineColor } from "../../test/color";
-import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
-import { resetMemos } from "../../test/fake-memos.svelte";
-import { ALL, TRASH, categoryRoute, type Route } from "./routes";
-import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
-import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
+import { isInert } from "../../../test/inert";
+import { isOneLine } from "../../../test/one-line";
+import { borderContrast, cssColor, lineColor } from "../../../test/color";
+import { fakeCategories, resetCategories } from "../../../test/fake-categories.svelte";
+import { resetMemos } from "../../../test/fake-memos.svelte";
+import { ALL, TRASH, categoryRoute, type Route } from "../routes";
+import { fakeRoute, resetRoute } from "../../../test/fake-route.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
 import AppShell from "./AppShell.svelte";
 // アプリと同じく、ブラウザが履歴ごとの位置に戻すのを止める(戻すと、ページが動いたことに気付けない)
-import "./kept-place";
-import { APP_NAME } from "../app-name";
+import "../kept-place";
+import { APP_NAME } from "../../app-name";
 import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
-import { scrollPageTo } from "../../test/scroll";
-import { emulateMedia, normalSpeedAnimations } from "../../test/chromium";
-import { setBrowserTextSize } from "../../test/text-size";
-import { NARROW, WIDE, setViewport } from "../../test/viewport";
-import { animationsDone, quietPeriod } from "../../test/wait";
-import { allowFocusLoss } from "../../test/focus-guard";
-import { markHistory } from "../../test/history";
-import { overlaps } from "../../test/overlaps";
-import { centerOf } from "../../test/point";
-import { isVisuallyHidden } from "../../test/visually-hidden";
-import { emulateTouchScreen, touchSize } from "../../test/touch";
+import { scrollPageTo } from "../../../test/scroll";
+import { emulateMedia, normalSpeedAnimations } from "../../../test/chromium";
+import { setBrowserTextSize } from "../../../test/text-size";
+import { NARROW, WIDE, setViewport } from "../../../test/viewport";
+import { animationsDone, quietPeriod } from "../../../test/wait";
+import { allowFocusLoss } from "../../../test/focus-guard";
+import { markHistory } from "../../../test/history";
+import { overlaps } from "../../../test/overlaps";
+import { centerOf } from "../../../test/point";
+import { isVisuallyHidden } from "../../../test/visually-hidden";
+import { emulateTouchScreen, touchSize } from "../../../test/touch";
 
 // 本物は URL を書き換えるため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
-vi.mock("../categories/categories.svelte", async () => ({
-  categories: (await import("../../test/fake-categories.svelte")).fakeCategories,
+vi.mock("../../categories/categories.svelte", async () => ({
+  categories: (await import("../../../test/fake-categories.svelte")).fakeCategories,
 }));
-vi.mock("./route.svelte", async () => ({
-  route: (await import("../../test/fake-route.svelte")).fakeRoute,
+vi.mock("../route.svelte", async () => ({
+  route: (await import("../../../test/fake-route.svelte")).fakeRoute,
 }));
 // 画面が古いときに、サイドバーのカテゴリのボタンを止めるため
-vi.mock("../sync/sync-status.svelte", async () => ({
-  syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
+vi.mock("../../sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../../../test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 // サイドバーのカテゴリの削除のボタンが、中のメモを数えるため
-vi.mock("../memos/memos.svelte", async () => ({
-  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+vi.mock("../../memos/memos.svelte", async () => ({
+  memos: (await import("../../../test/fake-memos.svelte")).fakeMemos,
 }));
 
 const menuButton = page.getByRole("button", { name: "メニュー" });

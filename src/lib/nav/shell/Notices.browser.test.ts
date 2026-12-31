@@ -2,36 +2,36 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createRawSnippet, flushSync } from "svelte";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
-import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
-import { chromium, emulateMedia, normalSpeedAnimations } from "../../test/chromium";
-import { allowFocusLoss } from "../../test/focus-guard";
-import { isInert } from "../../test/inert";
-import { noticeBox } from "../../test/notice";
-import { png } from "../../test/images";
-import { emulateTouchScreen } from "../../test/touch";
+import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
+import { chromium, emulateMedia, normalSpeedAnimations } from "../../../test/chromium";
+import { allowFocusLoss } from "../../../test/focus-guard";
+import { isInert } from "../../../test/inert";
+import { noticeBox } from "../../../test/notice";
+import { png } from "../../../test/images";
+import { emulateTouchScreen } from "../../../test/touch";
 import { memo } from "#shared/test/memo";
-import { centerOf, inWindow } from "../../test/point";
-import { focusStandIn } from "../../test/stand-in";
-import NoticesWithSpace from "../../test/NoticesWithSpace.svelte";
-import { setBrowserTextSize } from "../../test/text-size";
-import { WIDE, setViewport } from "../../test/viewport";
-import { animationsDone, quietPeriod } from "../../test/wait";
-import { followTypedMemo } from "../memos/TypedMemoGone.svelte";
-import { announce } from "../ui/Announcer.svelte";
-import { Attachments } from "../images/attach/attachments.svelte";
-import { tellNotAttached } from "../images/attach/NotAttached.svelte";
-import { MEMO_NAME_LENGTH, memoName } from "../memos/card/memo-name";
+import { centerOf, inWindow } from "../../../test/point";
+import { focusStandIn } from "../../../test/stand-in";
+import NoticesWithSpace from "../../../test/NoticesWithSpace.svelte";
+import { setBrowserTextSize } from "../../../test/text-size";
+import { WIDE, setViewport } from "../../../test/viewport";
+import { animationsDone, quietPeriod } from "../../../test/wait";
+import { followTypedMemo } from "../../memos/TypedMemoGone.svelte";
+import { announce } from "../../ui/Announcer.svelte";
+import { Attachments } from "../../images/attach/attachments.svelte";
+import { tellNotAttached } from "../../images/attach/NotAttached.svelte";
+import { MEMO_NAME_LENGTH, memoName } from "../../memos/card/memo-name";
 import Notices from "./Notices.svelte";
 import SettingsMenu from "./SettingsMenu.svelte";
 
 // 同期の状態・メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、
 // 上で読み込んだものはまだ使えず、中で読み込む(読み込んだものは同じものになる)
-vi.mock("../sync/sync-status.svelte", async () => ({
-  syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
+vi.mock("../../sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../../../test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
-vi.mock("../memos/memos.svelte", async () => ({
-  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+vi.mock("../../memos/memos.svelte", async () => ({
+  memos: (await import("../../../test/fake-memos.svelte")).fakeMemos,
 }));
 
 const syncNotice = page.getByText(/^オフラインです/);

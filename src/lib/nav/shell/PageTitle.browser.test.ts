@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { isOneLine } from "../../test/one-line";
+import { isOneLine } from "../../../test/one-line";
 import PageTitle from "./PageTitle.svelte";
-import { nextFrame } from "../../test/frame";
-import { scrollPageTo } from "../../test/scroll";
-import { emulateTouchScreen, touchSize } from "../../test/touch";
-import { NARROW, WIDE, setViewport } from "../../test/viewport";
+import { nextFrame } from "../../../test/frame";
+import { scrollPageTo } from "../../../test/scroll";
+import { emulateTouchScreen, touchSize } from "../../../test/touch";
+import { NARROW, WIDE, setViewport } from "../../../test/viewport";
 
 const LONG = "とても長いカテゴリの名前".repeat(4);
 const title = page.getByRole("heading", { level: 1 });

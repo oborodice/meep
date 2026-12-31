@@ -2,7 +2,7 @@
   import { inCategory } from "#shared/memo";
   import { focusHeadingIfContentLost } from "../focus/lost-focus";
   import MemoForm from "../memos/MemoForm.svelte";
-  import MemoList from "../memos/MemoList.svelte";
+  import MemoList from "../memos/list/MemoList.svelte";
   import { memos } from "../memos/memos.svelte";
   import { route } from "../nav/route.svelte";
   import { ALL, categoryRoute } from "../nav/routes";

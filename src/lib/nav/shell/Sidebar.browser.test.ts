@@ -3,41 +3,41 @@ import { type Locator, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { MAX_CATEGORY_NAME_LENGTH } from "#shared/category";
 import { category } from "#shared/test/categories";
-import { emulateMedia, holdMouseDown } from "../../test/chromium";
-import { contrastOver, contrastWithBackground, cssColor, lineColor } from "../../test/color";
-import { isOneLine } from "../../test/one-line";
-import { centerOf, type Point } from "../../test/point";
-import { isInert } from "../../test/inert";
-import { fakeCategories, resetCategories } from "../../test/fake-categories.svelte";
-import { resetMemos } from "../../test/fake-memos.svelte";
-import { overlaps } from "../../test/overlaps";
-import { setBrowserTextSize } from "../../test/text-size";
-import { emulateTouchScreen, touchSize } from "../../test/touch";
-import { setViewport } from "../../test/viewport";
-import { fakeRoute, resetRoute } from "../../test/fake-route.svelte";
-import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
-import { spokenLengthLabel } from "../ui/length-label";
-import { ALL, TRASH, categoryRoute } from "./routes";
+import { emulateMedia, holdMouseDown } from "../../../test/chromium";
+import { contrastOver, contrastWithBackground, cssColor, lineColor } from "../../../test/color";
+import { isOneLine } from "../../../test/one-line";
+import { centerOf, type Point } from "../../../test/point";
+import { isInert } from "../../../test/inert";
+import { fakeCategories, resetCategories } from "../../../test/fake-categories.svelte";
+import { resetMemos } from "../../../test/fake-memos.svelte";
+import { overlaps } from "../../../test/overlaps";
+import { setBrowserTextSize } from "../../../test/text-size";
+import { emulateTouchScreen, touchSize } from "../../../test/touch";
+import { setViewport } from "../../../test/viewport";
+import { fakeRoute, resetRoute } from "../../../test/fake-route.svelte";
+import { fakeSyncStatus, resetSyncStatus } from "../../../test/fake-sync-status.svelte";
+import { spokenLengthLabel } from "../../ui/length-label";
+import { ALL, TRASH, categoryRoute } from "../routes";
 import Sidebar from "./Sidebar.svelte";
-import Announcer from "../ui/Announcer.svelte";
-import { expectAnnounced } from "../../test/announced";
-import { animationsDone, quietPeriod } from "../../test/wait";
-import { allowFocusLoss } from "../../test/focus-guard";
+import Announcer from "../../ui/Announcer.svelte";
+import { expectAnnounced } from "../../../test/announced";
+import { animationsDone, quietPeriod } from "../../../test/wait";
+import { allowFocusLoss } from "../../../test/focus-guard";
 
 // 本物は URL を書き換え、端末に保存するため、置き換える。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
-vi.mock("./route.svelte", async () => ({
-  route: (await import("../../test/fake-route.svelte")).fakeRoute,
+vi.mock("../route.svelte", async () => ({
+  route: (await import("../../../test/fake-route.svelte")).fakeRoute,
 }));
-vi.mock("../categories/categories.svelte", async () => ({
-  categories: (await import("../../test/fake-categories.svelte")).fakeCategories,
+vi.mock("../../categories/categories.svelte", async () => ({
+  categories: (await import("../../../test/fake-categories.svelte")).fakeCategories,
 }));
 // カテゴリの削除のボタンが、中のメモを数えるため
-vi.mock("../memos/memos.svelte", async () => ({
-  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+vi.mock("../../memos/memos.svelte", async () => ({
+  memos: (await import("../../../test/fake-memos.svelte")).fakeMemos,
 }));
 // 画面が古い間は、カテゴリを変える操作を止めるため
-vi.mock("../sync/sync-status.svelte", async () => ({
-  syncStatus: (await import("../../test/fake-sync-status.svelte")).fakeSyncStatus,
+vi.mock("../../sync/sync-status.svelte", async () => ({
+  syncStatus: (await import("../../../test/fake-sync-status.svelte")).fakeSyncStatus,
 }));
 
 const all = page.getByRole("link", { name: "全てのメモ" });

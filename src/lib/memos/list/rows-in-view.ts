@@ -1,5 +1,5 @@
 // 一覧(list)の行のうち、画面に見えているもの・使っているものを探す(IncrementalList.svelte が、見ている所を覚え、動かさないために使う)
-import { reservedTop } from "../focus/scroll-padding";
+import { reservedTop } from "../../focus/scroll-padding";
 
 // 上の列の裏から出ている、一番上の行
 export function topRow(list: Element): Element | undefined {

@@ -5,7 +5,7 @@ import type { Memo } from "#shared/memo";
 import { memo } from "#shared/test/memo";
 import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
 import { quietPeriod } from "../../test/wait";
-import MemoList from "./MemoList.svelte";
+import MemoList from "./list/MemoList.svelte";
 import TypedMemoGone from "./TypedMemoGone.svelte";
 
 // 一覧は本物を組み込む(書き換える前に呼ばれることも確かめる)。メモの状態と、今の画面は置き換える。
