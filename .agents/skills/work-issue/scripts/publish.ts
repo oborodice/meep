@@ -1,5 +1,5 @@
 // PR の本文の節がどれも書かれていて、今のブランチを公開のリポジトリに出してよいこと(may-be-public.ts)を、初めに確かめる。
-// そうなら、ブランチを、PR の入る先(base)の最新の上に載せ直して確かめてから push し、
+// そうなら、ブランチを、PR の入る先(base)の最新の上に載せ直し、コミット(check-commits.ts)とコードを確かめてから push し、
 // PR がなければ作り、あれば本文(題を渡したら題も)を書き換え、渡したラベルを付ける。その後、CI の結果を待って出す。
 // 待った checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { readFileSync } from "node:fs";
@@ -11,6 +11,7 @@ import { sendToGitHub } from "../../../../scripts/github-send.ts";
 import { isLabel, type Label, LABELS } from "../../../../scripts/labels.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { baseBranch, currentBranch, pullRequestOf } from "./base.ts";
+import { checkMessages, largeNotice } from "./check-commits.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 import { CHECKS_PAUSE_MS, waitForChecks } from "./wait-for-checks.ts";
@@ -59,9 +60,11 @@ export function checkSections(body: string, template: string): void {
   }
 }
 
-// 作業の間に base が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true
+// 作業の間に base が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true。
+// コミットのメッセージを先に見る: 直せばコミットが変わり、時間のかかる残りの確かめが、やり直しになる
 export function catchUpWithBase(shell: Shell, base: string): boolean {
   rebaseOntoBase(shell, base, ["rebase", "-q"]);
+  checkMessages(shell, base);
   return passesChecks(shell);
 }
 
@@ -138,6 +141,8 @@ export async function main(
     if (!values["make-public"]) checkMayBePublic(shell);
     const base = baseBranch(shell);
     if (!catchUpWithBase(shell, base)) return 1;
+    const notice = largeNotice(shell, base);
+    if (notice) console.error(notice);
     console.log(openPullRequest(shell, base, { body, title, label }));
     const commit = shell.read("git", ["rev-parse", "HEAD"]);
     const { passed, report } = await waitForChecks(shell, base, commit, pause);

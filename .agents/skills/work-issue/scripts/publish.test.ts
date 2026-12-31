@@ -16,6 +16,7 @@ const FETCH = "git fetch -q origin refs/heads/main";
 const REBASE = "git rebase -q origin/main";
 const MARK = "git config --local --get-all branch.fix.mayBePublic";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
+const LOG = "git log --no-show-signature -z --format=%h %B origin/main..";
 const create = (base: string, body: string) =>
   `${API}pulls -F body=@${body} -f title=題 -f base=${base} -f head=fix --jq .html_url`;
 const label = (number: number, ...names: string[]) =>
@@ -107,6 +108,7 @@ describe("catchUpWithBase", () => {
     expect(shell.ran.slice(shell.ran.indexOf(REBASE))).toEqual([
       REBASE,
       "git log --format=%s origin/main..",
+      LOG,
       "npm run -s check",
       "npm run -s lint",
       "npm run -s format:check",
@@ -116,6 +118,12 @@ describe("catchUpWithBase", () => {
   it("まとめられていない fixup が残っていれば、確かめずに止める", () => {
     const shell = fake([], { "git log --format=%s origin/main..": "fixup! Add a" });
     expect(() => catchUpWithBase(shell, "main")).toThrow("fixup! Add a");
+    expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
+  });
+
+  it("メッセージの長いコミットがあれば、確かめずに止める", () => {
+    const shell = fake([], { [LOG]: "abc1234 Add a\n\nBecause b.\n\0" });
+    expect(() => catchUpWithBase(shell, "main")).toThrow("abc1234 Add a");
     expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
@@ -285,11 +293,13 @@ describe("main", () => {
     expect(await run(["round.md"], fake([UNLOCK], { [LIST]: OPEN }))).toBe(0);
   });
 
-  it("本文だけを渡せば、開いた PR の本文だけを書き換える", async () => {
+  it("本文だけを渡せば、開いた PR の本文だけを書き換え、大きくない変更には何も言わない", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fake([], { [LIST]: OPEN });
     expect(await run(["round.md"], shell)).toBe(0);
     expect(shell.ran).toContain(edit("round.md"));
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("必須の checks がまだ出ていなければ、渡した間を置く", async () => {
@@ -327,6 +337,15 @@ describe("main", () => {
     expect(await run(["gone.md"], shell)).toBe(1);
     expect(shell.ran).toEqual([]);
     expect(console.error).toHaveBeenCalledWith("no such file: gone.md");
+  });
+
+  it("大きな変更なら、行の数を出し、止めずに PR を書き換える", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([], { [LIST]: OPEN, "git diff --no-relative": "1200\t34\tsrc/a.ts" });
+    expect(await run(["round.md"], shell)).toBe(0);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("changes 1234 lines"));
+    expect(shell.ran).toContain(edit("round.md"));
   });
 
   it("載せ直してから push する", async () => {
