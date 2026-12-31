@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The entry for coding agents: the hard rules, and under [Documents](#documents) which document in `docs/` to follow for each kind of change. [Where text goes](docs/REVIEWING.md#where-text-goes) says what belongs here. For what Meep is, see [README.md](README.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
+The entry for coding agents: the hard rules, and under [Documents](#documents) which document to follow for each kind of change. [Where text goes](docs/REVIEWING.md#where-text-goes) says what belongs here. For what Meep is, see [README.md](README.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Secrets
 
@@ -22,13 +22,14 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
   - The session keeps apart what needs the maintainer's answer and what only waits for their review: a pull request is ready for review once it needs nothing but their approval.
 - Agents stop at the pull request; merging waits for the maintainer's word: a message that approves the pull request by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, or an "ok" without the number isn't one: say that the pull request still needs their approval. An approval outlasts a reworded body or commit message, and a rebase that keeps both sides of every conflict; any other change to the content needs a new one. For [a severe flaw's fix](docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), that message approves the pull request in its private fork, and one exception holds.
 - Right before merging an approved pull request, make the checks that [Merging](docs/CONTRIBUTING.md#merging) names. The rewording and the rebase there belong to merging, so the session does them itself.
-- A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](docs/CONTRIBUTING.md#commits-pull-requests-and-issues)).
+- A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](.agents/skills/audit/common.md#private-findings)).
 - Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings ([Where code goes](docs/ARCHITECTURE.md#where-code-goes)).
 
 ## Documents
 
 - Before writing any change, read the detailed rules in `.agents/criteria/` that fit its files, as step 4 of the [`work-issue`](.agents/skills/work-issue/SKILL.md#4-implement-and-test) skill says: `docs/` holds only what developers need too.
-- Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, the commands and checks, and how commits, pull requests and issues are written.
+- Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, and the commands and checks.
+- Follow [records.md](.agents/skills/work-issue/records.md) whenever you fix a mistake, divide work into commits or pull requests, or write a commit message, a pull request, an issue or a comment on one. It binds agents only.
 - Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts, docs or commit messages: which language, what a comment says, the app's size, and the project's conventions.
 - Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, where a file goes or what it imports, or what coding agents follow (AGENTS.md, `.agents/`, a tool's own files such as `.claude/`).
 - Follow [docs/UI.md](docs/UI.md) whenever a change touches what the app shows or how it responds: text, colors, layout, motion, focus, the keyboard or screen readers.

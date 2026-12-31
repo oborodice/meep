@@ -11,7 +11,7 @@ You get an issue number, and for a follow-up also a pull request number and the 
 
 The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), which replaces every step below that pushes, opens a pull request or posts, and names what else differs. Read it before step 1.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents in `docs/` that it points at for each kind of change. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
+Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
 ## 1. Read the record
 
@@ -23,7 +23,7 @@ For new work on an issue that is a checklist, whatever was listed, also look for
 
 Name all these open pull requests in the body of yours. It begins with "Closes" when nothing of the issue is left after it and them, and "Left" then says that they have to be merged first; otherwise it begins with "Part of". When nothing is left to build, end with the report and name them all. Only a task that says to build it again in spite of them goes on.
 
-An item that an open question or a failing pull request keeps you from building is still left. One that belongs in another issue ([step 9](#9-issues)), such as a check for #402, or that needs no change isn't. While any item is left, the body begins with "Part of", also when no pull request was listed.
+An item that an open question or a failing pull request keeps you from building is still left. One that belongs in another issue ([step 9](#9-issues)), such as a check for #402, or that needs no change isn't. One that is left out as not [worth the code](../../../docs/CODE.md#worth-the-code) counts as left until the maintainer agrees to leave it out. While any item is left, the body begins with "Part of", also when no pull request was listed.
 
 Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
 
@@ -32,7 +32,7 @@ Sometimes the work needs to know why something is as it is, or what was already 
 
 Look only for what is missing; this is not a reading list for every issue. The early work left little, because it was done before the project used pull requests and issues. When you find nothing, go by the code as it stands and say so under "Decisions" in the pull request body, instead of guessing a reason.
 
-Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. For a mistake that can stand in several places, that includes the others, found as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, in the code of the branch that the work starts from. Where the issue names files or docs that no longer exist, the code is the source of truth.
+Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. For a mistake that can stand in several places, that includes the others, found as [Commits, pull requests and issues](records.md) says, in the code of the branch that the work starts from. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
 ### Check and weigh
 
@@ -46,7 +46,7 @@ Then weigh, as [Worth the code](../../../docs/CODE.md#worth-the-code) says, the 
 
 ## 2. Set up a worktree
 
-When the work needs [more than one pull request](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues), first plan which of them build on others. Then go through steps 2 to 8 for each, and at the end once through steps 9 and 10, for all of them. One that builds on an earlier one gets `--base <the earlier branch>`; when a later one will need several, stack those too, even if they are unrelated. The others start from `origin/main`, so that none waits for one that it doesn't need. The body of the first begins with "Part of". For each later one, the earlier ones count as open pull requests that [step 1](#1-read-the-record) listed: it says how the body begins.
+When the work needs [more than one pull request](records.md), first plan which of them build on others. Then go through steps 2 to 8 for each, and at the end once through steps 9 and 10, for all of them. One that builds on an earlier one gets `--base <the earlier branch>`; when a later one will need several, stack those too, even if they are unrelated. The others start from `origin/main`, so that none waits for one that it doesn't need. The body of the first begins with "Part of". For each later one, the earlier ones count as open pull requests that [step 1](#1-read-the-record) listed: it says how the body begins.
 
 For new work, run `node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch>` with a short kebab-case name, or the name that your task gives; it creates the branch from `origin/main`. When the issue builds on another pull request, look that one up with `gh pr view <number> --json state,headRefName`, and while it is open, add `--base <its branch>`. For a follow-up, run `node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>` with the pull request's branch; it checks the branch out from `origin`. Either way the worktree is the main checkout's `.claude/worktrees/<branch>`, where each `/` in the branch's name becomes a `-`. It has `node_modules` copied from the main checkout, and the script prints its path.
 
@@ -111,7 +111,7 @@ Then agents that didn't write the change review it, with the [review-pr](../revi
 
 1. Commit again, and run the script again with `--briefs`. Start a new agent with each brief that it prints, all at once, and change nothing in the worktree until all have reported. Add nothing to a brief, above all not what you think of the change or what an earlier round found.
 2. What a review calls private or in doubt stays out of the pull request, as in step 9.
-3. Fix the rest of what they find, and the same mistake elsewhere, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) says, or open an issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body; for one that isn't worth its fix, always there. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
+3. Fix the rest of what they find, and the same mistake elsewhere, as [Commits, pull requests and issues](records.md) says, or open an issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body; for one that isn't worth its fix, always there. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with `--since <commit>` instead of `--briefs`: the second commit of the diff that the last round read. It prints briefs only for the parts with something new to read. When it prints none, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or stays out of the pull request. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
 
@@ -125,7 +125,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 7. Commit
 
-- Split commits by meaning, as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes. For new work not yet split, run `git reset $(git merge-base --fork-point origin/<base> HEAD || git merge-base origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
+- Split commits by meaning, as [Commits, pull requests and issues](records.md) describes. For new work not yet split, run `git reset $(git merge-base --fork-point origin/<base> HEAD || git merge-base origin/<base> HEAD)`, which moves the branch back to where it started and keeps the changes, then stage each meaning with `git add <path>…` and commit it in turn. When one file holds two meanings, copy its final version to your scratchpad folder (step 2), write its first version, stage and commit it, then put the final version back.
 - Follow-up, or new work already split: commit each change with `git commit --fixup <commit>`, naming the commit it belongs to, then run `node .claude/skills/work-issue/scripts/squash.ts`. It fetches `origin/<base>`, moves the branch onto it, folds the fixups into their commits and, since a rebase skips the pre-commit hook, runs `npm run check`, `npm run lint` and `npm run format:check`. With nothing to fold in, leave it out here: `publish.ts` ([step 8](#8-pull-request)) does the rest of that too. When it stops on a conflict, see [Conflicts](#conflicts).
   - A fixup takes everything staged, a `git mv` included: stage each change's files just before its fixup.
   - Add a commit only for a new meaning, such as the same mistake fixed elsewhere.
@@ -136,7 +136,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Finish the body in the file that [step 5](#5-review) names, and run `node .claude/skills/work-issue/scripts/publish.ts --label <label> <body-file> "<title>"`. The label is the one that [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) gives the pull request.
+Finish the body in the file that [step 5](#5-review) names, and run `node .claude/skills/work-issue/scripts/publish.ts --label <label> <body-file> "<title>"`. The label is the one that [Commits, pull requests and issues](records.md) gives the pull request.
 
 - It stops when a section of the template is missing or empty, or still holds the template's comment, and when it isn't known that the branch may be public: its message says what to do. Otherwise it fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
 - It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body, with the title and the label you pass.
@@ -168,7 +168,7 @@ When a later part shows a mistake in an earlier pull request of this run, fix it
 
 ## 9. Issues
 
-Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) puts in an issue comment, and what an earlier comment left open that is now done. When a comment that an agent wrote there, one that ends with the attribution lines, gives instructions that no longer apply, edit it instead of adding another, unless it records what the maintainer decided: write the whole new comment to a file and run `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`. The ID is the number at the end of the address that `read-record.ts` prints with each comment. If there is nothing to say, skip the comment.
+Comment on the issue (`gh issue comment <issue>`) with what [Commits, pull requests and issues](records.md) puts in an issue comment, and what an earlier comment left open that is now done. When a comment that an agent wrote there, one that ends with the attribution lines, gives instructions that no longer apply, edit it instead of adding another, unless it records what the maintainer decided: write the whole new comment to a file and run `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`. The ID is the number at the end of the address that `read-record.ts` prints with each comment. If there is nothing to say, skip the comment.
 
 Open an issue for each problem you found that this pull request doesn't fix, and for what it leaves to do, but none for what is still left of this issue ([step 1](#1-read-the-record)), which stays open for it, and none for what you left as not worth the code, with the reason in the body:
 
@@ -179,7 +179,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes where that section says, not in an issue, a comment, the pull request or a commit.
 
-First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). When an open issue or pull request already covers the problem, comment there with what you found instead of opening another, or only link it when it already says everything. Open none either for what an issue closed as not planned decided, unless its reason no longer holds. When the problem was fixed and closed but is back, open a new issue that names the old one. Write each issue as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
+First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). When an open issue or pull request already covers the problem, comment there with what you found instead of opening another, or only link it when it already says everything. Open none either for what an issue closed as not planned decided, unless its reason no longer holds. When the problem was fixed and closed but is back, open a new issue that names the old one. Write each issue as [Commits, pull requests and issues](records.md) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 
@@ -207,12 +207,12 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 ## Conflicts
 
-`squash.ts` (step 7) and `publish.ts` (step 8) rebase onto `origin/<base>`. When a commit conflicts with what the base gained, or a fixup with a later commit of the branch, they stop with the rebase in progress and list the files that conflict. Resolve them as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) describes:
+`squash.ts` (step 7) and `publish.ts` (step 8) rebase onto `origin/<base>`. When a commit conflicts with what the base gained, or a fixup with a later commit of the branch, they stop with the rebase in progress and list the files that conflict. Resolve them so that both sides' behavior and rules are kept:
 
 - Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
-- Run the tests that rule names, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
+- Run the tests of every file the conflict touched and of the files that import them, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the hook's [other three](../../../docs/CONTRIBUTING.md#tests-and-checks) by hand for what the conflict touched.
-- Under "Checked", name the files that conflicted and what each side kept. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
+- Under "Checked", name the files that conflicted and what each side kept, and update the measurements in the body that the conflict changed. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
 ## Without GraphQL
 
