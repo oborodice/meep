@@ -433,14 +433,14 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
   docs: {
     "What each document states": [
       { paths: ["docs/INSTALL.md"], items: ["W2", "W3", "W4"] },
-      { paths: ["docs/CONTRIBUTING.md"], lines: COMMANDS, items: ["W5"] },
+      { paths: ["docs/{CONTRIBUTING,MAINTAINING}.md"], lines: COMMANDS, items: ["W5"] },
       { paths: ["openapi.yml"], items: ["W7"] },
       { auditOnly: TEXT_LIST, items: ["W1", "W6", "W8", "W9", "W10", "W11"] },
     ],
     "Names and links": [{ auditOnly: TEXT_LIST }],
     Steps: [
       { paths: ["docs/INSTALL.md"], lines: COMMANDS, items: ["W21", "W22", "W26", "W27"] },
-      { paths: ["docs/CONTRIBUTING.md"], lines: COMMANDS, items: ["W26", "W27"] },
+      { paths: ["docs/{CONTRIBUTING,MAINTAINING}.md"], lines: COMMANDS, items: ["W26", "W27"] },
       { paths: SKILL_PAGES, lines: COMMANDS, items: ["W24", "W26", "W27"] },
       { auditOnly: TEXT_LIST, items: ["W23", "W25"] },
     ],
@@ -539,10 +539,10 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       // 1つの変更だけでも、途中のまま main に入ることがある
       { paths: [COMPONENTS, MODULES, "shared/**/*.ts", "sw/**/*.ts", WORKER], items: ["K118"] },
       { paths: ["docs/INSTALL.md"], items: ["K112", "K117"] },
-      { paths: ["docs/CONTRIBUTING.md"], lines: COMMANDS, items: ["K113"] },
+      { paths: ["docs/MAINTAINING.md"], lines: COMMANDS, items: ["K113"] },
       {
         auditOnly:
-          "公開したリリースと、その間の変更の全部を見ないと決まらない。リリースする人には docs/CONTRIBUTING.md の Releasing が求める",
+          "公開したリリースと、その間の変更の全部を見ないと決まらない。リリースする人には docs/MAINTAINING.md の Releasing が求める",
         items: ["K114", "K116"],
       },
     ],

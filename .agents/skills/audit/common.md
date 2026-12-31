@@ -81,7 +81,7 @@ $ gh api --paginate repos/oborodice/meep/security-advisories --jq '.[] | [.state
 $ gh api repos/oborodice/meep/security-advisories -f summary='<what goes wrong, in one line>' -F description=@<file with the text> -f severity=<high, medium or low> -f 'vulnerabilities[][package][ecosystem]=other' --jq '.state, .html_url'
 ```
 
-It prints `draft` and the address, which goes in the report in place of the text; if it prints another state, begin the report with that. Where you can't make the draft, such as without admin rights, the text stays in the report, ready to paste. [What follows](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw) is the maintainer's to decide.
+It prints `draft` and the address, which goes in the report in place of the text; if it prints another state, begin the report with that. Where you can't make the draft, such as without admin rights, the text stays in the report, ready to paste. [What follows](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw) is the maintainer's to decide.
 
 ## The report
 

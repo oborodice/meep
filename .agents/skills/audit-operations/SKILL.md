@@ -14,7 +14,7 @@ Read these first, and follow them:
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
 - the items, in eight parts, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint operations` prints from [criteria/operations.md](../../criteria/operations.md), [stack/operations.md](../../criteria/stack/operations.md) and [project/operations.md](../../criteria/project/operations.md)
 - [trying-out.md](trying-out.md): how to make a job, a request or a restore go wrong
-- [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md
+- [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/MAINTAINING.md#releasing) in MAINTAINING.md
 
 ## Nothing reaches an account
 
@@ -43,7 +43,7 @@ Judge limits and times by a Meep that one person has used for years: 10,000 memo
 
 Each of these gets one line under "Outside the viewpoint":
 
-- whether a sentence in INSTALL.md or CONTRIBUTING.md is true: `audit-docs`. A step that the owner needs and that isn't there is yours.
+- whether a sentence in INSTALL.md or MAINTAINING.md is true: `audit-docs`. A step that the owner needs and that isn't there is yours.
 - how fast something is, how much a query reads and how to make it cheaper: `audit-performance`. That a limit is reached, and what happens then, is yours.
 - secrets, who can get in, what a stranger can use up, what the logs must not hold, what runs during an install: `audit-security`
 - a lost request, or two devices, tabs or versions at work together: `audit-sync`. What a restore or an update by the owner does to devices is yours.
@@ -123,7 +123,7 @@ What only a deployed Meep shows goes under "For a person" in the report, with th
 
 Read them anew in each run, since they change; the installed `cf` decides what a command does.
 
-- [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md: what the owner and the maintainer are told to do.
+- [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/MAINTAINING.md#releasing) in MAINTAINING.md: what the owner and the maintainer are told to do.
 - D1: [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/), [errors](https://developers.cloudflare.com/d1/observability/debug-d1/), [limits](https://developers.cloudflare.com/d1/platform/limits/) and [pricing](https://developers.cloudflare.com/d1/platform/pricing/)
 - Workers: [limits](https://developers.cloudflare.com/workers/platform/limits/), [static assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) and their [prices](https://developers.cloudflare.com/observability/pricing/), [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) and [rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
 - R2: [first steps](https://developers.cloudflare.com/r2/get-started/), [errors](https://developers.cloudflare.com/r2/api/error-codes/), [limits](https://developers.cloudflare.com/r2/platform/limits/) and [pricing](https://developers.cloudflare.com/r2/pricing/)

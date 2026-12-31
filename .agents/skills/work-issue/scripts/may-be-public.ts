@@ -4,7 +4,7 @@
 import type { Shell } from "../../../../scripts/shell.ts";
 import { currentBranch, pullRequestOf } from "./base.ts";
 
-const SECTION = '"Fixing a severe security flaw" in docs/CONTRIBUTING.md';
+const SECTION = '"Fixing a severe security flaw" in docs/MAINTAINING.md';
 
 const setting = (branch: string) => `branch.${branch}.mayBePublic`;
 
