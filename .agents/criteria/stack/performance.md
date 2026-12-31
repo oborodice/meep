@@ -31,7 +31,7 @@ From D1's [limits](https://developers.cloudflare.com/d1/platform/limits/) and [u
 
 - **P76** (D1): The query plan says `SCAN` where a whole table is read.
 - **P80** (R2): The expensive ones are those of class A on Cloudflare's [pricing page](https://developers.cloudflare.com/r2/pricing/).
-- **P84** (Workers): What runs before the first request in a new isolate (building the schemas, the routes): the startup time is within Workers' limit.
+- **P84** (Workers): [audit: shows only once deployed] What runs before the first request in a new isolate (building the schemas, the routes): the startup time is within Workers' limit.
 
 ## Part 7: the app's size
 

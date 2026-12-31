@@ -25,7 +25,7 @@ From Cloudflare's own pages.
 
 - **K52** (Cloudflare): The limits are those on requests, rows read and written, and R2 operations.
 - **K61** (Cloudflare): An account shares its triggers, databases, requests and storage.
-- **K62** (Workers): The Worker and its files stay within the limits for size, number of files and startup time, with room for growth.
+- **K62** (Workers): [audit: needs the plan's limits and a day's use] The Worker and its files stay within the limits for size, number of files and startup time, with room for growth.
 
 ## Part 5: what the logs show
 

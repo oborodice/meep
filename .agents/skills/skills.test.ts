@@ -140,6 +140,18 @@ it.each([
   expect(items.filter((item) => !named.test(item))).toEqual([]);
 });
 
+// 番号の後のほかにある印は、効かない: 書く人とレビューする人も、その項目を読むことになる。分かれている項目では、初めの部分だけに付ける
+it("監査だけの印は、どれも、わけを持ち、つないだ項目の番号のすぐ後にある", () => {
+  const items = viewpoints.flatMap((viewpoint) =>
+    [...readCriteria(viewpoint, readSource).sections.values()].flatMap((section) => section.items),
+  );
+  // ` の後にあるのは、印の書き方を言う文
+  const marked = items.filter((item) => /(?<!`)\[audit/.test(item));
+  expect(marked).not.toEqual([]);
+  const right = /^- \*\*[^*]+\*\*(?: \([^)]+\))?: \[audit: [^\]]+\] (?![^]*(?<!`)\[audit)/;
+  expect(marked.filter((item) => !right.test(item))).toEqual([]);
+});
+
 describe.each(viewpoints)("基準 %s", (viewpoint) => {
   // 番号で始まらない行は、行のまま残し、下で落とす
   const numbersIn = (lines: string[]) =>
