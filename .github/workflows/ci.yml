@@ -67,8 +67,8 @@ jobs:
   # テストは別の job にして、上と同時に流す(型の確かめ等を待たずに始められるため)
   test:
     runs-on: ubuntu-latest
-    # apt の取得元が遅いと、フォントを入れるのに1分余りかかることがあるため、その分も見込む
-    timeout-minutes: 5
+    # 下の npm test の上限(4分)に、その前後の分を足す。前後は、長くて70秒(apt の取得元が遅いと、フォントを入れるのに時間がかかる)
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,9 +84,10 @@ jobs:
       # Chromium が要るライブラリは runner に入っているため、playwright install-deps は使わない
       # (使わないフォントやパッケージの一覧まで取り、apt の取得元が遅いと何分もかかる)
       - run: sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic
-      # テストが止まったときは、job の上限を待たずに落とす
+      # テストが止まったときは、job の上限を待たずに落とす。通った中で一番長かった回(294回で144秒。2026-12-31)の1.5倍より長くし、
+      # 1つのテストが止まっても、それが時間切れで落ちて、名前がログに出るまで待てるようにする
       - run: npm test
-        timeout-minutes: 3
+        timeout-minutes: 4
 
   auto-merge:
     needs: [static, test]
