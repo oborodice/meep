@@ -2,6 +2,8 @@
 
 Each item names what is right. The brackets give what a group comes from.
 
+The items under "What a device keeps and sends", "The Worker", "What the app shows", "The build and the scripts" and "Everywhere" name code. Each asks this of that code: for every break that a person would notice, a test, the type check or the lint fails. The words after the files name the promises that matter most.
+
 ## What runs
 
 [[Test levels](../../docs/TESTING.md#test-levels) and [Any test](../../docs/TESTING.md#any-test) in TESTING.md, [Tests and checks](../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
@@ -71,8 +73,6 @@ Each item names what is right. The brackets give what a group comes from.
 - **T91**: Each test keeps every rule of TESTING.md for its kind, and those two lists, also where no other item asks for them. The ones broken most easily: it is at the lowest level that can show the behavior, it uses the helpers in the `test/` folders and the code's constants instead of its own, and its name and comments are as [Language](../../docs/CODE.md#language) and [Comments](../../docs/CODE.md#comments) say.
 
 ## What a break must not get past
-
-For every break in these files that a person would notice, a test, the type check or the lint fails. The words after the files name the promises that matter most.
 
 ### What a device keeps and sends
 
