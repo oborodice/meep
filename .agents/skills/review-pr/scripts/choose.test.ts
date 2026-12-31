@@ -92,7 +92,7 @@ describe("groupsFor", () => {
 
   it("行も決めてある見出しは、変わった行のどれかに合うときだけ返す", () => {
     const heading = "bugs: Typing through an IME";
-    const component = "src/lib/nav/Sidebar.svelte";
+    const component = "src/lib/nav/shell/Sidebar.svelte";
     const other = changed("src/lib/nav/Header.svelte", "<p>");
     const found = groups(other, changed(component, "<p>", "onkeydown={close}")).find(
       (group) => `${group.viewpoint}: ${group.heading}` === heading,

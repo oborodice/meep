@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { focusFirst } from "../focus/lost-focus";
+  import { focusFirst } from "../../focus/lost-focus";
 
   // 上の列に出す、今の画面の名前(サイドバーを隠しても、今どこを見ているかが分かるように)。
   // 長い名前は1行で切り、マウスを乗せると全体を出す(title)。切れているときは押せるようにし、押すと折り返して全体を出す。

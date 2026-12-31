@@ -93,7 +93,7 @@ it.each(["light", "dark"])("前の版が覚えた色(%s)を読む", async (choic
 // 変えると、閉じておいたサイドバーが開く
 it("前の版が覚えた、サイドバーを閉じたことを読む", async () => {
   localStorage.setItem("meep:sidebar-closed", "1");
-  const { readSidebarOpen } = await import("../nav/sidebar-open");
+  const { readSidebarOpen } = await import("../nav/shell/sidebar-open");
   expect(readSidebarOpen()).toBe(false);
 });
 

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import SyncStatus from "../sync/SyncStatus.svelte";
-  import { syncStatus } from "../sync/sync-status.svelte";
-  import NotAttached from "../images/attach/NotAttached.svelte";
+  import SyncStatus from "../../sync/SyncStatus.svelte";
+  import { syncStatus } from "../../sync/sync-status.svelte";
+  import NotAttached from "../../images/attach/NotAttached.svelte";
   import { revealNewNotice } from "./reveal-new-notice";
-  import TypedMemoGone from "../memos/TypedMemoGone.svelte";
-  import UndoRemoveImages from "../memos/undo-offer/UndoRemoveImages.svelte";
-  import UndoTrash from "../memos/undo-offer/UndoTrash.svelte";
-  import { focusFirst } from "../focus/lost-focus";
-  import Announcer from "../ui/Announcer.svelte";
+  import TypedMemoGone from "../../memos/TypedMemoGone.svelte";
+  import UndoRemoveImages from "../../memos/undo-offer/UndoRemoveImages.svelte";
+  import UndoTrash from "../../memos/undo-offer/UndoTrash.svelte";
+  import { focusFirst } from "../../focus/lost-focus";
+  import Announcer from "../../ui/Announcer.svelte";
 
   // space: 一覧の下に空けておく余白(一番下まで動かしても、最後のカードが知らせに隠れないように。App.svelte が足す)。
   // 知らせが出たら、知らせの上の端から画面の下の端まで(知らせの下の空きも含める。選んだ所を、空きの分だけ知らせに掛けないように。
