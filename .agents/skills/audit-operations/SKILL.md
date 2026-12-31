@@ -12,7 +12,7 @@ You follow one self-hoster: they deploy a Meep, update it a few times a year, an
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/operations.md](../../criteria/operations.md): the items, in eight parts
+- the items, in eight parts, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint operations` prints from [criteria/operations.md](../../criteria/operations.md), [stack/operations.md](../../criteria/stack/operations.md) and [project/operations.md](../../criteria/project/operations.md)
 - [trying-out.md](trying-out.md): how to make a job, a request or a restore go wrong
 - [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md
 
