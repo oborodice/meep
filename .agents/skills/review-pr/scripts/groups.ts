@@ -85,8 +85,10 @@ const BEHAVIOR =
 // package.json の、版の書かれた行
 const VERSION = /"[\^~]?\d+\.\d+/;
 const KEYS = /key(?:down|up)|beforeinput|oninput|onblur|isImeKey|composi/i;
-// 押したときの処理のあるもの。{onclick} と縮めた書き方も。フォームを送るボタンには onclick がなく、当たらない
-const PRESSED = /\bonclick\b/;
+// 押したときの処理と、フォームを送ったときの処理。{onclick} と縮めた書き方も
+const PRESSED = /\bon(?:click|submit)\b/;
+// 指で押すもの。押したときの処理がないもの(フォームを送るボタンやリンクなど)も、処理だけで押せるようにしたものも
+const CONTROL = /<button|<a\b|<IconButton|<select|\bbtn\b|aria-disabled|\bonclick\b/;
 const FOCUS = /focus|outline|tabindex|inert|keydown|disabled|<dialog|popover/i;
 
 export const GROUPS: Record<string, Record<string, Use[]>> = {
@@ -155,7 +157,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         lines: /pointer|mouse|touch|swipe|drag|hover|tooltip/i,
       },
       // 指で押す大きさを忘れたボタンは、上の語を1つも持たない
-      { paths: [COMPONENTS], lines: PRESSED, items: ["2.5.8"] },
+      { paths: [COMPONENTS], lines: CONTROL, items: ["2.5.8"] },
     ],
     "Time and motion": [
       {
@@ -1048,7 +1050,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
           /size-|gap-|\b[pm][xytblr]?-\d|\b(?:min|max)-[wh]-|fixed|absolute|sticky|truncate|(?:sm|md|lg):|@media/,
       },
       // 指で押す大きさを忘れたボタンは、上の語を持つとは限らない
-      { paths: [COMPONENTS], lines: PRESSED, items: ["U15"] },
+      { paths: [COMPONENTS], lines: CONTROL, items: ["U15"] },
       // 人が付けた名前や、書いた文を出す所
       { paths: [COMPONENTS], lines: /\{[\w.]*(?:name|text|body|label)\b/i, items: ["U19", "U20"] },
     ],
@@ -1060,7 +1062,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       },
       {
         paths: [COMPONENTS],
-        lines: /<button|<a\b|<IconButton|<select|\bbtn\b|aria-disabled/,
+        lines: CONTROL,
         items: ["U30", "U31", "U32", "U36"],
       },
       { paths: ["index.html", "src/main.ts", "src/lib/theme/**/*"], items: ["U37"] },

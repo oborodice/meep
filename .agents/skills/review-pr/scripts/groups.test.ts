@@ -44,23 +44,43 @@ const itemsFor = (path: string, line: string, viewpoint: string, heading: string
     ?.section.items.flatMap(numbersOf);
 
 // 忘れたことは、変わった行のどの語にも出ない
-it.each([
-  ["accessibility", "What is announced", ["M4", "M5"]],
-  ["accessibility", "Mouse and touch", ["2.5.8"]],
-  ["usability", "Sizes and places", ["U15"]],
-  ["usability", "Waiting", ["U40"]],
-])(
-  "指で押す大きさも、待つ間のことも書いていないボタンを足せば、%s の「%s」から %j だけを読む。押すものがなければ、読まない",
-  (viewpoint, heading, items) => {
-    const read = (line: string) =>
-      groupsFor([{ path: "src/lib/ui/New.svelte", lines: [line] }], readSource)
-        .find((group) => group.viewpoint === viewpoint && group.heading === heading)
-        ?.section.items.flatMap(numbersOf);
-    expect(read('<button class="btn btn-sm" onclick={add}>')).toEqual(items);
-    expect(read('<IconButton size="sm" {onclick} />')).toEqual(items);
-    expect(read('<div class="btn btn-sm">')).toBeUndefined();
-  },
-);
+describe("書き忘れたことの項目", () => {
+  const read = (viewpoint: string, heading: string, line: string) =>
+    itemsFor("src/lib/ui/New.svelte", line, viewpoint, heading);
+
+  it.each([
+    ["accessibility", "Mouse and touch", ["2.5.8"]],
+    ["usability", "Sizes and places", ["U15"]],
+    ["usability", "Looks and states", ["U30", "U31", "U32", "U36"]],
+  ])(
+    "指で押す大きさも、押せるときの見た目も書いていないものを足せば、%s の「%s」から %j だけを読む。押すものがなければ、読まない",
+    (viewpoint, heading, items) => {
+      const pressed = [
+        '<button type="submit">',
+        '<IconButton size="sm" popovertarget={id} />',
+        "<a {href}>",
+        "<select>",
+        '<label class="btn">',
+        "<div aria-disabled={busy}>",
+        "<li {onclick}>",
+      ];
+      for (const line of pressed) expect(read(viewpoint, heading, line), line).toEqual(items);
+      expect(read(viewpoint, heading, "<form {onsubmit}>")).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["accessibility", "What is announced", ["M4", "M5"]],
+    ["usability", "Waiting", ["U40"]],
+  ])(
+    "押したか送ったときの処理だけを足せば、%s の「%s」から %j だけを読む。処理がなければ、読まない",
+    (viewpoint, heading, items) => {
+      const handled = ["<button onclick={add}>", "<IconButton {onclick} />", "<form {onsubmit}>"];
+      for (const line of handled) expect(read(viewpoint, heading, line), line).toEqual(items);
+      expect(read(viewpoint, heading, '<button class="btn btn-sm">')).toBeUndefined();
+    },
+  );
+});
 
 it.each(["{TRASH_DAYS}日", "const days = Math.floor(passed / DAY_MS);"])(
   "日数を数えるか見せる行(%s)があれば、画面のコードでも API でも、日時と期限と0の項目だけを読む。日数の行がなければ、読まない",
