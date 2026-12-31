@@ -1,6 +1,6 @@
 # What was left out
 
-What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) ask that isn't in the [criteria](../../criteria/docs.md), and why.
+What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) ask that isn't in the criteria ([general](../../criteria/docs.md), [stack](../../criteria/stack/docs.md) and [project](../../criteria/project/docs.md)), and why.
 
 [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count.
 

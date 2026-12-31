@@ -12,7 +12,7 @@ You look for places where someone who does what a document says ends up somewher
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/docs.md](../../criteria/docs.md): the items
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../../criteria/docs.md), [stack/docs.md](../../criteria/stack/docs.md) and [project/docs.md](../../criteria/project/docs.md)
 - [REVIEWING.md](../../../docs/REVIEWING.md#docs-and-wording): "Docs and wording" and "Where text goes", which the criteria apply to the whole repository
 
 ## Who reads
