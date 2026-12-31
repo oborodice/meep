@@ -9,7 +9,7 @@ import { idParam, invalidRequestHook, memoImage } from "../validate";
 // 外部用のメモの API。受け取る値と返す形を createRoute に書き、そこから OpenAPI の仕様を作る。
 // 返す JSON がこの形と合っているかは、型チェックで確かめられる
 
-// 外部用の API で返すメモの形(外に約束した形。項目を足すのはよいが、今ある項目は変えない)。
+// 外部用の API で返すメモの形(外の道具が頼る形。項目を足すのはよいが、今ある項目は、理由なく変えない)。
 // 説明の文は、仕様(openapi.yml)に出る。外部の人が読むため、英語で書く
 const UNIX_MS_DESCRIPTION = "UNIX time in milliseconds";
 const externalMemo = z

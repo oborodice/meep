@@ -29,6 +29,7 @@ These are no findings, whatever a book says:
 - a change that needs several places, when the type check, lint or a test names each of them
 - two pieces of code that look alike but change for different reasons
 - a dependency that a comment explains, unless the reason no longer holds
+- a change to `/api/v1` that A54 allows
 
 ## What belongs to others
 
