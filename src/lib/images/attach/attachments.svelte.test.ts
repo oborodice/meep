@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_IMAGES } from "#shared/image";
 import { silenceErrors } from "#shared/test/console";
+import { UUID } from "#shared/test/uuid";
 import { gate } from "../../../test/gate";
 import { imageFile, nameOf, resizeByName, resized } from "../../../test/images";
 import { Attachments, isResizing, MAX_FILE_NAME } from "./attachments.svelte";
@@ -71,7 +72,7 @@ describe("足す", () => {
     expect(attachments.errors).toEqual([]);
   });
 
-  it("画像ごとに、空にした後も、ほかのメモの画像とも違う ID を振る(メモに付いた後も使う。同じだと、端末にもうある画像として、保存されないため)", async () => {
+  it("画像ごとに、空にした後も、ほかのメモの画像とも違う UUID を、ID として振る(メモに付いた後も使う。同じだと、端末にもうある画像として、保存されないため)", async () => {
     const attachments = new Attachments();
     await attachments.add([imageFile("a"), imageFile("b")]);
     const ids = attachments.images.map(({ id }) => id);
@@ -81,7 +82,7 @@ describe("足す", () => {
       await next.add([imageFile("a")]);
       ids.push(...next.images.map(({ id }) => id));
     }
-    expect(ids).toHaveLength(4);
+    expect(ids).toEqual(Array(4).fill(expect.stringMatching(UUID)));
     expect(new Set(ids).size).toBe(4);
   });
 
