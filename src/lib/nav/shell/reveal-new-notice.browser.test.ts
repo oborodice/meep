@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { nextFrame } from "../../test/frame";
-import { focusStandIn } from "../../test/stand-in";
+import { nextFrame } from "../../../test/frame";
+import { focusStandIn } from "../../../test/stand-in";
 import { revealNewNotice } from "./reveal-new-notice";
 
 // 高さ 200px の、下の端から始まるスクロールする囲み。中に、300px の中身と、知らせを入れる読み上げの囲みを積み、その下に空き(BELOW)を付ける

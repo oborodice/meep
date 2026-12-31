@@ -2,17 +2,17 @@
   import PlusIcon from "@lucide/svelte/icons/plus";
   import { SvelteSet } from "svelte/reactivity";
   import type { Category } from "#shared/category";
-  import Icon from "../ui/Icon.svelte";
-  import AddCategory from "../categories/AddCategory.svelte";
-  import CategoryActions from "../categories/CategoryActions.svelte";
-  import CategoryNameInput from "../categories/CategoryNameInput.svelte";
-  import { categories } from "../categories/categories.svelte";
-  import { announce } from "../ui/Announcer.svelte";
-  import { focusIfLost, refocusRemovedRow } from "../focus/lost-focus";
-  import { syncStatus } from "../sync/sync-status.svelte";
-  import { focusableOutdatedNotice } from "../sync/SyncStatus.svelte";
-  import { route } from "./route.svelte";
-  import { ALL, categoryRoute, ROUTE_NAMES, TRASH, type Route } from "./routes";
+  import Icon from "../../ui/Icon.svelte";
+  import AddCategory from "../../categories/AddCategory.svelte";
+  import CategoryActions from "../../categories/CategoryActions.svelte";
+  import CategoryNameInput from "../../categories/CategoryNameInput.svelte";
+  import { categories } from "../../categories/categories.svelte";
+  import { announce } from "../../ui/Announcer.svelte";
+  import { focusIfLost, refocusRemovedRow } from "../../focus/lost-focus";
+  import { syncStatus } from "../../sync/sync-status.svelte";
+  import { focusableOutdatedNotice } from "../../sync/SyncStatus.svelte";
+  import { route } from "../route.svelte";
+  import { ALL, categoryRoute, ROUTE_NAMES, TRASH, type Route } from "../routes";
 
   // 今の画面の行の見た目(下の一覧の説明)。左の端の内側に、文字の色の縦の線を引く(飾り。中身のない ::before のため、読み上げには出ない)。
   // 線をアプリの青にすると、青を薄く塗った行の上では、暗いテーマで見分けにくい(コントラスト比が 3 に届かない)ため。

@@ -139,7 +139,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       },
     ],
     "Zoom, text size and turning the device": [
-      { paths: ["src/lib/nav/{AppShell,Sidebar}.svelte"] },
+      { paths: ["src/lib/nav/shell/{AppShell,Sidebar}.svelte"] },
       {
         paths: [COMPONENTS, "src/app.css"],
         lines:
@@ -914,7 +914,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
     "What the person is told, and the end": [
       {
         paths: [
-          "src/lib/nav/Notices.svelte",
+          "src/lib/nav/shell/Notices.svelte",
           "src/lib/sync/{SyncButton,SyncStatus,WaitingMark}.svelte",
           "src/lib/sync/{first-receipt,sync-status}.svelte.ts",
         ],
@@ -1069,7 +1069,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
     "Nothing there, and failures": [
       {
         paths: [
-          "src/lib/nav/Notices.svelte",
+          "src/lib/nav/shell/Notices.svelte",
           "src/lib/memos/{list/EmptyMessage,TypedMemoGone}.svelte",
           "src/lib/memos/undo-offer/**/*.svelte",
           "src/lib/images/attach/NotAttached.svelte",

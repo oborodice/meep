@@ -2,11 +2,11 @@ import { createRawSnippet } from "svelte";
 import { expect, it, onTestFinished } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { cssColor, lineColor } from "../../test/color";
-import { reserveTop } from "../focus/scroll-padding";
+import { cssColor, lineColor } from "../../../test/color";
+import { reserveTop } from "../../focus/scroll-padding";
 import SettingsMenu from "./SettingsMenu.svelte";
-import { scrollPageTo } from "../../test/scroll";
-import { animationsDone } from "../../test/wait";
+import { scrollPageTo } from "../../../test/scroll";
+import { animationsDone } from "../../../test/wait";
 
 const gear = page.getByRole("button", { name: "設定" });
 const inside = page.getByRole("button", { name: "中の項目" });

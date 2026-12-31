@@ -1,22 +1,22 @@
 <script lang="ts">
   import MenuIcon from "@lucide/svelte/icons/menu";
   import { tick, type Snippet } from "svelte";
-  import { APP_NAME } from "../app-name";
+  import { APP_NAME } from "../../app-name";
   import { MediaQuery } from "svelte/reactivity";
-  import IconButton from "../ui/IconButton.svelte";
-  import { categories } from "../categories/categories.svelte";
-  import { route } from "./route.svelte";
-  import { openBackLayer } from "./back-layer";
-  import { ROUTE_NAMES } from "./routes";
+  import IconButton from "../../ui/IconButton.svelte";
+  import { categories } from "../../categories/categories.svelte";
+  import { route } from "../route.svelte";
+  import { openBackLayer } from "../back-layer";
+  import { ROUTE_NAMES } from "../routes";
   import PageTitle from "./PageTitle.svelte";
-  import RouteAnnouncer from "./RouteAnnouncer.svelte";
+  import RouteAnnouncer from "../RouteAnnouncer.svelte";
   import Sidebar from "./Sidebar.svelte";
-  import { focusWhenVisible } from "../focus/focus-when-visible";
+  import { focusWhenVisible } from "../../focus/focus-when-visible";
   import { readSidebarOpen, saveSidebarOpen } from "./sidebar-open";
-  import { syncStatus } from "../sync/sync-status.svelte";
-  import { reserveTop } from "../focus/scroll-padding";
-  import { contentStart, focusFirst } from "../focus/lost-focus";
-  import { isImeKey } from "../ime";
+  import { syncStatus } from "../../sync/sync-status.svelte";
+  import { reserveTop } from "../../focus/scroll-padding";
+  import { contentStart, focusFirst } from "../../focus/lost-focus";
+  import { isImeKey } from "../../ime";
 
   // actions: 上の列の右に置くもの。children: 画面の中身。
   // notices: 画面の下に重ねて出す知らせ。中身の外に置く(引き出している間に中身を止めても、読み上げられるように)。
