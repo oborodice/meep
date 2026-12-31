@@ -113,12 +113,15 @@ describe("groupsFor", () => {
     expect(numbers("Injection", changed("scripts/deploy.ts", '"--json",'))).toEqual(["1.2.5"]);
   });
 
-  it("CONTRIBUTING.md は、コマンドの行が変わったときだけ、書いてあることをコマンドと比べる項目を返す", () => {
-    const items = (line: string) =>
-      numbers("What each document states", changed("docs/CONTRIBUTING.md", line));
-    expect(items("$ node scripts/a.ts --b")).toEqual(["W5"]);
-    expect(items("One purpose per pull request.")).toBeUndefined();
-  });
+  it.each(["CONTRIBUTING.md", "MAINTAINING.md"])(
+    "%s は、コマンドの行が変わったときだけ、書いてあることをコマンドと比べる項目を返す",
+    (name) => {
+      const items = (line: string) =>
+        numbers("What each document states", changed(`docs/${name}`, line));
+      expect(items("$ node scripts/a.ts --b")).toEqual(["W5"]);
+      expect(items("One purpose per pull request.")).toBeUndefined();
+    },
+  );
 
   it("新しい部品も、確かめる画面を使えば、ほかの機能と重なるときの項目を呼び出す", () => {
     const file = changed("src/lib/memos/New.svelte", "<ConfirmDialog onconfirm={empty} />");

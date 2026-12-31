@@ -9,7 +9,7 @@ context: fork
 
 You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews that [step 5](#5-review) gives to others.
 
-The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), which replaces every step below that pushes, opens a pull request or posts, and names what else differs. Read it before step 1.
+The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw) and [what differs from this skill](severe-flaw.md), which replace every step below that pushes, opens a pull request or posts, and name what else differs. Read both before step 1; for any other work, leave the second unread.
 
 Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. [Language](records.md#language) says which language each text is in. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
@@ -217,7 +217,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 ## Without GraphQL
 
-Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with this public repository, so for [the fix of a severe flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), write the fork's `<fork>` in place of `{owner}/{repo}`.
+Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with this public repository, so for [the fix of a severe flaw](severe-flaw.md), write the fork's `<fork>` in place of `{owner}/{repo}`.
 
 - Read a pull request: `gh api repos/{owner}/{repo}/pulls/<pr> --jq '.title, (if .merged then "merged" else .state end), .head.ref, .body'`
 - Save only its body to a file ([step 5](#5-review)): `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > <file>`

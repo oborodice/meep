@@ -43,7 +43,7 @@ From [Setting the D1 database back](../../../docs/INSTALL.md#setting-the-d1-data
 
 ## Part 7: releases
 
-From [Releasing](../../../docs/CONTRIBUTING.md#releasing) in CONTRIBUTING.md.
+From [Releasing](../../../docs/MAINTAINING.md#releasing) in MAINTAINING.md.
 
 - **K115** (Meep): The rule is the one in "Releasing".
 

@@ -92,6 +92,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 - `docs/`: the project rules and criteria a developer needs. A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
   - Choose the document by who needs the line, and when:
     - CONTRIBUTING.md: what every contributor needs (setup, the local servers and data, the checks, pull requests).
+    - MAINTAINING.md: what only the maintainer does (releasing, fixing a severe security flaw).
     - CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md: what a kind of change needs while it is written.
     - REVIEWING.md: what is checked once the change is done, and how code is cut and named, where CODE.md sends its reader.
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
@@ -106,7 +107,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
     - `project/<viewpoint>.md`, with Meep's: the rest, such as what asks to keep to a choice of Meep's that `docs/` states.
   - An item with parts of several kinds stands in each file with its own part, under the same number and heading. A link to `docs/` that only gives a source or says what a word means, the name of a skill, a path that the tools' templates use, and a single word of a tool among examples make no part.
   - How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit. What to try stays beside an item that is easier to follow with it.
-- The work-issue skill: how the agent's work proceeds and, in [`records.md`](../.agents/skills/work-issue/records.md), the rules for commits, pull requests, issues and the language of what agents write. Instead of stating other rules, it points at `docs/` and has the script pick the items of the criteria. What only its agent does, such as locking its worktree, goes at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
+- The work-issue skill: how the agent's work proceeds and, in [`records.md`](../.agents/skills/work-issue/records.md), the rules for commits, pull requests, issues and the language of what agents write. Instead of stating other rules, it points at `docs/` and has the script pick the items of the criteria. What only its agent does, such as locking its worktree, goes at the step where it does it, or, when it is only for the fix of a severe security flaw, in [`severe-flaw.md`](../.agents/skills/work-issue/severe-flaw.md); what anyone may do, such as cleaning up the local D1, stays in `docs/`.
 - The review-pr skill: how a review goes and, in `scripts/groups.ts`, which items of the criteria fit which files, for whoever writes a change too. It states no rule for the change itself.
 - The merge-pr skill: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval stands in AGENTS.md.
 - The audit skills: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
