@@ -70,7 +70,7 @@ export async function markDeleted(
   now: number,
   where?: SQL,
 ): Promise<void> {
-  const [first, ...rest] = ids.map((id) => deletion(db, table, id, now, where));
+  const [first, ...rest] = ids.map((id) => [deletion(db, table, id, now, where)]);
   if (first) await withNextSeq(db, [first, ...rest]);
 }
 
