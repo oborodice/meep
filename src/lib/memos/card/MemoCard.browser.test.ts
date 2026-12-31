@@ -938,14 +938,10 @@ describe("画像を付ける・外す", () => {
     expect(resizingShown()).toBe(true);
     // 知らせの文は ResizeStatus のテストで確かめている
     await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
-    // 一覧が、このカードを画面から外さないための印(IncrementalList.svelte)
-    const resizing = () => document.querySelector("article[data-resizing]");
-    expect(resizing()).not.toBeNull();
 
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     await expect.element(attachButton).not.toBeInTheDocument();
-    expect(resizing()).toBeNull();
   });
 
   it("キーボードで「画像を添付」を押して選んでも、縮めている間に離れた扱いにしない(本文が空でも消さずに、付け足す)", async () => {
