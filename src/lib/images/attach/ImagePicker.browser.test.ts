@@ -77,3 +77,24 @@ it(`上限(${MAX_IMAGES}枚)に達していれば、選べない`, async () => {
   await expect.element(attachButton).toHaveAttribute("aria-disabled", "true");
   await expect.element(fileInput).toBeDisabled();
 });
+
+it.each([
+  ["マウス", () => attachButton.click({ force: true })],
+  [
+    "キーボード",
+    async () => {
+      await userEvent.tab();
+      await userEvent.keyboard("{Enter}");
+    },
+  ],
+])(
+  "上限に達しているときに%sで押すと、ファイルを選ぶ欄は開かず、上限を知らせる",
+  async (_, press) => {
+    const attachments = new Attachments(() => MAX_IMAGES);
+    await show(attachments);
+    const opened = vi.spyOn(fileInput.element() as HTMLInputElement, "click");
+    await press();
+    expect(attachments.errors).toEqual([`画像は1つのメモに${MAX_IMAGES}枚が上限です。`]);
+    expect(opened).not.toHaveBeenCalled();
+  },
+);

@@ -31,7 +31,7 @@
   // ほか(押したとき等の処理・aria-expanded・popovertarget 等)は、そのままボタンに渡す(押したときの処理は、inactive の間は渡さない)。
   // element: ボタンの要素(使う側が、選んでいる場所をボタンに移すとき等に使う)。
   // title: 吹き出しの名前を、読み上げの名前と分けるとき(読み上げにだけ、どのメモのものか等を足すとき。渡さなければ label)
-  // inactive: 今は押せないとき。押せない見た目にし、読み上げにも伝え(aria-disabled)、押しても何もしない。
+  // inactive: 今は押せないとき。押せない見た目にし、読み上げにも伝え(aria-disabled)、押しても何もしない(oninactiveclick を渡せば、代わりにそれを呼ぶ。押せない理由を伝えるとき)。
   // viewer では、丸とアイコンを、押せるときの色のまま半分の濃さにする(daisyUI の押せない見た目は、ページの上に置く前提の色で、
   // 暗い背景の上では、明るいテーマで溶けて消え、暗いテーマで押せるボタンより明るくなるため)。
   // ハイコントラストの表示では、daisyUI の、押せない印の文字の色(GrayText)のままにする。
@@ -47,6 +47,7 @@
     inactive,
     class: className,
     onclick,
+    oninactiveclick,
     iconClass,
     element = $bindable(),
     ...rest
@@ -58,6 +59,7 @@
     variant?: keyof typeof SHAPES;
     busy?: boolean;
     inactive?: boolean;
+    oninactiveclick?: () => void;
     class?: ClassValue;
     iconClass?: ClassValue;
     element?: HTMLButtonElement;
@@ -79,7 +81,7 @@
   aria-label={label}
   aria-disabled={inactive}
   aria-busy={busy}
-  onclick={inactive ? undefined : onclick}
+  onclick={inactive ? oninactiveclick : onclick}
   {@attach tooltip(title)}
   bind:this={element}
   {...rest}

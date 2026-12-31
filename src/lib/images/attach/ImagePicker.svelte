@@ -25,7 +25,7 @@
 </script>
 
 <!-- ファイルを選ぶ欄は隠し、ボタンから開く(隠した欄には Tab で移れないため、キーボードでも押せるボタンにする)。
-     上限に達したら(縮め終えるのを待つ画像も数える)、押せない見た目にし、押しても何もしない(IconButton の inactive。キーボードで押した後に
+     上限に達したら(縮め終えるのを待つ画像も数える)、押せない見た目にし、押すと、選ぶ画面を開く代わりに、上限を知らせる(IconButton の inactive。キーボードで押した後に
      disabled にすると、選択がボタンから外れ、カードでは、離れた扱いで空のカードを消してしまったため) -->
 <IconButton
   icon={ImageIcon}
@@ -35,6 +35,7 @@
   data-image-pick
   onpointerdown={keepFocus}
   onclick={() => fileInput.click()}
+  oninactiveclick={() => attachments.noRoom()}
 />
 <input
   class="hidden"
