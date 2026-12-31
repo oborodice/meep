@@ -27,7 +27,7 @@ From [Core Web Vitals](https://web.dev/articles/vitals) (LCP and CLS).
 - **P9**: What isn't needed to show the first entries (the image viewer, making images smaller, dialogs) doesn't hold up the start: neither its download nor its evaluation lies before the first entry.
 - **P12**: An update: after a release that changed one component, a device downloads again only the files that hold the change and those that name them.
 
-## Part 2: using it with many memos
+## Part 2: using it with many entries
 
 From [Core Web Vitals](https://web.dev/articles/vitals) (INP) and [long tasks](https://web.dev/articles/optimize-long-tasks).
 

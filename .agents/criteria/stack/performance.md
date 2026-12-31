@@ -7,7 +7,7 @@ The platform is Cloudflare: the limit for a request is Workers' CPU time, and th
 - **P10** (Vite): The files with a hash in their name are cached for good by the browser, and `index.html` isn't.
 - **P11** (Service Worker): The Service Worker's own work at the start: its installation begins after the first entries show or doesn't delay them, and opening from the cache reads no file that isn't used.
 
-## Part 2: using it with many memos
+## Part 2: using it with many entries
 
 From Svelte's [`$state.raw`](https://svelte.dev/docs/svelte/$state).
 

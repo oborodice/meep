@@ -557,7 +557,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { paths: ["public/_headers"], items: ["P10"] },
       { auditOnly: LARGE_MEEP, items: ["P4", "P5", "P6"] },
     ],
-    "Part 2: using it with many memos": [
+    "Part 2: using it with many entries": [
       {
         paths: [
           ...STORES,
