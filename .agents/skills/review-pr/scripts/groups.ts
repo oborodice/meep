@@ -46,7 +46,7 @@ const MODULES = "src/**/*.ts";
 const STATES = "src/**/*.svelte.ts";
 const STORES = [
   "src/lib/memos/{memos,draft,drafts}.svelte.ts",
-  "src/lib/memos/undo-offer/**/*.svelte.ts",
+  "src/lib/memos/undo-offer/**/*.ts",
   "src/lib/categories/categories.svelte.ts",
 ];
 // 文字を打つ部品
