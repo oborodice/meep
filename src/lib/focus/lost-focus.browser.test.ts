@@ -126,3 +126,12 @@ it("選んでいる所が、消える行の中になければ、何もしない"
   await quietPeriod();
   expect(document.activeElement).toBe(button(all[1]));
 });
+
+it("選んでいる所だけが消え、それを含む行は残るなら、何もしない(隣の行に移らない)", async () => {
+  const all = rows(2);
+  button(all[0])!.focus();
+  refocusRemovedRow(all, () => true, button);
+  button(all[0])!.remove();
+  await quietPeriod();
+  expect(document.activeElement).toBe(document.body);
+});
