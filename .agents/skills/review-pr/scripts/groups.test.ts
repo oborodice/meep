@@ -37,6 +37,12 @@ it("テストと test/ の下は、どれも、テストの項目を呼び出す
   expect(left).toEqual([]);
 });
 
+// その1行だけが変わったときに、見出しの下から読む番号
+const itemsFor = (path: string, line: string, viewpoint: string, heading: string) =>
+  groupsFor([{ path, lines: [line] }], readSource)
+    .find((group) => group.viewpoint === viewpoint && group.heading === heading)
+    ?.section.items.flatMap(numbersOf);
+
 // 忘れたことは、変わった行のどの語にも出ない
 it.each([
   ["accessibility", "What is announced", ["M4", "M5"]],
@@ -53,6 +59,18 @@ it.each([
     expect(read('<button class="btn btn-sm" onclick={add}>')).toEqual(items);
     expect(read('<IconButton size="sm" {onclick} />')).toEqual(items);
     expect(read('<div class="btn btn-sm">')).toBeUndefined();
+  },
+);
+
+it.each(["{TRASH_DAYS}日", "const days = Math.floor(passed / DAY_MS);"])(
+  "日数を数えるか見せる行(%s)があれば、画面のコードでも API でも、日時と期限と0の項目だけを読む。日数の行がなければ、読まない",
+  (line) => {
+    const read = (path: string, text: string) =>
+      itemsFor(path, text, "bugs", "Values at the edges");
+    for (const path of ["src/lib/ui/New.svelte", "src/lib/new.ts", "worker/v1/new.ts"]) {
+      expect(read(path, line), path).toEqual(["B16", "B17", "B18", "B19"]);
+      expect(read(path, "const wait = SECOND_MS;"), path).toBeUndefined();
+    }
   },
 );
 

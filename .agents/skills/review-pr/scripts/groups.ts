@@ -336,6 +336,12 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       },
       { paths: ["src/lib/memos/MemoForm.svelte"], lines: /Date\.now/, items: ["B17"] },
       { paths: ["src/lib/memos/card/replace-text.ts"], items: ["B13"] },
+      // 日数を数えるか、見せるところ。API の説明も、消えるまでの日数を書く
+      {
+        paths: [COMPONENTS, MODULES, "worker/v1/**/*.ts"],
+        lines: /\bDAY_MS\b|_DAYS\b/,
+        items: ["B16", "B17", "B18", "B19"],
+      },
     ],
     "Features that meet": [
       {
