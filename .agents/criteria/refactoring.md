@@ -77,6 +77,12 @@ Each item names what is right. The square brackets give the point of [Code](../.
 - **C45**: No comment tells how the code used to be, unless that explains why it is as it is.
 - **C46**: No code is commented out, and no note of unfinished work stands without a reason why it waits.
 
+## Form
+
+[[Language](../skills/work-issue/records.md#language) in records.md.]
+
+- **C78**: Comments and messages are in the language that the project gives them, else in English.
+
 ## Types
 
 [Types, primitive obsession.]

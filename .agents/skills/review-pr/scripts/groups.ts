@@ -693,7 +693,9 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { auditOnly: CODE_LIST, items: ["C42", "C44"] },
       { auditOnly: TEXT_LIST, items: ["C40"] },
     ],
-    Form: [{ auditOnly: "docs/CODE.md と docs/UI.md に書いてあり、項目はそこを指すだけ" }],
+    Form: [
+      { auditOnly: "docs/CODE.md、docs/UI.md、records.md に書いてあり、項目はそこを指すだけ" },
+    ],
     Types: [
       { paths: CODE, items: ["C48"] },
       { paths: CODE, lines: /\?: |\bnull\b|\bundefined\b/, items: ["C50", "C53"] },
@@ -1031,7 +1033,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { paths: TEST_HELPERS, inTests: true, items: ["T42"] },
       { auditOnly: TESTS_LIST, items: ["T33", "T34", "T35", "T37", "T38", "T40", "T41"] },
     ],
-    "How they are written": [{ auditOnly: TESTS_LIST }],
+    "How they are written": [{ auditOnly: `${TESTS_LIST}。言語は records.md と docs/CODE.md` }],
     "What a device keeps and sends": [
       {
         paths: [MODULES, COMPONENTS, "shared/**/*.ts"],

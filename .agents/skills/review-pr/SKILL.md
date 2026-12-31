@@ -63,7 +63,7 @@ Where these `gh pr` commands fail because GraphQL is refused, take the two forms
 
 ## 4. Report
 
-Give the report only to whoever started you, and post nothing. To a person, write in Japanese; to an agent, in English. Give:
+Give the report only to whoever started you, and post nothing. [Language](../work-issue/records.md#language) says which language it is in. Give:
 
 - what was reviewed: the two commits, and the lists or the part
 - each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with all the items of a viewpoint), with the list or the item that it breaks. Name an item with its viewpoint, such as `security M3`: the files share some numbers. When there is none, say that plainly.

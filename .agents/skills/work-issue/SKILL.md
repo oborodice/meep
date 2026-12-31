@@ -11,7 +11,7 @@ You get an issue number, and for a follow-up also a pull request number and the 
 
 The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), which replaces every step below that pushes, opens a pull request or posts, and names what else differs. Read it before step 1.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
+Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. [Language](records.md#language) says which language each text is in. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
 ## 1. Read the record
 
@@ -97,7 +97,7 @@ First review the change yourself:
 1. Move the temporary screenshot test, if there is one, to your scratchpad folder (step 2) until step 6. Then commit everything: in a follow-up, as the fixups of [step 7](#7-commit); for new work, in any form, which step 7 sorts, or as fixups once the commits are split by meaning.
    - When the base isn't `main`, run `squash.ts` (step 7) now.
    - Whatever the base, don't run it between the rounds: it moves the branch onto a newer base, and the reviewers would read that as yours. The exception is a base that was rewritten between the rounds: run `squash.ts`, then start the next round with `--briefs`, not `--since`. `what-to-read.ts` stops when it sees the rewriting, but not before `origin` is fetched, and never in a clone made after it. As long as it doesn't stop, the review holds, and `publish.ts` rebases at the end.
-2. Fill in the pull request [template](../../../.github/pull_request_template.md) in English, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
+2. Fill in the pull request [template](../../../.github/pull_request_template.md), in the [language](records.md#language) of pull requests, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
 3. Run `node .claude/skills/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions, files and folders that the change made large, and what the reviewers will read.
 4. Go over the whole diff, and compare:
    - the diff with each point the issue asks for, except what the issue or its comments deferred or dropped, what a merged pull request already did, and what the open ones that the body names cover ([step 1](#1-read-the-record))
@@ -184,7 +184,7 @@ First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'â
 
 ## 10. Report
 
-End with this report, written in Japanese whatever language the request came in. Keep it short: a few bullets per item, no headings beyond the items.
+End with this report, in the language that [Language](records.md#language) gives it. Keep it short: a few bullets per item, no headings beyond the items.
 
 - the URL and the CI result of each pull request
 - the screenshot paths (before, after and options), as absolute paths
