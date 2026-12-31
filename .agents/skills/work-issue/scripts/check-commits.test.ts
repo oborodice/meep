@@ -80,7 +80,7 @@ describe("largeNotice", () => {
   it("足した行と消した行の合計が、上限までなら何も返さず、超えれば、その数を伝える", () => {
     const { shell, commit } = repository();
     commit("Shorten old", { "old.txt": lines(LARGE_LINES - 9) });
-    commit("Add a", { "a.test.ts": lines(LARGE_LINES - 10) });
+    commit("Add a", { "a.ts": lines(LARGE_LINES - 10) });
     expect(largeNotice(shell, "main")).toBeUndefined();
     commit("Add b", { "b.ts": lines(1) });
     expect(largeNotice(shell, "main")).toContain(`changes ${LARGE_LINES + 1} lines`);
@@ -97,5 +97,21 @@ describe("largeNotice", () => {
       "a.png": Buffer.from(`\0${lines(LARGE_LINES + 1)}`),
     });
     expect(largeNotice(shell, "main")).toBeUndefined();
+  });
+
+  it("テストは数えない。場所も変わったファイルは、今の場所がテストのものでなければ、変わった行だけを数える", () => {
+    const { shell, git, commit } = repository();
+    const helper = "b\n".repeat(3 * LARGE_LINES);
+    commit("Add a and b", { "src/a.ts": lines(3 * LARGE_LINES), "src/b.ts": helper });
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    mkdirSync(join(git("rev-parse", "--show-toplevel"), "src/test"));
+    git("mv", "src/a.ts", "src/c.ts");
+    git("mv", "src/b.ts", "src/test/b.ts");
+    commit("Move a and b", {
+      "src/c.ts": lines(4 * LARGE_LINES + 1),
+      "src/test/b.ts": helper + lines(LARGE_LINES),
+      "src/c.test.ts": lines(LARGE_LINES),
+    });
+    expect(largeNotice(shell, "main")).toContain(`changes ${LARGE_LINES + 1} lines`);
   });
 });

@@ -1,12 +1,14 @@
 // publish.ts が、PR に入るコミット(origin の base から今まで)について確かめること: メッセージの形と、変更の大きさ。
 // どちらも、records.md の決まりのうち、読まなくても分かる部分。base の上に載せ直した後に呼ぶ
 import type { Shell } from "../../../../scripts/shell.ts";
+import { isTest } from "../../audit/scripts/code/code-files.ts";
 import { GENERATED } from "../../review-pr/scripts/change.ts";
 
 // 道具が付ける署名の行(Co-Authored-By: や Claude-Session:)。道具ごとに名前が違うので、形で見分ける。
 // - の入らない名前は、説明の書き出し(Note: など)と区別できないので、署名とみなさない
 const ATTRIBUTION = /^[a-z]+(?:-[a-z]+)+: \S/i;
-// records.md の「about 1,000 changed lines」。足した行と消した行の合計で、道具が書いたファイル(GENERATED)のほかは、GitHub が PR に出す数と同じ
+// records.md の「about 1,000 changed lines」。足した行と消した行の合計で、道具が書いたファイル(GENERATED)と
+// テスト(isTest)は入らない。テストは長くなりやすく、それで超えても、あまり困らない
 export const LARGE_LINES = 1_000;
 
 // 題の1行と署名のほかに何か書いてあるコミットがあれば、挙げて止める。
@@ -35,7 +37,7 @@ export function checkMessages(shell: Shell, base: string): void {
 
 // 変更が大きければ、本文に要ることを伝える文。分けられるかは読まないと分からないので、止めない
 export function largeNotice(shell: Shell, base: string): string | undefined {
-  const options = ["--no-relative", "--find-renames", "--numstat"];
+  const options = ["--no-relative", "--find-renames", "--numstat", "-z"];
   const numstat = shell.read("git", [
     "diff",
     ...options,
@@ -44,14 +46,14 @@ export function largeNotice(shell: Shell, base: string): string | undefined {
     ":(top)",
     ...GENERATED,
   ]);
-  // 1行は「足した行 消した行 場所」。画像などでは、行の数の代わりに - が入る
-  const lines = [...numstat.matchAll(/^(\d+)\t(\d+)\t/gm)].reduce(
-    (sum, [, added, deleted]) => sum + Number(added) + Number(deleted),
-    0,
-  );
+  // 1つは「足した行 消した行 場所」。名前を変えたファイルでは、場所が「(空) 前の場所 今の場所」になり、今の場所で見分ける。
+  // 画像などでは、行の数の代わりに - が入る
+  const lines = [...numstat.matchAll(/(\d+)\t(\d+)\t(?:\0[^\0]+\0)?([^\0]+)/g)]
+    .filter(([, , , path]) => !isTest(path!))
+    .reduce((sum, [, added, deleted]) => sum + Number(added) + Number(deleted), 0);
   if (lines <= LARGE_LINES) return undefined;
   return (
-    `the pull request changes ${lines} lines, more than about ${LARGE_LINES}: ` +
+    `the pull request changes ${lines} lines outside its tests, more than about ${LARGE_LINES}: ` +
     "its body has to say why no part could come first; " +
     "otherwise move the parts that are useful alone to pull requests of their own"
   );
