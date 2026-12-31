@@ -58,7 +58,7 @@ vi.mock("../memos.svelte", () => ({
     blurBody: vi.fn(),
     arrivedBody: vi.fn(),
     isEmptiedHere: vi.fn(() => true),
-  },
+  } satisfies Partial<typeof realMemos>,
 }));
 
 // 今の画面。本物は、テストを動かしている画面の URL を変えてしまうため、置き換える
@@ -88,7 +88,7 @@ vi.mock("../../images/resize", async (importOriginal) => ({
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
 vi.mock("../../sync/sync-status.svelte", () => ({
-  syncStatus: { isWaiting: vi.fn(() => false) },
+  syncStatus: { isWaiting: vi.fn(() => false) } satisfies Partial<typeof syncStatus>,
 }));
 
 // 今のメモ(ゴミ箱の外)。カードが消えた後にも変わるため、テストの中から変える

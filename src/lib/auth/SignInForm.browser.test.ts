@@ -12,7 +12,9 @@ import { hasFinePointer } from "../focus/pointer";
 import { emulateTouchScreen, touchSize } from "../../test/touch";
 
 // サインインと同期の再開の行き先。サーバとのやり取りは、session と sync のテストで確かめている
-vi.mock("./session.svelte", () => ({ session: { signIn: vi.fn() } }));
+vi.mock("./session.svelte", () => ({
+  session: { signIn: vi.fn() } satisfies Partial<typeof session>,
+}));
 vi.mock("../sync/sync", () => ({ resumeSync: vi.fn() }));
 // マウスが主の端末(PC)か。初めて開いたときに欄を選ぶかが変わる(見分け方は pointer のテストで確かめている)
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));

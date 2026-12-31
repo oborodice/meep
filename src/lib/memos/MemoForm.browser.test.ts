@@ -37,7 +37,9 @@ import { emulateTouchScreen, touchSize } from "../../test/touch";
 vi.mock("../focus/pointer", () => ({ hasFinePointer: vi.fn(() => true) }));
 
 // 書いたメモの行き先。端末の保存・送信は、src/lib/memos/memos.integration.test.ts で確かめている
-vi.mock("./memos.svelte", () => ({ memos: { add: vi.fn() } }));
+vi.mock("./memos.svelte", () => ({
+  memos: { add: vi.fn() } satisfies Partial<typeof memos>,
+}));
 // 書きかけの置き場所。画面を移る・読み込み直すと戻ることは、src/lib/memos/drafts.integration.test.ts で確かめている
 vi.mock("./drafts.svelte", async () => ({
   drafts: (await import("../../test/fake-drafts.svelte")).fakeDrafts,

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyRemoteMemos, getAllMemos, getMemo, getOutbox, getSeq, hasReceived } from "../db";
+import { applyRemoteMemos, getAllMemos, getOutbox, getSeq, hasReceived } from "../db";
 import {
   deletedMemo,
   entry,
   failNextWrite,
+  getMemo,
   memo,
   remoteMemo,
   removeMemo,

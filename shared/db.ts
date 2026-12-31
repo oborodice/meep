@@ -20,14 +20,7 @@ export {
 } from "./db/connection";
 export { deleteDraft, getDrafts, putDraft, takeOverDraft } from "./db/drafts";
 export { getImage, putImage, putReceivedImage, type AttachedImage } from "./db/images";
-export {
-  deleteMemo,
-  getAllMemos,
-  getMemo,
-  getMemosByIds,
-  putMemo,
-  type PutMemoResult,
-} from "./db/memos";
+export { deleteMemo, getAllMemos, getMemosByIds, putMemo, type PutMemoResult } from "./db/memos";
 export {
   getAllUnsent,
   getOutbox,

@@ -21,7 +21,11 @@ import Announcer from "../../ui/Announcer.svelte";
 
 // メモの状態の変え方。端末の保存・送信は、src/lib/memos/memos.integration.test.ts で確かめている
 vi.mock("../memos.svelte", () => ({
-  memos: { updateBody: vi.fn(), restore: vi.fn(), deleteForever: vi.fn() },
+  memos: {
+    updateBody: vi.fn(),
+    restore: vi.fn(),
+    deleteForever: vi.fn(),
+  } satisfies Partial<typeof memos>,
 }));
 
 // 画像の読み方。カードのサムネイルは CardThumbnails のテストで確かめているため、ここではまだないことにする(端末の保存・サーバに触らないように)
@@ -29,7 +33,7 @@ vi.mock("../../images/load", () => ({ loadImage: vi.fn(async () => undefined) })
 
 // 送れるのを待っているか。いつ待っているとするかは、sync-status の結合テストで確かめている
 vi.mock("../../sync/sync-status.svelte", () => ({
-  syncStatus: { isWaiting: vi.fn(() => false) },
+  syncStatus: { isWaiting: vi.fn(() => false) } satisfies Partial<typeof syncStatus>,
 }));
 
 const ID = "00000000-0000-4000-8000-000000000001";

@@ -1,7 +1,14 @@
 // 端末の結合テストで、メモと送信待ちを用意する・確かめるための補助
 import { expect, vi } from "vitest";
 import type { RemoteMemo } from "../api";
-import { deleteMemo, getOutbox, putMemo, removeOutboxEntry, type OutboxEntry } from "../db";
+import {
+  deleteMemo,
+  getMemosByIds,
+  getOutbox,
+  putMemo,
+  removeOutboxEntry,
+  type OutboxEntry,
+} from "../db";
 import type { Memo } from "../memo";
 import { memo } from "./memo";
 
@@ -33,6 +40,12 @@ export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["sto
     queuedAt: expect.any(Number),
     ...(op === "patch" && { changed: expect.any(Array) }),
   };
+}
+
+// 端末の、その ID のメモ。なければ undefined
+export async function getMemo(id: string): Promise<Memo | undefined> {
+  const [found] = await getMemosByIds([id]);
+  return found;
 }
 
 export async function saveMemo(m: Memo): Promise<void> {
