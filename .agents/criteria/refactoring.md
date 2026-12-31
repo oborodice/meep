@@ -1,6 +1,6 @@
 # Refactoring
 
-Each item names what is right. The square brackets give the point of [Code](../../docs/REVIEWING.md#code) in REVIEWING.md that a group comes from, or its other source. The round brackets after a number, or before a further part of an item, name the tools that the text behind them is about, or Meep. Each part of an item is looked at by itself.
+Each item names what is right. The square brackets give the point of [Code](../../docs/REVIEWING.md#code) in REVIEWING.md that a group comes from, or its other source.
 
 ## Size
 
