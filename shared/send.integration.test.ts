@@ -16,6 +16,7 @@ import { memoImage } from "./test/memo";
 import { server } from "./test/server";
 import { silenceErrors } from "./test/console";
 import { testLocks } from "./test/locks";
+import { UUID } from "./test/uuid";
 
 // ロックは、本物をテストごとに分けて渡す(失敗したテストが持ったまま終わったロックを、後のテストが待たないように)
 beforeEach(() => {
@@ -61,7 +62,7 @@ describe("送り終えたもの", () => {
     const { id: _id, ...fields } = latest;
     // 新しいメモのため、全部の項目を変えたとして送る
     expect(sent.bodies()).toEqual([
-      { ...fields, changed: [...MEMO_FIELDS], changeToken: expect.any(String) },
+      { ...fields, changed: [...MEMO_FIELDS], changeToken: expect.stringMatching(UUID) },
     ]);
     // ないとサーバが 400 を返し、送り直しても直らないとして捨てられてしまう
     expect(sent.contentTypes()).toEqual(["application/json"]);
@@ -108,7 +109,7 @@ describe("カテゴリ", () => {
         position: 2,
         createdAt: 10,
         updatedAt: 20,
-        changeToken: expect.any(String),
+        changeToken: expect.stringMatching(UUID),
       },
     ]);
     expect(sent.contentTypes()).toEqual(["application/json"]);
