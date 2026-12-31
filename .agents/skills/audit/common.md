@@ -68,7 +68,7 @@ Issues, pull requests and commits here are public before a fix reaches anyone. A
 - locking the owner out
 - changing the code that is distributed
 
-Every other finding is public, security included, and so is one that is already public here in full, in `docs/`, a code comment or an issue.
+Every other finding is public, security included, and so is one that is already public here in full, in `docs/`, a code comment or an issue. So is a flaw that only a branch not merged yet would bring in, since nobody runs it: first see that neither `main` nor a released version has it.
 
 When in doubt, don't publish the finding, and don't quietly keep it either: name the doubt in your report, and the maintainer decides.
 
