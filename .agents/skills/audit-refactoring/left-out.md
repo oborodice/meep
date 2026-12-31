@@ -37,5 +37,5 @@ It lists fixes, not problems, so nothing was taken from it item by item. Its fix
 
 ## Common measures
 
-- **A limit for lines, complexity or nesting**: a number says nothing about whether the code is hard to change, and a limit invites splitting for its own sake. `measure.ts` prints the largest as places to read.
+- **A limit for lines, complexity or nesting**: the one that "File boundaries" sets for a file asks for a reason in a pull request, so it is asked of the change. Of the code that stands, C2 asks whether the file holds several concerns. For the rest, a number says nothing about whether the code is hard to change, and a limit invites splitting for its own sake. `measure.ts` prints the largest as places to read.
 - **How much of the code tests cover**: no measure for `audit-tests` either, whose [left-out.md](../audit-tests/left-out.md) says why.
