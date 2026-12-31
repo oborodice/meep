@@ -30,7 +30,7 @@ const CODE_LIST =
 const TEXT_LIST =
   "docs/REVIEWING.md の一覧 Docs and wording(Where text goes も)が、変えた文のどれにも求める";
 const PLACES = "docs/ARCHITECTURE.md の Where code goes が、どのファイルにも求める";
-const LOOK = "docs/UI.md の Look に書いてあり、項目はそこを指すだけ";
+const LOOK = "docs/UI.md の Look が、どの変更にも同じことを求める";
 const BRANCHES =
   "docs/REVIEWING.md の一覧 Tests が、変えた分岐のどれにもテストを求める。項目は、全部は壊せない監査が選んで壊す所";
 const IMPORTS =
