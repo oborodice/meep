@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readSource } from "../../audit/scripts/code/code-files.ts";
-import { readCriteria } from "../../audit/scripts/criteria.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import {
   countItems,
   type Group,
+  type GroupTable,
   groupsFor,
   listsFor,
   MAX_DIFF_FOR_ONE,
@@ -18,7 +17,6 @@ const changed = (path: string, ...lines: string[]) => ({ path, lines });
 const DOCUMENT = changed("docs/UI.md", "Text");
 const SKILL = changed(".agents/skills/audit/SKILL.md", "Text");
 const TEST = changed("worker/v1/memos.integration.test.ts", "expect(1)");
-const TEST_HELPER = changed("worker/test/api.ts", "export {}");
 const CODE = changed("worker/v1/memos.ts", "return 1");
 
 describe("listsFor", () => {
@@ -37,259 +35,119 @@ describe("listsFor", () => {
   });
 });
 
+// 作った基準と、作った表。どの選び方も、Meep の表を変えても壊れずに確かめられるように
+const CRITERIA: Record<string, string> = {
+  "criteria/letters.md":
+    "# Letters\n\n## Vowels\n\nHow to look.\n\n- **A1**: a\n- **A2, A3**: b\n- **A4**: c\n\n## Rest\n\n- **A5**: d",
+  "criteria/words.md": "# Words\n\n## Verbs\n\n- **W1**: e",
+};
+const readMadeUp = (path: string): string =>
+  Object.entries(CRITERIA).find(([file]) => path.endsWith(file))?.[1] ?? "";
+
 describe("groupsFor", () => {
-  const groups = (...files: Parameters<typeof groupsFor>[0]) => groupsFor(files, readSource);
-  const headings = (...files: Parameters<typeof groupsFor>[0]) =>
-    groups(...files).map(({ viewpoint, heading }) => `${viewpoint}: ${heading}`);
-  const numbers = (heading: string, ...files: Parameters<typeof groupsFor>[0]) =>
-    groups(...files)
-      .find((group) => group.heading === heading)
-      ?.section.items.flatMap(numbersOf);
-
-  // 同じ見出しが2つの観点にあることもあるため、「観点: 見出し」で選ぶ
-  const itemsUnder = (heading: string, ...files: Parameters<typeof groupsFor>[0]) =>
-    groups(...files)
-      .find((group) => `${group.viewpoint}: ${group.heading}` === heading)
-      ?.section.items.flatMap(numbersOf);
-
-  it("場所の合う見出しを、呼び出したファイルと一緒に返す", () => {
-    const other = changed("worker/v1/index.ts", "");
-    const promised = groups(CODE, other, changed("lefthook.yml", "")).find(
-      ({ heading }) => heading === "What was promised",
+  const VOWELS = "letters: Vowels";
+  // 見出しごとの、項目の番号
+  const picked = (table: GroupTable, ...files: Parameters<typeof groupsFor>[1]) =>
+    Object.fromEntries(
+      groupsFor(table, files, readMadeUp).map(({ viewpoint, heading, section }) => [
+        `${viewpoint}: ${heading}`,
+        section.items.flatMap(numbersOf),
+      ]),
     );
-    expect(promised?.viewpoint).toBe("architecture");
-    expect(promised?.because).toEqual([CODE.path, other.path]);
-  });
 
-  it("テストと test/ の下は、コードの場所に合っても、テストの項目だけを呼び出す", () => {
-    expect(headings(TEST)).toEqual(["tests: Passing for the wrong reason"]);
-    expect(headings(TEST_HELPER)).toEqual([
-      "architecture: Which part depends on which",
-      "architecture: Where code sits",
-      "tests: Passing for the wrong reason",
+  it("場所の合う見出しを、表の順に、呼び出したファイルと、見出しの下の文と一緒に返す", () => {
+    const table: GroupTable = {
+      words: { Verbs: [{ paths: ["b/*.ts"] }] },
+      letters: { Rest: [{ paths: ["c/*.ts"] }], Vowels: [{ paths: ["a/*.ts", "b/*.ts"] }] },
+    };
+    const files = ["a/1.ts", "b/1.ts", "c/1.ts", "d/1.ts"].map((path) => changed(path, ""));
+    expect(groupsFor(table, files, readMadeUp)).toEqual([
+      {
+        viewpoint: "words",
+        heading: "Verbs",
+        because: ["b/1.ts"],
+        section: { intro: [], items: ["- **W1**: e"] },
+      },
+      {
+        viewpoint: "letters",
+        heading: "Rest",
+        because: ["c/1.ts"],
+        section: { intro: [], items: ["- **A5**: d"] },
+      },
+      {
+        viewpoint: "letters",
+        heading: "Vowels",
+        because: ["a/1.ts", "b/1.ts"],
+        section: {
+          intro: ["How to look."],
+          items: ["- **A1**: a", "- **A2, A3**: b", "- **A4**: c"],
+        },
+      },
     ]);
-    expect(itemsUnder("tests: Passing for the wrong reason", TEST_HELPER)).toEqual(["T42"]);
-    // コードは、テストの項目を呼び出さない
-    expect(headings(CODE).filter((heading) => heading.startsWith("tests:"))).toEqual([]);
   });
 
-  it("エージェントが従う文書は、文書の項目を呼び出す。基準は、手順の項目を呼び出さない", () => {
-    const step = "Run `node a.ts`.";
-    expect(headings(changed(".agents/skills/work-issue/SKILL.md", step))).toEqual([
-      "docs: Steps",
-      "docs: Documents against each other",
-      "docs: Where text goes",
-      "docs: The work-issue and review-pr skills",
-    ]);
-    for (const path of [".agents/criteria/docs.md", ".agents/criteria/stack/docs.md"]) {
-      expect(headings(changed(path, step)), path).toEqual([
-        "docs: Documents against each other",
-        "docs: Where text goes",
-        "docs: The audit skills",
-      ]);
-    }
+  it("テストと test/ の下は、inTests の使い方だけを呼び出し、ほかのファイルは、それを呼び出さない", () => {
+    const table: GroupTable = {
+      letters: { Vowels: [{ paths: ["a/**"] }], Rest: [{ paths: ["a/**"], inTests: true }] },
+    };
+    expect(picked(table, changed("a/1.test.ts", ""))).toEqual({ "letters: Rest": ["A5"] });
+    expect(picked(table, changed("a/test/1.ts", ""))).toEqual({ "letters: Rest": ["A5"] });
+    expect(Object.keys(picked(table, changed("a/1.ts", "")))).toEqual([VOWELS]);
   });
 
-  it("行も決めてある見出しは、変わった行のどれかに合うときだけ返す", () => {
-    const heading = "bugs: Typing through an IME";
-    const component = "src/lib/nav/shell/Sidebar.svelte";
-    const other = changed("src/lib/nav/Header.svelte", "<p>");
-    const found = groups(other, changed(component, "<p>", "onkeydown={close}")).find(
-      (group) => `${group.viewpoint}: ${group.heading}` === heading,
-    );
-    expect(found?.because).toEqual([component]);
-    expect(headings(other)).not.toContain(heading);
+  it("行も決めてあれば、変わった行のどれかに合うファイルだけが呼び出す", () => {
+    const table: GroupTable = { letters: { Vowels: [{ paths: ["a/*.ts"], lines: /key/ }] } };
+    const other = changed("a/1.ts", "x");
+    const [found] = groupsFor(table, [other, changed("a/2.ts", "x", "onkey")], readMadeUp);
+    expect(found.because).toEqual(["a/2.ts"]);
+    expect(picked(table, other)).toEqual({});
   });
 
-  it.each(["<button onclick={remove}>", "<button {onclick}>", "<form {onsubmit}>", "{#if open}"])(
-    "フォーカスの語がない部品でも、押すものや送るもの、出たり消えたりするもの(%s)があれば、フォーカスの行き先の項目だけを返す",
-    (line) => {
-      const file = changed("src/lib/memos/New.svelte", line);
-      expect(numbers("With the keyboard alone", file)).toEqual(["M1"]);
-    },
-  );
-
-  it("スクリプトは、コマンドに渡す引数の行だけが変わっても、引数の項目を返す", () => {
-    expect(numbers("Injection", changed("scripts/deploy.ts", '"--json",'))).toEqual(["1.2.5"]);
+  it("どんな行になるか分からないファイル(まだないもの)は、行も決めてある見出しも呼び出す", () => {
+    const table: GroupTable = { letters: { Vowels: [{ paths: ["a/*.ts"], lines: /key/ }] } };
+    expect(Object.keys(picked(table, { path: "a/1.ts" }))).toEqual([VOWELS]);
   });
 
-  it("CONTRIBUTING.md は、コマンドの行が変わったときだけ、書いてあることをコマンドと比べる項目を返す", () => {
-    const items = (line: string) =>
-      numbers("What each document states", changed("docs/CONTRIBUTING.md", line));
-    expect(items("$ node scripts/a.ts --b")).toEqual(["W5"]);
-    expect(items("One purpose per pull request.")).toBeUndefined();
+  it("番号も決めてあれば、その項目だけを、呼び出したファイルの分を合わせて、基準の順に、1度ずつ返す", () => {
+    const table: GroupTable = {
+      letters: {
+        Vowels: [
+          { paths: ["a/*.ts"], items: ["A4"] },
+          { paths: ["b/*.ts"], items: ["A3", "A2"] },
+          { paths: ["c/*.ts"] },
+        ],
+      },
+    };
+    const [a, b, c] = ["a/1.ts", "b/1.ts", "c/1.ts"].map((path) => changed(path, ""));
+    expect(picked(table, a)).toEqual({ [VOWELS]: ["A4"] });
+    expect(picked(table, a, b)).toEqual({ [VOWELS]: ["A2", "A3", "A4"] });
+    expect(groupsFor(table, [a, b], readMadeUp)[0].because).toEqual(["a/1.ts", "b/1.ts"]);
+    // 番号を決めていない場所も一緒に変われば、全部
+    expect(picked(table, a, c)).toEqual({ [VOWELS]: ["A1", "A2", "A3", "A4"] });
   });
 
-  it("新しい部品も、確かめる画面を使えば、ほかの機能と重なるときの項目を呼び出す", () => {
-    const file = changed("src/lib/memos/New.svelte", "<ConfirmDialog onconfirm={empty} />");
-    expect(headings(file)).toContain("bugs: Features that meet");
+  it("いくつかの番号を持つ項目は、そのどれか1つが決めてあれば返す", () => {
+    const table: GroupTable = { letters: { Vowels: [{ paths: ["a/*.ts"], items: ["A3"] }] } };
+    expect(picked(table, changed("a/1.ts", ""))).toEqual({ [VOWELS]: ["A2", "A3"] });
   });
 
-  it.each([
-    ['<main class="min-h-dvh">', "usability: Other browsers"],
-    ['<button class="outline-none">', "accessibility: With the keyboard alone"],
-  ])("Tailwind の書き方(%s)でも、合う見出しを返す", (line, heading) => {
-    expect(headings(changed("src/App.svelte", line))).toContain(heading);
-  });
-
-  it("どんな行になるか分からないファイル(まだないもの)は、行も決めてある見出しを、どれも呼び出す", () => {
-    const heading = "bugs: Typing through an IME";
-    expect(headings({ path: "src/lib/nav/New.svelte" })).toContain(heading);
-    expect(headings(changed("src/lib/nav/New.svelte", "<p>"))).not.toContain(heading);
-  });
-
-  it.each([
-    ['<button class="btn btn-error">', "usability: Nothing there, and failures"],
-    ['<button class="min-h-touch">', "usability: Fingers and keyboards of phones"],
-  ])("言葉が似ているだけの行(%s)では、見出しを返さない", (line, heading) => {
-    expect(headings(changed("src/lib/ui/New.svelte", line))).not.toContain(heading);
-  });
-
-  it("画面が使う、指の動きの受け取り方の行は、端末のジェスチャーの項目を返す", () => {
-    const line = 'element.style.touchAction = zoomed() ? "auto" : "pinch-zoom";';
-    const file = changed("src/lib/images/viewer/swipe.svelte.ts", line);
-    expect(headings(file)).toContain("usability: Fingers and keyboards of phones");
-  });
-
-  it.each([
-    ["let signInRequired = $state(localStorage.getItem(KEY) !== SIGNED_IN);", true],
-    ["let db = open();", true],
-    ["const otherTabs = connectOtherTabs<Memo>(CHANNEL, apply);", true],
-    ["let shown = $state(false);", false],
-    ['export const memos = sqliteTable("memos", {', false],
-    ["  const image = blob();", false],
-  ])("読み込んだだけで動く行(%s)なら、その項目を返す: %s", (line, picked) => {
-    const found = itemsUnder(
-      "architecture: Which part depends on which",
-      changed("src/lib/a.ts", line),
-    );
-    expect(found?.includes("A7") ?? false).toBe(picked);
-  });
-
-  it("後から出る文(<p>)だけを足した部品でも、伝え方と、出しておく時間の項目を返す", () => {
-    const file = changed("src/lib/ui/New.svelte", "<p>{done}</p>");
-    expect(itemsUnder("accessibility: What is announced", file)).toEqual(["4.1.3", "M4"]);
-    expect(itemsUnder("usability: Nothing there, and failures", file)).toEqual(["U47", "U48"]);
-  });
-
-  it("番号も決めてあれば、その項目だけを、合ったファイルの分を合わせて、基準の順に返す", () => {
-    const script = changed("scripts/deploy.ts", "");
-    const server = changed("worker/seq.ts", "");
-    const heading = "The Worker and the scripts";
-    expect(numbers(heading, script)).toEqual(["C76", "C75"]);
-    expect(numbers(heading, script, server)).toEqual(["C73", "C76", "C74", "C75"]);
-    const both = groups(script, server).find((group) => group.heading === heading);
-    expect(both?.because).toEqual([script.path, server.path]);
-  });
-
-  it("番号を決めていない場所も一緒に変われば、全部の項目を返す", () => {
-    const [update, deploy] = ["update", "deploy"].map((name) => changed(`scripts/${name}.ts`, ""));
-    const all = readCriteria("operations", readSource).sections.get("Part 2: updates")?.items;
-    expect(numbers("Part 2: updates", update, deploy)).toEqual(all?.flatMap(numbersOf));
-    expect(numbers("Part 2: updates", deploy)).toEqual(["K22", "K23", "K30"]);
-  });
-
-  it.each([
-    [
-      "Esc で閉じる行",
-      "src/lib/ui/New.svelte",
-      "{closeOnEscape}",
-      "bugs: Features that meet",
-      "B25",
-    ],
-    ["キーを受け取る行", "src/lib/ui/New.svelte", "{onkeydown}", "bugs: Features that meet", "B25"],
-    [
-      "離れたときに動く行",
-      "src/lib/ui/New.svelte",
-      "<input {onfocusout} />",
-      "bugs: Timing",
-      "B30",
-    ],
-    [
-      "離れたとき(blur)に動く行",
-      "src/lib/ui/New.svelte",
-      "<input {onblur} />",
-      "bugs: Timing",
-      "B30",
-    ],
-    ["押し終えるまで待つ行", "src/lib/ui/New.svelte", "afterPress(finish);", "bugs: Timing", "B30"],
-    [
-      "文字を打つ場所の動き",
-      "src/lib/memos/MemoForm.svelte",
-      "() => {}",
-      "sync: Closed halfway",
-      "H1",
-    ],
-    [
-      "書きかけの順を決める時刻",
-      "src/lib/memos/MemoForm.svelte",
-      "draft.updatedAt = Date.now();",
-      "bugs: Values at the edges",
-      "B17",
-    ],
-    [
-      "mise の版",
-      ".github/workflows/ci.yml",
-      "          version: 2026.12.12",
-      "architecture: Settings and configuration",
-      "A50",
-    ],
-  ])(
-    "%s が変われば、それを見る項目だけを返し、ほかの行なら返さない",
-    (_, path, line, heading, item) => {
-      expect(itemsUnder(heading, changed(path, line))).toEqual([item]);
-      expect(itemsUnder(heading, changed(path, "<div>"))).toBeUndefined();
-    },
-  );
-
-  it.each([
-    [
-      "ライセンスの文",
-      "vite/license-texts/musl.txt",
-      "operations: Part 8: license notices",
-      "K122",
-    ],
-    ["端末から受け取る API", "worker/app/memos.ts", "sync: Not sent", "N5"],
-    ["画像を並べる部品", "src/lib/memos/card/CardThumbnails.svelte", "usability: Waiting", "U43"],
-    [
-      "時計で数える同期の状態",
-      "src/lib/sync/sync-status.svelte.ts",
-      "bugs: Values at the edges",
-      "B17",
-    ],
-    [
-      "時計で決める、サインアウトの印",
-      "src/lib/auth/unfinished-sign-out.ts",
-      "bugs: Values at the edges",
-      "B17",
-    ],
-    ["頼んだ時刻を覚える同期", "src/lib/sync/sync.ts", "bugs: Values at the edges", "B17"],
-    [
-      "打ったばかりかを時計で決める所",
-      "shared/take-up-just-typed.ts",
-      "bugs: Values at the edges",
-      "B17",
-    ],
-    ["lint の設定", ".oxlintrc.json", "architecture: Which part depends on which", "A1"],
-  ])("%s は、どの行が変わっても、それを見る項目だけを返す", (_, path, heading, item) => {
-    expect(itemsUnder(heading, changed(path, ""))).toEqual([item]);
-  });
-
-  it("package.json は、スクリプトの行が変わったときだけ、スクリプトの項目を返す", () => {
-    const items = (line: string) => numbers("The scripts", changed("package.json", line));
-    expect(items('    "check": "node scripts/check.ts",')).toEqual(["B59", "B61"]);
-    expect(items('    "vite": "^8.0.0",')).toBeUndefined();
-  });
-
-  it("いくつかの番号を持つ項目は、そのどれかが決めてあれば、1度だけ返す", () => {
-    const found = numbers("Signing in", changed(".dev.vars.example", ""));
-    expect(found).toEqual(expect.arrayContaining(["6.2.1", "6.2.4"]));
-    expect(found).toHaveLength(new Set(found).size);
+  it("監査だけが見る項目は、同じ見出しのほかの項目が呼び出されても、返さない", () => {
+    const table: GroupTable = {
+      letters: {
+        Vowels: [
+          { paths: ["a/*.ts"], items: ["A1"] },
+          { auditOnly: "why", items: ["A2", "A4"] },
+        ],
+        Rest: [{ auditOnly: "why" }],
+      },
+    };
+    expect(picked(table, changed("a/1.ts", ""))).toEqual({ [VOWELS]: ["A1"] });
   });
 
   it("基準に見出しがなければ、どれがないかを言って投げる", () => {
-    expect(() => groupsFor([changed(".github/dependabot.yml", "")], () => "")).toThrow(
-      'the criteria of security have no items under "GitHub"',
+    const table: GroupTable = { letters: { Consonants: [{ paths: ["a/*.ts"] }] } };
+    expect(() => picked(table, changed("a/1.ts", ""))).toThrow(
+      'the criteria of letters have no items under "Consonants"',
     );
   });
 });

@@ -32,6 +32,7 @@ import {
   partsCovering,
   partsFor,
 } from "./choose.ts";
+import { GROUPS } from "./groups.ts";
 import {
   largeFiles,
   largeFolders,
@@ -130,7 +131,7 @@ function itemsBeforeWriting(paths: string[], readFile: ReadFile): string[] {
   // 書き間違えた道のりも、足すファイルに見える
   const notThere =
     added.length > 0 ? [`Not there yet, so any line could come: ${added.join(", ")}`] : [];
-  return [...notThere, ...itemsOf(groupsFor(expected, readFile), readFile)];
+  return [...notThere, ...itemsOf(groupsFor(GROUPS, expected, readFile), readFile)];
 }
 
 const contentsOf = ({ lists, groups }: Part, readFile: ReadFile): string[] => [
@@ -160,7 +161,7 @@ function partNamed(parts: Part[], name: string | undefined): Part | undefined {
 function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part[] {
   const files = changedFiles(shell, commits);
   if (files.length === 0) throw new Error(`nothing changed in git diff ${commits.join(" ")}`);
-  const groups = groupsFor(files, readFile);
+  const groups = groupsFor(GROUPS, files, readFile);
   return partsFor(listsFor(files), groups, diffSize(shell, commits));
 }
 
@@ -168,7 +169,7 @@ function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part
 function partsWithNews(shell: Shell, readFile: ReadFile, parts: Part[], news: Commits): Part[] {
   const files = changedFiles(shell, news);
   if (files.length === 0) return [];
-  return partsCovering(parts, listsFor(files), groupsFor(files, readFile));
+  return partsCovering(parts, listsFor(files), groupsFor(GROUPS, files, readFile));
 }
 
 const text = { type: "string" } as const;

@@ -1,11 +1,35 @@
 // 変わったファイルから、当てる一覧(docs/REVIEWING.md)と基準(.agents/criteria/)の項目を選び、何人のエージェントに分けるかを決める。
-// エージェントに選ばせると、読み飛ばしたり、まとめたりできてしまうため、ここで決める
+// エージェントに選ばせると、読み飛ばしたり、まとめたりできてしまうため、ここで決める。
+// どの項目がどのファイルに合うかの表は、受け取る: 選び方は、どのプロジェクトの表でも同じ
 import { matchesGlob } from "node:path";
 import { isTest, type ReadFile } from "../../audit/scripts/code/code-files.ts";
 import { readCriteria, type Section } from "../../audit/scripts/criteria.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import type { ChangedFile } from "./change.ts";
-import { GROUPS, type Trigger } from "./groups.ts";
+
+export interface Trigger {
+  // 変わったファイル。テストと test/ の下は、inTests のときだけ当たる
+  paths: string[];
+  // テストと test/ の下だけに当たる
+  inTests?: boolean;
+  // あれば、変わった行(コメントの行は除く)のどれかに合うときだけ
+  lines?: RegExp;
+  // あれば、見出しの下の、この番号の項目だけ。なければ全部
+  items?: string[];
+}
+
+// 変更を書くときも、レビューでも読まない項目
+interface AuditOnly {
+  // 変更からは分からないわけか、書く人もレビューする人も従う、同じことを求める一覧や決まり
+  auditOnly: string;
+  // Trigger と同じ
+  items?: string[];
+}
+
+export type Use = Trigger | AuditOnly;
+
+// 観点の名前ごとの、見出しごとの使い方
+export type GroupTable = Record<string, Record<string, Use[]>>;
 
 // docs/REVIEWING.md の見出し
 type List = "Tests" | "Code" | "Docs and wording";
@@ -31,8 +55,8 @@ export interface Group {
   section: Section;
 }
 
-export function groupsFor(files: ChangedFile[], readFile: ReadFile): Group[] {
-  return Object.entries(GROUPS).flatMap(([viewpoint, headings]) =>
+export function groupsFor(table: GroupTable, files: ChangedFile[], readFile: ReadFile): Group[] {
+  return Object.entries(table).flatMap(([viewpoint, headings]) =>
     Object.entries(headings).flatMap(([heading, uses]) => {
       const triggers = uses.filter((use) => "paths" in use);
       const fired = triggers.filter((trigger) => files.some((file) => fires(trigger, file)));

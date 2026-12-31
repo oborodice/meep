@@ -1,27 +1,7 @@
 // 基準(.agents/criteria/)の見出しごとに、どこを変えるときに、その下の項目を読むか。変更を書く人も、レビューする人も、これで選ぶ。
 // 監査だけが見る項目には、理由を書く。どの項目も、どちらかに入れる: 書く人が知らないままになる決まりを、黙って作らないため(groups.test.ts が確かめる)
 import { JAPANESE } from "../../audit/scripts/japanese.ts";
-
-export interface Trigger {
-  // 変わったファイル。テストと test/ の下は、inTests のときだけ当たる
-  paths: string[];
-  // テストと test/ の下だけに当たる
-  inTests?: boolean;
-  // あれば、変わった行(コメントの行は除く)のどれかに合うときだけ
-  lines?: RegExp;
-  // あれば、見出しの下の、この番号の項目だけ。なければ全部
-  items?: string[];
-}
-
-// 変更を書くときも、レビューでも読まない項目
-export interface AuditOnly {
-  // 変更からは分からないわけか、書く人もレビューする人も従う、同じことを求める一覧や決まり
-  auditOnly: string;
-  // Trigger と同じ
-  items?: string[];
-}
-
-export type Use = Trigger | AuditOnly;
+import type { GroupTable } from "./choose.ts";
 
 const TESTS_LIST =
   "docs/TESTING.md の Any test と、docs/REVIEWING.md の一覧 Tests が、どのテストにも求める";
@@ -91,7 +71,7 @@ const PRESSED = /\bon(?:click|submit)\b/;
 const CONTROL = /<button|<a\b|<IconButton|<select|\bbtn\b|aria-disabled|\bonclick\b/;
 const FOCUS = /focus|outline|tabindex|inert|keydown|disabled|<dialog|popover/i;
 
-export const GROUPS: Record<string, Record<string, Use[]>> = {
+export const GROUPS: GroupTable = {
   accessibility: {
     "With the keyboard alone": [
       { paths: ["src/lib/focus/**/*.ts", "src/lib/nav/back-layer.ts"] },
