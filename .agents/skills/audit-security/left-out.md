@@ -1,6 +1,6 @@
 # Requirements left out
 
-What [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en) asks at levels 1 and 2 that isn't in the [criteria](../../criteria/security.md), and why. Level 3 is left out as a whole: it is for systems whose failure costs far more than one person's notes.
+What [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en) asks at levels 1 and 2 that isn't in the criteria ([general](../../criteria/security.md), [stack](../../criteria/stack/security.md) and [project](../../criteria/project/security.md)), and why. Level 3 is left out as a whole: it is for systems whose failure costs far more than one person's notes.
 
 An item is in the criteria when the code or configuration in this repository, or what INSTALL.md has a self-hoster do, can meet or break it today.
 

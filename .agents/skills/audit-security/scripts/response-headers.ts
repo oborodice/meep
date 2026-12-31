@@ -1,5 +1,5 @@
 // ビルドしたアプリを出し、種類ごとのファイルと API の答えの見出しを並べる。見出しが同じものは、まとめて出す。
-// 足りないものがないかは決めない(.agents/criteria/security.md の Response headers)
+// 足りないものがないかは決めない(.agents/criteria/stack/security.md の Response headers)
 import { readdirSync } from "node:fs";
 import { extname } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
