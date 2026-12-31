@@ -81,7 +81,7 @@ const DAILY_JOBS = ["worker/trash.ts", "worker/image-cleanup.ts"];
 const COMMANDS = /```|`(?:npm|npx|node|git|gh) |^\$ |^(?:import|const|await|console)\b/;
 // 動きの変更。見た目(クラス)だけの変更で、動きの項目を呼び出さないため
 const BEHAVIOR =
-  /=>|\bfunction\b|\$(?:state|derived|effect|props)|\bon[a-z]+=|\{[#@]|\bbind:|\b(?:await|return|if)\b/;
+  /=>|\bfunction\b|\$(?:state|derived|effect|props)|\bon[a-z]+[=}]|\{[#@]|\bbind:|\b(?:await|return|if)\b/;
 // package.json の、版の書かれた行
 const VERSION = /"[\^~]?\d+\.\d+/;
 const KEYS = /key(?:down|up)|beforeinput|oninput|onblur|isImeKey|composi/i;
@@ -131,7 +131,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
           "src/lib/ui/ConfirmDialog.svelte",
         ],
         lines:
-          /label|input|error|required|maxlength|autocomplete|placeholder|describedby|\bon[a-z]+=/i,
+          /label|input|error|required|maxlength|autocomplete|placeholder|describedby|\bon[a-z]+[=}]/i,
       },
     ],
     "Colors and contrast": [
@@ -140,7 +140,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       {
         paths: [COMPONENTS],
         lines:
-          /(?:text|bg|border|outline|ring|fill|stroke)-(?:base|primary|error|line|white|black|current|transparent)|btn-(?:primary|error|ghost)|opacity-|color/,
+          /(?:text|bg|border|outline|ring|fill|stroke)-(?:base|primary|error|line|white|black|current|transparent|[a-z]+-\d{2})|btn-(?:primary|error|ghost)|opacity-|color/,
       },
     ],
     "Zoom, text size and turning the device": [
@@ -1067,9 +1067,11 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       },
       { paths: ["index.html", "src/main.ts", "src/lib/theme/**/*"], items: ["U37"] },
       { paths: ["src/App.svelte", "src/lib/nav/**/*.svelte"], items: ["U38"] },
+      // text-gray-500 のような、テーマにない色のクラスも。テーマの base-100 なども数字で終わるが、使わないのは枠線にだけ
       {
         paths: [COMPONENTS, "src/app.css"],
-        lines: /#[0-9a-f]{3,8}\b|\brgb|oklch|\b(?:black|white)\b/i,
+        lines:
+          /#[0-9a-f]{3,8}\b|\brgb|oklch|\b(?:black|white)\b|-(?!base-)[a-z]{3,}-\d{2,3}\b|border-(?:[a-z]-)?base-/i,
         items: ["U35"],
       },
       { auditOnly: LOOK, items: ["U33", "U34"] },
@@ -1113,6 +1115,12 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         paths: [COMPONENTS, MODULES, "src/app.css", "index.html"],
         lines:
           /inputmode|enterkeyhint|autocapitalize|touchAction|(?:on)?touch(?:start|move|end|cancel)|touch-(?:action|none|pan|manipulation)|swipe|mayFocusTextField|safe-area|viewport|overscroll/i,
+      },
+      // 文字の欄にフォーカスを移してよいかを確かめ忘れた行は、上の語を1つも持たない
+      {
+        paths: [COMPONENTS, MODULES],
+        lines: /\b(?:try|re)?focus\w*\(/i,
+        items: ["U64"],
       },
     ],
     "Other browsers": [
