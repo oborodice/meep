@@ -7,6 +7,7 @@ import { loseConnection } from "#shared/test/lost-connection";
 import { memo, memoImage } from "#shared/test/memo";
 import { remoteMemo } from "#shared/test/memos";
 import { SECOND_MS } from "#shared/time";
+import { UUID } from "#shared/test/uuid";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { attached } from "../../test/images";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
@@ -123,7 +124,7 @@ describe("書く", () => {
     const { memos, getMemo, getOutbox, helpers } = await loadThree();
     const added = memos.add("本文");
     expect(added).toEqual({
-      id: expect.any(String),
+      id: expect.stringMatching(UUID),
       body: "本文",
       createdAt: NOW,
       updatedAt: NOW,
