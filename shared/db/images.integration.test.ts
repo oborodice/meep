@@ -105,22 +105,6 @@ describe("画像", () => {
     expect(await getImage("i", "large")).toBeDefined();
   });
 
-  it("前に Blob のまま残した画像も、そのまま読める", async () => {
-    // アプリの形で、データベースを作っておく
-    await saveImage("other");
-    const db = await openDB(DB_NAME);
-    await db.put("images", {
-      id: "old",
-      kind: "large",
-      blob: new Blob(["old"], { type: "image/png" }),
-    });
-    db.close();
-
-    const large = await getImage("old", "large");
-    expect(await large?.text()).toBe("old");
-    expect(large?.type).toBe("image/png");
-  });
-
   it("サーバから読んだ画像は、メモに付いていれば残し、送信待ちには積まない", async () => {
     await saveMemoSent(memo("a", "本文", { images: [memoImage("i")] }));
     await putReceivedImage("a", "i", "thumb", new Blob(["x"]));

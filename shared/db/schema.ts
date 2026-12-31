@@ -11,18 +11,14 @@ export type SyncedStore = keyof Synced;
 // 端末に残す画像。大きい画像とサムネイルを、別々に1つずつ持つ(ほかの端末で付けた画像は、出したものだけを持つため)。
 // 自分で付けた画像も、サーバから読んだ画像も、ここに残す。画像を出すときは、いつもここを通す。
 // 中身は Blob でなく、バイト列(bytes)と形式(type)で持つ。Safari のプライベートブラウズでは、Blob を保存できないため。
-// 前に残した画像は Blob(blob)のまま。読むときに両方を受け付け、版は上げない(上げると、端末のデータが全部消えるため)
-export type StoredImage = { id: string; kind: ImageKind } & (
-  | { bytes: ArrayBuffer; type: string }
-  | { blob: Blob }
-);
+export type StoredImage = { id: string; kind: ImageKind; bytes: ArrayBuffer; type: string };
 
 export async function toStoredImage(id: string, kind: ImageKind, blob: Blob): Promise<StoredImage> {
   return { id, kind, bytes: await blob.arrayBuffer(), type: blob.type };
 }
 
 export function fromStoredImage(stored: StoredImage): Blob {
-  return "blob" in stored ? stored.blob : new Blob([stored.bytes], { type: stored.type });
+  return new Blob([stored.bytes], { type: stored.type });
 }
 
 // 送信待ちに積むもの。メモ・カテゴリに、付けた画像を足したもの
