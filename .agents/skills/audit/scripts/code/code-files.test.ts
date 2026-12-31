@@ -1,6 +1,14 @@
 import { expect, it } from "vitest";
 import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
-import { codeFiles, foldersOf, importedPath, isTest, lineAt, readCode } from "./code-files.ts";
+import {
+  codeFiles,
+  foldersOf,
+  importedPath,
+  isTest,
+  lineAt,
+  readCode,
+  readIfThere,
+} from "./code-files.ts";
 
 const LIST = "git ls-files --cached --others --exclude-standard --deduplicate *.ts *.svelte";
 
@@ -11,6 +19,15 @@ it("コードのファイルに、テストとまだコミットしていない�
 
 it("1つもなければ、何もない結果にせず、投げる", () => {
   expect(() => codeFiles(fakeShell([], { [LIST]: "" }))).toThrow("git lists no *.ts or *.svelte");
+});
+
+it("ないファイルは undefined にし、あるのに読めなければ投げる", () => {
+  const failing = (code: string) => () => {
+    throw Object.assign(new Error(code), { code });
+  };
+  expect(readIfThere(() => "", "a.ts")).toBe("");
+  expect(readIfThere(failing("ENOENT"), "a.ts")).toBeUndefined();
+  expect(() => readIfThere(failing("EACCES"), "a.ts")).toThrow("EACCES");
 });
 
 it.each([

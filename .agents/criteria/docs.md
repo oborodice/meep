@@ -73,7 +73,7 @@ From [Where text goes](../../docs/REVIEWING.md#where-text-goes). The harm is tha
 - **W53**: The documents stand on their own. No sentence relies on an issue, a pull request, a conversation or a file that a clone doesn't have.
 - **W54**: Nothing describes a plan as if it were there, or a past state as if it were the present: "now", "yet", "soon", "currently", "no longer", "for the time being", a date. Look at each and see whether it still holds.
 - **W55**: README.md leads each reader (who uses, who installs, who writes a tool, who contributes) to their document, and nothing that they need first is only elsewhere.
-- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it. No section of a skill holds one, nor does a line added to such a section, and each reason in [`groups.ts`](../skills/review-pr/scripts/groups.ts) for leaving an item to the audits holds: a change can't show it, or what the reason names asks the same.
+- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it, and in a divided viewpoint in the file that "Where text goes" gives it. No section of a skill holds one, nor does a line added to such a section, and each reason in [`groups.ts`](../skills/review-pr/scripts/groups.ts) for leaving an item to the audits holds: a change can't show it, or what the reason names asks the same.
 
 ## AGENTS.md
 

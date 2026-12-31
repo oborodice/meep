@@ -12,7 +12,7 @@ You look for code inside one file or component that works, but costs whoever cha
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/refactoring.md](../../criteria/refactoring.md): the items
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint refactoring` prints from [criteria/refactoring.md](../../criteria/refactoring.md), [stack/refactoring.md](../../criteria/stack/refactoring.md) and [project/refactoring.md](../../criteria/project/refactoring.md)
 - [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md, and [CODE.md](../../../docs/CODE.md): the project's rules
 
 ## What you cover

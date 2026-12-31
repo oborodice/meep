@@ -98,8 +98,13 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
   - What a reader finds by looking stays out: a name, a path, a value in a config file, what a command prints or its `--help` shows.
   - Before adding a line, fold it into an existing one where it can be.
 - AGENTS.md: the entry an agent reads on every turn. It holds only the rules that break things if missed on any change, and one line per document saying which kind of change calls for it. A rule that stands in `docs/` because people need it too gets one line, a link without the details, when missing it does harm and no kind of change would lead an agent to it.
-- The criteria ([`.agents/criteria/`](../.agents/criteria/), a file for each viewpoint): the detailed rules that a developer doesn't need, as numbered items that only agents read, whether they write, review or audit.
+- The criteria ([`.agents/criteria/`](../.agents/criteria/), a file for each viewpoint, or up to three): the detailed rules that a developer doesn't need, as numbered items that only agents read, whether they write, review or audit.
   - An item says what has to hold, and links to `docs/` for what stands there.
+  - Where a viewpoint is divided, an item goes in the first of these files that fits, with the name in round brackets after its number:
+    - `<viewpoint>.md`, without a name: it would be right word for word in any project.
+    - `stack/<viewpoint>.md`, with the tool's name: it would be right in a project with the same tools. What needs components goes with their framework.
+    - `project/<viewpoint>.md`, with Meep's: the rest, such as what asks to keep to a choice of Meep's that `docs/` states.
+  - An item with parts of several kinds stands in each file with its own part, under the same number and heading. A link to `docs/` that only gives a source or says what a word means, the name of a skill, a path that the tools' templates use, and a single word of a tool among examples make no part.
   - How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit. What to try stays beside an item that is easier to follow with it.
 - The work-issue skill: only how the agent's work proceeds. Instead of stating rules, it points at `docs/` and has the script pick the items of the criteria. What only its agent does, such as locking its worktree, goes at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
 - The review-pr skill: how a review goes and, in `scripts/groups.ts`, which items of the criteria fit which files, for whoever writes a change too. It states no rule for the change itself.

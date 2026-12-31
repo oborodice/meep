@@ -61,7 +61,7 @@ const TEST_HELPERS = ["{src,shared,worker,scripts,.agents}/**/test/**/*"];
 // スキルの、手順の文書
 const SKILL_PAGES = [".agents/skills/*/*.md"];
 // 決まりを書いてある文書
-const RULES = ["AGENTS.md", "docs/*.md", ".agents/criteria/*.md", ...SKILL_PAGES];
+const RULES = ["AGENTS.md", "docs/*.md", ".agents/criteria/**/*.md", ...SKILL_PAGES];
 // 端末の保存。入口(shared/db.ts)は、名前を並べるだけのため入れない
 const DEVICE_DATA = "shared/db/**/*.ts";
 const WORKER = "worker/**/*.ts";
@@ -453,7 +453,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
     ],
     "The audit skills": [
       { paths: [".agents/skills/audit/*.md"], items: ["W81"] },
-      { paths: [".agents/criteria/*.md"], items: ["W83", "W84", "W87", "W89"] },
+      { paths: [".agents/criteria/**/*.md"], items: ["W83", "W84", "W87", "W89"] },
       { paths: [".agents/skills/audit-*/left-out.md"], items: ["W86", "W87"] },
       { paths: [".agents/skills/audit-*/*.md"], items: ["W88"] },
       {

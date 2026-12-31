@@ -1,7 +1,7 @@
 // 変更の差分から、レビューで見るものを出す。大きな変更なら、分けて頼む相手ごとの頼み方を出す。
-// 変更を書く前には、変えるつもりのファイルから、書く人が読む項目を出す
+// 変更を書く前には、変えるつもりのファイルから、書く人が読む項目を出す。監査には、1つの観点の項目を全部出す
 import { join } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { type Parsed, readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import {
@@ -9,6 +9,7 @@ import {
   type ReadFile,
   readSource,
 } from "../../audit/scripts/code/code-files.ts";
+import { readCriteria } from "../../audit/scripts/criteria.ts";
 import { firstFew } from "../../audit/scripts/print-list.ts";
 import {
   changedCode,
@@ -27,7 +28,6 @@ import {
   type Group,
   groupsFor,
   listsFor,
-  openingOf,
   type Part,
   partsCovering,
   partsFor,
@@ -43,12 +43,15 @@ import {
 const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
        node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
        node .claude/skills/review-pr/scripts/what-to-read.ts --files <path>...
+       node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint <name>
 Prints the commits to compare, the functions, files and folders that the change made large, the
 lists of docs/REVIEWING.md to apply, and the items of .agents/criteria/ that fit the changed
 files. For a large change it prints a brief for each of the agents that share the review instead of
 the lists and the items.
   --files          before a change is written: only the items that fit the files it will change or
                    add, tests included, each by its path from the repository's root
+  --viewpoint <name>
+                   for an audit: every item of one viewpoint, such as refactoring
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --part <name>    only what the agent with this part reads
   --briefs         a brief also when one agent is enough
@@ -59,7 +62,6 @@ the lists and the items.
 // コミットの名前。ほかのものは、git のオプションにもなる
 const HASH = /^[0-9a-f]{7,40}$/;
 const SKILLS = join(import.meta.dirname, "../..");
-const CRITERIA = join(SKILLS, "../criteria");
 // 全部のファイルが当たる見出しもあるため、並べるのは初めのいくつかだけ
 export const MAX_SHOWN_FILES = 3;
 
@@ -96,28 +98,44 @@ function largeCode(shell: Shell, commits: Commits): string[] {
   ];
 }
 
-type ReadCriteria = (viewpoint: string) => string;
-
-const itemsOf = (groups: Group[], readCriteria: ReadCriteria): string[] => [
+const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
   `Items of the criteria: ${countItems(groups)}`,
   ...groups.flatMap(({ viewpoint, heading, because, section }, i) => [
     ...(viewpoint === groups[i - 1]?.viewpoint
       ? []
       : [
           "",
-          `=== ${viewpoint}: .agents/criteria/${viewpoint}.md, from whose folder the links start`,
-          ...openingOf(readCriteria(viewpoint)),
+          `=== ${viewpoint}: .agents/criteria/**/${viewpoint}.md, with links that start from .agents/criteria/`,
+          ...readCriteria(viewpoint, readFile).opening,
         ]),
     "",
-    `=== ${viewpoint}, "${heading}", for ${firstFew(because.map(onOneLine), MAX_SHOWN_FILES)}`,
+    `=== ${viewpoint}, "${heading}"${because.length === 0 ? "" : `, for ${firstFew(because.map(onOneLine), MAX_SHOWN_FILES)}`}`,
     ...section.intro,
     ...section.items,
   ]),
 ];
 
-const contentsOf = ({ lists, groups }: Part, readCriteria: ReadCriteria): string[] => [
+// 1つの観点の全部。監査は、変わったファイルで選ばない
+const everyGroup = (viewpoint: string, readFile: ReadFile): Group[] =>
+  [...readCriteria(viewpoint, readFile).sections].map(([heading, section]) => ({
+    viewpoint,
+    heading,
+    because: [],
+    section,
+  }));
+
+function itemsBeforeWriting(paths: string[], readFile: ReadFile): string[] {
+  const expected = expectedFiles(readFile, paths);
+  const added = expected.filter(({ lines }) => !lines).map(({ path }) => onOneLine(path));
+  // 書き間違えた道のりも、足すファイルに見える
+  const notThere =
+    added.length > 0 ? [`Not there yet, so any line could come: ${added.join(", ")}`] : [];
+  return [...notThere, ...itemsOf(groupsFor(expected, readFile), readFile)];
+}
+
+const contentsOf = ({ lists, groups }: Part, readFile: ReadFile): string[] => [
   `Lists of docs/REVIEWING.md: ${lists.join(", ") || "none"}`,
-  ...itemsOf(groups, readCriteria),
+  ...itemsOf(groups, readFile),
 ];
 
 // target は、どの変更かを決める引数。頼む相手が、同じ変更を読む。その間に PR に push されると、相手ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
@@ -139,15 +157,10 @@ function partNamed(parts: Part[], name: string | undefined): Part | undefined {
   throw new Error(`no part "${name}" here, only: ${parts.map((each) => each.name).join(", ")}`);
 }
 
-const readCriteriaWith =
-  (readFile: ReadFile): ReadCriteria =>
-  (viewpoint) =>
-    readFile(join(CRITERIA, `${viewpoint}.md`));
-
 function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part[] {
   const files = changedFiles(shell, commits);
   if (files.length === 0) throw new Error(`nothing changed in git diff ${commits.join(" ")}`);
-  const groups = groupsFor(files, readCriteriaWith(readFile));
+  const groups = groupsFor(files, readFile);
   return partsFor(listsFor(files), groups, diffSize(shell, commits));
 }
 
@@ -155,37 +168,44 @@ function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part
 function partsWithNews(shell: Shell, readFile: ReadFile, parts: Part[], news: Commits): Part[] {
   const files = changedFiles(shell, news);
   if (files.length === 0) return [];
-  return partsCovering(parts, listsFor(files), groupsFor(files, readCriteriaWith(readFile)));
+  return partsCovering(parts, listsFor(files), groupsFor(files, readFile));
+}
+
+const text = { type: "string" } as const;
+const flag = { type: "boolean" } as const;
+const OPTIONS = {
+  base: text,
+  part: text,
+  briefs: flag,
+  since: text,
+  decisions: flag,
+  files: flag,
+  viewpoint: text,
+};
+
+function fitTogether({ values, positionals }: Parsed<typeof OPTIONS>): boolean {
+  const { base, part, briefs, since, files, viewpoint } = values;
+  const alone = Object.keys(values).length === 1;
+  if (viewpoint !== undefined) return alone && positionals.length === 0;
+  if (files) return alone && positionals.length > 0;
+  if (since !== undefined && !HASH.test(since)) return false;
+  if (part !== undefined && (briefs || since !== undefined)) return false;
+  if (base !== undefined) return positionals.length === 0;
+  return positionals.length === 1 && /^\d+$/.test(positionals[0]);
 }
 
 export function main(args: string[], shell: Shell, readFile: ReadFile, folder: string): number {
-  const text = { type: "string" } as const;
-  const flag = { type: "boolean" } as const;
-  const parsed = readArgs(
-    { base: text, part: text, briefs: flag, since: text, decisions: flag, files: flag },
-    ({ values, positionals }) =>
-      (values.since === undefined || HASH.test(values.since)) &&
-      (values.part === undefined || !(values.briefs || values.since !== undefined)) &&
-      (values.files
-        ? Object.keys(values).length === 1 && positionals.length > 0
-        : values.base === undefined
-          ? positionals.length === 1 && /^\d+$/.test(positionals[0])
-          : positionals.length === 0),
-    args,
-  );
+  const parsed = readArgs(OPTIONS, fitTogether, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
-  const { base, part, briefs, since, decisions, files } = parsed.values;
+  const { base, part, briefs, since, decisions, files, viewpoint } = parsed.values;
   const [pr] = parsed.positionals as [string?];
   try {
+    if (viewpoint !== undefined) {
+      console.log(itemsOf(everyGroup(viewpoint, readFile), readFile).join("\n"));
+      return 0;
+    }
     if (files) {
-      const expected = expectedFiles(readFile, parsed.positionals);
-      const readCriteria = readCriteriaWith(readFile);
-      const added = expected.filter(({ lines }) => !lines).map(({ path }) => onOneLine(path));
-      // 書き間違えた道のりも、足すファイルに見える
-      if (added.length > 0) {
-        console.log(`Not there yet, so any line could come: ${added.join(", ")}`);
-      }
-      console.log(itemsOf(groupsFor(expected, readCriteria), readCriteria).join("\n"));
+      console.log(itemsBeforeWriting(parsed.positionals, readFile).join("\n"));
       return 0;
     }
     if (decisions) {
@@ -204,7 +224,7 @@ export function main(args: string[], shell: Shell, readFile: ReadFile, folder: s
     const seesCode = parts.some(({ lists }) => lists.includes("Code"));
     const large = seesCode ? largeCode(shell, commits) : [];
     const contents = mine
-      ? contentsOf(mine, readCriteriaWith(readFile))
+      ? contentsOf(mine, readFile)
       : briefsOf(parts, pr ?? `--base ${base}`, folder, diff);
     console.log([origin, `Diff: ${diff}`, ...large, ...contents].join("\n"));
     return 0;

@@ -1,14 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isTest } from "../../audit/scripts/code/code-files.ts";
+import { isTest, readSource } from "../../audit/scripts/code/code-files.ts";
+import { readCriteria } from "../../audit/scripts/criteria.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import { GROUPS, type Trigger, type Use } from "./groups.ts";
 import { isCommentLine } from "./change.ts";
-import { sectionsOf } from "./choose.ts";
 
-const criteriaFolder = new URL("../../../criteria/", import.meta.url);
 const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).trimEnd().split("\n");
 
 // 「{a,b}.ts」を、「a.ts」と「b.ts」に分ける
@@ -19,8 +18,9 @@ function alternatives(glob: string): string[] {
 }
 
 it("基準のファイルが、全部載っている", () => {
-  expect(Object.keys(GROUPS).map((viewpoint) => `${viewpoint}.md`)).toEqual(
-    readdirSync(criteriaFolder).toSorted(),
+  const criteria = files.filter((file) => /^\.agents\/criteria\/[^/]+\.md$/.test(file));
+  expect(Object.keys(GROUPS).map((viewpoint) => `.agents/criteria/${viewpoint}.md`)).toEqual(
+    criteria,
   );
 });
 
@@ -37,21 +37,22 @@ it("テストと test/ の下は、どれも、テストの項目を呼び出す
 });
 
 describe.each(Object.entries(GROUPS))("基準の %s", (viewpoint, headings) => {
-  const criteria = sectionsOf(readFileSync(new URL(`${viewpoint}.md`, criteriaFolder), "utf8"));
+  const { sections } = readCriteria(viewpoint, readSource);
   const triggers = Object.values(headings)
     .flat()
     .filter((use) => "paths" in use);
   const matches = (file: string, { paths, inTests = false }: Pick<Trigger, "paths" | "inTests">) =>
     isTest(file) === inTests && paths.some((glob) => matchesGlob(file, glob));
 
-  it("項目のある見出しが、同じ順に全部載っている", () => {
-    expect(Object.keys(headings)).toEqual([...criteria.keys()]);
+  // 分けてある観点では、見出しの順が、つないだものと違ってもよい
+  it("項目のある見出しが、全部載っている", () => {
+    expect(Object.keys(headings).toSorted()).toEqual([...sections.keys()].toSorted());
   });
 
   it("どの項目も、変更で読むか、読まない理由があるかの、どちらか一方だけ。挙げている番号は、どれもその見出しの下にある", () => {
     const wrong = Object.entries(headings).flatMap(([heading, uses]) => {
       // 1つの行が番号をいくつか持つ項目は、そのどれかを挙げれば、行ごと入る
-      const lines = (criteria.get(heading)?.items ?? []).map(numbersOf);
+      const lines = (sections.get(heading)?.items ?? []).map(numbersOf);
       const countIn = (some: Use[], line: string[]) =>
         some.filter(({ items }) => !items || line.some((number) => items.includes(number))).length;
       const read = uses.filter((use) => "paths" in use);

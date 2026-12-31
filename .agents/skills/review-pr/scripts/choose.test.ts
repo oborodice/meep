@@ -1,17 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readSource } from "../../audit/scripts/code/code-files.ts";
+import { readCriteria } from "../../audit/scripts/criteria.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import {
   countItems,
   type Group,
   groupsFor,
   listsFor,
-  openingOf,
   MAX_DIFF_FOR_ONE,
   SPLIT_ITEMS_ABOVE,
   partsCovering,
   partsFor,
-  sectionsOf,
 } from "./choose.ts";
 
 const changed = (path: string, ...lines: string[]) => ({ path, lines });
@@ -38,9 +38,7 @@ describe("listsFor", () => {
 });
 
 describe("groupsFor", () => {
-  const criteria = (viewpoint: string) =>
-    readFileSync(new URL(`../../../criteria/${viewpoint}.md`, import.meta.url), "utf8");
-  const groups = (...files: Parameters<typeof groupsFor>[0]) => groupsFor(files, criteria);
+  const groups = (...files: Parameters<typeof groupsFor>[0]) => groupsFor(files, readSource);
   const headings = (...files: Parameters<typeof groupsFor>[0]) =>
     groups(...files).map(({ viewpoint, heading }) => `${viewpoint}: ${heading}`);
   const numbers = (heading: string, ...files: Parameters<typeof groupsFor>[0]) =>
@@ -83,11 +81,13 @@ describe("groupsFor", () => {
       "docs: Where text goes",
       "docs: The work-issue and review-pr skills",
     ]);
-    expect(headings(changed(".agents/criteria/docs.md", step))).toEqual([
-      "docs: Documents against each other",
-      "docs: Where text goes",
-      "docs: The audit skills",
-    ]);
+    for (const path of [".agents/criteria/docs.md", ".agents/criteria/stack/docs.md"]) {
+      expect(headings(changed(path, step)), path).toEqual([
+        "docs: Documents against each other",
+        "docs: Where text goes",
+        "docs: The audit skills",
+      ]);
+    }
   });
 
   it("行も決めてある見出しは、変わった行のどれかに合うときだけ返す", () => {
@@ -176,15 +176,15 @@ describe("groupsFor", () => {
     const script = changed("scripts/deploy.ts", "");
     const server = changed("worker/seq.ts", "");
     const heading = "The Worker and the scripts";
-    expect(numbers(heading, script)).toEqual(["C75", "C76"]);
-    expect(numbers(heading, script, server)).toEqual(["C73", "C74", "C75", "C76"]);
+    expect(numbers(heading, script)).toEqual(["C76", "C75"]);
+    expect(numbers(heading, script, server)).toEqual(["C73", "C76", "C74", "C75"]);
     const both = groups(script, server).find((group) => group.heading === heading);
     expect(both?.because).toEqual([script.path, server.path]);
   });
 
   it("番号を決めていない場所も一緒に変われば、全部の項目を返す", () => {
     const [update, deploy] = ["update", "deploy"].map((name) => changed(`scripts/${name}.ts`, ""));
-    const all = sectionsOf(criteria("operations")).get("Part 2: updates")?.items;
+    const all = readCriteria("operations", readSource).sections.get("Part 2: updates")?.items;
     expect(numbers("Part 2: updates", update, deploy)).toEqual(all?.flatMap(numbersOf));
     expect(numbers("Part 2: updates", deploy)).toEqual(["K22", "K23", "K30"]);
   });
@@ -296,29 +296,9 @@ describe("groupsFor", () => {
 
   it("基準に見出しがなければ、どれがないかを言って投げる", () => {
     expect(() => groupsFor([changed(".github/dependabot.yml", "")], () => "")).toThrow(
-      'security.md has no items under "GitHub"',
+      'the criteria of security have no items under "GitHub"',
     );
   });
-});
-
-it("sectionsOf は、項目と、その前の文を、すぐ上の見出しに分ける。項目のない見出しは入れない", () => {
-  const criteria =
-    "# Title\n\n## Whole\n\n### Part\n\nHow.\n\n- **A1**: a\n- **A2**: b\n\n## Next\n\n- c";
-  expect([...sectionsOf(criteria)]).toEqual([
-    ["Part", { intro: ["How."], items: ["- **A1**: a", "- **A2**: b"] }],
-    ["Next", { intro: [], items: ["- c"] }],
-  ]);
-});
-
-it("openingOf は、題の後、初めの見出しまでの文を返す", () => {
-  expect(openingOf("# Title\n\nWords.\n\n| a |\n\n## One\n\nHow.\n\n- a")).toEqual([
-    "Words.",
-    "| a |",
-  ]);
-});
-
-it("sectionsOf は、同じ見出しが2つあれば、初めのほうの項目を黙って落とさずに投げる", () => {
-  expect(() => sectionsOf("## Same\n\n- a\n\n## Same\n\n- b")).toThrow('two headings "Same"');
 });
 
 const group = (viewpoint: string, count: number, heading = "Any"): Group => ({

@@ -1,22 +1,20 @@
 // 専門家の報告に、基準のどの項目の行がないかを出す
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
+import { type ReadFile, readSource } from "./code/code-files.ts";
+import { type Criteria, readCriteria } from "./criteria.ts";
 import { numbersOf } from "./item-numbers.ts";
 
 const USAGE = `usage: node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report-file>
 Prints the items of the viewpoint's criteria that have no line under "## Items" in the report.`;
-const CRITERIA = join(import.meta.dirname, "../../../criteria");
 
-function itemsOf(criteria: string): string[] {
-  return criteria
-    .split("\n")
-    .filter((line) => line.startsWith("- "))
-    .flatMap((line) => {
-      const numbers = numbersOf(line);
+function numbersIn({ sections }: Criteria): string[] {
+  return [...sections.values()]
+    .flatMap(({ items }) => items)
+    .flatMap((item) => {
+      const numbers = numbersOf(item);
       // 番号を読めない項目を黙って飛ばすと、見ていなくても気づけない
-      if (numbers.length === 0) throw new Error(`no item number in the criteria's line: ${line}`);
+      if (numbers.length === 0) throw new Error(`no item number in the criteria's line: ${item}`);
       return numbers;
     });
 }
@@ -30,15 +28,12 @@ function reportedItems(report: string): Set<string> {
   return new Set(section.flatMap(numbersOf));
 }
 
-export function main(
-  args: string[],
-  readFile = (path: string) => readFileSync(path, "utf8"),
-): number {
+export function main(args: string[], readFile: ReadFile = readSource): number {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 2, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const [viewpoint, reportFile] = parsed.positionals;
   try {
-    const items = itemsOf(readFile(join(CRITERIA, `${viewpoint}.md`)));
+    const items = numbersIn(readCriteria(viewpoint, readFile));
     const reported = reportedItems(readFile(reportFile));
     const missing = items.filter((item) => !reported.has(item));
     if (missing.length === 0) {
