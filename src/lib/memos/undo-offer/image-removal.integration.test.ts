@@ -364,7 +364,7 @@ describe("外した画像を元に戻す", () => {
       expect(imageIds(memos)).toEqual(["i1"]);
     });
 
-    it("もうないメモなら、何もしない", async () => {
+    it("もうないメモの控えなら、何も外さずに捨てる。受け取り終えるのも待たない", async () => {
       const { memos } = await reloaded([I1, I2], "本文", (memos) => {
         memos.removeImage("b", "i2");
         localStorage.setItem(
@@ -373,6 +373,8 @@ describe("外した画像を元に戻す", () => {
         );
       });
       expect(imageIds(memos)).toEqual(["i1", "i2"]);
+      expect(localStorage.getItem("meep:removed-images")).toBeNull();
+      expect(memos.removalWaits).toBe(false);
     });
   });
 
@@ -643,6 +645,29 @@ describe("外した画像を元に戻す", () => {
       expect(imageIds(memos)).toEqual([x]);
       await idle();
       expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual([x]);
+    });
+
+    it("取り消しの時間が過ぎた後に、付けた画像を書き終える前に外しても、元に戻せば、前に外した画像だけを本当に外す", async () => {
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith([I1], "");
+      memos.removeImage("b", "i1");
+      await advanceClock(UNDO_OFFER_MS);
+      memos.addImages("b", [attached("x")]);
+      memos.removeImage("b", "x");
+      await idle();
+      expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual(["i1", "x"]);
+      memos.undoRemoveImages();
+      await idle();
+      expect((await getMemo("b"))!.images.map(({ id }) => id)).toEqual(["x"]);
+    });
+
+    it("上限の枚数を全て外し、取り消しの時間が過ぎた後に離れても、全ての画像ごとゴミ箱に入れる", async () => {
+      const { memos, getMemo, UNDO_OFFER_MS } = await loadWith(N(MAX_IMAGES), "");
+      for (const { id } of N(MAX_IMAGES)) memos.removeImage("b", id);
+      await advanceClock(UNDO_OFFER_MS);
+      expect(memos.trashEmptied("b")).toBe(true);
+      expect(memos.trashed[0].images).toEqual(N(MAX_IMAGES));
+      await idle();
+      expect((await getMemo("b"))!.images).toEqual(N(MAX_IMAGES));
     });
 
     it("上限の枚数を外して付け直し、それも外して離れたら、付け直した画像ごとゴミ箱に入れる(前の分は、もう端末にないため)", async () => {
