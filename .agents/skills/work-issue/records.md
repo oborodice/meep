@@ -1,15 +1,22 @@
 # Commits, pull requests and issues
 
-How an agent divides its work into commits, pull requests and issues, and what it writes in them.
+How an agent divides its work into commits, pull requests and issues, what it writes in them, and in which [language](#language) it writes.
 
 - One meaning per commit. Every commit passes `npm run check`, `npm run lint` and `npm run format:check` (the pre-commit hook runs them); the tests pass for the pull request as a whole.
 - Formatting-only changes go in their own commit. Tests of different levels (unit, integration) or features go in separate commits; a commit that adds a tool carries one test that shows its setup works.
 - A bug found by a test is fixed in its own commit, together with the test that shows it.
 - Before fixing a mistake that can stand in several places, say in one sentence what goes wrong, as widely as it holds. To get there, go through the details of the reported case, such as where it was seen, what was in use and what was damaged. Leave out each one without which something still goes wrong, even if less badly. Then search for every place that the sentence fits, and fix them in the same pull request, or open an issue for those that would outgrow it or need a decision of their own. Under "Checked" in the [template](../../../.github/pull_request_template.md), the body gives the sentence and the places looked at, with the reason for each that stays as it is because a fix there isn't [worth the code](../../../docs/CODE.md#worth-the-code). A typo or a wrong value in one place needs none of this.
-- Commit messages are one English subject line that says what changed, with only attribution lines after it. They stand on their own: point only at files in the repository.
+- Commit messages are one subject line that says what changed, with only attribution lines after it. They stand on their own: point only at files in the repository.
 - One purpose per pull request. Once merged it is complete by itself, with its tests and documents. A refactoring goes in a pull request of its own, before the change that needs it; for a small cleanup nearby, or the same mistake fixed elsewhere, a commit of its own is enough. Small issues share a pull request when they touch the same place and one decision settles them all.
 - When a pull request would pass about 1,000 changed lines, not counting tests and their helpers, move the parts that are useful alone, such as moved code or a script, to pull requests of their own that come first: the larger the diff, the less thoroughly it gets reviewed. When no part is, say so in the body.
 - A pull request gets one label by the rule for issues below. It goes by all that the pull request changes, not by the labels of the issues that it closes. One by a person or by Dependabot may go without.
 - An issue holds work not done yet, standing on its own: what is wrong, where, how often it occurs and what it does then, how it was found, and a proposal. It has one label, the first that fits: `documentation` for a change only to documents (README, SECURITY.md, `docs/`, AGENTS.md, the text of the skills and the criteria), `bug` for something broken, `enhancement` for anything else. An agent opens it with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. On GitHub's page, [forms](../../../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for most of this and set the label; for a change only to documents, change the label by hand.
 - One problem per issue: what can be fixed separately gets its own. Very small findings in the same place may share one, as a checklist, when a single pull request will fix them all. When the work is clearly too large for one pull request, write an issue for each part and a parent issue that lists them.
 - An issue comment holds what a later reader of the issue needs: decisions, measurements, surprises, and what was deferred.
+- An issue or a comment that an agent writes ends with the same attribution lines as the body of a pull request.
+
+## Language
+
+- What stays is in English: commit messages, pull requests, issues, the comments on both, documents, code comments, messages in the code and test names. The exceptions are the kinds of text for which the project's AGENTS.md, under "Language", says or links to something else.
+- What an agent tells a person directly, such as an answer or a report, is in the language in which that person wrote to it, or in English when nothing they wrote can be seen but a command such as `/audit docs`.
+- Agents write to each other in English. An agent that another one started doesn't see what the person wrote, so its report is in English too, unless its task names another language. Whoever starts it names the person's language when the person will read that report as it is, and otherwise passes on what it says in that language.

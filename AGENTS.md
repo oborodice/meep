@@ -25,12 +25,16 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 - A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](.agents/skills/audit/common.md#private-findings)).
 - Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings ([Where code goes](docs/ARCHITECTURE.md#where-code-goes)).
 
+## Language
+
+Code comments, test names and UI text aren't in English: see [Language](docs/CODE.md#language).
+
 ## Documents
 
 - Before writing any change, read the detailed rules in `.agents/criteria/` that fit its files, as step 4 of the [`work-issue`](.agents/skills/work-issue/SKILL.md#4-implement-and-test) skill says: `docs/` holds only what developers need too.
 - Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, and the commands and checks.
-- Follow [records.md](.agents/skills/work-issue/records.md) whenever you fix a mistake, divide work into commits or pull requests, or write a commit message, a pull request, an issue or a comment on one. It binds agents only.
-- Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts, docs or commit messages: which language, what a comment says, the app's size, and the project's conventions.
+- Follow [records.md](.agents/skills/work-issue/records.md) whenever you fix a mistake, divide work into commits or pull requests, write a commit message, a pull request, an issue or a comment on one, report to a person, or start another agent. It binds agents only.
+- Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts or docs: which language, what a comment says, the app's size, and the project's conventions.
 - Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, where a file goes or what it imports, or what coding agents follow (AGENTS.md, `.agents/`, a tool's own files such as `.claude/`).
 - Follow [docs/UI.md](docs/UI.md) whenever a change touches what the app shows or how it responds: text, colors, layout, motion, focus, the keyboard or screen readers.
 - Follow [docs/TESTING.md](docs/TESTING.md) whenever a change adds or changes a test, or code that tests cover.
