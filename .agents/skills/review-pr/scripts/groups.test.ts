@@ -82,6 +82,57 @@ describe("書き忘れたことの項目", () => {
   );
 });
 
+it.each([
+  ["accessibility", "Colors and contrast", "1.4.3"],
+  ["usability", "Looks and states", "U35"],
+])("テーマにない色のクラスを足せば、%s の「%s」から %s を読む", (viewpoint, heading, item) => {
+  for (const name of ["text-gray-500", "bg-red-50", "hover:border-sky-300/50"]) {
+    const line = `<div class="${name}">`;
+    expect(itemsFor("src/lib/ui/New.svelte", line, viewpoint, heading), name).toContain(item);
+  }
+});
+
+it("テーマの base の色は、枠線に使うときだけ、色の決まりの項目を読む。枠線用の色と、色でないクラスでは、読まない", () => {
+  const read = (name: string) =>
+    itemsFor("src/lib/ui/New.svelte", `<div class="${name}">`, "usability", "Looks and states");
+  for (const name of ["border-base-300", "border-b-base-300"]) {
+    expect(read(name), name).toContain("U35");
+  }
+  for (const name of ["bg-base-100", "text-base-content", "border-line", "scroll-mb-12"]) {
+    expect(read(name) ?? [], name).not.toContain("U35");
+  }
+});
+
+it("フォーカスを移すだけの行からは、スマホの項目のうち、文字の欄のものだけを読む。移さなければ、読まない", () => {
+  const read = (path: string, line: string) =>
+    itemsFor(path, line, "usability", "Fingers and keyboards of phones");
+  for (const path of ["src/lib/ui/New.svelte", "src/lib/new.ts"]) {
+    for (const line of [
+      "input?.focus();",
+      "focusFirst(input);",
+      "tryFocus(input);",
+      "refocusRow(id);",
+    ]) {
+      expect(read(path, line), `${path}: ${line}`).toEqual(["U64"]);
+    }
+    for (const line of ["const focused = document.activeElement;", "document.hasFocus()"]) {
+      expect(read(path, line), `${path}: ${line}`).toBeUndefined();
+    }
+  }
+});
+
+it.each([
+  ["accessibility", "Forms and mistakes"],
+  ["bugs", "Writing and editing"],
+])("縮めて書いた処理({onsubmit})だけの行も、%s の「%s」を読む", (viewpoint, heading) => {
+  const read = (line: string) =>
+    itemsFor("src/lib/memos/MemoForm.svelte", line, viewpoint, heading);
+  const long = read("onsubmit={submit}");
+  expect(long).toBeDefined();
+  expect(read("{onsubmit}")).toEqual(long);
+  expect(read("{id}")).toBeUndefined();
+});
+
 it.each(["{TRASH_DAYS}日", "const days = Math.floor(passed / DAY_MS);"])(
   "日数を数えるか見せる行(%s)があれば、画面のコードでも API でも、日時と期限と0の項目だけを読む。日数の行がなければ、読まない",
   (line) => {

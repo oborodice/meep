@@ -17,6 +17,7 @@ When a person started the specialist directly, audit the checkout you are in and
 
 - Before you change a file to try something, see with `git status` that it holds no changes of someone else.
 - After each trial, put back the files that it changed with `git restore --staged --worktree <file>…`, which also undoes a `git mv` when you name both paths, and delete those that it added. What you still need, such as your script, stays.
+- What needs a commit, try in [a throwaway copy](../audit-bugs/SKILL.md#scripts-in-a-throwaway-copy), whose commits don't reach the checkout you audit.
 - At the end, `git status` shows nothing of yours. It leaves out what git ignores: delete an `app.config.local.ts` that you made, `.vitest/` and `.cloudflare/` too. In a checkout that someone develops in, leave `.vitest/` and `.cloudflare/state/`, which may hold what they need.
 
 ## Going through the criteria
