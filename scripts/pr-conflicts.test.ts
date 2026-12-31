@@ -47,16 +47,6 @@ describe("findConflicts", () => {
     ]);
   });
 
-  it("merge-tree が動けなければ(木が出なければ)、その PR を挙げて止める", () => {
-    const shell = fakeShell([`${MERGE} aaa111`], {
-      [LIST]: LISTED,
-      [`${MERGE} aaa111`]: "merge-tree: aaa111 - not something we can merge\n",
-    });
-    expect(() => findConflicts(shell)).toThrow(
-      "git merge-tree failed for #12: merge-tree: aaa111 - not something we can merge",
-    );
-  });
-
   it("開いた PR がなければ、main だけを取ってくる", () => {
     const shell = fakeShell([]);
     expect(findConflicts(shell)).toEqual([]);
@@ -79,6 +69,24 @@ describe("main", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     expect(main([], fakeShell([], { [LIST]: LISTED }))).toBe(0);
     expect(console.log).toHaveBeenCalledWith("No open pull request conflicts with origin/main.");
+  });
+
+  it("比べられない PR は(木が出ない)、そのわけを出し、残りも比べて、1 で終わる", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fakeShell([`${MERGE} aaa111`, `${MERGE} bbb222`], {
+      [LIST]: LISTED,
+      [`${MERGE} aaa111`]:
+        "error: Could not read aaa111\nfatal: refusing to merge unrelated histories\n",
+      [`${MERGE} bbb222`]: "af46a77386f927b5d4a95629354ecf59dc2c4371\nAGENTS.md\n",
+    });
+    expect(main([], shell)).toBe(1);
+    expect(vi.mocked(console.log).mock.calls).toEqual([
+      [
+        "#12 Add a\n  couldn't be compared:\n" +
+          "  error: Could not read aaa111\n  fatal: refusing to merge unrelated histories",
+      ],
+      ["#34 Fix b\n  AGENTS.md"],
+    ]);
   });
 
   it("PR の一覧を取れなければ、理由を出して 1 で終わる", () => {
