@@ -3,6 +3,7 @@ import { MAX_CATEGORY_NAME_LENGTH, type Category } from "#shared/category";
 import { category, remoteCategory } from "#shared/test/categories";
 import { silenceErrors } from "#shared/test/console";
 import { memo } from "#shared/test/memo";
+import { UUID } from "#shared/test/uuid";
 import { stubBrowser, type Browser } from "../../test/browser";
 import { idle, useFakeClock, advanceClock } from "../../test/clock";
 import { whenReadingAll } from "../../test/when-reading-all";
@@ -199,7 +200,7 @@ describe("足す", () => {
     const { categories, getCategory, getOutbox, helpers } = await loadThree();
     const added = categories.add("買い物");
     const expected: Category = {
-      id: expect.any(String),
+      id: expect.stringMatching(UUID),
       name: "買い物",
       position: 3,
       createdAt: NOW,
