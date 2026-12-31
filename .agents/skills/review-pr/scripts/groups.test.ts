@@ -103,6 +103,71 @@ it("テーマの base の色は、枠線に使うときだけ、色の決まり�
   }
 });
 
+it.each([
+  ["accessibility", "What is announced", ["4.1.3", "M4"]],
+  ["usability", "Nothing there, and failures", ["U47", "U48"]],
+])(
+  "後から出る文を足せば、%s の「%s」から %j だけを読む。変わらない文と、ほかの要素の値では、読まない",
+  (viewpoint, heading, items) => {
+    const read = (line: string) => itemsFor("src/lib/ui/New.svelte", line, viewpoint, heading);
+    for (const line of ["<p>", "<span>{found}件</span>", '<div class="mt-2">残り{count}</div>']) {
+      expect(read(line), line).toEqual(items);
+    }
+    for (const line of [
+      "<span>件</span>",
+      "<div {id}>",
+      "<div>{@render item()}</div>",
+      "<li>{name}</li>",
+    ]) {
+      expect(read(line), line).toBeUndefined();
+    }
+  },
+);
+
+it("時間で消すだけの行からも、知らせの項目のうち、見えるかと消えるかのものだけを読む", () => {
+  for (const line of ["setTimeout(close, 4000);", "const shown = new ShownFor(4000);"]) {
+    const items = itemsFor(
+      "src/lib/ui/New.svelte",
+      line,
+      "usability",
+      "Nothing there, and failures",
+    );
+    expect(items, line).toEqual(["U47", "U48"]);
+  }
+});
+
+describe("新しい部品に足した、文字を打つ欄", () => {
+  const read = (viewpoint: string, heading: string, line: string) =>
+    itemsFor("src/lib/ui/New.svelte", line, viewpoint, heading);
+
+  it.each([
+    ["accessibility", "What a screen reader is given", "4.1.2"],
+    ["accessibility", "Forms and mistakes", "3.3.1"],
+    ["bugs", "Writing and editing", "B1"],
+  ])("%s の「%s」から %s を読む。欄がなければ、読まない", (viewpoint, heading, item) => {
+    for (const line of ["<input", "<textarea"]) {
+      expect(read(viewpoint, heading, line), line).toContain(item);
+    }
+    expect(read(viewpoint, heading, "<strong>")).toBeUndefined();
+  });
+
+  it.each([
+    ["sync", "Closed halfway", "H1"],
+    ["sync", "What the person is told, and the end", "E4"],
+    ["usability", "Fingers and keyboards of phones", "U65"],
+  ])("%s の「%s」からは %s だけを読む。欄がなければ、読まない", (viewpoint, heading, item) => {
+    for (const line of ["<input", "<textarea"]) {
+      expect(read(viewpoint, heading, line), line).toEqual([item]);
+    }
+    expect(read(viewpoint, heading, "<strong>")).toBeUndefined();
+  });
+
+  it("欄のないフォームからは、フォームの項目だけを読み、打った文字の項目は読まない", () => {
+    expect(read("accessibility", "Forms and mistakes", "<form>")).toContain("3.3.1");
+    expect(read("bugs", "Writing and editing", "<form>")).toBeUndefined();
+  });
+});
+
 it("フォーカスを移すだけの行からは、スマホの項目のうち、文字の欄のものだけを読む。移さなければ、読まない", () => {
   const read = (path: string, line: string) =>
     itemsFor(path, line, "usability", "Fingers and keyboards of phones");

@@ -10,13 +10,18 @@ import { signedInHeaders } from "../../audit/scripts/app/signed-in-headers.ts";
 
 const USAGE = `usage: node .claude/skills/audit-security/scripts/response-headers.ts <free port>
 Serves the build that prepare.ts made, asks for one file of each type and for answers of the API,
-signed in and not. Prints the status, the content type and the other headers of each; equal headers
-come together.`;
+signed in and not, one of them an image that it stores first. Prints the status, the content type and
+the other headers of each; equal headers come together.`;
 
 // ビルドの出力のうち、そのまま返すファイル
 const SERVED = ".cloudflare/output/v1/workers/default/assets";
 // 答えごとに違うか、つなぎ方だけのもの。守りには関わらない
 const NOISE = ["connection", "content-length", "date", "etag", "keep-alive", "transfer-encoding"];
+
+// 置いて、読み直す画像。同じ ID で2回目に置いても、サーバは同じ答えを返す
+const IMAGE_PATH = "/api/app/images/00000000-0000-4000-8000-000000000000/thumb";
+// WebP の頭だけを付けた、中身のない画像
+const IMAGE = "RIFF    WEBP";
 
 interface Ask {
   path: string;
@@ -32,6 +37,7 @@ const apiAsks = (signedIn: Record<string, string>): Ask[] => [
   { path: "/api/app/changes", note: "no build named" },
   { path: "/api/app/changes", headers: { [BUILD_HEADER]: BUILD }, note: "not signed in" },
   { path: "/api/app/changes", headers: signedIn, note: "signed in" },
+  { path: IMAGE_PATH, headers: signedIn, note: "an image, signed in" },
   { path: "/api/v1/memos", note: "no token" },
   {
     path: "/api/v1/memos",
@@ -49,6 +55,12 @@ function fileAsks(served: string): Ask[] {
     if (type !== "" && !byType.has(type)) byType.set(type, path);
   }
   return [...byType.values()].map((path) => ({ path: `/${path}` }));
+}
+
+async function storeImage(url: string, signedIn: Record<string, string>): Promise<void> {
+  const headers = { ...signedIn, "content-type": "image/webp" };
+  const response = await fetch(url + IMAGE_PATH, { method: "PUT", headers, body: IMAGE });
+  if (!response.ok) throw new Error(`The image wasn't stored: ${response.status}`);
 }
 
 async function printHeaders(url: string, asks: Ask[]): Promise<void> {
@@ -86,6 +98,7 @@ export async function main(
     const server = await start(Number(read.positionals[0]));
     try {
       const signedIn = await signedInHeaders(server.url);
+      await storeImage(server.url, signedIn);
       await printHeaders(server.url, [...pageAsks, ...apiAsks(signedIn)]);
     } finally {
       await server.stop();

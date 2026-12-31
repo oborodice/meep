@@ -11,7 +11,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync).
 - **P1** (Meep): The first screen is the sign-in screen, which needs no data.
 - **P2** (Meep): The device always has them, in IndexedDB.
 
-## Part 2: using it with many memos
+## Part 2: using it with many entries
 
 - **P25** (Meep): The lists are a category, the trash and all the memos.
 - **P26** (Meep): 50 cards come at a time.

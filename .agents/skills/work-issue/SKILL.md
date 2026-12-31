@@ -86,6 +86,7 @@ Implement the change and its tests. When it grows beyond what you weighed in [st
 - Measure the numbers the change sets, as [Comments](../../../docs/CODE.md#comments) asks; a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name the skills' own tests by their `.agents/skills/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - Before adding a package, or when the change ships more code, run the scripts that [App size](../../../docs/CODE.md#app-size) and [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package) name, and put what they print under "Decisions" and "Checked".
+- At the end, run the type check, the lint and the format check too, which every commit has to pass ([Commits, pull requests and issues](records.md) names the commands).
 
 Leave the full suite (`npm test`), and whole projects such as `--project browser`, to CI. List the checks you can't do under "Left": those that need signing in, a real phone, or the installed PWA.
 

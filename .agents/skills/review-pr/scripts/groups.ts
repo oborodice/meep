@@ -89,6 +89,11 @@ const KEYS = /key(?:down|up)|beforeinput|oninput|onblur|isImeKey|composi/i;
 const PRESSED = /\bon(?:click|submit)\b/;
 // 指で押すもの。押したときの処理がないもの(フォームを送るボタンやリンクなど)も、処理だけで押せるようにしたものも
 const CONTROL = /<button|<a\b|<IconButton|<select|\bbtn\b|aria-disabled|\bonclick\b/;
+// 後から出る文。<p> のほか、同じ行で値を入れた <span> と <div> も。
+// 値だけが次の行にあるものと、{#if} で出す、値のない文は、見落とす
+const LATE_TEXT = /<p\b|<(?:span|div)[^>]*>.*\{[a-z]/;
+// 文字を打つ欄。type は別の行にあることが多いため、チェックボックスとファイルの欄も入る
+const TEXT_FIELD = /<(?:input|textarea)\b/;
 const FOCUS = /focus|outline|tabindex|inert|keydown|disabled|<dialog|popover/i;
 
 export const GROUPS: Record<string, Record<string, Use[]>> = {
@@ -104,7 +109,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       {
         paths: [COMPONENTS, "index.html"],
         lines:
-          /aria-|role=|sr-only|alt=|<(?:button|a|img|input|select|h\d|ul|ol|li|label|nav|main|time|Icon\w*)\b/,
+          /aria-|role=|sr-only|alt=|<(?:button|a|img|input|textarea|select|h\d|ul|ol|li|label|nav|main|time|Icon\w*)\b/,
       },
     ],
     "What is announced": [
@@ -115,7 +120,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       // 押した結果や、押せない間のことを忘れたボタンは、上の語を1つも持たない
       { paths: [COMPONENTS], lines: PRESSED, items: ["M4", "M5"] },
       // 後から出る文も、伝え忘れれば、上の語を持たない
-      { paths: [COMPONENTS], lines: /<p\b/, items: ["4.1.3", "M4"] },
+      { paths: [COMPONENTS], lines: LATE_TEXT, items: ["4.1.3", "M4"] },
       // 知らせを、いつ読み上げに出すかを決める所
       { paths: ["src/lib/ui/{readable,open-dialogs,reread.svelte}.ts"] },
     ],
@@ -133,6 +138,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         lines:
           /label|input|error|required|maxlength|autocomplete|placeholder|describedby|\bon[a-z]+[=}]/i,
       },
+      // 上の一覧にまだない、新しいフォーム
+      { paths: [COMPONENTS], lines: /<(?:input|textarea|form)\b/ },
     ],
     "Colors and contrast": [
       { paths: ["src/lib/theme/**/*.ts"] },
@@ -309,6 +316,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         ],
         lines: BEHAVIOR,
       },
+      // 文字を打つ部品(TYPED_IN)にまだない、新しい欄。下の sync の E4 と H1 も同じ
+      { paths: [COMPONENTS], lines: TEXT_FIELD },
     ],
     "Typing through an IME": [
       { paths: ["src/lib/{ime,autosize}.ts", "src/lib/memos/edit-history.svelte.ts"] },
@@ -557,7 +566,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { paths: ["public/_headers"], items: ["P10"] },
       { auditOnly: LARGE_MEEP, items: ["P4", "P5", "P6"] },
     ],
-    "Part 2: using it with many memos": [
+    "Part 2: using it with many entries": [
       {
         paths: [
           ...STORES,
@@ -866,6 +875,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { paths: ["src/start.ts"], items: ["H3"] },
       { paths: ["src/lib/sync/send-lock.ts"], items: ["H6"] },
       { paths: TYPED_IN, lines: BEHAVIOR, items: ["H1"] },
+      { paths: [COMPONENTS], lines: TEXT_FIELD, items: ["H1"] },
     ],
     "Another tab": [
       {
@@ -943,6 +953,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
         ],
         items: ["E4"],
       },
+      { paths: [COMPONENTS], lines: TEXT_FIELD, items: ["E4"] },
     ],
   },
   tests: {
@@ -1099,7 +1110,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       },
       // 消すボタンの色(btn-error)は、失敗ではない
       { paths: [COMPONENTS], lines: /ErrorLine|WarningIcon|(?<!btn-)error/i },
-      { paths: [COMPONENTS], lines: /<p\b|ShownFor|setTimeout/, items: ["U47", "U48"] },
+      { paths: [COMPONENTS], lines: LATE_TEXT, items: ["U47", "U48"] },
+      { paths: [COMPONENTS], lines: /ShownFor|setTimeout/, items: ["U47", "U48"] },
     ],
     "What an action does": [
       {
@@ -1111,6 +1123,8 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       { paths: ["src/lib/nav/**/*", "src/lib/memos/card/CollapseToggle.svelte"], lines: BEHAVIOR },
     ],
     "Fingers and keyboards of phones": [
+      // 欄に合うキーボードを選び忘れれば、下の属性の名前を1つも持たない
+      { paths: [COMPONENTS], lines: TEXT_FIELD, items: ["U65"] },
       {
         paths: [COMPONENTS, MODULES, "src/app.css", "index.html"],
         lines:
