@@ -868,6 +868,18 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     expect(memos.trashed.map(({ body }) => body)).toEqual(["ほかの端末の内容"]);
   });
 
+  it.each(["ほかの端末の内容", ""])(
+    "変換中に届いて、まだ出していない本文(%j)があれば、ゴミ箱に入れるときは、その本文に戻す(前の本文に戻すと、続きを打ったときに、届いた本文を全ての端末で消すため)",
+    async (arrived) => {
+      const { memos } = await loadThree();
+      memos.startConversion("a");
+      memos.applyOutsideChanges({ saved: [writtenAt("a", 1, arrived)], deleted: [] });
+      memos.updateBody("a", tooLong);
+      memos.moveToTrash("a");
+      expect(memos.trashed.map(({ body }) => body)).toEqual([arrived]);
+    },
+  );
+
   it("完全に削除したら、一覧から外し、もう本文を持たない(端末から消せず、ほかで戻されたら、その後の変更もふつうに出す)", async () => {
     const { memos, helpers } = await loadThree();
     silenceErrors();

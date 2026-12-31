@@ -577,11 +577,12 @@ export const memos = {
   updateBody(id: string, body: string): void {
     const memo = findById(all, id);
     if (!memo) return;
-    // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)
+    // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)。長すぎれば送らないため、戻す本文にする
+    const arrived = deferredBodies.get(id);
     deferredBodies.delete(id);
     if (isTooLong(body)) {
       if (!heldBodies.has(id)) {
-        heldBodies.set(id, memo.body);
+        heldBodies.set(id, arrived ?? memo.body);
         // 空にして離れた印(leftEmpty)が前の画面から残っていれば、外す(保存しない長い本文を、メモごと消さないように)。
         // 打って保存を待っている本文があれば、もう替わっている。画面の本文は残さない(届いてまだ出していない新しい本文を、戻さないように)
         if (!editingFields(id).has("body")) void forgetLeftEmpty(id);
