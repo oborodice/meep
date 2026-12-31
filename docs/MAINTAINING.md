@@ -29,6 +29,8 @@ $ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag com
 
 In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. If updates have merged since you read them, read those too. Then merge it with the [`merge-pr`](../.agents/skills/merge-pr/SKILL.md) skill, which waits until CI passed on the present `main`. That can take in more updates: read those before you tag.
 
+The approval of this pull request covers its merge only: the tag and the release need a word of their own, also when the maintainer asked for the release at the start. The session that talks with the maintainer asks for that word before it merges, so that the merge, the tag and the release follow each other without a pause. It needn't ask when the approval itself gives it too, as the one message for [a severe flaw's fix](#fixing-a-severe-security-flaw) does.
+
 Right after the merge, tag the merged `main` and publish the release: until then, INSTALL.md names a tag that doesn't exist. Neither step can be taken back: the repository's settings keep a pushed release tag from being moved or deleted, and the files of a published release from being changed. So a mistake gets the next version number. A published release's title and notes can still be edited.
 
 The notes list the pull requests merged since the previous release, sorted by [their labels](../.agents/skills/work-issue/records.md) as `.github/release.yml` says:
