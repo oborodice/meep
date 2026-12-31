@@ -23,14 +23,18 @@ vi.mock("../../focus/pointer", { spy: true });
 
 type Entry = { id: string; label: string };
 
-// 120件(STEP の2倍と少し)。番号を名前に入れる
-const many: Entry[] = Array.from({ length: STEP * 2 + 20 }, (_, i) => ({
+// STEP の2倍と少し。番号を名前に入れる
+const many: Entry[] = Array.from({ length: STEP * 2.4 }, (_, i) => ({
   id: `e${i}`,
   label: `項目${i}`,
 }));
-// カードの代わり(カードくらいの高さにし、出した分が画面に収まらないようにする)
+// 1枚分の間隔と、カードの代わりの行の高さ(px)。前に見ていた所から見せるとき、前後に出す STEP / 2 件ずつが、
+// 続きを足し始める1画面分より長くなるように、STEP 件で4画面分にする。足りなければ、すぐに続きも足し、出した件数を確かめられない
+const ROW_GAP = 8;
+const ROW_PITCH = Math.round((DEFAULT_SIZE.height * 4) / STEP);
+const ROW_HEIGHT = ROW_PITCH - ROW_GAP;
 const item = createRawSnippet((entry: () => Entry) => ({
-  render: () => `<p style="height: 60px">${entry().label}</p>`,
+  render: () => `<p style="height: ${ROW_HEIGHT}px">${entry().label}</p>`,
 }));
 
 const items = page.getByRole("listitem");
@@ -202,7 +206,8 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
       const before = firstRow();
       // 上の端まで半画面の所まで戻る
       scrollPageTo(window.innerHeight / 2);
-      const seen = `項目${DEEP - STEP / 2 + 8}`;
+      // 画面に見えているカード(上の端より下にある、初めのもの)
+      const seen = `項目${DEEP - STEP / 2 + Math.ceil(window.innerHeight / 2 / ROW_PITCH)}`;
       const top = topOf(seen);
       expect(top).toBeGreaterThan(0);
       await expect.poll(firstRow).not.toBe(before);
@@ -305,7 +310,7 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
     startScreen();
     history.replaceState({ place: { id: `e${DEEP}`, index: DEEP, top: TOP } }, "");
     const writable = createRawSnippet(() => ({
-      render: () => `<textarea style="height: 60px"></textarea>`,
+      render: () => `<textarea style="height: ${ROW_HEIGHT}px"></textarea>`,
     }));
     await render(IncrementalList<Entry>, { target: main, props: { items: long, item: writable } });
     main.querySelector<HTMLElement>("li textarea")!.focus({ preventScroll: true });
@@ -333,7 +338,8 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
     startScreen();
     history.replaceState({ place: { id: `e${DEEP}`, index: DEEP, top: TOP } }, "");
     const field = createRawSnippet((entry: () => Entry) => ({
-      render: () => `<textarea style="height: 60px" aria-label="${entry().label}"></textarea>`,
+      render: () =>
+        `<textarea style="height: ${ROW_HEIGHT}px" aria-label="${entry().label}"></textarea>`,
     }));
     await render(IncrementalList<Entry>, { items: long, item: field });
     const input = page.getByRole("textbox", { name: `項目${DEEP}`, exact: true });
@@ -352,7 +358,7 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
 
   it("上へ少しずつ戻ると、一番上のものまで続けて出る", async () => {
     await showAt({ id: `e${DEEP}`, index: DEEP, top: TOP });
-    for (const next of [DEEP - 75, DEEP - 125, DEEP - 175, 0]) {
+    for (const next of [DEEP - STEP * 1.5, DEEP - STEP * 2.5, DEEP - STEP * 3.5, 0]) {
       scrollPageTo(window.innerHeight / 2);
       await expect.poll(firstRow).toBe(`項目${next}`);
     }
@@ -382,10 +388,11 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
   });
 
   it("上に足した分がまだ画面に近ければ、続けて足す", async () => {
-    // 1画面分が、1回に足す分(1枚60px)より長い
-    await setViewport({ ...DEFAULT_SIZE, height: STEP * 100 });
+    // 1画面分が、1回に足す分より長い
+    await setViewport({ ...DEFAULT_SIZE, height: ROW_PITCH * STEP * 1.5 });
     await showAt({ id: `e${DEEP}`, index: DEEP, top: TOP });
     await expect.poll(firstRow).toBe(`項目${DEEP - STEP / 2 - STEP * 2}`);
+    expect(topOf(`項目${DEEP}`)).toBeCloseTo(TOP, 0);
   });
 
   it("頭から見せた一覧で、下に足した後に頭へ戻っても、出した分を減らさない", async () => {
@@ -406,8 +413,7 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
 
   it("折りたたんだ下の端が、上の列の裏に隠れるだけでも、頭から見せる", async () => {
     onTestFinished(reserveTop(56));
-    // カードの高さは60px
-    await showAt({ id: `e${DEEP}`, index: DEEP, top: -20 });
+    await showAt({ id: `e${DEEP}`, index: DEEP, top: 40 - ROW_HEIGHT });
     expect(topOf(`項目${DEEP}`)).toBeCloseTo(56, 0);
   });
 
@@ -415,7 +421,7 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
     onTestFinished(reserveTop(56));
     await showAt({ id: `e${DEEP}`, index: DEEP, top: TOP });
     // 上の列の裏に、1枚すっかり隠れる所
-    window.scrollBy(0, topOf(`項目${DEEP}`)! + 60 - 50);
+    window.scrollBy(0, topOf(`項目${DEEP}`)! + ROW_HEIGHT - 50);
     const next = { id: `e${DEEP + 1}`, index: DEEP + 1 };
     await expect.poll(() => history.state.place).toMatchObject(next);
   });
@@ -575,7 +581,7 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
 
   // ほかの端末のオフラインの間のメモ等、前に書いたものは、出しているカードの間に入る
   for (const [name, n] of [
-    ["多く", STEP - 10],
+    ["多く", STEP * 0.8],
     [`${STEP} 件より多く`, STEP * 4],
   ] as const) {
     it(`選んでいる行の上の、出しているカードの間に${name}入っても、その行は動かず、選んだまま`, async () => {
@@ -584,7 +590,7 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
       const { rerender } = await showAt({ id: `e${i}`, index: i, top });
       const row = rowOf(`項目${i}`)!;
       row.focus({ preventScroll: true });
-      await rerender({ items: long.toSpliced(i - 10, 0, ...arrived(n)), arrivals: 1 });
+      await rerender({ items: long.toSpliced(i - STEP / 5, 0, ...arrived(n)), arrivals: 1 });
       expect(document.activeElement).toBe(row);
       expect(row.getBoundingClientRect().top).toBeCloseTo(top, 0);
       expect(count()).toBeLessThanOrEqual(STEP * 2);
@@ -614,16 +620,17 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     const { rerender } = await render(IncrementalList<Entry>, { items: long, item, arrivals: 0 });
     scrollToBottom();
     await expect.poll(count).toBe(STEP * 2);
-    const label = `項目${STEP + 20}`;
+    const i = STEP * 1.4;
+    const label = `項目${i}`;
     scrollPageTo(topOf(label) + window.scrollY - 5);
     const top = topOf(label);
-    await rerender({ items: long.toSpliced(STEP + 22, STEP - 22), arrivals: 1 });
+    await rerender({ items: long.toSpliced(i + 2, STEP * 2 - (i + 2)), arrivals: 1 });
     expect(topOf(label)).toBeCloseTo(top, 0);
   });
 
   it("見ている行の下に多く入っても、間を全部は並べない", async () => {
     const change = await showScrolled(300);
-    await change(list.toSpliced(20, 0, ...arrived(STEP * 6)));
+    await change(list.toSpliced(STEP * 0.4, 0, ...arrived(STEP * 6)));
     expect(count()).toBeLessThanOrEqual(STEP * 2);
   });
 
@@ -702,7 +709,7 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     const change = await showScrolled(0);
     const label = `項目${STEP - 5}`;
     scrollPageTo(topOf(label) + window.scrollY - 5);
-    const gone = STEP - 25;
+    const gone = STEP / 2;
     await change(list.slice(gone));
     expect(rowOf(label)).toBeDefined();
     expect(count()).toBe(STEP);
@@ -726,7 +733,7 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     const change = await showScrolled(0);
     scrollToBottom();
     await expect.poll(count).toBe(STEP * 2);
-    const label = `項目${STEP + 10}`;
+    const label = `項目${STEP * 1.2}`;
     scrollPageTo(topOf(label) + window.scrollY - 5);
     const top = topOf(label);
     await change([...arrived(1), ...list]);

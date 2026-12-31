@@ -14,7 +14,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync).
 ## Part 2: using it with many entries
 
 - **P25** (Meep): The lists are a category, the trash and all the memos.
-- **P26** (Meep): 50 cards come at a time.
+- **P26** (Meep): `STEP` in `IncrementalList.svelte` is how many cards come at a time.
 - **P30** (Meep): The group is a category with 1,000 memos. The daily jobs delete those for good 30 days later.
 
 ## Part 4: staying open
