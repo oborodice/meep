@@ -110,8 +110,15 @@ describe("readDecisions", () => {
     "gh api repos/{owner}/{repo}/pulls/8": '{"body":"why"}',
   });
   const missing = () => {
-    throw new Error("ENOENT");
+    throw Object.assign(new Error("no such file"), { code: "ENOENT" });
   };
+
+  it("書いてあるファイルが読めなければ、書いていないとは言わず、そのわけを投げる", () => {
+    const denied = () => {
+      throw Object.assign(new Error("denied"), { code: "EACCES" });
+    };
+    expect(() => readDecisions(shell, denied)).toThrow("denied");
+  });
 
   it("PR の説明文を返す", () => {
     expect(readDecisions(shell, missing, "8")).toBe("why");

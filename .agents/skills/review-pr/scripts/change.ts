@@ -12,6 +12,7 @@ import {
   isCode,
   isTest,
   type ReadFile,
+  readIfThere,
 } from "../../audit/scripts/code/code-files.ts";
 
 // git diff に渡す2つのコミット: 分かれたところと、変更の最後
@@ -104,19 +105,11 @@ export function fromBranch(shell: Shell, base: string): Change {
 // 変更した人が、レビューの前に理由を書いておくところ。コミットには入らず、作業ツリーごとに分かれる
 export const DECISIONS_FILE = "review-decisions.md";
 
-function readIfThere(readFile: ReadFile, path: string): string {
-  try {
-    return readFile(path);
-  } catch {
-    return "";
-  }
-}
-
 // なぜそう変えたか。PR なら説明文、まだ PR のないブランチなら、変更した人が書いたファイル
 export function readDecisions(shell: Shell, readFile: ReadFile, pr?: string): string {
   const path = shell.read("git", ["rev-parse", "--git-path", DECISIONS_FILE]);
   const decisions =
-    pr === undefined ? readIfThere(readFile, path) : (readPullRequest(shell, pr).body ?? "");
+    (pr === undefined ? readIfThere(readFile, path) : readPullRequest(shell, pr).body) ?? "";
   if (decisions.trim() !== "") return decisions;
   const place = pr === undefined ? path : `the description of #${pr}`;
   throw new Error(`the author wrote down no decisions in ${place}`);
@@ -160,13 +153,9 @@ export function expectedFiles(readFile: ReadFile, paths: string[]): ChangedFile[
     if (isAbsolute(path) || normalize(path) !== path || path.startsWith("..")) {
       throw new Error(`write ${path} as git does, from the repository's root`);
     }
-    try {
-      const lines = readFile(path).split("\n");
-      return { path, lines: lines.filter((line) => !isCommentLine(path, line)) };
-    } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT") return { path };
-      throw error;
-    }
+    const source = readIfThere(readFile, path);
+    if (source === undefined) return { path };
+    return { path, lines: source.split("\n").filter((line) => !isCommentLine(path, line)) };
   });
 }
 

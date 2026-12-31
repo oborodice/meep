@@ -6,7 +6,8 @@ import { failureText } from "./failure.ts";
 // 合わない引数で終わるときの番号
 export const WRONG_ARGS = 2;
 
-type Parsed<O extends ParseArgsOptionsConfig> = ReturnType<
+// readArgs が読めたもの
+export type Parsed<O extends ParseArgsOptionsConfig> = ReturnType<
   typeof parseArgs<{ options: O; allowPositionals: true }>
 >;
 

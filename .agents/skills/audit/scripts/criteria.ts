@@ -1,0 +1,77 @@
+// 基準(.agents/criteria/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
+// 1つの項目が、同じ番号で、いくつかのファイルに分かれていることがある。読む人が一部だけを見ないように、ここで1つにする
+import { join, posix } from "node:path";
+import { type ReadFile, readIfThere } from "./code/code-files.ts";
+import { numbersOf } from "./item-numbers.ts";
+
+const CRITERIA = join(import.meta.dirname, "../../../criteria");
+// 分けてある観点では、どのプロジェクトでも正しい決まりは、criteria/ のすぐ下。ここにあるのは、同じ道具を使うプロジェクトで正しいものと、
+// Meep だけのもの。この順につなぐ
+const PART_FOLDERS = ["stack", "project"];
+
+export interface Section {
+  // 見出しと項目の間の文。項目の言葉の意味や、確かめ方が書いてある
+  intro: string[];
+  // 項目ごとの文。分かれている項目は、2つ目からの部分が、字下げした行で続く
+  items: string[];
+}
+
+export interface Criteria {
+  // 初めの見出しまでの文。項目の言葉(「every state」「the limits」等)の意味が書いてある
+  opening: string[];
+  // 見出しごとの中身。項目のない見出し(題と、小見出しをまとめるもの)は入らない
+  sections: Map<string, Section>;
+}
+
+// 1つのファイルの中身
+function parseCriteria(text: string): Criteria {
+  const linesOf = (part: string) => part.split("\n").filter((line) => line !== "");
+  const sections = new Map<string, Section>();
+  for (const part of text.split(/^#+ /m).slice(1)) {
+    const [heading, ...lines] = linesOf(part);
+    const isItem = (line: string) => line.startsWith("- ");
+    const items = lines.filter(isItem);
+    if (items.length === 0) continue;
+    if (sections.has(heading)) throw new Error(`two headings "${heading}" in one file`);
+    sections.set(heading, { intro: lines.filter((line) => !isItem(line)), items });
+  }
+  return { opening: linesOf(text.split(/^## /m)[0]).slice(1), sections };
+}
+
+// criteria/ の下のフォルダから始まるリンクを、criteria/ から始まるものにする
+const linksFrom = (folder: string, text: string): string =>
+  text.replace(
+    /\]\((?!#|\w+:)([^)]+)\)/g,
+    (_, target: string) => `](${posix.normalize(`${folder}/${target}`)})`,
+  );
+
+const sameNumbers = (a: string, b: string): boolean =>
+  numbersOf(a).join(", ") === numbersOf(b).join(", ");
+
+function joinSections(whole: Section, part: Section): Section {
+  const items = [...whole.items];
+  for (const item of part.items) {
+    const at = items.findIndex((other) => sameNumbers(other, item));
+    if (at === -1) items.push(item);
+    else items[at] += `\n${item.replace(/^- \*\*.*?\*\*:? */, "  - ")}`;
+  }
+  return { intro: [...whole.intro, ...part.intro], items };
+}
+
+export function readCriteria(viewpoint: string, readFile: ReadFile): Criteria {
+  // 分けたファイルの道のり(stack/…)を渡して、一部だけを読まないように、名前だけを受け取る
+  if (!/^[a-z]+$/.test(viewpoint)) throw new Error(`not the name of a viewpoint: ${viewpoint}`);
+  const file = `${viewpoint}.md`;
+  const { opening, sections } = parseCriteria(readFile(join(CRITERIA, file)));
+  for (const folder of PART_FOLDERS) {
+    const text = readIfThere(readFile, join(CRITERIA, folder, file));
+    if (text === undefined) continue;
+    const part = parseCriteria(linksFrom(folder, text));
+    opening.push(...part.opening);
+    for (const [heading, section] of part.sections) {
+      const whole = sections.get(heading);
+      sections.set(heading, whole ? joinSections(whole, section) : section);
+    }
+  }
+  return { opening, sections };
+}

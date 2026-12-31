@@ -18,6 +18,8 @@ const DIFF = `${WHOLE_DIFF} --no-renames`;
 const TREE = "git ls-tree -r --full-tree --name-only -z";
 const CRITERIA =
   "# Security\n\nWhat the words mean.\n\n## GitHub\n\nLook.\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b";
+// 分けてあるほうのファイル。同じ番号の部分は、項目の数を増やさない
+const PART = "# Meep\n\n## GitHub\n\n- **M10**: ours\n\n## Signing in\n\n- **M1**: c";
 const PATCH = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-  old\n+  new";
 const LARGE = MAX_DIFF_FOR_ONE + 1;
 
@@ -68,7 +70,12 @@ function run(args: string[], situation: Situation = {}) {
   const readFile = (path: string) => {
     if (path.startsWith("/git/")) return `read from ${path}`;
     // ほかの観点は、本物を読む: 見出しが足りないと、選ぶところで投げる
-    return path.endsWith("/criteria/security.md") ? CRITERIA : readFileSync(path, "utf8");
+    if (path.endsWith("/criteria/security.md")) return CRITERIA;
+    if (path.endsWith("/project/security.md")) return PART;
+    if (path.endsWith("/stack/security.md")) {
+      throw Object.assign(new Error("no such file"), { code: "ENOENT" });
+    }
+    return readFileSync(path, "utf8");
   };
   const code = main(args, shell, readFile, "/work");
   const printed = vi.mocked(console.log).mock.calls.join("\n");
@@ -92,13 +99,14 @@ Diff: git diff fff bbb
 Lists of docs/REVIEWING.md: Tests, Code, Docs and wording
 Items of the criteria: 2
 
-=== security: .agents/criteria/security.md, from whose folder the links start
+=== security: .agents/criteria/**/security.md, with links that start from .agents/criteria/
 What the words mean.
 
 === security, "GitHub", for .github/dependabot.yml
 Look.
 - **M9**: No workflow runs a stranger's code.
-- **M10**: b`,
+- **M10**: b
+  - ours`,
     );
   });
 
@@ -320,14 +328,13 @@ describe("--files", () => {
 
   it("ファイルがいくつあっても全部を見て、まだないものは名前を出す", () => {
     const { printed } = files(
-      { "src/lib/a.ts": "" },
+      { "src/lib/a.ts": "", "worker/b.ts": "" },
       "src/lib/a.ts",
       "worker/b.ts",
       "sw/c.test.ts",
+      "sw/d.ts",
     );
-    expect(printed).toMatch(
-      /^Not there yet, so any line could come: worker\/b\.ts, sw\/c\.test\.ts\n/,
-    );
+    expect(printed).toMatch(/^Not there yet, so any line could come: sw\/c\.test\.ts, sw\/d\.ts\n/);
     expect(printed).toContain('=== architecture, "The Worker", for worker/b.ts\n');
     expect(printed).toContain('=== tests, "Passing for the wrong reason", for sw/c.test.ts\n');
   });
@@ -350,8 +357,37 @@ describe("--files", () => {
   });
 });
 
+describe("--viewpoint", () => {
+  it("その観点の項目を全部、分かれている部分も1つにまとめて出す。git にも GitHub にも聞かない", () => {
+    const { code, ran, printed } = run(["--viewpoint", "security"]);
+    expect({ code, ran }).toEqual({ code: 0, ran: [] });
+    expect(printed).toBe(
+      `Items of the criteria: 3
+
+=== security: .agents/criteria/**/security.md, with links that start from .agents/criteria/
+What the words mean.
+
+=== security, "GitHub"
+Look.
+- **M9**: No workflow runs a stranger's code.
+- **M10**: b
+  - ours
+
+=== security, "Signing in"
+- **M1**: c`,
+    );
+  });
+
+  it("ない観点なら、理由を出して 1 で終わる", () => {
+    expect(run(["--viewpoint", "nothing"])).toMatchObject({ code: 1, printed: "" });
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("nothing.md"));
+  });
+});
+
 it.each([
   [["--files"]],
+  [["--viewpoint", "security", "--briefs"]],
+  [["--viewpoint", "security", "7"]],
   [["--files", "a.ts", "--base", "main"]],
   [["--files", "a.ts", "--briefs"]],
   [[]],

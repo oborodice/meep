@@ -1,7 +1,8 @@
 // 変わったファイルから、当てる一覧(docs/REVIEWING.md)と基準(.agents/criteria/)の項目を選び、何人のエージェントに分けるかを決める。
 // エージェントに選ばせると、読み飛ばしたり、まとめたりできてしまうため、ここで決める
 import { matchesGlob } from "node:path";
-import { isTest } from "../../audit/scripts/code/code-files.ts";
+import { isTest, type ReadFile } from "../../audit/scripts/code/code-files.ts";
+import { readCriteria, type Section } from "../../audit/scripts/criteria.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import type { ChangedFile } from "./change.ts";
 import { GROUPS, type Trigger } from "./groups.ts";
@@ -22,13 +23,6 @@ const fires = ({ paths, lines, inTests = false }: Trigger, file: ChangedFile): b
   paths.some((glob) => matchesGlob(file.path, glob)) &&
   (!lines || !file.lines || file.lines.some((line) => lines.test(line)));
 
-interface Section {
-  // 見出しと項目の間の文。項目の言葉の意味や、確かめ方が書いてある
-  intro: string[];
-  // 項目の行
-  items: string[];
-}
-
 export interface Group {
   viewpoint: string;
   heading: string;
@@ -37,39 +31,15 @@ export interface Group {
   section: Section;
 }
 
-// 基準の、見出しごとの中身。項目のない見出し(題と、小見出しをまとめるもの)は入らない
-export function sectionsOf(criteria: string): Map<string, Section> {
-  const sections = new Map<string, Section>();
-  for (const part of criteria.split(/^#+ /m).slice(1)) {
-    const [heading, ...lines] = part.split("\n").filter((line) => line !== "");
-    const isItem = (line: string) => line.startsWith("- ");
-    const items = lines.filter(isItem);
-    if (items.length === 0) continue;
-    if (sections.has(heading)) throw new Error(`two headings "${heading}" in one file`);
-    sections.set(heading, { intro: lines.filter((line) => !isItem(line)), items });
-  }
-  return sections;
-}
-
-// 初めの見出しまでの文。項目の言葉(「every state」「the limits」等)の意味が書いてある
-export const openingOf = (criteria: string): string[] =>
-  criteria
-    .split(/^## /m)[0]
-    .split("\n")
-    .slice(1)
-    .filter((line) => line !== "");
-
-export function groupsFor(
-  files: ChangedFile[],
-  readCriteria: (viewpoint: string) => string,
-): Group[] {
+export function groupsFor(files: ChangedFile[], readFile: ReadFile): Group[] {
   return Object.entries(GROUPS).flatMap(([viewpoint, headings]) =>
     Object.entries(headings).flatMap(([heading, uses]) => {
       const triggers = uses.filter((use) => "paths" in use);
       const fired = triggers.filter((trigger) => files.some((file) => fires(trigger, file)));
       if (fired.length === 0) return [];
-      const section = sectionsOf(readCriteria(viewpoint)).get(heading);
-      if (!section) throw new Error(`${viewpoint}.md has no items under "${heading}"`);
+      const section = readCriteria(viewpoint, readFile).sections.get(heading);
+      if (!section)
+        throw new Error(`the criteria of ${viewpoint} have no items under "${heading}"`);
       const wanted = new Set(
         fired.flatMap(({ items }) => items ?? section.items.flatMap(numbersOf)),
       );

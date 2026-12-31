@@ -6,6 +6,16 @@ import type { Shell } from "../../../../../scripts/shell.ts";
 export type ReadFile = (path: string) => string;
 export const readSource: ReadFile = (path) => readFileSync(path, "utf8");
 
+// ファイルがなければ undefined
+export function readIfThere(readFile: ReadFile, path: string): string | undefined {
+  try {
+    return readFile(path);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
 // コードのファイルか。型だけのもの(.d.ts)は入らない
 export const isCode = (path: string): boolean => /(?<!\.d)\.ts$|\.svelte$/.test(path);
 
