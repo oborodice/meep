@@ -260,10 +260,10 @@ it("頼んだ失敗が起きなければ、うまくいったと取り違えな�
   const attempt: typeof shell.attempt = (...args) => {
     const run = shell.attempt(...args);
     if (++runs !== 2) return run;
-    return { ...run, succeeded: false, output: `${run.output}Nothing went wrong: a\n` };
+    return { ...run, succeeded: false, output: `${run.output}Nothing was made to go wrong: a\n` };
   };
   expect(main([folder, "deploy"], { ...shell, attempt })).toBe(0);
-  expect(printed()).toContain("made to fail: it didn't happen: Nothing went wrong: a");
+  expect(printed()).toContain("made to fail: it didn't happen: Nothing was made to go wrong: a");
 });
 
 it("更新では、上げる先の版も渡す", () => {

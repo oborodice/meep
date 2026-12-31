@@ -220,6 +220,8 @@ it.each([
     return 0;
   });
   expect(main([folder, "deploy", flag, "cf deploy"], fakeShell([]), run)).toBe(status);
+  const told = vi.mocked(console.error).mock.calls.flat().join("\n");
+  expect(/^Nothing was made to go wrong: .*: cf deploy$/m.test(told)).toBe(status === 1);
 });
 
 it("前の回の記録を、今回のものと取り違えない", () => {

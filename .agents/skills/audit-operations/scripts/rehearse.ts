@@ -148,7 +148,9 @@ function rehearse(shell: Shell, folder: string, command: string[], flags: Flags,
   // 起こすはずのことが起きていないのに、うまくいったと取り違えないように
   const asked = failing(flags);
   if (asked && !readFileSync(commandsFile(folder), "utf8").includes(MADE_TO)) {
-    throw new Error(`Nothing went wrong: no such command ran: ${asked}`);
+    throw new Error(
+      `Nothing was made to go wrong: no such command ran, or it already failed by itself: ${asked}`,
+    );
   }
 }
 
