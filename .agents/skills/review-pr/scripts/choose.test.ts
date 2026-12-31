@@ -176,8 +176,8 @@ describe("groupsFor", () => {
     const script = changed("scripts/deploy.ts", "");
     const server = changed("worker/seq.ts", "");
     const heading = "The Worker and the scripts";
-    expect(numbers(heading, script)).toEqual(["C75", "C76"]);
-    expect(numbers(heading, script, server)).toEqual(["C73", "C74", "C75", "C76"]);
+    expect(numbers(heading, script)).toEqual(["C76", "C75"]);
+    expect(numbers(heading, script, server)).toEqual(["C73", "C76", "C74", "C75"]);
     const both = groups(script, server).find((group) => group.heading === heading);
     expect(both?.because).toEqual([script.path, server.path]);
   });
