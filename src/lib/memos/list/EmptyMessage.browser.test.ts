@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { contrastWithBackground } from "../../test/color";
-import { isOneLine } from "../../test/one-line";
+import { contrastWithBackground } from "../../../test/color";
+import { isOneLine } from "../../../test/one-line";
 import EmptyMessage from "./EmptyMessage.svelte";
 
 const TEXT = "このカテゴリにメモはありません。上の欄から追加すると、ここに入ります。";

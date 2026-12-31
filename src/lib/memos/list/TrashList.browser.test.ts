@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { memo } from "#shared/test/memo";
-import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
 import { STEP } from "./IncrementalList.svelte";
 import TrashList from "./TrashList.svelte";
 
 // メモの状態は、値を変えると画面に伝わる置き換えにする。vi.mock はファイルの頭に移されて先に動くため、中で読み込む
-vi.mock("./memos.svelte", async () => ({
-  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+vi.mock("../memos.svelte", async () => ({
+  memos: (await import("../../../test/fake-memos.svelte")).fakeMemos,
 }));
 
 const cards = page.getByRole("textbox", { name: "メモ" });

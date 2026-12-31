@@ -95,7 +95,7 @@ What has to hold stands in the criteria. An item that names a time is judged by 
   - For P3, compare `offline` with `again`: a difference beyond the spread means that something waits for a request to fail. For P4, hold the API's answers as in [A slow connection](trying-out.md#a-slow-connection).
   - For P5, take `free` and `longest stop`; for P7, `shift`. For P8, list the requests in order with what each waits for.
   - For P10, read `public/_headers`, and look at the headers that the built app sends. For P12, build twice with a small change between, and compare the file names that the Service Worker lists.
-- **Part 2**: read `src/lib/memos/memos.svelte.ts`, `src/lib/by-id.ts`, `src/lib/memos/IncrementalList.svelte` and the card's components. Run `use.ts`.
+- **Part 2**: read `src/lib/memos/memos.svelte.ts`, `src/lib/by-id.ts`, `src/lib/memos/list/IncrementalList.svelte` and the card's components. Run `use.ts`.
   - For P36, count them after 200 cards, and measure one event.
   - For P23 and P35, `layouts` shows how often the page is laid out, and [a profile](trying-out.md#where-the-time-goes) how much that takes. For P28, take `receive a change`.
   - For P29, try old memos too, as in [Many changes at once](trying-out.md#many-changes-at-once). For P32, try 1,000 and 10,000, and compare the times.

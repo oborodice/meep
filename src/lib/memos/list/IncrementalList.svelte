@@ -5,10 +5,10 @@
 
 <script lang="ts" generics="T extends { id: string }">
   import { onMount, tick, untrack, type Snippet } from "svelte";
-  import { contentStart, focusFirst } from "../focus/lost-focus";
-  import { reservedTop } from "../focus/scroll-padding";
-  import { keepPlace, placeToRestore, type Place } from "../nav/kept-place";
-  import { observeNear } from "../near";
+  import { contentStart, focusFirst } from "../../focus/lost-focus";
+  import { reservedTop } from "../../focus/scroll-padding";
+  import { keepPlace, placeToRestore, type Place } from "../../nav/kept-place";
+  import { observeNear } from "../../near";
   import { rowInUse, topInView, topRow } from "./rows-in-view";
 
   // 長い一覧を、少しずつ描画する(一度に全部カードにすると、件数が多いときに開くのが重くなるため。600枚で数秒かかった)。
