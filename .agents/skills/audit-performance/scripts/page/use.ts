@@ -4,7 +4,7 @@ import { realShell, type Shell } from "../../../../../scripts/shell.ts";
 import * as app from "../../../audit/scripts/app/app.ts";
 import { FEW, MANY, memoId } from "../large-data.ts";
 import { scrollTo, withApp, type Opened } from "./open-app.ts";
-import { costOf, type Cost } from "./page-cost.ts";
+import { costOf, untilQuiet, type Cost } from "./page-cost.ts";
 import { runOnPort } from "../run-on-port.ts";
 import { median, spread, table } from "../table.ts";
 
@@ -17,6 +17,8 @@ Opening a screen the first time, measured once, and again are separate lines.
 It deletes this checkout's local data (.cloudflare/state) first. Takes two to five minutes.`;
 
 const RUNS = 3;
+// 「カードが多い」とみなす枚数(.agents/criteria/project/performance.md)。少ない方のメモ(FEW)も、この数だけある
+const MANY_CARDS = 200;
 // 向きを変えたスマホの画面
 const TALL = { width: 390, height: 844 };
 const WIDE = { width: 844, height: 390 };
@@ -83,12 +85,18 @@ const screens: Actions = async (tab, measure) => {
     await measure(`back to all the memos, ${time}`, () => app.goTo(tab, "全てのメモ"));
   }
   // どの回も、まだ出していないカードを作るため、初めの1回も測る
-  for (let n = 0; n < RUNS; n++) await measure("scroll to 50 more", () => scrollTo(tab, "bottom"));
+  for (let n = 0; n < RUNS; n++)
+    await measure("scroll to the next cards", () => scrollTo(tab, "bottom"));
+  // カードをたくさん出した画面にする(測らない)
+  while ((await app.cards(tab).count()) < MANY_CARDS) {
+    await scrollTo(tab, "bottom");
+    await untilQuiet(tab);
+  }
   await scrollTo(tab, "top");
   await app.cards(tab).nth(SHORT_MEMO).focus();
-  await repeat(measure, "type, with 200 cards shown", () => tab.keyboard.press("a"));
+  await repeat(measure, `type, with ${MANY_CARDS} cards shown`, () => tab.keyboard.press("a"));
   for (const viewport of [TALL, WIDE]) {
-    await measure("turn the phone, with 200 shown", () => tab.setViewportSize(viewport));
+    await measure(`turn the phone, with ${MANY_CARDS} shown`, () => tab.setViewportSize(viewport));
   }
 };
 

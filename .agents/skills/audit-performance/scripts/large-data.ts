@@ -4,7 +4,7 @@ import { DAY_MS, MINUTE_MS } from "#shared/time";
 import { pick, randomFrom } from "../../audit/scripts/random.ts";
 
 // 数年使った Meep(audit-operations/SKILL.md の「A large Meep」と同じ)のメモの数と、比べる相手の、使い始めた Meep のメモの数。
-// 少ない方も、一度に出す数(IncrementalList.svelte の STEP)の4倍にして、続きを3回出す動きを測れるようにする
+// 少ない方も、続きを何度か出す動きと、カードを200枚(「Many cards」)出した画面を測れる数にする
 export const MANY = 10_000;
 export const FEW = 200;
 
