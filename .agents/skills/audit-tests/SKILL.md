@@ -12,7 +12,7 @@ You look for mistakes that someone could make tomorrow and that every test and c
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/tests.md](../../criteria/tests.md): the items
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint tests` prints from [criteria/tests.md](../../criteria/tests.md), [stack/tests.md](../../criteria/stack/tests.md) and [project/tests.md](../../criteria/project/tests.md)
 - [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md: the project's rules
 
 ## What counts as a finding
@@ -147,5 +147,5 @@ Nothing here needs a real phone. List under "For a person" the differences of T2
 
 ## The references
 
-- [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md, are the main ones. The criteria apply them to the whole repository, and don't repeat them. The promises that a break mustn't get past come from the [hard rules](../../../AGENTS.md#hard-rules), [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), [UI.md](../../../docs/UI.md) and the comments in the code.
+- [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md, are the main ones. The criteria apply them to the whole repository. The promises that a break mustn't get past come from the [hard rules](../../../AGENTS.md#hard-rules), [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md), [UI.md](../../../docs/UI.md) and the comments in the code.
 - The numbers are the criteria's own. [left-out.md](left-out.md) says what was left out, and why.
