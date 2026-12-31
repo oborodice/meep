@@ -119,7 +119,7 @@ The first row that fits counts:
 
 ## 6. Open the issues
 
-Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) asks, with its label; that section also says when small findings share one. Proposals to take code out are those of C77 in `audit-refactoring`. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it.
+Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../work-issue/records.md) asks, with its label; that page also says when small findings share one. Proposals to take code out (those of C77 in `audit-refactoring`) share one too, as a list that asks the maintainer about each. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it.
 
 ## 7. Write the record
 

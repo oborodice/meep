@@ -58,7 +58,8 @@ Where these `gh pr` commands fail because GraphQL is refused, take the two forms
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
 - If the list Code was yours, weigh "Worth" again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
-- When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues): is its sentence wide enough, and is a place missing? Without one, search yourself.
+- If the list "Docs and wording" was yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../work-issue/records.md), and the commits too when you got a number: with `--base`, work-issue may still have to sort them.
+- When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../work-issue/records.md): is its sentence wide enough, and is a place missing? Without one, search yourself.
 
 ## 4. Report
 

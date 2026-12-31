@@ -18,7 +18,7 @@ Before adding to a file, class or function that exists, or a file to a folder, t
 - A new concern gets a file of its own, also when the existing file holds several already. Lines there that belong to it, but were too few to be a concern so far, move along. A new thing that a function would do gets a function of its own.
 - When the existing file is the only place for something, such as an entry point, it gains just the access, and the rest goes in the new file.
 - A new file goes with its group, where that is now, also when that group should have a subfolder. When it is the one that makes a subfolder worth it, the subfolder is made for it, and the group's other files move along in a commit of their own.
-- Any other split is a refactoring, with a [pull request of its own](CONTRIBUTING.md#commits-pull-requests-and-issues) or an issue.
+- Any other split is a refactoring, with a [pull request of its own](../.agents/skills/work-issue/records.md) or an issue.
 
 ## Language
 
@@ -27,7 +27,7 @@ Before adding to a file, class or function that exists, or a file to a folder, t
 
 ## Comments
 
-What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues).
+What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in its [template](../.github/pull_request_template.md).
 
 - Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline. A choice about the product needs neither.
 - Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).

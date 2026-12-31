@@ -1,6 +1,6 @@
 # Reviewing a change
 
-Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, and the lists below. The [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill has it checked by an agent that didn't write the change, and adds the items of the [criteria](#where-text-goes) that fit the changed files.
+Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, the lists below and, for an agent, the rules for [commits and pull requests](../.agents/skills/work-issue/records.md). The [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill has it checked by an agent that didn't write the change, and adds the items of the [criteria](#where-text-goes) that fit the changed files.
 
 ## Tests
 
@@ -91,7 +91,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
 - README: what Meep is, the entry for people who use it and self-host it.
 - `docs/`: the project rules and criteria a developer needs. A line belongs there only when a change somewhere else in the code would need it and couldn't find it in the code it touches.
   - Choose the document by who needs the line, and when:
-    - CONTRIBUTING.md: what every contributor needs (setup, the local servers and data, commits, pull requests and issues).
+    - CONTRIBUTING.md: what every contributor needs (setup, the local servers and data, the checks, pull requests).
     - CODE.md, UI.md, TESTING.md, ARCHITECTURE.md or DEPENDENCIES.md: what a kind of change needs while it is written.
     - REVIEWING.md: what is checked once the change is done, and how code is cut and named, where CODE.md sends its reader.
   - What holds at one place (one module, one constant, one component, one test helper) goes in a comment there.
@@ -106,21 +106,21 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
     - `project/<viewpoint>.md`, with Meep's: the rest, such as what asks to keep to a choice of Meep's that `docs/` states.
   - An item with parts of several kinds stands in each file with its own part, under the same number and heading. A link to `docs/` that only gives a source or says what a word means, the name of a skill, a path that the tools' templates use, and a single word of a tool among examples make no part.
   - How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit. What to try stays beside an item that is easier to follow with it.
-- The work-issue skill: only how the agent's work proceeds. Instead of stating rules, it points at `docs/` and has the script pick the items of the criteria. What only its agent does, such as locking its worktree, goes at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
+- The work-issue skill: how the agent's work proceeds and, in [`records.md`](../.agents/skills/work-issue/records.md), the rules for commits, pull requests and issues. Instead of stating other rules, it points at `docs/` and has the script pick the items of the criteria. What only its agent does, such as locking its worktree, goes at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
 - The review-pr skill: how a review goes and, in `scripts/groups.ts`, which items of the criteria fit which files, for whoever writes a change too. It states no rule for the change itself.
 - The audit skills: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
   - `audit/common.md`: what every specialist needs, and review-pr with them.
   - `audit/running-the-app.md` and its scripts: how to run and drive the app.
   - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.
 - Code comments: the reason or deliberate choice that holds only at that place, which names and types can't give. They stand on their own: point only at files in the repository.
-- The records of the work (commit messages, pull request bodies, issues and their comments): as [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues) describes.
+- The records of the work (commit messages, pull request bodies, issues and their comments): for an agent, as [Commits, pull requests and issues](../.agents/skills/work-issue/records.md) describes.
 
 ## Smoke-testing how agents work
 
 A pull request needs a smoke test when it mainly changes how agents work:
 
 - the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill or its scripts, the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill or its scripts, an [`audit`](../.agents/skills/audit/SKILL.md) skill or its scripts, the [criteria](#where-text-goes) when more changes than a new or reworded item, or AGENTS.md
-- a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks, review, commit or write an issue
+- a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks or review
 
 Other changes to `docs/` need none: what the app does, a fact about the code, or a rule or step for only one part of the app or one kind of code, such as touch sizes or redrawing the icons. A pull request that changes only the repository's `scripts/` needs none either: those scripts have tests of their own, and the steps that call them stay the same.
 
@@ -143,7 +143,7 @@ In each:
 
 The reviews above keep each change to the rules, and still miss things. The [`audit`](../.agents/skills/audit/SKILL.md) skill looks for those in the whole codebase. Apart from the dry run of a [smoke test](#smoke-testing-how-agents-work), only a person starts it: from time to time, without a fixed schedule, and above all after a release with large changes.
 
-Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So all three share the same rules, and a rule that only some of them have is a defect. It stands once: in `docs/` when a developer needs it, else in the [criteria](#where-text-goes). Whoever writes or reviews a change reads the items that [`groups.ts`](../.agents/skills/review-pr/scripts/groups.ts) picks for its files, and an audit goes through all of them. `groups.ts` leaves an item to the audits only with the reason beside it: a change can't show it, or a list or rule that it names asks the same of every change.
+Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So all three share the same rules, and a rule that only some of them have is a defect. It stands once: in `docs/` when a developer needs it, else in the [criteria](#where-text-goes); only the rules for commits, pull requests and issues are in [`records.md`](../.agents/skills/work-issue/records.md), and audits leave them out. Whoever writes or reviews a change reads the items that [`groups.ts`](../.agents/skills/review-pr/scripts/groups.ts) picks for its files, and an audit goes through all of them. `groups.ts` leaves an item to the audits only with the reason beside it: a change can't show it, or a list or rule that it names asks the same of every change.
 
 Whatever the lists above and the rules in `docs/` ask of a change, the criteria of a viewpoint ask of the code and text that stand. A new rule in `docs/` gets its item, or a place in one, in the same pull request. A viewpoint's `left-out.md` may leave a rule out for one of these reasons only:
 
