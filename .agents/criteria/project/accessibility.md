@@ -24,6 +24,7 @@
 
 Signing in, the composer, a card, a category's name, the theme, the file picker.
 
+- **3.3.2** (Meep): The passphrase, a memo's text and a category's name need no visible label besides the placeholder that some have: their place says what they are.
 - **3.3.1, 3.3.3** (Meep): Try a wrong passphrase, an empty one, a memo that is too long, a file that isn't an image, one image too many, and a category's name that is empty or too long.
 - **3.2.2** (Meep): Try choosing a theme with the arrow keys, and leaving a half-typed category name.
 
