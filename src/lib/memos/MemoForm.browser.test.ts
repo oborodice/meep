@@ -69,7 +69,7 @@ function expectNotAnnounced(before: Element | null) {
   const now = added.query();
   expect(now === null || now === before).toBe(true);
 }
-// 付けられなかった画像の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
+// 付けられなかった画像と、上限の枚数の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
 const imageErrors = page.getByRole("alert").filter({ has: page.getByRole("list") });
 
 // 縮める処理を、ファイルの名前の縮めた画像をすぐ返すものに差し替える(本物の縮める時間を待たずに済むように)

@@ -15,6 +15,10 @@ type Attachment = { readonly id: string; readonly image: ResizedImage; readonly 
 // 縮め終えた画像の、溜めずにすぐ付ける付け方(カード)。付け終えたら、付けられた枚数で解決する(縮めている間に、ほかで画像が付いて、上限を超えることも、端末に書けないこともあるため)
 type Attach = (images: AttachedImage[]) => Promise<number>;
 
+// 上限の枚数の知らせ。添付した枚数や、今は添付できないことには触れない(縮めている途中の画像で上限に達しているときも、
+// 出している間に画像を外したときも、正しいままにするため)
+const LIMIT_MESSAGE = `画像は1つのメモに${MAX_IMAGES}枚が上限です。`;
+
 // 添付している途中(縮めて、カードなら端末に書き終えるまで)の画像があるか(このタブの、書く欄とカードの全て)
 let resizingCalls = $state(0);
 export function isResizing(): boolean {
@@ -40,7 +44,7 @@ export class Attachments {
   #unfinished = $state(0);
   // 添付を始めてから(途中に足した分も合わせて)付けられた枚数。すぐ付けるときは、縮めた枚数ではなく、メモに付いた枚数。取り出した・外した後も、添付していないときに次に選ぶまで残す(外したことは、別に伝える。MemoForm.svelte・UndoRemoveImages.svelte)
   #added = $state(0);
-  // 付けられなかった画像の知らせ(添付していないときに次に選ぶか、空にするまで出す)
+  // 付けられなかった画像と、上限の枚数の知らせ(添付していないときに次に選ぶか、空にするまで出す)
   #errors = $state<string[]>([]);
   // 縮めた画像の元のファイルの名前(付けた後に、端末に保存できなかったと伝えるときに使う)。
   // 大きい画像で引く(溜めた画像は $state が包んだ別の物になり、その物では引けないため)
@@ -165,9 +169,13 @@ export class Attachments {
   // 取り出した後に分かった分(縮めている間に、ほかの端末で画像が付いた等)は、メモに付けた側が呼ぶ
   leftOut(count: number): void {
     if (count <= 0) return;
-    this.#tell(
-      `画像は1つのメモに${MAX_IMAGES}枚が上限です。超えた${count}枚は添付できませんでした。`,
-    );
+    this.#tell(`${LIMIT_MESSAGE}超えた${count}枚は添付できませんでした。`);
+  }
+
+  // 上限に達していて選べないことを伝える(押せない見た目の「画像を添付」を押したとき)。上限の知らせがもう出ていれば、重ねない
+  noRoom(): void {
+    if (this.#errors.some((message) => message.startsWith(LIMIT_MESSAGE))) return;
+    this.#tell(LIMIT_MESSAGE);
   }
 
   // 取り出した画像を付けるメモが、縮めている間に、ゴミ箱に入れられた(trashed)・消されたことを伝える(続けて来た画像があっても、1度だけ)
@@ -223,7 +231,7 @@ export class Attachments {
     return this.#last;
   }
 
-  // 付けられなかったことを知らせる
+  // 付けられなかったこと・上限の枚数を知らせる
   #tell(message: string): void {
     if (this.#tellElsewhere) this.#tellElsewhere(message);
     else this.#errors.push(message);

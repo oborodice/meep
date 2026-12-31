@@ -122,7 +122,7 @@
     // 出た「元に戻す」から Esc で離れたときに選ぶ、隣のカード
     if (textarea) rememberNeighbor(textarea);
     const trashed = memos.trashEmptied(memoId);
-    // 付けられなかった知らせは、今カードに出したばかりで、カードごと消えるため、消えた後にも残る所に出す
+    // 画像の知らせ(付けられなかった・上限の枚数)は、今カードに出したばかりで、カードごと消えるため、消えた後にも残る所に出す
     if (late) {
       const name = memoName(findById(memos.trashed, memoId) ?? { body: "", images: [] });
       attachments.moveErrors(tellNotAttached(memoId, name));
@@ -260,7 +260,7 @@
       waiting={attachments.items.length + attachments.waiting + memos.hiddenImageCount(memo.id)}
       onremove={focus.selected ? removeImage : undefined}
     />
-    <!-- 付けられなかった知らせと、添付していることの読み上げは、選択が外れても出したままにする(結果が分かるように) -->
+    <!-- 画像の知らせ(付けられなかった・上限の枚数)と、添付していることの読み上げは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
     <ResizeStatus {attachments} />
     <!-- 画像を付けるボタン(と、その右に取り消し・やり直し・完了)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。

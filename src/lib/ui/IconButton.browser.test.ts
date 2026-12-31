@@ -312,6 +312,20 @@ it("inactive の間は、押せないと伝え、押しても何もしない。�
   expect(onclick).toHaveBeenCalledOnce();
 });
 
+it("押せない理由を伝える処理(oninactiveclick)は、inactive の間だけ、押したときの処理の代わりに呼ぶ", async () => {
+  const onclick = vi.fn();
+  const oninactiveclick = vi.fn();
+  const { rerender } = await show({ onclick, oninactiveclick, inactive: true });
+  await button.click({ force: true });
+  expect(oninactiveclick).toHaveBeenCalledOnce();
+  expect(onclick).not.toHaveBeenCalled();
+
+  await rerender({ inactive: false });
+  await button.click();
+  expect(onclick).toHaveBeenCalledOnce();
+  expect(oninactiveclick).toHaveBeenCalledOnce();
+});
+
 it.each([
   ["ghost", "sm"],
   ["ghost", "md"],

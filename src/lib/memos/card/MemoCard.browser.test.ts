@@ -130,7 +130,7 @@ const ELEVEN_LINES = lines(11);
 
 const input = page.getByRole("textbox", { name: "メモ" });
 const deleteButton = page.getByRole("button", { name: /^「.*」を削除$/ });
-// 付けられなかった画像の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
+// 付けられなかった画像と、上限の枚数の知らせ(長すぎるときの知らせの囲みも、いつも置いてあるため、中の並びで見分ける)
 const imageErrors = page.getByRole("alert").filter({ has: page.getByRole("list") });
 
 function textarea(): HTMLTextAreaElement {

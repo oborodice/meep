@@ -3,7 +3,7 @@
   import LiveRegion from "../../ui/LiveRegion.svelte";
   import { rereadWhenReadable } from "../../ui/reread.svelte";
 
-  // 付けられなかった画像の知らせ(読めない・大きすぎる・上限の枚数。Attachments の errors)。書く欄とカードで使う
+  // 付けられなかった画像と、上限の枚数の知らせ(Attachments の errors)。書く欄とカードで使う
   let { errors }: { errors: readonly string[] } = $props();
 
   let region = $state<HTMLElement>();

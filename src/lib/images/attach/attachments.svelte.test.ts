@@ -340,6 +340,28 @@ describe(`上限(${MAX_IMAGES}枚)`, () => {
     await attachments.settled();
   });
 
+  it("上限に達していて選べないことを伝える。もう出ている上限の知らせには重ねず、ほかの知らせは残す", async () => {
+    vi.mocked(resizeImage).mockRejectedValueOnce(new UnreadableImageError());
+    const attachments = new Attachments(() => MAX_IMAGES - 1);
+    await attachments.add([imageFile("x")]);
+    attachments.noRoom();
+    attachments.noRoom();
+    expect(attachments.errors).toEqual([
+      "x: 対応していない形式か、壊れたファイルです。",
+      `画像は1つのメモに${MAX_IMAGES}枚が上限です。`,
+    ]);
+  });
+
+  it("超えた分を付けなかった知らせが出ていれば、選べないことは重ねて伝えない", () => {
+    const attachments = new Attachments();
+    attachments.leftOut(3);
+    attachments.memoGone(true);
+    const before = [...attachments.errors];
+    expect(before[0]).toBe(overLimit(3));
+    attachments.noRoom();
+    expect(attachments.errors).toEqual(before);
+  });
+
   it("取り出した後に超えたと分かった枚数も、同じ文で伝える。超えていなければ、伝えない", () => {
     const attachments = new Attachments();
     attachments.leftOut(0);
