@@ -24,7 +24,6 @@ await browser.close();
 await server.stop();
 ```
 
-- `app.cards(tab)` are the text fields of the cards. Read one with `inputValue()`; `innerText()` gives a copy that lies under the field.
 - `await tab.reload()` shows what the device kept. `await inspect.readApi(tab)` is what the Worker got, read through `/api/v1`. Give it a path for another request, such as `"memos?category=<id>"`.
 - `await inspect.countLeftovers(tab)` counts the listeners and elements that are still there after collecting garbage.
 - For Svelte's warnings (B42), use the dev server.
