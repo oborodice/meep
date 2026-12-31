@@ -101,8 +101,8 @@ describe("groupsFor", () => {
     expect(headings(other)).not.toContain(heading);
   });
 
-  it.each(["<button onclick={remove}>", "<button {onclick}>"])(
-    "フォーカスの語がない部品でも、押すもの(%s)があれば、フォーカスの行き先の項目だけを返す",
+  it.each(["<button onclick={remove}>", "<button {onclick}>", "{#if open}"])(
+    "フォーカスの語がない部品でも、押すものや、出たり消えたりするもの(%s)があれば、フォーカスの行き先の項目だけを返す",
     (line) => {
       const file = changed("src/lib/memos/New.svelte", line);
       expect(numbers("With the keyboard alone", file)).toEqual(["M1"]);
@@ -213,13 +213,6 @@ describe("groupsFor", () => {
       "B30",
     ],
     ["押し終えるまで待つ行", "src/lib/ui/New.svelte", "afterPress(finish);", "bugs: Timing", "B30"],
-    [
-      "押すもの",
-      "src/lib/ui/New.svelte",
-      "<button {onclick}>",
-      "accessibility: What is announced",
-      "M4",
-    ],
     [
       "文字を打つ場所の動き",
       "src/lib/memos/MemoForm.svelte",

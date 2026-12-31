@@ -7,6 +7,7 @@ import { readCriteria } from "../../audit/scripts/criteria.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import { GROUPS, type Trigger, type Use } from "./groups.ts";
 import { isCommentLine } from "./change.ts";
+import { groupsFor } from "./choose.ts";
 
 const files = execFileSync("git", ["ls-files"], { encoding: "utf8" }).trimEnd().split("\n");
 
@@ -35,6 +36,25 @@ it("テストと test/ の下は、どれも、テストの項目を呼び出す
   );
   expect(left).toEqual([]);
 });
+
+// 忘れたことは、変わった行のどの語にも出ない
+it.each([
+  ["accessibility", "What is announced", ["M4", "M5"]],
+  ["accessibility", "Mouse and touch", ["2.5.8"]],
+  ["usability", "Sizes and places", ["U15"]],
+  ["usability", "Waiting", ["U40"]],
+])(
+  "指で押す大きさも、待つ間のことも書いていないボタンを足せば、%s の「%s」から %j だけを読む。押すものがなければ、読まない",
+  (viewpoint, heading, items) => {
+    const read = (line: string) =>
+      groupsFor([{ path: "src/lib/ui/New.svelte", lines: [line] }], readSource)
+        .find((group) => group.viewpoint === viewpoint && group.heading === heading)
+        ?.section.items.flatMap(numbersOf);
+    expect(read('<button class="btn btn-sm" onclick={add}>')).toEqual(items);
+    expect(read('<IconButton size="sm" {onclick} />')).toEqual(items);
+    expect(read('<div class="btn btn-sm">')).toBeUndefined();
+  },
+);
 
 describe.each(Object.entries(GROUPS))("基準の %s", (viewpoint, headings) => {
   const { sections } = readCriteria(viewpoint, readSource);
