@@ -16,6 +16,7 @@ const FETCH = "git fetch -q origin refs/heads/main";
 const REBASE = "git rebase -q origin/main";
 const MARK = "git config --local --get-all branch.fix.mayBePublic";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
+const LOG = "git log --no-show-signature -z --format=%h %B origin/main..";
 const create = (base: string, body: string) =>
   `${API}pulls -F body=@${body} -f title=題 -f base=${base} -f head=fix --jq .html_url`;
 const label = (number: number, ...names: string[]) =>
@@ -107,6 +108,7 @@ describe("catchUpWithBase", () => {
     expect(shell.ran.slice(shell.ran.indexOf(REBASE))).toEqual([
       REBASE,
       "git log --format=%s origin/main..",
+      LOG,
       "npm run -s check",
       "npm run -s lint",
       "npm run -s format:check",
@@ -116,6 +118,12 @@ describe("catchUpWithBase", () => {
   it("まとめられていない fixup が残っていれば、確かめずに止める", () => {
     const shell = fake([], { "git log --format=%s origin/main..": "fixup! Add a" });
     expect(() => catchUpWithBase(shell, "main")).toThrow("fixup! Add a");
+    expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
+  });
+
+  it("メッセージの長いコミットがあれば、確かめずに止める", () => {
+    const shell = fake([], { [LOG]: "abc1234 Add a\n\nBecause b.\n\0" });
+    expect(() => catchUpWithBase(shell, "main")).toThrow("abc1234 Add a");
     expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
