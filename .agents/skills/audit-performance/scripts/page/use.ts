@@ -9,10 +9,10 @@ import { runOnPort } from "../run-on-port.ts";
 import { median, spread, table } from "../table.ts";
 
 const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/use.ts <port> edit|screens [--slowdown <times>]
-Builds the app, then prints what each action of a group costs the page (edit: typing, adding, trashing and
-receiving; screens: switching, scrolling and turning the phone), with the CPU as slow as a phone's, with ${FEW} and
-with ${MANY} memos: the median (shortest-longest) of up to three runs, in ms.
-Opening a screen the first time and again are separate lines, each measured once.
+Builds the app, then prints what each action of a group costs the page (edit: typing, adding, trashing,
+bringing back and receiving; screens: switching, scrolling and turning the phone), with the CPU as slow as a
+phone's, with ${FEW} and with ${MANY} memos: the median (shortest-longest) of up to three runs, in ms.
+Opening a screen the first time, measured once, and again are separate lines.
 --slowdown slows the CPU that many times instead of measuring how many a phone needs.
 It deletes this checkout's local data (.cloudflare/state) first. Takes two to five minutes.`;
 
@@ -29,10 +29,20 @@ export type Used = Map<string, Cost[]>;
 type Measure = (name: string, act: () => Promise<unknown>) => Promise<void>;
 type Actions = (tab: Page, measure: Measure) => Promise<void>;
 
-// act を続けて行う。n は何回目か(0から)。初めの1回は、コードを読み込んで整える時間が入るため、測らない
-async function repeat(measure: Measure, name: string, act: (n: number) => Promise<unknown>) {
+// act を続けて行う。n は何回目か(0から)。初めの1回は、コードを読み込んで整える時間が入るため、測らない。
+// before は、act の前に毎回する、測らないこと
+async function repeat(
+  measure: Measure,
+  name: string,
+  act: (n: number) => Promise<unknown>,
+  before: () => Promise<unknown> = async () => {},
+) {
+  await before();
   await act(0);
-  for (let n = 1; n <= RUNS; n++) await measure(name, () => act(n));
+  for (let n = 1; n <= RUNS; n++) {
+    await before();
+    await measure(name, () => act(n));
+  }
 }
 
 const edit: Actions = async (tab, measure) => {
@@ -47,17 +57,27 @@ const edit: Actions = async (tab, measure) => {
   await repeat(measure, "add a memo", (n) => app.write(tab, `書いた${n}`));
   const trash = app.trashButton(tab.locator(app.CARD).first());
   await repeat(measure, "trash a memo", () => trash.click());
+  // 元に戻せるのは、最後に入れた1つだけのため、戻すたびに、その前に入れる
+  await repeat(
+    measure,
+    "undo the trashing",
+    () => app.undoButton(tab).click(),
+    () => trash.click(),
+  );
   await repeat(measure, "receive a change", async (n) => {
     const body = `ほかの端末で直した${n}`;
     await app.sendMemos(tab, [{ id: memoId(LONG_MEMO + 1), body }]);
     await app.sync(tab);
     await app.untilShown(tab, body);
   });
+  await app.goTo(tab, "ゴミ箱");
+  const restore = app.restoreButton(tab.locator(app.CARD).first());
+  await repeat(measure, "restore from the trash", () => restore.click());
 };
 
 const screens: Actions = async (tab, measure) => {
   // 初めて開くときは、カードを作る所から始まり、2回目とは仕事が違うため、分けて出す
-  for (const time of ["first time", "again"]) {
+  for (const time of ["first time", ...Array<string>(RUNS).fill("again")]) {
     await measure(`open the trash, ${time}`, () => app.goTo(tab, "ゴミ箱"));
     await measure(`open a category, ${time}`, () => app.goTo(tab, "カテゴリ0"));
     await measure(`back to all the memos, ${time}`, () => app.goTo(tab, "全てのメモ"));

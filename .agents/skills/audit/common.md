@@ -27,7 +27,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.
 - When the app has gained something new, read the skill's `left-out.md`: a reason there may no longer hold, and that is worth a line under "The skill".
 - When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as settings and advisories. Code and text outside what changed are a finding only when the change made them wrong, or when they hold the same mistake as a place inside.
-- For each problem, search for the same mistake elsewhere and report it once, with every place.
+- For each problem, search for the same mistake elsewhere. Before the first search, read the rule on a mistake that can stand in several places in [Commits, pull requests and issues](../work-issue/records.md): it says how wide to search. You fix nothing: report the problem once, with every place.
 
 ## What a finding needs
 

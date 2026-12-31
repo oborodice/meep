@@ -64,6 +64,17 @@ it("頼んだコマンドのほかの1つ1つに、起こすことを決める�
   ]);
 });
 
+it("一覧を読むだけの cf は、何も聞かないため、No とは答えない", () => {
+  const lists = [
+    "cf d1 list --name a",
+    "cf workers deployments list --worker a",
+    "cf d1 migrations list 1",
+  ];
+  expect(failuresOf(["npm run deploy", ...lists]).map(({ flags }) => flags[0])).toEqual(
+    lists.flatMap(() => ["--fail", "--fail-after"]),
+  );
+});
+
 it("何番目かは、rehearse.ts と同じく、その文字で始まるものを数える", () => {
   const ran = ["npm run update", "npm ci --quiet", "npm ci"];
   expect(failuresOf(ran).at(-1)!.flags).toEqual(["--fail-after", "npm ci", "--nth", "2"]);
@@ -249,10 +260,10 @@ it("頼んだ失敗が起きなければ、うまくいったと取り違えな�
   const attempt: typeof shell.attempt = (...args) => {
     const run = shell.attempt(...args);
     if (++runs !== 2) return run;
-    return { ...run, succeeded: false, output: `${run.output}Nothing went wrong: a\n` };
+    return { ...run, succeeded: false, output: `${run.output}Nothing was made to go wrong: a\n` };
   };
   expect(main([folder, "deploy"], { ...shell, attempt })).toBe(0);
-  expect(printed()).toContain("made to fail: it didn't happen: Nothing went wrong: a");
+  expect(printed()).toContain("made to fail: it didn't happen: Nothing was made to go wrong: a");
 });
 
 it("更新では、上げる先の版も渡す", () => {

@@ -26,7 +26,9 @@ beforeEach(() => {
 it("縮める前は何も読まないが、読み上げの囲みは置いておく(囲みごと出すと、読まれないことがあるため)", async () => {
   await render(ResizeStatus, { attachments: new Attachments() });
   await expect.element(status).toBeInTheDocument();
-  await expect.element(status).toBeEmptyDOMElement();
+  // 待つと、出ていても、消す時間が過ぎて消えるため、すぐ見る
+  await tick();
+  expect(status.element().textContent!.trim()).toBe("");
 });
 
 it("縮めている間は、添付していると読み上げに伝え(文字は見せない)、終えたら、付けられた枚数を伝える", async () => {

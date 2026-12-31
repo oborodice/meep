@@ -121,8 +121,8 @@ export function failuresOf(ran: string[]): Failure[] {
     return [
       failure("--fail", "made to fail"),
       failure("--fail-after", "made to look failed after its work"),
-      // 読むだけの一覧は、何も聞かない
-      ...(/^cf (?!d1 list )/.test(line)
+      // 読むだけの一覧は、何も聞かない。端末につなぐと、版の見出しも出て、deploy.ts が読む JSON が壊れる
+      ...(line.startsWith("cf ") && !/^cf [a-z0-9 ]+ list /.test(line)
         ? [failure("--answer-no", "with No to whatever it asked")]
         : []),
     ];
