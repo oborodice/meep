@@ -136,10 +136,10 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 
 ## 8. Pull request
 
-Finish the body in the file that [step 5](#5-review) names, and run `node .claude/skills/work-issue/scripts/publish.ts <body-file> "<title>"`.
+Finish the body in the file that [step 5](#5-review) names, and run `node .claude/skills/work-issue/scripts/publish.ts --label <label> <body-file> "<title>"`. The label is the one that [Commits, pull requests and issues](../../../docs/CONTRIBUTING.md#commits-pull-requests-and-issues) gives the pull request.
 
 - It stops when a section of the template is missing or empty, or still holds the template's comment, and when it isn't known that the branch may be public: its message says what to do. Otherwise it fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting, then runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
-- It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body and the title you pass.
+- It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body, with the title and the label you pass.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2). A pull request into another branch than `main` has no required checks, so there all of them count.
 - The title is the commit subject when there is one commit, else a summary in the same style.
 
@@ -147,7 +147,7 @@ In a follow-up:
 
 - Open the issues of [step 9](#9-issues) first, since the pull request is there to name: the body and the reply then hold their links from the start.
 - Rewrite the whole body so it describes the pull request as it now stands. Mark numbers you didn't measure again as coming from an earlier round.
-- Pass the title only to change it.
+- Pass the title only to change it, but the label each time: the one that fits all that the pull request now changes.
 - Reply to the feedback with `gh pr comment <pr>`: what changed, and what you didn't do and why.
 
 Beyond what the template asks for, the body holds:

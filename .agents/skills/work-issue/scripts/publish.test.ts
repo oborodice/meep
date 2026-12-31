@@ -16,7 +16,7 @@ const API = "gh api repos/{owner}/{repo}/";
 const LIST =
   `${API}pulls?state=open&per_page=100 --paginate ` +
   '--jq .[] | select(.head.ref == "fix" and .head.repo.id == .base.repo.id)';
-const OPEN = '{"number":42,"base":"main"}';
+const OPEN = '{"number":42,"base":"main","labels":["bug"]}';
 const URL = "https://github.com/owner/repo/pull/42";
 const HEAD = "fed987";
 const CHECKS = `${API}commits/${HEAD}/check-runs?per_page=100 --paginate --jq .check_runs[] | {id, name, status, conclusion, url: .html_url}`;
@@ -28,6 +28,8 @@ const MARK = "git config --local --get-all branch.fix.mayBePublic";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
 const create = (base: string, body: string) =>
   `${API}pulls -F body=@${body} -f title=題 -f base=${base} -f head=fix --jq .html_url`;
+const label = (number: number, ...names: string[]) =>
+  `${API}issues/${number} -X PATCH ${names.map((name) => `-f labels[]=${name}`).join(" ")} --jq .html_url`;
 const edit = (body: string) => `${API}pulls/42 -X PATCH -F body=@${body} --jq .html_url`;
 
 // 終わった check。conclusion が null なら、まだ動いている
@@ -157,28 +159,71 @@ describe("catchUpWithBase", () => {
 });
 
 describe("openPullRequest", () => {
-  it("開いた PR がなければ、push して、題と本文で作る", () => {
+  // 新しい PR にも要るものが、どれもそろっている
+  const NEW = { body: "body.md", title: "題", label: "documentation" } as const;
+
+  it("開いた PR がなければ、push して、題と本文で作り、ラベルを付ける", () => {
     const shell = fake([], { [create("main", "body.md")]: URL });
-    expect(openPullRequest(shell, "main", "body.md", "題")).toBe(URL);
-    expect(shell.ran.slice(-2)).toEqual(["git push -q origin fix", create("main", "body.md")]);
+    expect(openPullRequest(shell, "main", NEW)).toBe(URL);
+    expect(shell.ran.slice(-3)).toEqual([
+      "git push -q origin fix",
+      create("main", "body.md"),
+      label(42, "documentation"),
+    ]);
   });
 
-  it("開いた PR がなく、題もなければ、push せずに止める", () => {
+  it("開いた PR に決めたラベルがなく、渡しもしなければ、push せずに止める", () => {
+    const open = '{"number":42,"base":"main","labels":["dependencies"]}';
+    const shell = fake([], { [LIST]: open });
+    expect(() => openPullRequest(shell, "main", { body: "body.md" })).toThrow(
+      "none of the three labels yet and needs --label with bug, documentation, enhancement",
+    );
+    expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
+  });
+
+  it.each([
+    [[], ["documentation"]],
+    [
+      ["bug", "help wanted", "enhancement"],
+      ["help wanted", "documentation"],
+    ],
+  ])(
+    "開いた PR のラベルが %j のとき、ラベルを渡せば、決めたものだけを入れ替えて %j にする",
+    (labels, expected) => {
+      const open = JSON.stringify({ number: 42, base: "main", labels });
+      const shell = fake([], { [LIST]: open, [edit("body.md")]: URL });
+      expect(openPullRequest(shell, "main", { body: "body.md", label: "documentation" })).toBe(URL);
+      expect(shell.ran.slice(-2)).toEqual([edit("body.md"), label(42, ...expected)]);
+    },
+  );
+
+  it("ラベルを付けられなければ、PR を作った後でも、止める", () => {
+    const refused = label(42, "documentation");
+    const shell = fake([refused], { [create("main", "body.md")]: URL });
+    expect(() => openPullRequest(shell, "main", NEW)).toThrow("sent to issues/42");
+  });
+
+  it.each([
+    ["題", { ...NEW, title: undefined }],
+    ["ラベル", { ...NEW, label: undefined }],
+  ])("開いた PR がなく、%sもなければ、push せずに止める", (_, content) => {
     const shell = fake([]);
-    expect(() => openPullRequest(shell, "main", "body.md")).toThrow("needs a title");
+    expect(() => openPullRequest(shell, "main", content)).toThrow(
+      "needs a title and --label with bug, documentation, enhancement",
+    );
     expect(shell.ran.some((line) => line.startsWith("git push"))).toBe(false);
   });
 
   it("開いた PR があれば、上書きを確かめて push し、本文と題を書き換える", () => {
     const withTitle = `${API}pulls/42 -X PATCH -F body=@body.md -f title=新しい題 --jq .html_url`;
     const shell = fake([], { [LIST]: OPEN, [withTitle]: URL });
-    expect(openPullRequest(shell, "main", "body.md", "新しい題")).toBe(URL);
+    expect(openPullRequest(shell, "main", { body: "body.md", title: "新しい題" })).toBe(URL);
     expect(shell.ran.slice(-2)).toEqual(["git push -q --force-with-lease origin fix", withTitle]);
   });
 
-  it("開いた PR があり、題がなければ、本文だけを書き換える", () => {
+  it("開いた PR があり、題もラベルもなければ、本文だけを書き換える", () => {
     const shell = fake([], { [LIST]: OPEN });
-    openPullRequest(shell, "main", "body.md");
+    openPullRequest(shell, "main", { body: "body.md" });
     expect(shell.ran.at(-1)).toBe(edit("body.md"));
   });
 
@@ -187,7 +232,7 @@ describe("openPullRequest", () => {
     ["開いていて", OPEN, "git push -q --force-with-lease origin fix"],
   ])("PR が%s、push できなければ、PR に触らずに止める", (_, listed, push) => {
     const shell = fake([push], { [LIST]: listed });
-    expect(() => openPullRequest(shell, "main", "body.md", "題")).toThrow(push);
+    expect(() => openPullRequest(shell, "main", NEW)).toThrow(push);
     expect(shell.ran.at(-1)).toBe(push);
   });
 });
@@ -373,11 +418,12 @@ describe("main", () => {
     return main(args, shell, read, fakePause(shell.ran));
   };
 
-  it("本文と題を渡せば、その本文と題で PR を作り、その PR の CI が通るのを待つ", async () => {
+  it("本文と題とラベルを渡せば、それで PR を作り、その PR の CI が通るのを待つ", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([], { [CREATE]: NEW_URL });
-    expect(await run(["round.md", "題"], shell)).toBe(0);
+    expect(await run(["--label", "enhancement", "round.md", "題"], shell)).toBe(0);
     expect(shell.ran).toContain(CREATE);
+    expect(shell.ran).toContain(label(57, "enhancement"));
     expect(shell.ran).toContain(CHECKS);
     expect(console.log).toHaveBeenCalledWith(NEW_URL);
     expect(console.log).toHaveBeenCalledWith(`success\tstatic\t${JOB}/1`);
@@ -393,7 +439,7 @@ describe("main", () => {
       "git merge-base --fork-point origin/first HEAD": "abc123",
       [intoFirst]: NEW_URL,
     });
-    expect(await run(["round.md", "題"], shell)).toBe(0);
+    expect(await run(["--label", "bug", "round.md", "題"], shell)).toBe(0);
     expect(shell.ran).toContain("git rebase -q --onto origin/first abc123");
     expect(shell.ran).toContain(intoFirst);
     // 全部の checks を待つ
@@ -403,7 +449,7 @@ describe("main", () => {
   it("出してはいけない印のあるブランチなら、GitHub に何も送らずに、理由を出して 1 で終わる", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fake([], { [MARK]: "false", [CREATE]: NEW_URL });
-    expect(await run(["round.md", "題"], shell)).toBe(1);
+    expect(await run(["--label", "bug", "round.md", "題"], shell)).toBe(1);
     expect(shell.ran.filter((line) => /^(gh|git push)/.test(line))).toEqual([]);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("nothing was pushed"));
   });
@@ -411,7 +457,7 @@ describe("main", () => {
   it("--make-public を渡せば、出してはいけない印のあるブランチでも PR を作る", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const shell = fake([], { [MARK]: "false", [CREATE]: NEW_URL });
-    expect(await run(["--make-public", "round.md", "題"], shell)).toBe(0);
+    expect(await run(["--make-public", "--label=bug", "round.md", "題"], shell)).toBe(0);
     expect(shell.ran).toContain(CREATE);
   });
 
@@ -504,20 +550,25 @@ describe("main", () => {
   it("PR を作れなければ、理由を出して 1 で終わる", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fake([]);
-    expect(await run(["round.md"], shell)).toBe(1);
-    expect(console.error).toHaveBeenCalledWith("a new pull request needs a title");
+    expect(await run(["round.md", "題"], shell)).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("a new pull request needs a title"),
+    );
   });
 
-  it.each([[[]], [["round.md", "題", "副題"]], [["--draft", "round.md"]]])(
-    "引数が %j なら、何も送らずに、使い方を出して 2 で終わる",
-    async (args) => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      const shell = fake([]);
-      expect(await run(args, shell)).toBe(2);
-      expect(shell.ran).toEqual([]);
-      expect(console.error).toHaveBeenCalledWith(
-        expect.stringContaining("usage: node .claude/skills/work-issue/scripts/publish.ts"),
-      );
-    },
-  );
+  it.each([
+    [[]],
+    [["round.md", "題", "副題"]],
+    [["--draft", "round.md"]],
+    [["--label", "question", "round.md"]],
+    [["--label=", "round.md"]],
+  ])("引数が %j なら、何も送らずに、使い方を出して 2 で終わる", async (args) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fake([]);
+    expect(await run(args, shell)).toBe(2);
+    expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("usage: node .claude/skills/work-issue/scripts/publish.ts"),
+    );
+  });
 });

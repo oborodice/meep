@@ -1,0 +1,12 @@
+# GitHub が作るリリースノート(gh release create --generate-notes)の分け方。読むのは、Meep を動かしている人。
+# PR は、ラベルの合う初めの見出しに入る。最後の * には、ラベルのない PR も、Dependabot の PR も入る
+changelog:
+  categories:
+    - title: New and changed
+      labels: [enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Everything else, such as updated packages
+      labels: ["*"]

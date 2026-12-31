@@ -10,6 +10,7 @@ interface PullRequest {
   state: "open" | "closed";
   // マージされていなければ null
   merged_at: string | null;
+  labels: string[];
 }
 
 // head のブランチの、いちばん新しい PR。なければ undefined。
@@ -21,7 +22,7 @@ export function pullRequestOf(
   state: "open" | "all",
 ): PullRequest | undefined {
   const own = `select(.head.ref == ${JSON.stringify(head)} and .head.repo.id == .base.repo.id)`;
-  const fields = "{number, base: .base.ref, state, merged_at}";
+  const fields = "{number, base: .base.ref, state, merged_at, labels: [.labels[].name]}";
   const list = `pulls?state=${state}&per_page=100`;
   return readList<PullRequest>(shell, list, `.[] | ${own} | ${fields}`)[0];
 }

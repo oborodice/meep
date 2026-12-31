@@ -7,11 +7,11 @@ const BRANCH = "git branch --show-current";
 const pulls = (state: "open" | "all", head: string) =>
   `gh api repos/{owner}/{repo}/pulls?state=${state}&per_page=100 --paginate ` +
   `--jq .[] | select(.head.ref == "${head}" and .head.repo.id == .base.repo.id) ` +
-  "| {number, base: .base.ref, state, merged_at}";
+  "| {number, base: .base.ref, state, merged_at, labels: [.labels[].name]}";
 const OWN = pulls("open", "fix");
 const START = pulls("all", "first");
 const pullRequest = (state: string, merged_at: string | null = null, base = "main") =>
-  JSON.stringify({ number: 42, base, state, merged_at });
+  JSON.stringify({ number: 42, base, state, merged_at, labels: [] });
 const OPEN = pullRequest("open");
 const MERGED = pullRequest("closed", "2026-12-26T00:00:00Z");
 const UPSTREAM = "git for-each-ref --format=%(upstream:lstrip=3) refs/heads/fix";

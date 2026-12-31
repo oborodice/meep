@@ -1,6 +1,6 @@
 // PR の本文の節がどれも書かれていて、今のブランチを公開のリポジトリに出してよいこと(may-be-public.ts)を、初めに確かめる。
 // そうなら、ブランチを、PR の入る先(base)の最新の上に載せ直して確かめてから push し、
-// PR がなければ作り、あれば本文(題を渡したら題も)を書き換える。その後、CI の結果を待って出す。
+// PR がなければ作り、あれば本文(題を渡したら題も)を書き換え、渡したラベルを付ける。その後、CI の結果を待って出す。
 // 待った checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,9 +14,16 @@ import { baseBranch, currentBranch, MAIN, pullRequestOf } from "./base.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
-const USAGE = `usage: node .claude/skills/work-issue/scripts/publish.ts [--make-public] <body-file> [<title>]
+const USAGE = `usage: node .claude/skills/work-issue/scripts/publish.ts [--make-public] [--label <label>] <body-file> [<title>]
+--label is bug, documentation or enhancement: docs/CONTRIBUTING.md says which. A pull request that
+has none of them yet, such as a new one, needs it; on one that has, it takes the
+place of that one. Other labels stay.
 --make-public pushes a branch that isn't known to be one that may be public. For the fix of a
 security flaw that is or may be severe, only once the maintainer has said to publish it.`;
+// PR に1つ付けるラベル。どれを選ぶかは docs/CONTRIBUTING.md、リリースノートでの分け方は .github/release.yml
+const LABELS = ["bug", "documentation", "enhancement"] as const;
+type Label = (typeof LABELS)[number];
+const LABEL_NEEDED = `--label with ${LABELS.join(", ")}, whichever docs/CONTRIBUTING.md says`;
 // PR の本文の形。動かした場所ではなく、このスクリプトのあるリポジトリのものを読む
 export const TEMPLATE = join(import.meta.dirname, "../../../../.github/pull_request_template.md");
 // 本文の終わりに道具が付ける署名(Claude Code のもの)。最後の節の中身に数えない。
@@ -83,21 +90,51 @@ export function catchUpWithBase(shell: Shell, base: string): boolean {
   return passesChecks(shell);
 }
 
+const isLabel = (name: string) => LABELS.some((label) => label === name);
+
+// PR のラベルを、渡したものだけにする。GitHub は、PR を作るときにはラベルを受け取らず、付けるのは issue と同じ口
+function setLabels(shell: Shell, number: number | string, labels: string[]): void {
+  const fields = labels.flatMap((name) => ["-f", `labels[]=${name}`]);
+  sendToGitHub(shell, `issues/${number}`, ["-X", "PATCH", ...fields]);
+}
+
+interface Content {
+  // 本文のファイルの場所
+  body: string;
+  title?: string;
+  label?: Label;
+}
+
 // PR の場所を返す
-export function openPullRequest(shell: Shell, base: string, body: string, title?: string): string {
+export function openPullRequest(
+  shell: Shell,
+  base: string,
+  { body, title, label }: Content,
+): string {
   const branch = currentBranch(shell);
   const open = pullRequestOf(shell, branch, "open");
   // -F は @ の後のファイルの中身を送り、-f は値を文字のまま送る
   const fields = ["-F", `body=@${body}`, ...(title ? ["-f", `title=${title}`] : [])];
   // push の出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
   if (!open) {
-    if (!title) throw new Error("a new pull request needs a title");
+    if (!title || !label) throw new Error(`a new pull request needs a title and ${LABEL_NEEDED}`);
     // -u は付けない: PR を作れずにやり直すとき、base を upstream から知る(base.ts)
     shell.read("git", ["push", "-q", "origin", branch]);
-    return sendToGitHub(shell, "pulls", [...fields, "-f", `base=${base}`, "-f", `head=${branch}`]);
+    const branches = ["-f", `base=${base}`, "-f", `head=${branch}`];
+    const url = sendToGitHub(shell, "pulls", [...fields, ...branches]);
+    setLabels(shell, url.split("/").at(-1)!, [label]);
+    return url;
+  }
+  if (!label && !open.labels.some(isLabel)) {
+    throw new Error(`the pull request has none of the three labels yet and needs ${LABEL_NEEDED}`);
   }
   shell.read("git", ["push", "-q", "--force-with-lease", "origin", branch]);
-  return sendToGitHub(shell, `pulls/${open.number}`, ["-X", "PATCH", ...fields]);
+  const url = sendToGitHub(shell, `pulls/${open.number}`, ["-X", "PATCH", ...fields]);
+  if (label) {
+    const others = open.labels.filter((name) => !isLabel(name));
+    setLabels(shell, open.number, [...others, label]);
+  }
+  return url;
 }
 
 interface Check {
@@ -195,19 +232,21 @@ export async function main(
   pause: () => Promise<void>,
 ): Promise<number> {
   const read = readArgs(
-    { "make-public": { type: "boolean" } },
-    (parsed) => [1, 2].includes(parsed.positionals.length),
+    { "make-public": { type: "boolean" }, label: { type: "string" } },
+    ({ values, positionals }) =>
+      [1, 2].includes(positionals.length) && (values.label === undefined || isLabel(values.label)),
     args,
   );
   if ("help" in read) return showUsage(USAGE, read);
   const { values, positionals } = read;
   const [body, title] = positionals as [string, string?];
+  const label = LABELS.find((name) => name === values.label);
   try {
     checkSections(readFile(body), readFile(TEMPLATE));
     if (!values["make-public"]) checkMayBePublic(shell);
     const base = baseBranch(shell);
     if (!catchUpWithBase(shell, base)) return 1;
-    console.log(openPullRequest(shell, base, body, title));
+    console.log(openPullRequest(shell, base, { body, title, label }));
     const commit = shell.read("git", ["rev-parse", "HEAD"]);
     const { passed, report } = await waitForChecks(shell, base, commit, pause);
     for (const part of report) console.log(part);
