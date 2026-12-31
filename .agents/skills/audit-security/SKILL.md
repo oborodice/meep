@@ -12,7 +12,7 @@ You look for ways that someone other than the owner could read, change or destro
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/security.md](../../criteria/security.md): the items
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../../criteria/security.md), [stack/security.md](../../criteria/stack/security.md) and [project/security.md](../../criteria/project/security.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [INSTALL.md](../../../docs/INSTALL.md): how the app is built, and what a self-hoster does
 
 ## Who attacks
@@ -80,5 +80,5 @@ What Cloudflare does in front of a deployed Worker (TLS, plain HTTP, its own lim
 
 ## The references
 
-- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, gives the numbers. The criteria word them for this app; when an item is unclear, read the requirement there. [left-out.md](left-out.md) says which ones were left out and why; a second user or an outgoing request would change that.
+- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/en), levels 1 and 2, gives the numbers. The criteria put them in other words; when an item is unclear, read the requirement there. [left-out.md](left-out.md) says which ones were left out and why; a second user or an outgoing request would change that.
 - For a fix, the [Cheat Sheets](https://cheatsheetseries.owasp.org/).
