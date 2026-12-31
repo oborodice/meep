@@ -18,7 +18,7 @@ Before adding to a file, class or function that exists, or a file to a folder, t
 - A new concern gets a file of its own, also when the existing file holds several already, unless it is so small that "File boundaries" keeps it where it is used. Lines there that belong to it, but were too few to be a concern so far, move along. A new thing that a function would do gets a function of its own, unless it is a few plain steps on the level of the others.
 - When the existing file is the only place for something, such as an entry point, it gains just the access to the new file, when the new concern gets one.
 - A new file goes with its group, where that is now, also when that group should have a subfolder. When it is the one that makes a subfolder worth it, the subfolder is made for it, and the group's other files move along in a commit of their own.
-- Any other split is a refactoring, with a [pull request of its own](../.agents/skills/work-issue/records.md) or an issue.
+- Any other split is a refactoring, with a [pull request of its own](../.agents/skills/working-rules/records.md) or an issue.
 
 ## Language
 

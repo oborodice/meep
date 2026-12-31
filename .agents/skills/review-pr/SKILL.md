@@ -60,12 +60,12 @@ Where these `gh pr` commands fail because GraphQL is refused, take the two forms
 - Read the reasons in the file of answers. A "no" that the change contradicts is a finding, since the items under it have yet to be read. Where the reasons say that the answers are for the fixes alone, hold them against those.
 - If the list Code was yours, weigh "Worth" again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
-- If the list "Docs and wording" was yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../work-issue/records.md), and the commits too when you got a number: with `--base`, work-issue may still have to sort them.
-- When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../work-issue/records.md): is its sentence wide enough, and is a place missing? Without one, search yourself.
+- If the list "Docs and wording" was yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../working-rules/records.md), and the commits too when you got a number: with `--base`, work-issue may still have to sort them.
+- When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../working-rules/records.md): is its sentence wide enough, and is a place missing? Without one, search yourself.
 
 ## 4. Report
 
-Give the report only to whoever started you, and post nothing. [Language](../work-issue/records.md#language) says which language it is in. Give:
+Give the report only to whoever started you, and post nothing. [Language](../working-rules/records.md#language) says which language it is in. Give:
 
 - what was reviewed: the two commits, and the lists or the part
 - each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with all the items of a viewpoint), with the list or the item that it breaks. Name an item with its viewpoint, such as `security M3`: the files share some numbers. When there is none, say that plainly.

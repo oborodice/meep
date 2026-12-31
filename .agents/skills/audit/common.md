@@ -2,7 +2,7 @@
 
 The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](#private-findings) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses. Where the SKILL.md of a finding's viewpoint says otherwise about what a finding needs, which problems are one finding or how severe it is, that counts, also for the agent that checks the finding and for review-pr.
 
-When a person started the specialist directly, audit the checkout you are in and report to them, in the language that [Language](../work-issue/records.md#language) gives it. Nobody has checked the findings then; say so.
+When a person started the specialist directly, audit the checkout you are in and report to them, in the language that [Language](../working-rules/records.md#language) gives it. Nobody has checked the findings then; say so.
 
 ## Bounds
 
@@ -27,7 +27,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.
 - When the app has gained something new, read the skill's `left-out.md`: a reason there may no longer hold, and that is worth a line under "The skill".
 - When the scope is what changed, take the items that the changed files can affect, and those that change without the code, such as settings and advisories. Code and text outside what changed are a finding only when the change made them wrong, or when they hold the same mistake as a place inside.
-- For each problem, search for the same mistake elsewhere. Before the first search, read the rule on a mistake that can stand in several places in [Commits, pull requests and issues](../work-issue/records.md): it says how wide to search. You fix nothing: report the problem once, with every place.
+- For each problem, search for the same mistake elsewhere. Before the first search, read the rule on a mistake that can stand in several places in [Commits, pull requests and issues](../working-rules/records.md): it says how wide to search. You fix nothing: report the problem once, with every place.
 
 ## What a finding needs
 
@@ -72,7 +72,7 @@ Every other finding is public, security included, and so is one that is already 
 
 When in doubt, don't publish the finding, and don't quietly keep it either: name the doubt in your report, and the maintainer decides.
 
-A finding that is private or in doubt goes only in your report and in a draft advisory, which strangers can't see. Write it as text that stands on its own, in the [language](../work-issue/records.md#language) of issues: what is wrong, where, what someone could do with it, how you checked it, and a proposal. Where the rest of the report is in another language, explain the finding there in a line or two. Leave the finding out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a suspicion you couldn't prove, a check for a person, an item left unchecked.
+A finding that is private or in doubt goes only in your report and in a draft advisory, which strangers can't see. Write it as text that stands on its own, in the [language](../working-rules/records.md#language) of issues: what is wrong, where, what someone could do with it, how you checked it, and a proposal. Where the rest of the report is in another language, explain the finding there in a line or two. Leave the finding out of issues, comments, pull requests, audit records, commits and branch names, and don't open a public issue that hints at it. This holds for whatever is about it: a suspicion you couldn't prove, a check for a person, an item left unchecked.
 
 Only the agent that talks with the maintainer makes the draft, one for each finding that holds up: in an audit once it is checked, otherwise when the report arrives. Specialists, checking agents and reviewers only report, also when a person started them, so that no finding gets two drafts. The first command lists the advisories that exist, in case one holds the finding already; the second makes a draft:
 

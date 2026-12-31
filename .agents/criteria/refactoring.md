@@ -82,7 +82,7 @@ Each item names what is right. The square brackets give the point of [Code](../.
 
 ## Form
 
-[[Language](../skills/work-issue/records.md#language) in records.md.]
+[[Language](../skills/working-rules/records.md#language) in records.md.]
 
 - **C78**: [audit: the rules on language] Comments and messages are in the language that the project gives them, else in English.
 

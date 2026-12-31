@@ -28,7 +28,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.
 - `dry-run`: post nothing on GitHub. Do every step, and put the issues, the draft advisories and the record in your report instead.
 
-Read [common.md](common.md) first: the rules the specialists and the checking agents follow, and what makes a finding [private](common.md#private-findings). [Language](../work-issue/records.md#language) says which language each text is in.
+Read [common.md](common.md) first: the rules the specialists and the checking agents follow, and what makes a finding [private](common.md#private-findings). [Language](../working-rules/records.md#language) says which language each text is in.
 
 ## 1. Prepare
 
@@ -119,7 +119,7 @@ The first row that fits counts:
 
 ## 6. Open the issues
 
-Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../work-issue/records.md) asks; that page also says when small findings share one. Proposals to take code out (those of C77 in `audit-refactoring`) share one too, as a list that asks the maintainer about each. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it. Open each with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`.
+Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../working-rules/records.md) asks; that page also says when small findings share one. Proposals to take code out (those of C77 in `audit-refactoring`) share one too, as a list that asks the maintainer about each. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it. Open each with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`.
 
 ## 7. Write the record
 
@@ -167,7 +167,7 @@ What step 4 set aside appears only in the counts.
 
 Remove the worktrees of the specialists and of the checking agents: `node .claude/skills/audit/scripts/worktrees.ts remove <path>…`.
 
-Then report to the maintainer, in the language that [Language](../work-issue/records.md#language) gives it:
+Then report to the maintainer, in the language that [Language](../working-rules/records.md#language) gives it:
 
 - first what step 4 set aside, as [Private findings](common.md#private-findings) asks: the draft's address or, without one, the text in full; what the checking agent did; and for one in doubt, what the doubt is. The maintainer decides how each is handled.
 - the issues opened and the record, as URLs. After a dry run, say plainly that nothing was opened, give their full text instead, and ask the maintainer whether to open the issues.

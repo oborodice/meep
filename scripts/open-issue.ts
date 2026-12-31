@@ -7,7 +7,7 @@ import { realShell, type Shell } from "./shell.ts";
 
 const USAGE = `usage: node scripts/open-issue.ts --label <label> <body-file> '<title>'
 Opens an issue with that label and prints its address.
---label is one of ${LABELS.join(", ")}: .agents/skills/work-issue/records.md says which.`;
+--label is one of ${LABELS.join(", ")}: .agents/skills/working-rules/records.md says which.`;
 
 // 終わりの番号を返す
 export function main(args: string[], shell: Shell): number {
