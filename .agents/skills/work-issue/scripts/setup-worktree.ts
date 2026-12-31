@@ -6,8 +6,8 @@ import { existsSync } from "node:fs";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
+import { MAIN } from "../../../../scripts/main-branch.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { MAIN } from "./base.ts";
 import { recordMayBePublic } from "./may-be-public.ts";
 import {
   addLockedWorktree,

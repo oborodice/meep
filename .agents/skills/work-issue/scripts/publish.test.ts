@@ -1,8 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { catchUpWithBase, checkSections, main, openPullRequest, TEMPLATE } from "./publish.ts";
-import { check, CHECKS, fakePause, HEAD, JOB, listed, PASSED } from "./test/checks.ts";
+import {
+  check,
+  CHECKS,
+  fakePause,
+  HEAD,
+  JOB,
+  listed,
+  PASSED,
+} from "../../../../scripts/test/checks.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { catchUpWithBase, checkSections, main, openPullRequest, TEMPLATE } from "./publish.ts";
 
 const API = "gh api repos/{owner}/{repo}/";
 // どのブランチの PR を探すかは、頼み方の終わりに入る

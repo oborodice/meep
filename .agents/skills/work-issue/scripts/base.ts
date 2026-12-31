@@ -1,8 +1,7 @@
 // PR の入る先(base)のブランチを調べる。main か、マージを待つ別の PR のブランチ
 import { readList } from "../../../../scripts/github-list.ts";
+import { MAIN } from "../../../../scripts/main-branch.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
-
-export const MAIN = "main";
 
 interface PullRequest {
   number: number;

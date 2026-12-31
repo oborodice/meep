@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "./test/fake-shell.ts";
 import { check, CHECKS, fakePause, HEAD, JOB, listed, PASSED } from "./test/checks.ts";
 import { CHECKS_START_TRIES, waitForChecks } from "./wait-for-checks.ts";
 

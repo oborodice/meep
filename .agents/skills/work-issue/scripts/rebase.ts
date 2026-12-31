@@ -1,8 +1,8 @@
 // squash.ts と publish.ts が、ブランチを origin の base の上に載せ直す部品
 import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { forkPoint } from "../../../../scripts/fork-point.ts";
+import { MAIN } from "../../../../scripts/main-branch.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
-import { MAIN } from "./base.ts";
 
 const CHECKS = ["check", "lint", "format:check"];
 // 元のコミットにまとめるためのコミット(git commit --fixup 等)の題

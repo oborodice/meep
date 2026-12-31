@@ -1,8 +1,8 @@
 // CI の結果(コミットの checks)を待ち、通ったかと、落ちた job のログの終わりを返す
-import { printFailure } from "../../../../scripts/failure.ts";
-import { readList } from "../../../../scripts/github-list.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
-import { MAIN } from "./base.ts";
+import { printFailure } from "./failure.ts";
+import { readList } from "./github-list.ts";
+import { MAIN } from "./main-branch.ts";
+import type { Shell } from "./shell.ts";
 
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)
 const SHOWN_LINES = 60;
