@@ -68,6 +68,7 @@ From [Settings](../../../docs/ARCHITECTURE.md#settings).
 
 From the [hard rules](../../../AGENTS.md#hard-rules) and [Updating](../../../docs/INSTALL.md#updating). On every change, CI already refuses a released migration that is rewritten or removed, and tests hold the stored rows, `DB_VERSION` and most [names on devices](../../../AGENTS.md#hard-rules).
 
+- **A54** (Meep): Until 1.0, a change that breaks this item, A55 or A56 is right when it keeps to the [hard rule](../../../AGENTS.md#hard-rules) on `/api/v1`.
 - **A56** (Meep): Look also at what counts as in the trash or uncategorized.
 - **A59** (Meep): Nothing outside the app is told to use `/api/app`, and the app itself doesn't use `/api/v1`: read the README, INSTALL.md and what the app requests.
 - **A60** (Meep): The migrations added since a release only add, also to the tables and columns that come after `FILLED_AFTER` in `worker/migrations.integration.test.ts`. Whether the running version can still write is K26 of `audit-operations`. Those that Drizzle generated are as it wrote them.

@@ -9,7 +9,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 ## Hard rules
 
 - At the start, run `git fetch -q origin; git diff --name-only HEAD...origin/main -- :/AGENTS.md :/docs :/.agents`. Your checkout's copy of each file that it lists is outdated: follow the one on `origin/main` (`git show origin/main:<path>`).
-- `/api/v1` is a promised contract: add to it, but change existing fields or operations only in a new version. `/api/app` changes together with the UI.
+- Other tools rely on `/api/v1`: add to it, but until Meep 1.0, change existing fields or operations only with a reason. Name a breaking change in the title of its pull request and in the release notes, and make no second version for it. From 1.0 on, `/api/v1` is a promised contract: existing fields or operations change only in a new version. `/api/app` changes together with the UI.
 - Released migrations are never rewritten, and migrations only add ([Updating](docs/INSTALL.md#updating)).
 - Leave remote bindings off: they write production data. Deploy, run a command on the remote database or bucket, push a tag or publish a release only when the maintainer, or the owner of that Meep, asks for it.
 - Raising `DB_VERSION` recreates every store and loses unsent changes and half-written memos. When the code can read the old shape next to the new one, keep the version.

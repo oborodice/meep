@@ -101,7 +101,7 @@ After each merge while pull requests are open, an automatic one included, run `n
 
 ## Releasing
 
-Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, a release may ask self-hosters to do more than the usual [update steps](INSTALL.md#updating), such as resetting a device's data. When one does, say so in its release notes.
+Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, a release may ask self-hosters to do more than the usual [update steps](INSTALL.md#updating), such as resetting a device's data, and may [break `/api/v1`](../AGENTS.md#hard-rules). When one does, say so in its release notes.
 
 Dependabot's patch and minor updates reach `main` without anyone reading them. So first read what changed since the last release:
 

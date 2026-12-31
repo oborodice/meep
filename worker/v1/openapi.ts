@@ -12,7 +12,7 @@ export function openApiYaml(): string {
       version: "v1",
       license: { name: "MIT", url: "https://opensource.org/licenses/MIT" },
       description:
-        "The external API of Meep, for other tools to read and tidy up the memos written in the app. Paths are relative to your own Meep server (for example `https://meep.example.com/api/v1`). Send the API token with every request as `Authorization: Bearer <token>`.",
+        "The external API of Meep, for other tools to read and tidy up the memos written in the app. Paths are relative to your own Meep server (for example `https://meep.example.com/api/v1`). Send the API token with every request as `Authorization: Bearer <token>`. Until Meep 1.0, a release may change the API in a way that breaks your tool; its release notes say so.",
     },
     servers: [{ url: "/api/v1" }],
     security: [{ apiToken: [] }],

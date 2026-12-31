@@ -6,7 +6,7 @@ import { UNAUTHORIZED_BODY } from "../validate";
 import memos from "./memos";
 
 // 外部から使う API(/api/v1 の下)。ほかの道具が、専用トークン(API_TOKEN)を
-// Authorization: Bearer で送って使う。外に約束した形のため、今ある操作の形は変えない(変えるなら版を分ける)
+// Authorization: Bearer で送って使う。外の道具が頼る形のため、今ある操作の形は、理由なく変えない(変えるときの決まりは AGENTS.md)
 const app = new OpenAPIHono<AppEnv>();
 
 // トークンがない・違うときの応答
