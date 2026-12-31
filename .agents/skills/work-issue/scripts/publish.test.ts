@@ -301,7 +301,7 @@ describe("main", () => {
     expect(await run(["round.md"], fake([UNLOCK], { [LIST]: OPEN }))).toBe(0);
   });
 
-  it("本文だけを渡せば、開いた PR の本文だけを書き換え、大きくない変更には何も言わない", async () => {
+  it("本文だけを渡せば、開いた PR の本文だけを書き換え、長いファイルがなければ何も言わない", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fake([], { [LIST]: OPEN });
@@ -347,12 +347,16 @@ describe("main", () => {
     expect(console.error).toHaveBeenCalledWith("no such file: gone.md");
   });
 
-  it("大きな変更なら、行の数を出し、止めずに PR を書き換える", async () => {
+  it("長いファイルがあれば、その長さを出し、止めずに PR を書き換える", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const shell = fake([], { [LIST]: OPEN, "git diff --no-relative": "1200\t34\tsrc/a.ts" });
+    const shell = fake([], {
+      [LIST]: OPEN,
+      "git diff --no-relative": "34\t0\tsrc/a.ts",
+      "git show HEAD:src/a.ts": "a\n".repeat(1233),
+    });
     expect(await run(["round.md"], shell)).toBe(0);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("changes 1234 lines"));
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("1234 src/a.ts"));
     expect(shell.ran).toContain(edit("round.md"));
   });
 

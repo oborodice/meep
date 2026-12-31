@@ -187,7 +187,7 @@ export function foldersAround(
 
 // 変更の大きさに数えないもの: 道具が書いたファイル。レビューする人は読まない。
 // openapi.yml も道具が書くが、基準の項目が読むので数える
-export const GENERATED = [":(top,exclude)package-lock.json", ":(top,exclude)migrations/meta"];
+const GENERATED = [":(top,exclude)package-lock.json", ":(top,exclude)migrations/meta"];
 
 // レビューする人が読む差分の文字数
 export function diffSize(shell: Shell, commits: Commits): number {

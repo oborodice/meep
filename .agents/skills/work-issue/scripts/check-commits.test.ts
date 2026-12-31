@@ -21,7 +21,7 @@ function repository() {
   };
   const git = (...args: string[]) => shell.read("git", args);
   // 渡したファイルを書いて、コミットする
-  const commit = (message: string, files: Record<string, string | Buffer> = {}) => {
+  const commit = (message: string, files: Record<string, string> = {}) => {
     for (const [path, content] of Object.entries(files)) {
       mkdirSync(dirname(join(top, path)), { recursive: true });
       writeFileSync(join(top, path), content);
@@ -34,7 +34,7 @@ function repository() {
   git("config", "user.name", "a");
   git("config", "user.email", "a@example.com");
   git("config", "commit.gpgsign", "false");
-  commit("Old\n\nWith a body.", { "old.txt": lines(LARGE_LINES + 1) });
+  commit("Old\n\nWith a body.", { "old.ts": lines(LARGE_LINES + 1) });
   git("update-ref", "refs/remotes/origin/main", "HEAD");
   return { shell, git, commit };
 }
@@ -77,41 +77,43 @@ describe("checkMessages", () => {
 });
 
 describe("largeNotice", () => {
-  it("足した行と消した行の合計が、上限までなら何も返さず、超えれば、その数を伝える", () => {
+  const listed = (...files: string[]) =>
+    expect.stringContaining(`more than ${LARGE_LINES} lines:\n${files.join("\n")}\ndivide`);
+
+  it("足したか変えたコードのファイルのうち、上限を超えるものだけを、長さと一緒に挙げる", () => {
     const { shell, commit } = repository();
-    commit("Shorten old", { "old.txt": lines(LARGE_LINES - 9) });
-    commit("Add a", { "a.ts": lines(LARGE_LINES - 10) });
+    commit("Add a and b", { "src/a.ts": lines(LARGE_LINES), "src/b.ts": lines(LARGE_LINES) });
     expect(largeNotice(shell, "main")).toBeUndefined();
-    commit("Add b", { "b.ts": lines(1) });
-    expect(largeNotice(shell, "main")).toContain(`changes ${LARGE_LINES + 1} lines`);
+    commit("Lengthen b and add c", {
+      "src/b.ts": lines(LARGE_LINES + 1),
+      "src/C.svelte": `// a\n\n${lines(LARGE_LINES)}`,
+    });
+    expect(largeNotice(shell, "main")).toEqual(
+      listed(`${LARGE_LINES + 2} src/C.svelte`, `${LARGE_LINES + 1} src/b.ts`),
+    );
   });
 
-  it("道具が書いたファイル、画像、場所だけが変わったファイルは、数えない", () => {
+  it("テストとコードでないファイルは挙げず、テストの道具は挙げる", () => {
+    const { shell, commit } = repository();
+    commit("Add files", {
+      "src/a.test.ts": lines(LARGE_LINES + 1),
+      "src/test/a.ts": lines(LARGE_LINES + 1),
+      "docs/a.md": lines(LARGE_LINES + 1),
+      "package-lock.json": lines(LARGE_LINES + 1),
+    });
+    expect(largeNotice(shell, "main")).toEqual(listed(`${LARGE_LINES + 1} src/test/a.ts`));
+  });
+
+  it("前から長いファイルは、短くするか移すだけなら挙げず、長さを変えずに書き換えれば挙げる", () => {
     const { shell, git, commit } = repository();
+    const long = lines(LARGE_LINES + 9);
+    commit("Add files", { "a.ts": long, "b.ts": `b\n${long}`, "c.ts": `c\n${long}` });
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
     // 使う人がこう設定していても、場所の変更を見分ける
     git("config", "diff.renames", "false");
-    git("mv", "old.txt", "new.txt");
-    commit("Add a", {
-      "package-lock.json": lines(LARGE_LINES + 1),
-      "migrations/meta/0000_snapshot.json": lines(LARGE_LINES + 1),
-      "a.png": Buffer.from(`\0${lines(LARGE_LINES + 1)}`),
-    });
-    expect(largeNotice(shell, "main")).toBeUndefined();
-  });
-
-  it("テストは数えない。場所も変わったファイルは、今の場所がテストのものでなければ、変わった行だけを数える", () => {
-    const { shell, git, commit } = repository();
-    const helper = "b\n".repeat(3 * LARGE_LINES);
-    commit("Add a and b", { "src/a.ts": lines(3 * LARGE_LINES), "src/b.ts": helper });
-    git("update-ref", "refs/remotes/origin/main", "HEAD");
-    mkdirSync(join(git("rev-parse", "--show-toplevel"), "src/test"));
-    git("mv", "src/a.ts", "src/c.ts");
-    git("mv", "src/b.ts", "src/test/b.ts");
-    commit("Move a and b", {
-      "src/c.ts": lines(4 * LARGE_LINES + 1),
-      "src/test/b.ts": helper + lines(LARGE_LINES),
-      "src/c.test.ts": lines(LARGE_LINES),
-    });
-    expect(largeNotice(shell, "main")).toContain(`changes ${LARGE_LINES + 1} lines`);
+    git("mv", "b.ts", "moved.ts");
+    git("mv", "c.ts", "changed.ts");
+    commit("Change files", { "a.ts": `b\n${lines(LARGE_LINES + 1)}`, "changed.ts": `d\n${long}` });
+    expect(largeNotice(shell, "main")).toEqual(listed(`${LARGE_LINES + 10} changed.ts`));
   });
 });
