@@ -1,6 +1,6 @@
 # Criteria left out
 
-What [WCAG 2.2](https://www.w3.org/TR/WCAG22/) asks at levels A and AA that isn't in the [criteria](../../criteria/accessibility.md), and why. Level AAA is left out as a whole: W3C itself doesn't recommend asking it of a whole site. The one thing `docs/UI.md` takes from it, reduced motion, is item M7.
+What [WCAG 2.2](https://www.w3.org/TR/WCAG22/) asks at levels A and AA that isn't in the criteria ([general](../../criteria/accessibility.md), [stack](../../criteria/stack/accessibility.md) and [project](../../criteria/project/accessibility.md)), and why. Level AAA is left out as a whole: W3C itself doesn't recommend asking it of a whole site. The one thing `docs/UI.md` takes from it, reduced motion, is item M7.
 
 A success criterion is among them when the app can meet or break it today.
 

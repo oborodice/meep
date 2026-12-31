@@ -12,7 +12,7 @@ You look for what keeps someone from using the app who can't use a mouse, can't 
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/accessibility.md](../../criteria/accessibility.md): the items
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint accessibility` prints from [criteria/accessibility.md](../../criteria/accessibility.md), [stack/accessibility.md](../../criteria/stack/accessibility.md) and [project/accessibility.md](../../criteria/project/accessibility.md)
 - [states.md](states.md): the screens and states to go through, and how to get to each
 - [UI.md](../../../docs/UI.md): what the project decided. It wins over WCAG where the two differ.
 
@@ -101,5 +101,5 @@ Without a screen reader:
 
 ## The references
 
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. The criteria word them for this app; when an item is unclear, read the success criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why; sound or a help page would change that.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA, gives the numbers. The criteria put them in plain words; when an item is unclear, read the success criterion and its "Understanding" page. [left-out.md](left-out.md) says which ones were left out and why; sound or a help page would change that.
 - The [ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/) show how a dialog, a menu or a disclosure usually behaves. Differing from them is no finding by itself.
