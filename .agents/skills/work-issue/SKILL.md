@@ -180,7 +180,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes where that section says, not in an issue, a comment, the pull request or a commit.
 
-First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). When an open issue or pull request already covers the problem, comment there with what you found instead of opening another, or only link it when it already says everything. Open none either for what an issue closed as not planned decided, unless its reason no longer holds. When the problem was fixed and closed but is back, open a new issue that names the old one. Write each issue as [Commits, pull requests and issues](records.md) describes, naming this issue and pull request as where you found it, and give it its label with `gh issue create --label <label>`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
+First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). When an open issue or pull request already covers the problem, comment there with what you found instead of opening another, or only link it when it already says everything. Open none either for what an issue closed as not planned decided, unless its reason no longer holds. When the problem was fixed and closed but is back, open a new issue that names the old one. Write each issue as [Commits, pull requests and issues](records.md) describes, naming this issue and pull request as where you found it, and open it with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 
@@ -217,7 +217,7 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 
 ## Without GraphQL
 
-Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with this public repository, so for [the fix of a severe flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), write the fork's `<fork>` in place of `{owner}/{repo}`.
+Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with this public repository, so for [the fix of a severe flaw](../../../docs/CONTRIBUTING.md#fixing-a-severe-security-flaw), write the fork's `<fork>` in place of `{owner}/{repo}`.
 
 - Read a pull request: `gh api repos/{owner}/{repo}/pulls/<pr> --jq '.title, (if .merged then "merged" else .state end), .head.ref, .body'`
 - Save only its body to a file ([step 5](#5-review)): `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > <file>`
@@ -227,7 +227,6 @@ Some places let `gh` use only GitHub's REST API. The scripts of this skill, `fin
 - Read the comments of an issue or a pull request: `gh api --paginate repos/{owner}/{repo}/issues/<number>/comments --jq '.[] | .user.login, .body'`
 - Read the text of a pull request's reviews: `gh api --paginate repos/{owner}/{repo}/pulls/<pr>/reviews --jq '.[] | .user.login, .state, .body'`
 - Comment on an issue or a pull request: `gh api repos/{owner}/{repo}/issues/<number>/comments -F body=@<file> --jq .html_url`
-- Open an issue: `gh api repos/{owner}/{repo}/issues -f title='<title>' -F body=@<file> -f 'labels[]=<label>' --jq .html_url`
 
 ## Screenshots
 

@@ -8,6 +8,7 @@ import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { sendToGitHub } from "../../../../scripts/github-send.ts";
+import { isLabel, type Label, LABELS } from "../../../../scripts/labels.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { baseBranch, currentBranch, pullRequestOf } from "./base.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
@@ -15,14 +16,11 @@ import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 import { CHECKS_PAUSE_MS, waitForChecks } from "./wait-for-checks.ts";
 
 const USAGE = `usage: node .claude/skills/work-issue/scripts/publish.ts [--make-public] [--label <label>] <body-file> [<title>]
---label is bug, documentation or enhancement: .agents/skills/work-issue/records.md says which. A pull
+--label is one of ${LABELS.join(", ")}: .agents/skills/work-issue/records.md says which. A pull
 request that has none of them yet, such as a new one, needs it; on one that has, it takes the
 place of that one. Other labels stay.
 --make-public pushes a branch that isn't known to be one that may be public. For the fix of a
 security flaw that is or may be severe, only once the maintainer has said to publish it.`;
-// PR に1つ付けるラベル。どれを選ぶかは records.md、リリースノートでの分け方は .github/release.yml
-const LABELS = ["bug", "documentation", "enhancement"] as const;
-type Label = (typeof LABELS)[number];
 const LABEL_NEEDED = `--label with ${LABELS.join(", ")}, whichever .agents/skills/work-issue/records.md says`;
 // PR の本文の形。動かした場所ではなく、このスクリプトのあるリポジトリのものを読む
 export const TEMPLATE = join(import.meta.dirname, "../../../../.github/pull_request_template.md");
@@ -66,8 +64,6 @@ export function catchUpWithBase(shell: Shell, base: string): boolean {
   rebaseOntoBase(shell, base, ["rebase", "-q"]);
   return passesChecks(shell);
 }
-
-const isLabel = (name: string) => LABELS.some((label) => label === name);
 
 // PR のラベルを、渡したものだけにする。GitHub は、PR を作るときにはラベルを受け取らず、付けるのは issue と同じ口
 function setLabels(shell: Shell, number: number | string, labels: string[]): void {

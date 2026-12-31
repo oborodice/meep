@@ -119,7 +119,7 @@ The first row that fits counts:
 
 ## 6. Open the issues
 
-Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../work-issue/records.md) asks, with its label; that page also says when small findings share one. Proposals to take code out (those of C77 in `audit-refactoring`) share one too, as a list that asks the maintainer about each. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it.
+Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../work-issue/records.md) asks; that page also says when small findings share one. Proposals to take code out (those of C77 in `audit-refactoring`) share one too, as a list that asks the maintainer about each. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it. Open each with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`.
 
 ## 7. Write the record
 
