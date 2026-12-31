@@ -1,0 +1,108 @@
+# Tests: Meep
+
+The square brackets give what a group comes from; "Unsteady and slow" comes from [Any test](../../../docs/TESTING.md#any-test) and [Other checks](../../../docs/TESTING.md#other-checks) in TESTING.md.
+
+From T43 on, files named without another word are the code that the item asks about. The server is the Worker, the entries are memos, and their groups are categories.
+
+## What runs
+
+[[Test levels](../../../docs/TESTING.md#test-levels) and [Any test](../../../docs/TESTING.md#any-test) in TESTING.md, [Tests and checks](../../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
+
+- **T3** (Meep): The steps are those of the job `static`. The mistakes are: a fixup commit on a branch that `git merge --no-ff` brought in, wrong formatting, a type error in each folder that has a `tsconfig.json`, a Svelte warning, a column without its migration, a change to a released migration, an invalid `openapi.yml`, a workflow with a wrong expression, a build that can't resolve an import, a button renamed in the app but not in the tools that the audits share.
+- **T6** (Meep): The guards are the focus that falls to `body`, a Svelte warning, and the resets of the storage, the theme, the viewport and the mouse.
+- **T8** (Meep): The local file of settings is `app.config.local.ts`. For the time zone and the language, the Node.js projects are enough.
+
+## Fakes
+
+[[What to fake](../../../docs/TESTING.md#what-to-fake) in TESTING.md. `src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`.]
+
+- **T19** (Meep): What a test may replace is all that "What to fake" lists, also Meep's own modules there and those that place elements or move the focus.
+- **T20** (Meep): The stand-ins are those in `src/test/`.
+- **T22** (Meep): The stand-in is `stubBrowser` (`src/test/browser.ts`), and the tests in a real browser are those of the project `browser`.
+- **T23** (Meep): Go through what `shared/db/` relies on by its comments.
+- **T24** (Meep): The answers are in `shared/test/server.ts` and the tests of `shared/api.ts`.
+- **T25** (Meep): Compare `failNextWrite` and `failWrites` with a full storage, and the fake requests with a lost connection and one that runs out of time.
+
+## Passing for the wrong reason
+
+[[Any test](../../../docs/TESTING.md#any-test), the last list of [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md.]
+
+- **T37** (Meep): The contracts are those that "Any test" allows.
+- **T41** (Meep): "Any test" says which files get none.
+
+## How they are written
+
+[TESTING.md, and the lists [Tests](../../../docs/REVIEWING.md#tests) and [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md.]
+
+- **T91** (Meep): The rules are those of TESTING.md and those two lists. The helpers are in the `test/` folders. Broken as easily: a test's name and comments are as [Language](../../../docs/CODE.md#language) and [Comments](../../../docs/CODE.md#comments) say.
+
+## What a break must not get past
+
+### What a device keeps and sends
+
+[[Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync), the [hard rules](../../../AGENTS.md#hard-rules).]
+
+- **T43** (Meep): `shared/send.ts`.
+- **T44** (Meep): `shared/db/`.
+- **T45** (Meep): `shared/db/received.ts`. The received number is stored together with what was received.
+- **T46** (Meep): `shared/db/connection.ts`.
+- **T47** (Meep): `shared/api.ts`.
+- **T48** (Meep): `src/lib/sync/sync.ts`.
+- **T49** (Meep): `src/lib/sync/update.ts`, `other-tabs.ts`, `close-when-outdated.svelte.ts` and `shared/build.ts`.
+- **T50** (Meep): `src/lib/storage/`.
+- **T51** (Meep): `src/lib/sync/sync-status.svelte.ts` and `first-receipt.svelte.ts`.
+- **T52** (Meep): `src/lib/auth/session.svelte.ts`, `sign-out.ts` and `unfinished-sign-out.ts`.
+- **T53** (Meep): `sw/sw.ts`.
+- **T54** (Meep): The names are those that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the hidden username `meep` that password managers keep, and any added since.
+- **T55** (Meep): `src/lib/memos/memos.svelte.ts` (with `undo-offer/`) and `src/lib/categories/categories.svelte.ts`.
+
+### The Worker
+
+[[Server](../../../docs/ARCHITECTURE.md#server), `/api/v1` in the [hard rules](../../../AGENTS.md#hard-rules).]
+
+- **T56** (Meep): `worker/synced.ts` and `worker/seq.ts`. Look also at the number that every write raises together with the change.
+- **T57** (Meep): `worker/app/memos.ts`, `worker/app/categories.ts` and `worker/app/changes.ts`. A device asks for what changed since a number.
+- **T58** (Meep): `worker/validate.ts` and the schemas. A 400 only for what can never succeed.
+- **T59** (Meep): `worker/app/auth.ts`, `worker/secret.ts` and `worker/app/index.ts`.
+- **T60** (Meep): `worker/app/sign-in-throttle.ts` and `worker/app/source-key.ts`.
+- **T61** (Meep): `worker/app/build-check.ts`.
+- **T62** (Meep): `worker/app/images.ts`, `worker/image-keys.ts` and `worker/image-cleanup.ts`.
+- **T63** (Meep): `worker/trash.ts` and `scheduled` in `worker/index.ts`.
+- **T64** (Meep): `worker/v1/`. The description is `openapi.yml`.
+- **T65** (Meep): `worker/index.ts`.
+- **T66** (Meep): `migrations/` and `worker/schema.ts`. The test is `worker/migrations.integration.test.ts`.
+
+### What the app shows
+
+[[Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility) and the rest of UI.md.]
+
+- **T67** (Meep): `src/App.svelte`, `src/start.ts` and `src/main.ts`.
+- **T68** (Meep): `src/lib/memos/MemoForm.svelte` and `src/lib/ui/TooLongAlert.svelte`; `drafts.svelte.ts` for the drafts. Look also at a draft whose category is deleted.
+- **T69** (Meep): `src/lib/memos/card/`.
+- **T70** (Meep): `src/lib/memos/card/link/`.
+- **T71** (Meep): `src/lib/memos/edit-history.svelte.ts`, and the key handlers in `src/`.
+- **T72** (Meep): The lists in `src/lib/memos/` (`list/`, `TypedMemoGone`, `undo-offer/UndoTrash`, `undo-offer/UndoRemoveImages`, `card-list-focus.ts`).
+- **T73** (Meep): `src/lib/categories/`.
+- **T74** (Meep): `src/lib/images/attach/`, `resize.ts` and `src/lib/memos/card/card-attachments.ts`.
+- **T75** (Meep): `src/lib/images/load.ts`, `loaded-image.svelte.ts` and the thumbnails.
+- **T76** (Meep): `src/lib/images/viewer/`.
+- **T77** (Meep): `src/lib/nav/`.
+- **T78** (Meep): `src/lib/auth/`, `src/lib/sync/` and `src/lib/storage/`.
+- **T79** (Meep): `src/lib/ui/`, `src/lib/focus/`, `src/lib/theme/` and the files directly in `src/lib/`.
+- **T81** (Meep): `src/app.css` and `index.html`. The colors are those that UI.md gives a contrast for.
+
+### The build and the scripts
+
+[[Scripts](../../../docs/CODE.md#scripts), [Settings](../../../docs/ARCHITECTURE.md#settings).]
+
+- **T82** (Meep): `vite/`, `vite.config.ts` and `cloudflare.config.ts`. The settings are a self-hoster's.
+- **T83** (Meep): `scripts/deploy.ts` and `scripts/update.ts`.
+- **T84** (Meep): The other files of `scripts/`.
+- **T87** (Meep): `tests/`, `scripts/run-directly.test.ts` and `.agents/skills/skills.test.ts`.
+
+### Everywhere
+
+[The points of [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md that cut across the files.]
+
+- **T88** (Meep): In `shared/`, `src/`, `sw/` and `worker/`, the constants named `MAX_`, `MIN_`, `…_LIMIT`, `STEP` and `…_MS`.
+- **T89** (Meep): In `src/`, `shared/`, `sw/` and `worker/`.
