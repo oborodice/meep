@@ -11,6 +11,7 @@ import {
 } from "../db";
 import type { Memo } from "../memo";
 import { memo } from "./memo";
+import { UUID } from "./uuid";
 
 // 端末のメモ(作り方は ./memo。ここからも読み込めるようにする)
 export { memo };
@@ -25,7 +26,7 @@ export function deletedMemo(id: string): RemoteMemo {
   return { ...memo(id), deletedAt: 5 };
 }
 
-// 送信待ちの形(印は積むたびに変わり、時刻は積んだときで決まるため、何でもよい)。省くとメモの送信待ち。
+// 送信待ちの形(印は積むたびに変わるため、UUID ならよい。時刻は積んだときで決まるため、何でもよい)。省くとメモの送信待ち。
 // メモの patch の変えた項目も、何でもよい(確かめるテストは、changed を自分で確かめる)
 // 送信待ちで何をするかは、置き場所に合うものだけを渡せる(メモに put を渡す等の間違いを、型チェックで見つける)
 export function entry(id: string, op: "patch" | "delete"): object;
@@ -36,7 +37,7 @@ export function entry(id: string, op: OutboxEntry["op"], store: OutboxEntry["sto
     id,
     store,
     op,
-    token: expect.any(String),
+    token: expect.stringMatching(UUID),
     queuedAt: expect.any(Number),
     ...(op === "patch" && { changed: expect.any(Array) }),
   };
