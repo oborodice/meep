@@ -12,7 +12,7 @@ You look at what lies between files: a dependency that ties together what should
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/architecture.md](../../criteria/architecture.md): the items
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint architecture` prints from [criteria/architecture.md](../../criteria/architecture.md), [stack/architecture.md](../../criteria/stack/architecture.md) and [project/architecture.md](../../criteria/project/architecture.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and the [hard rules](../../../AGENTS.md#hard-rules): what the project decided
 
 ## When something is a finding

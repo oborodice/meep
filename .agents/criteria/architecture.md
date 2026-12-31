@@ -1,109 +1,83 @@
 # Architecture
 
-The items are Meep's own. Each group names the document or reference it comes from.
+The numbers are the criteria's own. A part is a piece of the codebase with a job of its own, mostly a top-level folder. A runtime is where code runs, such as the page, the browser's background or the server. What the project's own document on the architecture says comes first.
 
 ## Which part depends on which
 
-From [Where code goes](../../docs/ARCHITECTURE.md#where-code-goes). On every change, `.oxlintrc.json` already refuses the imports that ARCHITECTURE.md rules out (but not those of A5), `fetch` and `indexedDB` under their bare names, `reload` on any object, and Node.js's modules and globals in `worker/` outside its tests. It doesn't see `fetch` and `indexedDB` through an object, such as `window.fetch`: those are in A19. What it doesn't see of Node.js is in A8.
-
-- **A1**: The rules in `.oxlintrc.json` still cover everything that ARCHITECTURE.md says about imports and entry points, apart from the rule of A5, and what [Conventions](../../docs/CODE.md#conventions) says about Node.js in `worker/`. No file loses a rule because a later entry replaces an earlier one that sets the same rule for the same file. Each exception is still needed, and lets through only what it is there for.
-- **A2**: For each arrow between top-level folders that ARCHITECTURE.md doesn't describe, a comment at the import, or at what is imported, says why; and what is imported loads and passes its type check in both environments.
-- **A3**: Of the files directly in `worker/`, only `worker/index.ts` imports from `worker/app/`, `worker/v1/` or a scheduled job.
+- **A1**: What the project says about which part may import which, and about what has only one entry point, is checked by a tool on every change, such as lint, and the check still covers all of it. Each exception is still needed, and lets through only what it is there for.
+- **A2**: For each arrow between parts that the document on the architecture doesn't describe, a comment at the import, or at what is imported, says why; and what is imported loads and passes its type check in both environments.
 - **A4**: Where files import each other in a circle, no value is read before it is set, whichever of the files is loaded first.
-- **A5**: What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md.
 - **A6**: Two feature folders that import each other do so for different jobs. It is wrong when the same data or decision goes back and forth, so that neither side can be understood or changed alone.
-- **A7**: Loading a file in `src/`, `shared/` or `worker/` starts nothing that its importers don't expect (opens the storage, reads `localStorage`, adds a listener, takes a lock, starts a timer): no import only for a type, a constant or a small function sets it off in a runtime or at a moment where it fails or does something twice.
-- **A8**: Each runtime uses only packages that run there and are meant for it: no build or test tool in any of them, and in `worker/` nothing of Node.js in a form that neither the type check nor lint sees, such as `globalThis.process` or `import.meta.dirname`. In the tests of `worker/` neither sees any: there, Node.js is taken as [Conventions](../../docs/CODE.md#conventions) says.
-- **A9**: Every package in `package.json` is used: by an import, a command in `package.json`, `lefthook.yml` or a workflow, a configuration file or the CSS. Every package that is imported is listed there. Each still meets what [Adding a package](../../docs/DEPENDENCIES.md#adding-a-package) asks: `node scripts/package-facts.ts <name>` prints what can be looked up.
-- **A10**: No code outside the tests imports from a `test/` folder, and no test helper stands outside one. Each test sits in the folder that "Where code goes" gives it.
-- **A64**: Each file and export that no other code imports is needed. A file is named by `index.html`, a configuration or a command, and a function of an audit skill by that skill's documents. An export that only tests use is a value that they [may not copy](../../docs/TESTING.md#values-and-comparisons), or a function of a [script](../../docs/CODE.md#scripts) that decides something. What only its own file uses isn't exported, and what nothing uses goes.
+- **A7**: Loading a file starts nothing that its importers don't expect (opens the storage, reads `localStorage`, adds a listener, takes a lock, starts a timer): no import only for a type, a constant or a small function sets it off in a runtime or at a moment where it fails or does something twice.
+- **A8**: Each runtime uses only packages that run there and are meant for it: no build or test tool in any of them.
+- **A9**: Every package that the project lists is used: by an import, a command, a configuration file or the CSS. Every package that is imported is listed. Each still meets what the project asks of a new one.
+- **A10**: No code outside the tests imports a test helper. Each helper and each test sits in the folder that the project gives it.
+- **A64**: Each file and export that no other code imports is needed. A file is named by an HTML page, a configuration or a command. What only its own file uses isn't exported, and what nothing uses goes.
 
 ## Where code sits
 
-From the same section, and [Code](../../docs/REVIEWING.md#code) in REVIEWING.md: file boundaries and folders.
-
-- **A11**: Nothing is in `shared/` that no second runtime needs. A constant may stay beside its fellows, such as one limit among several, and so may what `shared/db.ts` offers, since it is the only entry to its data. It holds no validation beyond the limits and small checks.
+- **A11**: Nothing is in the folder that the runtimes share that no second runtime needs. A constant may stay beside its fellows, such as one limit among several.
 - **A12**: The reverse: nothing that two runtimes need is written in each of them, or imported from one runtime's folder by another.
 - **A13**: A file that only one other folder imports is in the wrong place when it holds nothing of its own folder's concern: whoever changes the importing feature wouldn't look there.
 - **A65**: A function that reads several fields of what another file holds, or changes it step by step, and uses little of its own file belongs beside that data. One that brings together the data of several files, or only shows it, is right where it is.
-- **A66**: Files are named as "Names" in [Code](../../docs/REVIEWING.md#code) and [Conventions](../../docs/CODE.md#conventions) say, and `shared/` is imported as the latter says.
-- **A14**: No subfolder holds a single file, unless ARCHITECTURE.md puts it there, and each group that "Folders" in [Code](../../docs/REVIEWING.md#code) gives a subfolder has one.
-- **A15**: A decision that several features ask for is made in one file. Each question that code outside one feature asks (is this memo empty, in this category, too long, unsent; is the device signed in, outdated, offline; is this the frontmost layer) is answered by one function, which all of them call.
-- **A16**: A skill's `scripts/` holds only what relies on that skill. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
-- **A17**: For each helper in a `test/` folder, see whose tests import it: that decides its folder. No two of these folders hold a helper for the same job.
-- **A18**: Files served as they are (`public/`) are each named by `index.html`, the manifest, the Worker's configuration or a rule of the browser, and the generated ones match the script that makes them.
+- **A14**: No subfolder holds a single file, unless the document on the architecture or a tool puts it there. Each group of files that does one job, other than the folder's own, has a subfolder when that makes the files easier to find and change.
+- **A15**: A decision that several features ask for is made in one file. Each question that code outside one feature asks, such as whether an entry is empty or the device is signed in, is answered by one function, which all of them call.
+- **A17**: No two folders of test helpers hold one for the same job.
+- **A18**: Files served as they are (`public/`) are each named by `index.html`, the manifest, the server's configuration or a rule of the browser, and the generated ones match the script that makes them.
 
 ## One way in
 
-From [Client data and sync](../../docs/ARCHITECTURE.md#client-data-and-sync), [Server](../../docs/ARCHITECTURE.md#server) and [Conventions](../../docs/CODE.md#conventions).
-
-- **A19**: Nothing goes around the entry points in a way that lint doesn't see: `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, a URL under `/api/` in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
-- **A20**: From `shared/db.ts`, `shared/api.ts` and `shared/send.ts`, a `.svelte` file imports types and constants at most.
-- **A21**: Of the exported functions of `shared/db.ts` that write: what the person did is queued in the same transaction; the ones that store what was received say so and queue nothing.
-- **A22**: Every use of `navigator.onLine` and of the `online` state only shows something, decides when to send, or ends signing out.
-- **A23**: Every access to `localStorage` keeps the rule there. One that can't throw at its place needs no `catch`.
-- **A24**: The Worker reaches D1 only through Drizzle on `c.var.db`, or on the one that `scheduled` makes, and R2 only through the binding it is handed. Look for `env.DB` elsewhere, `.prepare(`, a binding imported from `cloudflare:workers`, and a call to Cloudflare's own API.
-- **A25**: Every answer of the Worker that isn't a success comes from the shared places: the 400 from `invalidRequest`, the 401 from one body, the 404 and 500 from `worker/index.ts`. This holds for every route and middleware, the ones from packages included.
-- **A26**: Where `docs/` names one helper for a job (`observeNear`, `isImeKey`, `hasFinePointer`, `IconButton`, `Icon`, `LiveRegion`, `LOCALE`), nothing does that job without it.
+- **A19**: Nothing goes around an entry point, such as the one to the network or the storage, in a way that lint doesn't see.
+- **A24**: The server reaches its database and its file storage in one way each.
+- **A25**: Every answer of the server that isn't a success comes from the shared place for its kind. This holds for every route and middleware, the ones from packages included.
+- **A26**: Where the project names one helper for a job, nothing does that job without it.
 
 ## Written twice
 
-From Duplication in [Code](../../docs/REVIEWING.md#code), across files only.
+Across files only.
 
-- **A27**: No two files hold the same block of code where a change to one has to be made in the other too. The end of `main` in a script is the form that [Scripts](../../docs/CODE.md#scripts) asks for.
-- **A28**: The parts that do the same for two things are alike: memos and categories (the stores, `worker/app/`, the outbox), the card in the list and the one in the trash, the composer and a card, the app's API and `/api/v1`. Where they differ, the difference is meant; a rule that one has and the other lacks, with no reason given, has drifted.
+- **A27**: No two files hold the same block of code where a change to one has to be made in the other too.
+- **A28**: The parts that do the same for two things, such as two kinds of data or two APIs, are alike. Where they differ, the difference is meant; a rule that one has and the other lacks, with no reason given, has drifted.
 - **A29**: Each text and number that stands in several files has one meaning in one place, or means something else in each. A name that two sides have to agree on (a header, a path, a tag, a key) comes from one constant.
-- **A30**: Where a value has to be written twice because one side can't import it (CSS, HTML, YAML, JSON, SQL, a shell command), a comment on each side names the other, or a test compares them. Look for the width where the layout changes, the brand and theme colors, the local D1's ID, the paths under `/api/`, sizes and durations that both CSS and code know, and versions.
-- **A31**: Each limit that both the app and the Worker enforce (lengths, numbers, bytes, media types, days) is one constant in `shared/`, and no text shows it as a digit of its own.
-- **A32**: Each body that the app and the Worker exchange has one type in `shared/api.ts`, and both sides are checked against it: what the app sends, what the Worker's schema accepts, what the Worker returns and what the app reads. Go route by route; one side without the type can change alone.
+- **A30**: Where a value has to be written twice because one side can't import it (CSS, HTML, YAML, JSON, SQL, a shell command), a comment on each side names the other, or a test compares them. Look for the width where the layout changes, the brand and theme colors, the paths of the APIs, sizes and durations that both CSS and code know, and versions.
+- **A31**: Each limit that both the app and the server enforce (lengths, numbers, bytes, media types, days) is one constant in the folder that they share, and no text shows it as a digit of its own.
+- **A32**: Each body that the app and the server exchange has one type, and both sides are checked against it: what the app sends, what the server's schema accepts, what the server returns and what the app reads. Go route by route; one side without the type can change alone.
 
 ## A change, tried out
 
 These ask whether a change that is likely to come tells its author every place it needs, by the type check, lint or a test.
 
-- **A33**: A new field on a memo: add it to `Memo` in `shared/memo.ts`, then follow it from the composer to the device, the outbox, the Worker, D1 and another device. No place drops it without an error. Follow a memo from before the update as well: a row that the device holds, a change that waits in the outbox, a row in D1. Each gets the field, or whoever reads it can do without.
-- **A34**: A field taken away from the app's API, or renamed in `shared/api.ts`: the type check stops on both sides.
-- **A35**: A new screen beside 「ゴミ箱」: add a kind to `Route`. The path, the name, the title, the menu, what is announced and what the screen shows each ask for it.
-- **A36**: A new route in `worker/app/`: without its author doing anything, it refuses an old version and a device that isn't signed in, and its failures are logged and answered like the others'.
-- **A37**: A new operation in `/api/v1`: without the token it answers 401, it can't be left out of `openapi.yml`, and the tests notice when the file isn't generated again.
-- **A38**: A new setting in `app.config.ts`: it reaches the build, the deploy and the tests from one place, and an `app.config.local.ts` that doesn't know it still works.
-- **A39**: A new column in `worker/schema.ts` without its migration is noticed before a deploy.
-- **A40**: A third kind of synced data beside memos and categories: read what would have to be added, and list each place that names the two one by one. It is wrong where such a place would go on without an error and leave the third out.
+- **A33**: A new field on an entry: add it to the entry's type, then follow it from where it is typed through every place that stores it or passes it on. No place drops it without an error. Follow an entry from before the update as well, in each place that can still hold one. Each gets the field, or whoever reads it can do without.
+- **A34**: A field taken away from the app's API, or renamed in the types of its bodies: the type check stops on both sides.
+- **A35**: A new screen: the path, the name, the title, the menu, what is announced and what the screen shows each ask for it.
+- **A36**: A new route in the app's API: without its author doing anything, it refuses a device that isn't signed in, and its failures are logged and answered like the others'.
+- **A37**: A new operation in the public API: it asks for the same credentials as the others, it can't be left out of the API's description, and the tests notice when the two no longer match.
+- **A38**: A new setting: it reaches the build, the deploy and the tests from one place, and a local file of settings that doesn't know it still works.
+- **A39**: A new column in the schema of the database without its migration is noticed before a deploy.
+- **A40**: One more kind of data beside those that are there: read what would have to be added, and list each place that names the kinds one by one. It is wrong where such a place would go on without an error and leave the new one out.
 
 ## Settings and configuration
 
-From [Settings](../../docs/ARCHITECTURE.md#settings) and, for A45 to A47, Cloudflare's [Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/).
-
-- **A41**: Each setting in `app.config.ts` is used, and is one that belongs there.
-- **A42**: What a self-hoster set is used everywhere. Search the code, the scripts and the build for `Meep` and `meep`: each is a setting's default, a name that [the hard rules](../../AGENTS.md#hard-rules) or ARCHITECTURE.md keep, or the project's own name. With a `resourceName` of another value, no command and no script still reaches for `meep`.
-- **A43**: Each binding and secret has the same name in `cloudflare.config.ts`, the code, `.dev.vars.example` and `vitest.config.ts`; none is missing or unused.
-- **A44**: A value that two configuration files need comes from one of them, or A30 holds: ports, folders of the output, the mode names, the define names that `vite.config.ts` and `vitest.config.ts` both set.
-- **A45**: The Worker's `Env` is generated from `cloudflare.config.ts` and written by hand nowhere, apart from the bindings that only the tests have.
-- **A46**: No change of the runtime since `compatibilityDate` touches what the Worker does: read the [flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) with a later default date. The tests, the dev server and the deployed Worker run with the same date and flags.
+- **A41**: Each setting is used, and is one that belongs among the settings.
+- **A42**: What was set for a deployment is used everywhere: with another value than the default, no code, command or script still reaches for the default.
+- **A44**: A value that two configuration files need comes from one of them, or A30 holds: ports, folders of the output, the mode names.
 - **A47**: What differs between development, preview, test and production is only what must, and a comment at each place says why.
-- **A48**: Every `.ts` and `.svelte` file is in exactly one `tsconfig.json` that `npm run check` runs, with the types of its own runtime only: no DOM in `shared/`, `sw/` or `worker/`, no Node.js in `src/`, `shared/` or `sw/`. The strictness options are the same in all of them. What `src/`, `sw/`, `shared/` and `worker/` ship is also in one of the three `tsconfig.shipped.json`, which alone set `noUncheckedIndexedAccess`.
-- **A49**: The language level and the browsers that the build aims at (`target`, `lib`, Vite's and Tailwind's defaults) are not above the versions that [Requirements](../../docs/INSTALL.md#requirements) promises, for the app and for the Service Worker.
-- **A50**: One version of each tool is named: Node.js in `mise.toml` fits `@types/node`, the workflows and what the scripts use. The packages that [have to go together](../../docs/DEPENDENCIES.md#updating) do. The tools in `mise.toml`, and mise itself in the workflows, are at the newest version that has been out as long as the [cooldown](../../docs/DEPENDENCIES.md#adding-a-package): Dependabot raises neither.
-- **A51**: Which paths belong to the Worker is said the same way by all who decide it: `runWorkerFirst`, the routes in `worker/index.ts`, the Service Worker's `denylist`, `public/_headers`, and the app's own screens in `routes.ts`.
+- **A49**: The language level and the browsers that the build aims at are not above the versions that the project promises to support.
+- **A50**: One version of each tool is named, and whatever else names or needs one fits it. The packages that have to go together do. The tools that no bot raises are at the newest version that has been out as long as the project waits before it takes one.
+- **A51**: Which paths belong to the server, and which to the app's own screens, is said the same way by all who decide it.
 
 ## The Worker
 
-From the same best practices.
-
-- **A52**: Nothing that belongs to one request is kept in a variable outside its handler (a `let`, `Map`, `Set` or array at the top of a file), in `worker/` or in what it imports.
-- **A53**: Every promise in the Worker is awaited, returned or handed to `waitUntil`. This holds also in the middleware and in `scheduled`.
+- **A52**: Nothing that belongs to one request is kept in a variable outside its handler (a `let`, `Map`, `Set` or array at the top of a file), in the server or in what it imports.
 
 ## What was promised
 
-From the [hard rules](../../AGENTS.md#hard-rules) and [Updating](../../docs/INSTALL.md#updating). "Since a release" means since each of them, not only the last. On every change, CI already refuses a released migration that is rewritten or removed, and tests hold the stored rows, `DB_VERSION` and most [names on devices](../../AGENTS.md#hard-rules).
+"Since a release" means since each of them, not only the last.
 
-- **A54**: `/api/v1`: no operation, parameter, status, field, type or `required` entry is gone since a release, narrower for what is sent, or wider for what comes back.
+- **A54**: Each version of the public API: no operation, parameter, status, field, type or `required` entry is gone since a release, narrower for what is sent, or wider for what comes back.
 - **A55**: What was added is safe for a tool written before: no new parameter is required, a list that comes back gains no value in a field that had a closed set, and no answer that was a success is now an error.
-- **A56**: What `openapi.yml` can't say is unchanged too: the order, the units, what counts as in the trash or uncategorized, when a time changes, what a repeated request does.
-- **A57**: What `/api/v1` shares with the app's API can't change its promise unnoticed. When what decides what it accepts or returns changes as the app might need (a limit, a type, a field that comes back, an answer to an error), the generated `openapi.yml` or a test of `worker/v1/` stops it.
-- **A58**: `openapi.yml` names every answer that `/api/v1` can give, also those from the middleware and from `worker/index.ts`: for each path and method, the malformed, the unauthorized, the missing and the failing request.
-- **A59**: Nothing outside the app is told to use `/api/app`, and the app itself doesn't use `/api/v1`: read the README, INSTALL.md and what the app requests.
-- **A60**: The migrations added since a release only add, also to the tables and columns that come after `FILLED_AFTER` in `worker/migrations.integration.test.ts`. Whether the running version can still write is K26 of `audit-operations`. Those that Drizzle generated are as it wrote them.
-- **A61**: A lock or a channel has a new name exactly when its meaning or message format is new: compare what goes through each channel at the tag and now. Any other name on a device that those tests don't write out is unchanged.
-- **A62**: If `DB_VERSION` was raised since a release, say why the code couldn't read the old shape next to the new one.
-- **A63**: Other names that something already stored or installed relies on are the same since a release: the manifest's `id`, the address of the Service Worker, where images lie in R2, the counter's name in D1, the database and bucket names made from `resourceName`.
+- **A56**: What the API's description can't say is unchanged too: the order, the units, when a time changes, what a repeated request does.
+- **A57**: What the public API shares with the app's API can't change its promise unnoticed. When what decides what it accepts or returns changes as the app might need (a limit, a type, a field that comes back, an answer to an error), the API's description or a test of the public API stops it.
+- **A58**: The API's description names every answer that the public API can give, also those from the middleware and from the server's entry: for each path and method, the malformed, the unauthorized, the missing and the failing request.
+- **A61**: A lock or a channel has a new name exactly when its meaning or message format is new: compare what goes through each channel at the tag and now. Any other name on a device is unchanged.
+- **A63**: Other names that something already stored or installed relies on are the same since a release.
