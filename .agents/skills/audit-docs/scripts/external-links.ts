@@ -1,5 +1,6 @@
 // 文書の、外へのリンクを開き、読めないもの・移ったもの・見出しのないものを出す
 import { readFileSync } from "node:fs";
+import { setGlobalProxyFromEnv } from "node:http";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
@@ -71,4 +72,8 @@ export async function main(
   }
 }
 
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2), realShell);
+if (import.meta.main) {
+  // fetch は、頼まないと HTTPS_PROXY を使わない。プロキシを通さないと名前も引けない所で、リンクが違うと言わないため
+  setGlobalProxyFromEnv();
+  process.exitCode = await main(process.argv.slice(2), realShell);
+}

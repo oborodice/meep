@@ -199,6 +199,21 @@ describe("groupsFor", () => {
     ],
     ["キーを受け取る行", "src/lib/ui/New.svelte", "{onkeydown}", "bugs: Features that meet", "B25"],
     [
+      "離れたときに動く行",
+      "src/lib/ui/New.svelte",
+      "<input {onfocusout} />",
+      "bugs: Timing",
+      "B30",
+    ],
+    [
+      "離れたとき(blur)に動く行",
+      "src/lib/ui/New.svelte",
+      "<input {onblur} />",
+      "bugs: Timing",
+      "B30",
+    ],
+    ["押し終えるまで待つ行", "src/lib/ui/New.svelte", "afterPress(finish);", "bugs: Timing", "B30"],
+    [
       "押すもの",
       "src/lib/ui/New.svelte",
       "<button {onclick}>",
@@ -211,6 +226,13 @@ describe("groupsFor", () => {
       "() => {}",
       "sync: Closed halfway",
       "H1",
+    ],
+    [
+      "書きかけの順を決める時刻",
+      "src/lib/memos/MemoForm.svelte",
+      "draft.updatedAt = Date.now();",
+      "bugs: Values at the edges",
+      "B17",
     ],
     [
       "mise の版",
@@ -239,6 +261,19 @@ describe("groupsFor", () => {
     [
       "時計で数える同期の状態",
       "src/lib/sync/sync-status.svelte.ts",
+      "bugs: Values at the edges",
+      "B17",
+    ],
+    [
+      "時計で決める、サインアウトの印",
+      "src/lib/auth/unfinished-sign-out.ts",
+      "bugs: Values at the edges",
+      "B17",
+    ],
+    ["頼んだ時刻を覚える同期", "src/lib/sync/sync.ts", "bugs: Values at the edges", "B17"],
+    [
+      "打ったばかりかを時計で決める所",
+      "shared/take-up-just-typed.ts",
       "bugs: Values at the edges",
       "B17",
     ],

@@ -152,9 +152,9 @@ Then delete the lost device's row:
 $ npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-id>'"
 ```
 
-If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos are lost: each device keeps its unsent changes and sends them after you sign in again.
+If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos on the server are lost. Each device keeps its unsent changes and sends them after you sign in again, except one where signing out was begun and that never learned whether it went through: it deletes everything it holds.
 
-Locking out stops a device from syncing. Once it is online, it shows the sign-in screen; until then, it still shows the memos. Locking out doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
+Locking out stops a device from syncing. Once it is online, it shows the sign-in screen; until then, it still shows the memos. Apart from the case above, locking out doesn't erase the memos already stored in that browser. Only signing out on the device itself does.
 
 ### Setting the D1 database back
 

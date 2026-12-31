@@ -60,7 +60,7 @@ Each item names what is right. The brackets give the point of [Code](../../docs/
 - **C33**: A boolean's name reads as a statement that is true or false, without a "not" in it.
 - **C34**: A name says what kind of value it holds where that can be mistaken: an ID or the thing itself, a count or a position, and the unit of a number (`_MS`, `_PX`).
 - **C35**: A name of one or two letters is used within a few lines of where it is set.
-- **C36**: A number may stay without a name when it stands once beside a comment that says what it is. It isn't one that `shared/time.ts` or another constant holds already. A limit, a time or a size that isn't a choice about the product rests on a measurement or a guideline, which its comment or the commit that set it names.
+- **C36**: A number may stay without a name when it stands once beside a comment that says what it is. It isn't one that `shared/time.ts` or another constant holds already. A limit, a time or a size rests on what [Comments](../../docs/CODE.md#comments) asks. Where that is a measurement or a guideline, its comment or the commit that set it names it.
 - **C37**: A string that several places must spell alike (a key, an event, a selector, an attribute) is a constant or a type.
 
 ## Order

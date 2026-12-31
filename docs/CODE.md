@@ -29,7 +29,7 @@ Before adding to a file, class or function that exists, or a file to a folder, t
 
 What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in [Commits, pull requests and issues](CONTRIBUTING.md#commits-pull-requests-and-issues).
 
-- Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline.
+- Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline. A choice about the product needs neither.
 - Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).
 
 ## Conventions
@@ -60,6 +60,12 @@ Built file names differ between builds, so a few bytes of difference is noise. G
 
 ## Scripts
 
-- A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script; AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment. [Where code goes](ARCHITECTURE.md#where-code-goes) says which folder it goes in.
-- TypeScript run with `node`, so the type check, lint and format cover every script. Its entry is an exported `main` (a module that only other scripts import has none): it takes the argument list, a `Shell` (`scripts/shell.ts`) for the commands it runs and anything else it needs from outside, and returns the exit code instead of exiting. `main` reads the arguments with `readArgs` (`scripts/args.ts`), and prints why it stopped with `printFailure` (`scripts/failure.ts`). In between, it shows the whole flow from top to bottom: a step with details of its own is a function with a name, and a short, plain step stays in `main`. The script calls `main` with `process.argv.slice(2)` and `realShell` under `if (import.meta.main)`: comparing `process.argv[1]` with the module's path fails through the skill's symlink (`.claude/skills/`), and the script silently does nothing. Its test passes the fake from `scripts/test/fake-shell.ts` to `main`, once for each form of the arguments (wrong ones too), and to each function that decides something (which way to go, when to stop).
-- A script that changes something only while it runs (a temporary folder, a worktree, a file) undoes that in a `finally`, also after Ctrl-C: an empty handler for `SIGINT` and `SIGTERM` under `import.meta.main` lets the running command, which Ctrl-C reaches too, stop first, as in `scripts/bundle-size.ts`.
+- A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script. AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment. [Where code goes](ARCHITECTURE.md#where-code-goes) says which folder it goes in.
+- It is TypeScript run with `node`, so the type check, lint and format cover it.
+- Its entry is an exported `main` (a module that only other scripts import has none):
+  - It takes the argument list, a `Shell` (`scripts/shell.ts`) for the commands it runs and anything else it needs from outside, and returns the exit code instead of exiting.
+  - It reads the arguments with `readArgs` (`scripts/args.ts`), and prints why it stopped with `printFailure` (`scripts/failure.ts`).
+  - In between, it shows the whole flow from top to bottom: a step with details of its own is a function with a name, and a short, plain step stays in `main`.
+- It calls `main` with `process.argv.slice(2)` and `realShell` under `if (import.meta.main)`. Comparing `process.argv[1]` with the module's path fails through the skill's symlink (`.claude/skills/`), and the script silently does nothing.
+- Its test passes the fake from `scripts/test/fake-shell.ts` to `main`, once for each form of the arguments (wrong ones too), and to each function that decides something (which way to go, when to stop).
+- What it changes only while it runs (a temporary folder, a worktree, a file), it undoes in a `finally`, also after Ctrl-C. For that, an empty handler for `SIGINT` and `SIGTERM` under `import.meta.main` lets the running command, which Ctrl-C reaches too, stop first, as in `scripts/bundle-size.ts`.
