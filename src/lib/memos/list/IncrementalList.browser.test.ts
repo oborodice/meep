@@ -3,23 +3,23 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import IncrementalList, { STEP } from "./IncrementalList.svelte";
-import { reserveTop } from "../focus/scroll-padding";
-import { startScreen } from "../nav/kept-place";
+import { reserveTop } from "../../focus/scroll-padding";
+import { startScreen } from "../../nav/kept-place";
 import { rowInUse } from "./rows-in-view";
-import { nextFrame } from "../../test/frame";
-import { startComposing } from "../../test/ime";
+import { nextFrame } from "../../../test/frame";
+import { startComposing } from "../../../test/ime";
 import {
   scrollPageTo,
   scrollToBottom,
   spaceAbove,
   withoutScrollAnchoring,
-} from "../../test/scroll";
-import { fakeTouchPointer } from "../../test/touch";
-import { DEFAULT_SIZE, setViewport } from "../../test/viewport";
-import { quietPeriod } from "../../test/wait";
+} from "../../../test/scroll";
+import { fakeTouchPointer } from "../../../test/touch";
+import { DEFAULT_SIZE, setViewport } from "../../../test/viewport";
+import { quietPeriod } from "../../../test/wait";
 
 // マウスが主の端末(PC)か。スマホのふりをするときだけ差し替える(fakeTouchPointer)
-vi.mock("../focus/pointer", { spy: true });
+vi.mock("../../focus/pointer", { spy: true });
 
 type Entry = { id: string; label: string };
 

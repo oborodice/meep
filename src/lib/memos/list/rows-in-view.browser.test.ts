@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import { reserveTop } from "../focus/scroll-padding";
-import { allowFocusLoss } from "../../test/focus-guard";
-import { scrollPageTo } from "../../test/scroll";
+import { reserveTop } from "../../focus/scroll-padding";
+import { allowFocusLoss } from "../../../test/focus-guard";
+import { scrollPageTo } from "../../../test/scroll";
 import { rowInUse, topInView, topRow } from "./rows-in-view";
 
 const ROW = 100;

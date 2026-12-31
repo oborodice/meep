@@ -3,25 +3,25 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import type { Memo } from "#shared/memo";
 import { memo } from "#shared/test/memo";
-import { imageFile, nameOf, resized } from "../../test/images";
-import { paste } from "../../test/paste";
-import { resizeImage, type ResizedImage } from "../images/resize";
-import { fakeMemos, resetMemos } from "../../test/fake-memos.svelte";
+import { imageFile, nameOf, resized } from "../../../test/images";
+import { paste } from "../../../test/paste";
+import { resizeImage, type ResizedImage } from "../../images/resize";
+import { fakeMemos, resetMemos } from "../../../test/fake-memos.svelte";
 import { STEP } from "./IncrementalList.svelte";
 import MemoList from "./MemoList.svelte";
 
 // カードは本物を組み込み、メモの状態(読み終えたか・カードの操作の行き先)と、今の画面(本物は、テストを動かしている画面の URL を変えるため)を置き換える。
 // vi.mock はファイルの頭に移されて先に動くため、中で読み込む
-vi.mock("./memos.svelte", async () => ({
-  memos: (await import("../../test/fake-memos.svelte")).fakeMemos,
+vi.mock("../memos.svelte", async () => ({
+  memos: (await import("../../../test/fake-memos.svelte")).fakeMemos,
 }));
-vi.mock("../nav/route.svelte", async () => ({
-  route: (await import("../../test/fake-route.svelte")).fakeRoute,
+vi.mock("../../nav/route.svelte", async () => ({
+  route: (await import("../../../test/fake-route.svelte")).fakeRoute,
 }));
 
 // 画像を縮める処理。縮め終わるのを、テストから進める
-vi.mock("../images/resize", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../images/resize")>()),
+vi.mock("../../images/resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../images/resize")>()),
   resizeImage: vi.fn(),
 }));
 

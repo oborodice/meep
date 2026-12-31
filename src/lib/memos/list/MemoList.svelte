@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { Memo } from "#shared/memo";
-  import MemoCard from "./card/MemoCard.svelte";
+  import MemoCard from "../card/MemoCard.svelte";
   import EmptyMessage from "./EmptyMessage.svelte";
   import IncrementalList from "./IncrementalList.svelte";
-  import { memos } from "./memos.svelte";
-  import { followCards } from "./card-list-focus";
-  import { followTypedMemo } from "./TypedMemoGone.svelte";
+  import { memos } from "../memos.svelte";
+  import { followCards } from "../card-list-focus";
+  import { followTypedMemo } from "../TypedMemoGone.svelte";
 
   // list: 並べるメモ。empty: メモがないときに伝える文言
   let { list, empty }: { list: readonly Memo[]; empty: string } = $props();

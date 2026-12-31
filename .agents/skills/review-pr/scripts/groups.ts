@@ -297,7 +297,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       {
         paths: [
           ...TYPED_IN,
-          "src/lib/memos/{TypedMemoGone,MemoList}.svelte",
+          "src/lib/memos/{TypedMemoGone,list/MemoList}.svelte",
           "src/lib/memos/undo-offer/**/*.svelte",
         ],
         lines: BEHAVIOR,
@@ -339,7 +339,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
           "src/lib/nav/**/*",
           "src/lib/images/attach/**/*",
           "src/lib/images/viewer/viewer.svelte.ts",
-          "src/lib/memos/{IncrementalList,MemoList,TrashList}.svelte",
+          "src/lib/memos/list/{IncrementalList,MemoList,TrashList}.svelte",
           "src/lib/memos/card/{MemoCard.svelte,card-attachments.ts,card-focus.svelte.ts}",
           "src/lib/ui/ConfirmDialog.svelte",
         ],
@@ -372,7 +372,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       {
         paths: [
           "src/lib/{autosize,near,text-style}.ts",
-          "src/lib/memos/IncrementalList.svelte",
+          "src/lib/memos/list/IncrementalList.svelte",
           "src/lib/memos/card/collapsible.svelte.ts",
           "src/lib/memos/card/link/{LinkUnderlines.svelte,OpenLinkBubble.svelte,link-bubble.svelte.ts,text-position.ts}",
           "src/lib/ui/tooltip.ts",
@@ -546,11 +546,15 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
     ],
     "Part 2: using it with many memos": [
       {
-        paths: [...STORES, "src/lib/by-id.ts", "src/lib/memos/{IncrementalList,MemoList}.svelte"],
+        paths: [
+          ...STORES,
+          "src/lib/by-id.ts",
+          "src/lib/memos/list/{IncrementalList,MemoList}.svelte",
+        ],
         items: ["P25", "P31", "P32", "P33"],
       },
       {
-        paths: ["src/lib/memos/card/**/*", "src/lib/memos/IncrementalList.svelte"],
+        paths: ["src/lib/memos/card/**/*", "src/lib/memos/list/IncrementalList.svelte"],
         lines: /\$effect|\$derived|\{#key/,
         items: ["P22", "P34"],
       },
@@ -1066,7 +1070,7 @@ export const GROUPS: Record<string, Record<string, Use[]>> = {
       {
         paths: [
           "src/lib/nav/Notices.svelte",
-          "src/lib/memos/{EmptyMessage,TypedMemoGone}.svelte",
+          "src/lib/memos/{list/EmptyMessage,TypedMemoGone}.svelte",
           "src/lib/memos/undo-offer/**/*.svelte",
           "src/lib/images/attach/NotAttached.svelte",
           "src/lib/ui/{ClosableNotice,UndoNotice}.svelte",

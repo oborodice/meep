@@ -2,7 +2,7 @@
   import { openDialogs } from "./lib/ui/open-dialogs";
   import SignInForm from "./lib/auth/SignInForm.svelte";
   import MemoForm from "./lib/memos/MemoForm.svelte";
-  import MemoList from "./lib/memos/MemoList.svelte";
+  import MemoList from "./lib/memos/list/MemoList.svelte";
   import { memos } from "./lib/memos/memos.svelte";
   import AppShell from "./lib/nav/AppShell.svelte";
   import { placeToRestore, startScreen } from "./lib/nav/kept-place";
@@ -17,7 +17,7 @@
   import SettingsMenu from "./lib/nav/SettingsMenu.svelte";
   import SignOutButton from "./lib/auth/SignOutButton.svelte";
   import SigningOut from "./lib/auth/SigningOut.svelte";
-  import TrashList from "./lib/memos/TrashList.svelte";
+  import TrashList from "./lib/memos/list/TrashList.svelte";
   import CategoryPage from "./lib/categories/CategoryPage.svelte";
   import ImageViewerHost from "./lib/images/viewer/ImageViewerHost.svelte";
   import { preventFileDrop } from "./lib/images/attach/drop.svelte";

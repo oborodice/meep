@@ -1,10 +1,10 @@
 <script lang="ts">
   import EmptyMessage from "./EmptyMessage.svelte";
   import { TRASH_DAYS } from "#shared/memo";
-  import TrashCard from "./card/TrashCard.svelte";
+  import TrashCard from "../card/TrashCard.svelte";
   import IncrementalList from "./IncrementalList.svelte";
-  import { memos } from "./memos.svelte";
-  import { followCards } from "./card-list-focus";
+  import { memos } from "../memos.svelte";
+  import { followCards } from "../card-list-focus";
 
   $effect.pre(followCards(() => memos.trashed));
 </script>

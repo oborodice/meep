@@ -13,7 +13,7 @@ import { fakeMemos, resetMemos } from "./test/fake-memos.svelte";
 import { category } from "#shared/test/categories";
 import { ALL, TRASH, categoryRoute } from "./lib/nav/routes";
 import { saveSidebarOpen } from "./lib/nav/sidebar-open";
-import { STEP } from "./lib/memos/IncrementalList.svelte";
+import { STEP } from "./lib/memos/list/IncrementalList.svelte";
 import { THUMBNAIL_SLOTS } from "./lib/memos/card/CardThumbnails.svelte";
 import { fakeCategories, resetCategories } from "./test/fake-categories.svelte";
 import { fakeRoute, resetRoute } from "./test/fake-route.svelte";
