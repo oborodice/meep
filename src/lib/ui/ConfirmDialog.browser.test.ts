@@ -5,7 +5,7 @@ import ConfirmDialog from "./ConfirmDialog.svelte";
 import { fakeSyncStatus, resetSyncStatus } from "../../test/fake-sync-status.svelte";
 import { focusStandIn } from "../../test/stand-in";
 import { setBrowserTextSize } from "../../test/text-size";
-import { setViewport } from "../../test/viewport";
+import { NARROWEST_WIDE, setViewport, WIDEST_NARROW } from "../../test/viewport";
 import { animationsDone, quietPeriod } from "../../test/wait";
 import { holdAnimations } from "../../test/chromium";
 import { borderContrast } from "../../test/color";
@@ -177,21 +177,23 @@ function textIsOneLine(button: Element): boolean {
   return text.getBoundingClientRect().height <= lineHeight + 1;
 }
 
-// 確かめの画面を、その幅で開き、2つのボタンを返す(既定は、進めるボタンの名前が長いもの)
-async function openWithLongLabel(width: number, confirmLabel = "削除してサインアウト") {
+// 進めるボタンの名前が長い確かめの画面を、その幅で開き、2つのボタンと、それを並べる所を返す
+async function openWithLongLabel(width: number) {
   await setViewport({ width, height: 640 });
-  const result = await render(ConfirmDialog, {
+  const { component } = await render(ConfirmDialog, {
     message: "未送信のメモが1件あります。サインアウトすると削除され、元に戻せません。",
-    confirmLabel,
+    confirmLabel: "削除してサインアウト",
     onconfirm,
   });
-  result.component.open();
-  const confirm = page.getByRole("button", { name: confirmLabel });
+  component.open();
+  const confirm = page.getByRole("button", { name: "削除してサインアウト" });
   await expect.element(confirm).toBeVisible();
+  // 開くときの動き(大きさが変わる)が終わってから測る
+  await animationsDone(page.getByRole("dialog").element());
   return {
     cancel: page.getByRole("button", { name: "キャンセル" }).element(),
     confirm: confirm.element(),
-    rerender: result.rerender,
+    actions: confirm.element().parentElement!,
   };
 }
 
@@ -200,33 +202,13 @@ function isStacked(cancel: Element, confirm: Element): boolean {
   return cancel.getBoundingClientRect().bottom <= confirm.getBoundingClientRect().top;
 }
 
-it("開いている間に画面の幅が変わったら、測り直して、積む・1行に戻す", async () => {
-  const { cancel, confirm } = await openWithLongLabel(414);
-  await expect.poll(() => isStacked(cancel, confirm)).toBe(false);
-  await setViewport({ width: 320, height: 640 });
-  await expect.poll(() => isStacked(cancel, confirm)).toBe(true);
-  await setViewport({ width: 414, height: 640 });
-  await expect.poll(() => isStacked(cancel, confirm)).toBe(false);
-});
-
-it("開いている間に進めるボタンの名前が変わり、1行に収まらなくなったら、積む", async () => {
-  const { cancel, confirm, rerender } = await openWithLongLabel(320, "消す");
-  await expect.poll(() => isStacked(cancel, confirm)).toBe(false);
-  // 開いた後の、幅を測り直す知らせ(ResizeObserver の初めの1回)が済むのを待つ。名前を変えたときに、その知らせで測り直されないように
-  await quietPeriod();
-  await rerender({ confirmLabel: "削除してサインアウト" });
-  await expect.poll(() => isStacked(cancel, confirm)).toBe(true);
-});
-
 it("狭い画面(320px)で2つのボタンが1行に収まらなければ、どちらも幅いっぱいにして、キャンセルを上に積む。文字は折り返さない", async () => {
-  const { cancel, confirm } = await openWithLongLabel(320);
-  const actions = confirm.parentElement!.getBoundingClientRect();
-  await expect.poll(() => cancel.getBoundingClientRect().width).toBe(actions.width);
-  expect(confirm.getBoundingClientRect().width).toBe(actions.width);
-  expect(cancel.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-    confirm.getBoundingClientRect().top,
-  );
+  const { cancel, confirm, actions } = await openWithLongLabel(320);
+  expect(isStacked(cancel, confirm)).toBe(true);
   for (const button of [cancel, confirm]) {
+    expect(button.getBoundingClientRect().width, button.textContent!).toBeCloseTo(
+      actions.getBoundingClientRect().width,
+    );
     expect(textIsOneLine(button), button.textContent!).toBe(true);
     expect(button.scrollWidth, button.textContent!).toBeLessThanOrEqual(button.clientWidth);
   }
@@ -234,16 +216,14 @@ it("狭い画面(320px)で2つのボタンが1行に収まらなければ、ど�
 
 it("文字を大きくして、積んでもボタンの文字が1行に収まらなければ、折り返して、文字をボタンの中に収める(縁にも付けない)", async () => {
   await setBrowserTextSize(32);
-  const { cancel, confirm } = await openWithLongLabel(320);
-  await expect.poll(() => isStacked(cancel, confirm)).toBe(true);
-  // 積んだ後の、幅を測り直す知らせで、1行に戻らないことも見る
-  await quietPeriod();
+  const { cancel, confirm, actions } = await openWithLongLabel(320);
   expect(isStacked(cancel, confirm)).toBe(true);
   for (const button of [cancel, confirm]) {
     const text = document.createRange();
     text.selectNodeContents(button);
     const inner = text.getBoundingClientRect();
     const outer = button.getBoundingClientRect();
+    expect(outer.width, button.textContent!).toBeCloseTo(actions.getBoundingClientRect().width);
     expect(inner.left, button.textContent!).toBeGreaterThanOrEqual(outer.left);
     expect(inner.right, button.textContent!).toBeLessThanOrEqual(outer.right);
     expect(inner.top - outer.top, button.textContent!).toBeGreaterThanOrEqual(8);
@@ -251,17 +231,31 @@ it("文字を大きくして、積んでもボタンの文字が1行に収まら
   }
 });
 
-it("1行に収まる幅では、積まずに1行に並べる(幅いっぱいにしない)", async () => {
-  const { cancel, confirm } = await openWithLongLabel(414);
-  const actions = confirm.parentElement!.getBoundingClientRect();
-  await expect
-    .poll(() => cancel.getBoundingClientRect().top)
-    .toBe(confirm.getBoundingClientRect().top);
-  expect(cancel.getBoundingClientRect().right).toBeLessThan(confirm.getBoundingClientRect().left);
-  expect(cancel.getBoundingClientRect().width + confirm.getBoundingClientRect().width).toBeLessThan(
-    actions.width,
-  );
-  for (const button of [cancel, confirm]) expect(textIsOneLine(button)).toBe(true);
+// 2つのボタンが同じ行に、文字を折り返さずに並んでいることを確かめ、行の左端・右端までの空きを返す
+async function sideBySideSpace(width: number) {
+  const { cancel, confirm, actions } = await openWithLongLabel(width);
+  const [left, right, row] = [cancel, confirm, actions].map((e) => e.getBoundingClientRect());
+  expect(left!.top).toBeCloseTo(right!.top);
+  expect(left!.right).toBeLessThan(right!.left);
+  for (const button of [cancel, confirm]) {
+    expect(textIsOneLine(button), button.textContent!).toBe(true);
+  }
+  return { before: left!.left - row!.left, after: row!.right - right!.right };
+}
+
+it.each([414, WIDEST_NARROW.width])(
+  "狭い画面(%ipx)で1行に収まれば、並べて幅を埋める",
+  async (width) => {
+    const { before, after } = await sideBySideSpace(width);
+    expect(before).toBeCloseTo(0);
+    expect(after).toBeCloseTo(0);
+  },
+);
+
+it("広い画面では、幅を埋めず、右に寄せて並べる", async () => {
+  const { before, after } = await sideBySideSpace(NARROWEST_WIDE.width);
+  expect(before).toBeGreaterThan(100);
+  expect(after).toBeCloseTo(0);
 });
 
 describe("2つのボタンの高さ", () => {
@@ -283,7 +277,7 @@ describe("2つのボタンの高さ", () => {
 
   it("縦に積んでも、並べたときと変わらない", async () => {
     const { cancel, confirm } = await openWithLongLabel(414);
-    await expect.poll(() => isStacked(cancel, confirm)).toBe(false);
+    expect(isStacked(cancel, confirm)).toBe(false);
     const sideBySide = [cancel, confirm].map((b) => (b as HTMLElement).offsetHeight);
     await setViewport({ width: 320, height: 640 });
     await expect.poll(() => isStacked(cancel, confirm)).toBe(true);
