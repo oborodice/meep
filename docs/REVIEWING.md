@@ -108,7 +108,7 @@ Each kind of text has one place. When a rule or a reason would sit in two, keep 
   - How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit. What to try stays beside an item that is easier to follow with it.
 - The work-issue skill: how the agent's work proceeds and, in [`records.md`](../.agents/skills/work-issue/records.md), the rules for commits, pull requests, issues and the language of what agents write. Instead of stating other rules, it points at `docs/` and has the script pick the items of the criteria. What only its agent does, such as locking its worktree, goes at the step where it does it; what anyone may do, such as cleaning up the local D1, stays in `docs/`.
 - The review-pr skill: how a review goes and, in `scripts/groups.ts`, which items of the criteria fit which files, for whoever writes a change too. It states no rule for the change itself.
-- The merge-pr skill: how an approved pull request is merged, and what to do with each result. What counts as an approval stands in AGENTS.md, and what has to hold before a merge in [CONTRIBUTING.md](CONTRIBUTING.md#merging).
+- The merge-pr skill: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval stands in AGENTS.md.
 - The audit skills: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
   - `audit/common.md`: what every specialist needs, and review-pr with them.
   - `audit/running-the-app.md` and its scripts: how to run and drive the app.
