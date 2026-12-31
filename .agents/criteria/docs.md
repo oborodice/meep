@@ -1,6 +1,6 @@
 # Documents
 
-Each item names what is right. Each group names the part of [REVIEWING.md](../../docs/REVIEWING.md) or the document it comes from. The round brackets after a number, or before a further part of an item, name the tools that the text behind them is about, or Meep. Each part of an item is looked at by itself.
+Each item names what is right. Each group names the part of [REVIEWING.md](../../docs/REVIEWING.md) or the document it comes from.
 
 ## What each document states
 
