@@ -137,3 +137,16 @@ it("followTextLayout で設定を写した要素は、入力欄と同じ所で�
   expect(copy.scrollHeight).toBe(input.scrollHeight);
   expect(textareaLines(input)).toBe(3);
 });
+
+it("いくつもの入力欄の幅が一度に変わっても、写した要素は、どれも自分の入力欄と同じ幅になる", async () => {
+  const pairs = ["あ", "い"].map((value) => {
+    const input = textarea(value);
+    const copy = document.body.appendChild(document.createElement("div"));
+    onTestFinished(() => copy.remove());
+    onTestFinished(followTextLayout(input, copy));
+    return { input, copy };
+  });
+  const widths = [150, 170];
+  pairs.forEach(({ input }, i) => (input.style.width = `${widths[i]}px`));
+  await expect.poll(() => pairs.map(({ copy }) => copy.offsetWidth)).toEqual(widths);
+});

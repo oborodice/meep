@@ -57,8 +57,10 @@ let resizes: ResizeObserver | undefined;
 let stopWatchingStyle: (() => void) | undefined;
 
 function recopy(textareas: HTMLTextAreaElement[]): void {
-  const layouts = textareas.map((textarea) => readTextLayout(textarea));
-  textareas.forEach((textarea, i) => writeTextLayout(followed.get(textarea)!, layouts[i]));
+  const copies = textareas.map(
+    (textarea) => [followed.get(textarea)!, readTextLayout(textarea)] as const,
+  );
+  for (const [to, layout] of copies) writeTextLayout(to, layout);
 }
 
 // textarea の文字の並び方を to に写し、その後も写し続ける。返す関数でやめる
@@ -82,12 +84,17 @@ export function followTextLayout(textarea: HTMLTextAreaElement, to: HTMLElement)
 }
 
 type TextPosition = { top: number; left: number; height: number };
+// 渡した indexes と同じ数・同じ順
+type TextPositions<Indexes> = { [K in keyof Indexes]: TextPosition };
 
 // indexes(文字と文字の間を 0 から数える)のそれぞれにある文字の、上端・左端・高さ。
 // 上端と高さは、行ではなく文字の箱(字の大きさ分)のもの。行の高さが字より大きいと、行の上下に少しずつ隙間が残る。
 // 複製を並べるのは、長い本文では時間がかかる。打つたびに測るため、いくつ測っても1度で済ませ、
 // 一番後ろの index の行より後は写さない(改行の後の文字は、その前の並びに関わらない)
-export function textPositions(textarea: HTMLTextAreaElement, ...indexes: number[]): TextPosition[] {
+export function textPositions<Indexes extends number[]>(
+  textarea: HTMLTextAreaElement,
+  ...indexes: Indexes
+): TextPositions<Indexes> {
   const style = getComputedStyle(textarea);
   const mirror = document.createElement("div");
   copyTextLayout(textarea, mirror);
@@ -128,5 +135,5 @@ export function textPositions(textarea: HTMLTextAreaElement, ...indexes: number[
     };
   });
   mirror.remove();
-  return positions;
+  return positions as TextPositions<Indexes>;
 }

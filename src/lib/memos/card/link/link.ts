@@ -23,8 +23,8 @@ function count(text: string, char: string): number {
 function trimTrailing(url: string): string {
   let unpaired = count(url, ")") - count(url, "(");
   let end = url.length;
-  while (TRAILING_SIGNS.has(url[end - 1])) {
-    if (url[end - 1] === ")") {
+  while (TRAILING_SIGNS.has(url.charAt(end - 1))) {
+    if (url.charAt(end - 1) === ")") {
       if (unpaired <= 0) break;
       unpaired--;
     }

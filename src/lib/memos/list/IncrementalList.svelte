@@ -52,8 +52,9 @@
   function placeInView(): Place | undefined {
     const row = scrollY > 0 && topRow(list);
     if (!row) return undefined;
+    // 画面の行は、並べるもの(items)と揃っている
     const index = shown.start + [...list.children].indexOf(row);
-    return { id: items[index].id, index, top: row.getBoundingClientRect().top };
+    return { id: items[index]!.id, index, top: row.getBoundingClientRect().top };
   }
 
   // 並べ終えて、カードの高さが決まってから(長い本文は、並べた後に折りたたむ)、描かれる前に、行の上の端が top に来るようスクロールする。
@@ -76,7 +77,8 @@
   // 下に出した分より画面が縦に長いと、そこまでスクロールできないため、描かれる前に、届くまで下に足す
   async function showRestored({ index, top }: { index: number; top: number }) {
     const find = () => {
-      const row = list.children[index - shown.start];
+      // 出している範囲は index を含むように決め、並べるものがなければ、この一覧は出さない(MemoList.svelte・TrashList.svelte)
+      const row = list.children[index - shown.start]!;
       // 全文を出して読み進めていたカードは、折りたたんで並べ直すため、同じ高さに出すと画面の上に隠れる。そのときは、カードの頭から見せる
       const hides = top + row.getBoundingClientRect().height <= reservedTop();
       return { row, top: hides ? reservedTop() : top };
@@ -138,8 +140,9 @@
     const now = drawn.rows.map(({ id }) => positions.get(id));
     const rest = now.filter((i) => i !== undefined);
     if (rest.length === 0) return;
-    // 選んでいる所のある行(items の何番目か)
-    const focused = now.find((_, n) => list.children[n].contains(document.activeElement));
+    // 選んでいる所のある行(items の何番目か。行の外を選んでいれば undefined)
+    const focused =
+      now[[...list.children].findIndex((row) => row.contains(document.activeElement))];
     let start = Math.min(...rest);
     let end = Math.max(...rest) + 1;
     if (end - start > drawn.rows.length + STEP) {
@@ -168,12 +171,12 @@
     const used = inUse
       ? drawn.rows.findIndex(({ id }, i) => i >= rows.indexOf(inUse) && ids.has(id))
       : -1;
-    if (used === -1) {
+    const row = rows[used];
+    if (!row) {
       followRows();
       return;
     }
     followRows(used);
-    const row = rows[used];
     const { top } = row.getBoundingClientRect();
     void scrollBack(() => ({ row, top }));
   }

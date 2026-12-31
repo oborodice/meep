@@ -110,7 +110,7 @@ What has to hold stands in the criteria. What to go through for it:
 - **Names**: read the body of every exported function and of every function longer than a few lines, and compare it with the name (C31). Go through the numbers and strings that `spots.ts` prints (C36, C37).
 - **Comments**: read each comment against the code below it. `spots.ts` prints the notes of unfinished work (C46).
 - **Form**: `git grep` finds most of what C78 asks for.
-- **Types**: for C47, take out each asserted type that `spots.ts` prints and run `npm run check`. For C48, remove each line that turns a check off, which it prints too, and run `npm run check` and `npm run lint`. For C54, add a field to a Zod schema, to a Drizzle table and to a type that `MeepDB` stores, and see what stops.
+- **Types**: for C47, take out each asserted type that `spots.ts` prints and run `npm run check`. For a `!` on an element taken by its number or key, that check always fails in what ships: read whether the code around it settles that the element is there. For C48, remove each line that turns a check off, which it prints too, and run `npm run check` and `npm run lint`. For C54, add a field to a Zod schema, to a Drizzle table and to a type that `MeepDB` stores, and see what stops.
 - **Offered, and dead**: settle each member, parameter and prop that `unused.ts` prints. For C57, find the caller that needs the branch. For C58, `git show v0.1.0:<file>` shows a file as that release has it, and `git tag` lists the releases. For C60, list what has one use.
 - **Worth**: go through the cases as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says.
 

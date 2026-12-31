@@ -10,8 +10,8 @@ export function sourceKey(ip: string | undefined): string {
   if (!ip) return "unknown";
   if (!ip.includes(":")) return ip;
   // IPv6 の形で書いた IPv4 のアドレスは、IPv4 にそろえる(先頭の64ビットは、どれも同じになるため)
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
-  if (mapped) return mapped[1];
+  const mapped = /(?<=^::ffff:)\d+\.\d+\.\d+\.\d+$/i.exec(ip);
+  if (mapped) return mapped[0];
   const [head = "", tail] = ip.toLowerCase().split("::");
   const groups = (part: string | undefined): string[] =>
     part ? part.split(":").flatMap((group) => (group.includes(".") ? ["0", "0"] : [group])) : [];

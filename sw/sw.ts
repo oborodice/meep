@@ -30,8 +30,8 @@ const fileUrls = new Set(files.map((file) => file.url));
 async function canBeFile(url: string, response: Response): Promise<boolean> {
   if (!url.endsWith(".html")) return !response.headers.get("Content-Type")?.startsWith("text/html");
   const page = await response.clone().text();
-  const assets = [...page.matchAll(/="\/(assets\/[\w.-]+)/g)];
-  return assets.length > 0 && assets.every(([, asset]) => fileUrls.has(asset));
+  const assets = [...page.matchAll(/(?<=="\/)assets\/[\w.-]+/g)];
+  return assets.length > 0 && assets.every(([asset]) => fileUrls.has(asset));
 }
 
 // 違うものをキャッシュすると、アプリが白いままになるため、断る。1つでも断ると、インストールごと失敗し、今の版が動き続ける

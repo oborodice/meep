@@ -13,8 +13,8 @@ type MemoStore = {
   readonly isWriting: (imageId: string) => boolean;
   // そのメモの画像を端末に書き終えるまでの待ち(書いていなければ undefined)
   readonly imagesWritten: (memoId: string) => Promise<unknown> | undefined;
-  // メモの画像を変えて、すぐ保存する
-  readonly setImages: (memoId: string, images: readonly MemoImage[]) => void;
+  // メモ(find で得た、今のもの)の画像を変えて、すぐ保存する
+  readonly setImages: (memo: Memo, images: readonly MemoImage[]) => void;
 };
 
 // カードで外した画像(removed)を、いつ本当にメモから外すか・画像をメモに戻すかを決める。
@@ -47,7 +47,7 @@ export function connectImageRemoval({
     }
     const { images } = removed.visible(memo);
     removed.stopHiding();
-    setImages(memo.id, images);
+    setImages(memo, images);
   }
 
   // 隠している画像のメモ(隠していない・もうないなら undefined)
@@ -78,7 +78,7 @@ export function connectImageRemoval({
   function endRemoval(): void {
     commitRemoved();
     const memo = removedMemo();
-    if (memo && memo.images.length > MAX_IMAGES) setImages(memo.id, removed.restorable(memo));
+    if (memo && memo.images.length > MAX_IMAGES) setImages(memo, removed.restorable(memo));
     removed.clear();
   }
 

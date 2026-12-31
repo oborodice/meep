@@ -31,15 +31,15 @@
   let settled = $state(start);
   // 下に払って閉じる途中か(帯が下へ出ていき、画面が消えていく。終わったら閉じる)
   let leaving = $state(false);
-  // 横に並べて置く画像の番号。今の画像と、その前後(払うと、指に付いて見えてくる。読み込みも先に始める)。
+  // 横に並べて置く画像と、その番号。今の画像と、その前後(払うと、指に付いて見えてくる。読み込みも先に始める)。
   // 動いて移る途中は、移る前の画像との間も置いておく(まだ見えている画像が消えて、何もない所が見えないように)
   const placed = $derived.by(() => {
     const first = Math.max(0, Math.min(index, settled) - 1);
     const last = Math.min(items.length - 1, Math.max(index, settled) + 1);
-    return Array.from({ length: last - first + 1 }, (_, k) => first + k);
+    return items.slice(first, last + 1).map((item, k) => ({ item, i: first + k }));
   });
-  // 今出している画像(移った先)
-  const current = $derived(items[index]);
+  // 今出している画像(移った先)。canMove が、並びの外へは移らせない
+  const current = $derived(items[index]!);
   // 読み上げる、何枚目か(移ったときの囲みと、開いたときの説明で同じ文にする)
   const position = $derived(`${index + 1}枚目（全${items.length}枚）`);
   let dialog: HTMLDialogElement;
@@ -217,8 +217,7 @@
         ontransitionend={onStripStop}
       >
         <!-- 1枚ごとに作る(読み込み・URL を、その画像の間だけ持つため)。今の画像のほかは、読み上げない -->
-        {#each placed as i (i)}
-          {@const item = items[i]}
+        {#each placed as { item, i } (i)}
           <!-- 周りの余白は、画面の端からボタンの内側の端まで(端との間の 8px と、ボタンの大きさ)。ボタンが絵に重ならないように -->
           <div
             class="absolute inset-0 p-12 not-pointer-fine:p-13"

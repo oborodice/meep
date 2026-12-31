@@ -10,7 +10,7 @@ let lastKey = 0;
 export function keepKeys(before: readonly KeyedLine[], lines: readonly string[]): KeyedLine[] {
   const shorter = Math.min(before.length, lines.length);
   let head = 0;
-  while (head < shorter && before[head].text === lines[head]) head++;
+  while (head < shorter && before[head]!.text === lines[head]) head++;
   let tail = 0;
   while (tail < shorter - head && before.at(-1 - tail)!.text === lines.at(-1 - tail)) tail++;
   const changed = before.slice(head, before.length - tail);

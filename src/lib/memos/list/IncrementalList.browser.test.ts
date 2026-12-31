@@ -558,6 +558,14 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     expect(firstRow()).toBe("届いた0");
   });
 
+  it("ページの頭にいて、行を選んでいなくても、少し届いた分で、出していた最後のものが押し出されて消えない", async () => {
+    const { rerender } = await showAt({ id: "e0", index: 0, top: 0 });
+    await expect.poll(count).toBe(STEP);
+    await rerender({ items: [{ id: "new", label: "新しい項目" }, ...long], arrivals: 1 });
+    expect(firstRow()).toBe("新しい項目");
+    expect(rowOf(`項目${STEP - 1}`)).toBeDefined();
+  });
+
   it("一覧の上の端が見えていて、多く届いたら、間を飛ばさずに、届いたものを一番上に見せる", async () => {
     const change = await showScrolled(10);
     await change([...arrived(STEP * 4), ...list]);

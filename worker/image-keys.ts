@@ -13,5 +13,5 @@ export function imageKey(id: string, kind: ImageKind): string {
 }
 
 export function imageIdOf(key: string): string {
-  return key.slice(IMAGE_PREFIX.length).split("/")[0];
+  return key.slice(IMAGE_PREFIX.length).replace(/\/.*/, "");
 }

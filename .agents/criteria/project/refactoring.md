@@ -21,6 +21,7 @@
 
 ## Types
 
+- **C47** (Meep): A `!` on an element taken by its number or key, in what ships, stands only where [Conventions](../../../docs/CODE.md#conventions) allows it, which also says when it needs a comment.
 - **C54** (Meep): IndexedDB has no schema of its own: `MeepDB` in `shared/db/schema.ts` stores the types of `shared/` as they are. A field added to one of those stops the type check at every list that names its fields.
 
 ## The Worker and the scripts

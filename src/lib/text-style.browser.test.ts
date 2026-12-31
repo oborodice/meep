@@ -24,6 +24,22 @@ it("文字の間・行の高さが変わったら知らせる", async () => {
   await expect.poll(() => listener.mock.calls.length).toBe(1);
 });
 
+it("行の高さだけが変わっても知らせる", async () => {
+  onTestFinished(() => void document.body.style.removeProperty("line-height"));
+  const listener = watched();
+  document.body.style.lineHeight = "3";
+  await expect.poll(() => listener.mock.calls.length).toBe(1);
+});
+
+it("変わった後に元に戻っても、また知らせる", async () => {
+  onTestFinished(() => void document.body.style.removeProperty("letter-spacing"));
+  const listener = watched();
+  document.body.style.letterSpacing = "0.5em";
+  await expect.poll(() => listener.mock.calls.length).toBe(1);
+  document.body.style.removeProperty("letter-spacing");
+  await expect.poll(() => listener.mock.calls.length).toBe(2);
+});
+
 it("見本が取り除かれても、置き直して、変わったら1回だけ知らせる(前の見張りを残さない)", async () => {
   watched();
   [...document.body.querySelectorAll("span[aria-hidden]")]

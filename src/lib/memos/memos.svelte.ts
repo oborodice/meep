@@ -48,7 +48,7 @@ const removal = connectImageRemoval({
   storedBody: ({ id, body }) => heldBodies.get(id) ?? deferredBodies.get(id) ?? body,
   isWriting: (imageId) => writingImages.has(imageId),
   imagesWritten: (id) => imageWrites.get(id),
-  setImages: (id, images) => void setImages(indexOf(id), images),
+  setImages: (memo, images) => void setImages(memo, images),
 });
 // カードで外して、まだ本当には外していない画像。一覧には、除いたメモを出す
 const { removed } = removal;
@@ -276,14 +276,12 @@ async function storeImage({ id, large, thumb }: AttachedImage): Promise<void> {
 
 // 端末に書けなかった画像を、画面のメモから外す
 function dropFailedImages(memoId: string, onEmptied?: () => void): void {
-  const i = indexOf(memoId);
-  if (i === -1) return;
-  replaceAt(i, {
-    ...all[i],
-    images: all[i].images.filter((image) => !failedImages.has(image.id)),
-  });
+  const memo = findById(all, memoId);
+  if (!memo) return;
+  const images = memo.images.filter((image) => !failedImages.has(image.id));
+  replace({ ...memo, images });
   removal.forgetLostImages();
-  if (isEmptyMemo(all[i].body, all[i].images.length)) onEmptied?.();
+  if (isEmptyMemo(memo.body, images.length)) onEmptied?.();
 }
 
 // 付けた画像の、メモに持たせる形
@@ -299,16 +297,17 @@ function showDeferredBody(id: string): void {
   const body = deferredBodies.get(id);
   if (body === undefined || convertingBody === id) return;
   deferredBodies.delete(id);
-  const i = indexOf(id);
-  if (i !== -1) replaceAt(i, { ...all[i], body });
+  const memo = findById(all, id);
+  if (memo) replace({ ...memo, body });
 }
 
 function newestFirst(list: Iterable<Memo>): Memo[] {
   return [...list].sort((a, b) => b.createdAt - a.createdAt);
 }
 
-function replaceAt(i: number, memo: Memo): void {
-  all = all.with(i, memo);
+// 一覧の、同じ ID のメモを、memo に置き換える
+function replace(memo: Memo): void {
+  all = all.map((listed) => (listed.id === memo.id ? memo : listed));
 }
 
 function indexOf(id: string): number {
@@ -419,24 +418,25 @@ function setTrashedAt(ids: ReadonlySet<string>, trashedAt: number | null): void 
   }
 }
 
-// 添付した画像を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
+// メモ(memo。一覧の今のもの)に添付した画像を変えて、すぐ保存する。保存を待っている編集も、ここで一緒に保存する
 function setImages(
-  i: number,
+  memo: Memo,
   images: readonly MemoImage[],
   toStore?: ImagesToStore,
 ): Promise<void> {
-  const { id } = all[i];
+  const { id } = memo;
   cancelSave(id);
-  replaceAt(i, { ...all[i], images, updatedAt: Date.now() });
+  const edited = { ...memo, images, updatedAt: Date.now() };
+  replace(edited);
   markChanged(id, "images", "updatedAt");
-  return saveNow(id, all[i], toStore);
+  return saveNow(id, edited, toStore);
 }
 
-// 本文を消して空のメモにした保存だけを、待っているか(書き直しを待っている、ゴミ箱への移動等もあれば、すぐ保存する)
-function justEmptied(id: string): boolean {
+// 本文を消して空にした保存だけを待っている、空のメモ(書き直しを待っている、ゴミ箱への移動等もあれば、すぐ保存するため undefined)
+function justEmptied(id: string): Memo | undefined {
   const memo = findById(all, id);
   const others = [...(changed.get(id) ?? [])].some((field) => !BODY_FIELDS.includes(field));
-  return memo !== undefined && isEmptyMemo(memo.body, memo.images.length) && !others;
+  return memo && isEmptyMemo(memo.body, memo.images.length) && !others ? memo : undefined;
 }
 
 // 画面が裏に回る・サインアウトする前に、間を置いている保存を、全て済ませる。
@@ -454,7 +454,8 @@ function saveAllPending(): void {
 function leavePage(): void {
   removal.postponeRemoval();
   for (const id of pendingSaves.keys()) {
-    if (justEmptied(id)) keepBody(all[indexOf(id)]);
+    const emptied = justEmptied(id);
+    if (emptied) keepBody(emptied);
     else savePending(id);
   }
 }
@@ -574,27 +575,28 @@ export const memos = {
   // 本文が長すぎる(サーバが受け付けない)間は、画面にだけ出して保存しない(書く欄で追加できないのと同じ)。
   // その前に待っていた保存は、長くなる前の本文で済ませる。短くしたら、ふつうに保存する
   updateBody(id: string, body: string): void {
-    const i = indexOf(id);
-    if (i === -1) return;
+    const memo = findById(all, id);
+    if (!memo) return;
     // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)
     deferredBodies.delete(id);
     bodiesTypedHere.add(id);
     if (isTooLong(body)) {
       if (!heldBodies.has(id)) {
-        heldBodies.set(id, all[i].body);
+        heldBodies.set(id, memo.body);
         // 空にして離れた印(leftEmpty)が前の画面から残っていれば、外す(保存しない長い本文を、メモごと消さないように)。
         // 打って保存を待っている本文があれば、もう替わっている。画面の本文は残さない(届いてまだ出していない新しい本文を、戻さないように)
         if (!editingFields(id).has("body")) void forgetLeftEmpty(id);
       }
-      replaceAt(i, { ...all[i], body });
+      replace({ ...memo, body });
       return;
     }
     heldBodies.delete(id);
-    replaceAt(i, { ...all[i], body, updatedAt: Date.now() });
+    const edited = { ...memo, body, updatedAt: Date.now() };
+    replace(edited);
     markChanged(id, ...BODY_FIELDS);
     // 打つたびに残す。離れるときに残すのは、ほかの書き込み(受け取ったものの保存等)を待つ間に画面がなくなると、間に合わないため。
     // CPU を遅くしてスマホに合わせた Chromium で、1回に、500文字なら約1ミリ秒、上限の長さなら約3ミリ秒かかる(2026-12-30)
-    keepBody(all[i]);
+    keepBody(edited);
     saveLater(id);
   },
 
@@ -659,16 +661,16 @@ export const memos = {
     images: readonly AttachedImage[],
     onUnsaved?: ImagesToStore["onUnsaved"],
   ): Promise<number> {
-    const i = indexOf(id);
-    if (i === -1) return 0;
-    const visible = removed.visible(all[i]).images;
+    const memo = findById(all, id);
+    if (!memo) return 0;
+    const visible = removed.visible(memo).images;
     const attached = images.slice(0, Math.max(0, MAX_IMAGES - visible.length));
     if (attached.length === 0) return images.length;
     // 外した画像を元に戻すと上限を超えるなら(上限の枚数から外して、付け直した)、もう戻せないため、取り消しを出し終える。
     // 外した画像は、付けた画像を端末に書き終えるまで、隠したまま残す(書けなければ、隠した画像だけが中身のまま残る)
-    if (all[i].images.length + attached.length > MAX_IMAGES) removed.endOffer();
+    if (memo.images.length + attached.length > MAX_IMAGES) removed.endOffer();
     for (const image of attached) hiddenUntilWritten.add(image.id);
-    const saved = setImages(i, [...all[i].images, ...attached.map(toMemoImage)], {
+    const saved = setImages(memo, [...memo.images, ...attached.map(toMemoImage)], {
       images: attached,
       onUnsaved,
     });
@@ -722,8 +724,8 @@ export const memos = {
   // 直した時刻は変えない(本文を直したわけではないため)。
   // undoTakesFocus: 「元に戻す」を選ぶか(押したボタンがカードごと消えるため、ふつうは選ぶ)
   moveToTrash(id: string, { undoTakesFocus = true }: { undoTakesFocus?: boolean } = {}): void {
-    const i = indexOf(id);
-    if (i === -1 || all[i].trashedAt !== null) return;
+    const memo = findById(all, id);
+    if (!memo || memo.trashedAt !== null) return;
     setTrashedAt(new Set([id]), Date.now());
     trashOffer.show({ memoId: id, takesFocus: undoTakesFocus });
   },
@@ -744,8 +746,8 @@ export const memos = {
 
   // ゴミ箱から戻して、すぐ保存する(元の位置は、書いた時刻で決まる)
   restore(id: string): void {
-    const i = indexOf(id);
-    if (i === -1 || all[i].trashedAt === null) return;
+    const memo = findById(all, id);
+    if (!memo || memo.trashedAt === null) return;
     setTrashedAt(new Set([id]), null);
     endTrashOffer(id);
   },
@@ -766,9 +768,9 @@ export const memos = {
   // ゴミ箱の「完全に削除」(画面で確かめてから呼ぶ)で使う
   // 空のメモなら、消すと決めたことを先に残す(閉じるときに始めた削除は、画面がなくなるまでに終わらないことが多いため)
   deleteForever(id: string): void {
-    const i = indexOf(id);
-    if (i === -1) return;
-    const { body, images, updatedAt } = all[i];
+    const memo = findById(all, id);
+    if (!memo) return;
+    const { body, images, updatedAt } = memo;
     if (isEmptyMemo(body, images.length)) {
       const text = editingFields(id).has("body") ? { text: body } : {};
       keepUnsaved({ store: "memos", id, updatedAt, leftEmpty: true, ...text });
