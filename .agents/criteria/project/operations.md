@@ -26,7 +26,7 @@ From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudfl
 From [Platform](../../../docs/ARCHITECTURE.md#platform).
 
 - **K57** (Meep): It is `/api/` that then answers with Cloudflare's page or status. The app opens and works offline until the next day.
-- **K63** (Meep): None of it needs a card or a trial.
+- **K63** (Meep): None of it needs a trial, or a card beyond what [Requirements](../../../docs/INSTALL.md#requirements) says of R2.
 
 ## Part 5: what the logs show
 

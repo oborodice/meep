@@ -69,6 +69,19 @@ it("何番目かは、rehearse.ts と同じく、その文字で始まるもの�
   expect(failuresOf(ran).at(-1)!.flags).toEqual(["--fail-after", "npm ci", "--nth", "2"]);
 });
 
+it("動かすたびに名前の変わる一時ファイルは、起こすコマンドにも、何番目かを数えるのにも、入れない", () => {
+  const deploy = (folder: string) => `cf deploy --tag 1 --secrets-file /tmp/${folder}/secrets.json`;
+  const ran = ["npm run deploy", deploy("a"), deploy("b")];
+  expect(failuresOf(ran).map(({ flags }) => flags.join(" "))).toEqual([
+    "--fail cf deploy --tag 1 --nth 1",
+    "--fail-after cf deploy --tag 1 --nth 1",
+    "--answer-no cf deploy --tag 1 --nth 1",
+    "--fail cf deploy --tag 1 --nth 2",
+    "--fail-after cf deploy --tag 1 --nth 2",
+    "--answer-no cf deploy --tag 1 --nth 2",
+  ]);
+});
+
 it("mise exec の行は、すぐ次の行と同じコマンドのため、飛ばす", () => {
   const ran = ["npm run update", "mise install", "mise exec -- npm ci", "npm ci"];
   expect(failuresOf(ran).map(({ line }) => line)).toEqual([

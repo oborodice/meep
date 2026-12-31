@@ -109,11 +109,13 @@ export function failuresOf(ran: string[]): Failure[] {
   return ran.flatMap((line, i) => {
     // 初めは、頼んだコマンドそのもの。mise exec の行は、すぐ次の行と同じコマンド
     if (i === 0 || line.startsWith("mise exec ")) return [];
+    // 秘密の値を渡す一時ファイルの名前は、動かすたびに変わる
+    const start = line.replace(/ --secrets-file .*/, "");
     // rehearse.ts は、同じ文字で始まるコマンドを数える
-    const nth = ran.slice(0, i + 1).filter((other) => other.startsWith(line)).length;
+    const nth = ran.slice(0, i + 1).filter((other) => other.startsWith(start)).length;
     const failure = (flag: string, what: string) => ({
       line,
-      flags: [flag, line, "--nth", String(nth)],
+      flags: [flag, start, "--nth", String(nth)],
       what,
     });
     return [
