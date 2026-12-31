@@ -8,8 +8,8 @@ import { readList } from "../../../../scripts/github-list.ts";
 import { sendToGitHub } from "../../../../scripts/github-send.ts";
 import { main as printConflicts } from "../../../../scripts/pr-conflicts.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { CHECKS_PAUSE_MS, waitForChecks } from "../../../../scripts/wait-for-checks.ts";
 import { mainCheckout } from "../../../../scripts/worktree.ts";
-import { CHECKS_PAUSE_MS, waitForChecks } from "../../work-issue/scripts/wait-for-checks.ts";
 import { checkRebased, cleanRebase } from "./clean-rebase.ts";
 import { closedIssues } from "./closed-issues.ts";
 

@@ -10,11 +10,11 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { sendToGitHub } from "../../../../scripts/github-send.ts";
 import { isLabel, type Label, LABELS } from "../../../../scripts/labels.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { CHECKS_PAUSE_MS, waitForChecks } from "../../../../scripts/wait-for-checks.ts";
 import { baseBranch, currentBranch, pullRequestOf } from "./base.ts";
 import { checkMessages, largeNotice } from "./check-commits.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
-import { CHECKS_PAUSE_MS, waitForChecks } from "./wait-for-checks.ts";
 
 const USAGE = `usage: node .claude/skills/work-issue/scripts/publish.ts [--make-public] [--label <label>] <body-file> [<title>]
 --label is one of ${LABELS.join(", ")}: .agents/skills/work-issue/records.md says which. A pull
