@@ -101,8 +101,8 @@ describe("groupsFor", () => {
     expect(headings(other)).not.toContain(heading);
   });
 
-  it.each(["<button onclick={remove}>", "<button {onclick}>", "{#if open}"])(
-    "フォーカスの語がない部品でも、押すものや、出たり消えたりするもの(%s)があれば、フォーカスの行き先の項目だけを返す",
+  it.each(["<button onclick={remove}>", "<button {onclick}>", "<form {onsubmit}>", "{#if open}"])(
+    "フォーカスの語がない部品でも、押すものや送るもの、出たり消えたりするもの(%s)があれば、フォーカスの行き先の項目だけを返す",
     (line) => {
       const file = changed("src/lib/memos/New.svelte", line);
       expect(numbers("With the keyboard alone", file)).toEqual(["M1"]);
