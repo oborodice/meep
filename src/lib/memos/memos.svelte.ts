@@ -95,7 +95,7 @@ const heldBodies = new Map<string, string>();
 // 届いたことは画面に伝える(カードが、取り消しの履歴を消すため)
 let convertingBody: string | null = null;
 const deferredBodies = new SvelteMap<string, string>();
-// 最後に本文を変えたのが、このタブのメモの ID(isEmptiedHere)
+// 最後に本文を変えたのが、このタブのメモの ID(isEmptiedHere)。本文が長すぎる間は、打った本文ではなく、戻す本文(heldBodies)のこと
 const bodiesTypedHere = new Set<string>();
 // 付けた画像を端末に書き終えるまでの待ち(メモの ID ごと)。そのメモの後の保存は、これを待ってから書く
 // (書けなかった画像を外してから保存し、中身がどこにもない画像をメモが指さないように)
@@ -579,7 +579,6 @@ export const memos = {
     if (!memo) return;
     // 届いていた本文は、打った本文で上書きする(入力中に届いたときと同じく、打った本文が後から送られて勝つ)
     deferredBodies.delete(id);
-    bodiesTypedHere.add(id);
     if (isTooLong(body)) {
       if (!heldBodies.has(id)) {
         heldBodies.set(id, memo.body);
@@ -591,6 +590,7 @@ export const memos = {
       return;
     }
     heldBodies.delete(id);
+    bodiesTypedHere.add(id);
     const edited = { ...memo, body, updatedAt: Date.now() };
     replace(edited);
     markChanged(id, ...BODY_FIELDS);
@@ -834,13 +834,14 @@ export const memos = {
       // ただし、長くなる前の本文を、まだ書き込み終えていない(SAVE_DELAY_MS の待ちの間・書き込んでいる最中)なら、その本文のままにする
       // (ほかの本文の編集と同じく、手元の編集が後から送られて勝つため)
       const local = next.get(memo.id);
-      if (heldBodies.has(memo.id) && !editingFields(memo.id).has("body"))
-        heldBodies.set(memo.id, memo.body);
+      const heldBody = heldBodies.get(memo.id);
+      const editsBody = editingFields(memo.id).has("body");
+      if (heldBody !== undefined && !editsBody) heldBodies.set(memo.id, memo.body);
       const kept = keptFields(memo.id);
       // 本文が同じでも、後で直されていれば外す(受け取らない間に、ほかで書いて、また空にしたメモを、ここで空にしたと間違えないように)
       const changedElsewhere =
-        local && (memo.body !== local.body || memo.updatedAt > local.updatedAt);
-      if (changedElsewhere && !kept.has("body")) bodiesTypedHere.delete(memo.id);
+        local && (memo.body !== (heldBody ?? local.body) || memo.updatedAt > local.updatedAt);
+      if (changedElsewhere && !editsBody) bodiesTypedHere.delete(memo.id);
       // 変換中は、届いた本文を取っておき、終えたときに出す(endConversion。終えてから出すまでに届いたものも)
       const waits = memo.id === convertingBody || deferredBodies.has(memo.id);
       if (local && !kept.has("body") && waits) {

@@ -858,6 +858,16 @@ describe("本文が長すぎるとき(サーバが受け付けないため、保
     expect(await getMemo("a")).toEqual({ ...changed, trashedAt: NOW });
   });
 
+  it("ここで空にした後に打っている間に、ほかの端末の本文が届いたら、ゴミ箱に入れるときは、届いた本文に戻す", async () => {
+    const { memos, SAVE_DELAY_MS } = await loadThree();
+    memos.updateBody("a", "");
+    await advanceClock(SAVE_DELAY_MS);
+    memos.updateBody("a", tooLong);
+    memos.applyOutsideChanges({ saved: [writtenAt("a", 1, "ほかの端末の内容")], deleted: [] });
+    memos.moveToTrash("a");
+    expect(memos.trashed.map(({ body }) => body)).toEqual(["ほかの端末の内容"]);
+  });
+
   it("完全に削除したら、一覧から外し、もう本文を持たない(端末から消せず、ほかで戻されたら、その後の変更もふつうに出す)", async () => {
     const { memos, helpers } = await loadThree();
     silenceErrors();
@@ -935,6 +945,54 @@ describe("空のメモを、このタブで空にしたか(isEmptiedHere)", () =
     await advanceClock(UNDO_OFFER_MS);
     expect(memos.isEmptiedHere("a")).toBe(true);
     expect(memos.isEmptiedHere("b")).toBe(false);
+  });
+
+  describe("長すぎる本文を打った後に、ゴミ箱に入れて戻したとき(打った本文は捨てる)", () => {
+    const tooLong = "あ".repeat(MAX_BODY_LENGTH + 1);
+
+    function trashAndRestore(memos: Memos) {
+      memos.moveToTrash("a");
+      memos.restore("a");
+      expect(inList(memos, "a")?.body).toBe("");
+    }
+
+    it("打つ間に、ほかの端末やタブで空にしていたら、ここで空にしたとはしない", async () => {
+      const { memos } = await loadThree();
+      memos.updateBody("a", tooLong);
+      arrive(memos, "");
+      memos.updateBody("a", tooLong + "い");
+      trashAndRestore(memos);
+      expect(memos.isEmptiedHere("a")).toBe(false);
+    });
+
+    it("打つ前に、ほかの端末やタブで空にしていたら、ここで空にしたとはしない", async () => {
+      const { memos } = await loadThree();
+      arrive(memos, "");
+      memos.updateBody("a", tooLong);
+      trashAndRestore(memos);
+      expect(memos.isEmptiedHere("a")).toBe(false);
+    });
+
+    it("打つ前に、ここで空にしていたら、空にした本文がまた届いた後も、ここで空にしたとする", async () => {
+      const { memos, SAVE_DELAY_MS } = await loadThree();
+      memos.updateBody("a", "");
+      await advanceClock(SAVE_DELAY_MS);
+      memos.updateBody("a", tooLong);
+      arrive(memos, "", NOW);
+      trashAndRestore(memos);
+      expect(memos.isEmptiedHere("a")).toBe(true);
+    });
+
+    it("打つ前に、ここで空にしていても、打つ間に、ほかの端末やタブで書いて、また空にしていたら、ここで空にしたとはしない", async () => {
+      const { memos, SAVE_DELAY_MS } = await loadThree();
+      memos.updateBody("a", "");
+      await advanceClock(SAVE_DELAY_MS);
+      memos.updateBody("a", tooLong);
+      arrive(memos, "ほかの端末の本文");
+      arrive(memos, "");
+      trashAndRestore(memos);
+      expect(memos.isEmptiedHere("a")).toBe(false);
+    });
   });
 });
 
