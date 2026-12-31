@@ -20,15 +20,11 @@
   // 中の確かめの画面(メニューの中にある)へ移ったときは閉じない。
   // 選べない所を押したとき(選択はページの頭へ移る)は、focusin が来ないため、ここでは閉じない(メニューの外なら、ブラウザが閉じる)
   // 開いているかは、知らせ(toggle)を待たずにその場で見る。知らせは後から届くため、開き直した直後に Tab で移ると見逃す
-  $effect(() => {
-    const onfocusin = (e: FocusEvent) => {
-      const to = e.target;
-      if (!menu.matches(":popover-open")) return;
-      if (to instanceof Node && to !== gear && !menu.contains(to)) menu.hidePopover();
-    };
-    document.addEventListener("focusin", onfocusin);
-    return () => document.removeEventListener("focusin", onfocusin);
-  });
+  function onfocusin(e: FocusEvent) {
+    const to = e.target;
+    if (!menu.matches(":popover-open")) return;
+    if (to instanceof Node && to !== gear && !menu.contains(to)) menu.hidePopover();
+  }
 
   // 中を選んだまま閉じるなら、歯車を選ぶ。カードの画像は、押しても選択が移らない(keep-focus.ts)ため、
   // 中を選んだままメニューが閉じ、画像を大きく見る画面を閉じたときに、選択がページの頭に落ちるため。
@@ -37,6 +33,8 @@
     if (menu.contains(document.activeElement)) gear?.focus({ preventScroll: true });
   }
 </script>
+
+<svelte:document {onfocusin} />
 
 <!-- 開いている間は、マウスを乗せたときと同じ薄い背景を付けたままにする(どのボタンで開いたメニューかが分かるように) -->
 <IconButton
