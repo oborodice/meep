@@ -153,10 +153,12 @@ app.openapi(trashMemo, async (c) => {
   if (!memo) return c.notFound();
 
   await withNextSeq(db, [
-    db
-      .update(memos)
-      .set({ trashedAt: Date.now(), seq: currentSeq })
-      .where(and(live, isNull(memos.trashedAt))),
+    [
+      db
+        .update(memos)
+        .set({ trashedAt: Date.now(), seq: currentSeq })
+        .where(and(live, isNull(memos.trashedAt))),
+    ],
   ]);
   return c.body(null, 204);
 });
