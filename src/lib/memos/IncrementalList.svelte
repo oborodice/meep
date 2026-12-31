@@ -96,12 +96,7 @@
   // 間を足さずに、一番上のものを出す。
   // 行の中を選んでいれば、その行は消えるため、見出しを選ぶ。ただし、出していた一番上の行を選んでいて、
   // そこに書いているのでなければ、中身の最初の所(contentStart)を選び直す(「メモへ移動」は、一番上の行を選び、それでここに来るため)。
-  // 画像を添付している途中のカードがあれば、間を全部足して残す(消せない理由は、MemoCard.svelte の data-resizing。遅くても、めったにない)
   function showTop() {
-    if (list.querySelector("[data-resizing]")) {
-      first = 0;
-      return;
-    }
     const active = document.activeElement;
     const writing = active instanceof HTMLTextAreaElement && !active.readOnly;
     const skippedToFirst = !writing && list.firstElementChild?.contains(active);
@@ -136,32 +131,27 @@
 
   // 上や間のものが増減しても、出しているカードが範囲から外れて消えないように、範囲をずらす(書いている途中かもしれない)。
   // 消えた分は、上に足さない(足したカードの高さの分だけ、見ている所が動くため)。
-  // 間に多く入ったら、全部は並べず、使っている行(used。drawn の何番目か)と、消すと失うもののある行の前後だけにする。
+  // 間に多く入ったら、全部は並べず、使っている行(used。drawn の何番目か)と、選んでいる所のある行の前後だけにする。
   // 画面を書き換える前に呼ぶ
   function followRows(used?: number) {
     const positions = new Map(items.map(({ id }, i) => [id, i]));
     const now = drawn.rows.map(({ id }) => positions.get(id));
     const rest = now.filter((i) => i !== undefined);
     if (rest.length === 0) return;
-    // 選んでいる所のある行と、画像を添付している途中の行(消せない理由は、MemoCard.svelte の data-resizing)
-    const needed = now.filter(
-      (i, n) =>
-        i !== undefined &&
-        (list.children[n].contains(document.activeElement) ||
-          list.children[n].querySelector("[data-resizing]")),
-    ) as number[];
+    // 選んでいる所のある行(items の何番目か)
+    const focused = now.find((_, n) => list.children[n].contains(document.activeElement));
     let start = Math.min(...rest);
     let end = Math.max(...rest) + 1;
     if (end - start > drawn.rows.length + STEP) {
-      const inUse = used === undefined ? undefined : now[used];
-      const around = inUse === undefined ? [...needed, start] : [...needed, inUse];
+      const inUse = (used === undefined ? undefined : now[used]) ?? start;
+      const around = [inUse, focused ?? inUse];
       start = Math.max(start, Math.min(...around) - STEP / 2);
       end = Math.min(end, Math.max(...around) + STEP / 2);
     }
     if (drawn.start === 0) {
       // 頭から出しているときは、届いた分も並べる。多ければ、一覧の上の端が見えているなら、一番上のものを出す。
       // 見えていなければ、間を全部は並べない(上に少し並べておき、上の端がまた見えて、一番上のものに替わらないようにする)
-      if (start > STEP && topInView(list) && needed.length === 0) return;
+      if (start > STEP && topInView(list) && focused === undefined) return;
       start = start > STEP ? start - STEP / 2 : 0;
     }
     first = start;

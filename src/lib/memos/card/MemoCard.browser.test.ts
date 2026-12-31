@@ -315,18 +315,29 @@ describe("カードの空いた所を押す", () => {
   });
 });
 
-it("カードを選んでいる間、そのカードを使っていることを伝える", async () => {
-  const release = vi.fn();
-  vi.mocked(memos.useCard).mockReturnValue(release);
+// 使っていると伝えている(memos.useCard)メモの ID を返す関数
+function watchUse(): () => string[] {
+  const uses = new Set<{ id: string }>();
+  vi.mocked(memos.useCard).mockImplementation((id) => {
+    const use = { id };
+    uses.add(use);
+    return () => uses.delete(use);
+  });
   onTestFinished(() => void vi.mocked(memos.useCard).mockReset());
+  return () => Array.from(uses, ({ id }) => id);
+}
+
+it("カードを選んでいる間、そのカードを使っていることを伝える", async () => {
+  const inUse = watchUse();
   await shown("本文");
-  expect(memos.useCard).not.toHaveBeenCalled();
+  expect(inUse()).toEqual([]);
   await userEvent.click(input);
   await userEvent.type(input, "あい");
-  expect(memos.useCard).toHaveBeenCalledExactlyOnceWith(ID);
-  expect(release).not.toHaveBeenCalled();
+  expect(inUse()).toEqual([ID]);
+  // 打つたびに持ち直さない
+  expect(memos.useCard).toHaveBeenCalledOnce();
   await leave();
-  expect(release).toHaveBeenCalledOnce();
+  expect(inUse()).toEqual([]);
 });
 
 describe("空にしたとき", () => {
@@ -917,12 +928,9 @@ describe("画像を付ける・外す", () => {
     expect(buttonTop()).toBe(reserved);
   });
 
-  it("縮めている途中は、カードから離れても縮めていると出し、使っていることにしたまま。縮め終えたら付け足して、表示を消す", async () => {
+  it("縮めている途中は、カードから離れても縮めていると出す。縮め終えたら付け足して、表示を消す", async () => {
     const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
-    const release = vi.fn();
-    vi.mocked(memos.useCard).mockReturnValue(release);
-    onTestFinished(() => void vi.mocked(memos.useCard).mockReset());
     await shown("本文");
     await userEvent.click(input);
     await userEvent.upload(fileInput, [imageFile("a")]);
@@ -930,17 +938,10 @@ describe("画像を付ける・外す", () => {
     expect(resizingShown()).toBe(true);
     // 知らせの文は ResizeStatus のテストで確かめている
     await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
-    // 一覧が、このカードを画面から外さないための印(IncrementalList.svelte)
-    const resizing = () => document.querySelector("article[data-resizing]");
-    expect(resizing()).not.toBeNull();
-    // 使っていることにしたまま(ほかのタブに、空にして離れたメモとして消されないように)
-    expect(release).not.toHaveBeenCalled();
 
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     await expect.element(attachButton).not.toBeInTheDocument();
-    expect(resizing()).toBeNull();
-    expect(release).toHaveBeenCalledOnce();
   });
 
   it("キーボードで「画像を添付」を押して選んでも、縮めている間に離れた扱いにしない(本文が空でも消さずに、付け足す)", async () => {
@@ -1110,6 +1111,21 @@ describe("画像を付ける・外す", () => {
       expect(announce).toHaveBeenCalledExactlyOnceWith("画像を1枚添付しました。", {
         background: true,
       });
+    });
+
+    it("端末に書き終えるまで、メモを使っていることにしたまま(空にして離れたメモとして消され、画像を付ける先がなくならないように)", async () => {
+      const inUse = watchUse();
+      const written = Promise.withResolvers<number>();
+      onTestFinished(() => written.resolve(0));
+      vi.mocked(memos.addImages).mockReturnValueOnce(written.promise);
+      const { leaveTo, finish } = await resizing("");
+      await leaveTo(TRASH);
+      expect(inUse()).toEqual([ID]);
+      finish();
+      await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
+      expect(inUse()).toEqual([ID]);
+      written.resolve(0);
+      await expect.poll(inUse).toEqual([]);
     });
 
     it("1枚も付けられなければ(縮めている間に、ほかで上限の枚数まで付いた)、付けたとは伝えず、付けられなかったと伝える", async () => {

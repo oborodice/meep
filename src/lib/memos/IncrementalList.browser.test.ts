@@ -258,16 +258,6 @@ describe("前に見ていた所から見せる(戻る・進む・読み込み直
     await expect.poll(() => document.activeElement?.textContent).toBe("項目0");
   });
 
-  it("画像を縮めている途中のカードがあれば、頭まで一度に戻っても、消さない", async () => {
-    spaceOverList();
-    await showAt({ id: `e${DEEP}`, index: DEEP, top: TOP });
-    const row = rowOf(`項目${DEEP}`)!;
-    row.firstElementChild!.setAttribute("data-resizing", "true");
-    scrollPageTo(0);
-    await expect.poll(firstRow).toBe("項目0");
-    expect(row.isConnected).toBe(true);
-  });
-
   for (const [what, change] of [
     ["まとめて消えて", (list: Entry[]) => list.slice(STEP)],
     [
@@ -642,22 +632,15 @@ describe("ほかの端末・タブの変更が出たとき(arrivals が増えた
     expect(firstRow()).toBe("届いた0");
   });
 
-  it("画面の外で画像を縮めている途中のカードは、間に多く入っても消えない(消すと、画像が付かないため)", async () => {
+  it("選んでいる行が画面の外にあって、見ている行との間に多く入っても、見ている行は動かず、選んだまま", async () => {
     const change = await showScrolled(1500);
-    const row = rowOf("項目2")!;
-    row.firstElementChild!.setAttribute("data-resizing", "true");
+    const inside = focusInside(rowOf("項目2")!);
+    const seen = rowInUse(document.querySelector("ul")!)!;
+    const { top } = seen.getBoundingClientRect();
     await change(list.toSpliced(5, 0, ...arrived(STEP * 2)));
-    expect(row.isConnected).toBe(true);
-  });
-
-  it("ページの頭にいて届いても、最後の方で画像を縮めている途中のカードは消えない", async () => {
-    const change = await showScrolled(0);
-    const row = rowOf(`項目${STEP - 1}`)!;
-    row.firstElementChild!.setAttribute("data-resizing", "true");
-    await change([...arrived(1), ...list]);
-    expect(row.isConnected).toBe(true);
-    await change([...arrived(STEP * 2), ...list], 2);
-    expect(row.isConnected).toBe(true);
+    expect(document.activeElement).toBe(inside);
+    expect(seen.isConnected).toBe(true);
+    expect(seen.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
   it("一覧の上の端が見えていて、多く届いても、選んでいる行は動かず、選んだまま", async () => {
