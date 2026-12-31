@@ -1,22 +1,18 @@
 # Documents
 
-Each item names what is right. The items are Meep's own; each group names the part of [REVIEWING.md](../../docs/REVIEWING.md) or the document it comes from.
+Each item names what is right. Each group names the part of [REVIEWING.md](../../docs/REVIEWING.md) or the document it comes from. The round brackets after a number, or before a further part of an item, name the tools that the text behind them is about, or Meep. Each part of an item is looked at by itself.
 
 ## What each document states
 
 From "Accurate" in [Docs and wording](../../docs/REVIEWING.md#docs-and-wording). Every statement about the app, the code, the settings or a tool holds today. The words after each document say what decides most of its statements.
 
-- **W1**: README.md: what Meep is and does, what each linked document holds, the license.
-- **W2**: INSTALL.md, Requirements and Deploy: the browsers against the build's targets and the features the code uses without a fallback; the Node.js version, the CLI, and what `npm run deploy` does, asks, prints and creates (`scripts/deploy.ts`, `cloudflare.config.ts`).
-- **W3**: INSTALL.md, Configuration and External API: each setting, its default and every place it is used (`app.config.ts`, `vite/app-config.ts`, a search for its name); what happens when a secret is missing or changed; which characters each may hold, and that such a value reaches the Worker as written.
-- **W4**: INSTALL.md, Maintenance: what an update does and when it stops (`scripts/update.ts`); how long a device stays signed in, and what changing a secret does (`worker/app/auth.ts`); each query against `worker/schema.ts`; what signing out, locking out, and a database set back or made anew leave on a device.
-- **W5**: CONTRIBUTING.md: what each command does, what `npm ci` and the pre-commit hook do (`package.json`, `lefthook.yml`), what CI runs (`.github/workflows/`), the notes on the local D1, how the API reference is published.
-- **W6**: DEPENDENCIES.md: where packages go, what `package-facts.ts` prints, `.npmrc`, `allowScripts`, the cooldown and what Dependabot covers, and the reason given for each package that is held back. Look whether that reason still holds at the installed versions.
-- **W7**: `openapi.yml`: every `summary` and `description` against what `worker/v1/` does, for each answer, order, default and time it mentions. The text is written in the code, not in the file.
-- **W8**: Comments that speak of another place: a file, a function, a document, a setting that must be changed together, a tool's behavior "at this version". Search `src/`, `sw/`, `shared/`, `worker/`, `vite/`, `scripts/`, `tests/`, `.agents/`, `.github/` and the files at the root for comments that name a file or a tool. What they say of it holds. Include the examples in `app.config.ts` and `.dev.vars.example`, which self-hosters copy.
-- **W9**: CODE.md and TESTING.md: each convention names a file, helper, setting or warning that still works as told; the projects and file names of the tests are those of `vitest.config.ts`; each reason ("otherwise …", "since …") still holds.
-- **W10**: ARCHITECTURE.md: what each folder holds; each "only", "never" and "one entry point", by searching for a second; each number; what the client does on each status (`shared/send.ts`); the channels, locks and `localStorage` keys.
-- **W11**: UI.md: each color, size, class, component and established word is the one the app uses. For a rule that the app follows nowhere, the rule is the finding.
+- **W1**: README.md: what the app is and does, what each linked document holds, the license.
+- **W6**: The document on the packages: the reason given for each package that is held back still holds at the installed versions.
+- **W7**: The description of an API: every summary and description in it against what the code does, for each answer, order, default and time it mentions.
+- **W8**: Comments that speak of another place: a file, a function, a document, a setting that must be changed together, a tool's behavior "at this version". What they say of it holds.
+- **W9**: The documents on code and tests: each convention names a file, helper, setting or warning that still works as told; each reason ("otherwise …", "since …") still holds.
+- **W10**: The document on the architecture: what each folder holds; each "only", "never" and "one entry point", by searching for a second; each number.
+- **W11**: The document on the UI: each color, size, class, component and established word is the one the app uses. For a rule that the app follows nowhere, the rule is the finding.
 
 ## Names and links
 
@@ -31,11 +27,11 @@ From "Accurate" and "Links".
 
 From "Accurate", for commands.
 
-- **W21**: Setting up works from an empty folder, in the order written: "Deploy" in INSTALL.md up to the deploy, and "Development" in CONTRIBUTING.md to the app in a browser. Nothing is needed that the text doesn't name before it.
-- **W22**: Updating and releasing: follow INSTALL.md's "Updating" through `scripts/update.ts` for a clone at the latest release, and CONTRIBUTING.md's "Releasing" up to the push. Each file with the version in it is named, and what a release may ask beyond the command is where the reader is sent.
+- **W21**: Setting up works from an empty folder, in the order written, both for running the app and for developing it. Nothing is needed that the text doesn't name before it.
+- **W22**: Updating and releasing: follow the steps for an update of a clone at the latest release, and those for a release up to the push. Each file with the version in it is named, and what a release may ask beyond the command is where the reader is sent.
 - **W23**: Every other command in `docs/`: run it, or compare its flags with the tool's `--help` at the installed version. It prints, makes or changes what the text says, and a comment after it is true.
 - **W24**: Every command in the skills, the same way, in the order in which the skill reaches them and from the folder it says. What a later step uses, an earlier one has made.
-- **W25**: Every example in the skills that is to be copied runs as it stands and shows what the text says it shows. Its code keeps the list [Code](../../docs/REVIEWING.md#code) as well.
+- **W25**: Every example in the skills that is to be copied runs as it stands and shows what the text says it shows.
 - **W26**: A step that can fail or ask something says what the reader sees and does then: a question that waits for an answer, a wait of minutes, an error that is expected. Compare with the messages in the script's code.
 - **W27**: Before a step that can't be undone (deleting, resetting, signing every device out, a name that can't be changed), the text says so, not after it.
 
@@ -43,16 +39,15 @@ From "Accurate", for commands.
 
 From what "Where text goes" promises each reader.
 
-- **W31**: For each setting in `app.config.ts` and `.dev.vars.example`, each script in `package.json` and `scripts/` that people are to run, each project in `vitest.config.ts` and each folder at the top of the repository, the document for that kind of thing covers it.
-- **W32**: For each error with which `deploy.ts`, `update.ts`, the build's own checks and a missing secret stop a self-hoster, the message or INSTALL.md says what to do.
-- **W33**: What breaks devices, production data or the promise of `/api/v1` when someone changes it, and can't be seen at that place, is a rule in AGENTS.md or `docs/`. Search the comments for warnings ("変えると", "消える", "合わせて変える") about things that a change elsewhere can break.
+- **W31**: For each setting, each script that people are to run and each folder at the top of the repository, the document for that kind of thing covers it.
+- **W32**: For each error that stops someone who installs or updates the app, the message or the document on installing says what to do.
+- **W33**: What breaks devices, production data or the promise of a public API when someone changes it, and can't be seen at that place, is a rule in AGENTS.md or `docs/`. Search the comments for warnings about things that a change elsewhere can break.
 
 ## How it reads
 
 From the lists in [Docs and wording](../../docs/REVIEWING.md#docs-and-wording).
 
-- **W34**: Compare each heading with what its section holds: nothing stands under a heading where its reader wouldn't look. Hold the sections of each document against "Flow", "Size" and "Titles" there, and its headings and tables against "Consistent".
-- **W35**: The text of each section keeps "Flow", "Length", "Wording" and "Lists" there, and each sentence keeps "Every sentence tells the reader something".
+- **W34**: Compare each heading with what its section holds: nothing stands under a heading where its reader wouldn't look.
 
 ## Documents against each other
 
@@ -60,7 +55,7 @@ From "Consistent" and "Nothing repeated".
 
 - **W41**: No two documents give different answers. Compare what more than one of them speaks of: the checks to run and when, who merges, what the hook and CI do, versions, what goes in an issue or a pull request, how long something is kept, what may be read or run.
 - **W42**: No rule stands in two places, also in other words: neither a hard rule nor a rule of `docs/` that a skill or the criteria touch. A short reminder that links to the rule is fine; two texts that have to be changed together are not.
-- **W43**: The same thing has the same name everywhere: in the documents, the skills, `openapi.yml` and, where it is shown, the app. Report a second name only where a reader would take it for another thing, or searching for one misses the other.
+- **W43**: The same thing has the same name everywhere: in the documents, the skills, the description of the API and, where it is shown, the app. Report a second name only where a reader would take it for another thing, or searching for one misses the other.
 - **W44**: A rule says when it applies and what counts as following it. Take each rule that an agent has to decide by, and think of two agents who read it: if they would do different things, quote the words that allow both.
 - **W45**: An exception stands with its rule, or is linked from there. Search the documents for "except", "exception", "unless" and "only when", and look at the rule each one bends.
 
@@ -68,12 +63,11 @@ From "Consistent" and "Nothing repeated".
 
 From [Where text goes](../../docs/REVIEWING.md#where-text-goes). The harm is that of a rule nobody finds, or of two that drift apart: name it for each finding.
 
-- **W51**: Each line in `docs/` passes the test that "Where text goes" sets for `docs/`, and README.md keeps what it sets for that. Lines that went stale are the ones that fail it most often.
-- **W52**: Each rule is in the document that its reader opens: compare the list in "Where text goes", AGENTS.md's list of documents, the opening sentences of each document and what stands in it.
+- **W52**: Each rule is in the document that its reader opens: compare AGENTS.md's list of documents, the opening sentences of each document and what stands in it.
 - **W53**: The documents stand on their own. No sentence relies on an issue, a pull request, a conversation or a file that a clone doesn't have.
 - **W54**: Nothing describes a plan as if it were there, or a past state as if it were the present: "now", "yet", "soon", "currently", "no longer", "for the time being", a date. Look at each and see whether it still holds.
 - **W55**: README.md leads each reader (who uses, who installs, who writes a tool, who contributes) to their document, and nothing that they need first is only elsewhere.
-- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it, and in a divided viewpoint in the file that "Where text goes" gives it. No section of a skill holds one, nor does a line added to such a section, and each reason in [`groups.ts`](../skills/review-pr/scripts/groups.ts) for leaving an item to the audits holds: a change can't show it, or what the reason names asks the same.
+- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it. No section of a skill holds one, nor does a line added to such a section, and each reason in [`groups.ts`](../skills/review-pr/scripts/groups.ts) for leaving an item to the audits holds: a change can't show it, or what the reason names asks the same.
 
 ## AGENTS.md
 
@@ -102,7 +96,7 @@ From "Where text goes" and AGENTS.md's own opening.
 - **W83**: Every place that the criteria name (a file, a table, a class, a screen, a label) exists, and holds what the item looks for there.
 - **W84**: Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
 - **W85**: What the app has gained since the criteria were last changed is covered.
-- **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's criteria. A rule of `docs/` is left out only for a reason that [Auditing the whole codebase](../../docs/REVIEWING.md#auditing-the-whole-codebase) allows. Take each point of the lists in REVIEWING.md too, and find the item that asks it, or the line that leaves it out.
+- **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's criteria.
 - **W87**: The lines between the specialists meet. For each "belongs to", the other skill takes it. Nothing is claimed by two or refused by both.
 - **W88**: No specialist states in its own folder what `common.md` or `running-the-app.md` says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`, except that a broken rule of `docs/` may be a low finding without a harm to name.
 - **W89**: Two agents would answer each item alike: it names what to look at and what is right. Quote the item that only asks whether something is good.

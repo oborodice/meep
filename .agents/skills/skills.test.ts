@@ -58,6 +58,10 @@ const viewpoints = specialists.map((skill) => skill.replace("audit-", ""));
 const criteriaFiles = readdirSync(criteria, { recursive: true, encoding: "utf8" })
   .filter((path) => path.endsWith(".md"))
   .map((path) => path.split(sep).join("/"));
+const itemsIn = (path: string) =>
+  readFileSync(new URL(path, criteria), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("- "));
 const filesOf = (viewpoint: string) =>
   criteriaFiles.filter((path) => path.split("/").at(-1) === `${viewpoint}.md`);
 
@@ -105,29 +109,38 @@ it("スキルの文書は、番号の付いた決まりを持たない", () => {
   expect(numbered).toEqual([]);
 });
 
-// what-to-read.ts は、項目のない見出しを出さない。そこにある文は、書く人にもレビューにも届かない
-it("基準の文は、どれも、題のすぐ下か、項目のある見出しの下にある", () => {
-  const files = readdirSync(criteria, { recursive: true, encoding: "utf8" }).filter((path) =>
-    path.endsWith(".md"),
-  );
-  const unprinted = files.flatMap((path) =>
+// what-to-read.ts は、項目のない見出しを出さない。そこにある文は、書く人にもレビューにも届かない。
+// 項目より後の、項目でない行(字下げした続き等)は、見出しのすぐ下の文に混ざり、どの項目のものか分からなくなる
+it("基準の文は、どれも、題のすぐ下か、項目のある見出しの下の、項目より前にある", () => {
+  const misplaced = criteriaFiles.flatMap((path) =>
     readFileSync(new URL(path, criteria), "utf8")
       .split(/^#+ /m)
       // 初めの見出しの前(空)と、題
       .slice(2)
       .map((part) => part.split("\n").filter((line) => line !== ""))
-      .filter((lines) => lines.length > 1 && !lines.some((line) => line.startsWith("- ")))
-      .map(([heading]) => `${path}: ${heading}`),
+      .flatMap(([heading, ...lines]) => {
+        const first = lines.findIndex((line) => line.startsWith("- "));
+        const after = first === -1 ? lines : lines.slice(first);
+        return after
+          .filter((line) => !line.startsWith("- "))
+          .map((line) => `${path}: ${heading}: ${line}`);
+      }),
   );
-  expect(files).toContain("tests.md");
-  expect(unprinted).toEqual([]);
+  expect(criteriaFiles).toContain("tests.md");
+  expect(misplaced).toEqual([]);
+});
+
+// つないだものでは、名前のない部分が、何についての決まりか分からず、読み違えられる
+it.each([
+  ["stack", "道具", /^- \*\*[^*]+\*\* \((?![^()]*\bMeep\b)[^()]+\): /],
+  ["project", "Meep", /^- \*\*[^*]+\*\* \(Meep\): /],
+])("基準の %s/ の項目は、どれも、番号の後の括弧に、%s の名前がある", (folder, _, named) => {
+  const items = criteriaFiles.filter((path) => path.startsWith(`${folder}/`)).flatMap(itemsIn);
+  expect(items).not.toEqual([]);
+  expect(items.filter((item) => !named.test(item))).toEqual([]);
 });
 
 describe.each(viewpoints)("基準 %s", (viewpoint) => {
-  const linesOf = (path: string) =>
-    readFileSync(new URL(path, criteria), "utf8")
-      .split("\n")
-      .filter((line) => line.startsWith("- "));
   // 番号で始まらない行は、行のまま残し、下で落とす
   const numbersIn = (lines: string[]) =>
     lines.flatMap(
@@ -141,7 +154,7 @@ describe.each(viewpoints)("基準 %s", (viewpoint) => {
   // 番号は、分けたファイルどうしでは同じでよく、つないだものでは1つになる(見出しが違えば、2つ残る)。
   // 下のフォルダのファイルの中で2つあると、つなぐときに1つになって見えないため、つなぐ前にも見る
   it.each([
-    ...paths.filter((path) => path.includes("/")).map((path) => [path, linesOf(path)] as const),
+    ...paths.filter((path) => path.includes("/")).map((path) => [path, itemsIn(path)] as const),
     ["つないだもの", whole] as const,
   ])("%s の、どの項目も番号で始まり、同じ番号は2つない", (_, lines) => {
     const numbers = numbersIn(lines);
@@ -153,7 +166,7 @@ describe.each(viewpoints)("基準 %s", (viewpoint) => {
     const text = whole.join("\n");
     // リンクは、つなぐときに書き換わる
     const parts = paths
-      .flatMap(linesOf)
+      .flatMap(itemsIn)
       .flatMap((line) => line.replace(/^- \*\*.*?\*\*:? */, "").split(/\]\([^)]*\)/));
     expect(parts.filter((part) => !text.includes(part))).toEqual([]);
   });
