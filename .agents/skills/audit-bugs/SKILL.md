@@ -41,13 +41,13 @@ Read first to find what looks wrong, then make it happen: most mistakes of this 
 
 ### Scripts in a throwaway copy
 
-`deploy.ts`, `update.ts` and `publish.ts` deploy, push or open pull requests: never run them for real, only with `fakeShell`. The others may run in a copy whose `origin` is a folder on your disk, so nothing can leave it. This makes one, and prints where it is:
+`deploy.ts`, `update.ts`, `publish.ts` and `merge.ts` deploy, push, open or merge pull requests: never run them for real, only with `fakeShell`. The others may run in a copy whose `origin` is a folder on your disk, so nothing can leave it. This makes one, and prints where it is:
 
 ```console
 $ node .claude/skills/audit-bugs/scripts/throwaway-copy.ts <your folder>
 ```
 
-Run the script there, such as `cd <your folder>/repo && node .claude/skills/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) of a rule on sessions puts a stand-in in its place, and may then run `publish.ts` in the copy too.
+Run the script there, such as `cd <your folder>/repo && node .claude/skills/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) of a rule on sessions puts a stand-in in its place, and may then run `publish.ts` and `merge.ts` in the copy too.
 
 ### Under each heading
 
