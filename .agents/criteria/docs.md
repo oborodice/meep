@@ -67,7 +67,7 @@ From [Where text goes](../../docs/REVIEWING.md#where-text-goes). The harm is tha
 - **W53**: The documents stand on their own. No sentence relies on an issue, a pull request, a conversation or a file that a clone doesn't have.
 - **W54**: Nothing describes a plan as if it were there, or a past state as if it were the present: "now", "yet", "soon", "currently", "no longer", "for the time being", a date. Look at each and see whether it still holds.
 - **W55**: README.md leads each reader (who uses, who installs, who writes a tool, who contributes) to their document, and nothing that they need first is only elsewhere.
-- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it. Apart from the rules for commits, pull requests, issues and the language of what agents write in work-issue's `records.md`, no section of a skill holds one, nor does a line added to such a section, and each reason in [`groups.ts`](../skills/review-pr/scripts/groups.ts) for leaving an item to the audits holds: a change can't show it, or what the reason names asks the same.
+- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it. Apart from the rules for commits, pull requests, issues and the language of what agents write in work-issue's `records.md`, no section of a skill holds one, nor does a line added to such a section, and the reason in each `[audit: …]` holds: a change can't show whether the item holds, or what the reason names asks the same.
 
 ## AGENTS.md
 
@@ -80,16 +80,16 @@ From "Where text goes" and AGENTS.md's own opening.
 
 ## The work-issue and review-pr skills
 
-`.agents/skills/work-issue/` and `.agents/skills/review-pr/`. Look at both for each of these.
+`.agents/skills/work-issue/` and `.agents/skills/review-pr/`. Look at both for each of these. The one on procedures typed by hand also holds for the audit skills and `docs/`.
 
 - **W71**: Each statement about its scripts is what they do: when they stop, what they print, what they lock and leave behind. Read each script next to every sentence that names it.
 - **W72**: [audit: the list Docs and wording] It states how the work proceeds and, in work-issue's `records.md`, the rules for commits, pull requests, issues and the language of what agents write, and links to `docs/` for the others. Each link's section still holds what the step needs.
 - **W73**: Every way through it reaches an end: new work, a follow-up, no change to the UI, a stop before building, a conflict, red CI. For review-pr: one part, all parts, no agents to start, a pull request from outside. In each, no step needs what this way skipped, and what was set up is taken down.
-- **W74**: No fixed procedure is left to type by hand: the same commands in the same order, or a value to look up in the same way. [Scripts](../../docs/CODE.md#scripts) draws the line, and what has to be rewritten each time stays an example. This holds for the audit skills and `docs/` too.
+- **W74**: No fixed procedure is left to type by hand: the same commands in the same order, or a value to look up in the same way. [Scripts](../../docs/CODE.md#scripts) draws the line, and what has to be rewritten each time stays an example.
 
 ## The audit skills
 
-`.agents/skills/audit/` and each `audit-<viewpoint>/`. Look at every specialist for each of these, this one included.
+`.agents/skills/audit/` and each `audit-<viewpoint>/`. Look at every specialist for each of these, this one included. Several ask about the criteria themselves.
 
 - **W81**: What the entry says of the briefs, the reports, the scripts and the files of the specialists is so, and [common.md](../skills/audit/common.md) and the entry agree on who does what.
 - **W82**: [running-the-app.md](../skills/audit/running-the-app.md) and each skill's own page about trying things out describe every function as it is in `scripts/`: its name, its arguments, what it returns, and the traps, which still exist.

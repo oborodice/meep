@@ -15,7 +15,7 @@ What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where 
 - **Whether the project's files and names that an example in TypeScript imports exist**: `tests/markdown-examples.test.ts`. Packages, and what the example uses of `import * as app`, are in the items.
 - **Whether a script that is named exists**: `tests/markdown-commands.test.ts`. Whether it does what the text says is in the items.
 - **`openapi.yml` as the code generates it**: `worker/v1/openapi.test.ts`. Whether the words are true is W7.
-- **Skills and criteria**: the name, the link from `.claude/skills/`, that only a person starts an audit, the list of specialists, the numbers of items, that those in `stack/` and `project/` name their tools or Meep, that no text stands where nothing prints it or after the items of its heading, and that no skill holds numbered rules of its own: `.agents/skills/skills.test.ts`. That each item is picked for a change or has a reason why not: `.agents/skills/review-pr/scripts/groups.test.ts`. Whether that reason holds, and whether a skill holds a rule without a number, is W56.
+- **Skills and criteria**: the name, the link from `.claude/skills/`, that only a person starts an audit, the list of specialists, the numbers of items, that those in `stack/` and `project/` name their tools or Meep, that no text stands where nothing prints it or after the items of its heading, that a mark for the audits stands where it counts and has a reason, and that no skill holds numbered rules of its own: `.agents/skills/skills.test.ts`. Whether that reason holds, and whether a skill holds a rule without a number, is W56.
 
 ## Left to the others
 

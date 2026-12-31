@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import {
   changedCode,
-  changedFiles,
-  expectedFiles,
   type Commits,
-  diffSize,
   foldersAround,
   fromBranch,
   fromPullRequest,
@@ -13,8 +10,7 @@ import {
 } from "./change.ts";
 
 const COMMITS: Commits = ["aaa", "bbb"];
-const DIFF = "git diff --no-relative --no-ext-diff --no-textconv --no-color";
-const LIST = `${DIFF} --no-renames --name-only -z`;
+const LIST = "git diff --no-relative --no-renames --name-only -z";
 const listOf = (...paths: string[]) => paths.map((path) => `${path}\0`).join("");
 
 describe("fromPullRequest", () => {
@@ -136,40 +132,6 @@ describe("readDecisions", () => {
   });
 });
 
-describe("changedFiles", () => {
-  const linesOf = (path: string, ...lines: string[]) => {
-    const patch = [`--- a/${path}`, `+++ b/${path}`, "@@ -1 +1 @@", ...lines].join("\n");
-    const shell = fakeShell([], { [LIST]: listOf(path), [DIFF]: patch });
-    return changedFiles(shell, COMMITS)[0].lines;
-  };
-
-  it("変わったファイルごとに、足した行と消した行を、変わったところ全部から返す。差分の見出しと @@ の行は入れない", () => {
-    const lines = ["-  old", "+  new", "@@ -9 +9 @@", "---last"];
-    expect(linesOf("a.ts", ...lines)).toEqual(["  old", "  new", "--last"]);
-  });
-
-  it("コメントだけの行は入れない。行の途中のコメントと // は残す", () => {
-    const comments = ["+  // a", "+/* a */", "+ * a", "+  <!-- a -->"];
-    const code = ['+go("https://a.example");', "+a(); // b"];
-    expect(linesOf("a.ts", ...comments, ...code)).toEqual(code.map((line) => line.slice(1)));
-  });
-
-  it("文書と CSS では、* で始まる行も返す", () => {
-    expect(linesOf("a.css", "+*:focus {}")).toEqual(["*:focus {}"]);
-    expect(linesOf("a.md", "+* `npm ci`")).toEqual(["* `npm ci`"]);
-  });
-
-  it("名前に記号や空白のあるファイルも、そのファイルだけの差分を読む。コードは、いつも文字として読む", () => {
-    const shell = fakeShell([], { [LIST]: listOf("a [1]*.ts", "b.png") });
-    changedFiles(shell, COMMITS);
-    expect(shell.ran).toEqual([
-      `${LIST} aaa bbb`,
-      `${DIFF} --no-renames -U0 --text aaa bbb -- :(literal,top)a [1]*.ts`,
-      `${DIFF} --no-renames -U0 aaa bbb -- :(literal,top)b.png`,
-    ]);
-  });
-});
-
 describe("changedCode", () => {
   it("足したファイルは前から、消したファイルは後から読まない", () => {
     const shell = fakeShell([], {
@@ -209,37 +171,4 @@ it("foldersAround は、変わらなかったファイルも入れて、前と�
     before: [{ path: "src", files: 1 }],
     after: [{ path: "src", files: 2 }],
   });
-});
-
-it("diffSize は、道具が書いたファイルを除いた差分の文字数を返す", () => {
-  const generated = ":(top,exclude)package-lock.json :(top,exclude)migrations/meta";
-  const shell = fakeShell([], {
-    [`${DIFF} --find-renames -U3 aaa bbb -- :(top) ${generated}`]: "12345",
-  });
-  expect(diffSize(shell, COMMITS)).toBe(5);
-});
-
-describe("expectedFiles", () => {
-  const missing = Object.assign(new Error("no such file"), { code: "ENOENT" });
-
-  it("今ある行の全部を、コメントの行を除いて返す", () => {
-    const readFile = () => "const a = 1;\n// onclick\nb();";
-    expect(expectedFiles(readFile, ["src/a.ts"])).toEqual([
-      { path: "src/a.ts", lines: ["const a = 1;", "b();"] },
-    ]);
-  });
-
-  it("まだないファイルは、行を決めずに返す", () => {
-    const readFile = () => {
-      throw missing;
-    };
-    expect(expectedFiles(readFile, ["src/new.ts"])).toEqual([{ path: "src/new.ts" }]);
-  });
-
-  it.each(["/work/src/a.ts", "./src/a.ts", "../a.ts", "src//a.ts"])(
-    "git の書き方でない道のり(%s)は、項目を黙って減らさずに投げる",
-    (path) => {
-      expect(() => expectedFiles(() => "", [path])).toThrow("from the repository's root");
-    },
-  );
 });

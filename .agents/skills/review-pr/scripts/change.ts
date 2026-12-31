@@ -1,6 +1,4 @@
-// レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む。
-// これから書く変更なら、変えるつもりのファイルを、今の中身から読む(expectedFiles)
-import { isAbsolute, normalize } from "node:path";
+// レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む
 import { failureText } from "../../../../scripts/failure.ts";
 import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
 import { forkPoint } from "../../../../scripts/fork-point.ts";
@@ -21,13 +19,6 @@ export type Commits = [from: string, to: string];
 interface Change {
   commits: Commits;
   origin: string;
-}
-
-export interface ChangedFile {
-  path: string;
-  // 足した行と消した行。まだ変えていないファイルなら、今ある全部の行(expectedFiles)。コメントだけの行は入らない。
-  // どんな行になるか分からなければ、undefined
-  lines?: string[];
 }
 
 // GitHub の答えのうち、ここで使うところ
@@ -115,49 +106,15 @@ export function readDecisions(shell: Shell, readFile: ReadFile, pr?: string): st
   throw new Error(`the author wrote down no decisions in ${place}`);
 }
 
-// # と -- で始まるコメント(YAML、SQL)は知らない。行で選ぶ見出しは、そのファイルを読まない
-const COMMENT = /^\s*(?:\/\/|\/?\*|<!--)/;
-// コメントだけの行か。文書と CSS では、* で始まる行も本文なので、コメントも残す
-export const isCommentLine = (path: string, line: string): boolean =>
-  !/\.(?:md|css)$/.test(path) && COMMENT.test(line);
-
 // 読む人の git の設定で、出力が変わらないようにする
-const PLAIN = ["diff", "--no-relative", "--no-ext-diff", "--no-textconv", "--no-color"];
-// 名前を変えたファイルは、消したものと足したものに分ける。前の場所と後の場所の、どちらの項目も当てるため
-const DIFF = [...PLAIN, "--no-renames"];
+// 名前を変えたファイルは、消したものと足したものに分ける。前の場所と後の場所の、どちらも見るため
+const DIFF = ["diff", "--no-relative", "--no-renames"];
 
-const changedPaths = (shell: Shell, commits: Commits, options: string[] = []): string[] =>
+export const changedPaths = (shell: Shell, commits: Commits, options: string[] = []): string[] =>
   shell
     .read("git", [...DIFF, "--name-only", "-z", ...options, ...commits])
     .split("\0")
     .filter((path) => path !== "");
-
-export function changedFiles(shell: Shell, commits: Commits): ChangedFile[] {
-  return changedPaths(shell, commits).map((path) => {
-    // コードは、git がバイナリと見なすもの(NUL の入ったもの)も、行を読む。読めなければ、黙って項目が減る
-    const options = isCode(path) ? ["-U0", "--text"] : ["-U0"];
-    const file = `:(literal,top)${path}`;
-    const patch = shell.read("git", [...DIFF, ...options, ...commits, "--", file]);
-    const text = patch.split("\n");
-    const hunks = text.slice(text.findIndex((line) => line.startsWith("@@")));
-    const lines = hunks.filter((line) => /^[+-]/.test(line)).map((line) => line.slice(1));
-    return { path, lines: lines.filter((line) => !isCommentLine(path, line)) };
-  });
-}
-
-// これから変えるつもりのファイル。どの行が変わるかはまだ分からないため、今ある行の全部を、変わる行とみなす。
-// これで選ぶ項目は、変えた後の差分で選ぶものの 99%(マージ済みの PR の新しいほうから60)を含む
-export function expectedFiles(readFile: ReadFile, paths: string[]): ChangedFile[] {
-  return paths.map((path) => {
-    // 場所の合わない道のりは、どの項目も黙って呼び出さない
-    if (isAbsolute(path) || normalize(path) !== path || path.startsWith("..")) {
-      throw new Error(`write ${path} as git does, from the repository's root`);
-    }
-    const source = readIfThere(readFile, path);
-    if (source === undefined) return { path };
-    return { path, lines: source.split("\n").filter((line) => !isCommentLine(path, line)) };
-  });
-}
 
 // 変わったコード(テストを除く)の、変更の前と後の中身
 export function changedCode(
@@ -183,15 +140,4 @@ export function foldersAround(
       shell.read("git", ["ls-tree", "-r", "--full-tree", "--name-only", "-z", commit]).split("\0"),
     );
   return { before: read(from), after: read(to) };
-}
-
-// 変更の大きさに数えないもの: 道具が書いたファイル。レビューする人は読まない。
-// openapi.yml も道具が書くが、基準の項目が読むので数える
-const GENERATED = [":(top,exclude)package-lock.json", ":(top,exclude)migrations/meta"];
-
-// レビューする人が読む差分の文字数
-export function diffSize(shell: Shell, commits: Commits): number {
-  // 名前を変えただけのファイルは、見出しだけになるように数える
-  const options = ["--find-renames", "-U3"];
-  return shell.read("git", [...PLAIN, ...options, ...commits, "--", ":(top)", ...GENERATED]).length;
 }

@@ -96,6 +96,8 @@ In each case, what comes back does so by steps that the owner finds in the docum
 
 ## Part 7: releases
 
+One asks of every change to the app that it can be released as it is.
+
 - **K111**: For each release, the tag and every file that names the version agree, the tag is on `main`, and there is a published release for it.
 - **K112**: The documentation at each tag, and on `main` today, checks out a release that exists. On `main` it is the latest one.
 - **K113**: The steps of a release in their order, stopped after each one: no moment leaves owners with a release that they are sent to but can't install, or a published one that doesn't work.

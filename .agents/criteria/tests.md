@@ -114,7 +114,7 @@ The markup counts as code: conditions, attributes and handlers.
 - **T82**: [audit: the list Tests, for each changed branch] The build: each setting in every place that uses it, the name of the build, the licenses.
 - **T83**: [audit: the list Tests, for each changed branch] The scripts that deploy and update: each command that fails stops what comes after it, in the right order, with an exit code that says so.
 - **T84**: [audit: the list Tests, for each changed branch] The other scripts: each choice between two ways, and what is put back after a failure or Ctrl-C.
-- **T85**: `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `.agents/skills/review-pr/scripts/`: that no changed file and no fitting item is left out without a word.
+- **T85**: `.agents/skills/work-issue/scripts/`: what it refuses to touch (a locked worktree, uncommitted changes, someone else's commits), and what it reports when CI didn't pass. `.agents/skills/review-pr/scripts/`: that no heading goes unanswered, and that no item without a mark for the audits is left out without a word.
 - **T86**: `.agents/skills/*/scripts/` of the audits: a function that makes something fail does so, and a script that finds nothing because it couldn't look says that instead.
 - **T87**: [audit: the list Tests, for each changed branch] The tests about the repository itself: each finds the case that it is there for. The lists of exceptions in them hold only what still exists and still needs it.
 

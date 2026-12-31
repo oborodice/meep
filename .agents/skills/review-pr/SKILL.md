@@ -1,7 +1,7 @@
 ---
 name: review-pr
 description: Review a pull request, or the commits of a branch that has none yet, and report what is wrong with it, with evidence. Changes and posts nothing. Use when given a pull request to review, or when work-issue asks for its review. Not for a change that you wrote yourself.
-argument-hint: "<pr> | --base <branch> [--part <name>]"
+argument-hint: "<pr> | --base <branch> [--answers <file> [--part <name>]]"
 context: fork
 ---
 
@@ -9,7 +9,7 @@ context: fork
 
 You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is the agent of work-issue that can't start others.
 
-Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), and the issue it closes. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
+Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), the issue it closes, and the reasons in a file of answers that your arguments name, which is for the script. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
 This skill only says how a review goes. What is right stands in [REVIEWING.md](../../../docs/REVIEWING.md), in the documents that [AGENTS.md](../../../AGENTS.md#documents) names for each kind of change, and in the criteria (`.agents/criteria/`), which whoever writes a change and the audits share. Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported, the severity levels and the line for private findings hold here too. Only its bound on past issues and pull requests gives way to step 3. The scope is what changed and, for the list Code, the code right around it and the whole of each large file and folder that the script names.
 
@@ -21,10 +21,11 @@ From the root of that checkout, run `node .claude/skills/review-pr/scripts/what-
 
 Put every file that you write outside your worktree ([step 2](#2-go-through-what-the-script-printed)), such as what the script prints, in a folder that `mktemp -d <scratchpad>/review-<part>-XXXXXX` makes (`review-all` without a part): other reviewers, also an earlier one of your part, may share the scratchpad.
 
-The script prints the `git diff` that shows the change, the functions, files and folders that the change made large, and then one of two things:
+The script prints the `git diff` that shows the change, the functions, files and folders that the change made large, and then one of three things:
 
-- **What to read**: the lists of REVIEWING.md to apply, and the items of the criteria that fit the changed files. Leave none of them out, and go on with step 2.
-- **Briefs**, when the change is too large for one agent (or `--briefs` asks for them): start an agent for each, all at once. Then put their reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you can't start agents, take the parts yourself and say so in the report: steps 1 and 2 for each part with its `--part`, one after the other, and only then steps 3 and 4, once for all of them.
+- **Headings to answer**, when your arguments name no answers: read the whole diff, and answer each heading for what the change does, as the script says. Then run it again with `--answers <file>` added.
+- **What to read**: the lists of REVIEWING.md to apply, and the items under the headings that the change concerns. Leave none of them out, and go on with step 2.
+- **Briefs**, when these are too many items to read at a time (or `--briefs` asks for them): start an agent for each, all at once. Then put their reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you can't start agents, take the parts yourself and say so in the report: steps 1 and 2 for each part with the arguments in its brief, one after the other, and only then steps 3 and 4, once for all of them.
 
 When it stops with an error, answer with its message, unless you can remove the cause without changing anything in the checkout.
 
@@ -56,6 +57,7 @@ Where these `gh pr` commands fail because GraphQL is refused, take the two forms
 
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
+- Read the reasons in the file of answers. A "no" that the change contradicts is a finding, since the items under it have yet to be read. Where the reasons say that the answers are for the fixes alone, hold them against those.
 - If the list Code was yours, weigh "Worth" again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
 - If the list "Docs and wording" was yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../work-issue/records.md), and the commits too when you got a number: with `--base`, work-issue may still have to sort them.
