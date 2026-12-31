@@ -169,10 +169,10 @@ describe("readRecord", () => {
     const [, ...asked] = shell.ran.map((line) =>
       line.replace(/^gh api repos\/{owner}\/{repo}\//, ""),
     );
-    const comments = String.raw`.[] | "--- \(.user.login) \(.html_url):\n\(.body)\n"`;
+    const comments = String.raw`.[] | "--- \(.user.login) \(.created_at) \(.html_url):\n\(.body)\n"`;
     const state = 'if .merged then "merged" else .state end';
     expect(asked).toEqual([
-      String.raw`issues/7 --jq "\(.title) [\(.state)]\n\n\(.body // "")\n"`,
+      String.raw`issues/7 --jq "\(.title) [\(.state), opened \(.created_at)]\n\n\(.body // "")\n"`,
       `issues/7/comments?per_page=100 --paginate --jq ${comments}`,
       `pulls/8 --jq ${String.raw`"\(.title) [\(`}${state}${String.raw`)] \(.head.ref) into \(.base.ref)\n\n\(.body // "")\n"`}`,
       `issues/8/comments?per_page=100 --paginate --jq ${comments}`,
