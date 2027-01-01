@@ -6,6 +6,8 @@ user-invocable: false
 
 # Working rules
 
+What holds in one project only stands in `.agents/project/working-rules.md` in the root of that project: read it too if it exists.
+
 Only agents and the other skills read this page: a person starts one of those skills instead, such as [work-issue](../work-issue/SKILL.md) or [review-pr](../review-pr/SKILL.md).
 
 The pages that several skills share. The skills link to them and to the sections below, and an agent that works without a skill starts here:
@@ -20,8 +22,8 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 
 - **Stay in the root of the project**, or of the worktree, that the work is about, and don't change into the skill's folder: a script works on the project it is started in.
 - **When `<skills>` lies inside the project, write it from that root**, such as `.claude/skills` or `.agents/skills`. In a worktree, the same command then runs the worktree's own copy, which fits what is checked out there.
-- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Most scripts still need a copy of this project's `scripts/` two folders above `<skills>` then, and stop with `ERR_MODULE_NOT_FOUND` without it.
-- A command without `<skills>`, such as `node scripts/open-issue.ts`, runs a script of the project itself.
+- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Most scripts still need a copy of the folder `scripts/` of the repository that the skills come from, two folders above `<skills>`, then, and stop with `ERR_MODULE_NOT_FOUND` without it.
+- A command without `<skills>` runs a script of the project itself.
 
 ## What holds in one project only
 

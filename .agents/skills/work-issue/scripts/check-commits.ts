@@ -30,7 +30,7 @@ export function checkMessages(shell: Shell, base: string): void {
     throw new Error(
       `nothing was pushed: these commit messages hold more than one subject line, an empty line and attribution lines (Some-Name: text, such as Co-Authored-By):\n${long.join("\n")}\n` +
         "put what a reader needs of the rest in the pull request body, reword the commits " +
-        "(with amend!, step 7 of .agents/skills/work-issue/SKILL.md), then run this script again",
+        "(with amend!, step 7 of <skills>/work-issue/SKILL.md), then run this script again",
     );
   }
 }

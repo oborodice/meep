@@ -49,8 +49,9 @@ describe("Markdown の相対リンク", () => {
     expect(brokenLinks(file)).toEqual([]);
   });
 
-  // 道具や GitHub が名前で開くものを除く。どこからもリンクのない文書は、読むべき人もエージェントも見つけられない
-  const linked = files.filter((file) => !/(?:^|\/)(?:README|AGENTS|CLAUDE|SKILL)\.md$/.test(file));
+  // 道具や GitHub、スキル(.agents/project/ のもの)が名前で開くものを除く。どこからもリンクのない文書は、読むべき人もエージェントも見つけられない
+  const byName = /(?:^|\/)(?:README|AGENTS|CLAUDE|SKILL)\.md$|^\.agents\/project\/[^/]+$/;
+  const linked = files.filter((file) => !byName.test(file));
   it.each(linked)("%s へは、ほかの文書からリンクがある", (file) => {
     const from = files.filter(
       (other) =>

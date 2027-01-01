@@ -78,7 +78,7 @@ $ npm test   # unit, integration and browser tests (Vitest)
 
 When you change Meep only for yourself, your pull requests stay in your fork. Work in a clone whose `origin` is the fork, rename nothing, and add no remote named `fork`. The rules then hold with your fork in the place of this repository, and with you in the maintainer's.
 
-To send a change here without write access, push to a fork of this repository. The scripts of the skills expect the remote `origin` to be this repository and the remote `fork` to be yours. In a clone of this repository, one command of the [GitHub CLI](https://cli.github.com) makes the fork and adds it; or make it on GitHub and run `git remote add fork <its address>`:
+To send a change here without write access, push to a fork of this repository. The scripts of the skills expect the remote `origin` to be this repository and the remote `fork` to be yours ([work-issue](../.agents/skills/work-issue/SKILL.md#the-remotes) says so too, for other projects: change both together). In a clone of this repository, one command of the [GitHub CLI](https://cli.github.com) makes the fork and adds it; or make it on GitHub and run `git remote add fork <its address>`:
 
 ```console
 $ gh repo fork --remote --remote-name fork
