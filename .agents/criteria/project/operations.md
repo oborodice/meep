@@ -1,6 +1,6 @@
 # Operations: Meep
 
-The owner is a self-hoster, and the documentation for them is [INSTALL.md](../../../docs/INSTALL.md). They deploy with `npm run deploy` and update with `npm run update`. Their files are `app.config.local.ts` for the settings and `.dev.vars.production` for the two secrets. The app's name on the account is the setting `resourceName`. The plan is the free one, and the large data the [large Meep](../../skills/audit-operations/SKILL.md#a-large-meep) with its three devices. The entries are memos, and their groups categories.
+The owner is a self-hoster, and the documentation for them is [INSTALL.md](../../../docs/INSTALL.md). They deploy with `npm run deploy` and update with `npm run update`. Their files are `app.config.local.ts` for the settings and `.dev.vars.production` for the two secrets. The app's name on the account is the setting `resourceName`. The plan is the free one, and the large data the [large Meep](performance.md) with its three devices. The entries are memos, and their groups categories.
 
 ## Part 1: the first deploy
 
