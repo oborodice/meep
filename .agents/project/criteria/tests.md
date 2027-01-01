@@ -2,7 +2,7 @@
 
 The square brackets give where Meep's documents say more about a group. The helpers of the tests are in the `test/` folders (`src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`), and [TESTING.md](../../../docs/TESTING.md) says which to use.
 
-From T43 on, files named without another word are where most of the code that the item asks about stands. What does the same job elsewhere counts too, such as `shared/take-up-just-typed.ts` for T50 and `worker/log-failure.ts` for T65. The server is the Worker, the entries are memos, and their groups are categories.
+From T43 on, files named without another word are where most of the code that the item asks about stands. What does the same job elsewhere counts too, such as `shared/take-up-just-typed.ts` for T50 and `worker/log-failure.ts` for T65. The server is the Worker, whose code is in `worker/`, the entries are memos, and their groups are categories.
 
 ## What runs
 

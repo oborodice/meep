@@ -1,6 +1,6 @@
 # Security: Meep
 
-The password is the passphrase, and the API's token is `API_TOKEN`; these two are the secrets. Whoever runs or deploys the app is a self-hoster, and the documentation for them is [INSTALL.md](../../../docs/INSTALL.md). The entries are memos, and their groups categories. The server is the Worker, its database D1 and its file storage R2.
+The password is the passphrase, and the API's token is `API_TOKEN`; these two are the secrets. Whoever runs or deploys the app is a self-hoster, and the documentation for them is [INSTALL.md](../../../docs/INSTALL.md). The entries are memos, and their groups categories. The server is the Worker, with its entry in `worker/index.ts`, its database D1 and its file storage R2.
 
 ## Signing in
 

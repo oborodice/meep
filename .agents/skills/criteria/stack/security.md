@@ -29,7 +29,7 @@
 
 ## Response headers
 
-`public/_headers` covers the files, `worker/index.ts` the API; errors too.
+`public/_headers` covers the files, the Worker's entry the API; errors too.
 
 - **3.4.1, 4.1.2, 12.2.1** (browsers): The app stays on HTTPS: a `Strict-Transport-Security` header of a year or more, and no answer to a token sent over plain HTTP.
 - **3.4.3** (browsers): The Content Security Policy lets through only what the app uses.

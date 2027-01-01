@@ -100,6 +100,25 @@ it("基準は、スキルのすぐ下と stack/、.agents/project/criteria/ の�
   expect(wrong).toEqual([]);
 });
 
+// Meep の名前や、ここに残るものへのリンクがあると、スキルを入れたほかのプロジェクトで、意味が通らないか、リンクが切れる
+it("スキルにある基準は、Meep の名前も、ここに残るものへのリンクも持たない", () => {
+  // 監査のうち、Meep の同期を見るもの、Meep の画面を動かすもの、その画面の一覧は、ここに残る
+  const stays = /audit-sync|running-the-app|states\.md/;
+  const wrong = [...generalFiles, "SKILL.md"].flatMap((path) => {
+    const text = readFileSync(urlOf(path), "utf8");
+    const outside = [...text.matchAll(/\]\((?!#|\w+:)([^)]+)\)/g)]
+      .map(([, target]) => target)
+      .filter(
+        (target) =>
+          !new URL(target, urlOf(path)).href.startsWith(new URL(".agents/skills/", root).href),
+      );
+    const named = text.split("\n").filter((line) => /meep/i.test(line) || stays.test(line));
+    return [...outside, ...named].map((found) => `${path}: ${found}`);
+  });
+  expect(generalFiles).toContain("stack/tests.md");
+  expect(wrong).toEqual([]);
+});
+
 // 書く人とレビューは、同じスクリプトが並べる見出しから選ぶ
 it.each([
   ["work-issue", "node <skills>/review-pr/scripts/what-to-read.ts --headings`"],

@@ -29,7 +29,7 @@ Each item names what is right. The numbers are these criteria's own. The owner i
 - **K28**: A migration that fails halfway, by a wrong statement or by a limit: what the database keeps of it, whether running the update again goes on or gets stuck, and whether the app works until then.
 - **K29**: The migrations since the last release finish within the database's limits on the large data, and entries sent meanwhile aren't lost.
 - **K30**: Two deploys at once, or an update started again while one still runs, don't apply a migration twice or leave an older version deployed without a word.
-- **K31**: A device that was offline during several releases comes back with unsent changes: it reaches the new version by itself or by the button, and the owner needs no step that the release notes don't give. The pairs of versions themselves belong to `audit-sync` (its V items).
+- **K31**: A device that was offline during several releases comes back with unsent changes: it reaches the new version by itself or by the button, and the owner needs no step that the release notes don't give.
 - **K32**: An outside tool that uses the app's API gets correct answers or a retryable error throughout an update, never wrong data.
 - **K33**: The steps that an update needs beyond the command (a changed default, a renamed file, a new name on the account) are found by comparing the releases, and are in the notes of that release.
 
@@ -101,9 +101,9 @@ One asks of every change to the app that it can be released as it is.
 - **K111**: For each release, the tag and every file that names the version agree, the tag is on `main`, and there is a published release for it.
 - **K112**: The documentation at each tag, and on `main` today, checks out a release that exists. On `main` it is the latest one.
 - **K113**: The steps of a release in their order, stopped after each one: no moment leaves owners with a release that they are sent to but can't install, or a published one that doesn't work.
-- **K114**: [audit: needs every release; Releasing asks it too] The notes of each release say what an owner has to do or know beyond the command. A change that is found in part 2 to need a step is there.
+- **K114**: [audit: needs every release; the project's steps for a release ask it too] The notes of each release say what an owner has to do or know beyond the command. A change that is found in part 2 to need a step is there.
 - **K115**: The version number tells what kind of release it is, by the rule that the project states.
-- **K116**: [audit: needs every release; Releasing asks it too] What a release was tested with is what an owner installs: the lockfile and the tools at the tag still install today.
+- **K116**: [audit: needs every release; the project's steps for a release ask it too] What a release was tested with is what an owner installs: the lockfile and the tools at the tag still install today.
 - **K117**: The documentation names a way to learn that there is a new release, or that the one an owner runs has a serious fault. When a release is taken back, an owner who already has it learns that too.
 - **K118**: What is on `main` and not released yet can be released: nothing half done, and nothing that only works together with a change still to come.
 

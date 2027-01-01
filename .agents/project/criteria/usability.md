@@ -4,7 +4,7 @@ The entry is a memo: a new one is written in the composer, an old one in its car
 
 ## Words
 
-From [Text](../../../docs/UI.md#text).
+From [Text](../../../docs/UI.md#text). Whether a text is true belongs to `audit-sync` too.
 
 - **U1** (Meep): Each text ends with 「。」 or without it, as UI.md says.
 - **U2** (Meep): What has an established word in UI.md goes by that word.
@@ -43,7 +43,7 @@ From [Look](../../../docs/UI.md#look).
 
 ## Nothing there, and failures
 
-From [UI.md](../../../docs/UI.md).
+From [UI.md](../../../docs/UI.md). Whether anything is lost belongs to `audit-sync`.
 
 - **U46** (Meep): The lists are the memos, the trash and a category.
 - **U48** (Meep): Reading takes a second per four characters (the pace of Japanese subtitles).

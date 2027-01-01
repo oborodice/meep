@@ -21,7 +21,7 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 
 From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes).
 
-- **A11** (Meep): `shared/` holds no validation beyond the limits and small checks.
+- **A11** (Meep): The rules are those of "Where code goes". `shared/` holds no validation beyond the limits and small checks.
 - **A66** (Meep): [audit: Conventions] Files are named, and `shared/` is imported, as [Conventions](../../../docs/CODE.md#conventions) says.
 - **A74** (Meep): "Where code goes" gives each feature in `src/lib/` a folder of its own.
 - **A15** (Meep): Such questions are: is this memo empty, in this category, too long, unsent; is the device signed in, outdated, offline; is this the frontmost layer.

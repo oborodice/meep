@@ -15,7 +15,7 @@ Each item names a kind of mistake that an app can make, and what is right.
 
 ## Typing through an IME
 
-Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try both orders of events that [running-the-app.md](../audit/running-the-app.md#typing-through-an-ime) gives: Chrome's and Safari's.
+Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try both orders of events: the Enter that ends a conversion comes during it in Chrome (`isComposing` is true), and after it in Safari (`isComposing` is false).
 
 - **B9**: The Enter, Esc, arrows and shortcuts that belong to a conversion do nothing else: they don't add, confirm, cancel, close or move. Look for a handler that doesn't check for a conversion.
 - **B10**: Nothing rewrites a field during a conversion: a save, a pull, a limit on the length, a change of height, a redraw. Text is neither doubled nor cut.
@@ -47,7 +47,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 
 ## Timing
 
-- **B30**: Every button, key and gesture that starts something does it once when pressed twice or held down, with the same result as one press. Try each in states of different size, such as with and without an image or with one line and many, and with something else under the pointer after the first press: the second one mustn't act on it. This holds as well for single presses that last a moment, and on a slow device. A press that also leaves a field still reaches what was pressed: what leaving moves [waits](../../../docs/UI.md#interaction-and-accessibility) until the press ends.
+- **B30**: Every button, key and gesture that starts something does it once when pressed twice or held down, with the same result as one press. Try each in states of different size, such as with and without an image or with one line and many, and with something else under the pointer after the first press: the second one mustn't act on it. This holds as well for single presses that last a moment, and on a slow device. A press that also leaves a field still reaches what was pressed: what leaving moves waits until the press ends.
 - **B31**: An answer or a file that comes late changes only what still wants it: after its screen, card or layer is gone, after a newer request, after the person did something else.
 - **B32**: Data that a pull brings while something on this device is typed, being written or not yet sent never replaces the newer change, for each field, also when the pull started first. What was deleted here stays deleted.
 - **B33**: Each timer is stopped or started anew when what it waits for goes away, happens again or is held. Look at every timer, also in a page that was in the background.

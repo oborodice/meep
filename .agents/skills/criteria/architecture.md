@@ -38,7 +38,7 @@ Whether a package's license fits, by the license of the project and how the pack
 
 Every change that adds, moves or takes away a file or a folder, and every function or decision that is added to a file.
 
-- **A11**: [audit: Where code goes] Nothing is in the folder that the runtimes share that no second runtime needs. A constant may stay beside its fellows, such as one limit among several. What the only entry to some data or to the network offers may stay too, although one runtime uses it: elsewhere it would be a second way in.
+- **A11**: [audit: the project's rules on where code goes ask it] Nothing is in the folder that the runtimes share that no second runtime needs. A constant may stay beside its fellows, such as one limit among several. What the only entry to some data or to the network offers may stay too, although one runtime uses it: elsewhere it would be a second way in.
 - **A12**: Nothing that two runtimes need is written in each of them, or imported from one runtime's folder by another.
 - **A13**: A file that only one other folder imports is in the wrong place when it holds nothing of its own folder's concern: whoever changes the importing feature wouldn't look there.
 - **A65**: A function that reads several fields of what another file holds, or changes it step by step, and uses little of its own file belongs beside that data. One that brings together the data of several files, or only shows it, is right where it is.

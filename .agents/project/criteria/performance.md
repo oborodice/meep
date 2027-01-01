@@ -33,3 +33,7 @@ From [Platform](../../../docs/ARCHITECTURE.md#platform).
 
 - **P78** (Meep): The rows are those of deleted memos and categories, of sign-ins and of failed sign-ins. Reckon with ten deleted memos a day.
 - **P83** (Meep): The API is `/api/v1`, the list that of the memos, and the filter a category.
+
+## Part 7: the app's size
+
+- **P95** (Meep): [Conventions](../../../docs/CODE.md#conventions) says which files Tailwind reads, and how to find the word.

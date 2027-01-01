@@ -1,6 +1,6 @@
 # Documents
 
-Each item names what is right. "The documents" are README.md, SECURITY.md, `docs/`, AGENTS.md, the skills and the criteria.
+Each item names what is right. "The documents" are README.md, SECURITY.md, `docs/`, AGENTS.md, the skills and the criteria. `docs/` stands for the folder that holds the project's documents, whatever its name, and `<skills>` for the one that holds the skills.
 
 ## Every change
 
@@ -86,14 +86,14 @@ Every change that adds or moves a rule, a reason or a line in a document, and ev
 Every change to AGENTS.md or to the files of the tools, and every change that adds a document, a section or a kind of rule, which may need its line there.
 
 - **W61**: An agent reads it on every turn, so it holds only the rules that break something when they are missed on any change, and a line for each document. Each hard rule breaks something when it is ignored today, and more than one kind of change can break it: one that matters for a single kind only belongs in that kind's document. Each name, number and reason in it is right.
-- **W94**: A rule that stands in a document because people need it too has a line in AGENTS.md only when missing it does harm and no kind of change would lead an agent to it: a link, without the details. "Language" names or links to each kind of text that isn't in English.
+- **W94**: A rule that stands in a document because people need it too has a line in AGENTS.md only when missing it does harm and no kind of change would lead an agent to it: a link, without the details.
 - **W63**: Every document that a change can call for has its one line, and the line names the kinds of change that the document covers. For each section of each document, see whether someone who makes such a change would be sent there.
 - **W64**: It names nothing that only one tool has, and the files of the tools (`CLAUDE.md`, `.claude/`) only point at the shared ones. Look at what in the skills works with one tool only, and whether another tool's agent is told what to do instead.
 - **W65**: An agent that follows it with a skill meets no contradiction: who may commit, push, merge, open issues, start other agents, and what stays unread. Read it next to each skill's own bounds.
 
 ## The work-issue, review-pr and merge-pr skills
 
-`.agents/skills/work-issue/`, `.agents/skills/review-pr/` and `.agents/skills/merge-pr/`. Every change to one of them or its scripts. Look at all three for each of these.
+`<skills>/work-issue/`, `<skills>/review-pr/` and `<skills>/merge-pr/`. Every change to one of them or its scripts. Look at all three for each of these.
 
 - **W71**: Each statement about its scripts is what they do: when they stop, what they print, what they lock and leave behind. Read each script next to every sentence that names it.
 - **W72**: It states how the work proceeds, and links to working-rules' `records.md` for the rules for commits, pull requests, issues and the language of what agents write, and to `docs/` for the others. Each link's section still holds what the step needs.
@@ -101,14 +101,14 @@ Every change to AGENTS.md or to the files of the tools, and every change that ad
 
 ## The audit skills
 
-`.agents/skills/audit/` and each `audit-<viewpoint>/`. Every change to one of them, to the criteria, or to something in the app that an item names. Look at every specialist for each of these, this one included.
+`<skills>/audit/` and each `audit-<viewpoint>/`. Every change to one of them, to the criteria, or to something in the app that an item names. Look at every specialist for each of these, this one included.
 
 - **W81**: What the entry says of the briefs, the reports, the scripts and the files of the specialists is so, and [common.md](../audit/common.md) and the entry agree on who does what.
-- **W82**: [running-the-app.md](../audit/running-the-app.md) and each skill's own page about trying things out describe every function as it is in `scripts/`: its name, its arguments, what it returns, and the traps, which still exist.
+- **W82**: The page that the audits share about running the app and each skill's own about trying things out describe every function as it is in `scripts/`: its name, its arguments, what it returns, and the traps, which still exist.
 - **W83**: Every place that the criteria name (a file, a table, a class, a screen, a label) exists, and holds what the item looks for there.
 - **W84**: Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
 - **W85**: [audit: needs all that changed since the last audit] What the app has gained since the criteria were last changed is covered.
 - **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's criteria.
 - **W87**: The lines between the specialists meet. For each "belongs to", the other skill takes it. Nothing is claimed by two or refused by both.
-- **W88**: No specialist states in its own folder what `common.md` or `running-the-app.md` says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`, except that a break of a rule of `docs/`, or of an item that the specialist's skill names for this, may be a low finding without a harm to name.
+- **W88**: No specialist states in its own folder what `common.md` or the shared page about running the app says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`, except that a break of a rule of `docs/`, or of an item that the specialist's skill names for this, may be a low finding without a harm to name.
 - **W89**: Two agents would answer each item alike: it names what to look at and what is right. Quote the item that only asks whether something is good.
