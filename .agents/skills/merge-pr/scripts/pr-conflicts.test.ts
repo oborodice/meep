@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { findConflicts, main } from "./pr-conflicts.ts";
-import { fakeShell } from "./test/fake-shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const LIST =
   "gh api repos/{owner}/{repo}/pulls?state=open&per_page=100 --paginate --jq .[] | {number, title, head: .head.sha}";
@@ -103,7 +103,7 @@ describe("main", () => {
       expect(main(args, shell)).toBe(2);
       expect(shell.ran).toEqual([]);
       expect(console.error).toHaveBeenCalledWith(
-        expect.stringContaining("usage: node scripts/pr-conflicts.ts"),
+        expect.stringContaining("usage: node <skills>/merge-pr/scripts/pr-conflicts.ts"),
       );
     },
   );

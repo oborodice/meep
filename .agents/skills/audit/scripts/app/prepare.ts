@@ -1,7 +1,7 @@
 // 監査で動かすアプリを用意する。手元のデータの形をそろえ、画面用の API を呼べるように、名前を付けてビルドする
-import { readArgs, showUsage } from "../../../../../scripts/args.ts";
-import { printFailure } from "../../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
+import { printFailure } from "../../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import { BUILD_ID_ENV } from "../../../../../vite/build-id.ts";
 
 // ふだんのビルドに付ける名前。画面用の API は、同じ名前を送らないと断る(shared/build.ts)

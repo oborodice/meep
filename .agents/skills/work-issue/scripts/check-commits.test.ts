@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { checkMessages, LARGE_LINES, largeNotice } from "./check-commits.ts";
 
 const SIGNED =

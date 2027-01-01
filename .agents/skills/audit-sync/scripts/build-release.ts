@@ -2,10 +2,10 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { withWorktree } from "../../../../scripts/worktree.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { withWorktree } from "../../working-rules/scripts/worktree.ts";
 import { build, BUILD, migrate } from "../../audit/scripts/app/prepare.ts";
 
 const USAGE = `usage: node <skills>/audit-sync/scripts/build-release.ts <tag>

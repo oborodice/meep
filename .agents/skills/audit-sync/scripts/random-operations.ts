@@ -2,9 +2,9 @@
 // 端末・タブ・サーバが同じになるかを見る。使い方は ../trying-out.md
 
 import type { BrowserContext, Locator, Page } from "playwright";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { failureText, printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import * as app from "../../audit/scripts/app/app.ts";
 import { onServer, stored } from "../../audit/scripts/app/contents.ts";
 import { attach } from "../../audit/scripts/app/files.ts";

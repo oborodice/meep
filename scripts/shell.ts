@@ -1,4 +1,5 @@
-// スクリプトが外のコマンドを動かす口。テストでは偽物(scripts/test/fake-shell.ts)に差し替える
+// スクリプトが外のコマンドを動かす口。テストでは偽物(test/fake-shell.ts)に差し替える
+// 同じ役目のものが、スキルの側にもある(中身は、それぞれが使う分だけ): どちらも、相手なしで動くように
 import { execFileSync, spawnSync } from "node:child_process";
 
 export interface Attempt {

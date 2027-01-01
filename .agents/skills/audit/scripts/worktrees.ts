@@ -4,16 +4,16 @@
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   addLockedWorktree,
   copyPackages,
   mainCheckout,
   worktreePath,
-} from "../../../../scripts/worktree.ts";
+} from "../../working-rules/scripts/worktree.ts";
 
 const USAGE = `usage: node <skills>/audit/scripts/worktrees.ts add [--at <commit>] <name>…
        node <skills>/audit/scripts/worktrees.ts remove <path>…

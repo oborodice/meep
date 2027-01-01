@@ -1,9 +1,9 @@
 // 画面・外部用の API・定期処理が、D1 と R2 をどれだけ使うかを、メモが少ないときと多いときで比べて出す
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
-import { readArgs, showUsage } from "../../../../../scripts/args.ts";
-import { printFailure } from "../../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
+import { printFailure } from "../../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import { FEW, MANY } from "../large-data.ts";
 import { RESULT, type Counted } from "./requests.ts";
 import { fewToMany, table } from "../table.ts";

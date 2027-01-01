@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const REBASE = "git rebase -q origin/main";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";

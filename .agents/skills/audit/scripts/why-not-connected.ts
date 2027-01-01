@@ -1,5 +1,5 @@
 // fetch が投げたエラーから、つながらなかった理由を取り出す
-import { failureText } from "../../../../scripts/failure.ts";
+import { failureText } from "../../working-rules/scripts/failure.ts";
 
 // fetch は「fetch failed」とだけ言い、理由は cause に入れる。プロキシに断られたときは、その cause も
 // 「Request was cancelled.」とだけ言い、理由はもう1つ奥にある

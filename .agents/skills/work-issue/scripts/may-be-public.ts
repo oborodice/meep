@@ -2,7 +2,7 @@
 // 印は、この clone の git の設定(branch.<ブランチ>.*)に置く。どの worktree からも見え、ブランチの名前を変えても付いていく。
 // ほかの名前のブランチや別の clone に移したコミットには付いていかないので、印がないときは、
 // もう origin に出ているブランチのほかは、出してよいとはみなさない
-import type { Shell } from "../../../../scripts/shell.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 import { currentBranch, MAIN, openPullRequestOf } from "./base.ts";
 
 const SECTION = "<skills>/work-issue/severe-flaw.md";

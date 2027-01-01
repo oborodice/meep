@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
-import { check, fakePause, listed, PASSED } from "../../../../scripts/test/checks.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
+import { check, fakePause, listed, PASSED } from "../../working-rules/scripts/test/checks.ts";
 import { main } from "./merge.ts";
 
 const APPROVED = "a".repeat(40);

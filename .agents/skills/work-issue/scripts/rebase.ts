@@ -1,7 +1,7 @@
 // squash.ts と publish.ts が、ブランチを origin の base の上に載せ直す部品
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
-import { forkPoint } from "../../../../scripts/fork-point.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { forkPoint } from "../../working-rules/scripts/fork-point.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 import { MAIN } from "./base.ts";
 
 const CHECKS = ["check", "lint", "format:check"];

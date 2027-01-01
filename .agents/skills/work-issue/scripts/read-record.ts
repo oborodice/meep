@@ -2,10 +2,10 @@
 // PR を渡さなければ(新しい作業)、同じものを2度作らないよう、
 // その issue にもう取りかかっている、開いた PR と、その一部を済ませた、マージされた PR も出す
 import { writeSync } from "node:fs";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { readList } from "../../../../scripts/github-list.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { readList } from "../../working-rules/scripts/github-list.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/work-issue/scripts/read-record.ts <issue> [<pr>]
   <issue>, <pr>: the number alone, such as 708`;

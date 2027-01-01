@@ -5,10 +5,10 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { REQUIRED } from "../../../../scripts/wait-for-checks.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { REQUIRED } from "../../working-rules/scripts/wait-for-checks.ts";
 
 const USAGE = `usage: node <skills>/smoke-test/scripts/stand-in-for-gh.ts api 'repos/{owner}/{repo}/<path>' [<options of gh api>]
 Takes the place of gh in a throwaway copy, as <folder>/bin/gh; don't call it by this path. It knows

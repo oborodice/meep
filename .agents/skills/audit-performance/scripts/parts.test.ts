@@ -3,8 +3,8 @@ import { SourceMap } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main, partOf, sizesOf } from "./parts.ts";
 
 let output: string;

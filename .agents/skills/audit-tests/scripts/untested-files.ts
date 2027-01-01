@@ -1,7 +1,7 @@
 // 自分の名前のテストがないファイルを、それを直に使うテストと並べる
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { codeFiles, isTest, readSource } from "../../audit/scripts/code/code-files.ts";
 import { ownTests, testsFor } from "./tests-of.ts";
 

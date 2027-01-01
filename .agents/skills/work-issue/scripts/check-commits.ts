@@ -1,7 +1,7 @@
 // publish.ts が、PR に入るコミット(origin の base から今まで)について確かめること: メッセージの形(records.md)と、
 // ファイルの長さ(基準 refactoring の C84)。どちらも、決まりのうち、読まなくても分かる部分。
 // base の上に載せ直した後に呼ぶ
-import type { Shell } from "../../../../scripts/shell.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 import { isCode } from "../../audit/scripts/code/code-files.ts";
 
 // 道具が付ける署名の行(Co-Authored-By: や Claude-Session:)。道具ごとに名前が違うので、形で見分ける。

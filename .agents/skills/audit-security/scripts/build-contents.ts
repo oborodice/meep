@@ -3,10 +3,10 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { withWorktree } from "../../../../scripts/worktree.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { withWorktree } from "../../working-rules/scripts/worktree.ts";
 
 const USAGE = `usage: node <skills>/audit-security/scripts/build-contents.ts <folder>
 Builds the last commit as npm run deploy does, in a temporary worktree whose secret files hold

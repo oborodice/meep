@@ -1,6 +1,6 @@
 // このリポジトリの GitHub での設定と、開いている Dependabot の知らせを、読んで並べる。合っているかは決めない(.agents/skills/criteria/stack/security.md の M14、.agents/skills/criteria/security.md の 15.1.1)
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { readApi, readWholeList, type Answer } from "./github-api.ts";
 
 const USAGE = `usage: node <skills>/audit-security/scripts/github-settings.ts

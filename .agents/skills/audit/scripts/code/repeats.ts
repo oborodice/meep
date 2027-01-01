@@ -1,7 +1,7 @@
 // 同じ形のコードが、1つのファイルの2か所か、2つのファイルに書いてある所を並べる。名前・文字列・数だけが違うものも、同じ形とみなす
-import { readArgs, showUsage } from "../../../../../scripts/args.ts";
-import { printFailure } from "../../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
+import { printFailure } from "../../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import { isTest, lineAt, readCode, readSource, type CodeFile } from "./code-files.ts";
 import { tokensOf } from "./tokens.ts";
 import { children, treeOf } from "./tree.ts";

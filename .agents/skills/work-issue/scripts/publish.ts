@@ -5,12 +5,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { sendToGitHub } from "../../../../scripts/github-send.ts";
-import { isLabel, type Label, LABELS } from "../../../../scripts/labels.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { CHECKS_PAUSE_MS, waitForChecks } from "../../../../scripts/wait-for-checks.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { sendToGitHub } from "../../working-rules/scripts/github-send.ts";
+import { isLabel, type Label, LABELS } from "../../working-rules/scripts/labels.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { CHECKS_PAUSE_MS, waitForChecks } from "../../working-rules/scripts/wait-for-checks.ts";
 import { baseBranch, currentBranch, openPullRequestOf } from "./base.ts";
 import { checkMessages, largeNotice } from "./check-commits.ts";
 import { findFork, remoteFor } from "./fork.ts";

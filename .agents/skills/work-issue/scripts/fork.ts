@@ -1,6 +1,6 @@
 // このリポジトリに push できない人が、ここへ PR を出すときの、ブランチを出す先。その人の clone でも origin はこのリポジトリで、
 // 自分のフォークは fork という名前の remote にある(docs/CONTRIBUTING.md の「From a fork」)
-import type { Shell } from "../../../../scripts/shell.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 
 interface Fork {
   owner: string;

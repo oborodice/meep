@@ -4,10 +4,10 @@
 // 新しいブランチには、公開のリポジトリに出してよいかの印も付ける(may-be-public.ts)。
 // 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { fetchOrigin, fetchRemote } from "../../../../scripts/fetch-origin.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin, fetchRemote } from "../../working-rules/scripts/fetch-origin.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { MAIN } from "./base.ts";
 import { findFork, remoteFor } from "./fork.ts";
 import { recordMayBePublic } from "./may-be-public.ts";
@@ -16,7 +16,7 @@ import {
   copyPackages,
   mainCheckout,
   worktreePath,
-} from "../../../../scripts/worktree.ts";
+} from "../../working-rules/scripts/worktree.ts";
 
 const USAGE = `usage: node <skills>/work-issue/scripts/setup-worktree.ts --new <branch> [--base <branch>] [--private]
        node <skills>/work-issue/scripts/setup-worktree.ts <branch>

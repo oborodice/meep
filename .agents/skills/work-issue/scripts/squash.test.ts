@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { main, squash } from "./squash.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 // ほかに決めない限り、main に入るブランチ
 const fake = (fails: string[], outputs: Record<string, string> = {}) =>

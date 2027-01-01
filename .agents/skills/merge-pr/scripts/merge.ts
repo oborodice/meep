@@ -1,15 +1,15 @@
 // 承認された PR を、既定のブランチ(base)へマージする。承認されたコミットは引数で受け取り、承認そのものは探さない。
 // 確かめが1つでも外れたら、わけを言って止まる。base が進んでいたら、載せ直して CI を待つ
 import { setImmediate, setTimeout } from "node:timers/promises";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { failureText, printFailure } from "../../../../scripts/failure.ts";
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
-import { readList } from "../../../../scripts/github-list.ts";
-import { sendToGitHub } from "../../../../scripts/github-send.ts";
-import { main as printConflicts } from "../../../../scripts/pr-conflicts.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { CHECKS_PAUSE_MS, waitForChecks } from "../../../../scripts/wait-for-checks.ts";
-import { mainCheckout } from "../../../../scripts/worktree.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { readList } from "../../working-rules/scripts/github-list.ts";
+import { sendToGitHub } from "../../working-rules/scripts/github-send.ts";
+import { main as printConflicts } from "./pr-conflicts.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { CHECKS_PAUSE_MS, waitForChecks } from "../../working-rules/scripts/wait-for-checks.ts";
+import { mainCheckout } from "../../working-rules/scripts/worktree.ts";
 import { checkRebased, cleanRebase } from "./clean-rebase.ts";
 import { closedIssues } from "./closed-issues.ts";
 

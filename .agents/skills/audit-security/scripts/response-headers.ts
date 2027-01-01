@@ -2,8 +2,8 @@
 // 足りないものがないかは決めない(.agents/skills/criteria/stack/security.md の Response headers)
 import { readdirSync } from "node:fs";
 import { extname } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { API_TOKEN, BUILD_HEADER, startServer } from "../../audit/scripts/app/app.ts";
 import { BUILD } from "../../audit/scripts/app/prepare.ts";
 import { signedInHeaders } from "../../audit/scripts/app/signed-in-headers.ts";

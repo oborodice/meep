@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { checkRebased, cleanRebase } from "./clean-rebase.ts";
 
 // 載せ直した結果は git が決めるため、本物の git で確かめる

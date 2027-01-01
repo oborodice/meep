@@ -1,6 +1,7 @@
-// git の worktree を作る。その間だけのもの(withWorktree)と、エージェントが作業する間、印を付けて残すもの
+// その間だけの、git の worktree を作る
+// 同じ役目のものが、スキルの側にもある(中身は、それぞれが使う分だけ): どちらも、相手なしで動くように
 import { rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { Shell } from "./shell.ts";
 
 // top のリポジトリの ref を dir に取り出し、work を動かす。終わったら(work が失敗しても)dir ごと消す
@@ -25,29 +26,9 @@ export function withWorktree<T>(
   }
 }
 
-// 元の checkout の場所。worktree の中から呼んでも、同じ場所を返す
-export function mainCheckout(shell: Shell): string {
-  return dirname(shell.read("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]));
-}
-
-// エージェントが作業する worktree を入れるフォルダと、その中の1つの場所。top は元の checkout
+// エージェントが作業する worktree を入れるフォルダ(vite.config.ts が、見張りから外す)。top は元の checkout。
+// スキルが、ここに作る
 export const worktreesIn = (top: string): string => join(top, ".claude", "worktrees");
-export function worktreePath(top: string, name: string): string {
-  return join(worktreesIn(top), name);
-}
-
-// ほかのエージェントが入ったり消したりしないよう、初めから印(git worktree lock)を付けて作る。
-// start は、何を取り出すか。git worktree add に、path の後に渡す(ブランチや、オプションとコミット)
-export function addLockedWorktree(
-  shell: Shell,
-  top: string,
-  path: string,
-  reason: string,
-  start: string[],
-): void {
-  const add = ["worktree", "add", "-q", "--lock", "--reason", reason, path, ...start];
-  shell.read("git", ["-C", top, ...add]);
-}
 
 // top の node_modules を path に写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
 // macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す

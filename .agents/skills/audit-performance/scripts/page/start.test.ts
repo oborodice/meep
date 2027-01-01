@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../../scripts/args.ts";
-import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../../working-rules/scripts/test/fake-shell.ts";
 import { pretendNothingRuns } from "../../../audit/scripts/test/nothing-runs.ts";
 import { FEW, MANY } from "../large-data.ts";
 import { main, ranShare, report, type Measured, type Opening } from "./start.ts";

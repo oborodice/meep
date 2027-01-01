@@ -1,7 +1,7 @@
 // 2つ以上のファイルに書かれた、同じ文字と数を並べる。よいかどうかは決めない(.agents/skills/criteria/**/architecture.md の「Written twice」)
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   isTest,
   lineAt,

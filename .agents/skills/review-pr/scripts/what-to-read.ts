@@ -1,9 +1,9 @@
 // 変更を書く人とレビューする人に、基準の見出しを並べ、関わると答えた見出しの項目を出す。
 // レビューでは、比べるコミットも出し、読む項目が多ければ、分けた組ごとの頼み方を出す。監査には、1つの観点の項目を全部出す
 import { join, resolve } from "node:path";
-import { type Parsed, readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { type Parsed, readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   MAX_FOLDER_FILES,
   type ReadFile,

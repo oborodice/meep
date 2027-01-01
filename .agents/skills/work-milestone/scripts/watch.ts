@@ -3,11 +3,11 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { readList } from "../../../../scripts/github-list.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { readFailedChecks } from "../../../../scripts/wait-for-checks.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { readList } from "../../working-rules/scripts/github-list.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { readFailedChecks } from "../../working-rules/scripts/wait-for-checks.ts";
 
 // 誰もが同じアカウントで書くため、見張りを動かす人が自分で書いた issue とコメントは、文の中のこの印で見分ける。
 // 書く人への決まりは、SKILL.md の「4. Watch」にある(合わせて変える)

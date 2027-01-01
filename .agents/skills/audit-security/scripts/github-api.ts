@@ -1,7 +1,7 @@
 // GitHub の API を gh で読む口。読めなかったものを「問題なし」と取り違えないよう、答えか、読めなかった理由のどちらかを返す。
 // 送る値を渡さないため、gh はいつも GET で呼ぶ(設定は変えられない)
-import { failureText } from "../../../../scripts/failure.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
+import { failureText } from "../../working-rules/scripts/failure.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 
 export type Answer<T> = { value: T } | { problem: string };
 

@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { realShell } from "../../../../scripts/shell.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { realShell } from "../../working-rules/scripts/shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { failuresOf, main } from "./rehearse-each-failure.ts";
 import { LEFT, RAN } from "./rehearse.ts";
 

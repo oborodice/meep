@@ -1,7 +1,7 @@
 // 変更が足したか大きくした、長い関数と、大きいファイルとフォルダ。大きいこと自体は指摘にならず、1つのことをするか、
 // 1つの関心や仕事だけを持つかを、特に見る場所を挙げる
 import { basename } from "node:path";
-import { failureText } from "../../../../scripts/failure.ts";
+import { failureText } from "../../working-rules/scripts/failure.ts";
 import {
   type CodeFile,
   type Folder,

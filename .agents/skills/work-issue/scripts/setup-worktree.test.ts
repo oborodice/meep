@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { main, setupWorktree } from "./setup-worktree.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const TOP = "/repo";
 const PATH = "/repo/.claude/worktrees/fix";

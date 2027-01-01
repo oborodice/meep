@@ -3,9 +3,9 @@
 // 触れないもの: 端末に入れる putMemos と、ファイルを貼り付ける paste・落とす drop
 import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
-import { readArgs, showUsage } from "../../../../../scripts/args.ts";
-import { failureText, printFailure } from "../../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
+import { failureText, printFailure } from "../../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import * as app from "./app.ts";
 import * as contents from "./contents.ts";
 import { answerWith } from "./failures.ts";

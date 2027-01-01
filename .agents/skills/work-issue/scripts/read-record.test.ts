@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { main, MAX_COMMITS, readRecord } from "./read-record.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 // 見出しと動かしたコマンド(フラグより前)を、出た順に並べる
 function record(fails: string[], issue: string, pr?: string) {

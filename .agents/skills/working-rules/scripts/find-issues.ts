@@ -6,7 +6,7 @@ import { printFailure } from "./failure.ts";
 import { readList } from "./github-list.ts";
 import { realShell, type Shell } from "./shell.ts";
 
-const USAGE = `usage: node scripts/find-issues.ts ['<word or phrase>'…]
+const USAGE = `usage: node <skills>/working-rules/scripts/find-issues.ts ['<word or phrase>'…]
 Prints the issues, closed ones too, and the open pull requests that hold one of the words in the title, the text
 or a comment (not one of a pull request's review), those with the most words first. Without a word, prints them all.
 A rare word finds best, such as a component or a constant: a common one is in a hundred issues. An argument is

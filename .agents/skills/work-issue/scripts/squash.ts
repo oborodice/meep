@@ -1,8 +1,8 @@
 // ブランチを最新の base の上に載せ直しながら、fixup のコミット(git commit --fixup <commit>)を、
 // それぞれの元のコミットにまとめ、型・lint・書式を確かめる
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { baseBranch } from "./base.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 

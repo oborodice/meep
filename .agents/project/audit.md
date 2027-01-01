@@ -15,5 +15,4 @@ What holds here beyond the [entry of the audits](../skills/audit/SKILL.md) and t
 - **The viewpoints** have one more, which stands between `security` and `tests` in the list:
   - `sync`: failed requests, and several devices, tabs and versions
 - **Asking whether `changed` is enough** (step 1): one audit of the same code took about 990,000 tokens and led to four comments.
-- **Past decisions** (step 5): `node scripts/find-issues.ts` without words prints the titles.
 - **The records** (steps 1 and 7) stand on #178.

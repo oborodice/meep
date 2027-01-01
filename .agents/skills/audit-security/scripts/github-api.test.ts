@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { readApi, readWholeList } from "./github-api.ts";
 
 it("答えの JSON を読む", () => {

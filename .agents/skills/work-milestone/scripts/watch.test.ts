@@ -2,9 +2,9 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { check, listed, PASSED } from "../../../../scripts/test/checks.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { check, listed, PASSED } from "../../working-rules/scripts/test/checks.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { GIVE_UP_TRIES, main } from "./watch.ts";
 
 const API = "gh api repos/{owner}/{repo}/";

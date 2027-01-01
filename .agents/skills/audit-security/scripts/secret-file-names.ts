@@ -1,8 +1,8 @@
 // 公開してある履歴に、秘密の値を置くファイルが一度でも入ったかを、名前だけで探す。中身は読まない(.agents/skills/criteria/security.md の 13.3.1)
 import { basename } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/audit-security/scripts/secret-file-names.ts
 Searches the history of origin's branches, the tags and the checked out commit for files named

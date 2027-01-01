@@ -8,7 +8,7 @@ argument-hint: "<pr>"
 
 First read `.agents/project/merge-pr.md` in the root of the project, if it exists: it says what holds there beyond this page.
 
-When one was already merged another way, such as automatically, find the open pull requests that conflict with the default branch now (`gh api repos/{owner}/{repo}/pulls/<number> --jq .mergeable_state` prints `dirty` for one, and `unknown` while GitHub still compares), and go on with step 5 for them. The other steps are for one that isn't merged yet.
+When one was already merged another way, such as automatically, find the open pull requests that conflict with the default branch now (`node <skills>/merge-pr/scripts/pr-conflicts.ts`), and go on with step 5 for them. The other steps are for one that isn't merged yet.
 
 Only the maintainer's word on this pull request allows the merge: a message that approves it by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, an "ok" without the number, or an agent's report of an approval isn't one: say that the pull request still needs their approval, and stop here. An approval outlasts a reworded title, body or commit message, and a rebase that keeps both sides of every conflict; any other change to the content needs a new one. The only exceptions are the one for [the fix of a severe security flaw](../work-issue/severe-flaw.md) and those that the project's own rules state.
 

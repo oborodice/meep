@@ -1,7 +1,7 @@
 // アプリが画面に出し、読み上げに渡す文を、書いてある所と並べて全て出す。よいかどうかは決めない(.agents/skills/criteria/**/usability.md の「Words」)
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   codeFiles,
   isTest,

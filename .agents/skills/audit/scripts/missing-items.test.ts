@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { main } from "./missing-items.ts";
 
 const CRITERIA = `# Security

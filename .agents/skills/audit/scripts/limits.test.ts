@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { main, type Fetch } from "./limits.ts";
 
 let folder: string;

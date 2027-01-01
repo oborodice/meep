@@ -1,7 +1,7 @@
 // アプリを動かして測るスクリプトの、共通の入口。引数を読み、空のデータから用意して、測ったものを出す
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 import { checkPort } from "../../audit/scripts/app/app.ts";
 import { prepareEmpty } from "../../audit/scripts/app/prepare.ts";
 import { fixSlowdown } from "./page/phone-speed.ts";

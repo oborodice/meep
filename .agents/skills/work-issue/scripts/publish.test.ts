@@ -10,7 +10,7 @@ import {
   openPullRequest,
   OWN_TEMPLATE,
 } from "./publish.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   check,
   CHECKS,
@@ -19,8 +19,8 @@ import {
   JOB,
   listed,
   PASSED,
-} from "../../../../scripts/test/checks.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+} from "../../working-rules/scripts/test/checks.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const API = "gh api repos/{owner}/{repo}/";
 // どのブランチの PR を探すかは、頼み方の終わりに入る

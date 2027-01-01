@@ -1,8 +1,8 @@
 // どこからも使われていないもの、使われ方が1通りしかないものを並べる: クラスとオブジェクトのメンバー、省ける引数と props
 import { basename } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   importedPath,
   isTest,
