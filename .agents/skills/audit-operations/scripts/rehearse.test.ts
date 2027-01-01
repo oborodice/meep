@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { realShell } from "../../../../scripts/shell.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import { main, type Run } from "./rehearse.ts";
 import {
@@ -38,10 +39,11 @@ function putClone(to = clone) {
   writeFileSync(join(to, ".dev.vars.example"), "PASSPHRASE='a'");
 }
 
-const TOP = "/repo";
+const TOP = "/repo/worktree";
+const COMMON = "git rev-parse --path-format=absolute --git-common-dir";
 const outputs = {
   "git rev-parse --show-toplevel": TOP,
-  "git rev-parse HEAD": "abc",
+  [COMMON]: "/repo/.git",
   "which git": "/usr/bin/git",
   "which npm": "/usr/bin/npm",
 };
@@ -62,9 +64,9 @@ it("start は、手元のフォルダを origin にして写しを作り、版�
   const origin = join(folder, "origin.git");
   expect(shell.ran.filter((line) => !line.startsWith("which "))).toEqual([
     "git rev-parse --show-toplevel",
-    `git clone -q --bare ${TOP} ${origin}`,
-    "git rev-parse HEAD",
-    `git --git-dir ${origin} tag next abc`,
+    COMMON,
+    `git clone -q --bare /repo ${origin}`,
+    `git --git-dir ${origin} fetch -q --update-shallow ${TOP} HEAD:refs/tags/next`,
     `git clone -q ${origin} ${clone}`,
     `git -C ${clone} checkout -q v0.2.0`,
   ]);
@@ -75,6 +77,25 @@ it("start は、手元のフォルダを origin にして写しを作り、版�
   // 本物を場所で指す(名前だけだと、代わりが自分を呼び続ける)
   expect(standIn("git")).toContain(`'${folder}' '/usr/bin/git' "$@"`);
   expect(standIn("npm")).toContain(`'${folder}' '/usr/bin/npm' "$@"`);
+});
+
+it("履歴の浅い clone の worktree からも、ブランチのないコミットまで、履歴の読める写しを作る", () => {
+  const git = (cwd: string, ...args: string[]) => {
+    const names = ["-c", "user.name=a", "-c", "user.email=a"];
+    return realShell.read("git", [...names, ...args], join(folder, cwd));
+  };
+  git(".", "init", "-q", "-b", "main", "full");
+  git("full", "commit", "-q", "--allow-empty", "-m", "Cut off");
+  writeFileSync(join(folder, "full/.dev.vars.example"), "");
+  git("full", "add", ".");
+  git("full", "commit", "-q", "-m", "Last on main");
+  git(".", "clone", "-q", "--depth", "1", `file://${folder}/full`, "shallow");
+  git("shallow", "worktree", "add", "-q", "--detach", "../worktree");
+  git("worktree", "commit", "-q", "--allow-empty", "-m", "On no branch");
+  const read: typeof realShell.read = (command, args) =>
+    realShell.read(command, args, join(folder, "worktree"));
+  expect(main([join(folder, "try"), "start", "next"], { ...realShell, read }, run)).toBe(0);
+  expect(git("try/clone", "log", "--format=%s")).toBe("On no branch\nLast on main");
 });
 
 it("start が置くコマンドは、空白や引用符のあるフォルダでも、代わりを動かす", () => {

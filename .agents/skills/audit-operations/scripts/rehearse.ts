@@ -14,6 +14,7 @@ import { basename, join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { mainCheckout } from "../../../../scripts/worktree.ts";
 import { appliedMigrations } from "../../audit/scripts/app/local-d1.ts";
 import {
   ANSWER_NO_ENV,
@@ -91,8 +92,10 @@ function start(shell: Shell, folder: string, release: string, run: Run): number 
   writeFileSync(commandsFile(folder), "");
   const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
   const origin = join(folder, "origin.git");
-  shell.read("git", ["clone", "-q", "--bare", top, origin]);
-  shell.read("git", ["--git-dir", origin, "tag", NEXT, shell.read("git", ["rev-parse", "HEAD"])]);
+  // 元の checkout から写し、今のコミットを足す(worktree から直に写さない理由と --update-shallow は、throwaway-copy.ts と同じ)
+  shell.read("git", ["clone", "-q", "--bare", mainCheckout(shell), origin]);
+  const headToNext = `HEAD:refs/tags/${NEXT}`;
+  shell.read("git", ["--git-dir", origin, "fetch", "-q", "--update-shallow", top, headToNext]);
   shell.read("git", ["clone", "-q", origin, cloneFolder(folder)]);
   shell.read("git", ["-C", cloneFolder(folder), "checkout", "-q", release]);
   writeStandIns(shell, folder);
