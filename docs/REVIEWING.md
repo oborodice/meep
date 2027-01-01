@@ -2,23 +2,6 @@
 
 Before opening a pull request, check the whole diff against [AGENTS.md](../AGENTS.md), the rules in `docs/` that it touches, the lists below and, for an agent, the rules for [commits and pull requests](../.agents/skills/working-rules/records.md). The [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill has it checked by eyes that didn't write the change, where there are any, and adds the items of the [criteria](#where-text-goes) that concern the change.
 
-## Tests
-
-Check each changed test against the [rules for tests](TESTING.md). Then look for gaps:
-
-- Every branch the change adds or alters (each `if`, early return, `catch`, status code) has a test that fails when it's removed.
-- Edge values: empty, one, the limit, one over the limit, missing fields, duplicates.
-- Failure paths: network errors, 400/401/409/5xx, IndexedDB write failures, storage blocked.
-- Timing: what happens while something is pending, and when it is repeated or arrives out of order.
-- Other tabs and old versions, when the change touches stored data, channels or the API.
-- UI: keyboard use, focus after the action, what screen readers announce, both themes where colors are measured against fixed values, and both widths where the layout differs.
-
-And for each test:
-
-- No other test fails for the same reason, apart from a caller's check of the wiring.
-- Its name says the behavior, and the body checks exactly that.
-- It uses the existing helpers in the `test/` folders ([Where code goes](ARCHITECTURE.md#where-code-goes)) instead of a new local one or a retyped formula.
-
 ## Code
 
 Apply each item to the changed code, including code and commands in documents, and to the code right around it:

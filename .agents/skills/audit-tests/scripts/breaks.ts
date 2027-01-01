@@ -24,7 +24,7 @@ interface Edit {
 }
 
 const MOVED_LIMITS: Record<string, string> = { "<": "<=", "<=": "<", ">": ">=", ">=": ">" };
-// 見た目だけのもの。確かめないと決めている(docs/TESTING.md)
+// 見た目だけのもの。確かめないと決めている(基準の tests の T37)
 const LOOK_ONLY = ["class", "style"];
 
 // 1つの節の壊し方

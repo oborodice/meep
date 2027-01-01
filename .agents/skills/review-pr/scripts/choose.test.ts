@@ -14,12 +14,12 @@ import {
 } from "./choose.ts";
 
 describe("listsFor", () => {
-  const ALL = ["Tests", "Code", "Docs and wording"];
+  const ALL = ["Code", "Docs and wording"];
 
   it.each([
     ["文書(スキルのものも)だけなら、文書の一覧だけ", ["a.md", "b/SKILL.md"], ["Docs and wording"]],
-    ["テストだけでも、3つとも", ["a.test.ts"], ALL],
-    ["文書とコードなら、3つとも", ["a.md", "a.ts"], ALL],
+    ["テストだけでも、両方", ["a.test.ts"], ALL],
+    ["文書とコードなら、両方", ["a.md", "a.ts"], ALL],
   ])("%s", (_, paths, lists) => {
     expect(listsFor(paths)).toEqual(lists);
   });
@@ -110,7 +110,7 @@ describe("chosenBy", () => {
 });
 
 describe("partsFor", () => {
-  const LISTS: Parameters<typeof partsFor>[0] = ["Tests", "Code"];
+  const LISTS: Parameters<typeof partsFor>[0] = ["Code", "Docs and wording"];
 
   it("項目が上限までなら、一覧と項目の全部を1つにする", () => {
     const groups = [group("A", ITEMS_AT_A_TIME - 1), group("B")];

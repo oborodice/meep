@@ -1,6 +1,6 @@
 # Writing code
 
-These rules apply to the code, its comments, the app's size and the scripts. The rules for tests are in [TESTING.md](TESTING.md), and those for the UI in [UI.md](UI.md).
+These rules apply to the code, its comments, the app's size and the scripts. How the tests are divided, and the helpers they use, are in [TESTING.md](TESTING.md), and the rules for the UI in [UI.md](UI.md).
 
 How code is cut and named (files, functions, names, order, types, duplication) is the list [Code](REVIEWING.md#code) in REVIEWING.md. Write by it from the first line, not only when reviewing.
 

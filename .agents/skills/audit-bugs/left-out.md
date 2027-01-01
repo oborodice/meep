@@ -17,11 +17,11 @@ These came up in this repository, but another viewpoint looks for them:
 - **Tests that pass on broken code or fail by chance**: `audit-tests`.
 - **Comments and documents that are no longer true, steps that don't run as written**: `audit-docs`, and for comments about the code beside them C40 of `audit-refactoring`.
 
-## REVIEWING.md
+## REVIEWING.md, and the criteria on tests
 
 - **Network errors, 400, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync` (N1 to N10, S1 to S6, T1 to T7, V1 to V5).
 - **Keyboard use, focus, screen readers, themes**: `audit-accessibility` (2.1.1, M1, 4.1.2, 4.1.3, 1.4.3) and `audit-usability` (U29).
-- **Whether a test exists for each branch, and the lists under "Code" and "Docs and wording"**: `audit-tests` (T41, T43 to T90), every item of `audit-refactoring`, with A13, A14 and A27 of `audit-architecture`, and W34, W35 and W41 to W56 of `audit-docs`.
+- **Whether a test exists for each branch, and the lists under "Code" and "Docs and wording"**: `audit-tests` (T41, T43 to T90, T99, T100), every item of `audit-refactoring`, with A13, A14 and A27 of `audit-architecture`, and W34, W35 and W41 to W56 of `audit-docs`.
 
 ## Svelte's best practices
 

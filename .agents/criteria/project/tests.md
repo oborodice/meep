@@ -1,22 +1,26 @@
 # Tests: Meep
 
-The square brackets give what a group comes from; "Unsteady and slow" comes from [Any test](../../../docs/TESTING.md#any-test) and [Other checks](../../../docs/TESTING.md#other-checks) in TESTING.md.
+The square brackets give where Meep's documents say more about a group. The helpers of the tests are in the `test/` folders (`src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`), and [TESTING.md](../../../docs/TESTING.md) says which to use.
 
 From T43 on, files named without another word are the code that the item asks about. The server is the Worker, the entries are memos, and their groups are categories.
 
 ## What runs
 
-[[Test levels](../../../docs/TESTING.md#test-levels) and [Any test](../../../docs/TESTING.md#any-test) in TESTING.md, [Tests and checks](../../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
+[[Test levels](../../../docs/TESTING.md#test-levels) in TESTING.md, [Tests and checks](../../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
 
 - **T3** (Meep): The steps are those of the job `static`. The mistakes are: a fixup commit on a branch that `git merge --no-ff` brought in, wrong formatting, a type error in each folder that has a `tsconfig.json`, a Svelte warning, a column without its migration, a change to a released migration, an invalid `openapi.yml`, a workflow with a wrong expression, a build that can't resolve an import, a button renamed in the app but not in the tools that the audits share.
 - **T6** (Meep): The guards are the focus that falls to `body`, a Svelte warning, and the resets of the storage, the theme, the viewport and the mouse.
 - **T8** (Meep): The local file of settings is `app.config.local.ts`. For the time zone and the language, the Node.js projects are enough.
 
+## Unsteady and slow
+
+- **T93** (Meep): [Other checks](../../../docs/TESTING.md#other-checks) says how to make the failure happen by slowing the CPU.
+
 ## Fakes
 
-[[What to fake](../../../docs/TESTING.md#what-to-fake) in TESTING.md. `src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`.]
+[[What to fake](../../../docs/TESTING.md#what-to-fake) in TESTING.md.]
 
-- **T19** (Meep): What a test may replace is all that "What to fake" lists, also Meep's own modules there and those that place elements or move the focus.
+- **T19** (Meep): Meep's own modules that count as boundaries are those that "What to fake" lists. One that moves the focus in a part that isn't rendered is, in the test of a single card, the card list's focus.
 - **T20** (Meep): The stand-ins are those in `src/test/`.
 - **T22** (Meep): The stand-in is `stubBrowser` (`src/test/browser.ts`), and the tests in a real browser are those of the project `browser`.
 - **T23** (Meep): Go through what `shared/db/` relies on by its comments.
@@ -25,16 +29,18 @@ From T43 on, files named without another word are the code that the item asks ab
 
 ## Passing for the wrong reason
 
-[[Any test](../../../docs/TESTING.md#any-test), the last list of [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md.]
+[[Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) in TESTING.md.]
 
-- **T37** (Meep): The contracts are those that "Any test" allows.
-- **T41** (Meep): "Any test" says which files get none.
+- **T94** (Meep): `scripts/break-check.ts` breaks the code, runs the tests and puts the code back.
+- **T37** (Meep): The contracts are `data-memo-id` and the stored values.
 
 ## How they are written
 
-[TESTING.md, and the lists [Tests](../../../docs/REVIEWING.md#tests) and [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md.]
+[TESTING.md, and the list [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md.]
 
-- **T91** (Meep): The rules are those of TESTING.md and those two lists. The helpers are in the `test/` folders. Broken as easily: a test's name and comments are as [Language](../../../docs/CODE.md#language) and [Comments](../../../docs/CODE.md#comments) say.
+- **T91** (Meep): The rules are those of TESTING.md and the list Code. Broken most easily: a test's name and comments are as [Language](../../../docs/CODE.md#language) and [Comments](../../../docs/CODE.md#comments) say.
+- **T97** (Meep): The units of time are in `shared/time.ts`.
+- **T108** (Meep): Such as `formatMemoTime(time, "Asia/Tokyo")`.
 
 ## What a break must not get past
 
@@ -89,7 +95,7 @@ From T43 on, files named without another word are the code that the item asks ab
 - **T77** (Meep): `src/lib/nav/`.
 - **T78** (Meep): `src/lib/auth/`, `src/lib/sync/` and `src/lib/storage/`.
 - **T79** (Meep): `src/lib/ui/`, `src/lib/focus/`, `src/lib/theme/` and the files directly in `src/lib/`.
-- **T81** (Meep): `src/app.css` and `index.html`. The colors are those that UI.md gives a contrast for.
+- **T81** (Meep): `src/app.css` and `index.html`, and each component whose layout or colors differ by width or theme. The colors are those that UI.md gives a contrast for.
 
 ### The build and the scripts
 
@@ -101,8 +107,6 @@ From T43 on, files named without another word are the code that the item asks ab
 - **T87** (Meep): `tests/`, `scripts/run-directly.test.ts` and `.agents/skills/skills.test.ts`.
 
 ### Everywhere
-
-[The points of [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md that cut across the files.]
 
 - **T88** (Meep): In `shared/`, `src/`, `sw/` and `worker/`, the constants named `MAX_`, `MIN_`, `…_LIMIT`, `STEP` and `…_MS`.
 - **T89** (Meep): In `src/`, `shared/`, `sw/` and `worker/`.

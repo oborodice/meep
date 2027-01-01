@@ -4,13 +4,13 @@ import type { ReadFile } from "../../audit/scripts/code/code-files.ts";
 import { allViewpoints, readCriteria, type Section } from "../../audit/scripts/criteria.ts";
 
 // レビューの一覧の名前
-type List = "Tests" | "Code" | "Docs and wording";
+type List = "Code" | "Docs and wording";
 
 const isDocument = (path: string): boolean => path.endsWith(".md");
 
-// テストだけの変更でも、文書がテストの部品の名前を挙げていることがある
+// 文書でないものだけの変更でも、文書が、変わったものの名前を挙げていることがある
 export const listsFor = (paths: string[]): List[] =>
-  paths.every(isDocument) ? ["Docs and wording"] : ["Tests", "Code", "Docs and wording"];
+  paths.every(isDocument) ? ["Docs and wording"] : ["Code", "Docs and wording"];
 
 export interface Group {
   viewpoint: string;

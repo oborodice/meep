@@ -1,6 +1,6 @@
 # Testing
 
-These rules apply to every test you add or change. To review a change's tests as a whole, see [Tests](REVIEWING.md#tests) in REVIEWING.md.
+How Meep's tests are divided, and the helpers they use. What holds for tests in any project, or in any with the same tools, isn't repeated here: agents read it in the criteria ([general](../.agents/skills/criteria/tests.md), [for the tools](../.agents/skills/criteria/stack/tests.md)).
 
 ## Test levels
 
@@ -13,42 +13,26 @@ These rules apply to every test you add or change. To review a change's tests as
 - `*.integration.test.ts`, in `worker/` (project `worker`): runs the Worker in a local workerd, with the bindings of `cloudflare.config.ts` and a D1 of its own for each test file, migrated first. For the API and the scheduled jobs.
 - `*.browser.test.ts`, in `.agents/` (project `scripts-browser`): runs in Node.js and starts a Chromium of its own with Playwright, never at the same time as the other projects. For the functions of a script that run in a page.
 
-Write each behavior at the lowest level that can show it: a unit test when the code decides from its inputs, an integration test when the behavior lies in what is stored, a browser test when it lies in what the page shows.
-
 ## Any test
-
-### What to test
-
-- Every module that decides something gets its own test file, written when the module is added or extracted. When code moves into a shared part, its tests move with it. Files with only types, constants or tables get none, and neither do test helpers (`src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`): keep helpers simple enough to be right by reading.
-- Test behavior, not how it's built. Drive and check the code only through what it offers to the outside: the screen, the API, or what a module exports for its callers. Export no function only for a test, read no internal state, and check no class names, storage keys, call counts or `style` values. Measure what shows (colors, sizes, results). Contracts between parts may be checked (`data-memo-id`, stored values the next version reads).
-- Every new test fails when the code it covers is broken. Check it as [Checking that a test catches a break](#checking-that-a-test-catches-a-break) describes.
-- Test the current behavior only. A test that only checks that something removed is gone is left out.
-- A behavior that may be unwanted gets no test until it's decided. If it stays, test it as a rule and give the reason in a comment.
 
 ### What to fake
 
-- Fake only the boundaries to the outside (the network, IndexedDB, files, the clock, the URL, and browser features such as layout, canvas, Service Workers and WebAssembly), modules that place elements in the page, and modules that move focus or change the screen in a part the test doesn't render (the card list's focus, in a single card's test).
-- The project's own entry points to the outside count as boundaries: `shared/api.ts`, `shared/db.ts`, the stores (memos, categories, half-written memos, session, sync status), `hasFinePointer`, `reloadPage`, the route through `src/test/fake-route.svelte.ts`, and, in a script, `Shell` (`scripts/shell.ts`).
-- A caller's test then checks only the wiring: what it hands to the fake, and what it does with the answer.
+These entry points to the outside count as boundaries, which a test may fake: `shared/api.ts`, `shared/db.ts`, the stores (memos, categories, half-written memos, session, sync status), `hasFinePointer`, `reloadPage`, the route through `src/test/fake-route.svelte.ts`, and, in a script, `Shell` (`scripts/shell.ts`).
 
 ### Waiting
 
-- Wait for what you're waiting for, not a fixed time: `animationsDone`, `quietPeriod`, `nextFrame`, `queuedDone` in browser tests; a state such as `navigator.locks.query()`'s `pending` for "hasn't happened yet". Write a duration only when the length itself matters (e.g. swipe speed).
-- Fail a blocked wait as soon as it's blocked (e.g. reject on `blocked`), not by timeout.
-- To test that code waits for something, use a fake that finishes only when the test releases it (`gate` in `src/test/gate.ts`, always opened by the end), and check the state before releasing it.
+- Browser tests wait with `animationsDone`, `quietPeriod`, `nextFrame` and `queuedDone`.
+- To see that something hasn't happened yet, look at a state such as `navigator.locks.query()`'s `pending`.
+- To test that code waits for something, use `gate` (`src/test/gate.ts`), a fake that finishes only when the test releases it, or at its end.
 
-### Values and comparisons
+### Values that reach the UI
 
-- Take limits and durations from the code's constants (`shared/time.ts` for units), not copied numbers.
-- What a test prepares differs from the result it expects and from the defaults, so doing nothing can't pass, nor can a field that is dropped when sending. A test that something stays as it is is the exception.
-- To check that a value reaches the UI (is `$state`), watch it with `src/test/watch.svelte.ts` and call `flushSync()` after each change.
-- Compare `Blob`s by their contents (`text()`) and `DOMRect`s by their `toJSON()`. `toEqual` compares own properties, and these types keep their values behind methods and getters, so it passes for different ones too.
-- Pass a time zone to date formatting in tests (`formatMemoTime(time, "Asia/Tokyo")`).
+To check that a value reaches the UI (is `$state`), watch it with `src/test/watch.svelte.ts` and call `flushSync()` after each change.
 
 ### Cleaning up
 
-- A test leaves the page as it found it. Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
-- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it. It doesn't undo a `mockImplementation` set during a test on a `vi.fn` or a `vi.mock(…, { spy: true })` mock: reset those with `mockReset` in `onTestFinished`, or in `afterEach` when every test sets one. Setting the mock's value again in `beforeEach` also works.
+- Browser tests reset `localStorage`, `data-theme`, the viewport and the mouse after each test (`src/test/browser-setup.ts`); undo anything else a test sets on `<html>` or `<body>`.
+- Vitest restores spies and stubbed globals after each test (`restoreMocks`, `unstubGlobals`); leave that to it.
 - Tests that use real `navigator.locks` name them through `testLocks` (`shared/test/locks.ts`), since locks outlive a test.
 
 ## Node.js tests
@@ -67,18 +51,10 @@ These are about the tests in `src/`.
 - A Svelte warning (`[svelte] …` in the console) fails the test that printed it, hooks included. Fix its cause; where a warning is expected, silence it in that test with `vi.spyOn(console, "warn")` and give the reason in a comment.
 - `src/test/browser-setup.ts` unmounts what a test rendered before the test file's `afterEach` runs, so leave unmounting out of `afterEach`: a second `unmount()` warns `lifecycle_double_unmount`.
 - Measuring tests use a font size and line height unlike the page defaults (`measuredTextarea`, `measure`) and place the target in a container shaped like the app's, so a missing offset can't pass by chance.
-- Elements that tests create are styled with `style`: classes written only in tests aren't in the CSS.
-- Fakes of a store are typed `satisfies Partial<typeof real>`, so they break when the real one changes. `satisfies` doesn't notice an unknown name inside a spread: put it on the spread object too. It also narrows `false` to that one value: write `false as boolean`, so that tests can set `true`.
-- `toHaveTextContent` matches the whole text; use `toMatchTextContent` for a part.
-- Playwright treats `aria-disabled` buttons as not clickable: press them with `click({ force: true })`, and read `disabled` itself, since `toBeEnabled` and `toBeDisabled` look at `aria-disabled`.
-- Modifier clicks use Shift: on macOS, Control-click becomes a right-click.
-- In headless Chromium, clicking a select opens it (`:open` matches) and takes focus out of it, but the list isn't drawn. Click it again to close it before checking the select itself, and check the list's look by hand.
 
 ## Server tests
 
-- Server integration tests in one file share a D1 database: create memos with new IDs and check `seq` relative to a value read in the test.
-- Test the scheduled jobs by calling `scheduled` from `worker/index.ts` with `createScheduledController`; `exports.default.scheduled` passes a `Date` that D1 rejects.
-- Type byte bodies sent with `fetch` as `Uint8Array<ArrayBuffer>`; a plain `Uint8Array` shows an editor error that `npm run check` doesn't.
+Server integration tests in one file share a D1 database: create memos with new IDs and check `seq` relative to a value read in the test.
 
 ## Checking that a test catches a break
 
@@ -92,7 +68,5 @@ Run it in a copy of the project, such as a git worktree: a running dev server re
 
 ## Other checks
 
-- A fix for a flaky test: reproduce the failure first, then see the fix remove it. Slowing the CPU reproduces timing failures more reliably than parallel runs: `chromium().send("Emulation.setCPUThrottlingRate", { rate: 60 })`, with `chromium` from `src/test/chromium.ts`.
-- A check that covers every test (shared test setup, such as a guard in `src/test/browser-setup.ts`) has no test of its own: write a temporary test that should trip it, see it fail, then delete that test.
-- A change with no code a test can cover (workflows, config): check it with the tool that reads it, such as actionlint, and see that tool catch a deliberate mistake.
+- To reproduce a flaky failure, slow the CPU, which is more reliable for timing than parallel runs: `chromium().send("Emulation.setCPUThrottlingRate", { rate: 60 })`, with `chromium` from `src/test/chromium.ts`.
 - After changing what the page loads (another origin, another WebAssembly module), check for CSP violations under `npm run preview`: the dev server doesn't apply `_headers`.
