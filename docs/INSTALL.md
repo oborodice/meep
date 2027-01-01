@@ -187,7 +187,10 @@ Once the database is back:
 2. [Lock out](#locking-out-a-lost-device) again any device that you locked out since that time: it is signed in again.
 3. If the device that you left open asks you to sign in or to update (「更新する」), do so, but don't sign out. Then take it offline, so that it receives nothing until you are done.
 4. On another device, sign in to Meep in a private window, which shows what the server has. If memos that you want to keep are back in its trash, take them out before 19:00 UTC: the daily job then deletes again those that went in more than 30 days ago. With only one device, do this once you are online again in step 6.
-5. On the device that you left open, take the memos out of the trash that you wrote or edited since that time and want to keep, and send them again like those in the list. To send a memo again, add a space at its end and, if it has images, also add any image and remove it again (with 10 images, the most a memo holds, download one, remove it and add it again). To send a category again, change its name, then change it back. Leave out memos and categories that are damaged on that device: this would put the damage back.
+5. On the device that you left open, take the memos out of the trash that you wrote or edited since that time and want to keep, and send them again like those in the list.
+   - To send a memo again, add a space at its end and, if it has images, also add any image and remove it again (with 10 images, the most a memo holds, download one, remove it and add it again).
+   - To send a category again, change its name, then change it back.
+   - Leave out memos and categories that are damaged on that device: this would put the damage back.
 6. Go online and press 「同期」. Then check in the private window that nothing is missing or older there than on the open device.
 7. On every device, sign out from the menu and sign in again, on the one that you left open last. If a device asks you to sign in first, do both after that. Do this also on a device that you open only later.
 
