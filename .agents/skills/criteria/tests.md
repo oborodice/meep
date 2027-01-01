@@ -6,7 +6,7 @@ The items under "What a device keeps and sends", "The Worker", "What the app sho
 
 ## What runs
 
-The workflows, the hook, the settings and the shared setup of the tests, and every change that no test can cover.
+The workflows, the hook, the settings and the shared setup of the tests, and every change to code or a setting that no test can cover.
 
 - **T1**: CI runs every test, on every pull request and every push to `main`. Nothing in its settings narrows it: a filter of paths or branches, a condition, a flag, an exit code that is ignored.
 - **T2**: Each command that CONTRIBUTING.md asks for before a pull request and each check of the pre-commit hook is also a step of CI. A change that skipped the hook meets the same checks.
