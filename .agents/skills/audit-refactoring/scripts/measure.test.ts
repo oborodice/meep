@@ -6,8 +6,8 @@ import { printedLines } from "../../audit/scripts/test/printed.ts";
 import { repository } from "../../audit/scripts/test/repository.ts";
 import { main, SHOWN } from "./measure.ts";
 
-function run(code: Record<string, string>, outputs = {}): number {
-  const { shell, readFile } = repository(code, outputs);
+function run(code: Record<string, string>, outputs = {}, fails: string[] = []): number {
+  const { shell, readFile } = repository(code, outputs, fails);
   return main([], shell, readFile);
 }
 
@@ -30,6 +30,17 @@ it("ファイルを、変えたコミットの多いものから並べる。テ�
     "git log --format= --name-only": "often.ts\ngone.ts\na.test.ts\n\noften.ts\ngone.ts\nonce.ts",
   });
   expect(under("Files changed")).toEqual(["2 often.ts", "1 once.ts", "0 never.ts"]);
+});
+
+it("履歴を読めなければ、変えたコミットの数が足りないことと理由を出し、残りは出して、エラーで終わる", () => {
+  const history = "git log --format= --name-only";
+  expect(run({ "a.ts": "function f() {}" }, {}, [history])).toBe(1);
+  expect(console.error).toHaveBeenCalledExactlyOnceWith(
+    `Not counted: how often each file changed (failed: ${history})`,
+  );
+  expect(printedLines().join("\n")).not.toContain("Files changed");
+  expect(under("Largest files")).toEqual(["1 a.ts"]);
+  expect(under("Longest functions")).toEqual(["1 a.ts:1 f"]);
 });
 
 it("ファイルを、コメントと空の行を除いた行の数で、大きいものから並べる。テストは除く", () => {
