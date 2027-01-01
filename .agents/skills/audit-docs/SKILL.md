@@ -58,7 +58,7 @@ The whole list is more than an agent's context holds. Go through it in these par
 2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
 4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95 and W99
+5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95, W99 and W100
 6. what is asked of a change: W90 to W92. When the scope is the whole codebase, W13, W14, W41 and W42 ask W90 of the text that stands, W31 to W33 ask W91, and W92 is asked by all the viewpoints together: say so in the line.
 
 In every part:
@@ -103,8 +103,10 @@ What has to hold stands in the criteria. Besides what the parts above say:
 - **Names and links**: for W12, run `external-links.ts`, then read the page wherever a sentence relies on what it says. For W13, go through what `unknown-names.ts` lists, and settle each.
 - **Steps**: run them as [Running the steps](#running-the-steps) says.
 - **How it reads**: `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists (W93). `git grep -noE '([^.?!|]|[.?!][^ ]){150}([^.?!|]|[.?!][^ ]){150,}' -- '*.md'` finds the longest sentences: begin with those for W35. A list of short names may stay as it is.
-- **Documents against each other**: for W42, go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each rule of AGENTS.md, and for each rule of `docs/` that a skill or the criteria touch.
-- **The audit skills**: for W85, find the commit that last changed the items, in the files of the viewpoint's criteria, the project's own among them: `git log -1 --format=%h -- <file>…`. One that only moved or reworded them doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files. Then take `git log --oneline <that commit>.. -- <folder>…` of the app's code, scripts and workflows, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
+- **Documents against each other**: for W42 and its exceptions (W100), go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each rule of AGENTS.md, and for each rule of `docs/` that a skill or the criteria touch.
+- **The audit skills**: for W85, find the commit that last changed the items, in the files of the viewpoint's criteria, the project's own among them: `git log -1 --format=%h -- <file>…`.
+  - One that only moved or reworded them doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files.
+  - Then take `git log --oneline <that commit>.. -- <folder>…` of the app's code, scripts and workflows, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
 
 ## For a person
 

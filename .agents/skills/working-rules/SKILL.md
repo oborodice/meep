@@ -34,7 +34,9 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 
 ## What holds in one project only
 
-When you follow a skill, also read `.agents/project/<its name>.md` in the root of the project, such as `.agents/project/work-issue.md`, if that file exists: it says what holds there beyond the skill's own pages. What only one of these pages needs is in `.agents/project/<its name>/<page>.md`, and that page says to read it. Without it, the skill works as its pages say. The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/criteria/`. `what-to-read.ts` prints them with the others.
+When you follow a skill, also read `.agents/project/<its name>.md` in the root of the project, such as `.agents/project/work-issue.md`, if that file exists: it says what holds there beyond the skill's own pages. What only one of these pages needs is in `.agents/project/<its name>/<page>.md`, and that page says to read it. Without it, the skill works as its pages say.
+
+The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/criteria/`. `what-to-read.ts` prints them with the others.
 
 ## What a project sets
 
@@ -61,6 +63,7 @@ When you follow a skill, also read `.agents/project/<its name>.md` in the root o
 Some steps need a reader of their own: eyes that didn't write the change or find the problem, or each part read by itself. Other work is handed on whole, such as a change from the session that talks with the maintainer. The skill says which work that is and what goes in the brief, and comes first where it says otherwise; whoever follows the skill does the rest. Who takes a brief stands only here. Where a skill names a reviewer, a specialist or a checking agent, it means that one, whoever it is.
 
 - **Start a new agent with each brief**, all at the same time, also in a later round. Pass the brief on word for word, and add only what the skill allows: above all not what you think or what others found.
-- **Where you can't start any, follow each brief yourself**, one after the other. Write down what you found in each part before you begin the next. You know too much, so say who did it where the result goes: for a change that you wrote, "Checked" in the body of the pull request says that its author checked it; an audit's record and issues say that whoever found the problems checked them. A trial whose reader must not know what is tested, such as a [smoke test](../smoke-test/SKILL.md), can't go this way: leave it undone, and say so.
+- **Where you can't start any, follow each brief yourself**, one after the other. Write down what you found in each part before you begin the next. You know too much, so say who did it where the result goes: for a change that you wrote, "Checked" in the body of the pull request says that its author checked it; an audit's record and issues say that whoever found the problems checked them.
+  - A trial whose reader must not know what is tested, such as a [smoke test](../smoke-test/SKILL.md), can't go this way: leave it undone, and say so.
 - Wait for every report, and change nothing meanwhile in what is read, such as the worktree. A part whose agent fails, or ends without a full report, isn't done: hand it on once more, then treat it as where you can't start any.
 - What a step sends back to an agent that can't be reached anymore goes to a new one, with the same brief and the report.

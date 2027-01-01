@@ -6,7 +6,9 @@ A branch or a pull request in the public repository shows the flaw to everyone. 
 
 - **Fix**, once the maintainer asks for it: start the fork if the draft has none. The fix and its test go in one pull request there.
 - **Check**: CI doesn't run in the fork. Fetch the public repository's whole history and tags, run the commands that CI runs, and name the results in the pull request. Then end with the report.
-- **Publish**, only once the maintainer has approved the fork's pull request and said to publish it: move the branch onto the present `main`, repeat the check, and open an ordinary pull request with the same branch in the public repository. From that push on, the flaw can be seen, so the merge and the release follow without a pause. The title, the body and the commit messages say what the change does, not how to use the flaw. A change of the content needs a new approval, except a fix that CI needs after that push and that leaves the meaning as it is: make it at once, and say so in the report.
+- **Publish**, only once the maintainer has approved the fork's pull request and said to publish it: move the branch onto the present `main`, repeat the check, and open an ordinary pull request with the same branch in the public repository.
+  - From that push on, the flaw can be seen, so the merge and the release follow without a pause. The title, the body and the commit messages say what the change does, not how to use the flaw.
+  - A change of the content needs a new approval, except a fix that CI needs after that push and that leaves the meaning as it is: make it at once, and say so in the report.
 
 Until it is published, nothing about this work goes in the public repository or another public place, and the name of the branch doesn't hint at the flaw. Every `gh pr` command takes `-R <fork>` until then, or it acts on the public repository.
 

@@ -1,6 +1,8 @@
 # Architecture: Meep
 
-The document on the architecture is [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md). The parts are the top-level folders, and what the runtimes share is in `shared/`, with the types of the bodies in `shared/api.ts`. The server is the Worker, with its entry in `worker/index.ts` and the schema of its database in `worker/schema.ts`. The app's API is `/api/app` (`worker/app/`); the public one is `/api/v1` (`worker/v1/`), and its description is `openapi.yml`, generated from the code. The entries are memos and categories. The settings are in `app.config.ts`, and the local file of settings is `app.config.local.ts`.
+The document on the architecture is [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md). The parts are the top-level folders, and what the runtimes share is in `shared/`, with the types of the bodies in `shared/api.ts`. The server is the Worker, with its entry in `worker/index.ts` and the schema of its database in `worker/schema.ts`.
+
+The app's API is `/api/app` (`worker/app/`); the public one is `/api/v1` (`worker/v1/`), and its description is `openapi.yml`, generated from the code. The entries are memos and categories. The settings are in `app.config.ts`, and the local file of settings is `app.config.local.ts`.
 
 ## Which part depends on which
 

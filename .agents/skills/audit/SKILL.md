@@ -60,7 +60,11 @@ Go through the reports first:
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem, and one under "Items" when it names a problem that no finding holds. It belongs to the viewpoint that it names; when it names none or that one has no skill, to the viewpoint of the specialist who wrote it.
 - Merge findings with the same cause, not those that only share a fix or that their viewpoint's SKILL.md keeps apart, as `audit-tests` does with each guard. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
-Then hand on each finding to someone who didn't find it: up to five to one reader, which may come from several viewpoints, and a reader of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same reader. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these readers, at the audited commit: `node <skills>/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Hand them on with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
+Then hand on each finding to someone who didn't find it: up to five to one reader, which may come from several viewpoints, and a reader of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same reader.
+
+You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these readers, at the audited commit: `node <skills>/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`.
+
+Hand them on with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
 
 ```markdown
 Read <absolute path>/audit/common.md and follow its bounds, what it says a finding needs, and its severity levels, and <absolute path>/working-rules/private-findings.md for which findings are private; answer as below, not with its report.
@@ -119,11 +123,15 @@ The first row that fits counts:
 
 ## 6. Open the issues
 
-Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record. Write each as [Commits, pull requests and issues](../working-rules/records.md) asks; that page also says when small findings share one. Proposals to take code out (those of C77 in `audit-refactoring`) share one too, as a list that asks the maintainer about each. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it. Open each as that page says.
+Open the rest, most severe first and, among equals, those met most often first: at most five issues per viewpoint. The others go in the record.
+
+Write each as [Commits, pull requests and issues](../working-rules/records.md) asks; that page also says when small findings share one. Proposals to take code out (those of C77 in `audit-refactoring`) share one too, as a list that asks the maintainer about each. Add to each, and to each comment of step 5, the commit audited, the number of the item it breaks and how the checking agent confirmed it. Open each as that page says.
 
 ## 7. Write the record
 
-Write it to a file in this form, and post it on the issue that holds the project's audit records, where the next audit reads it, with `node <skills>/audit/scripts/records.ts post <file>`. The script reads and posts on the issue that its `--help` names: where the project's is another, use `gh api` for both instead. When `main` doesn't hold the audited commit, such as the head of an unmerged branch or a merge that only this clone has, `Commit` is the commit of `main` that it was made from (`git merge-base origin/main <commit>`), and a line below it names the branch and its commit, or each branch that was merged.
+Write it to a file in this form, and post it on the issue that holds the project's audit records, where the next audit reads it, with `node <skills>/audit/scripts/records.ts post <file>`. The script reads and posts on the issue that its `--help` names: where the project's is another, use `gh api` for both instead.
+
+When `main` doesn't hold the audited commit, such as the head of an unmerged branch or a merge that only this clone has, `Commit` is the commit of `main` that it was made from (`git merge-base origin/main <commit>`), and a line below it names the branch and its commit, or each branch that was merged.
 
 ```markdown
 # Audit record: <date>

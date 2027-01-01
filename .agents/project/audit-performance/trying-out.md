@@ -23,7 +23,9 @@ await withApp(meep, PORT, meep.many, async ({ newTab, signInFilled }) => {
 process.exit(); // the timer that ends a forgotten script keeps it running
 ```
 
-- `withApp(meep, port, memos, use)` fills the local D1 with that many memos, starts the server and a browser, and stops both at the end. `newTab()` opens a new device with the CPU slowed to a phone's speed, or as it is with `{ slow: false }`, and answers each request for an image with a drawn one: a `PUT` too, so that no image reaches the server and the app may send it again. The browser's HTTP cache is off then. For an item about sending images or about the cache, take the route away with `tab.context().unrouteAll()`: the images of the filled data are missing then. `signInFilled(tab)` signs in and puts the memos on the device without the first sync.
+- `withApp(meep, port, memos, use)` fills the local D1 with that many memos, starts the server and a browser, and stops both at the end.
+- `newTab()` opens a new device with the CPU slowed to a phone's speed, or as it is with `{ slow: false }`, and answers each request for an image with a drawn one: a `PUT` too, so that no image reaches the server and the app may send it again. The browser's HTTP cache is off then. For an item about sending images or about the cache, take the route away with `tab.context().unrouteAll()`: the images of the filled data are missing then.
+- `signInFilled(tab)` signs in and puts the memos on the device without the first sync.
 - `costOf` returns the times and counts that `use.ts` prints.
 - For few memos, put `meep.few` in place of `meep.many`.
 
