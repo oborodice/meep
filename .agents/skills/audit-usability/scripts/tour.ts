@@ -11,7 +11,7 @@ import { Findings } from "./findings.ts";
 import { coveredText, cutText, nearlyAligned, smallTargets } from "./look.ts";
 import { fill, STATES, type State } from "./states.ts";
 
-const USAGE = `usage: node .claude/skills/audit-usability/scripts/tour.ts <port> <folder> [<state>…]
+const USAGE = `usage: node <skills>/audit-usability/scripts/tour.ts <port> <folder> [<state>…]
 Deletes the local data and builds the app, then opens each state on a phone (320 and 390px wide)
 and with a mouse (768 and 1440px), and prints what it measured. Saves two pictures of each state:
 <folder>/<state>-phone.png, both widths in both themes, and -wide.png, both in the light theme.

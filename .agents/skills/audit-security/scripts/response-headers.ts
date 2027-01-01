@@ -8,7 +8,7 @@ import { API_TOKEN, BUILD_HEADER, startServer } from "../../audit/scripts/app/ap
 import { BUILD } from "../../audit/scripts/app/prepare.ts";
 import { signedInHeaders } from "../../audit/scripts/app/signed-in-headers.ts";
 
-const USAGE = `usage: node .claude/skills/audit-security/scripts/response-headers.ts <free port>
+const USAGE = `usage: node <skills>/audit-security/scripts/response-headers.ts <free port>
 Serves the build that prepare.ts made, asks for one file of each type and for answers of the API,
 signed in and not, one of them an image that it stores first. Prints the status, the content type and
 the other headers of each; equal headers come together.`;

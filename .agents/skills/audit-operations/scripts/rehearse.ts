@@ -32,9 +32,9 @@ import {
 
 // まだリリースしていない今のコミットに、写しの中でだけ付けるタグ
 const NEXT = "next";
-const USAGE = `usage: node .claude/skills/audit-operations/scripts/rehearse.ts <folder> start <release>
-       node .claude/skills/audit-operations/scripts/rehearse.ts <folder> deploy [<what goes wrong>]
-       node .claude/skills/audit-operations/scripts/rehearse.ts <folder> update <release> [<what goes wrong>]
+const USAGE = `usage: node <skills>/audit-operations/scripts/rehearse.ts <folder> start <release>
+       node <skills>/audit-operations/scripts/rehearse.ts <folder> deploy [<what goes wrong>]
+       node <skills>/audit-operations/scripts/rehearse.ts <folder> update <release> [<what goes wrong>]
 start clones the repository into the empty <folder> at <release>, as a self-hoster would; ${NEXT} is the last commit.
 deploy and update run npm run deploy and npm run update there, with stand-ins for cf and mise,
 then print the commands that ran and what is left. Nothing reaches Cloudflare or GitHub:

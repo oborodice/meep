@@ -16,7 +16,7 @@ const COUNTS = [FEW, MANY / 4, MANY];
 // 終わらなければ、あきらめる。上限(SKILL.md の The limits)の何倍もかかると分かれば足りる
 const GIVE_UP_S = 100;
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/first-sync.ts <port>
+const USAGE = `usage: node <skills>/audit-performance/scripts/page/first-sync.ts <port>
 Builds the app, then prints how long a new device takes from signing in until it shows a first memo,
 shows the newest and has stored all, in ms, with ${COUNTS.join(", ")} memos. Each is measured once, for at
 most ${GIVE_UP_S} s, and the CPU isn't slowed: a phone takes longer.

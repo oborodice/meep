@@ -15,7 +15,7 @@ import { lacksInCss, lacksInScript, type Kind, type Lack } from "./used-features
 const DATA_VERSION = "8.1.14";
 const REQUIREMENTS = "docs/INSTALL.md";
 
-const USAGE = `usage: node .claude/skills/audit-usability/scripts/old-browsers.ts <folder> [--data <version>]
+const USAGE = `usage: node <skills>/audit-usability/scripts/old-browsers.ts <folder> [--data <version>]
 Lists what the built app uses that the oldest browsers promised in ${REQUIREMENTS} lack, with
 the version that brings it. Build the app before.
 Fetches MDN's compatibility data (about 20 MB) into <folder>: version ${DATA_VERSION}, unless --data names another.`;

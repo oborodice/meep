@@ -10,7 +10,7 @@ import {
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
 
-const USAGE = `usage: node .claude/skills/audit-tests/scripts/test-spots.ts
+const USAGE = `usage: node <skills>/audit-tests/scripts/test-spots.ts
 Lists places in the tests and their helpers to look at one by one: what Oxlint's rules for tests
 report, fixed waits, weak checks, checks of how the code is built, guards switched off, and which
 modules are replaced in how many files.`;

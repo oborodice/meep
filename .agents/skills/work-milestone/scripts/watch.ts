@@ -13,7 +13,7 @@ import { readFailedChecks } from "../../../../scripts/wait-for-checks.ts";
 // 書く人への決まりは、SKILL.md の「4. Watch」にある(合わせて変える)
 const OWN_MARK = "<!-- from the session -->";
 
-const USAGE = `usage: node .claude/skills/work-milestone/scripts/watch.ts [<number of the milestone>]
+const USAGE = `usage: node <skills>/work-milestone/scripts/watch.ts [<number of the milestone>]
 Waits until something happens on GitHub, prints a line for each thing, and ends. Run it again to go on: it
 then also prints what happened in between. It notices
 - a pull request whose checks have finished, again for a new head or a rerun after a failure

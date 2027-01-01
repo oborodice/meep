@@ -13,7 +13,7 @@ import { attach, drawImage } from "./files.ts";
 import { typeAtEnd } from "./input.ts";
 import { prepare } from "./prepare.ts";
 
-const USAGE = `usage: node .claude/skills/audit/scripts/app/check-tools.ts <free port>
+const USAGE = `usage: node <skills>/audit/scripts/app/check-tools.ts <free port>
 Builds the app and uses it once with the tools that the audits share, to see that they still fit it.
 Adds a few memos and a category to this checkout's local data.
 It also fails, with nothing wrong in the tools, in a checkout where:

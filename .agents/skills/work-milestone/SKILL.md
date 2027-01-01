@@ -76,7 +76,7 @@ Tell each piece of work only what it can't find in the issue:
 
 ## 4. Watch
 
-From before the first piece of work starts until the last one has ended and its pull request is merged or closed, keep this running in the background, without the number when there is no milestone: `node .claude/skills/work-milestone/scripts/watch.ts <number of the milestone>`. It ends as soon as something happens, such as finished checks, a merge, a comment on an issue, or an issue that is new or joined or left the milestone, and prints a line for each. `--help` names them all.
+From before the first piece of work starts until the last one has ended and its pull request is merged or closed, keep this running in the background, without the number when there is no milestone: `node <skills>/work-milestone/scripts/watch.ts <number of the milestone>`. It ends as soon as something happens, such as finished checks, a merge, a comment on an issue, or an issue that is new or joined or left the milestone, and prints a line for each. `--help` names them all, and [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>`.
 
 - The first run ends at once, with what it takes as known: a pull request there may be ready already.
 - Each time it ends, or your tool stops it, start it again and then look at what it printed. What happened in between comes with the next run, so nothing is lost. It may also end for something that needs nothing from you, such as your own merge or a push before the last review.

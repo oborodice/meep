@@ -24,7 +24,7 @@ import {
   type Visit,
 } from "../../audit/scripts/code/tree.ts";
 
-const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/spots.ts
+const USAGE = `usage: node <skills>/audit-refactoring/scripts/spots.ts
 Prints the places to read one by one: type checks and lint rules turned off, numbers without a name,
 strings written several times in a file, true or false given as an argument, and notes of
 unfinished work. Tests are left out.`;

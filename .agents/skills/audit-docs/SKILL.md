@@ -12,7 +12,7 @@ You look for places where someone who does what a document says ends up somewher
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and [project/docs.md](../../criteria/project/docs.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and [project/docs.md](../../criteria/project/docs.md)
 - [Where rules go](../working-rules/where-rules-go.md): what W56 and W86 hold the criteria and `docs/` against
 
 ## Who reads
@@ -74,9 +74,9 @@ Tests already check on every change that relative links and their headings resol
 
 They show where to look, and don't say that something is wrong. Run them from the worktree's root:
 
-- **Names**: `node .claude/skills/audit-docs/scripts/unknown-names.ts` lists what stands in backticks or 「brackets」 in a document and nowhere outside the documents. Many are fine: a tool's own flags and warnings, what a browser offers, a file the reader is to make. The rest were renamed or removed. It can't see a name that still exists but now means something else, or a call such as `a.b()` that is gone while `a` and `b` each stand somewhere, and it doesn't read code blocks.
-- **Repeated text**: `node .claude/skills/audit-docs/scripts/repeated-text.ts` lists the longer runs of words that stand in two places. It can't see a rule told twice in other words.
-- **Links to other sites**: `node .claude/skills/audit-docs/scripts/external-links.ts` opens each one, and lists those that fail, lead elsewhere or name a heading that the page lacks. Some sites refuse scripts: open those yourself.
+- **Names**: `node <skills>/audit-docs/scripts/unknown-names.ts` lists what stands in backticks or 「brackets」 in a document and nowhere outside the documents. Many are fine: a tool's own flags and warnings, what a browser offers, a file the reader is to make. The rest were renamed or removed. It can't see a name that still exists but now means something else, or a call such as `a.b()` that is gone while `a` and `b` each stand somewhere, and it doesn't read code blocks.
+- **Repeated text**: `node <skills>/audit-docs/scripts/repeated-text.ts` lists the longer runs of words that stand in two places. It can't see a rule told twice in other words.
+- **Links to other sites**: `node <skills>/audit-docs/scripts/external-links.ts` opens each one, and lists those that fail, lead elsewhere or name a heading that the page lacks. Some sites refuse scripts: open those yourself.
 
 ### Running the steps
 

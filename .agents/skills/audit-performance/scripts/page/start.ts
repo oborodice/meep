@@ -9,7 +9,7 @@ import { startOf, type Start } from "./page-cost.ts";
 import { runOnPort } from "../run-on-port.ts";
 import { median, spread, table } from "../table.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/start.ts <port> [--slowdown <times>]
+const USAGE = `usage: node <skills>/audit-performance/scripts/page/start.ts <port> [--slowdown <times>]
 Builds the app, then prints what the first visit downloads (gzip) and runs, and how long each way of opening the
 app takes with the CPU as slow as a phone's, with ${FEW} and with ${MANY} memos: the median (shortest-longest)
 of several runs, in ms, and offline once. The network is this computer's: add the time of the download yourself.

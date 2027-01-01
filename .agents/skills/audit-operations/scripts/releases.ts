@@ -3,7 +3,7 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { failureText, printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = `usage: node .claude/skills/audit-operations/scripts/releases.ts
+const USAGE = `usage: node <skills>/audit-operations/scripts/releases.ts
 Prints, for each release tag and the last commit, what a self-hoster meets: the versions, the secrets
 and the settings, as far as they differ from the release before, and how the release is published.`;
 

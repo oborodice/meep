@@ -12,7 +12,7 @@ You look for mistakes that someone could make tomorrow and that every test and c
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint tests` prints from [criteria/tests.md](../criteria/tests.md), [stack/tests.md](../criteria/stack/tests.md) and [project/tests.md](../../criteria/project/tests.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint tests` prints from [criteria/tests.md](../criteria/tests.md), [stack/tests.md](../criteria/stack/tests.md) and [project/tests.md](../../criteria/project/tests.md)
 - [TESTING.md](../../../docs/TESTING.md): how the project's tests are divided, and its helpers
 
 ## What counts as a finding
@@ -60,7 +60,7 @@ One line each under "Outside the viewpoint":
 
 This is how the items under "What a break must not get past" are settled. All breaks can't be tried, so choose them the same way in every audit:
 
-1. List the ways to break the files of an item: `node .claude/skills/audit-tests/scripts/breaks.ts <file>…`.
+1. List the ways to break the files of an item: `node <skills>/audit-tests/scripts/breaks.ts <file>…`.
 2. Choose up to eight for each item. Take them in this order, those in files that changed most recently (`git log --format=%as -1 -- <file>`) first:
    1. what stands in front of a write, a deletion or a request: the condition that allows it, and the order of what is awaited
    2. a `catch`, an early return, and what puts things right after a failure
@@ -69,7 +69,7 @@ This is how the items under "What a break must not get past" are settled. All br
    5. what a person sees, hears or presses: a condition in the markup, an attribute, a notice
 3. Try them, each with its file's own tests:
 
-   `node .claude/skills/audit-tests/scripts/breaks.ts <file>:3,7-9 <file>:2 > <your folder>/breaks.json`, then `node scripts/break-check.ts --list <your folder>/breaks.json`
+   `node <skills>/audit-tests/scripts/breaks.ts <file>:3,7-9 <file>:2 > <your folder>/breaks.json`, then `node scripts/break-check.ts --list <your folder>/breaks.json`
 
 4. Collect all that are `NOT CAUGHT`, make them together by hand, and run `npx vitest run`, `npm run check` and `npm run lint` once. When all three pass, nothing catches any of them. Leave two breaks in one function for separate runs, since one can hide the other. An agent that checks findings may do the same instead of repeating each break.
 5. When something fails, find out which breaks it caught, put those back and run it again. Those don't ship. When the failure doesn't tell, try them one at a time: `breaks.ts` again with `--tests` and the folders whose code runs with this file, such as `src/,shared/,sw/`, `worker/,shared/` or `scripts/,.agents/`.
@@ -104,9 +104,9 @@ When the scope is what changed, take the breaks in the changed files only, and p
 They look up what is the same in every audit, and don't say that something is wrong. Run them from the worktree's root:
 
 - **Ways to break a file**: `breaks.ts`, [above](#breaking-the-code).
-- **CI's past**: `node .claude/skills/audit-tests/scripts/ci-history.ts` prints the tests that failed in the last 100 runs, with the runs and their branches, first those that passed again at the same commit. Then come the time of each job, and how many tests the last run on `main` ran, with the slowest. It asks GitHub about a hundred times, which takes a minute or two, and changes nothing there.
-- **Places in the tests**: `node .claude/skills/audit-tests/scripts/test-spots.ts` prints tests without a check, checks that run only sometimes or pass for many values, fixed waits, counted calls, guards switched off, and which modules are replaced where.
-- **Files without a test of their own**: `node .claude/skills/audit-tests/scripts/untested-files.ts` prints them with the tests that import them.
+- **CI's past**: `node <skills>/audit-tests/scripts/ci-history.ts` prints the tests that failed in the last 100 runs, with the runs and their branches, first those that passed again at the same commit. Then come the time of each job, and how many tests the last run on `main` ran, with the slowest. It asks GitHub about a hundred times, which takes a minute or two, and changes nothing there.
+- **Places in the tests**: `node <skills>/audit-tests/scripts/test-spots.ts` prints tests without a check, checks that run only sometimes or pass for many values, fixed waits, counted calls, guards switched off, and which modules are replaced where.
+- **Files without a test of their own**: `node <skills>/audit-tests/scripts/untested-files.ts` prints them with the tests that import them.
 
 ### When something is missing
 

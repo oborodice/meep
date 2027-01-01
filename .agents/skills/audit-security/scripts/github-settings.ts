@@ -3,7 +3,7 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { readApi, readWholeList, type Answer } from "./github-api.ts";
 
-const USAGE = `usage: node .claude/skills/audit-security/scripts/github-settings.ts
+const USAGE = `usage: node <skills>/audit-security/scripts/github-settings.ts
 Prints the repository's settings on GitHub and its open Dependabot alerts. Reads only.
 Exits with 1 when something can't be read, and says what.`;
 

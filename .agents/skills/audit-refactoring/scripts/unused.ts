@@ -27,7 +27,7 @@ import {
   type Visit,
 } from "../../audit/scripts/code/tree.ts";
 
-const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/unused.ts
+const USAGE = `usage: node <skills>/audit-refactoring/scripts/unused.ts
 Prints members of classes, objects and components that no other file uses, and parameters (those of
 constructors included) and props that no call gives, or that every call gives the same value.
 Members are matched by name. Uses in tests don't count, but are named.`;

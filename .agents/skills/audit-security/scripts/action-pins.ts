@@ -4,7 +4,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { readApi, type Answer } from "./github-api.ts";
 
-const USAGE = `usage: node .claude/skills/audit-security/scripts/action-pins.ts
+const USAGE = `usage: node <skills>/audit-security/scripts/action-pins.ts
 For each Action that a workflow uses, prints whether its commit is the one that the version
 in the comment names, and when the Action was last released and pushed to. Reads only.
 Exits with 1 when something can't be read or doesn't match, and says what.`;

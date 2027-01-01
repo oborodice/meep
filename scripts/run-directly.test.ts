@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる
 const isScript = (path: string) => readFileSync(path, "utf8").includes("if (import.meta.main)");
 
-// skill のスクリプトは、skill に書いてある道のり(シンボリックリンクの .claude/skills/)を通す
+// skill のスクリプトは、Claude Code が通る道のり(シンボリックリンクの .claude/skills/)を通す
 const skillFolders = readdirSync(new URL("../.claude/skills/", import.meta.url))
   .map((skill) => `.claude/skills/${skill}/scripts`)
   .filter((dir) => existsSync(`${root}${dir}`));
@@ -22,9 +22,10 @@ const files = ["scripts", ...skillFolders].flatMap((dir) =>
 );
 const scripts = files.filter((path) => isScript(`${root}${path}`));
 
-// そのスクリプトを動かすコマンド。package.json に名前があれば、それでも動く(npm run deploy 等)
+// そのスクリプトを動かすコマンド。スキルのものは、どこに入れても合うように、そのフォルダを <skills> と書く。
+// package.json に名前があれば、それでも動く(npm run deploy 等)
 const commandsOf = (script: string): string[] => [
-  `node ${script}`,
+  `node ${script.replace(/^\.claude\/skills\//, "<skills>/")}`,
   ...Object.entries(packageJson.scripts)
     .filter(([, command]) => command === `node ${script}`)
     .map(([name]) => `npm run ${name}`),
@@ -75,7 +76,7 @@ describe("スクリプトが勧めるコマンド", () => {
   it("使い方の2行目からのコマンドも、失敗したときの言葉のコマンドも拾う", () => {
     expect(scriptsIn(codeOf("scripts/break-check.ts"))).toHaveLength(3);
     expect(scriptsIn(codeOf(".claude/skills/audit/scripts/app/sign-in-refusal.ts"))).toEqual([
-      ".claude/skills/audit/scripts/app/prepare.ts",
+      ".agents/skills/audit/scripts/app/prepare.ts",
     ]);
     expect(npmScriptsIn(codeOf("scripts/db-check.ts"))).toContain("db:generate");
   });

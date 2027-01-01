@@ -11,7 +11,7 @@ import {
 } from "../../audit/scripts/code/code-files.ts";
 import { exportsOf, readImports, type Import } from "../../audit/scripts/code/imports.ts";
 
-const USAGE = `usage: node .claude/skills/audit-architecture/scripts/dependencies.ts
+const USAGE = `usage: node <skills>/audit-architecture/scripts/dependencies.ts
 Prints, from the imports of the code that isn't a test: what each folder imports, which files import
 each other in a circle, which packages each runtime uses, who uses what shared/ exports, which files
 only one folder imports, and which files, exports and packages no code imports.`;

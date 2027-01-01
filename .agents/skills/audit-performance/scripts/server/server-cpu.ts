@@ -11,7 +11,7 @@ import { runOnPort } from "../run-on-port.ts";
 import { median, spread, table } from "../table.ts";
 import { connectProfiler, type CpuTime } from "./worker-profile.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/server/server-cpu.ts <port>
+const USAGE = `usage: node <skills>/audit-performance/scripts/server/server-cpu.ts <port>
 Builds the app, then prints the Worker's CPU time for each request and the daily jobs, in ms: the median
 (shortest-longest) of several runs, with ${FEW} and with ${MANY} memos. It is counted in steps of 2 ms.
 It deletes this checkout's local data (.cloudflare/state) first. Takes two to three minutes.`;

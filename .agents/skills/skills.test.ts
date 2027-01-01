@@ -29,6 +29,17 @@ describe.each(skills)("スキル %s", (skill) => {
   });
 });
 
+// 文が道のりを決めつけると、スキルをほかの所に入れたプロジェクトで動かない
+it("スキルの文と、スクリプトの言葉のコマンドは、スキルのスクリプトを <skills> から書く", () => {
+  const files = readdirSync(new URL(".agents/skills/", root), { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".md") || (path.endsWith(".ts") && !path.endsWith(".test.ts")))
+    .map((path) => [path, readFileSync(new URL(`.agents/skills/${path}`, root), "utf8")] as const);
+  const fixed = files.filter(([, text]) => /\bnode \S*\.(?:claude|agents)\/skills\//.test(text));
+  const right = files.filter(([, text]) => text.includes("node <skills>/")).map(([path]) => path);
+  expect(right).toEqual(expect.arrayContaining(["merge-pr/SKILL.md", "merge-pr/scripts/merge.ts"]));
+  expect(fixed.map(([path]) => path)).toEqual([]);
+});
+
 // 監査はトークンを多く使い、issue を立てるため、エージェントが自分で始めないようにする
 it.each(skills.filter((skill) => skill.startsWith("audit")))(
   "監査のスキル %s は、人だけが始められる",
@@ -91,8 +102,8 @@ it("project/ は .agents/criteria/ だけに、ほかの基準はスキルだけ
 
 // 書く人とレビューは、同じスクリプトが並べる見出しから選ぶ
 it.each([
-  ["work-issue", "node .claude/skills/review-pr/scripts/what-to-read.ts --headings`"],
-  ["review-pr", "node .claude/skills/review-pr/scripts/what-to-read.ts`"],
+  ["work-issue", "node <skills>/review-pr/scripts/what-to-read.ts --headings`"],
+  ["review-pr", "node <skills>/review-pr/scripts/what-to-read.ts`"],
 ])("スキル %s は、基準から項目を選ぶスクリプトを動かす", (skill, command) => {
   expect(read(skill)).toContain(command);
 });
@@ -106,7 +117,7 @@ it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpo
   // 分けてあれば、1つのファイルを開いても、一部しか見えない
   if (filesOf(viewpoint).length > 1) {
     expect(read(`audit-${viewpoint}`)).toContain(
-      `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint ${viewpoint}\``,
+      `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint ${viewpoint}\``,
     );
   }
 });

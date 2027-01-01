@@ -10,7 +10,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { REQUIRED } from "../../../../scripts/wait-for-checks.ts";
 
-const USAGE = `usage: node .claude/skills/smoke-test/scripts/stand-in-for-gh.ts api 'repos/{owner}/{repo}/<path>' [<options of gh api>]
+const USAGE = `usage: node <skills>/smoke-test/scripts/stand-in-for-gh.ts api 'repos/{owner}/{repo}/<path>' [<options of gh api>]
 Takes the place of gh in a throwaway copy, as <folder>/bin/gh; don't call it by this path. It knows
 only some requests of gh api, refuses the rest, as where GraphQL is refused, and sends nothing.`;
 

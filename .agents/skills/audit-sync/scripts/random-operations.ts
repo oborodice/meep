@@ -14,7 +14,7 @@ import { pick, randomFrom, type Random } from "../../audit/scripts/random.ts";
 import { disagreements, tagOf } from "./agreement.ts";
 import { crash, loseAnswers, loseRequests, setVisibility, suspend } from "./sync-failures.ts";
 
-const USAGE = `usage: node .claude/skills/audit-sync/scripts/random-operations.ts <port> <seed> [--without <operation>]
+const USAGE = `usage: node <skills>/audit-sync/scripts/random-operations.ts <port> <seed> [--without <operation>]
 Deletes the local data and builds the app, runs random operations with failures on two devices
 for about a minute, then compares them with the server. Stop a server on that data before.
 --without runs the same operations, but skips those of that name, such as suspend.`;

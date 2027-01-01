@@ -8,8 +8,8 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { LEFT, RAN } from "./rehearse.ts";
 import { cloneFolder } from "./stand-in.ts";
 
-const USAGE = `usage: node .claude/skills/audit-operations/scripts/rehearse-each-failure.ts <folder> deploy
-       node .claude/skills/audit-operations/scripts/rehearse-each-failure.ts <folder> update <release>
+const USAGE = `usage: node <skills>/audit-operations/scripts/rehearse-each-failure.ts <folder> deploy
+       node <skills>/audit-operations/scripts/rehearse-each-failure.ts <folder> update <release>
 Runs the deploy or the update once without a failure, in a <folder> that rehearse.ts start made. Then, for
 each command that ran: makes it fail, makes it look failed after its work, and answers No where cf may ask (<folder>/runs shows whether it did);
 each time from the state that <folder> is in now, and once more without a failure from what is left.

@@ -6,7 +6,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { mainCheckout } from "../../../../scripts/worktree.ts";
 
-const USAGE = `usage: node .claude/skills/audit-bugs/scripts/throwaway-copy.ts <folder>
+const USAGE = `usage: node <skills>/audit-bugs/scripts/throwaway-copy.ts <folder>
 Copies this repository, as last committed, into <folder>/repo, with <folder>/origin.git as its origin.
 <folder>/bin/gh is the copy's stand-in for gh, used only where <folder>/bin is first in PATH.`;
 

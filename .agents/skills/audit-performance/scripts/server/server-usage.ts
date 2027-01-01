@@ -8,7 +8,7 @@ import { FEW, MANY } from "../large-data.ts";
 import { RESULT, type Counted } from "./requests.ts";
 import { fewToMany, table } from "../table.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/server/server-usage.ts
+const USAGE = `usage: node <skills>/audit-performance/scripts/server/server-usage.ts
 Prints what each request and the daily jobs use of D1 and R2, with ${FEW} and with ${MANY} memos (few -> many).
 It uses a D1 and R2 of its own, in a test. Takes about a minute.`;
 

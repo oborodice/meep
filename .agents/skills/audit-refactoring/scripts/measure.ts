@@ -14,7 +14,7 @@ import { functionsIn, type MeasuredFunction } from "../../audit/scripts/code/fun
 import { codeLines } from "../../audit/scripts/code/tokens.ts";
 import { child, literal, nameOf, type Node } from "../../audit/scripts/code/tree.ts";
 
-const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/measure.ts
+const USAGE = `usage: node <skills>/audit-refactoring/scripts/measure.ts
 Prints the files that change most often, the largest files, folders and functions, deeply nested
 functions, and those with many or boolean parameters. Lines are counted without comments and blank
 lines. Tests are left out. When git can't read the history, prints the rest and ends with an error.`;

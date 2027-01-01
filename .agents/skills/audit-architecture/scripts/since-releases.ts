@@ -5,7 +5,7 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = `usage: node .claude/skills/audit-architecture/scripts/since-releases.ts
+const USAGE = `usage: node <skills>/audit-architecture/scripts/since-releases.ts
 For each released version (the tags v…), prints what the last commit changes in openapi.yml, which of
 the released migrations it rewrites or adds to, and the names beginning with "meep" and the
 DB_VERSION that only one of the two has. Reads only.`;

@@ -8,7 +8,7 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { withWorktree } from "../../../../scripts/worktree.ts";
 import { build, BUILD, migrate } from "../../audit/scripts/app/prepare.ts";
 
-const USAGE = `usage: node .claude/skills/audit-sync/scripts/build-release.ts <tag>
+const USAGE = `usage: node <skills>/audit-sync/scripts/build-release.ts <tag>
 Migrates the local data, then builds the app as it was at <tag>, under the name ${BUILD},
 and puts it in place of the present build. Stop the server before.`;
 

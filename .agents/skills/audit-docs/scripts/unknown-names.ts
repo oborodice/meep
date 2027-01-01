@@ -7,7 +7,7 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { isTest } from "../../audit/scripts/code/code-files.ts";
 import { linesOutsideBlocks, readDocuments, type Document } from "./documents.ts";
 
-const USAGE = `usage: node .claude/skills/audit-docs/scripts/unknown-names.ts [<document>…]
+const USAGE = `usage: node <skills>/audit-docs/scripts/unknown-names.ts [<document>…]
 Lists the names in \`backticks\` and the app's words in 「brackets」 that stand nowhere outside the documents,
 and the files that neither exist nor are named in the code. It doesn't read code blocks.
 Without a document, it goes through all of them.`;

@@ -45,6 +45,7 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 - Any other page that several skills share is in the `working-rules` skill, or in `audit/` when it is about looking for problems or running the app: what installs skills copies only folders with a `SKILL.md`, and not every such tool follows symlinks.
 - A skill that only agents and other skills read, as `criteria` and `working-rules` are, says so in its description and at the start of its page, and names there what a person starts instead: some tools list it like any other.
 - A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock. What other skills only run, and don't import, may also stay in the skill that it belongs to, as the script that prints the criteria does in review-pr's.
+- The texts of the skills, and the messages of their scripts, name a skill's script as `<skills>/<skill>/scripts/<file>`, as [Running the skills' scripts](SKILL.md#running-the-skills-scripts) says: the skills don't stand in the same folder in every project. What belongs to one project, such as its `docs/` and its CI, names the real path there.
 - `audit/scripts/` holds what the audit skills share, with each other or with review-pr and work-issue, including what scripts of two or more skills do in the running app or read from it. The script that makes the GIF of README.md by using the app is there too, since `scripts/` can't import the tools for that.
 
 ## What each skill holds

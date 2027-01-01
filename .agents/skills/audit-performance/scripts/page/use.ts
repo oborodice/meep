@@ -8,7 +8,7 @@ import { costOf, untilQuiet, type Cost } from "./page-cost.ts";
 import { runOnPort } from "../run-on-port.ts";
 import { median, spread, table } from "../table.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/use.ts <port> edit|screens [--slowdown <times>]
+const USAGE = `usage: node <skills>/audit-performance/scripts/page/use.ts <port> edit|screens [--slowdown <times>]
 Builds the app, then prints what each action of a group costs the page (edit: typing, adding, trashing,
 bringing back and receiving; screens: switching, scrolling and turning the phone), with the CPU as slow as a
 phone's, with ${FEW} and with ${MANY} memos: the median (shortest-longest) of up to three runs, in ms.

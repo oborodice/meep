@@ -9,7 +9,7 @@ export const BUILD = "a";
 // 手元の D1・R2 の置き場所
 const DATA = ".cloudflare/state";
 
-const USAGE = `usage: node .claude/skills/audit/scripts/app/prepare.ts [--empty]
+const USAGE = `usage: node <skills>/audit/scripts/app/prepare.ts [--empty]
 Migrates the local data, then builds the app under the name ${BUILD}.
 --empty deletes the local data in ${DATA} first: stop the server before.`;
 

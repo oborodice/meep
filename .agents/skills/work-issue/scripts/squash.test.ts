@@ -82,7 +82,7 @@ describe("main", () => {
       expect(main(args, shell)).toBe(2);
       expect(shell.ran).toEqual([]);
       expect(console.error).toHaveBeenCalledWith(
-        expect.stringContaining("usage: node .claude/skills/work-issue/scripts/squash.ts"),
+        expect.stringContaining("usage: node <skills>/work-issue/scripts/squash.ts"),
       );
     },
   );

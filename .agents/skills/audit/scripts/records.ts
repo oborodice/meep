@@ -8,8 +8,8 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
 // 記録を付ける issue
 const ISSUE = "178";
-const USAGE = `usage: node .claude/skills/audit/scripts/records.ts read [<viewpoint>…]
-       node .claude/skills/audit/scripts/records.ts post <file>
+const USAGE = `usage: node <skills>/audit/scripts/records.ts read [<viewpoint>…]
+       node <skills>/audit/scripts/records.ts post <file>
 read prints the records on #${ISSUE}, oldest first, then for each viewpoint the commit it was last
 audited at and, when that audit saw only what had changed, the commit of the last one that saw everything. It leaves out audits of a few items.
 post adds the record in <file> to #${ISSUE}, unless a later read couldn't make sense of it.`;

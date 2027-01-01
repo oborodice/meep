@@ -17,7 +17,7 @@ import {
   writeAccount,
 } from "./stand-in.ts";
 
-const USAGE = `usage: node .claude/skills/audit-operations/scripts/made-up-api.ts <folder> <argument of cf>…
+const USAGE = `usage: node <skills>/audit-operations/scripts/made-up-api.ts <folder> <argument of cf>…
 Called by stand-in.ts while rehearse.ts runs; don't call it yourself.`;
 
 const ACCOUNT_ID = "made-up-account";

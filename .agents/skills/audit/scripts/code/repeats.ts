@@ -6,7 +6,7 @@ import { isTest, lineAt, readCode, readSource, type CodeFile } from "./code-file
 import { tokensOf } from "./tokens.ts";
 import { children, treeOf } from "./tree.ts";
 
-const USAGE = `usage: node .claude/skills/audit/scripts/code/repeats.ts [--across]
+const USAGE = `usage: node <skills>/audit/scripts/code/repeats.ts [--across]
 Lists code that has the same shape in two places of one file, longest first: names, strings and
 numbers may differ. With --across, the two places are in two files. Tests are left out.`;
 

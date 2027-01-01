@@ -97,4 +97,4 @@ The database of a rehearsal is in `<folder>/account/<resourceName>`. To see an u
 
 ## An old Worker on new tables
 
-`node .claude/skills/audit-sync/scripts/build-release.ts <tag>` applies all of the last commit's migrations to the local D1 and builds the release with its own packages: that is the state between the migrations and the deploy, and after a deploy that failed. Start the server and use the app as above. [An old version](../audit-sync/trying-out.md#an-old-version) goes on from there to the new build.
+`node <skills>/audit-sync/scripts/build-release.ts <tag>` applies all of the last commit's migrations to the local D1 and builds the release with its own packages: that is the state between the migrations and the deploy, and after a deploy that failed. Start the server and use the app as above. [An old version](../audit-sync/trying-out.md#an-old-version) goes on from there to the new build.
