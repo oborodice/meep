@@ -85,7 +85,7 @@ Two devices share only the server. `applyRemoteMemos` and its neighbors in `shar
 After a release, open tabs and the Service Worker are still the old one. `shared/build.ts`, `worker/app/build-check.ts`, `src/lib/sync/update.ts`, `sw/sw.ts`.
 
 - **V1**: Every request of an old version is refused before anything else can go wrong with it, and what it held is kept and sent after the update. Go through each request the app and the Service Worker make, signing in and out included.
-- **V2**: The new version reads what each released version may have left on the device: memos, images, outbox entries, `localStorage`. Compare the shapes in `shared/db/schema.ts` (`shared/db.ts` up to v0.2.0) at each tag with what the code reads now, and with the check on the server.
+- **V2**: The new version reads what each released version may have left on the device, in every store of IndexedDB (`meta` holds half-written memos and kept text) and in `localStorage`. Compare the shapes in `shared/db/schema.ts` (`shared/db.ts` up to v0.2.0) at each tag with what the code reads now, and with the check on the server.
 - **V3**: An old and a new tab at work at the same time, on the same storage: what one writes the other can read, and doesn't lose a part it doesn't know. The names of locks and channels, and what goes through them, are the same or were renamed on purpose. Take in going back to an older release.
 - **V4**: What happens to unsent changes and half-written memos when `DB_VERSION` goes up is what [AGENTS.md](../../../AGENTS.md#hard-rules) says. The old tab lets go of the storage, stops taking input and says so, also when it was typing or saving.
 - **V5**: Pressing the update button gets every device to the new version, with what was typed, also in the composer. Stop it at each step: offline, the download broken off, another tab updating at once, no Service Worker, a dialog open, an image being made smaller. And a file that the old version loads only when it is needed is still there after the release. Without that press, no code calls `skipWaiting`.
@@ -94,7 +94,7 @@ After a release, open tabs and the Service Worker are still the old one. `shared
 
 Full, blocked, cleared by the browser, or closed under the app. `shared/db/`, `shared/take-up-just-typed.ts`, `sw/send-left.ts`, `src/lib/storage/`, `src/lib/sync/sync-status.svelte.ts`.
 
-- **S1**: For each kind of write (a memo, a deletion, a category, an image, received changes, the note that sending has started), when it fails: the person is told, what they wrote stays on the screen, and it is written once there is room.
+- **S1**: For each kind of write in `shared/db/`, such as a memo, a half-written one, a deletion, received changes or the note that sending has started, when it fails: the person is told, what they wrote stays on the screen, and it is written once there is room.
 - **S2**: While writes fail, the rest goes on: reading, sending what is queued, other tabs. A failed write is never announced to other tabs or counted as saved.
 - **S3**: When only a part can be written (the image but not the memo, the reverse, one memo of several), what is left makes sense.
 - **S4**: The browser clears the storage, all of it or one kind: IndexedDB, `localStorage`, the cookie, the caches. For each, with the app closed and with it open: does the device get everything back from the server, does it ask to sign in when it must, and does it ever take "nothing here" for "deleted"?
