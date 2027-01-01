@@ -15,7 +15,7 @@ import { noticeBox } from "../../../test/notice";
 import { fakeTouchPointer } from "../../../test/touch";
 import { focusedOutsideInput } from "../../../test/outside-input";
 import { focusStandIn } from "../../../test/stand-in";
-import { animationsDone } from "../../../test/wait";
+import { animationsDone, quietPeriod } from "../../../test/wait";
 import { MEMO_NAME_LENGTH } from "../card/memo-name";
 import Announcer from "../../ui/Announcer.svelte";
 import { expectAnnounced } from "../../../test/announced";
@@ -186,6 +186,17 @@ it("Esc で離れたら、削除したカードの隣を選ぶ", async () => {
   await expect.element(undoButton).toHaveFocus();
   await userEvent.keyboard("{Escape}");
   expect(focusNeighbor).toHaveBeenCalledOnce();
+});
+
+it("変換(IME)のための Esc では、「元に戻す」から離れない", async () => {
+  fakeMemos.justTrashed = "a";
+  await render(UndoTrash);
+  await expect.element(undoButton).toHaveFocus();
+  undoButton
+    .element()
+    .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 229, bubbles: true }));
+  await quietPeriod();
+  expect(document.activeElement).toBe(undoButton.element());
 });
 
 it("選んだまま、押さずに消えたら(ほかの端末・タブで戻された・消された)、削除したカードの隣の行を選ぶ", async () => {

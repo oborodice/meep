@@ -8,7 +8,7 @@ import { focusedOutsideInput } from "../../../test/outside-input";
 import { focusStandIn } from "../../../test/stand-in";
 import { fakeTouchPointer } from "../../../test/touch";
 import { isVisuallyHidden } from "../../../test/visually-hidden";
-import { queuedDone } from "../../../test/wait";
+import { queuedDone, quietPeriod } from "../../../test/wait";
 import Announcer from "../../ui/Announcer.svelte";
 import {
   focusCardImage,
@@ -133,6 +133,17 @@ it("Esc で離れたら、選ぶ前にいた隣の「×」等に戻す(続けて
   gone.remove();
   await userEvent.keyboard("{Escape}");
   expect(focusCardRow).toHaveBeenCalledExactlyOnceWith("a");
+});
+
+it("変換(IME)のための Esc では、「元に戻す」から離れない", async () => {
+  await render(UndoRemoveImages);
+  await removedByKeyboard("i1");
+  await expect.element(undoButton).toHaveFocus();
+  undoButton
+    .element()
+    .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 229, bubbles: true }));
+  await quietPeriod();
+  expect(document.activeElement).toBe(undoButton.element());
 });
 
 it("前にキーボードで外したのが、ほかのメモの画像なら、Esc では、そこに戻さない(関係のないメモの本文に打たないように)", async () => {

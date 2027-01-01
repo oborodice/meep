@@ -6,6 +6,7 @@
   import type { IconDrawing } from "../../ui/Icon.svelte";
   import IconButton from "../../ui/IconButton.svelte";
   import { emptyMessage, focusFirst } from "../../focus/lost-focus";
+  import { isImeKey } from "../../ime";
   import { bodyOrPicker, bodyOrRow, cardBodyOf, neighborFinder } from "../../memos/card-list-focus";
   import { openBackLayer } from "../../nav/back-layer";
   import { closeWhenOutdated } from "../../sync/close-when-outdated.svelte";
@@ -154,6 +155,7 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
+    if (isImeKey(e)) return;
     if (e.key === "ArrowLeft") move(-1);
     else if (e.key === "ArrowRight") move(1);
   }
