@@ -1,4 +1,4 @@
-// CI の結果(コミットの checks)を待ち、通ったかと、落ちた job のログの終わりを返す
+// CI の結果(コミットの checks)を待ち、通ったかと、落ちた job のログの終わりを返す。待たずに、今の結果だけを読むこともできる
 import { printFailure } from "./failure.ts";
 import { readList } from "./github-list.ts";
 import type { Shell } from "./shell.ts";
@@ -50,6 +50,23 @@ function readChecks(shell: Shell, commit: string): Check[] {
   return [...new Map(runs.map((run) => [run.name, run])).values()];
 }
 
+const hasStarted = (checks: Check[]) =>
+  REQUIRED.every((name) => checks.some((check) => check.name === name));
+
+// 待つ checks のうち、通らずに終わったもの。まだ終わっていなければ undefined。
+// 待つのは必須の checks だけ。GitHub の設定で必須の checks があるのは main に入る PR だけなので、ほかの base では全部を待つ。
+// CI より先に出て終わる checks(担当者を付けるもの)だけで終わったとしないよう、CI のものが出そろってから決める
+function failedChecks(checks: Check[], base: string): Check[] | undefined {
+  const awaited = checks.filter(({ name }) => base !== "main" || REQUIRED.includes(name));
+  if (!hasStarted(checks) || awaited.some(({ status }) => status !== "completed")) return undefined;
+  return awaited.filter(({ conclusion }) => !conclusion || !PASSING.includes(conclusion));
+}
+
+// 待たずに、今の結果だけを読む
+export function readFailedChecks(shell: Shell, base: string, commit: string): Check[] | undefined {
+  return failedChecks(readChecks(shell, commit), base);
+}
+
 // 待つ間に1度読めなくても(通信や GitHub の不調)、待つのをやめない
 function readChecksIfPossible(shell: Shell, commit: string): Check[] {
   try {
@@ -69,26 +86,19 @@ function failedLog(shell: Shell, { id, url }: Check): string {
   return [`=== not passed: ${url}`, ...log.split("\n").slice(-SHOWN_LINES)].join("\n");
 }
 
-// 待つのは必須の checks だけ。出すのは全部。
-// GitHub の設定で必須の checks があるのは main に入る PR だけなので、ほかの base では全部を待つ。
-// CI より先に出て終わる checks(担当者を付けるもの)だけで通ったとしないよう、CI のものが出そろってから待つ
+// 結果を決める checks が終わるのを待ち、待たなかったものも入れて全部を出す
 export async function waitForChecks(
   shell: Shell,
   base: string,
   commit: string,
   pause: () => Promise<void>,
 ): Promise<Checks> {
-  const isAwaited = ({ name }: Check) => base !== "main" || REQUIRED.includes(name);
   // CI のものがそろって見えなかった、続けての回数(まだ出ていないときと、読めなかったとき)
   let missing = 0;
   while (true) {
     const checks = readChecksIfPossible(shell, commit);
-    const started = REQUIRED.every((name) => checks.some((check) => check.name === name));
-    const awaited = checks.filter(isAwaited);
-    if (started && awaited.every(({ status }) => status === "completed")) {
-      const failed = awaited.filter(
-        ({ conclusion }) => !conclusion || !PASSING.includes(conclusion),
-      );
+    const failed = failedChecks(checks, base);
+    if (failed) {
       const lines = checks.map(
         ({ name, status, conclusion, url }) => `${conclusion ?? status}\t${name}\t${url}`,
       );
@@ -97,7 +107,7 @@ export async function waitForChecks(
         report: [...lines, ...failed.map((check) => failedLog(shell, check))],
       };
     }
-    missing = started ? 0 : missing + 1;
+    missing = hasStarted(checks) ? 0 : missing + 1;
     if (missing === CHECKS_START_TRIES) {
       throw new Error(
         `the checks ${REQUIRED.join(" and ")} on ${commit} weren't seen in ${missing} tries in a row: ` +
