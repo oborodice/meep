@@ -17,7 +17,7 @@ import { findFork, remoteFor } from "./fork.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
-const USAGE = `usage: node .claude/skills/work-issue/scripts/publish.ts [--make-public] [--label <label>] <body-file> [<title>]
+const USAGE = `usage: node <skills>/work-issue/scripts/publish.ts [--make-public] [--label <label>] <body-file> [<title>]
 --label is one of ${LABELS.join(", ")}: .agents/skills/working-rules/records.md says which. A pull
 request that has none of them yet, such as a new one, needs it; on one that has, it takes the
 place of that one. Other labels stay.

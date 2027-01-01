@@ -5,7 +5,7 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { failureText } from "../../../../scripts/failure.ts";
 import { whyNotConnected } from "./why-not-connected.ts";
 
-const USAGE = `usage: node .claude/skills/audit/scripts/limits.ts <folder>
+const USAGE = `usage: node <skills>/audit/scripts/limits.ts <folder>
 Fetches Cloudflare's pages on what Meep uses (limits, prices, errors, getting back), saves them in
 <folder>/limits, and prints the rows of their tables.`;
 

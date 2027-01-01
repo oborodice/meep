@@ -16,7 +16,7 @@ const LENGTH = 6;
 // 途中でサーバが止まらないように。約2分で終わったため(2026-12-26)、遅い PC でも足りる長さ
 const MINUTES = 15;
 
-const USAGE = `usage: node .claude/skills/audit-sync/scripts/leave-while-typing.ts <port> [<browser>]
+const USAGE = `usage: node <skills>/audit-sync/scripts/leave-while-typing.ts <port> [<browser>]
 Deletes the local data and builds the app. Then, for each place to type and each way to leave, it types
 ${LENGTH} letters without a pause, leaves the page right after the last one, opens it again and counts the
 letters that are gone, ${TIMES} times. <browser> is the path of a full Chromium; without it, the headless

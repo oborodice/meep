@@ -276,7 +276,7 @@ describe("main", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(shown([], args)).toEqual({ code: 2, shown: [] });
     expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining("usage: node .claude/skills/work-issue/scripts/read-record.ts"),
+      expect.stringContaining("usage: node <skills>/work-issue/scripts/read-record.ts"),
     );
   });
 });

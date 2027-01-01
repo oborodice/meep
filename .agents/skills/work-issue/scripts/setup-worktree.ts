@@ -18,8 +18,8 @@ import {
   worktreePath,
 } from "../../../../scripts/worktree.ts";
 
-const USAGE = `usage: node .claude/skills/work-issue/scripts/setup-worktree.ts --new <branch> [--base <branch>] [--private]
-       node .claude/skills/work-issue/scripts/setup-worktree.ts <branch>
+const USAGE = `usage: node <skills>/work-issue/scripts/setup-worktree.ts --new <branch> [--base <branch>] [--private]
+       node <skills>/work-issue/scripts/setup-worktree.ts <branch>
 --private is for the fix of a severe security flaw: publish.ts then doesn't push the branch.`;
 const LOCK_REASON = "work-issue";
 

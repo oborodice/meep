@@ -8,7 +8,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { withWorktree } from "../../../../scripts/worktree.ts";
 
-const USAGE = `usage: node .claude/skills/audit-security/scripts/build-contents.ts <folder>
+const USAGE = `usage: node <skills>/audit-security/scripts/build-contents.ts <folder>
 Builds the last commit as npm run deploy does, in a temporary worktree whose secret files hold
 made-up values, and copies the output to <folder>/output, replacing it.
 Lists every file, and marks source maps, tests and files that hold one of those values.`;

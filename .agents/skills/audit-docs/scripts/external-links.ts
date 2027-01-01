@@ -7,7 +7,7 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { whyNotConnected } from "../../audit/scripts/why-not-connected.ts";
 import { readDocuments, type Document } from "./documents.ts";
 
-const USAGE = `usage: node .claude/skills/audit-docs/scripts/external-links.ts [<document>…]
+const USAGE = `usage: node <skills>/audit-docs/scripts/external-links.ts [<document>…]
 Opens each https link of the documents and lists those that fail, lead elsewhere or name a heading the page lacks.
 Without a document, it goes through all of them.`;
 // 今の文書のリンクは、どれも1秒以内に開いた(2026-12-24)。混んでいるサイトも待てるよう、その30倍にする

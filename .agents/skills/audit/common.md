@@ -4,6 +4,8 @@ The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [sever
 
 When a person started the specialist directly, audit the checkout you are in and report to them, in the language that [Language](../working-rules/records.md#language) gives it. Nobody has checked the findings then; say so.
 
+The commands in these skills start at the root of the checkout you work in, and [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>` in them.
+
 ## Bounds
 
 - Read [Private findings](../working-rules/private-findings.md) before you begin: it says which findings are private, and where those and the ones in doubt may go.
@@ -89,4 +91,4 @@ Then these, each under a heading of its name (`## Items`):
 - **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, for whom, and how often>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 
-When the report is a file, run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.
+When the report is a file, run `node <skills>/audit/scripts/missing-items.ts <viewpoint> <file>` on it before you hand it over, and add the items it lists.

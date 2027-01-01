@@ -13,7 +13,7 @@ import { prepareEmpty } from "./prepare.ts";
 
 const GIF = "docs/meep.gif";
 
-const USAGE = `usage: node .claude/skills/audit/scripts/app/readme-gif.ts <port>
+const USAGE = `usage: node <skills>/audit/scripts/app/readme-gif.ts <port>
 Builds the app, uses it on a computer and a phone with made-up memos, and writes ${GIF}.
 It needs ffmpeg, and draws the text in this computer's fonts.
 It deletes this checkout's local data (.cloudflare/state) first: stop a server on that data before. Run it in a worktree without

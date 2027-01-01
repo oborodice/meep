@@ -7,7 +7,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { table } from "./table.ts";
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/parts.ts
+const USAGE = `usage: node <skills>/audit-performance/scripts/parts.ts
 Builds this checkout with source maps, in place of the build that is there, and prints for each JS file that
 browsers download how much of it, in characters of the minified code, comes from each package and folder.`;
 

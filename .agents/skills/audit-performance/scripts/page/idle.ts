@@ -13,7 +13,7 @@ const IDLE_S = 20;
 // 初めの何回かは、使い回すものが増えるため、その後の増え方を見る
 const ROUNDS = 5;
 
-const USAGE = `usage: node .claude/skills/audit-performance/scripts/page/idle.ts <port>
+const USAGE = `usage: node <skills>/audit-performance/scripts/page/idle.ts <port>
 Builds the app, then prints the requests and the work of a page that is left alone for ${IDLE_S} s, with ${FEW} and with
 ${MANY} memos, and its memory after opening and, with ${FEW}, after each of ${ROUNDS} rounds through every screen.
 The CPU isn't slowed. It deletes this checkout's local data (.cloudflare/state) first. Takes about two minutes.`;

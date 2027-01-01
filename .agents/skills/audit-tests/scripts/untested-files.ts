@@ -5,7 +5,7 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { codeFiles, isTest, readSource } from "../../audit/scripts/code/code-files.ts";
 import { ownTests, testsFor } from "./tests-of.ts";
 
-const USAGE = `usage: node .claude/skills/audit-tests/scripts/untested-files.ts
+const USAGE = `usage: node <skills>/audit-tests/scripts/untested-files.ts
 Lists the files of code without a test of their own name, longest first, each with the tests that
 import it.`;
 

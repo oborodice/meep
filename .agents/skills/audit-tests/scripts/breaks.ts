@@ -6,8 +6,8 @@ import { codeFiles, lineAt, readSource } from "../../audit/scripts/code/code-fil
 import { child, text, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
 import { testsFor } from "./tests-of.ts";
 
-const USAGE = `usage: node .claude/skills/audit-tests/scripts/breaks.ts <file>…
-       node .claude/skills/audit-tests/scripts/breaks.ts <file>:<numbers>… [--tests <paths>]
+const USAGE = `usage: node <skills>/audit-tests/scripts/breaks.ts <file>…
+       node <skills>/audit-tests/scripts/breaks.ts <file>:<numbers>… [--tests <paths>]
 Without numbers, lists ways to break each file: a condition that is always true or false, a part of
 a condition left out, a limit moved by one, a statement or an attribute removed, an await dropped.
 With them, such as src/a.ts:3,7-9, prints those as the list that scripts/break-check.ts reads with

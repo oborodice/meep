@@ -13,7 +13,7 @@ import { mainCheckout } from "../../../../scripts/worktree.ts";
 import { checkRebased, cleanRebase } from "./clean-rebase.ts";
 import { closedIssues } from "./closed-issues.ts";
 
-const USAGE = `usage: node .claude/skills/merge-pr/scripts/merge.ts [--closes <issue>]… [--skip-base-ci] <pr> <approved commit>
+const USAGE = `usage: node <skills>/merge-pr/scripts/merge.ts [--closes <issue>]… [--skip-base-ci] <pr> <approved commit>
 Merges an approved pull request into the default branch with a merge commit, or stops with the reason.
 It never looks for an approval: that is the maintainer's word to you, and <approved commit> is the full
 commit that it was given for. When the default branch has moved, it rebases the pull request, pushes it

@@ -8,11 +8,20 @@ user-invocable: false
 
 Only agents and the other skills read this page: a person starts one of those skills instead, such as [work-issue](../work-issue/SKILL.md) or [review-pr](../review-pr/SKILL.md).
 
-The pages that several skills share. The skills link to them, and an agent that works without one starts here:
+The pages that several skills share. The skills link to them and to the sections below, and an agent that works without a skill starts here:
 
 - [Commits, pull requests and issues](records.md): where else to look for a mistake, how to divide the work, what to write in each, and in which language.
 - [Private findings](private-findings.md): which security flaws, suspected ones too, stay out of everything public, and where they go instead.
 - [Where rules go](where-rules-go.md): where a rule stands so that whoever writes, reviews and audits reads it, how an item of the criteria is written, and where the files of the skills go.
+
+## Running the skills' scripts
+
+The skills, and what their scripts print, name a script as in `node <skills>/work-issue/scripts/publish.ts`. `<skills>` is the folder that holds the folders of the skills: of this one, `working-rules/`, and of the others. You know it from the path under which you opened the skill, or which your tool gave as the skill's folder.
+
+- **Stay in the root of the project**, or of the worktree, that the work is about, and don't change into the skill's folder: a script works on the project it is started in.
+- **When `<skills>` lies inside the project, write it from that root**, such as `.claude/skills` or `.agents/skills`. In a worktree, the same command then runs the worktree's own copy, which fits what is checked out there.
+- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Most scripts still need a copy of this project's `scripts/` two folders above `<skills>` then, and stop with `ERR_MODULE_NOT_FOUND` without it.
+- A command without `<skills>`, such as `node scripts/open-issue.ts`, runs a script of the project itself.
 
 ## Handing work on
 

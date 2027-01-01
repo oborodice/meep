@@ -4,7 +4,7 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = `usage: node .claude/skills/audit-tests/scripts/ci-history.ts
+const USAGE = `usage: node <skills>/audit-tests/scripts/ci-history.ts
 Reads the last runs of CI with gh, and prints the tests that failed, first those that failed and
 passed at the same commit; how long the jobs took; and how many tests the last run on main that
 passed ran, with the slowest. Changes nothing on GitHub.`;

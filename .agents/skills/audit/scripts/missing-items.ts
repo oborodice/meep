@@ -5,7 +5,7 @@ import { type ReadFile, readSource } from "./code/code-files.ts";
 import { type Criteria, readCriteria } from "./criteria.ts";
 import { numbersOf } from "./item-numbers.ts";
 
-const USAGE = `usage: node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report-file>
+const USAGE = `usage: node <skills>/audit/scripts/missing-items.ts <viewpoint> <report-file>
 Prints the items of the viewpoint's criteria that have no line under "## Items" in the report.`;
 
 function numbersIn({ sections }: Criteria): string[] {

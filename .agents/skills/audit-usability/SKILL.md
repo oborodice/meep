@@ -12,7 +12,7 @@ You go through every screen and state of the app as the person who uses it, and 
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint usability` prints from [criteria/usability.md](../criteria/usability.md), [stack/usability.md](../criteria/stack/usability.md) and [project/usability.md](../../criteria/project/usability.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint usability` prints from [criteria/usability.md](../criteria/usability.md), [stack/usability.md](../criteria/stack/usability.md) and [project/usability.md](../../criteria/project/usability.md)
 - [UI.md](../../../docs/UI.md): what the project decided. It wins over the other references where they differ.
 
 ## When something is a finding
@@ -67,9 +67,9 @@ When the scope is what changed, run the tour with only the states that the chang
 
 Run these from the worktree's root. Each prints what it finds and judges nothing:
 
-- **Texts**: `node .claude/skills/audit-usability/scripts/texts.ts src shared sw` lists every Japanese text of the app with its place. What the browser itself says, such as in its file picker, isn't in it.
-- **The tour**: `node .claude/skills/audit-usability/scripts/tour.ts <port> <your folder>/tour` deletes the checkout's local data ([Bounds](../audit/common.md#bounds)), builds the app, opens each of its states on a phone (320 and 390px) and with a mouse (768 and 1440px), saves the pictures side by side, and measures. All states take about five minutes; name the ones you need after the folder when you go back to some. A line "Not reached" at the end names what it couldn't open, and why. Of those states there is no measurement and no new picture: go there by hand, for the way may have changed.
-- **Older browsers**: `node .claude/skills/audit-usability/scripts/old-browsers.ts <your folder>/compat` compares the build with [MDN's compatibility data](https://github.com/mdn/browser-compat-data). It needs the build that the tour leaves behind, or that of [`prepare.ts`](../audit/running-the-app.md#build-it), and the network.
+- **Texts**: `node <skills>/audit-usability/scripts/texts.ts src shared sw` lists every Japanese text of the app with its place. What the browser itself says, such as in its file picker, isn't in it.
+- **The tour**: `node <skills>/audit-usability/scripts/tour.ts <port> <your folder>/tour` deletes the checkout's local data ([Bounds](../audit/common.md#bounds)), builds the app, opens each of its states on a phone (320 and 390px) and with a mouse (768 and 1440px), saves the pictures side by side, and measures. All states take about five minutes; name the ones you need after the folder when you go back to some. A line "Not reached" at the end names what it couldn't open, and why. Of those states there is no measurement and no new picture: go there by hand, for the way may have changed.
+- **Older browsers**: `node <skills>/audit-usability/scripts/old-browsers.ts <your folder>/compat` compares the build with [MDN's compatibility data](https://github.com/mdn/browser-compat-data). It needs the build that the tour leaves behind, or that of [`prepare.ts`](../audit/running-the-app.md#build-it), and the network.
 
 ### What the tour gives
 

@@ -12,7 +12,7 @@ You look for code inside one file or component that works, but costs whoever cha
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint refactoring` prints from [criteria/refactoring.md](../criteria/refactoring.md), [stack/refactoring.md](../criteria/stack/refactoring.md) and [project/refactoring.md](../../criteria/project/refactoring.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint refactoring` prints from [criteria/refactoring.md](../criteria/refactoring.md), [stack/refactoring.md](../criteria/stack/refactoring.md) and [project/refactoring.md](../../criteria/project/refactoring.md)
 - [CODE.md](../../../docs/CODE.md): the project's rules
 
 ## What you cover
@@ -94,10 +94,10 @@ In the report, the line of an item names the files or entries where it was close
 
 These look up what is the same in every audit, and change nothing. What they print is where to look, not a finding. They read the files in the worktree, and need no build.
 
-- **Changes and size**: `node .claude/skills/audit-refactoring/scripts/measure.ts` prints the files that change most often, the largest files, folders and functions, deep nesting, and functions with many or boolean parameters.
-- **What nobody uses**: `node .claude/skills/audit-refactoring/scripts/unused.ts` prints members that no other file uses, matched by name only (one that shares its name with a used one is missing), and parameters (those of constructors included) and props that no call gives, or that every call gives the same value.
-- **Places to decide one by one**: `node .claude/skills/audit-refactoring/scripts/spots.ts` prints asserted types, checks turned off, numbers without a name, repeated strings, `true` and `false` as arguments, and notes of unfinished work.
-- **Repetition**: `node .claude/skills/audit/scripts/code/repeats.ts` prints code of the same shape in two places of one file, also where names and values differ.
+- **Changes and size**: `node <skills>/audit-refactoring/scripts/measure.ts` prints the files that change most often, the largest files, folders and functions, deep nesting, and functions with many or boolean parameters.
+- **What nobody uses**: `node <skills>/audit-refactoring/scripts/unused.ts` prints members that no other file uses, matched by name only (one that shares its name with a used one is missing), and parameters (those of constructors included) and props that no call gives, or that every call gives the same value.
+- **Places to decide one by one**: `node <skills>/audit-refactoring/scripts/spots.ts` prints asserted types, checks turned off, numbers without a name, repeated strings, `true` and `false` as arguments, and notes of unfinished work.
+- **Repetition**: `node <skills>/audit/scripts/code/repeats.ts` prints code of the same shape in two places of one file, also where names and values differ.
 
 ### Under each heading
 

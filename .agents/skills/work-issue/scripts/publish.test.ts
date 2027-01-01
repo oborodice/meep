@@ -474,7 +474,7 @@ describe("main", () => {
     expect(await run(args, shell)).toBe(2);
     expect(shell.ran).toEqual([]);
     expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining("usage: node .claude/skills/work-issue/scripts/publish.ts"),
+      expect.stringContaining("usage: node <skills>/work-issue/scripts/publish.ts"),
     );
   });
 });

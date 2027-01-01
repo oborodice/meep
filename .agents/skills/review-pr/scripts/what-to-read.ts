@@ -39,11 +39,11 @@ import {
   MAX_FUNCTION_LINES,
 } from "./large-code.ts";
 
-const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
-       node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
-       node .claude/skills/review-pr/scripts/what-to-read.ts --headings
-       node .claude/skills/review-pr/scripts/what-to-read.ts --answers <file>
-       node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint <name>
+const USAGE = `usage: node <skills>/review-pr/scripts/what-to-read.ts <pr> [options]
+       node <skills>/review-pr/scripts/what-to-read.ts --base <branch> [options]
+       node <skills>/review-pr/scripts/what-to-read.ts --headings
+       node <skills>/review-pr/scripts/what-to-read.ts --answers <file>
+       node <skills>/review-pr/scripts/what-to-read.ts --viewpoint <name>
 For a review, prints the commits to compare, the functions, files and folders that the change made
 large, and the headings of the criteria to answer. Then, with the answers, the items under each
 heading that holds for every change or that the change concerns, or, when they are too many to read

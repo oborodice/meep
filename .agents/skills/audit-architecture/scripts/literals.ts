@@ -11,7 +11,7 @@ import {
 } from "../../audit/scripts/code/code-files.ts";
 import { literal, textOf, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
 
-const USAGE = `usage: node .claude/skills/audit-architecture/scripts/literals.ts
+const USAGE = `usage: node <skills>/audit-architecture/scripts/literals.ts
 Prints the texts and numbers that stand in the code of more than one file, with every place.
 Leaves out tests, imports, types, markup, texts that are short or a single word such as "keydown",
 numbers below 100 and the options of commands.`;

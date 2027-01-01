@@ -8,7 +8,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { withWorktree } from "../../../../scripts/worktree.ts";
 
-const USAGE = `usage: node .claude/skills/audit-operations/scripts/bundled-licenses.ts
+const USAGE = `usage: node <skills>/audit-operations/scripts/bundled-licenses.ts
 Builds the last commit in a temporary worktree, with the packages installed here, and compares the packages
 whose code is in the output with the sections of licenses.txt.`;
 

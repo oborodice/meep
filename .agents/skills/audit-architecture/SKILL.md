@@ -12,7 +12,7 @@ You look at what lies between files: a dependency that ties together what should
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint architecture` prints from [criteria/architecture.md](../criteria/architecture.md), [stack/architecture.md](../criteria/stack/architecture.md) and [project/architecture.md](../../criteria/project/architecture.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint architecture` prints from [criteria/architecture.md](../criteria/architecture.md), [stack/architecture.md](../criteria/stack/architecture.md) and [project/architecture.md](../../criteria/project/architecture.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and the [hard rules](../../../AGENTS.md#hard-rules): what the project decided
 
 ## When something is a finding
@@ -48,11 +48,11 @@ Each of these gets one line under "Outside the viewpoint":
 
 Run these from the worktree's root before you start reading. The first four also read files that aren't committed yet. They look up what is the same in every audit, change nothing, and don't say whether what they print is right: that is yours to judge by the items.
 
-- **Dependencies**: `node .claude/skills/audit-architecture/scripts/dependencies.ts` prints which folder imports what, circles, packages, who uses `shared/`, what only one folder imports, and which files and exports no code imports. A name behind `import * as` counts as used.
-- **Lint**: `node .claude/skills/audit-architecture/scripts/lint-gaps.ts` prints which imports `.oxlintrc.json` lets through, for each folder and for each file that differs from its folder.
-- **Written twice**: `node .claude/skills/audit-architecture/scripts/literals.ts` prints the texts and numbers that stand in the code of more than one file. It leaves out tests, markup, single words and numbers below 100: look for smaller limits, such as a number of days, yourself.
-- **Repetition**: `node .claude/skills/audit/scripts/code/repeats.ts --across` prints code of the same shape in two files, also where names and values differ.
-- **Releases**: `node .claude/skills/audit-architecture/scripts/since-releases.ts` compares each released version with the last commit: `openapi.yml`, the migrations, and the names and database version that devices hold. It needs the release tags. When they can't be fetched, list the items that ask what changed since a release as unchecked: a comparison with an earlier commit doesn't show what was promised.
+- **Dependencies**: `node <skills>/audit-architecture/scripts/dependencies.ts` prints which folder imports what, circles, packages, who uses `shared/`, what only one folder imports, and which files and exports no code imports. A name behind `import * as` counts as used.
+- **Lint**: `node <skills>/audit-architecture/scripts/lint-gaps.ts` prints which imports `.oxlintrc.json` lets through, for each folder and for each file that differs from its folder.
+- **Written twice**: `node <skills>/audit-architecture/scripts/literals.ts` prints the texts and numbers that stand in the code of more than one file. It leaves out tests, markup, single words and numbers below 100: look for smaller limits, such as a number of days, yourself.
+- **Repetition**: `node <skills>/audit/scripts/code/repeats.ts --across` prints code of the same shape in two files, also where names and values differ.
+- **Releases**: `node <skills>/audit-architecture/scripts/since-releases.ts` compares each released version with the last commit: `openapi.yml`, the migrations, and the names and database version that devices hold. It needs the release tags. When they can't be fetched, list the items that ask what changed since a release as unchecked: a comparison with an earlier commit doesn't show what was promised.
 
 ## Under each heading
 

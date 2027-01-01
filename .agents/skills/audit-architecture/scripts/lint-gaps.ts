@@ -12,7 +12,7 @@ import {
   type ReadFile,
 } from "../../audit/scripts/code/code-files.ts";
 
-const USAGE = `usage: node .claude/skills/audit-architecture/scripts/lint-gaps.ts
+const USAGE = `usage: node <skills>/audit-architecture/scripts/lint-gaps.ts
 Prints which imports .oxlintrc.json lets through: it writes files that import, for each code file that isn't a test
 and for a new one in each folder, into a temporary folder, and runs oxlint there once. Each of them imports:
 - by relative path: each .ts file at the root and in worker/, and a new one in each folder at the top and in worker/,

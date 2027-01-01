@@ -84,7 +84,7 @@ export function fromBranch(shell: Shell, base: string): Change {
   if (known !== "" && known !== start) {
     throw new Error(
       `origin/${base} was rewritten after this branch left it, and the diff may hold commits that it dropped: ` +
-        "whoever made the change first runs node .claude/skills/work-issue/scripts/squash.ts",
+        "whoever made the change first runs node <skills>/work-issue/scripts/squash.ts",
     );
   }
   return {

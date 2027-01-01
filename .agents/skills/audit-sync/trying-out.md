@@ -70,7 +70,7 @@ In the headless shell, the app logs `Background Sync is disabled` when a tab goe
 [`scripts/leave-while-typing.ts`](scripts/leave-while-typing.ts) types in the composer, a card and a category's name, leaves right after the last key in each of the ways above, and prints how many letters were lost each time:
 
 ```console
-$ node .claude/skills/audit-sync/scripts/leave-while-typing.ts <port> [<browser>]
+$ node <skills>/audit-sync/scripts/leave-while-typing.ts <port> [<browser>]
 ```
 
 The ways differ in what is still saved, and so do browsers and runs. Run it in the headless shell and in a full Chromium, with [its path](../audit/running-the-app.md#drive-it-with-a-script) as `<browser>`, before you say how often something is lost; 15 runs that lose nothing don't prove that nothing can be. It types only a few letters: to see how much can go at most, type longer without a pause in a script of your own. Try what else the page saves as it goes too (search `src/` for `pagehide`).
@@ -91,7 +91,7 @@ server = await app.startServer(4473);
 
 For what a released version leaves on a device, put that version in place of the first build:
 
-1. Stop the server, and run `node .claude/skills/audit-sync/scripts/build-release.ts <tag>`. It builds the release with its own packages, under the name `a`, and leaves your checkout and your scripts as they are.
+1. Stop the server, and run `node <skills>/audit-sync/scripts/build-release.ts <tag>`. It builds the release with its own packages, under the name `a`, and leaves your checkout and your scripts as they are.
 2. In your script, start the server, open the tabs and act.
 3. Go on as above: stop the server, build `b`, start it again and update the tabs.
 
@@ -104,7 +104,7 @@ For what a released version leaves on a device, put that version in place of the
 [`scripts/random-operations.ts`](scripts/random-operations.ts) does the run that E3 asks for, in about a minute and a half, and prints where the devices, their tabs and the server differ at the end:
 
 ```console
-$ node .claude/skills/audit-sync/scripts/random-operations.ts <port> <seed>
+$ node <skills>/audit-sync/scripts/random-operations.ts <port> <seed>
 ```
 
 It starts from an [empty database](../audit/running-the-app.md#build-it) and a new build each time, so stop your server first. The seed decides the operations and what they are done to, but not how long the browser takes for each. Each line names the tab, the operation and the memo it touched, as `1.0 edit #6`. During `suspend`, the device's other tab may stand still too.

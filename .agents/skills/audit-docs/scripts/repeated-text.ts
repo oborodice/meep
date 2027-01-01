@@ -5,7 +5,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { linesOutsideBlocks, readDocuments, type Document } from "./documents.ts";
 
-const USAGE = `usage: node .claude/skills/audit-docs/scripts/repeated-text.ts
+const USAGE = `usage: node <skills>/audit-docs/scripts/repeated-text.ts
 Lists the runs of words that stand in two places of the documents, code blocks aside.`;
 // これより短い一致は出さない。今の文書で測ると、10語で15件、8語では37件になり、増えた分はたまたま同じ言い回しだった(2026-12-24)
 export const MIN_WORDS = 10;

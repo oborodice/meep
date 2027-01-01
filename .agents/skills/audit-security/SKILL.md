@@ -12,7 +12,7 @@ You look for ways that someone other than the owner could read, change or destro
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), [stack/security.md](../criteria/stack/security.md) and [project/security.md](../../criteria/project/security.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), [stack/security.md](../criteria/stack/security.md) and [project/security.md](../../criteria/project/security.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [INSTALL.md](../../../docs/INSTALL.md): how the app is built, and what a self-hoster does
 
 ## Who attacks
@@ -48,12 +48,12 @@ Most items are settled by reading. When one depends on what really happens, use 
 
 These look up what is the same in every audit. They change nothing in the repository, on GitHub or on Cloudflare, and don't say whether what they print is right: that is yours to judge. When one says that something can't be read, report the item as not checked.
 
-- **Response headers**: [build the app](../audit/running-the-app.md#build-it), then run `node .claude/skills/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, signed in and not, an image among them, and prints their headers.
-- **What gets deployed**: `node .claude/skills/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
+- **Response headers**: [build the app](../audit/running-the-app.md#build-it), then run `node <skills>/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, signed in and not, an image among them, and prints their headers.
+- **What gets deployed**: `node <skills>/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
 - **What a deploy sends**: [`rehearse.ts`](../audit-operations/SKILL.md#the-scripts) of the operations audit runs the real `cf deploy` against a made-up Cloudflare on this machine, and prints the settings, the bindings and the secrets that arrived. Run its `start next` in an empty folder of yours, write made-up secrets to `<folder>/clone/.dev.vars.production`, then run its `deploy`.
-- **Secret files in the history**: `node .claude/skills/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.
-- **The Actions**: `node .claude/skills/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
-- **GitHub's settings and alerts**: `node .claude/skills/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository. The settings can change while you work: run it again before you report a finding about one.
+- **Secret files in the history**: `node <skills>/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.
+- **The Actions**: `node <skills>/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
+- **GitHub's settings and alerts**: `node <skills>/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository. The settings can change while you work: run it again before you report a finding about one.
 
 ### Under each heading
 

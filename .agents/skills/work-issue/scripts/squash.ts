@@ -6,7 +6,7 @@ import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { baseBranch } from "./base.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
-const USAGE = "usage: node .claude/skills/work-issue/scripts/squash.ts";
+const USAGE = "usage: node <skills>/work-issue/scripts/squash.ts";
 
 // まとめて確かめが全部通れば true。最初に落ちた確かめで止める
 export function squash(shell: Shell): boolean {

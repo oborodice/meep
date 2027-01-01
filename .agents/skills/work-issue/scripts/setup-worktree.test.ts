@@ -381,7 +381,7 @@ describe("main", () => {
     expect(main(args, shell, exists())).toBe(2);
     expect(shell.ran).toEqual([]);
     expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining("usage: node .claude/skills/work-issue/scripts/setup-worktree.ts"),
+      expect.stringContaining("usage: node <skills>/work-issue/scripts/setup-worktree.ts"),
     );
   });
 });

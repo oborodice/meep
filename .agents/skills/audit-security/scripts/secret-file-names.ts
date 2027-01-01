@@ -4,7 +4,7 @@ import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = `usage: node .claude/skills/audit-security/scripts/secret-file-names.ts
+const USAGE = `usage: node <skills>/audit-security/scripts/secret-file-names.ts
 Searches the history of origin's branches, the tags and the checked out commit for files named
 like one that holds a secret (.dev.vars, .env, a private key). Prints names, never contents.`;
 

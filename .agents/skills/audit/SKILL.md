@@ -32,9 +32,9 @@ Read [common.md](common.md) first: the rules the specialists and the checking ag
 
 ## 1. Prepare
 
-- Read the records of past audits: `node .claude/skills/audit/scripts/records.ts read <viewpoint>…`. After the records it prints the commit each viewpoint was last audited at, which is where `changed` starts from; without one, audit the whole codebase. When it says that it can't read a record, look yourself whether that one names a viewpoint of yours.
+- Read the records of past audits: `node <skills>/audit/scripts/records.ts read <viewpoint>…`. After the records it prints the commit each viewpoint was last audited at, which is where `changed` starts from; without one, audit the whole codebase. When it says that it can't read a record, look yourself whether that one names a viewpoint of yours.
 - Without `changed` or `dry-run`, look at what changed since each viewpoint's last audit of everything, whose commit the script prints too: `git fetch -q origin`, then `git diff --stat <commit> origin/main`. When it is only a few files that a viewpoint covers, ask once, for all such viewpoints, whether `changed` is enough, and wait for the answer: an audit of the same code finds mostly the same again. One such run took about 990,000 tokens and led to four comments.
-- Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node .claude/skills/audit/scripts/worktrees.ts add <viewpoint>…`. It takes the latest `origin/main`; when that doesn't hold the skill as you read it, new or changed, add `--at <commit>` with a commit that does. It prints the full hash of the commit, which is the one you audit, and what it was taken from, then the paths.
+- Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node <skills>/audit/scripts/worktrees.ts add <viewpoint>…`. It takes the latest `origin/main`; when that doesn't hold the skill as you read it, new or changed, add `--at <commit>` with a commit that does. It prints the full hash of the commit, which is the one you audit, and what it was taken from, then the paths.
 
 When the run ends early, remove its worktrees as in [step 8](#8-report). `git worktree list --verbose` shows those that an earlier run left as `locked: audit`. Another audit, a review or a check of an issue (`work-issue`) may be using them, so ask before you remove them.
 
@@ -55,11 +55,11 @@ Add nothing about past issues, past audits or what was decided on purpose: an ag
 
 Go through the reports first:
 
-- Run `node .claude/skills/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the criteria that have no line in the report: have the specialist add them.
+- Run `node <skills>/audit/scripts/missing-items.ts <viewpoint> <report.md>` on each. It lists the items of the criteria that have no line in the report: have the specialist add them.
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem, and one under "Items" when it names a problem that no finding holds. It belongs to the viewpoint that it names; when it names none or that one has no skill, to the viewpoint of the specialist who wrote it.
 - Merge findings with the same cause, not those that only share a fix or that their viewpoint's SKILL.md keeps apart, as `audit-tests` does with each guard. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
-Then hand on each finding to someone who didn't find it: up to five to one reader, which may come from several viewpoints, and a reader of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same reader. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these readers, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Hand them on with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
+Then hand on each finding to someone who didn't find it: up to five to one reader, which may come from several viewpoints, and a reader of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same reader. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these readers, at the audited commit: `node <skills>/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Hand them on with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
 
 ```markdown
 Read <absolute path>/audit/common.md and follow its bounds, what it says a finding needs, and its severity levels, and <absolute path>/working-rules/private-findings.md for which findings are private; answer as below, not with its report.
@@ -123,7 +123,7 @@ Open the rest, most severe first and, among equals, those met most often first: 
 
 ## 7. Write the record
 
-Write it to a file in this form, and post it on #178, where the next audit reads it, with `node .claude/skills/audit/scripts/records.ts post <file>`. When `main` doesn't hold the audited commit, such as the head of an unmerged branch or a merge that only this clone has, `Commit` is the commit of `main` that it was made from (`git merge-base origin/main <commit>`), and a line below it names the branch and its commit, or each branch that was merged.
+Write it to a file in this form, and post it on #178, where the next audit reads it, with `node <skills>/audit/scripts/records.ts post <file>`. When `main` doesn't hold the audited commit, such as the head of an unmerged branch or a merge that only this clone has, `Commit` is the commit of `main` that it was made from (`git merge-base origin/main <commit>`), and a line below it names the branch and its commit, or each branch that was merged.
 
 ```markdown
 # Audit record: <date>
@@ -165,7 +165,7 @@ What step 4 set aside appears only in the counts.
 
 ## 8. Report
 
-Remove the worktrees of the specialists and of the checking agents: `node .claude/skills/audit/scripts/worktrees.ts remove <path>…`.
+Remove the worktrees of the specialists and of the checking agents: `node <skills>/audit/scripts/worktrees.ts remove <path>…`.
 
 Then report to the maintainer, in the language that [Language](../working-rules/records.md#language) gives it:
 

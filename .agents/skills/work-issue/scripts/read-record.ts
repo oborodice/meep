@@ -7,7 +7,7 @@ import { printFailure } from "../../../../scripts/failure.ts";
 import { readList } from "../../../../scripts/github-list.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 
-const USAGE = `usage: node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]
+const USAGE = `usage: node <skills>/work-issue/scripts/read-record.ts <issue> [<pr>]
   <issue>, <pr>: the number alone, such as 708`;
 // 日付は、その後に変わったコードがあるかを見るときに、アドレスの終わりの番号は、コメントを書き直すときに要る
 const COMMENTS = '.[] | "--- \\(.user.login) \\(.created_at) \\(.html_url):\\n\\(.body)\\n"';
