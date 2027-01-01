@@ -70,5 +70,5 @@ Chromium on a computer imitates a phone's keyboard, fingers and browser only in 
 
 ## The references
 
-- The criteria come from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths in [REVIEWING.md](../../../docs/REVIEWING.md#tests). Their numbers are their own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
+- The criteria come from this repository's past bugs, grouped by the kind of mistake, and from the edge values and failure paths that the [criteria on tests](../criteria/tests.md#everywhere) name (T88, T89). Their numbers are their own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
 - [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](../criteria/stack/bugs.md#svelte) name them.

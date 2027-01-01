@@ -13,7 +13,7 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 - **A8** (Meep): In `worker/`, there is nothing of Node.js in a form that neither the type check nor lint sees, such as `globalThis.process` or `import.meta.dirname`. In the tests of `worker/` neither sees any: there, Node.js is taken as [Conventions](../../../docs/CODE.md#conventions) says.
 - **A9** (Meep): What a package has to meet is in [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package): `node scripts/package-facts.ts <name>` prints what can be looked up.
 - **A10** (Meep): The helpers sit in the `test/` folders, and none stands outside one. "Where code goes" says where each test sits.
-- **A64** (Meep): A function of an audit skill may be named by that skill's documents instead. An export that only tests use is a value that they [may not copy](../../../docs/TESTING.md#values-and-comparisons), or a function of a [script](../../../docs/CODE.md#scripts) that decides something.
+- **A64** (Meep): A function of an audit skill may be named by that skill's documents instead. An export that only tests use is a value that they [may not copy](../../skills/criteria/tests.md#how-they-are-written) (`tests` T97), or a function of a [script](../../../docs/CODE.md#scripts) that decides something.
 
 ## Where code sits
 

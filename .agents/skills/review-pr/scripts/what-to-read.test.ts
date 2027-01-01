@@ -116,7 +116,7 @@ describe("比べるもの", () => {
     expect(printed).toBe(
       `Pull request #7 by someone, from inside
 Diff: git diff fff bbb
-Lists to apply: Tests, Code, Docs and wording
+Lists to apply: Code, Docs and wording
 ${ITEMS}`,
     );
   });
@@ -212,7 +212,7 @@ describe("分けるとき", () => {
     expect(printed.split("\n").slice(2)).toEqual([
       expect.stringContaining("Parts of the review: 3."),
       "",
-      "=== lists: Tests, Code, Docs and wording",
+      "=== lists: Code, Docs and wording",
       brief("lists"),
       UNOPENED,
       SAME_CHANGE,
@@ -240,7 +240,7 @@ describe("分けるとき", () => {
   it("--part なら、その組が見るものだけを出す", () => {
     const part = (name: string) => run(["7", ...ANSWERED, "--part", name], MANY).printed;
     expect(part("lists")).toMatch(
-      /Lists to apply: Tests, Code, Docs and wording\nItems of the criteria: 0$/,
+      /Lists to apply: Code, Docs and wording\nItems of the criteria: 0$/,
     );
     expect(part("criteria-2")).toContain("Lists to apply: none\nItems of the criteria: 1\n");
   });

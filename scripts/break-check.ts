@@ -12,8 +12,12 @@ const USAGE = [
   "       node scripts/break-check.ts --list <breaks.json>",
   "       node scripts/break-check.ts --help",
   '  <breaks.json>: [{ "file": <file>, "search": <search>, "replace": <replace>, "tests": [<test-file>, …] }, …]',
+  "  a <search> or <replace> that starts with -: put -- before the arguments",
+  "  keep each break valid code: one that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught",
   "  a break that makes the tests hang: stop Vitest's worker (the node process at full load); it counts as caught",
-  "  what fails without a break too doesn't count",
+  "  what fails without a break too doesn't count: to see it, the tests run once more without one (once for a whole list,",
+  "  and again for a break's own tests when Vitest gives up on a file of the list). Such a test shows nothing until it passes",
+  "  run it in a copy of the project, such as a git worktree, and build nothing there meanwhile: the break would be in the build",
 ].join("\n");
 // 読めないファイルを流したときに、どこで止まったかが分かるだけの行数
 const SHOWN_LINES = 20;
