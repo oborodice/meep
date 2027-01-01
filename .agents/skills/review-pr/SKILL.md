@@ -58,7 +58,7 @@ Where `gh pr list` fails because GraphQL is refused, find the pull request with 
 
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
-- Read the reasons in the file of answers. A "no" that the change contradicts is a finding, since the items under it have yet to be read. So is one to a heading with which the script names something large. Where the reasons say that the answers are for the fixes alone, hold them against those.
+- Read the reasons in the file of answers. A "no" that the change contradicts is a finding, since the items under it have yet to be read. So is one to a heading with which the script names something large. Touching what a heading names doesn't contradict a "no" yet, also in a round for the fixes alone: the change has to be able to break an item under it. Where the reasons say that the answers are for the fixes alone, hold them against those.
 - If C77 of `refactoring` was yours, weigh the change's worth again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
 - If the headings for every change were yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../working-rules/records.md), and the commits too when you got a number: with `--base`, work-issue may still have to sort them.
