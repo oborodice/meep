@@ -41,20 +41,32 @@ describe("秘密の値の読み取り", () => {
     ["a b # mine", "a b"],
     ["a b  # mine", "a b"],
     ["a b # mine # more", "a b"],
-    ["'tis open", "'tis open"],
+    ["a b # say 'hi'", "a b"],
+    [`"'tis open"`, "'tis open"],
+    [`"say 'hi'"`, "say 'hi'"],
   ])("%s は %s と読む", (written, value) => {
     expect(passphrase(written)).toBe(value);
   });
 
-  it.each(["'a'#b'", "'a b' # say 'hi'", "'a b #1 c", "a#b", "'a'b#c"])(
-    "%s は、どこまでが値か決まらないため、値を見せずに止める",
-    (written) => {
-      expect(() => passphrase(written)).toThrow(
-        /^Where PASSPHRASE ends in \.dev\.vars\.production isn't clear/,
-      );
-      expect(() => passphrase(written)).not.toThrow(written);
-    },
-  );
+  it.each([
+    "'a'#b'",
+    "'a b' # say 'hi'",
+    "'a b #1 c",
+    "a#b",
+    "'a'b#c",
+    "'a b",
+    "'a b\"",
+    "'a' b",
+    "a b'",
+    'a b"',
+    "a b`",
+    "a b' # mine",
+  ])("%s は、どこまでが値か決まらないため、値を見せずに止める", (written) => {
+    expect(() => passphrase(written)).toThrow(
+      /^Where PASSPHRASE ends in \.dev\.vars\.production isn't clear/,
+    );
+    expect(() => passphrase(written)).not.toThrow(written);
+  });
 
   it("$ の前に \\ があれば、止める(黙って渡すと、\\ を付けて使えていた人の値が変わる)", () => {
     expect(() => passphrase("'a\\$b'")).toThrow("PASSPHRASE in .dev.vars.production has \\$");
