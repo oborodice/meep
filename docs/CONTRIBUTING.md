@@ -17,7 +17,7 @@ $ mise install
 $ npm ci
 $ npx playwright install --only-shell chromium   # the browser for the tests
 $ cp .dev.vars.example .dev.vars                 # then set PASSPHRASE and API_TOKEN in it
-$ npm run db:migrate                             # creates the tables in the local D1 database
+$ npm run db:migrate                             # creates the tables in the local D1 database: answer Yes when it asks
 $ npm run dev                                    # http://localhost:5173
 ```
 
@@ -39,6 +39,13 @@ Restarting `npm run dev` makes open tabs outdated: they show 「新しいバー�
 
 Several checkouts, such as git worktrees, can run at the same time: each has its own local data, and a server whose port is taken moves to the next one. In one browser they share the sign-in cookie, though, so signing in to one signs you out of the other. A browser also keeps what it stored for a port, so a checkout on a port that another one used before shows the other's memos and misses its own. Open the second checkout in a private window.
 
+To start over with an empty local database:
+
+1. Stop the dev server.
+2. Run `npm run db:reset`. It deletes all the local data for good, the images too, and then runs `db:migrate`, which asks as before.
+3. Start the server.
+4. Clear the browser's site data, since its `seq` is ahead of the new database.
+
 To run SQL in the local D1, use its ID from `cloudflare.config.ts`:
 
 ```console
@@ -47,7 +54,6 @@ $ npx cf d1 raw 00000000-0000-4000-8000-000000000001 --local --sql "SELECT * FRO
 
 In that database:
 
-- After recreating it, also clear the browser's site data, since its `seq` is ahead of the new database.
 - When emptying its tables, keep the `counters` row.
 - Add test memos with `PATCH`, not hand-written `INSERT`s, whose `seq` collides.
 - Delete test devices only with `user_agent LIKE '%HeadlessChrome%'` or `'curl/%'`; a version match also signs out the real browser.
