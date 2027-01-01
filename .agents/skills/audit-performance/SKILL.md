@@ -74,7 +74,7 @@ For an item that a script doesn't answer:
 
 ## The scripts
 
-Run these from the worktree's root, one at a time. They print what they measured and don't judge it. Those that take a port need a free one of your own, build the app, and delete the checkout's local data: in a checkout that someone develops in, ask first. The minutes are those of a slow computer with two cores.
+Run these from the worktree's root, one at a time. They print what they measured and don't judge it. Those that take a port need a free one of your own, build the app, and delete the checkout's local data ([Bounds](../audit/common.md#bounds)). The minutes are those of a slow computer with two cores.
 
 - **Opening** (parts 1 and 7, up to 5 minutes): `node .claude/skills/audit-performance/scripts/page/start.ts <port>` prints each file of the first visit with its size and the share that ran, then how long opening takes the first time, again and offline.
 - **The first sync** (part 5, 3 minutes): `node .claude/skills/audit-performance/scripts/page/first-sync.ts <port>` prints how long a new device takes to show a first memo, to show the newest and to store all, with three numbers of memos. A proposal that shows old memos early helps only when the newest comes no later. Four times the memos in four times the time is as it should be; sixteen times the time means that the work grows with the square.
