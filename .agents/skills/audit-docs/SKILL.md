@@ -26,7 +26,9 @@ A finding names one of these, the sentence, and what they do wrong or can't do b
 - someone who changes the code, with the `docs/` that their kind of change calls for
 - an agent, which follows AGENTS.md and a skill to the letter and asks nobody
 
-If the reader would do the same with the sentence put right, it is no finding, unless it breaks one of the rules that W34, W35, W93 and, for the code of examples, W25 name. A word you would have chosen, or an order you like better, breaks none. For these items, quote the text and give yours, which says all that the old one did. All such places in one document are one finding, and a low one. A place that makes the reader do something wrong is a finding of its own, by the table below.
+If the reader would do the same with the sentence put right, it is no finding, unless it breaks one of the rules that W34, W35, W93, W96 to W98 and, for the code of examples, W25 name. A word you would have chosen, or an order you like better, breaks none.
+
+For these items, quote the text and give yours, which says all that the old one did, or name what moves, is divided or goes. All such places in one document are one finding, and a low one. A place that makes the reader do something wrong is a finding of its own, by the table below.
 
 | Severity | Following the text                                                                                        |
 | -------- | --------------------------------------------------------------------------------------------------------- |
@@ -56,12 +58,12 @@ The whole list is more than an agent's context holds. Go through it in these par
 2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
 4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94 and W95
+5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95 and W99
 6. what is asked of a change: W90 to W92. When the scope is the whole codebase, W13, W14, W41 and W42 ask W90 of the text that stands, W31 to W33 ask W91, and W92 is asked by all the viewpoints together: say so in the line.
 
 In every part:
 
-- Take W34, W35 and W93 for each document once its statements are settled.
+- Take W34, W35, W93 and W96 to W98 for each document once its statements are settled.
 - For each statement, open what decides it: the code, the setting, the workflow, the migration, the tool's own `--help` at the installed version. A second document or a comment that says the same proves nothing.
 - "Only", "never", "every", "always" and "one" are the first to go stale. Search for the one case that breaks them.
 - A number, a time or a limit has a constant or a setting: compare the two.
@@ -70,7 +72,7 @@ In every part:
 
 In the line for an item, name what you compared, and each statement you couldn't settle.
 
-Leave out what a test of the project already checks on every change.
+Leave out what a test or the linter of the project already checks on every change.
 
 ### The scripts
 
@@ -100,7 +102,7 @@ What has to hold stands in the criteria. Besides what the parts above say:
 
 - **Names and links**: for W12, run `external-links.ts`, then read the page wherever a sentence relies on what it says. For W13, go through what `unknown-names.ts` lists, and settle each.
 - **Steps**: run them as [Running the steps](#running-the-steps) says.
-- **How it reads**: `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists (W93).
+- **How it reads**: `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists (W93). `git grep -noE '([^.?!|]|[.?!][^ ]){150}([^.?!|]|[.?!][^ ]){150,}' -- '*.md'` finds the longest sentences: begin with those for W35. A list of short names may stay as it is.
 - **Documents against each other**: for W42, go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each rule of AGENTS.md, and for each rule of `docs/` that a skill or the criteria touch.
 - **The audit skills**: for W85, find the commit that last changed the items, in the files of the viewpoint's criteria, the project's own among them: `git log -1 --format=%h -- <file>…`. One that only moved or reworded them doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files. Then take `git log --oneline <that commit>.. -- <folder>…` of the app's code, scripts and workflows, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
 
@@ -114,4 +116,9 @@ List these under "For a person", without those that the scope doesn't touch, and
 
 ## The references
 
-The rules and the numbers are the criteria's own. [left-out.md](left-out.md) says what was left out, and why.
+The rules and the numbers are the criteria's own. How a text reads (W34, W35, W93, W96 to W98) and what a skill says of itself (W99) were compared with these, and [left-out.md](left-out.md) says what was left out, and why:
+
+- **Documents in general**: [Diátaxis](https://diataxis.fr/) and [Google's developer documentation style guide](https://developers.google.com/style)
+- **Markdown**: [Google's Markdown style guide](https://google.github.io/styleguide/docguide/style.html) and the rules of [markdownlint](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md)
+- **Lists**: the pages of [Microsoft](https://learn.microsoft.com/en-us/style-guide/scannable-content/lists) and [Google](https://developers.google.com/style/lists)
+- **Text written by an AI**: Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), [humanizer](https://github.com/blader/humanizer), and for skills [Anthropic's best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
