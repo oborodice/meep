@@ -97,3 +97,8 @@ it("引数があれば、使い方を出す", () => {
   expect(main(["a.ts"], fakeShell([]))).toBe(WRONG_ARGS);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
 });
+
+it("読めないファイルは、挙げて除き、残りを見る", () => {
+  expect(run({ "a.ts": "", "broken.ts": "const = ;" })).toBe(0);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Left out: broken.ts"));
+});

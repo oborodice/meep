@@ -4,7 +4,7 @@ import { printFailure } from "../../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import { isTest, lineAt, readCode, readSource, type CodeFile } from "./code-files.ts";
 import { tokensOf } from "./tokens.ts";
-import { children, treeOf } from "./tree.ts";
+import { children, readable, treeOf } from "./tree.ts";
 
 const USAGE = `usage: node <skills>/audit/scripts/code/repeats.ts [--across]
 Lists code that has the same shape in two places of one file, longest first: names, strings and
@@ -116,9 +116,8 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   );
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
-    const files = readCode(shell, readFile)
-      .filter(({ path }) => !isTest(path))
-      .map((file) => ({ ...file, shapes: shapesOf(file) }));
+    const code = readCode(shell, readFile).filter(({ path }) => !isTest(path));
+    const files = readable(code).map((file) => ({ ...file, shapes: shapesOf(file) }));
     const repeats = findRepeats(files, parsed.values.across === true);
     for (const { tokens, first, second } of repeats)
       console.log(`${tokens} tokens: ${first} and ${second}`);

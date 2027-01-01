@@ -7,12 +7,13 @@ export function repository(
   outputs: Record<string, string> = {},
   fails: string[] = [],
 ) {
-  const code = Object.keys(files).filter((path) => /\.(ts|svelte)$/.test(path));
+  const code = Object.keys(files).filter((path) => /\.([jt]sx?|svelte)$/.test(path));
   return {
     shell: fakeShell(fails, { "git ls-files": code.join("\n"), ...outputs }),
     readFile: (path: string) => {
       const text = files[path];
-      if (text === undefined) throw new Error(`no such file: ${path}`);
+      if (text === undefined)
+        throw Object.assign(new Error(`no such file: ${path}`), { code: "ENOENT" });
       return text;
     },
   };

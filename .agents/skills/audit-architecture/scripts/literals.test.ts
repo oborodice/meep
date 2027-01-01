@@ -73,14 +73,14 @@ it.each([
 
 it("ファイルの一覧を読めなければ、理由を出して 1 で終わる", () => {
   expect(
-    main(
-      [],
-      fakeShell(["git ls-files --cached --others --exclude-standard --deduplicate *.ts *.svelte"]),
-    ),
+    main([], {
+      ...fakeShell([]),
+      read: () => {
+        throw new Error("no git here");
+      },
+    }),
   ).toBe(1);
-  expect(console.error).toHaveBeenCalledWith(
-    "failed: git ls-files --cached --others --exclude-standard --deduplicate *.ts *.svelte",
-  );
+  expect(console.error).toHaveBeenCalledWith("no git here");
 });
 
 it.each([[["src"]], [["--all"]]])("引数が %j なら、何も読まずに、使い方を出して終わる", (args) => {
@@ -88,4 +88,9 @@ it.each([[["src"]], [["--all"]]])("引数が %j なら、何も読まずに、�
   expect(main(args, shell)).toBe(WRONG_ARGS);
   expect(shell.ran).toEqual([]);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
+});
+
+it("読めないファイルは、挙げて除き、残りを見る", () => {
+  run({ "a.ts": "", "broken.ts": "const = ;" });
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Left out: broken.ts"));
 });

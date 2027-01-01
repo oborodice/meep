@@ -154,7 +154,7 @@ describe.each([
   it("Meep の名前も、ここに残るものへのリンクも、ここのファイルや issue の名前も持たない", () => {
     // どのプロジェクトにもありうる名前。後の4つは、GitHub が決めているもの
     const common =
-      /^(?:[A-Z]+\.md|package(?:-lock)?\.json|pull_request_template\.md|\.github\/ISSUE_TEMPLATE|\.github\/workflows|VULNERABILITY_REPORT\.yml)$/;
+      /^(?:[A-Z]+\.md|package(?:-lock)?\.json|tsconfig\.json|pull_request_template\.md|\.github\/ISSUE_TEMPLATE|\.github\/workflows|VULNERABILITY_REPORT\.yml)$/;
     const files = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" })
       .split("\n")
       .filter((path) => path !== "" && !/^\.(?:agents|claude)\//.test(path));

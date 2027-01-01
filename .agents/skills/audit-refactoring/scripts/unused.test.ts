@@ -34,6 +34,11 @@ it("クラスとオブジェクトのメソッドのうち、ほかのファイ�
   ]);
 });
 
+it("CommonJS で外に出すものは、追っていないと言う", () => {
+  expect(run({ "a.js": "module.exports = { a };" })).toBe(0);
+  expect(console.log).toHaveBeenLastCalledWith("(left out: the exports in CommonJS of a.js)");
+});
+
 it("部品の <script> の export のうち、ほかのファイルが使わない名前を出す", () => {
   run({
     "src/A.svelte": "<script>\n  export function open() {}\n  export function shut() {}\n</script>",
@@ -72,6 +77,7 @@ describe("引数", () => {
     run({
       "shared/a.ts": "export function f(a: string, b?: string) {}",
       "src/b.ts": 'import { f as g } from "#shared/a";\ng(x);',
+      "package.json": '{ "imports": { "#shared/*": "./shared/*.ts" } }',
     });
     expect(printedUnder("Parameters")).toEqual(["shared/a.ts:1 f(b): given in none of 1 place"]);
   });
@@ -204,4 +210,9 @@ it("読めないコードがあれば、理由を出して 1 で終わる", () =
 it("引数があれば、使い方を出す", () => {
   expect(main(["a.ts"], fakeShell([]))).toBe(WRONG_ARGS);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: node "));
+});
+
+it("読めないファイルは、挙げて除き、残りを見る", () => {
+  expect(run({ "a.ts": "", "broken.ts": "const = ;" })).toBe(0);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Left out: broken.ts"));
 });

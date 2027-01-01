@@ -1,5 +1,6 @@
 // どのファイルが、どこから何を読み込むか(import)を読む
-import { importedPath, type ReadFile } from "./code-files.ts";
+import type { ReadFile } from "./code-files.ts";
+import { importedPathIn } from "./import-paths.ts";
 import { child, children, nameOf, text, textOf, treeOf, visit, type Node } from "./tree.ts";
 
 export interface Import {
@@ -47,6 +48,11 @@ function importsIn(node: Node): Found[] {
       return found(child(node, "source"), namesOf(node), isTypeOnly(node));
     case "ImportExpression":
       return found(child(node, "source"), ALL, false);
+    // require("…")。どの名前を使うかは追わない
+    case "CallExpression":
+      return nameOf(child(node, "callee")) === "require"
+        ? found(children(node, "arguments")[0], ALL, false)
+        : [];
     // typeof import("…") 等。行き先の名前が、.ts の木では source、.svelte の木では argument
     case "TSImportType":
       return found(child(node, "source") ?? child(node, "argument"), ALL, true);
@@ -59,13 +65,13 @@ const packageOf = (specifier: string): string =>
   specifier.split("/", specifier.startsWith("@") ? 2 : 1).join("/");
 
 export function readImports(files: readonly string[], readFile: ReadFile): Import[] {
-  const known = new Set(files);
+  const importedPath = importedPathIn(new Set(files), readFile);
   return files.flatMap((from) =>
     treeOf({ path: from, source: readFile(from) })
       .roots.flatMap((root) => [...visit(root)])
       .flatMap(({ node }) => importsIn(node))
       .map(({ specifier, ...rest }) => {
-        const file = importedPath(from, specifier, known);
+        const file = importedPath(from, specifier);
         return { from, ...(file ? { file } : { package: packageOf(specifier) }), ...rest };
       }),
   );

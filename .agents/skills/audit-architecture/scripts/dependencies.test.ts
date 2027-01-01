@@ -11,7 +11,10 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-const PACKAGES = JSON.stringify({ dependencies: { used: "1", idle: "1" }, devDependencies: {} });
+const PACKAGES = JSON.stringify({
+  imports: { "#shared/*": "./shared/*.ts" },
+  dependencies: { used: "1", idle: "1" },
+});
 
 // この files のリポジトリで動かし、見出し title の下の行を返す
 function section(title: string, files: Record<string, string>): string[] {

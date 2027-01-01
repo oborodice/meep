@@ -4,13 +4,14 @@ import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
-  importedPath,
+  commonJsNote,
   isTest,
   lineAt,
   readCode,
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
+import { type ImportedPath, importedPathIn } from "../../audit/scripts/code/import-paths.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
 import {
   child,
@@ -19,6 +20,7 @@ import {
   isFunction,
   literal,
   nameOf,
+  readable,
   text,
   treeOf,
   visit,
@@ -53,12 +55,12 @@ interface Module extends CodeFile, Tree {
   members: Set<string>;
 }
 
-function importsOf(path: string, visits: Visit[], paths: ReadonlySet<string>) {
+function importsOf(path: string, visits: Visit[], importedPath: ImportedPath) {
   const imports = new Map<string, Imported>();
   for (const { node } of visits) {
     if (!["ImportDeclaration", "ImportExpression"].includes(node.type)) continue;
     const quoted = literal(child(node, "source"));
-    const target = quoted && importedPath(path, quoted.slice(1, -1), paths);
+    const target = quoted && importedPath(path, quoted.slice(1, -1));
     if (!target) continue;
     // import(…) は、どの名前を使うかを追わない
     if (node.type === "ImportExpression")
@@ -98,14 +100,14 @@ function membersOf(visits: Visit[]): Set<string> {
   );
 }
 
-function readModule(file: CodeFile, paths: ReadonlySet<string>): Module {
+function readModule(file: CodeFile, importedPath: ImportedPath): Module {
   const tree = treeOf(file);
   const visits = tree.roots.flatMap((root) => [...visit(root)]);
   return {
     ...file,
     ...tree,
     visits,
-    imports: importsOf(file.path, visits, paths),
+    imports: importsOf(file.path, visits, importedPath),
     exports: exportsOf(visits),
     members: membersOf(visits),
   };
@@ -347,9 +349,9 @@ function fixedProps(module: Module, code: Module[]): string[] {
   return fixedOptions(module, propsOf(module), calls, []);
 }
 
-function findUnused(files: CodeFile[]): Record<string, string[]> {
-  const paths = new Set(files.map(({ path }) => path));
-  const modules = files.map((file) => readModule(file, paths));
+function findUnused(files: CodeFile[], readFile: typeof readSource): Record<string, string[]> {
+  const importedPath = importedPathIn(new Set(files.map(({ path }) => path)), readFile);
+  const modules = files.map((file) => readModule(file, importedPath));
   const code = modules.filter(({ path }) => !isTest(path));
   const tests = modules.filter(({ path }) => isTest(path));
   return {
@@ -363,8 +365,10 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
-    const found = findUnused(readCode(shell, readFile));
-    for (const [title, lines] of Object.entries(found)) printList(title, lines);
+    const files = readable(readCode(shell, readFile));
+    for (const [title, lines] of Object.entries(findUnused(files, readFile)))
+      printList(title, lines);
+    for (const note of commonJsNote(files)) console.log(note);
     return 0;
   } catch (error) {
     printFailure(error);

@@ -26,7 +26,7 @@ it("自分のテストのないファイルを、長いものから、import し
 
 it("ファイルを並べられなければ、理由を出して 1 で終わる", () => {
   expect(main([], fakeShell([]))).toBe(1);
-  expect(console.error).toHaveBeenCalledWith("git lists no *.ts or *.svelte here");
+  expect(console.error).toHaveBeenCalledWith("git lists no JavaScript, TypeScript or Svelte here");
 });
 
 it("引数があれば、使い方を出す", () => {
