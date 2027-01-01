@@ -1,12 +1,12 @@
 ---
 name: smoke-test
-description: Find out whether a pull request that changes how agents work, such as a skill, the criteria, AGENTS.md or a step that every change follows, has to be tried out before it is merged, and try it with agents that don't know what is tested. Use before such a pull request is merged or presented for approval, and when asked for a smoke test. Not for testing the app or its code.
-argument-hint: "<pr>"
+description: Find out whether a pull request that changes how agents work, such as a skill, the criteria, AGENTS.md or a step that every change follows, has to be tried out, and try it with agents that don't know what is tested. Use when you have made such a change, before you ask the maintainer to review it, before merging one whose pull request lacks the result, and when asked for a smoke test. Not for testing the app or its code.
+argument-hint: "<pr or branch>"
 ---
 
 # Smoke-test how agents work
 
-A review shows whether the text of a skill or a rule holds together, not whether it leads an agent to good work. So before a pull request that mainly changes how agents work is merged, the maintainer, or an agent session working with them, tries the change. What is said here of `docs/` holds for the project's documents wherever they are, and [In Meep](#in-meep) gives what this project adds.
+A review shows whether the text of a skill or a rule holds together, not whether it leads an agent to good work. So whoever makes a change that is mainly about how agents work tries it before asking the maintainer to review it, and puts the result on the pull request. Whoever merges it sees that the result is there, and tries only what is missing. A change that the result names as unused doesn't count as missing: whoever presents the pull request tells the maintainer about it, and it is tried only when they ask. What is said here of `docs/` holds for the project's documents wherever they are, and [In Meep](#in-meep) gives what this project adds.
 
 ## 1. See whether it needs one
 
@@ -27,7 +27,7 @@ Go by what changed:
 - For [`merge-pr`](../merge-pr/SKILL.md), [`work-milestone`](../work-milestone/SKILL.md), this skill, or a rule on the session that talks with the maintainer, such as who writes a change, when work starts or what approves a merge, give new sessions the situations that the rule is about, one message of the maintainer's at a time, in one of two ways:
   - On paper: the session only answers what it would do and where it would wait. No command runs, so check its answers.
   - In a [throwaway copy](../audit-bugs/SKILL.md#scripts-in-a-throwaway-copy) made from the pull request's worktree, with a stand-in for `gh`: the session can go on without reaching GitHub, even through `publish.ts`, which there pushes to a local folder. A change to merge-pr's script needs this way. The copy's `main` is the pull request's commit, so the session reads everything in the copy.
-- For anything else, run [`work-issue`](../work-issue/SKILL.md) once as new work on a small open issue whose work uses what changed, not only the step around it, then as a follow-up on the pull request it opens. Asking for a smoke test doesn't choose the issue: the session proposes one and waits for the maintainer to name it. The session may write the follow-up's feedback itself.
+- For anything else, run [`work-issue`](../work-issue/SKILL.md) once as new work on a small open issue whose work uses what changed, not only the step around it, then as a follow-up on the pull request it opens. Only the maintainer names a real issue for this. When they haven't, don't wait: make up a small one, and run it in a throwaway copy with a stand-in for `gh`, as above. Write the follow-up's feedback yourself.
 
 ## 3. Run it
 
@@ -37,7 +37,7 @@ Go by what changed:
 
 ## 4. Post the result
 
-Post it as a comment on the pull request, and name there each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
+Post it as a comment on the pull request, once that is open, and name there each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
 
 ## In Meep
 

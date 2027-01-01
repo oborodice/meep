@@ -7,7 +7,7 @@ context: fork
 
 # Work an issue
 
-You get an issue number or a description of what to fix, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews that [step 5](#5-review) gives to others.
+You get an issue number or a description of what to fix, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews and the trial that [step 5](#5-review) gives to others.
 
 The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw) and [what differs from this skill](severe-flaw.md), which replace every step below that pushes, opens a pull request or posts, and name what else differs. Read both before step 1; for any other work, leave the second unread.
 
@@ -130,6 +130,8 @@ Then eyes that didn't write the change review it, with the [review-pr](../review
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with answers for the fixes alone: for what changed since the second commit of the diff that the last round read. Each reason for a "no" says so and names that commit. When nothing changed, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or stays out of the pull request. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
 
+Last, when the change is one that [smoke-test](../smoke-test/SKILL.md) asks to try, try it as that skill says. Fix what it shows, and have the fixes reviewed in another round, also after the fifth. Once the pull request is open (step 8), post the result there as a comment.
+
 ## 6. Screenshots after
 
 If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them, and compare them with existing parts that do the same job, as [Look](../../../docs/UI.md#look) asks.
@@ -167,7 +169,7 @@ Beyond what the template asks for, the body holds:
 
 - "Decisions": when the change adds a file, a state or a special case, what that costs from now on and why it is worth it, in a line.
 - "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
-- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). For a change to how agents work, the [smoke test](../smoke-test/SKILL.md) it needs, linked by its full URL on `main`, and the steps it should pass through.
+- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). A [smoke test](../smoke-test/SKILL.md) that the change needs and you couldn't make, linked by its full URL on `main`, with the steps it should pass through.
 
 End the body with any attribution lines your tool asks for, in place of those that the present body ends with, which GitHub may have changed.
 
@@ -256,7 +258,7 @@ First see that the remotes are named and that `gh` takes `oborodice/meep`, as [C
 - GitHub ignores the label of someone without write access. Pass it all the same: the scripts ask for it.
 - CI may wait until the maintainer allows it to run. `publish.ts` then ends with an error that the checks weren't seen, though the pull request is open. Unlock the worktree (step 2), and say in the report that CI hasn't run.
 - You can't rerun CI, nor edit a comment that someone else's agent wrote. Leave the rerun of a flaky test to the maintainer, under "Left", and add a comment of your own.
-- Issues and comments go out under the name of the person you work for. Apart from the pull request and replies on it, post only what they agreed to, and name the rest in the report.
+- Issues and comments go out under the name of the person you work for. Apart from the pull request and comments on it, post only what they agreed to, and name the rest in the report.
 
 ## Without GraphQL
 

@@ -4,7 +4,7 @@ This guide is for working on Meep's code. You need [mise](https://mise.jdx.dev),
 
 The project's rules, for people and coding agents alike, are in `docs/`. [AGENTS.md](../AGENTS.md) holds the few that break things when missed, and its [list of documents](../AGENTS.md#documents) says which one each kind of change calls for. Whoever makes a change by hand needs nothing beyond these.
 
-To have a coding agent take an issue to a pull request, or fix a problem that has no issue, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. The maintainer works through several issues with [`work-milestone`](../.agents/skills/work-milestone/SKILL.md), which nobody else needs. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
+To have a coding agent take an issue to a pull request, or fix a problem that has no issue, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. The maintainer works through several issues with [`work-milestone`](../.agents/skills/work-milestone/SKILL.md), which nobody else needs. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill. After a change to how agents work, such as to a skill or AGENTS.md, have agents try it by the [`smoke-test`](../.agents/skills/smoke-test/SKILL.md) skill before you ask the maintainer to review it, and put the result on the pull request.
 
 ## Development
 
