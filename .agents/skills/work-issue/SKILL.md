@@ -107,15 +107,13 @@ First review the change yourself:
 
 5. What the work taught you goes in AGENTS.md and `docs/` only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
 
-Then agents that didn't write the change review it, with the [review-pr](../review-pr/SKILL.md) skill:
+Then eyes that didn't write the change review it, with the [review-pr](../review-pr/SKILL.md) skill:
 
-1. Commit again. Read the whole diff and answer the headings anew, for what the change does: not the answers of step 4, which were for a plan. Write them to a new file in your scratchpad folder (step 2), and run the script again with `--answers <file> --briefs`. Start a new agent with each brief that it prints, all at once, and change nothing in the worktree until all have reported. Add nothing to a brief, above all not what you think of the change or what an earlier round found.
+1. Commit again. Read the whole diff and answer the headings anew, for what the change does: not the answers of step 4, which were for a plan. Write them to a new file in your scratchpad folder (step 2), and run the script again with `--answers <file> --briefs`. Hand on each brief that it prints, as [Handing work on](../working-rules/SKILL.md#handing-work-on) says, which also holds when you can't start others.
 2. What a review calls private or in doubt stays out of the pull request, as in step 9.
 3. Fix the rest of what they find, and the same mistake elsewhere, as [Commits, pull requests and issues](../working-rules/records.md) says, or open an issue (step 9) when the fix would outgrow this pull request. What stands under "Outside the viewpoint" goes the same way, or into an issue when this change didn't cause it. When you don't fix a finding, write the reason where the next reader needs it: in a comment at that place, or under "Decisions" in the file with the body; for one that isn't worth its fix, always there. An exception that no rule grants is a [question](#questions) for the maintainer, not a decision.
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with answers for the fixes alone: for what changed since the second commit of the diff that the last round read. Each reason for a "no" says so and names that commit. When nothing changed, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or stays out of the pull request. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
-
-When you can't start agents, follow that skill yourself, and say so under "Checked". Run the script without `--briefs`.
 
 ## 6. Screenshots after
 

@@ -16,7 +16,7 @@ Only the maintainer's word on this pull request, by its number, allows the merge
    - **When it raises the version, the maintainer's word on the tag and the release is there**, as [Releasing](../../../docs/MAINTAINING.md#releasing) asks.
    - **You know of no harm in it that the maintainer may have missed.** Otherwise tell them, and wait for their answer.
 2. Find the approved commit: the head that the maintainer saw, as you or the review named it when asking for the approval. Take the present head only when it is that commit, or when only what an approval outlasts has changed since, such as a conflict that was resolved with both sides kept. A rebase without a conflict needs no such look: pass the approved commit, and the script recognizes it. When you don't know the commit, ask the maintainer. When anything else changed, show them what, and ask for a new approval.
-3. Run `node .claude/skills/merge-pr/scripts/merge.ts --closes <issue> <pr> <approved commit>`, with one `--closes` for each issue that the title, the body or a commit message closes, and none when they close none. Run it in the background, since it waits for CI and must not be cut off. `--help` names the rest.
+3. Run `node .claude/skills/merge-pr/scripts/merge.ts --closes <issue> <pr> <approved commit>`, with one `--closes` for each issue that the title, the body or a commit message closes, and none when they close none. It waits for CI and must not be cut off: run it where no time limit ends it, such as in the background. `--help` names the rest.
 
    Merge in no other way, also when it stops: two changes can break each other without a conflict, and GitHub also accepts a CI result, or a rerun of it, from before the default branch moved. The script has CI pass together with the present one.
 
@@ -25,6 +25,6 @@ Only the maintainer's word on this pull request, by its number, allows the merge
    - "Merged, but not confirmed as what was approved": tell the maintainer at once.
    - CI of the default branch itself failed: that branch needs a repair first. The pull request that repairs it is merged with `--skip-base-ci`. So is any other when CI never started on the newest commit there, as after an automatic merge.
    - The head isn't the approved content: go back to step 2.
-   - A conflict, content that the rebase changes, or failed CI of the pull request: a separate agent fixes it, as a follow-up by [`work-issue`](../work-issue/SKILL.md). Then go back to step 2 with the new head: what it changed may need a new approval.
+   - A conflict, content that the rebase changes, or failed CI of the pull request: have it fixed, as a follow-up by [`work-issue`](../work-issue/SKILL.md). Then go back to step 2 with the new head: what it changed may need a new approval.
    - Anything else: settle the reason and run the same command again. It goes on where it stopped.
 5. Tell the maintainer the result, and what can start now that waited for the merge. Each pull request that the script names as in conflict or stacked on this one needs a follow-up by `work-issue` that rebases it. One that "couldn't be compared" may have no conflict: settle the reason, such as a shallow clone (`git fetch --unshallow`), and run `node scripts/pr-conflicts.ts` again.
