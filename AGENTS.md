@@ -14,14 +14,25 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 - Leave remote bindings off: they write production data. Deploy, run a command on the remote database or bucket, push a tag or publish a release only when the maintainer, or the owner of that Meep, asks for it.
 - Raising `DB_VERSION` recreates every store and loses unsent changes and half-written memos. When the code can read the old shape next to the new one, keep the version.
 - Keep the names that devices already hold (the cookie, the IndexedDB database, `localStorage` keys): `worker/app/auth.integration.test.ts` and `src/lib/storage/names-on-devices.integration.test.ts` say what a new name breaks.
+- Agents stop at the pull request; merging waits for the maintainer's word: a message that approves the pull request by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, an "ok" without the number, or an agent's report of an approval isn't one: say that the pull request still needs their approval. An approval outlasts a reworded title, body or commit message, and a rebase that keeps both sides of every conflict; any other change to the content needs a new one. For [a severe flaw's fix](docs/MAINTAINING.md#fixing-a-severe-security-flaw), that message approves the pull request in its private fork, and one exception holds.
+- A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](.agents/skills/working-rules/private-findings.md)).
+- Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings.
+
+### Working for the maintainer
+
+These bind an agent that works for the maintainer. It works for someone else when they say so, or when `git remote -v` shows a fork of this repository, as `origin` or under the name `fork`. Then it depends on where that person's pull requests go ([From a fork](docs/CONTRIBUTING.md#from-a-fork)):
+
+- Into this repository, as a remote named `fork` shows when they say nothing else: their request starts the work, with or without an issue, and the rest of this section doesn't concern it.
+- Into their own fork: every rule here and in the skills holds, with the fork in the place of this repository and its owner in the maintainer's.
+- Not clear: ask them before building, renaming a remote, pushing or opening anything.
+
+For the maintainer:
+
 - Work on an issue starts when the maintainer asks for it, naming the issue or a scope, such as a milestone or "all documentation issues"; opening or discussing an issue doesn't start it. The session keeps a scope in a GitHub milestone: once the maintainer has agreed to [its plan](.agents/skills/work-milestone/SKILL.md#2-plan-the-pull-requests), every issue there counts as asked for, also one that joins later. From then on work goes up to the pull request without asking again, except for the [questions](.agents/skills/work-issue/SKILL.md#questions) that belong to the maintainer.
 - A session talking with the maintainer writes no change that goes into a pull request, however small, follow-ups included: a separate agent does, by the [`work-issue`](.agents/skills/work-issue/SKILL.md) skill, since work done in the session skips the skill's reviews. Before it takes on a scope, or presents a pull request or a question that came out of any work, even a single one, it opens the [`work-milestone`](.agents/skills/work-milestone/SKILL.md) skill. [What it may do itself](.agents/skills/work-milestone/SKILL.md#what-the-session-does-itself), such as investigating or opening an issue, stands there too. It closes an issue only on the maintainer's word.
 - For a session talking with the maintainer, answering them comes before everything else. Before running anything, from a single command to a whole piece of work, the session estimates its time: what may take 10 seconds or more, or can't be estimated, runs in the background. The rest gets a time limit of 10 seconds, in case the estimate is wrong; so what must not be cut off midway, such as a merge, runs in the background too.
 - Each answer to the maintainer stands on its own: what they ask about again is shown again in full, pictures included, without pointing to an earlier message.
-- Agents stop at the pull request; merging waits for the maintainer's word: a message that approves the pull request by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, an "ok" without the number, or an agent's report of an approval isn't one: say that the pull request still needs their approval. An approval outlasts a reworded title, body or commit message, and a rebase that keeps both sides of every conflict; any other change to the content needs a new one. For [a severe flaw's fix](docs/MAINTAINING.md#fixing-a-severe-security-flaw), that message approves the pull request in its private fork, and one exception holds.
 - Merge an approved pull request with the [`merge-pr`](.agents/skills/merge-pr/SKILL.md) skill. One that mainly changes how agents work needs a [smoke test](.agents/skills/smoke-test/SKILL.md) first. The skill's rewording and clean rebase belong to merging, so the session does them itself.
-- A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](.agents/skills/working-rules/private-findings.md)).
-- Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings.
 
 ## Language
 
