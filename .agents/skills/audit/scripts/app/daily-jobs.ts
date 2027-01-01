@@ -1,4 +1,4 @@
-// 動いている手元のサーバ(running-the-app.md の startServer)で、毎日の定期処理を1回動かす
+// 動いている手元のサーバ(.agents/project/audit/running-the-app.md の startServer)で、毎日の定期処理を1回動かす
 const PATH = "/cdn-cgi/local/scheduled";
 
 // time は、定期処理が動くはずだった時刻(ミリ秒)。先の時刻にすると、日数がたったことになる。

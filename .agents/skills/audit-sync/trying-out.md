@@ -107,7 +107,7 @@ For what a released version leaves on a device, put that version in place of the
 $ node <skills>/audit-sync/scripts/random-operations.ts <port> <seed>
 ```
 
-It starts from an [empty database](../audit/running-the-app.md#build-it) and a new build each time, so stop your server first. The seed decides the operations and what they are done to, but not how long the browser takes for each. Each line names the tab, the operation and the memo it touched, as `1.0 edit #6`. During `suspend`, the device's other tab may stand still too.
+It starts from an [empty database](../../project/audit/running-the-app.md#build-it) and a new build each time, so stop your server first. The seed decides the operations and what they are done to, but not how long the browser takes for each. Each line names the tab, the operation and the memo it touched, as `1.0 edit #6`. During `suspend`, the device's other tab may stand still too.
 
 When a run ends with a difference, find out whether the app or the script made it:
 

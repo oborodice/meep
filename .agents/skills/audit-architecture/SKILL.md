@@ -93,7 +93,7 @@ Which files to touch differs for each change, so there is no script for this. Wh
 
 What the Worker answers (A25, A36, A58) shows in a temporary test, `worker/audit-architecture.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker --reporter=default worker/audit-architecture.integration.test.ts`.
 
-For what a device holds from before a change (A33), [An old version](../audit-sync/trying-out.md#an-old-version) runs the app of an earlier release, and `putMemos` in [`contents.ts`](../audit/running-the-app.md#drive-it-with-a-script) writes a row into a device's database.
+For what a device holds from before a change (A33), [An old version](../audit-sync/trying-out.md#an-old-version) runs the app of an earlier release, and `putMemos` in [`contents.ts`](../../project/audit/running-the-app.md#drive-it-with-a-script) writes a row into a device's database.
 
 ## For a person
 

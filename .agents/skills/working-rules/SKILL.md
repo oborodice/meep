@@ -22,12 +22,12 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 
 - **Stay in the root of the project**, or of the worktree, that the work is about, and don't change into the skill's folder: a script works on the project it is started in.
 - **When `<skills>` lies inside the project, write it from that root**, such as `.claude/skills` or `.agents/skills`. In a worktree, the same command then runs the worktree's own copy, which fits what is checked out there.
-- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Most scripts still need a copy of the folder `scripts/` of the repository that the skills come from, two folders above `<skills>`, then, and stop with `ERR_MODULE_NOT_FOUND` without it.
+- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Most scripts still need a copy of the folder `scripts/` of the repository that the skills come from, two folders above `<skills>`, then, and stop with `ERR_MODULE_NOT_FOUND` without it. Those in `audit/scripts/app/` also need the code of that repository's app.
 - A command without `<skills>` runs a script of the project itself.
 
 ## What holds in one project only
 
-When you follow a skill, also read `.agents/project/<its name>.md` in the root of the project, such as `.agents/project/work-issue.md`, if that file exists: it says what holds there beyond the skill's own pages. Without it, the skill works as its pages say. The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/criteria/`. `what-to-read.ts` prints them with the others, as long as the skills lie inside the project.
+When you follow a skill, also read `.agents/project/<its name>.md` in the root of the project, such as `.agents/project/work-issue.md`, if that file exists: it says what holds there beyond the skill's own pages. What only one of these pages needs is in `.agents/project/<its name>/<page>.md`, and that page says to read it. Without it, the skill works as its pages say. The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/criteria/`. `what-to-read.ts` prints them with the others, as long as the skills lie inside the project.
 
 ## Handing work on
 

@@ -1,4 +1,4 @@
-// 端末とサーバが今持っているものを、画面を通さずに読み書きする。使い方は ../../running-the-app.md。
+// 端末とサーバが今持っているものを、画面を通さずに読み書きする。使い方は .agents/project/audit/running-the-app.md。
 // 端末のデータベースの名前と入れ物は shared/db/connection.ts と同じ(あちらは、画面の中で動く関数からは読み込めないため、書き写す)
 import type { Page } from "playwright";
 import { BUILD_HEADER } from "./app.ts";

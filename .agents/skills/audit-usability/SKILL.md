@@ -69,7 +69,7 @@ Run these from the worktree's root. Each prints what it finds and judges nothing
 
 - **Texts**: `node <skills>/audit-usability/scripts/texts.ts src shared sw` lists every Japanese text of the app with its place. What the browser itself says, such as in its file picker, isn't in it.
 - **The tour**: `node <skills>/audit-usability/scripts/tour.ts <port> <your folder>/tour` deletes the checkout's local data ([Bounds](../audit/common.md#bounds)), builds the app, opens each of its states on a phone (320 and 390px) and with a mouse (768 and 1440px), saves the pictures side by side, and measures. All states take about five minutes; name the ones you need after the folder when you go back to some. A line "Not reached" at the end names what it couldn't open, and why. Of those states there is no measurement and no new picture: go there by hand, for the way may have changed.
-- **Older browsers**: `node <skills>/audit-usability/scripts/old-browsers.ts <your folder>/compat` compares the build with [MDN's compatibility data](https://github.com/mdn/browser-compat-data). It needs the build that the tour leaves behind, or that of [`prepare.ts`](../audit/running-the-app.md#build-it), and the network.
+- **Older browsers**: `node <skills>/audit-usability/scripts/old-browsers.ts <your folder>/compat` compares the build with [MDN's compatibility data](https://github.com/mdn/browser-compat-data). It needs the build that the tour leaves behind, or that of [`prepare.ts`](../../project/audit/running-the-app.md#build-it), and the network.
 
 ### What the tour gives
 

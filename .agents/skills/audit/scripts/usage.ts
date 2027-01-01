@@ -1,4 +1,4 @@
-// worker/ の一時的なテストで、Worker の処理が Cloudflare の上限をどれだけ使うかを数える。使い方は ../running-the-app.md。
+// worker/ の一時的なテストで、Worker の処理が Cloudflare の上限をどれだけ使うかを数える。使い方は ../running-the-app.md、例は .agents/project/audit/running-the-app.md。
 // D1 と R2 を包み、頼まれたことは、そのまま本物に行わせる
 
 export interface Usage {
