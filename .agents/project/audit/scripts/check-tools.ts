@@ -1,11 +1,11 @@
-// 監査の道具(app.ts・contents.ts・files.ts・input.ts の typeAtEnd)が、今のアプリにまだ合うかを、本物のアプリを短く使って確かめる。
+// 監査の道具(app.ts・contents.ts・files.ts・input.ts)が、今のアプリにまだ合うかを、本物のアプリを短く使って確かめる。
 // 道具のテストはアプリの代わりを使うため、ボタンの名前や API の道のりが変わっても通ってしまう。CI がプルリクエストごとに動かす。
-// 触れないもの: 端末に入れる putMemos と、ファイルを貼り付ける paste・落とす drop
+// 触れないもの: 端末に入れる putMemos
 import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
-import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
-import { failureText, printFailure } from "../../../working-rules/scripts/failure.ts";
-import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { failureText, printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import * as app from "./app.ts";
 import * as contents from "./contents.ts";
 import { answerWith } from "./failures.ts";
@@ -13,8 +13,8 @@ import { attach, drawImage } from "./files.ts";
 import { typeAtEnd } from "./input.ts";
 import { prepare } from "./prepare.ts";
 
-const USAGE = `usage: node <skills>/audit/scripts/app/check-tools.ts <free port>
-Builds the app and uses it once with the tools that the audits share, to see that they still fit it.
+const USAGE = `usage: node .agents/project/audit/scripts/check-tools.ts <free port>
+Builds the app and uses it once with the tools that the audits have for it, to see that they still fit it.
 Adds a few memos and a category to this checkout's local data.
 It also fails, with nothing wrong in the tools, in a checkout where:
 - a .dev.vars sets another passphrase: the sign-in is refused

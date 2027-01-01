@@ -2,12 +2,21 @@
 
 What holds here beyond [Running the app](../../skills/audit/running-the-app.md), by its headings. Read both: that page says how to write a script, how to make things fail and what a script easily gets wrong in any app.
 
-The functions for Meep alone are in the same [folder](../../skills/audit/scripts/app/): [`app.ts`](../../skills/audit/scripts/app/app.ts) also runs and uses the app, [`contents.ts`](../../skills/audit/scripts/app/contents.ts) reads what a device and the server hold and fills a device, and [`daily-jobs.ts`](../../skills/audit/scripts/app/daily-jobs.ts) runs the daily jobs of a running server, for any day. [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app. The Node.js is the one that `mise.toml` names, and the [setup](../../../docs/CONTRIBUTING.md#development) installs the headless Chromium, which is only the headless shell.
+The functions for Meep alone are in [`scripts/`](scripts/): [`app.ts`](scripts/app.ts) runs and uses the app, and [`contents.ts`](scripts/contents.ts) reads what a device and the server hold and fills a device.
+
+- **Take `startBrowser`, `newDevice`, `openTab` and `PHONE` from Meep's `app.ts`**, which has its own: its devices are in Japanese and in Tokyo's time.
+- **Where a function of a skill makes the device**, such as `newWatchedDevice`, pass it `app.IN_JAPAN`. Without it, the device has the language and the time zone of the machine, and nothing says so.
+- **Take `failures.ts`, `files.ts` and `input.ts` from the skill** in a script of your own. Those in Meep's `scripts/` hold only what the scripts there and `audit-sync` use, which import nothing of the other skills.
+- The skill's [`daily-jobs.ts`](../../skills/audit/scripts/app/daily-jobs.ts) runs the daily jobs of a running server, for any day.
+- [What a job or a request uses](#what-a-job-or-a-request-uses) needs no running app.
+- When the app changes a name or an address that Meep's `scripts/` use, `node .agents/project/audit/scripts/check-tools.ts <free port>` says which. CI runs it.
+
+The Node.js is the one that `mise.toml` names, and the [setup](../../../docs/CONTRIBUTING.md#development) installs the headless Chromium, which is only the headless shell.
 
 ## Build it
 
 ```console
-$ node <skills>/audit/scripts/app/prepare.ts
+$ node .agents/project/audit/scripts/prepare.ts
 ```
 
 - It migrates the local data and builds the app under the name `a` (`MEEP_BUILD_ID`). The name lets a script call the app's API, which refuses requests without it.
@@ -21,7 +30,7 @@ $ node <skills>/audit/scripts/app/prepare.ts
 A script such as `audit-bugs-20261224-063015-1f9c03ab-try.ts`:
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import * as app from "./.agents/project/audit/scripts/app.ts";
 // when you need them:
 import * as failures from "./.agents/skills/audit/scripts/app/failures.ts";
 import * as files from "./.agents/skills/audit/scripts/app/files.ts";

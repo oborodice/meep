@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it, onTestFinished } from "vitest";
-import { projectRoot } from "./project.ts";
+import { expect, it, onTestFinished, vi } from "vitest";
+import { packageOfProject, projectRoot } from "./project.ts";
 
 function folder(): string {
   const top = realpathSync(mkdtempSync(join(tmpdir(), "project-")));
@@ -22,4 +22,15 @@ it("下のフォルダで動かしても、一番上を返す。worktree(.git �
 it("git のないところでは、動かしたフォルダを返す", () => {
   const inside = join(folder(), "src");
   expect(projectRoot(inside)).toBe(inside);
+});
+
+it("パッケージは、動かしたプロジェクトのものを読み込む。なければ、名前とわけを言う", () => {
+  const top = folder();
+  vi.spyOn(process, "cwd").mockReturnValue(top);
+  mkdirSync(join(top, "node_modules/own"), { recursive: true });
+  writeFileSync(join(top, "node_modules/own/index.js"), 'exports.from = "the project";');
+  expect(packageOfProject("own")).toEqual({ from: "the project" });
+  expect(() => packageOfProject("gone")).toThrow(
+    /^This script uses the project's package gone, which can't be loaded: Cannot find module 'gone'$/,
+  );
 });

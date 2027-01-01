@@ -8,14 +8,14 @@ What holds here beyond the [audit-accessibility](../skills/audit-accessibility/S
 ## Trying things out
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import * as app from "./.agents/project/audit/scripts/app.ts";
 import * as a11y from "./.agents/skills/audit-accessibility/scripts/accessibility.ts";
 import { announced } from "./.agents/skills/audit-accessibility/scripts/announcements.ts";
 import { contrast } from "./.agents/skills/audit-accessibility/scripts/contrast.ts"; // and contrastOnPicture
 
 const server = await app.startServer(4473); // a free port of your own
 const browser = await app.startBrowser();
-const device = await a11y.newWatchedDevice(browser);
+const device = await a11y.newWatchedDevice(browser, app.IN_JAPAN); // with options: { ...app.IN_JAPAN, … }
 const tab = await app.openTab(device, server.url);
 await app.signIn(tab);
 

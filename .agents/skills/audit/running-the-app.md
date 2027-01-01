@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit/running-the-app.md` in the root of the project, if it exists: it says how this project's app is built, started and signed in to, and what the scripts have for it alone. Without it, take the commands from the project's documents.
 
-How to use the built web app from a script in headless Chromium, with Playwright. The functions are in [`scripts/app/`](scripts/app/): [`app.ts`](scripts/app/app.ts) starts the browser, [`input.ts`](scripts/app/input.ts) acts like a hand or an IME, [`files.ts`](scripts/app/files.ts) gives the app files, [`failures.ts`](scripts/app/failures.ts) makes things fail, and [`slow-connection.ts`](scripts/app/slow-connection.ts) slows the connection and cuts it. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share what the server holds. Run everything from the worktree's root, with the Node.js and the Chromium that the project's setup installs.
+How to use the built web app from a script in headless Chromium, with Playwright. The functions are in [`scripts/app/`](scripts/app/): [`app.ts`](scripts/app/app.ts) starts the browser, with the Playwright of the project, [`input.ts`](scripts/app/input.ts) acts like a hand or an IME, [`files.ts`](scripts/app/files.ts) gives the app files, [`failures.ts`](scripts/app/failures.ts) makes things fail, and [`slow-connection.ts`](scripts/app/slow-connection.ts) slows the connection and cuts it. A device is a browser context, and a tab is a page in it. Each device has its own cookie, storage, locks and Service Worker, as two phones would, and all of them share what the server holds. Run everything from the worktree's root, with the Node.js and the Chromium that the project's setup installs.
 
 ## Build it
 
@@ -18,7 +18,7 @@ Write a script in the worktree's root, named after the worktree's folder, such a
 - Start the app's server first, from the script or [by hand](#the-server-alone). `startBrowser()` starts Chromium, `newDevice(browser)` makes a device, and `openTab(device, url)` opens the app in it. At the end, close the browser with `await browser.close()`, and stop the server.
 - `startBrowser` takes launch arguments of Chromium: `["--blink-settings=defaultFontSize=32"]` is a browser whose owner chose larger text, which also changes the `rem` in media queries; a style on `html` doesn't. The second argument takes Playwright's other options. Playwright's setup may have installed only the headless shell: for a full Chromium or Chrome, give its `executablePath`, and for a window also `headless: false` (with `xvfb-run` on a machine without a screen).
 - When that Chromium is missing and can't be installed, another version of the headless shell that is on the machine can stand in. In a folder of your own, make a link to that build's folder, named after the folder that the error asks for (`chromium_headless_shell-<number>`), and run every command with `PLAYWRIGHT_BROWSERS_PATH=<that folder>`, which works for the tests too. Name the version in your report.
-- `newDevice` takes the options of Playwright's `newContext`. `newDevice(browser, app.PHONE)` is a phone: touch, and a screen 412px wide. For another size, pass `{ ...app.PHONE, viewport: { width: 320, height: 568 } }`.
+- `newDevice` takes the options of Playwright's `newContext`, such as the `locale` and `timezoneId` of the people who use the app. `newDevice(browser, app.PHONE)` is a phone: touch, and a screen 412px wide. For another size, pass `{ ...app.PHONE, viewport: { width: 320, height: 568 } }`.
 - To read what is announced to screen readers, take `newWatchedDevice` from [`accessibility.ts`](../audit-accessibility/scripts/accessibility.ts) and `announced` from [`announcements.ts`](../audit-accessibility/scripts/announcements.ts), as [`audit-accessibility`](../audit-accessibility/SKILL.md#trying-things-out) shows.
 - `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several. Where you make requests fail, `openQuietTab(device, url)` prints only the page's exceptions.
 - Find things by role and name, as a person does.
@@ -86,6 +86,7 @@ On Cloudflare Workers, `countUsage(env)` of [`scripts/usage.ts`](scripts/usage.t
 - `queries` counts a batch as one, `statements` each statement in it. Look on Cloudflare's page which of the two a limit means.
 - The rows are those that the local D1 reports. `uncounted` lists the statements whose rows it couldn't count.
 - Time and memory on this machine say nothing about Cloudflare's. For CPU time, count what grows with the data and list the measurement for a person. `audit-performance` measures it on this machine, to compare requests with each other.
+- With Cloudflare's Vite plugin, `runDailyJobs(url, time)` of [`daily-jobs.ts`](scripts/app/daily-jobs.ts) runs the scheduled job of a running server, as at that time.
 - The names in `r2` are the Worker's calls. Cloudflare's pricing page says which class each one belongs to.
 
 ## The server alone

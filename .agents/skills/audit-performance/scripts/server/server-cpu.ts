@@ -1,9 +1,9 @@
 // 画面・外部用の API・定期処理が、Worker の CPU をどれだけ使うかを、メモが少ないときと多いときで比べて出す
 import { DAY_MS } from "#shared/time";
 import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
-import * as app from "../../../audit/scripts/app/app.ts";
+import * as app from "../../../../project/audit/scripts/app.ts";
 import { runDailyJobs } from "../../../audit/scripts/app/daily-jobs.ts";
-import { signedInHeaders } from "../../../audit/scripts/app/signed-in-headers.ts";
+import { signedInHeaders } from "../../../../project/audit/scripts/signed-in-headers.ts";
 import { fillD1 } from "../fill-d1.ts";
 import { DAYS_TO_FIRST_EXPIRY, FEW, lastSeq, MANY } from "../large-data.ts";
 import { initOf, measuredRequests, putImages, type Api, type Sent } from "./requests.ts";

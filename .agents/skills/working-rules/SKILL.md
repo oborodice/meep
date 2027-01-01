@@ -22,12 +22,13 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 
 - **Stay in the root of the project**, or of the worktree, that the work is about, and don't change into the skill's folder: a script works on the project it is started in.
 - **When `<skills>` lies inside the project, write it from that root**, such as `.claude/skills` or `.agents/skills`. In a worktree, the same command then runs the worktree's own copy, which fits what is checked out there.
-- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Some scripts of the audits, such as those in `audit/scripts/app/`, also need the code of the repository that the skills come from, and stop without it.
+- **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Some scripts of the audits, such as those of `audit-performance`, also need the code of the repository that the skills come from, and stop without it.
 - A command without `<skills>` runs a script of the project itself.
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then stops and says what it lacks: go on without it.
   - `package.json`: which of `npm run check`, `npm run lint` and `npm run format:check` the project has.
   - `.agents/project/settings.json`: [what the project sets](#what-a-project-sets).
   - The packages `vite` (from version 8) and `svelte`: they read the JavaScript, TypeScript and Svelte that a script measures or searches. Without `svelte`, its components are left out.
+  - The package `playwright`: the scripts of the audits use the running app with it.
   - `package.json` and `tsconfig.json`: the other names under which its files are imported, such as `@/…`.
 
 ## What holds in one project only

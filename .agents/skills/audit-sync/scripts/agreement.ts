@@ -1,5 +1,5 @@
 // でたらめな操作(random-operations.ts)の後に、端末・タブ・サーバが同じものを持つかを比べる
-import type { Held, Row } from "../../audit/scripts/app/contents.ts";
+import type { Held, Row } from "../../../project/audit/scripts/contents.ts";
 
 // shown は、タブごとの、画面に出ている本文(上から)
 export type DeviceState = { stored: Held & { outbox: unknown[] }; shown: string[][] };

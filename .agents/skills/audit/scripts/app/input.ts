@@ -3,8 +3,8 @@
 import type { Locator, Page } from "playwright";
 import { devtoolsOf } from "./app.ts";
 
-// 欄の終わりに、人のように1文字ずつキーで打つ。gap(ms)は、キーの間。打つ手が止まったと見なされる長さ
-// (src/lib/memos/memos.svelte.ts の SAVE_DELAY_MS。500)より短く選んだ。打ち終わっても、欄から離れない
+// 欄の終わりに、人のように1文字ずつキーで打つ。gap(ms)は、キーの間。アプリが、打つ手が止まったと見なす長さより
+// 短くする。既定は、500 で保存するアプリに合わせて選んだため、もっと短いアプリには渡す。打ち終わっても、欄から離れない
 export async function typeAtEnd(field: Locator, text: string, gap = 100): Promise<void> {
   await field.focus();
   await field.evaluate((field: HTMLInputElement | HTMLTextAreaElement) =>

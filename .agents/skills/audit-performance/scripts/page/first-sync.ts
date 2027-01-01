@@ -2,8 +2,8 @@
 import { setTimeout } from "node:timers/promises";
 import { SECOND_MS } from "#shared/time";
 import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
-import * as app from "../../../audit/scripts/app/app.ts";
-import { untilStored } from "../../../audit/scripts/app/contents.ts";
+import * as app from "../../../../project/audit/scripts/app.ts";
+import { untilStored } from "../../../../project/audit/scripts/contents.ts";
 import { FEW, MANY, memoId } from "../large-data.ts";
 import { withApp, type Opened } from "./open-app.ts";
 import { costOf, type Cost } from "./page-cost.ts";

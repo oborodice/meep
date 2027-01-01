@@ -43,7 +43,7 @@ await recorded.stop();
 [`daily-jobs.ts`](../../skills/audit/scripts/app/daily-jobs.ts) runs the daily jobs of a running server, for any day. Once the app is [built](../audit/running-the-app.md#build-it):
 
 ```ts
-import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import * as app from "./.agents/project/audit/scripts/app.ts";
 import { runDailyJobs } from "./.agents/skills/audit/scripts/app/daily-jobs.ts";
 import { openD1, restoreD1, saveD1 } from "./.agents/skills/audit/scripts/app/local-d1.ts";
 import { DAY_MS } from "./shared/time.ts";

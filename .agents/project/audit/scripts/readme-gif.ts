@@ -3,17 +3,17 @@ import { copyFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Locator, Page } from "playwright";
-import { SECOND_MS } from "../../../../../shared/time.ts";
-import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
-import { printFailure } from "../../../working-rules/scripts/failure.ts";
-import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
+import { SECOND_MS } from "#shared/time";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import * as app from "./app.ts";
 import { attach } from "./files.ts";
 import { prepareEmpty } from "./prepare.ts";
 
 const GIF = "docs/meep.gif";
 
-const USAGE = `usage: node <skills>/audit/scripts/app/readme-gif.ts <port>
+const USAGE = `usage: node .agents/project/audit/scripts/readme-gif.ts <port>
 Builds the app, uses it on a computer and a phone with made-up memos, and writes ${GIF}.
 It needs ffmpeg, and draws the text in this computer's fonts.
 It deletes this checkout's local data (.cloudflare/state) first: stop a server on that data before. Run it in a worktree without

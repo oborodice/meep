@@ -20,6 +20,7 @@ The exceptions are in [Language](../../docs/CODE.md#language).
 
 ## Where the files of the skills go
 
-- `<skills>` is `.agents/skills/`, and each skill is linked from `.claude/skills/`. Meep's own commands are in `scripts/`. They import nothing of the skills, nor the skills' scripts anything of them, apart from one audit's. Each side has the small parts that both need. A script that helps a skill but that only Meep can use is in `.agents/project/<skill>/scripts/`: it imports from `scripts/`, never from a skill.
-- How to run and drive the app is in [running-the-app.md](audit/running-the-app.md), beyond the skill's page of that name, and the scripts for it are in `audit/scripts/app/`. The script that makes the GIF of README.md by using the app is there too, since `scripts/` can't import the tools for that.
+- `<skills>` is `.agents/skills/`, and each skill is linked from `.claude/skills/`. Meep's own commands are in `scripts/`. They import nothing of the skills, nor the skills' scripts anything of them, apart from some of the audits. Each side has the small parts that both need. A script that helps a skill but that only Meep can use is in `.agents/project/<skill>/scripts/`: it may import from any part of the project, never from a skill.
+- How to run and drive the app is in [running-the-app.md](audit/running-the-app.md), beyond the skill's page of that name, and the scripts for it are in [`audit/scripts/`](audit/scripts/) here. The script that makes the GIF of README.md by using the app is there too, since `scripts/` can't import the tools for that.
+- `audit-sync` stays in this project, so its scripts take what they use from `scripts/` and from `audit/scripts/` here, and nothing of the other skills, which may come to lie elsewhere.
 - The audits link to `docs/` for what the project decided. Where the skill itself names nothing of Meep, its file here holds the links.

@@ -2,8 +2,8 @@
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
-import { checkPort } from "../../audit/scripts/app/app.ts";
-import { prepareEmpty } from "../../audit/scripts/app/prepare.ts";
+import { checkPort } from "../../../project/audit/scripts/app.ts";
+import { prepareEmpty } from "../../../project/audit/scripts/prepare.ts";
 import { fixSlowdown } from "./page/phone-speed.ts";
 
 // measure は、port でサーバを動かして測り、出す文を返す。groups があれば、ポートの次に、そのどれか1つを渡してもらう。

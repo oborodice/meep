@@ -81,7 +81,7 @@ async function hold<T>(
 }
 
 // サーバが処理した後の応答を、release を呼ぶまで届けない(その間に、ほかの操作をはさむ)。arrived は、最初の応答が来るまで待つ。
-// 画面は API_TIMEOUT_MS(画像は LARGE_TIMEOUT_MS。shared/api.ts)で待つのをやめる
+// アプリは、待つのを自分でやめることがある
 export const holdAnswers = (device: BrowserContext, url: UrlPattern): Promise<Held> =>
   hold(
     device,
@@ -92,7 +92,7 @@ export const holdAnswers = (device: BrowserContext, url: UrlPattern): Promise<He
 
 // url に合う最初のリクエストだけを、release を呼ぶまでサーバに届けない。arrived は、それが送られるまで待つ。
 // 後のもの(アプリが、あきらめた後に送り直すものも)は、追い越して届く。
-// 画面が待つのをやめた(上と同じ時間)後や、タブがほかの画面に移った後に放しても届く
+// アプリが待つのをやめた後や、タブがほかの画面に移った後に放しても届く
 export const holdFirstRequest = (device: BrowserContext, url: UrlPattern): Promise<Held> =>
   hold(
     device,
@@ -102,7 +102,7 @@ export const holdFirstRequest = (device: BrowserContext, url: UrlPattern): Promi
     1,
   );
 
-// 端末への書き込みを、戻すまで全て失敗させる(容量の不足)。shared/test/memos.ts の failWrites と同じく、書いた後に取り消す
+// 端末への書き込みを、戻すまで全て失敗させる(容量の不足)。書いた後に取り消す
 export async function failWrites(tab: Page): Promise<() => Promise<void>> {
   await tab.evaluate(() => {
     // 2度呼ばれても、本物を失わないように

@@ -3,8 +3,8 @@
 What holds here beyond [Measuring what the scripts don't](../../skills/audit-performance/trying-out.md), by its headings. Every example starts from this:
 
 ```ts
-import { checkPort, goTo } from "./.agents/skills/audit/scripts/app/app.ts";
-import { prepareEmpty } from "./.agents/skills/audit/scripts/app/prepare.ts";
+import { checkPort, goTo } from "./.agents/project/audit/scripts/app.ts";
+import { prepareEmpty } from "./.agents/project/audit/scripts/prepare.ts";
 import { MANY } from "./.agents/skills/audit-performance/scripts/large-data.ts";
 import { withApp } from "./.agents/skills/audit-performance/scripts/page/open-app.ts";
 import { costOf } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
@@ -34,7 +34,7 @@ process.exit(); // the timer that ends a forgotten script keeps it running
 Build with `prepareEmpty` as it is:
 
 ```ts
-import { devtoolsOf } from "./.agents/skills/audit/scripts/app/app.ts";
+import { devtoolsOf } from "./.agents/project/audit/scripts/app.ts";
 import { cpuTimeOf } from "./.agents/skills/audit-performance/scripts/server/worker-profile.ts";
 
 const devtools = await devtoolsOf(tab);
@@ -58,7 +58,7 @@ The app's list of fonts names no Japanese one. Run `use.ts <port> screens` as it
 `sendMemos` puts changes on the server without the page, which then gets all of them with one pull:
 
 ```ts
-import { sendMemos, sync, untilShown } from "./.agents/skills/audit/scripts/app/app.ts";
+import { sendMemos, sync, untilShown } from "./.agents/project/audit/scripts/app.ts";
 import { memoId } from "./.agents/skills/audit-performance/scripts/large-data.ts";
 
 const other = await newTab(); // a second device
@@ -79,7 +79,7 @@ console.log(
 
 Sending a thousand takes from ten seconds to two minutes. `untilShown` waits for what shows the last step. Without the 600 seconds, it gives up after two minutes.
 
-For memos deleted for good, delete each on the server in place of `sendMemos`, with `BUILD_HEADER` from [`app.ts`](../../skills/audit/scripts/app/app.ts): ``await other.request.delete(new URL(`/api/app/memos/${id}`, other.url()).href, { headers: { [BUILD_HEADER]: "a" } })``. See that each answer is `ok()`: it doesn't throw.
+For memos deleted for good, delete each on the server in place of `sendMemos`, with `BUILD_HEADER` from [`app.ts`](../audit/scripts/app.ts): ``await other.request.delete(new URL(`/api/app/memos/${id}`, other.url()).href, { headers: { [BUILD_HEADER]: "a" } })``. See that each answer is `ok()`: it doesn't throw.
 
 For a category with 1,000 memos, the large Meep has ten with 500 each: move more in with `sendMemos`, or measure 500 and say so.
 
@@ -88,7 +88,7 @@ For a category with 1,000 memos, the large Meep has ten with 500 each: move more
 To keep the answers of the API back:
 
 ```ts
-import { CARD } from "./.agents/skills/audit/scripts/app/app.ts";
+import { CARD } from "./.agents/project/audit/scripts/app.ts";
 import { intercept } from "./.agents/skills/audit/scripts/app/failures.ts";
 import { startOf } from "./.agents/skills/audit-performance/scripts/page/page-cost.ts";
 
@@ -102,8 +102,8 @@ console.log(await startOf(tab, () => tab.reload(), CARD));
 This is the first sync through a slow connection, with the `url` and `seq` that `withApp` passes:
 
 ```ts
-import { CARD, signIn } from "./.agents/skills/audit/scripts/app/app.ts";
-import { untilStored } from "./.agents/skills/audit/scripts/app/contents.ts";
+import { CARD, signIn } from "./.agents/project/audit/scripts/app.ts";
+import { untilStored } from "./.agents/project/audit/scripts/contents.ts";
 import { connectSlowly } from "./.agents/skills/audit/scripts/app/slow-connection.ts";
 
 const connection = await connectSlowly(url); // 1.6 Mbit/s
@@ -130,7 +130,7 @@ await connection.stop();
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { composer } from "./.agents/skills/audit/scripts/app/app.ts";
+import { composer } from "./.agents/project/audit/scripts/app.ts";
 import { attach, drawPhoto } from "./.agents/skills/audit/scripts/app/files.ts";
 
 const asked: string[] = [];

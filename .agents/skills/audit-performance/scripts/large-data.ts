@@ -1,7 +1,7 @@
 // 測るときに入れるデータ。いつも同じものを作り、前の回・ほかの担当の回と比べられるようにする。
 // worker/ のテスト(server-usage.worker.ts)でも動くため、Node.js の機能は使わない
 import { DAY_MS, MINUTE_MS } from "#shared/time";
-import { pick, randomFrom } from "../../audit/scripts/random.ts";
+import { pick, randomFrom } from "../../../project/audit/scripts/random.ts";
 
 // 数年使った Meep(.agents/project/criteria/performance.md の「large Meep」と同じ)のメモの数と、比べる相手の、使い始めた Meep のメモの数。
 // 少ない方も、続きを何度か出す動きと、カードを200枚(「Many cards」)出した画面を測れる数にする
