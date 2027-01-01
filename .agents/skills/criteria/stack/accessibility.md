@@ -15,7 +15,7 @@
 
 ## Forms and mistakes
 
-- **1.3.5, 3.3.8** (browsers): The passphrase field tells the browser what it is, so a password manager can fill it, and pasting works.
+- **1.3.5, 3.3.8** (browsers): The password field tells the browser what it is, so a password manager can fill it, and pasting works.
 
 ## Time and motion
 

@@ -19,7 +19,7 @@ The platform is Cloudflare: the server is a Worker, the database D1, and the fil
 - **K42** (Cloudflare): The limits are those on queries, subrequests, time, memory, and the size of one statement and of a batch.
 - **K49** (Cloudflare): Look also at the dashboard's Cron Events.
 
-## Part 4: the free plan
+## Part 4: the plan's limits
 
 From Cloudflare's own pages.
 

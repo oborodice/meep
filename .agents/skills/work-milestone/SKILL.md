@@ -64,7 +64,7 @@ After that, an issue in the scope starts without asking, also one that joins lat
 
 ## 3. Start the work
 
-Start each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. First comes what other work waits for. Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
+Start each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. Where no other agent can be started, [Handing work on](../working-rules/SKILL.md#handing-work-on) says how to go on. First comes what other work waits for. Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
 
 Tell each piece of work only what it can't find in the issue:
 
