@@ -1,5 +1,5 @@
 // アプリを、決まった状態(states.ts)ごとに、4つの幅で開き、並べた絵を残し、測ったことをまとめて出す。
-// 見つけた物がよいかどうかは決めない。使い方は ../SKILL.md
+// 見つけた物がよいかどうかは決めない。使い方は .agents/project/audit-usability.md
 import { join, resolve } from "node:path";
 import type { BrowserContext, Page } from "playwright";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";

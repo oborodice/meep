@@ -1,6 +1,6 @@
 # Accessibility: Meep
 
-The states are listed in [states.md](../../skills/audit-accessibility/states.md).
+The states are listed in [states.md](../audit-accessibility/states.md).
 
 ## With the keyboard alone, and where the focus goes
 

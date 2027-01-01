@@ -1,6 +1,6 @@
 # Screens and states
 
-Every state to walk through, and how to get there with the [functions of the skill](SKILL.md#trying-things-out). `app`, `a11y`, `device` and `tab` are those of its example, and `failures` and `files` are the [shared scripts](../audit/running-the-app.md#drive-it-with-a-script).
+Every state to walk through, and how to get there with the [functions of the skill](../../skills/audit-accessibility/SKILL.md#trying-things-out). `app`, `a11y`, `device` and `tab` are those of the [example](../audit-accessibility.md#trying-things-out), and `failures` and `files` are the [shared scripts](../../skills/audit/running-the-app.md#drive-it-with-a-script).
 
 Most states exist at both widths: 768px and more shows the menu beside the memos, less makes a drawer of it. That width holds at a text size of 16px only: try larger text at each width, not only at the narrow one. Another `newWatchedDevice` is another device on the same server; what it changes arrives within about five seconds.
 
@@ -41,7 +41,7 @@ Most states exist at both widths: 768px and more shows the menu beside the memos
 ## Notices
 
 - The sync button: while it runs, when it worked, and when it failed (`failures.answerWith(device, "**/api/app/**", 500)`).
-- The first sync on a new device: while it runs (`failures.holdAnswers(device, "**/api/app/changes?*")` before signing in), offline (then `device.setOffline(true)`), and when it failed (`failures.answerWith(device, "**/api/app/changes?*", 500)` before signing in). With some memos listed while the rest is on its way: the state `first-receipt-partly` in the usability audit's [states.ts](../audit-usability/scripts/states.ts) shows how.
+- The first sync on a new device: while it runs (`failures.holdAnswers(device, "**/api/app/changes?*")` before signing in), offline (then `device.setOffline(true)`), and when it failed (`failures.answerWith(device, "**/api/app/changes?*", 500)` before signing in). With some memos listed while the rest is on its way: the state `first-receipt-partly` in the usability audit's [states.ts](../../skills/audit-usability/scripts/states.ts) shows how.
 - Receiving keeps failing on a device that has received everything: `failures.answerWith(device, "**/api/app/changes?*", 500)` after the first sync, then wait a little over a minute (`RECEIVE_FAILING_LONG_MS`).
 - Offline with an unsent memo: `device.setOffline(true)`. The server fails: `failures.answerWith(device, "**/api/app/memos/*", 500)`. Unsent for over a day: then `tab.clock.install({ time: Date.now() + 25 * 3_600_000 })` and `tab.reload()`.
 - Waiting long for another tab: in a second tab, `tab.evaluate(() => void navigator.locks.request("meep-send", () => new Promise(() => {})))`, then wait two minutes (`LONG_WAIT_MS`) in the first.
