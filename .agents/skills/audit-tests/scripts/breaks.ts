@@ -114,7 +114,7 @@ interface Choice {
   numbers?: string;
 }
 
-// "src/a.ts:3,7-9" を、ファイルと番号に分ける
+// "a.ts:3,7-9" を、ファイルと番号に分ける
 function readChoice(arg: string): Choice {
   const colon = arg.indexOf(":");
   return colon === -1
