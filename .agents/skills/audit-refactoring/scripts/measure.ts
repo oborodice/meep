@@ -1,6 +1,6 @@
 // コードを、よく変わるもの・大きいものから並べる。大きいこと自体は、指摘にならない
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
+import { failureText, printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import {
   foldersOf,
@@ -17,7 +17,7 @@ import { child, literal, nameOf, type Node } from "../../audit/scripts/code/tree
 const USAGE = `usage: node .claude/skills/audit-refactoring/scripts/measure.ts
 Prints the files that change most often, the largest files, folders and functions, deeply nested
 functions, and those with many or boolean parameters. Lines are counted without comments and blank
-lines. Tests are left out.`;
+lines. Tests are left out. When git can't read the history, prints the rest and ends with an error.`;
 
 // 大きさの順に並べる表の、行の数
 export const SHOWN = 20;
@@ -77,13 +77,27 @@ function printTable(title: string, rows: string[]): void {
   console.log(`${title}\n${rows.map((row) => `  ${row}\n`).join("")}`);
 }
 
+// 変えたコミットの多いファイルの表を出し、出せたかを返す。履歴が途中で切れていて(浅い複製の写し等)git が読めなければ、
+// ほかの表は出せるように、投げずに、足りないものと理由を出す
+function printMostChanged(files: CodeFile[], shell: Shell): boolean {
+  let commits: Map<string, number>;
+  try {
+    commits = countCommits(shell);
+  } catch (error) {
+    console.error(`Not counted: how often each file changed (${failureText(error).trim()})`);
+    return false;
+  }
+  printTable("Files changed most often (commits)", mostChanged(files, commits));
+  return true;
+}
+
 export function main(args: string[], shell: Shell, readFile = readSource): number {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
     const files = readCode(shell, readFile).filter(({ path }) => !isTest(path));
     const functions = files.flatMap(functionsIn);
-    printTable("Files changed most often (commits)", mostChanged(files, countCommits(shell)));
+    const changesCounted = printMostChanged(files, shell);
     printTable("Largest files (lines of code)", largestFiles(files));
     printTable(`Folders over ${MAX_FOLDER_FILES} files, tests aside`, largeFolders(files));
     printTable(
@@ -93,7 +107,7 @@ export function main(args: string[], shell: Shell, readFile = readSource): numbe
     printTable(`Branches, loops and try nested ${MIN_DEPTH} deep or more`, deeplyNested(functions));
     printTable(`More than ${MAX_PARAMS} parameters`, withManyParams(functions));
     printTable("Boolean parameters", booleanParams(functions));
-    return 0;
+    return changesCounted ? 0 : 1;
   } catch (error) {
     printFailure(error);
     return 1;
