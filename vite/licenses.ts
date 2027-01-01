@@ -24,8 +24,16 @@ const TEXT_FROM: Record<string, string> = {
 };
 // Apache-2.0 の文の、条件の後に付く、使い方の説明。取ってきた先の著作権の行が入るため、ここから後は載せない
 const APACHE_APPENDIX = "APPENDIX: How to apply the Apache License";
-// ライセンスの文が入っておらず、配る物にも入らないパッケージ(Svelte のコンパイラだけが使う)。文がなくても、ビルドを止めない
-const NO_TEXT_NEEDED = ["is-reference", "locate-character"];
+// ライセンスの文が入っておらず、配る物にも入らないパッケージ。文がなくても、ビルドを止めない。
+// package-lock.json の devOptional(開発用で、配るパッケージも「あれば使う」と挙げている物)は、まとめて外さない。
+// 配るパッケージがそれを読み込んでいれば、配る物に入るため
+const NO_TEXT_NEEDED = [
+  // Svelte のコンパイラだけが使う
+  "is-reference",
+  "locate-character",
+  // 型だけで、動くコードがない。Cloudflare の開発用の道具が入れ、drizzle-orm も、あれば使う物に挙げている
+  "@cloudflare/workers-types",
+];
 
 // パッケージの中にコンパイルされて入っているのに、パッケージに文がない物と、その文(license-texts/ に、元のまま写した)
 const COMPILED_IN: Record<string, string[]> = {
