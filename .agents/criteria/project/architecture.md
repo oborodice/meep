@@ -48,7 +48,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 
 ## A change, tried out
 
-- **A33** (Meep): The field goes from where it is typed to the device, the outbox, the Worker, D1 and another device. An entry from before the update is a row that the device holds, a change that waits in the outbox, a half-written memo, text kept right before closing, or a row in D1.
+- **A33** (Meep): The field goes from where it is typed to the device, the outbox, the Worker, D1 and another device. An entry from before the update is a row that the device holds, a change that waits in the outbox, a half-written memo, text kept right before closing, or a row in D1. What is lost when one lacks the field stands in [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync).
 - **A35** (Meep): Take a screen beside 「ゴミ箱」, and add a kind to `Route`.
 - **A36** (Meep): The route refuses an old version too.
 - **A37** (Meep): Without the token it answers 401. The tests notice when `openapi.yml` isn't generated again.
