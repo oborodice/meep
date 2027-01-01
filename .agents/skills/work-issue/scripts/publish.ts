@@ -17,12 +17,12 @@ import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
 const USAGE = `usage: node .claude/skills/work-issue/scripts/publish.ts [--make-public] [--label <label>] <body-file> [<title>]
---label is one of ${LABELS.join(", ")}: .agents/skills/work-issue/records.md says which. A pull
+--label is one of ${LABELS.join(", ")}: .agents/skills/working-rules/records.md says which. A pull
 request that has none of them yet, such as a new one, needs it; on one that has, it takes the
 place of that one. Other labels stay.
 --make-public pushes a branch that isn't known to be one that may be public. For the fix of a
 security flaw that is or may be severe, only once the maintainer has said to publish it.`;
-const LABEL_NEEDED = `--label with ${LABELS.join(", ")}, whichever .agents/skills/work-issue/records.md says`;
+const LABEL_NEEDED = `--label with ${LABELS.join(", ")}, whichever .agents/skills/working-rules/records.md says`;
 // PR の本文の形。動かした場所ではなく、このスクリプトのあるリポジトリのものを読む
 export const TEMPLATE = join(import.meta.dirname, "../../../../.github/pull_request_template.md");
 // 本文の終わりに道具が付ける署名(Claude Code のもの)。最後の節の中身に数えない。
