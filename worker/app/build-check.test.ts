@@ -6,7 +6,7 @@ import { currentBuild } from "../test/build";
 import { requireCurrentBuild } from "./build-check";
 
 // 版の印を確かめる所だけを、空の API に付けて確かめる(テストの版の印は test-build。vitest.config.ts)。
-// 画面用の API に付いていることは、worker/index.integration.test.ts で確かめる
+// 画面用の API に付いていることは、worker/app/index.integration.test.ts で確かめる
 const app = new Hono<AppEnv>().use(requireCurrentBuild).get("/", (c) => c.body(null, 204));
 
 it("版の印がこのサーバと同じなら、通す", async () => {
