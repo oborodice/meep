@@ -89,7 +89,7 @@ const HEADINGS = `- security, GitHub
   Look at [CI].
 - security, Signing in`;
 const pathsOf = (viewpoint: string) =>
-  `.agents/skills/criteria/**/${viewpoint}.md and .agents/project/criteria/${viewpoint}.md, as far as they exist, with links that start from .agents/skills/criteria/`;
+  `<skills>/criteria/**/${viewpoint}.md and .agents/project/criteria/${viewpoint}.md, as far as they exist, with links that start from <skills>/criteria/`;
 const DOCS_ITEMS = `=== docs: ${pathsOf("docs")}
 
 === docs, Every change
@@ -338,7 +338,7 @@ describe("--viewpoint", () => {
     expect(printed).toBe(
       `Items of the criteria: 4
 
-=== security: .agents/skills/criteria/**/security.md and .agents/project/criteria/security.md, as far as they exist, with links that start from .agents/skills/criteria/
+=== security: <skills>/criteria/**/security.md and .agents/project/criteria/security.md, as far as they exist, with links that start from <skills>/criteria/
 What the words mean.
 
 === security, GitHub
