@@ -1,6 +1,9 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { catchUpWithBase, checkSections, main, openPullRequest, TEMPLATE } from "./publish.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import {
   check,
   CHECKS,
@@ -160,7 +163,7 @@ describe("openPullRequest", () => {
     const shell = fake([], { [create("main", "body.md")]: URL });
     expect(openPullRequest(shell, "main", NEW)).toBe(URL);
     expect(shell.ran.slice(-3)).toEqual([
-      "git push -q origin fix",
+      "git push -q --force-with-lease origin fix",
       create("main", "body.md"),
       label(42, "documentation"),
     ]);
@@ -222,12 +225,58 @@ describe("openPullRequest", () => {
   });
 
   it.each([
-    ["まだなく", "", "git push -q origin fix"],
-    ["開いていて", OPEN, "git push -q --force-with-lease origin fix"],
-  ])("PR が%s、push できなければ、PR に触らずに止める", (_, listed, push) => {
+    ["まだなく", ""],
+    ["開いていて", OPEN],
+  ])("PR が%s、push できなければ、PR に触らずに止める", (_, listed) => {
+    const push = "git push -q --force-with-lease origin fix";
     const shell = fake([push], { [LIST]: listed });
     expect(() => openPullRequest(shell, "main", NEW)).toThrow(push);
     expect(shell.ran.at(-1)).toBe(push);
+  });
+
+  // 上書きしてよいかは git が決めるので、その場かぎりのリポジトリで本物の git を動かす。GitHub には、開いた PR がない
+  describe("PR より先に push したブランチ", () => {
+    function pushedEarly() {
+      const top = mkdtempSync(join(tmpdir(), "publish-"));
+      onTestFinished(() => rmSync(top, { recursive: true, force: true }));
+      const git = (folder: string, ...args: string[]) =>
+        realShell.read("git", args, join(top, folder));
+      const commit = (folder: string, ...args: string[]) => {
+        const settings = ["user.name=a", "user.email=a@example.com", "commit.gpgsign=false"];
+        const options = settings.flatMap((setting) => ["-c", setting]);
+        git(folder, ...options, "commit", "-q", "--no-verify", "--allow-empty", ...args);
+      };
+      git("", "init", "-q", "--bare", "origin");
+      git("", "clone", "-q", "origin", "own");
+      git("own", "checkout", "-q", "-b", "fix");
+      commit("own", "-m", "Add a");
+      git("own", "push", "-q", "origin", "fix");
+      // 本物の git のほかは、どのコマンドも動かさない
+      const gh = fakeShell([], { [create("main", "body.md")]: URL });
+      const shell: Shell = {
+        ...gh,
+        read: (command, args) => (command === "git" ? git("own", ...args) : gh.read(command, args)),
+      };
+      const onOrigin = () => git("origin", "log", "--format=%s", "fix");
+      return { git, commit, shell, onOrigin };
+    }
+
+    it("書き換えた後でも、push して PR を作る", () => {
+      const { commit, shell, onOrigin } = pushedEarly();
+      commit("own", "--amend", "-m", "Add b");
+      expect(openPullRequest(shell, "main", NEW)).toBe(URL);
+      expect(onOrigin()).toBe("Add b");
+    });
+
+    it("この clone の知らないコミットが origin にあれば、上書きせずに止める", () => {
+      const { git, commit, shell, onOrigin } = pushedEarly();
+      git("", "clone", "-q", "-b", "fix", "origin", "other");
+      commit("other", "-m", "Add c");
+      git("other", "push", "-q", "origin", "fix");
+      commit("own", "--amend", "-m", "Add b");
+      expect(() => openPullRequest(shell, "main", NEW)).toThrow("stale info");
+      expect(onOrigin()).toBe("Add c\nAdd a");
+    });
   });
 });
 

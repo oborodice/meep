@@ -55,9 +55,9 @@ Start each planned pull request as a piece of work of its own that follows [work
 
 Tell each piece of work only what it can't find in the issue:
 
-- its part of the plan, and the branch when an earlier run left one: it is set up like that of a follow-up, without `--new`
+- its part of the plan, and the branch when an earlier run left one, which [step 2](../work-issue/SKILL.md#2-set-up-a-worktree) of work-issue goes on from
 - what else runs at the same time, and which files that touches
-- to push at each good point, not only at the end: what was never pushed can be lost. When a push is refused after a rebase, also one by a script, push once with `--force-with-lease`
+- to push at each good point, not only at the end: what was never pushed can be lost
 - to say so when the work turns out larger than planned, instead of stretching the pull request
 
 ## 4. Watch
