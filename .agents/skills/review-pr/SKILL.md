@@ -7,7 +7,7 @@ context: fork
 
 # Review a pull request
 
-You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is when work-issue sent you here because no other agent can do it ([Handing work on](../working-rules/SKILL.md#handing-work-on)).
+You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is when work-issue sent you here because no other agent can do it ([Handing work on](../working-rules/SKILL.md#handing-work-on)); the rule on what stays unread, below and in the brief, falls away then, since you know it already.
 
 Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), the issue it closes, and the reasons in a file of answers that your arguments name, which is for the script. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
@@ -24,7 +24,7 @@ Put every file that you write outside your worktree ([step 2](#2-go-through-what
 The script prints the `git diff` that shows the change, the functions, files and folders that the change made large, and then one of three things:
 
 - **Headings to answer**, when your arguments name no answers: read the whole diff, and answer each heading for what the change does, as the script says. Then run it again with `--answers <file>` added.
-- **What to read**: the items under the headings that the change concerns, and under those that hold for every change. Leave none of them out, and go on with step 2.
+- **What to read**: the items under the headings that the change concerns, and under those that hold for every change. Leave none of them out, and go on with step 2. In a later round there may be fewer items, since the answers are then for the fixes alone. Each item still holds for the whole diff.
 - **Briefs**, when these are too many items to read at a time (or `--briefs` asks for them): hand on each, as [Handing work on](../working-rules/SKILL.md#handing-work-on) says. Then put the reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you take the parts yourself, say so in the report, and go through steps 1 and 2 for each with the arguments in its brief, and only then through steps 3 and 4, once for all of them.
 
 When it stops with an error, answer with its message, unless you can remove the cause without changing anything in the checkout.
