@@ -12,7 +12,7 @@ You look for places where someone who does what a document says ends up somewher
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and [project/docs.md](../../criteria/project/docs.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and [project/criteria/docs.md](../../project/criteria/docs.md)
 - [Where rules go](../working-rules/where-rules-go.md): what W56 and W86 hold the criteria and `docs/` against
 
 ## Who reads
@@ -100,7 +100,7 @@ What has to hold stands in the criteria. Besides what the parts above say:
 - **Steps**: run them as [Running the steps](#running-the-steps) says.
 - **How it reads**: `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists (W93).
 - **Documents against each other**: for W42, go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each hard rule, and for each rule of `docs/` that a skill or the criteria touch.
-- **The audit skills**: for W85, find the commit that last changed the items: `git log -1 --format=%h -- '.agents/skills/criteria/*<viewpoint>.md' .agents/criteria/project/<viewpoint>.md`. One that only moved or reworded them, such as the move to `.agents/skills/criteria/`, doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files. Then take `git log --oneline <that commit>.. -- src sw shared worker public scripts .github`, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
+- **The audit skills**: for W85, find the commit that last changed the items: `git log -1 --format=%h -- '.agents/skills/criteria/*<viewpoint>.md' .agents/project/criteria/<viewpoint>.md`. One that only moved or reworded them, such as the move to `.agents/skills/criteria/`, doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files. Then take `git log --oneline <that commit>.. -- src sw shared worker public scripts .github`, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
 
 ## For a person
 

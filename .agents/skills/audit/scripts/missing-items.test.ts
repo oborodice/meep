@@ -59,7 +59,7 @@ it("「Items」の下に行のない項目を出し、1 で終わる。ほかの
 
 it("分けてある観点では、下のフォルダのファイルの項目も数える", () => {
   const readFile = (path: string) =>
-    path.endsWith(join("project", "security.md"))
+    path.endsWith(join("project", "criteria", "security.md"))
       ? "## Tokens\n\n- **M1**: ours\n- **M2**: ours"
       : files(REPORT)(path);
   expect(main(["security", "report.md"], readFile)).toBe(1);

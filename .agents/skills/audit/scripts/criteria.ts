@@ -1,22 +1,27 @@
-// 基準(スキル criteria と、プロジェクトの .agents/criteria/project/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
+// 基準(スキル criteria と、プロジェクトの .agents/project/criteria/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
 // 1つの項目が、同じ番号で、いくつかのファイルに分かれていることがある。読む人が一部だけを見ないように、ここで1つにする
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 import { type ReadFile, readIfThere } from "./code/code-files.ts";
 import { numbersOf } from "./item-numbers.ts";
 
 const CRITERIA = join(import.meta.dirname, "../../criteria");
-// 分けてある観点では、どのプロジェクトでも正しい決まりは、criteria/ のすぐ下。ここにあるのは、同じ道具を使うプロジェクトで正しいものと、
-// そのプロジェクトだけのもの。この順につなぐ。後のものはスキルと一緒に配られないので、criteria/ の外にあり、ないこともある。
+// プロジェクトだけの決まり。スキルと一緒に配られないので、criteria/ の外にあり、ないこともある。
 // 一番上からたどるのは、スキルが .agents/skills/ にも .claude/skills/ にも入るため
-const PART_FOLDERS = ["stack", "../../../.agents/criteria/project"];
+const PROJECT = "../../../.agents/project/criteria";
+// 分けてある観点では、どのプロジェクトでも正しい決まりは、criteria/ のすぐ下。ここにあるのは、同じ道具を使うプロジェクトで正しいものと、
+// そのプロジェクトだけのもの。この順につなぐ
+const PART_FOLDERS = ["stack", PROJECT];
 
-// 観点の名前の全部。どれも、criteria/ のすぐ下にファイルを1つ持つ。SKILL.md は観点ではない
-export const allViewpoints = (): string[] =>
-  readdirSync(CRITERIA)
+// 観点の名前の全部。criteria/ のすぐ下か、プロジェクトのフォルダにファイルを持つ。SKILL.md は観点ではない
+// own は、プロジェクトのフォルダ。ないプロジェクトもある
+export function allViewpoints(own = join(CRITERIA, PROJECT)): string[] {
+  const names = [CRITERIA, ...(existsSync(own) ? [own] : [])]
+    .flatMap((folder) => readdirSync(folder))
     .filter((name) => name.endsWith(".md") && name !== "SKILL.md")
-    .map((name) => name.replace(".md", ""))
-    .toSorted();
+    .map((name) => name.replace(".md", ""));
+  return [...new Set(names)].toSorted();
+}
 
 export interface Section {
   // 見出しと項目の間の文。項目の言葉の意味や、確かめ方が書いてある
@@ -71,11 +76,14 @@ export function readCriteria(viewpoint: string, readFile: ReadFile): Criteria {
   // 分けたファイルの道のり(stack/…)を渡して、一部だけを読まないように、名前だけを受け取る
   if (!/^[a-z]+$/.test(viewpoint)) throw new Error(`not the name of a viewpoint: ${viewpoint}`);
   const file = `${viewpoint}.md`;
-  const { opening, sections } = parseCriteria(readFile(join(CRITERIA, file)));
-  for (const folder of PART_FOLDERS) {
+  const parts = [".", ...PART_FOLDERS].flatMap((folder) => {
     const text = readIfThere(readFile, join(CRITERIA, folder, file));
-    if (text === undefined) continue;
-    const part = parseCriteria(linksFrom(folder, text));
+    return text === undefined ? [] : [parseCriteria(linksFrom(folder, text))];
+  });
+  // そのプロジェクトだけの観点は、criteria/ のすぐ下にない
+  if (parts.length === 0) throw new Error(`no criteria for this viewpoint: ${file}`);
+  const [{ opening, sections }, ...others] = parts;
+  for (const part of others) {
     opening.push(...part.opening);
     for (const [heading, section] of part.sections) {
       const whole = sections.get(heading);

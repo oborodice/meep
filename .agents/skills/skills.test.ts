@@ -63,20 +63,19 @@ const CLOUDFLARE = ["D1", "R2"];
 
 // 書く人もレビューも監査も読む、詳しい決まり。観点ごとに1つか、分けてあれば3つまでのファイル
 const general = new URL(".agents/skills/criteria/", root);
-// Meep だけのもの。スキルと一緒に配られないよう、その外の project/ にある(分けていない sync.md は、general にある)
-const own = new URL(".agents/criteria/", root);
+// Meep だけのもの。スキルと一緒に配られないよう、その外にある。sync のように、ここだけの観点もある
+const own = new URL(".agents/project/criteria/", root);
 const viewpoints = specialists.map((skill) => skill.replace("audit-", ""));
 
 const markdownIn = (folder: URL) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".md"))
     .map((path) => path.split(sep).join("/"));
+const generalFiles = markdownIn(general).filter((path) => path !== "SKILL.md");
 // 基準のファイル。project/ で始まるのは own のもの、ほかは general のもの
-const criteriaFiles = [
-  ...markdownIn(general).filter((path) => path !== "SKILL.md"),
-  ...markdownIn(own),
-];
-const urlOf = (path: string) => new URL(path, path.startsWith("project/") ? own : general);
+const criteriaFiles = [...generalFiles, ...markdownIn(own).map((path) => `project/${path}`)];
+const urlOf = (path: string) =>
+  path.startsWith("project/") ? new URL(path.replace("project/", ""), own) : new URL(path, general);
 const itemsIn = (path: string) =>
   readFileSync(urlOf(path), "utf8")
     .split("\n")
@@ -86,18 +85,19 @@ const filesOf = (viewpoint: string) =>
 
 // 観点の名前でないファイルの項目は、誰にも届かない(つながないフォルダにあるものは、下のテストが落とす)
 it("基準は、専門家ごとに1つずつあり、分けたファイルも、専門家の名前を持つ", () => {
-  const top = criteriaFiles.filter((path) => !path.includes("/"));
-  expect(top.toSorted()).toEqual(viewpoints.map((name) => `${name}.md`));
   // 書く人とレビューする人に出す見出しは、ここに並ぶ観点のもの
   expect(allViewpoints()).toEqual(viewpoints);
   const known = viewpoints.flatMap(filesOf);
   expect(criteriaFiles.filter((path) => !known.includes(path))).toEqual([]);
 });
 
-// 逆に置いたファイルは、つながれず、誰にも届かない
-it("project/ は .agents/criteria/ だけに、ほかの基準はスキルだけにある", () => {
-  expect(markdownIn(general).filter((path) => path.startsWith("project/"))).toEqual([]);
-  expect(markdownIn(own).filter((path) => !path.startsWith("project/"))).toEqual([]);
+// ほかのフォルダに置いたファイルは、つながれず、誰にも届かない
+it("基準は、スキルのすぐ下と stack/、.agents/project/criteria/ のすぐ下だけにある", () => {
+  const wrong = [
+    ...generalFiles.filter((path) => !/^(?:stack\/)?[a-z]+\.md$/.test(path)),
+    ...markdownIn(own).filter((path) => !/^[a-z]+\.md$/.test(path)),
+  ];
+  expect(wrong).toEqual([]);
 });
 
 // 書く人とレビューは、同じスクリプトが並べる見出しから選ぶ
@@ -111,7 +111,9 @@ it.each([
 it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpoint) => {
   for (const path of filesOf(viewpoint)) {
     expect(read(`audit-${viewpoint}`)).toContain(
-      path.startsWith("project/") ? `](../../criteria/${path})` : `](../criteria/${path})`,
+      path.startsWith("project/")
+        ? `](../../project/criteria/${viewpoint}.md)`
+        : `](../criteria/${path})`,
     );
   }
   // 分けてあれば、1つのファイルを開いても、一部しか見えない
@@ -160,12 +162,16 @@ it("基準の文は、どれも、題のすぐ下か、項目のある見出し�
   expect(misplaced).toEqual([]);
 });
 
-// つないだものでは、名前のない部分が、何についての決まりか分からず、読み違えられる
+// つないだものでは、名前のない部分が、何についての決まりか分からず、読み違えられる。ほかの部分のない、ここだけの観点には要らない
 it.each([
   ["stack", "道具", /^- \*\*[^*]+\*\* \((?![^()]*\bMeep\b)[^()]+\): /],
   ["project", "Meep", /^- \*\*[^*]+\*\* \(Meep\): /],
 ])("基準の %s/ の項目は、どれも、番号の後の括弧に、%s の名前がある", (folder, _, named) => {
-  const items = criteriaFiles.filter((path) => path.startsWith(`${folder}/`)).flatMap(itemsIn);
+  const items = criteriaFiles
+    .filter(
+      (path) => path.startsWith(`${folder}/`) && generalFiles.includes(path.replace(/^.*\//, "")),
+    )
+    .flatMap(itemsIn);
   expect(items).not.toEqual([]);
   expect(items.filter((item) => !named.test(item))).toEqual([]);
 });

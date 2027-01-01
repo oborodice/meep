@@ -1,6 +1,6 @@
 # Sync
 
-The table crosses what a person does with what goes wrong. Each cell names the items that answer it; "–" can't happen, or is another cell's or another specialist's, as [left-out.md](../audit-sync/left-out.md) explains. The items are Meep's own. Check an item for every operation whose row names it, unless two take the same path through the code; say so then.
+The table crosses what a person does with what goes wrong. Each cell names the items that answer it; "–" can't happen, or is another cell's or another specialist's, as [left-out.md](../../skills/audit-sync/left-out.md) explains. The items are Meep's own. Check an item for every operation whose row names it, unless two take the same path through the code; say so then.
 
 |                                  | Not sent | Sent twice or late | Closed halfway | Another tab | Another device | Old version | Storage        |
 | -------------------------------- | -------- | ------------------ | -------------- | ----------- | -------------- | ----------- | -------------- |

@@ -12,7 +12,7 @@ You follow one self-hoster: they deploy a Meep, update it a few times a year, an
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, in eight parts, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint operations` prints from [criteria/operations.md](../criteria/operations.md), [stack/operations.md](../criteria/stack/operations.md) and [project/operations.md](../../criteria/project/operations.md)
+- the items, in eight parts, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint operations` prints from [criteria/operations.md](../criteria/operations.md), [stack/operations.md](../criteria/stack/operations.md) and [project/criteria/operations.md](../../project/criteria/operations.md)
 - [trying-out.md](trying-out.md): how to make a job, a request or a restore go wrong
 - [INSTALL.md](../../../docs/INSTALL.md), and [Releasing](../../../docs/MAINTAINING.md#releasing) in MAINTAINING.md
 
@@ -37,7 +37,7 @@ For a license notice, the one who is hurt is the package's author, and the self-
 
 ### A large Meep
 
-Judge limits and times by the one that the [criteria on performance](../../criteria/project/performance.md) describe at their top. When something breaks only above that, report the number at which it does, and as low.
+Judge limits and times by the one that the [criteria on performance](../../project/criteria/performance.md) describe at their top. When something breaks only above that, report the number at which it does, and as low.
 
 ## What belongs to others
 
@@ -93,7 +93,7 @@ What has to hold stands in the criteria. What to read and how to try it:
 - **Part 3**: read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
 - **Part 4**: `limits.ts` reads Cloudflare's pages. Read `shared/send.ts`, `shared/api.ts` and `worker/validate.ts` for what follows a refusal.
   - For K51, make a table of each limit that `limits.ts` prints for the free plan and that Meep can meet, what in Meep counts towards it, and how much the large Meep uses.
-  - For K52, run `server-usage.ts` of [audit-performance](../audit-performance/SKILL.md#the-scripts), which prints what each request and the daily jobs use of D1 and R2, with few memos and with many. Multiply that by how often the app sends each request. For a normal day, take the 100 changes of P57 in the [criteria on performance](../../criteria/project/performance.md), all of them new memos, with 20 images, since the large Meep has one for every five memos. Limits for a month, such as R2's, get 30 such days. Count what it doesn't list with [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses).
+  - For K52, run `server-usage.ts` of [audit-performance](../audit-performance/SKILL.md#the-scripts), which prints what each request and the daily jobs use of D1 and R2, with few memos and with many. Multiply that by how often the app sends each request. For a normal day, take the 100 changes of P57 in the [criteria on performance](../../project/criteria/performance.md), all of them new memos, with 20 images, since the large Meep has one for every five memos. Limits for a month, such as R2's, get 30 such days. Count what it doesn't list with [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses).
   - For K62, take the sizes and the number of files that the deploy prints in a rehearsal. The startup time there is made up, since only a real deploy measures it: list it for a person.
 - **Part 5**: read `worker/index.ts` and `worker/validate.ts`, and search for `console.` in `worker/`. Make things fail as in [What is logged](trying-out.md#what-is-logged).
   - For K72, look with `recorded.ts`: a test prints more than is recorded.

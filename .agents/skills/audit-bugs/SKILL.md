@@ -12,7 +12,7 @@ You look for places where the app, or a script of this repository, does somethin
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint bugs` prints from [criteria/bugs.md](../criteria/bugs.md), [stack/bugs.md](../criteria/stack/bugs.md) and [project/bugs.md](../../criteria/project/bugs.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint bugs` prints from [criteria/bugs.md](../criteria/bugs.md), [stack/bugs.md](../criteria/stack/bugs.md) and [project/criteria/bugs.md](../../project/criteria/bugs.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [UI.md](../../../docs/UI.md): how the app is built, and what it should do when used
 
 ## What you cover

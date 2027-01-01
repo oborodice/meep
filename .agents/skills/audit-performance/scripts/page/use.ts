@@ -17,7 +17,7 @@ Opening a screen the first time, measured once, and again are separate lines.
 It deletes this checkout's local data (.cloudflare/state) first. Takes two to five minutes.`;
 
 const RUNS = 3;
-// 「カードが多い」とみなす枚数(.agents/criteria/project/performance.md)。少ない方のメモ(FEW)も、この数だけある
+// 「カードが多い」とみなす枚数(.agents/project/criteria/performance.md)。少ない方のメモ(FEW)も、この数だけある
 const MANY_CARDS = 200;
 // 向きを変えたスマホの画面
 const TALL = { width: 390, height: 844 };

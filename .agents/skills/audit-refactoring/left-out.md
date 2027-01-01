@@ -1,6 +1,6 @@
 # What was left out
 
-What the references of the criteria ([general](../criteria/refactoring.md), [stack](../criteria/stack/refactoring.md) and [project](../../criteria/project/refactoring.md)) hold that isn't in them, and why.
+What the references of the criteria ([general](../criteria/refactoring.md), [stack](../criteria/stack/refactoring.md) and [project](../../project/criteria/refactoring.md)) hold that isn't in them, and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for CODE.md. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
 
