@@ -1,4 +1,4 @@
-// tour.ts で巡る状態: 監査のたびに、同じ手順で行けるもの。それ以外の行き方は ../SKILL.md
+// tour.ts で巡る状態: 監査のたびに、同じ手順で行けるもの。それ以外の行き方は .agents/project/audit-accessibility/states.md
 import type { BrowserContext, Locator, Page } from "playwright";
 import * as app from "../../audit/scripts/app/app.ts";
 import * as failures from "../../audit/scripts/app/failures.ts";

@@ -125,12 +125,16 @@ it("スキルにある基準は、Meep の名前も、ここに残るものへ�
 // 文から Meep のものを外し終えたスキル
 describe.each([
   "audit",
+  "audit-accessibility",
   "audit-architecture",
   "audit-bugs",
   "audit-docs",
+  "audit-operations",
+  "audit-performance",
   "audit-refactoring",
   "audit-security",
   "audit-tests",
+  "audit-usability",
   "merge-pr",
   "review-pr",
   "smoke-test",
@@ -179,6 +183,11 @@ it("ここだけの決まりのファイルは、同じ名前のスキルかそ�
   const unread = files.filter((file) => {
     const page = file.includes("/") ? file : file.replace(".md", "/SKILL.md");
     const url = new URL(`.agents/skills/${page}`, root);
+    // まるごとここだけのページは、スキルの側にない。スキルが読ませる、ここだけの決まりのファイルがリンクする
+    if (file.includes("/") && !existsSync(url)) {
+      const linking = new URL(`.agents/project/${dirname(file)}.md`, root);
+      return !readFileSync(linking, "utf8").includes(`](${file})`);
+    }
     // 題と、その下の初めの段落
     const start = existsSync(url)
       ? readFileSync(url, "utf8").split(/^# /m)[1]?.split("\n\n")[1]
