@@ -22,7 +22,7 @@ When a person started the specialist directly, audit the checkout you are in and
 
 ## Going through the criteria
 
-- Look at every item, also when the first ones find a lot. An audit ends when the list is done, not when nothing more turns up.
+- Look at every item, also when the first ones find a lot. Nobody who writes or reviews a change reads those that begin with `[audit: …]`, for the reason given there. An audit ends when the list is done, not when nothing more turns up.
 - Read the code that decides the item, not only the comment that says it is handled: comments say what was meant.
 - An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.
 - When the app has gained something new, read the skill's `left-out.md`: a reason there may no longer hold, and that is worth a line under "The skill".

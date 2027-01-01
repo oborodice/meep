@@ -49,18 +49,18 @@ Each item names what is right. The numbers are these criteria's own. The owner i
 
 How much a query reads and how to make it cheaper belongs to `audit-performance`; these items ask whether the owner runs into a limit, and what happens then.
 
-- **K51**: Every limit of the plan that the app can meet has a place in the code or a reason.
-- **K52**: A normal day on the large data stays within the plan's daily limits.
-- **K53**: An unusual day stays within them too, or the owner is told what to expect: a new device signing in, every device after a cleared browser, a thousand entries deleted, a hundred images added.
+- **K51**: [audit: needs the plan's limits and a day's use] Every limit of the plan that the app can meet has a place in the code or a reason.
+- **K52**: [audit: needs the plan's limits and a day's use] A normal day on the large data stays within the plan's daily limits.
+- **K53**: [audit: needs the plan's limits and a day's use] An unusual day stays within them too, or the owner is told what to expect: a new device signing in, every device after a cleared browser, a thousand entries deleted, a hundred images added.
 - **K54**: The longest request that the app can send (the longest entry, the most images, the most groups) stays within the database's sizes for a row, a statement and its parameters, and within the request size.
-- **K55**: Storage: what the database and the file storage hold for each entry and image, rows that are kept after deleting included, and after how many years of such use a limit comes.
+- **K55**: [audit: needs the plan's limits and a day's use] Storage: what the database and the file storage hold for each entry and image, rows that are kept after deleting included, and after how many years of such use a limit comes.
 - **K56**: The database full: what a write answers, that the device keeps the change and says so, and that deleting makes room again. Deleting must not need a write that is refused too.
 - **K57**: The day's requests used up: the platform answers in the server's place, with its own page or status. The app takes no such answer for a success, a sign-out or a refusal that drops a change.
 - **K58**: The daily limit of the database or the file storage reached: the same for the errors that they then throw, for reads, writes, images and signing in.
 - **K59**: After a limit is lifted, everything that waited is sent without the owner doing something, and the waiting devices don't use up the new day at once by retrying.
 - **K60**: What the app tells the owner in K56 to K58 is true, and the owner has a way to learn which limit it was.
-- **K61**: What an account shares between everything on it: a second copy of the app or another project on the account fits, or the documentation says what is shared.
-- **K63**: Everything that the app uses is part of the plan today, and nothing it uses has a date for its end on the platform's pages.
+- **K61**: [audit: needs the plan's limits and a day's use] What an account shares between everything on it: a second copy of the app or another project on the account fits, or the documentation says what is shared.
+- **K63**: [audit: needs the platform's pages of today] Everything that the app uses is part of the plan today, and nothing it uses has a date for its end on the platform's pages.
 
 ## Part 5: what the logs show
 
@@ -81,12 +81,12 @@ What the logs must not hold, and whether an attack shows in them, belongs to `au
 
 In each case, what comes back does so by steps that the owner finds in the documentation, and what is lost for good is named there.
 
-- **K91**: The database set back to an earlier time, with devices that have synced since: entries written, changed and deleted after that time, on the server and on each device, right after the next sync.
+- **K91**: [audit: needs a database set back and several devices] The database set back to an earlier time, with devices that have synced since: entries written, changed and deleted after that time, on the server and on each device, right after the next sync.
 - **K92**: The same devices a day of use later, and two that were closed during the restore, one last open before the point it went back to and one after: every new change on one reaches the others, or the steps for the owner see to it.
 - **K93**: Images after setting the database back: entries that come back, such as those that a wrong `DELETE` had removed, name images that a daily job may have deleted since. Compare how far back the database can be set on the plan with how long an image without an entry is kept.
 - **K94**: Images that the restored database doesn't know: they aren't deleted while a device could still bring their entry back.
 - **K95**: The database deleted or made anew: the steps in the documentation, followed to the letter on every device, end with devices that sync, and lose nothing that they don't name.
-- **K96**: The file storage lost or emptied: which images come back from devices by themselves, and what the others show.
+- **K96**: [audit: needs the storage emptied and several devices] The file storage lost or emptied: which images come back from devices by themselves, and what the others show.
 - **K97**: The server deleted while the database and the file storage remain: a deploy finds them again, with all data, and the daily trigger too.
 - **K98**: The clone lost, with the owner's files in it: the owner can set up a new one for the same app. What must be known (the app's name on the account, the release that is deployed) can be looked up on the account, and new secrets keep the devices signed in or the owner is told.
 - **K99**: The app's name on the account changed by mistake and deployed: the old data is untouched, and setting the name back brings it back.
@@ -96,12 +96,14 @@ In each case, what comes back does so by steps that the owner finds in the docum
 
 ## Part 7: releases
 
+One asks of every change to the app that it can be released as it is.
+
 - **K111**: For each release, the tag and every file that names the version agree, the tag is on `main`, and there is a published release for it.
 - **K112**: The documentation at each tag, and on `main` today, checks out a release that exists. On `main` it is the latest one.
 - **K113**: The steps of a release in their order, stopped after each one: no moment leaves owners with a release that they are sent to but can't install, or a published one that doesn't work.
-- **K114**: The notes of each release say what an owner has to do or know beyond the command. A change that is found in part 2 to need a step is there.
+- **K114**: [audit: needs every release; Releasing asks it too] The notes of each release say what an owner has to do or know beyond the command. A change that is found in part 2 to need a step is there.
 - **K115**: The version number tells what kind of release it is, by the rule that the project states.
-- **K116**: What a release was tested with is what an owner installs: the lockfile and the tools at the tag still install today.
+- **K116**: [audit: needs every release; Releasing asks it too] What a release was tested with is what an owner installs: the lockfile and the tools at the tag still install today.
 - **K117**: The documentation names a way to learn that there is a new release, or that the one an owner runs has a serious fault. When a release is taken back, an owner who already has it learns that too.
 - **K118**: What is on `main` and not released yet can be released: nothing half done, and nothing that only works together with a change still to come.
 

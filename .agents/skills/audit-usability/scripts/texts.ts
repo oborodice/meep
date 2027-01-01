@@ -9,13 +9,15 @@ import {
   readSource,
   type CodeFile,
 } from "../../audit/scripts/code/code-files.ts";
-import { JAPANESE } from "../../audit/scripts/japanese.ts";
 import { printList } from "../../audit/scripts/print-list.ts";
 import { text, treeOf, visit, writtenParts, type Node } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-usability/scripts/texts.ts <path>...
 Prints every Japanese text in the code at the paths (src, shared and sw are the app), file by
 file: what it shows, and what it hands to screen readers. {…} stands for a value put into the text.`;
+
+// 日本語の文字。コードの中では、画面に出る文言か、コメントにある
+const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
 
 function textOf(node: Node): string | undefined {
   if (node.type === "Literal") return text(node, "value");

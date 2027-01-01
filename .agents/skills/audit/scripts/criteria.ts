@@ -1,5 +1,6 @@
 // 基準(.agents/criteria/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
 // 1つの項目が、同じ番号で、いくつかのファイルに分かれていることがある。読む人が一部だけを見ないように、ここで1つにする
+import { readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 import { type ReadFile, readIfThere } from "./code/code-files.ts";
 import { numbersOf } from "./item-numbers.ts";
@@ -8,6 +9,13 @@ const CRITERIA = join(import.meta.dirname, "../../../criteria");
 // 分けてある観点では、どのプロジェクトでも正しい決まりは、criteria/ のすぐ下。ここにあるのは、同じ道具を使うプロジェクトで正しいものと、
 // Meep だけのもの。この順につなぐ
 const PART_FOLDERS = ["stack", "project"];
+
+// 観点の名前の全部。どれも、criteria/ のすぐ下にファイルを1つ持つ
+export const allViewpoints = (): string[] =>
+  readdirSync(CRITERIA)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => name.replace(".md", ""))
+    .toSorted();
 
 export interface Section {
   // 見出しと項目の間の文。項目の言葉の意味や、確かめ方が書いてある

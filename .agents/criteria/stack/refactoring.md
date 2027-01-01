@@ -2,7 +2,7 @@
 
 ## Size
 
-- **C4** (Svelte): A component's markup holds one part of the screen. A part with state, effects and handlers that the rest of the component never uses is a component of its own, unless C80 puts one so small back.
+- **C4** (Svelte): [audit: the list Code] A component's markup holds one part of the screen. A part with state, effects and handlers that the rest of the component never uses is a component of its own, unless C80 puts one so small back.
 
 ## Conditions and failures
 
@@ -11,7 +11,7 @@
 
 ## Repetition
 
-- **C27** (Svelte): C25 holds for markup too: elements that differ only in values come from an `{#each}` or a snippet, and a list of classes that several elements share has one place.
+- **C27** (Svelte): [audit: the list Code] C25 holds for markup too: elements that differ only in values come from an `{#each}` or a snippet, and a list of classes that several elements share has one place.
 - **C28** (browsers): The platform is only what all the browsers that the build supports can do.
 
 ## Comments
@@ -26,16 +26,16 @@
 
 ## Types
 
-- **C47** (TypeScript): Each asserted type is needed, and a comment says why the assertion holds. `any` is nowhere.
-- **C49** (TypeScript): The type of each parameter, field and prop fits what it is given: no `string` or `number` that takes only certain values, and no optional one that is never missing.
+- **C47** (TypeScript): [audit: the list Code] Each asserted type is needed, and a comment says why the assertion holds. `any` is nowhere.
+- **C49** (TypeScript): [audit: the list Code] The type of each parameter, field and prop fits what it is given: no `string` or `number` that takes only certain values, and no optional one that is never missing.
 - **C50** (TypeScript): Fields that only come together, or that exclude each other, are a union of shapes, not several optional fields.
-- **C51** (TypeScript): A shape or union that is written out twice in a file has a name, or is taken from its source (`Pick`, `typeof`, `satisfies`, a schema).
+- **C51** (TypeScript): [audit: the list Code] A shape or union that is written out twice in a file has a name, or is taken from its source (`Pick`, `typeof`, `satisfies`, a schema).
 - **C53** (TypeScript): `null` and `undefined` mean different things in a file, or only one of them is used.
 - **C54** (Zod, Drizzle): A schema and the type it stands for can't drift apart: a field added to a Zod schema or a Drizzle table stops the type check wherever the type lacks it.
 
 ## Offered, and dead
 
-- **C61** (CSS, Tailwind): Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it. The reverse holds too: every class in the markup has an effect.
+- **C61** (CSS, Tailwind): [audit: the list Code] Every class, variable and rule that `src/app.css` defines has an effect: something in `src/` uses it, and no later rule always wins over it. The reverse holds too: every class in the markup has an effect.
 
 ## Components
 

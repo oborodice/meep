@@ -1,6 +1,6 @@
-// 変更の差分から、レビューで見るものを出す。大きな変更なら、分けて頼む相手ごとの頼み方を出す。
-// 変更を書く前には、変えるつもりのファイルから、書く人が読む項目を出す。監査には、1つの観点の項目を全部出す
-import { join } from "node:path";
+// 変更を書く人とレビューする人に、基準の見出しを並べ、関わると答えた見出しの項目を出す。
+// レビューでは、比べるコミットと、当てる一覧も出し、読む項目が多ければ、分けた組ごとの頼み方を出す。監査には、1つの観点の項目を全部出す
+import { join, resolve } from "node:path";
 import { type Parsed, readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
@@ -10,27 +10,26 @@ import {
   readSource,
 } from "../../audit/scripts/code/code-files.ts";
 import { readCriteria } from "../../audit/scripts/criteria.ts";
-import { firstFew } from "../../audit/scripts/print-list.ts";
 import {
   changedCode,
-  changedFiles,
+  changedPaths,
   type Commits,
   DECISIONS_FILE,
-  diffSize,
-  expectedFiles,
   foldersAround,
   fromBranch,
   fromPullRequest,
   readDecisions,
 } from "./change.ts";
 import {
+  chosenBy,
   countItems,
   type Group,
-  groupsFor,
+  groupsForChanges,
+  groupsOf,
   listsFor,
   type Part,
-  partsCovering,
   partsFor,
+  titleOf,
 } from "./choose.ts";
 import {
   largeFiles,
@@ -42,28 +41,24 @@ import {
 
 const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr> [options]
        node .claude/skills/review-pr/scripts/what-to-read.ts --base <branch> [options]
-       node .claude/skills/review-pr/scripts/what-to-read.ts --files <path>...
+       node .claude/skills/review-pr/scripts/what-to-read.ts --headings
+       node .claude/skills/review-pr/scripts/what-to-read.ts --answers <file>
        node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint <name>
-Prints the commits to compare, the functions, files and folders that the change made large, the
-lists of docs/REVIEWING.md to apply, and the items of .agents/criteria/ that fit the changed
-files. For a large change it prints a brief for each of the agents that share the review instead of
-the lists and the items.
-  --files          before a change is written: only the items that fit the files it will change or
-                   add, tests included, each by its path from the repository's root
-  --viewpoint <name>
-                   for an audit: every item of one viewpoint, such as refactoring
+For a review, prints the commits to compare, the functions, files and folders that the change made
+large, and the headings of the criteria to answer. Then, with the answers, the lists to apply and the
+items under each heading that the change concerns, or, when they are too many to read at a time, a
+brief for each part of the review.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
-  --part <name>    only what the agent with this part reads
-  --briefs         a brief also when one agent is enough
-  --since <hash>   briefs only for the parts with something new to read since the review that ended
-                   at this commit
+  --headings       before a change is written: only the headings to answer
+  --answers <file> the answers, written as the list of headings says; without <pr> or --base, prints
+                   only the items
+  --part <name>    with the answers: only what this part of the review reads
+  --briefs         with the answers: a brief also when one part is enough
   --decisions      instead of all that, why the change is as it is: the pull request's description or,
-                   for a branch, the file that \`git rev-parse --git-path ${DECISIONS_FILE}\` names`;
-// コミットの名前。ほかのものは、git のオプションにもなる
-const HASH = /^[0-9a-f]{7,40}$/;
+                   for a branch, the file that \`git rev-parse --git-path ${DECISIONS_FILE}\` names
+  --viewpoint <name>
+                   for an audit: every item of one viewpoint, such as refactoring`;
 const SKILLS = join(import.meta.dirname, "../..");
-// 全部のファイルが当たる見出しもあるため、並べるのは初めのいくつかだけ
-export const MAX_SHOWN_FILES = 3;
 
 // PR のファイルの名前に入れた改行で、このスクリプトの出力に見える行を作らせない
 const onOneLine = (text: string): string => (/\p{Cc}/u.test(text) ? JSON.stringify(text) : text);
@@ -98,135 +93,132 @@ function largeCode(shell: Shell, commits: Commits): string[] {
   ];
 }
 
-const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
-  `Items of the criteria: ${countItems(groups)}`,
-  ...groups.flatMap(({ viewpoint, heading, because, section }, i) => [
-    ...(viewpoint === groups[i - 1]?.viewpoint
-      ? []
-      : [
-          "",
-          `=== ${viewpoint}: .agents/criteria/**/${viewpoint}.md, with links that start from .agents/criteria/`,
-          ...readCriteria(viewpoint, readFile).opening,
-        ]),
-    "",
-    `=== ${viewpoint}, "${heading}"${because.length === 0 ? "" : `, for ${firstFew(because.map(onOneLine), MAX_SHOWN_FILES)}`}`,
-    ...section.intro,
-    ...section.items,
+// リンクの行き先は、見出しを選ぶ役に立たない
+const withoutTargets = (line: string): string => line.replace(/\]\([^)]*\)/g, "]");
+
+const headingsOf = (groups: Group[]): string[] => [
+  `Headings of the criteria: ${groups.length}. For each, answer: could this change break a rule under it, also by something forgotten? What only an audit reads is left out.`,
+  'Write each answer on a line of its own in a file: "<heading>: yes" or "<heading>: no, <why not>", with the heading as it stands after "- ". Then run the script again with --answers <file>.',
+  ...groups.flatMap((group) => [
+    `- ${titleOf(group)}`,
+    ...group.section.intro.map((line) => `  ${withoutTargets(line)}`),
   ]),
 ];
 
-// 1つの観点の全部。監査は、変わったファイルで選ばない
-const everyGroup = (viewpoint: string, readFile: ReadFile): Group[] =>
-  [...readCriteria(viewpoint, readFile).sections].map(([heading, section]) => ({
-    viewpoint,
-    heading,
-    because: [],
-    section,
-  }));
-
-function itemsBeforeWriting(paths: string[], readFile: ReadFile): string[] {
-  const expected = expectedFiles(readFile, paths);
-  const added = expected.filter(({ lines }) => !lines).map(({ path }) => onOneLine(path));
-  // 書き間違えた道のりも、足すファイルに見える
-  const notThere =
-    added.length > 0 ? [`Not there yet, so any line could come: ${added.join(", ")}`] : [];
-  return [...notThere, ...itemsOf(groupsFor(expected, readFile), readFile)];
-}
-
-const contentsOf = ({ lists, groups }: Part, readFile: ReadFile): string[] => [
-  `Lists of docs/REVIEWING.md: ${lists.join(", ") || "none"}`,
-  ...itemsOf(groups, readFile),
+const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
+  `Items of the criteria: ${countItems(groups)}`,
+  ...groups.flatMap((group, i) => [
+    ...(group.viewpoint === groups[i - 1]?.viewpoint
+      ? []
+      : [
+          "",
+          `=== ${group.viewpoint}: .agents/criteria/**/${group.viewpoint}.md, with links that start from .agents/criteria/`,
+          ...readCriteria(group.viewpoint, readFile).opening,
+        ]),
+    "",
+    `=== ${titleOf(group)}`,
+    ...group.section.intro,
+    ...group.section.items,
+  ]),
 ];
 
-// target は、どの変更かを決める引数。頼む相手が、同じ変更を読む。その間に PR に push されると、相手ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
-const briefsOf = (parts: Part[], target: string, folder: string, diff: string): string[] => [
-  parts.length === 0
-    ? "Agents to start: 0. Nothing that a part reads has changed since that commit."
-    : `Agents to start: ${parts.length}, at the same time, each with one of these briefs as it stands:`,
+// args は、どの変更を、どの答えで見るかを決める引数。分けた組のどれも、同じ変更を読む。その間に PR に push されると、
+// 組ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
+const briefsOf = (parts: Part[], args: string, folder: string, diff: string): string[] => [
+  `Parts of the review: ${parts.length}. Each goes through the whole change on its own, with its brief as it stands:`,
   ...parts.flatMap(({ name, lists, groups }) => [
     "",
     `=== ${name}: ${[...lists, ...(groups.length > 0 ? [`${countItems(groups)} items of the criteria`] : [])].join(", ")}`,
-    `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${target} --part ${name}`,
+    `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${args} --part ${name}`,
     `The change is \`${diff}\`: when the script prints another, say so and stop.`,
   ]),
 ];
 
-function partNamed(parts: Part[], name: string | undefined): Part | undefined {
-  const part = parts.length === 1 ? parts[0] : parts.find((each) => each.name === name);
-  if (name === undefined || part?.name === name) return part;
+function partNamed(parts: Part[], name: string): Part {
+  const part = parts.find((each) => each.name === name);
+  if (part) return part;
   throw new Error(`no part "${name}" here, only: ${parts.map((each) => each.name).join(", ")}`);
-}
-
-function dividedReview(shell: Shell, readFile: ReadFile, commits: Commits): Part[] {
-  const files = changedFiles(shell, commits);
-  if (files.length === 0) throw new Error(`nothing changed in git diff ${commits.join(" ")}`);
-  const groups = groupsFor(files, readFile);
-  return partsFor(listsFor(files), groups, diffSize(shell, commits));
-}
-
-// news は、前のレビューの最後のコミットと、今の最後のコミット
-function partsWithNews(shell: Shell, readFile: ReadFile, parts: Part[], news: Commits): Part[] {
-  const files = changedFiles(shell, news);
-  if (files.length === 0) return [];
-  return partsCovering(parts, listsFor(files), groupsFor(files, readFile));
 }
 
 const text = { type: "string" } as const;
 const flag = { type: "boolean" } as const;
 const OPTIONS = {
   base: text,
+  headings: flag,
+  answers: text,
   part: text,
   briefs: flag,
-  since: text,
   decisions: flag,
-  files: flag,
   viewpoint: text,
 };
+type Args = Parsed<typeof OPTIONS>;
 
-function fitTogether({ values, positionals }: Parsed<typeof OPTIONS>): boolean {
-  const { base, part, briefs, since, files, viewpoint } = values;
-  const alone = Object.keys(values).length === 1;
-  if (viewpoint !== undefined) return alone && positionals.length === 0;
-  if (files) return alone && positionals.length > 0;
-  if (since !== undefined && !HASH.test(since)) return false;
-  if (part !== undefined && (briefs || since !== undefined)) return false;
+function fitTogether({ values, positionals }: Args): boolean {
+  const { base, answers, part, briefs } = values;
+  const isReview = base !== undefined || positionals.length > 0;
+  if (!isReview) {
+    const alone = Object.keys(values).length === 1;
+    return alone && (values.headings || answers !== undefined || values.viewpoint !== undefined);
+  }
+  if (values.headings || values.viewpoint !== undefined) return false;
+  if (answers === undefined && (briefs || part !== undefined)) return false;
+  if (briefs && part !== undefined) return false;
   if (base !== undefined) return positionals.length === 0;
   return positionals.length === 1 && /^\d+$/.test(positionals[0]);
+}
+
+function review(
+  { values, positionals }: Args,
+  shell: Shell,
+  readFile: ReadFile,
+  folder: string,
+): string[] {
+  const { base, answers, part: name, briefs } = values;
+  const { commits, origin } =
+    base === undefined ? fromPullRequest(shell, positionals[0]) : fromBranch(shell, base);
+  const diff = `git diff ${commits.join(" ")}`;
+  const paths = changedPaths(shell, commits);
+  if (paths.length === 0) throw new Error(`nothing changed in ${diff}`);
+  const lists = listsFor(paths);
+  const opening = (seen: Part["lists"]): string[] => [
+    origin,
+    `Diff: ${diff}`,
+    ...(seen.includes("Code") ? largeCode(shell, commits) : []),
+  ];
+
+  const groups = groupsForChanges(readFile);
+  if (answers === undefined) return [...opening(lists), ...headingsOf(groups)];
+  const parts = partsFor(lists, chosenBy(readFile(answers), groups));
+  if (name === undefined && (briefs || parts.length > 1)) {
+    const target = positionals[0] ?? `--base ${base}`;
+    const args = `${target} --answers "${resolve(folder, answers)}"`;
+    return [...opening(lists), ...briefsOf(parts, args, folder, diff)];
+  }
+  const part = name === undefined ? parts[0] : partNamed(parts, name);
+  return [
+    ...opening(part.lists),
+    `Lists to apply: ${part.lists.join(", ") || "none"}`,
+    ...itemsOf(part.groups, readFile),
+  ];
+}
+
+function whatToRead(args: Args, shell: Shell, readFile: ReadFile, folder: string): string[] {
+  const { values, positionals } = args;
+  const { base, headings, answers, viewpoint } = values;
+  if (viewpoint !== undefined) return itemsOf(groupsOf(viewpoint, readFile), readFile);
+  if (headings) return headingsOf(groupsForChanges(readFile));
+  if (values.decisions) return [readDecisions(shell, readFile, positionals[0])];
+  if (answers !== undefined && base === undefined && positionals.length === 0) {
+    return itemsOf(chosenBy(readFile(answers), groupsForChanges(readFile)), readFile);
+  }
+  return review(args, shell, readFile, folder);
 }
 
 export function main(args: string[], shell: Shell, readFile: ReadFile, folder: string): number {
   const parsed = readArgs(OPTIONS, fitTogether, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
-  const { base, part, briefs, since, decisions, files, viewpoint } = parsed.values;
-  const [pr] = parsed.positionals as [string?];
   try {
-    if (viewpoint !== undefined) {
-      console.log(itemsOf(everyGroup(viewpoint, readFile), readFile).join("\n"));
-      return 0;
-    }
-    if (files) {
-      console.log(itemsBeforeWriting(parsed.positionals, readFile).join("\n"));
-      return 0;
-    }
-    if (decisions) {
-      console.log(readDecisions(shell, readFile, pr));
-      return 0;
-    }
-    const { commits, origin } =
-      base === undefined ? fromPullRequest(shell, parsed.positionals[0]) : fromBranch(shell, base);
-    const diff = `git diff ${commits.join(" ")}`;
-    const all = dividedReview(shell, readFile, commits);
-    const mine = briefs || since !== undefined ? undefined : partNamed(all, part);
-    const news =
-      since === undefined ? all : partsWithNews(shell, readFile, all, [since, commits[1]]);
-    const parts = mine ? [mine] : news;
-
-    const seesCode = parts.some(({ lists }) => lists.includes("Code"));
-    const large = seesCode ? largeCode(shell, commits) : [];
-    const contents = mine
-      ? contentsOf(mine, readFile)
-      : briefsOf(parts, pr ?? `--base ${base}`, folder, diff);
-    console.log([origin, `Diff: ${diff}`, ...large, ...contents].join("\n"));
+    console.log(whatToRead(parsed, shell, readFile, folder).join("\n"));
     return 0;
   } catch (error) {
     printFailure(error);

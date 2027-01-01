@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readSource } from "./audit/scripts/code/code-files.ts";
-import { readCriteria } from "./audit/scripts/criteria.ts";
+import { allViewpoints, readCriteria } from "./audit/scripts/criteria.ts";
 import { numbersOf } from "./audit/scripts/item-numbers.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -69,13 +69,15 @@ const filesOf = (viewpoint: string) =>
 it("基準は、専門家ごとに1つずつあり、分けたファイルも、専門家の名前を持つ", () => {
   const top = criteriaFiles.filter((path) => !path.includes("/"));
   expect(top.toSorted()).toEqual(viewpoints.map((name) => `${name}.md`));
+  // 書く人とレビューする人に出す見出しは、ここに並ぶ観点のもの
+  expect(allViewpoints()).toEqual(viewpoints);
   const known = viewpoints.flatMap(filesOf);
   expect(criteriaFiles.filter((path) => !known.includes(path))).toEqual([]);
 });
 
-// 書く人とレビューは、同じスクリプトで項目を選ぶ。どの見出しと番号を選ぶかは、groups.test.ts が確かめる
+// 書く人とレビューは、同じスクリプトが並べる見出しから選ぶ
 it.each([
-  ["work-issue", "node .claude/skills/review-pr/scripts/what-to-read.ts --files "],
+  ["work-issue", "node .claude/skills/review-pr/scripts/what-to-read.ts --headings`"],
   ["review-pr", "node .claude/skills/review-pr/scripts/what-to-read.ts`"],
 ])("スキル %s は、基準から項目を選ぶスクリプトを動かす", (skill, command) => {
   expect(read(skill)).toContain(command);
@@ -138,6 +140,18 @@ it.each([
   const items = criteriaFiles.filter((path) => path.startsWith(`${folder}/`)).flatMap(itemsIn);
   expect(items).not.toEqual([]);
   expect(items.filter((item) => !named.test(item))).toEqual([]);
+});
+
+// 番号の後のほかにある印は、効かない: 書く人とレビューする人も、その項目を読むことになる。分かれている項目では、初めの部分だけに付ける
+it("監査だけの印は、どれも、わけを持ち、つないだ項目の番号のすぐ後にある", () => {
+  const items = viewpoints.flatMap((viewpoint) =>
+    [...readCriteria(viewpoint, readSource).sections.values()].flatMap((section) => section.items),
+  );
+  // ` の後にあるのは、印の書き方を言う文
+  const marked = items.filter((item) => /(?<!`)\[audit/.test(item));
+  expect(marked).not.toEqual([]);
+  const right = /^- \*\*[^*]+\*\*(?: \([^)]+\))?: \[audit: [^\]]+\] (?![^]*(?<!`)\[audit)/;
+  expect(marked.filter((item) => !right.test(item))).toEqual([]);
 });
 
 describe.each(viewpoints)("基準 %s", (viewpoint) => {

@@ -8,7 +8,7 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 
 - **A1** (Meep): The rules in `.oxlintrc.json` cover what ARCHITECTURE.md says, apart from the rule of A5, and what [Conventions](../../../docs/CODE.md#conventions) says about Node.js in `worker/`.
 - **A3** (Meep): Of the files directly in `worker/`, only `worker/index.ts` imports from `worker/app/`, `worker/v1/` or a scheduled job.
-- **A5** (Meep): What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md.
+- **A5** (Meep): [audit: Where code goes] What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md.
 - **A7** (Meep): The files are those in `src/`, `shared/` and `worker/`.
 - **A8** (Meep): In `worker/`, there is nothing of Node.js in a form that neither the type check nor lint sees, such as `globalThis.process` or `import.meta.dirname`. In the tests of `worker/` neither sees any: there, Node.js is taken as [Conventions](../../../docs/CODE.md#conventions) says.
 - **A9** (Meep): What a package has to meet is in [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package): `node scripts/package-facts.ts <name>` prints what can be looked up.
@@ -20,10 +20,10 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes), and [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md: file boundaries and folders.
 
 - **A11** (Meep): What `shared/db.ts` offers may stay too, since it is the only entry to its data. `shared/` holds no validation beyond the limits and small checks.
-- **A66** (Meep): Files are named as "Names" in [Code](../../../docs/REVIEWING.md#code) and [Conventions](../../../docs/CODE.md#conventions) say, and `shared/` is imported as the latter says.
+- **A66** (Meep): [audit: the list Code] Files are named as "Names" in [Code](../../../docs/REVIEWING.md#code) and [Conventions](../../../docs/CODE.md#conventions) say, and `shared/` is imported as the latter says.
 - **A14** (Meep): "Folders" in [Code](../../../docs/REVIEWING.md#code) says which group gets a subfolder.
 - **A15** (Meep): Such questions are: is this memo empty, in this category, too long, unsent; is the device signed in, outdated, offline; is this the frontmost layer.
-- **A16** (Meep): A skill's `scripts/` holds only what relies on that skill. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
+- **A16** (Meep): [audit: Where code goes] A skill's `scripts/` holds only what relies on that skill. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
 - **A17** (Meep): For each helper in a `test/` folder, see whose tests import it: that decides its folder.
 
 ## One way in

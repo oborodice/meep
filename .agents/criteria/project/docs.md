@@ -28,11 +28,11 @@
 ## How it reads
 
 - **W34** (Meep): Hold the sections of each document against "Flow", "Size" and "Titles" in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording), and its headings and tables against "Consistent".
-- **W35** (Meep): The text of each section keeps "Flow", "Length", "Wording" and "Lists" in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording), and each sentence keeps "Every sentence tells the reader something".
+- **W35** (Meep): [audit: the list Docs and wording] The text of each section keeps "Flow", "Length", "Wording" and "Lists" in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording), and each sentence keeps "Every sentence tells the reader something".
 
 ## Where text goes
 
-- **W51** (Meep): Each line in `docs/` passes the test that "Where text goes" sets for `docs/`, and README.md keeps what it sets for that. Lines that went stale are the ones that fail it most often.
+- **W51** (Meep): [audit: the list Docs and wording] Each line in `docs/` passes the test that "Where text goes" sets for `docs/`, and README.md keeps what it sets for that. Lines that went stale are the ones that fail it most often.
 - **W52** (Meep): What stands in each document also agrees with the list in "Where text goes".
 - **W56** (Meep): A rule of a divided viewpoint stands in the file that "Where text goes" gives it.
 

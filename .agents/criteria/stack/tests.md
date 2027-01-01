@@ -30,7 +30,7 @@
 ### What a device keeps and sends
 
 - **T46** (IndexedDB): The connection: a new version, a blocked one, one that is closed.
-- **T53** (Service Worker): The Service Worker: the background sending, what it does when that fails, which requests it answers from its cache, and that a new version waits.
+- **T53** (Service Worker): [audit: the list Tests, for each changed branch] The Service Worker: the background sending, what it does when that fails, which requests it answers from its cache, and that a new version waits.
 
 ### The build and the scripts
 
