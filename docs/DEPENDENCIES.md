@@ -1,6 +1,8 @@
 # Dependencies
 
-These rules are for adding and updating packages.
+These rules are for adding and updating packages. What a new package has to meet in any project, such as its license and that it is maintained, isn't repeated here: agents read it in the criteria ([Packages](../.agents/skills/criteria/architecture.md#packages-adding-raising-and-removing-them)).
+
+Before you add one, run `node scripts/package-facts.ts <name>`. It prints what can be looked up, and the version to add: the newest that has been out as long as `cooldown` in `.github/dependabot.yml` asks. Only a security fix may be newer.
 
 ## Where a package goes and its license notice
 
