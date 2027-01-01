@@ -8,6 +8,7 @@ Every change to an import, an export or a package, and every change that stops u
 
 - **A1**: What the project says about which part may import which, and about what has only one entry point, is checked by a tool on every change, such as lint, and the check still covers all of it. Each exception is still needed, and lets through only what it is there for.
 - **A2**: For each arrow between parts that the document on the architecture doesn't describe, a comment at the import, or at what is imported, says why; and what is imported loads and passes its type check in both environments.
+- **A3**: What several parts build on imports none of them, so that each can change alone: only an entry that starts them does, or a file whose comment there says why. A helper of the tests may import the code that it serves and what that code builds on, but nothing that builds on it or stands beside it. Go through every folder that others build on, also those of the tests and the tools. Features that use each other are A6's.
 - **A4**: [audit: shows only across all files] Where files import each other in a circle, no value is read before it is set, whichever of the files is loaded first.
 - **A6**: [audit: shows only across all files] Two feature folders that import each other do so for different jobs. It is wrong when the same data or decision goes back and forth, so that neither side can be understood or changed alone.
 - **A7**: Loading a file starts nothing that its importers don't expect (opens the storage, reads `localStorage`, adds a listener, takes a lock, starts a timer): no import only for a type, a constant or a small function sets it off in a runtime or at a moment where it fails or does something twice.
@@ -37,7 +38,7 @@ Whether a package's license fits, by the license of the project and how the pack
 
 Every change that adds, moves or takes away a file or a folder, and every function or decision that is added to a file.
 
-- **A11**: [audit: Where code goes] Nothing is in the folder that the runtimes share that no second runtime needs. A constant may stay beside its fellows, such as one limit among several.
+- **A11**: [audit: Where code goes] Nothing is in the folder that the runtimes share that no second runtime needs. A constant may stay beside its fellows, such as one limit among several. What the only entry to some data or to the network offers may stay too, although one runtime uses it: elsewhere it would be a second way in.
 - **A12**: Nothing that two runtimes need is written in each of them, or imported from one runtime's folder by another.
 - **A13**: A file that only one other folder imports is in the wrong place when it holds nothing of its own folder's concern: whoever changes the importing feature wouldn't look there.
 - **A65**: A function that reads several fields of what another file holds, or changes it step by step, and uses little of its own file belongs beside that data. One that brings together the data of several files, or only shows it, is right where it is.
@@ -56,7 +57,7 @@ Every change that adds, moves or takes away a file or a folder, and every functi
 
 - **A19**: Nothing goes around an entry point, such as the one to the network or the storage, in a way that lint doesn't see.
 - **A24**: The server reaches its database and its file storage in one way each.
-- **A25**: Every answer of the server that isn't a success comes from the shared place for its kind. This holds for every route and middleware, the ones from packages included.
+- **A25**: Every answer of the server that isn't a success comes from the shared place for its kind. This holds for every route and middleware, the ones from packages included. One status has one body, written in one place; a second body with the same status means something else.
 - **A26**: Where the project names one helper for a job, nothing does that job without it.
 
 ## Written twice
