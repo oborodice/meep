@@ -29,7 +29,7 @@ Before adding to a file, class or function that exists, or a file to a folder, t
 
 What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in its [template](../.github/pull_request_template.md).
 
-- Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline. A choice about the product needs neither.
+- Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline, and name it in the comment there: the measurement in a few words with its result, or the guideline. The details of a measurement, such as its conditions and the full table, go in the pull request body. A choice about the product needs neither.
 - Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).
 
 ## Conventions

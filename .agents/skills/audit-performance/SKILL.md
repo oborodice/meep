@@ -108,7 +108,7 @@ What has to hold stands in the criteria. An item that names a time is judged by 
   - For P76, run `EXPLAIN QUERY PLAN` as in [How a query is answered](trying-out.md#how-a-query-is-answered). For P84, only a deploy measures the startup time: list it for a person, with the size of the Worker's bundle.
 - **Part 7**: `start.ts` prints the files, and `node scripts/bundle-size.ts` their sizes alone.
   - For P91, run `parts.ts`. For P92, take the share of each file that ran (`run`), and name what didn't run and is large. For P95, use the browser's [coverage over every screen](trying-out.md#what-no-screen-uses), and count what Tailwind's word matching adds.
-  - For P98, compare `node scripts/bundle-size.ts <tag>` with now, and name the change behind each kB.
+  - For P98, compare `node scripts/bundle-size.ts <tag>` with now, and name the change behind each kB. Its reason stands in its pull request, which [Bounds](../audit/common.md#bounds) lets you read.
 
 ## When something is missing
 
