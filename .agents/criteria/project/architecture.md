@@ -17,11 +17,11 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 
 ## Where code sits
 
-From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes), and [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md: file boundaries and folders.
+From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes).
 
 - **A11** (Meep): What `shared/db.ts` offers may stay too, since it is the only entry to its data. `shared/` holds no validation beyond the limits and small checks.
-- **A66** (Meep): [audit: the list Code] Files are named as "Names" in [Code](../../../docs/REVIEWING.md#code) and [Conventions](../../../docs/CODE.md#conventions) say, and `shared/` is imported as the latter says.
-- **A14** (Meep): "Folders" in [Code](../../../docs/REVIEWING.md#code) says which group gets a subfolder.
+- **A66** (Meep): [audit: Conventions] Files are named, and `shared/` is imported, as [Conventions](../../../docs/CODE.md#conventions) says.
+- **A74** (Meep): "Where code goes" gives each feature in `src/lib/` a folder of its own.
 - **A15** (Meep): Such questions are: is this memo empty, in this category, too long, unsent; is the device signed in, outdated, offline; is this the frontmost layer.
 - **A16** (Meep): [audit: Where code goes] A skill's `scripts/` holds only what relies on that skill. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
 - **A17** (Meep): For each helper in a `test/` folder, see whose tests import it: that decides its folder.
@@ -39,8 +39,6 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 - **A26** (Meep): The helpers are those that `docs/` names: `observeNear`, `isImeKey`, `hasFinePointer`, `IconButton`, `Icon`, `LiveRegion`, `LOCALE`.
 
 ## Written twice
-
-From Duplication in [Code](../../../docs/REVIEWING.md#code).
 
 - **A27** (Meep): The end of `main` in a script is the form that [Scripts](../../../docs/CODE.md#scripts) asks for.
 - **A28** (Meep): Look at memos and categories (the stores, `worker/app/`, the outbox), the card in the list and the one in the trash, the composer and a card, the app's API and `/api/v1`.

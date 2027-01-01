@@ -2,23 +2,7 @@
 
 These rules apply to the code, its comments, the app's size and the scripts. How the tests are divided, and the helpers they use, are in [TESTING.md](TESTING.md), and the rules for the UI in [UI.md](UI.md).
 
-How code is cut and named (files, functions, names, order, types, duplication) is the list [Code](REVIEWING.md#code) in REVIEWING.md. Write by it from the first line, not only when reviewing.
-
-## Worth the code
-
-A change must be worth the code that stays. Weigh how often the problem occurs, and what it does then, against what has to be read, tested and kept working from then on: new files, states and special cases, not only lines. Losing data and security flaws aren't weighed away by being rare.
-
-When it isn't worth it, look for a smaller way: a simpler behavior, a narrower promise, a line in the documents, or leaving it as it is. Say what that leaves out, and why, where the maintainer sees it: in the issue or the pull request body. What a change builds keeps the rules for tests and accessibility, however rare the case. A rare accessibility bug in what already stands is weighed like any other. No part of a reported bug is left out without a word.
-
-## Adding to existing code
-
-Before adding to a file, class or function that exists, or a file to a folder, tell apart what it already holds, as "File boundaries", "Folders", "Class size" and "Function size" in [Code](REVIEWING.md#code) say. Then:
-
-- What belongs to a concern that the file holds goes with it, where that is now, also when that concern should have a file of its own.
-- A new concern gets a file of its own, also when the existing file holds several already, unless it is so small that "File boundaries" keeps it where it is used. Lines there that belong to it, but were too few to be a concern so far, move along. A new thing that a function would do gets a function of its own, unless it is a few plain steps on the level of the others.
-- When the existing file is the only place for something, such as an entry point, it gains just the access to the new file, when the new concern gets one.
-- A new file goes with its group, where that is now, also when that group should have a subfolder. When it is the one that makes a subfolder worth it, the subfolder is made for it, and the group's other files move along in a commit of their own.
-- Any other split is a refactoring, with a [pull request of its own](../.agents/skills/working-rules/records.md) or an issue.
+What holds for code in any project, such as how files, functions and folders are divided and named, and when a change is worth its code, isn't repeated here: agents read it in the criteria ([within a file](../.agents/skills/criteria/refactoring.md), [across files](../.agents/skills/criteria/architecture.md)).
 
 ## Language
 
@@ -66,7 +50,6 @@ Built file names differ between builds, so a few bytes of difference is noise. G
 - Its entry is an exported `main` (a module that only other scripts import has none):
   - It takes the argument list, a `Shell` (`scripts/shell.ts`) for the commands it runs and anything else it needs from outside, and returns the exit code instead of exiting.
   - It reads the arguments with `readArgs` (`scripts/args.ts`), and prints why it stopped with `printFailure` (`scripts/failure.ts`).
-  - In between, it shows the whole flow from top to bottom: a step with details of its own is a function with a name, and a short, plain step stays in `main`.
 - It calls `main` with `process.argv.slice(2)` and `realShell` under `if (import.meta.main)`. Comparing `process.argv[1]` with the module's path fails through the skill's symlink (`.claude/skills/`), and the script silently does nothing.
 - Its test passes the fake from `scripts/test/fake-shell.ts` to `main`, once for each form of the arguments (wrong ones too), and to each function that decides something (which way to go, when to stop).
 - What it changes only while it runs (a temporary folder, a worktree, a file), it undoes in a `finally`, also after Ctrl-C. For that, an empty handler for `SIGINT` and `SIGTERM` under `import.meta.main` lets the running command, which Ctrl-C reaches too, stop first, as in `scripts/bundle-size.ts`.

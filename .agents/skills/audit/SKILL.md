@@ -73,7 +73,7 @@ Try to refute each finding; don't take its steps or its reasoning for granted. T
 Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds, and for which cases it doesn't; the severity (for several viewpoints, by each), and whether it is private, as you judge them; and for a finding that names no item, the one of its viewpoint's criteria that it breaks, if there is one. Add what its finder missed: another place, a larger harm. A new problem goes at the end, with the viewpoint it belongs to, in the form that common.md gives a finding under "The report".
 ```
 
-When an answer overlooks a rule in `docs/` that bears on the finding, send the rule back and have it judged again, instead of deciding yourself.
+When an answer overlooks a rule in `docs/` or an item of the criteria that bears on the finding, send the rule back and have it judged again, instead of deciding yourself.
 
 A new problem that a checking agent reports is a finding too: have it checked by someone who didn't find it.
 

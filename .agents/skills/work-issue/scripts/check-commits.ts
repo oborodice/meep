@@ -1,5 +1,5 @@
 // publish.ts が、PR に入るコミット(origin の base から今まで)について確かめること: メッセージの形(records.md)と、
-// ファイルの長さ(docs/REVIEWING.md の「File boundaries」)。どちらも、決まりのうち、読まなくても分かる部分。
+// ファイルの長さ(基準 refactoring の C84)。どちらも、決まりのうち、読まなくても分かる部分。
 // base の上に載せ直した後に呼ぶ
 import type { Shell } from "../../../../scripts/shell.ts";
 import { isCode } from "../../audit/scripts/code/code-files.ts";

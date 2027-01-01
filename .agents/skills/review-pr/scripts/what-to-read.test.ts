@@ -2,10 +2,11 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../../../scripts/args.ts";
 import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
-import { MAX_FOLDER_FILES } from "../../audit/scripts/code/code-files.ts";
-import { ITEMS_AT_A_TIME } from "./choose.ts";
+import { MAX_FOLDER_FILES, readSource } from "../../audit/scripts/code/code-files.ts";
+import { numbersOf } from "../../audit/scripts/item-numbers.ts";
+import { groupsForChanges, ITEMS_AT_A_TIME, titleOf } from "./choose.ts";
 import { MAX_FILE_LINES, MAX_FUNCTION_LINES } from "./large-code.ts";
-import { main } from "./what-to-read.ts";
+import { LARGE_CODE_ITEMS, main } from "./what-to-read.ts";
 
 const PR = {
   base: { ref: "main", sha: "aaa", repo: { id: 1 } },
@@ -16,7 +17,7 @@ const PR = {
 const DIFF = "git diff --no-relative --no-renames --name-only";
 const TREE = "git ls-tree -r --full-tree --name-only -z";
 const CRITERIA =
-  "# Security\n\nWhat the words mean.\n\n## GitHub\n\nLook at [CI](../ci.yml).\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b\n- **M11**: [audit: the list Code] d";
+  "# Security\n\nWhat the words mean.\n\n## GitHub\n\nLook at [CI](../ci.yml).\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b\n- **M11**: [audit: only for audits] d";
 // 分けてあるほうのファイル。同じ番号の部分は、項目の数を増やさない
 const PART = "# Meep\n\n## GitHub\n\n- **M10**: ours\n\n## Signing in\n\n- **M1**: c";
 const ANSWERS = "security, GitHub: yes\nsecurity, Signing in: no, no password";
@@ -116,7 +117,7 @@ describe("比べるもの", () => {
     expect(printed).toBe(
       `Pull request #7 by someone, from inside
 Diff: git diff fff bbb
-Lists to apply: Code, Docs and wording
+List to apply: Docs and wording
 ${ITEMS}`,
     );
   });
@@ -155,18 +156,18 @@ describe("長い関数と、大きいファイルとフォルダ", () => {
     (args) => {
       const { printed } = run(args, { paths: ["src/a.ts"], sources });
       expect(printed).toContain(
-        `Functions over ${MAX_FUNCTION_LINES} lines of code that the change adds or makes larger, for "Function size" in the list Code:\n`,
+        `Functions over ${MAX_FUNCTION_LINES} lines of code that the change adds or makes larger, which C6 under "refactoring, Size" is about:\n`,
       );
       expect(printed).toContain(FOUND);
     },
   );
 
-  it("分けるときは、頼み方と、コードの一覧を見る組だけに出す", () => {
+  it("分けるときは、頼み方と、どの組にも出す", () => {
     const situation = { paths: ["src/a.ts"], sources, ...MANY };
     const printed = (...args: string[]) => run(["7", ...ANSWERED, ...args], situation).printed;
     expect(printed()).toContain(FOUND);
-    expect(printed("--part", "lists")).toContain(FOUND);
-    expect(printed("--part", "criteria-1")).not.toContain("Functions over");
+    expect(printed("--part", "list")).toContain(FOUND);
+    expect(printed("--part", "criteria-1")).toContain(FOUND);
   });
 
   it("大きいファイルは、長い関数とは別に、当てる項目の名前と一緒に出す", () => {
@@ -176,7 +177,7 @@ describe("長い関数と、大きいファイルとフォルダ", () => {
       sources: { before: statements(MAX_FILE_LINES), after: statements(MAX_FILE_LINES + 1) },
     });
     expect(printed).toContain(
-      `Files over ${MAX_FILE_LINES} lines of code that the change adds or makes larger, for "File boundaries" in the list Code:
+      `Files over ${MAX_FILE_LINES} lines of code that the change adds or makes larger, which C2 under "refactoring, Size" is about:
   ${MAX_FILE_LINES + 1} src/a.ts (was ${MAX_FILE_LINES})
 `,
     );
@@ -188,12 +189,21 @@ describe("長い関数と、大きいファイルとフォルダ", () => {
     const trees = { before: files.slice(1), after: files };
     const { printed } = run(["7"], { paths: ["src/0.ts"], trees });
     expect(printed).toContain(
-      `Folders over ${MAX_FOLDER_FILES} files, tests aside, that the change adds or makes larger, for "Folders" in the list Code:
+      `Folders over ${MAX_FOLDER_FILES} files, tests aside, that the change adds or makes larger, which A14 under "architecture, Where code sits" is about:
   ${MAX_FOLDER_FILES + 1} src (was ${MAX_FOLDER_FILES})
 `,
     );
   });
 });
+
+// 番号や見出しが変わると、答える人は、大きいものがどの見出しに関わるかを、見つけられない
+it.each(Object.values(LARGE_CODE_ITEMS))(
+  "大きいものに当てる $number は、変更に当てる「$heading」にある",
+  ({ number, heading }) => {
+    const group = groupsForChanges(readSource).find((each) => titleOf(each) === heading);
+    expect(group?.section.items.flatMap(numbersOf)).toContain(number);
+  },
+);
 
 it("ファイルの名前に制御文字があっても、出力の行を増やさず、書き換えない", () => {
   const sources = { before: "", after: sourceOf(MAX_FUNCTION_LINES + 2) };
@@ -212,8 +222,8 @@ describe("分けるとき", () => {
     expect(printed.split("\n").slice(2)).toEqual([
       expect.stringContaining("Parts of the review: 3."),
       "",
-      "=== lists: Code, Docs and wording",
-      brief("lists"),
+      "=== list: Docs and wording",
+      brief("list"),
       UNOPENED,
       SAME_CHANGE,
       "",
@@ -239,14 +249,12 @@ describe("分けるとき", () => {
 
   it("--part なら、その組が見るものだけを出す", () => {
     const part = (name: string) => run(["7", ...ANSWERED, "--part", name], MANY).printed;
-    expect(part("lists")).toMatch(
-      /Lists to apply: Code, Docs and wording\nItems of the criteria: 0$/,
-    );
-    expect(part("criteria-2")).toContain("Lists to apply: none\nItems of the criteria: 1\n");
+    expect(part("list")).toMatch(/List to apply: Docs and wording\nItems of the criteria: 0$/);
+    expect(part("criteria-2")).toContain("List to apply: none\nItems of the criteria: 1\n");
   });
 
   it.each([
-    ["分けた変更", MANY, 'no part "sync" here, only: lists, criteria-1, criteria-2'],
+    ["分けた変更", MANY, 'no part "sync" here, only: list, criteria-1, criteria-2'],
     ["分けていない変更", {}, 'no part "sync" here, only: all'],
   ])("%sに、ない名前を渡せば、ある名前を出して 1 で終わる", (_, situation, message) => {
     expect(run(["7", ...ANSWERED, "--part", "sync"], situation).code).toBe(1);
@@ -313,7 +321,7 @@ Look at [CI](../ci.yml).
 - **M9**: No workflow runs a stranger's code.
 - **M10**: b
   - ours
-- **M11**: [audit: the list Code] d
+- **M11**: [audit: only for audits] d
 
 === security, Signing in
 - **M1**: c`,

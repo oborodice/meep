@@ -19,8 +19,6 @@ Each folder holds the code of one runtime or one job:
 - `migrations/`: the D1 migrations, generated from `worker/schema.ts` (see [Server](#server)).
 - `public/`: files served as they are, such as the icons and `_headers`.
 
-"Folders" in [Code](REVIEWING.md#code) says when files in one of these folders get a subfolder.
-
 New code goes in `shared/` only when a second runtime needs it: the Service Worker or the Worker as well as the app. Keep Zod, Hono and Drizzle out of client code. Validation stays separate on each side; only limits and small checks are shared through `shared/` (e.g. `MAX_BODY_LENGTH`, `isValidCategoryName`).
 
 `npm run lint` checks the other imports that these rules name, and the single entry points for the network, IndexedDB and reloading under [Client data and sync](#client-data-and-sync). When one of them changes, change `.oxlintrc.json` with it.

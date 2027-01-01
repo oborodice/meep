@@ -6,7 +6,7 @@ What the references of the criteria ([general](../criteria/tests.md), [stack](..
 
 ## The code that tests call
 
-- **Exports that only a test uses**: `audit-architecture` (A64), whose script lists them. Of a change, the list [Code](../../../docs/REVIEWING.md#code) asks it.
+- **Exports that only a test uses**: `audit-architecture` (A64), whose script lists them.
 
 ## TESTING.md
 

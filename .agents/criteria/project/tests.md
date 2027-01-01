@@ -36,9 +36,9 @@ From T43 on, files named without another word are the code that the item asks ab
 
 ## How they are written
 
-[TESTING.md, and the list [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md.]
+[TESTING.md.]
 
-- **T91** (Meep): The rules are those of TESTING.md and the list Code. Broken most easily: a test's name and comments are as [Language](../../../docs/CODE.md#language) and [Comments](../../../docs/CODE.md#comments) say.
+- **T91** (Meep): The rules are those of TESTING.md and the criteria on [refactoring](../../skills/criteria/refactoring.md) and, for what stands in several files, on [architecture](../../skills/criteria/architecture.md#written-twice). Broken most easily: a test's name and comments are as [Language](../../../docs/CODE.md#language) and [Comments](../../../docs/CODE.md#comments) say.
 - **T97** (Meep): The units of time are in `shared/time.ts`.
 - **T108** (Meep): Such as `formatMemoTime(time, "Asia/Tokyo")`.
 

@@ -85,7 +85,7 @@ From "Where text goes" and AGENTS.md's own opening.
 - **W71**: Each statement about its scripts is what they do: when they stop, what they print, what they lock and leave behind. Read each script next to every sentence that names it.
 - **W72**: [audit: the list Docs and wording] It states how the work proceeds, and links to working-rules' `records.md` for the rules for commits, pull requests, issues and the language of what agents write, and to `docs/` for the others. Each link's section still holds what the step needs.
 - **W73**: Every way through it reaches an end: new work, a follow-up, no change to the UI, a stop before building, a conflict, red CI. For review-pr: one part, all parts, no agents to start, a pull request from outside. For merge-pr: no approval, a pull request that was merged another way, and each result of its script. In each, no step needs what this way skipped, and what was set up is taken down.
-- **W74**: No fixed procedure is left to type by hand: the same commands in the same order, or a value to look up in the same way. [Scripts](../../../docs/CODE.md#scripts) draws the line, and what has to be rewritten each time stays an example.
+- **W74**: No fixed procedure is left to type by hand: the same commands in the same order, or a value to look up in the same way. What everyone uses unchanged is a script, as [Scripts](../../../docs/CODE.md#scripts) says; what has to be rewritten for each use stays an example.
 
 ## The audit skills
 

@@ -23,7 +23,7 @@ For new work on an issue that is a checklist, whatever was listed, also look for
 
 Name all these open pull requests in the body of yours. It begins with "Closes" when nothing of the issue is left after it and them, and "Left" then says that they have to be merged first; otherwise it begins with "Part of". When nothing is left to build, end with the report and name them all. Only a task that says to build it again in spite of them goes on.
 
-An item that an open question or a failing pull request keeps you from building is still left. One that belongs in another issue ([step 9](#9-issues)), such as a check for #402, or that needs no change isn't. One that is left out as not [worth the code](../../../docs/CODE.md#worth-the-code) counts as left until the maintainer agrees to leave it out. While any item is left, the body begins with "Part of", also when no pull request was listed.
+An item that an open question or a failing pull request keeps you from building is still left. One that belongs in another issue ([step 9](#9-issues)), such as a check for #402, or that needs no change isn't. One that is left out as not [worth the code](../criteria/refactoring.md#worth) counts as left until the maintainer agrees to leave it out. While any item is left, the body begins with "Part of", also when no pull request was listed.
 
 Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
 
@@ -42,7 +42,7 @@ For new work, check on the present code that each reported problem still happens
 - When the problem doesn't show, see that the same steps show it on the commit before the one that fixed it, with `--at <commit>`: otherwise the steps may be wrong. When you find no such commit, go by the code: a problem that it still allows is still there, only rare.
 - Say under "Checked", or with the [question](#questions) when you stop, whether you tried it or only read the code.
 
-Then weigh, as [Worth the code](../../../docs/CODE.md#worth-the-code) says, the smallest change that solves each reported problem, which needn't be the one proposed, and each further place by itself. What isn't worth it stays unbuilt, unless the maintainer has decided to have it all the same (asking for the work isn't that), and for a reported problem the smaller ways are then a [question](#questions).
+Then weigh, as [Worth](../criteria/refactoring.md#worth) in the criteria says, the smallest change that solves each reported problem, which needn't be the one proposed, and each further place by itself. What isn't worth it stays unbuilt, unless the maintainer has decided to have it all the same (asking for the work isn't that), and for a reported problem the smaller ways are then a [question](#questions).
 
 ## 2. Set up a worktree
 
@@ -77,7 +77,7 @@ Implement the change and its tests. When it grows beyond what you weighed in [st
 - Before you write, read the detailed rules that stand in no document of `docs/`, the items of the [criteria](../criteria/SKILL.md). `node .claude/skills/review-pr/scripts/what-to-read.ts --headings` lists their headings. Answer each for the change that you plan, its tests included, as the list says, in a file in your scratchpad folder (step 2). Then `node .claude/skills/review-pr/scripts/what-to-read.ts --answers <file>` prints the items under the headings that the change concerns. An item is worded for the whole codebase: write the numbers of those that your change can touch, with their viewpoint, to another file there, and write the change by them. Step 5 holds the diff against that file.
   - When it prints more than about 150 items, save the output in your scratchpad folder (step 2). `grep -n '^===' <file>` lists the line where each viewpoint and each heading begins. Read from one of these lines to the next, starting with the viewpoint's own, under which stands what its words mean. Note the numbers of each heading before you read on.
   - When the change comes to do something else than you planned, answer again before you go on.
-- Before you add to a file that `node .claude/skills/audit-refactoring/scripts/measure.ts` lists among the largest, tell its concerns apart, as [Adding to existing code](../../../docs/CODE.md#adding-to-existing-code) asks, and write them down for "Decisions", with the one that your code belongs to or the file of its own that it goes into. Do the same with the groups of a folder that it lists as large, before you add a file to it.
+- Before you add to a file that `node .claude/skills/audit-refactoring/scripts/measure.ts` lists among the largest, tell its concerns apart, as [Adding to existing code](../criteria/refactoring.md#adding-to-existing-code) asks, and write them down for "Decisions", with the one that your code belongs to or the file of its own that it goes into. Do the same with the groups of a folder that it lists as large, before you add a file to it.
 - Check each new test with `break-check`, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) and its `--help` describe. A change with no new test needs no break check; say so under "Checked".
   - For several breaks, write the list file to your scratchpad folder (step 2).
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
@@ -101,7 +101,7 @@ First review the change yourself:
 4. Go over the whole diff, and compare:
    - the diff with each point the issue asks for, except what the issue or its comments deferred or dropped, what a merged pull request already did, and what the open ones that the body names cover ([step 1](#1-read-the-record))
    - the diff with [REVIEWING.md](../../../docs/REVIEWING.md) and the items that you noted in step 4
-   - each function, file and folder that the script named with "Function size", "File boundaries" and "Folders" there
+   - each function, file and folder that the script named with the items that it gives for them
 
    Add what is missing, or name what you leave out under "Decisions".
 
@@ -137,7 +137,7 @@ When the issue leaves a visual choice open, it is a [question](#questions) for t
 Finish the body in the file that [step 5](#5-review) names, and run `node .claude/skills/work-issue/scripts/publish.ts --label <label> <body-file> "<title>"`. The label is the one that [Commits, pull requests and issues](../working-rules/records.md) gives the pull request.
 
 - It stops when a section of the template is missing or empty, or still holds the template's comment, and when it isn't known that the branch may be public: its message says what to do. Otherwise it fetches `origin/<base>` and rebases the branch onto it, so the pull request doesn't open already conflicting. Next it stops when a commit message holds more than a one-line subject and attribution lines; [step 7](#7-commit) says how to reword it. Last, it runs the same checks as `squash.ts`. When it stops on a conflict, see [Conflicts](#conflicts).
-- It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body, with the title and the label you pass. It first names each file that needs a reason for its [length](../../../docs/REVIEWING.md#code), without stopping, also when the body already gives it.
+- It pushes the branch (with `--force-with-lease` once a pull request exists), then creates the pull request or updates its body, with the title and the label you pass. It first names each file that needs a reason for its [length](../criteria/refactoring.md#size) (C84), without stopping, also when the body already gives it.
 - It waits for CI and prints the URL and the checks. CI can take ten minutes, so give the command a long timeout. When the required checks pass, it unlocks the worktree (step 2). A pull request into another branch than `main` has no required checks, so there all of them count.
 - The title is the commit subject when there is one commit, else a summary in the same style.
 
