@@ -56,5 +56,6 @@ export function copyPackages(shell: Shell, top: string, path: string): void {
   const { succeeded, stopped } = shell.attempt("cp", copy);
   // 途中で止められたら(Ctrl-C)、写せなかったのと取り違えて、入れ直しを始めない
   if (stopped) throw new Error("stopped while copying node_modules");
-  if (!succeeded) shell.read("npm", ["ci", "--silent"], path);
+  // --silent にすると、npm は失敗の理由も出さない
+  if (!succeeded) shell.read("npm", ["ci", "--loglevel=error"], path);
 }

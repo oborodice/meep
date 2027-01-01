@@ -1,6 +1,6 @@
 ---
 name: work-milestone
-description: Work through a scope of GitHub issues together with the maintainer, as the session that talks with them - plan the pull requests, start the work on each, watch it, present the results one at a time, and go on after each merge. Use when the maintainer asks for a scope of issues, such as a milestone or "all documentation issues", when going on with such a scope, and before presenting a pull request or a question from any work. Not for writing the change of one issue, which is work-issue.
+description: Work through a scope of GitHub issues together with the maintainer, as the session that talks with them - plan the pull requests, start the work on each, watch it, present the results one at a time, and go on after each merge. Use when the maintainer asks for a scope of issues, such as a milestone or "all documentation issues", when going on with such a scope, after starting work on any issue, before presenting a pull request or a question from any work, and when the maintainer asks what is in which state. Not for writing the change of one issue, which is work-issue.
 argument-hint: "<milestone, or which issues>"
 ---
 
@@ -12,7 +12,20 @@ The [hard rules](../../../AGENTS.md#hard-rules) hold at every step: a message fr
 
 The milestone, the issues and the pull requests are the whole record. Write into them what another session needs to go on from there, and read them first when you are that session: what is running or has a branch isn't started a second time.
 
-Issues that the maintainer names one by one are no scope: they start at once, without a milestone or a plan, and only steps [3](#3-start-the-work) to [7](#7-stop) apply, apart from what those say of the milestone.
+Issues that the maintainer names one by one are no scope: they start at once, without a milestone or a plan, and only the [overview](#the-overview) and steps [3](#3-start-the-work) to [7](#7-stop) apply, apart from what those say of the milestone.
+
+## The overview
+
+The maintainer can always tell, without opening anything, what is in which state. Give them an overview after work was started, after a merge, when nothing waits for their answer any more, and when they ask. What happens together goes into one. Give none on a schedule: without a change, it only hides the questions.
+
+It is a short table with a row for each piece of work. The first column says what it is: its issue or pull request as a link, with what it is about, never a bare number. The second gives its state, by which the rows are sorted:
+
+1. needs an answer
+2. needs only an approval
+3. is being worked on, and how far: about to start, being written, in review or waiting for CI
+4. can't start yet, and what it waits for
+
+The one question of [step 5](#5-present-what-is-ready), if there is one, still comes last.
 
 ## 1. Settle the scope
 
@@ -74,7 +87,7 @@ When something changes for work that is still running, such as a merge in the fi
 
 ## 5. Present what is ready
 
-Present each pull request, question or issue as soon as it is ready, without being asked, and one at a time: first what other work waits for. While one is unanswered, the next waits. Say in a line what else is waiting, and keep apart what needs an answer and what only needs an approval.
+Present each pull request, question or issue as soon as it is ready, without being asked, and one at a time: first what other work waits for. While one is unanswered, the next waits. Where no [overview](#the-overview) is due, say in a line what else is waiting, and for which of the two: an answer or only an approval.
 
 A pull request is ready for approval once it needs nothing else:
 
@@ -97,7 +110,7 @@ End with one question. For a merge, it names the pull request by its number and 
 
 ## 6. Act on the answer
 
-- An approval: merge with [merge-pr](../merge-pr/SKILL.md). Then say what can start now, and start what the plan already covers.
+- An approval: merge with [merge-pr](../merge-pr/SKILL.md). Then start what the plan already covers, and give the [overview](#the-overview).
 - Feedback: the pull request goes back to the work as a follow-up of work-issue.
 - A decision: write it in a comment on the issue before the work goes on. A new issue that they want done goes into the milestone.
 
@@ -105,7 +118,7 @@ Then read the milestone again and go on with [step 3](#3-start-the-work), or [st
 
 ## 7. Stop
 
-When the maintainer says stop, start and merge nothing more. Have each running piece of work commit and push at its next good point, write on its issue or pull request what is left, leave its worktree free for whoever goes on, and end. Write open questions on their issues too. See on GitHub that all of it is there, then tell the maintainer where each piece stands. Only their word starts the work again.
+When the maintainer says stop, start and merge nothing more. Have each running piece of work commit and push at its next good point, write on its issue or pull request what is left, leave its worktree free for whoever goes on, and end. Write open questions on their issues too. See on GitHub that all of it is there, then give the maintainer the [overview](#the-overview), where the state is how far each piece got. Only their word starts the work again.
 
 When the scope is done, say what was merged and what stayed out, with the reason.
 

@@ -6,7 +6,7 @@ The items under "What a device keeps and sends", "The Worker", "What the app sho
 
 ## What runs
 
-The workflows, the hook, the settings and the shared setup of the tests, and every change that no test can cover.
+The workflows, the hook, the settings and the shared setup of the tests, and every change to code or a setting that no test can cover.
 
 - **T1**: CI runs every test, on every pull request and every push to `main`. Nothing in its settings narrows it: a filter of paths or branches, a condition, a flag, an exit code that is ignored.
 - **T2**: Each command that CONTRIBUTING.md asks for before a pull request and each check of the pre-commit hook is also a step of CI. A change that skipped the hook meets the same checks.
@@ -40,7 +40,7 @@ Every test that replaces something, and the helpers that do.
 - **T19**: Each thing that a test replaces is a boundary to the outside: the network, the storage, files, the clock, the address, a feature of the platform. The test of a caller then checks only the wiring: what it hands to the fake, and what it does with the answer.
 - **T20**: Each stand-in for a store starts in a state that the real one can have, tells the screen about the same changes, and its functions return what the real ones do. Where a comment says that something isn't covered, the test it points at covers it.
 - **T21**: A stand-in follows the real thing when that changes: rename a member of each real store, and the type check stops at the stand-in, or a test fails.
-- **T24**: The answers that tests give in the server's place are answers that the server gives: for each route the same status, headers and body.
+- **T24**: The answers that tests give in the server's place are answers that the server gives: for each route the same status, headers and body. For one that something else gives, such as a proxy in between, a comment says what.
 - **T25**: The helpers that make something fail do it as the real failure does: which error, at which moment, and what has been stored by then.
 - **T27**: What the tests of the scripts give as a command's output is what that command prints, at the version in use: with no results, several, an error, and the exit code.
 

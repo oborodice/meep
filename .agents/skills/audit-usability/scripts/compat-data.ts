@@ -53,7 +53,7 @@ export function fetchCompatData(
   readFile: (path: string) => string,
 ): Feature {
   shell.read("mkdir", ["-p", folder]);
-  const options = ["--silent", "--pack-destination", folder];
+  const options = ["--loglevel=error", "--pack-destination", folder];
   const packed = shell.read("npm", ["pack", `${PACKAGE}@${version}`, ...options]);
   shell.read("tar", ["-xzf", `${folder}/${packed}`, "-C", folder, "package/data.json"]);
   return JSON.parse(readFile(`${folder}/package/data.json`));

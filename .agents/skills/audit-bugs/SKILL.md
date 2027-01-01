@@ -22,6 +22,7 @@ One person, one device, one tab, a connection that works, though it may be slow.
 - a lost connection, a failed request, a full or blocked storage, several tabs or devices, an old version: `audit-sync`
 - where focus goes, and what a screen reader hears: `audit-accessibility`
 - code that works but is hard to read: `audit-refactoring`
+- a step that fails, or a limit of Cloudflare's, in a deploy or an update, and any mistake in a daily job but those of B18 and B36: `audit-operations`. A failing step of any other script is yours (B59).
 
 Data that a slow answer brings back on the same device is yours.
 

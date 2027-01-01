@@ -40,7 +40,7 @@ it("今のコミットを、別の worktree でデプロイと同じにビルド
   expect(shell.ran).toEqual([
     "git rev-parse --show-toplevel",
     `git -C /repo worktree add -q --detach ${worktree} HEAD`,
-    `(${worktree}) npm ci --silent --ignore-scripts`,
+    `(${worktree}) npm ci --loglevel=error --ignore-scripts`,
     `(${worktree}) npm run build`,
     `rm -rf ${folder}/output`,
     `mkdir -p ${folder}`,
@@ -50,7 +50,7 @@ it("今のコミットを、別の worktree でデプロイと同じにビルド
 });
 
 it("時間のかかる所の前に、待つことを標準エラーに出す", () => {
-  const shell = fakeShell(["npm ci --silent --ignore-scripts"], TOP);
+  const shell = fakeShell(["npm ci --loglevel=error --ignore-scripts"], TOP);
   run(shell);
   expect(vi.mocked(console.error).mock.calls[0]).toEqual([
     expect.stringMatching(/^Installing the packages and building: about a minute/),

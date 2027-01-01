@@ -19,7 +19,7 @@ it("タグの版を、その版のパッケージでビルドし、今のビル�
     "git rev-parse --show-toplevel",
     "(/repo) npm run -s db:migrate",
     "git -C /repo worktree add -q --detach /old v1.2.3",
-    "(/old) npm ci --silent --ignore-scripts",
+    "(/old) npm ci --loglevel=error --ignore-scripts",
     `(/old) ${BUILD}`,
     "rm -rf /repo/.cloudflare/output",
     "cp -R /old/.cloudflare/output /repo/.cloudflare/output",

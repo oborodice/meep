@@ -62,7 +62,7 @@ Every change that adds, moves or takes away a file or a folder, and every functi
 
 ## Written twice
 
-Every change that adds code, a text or a number, or changes one that may stand elsewhere too. Across files only.
+Every change that adds code, or a text or a number that the code, a setting, a workflow or the app uses, or changes one that may stand elsewhere too. Across files only; what documents repeat is W42 of `docs`.
 
 - **A27**: No two files hold the same block of code where a change to one has to be made in the other too.
 - **A28**: The parts that do the same for two things, such as two kinds of data or two APIs, are alike. Where they differ, the difference is meant; a rule that one has and the other lacks, with no reason given, has drifted.

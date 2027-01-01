@@ -114,6 +114,7 @@ What has to hold stands in the criteria. An item that names a time is judged by 
 
 - **The network**: `limits.ts` and web.dev need it. `limits.ts` says for each page whether there was no connection or the host refused. When the pages can't be read, use the limits in the criteria and the last known ones of Cloudflare's free plan, which follow. Say so in the report, and list under "For a person" to look whether they still hold.
   - Read on 2026-12-25: 10 ms of CPU time for a request and for a run of the daily jobs, 100,000 requests a day, and 5 million rows read in D1 a day.
+  - For K52 of `audit-operations`, read on 2027-01-01: 100,000 rows written in D1 a day.
   - For P75, read on 2027-01-01: 1,000 queries in D1 each time the Worker runs. A `batch()` counts as one.
   - For P80, read on 2027-01-01: 1 million operations of class A and 10 million of class B in R2 a month. Writing (`PutObject`), listing (`ListObjects`), copying and the steps of a multipart upload are class A, `GetObject` and `HeadObject` are class B, and `DeleteObject` is free.
 - **Chromium, or a way to run the app**: install Chromium as the [setup](../../../docs/CONTRIBUTING.md#development) says. When neither that nor [another build](../audit/running-the-app.md#drive-it-with-a-script) helps, or the app can't be run, do parts 6 and 7, which need no browser, apart from `run` and the CSS that nothing uses, and list the others as unchecked.

@@ -45,9 +45,9 @@ Each of these gets one line under "Outside the viewpoint":
 
 - whether a sentence in INSTALL.md or MAINTAINING.md is true: `audit-docs`. A step that the owner needs and that isn't there is yours.
 - how fast something is, how much a query reads and how to make it cheaper: `audit-performance`. That a limit is reached, and what happens then, is yours.
-- secrets, who can get in, what a stranger can use up, what the logs must not hold, what runs during an install: `audit-security`
+- secrets, who can get in, what a stranger can use up, what the logs must not hold, whether they show guessing or a new sign-in, what runs during an install: `audit-security`
 - a lost request, or two devices, tabs or versions at work together: `audit-sync`. What a restore or an update by the owner does to devices is yours.
-- a mistake in a script that has nothing to do with a failing step or a limit: `audit-bugs`. One in a daily job is yours.
+- a mistake in a script: `audit-bugs`. A failing step or a limit of Cloudflare's in a deploy or an update is yours, and so is any mistake in a daily job but those of B18 and B36.
 - names, migrations and the API as promises between releases: `audit-architecture`. That the owner's update breaks is yours.
 
 ## How to go through it
@@ -93,7 +93,7 @@ What has to hold stands in the criteria. What to read and how to try it:
 - **Part 3**: read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
 - **Part 4**: `limits.ts` reads Cloudflare's pages. Read `shared/send.ts`, `shared/api.ts` and `worker/validate.ts` for what follows a refusal.
   - For K51, make a table of each limit that `limits.ts` prints for the free plan and that Meep can meet, what in Meep counts towards it, and how much the large Meep uses.
-  - For K52, run `server-usage.ts` of [audit-performance](../audit-performance/SKILL.md#the-scripts), which prints what each request and the daily jobs use of D1 and R2, with few memos and with many. Multiply that by how often the app sends each request. Count what it doesn't list with [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses).
+  - For K52, run `server-usage.ts` of [audit-performance](../audit-performance/SKILL.md#the-scripts), which prints what each request and the daily jobs use of D1 and R2, with few memos and with many. Multiply that by how often the app sends each request. For a normal day, take the 100 changes of P57 in the [criteria on performance](../../criteria/project/performance.md), all of them new memos, with 20 images, since the large Meep has one for every five memos. Limits for a month, such as R2's, get 30 such days. Count what it doesn't list with [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses).
   - For K62, take the sizes and the number of files that the deploy prints in a rehearsal. The startup time there is made up, since only a real deploy measures it: list it for a person.
 - **Part 5**: read `worker/index.ts` and `worker/validate.ts`, and search for `console.` in `worker/`. Make things fail as in [What is logged](trying-out.md#what-is-logged).
   - For K72, look with `recorded.ts`: a test prints more than is recorded.
@@ -105,7 +105,7 @@ What has to hold stands in the criteria. What to read and how to try it:
 ## When something is missing
 
 - **The release tags**: `git fetch --tags`. Without them, rehearse with `next` only, and list the items about older releases as unchecked.
-- **The network**: rehearsing needs the packages in npm's cache, and `limits.ts` the pages. Don't put a limit from memory in their place; name the page that couldn't be read, and list the items that rest on it as unproven, with the number you would need. For a limit that a normal day on the large Meep may reach, put it under "For a person" as well, first in the list: the page to look at, how much the large Meep uses, and how severe it is if the limit is lower than that.
+- **The network**: rehearsing needs the packages in npm's cache, and `limits.ts` the pages. Don't put a limit from memory in their place: take the last known ones that [audit-performance](../audit-performance/SKILL.md#when-something-is-missing) holds, with their date, and list under "For a person" to look whether they still hold. For one that isn't there, name the page that couldn't be read, and list the items that rest on it as unproven, with the number you would need. For a limit that a normal day on the large Meep may reach, put it under "For a person" as well, first in the list: the page to look at, how much the large Meep uses, and how severe it is if the limit is lower than that.
 - **`gh`, or a sign-in for it**: `releases.ts` says so and prints the rest. Read the public page of the releases instead.
 - **A Cloudflare account**: always missing. See the next section.
 
