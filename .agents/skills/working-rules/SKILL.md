@@ -1,6 +1,6 @@
 ---
 name: working-rules
-description: The rules that an agent's work follows whichever skill it uses, such as how to divide changes into commits and pull requests, and what goes in commit messages, pull requests, issues, comments and reports, in which language. For agents and the other skills to read, not for a person to start. Use before fixing a mistake, before writing any of these, or before starting another agent, unless another skill has already led you to the page you need.
+description: The rules that an agent's work follows whichever skill it uses, such as how to divide changes into commits and pull requests, and what goes in commit messages, pull requests, issues, comments and reports, in which language, and which security findings stay out of all that is public. For agents and the other skills to read, not for a person to start. Use before fixing a mistake, before writing any of these, or before starting another agent, unless another skill has already led you to the page you need.
 user-invocable: false
 ---
 
@@ -11,6 +11,7 @@ Only agents and the other skills read this page: a person starts one of those sk
 The pages that several skills share. The skills link to them, and an agent that works without one starts here:
 
 - [Commits, pull requests and issues](records.md): where else to look for a mistake, how to divide the work, what to write in each, and in which language.
+- [Private findings](private-findings.md): which security flaws, suspected ones too, stay out of everything public, and where they go instead.
 
 ## Handing work on
 

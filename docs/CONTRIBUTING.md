@@ -66,7 +66,7 @@ $ npm test   # unit, integration and browser tests (Vitest)
 
 ## Security flaws
 
-Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first, and [Fixing a severe security flaw](MAINTAINING.md#fixing-a-severe-security-flaw) says how it is made. An agent goes by [Private findings](../.agents/skills/audit/common.md#private-findings) instead, which draws the exact line.
+Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public issue. A severe one, which a stranger could do great harm with over the network, goes in no public comment, pull request or commit either: people who run Meep need the fix first, and [Fixing a severe security flaw](MAINTAINING.md#fixing-a-severe-security-flaw) says how it is made. An agent goes by [Private findings](../.agents/skills/working-rules/private-findings.md) instead, which draws the exact line.
 
 ## API spec
 

@@ -114,7 +114,7 @@ When the scope is done, say what was merged and what stayed out, with the reason
 It writes no change that goes into a pull request. Without asking, it may:
 
 - discuss and investigate: read code and documents, search, measure, and take [trial screenshots](../audit/running-the-app.md) without committing them
-- open issues, and draft advisories for [private findings](../audit/common.md#private-findings)
+- open issues, and draft advisories for [private findings](../working-rules/private-findings.md)
 - check results, and have a pull request reviewed with [review-pr](../review-pr/SKILL.md)
 
 Only on the maintainer's word, it merges, publishes an advisory, or closes an issue that stays as it is: as not planned, with the reason in a comment.

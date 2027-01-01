@@ -28,7 +28,7 @@ Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill
 - `changed`: only what changed since the viewpoint's last audit, instead of the whole codebase.
 - `dry-run`: post nothing on GitHub. Do every step, and put the issues, the draft advisories and the record in your report instead.
 
-Read [common.md](common.md) first: the rules the specialists and the checking agents follow, and what makes a finding [private](common.md#private-findings). [Language](../working-rules/records.md#language) says which language each text is in.
+Read [common.md](common.md) first: the rules the specialists and the checking agents follow, and [Private findings](../working-rules/private-findings.md), which says what makes one private and where it may go. [Language](../working-rules/records.md#language) says which language each text is in.
 
 ## 1. Prepare
 
@@ -62,7 +62,7 @@ Go through the reports first:
 Then hand on each finding to someone who didn't find it: up to five to one reader, which may come from several viewpoints, and a reader of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same reader. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these readers, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Hand them on with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
 
 ```markdown
-Read <absolute path>/audit/common.md and follow its bounds, what it says a finding needs, its severity levels and its line for private findings; answer as below, not with its report.
+Read <absolute path>/audit/common.md and follow its bounds, what it says a finding needs, and its severity levels, and <absolute path>/working-rules/private-findings.md for which findings are private; answer as below, not with its report.
 Worktree: <path>, at <commit>. Read the code and try things only there.
 Scope of the audit: <as in the specialist's brief>
 Folder for your files outside the worktree: <scratchpad>/<the worktree's name>/. Make it first.
@@ -81,9 +81,9 @@ Go on with the real ones. Where the severity differs, the checking agent's count
 
 ## 4. Set the private ones aside
 
-Set aside what is private or in doubt by [the line in common.md](common.md#private-findings), which also says where it may go. Do this for everything that the reports and the checking agents' answers hold, down to the item lines and the remarks about the skill. Refuted findings count too, since a refutation can be wrong.
+Set aside what is private or in doubt by [the line for private findings](../working-rules/private-findings.md), which also says where it may go. Do this for everything that the reports and the checking agents' answers hold, down to the item lines and the remarks about the skill. Refuted findings count too, since a refutation can be wrong.
 
-When the specialist, the checking agent and you don't agree, it is in doubt. Only whether it is already public is for you alone to settle, with the search in step 5. Compare what you set aside with past decisions in the same way, and say in your report which issue each touches. Then make the draft advisories of those that hold up, as common.md says there.
+When the specialist, the checking agent and you don't agree, it is in doubt. Only whether it is already public is for you alone to settle, with the search in step 5. Compare what you set aside with past decisions in the same way, and say in your report which issue each touches. Then make the draft advisories of those that hold up, as that page says.
 
 ## 5. Compare with past decisions
 
@@ -169,7 +169,7 @@ Remove the worktrees of the specialists and of the checking agents: `node .claud
 
 Then report to the maintainer, in the language that [Language](../working-rules/records.md#language) gives it:
 
-- first what step 4 set aside, as [Private findings](common.md#private-findings) asks: the draft's address or, without one, the text in full; what the checking agent did; and for one in doubt, what the doubt is. The maintainer decides how each is handled.
+- first what step 4 set aside, as [Private findings](../working-rules/private-findings.md) asks: the draft's address or, without one, the text in full; what the checking agent did; and for one in doubt, what the doubt is. The maintainer decides how each is handled.
 - the issues opened and the record, as URLs. After a dry run, say plainly that nothing was opened, give their full text instead, and ask the maintainer whether to open the issues.
 - what needs a person or a real device
 - steps or items of these skills that were unclear, wrong or gave a false finding
