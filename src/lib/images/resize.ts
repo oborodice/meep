@@ -6,7 +6,9 @@ import {
   IMAGE_QUALITY,
   IMAGE_RETRY_QUALITY,
   IMAGE_SIZES,
+  LONG_IMAGE_RATIO,
   MAX_IMAGE_BYTES,
+  MAX_WEBP_SIDE,
   type ImageKind,
   type ImageType,
 } from "#shared/image";
@@ -40,7 +42,7 @@ export type ResizedImage = {
 export async function resizeImage(file: Blob): Promise<ResizedImage> {
   const bitmap = await readImage(file);
   try {
-    const scale = Math.min(1, IMAGE_SIZES.large / Math.max(bitmap.width, bitmap.height));
+    const scale = largeScale(bitmap.width, bitmap.height);
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
     const large = draw(
@@ -71,6 +73,14 @@ export async function resizeImage(file: Blob): Promise<ResizedImage> {
   } finally {
     bitmap.close();
   }
+}
+
+// 大きい画像を、元の何倍にするか(決まりは shared/image.ts)
+function largeScale(width: number, height: number): number {
+  const long = Math.max(width, height);
+  const short = Math.min(width, height);
+  if (long <= short * LONG_IMAGE_RATIO) return Math.min(1, IMAGE_SIZES.large / long);
+  return Math.min(1, IMAGE_SIZES.large / Math.sqrt(width * height), MAX_WEBP_SIDE / long);
 }
 
 // 向き(EXIF の回転)を反映して読む。読めなければ UnreadableImageError

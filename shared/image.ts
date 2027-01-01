@@ -30,12 +30,21 @@ export const MAX_IMAGE_BYTES: Readonly<Record<ImageKind, number>> = {
   thumb: 200 * 1024,
 };
 
-// 縮めるときの大きさ(ピクセル)。large は長い辺をここまでに縮める(小さい画像は大きくしない)。
+// 縮めるときの大きさ(ピクセル)。large は長い辺をここまでに縮める(小さい画像は大きくしない。細長い画像は LONG_IMAGE_RATIO)。
 // thumb は真ん中を正方形に切り、1辺をここまでに縮める(カードでは正方形の枠に出すため)。どちらも仮の値
 export const IMAGE_SIZES: Readonly<Record<ImageKind, number>> = {
   large: 1600,
   thumb: 400,
 };
+
+// 長い辺が短い辺のこの倍を超える画像(ページ全体のスクリーンショット等)は、長い辺ではなく、全体の点の数を、
+// 1辺が IMAGE_SIZES.large の正方形と同じまでに縮める(長い辺で縮めると、短い辺が細くなりすぎて、文字が読めないため)。
+// ふつうの写真と、たいていのスマホの1画面のスクリーンショット(21:9 で 2.33 倍)が入らない値
+// (折りたたむスマホの外側の画面等、もっと細長いものは入り、長い辺で縮めるより大きく残る)
+export const LONG_IMAGE_RATIO = 2.5;
+
+// WebP の1辺の上限(ピクセル。https://developers.google.com/speed/webp/faq)
+export const MAX_WEBP_SIDE = 16383;
 
 // 縮めるときの画質(0〜100。100が最も良い)。上限の大きさを超えたら、RETRY で1回だけ作り直す。どちらも仮の値
 export const IMAGE_QUALITY = 80;

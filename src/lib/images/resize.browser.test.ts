@@ -154,24 +154,43 @@ async function contains(blob: Blob, text: string): Promise<boolean> {
 
 describe("大きさ", () => {
   it.each([
-    ["横長", 3200, 1600, 1600, 800],
-    ["縦長", 1000, 3000, 533, 1600],
+    ["横長(ふつうの写真)", 4000, 3000, 1600, 1200],
+    ["縦長(細長い画像とみなす境目)", 1000, 2500, 640, 1600],
   ])("%sの大きな画像は、長い辺を上限まで縮め、形を保つ", async (_, width, height, w, h) => {
     const resized = await resizeImage(await png(width, height));
     expect(resized).toMatchObject({ width: w, height: h });
     expect(await sizeOf(resized.large)).toEqual({ width: w, height: h });
   });
 
-  it("とても細長い画像も、短い辺を1ピクセルより細くしない", async () => {
-    const resized = await resizeImage(await png(4000, 1));
-    expect(resized).toMatchObject({ width: 1600, height: 1 });
-    expect(await sizeOf(resized.large)).toEqual({ width: 1600, height: 1 });
+  it.each([
+    ["横", 4000, 1000, 3200, 800],
+    ["縦(境目のすぐ上)", 2000, 5002, 1012, 2530],
+  ])(
+    "%sに細長い大きな画像は、点の数を、1辺が上限の正方形と同じまで縮め、形を保つ",
+    async (_, width, height, w, h) => {
+      const resized = await resizeImage(await png(width, height));
+      expect(resized).toMatchObject({ width: w, height: h });
+      expect(await sizeOf(resized.large)).toEqual({ width: w, height: h });
+    },
+  );
+
+  it.each([
+    ["長い辺を、WebP で作れる長さまで縮める", 100, 20000, 82, 16383],
+    ["短い辺を、1ピクセルより細くしない(横)", 40000, 1, 16383, 1],
+    ["短い辺を、1ピクセルより細くしない(縦)", 1, 40000, 1, 16383],
+  ])("とても細長い画像は、%s", async (_, width, height, w, h) => {
+    const resized = await resizeImage(await png(width, height));
+    expect(resized).toMatchObject({ width: w, height: h });
+    expect(await sizeOf(resized.large)).toEqual({ width: w, height: h });
   });
 
-  it("上限より小さい画像は、大きくしない", async () => {
-    const resized = await resizeImage(await png(300, 200));
-    expect(resized).toMatchObject({ width: 300, height: 200 });
-    expect(await sizeOf(resized.large)).toEqual({ width: 300, height: 200 });
+  it.each([
+    ["ふつうの形の", 300, 200],
+    ["細長い", 300, 1700],
+  ])("上限より小さい、%s画像は、大きくしない", async (_, width, height) => {
+    const resized = await resizeImage(await png(width, height));
+    expect(resized).toMatchObject({ width, height });
+    expect(await sizeOf(resized.large)).toEqual({ width, height });
   });
 
   it.each([
