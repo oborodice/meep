@@ -23,6 +23,10 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 - **Otherwise write it in full**, such as `/home/me/.agents/skills`, also for a worktree that holds no copy of the skills. Most scripts still need a copy of this project's `scripts/` two folders above `<skills>` then, and stop with `ERR_MODULE_NOT_FOUND` without it.
 - A command without `<skills>`, such as `node scripts/open-issue.ts`, runs a script of the project itself.
 
+## What holds in one project only
+
+When you follow a skill, also read `.agents/project/<its name>.md` in the root of the project, such as `.agents/project/work-issue.md`, if that file exists: it says what holds there beyond the skill's own pages. Without it, the skill works as its pages say. The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/criteria/`. `what-to-read.ts` prints them with the others, as long as the skills lie inside the project.
+
 ## Handing work on
 
 Some steps need a reader of their own: eyes that didn't write the change or find the problem, or each part read by itself. The skill says which steps, gives a brief for each reader, and comes first where it says otherwise. Where it names a reviewer, a specialist or a checking agent, it means whoever takes the brief.
