@@ -94,7 +94,7 @@ After a release, open tabs and the Service Worker are still the old one. `shared
 
 Full, blocked, cleared by the browser, or closed under the app. `shared/db/`, `shared/take-up-just-typed.ts`, `sw/send-left.ts`, `src/lib/storage/`, `src/lib/sync/sync-status.svelte.ts`.
 
-- **S1**: For each kind of write in `shared/db/`, such as a memo, a half-written one, a deletion, received changes or the note that sending has started, when it fails: the person is told, what they wrote stays on the screen, and it is written once there is room.
+- **S1**: For each kind of write in `shared/db/`, such as a memo, a half-written one, a deletion, received changes or the note that sending has started, when it fails: the person is told, what they wrote stays on the screen, and it is written once there is room. For two of them, logging the failure is enough: a received image, which is shown all the same and loaded again the next time, and the note, without which sending goes on.
 - **S2**: While writes fail, the rest goes on: reading, sending what is queued, other tabs. A failed write is never announced to other tabs or counted as saved.
 - **S3**: When only a part can be written (the image but not the memo, the reverse, one memo of several), what is left makes sense.
 - **S4**: The browser clears the storage, all of it or one kind: IndexedDB, `localStorage`, the cookie, the caches. For each, with the app closed and with it open: does the device get everything back from the server, does it ask to sign in when it must, and does it ever take "nothing here" for "deleted"?

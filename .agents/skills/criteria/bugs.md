@@ -29,7 +29,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 - **B15**: A link in a text is found from its first to its last letter and opens what is underlined: next to Japanese text and punctuation, in brackets, with brackets inside, several in a line, at the very start and end, very long, in capitals.
 - **B16**: Dates are right in the device's time zone, on the day the clocks change, at midnight and at New Year, for the screen and for file names. Try a time zone behind UTC and one with a half hour.
 - **B17**: Times and durations hold when the device's clock jumps back or ahead: order, "updated" before "created", timers, what counts as old.
-- **B18**: The time after which something is deleted for good is the same in the text, the server's job and the API: just before, exactly at and just after the limit.
+- **B18**: The time after which something is deleted for good is the same in the text, the server's job and the API: just before, exactly at and just after the limit. That the entry then waits for the job's next run is no mistake.
 - **B19**: Zero and the empty string aren't taken for "nothing": look at conditions on numbers, texts and counters, and for a first use that looks like "not received yet", or the reverse.
 - **B20**: Lists of zero, one, as many as are drawn at once, one more and several thousand entries work. Look at each spread into a call, each batch and each list of values in a query, and find what limits its length.
 - **B21**: Values from outside code are compared as their format defines, not by exact spelling: headers, URLs, media types, file names, settings.

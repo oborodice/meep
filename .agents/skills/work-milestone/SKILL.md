@@ -24,6 +24,7 @@ It is a short table with a row for each piece of work. The first column says wha
 2. needs only an approval
 3. is being worked on, and how far: about to start, being written, in review or waiting for CI
 4. can't start yet, and what it waits for
+5. set aside by the maintainer, such as with "not now", until they come back to it
 
 The one question of [step 5](#5-present-what-is-ready), if there is one, still comes last.
 
