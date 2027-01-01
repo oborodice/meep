@@ -6,7 +6,7 @@ The numbers are the criteria's own. Each group names what it comes from: Apple's
 
 ## Words
 
-From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing). Whether a text is true belongs to `audit-bugs` and `audit-sync`; here it is about what someone makes of it.
+From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing). Whether a text is true belongs to `audit-bugs`; here it is about what someone makes of it.
 
 - **U1**: Texts of one kind, such as sentences or labels, all end with a full stop, or all without one.
 - **U2**: One thing has one word, and one word means one thing: the same verb on a button, in its question and in the notice of its result, and no word that stands for two things.
@@ -50,9 +50,9 @@ From HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidel
 - **U30**: Pressing shows. Each kind of control changes its look before it is let go, and on a device with a mouse, also with the mouse over it. On a touch screen nothing stays behind after the tap.
 - **U31**: What can't be used now looks different from what can, in the same way everywhere, and still legible. What makes it usable again is seen on the same screen, or follows from the screen by itself, such as a send button beside an empty field.
 - **U32**: What can be pressed looks it, and nothing else does. What reacts to a press has a frame, an underline, an icon or a row of a menu.
-- **U33**: [audit: Look] Parts that do the same job, such as all menus, all dialogs or all text buttons, have the same frame, corners, shadow, padding, text size and color across all screens. Icons in the same kind of place have one size, and muted parts have one shade.
+- **U33**: [audit: the project's rules on the look ask it] Parts that do the same job, such as all menus, all dialogs or all text buttons, have the same frame, corners, shadow, padding, text size and color across all screens. Icons in the same kind of place have one size, and muted parts have one shade.
 - **U74**: The sizes and spaces of a part suit what its content is for, not only its neighbors. A problem of one part isn't taken over into another that is made like it: it is fixed in both, or has an issue when that fix is large.
-- **U34**: [audit: Look] Red follows one rule everywhere, such as "only when the person has to do something": each use of it keeps the rule, and so does each message without it.
+- **U34**: [audit: the project's rules on the look ask it] Red follows one rule everywhere, such as "only when the person has to do something": each use of it keeps the rule, and so does each message without it.
 - **U35**: Colors are the theme's, not written out, with the exceptions that the project has decided on, and no new color does what an existing one could.
 - **U36**: An icon without a word means here what it means in the apps that come with a phone (SF Symbols, Material Symbols). For one that has no such meaning, or another, a word stands beside it, or it is met only where its meaning shows by itself.
 - **U37**: The theme is there from the first picture: with the dark theme chosen on a light device, and the reverse, no other background flashes on opening or reloading. The color of the bars follows the choice as well.
@@ -71,7 +71,7 @@ From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelin
 
 ## Nothing there, and failures
 
-From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing) and [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback), and N9. Whether anything is lost belongs to `audit-sync`.
+From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelines/writing) and [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback), and N9.
 
 - **U45**: Each empty screen says what would be here, and how it gets there when the person does that; what it names is on the same screen, and works.
 - **U46**: Nothing there, not read yet and could not be read look different from each other: each list and each image, when reading fails, offline and with a failing server.

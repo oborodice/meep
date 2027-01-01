@@ -10,9 +10,9 @@ Only agents and the other skills read this page: a person starts [work-issue](..
 
 The rules that whoever writes a change, reviews it or audits the codebase reads, as numbered items. Each viewpoint, such as security or tests, has up to three files of the same name:
 
-- in this folder: what holds in any project, except in `sync.md`, which describes one app, Meep, and isn't divided
+- in this folder: what holds in any project
 - in [stack/](stack/): what holds in a project that uses the tools named there
-- in the project's own `.agents/criteria/project/`, when it has one: what holds only there
+- in the project's own `.agents/project/criteria/`, when it has one: what holds only there, which can be a whole viewpoint that the other two folders lack
 
 An item can have a part in each of them, so don't read one file alone: a script puts them together.
 

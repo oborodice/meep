@@ -12,6 +12,8 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 
 ## Typing through an IME
 
+[running-the-app.md](../../skills/audit/running-the-app.md#typing-through-an-ime) says how to make both orders.
+
 - **B9** (Meep): The check is the one that [CODE.md](../../../docs/CODE.md#conventions) names.
 
 ## Values at the edges
@@ -31,7 +33,7 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 
 ## Timing
 
-- **B30** (Meep): Where the second press hits the next of the [buttons that are pressed in a row](../../../docs/UI.md#interaction-and-accessibility), it is ignored only when the touches are less than 200 ms apart.
+- **B30** (Meep): What waits until the press ends, and how, stands in [UI.md](../../../docs/UI.md#interaction-and-accessibility). Where the second press hits the next of the [buttons that are pressed in a row](../../../docs/UI.md#interaction-and-accessibility), it is ignored only when the touches are less than 200 ms apart.
 
 ## Svelte
 

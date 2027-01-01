@@ -7,6 +7,7 @@ Writing a change, reviewing it and auditing the codebase look at the same things
 - In `docs/`, when someone from outside who knows the trade would be stuck or break something without being told: a choice of this project, how a general rule is applied here, or what breaks devices, data or the API.
 - In AGENTS.md, when it breaks something if missed on any change, as [W61 and W94](../criteria/docs.md#agentsmd) say.
 - In the criteria otherwise, as an item: general rules, the pitfalls of a tool, and what only agents need.
+- In `.agents/project/<skill>.md`, when it says how a skill's work goes in this project only ([which file](#where-the-files-of-the-skills-go)).
 - In [records.md](records.md), only the rules for commits, pull requests, issues and the language of what agents write. Audits leave them out, apart from those on searching for the same mistake elsewhere and on the language.
 
 A rule of the criteria stands in `docs/` too when someone who changes the project without an agent needs it, such as for writing a comment or a document there. `docs/` then says only what that reader needs, and who changes one of the two changes the other. What anyone who knows the trade knows stays out of `docs/`.
@@ -22,9 +23,9 @@ When a bug turns up that a rule would have prevented, add the rule where all thr
 - Each viewpoint has a file of its name. Where a viewpoint is divided into up to three, an item goes in the first of these that fits, with the name in round brackets after its number:
   - `<viewpoint>.md`, without a name: it would be right word for word in any project.
   - `stack/<viewpoint>.md`, with the tool's name: it would be right in a project with the same tools. What needs components goes with their framework.
-  - `.agents/criteria/project/<viewpoint>.md`, with the project's name: the rest, such as what asks to keep to a choice that `docs/` states.
-- `sync.md` describes one app and isn't divided: all its items stand there.
-- An item with parts of several kinds stands in each file with its own part, under the same number and heading. A link to `docs/` that only gives a source or says what a word means, the name of a skill, a path that the tools' templates use, and a single word of a tool among examples make no part.
+  - `.agents/project/criteria/<viewpoint>.md`, with the project's name: the rest, such as what asks to keep to a choice that `docs/` states.
+- A viewpoint that only the project has isn't divided: all its items stand in its file in `.agents/project/criteria/`, without the name.
+- An item with parts of several kinds stands in each file with its own part, under the same number and heading. What stands only in this project, such as a link to one of its documents, goes in the project's file even when it only gives a source or says what a word means. The name of a skill that other projects get too, a path that the tools' templates use, and a single word of a tool among examples make no part.
 - An item that only audits read begins with `[audit: …]` after its number; one with parts has the mark only in the first of its files. The mark gives the reason: a change can't show whether the item holds, or the item or section that it names asks the same of every change.
 - How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit. What to try stays beside an item that is easier to follow with it.
 
@@ -41,7 +42,8 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 
 ## Where the files of the skills go
 
-- `.agents/skills/` holds the skills, each linked from `.claude/skills/`. One of them, `criteria/`, holds the detailed rules, a file for each viewpoint, divided as [Writing an item](#writing-an-item) says. Those of Meep alone, apart from `sync.md`, are in `.agents/criteria/project/`, since the skills are to work in other projects too.
+- `.agents/skills/` holds the skills, each linked from `.claude/skills/`. One of them, `criteria/`, holds the detailed rules, a file for each viewpoint, divided as [Writing an item](#writing-an-item) says. The general files and those in `stack/` name nothing of one project and link to nothing that stays in it, since the skills are to work in other projects too.
+- `.agents/project/` holds what the skills read that holds in this project alone: its criteria in `criteria/`, and beside them, under the name of a skill, [what that skill reads](SKILL.md#what-holds-in-one-project-only). There is a file only where there is something to say. What developers need too stays in `docs/`, and the project's file leads there.
 - Any other page that several skills share is in the `working-rules` skill, or in `audit/` when it is about looking for problems or running the app: what installs skills copies only folders with a `SKILL.md`, and not every such tool follows symlinks.
 - A skill that only agents and other skills read, as `criteria` and `working-rules` are, says so in its description and at the start of its page, and names there what a person starts instead: some tools list it like any other.
 - A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock. What other skills only run, and don't import, may also stay in the skill that it belongs to, as the script that prints the criteria does in review-pr's.

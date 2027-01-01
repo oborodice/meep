@@ -38,6 +38,12 @@
 
 - **W51** (Meep): The documents for developers are those in `docs/` except INSTALL.md. Lines that went stale are the ones that fail it most often.
 
+## AGENTS.md
+
+- **W94** (Meep): "Language" names or links to each kind of text that isn't in English.
+
 ## The audit skills
 
+- **W82** (Meep): The shared page is [running-the-app.md](../../skills/audit/running-the-app.md).
 - **W86** (Meep): A rule of `docs/` is left out only for a reason that [Where rules go](../../skills/working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) allows.
+- **W88** (Meep): The shared page is the one of W82.

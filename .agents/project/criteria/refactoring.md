@@ -21,4 +21,6 @@
 
 ## The Worker and the scripts
 
+[[Server](../../../docs/ARCHITECTURE.md#server) in ARCHITECTURE.md, [Scripts](../../../docs/CODE.md#scripts) in CODE.md.]
+
 - **C75** (Meep): Each script has the form that CODE.md asks. `run-directly.test.ts` checks only that it starts, refuses an unknown flag with a usage that names the script, and holds no `node` or `npm run` command for something that doesn't exist.

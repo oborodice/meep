@@ -1,6 +1,6 @@
 # Cells left out
 
-What the [table](../criteria/sync.md) leaves out, and why. An operation is a row when the app or its API offers it today; a failure is a column when it can happen on a supported browser.
+What the [table](../../project/criteria/sync.md) leaves out, and why. An operation is a row when the app or its API offers it today; a failure is a column when it can happen on a supported browser.
 
 ## Operations that don't exist
 

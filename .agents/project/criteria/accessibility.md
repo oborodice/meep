@@ -1,5 +1,7 @@
 # Accessibility: Meep
 
+The states are listed in [states.md](../../skills/audit-accessibility/states.md).
+
 ## With the keyboard alone, and where the focus goes
 
 - **2.1.2** (Meep): Look also at the image viewer. Only 「サインアウトしています…」 can't be left; it ends by itself.

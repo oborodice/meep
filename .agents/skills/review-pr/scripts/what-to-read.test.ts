@@ -69,12 +69,13 @@ function run(args: string[], situation: Situation = {}) {
   const readFile = (path: string) => {
     if (path.startsWith("/git/")) return `read from ${path}`;
     if (path === "answers.txt") return answers;
+    if (path.endsWith("/project/criteria/security.md")) return PART;
     if (path.endsWith("/criteria/security.md")) return criteria;
-    if (path.endsWith("/project/security.md")) return PART;
-    if (path.endsWith("/criteria/docs.md")) return DOCS;
-    if (path.endsWith("/criteria/sync.md")) return sync;
+    if (path.endsWith("/skills/criteria/docs.md")) return DOCS;
+    // プロジェクトだけの観点
+    if (path.endsWith("/project/criteria/sync.md")) return sync;
     // ほかの観点は、項目を持たない
-    if (/\/criteria\/(?!nothing)\w+\.md$/.test(path)) return "";
+    if (/\/skills\/criteria\/(?!nothing)\w+\.md$/.test(path)) return "";
     throw Object.assign(new Error(`no such file: ${path}`), { code: "ENOENT" });
   };
   vi.mocked(console.log).mockClear();
@@ -88,7 +89,7 @@ const HEADINGS = `- security, GitHub
   Look at [CI].
 - security, Signing in`;
 const pathsOf = (viewpoint: string) =>
-  `.agents/skills/criteria/**/${viewpoint}.md and, if any, .agents/criteria/project/${viewpoint}.md, with links that start from .agents/skills/criteria/`;
+  `.agents/skills/criteria/**/${viewpoint}.md and .agents/project/criteria/${viewpoint}.md, as far as they exist, with links that start from .agents/skills/criteria/`;
 const DOCS_ITEMS = `=== docs: ${pathsOf("docs")}
 
 === docs, Every change
@@ -337,7 +338,7 @@ describe("--viewpoint", () => {
     expect(printed).toBe(
       `Items of the criteria: 4
 
-=== security: .agents/skills/criteria/**/security.md and, if any, .agents/criteria/project/security.md, with links that start from .agents/skills/criteria/
+=== security: .agents/skills/criteria/**/security.md and .agents/project/criteria/security.md, as far as they exist, with links that start from .agents/skills/criteria/
 What the words mean.
 
 === security, GitHub

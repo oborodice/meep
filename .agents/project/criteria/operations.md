@@ -13,6 +13,7 @@ From [Deploy](../../../docs/INSTALL.md#deploy) and [Configuration](../../../docs
 
 From [Updating](../../../docs/INSTALL.md#updating) and the [hard rules](../../../AGENTS.md#hard-rules).
 
+- **K31** (Meep): The pairs of versions themselves belong to `audit-sync` (its V items).
 - **K32** (Meep): The API is `/api/v1`.
 
 ## Part 3: the daily jobs
@@ -43,7 +44,7 @@ From [Setting the D1 database back](../../../docs/INSTALL.md#setting-the-d1-data
 
 ## Part 7: releases
 
-From [Releasing](../../../docs/MAINTAINING.md#releasing) in MAINTAINING.md.
+From [Releasing](../../../docs/MAINTAINING.md#releasing) in MAINTAINING.md, which holds the steps for a release.
 
 - **K115** (Meep): The rule is the one in "Releasing".
 

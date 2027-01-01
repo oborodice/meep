@@ -1,4 +1,4 @@
-// 打ってすぐに画面を離れると、何文字が失われるかを、打つ所と離れ方ごとに数える(.agents/skills/criteria/sync.md の H1)。
+// 打ってすぐに画面を離れると、何文字が失われるかを、打つ所と離れ方ごとに数える(.agents/project/criteria/sync.md の H1)。
 // どれだけなら失ってよいかは決めない
 import type { Locator, Page } from "playwright";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";

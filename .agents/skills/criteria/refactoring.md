@@ -129,7 +129,7 @@ Every change, unless it only takes something away.
 
 ## The Worker and the scripts
 
-Every change to a route of the server or to a script. [[Server](../../../docs/ARCHITECTURE.md#server) in ARCHITECTURE.md, [Scripts](../../../docs/CODE.md#scripts) in CODE.md.]
+Every change to a route of the server or to a script.
 
 - **C73**: A route's handler reads as its steps: take the input, act, answer. A query condition that several queries share has a name.
 - **C76**: The entry of a script shows the whole flow from top to bottom, and deciding is apart from running commands and printing, so that a test can give it values.

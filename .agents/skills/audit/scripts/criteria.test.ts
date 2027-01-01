@@ -1,12 +1,25 @@
 import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readCriteria } from "./criteria.ts";
+import { allViewpoints, readCriteria } from "./criteria.ts";
+
+it("allViewpoints は、プロジェクトのフォルダがなければ、スキルにある観点だけを返す", () => {
+  const without = allViewpoints(join(import.meta.dirname, "no-such-folder"));
+  expect(without).toContain("bugs");
+  expect(without).not.toContain("sync");
+  expect(allViewpoints()).toContain("sync");
+});
 
 describe("readCriteria", () => {
-  // files は、criteria/ からの道のりと、その中身
+  // files は、スキル criteria のフォルダか .agents/ からの道のりと、その中身
   const read = (files: Record<string, string>) =>
     readCriteria("bugs", (path) => {
-      const text = files[path.split(sep).join("/").split("/criteria/")[1]];
+      const text =
+        files[
+          path
+            .split(sep)
+            .join("/")
+            .replace(/^.*\/\.agents\/(?:skills\/criteria\/)?/, "")
+        ];
       if (text === undefined) throw Object.assign(new Error("no such file"), { code: "ENOENT" });
       return text;
     });
@@ -36,7 +49,8 @@ describe("readCriteria", () => {
       "bugs.md": "# Bugs\n\nWords.\n\n## One\n\nHow.\n\n- **B1**: any\n- **B2, B3**: b",
       "stack/bugs.md":
         "# Tools\n\nMore words.\n\n## Two\n\nWhy.\n\n- **B5** (Vite): c\n\n## One\n\n- **B4** (Vite): d\n- **B2, B6** (Vite): e\n- **B3** (Vite): f\n- **B1** (Svelte, CSS): tool",
-      "project/bugs.md": "# Meep\n\n## One\n\nWhere.\n\n- **B2, B3**: more\n- **B1**: ours",
+      "project/criteria/bugs.md":
+        "# Meep\n\n## One\n\nWhere.\n\n- **B2, B3**: more\n- **B1**: ours",
     });
     expect(opening).toEqual(["Words.", "More words."]);
     expect([...sections]).toEqual([
@@ -72,7 +86,7 @@ describe("readCriteria", () => {
   it("プロジェクトだけのファイルのリンクも、criteria/ から始まるものにする", () => {
     const { sections } = read({
       "bugs.md": "# Bugs",
-      "project/bugs.md":
+      "project/criteria/bugs.md":
         "## One\n\n- **B1**: [a](../../../docs/UI.md#look), [b](../../skills/audit/SKILL.md)",
     });
     expect(sections.get("One")?.items).toEqual([
@@ -88,8 +102,16 @@ describe("readCriteria", () => {
     expect(sections.get("One")?.items).toEqual(["- **B1**: any", "- **B2** (Vite): tool"]);
   });
 
+  it("プロジェクトだけの観点は、そのファイルだけから読む", () => {
+    const { opening, sections } = read({
+      "project/criteria/bugs.md": "# Bugs\n\nWords.\n\n## One\n\n- **B1**: [a](../../skills/a.md)",
+    });
+    expect(opening).toEqual(["Words."]);
+    expect(sections.get("One")?.items).toEqual(["- **B1**: [a](../../../.agents/skills/a.md)"]);
+  });
+
   it("観点の名前が違えば、投げる", () => {
-    expect(() => read({})).toThrow("no such file");
+    expect(() => read({})).toThrow("no criteria for this viewpoint: bugs.md");
   });
 
   it("分けたファイルの道のりを渡されたら、一部だけを読まずに投げる", () => {
@@ -99,7 +121,7 @@ describe("readCriteria", () => {
 
   it("下のフォルダのファイルが、あるのに読めなければ、黙って飛ばさずに投げる", () => {
     const readFile = (path: string) => {
-      if (path.endsWith(join("project", "bugs.md")))
+      if (path.endsWith(join("project", "criteria", "bugs.md")))
         throw Object.assign(new Error("denied"), { code: "EACCES" });
       return "# Bugs";
     };

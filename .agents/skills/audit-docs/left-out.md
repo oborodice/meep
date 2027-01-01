@@ -1,6 +1,6 @@
 # What was left out
 
-What isn't asked of the text that stands, or isn't in the criteria ([general](../criteria/docs.md), [stack](../criteria/stack/docs.md) and [project](../../criteria/project/docs.md)), and why.
+What isn't asked of the text that stands, or isn't in the criteria ([general](../criteria/docs.md), [stack](../criteria/stack/docs.md) and [project](../../project/criteria/docs.md)), and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count.
 

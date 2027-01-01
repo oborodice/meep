@@ -24,7 +24,7 @@ describe("groupsForChanges", () => {
   // 観点の名前は本物で、中身は、どの観点も同じ
   const read = (text: string) =>
     groupsForChanges((path) => {
-      if (/\/criteria\/\w+\.md$/.test(path)) return text;
+      if (/\/skills\/criteria\/\w+\.md$/.test(path)) return text;
       throw Object.assign(new Error("no such file"), { code: "ENOENT" });
     }).filter(({ viewpoint }) => viewpoint === "bugs");
 
@@ -57,7 +57,7 @@ ${other}
 
 it("groupsOf は、監査だけが見る項目も返す", () => {
   const text = "# T\n\n## Some\n\n- **B1**: [audit: only for audits] a\n- **B2**: b";
-  const readFile = (path: string) => (path.endsWith("criteria/bugs.md") ? text : "");
+  const readFile = (path: string) => (path.endsWith("skills/criteria/bugs.md") ? text : "");
   expect(countItems(groupsOf("bugs", readFile))).toBe(2);
 });
 
