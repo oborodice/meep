@@ -88,11 +88,7 @@ These are about the tests in `src/`.
 $ node scripts/break-check.ts shared/memo.ts "existing.has(memo.categoryId)" "true" shared/memo.test.ts
 ```
 
-- When something fails, the script runs the tests once more without a break: once for a whole list, and again for a break's own tests when Vitest gives up on a file of the list, such as a browser test without a browser. What fails there too is listed as not counted: a test in that list can't show that it catches a break until it passes.
-- When the string or its replacement starts with `-`, put `--` before the arguments.
-- For several breaks, list them in a JSON file and pass it with `--list`; `--help` shows the file's shape.
-- A break that keeps the tests from running, such as one that doesn't parse, is reported as not run, not as caught: keep each break valid code.
-- Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file. Build nothing in that copy meanwhile: the break would be in the build.
+Run it in a copy of the project, such as a git worktree: a running dev server reloads the broken file. `--help` says the rest: how to try several breaks at once, and what isn't counted.
 
 ## Other checks
 

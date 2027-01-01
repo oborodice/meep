@@ -80,7 +80,7 @@ This is how the items under "What a break must not get past" are settled. All br
 - A break that makes the code loop without an end hangs the tests until you stop Vitest's worker, the `node` process of your worktree at full load. It is then printed as `caught`, with the test file that hung.
 - `caught` lists which tests failed or, when the break made none fail, the errors that none of them caught. Keep the lists: T38 needs the tests.
 - Name the breaks you tried in the line of the item, by line and change, so that the next audit can take others.
-- One break takes about ten seconds with the file's own tests, and with every test from over one minute to more than six, depending on the machine. That is why step 4 tries them together. Run nothing else in the worktree meanwhile. A list in which something fails adds a run of all its tests [without a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break), sometimes more.
+- One break takes about ten seconds with the file's own tests, and with every test from over one minute to more than six, depending on the machine. That is why step 4 tries them together. Run nothing else in the worktree meanwhile. A list in which something fails adds a run of all its tests without a break, sometimes more, as `--help` says.
 
 ## Going through the list
 
