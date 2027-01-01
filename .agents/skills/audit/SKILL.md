@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Audit
 
-You run an audit: specialists look for problems, other agents try to refute what they found, and you compare the rest with past decisions, open the issues and write the record. Don't look for problems or judge your own: each step works because someone else does the one before it.
+You run an audit: specialists look for problems, others try to refute what they found, and you compare the rest with past decisions, open the issues and write the record. Don't look for problems or judge your own: each step works because someone else does the one before it. Who that is, and what to do where nobody else can be started, stands in [Handing work on](../working-rules/SKILL.md#handing-work-on).
 
 When and why audits are run: [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase).
 
@@ -40,7 +40,7 @@ When the run ends early, remove its worktrees as in [step 8](#8-report). `git wo
 
 ## 2. Start the specialists
 
-Start one agent per viewpoint, all at once and in the background, with this brief. `performance` measures times, which any other work on the machine changes: start its specialist, and later each agent that checks its findings, only while no other agent runs. Start a plain agent that reads the file, not the skill by its name: a skill only a person may start can't be called. In this brief and the one in step 3, `<absolute path>` is the `skills` folder you read this file from.
+Hand on each viewpoint by itself, with this brief. `performance` measures times, which any other work on the machine changes: hand it on, and later each check of its findings, only while nothing else runs. Have the file read as the brief says, not the skill called by its name: a skill only a person may start can't be called. In this brief and the one in step 3, `<absolute path>` is the `skills` folder you read this file from.
 
 ```markdown
 Read <absolute path>/audit-<viewpoint>/SKILL.md and follow it.
@@ -59,7 +59,7 @@ Go through the reports first:
 - Treat a line under "Outside the viewpoint" as a finding when it names a problem, and one under "Items" when it names a problem that no finding holds. It belongs to the viewpoint that it names; when it names none or that one has no skill, to the viewpoint of the specialist who wrote it.
 - Merge findings with the same cause, not those that only share a fix or that their viewpoint's SKILL.md keeps apart, as `audit-tests` does with each guard. The merged one is private or in doubt when any part is. It belongs to one viewpoint: the one that rated it most severe, and of several, the first in the list of viewpoints at the top. That one's severity levels hold for it, and it counts toward that one's five in [step 6](#6-open-the-issues).
 
-Then give each finding to an agent that didn't find it: one agent for up to five, which may come from several viewpoints, and one of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same agent. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these agents, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Start them in the background, with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
+Then hand on each finding to someone who didn't find it: up to five to one reader, which may come from several viewpoints, and a reader of its own for each finding that is high, private or in doubt (whether it is private, not how severe). Findings that depend on each other still go to the same reader. You may start with a report before the others are in, when none of its findings can share a cause with theirs; compare the reports once all are there. Make a worktree for each of these readers, at the audited commit: `node .claude/skills/audit/scripts/worktrees.ts add --at <commit> check-1 check-2 …`. Hand them on with this brief, followed by the findings as reported, or by the path of a file that holds only those. Name the viewpoint of each, for a merged one all of them, and write out what refers to another finding ("the one above"):
 
 ```markdown
 Read <absolute path>/audit/common.md and follow its bounds, what it says a finding needs, its severity levels and its line for private findings; answer as below, not with its report.
@@ -73,9 +73,9 @@ Try to refute each finding; don't take its steps or its reasoning for granted. T
 Answer for each: real, not real, or can't tell; what you did and what you saw; whether the proposal holds, and for which cases it doesn't; the severity (for several viewpoints, by each), and whether it is private, as you judge them; and for a finding that names no item, the one of its viewpoint's criteria that it breaks, if there is one. Add what its finder missed: another place, a larger harm. A new problem goes at the end, with the viewpoint it belongs to, in the form that common.md gives a finding under "The report".
 ```
 
-When an answer overlooks a rule in `docs/` that bears on the finding, send that agent the rule and let it judge again, instead of deciding yourself.
+When an answer overlooks a rule in `docs/` that bears on the finding, send the rule back and have it judged again, instead of deciding yourself.
 
-A new problem that a checking agent reports is a finding too: have it checked by an agent that didn't find it.
+A new problem that a checking agent reports is a finding too: have it checked by someone who didn't find it.
 
 Go on with the real ones. Where the severity differs, the checking agent's counts. A finding whose proposal holds for only some of its cases stays one finding: its issue gives the proposal and names the cases that it leaves open. One that nobody could settle goes in the record as unproven. When you have to report before every answer is there, say which findings nobody has checked, open no issue for them, and list them in the record as unproven.
 
@@ -132,7 +132,7 @@ Write it to a file in this form, and post it on #178, where the next audit reads
 - Viewpoints: <each by its name, with what was covered, such as "security (whole), sync (changed since <hash>), docs (only W24, W44)">
 - Not covered: <items left unchecked, and why; "none">
 - Findings: <n, once merged, with everything that step 3 makes a finding> reported, <n> real, <n> not real, <n> unproven
-- Agents: <n>, <tokens, when your tool shows them>
+- Agents: <n, or "none" and who checked the findings>, <tokens, when your tool shows them>
 
 ## Issues opened
 
