@@ -1,13 +1,15 @@
-// 新しい作業は origin の main(--base を渡せば、マージを待つ別の PR のブランチ)から作り、続きの作業は origin のブランチを取り出す。
+// 新しい作業は origin の main(--base を渡せば、マージを待つ別の PR のブランチ)から作り、続きの作業は origin のブランチを取り出す
+// (フォークから PR を出す人の clone では、フォークのブランチ。fork.ts)。
 // ほかの作業の worktree・ブランチを取り違えたり、ほかのエージェントが使っている worktree に入ったりしないよう、合わないときは止まる。
 // 新しいブランチには、公開のリポジトリに出してよいかの印も付ける(may-be-public.ts)。
 // 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
+import { fetchOrigin, fetchRemote } from "../../../../scripts/fetch-origin.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { MAIN } from "./base.ts";
+import { findFork, remoteFor } from "./fork.ts";
 import { recordMayBePublic } from "./may-be-public.ts";
 import {
   addLockedWorktree,
@@ -44,11 +46,17 @@ function gitSucceeds(shell: Shell, top: string, ...args: string[]): boolean {
   return succeeded;
 }
 
-// 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、origin の中身に合わせる
-// (origin のブランチは、main に載せ直すと変わる)。別のブランチのもの(a/b と a-b は、同じフォルダになる)と、
+// 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、start(remote のブランチ)の中身に合わせる
+// (remote のブランチは、main に載せ直すと変わる)。別のブランチのもの(a/b と a-b は、同じフォルダになる)と、
 // どのブランチにもいないもの(途中の rebase が残っていると、その続きがこのブランチに混ざる)は、使い直さない。
 // 先に印を付けるのは、2つのエージェントが同時に来ても、片方だけが通るようにするため
-function reuseWorktree(shell: Shell, top: string, path: string, branch: string): void {
+function reuseWorktree(
+  shell: Shell,
+  top: string,
+  path: string,
+  branch: string,
+  start: string,
+): void {
   if (!gitSucceeds(shell, top, "worktree", "lock", "--reason", LOCK_REASON, path)) {
     throw new Error(
       `${path} is locked: another agent is using it. If none is, run: git worktree unlock "${path}"`,
@@ -66,7 +74,7 @@ function reuseWorktree(shell: Shell, top: string, path: string, branch: string):
       );
     }
     // 前の中身は、git reflog に残る
-    shell.read("git", ["-C", path, "checkout", "-q", "-B", branch, `origin/${branch}`]);
+    shell.read("git", ["-C", path, "checkout", "-q", "-B", branch, start]);
   } catch (error) {
     shell.read("git", ["-C", top, "worktree", "unlock", path]);
     throw error;
@@ -120,24 +128,27 @@ export function setupWorktree(
   // ブランチの名前は / を含むことがある。フォルダは、どの作業のものも同じ深さに置く
   const path = worktreePath(top, branch.replaceAll("/", "-"));
   fetchOrigin(shell);
+  const remote = remoteFor(findFork(shell));
+  if (remote !== "origin") fetchRemote(shell, remote);
+  const start = `${remote}/${branch}`;
   const succeeds = (...args: string[]) => gitSucceeds(shell, top, ...args);
-  const onOrigin = succeeds("rev-parse", "-q", "--verify", `refs/remotes/origin/${branch}`);
+  const isPushed = succeeds("rev-parse", "-q", "--verify", `refs/remotes/${start}`);
   if (
     isNew &&
-    (exists(path) || onOrigin || succeeds("show-ref", "-q", "--verify", `refs/heads/${branch}`))
+    (exists(path) || isPushed || succeeds("show-ref", "-q", "--verify", `refs/heads/${branch}`))
   ) {
     throw new Error(`${branch} is already taken (worktree or branch); pick another name`);
   }
-  if (!isNew && !onOrigin) {
-    throw new Error(`origin/${branch} doesn't exist; for new work, pass --new`);
+  if (!isNew && !isPushed) {
+    throw new Error(`${start} doesn't exist; for new work, pass --new`);
   }
 
   if (exists(path)) {
-    reuseWorktree(shell, top, path, branch);
+    reuseWorktree(shell, top, path, branch, start);
     return { path, reused: true };
   }
   if (isNew) makeWithNewBranch(shell, top, path, work);
-  else makeWorktree(shell, top, path, ["-B", branch, `origin/${branch}`]);
+  else makeWorktree(shell, top, path, ["-B", branch, start]);
   return { path, reused: false };
 }
 
@@ -160,7 +171,7 @@ export function main(args: string[], shell: Shell, exists: (path: string) => boo
       base: values.base ?? MAIN,
       isPrivate: values.private,
     });
-    if (reused) console.error(`reusing the existing worktree, at origin/${branch}`);
+    if (reused) console.error(`reusing the existing worktree, at the pushed state of ${branch}`);
     console.log(path);
     return 0;
   } catch (error) {

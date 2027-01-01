@@ -11,6 +11,8 @@ You get an issue number, and for a follow-up also a pull request number and the 
 
 The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw) and [what differs from this skill](severe-flaw.md), which replace every step below that pushes, opens a pull request or posts, and name what else differs. Read both before step 1; for any other work, leave the second unread.
 
+Where whoever you work for can't push to `oborodice/meep`, or `git remote -v` shows a fork of it, as `origin` or under the name `fork`, read what differs before step 1, and before you rename a remote, push or open anything: [From a fork](#from-a-fork).
+
 Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. [Language](../working-rules/records.md#language) says which language each text is in. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
 ## 1. Read the record
@@ -222,9 +224,31 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the hook's [other three](../../../docs/CONTRIBUTING.md#tests-and-checks) by hand for what the conflict touched.
 - Under "Checked", name the files that conflicted and what each side kept, and update the measurements in the body that the conflict changed. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
+## From a fork
+
+An address with an earlier owner of `oborodice/meep` is no fork ([how to tell](../../../docs/CONTRIBUTING.md#from-a-fork)): then go on with step 1. Otherwise, first settle where the pull request goes. What the person you work for said decides; when they said nothing of it, a remote named `fork` means into `oborodice/meep`. When neither tells, ask them, and until they answer, build nothing, rename no remote, push nothing and open nothing: the base depends on the answer. When you can't ask, end with the report and that question.
+
+### Into their own fork
+
+The steps go as they stand, without renaming anything. First see that `origin` is the fork, that no remote is named `fork`, and that `gh` takes the fork, as [CONTRIBUTING.md](../../../docs/CONTRIBUTING.md#from-a-fork) says, or issues, comments and the pull request could go to `oborodice/meep`. When the remotes are others, work in a new clone of the fork instead.
+
+- Issues may be switched off in a fork, and `find-issues.ts` then ends with an error. Look for a pull request about the same problem with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | "#\(.number) \(.title)"'`, work [without an issue](#without-an-issue), and name in the report what would go in one. The numbers of issues in these texts, such as #402, are those of `oborodice/meep`: post nothing there.
+- Actions may be switched off too. `publish.ts` then ends with an error that the checks weren't seen, though the pull request is open. Unlock the worktree (step 2), and say in the report that CI hasn't run.
+
+### Into `oborodice/meep`
+
+First see that the remotes are named and that `gh` takes `oborodice/meep`, as [CONTRIBUTING.md](../../../docs/CONTRIBUTING.md#from-a-fork) says, and put right what isn't; then run the check at the start of AGENTS.md's hard rules again, which until then compared with the fork. `origin` is then this repository, as every step expects, and the scripts push your branch to `fork` and open the pull request from there.
+
+- Your own branch is at `fork/<branch>` wherever a step says `origin/<branch>`, you fetch it with `git fetch --prune fork`, and you push it yourself with `git push --force-with-lease fork <branch>`. The base stays `origin/<base>`.
+- A pull request can't build on another one of yours, since GitHub takes the base only from this repository. Plan each to stand alone, and leave what needs an earlier one until that is merged.
+- GitHub ignores the label of someone without write access. Pass it all the same: the scripts ask for it.
+- CI may wait until the maintainer allows it to run. `publish.ts` then ends with an error that the checks weren't seen, though the pull request is open. Unlock the worktree (step 2), and say in the report that CI hasn't run.
+- You can't rerun CI, nor edit a comment that someone else's agent wrote. Leave the rerun of a flaky test to the maintainer, under "Left", and add a comment of your own.
+- Issues and comments go out under the name of the person you work for. Apart from the pull request and replies on it, post only what they agreed to, and name the rest in the report.
+
 ## Without GraphQL
 
-Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with this public repository, so for [the fix of a severe flaw](severe-flaw.md), write the fork's `<fork>` in place of `{owner}/{repo}`.
+Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with the public repository that it takes, so for [the fix of a severe flaw](severe-flaw.md), write the fork's `<fork>` in place of `{owner}/{repo}`.
 
 - Read a pull request: `gh api repos/{owner}/{repo}/pulls/<pr> --jq '.title, (if .merged then "merged" else .state end), .head.ref, .body'`
 - Save only its body to a file ([step 5](#5-review)): `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > <file>`
@@ -234,6 +258,7 @@ Some places let `gh` use only GitHub's REST API. The scripts of this skill, `fin
 - Read the comments of an issue or a pull request: `gh api --paginate repos/{owner}/{repo}/issues/<number>/comments --jq '.[] | .user.login, .body'`
 - Read the text of a pull request's reviews: `gh api --paginate repos/{owner}/{repo}/pulls/<pr>/reviews --jq '.[] | .user.login, .state, .body'`
 - Comment on an issue or a pull request: `gh api repos/{owner}/{repo}/issues/<number>/comments -F body=@<file> --jq .html_url`
+- Set the repository that `gh` takes, as `gh repo set-default` does: `git config --unset remote.<the other>.gh-resolved`, which fails when nothing was set, then `git config remote.<its remote>.gh-resolved base`
 
 ## Screenshots
 

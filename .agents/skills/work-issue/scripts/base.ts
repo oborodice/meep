@@ -1,6 +1,7 @@
 // PR の入る先(base)のブランチを調べる。main か、マージを待つ別の PR のブランチ
 import { readList } from "../../../../scripts/github-list.ts";
 import type { Shell } from "../../../../scripts/shell.ts";
+import { findFork } from "./fork.ts";
 
 export const MAIN = "main";
 
@@ -13,18 +14,32 @@ interface PullRequest {
   labels: string[];
 }
 
+// このリポジトリのブランチからの PR だけを選ぶ、jq の条件
+const FROM_HERE = ".head.repo.id == .base.repo.id";
+
 // head のブランチの、いちばん新しい PR。なければ undefined。
 // GitHub に head で絞らせると、持ち主の名前も要り、origin が前の持ち主の名前のままの clone では、黙って何も返らない。
-// ほかの人の同じ名前のブランチ(フォーク)の PR は除く
-export function pullRequestOf(
+// ほかのリポジトリの同じ名前のブランチの PR は、from の条件で除く
+function pullRequestOf(
   shell: Shell,
   head: string,
+  from: string,
   state: "open" | "all",
 ): PullRequest | undefined {
-  const own = `select(.head.ref == ${JSON.stringify(head)} and .head.repo.id == .base.repo.id)`;
+  const own = `select(.head.ref == ${JSON.stringify(head)} and ${from})`;
   const fields = "{number, base: .base.ref, state, merged_at, labels: [.labels[].name]}";
   const list = `pulls?state=${state}&per_page=100`;
   return readList<PullRequest>(shell, list, `.[] | ${own} | ${fields}`)[0];
+}
+
+// この clone で作業する branch の、開いた PR。フォークから出す人のものは、そのフォークからの PR
+export function openPullRequestOf(shell: Shell, branch: string): PullRequest | undefined {
+  const fork = findFork(shell);
+  // GitHub は名前の大文字と小文字を区別しない。消されたフォークの PR では、repo が null になる
+  const from = fork
+    ? `(.head.repo.full_name // "" | ascii_downcase) == ${JSON.stringify(fork.repository.toLowerCase())}`
+    : FROM_HERE;
+  return pullRequestOf(shell, branch, from, "open");
 }
 
 export function currentBranch(shell: Shell): string {
@@ -36,7 +51,7 @@ export function currentBranch(shell: Shell): string {
 // 今のブランチの base。PR を開く前は、setup-worktree.ts が upstream に残した、作り始めのブランチから決める
 export function baseBranch(shell: Shell): string {
   const branch = currentBranch(shell);
-  const open = pullRequestOf(shell, branch, "open");
+  const open = openPullRequestOf(shell, branch);
   if (open) return open.base;
 
   const start = shell.read("git", [
@@ -45,7 +60,7 @@ export function baseBranch(shell: Shell): string {
     `refs/heads/${branch}`,
   ]);
   if (["", MAIN, branch].includes(start)) return MAIN;
-  const earlier = pullRequestOf(shell, start, "all");
+  const earlier = pullRequestOf(shell, start, FROM_HERE, "all");
   if (earlier?.state === "open") return start;
   if (earlier?.merged_at) return MAIN;
   throw new Error(

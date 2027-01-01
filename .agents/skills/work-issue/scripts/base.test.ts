@@ -4,9 +4,10 @@ import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 
 const BRANCH = "git branch --show-current";
 // ブランチの名前で選ぶことと、フォークからの PR を除くことは gh の中でするので、頼み方の終わりまで書く
-const pulls = (state: "open" | "all", head: string) =>
+const FROM_HERE = ".head.repo.id == .base.repo.id";
+const pulls = (state: "open" | "all", head: string, from = FROM_HERE) =>
   `gh api repos/{owner}/{repo}/pulls?state=${state}&per_page=100 --paginate ` +
-  `--jq .[] | select(.head.ref == "${head}" and .head.repo.id == .base.repo.id) ` +
+  `--jq .[] | select(.head.ref == "${head}" and ${from}) ` +
   "| {number, base: .base.ref, state, merged_at, labels: [.labels[].name]}";
 const OWN = pulls("open", "fix");
 const START = pulls("all", "first");
@@ -28,7 +29,7 @@ describe("baseBranch", () => {
   it("ブランチの名前に引用符があっても、その名前で探す", () => {
     const shell = fakeShell([], { [BRANCH]: 'a"b', [pulls("open", 'a\\"b')]: OPEN });
     expect(baseBranch(shell)).toBe("main");
-    expect(shell.ran).toEqual([BRANCH, pulls("open", 'a\\"b')]);
+    expect(shell.ran.at(-1)).toBe(pulls("open", 'a\\"b'));
   });
 
   it("PR がまだなければ、作り始めのブランチの PR が開いている間は、そのブランチ", () => {
@@ -59,6 +60,21 @@ describe("baseBranch", () => {
     ["何も覚えていない", ""],
   ])("PR がなく、%sブランチなら、main", (_, upstream) => {
     expect(base({ [UPSTREAM]: upstream })).toBe("main");
+  });
+
+  describe("フォークから PR を出す人の clone", () => {
+    const REMOTES = "git remote -v";
+    const FORK = "fork\thttps://github.com/Someone/meep.git (push)";
+
+    it("そのフォークからの PR の base", () => {
+      const from = '(.head.repo.full_name // "" | ascii_downcase) == "someone/meep"';
+      const own = pullRequest("open", null, "second");
+      expect(base({ [REMOTES]: FORK, [pulls("open", "fix", from)]: own })).toBe("second");
+    });
+
+    it("作り始めのブランチの PR は、このリポジトリのブランチからのものを見る", () => {
+      expect(base({ [REMOTES]: FORK, [UPSTREAM]: "first", [START]: OPEN })).toBe("first");
+    });
   });
 
   it("ブランチを取り出していなければ(rebase の途中)、何も調べずに止める", () => {

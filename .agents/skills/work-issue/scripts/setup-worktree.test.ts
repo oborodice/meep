@@ -236,6 +236,55 @@ describe("続きの作業", () => {
   });
 });
 
+describe("フォークから PR を出す人の clone", () => {
+  const REMOTES = { "git remote -v": "fork\thttps://github.com/someone/meep.git (push)" };
+  const FETCH_FORK = "git fetch -q fork";
+  const ON_FORK = "git -C /repo rev-parse -q --verify refs/remotes/fork/fix";
+
+  it("続きの作業は、フォークからも取り寄せてから、フォークのブランチから作る", () => {
+    const shell = fake([], REMOTES);
+    setupWorktree(shell, exists(), { branch: "fix", isNew: false, base: "main" });
+    expect(shell.ran.filter((line) => [FETCH, FETCH_FORK, ON_FORK].includes(line))).toEqual([
+      FETCH,
+      FETCH_FORK,
+      ON_FORK,
+    ]);
+    expect(shell.ran).toContain(
+      `git -C /repo worktree add -q --lock --reason work-issue ${PATH} -B fix fork/fix`,
+    );
+  });
+
+  it("前の worktree は、フォークのブランチに合わせて使い直す", () => {
+    const shell = fake([], REMOTES);
+    setupWorktree(shell, exists(PATH), { branch: "fix", isNew: false, base: "main" });
+    expect(shell.ran.at(-1)).toBe(`git -C ${PATH} checkout -q -B fix fork/fix`);
+  });
+
+  it("フォークから2度とも取り寄せられなければ、古いブランチからは作らずに止める", () => {
+    const shell = fake([FETCH_FORK, FETCH_FORK], REMOTES);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow(FETCH_FORK);
+    expect(shell.ran.at(-1)).toBe(FETCH_FORK);
+  });
+
+  it("フォークにブランチがなければ、そう言って止める", () => {
+    const shell = fake([ON_FORK], REMOTES);
+    expect(() =>
+      setupWorktree(shell, exists(), { branch: "fix", isNew: false, base: "main" }),
+    ).toThrow("fork/fix doesn't exist");
+  });
+
+  it("新しい作業は、フォークにある名前では止まり、空いていれば origin/main から作る", () => {
+    const work = { branch: "fix", isNew: true, base: "main" };
+    expect(() => setupWorktree(fake([LOCAL], REMOTES), exists(), work)).toThrow("already taken");
+    const shell = fake([ON_FORK, LOCAL], REMOTES);
+    setupWorktree(shell, exists(), work);
+    expect(shell.ran).toContain(BRANCH);
+    expect(shell.ran).toContain(UPSTREAM);
+  });
+});
+
 it.each<[string, boolean, string[]]>([
   ["新しい作業は、取られたばかりの名前を空いているとみなさない", true, [ON_ORIGIN, LOCAL]],
   ["続きの作業は、古いブランチから始めない", false, []],
@@ -306,7 +355,7 @@ describe("main", () => {
     expect(main(["claude/fix"], shell, exists(path))).toBe(0);
     expect(shell.ran.at(-1)).toBe(`git -C ${path} checkout -q -B claude/fix origin/claude/fix`);
     expect(console.error).toHaveBeenCalledWith(
-      "reusing the existing worktree, at origin/claude/fix",
+      "reusing the existing worktree, at the pushed state of claude/fix",
     );
     expect(console.log).toHaveBeenCalledWith(path);
   });
