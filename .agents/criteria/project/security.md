@@ -20,7 +20,7 @@ The password is the passphrase, and the API's token is `API_TOKEN`; these two ar
 
 ## What a request may do
 
-`worker/index.ts`, `worker/app/`, `worker/v1/`.
+All of `worker/`, and the limits in `shared/` that it checks by.
 
 - **8.2.1, 8.3.1** (Meep): Only signing in, signing out and the health check are open. Every other route needs the device token or `API_TOKEN`.
 - **8.2.2, 8.2.3, 15.3.1** (Meep): `/api/v1` gives nothing that is in the trash or deleted.
