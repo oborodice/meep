@@ -1,0 +1,52 @@
+# Where rules go
+
+Where a rule stands so that everyone who needs it reads it, and how an item of the [criteria](../criteria/SKILL.md) is written. For whoever adds, changes or removes a rule. Where any other line of a document goes is in the criteria on [documents](../criteria/docs.md#where-text-goes).
+
+Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So all three share the same rules, and a rule that only some of them have is a defect. Each has one place:
+
+- In `docs/`, when someone from outside who knows the trade would be stuck or break something without being told: a choice of this project, how a general rule is applied here, or what breaks devices, data or the API.
+- In AGENTS.md, when it breaks something if missed on any change, as [W61 and W94](../criteria/docs.md#agentsmd) say.
+- In the criteria otherwise, as an item: general rules, the pitfalls of a tool, and what only agents need.
+- In [records.md](records.md), only the rules for commits, pull requests, issues and the language of what agents write. Audits leave them out, apart from those on searching for the same mistake elsewhere and on the language.
+
+A rule of the criteria stands in `docs/` too when someone who changes the project without an agent needs it, such as for writing a comment or a document there. `docs/` then says only what that reader needs, and who changes one of the two changes the other. What anyone who knows the trade knows stays out of `docs/`.
+
+Whoever writes a change, reviews it or starts its review answers for each heading of the criteria whether the change concerns it, except for the few that hold for every change. Under those few and those answered with yes, every item is read, except those marked for the audits. An audit goes through all of them.
+
+When a bug turns up that a rule would have prevented, add the rule where all three read it, for the viewpoint that covers it, under a heading that whoever makes or reviews such a change picks.
+
+## Writing an item
+
+- An item says what has to hold, and links to `docs/` for what stands there. A new rule in `docs/` gets its item, or a place in one, in the same pull request.
+- Its number is one that no item has had, since old records name those that are gone.
+- Each viewpoint has a file of its name. Where a viewpoint is divided into up to three, an item goes in the first of these that fits, with the name in round brackets after its number:
+  - `<viewpoint>.md`, without a name: it would be right word for word in any project.
+  - `stack/<viewpoint>.md`, with the tool's name: it would be right in a project with the same tools. What needs components goes with their framework.
+  - `.agents/criteria/project/<viewpoint>.md`, with the project's name: the rest, such as what asks to keep to a choice that `docs/` states.
+- `sync.md` describes one app and isn't divided: all its items stand there.
+- An item with parts of several kinds stands in each file with its own part, under the same number and heading. A link to `docs/` that only gives a source or says what a word means, the name of a skill, a path that the tools' templates use, and a single word of a tool among examples make no part.
+- An item that only audits read begins with `[audit: …]` after its number; one with parts has the mark only in the first of its files. The mark gives the reason: a change can't show whether the item holds, or the item or section that it names asks the same of every change.
+- How to look for what breaks it (commands, states to open, the order, which part to take) goes in the skill of its audit. What to try stays beside an item that is easier to follow with it.
+
+## Leaving a rule out of an audit
+
+What the rules in `docs/` ask of a change, the criteria of a viewpoint ask of the code and text that stand. A viewpoint's `left-out.md` may leave a rule out for one of these reasons only:
+
+- A check or a test settles it on every change.
+- Another viewpoint asks it, in an item that `left-out.md` names.
+- It can't be asked of what stands, such as whether a change lost something. Then `left-out.md` names what is asked instead, if anything is.
+- There are too many places to ask it of all. Then an item asks it of a chosen part, and `left-out.md` names that item.
+
+That breaking a rule costs little is no such reason: it makes the finding a low one.
+
+## What each skill holds
+
+- **working-rules**: the rules that several skills share, apart from the criteria and those in `audit/`. Its `SKILL.md` says who does a step that needs a reader of its own, and [Private findings](private-findings.md) which findings stay out of public places, and where they go.
+- **work-issue**: how the agent's work proceeds. Instead of stating rules, it points at working-rules and `docs/`, and has the agent pick the items of the criteria by their headings. What only its agent does, such as locking its worktree, goes at the step where it does it, or, when it is only for the fix of a severe security flaw, in `severe-flaw.md`.
+- **review-pr**: how a review goes and, in its script, how the criteria are picked by their headings, for whoever writes a change too. It states no rule for the change itself.
+- **merge-pr**: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval stands in AGENTS.md.
+- **work-milestone**: how the session that talks with the maintainer takes several issues to merged pull requests, and what it may do itself. What holds also while it isn't open stands in AGENTS.md.
+- **The audit skills**: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
+  - `audit/common.md`: what every specialist needs, and review-pr with them.
+  - `audit/running-the-app.md` and its scripts: how to run and drive the app.
+  - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.

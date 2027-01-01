@@ -3,8 +3,9 @@
 import type { ReadFile } from "../../audit/scripts/code/code-files.ts";
 import { allViewpoints, readCriteria, type Section } from "../../audit/scripts/criteria.ts";
 
-// 当てるレビューの一覧(docs/REVIEWING.md の見出し)。文書でないものだけの変更でも、文書が、変わったものの名前を挙げていることがある
-export const LIST = "Docs and wording";
+// 答えを聞かずに、どの変更にも当てる見出し。文書でないものだけの変更でも、文書が、変わったものの名前を挙げていることがあり、
+// ほとんどの変更が、コメントかテスト名を書く
+export const FOR_EVERY_CHANGE = ["docs, Every change", "docs, How it reads"];
 
 export interface Group {
   viewpoint: string;
@@ -38,13 +39,17 @@ export const groupsForChanges = (readFile: ReadFile): Group[] =>
 
 export const titleOf = ({ viewpoint, heading }: Group): string => `${viewpoint}, ${heading}`;
 
-// answers は、1行に1つの答え。「<見出し>: yes」か「<見出し>: no, <わけ>」
+export const isForEveryChange = (group: Group): boolean =>
+  FOR_EVERY_CHANGE.includes(titleOf(group));
+
+// どの変更にも当てる見出しと、関わると答えた見出し。answers は、1行に1つの答え。「<見出し>: yes」か「<見出し>: no, <わけ>」
 export function chosenBy(answers: string, groups: Group[]): Group[] {
   const lines = answers
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line !== "");
-  const starts = groups.map((group) => `${titleOf(group)}: `);
+  const startOf = (group: Group): string => `${titleOf(group)}: `;
+  const starts = groups.filter((group) => !isForEveryChange(group)).map(startOf);
   const answersTo = (start: string): string[] =>
     lines.filter((line) => line.startsWith(start)).map((line) => line.slice(start.length));
   const isAnswered = (start: string): boolean => {
@@ -60,7 +65,9 @@ export function chosenBy(answers: string, groups: Group[]): Group[] {
       .map((line) => `not the answer to a heading: ${line}`),
   ];
   if (wrong.length > 0) throw new Error(wrong.join("\n"));
-  return groups.filter((_, i) => answersTo(starts[i])[0].startsWith("yes"));
+  return groups.filter(
+    (group) => isForEveryChange(group) || answersTo(startOf(group))[0].startsWith("yes"),
+  );
 }
 
 // 1度に読む項目は、およそこれまで。植えた誤りを探す試し(2026-12)では、110〜160 を読んだ人が、328 を1人で読んだ人の
@@ -70,7 +77,6 @@ export const ITEMS_AT_A_TIME = 150;
 
 export interface Part {
   name: string;
-  hasList: boolean;
   groups: Group[];
 }
 
@@ -87,12 +93,14 @@ function divided(groups: Group[]): Group[][] {
   return [...parts.values()];
 }
 
-// 1つなら、一度に全部を見る
+// 1つなら、一度に全部を見る。分けるときは、どの変更にも当てるものを、別の1人に渡す: 変更が触れる docs/ の決まりの全部も見るため
 export function partsFor(groups: Group[]): Part[] {
-  const parts = divided(groups);
-  if (parts.length <= 1) return [{ name: "all", hasList: true, groups }];
+  if (countItems(groups) <= ITEMS_AT_A_TIME) return [{ name: "all", groups }];
   return [
-    { name: "list", hasList: true, groups: [] },
-    ...parts.map((part, i) => ({ name: `criteria-${i + 1}`, hasList: false, groups: part })),
+    { name: "every-change", groups: groups.filter(isForEveryChange) },
+    ...divided(groups.filter((group) => !isForEveryChange(group))).map((part, i) => ({
+      name: `criteria-${i + 1}`,
+      groups: part,
+    })),
   ];
 }

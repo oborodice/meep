@@ -2,7 +2,7 @@
 
 What the references of the criteria ([general](../criteria/tests.md), [stack](../criteria/stack/tests.md) and [project](../../criteria/project/tests.md)) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for TESTING.md. What another reference asks is in the criteria when breaking it lets a mistake through, fails for nothing or costs time, and two people who look would agree on it.
+[Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for TESTING.md. What another reference asks is in the criteria when breaking it lets a mistake through, fails for nothing or costs time, and two people who look would agree on it.
 
 ## The code that tests call
 

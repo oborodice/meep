@@ -37,7 +37,7 @@ They stand at the top of the [criteria](../criteria/performance.md). Which of Cl
 
 ## When something is a finding
 
-It names the number of memos, what the user did, and how long they waited, or the limit of the free plan that is reached and how soon. Code that merely could be faster is none, and neither is a number that grows but stays far below the limit at the large Meep: write it in the item's line, so that the next audit can compare.
+Apart from P100, it names the number of memos, what the user did, and how long they waited, or the limit of the free plan that is reached and how soon. Code that merely could be faster is none, and neither is a number that grows but stays far below the limit at the large Meep: write it in the item's line, so that the next audit can compare. For P100, the lines that break it and what they cost whoever changes them are enough, as a low finding.
 
 The proposal is measured too: change the code, run the same script, give both numbers, and undo the change. The factor by which `start.ts` and `use.ts` slow the CPU can differ from run to run: pass the one that the first run printed, `--slowdown <times>`, to every run that you compare, and take turns with and without the change.
 
@@ -108,7 +108,7 @@ What has to hold stands in the criteria. An item that names a time is judged by 
   - For P76, run `EXPLAIN QUERY PLAN` as in [How a query is answered](trying-out.md#how-a-query-is-answered). For P84, only a deploy measures the startup time: list it for a person, with the size of the Worker's bundle.
 - **Part 7**: `start.ts` prints the files, and `node scripts/bundle-size.ts` their sizes alone.
   - For P91, run `parts.ts`. For P92, take the share of each file that ran (`run`), and name what didn't run and is large. For P95, use the browser's [coverage over every screen](trying-out.md#what-no-screen-uses), and count what Tailwind's word matching adds.
-  - For P98, compare `node scripts/bundle-size.ts <tag>` with now, and name the change behind each kB. Its reason stands in its pull request, which [Bounds](../audit/common.md#bounds) lets you read.
+  - For P98, compare `node scripts/bundle-size.ts <tag>` with now, and name the change behind each kB; that answers P101 too. Its reason stands in its pull request, which [Bounds](../audit/common.md#bounds) lets you read.
 
 ## When something is missing
 

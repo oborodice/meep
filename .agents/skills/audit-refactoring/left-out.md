@@ -2,7 +2,7 @@
 
 What the references of the criteria ([general](../criteria/refactoring.md), [stack](../criteria/stack/refactoring.md) and [project](../../criteria/project/refactoring.md)) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for CODE.md. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
+[Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for CODE.md. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
 
 ## What lies between files, and the documents
 
@@ -14,11 +14,11 @@ What the references of the criteria ([general](../criteria/refactoring.md), [sta
 
 ## CODE.md
 
-- **Numbers based on measurements**: whether a number is right is for the viewpoint it serves; for those about speed, that is P99 of `audit-performance`. That it says where it comes from is C36.
+- **Whether a number is right** (C96): for the viewpoint it serves; for those about speed, that is P99 of `audit-performance`. That it says where it comes from stays here.
 - **`tsconfig.json` for each runtime**: `audit-architecture` (A48).
 - **File names, and how `shared/` is imported**: `audit-architecture` (A66).
 - **`isImeKey`**: `audit-bugs` (B9). **`observeNear`**: `audit-architecture` (A26).
-- **App size**: `audit-performance` (P91 to P98). What it says of the code is C28.
+- **App size**: `audit-performance` (P91 to P101).
 
 ## Svelte's best practices
 

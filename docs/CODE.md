@@ -1,6 +1,6 @@
 # Writing code
 
-These rules apply to the code, its comments, the app's size and the scripts. How the tests are divided, and the helpers they use, are in [TESTING.md](TESTING.md), and the rules for the UI in [UI.md](UI.md).
+These rules are about the language of each text, comments, documents, Meep's conventions, the app's size and the scripts. How the tests are divided, and the helpers they use, are in [TESTING.md](TESTING.md), and the rules for the UI in [UI.md](UI.md).
 
 What holds for code in any project, such as how files, functions and folders are divided and named, and when a change is worth its code, isn't repeated here: agents read it in the criteria ([within a file](../.agents/skills/criteria/refactoring.md), [across files](../.agents/skills/criteria/architecture.md)).
 
@@ -8,13 +8,20 @@ What holds for code in any project, such as how files, functions and folders are
 
 - Japanese: code comments, UI text and test names (`describe`, `it`). Write 「サーバ」, not 「サーバー」.
 - English: error messages (console, API responses, Zod, and messages that fail a test), README and `docs/`, and the text that goes into `openapi.yml` (`summary`, `description`, `.describe`). Don't repeat that text in a Japanese comment.
+- English text is in American spelling, wherever it stands.
 
 ## Comments
 
-What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and what goes in the pull request body instead in its [template](../.github/pull_request_template.md).
+- A comment gives the reason that holds only at that place. It stands on its own: what it relies on is in the repository or a published source, not in an issue or a pull request.
+- A limit, a time or a size rests on a measurement or a published guideline, and the comment there names it: the measurement in a few words with its result, or the guideline. The details go in the pull request. A choice about the product needs neither.
+- Describe a class by what it does, not by its name, also in the names of tests: a name goes stale when the class changes, and outside the tests Tailwind turns it into CSS ([Conventions](#conventions)).
 
-- Base the numbers the code sets (limits, timeouts, sizes) on measurements, or on a published guideline, and name it in the comment there: the measurement in a few words with its result, or the guideline. The details of a measurement, such as its conditions and the full table, go in the pull request body. A choice about the product needs neither.
-- Comments (in tests too) and test names describe a class by what it does, not by its name: a name goes stale when the class changes, and in the app's code Tailwind turns it into CSS ([Conventions](#conventions)).
+## Documents
+
+- A line belongs in `docs/`, apart from INSTALL.md, only when a change somewhere else in the code would need it and couldn't find it in the code that it touches. What holds at one place is a comment there. What a reader finds by looking stays out, such as a value in a configuration file or what `--help` shows.
+- The [list in AGENTS.md](../AGENTS.md#documents) says which document holds what.
+- No code block stands inside an ordered list.
+- `npx vitest run tests/markdown` checks the relative links with their headings, the scripts that commands run, and the imports in TypeScript examples.
 
 ## Conventions
 
@@ -41,11 +48,11 @@ Built file names differ between builds, so a few bytes of difference is noise. G
 
 ## Scripts
 
-- A procedure that runs the same way every time (commands in a fixed order, values that can be looked up) is a script. AGENTS.md, the skill and `docs/` say when to run it and keep only the steps that need judgment. [Where code goes](ARCHITECTURE.md#where-code-goes) says which folder it goes in.
+- What runs the same way every time, such as commands in a fixed order, is a script. [Where code goes](ARCHITECTURE.md#where-code-goes) says which folder it goes in.
 - It is TypeScript run with `node`, so the type check, lint and format cover it.
 - Its entry is an exported `main` (a module that only other scripts import has none):
   - It takes the argument list, a `Shell` (`scripts/shell.ts`) for the commands it runs and anything else it needs from outside, and returns the exit code instead of exiting.
   - It reads the arguments with `readArgs` (`scripts/args.ts`), and prints why it stopped with `printFailure` (`scripts/failure.ts`).
 - It calls `main` with `process.argv.slice(2)` and `realShell` under `if (import.meta.main)`. Comparing `process.argv[1]` with the module's path fails through the skill's symlink (`.claude/skills/`), and the script silently does nothing.
 - Its test passes the fake from `scripts/test/fake-shell.ts` to `main`, once for each form of the arguments (wrong ones too), and to each function that decides something (which way to go, when to stop).
-- What it changes only while it runs (a temporary folder, a worktree, a file), it undoes in a `finally`, also after Ctrl-C. For that, an empty handler for `SIGINT` and `SIGTERM` under `import.meta.main` lets the running command, which Ctrl-C reaches too, stop first, as in `scripts/bundle-size.ts`.
+- What it changes only while it runs, it undoes in a `finally`. So that this also runs after Ctrl-C, an empty handler for `SIGINT` and `SIGTERM` under `import.meta.main` lets the running command, which Ctrl-C reaches too, stop first, as in `scripts/bundle-size.ts`.

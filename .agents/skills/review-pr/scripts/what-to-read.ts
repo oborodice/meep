@@ -1,5 +1,5 @@
 // 変更を書く人とレビューする人に、基準の見出しを並べ、関わると答えた見出しの項目を出す。
-// レビューでは、比べるコミットと、当てる一覧も出し、読む項目が多ければ、分けた組ごとの頼み方を出す。監査には、1つの観点の項目を全部出す
+// レビューでは、比べるコミットも出し、読む項目が多ければ、分けた組ごとの頼み方を出す。監査には、1つの観点の項目を全部出す
 import { join, resolve } from "node:path";
 import { type Parsed, readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
@@ -26,7 +26,7 @@ import {
   type Group,
   groupsForChanges,
   groupsOf,
-  LIST,
+  isForEveryChange,
   type Part,
   partsFor,
   titleOf,
@@ -45,9 +45,9 @@ const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr>
        node .claude/skills/review-pr/scripts/what-to-read.ts --answers <file>
        node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint <name>
 For a review, prints the commits to compare, the functions, files and folders that the change made
-large, and the headings of the criteria to answer. Then, with the answers, the list to apply and the
-items under each heading that the change concerns, or, when they are too many to read at a time, a
-brief for each part of the review.
+large, and the headings of the criteria to answer. Then, with the answers, the items under each
+heading that holds for every change or that the change concerns, or, when they are too many to read
+at a time, a brief for each part of the review.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --headings       before a change is written: only the headings to answer
   --answers <file> the answers, written as the list of headings says; without <pr> or --base, prints
@@ -106,14 +106,20 @@ function largeCode(shell: Shell, commits: Commits): string[] {
 // リンクの行き先は、見出しを選ぶ役に立たない
 const withoutTargets = (line: string): string => line.replace(/\]\([^)]*\)/g, "]");
 
-const headingsOf = (groups: Group[]): string[] => [
-  `Headings of the criteria: ${groups.length}. For each, answer: could this change break a rule under it, also by something forgotten? What only an audit reads is left out.`,
-  'Write each answer on a line of its own in a file: "<heading>: yes" or "<heading>: no, <why not>", with the heading as it stands after "- ". Then run the script again with --answers <file>.',
-  ...groups.flatMap((group) => [
-    `- ${titleOf(group)}`,
-    ...group.section.intro.map((line) => `  ${withoutTargets(line)}`),
-  ]),
-];
+const namesOf = (groups: Group[]): string => groups.map(titleOf).join("; ");
+
+function headingsOf(groups: Group[]): string[] {
+  const asked = groups.filter((group) => !isForEveryChange(group));
+  return [
+    `Hold for every change, so give no answer, and their items are printed with the others: ${namesOf(groups.filter(isForEveryChange))}`,
+    `Headings of the criteria: ${asked.length}. For each, answer: could this change break a rule under it, also by something forgotten? What only an audit reads is left out.`,
+    'Write each answer on a line of its own in a file: "<heading>: yes" or "<heading>: no, <why not>", with the heading as it stands after "- ". Then run the script again with --answers <file>.',
+    ...asked.flatMap((group) => [
+      `- ${titleOf(group)}`,
+      ...group.section.intro.map((line) => `  ${withoutTargets(line)}`),
+    ]),
+  ];
+}
 
 const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
   `Items of the criteria: ${countItems(groups)}`,
@@ -136,9 +142,9 @@ const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
 // 組ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
 const briefsOf = (parts: Part[], args: string, folder: string, diff: string): string[] => [
   `Parts of the review: ${parts.length}. Each goes through the whole change on its own, with its brief as it stands:`,
-  ...parts.flatMap(({ name, hasList, groups }) => [
+  ...parts.flatMap(({ name, groups }) => [
     "",
-    `=== ${name}: ${[...(hasList ? [LIST] : []), ...(groups.length > 0 ? [`${countItems(groups)} items of the criteria`] : [])].join(", ")}`,
+    `=== ${name}: ${countItems(groups)} items of the criteria`,
     `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${args} --part ${name}`,
     "Leave the file of answers unopened until the skill's step 3: it holds the author's reasons, and only the script needs it before.",
     `The change is \`${diff}\`: when the script prints another, say so and stop.`,
@@ -201,9 +207,10 @@ function review(
     return [...opening, ...briefsOf(parts, args, folder, diff)];
   }
   const part = name === undefined ? parts[0] : partNamed(parts, name);
+  const always = part.groups.filter(isForEveryChange);
   return [
     ...opening,
-    `List to apply: ${part.hasList ? LIST : "none"}`,
+    `Headings for every change: ${always.length > 0 ? namesOf(always) : "another part's"}`,
     ...itemsOf(part.groups, readFile),
   ];
 }

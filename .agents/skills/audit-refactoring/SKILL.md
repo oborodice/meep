@@ -36,7 +36,7 @@ An item that is broken is where to look closer, not yet a finding. Show the cost
 
 - **A trial change**: take a change that is likely here, make it, and count what it takes. Likely means that the history has one like it (`git log -p -- <file>`) or that the item names it; a second user or another framework isn't. Write it the way the code around it suggests, then run `npm run check` and the tests of the file. Report every place that had to change, and what happened when one was missed. [Take it back](../audit/common.md#taking-a-change-back) afterwards.
 - **A wrong reading**: quote the name, comment or type, and the lines that do otherwise. Say what someone who believed it would write, and what that would do.
-- **A rule of `docs/`, an item on how code is divided, ordered, named, typed, offered, commented or kept from repeating (C1 to C9, C18, C25 to C32, C36 to C38, C40, C42, C44, C47, C49, C51, C52, C55, C56, C60, C76, C79 to C89, C93), or C90 to C92**: name the rule and the lines that break it, and what that costs here. For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost. For a function or file that should go into its user, or two files that should be one (C79 to C81), having to follow or open the other to understand the one is. For C78 and C90 to C92, the rule and the lines are enough.
+- **A rule of `docs/`, an item on how code is divided, ordered, named, typed, offered, commented or kept from repeating (C1 to C9, C18, C25 to C32, C36 to C38, C40, C42, C44, C45, C47, C49, C51, C52, C55, C56, C60, C76, C79 to C89, C93, C96), or C90 to C92**: name the rule and the lines that break it, and what that costs here. For a file, class or store with several concerns (C2, C3), having to find one among the others is the cost. For a function or file that should go into its user, or two files that should be one (C79 to C81), having to follow or open the other to understand the one is. For C78 and C90 to C92, the rule and the lines are enough.
 - **Dead code**: show that nothing reaches it: no use in the code, the markup, the configuration or the documents, and no stored data or released version that still needs it.
 - **Not worth keeping** (C77): as [Code that isn't worth keeping](#code-that-isnt-worth-keeping) says.
 
@@ -108,7 +108,7 @@ What has to hold stands in the criteria. What to go through for it:
 - **State**: for C10, write down the combinations of each group of flags and "current" values in a file, and look for one that means nothing. For C11, follow each way that the thing ends.
 - **Conditions and failures**: for C19, add a case to each union that has a `switch` or a chain of `if`, and run `npm run check`: where it stays silent, see what the new case does.
 - **Repetition**: each pair that `repeats.ts` prints. For C28, look in `shared/`, `src/lib/` and `scripts/` for the helpers, and at `package.json` for the packages. For C29, search the comments for what asks a person to keep two values in step (同じ, そろえる, 合わせる, 変えたら), and see whether one could be taken from the other.
-- **Names**: read the body of every exported function and of every function longer than a few lines, and compare it with the name (C31). Go through the numbers and strings that `spots.ts` prints (C36, C37).
+- **Names**: read the body of every exported function and of every function longer than a few lines, and compare it with the name (C31). Go through the numbers and strings that `spots.ts` prints (C36, C37, C96).
 - **Comments**: read each comment against the code below it. `spots.ts` prints the notes of unfinished work (C46).
 - **Components**: `git grep` finds most of what C90 to C92 ask for.
 - **Types**: for C47, take out each asserted type that `spots.ts` prints and run `npm run check`. For a `!` on an element taken by its number or key, that check always fails in what ships: read whether the code around it settles that the element is there. For C48, remove each line that turns a check off, which it prints too, and run `npm run check` and `npm run lint`. For C54, add a field to a Zod schema, to a Drizzle table and to a type that `MeepDB` stores, and see what stops.
@@ -117,7 +117,7 @@ What has to hold stands in the criteria. What to go through for it:
 
 ## The references
 
-- [CODE.md](../../../docs/CODE.md), for comments, conventions and scripts. [left-out.md](left-out.md) says what was left out, and why.
+- [CODE.md](../../../docs/CODE.md), for the language, conventions and scripts. [left-out.md](left-out.md) says what was left out, and why.
 - [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one makes a component harder to change.
 - [Fowler's catalog](https://refactoring.com/catalog/), only for the names of fixes. That a refactoring exists for some code is no reason to do it.
 - The rules for code in any project, and the numbers, are the criteria's own.

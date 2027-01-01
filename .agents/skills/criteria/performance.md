@@ -101,7 +101,7 @@ From how an app is used: a tab that stays open for days on a computer, and a pho
 
 ## Part 7: the app's size
 
-The app's JS and CSS are kept small, but size is cut only where the code stays as simple: no list kept by hand, no reliance on a tool's internals, no code written by hand in place of a library.
+Every change to what the browser loads: code, styles, packages and files served as they are.
 
 - **P91**: Each package in the largest files is used by the app, and in the part that is loaded.
 - **P92**: [audit: shows only when the built app is measured] What is large and doesn't run until the first entries show is loaded later. It is a finding only when leaving it for later saves the time of P1 or P2 on the slow connection of P62.
@@ -109,5 +109,7 @@ The app's JS and CSS are kept small, but size is cut only where the code stays a
 - **P94**: Code that no client runs: the server's packages, development checks, messages and data for tests.
 - **P95**: CSS: no rules of the app's own that no element uses.
 - **P97**: Fonts, icons and other files in `public/`: each is as small as its format allows, and used.
-- **P98**: [audit: App size and Comments] Each kB of growth since the last release has a change behind it whose pull request gave the reason.
-- **P99**: [audit: App size and Comments] Measure again what the numbers in the code about speed rest on (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each still holds, and its comment names the measurement with its result, or the guideline.
+- **P100**: The app's JS and CSS are kept small, but size is cut only where the code stays as simple: no list kept by hand, no reliance on a tool's internals, no code written by hand in place of a library.
+- **P101**: A change that ships more code gives the reason for the growth in its pull request, with the size before and after.
+- **P98**: [audit: P101 asks it of each change] Each kB of growth since the last release has a change behind it whose pull request gave the reason.
+- **P99**: [audit: needs measuring again; C96 of refactoring asks a change for the comment] Measure again what the numbers in the code about speed rest on (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each still holds, and its comment names the measurement with its result, or the guideline.

@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 You run an audit: specialists look for problems, others try to refute what they found, and you compare the rest with past decisions, open the issues and write the record. Don't look for problems or judge your own: each step works because someone else does the one before it. Who that is, and what to do where nobody else can be started, stands in [Handing work on](../working-rules/SKILL.md#handing-work-on).
 
-When and why audits are run: [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase).
+Reviews keep each change to the rules, and still miss things; an audit looks for those in the whole codebase. Apart from the dry run of a [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work), only a person starts one: from time to time, without a fixed schedule, and above all after a release with large changes. An audit misses things too: one that finds nothing doesn't show that nothing is there.
 
 Each viewpoint is a skill of its own, in `audit-<viewpoint>/` next to this skill's folder. The arguments:
 

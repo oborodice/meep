@@ -16,5 +16,6 @@ The rules that whoever writes a change, reviews it or audits the codebase reads,
 
 An item can have a part in each of them, so don't read one file alone: a script puts them together.
 
+- Before you add or change a rule, read [Where rules go](../working-rules/where-rules-go.md).
 - Before you write a change, [step 4 of work-issue](../work-issue/SKILL.md#4-implement-and-test) says how to pick the items that concern it.
 - [review-pr](../review-pr/SKILL.md) says it for a review, and each audit skill names the items that it goes through.

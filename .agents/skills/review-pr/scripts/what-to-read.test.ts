@@ -20,8 +20,11 @@ const CRITERIA =
   "# Security\n\nWhat the words mean.\n\n## GitHub\n\nLook at [CI](../ci.yml).\n\n- **M9**: No workflow runs a stranger's code.\n- **M10**: b\n- **M11**: [audit: only for audits] d";
 // 分けてあるほうのファイル。同じ番号の部分は、項目の数を増やさない
 const PART = "# Meep\n\n## GitHub\n\n- **M10**: ours\n\n## Signing in\n\n- **M1**: c";
+// どの変更にも当てる見出しと、答えを聞く見出し
+const DOCS =
+  "# Documents\n\n## Every change\n\nAll of them.\n\n- **W90**: e\n\n## How it reads\n\n- **W35**: f";
 const ANSWERS = "security, GitHub: yes\nsecurity, Signing in: no, no password";
-// 分けたほうのファイルの M10 と合わせて、「GitHub」だけで、1度に読む項目の上限になるもの
+// 分けたほうのファイルの M10 と合わせて、「GitHub」だけで、1度に読む項目の上限になるもの。DOCS の項目を足すと、超える
 const LONG = `# Security\n\n## GitHub\n\n${"- **M9**: a\n".repeat(ITEMS_AT_A_TIME - 1)}`;
 
 const MANY = { criteria: LONG, answers: "security, GitHub: yes\nsecurity, Signing in: yes" };
@@ -68,6 +71,7 @@ function run(args: string[], situation: Situation = {}) {
     if (path === "answers.txt") return answers;
     if (path.endsWith("/criteria/security.md")) return criteria;
     if (path.endsWith("/project/security.md")) return PART;
+    if (path.endsWith("/criteria/docs.md")) return DOCS;
     if (path.endsWith("/criteria/sync.md")) return sync;
     // ほかの観点は、項目を持たない
     if (/\/criteria\/(?!nothing)\w+\.md$/.test(path)) return "";
@@ -83,9 +87,21 @@ const ANSWERED = ["--answers", "answers.txt"];
 const HEADINGS = `- security, GitHub
   Look at [CI].
 - security, Signing in`;
-const ITEMS = `Items of the criteria: 2
+const pathsOf = (viewpoint: string) =>
+  `.agents/skills/criteria/**/${viewpoint}.md and, if any, .agents/criteria/project/${viewpoint}.md, with links that start from .agents/skills/criteria/`;
+const DOCS_ITEMS = `=== docs: ${pathsOf("docs")}
 
-=== security: .agents/skills/criteria/**/security.md and, if any, .agents/criteria/project/security.md, with links that start from .agents/skills/criteria/
+=== docs, Every change
+All of them.
+- **W90**: e
+
+=== docs, How it reads
+- **W35**: f`;
+const ITEMS = `Items of the criteria: 4
+
+${DOCS_ITEMS}
+
+=== security: ${pathsOf("security")}
 What the words mean.
 
 === security, GitHub
@@ -106,18 +122,18 @@ describe("比べるもの", () => {
     expect(ran).toContain("git fetch -q origin refs/heads/main refs/pull/7/head");
     expect(ran).toContain("git merge-base aaa bbb");
     expect(printed).toMatch(
-      /^Pull request #7 by someone, from inside\nDiff: git diff fff bbb\nHeadings of the criteria: 2\./,
+      /^Pull request #7 by someone, from inside\nDiff: git diff fff bbb\nHold for every change, so give no answer, and their items are printed with the others: docs, Every change; docs, How it reads\nHeadings of the criteria: 2\./,
     );
     expect(printed.endsWith(`\n${HEADINGS}`)).toBe(true);
   });
 
-  it("答えを渡せば、同じ変更の、一覧と、関わる見出しの項目を出す", () => {
+  it("答えを渡せば、同じ変更の、どの変更にも当てる項目と、関わる見出しの項目を出す", () => {
     const { code, printed } = run(["7", ...ANSWERED]);
     expect(code).toBe(0);
     expect(printed).toBe(
       `Pull request #7 by someone, from inside
 Diff: git diff fff bbb
-List to apply: Docs and wording
+Headings for every change: docs, Every change; docs, How it reads
 ${ITEMS}`,
     );
   });
@@ -166,7 +182,7 @@ describe("長い関数と、大きいファイルとフォルダ", () => {
     const situation = { paths: ["src/a.ts"], sources, ...MANY };
     const printed = (...args: string[]) => run(["7", ...ANSWERED, ...args], situation).printed;
     expect(printed()).toContain(FOUND);
-    expect(printed("--part", "list")).toContain(FOUND);
+    expect(printed("--part", "every-change")).toContain(FOUND);
     expect(printed("--part", "criteria-1")).toContain(FOUND);
   });
 
@@ -222,8 +238,8 @@ describe("分けるとき", () => {
     expect(printed.split("\n").slice(2)).toEqual([
       expect.stringContaining("Parts of the review: 3."),
       "",
-      "=== list: Docs and wording",
-      brief("list"),
+      "=== every-change: 2 items of the criteria",
+      brief("every-change"),
       UNOPENED,
       SAME_CHANGE,
       "",
@@ -249,12 +265,15 @@ describe("分けるとき", () => {
 
   it("--part なら、その組が見るものだけを出す", () => {
     const part = (name: string) => run(["7", ...ANSWERED, "--part", name], MANY).printed;
-    expect(part("list")).toMatch(/List to apply: Docs and wording\nItems of the criteria: 0$/);
-    expect(part("criteria-2")).toContain("List to apply: none\nItems of the criteria: 1\n");
+    expect(part("every-change")).toMatch(/\nItems of the criteria: 2\n/);
+    expect(part("every-change").endsWith(`\n${DOCS_ITEMS}`)).toBe(true);
+    expect(part("criteria-2")).toContain(
+      "Headings for every change: another part's\nItems of the criteria: 1\n",
+    );
   });
 
   it.each([
-    ["分けた変更", MANY, 'no part "sync" here, only: list, criteria-1, criteria-2'],
+    ["分けた変更", MANY, 'no part "sync" here, only: every-change, criteria-1, criteria-2'],
     ["分けていない変更", {}, 'no part "sync" here, only: all'],
   ])("%sに、ない名前を渡せば、ある名前を出して 1 で終わる", (_, situation, message) => {
     expect(run(["7", ...ANSWERED, "--part", "sync"], situation).code).toBe(1);
@@ -267,6 +286,9 @@ it("観点がいくつあっても、それぞれの初めに1度だけ、項目
   const answers = `security, GitHub: yes\nsecurity, Signing in: yes\nsync, One: yes\nsync, Two: yes`;
   const { printed } = run(ANSWERED, { answers, sync });
   expect(printed.match(/^=== \w+(?=:)|^=== .*, .*|^What .*/gm)).toEqual([
+    "=== docs",
+    "=== docs, Every change",
+    "=== docs, How it reads",
     "=== security",
     "What the words mean.",
     "=== security, GitHub",
@@ -294,14 +316,16 @@ describe("変更を書く前", () => {
   it("--headings なら、答える見出しだけを出す。git にも GitHub にも聞かない", () => {
     const { code, ran, printed } = run(["--headings"]);
     expect({ code, ran }).toEqual({ code: 0, ran: [] });
-    expect(printed).toMatch(/^Headings of the criteria: 2\./);
+    expect(printed).toMatch(/^Hold for every change, .*\nHeadings of the criteria: 2\./);
+    // 答えを聞くと、答えたときに止まる
+    expect(printed).not.toContain("- docs, ");
     expect(printed.endsWith(`\n${HEADINGS}`)).toBe(true);
   });
 
   it("答えだけを渡せば、関わる見出しの項目だけを出す。多くても分けない", () => {
     expect(run(ANSWERED)).toEqual({ code: 0, ran: [], printed: ITEMS });
     expect(run(ANSWERED, { criteria: LONG }).printed).toContain(
-      `Items of the criteria: ${ITEMS_AT_A_TIME}\n`,
+      `Items of the criteria: ${ITEMS_AT_A_TIME + 2}\n`,
     );
   });
 });

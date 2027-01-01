@@ -41,7 +41,7 @@ describe("Markdown の相対リンク", () => {
   it("ドットフォルダの skill のリンクも拾う", () => {
     expect(files).toContain(".agents/skills/work-issue/SKILL.md");
     expect(linksOf(read(".agents/skills/work-issue/SKILL.md"))).toContain(
-      "../../../docs/REVIEWING.md#where-text-goes",
+      "../criteria/docs.md#where-text-goes",
     );
   });
 

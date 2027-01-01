@@ -1,6 +1,6 @@
 # AGENTS.md
 
-The entry for coding agents: the hard rules, and under [Documents](#documents) which document to follow for each kind of change. [Where text goes](docs/REVIEWING.md#where-text-goes) says what belongs here. For what Meep is, see [README.md](README.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
+The entry for coding agents: the hard rules, and under [Documents](#documents) which document to follow for each kind of change. The criteria on [documents](.agents/skills/criteria/docs.md#agentsmd) say what belongs here. For what Meep is, see [README.md](README.md); for deploying, [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Secrets
 
@@ -33,9 +33,10 @@ Code comments, test names and UI text aren't in English: see [Language](docs/COD
 - Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, and the commands and checks.
 - Follow [records.md](.agents/skills/working-rules/records.md) whenever you fix a mistake, divide work into commits or pull requests, write a commit message, a pull request, an issue or a comment on one, report to a person, or start another agent. It binds agents only.
 - Follow [docs/MAINTAINING.md](docs/MAINTAINING.md) whenever the maintainer asks for a release, or for a severe security flaw to be fixed or its fix to be published.
-- Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts or docs: which language, what a comment says, the app's size, and the project's conventions.
+- Follow [docs/CODE.md](docs/CODE.md) whenever a change writes code, comments, test names, scripts or docs: which language, what a comment and a document hold, the project's conventions, the app's size, and the form of a script.
 - Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) whenever a change touches the Worker, D1 or R2, the API, the device's data, sync, the Service Worker, a setting, where a file goes or what it imports, or what coding agents follow (AGENTS.md, `.agents/`).
 - Follow [docs/UI.md](docs/UI.md) whenever a change touches what the app shows or how it responds: text, colors, layout, motion, focus, the keyboard or screen readers.
 - Follow [docs/TESTING.md](docs/TESTING.md) whenever a change adds or changes a test, or code that tests cover.
 - Follow [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) whenever a change touches `package.json` or `mise.toml`: where a package goes, its install scripts, and what to leave alone when updating.
-- Before opening a pull request, review the change against [docs/REVIEWING.md](docs/REVIEWING.md).
+- Follow [docs/REVIEWING.md](docs/REVIEWING.md) whenever a change is mainly to how agents work: the smoke test that it needs.
+- Before opening a pull request, review the change as [step 5](.agents/skills/work-issue/SKILL.md#5-review) of the `work-issue` skill says.

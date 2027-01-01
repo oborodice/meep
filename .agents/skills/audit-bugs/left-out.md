@@ -2,7 +2,7 @@
 
 What the references of the criteria ([general](../criteria/bugs.md), [stack](../criteria/stack/bugs.md) and [project](../../criteria/project/bugs.md)) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own rules. Otherwise an item is in the criteria when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
+[Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. Otherwise an item is in the criteria when the kind of mistake can happen on one device with a working connection, or in a script, and looking for it can find one that isn't known yet.
 
 ## Kinds of past bugs
 
@@ -17,11 +17,11 @@ These came up in this repository, but another viewpoint looks for them:
 - **Tests that pass on broken code or fail by chance**: `audit-tests`.
 - **Comments and documents that are no longer true, steps that don't run as written**: `audit-docs`, and for comments about the code beside them C40 of `audit-refactoring`.
 
-## REVIEWING.md, and the criteria on tests
+## The criteria on tests, code and documents
 
 - **Network errors, 400, 401, 409 and 5xx, IndexedDB write failures, blocked storage, other tabs and old versions**: `audit-sync` (N1 to N10, S1 to S6, T1 to T7, V1 to V5).
 - **Keyboard use, focus, screen readers, themes**: `audit-accessibility` (2.1.1, M1, 4.1.2, 4.1.3, 1.4.3) and `audit-usability` (U29).
-- **Whether a test exists for each branch, the criteria on code, and the list "Docs and wording"**: `audit-tests` (T41, T43 to T90, T99, T100), every item of `audit-refactoring`, with A12 to A15, A27 to A29, A64, A65 and A67 to A69 and A73 to A75 of `audit-architecture`, and W34, W35 and W41 to W56 of `audit-docs`.
+- **Whether a test exists for each branch, and the criteria on code and documents**: `audit-tests` (T41, T43 to T90, T99, T100), every item of `audit-refactoring`, with A12 to A15, A27 to A29, A64, A65 and A67 to A69 and A73 to A75 of `audit-architecture`, and W34, W35, W93 and W41 to W56 of `audit-docs`.
 
 ## Svelte's best practices
 
