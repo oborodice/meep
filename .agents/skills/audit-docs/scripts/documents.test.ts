@@ -20,6 +20,10 @@ it("選ばなければ、git が持つ Markdown を全部読む", () => {
   ]);
 });
 
+it("1つもなければ、何もない結果にせず、投げる", () => {
+  expect(() => readDocuments(fakeShell([]), [], readFile)).toThrow("git lists no *.md here");
+});
+
 it("コードブロックの行を空にし、行の数は変えない。字下げしたブロックも同じ", () => {
   const markdown = "a\n```ts\nb\n```\nc\n  ```console\n  d\n  ```\ne";
   expect(linesOutsideBlocks(markdown)).toEqual(["a", "", "", "", "c", "", "", "", "e"]);

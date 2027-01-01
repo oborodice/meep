@@ -12,7 +12,9 @@ export function readDocuments(
   paths: string[],
   readFile: (path: string) => string,
 ): Document[] {
-  const chosen = paths.length > 0 ? paths : shell.read("git", ["ls-files", "*.md"]).split("\n");
+  const chosen =
+    paths.length > 0 ? paths : shell.read("git", ["ls-files", "*.md"]).split("\n").filter(Boolean);
+  if (chosen.length === 0) throw new Error("git lists no *.md here");
   return chosen.map((path) => ({ path, text: readFile(path) }));
 }
 

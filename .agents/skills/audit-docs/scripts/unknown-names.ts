@@ -12,7 +12,8 @@ Lists the names in \`backticks\` and the app's words in 「brackets」 that stan
 and the files that neither exist nor are named in the code. It doesn't read code blocks.
 Without a document, it goes through all of them.`;
 // 中にあっても、名前がある証しにならないファイル: 文書、文書のように書く仕様、何千ものパッケージの名前が並ぶもの、画像
-const NOT_SEARCHED = /\.(?:md|png|ico)$|(?:^|\/)(?:package-lock\.json|openapi\.yml)$/;
+const NOT_SEARCHED =
+  /\.(?:md|png|ico)$|(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|openapi\.(?:json|ya?ml))$/;
 const WORD = /[\p{L}\p{N}_$-]+/gu;
 // ファイルの道のりや a.b.c も1つに数える。前後の引用符・かっこ・句読点は含めない
 const NAME = /[\p{L}\p{N}_$@/.-]*[\p{L}\p{N}_$]/gu;
@@ -46,6 +47,16 @@ function isPath(files: string[], from: string, name: string): boolean {
   );
 }
 
+// ファイルの中身。フォルダ(リンクの先、サブモジュール)なら undefined
+function readText(path: string, readFile: (path: string) => string): string | undefined {
+  try {
+    return readFile(path);
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EISDIR") return undefined;
+    throw error;
+  }
+}
+
 // from の文書の1つの言及から、文書の外にない名前を取り出す
 type UnknownNames = (from: string, mention: Mention) => string[];
 
@@ -58,7 +69,10 @@ function unknownNameFinder(shell: Shell, readFile: (path: string) => string): Un
     .filter((path) => !path.startsWith(".claude/skills/"));
   const searched = files
     .filter((path) => !NOT_SEARCHED.test(path))
-    .map((path) => ({ path, text: readFile(path) }));
+    .flatMap((path) => {
+      const text = readText(path, readFile);
+      return text === undefined ? [] : [{ path, text }];
+    });
   const words = new Set(searched.flatMap(({ text }) => text.match(WORD) ?? []));
   const appText = searched
     .filter(({ path }) => !isTest(path))
