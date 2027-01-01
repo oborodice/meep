@@ -17,6 +17,8 @@ Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it poi
 
 Run `node .claude/skills/work-issue/scripts/read-record.ts <issue> [<pr>]`. It prints the issue, for new work the open and the merged pull requests that say they close it or are part of it, and for a follow-up the pull request, its comments, the text of its reviews, review comments, commits and changed files.
 
+Where the first check of AGENTS.md lists a script that this step or step 2 runs, run the old copy all the same, and go by its `--help` where that differs from this page. Leave the main checkout as it is, since someone may be working in it. The worktree of step 2 has the present scripts, in a follow-up or on an earlier run's branch once `squash.ts` has run there.
+
 When it lists pull requests for new work, read them (`gh pr view <number>`) and build only what they leave to do. What a merged one did is on `main`, even where the issue or an open pull request still lists it as left.
 
 For new work on an issue that is a checklist, whatever was listed, also look for each item that is left with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). An open pull request for another issue may do all or part of it: read that one too.
