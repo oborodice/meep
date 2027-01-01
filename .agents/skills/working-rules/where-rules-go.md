@@ -46,6 +46,7 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 - **review-pr**: how a review goes and, in its script, how the criteria are picked by their headings, for whoever writes a change too. It states no rule for the change itself.
 - **merge-pr**: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval stands in AGENTS.md.
 - **work-milestone**: how the session that talks with the maintainer takes several issues to merged pull requests, and what it may do itself. What holds also while it isn't open stands in AGENTS.md.
+- **smoke-test**: which changes to how agents work are tried out before their merge, and how. That they have to be stands in AGENTS.md.
 - **The audit skills**: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
   - `audit/common.md`: what every specialist needs, and review-pr with them.
   - `audit/running-the-app.md` and its scripts: how to run and drive the app.

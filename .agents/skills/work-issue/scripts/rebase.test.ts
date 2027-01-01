@@ -117,9 +117,9 @@ describe("rebaseOntoBase", () => {
   });
 
   it("ぶつかれば、ぶつかったファイルを挙げ、解いてからの道を添えて止める", () => {
-    const shell = fakeShell([REBASE], { [CONFLICTS]: "docs/REVIEWING.md\nsrc/App.svelte" });
+    const shell = fakeShell([REBASE], { [CONFLICTS]: "docs/TESTING.md\nsrc/App.svelte" });
     expect(() => rebaseOntoBase(shell, "main", ["rebase", "-q"])).toThrow(
-      "the rebase onto origin/main stopped on conflicts in:\ndocs/REVIEWING.md\nsrc/App.svelte\n" +
+      "the rebase onto origin/main stopped on conflicts in:\ndocs/TESTING.md\nsrc/App.svelte\n" +
         "resolve them, run git rebase --continue, then run this script again",
     );
     // 途中の rebase は、解くために残す

@@ -47,7 +47,7 @@ Read first to find what looks wrong, then make it happen: most mistakes of this 
 $ node .claude/skills/audit-bugs/scripts/throwaway-copy.ts <your folder>
 ```
 
-Run the script there, such as `cd <your folder>/repo && node .claude/skills/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) of a rule on sessions puts a stand-in in its place, and may then run `publish.ts` and `merge.ts` in the copy too.
+Run the script there, such as `cd <your folder>/repo && node .claude/skills/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../smoke-test/SKILL.md) of a rule on sessions puts a stand-in in its place, and may then run `publish.ts` and `merge.ts` in the copy too.
 
 ### Under each heading
 

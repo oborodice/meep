@@ -159,7 +159,7 @@ Beyond what the template asks for, the body holds:
 
 - "Decisions": when the change adds a file, a state or a special case, what that costs from now on and why it is worth it, in a line.
 - "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
-- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). For a change to how agents work, the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) it needs, linked by its full URL on `main`, and the steps it should pass through.
+- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). For a change to how agents work, the [smoke test](../smoke-test/SKILL.md) it needs, linked by its full URL on `main`, and the steps it should pass through.
 
 End the body with any attribution lines your tool asks for, in place of those that the present body ends with, which GitHub may have changed.
 

@@ -23,5 +23,5 @@ What the references of the criteria ([general](../criteria/tests.md), [stack](..
 
 - **Whether the app works in Safari and Firefox**: the tests run in Chromium only. The viewpoints look for what differs, each for its own part: B64 in `audit-bugs`, and the lists "For a person".
 - **How fast the app is**: `audit-performance`. No test checks a time, on purpose: the machines of CI differ too much.
-- **Whether the skills lead an agent to good work**: the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work). Their scripts are here: T85, T86.
+- **Whether the skills lead an agent to good work**: the [smoke test](../smoke-test/SKILL.md). Their scripts are here: T85, T86.
 - **What happens on GitHub after `main`** (the API reference, the updates of packages, the assignment of pull requests): a failure shows there and harms no one's Meep.
