@@ -125,6 +125,12 @@ it("スキルにある基準は、Meep の名前も、ここに残るものへ�
 // 文から Meep のものを外し終えたスキル
 describe.each([
   "audit",
+  "audit-architecture",
+  "audit-bugs",
+  "audit-docs",
+  "audit-refactoring",
+  "audit-security",
+  "audit-tests",
   "merge-pr",
   "review-pr",
   "smoke-test",
@@ -206,6 +212,8 @@ it.each([
 
 it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpoint) => {
   for (const path of filesOf(viewpoint)) {
+    // ほかのプロジェクトにも入れるスキルからは、ここだけの部分につなげない。下のコマンドが、つないで出す
+    if (path.startsWith("project/") && filesOf(viewpoint).length > 1) continue;
     expect(read(`audit-${viewpoint}`)).toContain(
       path.startsWith("project/")
         ? `](../../project/criteria/${viewpoint}.md)`
@@ -222,18 +230,24 @@ it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpo
 
 // 基準のほかのスキルだけにある決まりは、書く人にもレビューにも届かない。left-out.md の番号は、決まりにしなかったもの
 it("基準のほかのスキルの文書と、基準の入口は、番号の付いた決まりを持たない", () => {
-  const pages = markdownIn(new URL(".agents/skills/", root)).filter(
-    (path) =>
-      (path === "criteria/SKILL.md" || !path.startsWith("criteria/")) &&
-      !path.endsWith("/left-out.md"),
-  );
+  const pages = ["skills", "project"]
+    .flatMap((place) =>
+      markdownIn(new URL(`.agents/${place}/`, root)).map((path) => `${place}/${path}`),
+    )
+    .filter(
+      (path) =>
+        (path === "skills/criteria/SKILL.md" || !path.includes("/criteria/")) &&
+        !path.endsWith("/left-out.md"),
+    );
   const numbered = pages.flatMap((path) =>
-    readFileSync(new URL(`.agents/skills/${path}`, root), "utf8")
+    readFileSync(new URL(`.agents/${path}`, root), "utf8")
       .split("\n")
       .filter((line) => numbersOf(line.trimStart()).some((number) => !CLOUDFLARE.includes(number)))
       .map((line) => `${path}: ${line}`),
   );
-  expect(pages).toContain("work-issue/SKILL.md");
+  expect(pages).toEqual(
+    expect.arrayContaining(["skills/work-issue/SKILL.md", "project/audit-bugs.md"]),
+  );
   expect(numbered).toEqual([]);
 });
 
@@ -318,10 +332,12 @@ describe.each(viewpoints)("基準 %s", (viewpoint) => {
   it("基準と、その専門家の文書が挙げる項目は、どれも基準にある", () => {
     const own = new Set(numbersIn(whole).filter((number) => /^[A-Z]/.test(number)));
     const letters = new Set([...own].map((number) => number[0]));
-    const folder = new URL(`.agents/skills/audit-${viewpoint}/`, root);
-    const pages = readdirSync(folder)
-      .filter((name) => name.endsWith(".md"))
-      .map((name) => new URL(name, folder));
+    const pages = [".agents/skills/", ".agents/project/"].flatMap((place) => {
+      const folder = new URL(place, root);
+      return markdownIn(folder)
+        .filter((path) => new RegExp(`^audit-${viewpoint}(?:/|\\.md$)`).test(path))
+        .map((path) => new URL(path, folder));
+    });
     const mentioned = [...paths.map(urlOf), ...pages]
       .flatMap((page) => readFileSync(page, "utf8").match(/\b[A-Z]\d+\b/g) ?? [])
       .filter((number) => letters.has(number[0] ?? "") && !CLOUDFLARE.includes(number));

@@ -1,0 +1,106 @@
+# Trying out typing, timing and size in the whole app: Meep
+
+The examples for [the skill's page](../../skills/audit-bugs/trying-out.md), by its headings. [Running the app](../audit/running-the-app.md) says how to build Meep and drive it. The examples below go before the last two lines of this script:
+
+```ts
+import * as app from "./.agents/skills/audit/scripts/app/app.ts";
+import * as failures from "./.agents/skills/audit/scripts/app/failures.ts";
+import * as files from "./.agents/skills/audit/scripts/app/files.ts";
+import * as input from "./.agents/skills/audit/scripts/app/input.ts";
+import * as inspect from "./.agents/skills/audit-bugs/scripts/inspect.ts";
+
+const server = await app.startServer(4473); // a free port of your own
+const browser = await app.startBrowser();
+const device = await app.newDevice(browser);
+const tab = await app.openTab(device, server.url);
+await app.signIn(tab);
+
+const field = app.composerField(tab);
+const add = tab.getByRole("button", { name: "追加", exact: true });
+await app.write(tab, "最初のメモ");
+console.log(await app.shown(tab));
+
+await browser.close();
+await server.stop();
+```
+
+`await inspect.readApi(tab)` is what the Worker got, read through `/api/v1`. Give it a path for another request, such as `"memos?category=<id>"`.
+
+## Typing through an IME
+
+In the field for a category's name:
+
+```ts
+await app.addCategoryButton(tab).click();
+const name = app.categoryNameField(tab);
+
+// Chrome's order
+await input.compose(tab, "にほん");
+await input.imeKey(tab, "Enter");
+await input.commit(tab, "日本");
+console.log(await name.inputValue());
+
+// Safari's order
+await input.compose(tab, "ご");
+await input.commit(tab, "語");
+await input.imeKey(tab, "Enter");
+console.log(await name.inputValue());
+
+// An Enter of the person's own
+await tab.keyboard.press("Enter");
+console.log(await name.count(), tab.url());
+```
+
+It prints `日本`, `日本語`, then `0` and the new category's address.
+
+## Late answers
+
+```ts
+const held = await failures.holdAnswers(device, /\/api\/app\/changes\?/);
+await tab.goto(server.url);
+await app.sync(tab);
+await held.arrived;
+// Here the answer is on its way: type, delete, change screens
+await app.cards(tab).first().fill("受け取りの途中で書いた");
+await held.release();
+```
+
+Memos are sent to `/api/app/memos/<id>` with `PATCH`, and images to `/api/app/images/<id>/<kind>` with `PUT`.
+
+## Images
+
+```ts
+const strip = await files.drawImage(tab, 60, 6000);
+await files.attach(app.composer(tab), ["public/pwa-512.png"]);
+await files.paste(field, [strip]);
+await files.drop(field, [strip]);
+await tab.getByRole("list", { name: "添付する画像" }).locator("img").nth(2).waitFor();
+await add.click();
+```
+
+## Time zones, slow devices and phones
+
+```ts
+// Another time zone, and a clock of its own: set it before the page loads
+const newYork = await app.newDevice(browser, { timezoneId: "America/New_York" });
+const newYorkTab = await app.openTab(newYork, server.url, "New York");
+await app.signIn(newYorkTab);
+await newYorkTab.clock.install({ time: new Date("2026-12-31T23:59:50-05:00") });
+await newYorkTab.reload();
+await newYorkTab.clock.fastForward("00:20");
+console.log(await newYorkTab.evaluate(() => new Date().toString()));
+
+// A slow device
+const speedUp = await failures.slowDown(tab);
+await field.fill("遅い端末から");
+await add.click();
+await speedUp();
+
+// A phone: a finger instead of a mouse
+const phone = await app.newDevice(browser, app.PHONE);
+const phoneTab = await app.openTab(phone, server.url, "phone");
+await app.signIn(phoneTab);
+await app.composerField(phoneTab).tap();
+await phoneTab.keyboard.insertText("スマホから");
+await phoneTab.getByRole("button", { name: "追加", exact: true }).tap();
+```

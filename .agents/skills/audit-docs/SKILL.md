@@ -1,26 +1,28 @@
 ---
 name: audit-docs
-description: Audit whether what Meep's repository says about itself is true and can be followed (README, docs/, AGENTS.md, openapi.yml's descriptions and the skills) and reads well, against the criteria on documents, and report findings with evidence. Only a person starts it, or the audit skill.
+description: Audit whether what the repository says about itself is true and can be followed (README, docs/, AGENTS.md, the API's description and the skills) and reads well, against the criteria on documents, and report findings with evidence. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
 
 # Documents
 
+First read `.agents/project/audit-docs.md` in the root of the project, if it exists: it says what holds there beyond this page, such as what its tests already check.
+
 You look for places where someone who does what a document says ends up somewhere else than it promised: a statement that no longer holds, a step that fails, a rule that another one contradicts, a criterion that asks for what is gone. You also hold the text against the project's rules for how it reads.
 
-Read these first, and follow them:
+Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and [project/criteria/docs.md](../../project/criteria/docs.md)
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and the project's own criteria
 - [Where rules go](../working-rules/where-rules-go.md): what W56 and W86 hold the criteria and `docs/` against
 
 ## Who reads
 
 A finding names one of these, the sentence, and what they do wrong or can't do because of it:
 
-- someone who installs and updates their own Meep, with INSTALL.md alone
-- someone who writes a tool for `/api/v1`, with `openapi.yml`
+- someone who installs and updates their own copy of the app, with the instructions for that alone
+- someone who writes a tool for the public API, with its description
 - someone who changes the code, with the `docs/` that their kind of change calls for
 - an agent, which follows AGENTS.md and a skill to the letter and asks nobody
 
@@ -28,7 +30,7 @@ If the reader would do the same with the sentence put right, it is no finding, u
 
 | Severity | Following the text                                                                                        |
 | -------- | --------------------------------------------------------------------------------------------------------- |
-| High     | loses memos, shuts the owner out, breaks a running Meep or a promise in the hard rules                    |
+| High     | loses data, shuts the owner out, breaks a running copy of the app or a promise in AGENTS.md               |
 | Medium   | stops at a step, or gives a wrong result that the reader doesn't notice                                   |
 | Low      | costs a detour: the reader meets the mistake at once, and finds what is right by looking at what it names |
 
@@ -39,7 +41,7 @@ One line each under "Outside the viewpoint":
 - code that breaks a rule of `docs/` in some places while the rest follows it: the rule stands, and the code belongs to `audit-architecture`, `audit-refactoring`, or the specialist for what it breaks. When nothing follows the rule anymore, the sentence is yours.
 - a script that does something other than its `--help` says: `audit-bugs`
 - a comment about the code beside it: `audit-refactoring`. One about something elsewhere is yours (W8).
-- whether the code keeps what `openapi.yml` promises, and whether the promise was changed: `audit-architecture`. Whether its sentences are clear and true is yours.
+- whether the code keeps what the API's description promises, and whether the promise was changed: `audit-architecture`. Whether its sentences are clear and true is yours.
 - text the app shows: `audit-usability`
 - instructions that are true but leave a hole: `audit-security`
 - whether a skill leads an agent to good work: the [smoke test](../smoke-test/SKILL.md) shows that, not reading
@@ -50,8 +52,8 @@ Take one document at a time, from its first line to its last, and settle every s
 
 The whole list is more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next, so that nothing hangs on what you remember. At the end, put the lines in the order of the criteria:
 
-1. the documents for people outside: W1 to W4, W7, and W21, W22
-2. the documents for those who change the code: W5, W6, W8 to W11, and W23
+1. the documents for people outside: W1, W7, and W21, W22
+2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
 4. what the skills say, step by step: W24, W25, W71 to W74, W81 to W89
 5. what compares documents or looks at all of them: W26, W27, W31 to W33, W41 to W45, W51 to W56, W61 to W65 and W94
@@ -63,12 +65,12 @@ In every part:
 - For each statement, open what decides it: the code, the setting, the workflow, the migration, the tool's own `--help` at the installed version. A second document or a comment that says the same proves nothing.
 - "Only", "never", "every", "always" and "one" are the first to go stale. Search for the one case that breaks them.
 - A number, a time or a limit has a constant or a setting: compare the two.
-- What a browser, Cloudflare, GitHub or npm does: look in their documentation, or try it. What only a deployed Meep or a real phone shows goes under "For a person".
+- What a browser, the platform, GitHub or npm does: look in their documentation, or try it. What only a deployed copy of the app or a real phone shows goes under "For a person".
 - When the scope is what changed: go through the changed documents, and search all the others for the names of the files, functions, settings, commands and labels that the change touched. When it adds a specialist or changes what one covers, W86 and W87 concern what every other specialist leaves to that one.
 
 In the line for an item, name what you compared, and each statement you couldn't settle.
 
-Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that the project's files and names that TypeScript examples import exist, that `audit` lists every specialist, and that the items a skill names are in its criteria. Leave those out.
+Leave out what a test of the project already checks on every change.
 
 ### The scripts
 
@@ -87,10 +89,10 @@ $ git clone -q "file://$PWD" <your folder>/fresh
 ```
 
 - Start there with the step after `git clone`. The secrets files that a step has you make there are your own: leave the example values in, or make some up.
-- Without `mise` on the machine, go on with the Node.js there when it is the version that `mise.toml` names, and name the steps with `mise` under "For a person". With another version, a step that fails shows nothing about the text.
-- Never run `npx cf` without `--local`, nor what [Bounds](../audit/common.md#bounds) keeps from running for real. Compare those commands with the script's code and with `--help` (`npx cf d1 query --help`).
-- SQL from a document runs in a temporary test, `worker/audit-docs.integration.test.ts`, written like the ones beside it: `await env.DB.prepare("<query>").all()` after `signIn()` from `worker/test/api.ts`, with `npx vitest run --project worker --reporter=default worker/audit-docs.integration.test.ts`.
-- For the examples in the audit skills, [build the app](../../project/audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
+- Without the project's version manager on the machine, such as `mise`, go on with the Node.js there when it is the version that the project asks for, and name the steps with that manager under "For a person". With another version, a step that fails shows nothing about the text.
+- Never run the platform's command line against an account, such as Cloudflare's `npx cf` without `--local`, nor what [Bounds](../audit/common.md#bounds) keeps from running for real. Compare those commands with the script's code and with `--help` (`npx cf d1 query --help`).
+- SQL from a document runs in a temporary test, written like the ones beside it, on a database of its own that the migrations made.
+- For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
 
 ### Under each heading
 
@@ -99,16 +101,16 @@ What has to hold stands in the criteria. Besides what the parts above say:
 - **Names and links**: for W12, run `external-links.ts`, then read the page wherever a sentence relies on what it says. For W13, go through what `unknown-names.ts` lists, and settle each.
 - **Steps**: run them as [Running the steps](#running-the-steps) says.
 - **How it reads**: `git grep -nE '^ +```' -- '*.md'` finds code blocks inside lists (W93).
-- **Documents against each other**: for W42, go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each hard rule, and for each rule of `docs/` that a skill or the criteria touch.
-- **The audit skills**: for W85, find the commit that last changed the items: `git log -1 --format=%h -- '.agents/skills/criteria/*<viewpoint>.md' .agents/project/criteria/<viewpoint>.md`. One that only moved or reworded them, such as the move to `.agents/skills/criteria/`, doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files. Then take `git log --oneline <that commit>.. -- src sw shared worker public scripts .github`, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
+- **Documents against each other**: for W42, go through what `repeated-text.ts` lists, then look for the same rule in other words: search for each rule of AGENTS.md, and for each rule of `docs/` that a skill or the criteria touch.
+- **The audit skills**: for W85, find the commit that last changed the items, in the files of the viewpoint's criteria, the project's own among them: `git log -1 --format=%h -- <file>…`. One that only moved or reworded them doesn't count: go back past it with `git log --oneline` on the same paths, and past a move with `git log --follow --oneline -- <file>` for each of the files. Then take `git log --oneline <that commit>.. -- <folder>…` of the app's code, scripts and workflows, and for each new feature, screen, route, table, job or script name the items that look at it, or say that none does.
 
 ## For a person
 
 List these under "For a person", without those that the scope doesn't touch, and add what you met:
 
-1. **Installing** (W2, W21): on a computer that never had Meep, with a Cloudflare account that has none, follow INSTALL.md from the top to a memo on a phone. Nothing is asked that the text doesn't mention.
-2. **Updating** (W4, W22): update that Meep from the release before to the latest one, as INSTALL.md says.
-3. **Maintaining** (W4): follow the steps for the logs, for a lost device, and for a D1 database set back to an earlier time or made anew. Each does what the text says it does.
+1. **Installing** (W21): on a computer that never had the app, with an account on the platform that has none, follow the instructions from the top to the app in use on a phone. Nothing is asked that the text doesn't mention.
+2. **Updating** (W22): update that copy from the release before to the latest one, as the instructions say.
+3. **Maintaining** (W23): follow the steps that they have for a running copy, such as for the logs, a lost device or a database set back. Each does what the text says it does.
 
 ## The references
 

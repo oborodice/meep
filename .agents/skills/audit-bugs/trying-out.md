@@ -1,112 +1,29 @@
 # Trying out typing, timing and size in the whole app
 
-[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script. [`scripts/inspect.ts`](scripts/inspect.ts) adds a look at what the screen doesn't show. The examples below go before the last two lines of this script:
+First read `.agents/project/audit-bugs/trying-out.md` in the root of the project, if it exists: it has examples of what this page describes, for that project's app.
 
-```ts
-import * as app from "./.agents/skills/audit/scripts/app/app.ts";
-import * as failures from "./.agents/skills/audit/scripts/app/failures.ts";
-import * as files from "./.agents/skills/audit/scripts/app/files.ts";
-import * as input from "./.agents/skills/audit/scripts/app/input.ts";
-import * as inspect from "./.agents/skills/audit-bugs/scripts/inspect.ts";
+[running-the-app.md](../audit/running-the-app.md) says how to build the app and drive it with a script, and describes the functions named below. [`scripts/inspect.ts`](scripts/inspect.ts) adds a look at what the screen doesn't show.
 
-const server = await app.startServer(4473); // a free port of your own
-const browser = await app.startBrowser();
-const device = await app.newDevice(browser);
-const tab = await app.openTab(device, server.url);
-await app.signIn(tab);
-
-const field = app.composerField(tab);
-const add = tab.getByRole("button", { name: "追加", exact: true });
-await app.write(tab, "最初のメモ");
-console.log(await app.shown(tab));
-
-await browser.close();
-await server.stop();
-```
-
-- `await tab.reload()` shows what the device kept. `await inspect.readApi(tab)` is what the Worker got, read through `/api/v1`. Give it a path for another request, such as `"memos?category=<id>"`.
+- `await tab.reload()` shows what the device kept.
 - `await inspect.countLeftovers(tab)` counts the listeners and elements that are still there after collecting garbage.
 - For Svelte's warnings (B42), use the dev server.
 
 ## Typing through an IME
 
-[Typing through an IME](../audit/running-the-app.md#typing-through-an-ime) explains the functions and the two orders. In the field for a category's name:
-
-```ts
-await app.addCategoryButton(tab).click();
-const name = app.categoryNameField(tab);
-
-// Chrome's order
-await input.compose(tab, "にほん");
-await input.imeKey(tab, "Enter");
-await input.commit(tab, "日本");
-console.log(await name.inputValue());
-
-// Safari's order
-await input.compose(tab, "ご");
-await input.commit(tab, "語");
-await input.imeKey(tab, "Enter");
-console.log(await name.inputValue());
-
-// An Enter of the person's own
-await tab.keyboard.press("Enter");
-console.log(await name.count(), tab.url());
-```
-
-It prints `日本`, `日本語`, then `0` and the new category's address.
+[Typing through an IME](../audit/running-the-app.md#typing-through-an-ime) explains the functions and the two orders. In a field that Enter saves, go through both orders, reading the field after each, then press an Enter of the person's own: only that one saves.
 
 Where the steps of undo matter (B7), type with `tab.keyboard`: `document.execCommand("insertText")` sends no `beforeinput`.
 
 ## Late answers
 
-```ts
-const held = await failures.holdAnswers(device, /\/api\/app\/changes\?/);
-await tab.goto(server.url);
-await app.sync(tab);
-await held.arrived;
-// Here the answer is on its way: type, delete, change screens
-await app.cards(tab).first().fill("受け取りの途中で書いた");
-await held.release();
-```
-
-Memos are sent to `/api/app/memos/<id>` with `PATCH`, and images to `/api/app/images/<id>/<kind>` with `PUT`.
+Hold the answer that brings data with `holdAnswers`, and load the page. Once it has `arrived`, the answer is on its way: type, delete, change screens. Then `release()` it.
 
 ## Images
 
-```ts
-const strip = await files.drawImage(tab, 60, 6000);
-await files.attach(app.composer(tab), ["public/pwa-512.png"]);
-await files.paste(field, [strip]);
-await files.drop(field, [strip]);
-await tab.getByRole("list", { name: "添付する画像" }).locator("img").nth(2).waitFor();
-await add.click();
-```
+Give the app several in a row, one by each way it takes them (`attach`, `paste`, `drop`), among them a very long strip from `drawImage`. Wait until all of them show before you go on.
 
 ## Time zones, slow devices and phones
 
-```ts
-// Another time zone, and a clock of its own: set it before the page loads
-const newYork = await app.newDevice(browser, { timezoneId: "America/New_York" });
-const newYorkTab = await app.openTab(newYork, server.url, "New York");
-await app.signIn(newYorkTab);
-await newYorkTab.clock.install({ time: new Date("2026-12-31T23:59:50-05:00") });
-await newYorkTab.reload();
-await newYorkTab.clock.fastForward("00:20");
-console.log(await newYorkTab.evaluate(() => new Date().toString()));
-
-// A slow device
-const speedUp = await failures.slowDown(tab);
-await field.fill("遅い端末から");
-await add.click();
-await speedUp();
-
-// A phone: a finger instead of a mouse
-const phone = await app.newDevice(browser, app.PHONE);
-const phoneTab = await app.openTab(phone, server.url, "phone");
-await app.signIn(phoneTab);
-await app.composerField(phoneTab).tap();
-await phoneTab.keyboard.insertText("スマホから");
-await phoneTab.getByRole("button", { name: "追加", exact: true }).tap();
-```
-
-The Worker keeps the real time; only the page's clock changes.
+- **Another time zone, and a clock of its own**: `newDevice` takes a `timezoneId`. Set the clock with `tab.clock.install({ time })` before the page loads, so reload after it, and move it with `tab.clock.fastForward`, such as past midnight. The server keeps the real time; only the page's clock changes.
+- **A slow device**: act between `slowDown(tab)` and the function that it returns.
+- **A phone**: on a device made with `app.PHONE`, use `tap()`, a finger instead of a mouse, and type with `tab.keyboard.insertText`.
