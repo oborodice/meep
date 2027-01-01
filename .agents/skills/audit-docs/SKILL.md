@@ -42,7 +42,7 @@ One line each under "Outside the viewpoint":
 - whether the code keeps what `openapi.yml` promises, and whether the promise was changed: `audit-architecture`. Whether its sentences are clear and true is yours.
 - text the app shows: `audit-usability`
 - instructions that are true but leave a hole: `audit-security`
-- whether a skill leads an agent to good work: the [smoke test](../../../docs/REVIEWING.md#smoke-testing-how-agents-work) shows that, not reading
+- whether a skill leads an agent to good work: the [smoke test](../smoke-test/SKILL.md) shows that, not reading
 
 ## How to go through it
 

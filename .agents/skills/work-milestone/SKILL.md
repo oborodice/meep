@@ -83,7 +83,7 @@ A pull request is ready for approval once it needs nothing else:
 - You have read the diff, and it holds only its own change, by the right authors.
 - No question to the maintainer is open in it, and what AGENTS.md asks for before a merge is done.
 
-Have what is missing in the change done first, as a follow-up of work-issue. A check of the result, such as a smoke test, is yours to have done. An open question is presented as a question, not as a pull request to approve.
+Have what is missing in the change done first, as a follow-up of work-issue. A check of the result, such as a [smoke test](../smoke-test/SKILL.md), is yours to have done. An open question is presented as a question, not as a pull request to approve.
 
 Say, so that it can be understood without opening anything:
 
