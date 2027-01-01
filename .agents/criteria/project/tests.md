@@ -2,7 +2,7 @@
 
 The square brackets give where Meep's documents say more about a group. The helpers of the tests are in the `test/` folders (`src/test/`, `shared/test/`, `worker/test/`, `scripts/test/`), and [TESTING.md](../../../docs/TESTING.md) says which to use.
 
-From T43 on, files named without another word are the code that the item asks about. The server is the Worker, the entries are memos, and their groups are categories.
+From T43 on, files named without another word are where most of the code that the item asks about stands. What does the same job elsewhere counts too, such as `shared/take-up-just-typed.ts` for T50 and `worker/log-failure.ts` for T65. The server is the Worker, the entries are memos, and their groups are categories.
 
 ## What runs
 
@@ -21,8 +21,8 @@ From T43 on, files named without another word are the code that the item asks ab
 [[What to fake](../../../docs/TESTING.md#what-to-fake) in TESTING.md.]
 
 - **T19** (Meep): Meep's own modules that count as boundaries are those that "What to fake" lists. One that moves the focus in a part that isn't rendered is, in the test of a single card, the card list's focus.
-- **T20** (Meep): The stand-ins are those in `src/test/`.
-- **T22** (Meep): The stand-in is `stubBrowser` (`src/test/browser.ts`), and the tests in a real browser are those of the project `browser`.
+- **T20** (Meep): The stand-ins are those in `src/test/`, and each that a test writes for itself (`vi.mock` of a store).
+- **T22** (Meep): The stand-ins are `stubBrowser` (`src/test/browser.ts`) and everything else that a test puts in the browser's place, with `vi.stubGlobal`, `vi.spyOn` or otherwise. The tests in a real browser are those of the project `browser`.
 - **T23** (Meep): Go through what `shared/db/` relies on by its comments.
 - **T24** (Meep): The answers are in `shared/test/server.ts` and the tests of `shared/api.ts`.
 - **T25** (Meep): Compare `failNextWrite` and `failWrites` with a full storage, and the fake requests with a lost connection and one that runs out of time.
@@ -58,7 +58,7 @@ From T43 on, files named without another word are the code that the item asks ab
 - **T50** (Meep): `src/lib/storage/`.
 - **T51** (Meep): `src/lib/sync/sync-status.svelte.ts` and `first-receipt.svelte.ts`.
 - **T52** (Meep): `src/lib/auth/session.svelte.ts`, `sign-out.ts` and `unfinished-sign-out.ts`.
-- **T53** (Meep): `sw/sw.ts`.
+- **T53** (Meep): `sw/`.
 - **T54** (Meep): The names are those that `src/lib/storage/names-on-devices.integration.test.ts` doesn't write out: the channels, the hidden username `meep` that password managers keep, and any added since.
 - **T55** (Meep): `src/lib/memos/memos.svelte.ts` (with `undo-offer/`) and `src/lib/categories/categories.svelte.ts`.
 
@@ -108,5 +108,5 @@ From T43 on, files named without another word are the code that the item asks ab
 
 ### Everywhere
 
-- **T88** (Meep): In `shared/`, `src/`, `sw/` and `worker/`, the constants named `MAX_`, `MIN_`, `…_LIMIT`, `STEP` and `…_MS`.
+- **T88** (Meep): In `shared/`, `src/`, `sw/` and `worker/`, the constants named `MAX_`, `MIN_`, `…_LIMIT`, `STEP` and `…_MS`, and those with another name, such as `TRASH_DAYS`, `MEMOS_PER_PAGE` and `SLOP_PX`.
 - **T89** (Meep): In `src/`, `shared/`, `sw/` and `worker/`.

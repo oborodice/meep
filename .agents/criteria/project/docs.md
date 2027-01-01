@@ -9,7 +9,7 @@
 - **W5** (Meep): CONTRIBUTING.md: what each command does, what `npm ci` and the pre-commit hook do (`package.json`, `lefthook.yml`), what CI runs (`.github/workflows/`), the notes on the local D1, how the API reference is published. MAINTAINING.md: what each command does, and what it says of CI, Dependabot and the release notes (`.github/`).
 - **W6** (Meep): The document on the packages is DEPENDENCIES.md. Look there also at where packages go, `.npmrc`, `allowScripts` and what Dependabot covers.
 - **W7** (Meep): `openapi.yml` describes what `worker/v1/` does. The text is written in the code, not in the file.
-- **W8** (Meep): Search `src/`, `sw/`, `shared/`, `worker/`, `vite/`, `scripts/`, `tests/`, `.agents/`, `.github/` and the files at the root for comments that name a file or a tool. Include the examples in `app.config.ts` and `.dev.vars.example`, which self-hosters copy.
+- **W8** (Meep): Search every file in git, also those in `.agents/`, `.github/`, `migrations/`, `public/` and at the root, for comments that name a file or a tool. Include the examples in `app.config.ts` and `.dev.vars.example`, which self-hosters copy.
 - **W9** (Meep): The documents on code and tests are CODE.md and TESTING.md.
 - **W10** (Meep): The document on the architecture is ARCHITECTURE.md. Look there also at what the client does on each status (`shared/send.ts`), and at the channels, locks and `localStorage` keys.
 - **W11** (Meep): The document on the UI is UI.md.
