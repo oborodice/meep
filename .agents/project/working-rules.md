@@ -20,6 +20,6 @@ The exceptions are in [Language](../../docs/CODE.md#language).
 
 ## Where the files of the skills go
 
-- `<skills>` is `.agents/skills/`, and each skill is linked from `.claude/skills/`. Meep's own commands are in `scripts/`. They and the skills' scripts never import from each other, and each side has the small parts that both need.
+- `<skills>` is `.agents/skills/`, and each skill is linked from `.claude/skills/`. Meep's own commands are in `scripts/`. They import nothing of the skills, nor the skills' scripts anything of them, apart from one audit's. Each side has the small parts that both need.
 - How to run and drive the app is in [running-the-app.md](audit/running-the-app.md), beyond the skill's page of that name, and the scripts for it are in `audit/scripts/app/`. The script that makes the GIF of README.md by using the app is there too, since `scripts/` can't import the tools for that.
 - The audits link to `docs/` for what the project decided. Where the skill itself names nothing of Meep, its file here holds the links.

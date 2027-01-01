@@ -12,7 +12,7 @@ The commands in these skills start at the root of the checkout you work in, and 
 
 - Read [Private findings](../working-rules/private-findings.md) before you begin: it says which findings are private, and where those and the ones in doubt may go.
 - Change no code, and open or comment on no issue: you only report. Opening issues is a step of the [audit](SKILL.md#6-open-the-issues). A temporary test, file or change to try something is fine; [take it back](#taking-a-change-back) afterwards.
-- Never run for real what deploys, pushes or writes to GitHub, in a clone or a copy either: the project's own commands for that, `publish.ts`, `merge.ts`, `records.ts post`, `git push`, and `gh` with anything that writes. To see one of the scripts go through its steps, call its `main` with a stand-in for the shell, as its own test does.
+- Never run for real what deploys, pushes or writes to GitHub, in a clone or a copy either: the project's own commands for that, `publish.ts`, `merge.ts`, `open-issue.ts`, `records.ts post`, `git push`, and `gh` with anything that writes. To see one of the scripts go through its steps, call its `main` with a stand-in for the shell, as its own test does.
 - Several scripts of the audits delete the checkout's local data, what the app stored there, for good, and say so in their `--help`. In a checkout that someone develops in, read that first, and ask before you run such a script.
 - Never send anything to a copy of the app that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
 - Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.

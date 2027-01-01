@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
-import { check, fakePause, listed, PASSED } from "../../working-rules/scripts/test/checks.ts";
+import { check, CI, fakePause, listed, PASSED } from "../../working-rules/scripts/test/checks.ts";
 import { main } from "./merge.ts";
 
 const APPROVED = "a".repeat(40);
@@ -75,7 +75,13 @@ async function run(
   ...args: string[]
 ) {
   const shell = fakeShell(fails, { ...OUTPUTS, ...outputs });
-  const code = await main([...args, "42", APPROVED], shell, fakePause(shell.ran), () => "/tmp/x");
+  const code = await main(
+    [...args, "42", APPROVED],
+    shell,
+    fakePause(shell.ran),
+    () => CI,
+    () => "/tmp/x",
+  );
   const sent = shell.ran.filter((line) => line.startsWith(MERGE));
   const last = vi.mocked(console.log).mock.lastCall?.[0];
   return {
@@ -203,7 +209,7 @@ it("マージを頼んだ後、GitHub を読めなければ、されていない
     if (shell.ran.some((line) => line.startsWith(MERGE))) throw new Error("no connection");
     return shell.read(command, args, cwd);
   };
-  const code = await main(["42", APPROVED], { ...shell, read }, fakePause(shell.ran));
+  const code = await main(["42", APPROVED], { ...shell, read }, fakePause(shell.ran), () => CI);
   expect(code).toBe(1);
   expect(console.log).toHaveBeenLastCalledWith("Unknown, run this again: #42: no connection");
 });
@@ -280,6 +286,7 @@ describe("base が進んでいたら", () => {
       ["42", APPROVED],
       { ...shell, read },
       fakePause(shell.ran),
+      () => CI,
       () => "/tmp/x",
     );
     return { code, ran: shell.ran };
@@ -344,7 +351,7 @@ it("マージの直前に、止める合図(Ctrl-C)を受け取れる", async ()
     }
     return shell.read(command, args, cwd);
   };
-  await main(["42", APPROVED], { ...shell, read }, fakePause(shell.ran));
+  await main(["42", APPROVED], { ...shell, read }, fakePause(shell.ran), () => CI);
   const signal = shell.ran.indexOf("(signal)");
   expect(signal).toBeGreaterThan(-1);
   expect(signal).toBeLessThan(shell.ran.findIndex((line) => line.startsWith(MERGE)));
@@ -450,7 +457,9 @@ describe("マージの後", () => {
       if (args.some((arg) => arg.includes(".base.ref =="))) throw new Error("no list");
       return shell.read(command, args, cwd);
     };
-    expect(await main(["42", APPROVED], { ...shell, read }, fakePause(shell.ran))).toBe(0);
+    expect(await main(["42", APPROVED], { ...shell, read }, fakePause(shell.ran), () => CI)).toBe(
+      0,
+    );
     expect(console.error).toHaveBeenCalledWith("no list");
   });
 
@@ -470,7 +479,15 @@ it.each([
   [["--closes", "#7", "42", APPROVED]],
 ])("引数が %j なら、何も動かさずに、使い方を出して 2 で終わる", async (args) => {
   const shell = fakeShell([]);
-  expect(await main(args, shell, fakePause(shell.ran))).toBe(2);
+  expect(await main(args, shell, fakePause(shell.ran), () => CI)).toBe(2);
   expect(shell.ran).toEqual([]);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining("usage: "));
+});
+
+it("待つ checks のないプロジェクトでは、何も確かめていないと言って、マージする", async () => {
+  const shell = fakeShell([], OUTPUTS);
+  const code = await main(["42", APPROVED], shell, fakePause(shell.ran), () => []);
+  expect(code).toBe(0);
+  expect(vi.mocked(console.log).mock.calls.join("\n")).toContain("no check is awaited");
+  expect(shell.ran.some((line) => line.includes("check-runs"))).toBe(false);
 });

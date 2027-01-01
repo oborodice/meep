@@ -1,7 +1,16 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { WRONG_ARGS } from "./working-rules/scripts/args.ts";
 
 // スクリプトは、リポジトリの一番上で、Claude Code が通る道のり(シンボリックリンクの .claude/skills/)を通して動かす
@@ -81,5 +90,65 @@ describe("スキルのスクリプトが勧めるコマンド", () => {
         .map((command) => `${path}: ${command}`),
     );
     expect(missing).toEqual([]);
+  });
+});
+
+// スキルの外のプロジェクトで、スキルの置き場所(ここ)のファイルを、そのプロジェクトのものと取り違えないか
+describe("パッケージもここの決まりもない、ほかのプロジェクトで動かす what-to-read.ts", () => {
+  function elsewhere(files: Record<string, string>) {
+    const top = mkdtempSync(join(tmpdir(), "elsewhere-"));
+    onTestFinished(() => rmSync(top, { recursive: true, force: true }));
+    const git = (...args: string[]) =>
+      spawnSync("git", ["-c", "user.name=a", "-c", "user.email=a@example.com", ...args], {
+        cwd: top,
+      });
+    const commit = (added: Record<string, string>) => {
+      for (const [path, text] of Object.entries(added)) {
+        mkdirSync(dirname(join(top, path)), { recursive: true });
+        writeFileSync(join(top, path), text);
+      }
+      git("add", "-A");
+      git("commit", "-q", "--no-verify", "--no-gpg-sign", "-m", "Change");
+    };
+    git("init", "-q");
+    commit({ "README.md": "a", ...files });
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    commit({ "a.js": "a();" });
+    return (...args: string[]) => {
+      const script = join(import.meta.dirname, "review-pr/scripts/what-to-read.ts");
+      const options = { cwd: top, encoding: "utf8", timeout: START_LIMIT } as const;
+      return spawnSync(process.execPath, [script, ...args], options).stdout;
+    };
+  }
+
+  it("測れないと言って、残りを出す。ここだけの観点(sync)は出さない", () => {
+    const printed = elsewhere({})("--base", "main");
+    expect(printed).toContain("Functions and files not measured");
+    expect(printed).toContain("\n- security, ");
+    expect(printed).not.toContain("\n- sync, ");
+  });
+
+  it("vite が古くても、測れないと言う", () => {
+    const run = elsewhere({
+      "node_modules/vite/package.json": '{ "main": "index.js" }',
+      "node_modules/vite/index.js": "exports.version = 7;",
+    });
+    expect(run("--base", "main")).toContain("lacks the package vite (from version 8)");
+  });
+
+  it("vite を読み込めなければ、コードのせいにせず、そのわけを1度だけ言う", () => {
+    const run = elsewhere({
+      "node_modules/vite/package.json": '{ "main": "index.js" }',
+      "node_modules/vite/index.js": 'throw new Error("no native binding");',
+    });
+    const printed = run("--base", "main");
+    expect(printed.split("vite can't be loaded: no native binding")).toHaveLength(2);
+    expect(printed).not.toContain("can't be parsed");
+  });
+
+  it("そのプロジェクトの基準も、つないで出す", () => {
+    const run = elsewhere({ ".agents/project/criteria/own.md": "# Own\n\n## Here\n\n- **Z1**: a" });
+    expect(run("--headings")).toContain("\n- own, Here");
+    expect(run("--viewpoint", "own")).toContain("- **Z1**: a");
   });
 });

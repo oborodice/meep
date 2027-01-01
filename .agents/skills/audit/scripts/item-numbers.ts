@@ -1,6 +1,6 @@
 // 基準と報告の行から、項目の番号を読む
 
-// 参照先のもの(6.2.1)か、Meep のもの(M1、B12)
+// 参照先のもの(6.2.1)か、基準で付けたもの(M1、B12)
 const NUMBER = String.raw`(?:\d+(?:\.\d+)+|[A-Z]\d+)`;
 const LEADING_NUMBERS = new RegExp(String.raw`^- \**(${NUMBER}(?:, ${NUMBER})*)`);
 

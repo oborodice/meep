@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
@@ -167,12 +167,31 @@ describe("issue から PR と、その続きまでのスクリプトが動く", 
   });
 });
 
+// 写しのプロジェクトが、必須の checks の名前を書いていないとき
+it.each([
+  ["ワークフローがあれば、1つの checks が通ったとする", [".github/workflows/ci.yml"], "ci"],
+  ["CI がなければ、checks はないとする", [], ""],
+])("%s", (_, files, names) => {
+  const top = join(folder, `elsewhere-${files.length}`);
+  for (const file of [".git", ...files]) {
+    mkdirSync(dirname(join(top, file)), { recursive: true });
+    writeFileSync(join(top, file), "");
+  }
+  vi.spyOn(process, "cwd").mockReturnValue(top);
+  const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  const path = `${REPO}/commits/${"0".repeat(40)}/check-runs`;
+  expect(main(["api", path, "--jq", ".check_runs[] | .name"], fakeShell([]), top)).toBe(0);
+  expect(write.mock.calls.join("").trim()).toBe(names);
+});
+
 // スキルの文が勧める、gh api のコマンド。代わりが知らないままでよいものは、ここに挙げる
 const LEFT_OUT = [
   // CI のログ。代わりの CI は落ちない
   /\/actions\/jobs\//,
   // 履歴のコミットの元の PR は、写しにはない
   /\/commits\/<commit>\/pulls/,
+  // ほかのリポジトリの issue
+  /repos\/<owner>\/<name>/,
 ];
 const commands = [
   ...readFileSync(join(root, ".agents/skills/work-issue/SKILL.md"), "utf8").matchAll(

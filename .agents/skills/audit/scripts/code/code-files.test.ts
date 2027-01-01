@@ -4,6 +4,7 @@ import {
   codeFiles,
   foldersOf,
   importedPath,
+  isCode,
   isTest,
   lineAt,
   readCode,
@@ -31,6 +32,20 @@ it("ないファイルは undefined にし、あるのに読めなければ投�
 });
 
 it.each([
+  ["a.ts", true],
+  ["a.mjs", true],
+  ["a.tsx", true],
+  ["A.svelte", true],
+  ["a.d.ts", false],
+  ["a.json", false],
+  ["a.py", false],
+])("%s がコードかは %s", (path, expected) => {
+  expect(isCode(path)).toBe(expected);
+});
+
+it.each([
+  ["src/a.spec.mjs", true],
+  ["src/a.test.tsx", true],
   ["src/a.test.ts", true],
   ["src/a.browser.test.ts", true],
   ["src/test/gate.ts", true],

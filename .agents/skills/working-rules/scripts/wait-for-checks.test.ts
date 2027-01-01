@@ -1,13 +1,33 @@
-import { describe, expect, it, vi } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeShell } from "./test/fake-shell.ts";
-import { check, CHECKS, fakePause, HEAD, JOB, listed, PASSED } from "./test/checks.ts";
-import { CHECKS_START_TRIES, waitForChecks } from "./wait-for-checks.ts";
+import {
+  check,
+  CHECKS,
+  CI,
+  fakePause,
+  HEAD,
+  JOB,
+  listed,
+  NO_CI,
+  PASSED,
+  UNNAMED_CI,
+} from "./test/checks.ts";
+import {
+  CHECKS_START_TRIES,
+  type Ci,
+  readCi,
+  SETTLED_TRIES,
+  waitForChecks,
+} from "./wait-for-checks.ts";
 
 describe("waitForChecks", () => {
   // checks を読むたびに、answers の次のものが返る
   async function waitFor(base: string, answers: string[], outputs: Record<string, string> = {}) {
     const shell = fakeShell([], { [CHECKS]: answers, ...outputs });
-    const found = await waitForChecks(shell, base, HEAD, fakePause(shell.ran));
+    const found = await waitForChecks(shell, CI, base, HEAD, fakePause(shell.ran));
     return { ...found, pauses: shell.ran.filter((line) => line === "(pause)").length };
   }
 
@@ -48,7 +68,7 @@ describe("waitForChecks", () => {
     // CI が動かなくても、担当者を付けるものは出る。答えの後に通ったものを置き、止まらない間違いでも、待ち続けずに落ちるようにする
     const never = Array<string>(CHECKS_START_TRIES).fill(listed(check(3, "assign")));
     const shell = fakeShell([], { [CHECKS]: [...never, PASSED] });
-    await expect(waitForChecks(shell, "main", HEAD, fakePause(shell.ran))).rejects.toThrow(
+    await expect(waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran))).rejects.toThrow(
       `static and test on ${HEAD} weren't seen in ${CHECKS_START_TRIES} tries`,
     );
     expect(shell.ran.filter((line) => line === CHECKS)).toHaveLength(CHECKS_START_TRIES);
@@ -57,7 +77,7 @@ describe("waitForChecks", () => {
   it("続けて決めた回数読めなければ、待つのをやめて止める", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fakeShell(Array<string>(CHECKS_START_TRIES).fill(CHECKS), { [CHECKS]: PASSED });
-    await expect(waitForChecks(shell, "main", HEAD, fakePause(shell.ran))).rejects.toThrow(
+    await expect(waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran))).rejects.toThrow(
       "couldn't be read",
     );
   });
@@ -77,7 +97,7 @@ describe("waitForChecks", () => {
   it("待つ間に読めないことがあっても、理由を出して待ち続ける", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const shell = fakeShell([CHECKS], { [CHECKS]: PASSED });
-    const { passed } = await waitForChecks(shell, "main", HEAD, fakePause(shell.ran));
+    const { passed } = await waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran));
     expect(passed).toBe(true);
     expect(console.error).toHaveBeenCalledWith(`failed: ${CHECKS}`);
     expect(shell.ran).toEqual([CHECKS, "(pause)", CHECKS]);
@@ -156,10 +176,118 @@ describe("waitForChecks", () => {
       "gh run view --job 111 --log": "log not found: 111",
       "gh run view --job 222 --log-failed": "Error: boom",
     });
-    const { report } = await waitForChecks(shell, "main", HEAD, fakePause(shell.ran));
+    const { report } = await waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran));
     expect(report.slice(2)).toEqual([
       `=== not passed: ${JOB}/111\nlog not found: 111`,
       `=== not passed: ${JOB}/222\nError: boom`,
     ]);
+  });
+});
+
+describe("必須の checks の名前がわからないとき", () => {
+  const build = check(1, "build");
+  const settled = (last: string) => Array<string>(SETTLED_TRIES + 1).fill(last);
+  // checks を読むたびに、answers の次のものが返る
+  async function waitFor(ci: Ci, answers: string[], fails: string[] = []) {
+    const shell = fakeShell(fails, { [CHECKS]: answers });
+    const found = await waitForChecks(shell, ci, "main", HEAD, fakePause(shell.ran));
+    return { ...found, pauses: shell.ran.filter((line) => line === "(pause)").length };
+  }
+
+  it("全部の checks を待ち、決めた回数見直しても増えなければ、終わったとする", async () => {
+    const running = listed(build, check(2, "e2e", null));
+    const failed = listed(build, check(2, "e2e", "failure"));
+    expect((await waitFor(UNNAMED_CI, [...settled(running), ...settled(failed)])).passed).toBe(
+      false,
+    );
+    expect(await waitFor(UNNAMED_CI, settled(listed(build)))).toMatchObject({
+      passed: true,
+      pauses: SETTLED_TRIES,
+    });
+  });
+
+  it("先に終わった check の後に別の check が出れば、それも待つ", async () => {
+    const more = listed(build, check(2, "e2e", "failure"));
+    const quiet = Array<string>(SETTLED_TRIES).fill(listed(build));
+    expect((await waitFor(UNNAMED_CI, ["", ...quiet, ...settled(more)])).passed).toBe(false);
+    // 先の job が長く動いた後でも、終わってから数える
+    const running = settled(listed(check(1, "build", null)));
+    const late = [...running, ...quiet, ...settled(more)];
+    expect((await waitFor(UNNAMED_CI, late)).passed).toBe(false);
+  });
+
+  it("ワークフローがあるのに1つも出なければ、何も待たないと決める書き方を添えて止める", async () => {
+    const never = Array<string>(CHECKS_START_TRIES).fill("");
+    await expect(waitFor(UNNAMED_CI, [...never, PASSED])).rejects.toThrow(
+      /^any checks on fed987 weren't seen[^]*put \[\] in /,
+    );
+  });
+
+  it.each([
+    ["読めなかっただけのとき", UNNAMED_CI, Array<string>(CHECKS_START_TRIES).fill(CHECKS)],
+    ["待つ checks の名前があるとき", CI, []],
+  ])("%sは、1つも出なくても、何も待たないと決める書き方を勧めない", async (_, ci, unread) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const never = Array<string>(CHECKS_START_TRIES).fill("");
+    await expect(waitFor(ci, [...never, PASSED], unread)).rejects.toThrow(/reasons are above\)$/);
+  });
+
+  it("CI のないプロジェクトでは、決めた回数見ても出なければ、そう言って、通ったとする", async () => {
+    const { passed, report, pauses } = await waitFor(NO_CI, settled(""));
+    expect({ passed, pauses }).toEqual({ passed: true, pauses: SETTLED_TRIES });
+    expect(report.join()).toContain("no check ran");
+  });
+
+  it("CI がないように見えても、遅れて出た checks は待ち、読めないのは、ないこととしない", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = listed(check(1, "elsewhere", "failure"));
+    const unread = Array<string>(SETTLED_TRIES + 1).fill(CHECKS);
+    const answers = [...unread.map(() => ""), "", ...settled(failed)];
+    expect((await waitFor(NO_CI, answers, unread)).passed).toBe(false);
+  });
+});
+
+it.each(["main", "first"])(
+  "何も待たないと決めてあれば、%s に入る PR でも、checks を読まずに、そう言って、通ったとする",
+  async (base) => {
+    const shell = fakeShell([]);
+    const { passed, report } = await waitForChecks(shell, [], base, HEAD, fakePause(shell.ran));
+    expect(passed).toBe(true);
+    expect(report.join()).toContain("no check is awaited");
+    expect(shell.ran).toEqual([]);
+  },
+);
+
+describe("readCi", () => {
+  // files を持つプロジェクトで読む
+  function ciOf(files: Record<string, string>) {
+    const top = mkdtempSync(join(tmpdir(), "ci-"));
+    onTestFinished(() => rmSync(top, { recursive: true, force: true }));
+    for (const [path, text] of Object.entries({ ".git": "", ...files })) {
+      mkdirSync(join(top, dirname(path)), { recursive: true });
+      writeFileSync(join(top, path), text);
+    }
+    vi.spyOn(process, "cwd").mockReturnValue(top);
+    return readCi();
+  }
+  const FILE = ".agents/project/working-rules/required-checks.json";
+
+  it("プロジェクトのファイルに、必須の checks の名前があれば、それを返す", () => {
+    expect(ciOf({ [FILE]: '["build", "e2e"]' })).toEqual(["build", "e2e"]);
+    expect(ciOf({ [FILE]: "[]" })).toEqual([]);
+  });
+
+  it.each(["{}", "[1]"])("ファイルの形が違えば(%s)、形を言って投げる", (text) => {
+    expect(() => ciOf({ [FILE]: text })).toThrow("has to be a JSON array of names");
+  });
+
+  it("JSON として読めなければ、ファイルの名前を言って投げる", () => {
+    expect(() => ciOf({ [FILE]: '["build",]' })).toThrow(`${FILE} can't be read`);
+  });
+
+  it("ファイルがなければ、ワークフローがあるかだけを返す", () => {
+    expect(ciOf({ ".github/workflows/ci.yml": "" })).toEqual(UNNAMED_CI);
+    expect(ciOf({ ".github/workflows/README.md": "" })).toEqual(NO_CI);
+    expect(ciOf({})).toEqual(NO_CI);
   });
 });

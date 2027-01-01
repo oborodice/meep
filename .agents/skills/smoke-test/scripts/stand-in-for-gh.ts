@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { REQUIRED } from "../../working-rules/scripts/wait-for-checks.ts";
+import { readCi } from "../../working-rules/scripts/wait-for-checks.ts";
 
 const USAGE = `usage: node <skills>/smoke-test/scripts/stand-in-for-gh.ts api 'repos/{owner}/{repo}/<path>' [<options of gh api>]
 Takes the place of gh in a throwaway copy, as <folder>/bin/gh; don't call it by this path. It knows
@@ -188,7 +188,9 @@ function answer(
     case "GET commits/<id>/check-runs": {
       git("cat-file", "-e", `${id}^{commit}`);
       const passed = { status: "completed", conclusion: "success", html_url: `${ADDRESS}/actions` };
-      return { check_runs: REQUIRED.map((name, index) => ({ ...passed, id: index + 1, name })) };
+      const ci = readCi();
+      const names = Array.isArray(ci) ? ci : ci === "all" ? ["ci"] : [];
+      return { check_runs: names.map((name, index) => ({ ...passed, id: index + 1, name })) };
     }
     default:
       throw unknown("this request");
@@ -222,7 +224,8 @@ function checkFields(filter: string, json: string): void {
   // ラベルのない issue と PR でも、ラベルの名前は聞ける
   const known = json.replaceAll('"labels":[]', '"labels":[{"name":""}]');
   const missing = names.filter((name) => !known.includes(`"${name}":`));
-  if (json !== "[]" && missing.length > 0)
+  // CI のないプロジェクトの checks も、空の一覧
+  if (!["[]", '{"check_runs":[]}'].includes(json) && missing.length > 0)
     throw unknown(`the field ${missing.join(", ")} there (or it stands in a quoted text)`);
 }
 

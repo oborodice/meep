@@ -7,7 +7,11 @@ import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { readList } from "../../working-rules/scripts/github-list.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { readFailedChecks } from "../../working-rules/scripts/wait-for-checks.ts";
+import {
+  type Ci,
+  readCi,
+  readFinishedChecks,
+} from "../../working-rules/scripts/wait-for-checks.ts";
 
 // 誰もが同じアカウントで書くため、見張りを動かす人が自分で書いた issue とコメントは、文の中のこの印で見分ける。
 // 書く人への決まりは、SKILL.md の「4. Watch」にある(合わせて変える)
@@ -16,7 +20,8 @@ const OWN_MARK = "<!-- from the session -->";
 const USAGE = `usage: node <skills>/work-milestone/scripts/watch.ts [<number of the milestone>]
 Waits until something happens on GitHub, prints a line for each thing, and ends. Run it again to go on: it
 then also prints what happened in between. It notices
-- a pull request whose checks have finished, again for a new head or a rerun after a failure
+- a pull request whose checks have finished, again for a new head or a rerun after a failure and, where the
+  project doesn't name its required checks, whenever another check has finished
 - a pull request that was merged
 - an issue that was opened, and a comment on an issue (not on a pull request) that was written or edited, unless it holds
   ${OWN_MARK}
@@ -25,7 +30,7 @@ What it has seen is in watch-<milestone or "all">.json in the git folder, so onl
 with the same argument. Without that file, it prints what it takes as known, and ends, at once also when GitHub
 can't be read. Later runs then say so once and try again, and end with the reason after more than an hour.`;
 
-// 1回に送るのは、4件と、checks の通っていない開いた PR ごとに1件(題を読みに行くコメントがあれば、もう1件)。PR が10件でも1時間に1,120件で、GitHub の上限(5,000件)に収まる
+// 1回に送るのは、4件と、checks の通っていない(必須の checks の名前がわからなければ、どの)開いた PR ごとに1件(題を読みに行くコメントがあれば、もう1件)。PR が10件でも1時間に1,120件で、GitHub の上限(5,000件)に収まる
 const PAUSE_MS = 45_000;
 // 続けてこれだけ読めなければ(75分)、見えていないことを知らせる。GitHub の上限に達しても、1時間で戻る
 export const GIVE_UP_TRIES = 100;
@@ -109,16 +114,17 @@ function findInComments(shell: Shell, comments: Comment[], issues: Issue[], star
     });
 }
 
-function findChecks(shell: Shell, told: string[]): Notice[] {
+function findChecks(shell: Shell, ci: Ci, told: string[]): Notice[] {
   return readList<PullRequest>(shell, "pulls?state=open&per_page=100", PULLS).flatMap((pull) => {
     const passed = `checks ${pull.number} ${pull.head}`;
-    const failed = told.includes(passed)
-      ? undefined
-      : readFailedChecks(shell, pull.base, pull.head);
-    if (!failed) return [];
+    if (Array.isArray(ci) && told.includes(passed)) return [];
+    const finished = readFinishedChecks(shell, ci, pull.base, pull.head);
+    if (!finished) return [];
+    const { all, failed } = finished;
     const result = `checks ${failed.length === 0 ? "passed" : "failed"} at ${pull.head.slice(0, 7)}`;
-    // 動かし直した check は番号が変わるため、また落ちても出る
-    const key = [passed, ...failed.map(({ id }) => id)].join(" ");
+    // 動かし直した check は番号が変わるため、また落ちても出る。
+    // 必須のものの名前がわからなければ、後から別の check が出ることがあるので、全部の番号で見分け、通った後も見続ける
+    const key = [passed, ...(Array.isArray(ci) ? failed : all).map(({ id }) => id)].join(" ");
     return [[key, describe(result, pull)]];
   });
 }
@@ -132,7 +138,7 @@ const without = (all: Titled[], others: Titled[]) =>
   all.filter(({ number }) => !others.some((other) => other.number === number));
 
 // 1回見て、known の後に起きたことの行と、それも入れた新しい known を返す
-function look(shell: Shell, milestone: string | undefined, known: Known) {
+function look(shell: Shell, ci: Ci, milestone: string | undefined, known: Known) {
   const { start, newest, told } = known;
   const since = new Date(Date.parse(newest) - OVERLAP_MS).toISOString();
   // newest は issue の時刻で決めるため、issue を先に読む。後に読むと、2つの間(PC が眠れば長い)に書かれたコメントを飛ばす
@@ -145,7 +151,7 @@ function look(shell: Shell, milestone: string | undefined, known: Known) {
   const notices = [
     ...findInIssues(issues, start),
     ...findInComments(shell, comments, issues, start),
-    ...findChecks(shell, told),
+    ...findChecks(shell, ci, told),
   ].filter(([key]) => !told.includes(key));
   const members = readMembers(shell, milestone);
   const lines = [
@@ -170,12 +176,12 @@ function tell(lines: string[], file: string, known: Known): void {
 }
 
 // 読めなければ、引数やサインインが違うことがあるため、待たずに投げる
-function firstRun(shell: Shell, milestone: string | undefined, file: string): void {
+function firstRun(shell: Shell, ci: Ci, milestone: string | undefined, file: string): void {
   const path = "repos/{owner}/{repo}/issues?state=all&sort=updated&per_page=1";
   // issue が1つもなければ、空が返る。1970年の初めを since に渡すと、GitHub は issue を1つも返さない
   const start = shell.read("gh", ["api", path, "--jq", ".[].updated_at"]) || "2000-01-01T00:00:00Z";
   const members = readMembers(shell, milestone);
-  const { lines, now } = look(shell, milestone, { start, newest: start, told: [], members });
+  const { lines, now } = look(shell, ci, milestone, { start, newest: start, told: [], members });
   const scope =
     milestone === undefined ? "" : `, ${members.length} issues in the milestone (closed ones too)`;
   tell([`First run. Taken as known: all up to ${start}${scope}`, ...lines], file, now);
@@ -183,6 +189,7 @@ function firstRun(shell: Shell, milestone: string | undefined, file: string): vo
 
 async function watch(
   shell: Shell,
+  ci: Ci,
   milestone: string | undefined,
   file: string,
   pause: () => Promise<void>,
@@ -191,7 +198,7 @@ async function watch(
   for (let failures = 0; ; await pause()) {
     let seen: ReturnType<typeof look>;
     try {
-      seen = look(shell, milestone, known);
+      seen = look(shell, ci, milestone, known);
     } catch (error) {
       failures += 1;
       if (failures === GIVE_UP_TRIES) throw error;
@@ -206,11 +213,12 @@ async function watch(
   }
 }
 
-// 終わりの番号を返す
+// findCi は、プロジェクトの CI を読む。終わりの番号を返す
 export async function main(
   args: string[],
   shell: Shell,
   pause: () => Promise<void>,
+  findCi: () => Ci,
 ): Promise<number> {
   const read = readArgs(
     {},
@@ -224,8 +232,8 @@ export async function main(
     // どの worktree から動かしても、同じファイルになる
     const where = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
     const file = join(shell.read("git", where), `watch-${milestone ?? "all"}.json`);
-    if (existsSync(file)) await watch(shell, milestone, file, pause);
-    else firstRun(shell, milestone, file);
+    if (existsSync(file)) await watch(shell, findCi(), milestone, file, pause);
+    else firstRun(shell, findCi(), milestone, file);
     return 0;
   } catch (error) {
     printFailure(error);
@@ -234,5 +242,6 @@ export async function main(
 }
 
 if (import.meta.main) {
-  process.exitCode = await main(process.argv.slice(2), realShell, () => setTimeout(PAUSE_MS));
+  const pause = () => setTimeout(PAUSE_MS);
+  process.exitCode = await main(process.argv.slice(2), realShell, pause, readCi);
 }

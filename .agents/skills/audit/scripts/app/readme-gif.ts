@@ -3,7 +3,7 @@ import { copyFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Locator, Page } from "playwright";
-import { SECOND_MS } from "#shared/time";
+import { SECOND_MS } from "../../../../../shared/time.ts";
 import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
 import { printFailure } from "../../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";

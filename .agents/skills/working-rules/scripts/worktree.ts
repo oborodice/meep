@@ -1,6 +1,6 @@
 // git の worktree を作る。その間だけのもの(withWorktree)と、エージェントが作業する間、印を付けて残すもの
 // 入れた先のプロジェクトに同じものがあっても、スキルだけで動くように、ここにも持つ
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Shell } from "./shell.ts";
 
@@ -52,11 +52,24 @@ export function addLockedWorktree(
 
 // top の node_modules を path に写す。リンクにすると、Vite が worktree の外のファイル(画像の縮小に使う .wasm)を配らない。
 // macOS(APFS)では中身を写さない複製(-c)で一瞬で済み、ほかでは入れ直す
-export function copyPackages(shell: Shell, top: string, path: string): void {
+// npm のロックファイルのないプロジェクトでは、どう入れるか分からないので、入れない
+export function copyPackages(
+  shell: Shell,
+  top: string,
+  path: string,
+  exists: (path: string) => boolean = existsSync,
+): void {
   const copy = ["-cR", join(top, "node_modules"), join(path, "node_modules")];
   const { succeeded, stopped } = shell.attempt("cp", copy);
   // 途中で止められたら(Ctrl-C)、写せなかったのと取り違えて、入れ直しを始めない
   if (stopped) throw new Error("stopped while copying node_modules");
-  // --silent にすると、npm は失敗の理由も出さない
-  if (!succeeded) shell.read("npm", ["ci", "--loglevel=error"], path);
+  if (succeeded) return;
+  if (exists(join(path, "package-lock.json"))) {
+    // --silent にすると、npm は失敗の理由も出さない
+    shell.read("npm", ["ci", "--loglevel=error"], path);
+  } else if (exists(join(top, "node_modules"))) {
+    console.error(
+      `no packages are installed in ${path}: they couldn't be copied, and it has no package-lock.json. Install them as the project does`,
+    );
+  }
 }

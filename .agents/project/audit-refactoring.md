@@ -24,5 +24,5 @@ The parts are these:
 
 ### Under each heading
 
-- **Repetition**: for C28, the helpers are in `shared/`, `src/lib/` and `scripts/`. For C29, the words to search the comments for are 同じ, そろえる, 合わせる and 変えたら.
+- **Repetition**: for C28, the helpers are in `shared/`, `src/lib/`, `scripts/` and, for the skills, `.agents/skills/working-rules/scripts/`. For C29, the words to search the comments for are 同じ, そろえる, 合わせる and 変えたら.
 - **Types**: for C54, the types that the device's database stores are in `MeepDB`.

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { SECOND_MS } from "#shared/time";
+import { SECOND_MS } from "../../../../../shared/time.ts";
 import { newDevice, openTab } from "./app.ts";
 import {
   answerWith,

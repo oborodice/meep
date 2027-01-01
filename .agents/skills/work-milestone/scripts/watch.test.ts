@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
-import { check, listed, PASSED } from "../../working-rules/scripts/test/checks.ts";
+import { check, CI, listed, PASSED, UNNAMED_CI } from "../../working-rules/scripts/test/checks.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { GIVE_UP_TRIES, main } from "./watch.ts";
 
@@ -90,7 +90,10 @@ describe("main", () => {
   afterEach(() => rmSync(folder, { recursive: true }));
 
   // 1度動かす。何も起きないまま待ち続ければ、3度目の間で止める
-  async function run(github: GitHub, { args = ["7"], fails = [] as string[], pauses = 3 } = {}) {
+  async function run(
+    github: GitHub,
+    { args = ["7"], fails = [] as string[], pauses = 3, ci = CI } = {},
+  ) {
     printed = [];
     errors = [];
     const shell = fakeShell(fails, {
@@ -105,10 +108,15 @@ describe("main", () => {
       ...github.checks,
     });
     let paused = 0;
-    const code = await main(args, shell, async () => {
-      paused += 1;
-      if (paused === pauses) throw new Error("still waiting");
-    });
+    const code = await main(
+      args,
+      shell,
+      async () => {
+        paused += 1;
+        if (paused === pauses) throw new Error("still waiting");
+      },
+      () => ci,
+    );
     return { code, paused, ran: shell.ran };
   }
 
@@ -387,6 +395,38 @@ describe("main", () => {
       await run({ ...github, checks: { [CHECKS]: rerun } });
       expect(printed).toEqual([`${line} at abcdef0: #5 ${SITE}/pull/5 Title 5`]);
     });
+
+    it("必須のものの名前がわからなければ、通ったと出した後に落ちた checks も出す", async () => {
+      const github = { members: listed(member(1)), pulls: listed(pull(5)) };
+      const build = check(1, "build");
+      await run({ ...github, checks: { [CHECKS]: listed(build) } }, { ci: UNNAMED_CI });
+      const failed = listed(build, check(2, "e2e", "failure"));
+      await run({ ...github, checks: { [CHECKS]: failed } }, { ci: UNNAMED_CI });
+      expect(printed).toEqual([`checks failed at abcdef0: #5 ${SITE}/pull/5 Title 5`]);
+    });
+
+    it("必須のものの名前がわからなければ、落ちた checks を動かし直して通ったのも、1度だけ出す", async () => {
+      const github = { members: listed(member(1)), pulls: listed(pull(5)) };
+      const look = (...checks: object[]) =>
+        run({ ...github, checks: { [CHECKS]: listed(...checks) } }, { ci: UNNAMED_CI });
+      const passed = [`checks passed at abcdef0: #5 ${SITE}/pull/5 Title 5`];
+      await look(check(1, "e2e"));
+      await look(check(2, "e2e", "failure"));
+      await look(check(3, "e2e"));
+      expect(printed).toEqual(passed);
+      await look(check(3, "e2e"));
+      expect(printed).toEqual([]);
+      expect(isWaiting()).toBe(true);
+    });
+
+    it.each(["main", "first"])(
+      "何も待たないと決めてあれば、%s に入る PR の checks が落ちていても、何も出さない",
+      async (base) => {
+        const github = { members: listed(member(1)), pulls: listed(pull(5, HEAD, base)) };
+        await run({ ...github, checks: { [CHECKS]: failed } }, { ci: [] });
+        expect(printed.filter((line) => line.startsWith("checks"))).toEqual([]);
+      },
+    );
 
     it("main に入らない PR では、全部の checks を待つ", async () => {
       await run({

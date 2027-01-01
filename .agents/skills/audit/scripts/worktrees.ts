@@ -37,7 +37,14 @@ function removeEach(shell: Shell, paths: string[]): boolean {
   return removed;
 }
 
-function add(shell: Shell, names: string[], at: string, now: Date, unique: string): void {
+function add(
+  shell: Shell,
+  names: string[],
+  at: string,
+  now: Date,
+  unique: string,
+  exists: (path: string) => boolean,
+): void {
   const top = mainCheckout(shell);
   fetchOrigin(shell);
   // 途中で main が進んでも、どれも同じコミットになるよう、先に1つに決める
@@ -51,7 +58,7 @@ function add(shell: Shell, names: string[], at: string, now: Date, unique: strin
       const path = worktreePath(top, `audit-${name}-${time}-${unique}`);
       addLockedWorktree(shell, top, path, LOCK_REASON, ["--detach", commit]);
       made.push(path);
-      copyPackages(shell, top, path);
+      copyPackages(shell, top, path, exists);
     }
   } catch (error) {
     // 作りかけを使わせないよう、ここで作ったものは全部消す
@@ -112,7 +119,7 @@ export function main(
     if (action === "remove") return remove(shell, rest, exists) ? 0 : 1;
     // 動いているコマンドが止まった後に、作りかけを片付けてから終わる
     holdSignals();
-    add(shell, rest, parsed.values.at ?? "origin/main", now, unique);
+    add(shell, rest, parsed.values.at ?? "origin/main", now, unique, exists);
     return 0;
   } catch (error) {
     printFailure(error);

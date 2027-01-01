@@ -2,12 +2,12 @@
 // ファイルの長さ(基準 refactoring の C84)。どちらも、決まりのうち、読まなくても分かる部分。
 // base の上に載せ直した後に呼ぶ
 import type { Shell } from "../../working-rules/scripts/shell.ts";
-import { isCode } from "../../audit/scripts/code/code-files.ts";
+import { isCode, isTestFile } from "../../audit/scripts/code/code-files.ts";
 
 // 道具が付ける署名の行(Co-Authored-By: や Claude-Session:)。道具ごとに名前が違うので、形で見分ける。
 // - の入らない名前は、説明の書き出し(Note: など)と区別できないので、署名とみなさない
 const ATTRIBUTION = /^[a-z]+(?:-[a-z]+)+: \S/i;
-// コードのファイル(isCode)の長さの上限。空の行とコメントも数える。テスト(*.test.ts)は長くなってよいので入らず、
+// コードのファイル(isCode)の長さの上限。空の行とコメントも数える。テスト(isTestFile)は長くなってよいので入らず、
 // テストの道具(test/ の下)は入る(そのため、両方を除く isTest は使わない)
 export const LARGE_LINES = 1_000;
 
@@ -44,7 +44,7 @@ export function largeNotice(shell: Shell, base: string): string | undefined {
     // 移しただけのファイル(どちらも0)と、短くなったファイルは、この PR が長くしたのではない
     .filter(([, added, deleted]) => Number(added) > 0 && Number(added) >= Number(deleted))
     .map(([, , , path]) => path!)
-    .filter((path) => isCode(path) && !path.endsWith(".test.ts"))
+    .filter((path) => isCode(path) && !isTestFile(path))
     .map((path) => ({
       path,
       lines: shell.read("git", ["show", `HEAD:${path}`]).split("\n").length,

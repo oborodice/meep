@@ -2,7 +2,6 @@
 // そうなら、ブランチを、PR の入る先(base)の最新の上に載せ直し、コミット(check-commits.ts)とコードを確かめてから push し、
 // PR がなければ作り、あれば本文(題を渡したら題も)を書き換え、渡したラベルを付ける。その後、CI の結果を待って出す。
 // 待った checks が通ったら、setup-worktree.ts が worktree に付けた印を外す(通らなければ、直す間は付けたまま)
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
@@ -10,7 +9,13 @@ import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { sendToGitHub } from "../../working-rules/scripts/github-send.ts";
 import { isLabel, type Label, LABELS } from "../../working-rules/scripts/labels.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { CHECKS_PAUSE_MS, waitForChecks } from "../../working-rules/scripts/wait-for-checks.ts";
+import {
+  CHECKS_PAUSE_MS,
+  type Ci,
+  readCi,
+  waitForChecks,
+} from "../../working-rules/scripts/wait-for-checks.ts";
+import { type ReadFile, readSource } from "../../audit/scripts/code/code-files.ts";
 import { baseBranch, currentBranch, openPullRequestOf } from "./base.ts";
 import { checkMessages, largeNotice } from "./check-commits.ts";
 import { findFork, remoteFor } from "./fork.ts";
@@ -92,10 +97,10 @@ export function checkSections(body: string, templates: string[]): void {
 
 // 作業の間に base が進んでいれば、ぶつかったまま PR を開かないよう、その上に載せ直す。確かめが全部通れば true。
 // コミットのメッセージを先に見る: 直せばコミットが変わり、時間のかかる残りの確かめが、やり直しになる
-export function catchUpWithBase(shell: Shell, base: string): boolean {
+export function catchUpWithBase(shell: Shell, base: string, readFile: ReadFile): boolean {
   rebaseOntoBase(shell, base, ["rebase", "-q"]);
   checkMessages(shell, base);
-  return passesChecks(shell);
+  return passesChecks(shell, readFile);
 }
 
 // PR のラベルを、渡したものだけにする。GitHub は、PR を作るときにはラベルを受け取らず、付けるのは issue と同じ口
@@ -155,12 +160,13 @@ function unlockWorktree(shell: Shell): void {
   shell.succeeds("git", ["worktree", "unlock", path]);
 }
 
-// pause は、checks を見直す間。終わりの番号を返す
+// pause は、checks を見直す間。findCi は、プロジェクトの CI を読む。終わりの番号を返す
 export async function main(
   args: string[],
   shell: Shell,
-  readFile: (path: string) => string,
+  readFile: ReadFile,
   pause: () => Promise<void>,
+  findCi: () => Ci,
 ): Promise<number> {
   const read = readArgs(
     { "make-public": { type: "boolean" }, label: { type: "string" } },
@@ -175,13 +181,14 @@ export async function main(
   try {
     checkSections(readFile(body), findTemplates(shell).map(readFile));
     if (!values["make-public"]) checkMayBePublic(shell);
+    const ci = findCi();
     const base = baseBranch(shell);
-    if (!catchUpWithBase(shell, base)) return 1;
+    if (!catchUpWithBase(shell, base, readFile)) return 1;
     const notice = largeNotice(shell, base);
     if (notice) console.error(notice);
     console.log(openPullRequest(shell, base, { body, title, label }));
     const commit = shell.read("git", ["rev-parse", "HEAD"]);
-    const { passed, report } = await waitForChecks(shell, base, commit, pause);
+    const { passed, report } = await waitForChecks(shell, ci, base, commit, pause);
     for (const part of report) console.log(part);
     if (!passed) return 1;
     unlockWorktree(shell);
@@ -196,7 +203,8 @@ if (import.meta.main) {
   process.exitCode = await main(
     process.argv.slice(2),
     realShell,
-    (path) => readFileSync(path, "utf8"),
+    readSource,
     () => setTimeout(CHECKS_PAUSE_MS),
+    readCi,
   );
 }

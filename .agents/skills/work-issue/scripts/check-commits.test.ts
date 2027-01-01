@@ -97,6 +97,7 @@ describe("largeNotice", () => {
     const { shell, commit } = repository();
     commit("Add files", {
       "src/a.test.ts": lines(LARGE_LINES + 1),
+      "src/a.spec.js": lines(LARGE_LINES + 1),
       "src/test/a.ts": lines(LARGE_LINES + 1),
       "docs/a.md": lines(LARGE_LINES + 1),
       "package-lock.json": lines(LARGE_LINES + 1),

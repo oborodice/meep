@@ -16,8 +16,8 @@ export function readIfThere(readFile: ReadFile, path: string): string | undefine
   }
 }
 
-// コードのファイルか。型だけのもの(.d.ts)は入らない
-export const isCode = (path: string): boolean => /(?<!\.d)\.ts$|\.svelte$/.test(path);
+// コードのファイルか。大きさを測れるもの(JavaScript・TypeScript・Svelte)だけで、型だけのもの(.d.ts)は入らない
+export const isCode = (path: string): boolean => /(?<!\.d)\.[cm]?[jt]sx?$|\.svelte$/.test(path);
 
 // リポジトリの一番上からの道のり。まだコミットしていないものも入る
 export function codeFiles(shell: Shell): string[] {
@@ -28,8 +28,11 @@ export function codeFiles(shell: Shell): string[] {
   return files;
 }
 
+// テストのファイル(a.test.ts、a.spec.js 等)
+export const isTestFile = (path: string): boolean => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
+
 // テストと、テストだけが使うファイル(test/ の下)
-export const isTest = (path: string): boolean => /\.test\.ts$|(^|\/)test\//.test(path);
+export const isTest = (path: string): boolean => isTestFile(path) || /(^|\/)test\//.test(path);
 
 export interface Folder {
   path: string;
@@ -37,12 +40,12 @@ export interface Folder {
 }
 
 // フォルダは、直接あるコードのファイルがこれより多ければ、大きいとする。main(2026-12)のアプリでは、21個のうち7つ。
-// src/lib/ の機能のフォルダの半分は4〜7個なので、これを超えるフォルダは、2つの仕事を持てる大きさになる。
+// 機能ごとのフォルダの半分は4〜7個なので、これを超えるフォルダは、2つの仕事を持てる大きさになる。
 // マージ済みの PR の新しいほうから200のうち、どれかのフォルダが挙がるのは30(アプリのものは12)
 export const MAX_FOLDER_FILES = 10;
 
 // コードのファイルが直接あるフォルダと、その数。テストは入らない: テストのファイルは確かめるファイルと一緒に動き、
-// test/ の道具の置き場所は、使うテストで決まる(docs/ARCHITECTURE.md)
+// test/ の道具の置き場所は、使うテストで決まる
 export function foldersOf(paths: readonly string[]): Folder[] {
   const files = paths.filter((path) => isCode(path) && !isTest(path));
   return [...Map.groupBy(files, posix.dirname)].map(([path, inside]) => ({

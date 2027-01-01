@@ -1,6 +1,7 @@
 // コードを構文の木にして読む。TypeScript も Svelte も、同じ形(ESTree)の木になる
-import { parse } from "svelte/compiler";
-import { parseSync } from "vite";
+import { createRequire } from "node:module";
+import { failureText } from "../../../working-rules/scripts/failure.ts";
+import { inProject } from "../../../working-rules/scripts/project.ts";
 import type { CodeFile } from "./code-files.ts";
 
 export interface Node {
@@ -71,6 +72,27 @@ const FUNCTIONS = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionEx
 
 export const isFunction = (node: Node): boolean => FUNCTIONS.includes(node.type);
 
+// 木にするパッケージが、プロジェクトにないか、古いか、読み込めない
+export class NoParser extends Error {}
+
+const lacks = (name: string) =>
+  new NoParser(`the project lacks the package ${name}, which these scripts read code with`);
+
+// スキルはパッケージを持たないため、動かしたプロジェクトのものを使う。読むものがあるときだけ要る
+function fromProject<T>(name: string): T {
+  const load = createRequire(inProject("package.json"));
+  try {
+    load.resolve(name);
+  } catch {
+    throw lacks(name);
+  }
+  try {
+    return load(name);
+  } catch (error) {
+    throw new NoParser(`the project's package ${name} can't be loaded: ${failureText(error)}`);
+  }
+}
+
 export interface Tree {
   // Svelte なら、<script module>・<script>・マークアップの順。TypeScript なら、1つだけ
   roots: Node[];
@@ -82,6 +104,7 @@ export interface Tree {
 
 export function treeOf({ path, source }: CodeFile): Tree {
   if (path.endsWith(".svelte")) {
+    const { parse } = fromProject<typeof import("svelte/compiler")>("svelte/compiler");
     const { module, instance, fragment, css, comments } = parse(source, { modern: true });
     const parts: unknown[] = [module?.content, instance?.content, fragment];
     const roots = parts.filter(isNode);
@@ -93,6 +116,8 @@ export function treeOf({ path, source }: CodeFile): Tree {
       comments: [...comments, ...inMarkup, ...(css?.comments ?? [])],
     };
   }
+  const { parseSync } = fromProject<Partial<typeof import("vite")>>("vite");
+  if (!parseSync) throw lacks("vite (from version 8)");
   const { program, comments, errors } = parseSync(path, source);
   if (errors.length > 0) throw new Error(`${path}: ${errors[0].message}`);
   return { roots: [program], comments };

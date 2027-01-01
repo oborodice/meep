@@ -57,8 +57,19 @@ describe("node_modules", () => {
 
   it("写せなければ(macOS の外)、worktree で入れ直す", () => {
     const shell = fakeShell([COPY]);
-    copyPackages(shell, "/repo", "/work");
+    copyPackages(shell, "/repo", "/work", () => true);
     expect(shell.ran).toEqual([COPY, "(/work) npm ci --loglevel=error"]);
+  });
+
+  it.each([
+    ["package-lock.json がなければ、入れ直さず、そう言う", ["/repo/node_modules"], 1],
+    ["元の checkout に node_modules もなければ、何も言わない", [], 0],
+  ])("写せず、%s", (_, files, said) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell([COPY]);
+    copyPackages(shell, "/repo", "/work", (path) => files.includes(path));
+    expect(shell.ran).toEqual([COPY]);
+    expect(console.error).toHaveBeenCalledTimes(said);
   });
 
   it("写す途中で止められれば(Ctrl-C)、入れ直さずに止める", () => {
