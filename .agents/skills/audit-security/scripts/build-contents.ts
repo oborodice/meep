@@ -52,7 +52,7 @@ function buildInto(output: string, shell: Shell, makeTemp: () => string): Secret
   );
   return withWorktree(shell, top, "HEAD", dir, () => {
     // install のスクリプト(コミットの前の処理)は、ビルドには要らない
-    shell.read("npm", ["ci", "--silent", "--ignore-scripts"], dir);
+    shell.read("npm", ["ci", "--loglevel=error", "--ignore-scripts"], dir);
     const secrets = writeSecrets(dir);
     shell.read("npm", ["run", "build"], dir);
     shell.read("rm", ["-rf", output]);

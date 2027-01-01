@@ -30,7 +30,7 @@ export function main(
     const dir = makeTemp();
     withWorktree(shell, top, tag, dir, () => {
       // その版のパッケージでビルドする。install のスクリプト(テストの Chromium・コミットの前の処理)は、ビルドには要らない
-      shell.read("npm", ["ci", "--silent", "--ignore-scripts"], dir);
+      shell.read("npm", ["ci", "--loglevel=error", "--ignore-scripts"], dir);
       build(BUILD, shell, dir);
       shell.read("rm", ["-rf", join(top, OUTPUT)]);
       shell.read("cp", ["-R", join(dir, OUTPUT), join(top, OUTPUT)]);

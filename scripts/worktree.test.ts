@@ -58,7 +58,7 @@ describe("node_modules", () => {
   it("写せなければ(macOS の外)、worktree で入れ直す", () => {
     const shell = fakeShell([COPY]);
     copyPackages(shell, "/repo", "/work");
-    expect(shell.ran).toEqual([COPY, "(/work) npm ci --silent"]);
+    expect(shell.ran).toEqual([COPY, "(/work) npm ci --loglevel=error"]);
   });
 
   it("写す途中で止められれば(Ctrl-C)、入れ直さずに止める", () => {

@@ -101,7 +101,7 @@ it("決めた版の表だけを、渡したフォルダに取り寄せて読む"
   });
   expect(shell.ran).toEqual([
     "mkdir -p /tmp/x",
-    "npm pack @mdn/browser-compat-data@1.2.3 --silent --pack-destination /tmp/x",
+    "npm pack @mdn/browser-compat-data@1.2.3 --loglevel=error --pack-destination /tmp/x",
     "tar -xzf /tmp/x/mdn-1.2.3.tgz -C /tmp/x package/data.json",
   ]);
 });

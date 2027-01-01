@@ -18,7 +18,7 @@ const UPSTREAM = "git -C /repo branch -q --set-upstream-to=origin/main fix";
 const TIP = "git -C /repo rev-parse refs/heads/fix";
 const ADD = `git -C /repo worktree add -q --lock --reason work-issue ${PATH} fix`;
 const COPY = `cp -cR /repo/node_modules ${PATH}/node_modules`;
-const INSTALL = "npm ci --silent";
+const INSTALL = "npm ci --loglevel=error";
 const REMOVE = `git -C /repo worktree remove --force --force ${PATH}`;
 const CHECKOUT = `git -C ${PATH} checkout -q -B fix origin/fix`;
 const DELETE_BRANCH = "git -C /repo branch -D fix";
