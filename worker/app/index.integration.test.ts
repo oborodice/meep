@@ -1,6 +1,9 @@
-import { exports } from "cloudflare:workers";
-import { expect, it } from "vitest";
+import { env, exports } from "cloudflare:workers";
+import { expect, it, vi } from "vitest";
+import { BUILD_HEADER } from "#shared/build";
+import worker from "../index";
 import { currentBuild } from "../test/build";
+import { signInCookie } from "../test/sign-in";
 import app from "./index";
 
 // サインインせずに使えるのは、サインインとサインアウトだけ
@@ -14,19 +17,37 @@ const routes = [
       .filter(({ method }) => method !== "ALL")
       .map(({ method, path }) => `${method} ${path}`),
   ),
-].filter((route) => !PUBLIC.includes(route));
+];
 
 it("確かめる API が登録されている(一覧が空で、何も確かめずに通らないように)", () => {
   expect(routes).toContain("GET /changes");
 });
 
-it.each(routes)("%s は、サインインしていなければ 401(付け忘れがないように)", async (route) => {
+// 一覧の1つに送るリクエスト
+function request(route: string, headers: Record<string, string>): Request {
   const [method, path] = route.split(" ") as [string, string];
   // パスの変わる所は、受け付ける形の値にする
   const url = path.replace(":id", crypto.randomUUID()).replace(":kind", "thumb");
-  const res = await exports.default.fetch(`https://meep.test/api/app${url}`, {
-    method,
-    headers: currentBuild,
-  });
-  expect(res.status).toBe(401);
-});
+  return new Request(`https://meep.test/api/app${url}`, { method, headers });
+}
+
+it.each(routes.filter((route) => !PUBLIC.includes(route)))(
+  "%s は、サインインしていなければ 401(付け忘れがないように)",
+  async (route) => {
+    const res = await exports.default.fetch(request(route, currentBuild));
+    expect(res.status).toBe(401);
+  },
+);
+
+// 最後の1つは、今はない送り方。404 ではなく 409 にする(古い画面に、新しい版にすればよいと伝わるように)
+it.each([...routes, "PUT /memos/:id"])(
+  "%s は、版の印が違えば、何よりも先に、D1 を使わずに 409(古い画面の送信を 400 で捨てさせず、書きもしないように)",
+  async (route) => {
+    // 版を後で確かめれば、Cookie があるため、先に D1 を使う(サインインだけは、本文がないため、その前に止まる)
+    const headers = { [BUILD_HEADER]: "old-build", cookie: await signInCookie() };
+    const prepare = vi.fn();
+    const res = await worker.fetch(request(route, headers), { ...env, DB: { prepare } });
+    expect(res.status).toBe(409);
+    expect(prepare).not.toHaveBeenCalled();
+  },
+);

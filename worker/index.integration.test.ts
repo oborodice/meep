@@ -3,7 +3,6 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import fileHeaders from "../public/_headers?raw";
 import worker from "./index";
-import { BUILD_HEADER } from "#shared/build";
 import { silenceErrors } from "#shared/test/console";
 import { currentBuild } from "./test/build";
 import { upload } from "./test/images";
@@ -235,39 +234,6 @@ describe("ブラウザの守りの設定", () => {
       expect(res.headers.get("strict-transport-security")).toBe(fileHttpsOnly);
     },
   );
-});
-
-describe("版の印(画面が古いか)", () => {
-  it("画面用の API は、版の印が違えば、サインインや中身の確かめより先に 409(古い画面の送信を 400 で捨てさせないため)", async () => {
-    const res = await exports.default.fetch(`https://meep.test/api/app/memos/not-a-uuid`, {
-      method: "PATCH",
-      headers: { [BUILD_HEADER]: "old-build", "content-type": "application/json" },
-      body: "{bad",
-    });
-    expect(res.status).toBe(409);
-  });
-
-  // 前の版の画面は、メモを PUT で送る。404 だと、送り直しても直らないとして捨てられてしまう
-  it("今はない送り方(前の版のメモの PUT)でも、版の印が違えば 409", async () => {
-    const res = await exports.default.fetch(
-      `https://meep.test/api/app/memos/${crypto.randomUUID()}`,
-      {
-        method: "PUT",
-        headers: { [BUILD_HEADER]: "old-build", "content-type": "application/json" },
-        body: "{}",
-      },
-    );
-    expect(res.status).toBe(409);
-  });
-
-  it("サインインも、版の印が違えば 409", async () => {
-    const res = await exports.default.fetch("https://meep.test/api/app/auth/sign-in", {
-      method: "POST",
-      headers: { [BUILD_HEADER]: "old-build", "content-type": "application/json" },
-      body: JSON.stringify({ passphrase: env.PASSPHRASE }),
-    });
-    expect(res.status).toBe(409);
-  });
 });
 
 describe("/api/health", () => {
