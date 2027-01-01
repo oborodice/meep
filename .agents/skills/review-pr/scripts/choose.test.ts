@@ -9,25 +9,12 @@ import {
   groupsForChanges,
   groupsOf,
   ITEMS_AT_A_TIME,
-  listsFor,
+  LIST,
   partsFor,
 } from "./choose.ts";
 
-describe("listsFor", () => {
-  const ALL = ["Code", "Docs and wording"];
-
-  it.each([
-    ["文書(スキルのものも)だけなら、文書の一覧だけ", ["a.md", "b/SKILL.md"], ["Docs and wording"]],
-    ["テストだけでも、両方", ["a.test.ts"], ALL],
-    ["文書とコードなら、両方", ["a.md", "a.ts"], ALL],
-  ])("%s", (_, paths, lists) => {
-    expect(listsFor(paths)).toEqual(lists);
-  });
-
-  it("一覧の名前は、docs/REVIEWING.md の見出し", () => {
-    const headings = readFileSync("docs/REVIEWING.md", "utf8").split("\n");
-    expect(headings).toEqual(expect.arrayContaining(ALL.map((list) => `## ${list}`)));
-  });
+it("一覧の名前は、docs/REVIEWING.md の見出し", () => {
+  expect(readFileSync("docs/REVIEWING.md", "utf8").split("\n")).toContain(`## ${LIST}`);
 });
 
 describe("groupsForChanges", () => {
@@ -46,9 +33,9 @@ describe("groupsForChanges", () => {
 
 Look.
 
-- **B1**: [audit: the list Code] a
+- **B1**: [audit: only for audits] a
 ${other}
-- **B3** (Tool): [audit: the list Code] c
+- **B3** (Tool): [audit: only for audits] c
 
 ## None
 
@@ -66,7 +53,7 @@ ${other}
 });
 
 it("groupsOf は、監査だけが見る項目も返す", () => {
-  const text = "# T\n\n## Some\n\n- **B1**: [audit: the list Code] a\n- **B2**: b";
+  const text = "# T\n\n## Some\n\n- **B1**: [audit: only for audits] a\n- **B2**: b";
   const readFile = (path: string) => (path.endsWith("criteria/bugs.md") ? text : "");
   expect(countItems(groupsOf("bugs", readFile))).toBe(2);
 });
@@ -110,15 +97,13 @@ describe("chosenBy", () => {
 });
 
 describe("partsFor", () => {
-  const LISTS: Parameters<typeof partsFor>[0] = ["Code", "Docs and wording"];
-
   it("項目が上限までなら、一覧と項目の全部を1つにする", () => {
     const groups = [group("A", ITEMS_AT_A_TIME - 1), group("B")];
-    expect(partsFor(LISTS, groups)).toEqual([{ name: "all", lists: LISTS, groups }]);
+    expect(partsFor(groups)).toEqual([{ name: "all", hasList: true, groups }]);
   });
 
   it("関わる見出しがなくても、一覧は残る", () => {
-    expect(partsFor(LISTS, [])).toEqual([{ name: "all", lists: LISTS, groups: [] }]);
+    expect(partsFor([])).toEqual([{ name: "all", hasList: true, groups: [] }]);
   });
 
   it("上限を超えれば、一覧と、並びの順のまま、数をそろえて分けた項目にする", () => {
@@ -128,10 +113,10 @@ describe("partsFor", () => {
       group("C", ITEMS_AT_A_TIME / 10),
       group("D", ITEMS_AT_A_TIME / 2),
     ];
-    expect(partsFor(LISTS, groups)).toEqual([
-      { name: "lists", lists: LISTS, groups: [] },
-      { name: "criteria-1", lists: [], groups: groups.slice(0, 2) },
-      { name: "criteria-2", lists: [], groups: groups.slice(2) },
+    expect(partsFor(groups)).toEqual([
+      { name: "list", hasList: true, groups: [] },
+      { name: "criteria-1", hasList: false, groups: groups.slice(0, 2) },
+      { name: "criteria-2", hasList: false, groups: groups.slice(2) },
     ]);
   });
 
@@ -142,7 +127,7 @@ describe("partsFor", () => {
       const groups = Array.from({ length: Math.floor((ITEMS_AT_A_TIME * times) / size) }, (_, i) =>
         group(`${i}`, size),
       );
-      const parts = partsFor(LISTS, groups).slice(1);
+      const parts = partsFor(groups).slice(1);
       expect(parts).toHaveLength(times);
       expect(parts.flatMap((part) => part.groups)).toEqual(groups);
       for (const part of parts) {

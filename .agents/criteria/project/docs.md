@@ -18,7 +18,7 @@
 
 - **W21** (Meep): Follow "Deploy" in INSTALL.md up to the deploy, and "Development" in CONTRIBUTING.md to the app in a browser.
 - **W22** (Meep): Follow INSTALL.md's "Updating" through `scripts/update.ts`, and MAINTAINING.md's "Releasing".
-- **W25** (Meep): The code of an example that is to be copied keeps the list [Code](../../../docs/REVIEWING.md#code).
+- **W25** (Meep): The code of an example that is to be copied keeps the criteria on [refactoring](../../skills/criteria/refactoring.md).
 
 ## What is missing
 
@@ -39,4 +39,4 @@
 
 ## The audit skills
 
-- **W86** (Meep): A rule of `docs/` is left out only for a reason that [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) allows. Take each point of the lists in REVIEWING.md too, and find the item that asks it, or the line that leaves it out.
+- **W86** (Meep): A rule of `docs/` is left out only for a reason that [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) allows. Take each point of the list in REVIEWING.md too, and find the item that asks it, or the line that leaves it out.

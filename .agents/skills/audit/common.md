@@ -43,7 +43,7 @@ One of these, produced by you:
 
 For that, you may use the scripts of any viewpoint. Its SKILL.md, in `audit-<viewpoint>/` next to this folder, says how to run them, and the bounds it sets hold while you do.
 
-Say also how often the problem occurs and what it does then, so that the maintainer can decide whether a fix is [worth the code](../../../docs/CODE.md#worth-the-code) before anyone starts on it.
+Say also how often the problem occurs and what it does then, so that the maintainer can decide whether a fix is [worth the code](../criteria/refactoring.md#worth) before anyone starts on it.
 
 "Could", "might" and "consider" without one of them is not a finding. If you suspect something and can't show it, try once more in another way, then list it as unproven.
 
@@ -51,7 +51,7 @@ Say also how often the problem occurs and what it does then, so that the maintai
 
 ## What isn't reported
 
-- taste and style that no rule in `docs/` settles, and changes with no harm to name
+- taste and style that no rule in `docs/` and no item of the criteria settles, and changes with no harm to name
 - features that don't exist, unless an item asks for them
 - an extra guard that no item asks for, when what is there already stops the problem
 - what lies outside your viewpoint: one line at the end of [the report](#the-report), also when the skill for that viewpoint doesn't exist yet

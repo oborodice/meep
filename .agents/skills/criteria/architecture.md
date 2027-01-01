@@ -4,6 +4,8 @@ The numbers are the criteria's own. A part is a piece of the codebase with a job
 
 ## Which part depends on which
 
+Every change to an import, an export or a package, and every change that stops using one.
+
 - **A1**: What the project says about which part may import which, and about what has only one entry point, is checked by a tool on every change, such as lint, and the check still covers all of it. Each exception is still needed, and lets through only what it is there for.
 - **A2**: For each arrow between parts that the document on the architecture doesn't describe, a comment at the import, or at what is imported, says why; and what is imported loads and passes its type check in both environments.
 - **A4**: [audit: shows only across all files] Where files import each other in a circle, no value is read before it is set, whichever of the files is loaded first.
@@ -12,16 +14,24 @@ The numbers are the criteria's own. A part is a piece of the codebase with a job
 - **A8**: Each runtime uses only packages that run there and are meant for it: no build or test tool in any of them.
 - **A9**: Every package that the project lists is used: by an import, a command, a configuration file or the CSS. Every package that is imported is listed. Each still meets what the project asks of a new one.
 - **A10**: No code outside the tests imports a test helper. Each helper and each test sits in the folder that the project gives it.
-- **A64**: [audit: the list Code] Each file and export that no other code imports is needed. A file is named by an HTML page, a configuration or a command. What only its own file uses isn't exported, and what nothing uses goes.
+- **A64**: Each file and export that no other code imports is needed. A file is named by an HTML page, a configuration or a command. What only its own file uses isn't exported, nor is a function that only its test calls, and what nothing uses goes.
 
 ## Where code sits
 
+Every change that adds, moves or takes away a file or a folder, and every function or decision that is added to a file.
+
 - **A11**: [audit: Where code goes] Nothing is in the folder that the runtimes share that no second runtime needs. A constant may stay beside its fellows, such as one limit among several.
-- **A12**: [audit: the list Code] The reverse: nothing that two runtimes need is written in each of them, or imported from one runtime's folder by another.
-- **A13**: [audit: the list Code] A file that only one other folder imports is in the wrong place when it holds nothing of its own folder's concern: whoever changes the importing feature wouldn't look there.
-- **A65**: [audit: the list Code] A function that reads several fields of what another file holds, or changes it step by step, and uses little of its own file belongs beside that data. One that brings together the data of several files, or only shows it, is right where it is.
-- **A14**: [audit: the list Code] No subfolder holds a single file, or nothing but one other folder, unless the document on the architecture or a tool puts it there. Each group of files that does one job, other than the folder's own, has a subfolder when that makes the files easier to find and change. Two folders that share one job, so that whoever changes it mostly needs the files of both, are one, unless the document sets them apart.
-- **A15**: [audit: the list Code] A decision that several features ask for is made in one file. Each question that code outside one feature asks, such as whether an entry is empty or the device is signed in, is answered by one function, which all of them call.
+- **A12**: Nothing that two runtimes need is written in each of them, or imported from one runtime's folder by another.
+- **A13**: A file that only one other folder imports is in the wrong place when it holds nothing of its own folder's concern: whoever changes the importing feature wouldn't look there.
+- **A65**: A function that reads several fields of what another file holds, or changes it step by step, and uses little of its own file belongs beside that data. One that brings together the data of several files, or only shows it, is right where it is.
+- **A14**: Each file sits where the document on the architecture puts it. Directly in a folder are the files of its own job, as its name or that document says. A group of files with another job has a subfolder when dividing makes the files easier to find and change. To tell the groups apart, say for each file, tests aside, what it is there for.
+- **A67**: A group is files of a folder that do one job together: a few words name the job and tell which files belong to it and which don't. A file belongs to the group whose job it does, whoever else uses it. These alone don't make a group: the same kind (all components, all stores), a word that the names share, or one file that imports another. Nor do parts that each do a job of their own for whoever picks them (a button, an icon, a limit, a helper), also when one is built from another.
+- **A68**: When the folder's name, or what the document on the architecture says of the folder, fits a group too, who uses it decides: a group that several of the folder's other files use is part of the folder's own job and stays. Any other has a job of its own.
+- **A69**: Dividing helps when whoever changes how the group does its job finds the code and the state for it in its files, however much they call others, and whoever changes the folder's other jobs mostly doesn't need them. The code as it stands decides. A past commit speaks against dividing only when one change needed files of the group and others of the folder, not when it renamed or reworded them together.
+- **A73**: A group of two or three files normally gets no subfolder even then: they are seen at a glance. The number of files only says where to look: a large folder with one job stays.
+- **A74**: A file that does no single group's job stays directly in the folder, unless the document on the architecture gives it a folder of its own. A subfolder that is there already stays when that document or a tool puts it there. Any other goes when only one file is left in it, or when A75 joins it with another. When it holds nothing but one other folder, the inner one goes.
+- **A75**: Two folders are one when they share one job: whoever changes it mostly needs the files of both. They stay two when the document on the architecture sets them apart.
+- **A15**: A decision that several features ask for is made in one file. Each question that code outside one feature asks, such as whether an entry is empty or the device is signed in, is answered by one function, which all of them call.
 - **A17**: No two folders of test helpers hold one for the same job.
 - **A18**: Files served as they are (`public/`) are each named by `index.html`, the manifest, the server's configuration or a rule of the browser, and the generated ones match the script that makes them.
 
@@ -34,11 +44,11 @@ The numbers are the criteria's own. A part is a piece of the codebase with a job
 
 ## Written twice
 
-Across files only.
+Every change that adds code, a text or a number, or changes one that may stand elsewhere too. Across files only.
 
-- **A27**: [audit: the list Code] No two files hold the same block of code where a change to one has to be made in the other too.
+- **A27**: No two files hold the same block of code where a change to one has to be made in the other too.
 - **A28**: The parts that do the same for two things, such as two kinds of data or two APIs, are alike. Where they differ, the difference is meant; a rule that one has and the other lacks, with no reason given, has drifted.
-- **A29**: [audit: the list Code] Each text and number that stands in several files has one meaning in one place, or means something else in each. A name that two sides have to agree on (a header, a path, a tag, a key) comes from one constant.
+- **A29**: Each text and number that stands in several files has one meaning in one place, or means something else in each. A name that two sides have to agree on (a header, a path, a tag, a key) comes from one constant.
 - **A30**: Where a value has to be written twice because one side can't import it (CSS, HTML, YAML, JSON, SQL, a shell command), a comment on each side names the other, or a test compares them. Look for the width where the layout changes, the brand and theme colors, the paths of the APIs, sizes and durations that both CSS and code know, and versions.
 - **A31**: Each limit that both the app and the server enforce (lengths, numbers, bytes, media types, days) is one constant in the folder that they share, and no text shows it as a digit of its own.
 - **A32**: Each body that the app and the server exchange has one type, and both sides are checked against it: what the app sends, what the server's schema accepts, what the server returns and what the app reads. Go route by route; one side without the type can change alone.

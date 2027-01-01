@@ -26,7 +26,7 @@ import {
   type Group,
   groupsForChanges,
   groupsOf,
-  listsFor,
+  LIST,
   type Part,
   partsFor,
   titleOf,
@@ -45,7 +45,7 @@ const USAGE = `usage: node .claude/skills/review-pr/scripts/what-to-read.ts <pr>
        node .claude/skills/review-pr/scripts/what-to-read.ts --answers <file>
        node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint <name>
 For a review, prints the commits to compare, the functions, files and folders that the change made
-large, and the headings of the criteria to answer. Then, with the answers, the lists to apply and the
+large, and the headings of the criteria to answer. Then, with the answers, the list to apply and the
 items under each heading that the change concerns, or, when they are too many to read at a time, a
 brief for each part of the review.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
@@ -59,35 +59,45 @@ brief for each part of the review.
   --viewpoint <name>
                    for an audit: every item of one viewpoint, such as refactoring`;
 const SKILLS = join(import.meta.dirname, "../..");
+// 大きいものに当てる項目と、その見出し。見出しは、答えるときの名前のまま
+export const LARGE_CODE_ITEMS = {
+  functions: { number: "C6", heading: "refactoring, Size" },
+  files: { number: "C2", heading: "refactoring, Size" },
+  folders: { number: "A14", heading: "architecture, Where code sits" },
+};
 
 // PR のファイルの名前に入れた改行で、このスクリプトの出力に見える行を作らせない
 const onOneLine = (text: string): string => (/\p{Cc}/u.test(text) ? JSON.stringify(text) : text);
 
-// 分けて頼むときも、頼む前に見えるように出す
+// どの組にも出す: 見出しに誤って no と答えていても、見た人が気づけるように
 function largeCode(shell: Shell, commits: Commits): string[] {
   const { before, after } = changedCode(shell, commits);
   const folders = foldersAround(shell, commits);
-  const listed = (what: string, item: string, found: string[]): string[] =>
+  const listed = (
+    what: string,
+    { number, heading }: { number: string; heading: string },
+    found: string[],
+  ): string[] =>
     found.length === 0
       ? []
       : [
-          `${what} that the change adds or makes larger, for "${item}" in the list Code:`,
+          `${what} that the change adds or makes larger, which ${number} under "${heading}" is about:`,
           ...found.map((line) => `  ${onOneLine(line)}`),
         ];
   return [
     ...listed(
       `Functions over ${MAX_FUNCTION_LINES} lines of code`,
-      "Function size",
+      LARGE_CODE_ITEMS.functions,
       longFunctions(before, after),
     ),
     ...listed(
       `Files over ${MAX_FILE_LINES} lines of code`,
-      "File boundaries",
+      LARGE_CODE_ITEMS.files,
       largeFiles(before, after),
     ),
     ...listed(
       `Folders over ${MAX_FOLDER_FILES} files, tests aside,`,
-      "Folders",
+      LARGE_CODE_ITEMS.folders,
       largeFolders(folders.before, folders.after),
     ),
   ];
@@ -126,9 +136,9 @@ const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
 // 組ごとに違うものを見ることになるため、比べるコミット(diff)も渡す
 const briefsOf = (parts: Part[], args: string, folder: string, diff: string): string[] => [
   `Parts of the review: ${parts.length}. Each goes through the whole change on its own, with its brief as it stands:`,
-  ...parts.flatMap(({ name, lists, groups }) => [
+  ...parts.flatMap(({ name, hasList, groups }) => [
     "",
-    `=== ${name}: ${[...lists, ...(groups.length > 0 ? [`${countItems(groups)} items of the criteria`] : [])].join(", ")}`,
+    `=== ${name}: ${[...(hasList ? [LIST] : []), ...(groups.length > 0 ? [`${countItems(groups)} items of the criteria`] : [])].join(", ")}`,
     `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${args} --part ${name}`,
     "Leave the file of answers unopened until the skill's step 3: it holds the author's reasons, and only the script needs it before.",
     `The change is \`${diff}\`: when the script prints another, say so and stop.`,
@@ -180,25 +190,20 @@ function review(
   const diff = `git diff ${commits.join(" ")}`;
   const paths = changedPaths(shell, commits);
   if (paths.length === 0) throw new Error(`nothing changed in ${diff}`);
-  const lists = listsFor(paths);
-  const opening = (seen: Part["lists"]): string[] => [
-    origin,
-    `Diff: ${diff}`,
-    ...(seen.includes("Code") ? largeCode(shell, commits) : []),
-  ];
+  const opening = [origin, `Diff: ${diff}`, ...largeCode(shell, commits)];
 
   const groups = groupsForChanges(readFile);
-  if (answers === undefined) return [...opening(lists), ...headingsOf(groups)];
-  const parts = partsFor(lists, chosenBy(readFile(answers), groups));
+  if (answers === undefined) return [...opening, ...headingsOf(groups)];
+  const parts = partsFor(chosenBy(readFile(answers), groups));
   if (name === undefined && (briefs || parts.length > 1)) {
     const target = positionals[0] ?? `--base ${base}`;
     const args = `${target} --answers "${resolve(folder, answers)}"`;
-    return [...opening(lists), ...briefsOf(parts, args, folder, diff)];
+    return [...opening, ...briefsOf(parts, args, folder, diff)];
   }
   const part = name === undefined ? parts[0] : partNamed(parts, name);
   return [
-    ...opening(part.lists),
-    `Lists to apply: ${part.lists.join(", ") || "none"}`,
+    ...opening,
+    `List to apply: ${part.hasList ? LIST : "none"}`,
     ...itemsOf(part.groups, readFile),
   ];
 }

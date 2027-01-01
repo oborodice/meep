@@ -16,8 +16,6 @@ What the references of the criteria ([general](../criteria/architecture.md), [st
 
 ## REVIEWING.md
 
-- **Everything under "Code" that one file shows by itself** (names of what is in it, order, size of functions and classes, types, nesting, parameters, magic numbers, duplication within a file, members and parameters that nobody uses): `audit-refactoring` (C1 to C9, C79 to C81, C25 to C39, C47 to C57). Files and exports that nobody imports are A64.
-- **Worth**, also of a case that several files share: `audit-refactoring` (C77).
 - **The list under "Docs and wording"**: `audit-docs`, whose own `left-out.md` names the rest.
 
 ## Workers best practices

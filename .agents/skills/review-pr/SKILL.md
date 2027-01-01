@@ -11,7 +11,7 @@ You look for what is wrong with a change that you didn't write. If you wrote any
 
 Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), the issue it closes, and the reasons in a file of answers that your arguments name, which is for the script. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
-This skill only says how a review goes. What is right stands in [REVIEWING.md](../../../docs/REVIEWING.md), in the documents that [AGENTS.md](../../../AGENTS.md#documents) names for each kind of change, and in the [criteria](../criteria/SKILL.md), which whoever writes a change and the audits share. Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported, the severity levels and the line for private findings hold here too. Only its bound on past issues and pull requests gives way to step 3. The scope is what changed and, for the list Code, the code right around it and the whole of each large file and folder that the script names.
+This skill only says how a review goes. What is right stands in [REVIEWING.md](../../../docs/REVIEWING.md), in the documents that [AGENTS.md](../../../AGENTS.md#documents) names for each kind of change, and in the [criteria](../criteria/SKILL.md), which whoever writes a change and the audits share. Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported, the severity levels and the line for private findings hold here too. Only its bound on past issues and pull requests gives way to step 3. The scope is what changed and, for the criteria on refactoring and architecture, the code right around it and the whole of each large file and folder that the script names.
 
 ## 1. Find out what to read
 
@@ -24,19 +24,20 @@ Put every file that you write outside your worktree ([step 2](#2-go-through-what
 The script prints the `git diff` that shows the change, the functions, files and folders that the change made large, and then one of three things:
 
 - **Headings to answer**, when your arguments name no answers: read the whole diff, and answer each heading for what the change does, as the script says. Then run it again with `--answers <file>` added.
-- **What to read**: the lists of REVIEWING.md to apply, and the items under the headings that the change concerns. Leave none of them out, and go on with step 2.
+- **What to read**: the list of REVIEWING.md to apply, and the items under the headings that the change concerns. Leave none of them out, and go on with step 2.
 - **Briefs**, when these are too many items to read at a time (or `--briefs` asks for them): hand on each, as [Handing work on](../working-rules/SKILL.md#handing-work-on) says. Then put the reports together into one, as in [step 4](#4-report): merge findings with the same cause, and drop none. When parts give one finding different severities, take the one whose reason holds under the [levels](../audit/common.md#severity), and note the other. When you take the parts yourself, say so in the report, and go through steps 1 and 2 for each with the arguments in its brief, and only then through steps 3 and 4, once for all of them.
 
 When it stops with an error, answer with its message, unless you can remove the cause without changing anything in the checkout.
 
 ## 2. Go through what the script printed
 
-Make one pass for each list, in the order printed, and a last one for the items of the criteria. In each pass:
+Make one pass for the list that it printed, if it did, and one for the items of the criteria. In each pass:
 
-- Read the whole diff again from its start, with this list only, and the code around each change.
-- Take every item. For the lists of REVIEWING.md, that includes the rules in `docs/` that the change touches.
-- For each long function that the script names, write down the one thing it does, or the several.
-- For each large file that it names, write down the concerns that the whole file holds, and the responsibilities of each class and store in it, as "File boundaries" tells them apart. For each large folder, write down its groups with their files, as "Folders" tells them apart, and the one that each added file belongs to. Several concerns or responsibilities, or a group that lacks the subfolder that "Folders" gives it, are a finding also when they were there before: each change adds only a little, so no diff shows it. The proposal says where the change's own part goes, and leaves the rest to a pull request of its own. For that rest, an open issue that the decisions name ([step 3](#3-compare-with-the-decisions)) is answer enough.
+- Read the whole diff again from its start, with this pass's rules only, and the code around each change.
+- Take every item. The pass for the list of REVIEWING.md includes the rules in `docs/` that the change touches, those on code too.
+- The script names the same large functions, files and folders to every part, each kind with its item and heading. They are yours when that heading is among those printed for you.
+- For each long function that is yours, write down the one thing it does, or the several.
+- For each large file, write down the concerns that the whole file holds, and the responsibilities of each class and store in it, as C2, C82 and C83 of `refactoring` tell them apart. For each large folder, write down its groups with their files, as A14 and A67 to A69 and A73 to A75 of `architecture` tell them apart, and the one that each added file belongs to. Several concerns or responsibilities, or a group that lacks the subfolder that those items give it, are a finding also when they were there before: each change adds only a little, so no diff shows it. The proposal says where the change's own part goes, and leaves the rest to a pull request of its own. For that rest, an open issue that the decisions name ([step 3](#3-compare-with-the-decisions)) is answer enough.
 - Write its findings and its lines for the report down before the next pass begins.
 
 An item is written for the whole codebase. Apply it to what this change can affect, not to everything it names. What its words mean, such as "every state", stands in the first lines of each viewpoint's files, which the script prints before its items. The links in what it prints start from `.agents/skills/criteria/`. How to look for what breaks it stands in the skill of its viewpoint, `audit-<viewpoint>/SKILL.md`.
@@ -57,8 +58,8 @@ Where `gh pr list` fails because GraphQL is refused, find the pull request with 
 
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
-- Read the reasons in the file of answers. A "no" that the change contradicts is a finding, since the items under it have yet to be read. Where the reasons say that the answers are for the fixes alone, hold them against those.
-- If the list Code was yours, weigh "Worth" again, now that you know what the issue says of the problem.
+- Read the reasons in the file of answers. A "no" that the change contradicts is a finding, since the items under it have yet to be read. So is one to a heading with which the script names something large. Where the reasons say that the answers are for the fixes alone, hold them against those.
+- If C77 of `refactoring` was yours, weigh the change's worth again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
 - If the list "Docs and wording" was yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../working-rules/records.md), and the commits too when you got a number: with `--base`, work-issue may still have to sort them.
 - When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../working-rules/records.md): is its sentence wide enough, and is a place missing? Without one, search yourself.
@@ -67,8 +68,8 @@ Where `gh pr list` fails because GraphQL is refused, find the pull request with 
 
 Give the report only to whoever started you, and post nothing. [Language](../working-rules/records.md#language) says which language it is in. Give:
 
-- what was reviewed: the two commits, and the lists or the part
-- each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with all the items of a viewpoint), with the list or the item that it breaks. Name an item with its viewpoint, such as `security M3`: the files share some numbers. When there is none, say that plainly.
+- what was reviewed: the two commits, and the part
+- each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with all the items of a viewpoint), with the rule or the item that it breaks. Name an item with its viewpoint, such as `security M3`: the files share some numbers. When there is none, say that plainly.
 - the private findings and those in doubt, as [Private findings](../audit/common.md#private-findings) asks, apart from the others and marked as not to be published
 - **Items**: for each pass, a line for every item and what you looked at or ran. Items that the change doesn't touch may share a line, and so may those of a list that you looked at and found clean.
 - **Unproven**, **For a person**, **Outside the viewpoint** and **The skill**, as in common.md. Outside your viewpoint is what you came across that belongs to another part.

@@ -107,7 +107,7 @@ The app's JS and CSS are kept small, but size is cut only where the code stays a
 - **P92**: [audit: shows only when the built app is measured] What is large and doesn't run until the first entries show is loaded later. It is a finding only when leaving it for later saves the time of P1 or P2 on the slow connection of P62.
 - **P93**: The same code twice in the output: two versions of a package, a helper in two chunks, a polyfill for a browser that the app doesn't support.
 - **P94**: Code that no client runs: the server's packages, development checks, messages and data for tests.
-- **P95**: [audit: the list Code] CSS: no rules of the app's own that no element uses.
+- **P95**: CSS: no rules of the app's own that no element uses.
 - **P97**: Fonts, icons and other files in `public/`: each is as small as its format allows, and used.
 - **P98**: [audit: App size and Comments] Each kB of growth since the last release has a change behind it whose pull request gave the reason.
 - **P99**: [audit: App size and Comments] Measure again what the numbers in the code about speed rest on (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each still holds, and its comment names the measurement with its result, or the guideline.

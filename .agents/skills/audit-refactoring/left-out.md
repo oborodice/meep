@@ -2,11 +2,11 @@
 
 What the references of the criteria ([general](../criteria/refactoring.md), [stack](../criteria/stack/refactoring.md) and [project](../../criteria/project/refactoring.md)) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for REVIEWING.md and CODE.md. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
+[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for CODE.md. What another reference asks is in the criteria when one file or component can break it and two people looking at the same code would mostly agree on it.
 
-## REVIEWING.md, Code
+## What lies between files, and the documents
 
-- **Folders, and code in the file its concern belongs to; code that mostly works on another module's data**: `audit-architecture` (A13, A14, A65). Whether one file holds several concerns, whether a small one has a reason to stand alone, and whether two are one stays here: C2, C80, C81.
+- **Folders, and code that only another folder uses; code that mostly works on another module's data**: `audit-architecture` (A13, A14, A65, A67 to A69 and A73 to A75). Whether one file holds several concerns, whether a small one has a reason to stand alone, and whether two are one stays here: C2, C80, C81.
 - **Duplication across files, and code that does the same as a neighboring file in another way**: `audit-architecture` (A27, A28). Within a file it stays here: C25 to C30. Not using a helper that exists is here too (C28), since it shows in the one file.
 - **Files and exports that nothing imports**: `audit-architecture` (A64), whose scripts print them. What a class, an object, a function or a component offers and nobody uses stays here: C55, C56.
 - **Comments that speak of another file, a document or a tool**: `audit-docs` (W8), which compares both places. Those about the code beside them stay here: C40 to C46.
@@ -37,5 +37,5 @@ It lists fixes, not problems, so nothing was taken from it item by item. Its fix
 
 ## Common measures
 
-- **A limit for lines, complexity or nesting**: the one that "File boundaries" sets for a file asks for a reason in a pull request, so it is asked of the change. Of the code that stands, C2 asks whether the file holds several concerns. For the rest, a number says nothing about whether the code is hard to change, and a limit invites splitting for its own sake. `measure.ts` prints the largest as places to read.
+- **A limit for lines, complexity or nesting**: only C84 sets one, for a file, and it asks for a reason in a pull request. Of the code that stands, C2 asks whether the file holds several concerns. For the rest, a number says nothing about whether the code is hard to change, and a limit invites splitting for its own sake. `measure.ts` prints the largest as places to read.
 - **How much of the code tests cover**: no measure for `audit-tests` either, whose [left-out.md](../audit-tests/left-out.md) says why.

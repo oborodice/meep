@@ -1,16 +1,10 @@
-// 変更に当てる一覧と、基準(スキル criteria)の項目を決め、項目が多ければ、いくつかに分ける。
+// 変更に当てる、基準(スキル criteria)の項目を決め、項目が多ければ、いくつかに分ける。
 // どの見出しが変更に関わるかは、読む人が見出しごとに答える。答えていない見出しを、黙って飛ばさせない
 import type { ReadFile } from "../../audit/scripts/code/code-files.ts";
 import { allViewpoints, readCriteria, type Section } from "../../audit/scripts/criteria.ts";
 
-// レビューの一覧の名前
-type List = "Code" | "Docs and wording";
-
-const isDocument = (path: string): boolean => path.endsWith(".md");
-
-// 文書でないものだけの変更でも、文書が、変わったものの名前を挙げていることがある
-export const listsFor = (paths: string[]): List[] =>
-  paths.every(isDocument) ? ["Docs and wording"] : ["Code", "Docs and wording"];
+// 当てるレビューの一覧(docs/REVIEWING.md の見出し)。文書でないものだけの変更でも、文書が、変わったものの名前を挙げていることがある
+export const LIST = "Docs and wording";
 
 export interface Group {
   viewpoint: string;
@@ -29,7 +23,7 @@ export const groupsOf = (viewpoint: string, readFile: ReadFile): Group[] =>
     section,
   }));
 
-// 監査だけが見る項目の、番号の後の印。わけも書いてある: 「- **C1**: [audit: the list Code] …」
+// 監査だけが見る項目の、番号の後の印。わけも書いてある: 「- **C1**: [audit: shows only across all files] …」
 const AUDIT_ONLY = /^[^:]*: \[audit: /;
 
 // 変更を書く人と、レビューする人が読むもの
@@ -76,7 +70,7 @@ export const ITEMS_AT_A_TIME = 150;
 
 export interface Part {
   name: string;
-  lists: List[];
+  hasList: boolean;
   groups: Group[];
 }
 
@@ -94,11 +88,11 @@ function divided(groups: Group[]): Group[][] {
 }
 
 // 1つなら、一度に全部を見る
-export function partsFor(lists: List[], groups: Group[]): Part[] {
+export function partsFor(groups: Group[]): Part[] {
   const parts = divided(groups);
-  if (parts.length <= 1) return [{ name: "all", lists, groups }];
+  if (parts.length <= 1) return [{ name: "all", hasList: true, groups }];
   return [
-    { name: "lists", lists, groups: [] },
-    ...parts.map((part, i) => ({ name: `criteria-${i + 1}`, lists: [], groups: part })),
+    { name: "list", hasList: true, groups: [] },
+    ...parts.map((part, i) => ({ name: `criteria-${i + 1}`, hasList: false, groups: part })),
   ];
 }
