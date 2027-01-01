@@ -139,16 +139,17 @@
 
   // 押し始めた所。払った後の離した指で閉じないよう、ほとんど動かさずに押したときだけ閉じる
   let pressedAt: { x: number; y: number } | null = null;
-  // 払い始めたら、始めの所まで戻してから離しても閉じない(払うのをやめただけのため)
-  $effect(() => {
-    if (swipe.dragging) pressedAt = null;
-  });
+  // 動かしたら、始めの所まで戻してから離しても閉じない(払うのをやめただけのため。払いとみなさない、上への動き等でも同じ)
+  function forgetIfMoved(e: MouseEvent) {
+    if (pressedAt && Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) >= SLOP_PX)
+      pressedAt = null;
+  }
 
   // 絵の外(周りの余白)を押したら閉じる。絵の上を押しても閉じない(見ている途中で、うっかり閉じないように)
   function onclick(e: MouseEvent & { currentTarget: HTMLElement }) {
-    const pressed = pressedAt;
+    forgetIfMoved(e);
+    if (!pressedAt) return;
     pressedAt = null;
-    if (!pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) >= SLOP_PX) return;
     const images = e.currentTarget.querySelectorAll("img");
     if ([...images].some((img) => isOnPicture(img, e.clientX, e.clientY))) return;
     dialog.close();
@@ -160,6 +161,9 @@
     else if (e.key === "ArrowRight") move(1);
   }
 </script>
+
+<!-- 画面全体で見るのは、払う所の上に重ねたボタンへ動かしたときも、動かしたと分かるように -->
+<svelte:window onpointermove={forgetIfMoved} />
 
 <!-- 画面いっぱいに出す(dialog の既定の大きさの上限と余白を外す)。
      背景は後ろのページが透けるよう黒を薄く重ね(暗すぎないように)、ぼかす(後ろの文字が、何枚目かの文字や画像と重なって読みにくくならないように)。

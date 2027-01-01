@@ -45,6 +45,10 @@
   // 見ていたカテゴリがほかで消されて、全てのメモに移ってきたときに、前の書く欄で選んでいた所
   const carriedFocus = untrack(() => (categoryId === null ? takeFormFocus() : undefined));
 
+  // 本文の取り消し・やり直し。追加した・ほかの書きかけを引き取ったら、履歴を消す(次のメモの編集に持ち越さない)。
+  // 打った本文を消した後だと、前も後も本文が空で、sync では消えないため、どちらでも clear を呼ぶ
+  const history = new EditHistory(announceStep);
+
   // 空なら、閉じた・読み込み直したタブが残した書きかけを引き取る。端末から読む間に打ち始めていたら、打った方を残す
   // (引き取った方は、打った方を追加するか空にした後、次にこの画面を開いたときに出る)
   // 引き取る間にカテゴリが変わっても、先に始めた分を捨てない(引き取り終えた書きかけが、出ないまま残るため)
@@ -58,6 +62,7 @@
     if (!claimed || claimed === draft || closed || !draft.blank) return;
     drafts.close(draft, tellAfterAdding);
     draft = claimed;
+    history.clear();
     // 本文が入力欄に反映されてから、高さを合わせる
     await tick();
     if (!closed) fitHeight(input);
@@ -74,8 +79,6 @@
   });
 
   let input: HTMLTextAreaElement;
-  // 本文の取り消し・やり直し。追加して本文を空にしたら、履歴を消す(次のメモの編集に持ち越さない)
-  const history = new EditHistory(announceStep);
   $effect(() => history.sync(draft.body));
   const tooLong = $derived(isTooLong(draft.body));
   // 長すぎるときの知らせの ID(入力欄と結び付ける)
@@ -150,7 +153,6 @@
       focusCardRow(memo.id);
     }
     drafts.added(draft);
-    // 本文を消して画像だけを追加したときは、本文が変わらず sync では消えないため、ここでも消す
     history.clear();
     // 見える人は新しいカードで分かるが、読み上げでは追加できたか分からないため
     // (PC では欄が空になり選択も残る。スマホでも、カードの行を選んだだけでは、追加したと分からない)

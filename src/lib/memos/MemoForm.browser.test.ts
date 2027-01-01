@@ -819,6 +819,21 @@ describe("書きかけ", () => {
     // 前からあった、全てのメモの書きかけは引き取らない
     expect(fakeDrafts.claim).toHaveBeenLastCalledWith(null, { moved: true });
   });
+
+  it("打った本文を消した後に、画像だけの書きかけを引き取っても、履歴を消す(消した本文を、引き取った書きかけに出さないように)", async () => {
+    const undoButton = page.getByRole("button", { name: "取り消し" });
+    fakeCategories.list = [category("c1", "買い物")];
+    await render(MemoForm);
+    await input.click();
+    await userEvent.keyboard("本文");
+    await userEvent.clear(input);
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "false");
+    fakeDrafts.claim.mockResolvedValueOnce(draftOf("", "a"));
+    fakeCategories.list = [];
+    fakeCategories.removed += 1;
+    await expect.poll(() => thumbnails.all().length).toBe(1);
+    await expect.element(undoButton).toHaveAttribute("aria-disabled", "true");
+  });
 });
 
 // 見ていたカテゴリがほかで消されて、全てのメモに移るとき(渡し方は deleted-elsewhere のテスト、いつ渡すかは CategoryPage のテストで確かめている)
