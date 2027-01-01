@@ -4,7 +4,7 @@ This guide is for working on Meep's code. You need [mise](https://mise.jdx.dev),
 
 The project's rules, for people and coding agents alike, are in `docs/`. [AGENTS.md](../AGENTS.md) holds the few that break things when missed, and its [list of documents](../AGENTS.md#documents) says which one each kind of change calls for.
 
-To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
+To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one work through several with you, use [`work-milestone`](../.agents/skills/work-milestone/SKILL.md). To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
 
 ## Development
 
