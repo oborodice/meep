@@ -18,7 +18,7 @@ Read these first, and follow them:
 
 ## The large Meep
 
-The one that `audit-operations` [describes](../audit-operations/SKILL.md#a-large-meep), so that both judge by the same use. [`large-data.ts`](scripts/large-data.ts) makes its memos, the same ones each time, and 200 of them for the comparison. The images are only names there: the two scripts for the server put small files in R2 for them, and in the browser each is answered with a drawn one. When something is slow only above that, report the number at which it is, as a low finding.
+The one that [project/performance.md](../../criteria/project/performance.md) describes at its top, by which `audit-operations` judges too. [`large-data.ts`](scripts/large-data.ts) makes its memos, the same ones each time, and 200 of them for the comparison. The images are only names there: the two scripts for the server put small files in R2 for them, and in the browser each is answered with a drawn one. When something is slow only above that, report the number at which it is, as a low finding.
 
 ## The limits
 

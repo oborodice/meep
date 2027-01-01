@@ -182,9 +182,9 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 - problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../../../docs/CODE.md#scripts)
 - whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.
 
-The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../audit/common.md#private-findings): it goes where that section says, not in an issue, a comment, the pull request or a commit.
+The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../working-rules/private-findings.md): it goes where that page says, not in an issue, a comment, the pull request or a commit.
 
-First look for each problem with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). When an open issue or pull request already covers the problem, comment there with what you found instead of opening another, or only link it when it already says everything. Open none either for what an issue closed as not planned decided, unless its reason no longer holds. When the problem was fixed and closed but is back, open a new issue that names the old one. Write each issue as [Commits, pull requests and issues](../working-rules/records.md) describes, naming this issue and pull request as where you found it, and open it with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
+First look for each problem, as [Commits, pull requests and issues](../working-rules/records.md) describes: a match often means a comment or a link there instead of a new issue. Write each issue as that page says, naming this issue and pull request as where you found it, and open it with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 
@@ -195,7 +195,7 @@ End with this report, in the language that [Language](../working-rules/records.m
 - the issue comment, if any
 - what is left
 - the issues opened or commented on, as URLs
-- the problems that step 9 keeps out of the issues, as [Private findings](../audit/common.md#private-findings) asks: what someone could do, where, the evidence or what would settle it, a proposal, and any doubt whether it is private
+- the problems that step 9 keeps out of the issues, as [Private findings](../working-rules/private-findings.md) asks: what someone could do, where, the evidence or what would settle it, a proposal, and any doubt whether it is private
 - last, the [questions](#questions) for the maintainer, numbered
 
 ## Questions

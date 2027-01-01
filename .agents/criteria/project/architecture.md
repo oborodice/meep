@@ -26,7 +26,7 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes).
 - **A66** (Meep): [audit: Conventions] Files are named, and `shared/` is imported, as [Conventions](../../../docs/CODE.md#conventions) says.
 - **A74** (Meep): "Where code goes" gives each feature in `src/lib/` a folder of its own.
 - **A15** (Meep): Such questions are: is this memo empty, in this category, too long, unsent; is the device signed in, outdated, offline; is this the frontmost layer.
-- **A16** (Meep): [audit: Where code goes] A skill's `scripts/` holds only what relies on that skill. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
+- **A16** (Meep): [audit: Where code goes] A skill's `scripts/` holds only what relies on that skill, though what another skill only runs may stay there too. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
 - **A17** (Meep): For each helper in a `test/` folder, see whose tests import it: that decides its folder.
 
 ## One way in: the network, the storage, the shared helpers

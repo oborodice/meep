@@ -43,7 +43,7 @@ The levels are those of [common.md](../audit/common.md#severity). For code that 
 - **Medium**: with the break, the app loses or changes memos, lets someone in, signs devices out or can't be used, in ordinary use. Or a test that nobody changed made CI fail in more than one run.
 - **Low**: every other finding.
 
-A finding is nearly always public: a missing test gives a stranger nothing while the code is right. When the code itself turns out to be wrong, that is a finding of the viewpoint it belongs to, and [the line for private findings](../audit/common.md#private-findings) decides.
+A finding is nearly always public: a missing test gives a stranger nothing while the code is right. When the code itself turns out to be wrong, that is a finding of the viewpoint it belongs to, and [the line for private findings](../working-rules/private-findings.md) decides.
 
 ## What belongs to others
 

@@ -37,7 +37,7 @@ For a license notice, the one who is hurt is the package's author, and the self-
 
 ### A large Meep
 
-Judge limits and times by a Meep that one person has used for years: 10,000 memos of 500 characters, 1,000 more in the trash or deleted, 2,000 images, three devices whose screens show the app for 16 hours a day. When something breaks only above that, report the number at which it does, and as low.
+Judge limits and times by the one that the [criteria on performance](../../criteria/project/performance.md) describe at their top. When something breaks only above that, report the number at which it does, and as low.
 
 ## What belongs to others
 

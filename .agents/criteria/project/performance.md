@@ -1,6 +1,6 @@
 # Performance: Meep
 
-"Large" is the [large Meep](../../skills/audit-performance/SKILL.md#the-large-meep) with its three devices, and "few" the same with 200 memos. The entries are memos, and a new one is written in the composer. "Many cards" are 200, and "many changes" 1,000. The platform's limits are those of the free plan.
+"Large" is the large Meep, a Meep that one person has used for years: 10,000 memos of 500 characters, 1,000 more in the trash or deleted, 2,000 images, three devices whose screens show the app for 16 hours a day. "Few" is the same with 200 memos. The entries are memos, and a new one is written in the composer. "Many cards" are 200, and "many changes" 1,000. The platform's limits are those of the free plan.
 
 The server is the Worker (`worker/`), with its tables and indexes in `worker/schema.ts`. The sizes and the quality of images are set in `shared/image.ts`. Part 7 comes from [App size](../../../docs/CODE.md#app-size) and [Comments](../../../docs/CODE.md#comments) in CODE.md.
 
