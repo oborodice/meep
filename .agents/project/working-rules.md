@@ -5,8 +5,8 @@ What holds here beyond the pages of the [working-rules](../skills/working-rules/
 ## Commits, pull requests and issues
 
 - The pre-commit hook runs the three checks that every commit passes.
-- The [template](../../.github/pull_request_template.md) gives the body of a pull request its headings.
-- Open an issue with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. On GitHub's page, [forms](../../.github/ISSUE_TEMPLATE) for a bug and a proposal ask for most of what an issue holds and set the label; for a change only to documents, change the label by hand.
+- The project's own templates are [the one for pull requests](../../.github/pull_request_template.md), the forms for [bugs](../../.github/ISSUE_TEMPLATE/bug.yml) and [proposals](../../.github/ISSUE_TEMPLATE/proposal.yml), and the one for [security flaws](../../.github/VULNERABILITY_REPORT.yml).
+- Open an issue with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. On GitHub's page, the forms set the label; for a change only to documents, change the label by hand.
 - Look for a problem, before an issue is opened and wherever a skill asks for it, with `node scripts/find-issues.ts '<word>' '<word>'…`, not with GitHub's search. It finds the issues and open pull requests that hold any of the words; `--help` says how to choose them.
 
 ## Language

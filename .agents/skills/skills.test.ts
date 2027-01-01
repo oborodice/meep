@@ -135,8 +135,9 @@ describe.each([
   const pages = markdownIn(folder);
 
   it("Meep の名前も、ここに残るものへのリンクも、ここのファイルや issue の名前も持たない", () => {
-    // どのプロジェクトにもありうる名前
-    const common = /^(?:[A-Z]+\.md|package(?:-lock)?\.json)$/;
+    // どのプロジェクトにもありうる名前。後の3つは、GitHub が決めているもの
+    const common =
+      /^(?:[A-Z]+\.md|package(?:-lock)?\.json|pull_request_template\.md|\.github\/ISSUE_TEMPLATE|VULNERABILITY_REPORT\.yml)$/;
     const files = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" })
       .split("\n")
       .filter((path) => path !== "" && !/^\.(?:agents|claude)\//.test(path));
@@ -176,7 +177,8 @@ it("ここだけの決まりのファイルは、同じ名前のスキルが、�
 // ほかのスキルや AGENTS.md は、SKILL.md を通らずに、これらのページへ直にリンクする
 it("working-rules のどのページも、初めに、ここだけの決まりのファイルを読ませている", () => {
   const folder = new URL(".agents/skills/working-rules/", root);
-  const pages = markdownIn(folder);
+  // 形(templates/)は、書き写すもので、読む決まりではない
+  const pages = markdownIn(folder).filter((path) => !path.startsWith("templates/"));
   const silent = pages.filter((path) => {
     const [start] = readFileSync(new URL(path, folder), "utf8").split(/^## /m);
     return !start?.includes("`.agents/project/working-rules.md`");
