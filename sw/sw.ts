@@ -27,8 +27,13 @@ const fileUrls = new Set(files.map((file) => file.url));
 // - 前の版の index.html。この版にないスクリプトを読むため、読む /assets/ のファイルが全て一覧にあるかで見分ける
 //   (1つも読まない画面は、Meep のものではない)
 // 名前にハッシュのないほかのファイル(theme.js 等)の、前の版のものは、ここでは見分けられない
+// デプロイの途中でなくても、途中の何か(プロキシ等)が、空の 200 を返すことがある。この版に空のファイルはないため、空なら断る
 async function canBeFile(url: string, response: Response): Promise<boolean> {
-  if (!url.endsWith(".html")) return !response.headers.get("Content-Type")?.startsWith("text/html");
+  if (!url.endsWith(".html")) {
+    if (response.headers.get("Content-Type")?.startsWith("text/html")) return false;
+    const { size } = await response.clone().blob();
+    return size > 0;
+  }
   const page = await response.clone().text();
   const assets = [...page.matchAll(/(?<=="\/)assets\/[\w.-]+/g)];
   return assets.length > 0 && assets.every(([asset]) => fileUrls.has(asset));
@@ -36,6 +41,8 @@ async function canBeFile(url: string, response: Response): Promise<boolean> {
 
 // 違うものをキャッシュすると、アプリが白いままになるため、断る。1つでも断ると、インストールごと失敗し、今の版が動き続ける
 // (ブラウザが、後でインストールし直す。もうキャッシュしたファイルは、そのとき取り直さない)。
+// ただし、名前にハッシュのあるファイルの空の返事に、本物の ETag 等が付いていると、ブラウザの HTTP キャッシュが空のまま使い回し、
+// それが消えるまでインストールできない(ほかのファイルは、Workbox が HTTP キャッシュを通さずに取る)。
 // 失敗の返事は Workbox も断るが、自分の cacheWillUpdate を足すと、そちらは使われなくなるため、ここで見る
 addPlugins([
   {
