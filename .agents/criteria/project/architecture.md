@@ -25,7 +25,7 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes).
 - **A66** (Meep): [audit: Conventions] Files are named, and `shared/` is imported, as [Conventions](../../../docs/CODE.md#conventions) says.
 - **A74** (Meep): "Where code goes" gives each feature in `src/lib/` a folder of its own.
 - **A15** (Meep): Such questions are: is this memo empty, in this category, too long, unsent; is the device signed in, outdated, offline; is this the frontmost layer.
-- **A16** (Meep): [audit: Where code goes] A skill's `scripts/` holds only what relies on that skill, though what another skill only runs may stay there too. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
+- **A16** (Meep): Each file of the skills sits [where it goes](../../skills/working-rules/where-rules-go.md#where-the-files-of-the-skills-go). What anyone working on the project could use is in `scripts/`.
 - **A17** (Meep): For each helper in a `test/` folder, see whose tests import it: that decides its folder.
 
 ## One way in: the network, the storage, the shared helpers
@@ -48,7 +48,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 
 ## A change, tried out
 
-- **A33** (Meep): The field goes from where it is typed to the device, the outbox, the Worker, D1 and another device. An entry from before the update is a row that the device holds, a change that waits in the outbox, a half-written memo, text kept right before closing, or a row in D1.
+- **A33** (Meep): The field goes from where it is typed to the device, the outbox, the Worker, D1 and another device. An entry from before the update is a row that the device holds, a change that waits in the outbox, a half-written memo, text kept right before closing, or a row in D1. What is lost when one lacks the field stands in [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync).
 - **A35** (Meep): Take a screen beside 「ゴミ箱」, and add a kind to `Route`.
 - **A36** (Meep): The route refuses an old version too.
 - **A37** (Meep): Without the token it answers 401. The tests notice when `openapi.yml` isn't generated again.

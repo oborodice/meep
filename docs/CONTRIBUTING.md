@@ -23,6 +23,8 @@ $ npm run dev                                    # http://localhost:5173
 
 `npm ci` also sets up a pre-commit hook that formats and lints the staged files and runs the type checks (Lefthook).
 
+The browser tests also need a Japanese font, since they measure text. A plain Ubuntu has none, so widths differ there and tests fail: `sudo apt-get install fonts-ipafont-gothic` installs the one that CI uses.
+
 An update of Playwright can need a newer Chromium. When the tests say that it is missing, run `npx playwright install --only-shell chromium` again: the shorter command that their error names downloads Firefox and WebKit too.
 
 The dev server doesn't run the service worker, so PWA features (install, offline start, Background Sync) don't work there. To try them, run:

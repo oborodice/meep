@@ -1,6 +1,6 @@
 # UI and accessibility
 
-These rules apply to what the app shows and how it responds to the user.
+These rules apply to what the app shows and how it responds to the user. What holds for the UI of any app, such as the contrast of text and where the focus goes when its element disappears, isn't repeated here: agents read it in the criteria ([accessibility](../.agents/skills/criteria/accessibility.md), [usability](../.agents/skills/criteria/usability.md)).
 
 ## Text
 

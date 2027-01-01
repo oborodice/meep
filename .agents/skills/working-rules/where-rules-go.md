@@ -1,6 +1,6 @@
 # Where rules go
 
-Where a rule stands so that everyone who needs it reads it, and how an item of the [criteria](../criteria/SKILL.md) is written. For whoever adds, changes or removes a rule. Where any other line of a document goes is in the criteria on [documents](../criteria/docs.md#where-text-goes).
+Where a rule stands so that everyone who needs it reads it, how an item of the [criteria](../criteria/SKILL.md) is written, and where the files of the skills go. For whoever adds, changes or removes a rule, or a file of the skills. Where any other line of a document goes is in the criteria on [documents](../criteria/docs.md#where-text-goes).
 
 Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So all three share the same rules, and a rule that only some of them have is a defect. Each has one place:
 
@@ -39,12 +39,20 @@ What the rules in `docs/` ask of a change, the criteria of a viewpoint ask of th
 
 That breaking a rule costs little is no such reason: it makes the finding a low one.
 
+## Where the files of the skills go
+
+- `.agents/skills/` holds the skills, each linked from `.claude/skills/`. One of them, `criteria/`, holds the detailed rules, a file for each viewpoint, divided as [Writing an item](#writing-an-item) says. Those of Meep alone, apart from `sync.md`, are in `.agents/criteria/project/`, since the skills are to work in other projects too.
+- Any other page that several skills share is in the `working-rules` skill, or in `audit/` when it is about looking for problems or running the app: what installs skills copies only folders with a `SKILL.md`, and not every such tool follows symlinks.
+- A skill that only agents and other skills read, as `criteria` and `working-rules` are, says so in its description and at the start of its page, and names there what a person starts instead: some tools list it like any other.
+- A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock. What other skills only run, and don't import, may also stay in the skill that it belongs to, as the script that prints the criteria does in review-pr's.
+- `audit/scripts/` holds what the audit skills share, with each other or with review-pr and work-issue, including what scripts of two or more skills do in the running app or read from it. The script that makes the GIF of README.md by using the app is there too, since `scripts/` can't import the tools for that.
+
 ## What each skill holds
 
 - **working-rules**: the rules that several skills share, apart from the criteria and those in `audit/`. Its `SKILL.md` says who does a step that needs a reader of its own, and [Private findings](private-findings.md) which findings stay out of public places, and where they go.
 - **work-issue**: how the agent's work proceeds. Instead of stating rules, it points at working-rules and `docs/`, and has the agent pick the items of the criteria by their headings. What only its agent does, such as locking its worktree, goes at the step where it does it, or, when it is only for the fix of a severe security flaw, in `severe-flaw.md`.
 - **review-pr**: how a review goes and, in its script, how the criteria are picked by their headings, for whoever writes a change too. It states no rule for the change itself.
-- **merge-pr**: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval stands in AGENTS.md.
+- **merge-pr**: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval, and what it outlasts, stands in AGENTS.md too, since it also holds while this skill isn't open: who changes one of the two changes the other.
 - **work-milestone**: how the session that talks with the maintainer takes several issues to merged pull requests, and what it may do itself. What holds also while it isn't open stands in AGENTS.md.
 - **smoke-test**: which changes to how agents work are tried out before their merge, and how. That they have to be stands in AGENTS.md.
 - **The audit skills**: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
