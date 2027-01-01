@@ -16,7 +16,7 @@ The table crosses what a person does with what goes wrong. Each cell names the i
 
 ## Not sent
 
-Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/api.ts`, `src/lib/sync/{sync,after-closing}.ts`, `sw/`.
+Offline, the request lost, or an answer that says no: when sending, and also when receiving changes or loading an image (N8, N9). `shared/send.ts`, `shared/api.ts`, `src/lib/sync/{sync,after-closing}.ts`, `src/lib/images/{load,loaded-image.svelte}.ts`, `sw/`.
 
 - **N1**: Everything works offline as it does online, and is still there after a reload. Do each operation offline, reload, go online: it arrives once, with every field. Look for anything that asks the server first.
 - **N2**: Several operations on one thing before any of them is sent end as the last one: write, edit, trash; write, then delete; attach, then remove; add a category, write in it, delete it. Nothing is sent for what was undone, and nothing that was sent stays behind.
@@ -31,7 +31,7 @@ Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/
 
 ## Sent twice or late
 
-The answer lost, the same change from two places, or a request that arrives after a newer one. `worker/synced.ts`, `worker/app/`, and how `shared/db/outbox.ts` remembers an attempt.
+The answer lost, the same change from two places, or a request that arrives after a newer one. Also a change that is received twice, or after a newer one (R6). `worker/synced.ts`, `worker/app/`, `src/lib/sync/sync.ts`, `shared/db/received.ts`, and how `shared/db/outbox.ts` remembers an attempt.
 
 - **R1** ([ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server)): Send each request again unchanged. The answer says that it succeeded, and nothing is doubled.
 - **R2** (same): Do so again when another device changed or deleted the same thing between the two. Try every request the outbox can hold, not only the memo's.
