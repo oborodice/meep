@@ -1,6 +1,6 @@
 import type { AttachedImage } from "#shared/db";
 import { MAX_IMAGES } from "#shared/image";
-import { setResizing } from "../../storage/edit-locks";
+import { setAttaching } from "../../storage/edit-locks";
 import { letters } from "../../memos/card/memo-name";
 import {
   ImageTooLargeError,
@@ -20,13 +20,13 @@ type Attach = (images: AttachedImage[]) => Promise<number>;
 const LIMIT_MESSAGE = `画像は1つのメモに${MAX_IMAGES}枚が上限です。`;
 
 // 添付している途中(縮めて、カードなら端末に書き終えるまで)の画像があるか(このタブの、書く欄とカードの全て)
-let resizingCalls = $state(0);
-export function isResizing(): boolean {
-  return resizingCalls > 0;
+let attachingCalls = $state(0);
+export function isAttaching(): boolean {
+  return attachingCalls > 0;
 }
-function countResizing(change: 1 | -1): void {
-  resizingCalls += change;
-  setResizing(isResizing());
+function countAttaching(change: 1 | -1): void {
+  attachingCalls += change;
+  setAttaching(isAttaching());
 }
 
 // メモに付ける前の画像。選んだ・貼り付けた・落とした画像を縮めて溜め、外す・付けられなかった理由を伝える。書きかけ1つごとに1つ作る。カードの分は、同じメモのカードで共有する(card-attachments.ts)。
@@ -36,7 +36,7 @@ export class Attachments {
   #attached: () => number;
   #items = $state<Attachment[]>([]);
   // 添付している途中か(その間に来た画像は、順番を待たせる)
-  #resizing = $state(false);
+  #attaching = $state(false);
   // 足す順番を待っている・添付している呼び出しの数と、最後の呼び出し(次はその後に縮める)
   #pending = 0;
   #last: Promise<void> = Promise.resolve();
@@ -65,8 +65,8 @@ export class Attachments {
     return this.#items.map(({ id, image }) => ({ ...image, id }));
   }
 
-  get resizing(): boolean {
-    return this.#resizing;
+  get attaching(): boolean {
+    return this.#attaching;
   }
 
   get added(): number {
@@ -107,8 +107,8 @@ export class Attachments {
       this.#added = 0;
     }
     this.#pending += 1;
-    countResizing(1);
-    this.#resizing = true;
+    countAttaching(1);
+    this.#attaching = true;
     this.#last = this.#last
       .then(() => this.#resize(files))
       .then((resized) => (attach && resized > 0 ? attach(this.#take()) : resized))
@@ -117,8 +117,8 @@ export class Attachments {
       })
       .finally(() => {
         this.#pending -= 1;
-        countResizing(-1);
-        if (this.#pending === 0) this.#resizing = false;
+        countAttaching(-1);
+        if (this.#pending === 0) this.#attaching = false;
       });
     return this.#last;
   }
@@ -210,7 +210,7 @@ export class Attachments {
   // 出す画面が、またできた(添付している間に戻って、同じメモの新しいカードが出た。card-attachments.ts)。この後の知らせは、また errors に出す。
   // 添付していないなら、もう見せた知らせは忘れる(前のカードより先に新しいカードができる画面の替わり方では、leaveScreen が呼ばれないため)
   enterScreen(): void {
-    if (!this.#resizing) this.#errors = [];
+    if (!this.#attaching) this.#errors = [];
     this.#tellElsewhere = undefined;
     this.#memoGoneTold = false;
   }

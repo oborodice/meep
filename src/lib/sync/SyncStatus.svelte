@@ -27,7 +27,7 @@
   import { rereadWhenReadable } from "../ui/reread.svelte";
   import WarningIcon from "../ui/WarningIcon.svelte";
   import LiveRegion, { NOTICE_BOX } from "../ui/LiveRegion.svelte";
-  import { isResizing } from "../images/attach/attachments.svelte";
+  import { isAttaching } from "../images/attach/attachments.svelte";
   import { firstReceipt } from "./first-receipt.svelte";
   import { OUTDATED_MESSAGE } from "./outdated";
   import { STALE_AFTER_DAYS } from "./stale";
@@ -108,9 +108,9 @@
       ? "この端末に保存できていない内容は、更新すると消えます。"
       : "";
     // 画像は、縮め終えてから端末に残すため(カードでは、残し終えたら、この文は消える)。画面には、縮めているとは出さないため、「添付」と言う
-    const resizing = isResizing() ? "添付が終わっていない画像は、更新すると消えます。" : "";
+    const attaching = isAttaching() ? "添付が終わっていない画像は、更新すると消えます。" : "";
     return {
-      text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}${unsaved}${resizing}`,
+      text: `${OUTDATED_MESSAGE}更新するまで、メモの追加や編集はできません。${unsent}${unsaved}${attaching}`,
       urgent: true,
       action: "update",
     };

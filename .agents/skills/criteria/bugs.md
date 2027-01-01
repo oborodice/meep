@@ -36,8 +36,8 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 
 ## Features that meet
 
-- **B22**: Two things under way at once don't disturb each other: editing, a conversion, resizing images, a sync, signing out, an open viewer, menu, dialog, drawer or name field, the undo notice.
-- **B23**: What is shown goes away while it is used: the entry whose image is open, the card being edited or resized for, the row being renamed. The person ends up somewhere sensible, and what they were writing isn't lost.
+- **B22**: Two things under way at once don't disturb each other: editing, a conversion, attaching images, a sync, signing out, an open viewer, menu, dialog, drawer or name field, the undo notice.
+- **B23**: What is shown goes away while it is used: the entry whose image is open, the card being edited or attached to, the row being renamed. The person ends up somewhere sensible, and what they were writing isn't lost.
 - **B24**: An action reaches the thing it was started on, also when the list moved meanwhile. Look for an index, or an object copied earlier, used after a wait.
 - **B25**: Open one layer on top of another in each combination that can happen, such as a tooltip in a menu, or a dialog from the menu or the drawer. Esc, back and pressing outside close the front layer only, once. Every way to close a layer (key, button, back, outside, its content going away) leaves the same state behind.
 - **B26**: Every address works when opened directly, reloaded, or reached with back and forward: each screen, an unknown one, that of a deleted entry, a layer's entry in the history. Back never does nothing, and never skips a screen.
@@ -65,7 +65,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 ## Images
 
 - **B47**: Unusual files are attached or refused with a message, and never block the next one: 1px, 20,000px, a very long strip, transparent, animated, turned by its EXIF data, empty, cut off, not an image, a wrong ending.
-- **B48**: The picker, pasting and dropping behave the same: several at once, the same file twice, text and an image together, more than there is room for, while others are being resized.
+- **B48**: The picker, pasting and dropping behave the same: several at once, the same file twice, text and an image together, more than there is room for, while others are being attached.
 - **B49**: Images keep their order and stay with their entry when others are added, removed or fail. The viewer, its counter and the download show the one that was meant.
 - **B50**: The viewer takes keys, buttons, mouse, swipes and pinches in any mix: a drag that returns to its start, a second finger, the first and last image, a single one, pressing during the slide.
 

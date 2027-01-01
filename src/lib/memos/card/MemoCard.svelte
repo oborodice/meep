@@ -7,7 +7,7 @@
   import type { AttachedImage } from "#shared/db";
   import ImageErrors from "../../images/attach/ImageErrors.svelte";
   import ImagePicker from "../../images/attach/ImagePicker.svelte";
-  import ResizeStatus, { attachedMessage } from "../../images/attach/ResizeStatus.svelte";
+  import AttachStatus, { attachedMessage } from "../../images/attach/AttachStatus.svelte";
   import { onImagePaste } from "../../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../../images/attach/drop.svelte";
   import { tellNotAttached } from "../../images/attach/NotAttached.svelte";
@@ -75,10 +75,10 @@
     // 添付し終えるまで、カードから離れても消えても、使っていることにする。空にして離れたメモとして、受け取った後の片付け(memos.takeUpUnsaved)や
     // ほかのタブが消すと、画像を付ける先がなくなるため
     const release = memos.useCard(memoId);
-    const attaching = attachments.add(files, addToMemo).finally(release);
-    void attaching.then(() => {
-      // 続けて足した分も合わせて、最後に1度だけ伝える。カードが出ていれば、ResizeStatus が伝える
-      if (attachments.resizing || attachments.onScreen || attachments.added === 0) return;
+    const adding = attachments.add(files, addToMemo).finally(release);
+    void adding.then(() => {
+      // 続けて足した分も合わせて、最後に1度だけ伝える。カードが出ていれば、AttachStatus が伝える
+      if (attachments.attaching || attachments.onScreen || attachments.added === 0) return;
       // 先の分が付いた後に、メモがゴミ箱に入れられた・消されていたら、付けたとは伝えない(付けられなかった画像のことは、もう伝えている)
       if (!findById(memos.list, memoId)) return;
       announce(attachedMessage(attachments.added), { background: true });
@@ -109,7 +109,7 @@
   // 画像を添付している途中(縮めて、端末に書き終えるまで)も消さず、終えてから確かめる(消すと、縮め終えた画像を付けるメモがなく、黙って捨ててしまうため)
   // late: 離れたときではなく、待っていた画像を付けられずに空のままだと分かったとき
   function removeIfEmpty({ late = false } = {}) {
-    if (attachments.resizing) {
+    if (attachments.attaching) {
       // 待つ間にカードに戻って選んでいれば、また離れたときに確かめる
       void attachments.settled().then(() => {
         if (!isCardSelected(memoId)) removeIfEmpty({ late: true });
@@ -155,7 +155,7 @@
   });
 
   // 下の行(画像を付けるボタン等)を出すか
-  const showsActions = $derived(focus.selected || attachments.resizing);
+  const showsActions = $derived(focus.selected || attachments.attaching);
   // memo.id は見ない(打つたびに memo が替わり、持ち直すため)
   $effect(() => (focus.selected ? memos.useCard(memoId) : undefined));
 
@@ -262,7 +262,7 @@
     />
     <!-- 画像の知らせ(付けられなかった・上限の枚数)と、添付していることの読み上げは、選択が外れても出したままにする(結果が分かるように) -->
     <ImageErrors errors={attachments.errors} />
-    <ResizeStatus {attachments} />
+    <AttachStatus {attachments} />
     <!-- 画像を付けるボタン(と、その右に取り消し・やり直し・完了)は左下、作成・更新の日時は右下に、同じ行に並べる(行を増やさないように。狭いときは、日時を次の行の右に回す)。
          日時は、選んでいる間だけ出す(いつも出すと、1行のメモも2行分の高さになり、1画面に出せるカードが減るため)。
          ボタンの左と下の余白を、カードの内側の余白にそろえ(マウスを乗せたときの背景が、下だけ窮屈に見えないように)、日時はボタンと縦の真ん中でそろえる。

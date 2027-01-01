@@ -61,7 +61,7 @@ const addButton = page.getByRole("button", { name: "追加" });
 const fileInput = page.getByLabelText("添付する画像のファイル");
 const attachButton = page.getByRole("button", { name: "画像を添付" });
 const thumbnails = page.getByRole("list", { name: "添付する画像" }).getByRole("img");
-// 追加したことの読み上げ(Announcer.svelte。縮めていることの読み上げの囲みも、いつも置いてあるため、文で見分ける)
+// 追加したことの読み上げ(Announcer.svelte。添付していることの読み上げの囲みも、いつも置いてあるため、文で見分ける)
 const added = page.getByRole("status").getByText("追加しました。");
 // 追加しなかったときに、読み上げで伝えていないか。前のテストの知らせが残っていることがあるため、
 // 入れ直していない(消えたか、前のまま)かで見る
@@ -513,7 +513,7 @@ describe("画像を添付", () => {
     await expect.element(attachButton).toHaveFocus();
   });
 
-  // 知らせの文は ResizeStatus のテストで確かめている
+  // 知らせの文は AttachStatus のテストで確かめている
   it("縮めている間は追加できず(Ctrl+Enter でも)、添付していると伝える。縮め終えたら追加できる", async () => {
     const { promise, resolve: finish } = Promise.withResolvers<ResizedImage>();
     vi.mocked(resizeImage).mockReturnValue(promise);

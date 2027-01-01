@@ -45,10 +45,10 @@ describe("全てのタブの編集を待つ(waitForEditsInAllTabs)", () => {
   it.each([
     ["メモの編集", "setEditing"],
     ["ほかの書き込み", "setWriting"],
-    ["縮めている画像", "setResizing"],
+    ["添付している途中の画像", "setAttaching"],
   ] as const)("%s(%s)だけが残っていても、終わるまで待つ(別々に持つ)", async (_, last) => {
     const other = await openTab();
-    const all = ["setEditing", "setWriting", "setResizing"] as const;
+    const all = ["setEditing", "setWriting", "setAttaching"] as const;
     for (const set of all) other[set](true);
     const waiting = startWaiting(await openTab());
     for (const set of all) if (set !== last) other[set](false);

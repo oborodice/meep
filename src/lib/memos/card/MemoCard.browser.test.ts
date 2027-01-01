@@ -476,8 +476,8 @@ describe("画像を付ける・外す", () => {
   const fileInput = page.getByLabelText("添付する画像のファイル");
   const removeButton = (n: number) => page.getByRole("button", { name: `画像${n}を削除` });
 
-  // 縮めていると、画像の枠の回る印で出しているか
-  const resizingShown = () =>
+  // 添付していると、画像の枠の回る印で出しているか
+  const attachingShown = () =>
     page
       .getByRole("list", { name: "添付した画像", includeHidden: true })
       .elements()
@@ -555,7 +555,7 @@ describe("画像を付ける・外す", () => {
     await expect.poll(() => dropOutlined(card.element())).toBe(false);
   });
 
-  it("選んでいないカードに落としても、縮めていることを読み上げる(読み上げの囲みは、画像を添付のボタンと一緒に出さず、前から置いておく)", async () => {
+  it("選んでいないカードに落としても、添付していることを読み上げる(読み上げの囲みは、画像を添付のボタンと一緒に出さず、前から置いておく)", async () => {
     const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     await shown("本文");
@@ -911,32 +911,32 @@ describe("画像を付ける・外す", () => {
     const buttonTop = () => attachButton.element().getBoundingClientRect().top;
     const before = buttonTop();
     await userEvent.upload(fileInput, [imageFile("a")]);
-    await expect.poll(resizingShown).toBe(true);
+    await expect.poll(attachingShown).toBe(true);
     const reserved = buttonTop();
     expect(reserved).toBeGreaterThan(before);
 
     finish(resized("a"));
     await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
     await nextFrame();
-    expect(resizingShown()).toBe(true);
+    expect(attachingShown()).toBe(true);
     expect(buttonTop()).toBe(reserved);
 
     vi.mocked(memos.hiddenImageCount).mockReturnValue(0);
     await change({ images: [memoImage("added")] });
     open();
-    await expect.poll(resizingShown).toBe(false);
+    await expect.poll(attachingShown).toBe(false);
     expect(buttonTop()).toBe(reserved);
   });
 
-  it("縮めている途中は、カードから離れても縮めていると出す。縮め終えたら付け足して、表示を消す", async () => {
+  it("縮めている途中は、カードから離れても添付していると出す。縮め終えたら付け足して、表示を消す", async () => {
     const { promise, resolve: finish } = heldImage();
     vi.mocked(resizeImage).mockReturnValueOnce(promise);
     await shown("本文");
     await userEvent.click(input);
     await userEvent.upload(fileInput, [imageFile("a")]);
     await leave();
-    expect(resizingShown()).toBe(true);
-    // 知らせの文は ResizeStatus のテストで確かめている
+    expect(attachingShown()).toBe(true);
+    // 知らせの文は AttachStatus のテストで確かめている
     await expect.element(page.getByRole("status")).not.toBeEmptyDOMElement();
 
     finish(resized("a"));
@@ -1319,9 +1319,9 @@ describe("画像を付ける・外す", () => {
         return { ...(await shown("")), finish, fail };
       }
 
-      it("新しいカードにも、縮めていると出し、縮め終えたら付ける。読み上げは、新しいカードに任せる", async () => {
+      it("新しいカードにも、添付していると出し、縮め終えたら付ける。読み上げは、新しいカードに任せる", async () => {
         const { finish } = await back();
-        await expect.poll(resizingShown).toBe(true);
+        await expect.poll(attachingShown).toBe(true);
         finish();
         await expect.poll(() => memos.addImages).toHaveBeenCalledOnce();
         await expect.element(attachButton).not.toBeInTheDocument();
@@ -1399,14 +1399,14 @@ describe("画像を付ける・外す", () => {
       expect(await addedNames()).toEqual(["a"]);
     });
 
-    it("同じメモの新しいカードが出ていれば、そこに縮めていると出し、空のまま離れても消さずに付ける", async () => {
+    it("同じメモの新しいカードが出ていれば、そこに添付していると出し、空のまま離れても消さずに付ける", async () => {
       const { promise, resolve: finish } = heldImage();
       vi.mocked(resizeImage).mockReturnValueOnce(promise);
       const { picker, unmount } = await openPicker();
       unmount();
       await shown("");
       pickFiles(picker, [imageFile("a")]);
-      await expect.poll(resizingShown).toBe(true);
+      await expect.poll(attachingShown).toBe(true);
       await userEvent.click(input);
       await leave();
       expect(memos.deleteForever).not.toHaveBeenCalled();
