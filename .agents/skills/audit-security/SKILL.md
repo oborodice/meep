@@ -53,7 +53,7 @@ These look up what is the same in every audit. They change nothing in the reposi
 
 - **Response headers**: [build the app](../audit/running-the-app.md#build-it), then run `node <skills>/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, signed in and not, an image among them, and prints their headers.
 - **What gets deployed**: `node <skills>/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
-- **What a deploy sends**: [`rehearse.ts`](../audit-operations/SKILL.md#the-scripts) of the operations audit runs the real `cf deploy` against a made-up Cloudflare on this machine, and prints the settings, the bindings and the secrets that arrived. Run its `start next` in an empty folder of yours, write made-up secrets to the file for them in `<folder>/clone/`, then run its `deploy`.
+- **What a deploy sends**: a [rehearsal](../audit-operations/SKILL.md#the-scripts) of the deploy, as the operations audit does it, shows the settings, the bindings and the secrets that arrive. Put made-up secrets in it, and run it from the last commit.
 - **Secret files in the history**: `node <skills>/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.
 - **The Actions**: `node <skills>/audit-security/scripts/action-pins.ts` compares each pinned commit with the version in its comment, and prints the last release and push.
 - **GitHub's settings and alerts**: `node <skills>/audit-security/scripts/github-settings.ts` prints the settings that M14 names and the open Dependabot alerts. `gh` shows some of them only to someone who administers the repository. The settings can change while you work: run it again before you report a finding about one.
@@ -62,7 +62,7 @@ These look up what is the same in every audit. They change nothing in the reposi
 
 What has to hold stands in the criteria. What to run or try for it:
 
-- **Signing in**: for 6.2.5, try the marks in a rehearsed deploy (`rehearse.ts`, above): the local server may read the file differently.
+- **Signing in**: for 6.2.5, try the marks in a rehearsed deploy (above): the local server may read the file differently.
 - **Staying signed in**: for 7.4.3, follow the documented steps against the database's schema.
 - **Overuse**: work out what a stranger, and then someone with a leaked token, can spend.
 - **Injection**: read every query written by hand, with Drizzle every `sql` template (1.2.4).

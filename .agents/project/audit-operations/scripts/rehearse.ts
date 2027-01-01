@@ -10,12 +10,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, resolve } from "node:path";
-import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { printFailure } from "../../working-rules/scripts/failure.ts";
-import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { mainCheckout } from "../../working-rules/scripts/worktree.ts";
-import { appliedMigrations } from "../../audit/scripts/app/local-d1.ts";
+import { basename, dirname, join, resolve } from "node:path";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { appliedMigrations } from "./local-d1.ts";
 import {
   ANSWER_NO_ENV,
   cloneFolder,
@@ -32,9 +31,9 @@ import {
 
 // まだリリースしていない今のコミットに、写しの中でだけ付けるタグ
 const NEXT = "next";
-const USAGE = `usage: node <skills>/audit-operations/scripts/rehearse.ts <folder> start <release>
-       node <skills>/audit-operations/scripts/rehearse.ts <folder> deploy [<what goes wrong>]
-       node <skills>/audit-operations/scripts/rehearse.ts <folder> update <release> [<what goes wrong>]
+const USAGE = `usage: node .agents/project/audit-operations/scripts/rehearse.ts <folder> start <release>
+       node .agents/project/audit-operations/scripts/rehearse.ts <folder> deploy [<what goes wrong>]
+       node .agents/project/audit-operations/scripts/rehearse.ts <folder> update <release> [<what goes wrong>]
 start clones the repository into the empty <folder> at <release>, as a self-hoster would; ${NEXT} is the last commit.
 deploy and update run npm run deploy and npm run update there, with stand-ins for cf and mise,
 then print the commands that ran and what is left. Nothing reaches Cloudflare or GitHub:
@@ -85,6 +84,10 @@ export type Run = (args: string[], cwd: string, env: Record<string, string | und
 const npm: Run = (args, cwd, env) =>
   spawnSync("npm", args, { cwd, env, stdio: ["ignore", "inherit", "inherit"] }).status ?? 1;
 
+// 元の checkout の場所。worktree の中から呼んでも、同じ場所を返す
+const mainCheckout = (shell: Shell): string =>
+  dirname(shell.read("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]));
+
 function start(shell: Shell, folder: string, release: string, run: Run): number {
   if (existsSync(folder) && readdirSync(folder).length > 0)
     throw new Error(`${folder} isn't empty`);
@@ -92,7 +95,8 @@ function start(shell: Shell, folder: string, release: string, run: Run): number 
   writeFileSync(commandsFile(folder), "");
   const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
   const origin = join(folder, "origin.git");
-  // 元の checkout から写し、今のコミットを足す(worktree から直に写さない理由と --update-shallow は、throwaway-copy.ts と同じ)
+  // 元の checkout から写し、今のコミットを足す。履歴の浅い clone の worktree から直に写すと、どこで切れているかの印が抜け、
+  // 履歴を読めない。--update-shallow がないと、切れている所の違う履歴を、git は黙って取り寄せない
   shell.read("git", ["clone", "-q", "--bare", mainCheckout(shell), origin]);
   const headToNext = `HEAD:refs/tags/${NEXT}`;
   shell.read("git", ["--git-dir", origin, "fetch", "-q", "--update-shallow", top, headToNext]);

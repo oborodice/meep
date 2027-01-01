@@ -11,10 +11,12 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる
 const isScript = (path: string) => readFileSync(path, "utf8").includes("if (import.meta.main)");
 
-// スキルのスクリプトは、スキルの側のテストが動かす
-const files = readdirSync(new URL(".", import.meta.url), { recursive: true, encoding: "utf8" })
-  .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-  .map((name) => `scripts/${name}`);
+// スキルのスクリプトは、スキルの側のテストが動かす。スキルを使うときの、ここだけのもの(.agents/project/)は、ここで動かす
+const files = ["scripts", ".agents/project"].flatMap((folder) =>
+  readdirSync(`${root}${folder}`, { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+    .map((name) => `${folder}/${name}`),
+);
 const scripts = files.filter((path) => isScript(`${root}${path}`));
 
 // そのスクリプトを動かすコマンド。package.json に名前があれば、それでも動く(npm run deploy 等)
@@ -39,7 +41,12 @@ const NO_COMMANDS = { PATH: "/nonexistent" };
 
 describe("スクリプトを直接動かす", () => {
   it("スクリプトを拾う", () => {
-    expect(scripts).toContain("scripts/deploy.ts");
+    expect(scripts).toEqual(
+      expect.arrayContaining([
+        "scripts/deploy.ts",
+        ".agents/project/audit-operations/scripts/rehearse.ts",
+      ]),
+    );
   });
 
   it.each(scripts)(

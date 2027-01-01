@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
-import { showUsage } from "../../working-rules/scripts/args.ts";
+import { showUsage } from "../../../../scripts/args.ts";
 import {
   type Account,
   CF_ENV,
@@ -17,7 +17,7 @@ import {
   writeAccount,
 } from "./stand-in.ts";
 
-const USAGE = `usage: node <skills>/audit-operations/scripts/made-up-api.ts <folder> <argument of cf>…
+const USAGE = `usage: node .agents/project/audit-operations/scripts/made-up-api.ts <folder> <argument of cf>…
 Called by stand-in.ts while rehearse.ts runs; don't call it yourself.`;
 
 const ACCOUNT_ID = "made-up-account";

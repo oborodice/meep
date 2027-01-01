@@ -2,14 +2,14 @@
 // 毎回、始める前の状態に戻してから動かす。動かし方と、残ったものの出し方は rehearse.ts
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
-import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { failureText, printFailure } from "../../../../scripts/failure.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { LEFT, RAN } from "./rehearse.ts";
 import { cloneFolder } from "./stand-in.ts";
 
-const USAGE = `usage: node <skills>/audit-operations/scripts/rehearse-each-failure.ts <folder> deploy
-       node <skills>/audit-operations/scripts/rehearse-each-failure.ts <folder> update <release>
+const USAGE = `usage: node .agents/project/audit-operations/scripts/rehearse-each-failure.ts <folder> deploy
+       node .agents/project/audit-operations/scripts/rehearse-each-failure.ts <folder> update <release>
 Runs the deploy or the update once without a failure, in a <folder> that rehearse.ts start made. Then, for
 each command that ran: makes it fail, makes it look failed after its work, and answers No where cf may ask (<folder>/runs shows whether it did);
 each time from the state that <folder> is in now, and once more without a failure from what is left.

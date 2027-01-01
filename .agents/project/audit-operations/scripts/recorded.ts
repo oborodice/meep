@@ -4,11 +4,13 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { API_TOKEN, PASSPHRASE } from "../../audit/scripts/app/app.ts";
 
 // prepare.ts がビルドした Worker と、手元のデータ
 const BUILT = ".cloudflare/output/v1/workers/default";
 const STATE = ".cloudflare/state/v3";
+// Worker に渡す、作り物の秘密の値。監査の道具が手元のサーバに渡すものと同じ
+const PASSPHRASE = "local";
+const API_TOKEN = "local";
 // 記録が届くまで待つ長さと、見に行く間隔(ミリ秒)。届くまでは0.1秒もかからず、PC が忙しくても足りるように選んだ
 const ARRIVED_WITHIN_MS = 5000;
 const POLL_MS = 50;
