@@ -36,7 +36,7 @@ From [Look](../../../docs/UI.md#look).
 
 ## Waiting, and what comes by itself
 
-- **U39** (Meep): This holds for adding, editing, deleting, undoing, restoring and categories.
+- **U39** (Meep): This holds for whatever is done to memos, images, categories and the theme, such as adding, deleting, undoing and restoring.
 - **U40** (Meep): The waits are signing in, signing out, syncing, updating, making an image smaller, loading a thumbnail and a large image, saving an image, the first memos on a new device.
 - **U41** (Meep): While signing out, one only has to see that it hasn't stopped.
 - **U44** (Meep): What [UI.md](../../../docs/UI.md#interaction-and-accessibility) says may move is excepted. "Scrolled a little" means that the composer is still in view.
@@ -47,7 +47,7 @@ From [UI.md](../../../docs/UI.md).
 
 - **U46** (Meep): The lists are the memos, the trash and a category.
 - **U48** (Meep): Reading takes a second per four characters (the pace of Japanese subtitles).
-- **U49** (Meep): The notices are: out of date, not read, not saved, waiting long for another tab, unsent, offline, the result of a sync, the typed-in memo that went, undo, an image that failed.
+- **U49** (Meep): The notices are: out of date, memos still to be received, not read, not saved, waiting long for another tab, unsent, offline, the result of a sync or of another action, the typed-in memo that went, undo, an image that failed.
 
 ## What an action does
 

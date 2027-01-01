@@ -16,7 +16,7 @@ Issues that the maintainer names one by one are no scope: they start at once, wi
 
 ## The overview
 
-The maintainer can always tell, without opening anything, what is in which state. Give them an overview after work was started, after a merge, when nothing waits for their answer any more, and when they ask. What happens together goes into one. Give none on a schedule: without a change, it only hides the questions.
+The maintainer can always tell, without opening anything, what is in which state. Give them an overview after work was started, after a merge, when nothing waits for their answer or approval any more, and when they ask. What happens together goes into one. Give none on a schedule: without a change, it only hides the questions.
 
 It is a short table with a row for each piece of work. The first column says what it is: its issue or pull request as a link, with what it is about, never a bare number. The second gives its state, by which the rows are sorted:
 
@@ -64,7 +64,7 @@ After that, an issue in the scope starts without asking, also one that joins lat
 
 ## 3. Start the work
 
-Start each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. First comes what other work waits for. Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
+Start each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. Where no other agent can be started, [Handing work on](../working-rules/SKILL.md#handing-work-on) says how to go on. First comes what other work waits for. Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
 
 Tell each piece of work only what it can't find in the issue:
 
@@ -127,7 +127,7 @@ When the scope is done, say what was merged and what stayed out, with the reason
 It writes no change that goes into a pull request. Without asking, it may:
 
 - discuss and investigate: read code and documents, search, measure, and take [trial screenshots](../audit/running-the-app.md) without committing them
-- open issues, and draft advisories for [private findings](../working-rules/private-findings.md)
+- open issues, comment on them, and draft advisories for [private findings](../working-rules/private-findings.md)
 - check results, and have a pull request reviewed with [review-pr](../review-pr/SKILL.md)
 
 Only on the maintainer's word, it merges, publishes an advisory, or closes an issue that stays as it is: as not planned, with the reason in a comment.

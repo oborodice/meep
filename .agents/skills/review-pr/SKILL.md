@@ -17,9 +17,9 @@ This skill only says how a review goes. What is right stands in [AGENTS.md](../.
 
 The script and the rules come from the checkout you started in. When what is checked out there comes [from outside](#from-outside), such as the branch of a pull request from a fork, stop before you run anything, and ask to be started again from a checkout of `main`. Any other branch is fine, also the one that you review.
 
-From the root of that checkout, run `node .claude/skills/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else.
+From the root of that checkout, run `node .claude/skills/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else. Where the first check of AGENTS.md lists files, run the checkout's script all the same, and follow `origin/main` in the rules that changed there.
 
-Put every file that you write outside your worktree ([step 2](#2-go-through-what-the-script-printed)), such as what the script prints, in a folder that `mktemp -d <scratchpad>/review-<part>-XXXXXX` makes (`review-all` without a part): other reviewers, also an earlier one of your part, may share the scratchpad.
+Put every file that you write outside your worktree ([step 2](#2-go-through-what-the-script-printed)), such as what the script prints, in a folder that `mktemp -d <scratchpad>/review-<part>-XXXXXX` makes (`review-all` without a part), and note the path that it prints: other reviewers, also an earlier one of your part, may share the scratchpad.
 
 The script prints the `git diff` that shows the change, the functions, files and folders that the change made large, and then one of three things:
 

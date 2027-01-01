@@ -45,7 +45,7 @@ Each item names what is right. The numbers are these criteria's own. The owner i
 - **K48**: What the owner was promised about time holds with the daily rhythm: the days that the app names for the trash, against the day on which an entry really goes.
 - **K49**: When the jobs have failed for weeks, the owner can find out before a limit is reached: say where it shows, and whether the documentation leads there.
 
-## Part 4: the free plan
+## Part 4: the plan's limits
 
 How much a query reads and how to make it cheaper belongs to `audit-performance`; these items ask whether the owner runs into a limit, and what happens then.
 

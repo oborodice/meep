@@ -21,7 +21,7 @@ From the comments at `scheduled` in `worker/index.ts` and `triggers` in `cloudfl
 
 - **K47** (Meep): Look at memos in the trash, images that no memo has, sign-ins that ended, and records of failed sign-ins.
 
-## Part 4: the free plan
+## Part 4: the plan's limits
 
 From [Platform](../../../docs/ARCHITECTURE.md#platform).
 

@@ -8,7 +8,7 @@ From T43 on, files named without another word are where most of the code that th
 
 [[Test levels](../../../docs/TESTING.md#test-levels) in TESTING.md, [Tests and checks](../../../docs/CONTRIBUTING.md#tests-and-checks) in CONTRIBUTING.md, `.github/workflows/ci.yml`.] `tests/vitest.config.test.ts` checks on every change that each test file belongs to exactly one project.
 
-- **T3** (Meep): The steps are those of the job `static`. The mistakes are: a fixup commit on a branch that `git merge --no-ff` brought in, wrong formatting, a type error in each folder that has a `tsconfig.json`, a Svelte warning, a column without its migration, a change to a released migration, an invalid `openapi.yml`, a workflow with a wrong expression, a build that can't resolve an import, a button renamed in the app but not in the tools that the audits share.
+- **T3** (Meep): The steps are those of the job `static`. Each gets a mistake of its own, such as: a fixup commit on a branch that `git merge --no-ff` brought in, wrong formatting, a type error in each folder that has a `tsconfig.json`, a Svelte warning, a column without its migration, a change to a released migration, an invalid `openapi.yml`, a workflow with a wrong expression, a build that can't resolve an import, a button renamed in the app but not in the tools that the audits share.
 - **T6** (Meep): The guards are the focus that falls to `body`, a Svelte warning, and the resets of the storage, the theme, the viewport and the mouse.
 - **T8** (Meep): The local file of settings is `app.config.local.ts`. For the time zone and the language, the Node.js projects are enough.
 

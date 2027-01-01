@@ -61,6 +61,6 @@ All of `worker/`, and the limits in `shared/` that it checks by.
 ## Packages and the build
 
 - **15.1.1, 15.2.1** (Meep): An update waits as `architecture` A72 says. DEPENDENCIES.md says what is [left waiting](../../../docs/DEPENDENCIES.md#updating).
-- **15.1.2** (Meep): `tests/package-lock.test.ts` checks the lock file on every change: see that it still looks at every entry, and whether what it accepts is still right.
+- **15.1.2** (Meep): `tests/package-lock.test.ts` checks the lock file on every change: see that it still looks at every entry, and whether what it accepts is still right. Build tools that add code of their own to what ships stay in `devDependencies`, as [DEPENDENCIES.md](../../../docs/DEPENDENCIES.md#where-a-package-goes-and-its-license-notice) says.
 - **M7** (Meep): The commands are `npm ci` and `npm run deploy`, and the login is the one at Cloudflare.
 - **M8** (Meep): The update is `npm run update`.

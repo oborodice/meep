@@ -1,6 +1,6 @@
 # Bugs
 
-Each item names a kind of mistake that this app has made or could make, and what is right.
+Each item names a kind of mistake that an app can make, and what is right.
 
 ## Writing and editing
 

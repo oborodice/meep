@@ -10,7 +10,7 @@
 
 - **1.1.1** (Meep): Look at the image that failed to load, the mark on an unsent memo, spinners, and symbols such as `/`, `+` and `↗`: 「n枚目（全m枚）」, not 「n/m」.
 - **1.3.2** (Meep): Look at notices, bubbles, badges and the viewer's buttons.
-- **2.4.4, 2.4.6** (Meep): The entries are memos and categories. Look also at a memo that has only an image or starts with blank lines.
+- **2.4.4, 2.4.6** (Meep): The entries are memos and categories. Look also at a memo that has only an image or starts with blank lines. Buttons shown only on the selected card don't need the memo in their name, as [UI.md](../../../docs/UI.md#interaction-and-accessibility) says.
 - **3.1.1, 3.1.2** (Meep): The language is Japanese.
 - **2.4.2** (Meep): Look at another category, a category's new name and the trash.
 
