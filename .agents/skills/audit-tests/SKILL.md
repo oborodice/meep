@@ -62,7 +62,7 @@ One line each under "Outside the viewpoint":
 
 This is how the items under "What a break must not get past" are settled. All breaks can't be tried, so choose them the same way in every audit:
 
-1. List the ways to break the files of an item: `node <skills>/audit-tests/scripts/breaks.ts <file>…`.
+1. List the ways to break the files of an item: `node <skills>/audit-tests/scripts/breaks.ts <file>…`. Where it can't read the code, choose them by reading: the same kinds, which its `--help` names.
 2. Choose up to eight for each item. Take them in this order, those in files that changed most recently (`git log --format=%as -1 -- <file>`) first:
    1. what stands in front of a write, a deletion or a request: the condition that allows it, and the order of what is awaited
    2. a `catch`, an early return, and what puts things right after a failure

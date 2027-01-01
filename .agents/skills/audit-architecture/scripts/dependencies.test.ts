@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import type { Settings } from "../../working-rules/scripts/settings.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { repository } from "../../audit/scripts/test/repository.ts";
 import { main } from "./dependencies.ts";
@@ -15,18 +16,23 @@ const PACKAGES = JSON.stringify({
   imports: { "#shared/*": "./shared/*.ts" },
   dependencies: { used: "1", idle: "1" },
 });
+const SETTINGS: Settings = {
+  runtimes: ["src", "worker"],
+  shared: "shared",
+  features: ["src/lib", "tools/all"],
+};
 
 // この files のリポジトリで動かし、見出し title の下の行を返す
-function section(title: string, files: Record<string, string>): string[] {
+function section(title: string, files: Record<string, string>, settings = SETTINGS): string[] {
   const { shell, readFile } = repository({ "package.json": PACKAGES, ...files });
-  expect(main([], shell, readFile)).toBe(0);
+  expect(main([], shell, readFile, () => settings)).toBe(0);
   const start = printed.indexOf(`\n## ${title}\n`);
   expect(start).not.toBe(-1);
   const length = printed.slice(start + 1).findIndex((line) => line.startsWith("\n## "));
   return printed.slice(start + 1, length === -1 ? undefined : start + 1 + length);
 }
 
-it("フォルダが、ほかのフォルダの何を読み込むかを並べる。src/lib/ は機能ごとに分け、テストは数えない", () => {
+it("フォルダが、ほかのフォルダの何を読み込むかを並べる。features の中は、その下のフォルダごとに分け、テストは数えない", () => {
   const files = {
     "src/App.svelte": '<script>\nimport "./lib/a/x";\n</script>',
     "src/lib/a/x.ts": 'import type { S } from "#shared/s"; import "./deep/y";',
@@ -44,19 +50,19 @@ it("フォルダが、ほかのフォルダの何を読み込むかを並べる�
   ]);
 });
 
-it("スキルは1つずつ、ほかは2段目までを1つのまとまりにし、値も読み込む所は、型だけとは書かない", () => {
+it("features はいくつあってもよく、ほかは2段目までを1つのまとまりにし、値も読み込む所は、型だけとは書かない", () => {
   const files = {
     "a.config.ts": 'import type { S } from "./shared/s";',
-    ".agents/skills/one/scripts/x.ts": 'import "../../two/scripts/y";',
-    ".agents/skills/two/scripts/y.ts": "",
+    "tools/all/one/scripts/x.ts": 'import "../../two/scripts/y";',
+    "tools/all/two/scripts/y.ts": "",
     "worker/app/deep/z.ts": 'import type { S } from "#shared/s"; import { s } from "#shared/s";',
     "shared/s.ts": "",
   };
   expect(section("What each folder imports from others", files)).toEqual([
     ".",
     "  -> shared (types only): shared/s.ts",
-    ".agents/skills/one",
-    "  -> .agents/skills/two: .agents/skills/two/scripts/y.ts",
+    "tools/all/one",
+    "  -> tools/all/two: tools/all/two/scripts/y.ts",
     "worker/app",
     "  -> shared: shared/s.ts",
   ]);
@@ -135,7 +141,7 @@ it("1つのほかのフォルダだけが読み込むファイルを出す。親
     "src/lib/b/user.ts": 'import "./shared";',
     "app.config.ts": 'import "./src/lib/b/set";',
     "src/lib/b/set.ts": "",
-    ".agents/skills/one/x.ts": 'import "../../../scripts/y";',
+    "tools/all/one/x.ts": 'import "../../../scripts/y";',
     "scripts/y.ts": "",
   };
   expect(section("Files that only one other folder imports", files)).toEqual([
@@ -176,6 +182,23 @@ it("テストのほかはどこも読み込まない名前を、テストが使�
   ]);
 });
 
+it("features と同じ文字で始まるだけのフォルダは、分けない。読めないファイルは除く", () => {
+  const files = {
+    "src/library/a/x.ts": 'import "../b/y";',
+    "src/library/b/y.ts": "",
+    "src/broken.ts": "const = ;",
+  };
+  expect(section("What each folder imports from others", files)).toEqual(["(none)"]);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Left out: src/broken.ts"));
+});
+
+it("CommonJS で外に出す名前は、見ていないと言う", () => {
+  const files = { "a.js": "module.exports = { a: 1 };" };
+  expect(section("Exports that no other code imports", files)).toEqual([
+    "(left out: the exports in CommonJS of a.js)",
+  ]);
+});
+
 it("テスト用のフォルダから読み込むコードを出す", () => {
   const files = {
     "src/a.ts": 'import "./test/fake";',
@@ -187,14 +210,29 @@ it("テスト用のフォルダから読み込むコードを出す", () => {
   ]);
 });
 
+it("設定がなければ、一番上のフォルダのどれも見て、2段目までにまとめ、共有のフォルダのことは、出さなかったと言う", () => {
+  const sectionOf = (title: string) =>
+    section(title, { "a/b/c/d.js": 'require("../../../e/f/g");', "e/f/g.js": "" }, {});
+  expect(sectionOf("What each folder imports from others")).toEqual(["a/b", "  -> e/f: e/f/g.js"]);
+  printed = [];
+  expect(sectionOf("Files that only one other folder imports")).toEqual(["e/f/g.js: a/b"]);
+  printed = [];
+  expect(sectionOf("Who uses what the shared folder exports")).toEqual([
+    '(left out: .agents/project/settings.json names no "shared" folder)',
+  ]);
+});
+
 it("何もない見出しには、ないと出す", () => {
   expect(section("Files that import each other in a circle", { "a.ts": "" })).toEqual(["(none)"]);
 });
 
-it("読めないファイルがあれば、理由を出して 1 で終わる", () => {
+it("設定の形が違えば、理由を出して 1 で終わる", () => {
   const { shell, readFile } = repository({ "a.ts": "" });
-  expect(main([], shell, readFile)).toBe(1);
-  expect(console.error).toHaveBeenCalledWith("no such file: package.json");
+  const wrong = () => {
+    throw new Error("wrong form");
+  };
+  expect(main([], shell, readFile, wrong)).toBe(1);
+  expect(console.error).toHaveBeenCalledWith("wrong form");
 });
 
 it.each([[["src"]], [["--all"]]])("引数が %j なら、何も読まずに、使い方を出して終わる", (args) => {

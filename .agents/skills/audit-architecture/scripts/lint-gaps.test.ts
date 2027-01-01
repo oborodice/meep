@@ -32,7 +32,9 @@ const FILES = {
   "worker/app/c.ts": "",
   "worker/trash.ts": "",
   "worker/v1/d.ts": "",
+  "tests/e.test.ts": "",
 };
+const settings = () => ({ lintWithin: ["worker"] });
 
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -44,7 +46,7 @@ const printed = () => vi.mocked(console.log).mock.calls.join("\n").split("\n");
 // 本物を動かすのは、書き方ごとに止めるかを決めるのが oxlint だから。oxlint は、読むだけで何も変えない
 it("本物の lint が止めない import を、結果が同じフォルダと、フォルダと違うファイルごとに出す", () => {
   const { shell, readFile } = repository(FILES);
-  expect(main([], { ...shell, attempt: realShell.attempt }, readFile)).toBe(0);
+  expect(main([], { ...shell, attempt: realShell.attempt }, readFile, settings)).toBe(0);
   const worker = "worker/, worker/app/, worker/trash.ts, worker/v1/";
   expect(printed()).toEqual([
     "./, worker/, worker/v1/",
@@ -72,11 +74,23 @@ it("スキルを .claude/skills/ のリンクから読み込めば lint を通�
     "scripts/a.ts": "",
     ".agents/skills/audit/scripts/b.ts": "",
   });
-  expect(main([], { ...shell, attempt: realShell.attempt }, readFile)).toBe(0);
+  expect(main([], { ...shell, attempt: realShell.attempt }, readFile, settings)).toBe(0);
   const linked = "/.claude/skills";
   expect(printed()).toContain(
     `  passes only as: ${linked}, ${linked}/new-file, ${linked}/new-file.ts, ${linked}/new-file.js`,
   );
+});
+
+it("設定がなければ、フォルダの中のものを1つずつは試さない", () => {
+  const { shell, readFile } = repository(FILES);
+  expect(main([], { ...shell, attempt: realShell.attempt }, readFile, () => ({}))).toBe(0);
+  expect(printed()).toContain("  passes: app.config.ts, src/, tests/, worker/, zod, vite, node:fs");
+});
+
+it("lint の設定のファイルがなければ、そう言って 1 で終わる", () => {
+  const { shell, readFile } = repository({ "a.ts": "" });
+  expect(main([], shell, readFile, settings)).toBe(1);
+  expect(console.error).toHaveBeenCalledWith("there is no .oxlintrc.json here to try out");
 });
 
 it.each([
@@ -90,7 +104,7 @@ it.each([
     expect(existsSync(`${cwd}/src/lib/A.svelte`)).toBe(true);
     return { succeeded: false, output, stopped: false };
   };
-  expect(main([], { ...shell, attempt }, readFile)).toBe(1);
+  expect(main([], { ...shell, attempt }, readFile, settings)).toBe(1);
   expect(console.error).toHaveBeenCalledWith(
     expect.stringMatching(`^oxlint didn't run: .*${reason}`),
   );

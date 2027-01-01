@@ -2,10 +2,11 @@
 import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { readSettings } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/audit-tests/scripts/ci-history.ts
-Reads the last runs of CI with gh, and prints the tests that failed, first those that failed and
+Reads the last runs of CI with gh (of the workflow that ciWorkflow names in the project's settings, or of all), and prints the tests that failed, first those that failed and
 passed at the same commit; how long the jobs took; and how many tests the last run on main that
 passed ran, with the slowest. Changes nothing on GitHub.`;
 const RUNS = "repos/{owner}/{repo}/actions/runs";
@@ -134,26 +135,45 @@ function printSlowest(lines: string[]): void {
   );
 }
 
-// main で通った最後の回の、流れたテストの数と、遅いもの
+// Vitest が終わりに出す数
+const TOTALS = /^\s*(?:Test Files|Tests)\s/;
+
+// 結果を探す回の数。ほかのワークフローの回も、ログの消えた回も数える
+const SEARCHED_RUNS = 10;
+
+// main で通った回のうち、Vitest の結果のある最後のものと、そのログ
+function lastResults(shell: Shell, passed: Run[]): { last: Run; lines: string[] } {
+  const onMain = passed.filter(({ head_branch }) => head_branch === "main");
+  for (const last of onMain.slice(0, SEARCHED_RUNS)) {
+    for (const job of passedJobs(shell, last)) {
+      const lines = logLines(shell, job);
+      if (lines?.some((line) => TOTALS.test(line))) return { last, lines };
+    }
+  }
+  throw new Error(
+    `no log with the results of Vitest in the last ${SEARCHED_RUNS} runs on main that passed, of the last ${READ_RUNS} runs`,
+  );
+}
+
+// main で通った最後の回の、流れたテストの数と、遅いもの。テストの job は、ログに数のあるもの
 function printLastRun(shell: Shell, passed: Run[]): void {
-  const last = passed.find(({ head_branch }) => head_branch === "main");
-  const test = last && passedJobs(shell, last).find(({ name }) => name === "test");
-  const lines = test && logLines(shell, test);
-  if (!lines) throw new Error(`no log of the job "test" on main in the last ${READ_RUNS} runs`);
+  const { last, lines } = lastResults(shell, passed);
   console.log(`The last run on main that passed, at ${last.head_sha}`);
-  for (const line of lines.filter((text) => /^\s*(?:Test Files|Tests)\s/.test(text)))
+  for (const line of lines.filter((text) => TOTALS.test(text)))
     console.log(`  ${line.trim().replace(/\s+/g, " ")}`);
   console.log("");
   printSlowest(lines);
 }
 
-export function main(args: string[], shell: Shell): number {
+export function main(args: string[], shell: Shell, settings = readSettings): number {
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
+    const { ciWorkflow } = settings();
+    const from = ciWorkflow ? `workflows/${ciWorkflow}/runs` : "runs";
     const { workflow_runs: runs } = readJson<{ workflow_runs: Run[] }>(
       shell,
-      `repos/{owner}/{repo}/actions/workflows/ci.yml/runs?per_page=${READ_RUNS}`,
+      `repos/{owner}/{repo}/actions/${from}?per_page=${READ_RUNS}`,
     );
     const failures = [
       ...findFailures(

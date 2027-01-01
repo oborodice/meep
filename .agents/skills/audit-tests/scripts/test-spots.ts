@@ -1,6 +1,7 @@
 // テストのうち、通っても確かめたことにならないかもしれない所を、種類ごとに並べる
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { readSettings, type Settings } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   isTest,
@@ -13,7 +14,7 @@ import { type ImportedPath, importedPathIn } from "../../audit/scripts/code/impo
 const USAGE = `usage: node <skills>/audit-tests/scripts/test-spots.ts
 Lists places in the tests and their helpers to look at one by one: what Oxlint's rules for tests
 report, fixed waits, weak checks, checks of how the code is built, guards switched off, and which
-modules are replaced in how many files.`;
+modules are replaced in how many files. When Oxlint doesn't run, prints the rest and ends with an error.`;
 
 // 決まりとしては入れていない Oxlint の規則: 合っていても当たるため、1つずつ見る
 const LINT_RULES = [
@@ -30,9 +31,10 @@ const LINT_RULES = [
 const EXPECTED = /^\.claude\/|Expect takes at most 1 argument/;
 
 // 確かめを止める書き方(@ts-expect-error 等)は、コメントでも出す
-const COMMENT = /^\/\/(?!\s*(?:@ts-|oxlint-disable))/;
+const COMMENT = /^\/\/(?!\s*(?:@ts-|(?:ox|es)lint-disable))/;
 
-const SPOTS: { title: string; pattern: RegExp }[] = [
+// guardSwitches は、確かめを切るために、そのプロジェクトのテストが呼ぶ関数の名前
+const spotsIn = ({ guardSwitches = [] }: Settings): { title: string; pattern: RegExp }[] => [
   { title: "Waits for a fixed time", pattern: /\bsetTimeout\(|\bwaitForTimeout\(/ },
   {
     title: "Checks that pass for many values",
@@ -46,7 +48,12 @@ const SPOTS: { title: string; pattern: RegExp }[] = [
   },
   {
     title: "Switches a guard off",
-    pattern: /\ballowFocusLoss\(|spyOn\(console, "warn"\)|@ts-|oxlint-disable/,
+    pattern: new RegExp(
+      [
+        ...guardSwitches.map((name) => `\\b${name}\\(`),
+        'spyOn\\(console, "warn"\\)|@ts-|(?:ox|es)lint-disable',
+      ].join("|"),
+    ),
   },
 ];
 
@@ -62,8 +69,21 @@ function lintLines(shell: Shell): string[] {
     "--format=unix",
   ]);
   const found = output.split("\n").filter((line) => /\/vitest\([\w-]+\)\]$/.test(line));
-  if (!succeeded && found.length === 0) throw new Error(`oxlint didn't run:\n${output.trimEnd()}`);
+  if (!succeeded && found.length === 0) throw new Error(output.trimEnd());
   return found.filter((line) => !EXPECTED.test(line));
+}
+
+// Oxlint がなくても、ほかの所は並べられるように、投げずに、足りないものと理由を出す。出せたかを返す
+function showLint(shell: Shell): boolean {
+  try {
+    show("Reported by Oxlint's rules for tests", lintLines(shell));
+    return true;
+  } catch (error) {
+    console.error(
+      `Left out: what Oxlint's rules for tests report, such as tests without a check (${failureText(error)})`,
+    );
+    return false;
+  }
 }
 
 function show(title: string, lines: string[]): void {
@@ -95,19 +115,25 @@ const linesLike = (tests: CodeFile[], pattern: RegExp): string[] =>
       .map(({ line, place }) => `${place}: ${line}`),
   );
 
-export function main(args: string[], shell: Shell, readFile = readSource): number {
+export function main(
+  args: string[],
+  shell: Shell,
+  readFile = readSource,
+  settings = readSettings,
+): number {
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
     const code = readCode(shell, readFile);
     const tests = code.filter(({ path }) => isTest(path));
-    show("Reported by Oxlint's rules for tests", lintLines(shell));
-    for (const { title, pattern } of SPOTS) show(title, linesLike(tests, pattern));
+    const spots = spotsIn(settings());
+    const isLinted = showLint(shell);
+    for (const { title, pattern } of spots) show(title, linesLike(tests, pattern));
     show(
       "Modules replaced with vi.mock",
       replacedModules(tests, importedPathIn(new Set(code.map(({ path }) => path)), readFile)),
     );
-    return 0;
+    return isLinted ? 0 : 1;
   } catch (error) {
     printFailure(error);
     return 1;

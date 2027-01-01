@@ -1,29 +1,40 @@
-// フォルダとファイルが何を読み込むかを並べる。よいかどうかは決めない(.agents/skills/criteria/**/architecture.md の「Which part depends on which」と「Where code sits」)
+// フォルダとファイルが何を読み込むかを並べる。よいかどうかは決めない(スキル criteria の architecture の「Which part depends on which」と「Where code sits」)
 import { dirname } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import {
+  readSettings,
+  type Settings,
+  SETTINGS_FILE,
+} from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
-  codeFiles,
+  commonJsNote,
   isTest,
+  listedPackages,
+  readCode,
   readSource,
   type ReadFile,
 } from "../../audit/scripts/code/code-files.ts";
 import { exportsOf, readImports, type Import } from "../../audit/scripts/code/imports.ts";
+import { readable } from "../../audit/scripts/code/tree.ts";
 
 const USAGE = `usage: node <skills>/audit-architecture/scripts/dependencies.ts
 Prints, from the imports of the code that isn't a test: what each folder imports, which files import
-each other in a circle, which packages each runtime uses, who uses what shared/ exports, which files
-only one folder imports, and which files, exports and packages no code imports.`;
+each other in a circle, which packages each runtime uses, who uses what the shared folder exports,
+which files only one folder imports, and which files, exports and packages no code imports. The runtimes,
+the shared folder and the features are those that ${SETTINGS_FILE} names.`;
 
-const RUNTIMES = ["src", "sw", "worker"];
-
-// 並べるときのまとまり: src/lib/ と .agents/skills/ は機能・スキルごと、ほかは2段目まで。直下のファイルは、その親のまとまり
-function folderOf(path: string): string {
-  const parts = path.split("/").slice(0, -1);
-  const depth = /^(src\/lib|\.agents\/skills)(\/|$)/.test(path) ? 3 : 2;
-  return parts.slice(0, depth).join("/") || ".";
-}
+// 並べるときのまとまり: features のフォルダの中は、その下のフォルダごと、ほかは2段目まで。直下のファイルは、その親のまとまり
+type FolderOf = (path: string) => string;
+const folderOfIn =
+  ({ features = [] }: Settings): FolderOf =>
+  (path) => {
+    const parts = path.split("/").slice(0, -1);
+    const within = features.find((feature) => path.startsWith(`${feature}/`));
+    const depth = Math.max(2, within === undefined ? 0 : within.split("/").length + 1);
+    return parts.slice(0, depth).join("/") || ".";
+  };
 const runtimeOf = (path: string): string => (path.includes("/") ? path.split("/")[0] : ".");
 
 const unique = (values: readonly string[]): string[] => [...new Set(values)].sort();
@@ -37,7 +48,7 @@ function section(title: string, lines: readonly string[]): void {
   for (const line of lines.length > 0 ? lines : ["(none)"]) console.log(line);
 }
 
-function folderLines(imports: readonly Import[]): string[] {
+function folderLines(imports: readonly Import[], folderOf: FolderOf): string[] {
   const across = imports.flatMap(({ from, file, types }) =>
     file !== undefined && folderOf(from) !== folderOf(file) ? [{ from, file, types }] : [],
   );
@@ -95,13 +106,15 @@ const usersOf = (imports: readonly Import[], path: string, name: string): string
     .filter(({ file, names }) => file === path && (names.includes(name) || names.includes("*")))
     .map(({ from }) => from);
 
+// shared は、共有のフォルダ
 function sharedLines(
+  shared: string,
   files: readonly string[],
   imports: readonly Import[],
   readFile: ReadFile,
 ): string[] {
   return files
-    .filter((path) => path.startsWith("shared/"))
+    .filter((path) => path.startsWith(`${shared}/`))
     .flatMap((path) => [
       path,
       ...exportsOf(path, readFile).map((name) => {
@@ -112,7 +125,11 @@ function sharedLines(
 }
 
 // 読み込むファイルが、どれも1つのほかのまとまりの中にあるもの。親のフォルダ(入口)からだけのものは、ふつうなので除く
-function oneFolderLines(files: readonly string[], imports: readonly Import[]): string[] {
+function oneFolderLines(
+  files: readonly string[],
+  imports: readonly Import[],
+  folderOf: FolderOf,
+): string[] {
   return files.flatMap((path) => {
     const users = unique(
       imports.filter(({ file }) => file === path).map(({ from }) => folderOf(from)),
@@ -123,7 +140,7 @@ function oneFolderLines(files: readonly string[], imports: readonly Import[]): s
   });
 }
 
-// 直接動かすスクリプト。main は、テストが呼ぶために外に出す(docs/CODE.md)
+// 直接動かすスクリプト。main は、テストが呼ぶために外に出す
 const isCommand = (path: string, readFile: ReadFile): boolean =>
   readFile(path).includes("if (import.meta.main)");
 
@@ -156,27 +173,13 @@ function unusedLines(
   };
 }
 
-function printDependencies(shell: Shell, readFile: ReadFile): void {
-  const every = codeFiles(shell);
-  const files = every.filter((path) => !isTest(path));
-  const all = readImports(every, readFile);
-  const imports = all.filter(({ from }) => !isTest(from));
+// all は、テストのものも入った import、listed は、package.json に並ぶもの
+function printPackages(
+  all: readonly Import[],
+  imports: readonly Import[],
+  listed: readonly string[],
+): void {
   const importedPackages = new Set(all.map((entry) => entry.package));
-  const { dependencies, devDependencies } = JSON.parse(readFile("package.json")) as Record<
-    string,
-    Record<string, string>
-  >;
-  const listed = Object.keys({ ...dependencies, ...devDependencies });
-  const inRuntimes = files.filter((path) => [...RUNTIMES, "shared"].includes(runtimeOf(path)));
-
-  section("What each folder imports from others", folderLines(imports));
-  section("Files that import each other in a circle", circles(imports));
-  section(
-    "Folders with a single file",
-    groupBy(files, dirname)
-      .filter(([dir, inside]) => dir !== "." && inside.length === 1)
-      .map(([, [path]]) => path),
-  );
   section("Packages by runtime", packageLines(imports));
   section(
     "Packages in package.json that no file imports, tests included",
@@ -189,11 +192,46 @@ function printDependencies(shell: Shell, readFile: ReadFile): void {
       (name) => !name.includes(":") && !listed.includes(name),
     ),
   );
-  section("Who uses what shared/ exports", sharedLines(files, imports, readFile));
-  section("Files that only one other folder imports", oneFolderLines(inRuntimes, imports));
+}
+
+function printDependencies(shell: Shell, readFile: ReadFile, settings: Settings): void {
+  const { runtimes, shared } = settings;
+  const folderOf = folderOfIn(settings);
+  const code = readable(readCode(shell, readFile));
+  const every = code.map(({ path }) => path);
+  const files = every.filter((path) => !isTest(path));
+  const all = readImports(every, readFile);
+  const imports = all.filter(({ from }) => !isTest(from));
+  // 名前がなければ、どのフォルダも見る
+  const inRuntimes = files.filter(
+    (path) => !runtimes || [...runtimes, shared].includes(runtimeOf(path)),
+  );
+
+  section("What each folder imports from others", folderLines(imports, folderOf));
+  section("Files that import each other in a circle", circles(imports));
+  section(
+    "Folders with a single file",
+    groupBy(files, dirname)
+      .filter(([dir, inside]) => dir !== "." && inside.length === 1)
+      .map(([, [path]]) => path),
+  );
+  printPackages(all, imports, listedPackages(readFile));
+  section(
+    `Who uses what ${shared ? `${shared}/` : "the shared folder"} exports`,
+    shared
+      ? sharedLines(shared, files, imports, readFile)
+      : [`(left out: ${SETTINGS_FILE} names no "shared" folder)`],
+  );
+  section(
+    "Files that only one other folder imports",
+    oneFolderLines(inRuntimes, imports, folderOf),
+  );
   const unused = unusedLines(files, all, readFile);
   section("Files that no code imports", unused.files);
-  section("Exports that no other code imports", unused.names);
+  section("Exports that no other code imports", [
+    ...unused.names,
+    ...commonJsNote(code.filter(({ path }) => !isTest(path))),
+  ]);
   section(
     "Code that imports from a test/ folder",
     imports.flatMap(({ from, file }) =>
@@ -202,11 +240,16 @@ function printDependencies(shell: Shell, readFile: ReadFile): void {
   );
 }
 
-export function main(args: string[], shell: Shell, readFile = readSource): number {
+export function main(
+  args: string[],
+  shell: Shell,
+  readFile = readSource,
+  settings = readSettings,
+): number {
   const read = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    printDependencies(shell, readFile);
+    printDependencies(shell, readFile, settings());
     return 0;
   } catch (error) {
     printFailure(error);

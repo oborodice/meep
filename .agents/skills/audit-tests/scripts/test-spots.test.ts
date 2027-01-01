@@ -3,6 +3,7 @@ import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./test-spots.ts";
 
+const settings = () => ({ guardSwitches: ["allowFocusLoss"] });
 const LINT = "npx --no -- oxlint";
 const FOUND = "src/a.test.ts:3:1: Test has no assertions [Error/vitest(expect-expect)]";
 
@@ -15,7 +16,7 @@ function spotsIn(text: string, lint = ""): Record<string, string[]> {
     "src/store.svelte.ts": "setTimeout(save, 100);",
   };
   const shell = fakeShell([], { "git ls-files": Object.keys(files).join("\n"), [LINT]: lint });
-  expect(main([], shell, (path) => files[path] ?? "")).toBe(0);
+  expect(main([], shell, (path) => files[path] ?? "", settings)).toBe(0);
   const spots: Record<string, string[]> = {};
   let title = "";
   for (const line of vi.mocked(console.log).mock.calls.flat().map(String)) {
@@ -94,6 +95,7 @@ const lintWith = (output: string) => {
     [],
     { ...shell, attempt: () => ({ succeeded: false, output, stopped: false }) },
     () => "",
+    settings,
   );
 };
 
@@ -101,9 +103,12 @@ it("Oxlint は、見つけると失敗で終わるが、続ける", () => {
   expect(lintWith(FOUND)).toBe(0);
 });
 
-it("Oxlint が動かなければ、何もなかったことにせず、その出力を出して 1 で終わる", () => {
+it("Oxlint が動かなければ、何もなかったことにせず、その出力を出し、残りは出して 1 で終わる", () => {
   expect(lintWith("could not find oxlint")).toBe(1);
-  expect(console.error).toHaveBeenCalledWith("oxlint didn't run:\ncould not find oxlint");
+  expect(console.error).toHaveBeenCalledWith(
+    "Left out: what Oxlint's rules for tests report, such as tests without a check (could not find oxlint)",
+  );
+  expect(console.log).toHaveBeenCalledWith("Counts calls: 0");
 });
 
 it("引数があれば、使い方を出す", () => {

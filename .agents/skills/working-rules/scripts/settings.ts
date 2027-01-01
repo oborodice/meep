@@ -13,13 +13,25 @@ interface Form<T> {
 
 const isName = (value: unknown): value is string => typeof value === "string" && value !== "";
 
-const names: Form<string[]> = {
+const listOfNames: Form<string[]> = {
   fits: (value): value is string[] => Array.isArray(value) && value.every(isName),
   words: 'a list of names, such as ["build", "test"]',
 };
 
+const oneName: Form<string> = { fits: isName, words: 'a name, such as "shared"' };
+
 const FORMS = {
-  requiredChecks: names,
+  requiredChecks: listOfNames,
+  runtimes: listOfNames,
+  shared: oneName,
+  features: listOfNames,
+  lintWithin: listOfNames,
+  apiDescription: oneName,
+  migrations: oneName,
+  keptNames: oneName,
+  databaseVersion: oneName,
+  guardSwitches: listOfNames,
+  ciWorkflow: oneName,
 };
 
 type Forms = typeof FORMS;
