@@ -7,37 +7,39 @@ context: fork
 
 # Work an issue
 
+First read `.agents/project/work-issue.md` and `.agents/project/working-rules.md` in the root of the project, each if it exists: they say what holds in this project beyond these pages, such as its commands.
+
 You get an issue number or a description of what to fix, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews and the trial that [step 5](#5-review) gives to others.
 
-The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw) and [what differs from this skill](severe-flaw.md), which replace every step below that pushes, opens a pull request or posts, and name what else differs. Read both before step 1; for any other work, leave the second unread.
+The fix of a severe security flaw follows [its own page](severe-flaw.md), which replaces every step below that pushes, opens a pull request or posts, and names what else differs. Read it before step 1; for any other work, leave it unread.
 
 Two cases change some of the steps. Read what differs before step 1:
 
 - You were given a description instead of an issue number, or a pull request that names no issue: [Without an issue](#without-an-issue).
-- Whoever you work for can't push to `oborodice/meep`, or `git remote -v` shows a fork of it, as `origin` or under the name `fork`: [From a fork](#from-a-fork), before you rename a remote, push or open anything.
+- Whoever you work for can't push to the project's own repository, or `git remote -v` shows a fork of it, as `origin` or under the name `fork`: [From a fork](#from-a-fork), before you rename a remote, push or open anything.
 
-Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. [Language](../working-rules/records.md#language) says which language each text is in. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>`; the rest stays as written. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
+Follow the project's AGENTS.md throughout, if it has one, and the documents that it points at for each kind of change. `docs/` stands below for the folder that holds the project's documents, whatever its name. [Language](../working-rules/records.md#language) says which language each text is in. The skill's own scripts are in its [scripts/](scripts/) folder. Run every command from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>`; the rest stays as written. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
 ## 1. Read the record
 
 Run `node <skills>/work-issue/scripts/read-record.ts <issue> [<pr>]`. It prints the issue, for new work the open and the merged pull requests that say they close it or are part of it, and for a follow-up the pull request, its comments, the text of its reviews, review comments, commits and changed files.
 
-Where the first check of AGENTS.md lists a script that this step or step 2 runs, run the old copy all the same, and go by its `--help` where that differs from this page. Leave the main checkout as it is, since someone may be working in it. The worktree of step 2 has the present scripts, in a follow-up or on an earlier run's branch once `squash.ts` has run there.
+Leave the main checkout as it is, since someone may be working in it.
 
 When it lists pull requests for new work, read them (`gh pr view <number>`) and build only what they leave to do. What a merged one did is on `main`, even where the issue or an open pull request still lists it as left.
 
-For new work on an issue that is a checklist, whatever was listed, also look for each item that is left with `node scripts/find-issues.ts '<word>' '<word>'…` (`--help` says how to choose the words). An open pull request for another issue may do all or part of it: read that one too.
+For new work on an issue that is a checklist, whatever was listed, also look for each item that is left, as [Commits, pull requests and issues](../working-rules/records.md) says for a problem before an issue is opened. An open pull request for another issue may do all or part of it: read that one too.
 
 Name all these open pull requests in the body of yours. It begins with "Closes" when nothing of the issue is left after it and them, and "Left" then says that they have to be merged first; otherwise it begins with "Part of". When nothing is left to build, end with the report and name them all. Only a task that says to build it again in spite of them goes on.
 
-An item that an open question or a failing pull request keeps you from building is still left. One that belongs in another issue ([step 9](#9-issues)), such as a check for #402, or that needs no change isn't. One that is left out as not [worth the code](../criteria/refactoring.md#worth) counts as left until the maintainer agrees to leave it out. While any item is left, the body begins with "Part of", also when no pull request was listed.
+An item that an open question or a failing pull request keeps you from building is still left. One that belongs in another issue ([step 9](#9-issues)) or that needs no change isn't. One that is left out as not [worth the code](../criteria/refactoring.md#worth) counts as left until the maintainer agrees to leave it out. While any item is left, the body begins with "Part of", also when no pull request was listed.
 
 Sometimes the work needs to know why something is as it is, or what was already decided or tried, and what you have read doesn't say. Then look further back, now or at a later step:
 
-- Issues and pull requests, closed ones and their comments included: those the record links to, and those that touched the same code. `gh pr list --state all --search <commit>` finds the pull request a commit came from, and `find-issues.ts` the issues that hold any of the words.
+- Issues and pull requests, closed ones and their comments included: those the record links to, and those that touched the same code. `gh pr list --state all --search <commit>` finds the pull request a commit came from.
 - The repository: `git log` and `git blame`, the commit messages, `docs/` and the comments in the code.
 
-Look only for what is missing; this is not a reading list for every issue. The early work left little, because it was done before the project used pull requests and issues. When you find nothing, go by the code as it stands and say so under "Decisions" in the pull request body, instead of guessing a reason.
+Look only for what is missing; this is not a reading list for every issue. When you find nothing, go by the code as it stands and say so under "Decisions" in the pull request body, instead of guessing a reason.
 
 Done when you can state, in a few lines, what the change must do and, for a follow-up, what the feedback asks for. For a mistake that can stand in several places, that includes the others, found as [Commits, pull requests and issues](../working-rules/records.md) says, in the code of the branch that the work starts from. Where the issue names files or docs that no longer exist, the code is the source of truth.
 
@@ -45,7 +47,7 @@ Done when you can state, in a few lines, what the change must do and, for a foll
 
 For new work, check on the present code that each reported problem still happens. This is needed when the code it names has changed since the issue was written, when the problem was found by reading only or is rare, or when the issue leaves a choice open. Skip what the issue or a comment shows as checked and decided, on code that hasn't changed since.
 
-- Try it where that is possible, in a worktree that `node <skills>/audit/scripts/worktrees.ts add check-<issue>` makes of `origin/main` (`--at origin/<branch>` when the work builds on another pull request) and `… worktrees.ts remove <path>` takes away. [running-the-app.md](../audit/running-the-app.md) says how to run and drive the app there, from that worktree's root.
+- Try it where that is possible, in a worktree that `node <skills>/audit/scripts/worktrees.ts add check-<issue>` makes of `origin/main` (`--at origin/<branch>` when the work builds on another pull request) and `… worktrees.ts remove <path>` takes away. Run the app there, from that worktree's root.
 - When the problem doesn't show, see that the same steps show it on the commit before the one that fixed it, with `--at <commit>`: otherwise the steps may be wrong. When you find no such commit, go by the code: a problem that it still allows is still there, only rare.
 - Say under "Checked", or with the [question](#questions) when you stop, whether you tried it or only read the code.
 
@@ -72,7 +74,7 @@ The script locks the worktree (`git worktree lock`) while you work in it, so no 
 - A follow-up reuses the worktree an earlier run left, moved to the branch on `origin`. It stops when that worktree is locked or has uncommitted changes: another agent may be using it, so end with the report and say so. When it is on another branch or on none, an earlier run is done with it: save what only it holds and someone may still need (screenshots, commits on no branch), remove it with the command in the message, and run the script again.
 - `publish.ts` unlocks the worktree once CI passes. When you end before that (a question you must ask before building, or giving up), commit what is worth keeping, push it as above, name the branch and the commit in the report and in a comment on the issue, discard the rest, and unlock the worktree yourself: `git worktree unlock <path>`.
 
-Work only in this worktree, and change or add files there only for the pull request. What a step has you make there for a while, such as the temporary screenshot test ([Screenshots](#screenshots)), stays out of the commits. The main checkout may be running `npm run dev`. The worktree has no `.dev.vars`; leave it that way.
+Work only in this worktree, and change or add files there only for the pull request. What a step has you make there for a while, such as the temporary screenshot test ([Screenshots](#screenshots)), stays out of the commits. Someone may be running the app in the main checkout. The worktree lacks the files with secrets that git ignores; leave it that way.
 
 Every file you write outside the worktree, except the pull request body (step 5), goes in your scratchpad folder: `<scratchpad>/<branch>/` (each `/` in the branch's name as a `-`, as for the worktree; before there is a branch, the issue's number instead), where the scratchpad is the folder your tool gives you for temporary files. Agents started from the same session share the scratchpad, and would overwrite or delete each other's files. Before you write the first file, look at what is already in your folder: keep the files that your task names, such as a brief, and delete the rest. An earlier run on the same branch left it, and the pull request holds what you need from that run; when there is none yet, read it before you delete it.
 
@@ -80,7 +82,7 @@ Every file you write outside the worktree, except the pull request body (step 5)
 
 If the change alters the UI, take the "before" screenshots now (see [Screenshots](#screenshots)).
 
-- For a follow-up, "before" is the pull request as it stands. When you retake screenshots, first move the earlier round's to `.vitest/screenshots-round<n>/`, so the folders hold only this round.
+- For a follow-up, "before" is the pull request as it stands. When you retake screenshots, first move the earlier round's to `screenshots-round<n>/` beside their folder, so the folders hold only this round.
 - When the UI stays as it is, take none, here or in step 6, and say so in the report. A refactoring meant to keep the look is the exception: shoot one affected state before and after, to show it didn't change.
 - When what changes lies outside the page (the system bars, the launch screen), take none, and put checking it under "Left".
 
@@ -93,16 +95,15 @@ Implement the change and its tests. When it grows beyond what you weighed in [st
   - When it prints more than about 150 items, save the output in your scratchpad folder (step 2). `grep -n '^===' <file>` lists the line where each viewpoint and each heading begins. Read from one of these lines to the next, starting with the viewpoint's own, under which stands what its words mean. Note the numbers of each heading before you read on.
   - When the change comes to do something else than you planned, answer again, in a new file, before you go on. What the script prints for the old and the new file, compared with `diff`, shows which items are new.
 - Before you add to a file that `node <skills>/audit-refactoring/scripts/measure.ts` lists among the largest, tell its concerns apart, as [Adding to existing code](../criteria/refactoring.md#adding-to-existing-code) asks, and write them down for "Decisions", with the one that your code belongs to or the file of its own that it goes into. Do the same with the groups of a folder that it lists as large, before you add a file to it.
-- Check each new test with `break-check`, as [Checking that a test catches a break](../../../docs/TESTING.md#checking-that-a-test-catches-a-break) and its `--help` describe. A change with no new test needs no break check; say so under "Checked".
-  - For several breaks, write the list file to your scratchpad folder (step 2).
+- Check that each new test catches a break: in the worktree, break the code that it covers on purpose, one place at a time, see the test fail, and put the code back. A change with no new test needs no break check; say so under "Checked".
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
-- A fix for a flaky test, a check that covers every test, or a change no test can cover: check it as T93, T6 or T92 of the [criteria on tests](../criteria/tests.md) says. [Other checks](../../../docs/TESTING.md#other-checks) says how to reproduce a flaky failure here, and what to check after a change to what the page loads.
-- Measure the numbers the change sets, as C96 in the criteria on [refactoring](../criteria/refactoring.md#names) asks; a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
-- Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name the skills' own tests by their `.agents/skills/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
-- Before adding a package, or when the change ships more code, run the scripts that the project's part of A70 in the criteria on architecture (the script above prints it with the item) and [App size](../../../docs/CODE.md#app-size) name, and put what they print under "Decisions" and "Checked".
+- A fix for a flaky test, a check that covers every test, or a change no test can cover: check it as T93, T6 or T92 of the [criteria on tests](../criteria/tests.md) says.
+- Measure the numbers the change sets, as C96 in the criteria on [refactoring](../criteria/refactoring.md#names) asks; a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load.
+- Run the tests for what changed, naming their files. When you change a shared part (a component or helper used elsewhere), also run the tests of the files that import it.
+- Before adding a package, look up what A70 in the criteria on [architecture](../criteria/architecture.md) asks of one, and when the change ships more code, measure by how much. Put what you find under "Decisions" and "Checked".
 - At the end, run the type check, the lint and the format check too, which every commit has to pass ([Commits, pull requests and issues](../working-rules/records.md) names the commands).
 
-Leave the full suite (`npm test`), and whole projects such as `--project browser`, to CI. List the checks you can't do under "Left": those that need signing in, a real phone, or the installed PWA.
+Leave the full suite to CI. List the checks you can't do under "Left", such as those that need signing in or a real phone.
 
 ## 5. Review
 
@@ -111,11 +112,11 @@ First review the change yourself:
 1. Move the temporary screenshot test, if there is one, to your scratchpad folder (step 2) until step 6. Then commit everything: in a follow-up, as the fixups of [step 7](#7-commit); for new work, in any form, which step 7 sorts, or as fixups once the commits are split by meaning.
    - When the base isn't `main`, run `squash.ts` (step 7) now.
    - Whatever the base, don't run it between the rounds: it moves the branch onto a newer base, and the reviewers would read that as yours. The exception is a base that was rewritten between the rounds: run `squash.ts`, then answer for the whole change in the next round, not only for the fixes. `what-to-read.ts` stops when it sees the rewriting, but not before `origin` is fetched, and never in a clone made after it. As long as it doesn't stop, the review holds, and `publish.ts` rebases at the end.
-2. Fill in the pull request [template](../../../.github/pull_request_template.md), in the [language](../working-rules/records.md#language) of pull requests, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
+2. Fill in the project's template for pull requests, or without one the headings "What changed", "Decisions", "Checked" and "Left", in the [language](../working-rules/records.md#language) of pull requests, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names. In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`. The reviewers read it last, so nothing you start them with mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
 3. Run `node <skills>/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions, files and folders that the change made large, and lists the headings of the criteria, which the reviews need answered.
 4. Go over the whole diff, and compare:
    - the diff with each point the issue asks for, except what the issue or its comments deferred or dropped, what a merged pull request already did, and what the open ones that the body names cover ([step 1](#1-read-the-record))
-   - the diff with AGENTS.md, the rules in `docs/` that it touches, the rules for [commits and pull requests](../working-rules/records.md), and the items that you noted in step 4
+   - the diff with the project's AGENTS.md, the rules in `docs/` that it touches, the rules for [commits and pull requests](../working-rules/records.md), and the items that you noted in step 4
    - each function, file and folder that the script named with the items that it gives for them
 
    Add what is missing, or name what you leave out under "Decisions".
@@ -134,9 +135,9 @@ Last, when the change is one that [smoke-test](../smoke-test/SKILL.md) asks to t
 
 ## 6. Screenshots after
 
-If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them, and compare them with existing parts that do the same job, as [Look](../../../docs/UI.md#look) asks.
+If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them, and compare them with existing parts that do the same job.
 
-When the issue leaves a visual choice open, it is a [question](#questions) for the maintainer. Screenshot every option, the chosen one included, in `options/<option>/`, in the states where the options differ, with the same file names as `after/`. Apply an option you didn't build with `style` or attributes from the temporary test: classes written only there aren't in the CSS. An option that keeps things as they are needs no folder; point at `before/`.
+When the issue leaves a visual choice open, it is a [question](#questions) for the maintainer. Screenshot every option, the chosen one included, in `options/<option>/`, in the states where the options differ, with the same file names as `after/`. Apply an option you didn't build with `style` or attributes from the temporary test. An option that keeps things as they are needs no folder; point at `before/`.
 
 ## 7. Commit
 
@@ -169,8 +170,8 @@ In a follow-up:
 Beyond what the template asks for, the body holds:
 
 - "Decisions": when the change adds a file, a state or a special case, what that costs from now on and why it is worth it, in a line.
-- "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
-- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). A [smoke test](../smoke-test/SKILL.md) that the change needs and you couldn't make, linked by its full URL on `main`, with the steps it should pass through.
+- "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, the warnings and errors that the browser then gives.
+- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). A [smoke test](../smoke-test/SKILL.md) that the change needs and you couldn't make, with the steps it should pass through.
 
 End the body with any attribution lines your tool asks for, in place of those that the present body ends with, which GitHub may have changed.
 
@@ -190,12 +191,12 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 - work outside this issue, such as a bug nearby, or the same mistake elsewhere when fixing it would outgrow this pull request or needs a decision of its own
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
-- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../criteria/docs.md#steps) (W74)
-- whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.
+- problems in this skill, its references or its scripts (in the report instead when the skills come from another repository): a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../criteria/docs.md#steps) (W74)
+- whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Where the project collects one kind of these in one issue, such as checks on a real device, comment there, or only link it when it already lists the check and you have nothing to add. Once that issue is closed, open a new one.
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../working-rules/private-findings.md): it goes where that page says, not in an issue, a comment, the pull request or a commit.
 
-First look for each problem, as [Commits, pull requests and issues](../working-rules/records.md) describes: a match often means a comment or a link there instead of a new issue. Write each issue as that page says, naming this issue and pull request as where you found it, and open it with `node scripts/open-issue.ts --label <label> <body-file> '<title>'`. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
+First look for each problem, as [Commits, pull requests and issues](../working-rules/records.md) describes: a match often means a comment or a link there instead of a new issue. Write each issue as that page says, naming this issue and pull request as where you found it, and open it. Leave out what this pull request already fixes. Then add the links that the body lacks with `gh pr edit <pr> --body-file <body-file>`, not `publish.ts`, which would wait for CI again.
 
 ## 10. Report
 
@@ -226,36 +227,47 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 `squash.ts` (step 7) and `publish.ts` (step 8) rebase onto `origin/<base>`. When a commit conflicts with what the base gained, or a fixup with a later commit of the branch, they stop with the rebase in progress and list the files that conflict. Resolve them so that both sides' behavior and rules are kept:
 
 - Resolve each file, `git add` it and run `git rebase --continue`. The rebase may stop again at a later commit; repeat until it finishes.
-- Run the tests of every file the conflict touched and of the files that import them, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
-- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the hook's [other three](../../../docs/CONTRIBUTING.md#tests-and-checks) by hand for what the conflict touched.
+- Run the tests of every file the conflict touched and of the files that import them, as in step 4, and measure the size again when the conflict touched shipped code.
+- Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run by hand what else the project's pre-commit hook checks in the files that the conflict touched.
 - Under "Checked", name the files that conflicted and what each side kept, and update the measurements in the body that the conflict changed. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
 ## Without an issue
 
 The description that you were given takes the place of the issue: weigh it as step 1 says.
 
-- Instead of running `read-record.ts`, look with `node scripts/find-issues.ts '<word>' '<word>'…` for an issue or an open pull request about the same problem. Where there is an open issue, work on that one, by the steps as they stand. One that was closed as not planned makes the work a [question](#questions), unless its reason no longer holds; one that was fixed but is back is named in the body. A pull request counts as one that step 1 listed. For a follow-up, give `read-record.ts` the pull request's number twice.
+- Instead of running `read-record.ts`, look for an issue or an open pull request about the same problem, as [Commits, pull requests and issues](../working-rules/records.md) says. Where there is an open issue, work on that one, by the steps as they stand. One that was closed as not planned makes the work a [question](#questions), unless its reason no longer holds; one that was fixed but is back is named in the body. A pull request counts as one that step 1 listed. For a follow-up, give `read-record.ts` the pull request's number twice.
 - Before there is a branch, use the name that you will give it where a step names a folder by the issue's number.
 - The body of the pull request has no "Closes" or "Part of" line, and "What changed" gives the whole problem, since nothing else does. What is left of it goes in a new issue (step 9).
 - There is no issue to comment on. A [question](#questions) that stops the work goes in the report, and in a follow-up also on the pull request.
 
 ## From a fork
 
-An address with an earlier owner of `oborodice/meep` is no fork ([how to tell](../../../docs/CONTRIBUTING.md#from-a-fork)): then go on with step 1. Otherwise, first settle where the pull request goes. What the person you work for said decides; when they said nothing of it, a remote named `fork` means into `oborodice/meep`. When neither tells, ask them, and until they answer, build nothing, rename no remote, push nothing and open nothing: the base depends on the answer. When you can't ask, end with the report and that question.
+"The project's repository" is the one that the fork was made from. An address with an earlier name or owner of it is no fork: the first command [below](#the-remotes) then answers with the present name, and you go on with step 1. Otherwise, first settle where the pull request goes. What the person you work for said decides; when they said nothing of it, a remote named `fork` means into the project's repository. When neither tells, ask them, and until they answer, build nothing, rename no remote, push nothing and open nothing: the base depends on the answer. When you can't ask, end with the report and that question.
+
+### The remotes
+
+```console
+$ gh api repos/<owner>/<name> --jq '.full_name, .parent.full_name'   # of a remote's address: its present name and, for a fork, what it was made from
+$ gh api 'repos/{owner}/{repo}' --jq .full_name   # the repository that gh takes
+$ gh repo set-default <owner>/<name>   # when it is the wrong one
+```
+
+- Into their own fork: `origin` is the fork, no remote is named `fork`, and `gh` takes the fork.
+- Into the project's repository: `origin` is that repository, `fork` is theirs, and `gh` takes the project's. In a clone of the project's repository, `gh repo fork --remote --remote-name fork` makes the fork and adds it. In a clone of the fork, run `git remote rename origin fork`, `git remote add origin <address of the project's repository>` and `git fetch origin`.
 
 ### Into their own fork
 
-The steps go as they stand, without renaming anything. First see that `origin` is the fork, that no remote is named `fork`, and that `gh` takes the fork, as [CONTRIBUTING.md](../../../docs/CONTRIBUTING.md#from-a-fork) says, or issues, comments and the pull request could go to `oborodice/meep`. When the remotes are others, work in a new clone of the fork instead.
+The steps go as they stand, without renaming anything. First see that the remotes and `gh` are as [above](#the-remotes), or issues, comments and the pull request could go to the project's repository. When the remotes are others, work in a new clone of the fork instead.
 
-- Issues may be switched off in a fork, and `find-issues.ts` then ends with an error. Look for a pull request about the same problem with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | "#\(.number) \(.title)"'`, work [without an issue](#without-an-issue), and name in the report what would go in one. The numbers of issues in these texts, such as #402, are those of `oborodice/meep`: post nothing there.
+- Issues may be switched off in a fork, and looking for one then ends with an error. Look for a pull request about the same problem with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | "#\(.number) \(.title)"'`, work [without an issue](#without-an-issue), and name in the report what would go in one. The numbers of issues in the project's texts are those of the project's repository: post nothing there.
 - Actions may be switched off too. `publish.ts` then ends with an error that the checks weren't seen, though the pull request is open. Unlock the worktree (step 2), and say in the report that CI hasn't run.
 
-### Into `oborodice/meep`
+### Into the project's repository
 
-First see that the remotes are named and that `gh` takes `oborodice/meep`, as [CONTRIBUTING.md](../../../docs/CONTRIBUTING.md#from-a-fork) says, and put right what isn't; then run the check at the start of AGENTS.md's hard rules again, which until then compared with the fork. `origin` is then this repository, as every step expects, and the scripts push your branch to `fork` and open the pull request from there.
+First see that the remotes and `gh` are as [above](#the-remotes), and put right what isn't. `origin` is then the project's repository, as every step expects, and the scripts push your branch to `fork` and open the pull request from there.
 
 - Your own branch is at `fork/<branch>` wherever a step says `origin/<branch>`, you fetch it with `git fetch --prune fork`, and you push it yourself with `git push --force-with-lease fork <branch>`. The base stays `origin/<base>`.
-- A pull request can't build on another one of yours, since GitHub takes the base only from this repository. Plan each to stand alone, and leave what needs an earlier one until that is merged.
+- A pull request can't build on another one of yours, since GitHub takes the base only from the repository that the pull request goes into. Plan each to stand alone, and leave what needs an earlier one until that is merged.
 - GitHub ignores the label of someone without write access. Pass it all the same: the scripts ask for it.
 - CI may wait until the maintainer allows it to run. `publish.ts` then ends with an error that the checks weren't seen, though the pull request is open. Unlock the worktree (step 2), and say in the report that CI hasn't run.
 - You can't rerun CI, nor edit a comment that someone else's agent wrote. Leave the rerun of a flaky test to the maintainer, under "Left", and add a comment of your own.
@@ -263,7 +275,7 @@ First see that the remotes are named and that `gh` takes `oborodice/meep`, as [C
 
 ## Without GraphQL
 
-Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with the public repository that it takes, so for [the fix of a severe flaw](severe-flaw.md), write the fork's `<fork>` in place of `{owner}/{repo}`.
+Some places let `gh` use only GitHub's REST API. The scripts of this skill and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with the public repository that it takes, so for [the fix of a severe flaw](severe-flaw.md), write the fork's `<fork>` in place of `{owner}/{repo}`.
 
 - Read a pull request: `gh api repos/{owner}/{repo}/pulls/<pr> --jq '.title, (if .merged then "merged" else .state end), .head.ref, .body'`
 - Save only its body to a file ([step 5](#5-review)): `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > <file>`
@@ -277,13 +289,11 @@ Some places let `gh` use only GitHub's REST API. The scripts of this skill, `fin
 
 ## Screenshots
 
-Take them of the real app: a temporary browser test next to `src/App.browser.test.ts` that renders `App.svelte` with the same `vi.mock` fakes and the same resets in `beforeEach`. Placing components in a hand-made frame gives the wrong spacing and widths.
+Take them of the real app, with a temporary test or script that opens it. Placing components in a hand-made frame gives the wrong spacing and widths.
 
-- Cover the light and dark themes, and `NARROW` and `WIDE` widths (`src/test/viewport.ts`), in the states the change affects. For a touch device, call `emulateTouchScreen` (`src/test/touch.ts`) before rendering. Name each file by what it shows (`dark-narrow-editing.png`), the same in `before/` and `after/`.
-- Set the theme as `src/App.browser.test.ts` does, after `render(App)`: `localStorage.setItem(THEME_KEY, "dark")`, then dispatch a `storage` event for `THEME_KEY`. Before the render, nothing listens yet and the shot stays light.
-- `page.screenshot({ path })` writes only inside the project, relative to the test file. Write to `../.vitest/screenshots/before/…`, `after/…` or `options/…`, which git ignores.
-- A keyboard focus ring shows only after keyboard use: move focus with `userEvent.tab()`, or press a key before focusing from code, as `src/app.css.browser.test.ts` does.
-- Shoot the whole page; zooming in on a part comes out blank. The image is taller than the viewport, and blank below it.
-- Before each shot, wait for anything that appears late (`await expect.element(…).toBeVisible()`) and for animations (`await animationsDone(document.body)`, from `src/test/wait.ts`).
-- Keep the output folder in a constant in the temporary test (`before` or `after`), and change it between the shots: browser tests can't read `process.env`.
+- Keep them in a folder that git ignores: `before/`, `after/` and `options/<option>/`.
+- Cover the light and dark themes, and narrow and wide widths, in the states the change affects, those on a touch device included. Name each file by what it shows (`dark-narrow-editing.png`), the same in `before/` and `after/`.
+- A keyboard focus ring shows only after keyboard use: move the focus with Tab, or press a key before focusing from code.
+- Shoot the whole page.
+- Before each shot, wait for anything that appears late and for animations.
 - Between the before and after shots, keep the temporary test in your scratchpad folder (step 2), outside the worktree, so checks and commits don't pick it up; copy it back for the after shots. Delete it at the end.
