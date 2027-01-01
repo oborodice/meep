@@ -93,7 +93,7 @@ What has to hold stands in the criteria. What to read and how to try it:
 - **Part 3**: read `worker/trash.ts` and `worker/image-cleanup.ts` too. Try them in a [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses) and on the [built app](trying-out.md#back-to-an-earlier-database).
 - **Part 4**: `limits.ts` reads Cloudflare's pages. Read `shared/send.ts`, `shared/api.ts` and `worker/validate.ts` for what follows a refusal.
   - For K51, make a table of each limit that `limits.ts` prints for the free plan and that Meep can meet, what in Meep counts towards it, and how much the large Meep uses.
-  - For K52, multiply what [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses) counts for each request by how often the app sends it.
+  - For K52, run `server-usage.ts` of [audit-performance](../audit-performance/SKILL.md#the-scripts), which prints what each request and the daily jobs use of D1 and R2, with few memos and with many. Multiply that by how often the app sends each request. Count what it doesn't list with [`usage.ts`](../audit/running-the-app.md#what-a-job-or-a-request-uses).
   - For K62, take the sizes and the number of files that the deploy prints in a rehearsal. The startup time there is made up, since only a real deploy measures it: list it for a person.
 - **Part 5**: read `worker/index.ts` and `worker/validate.ts`, and search for `console.` in `worker/`. Make things fail as in [What is logged](trying-out.md#what-is-logged).
   - For K72, look with `recorded.ts`: a test prints more than is recorded.

@@ -110,4 +110,4 @@ The app's JS and CSS are kept small, but size is cut only where the code stays a
 - **P95**: [audit: the list Code] CSS: no rules of the app's own that no element uses.
 - **P97**: Fonts, icons and other files in `public/`: each is as small as its format allows, and used.
 - **P98**: [audit: App size and Comments] Each kB of growth since the last release has a change behind it whose pull request gave the reason.
-- **P99**: [audit: App size and Comments] Measure again what the numbers in the code about speed rest on (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each still holds, and its comment or the commit that set it names the measurement.
+- **P99**: [audit: App size and Comments] Measure again what the numbers in the code about speed rest on (how many cards at a time, how long to wait before saving, how often to ask, the sizes and quality of images): each still holds, and its comment names the measurement with its result, or the guideline.

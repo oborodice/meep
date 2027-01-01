@@ -6,7 +6,7 @@
 
 ## Names
 
-- **C36** (Meep): A number without a name isn't one that `shared/time.ts` holds already. A limit, a time or a size rests on what [Comments](../../../docs/CODE.md#comments) asks. Where that is a measurement or a guideline, its comment or the commit that set it names it.
+- **C36** (Meep): A number without a name isn't one that `shared/time.ts` holds already. A limit, a time or a size rests on what [Comments](../../../docs/CODE.md#comments) asks, and its comment names that as asked there.
 
 ## Comments
 

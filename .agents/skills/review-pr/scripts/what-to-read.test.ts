@@ -207,20 +207,24 @@ describe("分けるとき", () => {
     expect(code).toBe(0);
     const brief = (name: string) =>
       `Read ${join(import.meta.dirname, "../SKILL.md")} and follow it, from the folder /work, with these arguments: 7 --answers "/work/answers.txt" --part ${name}`;
+    const UNOPENED = expect.stringMatching(/^Leave the file of answers unopened until .* step 3:/);
     const SAME_CHANGE = expect.stringContaining("`git diff fff bbb`");
     expect(printed.split("\n").slice(2)).toEqual([
       expect.stringContaining("Parts of the review: 3."),
       "",
       "=== lists: Tests, Code, Docs and wording",
       brief("lists"),
+      UNOPENED,
       SAME_CHANGE,
       "",
       `=== criteria-1: ${ITEMS_AT_A_TIME} items of the criteria`,
       brief("criteria-1"),
+      UNOPENED,
       SAME_CHANGE,
       "",
       "=== criteria-2: 1 items of the criteria",
       brief("criteria-2"),
+      UNOPENED,
       SAME_CHANGE,
     ]);
   });
@@ -229,7 +233,7 @@ describe("分けるとき", () => {
     const { printed } = run(["--base", "next", ...ANSWERED, "--briefs"]);
     expect(printed).toContain("Parts of the review: 1.");
     expect(printed).toMatch(
-      /with these arguments: --base next --answers "\/work\/answers\.txt" --part all\n.*`git diff fff ddd`/,
+      /with these arguments: --base next --answers "\/work\/answers\.txt" --part all\n.*\n.*`git diff fff ddd`/,
     );
   });
 

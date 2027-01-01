@@ -7,11 +7,15 @@ When a person started the specialist directly, audit the checkout you are in and
 ## Bounds
 
 - Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test, file or change to try something is fine; [take it back](#taking-a-change-back) afterwards.
+- Never run for real what deploys, pushes or writes to GitHub, in a clone or a copy either: `deploy.ts` and `update.ts` (`npm run deploy`, `npm run update`), `publish.ts`, `merge.ts`, `open-issue.ts`, `records.ts post`, `git push`, and `gh` with anything that writes. To see one of the scripts go through its steps, call its `main` with `fakeShell` (`scripts/test/fake-shell.ts`), as its own test does. `rehearse.ts` of [audit-operations](../audit-operations/SKILL.md#the-scripts) tries a deploy or an update without an account.
+- Several scripts of the audits delete the checkout's local data, `.cloudflare/state/`, for good, and say so in their `--help`. In a checkout that someone develops in, read that first, and ask before you run such a script.
 - Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
 - Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.
 - [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply.
 - When access to something is refused, such as another repository's files through `gh api`, don't get it another way unless the skill names one: list the item as unchecked.
-- Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out.
+- Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out. There are two exceptions, each for one pull request and nothing else from the past. `gh api repos/{owner}/{repo}/commits/<commit>/pulls --jq '.[] | .number, .body'` prints the one that a commit came from. In a shallow clone, run `git fetch --unshallow` before you look for the commit. When it came from no pull request, its message is all there is.
+  - For a number whose comment doesn't name what it rests on, as [Comments](../../../docs/CODE.md#comments) asks: the one that set the number. What is missing in the comment is the finding, wherever else it stands; the pull request shows what to propose for it, or that the number is a choice about the product and needs nothing.
+  - For a growth in the app's size (P98): the one that caused it, for its reason.
 
 ### Taking a change back
 
@@ -37,7 +41,7 @@ One of these, produced by you:
 - a measured value, and the limit it passes
 - the number of the item it breaks, with the lines that break it and the harm that follows
 
-For that, you may use the scripts of any viewpoint. Its SKILL.md, in `audit-<viewpoint>/` next to this folder, says how to run them, and the bounds it sets hold while you do. For example, `rehearse.ts` of [audit-operations](../audit-operations/SKILL.md#the-scripts) tries a deploy or an update without an account.
+For that, you may use the scripts of any viewpoint. Its SKILL.md, in `audit-<viewpoint>/` next to this folder, says how to run them, and the bounds it sets hold while you do.
 
 Say also how often the problem occurs and what it does then, so that the maintainer can decide whether a fix is [worth the code](../../../docs/CODE.md#worth-the-code) before anyone starts on it.
 
