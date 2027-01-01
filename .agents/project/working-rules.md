@@ -22,5 +22,5 @@ The exceptions are in [Language](../../docs/CODE.md#language).
 ## Where the files of the skills go
 
 - `<skills>` is `.agents/skills/`, and each skill is linked from `.claude/skills/`.
-- [running-the-app.md](../skills/audit/running-the-app.md) and its scripts hold how to run and drive the app. The script that makes the GIF of README.md by using the app is in `audit/scripts/` too, since `scripts/` can't import the tools for that.
+- How to run and drive the app is in [running-the-app.md](audit/running-the-app.md), beyond the skill's page of that name, and the scripts for it are in `audit/scripts/app/`. The script that makes the GIF of README.md by using the app is there too, since `scripts/` can't import the tools for that.
 - The audits link to `docs/` for what the project decided.

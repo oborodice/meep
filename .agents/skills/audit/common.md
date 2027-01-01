@@ -1,20 +1,22 @@
 # Rules for every specialist
 
+First read `.agents/project/audit.md` in the root of the project, if it exists: it says what holds there beyond this page.
+
 The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](../working-rules/private-findings.md) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses. Where the SKILL.md of a finding's viewpoint says otherwise about what a finding needs, which problems are one finding or how severe it is, that counts, also for the agent that checks the finding and for review-pr.
 
 When a person started the specialist directly, audit the checkout you are in and report to them, in the language that [Language](../working-rules/records.md#language) gives it. Nobody has checked the findings then; say so.
 
-The commands in these skills start at the root of the checkout you work in, and [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>` in them.
+The commands in these skills start at the root of the checkout you work in, and [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>` in them. `docs/` stands for the folder that holds the project's documents, whatever its name.
 
 ## Bounds
 
 - Read [Private findings](../working-rules/private-findings.md) before you begin: it says which findings are private, and where those and the ones in doubt may go.
 - Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test, file or change to try something is fine; [take it back](#taking-a-change-back) afterwards.
-- Never run for real what deploys, pushes or writes to GitHub, in a clone or a copy either: `deploy.ts` and `update.ts` (`npm run deploy`, `npm run update`), `publish.ts`, `merge.ts`, `open-issue.ts`, `records.ts post`, `git push`, and `gh` with anything that writes. To see one of the scripts go through its steps, call its `main` with `fakeShell` (`scripts/test/fake-shell.ts`), as its own test does. `rehearse.ts` of [audit-operations](../audit-operations/SKILL.md#the-scripts) tries a deploy or an update without an account.
-- Several scripts of the audits delete the checkout's local data, `.cloudflare/state/`, for good, and say so in their `--help`. In a checkout that someone develops in, read that first, and ask before you run such a script.
-- Never send anything to a Meep that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
+- Never run for real what deploys, pushes or writes to GitHub, in a clone or a copy either: the project's own commands for that, `publish.ts`, `merge.ts`, `records.ts post`, `git push`, and `gh` with anything that writes. To see one of the scripts go through its steps, call its `main` with a stand-in for the shell, as its own test does.
+- Several scripts of the audits delete the checkout's local data, what the app stored there, for good, and say so in their `--help`. In a checkout that someone develops in, read that first, and ask before you run such a script.
+- Never send anything to a copy of the app that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
 - Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.
-- [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply.
+- Leave files that can hold secrets unread, such as `.env`. The rules in the project's AGENTS.md apply, if it has one.
 - When access to something is refused, such as another repository's files through `gh api`, don't get it another way unless the skill names one: list the item as unchecked.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out. There are two exceptions, each for one pull request and nothing else from the past. `gh api repos/{owner}/{repo}/commits/<commit>/pulls --jq '.[] | .number, .body'` prints the one that a commit came from. In a shallow clone, run `git fetch --unshallow` before you look for the commit. When it came from no pull request, its message is all there is.
   - For a number whose comment doesn't name what it rests on, as C96 in the criteria on [refactoring](../criteria/refactoring.md#names) asks: the one that set the number. What is missing in the comment is the finding, wherever else it stands; the pull request shows what to propose for it, or that the number is a choice about the product and needs nothing.
@@ -25,7 +27,7 @@ The commands in these skills start at the root of the checkout you work in, and 
 - Before you change a file to try something, see with `git status` that it holds no changes of someone else.
 - After each trial, put back the files that it changed with `git restore --staged --worktree <file>…`, which also undoes a `git mv` when you name both paths, and delete those that it added. What you still need, such as your script, stays.
 - What needs a commit, try in [a throwaway copy](../audit-bugs/SKILL.md#scripts-in-a-throwaway-copy), whose commits don't reach the checkout you audit.
-- At the end, `git status` shows nothing of yours. It leaves out what git ignores: delete an `app.config.local.ts` that you made, `.vitest/` and `.cloudflare/` too. In a checkout that someone develops in, leave `.vitest/` and `.cloudflare/state/`, which may hold what they need.
+- At the end, `git status` shows nothing of yours. It leaves out what git ignores: delete what you made there too. In a checkout that someone develops in, leave the app's local data and what the tests wrote, which may hold what they need.
 
 ## Going through the criteria
 
@@ -61,7 +63,7 @@ Say also how often the problem occurs and what it does then, so that the maintai
 
 ## Severity
 
-Judge the harm that you showed, to the one person who uses a Meep or to those who self-host it.
+Judge the harm that you showed, to whoever uses the app or runs a copy of it.
 
 - **High**: data is lost, or read or changed by someone else, or the app can't be used, in normal use or without the owner's help.
 - **Medium**: the same, but only when several unlikely things come together; or something doesn't work and has a way around it.
@@ -87,7 +89,7 @@ Then these, each under a heading of its name (`## Items`):
 
 - **Items**: one line for each, in the order of the criteria: `- **<number>**: <what you looked at and what it showed>`. For one you couldn't check, why. When the scope is what changed or only some of the items, those it doesn't touch may share a line: `- **<number>, <number>**: <why not>`.
 - **Unproven**: what you suspect, and what would settle it.
-- **For a person**: what needs a real phone, a screen reader or a deployed Meep, with the steps.
+- **For a person**: what needs a real phone, a screen reader or a deployed copy of the app, with the steps.
 - **Outside the viewpoint**: one line for each thing you came across, with enough for someone else to check it: `- **<viewpoint>**: <what is wrong, for whom, and how often>. <file:line>. <the evidence>. <the smallest fix>. Severity: <high, medium or low>. Private: <yes, no or in doubt>.`
 - **The skill**: items or steps that were unclear, wrong or didn't run.
 

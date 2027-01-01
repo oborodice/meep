@@ -42,13 +42,13 @@ Most items are settled by reading. When one depends on what really happens, use 
 - **The API, the database and the logs**: a temporary test, `worker/audit-security.integration.test.ts`, written like the ones beside it: `npx vitest run --project worker --reporter=default worker/audit-security.integration.test.ts`. It runs the Worker with a test passphrase and a D1 and R2 of its own. To see what a failure logs, spy on `console` and make the real query fail, such as by renaming a table in the test's own D1. Rename it back, or do this last. For R2, pass the Worker a broken binding, as `worker/index.integration.test.ts` does for D1.
 - **What stays on a device, several tabs, the Service Worker**: a script on the built app, as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) describes.
 - **What installing packages does**: copy `package.json`, `.npmrc` and `package-lock.json` to a throwaway folder inside yours, change them there and run `npm ci --ignore-scripts`. Never change the worktree's own lock file.
-- **One request to the built app**: [the server alone](../audit/running-the-app.md#the-server-alone) and `curl -si`.
+- **One request to the built app**: [the server alone](../../project/audit/running-the-app.md#the-server-alone) and `curl -si`.
 
 ### The scripts
 
 These look up what is the same in every audit. They change nothing in the repository, on GitHub or on Cloudflare, and don't say whether what they print is right: that is yours to judge. When one says that something can't be read, report the item as not checked.
 
-- **Response headers**: [build the app](../audit/running-the-app.md#build-it), then run `node <skills>/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, signed in and not, an image among them, and prints their headers.
+- **Response headers**: [build the app](../../project/audit/running-the-app.md#build-it), then run `node <skills>/audit-security/scripts/response-headers.ts <free port>`. It asks for a file of each type and for answers of the API, signed in and not, an image among them, and prints their headers.
 - **What gets deployed**: `node <skills>/audit-security/scripts/build-contents.ts <your folder>` builds the last commit in a worktree of its own, with made-up secrets. It lists the output, marks the files that hold one of those secrets, and leaves a copy in your folder to read.
 - **What a deploy sends**: [`rehearse.ts`](../audit-operations/SKILL.md#the-scripts) of the operations audit runs the real `cf deploy` against a made-up Cloudflare on this machine, and prints the settings, the bindings and the secrets that arrived. Run its `start next` in an empty folder of yours, write made-up secrets to `<folder>/clone/.dev.vars.production`, then run its `deploy`.
 - **Secret files in the history**: `node <skills>/audit-security/scripts/secret-file-names.ts` looks through the names of all files in the history of `origin`'s branches and the tags.

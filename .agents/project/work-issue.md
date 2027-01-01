@@ -10,7 +10,7 @@ What holds here beyond the [work-issue](../skills/work-issue/SKILL.md) skill, by
 
 - Where the first check of AGENTS.md lists a script that step 1 or 2 runs, run the old copy all the same, and go by its `--help` where that differs from the skill's page. The worktree of step 2 has the present scripts, in a follow-up or on an earlier run's branch once `squash.ts` has run there.
 - The early work left little to look back at, because it was done before the project used pull requests and issues.
-- [running-the-app.md](../skills/audit/running-the-app.md) says how to run and drive the app, also in the worktree of a check.
+- [Running the app](audit/running-the-app.md) says how to run and drive the app, also in the worktree of a check.
 - A check for #402 ([step 9](#9-issues)) doesn't count as left of the issue.
 
 ## 2. Set up a worktree

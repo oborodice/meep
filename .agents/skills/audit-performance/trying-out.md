@@ -200,7 +200,7 @@ d1.close();
 ```
 
 - `SEARCH … USING INDEX` reads only what matches. `SCAN` reads every row, and `USE TEMP B-TREE` sorts them in memory.
-- Take the SQL from Drizzle, not from your head: `query.toSQL()`, printed in the [temporary test](../audit/running-the-app.md#what-a-job-or-a-request-uses). A condition written a little differently may not match a partial index.
+- Take the SQL from Drizzle, not from your head: `query.toSQL()`, printed in the [temporary test](../../project/audit/running-the-app.md#what-a-job-or-a-request-uses). A condition written a little differently may not match a partial index.
 - Leave `ANALYZE` out: D1 has statistics only when the app makes them.
 
 ## What no screen uses

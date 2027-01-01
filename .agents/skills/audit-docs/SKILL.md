@@ -90,7 +90,7 @@ $ git clone -q "file://$PWD" <your folder>/fresh
 - Without `mise` on the machine, go on with the Node.js there when it is the version that `mise.toml` names, and name the steps with `mise` under "For a person". With another version, a step that fails shows nothing about the text.
 - Never run `npx cf` without `--local`, nor what [Bounds](../audit/common.md#bounds) keeps from running for real. Compare those commands with the script's code and with `--help` (`npx cf d1 query --help`).
 - SQL from a document runs in a temporary test, `worker/audit-docs.integration.test.ts`, written like the ones beside it: `await env.DB.prepare("<query>").all()` after `signIn()` from `worker/test/api.ts`, with `npx vitest run --project worker --reporter=default worker/audit-docs.integration.test.ts`.
-- For the examples in the audit skills, [build the app](../audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
+- For the examples in the audit skills, [build the app](../../project/audit/running-the-app.md#build-it) in the worktree first, and give each script a free port.
 
 ### Under each heading
 

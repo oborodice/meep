@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readSource } from "./audit/scripts/code/code-files.ts";
@@ -53,9 +53,9 @@ it.each(skills.filter((skill) => skill.startsWith("audit")))(
 const specialists = skills.filter((skill) => skill.startsWith("audit-"));
 
 it("監査の入口(audit)は、ある専門家を全部挙げている", () => {
-  const listed = [...read("audit").matchAll(/^  - `([^`]+)`: /gm)].map(
-    ([, name]) => `audit-${name}`,
-  );
+  // ここだけの観点は、プロジェクトのファイルが挙げる
+  const pages = read("audit") + readFileSync(new URL(".agents/project/audit.md", root), "utf8");
+  const listed = [...pages.matchAll(/^  - `([^`]+)`: /gm)].map(([, name]) => `audit-${name}`);
   expect(listed.toSorted()).toEqual(specialists.toSorted());
 });
 
@@ -103,8 +103,8 @@ it("基準は、スキルのすぐ下と stack/、.agents/project/criteria/ の�
 
 // Meep の名前や、ここに残るものへのリンクがあると、スキルを入れたほかのプロジェクトで、意味が通らないか、リンクが切れる
 function boundToMeep(page: URL): string[] {
-  // 監査のうち、Meep の同期を見るもの、Meep の画面を動かすもの、その画面の一覧は、ここに残る
-  const stays = /meep|audit-sync|running-the-app|states\.md/i;
+  // 監査のうち、Meep の同期を見るものと、Meep の画面の一覧は、ここに残る
+  const stays = /meep|audit-sync|states\.md/i;
   const text = readFileSync(page, "utf8");
   const outside = [...text.matchAll(/\]\((?!#|\w+:)([^)]+)\)/g)]
     .map(([, target]) => target)
@@ -124,6 +124,7 @@ it("スキルにある基準は、Meep の名前も、ここに残るものへ�
 
 // 文から Meep のものを外し終えたスキル
 describe.each([
+  "audit",
   "merge-pr",
   "review-pr",
   "smoke-test",
@@ -146,8 +147,9 @@ describe.each([
     const folders = files.map((path) => dirname(path)).filter((path) => path.includes("/"));
     const names = files.map((path) => basename(path));
     const here = new Set([...files, ...names, ...folders, ...commands]);
-    // git が持たないもの(.dev.vars、.vitest/)は、上では拾えない
-    const other = /^(?:#\d+|(?:docs|src)\/.+|\.(?:dev\.vars|vitest\b).*)$/;
+    // git が持たないもの(.dev.vars、.vitest/、.cloudflare/、app.config.local.ts)は、上では拾えない
+    const other =
+      /^(?:#\d+|(?:docs|src)\/.+|(?:\.(?:dev\.vars|vitest\b|cloudflare\b)|app\.config\.local\b).*)$/;
     const wrong = pages.flatMap((path) => {
       const page = new URL(path, folder);
       const words = readFileSync(page, "utf8").match(/[\w./#<>-]*[\w>]/g) ?? [];
@@ -162,28 +164,35 @@ describe.each([
 });
 
 // 名前がスキルと違うか、スキルの初めの文が読ませていないと、読まれないまま残る
-it("ここだけの決まりのファイルは、同じ名前のスキルが、初めに読ませている", () => {
-  const files = readdirSync(new URL(".agents/project/", root)).filter((n) => n.endsWith(".md"));
-  expect(files).toContain("work-issue.md");
+it("ここだけの決まりのファイルは、同じ名前のスキルかそのページが、初めに読ませている", () => {
+  // 基準は、スクリプトがつないで出す
+  const files = markdownIn(new URL(".agents/project/", root)).filter(
+    (path) => !path.startsWith("criteria/"),
+  );
+  expect(files).toEqual(expect.arrayContaining(["work-issue.md", "audit/running-the-app.md"]));
   const unread = files.filter((file) => {
-    const skill = file.replace(".md", "");
+    const page = file.includes("/") ? file : file.replace(".md", "/SKILL.md");
+    const url = new URL(`.agents/skills/${page}`, root);
     // 題と、その下の初めの段落
-    const start = skills.includes(skill) ? read(skill).split(/^# /m)[1]?.split("\n\n")[1] : "";
+    const start = existsSync(url)
+      ? readFileSync(url, "utf8").split(/^# /m)[1]?.split("\n\n")[1]
+      : "";
     return !start?.includes(`\`.agents/project/${file}\``);
   });
   expect(unread).toEqual([]);
 });
 
 // ほかのスキルや AGENTS.md は、SKILL.md を通らずに、これらのページへ直にリンクする
-it("working-rules のどのページも、初めに、ここだけの決まりのファイルを読ませている", () => {
-  const folder = new URL(".agents/skills/working-rules/", root);
-  // 形(templates/)は、書き写すもので、読む決まりではない
-  const pages = markdownIn(folder).filter((path) => !path.startsWith("templates/"));
+it("working-rules のどのページも、監査の共通の決まりも、初めに、ここだけの決まりのファイルを読ませている", () => {
+  // 形(working-rules/templates/)は、書き写すもので、読む決まりではない
+  const pages = markdownIn(new URL(".agents/skills/", root)).filter((path) =>
+    /^(?:working-rules\/[^/]+|audit\/common)\.md$/.test(path),
+  );
   const silent = pages.filter((path) => {
-    const [start] = readFileSync(new URL(path, folder), "utf8").split(/^## /m);
-    return !start?.includes("`.agents/project/working-rules.md`");
+    const [start] = readFileSync(new URL(`.agents/skills/${path}`, root), "utf8").split(/^## /m);
+    return !start?.includes(`\`.agents/project/${dirname(path)}.md\``);
   });
-  expect(pages).toContain("records.md");
+  expect(pages).toEqual(expect.arrayContaining(["working-rules/records.md", "audit/common.md"]));
   expect(silent).toEqual([]);
 });
 

@@ -4,7 +4,7 @@
 
 ## What is logged
 
-In a temporary test as under [What a job or a request uses](../audit/running-the-app.md#what-a-job-or-a-request-uses), put something broken in place of a binding, and read what the test prints:
+In a temporary test as under [What a job or a request uses](../../project/audit/running-the-app.md#what-a-job-or-a-request-uses), put something broken in place of a binding, and read what the test prints:
 
 ```ts
 const broken = {
@@ -25,7 +25,7 @@ await worker.scheduled(createScheduledController(), broken).catch((error: unknow
 - To fail only one step, pass on every other call to the real binding, as [`usage.ts`](../audit/scripts/usage.ts) does.
 - For a limit, throw the message that Cloudflare documents for it.
 
-The terminal shows more than Cloudflare records, such as the `cause` of an error. [`recorded.ts`](scripts/recorded.ts) runs the built Worker on the local data and returns what Cloudflare hands to a [tail Worker](https://developers.cloudflare.com/workers/observability/logs/tail-workers/): how each run ended, what was printed and what was thrown. [Build the app](../audit/running-the-app.md#build-it) first, stop its server, and use it in a script in the worktree's root:
+The terminal shows more than Cloudflare records, such as the `cause` of an error. [`recorded.ts`](scripts/recorded.ts) runs the built Worker on the local data and returns what Cloudflare hands to a [tail Worker](https://developers.cloudflare.com/workers/observability/logs/tail-workers/): how each run ended, what was printed and what was thrown. [Build the app](../../project/audit/running-the-app.md#build-it) first, stop its server, and use it in a script in the worktree's root:
 
 ```ts
 import { startRecorded } from "./.agents/skills/audit-operations/scripts/recorded.ts";
@@ -45,7 +45,7 @@ How the dashboard shows a record isn't seen here: list that for a person.
 
 ## Back to an earlier database
 
-[`local-d1.ts`](../audit/scripts/app/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`daily-jobs.ts`](../audit/scripts/app/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../audit/running-the-app.md#build-it) first, then write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says:
+[`local-d1.ts`](../audit/scripts/app/local-d1.ts) copies the local D1 and puts the copy back, as Time Travel does with the real one: R2 and the devices stay as they are. [`daily-jobs.ts`](../audit/scripts/app/daily-jobs.ts) runs the daily jobs of a running server, for any day. [Build the app](../../project/audit/running-the-app.md#build-it) first, then write a script as [Drive it with a script](../audit/running-the-app.md#drive-it-with-a-script) says:
 
 ```ts
 import * as app from "./.agents/skills/audit/scripts/app/app.ts";
@@ -87,7 +87,7 @@ await server.stop();
 - Stop the server before `openD1`, `saveD1` and `restoreD1`, and close what `openD1` returns before you start it again.
 - `openD1` runs any SQL, which also makes a job or a request fail on the built app: rename a table, then name it back.
 - After `restoreD1`, keep writing to the server until its `seq` passes the one the devices had: only then does the later harm show (K92), that a device gets new changes again but never those before them.
-- For a new database, [make only the local D1 anew](../audit/running-the-app.md#build-it) while the script waits: the bucket keeps its images, as the real one does.
+- For a new database, [make only the local D1 anew](../../project/audit/running-the-app.md#build-it) while the script waits: the bucket keeps its images, as the real one does.
 - The day given to `runDailyJobs` moves only the jobs' own clock. An image goes only in a run at least 7 days after the one that first found it without a memo, so run the jobs twice.
 - What answers in place of the server when a limit is reached: `answerWith` in the shared [`failures.ts`](../audit/running-the-app.md#drive-it-with-a-script).
 
