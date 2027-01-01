@@ -72,6 +72,7 @@ console.log("server", d1.prepare("SELECT body, seq FROM memos").all());
 d1.close();
 server = await app.startServer(PORT);
 await tab.reload();
+await tab.locator(app.CARD).first().waitFor(); // until then, nothing is shown
 console.log("device", await app.shown(tab));
 await runDailyJobs(server.url, Date.now() + 40 * DAY_MS);
 
