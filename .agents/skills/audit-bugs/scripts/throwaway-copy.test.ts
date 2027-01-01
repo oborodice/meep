@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-it("今のコミットを main に持つ origin と、その写しを作り、写しの場所を出す", () => {
+it("今のコミットを main に持つ origin と、外に出ないその写しと、gh の代わりを作り、写しの場所を出す", () => {
   const shell = fakeShell([], TOP);
   expect(main(["/tmp/try"], shell)).toBe(0);
   expect(shell.ran).toEqual([
@@ -20,6 +20,10 @@ it("今のコミットを main に持つ origin と、その写しを作り、�
     "git --git-dir /tmp/try/origin.git branch -f main HEAD",
     "git clone -q -b main /tmp/try/origin.git /tmp/try/repo",
     "ln -s /repo/node_modules /tmp/try/repo/node_modules",
+    "git -C /tmp/try/repo config protocol.allow never",
+    "git -C /tmp/try/repo config protocol.file.allow always",
+    "mkdir /tmp/try/bin",
+    "ln -s /tmp/try/repo/.agents/skills/smoke-test/scripts/stand-in-for-gh.ts /tmp/try/bin/gh",
   ]);
   expect(console.log).toHaveBeenCalledWith("/tmp/try/repo");
 });

@@ -8,7 +8,7 @@ const SHOWN_LINES = 60;
 // checks を見直す間
 export const CHECKS_PAUSE_MS = 10_000;
 // main に入る PR で必須の checks(ci.yml の job)。GitHub の設定で増やしたら、ここにも足す(ここにないものは待たずに、通ったとする)
-const REQUIRED = ["static", "test"];
+export const REQUIRED = ["static", "test"];
 // push の直後は、CI がまだ checks を出していない。続けてこれだけ見直しても出なければ、CI が動いていない
 export const CHECKS_START_TRIES = 30;
 // checks は、main に入るときに GitHub が必須の checks を見るのと同じところ(check runs)から読む
