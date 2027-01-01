@@ -12,7 +12,10 @@ import { LABELS } from "./working-rules/scripts/labels.ts";
 import { readSettings, SETTING_NAMES } from "./working-rules/scripts/settings.ts";
 import { worktreePath } from "./working-rules/scripts/worktree.ts";
 import { worktreesIn } from "../../scripts/worktree.ts";
+import type { App } from "./audit-performance/scripts/app-file.ts";
 import type { Tour } from "./audit-usability/scripts/tour.ts";
+import * as measured from "../project/audit-performance/app.ts";
+import type { Data } from "../project/audit-performance/scripts/large-data.ts";
 import * as tour from "../project/audit-usability/tour.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -138,6 +141,7 @@ describe.each([
   "audit-architecture",
   "audit-bugs",
   "audit-docs",
+  "audit-performance",
   "audit-operations",
   "audit-performance",
   "audit-refactoring",
@@ -188,6 +192,7 @@ const FREED_SCRIPTS = [
   "audit-architecture",
   "audit-bugs",
   "audit-docs",
+  "audit-performance",
   "audit-refactoring",
   "audit-security",
   "audit-tests",
@@ -330,6 +335,9 @@ it("working-rules は、プロジェクトが決められる値を、どれも�
 // プロジェクトのファイルは、スキルの型を読み込めないため、形が合うことは、ここの型の確かめが見る
 it("監査に渡すプロジェクトのファイルは、スキルが求める形をしている", () => {
   const handed: Tour<(typeof tour.states)[number]> = tour;
+  const app: App<Data> = measured;
+  expect(app.few).toBeLessThan(app.many);
+  expect(existsSync(new URL(app.usageTest.counts, root))).toBe(true);
   expect(handed.states.map(({ name }) => name)).toEqual(
     expect.arrayContaining(["sign-in", "memos"]),
   );
