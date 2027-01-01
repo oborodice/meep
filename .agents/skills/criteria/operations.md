@@ -42,7 +42,7 @@ Each item names what is right. The numbers are these criteria's own. The owner i
 - **K45**: Days without a run (the plan's limit reached, the platform failing, a broken release): the next run catches up. Nothing waits for a run on one particular day.
 - **K46**: A run that has nothing to do, comes late or twice, or goes on while an owner restores an entry or deploys deletes nothing that is still wanted.
 - **K47**: Everything that expires or is replaced is removed by some job or request. List what each table and the file storage gain in normal use, and what takes it away again.
-- **K48**: What the owner was promised about time holds with the daily rhythm: the days that the app names for the trash, against the day on which an entry really goes.
+- **K48**: What the owner was promised about time holds with the daily rhythm: the days that the app names for the trash, against the day on which an entry really goes. Going at the first run after them keeps the promise (B18 of `bugs`).
 - **K49**: When the jobs have failed for weeks, the owner can find out before a limit is reached: say where it shows, and whether the documentation leads there.
 
 ## Part 4: the plan's limits
