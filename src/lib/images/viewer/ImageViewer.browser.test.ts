@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
-import { tick } from "svelte";
 import { MAX_IMAGES } from "#shared/image";
 import { loadImage } from "../load";
 import { saveImage } from "./save-image";
@@ -11,12 +10,14 @@ import type { ViewerItem } from "./viewer.svelte";
 import { markHistory } from "../../../test/history";
 import { webp } from "../../../test/images";
 import {
+  chromium,
   FAST_ANIMATIONS,
   holdAnimations,
   emulateMedia,
   normalSpeedAnimations,
   setAnimationSpeed,
 } from "../../../test/chromium";
+import { inWindow } from "../../../test/point";
 import { contrastWithBackground } from "../../../test/color";
 import { animationsDone, quietPeriod } from "../../../test/wait";
 import { allowFocusLoss } from "../../../test/focus-guard";
@@ -814,12 +815,42 @@ describe("絵の外を押す", () => {
     const finger = { isPrimary: true, button: 0, pointerId: 1 };
     area.dispatchEvent(new PointerEvent("pointerdown", { ...at(100), ...finger }));
     area.dispatchEvent(new PointerEvent("pointermove", { ...at(200), ...finger }));
-    await tick();
     area.dispatchEvent(new PointerEvent("pointermove", { ...at(100), ...finger }));
     area.dispatchEvent(new PointerEvent("pointerup", { ...at(100), ...finger }));
     area.dispatchEvent(new MouseEvent("click", at(100)));
     await quietPeriod();
     expect(onclose).not.toHaveBeenCalled();
+  });
+
+  // 本物のマウスの知らせを、ボタンのない左下の余白から up(px)だけ上に送る
+  function mouse(type: "mousePressed" | "mouseMoved" | "mouseReleased", up: number) {
+    const { left, bottom } = imageArea().getBoundingClientRect();
+    const at = inWindow({ x: left + 5, y: bottom - 5 - up });
+    return chromium().send("Input.dispatchMouseEvent", {
+      type,
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+      ...at,
+    });
+  }
+
+  it("上へ動かしてから、始めの所へ戻して離したときも、閉じない(払いとみなさない動きでも、押しただけではないため)", async () => {
+    await shown();
+    await mouse("mousePressed", 0);
+    await mouse("mouseMoved", SLOP_PX);
+    await mouse("mouseMoved", 0);
+    await mouse("mouseReleased", 0);
+    await quietPeriod();
+    expect(onclose).not.toHaveBeenCalled();
+  });
+
+  it("押している間に少しずれただけなら、閉じる(手が小さく動いても、押したとみなす)", async () => {
+    await shown();
+    await mouse("mousePressed", 0);
+    await mouse("mouseMoved", SLOP_PX - 1);
+    await mouse("mouseReleased", SLOP_PX - 1);
+    await expectClosed();
   });
 
   it("押してから動かして離したときは、閉じない(払った後の指で閉じないように)", async () => {
