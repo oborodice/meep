@@ -3,7 +3,7 @@
 What differs from [the skill](SKILL.md) for the agent that fixes a severe security flaw. First read [Fixing a severe security flaw](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw): it says what stays out of public places until when, and the steps with a number are its steps, not the skill's.
 
 - The text of the draft takes the place of the issue.
-- Until step 4, other problems that the agent finds go in its report instead of issues.
+- The skill's step 9 holds for other problems too, but their issues don't name this work or how they were found, and one whose issue would still point to the flaw or to this work, such as a bug in the same function, counts as in doubt.
 - `setup-worktree.ts` makes the branch with `--private` added. `publish.ts`, which pushes here, then stops until it is run with `--make-public`: in step 4, on every run. For the fork, the agent runs `squash.ts` once more, which moves the branch onto the present `main`, then the commands of step 3, pushes and opens the pull request with the commands below, and unlocks the worktree.
 - If GitHub refuses to open the pull request with `-R <fork>`, the maintainer opens it on the advisory's page.
 - What a review finds about the flaw itself is fixed on the branch, also when it is private.
