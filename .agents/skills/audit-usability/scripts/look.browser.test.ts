@@ -164,6 +164,7 @@ it("上下に送って見られる囲みの中は、切れているとみなさ�
 it("欄に入り切らない案内・選んだもの・本文を返す", async () => {
   await show(`<input aria-label="狭い欄" placeholder="とても長い案内の文字" style="width: 50px">
     <input aria-label="広い欄" placeholder="案内" style="width: 200px">
+    <input type="checkbox" aria-label="印の欄"><input type="radio" aria-label="選ぶ印">
     <select aria-label="選ぶ欄" style="width: 40px; appearance: none"><option value="a">とても長い項目</option></select>
     <textarea aria-label="本文" style="height: 20px; line-height: 20px">1\n2</textarea>`);
   expect(await cutText(tab)).toEqual([
