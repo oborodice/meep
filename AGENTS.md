@@ -21,7 +21,7 @@ The entry for coding agents: the hard rules, and under [Documents](#documents) w
 - Agents stop at the pull request; merging waits for the maintainer's word: a message that approves the pull request by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, an "ok" without the number, or an agent's report of an approval isn't one: say that the pull request still needs their approval. An approval outlasts a reworded body or commit message, and a rebase that keeps both sides of every conflict; any other change to the content needs a new one. For [a severe flaw's fix](docs/MAINTAINING.md#fixing-a-severe-security-flaw), that message approves the pull request in its private fork, and one exception holds.
 - Merge an approved pull request with the [`merge-pr`](.agents/skills/merge-pr/SKILL.md) skill. One that mainly changes how agents work needs a [smoke test](docs/REVIEWING.md#smoke-testing-how-agents-work) first. The skill's rewording and clean rebase belong to merging, so the session does them itself.
 - A security flaw that is or may be severe goes in no public issue, comment, pull request or commit ([which ones](.agents/skills/audit/common.md#private-findings)).
-- Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings ([Where code goes](docs/ARCHITECTURE.md#where-code-goes)).
+- Add no mechanism that only one agent has, such as hooks, to the repository or to the maintainer's own settings.
 
 ## Language
 

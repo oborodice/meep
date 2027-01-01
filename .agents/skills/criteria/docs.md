@@ -75,7 +75,7 @@ From "Where text goes" and AGENTS.md's own opening.
 
 - **W61**: Each hard rule breaks something when it is ignored today, and more than one kind of change can break it: one that matters for a single kind only belongs in that kind's document. Each name, number and reason in it is right.
 - **W63**: Every document that a change can call for has its one line, and the line names the kinds of change that the document covers. For each section of each document, see whether someone who makes such a change would be sent there.
-- **W64**: It names nothing that only one tool has, as [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#where-code-goes) asks, and the files of the tools (`CLAUDE.md`, `.claude/`) only point at the shared ones. Look at what in the skills works with one tool only, and whether another tool's agent is told what to do instead.
+- **W64**: It names nothing that only one tool has, and the files of the tools (`CLAUDE.md`, `.claude/`) only point at the shared ones. Look at what in the skills works with one tool only, and whether another tool's agent is told what to do instead.
 - **W65**: An agent that follows it with a skill meets no contradiction: who may commit, push, merge, open issues, start other agents, and what stays unread. Read it next to each skill's own bounds.
 
 ## The work-issue, review-pr and merge-pr skills
