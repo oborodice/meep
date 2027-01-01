@@ -48,6 +48,8 @@ let syncListener: (event: SyncNotice) => void;
 let messageListener: (event: Pick<ExtendableMessageEvent, "data" | "waitUntil">) => void;
 // 動き出した(activate の知らせが来た)ときの処理
 let activateListener: (event: Pick<ExtendableEvent, "waitUntil">) => void;
+// 処理を登録した知らせの種類。上の3つのほかに増えても、気付けるように
+const listenedTypes: string[] = [];
 // 取ってきた返事を、キャッシュするか決める処理(Workbox に渡したもの)
 type CacheWillUpdate = NonNullable<Parameters<typeof addPlugins>[0][number]["cacheWillUpdate"]>;
 let cacheWillUpdate: CacheWillUpdate;
@@ -68,6 +70,7 @@ beforeAll(async () => {
     // 写しを渡す(受け取った側が一覧から消しても、FILES と比べて気付けるように)
     __WB_MANIFEST: [...FILES],
     addEventListener: (type: string, listener: never) => {
+      listenedTypes.push(type);
       if (type === "sync") syncListener = listener;
       if (type === "message") messageListener = listener;
       if (type === "activate") activateListener = listener;
@@ -95,6 +98,10 @@ beforeEach(() => {
 
 it("読み込んだら、端末の保存を、譲った後も開き直すようにする", () => {
   expect(reopenRequests).toBe(1);
+});
+
+it("受け取る知らせは、sync・message・activate だけ(install を受け取って交代すると、新しい版が、古い版の画面が閉じるのを待たなくなるため)", () => {
+  expect(listenedTypes.toSorted()).toEqual(["activate", "message", "sync"]);
 });
 
 it("この版のファイルを、全てキャッシュする(オフラインでも開けるように)", () => {
