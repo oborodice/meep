@@ -20,6 +20,7 @@ An approval outlasts a reworded title, body or commit message, and a rebase that
      - `gh pr view <pr> --json closingIssuesReferences` also lists an issue that was linked by hand. Where GraphQL is refused, tell the maintainer that this wasn't checked: the pull request's page shows it under "Development".
    - **Nothing is missing that has to come before a merge**: what the project's own rules ask for, and for a change that needs a [smoke test](../smoke-test/SKILL.md), its result in a comment. Have what is missing done first, and tell the maintainer. The approval holds as long as the content does.
    - **You know of no harm in it that the maintainer may have missed.** Otherwise tell them, and wait for their answer.
+
 2. Find the approved commit: the head that the maintainer saw, as you or the review named it when asking for the approval. Take the present head only when it is that commit, or when only what an approval outlasts has changed since, such as a conflict that was resolved with both sides kept. A rebase without a conflict needs no such look: pass the approved commit, and the script recognizes it.
 
    When you don't know the commit, ask the maintainer. When anything else changed, show them what, and ask for a new approval.
@@ -39,4 +40,5 @@ An approval outlasts a reworded title, body or commit message, and a rebase that
    - The head isn't the approved content: go back to step 2.
    - A conflict, content that the rebase changes, or failed CI of the pull request: have it fixed, as a follow-up by [`work-issue`](../work-issue/SKILL.md). Then go back to step 2 with the new head: what it changed may need a new approval.
    - Anything else: settle the reason and run the same command again. It goes on where it stopped.
+
 5. Tell the maintainer the result, and what can start now that waited for the merge. Each pull request that the script names as in conflict or stacked on this one needs a follow-up by `work-issue` that rebases it. One that "couldn't be compared" may have no conflict: settle the reason, such as a shallow clone (`git fetch --unshallow`), and compare it again with `node <skills>/merge-pr/scripts/pr-conflicts.ts`.

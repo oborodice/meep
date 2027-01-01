@@ -1,0 +1,36 @@
+# 文書(Markdown)の決まりを確かめる rumdl の設定。整形は Oxfmt がするため、確かめにだけ使う(rumdl fmt や --fix は使わない)。
+# 決まりは既定のまま使い、ここにはそれと違うものだけを、理由と一緒に書く
+[global]
+# 全部を調べても1秒かからないため、リポジトリにフォルダ(.rumdl_cache)を作らせない
+cache = false
+# 箇条書きが2つ続くと、Oxfmt が2つ目の印を * に変え、印を1つにそろえるこの決まりとぶつかる
+disable = ["MD004"]
+
+# 段落を1行で書くため、行の長さは、長すぎる段落を見つけるために使う。
+# CI を落とす確かめなので、理想に届かないだけのものは通し、指針を超えたものだけを止める。750文字は、こう決めた:
+# 1. GOV.UK の指針は、段落を5文までとし、25語を超える文は分けるよう求める。5 × 25 = 125語
+#    https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/
+# 2. 英語の1語は平均4.79文字(Google Books の本で数えたもの)で、空白を足すと5.79文字。125 × 5.79 ≒ 724文字
+#    https://norvig.com/mayzner.html
+# 3. ピリオドとコンマを足すと、約740文字(コンマの数は見積もり)。これを750に切り上げた。
+#    .agents/ の外の文書で測った1語の長さ(句読点と空白を入れて5.95文字)でも、125語は744文字で、ほぼ同じになる。
+#    リンク先のアドレスは、rumdl が長さに数えないため、除いて測った
+# GOV.UK にしたのは、文と段落の両方に数があり、文字数を計算できるため。ほかの指針は:
+# - Google(5〜6文)は、読んだページに、1文の語数がない
+#   https://developers.google.com/style/paragraph-structure
+# - Microsoft(3〜7行)は、画面の幅で長さが変わる
+#   https://learn.microsoft.com/en-us/style-guide/scannable-content/
+# - 米国政府(150語を勧める。約900文字)は、計算できるが、GOV.UK より緩い。750文字に収まれば、ほぼ必ずこれも守れる
+#   https://digital.gov/guides/plain-language/writing/clear-short
+[MD013]
+line-length = 750
+code-blocks = false
+
+[per-file-ignores]
+# ロゴ・題・GIF を、中央にそろえるために HTML で書く
+"README.md" = ["MD033", "MD041"]
+# AGENTS.md を読み込む1行だけ
+"CLAUDE.md" = ["MD041"]
+# 書く人がそのまま使うひな形。PR や issue の題は、本文の外にある
+".github/pull_request_template.md" = ["MD041"]
+".agents/skills/*/templates/*.md" = ["MD041"]

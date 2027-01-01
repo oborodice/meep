@@ -22,17 +22,22 @@ Meep is mainly used and tested on Chromium browsers, on Android and desktop. Saf
 
 ## Deploy
 
-You deploy from your own machine with the [`cf`](https://www.npmjs.com/package/cf) CLI, which `npm ci` installs.
+You deploy from your own machine with the [`cf`](https://www.npmjs.com/package/cf) CLI, which `npm ci` installs. These commands take the latest release. `npx cf auth login` opens the browser: sign in there and allow access.
 
-```console
-$ git clone https://github.com/oborodice/meep.git
-$ cd meep
-$ git checkout v0.2.0                              # the latest release
-$ mise install
-$ npm ci
-$ npx cf auth login                                # opens the browser; sign in and allow access
-$ cp .dev.vars.example .dev.vars.production        # then set PASSPHRASE and API_TOKEN in it
-$ npm run deploy
+```sh
+git clone https://github.com/oborodice/meep.git
+cd meep
+git checkout v0.2.0
+mise install
+npm ci
+npx cf auth login
+cp .dev.vars.example .dev.vars.production
+```
+
+Set `PASSPHRASE` and `API_TOKEN` in `.dev.vars.production`: the example holds values that everyone knows. Then deploy:
+
+```sh
+npm run deploy
 ```
 
 - Deploy a [release](https://github.com/oborodice/meep/releases), not `main`. `main` has the latest changes, which may not be ready yet. Git says you are in "detached HEAD" state after checking out a release; that is expected.
@@ -90,8 +95,8 @@ Create `.dev.vars.production` by copying [`.dev.vars.example`](../.dev.vars.exam
 
 Other tools can list memos and move them to the trash through `/api/v1` on your app's URL. Send [`API_TOKEN`](#secrets-devvarsproduction) in the `Authorization` header with every request:
 
-```console
-$ curl -H "Authorization: Bearer <API_TOKEN>" https://meep.<your-subdomain>.workers.dev/api/v1/memos
+```sh
+curl -H "Authorization: Bearer <API_TOKEN>" https://meep.<your-subdomain>.workers.dev/api/v1/memos
 ```
 
 See the [API reference](https://oborodice.github.io/meep/) for every endpoint. It is generated from [`openapi.yml`](../openapi.yml) (OpenAPI 3.1).
@@ -104,8 +109,8 @@ To hear of new releases, [watch the repository](https://docs.github.com/en/subsc
 
 To update to a newer [release](https://github.com/oborodice/meep/releases), first read its release notes: before 1.0, a release may need more than this command. Then run it in your clone:
 
-```console
-$ npm run update -- <tag>                          # the tag of the release to update to
+```sh
+npm run update -- <tag>                          # the tag of the release to update to
 ```
 
 It checks out the release, installs the Node.js version and the packages it needs, and runs its `npm run deploy`. If your clone has local changes, it stops before changing anything; the two files in [Configuration](#configuration) don't count. When a step fails, it says which release is checked out, whether anything was deployed and what to do next.
@@ -114,16 +119,16 @@ If there are new migrations, the deploy applies them first (answer Yes when it a
 
 Each deploy is tagged with its release. To see which one is running, find the newest `created_on` in this list, and `workers/tag` beside it:
 
-```console
-$ npx cf workers versions list --worker meep       # use your resourceName if you changed it
+```sh
+npx cf workers versions list --worker meep       # use your resourceName if you changed it
 ```
 
 ### Logs
 
 To watch requests and errors as they happen:
 
-```console
-$ npx cf observability tail --worker meep          # use your resourceName if you changed it
+```sh
+npx cf observability tail --worker meep          # use your resourceName if you changed it
 ```
 
 To look back, open the Worker in the Cloudflare dashboard. [**Observability**](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#view-logs-from-the-dashboard) keeps the requests and errors of the last few days. [**Settings > Trigger Events > View events**](https://developers.cloudflare.com/workers/configuration/cron-triggers/#view-past-events) lists the last runs of the daily job, which deletes the memos whose time in the trash is over, and images once no memo has had them for 7 days. When a run failed, Observability has the reason, at the time of the run.
@@ -139,17 +144,17 @@ To change `PASSPHRASE` or `API_TOKEN`, or to replace a forgotten one, edit [`.de
 
 A device stays signed in until it goes unused for 90 days; changing the passphrase doesn't end it. To lock a device out, delete its row in the `devices` table. First, find the database ID and list the devices:
 
-```console
-$ npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
-$ npx cf d1 query <database-id> --sql "SELECT id, user_agent, datetime(created_at / 1000, 'unixepoch') AS signed_in, datetime(last_used_at / 1000, 'unixepoch') AS last_used FROM devices ORDER BY last_used_at DESC"
+```sh
+npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
+npx cf d1 query <database-id> --sql "SELECT id, user_agent, datetime(created_at / 1000, 'unixepoch') AS signed_in, datetime(last_used_at / 1000, 'unixepoch') AS last_used FROM devices ORDER BY last_used_at DESC"
 ```
 
 `user_agent` shows the OS, but Chromium browsers such as Brave all report themselves as Chrome. Tell those apart by when they signed in (in UTC); `last_used` is updated at most once a day.
 
 Then delete the lost device's row:
 
-```console
-$ npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-id>'"
+```sh
+npx cf d1 query <database-id> --sql "DELETE FROM devices WHERE id = '<device-id>'"
 ```
 
 If you can't tell which device it is, `DELETE FROM devices` signs every device out. No memos on the server are lost. Each device keeps its unsent changes and sends them after you sign in again, except one where signing out was begun and that never learned whether it went through: it deletes everything it holds.
@@ -169,12 +174,12 @@ Before you set it back:
 
 Then list the latest changes, set the database back, and see which number it is at now. Give the time in UTC, just before the damage: memos that were written after that time and then damaged don't show properly in the list.
 
-```console
-$ npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
-$ npx cf d1 query <database-id> --sql "SELECT seq, 'memo' AS kind, substr(body, 1, 40) AS text, iif(json_valid(images), json_array_length(images), '?') AS images FROM memos WHERE deleted_at IS NULL AND trashed_at IS NULL UNION ALL SELECT seq, 'category', name, 0 FROM categories WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT 200"
-$ npx cf d1 time-travel get-bookmark <database-id> # keep it: it names the state before you go back
-$ npx cf d1 time-travel restore <database-id> --timestamp 2026-12-24T09:00:00Z
-$ npx cf d1 query <database-id> --sql "SELECT value FROM counters"
+```sh
+npx cf d1 list                                   # the "uuid" of the database named meep (or your resourceName)
+npx cf d1 query <database-id> --sql "SELECT seq, 'memo' AS kind, substr(body, 1, 40) AS text, iif(json_valid(images), json_array_length(images), '?') AS images FROM memos WHERE deleted_at IS NULL AND trashed_at IS NULL UNION ALL SELECT seq, 'category', name, 0 FROM categories WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT 200"
+npx cf d1 time-travel get-bookmark <database-id> # keep it: it names the state before you go back
+npx cf d1 time-travel restore <database-id> --timestamp 2026-12-24T09:00:00Z
+npx cf d1 query <database-id> --sql "SELECT value FROM counters"
 ```
 
 `restore` warns that later data will be lost; answer Yes. The memos and categories in the list whose `seq` is higher than that `value` have to be sent again. If all 200 are higher, the list was too short: go back to the bookmark with `restore --bookmark`, and list more.

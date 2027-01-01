@@ -15,8 +15,8 @@ The Node.js is the one that `mise.toml` names, and the [setup](../../../docs/CON
 
 ## Build it
 
-```console
-$ node .agents/project/audit/scripts/prepare.ts
+```sh
+node .agents/project/audit/scripts/prepare.ts
 ```
 
 - It migrates the local data and builds the app under the name `a` (`MEEP_BUILD_ID`). The name lets a script call the app's API, which refuses requests without it.
@@ -143,14 +143,14 @@ Run it with `npx vitest run --project worker --reporter=default worker/audit-<vi
 
 ## The server alone
 
-```console
-$ PASSPHRASE=local API_TOKEN=local CLOUDFLARE_CF_FETCH_ENABLED=false node node_modules/.bin/vite preview --port <free port> --strictPort
+```sh
+PASSPHRASE=local API_TOKEN=local CLOUDFLARE_CF_FETCH_ENABLED=false node node_modules/.bin/vite preview --port <free port> --strictPort
 ```
 
 `CLOUDFLARE_CF_FETCH_ENABLED=false` keeps the server from asking Cloudflare for data that the app doesn't use. Without a network, that prints an error which stops nothing.
 
 The app's API (`/api/app`) also wants the name of the build. This signs in and keeps the cookie, which the next requests send with `-b <your folder>/cookies`:
 
-```console
-$ curl -i -c <your folder>/cookies -H "X-Meep-Build: a" --json '{"passphrase":"local"}' http://localhost:<port>/api/app/auth/sign-in
+```sh
+curl -i -c <your folder>/cookies -H "X-Meep-Build: a" --json '{"passphrase":"local"}' http://localhost:<port>/api/app/auth/sign-in
 ```

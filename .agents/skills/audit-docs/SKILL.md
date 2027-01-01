@@ -86,8 +86,8 @@ They show where to look, and don't say that something is wrong. Run them from th
 
 Follow the steps as written, with nothing you know from elsewhere, in a clone of your own. The worktree's `node_modules` would hide a step that is missing. With `.` in place of the `file://` address, a clone made in a worktree of a shallow clone has a history that git can't read:
 
-```console
-$ git clone -q "file://$PWD" <your folder>/fresh
+```sh
+git clone -q "file://$PWD" <your folder>/fresh
 ```
 
 - Start there with the step after `git clone`. The secrets files that a step has you make there are your own: leave the example values in, or make some up.

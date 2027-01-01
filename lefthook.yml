@@ -13,6 +13,10 @@ pre-commit:
     - name: lint
       glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"
       run: npx --no -- oxlint --deny-warnings {staged_files}
+    # 文書(Markdown)の形を確かめる。整形は Oxfmt がするため、こちらも直さない(決まりは .rumdl.toml)
+    - name: markdown
+      glob: "*.md"
+      run: npx --no -- rumdl check {staged_files}
     # 型の誤りは、変えていないファイルにも出るため、全体を見る
     - name: check
       glob: "*.{js,mjs,cjs,ts,mts,cts,svelte}"

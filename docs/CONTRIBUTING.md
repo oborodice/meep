@@ -12,15 +12,20 @@ After a change to how agents work, such as to a skill or AGENTS.md, have agents 
 
 To run Meep locally:
 
-```console
-$ git clone https://github.com/oborodice/meep.git
-$ cd meep
-$ mise install
-$ npm ci
-$ npx playwright install --only-shell chromium   # the browser for the tests
-$ cp .dev.vars.example .dev.vars                 # then set PASSPHRASE and API_TOKEN in it
-$ npm run db:migrate                             # creates the tables in the local D1 database: answer Yes when it asks
-$ npm run dev                                    # http://localhost:5173
+```sh
+git clone https://github.com/oborodice/meep.git
+cd meep
+mise install
+npm ci
+npx playwright install --only-shell chromium
+cp .dev.vars.example .dev.vars
+```
+
+The Chromium is for the tests. Set `PASSPHRASE` and `API_TOKEN` in `.dev.vars`. Then create the tables in the local D1 database, answering Yes when it asks, and start the server at `http://localhost:5173`:
+
+```sh
+npm run db:migrate
+npm run dev
 ```
 
 `npm ci` also sets up a pre-commit hook that formats and lints the staged files and runs the type checks (Lefthook).
@@ -33,8 +38,8 @@ An update of Playwright can need a newer Chromium. When the tests say that it is
 
 The dev server doesn't run the service worker, so PWA features (install, offline start, Background Sync) don't work there. To try them, run:
 
-```console
-$ npm run preview   # builds, then serves at http://localhost:4173
+```sh
+npm run preview   # builds, then serves at http://localhost:4173
 ```
 
 The dev server reads [`app.config.local.ts`](INSTALL.md#settings-appconfiglocalts) and the `define`s in `vite.config.ts` when it starts, so restart it after changing your settings or adding a `define`.
@@ -52,8 +57,8 @@ To start over with an empty local database:
 
 To run SQL in the local D1, use its ID from `cloudflare.config.ts`:
 
-```console
-$ npx cf d1 raw 00000000-0000-4000-8000-000000000001 --local --sql "SELECT * FROM counters"
+```sh
+npx cf d1 raw 00000000-0000-4000-8000-000000000001 --local --sql "SELECT * FROM counters"
 ```
 
 In that database:
@@ -72,8 +77,8 @@ The pre-commit hook runs the formatting, lint and type checks, and three more wh
 
 Your changes reach `main` through a pull request, which the maintainer merges. Run the tests yourself before opening one; CI runs everything:
 
-```console
-$ npm test   # unit, integration and browser tests (Vitest)
+```sh
+npm test   # unit, integration and browser tests (Vitest)
 ```
 
 ## From a fork
@@ -82,23 +87,23 @@ When you change Meep only for yourself, your pull requests stay in your fork. Wo
 
 To send a change here without write access, push to a fork of this repository. The scripts of the skills expect the remote `origin` to be this repository and the remote `fork` to be yours ([work-issue](../.agents/skills/work-issue/SKILL.md#the-remotes) says so too, for other projects: change both together). In a clone of this repository, one command of the [GitHub CLI](https://cli.github.com) makes the fork and adds it; or make it on GitHub and run `git remote add fork <its address>`:
 
-```console
-$ gh repo fork --remote --remote-name fork
+```sh
+gh repo fork --remote --remote-name fork
 ```
 
 In a clone of your fork, rename its remote:
 
-```console
-$ git remote rename origin fork
-$ git remote add origin https://github.com/oborodice/meep.git
-$ git fetch origin
+```sh
+git remote rename origin fork
+git remote add origin https://github.com/oborodice/meep.git
+git fetch origin
 ```
 
 Either way, see which repository `gh` takes. With an `upstream` remote, which `gh repo clone` adds for a fork, it takes this one or, in a terminal, asks:
 
-```console
-$ gh api 'repos/{owner}/{repo}' --jq .full_name   # your fork when you change Meep for yourself, else oborodice/meep
-$ gh repo set-default <owner>/<name>              # when it names the other one
+```sh
+gh api 'repos/{owner}/{repo}' --jq .full_name   # your fork when you change Meep for yourself, else oborodice/meep
+gh repo set-default <owner>/<name>              # when it names the other one
 ```
 
 An address with an earlier owner of this repository is no fork: `gh api repos/<owner>/<name> --jq .full_name` answers `oborodice/meep` for it.
@@ -111,12 +116,12 @@ Report a security flaw as [SECURITY.md](../SECURITY.md) says, not in a public is
 
 [`openapi.yml`](../openapi.yml) is generated from the API's code in `worker/v1/`, and `npm test` fails while it is out of date. After changing the API, regenerate it:
 
-```console
-$ npm run openapi
+```sh
+npm run openapi
 ```
 
 When `openapi.yml` changes on `main`, it is published as the [API reference](https://oborodice.github.io/meep/). To preview that page, build it locally into `.api-docs/index.html` (ignored by git):
 
-```console
-$ npm run openapi:docs
+```sh
+npm run openapi:docs
 ```

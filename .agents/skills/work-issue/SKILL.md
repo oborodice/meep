@@ -125,6 +125,7 @@ First review the change yourself:
 1. Move the temporary screenshot test, if there is one, to your scratchpad folder (step 2) until step 6. Then commit everything: in a follow-up, as the fixups of [step 7](#7-commit); for new work, in any form, which step 7 sorts, or as fixups once the commits are split by meaning.
    - When the base isn't `main`, run `squash.ts` (step 7) now.
    - Whatever the base, don't run it between the rounds: it moves the branch onto a newer base, and the reviewers would read that as yours. The exception is a base that was rewritten between the rounds: run `squash.ts`, then answer for the whole change in the next round, not only for the fixes. `what-to-read.ts` stops when it sees the rewriting, but not before `origin` is fetched, and never in a clone made after it. As long as it doesn't stop, the review holds, and `publish.ts` rebases at the end.
+
 2. Fill in the [template](../working-rules/records.md#templates) for pull requests, in the [language](../working-rules/records.md#language) of pull requests, as far as it stands and with what [step 8](#8-pull-request) adds, in the file that `git rev-parse --git-path review-decisions.md` names.
 
    In a follow-up, first replace what an earlier run left there with the pull request's present body: `gh pr view <pr> --json body --jq .body > "$(git rev-parse --git-path review-decisions.md)"`.
@@ -132,6 +133,7 @@ First review the change yourself:
    The reviewers read it last, so nothing that you hand them mentions it. Leave out what the review rounds found, those of an earlier run too, until step 8, but correct a decision that a round proved wrong before the next one.
 
 3. Run `node <skills>/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions, files and folders that the change made large, and lists the headings of the criteria, which the reviews need answered.
+
 4. Go over the whole diff, and compare:
    - the diff with each point the issue asks for, except what the issue or its comments deferred or dropped, what a merged pull request already did, and what the open ones that the body names cover ([step 1](#1-read-the-record))
    - the diff with the project's AGENTS.md, the rules in `docs/` that it touches, the rules for [commits and pull requests](../working-rules/records.md), and the items that you noted in step 4
@@ -247,7 +249,9 @@ End with this report, in the language that [Language](../working-rules/records.m
 When a choice belongs to the maintainer (a behavior the issue leaves open, a look, a trade-off), ask it as a question with options:
 
 - Number the options, each with its upside and downside in a line, and mark one "(recommended)" with the reason.
+
 - If the work can go on, build the recommended option, and put the question under "Decisions" in the pull request body as well as in the report. The maintainer's answer comes back as feedback for a follow-up.
+
 - Leave it unbuilt in these cases:
   - The options lead to different work, so that a wrong guess would waste most of it.
   - Nothing that the issue reports still happens, or even the smallest change that solves the problem isn't worth the code. The question then gives what you found and recommends doing less or closing the issue as not planned; only the maintainer decides to close it.
@@ -280,10 +284,10 @@ When it is a fork, first settle where the pull request goes. What the person you
 
 ### The remotes
 
-```console
-$ gh api repos/<owner>/<name> --jq '.full_name, .parent.full_name'   # of a remote's address: its present name and, for a fork, what it was made from
-$ gh api 'repos/{owner}/{repo}' --jq .full_name   # the repository that gh takes
-$ gh repo set-default <owner>/<name>   # when it is the wrong one
+```sh
+gh api repos/<owner>/<name> --jq '.full_name, .parent.full_name'   # of a remote's address: its present name and, for a fork, what it was made from
+gh api 'repos/{owner}/{repo}' --jq .full_name   # the repository that gh takes
+gh repo set-default <owner>/<name>   # when it is the wrong one
 ```
 
 - Into their own fork: `origin` is the fork, no remote is named `fork`, and `gh` takes the fork.

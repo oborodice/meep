@@ -23,10 +23,10 @@ What else differs from the skill:
 
 In these commands, `<repository>` is the public one, written out as `<owner>/<name>`, and `<fork>` the private one:
 
-```console
-$ gh api repos/<repository>/security-advisories/<GHSA ID> --jq '.summary, .description, .private_fork.full_name'   # the draft, and its fork if it has one
-$ gh api -X POST repos/<repository>/security-advisories/<GHSA ID>/forks --jq .full_name   # starts the fork, which is ready within 5 minutes
-$ git push https://github.com/<fork>.git origin/main:main   # each time before the next one, or the pull request shows what merged into main since
-$ git push https://github.com/<fork>.git <branch>   # in a follow-up, with --force-with-lease=<branch>:<commit pushed last>
-$ gh pr create -R <fork> --base main --head <branch> --title '<title>' --body-file <file>
+```sh
+gh api repos/<repository>/security-advisories/<GHSA ID> --jq '.summary, .description, .private_fork.full_name'   # the draft, and its fork if it has one
+gh api -X POST repos/<repository>/security-advisories/<GHSA ID>/forks --jq .full_name   # starts the fork, which is ready within 5 minutes
+git push https://github.com/<fork>.git origin/main:main   # each time before the next one, or the pull request shows what merged into main since
+git push https://github.com/<fork>.git <branch>   # in a follow-up, with --force-with-lease=<branch>:<commit pushed last>
+gh pr create -R <fork> --base main --head <branch> --title '<title>' --body-file <file>
 ```

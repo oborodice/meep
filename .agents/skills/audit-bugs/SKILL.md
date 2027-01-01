@@ -46,8 +46,8 @@ Read first to find what looks wrong, then make it happen: most mistakes of this 
 
 [Bounds](../audit/common.md#bounds) names the scripts that are never run for real, here either, and how to try them instead. The others may run in a copy whose `origin` is a folder on your disk, so nothing can leave it. This makes one, and prints where it is ([what to write for `<skills>`](../working-rules/SKILL.md#running-the-skills-scripts)):
 
-```console
-$ node <skills>/audit-bugs/scripts/throwaway-copy.ts <your folder>
+```sh
+node <skills>/audit-bugs/scripts/throwaway-copy.ts <your folder>
 ```
 
 Run the script there, such as `cd <your folder>/repo && node <skills>/work-issue/scripts/squash.ts`. `gh` finds no GitHub repository there and fails, which is what you want. Only a [smoke test](../smoke-test/SKILL.md#a-copy-with-the-stand-in-for-gh) puts the stand-in from `<your folder>/bin` in its place, and may then run `publish.ts` and `merge.ts` in the copy too.

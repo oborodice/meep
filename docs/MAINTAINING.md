@@ -8,11 +8,11 @@ Releases are numbered by [semantic versioning](https://semver.org). Before 1.0, 
 
 Dependabot's patch and minor updates merge by themselves once CI passes, without anyone reading them. So first read what changed since the last release:
 
-```console
-$ git fetch origin --tags
-$ git log --author=dependabot v0.1.0..origin/main   # the updates, with links to release notes and commits
-$ packages() { git show "$1:package-lock.json" | grep '"resolved"' | sort -u; }
-$ comm -13 <(packages v0.1.0) <(packages origin/main)   # every package version that the last release didn't have
+```sh
+git fetch origin --tags
+git log --author=dependabot v0.1.0..origin/main   # the updates, with links to release notes and commits
+packages() { git show "$1:package-lock.json" | grep '"resolved"' | sort -u; }
+comm -13 <(packages v0.1.0) <(packages origin/main)   # every package version that the last release didn't have
 ```
 
 Open the links of each update, and look through the list for what came along with them. Don't release until you can explain each of these, which can mean that someone took a package over:
@@ -23,8 +23,8 @@ Open the links of each update, and look through the list for what came along wit
 
 Raise the version in a pull request:
 
-```console
-$ npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag comes after merging
+```sh
+npm version 0.2.0 --no-git-tag-version   # changes the files only; the tag comes after merging
 ```
 
 In the same pull request, change the release that [INSTALL.md](INSTALL.md#deploy) checks out to the new one. If updates have merged since you read them, read those too.
@@ -36,8 +36,8 @@ Before you merge, write the text that stands above the generated list in the rel
 - What has to be done by hand when updating, what can't be undone afterwards, and a breaking change of `/api/v1`, always go in.
 - Take it from the pull requests merged since the last release. This prints the list without publishing anything. A title often doesn't say what its readers notice, so open the pull request unless it clearly concerns none of them:
 
-```console
-$ gh api repos/oborodice/meep/releases/generate-notes -f tag_name=v0.2.0 -f target_commitish=main --jq .body
+```sh
+gh api repos/oborodice/meep/releases/generate-notes -f tag_name=v0.2.0 -f target_commitish=main --jq .body
 ```
 
 Then merge the pull request with the [`merge-pr`](../.agents/skills/merge-pr/SKILL.md) skill, which waits until CI passed on the present `main`. That can take in more updates: read those before you tag.
@@ -48,11 +48,11 @@ Right after the merge, tag the merged `main` and publish the release: until then
 
 Below your text, GitHub lists the pull requests merged since the previous release, sorted by [their labels](../.agents/skills/working-rules/records.md) as `.github/release.yml` says:
 
-```console
-$ git switch main && git pull
-$ git tag v0.2.0
-$ git push origin v0.2.0
-$ gh release create v0.2.0 --notes-file <file> --generate-notes
+```sh
+git switch main && git pull
+git tag v0.2.0
+git push origin v0.2.0
+gh release create v0.2.0 --notes-file <file> --generate-notes
 ```
 
 When a release turns out to be faulty, say so at the top of the notes of the release that fixes it: owners who already run the faulty one hear only of new releases.
@@ -82,6 +82,6 @@ What else differs from the skill stands in [The fix of a severe security flaw](.
 
 The advisory in step 6:
 
-```console
-$ gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f summary='<one line>' -F description=@<file with the new text> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
+```sh
+gh api -X PATCH repos/oborodice/meep/security-advisories/<GHSA ID> -f summary='<one line>' -F description=@<file with the new text> -f 'vulnerabilities[][package][ecosystem]=other' -f 'vulnerabilities[][vulnerable_version_range]=<such as < 0.3.0>' -f 'vulnerabilities[][patched_versions]=<version>' -f state=published --jq .state
 ```

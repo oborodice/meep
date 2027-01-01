@@ -24,9 +24,9 @@ Without admin rights, the list leaves drafts out without an error: unless you kn
 
 The second command makes a draft. Write `<owner>/<name>` of the repository out in both, since `gh` may take another one by itself:
 
-```console
-$ gh api --paginate repos/<owner>/<name>/security-advisories --jq '.[] | [.state, .html_url, .summary] | @tsv'
-$ gh api repos/<owner>/<name>/security-advisories -f summary='<what goes wrong, in one line>' -F description=@<file with the text> -f severity=<high, medium or low> -f 'vulnerabilities[][package][ecosystem]=other' --jq '.state, .html_url'
+```sh
+gh api --paginate repos/<owner>/<name>/security-advisories --jq '.[] | [.state, .html_url, .summary] | @tsv'
+gh api repos/<owner>/<name>/security-advisories -f summary='<what goes wrong, in one line>' -F description=@<file with the text> -f severity=<high, medium or low> -f 'vulnerabilities[][package][ecosystem]=other' --jq '.state, .html_url'
 ```
 
 It prints `draft` and the address, which goes in the report in place of the text; if it prints another state, begin the report with that. Where you can't make the draft, such as without admin rights, the text stays in the report, ready to paste. What follows is the maintainer's to decide: to keep the draft, close it, have it opened as an issue or have it fixed.

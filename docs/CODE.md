@@ -21,6 +21,7 @@ What holds for code in any project, such as how files, functions and folders are
 - A line belongs in `docs/`, apart from INSTALL.md, only when a change somewhere else in the code would need it and couldn't find it in the code that it touches. What holds at one place is a comment there. What a reader finds by looking stays out, such as a value in a configuration file or what `--help` shows.
 - The [list in AGENTS.md](../AGENTS.md#documents) says which document holds what.
 - No code block stands inside an ordered list.
+- `npm run lint` also checks the form of Markdown with rumdl (`.rumdl.toml`). When it reports a paragraph as too long, divide it where its subject changes, not at the limit. An item of the criteria stays on one line: make it two items instead.
 - `npx vitest run tests/markdown` checks the relative links with their headings, the scripts that commands run, and the imports in TypeScript examples.
 
 ## Conventions
@@ -39,9 +40,9 @@ Keep the app's JS and CSS small, without a fixed limit. Cut size only where the 
 
 When a change ships more code, compare the gzip size before and after it. "Before" is the commit that your branch started from, not the present `origin/main`, which may hold changes that your branch lacks. When the pull request builds on another one, write that one's branch in place of `main`:
 
-```console
-$ node scripts/bundle-size.ts "$(git merge-base origin/main HEAD)"   # builds that commit in a temporary worktree
-$ node scripts/bundle-size.ts                                        # builds your working tree
+```sh
+node scripts/bundle-size.ts "$(git merge-base origin/main HEAD)"   # builds that commit in a temporary worktree
+node scripts/bundle-size.ts                                        # builds your working tree
 ```
 
 Built file names differ between builds, so a few bytes of difference is noise. Give the reason for the growth in the pull request.
