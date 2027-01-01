@@ -82,7 +82,7 @@ Every listener for `keydown`, `beforeinput`, `input` and `blur` in `src/`. Try b
 
 - **B57**: Arguments: none, too many, an unknown flag, an empty one, one that starts with `-`, one with a space, quotes or Japanese. The script does the right thing or says what is wrong.
 - **B58**: It works from another folder, from a worktree, through `.claude/skills/`, and in a path with a space or Japanese in it.
-- **B59**: It never reports success for what didn't happen. Follow each command it runs: when it fails, is cancelled, or ends well after doing nothing, the script stops, says so and exits with an error.
+- **B59**: It never reports success for what didn't happen. Follow each command it runs: when it fails, is canceled, or ends well after doing nothing, the script stops, says so and exits with an error.
 - **B60**: A failure or Ctrl-C at any step leaves no temporary folder, lock, worktree or changed file behind, and running the script again works.
 - **B61**: What it reads from other tools is understood in every form they give: colored, empty, several lines or entries, a name that only partly matches, another order, another version or system. Compare each flag with the oldest version the docs allow.
 - **B62**: What it assumes about the repository is checked or holds: uncommitted changes, `origin/main` that moved, a branch that exists already, no network.
