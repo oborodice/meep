@@ -27,8 +27,8 @@
     "db:reset": "rm -rf .cloudflare/state && npm run db:migrate"
   },
   "dependencies": {
-    "@hono/zod-openapi": "1.6.4",
-    "@hono/zod-validator": "0.9.1",
+    "@hono/zod-openapi": "1.7.0",
+    "@hono/zod-validator": "0.9.2",
     "@jsquash/webp": "1.5.0",
     "@lucide/svelte": "1.96.0",
     "daisyui": "5.8.3",

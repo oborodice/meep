@@ -17,8 +17,6 @@ const BUNDLED_HEADING = "# Licenses of bundled dependencies";
 
 // ライセンスの文が入っていないパッケージと、代わりに同じ文を取ってくるパッケージ
 const TEXT_FROM: Record<string, string> = {
-  // 同じリポジトリ(honojs/middleware)で作られている
-  "@hono/zod-validator": "@hono/zod-openapi",
   // Apache-2.0 の文は、どのパッケージでも同じ(違うのは APPENDIX の著作権の行だけ)
   "drizzle-orm": "wasm-feature-detect",
 };
