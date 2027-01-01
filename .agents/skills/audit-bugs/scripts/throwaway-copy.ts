@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { mainCheckout } from "../../../../scripts/worktree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-bugs/scripts/throwaway-copy.ts <folder>
 Copies this repository, as last committed, into <folder>/repo, with <folder>/origin.git as its origin.
@@ -18,9 +19,18 @@ export function main(args: string[], shell: Shell): number {
   const [origin, copy, bin] = ["origin.git", "repo", "bin"].map((name) => join(folder, name));
   try {
     const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
-    shell.read("git", ["clone", "-q", "--bare", top, origin]);
-    // 今のコミットを、写しの main にする
-    shell.read("git", ["--git-dir", origin, "branch", "-f", "main", "HEAD"]);
+    // 履歴の浅い clone の worktree から直に写すと、どこで切れているかの印が抜け、履歴を読めない
+    shell.read("git", ["clone", "-q", "--bare", mainCheckout(shell), origin]);
+    // 今のコミットを、写しの main にする。--update-shallow がないと、main と別のところで切れている履歴を、git は黙って取り寄せない
+    shell.read("git", [
+      "--git-dir",
+      origin,
+      "fetch",
+      "-q",
+      "--update-shallow",
+      top,
+      "+HEAD:refs/heads/main",
+    ]);
     shell.read("git", ["clone", "-q", "-b", "main", origin, copy]);
     shell.read("ln", ["-s", join(top, "node_modules"), join(copy, "node_modules")]);
     // アドレスを書いた push や fetch も、git が断る。写しの worktree にも効く
