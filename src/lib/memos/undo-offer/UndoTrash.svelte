@@ -2,6 +2,7 @@
   import LiveRegion from "../../ui/LiveRegion.svelte";
   import UndoNotice, { focusRedrawn } from "../../ui/UndoNotice.svelte";
   import { tick } from "svelte";
+  import { isImeKey } from "../../ime";
   import { memoName } from "../card/memo-name";
   import { announceRestored } from "../card/TrashCard.svelte";
   import { announce } from "../../ui/Announcer.svelte";
@@ -55,7 +56,7 @@
 
   // Esc で離れたら、削除したカードの隣を選ぶ(戻さないと決めたものとする)
   function onkeydown(e: KeyboardEvent) {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || isImeKey(e)) return;
     e.preventDefault();
     focusNeighbor();
   }

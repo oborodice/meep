@@ -21,6 +21,7 @@
   import LiveRegion from "../../ui/LiveRegion.svelte";
   import UndoNotice, { focusRedrawn } from "../../ui/UndoNotice.svelte";
   import { findById } from "../../by-id";
+  import { isImeKey } from "../../ime";
   import { memoName } from "../card/memo-name";
   import {
     focusCardImage,
@@ -76,7 +77,7 @@
   // Esc で離れたら、外した画像の隣の「×」等、「元に戻す」を選ぶ前の所に戻す(続けて外せるように)。
   // 前に、ほかのメモの画像を外したときの所なら使わない(マウスで外したときは、覚え直さないため)
   function onkeydown(e: KeyboardEvent) {
-    if (e.key !== "Escape" || !removed) return;
+    if (e.key !== "Escape" || isImeKey(e) || !removed) return;
     e.preventDefault();
     const { memoId } = removed;
     const card = before?.closest<HTMLElement>("[data-memo-id]");
