@@ -72,8 +72,14 @@ describe("端末の保存にないとき", () => {
     expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/thumb"]);
   });
 
-  it("空の 200 が返ってきたら(途中の何かが返したもの)、undefined。端末には何も残さず、次はまた聞く", async () => {
-    const answers = [image(""), image("from-server")];
+  // どれも、途中の何かがサーバの代わりに返したもの
+  it.each([
+    ["空の画像", () => image("")],
+    ["画像ではないページ", () => new Response(new Blob(["<html>"], { type: "text/html" }))],
+    ["受け付けない形式の画像", () => new Response(new Blob(["x"], { type: "image/png" }))],
+    ["形式の分からないもの", () => new Response(new Uint8Array([1]))],
+  ])("200 で%sが返ってきたら、undefined。端末には何も残さず、次はまた聞く", async (_, answer) => {
+    const answers = [answer(), image("from-server")];
     server(() => answers.shift()!);
 
     expect(await loadImage("a", "i", "thumb")).toBeUndefined();
