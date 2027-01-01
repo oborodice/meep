@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// git が持つ Markdown。glob で探すと、ドットフォルダ(.agents/)の skill を飛ばしてしまう
+// git が持つ Markdown。glob で探すと、ドットフォルダ(.agents/)の文書を飛ばしてしまう
 const files = execFileSync("git", ["ls-files", "*.md"], { encoding: "utf8" }).trim().split("\n");
 
 const read = (path: string) => readFileSync(path, "utf8");
@@ -38,11 +38,9 @@ function brokenLinks(file: string): string[] {
 }
 
 describe("Markdown の相対リンク", () => {
-  it("ドットフォルダの skill のリンクも拾う", () => {
-    expect(files).toContain(".agents/skills/work-issue/SKILL.md");
-    expect(linksOf(read(".agents/skills/work-issue/SKILL.md"))).toContain(
-      "../criteria/docs.md#where-text-goes",
-    );
+  it("ドットフォルダの文書のリンクも拾う", () => {
+    expect(files).toContain(".agents/project/work-issue.md");
+    expect(linksOf(read(".agents/project/work-issue.md"))).toContain("../../AGENTS.md#documents");
   });
 
   it.each(files)("%s のリンクは、どれも行き先のファイルと見出しがある", (file) => {
