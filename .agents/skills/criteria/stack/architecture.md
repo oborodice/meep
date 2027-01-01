@@ -3,12 +3,18 @@
 ## Which part depends on which
 
 - **A1** (Oxlint): No file loses a rule because a later entry in `.oxlintrc.json` replaces an earlier one that sets the same rule for the same file.
-- **A9** (npm, lefthook, GitHub Actions): The packages are listed in `package.json`. The commands are there, in `lefthook.yml` and in the workflows.
 
-## One way in
+## Packages: adding, raising and removing them
+
+- **A9** (npm, lefthook, GitHub Actions): The packages are listed in `package.json`. The commands are there, in `lefthook.yml` and in the workflows.
+- **A70** (TypeScript): A package that code imports has ES modules and its own types.
+- **A71** (npm): The project's license is `license` in `package.json`.
+- **A72** (Dependabot): The project says how long in `cooldown.default-days` of `.github/dependabot.yml`, for each kind of package by itself.
+
+## One way in: the network, the storage, the shared helpers
 
 - **A19** (browsers): Look for `fetch` or `indexedDB` through `window`, `self` or `globalThis`, `navigator.sendBeacon`, `EventSource`, `WebSocket`, the URL of an API in an attribute or the CSS, `location.href =`, `history.go()`, and the same in the Service Worker.
-- **A23** (browsers): Every access to `localStorage` catches what it may throw. One that can't throw at its place needs no `catch`.
+- **A23** (browsers): Every access to `localStorage` catches what it may throw: the browser may block storage. One that can't throw at its place needs no `catch`.
 - **A24** (Workers, Drizzle): D1 is reached only through Drizzle, and R2 only through its binding. Look for `.prepare(` and a call to Cloudflare's own API.
 
 ## Settings and configuration

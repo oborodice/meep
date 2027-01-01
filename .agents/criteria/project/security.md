@@ -60,11 +60,7 @@ The password is the passphrase, and the API's token is `API_TOKEN`; these two ar
 
 ## Packages and the build
 
-- **15.1.1, 15.2.1** (Meep): DEPENDENCIES.md says how long an update waits, [except for a security fix](../../../docs/DEPENDENCIES.md#adding-a-package), and what is [left waiting](../../../docs/DEPENDENCIES.md#updating).
+- **15.1.1, 15.2.1** (Meep): An update waits as `architecture` A72 says. DEPENDENCIES.md says what is [left waiting](../../../docs/DEPENDENCIES.md#updating).
 - **15.1.2** (Meep): `tests/package-lock.test.ts` checks the lock file on every change: see that it still looks at every entry, and whether what it accepts is still right.
 - **M7** (Meep): The commands are `npm ci` and `npm run deploy`, and the login is the one at Cloudflare.
 - **M8** (Meep): The update is `npm run update`.
-
-## GitHub
-
-- **M12** (Meep): The project's rules for Actions are under [Conventions](../../../docs/CODE.md#conventions).

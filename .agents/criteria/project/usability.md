@@ -34,7 +34,7 @@ From [Look](../../../docs/UI.md#look).
 - **U35** (Meep): The exceptions are those of UI.md, and borders use the colors that it names.
 - **U36** (Meep): A notice's button that does something is a word, as UI.md says.
 
-## Waiting
+## Waiting, and what comes by itself
 
 - **U39** (Meep): This holds for adding, editing, deleting, undoing, restoring and categories.
 - **U40** (Meep): The waits are signing in, signing out, syncing, updating, making an image smaller, loading a thumbnail and a large image, saving an image, the first memos on a new device.
@@ -65,7 +65,7 @@ The actions are: add, edit, finish, delete, undo, restore, delete for good, atta
 
 From [Interaction and accessibility](../../../docs/UI.md#interaction-and-accessibility).
 
-- **U64** (Meep): The rule is UI.md's on `mayFocusTextField`.
+- **U64** (Meep): `mayFocusTextField` decides it, and [UI.md](../../../docs/UI.md#interaction-and-accessibility) says where else the focus goes.
 
 ## Other browsers
 

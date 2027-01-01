@@ -18,12 +18,6 @@
 
 - **C42** (Svelte, CSS, browsers): A frame let pass, `untrack`, `queueMicrotask`, a way around a browser and `!important` look wrong or needless too: each has its reason beside it.
 
-## Form
-
-[[Conventions](../../../../docs/CODE.md#conventions) in CODE.md, [Look](../../../../docs/UI.md#look) in UI.md.]
-
-- **C78** (Oxfmt, Tailwind, daisyUI, Lucide): Of "Conventions", look for closing tags that Oxfmt split. Of "Look", look for icons that aren't imported each by its own path, and for Tailwind's `ease-out` beside daisyUI's motion.
-
 ## Types
 
 - **C47** (TypeScript): Each asserted type is needed, and a comment says why the assertion holds. `any` is nowhere.
@@ -52,7 +46,10 @@
 - **C70** (Tailwind): Each value in square brackets in a class name has a reason, or has no name in the theme of `src/app.css` and Tailwind's scale.
 - **C71** (Svelte): Each `{#key}` says what it throws away on purpose.
 - **C72** (Svelte): Nothing uses the features that Svelte replaced, also those that still compile: `use:`, `class:`, `svelte/store`, `createEventDispatcher`, `<svelte:component>`, `on:`.
+- **C90** (Oxfmt, Svelte): No closing tag in a `.svelte` file is split (`</button` and `>`). Oxfmt splits it when the line is longer than it allows (100 characters, unless set otherwise): shorten the line, such as by moving the handler into a named function.
+- **C91** (Lucide, Svelte): Each icon is imported by its own path, `@lucide/svelte/icons/<name>`: importing from `@lucide/svelte` makes the dev server and the type check read every icon.
+- **C92** (Tailwind, daisyUI): Motion that runs alongside daisyUI's uses `ease-[ease-out]`: Tailwind's `ease-out` is a different curve from the `ease-out` of CSS.
 
 ## The Worker and the scripts
 
-- **C74** (Drizzle): Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment. Column and table names in it come from the schema objects.
+- **C74** (Drizzle): Each `sql` template does what Drizzle's functions can't, and what it does can be told without running it, from its name or a comment.

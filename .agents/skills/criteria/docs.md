@@ -98,5 +98,5 @@ From "Where text goes" and AGENTS.md's own opening.
 - **W85**: [audit: needs all that changed since the last audit] What the app has gained since the criteria were last changed is covered.
 - **W86**: Each reason in `left-out.md` still holds: what isn't used is still not used, and what was left to another specialist is in that one's criteria.
 - **W87**: The lines between the specialists meet. For each "belongs to", the other skill takes it. Nothing is claimed by two or refused by both.
-- **W88**: No specialist states in its own folder what `common.md` or `running-the-app.md` says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`, except that a broken rule of `docs/` may be a low finding without a harm to name.
+- **W88**: No specialist states in its own folder what `common.md` or `running-the-app.md` says for all, or says it differently. A specialist's own rule for what is a finding is no looser than that of `common.md`, except that a break of a rule of `docs/`, or of an item that the specialist's skill names for this, may be a low finding without a harm to name.
 - **W89**: Two agents would answer each item alike: it names what to look at and what is right. Quote the item that only asks whether something is good.

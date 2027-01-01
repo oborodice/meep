@@ -13,7 +13,7 @@ From HIG's [Writing](https://developer.apple.com/design/human-interface-guidelin
 - **U3**: A notice makes sense to someone who looked away while it came: it names what happened, and to what when more than one thing on the screen could be meant.
 - **U4**: A failure says what wasn't done, and then what to do, or that the app goes on trying. What it advises can be done from there, and helps with every cause that leads to the message, or says when it doesn't.
 - **U5**: No word needs knowledge of how the app is made. For each word that isn't in everyday use or in a phone's own settings, say what someone who has never made software would take it for: it is wrong when they would then do something else, or nothing.
-- **U6**: Nothing is said that changes nothing. When no one would act or expect anything differently without a sentence of a notice, a question or an empty screen, it goes.
+- **U6**: Nothing is said that changes nothing. When no one would act or expect anything differently without a sentence of a notice, a question or an empty screen, it goes. That is so for what happens inside (an image was made smaller) and for obvious advice.
 - **U7**: Every question before an action names what it is about, how much is lost, and whether that can be undone. The button that goes on carries the verb of the action, not "OK" or "Yes", and the other one is "Cancel".
 - **U8**: A label says what pressing does, not what is there now. For one that switches between two states, both labels follow this.
 - **U9**: Sentences all address the person in the same form, polite or familiar, and labels of one kind have one form, such as a verb or a noun.
@@ -50,14 +50,15 @@ From HIG's [Dark Mode](https://developer.apple.com/design/human-interface-guidel
 - **U30**: Pressing shows. Each kind of control changes its look before it is let go, and on a device with a mouse, also with the mouse over it. On a touch screen nothing stays behind after the tap.
 - **U31**: What can't be used now looks different from what can, in the same way everywhere, and still legible. What makes it usable again is seen on the same screen, or follows from the screen by itself, such as a send button beside an empty field.
 - **U32**: What can be pressed looks it, and nothing else does. What reacts to a press has a frame, an underline, an icon or a row of a menu.
-- **U33**: [audit: Look] Parts that do the same job, such as all menus, all dialogs or all text buttons, have the same frame, corners, shadow, padding, text size and color, across all screens, and sizes and spaces that suit their content. Icons in the same kind of place have one size, and muted parts have one shade.
+- **U33**: [audit: Look] Parts that do the same job, such as all menus, all dialogs or all text buttons, have the same frame, corners, shadow, padding, text size and color across all screens. Icons in the same kind of place have one size, and muted parts have one shade.
+- **U74**: The sizes and spaces of a part suit what its content is for, not only its neighbors. A problem of one part isn't taken over into another that is made like it: it is fixed in both, or has an issue when that fix is large.
 - **U34**: [audit: Look] Red follows one rule everywhere, such as "only when the person has to do something": each use of it keeps the rule, and so does each message without it.
 - **U35**: Colors are the theme's, not written out, with the exceptions that the project has decided on, and no new color does what an existing one could.
 - **U36**: An icon without a word means here what it means in the apps that come with a phone (SF Symbols, Material Symbols). For one that has no such meaning, or another, a word stands beside it, or it is met only where its meaning shows by itself.
 - **U37**: The theme is there from the first picture: with the dark theme chosen on a light device, and the reverse, no other background flashes on opening or reloading. The color of the bars follows the choice as well.
 - **U38**: From one picture alone, a person can tell which screen it is, which entry they are in, what is chosen, and whether anything is not yet sent.
 
-## Waiting
+## Waiting, and what comes by itself
 
 From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelines/loading), and the [limits of 0.1, 1 and 10 seconds](https://www.nngroup.com/articles/response-times-3-important-limits/).
 
@@ -66,7 +67,7 @@ From HIG's [Loading](https://developer.apple.com/design/human-interface-guidelin
 - **U41**: In a wait of more than ten seconds, one can go on with something else or leave it, and sees that it hasn't stopped.
 - **U42**: Nothing looks finished or empty before it is known. This holds for each list, count and image before its first answer has come: on a new device, on another screen, and after a reload with thousands of entries.
 - **U43**: What comes late has its place kept: nothing moves when an image, a name or the rest of a list arrives.
-- **U44**: What comes and goes by itself (notices, marks, what another device sends) moves nothing while someone reads, writes or is about to press: with the page at its top, scrolled a little, and scrolled far.
+- **U44**: Content shifts only as the immediate result of what the person just did there. What comes and goes by itself (notices, marks, what another device sends) moves nothing while someone reads, writes or is about to press: with the page at its top, scrolled a little, and scrolled far.
 
 ## Nothing there, and failures
 

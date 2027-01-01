@@ -19,7 +19,7 @@ Read these first, and follow them:
 
 Everyone has views on how an app should look, so a finding names three things: **who** meets it (on which screen, at which width, in which theme, with a finger or a mouse), **what they do wrong or can't do** because of it, and **what shows it** (a picture, a measured value, the steps and what came out). "Unclear", "inconsistent" or "could be better" says none of them.
 
-A rule of UI.md that is broken is a finding by itself: quote the rule. A broken item of the criteria isn't one by itself, since it may ask for more than UI.md does. When an item is broken, UI.md has no such rule and you can't name the harm, write what you saw in the item's line, and no finding.
+A rule of UI.md that is broken is a finding by itself: quote the rule. So is a break of U6, U35, U44, U64 or U74. Any other broken item of the criteria isn't one by itself, since it may ask for more than UI.md does. When an item is broken, UI.md has no such rule and you can't name the harm, write what you saw in the item's line, and no finding.
 
 Not a finding:
 
@@ -30,11 +30,11 @@ Not a finding:
 
 Judge the harm first, then how often it is met. The levels:
 
-| Severity | What happens to the person                                                                                                               |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| High     | loses or destroys what they wanted to keep, or can't do what they came for and finds no way around, in everyday use                      |
-| Medium   | does the wrong thing and repairs it with more than one press, or needs help, in everyday use; or what stands under high, rarely          |
-| Low      | hesitates, looks twice, repairs a slip with one press, or meets a broken rule of UI.md without harm; or what stands under medium, rarely |
+| Severity | What happens to the person                                                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| High     | loses or destroys what they wanted to keep, or can't do what they came for and finds no way around, in everyday use                                                |
+| Medium   | does the wrong thing and repairs it with more than one press, or needs help, in everyday use; or what stands under high, rarely                                    |
+| Low      | hesitates, looks twice, repairs a slip with one press, or meets a broken rule of UI.md, U6, U35, U44, U64 or U74 without harm; or what stands under medium, rarely |
 
 "Everyday use" is writing, reading, finding, sorting and deleting memos, on a phone of 360px or more (the narrowest width common on Android) or in a window on a computer. "Rarely" is a failure, a smaller screen, an extreme text or number, and an older browser. What lasts a moment and repairs itself is low, or nothing.
 
@@ -54,7 +54,7 @@ Go through the list in these parts. After each one, add what was printed or seen
 
 1. **Words**, U1 to U14: the list of [`texts.ts`](#the-scripts), and for each text the code that shows it. No app is needed.
 2. **Sizes and places**, U15 to U28: what the tour prints, then [its pictures](#what-the-tour-gives).
-3. **Looks and states**, U29 to U38: the same pictures, then `lookChange` and `contrastBetween`.
+3. **Looks and states**, U29 to U38 and U74: the same pictures, then `lookChange` and `contrastBetween`.
 4. **Waiting and failures**, U39 to U50: the app, driven by a script.
 5. **Actions and finding one's way**, U51 to U63: the app again, on a phone and with a mouse.
 6. **Phones and other browsers**, U64 to U73: the code, `old-browsers.ts`, and MDN.
@@ -146,7 +146,7 @@ What has to hold stands in the criteria. "The pictures" are those that `tour.ts`
 - **Looks and states**:
   - For U30, use `lookChange` with the mouse held down on each kind of control, and with the mouse over it. For U32, list each element that reacts to a press, then what looks as if it did and doesn't.
   - For U33, compare the computed styles. For U34, go through each use. For U35, search `src/` for colors written out. For U37, take screenshots during a slowed load.
-- **Waiting**: use `holdAnswers`, `slowDown` and a large photo to make each wait last. For U43 and U44, `watchShifts` names what moved by itself.
+- **Waiting, and what comes by itself**: use `holdAnswers`, `slowDown` and a large photo to make each wait last. For U43 and U44, `watchShifts` names what moved by itself.
 - **Nothing there, and failures**: for U46, use `failReads`. For U47, cause each failure from each of those places.
 - **What an action does**: list what a person can do, try each on a phone and with a mouse, and write in one line what is seen half a second later. For U53, write ten memos, edit, sort and delete some, and restore one: no question comes. For U57, fill in a table of the fields against the ways to leave them.
 - **Finding one's way**: for U59, name each thing that one place has and its likeness lacks.

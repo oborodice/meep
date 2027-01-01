@@ -12,9 +12,26 @@ Every change to an import, an export or a package, and every change that stops u
 - **A6**: [audit: shows only across all files] Two feature folders that import each other do so for different jobs. It is wrong when the same data or decision goes back and forth, so that neither side can be understood or changed alone.
 - **A7**: Loading a file starts nothing that its importers don't expect (opens the storage, reads `localStorage`, adds a listener, takes a lock, starts a timer): no import only for a type, a constant or a small function sets it off in a runtime or at a moment where it fails or does something twice.
 - **A8**: Each runtime uses only packages that run there and are meant for it: no build or test tool in any of them.
-- **A9**: Every package that the project lists is used: by an import, a command, a configuration file or the CSS. Every package that is imported is listed. Each still meets what the project asks of a new one.
 - **A10**: No code outside the tests imports a test helper. Each helper and each test sits in the folder that the project gives it.
 - **A64**: Each file and export that no other code imports is needed. A file is named by an HTML page, a configuration or a command. What only its own file uses isn't exported, nor is a function that only its test calls, and what nothing uses goes.
+
+## Packages: adding, raising and removing them
+
+Whether a package's license fits, by the license of the project and how the package is used. Each keeps its notice where it is shipped.
+
+| The package's license                                                                                                            | Project under MIT, ISC, BSD or Apache-2.0 | Project under GPL-3.0 or AGPL-3.0       | Closed project     |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------- | ------------------ |
+| MIT, ISC, BSD (2 or 3 clauses), 0BSD, BlueOak-1.0.0, CC0-1.0                                                                     | fits                                      | fits                                    | fits               |
+| Apache-2.0                                                                                                                       | fits                                      | fits (with GPL-2.0 alone, it conflicts) | fits               |
+| MPL-2.0, LGPL, in what is shipped or served                                                                                      | depends on the use                        | depends on the version                  | depends on the use |
+| GPL, AGPL, in what is shipped or served                                                                                          | conflicts                                 | depends on the version                  | conflicts          |
+| MPL-2.0, LGPL, GPL, AGPL, CC-BY-4.0, in a tool that the project only runs, and that puts no code of its own into what is shipped | fits                                      | fits                                    | fits               |
+| none, or one that limits who may use it or for what (non-commercial, BUSL, SSPL)                                                 | conflicts                                 | conflicts                               | conflicts          |
+
+- **A9**: Every package that the project lists is used: by an import, a command, a configuration file or the CSS. Every package that is imported is listed. Each still meets what A70 and A71 ask of a new one.
+- **A70**: A package is added, for what ships or only for the work on it, when it meets all of these, and the pull request gives the reasons. It is maintained and likely to stay so: a release or answered issues within the last year, and not deprecated. Its interface is small, and it brings little that the code won't use. It is modern, and brings no polyfills for old browsers into what ships. It fits the project's stack: it supports what it plugs into at the versions that the project uses, runs in the runtime that will use it, and works with the tools that the project has instead of doing the job of one. The code is simpler or shorter with it than without it.
+- **A71**: The license of a package, and of each one that it brings along, doesn't conflict with the project's own, as the table above says. Where that depends on the use or the version, or the table doesn't have the license, it is a question for the maintainer.
+- **A72**: A package is added at the newest version that has been out as long as the project lets a new version wait, or for a week when it doesn't say: a version that someone took over is mostly found out in that time. Only a security fix may be newer.
 
 ## Where code sits
 
@@ -35,7 +52,7 @@ Every change that adds, moves or takes away a file or a folder, and every functi
 - **A17**: No two folders of test helpers hold one for the same job.
 - **A18**: Files served as they are (`public/`) are each named by `index.html`, the manifest, the server's configuration or a rule of the browser, and the generated ones match the script that makes them.
 
-## One way in
+## One way in: the network, the storage, the shared helpers
 
 - **A19**: Nothing goes around an entry point, such as the one to the network or the storage, in a way that lint doesn't see.
 - **A24**: The server reaches its database and its file storage in one way each.

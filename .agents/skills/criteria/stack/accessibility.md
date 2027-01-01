@@ -1,5 +1,9 @@
 # Accessibility: with the tools in round brackets
 
+## With the keyboard alone, and where the focus goes
+
+- **M1** (HTML): The page itself is `body`, and the heading takes the focus with `tabindex="-1"`.
+
 ## What a screen reader is given
 
 - **1.3.1** (HTML): Times are in `<time>`. There is one `main`, and landmarks can be told apart.
