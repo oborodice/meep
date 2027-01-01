@@ -13,7 +13,7 @@ These came up in this repository, but another viewpoint looks for them:
 - **Parts that are off by a few pixels, overlap or look cramped**: `audit-usability`. What code measures stays here: B43 to B46.
 - **Requests, rows and storage spent for nothing**: `audit-performance`.
 - **Contents kept after deletion, uploads without a limit, sign-in counts**: `audit-security`.
-- **Deploying, the daily jobs and license notices**: `audit-operations`. The day on which the trash is emptied (B18) and writing after a wait (B36) stay here, in the jobs too. The scripts' own mistakes stay here: B57 to B63.
+- **Deploying, the daily jobs and license notices**: `audit-operations`. The day on which the trash is emptied (B18) and writing after a wait (B36) stay here, in the jobs too. The scripts' own mistakes stay here (B57 to B63), apart from a failing step or a limit of Cloudflare's in a deploy or an update.
 - **Tests that pass on broken code or fail by chance**: `audit-tests`.
 - **Comments and documents that are no longer true, steps that don't run as written**: `audit-docs`, and for comments about the code beside them C40 of `audit-refactoring`.
 
