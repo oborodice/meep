@@ -34,7 +34,7 @@
      「全て表示」と「展開」のように食い違って読まれ、紛らわしいため)。読み上げの名前には、どのメモかも入れる
      (削除のボタンと同じく、カードごとにあるため)。吹き出しの名前は、操作の名前だけ -->
 {#if collapsible.long}
-  {@const action = collapsible.expanded ? "折りたたむ" : "全て表示"}
+  {const action = $derived(collapsible.expanded ? "折りたたむ" : "全て表示")}
   <IconButton
     icon={ChevronDownIcon}
     label="{name}を{action}"

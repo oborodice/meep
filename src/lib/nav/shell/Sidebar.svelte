@@ -121,7 +121,7 @@
      ボタンは、マウスを乗せた行・選んだ行(行のリンクを選んだときも。キーボードで、次の Tab で行く先が見えるように)・今の画面の行に出す。指で触る端末(スマホ)では、どの行にもいつも出す。
      「⋮」のメニューにまとめないのは、操作が2つだけで、開く手間を省けるため -->
 {#snippet item(to: Route, name: string, category?: Category)}
-  {@const active = route.is(to)}
+  {const active = $derived(route.is(to))}
   <!-- tabindex="-1": アプリが選ぶため(ほかで消されたカテゴリの隣として。上の removedHere。画面が古くなったときは AppShell.svelte)。Tab では止まらない -->
   <li
     class={["group relative rounded-field", FOCUSED_ON_TOP]}
