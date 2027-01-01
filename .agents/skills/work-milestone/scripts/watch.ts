@@ -1,0 +1,238 @@
+// GitHub で何かが起きるのを待ち、起きたことを1行ずつ出して終わる。どうするかは決めず、動かした人に任せる。
+// 見たものは git のフォルダのファイルに残し、次に動かすまでに起きたことも出す
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
+import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { printFailure } from "../../../../scripts/failure.ts";
+import { readList } from "../../../../scripts/github-list.ts";
+import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readFailedChecks } from "../../../../scripts/wait-for-checks.ts";
+
+// 誰もが同じアカウントで書くため、見張りを動かす人が自分で書いた issue とコメントは、文の中のこの印で見分ける。
+// 書く人への決まりは、SKILL.md の「4. Watch」にある(合わせて変える)
+const OWN_MARK = "<!-- from the session -->";
+
+const USAGE = `usage: node .claude/skills/work-milestone/scripts/watch.ts [<number of the milestone>]
+Waits until something happens on GitHub, prints a line for each thing, and ends. Run it again to go on: it
+then also prints what happened in between. It notices
+- a pull request whose checks have finished, again for a new head or a rerun after a failure
+- a pull request that was merged
+- an issue that was opened, and a comment on an issue (not on a pull request) that was written or edited, unless it holds
+  ${OWN_MARK}
+- an issue that joined or left the milestone, when one is given
+What it has seen is in watch-<milestone or "all">.json in the git folder, so only one session at a time can watch
+with the same argument. Without that file, it prints what it takes as known, and ends, at once also when GitHub
+can't be read. Later runs then say so once and try again, and end with the reason after more than an hour.`;
+
+// 1回に送るのは、4件と、checks の通っていない開いた PR ごとに1件(題を読みに行くコメントがあれば、もう1件)。PR が10件でも1時間に1,120件で、GitHub の上限(5,000件)に収まる
+const PAUSE_MS = 45_000;
+// 続けてこれだけ読めなければ(75分)、見えていないことを知らせる。GitHub の上限に達しても、1時間で戻る
+export const GIVE_UP_TRIES = 100;
+// GitHub の一覧には、変更が時刻より遅れて出るため、前に見たところより前から読み直す。
+// 10分の間、約2秒ごとに読んで測ると、遅れは10秒までだった(2027-01-01)。見落とすと気づけないため、余裕を広く取る
+const OVERLAP_MS = 120_000;
+
+const ISSUES =
+  ".[] | {number, title, body, url: .html_url, created_at, updated_at, author_association, " +
+  "isPullRequest: (.pull_request != null), merged_at: .pull_request.merged_at}";
+const COMMENTS =
+  ".[] | {id, body, url: .html_url, issue: .issue_url, updated_at, author_association}";
+const MEMBERS = ".[] | select(.pull_request | not) | {number, title, url: .html_url}";
+const PULLS = ".[] | {number, title, url: .html_url, base: .base.ref, head: .head.sha}";
+
+// GitHub は、PR も issue の一覧に入れて返す
+interface Issue {
+  number: number;
+  title: string;
+  // 空なら null
+  body: string | null;
+  url: string;
+  created_at: string;
+  updated_at: string;
+  author_association: string;
+  isPullRequest: boolean;
+  // マージされた PR でなければ null
+  merged_at: string | null;
+}
+type Titled = Pick<Issue, "number" | "title" | "url">;
+type Comment = Omit<Issue, "number" | "title" | "created_at" | "isPullRequest" | "merged_at"> & {
+  id: number;
+  issue: string;
+};
+type PullRequest = Titled & { base: string; head: string };
+
+interface Known {
+  // 見張り始めた時刻と、見た中で一番新しい変更の時刻。この PC の時計とずれないよう、どちらも GitHub のもの
+  start: string;
+  newest: string;
+  // 出したことの key
+  told: string[];
+  // マイルストーンの issue
+  members: Titled[];
+}
+
+// 起きたことの行と、同じことを2度出さないための key
+type Notice = [key: string, line: string];
+
+// 誰でも書ける題は、改行や、端末を操る文字、並びを変える文字を落とし、ほかの部分に見せかけられないよう最後に置く
+const describe = (what: string, { number, title, url }: Titled) =>
+  `${what}: #${number} ${url} ${title}`.replace(/[\s\p{C}]+/gu, " ").trim();
+
+// 知らない人が印を書いて隠れられないよう、リポジトリに関わる人のものだけを信じる
+const isOwn = ({ body, author_association }: Issue | Comment) =>
+  ["OWNER", "MEMBER", "COLLABORATOR"].includes(author_association) && body?.includes(OWN_MARK);
+
+function findInIssues(issues: Issue[], start: string): Notice[] {
+  return issues.flatMap((issue) => {
+    const { number, isPullRequest, created_at, merged_at } = issue;
+    if (merged_at !== null && merged_at >= start) {
+      return [[`merged ${number}`, describe("merged", issue)]];
+    }
+    if (isPullRequest || created_at < start || isOwn(issue)) return [];
+    return [[`opened ${number}`, describe("issue opened", issue)]];
+  });
+}
+
+const isOnPullRequest = ({ url }: Comment) => url.includes("/pull/");
+
+function findInComments(shell: Shell, comments: Comment[], issues: Issue[], start: string) {
+  return comments
+    .filter((each) => !isOnPullRequest(each) && each.updated_at >= start && !isOwn(each))
+    .map(({ id, url, issue, updated_at }): Notice => {
+      const number = Number(issue.split("/").at(-1));
+      // issue を読んだ直後に書かれたコメントと、直されただけのコメントでは、issue が一覧にない
+      const title =
+        issues.find((each) => each.number === number)?.title ??
+        shell.read("gh", ["api", `repos/{owner}/{repo}/issues/${number}`, "--jq", ".title"]);
+      return [`comment ${id} ${updated_at}`, describe("comment", { number, title, url })];
+    });
+}
+
+function findChecks(shell: Shell, told: string[]): Notice[] {
+  return readList<PullRequest>(shell, "pulls?state=open&per_page=100", PULLS).flatMap((pull) => {
+    const passed = `checks ${pull.number} ${pull.head}`;
+    const failed = told.includes(passed)
+      ? undefined
+      : readFailedChecks(shell, pull.base, pull.head);
+    if (!failed) return [];
+    const result = `checks ${failed.length === 0 ? "passed" : "failed"} at ${pull.head.slice(0, 7)}`;
+    // 動かし直した check は番号が変わるため、また落ちても出る
+    const key = [passed, ...failed.map(({ id }) => id)].join(" ");
+    return [[key, describe(result, pull)]];
+  });
+}
+
+const readMembers = (shell: Shell, milestone: string | undefined): Titled[] =>
+  milestone === undefined
+    ? []
+    : readList(shell, `issues?milestone=${milestone}&state=all&per_page=100`, MEMBERS);
+
+const without = (all: Titled[], others: Titled[]) =>
+  all.filter(({ number }) => !others.some((other) => other.number === number));
+
+// 1回見て、known の後に起きたことの行と、それも入れた新しい known を返す
+function look(shell: Shell, milestone: string | undefined, known: Known) {
+  const { start, newest, told } = known;
+  const since = new Date(Date.parse(newest) - OVERLAP_MS).toISOString();
+  // newest は issue の時刻で決めるため、issue を先に読む。後に読むと、2つの間(PC が眠れば長い)に書かれたコメントを飛ばす
+  const issues = readList<Issue>(shell, `issues?state=all&since=${since}&per_page=100`, ISSUES);
+  const comments = readList<Comment>(
+    shell,
+    `issues/comments?since=${since}&per_page=100`,
+    COMMENTS,
+  );
+  const notices = [
+    ...findInIssues(issues, start),
+    ...findInComments(shell, comments, issues, start),
+    ...findChecks(shell, told),
+  ].filter(([key]) => !told.includes(key));
+  const members = readMembers(shell, milestone);
+  const lines = [
+    ...notices.map(([, line]) => line),
+    ...without(members, known.members).map((issue) => describe("joined the milestone", issue)),
+    ...without(known.members, members).map((issue) => describe("left the milestone", issue)),
+  ];
+  const now: Known = {
+    start,
+    newest: [newest, ...issues.map(({ updated_at }) => updated_at)].toSorted().at(-1)!,
+    told: [...told, ...notices.map(([key]) => key)],
+    members,
+  };
+  return { lines, now };
+}
+
+// 出してから残す。間で止められたら、次にもう一度出る。書く途中で止められても、壊れたファイルは残らない
+function tell(lines: string[], file: string, known: Known): void {
+  for (const line of lines) console.log(line);
+  writeFileSync(`${file}.new`, JSON.stringify(known));
+  renameSync(`${file}.new`, file);
+}
+
+// 読めなければ、引数やサインインが違うことがあるため、待たずに投げる
+function firstRun(shell: Shell, milestone: string | undefined, file: string): void {
+  const path = "repos/{owner}/{repo}/issues?state=all&sort=updated&per_page=1";
+  // issue が1つもなければ、空が返る。1970年の初めを since に渡すと、GitHub は issue を1つも返さない
+  const start = shell.read("gh", ["api", path, "--jq", ".[].updated_at"]) || "2000-01-01T00:00:00Z";
+  const members = readMembers(shell, milestone);
+  const { lines, now } = look(shell, milestone, { start, newest: start, told: [], members });
+  const scope =
+    milestone === undefined ? "" : `, ${members.length} issues in the milestone (closed ones too)`;
+  tell([`First run. Taken as known: all up to ${start}${scope}`, ...lines], file, now);
+}
+
+async function watch(
+  shell: Shell,
+  milestone: string | undefined,
+  file: string,
+  pause: () => Promise<void>,
+): Promise<void> {
+  let known: Known = JSON.parse(readFileSync(file, "utf8"));
+  for (let failures = 0; ; await pause()) {
+    let seen: ReturnType<typeof look>;
+    try {
+      seen = look(shell, milestone, known);
+    } catch (error) {
+      failures += 1;
+      if (failures === GIVE_UP_TRIES) throw error;
+      // 途中で止める人にも、見えていないことがわかるように
+      if (failures === 1) printFailure(error);
+      continue;
+    }
+    failures = 0;
+    known = seen.now;
+    tell(seen.lines, file, known);
+    if (seen.lines.length > 0) return;
+  }
+}
+
+// 終わりの番号を返す
+export async function main(
+  args: string[],
+  shell: Shell,
+  pause: () => Promise<void>,
+): Promise<number> {
+  const read = readArgs(
+    {},
+    ({ positionals }) =>
+      positionals.length <= 1 && positionals.every((each) => /^[1-9]\d*$/.test(each)),
+    args,
+  );
+  if ("help" in read) return showUsage(USAGE, read);
+  const [milestone] = read.positionals;
+  try {
+    // どの worktree から動かしても、同じファイルになる
+    const where = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+    const file = join(shell.read("git", where), `watch-${milestone ?? "all"}.json`);
+    if (existsSync(file)) await watch(shell, milestone, file, pause);
+    else firstRun(shell, milestone, file);
+    return 0;
+  } catch (error) {
+    printFailure(error);
+    return 1;
+  }
+}
+
+if (import.meta.main) {
+  process.exitCode = await main(process.argv.slice(2), realShell, () => setTimeout(PAUSE_MS));
+}
