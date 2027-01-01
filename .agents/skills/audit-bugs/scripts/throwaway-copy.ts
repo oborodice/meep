@@ -1,24 +1,43 @@
-// スクリプトを本当に動かしても、外に何も出ない写しを作る。写しの origin は、手元のフォルダにする
+// スクリプトを本当に動かしても、外に何も出ない写しを作る。写しの origin は、手元のフォルダにする。
+// 本物の gh は、そのような origin からは(GH_REPO がなければ)GitHub のリポジトリを決められず、何も送らずに失敗する
 import { join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { mainCheckout } from "../../../../scripts/worktree.ts";
 
 const USAGE = `usage: node .claude/skills/audit-bugs/scripts/throwaway-copy.ts <folder>
-Copies this repository, as last committed, into <folder>/repo, with <folder>/origin.git as its origin.`;
+Copies this repository, as last committed, into <folder>/repo, with <folder>/origin.git as its origin.
+<folder>/bin/gh is the copy's stand-in for gh, used only where <folder>/bin is first in PATH.`;
+
+const STAND_IN = ".agents/skills/smoke-test/scripts/stand-in-for-gh.ts";
 
 export function main(args: string[], shell: Shell): number {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 1, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   const folder = resolve(parsed.positionals[0]);
-  const [origin, copy] = [join(folder, "origin.git"), join(folder, "repo")];
+  const [origin, copy, bin] = ["origin.git", "repo", "bin"].map((name) => join(folder, name));
   try {
     const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
-    shell.read("git", ["clone", "-q", "--bare", top, origin]);
-    // 今のコミットを、写しの main にする
-    shell.read("git", ["--git-dir", origin, "branch", "-f", "main", "HEAD"]);
+    // 履歴の浅い clone の worktree から直に写すと、どこで切れているかの印が抜け、履歴を読めない
+    shell.read("git", ["clone", "-q", "--bare", mainCheckout(shell), origin]);
+    // 今のコミットを、写しの main にする。--update-shallow がないと、main と別のところで切れている履歴を、git は黙って取り寄せない
+    shell.read("git", [
+      "--git-dir",
+      origin,
+      "fetch",
+      "-q",
+      "--update-shallow",
+      top,
+      "+HEAD:refs/heads/main",
+    ]);
     shell.read("git", ["clone", "-q", "-b", "main", origin, copy]);
     shell.read("ln", ["-s", join(top, "node_modules"), join(copy, "node_modules")]);
+    // アドレスを書いた push や fetch も、git が断る。写しの worktree にも効く
+    shell.read("git", ["-C", copy, "config", "protocol.allow", "never"]);
+    shell.read("git", ["-C", copy, "config", "protocol.file.allow", "always"]);
+    shell.read("mkdir", [bin]);
+    shell.read("ln", ["-s", join(copy, STAND_IN), join(bin, "gh")]);
     console.log(copy);
     return 0;
   } catch (error) {
