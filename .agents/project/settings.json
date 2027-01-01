@@ -9,5 +9,7 @@
   "keptNames": "meep",
   "databaseVersion": "DB_VERSION",
   "guardSwitches": ["allowFocusLoss"],
-  "ciWorkflow": "ci.yml"
+  "ciWorkflow": "ci.yml",
+  "buildOutput": ".cloudflare/output",
+  "servedFiles": ".cloudflare/output/v1/workers/default/assets"
 }

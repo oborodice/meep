@@ -1,27 +1,21 @@
-// ビルドしたアプリを出し、種類ごとのファイルと API の答えの見出しを並べる。見出しが同じものは、まとめて出す。
-// 足りないものがないかは決めない(.agents/skills/criteria/stack/security.md の Response headers)
+// 動いているサーバの、種類ごとのファイルと、渡された答えの見出しを並べる。見出しが同じものは、まとめて出す。
+// 足りないものがないかは決めない(スキル criteria の security の Response headers)
 import { readdirSync } from "node:fs";
-import { extname } from "node:path";
+import { extname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
-import { API_TOKEN, BUILD_HEADER, startServer } from "../../audit/scripts/app/app.ts";
-import { BUILD } from "../../audit/scripts/app/prepare.ts";
-import { signedInHeaders } from "../../audit/scripts/app/signed-in-headers.ts";
+import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 
-const USAGE = `usage: node <skills>/audit-security/scripts/response-headers.ts <free port>
-Serves the build that prepare.ts made, asks for one file of each type and for answers of the API,
-signed in and not, one of them an image that it stores first. Prints the status, the content type and
-the other headers of each; equal headers come together.`;
+const USAGE = `usage: node <skills>/audit-security/scripts/response-headers.ts <url> [<answers.ts>]
+Asks the built app that runs at <url>, such as http://localhost:4600, for its page, for a path that it doesn't
+have, and for one file of each type in the folder that servedFiles in ${SETTINGS_FILE} names.
+Prints the status, the content type and the other headers of each; equal headers come together.
+<answers.ts> names what else to ask for, such as the API: it exports a function answers(url), which may sign in
+first, and which returns or promises a list of { path, headers?, note? }.`;
 
-// ビルドの出力のうち、そのまま返すファイル
-const SERVED = ".cloudflare/output/v1/workers/default/assets";
 // 答えごとに違うか、つなぎ方だけのもの。守りには関わらない
 const NOISE = ["connection", "content-length", "date", "etag", "keep-alive", "transfer-encoding"];
-
-// 置いて、読み直す画像。同じ ID で2回目に置いても、サーバは同じ答えを返す
-const IMAGE_PATH = "/api/app/images/00000000-0000-4000-8000-000000000000/thumb";
-// WebP の頭だけを付けた、中身のない画像
-const IMAGE = "RIFF    WEBP";
 
 interface Ask {
   path: string;
@@ -30,37 +24,21 @@ interface Ask {
   note?: string;
 }
 
-// signedIn は、サインインした端末のヘッダ
-const apiAsks = (signedIn: Record<string, string>): Ask[] => [
-  { path: "/api/health" },
-  { path: "/api/nothing" },
-  { path: "/api/app/changes", note: "no build named" },
-  { path: "/api/app/changes", headers: { [BUILD_HEADER]: BUILD }, note: "not signed in" },
-  { path: "/api/app/changes", headers: signedIn, note: "signed in" },
-  { path: IMAGE_PATH, headers: signedIn, note: "an image, signed in" },
-  { path: "/api/v1/memos", note: "no token" },
-  {
-    path: "/api/v1/memos",
-    headers: { authorization: `Bearer ${API_TOKEN}` },
-    note: "with the token",
-  },
-];
-
 // 種類(拡張子)ごとに、ファイルを1つ選ぶ
 function fileAsks(served: string): Ask[] {
   const byType = new Map<string, string>();
   for (const path of readdirSync(served, { recursive: true, encoding: "utf8" }).sort()) {
     const type = extname(path);
-    // 拡張子がないのは、フォルダと、Cloudflare への設定で返すファイルではない _headers
+    // 拡張子がないのは、フォルダと、置き場所への設定で返すファイルではないもの(_headers)
     if (type !== "" && !byType.has(type)) byType.set(type, path);
   }
   return [...byType.values()].map((path) => ({ path: `/${path}` }));
 }
 
-async function storeImage(url: string, signedIn: Record<string, string>): Promise<void> {
-  const headers = { ...signedIn, "content-type": "image/webp" };
-  const response = await fetch(url + IMAGE_PATH, { method: "PUT", headers, body: IMAGE });
-  if (!response.ok) throw new Error(`The image wasn't stored: ${response.status}`);
+async function projectAsks(url: string, file: string): Promise<Ask[]> {
+  const module: { answers?: unknown } = await import(pathToFileURL(resolve(file)).href);
+  if (typeof module.answers !== "function") throw new Error(`${file} exports no function answers`);
+  return module.answers(url);
 }
 
 async function printHeaders(url: string, asks: Ask[]): Promise<void> {
@@ -81,28 +59,23 @@ async function printHeaders(url: string, asks: Ask[]): Promise<void> {
 }
 
 // 終わりの番号を返す
-export async function main(
-  args: string[],
-  start: (port: number) => ReturnType<typeof startServer>,
-  served: string,
-): Promise<number> {
+export async function main(args: string[], settings = readSettings): Promise<number> {
   const read = readArgs(
     {},
-    ({ positionals }) => positionals.length === 1 && /^[1-9]\d*$/.test(positionals[0]),
+    ({ positionals: [url = "", , ...more] }) => more.length === 0 && /^https?:\/\/./.test(url),
     args,
   );
   if ("help" in read) return showUsage(USAGE, read);
+  const [given, file] = read.positionals;
+  const url = given.replace(/\/$/, "");
   try {
-    // ないファイルには、index.html で答える
-    const pageAsks = [{ path: "/" }, { path: "/nothing" }, ...fileAsks(served)];
-    const server = await start(Number(read.positionals[0]));
-    try {
-      const signedIn = await signedInHeaders(server.url);
-      await storeImage(server.url, signedIn);
-      await printHeaders(server.url, [...pageAsks, ...apiAsks(signedIn)]);
-    } finally {
-      await server.stop();
-    }
+    const { servedFiles } = settings();
+    // ないファイルには、画面で答えるアプリがある
+    const asks: Ask[] = [{ path: "/" }, { path: "/nothing" }];
+    if (servedFiles) asks.push(...fileAsks(servedFiles));
+    else console.log(`Left out: the files, since ${SETTINGS_FILE} names no servedFiles\n`);
+    if (file !== undefined) asks.push(...(await projectAsks(url, file)));
+    await printHeaders(url, asks);
     return 0;
   } catch (error) {
     printFailure(error);
@@ -110,6 +83,4 @@ export async function main(
   }
 }
 
-if (import.meta.main) {
-  process.exitCode = await main(process.argv.slice(2), startServer, SERVED);
-}
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

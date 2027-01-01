@@ -17,7 +17,7 @@ Memos that are lost, come back or differ between devices belong to `audit-sync`.
 
 ### The scripts
 
-- **Response headers**, and one request to the built app: [Running the app](audit/running-the-app.md#build-it) says how to build Meep and start [the server alone](audit/running-the-app.md#the-server-alone).
+- **Response headers**, and one request to the built app: [Running the app](audit/running-the-app.md#build-it) says how to build Meep and start [the server alone](audit/running-the-app.md#the-server-alone). The file that names the answers is [`.agents/project/audit-security/scripts/answers.ts`](audit-security/scripts/answers.ts): it signs in and stores an image first.
 - **What a deploy sends**: [`rehearse.ts`](audit-operations.md#the-scripts) runs the real `cf deploy` against a made-up Cloudflare on this machine, and prints what arrived. Run its `start next` in an empty folder of yours, write made-up secrets to `<folder>/clone/.dev.vars.production`, then run its `deploy`.
 
 ### Under each heading

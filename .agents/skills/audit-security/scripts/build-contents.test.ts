@@ -1,8 +1,17 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import type { Settings } from "../../working-rules/scripts/settings.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./build-contents.ts";
 
@@ -15,6 +24,8 @@ beforeEach(() => {
   worktree = mkdtempSync(join(tmpdir(), "worktree-"));
   folder = mkdtempSync(join(tmpdir(), "folder-"));
   writeFileSync(join(worktree, ".dev.vars.example"), "# 見本\nONE='change-me'\nTWO='too'\n");
+  writeFileSync(join(worktree, "package.json"), '{ "scripts": { "build": "x" } }');
+  writeFileSync(join(worktree, "package-lock.json"), "");
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -30,7 +41,13 @@ function built(files: Record<string, string>) {
     writeFileSync(file, text);
   }
 }
-const run = (shell = fakeShell([], TOP)) => main([folder], shell, () => worktree);
+const run = (shell = fakeShell([], TOP), settings: Settings = { buildOutput: "out/all" }) =>
+  main(
+    [folder],
+    shell,
+    () => worktree,
+    () => settings,
+  );
 const printed = () => vi.mocked(console.log).mock.calls.map(([line]) => line as string);
 
 it("今のコミットを、別の worktree でデプロイと同じにビルドし、出力を写して、後を片付ける", () => {
@@ -44,7 +61,7 @@ it("今のコミットを、別の worktree でデプロイと同じにビルド
     `(${worktree}) npm run build`,
     `rm -rf ${folder}/output`,
     `mkdir -p ${folder}`,
-    `cp -R ${worktree}/.cloudflare/output ${folder}/output`,
+    `cp -R ${worktree}/out/all ${folder}/output`,
     `git -C /repo worktree remove --force ${worktree}`,
   ]);
 });
@@ -96,6 +113,48 @@ it("出力のファイルを全部並べ、秘密の値を持つもの・ソー�
     "  sub/d.test.js (0 bytes) [test]",
   ]);
 });
+
+it("見本が .env.example なら、そのファイルの名前で値を置く。どちらの見本もなければ、探さないと言って並べる", () => {
+  built({ "a.js": "audit.env.production-ONE" });
+  const example = join(worktree, ".dev.vars.example");
+  renameSync(example, join(worktree, ".env.example"));
+  expect(run()).toBe(0);
+  expect(printed().at(-1)).toContain("[HOLDS ONE of .env.production]");
+  rmSync(join(worktree, ".env.example"));
+  expect(run()).toBe(0);
+  expect(printed().at(-3)).toMatch(/^Left out: looking for secrets/);
+  expect(printed().at(-1)).toBe("  a.js (24 bytes)");
+});
+
+it("設定に出力のフォルダがなければ、dist を写す", () => {
+  built({ "index.html": "" });
+  const shell = fakeShell([], TOP);
+  expect(run(shell, {})).toBe(0);
+  expect(shell.ran).toContain(`cp -R ${worktree}/dist ${folder}/output`);
+});
+
+it("package-lock.json がなければ、入れずにビルドし、そう言う", () => {
+  built({ "index.html": "" });
+  rmSync(join(worktree, "package-lock.json"));
+  const shell = fakeShell([], TOP);
+  expect(run(shell)).toBe(0);
+  expect(shell.ran.filter((command) => command.includes("npm"))).toEqual([
+    `(${worktree}) npm run build`,
+  ]);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining("no package-lock.json"));
+});
+
+it.each([["{}"], [undefined]])(
+  "ビルドのコマンドがなければ(package.json が %s)、そう言って 1 で終わる",
+  (text) => {
+    rmSync(join(worktree, "package.json"));
+    if (text !== undefined) writeFileSync(join(worktree, "package.json"), text);
+    const shell = fakeShell([], TOP);
+    expect(run(shell)).toBe(1);
+    expect(shell.ran.some((command) => command.includes("npm"))).toBe(false);
+    expect(console.error).toHaveBeenCalledWith('package.json has no script "build" to run');
+  },
+);
 
 it("出力が空なら、何もなかったとは言わずに 1 で終わる", () => {
   mkdirSync(join(folder, "output"));

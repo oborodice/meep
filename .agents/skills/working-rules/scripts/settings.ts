@@ -32,6 +32,8 @@ const FORMS = {
   databaseVersion: oneName,
   guardSwitches: listOfNames,
   ciWorkflow: oneName,
+  buildOutput: oneName,
+  servedFiles: oneName,
 };
 
 type Forms = typeof FORMS;

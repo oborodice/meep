@@ -1,4 +1,4 @@
-// 公開してある履歴に、秘密の値を置くファイルが一度でも入ったかを、名前だけで探す。中身は読まない(.agents/skills/criteria/security.md の 13.3.1)
+// 公開してある履歴に、秘密の値を置くファイルが一度でも入ったかを、名前だけで探す。中身は読まない(スキル criteria の security の 13.3.1)
 import { basename } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
@@ -8,7 +8,8 @@ const USAGE = `usage: node <skills>/audit-security/scripts/secret-file-names.ts
 Searches the history of origin's branches, the tags and the checked out commit for files named
 like one that holds a secret (.dev.vars, .env, a private key). Prints names, never contents.`;
 
-const EXAMPLE = ".dev.vars.example";
+// 値のない見本(.dev.vars.example、.env.sample 等)
+const EXAMPLE = /\.(?:example|sample|template)$/;
 const SECRET_NAMES = [
   // 名前の後ろに何か付いたもの(.dev.vars.production・.env.local)と、.envrc も
   /^\.(dev\.vars|env)/,
@@ -50,7 +51,7 @@ function printNames(shell: Shell): void {
   }
   const found = [...added].filter(([path]) => {
     const name = basename(path);
-    return name !== EXAMPLE && SECRET_NAMES.some((pattern) => pattern.test(name));
+    return !EXAMPLE.test(name) && SECRET_NAMES.some((pattern) => pattern.test(name));
   });
   console.log(`Looked at ${added.size} file names`);
   if (found.length === 0) console.log("None is named like a secret file");

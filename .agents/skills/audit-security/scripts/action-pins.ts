@@ -1,4 +1,4 @@
-// ワークフローが使う Action ごとに、固定したコミットが、横に書いた版のものかと、手入れされているかの目安を並べる(.agents/skills/criteria/stack/security.md の M12)
+// ワークフローが使う Action ごとに、固定したコミットが、横に書いた版のものかと、手入れされているかの目安を並べる(スキル criteria の security の M12)
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
@@ -21,10 +21,14 @@ interface Use {
 
 // 同じものは1つにまとめる。読み取れない行は unread に入れる
 function findUses(shell: Shell): { uses: Use[]; unread: string[] } {
-  const found = shell.read("git", ["grep", "--no-color", "-n", "uses:", "--", ...FILES]);
+  // 1つもなければ、git grep は、何も出さずに失敗で終わる
+  const args = ["grep", "--no-color", "-n", "uses:", "--", ...FILES];
+  const { succeeded, output } = shell.attempt("git", args);
+  if (!succeeded && output !== "") throw new Error(output.trimEnd());
+  const found = output.trimEnd();
   const uses = new Map<string, Use>();
   const unread: string[] = [];
-  for (const match of found.split("\n")) {
+  for (const match of found.split("\n").filter(Boolean)) {
     const [, place = "", text = ""] = match.match(/^(.+?:\d+):(.*)$/) ?? [];
     if (/^\s*#/.test(text)) continue;
     const [, action, comment = ""] =
@@ -95,6 +99,7 @@ function printUse(shell: Shell, { action, comment, places }: Use): boolean {
 // どの行も読み取れて、どの Action もよかったかを返す
 function printPins(shell: Shell): boolean {
   const { uses, unread } = findUses(shell);
+  if (uses.length === 0 && unread.length === 0) console.log("No workflow here uses an Action");
   for (const line of unread) console.log(`not understood: ${line}`);
   const results = uses.map((use) => printUse(shell, use));
   return unread.length === 0 && results.every(Boolean);
