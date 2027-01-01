@@ -8,6 +8,10 @@ _Burns hotter than Keep. No bloat, no bugs, all spark._
 
 A simple, card-style notes app (PWA) that you self-host on Cloudflare Workers, D1 and R2.
 
+<p align="center">
+  <img src="docs/meep.gif" width="830" alt="Meep on a computer and on a phone, side by side. On the computer, someone opens the category 「旅行」 (travel), writes the memo 「京都で紅葉を見る」 (see the autumn leaves in Kyoto), attaches a picture and adds the memo. It then shows on the phone too, where the memo 「牛乳を買う」 (buy milk) is deleted and brought back with 「元に戻す」 (undo).">
+</p>
+
 ## Documentation
 
 - [Installing](docs/INSTALL.md): requirements (including supported browsers), deploying to Cloudflare, configuration, API access and maintenance

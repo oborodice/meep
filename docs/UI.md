@@ -16,6 +16,7 @@ These rules apply to what the app shows and how it responds to the user.
 - Red (`text-error`) only when the user must do something; states that fix themselves stay muted. Every red message has the warning icon (`WarningIcon`), so color is never the only signal.
 - The brand color (`#2563eb`) is `--color-primary` in both themes in `src/app.css`, and the light in `public/icon.svg` and `public/maskable.svg`; change them together.
 - After changing `public/icon.svg` or `public/maskable.svg`, run `node scripts/icons.ts` to redraw their PNGs.
+- When the app no longer looks as in the GIF of [README.md](../README.md), make the GIF again with `node .claude/skills/audit/scripts/app/readme-gif.ts <port>`, in a worktree without `.dev.vars` whose local data may go, and look at it. When what happens in it changes too, change its text alternative.
 - Icons come from [Lucide](https://lucide.dev/icons), not hand-written paths. Import each from `@lucide/svelte/icons/<name>`: importing from `@lucide/svelte` makes the dev server and the type check read every icon.
 - Icons go through `src/lib/ui/Icon.svelte`, stroke width 2, at `md` (20px: top bar, composer, a selected card's bottom row, viewer, a notice's ×) or `sm` (16px: other buttons on cards and trash cards, buttons on thumbnails, sidebar rows).
 - The font sizes of `.input`, `.textarea` (16px) and text `.btn-sm` (14px) are set in `src/app.css` outside any layer, so a `text-*` class on the element has no effect.
