@@ -34,7 +34,7 @@ From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync),
 
 - **A20** (Meep): A component leaves the storage, the network and the outbox to a store or to another function outside it. From the files in `shared/` that reach these (such as `shared/db.ts`), also through a file that only passes them on, a `.svelte` file imports types and constants at most.
 - **A21** (Meep): Wherever the device's copy of a memo, a category or a memo's image is written: what the person did is queued in the same transaction; a function that stores what was received says so and queues nothing.
-- **A22** (Meep): That the device is offline only shows something, decides when to send or receive, or ends signing out, however the code learns of it: from `navigator.onLine`, the `online` and `offline` events, or a state made from them.
+- **A22** (Meep): That the device is offline only shows something, decides when to send or receive, or makes one of the two exceptions in "Client data and sync", however the code learns of it: from `navigator.onLine`, the `online` and `offline` events, or a state made from them.
 - **A23** (Meep): The names of the keys and what they hold keep the rule on `localStorage` in "Client data and sync".
 - **A24** (Meep): The server's entry makes one Drizzle object for each request and each run of the daily jobs. All other code, tests aside, works with the one that it is handed, and with the bindings and secrets that it is handed: it makes none (`drizzle(`) and fetches none by itself (an import from `cloudflare:workers`).
 - **A25** (Meep): The body for a wrong passphrase means something else than the one for a missing sign-in.
