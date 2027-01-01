@@ -91,11 +91,13 @@ export function openPullRequest(
   const open = pullRequestOf(shell, branch, "open");
   // -F は @ の後のファイルの中身を送り、-f は値を文字のまま送る
   const fields = ["-F", `body=@${body}`, ...(title ? ["-f", `title=${title}`] : [])];
-  // push の出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
+  // PR がなくても、途中で push してあれば、載せ直した後は上書きになる。この clone がまだ知らないコミットが
+  // origin にあれば、git が断る。-u は付けない: PR を作れずにやり直すとき、base を upstream から知る(base.ts)。
+  // 出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
+  const push = () => shell.read("git", ["push", "-q", "--force-with-lease", "origin", branch]);
   if (!open) {
     if (!title || !label) throw new Error(`a new pull request needs a title and ${LABEL_NEEDED}`);
-    // -u は付けない: PR を作れずにやり直すとき、base を upstream から知る(base.ts)
-    shell.read("git", ["push", "-q", "origin", branch]);
+    push();
     const branches = ["-f", `base=${base}`, "-f", `head=${branch}`];
     const url = sendToGitHub(shell, "pulls", [...fields, ...branches]);
     setLabels(shell, url.split("/").at(-1)!, [label]);
@@ -104,7 +106,7 @@ export function openPullRequest(
   if (!label && !open.labels.some(isLabel)) {
     throw new Error(`the pull request has none of the three labels yet and needs ${LABEL_NEEDED}`);
   }
-  shell.read("git", ["push", "-q", "--force-with-lease", "origin", branch]);
+  push();
   const url = sendToGitHub(shell, `pulls/${open.number}`, ["-X", "PATCH", ...fields]);
   if (label) {
     const others = open.labels.filter((name) => !isLabel(name));
