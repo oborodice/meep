@@ -45,7 +45,7 @@ Each of these gets one line under "Outside the viewpoint":
 
 - whether a sentence in INSTALL.md or MAINTAINING.md is true: `audit-docs`. A step that the owner needs and that isn't there is yours.
 - how fast something is, how much a query reads and how to make it cheaper: `audit-performance`. That a limit is reached, and what happens then, is yours.
-- secrets, who can get in, what a stranger can use up, what the logs must not hold, what runs during an install: `audit-security`
+- secrets, who can get in, what a stranger can use up, what the logs must not hold, whether they show guessing or a new sign-in, what runs during an install: `audit-security`
 - a lost request, or two devices, tabs or versions at work together: `audit-sync`. What a restore or an update by the owner does to devices is yours.
 - a mistake in a script: `audit-bugs`. A failing step or a limit of Cloudflare's in a deploy or an update is yours, and so is any mistake in a daily job but those of B18 and B36.
 - names, migrations and the API as promises between releases: `audit-architecture`. That the owner's update breaks is yours.

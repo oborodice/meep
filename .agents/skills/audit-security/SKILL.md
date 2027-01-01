@@ -32,7 +32,7 @@ Each of these gets one line under "Outside the viewpoint":
 - memos that are lost, come back or differ between devices, unless someone else causes it or gets to see them: `audit-sync`
 - a mistake on one device that only the owner meets: `audit-bugs`
 - a query or a job that is slow or costs much in normal use: `audit-performance`
-- logs that don't help to find a fault: `audit-operations`
+- logs that don't show that something broke, which 16.3.1 to 16.3.4 name too, or don't help to find it: `audit-operations`. That they show guessing and a new sign-in is yours.
 - instructions that are wrong or out of date, unless following them leaves a hole: `audit-docs`
 
 ## Trying things out
