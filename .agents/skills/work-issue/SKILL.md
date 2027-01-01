@@ -1,17 +1,20 @@
 ---
 name: work-issue
-description: Take one GitHub issue to a pull request in a fresh worktree, or continue an open pull request from review feedback. Use when given an issue number to implement, or an issue, a pull request and feedback to address.
-argument-hint: "<issue> [<pr> <feedback>]"
+description: Take one GitHub issue, or a described fix that has none, to a pull request in a fresh worktree, or continue an open pull request from review feedback. Use when given an issue number or a fix to implement, or an issue, a pull request and feedback to address.
+argument-hint: "<issue, or what to fix> [<pr> <feedback>]"
 context: fork
 ---
 
 # Work an issue
 
-You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews that [step 5](#5-review) gives to others.
+You get an issue number or a description of what to fix, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews that [step 5](#5-review) gives to others.
 
 The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw) and [what differs from this skill](severe-flaw.md), which replace every step below that pushes, opens a pull request or posts, and name what else differs. Read both before step 1; for any other work, leave the second unread.
 
-Where whoever you work for can't push to `oborodice/meep`, or `git remote -v` shows a fork of it, as `origin` or under the name `fork`, read what differs before step 1, and before you rename a remote, push or open anything: [From a fork](#from-a-fork).
+Two cases change some of the steps. Read what differs before step 1:
+
+- You were given a description instead of an issue number, or a pull request that names no issue: [Without an issue](#without-an-issue).
+- Whoever you work for can't push to `oborodice/meep`, or `git remote -v` shows a fork of it, as `origin` or under the name `fork`: [From a fork](#from-a-fork), before you rename a remote, push or open anything.
 
 Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. [Language](../working-rules/records.md#language) says which language each text is in. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
@@ -223,6 +226,15 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 - Run the tests of every file the conflict touched and of the files that import them, with `npx vitest run` as in step 4, and `bundle-size.ts` again when the conflict touched shipped code.
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the hook's [other three](../../../docs/CONTRIBUTING.md#tests-and-checks) by hand for what the conflict touched.
 - Under "Checked", name the files that conflicted and what each side kept, and update the measurements in the body that the conflict changed. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
+
+## Without an issue
+
+The description that you were given takes the place of the issue: weigh it as step 1 says.
+
+- Instead of running `read-record.ts`, look with `node scripts/find-issues.ts '<word>' '<word>'…` for an issue or an open pull request about the same problem. Where there is an open issue, work on that one, by the steps as they stand. One that was closed as not planned makes the work a [question](#questions), unless its reason no longer holds; one that was fixed but is back is named in the body. A pull request counts as one that step 1 listed. For a follow-up, give `read-record.ts` the pull request's number twice.
+- Before there is a branch, use the name that you will give it where a step names a folder by the issue's number.
+- The body of the pull request has no "Closes" or "Part of" line, and "What changed" gives the whole problem, since nothing else does. What is left of it goes in a new issue (step 9).
+- There is no issue to comment on. A [question](#questions) that stops the work goes in the report, and in a follow-up also on the pull request.
 
 ## From a fork
 
