@@ -392,6 +392,16 @@ it("矢印キーでも移る。端より先には行かない", async () => {
   await expect.element(dialog.getByText("3 / 3")).toBeInTheDocument();
 });
 
+it.each(["ArrowLeft", "ArrowRight"])("変換(IME)のための %s では、移らない", async (key) => {
+  await show(1);
+  await expect.element(dialog.getByText("2 / 3")).toBeInTheDocument();
+  dialog
+    .element()
+    .dispatchEvent(new KeyboardEvent("keydown", { key, keyCode: 229, bubbles: true }));
+  await quietPeriod();
+  expect(dialog.getByText("2 / 3").query()).not.toBeNull();
+});
+
 // 払う決まり(どれだけ払えば移る・閉じるか等)は、swipe のテストで確かめている。ここでは、払う所と移る先・閉じることのつなぎと、画像の帯の動き
 describe("払う", () => {
   // 払う所。画像が出てから探す
