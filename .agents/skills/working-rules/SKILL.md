@@ -26,12 +26,18 @@ The skills, and what their scripts print, name a script as in `node <skills>/wor
 - A command without `<skills>` runs a script of the project itself.
 - **What a script needs of the project** it reads there. Without it, the script does the rest, and its output says what it left out. One that can do nothing then, such as `measure.ts`, stops and says what it lacks: go on without it.
   - `package.json`: which of `npm run check`, `npm run lint` and `npm run format:check` the project has.
-  - `.agents/project/working-rules/required-checks.json`: the names of the checks that have to pass before a merge into `main`, as a JSON array such as `["build", "test"]`. An empty array means that none is awaited, for a pull request into any branch, and `watch.ts` tells of none. Without the file, the scripts wait for all checks that they see, and when the project has no workflow in `.github/workflows/` either, they go on once none has appeared. A check that appears late, such as of a job that waits for another, can then be missed: name the checks there.
+  - `.agents/project/settings.json`: [what the project sets](#what-a-project-sets).
   - The packages `vite` (from version 8) and `svelte`: they read the code whose length is measured, `svelte` only for its components. `measure.ts` lists only TypeScript and Svelte.
 
 ## What holds in one project only
 
 When you follow a skill, also read `.agents/project/<its name>.md` in the root of the project, such as `.agents/project/work-issue.md`, if that file exists: it says what holds there beyond the skill's own pages. What only one of these pages needs is in `.agents/project/<its name>/<page>.md`, and that page says to read it. Without it, the skill works as its pages say. The project's own [criteria](../criteria/SKILL.md) are in `.agents/project/criteria/`. `what-to-read.ts` prints them with the others.
+
+## What a project sets
+
+`.agents/project/settings.json` in the root of the project holds the short values that the skills need to know of it, as one JSON object. Every value may be missing, and so may the file: the script that reads a value then does what stands here. One of the wrong form, or with a name that isn't listed here, stops the script with a message. What needs words stands in the [pages](#what-holds-in-one-project-only) instead.
+
+- `requiredChecks`, such as `["build", "test"]`: the names of the checks that have to pass before a merge into `main`. An empty list means that none is awaited, for a pull request into any branch, and `watch.ts` tells of none. Without it, the scripts wait for all checks that they see, and when the project has no workflow in `.github/workflows/` either, they go on once none has appeared. A check that appears late, such as of a job that waits for another, can then be missed: name the checks there.
 
 ## Handing work on
 

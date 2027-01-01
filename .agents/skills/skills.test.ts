@@ -8,6 +8,7 @@ import { allViewpoints, readCriteria } from "./audit/scripts/criteria.ts";
 import { numbersOf } from "./audit/scripts/item-numbers.ts";
 import { checkSections } from "./work-issue/scripts/publish.ts";
 import { LABELS } from "./working-rules/scripts/labels.ts";
+import { readSettings, SETTING_NAMES } from "./working-rules/scripts/settings.ts";
 import { worktreePath } from "./working-rules/scripts/worktree.ts";
 import { worktreesIn } from "../../scripts/worktree.ts";
 
@@ -264,11 +265,12 @@ it("プロジェクトのコードと設定は、外し終えたスキルのス�
 // スキルは、ここのファイルを名前で指せないので、ずれたら、ここで分かるようにする
 it("スキルとプロジェクトの両方にある値は、そろっている", () => {
   const text = (path: string) => readFileSync(new URL(path, root), "utf8");
-  const required = JSON.parse(text(".agents/project/working-rules/required-checks.json"));
+  const { requiredChecks = [] } = readSettings();
   const jobs = [...text(".github/workflows/ci.yml").matchAll(/^  ([\w-]+):$/gm)].map(
     ([, job]) => job,
   );
-  expect(jobs).toEqual(expect.arrayContaining(required));
+  expect(jobs).toEqual(expect.arrayContaining(requiredChecks));
+  expect(requiredChecks).not.toEqual([]);
   // リリースノートは、ラベルで分かれる
   const grouped = [...text(".github/release.yml").matchAll(/labels: \[(\w+)\]/g)].map(
     ([, name]) => name,
@@ -276,6 +278,12 @@ it("スキルとプロジェクトの両方にある値は、そろっている"
   expect(grouped).toEqual(expect.arrayContaining([...LABELS]));
   // 開発サーバの見張りから外すフォルダに、スキルが worktree を作る
   expect(dirname(worktreePath("/repo", "a"))).toBe(worktreesIn("/repo"));
+});
+
+it("working-rules は、プロジェクトが決められる値を、どれも挙げている", () => {
+  const [, section = ""] = read("working-rules").split(/^## (?=What a project sets)/m);
+  const listed = [...section.split(/^## /m)[0]!.matchAll(/^- `(\w+)`, /gm)].map(([, name]) => name);
+  expect(listed.toSorted()).toEqual(SETTING_NAMES.toSorted());
 });
 
 // publish.ts は、PR の本文を、この形と比べる
