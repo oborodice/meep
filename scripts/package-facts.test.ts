@@ -1,4 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY_MS } from "#shared/time";
 import {
   cooldownDays,
@@ -119,13 +123,21 @@ describe("cooldownDays", () => {
       "      default-days: 3",
       '  - package-ecosystem: "npm"',
       "    cooldown:",
-      "      default-days: 7",
+      "      default-days: 5",
     ].join("\n");
+    expect(cooldownDays(yaml)).toBe(5);
+  });
+
+  it.each([
+    ["cooldown を書いていない", 'updates:\n  - package-ecosystem: "npm"\n'],
+    ["中身が空", ""],
+  ])("%sなら、7日とする", (_, yaml) => {
     expect(cooldownDays(yaml)).toBe(7);
   });
 
-  it("cooldown を書いていなければ、0 日とする", () => {
-    expect(cooldownDays('updates:\n  - package-ecosystem: "npm"\n')).toBe(0);
+  it("0日と書いてあれば、待たない", () => {
+    const yaml = 'updates:\n  - package-ecosystem: "npm"\n    cooldown:\n      default-days: 0\n';
+    expect(cooldownDays(yaml)).toBe(0);
   });
 });
 
@@ -222,6 +234,38 @@ describe("main", () => {
     expect(main(["pkg-x"], shell)).toBe(0);
     expect(shell.ran).toEqual([view]);
     expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^version +4\.5\.6$/));
+  });
+
+  describe("待つ日数を書くファイル", () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * DAY_MS).toISOString();
+    const time = { "1.0.0": daysAgo(8), "1.1.0": daysAgo(6) };
+    const shell = () =>
+      fakeShell([], {
+        "npm view pkg-x --json": JSON.stringify({ name: "pkg-x", version: "1.1.0", time }),
+      });
+    let folder: string;
+    beforeEach(() => {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      folder = mkdtempSync(join(tmpdir(), "package-facts-"));
+    });
+    afterEach(() => rmSync(folder, { recursive: true }));
+
+    it("あれば、そこに書いた日数だけ待った版を出す", () => {
+      const file = join(folder, "dependabot.yml");
+      const npm = '  - package-ecosystem: "npm"\n    cooldown:\n      default-days: 5\n';
+      writeFileSync(file, `updates:\n${npm}`);
+      expect(main(["pkg-x"], shell(), pathToFileURL(file))).toBe(0);
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringMatching(/^to install +pkg-x@1\.1\.0 .*cooldown 5 days/),
+      );
+    });
+
+    it("なければ、7日待った版を出す", () => {
+      expect(main(["pkg-x"], shell(), pathToFileURL(join(folder, "none.yml")))).toBe(0);
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringMatching(/^to install +pkg-x@1\.0\.0 .*cooldown 7 days/),
+      );
+    });
   });
 
   it("パッケージが見つからなければ、理由を出して 1 で終わる", () => {
