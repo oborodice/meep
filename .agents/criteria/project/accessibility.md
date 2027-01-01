@@ -46,4 +46,5 @@ Signing in, the composer, a card, a category's name, the theme, the file picker.
 
 ## Time and motion
 
+- **2.2.2, 2.3.1** (Meep): The GIF in README.md repeats without an end on purpose, so that whoever scrolls to it late still sees it from its start.
 - **M7** (Meep): Reduced motion is honored as [UI.md](../../../docs/UI.md#look) says.
