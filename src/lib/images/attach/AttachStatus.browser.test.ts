@@ -59,6 +59,16 @@ it("1枚も付けられなければ、終えても何も伝えない(付けら�
   expect(status.element().textContent!.trim()).toBe("");
 });
 
+it("出す前に添付し終えていた分は、伝えない(画面を移って戻る等で、同じメモのカードがまた出たときに、もう一度読まないように)", async () => {
+  vi.mocked(resizeImage).mockResolvedValue(resized("a"));
+  const attachments = new Attachments();
+  await attachments.add([imageFile("a")]);
+  await render(AttachStatus, { attachments });
+  // 待つと、伝えても、出しておく時間が過ぎて消えるため、その場で見る
+  await tick();
+  expect(status.element().textContent!.trim()).toBe("");
+});
+
 it("枚数を伝えている間に、ほかの書きかけに替わっても、文を変えない", async () => {
   vi.mocked(resizeImage).mockResolvedValue(resized("a"));
   const attachments = new Attachments();
@@ -120,6 +130,22 @@ describe("添付した枚数の知らせを消すまでの時間(時計は偽に
     await advance(1_000);
     expect(text()).toBe("画像を1枚添付しました。");
     await advance(NOTICE_SHOWN_MS - 1_000);
+    expect(text()).toBe("");
+  });
+
+  it("消す前にまた添付して、1枚も付けられなければ、前の知らせも消す(もう一度読まないように)", async () => {
+    const attachments = await shown();
+    await attachNow(attachments);
+    expect(text()).toBe("画像を1枚添付しました。");
+
+    const { promise, reject } = Promise.withResolvers<ResizedImage>();
+    vi.mocked(resizeImage).mockReturnValueOnce(promise);
+    const adding = attachments.add([imageFile("b.heic")]);
+    await tick();
+    expect(text()).toBe("画像を添付しています…");
+    reject(new UnreadableImageError());
+    await adding;
+    await tick();
     expect(text()).toBe("");
   });
 });
