@@ -123,7 +123,14 @@ it("スキルにある基準は、Meep の名前も、ここに残るものへ�
 });
 
 // 文から Meep のものを外し終えたスキル
-describe.each(["work-issue", "working-rules"])("ほかのプロジェクトにも入れるスキル %s", (skill) => {
+describe.each([
+  "merge-pr",
+  "review-pr",
+  "smoke-test",
+  "work-issue",
+  "work-milestone",
+  "working-rules",
+])("ほかのプロジェクトにも入れるスキル %s", (skill) => {
   const folder = new URL(`.agents/skills/${skill}/`, root);
   const pages = markdownIn(folder);
 
