@@ -26,9 +26,9 @@ export class Draft {
     return isEmptyMemo(this.body, this.attachments.items.length);
   }
 
-  // 捨ててよいか(縮めている途中の画像も、書きかけのうち)
+  // 捨ててよいか(添付している途中の画像も、書きかけのうち)
   get blank(): boolean {
-    return this.empty && !this.attachments.resizing;
+    return this.empty && !this.attachments.attaching;
   }
 
   // 端末に残しておいた書きかけを続ける

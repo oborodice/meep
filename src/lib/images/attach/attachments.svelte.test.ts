@@ -4,7 +4,7 @@ import { silenceErrors } from "#shared/test/console";
 import { UUID } from "#shared/test/uuid";
 import { gate } from "../../../test/gate";
 import { imageFile, nameOf, resizeByName, resized } from "../../../test/images";
-import { Attachments, isResizing, MAX_FILE_NAME } from "./attachments.svelte";
+import { Attachments, isAttaching, MAX_FILE_NAME } from "./attachments.svelte";
 import {
   ImageTooLargeError,
   resizeImage,
@@ -112,16 +112,16 @@ describe("足す", () => {
     expect(await names(attachments)).toEqual(["a", "b"]);
   });
 
-  it("縮めている間は「縮めている途中」。縮め終えたら戻る", async () => {
+  it("縮めている間は「添付している途中」。縮め終えたら戻る", async () => {
     const { started, finish } = resizeOnDemand();
     const attachments = new Attachments();
-    expect(attachments.resizing).toBe(false);
+    expect(attachments.attaching).toBe(false);
     const adding = attachments.add([imageFile("a")]);
-    expect(attachments.resizing).toBe(true);
+    expect(attachments.attaching).toBe(true);
     await vi.waitFor(() => expect(started()).toBe(1));
     finish(0);
     await adding;
-    expect(attachments.resizing).toBe(false);
+    expect(attachments.attaching).toBe(false);
   });
 
   it("1枚も選ばなかったら、何もしない(前の知らせも残す)", async () => {
@@ -176,10 +176,10 @@ describe("付けられた枚数", () => {
     const attach = vi.fn(() => opened.then(() => 1));
     const adding = attachments.add(files(1), attach);
     await vi.waitFor(() => expect(attach).toHaveBeenCalledOnce());
-    expect([attachments.resizing, isResizing(), attachments.added]).toEqual([true, true, 0]);
+    expect([attachments.attaching, isAttaching(), attachments.added]).toEqual([true, true, 0]);
     open();
     await adding;
-    expect([attachments.resizing, isResizing(), attachments.added]).toEqual([false, false, 1]);
+    expect([attachments.attaching, isAttaching(), attachments.added]).toEqual([false, false, 1]);
   });
 
   it("1枚も縮められなかったら、付ける処理は呼ばない", async () => {
@@ -214,7 +214,7 @@ describe("縮めている途中に足す", () => {
     expect(await names(attachments)).toEqual(["a", "b"]);
   });
 
-  it("全部を縮め終えるまで「縮めている途中」のまま", async () => {
+  it("全部を縮め終えるまで「添付している途中」のまま", async () => {
     const { started, finish } = resizeOnDemand();
     const attachments = new Attachments();
     const first = attachments.add([imageFile("a")]);
@@ -222,11 +222,11 @@ describe("縮めている途中に足す", () => {
     await vi.waitFor(() => expect(started()).toBe(1));
     finish(0);
     await first;
-    expect(attachments.resizing).toBe(true);
+    expect(attachments.attaching).toBe(true);
     await vi.waitFor(() => expect(started()).toBe(2));
     finish(1);
     await second;
-    expect(attachments.resizing).toBe(false);
+    expect(attachments.attaching).toBe(false);
   });
 
   it("残りの枚数は、縮め始めるときに数える(上限を超えて溜めない)", async () => {
@@ -669,14 +669,14 @@ it("付けるメモが、縮めている間に消えたことを、1度だけ伝
   expect(deleted.errors).toEqual(["添付が終わる前に、メモが完全に削除されました。"]);
 });
 
-it("縮めている途中の画像があるかは、書く欄とカードの全てを合わせて答える", async () => {
+it("添付している途中の画像があるかは、書く欄とカードの全てを合わせて答える", async () => {
   const { started, finish } = resizeOnDemand();
   const adding = ["a", "b"].map((name) => new Attachments().add([imageFile(name)]));
   await vi.waitFor(() => expect(started()).toBe(2));
   finish(0);
   await adding[0];
-  expect(isResizing()).toBe(true);
+  expect(isAttaching()).toBe(true);
   finish(1);
   await adding[1];
-  expect(isResizing()).toBe(false);
+  expect(isAttaching()).toBe(false);
 });

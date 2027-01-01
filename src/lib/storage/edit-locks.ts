@@ -1,6 +1,6 @@
 import { heldIds, holdShared } from "./shared-locks";
 
-// 編集を書き終えるのを待ちきれず、やめたことを表す(ほかのタブの編集か、縮めている画像。画像は、このタブのものもある)
+// 編集を書き終えるのを待ちきれず、やめたことを表す(ほかのタブの編集か、添付している途中の画像。画像は、このタブのものもある)
 export class EditsHeldUpError extends Error {
   constructor() {
     super("Edits took too long to finish");
@@ -46,9 +46,9 @@ export function setWriting(busy: boolean): void {
   holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:writes`);
 }
 
-// このタブに、縮めている途中の画像があるか(付けるのも編集のため、サインアウトを待たせる。縮め終えると、書きかけ・メモに書き込む)
-export function setResizing(busy: boolean): void {
-  holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:resizing`);
+// このタブに、添付している途中の画像があるか(付けるのも編集のため、サインアウトを待たせる。縮め終えると、書きかけ・メモに書き込む)
+export function setAttaching(busy: boolean): void {
+  holdSharedLock(EDITS_LOCK, busy, `${EDITS_LOCK}:attaching`);
 }
 
 // このタブの、書けずに書き直しを待っている書き込みがあるかを知らせる先(端末に保存できなかった知らせ。sync.ts)

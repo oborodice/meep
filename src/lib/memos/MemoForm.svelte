@@ -15,7 +15,7 @@
   import { isTooLong, MAX_BODY_LENGTH } from "#shared/memo";
   import ImageErrors from "../images/attach/ImageErrors.svelte";
   import ImagePicker from "../images/attach/ImagePicker.svelte";
-  import ResizeStatus from "../images/attach/ResizeStatus.svelte";
+  import AttachStatus from "../images/attach/AttachStatus.svelte";
   import { tellNotAttached } from "../images/attach/NotAttached.svelte";
   import { onImagePaste } from "../images/attach/paste";
   import { DROP_OUTLINE, DropZone } from "../images/attach/drop.svelte";
@@ -80,8 +80,8 @@
   const tooLong = $derived(isTooLong(draft.body));
   // 長すぎるときの知らせの ID(入力欄と結び付ける)
   const tooLongId = $props.id();
-  // 本文が空でも、画像があれば追加できる(画像だけのメモ)。縮めている間は追加できない
-  const canAdd = $derived(!draft.empty && !tooLong && !attachments.resizing);
+  // 本文が空でも、画像があれば追加できる(画像だけのメモ)。添付している間は追加できない
+  const canAdd = $derived(!draft.empty && !tooLong && !attachments.attaching);
   // 「追加」を選んだまま押せなくなったら(画像を落として縮め始めた等)、入力欄(スマホでは「画像を添付」。card-list-focus.ts)を選ぶ。
   // disabled になると、選択がページの頭に落ちるため。押せなくする前に選ぶ
   let submit: HTMLButtonElement;
@@ -239,7 +239,7 @@
     </ul>
   {/if}
   <ImageErrors errors={attachments.errors} />
-  <ResizeStatus {attachments} />
+  <AttachStatus {attachments} />
   <!-- 一番下の列。左に画像を付けるボタンと、取り消し・やり直し、右に追加。
        追加も、指で触る端末(スマホ)では、左のボタンと同じ指で押す高さにする(app.css の touch)。
        文字が大きくて1行に収まらなければ、追加を次の行の右に回し、左のボタンも折り返す(画面の外にはみ出さないように) -->

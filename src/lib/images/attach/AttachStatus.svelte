@@ -14,16 +14,16 @@
   // 終えた知らせは、同期の結果と同じ時間で消す(残すと、後で見て回ったときに、カードの下で古い知らせを読むため)
   let { attachments }: { attachments: Attachments } = $props();
 
-  let wasResizing = false;
+  let wasAttaching = false;
   // 伝える枚数。終えたときに取っておく(書く欄が、ほかの書きかけに替わっても、出している文を変えないように)
   let added = $state(0);
   let region = $state<HTMLElement>();
   const done = new ShownFor();
   $effect(() => {
-    const resizing = attachments.resizing;
-    if (resizing === wasResizing) return;
-    wasResizing = resizing;
-    if (resizing) done.hide();
+    const attaching = attachments.attaching;
+    if (attaching === wasAttaching) return;
+    wasAttaching = attaching;
+    if (attaching) done.hide();
     else if (attachments.added > 0) {
       added = attachments.added;
       done.showWhenReadable(region);
@@ -32,6 +32,6 @@
   $effect(() => () => done.hide());
 </script>
 
-<LiveRegion shown={attachments.resizing || done.shown} class="sr-only" bind:element={region}>
-  {attachments.resizing ? "画像を添付しています…" : attachedMessage(added)}
+<LiveRegion shown={attachments.attaching || done.shown} class="sr-only" bind:element={region}>
+  {attachments.attaching ? "画像を添付しています…" : attachedMessage(added)}
 </LiveRegion>
