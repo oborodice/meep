@@ -1,5 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { addPlugins, precacheAndRoute, type PrecacheEntry } from "workbox-precaching";
+import {
+  addPlugins,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+  type PrecacheEntry,
+} from "workbox-precaching";
 import { registerRoute, type NavigationRoute } from "workbox-routing";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
@@ -55,6 +60,8 @@ type CacheWillUpdate = NonNullable<Parameters<typeof addPlugins>[0][number]["cac
 let cacheWillUpdate: CacheWillUpdate;
 // キャッシュするよう Workbox に渡したファイル
 let precached: (PrecacheEntry | string)[];
+// 画面を開くリクエストに、キャッシュから返すファイル
+let servedPage: string;
 // 画面を開くリクエストの扱い(登録したもの)
 let navigationRoute: NavigationRoute;
 // 読み込んだときに、譲った後も開き直すよう頼んだ回数
@@ -80,6 +87,7 @@ beforeAll(async () => {
   // 登録した記録は、テストごとに消されるため、読み込んだときに取っておく
   cacheWillUpdate = vi.mocked(addPlugins).mock.calls[0][0][0].cacheWillUpdate!;
   precached = vi.mocked(precacheAndRoute).mock.calls.flatMap(([files]) => files);
+  servedPage = vi.mocked(createHandlerBoundToURL).mock.calls[0][0];
   navigationRoute = vi.mocked(registerRoute).mock.calls[0][0] as NavigationRoute;
   reopenRequests = vi.mocked(reopenAfterYielding).mock.calls.length;
 });
@@ -184,6 +192,10 @@ describe("画面を開くリクエスト", () => {
     const request = { mode: "navigate", url: url.href } as Request;
     return Boolean(navigationRoute.match({ url, request, event: {} as never, sameOrigin: true }));
   }
+
+  it("返すのは index.html(一覧にないファイルを頼むと、Workbox が断り、インストールできないため)", () => {
+    expect(servedPage).toBe("index.html");
+  });
 
   it("アプリの画面(全てのメモ・カテゴリ・ゴミ箱)には、キャッシュした画面を返す(オフラインでも開けるように)", () => {
     expect(["/", "/category/c1", "/trash"].map(servesApp)).toEqual([true, true, true]);
