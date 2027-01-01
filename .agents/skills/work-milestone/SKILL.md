@@ -70,7 +70,7 @@ After that, an issue in the scope starts without asking, also one that joins lat
 
 ## 3. Start the work
 
-Start the [watch](#4-watch) first. Then start each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. Where no other agent can be started, [Handing work on](../working-rules/SKILL.md#handing-work-on) says how to go on. First comes what other work waits for. Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
+Start the [watch](#4-watch) first. Then [hand on](../working-rules/SKILL.md#handing-work-on) each planned pull request as a piece of work of its own that follows [work-issue](../work-issue/SKILL.md), as soon as what it waits for is merged, or at once when the plan has it build on an open one. First comes what other work waits for. Run as many at once as the machine has processor, memory and disk to spare for; where you can't see that, such as in the cloud, as many as the maintainer agreed to with the plan. When an error names a usage limit, start nothing new and tell the maintainer.
 
 Tell each piece of work only what it can't find in the issue:
 
@@ -106,13 +106,13 @@ Present each pull request, question or issue as soon as it is ready, without bei
 
 A pull request is ready for approval once it needs nothing else:
 
-- Someone who didn't write it has reviewed it, or, where no other agent could be started, its author checked it and the body says so. Nothing that matters was left open.
+- Someone who didn't write it has reviewed it, or its author checked it where [Handing work on](../working-rules/SKILL.md#handing-work-on) leaves that to them, and the body says so. Nothing that matters was left open.
 - CI is green, and it can be merged without a conflict.
 - You have read the diff, and it holds only its own change, by the right authors.
 - No question to the maintainer is open in it, and what the project's own rules ask for before a merge is done.
 - When it closes an issue that took several pull requests, someone who wrote none of them has compared the issue and every decision in its comments with what the default branch will hold after the merge. A comment on the issue says what is missing, and what moved to another issue and whether it is named there. Each gap is closed, or the maintainer agreed to leave it.
 
-Have what is missing in the change done first, as a follow-up of work-issue. A [smoke test](../smoke-test/SKILL.md) whose result isn't on the pull request is yours to have done, and so is the comparison of an issue ([Handing work on](../working-rules/SKILL.md#handing-work-on)). An open question is presented as a question, not as a pull request to approve.
+Have what is missing in the change done first, as a follow-up of work-issue. A [smoke test](../smoke-test/SKILL.md) whose result isn't on the pull request is yours to have done, and so is the comparison of an issue. An open question is presented as a question, not as a pull request to approve.
 
 Say, so that it can be understood without opening anything:
 
@@ -140,7 +140,7 @@ When the scope is done, end the watch and delete its file, which `--help` names:
 
 ## What the session does itself
 
-It writes no change that goes into a pull request, except where no other agent can be started: then it follows [work-issue](../work-issue/SKILL.md) itself, and the body says that its author checked the change ([Handing work on](../working-rules/SKILL.md#handing-work-on)). Without asking, it may:
+It writes no change that goes into a pull request: it hands that on, to be done by [work-issue](../work-issue/SKILL.md). [Handing work on](../working-rules/SKILL.md#handing-work-on) says to whom, also where no other agent can be started. Without asking, the session may:
 
 - discuss and investigate: read code and documents, search, measure, and take trial screenshots without committing them
 - open issues, comment on them, and draft advisories for [private findings](../working-rules/private-findings.md)

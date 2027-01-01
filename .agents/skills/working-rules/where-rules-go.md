@@ -14,7 +14,7 @@ Writing a change, reviewing it and auditing the codebase look at the same things
 
 A rule of the criteria stands in `docs/` too when someone who changes the project without an agent needs it, such as for writing a comment or a document there. `docs/` then says only what that reader needs, and who changes one of the two changes the other. What anyone who knows the trade knows stays out of `docs/`.
 
-Whoever writes a change, reviews it or starts its review answers for each heading of the criteria whether the change concerns it, except for the few that hold for every change. Under those few and those answered with yes, every item is read, except those marked for the audits. An audit goes through all of them.
+Whoever writes a change, reviews it or hands on its review answers for each heading of the criteria whether the change concerns it, except for the few that hold for every change. Under those few and those answered with yes, every item is read, except those marked for the audits. An audit goes through all of them.
 
 When a bug turns up that a rule would have prevented, add the rule where all three read it, for the viewpoint that covers it, under a heading that whoever makes or reviews such a change picks.
 
@@ -54,7 +54,7 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 
 ## What each skill holds
 
-- **working-rules**: the rules that several skills share, apart from the criteria and those in `audit/`, and in `templates/` what a pull request, an issue and the draft of an advisory look like where the project has no template. Its `SKILL.md` says who does a step that needs a reader of its own, and [Private findings](private-findings.md) which findings stay out of public places, and where they go.
+- **working-rules**: the rules that several skills share, apart from the criteria and those in `audit/`, and in `templates/` what a pull request, an issue and the draft of an advisory look like where the project has no template. Its `SKILL.md` says who does the work that a skill hands on, and [Private findings](private-findings.md) which findings stay out of public places, and where they go.
 - **work-issue**: how the agent's work proceeds. Instead of stating rules, it points at working-rules and `docs/`, and has the agent pick the items of the criteria by their headings. What only its agent does, such as locking its worktree, goes at the step where it does it, or, when it is only for the fix of a severe security flaw, in `severe-flaw.md`.
 - **review-pr**: how a review goes and, in its script, how the criteria are picked by their headings, for whoever writes a change too. It states no rule for the change itself.
 - **merge-pr**: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval, and what it outlasts, stands in AGENTS.md too, since it also holds while this skill isn't open: who changes one of the two changes the other.

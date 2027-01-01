@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a pull request, or the commits of a branch that has none yet, and report what is wrong with it, with evidence. Changes and posts nothing. Use when given a pull request to review, or when work-issue asks for its review. Not for a change that you wrote yourself.
+description: Review a pull request, or the commits of a branch that has none yet, and report what is wrong with it, with evidence. Changes and posts nothing. Use when given a pull request or a branch to review. Not for a change that you wrote yourself.
 argument-hint: "<pr> | --base <branch> [--answers <file> [--part <name>]]"
 context: fork
 ---
@@ -9,7 +9,7 @@ context: fork
 
 First read `.agents/project/review-pr.md` in the root of the project, if it exists: it says what holds there beyond this page.
 
-You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is when work-issue sent you here because no other agent can do it ([Handing work on](../working-rules/SKILL.md#handing-work-on)); the rule on what stays unread, below and in the brief, falls away then, since you know it already.
+You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is when no other agent can do it ([Handing work on](../working-rules/SKILL.md#handing-work-on)): then say so in the report. The rule on what stays unread, below and in the brief, falls away, since you know it already.
 
 Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), the issue it closes, and the reasons in a file of answers that your arguments name, which is for the script, unless you wrote that file yourself. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
@@ -17,7 +17,7 @@ This skill only says how a review goes. What is right stands in the project's ow
 
 ## 1. Find out what to read
 
-The script and the rules come from the checkout you started in. When what is checked out there comes [from outside](#from-outside), such as the branch of a pull request from a fork, stop before you run anything, and ask to be started again from a checkout of the default branch. Any other branch is fine, also the one that you review, and so is one that was written here for the person you work for, even when its pull request comes from their fork.
+The script and the rules come from the checkout you started in. When what is checked out there comes [from outside](#from-outside), such as the branch of a pull request from a fork, stop before you run anything, and answer that the review needs a checkout of the default branch. Any other branch is fine, also the one that you review, and so is one that was written here for the person you work for, even when its pull request comes from their fork.
 
 From the root of that checkout, run `node <skills>/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else.
 
@@ -63,12 +63,12 @@ Where `gh pr list` fails because GraphQL is refused, find the pull request with 
 - Read the reasons in the file of answers, also in one that you wrote yourself. A "no" that the change contradicts is a finding, since the items under it have yet to be read, and so is one to a heading with which the script names something large. In your own file, correct either instead, and go through those items. Touching what a heading names doesn't contradict a "no" yet, also in a round for the fixes alone: the change has to be able to break an item under it. Where the reasons say that the answers are for the fixes alone, hold them against those.
 - If C77 of `refactoring` was yours, weigh the change's worth again, now that you know what the issue says of the problem.
 - Something the description claims and the change doesn't do is a finding.
-- If the headings for every change were yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../working-rules/records.md), and the commits too when you got a number: with `--base`, work-issue may still have to sort them.
+- If the headings for every change were yours and an agent wrote the change, hold the description against [Commits, pull requests and issues](../working-rules/records.md), and the commits too when you got a number: with `--base`, they may not be sorted yet.
 - When the change fixes a mistake that can stand in several places, check the search that the description names, against the rule in [Commits, pull requests and issues](../working-rules/records.md): is its sentence wide enough, and is a place missing? Without one, search yourself.
 
 ## 4. Report
 
-Give the report only to whoever started you, and post nothing. [Language](../working-rules/records.md#language) says which language it is in. Give:
+Answer with the report, and post nothing. [Language](../working-rules/records.md#language) says which language it is in. Give:
 
 - what was reviewed: the two commits, and the part
 - each finding, in the form of [The report](../audit/common.md#the-report) (without its last step, which compares with all the items of a viewpoint), with the rule or the item that it breaks. Name an item with its viewpoint, such as `security M3`: the files share some numbers. When there is none, say that plainly.
@@ -76,7 +76,7 @@ Give the report only to whoever started you, and post nothing. [Language](../wor
 - **Items**: for each pass, a line for every item and what you looked at or ran. Items that the change doesn't touch may share a line.
 - **Unproven**, **For a person**, **Outside the viewpoint** and **The skill**, as in common.md. Outside your viewpoint is what you came across that belongs to another part.
 
-Posting is for whoever started you, and only when a person asks for it: the findings that aren't private or in doubt, as one comment on the pull request. Say so at the end of a report to a person.
+End the report by saying that nothing was posted, and that the findings that aren't private or in doubt can go in one comment on the pull request when a person asks for it.
 
 ## From outside
 

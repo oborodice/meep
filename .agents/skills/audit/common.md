@@ -2,23 +2,23 @@
 
 First read `.agents/project/audit.md` in the root of the project, if it exists: it says what holds there beyond this page.
 
-The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](../working-rules/private-findings.md) also hold for the agents that check findings, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses. Where the SKILL.md of a finding's viewpoint says otherwise about what a finding needs, which problems are one finding or how severe it is, that counts, also for the agent that checks the finding and for review-pr.
+The [bounds](#bounds), [what a finding needs](#what-a-finding-needs), the [severity levels](#severity) and the line for [private findings](../working-rules/private-findings.md) also hold for the check of a finding, and most of this page for [review-pr](../review-pr/SKILL.md), which names what it uses. Where the SKILL.md of a finding's viewpoint says otherwise about what a finding needs, which problems are one finding or how severe it is, that counts, also for that check and for review-pr.
 
-When a person started the specialist directly, audit the checkout you are in and report to them, in the language that [Language](../working-rules/records.md#language) gives it. Nobody has checked the findings then; say so.
+Take the worktree, the scope and the folder for your files that you were given. Without them, audit the checkout you are in, the whole codebase, and make a folder of your own in the one that your tool gives you for temporary files. Answer with [the report](#the-report), or with its path when you were asked to write it to a file.
 
 The commands in these skills start at the root of the checkout you work in, and [Running the skills' scripts](../working-rules/SKILL.md#running-the-skills-scripts) says what to write for `<skills>` in them. `docs/` stands for the folder that holds the project's documents, whatever its name.
 
 ## Bounds
 
 - Read [Private findings](../working-rules/private-findings.md) before you begin: it says which findings are private, and where those and the ones in doubt may go.
-- Change no code, and open or comment on no issue: you report, the [entry](SKILL.md) does the rest. A temporary test, file or change to try something is fine; [take it back](#taking-a-change-back) afterwards.
+- Change no code, and open or comment on no issue: you only report. Opening issues is a step of the [audit](SKILL.md#6-open-the-issues). A temporary test, file or change to try something is fine; [take it back](#taking-a-change-back) afterwards.
 - Never run for real what deploys, pushes or writes to GitHub, in a clone or a copy either: the project's own commands for that, `publish.ts`, `merge.ts`, `records.ts post`, `git push`, and `gh` with anything that writes. To see one of the scripts go through its steps, call its `main` with a stand-in for the shell, as its own test does.
 - Several scripts of the audits delete the checkout's local data, what the app stored there, for good, and say so in their `--help`. In a checkout that someone develops in, read that first, and ask before you run such a script.
 - Never send anything to a copy of the app that someone uses, whatever its URL. Try things only on servers you start yourself, with local data.
 - Other agents run servers at the same time: use a port of your own and leave no server running, as [Running the app](running-the-app.md) describes.
 - Leave files that can hold secrets unread, such as `.env`. The rules in the project's AGENTS.md apply, if it has one.
 - When access to something is refused, such as another repository's files through `gh api`, don't get it another way unless the skill names one: list the item as unchecked.
-- Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out. There are two exceptions, each for one pull request and nothing else from the past. `gh api repos/{owner}/{repo}/commits/<commit>/pulls --jq '.[] | .number, .body'` prints the one that a commit came from. In a shallow clone, run `git fetch --unshallow` before you look for the commit. When it came from no pull request, its message is all there is.
+- Don't read past issues, pull requests or audit records. Whether a problem was known or decided before is a [later step](SKILL.md#5-compare-with-past-decisions) of the audit. There are two exceptions, each for one pull request and nothing else from the past. `gh api repos/{owner}/{repo}/commits/<commit>/pulls --jq '.[] | .number, .body'` prints the one that a commit came from. In a shallow clone, run `git fetch --unshallow` before you look for the commit. When it came from no pull request, its message is all there is.
   - For a number whose comment doesn't name what it rests on, as C96 in the criteria on [refactoring](../criteria/refactoring.md#names) asks: the one that set the number. What is missing in the comment is the finding, wherever else it stands; the pull request shows what to propose for it, or that the number is a choice about the product and needs nothing.
   - For a growth in the app's size (P98): the one that caused it, for its reason.
 
@@ -71,7 +71,7 @@ Judge the harm that you showed, to whoever uses the app or runs a copy of it.
 
 ## The report
 
-For each finding, most severe first:
+It is in the language that [Language](../working-rules/records.md#language) gives it. It begins with the commit and the scope, and says that nobody else has checked the findings or compared them with past issues yet. For each finding, most severe first:
 
 ```markdown
 ### <what goes wrong, in one line>
