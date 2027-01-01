@@ -126,7 +126,8 @@
       viewer.open(
         images.map(({ id }) => ({ memoId, id })),
         start,
-      )}
+      )
+    }
   >
     {text}
   </button>

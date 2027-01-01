@@ -13,9 +13,11 @@
 </script>
 
 <!-- 日時は <time> で囲み、機械が読める書き方(世界協定時の ISO 8601)も持たせる -->
-{#snippet time(at: number)}<time datetime={new Date(at).toISOString()}>
+{#snippet time(at: number)}
+  <time datetime={new Date(at).toISOString()}>
     {formatMemoTime(at)}
-  </time>{/snippet}
+  </time>
+{/snippet}
 
 <!-- 本文より目立たないよう、一番小さい文字(12px)にする。
      狭い画面(md 未満)では、作成と更新を、左の端をそろえて縦に並べる(横に並べると、スマホのカードではボタンの横に収まらず、

@@ -241,19 +241,22 @@
   <div
     class={[NOTICE_BOX, "gap-1.5 text-sm", notice?.urgent ? "text-error" : "text-base-content/70"]}
   >
-    {#if notice?.urgent}<WarningIcon />{/if}{#key reread.count}<span tabindex="-1" data-notice-text>
-        {notice?.text}{#if notice?.action === "update"}<UpdateButton
-            bind:element={updateButton}
-            covered={actionsCovered}
-          />{:else if notice?.action === "reload"}<button
+    {#if notice?.urgent}<WarningIcon />{/if}{#key reread.count}
+      <span tabindex="-1" data-notice-text>
+        {notice?.text}{#if notice?.action === "update"}
+          <UpdateButton bind:element={updateButton} covered={actionsCovered} />
+        {:else if notice?.action === "reload"}
+          <button
             type="button"
             class="link text-left"
             tabindex={actionsCovered ? -1 : undefined}
             onclick={reloadPage}
           >
             再読み込みする
-          </button>{/if}
-      </span>{/key}
+          </button>
+        {/if}
+      </span>
+    {/key}
   </div>
 {/snippet}
 <LiveRegion shown={notice?.urgent === true} urgent bind:element={region}>

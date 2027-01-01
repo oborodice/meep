@@ -17,7 +17,7 @@
      「画像を添付」にも、さらに文字の高いフォント(Noto Sans 等)では掛かる(1〜2px)。
      重ねる順(z-index)は付けない。広がりが、すぐ下の画像の「×」や折りたたむボタンに重なる所は、後に続くボタンが手前になって受ける -->
 {#if bubble.current}
-  {@const current = bubble.current}
+  {const current = $derived(bubble.current)}
   <a
     class={[
       "link absolute w-max rounded-box border border-line bg-base-200 px-3 py-1 text-sm shadow-sm",

@@ -79,7 +79,8 @@
         onfocus?.(e);
       }}
       {@attach autosize}
-      {@attach collapsible.attach}></textarea>
+      {@attach collapsible.attach}
+    ></textarea>
   </LinkUnderlines>
   {@render children?.()}
   <!-- ボタンを「リンクを開く」より手前に重ねる(押せる所の広がりが、文字の高いフォントで掛かっても、ボタンが受けるように。OpenLinkBubble.svelte) -->

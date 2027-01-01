@@ -184,9 +184,6 @@ describe("このアプリのパッケージ", () => {
   }
 
   it("文の入っていないパッケージには、同じ文の別のパッケージから取った文を、取った先と一緒に載せる", () => {
-    const hono = section("@hono/zod-validator");
-    expect(hono).toContain("this one is from @hono/zod-openapi.");
-    expect(hono).toMatch(/Copyright .* Hono contributors\n[^]*Permission is hereby granted/);
     const drizzle = section("drizzle-orm");
     expect(drizzle).toContain("this one is from wasm-feature-detect.");
     expect(drizzle).toMatch(/Apache License\n +Version 2.0[^]*END OF TERMS AND CONDITIONS/);

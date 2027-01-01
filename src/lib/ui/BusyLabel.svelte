@@ -15,12 +15,14 @@
 </script>
 
 <span class="relative">
-  {@render children()}{#if busy}<span
+  {@render children()}{#if busy}
+    <span
       class={[
         "loading loading-spinner absolute top-1/2 left-full ml-2 -translate-y-1/2",
         size === "xs" ? "loading-xs" : "loading-sm",
         !inheritColor && "text-base-content",
       ]}
       aria-hidden="true"
-    ></span>{/if}
+    ></span>
+  {/if}
 </span>

@@ -28,6 +28,6 @@
 </script>
 
 {#if viewer.current && ImageViewer}
-  {@const { items, start } = viewer.current}
+  {const { items, start } = $derived(viewer.current)}
   <ImageViewer {items} {start} onclose={viewer.close} />
 {/if}

@@ -32,8 +32,12 @@
   {#if tooLong}<WarningIcon />{/if}<span>
     <LiveRegion shown={tooLong} urgent class="inline">
       {message}
-    </LiveRegion>{#if tooLong}<span aria-hidden="true" class="inline-block">
-        （{lengthLabel(text, max)}）。
-      </span><span class="sr-only">（{spokenLengthLabel(text, max)}）。</span>{/if}
+    </LiveRegion>{#if tooLong}
+      <span aria-hidden="true" class="inline-block">（{lengthLabel(text, max)}）。</span><span
+        class="sr-only"
+      >
+        （{spokenLengthLabel(text, max)}）。
+      </span>
+    {/if}
   </span>
 </div>
