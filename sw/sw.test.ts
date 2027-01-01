@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { addPlugins } from "workbox-precaching";
+import { addPlugins, precacheAndRoute, type PrecacheEntry } from "workbox-precaching";
 import { registerRoute, type NavigationRoute } from "workbox-routing";
 import { OutdatedError, UnauthorizedError } from "#shared/api";
 import { SKIP_WAITING } from "#shared/build";
@@ -34,6 +34,12 @@ vi.mock("./send-left", () => ({ sendLeft: vi.fn() }));
 // 端末の保存も同じく、読み込むだけで開くため置き換える(開き直す動きは shared/db/connection.ts の結合テストで確かめている)
 vi.mock("#shared/db", () => ({ reopenAfterYielding: vi.fn() }));
 
+// ビルドが差し込む、この版のファイルの一覧の代わり
+const FILES: PrecacheEntry[] = [
+  { url: "index.html", revision: "abc" },
+  { url: "assets/start-new.js", revision: null },
+];
+
 // ブラウザの sync イベント(sw/background-sync.d.ts)のうち、Service Worker が使う分
 type SyncNotice = Pick<SyncEvent, "tag" | "waitUntil">;
 
@@ -45,6 +51,8 @@ let activateListener: (event: Pick<ExtendableEvent, "waitUntil">) => void;
 // 取ってきた返事を、キャッシュするか決める処理(Workbox に渡したもの)
 type CacheWillUpdate = NonNullable<Parameters<typeof addPlugins>[0][number]["cacheWillUpdate"]>;
 let cacheWillUpdate: CacheWillUpdate;
+// キャッシュするよう Workbox に渡したファイル
+let precached: (PrecacheEntry | string)[];
 // 画面を開くリクエストの扱い(登録したもの)
 let navigationRoute: NavigationRoute;
 // 読み込んだときに、譲った後も開き直すよう頼んだ回数
@@ -57,10 +65,8 @@ const skipWaiting = vi.fn<() => Promise<void>>();
 // (交代する処理・開いている画面を受け持つ処理と、画面を開くリクエストの判定は、そのときにも self を使うため、そのテストで置き直す)
 beforeAll(async () => {
   vi.stubGlobal("self", {
-    __WB_MANIFEST: [
-      { url: "index.html", revision: "abc" },
-      { url: "assets/start-new.js", revision: null },
-    ],
+    // 写しを渡す(受け取った側が一覧から消しても、FILES と比べて気付けるように)
+    __WB_MANIFEST: [...FILES],
     addEventListener: (type: string, listener: never) => {
       if (type === "sync") syncListener = listener;
       if (type === "message") messageListener = listener;
@@ -70,6 +76,7 @@ beforeAll(async () => {
   await import("./sw");
   // 登録した記録は、テストごとに消されるため、読み込んだときに取っておく
   cacheWillUpdate = vi.mocked(addPlugins).mock.calls[0][0][0].cacheWillUpdate!;
+  precached = vi.mocked(precacheAndRoute).mock.calls.flatMap(([files]) => files);
   navigationRoute = vi.mocked(registerRoute).mock.calls[0][0] as NavigationRoute;
   reopenRequests = vi.mocked(reopenAfterYielding).mock.calls.length;
 });
@@ -88,6 +95,10 @@ beforeEach(() => {
 
 it("読み込んだら、端末の保存を、譲った後も開き直すようにする", () => {
   expect(reopenRequests).toBe(1);
+});
+
+it("この版のファイルを、全てキャッシュする(オフラインでも開けるように)", () => {
+  expect(precached).toEqual(FILES);
 });
 
 describe("インストールのときに取ってきた返事", () => {
