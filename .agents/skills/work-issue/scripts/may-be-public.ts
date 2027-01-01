@@ -1,8 +1,9 @@
 // ブランチを公開のリポジトリに出してよいかの印。setup-worktree.ts が付け、publish.ts が push の前に確かめる。
 // 印は、この clone の git の設定(branch.<ブランチ>.*)に置く。どの worktree からも見え、ブランチの名前を変えても付いていく。
-// ほかの名前のブランチや別の clone に移したコミットには付いていかないので、印がないときも、出してよいとはみなさない
+// ほかの名前のブランチや別の clone に移したコミットには付いていかないので、印がないときは、
+// もう origin に出ているブランチのほかは、出してよいとはみなさない
 import type { Shell } from "../../../../scripts/shell.ts";
-import { currentBranch, pullRequestOf } from "./base.ts";
+import { currentBranch, MAIN, pullRequestOf } from "./base.ts";
 
 const SECTION = '"Fixing a severe security flaw" in docs/MAINTAINING.md';
 
@@ -32,7 +33,10 @@ export function checkMayBePublic(shell: Shell): void {
     );
   }
   if (marks.length > 0 && marks.every((mark) => mark === "true")) return;
-  // 開いた PR があれば、もう出ている
+  // origin にあるか、開いた PR があれば、もう出ている。
+  // main はいつも origin にあるので、そこに誤って足したコミットまで、出してよいとはみなさない
+  const onOrigin = ["show-ref", "-q", "--verify", `refs/remotes/origin/${branch}`];
+  if (branch !== MAIN && shell.succeeds("git", onOrigin)) return;
   if (pullRequestOf(shell, branch, "open")) return;
   throw new Error(
     `nothing was pushed: it isn't recorded here whether ${branch} may be public, ` +
