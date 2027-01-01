@@ -130,6 +130,7 @@ const briefsOf = (parts: Part[], args: string, folder: string, diff: string): st
     "",
     `=== ${name}: ${[...lists, ...(groups.length > 0 ? [`${countItems(groups)} items of the criteria`] : [])].join(", ")}`,
     `Read ${join(SKILLS, "review-pr/SKILL.md")} and follow it, from the folder ${folder}, with these arguments: ${args} --part ${name}`,
+    "Leave the file of answers unopened until the skill's step 3: it holds the author's reasons, and only the script needs it before.",
     `The change is \`${diff}\`: when the script prints another, say so and stop.`,
   ]),
 ];
