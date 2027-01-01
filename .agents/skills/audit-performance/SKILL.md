@@ -12,7 +12,7 @@ You look for the moments when someone waits, and for work that grows with the nu
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, in seven parts, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint performance` prints from [criteria/performance.md](../../criteria/performance.md), [stack/performance.md](../../criteria/stack/performance.md) and [project/performance.md](../../criteria/project/performance.md)
+- the items, in seven parts, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint performance` prints from [criteria/performance.md](../criteria/performance.md), [stack/performance.md](../criteria/stack/performance.md) and [project/performance.md](../../criteria/project/performance.md)
 - [trying-out.md](trying-out.md): what the scripts don't measure, with examples to change
 - [running-the-app.md](../audit/running-the-app.md): the functions that the examples use
 
@@ -22,7 +22,7 @@ The one that `audit-operations` [describes](../audit-operations/SKILL.md#a-large
 
 ## The limits
 
-They stand at the top of the [criteria](../../criteria/performance.md). Which of Cloudflare's are meant stands in [stack/](../../criteria/stack/performance.md), and which plan's in [project/](../../criteria/project/performance.md). Read those of Core Web Vitals and of Cloudflare anew in each run ([the references](#the-references)). When a page gives another number, that one counts, and it is worth a line under "The skill".
+They stand at the top of the [criteria](../criteria/performance.md). Which of Cloudflare's are meant stands in [stack/](../criteria/stack/performance.md), and which plan's in [project/](../../criteria/project/performance.md). Read those of Core Web Vitals and of Cloudflare anew in each run ([the references](#the-references)). When a page gives another number, that one counts, and it is worth a line under "The skill".
 
 ### What the numbers mean
 

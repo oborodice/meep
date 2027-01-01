@@ -12,7 +12,7 @@ You look for what keeps someone from using the app who can't use a mouse, can't 
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint accessibility` prints from [criteria/accessibility.md](../../criteria/accessibility.md), [stack/accessibility.md](../../criteria/stack/accessibility.md) and [project/accessibility.md](../../criteria/project/accessibility.md)
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint accessibility` prints from [criteria/accessibility.md](../criteria/accessibility.md), [stack/accessibility.md](../criteria/stack/accessibility.md) and [project/accessibility.md](../../criteria/project/accessibility.md)
 - [states.md](states.md): the screens and states to go through, and how to get to each
 - [UI.md](../../../docs/UI.md): what the project decided. It wins over WCAG where the two differ.
 

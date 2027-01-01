@@ -1,6 +1,6 @@
 # Sync
 
-The table crosses what a person does with what goes wrong. Each cell names the items that answer it; "–" can't happen, or is another cell's or another specialist's, as [left-out.md](../skills/audit-sync/left-out.md) explains. The items are Meep's own. Check an item for every operation whose row names it, unless two take the same path through the code; say so then.
+The table crosses what a person does with what goes wrong. Each cell names the items that answer it; "–" can't happen, or is another cell's or another specialist's, as [left-out.md](../audit-sync/left-out.md) explains. The items are Meep's own. Check an item for every operation whose row names it, unless two take the same path through the code; say so then.
 
 |                                  | Not sent | Sent twice or late | Closed halfway | Another tab | Another device | Old version | Storage        |
 | -------------------------------- | -------- | ------------------ | -------------- | ----------- | -------------- | ----------- | -------------- |
@@ -27,13 +27,13 @@ Offline, the request lost, or an answer that says no. `shared/send.ts`, `shared/
 - **N7**: A request that never gets an answer is given up and frees what it holds. A slow line that needs longer than the limit still gets through in the end, or the person learns that it doesn't: 2 MB of image, and a page of memos on a new device.
 - **N8**: Receiving that fails at any step (categories in, memos not; received, not stored) is taken up again without a gap.
 - **N9**: An image that can't be loaded now is shown as missing, and appears by itself later.
-- **N10**: When a device's sign-in has ended (401), nothing written is lost: text being typed, waiting saves and the outbox are still there after signing in again, and are sent. The same with a sign-out that fails, or that finds something unsent. The exception is a 401 after a sign-out was begun, while no later answer has shown that it didn't happen: it deletes everything, as [ARCHITECTURE.md](../../docs/ARCHITECTURE.md#client-data-and-sync) says.
+- **N10**: When a device's sign-in has ended (401), nothing written is lost: text being typed, waiting saves and the outbox are still there after signing in again, and are sent. The same with a sign-out that fails, or that finds something unsent. The exception is a 401 after a sign-out was begun, while no later answer has shown that it didn't happen: it deletes everything, as [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#client-data-and-sync) says.
 
 ## Sent twice or late
 
 The answer lost, the same change from two places, or a request that arrives after a newer one. `worker/synced.ts`, `worker/app/`, and how `shared/db/outbox.ts` remembers an attempt.
 
-- **R1** ([ARCHITECTURE.md](../../docs/ARCHITECTURE.md#server)): Send each request again unchanged. The answer says that it succeeded, and nothing is doubled.
+- **R1** ([ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#server)): Send each request again unchanged. The answer says that it succeeded, and nothing is doubled.
 - **R2** (same): Do so again when another device changed or deleted the same thing between the two. Try every request the outbox can hold, not only the memo's.
 - **R3**: After a lost answer, the person goes on: edits the same field, another field, trashes, restores, deletes. What is sent next holds exactly what changed, and the server ends with what the device shows.
 - **R4**: Whatever else in this list happens between the two tries, the second one is still taken for the same change. And a request that the device has given up may still arrive, after later ones: work out for each operation what it does then.
@@ -46,7 +46,7 @@ The answer lost, the same change from two places, or a request that arrives afte
 A tab that is closed, reloaded, dropped, frozen or crashes, and a phone that is locked. `src/lib/memos/memos.svelte.ts`, `src/lib/memos/undo-offer/{image-removal,removed-images.svelte}.ts`, `src/lib/memos/drafts.svelte.ts`, `src/lib/storage/`, `shared/take-up-just-typed.ts`, `src/lib/sync/after-closing.ts`, `sw/send-left.ts`, `src/lib/auth/{session.svelte,sign-out,unfinished-sign-out}.ts`.
 
 - **H1**: For each place where a person types (the composer, a card, a category's name), say how much is lost at most when the tab is closed, reloaded, put in the background and dropped there, or crashes. Text and images in the composer count too: they are saved with every change, but a write waits while received memos are being stored. Don't take it for granted that a write begun as the page goes is finished. What counts is which events [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) promises.
-- **H2**: What belongs together is written together: the thing and its place in the outbox, a memo and its images, a category and the memos in it. Find every operation that takes more than one write, stop between them, and say what is left. What changes or deletes a memo or a category also removes the text that `keepUnsaved` kept for it, as [Client data and sync](../../docs/ARCHITECTURE.md#client-data-and-sync) says.
+- **H2**: What belongs together is written together: the thing and its place in the outbox, a memo and its images, a category and the memos in it. Find every operation that takes more than one write, stop between them, and say what is left. What changes or deletes a memo or a category also removes the text that `keepUnsaved` kept for it, as [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync) says.
 - **H3**: The same between the device and the server: sent but not taken off the outbox, received but not stored, and every step of signing in and out.
 - **H4**: An image that is being made smaller or saved when the page goes: afterwards the memo has it, or visibly doesn't. No memo points to an image that is nowhere, and no image stays that neither a memo nor a half-written memo has.
 - **H5**: What is waiting when the last tab closes, text typed right before included, is sent by the Service Worker at once. When the tab closed offline or while sending failed, the outbox is sent later where the browser has Background Sync, and at the next start elsewhere. These wait for the next start: a memo left empty, unless the page still managed to queue its deletion; an image removed right before closing; and what first fails to send after the tab has closed.
@@ -87,7 +87,7 @@ After a release, open tabs and the Service Worker are still the old one. `shared
 - **V1**: Every request of an old version is refused before anything else can go wrong with it, and what it held is kept and sent after the update. Go through each request the app and the Service Worker make, signing in and out included.
 - **V2**: The new version reads what each released version may have left on the device: memos, images, outbox entries, `localStorage`. Compare the shapes in `shared/db/schema.ts` (`shared/db.ts` up to v0.2.0) at each tag with what the code reads now, and with the check on the server.
 - **V3**: An old and a new tab at work at the same time, on the same storage: what one writes the other can read, and doesn't lose a part it doesn't know. The names of locks and channels, and what goes through them, are the same or were renamed on purpose. Take in going back to an older release.
-- **V4**: What happens to unsent changes and half-written memos when `DB_VERSION` goes up is what [AGENTS.md](../../AGENTS.md#hard-rules) says. The old tab lets go of the storage, stops taking input and says so, also when it was typing or saving.
+- **V4**: What happens to unsent changes and half-written memos when `DB_VERSION` goes up is what [AGENTS.md](../../../AGENTS.md#hard-rules) says. The old tab lets go of the storage, stops taking input and says so, also when it was typing or saving.
 - **V5**: Pressing the update button gets every device to the new version, with what was typed, also in the composer. Stop it at each step: offline, the download broken off, another tab updating at once, no Service Worker, a dialog open, an image being made smaller. And a file that the old version loads only when it is needed is still there after the release. Without that press, no code calls `skipWaiting`.
 
 ## Storage

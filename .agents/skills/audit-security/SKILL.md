@@ -12,7 +12,7 @@ You look for ways that someone other than the owner could read, change or destro
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../../criteria/security.md), [stack/security.md](../../criteria/stack/security.md) and [project/security.md](../../criteria/project/security.md)
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint security` prints from [criteria/security.md](../criteria/security.md), [stack/security.md](../criteria/stack/security.md) and [project/security.md](../../criteria/project/security.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and [INSTALL.md](../../../docs/INSTALL.md): how the app is built, and what a self-hoster does
 
 ## Who attacks

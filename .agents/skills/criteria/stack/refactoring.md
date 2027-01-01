@@ -20,7 +20,7 @@
 
 ## Form
 
-[[Conventions](../../../docs/CODE.md#conventions) in CODE.md, [Look](../../../docs/UI.md#look) in UI.md.]
+[[Conventions](../../../../docs/CODE.md#conventions) in CODE.md, [Look](../../../../docs/UI.md#look) in UI.md.]
 
 - **C78** (Oxfmt, Tailwind, daisyUI, Lucide): Of "Conventions", look for closing tags that Oxfmt split. Of "Look", look for icons that aren't imported each by its own path, and for Tailwind's `ease-out` beside daisyUI's motion.
 

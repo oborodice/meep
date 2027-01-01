@@ -84,7 +84,7 @@ const HEADINGS = `- security, GitHub
 - security, Signing in`;
 const ITEMS = `Items of the criteria: 2
 
-=== security: .agents/criteria/**/security.md, with links that start from .agents/criteria/
+=== security: .agents/skills/criteria/**/security.md and, if any, .agents/criteria/project/security.md, with links that start from .agents/skills/criteria/
 What the words mean.
 
 === security, GitHub
@@ -301,7 +301,7 @@ describe("--viewpoint", () => {
     expect(printed).toBe(
       `Items of the criteria: 4
 
-=== security: .agents/criteria/**/security.md, with links that start from .agents/criteria/
+=== security: .agents/skills/criteria/**/security.md and, if any, .agents/criteria/project/security.md, with links that start from .agents/skills/criteria/
 What the words mean.
 
 === security, GitHub

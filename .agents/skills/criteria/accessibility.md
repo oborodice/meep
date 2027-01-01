@@ -1,6 +1,6 @@
 # Accessibility
 
-The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA. Those that begin with `M` aren't among them. "Every state" means those in [states.md](../skills/audit-accessibility/states.md).
+The numbers are success criteria of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA. Those that begin with `M` aren't among them. "Every state" means those in [states.md](../audit-accessibility/states.md).
 
 ## With the keyboard alone
 

@@ -56,7 +56,7 @@ The items under "What a device keeps and sends", "The Worker", "What the app sho
 
 ## How they are written
 
-- **T91**: [audit: the list Tests, and the rules on language] Each test keeps every rule that the project has for its kind, also where no other item asks for them. The ones broken most easily: it is at the lowest level that can show the behavior, and it uses the existing helpers and the code's constants instead of its own. Its name is in the [language](../skills/working-rules/records.md#language) that the project gives test names, else in English.
+- **T91**: [audit: the list Tests, and the rules on language] Each test keeps every rule that the project has for its kind, also where no other item asks for them. The ones broken most easily: it is at the lowest level that can show the behavior, and it uses the existing helpers and the code's constants instead of its own. Its name is in the [language](../working-rules/records.md#language) that the project gives test names, else in English.
 
 ## What a break must not get past
 

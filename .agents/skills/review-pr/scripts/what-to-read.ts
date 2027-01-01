@@ -112,7 +112,7 @@ const itemsOf = (groups: Group[], readFile: ReadFile): string[] => [
       ? []
       : [
           "",
-          `=== ${group.viewpoint}: .agents/criteria/**/${group.viewpoint}.md, with links that start from .agents/criteria/`,
+          `=== ${group.viewpoint}: .agents/skills/criteria/**/${group.viewpoint}.md and, if any, .agents/criteria/project/${group.viewpoint}.md, with links that start from .agents/skills/criteria/`,
           ...readCriteria(group.viewpoint, readFile).opening,
         ]),
     "",
