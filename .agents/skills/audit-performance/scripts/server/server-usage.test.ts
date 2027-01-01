@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../../scripts/args.ts";
-import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../../working-rules/scripts/test/fake-shell.ts";
 import { FEW, MANY } from "../large-data.ts";
 import { RESULT, type Counted } from "./requests.ts";
 import { main, TIMEOUT_MS } from "./server-usage.ts";

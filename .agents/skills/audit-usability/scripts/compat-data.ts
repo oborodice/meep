@@ -1,5 +1,5 @@
 // ブラウザの互換の表(MDN の @mdn/browser-compat-data)を読み、約束した一番古いブラウザに足りないものを答える
-import type { Shell } from "../../../../scripts/shell.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 
 const PACKAGE = "@mdn/browser-compat-data";
 

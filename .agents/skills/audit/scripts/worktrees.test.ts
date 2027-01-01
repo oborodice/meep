@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./worktrees.ts";
 
 const NOW = new Date("2026-12-24T06:30:15Z");
@@ -85,7 +85,7 @@ describe("add", () => {
   it("途中で失敗したら、作りかけも、先に作ったものも消し、理由を出して 1 で終わる", () => {
     const install = "npm ci --loglevel=error";
     const shell = fake([copy(SYNC), install]);
-    expect(main(["add", "security", "sync"], shell, NOW, holdSignals, UNIQUE)).toBe(1);
+    expect(main(["add", "security", "sync"], shell, NOW, holdSignals, UNIQUE, () => true)).toBe(1);
     expect(shell.ran.slice(-3)).toEqual([`(${SYNC}) ${install}`, remove(SECURITY), remove(SYNC)]);
     expect(console.error).toHaveBeenCalledWith(`failed: ${install}`);
     expect(console.log).not.toHaveBeenCalled();

@@ -1,15 +1,16 @@
 // ブランチを最新の base の上に載せ直しながら、fixup のコミット(git commit --fixup <commit>)を、
 // それぞれの元のコミットにまとめ、型・lint・書式を確かめる
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { type ReadFile, readSource } from "../../audit/scripts/code/code-files.ts";
 import { baseBranch } from "./base.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
 const USAGE = "usage: node <skills>/work-issue/scripts/squash.ts";
 
 // まとめて確かめが全部通れば true。最初に落ちた確かめで止める
-export function squash(shell: Shell): boolean {
+export function squash(shell: Shell, readFile: ReadFile): boolean {
   // rebase は、コミットしていない変更があると始まらない。退避(stash)は、ほかの worktree と共有のため使わない
   if (shell.read("git", ["status", "--porcelain"])) {
     throw new Error("commit or discard the remaining changes first");
@@ -28,19 +29,19 @@ export function squash(shell: Shell): boolean {
     "--empty=drop",
   ]);
   shell.run("git", ["log", "--oneline", `origin/${base}..`]);
-  return passesChecks(shell);
+  return passesChecks(shell, readFile);
 }
 
 // 終わりの番号を返す
-export function main(args: string[], shell: Shell): number {
+export function main(args: string[], shell: Shell, readFile: ReadFile): number {
   const read = readArgs({}, (parsed) => parsed.positionals.length === 0, args);
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    return squash(shell) ? 0 : 1;
+    return squash(shell, readFile) ? 0 : 1;
   } catch (error) {
     printFailure(error);
     return 1;
   }
 }
 
-if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell);
+if (import.meta.main) process.exitCode = main(process.argv.slice(2), realShell, readSource);

@@ -1,0 +1,67 @@
+// スクリプトが外のコマンドを動かす口。テストでは偽物(test/fake-shell.ts)に差し替える
+// 入れた先のプロジェクトに同じものがあっても、スキルだけで動くように、ここにも持つ
+import { execFileSync, spawnSync } from "node:child_process";
+
+export interface Attempt {
+  succeeded: boolean;
+  // 出力とエラーの出力をつなげたもの
+  output: string;
+  // シグナルで止められた(Ctrl-C)
+  stopped: boolean;
+}
+
+export interface Shell {
+  // 出力を受け取る(末尾の改行は落とす)。失敗したら投げ、コマンドのエラーの出力はエラーに載る
+  read(command: string, args: string[], cwd?: string): string;
+  // 出力を画面に出したまま動かし、成功したかを返す
+  run(command: string, args: string[]): boolean;
+  // 成功したかだけを知る(失敗が答えの1つであるコマンド: ref があるか)。出力は捨てる。
+  // 途中で止められたのも失敗に見えるので、Ctrl-C ですぐに終わらないスクリプトは、attempt の stopped も見る
+  succeeds(command: string, args: string[]): boolean;
+  // 失敗が答えの1つで、出力も読むコマンド(テストを流す)
+  attempt(command: string, args: string[], cwd?: string): Attempt;
+}
+
+// テストの出力と落ちた job のログは、既定の上限(1 MiB)を超えうる。
+// 超えるとコマンドは途中で止められ、落ちたのと見分けられない
+const MAX_OUTPUT = 256 * 1024 * 1024;
+
+// 出力を受け取るコマンドに渡す環境変数。使う人が色を付けさせる設定(ここで除く2つ)をしていると、
+// gh は、読むのがスクリプトでも JSON に色を付け、JSON として読めなくなる
+const envWithoutForcedColor = (): NodeJS.ProcessEnv => ({
+  ...process.env,
+  CLICOLOR_FORCE: undefined,
+  GH_FORCE_TTY: undefined,
+});
+
+function read(command: string, args: string[], cwd?: string): string {
+  return execFileSync(command, args, {
+    cwd,
+    env: envWithoutForcedColor(),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: MAX_OUTPUT,
+  }).trimEnd();
+}
+
+function attempt(command: string, args: string[], cwd?: string): Attempt {
+  const { status, signal, stdout, stderr } = spawnSync(command, args, {
+    cwd,
+    env: envWithoutForcedColor(),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: MAX_OUTPUT,
+  });
+  return {
+    succeeded: status === 0,
+    output: (stdout ?? "") + (stderr ?? ""),
+    stopped: signal !== null,
+  };
+}
+
+export const realShell: Shell = {
+  read,
+  run: (command, args) => spawnSync(command, args, { stdio: "inherit" }).status === 0,
+  succeeds: (command, args) => attempt(command, args).succeeded,
+  attempt,
+};

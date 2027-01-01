@@ -1,13 +1,13 @@
 // 開いた PR のうち、今の origin/main の上へ merge するとぶつかるものを、ぶつかるファイルと並べて出す。
 // 比べられない PR があっても止まらず、わけを出して、残りを比べる。
 // main に merge した後に動かし、その merge でぶつかるようになった PR を見つける
-import { readArgs, showUsage } from "./args.ts";
-import { printFailure } from "./failure.ts";
-import { fetchOrigin } from "./fetch-origin.ts";
-import { readList } from "./github-list.ts";
-import { realShell, type Shell } from "./shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { readList } from "../../working-rules/scripts/github-list.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
-const USAGE = "usage: node scripts/pr-conflicts.ts";
+const USAGE = "usage: node <skills>/merge-pr/scripts/pr-conflicts.ts";
 const PULL_REQUESTS = ".[] | {number, title, head: .head.sha}";
 
 interface OpenPullRequest {

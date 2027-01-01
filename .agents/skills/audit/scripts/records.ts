@@ -1,10 +1,10 @@
 // 監査の記録(1回ごとに、1つの issue に付けるコメント)を、読み、付ける
 import { readFileSync } from "node:fs";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { readList } from "../../../../scripts/github-list.ts";
-import { sendToGitHub } from "../../../../scripts/github-send.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { readList } from "../../working-rules/scripts/github-list.ts";
+import { sendToGitHub } from "../../working-rules/scripts/github-send.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 // 記録を付ける issue
 const ISSUE = "178";

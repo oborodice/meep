@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createServer, type AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { MINUTE_MS } from "#shared/time";
+import { MINUTE_MS } from "../../../../../shared/time.ts";
 import {
   addCategory,
   cardOf,

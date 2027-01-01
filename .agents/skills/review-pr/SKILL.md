@@ -19,7 +19,7 @@ This skill only says how a review goes. What is right stands in the project's ow
 
 The script and the rules come from the checkout you started in. When what is checked out there comes [from outside](#from-outside), such as the branch of a pull request from a fork, stop before you run anything, and answer that the review needs a checkout of the default branch. Any other branch is fine, also the one that you review, and so is one that was written here for the person you work for, even when its pull request comes from their fork.
 
-From the root of that checkout, run `node <skills>/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else.
+From the root of that checkout, run `node <skills>/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed to measure long functions and files. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else.
 
 Put every file that you write outside your worktree ([step 2](#2-go-through-what-the-script-printed)), such as what the script prints, in a folder that `mktemp -d <scratchpad>/review-<part>-XXXXXX` makes (`review-all` without a part), and note the path that it prints: other reviewers, also an earlier one of your part, may share the scratchpad.
 

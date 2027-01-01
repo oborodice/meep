@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./throwaway-copy.ts";
 
 const COMMON = "git rev-parse --path-format=absolute --git-common-dir";

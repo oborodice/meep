@@ -2,9 +2,9 @@
 // 見つけた物がよいかどうかは決めない。使い方は .agents/project/audit-usability.md
 import { join, resolve } from "node:path";
 import type { BrowserContext, Page } from "playwright";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { failureText, printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import * as app from "../../audit/scripts/app/app.ts";
 import { prepareEmpty } from "../../audit/scripts/app/prepare.ts";
 import { Findings } from "./findings.ts";

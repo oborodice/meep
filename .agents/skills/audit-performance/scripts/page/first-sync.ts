@@ -1,7 +1,7 @@
 // 新しい端末でサインインし、サーバの全てのメモを受け取るまでに、どれだけかかるかを、メモの数を変えて出す
 import { setTimeout } from "node:timers/promises";
 import { SECOND_MS } from "#shared/time";
-import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import * as app from "../../../audit/scripts/app/app.ts";
 import { untilStored } from "../../../audit/scripts/app/contents.ts";
 import { FEW, MANY, memoId } from "../large-data.ts";

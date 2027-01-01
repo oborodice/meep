@@ -2,9 +2,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   codeFiles,
   isTest,

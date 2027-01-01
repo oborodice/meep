@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
-import { showUsage } from "../../../../scripts/args.ts";
+import { showUsage } from "../../working-rules/scripts/args.ts";
 import {
   type Account,
   CF_ENV,

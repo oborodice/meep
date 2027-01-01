@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { baseBranch } from "./base.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const BRANCH = "git branch --show-current";
 // ブランチの名前で選ぶことと、フォークからの PR を除くことは gh の中でするので、頼み方の終わりまで書く

@@ -1,6 +1,6 @@
 // 画面・外部用の API・定期処理が、Worker の CPU をどれだけ使うかを、メモが少ないときと多いときで比べて出す
 import { DAY_MS } from "#shared/time";
-import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import * as app from "../../../audit/scripts/app/app.ts";
 import { runDailyJobs } from "../../../audit/scripts/app/daily-jobs.ts";
 import { signedInHeaders } from "../../../audit/scripts/app/signed-in-headers.ts";

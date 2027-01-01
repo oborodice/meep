@@ -1,4 +1,4 @@
-import { fakeShell } from "../../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../../working-rules/scripts/test/fake-shell.ts";
 
 // ファイルの道のりと中身から、偽のリポジトリ(git が知っているファイルの一覧と、その読み方)を作る。
 // outputs は、ほかのコマンドの出力、fails は、失敗するコマンド

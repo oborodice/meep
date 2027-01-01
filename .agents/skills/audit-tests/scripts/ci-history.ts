@@ -1,8 +1,8 @@
 // CI の最近の記録から、落ちたテスト(同じコミットで通りもしたものを先に)、job の時間、遅いテストを出す
 import { stripVTControlCharacters } from "node:util";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/audit-tests/scripts/ci-history.ts
 Reads the last runs of CI with gh, and prints the tests that failed, first those that failed and

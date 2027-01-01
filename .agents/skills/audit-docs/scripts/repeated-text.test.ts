@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main, MIN_WORDS } from "./repeated-text.ts";
 
 // 出すのに足りる、一番短い並び

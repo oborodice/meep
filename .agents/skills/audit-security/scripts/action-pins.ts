@@ -1,7 +1,7 @@
 // ワークフローが使う Action ごとに、固定したコミットが、横に書いた版のものかと、手入れされているかの目安を並べる(.agents/skills/criteria/stack/security.md の M12)
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { readApi, type Answer } from "./github-api.ts";
 
 const USAGE = `usage: node <skills>/audit-security/scripts/action-pins.ts

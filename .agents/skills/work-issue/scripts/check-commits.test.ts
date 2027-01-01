@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { checkMessages, LARGE_LINES, largeNotice } from "./check-commits.ts";
 
 const SIGNED =
@@ -97,6 +97,7 @@ describe("largeNotice", () => {
     const { shell, commit } = repository();
     commit("Add files", {
       "src/a.test.ts": lines(LARGE_LINES + 1),
+      "src/a.spec.js": lines(LARGE_LINES + 1),
       "src/test/a.ts": lines(LARGE_LINES + 1),
       "docs/a.md": lines(LARGE_LINES + 1),
       "package-lock.json": lines(LARGE_LINES + 1),

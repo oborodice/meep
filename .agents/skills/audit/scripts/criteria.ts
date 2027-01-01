@@ -1,21 +1,27 @@
 // 基準(スキル criteria と、プロジェクトの .agents/project/criteria/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
 // 1つの項目が、同じ番号で、いくつかのファイルに分かれていることがある。読む人が一部だけを見ないように、ここで1つにする
 import { existsSync, readdirSync } from "node:fs";
-import { join, posix } from "node:path";
+import { join, posix, relative, sep } from "node:path";
+import { inProject, projectRoot } from "../../working-rules/scripts/project.ts";
 import { type ReadFile, readIfThere } from "./code/code-files.ts";
 import { numbersOf } from "./item-numbers.ts";
 
 const CRITERIA = join(import.meta.dirname, "../../criteria");
-// プロジェクトだけの決まり。スキルと一緒に配られないので、criteria/ の外にあり、ないこともある。
-// 一番上からたどるのは、スキルが .agents/skills/ にも .claude/skills/ にも入るため
-const PROJECT = "../../../.agents/project/criteria";
-// 分けてある観点では、どのプロジェクトでも正しい決まりは、criteria/ のすぐ下。ここにあるのは、同じ道具を使うプロジェクトで正しいものと、
-// そのプロジェクトだけのもの。この順につなぐ
-const PART_FOLDERS = ["stack", PROJECT];
+// 動かしたプロジェクトだけの決まり。スキルと一緒に配られないので、criteria/ の外にあり、ないこともある
+const PROJECT = ".agents/project/criteria";
+
+// 分けてある観点の、ファイルのあるフォルダ。criteria/ からの道のりで、この順につなぐ: どのプロジェクトでも正しい決まり、
+// 同じ道具を使うプロジェクトで正しいもの、そのプロジェクトだけのもの。
+// 最後のものを一番上からたどるのは、スキルが .agents/skills/ にも .claude/skills/ にも入るため
+const partFolders = (): string[] => [
+  ".",
+  "stack",
+  `${relative(CRITERIA, projectRoot()).split(sep).join("/")}/${PROJECT}`,
+];
 
 // 観点の名前の全部。criteria/ のすぐ下か、プロジェクトのフォルダにファイルを持つ。SKILL.md は観点ではない
 // own は、プロジェクトのフォルダ。ないプロジェクトもある
-export function allViewpoints(own = join(CRITERIA, PROJECT)): string[] {
+export function allViewpoints(own = inProject(PROJECT)): string[] {
   const names = [CRITERIA, ...(existsSync(own) ? [own] : [])]
     .flatMap((folder) => readdirSync(folder))
     .filter((name) => name.endsWith(".md") && name !== "SKILL.md")
@@ -76,7 +82,7 @@ export function readCriteria(viewpoint: string, readFile: ReadFile): Criteria {
   // 分けたファイルの道のり(stack/…)を渡して、一部だけを読まないように、名前だけを受け取る
   if (!/^[a-z]+$/.test(viewpoint)) throw new Error(`not the name of a viewpoint: ${viewpoint}`);
   const file = `${viewpoint}.md`;
-  const parts = [".", ...PART_FOLDERS].flatMap((folder) => {
+  const parts = partFolders().flatMap((folder) => {
     const text = readIfThere(readFile, join(CRITERIA, folder, file));
     return text === undefined ? [] : [parseCriteria(linksFrom(folder, text))];
   });

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { MAX_FOLDER_FILES, readSource } from "../../audit/scripts/code/code-files.ts";
 import { numbersOf } from "../../audit/scripts/item-numbers.ts";
 import { groupsForChanges, ITEMS_AT_A_TIME, titleOf } from "./choose.ts";

@@ -1,7 +1,7 @@
 // ファイルの壊し方の候補を並べ、選んだものを、scripts/break-check.ts の --list が読む形で出す
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { codeFiles, lineAt, readSource } from "../../audit/scripts/code/code-files.ts";
 import { child, text, treeOf, visit, type Node } from "../../audit/scripts/code/tree.ts";
 import { testsFor } from "./tests-of.ts";

@@ -1,9 +1,9 @@
 // 文書が挙げる名前(ファイル・コマンド・関数・設定・画面の言葉)のうち、文書の外のどこにもないものを出す
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { isTest } from "../../audit/scripts/code/code-files.ts";
 import { linesOutsideBlocks, readDocuments, type Document } from "./documents.ts";
 

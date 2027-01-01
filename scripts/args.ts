@@ -1,5 +1,6 @@
 // スクリプトが引数を読む口。読めなければ、何が違うかを返し、main が showUsage で使い方を出して終わりの番号を返す。
 // 終わらずに返すので、引数の確かめも main を通してテストできる
+// 同じ役目のものが、スキルの側にもある(中身は、それぞれが使う分だけ): どちらも、相手なしで動くように
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { failureText } from "./failure.ts";
 

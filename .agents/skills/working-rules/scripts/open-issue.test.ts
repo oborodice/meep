@@ -36,6 +36,6 @@ it.each([
   expect(main(args, shell)).toBe(2);
   expect(shell.ran).toEqual([]);
   expect(console.error).toHaveBeenCalledWith(
-    expect.stringContaining("usage: node scripts/open-issue.ts"),
+    expect.stringContaining("usage: node <skills>/working-rules/scripts/open-issue.ts"),
   );
 });

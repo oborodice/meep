@@ -104,7 +104,7 @@ From T43 on, files named without another word are where most of the code that th
 - **T82** (Meep): `vite/`, `vite.config.ts` and `cloudflare.config.ts`. The settings are a self-hoster's.
 - **T83** (Meep): `scripts/deploy.ts` and `scripts/update.ts`.
 - **T84** (Meep): The other files of `scripts/`.
-- **T87** (Meep): `tests/`, `scripts/run-directly.test.ts` and `.agents/skills/skills.test.ts`.
+- **T87** (Meep): `tests/`, `scripts/run-directly.test.ts`, `.agents/skills/run-directly.test.ts` and `.agents/skills/skills.test.ts`.
 
 ### Everywhere
 

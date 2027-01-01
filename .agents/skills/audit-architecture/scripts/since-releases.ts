@@ -1,9 +1,9 @@
 // 出した版ごとに、約束したもの(外部用の API・マイグレーション・端末に残る名前)が、今のコミットでどう変わったかを並べる。
 // よいかどうかは決めない(.agents/skills/criteria/**/architecture.md の「What was promised」)
 import { parse } from "yaml";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/audit-architecture/scripts/since-releases.ts
 For each released version (the tags v…), prints what the last commit changes in openapi.yml, which of

@@ -28,7 +28,7 @@ What holds for code in any project, such as how files, functions and folders are
 - Each runtime has its own `tsconfig.json`. Keep Node.js modules and globals such as `Buffer` out of `src/`, `sw/`, `shared/` and `worker/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
 - What `src/`, `sw/` and `shared/` ship runs in the [oldest supported browsers](INSTALL.md#requirements). `tsconfig.shipped.json` stops newer JavaScript functions there, but not newer syntax, new options of older functions or browser features such as `requestIdleCallback`: look those up on MDN. Tests may use newer functions.
 - In what `src/`, `sw/`, `shared/` and `worker/` ship, an element taken by its number or key may be missing (`noUncheckedIndexedAccess`). Only `npm run check` says so: an editor uses `tsconfig.json`, which covers the tests too. Write code that needs no check where it is as clear, such as `find` or `for … of`. Elsewhere, `!` stands only where the code around it settles that the element is there, so that a check would never run; a comment says why where the line doesn't show it.
-- File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`.
+- File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`, or by its path below a `package.json` of its own, as in `.agents/skills/audit/scripts/`, where Node.js doesn't know that name.
 - Key handlers that react to Enter, Esc and the like check `isImeKey(e)` (`src/lib/ime.ts`), not `e.isComposing`: in WebKit the key that commits Japanese input has `isComposing` false.
 - Detect "near the viewport" with `observeNear` (`src/lib/near.ts`), not a bare `IntersectionObserver`: browser tests run the app in an iframe, which clips `rootMargin`.
 - Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
@@ -49,7 +49,7 @@ Built file names differ between builds, so a few bytes of difference is noise. G
 ## Scripts
 
 - What runs the same way every time, such as commands in a fixed order, is a script. [Where code goes](ARCHITECTURE.md#where-code-goes) says which folder it goes in.
-- It is TypeScript run with `node`, so the type check, lint and format cover it.
+- It is TypeScript run with `node`, so the type check, lint and format cover it. The scripts of the skills have the same form, with parts of their own in `.agents/skills/working-rules/scripts/` in place of those in `scripts/`.
 - Its entry is an exported `main` (a module that only other scripts import has none):
   - It takes the argument list, a `Shell` (`scripts/shell.ts`) for the commands it runs and anything else it needs from outside, and returns the exit code instead of exiting.
   - It reads the arguments with `readArgs` (`scripts/args.ts`), and prints why it stopped with `printFailure` (`scripts/failure.ts`).

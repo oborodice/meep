@@ -1,9 +1,9 @@
 // 文書の、外へのリンクを開き、読めないもの・移ったもの・見出しのないものを出す
 import { readFileSync } from "node:fs";
 import { setGlobalProxyFromEnv } from "node:http";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { whyNotConnected } from "../../audit/scripts/why-not-connected.ts";
 import { readDocuments, type Document } from "./documents.ts";
 

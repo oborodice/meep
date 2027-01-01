@@ -1,6 +1,6 @@
 // 開いたまま触らない間に何をするかと、使ううちに覚えている量が増え続けないかを出す
 import { SECOND_MS } from "#shared/time";
-import { realShell, type Shell } from "../../../../../scripts/shell.ts";
+import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
 import * as app from "../../../audit/scripts/app/app.ts";
 import { FEW, MANY } from "../large-data.ts";
 import { scrollTo, withApp, type Opened } from "./open-app.ts";

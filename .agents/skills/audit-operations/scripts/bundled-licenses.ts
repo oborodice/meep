@@ -3,10 +3,10 @@
 import { mkdtempSync, readdirSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { withWorktree } from "../../../../scripts/worktree.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { withWorktree } from "../../working-rules/scripts/worktree.ts";
 
 const USAGE = `usage: node <skills>/audit-operations/scripts/bundled-licenses.ts
 Builds the last commit in a temporary worktree, with the packages installed here, and compares the packages

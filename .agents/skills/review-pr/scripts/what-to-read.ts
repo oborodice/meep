@@ -1,14 +1,15 @@
 // 変更を書く人とレビューする人に、基準の見出しを並べ、関わると答えた見出しの項目を出す。
 // レビューでは、比べるコミットも出し、読む項目が多ければ、分けた組ごとの頼み方を出す。監査には、1つの観点の項目を全部出す
 import { join, resolve } from "node:path";
-import { type Parsed, readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { type Parsed, readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   MAX_FOLDER_FILES,
   type ReadFile,
   readSource,
 } from "../../audit/scripts/code/code-files.ts";
+import { NoParser } from "../../audit/scripts/code/tree.ts";
 import { readCriteria } from "../../audit/scripts/criteria.ts";
 import {
   changedCode,
@@ -45,9 +46,9 @@ const USAGE = `usage: node <skills>/review-pr/scripts/what-to-read.ts <pr> [opti
        node <skills>/review-pr/scripts/what-to-read.ts --answers <file>
        node <skills>/review-pr/scripts/what-to-read.ts --viewpoint <name>
 For a review, prints the commits to compare, the functions, files and folders that the change made
-large, and the headings of the criteria to answer. Then, with the answers, the items under each
-heading that holds for every change or that the change concerns, or, when they are too many to read
-at a time, a brief for each part of the review.
+large (only of JavaScript, TypeScript and Svelte), and the headings of the criteria to answer. Then,
+with the answers, the items under each heading that holds for every change or that the change
+concerns, or, when they are too many to read at a time, a brief for each part of the review.
   --base <branch>  the commits of the branch checked out here that origin/<branch> lacks
   --headings       before a change is written: only the headings to answer
   --answers <file> the answers, written as the list of headings says; without <pr> or --base, prints
@@ -84,7 +85,7 @@ function largeCode(shell: Shell, commits: Commits): string[] {
           `${what} that the change adds or makes larger, which ${number} under "${heading}" is about:`,
           ...found.map((line) => `  ${onOneLine(line)}`),
         ];
-  return [
+  const functionsAndFiles = (): string[] => [
     ...listed(
       `Functions over ${MAX_FUNCTION_LINES} lines of code`,
       LARGE_CODE_ITEMS.functions,
@@ -95,6 +96,20 @@ function largeCode(shell: Shell, commits: Commits): string[] {
       LARGE_CODE_ITEMS.files,
       largeFiles(before, after),
     ),
+  ];
+  // 大きさは、手がかりでしかない。測る道具のないプロジェクトでも、残りは出す
+  const measured = (): string[] => {
+    try {
+      return functionsAndFiles();
+    } catch (error) {
+      if (!(error instanceof NoParser)) throw error;
+      return [
+        `Functions and files not measured, so look for large ones yourself: ${error.message}`,
+      ];
+    }
+  };
+  return [
+    ...measured(),
     ...listed(
       `Folders over ${MAX_FOLDER_FILES} files, tests aside,`,
       LARGE_CODE_ITEMS.folders,

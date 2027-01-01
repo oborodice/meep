@@ -1,5 +1,5 @@
 // 文書(Markdown)を集める口と、読み方のうち、いくつかのスクリプトが使うもの
-import type { Shell } from "../../../../scripts/shell.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 
 export interface Document {
   path: string;

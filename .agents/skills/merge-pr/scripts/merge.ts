@@ -1,15 +1,20 @@
 // 承認された PR を、既定のブランチ(base)へマージする。承認されたコミットは引数で受け取り、承認そのものは探さない。
 // 確かめが1つでも外れたら、わけを言って止まる。base が進んでいたら、載せ直して CI を待つ
 import { setImmediate, setTimeout } from "node:timers/promises";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { failureText, printFailure } from "../../../../scripts/failure.ts";
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
-import { readList } from "../../../../scripts/github-list.ts";
-import { sendToGitHub } from "../../../../scripts/github-send.ts";
-import { main as printConflicts } from "../../../../scripts/pr-conflicts.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { CHECKS_PAUSE_MS, waitForChecks } from "../../../../scripts/wait-for-checks.ts";
-import { mainCheckout } from "../../../../scripts/worktree.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { readList } from "../../working-rules/scripts/github-list.ts";
+import { sendToGitHub } from "../../working-rules/scripts/github-send.ts";
+import { main as printConflicts } from "./pr-conflicts.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import {
+  CHECKS_PAUSE_MS,
+  type Ci,
+  readCi,
+  waitForChecks,
+} from "../../working-rules/scripts/wait-for-checks.ts";
+import { mainCheckout } from "../../working-rules/scripts/worktree.ts";
 import { checkRebased, cleanRebase } from "./clean-rebase.ts";
 import { closedIssues } from "./closed-issues.ts";
 
@@ -85,13 +90,15 @@ function checkClosedIssues(shell: Shell, pr: PullRequest, expected: number[]): v
 
 async function requireCi(
   shell: Shell,
+  ci: Ci,
   { base }: PullRequest,
   name: string,
   commit: string,
   pause: () => Promise<void>,
 ): Promise<void> {
   console.log(`Waiting for CI on ${name} (${commit})`);
-  const { passed, report } = await waitForChecks(shell, base, commit, pause);
+  const { passed, isUnchecked, report } = await waitForChecks(shell, ci, base, commit, pause);
+  if (isUnchecked) console.log(report.join("\n"));
   if (!passed) throw new Error([`CI didn't pass on ${name} (${commit})`, ...report].join("\n"));
 }
 
@@ -117,6 +124,7 @@ function moveOntoBase(shell: Shell, pr: PullRequest, head: string, makeTemp?: ()
 // 今の base と一緒に CI を通ったコミットを返す。CI を待つ間に base が進めば(ほかのマージ)、やり直す
 async function passWithBase(
   shell: Shell,
+  ci: Ci,
   pr: PullRequest,
   asksBaseCi: boolean,
   pause: () => Promise<void>,
@@ -127,7 +135,7 @@ async function passWithBase(
   while (true) {
     const baseCommit = latest;
     try {
-      if (asksBaseCi) await requireCi(shell, pr, pr.base, baseCommit, pause);
+      if (asksBaseCi) await requireCi(shell, ci, pr, pr.base, baseCommit, pause);
     } catch (error) {
       // base が進むと、古いコミットの CI は取り消されることがある
       latest = fetchBase(shell, pr.base);
@@ -141,7 +149,7 @@ async function passWithBase(
       }
       head = moveOntoBase(shell, pr, head, makeTemp);
     }
-    await requireCi(shell, pr, pr.branch, head, pause);
+    await requireCi(shell, ci, pr, pr.branch, head, pause);
     latest = fetchBase(shell, pr.base);
     if (latest === baseCommit) return head;
   }
@@ -220,11 +228,12 @@ function printStopped(number: number, wasMerged: boolean, error: unknown): void 
 
 const isNumber = (text: string) => /^[1-9]\d*$/.test(text);
 
-// pause は、checks を見直す間。終わりの番号を返す
+// pause は、checks を見直す間。findCi は、プロジェクトの CI を読む。終わりの番号を返す
 export async function main(
   args: string[],
   shell: Shell,
   pause: () => Promise<void>,
+  findCi: () => Ci,
   makeTemp?: () => string,
 ): Promise<number> {
   const read = readArgs(
@@ -259,7 +268,8 @@ export async function main(
       printStacked(shell, pr);
     } else {
       checkClosedIssues(shell, pr, closes);
-      const head = await passWithBase(shell, pr, !values["skip-base-ci"], pause, makeTemp);
+      const asksBaseCi = !values["skip-base-ci"];
+      const head = await passWithBase(shell, findCi(), pr, asksBaseCi, pause, makeTemp);
       // CI を待つ間に、本文や入る先が変わっていることがある
       const now = readPullRequest(shell, number);
       checkState(now);
@@ -287,7 +297,6 @@ if (import.meta.main) {
       process.exit(process.exitCode ?? 1);
     });
   }
-  process.exitCode = await main(process.argv.slice(2), realShell, () =>
-    setTimeout(CHECKS_PAUSE_MS),
-  );
+  const pause = () => setTimeout(CHECKS_PAUSE_MS);
+  process.exitCode = await main(process.argv.slice(2), realShell, pause, readCi);
 }

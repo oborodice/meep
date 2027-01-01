@@ -1,10 +1,10 @@
 // スクリプトを本当に動かしても、外に何も出ない写しを作る。写しの origin は、手元のフォルダにする。
 // 本物の gh は、そのような origin からは(GH_REPO がなければ)GitHub のリポジトリを決められず、何も送らずに失敗する
 import { join, resolve } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { mainCheckout } from "../../../../scripts/worktree.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { mainCheckout } from "../../working-rules/scripts/worktree.ts";
 
 const USAGE = `usage: node <skills>/audit-bugs/scripts/throwaway-copy.ts <folder>
 Copies this repository, as last committed, into <folder>/repo, with <folder>/origin.git as its origin.

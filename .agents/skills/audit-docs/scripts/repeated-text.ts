@@ -1,8 +1,8 @@
 // 2か所に同じ文がある所を出す
 import { readFileSync } from "node:fs";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { linesOutsideBlocks, readDocuments, type Document } from "./documents.ts";
 
 const USAGE = `usage: node <skills>/audit-docs/scripts/repeated-text.ts

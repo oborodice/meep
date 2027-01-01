@@ -1,9 +1,12 @@
 // squash.ts と publish.ts が、ブランチを origin の base の上に載せ直す部品
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
-import { forkPoint } from "../../../../scripts/fork-point.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { forkPoint } from "../../working-rules/scripts/fork-point.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
+import { inProject } from "../../working-rules/scripts/project.ts";
+import { type ReadFile, readIfThere } from "../../audit/scripts/code/code-files.ts";
 import { MAIN } from "./base.ts";
 
+// 型・lint・書式を確かめる、package.json のコマンドの名前
 const CHECKS = ["check", "lint", "format:check"];
 // 元のコミットにまとめるためのコミット(git commit --fixup 等)の題
 const TO_FOLD = /^(fixup|squash|amend)! /;
@@ -90,7 +93,15 @@ export function rebaseOntoBase(shell: Shell, base: string, args: string[]): void
 }
 
 // rebase はコミットのときのフックを通らないため、型・lint・書式を確かめ直す。
-// 全部通れば true。最初に落ちた確かめで止める
-export function passesChecks(shell: Shell): boolean {
-  return CHECKS.every((script) => shell.run("npm", ["run", "-s", script]));
+// 全部通れば true。最初に落ちた確かめで止める。プロジェクトにないものは、ないと言って飛ばす
+export function passesChecks(shell: Shell, readFile: ReadFile): boolean {
+  const packageJson = readIfThere(readFile, inProject("package.json")) ?? "{}";
+  const { scripts = {} }: { scripts?: Record<string, string> } = JSON.parse(packageJson);
+  const missing = CHECKS.filter((script) => !(script in scripts));
+  if (missing.length > 0) {
+    console.error(`not checked, since package.json has no such script: ${missing.join(", ")}`);
+  }
+  return CHECKS.filter((script) => script in scripts).every((script) =>
+    shell.run("npm", ["run", "-s", script]),
+  );
 }

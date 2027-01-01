@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { repository } from "../../audit/scripts/test/repository.ts";
 import { main } from "./lint-gaps.ts";
 

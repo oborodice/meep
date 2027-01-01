@@ -88,10 +88,10 @@ When the specialist, the checking agent and you don't agree, it is in doubt. Onl
 
 ## 5. Compare with past decisions
 
-Read the titles of all issues and open pull requests once, with the project's own command if it has one, else with the first below. For each finding, search their texts and comments too, as [Commits, pull requests and issues](../working-rules/records.md) says for a problem before an issue is opened. Read those that come near, with their comments:
+Read the titles of all issues and open pull requests once, with the first command below. For each finding, search their texts and comments too, as [Commits, pull requests and issues](../working-rules/records.md) says for a problem before an issue is opened. Read those that come near, with their comments:
 
 ```console
-$ gh api --paginate "repos/{owner}/{repo}/issues?state=all&per_page=100" --jq '.[] | select(.pull_request == null or .state == "open") | "#\(.number) \(.state_reason // .state) \(.title)"'
+$ node <skills>/working-rules/scripts/find-issues.ts
 $ gh api "repos/{owner}/{repo}/issues/<number>" --jq '{author_association, state, state_reason, body}'
 $ gh api --paginate "repos/{owner}/{repo}/issues/<number>/comments" --jq '.[] | {author_association, body}'
 ```

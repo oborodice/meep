@@ -1,4 +1,10 @@
 // CI の結果(checks)を待つテストで使う、gh への頼み方とその答え、間の偽物
+import type { Ci } from "../wait-for-checks.ts";
+
+// 必須の checks を決めてある CI と、決めていない CI、CI のないプロジェクト
+export const CI: Ci = ["static", "test"];
+export const UNNAMED_CI: Ci = "all";
+export const NO_CI: Ci = "none";
 
 export const HEAD = "fed987";
 export const CHECKS = `gh api repos/{owner}/{repo}/commits/${HEAD}/check-runs?per_page=100 --paginate --jq .check_runs[] | {id, name, status, conclusion, url: .html_url}`;

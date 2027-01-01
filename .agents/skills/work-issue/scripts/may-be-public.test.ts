@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { checkMayBePublic, recordMayBePublic } from "./may-be-public.ts";
 
 const PRIVATE = "holds the fix of a severe security flaw";

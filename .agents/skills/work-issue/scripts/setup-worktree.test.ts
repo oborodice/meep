@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { main, setupWorktree } from "./setup-worktree.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const TOP = "/repo";
 const PATH = "/repo/.claude/worktrees/fix";
@@ -18,6 +18,7 @@ const UPSTREAM = "git -C /repo branch -q --set-upstream-to=origin/main fix";
 const TIP = "git -C /repo rev-parse refs/heads/fix";
 const ADD = `git -C /repo worktree add -q --lock --reason work-issue ${PATH} fix`;
 const COPY = `cp -cR /repo/node_modules ${PATH}/node_modules`;
+const LOCK_FILE = `${PATH}/package-lock.json`;
 const INSTALL = "npm ci --loglevel=error";
 const REMOVE = `git -C /repo worktree remove --force --force ${PATH}`;
 const CHECKOUT = `git -C ${PATH} checkout -q -B fix origin/fix`;
@@ -67,7 +68,7 @@ describe("新しい作業", () => {
   it("node_modules を用意できなければ、作った worktree とブランチを消して止める", () => {
     const shell = fake([ON_ORIGIN, LOCAL, COPY, INSTALL]);
     expect(() =>
-      setupWorktree(shell, exists(), { branch: "fix", isNew: true, base: "main" }),
+      setupWorktree(shell, exists(LOCK_FILE), { branch: "fix", isNew: true, base: "main" }),
     ).toThrow(INSTALL);
     expect(shell.ran.slice(-2)).toEqual([TIP, DELETE_BRANCH]);
     expect(shell.ran).toContain(REMOVE);
@@ -168,7 +169,7 @@ describe("続きの作業", () => {
   it("node_modules を用意できなければ、作った worktree だけを消して止める", () => {
     const shell = fake([COPY, INSTALL]);
     expect(() =>
-      setupWorktree(shell, exists(), { branch: "fix", isNew: false, base: "main" }),
+      setupWorktree(shell, exists(LOCK_FILE), { branch: "fix", isNew: false, base: "main" }),
     ).toThrow(INSTALL);
     expect(shell.ran.at(-1)).toBe(REMOVE);
   });

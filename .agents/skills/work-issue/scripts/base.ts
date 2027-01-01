@@ -1,6 +1,6 @@
 // PR の入る先(base)のブランチを調べる。main か、マージを待つ別の PR のブランチ
-import { readList } from "../../../../scripts/github-list.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
+import { readList } from "../../working-rules/scripts/github-list.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 import { findFork } from "./fork.ts";
 
 export const MAIN = "main";

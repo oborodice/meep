@@ -1,8 +1,8 @@
 // レビューする変更(PR か、ここに取り出してあるブランチ)の範囲と、変わったファイルを、gh と git から読む
-import { failureText } from "../../../../scripts/failure.ts";
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
-import { forkPoint } from "../../../../scripts/fork-point.ts";
-import type { Shell } from "../../../../scripts/shell.ts";
+import { failureText } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { forkPoint } from "../../working-rules/scripts/fork-point.ts";
+import type { Shell } from "../../working-rules/scripts/shell.ts";
 import {
   type CodeFile,
   type Folder,

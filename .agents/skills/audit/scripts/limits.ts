@@ -1,8 +1,8 @@
 // 判断のもとになる Cloudflare のページを、そのつど読み直し、表の行を出す。値は変わるため、書き写したものを元にしない
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { failureText } from "../../../../scripts/failure.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { failureText } from "../../working-rules/scripts/failure.ts";
 import { whyNotConnected } from "./why-not-connected.ts";
 
 const USAGE = `usage: node <skills>/audit/scripts/limits.ts <folder>

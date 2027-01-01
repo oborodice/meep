@@ -166,6 +166,6 @@ it("知らないフラグなら、何も読まずに、使い方を出して 2 �
   expect(main(["--state", "open"], shell)).toBe(2);
   expect(shell.ran).toEqual([]);
   expect(console.error).toHaveBeenCalledWith(
-    expect.stringContaining("usage: node scripts/find-issues.ts"),
+    expect.stringContaining("usage: node <skills>/working-rules/scripts/find-issues.ts"),
   );
 });

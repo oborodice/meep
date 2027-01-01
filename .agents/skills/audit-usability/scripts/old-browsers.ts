@@ -2,10 +2,10 @@
 // (使い方と、分からないことは ../SKILL.md)
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { findOutput } from "../../../../scripts/bundle-size.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { codeFiles, isTest } from "../../audit/scripts/code/code-files.ts";
 import { firstFew, printList } from "../../audit/scripts/print-list.ts";
 import { fetchCompatData, oldestBrowsers } from "./compat-data.ts";

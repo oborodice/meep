@@ -4,10 +4,10 @@
 // 新しいブランチには、公開のリポジトリに出してよいかの印も付ける(may-be-public.ts)。
 // 使っている間は worktree に印を付け(git worktree lock)、publish.ts が CI の通った後に外す
 import { existsSync } from "node:fs";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { fetchOrigin, fetchRemote } from "../../../../scripts/fetch-origin.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin, fetchRemote } from "../../working-rules/scripts/fetch-origin.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { MAIN } from "./base.ts";
 import { findFork, remoteFor } from "./fork.ts";
 import { recordMayBePublic } from "./may-be-public.ts";
@@ -16,7 +16,7 @@ import {
   copyPackages,
   mainCheckout,
   worktreePath,
-} from "../../../../scripts/worktree.ts";
+} from "../../working-rules/scripts/worktree.ts";
 
 const USAGE = `usage: node <skills>/work-issue/scripts/setup-worktree.ts --new <branch> [--base <branch>] [--private]
        node <skills>/work-issue/scripts/setup-worktree.ts <branch>
@@ -81,10 +81,16 @@ function reuseWorktree(
   }
 }
 
-function makeWorktree(shell: Shell, top: string, path: string, start: string[]): void {
+function makeWorktree(
+  shell: Shell,
+  exists: (path: string) => boolean,
+  top: string,
+  path: string,
+  start: string[],
+): void {
   addLockedWorktree(shell, top, path, LOCK_REASON, start);
   try {
-    copyPackages(shell, top, path);
+    copyPackages(shell, top, path, exists);
   } catch (error) {
     // 残すと、同じ名前で作り直せず、続きの作業は node_modules のないまま使い直す。
     // --force 1つでは変更の残ったものまで、2つで印の付いたものも消える
@@ -96,6 +102,7 @@ function makeWorktree(shell: Shell, top: string, path: string, start: string[]):
 // worktree より先に、ブランチだけを作る。同じ名前があれば失敗するので、その先で消すのは、必ずここで作ったもの
 function makeWithNewBranch(
   shell: Shell,
+  exists: (path: string) => boolean,
   top: string,
   path: string,
   { branch, base, isPrivate = false }: Work,
@@ -108,7 +115,7 @@ function makeWithNewBranch(
     recordMayBePublic(shell, top, branch, !isPrivate);
     // 作り始めのブランチを upstream に残す。PR を開くまで、base はここから知る(base.ts)
     git("branch", "-q", `--set-upstream-to=origin/${base}`, branch);
-    makeWorktree(shell, top, path, [branch]);
+    makeWorktree(shell, exists, top, path, [branch]);
   } catch (error) {
     // 残すと、同じ名前で作り直せない。コミットが足されていたら、消さない。
     // 消せなくても投げず、止まったもとの理由を伝える
@@ -147,8 +154,8 @@ export function setupWorktree(
     reuseWorktree(shell, top, path, branch, start);
     return { path, reused: true };
   }
-  if (isNew) makeWithNewBranch(shell, top, path, work);
-  else makeWorktree(shell, top, path, ["-B", branch, start]);
+  if (isNew) makeWithNewBranch(shell, exists, top, path, work);
+  else makeWorktree(shell, exists, top, path, ["-B", branch, start]);
   return { path, reused: false };
 }
 

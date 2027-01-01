@@ -15,7 +15,7 @@ import {
   type Locator,
   type Page,
 } from "playwright";
-import { MINUTE_MS } from "#shared/time";
+import { MINUTE_MS } from "../../../../../shared/time.ts";
 import { memoName } from "../../../../../src/lib/memos/card/memo-name.ts";
 import { BUILD_ID_ENV } from "../../../../../vite/build-id.ts";
 import { BUILD } from "./prepare.ts";

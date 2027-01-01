@@ -4,16 +4,16 @@
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { fetchOrigin } from "../../../../scripts/fetch-origin.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   addLockedWorktree,
   copyPackages,
   mainCheckout,
   worktreePath,
-} from "../../../../scripts/worktree.ts";
+} from "../../working-rules/scripts/worktree.ts";
 
 const USAGE = `usage: node <skills>/audit/scripts/worktrees.ts add [--at <commit>] <name>…
        node <skills>/audit/scripts/worktrees.ts remove <path>…
@@ -37,7 +37,14 @@ function removeEach(shell: Shell, paths: string[]): boolean {
   return removed;
 }
 
-function add(shell: Shell, names: string[], at: string, now: Date, unique: string): void {
+function add(
+  shell: Shell,
+  names: string[],
+  at: string,
+  now: Date,
+  unique: string,
+  exists: (path: string) => boolean,
+): void {
   const top = mainCheckout(shell);
   fetchOrigin(shell);
   // 途中で main が進んでも、どれも同じコミットになるよう、先に1つに決める
@@ -51,7 +58,7 @@ function add(shell: Shell, names: string[], at: string, now: Date, unique: strin
       const path = worktreePath(top, `audit-${name}-${time}-${unique}`);
       addLockedWorktree(shell, top, path, LOCK_REASON, ["--detach", commit]);
       made.push(path);
-      copyPackages(shell, top, path);
+      copyPackages(shell, top, path, exists);
     }
   } catch (error) {
     // 作りかけを使わせないよう、ここで作ったものは全部消す
@@ -112,7 +119,7 @@ export function main(
     if (action === "remove") return remove(shell, rest, exists) ? 0 : 1;
     // 動いているコマンドが止まった後に、作りかけを片付けてから終わる
     holdSignals();
-    add(shell, rest, parsed.values.at ?? "origin/main", now, unique);
+    add(shell, rest, parsed.values.at ?? "origin/main", now, unique, exists);
     return 0;
   } catch (error) {
     printFailure(error);

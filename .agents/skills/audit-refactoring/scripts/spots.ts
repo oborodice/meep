@@ -1,9 +1,9 @@
 // 1つずつ読んで決める所を並べる: 型の確かめを外した所、道具の知らせを止めた所、名前のない数、何度も書いた文字列、
 // true・false だけの引数、書き終えていない印
 import { STATUS_CODES } from "node:http";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   isTest,
   lineAt,

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import packageJson from "../package.json" with { type: "json" };
@@ -11,28 +11,22 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 // スクリプトとして動くのは入口(import.meta.main)を持つファイルだけで、部品はここで外れる
 const isScript = (path: string) => readFileSync(path, "utf8").includes("if (import.meta.main)");
 
-// skill のスクリプトは、Claude Code が通る道のり(シンボリックリンクの .claude/skills/)を通す
-const skillFolders = readdirSync(new URL("../.claude/skills/", import.meta.url))
-  .map((skill) => `.claude/skills/${skill}/scripts`)
-  .filter((dir) => existsSync(`${root}${dir}`));
-const files = ["scripts", ...skillFolders].flatMap((dir) =>
-  readdirSync(new URL(`../${dir}/`, import.meta.url), { recursive: true, encoding: "utf8" })
-    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-    .map((name) => `${dir}/${name}`),
-);
+// スキルのスクリプトは、スキルの側のテストが動かす
+const files = readdirSync(new URL(".", import.meta.url), { recursive: true, encoding: "utf8" })
+  .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+  .map((name) => `scripts/${name}`);
 const scripts = files.filter((path) => isScript(`${root}${path}`));
 
-// そのスクリプトを動かすコマンド。スキルのものは、どこに入れても合うように、そのフォルダを <skills> と書く。
-// package.json に名前があれば、それでも動く(npm run deploy 等)
+// そのスクリプトを動かすコマンド。package.json に名前があれば、それでも動く(npm run deploy 等)
 const commandsOf = (script: string): string[] => [
-  `node ${script.replace(/^\.claude\/skills\//, "<skills>/")}`,
+  `node ${script}`,
   ...Object.entries(packageJson.scripts)
     .filter(([, command]) => command === `node ${script}`)
     .map(([name]) => `npm run ${name}`),
 ];
 
 // 引数を確かめる口。スクリプトは、仕事を始める前にどれかを呼び、知らないフラグなら、使い方を出して止まる
-const CHECKS_ARGS = /\b(readArgs|showUsage|runOnPort)\(/;
+const CHECKS_ARGS = /\b(readArgs|showUsage)\(/;
 
 // 1つを待つ上限。Playwright 等の重いものを読み込むスクリプトは、起動だけで時間がかかり、既定の5秒では、忙しい PC で時間切れになった。
 // CPU が2つの PC で、4つのプロセスに CPU を使わせて測ると、一番遅くて10.1秒だったため、その約3倍にする(2026-12-25)
@@ -44,10 +38,8 @@ const START_LIMIT = 30_000;
 const NO_COMMANDS = { PATH: "/nonexistent" };
 
 describe("スクリプトを直接動かす", () => {
-  it("scripts/ のスクリプトも、スキルのスクリプトも拾う", () => {
-    expect(scripts).toEqual(
-      expect.arrayContaining(["scripts/deploy.ts", ".claude/skills/work-issue/scripts/publish.ts"]),
-    );
+  it("スクリプトを拾う", () => {
+    expect(scripts).toContain("scripts/deploy.ts");
   });
 
   it.each(scripts)(
@@ -75,9 +67,6 @@ describe("スクリプトが勧めるコマンド", () => {
 
   it("使い方の2行目からのコマンドも、失敗したときの言葉のコマンドも拾う", () => {
     expect(scriptsIn(codeOf("scripts/break-check.ts"))).toHaveLength(3);
-    expect(scriptsIn(codeOf(".claude/skills/audit/scripts/app/sign-in-refusal.ts"))).toEqual([
-      ".agents/skills/audit/scripts/app/prepare.ts",
-    ]);
     expect(npmScriptsIn(codeOf("scripts/db-check.ts"))).toContain("db:generate");
   });
 

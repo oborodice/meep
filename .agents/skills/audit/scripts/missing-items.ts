@@ -1,6 +1,6 @@
 // 専門家の報告に、基準のどの項目の行がないかを出す
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { type ReadFile, readSource } from "./code/code-files.ts";
 import { type Criteria, readCriteria } from "./criteria.ts";
 import { numbersOf } from "./item-numbers.ts";

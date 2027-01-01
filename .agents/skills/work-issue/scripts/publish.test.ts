@@ -10,17 +10,19 @@ import {
   openPullRequest,
   OWN_TEMPLATE,
 } from "./publish.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { NPM_PROJECT, readNpmProject } from "./test/npm-project.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   check,
   CHECKS,
+  CI,
   fakePause,
   HEAD,
   JOB,
   listed,
   PASSED,
-} from "../../../../scripts/test/checks.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+} from "../../working-rules/scripts/test/checks.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const API = "gh api repos/{owner}/{repo}/";
 // どのブランチの PR を探すかは、頼み方の終わりに入る
@@ -143,17 +145,14 @@ describe("checkSections", () => {
     );
   });
 
-  it.each([".github/pull_request_template.md", OWN_TEMPLATE])(
-    "%s は、書かないままなら止まり、どの節も書けば通る",
-    (path) => {
-      const template = readFileSync(path, "utf8");
-      expect(() => checkSections(template, [template])).toThrow(
-        'under "## What changed", "## Decisions", "## Checked", "## Left";',
-      );
-      const filled = template.replaceAll(/<!--.*?-->/gs, "Nothing");
-      expect(() => checkSections(filled, [template])).not.toThrow();
-    },
-  );
+  it("スキルの形は、書かないままなら止まり、どの節も書けば通る", () => {
+    const template = readFileSync(OWN_TEMPLATE, "utf8");
+    expect(() => checkSections(template, [template])).toThrow(
+      'under "## What changed", "## Decisions", "## Checked", "## Left";',
+    );
+    const filled = template.replaceAll(/<!--.*?-->/gs, "Nothing");
+    expect(() => checkSections(filled, [template])).not.toThrow();
+  });
 });
 
 // どの名前を拾うかは git が決めるので、その場かぎりのリポジトリで本物の git を動かす
@@ -209,7 +208,7 @@ describe("findTemplates", () => {
 describe("catchUpWithBase", () => {
   it("base を取ってきて、その上に載せ直し、型・lint・書式を確かめる", () => {
     const shell = fake([]);
-    expect(catchUpWithBase(shell, "main")).toBe(true);
+    expect(catchUpWithBase(shell, "main", readNpmProject)).toBe(true);
     expect(shell.ran[0]).toBe(FETCH);
     expect(shell.ran.slice(shell.ran.indexOf(REBASE))).toEqual([
       REBASE,
@@ -223,29 +222,31 @@ describe("catchUpWithBase", () => {
 
   it("まとめられていない fixup が残っていれば、確かめずに止める", () => {
     const shell = fake([], { "git log --format=%s origin/main..": "fixup! Add a" });
-    expect(() => catchUpWithBase(shell, "main")).toThrow("fixup! Add a");
+    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow("fixup! Add a");
     expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
   it("メッセージの長いコミットがあれば、確かめずに止める", () => {
     const shell = fake([], { [LOG]: "abc1234 Add a\n\nBecause b.\n\0" });
-    expect(() => catchUpWithBase(shell, "main")).toThrow("abc1234 Add a");
+    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow("abc1234 Add a");
     expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
   it("確かめが落ちれば、false を返す", () => {
-    expect(catchUpWithBase(fake(["npm run -s check"]), "main")).toBe(false);
+    expect(catchUpWithBase(fake(["npm run -s check"]), "main", readNpmProject)).toBe(false);
   });
 
   it("ぶつかれば、ぶつかったファイルを挙げて、確かめずに止める", () => {
     const shell = fake([REBASE], { [CONFLICTS]: "docs/CONTRIBUTING.md" });
-    expect(() => catchUpWithBase(shell, "main")).toThrow("conflicts in:\ndocs/CONTRIBUTING.md");
+    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow(
+      "conflicts in:\ndocs/CONTRIBUTING.md",
+    );
     expect(shell.ran.some((line) => line.startsWith("npm"))).toBe(false);
   });
 
   it("取ってこられなければ、載せ直さずに止める", () => {
     const shell = fake([FETCH, FETCH]);
-    expect(() => catchUpWithBase(shell, "main")).toThrow(FETCH);
+    expect(() => catchUpWithBase(shell, "main", readNpmProject)).toThrow(FETCH);
     expect(shell.ran).not.toContain(REBASE);
   });
 });
@@ -400,13 +401,18 @@ describe("main", () => {
     body = BODY,
     templates: Record<string, string> = {},
   ) => {
-    const files: Record<string, string> = { "round.md": body, [OWN_TEMPLATE]: FORM, ...templates };
+    const files: Record<string, string> = {
+      "round.md": body,
+      [OWN_TEMPLATE]: FORM,
+      ...NPM_PROJECT,
+      ...templates,
+    };
     const read = (path: string) => {
       const text = files[path];
       if (text === undefined) throw new Error(`no such file: ${path}`);
       return text;
     };
-    return main(args, shell, read, fakePause(shell.ran));
+    return main(args, shell, read, fakePause(shell.ran), () => CI);
   };
 
   it("本文と題とラベルを渡せば、それで PR を作り、その PR の CI が通るのを待つ", async () => {

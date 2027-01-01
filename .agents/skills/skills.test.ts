@@ -1,10 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readSource } from "./audit/scripts/code/code-files.ts";
 import { allViewpoints, readCriteria } from "./audit/scripts/criteria.ts";
 import { numbersOf } from "./audit/scripts/item-numbers.ts";
+import { checkSections } from "./work-issue/scripts/publish.ts";
+import { LABELS } from "./working-rules/scripts/labels.ts";
+import { worktreePath } from "./working-rules/scripts/worktree.ts";
+import { worktreesIn } from "../../scripts/worktree.ts";
 
 const root = new URL("../../", import.meta.url);
 const skills = readdirSync(new URL(".agents/skills/", root), { withFileTypes: true })
@@ -146,9 +151,9 @@ describe.each([
   const pages = markdownIn(folder);
 
   it("Meep の名前も、ここに残るものへのリンクも、ここのファイルや issue の名前も持たない", () => {
-    // どのプロジェクトにもありうる名前。後の3つは、GitHub が決めているもの
+    // どのプロジェクトにもありうる名前。後の4つは、GitHub が決めているもの
     const common =
-      /^(?:[A-Z]+\.md|package(?:-lock)?\.json|pull_request_template\.md|\.github\/ISSUE_TEMPLATE|VULNERABILITY_REPORT\.yml)$/;
+      /^(?:[A-Z]+\.md|package(?:-lock)?\.json|pull_request_template\.md|\.github\/ISSUE_TEMPLATE|\.github\/workflows|VULNERABILITY_REPORT\.yml)$/;
     const files = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" })
       .split("\n")
       .filter((path) => path !== "" && !/^\.(?:agents|claude)\//.test(path));
@@ -171,6 +176,116 @@ describe.each([
     expect(pages).toContain("SKILL.md");
     expect(wrong).toEqual([]);
   });
+});
+
+// スクリプトも、プロジェクトのスクリプトと、import でも道のりでも互いに指さなくなったスキル。監査のものは、終えたらここに足す
+const FREED_SCRIPTS = [
+  "merge-pr",
+  "review-pr",
+  "smoke-test",
+  "work-issue",
+  "work-milestone",
+  "working-rules",
+];
+const skillsFolder = fileURLToPath(new URL(".agents/skills/", root));
+// import の行き先。import("…") と、型だけのものも
+const importsOf = (code: string) =>
+  [...code.matchAll(/\b(?:from|import)\s*\(?\s*"([^"\n]+)"/g)].map(([, target]) => target!);
+
+describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
+  const folder = join(skillsFolder, skill, "scripts");
+  const files = readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".ts"))
+    .map((path) => join(folder, path));
+  const nameOf = (file: string) => relative(skillsFolder, file);
+  const isForTests = (file: string) => /\.test\.ts$|\/test\//.test(nameOf(file));
+
+  // import でたどれるファイル(監査のスキルにあるものも)と、そこにある、スキルの外への import
+  const reached = new Set(files);
+  const outside: string[] = [];
+  for (const file of reached) {
+    for (const target of importsOf(readFileSync(file, "utf8"))) {
+      const path = join(dirname(file), target);
+      if (target.startsWith(".") && path.startsWith(skillsFolder)) reached.add(path);
+      else if (!/^node:|^vitest$/.test(target)) outside.push(`${nameOf(file)}: ${target}`);
+    }
+  }
+
+  it("import でたどれるのは、スキルのファイルと、Node.js と、テストの道具だけ", () => {
+    // 型だけ。中身は、動かしたプロジェクトから読む
+    const types = ["svelte/compiler", "vite"].map((name) => `audit/scripts/code/tree.ts: ${name}`);
+    expect(files).not.toEqual([]);
+    expect(outside.filter((found) => !types.includes(found))).toEqual([]);
+  });
+
+  // テストは、例として道のりを書く
+  it("プロジェクトの名前も、ここのスクリプトや文書の道のりも、文に持たない", () => {
+    const listed = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" });
+    // ここの一番上のフォルダ(src 等)。どのプロジェクトにもありうる、. で始まるものは除く
+    const folders = new Set([...listed.matchAll(/^(\w+)\//gm)].map(([, name]) => name));
+    const bound = new RegExp(
+      `meep|audit-sync|(?<![\\w/>-])(?:${[...folders].join("|")})/[\\w-]`,
+      "i",
+    );
+    expect([...folders]).toEqual(expect.arrayContaining(["docs", "scripts"]));
+    const wrong = [...reached]
+      .filter((file) => !isForTests(file))
+      .flatMap((file) =>
+        readFileSync(file, "utf8")
+          .split("\n")
+          .filter((line) => bound.test(line))
+          .map((line) => `${nameOf(file)}: ${line}`),
+      );
+    expect(wrong).toEqual([]);
+  });
+
+  // ないと、package.json に "type": "commonjs" のあるプロジェクト(npm init が書く)の中で、動かない
+  it("package.json が、どのプロジェクトの中でも、モジュールとして読ませる", () => {
+    const folders = new Set([...reached].map((file) => nameOf(file).split("/", 2).join("/")));
+    for (const each of folders) {
+      const text = readFileSync(join(skillsFolder, each, "package.json"), "utf8");
+      expect(JSON.parse(text)).toEqual({ type: "module" });
+    }
+  });
+});
+
+it("プロジェクトのコードと設定は、外し終えたスキルのスクリプトを、import でも道のりでも指さない", () => {
+  const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
+    .split("\0")
+    .filter((path) => /\.(?:[jt]s|svelte|json|ya?ml|toml)$/.test(path))
+    .filter((path) => !path.startsWith(".agents/skills/") && existsSync(new URL(path, root)));
+  const pointing = new RegExp(`skills>?/(?:${FREED_SCRIPTS.join("|")})/`);
+  expect(files).toEqual(expect.arrayContaining(["scripts/deploy.ts", ".github/workflows/ci.yml"]));
+  expect(files.filter((path) => pointing.test(readFileSync(new URL(path, root), "utf8")))).toEqual(
+    [],
+  );
+});
+
+// スキルは、ここのファイルを名前で指せないので、ずれたら、ここで分かるようにする
+it("スキルとプロジェクトの両方にある値は、そろっている", () => {
+  const text = (path: string) => readFileSync(new URL(path, root), "utf8");
+  const required = JSON.parse(text(".agents/project/working-rules/required-checks.json"));
+  const jobs = [...text(".github/workflows/ci.yml").matchAll(/^  ([\w-]+):$/gm)].map(
+    ([, job]) => job,
+  );
+  expect(jobs).toEqual(expect.arrayContaining(required));
+  // リリースノートは、ラベルで分かれる
+  const grouped = [...text(".github/release.yml").matchAll(/labels: \[(\w+)\]/g)].map(
+    ([, name]) => name,
+  );
+  expect(grouped).toEqual(expect.arrayContaining([...LABELS]));
+  // 開発サーバの見張りから外すフォルダに、スキルが worktree を作る
+  expect(dirname(worktreePath("/repo", "a"))).toBe(worktreesIn("/repo"));
+});
+
+// publish.ts は、PR の本文を、この形と比べる
+it("ここの PR の形は、書かないままなら止まり、どの節も書けば通る", () => {
+  const template = readFileSync(new URL(".github/pull_request_template.md", root), "utf8");
+  expect(() => checkSections(template, [template])).toThrow(
+    'under "## What changed", "## Decisions", "## Checked", "## Left";',
+  );
+  const filled = template.replaceAll(/<!--.*?-->/gs, "Nothing");
+  expect(() => checkSections(filled, [template])).not.toThrow();
 });
 
 // 名前がスキルと違うか、スキルの初めの文が読ませていないと、読まれないまま残る

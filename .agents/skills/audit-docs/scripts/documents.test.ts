@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { linesOutsideBlocks, readDocuments } from "./documents.ts";
 
 const readFile = (path: string) => `text of ${path}`;

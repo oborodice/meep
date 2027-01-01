@@ -1,8 +1,8 @@
 // フォルダとファイルが何を読み込むかを並べる。よいかどうかは決めない(.agents/skills/criteria/**/architecture.md の「Which part depends on which」と「Where code sits」)
 import { dirname } from "node:path";
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import {
   codeFiles,
   isTest,

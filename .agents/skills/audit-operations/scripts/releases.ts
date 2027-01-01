@@ -1,7 +1,7 @@
 // リリースごとに、公開のされ方と、更新する人の手元で変わるものを並べる
-import { readArgs, showUsage } from "../../../../scripts/args.ts";
-import { failureText, printFailure } from "../../../../scripts/failure.ts";
-import { realShell, type Shell } from "../../../../scripts/shell.ts";
+import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
+import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/audit-operations/scripts/releases.ts
 Prints, for each release tag and the last commit, what a self-hoster meets: the versions, the secrets

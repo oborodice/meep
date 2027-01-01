@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { readNpmProject } from "./test/npm-project.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const REBASE = "git rebase -q origin/main";
 const CONFLICTS = "git -c core.quotePath=false diff --name-only --diff-filter=U";
@@ -136,13 +137,38 @@ describe("rebaseOntoBase", () => {
 describe("passesChecks", () => {
   it("型・lint・書式を順に確かめ、全部通れば true", () => {
     const shell = fakeShell([]);
-    expect(passesChecks(shell)).toBe(true);
+    expect(passesChecks(shell, readNpmProject)).toBe(true);
     expect(shell.ran).toEqual(["npm run -s check", "npm run -s lint", "npm run -s format:check"]);
   });
 
   it("確かめが落ちれば false とし、残りは流さない", () => {
     const shell = fakeShell(["npm run -s lint"]);
-    expect(passesChecks(shell)).toBe(false);
+    expect(passesChecks(shell, readNpmProject)).toBe(false);
     expect(shell.ran).not.toContain("npm run -s format:check");
+  });
+
+  it("package.json にないコマンドは、ないと言って飛ばし、あるものは確かめる", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell(["npm run -s lint"]);
+    expect(passesChecks(shell, () => '{"scripts":{"lint":"x","test":"y"}}')).toBe(false);
+    expect(shell.ran).toEqual(["npm run -s lint"]);
+    expect(console.error).toHaveBeenCalledWith(
+      "not checked, since package.json has no such script: check, format:check",
+    );
+  });
+
+  it.each([
+    ["package.json がない", undefined],
+    ["package.json に scripts がない", "{}"],
+  ])("%sプロジェクトでは、何も流さず、落ちたともしない", (_, packageJson) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell([]);
+    const readFile = () => {
+      if (packageJson === undefined) throw Object.assign(new Error(), { code: "ENOENT" });
+      return packageJson;
+    };
+    expect(passesChecks(shell, readFile)).toBe(true);
+    expect(shell.ran).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("check, lint, format"));
   });
 });

@@ -9,15 +9,16 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
-import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./stand-in-for-gh.ts";
 
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
 const SKILLS = ".claude/skills";
+const SHARED = `${SKILLS}/working-rules/scripts`;
 const REPO = "repos/{owner}/{repo}";
 // 実在しない代理。代わりがなく、本物の gh が動いても、GitHub には届かない
 const NOWHERE = { HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9" };
@@ -54,8 +55,8 @@ beforeAll(() => {
   folder = realpathSync(mkdtempSync(join(tmpdir(), "stand-in-for-gh-test-")));
   const source = join(folder, "source");
   mkdirSync(source);
-  // 写しの中でも、ここにあるスキルとスクリプトが動くように
-  for (const name of [".agents", ".claude", "scripts"]) {
+  // 写しの中でも、ここにあるスキルが動くように
+  for (const name of [".agents", ".claude"]) {
     symlinkSync(join(root, name), join(source, name));
   }
   const scripts = { check: "true", lint: "true", "format:check": "true" };
@@ -74,7 +75,7 @@ beforeAll(() => {
   succeed("git", "config", "user.name", "a");
   succeed("git", "config", "user.email", "a@example.com");
   writeFileSync(bodyFile(), "The button is blue.");
-  succeed("node", "scripts/open-issue.ts", "--label", "bug", bodyFile(), "Blue button");
+  succeed("node", `${SHARED}/open-issue.ts`, "--label", "bug", bodyFile(), "Blue button");
   // コメントが1つもないうちも、ない issue は、ないと言う
   expect(inCopy("gh", "api", `${REPO}/issues/402/comments`).stderr).toContain("HTTP 404");
   succeed("gh", "api", `${REPO}/issues/9001/comments`, "-f", "body=Since when?");
@@ -143,13 +144,15 @@ describe("issue から PR と、その続きまでのスクリプトが動く", 
   });
 
   it("find-issues.ts は、issue の本文と PR のコメントの語を見つける", () => {
-    const found = succeed("node", "scripts/find-issues.ts", "is blue", "darker");
+    const found = succeed("node", `${SHARED}/find-issues.ts`, "is blue", "darker");
     expect(found).toContain("#9001 (open, by OWNER) Blue button [is blue]");
     expect(found).toContain("#9002 (pull request, open, by OWNER) Red button [darker]");
   });
 
   it("pr-conflicts.ts と what-to-read.ts は、PR のコミットを番号で取り寄せる", () => {
-    expect(succeed("node", "scripts/pr-conflicts.ts")).toContain("No open pull request conflicts");
+    expect(succeed("node", `${SKILLS}/merge-pr/scripts/pr-conflicts.ts`)).toContain(
+      "No open pull request conflicts",
+    );
     const read = succeed("node", `${SKILLS}/review-pr/scripts/what-to-read.ts`, "9002");
     expect(read).toContain("Pull request #9002 by maintainer, from inside");
     succeed("git", "fetch", "-q", "origin", "refs/pull/9002/head");
@@ -164,12 +167,31 @@ describe("issue から PR と、その続きまでのスクリプトが動く", 
   });
 });
 
+// 写しのプロジェクトが、必須の checks の名前を書いていないとき
+it.each([
+  ["ワークフローがあれば、1つの checks が通ったとする", [".github/workflows/ci.yml"], "ci"],
+  ["CI がなければ、checks はないとする", [], ""],
+])("%s", (_, files, names) => {
+  const top = join(folder, `elsewhere-${files.length}`);
+  for (const file of [".git", ...files]) {
+    mkdirSync(dirname(join(top, file)), { recursive: true });
+    writeFileSync(join(top, file), "");
+  }
+  vi.spyOn(process, "cwd").mockReturnValue(top);
+  const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  const path = `${REPO}/commits/${"0".repeat(40)}/check-runs`;
+  expect(main(["api", path, "--jq", ".check_runs[] | .name"], fakeShell([]), top)).toBe(0);
+  expect(write.mock.calls.join("").trim()).toBe(names);
+});
+
 // スキルの文が勧める、gh api のコマンド。代わりが知らないままでよいものは、ここに挙げる
 const LEFT_OUT = [
   // CI のログ。代わりの CI は落ちない
   /\/actions\/jobs\//,
   // 履歴のコミットの元の PR は、写しにはない
   /\/commits\/<commit>\/pulls/,
+  // ほかのリポジトリの issue
+  /repos\/<owner>\/<name>/,
 ];
 const commands = [
   ...readFileSync(join(root, ".agents/skills/work-issue/SKILL.md"), "utf8").matchAll(

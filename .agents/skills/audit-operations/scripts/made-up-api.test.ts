@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { main, type RunCf } from "./made-up-api.ts";
 import { CF_ENV, readAccount, REAL_CF, writeAccount } from "./stand-in.ts";
 

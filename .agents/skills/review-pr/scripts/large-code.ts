@@ -1,19 +1,20 @@
 // 変更が足したか大きくした、長い関数と、大きいファイルとフォルダ。大きいこと自体は指摘にならず、1つのことをするか、
 // 1つの関心や仕事だけを持つかを、特に見る場所を挙げる
 import { basename } from "node:path";
-import { failureText } from "../../../../scripts/failure.ts";
+import { failureText } from "../../working-rules/scripts/failure.ts";
 import {
   type CodeFile,
   type Folder,
   MAX_FOLDER_FILES,
 } from "../../audit/scripts/code/code-files.ts";
 import { functionsIn } from "../../audit/scripts/code/functions.ts";
+import { NoParser } from "../../audit/scripts/code/tree.ts";
 import { codeLines } from "../../audit/scripts/code/tokens.ts";
 
 // 長いとする行の数(コメントと空の行を除く)は、これより上。main(2026-12)では、テストを除いて14個ある
 export const MAX_FUNCTION_LINES = 50;
 // ファイルは、これより上。決めたとき(2026-12)のアプリの164個では、真ん中が28行で、これを超えるのは4つ
-// (shared/db.ts の586行から、AppShell.svelte の214行まで)。いくつもの関心を持つようになった shared/db.ts(後で shared/db/ に分けた)は、
+// (586行から214行まで)。いくつもの関心を持つようになったファイル(後でいくつかに分けた)は、
 // 292行だったころから後の、伸ばした PR のどれでも挙がった。マージ済みの PR の新しいほうから200のうち、
 // どれかのファイルが挙がるのは34。
 // テストは入らない(change.ts が除く): テストのファイルは、確かめるファイルに合わせて分かれるため
@@ -92,6 +93,7 @@ function madeLarger<T extends { path: string }>(
     try {
       return largeIn(item);
     } catch (error) {
+      if (error instanceof NoParser) throw error;
       // 大きさは、手がかりでしかない。壊れたファイルが1つあっても、レビューは止めない
       return `not measured, since it can't be parsed: ${failureText(error)}`;
     }

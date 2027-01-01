@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { WRONG_ARGS } from "../../../../scripts/args.ts";
+import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { main } from "./response-headers.ts";
 
 const URL = "http://localhost:4600";
