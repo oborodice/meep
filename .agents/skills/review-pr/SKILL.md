@@ -7,7 +7,7 @@ context: fork
 
 # Review a pull request
 
-You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is when work-issue sent you here because no other agent can do it ([Handing work on](../working-rules/SKILL.md#handing-work-on)).
+You look for what is wrong with a change that you didn't write. If you wrote any of it, or were told what an earlier review found, say so and stop: your review would start from the same assumptions. The one exception is when work-issue sent you here because no other agent can do it ([Handing work on](../working-rules/SKILL.md#handing-work-on)); the rule on what stays unread, below and in the brief, falls away then, since you know it already.
 
 Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as it is: the pull request's description and comments, the commit messages (`git log` and `git show` print them, `--oneline` the subjects; `--format=%h` leaves them out), the issue it closes, and the reasons in a file of answers that your arguments name, which is for the script. You would look with the author's eyes. The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
