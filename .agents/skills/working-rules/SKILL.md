@@ -12,7 +12,7 @@ Only agents and the other skills read this page: a person starts one of those sk
 
 The pages that several skills share. The skills link to them and to the sections below, and an agent that works without a skill starts here:
 
-- [Commits, pull requests and issues](records.md): where else to look for a mistake, how to divide the work, what to write in each, and in which language.
+- [Commits, pull requests and issues](records.md): where else to look for a mistake, how to divide the work, what to write in each, by which template, and in which language.
 - [Private findings](private-findings.md): which security flaws, suspected ones too, stay out of everything public, and where they go instead.
 - [Where rules go](where-rules-go.md): where a rule stands so that whoever writes, reviews and audits reads it, how an item of the criteria is written, and where the files of the skills go.
 
