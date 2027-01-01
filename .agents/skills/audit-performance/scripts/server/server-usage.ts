@@ -1,35 +1,59 @@
-// 画面・外部用の API・定期処理が、D1 と R2 をどれだけ使うかを、メモが少ないときと多いときで比べて出す
+// 画面・API・定期処理が、D1 と R2 をどれだけ使うかを、中身が少ないときと多いときで比べて出す
 import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "../../../working-rules/scripts/args.ts";
 import { printFailure } from "../../../working-rules/scripts/failure.ts";
+import { inProject } from "../../../working-rules/scripts/project.ts";
 import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
-import { FEW, MANY } from "../large-data.ts";
-import { RESULT, type Counted } from "./requests.ts";
+import type { Usage } from "../../../audit/scripts/usage.ts";
+import { type App, FORM, readApp, type ReadApp } from "../app-file.ts";
 import { fewToMany, table } from "../table.ts";
 
 const USAGE = `usage: node <skills>/audit-performance/scripts/server/server-usage.ts
-Prints what each request and the daily jobs use of D1 and R2, with ${FEW} and with ${MANY} memos (few -> many).
+Prints what each request and job uses of D1 and R2, with little and with large data (few -> many).
 It uses a D1 and R2 of its own, in a test. Takes about a minute.`;
 
-// workerd の中で動かすには、worker/ のテストから読み込む。中身は、型を確かめられるよう、スキルのファイルに置く
-const TEST = "worker/audit-performance-usage.integration.test.ts";
-const COUNTING = "../.agents/skills/audit-performance/scripts/server/server-usage.worker.ts";
 // 既定(5秒)では、遅い PC でデータを入れるだけで切れるため、数分待つ
 export const TIMEOUT_MS = 180_000;
+// テストの出力の中で、数えたものを書いた行の頭
+export const RESULT = "server-usage: ";
 
-function count(shell: Shell): Counted[] {
-  if (existsSync(TEST)) throw new Error(`${TEST} exists: another run uses it, or was stopped`);
-  writeFileSync(TEST, `import "${COUNTING}";\n`);
+// プロジェクトのファイルが数えたもの。bytes は、縮める前の応答の本文の大きさ
+export type Counted = Usage & { name: string; entries: number; bytes: number };
+
+const COUNTING = join(import.meta.dirname, "../../../audit/scripts/usage.ts");
+
+// workerd の中で数えるには、Worker のテストから読み込む。数える道具は、プロジェクトの側に渡す
+function testAt(path: string, counts: string): string {
+  const from = dirname(inProject(path));
+  const importOf = (file: string) => {
+    const path = relative(from, file).split(sep).join("/");
+    // 同じフォルダより下のものは、./ がないと、パッケージの名前になる
+    return JSON.stringify(path.startsWith(".") ? path : `./${path}`);
+  };
+  return `import { it } from "vitest";
+import { countUsage } from ${importOf(COUNTING)};
+import { measure } from ${importOf(inProject(counts))};
+it("counts", async () => {
+  console.log(${JSON.stringify(RESULT)} + JSON.stringify(await measure(countUsage)));
+});
+`;
+}
+
+function count(shell: Shell, { path, project, counts }: App["usageTest"]): Counted[] {
+  const file = inProject(path);
+  if (existsSync(file)) throw new Error(`${path} exists: another run uses it, or was stopped`);
+  writeFileSync(file, testAt(path, counts));
   try {
     const { succeeded, output } = shell.attempt("npx", [
       "vitest",
       "run",
-      "--project=worker",
+      `--project=${project}`,
       `--testTimeout=${TIMEOUT_MS}`,
       // エージェントが動かすと、Vitest は、通ったテストの出力を出さないものを選ぶため、決めておく
       "--reporter=default",
-      TEST,
+      path,
     ]);
     // Vitest が、行の頭に色の印を付ける
     const lines = stripVTControlCharacters(output).split("\n");
@@ -37,12 +61,14 @@ function count(shell: Shell): Counted[] {
     if (!succeeded || !line) throw new Error(output);
     return JSON.parse(line.slice(RESULT.length)) as Counted[];
   } finally {
-    rmSync(TEST);
+    rmSync(file);
   }
 }
 
-function report(counted: Counted[]): string {
-  const [few, many] = [FEW, MANY].map((memos) => counted.filter((one) => one.memos === memos));
+function report(counts: Pick<App, "few" | "many">, counted: Counted[]): string {
+  const [few, many] = [counts.few, counts.many].map((entries) =>
+    counted.filter((one) => one.entries === entries),
+  );
   const r2 = ({ r2 }: Counted) =>
     Object.entries(r2)
       .map(([name, times]) => `${name} ${times}`)
@@ -74,11 +100,12 @@ function report(counted: Counted[]): string {
   return [table([heading, ...rows]), ...missing].join("\n");
 }
 
-export function main(args: string[], shell: Shell): number {
+export async function main(args: string[], shell: Shell, read: ReadApp = readApp): Promise<number> {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
-  if ("help" in parsed) return showUsage(USAGE, parsed);
+  if ("help" in parsed) return showUsage(parsed.help ? `${USAGE}\n\n${FORM}` : USAGE, parsed);
   try {
-    console.log(report(count(shell)));
+    const app = await read("few", "many", "usageTest");
+    console.log(report(app, count(shell, app.usageTest)));
     return 0;
   } catch (error) {
     printFailure(error);
@@ -90,5 +117,5 @@ if (import.meta.main) {
   // 途中で止めても(Ctrl-C)、すぐには終わらず、テストが止まった後に、置いたテストを消してから終わる
   process.on("SIGINT", () => {});
   process.on("SIGTERM", () => {});
-  process.exitCode = main(process.argv.slice(2), realShell);
+  process.exitCode = await main(process.argv.slice(2), realShell);
 }

@@ -43,7 +43,7 @@ it("今あるメモを頼んだ数だけ入れ、ゴミ箱のものと削除し�
   expect(count(db, "deleted_at IS NOT NULL")).toBe(50);
 });
 
-it("多い方は、.agents/project/criteria/performance.md の large Meep の通りの長さ・画像の数にする", () => {
+it("多い方は、../../criteria/performance.md の large Meep の通りの長さ・画像の数にする", () => {
   const live = dataOf(MANY, NOW).memos.slice(0, MANY);
   const letters = live.reduce((sum, { body }) => sum + String(body).length, 0);
   expect(letters / MANY).toBe(500);

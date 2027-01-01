@@ -7,7 +7,7 @@ What holds here beyond the [audit-performance](../skills/audit-performance/SKILL
 
 ## The large data
 
-It is the large Meep, which the project's criteria describe at their top. [`large-data.ts`](../skills/audit-performance/scripts/large-data.ts) makes its memos, the same ones each time, and 200 of them for the comparison. The images are only names there: the two scripts for the server put small files in R2 for them, and in the browser each is answered with a drawn one.
+It is the large Meep, which the project's criteria describe at their top. [`large-data.ts`](audit-performance/scripts/large-data.ts) makes its memos, the same ones each time, and 200 of them for the comparison. The images are only names there: the two scripts for the server put small files in R2 for them, and in the browser each is answered with a drawn one.
 
 ### What the numbers mean
 
@@ -20,17 +20,16 @@ A loop or a retry that a failed request, a second tab or a second device starts 
 
 ## The scripts
 
-Run these from the worktree's root, one at a time. They print what they measured and don't judge it. Those that take a port need a free one of your own, build the app, and delete the checkout's local data ([Bounds](../skills/audit/common.md#bounds)). The minutes are those of a slow computer with two cores.
+[`app.ts`](audit-performance/app.ts) tells the scripts of the skill how to fill, start and use Meep. They print what they measured and don't judge it. The minutes are those of a slow computer with two cores.
 
-- **Opening** (up to 5 minutes): `node <skills>/audit-performance/scripts/page/start.ts <port>`. `run` is the share of a file that ran.
-- **The first sync** (3 minutes): `node <skills>/audit-performance/scripts/page/first-sync.ts <port>`.
-- **Using** (up to 5 minutes each): `node <skills>/audit-performance/scripts/page/use.ts <port> edit` and the same with `screens`. Opening a screen the first time, measured once, and again are separate lines.
-- **Staying open** (2 minutes): `node <skills>/audit-performance/scripts/page/idle.ts <port>`. It prints five rounds, in MB and nodes.
-- **The Worker's CPU time** (3 minutes): `node <skills>/audit-performance/scripts/server/server-cpu.ts <port>`.
-- **Queries and rows**: `node <skills>/audit-performance/scripts/server/server-usage.ts`, for the same requests.
-- **What the files hold**: `node <skills>/audit-performance/scripts/parts.ts`. `(other)` is what no source map leads back to. It leaves a build without the name `a` behind: [build again](audit/running-the-app.md#build-it) before you use the app.
+- **Opening**: up to 5 minutes. `run` is the share of a file that ran.
+- **The first sync**: 3 minutes.
+- **Using**: up to 5 minutes for each group. `edit` is typing, adding, trashing, bringing back and receiving, and `screens` is switching, scrolling and turning the phone. Opening a screen the first time, measured once, and again are separate lines.
+- **Staying open**: 2 minutes. It prints five rounds, in MB and nodes.
+- **The Worker's CPU time**: 3 minutes.
+- **What the files hold**: `parts.ts` leaves a build without the name `a` behind: [build again](audit/running-the-app.md#build-it) before you use the app. `(other)` is what no source map leads back to.
 
-To measure a request that isn't in the list, add it to [`requests.ts`](../skills/audit-performance/scripts/server/requests.ts) in the worktree, and undo that at the end: both scripts for the server send it.
+To measure a request that isn't in the list, add it to [`requests.ts`](audit-performance/scripts/requests.ts) in the worktree, and undo that at the end: both scripts for the server send it.
 
 ### Under each heading
 

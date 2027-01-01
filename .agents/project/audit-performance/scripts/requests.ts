@@ -1,8 +1,7 @@
-// サーバに送って測る、リクエストの一覧。server-usage.worker.ts(D1 と R2)と server-cpu.ts(CPU の時間)が、同じものを送る。
+// サーバに送って測る、リクエストの一覧。usage.worker.ts(D1 と R2)と jobs.ts(CPU の時間)が、同じものを送る。
 // worker/ のテストでも動くため、Node.js の機能は使わない
 import { IMAGE_KINDS, type ImageKind } from "#shared/image";
-import type { Usage } from "../../../audit/scripts/usage.ts";
-import { categoryId, FIRST_NOT_USED, imageId, memoId, type Row } from "../large-data.ts";
+import { categoryId, FIRST_NOT_USED, imageId, memoId, type Row } from "./large-data.ts";
 
 // どの守りを通すか。app は端末の Cookie と版の印、v1 は外部用のトークン
 export type Api = "app" | "v1";
@@ -143,8 +142,3 @@ export const initOf = ({ method, body, type }: Sent, guard: Record<string, strin
   body,
   headers: { ...guard, ...(type && { "content-type": type }) },
 });
-
-// server-usage.worker.ts が数えたもの。bytes は、縮める前の応答の本文の大きさ
-export type Counted = Usage & { name: string; memos: number; bytes: number };
-// テストの出力の中で、数えたものを書いた行の頭
-export const RESULT = "server-usage: ";

@@ -4,10 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main, partOf, sizesOf } from "./parts.ts";
 
 let output: string;
+const served = () => ({ servedFiles: output });
 beforeEach(() => {
   output = mkdtempSync(join(tmpdir(), "parts-test-"));
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -33,6 +35,8 @@ it.each([
   ["../../../src/lib/memos/card/MemoCard.svelte", "src/lib/memos/card/"],
   ["../../../src/main.ts", "src/"],
   ["../../../shared/db.ts", "shared/"],
+  ["lib/a.js", "lib/"],
+  ["virtual:a", "(other)"],
   ["\0vite/preload-helper.js", "(other)"],
 ])("%j から来たものは %s とする", (source, part) => {
   expect(partOf(source)).toBe(part);
@@ -49,8 +53,8 @@ it("ソースマップ付きでビルドし、届く JS ごとに、多い順に
   const text = JSON.stringify(map(["src/a.ts", "node_modules/b/i.js"]));
   writeFileSync(join(output, "assets/a.js.map"), text);
   const shell = fakeShell([]);
-  expect(main([], shell, output)).toBe(0);
-  expect(shell.ran).toEqual(["npx vite build --sourcemap"]);
+  expect(main([], shell, served)).toBe(0);
+  expect(shell.ran).toEqual(["npx --no -- vite build --sourcemap"]);
   const lines = String(vi.mocked(console.log).mock.lastCall![0]).split("\n");
   expect(lines.map((line) => line.trim().split(/ {2,}/))).toEqual([
     ["assets/a.js", "1000"],
@@ -59,16 +63,25 @@ it("ソースマップ付きでビルドし、届く JS ごとに、多い順に
   ]);
 });
 
+it("届くファイルのフォルダをプロジェクトが決めていなければ、ビルドせずに、そう言って失敗で終わる", () => {
+  const shell = fakeShell([]);
+  expect(main([], shell, () => ({}))).toBe(1);
+  expect(shell.ran).toEqual([]);
+  expect(console.error).toHaveBeenCalledWith(
+    expect.stringMatching(`^${SETTINGS_FILE} names no servedFiles, `),
+  );
+});
+
 it("ソースマップのないファイルは、大きさだけを出す", () => {
   writeFileSync(join(output, "theme.js"), "abc");
-  expect(main([], fakeShell([]), output)).toBe(0);
+  expect(main([], fakeShell([]), served)).toBe(0);
   expect(console.log).toHaveBeenCalledWith("theme.js  3  no source map");
 });
 
 it("JS が1つもなければ、成功にしない", () => {
-  expect(main([], fakeShell([]), output)).toBe(1);
+  expect(main([], fakeShell([]), served)).toBe(1);
 });
 
 it("余計な引数を渡すと、使い方を出して止まる", () => {
-  expect(main(["x"], fakeShell([]), output)).toBe(WRONG_ARGS);
+  expect(main(["x"], fakeShell([]), served)).toBe(WRONG_ARGS);
 });

@@ -1,65 +1,46 @@
-// 画面・外部用の API・定期処理が、Worker の CPU をどれだけ使うかを、メモが少ないときと多いときで比べて出す
-import { DAY_MS } from "#shared/time";
-import { realShell, type Shell } from "../../../working-rules/scripts/shell.ts";
-import * as app from "../../../../project/audit/scripts/app.ts";
-import { runDailyJobs } from "../../../audit/scripts/app/daily-jobs.ts";
-import { signedInHeaders } from "../../../../project/audit/scripts/signed-in-headers.ts";
-import { fillD1 } from "../fill-d1.ts";
-import { DAYS_TO_FIRST_EXPIRY, FEW, lastSeq, MANY } from "../large-data.ts";
-import { initOf, measuredRequests, putImages, type Api, type Sent } from "./requests.ts";
+// 画面・API・定期処理が、Worker の CPU をどれだけ使うかを、中身が少ないときと多いときで比べて出す
+import { type App, readApp, type ReadApp } from "../app-file.ts";
 import { runOnPort } from "../run-on-port.ts";
 import { median, spread, table } from "../table.ts";
 import { connectProfiler, type CpuTime } from "./worker-profile.ts";
 
 const USAGE = `usage: node <skills>/audit-performance/scripts/server/server-cpu.ts <port>
-Builds the app, then prints the Worker's CPU time for each request and the daily jobs, in ms: the median
-(shortest-longest) of several runs, with ${FEW} and with ${MANY} memos. It is counted in steps of 2 ms.
-It deletes this checkout's local data (.cloudflare/state) first. Takes two to three minutes.`;
+Builds the app, then prints the Worker's CPU time for each request and job, in ms: the median
+(shortest-longest) of several runs, with little and with large data. It is counted in steps of 2 ms.
+It deletes this checkout's local data first. Takes two to three minutes.`;
 
 const RUNS = 5;
+// 巡り終わるまでの長さ(分)。1つの数で約30秒だったため、余裕を見た
+const MINUTES = 5;
 // 何に使ったかを出す、一番長くかかったものの数と、その中の関数の数
 const EXPLAINED = 3;
 const FUNCTIONS = 4;
 
 export type Timed = { name: string; few: CpuTime[]; many: CpuTime[] };
+// 比べる2つの、中身の数
+type Counts = Pick<App, "few" | "many">;
 
-async function timesWith(port: number, memos: number): Promise<Map<string, CpuTime[]>> {
-  const now = Date.now();
-  const data = fillD1(memos, now);
-  const server = await app.startServer(port);
-  const { cpuTime, close } = await connectProfiler(server.url);
-  const headers = {
-    app: await signedInHeaders(server.url),
-    v1: { authorization: `Bearer ${app.API_TOKEN}` },
-  };
-
-  const times = new Map<string, CpuTime[]>();
-  // 初めの1回は、コードを読み込んで整える時間が入るため、捨てる
-  const repeat = async (name: string, run: (n: number) => Promise<unknown>) => {
-    const all: CpuTime[] = [];
-    for (let n = 0; n <= RUNS; n++) all.push(await cpuTime(() => run(n)));
-    times.set(name, all.slice(1));
-  };
-  const send = (sent: Sent, api: Api) =>
-    fetch(`${server.url}${sent.path}`, initOf(sent, headers[api]));
-  for (const { name, api, request } of measuredRequests(lastSeq(data), app.PASSPHRASE)) {
-    await repeat(name, async (n) => {
-      const response = await send(request(n), api);
-      const text = await response.text();
-      if (!response.ok) throw new Error(`${name}: ${response.status} ${text}`);
-    });
+async function timesWith(app: App, port: number, entries: number): Promise<Map<string, CpuTime[]>> {
+  const data = await app.fill(entries);
+  const server = await app.start(port, MINUTES);
+  try {
+    const { cpuTime, close } = await connectProfiler(server.url);
+    const times = new Map<string, CpuTime[]>();
+    for (const { name, run, before } of await app.requests(server.url, data)) {
+      await before?.();
+      const all: CpuTime[] = [];
+      for (let n = 0; n <= RUNS; n++) all.push(await cpuTime(() => run(n)));
+      // 初めの1回は、コードを読み込んで整える時間が入るため、捨てる
+      times.set(name, all.slice(1));
+    }
+    close();
+    return times;
+  } finally {
+    await server.stop();
   }
-  await putImages(data.memos, (sent) => send(sent, "app"));
-  // 1日ずつ進め、毎回、1日分のメモの期限が来るようにする
-  await repeat("the daily jobs", (n) =>
-    runDailyJobs(server.url, now + (DAYS_TO_FIRST_EXPIRY + n) * DAY_MS),
-  );
-  close();
-  await server.stop();
-  return times;
 }
 
-export function report(timed: Timed[]): string {
+export function report(counts: Counts, timed: Timed[]): string {
   const of = (times: CpuTime[]) => times.map(({ ms }) => ms);
   const rows = timed.map(({ name, few, many }) => [name, spread(of(few)), spread(of(many))]);
   const longest = timed
@@ -77,24 +58,31 @@ export function report(timed: Timed[]): string {
       return `  ${name}: ${parts.join(", ")}`;
     });
   return [
-    table([["CPU time, ms", `${FEW} memos`, `${MANY} memos`], ...rows]),
-    `Where the longest spend it, with ${MANY} memos:`,
+    table([["CPU time, ms", `${counts.few} entries`, `${counts.many} entries`], ...rows]),
+    `Where the longest spend it, with ${counts.many} entries:`,
     ...longest,
   ].join("\n");
 }
 
-async function measureAll(port: number): Promise<Timed[]> {
-  const few = await timesWith(port, FEW);
-  const many = await timesWith(port, MANY);
+async function measureAll(app: App, port: number): Promise<Timed[]> {
+  const few = await timesWith(app, port, app.few);
+  const many = await timesWith(app, port, app.many);
   return [...few].map(([name, times]) => ({ name, few: times, many: many.get(name)! }));
 }
 
 export const main = (
   args: string[],
-  shell: Shell,
-  measure: (port: number) => Promise<Timed[]> = measureAll,
+  read: ReadApp = readApp,
+  measure = measureAll,
 ): Promise<number> =>
-  runOnPort({ usage: USAGE, args, shell }, async (port) => report(await measure(port)));
+  runOnPort(
+    {
+      usage: USAGE,
+      args,
+      read: () => read("few", "many", "prepare", "fill", "start", "requests"),
+    },
+    async (app, port) => report(app, await measure(app, port)),
+  );
 
 // プロファイラやサーバが残っていても終わるように、番号を渡して終える
-if (import.meta.main) process.exit(await main(process.argv.slice(2), realShell));
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));

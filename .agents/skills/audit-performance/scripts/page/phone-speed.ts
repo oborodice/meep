@@ -22,7 +22,7 @@ const PHONE_SPEED = 440;
 // 測るたびの小さな違いで変わらないよう、整数にする
 export const slowdownFor = (speed: number): number => Math.max(1, Math.round(speed / PHONE_SPEED));
 
-// 1回のスクリプトの間は、同じ倍率にする(メモが少ないときと多いときを比べるため)
+// 1回のスクリプトの間は、同じ倍率にする(中身が少ないときと多いときを比べるため)
 let slowdown: number | undefined;
 // 測らずに、倍率を決めておく(直す前と後を、別の回で比べるため)
 export function fixSlowdown(times: number): void {

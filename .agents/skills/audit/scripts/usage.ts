@@ -1,4 +1,4 @@
-// worker/ の一時的なテストで、Worker の処理が Cloudflare の上限をどれだけ使うかを数える。使い方は ../running-the-app.md、例は .agents/project/audit/running-the-app.md。
+// Worker の一時的なテストで、Worker の処理が Cloudflare の上限をどれだけ使うかを数える。使い方は ../running-the-app.md。
 // D1 と R2 を包み、頼まれたことは、そのまま本物に行わせる
 
 export interface Usage {
@@ -99,10 +99,9 @@ function countR2(bucket: Methods, usage: Usage): object {
   });
 }
 
-// env の DB と IMAGES を、数えるものに替えて返す。usage は、使うたびに増える
-export function countUsage<E extends { DB: object; IMAGES: object }>(
-  env: E,
-): { env: E; usage: Usage } {
+// env の D1 と R2(どんな名前のものも)を、数えるものに替えて返す。usage は、使うたびに増える。
+// workerd の中での種類の名前で見分ける: ほかの Worker へのつなぎ等は、ない名前の関数も、あるように答える
+export function countUsage<E extends object>(env: E): { env: E; usage: Usage } {
   const usage: Usage = {
     queries: 0,
     statements: 0,
@@ -111,12 +110,10 @@ export function countUsage<E extends { DB: object; IMAGES: object }>(
     uncounted: [],
     r2: {},
   };
-  return {
-    env: {
-      ...env,
-      DB: countD1(env.DB as Database, usage),
-      IMAGES: countR2(env.IMAGES as Methods, usage),
-    },
-    usage,
-  };
+  const counting = Object.entries(env).map(([name, binding]) => {
+    const kind = binding?.constructor?.name;
+    if (kind === "D1Database") return [name, countD1(binding as Database, usage)];
+    return [name, kind === "R2Bucket" ? countR2(binding as Methods, usage) : binding];
+  });
+  return { env: Object.fromEntries(counting) as E, usage };
 }

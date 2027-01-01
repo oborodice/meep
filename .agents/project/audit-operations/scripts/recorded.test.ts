@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { openD1 } from "./local-d1.ts";
+import { openD1 } from "../../audit/scripts/local-d1.ts";
 import { startRecorded } from "./recorded.ts";
 
 // ビルドした Worker の代わり。リクエストでは、cause のあるエラーを出力に残し、応えた後も少し動き続ける(記録は、終わってから届く)

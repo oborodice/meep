@@ -4,14 +4,14 @@ import { SourceMap } from "node:module";
 import { join } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { table } from "./table.ts";
 
 const USAGE = `usage: node <skills>/audit-performance/scripts/parts.ts
-Builds this checkout with source maps, in place of the build that is there, and prints for each JS file that
+Builds this checkout with Vite and source maps, in place of the build that is there, and prints for each JS file that
 browsers download how much of it, in characters of the minified code, comes from each package and folder.`;
 
-const OUTPUT = ".cloudflare/output/v1/workers/default/assets";
 // これより小さい割合のものは、まとめて1行にする
 const SMALL = 0.01;
 
@@ -19,7 +19,8 @@ const SMALL = 0.01;
 export function partOf(source: string): string {
   const inPackage = /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(source)?.[1];
   if (inPackage) return inPackage;
-  const folder = /(?:^|\/)((?:src|sw|shared|vite)(?:\/.+)?)\/[^/]+$/.exec(source)?.[1];
+  // 道具が足したものの名前は、\0 で始まるか、フォルダのない名前。出力からの道のりは、../ で始まる
+  const folder = /^(?:\.\.?\/)*([^\0]+)\/[^/]+$/.exec(source)?.[1];
   return folder ? `${folder}/` : "(other)";
 }
 
@@ -67,12 +68,18 @@ function report(output: string): string {
     .join("\n\n");
 }
 
-export function main(args: string[], shell: Shell, output = OUTPUT): number {
+export function main(args: string[], shell: Shell, settings = readSettings): number {
   const parsed = readArgs({}, ({ positionals }) => positionals.length === 0, args);
   if ("help" in parsed) return showUsage(USAGE, parsed);
   try {
-    shell.read("npx", ["vite", "build", "--sourcemap"]);
-    console.log(report(output));
+    const { servedFiles } = settings();
+    if (servedFiles === undefined)
+      throw new Error(
+        `${SETTINGS_FILE} names no servedFiles, the folder of the build that is served`,
+      );
+    // --no: プロジェクトになければ、取り寄せずに止まる
+    shell.read("npx", ["--no", "--", "vite", "build", "--sourcemap"]);
+    console.log(report(servedFiles));
     return 0;
   } catch (error) {
     printFailure(error);

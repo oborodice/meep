@@ -102,6 +102,10 @@ export async function waitUntil(
   }
 }
 
+// アプリが Service Worker を使うか。登録は、読み込みの少し後のことがあるため、画面が一段落してから呼ぶ
+export const hasServiceWorker = (tab: Page): Promise<boolean> =>
+  tab.evaluate(async () => (await navigator.serviceWorker?.getRegistration()) !== undefined);
+
 // オフラインでも開けるように、Service Worker が動き出すのを待ってから読み直す(サインインのすぐ後は、まだ動いていないことがある)。
 // 読み直した画面は、初めから Service Worker が受け持つ
 export async function reloadWithServiceWorker(tab: Page): Promise<void> {

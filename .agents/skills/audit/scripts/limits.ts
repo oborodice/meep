@@ -6,11 +6,11 @@ import { failureText } from "../../working-rules/scripts/failure.ts";
 import { whyNotConnected } from "./why-not-connected.ts";
 
 const USAGE = `usage: node <skills>/audit/scripts/limits.ts <folder>
-Fetches Cloudflare's pages on what Meep uses (limits, prices, errors, getting back), saves them in
+Fetches Cloudflare's pages on Workers, D1 and R2 (limits, prices, errors, getting back), saves them in
 <folder>/limits, and prints the rows of their tables.`;
 
 const SITE = "https://developers.cloudflare.com";
-// Meep が使うもの(Worker・画面のファイル・D1・R2・ログ)の、上限・無料枠・エラー・元に戻す方法のページ
+// アプリが使うもの(Worker・画面のファイル・D1・R2・ログ)の、上限・無料枠・エラー・元に戻す方法のページ
 const PAGES = [
   "workers/platform/limits",
   "workers/static-assets/billing-and-limitations",
