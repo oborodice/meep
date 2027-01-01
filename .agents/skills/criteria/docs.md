@@ -15,8 +15,11 @@ Every change, also one that touches no text.
 Every text that a change adds or alters: in the documents, in a code comment, a test name or the app.
 
 - **W34**: The sections come in the order in which a reader needs them, and each follows from the one before. Each covers one topic: one that covers several is split, and one too small to stand alone is merged. Each heading names what its section holds, in the style of the other headings, and nothing stands under one where its reader wouldn't look. Tables have the style of the others. A section that a change adds or alters also fits the document around it, by this item and W35.
-- **W35**: Sentences and bullets follow in the order in which the reader needs them. Each sentence carries one idea, is short enough to read once, and tells the reader something they can act on or need to know. Its words are plain and exact, and the same thing has the same term (W43).
-- **W93**: Separate items, steps and choices stand in bullets or numbered steps, and text that reads as one flow stays prose. No code block stands inside an ordered list.
+- **W35**: Sentences and bullets follow in the order in which the reader needs them. When a step or a rule holds only under a condition, the condition comes first. Each sentence carries one idea and is short enough to read once. Its words are plain and exact, and the same thing has the same term (W43). A term that the document's reader may not know is explained or linked where it first stands.
+- **W93**: Separate items, steps and choices stand in bullets or numbered steps, and text that reads as one flow stays prose. Before a list of conditions, the text says whether all have to hold or one is enough. No code block stands inside an ordered list.
+- **W96**: A paragraph or list item holds one subject, and its beginning shows which, so that a reader who scans for a rule finds it. A rule or a warning about something else has a place of its own; several sentences about the one subject stay together. In a numbered list of steps, each holds one action, or a few that are always done together. What explains one step stands in it; background that changes nothing about what to do stands before or after them all.
+- **W97**: Each sentence tells the reader something that they can act on or need to know. None repeats its heading or what was just said in other words, announces what comes next, rejects what nobody would assume, or only calls something important, simple or powerful. Bold marks what a reader looks for, not every other phrase.
+- **W98**: A claim that something is better, faster, usual or recommended gives what shows it: a measurement, a source, or the reason that holds here. Where the text says what happens, "usually", "should" and "may" stand only when the outcome does vary, and where the reader has to act on it, the text says what it depends on.
 
 ## What each document states
 
@@ -72,7 +75,7 @@ Every change that adds or changes a statement, a rule or a term in a document.
 
 ## Where text goes
 
-Every change that adds or moves a rule, a reason or a line in a document, and every line that may belong in one. The harm is that of a rule nobody finds, or of two that drift apart: name it for each finding.
+Every change that adds or moves a rule, a reason or a line in a document, every line that may belong in one, and every new skill or change to what one does or to its description. The harm is that of a rule nobody finds, or of two that drift apart: name it for each finding.
 
 - **W51**: A line stands in the documents for developers only when a change somewhere else in the code would need it and couldn't find it in the code that it touches. What holds at one place, such as a module, a constant, a component or a test helper, is a comment there. What a reader finds by looking stays out: a name, a path, a value in a configuration file, what a command prints or its `--help` shows. What an existing line can take in gets no line of its own.
 - **W52**: Each rule is in the document that its reader opens, chosen by who needs it, and when. What anyone may do, such as cleaning up a local database, stands in `docs/`, not in a skill. Compare AGENTS.md's list of documents, the opening sentences of each document and what stands in it.
@@ -81,6 +84,7 @@ Every change that adds or moves a rule, a reason or a line in a document, and ev
 - **W55**: README.md says what the project is, and leads each reader (who uses, who installs, who writes a tool, who contributes) to their document, and nothing that they need first is only elsewhere.
 - **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it: in which of them, and how an item is written, stands in [Where rules go](../working-rules/where-rules-go.md). Apart from that page and the rules for commits, pull requests, issues and the language of what agents write in working-rules' `records.md`, no section of another skill holds one, nor does a line added to such a section, and the reason in each `[audit: …]` holds: a change can't show whether the item holds, or what the reason names asks the same.
 - **W95**: A skill says what it takes, what it does, what it returns and which work it hands on. Who does that work stands only in [Handing work on](../working-rules/SKILL.md#handing-work-on), and what the skill asks doesn't depend on who started it. What may differ is what makes the result right or lets it be trusted, such as the language of a report, or that a reviewer who wrote the change says so. Who may start, post or merge something is a permission, which this item doesn't concern.
+- **W99**: The description of a skill says what the skill does, in the words that someone who needs it would use. An agent picks a skill by this text alone, so for one that an agent may start by itself, it also says when to use it and, where another skill could be taken for it, when not to.
 
 ## AGENTS.md
 
