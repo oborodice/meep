@@ -16,6 +16,7 @@ import {
   openQuietTab,
   openTab,
   passphraseField,
+  prepareOn,
   reloadWithServiceWorker,
   restoreButton,
   sendMemos,
@@ -29,6 +30,7 @@ import {
   untilShown,
   update,
 } from "./app.ts";
+import { fakeShell } from "../../../../scripts/test/fake-shell.ts";
 import { answerWith, intercept } from "./failures.ts";
 import { openSmallPage, startSmallServer } from "./test/small-page.ts";
 
@@ -106,6 +108,14 @@ describe("サーバを出す", () => {
   ])("使えないポート(%i)なら、サーバを出さずに、理由を付けて投げる", async (port, reason) => {
     await expect(startServer(port)).rejects.toThrow(`Choose another port than ${port}: ${reason}`);
     expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("使えないポートなら、手元のデータを消さずに投げる。使えるなら、消してからビルドする", async () => {
+    const shell = fakeShell([]);
+    await expect(prepareOn(6000, shell)).rejects.toThrow("6000: bad port");
+    expect(shell.ran).toEqual([]);
+    await prepareOn(await freePort(), shell);
+    expect(shell.ran[0]).toBe("rm -rf .cloudflare/state");
   });
 
   it("出したものが応えないまま終わったら、待ち続けずに投げる", async () => {

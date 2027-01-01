@@ -1,10 +1,11 @@
 // ビルドしたものが使う CSS・JavaScript・HTML を、約束した一番古いブラウザと比べる
 // (使い方と、分からないことは ../SKILL.md)
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
-import { findOutput } from "../../../../scripts/bundle-size.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { NoPackage } from "../../working-rules/scripts/project.ts";
+import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { codeFiles, isTest } from "../../audit/scripts/code/code-files.ts";
 import { firstFew, printList } from "../../audit/scripts/print-list.ts";
@@ -13,27 +14,28 @@ import { lacksInCss, lacksInScript, type Kind, type Lack } from "./used-features
 
 // 2026-12-17 の版。回ごとに違う答えにならないように、決めておく
 const DATA_VERSION = "8.1.14";
-const REQUIREMENTS = "docs/INSTALL.md";
 
 const USAGE = `usage: node <skills>/audit-usability/scripts/old-browsers.ts <folder> [--data <version>]
-Lists what the built app uses that the oldest browsers promised in ${REQUIREMENTS} lack, with
+Lists what the built app uses that the oldest browsers promised by the project lack, with
 the version that brings it. Build the app before.
 Fetches MDN's compatibility data (about 20 MB) into <folder>: version ${DATA_VERSION}, unless --data names another.`;
 
 type ReadFile = (path: string) => string;
 
-const TITLES: Record<Kind, string> = {
+const CSS_TITLES = {
   selector: "Selectors: an older browser drops the whole rule, with the selectors beside them",
   "at-rule": "At-rules: an older browser drops what is inside",
   declaration:
     "Properties, values and selectors in :is() and :where(): an older browser drops only that",
+};
+const SCRIPT_TITLES = {
   script: "JavaScript, by name",
   markup: "HTML attributes",
 };
 
 // 同じものは1つにまとめ、使っている所の数と、初めの1つを添える
-function printLacks(lacks: Lack[]): void {
-  for (const [kind, title] of Object.entries(TITLES)) {
+function printLacks(titles: Partial<Record<Kind, string>>, lacks: Lack[]): void {
+  for (const [kind, title] of Object.entries(titles)) {
     const groups = Map.groupBy(
       lacks.filter((lack) => lack.kind === kind),
       ({ what }) => what,
@@ -60,10 +62,14 @@ function readBuild(paths: string[], readFile: ReadFile) {
   return { styles, scripts: textsOf(".js") };
 }
 
-const readSources = (shell: Shell, readFile: ReadFile): Source[] =>
-  codeFiles(shell)
-    .filter((path) => /^(src|shared|sw)\//.test(path) && !isTest(path))
+// folders がなければ、どのフォルダのものも
+function readSources(shell: Shell, readFile: ReadFile, folders?: string[]): Source[] {
+  const isInside = (path: string) =>
+    !folders || folders.some((folder) => path.startsWith(`${folder}/`));
+  return codeFiles(shell)
+    .filter((path) => isInside(path) && !isTest(path))
     .map((path) => ({ path, text: readFile(path) }));
+}
 
 // 多くのファイルにあっても、初めの所が分かればよい
 const SHOWN_PLACES = 3;
@@ -107,16 +113,36 @@ function printOwnNames(lacks: Lack[]): void {
   );
 }
 
+// 読むパッケージがプロジェクトになければ、what を見なかったと言い、残りに進む。見て0件だったものと違い、undefined を返す
+function unlessUnreadable<T>(what: string, lacksIn: () => T[]): T[] | undefined {
+  try {
+    return lacksIn();
+  } catch (error) {
+    if (!(error instanceof NoPackage)) throw error;
+    console.log(`${what} not compared: ${error.message}`);
+    return undefined;
+  }
+}
+
+// 比べるのに要る値。なければ、what(それが何か)と一緒に言って止まる
+function needed(value: string | undefined, name: string, what: string): string {
+  if (value === undefined) throw new Error(`${SETTINGS_FILE} names no ${name}, ${what}`);
+  return value;
+}
+
+function filesIn(output: string): string[] {
+  if (!existsSync(output)) throw new Error(`No build in ${output}: build the app before`);
+  return readdirSync(output, { recursive: true, encoding: "utf8" }).map((path) =>
+    join(output, path),
+  );
+}
+
 export function main(
   args: string[],
   shell: Shell,
   readFile: ReadFile = (path) => readFileSync(path, "utf8"),
-  listOutput = () => {
-    const output = findOutput(".", 0);
-    return readdirSync(output, { recursive: true, encoding: "utf8" }).map((path) =>
-      join(output, path),
-    );
-  },
+  settings = readSettings,
+  listFiles = filesIn,
 ): number {
   const read = readArgs(
     { data: { type: "string", default: DATA_VERSION } },
@@ -125,27 +151,49 @@ export function main(
   );
   if ("help" in read) return showUsage(USAGE, read);
   try {
-    const oldest = oldestBrowsers(readFile(REQUIREMENTS));
-    const { styles, scripts } = readBuild(listOutput(), readFile);
+    const { oldestBrowsers: promise, servedFiles, codeFolders } = settings();
+    const document = needed(
+      promise,
+      "oldestBrowsers",
+      'the document that promises them in lines such as "- Safari 18 or later"',
+    );
+    const output = needed(servedFiles, "servedFiles", "the folder of the build that is served");
+    const oldest = oldestBrowsers(readFile(document), document);
+    const { styles, scripts } = readBuild(listFiles(output), readFile);
+    const sources = readSources(shell, readFile, codeFolders);
     const folder = resolve(read.positionals[0]);
     const data = fetchCompatData(shell, folder, read.values.data, readFile);
-    const sources = readSources(shell, readFile);
 
-    const inStyles = styles.map((css) => lacksInCss(css, data, oldest));
-    const inScripts = onceEach(scripts.flatMap((script) => lacksInScript(script, data, oldest)));
-    const { own = [], builtIn = [] } = Object.groupBy(inScripts, (lack) =>
-      isOwnName(lack, sources) ? "own" : "builtIn",
+    const inStyles = unlessUnreadable("CSS", () =>
+      styles.map((css) => lacksInCss(css, data, oldest)),
+    );
+    const inScripts = unlessUnreadable("JavaScript", () =>
+      onceEach(scripts.flatMap((script) => lacksInScript(script, data, oldest))),
     );
 
     const promised = Object.entries(oldest).map((browser) => browser.join(" "));
     console.log(`Compared with ${promised.join(", ")}`);
-    printLacks([
-      ...inStyles.flatMap(({ lacks }) => lacks),
-      ...builtIn.map((lack) => ({ ...lack, where: placesOf(lack, sources) })),
-    ]);
-    printOwnNames(own);
-    const unknown = new Set(inStyles.flatMap(({ unknown }) => unknown));
-    console.log(`CSS properties that the data doesn't know: ${[...unknown].join(", ") || "none"}`);
+    if (inStyles)
+      printLacks(
+        CSS_TITLES,
+        inStyles.flatMap(({ lacks }) => lacks),
+      );
+    if (inScripts) {
+      const { own = [], builtIn = [] } = Object.groupBy(inScripts, (lack) =>
+        isOwnName(lack, sources) ? "own" : "builtIn",
+      );
+      printLacks(
+        SCRIPT_TITLES,
+        builtIn.map((lack) => ({ ...lack, where: placesOf(lack, sources) })),
+      );
+      printOwnNames(own);
+    }
+    if (inStyles) {
+      const unknown = new Set(inStyles.flatMap(({ unknown }) => unknown));
+      console.log(
+        `CSS properties that the data doesn't know: ${[...unknown].join(", ") || "none"}`,
+      );
+    }
     return 0;
   } catch (error) {
     printFailure(error);

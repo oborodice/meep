@@ -106,13 +106,13 @@ export async function inPage<T, A>(tab: Page, use: (arg: A) => T | Promise<T>, a
   return tab.evaluate(use as (arg: unknown) => T | Promise<T>, arg);
 }
 
-// 押せる範囲の幅か高さが、least(px。既定は src/app.css の --spacing-touch)に足りないもの。見た目の大きさではなく、押して届く所を1pxずつ測る
+// 押せる範囲の幅か高さが、least(px。既定は、criteria の usability.md の U15)に足りないもの。見た目の大きさではなく、押して届く所を1pxずつ測る
 export async function smallTargets(tab: Page, least = 44): Promise<string[]> {
   return inPage(
     tab,
     (least) =>
       window.look.controls().flatMap((control) => {
-        // 文の中のリンクは、文字の大きさのままでよい(docs/UI.md)
+        // 文の中のリンクは、広げると前後の行に重なるため、見ない
         const inSentence =
           control.matches(".link") && control.parentElement!.textContent !== control.textContent;
         if (inSentence) return [];

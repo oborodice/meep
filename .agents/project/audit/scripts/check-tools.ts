@@ -20,7 +20,7 @@ It also fails, with nothing wrong in the tools, in a checkout where:
 - a .dev.vars sets another passphrase: the sign-in is refused
 - the local data holds thousands of memos: they take too long to arrive`;
 
-// この道具のほかにも、同じ名前を自分で持つスクリプトがある(states.ts・random-operations.ts 等)
+// この道具のほかにも、同じ名前を自分で持つスクリプトがある(audit-usability の tour.ts・audit-sync の random-operations.ts 等)
 const WHAT_TO_DO = `If the app itself still works, a name that the tools use has changed: search .agents/ for the old one.
 Causes in the checkout: check-tools.ts --help`;
 

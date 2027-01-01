@@ -1,10 +1,15 @@
-// tour.ts で巡る状態: 監査のたびに、同じ手順で行けるもの。それ以外の行き方は .agents/project/audit-accessibility/states.md
+// 監査の tour.ts(audit-usability のスキル)が読む、Meep の出し方と、巡る状態: 監査のたびに、同じ手順で行けるもの。
+// それ以外の行き方は ../audit-accessibility/states.md。形は、tour.ts の --help が言う
 import type { BrowserContext, Locator, Page } from "playwright";
-import * as app from "../../../project/audit/scripts/app.ts";
-import * as failures from "../../audit/scripts/app/failures.ts";
-import * as files from "../../audit/scripts/app/files.ts";
+import * as app from "../audit/scripts/app.ts";
+import * as failures from "../audit/scripts/failures.ts";
+import * as files from "../audit/scripts/files.ts";
 
-export interface State {
+export { IN_JAPAN as device, prepareOn as prepare } from "../audit/scripts/app.ts";
+
+export const start = (port: number, minutes: number) => app.startServer(port, { minutes });
+
+interface State {
   // 撮った絵のファイルの名前にする
   name: string;
   // メモがまだない時に見る(どれも、メモを入れる前に巡る)
@@ -47,8 +52,20 @@ async function openViewer(tab: Page): Promise<void> {
   await app.dialog(tab).locator("img").first().waitFor();
 }
 
+// サインインし、メモのある状態では、メモが出るまで待つ
+export async function enter(tab: Page, { signedOut, empty, before }: State): Promise<void> {
+  if (signedOut) return;
+  await app.signIn(tab);
+  if (empty) return;
+  // メモが届く前に起こした失敗は、メモのない画面に出てしまう
+  await tab.locator(app.CARD).first().waitFor();
+  // 一番上のメモの、並んだ4枚の画像が出るまで
+  if (!before) await tab.locator(`${app.CARD} img`).nth(3).waitFor();
+}
+
 // 決まった中身を入れる。画像とカテゴリは、画面からしか入れられない
 export async function fill(tab: Page): Promise<void> {
+  await app.signIn(tab);
   await app.sendMemos(
     tab,
     Array.from({ length: 8 }, (_, i) => ({ body: `短いメモ${i + 1}\n2行目` })),
@@ -82,7 +99,7 @@ async function holdAfterFirstPage(device: BrowserContext): Promise<void> {
   });
 }
 
-export const STATES: State[] = [
+export const states: State[] = [
   { name: "sign-in", signedOut: true, show: (tab) => app.passphraseField(tab).waitFor() },
   {
     name: "sign-in-wrong",

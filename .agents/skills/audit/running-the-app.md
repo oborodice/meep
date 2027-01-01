@@ -13,7 +13,7 @@ How to use the built web app from a script in headless Chromium, with Playwright
 
 ## Drive it with a script
 
-Write a script in the worktree's root, named after the worktree's folder, such as `audit-bugs-20261224-063015-1f9c03ab-try.ts`: no other agent on the machine has that name. Run it with `node`, stop it by its process ID when you must, and delete it at the end. It imports from `<skills>/audit/scripts/app/`, with `./` in front when that lies inside the project.
+Write a script in the worktree's root, named after the worktree's folder, such as `audit-bugs-20261224-063015-1f9c03ab-try.ts`: no other agent on the machine has that name. Run it with `node`, stop it by its process ID when you must, and delete it at the end. It imports from `<skills>/audit/scripts/app/`, with `./` in front when that lies inside the project. Where the project's `package.json` says `"type": "commonjs"`, let its name end in `.mts`.
 
 - Start the app's server first, from the script or [by hand](#the-server-alone). `startBrowser()` starts Chromium, `newDevice(browser)` makes a device, and `openTab(device, url)` opens the app in it. At the end, close the browser with `await browser.close()`, and stop the server.
 - `startBrowser` takes launch arguments of Chromium: `["--blink-settings=defaultFontSize=32"]` is a browser whose owner chose larger text, which also changes the `rem` in media queries; a style on `html` doesn't. The second argument takes Playwright's other options. Playwright's setup may have installed only the headless shell: for a full Chromium or Chrome, give its `executablePath`, and for a window also `headless: false` (with `xvfb-run` on a machine without a screen).
@@ -78,6 +78,12 @@ Browsers send the Enter that ends a conversion at different moments, so try both
 - **Safari**: after it has ended (`isComposing` is false): `compose`, `commit`, `imeKey`.
 
 This shows how the app takes the events, not how a real keyboard sends them. When an item depends on that, list a conversion on an iPhone, an Android phone and a Mac under "For a person".
+
+## How the scripts know the app
+
+A script that goes through the whole app reads how to do that from a TypeScript file of the project, such as `.agents/project/audit-usability/tour.ts`: how the app is built, started and signed in to, and its screens or actions. Its `--help` gives the form, and without the file it stops and says what it lacks. The file imports nothing of the skills, and uses Playwright directly or functions of the project's own.
+
+Short values stand in `.agents/project/settings.json`, as [What a project sets](../working-rules/SKILL.md#what-a-project-sets) lists.
 
 ## What a job or a request uses
 

@@ -59,11 +59,12 @@ export function fetchCompatData(
   return JSON.parse(readFile(`${folder}/package/data.json`));
 }
 
-// docs/INSTALL.md の Requirements から読む(「- Safari 18 or later」の形の行)
-export function oldestBrowsers(install: string): Oldest {
+// 約束の文書(path)の中身から読む(「- Safari 18 or later」の形の行)
+export function oldestBrowsers(text: string, path: string): Oldest {
   const versions = BROWSERS.map((browser) => {
-    const version = new RegExp(`^- ${browser} ([\\d.]+) or later`, "m").exec(install)?.[1];
-    if (version === undefined) throw new Error(`docs/INSTALL.md names no oldest ${browser}`);
+    const version = new RegExp(`^- ${browser} ([\\d.]+) or later`, "m").exec(text)?.[1];
+    if (version === undefined)
+      throw new Error(`${path} has no line such as "- ${browser} 18 or later"`);
     return [browser, version] as const;
   });
   return Object.fromEntries(versions) as Oldest;
