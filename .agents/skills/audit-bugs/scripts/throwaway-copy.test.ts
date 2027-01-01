@@ -7,8 +7,11 @@ import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./throwaway-copy.ts";
 
+// スキルを置いたプロジェクトの一番上と、そこから見た、gh の代わり
+const HERE = join(import.meta.dirname, "../../../..");
+const STAND_IN = ".agents/skills/smoke-test/scripts/stand-in-for-gh.ts";
 const COMMON = "git rev-parse --path-format=absolute --git-common-dir";
-const TOP = { "git rev-parse --show-toplevel": "/repo/worktree", [COMMON]: "/repo/.git" };
+const TOP = { "git rev-parse --show-toplevel": HERE, [COMMON]: "/repo/.git" };
 const CLONE = "git clone -q --bare /repo /tmp/try/origin.git";
 
 beforeEach(() => {
@@ -18,20 +21,40 @@ beforeEach(() => {
 
 it("今のコミットを main に持つ origin と、外に出ないその写しと、gh の代わりを作り、写しの場所を出す", () => {
   const shell = fakeShell([], TOP);
-  expect(main(["/tmp/try"], shell)).toBe(0);
+  expect(main(["/tmp/try"], shell, () => true)).toBe(0);
   expect(shell.ran).toEqual([
     "git rev-parse --show-toplevel",
     COMMON,
     CLONE,
-    "git --git-dir /tmp/try/origin.git fetch -q --update-shallow /repo/worktree +HEAD:refs/heads/main",
+    `git --git-dir /tmp/try/origin.git fetch -q --update-shallow ${HERE} +HEAD:refs/heads/main`,
     "git clone -q -b main /tmp/try/origin.git /tmp/try/repo",
-    "ln -s /repo/worktree/node_modules /tmp/try/repo/node_modules",
+    `ln -s ${HERE}/node_modules /tmp/try/repo/node_modules`,
     "git -C /tmp/try/repo config protocol.allow never",
     "git -C /tmp/try/repo config protocol.file.allow always",
     "mkdir /tmp/try/bin",
-    "ln -s /tmp/try/repo/.agents/skills/smoke-test/scripts/stand-in-for-gh.ts /tmp/try/bin/gh",
+    `ln -s /tmp/try/repo/${STAND_IN} /tmp/try/bin/gh`,
   ]);
   expect(console.log).toHaveBeenCalledWith("/tmp/try/repo");
+});
+
+it("スキルもパッケージもないプロジェクトでは、今のスキルの gh の代わりを使い、node_modules をつなげない", () => {
+  const shell = fakeShell([], { ...TOP, "git rev-parse --show-toplevel": "/elsewhere" });
+  expect(main(["/tmp/try"], shell, () => false)).toBe(0);
+  expect(shell.ran.filter((command) => command.startsWith("ln "))).toEqual([
+    `ln -s ${join(HERE, STAND_IN)} /tmp/try/bin/gh`,
+  ]);
+});
+
+it("プロジェクトの中にあっても、写しに入らないスキル(コミットしていない)なら、今のものを使う", () => {
+  const shell = fakeShell([], TOP);
+  expect(main(["/tmp/try"], shell, () => false)).toBe(0);
+  expect(shell.ran).toContain(`ln -s ${join(HERE, STAND_IN)} /tmp/try/bin/gh`);
+});
+
+it("プロジェクトの外のスキルなら、同じ道のりのファイルがあっても、今のものを使う", () => {
+  const shell = fakeShell([], { ...TOP, "git rev-parse --show-toplevel": "/elsewhere" });
+  expect(main(["/tmp/try"], shell, () => true)).toBe(0);
+  expect(shell.ran).toContain(`ln -s ${join(HERE, STAND_IN)} /tmp/try/bin/gh`);
 });
 
 it("履歴の浅い clone の worktree からも、ブランチのないコミットまで、履歴の読める写しを作る", () => {
