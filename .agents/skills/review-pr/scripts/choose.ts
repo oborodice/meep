@@ -1,4 +1,4 @@
-// 変更に当てる一覧と、基準(.agents/criteria/)の項目を決め、項目が多ければ、いくつかに分ける。
+// 変更に当てる一覧と、基準(スキル criteria)の項目を決め、項目が多ければ、いくつかに分ける。
 // どの見出しが変更に関わるかは、読む人が見出しごとに答える。答えていない見出しを、黙って飛ばさせない
 import type { ReadFile } from "../../audit/scripts/code/code-files.ts";
 import { allViewpoints, readCriteria, type Section } from "../../audit/scripts/criteria.ts";

@@ -1,4 +1,4 @@
-// フォルダとファイルが何を読み込むかを並べる。よいかどうかは決めない(.agents/criteria/**/architecture.md の「Which part depends on which」と「Where code sits」)
+// フォルダとファイルが何を読み込むかを並べる。よいかどうかは決めない(.agents/skills/criteria/**/architecture.md の「Which part depends on which」と「Where code sits」)
 import { dirname } from "node:path";
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { printFailure } from "../../../../scripts/failure.ts";

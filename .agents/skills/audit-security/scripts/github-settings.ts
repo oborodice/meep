@@ -1,4 +1,4 @@
-// このリポジトリの GitHub での設定と、開いている Dependabot の知らせを、読んで並べる。合っているかは決めない(.agents/criteria/stack/security.md の M14、.agents/criteria/security.md の 15.1.1)
+// このリポジトリの GitHub での設定と、開いている Dependabot の知らせを、読んで並べる。合っているかは決めない(.agents/skills/criteria/stack/security.md の M14、.agents/skills/criteria/security.md の 15.1.1)
 import { readArgs, showUsage } from "../../../../scripts/args.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { readApi, readWholeList, type Answer } from "./github-api.ts";

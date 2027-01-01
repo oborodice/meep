@@ -1,13 +1,13 @@
 # Refactoring
 
-Each item names what is right. The square brackets give the point of [Code](../../docs/REVIEWING.md#code) in REVIEWING.md that a group comes from, or its other source.
+Each item names what is right. The square brackets give the point of [Code](../../../docs/REVIEWING.md#code) in REVIEWING.md that a group comes from, or its other source.
 
 ## Size
 
 [Class size, function size, file boundaries, deep nesting, long parameter lists.]
 
 - **C1**: [audit: the list Code] A stretch of a function that has a comment for what it does and uses few of the function's variables is a function of its own, unless it would have to hand back several values.
-- **C2**: [audit: the list Code] Each file holds one concern, as "File boundaries" in [Code](../../docs/REVIEWING.md#code) tells them apart.
+- **C2**: [audit: the list Code] Each file holds one concern, as "File boundaries" in [Code](../../../docs/REVIEWING.md#code) tells them apart.
 - **C3**: [audit: the list Code] The same within each class and each store, for its responsibilities ("Class size" there).
 - **C79**: A function that only one place of its own file uses, tests aside, gives its lines to that place. It stays when they would need a comment there for what they do (C1), or would break another item, such as C6, C7 or C20, or a rule in a document. For a function with a file of its own, C80 decides.
 - **C80**: A file of up to 15 lines of code, comments and empty lines aside, that only one other file uses goes into that one. Its own test is no user; any other test is, and so is a document that imports it. Three things keep it. A test needs it apart: to replace it, to give values to what a script or a configuration file decides, or to try what no event or request to the other file brings about, such as a time zone, an exact size or a moment between two frames. Or the other file can't take it in: it has to load without it, its state begins and ends at other times, as a dialog's does, or the two can't share a file. Or the document on the architecture names it.
@@ -71,7 +71,7 @@ Each item names what is right. The square brackets give the point of [Code](../.
 
 ## Comments
 
-[Comments; [Comments](../../docs/CODE.md#comments) and [Where text goes](../../docs/REVIEWING.md#where-text-goes) for what they hold.]
+[Comments; [Comments](../../../docs/CODE.md#comments) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) for what they hold.]
 
 - **C40**: [audit: the list Docs and wording] Each comment is true as the code is now (the names, the numbers, the order, the cases), and says something that the code doesn't. One that speaks of another file is `audit-docs`'s.
 - **C42**: [audit: the list Code] What looks wrong or needless has its reason beside it: a wait, an order that matters, a cast.
@@ -82,7 +82,7 @@ Each item names what is right. The square brackets give the point of [Code](../.
 
 ## Form
 
-[[Language](../skills/working-rules/records.md#language) in records.md.]
+[[Language](../working-rules/records.md#language) in records.md.]
 
 - **C78**: [audit: the rules on language] Comments and messages are in the language that the project gives them, else in English.
 
@@ -112,7 +112,7 @@ Each item names what is right. The square brackets give the point of [Code](../.
 
 ## The Worker and the scripts
 
-[[Server](../../docs/ARCHITECTURE.md#server) in ARCHITECTURE.md, [Scripts](../../docs/CODE.md#scripts) in CODE.md, and fixed procedures in REVIEWING.md.]
+[[Server](../../../docs/ARCHITECTURE.md#server) in ARCHITECTURE.md, [Scripts](../../../docs/CODE.md#scripts) in CODE.md, and fixed procedures in REVIEWING.md.]
 
 - **C73**: A route's handler reads as its steps: take the input, act, answer. A query condition that several queries share has a name.
 - **C76**: In a script, deciding is apart from running commands and printing, so that a test can give it values.

@@ -1,6 +1,6 @@
 # What was left out
 
-What the references of the criteria ([general](../../criteria/architecture.md), [stack](../../criteria/stack/architecture.md) and [project](../../criteria/project/architecture.md)) hold that isn't in them, and why.
+What the references of the criteria ([general](../criteria/architecture.md), [stack](../criteria/stack/architecture.md) and [project](../../criteria/project/architecture.md)) hold that isn't in them, and why.
 
 [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own documents. What another reference asks is in the criteria when it is about how files, folders, settings or versions fit together, and two people who look would agree whether it holds.
 

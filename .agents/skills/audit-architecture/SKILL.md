@@ -12,7 +12,7 @@ You look at what lies between files: a dependency that ties together what should
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint architecture` prints from [criteria/architecture.md](../../criteria/architecture.md), [stack/architecture.md](../../criteria/stack/architecture.md) and [project/architecture.md](../../criteria/project/architecture.md)
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint architecture` prints from [criteria/architecture.md](../criteria/architecture.md), [stack/architecture.md](../criteria/stack/architecture.md) and [project/architecture.md](../../criteria/project/architecture.md)
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) and the [hard rules](../../../AGENTS.md#hard-rules): what the project decided
 
 ## When something is a finding
@@ -78,7 +78,7 @@ What has to hold stands in the criteria. This is how to look:
 
 ## Trying a change
 
-Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](../../criteria/architecture.md#a-change-tried-out), and for each finding of the second kind:
+Whether a change goes wrong silently shows only when it is made. For the items under [A change, tried out](../criteria/architecture.md#a-change-tried-out), and for each finding of the second kind:
 
 1. Make only the first step, the one its author would think of, such as adding the field to the type.
 2. Run `npm run check` and `npx oxlint`. Do what they ask, and only that, until they pass. `npx tsc -p worker/tsconfig.json` by itself needs the types that `npm run check` generates first (`npm run cf-typegen`).

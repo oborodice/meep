@@ -51,15 +51,23 @@ it("監査の入口(audit)は、ある専門家を全部挙げている", () => 
 const CLOUDFLARE = ["D1", "R2"];
 
 // 書く人もレビューも監査も読む、詳しい決まり。観点ごとに1つか、分けてあれば3つまでのファイル
-const criteria = new URL(".agents/criteria/", root);
+const general = new URL(".agents/skills/criteria/", root);
+// Meep だけのもの。スキルと一緒に配られないよう、その外の project/ にある(分けていない sync.md は、general にある)
+const own = new URL(".agents/criteria/", root);
 const viewpoints = specialists.map((skill) => skill.replace("audit-", ""));
 
-// 基準のファイル。criteria/ からの道のり
-const criteriaFiles = readdirSync(criteria, { recursive: true, encoding: "utf8" })
-  .filter((path) => path.endsWith(".md"))
-  .map((path) => path.split(sep).join("/"));
+const markdownIn = (folder: URL) =>
+  readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".md"))
+    .map((path) => path.split(sep).join("/"));
+// 基準のファイル。project/ で始まるのは own のもの、ほかは general のもの
+const criteriaFiles = [
+  ...markdownIn(general).filter((path) => path !== "SKILL.md"),
+  ...markdownIn(own),
+];
+const urlOf = (path: string) => new URL(path, path.startsWith("project/") ? own : general);
 const itemsIn = (path: string) =>
-  readFileSync(new URL(path, criteria), "utf8")
+  readFileSync(urlOf(path), "utf8")
     .split("\n")
     .filter((line) => line.startsWith("- "));
 const filesOf = (viewpoint: string) =>
@@ -75,6 +83,12 @@ it("基準は、専門家ごとに1つずつあり、分けたファイルも、
   expect(criteriaFiles.filter((path) => !known.includes(path))).toEqual([]);
 });
 
+// 逆に置いたファイルは、つながれず、誰にも届かない
+it("project/ は .agents/criteria/ だけに、ほかの基準はスキルだけにある", () => {
+  expect(markdownIn(general).filter((path) => path.startsWith("project/"))).toEqual([]);
+  expect(markdownIn(own).filter((path) => !path.startsWith("project/"))).toEqual([]);
+});
+
 // 書く人とレビューは、同じスクリプトが並べる見出しから選ぶ
 it.each([
   ["work-issue", "node .claude/skills/review-pr/scripts/what-to-read.ts --headings`"],
@@ -85,7 +99,9 @@ it.each([
 
 it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpoint) => {
   for (const path of filesOf(viewpoint)) {
-    expect(read(`audit-${viewpoint}`)).toContain(`](../../criteria/${path})`);
+    expect(read(`audit-${viewpoint}`)).toContain(
+      path.startsWith("project/") ? `](../../criteria/${path})` : `](../criteria/${path})`,
+    );
   }
   // 分けてあれば、1つのファイルを開いても、一部しか見えない
   if (filesOf(viewpoint).length > 1) {
@@ -95,12 +111,13 @@ it.each(viewpoints)("監査の専門家 %s は、その基準を読む", (viewpo
   }
 });
 
-// スキルだけにある決まりは、書く人にもレビューにも届かない。left-out.md の番号は、決まりにしなかったもの
-it("スキルの文書は、番号の付いた決まりを持たない", () => {
-  const pages = readdirSync(new URL(".agents/skills/", root), {
-    recursive: true,
-    encoding: "utf8",
-  }).filter((path) => path.endsWith(".md") && !path.endsWith("/left-out.md"));
+// 基準のほかのスキルだけにある決まりは、書く人にもレビューにも届かない。left-out.md の番号は、決まりにしなかったもの
+it("基準のほかのスキルの文書と、基準の入口は、番号の付いた決まりを持たない", () => {
+  const pages = markdownIn(new URL(".agents/skills/", root)).filter(
+    (path) =>
+      (path === "criteria/SKILL.md" || !path.startsWith("criteria/")) &&
+      !path.endsWith("/left-out.md"),
+  );
   const numbered = pages.flatMap((path) =>
     readFileSync(new URL(`.agents/skills/${path}`, root), "utf8")
       .split("\n")
@@ -115,7 +132,7 @@ it("スキルの文書は、番号の付いた決まりを持たない", () => {
 // 項目より後の、項目でない行(字下げした続き等)は、見出しのすぐ下の文に混ざり、どの項目のものか分からなくなる
 it("基準の文は、どれも、題のすぐ下か、項目のある見出しの下の、項目より前にある", () => {
   const misplaced = criteriaFiles.flatMap((path) =>
-    readFileSync(new URL(path, criteria), "utf8")
+    readFileSync(urlOf(path), "utf8")
       .split(/^#+ /m)
       // 初めの見出しの前(空)と、題
       .slice(2)
@@ -192,7 +209,7 @@ describe.each(viewpoints)("基準 %s", (viewpoint) => {
     const pages = readdirSync(folder)
       .filter((name) => name.endsWith(".md"))
       .map((name) => new URL(name, folder));
-    const mentioned = [...paths.map((path) => new URL(path, criteria)), ...pages]
+    const mentioned = [...paths.map(urlOf), ...pages]
       .flatMap((page) => readFileSync(page, "utf8").match(/\b[A-Z]\d+\b/g) ?? [])
       .filter((number) => letters.has(number[0] ?? "") && !CLOUDFLARE.includes(number));
     expect(mentioned.filter((number) => !own.has(number))).toEqual([]);

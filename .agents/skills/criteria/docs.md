@@ -1,10 +1,10 @@
 # Documents
 
-Each item names what is right. Each group names the part of [REVIEWING.md](../../docs/REVIEWING.md) or the document it comes from.
+Each item names what is right. Each group names the part of [REVIEWING.md](../../../docs/REVIEWING.md) or the document it comes from.
 
 ## What each document states
 
-From "Accurate" in [Docs and wording](../../docs/REVIEWING.md#docs-and-wording). Every statement about the app, the code, the settings or a tool holds today. The words after each document say what decides most of its statements.
+From "Accurate" in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording). Every statement about the app, the code, the settings or a tool holds today. The words after each document say what decides most of its statements.
 
 - **W1**: [audit: the list Docs and wording] README.md: what the app is and does, what each linked document holds, the license.
 - **W6**: [audit: the list Docs and wording] The document on the packages: the reason given for each package that is held back still holds at the installed versions.
@@ -45,7 +45,7 @@ From what "Where text goes" promises each reader.
 
 ## How it reads
 
-From the lists in [Docs and wording](../../docs/REVIEWING.md#docs-and-wording).
+From the lists in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording).
 
 - **W34**: [audit: the list Docs and wording] Compare each heading with what its section holds: nothing stands under a heading where its reader wouldn't look.
 
@@ -61,13 +61,13 @@ From "Consistent" and "Nothing repeated".
 
 ## Where text goes
 
-From [Where text goes](../../docs/REVIEWING.md#where-text-goes). The harm is that of a rule nobody finds, or of two that drift apart: name it for each finding.
+From [Where text goes](../../../docs/REVIEWING.md#where-text-goes). The harm is that of a rule nobody finds, or of two that drift apart: name it for each finding.
 
 - **W52**: [audit: the list Docs and wording] Each rule is in the document that its reader opens: compare AGENTS.md's list of documents, the opening sentences of each document and what stands in it.
 - **W53**: The documents stand on their own. No sentence relies on an issue, a pull request, a conversation or a file that a clone doesn't have.
 - **W54**: Nothing describes a plan as if it were there, or a past state as if it were the present: "now", "yet", "soon", "currently", "no longer", "for the time being", a date. Look at each and see whether it still holds.
 - **W55**: README.md leads each reader (who uses, who installs, who writes a tool, who contributes) to their document, and nothing that they need first is only elsewhere.
-- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it. Apart from the rules for commits, pull requests, issues and the language of what agents write in working-rules' `records.md`, no section of a skill holds one, nor does a line added to such a section, and the reason in each `[audit: …]` holds: a change can't show whether the item holds, or what the reason names asks the same.
+- **W56**: Each rule for what the code, the text or the app has to be stands in `docs/` or in the criteria, where whoever writes, reviews and audits reads it. Apart from the rules for commits, pull requests, issues and the language of what agents write in working-rules' `records.md`, no section of another skill holds one, nor does a line added to such a section, and the reason in each `[audit: …]` holds: a change can't show whether the item holds, or what the reason names asks the same.
 
 ## AGENTS.md
 
@@ -75,7 +75,7 @@ From "Where text goes" and AGENTS.md's own opening.
 
 - **W61**: Each hard rule breaks something when it is ignored today, and more than one kind of change can break it: one that matters for a single kind only belongs in that kind's document. Each name, number and reason in it is right.
 - **W63**: Every document that a change can call for has its one line, and the line names the kinds of change that the document covers. For each section of each document, see whether someone who makes such a change would be sent there.
-- **W64**: It names nothing that only one tool has, as [ARCHITECTURE.md](../../docs/ARCHITECTURE.md#where-code-goes) asks, and the files of the tools (`CLAUDE.md`, `.claude/`) only point at the shared ones. Look at what in the skills works with one tool only, and whether another tool's agent is told what to do instead.
+- **W64**: It names nothing that only one tool has, as [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md#where-code-goes) asks, and the files of the tools (`CLAUDE.md`, `.claude/`) only point at the shared ones. Look at what in the skills works with one tool only, and whether another tool's agent is told what to do instead.
 - **W65**: An agent that follows it with a skill meets no contradiction: who may commit, push, merge, open issues, start other agents, and what stays unread. Read it next to each skill's own bounds.
 
 ## The work-issue and review-pr skills
@@ -85,14 +85,14 @@ From "Where text goes" and AGENTS.md's own opening.
 - **W71**: Each statement about its scripts is what they do: when they stop, what they print, what they lock and leave behind. Read each script next to every sentence that names it.
 - **W72**: [audit: the list Docs and wording] It states how the work proceeds, and links to working-rules' `records.md` for the rules for commits, pull requests, issues and the language of what agents write, and to `docs/` for the others. Each link's section still holds what the step needs.
 - **W73**: Every way through it reaches an end: new work, a follow-up, no change to the UI, a stop before building, a conflict, red CI. For review-pr: one part, all parts, no agents to start, a pull request from outside. In each, no step needs what this way skipped, and what was set up is taken down.
-- **W74**: No fixed procedure is left to type by hand: the same commands in the same order, or a value to look up in the same way. [Scripts](../../docs/CODE.md#scripts) draws the line, and what has to be rewritten each time stays an example.
+- **W74**: No fixed procedure is left to type by hand: the same commands in the same order, or a value to look up in the same way. [Scripts](../../../docs/CODE.md#scripts) draws the line, and what has to be rewritten each time stays an example.
 
 ## The audit skills
 
 `.agents/skills/audit/` and each `audit-<viewpoint>/`. Look at every specialist for each of these, this one included. Several ask about the criteria themselves.
 
-- **W81**: What the entry says of the briefs, the reports, the scripts and the files of the specialists is so, and [common.md](../skills/audit/common.md) and the entry agree on who does what.
-- **W82**: [running-the-app.md](../skills/audit/running-the-app.md) and each skill's own page about trying things out describe every function as it is in `scripts/`: its name, its arguments, what it returns, and the traps, which still exist.
+- **W81**: What the entry says of the briefs, the reports, the scripts and the files of the specialists is so, and [common.md](../audit/common.md) and the entry agree on who does what.
+- **W82**: [running-the-app.md](../audit/running-the-app.md) and each skill's own page about trying things out describe every function as it is in `scripts/`: its name, its arguments, what it returns, and the traps, which still exist.
 - **W83**: Every place that the criteria name (a file, a table, a class, a screen, a label) exists, and holds what the item looks for there.
 - **W84**: Every item can still be met or broken by the app. None asks for something that was removed or decided otherwise in `docs/`.
 - **W85**: [audit: needs all that changed since the last audit] What the app has gained since the criteria were last changed is covered.

@@ -69,6 +69,25 @@ describe("readCriteria", () => {
     ]);
   });
 
+  it("プロジェクトだけのファイルのリンクも、criteria/ から始まるものにする", () => {
+    const { sections } = read({
+      "bugs.md": "# Bugs",
+      "project/bugs.md":
+        "## One\n\n- **B1**: [a](../../../docs/UI.md#look), [b](../../skills/audit/SKILL.md)",
+    });
+    expect(sections.get("One")?.items).toEqual([
+      "- **B1**: [a](../../../docs/UI.md#look), [b](../../../.agents/skills/audit/SKILL.md)",
+    ]);
+  });
+
+  it("プロジェクトだけのファイルがなければ、ほかの項目だけを返す", () => {
+    const { sections } = read({
+      "bugs.md": "# Bugs\n\n## One\n\n- **B1**: any",
+      "stack/bugs.md": "# Tools\n\n## One\n\n- **B2** (Vite): tool",
+    });
+    expect(sections.get("One")?.items).toEqual(["- **B1**: any", "- **B2** (Vite): tool"]);
+  });
+
   it("観点の名前が違えば、投げる", () => {
     expect(() => read({})).toThrow("no such file");
   });

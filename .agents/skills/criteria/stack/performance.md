@@ -35,5 +35,5 @@ From D1's [limits](https://developers.cloudflare.com/d1/platform/limits/) and [u
 
 ## Part 7: the app's size
 
-- **P95** (Tailwind): What [Tailwind's word matching](../../../docs/CODE.md#conventions) adds stays small.
+- **P95** (Tailwind): What [Tailwind's word matching](../../../../docs/CODE.md#conventions) adds stays small.
 - **P96** (Service Worker): The Service Worker keeps what opening offline needs, and no more: compare its list with the files that the screens load. Name each large file that few people use.

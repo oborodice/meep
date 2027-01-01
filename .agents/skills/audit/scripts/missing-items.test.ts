@@ -17,7 +17,7 @@ Read \`worker/\`.
 
 - **M1** (Top 10): What a token can do.
 `;
-const CRITERIA_FILE = fileURLToPath(new URL("../../../criteria/security.md", import.meta.url));
+const CRITERIA_FILE = fileURLToPath(new URL("../../criteria/security.md", import.meta.url));
 const REPORT = `# Report
 
 ### Something is wrong

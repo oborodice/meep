@@ -1,19 +1,20 @@
-// 基準(.agents/criteria/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
+// 基準(スキル criteria と、プロジェクトの .agents/criteria/project/)の、1つの観点の決まりを、分けてあるファイルの全部から読む。
 // 1つの項目が、同じ番号で、いくつかのファイルに分かれていることがある。読む人が一部だけを見ないように、ここで1つにする
 import { readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 import { type ReadFile, readIfThere } from "./code/code-files.ts";
 import { numbersOf } from "./item-numbers.ts";
 
-const CRITERIA = join(import.meta.dirname, "../../../criteria");
+const CRITERIA = join(import.meta.dirname, "../../criteria");
 // 分けてある観点では、どのプロジェクトでも正しい決まりは、criteria/ のすぐ下。ここにあるのは、同じ道具を使うプロジェクトで正しいものと、
-// Meep だけのもの。この順につなぐ
-const PART_FOLDERS = ["stack", "project"];
+// そのプロジェクトだけのもの。この順につなぐ。後のものはスキルと一緒に配られないので、criteria/ の外にあり、ないこともある。
+// 一番上からたどるのは、スキルが .agents/skills/ にも .claude/skills/ にも入るため
+const PART_FOLDERS = ["stack", "../../../.agents/criteria/project"];
 
-// 観点の名前の全部。どれも、criteria/ のすぐ下にファイルを1つ持つ
+// 観点の名前の全部。どれも、criteria/ のすぐ下にファイルを1つ持つ。SKILL.md は観点ではない
 export const allViewpoints = (): string[] =>
   readdirSync(CRITERIA)
-    .filter((name) => name.endsWith(".md"))
+    .filter((name) => name.endsWith(".md") && name !== "SKILL.md")
     .map((name) => name.replace(".md", ""))
     .toSorted();
 
@@ -46,7 +47,7 @@ function parseCriteria(text: string): Criteria {
   return { opening: linesOf(text.split(/^## /m)[0]).slice(1), sections };
 }
 
-// criteria/ の下のフォルダから始まるリンクを、criteria/ から始まるものにする
+// 分けたファイルのフォルダから始まるリンクを、criteria/ から始まるものにする
 const linksFrom = (folder: string, text: string): string =>
   text.replace(
     /\]\((?!#|\w+:)([^)]+)\)/g,

@@ -12,12 +12,12 @@ You look for ways that a memo, a category or an image is lost, comes back, is do
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- [criteria/sync.md](../../criteria/sync.md): the table and the items
+- [criteria/sync.md](../criteria/sync.md): the table and the items
 - [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md): what should happen, above all [Server](../../../docs/ARCHITECTURE.md#server) and [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync)
 
 ## What is right
 
-The [criteria](../../criteria/sync.md) say it. Above all:
+The [criteria](../criteria/sync.md) say it. Above all:
 
 - What the person wrote reaches the server in the end, unless they deleted it or were told that it didn't (N4, E1).
 - Text that is still being typed counts too (E4). How much of it goes with a tab is for H1 to say.

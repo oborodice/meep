@@ -12,7 +12,7 @@ You look for mistakes that someone could make tomorrow and that every test and c
 Read these first, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint tests` prints from [criteria/tests.md](../../criteria/tests.md), [stack/tests.md](../../criteria/stack/tests.md) and [project/tests.md](../../criteria/project/tests.md)
+- the items, which `node .claude/skills/review-pr/scripts/what-to-read.ts --viewpoint tests` prints from [criteria/tests.md](../criteria/tests.md), [stack/tests.md](../criteria/stack/tests.md) and [project/tests.md](../../criteria/project/tests.md)
 - [TESTING.md](../../../docs/TESTING.md), and [Tests](../../../docs/REVIEWING.md#tests) in REVIEWING.md: the project's rules
 
 ## What counts as a finding

@@ -31,7 +31,7 @@ Code comments, test names and UI text aren't in English: see [Language](docs/COD
 
 ## Documents
 
-- Before writing any change, read the detailed rules in `.agents/criteria/` that concern it, as step 4 of the [`work-issue`](.agents/skills/work-issue/SKILL.md#4-implement-and-test) skill says: `docs/` holds only what developers need too.
+- Before writing any change, read the detailed rules of the [`criteria`](.agents/skills/criteria/SKILL.md) skill that concern it, as step 4 of the [`work-issue`](.agents/skills/work-issue/SKILL.md#4-implement-and-test) skill says: `docs/` holds only what developers need too.
 - Follow [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) on every change: setup, the local servers and data, and the commands and checks.
 - Follow [records.md](.agents/skills/working-rules/records.md) whenever you fix a mistake, divide work into commits or pull requests, write a commit message, a pull request, an issue or a comment on one, report to a person, or start another agent. It binds agents only.
 - Follow [docs/MAINTAINING.md](docs/MAINTAINING.md) whenever the maintainer asks for a release, or for a severe security flaw to be fixed or its fix to be published.
