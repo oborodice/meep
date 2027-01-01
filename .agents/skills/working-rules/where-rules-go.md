@@ -1,6 +1,8 @@
 # Where rules go
 
-Where a rule stands so that everyone who needs it reads it, how an item of the [criteria](../criteria/SKILL.md) is written, and where the files of the skills go. For whoever adds, changes or removes a rule, or a file of the skills. Where any other line of a document goes is in the criteria on [documents](../criteria/docs.md#where-text-goes).
+Where a rule stands so that everyone who needs it reads it, how an item of the [criteria](../criteria/SKILL.md) is written, and where the files of the skills go. For whoever adds, changes or removes a rule, or a file of the skills. Where any other line of a document goes is in the criteria on [documents](../criteria/docs.md#where-text-goes). `docs/` stands for the folder that holds the project's documents, whatever its name.
+
+What holds in one project only stands in `.agents/project/working-rules.md` in the root of that project: read it too if it exists.
 
 Writing a change, reviewing it and auditing the codebase look at the same things: what one round misses, a later one finds, and that is how the codebase converges. So all three share the same rules, and a rule that only some of them have is a defect. Each has one place:
 
@@ -42,13 +44,13 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 
 ## Where the files of the skills go
 
-- `.agents/skills/` holds the skills, each linked from `.claude/skills/`. One of them, `criteria/`, holds the detailed rules, a file for each viewpoint, divided as [Writing an item](#writing-an-item) says. The general files and those in `stack/` name nothing of one project and link to nothing that stays in it, since the skills are to work in other projects too.
+- `<skills>` holds the skills. One of them, `criteria/`, holds the detailed rules, a file for each viewpoint, divided as [Writing an item](#writing-an-item) says. The general files, those in `stack/` and the pages of `work-issue/` and `working-rules/` name nothing of one project and link to nothing that stays in it, since the skills are to work in other projects too.
 - `.agents/project/` holds what the skills read that holds in this project alone: its criteria in `criteria/`, and beside them, under the name of a skill, [what that skill reads](SKILL.md#what-holds-in-one-project-only). There is a file only where there is something to say. What developers need too stays in `docs/`, and the project's file leads there.
 - Any other page that several skills share is in the `working-rules` skill, or in `audit/` when it is about looking for problems or running the app: what installs skills copies only folders with a `SKILL.md`, and not every such tool follows symlinks.
 - A skill that only agents and other skills read, as `criteria` and `working-rules` are, says so in its description and at the start of its page, and names there what a person starts instead: some tools list it like any other.
 - A skill's own `scripts/` holds only what relies on that skill's steps, such as work-issue's worktree lock. What other skills only run, and don't import, may also stay in the skill that it belongs to, as the script that prints the criteria does in review-pr's.
 - The texts of the skills, and the messages of their scripts, name a skill's script as `<skills>/<skill>/scripts/<file>`, as [Running the skills' scripts](SKILL.md#running-the-skills-scripts) says: the skills don't stand in the same folder in every project. What belongs to one project, such as its `docs/` and its CI, names the real path there.
-- `audit/scripts/` holds what the audit skills share, with each other or with review-pr and work-issue, including what scripts of two or more skills do in the running app or read from it. The script that makes the GIF of README.md by using the app is there too, since `scripts/` can't import the tools for that.
+- `audit/scripts/` holds what the audit skills share, with each other or with review-pr and work-issue, including what scripts of two or more skills do in the running app or read from it.
 
 ## What each skill holds
 
@@ -58,7 +60,6 @@ That breaking a rule costs little is no such reason: it makes the finding a low 
 - **merge-pr**: how an approved pull request is merged, what has to hold before that, and what to do with each result. What counts as an approval, and what it outlasts, stands in AGENTS.md too, since it also holds while this skill isn't open: who changes one of the two changes the other.
 - **work-milestone**: how the session that talks with the maintainer takes several issues to merged pull requests, and what it may do itself. What holds also while it isn't open stands in AGENTS.md.
 - **smoke-test**: which changes to how agents work are tried out before their merge, and how. That they have to be stands in AGENTS.md.
-- **The audit skills**: how to look for what breaks the criteria, what counts as a finding and how it is checked. They link to `docs/` for what the project decided, and state no rule of their own.
+- **The audit skills**: how to look for what breaks the criteria, what counts as a finding and how it is checked. For what the project decided, they go by `docs/`, and state no rule of their own.
   - `audit/common.md`: what every specialist needs, and review-pr with them.
-  - `audit/running-the-app.md` and its scripts: how to run and drive the app.
   - A specialist's own folder: what only that one needs. Its `left-out.md` accounts for what the audit doesn't ask, which nobody needs who writes or reviews a change.
