@@ -59,7 +59,7 @@ Every test that is added or changed, every file of code that is added or extract
 - **T35**: Each row of a table of test cases reaches something that the others don't.
 - **T36**: A test of a failure checks which failure it was, and what is left afterwards.
 - **T37**: Tests check behavior, not how it is built. They drive and check the code only through what it offers to the outside: the screen, the API, or what a module exports for its callers. They read no internal state, and check no class names, storage keys, counted calls or values of `style`; they measure what shows (colors, sizes, results). A check of how the code is built may guard a contract between parts, such as a stored value that the next version reads.
-- **T38**: No two tests always fail together: a break exists that only one of them catches. A caller's check of the wiring is the exception.
+- **T38**: Of any two tests, each catches a break that the other doesn't. A caller's check of the wiring is the exception.
 - **T39**: Each guard that a test switches off (a focus that may fall, a silenced warning, a type error let through) is still needed. The reason beside it holds.
 - **T40**: Every test is about something the app still does. None only checks that something removed is gone.
 - **T95**: A behavior that may be unwanted has no test until it is decided. If it stays, its test states it as a rule, and a comment gives the reason.

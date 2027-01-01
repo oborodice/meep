@@ -14,7 +14,7 @@ Every change, also one that touches no text.
 
 Every text that a change adds or alters: in the documents, in a code comment, a test name or the app.
 
-- **W34**: The sections come in the order in which a reader needs them, and each follows from the one before. Each covers one topic: one that covers several is split, and one too small to stand alone is merged. Each heading names what its section holds, in the style of the other headings, and nothing stands under one where its reader wouldn't look. Tables have the style of the others.
+- **W34**: The sections come in the order in which a reader needs them, and each follows from the one before. Each covers one topic: one that covers several is split, and one too small to stand alone is merged. Each heading names what its section holds, in the style of the other headings, and nothing stands under one where its reader wouldn't look. Tables have the style of the others. A section that a change adds or alters also fits the document around it, by this item and W35.
 - **W35**: Sentences and bullets follow in the order in which the reader needs them. Each sentence carries one idea, is short enough to read once, and tells the reader something they can act on or need to know. Its words are plain and exact, and the same thing has the same term (W43).
 - **W93**: Separate items, steps and choices stand in bullets or numbered steps, and text that reads as one flow stays prose. No code block stands inside an ordered list.
 

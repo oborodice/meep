@@ -133,7 +133,7 @@ What has to hold stands in the criteria. This is how to look:
   - For T20, compare a stand-in and the real store member by member. For T24, send the same request in a temporary test in `worker/`, and compare. For T27, run each command that reads, and compare.
 - **Passing for the wrong reason**: `test-spots.ts` prints the places.
   - Break what a test names, and see it fail: T28, T34 (each of two promises), T36, T94. For T30, put a wrong value in the place of the right one. For T31, break the setup of one without a neighbor. For T33, ask whether doing nothing would pass.
-  - For T35, find the break that only one of two like rows catches. For T38, compare the lists that `break-check.ts` printed, for each pair of tests that always fails together.
+  - For T35, find the break that only one of two like rows catches. For T38, compare the lists that `break-check.ts` printed: no test fails only for breaks for which another one fails too.
   - For T37, make a change that keeps the behavior and fails the test. For T39, take the line out and run the test, in its file and alone (`-t`), since an earlier test in the file can hide the need.
   - For T40, search the names for what `src/`, `worker/` and `docs/` no longer know. For T41, take the files that `untested-files.ts` prints, and break each condition in them, to see what the tests that import them let through.
 - **What a break must not get past**: choose and try breaks as [Breaking the code](#breaking-the-code) says, for each item.

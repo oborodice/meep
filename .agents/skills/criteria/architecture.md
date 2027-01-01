@@ -1,6 +1,6 @@
 # Architecture
 
-The numbers are the criteria's own. A part is a piece of the codebase with a job of its own, mostly a top-level folder. A runtime is where code runs, such as the page, the browser's background or the server. What the project's own document on the architecture says comes first.
+The numbers are the criteria's own. A part is a piece of the codebase with a job of its own, mostly a top-level folder. A runtime is where code runs, such as the page, the browser's background or the server. What the project's own document on the architecture says comes first. In a change, the items hold for the changed code, for code and commands in documents, and for the code right around it.
 
 ## Which part depends on which
 
