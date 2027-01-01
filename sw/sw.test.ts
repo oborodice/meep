@@ -123,6 +123,13 @@ describe("インストールのときに取ってきた返事", () => {
     },
   );
 
+  it.each(["/assets/start-new.js", "/theme.js"])(
+    "画面でないファイル(%s)に空の返事が来たら、キャッシュしない(途中の何かが返したもののため)",
+    async (path) => {
+      expect(await stores(path, "", { headers: SCRIPT })).toBe(false);
+    },
+  );
+
   it("画面は、読む /assets/ のファイルが全てこの版にあれば、キャッシュする(ほかの所のファイルは、一覧になくてもよい)", async () => {
     const body = `<link href="/apple-touch-icon.png"><script src="/assets/start-new.js"></script>`;
     expect(await stores(PAGE, body, { headers: HTML })).toBe(true);

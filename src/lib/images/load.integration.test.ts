@@ -72,6 +72,15 @@ describe("端末の保存にないとき", () => {
     expect(sent.requests()).toEqual(["GET /api/app/images/i/thumb", "GET /api/app/images/i/thumb"]);
   });
 
+  it("空の 200 が返ってきたら(途中の何かが返したもの)、undefined。端末には何も残さず、次はまた聞く", async () => {
+    const answers = [image(""), image("from-server")];
+    server(() => answers.shift()!);
+
+    expect(await loadImage("a", "i", "thumb")).toBeUndefined();
+    expect(await getImage("i", "thumb")).toBeUndefined();
+    expect(await text(await loadImage("a", "i", "thumb"))).toBe("from-server");
+  });
+
   it("サーバにもまだないと分かるまでに、端末に書き終えていれば、それを返す", async () => {
     server(async () => {
       await saveImage("i");
