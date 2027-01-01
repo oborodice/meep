@@ -8,7 +8,7 @@ import { basename, join } from "node:path";
 // cloudflare.config.ts で bindings.secret() にしている名前。どれも必須
 const NAMES = ["PASSPHRASE", "API_TOKEN"];
 
-// NAME= の後ろから、値を読む。読み方が2つあれば undefined を返す
+// NAME= の後ろから、値を読む。どこまでが値かが決まらなければ undefined を返す
 function valueOf(written: string): string | undefined {
   const text = written.trim();
   const quote = /^['"`]/.exec(text)?.[0];
@@ -17,13 +17,12 @@ function valueOf(written: string): string | undefined {
     const ends = [...text.matchAll(new RegExp(quote, "g"))]
       .map(({ index }) => index)
       .filter((index) => index > 0 && /^\s*(#|$)/.test(text.slice(index + 1)));
-    if (ends.length === 1) return text.slice(1, ends[0]);
-    // 終わりになりうる引用符が2つあるか、閉じ忘れていて、# からが説明か値の一部かが決まらない
-    if (text.includes("#")) return undefined;
+    // 2つ以上なら、どれが終わりかが決まらない。1つもなければ、閉じ忘れか、値の一部として書いた引用符かが決まらない
+    return ends.length === 1 ? text.slice(1, ends[0]) : undefined;
   }
-  // 囲んでいない値。# の前に空白があれば、そこから説明
+  // 囲んでいない値。# の前に空白があれば、そこから説明。引用符で終われば、始めの引用符を忘れたのかもしれない
   const value = text.replace(/(^|\s+)#.*$/, "");
-  return value.includes("#") ? undefined : value;
+  return /#|['"`]$/.test(value) ? undefined : value;
 }
 
 function readSecret(text: string, name: string, file: string): string {
@@ -34,7 +33,7 @@ function readSecret(text: string, name: string, file: string): string {
   const value = line === undefined ? "" : valueOf(line.slice(line.search(/[=:]/) + 1));
   if (value === undefined) {
     throw new Error(
-      `Where ${name} ends in ${file} isn't clear, because of a # or a quote. Put the value in quotes that it doesn't contain, with nothing after them`,
+      `Where ${name} ends in ${file} isn't clear, because of a # or a quote. Put the value between two quotes of a kind that it doesn't contain (', " or \`), with nothing after them`,
     );
   }
   if (value === "") throw new Error(`${file} has no value for ${name}`);
