@@ -169,6 +169,20 @@ describe("openPullRequest", () => {
     ]);
   });
 
+  it("fork という remote があれば、そこへ push し、その持ち主のブランチから PR を作る", () => {
+    const fromFork = create("main", "body.md").replace("head=fix", "head=someone:fix");
+    const shell = fake([], {
+      "git remote -v": "fork\tgit@github.com:someone/meep.git (push)",
+      [fromFork]: URL,
+    });
+    expect(openPullRequest(shell, "main", NEW)).toBe(URL);
+    expect(shell.ran.slice(-3)).toEqual([
+      "git push -q --force-with-lease fork fix",
+      fromFork,
+      label(42, "documentation"),
+    ]);
+  });
+
   it("開いた PR に決めたラベルがなく、渡しもしなければ、push せずに止める", () => {
     const open = '{"number":42,"base":"main","labels":["dependencies"]}';
     const shell = fake([], { [LIST]: open });

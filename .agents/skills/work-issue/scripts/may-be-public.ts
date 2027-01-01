@@ -3,7 +3,7 @@
 // ほかの名前のブランチや別の clone に移したコミットには付いていかないので、印がないときは、
 // もう origin に出ているブランチのほかは、出してよいとはみなさない
 import type { Shell } from "../../../../scripts/shell.ts";
-import { currentBranch, MAIN, pullRequestOf } from "./base.ts";
+import { currentBranch, MAIN, openPullRequestOf } from "./base.ts";
 
 const SECTION = '"Fixing a severe security flaw" in docs/MAINTAINING.md';
 
@@ -34,10 +34,11 @@ export function checkMayBePublic(shell: Shell): void {
   }
   if (marks.length > 0 && marks.every((mark) => mark === "true")) return;
   // origin にあるか、開いた PR があれば、もう出ている。
-  // main はいつも origin にあるので、そこに誤って足したコミットまで、出してよいとはみなさない
+  // main はいつも origin にあるので、そこに誤って足したコミットまで、出してよいとはみなさない。
+  // fork という remote(fork.ts)は見ない: 重い脆弱性の修正を入れる非公開のフォークを、誰かがそう名付けているかもしれない
   const onOrigin = ["show-ref", "-q", "--verify", `refs/remotes/origin/${branch}`];
   if (branch !== MAIN && shell.succeeds("git", onOrigin)) return;
-  if (pullRequestOf(shell, branch, "open")) return;
+  if (openPullRequestOf(shell, branch)) return;
   throw new Error(
     `nothing was pushed: it isn't recorded here whether ${branch} may be public, ` +
       "as when setup-worktree.ts didn't make it, or its commits came from another branch or clone. " +

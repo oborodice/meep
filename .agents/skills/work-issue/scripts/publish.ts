@@ -11,8 +11,9 @@ import { sendToGitHub } from "../../../../scripts/github-send.ts";
 import { isLabel, type Label, LABELS } from "../../../../scripts/labels.ts";
 import { realShell, type Shell } from "../../../../scripts/shell.ts";
 import { CHECKS_PAUSE_MS, waitForChecks } from "../../../../scripts/wait-for-checks.ts";
-import { baseBranch, currentBranch, pullRequestOf } from "./base.ts";
+import { baseBranch, currentBranch, openPullRequestOf } from "./base.ts";
 import { checkMessages, largeNotice } from "./check-commits.ts";
+import { findFork, remoteFor } from "./fork.ts";
 import { checkMayBePublic } from "./may-be-public.ts";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 
@@ -88,17 +89,21 @@ export function openPullRequest(
   { body, title, label }: Content,
 ): string {
   const branch = currentBranch(shell);
-  const open = pullRequestOf(shell, branch, "open");
+  const open = openPullRequestOf(shell, branch);
   // -F は @ の後のファイルの中身を送り、-f は値を文字のまま送る
   const fields = ["-F", `body=@${body}`, ...(title ? ["-f", `title=${title}`] : [])];
   // PR がなくても、途中で push してあれば、載せ直した後は上書きになる。この clone がまだ知らないコミットが
-  // origin にあれば、git が断る。-u は付けない: PR を作れずにやり直すとき、base を upstream から知る(base.ts)。
+  // 出す先にあれば、git が断る。-u は付けない: PR を作れずにやり直すとき、base を upstream から知る(base.ts)。
   // 出力(GitHub の案内の remote: の行)は受け取って捨てる。失敗したときは、投げるエラーに載る
-  const push = () => shell.read("git", ["push", "-q", "--force-with-lease", "origin", branch]);
+  const fork = findFork(shell);
+  const push = () =>
+    shell.read("git", ["push", "-q", "--force-with-lease", remoteFor(fork), branch]);
   if (!open) {
     if (!title || !label) throw new Error(`a new pull request needs a title and ${LABEL_NEEDED}`);
     push();
-    const branches = ["-f", `base=${base}`, "-f", `head=${branch}`];
+    // ほかのリポジトリのブランチは、持ち主の名前を付けて指す
+    const head = fork ? `${fork.owner}:${branch}` : branch;
+    const branches = ["-f", `base=${base}`, "-f", `head=${head}`];
     const url = sendToGitHub(shell, "pulls", [...fields, ...branches]);
     setLabels(shell, url.split("/").at(-1)!, [label]);
     return url;

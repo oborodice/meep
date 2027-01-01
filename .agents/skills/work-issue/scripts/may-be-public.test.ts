@@ -113,6 +113,14 @@ describe("印のないブランチ", () => {
     expect(() => checkMayBePublic(shell)).toThrow(UNKNOWN);
   });
 
+  it("fork という remote にだけあるものは、それが非公開のフォークかもしれないので、分からないとして止める", () => {
+    const { top, inFolder, git } = repository();
+    git("checkout", "-q", "-b", "fix");
+    const clone = join(top, "clone");
+    git("clone", "-q", "-o", "fork", top, clone);
+    expect(() => checkMayBePublic(inFolder(clone))).toThrow(UNKNOWN);
+  });
+
   it("開いた PR があれば、もう出ているので、通す", () => {
     const shell = fakeShell([ON_ORIGIN], {
       "git branch --show-current": "fix",

@@ -2,9 +2,9 @@
 
 This guide is for working on Meep's code. You need [mise](https://mise.jdx.dev), as in [INSTALL.md](INSTALL.md#requirements), and git 2.38 or later, but no Cloudflare account: the dev server runs D1 and R2 locally.
 
-The project's rules, for people and coding agents alike, are in `docs/`. [AGENTS.md](../AGENTS.md) holds the few that break things when missed, and its [list of documents](../AGENTS.md#documents) says which one each kind of change calls for.
+The project's rules, for people and coding agents alike, are in `docs/`. [AGENTS.md](../AGENTS.md) holds the few that break things when missed, and its [list of documents](../AGENTS.md#documents) says which one each kind of change calls for. Whoever makes a change by hand needs nothing beyond these.
 
-To have a coding agent take an issue to a pull request, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. To have one work through several with you, use [`work-milestone`](../.agents/skills/work-milestone/SKILL.md). To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill.
+To have a coding agent take an issue to a pull request, or fix a problem that has no issue, use the [`work-issue`](../.agents/skills/work-issue/SKILL.md) skill. The maintainer works through several issues with [`work-milestone`](../.agents/skills/work-milestone/SKILL.md), which nobody else needs. To have one review a pull request that it didn't write, use the [`review-pr`](../.agents/skills/review-pr/SKILL.md) skill. To have agents look for problems in the whole codebase, start the [`audit`](../.agents/skills/audit/SKILL.md) skill. After a change to how agents work, such as to a skill or AGENTS.md, have agents try it by the [`smoke-test`](../.agents/skills/smoke-test/SKILL.md) skill before you ask the maintainer to review it, and put the result on the pull request.
 
 ## Development
 
@@ -17,7 +17,7 @@ $ mise install
 $ npm ci
 $ npx playwright install --only-shell chromium   # the browser for the tests
 $ cp .dev.vars.example .dev.vars                 # then set PASSPHRASE and API_TOKEN in it
-$ npm run db:migrate                             # creates the tables in the local D1 database
+$ npm run db:migrate                             # creates the tables in the local D1 database: answer Yes when it asks
 $ npm run dev                                    # http://localhost:5173
 ```
 
@@ -39,6 +39,13 @@ Restarting `npm run dev` makes open tabs outdated: they show 「新しいバー�
 
 Several checkouts, such as git worktrees, can run at the same time: each has its own local data, and a server whose port is taken moves to the next one. In one browser they share the sign-in cookie, though, so signing in to one signs you out of the other. A browser also keeps what it stored for a port, so a checkout on a port that another one used before shows the other's memos and misses its own. Open the second checkout in a private window.
 
+To start over with an empty local database:
+
+1. Stop the dev server.
+2. Run `npm run db:reset`. It deletes all the local data for good, the images too, and then runs `db:migrate`, which asks as before.
+3. Start the server.
+4. Clear the browser's site data, since its `seq` is ahead of the new database.
+
 To run SQL in the local D1, use its ID from `cloudflare.config.ts`:
 
 ```console
@@ -47,7 +54,6 @@ $ npx cf d1 raw 00000000-0000-4000-8000-000000000001 --local --sql "SELECT * FRO
 
 In that database:
 
-- After recreating it, also clear the browser's site data, since its `seq` is ahead of the new database.
 - When emptying its tables, keep the `counters` row.
 - Add test memos with `PATCH`, not hand-written `INSERT`s, whose `seq` collides.
 - Delete test devices only with `user_agent LIKE '%HeadlessChrome%'` or `'curl/%'`; a version match also signs out the real browser.
@@ -65,6 +71,33 @@ Your changes reach `main` through a pull request, which the maintainer merges. R
 ```console
 $ npm test   # unit, integration and browser tests (Vitest)
 ```
+
+## From a fork
+
+When you change Meep only for yourself, your pull requests stay in your fork. Work in a clone whose `origin` is the fork, rename nothing, and add no remote named `fork`. The rules then hold with your fork in the place of this repository, and with you in the maintainer's.
+
+To send a change here without write access, push to a fork of this repository. The scripts of the skills expect the remote `origin` to be this repository and the remote `fork` to be yours. In a clone of this repository, one command of the [GitHub CLI](https://cli.github.com) makes the fork and adds it; or make it on GitHub and run `git remote add fork <its address>`:
+
+```console
+$ gh repo fork --remote --remote-name fork
+```
+
+In a clone of your fork, rename its remote:
+
+```console
+$ git remote rename origin fork
+$ git remote add origin https://github.com/oborodice/meep.git
+$ git fetch origin
+```
+
+Either way, see which repository `gh` takes. With an `upstream` remote, which `gh repo clone` adds for a fork, it takes this one or, in a terminal, asks:
+
+```console
+$ gh api 'repos/{owner}/{repo}' --jq .full_name   # your fork when you change Meep for yourself, else oborodice/meep
+$ gh repo set-default <owner>/<name>              # when it names the other one
+```
+
+An address with an earlier owner of this repository is no fork: `gh api repos/<owner>/<name> --jq .full_name` answers `oborodice/meep` for it.
 
 ## Security flaws
 

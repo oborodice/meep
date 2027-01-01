@@ -23,7 +23,8 @@
     "openapi:lint": "redocly lint openapi.yml",
     "db:generate": "drizzle-kit generate",
     "db:check": "node scripts/db-check.ts",
-    "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local"
+    "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
+    "db:reset": "rm -rf .cloudflare/state && npm run db:migrate"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.4",

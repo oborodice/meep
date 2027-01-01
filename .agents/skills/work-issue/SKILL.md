@@ -1,15 +1,20 @@
 ---
 name: work-issue
-description: Take one GitHub issue to a pull request in a fresh worktree, or continue an open pull request from review feedback. Use when given an issue number to implement, or an issue, a pull request and feedback to address.
-argument-hint: "<issue> [<pr> <feedback>]"
+description: Take one GitHub issue, or a described fix that has none, to a pull request in a fresh worktree, or continue an open pull request from review feedback. Use when given an issue number or a fix to implement, or an issue, a pull request and feedback to address.
+argument-hint: "<issue, or what to fix> [<pr> <feedback>]"
 context: fork
 ---
 
 # Work an issue
 
-You get an issue number, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews that [step 5](#5-review) gives to others.
+You get an issue number or a description of what to fix, and for a follow-up also a pull request number and the maintainer's feedback. You have no other context: the issues, the pull requests and the repository are the whole record. Write everything a later agent needs into them. Do the work yourself, and hand on only the reviews and the trial that [step 5](#5-review) gives to others.
 
 The fix of a severe security flaw follows [Fixing a severe security flaw](../../../docs/MAINTAINING.md#fixing-a-severe-security-flaw) and [what differs from this skill](severe-flaw.md), which replace every step below that pushes, opens a pull request or posts, and name what else differs. Read both before step 1; for any other work, leave the second unread.
+
+Two cases change some of the steps. Read what differs before step 1:
+
+- You were given a description instead of an issue number, or a pull request that names no issue: [Without an issue](#without-an-issue).
+- Whoever you work for can't push to `oborodice/meep`, or `git remote -v` shows a fork of it, as `origin` or under the name `fork`: [From a fork](#from-a-fork), before you rename a remote, push or open anything.
 
 Follow [AGENTS.md](../../../AGENTS.md) throughout, and the documents that it points at for each kind of change. [Language](../working-rules/records.md#language) says which language each text is in. The skill's own scripts are in its [scripts/](scripts/) folder, and the project's, such as `break-check` (step 4), in the repository's `scripts/`, as [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes) places them. Run every command as written from the repository's root: the main checkout's for steps 1 and 2, then the worktree's. Where a `gh` command fails because GraphQL is refused, see [Without GraphQL](#without-graphql).
 
@@ -125,6 +130,8 @@ Then eyes that didn't write the change review it, with the [review-pr](../review
 4. What they couldn't prove, or leave to a person: settle it, or put it under "Left".
 5. Go back to 1, now with answers for the fixes alone: for what changed since the second commit of the diff that the last round read. Each reason for a "no" says so and names that commit. When nothing changed, since you fixed nothing and answered every finding, the rounds end there: say so under "Checked". Go on until a round finds nothing but what is already such a question or stays out of the pull request. Stop after five rounds and put what is left under "Left" in the pull request body, except what is private or in doubt.
 
+Last, when the change is one that [smoke-test](../smoke-test/SKILL.md) asks to try, try it as that skill says. Fix what it shows, and have the fixes reviewed in another round, also after the fifth. Once the pull request is open (step 8), post the result there as a comment.
+
 ## 6. Screenshots after
 
 If the UI changed, take the "after" screenshots with the same states and sizes as before. Look at them, and compare them with existing parts that do the same job, as [Look](../../../docs/UI.md#look) asks.
@@ -162,7 +169,7 @@ Beyond what the template asks for, the body holds:
 
 - "Decisions": when the change adds a file, a state or a special case, what that costs from now on and why it is worth it, in a line.
 - "Checked": the number of review rounds, those of earlier runs included, what they found in a line, and whether the last one found nothing; and, when the change touches what the page shows or loads, Svelte warnings and CSP checks.
-- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). For a change to how agents work, the [smoke test](../smoke-test/SKILL.md) it needs, linked by its full URL on `main`, and the steps it should pass through.
+- "Left": first, when the base isn't `main`, the pull request that has to be merged before this one. Then items from capped review rounds and follow-ups, each with its issue link (step 9). A [smoke test](../smoke-test/SKILL.md) that the change needs and you couldn't make, linked by its full URL on `main`, with the steps it should pass through.
 
 End the body with any attribution lines your tool asks for, in place of those that the present body ends with, which GitHub may have changed.
 
@@ -222,9 +229,40 @@ When a choice belongs to the maintainer (a behavior the issue leaves open, a loo
 - Run the script that stopped again. It rebases, now with nothing to resolve, and runs the three checks that step 7 names. Run the hook's [other three](../../../docs/CONTRIBUTING.md#tests-and-checks) by hand for what the conflict touched.
 - Under "Checked", name the files that conflicted and what each side kept, and update the measurements in the body that the conflict changed. When the two sides' behavior or rules can't both hold, it is a [question](#questions).
 
+## Without an issue
+
+The description that you were given takes the place of the issue: weigh it as step 1 says.
+
+- Instead of running `read-record.ts`, look with `node scripts/find-issues.ts '<word>' '<word>'…` for an issue or an open pull request about the same problem. Where there is an open issue, work on that one, by the steps as they stand. One that was closed as not planned makes the work a [question](#questions), unless its reason no longer holds; one that was fixed but is back is named in the body. A pull request counts as one that step 1 listed. For a follow-up, give `read-record.ts` the pull request's number twice.
+- Before there is a branch, use the name that you will give it where a step names a folder by the issue's number.
+- The body of the pull request has no "Closes" or "Part of" line, and "What changed" gives the whole problem, since nothing else does. What is left of it goes in a new issue (step 9).
+- There is no issue to comment on. A [question](#questions) that stops the work goes in the report, and in a follow-up also on the pull request.
+
+## From a fork
+
+An address with an earlier owner of `oborodice/meep` is no fork ([how to tell](../../../docs/CONTRIBUTING.md#from-a-fork)): then go on with step 1. Otherwise, first settle where the pull request goes. What the person you work for said decides; when they said nothing of it, a remote named `fork` means into `oborodice/meep`. When neither tells, ask them, and until they answer, build nothing, rename no remote, push nothing and open nothing: the base depends on the answer. When you can't ask, end with the report and that question.
+
+### Into their own fork
+
+The steps go as they stand, without renaming anything. First see that `origin` is the fork, that no remote is named `fork`, and that `gh` takes the fork, as [CONTRIBUTING.md](../../../docs/CONTRIBUTING.md#from-a-fork) says, or issues, comments and the pull request could go to `oborodice/meep`. When the remotes are others, work in a new clone of the fork instead.
+
+- Issues may be switched off in a fork, and `find-issues.ts` then ends with an error. Look for a pull request about the same problem with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | "#\(.number) \(.title)"'`, work [without an issue](#without-an-issue), and name in the report what would go in one. The numbers of issues in these texts, such as #402, are those of `oborodice/meep`: post nothing there.
+- Actions may be switched off too. `publish.ts` then ends with an error that the checks weren't seen, though the pull request is open. Unlock the worktree (step 2), and say in the report that CI hasn't run.
+
+### Into `oborodice/meep`
+
+First see that the remotes are named and that `gh` takes `oborodice/meep`, as [CONTRIBUTING.md](../../../docs/CONTRIBUTING.md#from-a-fork) says, and put right what isn't; then run the check at the start of AGENTS.md's hard rules again, which until then compared with the fork. `origin` is then this repository, as every step expects, and the scripts push your branch to `fork` and open the pull request from there.
+
+- Your own branch is at `fork/<branch>` wherever a step says `origin/<branch>`, you fetch it with `git fetch --prune fork`, and you push it yourself with `git push --force-with-lease fork <branch>`. The base stays `origin/<base>`.
+- A pull request can't build on another one of yours, since GitHub takes the base only from this repository. Plan each to stand alone, and leave what needs an earlier one until that is merged.
+- GitHub ignores the label of someone without write access. Pass it all the same: the scripts ask for it.
+- CI may wait until the maintainer allows it to run. `publish.ts` then ends with an error that the checks weren't seen, though the pull request is open. Unlock the worktree (step 2), and say in the report that CI hasn't run.
+- You can't rerun CI, nor edit a comment that someone else's agent wrote. Leave the rerun of a flaky test to the maintainer, under "Left", and add a comment of your own.
+- Issues and comments go out under the name of the person you work for. Apart from the pull request and comments on it, post only what they agreed to, and name the rest in the report.
+
 ## Without GraphQL
 
-Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with this public repository, so for [the fix of a severe flaw](severe-flaw.md), write the fork's `<fork>` in place of `{owner}/{repo}`.
+Some places let `gh` use only GitHub's REST API. The scripts of this skill, `find-issues.ts`, `open-issue.ts` and `gh run` work there, but `gh pr` and `gh issue` mostly don't. Use these instead. `gh` fills in `{owner}` and `{repo}` with the public repository that it takes, so for [the fix of a severe flaw](severe-flaw.md), write the fork's `<fork>` in place of `{owner}/{repo}`.
 
 - Read a pull request: `gh api repos/{owner}/{repo}/pulls/<pr> --jq '.title, (if .merged then "merged" else .state end), .head.ref, .body'`
 - Save only its body to a file ([step 5](#5-review)): `gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > <file>`
@@ -234,6 +272,7 @@ Some places let `gh` use only GitHub's REST API. The scripts of this skill, `fin
 - Read the comments of an issue or a pull request: `gh api --paginate repos/{owner}/{repo}/issues/<number>/comments --jq '.[] | .user.login, .body'`
 - Read the text of a pull request's reviews: `gh api --paginate repos/{owner}/{repo}/pulls/<pr>/reviews --jq '.[] | .user.login, .state, .body'`
 - Comment on an issue or a pull request: `gh api repos/{owner}/{repo}/issues/<number>/comments -F body=@<file> --jq .html_url`
+- Set the repository that `gh` takes, as `gh repo set-default` does: `git config --unset remote.<the other>.gh-resolved`, which fails when nothing was set, then `git config remote.<its remote>.gh-resolved base`
 
 ## Screenshots
 

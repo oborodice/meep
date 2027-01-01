@@ -91,12 +91,12 @@ Present each pull request, question or issue as soon as it is ready, without bei
 
 A pull request is ready for approval once it needs nothing else:
 
-- Someone who didn't write it has reviewed it, and nothing that matters was left open.
+- Someone who didn't write it has reviewed it, or, where no other agent could be started, its author checked it and the body says so. Nothing that matters was left open.
 - CI is green, and it can be merged without a conflict.
 - You have read the diff, and it holds only its own change, by the right authors.
 - No question to the maintainer is open in it, and what AGENTS.md asks for before a merge is done.
 
-Have what is missing in the change done first, as a follow-up of work-issue. A check of the result, such as a [smoke test](../smoke-test/SKILL.md), is yours to have done. An open question is presented as a question, not as a pull request to approve.
+Have what is missing in the change done first, as a follow-up of work-issue. A [smoke test](../smoke-test/SKILL.md) whose result isn't on the pull request is yours to have done. An open question is presented as a question, not as a pull request to approve.
 
 Say, so that it can be understood without opening anything:
 
@@ -124,7 +124,7 @@ When the scope is done, say what was merged and what stayed out, with the reason
 
 ## What the session does itself
 
-It writes no change that goes into a pull request. Without asking, it may:
+It writes no change that goes into a pull request, except where no other agent can be started: then it follows [work-issue](../work-issue/SKILL.md) itself, and the body says that its author checked the change ([Handing work on](../working-rules/SKILL.md#handing-work-on)). Without asking, it may:
 
 - discuss and investigate: read code and documents, search, measure, and take [trial screenshots](../audit/running-the-app.md) without committing them
 - open issues, comment on them, and draft advisories for [private findings](../working-rules/private-findings.md)

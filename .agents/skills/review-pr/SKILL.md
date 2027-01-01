@@ -15,7 +15,7 @@ This skill only says how a review goes. What is right stands in [AGENTS.md](../.
 
 ## 1. Find out what to read
 
-The script and the rules come from the checkout you started in. When what is checked out there comes [from outside](#from-outside), such as the branch of a pull request from a fork, stop before you run anything, and ask to be started again from a checkout of `main`. Any other branch is fine, also the one that you review.
+The script and the rules come from the checkout you started in. When what is checked out there comes [from outside](#from-outside), such as the branch of a pull request from a fork, stop before you run anything, and ask to be started again from a checkout of `main`. Any other branch is fine, also the one that you review, and so is one that was written here for the person you work for, even when its pull request comes from their fork.
 
 From the root of that checkout, run `node .claude/skills/review-pr/scripts/what-to-read.ts` with the arguments you were given. It needs a clone whose remote `origin` is the repository on GitHub, with the packages installed. When it says that the pull request comes from outside, [From outside](#from-outside) comes before everything else. Where the first check of AGENTS.md lists files, run the checkout's script all the same, and follow `origin/main` in the rules that changed there.
 
@@ -54,7 +54,7 @@ Do this in a worktree of your own: `node .claude/skills/audit/scripts/worktrees.
 
 Now read why the change is as it is: run the script of step 1 again with `--decisions` added, from the checkout of step 1 and not from your own worktree, whose git folder is another; and read the issue that the change closes and the pull request's comments and reviews: `node .claude/skills/work-issue/scripts/read-record.ts <issue> <pr>` prints them all (with no pull request yet, as for new work, `… read-record.ts <issue>`; with no issue, the pull request's number twice, `… read-record.ts <pr> <pr>`). With `--base`, `--decisions` prints the author's file `review-decisions.md` from the git folder, and `gh pr list --head <branch>` finds the pull request, if there is one. Its description may be older than the change: the file counts. That this names what earlier reviews found does no harm from here on. When `--decisions` finds none written down, take the commit messages instead and say so.
 
-Where `gh pr list` fails because GraphQL is refused, find the pull request with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | select(.head.ref == "<branch>" and .head.repo.id == .base.repo.id) | .number'`.
+Where `gh pr list` fails because GraphQL is refused, find the pull request with `gh api 'repos/{owner}/{repo}/pulls?state=open' --paginate --jq '.[] | select(.head.ref == "<branch>" and .head.repo.id == .base.repo.id) | .number'`. In a clone with a remote named `fork`, put `.head.repo.full_name == "<the fork's owner>/<its name>"` in place of the second condition.
 
 - Drop a finding when a decision answers it with a reason that holds.
 - Keep it when the reason doesn't hold, and say why not. An exception that no rule grants is for the maintainer to decide: say that too.
