@@ -64,6 +64,8 @@ let precached: (PrecacheEntry | string)[];
 let servedPage: string;
 // 画面を開くリクエストの扱い(登録したもの)
 let navigationRoute: NavigationRoute;
+// 読み込んだときに、リクエストの扱いを登録した回数
+let routeCount: number;
 // 読み込んだときに、譲った後も開き直すよう頼んだ回数
 let reopenRequests: number;
 // 待たずに交代する(skipWaiting)。呼ばれたかを確かめる
@@ -89,6 +91,7 @@ beforeAll(async () => {
   precached = vi.mocked(precacheAndRoute).mock.calls.flatMap(([files]) => files);
   servedPage = vi.mocked(createHandlerBoundToURL).mock.calls[0][0];
   navigationRoute = vi.mocked(registerRoute).mock.calls[0][0] as NavigationRoute;
+  routeCount = vi.mocked(registerRoute).mock.calls.length;
   reopenRequests = vi.mocked(reopenAfterYielding).mock.calls.length;
 });
 
@@ -183,15 +186,23 @@ describe("インストールのときに取ってきた返事", () => {
 });
 
 describe("画面を開くリクエスト", () => {
-  // path の画面を開くリクエストに、キャッシュした画面(index.html)を返すか
-  function servesApp(path: string): boolean {
+  // path へのリクエストに、キャッシュした画面(index.html)を返すか
+  function servesAppFor(mode: RequestMode, path: string): boolean {
     // 判定の中でも self を見る(置き換えはテストごとに戻されるため、置き直す)
     vi.stubGlobal("self", globalThis);
     const url = new URL(path, "https://meep.example");
     // Request は mode に navigate を指定できない(ブラウザだけが作る)ため、見られる所だけを持つものにする
-    const request = { mode: "navigate", url: url.href } as Request;
+    const request = { mode, url: url.href } as Request;
     return Boolean(navigationRoute.match({ url, request, event: {} as never, sameOrigin: true }));
   }
+  // 画面を開くリクエストなら、どうか
+  const servesApp = (path: string) => servesAppFor("navigate", path);
+
+  it("一覧のファイルのほかに扱うのは、画面を開くリクエストだけ(/api/ の画像等をキャッシュすると、サインアウトしても端末に残るため)", () => {
+    expect(routeCount).toBe(1);
+    expect(servesAppFor("no-cors", "/assets/start-old.js")).toBe(false);
+    expect(servesAppFor("cors", "/api/app/images/i1/thumb")).toBe(false);
+  });
 
   it("返すのは index.html(一覧にないファイルを頼むと、Workbox が断り、インストールできないため)", () => {
     expect(servedPage).toBe("index.html");
