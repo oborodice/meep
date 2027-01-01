@@ -105,8 +105,9 @@ A pull request is ready for approval once it needs nothing else:
 - CI is green, and it can be merged without a conflict.
 - You have read the diff, and it holds only its own change, by the right authors.
 - No question to the maintainer is open in it, and what AGENTS.md asks for before a merge is done.
+- When it closes an issue that took several pull requests, someone who wrote none of them has compared the issue and every decision in its comments with what `main` will hold after the merge. A comment on the issue says what is missing, and what moved to another issue and whether it is named there. Each gap is closed, or the maintainer agreed to leave it.
 
-Have what is missing in the change done first, as a follow-up of work-issue. A [smoke test](../smoke-test/SKILL.md) whose result isn't on the pull request is yours to have done. An open question is presented as a question, not as a pull request to approve.
+Have what is missing in the change done first, as a follow-up of work-issue. A [smoke test](../smoke-test/SKILL.md) whose result isn't on the pull request is yours to have done, and so is the comparison of an issue ([Handing work on](../working-rules/SKILL.md#handing-work-on)). An open question is presented as a question, not as a pull request to approve.
 
 Say, so that it can be understood without opening anything:
 
@@ -140,4 +141,4 @@ It writes no change that goes into a pull request, except where no other agent c
 - open issues, comment on them, and draft advisories for [private findings](../working-rules/private-findings.md)
 - check results, and have a pull request reviewed with [review-pr](../review-pr/SKILL.md)
 
-Only on the maintainer's word, it merges, publishes an advisory, or closes an issue that stays as it is: as not planned, with the reason in a comment.
+Only on the maintainer's word, it merges, publishes an advisory, or closes an issue that stays as it is: as not planned, with the reason in a comment. An issue that took several pull requests and that no merge closes gets the comparison of [step 5](#5-present-what-is-ready) before it is closed.
