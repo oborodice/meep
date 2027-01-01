@@ -11,9 +11,12 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes). On every 
 - **A5** (Meep): [audit: Where code goes] What belongs to no feature (`src/lib/ui/`, `src/lib/focus/`, the files directly in `src/lib/`) keeps to the rule in ARCHITECTURE.md.
 - **A7** (Meep): The files are those in `src/`, `shared/` and `worker/`.
 - **A8** (Meep): In `worker/`, there is nothing of Node.js in a form that neither the type check nor lint sees, such as `globalThis.process` or `import.meta.dirname`. In the tests of `worker/` neither sees any: there, Node.js is taken as [Conventions](../../../docs/CODE.md#conventions) says.
-- **A9** (Meep): What a package has to meet is in [Adding a package](../../../docs/DEPENDENCIES.md#adding-a-package): `node scripts/package-facts.ts <name>` prints what can be looked up.
 - **A10** (Meep): The helpers sit in the `test/` folders, and none stands outside one. "Where code goes" says where each test sits.
 - **A64** (Meep): A function of an audit skill may be named by that skill's documents instead. An export that only tests use is a value that they [may not copy](../../skills/criteria/tests.md#how-they-are-written) (`tests` T97), or a function of a [script](../../../docs/CODE.md#scripts) that decides something.
+
+## Packages: adding, raising and removing them
+
+- **A70** (Meep): `node scripts/package-facts.ts <name>` prints what can be looked up, also for A71 (of the packages that it brings along, only the direct ones) and the version for A72. The rest is to judge by reading: whether its interface is small, where it runs (such as the Service Worker or the Workers runtime), whether it does the job of a tool that the project has, and whether it makes the code simpler.
 
 ## Where code sits
 
@@ -26,14 +29,14 @@ From [Where code goes](../../../docs/ARCHITECTURE.md#where-code-goes).
 - **A16** (Meep): [audit: Where code goes] A skill's `scripts/` holds only what relies on that skill. What two skills import is in `audit/scripts/` or `scripts/`, and what anyone working on the project could use is in `scripts/`.
 - **A17** (Meep): For each helper in a `test/` folder, see whose tests import it: that decides its folder.
 
-## One way in
+## One way in: the network, the storage, the shared helpers
 
 From [Client data and sync](../../../docs/ARCHITECTURE.md#client-data-and-sync), [Server](../../../docs/ARCHITECTURE.md#server) and [Conventions](../../../docs/CODE.md#conventions).
 
 - **A20** (Meep): From `shared/db.ts`, `shared/api.ts` and `shared/send.ts`, a `.svelte` file imports types and constants at most.
 - **A21** (Meep): Of the exported functions of `shared/db.ts` that write: what the person did is queued in the same transaction; the ones that store what was received say so and queue nothing.
 - **A22** (Meep): Every use of `navigator.onLine` and of the `online` state only shows something, decides when to send, or ends signing out.
-- **A23** (Meep): Every access keeps the whole rule on `localStorage` in "Client data and sync", also on the names of the keys and what they hold.
+- **A23** (Meep): The names of the keys and what they hold keep the rule on `localStorage` in "Client data and sync".
 - **A24** (Meep): Drizzle is used on `c.var.db`, or on the one that `scheduled` makes. R2 is reached through the binding that the code is handed. Look also for `env.DB` elsewhere, and a binding imported from `cloudflare:workers`.
 - **A25** (Meep): The 400 comes from `invalidRequest`, the 401 from one body, the 404 and 500 from `worker/index.ts`.
 - **A26** (Meep): The helpers are those that `docs/` names: `observeNear`, `isImeKey`, `hasFinePointer`, `IconButton`, `Icon`, `LiveRegion`, `LOCALE`.
@@ -59,7 +62,7 @@ From [Settings](../../../docs/ARCHITECTURE.md#settings).
 - **A42** (Meep): Search the code, the scripts and the build for `Meep` and `meep`: each is a setting's default, a name that [the hard rules](../../../AGENTS.md#hard-rules) or ARCHITECTURE.md keep, or the project's own name. Try it with another `resourceName`.
 - **A48** (Meep): `npm run check` runs the type check. There is no DOM in `shared/`, `sw/` or `worker/`, and no Node.js in `src/`, `shared/` or `sw/`. What `src/`, `sw/`, `shared/` and `worker/` ship is also in one of the three `tsconfig.shipped.json`, which alone set `noUncheckedIndexedAccess`.
 - **A49** (Meep): The versions are those that [Requirements](../../../docs/INSTALL.md#requirements) promises.
-- **A50** (Meep): DEPENDENCIES.md says which packages [have to go together](../../../docs/DEPENDENCIES.md#updating), and a new version waits as long as the [cooldown](../../../docs/DEPENDENCIES.md#adding-a-package).
+- **A50** (Meep): DEPENDENCIES.md says which packages [have to go together](../../../docs/DEPENDENCIES.md#updating), and a new version waits as long as A72 says.
 - **A51** (Meep): The app's own screens are in `routes.ts`.
 
 ## What was promised

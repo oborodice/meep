@@ -95,7 +95,7 @@ From T43 on, files named without another word are the code that the item asks ab
 - **T77** (Meep): `src/lib/nav/`.
 - **T78** (Meep): `src/lib/auth/`, `src/lib/sync/` and `src/lib/storage/`.
 - **T79** (Meep): `src/lib/ui/`, `src/lib/focus/`, `src/lib/theme/` and the files directly in `src/lib/`.
-- **T81** (Meep): `src/app.css` and `index.html`, and each component whose layout or colors differ by width or theme. The colors are those that UI.md gives a contrast for.
+- **T81** (Meep): `src/app.css` and `index.html`, and each component whose layout or colors differ by width or theme. The colors are those that need a contrast (`accessibility` 1.4.3, 1.4.11).
 
 ### The build and the scripts
 

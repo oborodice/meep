@@ -1,6 +1,6 @@
-// 足す前のパッケージについて、docs/DEPENDENCIES.md (Adding a package) の条件で調べる値を出す
+// 足す前のパッケージについて、基準 architecture の A70〜A72 の条件で調べる値を出す
 // 合うかどうかは決めない: 値からは分からない条件もあり、読んで判断する
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { DAY_MS } from "#shared/time";
 import { readArgs, showUsage } from "./args.ts";
@@ -81,13 +81,14 @@ export function latestLicense(answer: string): string {
   return (Array.isArray(found) ? found.at(-1) : found) || "-";
 }
 
-// Dependabot が npm の新しい版を出してから PR にするまで待つ日数 (.github/dependabot.yml の cooldown)。書いてなければ 0
+// Dependabot が npm の新しい版を出してから PR にするまで待つ日数 (.github/dependabot.yml の cooldown)。
+// 書いてなければ、ファイルがないとき(中身は空)も、A72 の言う1週間
 export function cooldownDays(dependabotYaml: string): number {
-  const config = parse(dependabotYaml) as {
+  const config = (parse(dependabotYaml) ?? {}) as {
     updates?: { "package-ecosystem"?: string; cooldown?: { "default-days"?: number } }[];
   };
   const npm = config.updates?.find((u) => u["package-ecosystem"] === "npm");
-  return npm?.cooldown?.["default-days"] ?? 0;
+  return npm?.cooldown?.["default-days"] ?? 7;
 }
 
 // 出てから days 日が過ぎた版のうち、いちばん新しい版 (x.y.z の数で比べる)。プレリリース (1.0.0-beta など) は除く
@@ -119,7 +120,7 @@ export function githubRepo(url: string): string | undefined {
   return url.match(pattern)?.[1];
 }
 
-function printFacts(shell: Shell, name: string): void {
+function printFacts(shell: Shell, name: string, dependabot: URL): void {
   // 答えがなくても(見つからない、GitHub に入れない)、ほかの値は出す
   const tryRead = (cmd: string, args: string[]) => {
     try {
@@ -131,9 +132,7 @@ function printFacts(shell: Shell, name: string): void {
 
   const p = JSON.parse(shell.read("npm", ["view", name, "--json"])) as Manifest;
   for (const [label, value] of packageFacts(p)) console.log(label.padEnd(16) + value);
-  const days = cooldownDays(
-    readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8"),
-  );
+  const days = cooldownDays(existsSync(dependabot) ? readFileSync(dependabot, "utf8") : "");
   const install = newestPastCooldown(p.time ?? {}, days, new Date());
   const released = install ? p.time?.[install]?.slice(0, 10) : undefined;
   console.log(
@@ -162,13 +161,17 @@ function printFacts(shell: Shell, name: string): void {
   }
 }
 
-// 終わりの番号を返す
-export function main(args: string[], shell: Shell): number {
+// 終わりの番号を返す。dependabot: 待つ日数を書いたファイル(なくてもよい)
+export function main(
+  args: string[],
+  shell: Shell,
+  dependabot = new URL("../.github/dependabot.yml", import.meta.url),
+): number {
   const read = readArgs({}, (parsed) => parsed.positionals.length === 1, args);
   if ("help" in read) return showUsage(USAGE, read);
   const { positionals } = read;
   try {
-    printFacts(shell, positionals[0]);
+    printFacts(shell, positionals[0], dependabot);
     return 0;
   } catch (error) {
     // 見つからないパッケージは、npm view のエラーの出力に理由が載る

@@ -25,7 +25,7 @@ New code goes in `shared/` only when a second runtime needs it: the Service Work
 
 Test helpers sit in the `test/` folder of the code they serve: `src/test/` for the app's tests, `worker/test/` for the server's, `scripts/test/` for the scripts', and `shared/test/` for what tests in both `shared/` and another folder use.
 
-What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` and `.agents/`. Don't add mechanisms that only one agent has, such as Claude Code hooks. A tool's own files (`CLAUDE.md`, `.claude/`) only point that tool at the shared ones. The one exception is `.claude/settings.json`, which denies reading the secret files, as a safeguard for the rule in [Secrets](../AGENTS.md#secrets).
+What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` and `.agents/`.
 
 ## Settings
 
@@ -37,7 +37,7 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 
 ## Server
 
-- Write D1 queries with Drizzle. Inside `sql`, values go through `${}` and column and table names come from the schema objects; outside input never reaches `sql.raw`.
+- Write D1 queries with Drizzle.
 - Every write to synced data (memos, categories) goes through `withNextSeq` (`worker/seq.ts`), so the `seq` increase and the write share one D1 batch.
 - Error responses are `{ "error": "…" }`. The details of a 400 go to `console.warn` through `invalidRequest` (`worker/validate.ts`), not into the response. An unexpected error (a 500) or a failed daily job goes to `console.error` through `logFailure` (`worker/log-failure.ts`). The Worker's own logs never contain submitted values (passphrase, memo bodies), the hash of a device's token, its User-Agent or an IP address. The one exception is the path of a refused request, logged without its query.
 - The client drops a queued change only on 400. It keeps it on 401 and 409 until the user signs in or updates, and resends on any other status. Return 400 only for input that can never succeed, and cap inputs so oversized ones get 400, not a 500 that blocks the queue.
@@ -57,5 +57,5 @@ What coding agents follow goes where any agent can read it: AGENTS.md, `docs/` a
 - Whatever changes a memo's body or a category's name on the device, or deletes the memo or category, also removes the text that `keepUnsaved` (`shared/db/unsaved.ts`) kept for it, in the same transaction.
   - Otherwise that text, typed right before the page closed or reloaded, later overwrites the newer one: it is laid over the row by the Service Worker right after the page has gone, at the next start, or once changes have been received from the server. Kept for something deleted, it counts as unsent when signing out.
   - What is kept can also be the decision to delete a memo that was left empty, which is carried out only after changes have been received from the server.
-- `localStorage` may throw when the browser blocks storage; catch it. Keys that stay start with `meep:` and hold small strings only, never what someone wrote: signing out deletes the database, not these.
+- Keys that stay in `localStorage` start with `meep:` and hold small strings only, never what someone wrote: signing out deletes the database, not these.
 - The Service Worker never calls `skipWaiting` on its own; a new version takes over only when the user presses 「更新する」.

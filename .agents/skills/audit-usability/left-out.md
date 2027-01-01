@@ -6,9 +6,9 @@ What the references of the criteria ([general](../criteria/usability.md), [stack
 
 ## UI.md
 
-- **The brand color in two places**: A30 of `audit-architecture`. **Icons by the path of their import, `ease-[ease-out]`**: C78 of `audit-refactoring`. **`text-*` on `.input` and `.btn-sm`**: C61 there.
-- **Contrast, names, focus, live regions, reduced motion, `aria-disabled`**: `audit-accessibility` (1.4.3, 4.1.2, M1, M4, M7, M5). **Esc**: B25 of `audit-bugs`.
-- **Memo bodies as text, no `maxlength` on fields**: `audit-security` (1.1.2) and `audit-bugs` (B6).
+- **The brand color in two places**: A30 of `audit-architecture`. **`text-*` on `.input` and `.btn-sm`**: C61 of `audit-refactoring`.
+- **Names, focus, live regions, reduced motion, `aria-disabled`**: `audit-accessibility` (4.1.2, M1, M4, M7, M5). **Esc**: B25 of `audit-bugs`.
+- **No `maxlength` on fields**: `audit-bugs` (B6).
 - **Dates with `LOCALE`, `IconButton`, `(pointer: fine)` as the only way to tell devices apart**: A26 of `audit-architecture`. What a person sees of them is U10, U12 and U30.
 
 ## Apple's Human Interface Guidelines

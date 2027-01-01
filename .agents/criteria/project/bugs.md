@@ -33,6 +33,10 @@ The composer, the cards and the category names: `src/lib/memos/`, `src/lib/categ
 
 - **B30** (Meep): Where the second press hits the next of the [buttons that are pressed in a row](../../../docs/UI.md#interaction-and-accessibility), it is ignored only when the touches are less than 200 ms apart.
 
+## Svelte
+
+- **B65** (Meep): `link-bubble.svelte.ts` shows how a class keeps an element that it only reads.
+
 ## Images
 
 `src/lib/images/`, `shared/image.ts`.

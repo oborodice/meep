@@ -17,9 +17,7 @@ What the references of the criteria ([general](../criteria/refactoring.md), [sta
 - **Numbers based on measurements**: whether a number is right is for the viewpoint it serves; for those about speed, that is P99 of `audit-performance`. That it says where it comes from is C36.
 - **`tsconfig.json` for each runtime**: `audit-architecture` (A48).
 - **File names, and how `shared/` is imported**: `audit-architecture` (A66).
-- **Workflows**: `audit-security` (M10, M12). Their `timeout-minutes` are T9 of `audit-tests`.
-- **`bind:this` to a property that isn't `$state`, `isImeKey`**: `audit-bugs` (B42, B9). **`observeNear`**: `audit-architecture` (A26).
-- **Listeners that go with a removed component**: asked of the change that removes it. Of the code that stands, B25 of `audit-bugs` asks it for Esc.
+- **`isImeKey`**: `audit-bugs` (B9). **`observeNear`**: `audit-architecture` (A26).
 - **App size**: `audit-performance` (P91 to P98). What it says of the code is C28.
 
 ## Svelte's best practices

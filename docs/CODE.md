@@ -21,14 +21,10 @@ What a comment holds is in [Where text goes](REVIEWING.md#where-text-goes), and 
 - Each runtime has its own `tsconfig.json`. Keep Node.js modules and globals such as `Buffer` out of `src/`, `sw/`, `shared/` and `worker/`; a test that needs a Node.js feature takes it with a local type, as `src/test/clock.ts` does for `setImmediate`.
 - What `src/`, `sw/` and `shared/` ship runs in the [oldest supported browsers](INSTALL.md#requirements). `tsconfig.shipped.json` stops newer JavaScript functions there, but not newer syntax, new options of older functions or browser features such as `requestIdleCallback`: look those up on MDN. Tests may use newer functions.
 - In what `src/`, `sw/`, `shared/` and `worker/` ship, an element taken by its number or key may be missing (`noUncheckedIndexedAccess`). Only `npm run check` says so: an editor uses `tsconfig.json`, which covers the tests too. Write code that needs no check where it is as clear, such as `find` or `for … of`. Elsewhere, `!` stands only where the code around it settles that the element is there, so that a check would never run; a comment says why where the line doesn't show it.
-- When Oxfmt splits a `.svelte` closing tag (`</button` and `>`), the line is over 100 characters. Shorten it, e.g. by moving the handler into a named function.
 - File names: components in PascalCase (`MemoCard.svelte`), other `.ts` files in kebab-case (`save-image.ts`), test files after the file they test (`MemoCard.browser.test.ts`), and `.svelte.ts` for files that use runes. Import `shared/` as `#shared/…`.
-- Svelte: `bind:this` to an object or class property only when the property is `$state` (otherwise the dev build warns `binding_property_non_reactive`). In a class that only reads the element, keep it with `{@attach}` and forget it when it's removed (`link-bubble.svelte.ts`).
-- Svelte: removing a component also removes its `<svelte:window>` listeners. Check that no other screen relied on them.
 - Key handlers that react to Enter, Esc and the like check `isImeKey(e)` (`src/lib/ime.ts`), not `e.isComposing`: in WebKit the key that commits Japanese input has `isComposing` false.
 - Detect "near the viewport" with `observeNear` (`src/lib/near.ts`), not a bare `IntersectionObserver`: browser tests run the app in an iframe, which clips `rootMargin`.
 - Tailwind reads every word in `src/` outside the tests (see the `@source` lines in `src/app.css`), comments included, and emits CSS for any word that matches a class or a daisyUI component. When CSS grows without a new class, diff the CSS rules to find the word.
-- Workflows: GitHub Actions are pinned to a commit SHA, `actions/checkout` uses `persist-credentials: false`, and every job sets `timeout-minutes` from measured run times, so a hung job fails fast instead of after GitHub's default 6 hours. When adding an action, take the newest release that has been out [as long as a new package](DEPENDENCIES.md#adding-a-package) has to be.
 
 ## App size
 

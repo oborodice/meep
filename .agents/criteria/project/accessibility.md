@@ -1,17 +1,16 @@
 # Accessibility: Meep
 
-## With the keyboard alone
+## With the keyboard alone, and where the focus goes
 
 - **2.1.2** (Meep): Look also at the image viewer. Only 「サインアウトしています…」 can't be left; it ends by itself.
 - **2.4.1** (Meep): The content is the memos, and the widths are the two on either side of 768px.
-- **M1** (Meep): The place is the one that [UI.md](../../../docs/UI.md#interaction-and-accessibility) says. Look also at crossing 768px, and at a memo or category that another device deletes.
+- **M1** (Meep): On touch devices, the place is the one that [UI.md](../../../docs/UI.md#interaction-and-accessibility) says. Look also at crossing 768px, and at a memo or category that another device deletes.
 
 ## What a screen reader is given
 
-- **1.1.1** (Meep): Look at the image that failed to load, the mark on an unsent memo, spinners, and symbols such as `/`, `+` and `↗`, which [UI.md](../../../docs/UI.md#interaction-and-accessibility) wants spelled out.
+- **1.1.1** (Meep): Look at the image that failed to load, the mark on an unsent memo, spinners, and symbols such as `/`, `+` and `↗`: 「n枚目（全m枚）」, not 「n/m」.
 - **1.3.2** (Meep): Look at notices, bubbles, badges and the viewer's buttons.
 - **2.4.4, 2.4.6** (Meep): The entries are memos and categories. Look also at a memo that has only an image or starts with blank lines.
-- **2.5.3** (Meep): The name holds the visible text as UI.md says.
 - **3.1.1, 3.1.2** (Meep): The language is Japanese.
 - **2.4.2** (Meep): Look at another category, a category's new name and the trash.
 
@@ -30,13 +29,11 @@ Signing in, the composer, a card, a category's name, the theme, the file picker.
 
 ## Colors and contrast
 
-- **1.4.3** (Meep): Text has the contrast that [UI.md](../../../docs/UI.md#look) asks.
-- **1.4.11** (Meep): Icons and edges have the contrast that UI.md asks.
 - **M6** (Meep): `src/app.css` supports high contrast on purpose. Look also at the links in a memo.
 
 ## Zoom, text size and turning the device
 
-- **1.4.4** (Meep): Larger text keeps to what [UI.md](../../../docs/UI.md#look) asks.
+- **1.4.4** (Meep): Look at both sides of the width at which [UI.md](../../../docs/UI.md#look) says that the menu moves.
 - **1.4.10** (Meep): Look also at the viewer and a long category name.
 
 ## Mouse and touch

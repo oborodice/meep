@@ -17,6 +17,8 @@
 - **B40** (Svelte): The key of each `{#each}` is unique and stays with its entry, never the index. Try equal entries, and see that focus, scroll and half-typed text stay with the right one.
 - **B41** (Svelte): What an effect, an attachment or `onMount` starts ends with it: listeners, observers, object URLs, timers.
 - **B42** (browsers, Svelte): Going through the whole app leaves the console clean: no exception, no unhandled rejection, no Svelte warning.
+- **B65** (Svelte): `bind:this` goes to an object or class property only when the property is `$state`: otherwise the dev build warns (`binding_property_non_reactive`). A class that only reads the element keeps it with `{@attach}` and forgets it when it is removed.
+- **B66** (Svelte): Removing a component also removes its `<svelte:window>` listeners: no other screen relies on them.
 
 ## The Worker on its own
 

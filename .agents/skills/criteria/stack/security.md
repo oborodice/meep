@@ -19,7 +19,7 @@
 
 ## Injection
 
-- **1.2.4** (SQL, Drizzle): This holds for every `sql` template and every JSON path built from a string.
+- **1.2.4** (SQL, Drizzle): This holds for every `sql` template and every JSON path built from a string: inside `sql`, values go through `${}`, column and table names come from the schema objects, and outside input never reaches `sql.raw`.
 - **1.1.2, 1.2.1, 1.2.3, 3.2.2** (browsers, Svelte): None of these goes through `{@html}` or `innerHTML`.
 - **1.5.2, 15.3.6** (JavaScript): The keys of outside JSON never become the keys of a plain object that is looked up or merged.
 
@@ -58,8 +58,8 @@
 `.github/`, and the repository's settings. From GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use).
 
 - **M9** (GitHub Actions): No workflow runs code or uses files from a stranger's pull request with a token that can write or with a secret: look for `pull_request_target`, `workflow_run`, `issue_comment`, shared caches and artifacts.
-- **M10** (GitHub Actions): Each job's token has only what it needs, and doesn't stay where a later step can read it.
+- **M10** (GitHub Actions): Each job's token has only what it needs, and doesn't stay where a later step can read it: `actions/checkout` uses `persist-credentials: false`.
 - **M11** (GitHub Actions): No `${{ }}` with a value that a stranger can set (a title, a branch name, a body) is inside a `run:` or a script.
-- **M12** (GitHub Actions): The commit that each Action is pinned to belongs to its own repository, is the version that the comment says, and is still maintained. The tools that workflows download are pinned too.
+- **M12** (GitHub Actions): Each Action is pinned to a commit SHA. That commit belongs to its own repository, is the version that the comment says, and is still maintained. The tools that workflows download are pinned too. A new Action is added at the newest release that has been out as long as a new package has to be (`architecture` A72).
 - **M13** (GitHub, Dependabot): What reaches `main` without a person looking: follow a bad version of a package from its release to `main` through the cooldown, CI and any automatic merge, and see what each would stop. Could someone else's commit take the same way?
 - **M14** (GitHub): The settings match: the rules on `main` and on tags, the default token, who may run workflows, secret scanning, Dependabot alerts, and a way to report a flaw privately.

@@ -6,7 +6,7 @@
 - **T5** (Vitest): What the shared settings promise holds in every project of `vitest.config.ts`: a spy, a stubbed global and a recorded call are gone in the next test.
 - **T6** (Vitest): The setup is the files that `setupFiles` names.
 - **T7** (Vitest, Workers): This holds in each project of `vitest.config.ts`. A timer in the one that runs in workerd is the exception, since workerd keeps its throw to itself: there, see that no code in `worker/` sets one.
-- **T9** (GitHub Actions): The limits are the `timeout-minutes` in the workflows.
+- **T9** (GitHub Actions): The limits are the `timeout-minutes` in the workflows, set from measured run times. Without one, a hung job fails only after GitHub's default of 6 hours.
 - **T10** (Vite, Workers, Service Worker): Look at `_headers`, the Service Worker's list of files, the plugins of `vite.config.ts` and the code that `import.meta.env` switches on.
 
 ## Unsteady and slow

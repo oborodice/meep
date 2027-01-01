@@ -9,10 +9,10 @@ What the references of the criteria ([general](../criteria/architecture.md), [st
 - **Imports between the runtimes, and direct use of `fetch`, `indexedDB` and `location.reload`**: `.oxlintrc.json` stops them on every change. A1 asks whether it still covers everything, A19 what it can't see.
 - **`document` or Svelte in `shared/`**: the type check stops the first, and `.oxlintrc.json` the second. A48 and A1 ask whether they still do.
 - **The free plan's limits**: `audit-performance` (P71 to P84) and `audit-operations` (part 4).
-- **Values in `sql`, contents of the logs, image caching, EXIF**: `audit-security` (1.2.4, 16.2.5, 14.3.2, M2).
+- **Contents of the logs, image caching, EXIF**: `audit-security` (16.2.5, 14.3.2, M2).
 - **`seq`, `changeToken`, what each status does to the outbox, telling other tabs after the write, `skipWaiting`**: `audit-sync` (D9, R1 to R4, N4, T5, V5). Here A21 asks only that every write is queued, and A61 that a channel's name follows its format.
 - **Which category a memo is in**: A15, as one of the decisions made in one place.
-- **What coding agents follow, and what only one tool has**: `audit-docs` (W64).
+- **What coding agents follow**: `audit-docs` (W64).
 
 ## REVIEWING.md
 

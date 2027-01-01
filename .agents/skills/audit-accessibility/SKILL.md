@@ -67,11 +67,11 @@ Not a finding: one Tab after the last control of the page, or of a modal dialog,
 
 What has to hold stands in the criteria. This is how to look:
 
-- **With the keyboard alone**: walk through every state with `press`, without a mouse.
+- **With the keyboard alone, and where the focus goes**: walk through every state with `press`, without a mouse.
   - For 2.1.1, list every handler for `click`, `pointer…`, `mouse…`, `drag…`, `drop`, `touch…` and `selectionchange` in `src/`, and every control that shows only on hover, and find the way to each with keys. For 2.1.4, read every `keydown` handler.
   - For 2.4.7, compare a screenshot with the focus and one without, and get there by keys: after a mouse click, focus set by a script draws no ring.
   - For 2.4.11, `press` counts what is seen. Go through a list longer than the screen, with a notice showing, in both directions and at both widths.
-  - For M1, try each of the actions, and see where the focus goes.
+  - For M1, M8 and M9, try each of the actions and each change from elsewhere, and see where the focus goes.
 - **What a screen reader is given**: read `tree` in every state, and the markup where the tree leaves something out. For 2.5.3, compare every visible text on a control with its name.
 - **What is announced**: do each action with `announced`.
   - For 4.1.3, go through every message in the app: search for `LiveRegion`, `announce(` and `ErrorLine`, then for texts that appear without any of them.
