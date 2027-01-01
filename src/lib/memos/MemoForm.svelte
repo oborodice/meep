@@ -203,7 +203,8 @@
       {onkeydown}
       onpaste={onImagePaste(attach)}
       {@attach autosize}
-      {@attach history.attach}></textarea>
+      {@attach history.attach}
+    ></textarea>
   </LinkUnderlines>
   {#if attachments.items.length + attachments.waiting > 0}
     <!-- 枠だけの間は、中が空の並びになるため、読み上げに出さない -->
@@ -224,7 +225,8 @@
               viewer.open(
                 attachments.images.map(({ large }) => ({ blob: large })),
                 i,
-              )}
+              )
+            }
           ></button>
           <ImageRemoveButton position={i + 1} onremove={() => removeImage(i)} />
         </li>

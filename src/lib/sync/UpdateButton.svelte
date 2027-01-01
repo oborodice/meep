@@ -41,6 +41,4 @@
   onclick={busy ? undefined : onclick}
 >
   <BusyLabel {busy} size="xs" inheritColor>更新する</BusyLabel>
-</button>{#if failed}<span>
-    更新できませんでした。{RETRY_MESSAGE}
-  </span>{/if}
+</button>{#if failed}<span>更新できませんでした。{RETRY_MESSAGE}</span>{/if}

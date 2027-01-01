@@ -68,11 +68,15 @@
     <div class="[overflow-anchor:none]" bind:this={copy}>
       {#each lines as line (line.key)}
         <div>
-          {#each splitByLinks(line.text) as part, j (j)}{#if part.link}<span
-                class="underline decoration-base-content forced-colors:decoration-[CanvasText]"
-              >
+          {#each splitByLinks(line.text) as part, j (j)}
+            {#if part.link}
+              <span class="underline decoration-base-content forced-colors:decoration-[CanvasText]">
                 {part.text}
-              </span>{:else}{part.text}{/if}{/each}<br />
+              </span>
+            {:else}
+              {part.text}
+            {/if}
+          {/each}<br />
         </div>
       {/each}
     </div>
