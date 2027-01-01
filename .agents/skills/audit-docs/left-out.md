@@ -1,13 +1,13 @@
 # What was left out
 
-What [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording) and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) ask that isn't in the criteria ([general](../criteria/docs.md), [stack](../criteria/stack/docs.md) and [project](../../criteria/project/docs.md)), and why.
+What isn't asked of the text that stands, or isn't in the criteria ([general](../criteria/docs.md), [stack](../criteria/stack/docs.md) and [project](../../criteria/project/docs.md)), and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count.
+[Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count.
 
 ## Can't be asked of text that stands
 
-- **"Nothing lost"**: compares the text before and after a change. What is missing now is W31 to W33.
-- **"Fold it into an existing line"**: how to add a line. Two lines that say the same are W42.
+- **Whether a change lost something** (W91): compares the text before and after it. What is missing now is W31 to W33.
+- **Whether an existing line could have taken in a new one** (W51): shows when the line is added. Two lines that say the same are W42.
 
 ## Checked by a test
 

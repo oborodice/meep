@@ -1,20 +1,23 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readSource } from "../../audit/scripts/code/code-files.ts";
 import { allViewpoints } from "../../audit/scripts/criteria.ts";
 import {
   chosenBy,
   countItems,
+  FOR_EVERY_CHANGE,
   type Group,
   groupsForChanges,
   groupsOf,
   ITEMS_AT_A_TIME,
-  LIST,
+  isForEveryChange,
   partsFor,
+  titleOf,
 } from "./choose.ts";
 
-it("一覧の名前は、docs/REVIEWING.md の見出し", () => {
-  expect(readFileSync("docs/REVIEWING.md", "utf8").split("\n")).toContain(`## ${LIST}`);
+// 見出しの名前が変わると、その項目は、答えを聞くほうに入り、どの変更にも届くとは限らなくなる
+it("どの変更にも当てる見出しは、どれも、変更に当てる基準にある", () => {
+  const found = groupsForChanges(readSource).filter(isForEveryChange).map(titleOf);
+  expect(found.toSorted()).toEqual(FOR_EVERY_CHANGE.toSorted());
 });
 
 describe("groupsForChanges", () => {
@@ -64,6 +67,8 @@ const group = (heading: string, count = 1): Group => ({
   section: { intro: [], items: Array.from({ length: count }, (_, i) => `- **B${i}**: a`) },
 });
 
+const ALWAYS: Group = { ...group("Every change", 2), viewpoint: "docs" };
+
 describe("chosenBy", () => {
   const groups = ["Timing", "Part 1: images", "Words"].map((heading) => group(heading));
   const ANSWERS = [
@@ -89,6 +94,14 @@ describe("chosenBy", () => {
     );
   });
 
+  it("どの変更にも当てる見出しは、答えを聞かずに、基準の順で返す。答えがあれば、投げる", () => {
+    const all = [groups[0], ALWAYS, ...groups.slice(1)];
+    expect(chosenBy(ANSWERS.join("\n"), all)).toEqual([ALWAYS, groups[1], groups[2]]);
+    expect(() => chosenBy([...ANSWERS, "docs, Every change: yes"].join("\n"), all)).toThrow(
+      /^not the answer to a heading: docs, Every change: yes$/,
+    );
+  });
+
   it("ない見出しへの答えと、答えていない見出しを、全部言って投げる", () => {
     expect(() => chosenBy("sync, Timing: yes\nbugs, Words: yes", groups)).toThrow(
       /bugs, Timing\n.*bugs, Part 1: images\nnot the answer to a heading: sync, Timing: yes$/,
@@ -97,26 +110,30 @@ describe("chosenBy", () => {
 });
 
 describe("partsFor", () => {
-  it("項目が上限までなら、一覧と項目の全部を1つにする", () => {
-    const groups = [group("A", ITEMS_AT_A_TIME - 1), group("B")];
-    expect(partsFor(groups)).toEqual([{ name: "all", hasList: true, groups }]);
+  it("項目が上限までなら、全部を1つにする", () => {
+    const groups = [group("A", ITEMS_AT_A_TIME - 3), ALWAYS, group("B")];
+    expect(partsFor(groups)).toEqual([{ name: "all", groups }]);
   });
 
-  it("関わる見出しがなくても、一覧は残る", () => {
-    expect(partsFor([])).toEqual([{ name: "all", hasList: true, groups: [] }]);
+  it("どの変更にも当てるものも数えて、上限を1つでも超えれば、分ける", () => {
+    const rest = [group("A", ITEMS_AT_A_TIME - 3), group("B", 2)];
+    expect(partsFor([...rest, ALWAYS])).toEqual([
+      { name: "every-change", groups: [ALWAYS] },
+      { name: "criteria-1", groups: rest },
+    ]);
   });
 
-  it("上限を超えれば、一覧と、並びの順のまま、数をそろえて分けた項目にする", () => {
+  it("上限を超えれば、どの変更にも当てるものと、並びの順のまま、数をそろえて分けた残りにする", () => {
     const groups = [
       group("A", ITEMS_AT_A_TIME / 2),
       group("B", ITEMS_AT_A_TIME / 10),
       group("C", ITEMS_AT_A_TIME / 10),
       group("D", ITEMS_AT_A_TIME / 2),
     ];
-    expect(partsFor(groups)).toEqual([
-      { name: "list", hasList: true, groups: [] },
-      { name: "criteria-1", hasList: false, groups: groups.slice(0, 2) },
-      { name: "criteria-2", hasList: false, groups: groups.slice(2) },
+    expect(partsFor([groups[0], ALWAYS, ...groups.slice(1)])).toEqual([
+      { name: "every-change", groups: [ALWAYS] },
+      { name: "criteria-1", groups: groups.slice(0, 2) },
+      { name: "criteria-2", groups: groups.slice(2) },
     ]);
   });
 

@@ -1,5 +1,7 @@
 # Dependencies
 
+These rules are for adding and updating packages.
+
 ## Where a package goes and its license notice
 
 `package.json` shows what reaches production: libraries shipped in the app, the service worker or the Worker go in `dependencies`, build and dev tools in `devDependencies`. The build puts the license texts of `dependencies`, and of what they depend on, in `/licenses.txt`; a shipped library listed as a dev dependency would go out without its notice. A build tool that adds code of its own to the files that browsers download stays in `devDependencies`, and is listed in `BUILD_TOOLS` in `vite/licenses.ts`.

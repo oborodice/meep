@@ -2,7 +2,7 @@
 
 What the references of the criteria ([general](../criteria/architecture.md), [stack](../criteria/stack/architecture.md) and [project](../../criteria/project/architecture.md)) hold that isn't in them, and why.
 
-[Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) says which reasons count for the project's own documents. What another reference asks is in the criteria when it is about how files, folders, settings or versions fit together, and two people who look would agree whether it holds.
+[Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own documents. What another reference asks is in the criteria when it is about how files, folders, settings or versions fit together, and two people who look would agree whether it holds.
 
 ## ARCHITECTURE.md
 
@@ -13,10 +13,6 @@ What the references of the criteria ([general](../criteria/architecture.md), [st
 - **`seq`, `changeToken`, what each status does to the outbox, telling other tabs after the write, `skipWaiting`**: `audit-sync` (D9, R1 to R4, N4, T5, V5). Here A21 asks only that every write is queued, and A61 that a channel's name follows its format.
 - **Which category a memo is in**: A15, as one of the decisions made in one place.
 - **What coding agents follow**: `audit-docs` (W64).
-
-## REVIEWING.md
-
-- **The list under "Docs and wording"**: `audit-docs`, whose own `left-out.md` names the rest.
 
 ## Workers best practices
 

@@ -14,6 +14,10 @@
 - **W10** (Meep): The document on the architecture is ARCHITECTURE.md. Look there also at what the client does on each status (`shared/send.ts`), and at the channels, locks and `localStorage` keys.
 - **W11** (Meep): The document on the UI is UI.md.
 
+## Names and links
+
+- **W13** (Meep): [Documents](../../../docs/CODE.md#documents) in CODE.md names the command that checks a part of this.
+
 ## Steps
 
 - **W21** (Meep): Follow "Deploy" in INSTALL.md up to the deploy, and "Development" in CONTRIBUTING.md to the app in a browser.
@@ -28,15 +32,12 @@
 
 ## How it reads
 
-- **W34** (Meep): Hold the sections of each document against "Flow", "Size" and "Titles" in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording), and its headings and tables against "Consistent".
-- **W35** (Meep): [audit: the list Docs and wording] The text of each section keeps "Flow", "Length", "Wording" and "Lists" in [Docs and wording](../../../docs/REVIEWING.md#docs-and-wording), and each sentence keeps "Every sentence tells the reader something".
+- **W35** (Meep): The text is in the language, and English text in the spelling, that [Language](../../../docs/CODE.md#language) in CODE.md gives it.
 
 ## Where text goes
 
-- **W51** (Meep): [audit: the list Docs and wording] Each line in `docs/` passes the test that "Where text goes" sets for `docs/`, and README.md keeps what it sets for that. Lines that went stale are the ones that fail it most often.
-- **W52** (Meep): What stands in each document also agrees with the list in "Where text goes".
-- **W56** (Meep): A rule of a divided viewpoint stands in the file that "Where text goes" gives it.
+- **W51** (Meep): The documents for developers are those in `docs/` except INSTALL.md. Lines that went stale are the ones that fail it most often.
 
 ## The audit skills
 
-- **W86** (Meep): A rule of `docs/` is left out only for a reason that [Auditing the whole codebase](../../../docs/REVIEWING.md#auditing-the-whole-codebase) allows. Take each point of the list in REVIEWING.md too, and find the item that asks it, or the line that leaves it out.
+- **W86** (Meep): A rule of `docs/` is left out only for a reason that [Where rules go](../../skills/working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) allows.

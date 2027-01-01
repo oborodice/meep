@@ -15,7 +15,7 @@ When a person started the specialist directly, audit the checkout you are in and
 - [Secrets](../../../AGENTS.md#secrets) and the [hard rules](../../../AGENTS.md#hard-rules) apply.
 - When access to something is refused, such as another repository's files through `gh api`, don't get it another way unless the skill names one: list the item as unchecked.
 - Don't read past issues, pull requests or audit records. If a problem was known or decided before, the entry finds out. There are two exceptions, each for one pull request and nothing else from the past. `gh api repos/{owner}/{repo}/commits/<commit>/pulls --jq '.[] | .number, .body'` prints the one that a commit came from. In a shallow clone, run `git fetch --unshallow` before you look for the commit. When it came from no pull request, its message is all there is.
-  - For a number whose comment doesn't name what it rests on, as [Comments](../../../docs/CODE.md#comments) asks: the one that set the number. What is missing in the comment is the finding, wherever else it stands; the pull request shows what to propose for it, or that the number is a choice about the product and needs nothing.
+  - For a number whose comment doesn't name what it rests on, as C96 in the criteria on [refactoring](../criteria/refactoring.md#names) asks: the one that set the number. What is missing in the comment is the finding, wherever else it stands; the pull request shows what to propose for it, or that the number is a choice about the product and needs nothing.
   - For a growth in the app's size (P98): the one that caused it, for its reason.
 
 ### Taking a change back

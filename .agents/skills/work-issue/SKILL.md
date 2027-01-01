@@ -89,7 +89,7 @@ Implement the change and its tests. When it grows beyond what you weighed in [st
   - For several breaks, write the list file to your scratchpad folder (step 2).
   - When a test passes a break on purpose, say why under "Checked": another test covers that case (name it), or the test reads the value you changed.
 - A fix for a flaky test, a check that covers every test, or a change no test can cover: check it as T93, T6 or T92 of the [criteria on tests](../criteria/tests.md) says. [Other checks](../../../docs/TESTING.md#other-checks) says how to reproduce a flaky failure here, and what to check after a change to what the page loads.
-- Measure the numbers the change sets, as [Comments](../../../docs/CODE.md#comments) asks; a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
+- Measure the numbers the change sets, as C96 in the criteria on [refactoring](../criteria/refactoring.md#names) asks; a recent sample is enough, such as the last 20 CI runs from `gh run list` and `gh run view`, or a few local runs under load. CI logs give a test's time only when it exceeds 300 ms.
 - Run the tests for what changed: `npx vitest run <file>…`, naming the files. When you change a shared part (a component or helper used elsewhere, such as `IconButton`), also run the tests of the files that import it. Name the Node.js tests (projects `unit`, `unit-svelte` and `device`) among them when they import what changed. Read the Errors line as well as Tests. Name the skills' own tests by their `.agents/skills/` path: Vitest doesn't follow the `.claude/skills/` symlink and finds no tests there.
 - Before adding a package, or when the change ships more code, run the scripts that the project's part of A70 in the criteria on architecture (the script above prints it with the item) and [App size](../../../docs/CODE.md#app-size) name, and put what they print under "Decisions" and "Checked".
 - At the end, run the type check, the lint and the format check too, which every commit has to pass ([Commits, pull requests and issues](../working-rules/records.md) names the commands).
@@ -107,12 +107,12 @@ First review the change yourself:
 3. Run `node .claude/skills/review-pr/scripts/what-to-read.ts --base <base>`. It names the functions, files and folders that the change made large, and lists the headings of the criteria, which the reviews need answered.
 4. Go over the whole diff, and compare:
    - the diff with each point the issue asks for, except what the issue or its comments deferred or dropped, what a merged pull request already did, and what the open ones that the body names cover ([step 1](#1-read-the-record))
-   - the diff with [REVIEWING.md](../../../docs/REVIEWING.md) and the items that you noted in step 4
+   - the diff with AGENTS.md, the rules in `docs/` that it touches, the rules for [commits and pull requests](../working-rules/records.md), and the items that you noted in step 4
    - each function, file and folder that the script named with the items that it gives for them
 
    Add what is missing, or name what you leave out under "Decisions".
 
-5. What the work taught you goes in AGENTS.md and `docs/` only when it passes the test in [Where text goes](../../../docs/REVIEWING.md#where-text-goes); say why under "Decisions".
+5. What the work taught you goes in `docs/` only when it passes the test in [Where text goes](../criteria/docs.md#where-text-goes) (W51), and in AGENTS.md only when it passes the one for [AGENTS.md](../criteria/docs.md#agentsmd) (W61, W94). For a rule, [Where rules go](../working-rules/where-rules-go.md) says which place it gets; say why under "Decisions".
 
 Then eyes that didn't write the change review it, with the [review-pr](../review-pr/SKILL.md) skill:
 
@@ -179,7 +179,7 @@ Open an issue for each problem you found that this pull request doesn't fix, and
 
 - work outside this issue, such as a bug nearby, or the same mistake elsewhere when fixing it would outgrow this pull request or needs a decision of its own
 - problems in existing code, `docs/` or AGENTS.md: a rule the code breaks, a line that is no longer true, a rule that is missing
-- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../../../docs/CODE.md#scripts)
+- problems in this skill, its references or its scripts: a step that was unclear, wrong or missing, a script that failed (give the step and the exact error), or a step you did by hand that belongs in a [script](../criteria/docs.md#steps) (W74)
 - whatever else stays under "Left" after the merge, such as a doubt or something that never ran for real, but not what happens before it, such as the smoke test. Checks on a real device, or in a browser that the tests don't run in, are collected in #402: comment there, or only link it when it already lists the check and you have nothing to add. Once it is closed, open a new issue.
 
 The exception is a problem, found or only suspected, that is private or in doubt by the line in [Private findings](../working-rules/private-findings.md): it goes where that page says, not in an issue, a comment, the pull request or a commit.

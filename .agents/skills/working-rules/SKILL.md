@@ -12,6 +12,7 @@ The pages that several skills share. The skills link to them, and an agent that 
 
 - [Commits, pull requests and issues](records.md): where else to look for a mistake, how to divide the work, what to write in each, and in which language.
 - [Private findings](private-findings.md): which security flaws, suspected ones too, stay out of everything public, and where they go instead.
+- [Where rules go](where-rules-go.md): where a rule stands so that whoever writes, reviews and audits reads it, and how an item of the criteria is written.
 
 ## Handing work on
 

@@ -17,6 +17,7 @@
 ## Comments
 
 - **C42** (Svelte, CSS, browsers): A frame let pass, `untrack`, `queueMicrotask`, a way around a browser and `!important` look wrong or needless too: each has its reason beside it.
+- **C45** (CSS, Tailwind): A comment or a test's name describes a class by what it does, not by its name: a name goes stale when the class changes, and where Tailwind reads the file, it turns the word into CSS.
 
 ## Types
 

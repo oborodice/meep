@@ -74,6 +74,7 @@ Every change that adds or renames something, changes what a named thing does or 
 - **C34**: A name says what kind of value it holds where that can be mistaken: an ID or the thing itself, a count or a position, and the unit of a number (`_MS`, `_PX`).
 - **C35**: A name of one or two letters is used within a few lines of where it is set.
 - **C36**: A number whose meaning the code around it doesn't show has a name, unless it stands once beside a comment that says what it is. None is written out that a constant holds already.
+- **C96**: A limit, a time or a size that the code sets rests on a measurement or on a published guideline, and the comment there names it: the measurement in a few words with its result, or the guideline. The details of a measurement, such as its conditions and the full table, go in the body of the pull request. A choice about the product needs neither.
 - **C37**: A string that several places must spell alike (a key, an event, a selector, an attribute) is a constant or a type. One whose text doesn't show what it means has a name, also when it stands once.
 
 ## Order
@@ -85,13 +86,13 @@ Every change that adds or moves a constant, a type, a variable or a function.
 
 ## Comments
 
-Every change to code, since a comment near it may no longer be true. [[Comments](../../../docs/CODE.md#comments) in CODE.md and [Where text goes](../../../docs/REVIEWING.md#where-text-goes) in REVIEWING.md.]
+Every change to code, since a comment near it may no longer be true.
 
 - **C40**: Each comment is true as the code is now (the names, the numbers, the order, the cases), and says something that the code doesn't. One that speaks of another file is `audit-docs`'s.
-- **C42**: Each deliberate choice, and each reason that isn't obvious, has a comment beside it. What looks wrong or needless always does: a wait, an order that matters, a cast.
+- **C42**: Each deliberate choice, and each reason that holds only at that place and that names and types can't give, has a comment beside it. What looks wrong or needless always does: a wait, an order that matters, a cast.
 - **C43**: No comment does the work of a name, a type or a function: a heading inside a long function, a list of which combinations are allowed, a word explained at each use.
 - **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration.
-- **C45**: No comment tells how the code used to be, unless that explains why it is as it is.
+- **C45**: A comment stands on its own: what it relies on is in the repository, not in an issue, a pull request or a conversation. A link to a published source, such as a guideline, is fine. None tells how the code used to be, unless that explains why it is as it is.
 - **C46**: No code is commented out, and no note of unfinished work stands without a reason why it waits.
 
 ## Form
