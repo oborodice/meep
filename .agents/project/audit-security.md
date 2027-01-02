@@ -24,7 +24,6 @@ Memos that are lost, come back or differ between devices belong to `audit-sync`.
 
 - **Signing in**: the deploy sends only the two secrets, so for 6.2.5 put many of the marks in one `PASSPHRASE`, or call `readSecrets` (`scripts/secrets-file.ts`) for each.
 - **Staying signed in**: the steps for 7.4.3 are [INSTALL.md's](../../docs/INSTALL.md#locking-out-a-lost-device).
-- **Packages and the build**: a deploy is `npm run deploy`.
 
 ## For a person
 

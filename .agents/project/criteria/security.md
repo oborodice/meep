@@ -1,6 +1,6 @@
 # Security: Meep
 
-The password is the passphrase, and the API's token is `API_TOKEN`; these two are the secrets. Whoever runs or deploys the app is a self-hoster, and the documentation for them is [INSTALL.md](../../../docs/INSTALL.md). The entries are memos, and their groups categories. The server is the Worker, with its entry in `worker/index.ts`, its database D1 and its file storage R2.
+The password is the passphrase, and the API's token is `API_TOKEN`; these two are the secrets. Whoever runs or deploys the app is a self-hoster, and the documentation for them is [INSTALL.md](../../../docs/INSTALL.md). They update with `npm run update`. The entries are memos, and their groups categories. The server is the Worker, with its entry in `worker/index.ts`, its database D1 and its file storage R2.
 
 ## Signing in
 
@@ -25,7 +25,6 @@ All of `worker/`, and the limits in `shared/` that it checks by.
 - **8.2.1, 8.3.1** (Meep): Only signing in, signing out and the health check are open. Every other route needs the device token or `API_TOKEN`.
 - **8.2.2, 8.2.3, 15.3.1** (Meep): `/api/v1` gives nothing that is in the trash or deleted.
 - **15.3.3, 2.2.3** (Meep): Look also at what `changed` names.
-- **2.3.3** (Meep): No memo is left without its [`seq`](../../../docs/ARCHITECTURE.md#server).
 
 ## Overuse
 
@@ -63,4 +62,3 @@ All of `worker/`, and the limits in `shared/` that it checks by.
 - **15.1.1, 15.2.1** (Meep): An update waits as `architecture` A72 says. DEPENDENCIES.md says what is [left waiting](../../../docs/DEPENDENCIES.md#updating).
 - **15.1.2** (Meep): `tests/package-lock.test.ts` checks the lock file on every change: see that it still looks at every entry, and whether what it accepts is still right. Build tools that add code of their own to what ships stay in `devDependencies`, as [DEPENDENCIES.md](../../../docs/DEPENDENCIES.md#where-a-package-goes-and-its-license-notice) says.
 - **M7** (Meep): The commands are `npm ci` and `npm run deploy`, and the login is the one at Cloudflare.
-- **M8** (Meep): The update is `npm run update`.
