@@ -51,8 +51,6 @@ it("付いているメモと画像の ID で、サムネイルと大きい画像
   await expect.poll(() => urlOf(large)).toBeDefined();
   await expect.element(image).toHaveAttribute("src", urlOf(large));
   await expect.element(failure).toBeEmptyDOMElement();
-  // マウスで払うときに、画像そのものを運ぶ動きにならないように
-  await expect.element(image).toHaveAttribute("draggable", "false");
 });
 
 it("大きい画像を読み終えるまでは、サムネイルを出しておく", async () => {

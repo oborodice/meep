@@ -1,5 +1,6 @@
 <script lang="ts">
   import { keepFocus } from "../../../focus/keep-focus";
+  import { BUBBLE_FRAME } from "../../../ui/tooltip";
   import type { LinkBubble } from "./link-bubble.svelte";
 
   // 「リンクを開く」の吹き出しの見た目。いつ出すか・どこに置くかは、bubble(link-bubble.svelte.ts)が決める
@@ -20,7 +21,8 @@
   {const current = $derived(bubble.current)}
   <a
     class={[
-      "link absolute w-max rounded-box border border-line bg-base-200 px-3 py-1 text-sm shadow-sm",
+      BUBBLE_FRAME,
+      "link absolute w-max px-3 py-1 text-sm",
       "not-pointer-fine:before:absolute not-pointer-fine:before:-inset-x-px",
       current.lastLine
         ? "not-pointer-fine:before:-top-3 not-pointer-fine:before:-bottom-1"

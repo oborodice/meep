@@ -1,7 +1,7 @@
 import type { AttachedImage } from "#shared/db";
 import { MAX_IMAGES } from "#shared/image";
 import { setAttaching } from "../../storage/edit-locks";
-import { letters } from "../../memos/card/memo-name";
+import { letters } from "../../letters";
 import {
   ImageTooLargeError,
   resizeImage,

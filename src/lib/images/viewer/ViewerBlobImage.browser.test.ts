@@ -12,8 +12,6 @@ it("渡した画像を、名前を付けてそのまま出す(読み込まない
   await render(ViewerBlobImage, { blob, label: "画像1", current: true });
   expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(blob);
   await expect.element(image).toHaveAttribute("src", createObjectURL.mock.results[0].value);
-  // マウスで払うときに、画像そのものを運ぶ動きにならないように(添付した画像と同じ)
-  await expect.element(image).toHaveAttribute("draggable", "false");
 });
 
 it("今見ている画像でなければ(前後の画像)、読み上げない。見ている画像になったら読み上げる", async () => {

@@ -18,6 +18,9 @@ const HOVER_DELAY_MS = 500;
 // 画面の端から空ける幅(px)
 const EDGE_PX = 8;
 
+// 小さい吹き出しの枠・背景・角の丸み・影。「リンクを開く」(OpenLinkBubble.svelte)と、長すぎるカテゴリの名前の知らせ(CategoryNameInput.svelte)も、同じ見た目にする
+export const BUBBLE_FRAME = "rounded-box border border-line bg-base-200 shadow-sm";
+
 // 吹き出しを作る(まだページには置かない)
 function createTip(name: string | null): HTMLElement {
   const tip = document.createElement("span");
@@ -27,9 +30,8 @@ function createTip(name: string | null): HTMLElement {
   tip.className =
     "inset-auto m-0 cursor-default overflow-visible border-0 bg-transparent px-0 py-1";
   const label = tip.appendChild(document.createElement("span"));
-  // 枠・背景・角の丸み・影は、リンクの吹き出し(OpenLinkBubble.svelte)とそろえる。文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
-  label.className =
-    "block w-max rounded-box border border-line bg-base-200 px-2 py-0.5 text-sm font-normal text-base-content shadow-sm";
+  // 文字の色・太さは、ボタン(大きく見る画面は白)から受け継がない
+  label.className = `${BUBBLE_FRAME} block w-max px-2 py-0.5 text-sm font-normal text-base-content`;
   label.style.maxWidth = `calc(100vw - ${2 * EDGE_PX}px)`;
   label.textContent = name;
   // 吹き出しを押しても、ボタンを押したことにしない(ボタンの中に置いているため)
