@@ -9,7 +9,7 @@ What holds here beyond the [audit-docs](../skills/audit-docs/SKILL.md) skill, by
 
 ## How to go through it
 
-The first part also has W2 to W4, and the second W5.
+The first part also has W1 to W4, and the second W5.
 
 Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that the project's files and names that TypeScript examples import exist, that `audit` lists every specialist, and that the items a skill names are in its criteria.
 
@@ -21,7 +21,9 @@ Tests already check on every change that relative links and their headings resol
 
 ### Under each heading
 
+- **What is missing**: for W33, search the comments for words such as "変えると", "変えたら", "消える" and "合わせて変える".
 - **Documents against each other**: the rules of AGENTS.md to search for are the hard rules.
+- **Where text goes**: for W51, begin with the lines that went stale: they fail it most often.
 - **The audit skills**: for W85, the files are `'.agents/skills/criteria/*<viewpoint>.md' .agents/project/criteria/<viewpoint>.md`, and the move to `.agents/skills/criteria/` is a commit that doesn't count. The folders are `src sw shared worker public scripts .github`.
 
 ## For a person

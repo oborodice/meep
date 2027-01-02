@@ -14,7 +14,7 @@ You look for places where someone who does what a document says ends up somewher
 Read these next, and follow them:
 
 - [common.md](../audit/common.md): how to go through the criteria, what a finding needs, and the report
-- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md), [stack/docs.md](../criteria/stack/docs.md) and the project's own criteria
+- the items, which `node <skills>/review-pr/scripts/what-to-read.ts --viewpoint docs` prints from [criteria/docs.md](../criteria/docs.md) and the project's own criteria
 - [Where rules go](../working-rules/where-rules-go.md): what W56 and W86 hold the criteria and `docs/` against
 
 ## Who reads
@@ -54,11 +54,11 @@ Take one document at a time, from its first line to its last, and settle every s
 
 The whole list is more than an agent's context holds. Go through it in these parts, and write the lines and findings of each to your report before you start the next, so that nothing hangs on what you remember. At the end, put the lines in the order of the criteria:
 
-1. the documents for people outside: W1, W7, and W21, W22
+1. the documents for people outside: W7, W55, and W21, W22
 2. the documents for those who change the code: W6, W8 to W11, and W23
 3. names and links: W12 to W15
-4. what the skills say, step by step, and the examples in all documents: W24, W25, W71 to W74, W81 to W89
-5. what compares documents or looks at all of them: W26, W27, W102, W31 to W33, W41 to W45, W51 to W56, W61 to W65, W94, W95, W99 and W100
+4. what the skills say, step by step, and the examples in all documents: W24, W25, W71, W73, W74, and W84 to W88
+5. what compares documents or looks at all of them: W26, W27, W102, W31 to W33, W41 to W45, W51 to W54, W56, W61, W63, W64, W94, W95, W99 and W100
 6. what is asked of a change: W90 to W92. When the scope is the whole codebase, W13, W14, W41 and W42 ask W90 of the text that stands, W31 to W33 ask W91, and W92 is asked by all the viewpoints together: say so in the line.
 
 In every part:

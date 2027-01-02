@@ -2,7 +2,7 @@
 
 First read `.agents/project/audit-docs/left-out.md` in the root of the project, if it exists: it says what was left out there beyond this page.
 
-What isn't asked of the text that stands, or isn't in the criteria ([general](../criteria/docs.md) and [stack](../criteria/stack/docs.md)), and why.
+What isn't asked of the text that stands, or isn't in the [criteria](../criteria/docs.md), and why.
 
 [Where rules go](../working-rules/where-rules-go.md#leaving-a-rule-out-of-an-audit) says which reasons count for the project's own rules. When a reader would miss, misread or look in vain for something without it, what another reference asks is in the criteria.
 
@@ -103,7 +103,7 @@ Read on 2027-01-02.
 - **Lines of 80 characters, explicit targets for headings, links from the root, reference links, a table of contents**: they help whoever edits the source, or a site without an outline of its own.
 - **Code blocks within lists**: W93 rules them out in ordered lists, where one that isn't indented right ends the list and starts the numbers anew.
 - **The same heading twice in one document**: fine where the heading above tells them apart.
-- **Tables only for data with two dimensions**: which form is better is mostly taste. That tables are alike is W34.
+- **Tables only for data with two dimensions**: which form is better is mostly taste.
 
 ### Lists
 
