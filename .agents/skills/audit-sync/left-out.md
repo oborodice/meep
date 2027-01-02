@@ -19,6 +19,7 @@ What the [table](../../project/criteria/sync.md) leaves out, and why. An operati
 - **The request lost, an error answer and offline** are one column: the change stays in the outbox in all three. N4 goes through the answers that are treated differently.
 - **Sent twice** and **the answer lost** are one column: the device can't tell them apart, and sends again.
 - **Closed halfway while receiving** and **an answer lost while receiving**: the received number is stored with the changes, so both ask again from the same place (N8, H3, R6).
+- **Power loss, or a crash of the whole system**: as "closed halfway", since a transaction is written whole or not at all. But a browser reports a write as done up to some seconds before it is on the disk, so the last seconds may be gone. Chrome [advises most sites](https://developer.chrome.com/blog/indexeddb-durability-mode-now-defaults-to-relaxed) to do nothing about it.
 - **Undo and restore of a memo**: the same change to the same field. (Undoing the removal of an image writes and sends nothing: the image was only hidden until then.)
 - **Emptying a card of its text and "delete for good"**: the same deletion. (A card emptied by removing its images goes to the trash with them.)
 - **The Service Worker** has no column: it sends, and takes up kept text, with the same code as a tab, so it is one more tab in T1–T6, H5, R4, V1 and S1 (with no page to tell the person, the kept text stays).
