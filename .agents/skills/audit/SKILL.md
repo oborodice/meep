@@ -33,6 +33,7 @@ Read [common.md](common.md) first: the rules the specialists and the checking ag
 
 ## 1. Prepare
 
+- Where the project isn't on GitHub, run as with `dry-run`, and compare only with the code comments and `docs/` in step 5. Without any remote `origin`, no worktree can be made: everyone works in the checkout itself, one after the other.
 - Read the records of past audits: `node <skills>/audit/scripts/records.ts read <viewpoint>…`. After the records it prints the commit each viewpoint was last audited at, which is where `changed` starts from; without one, audit the whole codebase. When it says that it can't read a record, look yourself whether that one names a viewpoint of yours.
 - Without `changed` or `dry-run`, look at what changed since each viewpoint's last audit of everything, whose commit the script prints too: `git fetch -q origin`, then `git diff --stat <commit> origin/main`. When it is only a few files that a viewpoint covers, ask once, for all such viewpoints, whether `changed` is enough, and wait for the answer: an audit of the same code finds mostly the same again, at the same cost.
 - Make a worktree for each viewpoint, so that the specialists' servers and files don't mix: `node <skills>/audit/scripts/worktrees.ts add <viewpoint>…`. It takes the latest `origin/main`; when that doesn't hold the skill as you read it, new or changed, add `--at <commit>` with a commit that does. It prints the full hash of the commit, which is the one you audit, and what it was taken from, then the paths.
@@ -82,7 +83,7 @@ When an answer overlooks a rule in `docs/` or an item of the criteria that bears
 
 A new problem that a checking agent reports is a finding too: have it checked by someone who didn't find it.
 
-Go on with the real ones. Where the severity differs, the checking agent's counts. A finding whose proposal holds for only some of its cases stays one finding: its issue gives the proposal and names the cases that it leaves open. One that nobody could settle goes in the record as unproven. When you have to report before every answer is there, say which findings nobody has checked, open no issue for them, and list them in the record as unproven.
+Go on with the real ones. Where the severity differs, the checking agent's counts. A finding whose proposal holds for only some of its cases stays one finding: its issue gives the proposal and names the cases that it leaves open. One that nobody could settle goes in the record as unproven, and so does what the reports list under "Unproven". When you have to report before every answer is there, say which findings nobody has checked, open no issue for them, and list them in the record as unproven.
 
 ## 4. Set the private ones aside
 
@@ -129,7 +130,7 @@ Write each as [Commits, pull requests and issues](../working-rules/records.md) a
 
 ## 7. Write the record
 
-Write it to a file in this form, and post it on the issue that holds the project's audit records, where the next audit reads it, with `node <skills>/audit/scripts/records.ts post <file>`. The script reads and posts on the issue that its `--help` names: where the project's is another, use `gh api` for both instead.
+Write it to a file in this form, with the date as in `2026-12-24`, and run `node <skills>/audit/scripts/records.ts post <file>`. The script opens an issue for it, with the first line as the title, and closes it at once. The next audit finds it by that title, so leave the title as it is. When the script says that the issue is still open, close that one, and don't post the record again.
 
 When `main` doesn't hold the audited commit, such as the head of an unmerged branch or a merge that only this clone has, `Commit` is the commit of `main` that it was made from (`git merge-base origin/main <commit>`), and a line below it names the branch and its commit, or each branch that was merged.
 

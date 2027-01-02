@@ -24,6 +24,7 @@ Write a script in the worktree's root, named after the worktree's folder, such a
 - To read what is announced to screen readers, take `newWatchedDevice` from [`accessibility.ts`](../audit-accessibility/scripts/accessibility.ts) and `announced` from [`announcements.ts`](../audit-accessibility/scripts/announcements.ts), as [`audit-accessibility`](../audit-accessibility/SKILL.md#trying-things-out) shows.
 - `openTab` prints the page's warnings, errors and exceptions. Name the tabs when there are several. Where you make requests fail, `openQuietTab(device, url)` prints only the page's exceptions.
 - Find things by role and name, as a person does.
+- Playwright dismisses the browser's own `alert`, `confirm` and `prompt` at once, as if the person had canceled. To answer the next one, set `tab.once("dialog", (dialog) => dialog.accept("<text>"))` before the action.
 
 These, in `files.ts`, take a list of paths or of drawn images:
 
@@ -103,5 +104,5 @@ On Cloudflare Workers, `countUsage(env)` of [`scripts/usage.ts`](scripts/usage.t
 
 For `curl`, or to look around, start the server by hand, with a free port of your own.
 
-- Have a taken port stop your server instead of moving it to another one, as Vite's `--strictPort` does.
+- Have a taken port stop your server instead of moving it to another one, as Vite's `--strictPort` does. When the app's port can't be chosen, only one agent at a time can run it: see first that nothing answers there.
 - Started with `node <the tool's file>`, it stops when you kill its process; killing `npx` or `npm run` leaves the server behind it running. Check at the end that the port no longer answers.

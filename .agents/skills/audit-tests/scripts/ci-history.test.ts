@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./ci-history.ts";
 
@@ -160,6 +161,17 @@ it("main の最後の回のコミットと、流れたテストの数を出す",
     "Test Files 2 passed (2)",
     "Tests 13 passed (13)",
   ]);
+});
+
+it("既定のブランチが main でなければ、そこの最後の回を見る", () => {
+  const trunk = { ...run(9, "success", 1, "trunk"), head_sha: "sha9" };
+  const shell = fakeShell([], {
+    ...TRUNK,
+    [`${API}/workflows/ci.yml/runs`]: JSON.stringify({ workflow_runs: [trunk] }),
+    ...ON_MAIN,
+  });
+  expect(main([], shell, settings)).toBe(0);
+  expect(printed()).toContain("The last run on trunk that passed, at sha9");
 });
 
 it("main の最後の回から、遅いファイルとテストを、遅いものから出す", () => {

@@ -102,7 +102,7 @@ These look up what is the same in every audit, and change nothing. What they pri
 
 ### Under each heading
 
-What has to hold stands in the criteria. What to go through for it:
+What has to hold stands in the criteria. What to go through for it, with the endings of the project's own code in the commands that name `*.ts` and `*.svelte`:
 
 - **Size**: what `measure.ts` prints.
   - For C2, C82, C83 and C3, write down the concerns of each of the largest files, each with its functions and state, and the responsibilities of each class and store.

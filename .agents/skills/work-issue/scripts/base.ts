@@ -1,9 +1,8 @@
-// PR の入る先(base)のブランチを調べる。main か、マージを待つ別の PR のブランチ
+// PR の入る先(base)のブランチを調べる。既定のブランチか、マージを待つ別の PR のブランチ
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { readList } from "../../working-rules/scripts/github-list.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
 import { findFork } from "./fork.ts";
-
-export const MAIN = "main";
 
 interface PullRequest {
   number: number;
@@ -59,12 +58,13 @@ export function baseBranch(shell: Shell): string {
     "--format=%(upstream:lstrip=3)",
     `refs/heads/${branch}`,
   ]);
-  if (["", MAIN, branch].includes(start)) return MAIN;
+  const trunk = defaultBranch(shell);
+  if (["", trunk, branch].includes(start)) return trunk;
   const earlier = pullRequestOf(shell, start, FROM_HERE, "all");
   if (earlier?.state === "open") return start;
-  if (earlier?.merged_at) return MAIN;
+  if (earlier?.merged_at) return trunk;
   throw new Error(
     `this branch started from ${start}, which has no open or merged pull request; ` +
-      "to open the pull request against main, run: git branch --set-upstream-to origin/main",
+      `to open the pull request against ${trunk}, run: git branch --set-upstream-to origin/${trunk}`,
   );
 }

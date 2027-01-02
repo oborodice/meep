@@ -1,6 +1,6 @@
 # Operations: with the tools in round brackets
 
-The platform is Cloudflare: the server is a Worker, the database D1, and the file storage an R2 bucket. The tools that a deploy needs are Node.js, which runs the scripts, npm and `cf`; mise installs Node.js.
+Where the platform is Cloudflare, the server is a Worker, the database D1, and the file storage an R2 bucket. A deploy there needs Node.js, which runs the scripts, npm and `cf`; mise installs Node.js.
 
 ## Part 1: the first deploy
 

@@ -18,7 +18,7 @@ What is said here of `docs/` holds for the project's documents wherever they are
 
 A pull request needs a smoke test when it mainly changes one of these:
 
-- a skill, its scripts or its file in `.agents/project/`, this one included; the [criteria](../criteria/SKILL.md) only when more changes than a new or reworded item
+- a skill, its scripts or its file in `.agents/project/`, this one included; the [criteria](../criteria/SKILL.md) only when more changes than single items: a heading, which items a reader gets, or how they are read
 - AGENTS.md
 - a rule or step in `docs/` that agents follow whatever the issue is about, such as how to run the checks
 
@@ -41,7 +41,7 @@ Run `throwaway-copy.ts` ([how](../audit-bugs/SKILL.md#scripts-in-a-throwaway-cop
 
 Tell whoever works there to put `<your folder>/bin` first in PATH, in every shell, to run `unset GH_REPO` where that is set, and to send nothing with `gh` that names a repository or needs none. Put it there yourself too, then open the made-up issue in the copy with `gh api 'repos/{owner}/{repo}/issues' -f title='<title>' -F body=@<file> -f 'labels[]=<label>' --jq .html_url`.
 
-- The `gh` there is [`stand-in-for-gh.ts`](scripts/stand-in-for-gh.ts). It keeps issues, pull requests and comments in `<your folder>/github.json`, says that CI passed on whatever was pushed, and sends nothing. It knows what `work-issue` needs from an issue to a follow-up, except GitHub's search. Anything else fails and names the command. It needs `jq`, and one call at a time: of two that write at once, one may be lost.
+- The `gh` there is [`stand-in-for-gh.ts`](scripts/stand-in-for-gh.ts). It keeps issues, pull requests and comments in `<your folder>/github.json`, says that CI passed on whatever was pushed, and sends nothing. It knows what `work-issue` needs from an issue to a follow-up, except GitHub's search, and what the record of an audit needs. Anything else fails and names the command. It needs `jq`, and one call at a time: of two that write at once, one may be lost.
 - What only your trial needs, such as a merge, red CI or a milestone, add to that script in the copy. Commit it on the copy's `main` and push that before the run.
 - When someone forgets the PATH, the real `gh` finds no repository on GitHub in the copy and fails, and git there pushes to folders only. What would still get through is a `gh` command that doesn't take the repository from the folder: one that names it, as those for [private findings](../working-rules/private-findings.md) do, one that needs none, such as `gh gist`, or any while `GH_REPO` is set.
 
@@ -56,4 +56,6 @@ Tell whoever works there to put `<your folder>/bin` first in PATH, in every shel
 
 ## 4. Post the result
 
-Post it as a comment on the pull request, once that is open, and name there each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
+Post it as a comment on the pull request, once that is open. Name there the commit that was tried, and each change that the run didn't use. Each remark of the agent ends in one of three places: fixed in the pull request, in an issue, or answered in that comment with the reason why it needs neither. What is [private or in doubt](../working-rules/private-findings.md) goes in none of them: the comment gives only the number of such findings.
+
+What changes after the result is tried again only when it changes a step that an agent follows or what a script does. Otherwise a line in that comment says what changed and why it needs no trial.

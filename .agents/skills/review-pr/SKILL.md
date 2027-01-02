@@ -15,7 +15,7 @@ Until [step 3](#3-compare-with-the-decisions), leave unread why the change is as
 
 The git folder (`.git`) can hold those reasons too: search with `git grep`, or leave that folder out.
 
-This skill only says how a review goes. What is right stands in the project's own rules, which are its AGENTS.md and the documents that it names for each kind of change, and in the [criteria](../criteria/SKILL.md), which whoever writes a change and the audits share.
+This skill only says how a review goes. What is right stands in the project's own rules, which are its AGENTS.md and the documents that it names for each kind of change, and in the [criteria](../criteria/SKILL.md), which hold by themselves where the project has written no rules, and which whoever writes a change and the audits share.
 
 Read [common.md](../audit/common.md) first: its bounds, what a finding needs, what isn't reported and the severity levels hold here too, and so does the line for [private findings](../working-rules/private-findings.md). Only its bound on past issues and pull requests gives way to step 3.
 
@@ -69,7 +69,7 @@ When you run the app, build it before you break any code, or break the code in a
 Now read why the change is as it is:
 
 - Run the script of step 1 again with `--decisions` added, from the checkout of step 1 and not from your own worktree, whose git folder is another.
-- Read the issue that the change closes and the pull request's comments and reviews: `node <skills>/work-issue/scripts/read-record.ts <issue> <pr>` prints them all (with no pull request yet, as for new work, `… read-record.ts <issue>`; with no issue, the pull request's number twice, `… read-record.ts <pr> <pr>`).
+- Read the issue that the change closes and the pull request's comments and reviews: `node <skills>/work-issue/scripts/read-record.ts <issue> <pr>` prints them all (with no pull request yet, as for new work, `… read-record.ts <issue>`; with no issue, the pull request's number twice, `… read-record.ts <pr> <pr>`; with neither, there is none to read).
 
 With `--base`, `--decisions` prints the author's file `review-decisions.md` from the git folder, and `gh pr list --head <branch>` finds the pull request, if there is one. Its description may be older than the change: the file counts. That this names what earlier reviews found does no harm from here on. When `--decisions` finds none written down, take the commit messages instead and say so.
 

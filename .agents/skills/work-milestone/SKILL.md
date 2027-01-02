@@ -128,7 +128,7 @@ Say, so that it can be understood without opening anything:
 - what it is about, in plain words and not only by its number, with a link
 - what is different afterwards: before and after, or an example, and pictures for a visual change
 - whether it is worth its code
-- what was checked, and what is left
+- what was checked, and what is left, also what the smoke test names as unused
 - what can start once it is merged
 
 End with one question. For a merge, it names the pull request by its number and the commit that you looked at. For a choice, it gives the options and the one you recommend. Look in the comments of the issue first: what the maintainer decided there isn't asked again.

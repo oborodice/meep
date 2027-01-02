@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { baseBranch } from "./base.ts";
+import { TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const BRANCH = "git branch --show-current";
@@ -34,6 +35,22 @@ describe("baseBranch", () => {
 
   it("PR がまだなければ、作り始めのブランチの PR が開いている間は、そのブランチ", () => {
     expect(base({ [UPSTREAM]: "first", [START]: OPEN })).toBe("first");
+  });
+
+  it("既定のブランチが main でなくても、そこから作り始めたブランチは、そのブランチへ", () => {
+    expect(
+      base({
+        ...TRUNK,
+        [UPSTREAM]: "trunk",
+      }),
+    ).toBe("trunk");
+  });
+
+  it("作り始めのブランチがもうマージされていれば、名前によらず、既定のブランチ", () => {
+    expect(base({ ...TRUNK, [UPSTREAM]: "first", [START]: MERGED })).toBe("trunk");
+    expect(() => base({ ...TRUNK, [UPSTREAM]: "first", [START]: "" })).toThrow(
+      "git branch --set-upstream-to origin/trunk",
+    );
   });
 
   it("PR がまだなく、作り始めのブランチがもうマージされていれば、main", () => {

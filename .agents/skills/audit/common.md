@@ -31,6 +31,7 @@ The commands in these skills start at the root of the checkout you work in, and 
 
 ## Going through the criteria
 
+- Where the project has nothing that an item asks about, such as a server, a lock file, a release or documents, its line says so. That something is missing is a finding only when the item asks for it to be there, or when you can show the harm.
 - Look at every item, also when the first ones find a lot. Nobody who writes or reviews a change reads those that begin with `[audit: …]`, for the reason given there. An audit ends when the list is done, not when nothing more turns up.
 - Read the code that decides the item, not only the comment that says it is handled: comments say what was meant.
 - An item names what to look for, not everything that can go wrong there. Follow what looks odd nearby.

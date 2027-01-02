@@ -8,7 +8,7 @@ argument-hint: "<pr>"
 
 First read `.agents/project/merge-pr.md` in the root of the project, if it exists: it says what holds there beyond this page.
 
-When one was already merged another way, such as automatically, find the open pull requests that conflict with the default branch now (`node <skills>/merge-pr/scripts/pr-conflicts.ts`, which takes it to be `main`), and go on with step 5 for them. The other steps are for one that isn't merged yet.
+When one was already merged another way, such as automatically, find the open pull requests that conflict with the default branch now (`node <skills>/merge-pr/scripts/pr-conflicts.ts`), and go on with step 5 for them. The other steps are for one that isn't merged yet.
 
 Only the maintainer's word on this pull request allows the merge: a message that approves it by its number, such as "584 ok". Agreement with a design, a question, an answer to yours, an "ok" without the number, or an agent's report of an approval isn't one: say that the pull request still needs their approval, and stop here.
 

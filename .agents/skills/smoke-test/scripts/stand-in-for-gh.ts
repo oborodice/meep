@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 写し(throwaway-copy.ts)の中で、gh の代わりに答える。写しの隣の bin/gh が、写しにあるこのファイルへのリンクになっている。
 // 通信はしない: issue・PR・コメントは隣の github.json に、GitHub の答えの形で置き、コミットは隣の origin.git から読む。
-// work-issue が issue から PR と、その続きまで進むのに要る分だけに答え、ほかは、ありそうな答えを返さずに失敗する
+// work-issue が issue から PR と、その続きまで進むのと、監査の記録を残すのに要る分だけに答え、ほかは、ありそうな答えを返さずに失敗する
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,7 +16,7 @@ only some requests of gh api, refuses the rest, as where GraphQL is refused, and
 
 // 実在しないホスト。答えの中のアドレスを誰かが使っても、本物には届かない
 const ADDRESS = "https://github.invalid/made-up/repository";
-// 履歴の文にある本物の番号(#402 等)と、取り違えない大きさ
+// 履歴の文にある本物の番号と、取り違えない大きさ
 const FIRST_NUMBER = 9001;
 const USER = { login: "maintainer", type: "User" };
 const REPOSITORY = { id: 1 };
@@ -26,7 +26,7 @@ interface Issue {
   title: string;
   body: string;
   labels: { name: string }[];
-  // 閉じることもマージも知らないので、github.json を手で変えなければ open
+  // マージは知らない
   state: string;
 }
 interface Pull extends Issue {
@@ -116,6 +116,11 @@ function answer(
     const [title, body] = [single("title") ?? edited.title, single("body") ?? edited.body];
     return Object.assign(edited, { title, body });
   };
+  const close = (closed: Issue): Issue => {
+    const wanted = single("state") ?? closed.state;
+    if (![closed.state, "closed"].includes(wanted)) throw unknown(`state=${wanted} there`);
+    return Object.assign(closed, { state: wanted });
+  };
   // GitHub と同じく、ラベルは issue の口でだけ受け取る(PR に付けるときも)
   const label = (labeled: Issue) => Object.assign(labeled, { labels: labels() ?? labeled.labels });
 
@@ -127,7 +132,7 @@ function answer(
     case "GET issues/<id>":
       return issue();
     case "PATCH issues/<id>":
-      return label(edit(issue()));
+      return label(edit(close(issue())));
     case "GET issues/comments":
       return comments;
     case "PATCH issues/comments/<id>":

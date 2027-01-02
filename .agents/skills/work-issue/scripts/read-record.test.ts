@@ -94,7 +94,7 @@ describe("readRecord", () => {
       expect.stringMatching(/^=== Open /),
       "#12 (Part of #7, by MEMBER) Fix it",
       "#10 (Part of #7, by NONE) Fix it",
-      expect.stringMatching(/^=== Merged .*look on main/),
+      expect.stringMatching(/^=== Merged .*look on the default branch/),
       "#11 (Part of #7, by MEMBER) Fix it",
       "#9 (Closes #7, by MEMBER) Fix it",
     ]);
@@ -125,7 +125,7 @@ describe("readRecord", () => {
     const listed = listedFor({ ...MERGED, number: 8, body });
     expect(listed).toEqual([
       NONE_OPEN,
-      expect.stringMatching(/^=== Merged .*look on main/),
+      expect.stringMatching(/^=== Merged .*look on the default branch/),
       "#8 (Part of #7, by MEMBER) Fix it",
     ]);
   });

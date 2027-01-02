@@ -19,8 +19,8 @@ A lost request, and two devices, tabs or versions at work together, belong to `a
 
 ## The scripts
 
-- **Rehearsing** (parts 1, 2 and 7): `node .agents/project/audit-operations/scripts/rehearse.ts <folder> start <release>` clones the repository into an empty folder of yours, where the tag `next` stands for the last commit.
-  - Then `deploy` or `update <release>` in place of `start <release>` runs the real scripts of the release that is checked out there, and prints what Cloudflare would have got (without `package_dependencies`, the long list of packages), the commands that ran and what is left. `--fail`, `--fail-after`, `--skip` and `--answer-no` choose what goes wrong, as its `--help` says.
+- **Rehearsing** (parts 1, 2 and 7) needs the release tags: first run `git fetch --tags`, in a shallow clone `git fetch --unshallow --tags`. Then `node .agents/project/audit-operations/scripts/rehearse.ts <folder> start <release>` clones the repository into an empty folder of yours, where the tag `next` stands for the last commit.
+  - After that, `deploy` or `update <release>` in place of `start <release>` runs the real scripts of the release that is checked out there, and prints what Cloudflare would have got (without `package_dependencies`, the long list of packages), the commands that ran and what is left. `--fail`, `--fail-after`, `--skip` and `--answer-no` choose what goes wrong, as its `--help` says.
   - A deploy or an update that fails is a result, printed as `exit code`: the script itself then still exits with 0, and with 1 only when the rehearsal didn't come about.
   - The script keeps what is deployed and the tables between runs, so you can go on from a failed one. `<folder>/account.json` holds the names of the Workers, databases and buckets, the deployed commit, the number of deployments and what last changed the Worker, and `<folder>/account/` the tables. Delete both for an empty account; for one that isn't empty, write the file before the deploy, such as `{"databases": ["meep"]}`.
   - For a Worker or a database that is gone, take its name out of `account.json`. For the Worker, also set `deployed` to `null`; for the database, also delete its folder in `<folder>/account/`.
@@ -36,7 +36,7 @@ A lost request, and two devices, tabs or versions at work together, belong to `a
   - It prints how each run ended, and keeps the whole output in `<folder>/runs/`: read there what the owner is told.
   - It takes about four minutes for a deploy and up to half an hour for an update, so run it where no time limit ends it, such as in the background.
   - It leaves `--skip` to you, since only you can say what really does that.
-- **Releases** (parts 2 and 7): `node .agents/project/audit-operations/scripts/releases.ts` prints how each release is published, and what changed for an owner since the one before. Compare `migrations/`, `scripts/deploy.ts` and `scripts/update.ts` yourself. Without `gh`, or a sign-in for it, the script says so and prints the rest.
+- **Releases** (parts 2 and 7): `node .agents/project/audit-operations/scripts/releases.ts` prints how each release is published, and what changed for an owner since the one before. Compare `migrations/`, `scripts/deploy.ts` and `scripts/update.ts` yourself. Without `gh`, or a sign-in for it, the script says so and prints the rest. In a clone that is still shallow, releases older than its history read `on main: NO`.
 - **Licenses** (part 8): `node .agents/project/audit-operations/scripts/bundled-licenses.ts` builds the last commit and compares the packages in the output with `licenses.txt`.
 
 ### Under each heading

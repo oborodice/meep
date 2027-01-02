@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
+import { TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./github-settings.ts";
 
@@ -93,6 +94,17 @@ describe("設定", () => {
       'security_and_analysis: {"secret_scanning":{"status":"enabled"}}',
       "open Dependabot alerts: 0",
     ]);
+  });
+
+  it("既定のブランチが main でなければ、その守りを読む", () => {
+    const path = "branches/trunk/protection";
+    const shell = fakeShell([], {
+      ...TRUNK,
+      [`${REPO}/${path}`]: JSON.stringify({ enforce_admins: false }),
+      ...answers(),
+    });
+    expect(main([], shell)).toBe(0);
+    expect(printed).toContain(`${path}: {"enforce_admins":false}`);
   });
 
   it.each([

@@ -264,7 +264,8 @@ describe("知らないことには、答えずに失敗し、コマンドを言�
     ["知らない方法", ["api", "-X", "PUT", `${REPO}/pulls/9002/merge`]],
     ["本物の名前で書いたリポジトリ", ["api", "repos/oborodice/meep/issues"]],
     ["知らない条件", ["api", `${REPO}/issues?milestone=1`]],
-    ["送れない値", ["api", `${REPO}/issues/9001`, "-X", "PATCH", "-f", "state=closed"]],
+    ["送れない値", ["api", `${REPO}/issues/9001`, "-X", "PATCH", "-f", "milestone=1"]],
+    ["送れない state", ["api", `${REPO}/issues/9001`, "-X", "PATCH", "-f", "state=close"]],
     ["知らない state", ["api", `${REPO}/issues?state=close`]],
     ["PR に直に付けるラベル", ["api", `${REPO}/pulls/9002`, "-X", "PATCH", "-f", "labels[]=a"]],
     ["= のない値", ["api", `${REPO}/issues/9001/comments`, "-f", "body"]],
@@ -336,10 +337,11 @@ describe("知らないことには、答えずに失敗し、コマンドを言�
   });
 });
 
-it("閉じた issue は、state=all でだけ見せる", () => {
+it("issue を閉じられ、閉じたものは、state=all でだけ見せる", () => {
   const before = state();
-  const changed = JSON.parse(before);
-  changed.issues[0].state = "closed";
+  const close = ["-X", "PATCH", "-f", "state=closed", "--jq", ".state"];
+  expect(succeed("gh", "api", `${REPO}/issues/9001`, ...close)).toBe("closed\n");
+  const changed = JSON.parse(state());
   writeFileSync(join(folder, "try/github.json"), JSON.stringify(changed));
   const numbers = (query: string) =>
     succeed("gh", "api", `${REPO}/issues${query}`, "--jq", ".[].number").split("\n");

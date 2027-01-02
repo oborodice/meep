@@ -79,7 +79,9 @@ export function commonJsNote(files: readonly CodeFile[]): string[] {
   const assigned = /\bmodule\.exports\b[.\w]*\s*=(?!=)|\bexports\.\w+\s*=(?!=)/;
   const found = files.filter(({ path, source }) => /\.c?jsx?$/.test(path) && assigned.test(source));
   const names = found.map(({ path }) => path).join(", ");
-  return names === "" ? [] : [`(left out: the exports in CommonJS of ${names})`];
+  return names === ""
+    ? []
+    : [`(left out: the exports in CommonJS, and their parameters, of ${names})`];
 }
 
 // offset の文字がある行の番号(1から数える)

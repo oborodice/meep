@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { ASKING, TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./throwaway-copy.ts";
 
@@ -19,15 +20,17 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-it("今のコミットを main に持つ origin と、外に出ないその写しと、gh の代わりを作り、写しの場所を出す", () => {
-  const shell = fakeShell([], TOP);
+it("今のコミットを既定のブランチに持つ origin と、外に出ないその写しと、gh の代わりを作り、写しの場所を出す", () => {
+  const shell = fakeShell([], { ...TOP, ...TRUNK });
   expect(main(["/tmp/try"], shell, () => true)).toBe(0);
   expect(shell.ran).toEqual([
     "git rev-parse --show-toplevel",
+    ...ASKING,
     COMMON,
     CLONE,
-    `git --git-dir /tmp/try/origin.git fetch -q --update-shallow ${HERE} +HEAD:refs/heads/main`,
-    "git clone -q -b main /tmp/try/origin.git /tmp/try/repo",
+    `git --git-dir /tmp/try/origin.git fetch -q --update-shallow ${HERE} +HEAD:refs/heads/trunk`,
+    "git --git-dir /tmp/try/origin.git symbolic-ref HEAD refs/heads/trunk",
+    "git clone -q /tmp/try/origin.git /tmp/try/repo",
     `ln -s ${HERE}/node_modules /tmp/try/repo/node_modules`,
     "git -C /tmp/try/repo config protocol.allow never",
     "git -C /tmp/try/repo config protocol.file.allow always",

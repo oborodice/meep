@@ -2,7 +2,7 @@
 
 Each item names what is right. `<skills>` stands for the folder that holds the skills.
 
-The items under "What a device keeps and sends", "The Worker", "What the app shows", "The build and the scripts" and "Everywhere" name code, most by what it does. Each asks this of that code: for every break that a person would notice, a test, the type check or the lint fails. The rest of an item names the promises that matter most. T99 asks for more: a test for each branch itself.
+The items under "What a device keeps and sends", "The Worker", "What the app shows", "The build and the scripts" and "Everywhere" name code, most by what it does. Each asks this of that code: for every break that a person would notice, a test, the type check, the lint or something else that CI runs fails. The rest of an item names the promises that matter most. T99 asks for more: a test for each branch itself.
 
 ## What runs
 

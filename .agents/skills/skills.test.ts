@@ -113,17 +113,20 @@ it("基準は、スキルのすぐ下と stack/、.agents/project/criteria/ の�
   expect(wrong).toEqual([]);
 });
 
+// Meep と、その持ち主と、そこに書くもの(メモ)と、ここに残る監査の名前
+const MEEP = /meep|oborodice|\bmemos?\b|audit-sync/i;
+
 // Meep の名前や、ここに残るものへのリンクがあると、スキルを入れたほかのプロジェクトで、意味が通らないか、リンクが切れる
 function boundToMeep(page: URL): string[] {
-  // 監査のうち、Meep の同期を見るものと、Meep の画面の一覧は、ここに残る
-  const stays = /meep|audit-sync|states\.md/i;
+  // states.md は、Meep の画面の一覧
+  const isBound = (line: string) => MEEP.test(line) || line.includes("states.md");
   const text = readFileSync(page, "utf8");
   const outside = [...text.matchAll(/\]\((?!#|\w+:)([^)]+)\)/g)]
     .map(([, target]) => target)
     .filter(
       (target) => !new URL(target, page).href.startsWith(new URL(".agents/skills/", root).href),
     );
-  return [...outside, ...text.split("\n").filter((line) => stays.test(line))];
+  return [...outside, ...text.split("\n").filter(isBound)];
 }
 
 it("スキルにある基準は、Meep の名前も、ここに残るものへのリンクも持たない", () => {
@@ -134,27 +137,10 @@ it("スキルにある基準は、Meep の名前も、ここに残るものへ�
   expect(wrong).toEqual([]);
 });
 
-// 文から Meep のものを外し終えたスキル
-describe.each([
-  "audit",
-  "audit-accessibility",
-  "audit-architecture",
-  "audit-bugs",
-  "audit-docs",
-  "audit-performance",
-  "audit-operations",
-  "audit-performance",
-  "audit-refactoring",
-  "audit-security",
-  "audit-tests",
-  "audit-usability",
-  "merge-pr",
-  "review-pr",
-  "smoke-test",
-  "work-issue",
-  "work-milestone",
-  "working-rules",
-])("ほかのプロジェクトにも入れるスキル %s", (skill) => {
+// ほかのプロジェクトにも入れるスキル。足したスキルも、ここだけのものと決めるまで、入る。基準(criteria)は上で見た
+const moving = skills.filter((skill) => !["audit-sync", "criteria"].includes(skill));
+
+describe.each(moving)("ほかのプロジェクトにも入れるスキル %s", (skill) => {
   const folder = new URL(`.agents/skills/${skill}/`, root);
   const pages = markdownIn(folder);
 
@@ -228,8 +214,9 @@ describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
     const listed = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" });
     // ここの一番上のフォルダ(src 等)。どのプロジェクトにもありうる、. で始まるものは除く
     const folders = new Set([...listed.matchAll(/^(\w+)\//gm)].map(([, name]) => name));
+    // 例の issue の番号(#12)は、2桁まで
     const bound = new RegExp(
-      `meep|audit-sync|(?<![\\w/>-])(?:${[...folders].join("|")})/[\\w-]`,
+      `${MEEP.source}|#\\d{3,}\\b|(?<![\\w/>-])(?:${[...folders].join("|")})/[\\w-]`,
       "i",
     );
     expect([...folders]).toEqual(expect.arrayContaining(["docs", "scripts"]));

@@ -21,7 +21,7 @@ Read these next, and follow them:
 
 A finding names the mistake that would ship, and shows it in one of these ways:
 
-- **A break that gets through**: you broke the code as [Breaking the code](#breaking-the-code) describes, and every test, the type check and the lint passed. Say what the person using the app then sees or loses.
+- **A break that gets through**: you broke the code as [Breaking the code](#breaking-the-code) describes, and all that step 4 there runs passed. Say what the person using the app then sees or loses.
 - **A test that can't fail**: you broke what its name promises, and it still passed. When another test caught the break, the finding is only what the useless test costs.
 - **A fake that differs**: both sides, quoted or run, and the mistake that passes because of the difference.
 - **An unsteady test**: it failed and passed on the same code, in CI or with you. Say how often, out of how many runs.
@@ -63,15 +63,15 @@ One line each under "Outside the viewpoint":
 This is how the items under "What a break must not get past" are settled. All breaks can't be tried, so choose them the same way in every audit:
 
 1. List the ways to break the files of an item: `node <skills>/audit-tests/scripts/breaks.ts <file>…`. Where it can't read the code, choose them by reading: the same kinds, which its `--help` names.
-2. Choose up to eight for each item. Take them in this order, those in files that changed most recently (`git log --format=%as -1 -- <file>`) first:
+2. Choose up to eight for each item. Take them in this order, those in files that changed most recently (`git log --format=%as -1 -- <file>`; in a shallow clone, first `git fetch --unshallow`) first:
    1. what stands in front of a write, a deletion or a request: the condition that allows it, and the order of what is awaited
    2. a `catch`, an early return, and what puts things right after a failure
    3. a line whose comment gives a reason or a case: someone had that problem once
    4. a limit, moved by one
    5. what a person sees, hears or presses: a condition in the markup, an attribute, a notice
 3. Try them, each with its file's own tests. `node <skills>/audit-tests/scripts/breaks.ts <file>:3,7-9 <file>:2 > <your folder>/breaks.json` writes those you chose as a list, for a command of the project's that makes each break, runs its tests and puts the code back. Without such a command, do that by hand for each.
-4. Collect all that no test caught, make them together by hand, and run all tests, the type check and the lint once. When all three pass, nothing catches any of them. Leave two breaks in one function for separate runs, since one can hide the other. The check of a finding may do the same instead of repeating each break.
-5. When something fails, find out which breaks it caught, put those back and run it again. Those don't ship. When the failure doesn't tell, try them one at a time: `breaks.ts` again with `--tests` and the folders whose code runs with this file, with a comma between them.
+4. Collect all that no test caught, make them together by hand, and run once all that CI runs, or without CI what the project has: all tests, the type check, the lint and the build. When all pass, nothing catches any of them. Leave two breaks in one function for separate runs, since one can hide the other. The check of a finding may do the same instead of repeating each break.
+5. When something fails, find out which breaks it caught, put those back and run it again. Those don't ship. A lint that fails only because the break left an import unused has caught nothing: take the import out too. When the failure doesn't tell, try them one at a time: `breaks.ts` again with `--tests` and the folders whose code runs with this file, with a comma between them.
 6. Say for each break what the person using the app would notice. What the browser or the platform does anyway is a guard too: look at its specification before you call the loss of ours a finding. When reading doesn't settle it, run the app with the break, as [running-the-app.md](../audit/running-the-app.md) describes. Then [take the break back](../audit/common.md#taking-a-change-back).
 
 - The list knows conditions, limits, single statements, awaits and attributes. Write other breaks into the JSON file yourself, in the form of the others: a field left out of an object, two lines swapped, another constant, a line of CSS, HTML or YAML.

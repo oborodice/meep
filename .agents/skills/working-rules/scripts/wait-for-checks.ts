@@ -1,5 +1,6 @@
 // CI の結果(コミットの checks)を待ち、通ったかと、落ちた job のログの終わりを返す。待たずに、今の結果だけを読むこともできる
 import { existsSync, readdirSync } from "node:fs";
+import { defaultBranch } from "./default-branch.ts";
 import { printFailure } from "./failure.ts";
 import { readList, withTimeLimit } from "./github-list.ts";
 import { inProject } from "./project.ts";
@@ -10,7 +11,7 @@ import type { Shell } from "./shell.ts";
 const SHOWN_LINES = 60;
 // checks を見直す間
 export const CHECKS_PAUSE_MS = 10_000;
-// main に入る PR で必須の checks の名前の、書いてある所。GitHub の設定で増やしたら、そこにも足す(そこにないものは待たずに、
+// 既定のブランチに入る PR で必須の checks の名前の、書いてある所。GitHub の設定で増やしたら、そこにも足す(そこにないものは待たずに、
 // 通ったとする)。空の並びなら、何も待たない
 const REQUIRED = `requiredChecks in ${SETTINGS_FILE}`;
 const WORKFLOWS = ".github/workflows";
@@ -19,7 +20,7 @@ export const CHECKS_START_TRIES = 30;
 // 必須のものの名前がわからないときは、どれも終わった後に、続けてこれだけ見直しても増えなければ、出そろったとする。後から出るもの(ほかの job を待つ job、
 // 始まるのが遅い CI)がある。どれだけ待てば足りるかは決まらないので、そのようなプロジェクトは、名前を書く
 export const SETTLED_TRIES = 3;
-// checks は、main に入るときに GitHub が必須の checks を見るのと同じところ(check runs)から読む
+// checks は、既定のブランチに入るときに GitHub が必須の checks を見るのと同じところ(check runs)から読む
 const CHECK_RUNS = ".check_runs[] | {id, name, status, conclusion, url: .html_url}";
 // check の終わり方
 type Conclusion =
@@ -79,11 +80,11 @@ const hasStarted = (ci: Ci, checks: Check[]) =>
   checks.length > 0 && namesIn(ci).every((name) => checks.some((check) => check.name === name));
 
 // 待つ checks のうち、通らずに終わったもの。まだ終わっていなければ undefined。
-// 待つのは必須の checks だけ。GitHub の設定で必須の checks があるのは main に入る PR だけなので、ほかの base では全部を待つ
+// 待つのは必須の checks だけ。GitHub の設定で必須の checks があるのは既定のブランチに入る PR だけなので、ほかの base では全部を待つ
 // (必須のものがわからないときも)。
 // CI より先に出て終わる checks(担当者を付けるもの)だけで終わったとしないよう、CI のものが出そろってから決める
-function failedChecks(ci: Ci, checks: Check[], base: string): Check[] | undefined {
-  const awaitsAll = base !== "main" || !Array.isArray(ci);
+function failedChecks(shell: Shell, ci: Ci, checks: Check[], base: string): Check[] | undefined {
+  const awaitsAll = !Array.isArray(ci) || base !== defaultBranch(shell);
   const awaited = checks.filter(({ name }) => awaitsAll || ci.includes(name));
   if (!hasStarted(ci, checks) || awaited.some(({ status }) => status !== "completed"))
     return undefined;
@@ -99,14 +100,14 @@ export function readFinishedChecks(
 ): { all: Check[]; failed: Check[] } | undefined {
   if (ci.length === 0) return undefined;
   const all = readChecks(shell, commit);
-  const failed = failedChecks(ci, all, base);
+  const failed = failedChecks(shell, ci, all, base);
   return failed && { all, failed };
 }
 
 // 待つ間に1度読めなくても(通信や GitHub の不調)、待つのをやめない
-function readChecksIfPossible(shell: Shell, commit: string): Check[] | undefined {
+function readIfPossible<T>(read: () => T): T | undefined {
   try {
-    return readChecks(shell, commit);
+    return read();
   } catch (error) {
     printFailure(error);
     return undefined;
@@ -147,15 +148,18 @@ export async function waitForChecks(
   let before = -1;
   let same = 0;
   while (true) {
-    const seen = readChecksIfPossible(limited, commit);
-    const checks = seen ?? [];
-    const failed = failedChecks(ci, checks, base);
+    const seen = readIfPossible(() => {
+      const checks = readChecks(limited, commit);
+      // 既定のブランチの名前も、origin に聞く
+      return { checks, failed: failedChecks(limited, ci, checks, base) };
+    });
+    const { checks, failed } = seen ?? { checks: [], failed: undefined };
     // 動いている間の回は数えない: 後から出る job は、前の job が終わってから出る
-    const isQuiet = seen?.length === 0 || failed !== undefined;
+    const isQuiet = seen?.checks.length === 0 || failed !== undefined;
     same = isQuiet && checks.length === before ? same + 1 : 0;
     before = isQuiet ? checks.length : -1;
     const isSettled = Array.isArray(ci) || same >= SETTLED_TRIES;
-    if (seen?.length === 0 && ci === "none" && isSettled) {
+    if (seen?.checks.length === 0 && ci === "none" && isSettled) {
       return { passed: true, isUnchecked: true, report: [NO_CI] };
     }
     if (failed && isSettled) {

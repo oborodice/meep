@@ -125,6 +125,12 @@ describe("main", () => {
       if (refusal !== undefined) throw new Error(`Command failed: gh api\n${refusal}`);
       return read(command, ...rest);
     };
+    // 既定のブランチの名前を聞く git
+    const { attempt } = shell;
+    shell.attempt = (...call) => {
+      limits.push(call[3]);
+      return attempt(...call);
+    };
     let paused = 0;
     const code = await main(
       args,
@@ -565,8 +571,8 @@ describe("main", () => {
       pulls: listed(pull(5)),
       checks: { [CHECKS]: PASSED },
     };
-    // 初めては、一番新しい変更の時刻とマイルストーンも先に読む。コメントの題は、どちらも読みに行く
-    expect((await run(github)).limits).toEqual(Array(8).fill(GITHUB_TIME_LIMIT_MS));
+    // 初めては、一番新しい変更の時刻とマイルストーンも先に読む。既定のブランチ(2通り)は、checks を見るときだけ聞く。コメントの題は、どちらも読みに行く
+    expect((await run(github)).limits).toEqual(Array(10).fill(GITHUB_TIME_LIMIT_MS));
     const next = { ...github, comments: listed(comment(81, 3)) };
     expect((await run(next)).limits).toEqual(Array(5).fill(GITHUB_TIME_LIMIT_MS));
   });
