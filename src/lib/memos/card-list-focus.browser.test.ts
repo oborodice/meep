@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectCollected } from "../../test/chromium";
 import { quietPeriod } from "../../test/wait";
 import { fakeTouchPointer } from "../../test/touch";
 import {
@@ -95,6 +96,16 @@ it("隣が、もう画面にないとき(ほかの画面に移った等)は、�
   document.body.innerHTML = '<h1 tabindex="-1">ゴミ箱</h1><main></main>';
   focusNeighbor();
   expect(document.activeElement).toBe(document.querySelector("h1"));
+});
+
+it("離れた一覧を、メモリに残さない", async () => {
+  // 一覧を持つものを、テストの側に残さない
+  const list = (() => {
+    rememberNeighbor(page(["a", "b"]).cards[0]);
+    return new WeakRef(document.querySelector("main")!);
+  })();
+  document.body.replaceChildren();
+  await expectCollected(list);
 });
 
 describe("「元に戻す」が、押さずに消えたとき", () => {

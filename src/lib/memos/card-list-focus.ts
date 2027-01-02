@@ -21,8 +21,10 @@ import { mayFocusTextField } from "../focus/text-field";
 // 本文を選ぶ所は、スマホで入力欄を選んでいなかったなら、本文の代わりに、そのカードの行を選ぶ(キーボードが出るため。text-field.ts)。
 // カード・書く欄が残るときは、行ではなく、その中の「画像を添付」を選ぶ(bodyOrPicker)
 
-// 消したカードの隣の入力欄。画面の中身(main)の入力欄(書く欄とカードの本文)のうち、次、なければ前のもの
-let neighbor: HTMLElement | undefined;
+// 消したカードの隣の入力欄。画面の中身(main)の入力欄(書く欄とカードの本文)のうち、次、なければ前のもの。
+// WeakRef にするのは、ほかの画面へ移った後に、離れた一覧を丸ごとメモリに残さないように(入力欄を持つと、それを囲む一覧も残る)。
+// 画面にある間は、ページが入力欄を持つため、消えない
+let neighbor: WeakRef<HTMLElement> | undefined;
 
 // カード(ID を渡すと、そのメモのカード)と、それを包む行(カードと確かめの画面を包む、一覧の項目)
 const cardSelector = (id?: string) =>
@@ -68,11 +70,12 @@ export function neighborFinder(
 
 // 消すカードの本文の入力欄を受け取り、隣を覚える
 export function rememberNeighbor(textarea: HTMLElement): void {
-  neighbor = neighborFinder(textarea)();
+  const found = neighborFinder(textarea)();
+  neighbor = found && new WeakRef(found);
 }
 
 const neighborPlaces = (toText: boolean) => [
-  bodyOrRow(neighbor, toText),
+  bodyOrRow(neighbor?.deref(), toText),
   emptyMessage(),
   // 隣がもう画面にないときのカードは、選んだ覚えのないもののため、本文は選ばない(次に押したキーで、書き換えないように)
   bodyOrRow(firstCardBody(), false),

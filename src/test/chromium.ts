@@ -1,6 +1,6 @@
 // ブラウザのテストで、Chromium の操作の窓口(CDP)を使う。変えた表示・押したままのボタンは、テストの終わりに戻す。
 // マウスの位置は、どのテストの終わりにも画面の外へ出す(browser-setup.ts)
-import { onTestFinished } from "vitest";
+import { expect, onTestFinished } from "vitest";
 import { cdp } from "vitest/browser";
 import { inWindow } from "./point";
 
@@ -70,4 +70,15 @@ export async function holdMouseDown(element: Element): Promise<void> {
   onTestFinished(async () => {
     await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...mouse });
   });
+}
+
+// 使い終えたもの(ref の中身)が、メモリに残らないことを確かめる(離れた画面等)。
+// 繰り返すのは、一度の片付けで消えるとは限らないため
+export async function expectCollected(ref: WeakRef<object>): Promise<void> {
+  await expect
+    .poll(async () => {
+      await chromium().send("HeapProfiler.collectGarbage", {});
+      return ref.deref() === undefined;
+    })
+    .toBe(true);
 }
