@@ -1,5 +1,5 @@
 import { deleteDB, openDB, type IDBPDatabase } from "idb";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   DB_NAME,
   DELETE_WAIT_MS,
@@ -277,10 +277,14 @@ describe("ブラウザが接続を閉じたとき", () => {
       });
       return request;
     });
-    return () => {
+    const finish = () => {
+      if (!held) return;
       held = false;
       request.dispatchEvent(new IDBVersionChangeEvent("success"));
     };
+    // 途中で失敗しても、開いたままの接続を残さない(残すと、次のテストがデータベースを消すのを待ち続け、失敗が出ないため)
+    onTestFinished(finish);
+    return finish;
   }
 
   it("次に使うときに開き直し、残っているデータに続けて保存できる", async () => {
