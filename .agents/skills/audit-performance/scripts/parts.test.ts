@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
 import { commandOf } from "../../working-rules/scripts/project.ts";
-import { SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/read-settings.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main, partOf, sizesOf } from "./parts.ts";
 

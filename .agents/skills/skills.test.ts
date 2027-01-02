@@ -12,6 +12,7 @@ import { LABELS } from "./working-rules/scripts/labels.ts";
 import { readSettings, SETTING_NAMES } from "./working-rules/scripts/settings.ts";
 import { PREPARE, worktreePath } from "./working-rules/scripts/worktree.ts";
 import { worktreesIn } from "../../scripts/worktree.ts";
+import { AGENTS, filesIn, readIn, skillsIn } from "../test/sides.ts";
 import type { App } from "./audit-performance/scripts/app-file.ts";
 import type { Tour } from "./audit-usability/scripts/tour.ts";
 import * as measured from "../project/audit-performance/app.ts";
@@ -19,15 +20,17 @@ import type { Data } from "../project/audit-performance/scripts/large-data.ts";
 import * as tour from "../project/audit-usability/tour.ts";
 
 const root = new URL("../../", import.meta.url);
-const skills = readdirSync(new URL(".agents/skills/", root), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map(({ name }) => name);
+const stacks = skillsIn("stacks");
+const skills = [...skillsIn("skills"), ...stacks];
+// .agents/ からの、スキルのフォルダ
+const placeOf = (skill: string) => `${stacks.includes(skill) ? "stacks" : "skills"}/${skill}`;
 
-const read = (skill: string) =>
-  readFileSync(new URL(`.agents/skills/${skill}/SKILL.md`, root), "utf8");
+const read = (skill: string) => readIn(`${placeOf(skill)}/SKILL.md`);
 
 it("どのスキルのフォルダも拾う", () => {
-  expect(skills).toEqual(expect.arrayContaining(["audit", "work-issue"]));
+  expect(skills).toEqual(
+    expect.arrayContaining(["audit", "work-issue", "stack-svelte-cloudflare"]),
+  );
 });
 
 describe.each(skills)("スキル %s", (skill) => {
@@ -37,19 +40,22 @@ describe.each(skills)("スキル %s", (skill) => {
   });
 
   it("Claude Code が読む .claude/skills/ からも、同じスキルが見つかる", () => {
-    const real = (dir: string) => realpathSync(new URL(`${dir}/skills/${skill}`, root));
-    expect(real(".claude")).toBe(real(".agents"));
+    const real = (path: string) => realpathSync(new URL(path, root));
+    expect(real(`.claude/skills/${skill}`)).toBe(real(`.agents/${placeOf(skill)}`));
   });
 });
 
 // 文が道のりを決めつけると、スキルをほかの所に入れたプロジェクトで動かない
 it("スキルの文と、スクリプトの言葉のコマンドは、スキルのスクリプトを <skills> から書く", () => {
-  const files = readdirSync(new URL(".agents/skills/", root), { recursive: true, encoding: "utf8" })
+  const files = ["skills", "stacks"]
+    .flatMap(filesIn)
     .filter((path) => path.endsWith(".md") || (path.endsWith(".ts") && !path.endsWith(".test.ts")))
-    .map((path) => [path, readFileSync(new URL(`.agents/skills/${path}`, root), "utf8")] as const);
+    .map((path) => [path, readIn(path)] as const);
   const fixed = files.filter(([, text]) => /\bnode \S*\.(?:claude|agents)\/skills\//.test(text));
   const right = files.filter(([, text]) => text.includes("node <skills>/")).map(([path]) => path);
-  expect(right).toEqual(expect.arrayContaining(["merge-pr/SKILL.md", "merge-pr/scripts/merge.ts"]));
+  expect(right).toEqual(
+    expect.arrayContaining(["skills/merge-pr/SKILL.md", "skills/merge-pr/scripts/merge.ts"]),
+  );
   expect(fixed.map(([path]) => path)).toEqual([]);
 });
 
@@ -166,9 +172,7 @@ function boundToMeep(page: URL): string[] {
   const text = readFileSync(page, "utf8");
   const outside = [...text.matchAll(/\]\((?!#|\w+:)([^)]+)\)/g)]
     .map(([, target]) => target)
-    .filter(
-      (target) => !new URL(target, page).href.startsWith(new URL(".agents/skills/", root).href),
-    );
+    .filter((target) => !/\/\.agents\/(?:skills|stacks)\//.test(new URL(target, page).pathname));
   return [...outside, ...text.split("\n").filter(isBound)];
 }
 
@@ -184,7 +188,7 @@ it("スキルにある基準は、Meep の名前も、ここに残るものへ�
 const moving = skills.filter((skill) => !["audit-sync", "criteria"].includes(skill));
 
 describe.each(moving)("ほかのプロジェクトにも入れるスキル %s", (skill) => {
-  const folder = new URL(`.agents/skills/${skill}/`, root);
+  const folder = new URL(`.agents/${placeOf(skill)}/`, root);
   const pages = markdownIn(folder);
 
   it("Meep の名前も、ここに残るものへのリンクも、ここのファイルや issue の名前も持たない", () => {
@@ -215,21 +219,14 @@ describe.each(moving)("ほかのプロジェクトにも入れるスキル %s", 
   });
 });
 
-const skillsFolder = fileURLToPath(new URL(".agents/skills/", root));
 // スクリプトも、プロジェクトのスクリプトと、import でも道のりでも互いに指さないスキル。ここに残る audit-sync のほかの、どれも
 const FREED_SCRIPTS = skills.filter(
-  (skill) => skill !== "audit-sync" && existsSync(join(skillsFolder, skill, "scripts")),
+  (skill) => skill !== "audit-sync" && existsSync(join(AGENTS, placeOf(skill), "scripts")),
 );
-// 道のりは、どれもスキルのフォルダから
-const readInSkills = (path: string) => readSource(join(skillsFolder, path));
 
 describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
-  const files = readdirSync(join(skillsFolder, skill, "scripts"), {
-    recursive: true,
-    encoding: "utf8",
-  })
-    .filter((path) => path.endsWith(".ts"))
-    .map((path) => `${skill}/scripts/${path.split(sep).join("/")}`);
+  // 道のりは、どれも .agents/ から
+  const files = filesIn(`${placeOf(skill)}/scripts`).filter((path) => path.endsWith(".ts"));
   const isForTests = (path: string) => /\.test\.ts$|\/test\//.test(path);
 
   // import でたどれるファイル(監査のスキルにあるものも)と、そこにある、スキルの外への import
@@ -239,8 +236,8 @@ describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
   const isAllowed = (name: string, types: boolean) =>
     name !== "" && (types || /^node:|^vitest$/.test(name));
   for (const path of reached) {
-    for (const { file, package: name = "", types } of readImports([path], readInSkills)) {
-      if (file !== undefined && !file.startsWith("../")) reached.add(file);
+    for (const { file, package: name = "", types } of readImports([path], readIn)) {
+      if (file !== undefined && /^(?:skills|stacks)\//.test(file)) reached.add(file);
       else if (!isAllowed(name, types)) outside.push(`${path}: ${file ?? name}`);
     }
   }
@@ -266,7 +263,7 @@ describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
     const wrong = [...reached]
       .filter((file) => !isForTests(file))
       .flatMap((file) =>
-        readInSkills(file)
+        readIn(file)
           .split("\n")
           .filter((line) => bound.test(line))
           .map((line) => `${file}: ${line}`),
@@ -276,9 +273,9 @@ describe.each(FREED_SCRIPTS)("スキル %s のスクリプト", (skill) => {
 
   // ないと、package.json に "type": "commonjs" のあるプロジェクト(npm init が書く)の中で、動かない
   it("package.json が、どのプロジェクトの中でも、モジュールとして読ませる", () => {
-    const folders = new Set([...reached].map((file) => file.split("/", 2).join("/")));
+    const folders = new Set([...reached].map((file) => file.split("/", 3).join("/")));
     for (const each of folders) {
-      const text = readInSkills(`${each}/package.json`);
+      const text = readIn(`${each}/package.json`);
       expect(JSON.parse(text)).toEqual({ type: "module" });
     }
   });
@@ -288,8 +285,8 @@ it("プロジェクトのコードと設定は、ほかのプロジェクトに�
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
     .split("\0")
     .filter((path) => /\.(?:[jt]s|svelte|json|ya?ml|toml)$/.test(path))
-    .filter((path) => !path.startsWith(".agents/skills/") && existsSync(new URL(path, root)));
-  const pointing = new RegExp(`skills>?/(?:${FREED_SCRIPTS.join("|")})/`);
+    .filter((path) => !/^\.agents\/(?!project\/)/.test(path) && existsSync(new URL(path, root)));
+  const pointing = new RegExp(`(?:skills>?|stacks)/(?:${FREED_SCRIPTS.join("|")})/`);
   expect(files).toEqual(expect.arrayContaining(["scripts/deploy.ts", ".github/workflows/ci.yml"]));
   expect(files.filter((path) => pointing.test(readFileSync(new URL(path, root), "utf8")))).toEqual(
     [],
@@ -304,19 +301,19 @@ it("ここに残るスクリプトは、ほかのスキルのものを、import 
       .filter((path) => path.endsWith(".ts"))
       .map((path) => join(folder, path));
   });
-  const own = join(skillsFolder, "audit-sync/");
+  const own = join(AGENTS, "skills/audit-sync/");
   const pointing = staying.flatMap((file) => {
     const code = readFileSync(file, "utf8");
     // import も、文の中の相対の道のりも。文では、そのファイルのフォルダから
     const relatives = (code.match(/\.\.?\/[\w./-]+\.ts\b/g) ?? [])
       .map((target) => join(dirname(file), target))
-      .filter((path) => path.startsWith(skillsFolder))
-      .map((path) => `skills/${relative(skillsFolder, path)}`);
-    const named = code.match(/skills>?\/[\w-]+\/[\w./-]*/g) ?? [];
+      .map((path) => relative(AGENTS, path).split(sep).join("/"))
+      .filter((path) => /^(?:skills|stacks)\//.test(path));
+    const named = code.match(/\b(?:skills>?|stacks)\/[\w-]+\/[\w./-]*/g) ?? [];
     // audit-sync のスクリプトどうしは、指してよい
     const isOwn = (found: string) => file.startsWith(own) && /^skills>?\/audit-sync\//.test(found);
     const wrong = [...relatives, ...named].filter((found) => !isOwn(found));
-    return wrong.map((found) => `${relative(skillsFolder, file)}: ${found}`);
+    return wrong.map((found) => `${relative(AGENTS, file)}: ${found}`);
   });
   expect(staying.map((file) => basename(file))).toEqual(
     expect.arrayContaining(["app.ts", "random-operations.ts"]),

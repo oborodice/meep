@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
-import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
+import { OWN_SETTINGS, readSettings } from "../../audit/scripts/stack-settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { withWorktree } from "../../working-rules/scripts/temporary-worktree.ts";
 
@@ -18,7 +18,7 @@ const USAGE = `usage: node <skills>/audit-security/scripts/build-contents.ts <fo
 Builds the last commit with npm run build, in a temporary worktree whose secret files hold made-up values,
 and copies the output to <folder>/output, replacing it.
 Lists every file, and marks source maps, tests and files that hold one of those values.
-The output is the folder that buildOutput in ${SETTINGS_FILE} names, or else ${DEFAULT_OUTPUT}/. The names
+The output is the folder that buildOutput in ${OWN_SETTINGS} names, or else ${DEFAULT_OUTPUT}/. The names
 of the secrets come from ${EXAMPLES.join(" or ")}.`;
 
 interface Secret {

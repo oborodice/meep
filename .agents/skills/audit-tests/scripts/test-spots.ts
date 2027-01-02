@@ -2,7 +2,7 @@
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { failureText, printFailure } from "../../working-rules/scripts/failure.ts";
 import { commandOf } from "../../working-rules/scripts/project.ts";
-import { readSettings, type Settings } from "../../working-rules/scripts/settings.ts";
+import { readSettings, type Settings } from "../../audit/scripts/stack-settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { readCode, type CodeFile } from "../../audit/scripts/code/code-files.ts";
 import { isTest, readSource } from "../../working-rules/scripts/files.ts";
@@ -24,7 +24,7 @@ const LINT_RULES = [
   "require-to-throw-message",
 ];
 
-// 見なくてよいもの: .agents/skills/ と同じファイルを指すリンクの下と、Vitest の expect が2つ目に取る説明
+// 見なくてよいもの: .agents/ のスキルと同じファイルを指すリンクの下と、Vitest の expect が2つ目に取る説明
 const EXPECTED = /^\.claude\/|Expect takes at most 1 argument/;
 
 // 確かめを止める書き方(@ts-expect-error 等)は、コメントでも出す

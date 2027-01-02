@@ -185,7 +185,7 @@ describe("ほかのパッケージや道具を使うスクリプトは、それ�
   };
   const SETTINGS = ".agents/project/settings.json";
   const BUILD = {
-    [SETTINGS]: '{ "oldestBrowsers": "a.md", "servedFiles": "out" }',
+    [SETTINGS]: '{ "servedFiles": "out", "stack-svelte-cloudflare": { "oldestBrowsers": "a.md" } }',
     "a.md": "- Safari 18 or later\n- Chrome 128 or later\n- Firefox 125 or later",
     "out/a.css": "a {}",
     "a.ts": "a;",

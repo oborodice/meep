@@ -5,7 +5,8 @@ import { extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
-import { readSettings, SETTINGS_FILE } from "../../working-rules/scripts/settings.ts";
+import { SETTINGS_FILE } from "../../working-rules/scripts/read-settings.ts";
+import { readSettings } from "../../working-rules/scripts/settings.ts";
 
 const USAGE = `usage: node <skills>/audit-security/scripts/response-headers.ts <url> [<answers.ts>]
 Asks the built app that runs at <url>, such as http://localhost:4600, for its page, for a path that it doesn't

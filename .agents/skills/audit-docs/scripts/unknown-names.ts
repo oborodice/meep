@@ -40,10 +40,12 @@ const topOf = (path: string) => path.split("/")[0];
 
 // 名前が、リポジトリのファイルかフォルダを指すか。文書からの道のりでも、終わりの部分だけでもよい
 function isPath(files: string[], from: string, name: string): boolean {
-  const path = name.replace(/^\.claude\/skills(?=\/|$)/, ".agents/skills");
-  const near = posix.join(posix.dirname(from), path).replace(/\/$/, "");
+  const candidates = [".agents/skills", ".agents/stacks"].flatMap((folder) => {
+    const path = name.replace(/^\.claude\/skills(?=\/|$)/, folder);
+    return [path, posix.join(posix.dirname(from), path).replace(/\/$/, "")];
+  });
   return files.some((file) =>
-    [path, near].some((candidate) => `/${file}/`.includes(`/${candidate}/`)),
+    candidates.some((candidate) => `/${file}/`.includes(`/${candidate}/`)),
   );
 }
 
@@ -62,7 +64,7 @@ type UnknownNames = (from: string, mention: Mention) => string[];
 
 // 文書の外は、ここで1度だけ読む
 function unknownNameFinder(shell: Shell, readFile: (path: string) => string): UnknownNames {
-  // .claude/skills/ は .agents/skills/ へのリンク
+  // .claude/skills/ の下は、.agents/skills/ か .agents/stacks/ のスキルへのリンク
   const files = shell
     .read("git", ["ls-files"])
     .split("\n")

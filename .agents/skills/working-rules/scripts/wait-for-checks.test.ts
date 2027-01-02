@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { GITHUB_TIME_LIMIT_MS } from "./github-list.ts";
-import { SETTINGS_FILE } from "./settings.ts";
+import { SETTINGS_FILE } from "./read-settings.ts";
 import { isAsking, TRUNK } from "./test/default-branch.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 import {

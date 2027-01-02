@@ -4,7 +4,8 @@ import { defaultBranch } from "./default-branch.ts";
 import { printFailure } from "./failure.ts";
 import { readList, withTimeLimit } from "./github-list.ts";
 import { inProject } from "./project.ts";
-import { readSettings, SETTINGS_FILE } from "./settings.ts";
+import { SETTINGS_FILE } from "./read-settings.ts";
+import { readSettings } from "./settings.ts";
 import type { Shell } from "./shell.ts";
 
 // 落ちた job のログは、終わりのこの行数だけを出す(落ちた理由は終わりに出る)

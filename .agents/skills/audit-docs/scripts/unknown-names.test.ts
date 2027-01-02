@@ -5,6 +5,7 @@ import { main } from "./unknown-names.ts";
 
 const FILES: Record<string, string> = {
   ".agents/skills/work/run.ts": "",
+  ".agents/stacks/stack/a.ts": "",
   LICENSE: "",
   "docs/A.md": "",
   "docs/B.md": "`onlyInDocuments`",
@@ -47,7 +48,10 @@ it.each([
   ["ファイルの道のりと、その終わりの部分", "`src/lib/save.ts`, `lib/save.ts` and `save.ts`"],
   ["文書からの道のり", "`../src/lib/save.ts`"],
   ["フォルダ", "`src/lib/` and `../src/`"],
-  [".claude/skills/ を通した道のり", "`.claude/skills/work/run.ts` and `.claude/skills/`"],
+  [
+    ".claude/skills/ を通した道のり",
+    "`.claude/skills/work/run.ts`, `.claude/skills/stack/a.ts` and `.claude/skills/`",
+  ],
   ["リポジトリのフォルダで始まらない道のりの、語がどれもコードにあるもの", "`/lib/save`"],
   ["リポジトリにはないが、コードにそのまま書いてあるファイル", "`local.ts`"],
   ["画面の言葉", "「保存しました」"],
