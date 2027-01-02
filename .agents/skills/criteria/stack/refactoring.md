@@ -7,7 +7,6 @@
 ## Conditions and failures
 
 - **C19** (TypeScript): Code that goes through the cases of a union type stops the type check when a case is added.
-- **C24** (JavaScript): A function waits in one way: no mix of `await` and `.then` without a reason.
 
 ## Repetition
 
@@ -40,7 +39,7 @@
 - **C63** (Svelte): Each `$effect` keeps something outside Svelte in step: the page's title, the focus, a timer, storage. One that only sets state is a `$derived`, or belongs in the handler that causes the change. When it must be an effect, a comment says why.
 - **C64** (Svelte): An effect does one thing: two that need different values are two effects.
 - **C65** (Svelte): Listeners on the window or the document are attributes of `<svelte:window>` and `<svelte:document>`, and work on an element is an attachment, where the component has markup for it.
-- **C66** (Svelte): The markup only shows: a condition of several parts, or one that stands twice, is a `$derived` with a name, and a handler of more than one statement is a function in the script.
+- **C66** (Svelte): The markup only shows: a condition that C20 gives a name, or one that stands twice, is a `$derived` with a name, and a handler with a condition (`if`, `&&`, `? :`) or of more than two statements is a function in the script.
 - **C67** (Svelte): Code that decides from its inputs alone sits outside the component, where a test reaches it without the page, unless C80 puts a file so small back into the component.
 - **C68** (Svelte): A component reaches its own elements through `bind:this` or an attachment. Each `querySelector` in a component finds what those can't, and says so by a `data-` attribute or a role, not by a class.
 - **C69** (Tailwind, Svelte): Class names stand whole in the code, since Tailwind finds them by reading: conditions choose between whole names in an array or object, and a value from the code goes through `style:`.

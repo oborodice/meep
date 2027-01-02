@@ -1,6 +1,6 @@
 ---
 name: audit-refactoring
-description: Audit the code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code) and for special cases that aren't worth their code, against the criteria on refactoring, the project's own rules for code and Svelte's best practices, and report findings that show what the code costs. Only a person starts it, or the audit skill.
+description: Audit the code for what is hard to read or change within one file or component (size, state, conditions, repetition, names, comments, types, dead code) and for special cases that aren't worth their code, against the criteria on refactoring, which build on the code smells of Fowler and Beck and on Svelte's best practices, and the project's own rules for code, and report findings that show what the code costs. Only a person starts it, or the audit skill.
 argument-hint: "[changed since <commit>]"
 disable-model-invocation: true
 ---
@@ -23,7 +23,7 @@ The code of the app and of the scripts, without the tests, and the configuration
 
 These belong to others, and get one line under "Outside the viewpoint":
 
-- what lies between files, such as which file code belongs in (except what one file holds of another's concern, C2 and C85 to C88, but not a single function that mostly works on another file's data, A65 there, and whether a small file goes into its user or two files are one, C80 and C81), what depends on what, the same code in two files, and a file or export that nothing imports: `audit-architecture`. Code that does by hand what an existing helper does is yours (C28).
+- what lies between files, such as which file code belongs in (except what one file holds of another's concern, C2 and C85 to C88, but not a single function that mostly works on another file's data, A65 there, and whether a small file goes into its user or two files are one, C80 and C81), what depends on what, the same code in two files (except a condition that database queries share, C26), and a file or export that nothing imports: `audit-architecture`. Code that does by hand what an existing helper does is yours (C28).
 - configuration that isn't in TypeScript, such as the lint's: `audit-architecture`
 - code that does something wrong today: `audit-bugs` or, when it takes a failed request, another tab or another device, the project's own viewpoint for these, if it has one
 - tests, and code that no test covers: `audit-tests`
@@ -114,9 +114,9 @@ What has to hold stands in the criteria. What to go through for it, with the end
 - **Adding to existing code** (C85 to C89 and C93): of the code that stands, this shows only where something was added. Take the files that grew most in the last changes (`git log --stat --oneline -20`), and see whether what came last has a concern of its own. Which folder a new file belongs in (C89) is settled by A14 and A67 to A69 and A73 to A75 of `audit-architecture`.
 - **State**: for C10, write down the combinations of each group of flags and "current" values in a file, and look for one that means nothing. For C11, follow each way that the thing ends.
 - **Conditions and failures**: for C19, add a case to each union that has a `switch` or a chain of `if`, and run the type check: where it stays silent, see what the new case does.
-- **Repetition**: each pair that `repeats.ts` prints. For C28, look in the folders that several others share for the helpers, and at `package.json` for the packages. For C29, search the comments for what asks a person to keep two values in step, and see whether one could be taken from the other.
+- **Repetition**: each pair that `repeats.ts` prints. For C26, also compare the conditions of the database queries, across files too. For C28, look in the folders that several others share for the helpers, and at `package.json` for the packages. For C29, search the comments for what asks a person to keep two values in step, and see whether one could be taken from the other.
 - **Names**: read the body of every exported function and of every function longer than a few lines, and compare it with the name (C31). Go through the numbers and strings that `spots.ts` prints (C36, C37, C96). For the limits, times and sizes that have a name (C96), which it leaves out, `git grep -nE 'const ([A-Z0-9_]+_(MS|SECONDS|DAYS|BYTES|PX|SIZES?)[ :]|[A-Z][A-Z0-9_]+(: [^=]+)? = [^"]*[0-9])' -- '*.ts' '*.svelte' ':!*.test.ts' ':!*/test/*'` prints most.
-- **Comments**: read each comment against the code below it. `spots.ts` prints the notes of unfinished work (C46).
+- **Comments**: read each comment against the code below it. `spots.ts` prints the notes of unfinished work (C46). For a failure that nobody is told of (C42), look at each `catch` that neither reports it nor passes it on.
 - **Components**: `git grep` finds most of what C90 to C92 ask for.
 - **Types**: for C47, take out each asserted type that `spots.ts` prints and run the type check. For a `!` on an element taken by its number or key, that check always fails in what ships: read whether the code around it settles that the element is there. For C48, remove each line that turns a check off, which it prints too, and run the type check and the lint. For C54, add a field to a Zod schema, to a Drizzle table and to a type that the device's database stores, and see what stops.
 - **Offered, and dead**: settle each member, parameter and prop that `unused.ts` prints. For C57, find the caller that needs the branch. For C58, `git show <tag>:<file>` shows a file as a release has it, and `git tag` lists the releases. For C60, list what has one use.
@@ -124,7 +124,10 @@ What has to hold stands in the criteria. What to go through for it, with the end
 
 ## The references
 
-- The project's document with its rules for code. [left-out.md](left-out.md) says what was left out, and why.
-- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one makes a component harder to change.
-- [Fowler's catalog](https://refactoring.com/catalog/), only for the names of fixes. That a refactoring exists for some code is no reason to do it.
-- The rules for code in any project, and the numbers, are the criteria's own.
+- **The project's own rules**: its document with the rules for code.
+- **Code in any language**: the [smells of Fowler and Beck](https://www.informit.com/articles/article.aspx?p=2952392) (_Refactoring_, 2nd edition, chapter 3), chosen because the list starts from what makes code costly to change. It says what to look for, and gives no measure on purpose. So the limits are the criteria's own, and a smell is a finding only once its cost is shown.
+- **Components**: [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one makes a component harder to change, chosen because they come from Svelte's authors and change with it. In components they hold over the smells.
+- **The names of fixes**: [Fowler's catalog](https://refactoring.com/catalog/), chosen because its names are those of the same book. That a refactoring exists for some code is no reason to do it.
+- **None of these** covers whether a comment is true, most of what is asked of types, where numbers come from, how failures are handled, the limits of size, or what a rare case in use is worth: those items are the criteria's own. Other guides speak of some of this, such as Google's style guides of comments and failures, and weren't compared.
+
+[left-out.md](left-out.md) says what was left out of these, and why.

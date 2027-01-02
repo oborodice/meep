@@ -15,7 +15,7 @@ Every change that adds a function, component, class, store or file, makes one lo
 - **C79**: A function that only one place of its own file uses, tests aside, gives its lines to that place. It stays when they would need a comment there for what they do (C1), or would break another item, such as C6, C7 or C20, or a rule in a document. For a function with a file of its own, C80 decides.
 - **C80**: A file of up to 15 lines of code, comments and empty lines aside, that only one other file uses goes into that one. Its own test is no user; any other test is, and so is a document that imports it. Three things keep it. A test needs it apart: to replace it, to give values to what a script or a configuration file decides, or to try what no event or request to the other file brings about, such as a time zone, an exact size or a moment between two frames. Or the other file can't take it in: it has to load without it, its state begins and ends at other times, as a dialog's does, or the two can't share a file. Or the document on the architecture names it.
 - **C81**: Two files, tests aside, are one when every likely change to either also changes the other. They stay two when several other files use one of them, or when one has a reason that C80 names.
-- **C6**: A function or component does one thing at one level of detail. One that does several is split, though not for a few plain steps on that level, and one that only renames a call is inlined. No stretch works out by hand (indexes, dates, positions, parsing) what the steps next to it leave to named functions.
+- **C6**: A function or component does one thing at one level of detail. One that does several is split, though not for a few plain steps on that level, and one that only renames a call is inlined. The handler of a route reads as its steps: take the input, act, answer. No stretch works out by hand (indexes, dates, positions, parsing) what the steps next to it leave to named functions.
 - **C7**: In a function that is nested deeply, a branch that only ends the function comes first, and an inner loop with work of its own has a name.
 - **C8**: No function takes a long list of parameters without a reason. Values that are handed together through two functions or more are one object with a type.
 - **C9**: Each call with `true` or `false` says what it means. A boolean that is only stored or passed on as a value is right; one that chooses between two behaviors becomes two functions, or an option that the call names.
@@ -59,7 +59,7 @@ Every change to a condition, a `switch` or a `try`, or to what happens when some
 Every change that adds code, a value or markup. Look for what does the same already, in the file and elsewhere.
 
 - **C25**: Code of the same shape stands once when a change to one place needs the same change to the other. Two that only look alike and change for different reasons are right.
-- **C26**: The same for small pieces: an expression, a formula or a query condition that stands three times in a file.
+- **C26**: A small piece, such as an expression or a formula, that stands three times in a file is written once and has a name, when a change to one place needs the same change to the others. For a condition that several database queries share, two places are enough, also in different files.
 - **C28**: Nothing is written by hand that an existing helper, a package already installed or the platform does.
 - **C29**: Two values that must stay the same in one file are written once.
 - **C30**: Code follows the patterns of the code around it. Operations of one kind in a file (add, rename and delete, or sending and receiving) are built alike: the same steps in the same order, the same kind of answer. A difference has a reason.
@@ -81,7 +81,7 @@ Every change that adds or renames something, changes what a named thing does or 
 
 Every change that adds or moves a constant, a type, a variable or a function.
 
-- **C38**: Related definitions sit together, as in the neighboring files. No code uses a constant, a type or a helper declared below it, no variable is declared far from the functions that use it, and no helper stands between two unrelated functions.
+- **C38**: Related definitions sit together, as in the neighboring files. No variable is declared far from the functions that use it, and no helper stands between two unrelated functions.
 - **C39**: Inside a function, a value is set right before its use, not at the top for a use far below.
 
 ## Comments
@@ -89,8 +89,8 @@ Every change that adds or moves a constant, a type, a variable or a function.
 Every change to code, since a comment near it may no longer be true.
 
 - **C40**: Each comment is true as the code is now (the names, the numbers, the order, the cases), and says something that the code doesn't. One that speaks of another file is `audit-docs`'s.
-- **C42**: Each deliberate choice, and each reason that holds only at that place and that names and types can't give, has a comment beside it. What looks wrong or needless always does: a wait, an order that matters, a cast.
-- **C43**: No comment does the work of a name, a type or a function: a heading inside a long function, a list of which combinations are allowed, a word explained at each use.
+- **C42**: Each deliberate choice, and each reason that holds only at that place and that names and types can't give, has a comment beside it. What looks wrong or needless always does: a wait, an order that matters, a cast, a failure that nobody is told of.
+- **C43**: No comment does the work of a name, a type or a function: a heading over a stretch that C1 makes a function, a list of which combinations are allowed, a word explained at each use.
 - **C44**: A reason stands once. Where several comments in a file repeat one, it belongs at the declaration.
 - **C45**: A comment stands on its own: what it relies on is in the repository, not in an issue, a pull request or a conversation. A link to a published source, such as a guideline, is fine. None tells how the code used to be, unless that explains why it is as it is.
 - **C46**: No code is commented out, and no note of unfinished work stands without a reason why it waits.
@@ -131,5 +131,4 @@ Every change, unless it only takes something away.
 
 Every change to a route of the server or to a script.
 
-- **C73**: A route's handler reads as its steps: take the input, act, answer. A query condition that several queries share has a name.
 - **C76**: The entry of a script shows the whole flow from top to bottom, and deciding is apart from running commands and printing, so that a test can give it values.
