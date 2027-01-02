@@ -1,4 +1,5 @@
 import { expect, it, onTestFinished } from "vitest";
+import { expectCollected } from "../../../../test/chromium";
 import {
   INSET,
   laidOutCopies,
@@ -24,6 +25,22 @@ function measuredLines(input: HTMLTextAreaElement): number {
 function textareaLines(input: HTMLTextAreaElement): number {
   return (input.scrollHeight - PADDING * 2) / LINE;
 }
+
+// このファイルの最初に置く。大きさの見張りは、最初の followTextLayout で1度だけ作るため、後ろに置くと、
+// その見張りが入力欄を持ち続けても失敗しない
+it("followTextLayout は、やめた入力欄を、ほかの入力欄に付いていく間も、メモリに残さない", async () => {
+  const follow = (input: HTMLTextAreaElement) =>
+    followTextLayout(input, document.createElement("div"));
+  // 入力欄を持つものを、テストの側に残さない(textarea() は、片付けるために持ち続ける)
+  const gone = (() => {
+    const input = document.createElement("textarea");
+    const stop = follow(input);
+    onTestFinished(follow(textarea("残る")));
+    stop();
+    return new WeakRef(input);
+  })();
+  await expectCollected(gone);
+});
 
 it("1行目の先頭は、枠と余白の内側から始まる", () => {
   expect(textPosition(textarea("あい"), 0).left).toBe(INSET);
