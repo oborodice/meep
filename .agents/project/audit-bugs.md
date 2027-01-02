@@ -32,4 +32,4 @@ The comments and the test names are in Japanese, and the test names are written 
 
 ## The references
 
-The past bugs are this repository's.
+The past bugs are this repository's issues with the label `bug`.

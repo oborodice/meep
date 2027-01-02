@@ -40,7 +40,7 @@ Read first to find what looks wrong, then make it happen: most mistakes of this 
 - **The stores and the device's data**: a temporary test with a storage made for it and a stand-in for the server.
 - **The server**: a temporary test that calls it, with a database and a file storage of its own.
 - **The app as a person uses it**: [trying-out.md](trying-out.md) drives the built app in a real browser, with typing through an IME, late answers, another time zone and hundreds of entries. This is the way for whatever depends on the order of events, on layout, or on several features at once.
-- **A script**: a temporary test that calls the script's `main` with a stand-in for the shell and says what each command prints. For what git itself does, run the script in [a throwaway copy](#scripts-in-a-throwaway-copy).
+- **A script**: a temporary test that calls the script's `main` with a stand-in for the shell and says what each command prints. For what git itself does, run the script in [a throwaway copy](#scripts-in-a-throwaway-copy). For B67, try a stand-in whose command fails each time, and a local server that takes a request and never answers.
 
 ### Scripts in a throwaway copy
 
@@ -58,7 +58,7 @@ What has to hold stands in the criteria, often with what to try: reading alone d
 
 - **Features that meet**: write down what a person can do and what can be open or under way, from the app's top component and what it renders. Then go through the pairs, and list in the report the ones you tried.
 - **Timing**: for B30, [`pressTwice`](../audit/running-the-app.md#drive-it-with-a-script) tells what lies under the second press, `holdKey` there holds a key, and `pressSlowly` presses for a moment.
-- **Svelte**: for B41, open and close each screen, entry and layer a hundred times and compare what [`countLeftovers`](trying-out.md) returns. For B42, use the dev server too: it prints warnings that the built app doesn't.
+- **Svelte**: for B41, open and close each screen, entry and layer a hundred times and compare what [`countLeftovers` and `countStarted`](trying-out.md) return. For B42, use the dev server too: it prints warnings that the built app doesn't.
 
 ## For a person
 
@@ -73,5 +73,7 @@ Chromium on a computer imitates a phone's keyboard, fingers and browser only in 
 
 ## The references
 
-- The criteria come from past bugs, grouped by the kind of mistake, and from the edge values and failure paths that the [criteria on tests](../criteria/tests.md#everywhere) name (T88, T89). Their numbers are their own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
-- [Svelte's best practices](https://svelte.dev/docs/svelte/best-practices), as far as breaking one leads to a mistake a person can meet: the items under [Svelte](../criteria/stack/bugs.md#svelte) name them.
+- **Svelte**: its [best practices](https://svelte.dev/docs/svelte/best-practices) and its page on [`$effect`](https://svelte.dev/docs/svelte/$effect), chosen because they come from Svelte's authors and change with it. The items B37 to B41 follow them, as far as breaking a rule leads to a mistake that a person can meet.
+- **No guide** covers the rest. The lists that were looked at rank security weaknesses, or sort bugs into kinds by which two readers can't decide whether code is right. The project's past bugs stand in its place, with the edge values and failure paths that the [criteria on tests](../criteria/tests.md#everywhere) name (T88, T89). They show only what was already found, so a kind of bug that no item names is worth a line under "The skill".
+
+The numbers of the items are the criteria's own. [left-out.md](left-out.md) says which kinds of past bugs and which advice were left out, and why.
