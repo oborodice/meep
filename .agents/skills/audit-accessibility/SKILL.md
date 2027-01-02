@@ -53,8 +53,8 @@ What has to hold stands in the criteria. This is how to look:
   - For 2.1.1, list every handler for `click`, `pointer…`, `mouse…`, `drag…`, `drop`, `touch…` and `selectionchange` in the app's code, and every control that shows only on hover, and find the way to each with keys. For 2.1.4, read every `keydown` handler.
   - For 2.4.7, compare a screenshot with the focus and one without, and get there by keys: after a mouse click, focus set by a script draws no ring.
   - For 2.4.11, `press` counts what is seen. Go through a list longer than the screen, with a notice showing, in both directions and at both widths.
-  - For M1, M8 and M9, try each of the actions and each change from elsewhere, and see where the focus goes.
-- **What a screen reader is given**: read `tree` in every state, and the markup where the tree leaves something out. For 2.5.3, compare every visible text on a control with its name.
+  - For M1 and M9, try each of the actions and each change from elsewhere, and see where the focus goes.
+- **What a screen reader is given**: read `tree` in every state, and the markup where the tree leaves something out. Chromium's tree calls each `<ul>` a list, also one without bullets, which Safari's doesn't: for 1.3.1, read each list in the code. For 2.5.3, compare every visible text on a control with its name.
 - **What is announced**: do each action with `announced`.
   - For 4.1.3, go through every message in the app: search for the components and functions that announce one, then for texts that appear without any of them.
   - For M4, do each action whose result can't be told from where the focus is. For M5, press each such button again while it waits.
@@ -69,7 +69,7 @@ Chromium's tree is not a screen reader, and other browsers build another tree. L
 
 1. Sign in with a wrong password, then the right one. The mistake is read, and then where one has landed.
 2. Add an entry, edit it, attach an image, delete the entry and undo it. Each result is read once, and the undo button can be reached before it goes.
-3. Swipe through a list of entries from the first to the last. Nothing is read twice, skipped or out of order.
+3. Swipe through a list of entries from the first to the last. Nothing is read twice, skipped or out of order. With VoiceOver, it is said to be a list, and how many entries it has.
 4. Open an image, go to the next one and close it. The position is read, the page behind stays silent, and one is back at the image.
 5. Open the menu, add a group and delete it, and change the theme.
 6. Go offline, add an entry, and come back online. The notice is read without taking the place one is at.
