@@ -1,13 +1,9 @@
 // 拡張子を付ける(監査の道具 .agents/project/audit/scripts/app.ts が、このファイルを Node.js でもそのまま動かすため)
-import { LOCALE } from "../../locale.ts";
+import { letters } from "../../letters.ts";
 
 export const MEMO_NAME_LENGTH = 20;
 // 消す前の確かめでの長さ。初めが似たメモも見分けられるように長くする。幅 360px の画面で4行ほど
 export const LONG_MEMO_NAME_LENGTH = 60;
-
-// 見て1文字に見えるものを1文字と数える(絵文字の中には、国旗・家族等、いくつもの文字を組み合わせて1つに見えるものがあるため)。
-// 本文の取り消し(edit-history.svelte.ts)と、画像のファイルの名前を縮めるとき(attachments.svelte.ts)にも使う
-export const letters = new Intl.Segmenter(LOCALE, { granularity: "grapheme" });
 
 // 文字の途中では切らない。長い行(本文は10万文字まで)を終わりまで数えないよう、超えたと分かった所でやめる
 function shorten(line: string, maxLength: number): string {

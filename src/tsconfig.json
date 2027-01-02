@@ -5,7 +5,7 @@
     "module": "esnext",
     "types": ["svelte", "vite/client"],
     "allowArbitraryExtensions": true,
-    // Node.js のスクリプトも読み込むファイルは、import に .ts まで書く(memo-name.ts)
+    // Node.js のスクリプトも読み込むファイルは、import に .ts まで書く(memo-name.ts・letters.ts)
     "allowImportingTsExtensions": true,
     "noEmit": true,
     /**

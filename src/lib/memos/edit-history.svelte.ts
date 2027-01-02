@@ -1,5 +1,5 @@
 import { isImeKey } from "../ime";
-import { letters } from "./card/memo-name";
+import { letters } from "../letters";
 
 // 本文の欄の、取り消しとやり直し。{@attach history.attach} で本文の欄に付ける。
 // 1回の編集の中だけで使う(カードから離れる等で clear を呼ぶと消える。メモの版を残すものではない)。
