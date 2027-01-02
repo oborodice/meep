@@ -59,7 +59,7 @@ Each of these gets one line under "Outside the viewpoint":
 - code that is only hard to read: `audit-refactoring`
 - what someone else could use up, or make slow for the owner: `audit-security`
 - what the screen says during a wait: `audit-usability`. How long the wait is, and that a screen stands still, is yours.
-- a comment or a document whose number is wrong: `audit-docs`. That the number no longer suits the app is yours.
+- a number, or another statement, that isn't true: in a comment about the code beside it `audit-refactoring` (C40), in a document or in a comment about another place `audit-docs` (W8). That a number is told rightly but no longer suits the app is yours (P99).
 - slow tests: `audit-tests`
 
 ## How to go through it
