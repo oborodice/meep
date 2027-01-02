@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WRONG_ARGS } from "../../working-rules/scripts/args.ts";
+import { ASKING } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { main } from "./worktrees.ts";
 
@@ -40,6 +41,7 @@ describe("add", () => {
     const shell = fake();
     expect(main(["add", "security", "sync"], shell, NOW, holdSignals, UNIQUE)).toBe(0);
     expect(shell.ran).toEqual([
+      ...ASKING,
       "git rev-parse --path-format=absolute --git-common-dir",
       FETCH,
       "git rev-parse --verify origin/main^{commit}",
@@ -51,6 +53,16 @@ describe("add", () => {
     expect(console.log).toHaveBeenCalledWith(
       [`${COMMIT} (origin/main)`, SECURITY, SYNC].join("\n"),
     );
+  });
+
+  it("origin の既定のブランチが main でなければ、その最新のコミットに作る", () => {
+    const shell = fake();
+    const attempt: typeof shell.attempt = (command, args, cwd) =>
+      args[0] === "ls-remote"
+        ? { succeeded: true, output: "ref: refs/heads/trunk\tHEAD\n", stopped: false }
+        : shell.attempt(command, args, cwd);
+    expect(main(["add", "security"], { ...shell, attempt }, NOW, holdSignals, UNIQUE)).toBe(0);
+    expect(shell.ran).toContain("git rev-parse --verify origin/trunk^{commit}");
   });
 
   it("--at を渡せば、そのコミットに作り、渡した名前も出す", () => {

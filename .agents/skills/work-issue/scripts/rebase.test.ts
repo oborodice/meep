@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { passesChecks, rebaseOntoBase } from "./rebase.ts";
 import { readNpmProject } from "./test/npm-project.ts";
+import { isAsking, TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const REBASE = "git rebase -q origin/main";
@@ -26,10 +27,19 @@ describe("rebaseOntoBase", () => {
     expect(shell.ran).toContain("git -c sequence.editor=: rebase -q origin/main");
   });
 
+  it("既定のブランチが main でなくても、分かれた所を探さずに、その上へ rebase する", () => {
+    const shell = fakeShell([], {
+      ...TRUNK,
+    });
+    rebaseOntoBase(shell, "trunk", ["rebase", "-q"]);
+    expect(rebased(shell.ran)).toEqual(["git rebase -q origin/trunk"]);
+  });
+
   it("base を取ってきてから、どのコミットを移すか決める", () => {
     const shell = fakeShell([], { [FORK_POINT]: "abc123" });
     rebaseOntoBase(shell, "first", ["rebase", "-q"]);
-    expect(shell.ran.slice(0, 2)).toEqual(["git fetch -q origin refs/heads/first", FORK_POINT]);
+    const ran = shell.ran.filter((command) => !isAsking(command));
+    expect(ran.slice(0, 2)).toEqual(["git fetch -q origin refs/heads/first", FORK_POINT]);
   });
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて rebase する", () => {

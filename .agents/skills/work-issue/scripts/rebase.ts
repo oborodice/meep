@@ -1,10 +1,10 @@
 // squash.ts と publish.ts が、ブランチを origin の base の上に載せ直す部品
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
 import { forkPoint } from "../../working-rules/scripts/fork-point.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
 import { inProject } from "../../working-rules/scripts/project.ts";
 import { type ReadFile, readIfThere } from "../../audit/scripts/code/code-files.ts";
-import { MAIN } from "./base.ts";
 
 // 型・lint・書式を確かめる、package.json のコマンドの名前
 const CHECKS = ["check", "lint", "format:check"];
@@ -32,9 +32,10 @@ function upstreamArgs(shell: Shell, base: string): string[] {
         `run git rebase --force-rebase --onto ${onto} <that commit>, then run this script again`,
     );
   };
-  // main は書き換えられないので、探さなくてよい
-  const start = base === MAIN ? "" : forkPoint(shell, onto);
-  if (base !== MAIN && !start) stop(`no earlier state of ${onto} known here is in it`);
+  // 既定のブランチは書き換えられないので、探さなくてよい
+  const isDefault = base === defaultBranch(shell);
+  const start = isDefault ? "" : forkPoint(shell, onto);
+  if (!isDefault && !start) stop(`no earlier state of ${onto} known here is in it`);
 
   const gained = new Set(subjects(shell, "right", [`HEAD...${onto}`]));
   const own = subjects(shell, "left", [`HEAD...${onto}`, ...(start ? [`^${start}`] : [])]);

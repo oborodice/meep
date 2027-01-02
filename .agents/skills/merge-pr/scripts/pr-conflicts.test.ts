@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { findConflicts, main } from "./pr-conflicts.ts";
+import { ASKING, TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const LIST =
@@ -19,10 +20,18 @@ describe("findConflicts", () => {
     expect(findConflicts(shell)).toEqual([]);
     expect(shell.ran).toEqual([
       LIST,
+      ...ASKING,
       "git fetch -q origin main pull/12/head pull/34/head",
       `${MERGE} aaa111`,
       `${MERGE} bbb222`,
     ]);
+  });
+
+  it("既定のブランチの名前が違えば、それと比べる", () => {
+    const shell = fakeShell([], { [LIST]: LISTED, ...TRUNK });
+    findConflicts(shell);
+    expect(shell.ran).toContain("git fetch -q origin trunk pull/12/head pull/34/head");
+    expect(shell.ran).toContain(`${MERGE.replace("main", "trunk")} aaa111`);
   });
 
   it("ほかの取り寄せと重なって失敗しても、もう1度取り寄せて試す", () => {
@@ -50,7 +59,7 @@ describe("findConflicts", () => {
   it("開いた PR がなければ、main だけを取ってくる", () => {
     const shell = fakeShell([]);
     expect(findConflicts(shell)).toEqual([]);
-    expect(shell.ran).toEqual([LIST, "git fetch -q origin main"]);
+    expect(shell.ran).toEqual([LIST, ...ASKING, "git fetch -q origin main"]);
   });
 });
 

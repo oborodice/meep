@@ -2,8 +2,9 @@
 // 印は、この clone の git の設定(branch.<ブランチ>.*)に置く。どの worktree からも見え、ブランチの名前を変えても付いていく。
 // ほかの名前のブランチや別の clone に移したコミットには付いていかないので、印がないときは、
 // もう origin に出ているブランチのほかは、出してよいとはみなさない
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
-import { currentBranch, MAIN, openPullRequestOf } from "./base.ts";
+import { currentBranch, openPullRequestOf } from "./base.ts";
 
 const SECTION = "<skills>/work-issue/severe-flaw.md";
 
@@ -34,10 +35,10 @@ export function checkMayBePublic(shell: Shell): void {
   }
   if (marks.length > 0 && marks.every((mark) => mark === "true")) return;
   // origin にあるか、開いた PR があれば、もう出ている。
-  // main はいつも origin にあるので、そこに誤って足したコミットまで、出してよいとはみなさない。
+  // 既定のブランチはいつも origin にあるので、そこに誤って足したコミットまで、出してよいとはみなさない。
   // fork という remote(fork.ts)は見ない: 重い脆弱性の修正を入れる非公開のフォークを、誰かがそう名付けているかもしれない
   const onOrigin = ["show-ref", "-q", "--verify", `refs/remotes/origin/${branch}`];
-  if (branch !== MAIN && shell.succeeds("git", onOrigin)) return;
+  if (branch !== defaultBranch(shell) && shell.succeeds("git", onOrigin)) return;
   if (openPullRequestOf(shell, branch)) return;
   throw new Error(
     `nothing was pushed: it isn't recorded here whether ${branch} may be public, ` +

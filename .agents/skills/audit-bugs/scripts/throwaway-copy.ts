@@ -3,6 +3,7 @@
 import { existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { mainCheckout } from "../../working-rules/scripts/worktree.ts";
@@ -27,9 +28,10 @@ export function main(args: string[], shell: Shell, exists = existsSync): number 
   const [origin, copy, bin] = ["origin.git", "repo", "bin"].map((name) => join(folder, name));
   try {
     const top = shell.read("git", ["rev-parse", "--show-toplevel"]);
+    const trunk = defaultBranch(shell);
     // 履歴の浅い clone の worktree から直に写すと、どこで切れているかの印が抜け、履歴を読めない
     shell.read("git", ["clone", "-q", "--bare", mainCheckout(shell), origin]);
-    // 今のコミットを、写しの main にする。--update-shallow がないと、main と別のところで切れている履歴を、git は黙って取り寄せない
+    // 今のコミットを、写しの既定のブランチにする。--update-shallow がないと、そのブランチと別のところで切れている履歴を、git は黙って取り寄せない
     shell.read("git", [
       "--git-dir",
       origin,
@@ -37,9 +39,11 @@ export function main(args: string[], shell: Shell, exists = existsSync): number 
       "-q",
       "--update-shallow",
       top,
-      "+HEAD:refs/heads/main",
+      `+HEAD:refs/heads/${trunk}`,
     ]);
-    shell.read("git", ["clone", "-q", "-b", "main", origin, copy]);
+    // 元の checkout で、ほかのブランチを取り出していても
+    shell.read("git", ["--git-dir", origin, "symbolic-ref", "HEAD", `refs/heads/${trunk}`]);
+    shell.read("git", ["clone", "-q", origin, copy]);
     const packages = join(top, "node_modules");
     if (exists(packages)) shell.read("ln", ["-s", packages, join(copy, "node_modules")]);
     // アドレスを書いた push や fetch も、git が断る。写しの worktree にも効く

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
+import { TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 import { checkMayBePublic, recordMayBePublic } from "./may-be-public.ts";
 
@@ -102,14 +103,18 @@ describe("印のないブランチ", () => {
 
   it("別の clone に取り出したものでも、origin にあれば、もう出ているので、通す", () => {
     const { top, inFolder, git } = repository();
-    git("checkout", "-q", "-b", "fix");
+    git("branch", "-q", "fix");
     const clone = join(top, "clone");
     git("clone", "-q", top, clone);
+    git("-C", clone, "checkout", "-q", "fix");
     expect(() => checkMayBePublic(inFolder(clone))).not.toThrow();
   });
 
-  it("main は、origin にあっても、分からないとして止める", () => {
-    const shell = fakeShell([], { "git branch --show-current": "main" });
+  it("既定のブランチは、origin にあっても、分からないとして止める", () => {
+    const shell = fakeShell([], {
+      "git branch --show-current": "trunk",
+      ...TRUNK,
+    });
     expect(() => checkMayBePublic(shell)).toThrow(UNKNOWN);
   });
 

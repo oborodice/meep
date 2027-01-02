@@ -79,7 +79,7 @@ const describePullRequest = ({ number, title, author_association }: PullRequest,
   `#${number} (${words}, by ${author_association}) ${title}`;
 
 // issue を閉じるか、その一部だと本文に書いた、開いた PR と、マージされた PR の一覧。
-// GitHub が issue につなぐ PR には、main でないブランチに入るものと「Part of」のものが抜けるため、本文から探す。
+// GitHub が issue につなぐ PR には、既定でないブランチに入るものと「Part of」のものが抜けるため、本文から探す。
 // マージされたものは増えていく一方で、説明の中でほかの issue の番号に触れたものも混ざるため、
 // テンプレートが「Closes」を書かせる、最初の見出しより前だけを見る
 function pullRequestsFor(shell: Shell, issue: string): string[] {
@@ -104,7 +104,7 @@ function pullRequestsFor(shell: Shell, issue: string): string[] {
     ...open,
     merged.length === 0
       ? '=== Merged pull requests for this issue: none says "Closes" or "Part of" before its first heading'
-      : "=== Merged pull requests for this issue: look on main for what they already did (work-issue, step 1)",
+      : "=== Merged pull requests for this issue: look on the default branch for what they already did (work-issue, step 1)",
     ...merged,
   ];
 }

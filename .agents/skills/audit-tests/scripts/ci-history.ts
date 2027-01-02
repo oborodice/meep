@@ -1,13 +1,14 @@
 // CI の最近の記録から、落ちたテスト(同じコミットで通りもしたものを先に)、job の時間、遅いテストを出す
 import { stripVTControlCharacters } from "node:util";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
 import { readSettings } from "../../working-rules/scripts/settings.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 
 const USAGE = `usage: node <skills>/audit-tests/scripts/ci-history.ts
 Reads the last runs of CI with gh (of the workflow that ciWorkflow names in the project's settings, or of all), and prints the tests that failed, first those that failed and
-passed at the same commit; how long the jobs took; and how many tests the last run on main that
+passed at the same commit; how long the jobs took; and how many tests the last run on the default branch that
 passed ran, with the slowest. Changes nothing on GitHub.`;
 const RUNS = "repos/{owner}/{repo}/actions/runs";
 // 1度に読める数の上限
@@ -141,24 +142,25 @@ const TOTALS = /^\s*(?:Test Files|Tests)\s/;
 // 結果を探す回の数。ほかのワークフローの回も、ログの消えた回も数える
 const SEARCHED_RUNS = 10;
 
-// main で通った回のうち、Vitest の結果のある最後のものと、そのログ
+// 既定のブランチで通った回のうち、Vitest の結果のある最後のものと、そのログ
 function lastResults(shell: Shell, passed: Run[]): { last: Run; lines: string[] } {
-  const onMain = passed.filter(({ head_branch }) => head_branch === "main");
-  for (const last of onMain.slice(0, SEARCHED_RUNS)) {
+  const trunk = defaultBranch(shell);
+  const onTrunk = passed.filter(({ head_branch }) => head_branch === trunk);
+  for (const last of onTrunk.slice(0, SEARCHED_RUNS)) {
     for (const job of passedJobs(shell, last)) {
       const lines = logLines(shell, job);
       if (lines?.some((line) => TOTALS.test(line))) return { last, lines };
     }
   }
   throw new Error(
-    `no log with the results of Vitest in the last ${SEARCHED_RUNS} runs on main that passed, of the last ${READ_RUNS} runs`,
+    `no log with the results of Vitest in the last ${SEARCHED_RUNS} runs on ${trunk} that passed, of the last ${READ_RUNS} runs`,
   );
 }
 
-// main で通った最後の回の、流れたテストの数と、遅いもの。テストの job は、ログに数のあるもの
+// 既定のブランチで通った最後の回の、流れたテストの数と、遅いもの。テストの job は、ログに数のあるもの
 function printLastRun(shell: Shell, passed: Run[]): void {
   const { last, lines } = lastResults(shell, passed);
-  console.log(`The last run on main that passed, at ${last.head_sha}`);
+  console.log(`The last run on ${last.head_branch} that passed, at ${last.head_sha}`);
   for (const line of lines.filter((text) => TOTALS.test(text)))
     console.log(`  ${line.trim().replace(/\s+/g, " ")}`);
   console.log("");

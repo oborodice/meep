@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { GITHUB_TIME_LIMIT_MS } from "./github-list.ts";
 import { SETTINGS_FILE } from "./settings.ts";
+import { isAsking, TRUNK } from "./test/default-branch.ts";
 import { fakeShell } from "./test/fake-shell.ts";
 import {
   check,
@@ -100,7 +101,8 @@ describe("waitForChecks", () => {
     const { passed } = await waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran));
     expect(passed).toBe(true);
     expect(console.error).toHaveBeenCalledWith(`failed: ${CHECKS}`);
-    expect(shell.ran).toEqual([CHECKS, "(pause)", CHECKS]);
+    const ran = shell.ran.filter((command) => !isAsking(command));
+    expect(ran).toEqual([CHECKS, "(pause)", CHECKS]);
   });
 
   it("同じコミットで CI が2度動いていれば、並ぶ順によらず、名前ごとに新しい方だけを見る", async () => {
@@ -129,6 +131,12 @@ describe("waitForChecks", () => {
       );
     },
   );
+
+  it("既定のブランチが main でなくても、そこに入る PR では、必須のものだけを待つ", async () => {
+    const checks = listed(check(1, "static"), check(2, "test"), check(3, "other", null));
+    const trunk = { ...TRUNK };
+    expect((await waitFor("trunk", [checks], trunk)).passed).toBe(true);
+  });
 
   it("落ちれば、落ちた job ごとに、checks の後にログの終わりを出す", async () => {
     const longLog = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`).join("\n");
@@ -176,8 +184,23 @@ describe("waitForChecks", () => {
     const attempt = vi.spyOn(shell, "attempt");
     await waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran));
     const limits = [...read.mock.calls, ...attempt.mock.calls].map((call) => call[3]);
-    // checks と、ログの2通りの頼み方
-    expect(limits).toEqual(Array(3).fill(GITHUB_TIME_LIMIT_MS));
+    // checks、既定のブランチの2通りの調べ方、ログの2通りの頼み方
+    expect(limits).toEqual(Array(5).fill(GITHUB_TIME_LIMIT_MS));
+  });
+
+  it("既定のブランチを聞く間に上限で止められても、わけを出して、待ち続ける", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shell = fakeShell([], { [CHECKS]: PASSED });
+    const reason = "GitHub didn't answer within 60 seconds";
+    vi.spyOn(shell, "attempt").mockReturnValueOnce({
+      succeeded: false,
+      output: reason,
+      stopped: true,
+    });
+    const { passed } = await waitForChecks(shell, CI, "main", HEAD, fakePause(shell.ran));
+    expect(passed).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining(reason));
+    expect(shell.ran.filter((command) => !isAsking(command))).toEqual([CHECKS, "(pause)", CHECKS]);
   });
 
   it("ログを取れない job は、リンクと取れない理由を出し、残りの job のログも出す", async () => {

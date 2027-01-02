@@ -1,5 +1,6 @@
 // このリポジトリの GitHub での設定と、開いている Dependabot の知らせを、読んで並べる。合っているかは決めない(スキル criteria の security の M14 と 15.1.1)
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
 import { readApi, readWholeList, type Answer } from "./github-api.ts";
 
@@ -8,14 +9,9 @@ Prints the repository's settings on GitHub and its open Dependabot alerts. Reads
 Exits with 1 when something can't be read, and says what.`;
 
 const REPO = "repos/{owner}/{repo}";
-// main の昔からの守り(ruleset とは別にある)
-const MAIN_PROTECTION = "branches/main/protection";
 const ALERTS = "vulnerability-alerts";
-// 切ってあることを、GitHub が 404 で答える設定と、その文言。見る権利がないときの 404 は、文言が Not Found になる
-const OFF_MESSAGES: Record<string, string> = {
-  [MAIN_PROTECTION]: "Branch not protected",
-  [ALERTS]: "Vulnerability alerts are disabled",
-};
+// 切ってあることを、GitHub が 404 で答えるときの文言。見る権利がないときの 404 は、文言が Not Found になる
+const OFF_MESSAGES = ["Branch not protected", "Vulnerability alerts are disabled"];
 
 interface Ruleset {
   id: number;
@@ -70,8 +66,8 @@ class Report {
 // 設定1つを、GitHub の答えのまま出す。中身のない答えは、入っているという意味
 function printSetting<T>(shell: Shell, report: Report, path: string): Answer<T> {
   const answer = readApi<T>(shell, `${REPO}/${path}`);
-  const off = OFF_MESSAGES[path];
-  if ("problem" in answer && off && answer.problem.includes(off)) report.line(path, "off");
+  const isOff = (problem: string) => OFF_MESSAGES.some((message) => problem.includes(message));
+  if ("problem" in answer && isOff(answer.problem)) report.line(path, "off");
   else report.show(path, answer, (value) => report.line(path, value ?? "on"));
   return answer;
 }
@@ -126,7 +122,8 @@ function printAlerts(shell: Shell, report: Report): void {
 function printSettings(shell: Shell): boolean {
   const report = new Report();
   printRulesets(shell, report);
-  printSetting(shell, report, MAIN_PROTECTION);
+  // 既定のブランチの、昔からの守り(ruleset とは別にある)
+  printSetting(shell, report, `branches/${defaultBranch(shell)}/protection`);
   printSetting(shell, report, "immutable-releases");
   const actions = printSetting<{ allowed_actions?: string }>(shell, report, "actions/permissions");
   // どれを許すかは、選んで許しているときだけある

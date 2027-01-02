@@ -1,4 +1,4 @@
-// 新しい作業は origin の main(--base を渡せば、マージを待つ別の PR のブランチ)から作り、続きの作業は origin のブランチを取り出す
+// 新しい作業は origin の既定のブランチ(--base を渡せば、マージを待つ別の PR のブランチ)から作り、続きの作業は origin のブランチを取り出す
 // (フォークから PR を出す人の clone では、フォークのブランチ。fork.ts)。
 // ほかの作業の worktree・ブランチを取り違えたり、ほかのエージェントが使っている worktree に入ったりしないよう、合わないときは止まる。
 // 新しいブランチには、公開のリポジトリに出してよいかの印も付ける(may-be-public.ts)。
@@ -6,9 +6,9 @@
 import { existsSync } from "node:fs";
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { fetchOrigin, fetchRemote } from "../../working-rules/scripts/fetch-origin.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
-import { MAIN } from "./base.ts";
 import { findFork, remoteFor } from "./fork.ts";
 import { recordMayBePublic } from "./may-be-public.ts";
 import {
@@ -47,7 +47,7 @@ function gitSucceeds(shell: Shell, top: string, ...args: string[]): boolean {
 }
 
 // 前の作業が残した worktree は、印がなく、変更が残っていないときだけ使い直し、start(remote のブランチ)の中身に合わせる
-// (remote のブランチは、main に載せ直すと変わる)。別のブランチのもの(a/b と a-b は、同じフォルダになる)と、
+// (remote のブランチは、base に載せ直すと変わる)。別のブランチのもの(a/b と a-b は、同じフォルダになる)と、
 // どのブランチにもいないもの(途中の rebase が残っていると、その続きがこのブランチに混ざる)は、使い直さない。
 // 先に印を付けるのは、2つのエージェントが同時に来ても、片方だけが通るようにするため
 function reuseWorktree(
@@ -175,7 +175,7 @@ export function main(args: string[], shell: Shell, exists: (path: string) => boo
     const { path, reused } = setupWorktree(shell, exists, {
       branch,
       isNew: values.new === true,
-      base: values.base ?? MAIN,
+      base: values.base ?? defaultBranch(shell),
       isPrivate: values.private,
     });
     if (reused) console.error(`reusing the existing worktree, at the pushed state of ${branch}`);

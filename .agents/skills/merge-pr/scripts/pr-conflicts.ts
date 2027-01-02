@@ -1,8 +1,9 @@
-// 開いた PR のうち、今の origin/main の上へ merge するとぶつかるものを、ぶつかるファイルと並べて出す。
+// 開いた PR のうち、今の既定のブランチの上へ merge するとぶつかるものを、ぶつかるファイルと並べて出す。
 // 比べられない PR があっても止まらず、わけを出して、残りを比べる。
-// main に merge した後に動かし、その merge でぶつかるようになった PR を見つける
+// そこに merge した後に動かし、その merge でぶつかるようになった PR を見つける
 import { readArgs, showUsage } from "../../working-rules/scripts/args.ts";
 import { printFailure } from "../../working-rules/scripts/failure.ts";
+import { defaultBranch } from "../../working-rules/scripts/default-branch.ts";
 import { fetchOrigin } from "../../working-rules/scripts/fetch-origin.ts";
 import { readList } from "../../working-rules/scripts/github-list.ts";
 import { realShell, type Shell } from "../../working-rules/scripts/shell.ts";
@@ -22,7 +23,8 @@ type Finding = { number: number; title: string } & ({ files: string[] } | { fail
 export function findConflicts(shell: Shell): Finding[] {
   const open = readList<OpenPullRequest>(shell, "pulls?state=open&per_page=100", PULL_REQUESTS);
   // ほかの人の PR の先頭のコミットは、手元にまだないことがある
-  fetchOrigin(shell, ["main", ...open.map((pr) => `pull/${pr.number}/head`)]);
+  const trunk = defaultBranch(shell);
+  fetchOrigin(shell, [trunk, ...open.map((pr) => `pull/${pr.number}/head`)]);
   return open.flatMap(({ number, title, head }) => {
     const { succeeded, output } = shell.attempt("git", [
       // 日本語等の名前を、読める形のまま出す
@@ -33,7 +35,7 @@ export function findConflicts(shell: Shell): Finding[] {
       "--write-tree",
       "--name-only",
       "--no-messages",
-      "origin/main",
+      `origin/${trunk}`,
       head,
     ]);
     if (succeeded) return [];
@@ -50,7 +52,8 @@ export function main(args: string[], shell: Shell): number {
   if ("help" in read) return showUsage(USAGE, read);
   try {
     const findings = findConflicts(shell);
-    if (findings.length === 0) console.log("No open pull request conflicts with origin/main.");
+    if (findings.length === 0)
+      console.log(`No open pull request conflicts with origin/${defaultBranch(shell)}.`);
     for (const finding of findings) {
       const details =
         "files" in finding

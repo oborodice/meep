@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { main, setupWorktree } from "./setup-worktree.ts";
 import type { Shell } from "../../working-rules/scripts/shell.ts";
+import { TRUNK } from "../../working-rules/scripts/test/default-branch.ts";
 import { fakeShell } from "../../working-rules/scripts/test/fake-shell.ts";
 
 const TOP = "/repo";
@@ -319,6 +320,16 @@ describe("main", () => {
     expect(main(["--new", "fix"], shell, exists())).toBe(0);
     expect(shell.ran).toContain(UPSTREAM);
     expect(console.log).toHaveBeenCalledWith(PATH);
+  });
+
+  it("origin の既定のブランチが main でなければ、そこから作る", () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const shell = fake([ON_ORIGIN, LOCAL], {
+      ...TRUNK,
+      "git -C /repo rev-parse --verify origin/trunk^{commit}": COMMIT,
+    });
+    expect(main(["--new", "fix"], shell, exists())).toBe(0);
+    expect(shell.ran).toContain(UPSTREAM.replace("main", "trunk"));
   });
 
   it("--base も渡せば、そのブランチから作り、upstream に残す", () => {
