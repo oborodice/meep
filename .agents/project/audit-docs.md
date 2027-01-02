@@ -9,7 +9,7 @@ What holds here beyond the [audit-docs](../skills/audit-docs/SKILL.md) skill, by
 
 ## How to go through it
 
-The first part also has W1 to W4, the second W5, and the fourth W84 to W88. When the scope is what changed, and that adds a specialist or changes what one covers, W86 and W87 concern what every other specialist leaves to that one.
+The first part also has W1 to W4, the second W5, and the fourth W84 to W88 and W101. When the scope is what changed, and that adds a specialist or changes what one covers, W86 and W87 concern what every other specialist leaves to that one.
 
 Tests already check on every change that relative links and their headings resolve, that every document is linked from another, that the scripts named in `node …` and `npm run …` exist, that the project's files and names that TypeScript examples import exist, that `audit` lists every specialist, and that the items a skill names are in its criteria.
 
