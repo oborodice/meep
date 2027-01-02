@@ -32,19 +32,20 @@ it("読み込めなければ、できなかったと、画面と読み上げに�
   await render(ImageViewerHost);
   await render(Announcer);
   await expectAnnounced(FAILED, async () => viewer.open([{ memoId: "m", id: "a" }], 0));
-  expect(isVisuallyHidden(page.getByRole("status").element())).toBe(false);
+  const told = page.getByRole("status").filter({ hasText: FAILED });
+  expect(isVisuallyHidden(told.element())).toBe(false);
 });
 
 it("読み込んでいる間に続けて押しても、できなかったと伝えるのは1度だけ", async () => {
   const error = silenceErrors();
   await render(ImageViewerHost);
-  await render(Announcer);
+  const { container } = await render(Announcer);
   const added: string[] = [];
   const observer = new MutationObserver((changes) => {
     for (const { addedNodes } of changes)
       for (const node of addedNodes) if (node.textContent) added.push(node.textContent);
   });
-  observer.observe(page.getByRole("status").element(), { childList: true, subtree: true });
+  observer.observe(container, { childList: true, subtree: true });
   onTestFinished(() => observer.disconnect());
   viewer.open([{ memoId: "m", id: "a" }], 0);
   await tick();

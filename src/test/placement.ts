@@ -17,8 +17,13 @@ export function placement(button: Element): { button: number[]; text: number[] |
   return { button: box(button.getBoundingClientRect()), text: null };
 }
 
-// ボタンの中の、待っている間の回る印。印は形を mask で切り抜いて描く(文字・アイコンは mask を使わない)ため、それで見分ける
-export function spinner(button: Element): Element | null {
-  const inside = [...button.querySelectorAll("*")];
-  return inside.find((element) => getComputedStyle(element).maskImage !== "none") ?? null;
+// 要素の中の、待っている間の回る印の全部。印は形を mask で切り抜いて描く(文字・アイコンは mask を使わない)ため、それで見分ける
+export function spinners(element: Element): Element[] {
+  const inside = [...element.querySelectorAll("*")];
+  return inside.filter((each) => getComputedStyle(each).maskImage !== "none");
+}
+
+// 要素の中の、初めの回る印
+export function spinner(element: Element): Element | null {
+  return spinners(element)[0] ?? null;
 }

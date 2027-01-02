@@ -104,7 +104,7 @@ describe("見た目", () => {
   it.each([
     ["マウスが主の端末(PC)", async () => {}],
     ["指で触る端末(スマホ)", emulateTouchScreen],
-  ])("%sで、同じ画面のボタンと同じ大きさの丸にする", async (_, device) => {
+  ])("%sで、大きく見る画面のボタンと同じ大きさの丸にする", async (_, device) => {
     await device();
     const button = await render(IconButton, {
       icon: XIcon,

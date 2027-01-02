@@ -35,6 +35,13 @@ it("開くまでは出さない", async () => {
   await expect.element(dialog).not.toBeInTheDocument();
 });
 
+it("開いていない間は、画面の真ん中を押しても、後ろのページが受ける(待っている印の置き場所が、画面いっぱいにあるため)", async () => {
+  const { container } = await render(ImageViewerHost);
+  const hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+  expect(hit).not.toBeNull();
+  expect(container.contains(hit) && hit !== container).toBe(false);
+});
+
 it("開くと、渡した並びの始めの画像から出す", async () => {
   await render(ImageViewerHost);
   viewer.open(

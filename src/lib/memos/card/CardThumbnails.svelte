@@ -43,7 +43,7 @@
   // 「+N」の枠に薄く出す画像(全部並べていれば undefined)
   const behind = $derived(images[shown.length]);
   // 選んでいないカードでは、付いた後と同じ高さになるよう、画像と合わせて THUMBNAIL_SLOTS までにする(「+N」が出ていれば、負になり、1つも出ない)。
-  // もう4枚以上あるカードでは、枠と一緒に回る印も出ない(付け終えるまでの間だけのため、ほかの所には出さない)
+  // もう4枚以上あるカードでは、枠と一緒に回る印も出ないため、「画像を添付」の横に出す(MemoCard.svelte)
   const waitingSlots = $derived(
     onremove ? waiting : Math.min(waiting, THUMBNAIL_SLOTS - images.length),
   );
