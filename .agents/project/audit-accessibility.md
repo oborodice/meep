@@ -12,6 +12,7 @@ import * as app from "./.agents/project/audit/scripts/app.ts";
 import * as a11y from "./.agents/skills/audit-accessibility/scripts/accessibility.ts";
 import { announced } from "./.agents/skills/audit-accessibility/scripts/announcements.ts";
 import { contrast } from "./.agents/skills/audit-accessibility/scripts/contrast.ts"; // and contrastOnPicture
+import { contrastBetween } from "./.agents/skills/audit-usability/scripts/compare-pictures.ts";
 
 const server = await app.startServer(4473); // a free port of your own
 const browser = await app.startBrowser();
@@ -25,6 +26,7 @@ console.log(await a11y.press(tab, "Control+Enter"), await announced(tab));
 for (let i = 0; i < 10; i++) console.log(await a11y.press(tab, "Tab"));
 console.log(await a11y.tree(tab));
 console.log(await contrast(tab, "body *"));
+console.log(await contrastBetween(tab, [600, 300], [610, 300]));
 
 await browser.close();
 await server.stop();
