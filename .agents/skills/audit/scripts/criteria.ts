@@ -53,11 +53,15 @@ function parseCriteria(text: string): Criteria {
   const sections = new Map<string, Section>();
   for (const part of text.split(/^#+ /m).slice(1)) {
     const [heading, ...lines] = linesOf(part);
-    const isItem = (line: string) => line.startsWith("- ");
-    const items = lines.filter(isItem);
-    if (items.length === 0) continue;
+    const first = lines.findIndex((line) => line.startsWith("- "));
+    if (first === -1) continue;
     if (sections.has(heading)) throw new Error(`two headings "${heading}" in one file`);
-    sections.set(heading, { intro: lines.filter((line) => !isItem(line)), items });
+    // 項目の下の行は、その項目のもの。「  - (browsers): …」は、括弧の中のものがある所だけで守る部分
+    const items = lines
+      .slice(first)
+      .join("\n")
+      .split(/\n(?=- )/);
+    sections.set(heading, { intro: lines.slice(0, first), items });
   }
   return { opening: linesOf(text.split(/^## /m)[0]).slice(1), sections };
 }

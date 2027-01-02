@@ -50,6 +50,18 @@ describe("readCriteria", () => {
     ]);
   });
 
+  it("項目の下の、字下げした部分と続きの行は、その項目に入る", () => {
+    const { sections } = read({
+      "bugs.md":
+        "## One\n\n- **B1**: any\n  - (browsers): page\n- **B2** (SQL): query\n  on two lines",
+      "added/parts/criteria/bugs.md": "## One\n\n- **B1** (Svelte): tool",
+    });
+    expect(sections.get("One")?.items).toEqual([
+      "- **B1**: any\n  - (browsers): page\n  - (Svelte): tool",
+      "- **B2** (SQL): query\n  on two lines",
+    ]);
+  });
+
   it("1つのファイルに同じ見出しが2つあれば、初めのほうの項目を黙って落とさずに投げる", () => {
     const text = "## Same\n\n- a\n\n## Same\n\n- b";
     expect(() => read({ "bugs.md": text })).toThrow('two headings "Same"');
